@@ -222,9 +222,13 @@ Una relación sin colección, sin wishlist y sin seguimiento se borra (lógico).
 
 ## Integration <a id="integration"></a>
 
-**integrations** [F7] *[A]* — `code` único (`IGDB, ANILIST, SCRYFALL…`), `name`, `hobby_id`, `target_content_type_id`, `credentials_encrypted bytea`, `mapping jsonb`, `active`, `schedule_cron`.
-**integration_jobs** [F7] — `id`, `integration_id FK`, `type` (`FULL, INCREMENTAL, SINGLE`), `status` (`QUEUED, RUNNING, SUCCEEDED, FAILED`), `started_at`, `finished_at`, `stats jsonb`, `error text`.
-**external_references** [F7] — `id`, `item_id FK`, `integration_id FK`, `external_id`, `external_url`, `last_synced_at`, `checksum`. Único (`integration_id`, `external_id`).
+Implementado en `V10__gaming_integration.sql` (Fase 7). Hobby, tipo destino e item se referencian por id **sin FK** ([ADR-032](08-registro-decisiones.md#adr-032)). Ver [ADR-043](08-registro-decisiones.md#adr-043).
+
+**integrations** [F7] *[A][V]* — `code` único (`IGDB, ANILIST, SCRYFALL…`), `name`, `hobby_id`, `target_content_type_id`, `credentials_encrypted bytea` (AES-256-GCM: iv + texto cifrado de un JSON `{clave: valor}`), `mapping jsonb` (ids del proveedor → valores de opciones del schema: `platforms`, `genres`, `gameModes`; `dlcType`; opcional `typeField` + `dlcTypeIds`), `active`, `schedule_cron` (6 campos, UTC), `last_sync_at` (inicio de la última sincronización incremental correcta), `updated_by`, `version`.
+**integration_jobs** [F7] — `id`, `integration_id FK`, `type` (`FULL, INCREMENTAL, SINGLE`), `status` (`QUEUED, RUNNING, SUCCEEDED, FAILED`), `params jsonb` (`limit`, `externalId`), `requested_by` (null = programado), `created_at`, `started_at`, `finished_at`, `stats jsonb` (`created`, `updated`, `unchanged`, `skipped`, `failed`, `imageErrors`, `droppedAttributes`, `errors`, `requested`), `error text`. Índice (`integration_id`, `created_at desc`). Al arrancar, los que quedaron `QUEUED`/`RUNNING` pasan a `FAILED`.
+**external_references** [F7] — `id`, `item_id` (sin FK), `integration_id FK`, `external_id`, `external_url`, `external_updated_at`, `last_synced_at`, `checksum` (SHA-256 de los datos importados), `media jsonb` (URL de imagen externa → id de fichero ya guardado). Únicos (`integration_id`, `external_id`) e (`integration_id`, `item_id`).
+
+> Seed de V10: hobby **Gaming** (`gaming`, activo) con módulos Colección, Wishlist, Listas y Seguimiento (estados `PLAYING, BACKLOG, ON_HOLD, COMPLETED, DROPPED`); tipos `GAME` (plataformas, géneros, modos, desarrolladora, editora, PEGI, valoración IGDB, web), `DLC` (plataformas, géneros, desarrolladora, editora, valoración) y `PLATFORM` (fabricante, tipo, generación), con schema v1 publicado; integración `IGDB` inactiva con su mapping; permiso `integration.manage` (ADMIN, SUPER_ADMIN) y menú ADMIN «Integraciones».
 
 ## Transversales
 

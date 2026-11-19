@@ -16,6 +16,7 @@ import { HobbyDetailView } from '../../api/models/hobby-detail-view';
 import { ItemCardView } from '../../api/models/item-card-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
+import { ExternalImport } from '../../shared/external-import';
 import { ItemCard } from '../../shared/item-card';
 
 /** Valor de un filtro: opciones elegidas, texto o rango. */
@@ -45,6 +46,7 @@ const PAGE_SIZE = 24;
     MatProgressBarModule,
     TranslocoDirective,
     ItemCard,
+    ExternalImport,
   ],
   template: `
     <ng-container *transloco="let t">
@@ -186,6 +188,9 @@ const PAGE_SIZE = 24;
               <div class="more">
                 <button mat-stroked-button (click)="loadMore()" [disabled]="loading()">{{ t('catalog.more') }}</button>
               </div>
+            }
+            @if (auth.hasFeature('content.propose') || auth.hasPermission('integration.manage')) {
+              <hc-external-import [hobby]="hobby()" [initialQuery]="q()" />
             }
           </section>
         </div>

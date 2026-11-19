@@ -76,7 +76,7 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 **Consecuencias:** sin infraestructura extra. Se revisará (Meilisearch/OpenSearch) si la latencia p95 de búsqueda supera 300 ms con datos reales.
 
 ### ADR-009 · Ficheros en S3 compatible <a id="adr-009"></a>
-**Decisión:** API S3 (local: SeaweedFS, ver [ADR-018](#adr-018); proveedor en producción pendiente, P8). Subida a través del backend con validación; descarga por URL firmada o CDN para ficheros públicos.
+**Decisión:** API S3 (local: SeaweedFS, ver [ADR-018](#adr-018); proveedor en producción: Cloudflare R2, [ADR-042](#adr-042)). Subida a través del backend con validación; descarga por URL firmada o CDN para ficheros públicos.
 
 ### ADR-010 · Monorepo y PWA desde el inicio <a id="adr-010"></a>
 **Decisión:** `backend/`, `frontend/`, `infra/` y `Documentacion/` en el mismo repositorio. El frontend es PWA responsive desde la Fase 1; Capacitor reutiliza la misma app en la Fase 16.
@@ -131,7 +131,7 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 
 ### ADR-018 · SeaweedFS como S3 local en lugar de MinIO <a id="adr-018"></a>
 **Contexto:** MinIO dejó de publicar imágenes Docker de la edición comunitaria (`minio/minio` ya no está disponible en Docker Hub).
-**Decisión:** SeaweedFS (`chrislusf/seaweedfs`, API S3 en el puerto 8333) para desarrollo local. El código usará solo la API S3 estándar, por lo que el proveedor de producción (P8) es independiente.
+**Decisión:** SeaweedFS (`chrislusf/seaweedfs`, API S3 en el puerto 8333) para desarrollo local. El código usará solo la API S3 estándar, por lo que el proveedor de producción ([ADR-042](#adr-042), Cloudflare R2) es independiente.
 **Consecuencias:** sin autenticación en local; las credenciales y buckets se configurarán en la Fase 4 al crear el módulo `files`.
 
 ### ADR-019 · Angular 22 y Node 24 LTS <a id="adr-019"></a>
@@ -228,15 +228,37 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 **Decisión:** cada widget pide sus datos con `GET /dashboards/{id}/widgets/{widgetId}/data` (dueño o visitante) y el editor usa `POST /me/widgets/preview` para los que aún no están guardados. Los datos los calcula Dashboard a partir de `CollectionInsights` (API pública de Collection). Un dashboard lo ve otra persona si es `PUBLIC` y el perfil del dueño es público ([ADR-038](#adr-038)); dentro, los widgets de colección y seguimiento exigen `showCollection` y el de wishlist `showWishlist` (si no, `state: PRIVATE`), nunca salen importes ni items privados, y un widget cuyo módulo, catálogo o feature ya no está disponible devuelve `UNAVAILABLE` en lugar de romper el dashboard. Widgets y temas se referencian por código, sin FK ([ADR-032](#adr-032)).
 **Consecuencias:** un widget lento o caído no bloquea el resto; varias peticiones por dashboard (una por widget). Un widget nuevo necesita su migración (definición), su caso en `WidgetDataService` y su caso en `hc-widget-body`.
 
+### ADR-041 · Hosting: VPS Hetzner + Docker Compose + Caddy <a id="adr-041"></a>
+**Contexto:** P1. La beta cerrada necesita un entorno de staging barato y reproducible; el equipo es pequeño y el sistema es un monolito con PostgreSQL.
+**Decisión:** un VPS de Hetzner Cloud por entorno (staging primero; producción igual) con `infra/deploy/docker-compose.yml`: imagen `web` (Caddy: sirve la SPA, proxy inverso de `/api` y `/actuator/health*`, HTTPS automático con Let's Encrypt), imagen `backend` (perfil `prod`) y PostgreSQL 16 en un volumen local. Las imágenes se construyen en GitHub Actions y se publican en GHCR (`deploy.yml`); el despliegue a staging es por SSH (`docker compose pull && up -d`) y solo corre si el repositorio tiene `STAGING_HOST`. Copias de PostgreSQL diarias con `backup.sh` (pg_dump comprimido, retención local y subida a un bucket de R2). Guía: [despliegue](guias/03-despliegue.md).
+**Alternativas descartadas:** PaaS (Railway, Render, Fly.io): sin servidor que mantener, pero 3-5 veces más caro con base de datos gestionada y menos control; Kubernetes: desproporcionado para un monolito.
+**Consecuencias:** coste fijo bajo y el mismo Compose que en local; a cambio, actualizaciones del sistema, copias y monitorización son responsabilidad propia. Una sola instancia del backend (caché, rate limiting y jobs programados en memoria siguen siendo válidos); escalar horizontalmente exigirá revisar esa deuda.
+
+### ADR-042 · Almacenamiento S3 de producción: Cloudflare R2 <a id="adr-042"></a>
+**Contexto:** P8. Las imágenes de usuarios y las portadas importadas viven en S3 ([ADR-009](#adr-009)); el código solo usa la API S3 estándar.
+**Decisión:** Cloudflare R2 en staging y producción (un bucket por entorno y otro para copias de seguridad, con tokens separados). Configuración con `S3_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com`, `S3_REGION=auto` y path-style (ya activado en `S3ObjectStorage`). Las descargas siguen siendo por URL firmada.
+**Alternativas descartadas:** Hetzner Object Storage (mismo proveedor que el VPS, pero cuota mínima mensual y sin CDN); AWS S3 (se paga la salida de datos, lo más caro para servir imágenes).
+**Consecuencias:** sin coste de salida y 10 GB gratis; más adelante se puede servir lo público por un dominio propio de R2 con CDN en vez de URLs firmadas.
+
+### ADR-043 · Integraciones con catálogos externos <a id="adr-043"></a>
+**Contexto:** la Fase 7 importa juegos de IGDB, y otras fases traerán más proveedores (AniList, Scryfall…).
+**Decisión:**
+- Módulo `integration` con un **conector por proveedor** (`CatalogConnector`: buscar, obtener registros, populares, cambiados desde una fecha, descargar imagen) y un **motor común** (`ImportEngine`) que crea o actualiza el item, descarga las imágenes nuevas y mantiene `external_references`.
+- Content expone `ItemImporter` (API pública): los items importados se publican con origen `INTEGRATION`; los atributos que no pasan el schema se descartan uno a uno en vez de rechazar el item; al reimportar se sobrescriben los campos que trae el proveedor y se conservan categorías, tags y el resto de atributos. Files expone `ImageStore` para guardar imágenes con las mismas validaciones que una subida.
+- La **traducción de ids** del proveedor a opciones del schema (plataformas, géneros, modos, tipo para DLC) es dato (`integrations.mapping`, editable desde admin); un id sin entrada se ignora.
+- **Credenciales** cifradas con AES-256-GCM (`INTEGRATION_ENCRYPTION_KEY`), nunca devueltas por la API.
+- **Jobs**: `FULL` (importa o refresca los N más populares), `INCREMENTAL` (refresca los ya importados que cambiaron desde la última sincronización; programable con `schedule_cron` en UTC) y `SINGLE` (importación a petición). Se ejecutan de uno en uno en un hilo propio; una huella (`checksum`) evita reescribir lo que no cambió y las imágenes ya descargadas se reutilizan (`external_references.media`). Un item importado que se borró no se recrea en la sincronización incremental.
+- **Usuarios**: con la feature `content.propose` pueden buscar en el proveedor (20 búsquedas/min) e importar un item (cuenta para `content.max_proposals_per_day`); si ya estaba importado se devuelve el existente. Un DLC importa también su juego base y los relaciona (`EXPANSION_OF`).
+- **IGDB**: token de Twitch (client credentials) en memoria hasta poco antes de caducar, peticiones espaciadas para no pasar de 4/s, solo campos estables de la API; un DLC se detecta por `parent_game` (o por el campo de tipo configurado en el mapping: `typeField` + `dlcTypeIds`).
+**Consecuencias:** añadir un proveedor es un conector y su fila en `integrations`; los datos importados pasan a ser del catálogo y se pueden editar, pero la siguiente sincronización con cambios en el proveedor sobrescribe los campos importados.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>
 
 | # | Tema | Necesario antes de | Propuesta |
 |---|---|---|---|
-| P1 | Proveedor de hosting staging/prod | Fase 7 | VPS + Docker Compose (Hetzner/OVH + Caddy), o PaaS gestionado (Railway/Fly.io/Render). Se decide antes del despliegue en staging. |
 | P6b | Features y límites de PREMIUM / PREMIUM_PLUS | Fase 14 | Definir con datos de uso de la beta ([ADR-014](#adr-014)) |
-| P8 | Proveedor S3 de producción | Fase 7 | Depende de P1 (Hetzner Object Storage, Cloudflare R2, AWS S3) |
 
 ### Resueltas
 
@@ -248,3 +270,5 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 | P5 | Email transaccional | [ADR-013](#adr-013) · Resend |
 | P6 | Límites de planes | [ADR-014](#adr-014) · solo FREE generoso hasta la beta |
 | P7 | Librería de UI | [ADR-015](#adr-015) · Angular Material + CDK |
+| P1 | Hosting de staging y producción | [ADR-041](#adr-041) · VPS Hetzner + Docker Compose + Caddy |
+| P8 | S3 de producción | [ADR-042](#adr-042) · Cloudflare R2 |

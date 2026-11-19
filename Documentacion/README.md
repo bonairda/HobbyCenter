@@ -1,6 +1,6 @@
 # Documentación de HobbyCenter
 
-**Estado:** Fase 6 implementada (PR pendiente de fusionar). Siguiente: Fase 7 · Hobby piloto Gaming + IGDB (MVP). Ver [estado actual](guias/estado-actual.md).
+**Estado:** Fase 7 implementada (PR pendiente de fusionar); falta poner en marcha staging para la beta cerrada. Ver [estado actual](guias/estado-actual.md).
 
 ## Guías
 
@@ -8,6 +8,7 @@
 |---|---|
 | [Arranque local](guias/01-arranque-local.md) | Requisitos, levantar infraestructura, backend y frontend, primer uso y problemas frecuentes |
 | [Desarrollo](guias/02-desarrollo.md) | Estructura, tests, cambios de API y BD, flujo de ramas y reglas de documentación |
+| [Despliegue](guias/03-despliegue.md) | Staging y producción: VPS, Compose, Caddy, R2, workflow, copias y operación |
 | [Estado actual](guias/estado-actual.md) | Hasta dónde llega lo implementado y cómo retomar |
 
 ## Diseño

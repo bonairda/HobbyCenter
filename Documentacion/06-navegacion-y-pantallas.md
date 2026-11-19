@@ -61,7 +61,7 @@
 | `/admin/navigation` | Editor de menús con condiciones | 3 |
 | `/admin/widgets` | Widgets y temas, en pestañas: catálogo de widgets, temas (alta y edición) y plantillas (ocultar o borrar las compartidas) | 6 ✅ |
 | `/admin/items`, `/admin/items/pending` | Catálogo (tabla con filtros por hobby, estado y texto) y cola de revisión (publicar, rechazar con motivo, fusionar con un duplicado) | 4 |
-| `/admin/integrations` | Integraciones y jobs de importación | 7 |
+| `/admin/integrations` | Integraciones: credenciales (cifradas, nunca se muestran), activar, cron, mapping de ids (JSON), probar conexión, importar populares / sincronizar ahora, últimos jobs con estadísticas y búsqueda para importar items | 7 ✅ |
 | `/admin/users` | Usuarios: búsqueda, filtro por estado, diálogo con estado, roles y funciones (concesiones) | 2 |
 | `/admin/plans` | Planes y features | 2 (solo lectura) / 14 |
 | `/admin/reports` | Reportes abiertos y cerrados: enlace al objetivo, resolver o descartar con nota | 5 |

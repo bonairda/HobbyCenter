@@ -131,7 +131,16 @@
     "widget-unavailable": "Ese widget no está disponible aquí.",
     "theme-unavailable": "Ese tema no está disponible en tu plan.",
     "empty-dashboard": "Añade algún widget antes de compartirlo.",
-    "system-template": "Las plantillas del sistema no se pueden borrar."
+    "system-template": "Las plantillas del sistema no se pueden borrar.",
+    "integration-credentials-missing": "Guarda las credenciales antes de activar la integración.",
+    "integration-auth-failed": "El proveedor rechazó las credenciales.",
+    "integration-unavailable": "El proveedor externo no responde. Inténtalo más tarde.",
+    "integration-inactive": "La integración no está activa.",
+    "integration-import-failed": "No se pudo importar el item.",
+    "job-running": "Ya hay una importación en curso.",
+    "invalid-cron": "La expresión cron no es válida (6 campos).",
+    "encryption-key-missing": "Falta la clave de cifrado de integraciones en el servidor.",
+    "invalid-credentials-key": "Las credenciales guardadas no se pueden descifrar con la clave actual: vuelve a introducirlas."
   },
   "auth": {
     "fields": {
@@ -447,6 +456,43 @@
       "public": "Pública",
       "noTemplates": "No hay plantillas.",
       "deleteTemplateConfirm": "¿Borrar la plantilla «{{name}}»?"
+    },
+    "integrations": {
+      "title": "Integraciones",
+      "lead": "Conectores con catálogos externos. Las credenciales se guardan cifradas y nunca se muestran.",
+      "references": "{{count}} items importados",
+      "lastSync": "última sincronización",
+      "active": "Activa",
+      "inactive": "Inactiva",
+      "credentialsSaved": "Credenciales guardadas",
+      "noCredentials": "Sin credenciales",
+      "config": "Configuración",
+      "credentialsHint": "Deja un campo vacío para conservar el valor guardado. Para IGDB: Client ID y Client Secret de una aplicación de Twitch (dev.twitch.tv).",
+      "cron": "Sincronización programada (cron)",
+      "cronHint": "Segundos minutos horas día mes día-semana, en UTC. Vacío = sin programar.",
+      "activeToggle": "Activa",
+      "mapping": "Mapping de ids externos",
+      "mappingHint": "Traducción de ids del proveedor a valores de las opciones del schema (plataformas, géneros, modos) y tipo para DLC. Un id sin entrada se ignora.",
+      "test": "Probar conexión",
+      "testOk": "Conexión correcta",
+      "jobs": "Importaciones",
+      "fullLimit": "Juegos populares",
+      "runFull": "Importar populares",
+      "runIncremental": "Sincronizar ahora",
+      "noJobs": "Todavía no hay importaciones.",
+      "status": {
+        "QUEUED": "En cola",
+        "RUNNING": "En curso",
+        "SUCCEEDED": "Correcta",
+        "FAILED": "Fallida"
+      },
+      "type": {
+        "FULL": "Populares",
+        "INCREMENTAL": "Incremental",
+        "SINGLE": "Un item"
+      },
+      "summary": "{{created}} nuevos · {{updated}} actualizados · {{unchanged}} sin cambios · {{failed}} fallidos",
+      "invalidJson": "El mapping no es JSON válido."
     }
   },
   "profile": {
@@ -814,5 +860,16 @@
       "tracked": "con seguimiento",
       "hobbies": "hobbies"
     }
+  },
+  "externalImport": {
+    "title": "¿No lo encuentras? Búscalo en {{provider}}",
+    "lead": "Añade al catálogo cualquier juego de {{provider}}: se importan sus datos y su portada.",
+    "query": "Título",
+    "search": "Buscar",
+    "noResults": "Sin resultados.",
+    "import": "Añadir al catálogo",
+    "importing": "Importando…",
+    "view": "Ver en el catálogo",
+    "imported": "«{{title}}» añadido al catálogo"
   }
 }

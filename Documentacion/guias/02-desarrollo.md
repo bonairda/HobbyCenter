@@ -65,6 +65,13 @@ Nunca se modifica una migración ya fusionada en `main`: se añade una nueva `V<
 2. Backend: caso en `WidgetDataService` (y, si hace falta, ampliar la API pública del módulo que da los datos). Respetar la vista pública (ADR-040).
 3. Frontend: caso en `hc-widget-body` (`pages/dashboard/widget-body.ts`); si tiene opciones nuevas, su campo en el editor.
 
+## Añadir un conector de integración
+
+1. Migración: fila en `integrations` (código, hobby y tipo destino, `mapping` de ids externos a opciones del schema, `active = false`).
+2. Backend: un `@Component` que implemente `CatalogConnector` en `integration/internal` con `code()` igual al de la fila; devuelve `ExternalRecord` con los atributos ya traducidos. El motor común (`ImportEngine`) se encarga de items, imágenes, referencias y huellas (ADR-043).
+3. Test con un servidor falso del proveedor (ver `IntegrationFlowTests`); nunca contra la API real.
+4. Las credenciales se introducen en `/admin/integrations` (se guardan cifradas con `INTEGRATION_ENCRYPTION_KEY`).
+
 ## Convenciones que conviene recordar
 
 - Textos configurables en BD: campos `*_i18n` `{"es","en"}`; `es` obligatorio. La API pública los resuelve con `Accept-Language`.

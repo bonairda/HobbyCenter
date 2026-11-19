@@ -54,6 +54,11 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('./config/admin-widgets').then((m) => m.AdminWidgets),
       },
       {
+        path: 'integrations',
+        canActivate: [permissionGuard('integration.manage')],
+        loadComponent: () => import('./admin-integrations').then((m) => m.AdminIntegrations),
+      },
+      {
         path: 'settings',
         canActivate: [permissionGuard('config.read')],
         loadComponent: () => import('./config/admin-settings').then((m) => m.AdminSettings),
