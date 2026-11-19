@@ -1,0 +1,99 @@
+package com.hobbycenter.collection.internal;
+
+import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+
+/** Peticiones y respuestas de la API de Collection (Documentacion/05-api-rest.md#collection). */
+final class CollectionDtos {
+
+	private CollectionDtos() {
+	}
+
+	/** Datos mínimos de un item para pintar tarjetas. */
+	record CollectionItemRef(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String title,
+			@Schema(requiredMode = REQUIRED) String hobby, @Schema(requiredMode = REQUIRED) String contentType,
+			String contentTypeName, String contentTypeIcon, String coverUrl, LocalDate releaseDate) {
+	}
+
+	/**
+	 * Estado deseado de la relación con un item. En PUT, los campos null toman su valor
+	 * por defecto; en PATCH, null = sin cambios y {@code trackingStatus: ""} lo quita.
+	 * @param progress p.ej. {@code {"percent": 80}}
+	 */
+	record UserItemRequest(Boolean inCollection, Boolean inWishlist, Integer wishlistPriority, String trackingStatus,
+			Map<String, Object> progress, Integer quantity, UserItem.Condition condition, LocalDate acquiredAt,
+			Long purchasePriceCents, String currency, Integer personalRating, String notes,
+			Map<String, Object> customAttributes, UserItem.Visibility visibility, LocalDate startedAt,
+			LocalDate finishedAt) {
+	}
+
+	/** @param exists false si el usuario aún no tiene relación con el item */
+	record UserItemView(@Schema(requiredMode = REQUIRED) UUID itemId, @Schema(requiredMode = REQUIRED) boolean exists,
+			CollectionItemRef item, @Schema(requiredMode = REQUIRED) boolean inCollection,
+			@Schema(requiredMode = REQUIRED) boolean inWishlist, Integer wishlistPriority, String trackingStatus,
+			@Schema(requiredMode = REQUIRED) Map<String, Object> progress, @Schema(requiredMode = REQUIRED) int quantity,
+			String condition, LocalDate acquiredAt, Long purchasePriceCents, String currency, Integer personalRating,
+			String notes, String visibility, LocalDate startedAt, LocalDate finishedAt, Instant updatedAt,
+			@Schema(requiredMode = REQUIRED) int version) {
+	}
+
+	/** Lo que se muestra de la colección o wishlist de otra persona (sin precios ni notas). */
+	record PublicUserItemView(@Schema(requiredMode = REQUIRED) CollectionItemRef item,
+			@Schema(requiredMode = REQUIRED) int quantity, String condition, Integer personalRating,
+			Integer wishlistPriority, String trackingStatus) {
+	}
+
+	record MoneyTotal(@Schema(requiredMode = REQUIRED) String currency, @Schema(requiredMode = REQUIRED) long amountCents) {
+	}
+
+	record CollectionStatsView(@Schema(requiredMode = REQUIRED) long collectionCount,
+			@Schema(requiredMode = REQUIRED) long totalQuantity, @Schema(requiredMode = REQUIRED) long wishlistCount,
+			@Schema(requiredMode = REQUIRED) long trackedCount, @Schema(requiredMode = REQUIRED) List<MoneyTotal> values,
+			@Schema(requiredMode = REQUIRED) Map<String, Long> byStatus) {
+	}
+
+	record FollowedHobbyView(@Schema(requiredMode = REQUIRED) String slug, @Schema(requiredMode = REQUIRED) String name,
+			String icon, String color, @Schema(requiredMode = REQUIRED) Instant followedAt) {
+	}
+
+	record TrackingStateView(@Schema(requiredMode = REQUIRED) String code, @Schema(requiredMode = REQUIRED) String label) {
+	}
+
+	record ListRequest(@NotBlank String name, String description, UserList.Visibility visibility, boolean ranked,
+			String hobby) {
+	}
+
+	record ListItemRequest(String note) {
+	}
+
+	record ListOrderRequest(@NotNull List<UUID> itemIds) {
+	}
+
+	/** @param containsItem si se pidió con {@code itemId}: si la lista contiene ese item */
+	record ListSummaryView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String name,
+			String description, @Schema(requiredMode = REQUIRED) String visibility,
+			@Schema(requiredMode = REQUIRED) boolean ranked, String hobby, @Schema(requiredMode = REQUIRED) int itemCount,
+			Boolean containsItem, Instant updatedAt) {
+	}
+
+	record ListEntryView(@Schema(requiredMode = REQUIRED) int position, String note,
+			@Schema(requiredMode = REQUIRED) CollectionItemRef item) {
+	}
+
+	record ListDetailView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String name,
+			String description, @Schema(requiredMode = REQUIRED) String visibility,
+			@Schema(requiredMode = REQUIRED) boolean ranked, String hobby,
+			@Schema(requiredMode = REQUIRED) String ownerUsername, String ownerDisplayName,
+			@Schema(requiredMode = REQUIRED) boolean mine, @Schema(requiredMode = REQUIRED) List<ListEntryView> items) {
+	}
+
+}

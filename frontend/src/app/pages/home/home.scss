@@ -30,3 +30,55 @@
     color: var(--mat-sys-error);
   }
 }
+
+.onboarding {
+  max-width: 720px;
+  margin-bottom: 24px;
+
+  mat-card-content {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  div {
+    flex: 1;
+    min-width: 200px;
+  }
+
+  p {
+    margin: 4px 0 0;
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.section {
+  font: var(--mat-sys-title-large);
+  margin: 0 0 12px;
+}
+
+.hobbies {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+
+  mat-card {
+    border-top: 4px solid var(--mat-sys-primary);
+  }
+
+  .name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: var(--mat-sys-title-medium);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .links {
+    display: flex;
+    margin: 8px 0 0 -12px;
+  }
+}

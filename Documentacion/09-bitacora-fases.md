@@ -13,6 +13,37 @@ Plantilla:
 
 ---
 
+## Fase 5 · Colección, Wishlist, Tracking y Listas — 2026-11-19
+
+**Hecho:**
+- **Migración** `V8__collection.sql`: `user_hobbies`, `user_items`, `user_lists`, `user_list_items`, `reports`, `moderation_actions`; permiso `moderation.report.manage`; módulos `COLLECTION`, `WISHLIST`, `TRACKING`, `LISTS` disponibles; menú HOBBY (Mi colección, Wishlist, Seguimiento), USER (Mis listas) y ADMIN (Reportes).
+- **Módulo `collection`**: seguir hobbies; relación con cada item (colección con cantidad, estado, precio, fecha, puntuación, notas y visibilidad; wishlist con prioridad; estado de seguimiento con progreso) con PUT/PATCH y `If-Match`; reglas por módulo del hobby y tipo de contenido; límite `collection.max_items`; listados con búsqueda, filtros y orden; estadísticas (items, unidades, valor por moneda, por estado); export CSV (`collection.export_csv`); colección y wishlist públicas; listas (alta, edición, items con nota, reordenación, límites `lists.*`, vista pública); al fusionar items en Content, mueve relaciones y listas al canónico.
+- **Módulo `moderation`**: reportes de items, usuarios y listas (uno abierto por persona y objetivo), cola para moderación con etiqueta del objetivo, resolver/descartar con nota y registro en `moderation_actions`.
+- **APIs públicas nuevas** para respetar los límites entre módulos: `UserDirectory` (Identity), `ItemCatalog` (Content), `ListCatalog` (Collection).
+- **Frontend**: acciones en el detalle de item (colección y «mi ejemplar», wishlist con prioridad, seguimiento con progreso, listas) según los módulos del hobby; «Mi colección» y «Mi wishlist» con totales, filtros y CSV; tablero de seguimiento arrastrable; «Mis listas» y vista/edición de lista con reordenación arrastrando; perfil público con pestañas; onboarding en 3 pasos ofrecido desde el inicio; inicio con mis hobbies; botón Seguir en el hobby; botón Reportar en items y listas; administración de reportes.
+- **Tests**: backend 47/47 (nuevo `CollectionFlowTests`: criterio de aceptación, límites y módulos, fusión de items, reportes); frontend 8/8.
+- **Criterio de aceptación verificado en el navegador** con «ana»: onboarding siguiendo «Juegos de mesa»; «Spirit Island» a la colección (2 unidades, 54,90 €) y en curso; «Catan» a la wishlist como imprescindible; lista pública «Mis favoritos» con los dos, visible en `/u/ana` y sin sesión; colección (109,80 € de valor), wishlist y tablero muestran los datos; reporte de un item que aparece en la cola de moderación. El límite `collection.max_items` se comprobó en los tests.
+
+**Cambios de diseño decididos:** ADR-036 (estados de seguimiento en la config del módulo TRACKING), ADR-037 (Collection denormaliza hobby/tipo y filtra en memoria), ADR-038 (reglas de privacidad de colección, wishlist y listas).
+
+**Desviaciones respecto al plan:**
+- Endpoints añadidos: `GET /me/items/{itemId}`, `GET /me/items/export`, `GET /hobbies/{slug}/tracking-states`, `GET /users/{username}/lists`, `GET/POST /admin/reports…`.
+- La edición de listas está en `/lists/:id` (no hay `/lists/:id/edit`).
+- Reportar usuarios solo por API (el perfil público no expone el id); la UI reporta items y listas.
+- `user_items.currency` es `varchar(3)` (Hibernate valida `char` como otro tipo).
+
+**Incidencias encontradas y corregidas durante la fase:**
+- Un ternario `Short`/`short` desempaquetaba null (NPE al guardar sin prioridad): se usa `Short.valueOf`.
+
+**Deuda / pendiente para siguientes fases:**
+- El tablero de seguimiento carga hasta 100 items y el arrastre no se probó en el navegador (sí el cambio de estado por API y en la ficha).
+- Incluir colección y listas en la exportación de datos personales (Fase 2) y borrarlas al anonimizar una cuenta.
+- `custom_attributes` sin UI; `started_at`/`finished_at` sin UI (solo API).
+- Acciones de moderación sobre el objetivo (ocultar, avisar, suspender) desde el reporte: hoy se resuelve y se actúa a mano.
+- Notificar al autor del reporte cuando se cierra (Fases 8-9).
+
+---
+
 ## Fase 4 · Content Engine — 2026-11-19
 
 **Hecho:**

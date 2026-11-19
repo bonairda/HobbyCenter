@@ -1,0 +1,163 @@
+package com.hobbycenter.collection.internal;
+
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.hobbycenter.collection.internal.CollectionDtos.CollectionStatsView;
+import com.hobbycenter.collection.internal.CollectionDtos.FollowedHobbyView;
+import com.hobbycenter.collection.internal.CollectionDtos.PublicUserItemView;
+import com.hobbycenter.collection.internal.CollectionDtos.TrackingStateView;
+import com.hobbycenter.collection.internal.CollectionDtos.UserItemRequest;
+import com.hobbycenter.collection.internal.CollectionDtos.UserItemView;
+import com.hobbycenter.entitlements.RequiresFeature;
+import com.hobbycenter.shared.security.CurrentUser;
+import com.hobbycenter.shared.web.ApiException;
+import com.hobbycenter.shared.web.PageResponse;
+
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+
+/** Colección, wishlist y seguimiento del usuario; hobbies que sigue; vistas públicas. */
+@RestController
+@RequestMapping("/api/v1")
+class CollectionController {
+
+	private final CollectionService service;
+
+	CollectionController(CollectionService service) {
+		this.service = service;
+	}
+
+	// --- Hobbies que sigo -----------------------------------------------------------
+
+	@GetMapping("/me/hobbies")
+	List<FollowedHobbyView> listFollowedHobbies() {
+		return service.followedHobbies(CurrentUser.id());
+	}
+
+	@PutMapping("/me/hobbies/{slug}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void followHobby(@PathVariable String slug) {
+		service.follow(CurrentUser.id(), slug);
+	}
+
+	@DeleteMapping("/me/hobbies/{slug}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void unfollowHobby(@PathVariable String slug) {
+		service.unfollow(CurrentUser.id(), slug);
+	}
+
+	/** Estados de seguimiento del hobby (configurables en su módulo TRACKING). */
+	@GetMapping("/hobbies/{slug}/tracking-states")
+	List<TrackingStateView> listTrackingStates(@PathVariable String slug) {
+		return service.trackingStates(slug);
+	}
+
+	// --- Mis items --------------------------------------------------------------------
+
+	/**
+	 * @param status código de estado de seguimiento, o {@code ANY} = con seguimiento
+	 * @param sort {@code updated} (por defecto), {@code added}, {@code title},
+	 * {@code priority}, {@code rating}
+	 */
+	@GetMapping("/me/items")
+	PageResponse<UserItemView> listMyItems(@RequestParam(required = false) String hobby,
+			@RequestParam(required = false) Boolean inCollection, @RequestParam(required = false) Boolean inWishlist,
+			@RequestParam(required = false) String status, @RequestParam(required = false) String q,
+			@RequestParam(required = false) String sort, @RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "24") int size) {
+		return service.myItems(CurrentUser.id(),
+				new CollectionService.MyItemsQuery(hobby, inCollection, inWishlist, status, q, sort, page, size));
+	}
+
+	@GetMapping("/me/items/stats")
+	CollectionStatsView getMyItemStats(@RequestParam(required = false) String hobby) {
+		return service.stats(CurrentUser.id(), hobby);
+	}
+
+	@GetMapping(value = "/me/items/export", produces = "text/csv")
+	@RequiresFeature("collection.export_csv")
+	@ApiResponse(responseCode = "200", content = @Content(mediaType = "text/csv", schema = @Schema(type = "string")))
+	ResponseEntity<byte[]> exportMyItems(@RequestParam(required = false) String hobby) {
+		byte[] csv = service.exportCsv(CurrentUser.id(), hobby).getBytes(StandardCharsets.UTF_8);
+		String filename = "hobbycenter-" + (hobby == null || hobby.isBlank() ? "coleccion" : hobby) + ".csv";
+		return ResponseEntity.ok()
+			.contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+			.header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(filename).build().toString())
+			.body(csv);
+	}
+
+	/** Mi relación con un item ({@code exists: false} si aún no hay). */
+	@GetMapping("/me/items/{itemId}")
+	UserItemView getMyItem(@PathVariable UUID itemId) {
+		return service.myItem(CurrentUser.id(), itemId);
+	}
+
+	@PutMapping("/me/items/{itemId}")
+	UserItemView saveMyItem(@PathVariable UUID itemId, @RequestBody UserItemRequest request,
+			@RequestHeader(name = HttpHeaders.IF_MATCH, required = false) String ifMatch) {
+		return service.save(CurrentUser.id(), itemId, request, true, version(ifMatch));
+	}
+
+	@PatchMapping("/me/items/{itemId}")
+	UserItemView patchMyItem(@PathVariable UUID itemId, @RequestBody UserItemRequest request,
+			@RequestHeader(name = HttpHeaders.IF_MATCH, required = false) String ifMatch) {
+		return service.save(CurrentUser.id(), itemId, request, false, version(ifMatch));
+	}
+
+	@DeleteMapping("/me/items/{itemId}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void removeMyItem(@PathVariable UUID itemId) {
+		service.remove(CurrentUser.id(), itemId);
+	}
+
+	// --- Público ------------------------------------------------------------------------
+
+	@GetMapping("/users/{username}/collection")
+	PageResponse<PublicUserItemView> getUserCollection(@PathVariable String username,
+			@RequestParam(required = false) String hobby, @RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "24") int size) {
+		return service.publicShelf(username, CurrentUser.idIfPresent(), CollectionService.Shelf.COLLECTION, hobby,
+				page, size);
+	}
+
+	@GetMapping("/users/{username}/wishlist")
+	PageResponse<PublicUserItemView> getUserWishlist(@PathVariable String username,
+			@RequestParam(required = false) String hobby, @RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "24") int size) {
+		return service.publicShelf(username, CurrentUser.idIfPresent(), CollectionService.Shelf.WISHLIST, hobby, page,
+				size);
+	}
+
+	private static Integer version(String ifMatch) {
+		if (ifMatch == null || ifMatch.isBlank()) {
+			return null;
+		}
+		try {
+			return Integer.valueOf(ifMatch.trim().replaceFirst("^W/", "").replace("\"", ""));
+		}
+		catch (NumberFormatException ex) {
+			throw ApiException.badRequest("invalid-if-match", "If-Match must be the version");
+		}
+	}
+
+}

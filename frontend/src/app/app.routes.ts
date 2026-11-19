@@ -42,6 +42,38 @@ export const routes: Routes = [
         canActivate: [authGuard],
         loadComponent: () => import('./pages/catalog/item-form').then((m) => m.ItemForm),
       },
+      // Colección, wishlist, seguimiento y listas (Fase 5)
+      {
+        path: 'h/:hobby/collection',
+        canActivate: [authGuard],
+        data: { shelf: 'collection' },
+        loadComponent: () => import('./pages/collection/my-shelf').then((m) => m.MyShelf),
+      },
+      {
+        path: 'h/:hobby/wishlist',
+        canActivate: [authGuard],
+        data: { shelf: 'wishlist' },
+        loadComponent: () => import('./pages/collection/my-shelf').then((m) => m.MyShelf),
+      },
+      {
+        path: 'h/:hobby/tracking',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/collection/tracking-board').then((m) => m.TrackingBoard),
+      },
+      {
+        path: 'lists',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/collection/my-lists').then((m) => m.MyLists),
+      },
+      {
+        path: 'lists/:id',
+        loadComponent: () => import('./pages/collection/list-detail').then((m) => m.ListDetail),
+      },
+      {
+        path: 'onboarding',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/onboarding/onboarding').then((m) => m.Onboarding),
+      },
       {
         path: 'proposals',
         canActivate: [authGuard],

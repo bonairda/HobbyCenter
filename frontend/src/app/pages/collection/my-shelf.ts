@@ -1,0 +1,281 @@
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSelectModule } from '@angular/material/select';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { Api } from '../../api/api';
+import { exportMyItems, getActiveHobby, getMyItemStats, listMyItems, listTrackingStates } from '../../api/functions';
+import { CollectionStatsView } from '../../api/models/collection-stats-view';
+import { HobbyDetailView } from '../../api/models/hobby-detail-view';
+import { TrackingStateView } from '../../api/models/tracking-state-view';
+import { UserItemView } from '../../api/models/user-item-view';
+import { AuthService } from '../../core/auth/auth.service';
+import { LanguageService } from '../../core/i18n/language.service';
+import { problemKey } from '../../core/errors/problem';
+import { ItemCard } from '../../shared/item-card';
+
+type Shelf = 'collection' | 'wishlist';
+
+/** Mi colección (/h/:hobby/collection) o mi wishlist (/h/:hobby/wishlist) en un hobby. */
+@Component({
+  selector: 'hc-my-shelf',
+  imports: [
+    RouterLink,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatProgressBarModule,
+    MatSelectModule,
+    TranslocoDirective,
+    ItemCard,
+  ],
+  template: `
+    <ng-container *transloco="let t">
+      <header class="head">
+        <h1 class="page-title">{{ t('shelf.' + shelf() + '.title') }}{{ hobbyName() ? ' · ' + hobbyName() : '' }}</h1>
+        @if (shelf() === 'collection' && auth.hasFeature('collection.export_csv')) {
+          <button mat-stroked-button (click)="export()"><mat-icon>download</mat-icon>{{ t('shelf.export') }}</button>
+        }
+      </header>
+
+      @if (stats(); as st) {
+        <div class="stats">
+          @if (shelf() === 'collection') {
+            <div><strong>{{ st.collectionCount }}</strong><span>{{ t('shelf.stats.items') }}</span></div>
+            <div><strong>{{ st.totalQuantity }}</strong><span>{{ t('shelf.stats.units') }}</span></div>
+            @for (v of st.values; track v.currency) {
+              <div><strong>{{ money(v.amountCents, v.currency) }}</strong><span>{{ t('shelf.stats.value') }}</span></div>
+            }
+            <div><strong>{{ st.trackedCount }}</strong><span>{{ t('shelf.stats.tracked') }}</span></div>
+          } @else {
+            <div><strong>{{ st.wishlistCount }}</strong><span>{{ t('shelf.stats.items') }}</span></div>
+          }
+        </div>
+      }
+
+      <div class="filters">
+        <mat-form-field class="search" subscriptSizing="dynamic">
+          <mat-label>{{ t('catalog.search') }}</mat-label>
+          <mat-icon matPrefix>search</mat-icon>
+          <input matInput [value]="q()" (input)="setQuery($any($event.target).value)" />
+        </mat-form-field>
+        @if (states().length) {
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ t('itemActions.tracking') }}</mat-label>
+            <mat-select [value]="status()" (selectionChange)="status.set($event.value); load(0)">
+              <mat-option [value]="null">{{ t('catalog.any') }}</mat-option>
+              @for (s of states(); track s.code) {
+                <mat-option [value]="s.code">{{ s.label }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>{{ t('catalog.sort') }}</mat-label>
+          <mat-select [value]="sort()" (selectionChange)="sort.set($event.value); load(0)">
+            @if (shelf() === 'wishlist') {
+              <mat-option value="priority">{{ t('shelf.sort.priority') }}</mat-option>
+            }
+            <mat-option value="updated">{{ t('shelf.sort.updated') }}</mat-option>
+            <mat-option value="added">{{ t('shelf.sort.added') }}</mat-option>
+            <mat-option value="title">{{ t('catalog.sortTitle') }}</mat-option>
+            <mat-option value="rating">{{ t('shelf.sort.rating') }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      @if (loading()) {
+        <mat-progress-bar mode="indeterminate" />
+      }
+      @if (!loading() && items().length === 0) {
+        <p class="notice info">
+          {{ t('shelf.' + shelf() + '.empty') }}
+          <a [routerLink]="['/h', hobby(), 'catalog']">{{ t('shelf.goToCatalog') }}</a>
+        </p>
+      }
+      <div class="grid">
+        @for (u of items(); track u.itemId) {
+          @if (u.item) {
+            <hc-item-card [item]="u.item">
+              <span class="badges">
+                @if (shelf() === 'collection' && u.quantity > 1) {
+                  <span class="badge">×{{ u.quantity }}</span>
+                }
+                @if (shelf() === 'wishlist' && u.wishlistPriority) {
+                  <span class="badge">{{ t('itemActions.priorities.' + u.wishlistPriority) }}</span>
+                }
+                @if (u.trackingStatus) {
+                  <span class="badge">{{ stateLabel(u.trackingStatus) }}</span>
+                }
+                @if (u.personalRating) {
+                  <span class="badge">★ {{ u.personalRating }}</span>
+                }
+              </span>
+            </hc-item-card>
+          }
+        }
+      </div>
+      @if (items().length < total()) {
+        <div class="more"><button mat-stroked-button (click)="load(page + 1)">{{ t('catalog.more') }}</button></div>
+      }
+    </ng-container>
+  `,
+  styles: `
+    .head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .stats {
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+      margin: 0 0 16px;
+      div {
+        display: flex;
+        flex-direction: column;
+      }
+      strong {
+        font: var(--mat-sys-headline-small);
+      }
+      span {
+        font: var(--mat-sys-body-small);
+        color: var(--mat-sys-on-surface-variant);
+      }
+    }
+    .filters {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .search {
+      flex: 1;
+      min-width: 200px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 16px;
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .badge {
+      font: var(--mat-sys-label-small);
+      padding: 2px 8px;
+      border-radius: 8px;
+      background: var(--mat-sys-secondary-container);
+      color: var(--mat-sys-on-secondary-container);
+    }
+    .more {
+      display: flex;
+      justify-content: center;
+      margin: 24px 0;
+    }
+  `,
+})
+export class MyShelf {
+  private readonly api = inject(Api);
+  private readonly language = inject(LanguageService);
+  private readonly snack = inject(MatSnackBar);
+  private readonly transloco = inject(TranslocoService);
+  protected readonly auth = inject(AuthService);
+
+  readonly hobby = input.required<string>();
+  /** De la ruta (data.shelf). */
+  readonly shelf = input<Shelf>('collection');
+
+  protected readonly hobbyDetail = signal<HobbyDetailView | null>(null);
+  protected readonly hobbyName = computed(() => this.hobbyDetail()?.hobby.name ?? '');
+  protected readonly stats = signal<CollectionStatsView | null>(null);
+  protected readonly states = signal<TrackingStateView[]>([]);
+  protected readonly items = signal<UserItemView[]>([]);
+  protected readonly total = signal(0);
+  protected readonly loading = signal(false);
+  protected readonly q = signal('');
+  protected readonly status = signal<string | null>(null);
+  protected readonly sort = signal('updated');
+  protected page = 0;
+  private debounce: ReturnType<typeof setTimeout> | undefined;
+
+  constructor() {
+    effect(() => {
+      const slug = this.hobby();
+      const shelf = this.shelf();
+      this.language.current();
+      untracked(() => {
+        this.sort.set(shelf === 'wishlist' ? 'priority' : 'updated');
+        this.status.set(null);
+        this.api.invoke(getActiveHobby, { slug }).then((d) => this.hobbyDetail.set(d));
+        this.api.invoke(getMyItemStats, { hobby: slug }).then((s) => this.stats.set(s));
+        this.api
+          .invoke(listTrackingStates, { slug })
+          .then((s) => this.states.set(s))
+          .catch(() => this.states.set([]));
+        this.load(0);
+      });
+    });
+  }
+
+  protected stateLabel(code: string): string {
+    return this.states().find((s) => s.code === code)?.label ?? code;
+  }
+
+  protected money(cents: number, currency: string): string {
+    return (cents / 100).toLocaleString(this.language.current(), { style: 'currency', currency });
+  }
+
+  protected setQuery(value: string): void {
+    this.q.set(value);
+    clearTimeout(this.debounce);
+    this.debounce = setTimeout(() => this.load(0), 300);
+  }
+
+  protected load(page: number): void {
+    this.loading.set(true);
+    const collection = this.shelf() === 'collection';
+    this.api
+      .invoke(listMyItems, {
+        hobby: this.hobby(),
+        inCollection: collection ? true : undefined,
+        inWishlist: collection ? undefined : true,
+        status: this.status() ?? undefined,
+        q: this.q().trim() || undefined,
+        sort: this.sort(),
+        page,
+        size: 24,
+      })
+      .then((p) => {
+        this.page = page;
+        this.items.set(page === 0 ? p.content : [...this.items(), ...p.content]);
+        this.total.set(p.totalElements);
+      })
+      .finally(() => this.loading.set(false));
+  }
+
+  protected export(): void {
+    this.api
+      .invoke(exportMyItems, { hobby: this.hobby() })
+      .then((csv) => {
+        const url = URL.createObjectURL(new Blob([csv as string], { type: 'text/csv;charset=utf-8' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `hobbycenter-${this.hobby()}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      })
+      .catch((e) => this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }));
+  }
+}

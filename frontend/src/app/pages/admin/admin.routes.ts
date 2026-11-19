@@ -39,6 +39,11 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('./content/admin-pending').then((m) => m.AdminPending),
       },
       {
+        path: 'reports',
+        canActivate: [permissionGuard('moderation.report.manage')],
+        loadComponent: () => import('./content/admin-reports').then((m) => m.AdminReports),
+      },
+      {
         path: 'navigation',
         canActivate: [permissionGuard('config.read')],
         loadComponent: () => import('./config/admin-navigation').then((m) => m.AdminNavigation),

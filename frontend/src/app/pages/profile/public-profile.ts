@@ -1,7 +1,13 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
+import { MatTabsModule } from '@angular/material/tabs';
+import { getUserCollection, getUserWishlist, listUserLists } from '../../api/functions';
+import { ListSummaryView } from '../../api/models/list-summary-view';
+import { PublicUserItemView } from '../../api/models/public-user-item-view';
+import { ItemCard } from '../../shared/item-card';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { publicProfile } from '../../api/functions';
@@ -11,7 +17,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 /** Perfil público /u/:username (respeta la visibilidad del perfil). */
 @Component({
   selector: 'hc-public-profile',
-  imports: [DatePipe, MatCardModule, MatIconModule, TranslocoDirective],
+  imports: [DatePipe, RouterLink, MatCardModule, MatIconModule, MatTabsModule, TranslocoDirective, ItemCard],
   template: `
     <ng-container *transloco="let t">
       @if (notFound()) {
@@ -46,6 +52,44 @@ import { LanguageService } from '../../core/i18n/language.service';
             }
           </mat-card-content>
         </mat-card>
+
+        @if (!p.restricted) {
+          <mat-tab-group class="tabs" animationDuration="0ms" (selectedIndexChange)="loadTab($event)">
+            @for (tab of tabs; track tab) {
+              <mat-tab [label]="t('profile.tabs.' + tab)">
+                @if (privateTabs().includes(tab)) {
+                  <p class="notice info"><mat-icon>lock</mat-icon> {{ t('profile.privateSection') }}</p>
+                } @else if (tab === 'lists') {
+                  @if (lists().length === 0) {
+                    <p class="empty">{{ t('profile.emptyLists') }}</p>
+                  }
+                  <ul class="lists">
+                    @for (l of lists(); track l.id) {
+                      <li>
+                        <a [routerLink]="['/lists', l.id]">{{ l.name }}</a>
+                        <span class="meta">{{ t('lists.count', { count: l.itemCount }) }}</span>
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  @let shelf = tab === 'collection' ? collection() : wishlist();
+                  @if (shelf.length === 0) {
+                    <p class="empty">{{ t('profile.emptyShelf') }}</p>
+                  }
+                  <div class="grid">
+                    @for (u of shelf; track u.item.id) {
+                      <hc-item-card [item]="u.item">
+                        @if (u.personalRating) {
+                          <span class="badge">★ {{ u.personalRating }}</span>
+                        }
+                      </hc-item-card>
+                    }
+                  </div>
+                }
+              </mat-tab>
+            }
+          </mat-tab-group>
+        }
       }
     </ng-container>
   `,
@@ -80,6 +124,36 @@ import { LanguageService } from '../../core/i18n/language.service';
       white-space: pre-line;
       margin-top: 16px;
     }
+    .tabs {
+      margin-top: 24px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 16px;
+      padding: 16px 0;
+    }
+    .empty {
+      color: var(--mat-sys-on-surface-variant);
+      padding: 16px 0;
+    }
+    .lists {
+      list-style: none;
+      padding: 8px 0;
+      li {
+        padding: 8px 0;
+        border-bottom: 1px solid var(--mat-sys-outline-variant);
+        display: flex;
+        justify-content: space-between;
+      }
+    }
+    .meta {
+      color: var(--mat-sys-on-surface-variant);
+    }
+    .badge {
+      font: var(--mat-sys-label-small);
+      margin-top: 4px;
+    }
     .facts {
       display: flex;
       gap: 16px;
@@ -94,15 +168,42 @@ export class PublicProfile {
   readonly username = input.required<string>();
   protected readonly profile = signal<PublicProfileView | null>(null);
   protected readonly notFound = signal(false);
+  protected readonly tabs = ['collection', 'wishlist', 'lists'] as const;
+  protected readonly collection = signal<PublicUserItemView[]>([]);
+  protected readonly wishlist = signal<PublicUserItemView[]>([]);
+  protected readonly lists = signal<ListSummaryView[]>([]);
+  protected readonly privateTabs = signal<string[]>([]);
 
   constructor() {
     effect(() => {
       const username = this.username();
-      this.notFound.set(false);
-      this.api
-        .invoke(publicProfile, { username })
-        .then((p) => this.profile.set(p))
-        .catch(() => this.notFound.set(true));
+      untracked(() => {
+        this.notFound.set(false);
+        this.privateTabs.set([]);
+        this.api
+          .invoke(publicProfile, { username })
+          .then((p) => {
+            this.profile.set(p);
+            if (!p.restricted) this.loadTab(0);
+          })
+          .catch(() => this.notFound.set(true));
+      });
     });
+  }
+
+  /** Carga cada pestaña al abrirla; 403 = sección privada. */
+  protected loadTab(index: number): void {
+    const username = this.username();
+    const tab = this.tabs[index];
+    const hide = () => this.privateTabs.update((t) => (t.includes(tab) ? t : [...t, tab]));
+    if (tab === 'lists') {
+      this.api.invoke(listUserLists, { username }).then((l) => this.lists.set(l)).catch(hide);
+    } else {
+      const fn = tab === 'collection' ? getUserCollection : getUserWishlist;
+      this.api
+        .invoke(fn, { username, size: 100 })
+        .then((p) => (tab === 'collection' ? this.collection : this.wishlist).set(p.content))
+        .catch(hide);
+    }
   }
 }

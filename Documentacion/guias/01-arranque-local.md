@@ -95,6 +95,14 @@ Abre http://localhost:4200. Las llamadas a `/api` se redirigen al backend (`prox
 2. Con el admin: Administración → **Revisión de items** → *Publicar* (o *Rechazar* con motivo, o *Fusionar con…* un duplicado).
 3. El item aparece en **Catálogo** (`/h/<hobby>/catalog`), en la búsqueda global y en las sugerencias del buscador de la barra superior. Para tener filtros, marca atributos como *filtrable* en el schema y publica la versión.
 
+### Probar la colección (Fase 5)
+
+1. Como admin, en el hobby → pestaña **Módulos**, activa Colección, Wishlist, Seguimiento y Listas; marca el tipo de contenido como *con seguimiento* si quieres el tablero. (Opcional: estados propios en la config de Seguimiento, `{"states": [{"code": "PLAYING", "label": {"es": "Jugando"}}]}`.)
+2. Con una cuenta normal: **Inicio → Empezar** (onboarding) o **Seguir** en el hobby.
+3. En la ficha de un item publicado: *Añadir a mi colección*, *Lo quiero*, estado de seguimiento y *Listas*.
+4. Revisa **Mi colección**, **Wishlist** y **Seguimiento** en el menú del hobby, **Mis listas** en el avatar y tu perfil público `/u/<usuario>`.
+5. *Reportar* en una ficha → como admin, **Administración → Reportes**.
+
 ## 7. Parar
 
 - Backend y frontend: `Ctrl+C` en sus terminales.

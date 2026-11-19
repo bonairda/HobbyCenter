@@ -1,0 +1,455 @@
+package com.hobbycenter.collection.internal;
+
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.UUID;
+import java.util.function.Predicate;
+import java.util.regex.Pattern;
+
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.hobbycenter.collection.CollectionEvents.ItemAddedToCollection;
+import com.hobbycenter.collection.CollectionEvents.ItemAddedToWishlist;
+import com.hobbycenter.collection.CollectionEvents.TrackingStatusChanged;
+import com.hobbycenter.collection.internal.CollectionDtos.CollectionStatsView;
+import com.hobbycenter.collection.internal.CollectionDtos.FollowedHobbyView;
+import com.hobbycenter.collection.internal.CollectionDtos.MoneyTotal;
+import com.hobbycenter.collection.internal.CollectionDtos.PublicUserItemView;
+import com.hobbycenter.collection.internal.CollectionDtos.TrackingStateView;
+import com.hobbycenter.collection.internal.CollectionDtos.UserItemRequest;
+import com.hobbycenter.collection.internal.CollectionDtos.UserItemView;
+import com.hobbycenter.configuration.HobbyCatalog.ContentTypeSummary;
+import com.hobbycenter.configuration.HobbyCatalog.HobbySummary;
+import com.hobbycenter.content.ItemCatalog;
+import com.hobbycenter.content.ItemCatalog.ItemSummary;
+import com.hobbycenter.entitlements.EntitlementService;
+import com.hobbycenter.identity.UserDirectory;
+import com.hobbycenter.identity.UserDirectory.PublicUser;
+import com.hobbycenter.shared.i18n.I18n;
+import com.hobbycenter.shared.web.ApiException;
+import com.hobbycenter.shared.web.PageResponse;
+
+/**
+ * Relación del usuario con los items (colección, wishlist, seguimiento) y hobbies que
+ * sigue. Los listados se filtran y paginan en memoria sobre las relaciones del usuario
+ * (como mucho {@code collection.max_items}), porque los títulos viven en Content.
+ */
+@Service
+@Transactional
+class CollectionService {
+
+	static final String MAX_ITEMS = "collection.max_items";
+
+	private static final Pattern CURRENCY = Pattern.compile("[A-Z]{3}");
+
+	private final UserItemRepository userItems;
+
+	private final ItemRefs refs;
+
+	private final ItemCatalog itemCatalog;
+
+	private final HobbyRules rules;
+
+	private final EntitlementService entitlements;
+
+	private final UserDirectory users;
+
+	private final ApplicationEventPublisher events;
+
+	private final JdbcClient jdbc;
+
+	private final Clock clock;
+
+	CollectionService(UserItemRepository userItems, ItemRefs refs, ItemCatalog itemCatalog, HobbyRules rules,
+			EntitlementService entitlements, UserDirectory users, ApplicationEventPublisher events, JdbcClient jdbc,
+			Clock clock) {
+		this.userItems = userItems;
+		this.refs = refs;
+		this.itemCatalog = itemCatalog;
+		this.rules = rules;
+		this.entitlements = entitlements;
+		this.users = users;
+		this.events = events;
+		this.jdbc = jdbc;
+		this.clock = clock;
+	}
+
+	// --- Hobbies que sigo ---------------------------------------------------------
+
+	@Transactional(readOnly = true)
+	List<FollowedHobbyView> followedHobbies(UUID userId) {
+		Map<UUID, java.time.Instant> followed = new LinkedHashMap<>();
+		jdbc.sql("SELECT hobby_id, followed_at FROM user_hobbies WHERE user_id = :u ORDER BY sort_order, followed_at")
+			.param("u", userId)
+			.query((rs, n) -> followed.put(rs.getObject("hobby_id", UUID.class),
+					rs.getTimestamp("followed_at").toInstant()))
+			.list();
+		List<FollowedHobbyView> result = new ArrayList<>();
+		followed.forEach((hobbyId, at) -> rules.activeHobby(hobbyId)
+			.ifPresent(h -> result.add(new FollowedHobbyView(h.slug(), I18n.resolve(h.name()), h.icon(), h.color(), at))));
+		return result;
+	}
+
+	void follow(UUID userId, String slug) {
+		HobbySummary hobby = rules.activeHobby(slug).orElseThrow(() -> ApiException.notFound("Hobby"));
+		follow(userId, hobby.id());
+	}
+
+	private void follow(UUID userId, UUID hobbyId) {
+		jdbc.sql("INSERT INTO user_hobbies (user_id, hobby_id) VALUES (:u, :h) ON CONFLICT DO NOTHING")
+			.param("u", userId)
+			.param("h", hobbyId)
+			.update();
+	}
+
+	void unfollow(UUID userId, String slug) {
+		HobbySummary hobby = rules.activeHobby(slug).orElseThrow(() -> ApiException.notFound("Hobby"));
+		jdbc.sql("DELETE FROM user_hobbies WHERE user_id = :u AND hobby_id = :h")
+			.param("u", userId)
+			.param("h", hobby.id())
+			.update();
+	}
+
+	@Transactional(readOnly = true)
+	List<TrackingStateView> trackingStates(String slug) {
+		HobbySummary hobby = rules.activeHobby(slug).orElseThrow(() -> ApiException.notFound("Hobby"));
+		return rules.trackingStates(hobby)
+			.stream()
+			.map(s -> new TrackingStateView(s.code(), I18n.resolve(s.label())))
+			.toList();
+	}
+
+	// --- Mis items ------------------------------------------------------------------
+
+	@Transactional(readOnly = true)
+	UserItemView myItem(UUID userId, UUID itemId) {
+		ItemSummary item = itemCatalog.find(itemId).orElseThrow(() -> ApiException.notFound("Item"));
+		return userItems.find(userId, itemId).map(u -> view(u, item)).orElseGet(() -> emptyView(item));
+	}
+
+	/**
+	 * Crea o actualiza la relación. {@code replace}: PUT (todo el estado) o PATCH
+	 * (solo los campos presentes). Si queda vacía (ni colección, ni wishlist, ni
+	 * seguimiento) se borra.
+	 */
+	UserItemView save(UUID userId, UUID itemId, UserItemRequest r, boolean replace, Integer expectedVersion) {
+		ItemSummary item = itemCatalog.find(itemId).orElseThrow(() -> ApiException.notFound("Item"));
+		if (!item.published()) {
+			throw ApiException.unprocessable("item-not-published", "Only published items can be added");
+		}
+		ContentTypeSummary type = rules.contentType(item.contentTypeId())
+			.filter(ContentTypeSummary::isPublic)
+			.orElseThrow(() -> ApiException.notFound("Item"));
+		HobbySummary hobby = rules.activeHobby(type.hobbyId()).orElseThrow(() -> ApiException.notFound("Item"));
+
+		Optional<UserItem> existing = userItems.find(userId, itemId);
+		if (expectedVersion != null && existing.isPresent() && existing.get().getVersion() != expectedVersion) {
+			throw ApiException.conflict("version-conflict", "The resource was modified by someone else");
+		}
+		UserItem.State before = existing.map(UserItem::state).orElse(null);
+		UserItem.State next = merge(before, r, replace);
+		validate(next, before, hobby, type, userId);
+
+		UserItem userItem = existing.orElseGet(() -> new UserItem(userId, itemId, item.hobbyId(), item.contentTypeId()));
+		userItem.apply(next);
+		if (userItem.isEmpty()) {
+			existing.ifPresent(u -> u.markDeleted(clock.instant()));
+			return emptyView(item);
+		}
+		userItems.saveAndFlush(userItem);
+		follow(userId, item.hobbyId());
+		publishEvents(userId, item, before, next);
+		return view(userItem, item);
+	}
+
+	void remove(UUID userId, UUID itemId) {
+		userItems.find(userId, itemId).ifPresent(u -> u.markDeleted(clock.instant()));
+	}
+
+	/** Filtros de {@code GET /me/items}. {@code sort}: updated, title, priority, rating, added. */
+	record MyItemsQuery(String hobby, Boolean inCollection, Boolean inWishlist, String status, String q, String sort,
+			int page, int size) {
+	}
+
+	@Transactional(readOnly = true)
+	PageResponse<UserItemView> myItems(UUID userId, MyItemsQuery query) {
+		List<UserItem> rows = rowsFor(userId, query.hobby());
+		Predicate<UserItem> filter = u -> (query.inCollection() == null || u.isInCollection() == query.inCollection())
+				&& (query.inWishlist() == null || u.isInWishlist() == query.inWishlist())
+				&& (query.status() == null || query.status().isBlank()
+						|| (query.status().equals("ANY") ? u.getTrackingStatus() != null
+								: query.status().equals(u.getTrackingStatus())));
+		rows = rows.stream().filter(filter).toList();
+		Map<UUID, ItemSummary> items = refs.summaries(rows.stream().map(UserItem::getItemId).toList());
+		Set<UUID> matching = itemCatalog.matchingTitle(items.keySet(), query.q());
+		List<UserItem> visible = new ArrayList<>(rows.stream()
+			.filter(u -> items.containsKey(u.getItemId()) && matching.contains(u.getItemId()))
+			.toList());
+		visible.sort(comparator(query.sort(), items));
+		return page(visible, query.page(), query.size(), u -> view(u, items.get(u.getItemId())));
+	}
+
+	@Transactional(readOnly = true)
+	CollectionStatsView stats(UUID userId, String hobby) {
+		List<UserItem> rows = rowsFor(userId, hobby);
+		long collection = 0;
+		long quantity = 0;
+		long wishlist = 0;
+		long tracked = 0;
+		Map<String, Long> values = new TreeMap<>();
+		Map<String, Long> byStatus = new TreeMap<>();
+		for (UserItem u : rows) {
+			if (u.isInCollection()) {
+				collection++;
+				quantity += u.getQuantity();
+				if (u.getPurchasePriceCents() != null) {
+					values.merge(u.getCurrency() == null ? "EUR" : u.getCurrency(),
+							u.getPurchasePriceCents() * u.getQuantity(), Long::sum);
+				}
+			}
+			if (u.isInWishlist()) {
+				wishlist++;
+			}
+			if (u.getTrackingStatus() != null) {
+				tracked++;
+				byStatus.merge(u.getTrackingStatus(), 1L, Long::sum);
+			}
+		}
+		List<MoneyTotal> totals = values.entrySet().stream().map(e -> new MoneyTotal(e.getKey(), e.getValue())).toList();
+		return new CollectionStatsView(collection, quantity, wishlist, tracked, totals, byStatus);
+	}
+
+	// --- Público ----------------------------------------------------------------------
+
+	enum Shelf {
+
+		COLLECTION, WISHLIST
+
+	}
+
+	@Transactional(readOnly = true)
+	PageResponse<PublicUserItemView> publicShelf(String username, Optional<UUID> viewer, Shelf shelf, String hobby,
+			int page, int size) {
+		PublicUser user = users.byUsername(username).orElseThrow(() -> ApiException.notFound("User"));
+		boolean shown = shelf == Shelf.COLLECTION ? user.showCollection() : user.showWishlist();
+		if (!user.visibleTo(viewer.orElse(null), shown)) {
+			throw ApiException.forbidden("private-content", "This section is private");
+		}
+		boolean own = viewer.map(user.id()::equals).orElse(false);
+		List<UserItem> rows = rowsFor(user.id(), hobby).stream()
+			.filter(u -> shelf == Shelf.COLLECTION ? u.isInCollection() : u.isInWishlist())
+			.filter(u -> own || u.getVisibility() != UserItem.Visibility.PRIVATE)
+			.toList();
+		Map<UUID, ItemSummary> items = refs.summaries(rows.stream().map(UserItem::getItemId).toList());
+		List<UserItem> visible = new ArrayList<>(rows.stream()
+			.filter(u -> items.containsKey(u.getItemId()) && items.get(u.getItemId()).published())
+			.toList());
+		visible.sort(comparator(shelf == Shelf.WISHLIST ? "priority" : "added", items));
+		return page(visible, page, size,
+				u -> new PublicUserItemView(refs.ref(items.get(u.getItemId())), u.getQuantity(),
+						u.getCondition() == null ? null : u.getCondition().name(), toInt(u.getPersonalRating()),
+						toInt(u.getWishlistPriority()), u.getTrackingStatus()));
+	}
+
+	// --- Export CSV -----------------------------------------------------------------
+
+	@Transactional(readOnly = true)
+	String exportCsv(UUID userId, String hobby) {
+		List<UserItem> rows = rowsFor(userId, hobby);
+		Map<UUID, ItemSummary> items = refs.summaries(rows.stream().map(UserItem::getItemId).toList());
+		StringBuilder csv = new StringBuilder("﻿");
+		csv.append(String.join(",", "title", "hobby", "type", "in_collection", "in_wishlist", "wishlist_priority",
+				"tracking_status", "quantity", "condition", "acquired_at", "purchase_price", "currency",
+				"personal_rating", "started_at", "finished_at", "notes"))
+			.append("\r\n");
+		for (UserItem u : rows) {
+			ItemSummary item = items.get(u.getItemId());
+			if (item == null) {
+				continue;
+			}
+			var ref = refs.ref(item);
+			List<Object> cells = new ArrayList<>(List.of(ItemRefs.title(item), ref.hobby(), ref.contentType(),
+					u.isInCollection(), u.isInWishlist()));
+			cells.add(u.getWishlistPriority());
+			cells.add(u.getTrackingStatus());
+			cells.add(u.getQuantity());
+			cells.add(u.getCondition());
+			cells.add(u.getAcquiredAt());
+			cells.add(u.getPurchasePriceCents() == null ? null
+					: java.math.BigDecimal.valueOf(u.getPurchasePriceCents(), 2).toPlainString());
+			cells.add(u.getCurrency());
+			cells.add(u.getPersonalRating());
+			cells.add(u.getStartedAt());
+			cells.add(u.getFinishedAt());
+			cells.add(u.getNotes());
+			csv.append(String.join(",", cells.stream().map(CollectionService::csvCell).toList())).append("\r\n");
+		}
+		return csv.toString();
+	}
+
+	/** Comillas si hace falta y sin fórmulas (inyección CSV: =, +, -, @ al inicio). */
+	static String csvCell(Object value) {
+		if (value == null) {
+			return "";
+		}
+		String s = value.toString();
+		if (!s.isEmpty() && "=+-@\t\r".indexOf(s.charAt(0)) >= 0 && !(value instanceof Number)) {
+			s = "'" + s;
+		}
+		if (s.contains(",") || s.contains("\"") || s.contains("\n") || s.contains("\r")) {
+			s = "\"" + s.replace("\"", "\"\"") + "\"";
+		}
+		return s;
+	}
+
+	// --- Internos -------------------------------------------------------------------
+
+	private List<UserItem> rowsFor(UUID userId, String hobby) {
+		if (hobby == null || hobby.isBlank()) {
+			return userItems.findByUser(userId);
+		}
+		return rules.activeHobby(hobby)
+			.map(h -> userItems.findByUserAndHobby(userId, h.id()))
+			.orElseThrow(() -> ApiException.notFound("Hobby"));
+	}
+
+	private static UserItem.State merge(UserItem.State before, UserItemRequest r, boolean replace) {
+		UserItem.State base = before == null || replace
+				? new UserItem.State(false, false, null, null, Map.of(), 1, null, null, null, null, null, null,
+						Map.of(), null, null, null)
+				: before;
+		String status = r.trackingStatus() == null ? base.trackingStatus()
+				: r.trackingStatus().isBlank() ? null : r.trackingStatus().trim();
+		return new UserItem.State(pick(r.inCollection(), base.inCollection()), pick(r.inWishlist(), base.inWishlist()),
+				r.wishlistPriority() == null ? base.wishlistPriority() : Short.valueOf(r.wishlistPriority().shortValue()), status,
+				pick(r.progress(), base.progress()), pick(r.quantity(), base.quantity()),
+				pick(r.condition(), base.condition()), pick(r.acquiredAt(), base.acquiredAt()),
+				pick(r.purchasePriceCents(), base.purchasePriceCents()),
+				r.currency() == null ? base.currency() : r.currency().trim().toUpperCase(Locale.ROOT),
+				r.personalRating() == null ? base.personalRating() : Short.valueOf(r.personalRating().shortValue()),
+				r.notes() == null ? base.notes() : r.notes().isBlank() ? null : r.notes().trim(),
+				pick(r.customAttributes(), base.customAttributes()), pick(r.visibility(), base.visibility()),
+				pick(r.startedAt(), base.startedAt()), pick(r.finishedAt(), base.finishedAt()));
+	}
+
+	private static <T> T pick(T value, T fallback) {
+		return value != null ? value : fallback;
+	}
+
+	/** Reglas de la relación según los módulos del hobby y el tipo de contenido. */
+	private void validate(UserItem.State s, UserItem.State before, HobbySummary hobby, ContentTypeSummary type,
+			UUID userId) {
+		if (s.inCollection()) {
+			if (!hobby.moduleEnabled(HobbyRules.COLLECTION) || !type.collectible()) {
+				throw ApiException.unprocessable("module-disabled", "Collection is not available for this item");
+			}
+			if (before == null || !before.inCollection()) {
+				entitlements.requireBelowLimit(userId, MAX_ITEMS, userItems.countInCollection(userId));
+			}
+		}
+		if (s.inWishlist() && !hobby.moduleEnabled(HobbyRules.WISHLIST)) {
+			throw ApiException.unprocessable("module-disabled", "Wishlist is not available for this item");
+		}
+		if (s.trackingStatus() != null) {
+			if (!hobby.moduleEnabled(HobbyRules.TRACKING) || !type.trackable()) {
+				throw ApiException.unprocessable("module-disabled", "Tracking is not available for this item");
+			}
+			boolean known = rules.trackingStates(hobby).stream().anyMatch(t -> t.code().equals(s.trackingStatus()));
+			if (!known) {
+				throw ApiException.badRequest("invalid-tracking-status", "Unknown tracking status: " + s.trackingStatus());
+			}
+		}
+		check(s.wishlistPriority() == null || (s.wishlistPriority() >= 1 && s.wishlistPriority() <= 5),
+				"wishlistPriority: 1-5");
+		check(s.personalRating() == null || (s.personalRating() >= 1 && s.personalRating() <= 10),
+				"personalRating: 1-10");
+		check(s.quantity() >= 1 && s.quantity() <= 100_000, "quantity: 1-100000");
+		check(s.purchasePriceCents() == null || s.purchasePriceCents() >= 0, "purchasePriceCents: >= 0");
+		check(s.currency() == null || CURRENCY.matcher(s.currency()).matches(), "currency: ISO 4217 code");
+		check(s.notes() == null || s.notes().length() <= 5000, "notes: maximum 5000 characters");
+		check(s.startedAt() == null || s.finishedAt() == null || !s.finishedAt().isBefore(s.startedAt()),
+				"finishedAt: must not be before startedAt");
+		Object percent = s.progress().get("percent");
+		check(percent == null || (percent instanceof Number p && p.doubleValue() >= 0 && p.doubleValue() <= 100),
+				"progress.percent: 0-100");
+	}
+
+	private static void check(boolean condition, String message) {
+		if (!condition) {
+			throw ApiException.badRequest("validation", message);
+		}
+	}
+
+	private void publishEvents(UUID userId, ItemSummary item, UserItem.State before, UserItem.State next) {
+		if (next.inCollection() && (before == null || !before.inCollection())) {
+			events.publishEvent(new ItemAddedToCollection(userId, item.id(), item.hobbyId()));
+		}
+		if (next.inWishlist() && (before == null || !before.inWishlist())) {
+			events.publishEvent(new ItemAddedToWishlist(userId, item.id(), item.hobbyId()));
+		}
+		String old = before == null ? null : before.trackingStatus();
+		if (!Objects.equals(old, next.trackingStatus())) {
+			events.publishEvent(new TrackingStatusChanged(userId, item.id(), item.hobbyId(), old, next.trackingStatus()));
+		}
+	}
+
+	private static Comparator<UserItem> comparator(String sort, Map<UUID, ItemSummary> items) {
+		Comparator<UserItem> byTitle = Comparator
+			.comparing(u -> ItemRefs.title(items.get(u.getItemId())).toLowerCase(Locale.ROOT));
+		return switch (sort == null ? "updated" : sort) {
+			case "title" -> byTitle;
+			case "priority" -> Comparator
+				.comparing((UserItem u) -> u.getWishlistPriority() == null ? 0 : u.getWishlistPriority())
+				.reversed()
+				.thenComparing(byTitle);
+			case "rating" -> Comparator
+				.comparing((UserItem u) -> u.getPersonalRating() == null ? 0 : u.getPersonalRating())
+				.reversed()
+				.thenComparing(byTitle);
+			case "added" -> Comparator.comparing(UserItem::getCreatedAt, Comparator.reverseOrder());
+			case "updated" -> Comparator.comparing(UserItem::getUpdatedAt, Comparator.reverseOrder());
+			default -> throw ApiException.badRequest("invalid-sort", "Unknown sort: " + sort);
+		};
+	}
+
+	private static <E, T> PageResponse<T> page(List<E> all, int page, int size, java.util.function.Function<E, T> mapper) {
+		int s = size <= 0 ? 24 : Math.min(size, 100);
+		int p = Math.max(0, page);
+		int from = Math.min(all.size(), p * s);
+		int to = Math.min(all.size(), from + s);
+		List<T> content = all.subList(from, to).stream().map(mapper).toList();
+		return new PageResponse<>(content, p, s, all.size(), (all.size() + s - 1) / s);
+	}
+
+	private UserItemView view(UserItem u, ItemSummary item) {
+		return new UserItemView(u.getItemId(), true, item == null ? null : refs.ref(item), u.isInCollection(),
+				u.isInWishlist(), toInt(u.getWishlistPriority()), u.getTrackingStatus(), u.getProgress(),
+				u.getQuantity(), u.getCondition() == null ? null : u.getCondition().name(), u.getAcquiredAt(),
+				u.getPurchasePriceCents(), u.getCurrency(), toInt(u.getPersonalRating()), u.getNotes(),
+				u.getVisibility() == null ? null : u.getVisibility().name(), u.getStartedAt(), u.getFinishedAt(),
+				u.getUpdatedAt(), u.getVersion());
+	}
+
+	private UserItemView emptyView(ItemSummary item) {
+		return new UserItemView(item.id(), false, refs.ref(item), false, false, null, null, new HashMap<>(), 1, null,
+				null, null, null, null, null, null, null, null, null, 0);
+	}
+
+	private static Integer toInt(Short value) {
+		return value == null ? null : value.intValue();
+	}
+
+}

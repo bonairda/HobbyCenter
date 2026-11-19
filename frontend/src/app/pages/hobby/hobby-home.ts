@@ -6,7 +6,8 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { getActiveHobby } from '../../api/functions';
+import { followHobby, getActiveHobby, listFollowedHobbies, unfollowHobby } from '../../api/functions';
+import { AuthService } from '../../core/auth/auth.service';
 import { HobbyDetailView } from '../../api/models/hobby-detail-view';
 import { LanguageService } from '../../core/i18n/language.service';
 
@@ -31,9 +32,17 @@ import { LanguageService } from '../../core/i18n/language.service';
               <p class="lead">{{ d.hobby.description }}</p>
             }
           </div>
-          <a mat-flat-button class="catalog" [routerLink]="['/h', d.hobby.slug, 'catalog']">
+          <div class="actions">
+          @if (auth.isAuthenticated()) {
+            <button mat-stroked-button (click)="toggleFollow()">
+              <mat-icon>{{ following() ? 'check' : 'add' }}</mat-icon>
+              {{ following() ? t('hobby.following') : t('hobby.follow') }}
+            </button>
+          }
+          <a mat-flat-button [routerLink]="['/h', d.hobby.slug, 'catalog']">
             <mat-icon>grid_view</mat-icon>{{ t('hobby.openCatalog') }}
           </a>
+          </div>
         </header>
 
         <h2>{{ t('hobby.contentTypes') }}</h2>
@@ -110,8 +119,11 @@ import { LanguageService } from '../../core/i18n/language.service';
       gap: 8px;
       align-items: center;
     }
-    .catalog {
+    .actions {
       margin-left: auto;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
     }
     .tile {
       text-decoration: none;
@@ -125,6 +137,8 @@ export class HobbyHome {
   readonly hobby = input.required<string>();
   protected readonly detail = signal<HobbyDetailView | null>(null);
   protected readonly notFound = signal(false);
+  protected readonly auth = inject(AuthService);
+  protected readonly following = signal(false);
 
   constructor() {
     effect(() => {
@@ -136,7 +150,20 @@ export class HobbyHome {
           .invoke(getActiveHobby, { slug })
           .then((d) => this.detail.set(d))
           .catch(() => this.notFound.set(true));
+        if (this.auth.isAuthenticated()) {
+          this.api
+            .invoke(listFollowedHobbies)
+            .then((f) => this.following.set(f.some((h) => h.slug === slug)));
+        }
       });
     });
+  }
+
+  protected toggleFollow(): void {
+    const slug = this.hobby();
+    const next = !this.following();
+    (next ? this.api.invoke(followHobby, { slug }) : this.api.invoke(unfollowHobby, { slug })).then(() =>
+      this.following.set(next),
+    );
   }
 }

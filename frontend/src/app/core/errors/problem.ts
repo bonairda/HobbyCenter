@@ -43,6 +43,14 @@ const KNOWN = new Set([
   'invalid-image',
   'type-not-published',
   'relation-exists',
+  'item-not-published',
+  'module-disabled',
+  'invalid-tracking-status',
+  'private-content',
+  'wrong-hobby',
+  'already-reported',
+  'cannot-report-self',
+  'report-closed',
 ]);
 
 /** Código corto del error de la API (p.ej. `invalid-credentials`) o `generic`. */

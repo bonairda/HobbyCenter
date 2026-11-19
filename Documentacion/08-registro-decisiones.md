@@ -205,6 +205,20 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 **Decisión:** el backend recibe la subida (multipart, máx. 5 MB), detecta el tipo por los primeros bytes (JPEG, PNG, GIF, WebP; no se confía en el `Content-Type` del cliente), lee las dimensiones y la guarda en S3 con clave `<propósito>/<uuid>.<ext>`. `GET /files/{id}` responde 302 a una URL firmada de 1 h; el frontend usa siempre la URL de la API (`/api/v1/files/{id}`). En local, SeaweedFS sin autenticación con credenciales fijas de desarrollo; el bucket se crea solo (`hobbycenter.files.create-bucket`). En los tests el almacenamiento es en memoria (`ObjectStorage`).
 **Consecuencias:** el bucket puede ser privado en producción. Pendiente: miniaturas, borrado de ficheros huérfanos y límite de subidas por usuario.
 
+### ADR-036 · Estados de seguimiento configurables por hobby <a id="adr-036"></a>
+**Contexto:** cada hobby necesita estados distintos (jugando, leyendo, viendo…).
+**Decisión:** los estados viven en la configuración del módulo `TRACKING` del hobby: `hobby_modules.config = {"states": [{"code": "PLAYING", "label": {"es": "Jugando", "en": "Playing"}}, …]}`, en el orden del tablero. Si no hay, se usan unos genéricos (`BACKLOG`, `IN_PROGRESS`, `ON_HOLD`, `COMPLETED`, `DROPPED`). El seguimiento solo se permite en tipos con `is_trackable`. Los estados son los mismos para todos los tipos de un hobby (lo bastante para el MVP; si un hobby necesita estados por tipo se añadirá `byType` a la misma config).
+**Consecuencias:** un hobby nuevo funciona sin configurar nada; Gaming (Fase 7) definirá los suyos en su seed. Quitar un estado de la config no cambia los items que lo tienen (dejan de aparecer en el tablero hasta que se cambien).
+
+### ADR-037 · Collection denormaliza y filtra en memoria <a id="adr-037"></a>
+**Contexto:** los títulos y atributos de los items están en Content y un módulo no consulta las tablas de otro.
+**Decisión:** `user_items` guarda `hobby_id` y `content_type_id` del item. Los listados del usuario cargan sus relaciones del hobby (como mucho `collection.max_items`, 5000 en FREE), piden los resúmenes a `ItemCatalog` en bloque y filtran por texto, ordenan y paginan en memoria.
+**Consecuencias:** sin acoplamiento de esquema y suficiente para colecciones personales. Si los límites crecen mucho, se pasará a una proyección de lectura (tabla de Collection con el título actualizado por eventos de Content).
+
+### ADR-038 · Privacidad de colección, wishlist y listas <a id="adr-038"></a>
+**Decisión:** otra persona ve una sección (colección, wishlist, listas) si el perfil es `PUBLIC` **y** el ajuste correspondiente (`showCollection`, `showWishlist`, `showLists`) está activo; si no, 403 `private-content`. `FRIENDS` cuenta como privado hasta que exista Social (Fase 8). Además, cada item puede ocultarse (`user_items.visibility = PRIVATE`) y cada lista es `PUBLIC` o `PRIVATE`. Las vistas públicas no incluyen precios ni notas. El dueño siempre lo ve todo.
+**Consecuencias:** las reglas viven en un único sitio (`UserDirectory.PublicUser.visibleTo`) para reutilizarlas en actividad y dashboards públicos.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

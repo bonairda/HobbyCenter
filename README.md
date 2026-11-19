@@ -2,7 +2,7 @@
 
 Plataforma extensible para gestionar hobbies, colecciones y comunidades (Gaming, Anime, Manga, TCG, LEGO, Warhammer, Libros, Series, Películas…). Los hobbies, tipos de contenido, atributos, módulos y menús se configuran desde administración, sin cambios de código.
 
-**Estado:** Fase 4 (catálogo de items) terminada. Siguiente: Fase 5 · Colección, Wishlist, Tracking y Listas. Ver [estado actual](Documentacion/guias/estado-actual.md).
+**Estado:** Fase 5 (colección, wishlist, seguimiento y listas) terminada. Siguiente: Fase 6 · Dashboard. Ver [estado actual](Documentacion/guias/estado-actual.md).
 
 Guías: [arranque local](Documentacion/guias/01-arranque-local.md) · [desarrollo](Documentacion/guias/02-desarrollo.md).
 

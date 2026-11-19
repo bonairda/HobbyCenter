@@ -8,6 +8,38 @@
     <p>{{ t('home.subtitle') }}</p>
   </section>
 
+  @if (hobbies(); as hs) {
+    @if (hs.length === 0) {
+      <mat-card appearance="outlined" class="onboarding">
+        <mat-card-content>
+          <mat-icon>rocket_launch</mat-icon>
+          <div>
+            <strong>{{ t('home.onboarding.title') }}</strong>
+            <p>{{ t('home.onboarding.text') }}</p>
+          </div>
+          <a mat-flat-button routerLink="/onboarding">{{ t('home.onboarding.action') }}</a>
+        </mat-card-content>
+      </mat-card>
+    } @else {
+      <h2 class="section">{{ t('home.myHobbies') }}</h2>
+      <div class="hobbies">
+        @for (h of hs; track h.slug) {
+          <mat-card appearance="outlined" [style.border-top-color]="h.color">
+            <mat-card-content>
+              <a class="name" [routerLink]="['/h', h.slug]">
+                <mat-icon [style.color]="h.color">{{ h.icon || 'interests' }}</mat-icon>{{ h.name }}
+              </a>
+              <div class="links">
+                <a mat-button [routerLink]="['/h', h.slug, 'catalog']">{{ t('home.catalog') }}</a>
+                <a mat-button [routerLink]="['/h', h.slug, 'collection']">{{ t('home.collection') }}</a>
+              </div>
+            </mat-card-content>
+          </mat-card>
+        }
+      </div>
+    }
+  }
+
   <mat-card appearance="outlined" class="status">
     <mat-card-content>
       @let state = api();

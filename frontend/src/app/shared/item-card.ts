@@ -3,7 +3,17 @@ import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { ItemCardView } from '../api/models/item-card-view';
+/** Lo mínimo para pintar la tarjeta (ItemCardView, CollectionItemRef…). */
+export interface ItemCardData {
+  id: string;
+  title: string;
+  hobby: string;
+  contentTypeName?: string | null;
+  contentTypeIcon?: string | null;
+  coverUrl?: string | null;
+  releaseDate?: string | null;
+  status?: string;
+}
 
 /** Tarjeta de un item en rejillas de catálogo y búsqueda. */
 @Component({
@@ -28,9 +38,10 @@ import { ItemCardView } from '../api/models/item-card-view';
               · {{ i.releaseDate.substring(0, 4) }}
             }
           </span>
-          @if (showStatus() && i.status !== 'PUBLISHED') {
+          @if (showStatus() && i.status && i.status !== 'PUBLISHED') {
             <span class="status" [class]="i.status">{{ t('items.status.' + i.status) }}</span>
           }
+          <ng-content />
         </mat-card-content>
       </mat-card>
     </a>
@@ -93,6 +104,6 @@ import { ItemCardView } from '../api/models/item-card-view';
   `,
 })
 export class ItemCard {
-  readonly item = input.required<ItemCardView>();
+  readonly item = input.required<ItemCardData>();
   readonly showStatus = input(false);
 }
