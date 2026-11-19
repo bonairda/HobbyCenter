@@ -2,7 +2,7 @@
 
 Plataforma extensible para gestionar hobbies, colecciones y comunidades (Gaming, Anime, Manga, TCG, LEGO, Warhammer, Libros, Series, Películas…). Los hobbies, tipos de contenido, atributos, módulos y menús se configuran desde administración, sin cambios de código.
 
-**Estado:** Fase 1 (infraestructura y esqueleto) terminada. Siguiente: Fase 2 · Identidad y Entitlements.
+**Estado:** Fase 2 (identidad y entitlements) terminada. Siguiente: Fase 3 · Configuración, Navegación y Admin.
 
 ## Stack
 
@@ -16,9 +16,9 @@ Requisitos: JDK 21, Node 24 LTS, Docker Desktop.
    ```bash
    docker compose -f infra/docker-compose.yml up -d
    ```
-2. Backend (http://localhost:8080 · Swagger en `/swagger-ui.html`):
+2. Backend (http://localhost:8080 · Swagger en `/swagger-ui.html`). `BOOTSTRAP_ADMIN_EMAILS` da SUPER_ADMIN a esa cuenta al verificarla:
    ```bash
-   cd backend && ./mvnw spring-boot:run
+   cd backend && BOOTSTRAP_ADMIN_EMAILS=admin@hobbycenter.local ./mvnw spring-boot:run
    ```
 3. Frontend (http://localhost:4200, con proxy de `/api` al backend):
    ```bash
@@ -32,6 +32,8 @@ Requisitos: JDK 21, Node 24 LTS, Docker Desktop.
 | Health | http://localhost:8080/actuator/health |
 | Mailpit (emails) | http://localhost:8025 |
 | S3 (SeaweedFS) | http://localhost:8333 |
+
+Cuentas de prueba locales: [`infra/local-test-accounts.md`](infra/local-test-accounts.md).
 
 ## Comandos habituales
 

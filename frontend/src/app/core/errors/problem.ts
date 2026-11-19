@@ -1,0 +1,38 @@
+import { HttpErrorResponse } from '@angular/common/http';
+
+/** Tipos de problema (RFC 9457) que la UI traduce en public/i18n (errors.*). */
+const KNOWN = new Set([
+  'invalid-credentials',
+  'email-not-verified',
+  'account-suspended',
+  'email-taken',
+  'username-taken',
+  'invalid-token',
+  'wrong-password',
+  'rate-limited',
+  'validation',
+  'forbidden',
+  'entitlement-required',
+  'cannot-modify-self',
+  'version-conflict',
+  'network',
+]);
+
+/** Código corto del error de la API (p.ej. `invalid-credentials`) o `generic`. */
+export function problemCode(error: unknown): string {
+  if (error instanceof HttpErrorResponse) {
+    if (error.status === 0) return 'network';
+    const type = (error.error as { type?: unknown } | null)?.type;
+    if (typeof type === 'string') {
+      const code = type.split('/').pop() ?? '';
+      return KNOWN.has(code) ? code : 'generic';
+    }
+    if (error.status === 429) return 'rate-limited';
+  }
+  return 'generic';
+}
+
+/** Clave de traducción para mostrar el error. */
+export function problemKey(error: unknown): string {
+  return `errors.${problemCode(error)}`;
+}

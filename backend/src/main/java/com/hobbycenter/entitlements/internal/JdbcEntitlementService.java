@@ -1,0 +1,167 @@
+package com.hobbycenter.entitlements.internal;
+
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.hobbycenter.shared.Ids;
+import com.hobbycenter.entitlements.EntitlementGranted;
+import com.hobbycenter.entitlements.EntitlementRequiredException;
+import com.hobbycenter.entitlements.EntitlementService;
+import com.hobbycenter.shared.web.ApiException;
+
+/**
+ * Implementación sobre SQL directo: el modelo es pequeño y de solo lectura en el
+ * camino caliente. Ver V3__entitlements.sql.
+ */
+@Service
+@Transactional(readOnly = true)
+class JdbcEntitlementService implements EntitlementService {
+
+	static final String DEFAULT_PLAN = "FREE";
+
+	private final JdbcClient jdbc;
+
+	private final ApplicationEventPublisher events;
+
+	JdbcEntitlementService(JdbcClient jdbc, ApplicationEventPublisher events) {
+		this.jdbc = jdbc;
+		this.events = events;
+	}
+
+	@Override
+	public boolean has(UUID userId, String featureKey) {
+		FeatureValue value = effective(userId).features().get(featureKey);
+		return value != null && value.enabled();
+	}
+
+	@Override
+	public Long limit(UUID userId, String featureKey) {
+		FeatureValue value = effective(userId).features().get(featureKey);
+		if (value == null || !value.enabled()) {
+			return 0L;
+		}
+		return value.limit();
+	}
+
+	@Override
+	public void require(UUID userId, String featureKey) {
+		if (!has(userId, featureKey)) {
+			throw new EntitlementRequiredException(featureKey, null);
+		}
+	}
+
+	@Override
+	public void requireBelowLimit(UUID userId, String featureKey, long currentCount) {
+		Long limit = limit(userId, featureKey);
+		if (limit != null && currentCount >= limit) {
+			throw new EntitlementRequiredException(featureKey, limit);
+		}
+	}
+
+	@Override
+	@Transactional
+	public void assignDefaultPlan(UUID userId) {
+		jdbc.sql("""
+				INSERT INTO user_subscriptions (id, user_id, plan_id, status, created_by)
+				SELECT :id, :userId, p.id, 'ACTIVE', :userId FROM plans p WHERE p.code = :plan
+				ON CONFLICT DO NOTHING
+				""")
+			.param("id", Ids.newId())
+			.param("userId", userId)
+			.param("plan", DEFAULT_PLAN)
+			.update();
+	}
+
+	@Override
+	public EffectiveEntitlements effective(UUID userId) {
+		String plan = jdbc.sql("""
+				SELECT p.code FROM user_subscriptions s JOIN plans p ON p.id = s.plan_id
+				WHERE s.user_id = :userId AND s.status = 'ACTIVE'
+				""").param("userId", userId).query(String.class).optional().orElse(null);
+
+		Map<String, FeatureValue> features = new LinkedHashMap<>();
+		// Todas las features existen en el resultado; las que no da el plan, deshabilitadas.
+		jdbc.sql("SELECT key FROM features ORDER BY key")
+			.query(String.class)
+			.list()
+			.forEach(key -> features.put(key, new FeatureValue(false, 0L, "NONE")));
+
+		jdbc.sql("""
+				SELECT f.key, pf.enabled, pf.limit_value
+				FROM user_subscriptions s
+				JOIN plan_features pf ON pf.plan_id = s.plan_id
+				JOIN features f ON f.id = pf.feature_id
+				WHERE s.user_id = :userId AND s.status = 'ACTIVE'
+				""").param("userId", userId).query((rs, i) -> {
+			features.put(rs.getString("key"),
+					new FeatureValue(rs.getBoolean("enabled"), (Long) rs.getObject("limit_value"), "PLAN"));
+			return null;
+		}).list();
+
+		jdbc.sql("""
+				SELECT f.key, ue.enabled, ue.limit_value, ue.source
+				FROM user_entitlements ue JOIN features f ON f.id = ue.feature_id
+				WHERE ue.user_id = :userId AND ue.valid_from <= now()
+				  AND (ue.valid_until IS NULL OR ue.valid_until > now())
+				ORDER BY ue.created_at
+				""").param("userId", userId).query((rs, i) -> {
+			features.put(rs.getString("key"), new FeatureValue(rs.getBoolean("enabled"),
+					(Long) rs.getObject("limit_value"), rs.getString("source")));
+			return null;
+		}).list();
+
+		return new EffectiveEntitlements(plan, features);
+	}
+
+	@Override
+	@Transactional
+	public void grant(UUID userId, String featureKey, boolean enabled, Long limit, Instant validUntil, String reason,
+			UUID grantedBy) {
+		UUID featureId = jdbc.sql("SELECT id FROM features WHERE key = :key")
+			.param("key", featureKey)
+			.query(UUID.class)
+			.optional()
+			.orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "unknown-feature",
+					"Unknown feature '" + featureKey + "'"));
+		UUID id = Ids.newId();
+		jdbc.sql("""
+				INSERT INTO user_entitlements (id, user_id, feature_id, enabled, limit_value, source, valid_until, reason, created_by)
+				VALUES (:id, :userId, :featureId, :enabled, :limit, 'GRANT', :validUntil, :reason, :grantedBy)
+				""")
+			.param("id", id)
+			.param("userId", userId)
+			.param("featureId", featureId)
+			.param("enabled", enabled)
+			.param("limit", limit)
+			.param("validUntil", validUntil == null ? null : Timestamp.from(validUntil))
+			.param("reason", reason)
+			.param("grantedBy", grantedBy)
+			.update();
+		events.publishEvent(new EntitlementGranted(userId, featureKey, enabled, limit, validUntil, grantedBy));
+	}
+
+	@Override
+	public List<Grant> grants(UUID userId) {
+		return jdbc.sql("""
+				SELECT ue.id, f.key, ue.enabled, ue.limit_value, ue.source, ue.valid_from, ue.valid_until, ue.reason
+				FROM user_entitlements ue JOIN features f ON f.id = ue.feature_id
+				WHERE ue.user_id = :userId ORDER BY ue.created_at DESC
+				""").param("userId", userId).query((rs, i) -> new Grant(rs.getObject("id", UUID.class),
+				rs.getString("key"), rs.getBoolean("enabled"), (Long) rs.getObject("limit_value"),
+				rs.getString("source"), rs.getTimestamp("valid_from").toInstant(),
+				rs.getTimestamp("valid_until") == null ? null : rs.getTimestamp("valid_until").toInstant(),
+				rs.getString("reason")))
+			.list();
+	}
+
+}

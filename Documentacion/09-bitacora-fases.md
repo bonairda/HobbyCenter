@@ -13,6 +13,35 @@ Plantilla:
 
 ---
 
+## Fase 2 · Identidad y Entitlements — 2026-11-19
+
+**Hecho:**
+- **Migraciones** `V2__identity.sql` (usuarios, perfiles, ajustes, roles, permisos, refresh/email tokens + seed RBAC), `V3__entitlements.sql` (planes, features, suscripciones, concesiones + seed FREE de ADR-014) y `V4__audit.sql`.
+- **Módulo `identity`**: registro con verificación por email, login por email o username, refresh rotativo con detección de reutilización, logout, recuperación de contraseña, perfil, ajustes, cambio de contraseña, perfil público, export RGPD, baja de cuenta con anonimización diferida, administración de usuarios (búsqueda, estado, roles) y primer admin por configuración. Seguridad (JWT HS256 + Argon2id) y rate limiting movidos aquí desde `shared`.
+- **Módulo `entitlements`**: `EntitlementService`, anotación `@RequiresFeature`, `/me/entitlements`, concesiones manuales y listado de planes para admin.
+- **Módulos nuevos** `notification` (envío de email SMTP: Mailpit/Resend) y `audit` (registro de acciones sensibles vía eventos).
+- **Frontend**: login, registro, verificación, recuperación y reset de contraseña; ajustes (perfil, cuenta, privacidad, apariencia, mis datos); perfil público `/u/:username`; panel de administración con usuarios y diálogo de estado/roles/funciones; textos legales (borrador); interceptor con refresh automático, recuperación de sesión al arrancar, guards `auth`/`guest`/`permission`/`entitlement`; idioma y tema sincronizados con `user_settings`.
+- **Tests**: backend 25/25 (flujo completo de autenticación, admin, entitlements con 403 `entitlement-required`, rate limiting, auditoría, modularidad); frontend 8/8 (interceptor, errores, tema). Probado en navegador con Mailpit: registro → verificación → login → sesión tras recarga → admin → ajustes → logout.
+
+**Cambios de diseño decididos:** ADR-020 a ADR-026 ([08](08-registro-decisiones.md)). En resumen: JWT HS256 + refresh en cookie; login solo con email verificado; entitlements calculados (sin proyección, `user_entitlements` solo concesiones); Identity → Entitlements sin evento para evitar ciclo; rate limiting en memoria; RGPD mínimo; primer admin por variable de entorno.
+
+**Desviaciones respecto al plan:**
+- `/me/export` es síncrono (el plan hablaba de notificar al terminar): suficiente con los datos actuales.
+- Los perfiles con visibilidad `FRIENDS` se tratan como privados hasta que exista Social (Fase 8).
+- No hay prueba E2E automatizada de navegador (Playwright): el flujo se cubre con tests de integración del backend + prueba manual. Se añadirá Playwright cuando haya más pantallas.
+
+**Incidencias encontradas y corregidas durante la fase:**
+- La búsqueda de usuarios sin filtros daba 500 (PostgreSQL no puede tipar un parámetro nulo en `:q is null`). Reescrita con `Specification`; añadido test.
+- La exportación RGPD fallaba al registrar el evento de auditoría dentro de una transacción de solo lectura.
+
+**Deuda / pendiente para siguientes fases:**
+- Login con Google (OAuth2) en la Fase 9.
+- Plantillas de email en código; pasar a plantillas (Thymeleaf o similar) cuando haya más tipos.
+- Textos legales: revisión legal antes de la beta (Fase 7).
+- Caché de entitlements y rate limiting distribuido cuando haya varias instancias.
+
+---
+
 ## Fase 1 · Infraestructura y esqueleto — 2026-11-19
 
 **Hecho:**

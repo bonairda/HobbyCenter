@@ -1,0 +1,24 @@
+package com.hobbycenter;
+
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
+
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+
+/**
+ * Test de integración con la aplicación completa, PostgreSQL real
+ * (Testcontainers) y emails capturados en memoria.
+ */
+@Target(ElementType.TYPE)
+@Retention(RetentionPolicy.RUNTIME)
+@SpringBootTest(properties = { "hobbycenter.identity.auth-rate-limit-per-minute=10000",
+		"hobbycenter.identity.bootstrap-admin-emails=admin@test.hobbycenter" })
+@AutoConfigureMockMvc
+@Import({ TestcontainersConfiguration.class, TestMailConfiguration.class })
+public @interface IntegrationTest {
+
+}

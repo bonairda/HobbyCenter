@@ -1,0 +1,183 @@
+package com.hobbycenter.identity.application;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.hobbycenter.entitlements.EntitlementService;
+import com.hobbycenter.identity.config.IdentityProperties;
+import com.hobbycenter.identity.domain.Profile;
+import com.hobbycenter.identity.domain.ProfileRepository;
+import com.hobbycenter.identity.domain.ProfileVisibility;
+import com.hobbycenter.identity.domain.ThemeMode;
+import com.hobbycenter.identity.domain.User;
+import com.hobbycenter.identity.domain.UserRepository;
+import com.hobbycenter.identity.domain.UserSettings;
+import com.hobbycenter.identity.domain.UserSettingsRepository;
+import com.hobbycenter.identity.domain.UserStatus;
+import com.hobbycenter.identity.events.IdentityEvents.PasswordChanged;
+import com.hobbycenter.identity.events.IdentityEvents.UserDataExported;
+import com.hobbycenter.identity.events.IdentityEvents.UserDeletionRequested;
+import com.hobbycenter.shared.web.ApiException;
+import com.hobbycenter.shared.web.ClientInfo;
+
+/** Perfil, ajustes, contraseña y derechos RGPD del usuario autenticado. */
+@Service
+public class AccountService {
+
+	private static final Logger log = LoggerFactory.getLogger(AccountService.class);
+
+	private final UserRepository users;
+
+	private final ProfileRepository profiles;
+
+	private final UserSettingsRepository settings;
+
+	private final RefreshTokenService refreshTokens;
+
+	private final PasswordEncoder passwordEncoder;
+
+	private final EntitlementService entitlements;
+
+	private final IdentityProperties props;
+
+	private final ApplicationEventPublisher events;
+
+	private final Clock clock;
+
+	AccountService(UserRepository users, ProfileRepository profiles, UserSettingsRepository settings,
+			RefreshTokenService refreshTokens, PasswordEncoder passwordEncoder, EntitlementService entitlements,
+			IdentityProperties props, ApplicationEventPublisher events, Clock clock) {
+		this.users = users;
+		this.profiles = profiles;
+		this.settings = settings;
+		this.refreshTokens = refreshTokens;
+		this.passwordEncoder = passwordEncoder;
+		this.entitlements = entitlements;
+		this.props = props;
+		this.events = events;
+		this.clock = clock;
+	}
+
+	public record Account(User user, Profile profile, UserSettings settings) {
+	}
+
+	@Transactional(readOnly = true)
+	public Account account(UUID userId) {
+		User user = activeUser(userId);
+		return new Account(user, profiles.findById(userId).orElseThrow(), settings.findById(userId).orElseThrow());
+	}
+
+	@Transactional
+	public Profile updateProfile(UUID userId, String displayName, String bio, String location,
+			ProfileVisibility visibility) {
+		activeUser(userId);
+		Profile profile = profiles.findById(userId).orElseThrow();
+		profile.update(displayName, bio, location, visibility);
+		return profile;
+	}
+
+	@Transactional
+	public UserSettings updateSettings(UUID userId, String language, ThemeMode theme, String timezone,
+			UserSettings.Privacy privacy) {
+		activeUser(userId);
+		UserSettings current = settings.findById(userId).orElseThrow();
+		current.update(language, theme, timezone, privacy);
+		return current;
+	}
+
+	/** Cambia la contraseña y cierra todas las sesiones; devuelve una sesión nueva. */
+	@Transactional
+	public String changePassword(UUID userId, String currentPassword, String newPassword, ClientInfo client) {
+		User user = activeUser(userId);
+		requirePassword(user, currentPassword);
+		user.changePassword(passwordEncoder.encode(newPassword));
+		refreshTokens.revokeAll(userId);
+		events.publishEvent(new PasswordChanged(userId, false, client.ip(), client.userAgent()));
+		return refreshTokens.create(userId, client);
+	}
+
+	/**
+	 * Baja de la cuenta: deja de poder entrar al momento y los datos personales se
+	 * anonimizan pasado el periodo de gracia ({@link #anonymizeDeletedAccounts()}).
+	 */
+	@Transactional
+	public void deleteAccount(UUID userId, String password, ClientInfo client) {
+		User user = activeUser(userId);
+		requirePassword(user, password);
+		user.markDeleted(clock.instant());
+		refreshTokens.revokeAll(userId);
+		events.publishEvent(new UserDeletionRequested(userId, client.ip(), client.userAgent()));
+	}
+
+	/** Exportación RGPD (versión mínima, síncrona): datos de cuenta, perfil, ajustes y plan. */
+	@Transactional // no readOnly: registra el evento de auditoría
+	public Map<String, Object> export(UUID userId, ClientInfo client) {
+		Account account = account(userId);
+		User u = account.user();
+		Map<String, Object> data = new LinkedHashMap<>();
+		data.put("exportedAt", clock.instant());
+		data.put("account", Map.of("id", u.getId(), "email", u.getEmail(), "username", u.getUsername(), "status",
+				u.getStatus(), "createdAt", u.getCreatedAt(), "roles", u.roleCodes()));
+		Profile p = account.profile();
+		Map<String, Object> profile = new LinkedHashMap<>();
+		profile.put("displayName", p.getDisplayName());
+		profile.put("bio", p.getBio());
+		profile.put("location", p.getLocation());
+		profile.put("visibility", p.getVisibility());
+		data.put("profile", profile);
+		UserSettings s = account.settings();
+		data.put("settings", Map.of("language", s.getLanguage(), "theme", s.getTheme(), "timezone", s.getTimezone(),
+				"privacy", s.getPrivacy()));
+		data.put("entitlements", entitlements.effective(userId));
+		events.publishEvent(new UserDataExported(userId, client.ip(), client.userAgent()));
+		return data;
+	}
+
+	@Transactional(readOnly = true)
+	public Account publicAccount(String username) {
+		User user = users.findActiveByUsername(User.normalizeUsername(username))
+			.filter(u -> u.getStatus() == UserStatus.ACTIVE)
+			.orElseThrow(() -> ApiException.notFound("User"));
+		return new Account(user, profiles.findById(user.getId()).orElseThrow(), null);
+	}
+
+	@Scheduled(cron = "0 30 3 * * *")
+	@Transactional
+	public void anonymizeDeletedAccounts() {
+		Instant before = clock.instant().minus(props.deletionGracePeriod());
+		List<User> pending = users.findDeletedPendingAnonymization(before);
+		for (User user : pending) {
+			user.anonymize();
+			profiles.findById(user.getId()).ifPresent(Profile::clearPersonalData);
+		}
+		if (!pending.isEmpty()) {
+			log.info("Anonymized {} deleted accounts", pending.size());
+		}
+	}
+
+	private User activeUser(UUID userId) {
+		return users.findById(userId)
+			.filter(User::canAuthenticate)
+			.orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "unauthenticated", "Account not active"));
+	}
+
+	private void requirePassword(User user, String password) {
+		if (user.getPasswordHash() == null || !passwordEncoder.matches(password, user.getPasswordHash())) {
+			throw ApiException.unprocessable("wrong-password", "Current password is incorrect");
+		}
+	}
+
+}

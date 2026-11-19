@@ -1,0 +1,45 @@
+package com.hobbycenter.identity.events;
+
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Eventos de dominio de Identity. Incluyen IP y user agent para la auditoría.
+ * Nunca contienen secretos (contraseñas, tokens).
+ */
+public final class IdentityEvents {
+
+	private IdentityEvents() {
+	}
+
+	public record UserRegistered(UUID userId, String username, String language, String ip, String userAgent) {
+	}
+
+	public record UserEmailVerified(UUID userId) {
+	}
+
+	public record UserLoggedIn(UUID userId, String ip, String userAgent) {
+	}
+
+	public record LoginFailed(String identifier, String reason, String ip, String userAgent) {
+	}
+
+	public record PasswordChanged(UUID userId, boolean viaReset, String ip, String userAgent) {
+	}
+
+	public record RefreshTokenReused(UUID userId, UUID familyId, String ip, String userAgent) {
+	}
+
+	public record UserStatusChanged(UUID userId, String oldStatus, String newStatus, UUID changedBy) {
+	}
+
+	public record UserRolesChanged(UUID userId, Set<String> oldRoles, Set<String> newRoles, UUID changedBy) {
+	}
+
+	public record UserDeletionRequested(UUID userId, String ip, String userAgent) {
+	}
+
+	public record UserDataExported(UUID userId, String ip, String userAgent) {
+	}
+
+}

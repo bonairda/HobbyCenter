@@ -1,0 +1,97 @@
+package com.hobbycenter.entitlements.web;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.hobbycenter.entitlements.EntitlementService;
+import com.hobbycenter.entitlements.EntitlementService.EffectiveEntitlements;
+import com.hobbycenter.entitlements.EntitlementService.Grant;
+import com.hobbycenter.shared.security.CurrentUser;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
+
+@RestController
+@RequestMapping("/api/v1")
+class EntitlementsController {
+
+	private final EntitlementService entitlements;
+
+	private final JdbcClient jdbc;
+
+	EntitlementsController(EntitlementService entitlements, JdbcClient jdbc) {
+		this.entitlements = entitlements;
+		this.jdbc = jdbc;
+	}
+
+	@GetMapping("/me/entitlements")
+	EffectiveEntitlements myEntitlements() {
+		return entitlements.effective(CurrentUser.id());
+	}
+
+	record AdminUserEntitlements(EffectiveEntitlements effective, List<Grant> grants) {
+	}
+
+	@GetMapping("/admin/users/{userId}/entitlements")
+	@PreAuthorize("hasAuthority('admin.user.read')")
+	AdminUserEntitlements userEntitlements(@PathVariable UUID userId) {
+		return new AdminUserEntitlements(entitlements.effective(userId), entitlements.grants(userId));
+	}
+
+	record GrantRequest(@NotBlank String featureKey, boolean enabled, @PositiveOrZero Long limit, Instant validUntil,
+			@Size(max = 255) String reason) {
+	}
+
+	@PostMapping("/admin/users/{userId}/entitlements")
+	@ResponseStatus(HttpStatus.CREATED)
+	@PreAuthorize("hasAuthority('admin.entitlement.grant')")
+	AdminUserEntitlements grantEntitlement(@PathVariable UUID userId, @Valid @RequestBody GrantRequest request) {
+		entitlements.grant(userId, request.featureKey(), request.enabled(), request.limit(), request.validUntil(),
+				request.reason(), CurrentUser.id());
+		return userEntitlements(userId);
+	}
+
+	record PlanFeatureView(String key, String type, boolean enabled, Long limit) {
+	}
+
+	record PlanView(String code, boolean active, Integer priceMonthlyCents, Integer priceYearlyCents, String currency,
+			List<PlanFeatureView> features) {
+	}
+
+	@GetMapping("/admin/plans")
+	@PreAuthorize("hasAuthority('admin.billing.read')")
+	List<PlanView> listPlans() {
+		return jdbc.sql("""
+				SELECT id, code, active, price_monthly_cents, price_yearly_cents, currency
+				FROM plans ORDER BY code
+				""").query((rs, i) -> {
+			UUID planId = rs.getObject("id", UUID.class);
+			List<PlanFeatureView> features = jdbc.sql("""
+					SELECT f.key, f.type, pf.enabled, pf.limit_value FROM plan_features pf
+					JOIN features f ON f.id = pf.feature_id WHERE pf.plan_id = :planId ORDER BY f.key
+					""")
+				.param("planId", planId)
+				.query((r, j) -> new PlanFeatureView(r.getString("key"), r.getString("type"), r.getBoolean("enabled"),
+						(Long) r.getObject("limit_value")))
+				.list();
+			return new PlanView(rs.getString("code"), rs.getBoolean("active"),
+					(Integer) rs.getObject("price_monthly_cents"), (Integer) rs.getObject("price_yearly_cents"),
+					rs.getString("currency"), features);
+		}).list();
+	}
+
+}

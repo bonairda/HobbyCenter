@@ -7,13 +7,13 @@
       [opened]="!isMobile()"
     >
       <mat-nav-list>
-        @for (item of sideNav; track item.route) {
+        @for (item of sideNav(); track item.route) {
           <a
             mat-list-item
             [routerLink]="item.route"
             routerLinkActive
             #rla="routerLinkActive"
-            [routerLinkActiveOptions]="{ exact: true }"
+            [routerLinkActiveOptions]="{ exact: item.route === '/' }"
             [activated]="rla.isActive"
             (click)="isMobile() && drawer.close()"
           >
@@ -47,7 +47,7 @@
         </button>
         <mat-menu #langMenu="matMenu">
           @for (lang of language.available; track lang) {
-            <button mat-menu-item (click)="language.set(lang)">
+            <button mat-menu-item (click)="setLanguage(lang)">
               {{ t('lang.' + lang) }}
               @if (language.current() === lang) {
                 <mat-icon>check</mat-icon>
@@ -58,14 +58,41 @@
 
         <button
           mat-icon-button
-          (click)="theme.cycle()"
+          (click)="cycleTheme()"
           [matTooltip]="t('shell.theme.' + theme.mode())"
           [attr.aria-label]="t('shell.theme.' + theme.mode())"
         >
           <mat-icon>{{ themeIcon() }}</mat-icon>
         </button>
 
-        @if (!isMobile()) {
+        @if (auth.me(); as me) {
+          <button
+            mat-icon-button
+            class="shell__avatar"
+            [matMenuTriggerFor]="userMenu"
+            [attr.aria-label]="t('shell.userMenu')"
+          >
+            {{ initial() }}
+          </button>
+          <mat-menu #userMenu="matMenu">
+            <div class="shell__user" mat-menu-item disabled>
+              <strong>{{ me.profile.displayName }}</strong>&nbsp;&#64;{{ me.username }}
+            </div>
+            <mat-divider />
+            <a mat-menu-item [routerLink]="['/u', me.username]">
+              <mat-icon>person</mat-icon>{{ t('nav.myProfile') }}
+            </a>
+            <a mat-menu-item routerLink="/settings"><mat-icon>settings</mat-icon>{{ t('nav.settings') }}</a>
+            @if (auth.hasPermission('admin.access')) {
+              <a mat-menu-item routerLink="/admin">
+                <mat-icon>admin_panel_settings</mat-icon>{{ t('nav.admin') }}
+              </a>
+            }
+            <mat-divider />
+            <button mat-menu-item (click)="auth.logout()"><mat-icon>logout</mat-icon>{{ t('nav.logout') }}</button>
+          </mat-menu>
+        } @else if (!isMobile()) {
+          <a mat-button routerLink="/register">{{ t('nav.register') }}</a>
           <a mat-flat-button routerLink="/login">{{ t('nav.login') }}</a>
         }
       </mat-toolbar>
@@ -76,11 +103,11 @@
 
       @if (isMobile()) {
         <nav class="shell__bottom-nav" [attr.aria-label]="t('shell.bottomNav')">
-          @for (item of bottomNav; track item.route) {
+          @for (item of bottomNav(); track item.labelKey) {
             <a
               [routerLink]="item.route"
               routerLinkActive="is-active"
-              [routerLinkActiveOptions]="{ exact: true }"
+              [routerLinkActiveOptions]="{ exact: item.route === '/' }"
             >
               <mat-icon>{{ item.icon }}</mat-icon>
               <span>{{ t(item.labelKey) }}</span>

@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { Shell } from './layout/shell/shell';
+import { authGuard, guestGuard, permissionGuard } from './core/auth/guards';
 
 /** Mapa de rutas: ver Documentacion/06-navegacion-y-pantallas.md. */
 export const routes: Routes = [
@@ -8,6 +9,68 @@ export const routes: Routes = [
     component: Shell,
     children: [
       { path: '', loadComponent: () => import('./pages/home/home').then((m) => m.Home) },
+
+      // Autenticación (visitante)
+      {
+        path: 'login',
+        canActivate: [guestGuard],
+        loadComponent: () => import('./pages/auth/login').then((m) => m.Login),
+      },
+      {
+        path: 'register',
+        canActivate: [guestGuard],
+        loadComponent: () => import('./pages/auth/register').then((m) => m.Register),
+      },
+      {
+        path: 'verify-email',
+        loadComponent: () => import('./pages/auth/verify-email').then((m) => m.VerifyEmail),
+      },
+      {
+        path: 'forgot-password',
+        canActivate: [guestGuard],
+        loadComponent: () => import('./pages/auth/forgot-password').then((m) => m.ForgotPassword),
+      },
+      {
+        path: 'reset-password',
+        loadComponent: () => import('./pages/auth/reset-password').then((m) => m.ResetPassword),
+      },
+
+      // Perfil público
+      {
+        path: 'u/:username',
+        loadComponent: () => import('./pages/profile/public-profile').then((m) => m.PublicProfile),
+      },
+
+      // Ajustes
+      {
+        path: 'settings',
+        canActivate: [authGuard],
+        loadChildren: () => import('./pages/settings/settings.routes').then((m) => m.SETTINGS_ROUTES),
+      },
+
+      // Administración
+      {
+        path: 'admin',
+        canActivate: [permissionGuard('admin.access')],
+        loadChildren: () => import('./pages/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
+      },
+
+      // Legal
+      {
+        path: 'legal/:doc',
+        loadComponent: () => import('./pages/legal/legal').then((m) => m.Legal),
+      },
+
+      {
+        path: 'forbidden',
+        loadComponent: () => import('./pages/not-found/not-found').then((m) => m.NotFound),
+        data: { kind: 'forbidden' },
+      },
+      {
+        path: 'upgrade',
+        loadComponent: () => import('./pages/not-found/not-found').then((m) => m.NotFound),
+        data: { kind: 'upgrade' },
+      },
       {
         path: '**',
         loadComponent: () => import('./pages/not-found/not-found').then((m) => m.NotFound),

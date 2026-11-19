@@ -1,6 +1,10 @@
 <ng-container *transloco="let t">
   <section class="hero">
-    <h1>{{ t('home.title') }}</h1>
+    @if (auth.me(); as me) {
+      <h1>{{ t('home.welcome', { name: me.profile.displayName }) }}</h1>
+    } @else {
+      <h1>{{ t('home.title') }}</h1>
+    }
     <p>{{ t('home.subtitle') }}</p>
   </section>
 

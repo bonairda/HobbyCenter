@@ -1,0 +1,20 @@
+import { Routes } from '@angular/router';
+import { SettingsLayout } from './settings-layout';
+
+export const SETTINGS_ROUTES: Routes = [
+  {
+    path: '',
+    component: SettingsLayout,
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'profile' },
+      { path: 'profile', loadComponent: () => import('./profile-settings').then((m) => m.ProfileSettings) },
+      { path: 'account', loadComponent: () => import('./account-settings').then((m) => m.AccountSettings) },
+      { path: 'privacy', loadComponent: () => import('./privacy-settings').then((m) => m.PrivacySettings) },
+      {
+        path: 'appearance',
+        loadComponent: () => import('./appearance-settings').then((m) => m.AppearanceSettings),
+      },
+      { path: 'data', loadComponent: () => import('./data-settings').then((m) => m.DataSettings) },
+    ],
+  },
+];
