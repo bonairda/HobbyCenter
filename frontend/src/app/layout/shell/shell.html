@@ -1,0 +1,93 @@
+<ng-container *transloco="let t">
+  <mat-sidenav-container class="shell">
+    <mat-sidenav
+      #drawer
+      class="shell__sidenav"
+      [mode]="isMobile() ? 'over' : 'side'"
+      [opened]="!isMobile()"
+    >
+      <mat-nav-list>
+        @for (item of sideNav; track item.route) {
+          <a
+            mat-list-item
+            [routerLink]="item.route"
+            routerLinkActive
+            #rla="routerLinkActive"
+            [routerLinkActiveOptions]="{ exact: true }"
+            [activated]="rla.isActive"
+            (click)="isMobile() && drawer.close()"
+          >
+            <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+            <span matListItemTitle>{{ t(item.labelKey) }}</span>
+          </a>
+        }
+      </mat-nav-list>
+    </mat-sidenav>
+
+    <mat-sidenav-content class="shell__content">
+      <mat-toolbar class="shell__toolbar">
+        @if (isMobile()) {
+          <button mat-icon-button (click)="drawer.toggle()" [attr.aria-label]="t('shell.menu')">
+            <mat-icon>menu</mat-icon>
+          </button>
+        }
+        <a routerLink="/" class="shell__brand">
+          <mat-icon>hub</mat-icon>
+          <span>HobbyCenter</span>
+        </a>
+        <span class="shell__spacer"></span>
+
+        <button
+          mat-icon-button
+          [matMenuTriggerFor]="langMenu"
+          [matTooltip]="t('shell.language')"
+          [attr.aria-label]="t('shell.language')"
+        >
+          <mat-icon>translate</mat-icon>
+        </button>
+        <mat-menu #langMenu="matMenu">
+          @for (lang of language.available; track lang) {
+            <button mat-menu-item (click)="language.set(lang)">
+              {{ t('lang.' + lang) }}
+              @if (language.current() === lang) {
+                <mat-icon>check</mat-icon>
+              }
+            </button>
+          }
+        </mat-menu>
+
+        <button
+          mat-icon-button
+          (click)="theme.cycle()"
+          [matTooltip]="t('shell.theme.' + theme.mode())"
+          [attr.aria-label]="t('shell.theme.' + theme.mode())"
+        >
+          <mat-icon>{{ themeIcon() }}</mat-icon>
+        </button>
+
+        @if (!isMobile()) {
+          <a mat-flat-button routerLink="/login">{{ t('nav.login') }}</a>
+        }
+      </mat-toolbar>
+
+      <main class="shell__main">
+        <router-outlet />
+      </main>
+
+      @if (isMobile()) {
+        <nav class="shell__bottom-nav" [attr.aria-label]="t('shell.bottomNav')">
+          @for (item of bottomNav; track item.route) {
+            <a
+              [routerLink]="item.route"
+              routerLinkActive="is-active"
+              [routerLinkActiveOptions]="{ exact: true }"
+            >
+              <mat-icon>{{ item.icon }}</mat-icon>
+              <span>{{ t(item.labelKey) }}</span>
+            </a>
+          }
+        </nav>
+      }
+    </mat-sidenav-content>
+  </mat-sidenav-container>
+</ng-container>

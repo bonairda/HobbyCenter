@@ -1,0 +1,36 @@
+{
+  "lang": { "es": "Español", "en": "English" },
+  "nav": {
+    "home": "Home",
+    "explore": "Explore",
+    "search": "Search",
+    "add": "Add",
+    "collection": "Collection",
+    "profile": "Profile",
+    "login": "Sign in"
+  },
+  "shell": {
+    "menu": "Open menu",
+    "language": "Language",
+    "bottomNav": "Main navigation",
+    "theme": {
+      "SYSTEM": "Theme: system",
+      "LIGHT": "Theme: light",
+      "DARK": "Theme: dark"
+    }
+  },
+  "home": {
+    "title": "All your hobbies, in one place",
+    "subtitle": "Manage your collection, track what you play, read or watch, and share it with your community.",
+    "api": {
+      "loading": "Connecting to the API…",
+      "up": "API connected (v{{version}})",
+      "down": "Cannot connect to the API"
+    }
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "The page you are looking for does not exist or is not available yet.",
+    "back": "Back to home"
+  }
+}

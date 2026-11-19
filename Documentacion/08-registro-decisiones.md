@@ -4,7 +4,7 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 
 | ADR | Título | Estado | Fecha |
 |---|---|---|---|
-| 001 | Backend Java 21 + Spring Boot 3 | Aceptada | 2026-11-19 |
+| 001 | Backend Java 21 + Spring Boot 3 | Sustituida en parte por ADR-016 | 2026-11-19 |
 | 002 | Monolito modular con Spring Modulith | Aceptada | 2026-11-19 |
 | 003 | PostgreSQL 16 como base de datos única | Aceptada | 2026-11-19 |
 | 004 | Atributos dinámicos en JSONB (no EAV) | Aceptada | 2026-11-19 |
@@ -19,12 +19,16 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 | 013 | Email transaccional con Resend | Aceptada | 2026-11-19 |
 | 014 | Solo plan FREE (con límites generosos) hasta después de la beta | Aceptada | 2026-11-19 |
 | 015 | UI con Angular Material + CDK | Aceptada | 2026-11-19 |
+| 016 | Spring Boot 4.1 en lugar de 3.x | Aceptada | 2026-11-19 |
+| 017 | i18n de la UI con Transloco | Aceptada | 2026-11-19 |
+| 018 | SeaweedFS como S3 local en lugar de MinIO | Aceptada | 2026-11-19 |
+| 019 | Angular 22 y Node 24 LTS | Aceptada | 2026-11-19 |
 
 ---
 
 ### ADR-001 · Backend Java 21 + Spring Boot 3 <a id="adr-001"></a>
 **Contexto:** la v3 no fijaba backend. Se plantean Spring Boot, NestJS y .NET.
-**Decisión:** Java 21 (LTS) + Spring Boot 3, Maven.
+**Decisión:** Java 21 (LTS) + Spring Boot 3, Maven. **Versión de Spring Boot sustituida por [ADR-016](#adr-016).**
 **Consecuencias:** ecosistema maduro para seguridad (Spring Security), modularidad (Modulith), persistencia y tests (Testcontainers). Dos lenguajes en el stack (Java + TypeScript); se mitiga generando el cliente TS desde OpenAPI.
 
 ### ADR-002 · Monolito modular con Spring Modulith <a id="adr-002"></a>
@@ -53,14 +57,14 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 **Consecuencias:** la Fase 14 solo añade planes de pago y checkout, sin tocar la lógica de negocio. Permite promociones y concesiones manuales.
 
 ### ADR-007 · i18n del contenido configurable <a id="adr-007"></a>
-**Decisión:** nombres y etiquetas configurables en columnas `*_i18n jsonb`; idiomas iniciales `es` (fallback) y `en`. La UI usa Angular i18n. Los títulos de items se guardan en su idioma original con `title_i18n` opcional.
+**Decisión:** nombres y etiquetas configurables en columnas `*_i18n jsonb`; idiomas iniciales `es` (fallback) y `en`. La UI usa Angular i18n (**sustituido por [ADR-017](#adr-017)**: Transloco). Los títulos de items se guardan en su idioma original con `title_i18n` opcional.
 
 ### ADR-008 · Búsqueda con PostgreSQL <a id="adr-008"></a>
 **Decisión:** `tsvector` generado + GIN para texto completo, `pg_trgm` para autocompletado tolerante a errores.
 **Consecuencias:** sin infraestructura extra. Se revisará (Meilisearch/OpenSearch) si la latencia p95 de búsqueda supera 300 ms con datos reales.
 
 ### ADR-009 · Ficheros en S3 compatible <a id="adr-009"></a>
-**Decisión:** API S3 (MinIO en local; proveedor en producción pendiente). Subida a través del backend con validación; descarga por URL firmada o CDN para ficheros públicos.
+**Decisión:** API S3 (local: SeaweedFS, ver [ADR-018](#adr-018); proveedor en producción pendiente, P8). Subida a través del backend con validación; descarga por URL firmada o CDN para ficheros públicos.
 
 ### ADR-010 · Monorepo y PWA desde el inicio <a id="adr-010"></a>
 **Decisión:** `backend/`, `frontend/`, `infra/` y `Documentacion/` en el mismo repositorio. El frontend es PWA responsive desde la Fase 1; Capacitor reutiliza la misma app en la Fase 16.
@@ -102,6 +106,26 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 ### ADR-015 · UI con Angular Material + CDK <a id="adr-015"></a>
 **Decisión:** Angular Material (Material 3) + CDK. Tema propio de HobbyCenter definido con design tokens (colores, tipografía, forma) y un color de acento por hobby (`hobbies.color`). CDK para drag & drop (kanban de tracking, editor de schema, dashboard).
 **Consecuencias:** componentes accesibles y mantenidos por el equipo de Angular. Para la rejilla del dashboard se evaluará `gridstack` frente a CDK en la Fase 6.
+
+### ADR-016 · Spring Boot 4.1 en lugar de 3.x <a id="adr-016"></a>
+**Contexto:** al iniciar la Fase 1, Spring Initializr solo ofrece Spring Boot 4.x (4.1.2 estable); la rama 3.x ya no tiene soporte OSS.
+**Decisión:** Spring Boot 4.1 (Spring Framework 7, Hibernate 7, Jackson 3) con Java 21 y Spring Modulith 2.1. Se mantiene Java 21 (instalado); Java 25 LTS se valorará más adelante.
+**Consecuencias:** paquetes de test de Boot 4 reorganizados (p.ej. `spring-boot-starter-webmvc-test`); los tests de integración usan `MockMvcTester`. El resto del diseño no cambia.
+
+### ADR-017 · i18n de la UI con Transloco <a id="adr-017"></a>
+**Contexto:** el i18n nativo de Angular compila un bundle por idioma; cambiar de idioma exige recargar otra build, lo que complica la preferencia `user_settings.language` y la app Capacitor (un solo bundle).
+**Decisión:** Transloco (`@jsverse/transloco`) con ficheros `public/i18n/{es,en}.json` y cambio de idioma en caliente. `registerLocaleData` para formatos de fecha/número por idioma. Los campos `*_i18n` del contenido configurable no cambian (ADR-007).
+**Consecuencias:** una sola build; las claves de traducción se mantienen a mano en los JSON.
+
+### ADR-018 · SeaweedFS como S3 local en lugar de MinIO <a id="adr-018"></a>
+**Contexto:** MinIO dejó de publicar imágenes Docker de la edición comunitaria (`minio/minio` ya no está disponible en Docker Hub).
+**Decisión:** SeaweedFS (`chrislusf/seaweedfs`, API S3 en el puerto 8333) para desarrollo local. El código usará solo la API S3 estándar, por lo que el proveedor de producción (P8) es independiente.
+**Consecuencias:** sin autenticación en local; las credenciales y buckets se configurarán en la Fase 4 al crear el módulo `files`.
+
+### ADR-019 · Angular 22 y Node 24 LTS <a id="adr-019"></a>
+**Contexto:** Angular 22 requiere Node ≥ 22.22.3 o ≥ 24.15.
+**Decisión:** Angular 22 (standalone, zoneless, Vitest como test runner) y Node 24 LTS en desarrollo y CI.
+**Consecuencias:** los desarrolladores con nvm deben usar `nvm use 24.22.3` (o superior 24.x).
 
 ---
 

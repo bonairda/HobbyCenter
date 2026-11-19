@@ -21,3 +21,6 @@ frontend/.angular/
 
 # Claude Code local
 .claude/settings.local.json
+
+# Configuración local de previsualización (rutas de la máquina)
+.claude/launch.json

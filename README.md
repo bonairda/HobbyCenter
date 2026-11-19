@@ -2,11 +2,44 @@
 
 Plataforma extensible para gestionar hobbies, colecciones y comunidades (Gaming, Anime, Manga, TCG, LEGO, Warhammer, Libros, Series, Películas…). Los hobbies, tipos de contenido, atributos, módulos y menús se configuran desde administración, sin cambios de código.
 
-**Estado:** Fase 0 (diseño) terminada. Siguiente: Fase 1 · Infraestructura y esqueleto.
+**Estado:** Fase 1 (infraestructura y esqueleto) terminada. Siguiente: Fase 2 · Identidad y Entitlements.
 
 ## Stack
 
-Java 21 · Spring Boot 3 · Spring Modulith · PostgreSQL 16 · Angular PWA · Capacitor
+Java 21 · Spring Boot 4.1 · Spring Modulith · PostgreSQL 16 · Angular 22 PWA · Angular Material · Capacitor
+
+## Arranque en local
+
+Requisitos: JDK 21, Node 24 LTS, Docker Desktop.
+
+1. Infraestructura (PostgreSQL, S3 local, Mailpit):
+   ```bash
+   docker compose -f infra/docker-compose.yml up -d
+   ```
+2. Backend (http://localhost:8080 · Swagger en `/swagger-ui.html`):
+   ```bash
+   cd backend && ./mvnw spring-boot:run
+   ```
+3. Frontend (http://localhost:4200, con proxy de `/api` al backend):
+   ```bash
+   cd frontend && npm install && npm start
+   ```
+
+| Servicio | URL |
+|---|---|
+| App | http://localhost:4200 |
+| API / OpenAPI | http://localhost:8080/v3/api-docs |
+| Health | http://localhost:8080/actuator/health |
+| Mailpit (emails) | http://localhost:8025 |
+| S3 (SeaweedFS) | http://localhost:8333 |
+
+## Comandos habituales
+
+| Qué | Comando |
+|---|---|
+| Tests backend (requiere Docker) | `cd backend && ./mvnw verify` |
+| Tests frontend | `cd frontend && npm run test:ci` |
+| Regenerar cliente API (con el backend arrancado) | `cd frontend && npm run api:generate` |
 
 ## Documentación
 

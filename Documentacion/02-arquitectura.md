@@ -4,17 +4,17 @@
 
 | Capa | Tecnología |
 |------|-----------|
-| Backend | Java 21, Spring Boot 3.x, Spring Modulith, Spring Web (MVC), Spring Security, Spring Data JPA (Hibernate 6), Bean Validation |
+| Backend | Java 21, Spring Boot 4.1 ([ADR-016](08-registro-decisiones.md#adr-016)), Spring Modulith 2.1, Spring Web MVC, Spring Security, Spring Data JPA (Hibernate 7), Bean Validation |
 | Base de datos | PostgreSQL 16 (JSONB, FTS, `pg_trgm`), migraciones con Flyway |
 | Caché / rate limiting | Redis (a partir de la fase que lo necesite; Bucket4j para rate limiting) |
-| Ficheros | Almacenamiento compatible S3 (MinIO en local) |
-| Frontend | Angular (última LTS) standalone components, Angular Material 3 + CDK ([ADR-015](08-registro-decisiones.md#adr-015)), signals, PWA (`@angular/service-worker`), i18n `es`/`en` |
+| Ficheros | Almacenamiento compatible S3 (SeaweedFS en local, [ADR-018](08-registro-decisiones.md#adr-018)) |
+| Frontend | Angular 22 (Node 24 LTS) standalone components, zoneless, Angular Material 3 + CDK ([ADR-015](08-registro-decisiones.md#adr-015)), signals, PWA (`@angular/service-worker`), i18n `es`/`en` con Transloco ([ADR-017](08-registro-decisiones.md#adr-017)) |
 | Móvil | Capacitor sobre la misma app Angular, Firebase Cloud Messaging |
-| Documentación API | springdoc-openapi (OpenAPI 3) — el contrato se publica en `/v3/api-docs` |
+| Documentación API | springdoc-openapi (OpenAPI 3) — el contrato se publica en `/v3/api-docs`; el frontend genera su cliente con `ng-openapi-gen` (`npm run api:generate`) |
 | Build | Maven (backend), npm + Angular CLI (frontend) |
-| Tests | JUnit 5, Mockito, Testcontainers (PostgreSQL), Spring Modulith tests; Jest/Vitest + Playwright en frontend |
+| Tests | JUnit 5, Mockito, Testcontainers (PostgreSQL), Spring Modulith tests; Vitest + Playwright en frontend |
 | CI | GitHub Actions |
-| Entorno local | Docker Compose (PostgreSQL, MinIO, Mailpit, Redis) |
+| Entorno local | Docker Compose (`infra/docker-compose.yml`): PostgreSQL 16, SeaweedFS (S3), Mailpit; Redis cuando haga falta |
 | Email | Resend en staging/prod, Mailpit en local ([ADR-013](08-registro-decisiones.md#adr-013)) |
 | Pagos | Stripe (Billing; Connect en Marketplace v2) ([ADR-011](08-registro-decisiones.md#adr-011)) |
 
@@ -72,7 +72,7 @@ com.hobbycenter.collection
 | Rate limiting | Por IP en endpoints públicos (login, registro), por usuario en escritura |
 | Logs y trazas | Logs JSON estructurados con `traceId` (Micrometer Tracing); `audit_logs` para acciones sensibles |
 | Observabilidad | Spring Boot Actuator (`/actuator/health`, métricas Prometheus) |
-| i18n | UI con Angular i18n; contenido configurable con campos `*_i18n` JSONB (`{"es": "...", "en": "..."}`) |
+| i18n | UI con Transloco (cambio de idioma en caliente, [ADR-017](08-registro-decisiones.md#adr-017)); contenido configurable con campos `*_i18n` JSONB (`{"es": "...", "en": "..."}`) |
 | Configuración | `application.yml` por perfil (`local`, `test`, `prod`); secretos por variables de entorno |
 
 ## Entornos
