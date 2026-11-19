@@ -23,6 +23,13 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 | 017 | i18n de la UI con Transloco | Aceptada | 2026-11-19 |
 | 018 | SeaweedFS como S3 local en lugar de MinIO | Aceptada | 2026-11-19 |
 | 019 | Angular 22 y Node 24 LTS | Aceptada | 2026-11-19 |
+| 020 | Tokens: JWT HS256 de acceso + refresh opaco rotativo en cookie | Aceptada | 2026-11-19 |
+| 021 | Solo las cuentas con email verificado pueden iniciar sesión | Aceptada | 2026-11-19 |
+| 022 | Entitlements efectivos calculados al consultar (sin proyección) | Aceptada | 2026-11-19 |
+| 023 | Identity invoca a Entitlements para asignar el plan FREE | Aceptada | 2026-11-19 |
+| 024 | Rate limiting de auth en memoria con Bucket4j | Aceptada | 2026-11-19 |
+| 025 | RGPD mínimo: export síncrono y anonimización a los 30 días | Aceptada | 2026-11-19 |
+| 026 | Primer administrador por configuración (BOOTSTRAP_ADMIN_EMAILS) | Aceptada | 2026-11-19 |
 
 ---
 
@@ -126,6 +133,34 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 **Contexto:** Angular 22 requiere Node ≥ 22.22.3 o ≥ 24.15.
 **Decisión:** Angular 22 (standalone, zoneless, Vitest como test runner) y Node 24 LTS en desarrollo y CI.
 **Consecuencias:** los desarrolladores con nvm deben usar `nvm use 24.22.3` (o superior 24.x).
+
+### ADR-020 · Tokens: JWT HS256 + refresh opaco rotativo <a id="adr-020"></a>
+**Contexto:** API stateless consumida por la PWA y, más adelante, por Capacitor.
+**Decisión:** access token JWT firmado con HS256 (secreto `JWT_SECRET`, ≥ 32 bytes), 15 min, con `sub` = id de usuario y `authorities` = `ROLE_*` + permisos. Refresh token opaco de 256 bits, 30 días, guardado como hash SHA-256 con `family_id`; se rota en cada uso y reutilizar uno ya rotado revoca la familia. Viaja en la cookie `hc_refresh` (HttpOnly, SameSite=Strict, `Path=/api/v1/auth`, `Secure` salvo en local). El frontend guarda el access token solo en memoria y recupera la sesión al arrancar con `/auth/refresh`.
+**Consecuencias:** sin estado de sesión en servidor. Un cambio de roles/permisos o un bloqueo tarda hasta 15 min en reflejarse en el access token (el refresh ya falla al instante para cuentas no activas). Si en el futuro hay servicios separados que validen tokens, se pasará a RS256 con JWKS.
+
+### ADR-021 · Login solo con email verificado <a id="adr-021"></a>
+**Decisión:** las cuentas nacen `PENDING_VERIFICATION`; el login devuelve 403 `email-not-verified` hasta confirmar el email (enlace válido 24 h, reenviable). **Consecuencias:** evita cuentas con emails ajenos y spam; un paso más en el registro.
+
+### ADR-022 · Entitlements efectivos calculados al consultar <a id="adr-022"></a>
+**Contexto:** el modelo v3 proponía `user_entitlements` como proyección recalculada, lo que obliga a reprocesar a todos los usuarios al cambiar un plan.
+**Decisión:** `user_entitlements` guarda solo concesiones (`GRANT`, `PROMOTION`); el efectivo se calcula con tres consultas (plan activo, `plan_features`, concesiones vigentes).
+**Consecuencias:** cambiar límites de un plan es inmediato y no requiere jobs. Si el coste de consulta crece, se añadirá caché por usuario (invalidada con `EntitlementGranted`/cambios de plan).
+
+### ADR-023 · Identity invoca a Entitlements <a id="adr-023"></a>
+**Contexto:** `/me` necesita los entitlements (Identity → Entitlements); si además Entitlements escuchara `UserRegistered` habría un ciclo entre módulos, que Spring Modulith rechaza.
+**Decisión:** Identity llama a `EntitlementService.assignDefaultPlan` en la misma transacción del registro. Entitlements no depende de ningún módulo.
+
+### ADR-024 · Rate limiting de auth en memoria <a id="adr-024"></a>
+**Decisión:** filtro con Bucket4j por IP y endpoint (`login`, `register`, `password/forgot`, `password/reset`, `verify-email/resend`), 10 peticiones/minuto (configurable con `hobbycenter.identity.auth-rate-limit-per-minute`). Respuesta 429 Problem Details `rate-limited` con `Retry-After`.
+**Consecuencias:** válido con una sola instancia; con varias se moverá a Redis (Bucket4j tiene backend Redis).
+
+### ADR-025 · RGPD mínimo <a id="adr-025"></a>
+**Decisión:** `POST /me/export` devuelve al momento un JSON con cuenta, perfil, ajustes y entitlements. `DELETE /me` (con contraseña) da de baja al instante, revoca sesiones y libera el email; un job diario anonimiza (email, username, contraseña, perfil) las cuentas borradas hace más de 30 días.
+**Consecuencias:** el export crecerá con cada fase (colección, listas…) y pasará a asíncrono con notificación cuando sea pesado.
+
+### ADR-026 · Primer administrador por configuración <a id="adr-026"></a>
+**Decisión:** la variable `BOOTSTRAP_ADMIN_EMAILS` (lista) da SUPER_ADMIN a esas cuentas al verificar su email o al arrancar si ya existen. **Consecuencias:** no hay credenciales por defecto ni usuarios sembrados; en producción se configura una sola vez.
 
 ---
 

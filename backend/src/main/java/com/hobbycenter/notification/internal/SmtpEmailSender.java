@@ -1,0 +1,49 @@
+package com.hobbycenter.notification.internal;
+
+import java.nio.charset.StandardCharsets;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.MailException;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.stereotype.Component;
+
+import com.hobbycenter.notification.EmailSender;
+
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.MimeMessage;
+
+@Component
+class SmtpEmailSender implements EmailSender {
+
+	private static final Logger log = LoggerFactory.getLogger(SmtpEmailSender.class);
+
+	private final JavaMailSender mailSender;
+
+	private final String from;
+
+	SmtpEmailSender(JavaMailSender mailSender, @Value("${hobbycenter.mail.from}") String from) {
+		this.mailSender = mailSender;
+		this.from = from;
+	}
+
+	@Override
+	public void send(EmailMessage message) {
+		try {
+			MimeMessage mime = mailSender.createMimeMessage();
+			MimeMessageHelper helper = new MimeMessageHelper(mime, true, StandardCharsets.UTF_8.name());
+			helper.setFrom(from);
+			helper.setTo(message.to());
+			helper.setSubject(message.subject());
+			helper.setText(message.textBody(), message.htmlBody());
+			mailSender.send(mime);
+		}
+		catch (MessagingException | MailException ex) {
+			// No se propaga: el usuario puede pedir el reenvío. Se registra para diagnóstico.
+			log.error("Error sending email '{}'", message.subject(), ex);
+		}
+	}
+
+}

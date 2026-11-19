@@ -40,7 +40,9 @@ Leyenda de fase: **[F2]** = se crea en la Fase 2 del [plan](07-plan-por-fases.md
 
 **refresh_tokens** [F2] — `id`, `user_id FK`, `token_hash varchar(128)` único, `family_id uuid`, `expires_at`, `revoked_at`, `replaced_by uuid`, `user_agent`, `ip inet`, `created_at`.
 
-**email_tokens** [F2] — `id`, `user_id FK`, `type` (`VERIFY_EMAIL, RESET_PASSWORD`), `token_hash`, `expires_at`, `used_at`.
+**email_tokens** [F2] — `id`, `user_id FK`, `type` (`VERIFY_EMAIL, RESET_PASSWORD`), `token_hash` (SHA-256), `expires_at` (24 h verificación / 1 h reset), `used_at`, `created_at`. Un solo uso; pedir uno nuevo invalida los anteriores.
+
+> Implementado en `V2__identity.sql` (incluye seed de roles y permisos: `admin.access`, `admin.user.read`, `admin.user.write`, `admin.role.manage`, `admin.entitlement.grant`, `admin.billing.read`). Entitlements en `V3__entitlements.sql`, auditoría en `V4__audit.sql`.
 
 **oauth_accounts** [F9] — `id`, `user_id FK`, `provider` (`GOOGLE`…), `provider_user_id`, único (`provider`, `provider_user_id`).
 
@@ -56,7 +58,7 @@ Leyenda de fase: **[F2]** = se crea en la Fase 2 del [plan](07-plan-por-fases.md
 
 > Seed inicial: plan FREE activo con los límites de [ADR-014](08-registro-decisiones.md#adr-014); PREMIUM y PREMIUM_PLUS creados con `active = false`.
 
-**user_entitlements** [F2] — `id`, `user_id FK`, `feature_id FK`, `enabled`, `limit_value`, `source` (`PLAN, GRANT, PROMOTION`), `valid_from`, `valid_until`. Proyección recalculada al cambiar plan o concesiones.
+**user_entitlements** [F2] — `id`, `user_id`, `feature_id FK`, `enabled`, `limit_value`, `source` (`GRANT, PROMOTION`), `valid_from`, `valid_until`, `reason`, `created_at`, `created_by`. **Solo concesiones**: el efectivo = `plan_features` del plan activo + concesiones vigentes (la última prevalece). Se calcula al consultar ([ADR-022](08-registro-decisiones.md#adr-022)).
 
 ## Configuration <a id="configuration"></a>
 

@@ -1,5 +1,8 @@
 {
-  "lang": { "es": "Español", "en": "English" },
+  "lang": {
+    "es": "Español",
+    "en": "English"
+  },
   "nav": {
     "home": "Home",
     "explore": "Explore",
@@ -7,7 +10,12 @@
     "add": "Add",
     "collection": "Collection",
     "profile": "Profile",
-    "login": "Sign in"
+    "login": "Sign in",
+    "settings": "Settings",
+    "admin": "Administration",
+    "myProfile": "My profile",
+    "logout": "Sign out",
+    "register": "Sign up"
   },
   "shell": {
     "menu": "Open menu",
@@ -17,7 +25,8 @@
       "SYSTEM": "Theme: system",
       "LIGHT": "Theme: light",
       "DARK": "Theme: dark"
-    }
+    },
+    "userMenu": "User menu"
   },
   "home": {
     "title": "All your hobbies, in one place",
@@ -26,11 +35,196 @@
       "loading": "Connecting to the API…",
       "up": "API connected (v{{version}})",
       "down": "Cannot connect to the API"
-    }
+    },
+    "welcome": "Hi, {{name}}"
   },
   "notFound": {
     "title": "Page not found",
     "text": "The page you are looking for does not exist or is not available yet.",
     "back": "Back to home"
+  },
+  "common": {
+    "save": "Save",
+    "saved": "Changes saved",
+    "cancel": "Cancel",
+    "close": "Close"
+  },
+  "status": {
+    "PENDING_VERIFICATION": "Pending verification",
+    "ACTIVE": "Active",
+    "SUSPENDED": "Suspended",
+    "DELETED": "Deleted"
+  },
+  "validation": {
+    "email": "Enter a valid email",
+    "passwordMin": "At least {{min}} characters",
+    "passwordMismatch": "Passwords do not match",
+    "acceptTerms": "You must accept the terms and privacy policy"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "network": "Cannot reach the server.",
+    "invalid-credentials": "Wrong email, username or password.",
+    "email-not-verified": "Confirm your email before signing in.",
+    "account-suspended": "This account is not active.",
+    "email-taken": "An account with that email already exists.",
+    "username-taken": "That username is already taken.",
+    "invalid-token": "The link is invalid or has expired.",
+    "wrong-password": "Your current password is incorrect.",
+    "rate-limited": "Too many attempts. Wait a minute.",
+    "validation": "Check the form fields.",
+    "forbidden": "You are not allowed to do this.",
+    "entitlement-required": "Your plan does not include this feature.",
+    "cannot-modify-self": "You cannot change your own account here.",
+    "version-conflict": "Someone else changed this data. Reload the page."
+  },
+  "auth": {
+    "fields": {
+      "identifier": "Email or username",
+      "email": "Email",
+      "username": "Username",
+      "usernameHint": "3-30 characters: letters, numbers, dot or underscore",
+      "password": "Password",
+      "togglePassword": "Show or hide password"
+    },
+    "login": {
+      "title": "Sign in",
+      "subtitle": "Access your collections and communities.",
+      "submit": "Sign in",
+      "forgot": "Forgot your password?",
+      "noAccount": "Create an account",
+      "expired": "Your session expired. Please sign in again."
+    },
+    "register": {
+      "title": "Create account",
+      "subtitle": "Start organising your hobbies.",
+      "submit": "Create account",
+      "accept": "I accept the",
+      "haveAccount": "I already have an account",
+      "doneTitle": "Check your email",
+      "doneText": "We sent a link to {{email}} to confirm your account.",
+      "toLogin": "Go to sign in"
+    },
+    "verify": {
+      "title": "Confirm email",
+      "ok": "Email confirmed! You can now sign in.",
+      "resend": "Resend confirmation email",
+      "resent": "Email sent"
+    },
+    "forgot": {
+      "title": "Recover password",
+      "subtitle": "We will send you a link to choose a new password.",
+      "submit": "Send link",
+      "sent": "If an account exists for that email, you will receive a link in a few minutes."
+    },
+    "reset": {
+      "title": "New password",
+      "newPassword": "New password",
+      "confirm": "Repeat password",
+      "submit": "Change password",
+      "done": "Password changed. You can now sign in."
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "tabs": {
+      "profile": "Profile",
+      "account": "Account",
+      "privacy": "Privacy",
+      "appearance": "Appearance",
+      "data": "My data"
+    },
+    "profile": {
+      "displayName": "Display name",
+      "bio": "Bio",
+      "location": "Location",
+      "visibility": "Profile visibility",
+      "visibilityHint": "Who can see your bio and activity",
+      "visibilities": {
+        "PUBLIC": "Public",
+        "FRIENDS": "Friends only",
+        "PRIVATE": "Private"
+      },
+      "viewPublic": "View my public profile"
+    },
+    "account": {
+      "plan": "Plan",
+      "memberSince": "Member since",
+      "changePassword": "Change password",
+      "currentPassword": "Current password",
+      "passwordHint": "Changing it signs you out on other devices.",
+      "passwordChanged": "Password changed"
+    },
+    "privacy": {
+      "lead": "Choose which parts of your profile other people can see.",
+      "showCollection": "Show my collection",
+      "showWishlist": "Show my wishlist",
+      "showLists": "Show my lists",
+      "showActivity": "Show my activity"
+    },
+    "appearance": {
+      "theme": "Theme",
+      "timezone": "Time zone"
+    },
+    "data": {
+      "exportTitle": "Download my data",
+      "exportText": "Download a copy of your account data as JSON.",
+      "exportButton": "Download data",
+      "deleteTitle": "Delete my account",
+      "deleteText": "Your account stops being accessible immediately and your personal data is permanently erased after 30 days.",
+      "deleteButton": "Delete my account",
+      "confirmPassword": "Confirm with your password",
+      "deleteConfirm": "Delete permanently"
+    }
+  },
+  "admin": {
+    "title": "Administration",
+    "users": {
+      "title": "Users",
+      "lead": "Search users, change status and roles, grant features.",
+      "search": "Search by email or username",
+      "status": "Status",
+      "all": "All",
+      "roles": "Roles",
+      "createdAt": "Joined",
+      "lastLogin": "last login",
+      "empty": "No users match those filters.",
+      "account": "Account",
+      "entitlements": "Features",
+      "grant": "Grant or revoke feature",
+      "feature": "Feature",
+      "enabled": "Enabled",
+      "limit": "Limit (empty = unlimited)",
+      "reason": "Reason",
+      "grantButton": "Apply",
+      "deletedNotice": "This account was deleted by its owner."
+    }
+  },
+  "profile": {
+    "restricted": "This profile is private.",
+    "memberSince": "Member since {{date}}"
+  },
+  "forbidden": {
+    "title": "Access denied",
+    "text": "You are not allowed to see this page."
+  },
+  "upgrade": {
+    "title": "Feature not included",
+    "text": "Your current plan does not include this feature."
+  },
+  "legal": {
+    "draft": "Draft pending legal review before the beta.",
+    "terms": {
+      "title": "Terms of use",
+      "body": "HobbyCenter is a platform to manage hobbies, collections and communities. By creating an account you agree to use it lawfully, not to publish content from others without permission and to respect other users. We may suspend accounts that break these rules."
+    },
+    "privacy": {
+      "title": "Privacy policy",
+      "body": "We process your email, username and the data you add to your profile and collections to provide the service. We do not sell your data. You can download it or delete your account at any time from Settings → My data. After deletion, your personal data is erased within 30 days."
+    },
+    "cookies": {
+      "title": "Cookie policy",
+      "body": "We only use one technical cookie (hc_refresh) needed to keep you signed in, plus the local storage of the browser to remember language and theme. We do not use advertising or third-party analytics cookies."
+    }
   }
 }

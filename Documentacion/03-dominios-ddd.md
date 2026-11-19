@@ -36,20 +36,20 @@ Cada contexto es un módulo Spring Modulith ([02](02-arquitectura.md)). Se indic
 Autenticación, cuentas, perfil, ajustes, roles y permisos.
 
 - **Agregados:** `User` (credenciales, estado, roles), `Profile` (nombre público, avatar, bio, visibilidad), `UserSettings` (idioma, tema, privacidad, notificaciones).
-- **Invariantes:** email y `username` únicos (case-insensitive); un usuario `SUSPENDED` o `DELETED` no puede autenticarse; los refresh tokens se rotan y un token reutilizado revoca toda la familia.
-- **Eventos:** `UserRegistered`, `UserEmailVerified`, `UserDeleted`, `ProfileUpdated`.
-- **Depende de:** nada.
+- **Invariantes:** email y `username` únicos (se guardan en minúsculas); solo las cuentas `ACTIVE` (email verificado, no suspendidas ni borradas) pueden autenticarse ([ADR-021](08-registro-decisiones.md#adr-021)); los refresh tokens se rotan y un token reutilizado revoca toda la familia; nadie puede cambiar su propio estado/roles desde administración y los roles ADMIN/SUPER_ADMIN solo los asigna quien tiene `admin.role.manage`.
+- **Eventos** (`identity.events`): `UserRegistered`, `UserEmailVerified`, `UserLoggedIn`, `LoginFailed`, `PasswordChanged`, `RefreshTokenReused`, `UserStatusChanged`, `UserRolesChanged`, `UserDeletionRequested`, `UserDataExported`.
+- **Depende de:** Entitlements (asigna el plan FREE al registrar, [ADR-023](08-registro-decisiones.md#adr-023)) y Notification (emails).
 
 ## Entitlements <a id="entitlements"></a>
 **Paquete:** `entitlements` · **Fase:** 2 (motor) / Premium (planes de pago)
 
 Resuelve qué capacidades tiene un usuario. Sustituye al "Premium Engine".
 
-- **Agregados:** `Plan` (FREE, PREMIUM, PREMIUM_PLUS) con `PlanFeature`; `Feature` (clave, tipo booleano o con límite); `UserSubscription`; `UserEntitlement` (proyección efectiva, incluye concesiones manuales y promociones).
+- **Agregados:** `Plan` (FREE, PREMIUM, PREMIUM_PLUS) con `PlanFeature`; `Feature` (clave, tipo booleano o con límite); `UserSubscription`; `UserEntitlement` (solo concesiones manuales y promociones; el efectivo se calcula, [ADR-022](08-registro-decisiones.md#adr-022)).
 - **Invariantes:** todo usuario tiene exactamente una suscripción activa (FREE por defecto); el entitlement efectivo = features del plan + concesiones manuales vigentes.
-- **API pública:** `boolean has(userId, featureKey)`, `Optional<Long> limit(userId, featureKey)`.
-- **Eventos:** `EntitlementsChanged`.
-- **Depende de:** Identity (escucha `UserRegistered` para asignar FREE).
+- **API pública:** `EntitlementService` (`has`, `limit`, `require`, `requireBelowLimit`, `assignDefaultPlan`, `effective`, `grant`) y la anotación `@RequiresFeature` para endpoints.
+- **Eventos:** `EntitlementGranted` (`EntitlementsChanged` cuando existan planes de pago).
+- **Depende de:** nada (Identity la invoca).
 
 ## Configuration <a id="configuration"></a>
 **Paquete:** `configuration` · **Fase:** 3
@@ -147,7 +147,9 @@ Conectores con catálogos externos. Cada conector mapea datos externos a `Item` 
 | Módulo | Responsabilidad |
 |--------|----------------|
 | `files` | Subida, metadatos y URLs firmadas (S3). Validación de tipo y tamaño. |
-| `audit` | `audit_logs` de acciones sensibles (login, cambios de rol, admin). Escucha eventos. |
+| `audit` | `audit_logs` de acciones sensibles (login, fallos de login, cambios de contraseña, rol y estado, concesiones, export, baja). Escucha eventos con entrega fiable (Modulith). Desde Fase 2. |
+| `notification` | Fase 2: solo `EmailSender` (SMTP: Mailpit en local, Resend en prod). Resto en Fases 8-9. |
+| `system` | Endpoints técnicos de la plataforma (`/api/v1/system/info`). |
 | `moderation` | Reportes de usuarios sobre items, posts, perfiles, listings; acciones de moderación. |
 | `billing` | Integración con Stripe: Billing para Premium (Fase 14) y Connect para Marketplace v2 ([ADR-011](08-registro-decisiones.md#adr-011)). |
 | `shared` | Tipos comunes (ids, paginación, errores, i18n). Sin lógica de negocio. |

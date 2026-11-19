@@ -8,11 +8,14 @@ import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDividerModule } from '@angular/material/divider';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { ThemeService } from '../../core/theme/theme.service';
+import { ThemeMode, ThemeService } from '../../core/theme/theme.service';
 import { LanguageService } from '../../core/i18n/language.service';
+import { Lang } from '../../core/i18n/transloco-loader';
+import { AuthService } from '../../core/auth/auth.service';
 
 interface NavEntry {
   labelKey: string;
@@ -20,13 +23,15 @@ interface NavEntry {
   route: string;
 }
 
+const NEXT_THEME: Record<ThemeMode, ThemeMode> = { SYSTEM: 'LIGHT', LIGHT: 'DARK', DARK: 'SYSTEM' };
+
 /**
  * Layout principal (Documentacion/06): barra superior + menú lateral en escritorio;
  * barra superior compacta + drawer + barra inferior en móvil.
  * En la Fase 3 el menú vendrá de GET /me/navigation.
  */
 @Component({
-  selector: 'app-shell',
+  selector: 'hc-shell',
   imports: [
     RouterOutlet,
     RouterLink,
@@ -36,6 +41,7 @@ interface NavEntry {
     MatListModule,
     MatIconModule,
     MatButtonModule,
+    MatDividerModule,
     MatMenuModule,
     MatTooltipModule,
     TranslocoDirective,
@@ -46,6 +52,7 @@ interface NavEntry {
 export class Shell {
   protected readonly theme = inject(ThemeService);
   protected readonly language = inject(LanguageService);
+  protected readonly auth = inject(AuthService);
 
   protected readonly isMobile = toSignal(
     inject(BreakpointObserver)
@@ -58,18 +65,44 @@ export class Shell {
     () => ({ SYSTEM: 'brightness_auto', LIGHT: 'light_mode', DARK: 'dark_mode' })[this.theme.mode()],
   );
 
-  /** Menú provisional de visitante (seed MAIN de Documentacion/06). */
-  protected readonly sideNav: NavEntry[] = [
-    { labelKey: 'nav.home', icon: 'home', route: '/' },
-    { labelKey: 'nav.explore', icon: 'explore', route: '/explore' },
-  ];
+  protected readonly initial = computed(() => {
+    const me = this.auth.me();
+    return (me?.profile.displayName || me?.username || '?').charAt(0).toUpperCase();
+  });
+
+  /** Menú provisional (seed MAIN de Documentacion/06) hasta la Fase 3. */
+  protected readonly sideNav = computed<NavEntry[]>(() => {
+    const items: NavEntry[] = [
+      { labelKey: 'nav.home', icon: 'home', route: '/' },
+      { labelKey: 'nav.explore', icon: 'explore', route: '/explore' },
+    ];
+    if (this.auth.isAuthenticated()) {
+      items.push({ labelKey: 'nav.settings', icon: 'settings', route: '/settings' });
+    }
+    if (this.auth.hasPermission('admin.access')) {
+      items.push({ labelKey: 'nav.admin', icon: 'admin_panel_settings', route: '/admin' });
+    }
+    return items;
+  });
 
   /** Barra inferior móvil: 5 accesos fijos. */
-  protected readonly bottomNav: NavEntry[] = [
+  protected readonly bottomNav = computed<NavEntry[]>(() => [
     { labelKey: 'nav.home', icon: 'home', route: '/' },
     { labelKey: 'nav.search', icon: 'search', route: '/search' },
     { labelKey: 'nav.add', icon: 'add_circle', route: '/add' },
     { labelKey: 'nav.collection', icon: 'collections_bookmark', route: '/collection' },
-    { labelKey: 'nav.profile', icon: 'person', route: '/login' },
-  ];
+    {
+      labelKey: 'nav.profile',
+      icon: 'person',
+      route: this.auth.isAuthenticated() ? '/settings' : '/login',
+    },
+  ]);
+
+  protected cycleTheme(): void {
+    void this.auth.savePreferences({ theme: NEXT_THEME[this.theme.mode()] });
+  }
+
+  protected setLanguage(lang: Lang): void {
+    void this.auth.savePreferences({ language: lang });
+  }
 }

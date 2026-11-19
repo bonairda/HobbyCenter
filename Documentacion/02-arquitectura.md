@@ -67,9 +67,9 @@ com.hobbycenter.collection
 | Fechas | `timestamptz` en BD, ISO-8601 UTC en API |
 | Errores API | RFC 9457 *Problem Details* (`application/problem+json`) |
 | Validación | Bean Validation en DTOs + validación de atributos dinámicos contra `attribute_definitions` |
-| Seguridad | JWT de acceso (15 min) + refresh token rotativo (30 días, almacenado hasheado). Contraseñas con Argon2id. |
+| Seguridad | JWT de acceso HS256 (15 min) con roles y permisos como autoridades + refresh token opaco rotativo (30 días, solo se guarda su hash SHA-256, cookie `hc_refresh` HttpOnly/SameSite=Strict en `/api/v1/auth`). Contraseñas con Argon2id. Ver [ADR-020](08-registro-decisiones.md#adr-020). |
 | Autorización | RBAC (`roles`/`permissions`) para acciones administrativas + entitlements para capacidades de producto + reglas de propiedad (dueño del recurso) |
-| Rate limiting | Por IP en endpoints públicos (login, registro), por usuario en escritura |
+| Rate limiting | Por IP en endpoints públicos de auth (10/min, Bucket4j en memoria, [ADR-024](08-registro-decisiones.md#adr-024)); por usuario en escritura cuando haga falta |
 | Logs y trazas | Logs JSON estructurados con `traceId` (Micrometer Tracing); `audit_logs` para acciones sensibles |
 | Observabilidad | Spring Boot Actuator (`/actuator/health`, métricas Prometheus) |
 | i18n | UI con Transloco (cambio de idioma en caliente, [ADR-017](08-registro-decisiones.md#adr-017)); contenido configurable con campos `*_i18n` JSONB (`{"es": "...", "en": "..."}`) |

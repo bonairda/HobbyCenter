@@ -18,4 +18,6 @@
 - Infra local: `docker compose -f infra/docker-compose.yml up -d` (Docker Desktop debe estar arrancado).
 - Backend: `cd backend && ./mvnw verify` (tests con Testcontainers) · `./mvnw spring-boot:run`.
 - Frontend: `cd frontend && npm start` · `npm run test:ci` · `npm run api:generate` (cliente desde OpenAPI; el código de `src/app/api` es generado, no editar a mano).
-- Tras cambiar un endpoint: regenerar el cliente API y commitearlo junto al cambio.
+- Tras cambiar un endpoint: regenerar el cliente API y commitearlo junto al cambio. Los nombres de método de los controllers son los operationId del cliente: que sean únicos y descriptivos.
+- Backend local con admin: `BOOTSTRAP_ADMIN_EMAILS=admin@hobbycenter.local`. Cuentas de prueba en `infra/local-test-accounts.md`; emails en Mailpit (http://localhost:8025).
+- JPQL: no usar `:param is null` con parámetros opcionales (PostgreSQL falla al tipar el null); usar `Specification`.

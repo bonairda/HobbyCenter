@@ -1,5 +1,8 @@
 {
-  "lang": { "es": "Español", "en": "English" },
+  "lang": {
+    "es": "Español",
+    "en": "English"
+  },
   "nav": {
     "home": "Inicio",
     "explore": "Explorar",
@@ -7,7 +10,12 @@
     "add": "Añadir",
     "collection": "Colección",
     "profile": "Perfil",
-    "login": "Iniciar sesión"
+    "login": "Iniciar sesión",
+    "settings": "Ajustes",
+    "admin": "Administración",
+    "myProfile": "Mi perfil",
+    "logout": "Cerrar sesión",
+    "register": "Crear cuenta"
   },
   "shell": {
     "menu": "Abrir menú",
@@ -17,7 +25,8 @@
       "SYSTEM": "Tema: sistema",
       "LIGHT": "Tema: claro",
       "DARK": "Tema: oscuro"
-    }
+    },
+    "userMenu": "Menú de usuario"
   },
   "home": {
     "title": "Todos tus hobbies, en un solo sitio",
@@ -26,11 +35,196 @@
       "loading": "Conectando con la API…",
       "up": "API conectada (v{{version}})",
       "down": "No se puede conectar con la API"
-    }
+    },
+    "welcome": "Hola, {{name}}"
   },
   "notFound": {
     "title": "Página no encontrada",
     "text": "La página que buscas no existe o todavía no está disponible.",
     "back": "Volver al inicio"
+  },
+  "common": {
+    "save": "Guardar",
+    "saved": "Cambios guardados",
+    "cancel": "Cancelar",
+    "close": "Cerrar"
+  },
+  "status": {
+    "PENDING_VERIFICATION": "Pendiente de verificar",
+    "ACTIVE": "Activa",
+    "SUSPENDED": "Suspendida",
+    "DELETED": "Borrada"
+  },
+  "validation": {
+    "email": "Introduce un email válido",
+    "passwordMin": "Mínimo {{min}} caracteres",
+    "passwordMismatch": "Las contraseñas no coinciden",
+    "acceptTerms": "Debes aceptar los términos y la política de privacidad"
+  },
+  "errors": {
+    "generic": "Algo ha ido mal. Inténtalo de nuevo.",
+    "network": "No se puede conectar con el servidor.",
+    "invalid-credentials": "Email, usuario o contraseña incorrectos.",
+    "email-not-verified": "Confirma tu email antes de iniciar sesión.",
+    "account-suspended": "Esta cuenta no está activa.",
+    "email-taken": "Ya existe una cuenta con ese email.",
+    "username-taken": "Ese nombre de usuario ya está en uso.",
+    "invalid-token": "El enlace no es válido o ha caducado.",
+    "wrong-password": "La contraseña actual no es correcta.",
+    "rate-limited": "Demasiados intentos. Espera un minuto.",
+    "validation": "Revisa los datos del formulario.",
+    "forbidden": "No tienes permiso para hacer esto.",
+    "entitlement-required": "Tu plan no incluye esta función.",
+    "cannot-modify-self": "No puedes modificar tu propia cuenta desde aquí.",
+    "version-conflict": "Otra persona ha modificado estos datos. Recarga la página."
+  },
+  "auth": {
+    "fields": {
+      "identifier": "Email o usuario",
+      "email": "Email",
+      "username": "Nombre de usuario",
+      "usernameHint": "3-30 caracteres: letras, números, punto o guion bajo",
+      "password": "Contraseña",
+      "togglePassword": "Mostrar u ocultar contraseña"
+    },
+    "login": {
+      "title": "Iniciar sesión",
+      "subtitle": "Accede a tus colecciones y comunidades.",
+      "submit": "Entrar",
+      "forgot": "¿Has olvidado la contraseña?",
+      "noAccount": "Crear una cuenta",
+      "expired": "Tu sesión ha caducado. Vuelve a iniciar sesión."
+    },
+    "register": {
+      "title": "Crear cuenta",
+      "subtitle": "Empieza a organizar tus hobbies.",
+      "submit": "Crear cuenta",
+      "accept": "Acepto los",
+      "haveAccount": "Ya tengo cuenta",
+      "doneTitle": "Revisa tu email",
+      "doneText": "Te hemos enviado un enlace a {{email}} para confirmar tu cuenta.",
+      "toLogin": "Ir a iniciar sesión"
+    },
+    "verify": {
+      "title": "Confirmar email",
+      "ok": "¡Email confirmado! Ya puedes iniciar sesión.",
+      "resend": "Reenviar email de confirmación",
+      "resent": "Email reenviado"
+    },
+    "forgot": {
+      "title": "Recuperar contraseña",
+      "subtitle": "Te enviaremos un enlace para elegir una contraseña nueva.",
+      "submit": "Enviar enlace",
+      "sent": "Si existe una cuenta con ese email, recibirás un enlace en unos minutos."
+    },
+    "reset": {
+      "title": "Nueva contraseña",
+      "newPassword": "Nueva contraseña",
+      "confirm": "Repite la contraseña",
+      "submit": "Cambiar contraseña",
+      "done": "Contraseña cambiada. Ya puedes iniciar sesión."
+    }
+  },
+  "settings": {
+    "title": "Ajustes",
+    "tabs": {
+      "profile": "Perfil",
+      "account": "Cuenta",
+      "privacy": "Privacidad",
+      "appearance": "Apariencia",
+      "data": "Mis datos"
+    },
+    "profile": {
+      "displayName": "Nombre visible",
+      "bio": "Biografía",
+      "location": "Ubicación",
+      "visibility": "Visibilidad del perfil",
+      "visibilityHint": "Quién puede ver tu biografía y tu actividad",
+      "visibilities": {
+        "PUBLIC": "Público",
+        "FRIENDS": "Solo amigos",
+        "PRIVATE": "Privado"
+      },
+      "viewPublic": "Ver mi perfil público"
+    },
+    "account": {
+      "plan": "Plan",
+      "memberSince": "Miembro desde",
+      "changePassword": "Cambiar contraseña",
+      "currentPassword": "Contraseña actual",
+      "passwordHint": "Al cambiarla se cerrarán tus sesiones en otros dispositivos.",
+      "passwordChanged": "Contraseña cambiada"
+    },
+    "privacy": {
+      "lead": "Elige qué partes de tu perfil pueden ver otras personas.",
+      "showCollection": "Mostrar mi colección",
+      "showWishlist": "Mostrar mi wishlist",
+      "showLists": "Mostrar mis listas",
+      "showActivity": "Mostrar mi actividad"
+    },
+    "appearance": {
+      "theme": "Tema",
+      "timezone": "Zona horaria"
+    },
+    "data": {
+      "exportTitle": "Descargar mis datos",
+      "exportText": "Descarga una copia de los datos de tu cuenta en formato JSON.",
+      "exportButton": "Descargar datos",
+      "deleteTitle": "Borrar mi cuenta",
+      "deleteText": "Tu cuenta dejará de estar accesible al momento y tus datos personales se eliminarán definitivamente en 30 días.",
+      "deleteButton": "Borrar mi cuenta",
+      "confirmPassword": "Confirma con tu contraseña",
+      "deleteConfirm": "Borrar definitivamente"
+    }
+  },
+  "admin": {
+    "title": "Administración",
+    "users": {
+      "title": "Usuarios",
+      "lead": "Buscar usuarios, cambiar estado y roles, conceder funciones.",
+      "search": "Buscar por email o usuario",
+      "status": "Estado",
+      "all": "Todos",
+      "roles": "Roles",
+      "createdAt": "Alta",
+      "lastLogin": "último acceso",
+      "empty": "No hay usuarios con esos filtros.",
+      "account": "Cuenta",
+      "entitlements": "Funciones",
+      "grant": "Conceder o retirar función",
+      "feature": "Función",
+      "enabled": "Habilitada",
+      "limit": "Límite (vacío = ilimitado)",
+      "reason": "Motivo",
+      "grantButton": "Aplicar",
+      "deletedNotice": "La cuenta ha sido borrada por su titular."
+    }
+  },
+  "profile": {
+    "restricted": "Este perfil es privado.",
+    "memberSince": "Miembro desde {{date}}"
+  },
+  "forbidden": {
+    "title": "Acceso denegado",
+    "text": "No tienes permiso para ver esta página."
+  },
+  "upgrade": {
+    "title": "Función no incluida",
+    "text": "Tu plan actual no incluye esta función."
+  },
+  "legal": {
+    "draft": "Borrador pendiente de revisión legal antes de la beta.",
+    "terms": {
+      "title": "Términos de uso",
+      "body": "HobbyCenter es una plataforma para gestionar hobbies, colecciones y comunidades. Al crear una cuenta te comprometes a usarla de forma lícita, a no publicar contenido ajeno sin permiso y a respetar al resto de usuarios. Podemos suspender cuentas que incumplan estas normas."
+    },
+    "privacy": {
+      "title": "Política de privacidad",
+      "body": "Tratamos tu email, nombre de usuario y los datos que añadas a tu perfil y colecciones para prestarte el servicio. No vendemos tus datos. Puedes descargarlos o borrar tu cuenta en cualquier momento desde Ajustes → Mis datos. Tras el borrado, tus datos personales se eliminan en 30 días."
+    },
+    "cookies": {
+      "title": "Política de cookies",
+      "body": "Solo usamos una cookie técnica (hc_refresh) necesaria para mantener tu sesión iniciada, y el almacenamiento local del navegador para recordar idioma y tema. No usamos cookies de publicidad ni de analítica de terceros."
+    }
   }
 }

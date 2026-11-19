@@ -21,7 +21,8 @@
 | `/u/:username` | Perfil público (pestañas: resumen, colección, wishlist, listas, actividad) | 5 (actividad: 8) |
 | `/lists/:id` | Lista pública | 5 |
 | `/d/:id` | Dashboard público | 6 |
-| `/legal/privacy`, `/legal/terms`, `/legal/cookies` | Textos legales | 2 |
+| `/legal/privacy`, `/legal/terms`, `/legal/cookies` | Textos legales (borradores pendientes de revisión legal) | 2 |
+| `/forbidden`, `/upgrade?feature=` | Sin permiso / función no incluida en el plan | 2 |
 
 ### Usuario autenticado
 | Ruta | Pantalla | Fase |
@@ -46,7 +47,7 @@
 | `/h/:hobby/news` | Noticias | 11 |
 | `/marketplace`, `/marketplace/:listingId`, `/marketplace/sell`, `/marketplace/transactions` | Marketplace | 15 |
 | `/premium` | Planes y *upgrade* | 14 |
-| `/settings/profile`, `/settings/account`, `/settings/privacy`, `/settings/notifications`, `/settings/appearance`, `/settings/subscription`, `/settings/data` | Ajustes (data = export y borrado RGPD) | 2 (se amplía por fase) |
+| `/settings/profile`, `/settings/account`, `/settings/privacy`, `/settings/appearance`, `/settings/data` | Ajustes (data = export y borrado RGPD). `notifications` y `subscription` llegan en sus fases | 2 (se amplía por fase) |
 
 ### Administración (`/admin`, requiere rol admin)
 | Ruta | Pantalla | Fase |
@@ -59,7 +60,7 @@
 | `/admin/widgets`, `/admin/themes` | Widgets y temas | 3 / 6 |
 | `/admin/items`, `/admin/items/pending` | Catálogo y cola de revisión | 4 |
 | `/admin/integrations` | Integraciones y jobs de importación | 7 |
-| `/admin/users` | Usuarios, roles, concesiones | 2 |
+| `/admin/users` | Usuarios: búsqueda, filtro por estado, diálogo con estado, roles y funciones (concesiones) | 2 |
 | `/admin/plans` | Planes y features | 2 (solo lectura) / 14 |
 | `/admin/reports` | Moderación | 5 |
 | `/admin/settings` | Ajustes de sistema | 3 |

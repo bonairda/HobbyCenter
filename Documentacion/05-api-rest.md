@@ -34,22 +34,29 @@ Leyenda: 🔓 público · 🔐 autenticado · 🛡️ permiso admin (indicado) �
 |---|---|---|---|
 | POST | `/auth/register` | 🔓 | Registro (email, username, password, language) |
 | POST | `/auth/verify-email` | 🔓 | Verifica con token |
-| POST | `/auth/login` | 🔓 | Devuelve access token + cookie refresh |
+| POST | `/auth/verify-email/resend` | 🔓 | Reenvía la verificación (no revela si el email existe) |
+| POST | `/auth/login` | 🔓 | `{identifier, password}` (email o username). Devuelve `{accessToken, tokenType, expiresIn}` + cookie refresh. 401 `invalid-credentials`, 403 `email-not-verified` / `account-suspended` |
 | POST | `/auth/refresh` | 🔓 cookie | Rota refresh, nuevo access |
-| POST | `/auth/logout` | 🔐 | Revoca la familia de refresh |
+| POST | `/auth/logout` | 🔓 cookie | Revoca la familia de refresh y borra la cookie |
 | POST | `/auth/password/forgot` | 🔓 | Envía email de reset |
 | POST | `/auth/password/reset` | 🔓 | Reset con token |
 | GET | `/me` | 🔐 | Usuario + perfil + roles + entitlements resumidos |
-| PATCH | `/me/profile` | 🔐 | Edita perfil |
-| GET/PATCH | `/me/settings` | 🔐 | Ajustes |
-| PUT | `/me/password` | 🔐 | Cambio de contraseña |
+| PATCH | `/me/profile` | 🔐 | Edita perfil (`displayName`, `bio`, `location`, `visibility`) |
+| GET/PATCH | `/me/settings` | 🔐 | Ajustes (`language`, `theme`, `timezone`, `privacy`); el PATCH envía el objeto completo |
+| PUT | `/me/password` | 🔐 | Cambio de contraseña con la actual; cierra el resto de sesiones y devuelve tokens nuevos |
 | GET | `/me/entitlements` | 🔐 | Features efectivas y límites |
-| POST | `/me/export` | 🔐 | Solicita export RGPD (se notifica al terminar) |
-| DELETE | `/me` | 🔐 | Borrado de cuenta (anonimización diferida 30 días) |
+| POST | `/me/export` | 🔐 | Export RGPD. Versión mínima: descarga JSON síncrona ([ADR-025](08-registro-decisiones.md#adr-025)) |
+| DELETE | `/me` | 🔐 | Borrado de cuenta con `{password}`: baja inmediata, anonimización a los 30 días |
 | GET | `/users/{username}` | 🔓 | Perfil público (respeta privacidad) |
 | GET | `/admin/users` | 🛡️ `admin.user.read` | Buscar usuarios |
-| PATCH | `/admin/users/{id}` | 🛡️ `admin.user.write` | Estado, roles |
-| POST | `/admin/users/{id}/entitlements` | 🛡️ `admin.entitlement.grant` | Concesión manual |
+| GET | `/admin/users/{id}` | 🛡️ `admin.user.read` | Detalle |
+| PATCH | `/admin/users/{id}` | 🛡️ `admin.user.write` | `{status?, roles?}`; ADMIN/SUPER_ADMIN requieren `admin.role.manage` |
+| GET | `/admin/roles` | 🛡️ `admin.user.read` | Roles y sus permisos |
+| GET | `/admin/users/{id}/entitlements` | 🛡️ `admin.user.read` | Efectivo + concesiones |
+| POST | `/admin/users/{id}/entitlements` | 🛡️ `admin.entitlement.grant` | Concesión manual `{featureKey, enabled, limit?, validUntil?, reason?}` |
+| GET | `/admin/plans` | 🛡️ `admin.billing.read` | Planes y sus features (solo lectura hasta Fase 14) |
+
+Todo `/admin/**` exige además el permiso `admin.access`. Los endpoints de `/auth` públicos tienen rate limiting por IP (429 `rate-limited`).
 
 ## Configuration y Navigation <a id="configuration"></a> — Fase 3
 

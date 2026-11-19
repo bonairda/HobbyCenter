@@ -1,0 +1,102 @@
+package com.hobbycenter.audit.internal;
+
+import java.util.HashMap;
+import java.util.Map;
+
+import org.springframework.modulith.events.ApplicationModuleListener;
+import org.springframework.stereotype.Component;
+
+import com.hobbycenter.entitlements.EntitlementGranted;
+import com.hobbycenter.identity.events.IdentityEvents.LoginFailed;
+import com.hobbycenter.identity.events.IdentityEvents.PasswordChanged;
+import com.hobbycenter.identity.events.IdentityEvents.RefreshTokenReused;
+import com.hobbycenter.identity.events.IdentityEvents.UserDataExported;
+import com.hobbycenter.identity.events.IdentityEvents.UserDeletionRequested;
+import com.hobbycenter.identity.events.IdentityEvents.UserEmailVerified;
+import com.hobbycenter.identity.events.IdentityEvents.UserLoggedIn;
+import com.hobbycenter.identity.events.IdentityEvents.UserRegistered;
+import com.hobbycenter.identity.events.IdentityEvents.UserRolesChanged;
+import com.hobbycenter.identity.events.IdentityEvents.UserStatusChanged;
+
+/**
+ * Traduce eventos de dominio a entradas de audit_logs. Entrega fiable vía el
+ * registro de publicaciones de Spring Modulith (se reintenta tras reinicio).
+ */
+@Component
+class AuditListeners {
+
+	private static final String USER = "USER";
+
+	private final AuditLogWriter writer;
+
+	AuditListeners(AuditLogWriter writer) {
+		this.writer = writer;
+	}
+
+	@ApplicationModuleListener
+	void on(UserRegistered e) {
+		writer.write(e.userId(), "user.registered", USER, e.userId(), e.ip(), e.userAgent(),
+				Map.of("username", e.username(), "language", e.language()));
+	}
+
+	@ApplicationModuleListener
+	void on(UserEmailVerified e) {
+		writer.write(e.userId(), "user.email_verified", USER, e.userId(), null, null, Map.of());
+	}
+
+	@ApplicationModuleListener
+	void on(UserLoggedIn e) {
+		writer.write(e.userId(), "auth.login", USER, e.userId(), e.ip(), e.userAgent(), Map.of());
+	}
+
+	@ApplicationModuleListener
+	void on(LoginFailed e) {
+		writer.write(null, "auth.login_failed", null, null, e.ip(), e.userAgent(),
+				Map.of("identifier", e.identifier(), "reason", e.reason()));
+	}
+
+	@ApplicationModuleListener
+	void on(PasswordChanged e) {
+		writer.write(e.userId(), e.viaReset() ? "auth.password_reset" : "auth.password_changed", USER, e.userId(),
+				e.ip(), e.userAgent(), Map.of());
+	}
+
+	@ApplicationModuleListener
+	void on(RefreshTokenReused e) {
+		writer.write(e.userId(), "auth.refresh_token_reused", USER, e.userId(), e.ip(), e.userAgent(),
+				Map.of("familyId", e.familyId()));
+	}
+
+	@ApplicationModuleListener
+	void on(UserStatusChanged e) {
+		writer.write(e.changedBy(), "admin.user.status_changed", USER, e.userId(), null, null,
+				Map.of("from", e.oldStatus(), "to", e.newStatus()));
+	}
+
+	@ApplicationModuleListener
+	void on(UserRolesChanged e) {
+		writer.write(e.changedBy(), "admin.user.roles_changed", USER, e.userId(), null, null,
+				Map.of("from", e.oldRoles(), "to", e.newRoles()));
+	}
+
+	@ApplicationModuleListener
+	void on(UserDeletionRequested e) {
+		writer.write(e.userId(), "user.deletion_requested", USER, e.userId(), e.ip(), e.userAgent(), Map.of());
+	}
+
+	@ApplicationModuleListener
+	void on(UserDataExported e) {
+		writer.write(e.userId(), "user.data_exported", USER, e.userId(), e.ip(), e.userAgent(), Map.of());
+	}
+
+	@ApplicationModuleListener
+	void on(EntitlementGranted e) {
+		Map<String, Object> details = new HashMap<>();
+		details.put("feature", e.featureKey());
+		details.put("enabled", e.enabled());
+		details.put("limit", e.limit());
+		details.put("validUntil", e.validUntil());
+		writer.write(e.grantedBy(), "admin.entitlement.granted", USER, e.userId(), null, null, details);
+	}
+
+}

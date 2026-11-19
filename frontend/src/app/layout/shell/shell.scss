@@ -74,3 +74,14 @@
     }
   }
 }
+
+.shell__avatar {
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  font: var(--mat-sys-title-medium);
+  margin-left: 4px;
+}
+
+.shell__user {
+  opacity: 1 !important;
+}

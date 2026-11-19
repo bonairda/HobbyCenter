@@ -11,7 +11,7 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 |---|---|---|---|
 | 0 | Diseño y arquitectura | ✅ | |
 | 1 | Infraestructura y esqueleto | ✅ | |
-| 2 | Identidad y Entitlements | ⬜ | |
+| 2 | Identidad y Entitlements | ✅ | |
 | 3 | Configuración, Navegación y Admin | ⬜ | |
 | 4 | Content Engine | ⬜ | |
 | 5 | Colección, Wishlist, Tracking y Listas | ⬜ | |
@@ -47,7 +47,7 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 
 **Aceptación:** `docker compose up` + `./mvnw spring-boot:run` + `npm start` muestran la shell con `/actuator/health` en verde; CI pasa.
 
-## Fase 2 · Identidad y Entitlements
+## Fase 2 · Identidad y Entitlements ✅
 - Tablas Identity + Entitlements + `audit_logs` ([04](04-modelo-datos.md#identity)).
 - Registro, verificación de email (Mailpit en local), login, refresh rotativo, logout, reset de contraseña, rate limiting en auth.
 - Perfil, ajustes, cambio de contraseña, export y borrado RGPD (versión mínima).
