@@ -33,6 +33,7 @@ Plantilla:
 **Incidencias encontradas y corregidas durante la fase:**
 - La búsqueda de usuarios sin filtros daba 500 (PostgreSQL no puede tipar un parámetro nulo en `:q is null`). Reescrita con `Specification`; añadido test.
 - La exportación RGPD fallaba al registrar el evento de auditoría dentro de una transacción de solo lectura.
+- En la CI, `/actuator/health` daba 503 porque el indicador de salud del correo no encontraba servidor SMTP. Se desactiva (`management.health.mail.enabled: false`): el email es una dependencia degradable y su caída no debe marcar la API como caída.
 
 **Deuda / pendiente para siguientes fases:**
 - Login con Google (OAuth2) en la Fase 9.

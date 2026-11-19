@@ -46,6 +46,10 @@ management:
     health:
       probes:
         enabled: true
+  health:
+    # El email es una dependencia degradable: si el SMTP cae, la API sigue sirviendo.
+    mail:
+      enabled: false
   info:
     env:
       enabled: true
