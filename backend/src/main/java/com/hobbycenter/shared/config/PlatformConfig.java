@@ -3,6 +3,7 @@ package com.hobbycenter.shared.config;
 import java.time.Clock;
 import java.util.UUID;
 
+import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.domain.AuditorAware;
@@ -20,11 +21,13 @@ import io.swagger.v3.oas.models.security.SecurityScheme;
 
 /**
  * Configuración transversal: auditoría JPA (created_by/updated_by), tareas
- * asíncronas (listeners de eventos entre módulos), tareas programadas y OpenAPI.
+ * asíncronas (listeners de eventos entre módulos), tareas programadas, caché en
+ * memoria (definiciones de configuración) y OpenAPI.
  */
 @Configuration
 @EnableJpaAuditing(auditorAwareRef = "currentUserAuditor")
 @EnableAsync
+@EnableCaching
 @EnableScheduling
 public class PlatformConfig {
 

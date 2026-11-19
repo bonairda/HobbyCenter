@@ -1,0 +1,174 @@
+package com.hobbycenter.configuration.internal;
+
+import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.hobbycenter.configuration.AttributeDef;
+import com.hobbycenter.configuration.AttributeType;
+import com.hobbycenter.configuration.HobbyCatalog;
+import com.hobbycenter.configuration.HobbyCatalog.HobbySummary;
+import com.hobbycenter.configuration.SystemSettings;
+import com.hobbycenter.shared.i18n.I18n;
+import com.hobbycenter.shared.web.ApiException;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+
+/**
+ * Lectura pública de la configuración que la app necesita para pintarse. Los textos
+ * se devuelven ya resueltos al idioma de {@code Accept-Language}.
+ */
+@RestController
+@RequestMapping("/api/v1")
+class PublicConfigController {
+
+	private final HobbyCatalog catalog;
+
+	private final ContentTypeRepository types;
+
+	private final ContentSchemaRepository schemas;
+
+	private final CategoryRepository categories;
+
+	private final TagRepository tags;
+
+	private final SystemSettings settings;
+
+	PublicConfigController(HobbyCatalog catalog, ContentTypeRepository types, ContentSchemaRepository schemas,
+			CategoryRepository categories, TagRepository tags, SystemSettings settings) {
+		this.catalog = catalog;
+		this.types = types;
+		this.schemas = schemas;
+		this.categories = categories;
+		this.tags = tags;
+		this.settings = settings;
+	}
+
+	record HobbyView(@Schema(requiredMode = REQUIRED) String slug, @Schema(requiredMode = REQUIRED) String name,
+			String description, String icon, String color, @Schema(requiredMode = REQUIRED) List<String> modules) {
+
+		static HobbyView of(HobbySummary h) {
+			return new HobbyView(h.slug(), I18n.resolve(h.name()), I18n.resolve(h.description()), h.icon(), h.color(),
+					h.modules().stream().map(HobbyCatalog.EnabledModule::code).toList());
+		}
+
+	}
+
+	record ContentTypeView(@Schema(requiredMode = REQUIRED) String code, @Schema(requiredMode = REQUIRED) String name,
+			String icon, @Schema(requiredMode = REQUIRED) boolean collectible,
+			@Schema(requiredMode = REQUIRED) boolean trackable, @Schema(requiredMode = REQUIRED) int attributeCount) {
+	}
+
+	record HobbyDetailView(@Schema(requiredMode = REQUIRED) HobbyView hobby,
+			@Schema(requiredMode = REQUIRED) List<ContentTypeView> contentTypes) {
+	}
+
+	record OptionView(@Schema(requiredMode = REQUIRED) String value, @Schema(requiredMode = REQUIRED) String label) {
+	}
+
+	record AttributeView(@Schema(requiredMode = REQUIRED) String key, @Schema(requiredMode = REQUIRED) String label,
+			@Schema(requiredMode = REQUIRED) AttributeType type, @Schema(requiredMode = REQUIRED) boolean required,
+			@Schema(requiredMode = REQUIRED) List<OptionView> options, @Schema(requiredMode = REQUIRED) AttributeDef.Rules rules,
+			@Schema(requiredMode = REQUIRED) boolean searchable, @Schema(requiredMode = REQUIRED) boolean filterable,
+			String groupKey) {
+
+		static AttributeView of(AttributeDef d) {
+			return new AttributeView(d.key(), I18n.resolve(d.label()), d.type(), d.required(),
+					d.options().stream().map(o -> new OptionView(o.value(), I18n.resolve(o.label()))).toList(),
+					d.rules(), d.searchable(), d.filterable(), d.groupKey());
+		}
+
+	}
+
+	record PublicSchemaView(@Schema(requiredMode = REQUIRED) String contentType,
+			@Schema(requiredMode = REQUIRED) int version, @Schema(requiredMode = REQUIRED) List<AttributeView> attributes) {
+	}
+
+	record CategoryView(@Schema(requiredMode = REQUIRED) UUID id, UUID parentId,
+			@Schema(requiredMode = REQUIRED) String slug, @Schema(requiredMode = REQUIRED) String name) {
+	}
+
+	record TagView(@Schema(requiredMode = REQUIRED) String slug, @Schema(requiredMode = REQUIRED) String name) {
+	}
+
+	record PublicSettingsView(@Schema(requiredMode = REQUIRED) boolean registrationOpen, String announcement) {
+	}
+
+	@GetMapping("/hobbies")
+	List<HobbyView> listActiveHobbies() {
+		return catalog.activeHobbies().stream().map(HobbyView::of).toList();
+	}
+
+	@GetMapping("/hobbies/{slug}")
+	HobbyDetailView getActiveHobby(@PathVariable String slug) {
+		HobbySummary hobby = activeHobby(slug);
+		List<ContentTypeView> contentTypes = types.findByHobby(hobby.id())
+			.stream()
+			.filter(t -> t.getCurrentSchemaId() != null)
+			.map(t -> new ContentTypeView(t.getCode(), I18n.resolve(t.getNameI18n()), t.getIcon(), t.isCollectible(),
+					t.isTrackable(), catalog.publishedSchema(t.getId()).map(s -> s.attributes().size()).orElse(0)))
+			.toList();
+		return new HobbyDetailView(HobbyView.of(hobby), contentTypes);
+	}
+
+	@GetMapping("/hobbies/{slug}/content-types/{code}/schema")
+	PublicSchemaView getPublishedSchema(@PathVariable String slug, @PathVariable String code) {
+		HobbySummary hobby = activeHobby(slug);
+		ContentType type = types.findByHobby(hobby.id())
+			.stream()
+			.filter(t -> t.getCode().equals(code))
+			.findFirst()
+			.orElseThrow(() -> ApiException.notFound("Content type"));
+		HobbyCatalog.PublishedSchema schema = catalog.publishedSchema(type.getId())
+			.orElseThrow(() -> ApiException.notFound("Schema"));
+		return new PublicSchemaView(type.getCode(), schema.version(),
+				schema.attributes().stream().map(AttributeView::of).toList());
+	}
+
+	@GetMapping("/hobbies/{slug}/categories")
+	List<CategoryView> listHobbyCategories(@PathVariable String slug) {
+		HobbySummary hobby = activeHobby(slug);
+		return categories.findByHobby(hobby.id())
+			.stream()
+			.map(c -> new CategoryView(c.getId(), c.getParentId(), c.getSlug(), I18n.resolve(c.getNameI18n())))
+			.toList();
+	}
+
+	@GetMapping("/hobbies/{slug}/tags")
+	List<TagView> listHobbyTags(@PathVariable String slug, @RequestParam(required = false) String q) {
+		HobbySummary hobby = activeHobby(slug);
+		String query = q == null ? "" : q.trim().toLowerCase(java.util.Locale.ROOT);
+		return tags.findByHobby(hobby.id())
+			.stream()
+			.map(t -> new TagView(t.getSlug(), I18n.resolve(t.getNameI18n())))
+			.filter(t -> query.isEmpty() || t.slug().contains(query)
+					|| (t.name() != null && t.name().toLowerCase(java.util.Locale.ROOT).contains(query)))
+			.limit(50)
+			.toList();
+	}
+
+	@GetMapping("/system/settings")
+	PublicSettingsView getPublicSettings() {
+		Object announcement = settings.get(SystemSettings.ANNOUNCEMENT).orElse(null);
+		String text = null;
+		if (announcement instanceof Map<?, ?> map) {
+			@SuppressWarnings("unchecked")
+			Map<String, String> texts = (Map<String, String>) map;
+			text = I18n.resolve(texts);
+		}
+		return new PublicSettingsView(settings.getBoolean(SystemSettings.REGISTRATION_OPEN, true), text);
+	}
+
+	private HobbySummary activeHobby(String slug) {
+		return catalog.activeHobby(slug).orElseThrow(() -> ApiException.notFound("Hobby"));
+	}
+
+}

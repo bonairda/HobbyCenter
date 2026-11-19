@@ -20,6 +20,11 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  jackson:
+    deserialization:
+      # Jackson 3 falla por defecto si falta un campo primitivo; en la API un campo
+      # ausente toma su valor por defecto (0 / false).
+      fail-on-null-for-primitives: false
   mail:
     host: ${MAIL_HOST:localhost}
     port: ${MAIL_PORT:1025}

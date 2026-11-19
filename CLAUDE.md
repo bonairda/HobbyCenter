@@ -5,7 +5,8 @@
 - **La documentación debe mantenerse siempre actualizada**, en el mismo commit que el cambio:
   - Decisión nueva o modificada → ADR en `Documentacion/08-registro-decisiones.md`.
   - Tablas → `04-modelo-datos.md`; endpoints → `05-api-rest.md`; rutas/pantallas → `06-navegacion-y-pantallas.md`; dominios → `03-dominios-ddd.md`.
-  - Al empezar o cerrar una fase: estado en `07-plan-por-fases.md` y entrada en `09-bitacora-fases.md` (hecho, cambios decididos, desviaciones, deuda).
+  - Al empezar o cerrar una fase: estado en `07-plan-por-fases.md`, entrada en `09-bitacora-fases.md` (hecho, cambios decididos, desviaciones, deuda) y `Documentacion/guias/estado-actual.md`.
+- Para retomar el trabajo, leer primero `Documentacion/guias/estado-actual.md`.
 - `Documentacion/HobbyHub_Arquitectura_Empresarial_v3.docx.txt` es histórico: no editar.
 - Arquitectura: monolito modular Spring Modulith; un módulo no accede a tablas/repositorios de otro (ver `02-arquitectura.md`).
 - Gating de funcionalidades solo por entitlements, nunca comprobando el plan (ADR-006).
@@ -21,3 +22,6 @@
 - Tras cambiar un endpoint: regenerar el cliente API y commitearlo junto al cambio. Los nombres de método de los controllers son los operationId del cliente: que sean únicos y descriptivos.
 - Backend local con admin: `BOOTSTRAP_ADMIN_EMAILS=admin@hobbycenter.local`. Cuentas de prueba en `infra/local-test-accounts.md`; emails en Mailpit (http://localhost:8025).
 - JPQL: no usar `:param is null` con parámetros opcionales (PostgreSQL falla al tipar el null); usar `Specification`.
+- Hibernate + JSON: records y Map van bien con `@JdbcTypeCode(SqlTypes.JSON)`; listas/arrays de records NO (las trata como binario): guardarlas como `String` JSON y convertir en la entidad.
+- Textos configurables: campos `*_i18n` (`{"es","en"}`); en la API pública se resuelven con `I18n.resolve` según `Accept-Language`; en admin se devuelven completos. En el frontend usar `hc-i18n-input`.
+- Menú: no se programa en el frontend; se añaden entradas en `menu_items` (migración de la fase), con `:hobby` para las de cada hobby.

@@ -1,11 +1,11 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { AuthService } from '../../core/auth/auth.service';
+import { NavigationService } from '../../core/navigation/navigation.service';
 
-/** Panel de administración. Cada fase añade sus secciones (Documentacion/06). */
+/** Resumen del panel: una tarjeta por sección del menú ADMIN a la que el usuario tiene acceso. */
 @Component({
   selector: 'hc-admin-home',
   imports: [RouterLink, MatCardModule, MatIconModule, TranslocoDirective],
@@ -13,13 +13,12 @@ import { AuthService } from '../../core/auth/auth.service';
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('admin.title') }}</h1>
       <div class="grid">
-        @if (auth.hasPermission('admin.user.read')) {
-          <a class="tile" routerLink="users">
+        @for (item of sections(); track item.id) {
+          <a class="tile" [routerLink]="item.route">
             <mat-card appearance="outlined">
               <mat-card-content>
-                <mat-icon>group</mat-icon>
-                <h2>{{ t('admin.users.title') }}</h2>
-                <p>{{ t('admin.users.lead') }}</p>
+                <mat-icon>{{ item.icon || 'tune' }}</mat-icon>
+                <h2>{{ item.label }}</h2>
               </mat-card-content>
             </mat-card>
           </a>
@@ -30,7 +29,7 @@ import { AuthService } from '../../core/auth/auth.service';
   styles: `
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
       gap: 16px;
     }
     .tile {
@@ -39,14 +38,13 @@ import { AuthService } from '../../core/auth/auth.service';
     }
     h2 {
       font: var(--mat-sys-title-medium);
-      margin: 8px 0 4px;
-    }
-    p {
-      color: var(--mat-sys-on-surface-variant);
-      margin: 0;
+      margin: 8px 0 0;
     }
   `,
 })
 export class AdminHome {
-  protected readonly auth = inject(AuthService);
+  private readonly navigation = inject(NavigationService);
+  protected readonly sections = computed(() =>
+    this.navigation.nav().admin.filter((i) => i.route !== '/admin'),
+  );
 }

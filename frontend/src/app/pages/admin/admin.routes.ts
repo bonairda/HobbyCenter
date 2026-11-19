@@ -1,11 +1,43 @@
 import { Routes } from '@angular/router';
 import { permissionGuard } from '../../core/auth/guards';
+import { AdminLayout } from './admin-layout';
 
 export const ADMIN_ROUTES: Routes = [
-  { path: '', loadComponent: () => import('./admin-home').then((m) => m.AdminHome) },
   {
-    path: 'users',
-    canActivate: [permissionGuard('admin.user.read')],
-    loadComponent: () => import('./admin-users').then((m) => m.AdminUsers),
+    path: '',
+    component: AdminLayout,
+    children: [
+      { path: '', loadComponent: () => import('./admin-home').then((m) => m.AdminHome) },
+      {
+        path: 'users',
+        canActivate: [permissionGuard('admin.user.read')],
+        loadComponent: () => import('./admin-users').then((m) => m.AdminUsers),
+      },
+      {
+        path: 'hobbies',
+        canActivate: [permissionGuard('config.read')],
+        loadComponent: () => import('./config/admin-hobbies').then((m) => m.AdminHobbies),
+      },
+      {
+        path: 'hobbies/:id',
+        canActivate: [permissionGuard('config.read')],
+        loadComponent: () => import('./config/admin-hobby-detail').then((m) => m.AdminHobbyDetail),
+      },
+      {
+        path: 'content-types/:id/schema',
+        canActivate: [permissionGuard('config.read')],
+        loadComponent: () => import('./config/schema-editor').then((m) => m.SchemaEditor),
+      },
+      {
+        path: 'navigation',
+        canActivate: [permissionGuard('config.read')],
+        loadComponent: () => import('./config/admin-navigation').then((m) => m.AdminNavigation),
+      },
+      {
+        path: 'settings',
+        canActivate: [permissionGuard('config.read')],
+        loadComponent: () => import('./config/admin-settings').then((m) => m.AdminSettings),
+      },
+    ],
   },
 ];

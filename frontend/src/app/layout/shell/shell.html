@@ -6,8 +6,9 @@
       [mode]="isMobile() ? 'over' : 'side'"
       [opened]="!isMobile()"
     >
+      @let nav = navigation.nav();
       <mat-nav-list>
-        @for (item of sideNav(); track item.route) {
+        @for (item of nav.main; track item.id) {
           <a
             mat-list-item
             [routerLink]="item.route"
@@ -17,11 +18,39 @@
             [activated]="rla.isActive"
             (click)="isMobile() && drawer.close()"
           >
-            <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
-            <span matListItemTitle>{{ t(item.labelKey) }}</span>
+            @if (item.icon) {
+              <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+            }
+            <span matListItemTitle>{{ item.label }}</span>
           </a>
         }
       </mat-nav-list>
+
+      @if (nav.hobbies.length) {
+        <mat-divider />
+        <div class="shell__section">{{ t('nav.hobbies') }}</div>
+        <mat-nav-list>
+          @for (hobby of nav.hobbies; track hobby.slug) {
+            @for (item of hobby.items; track item.id; let first = $first) {
+              <a
+                mat-list-item
+                [routerLink]="item.route"
+                routerLinkActive
+                #rla="routerLinkActive"
+                [routerLinkActiveOptions]="{ exact: true }"
+                [activated]="rla.isActive"
+                [class.shell__hobby-child]="!first"
+                (click)="isMobile() && drawer.close()"
+              >
+                @if (first) {
+                  <mat-icon matListItemIcon [style.color]="hobby.color">{{ hobby.icon || 'interests' }}</mat-icon>
+                }
+                <span matListItemTitle>{{ first ? hobby.name : item.label }}</span>
+              </a>
+            }
+          }
+        </mat-nav-list>
+      }
     </mat-sidenav>
 
     <mat-sidenav-content class="shell__content">
@@ -79,13 +108,12 @@
               <strong>{{ me.profile.displayName }}</strong>&nbsp;&#64;{{ me.username }}
             </div>
             <mat-divider />
-            <a mat-menu-item [routerLink]="['/u', me.username]">
-              <mat-icon>person</mat-icon>{{ t('nav.myProfile') }}
-            </a>
-            <a mat-menu-item routerLink="/settings"><mat-icon>settings</mat-icon>{{ t('nav.settings') }}</a>
-            @if (auth.hasPermission('admin.access')) {
-              <a mat-menu-item routerLink="/admin">
-                <mat-icon>admin_panel_settings</mat-icon>{{ t('nav.admin') }}
+            @for (item of navigation.nav().user; track item.id) {
+              <a mat-menu-item [routerLink]="item.route">
+                @if (item.icon) {
+                  <mat-icon>{{ item.icon }}</mat-icon>
+                }
+                {{ item.label }}
               </a>
             }
             <mat-divider />
@@ -96,6 +124,10 @@
           <a mat-flat-button routerLink="/login">{{ t('nav.login') }}</a>
         }
       </mat-toolbar>
+
+      @if (announcement(); as text) {
+        <div class="shell__announcement" role="status"><mat-icon>campaign</mat-icon>{{ text }}</div>
+      }
 
       <main class="shell__main">
         <router-outlet />

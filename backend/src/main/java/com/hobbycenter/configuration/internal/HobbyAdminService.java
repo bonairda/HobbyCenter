@@ -1,0 +1,337 @@
+package com.hobbycenter.configuration.internal;
+
+import java.time.Clock;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.regex.Pattern;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.hobbycenter.configuration.AttributeDef;
+import com.hobbycenter.configuration.AttributeType;
+import com.hobbycenter.configuration.AttributeValidator;
+import com.hobbycenter.configuration.AttributeValidator.ValidationError;
+import com.hobbycenter.shared.i18n.I18n;
+import com.hobbycenter.shared.web.ApiException;
+
+/**
+ * Administración de hobbies, módulos por hobby, tipos de contenido y schemas
+ * (Documentacion/03 · Configuration). Toda escritura invalida la caché de
+ * configuración.
+ */
+@Service
+@Transactional
+class HobbyAdminService {
+
+	static final Pattern SLUG = Pattern.compile("^[a-z0-9]+(-[a-z0-9]+)*$");
+
+	static final Pattern TYPE_CODE = Pattern.compile("^[A-Z][A-Z0-9_]{1,49}$");
+
+	static final Pattern ATTRIBUTE_KEY = Pattern.compile("^[a-z][a-zA-Z0-9_]{0,59}$");
+
+	static final Pattern COLOR = Pattern.compile("^#[0-9a-fA-F]{6}$");
+
+	private static final Set<AttributeType> WITH_OPTIONS = Set.of(AttributeType.ENUM, AttributeType.MULTI_ENUM);
+
+	private final HobbyRepository hobbies;
+
+	private final ContentTypeRepository types;
+
+	private final ContentSchemaRepository schemas;
+
+	private final AttributeValidator validator;
+
+	private final ConfigCache cache;
+
+	private final JdbcClient jdbc;
+
+	private final Clock clock;
+
+	HobbyAdminService(HobbyRepository hobbies, ContentTypeRepository types, ContentSchemaRepository schemas,
+			AttributeValidator validator, ConfigCache cache, JdbcClient jdbc, Clock clock) {
+		this.hobbies = hobbies;
+		this.types = types;
+		this.schemas = schemas;
+		this.validator = validator;
+		this.cache = cache;
+		this.jdbc = jdbc;
+		this.clock = clock;
+	}
+
+	// --- Hobbies ----------------------------------------------------------------
+
+	record HobbyData(Map<String, String> name, Map<String, String> description, String icon, String color,
+			int sortOrder) {
+	}
+
+	@Transactional(readOnly = true)
+	List<Hobby> listHobbies() {
+		return hobbies.findAllLive();
+	}
+
+	@Transactional(readOnly = true)
+	Hobby hobby(UUID id) {
+		return hobbies.findLive(id).orElseThrow(() -> ApiException.notFound("Hobby"));
+	}
+
+	Hobby createHobby(String slug, HobbyData data) {
+		if (slug == null || !SLUG.matcher(slug).matches()) {
+			throw ApiException.badRequest("validation", "slug must be lowercase letters, numbers and dashes");
+		}
+		if (hobbies.findBySlug(slug).isPresent()) {
+			throw ApiException.conflict("slug-taken", "A hobby with that slug already exists");
+		}
+		Hobby hobby = new Hobby(slug);
+		apply(hobby, data);
+		hobby = hobbies.save(hobby);
+		cache.evict();
+		return hobby;
+	}
+
+	Hobby updateHobby(UUID id, HobbyData data) {
+		Hobby hobby = hobby(id);
+		apply(hobby, data);
+		cache.evict();
+		return hobby;
+	}
+
+	/** Solo se activa si hay al menos un tipo de contenido con schema publicado. */
+	Hobby activate(UUID id) {
+		Hobby hobby = hobby(id);
+		if (!types.hasPublishedType(id)) {
+			throw ApiException.unprocessable("hobby-not-ready",
+					"A hobby needs at least one content type with a published schema");
+		}
+		hobby.changeStatus(Hobby.Status.ACTIVE);
+		cache.evict();
+		return hobby;
+	}
+
+	Hobby archive(UUID id) {
+		Hobby hobby = hobby(id);
+		hobby.changeStatus(Hobby.Status.ARCHIVED);
+		cache.evict();
+		return hobby;
+	}
+
+	/** Borrado lógico; solo para hobbies que nunca se activaron (en Fase 4: sin items). */
+	void deleteHobby(UUID id) {
+		Hobby hobby = hobby(id);
+		if (hobby.getStatus() == Hobby.Status.ACTIVE) {
+			throw ApiException.unprocessable("hobby-active", "Archive the hobby before deleting it");
+		}
+		hobby.markDeleted(clock.instant());
+		cache.evict();
+	}
+
+	private void apply(Hobby hobby, HobbyData data) {
+		if (data.color() != null && !data.color().isBlank() && !COLOR.matcher(data.color()).matches()) {
+			throw ApiException.badRequest("validation", "color must be #RRGGBB");
+		}
+		hobby.update(I18n.validate("name", data.name(), true), I18n.validate("description", data.description(), false),
+				blankToNull(data.icon()), blankToNull(data.color()), data.sortOrder());
+	}
+
+	// --- Módulos ----------------------------------------------------------------
+
+	record ModuleView(String code, Map<String, String> name, boolean available, String availableIn) {
+	}
+
+	@Transactional(readOnly = true)
+	List<ModuleView> modules() {
+		return jdbc.sql("SELECT code, name_i18n::text AS name, available, available_in FROM modules ORDER BY code")
+			.query((rs, i) -> new ModuleView(rs.getString("code"), Json.toStringMap(rs.getString("name")),
+					rs.getBoolean("available"), rs.getString("available_in")))
+			.list();
+	}
+
+	Hobby setModule(UUID hobbyId, String code, boolean enabled, Map<String, Object> config, String requiredFeature) {
+		boolean exists = modules().stream().anyMatch(m -> m.code().equals(code));
+		if (!exists) {
+			throw ApiException.notFound("Module " + code);
+		}
+		Hobby hobby = hobby(hobbyId);
+		hobby.setModule(code, enabled, config, blankToNull(requiredFeature));
+		cache.evict();
+		return hobby;
+	}
+
+	// --- Tipos de contenido -----------------------------------------------------
+
+	record ContentTypeData(Map<String, String> name, String icon, boolean collectible, boolean trackable,
+			int sortOrder) {
+	}
+
+	@Transactional(readOnly = true)
+	List<ContentType> contentTypes(UUID hobbyId) {
+		hobby(hobbyId);
+		return types.findByHobby(hobbyId);
+	}
+
+	@Transactional(readOnly = true)
+	ContentType contentType(UUID id) {
+		return types.findLive(id).orElseThrow(() -> ApiException.notFound("Content type"));
+	}
+
+	ContentType createContentType(UUID hobbyId, String code, ContentTypeData data) {
+		hobby(hobbyId);
+		if (code == null || !TYPE_CODE.matcher(code).matches()) {
+			throw ApiException.badRequest("validation", "code must be UPPER_SNAKE_CASE (2-50 chars)");
+		}
+		if (types.codeTaken(hobbyId, code)) {
+			throw ApiException.conflict("code-taken", "A content type with that code already exists in this hobby");
+		}
+		ContentType type = new ContentType(hobbyId, code);
+		type.update(I18n.validate("name", data.name(), true), blankToNull(data.icon()), data.collectible(),
+				data.trackable(), data.sortOrder());
+		type = types.save(type);
+		cache.evict();
+		return type;
+	}
+
+	ContentType updateContentType(UUID id, ContentTypeData data) {
+		ContentType type = contentType(id);
+		type.update(I18n.validate("name", data.name(), true), blankToNull(data.icon()), data.collectible(),
+				data.trackable(), data.sortOrder());
+		cache.evict();
+		return type;
+	}
+
+	void deleteContentType(UUID id) {
+		ContentType type = contentType(id);
+		Hobby hobby = hobby(type.getHobbyId());
+		if (hobby.getStatus() == Hobby.Status.ACTIVE && type.getCurrentSchemaId() != null
+				&& types.findByHobby(hobby.getId()).stream().filter(t -> t.getCurrentSchemaId() != null).count() == 1) {
+			throw ApiException.unprocessable("last-published-type",
+					"An active hobby needs at least one published content type");
+		}
+		type.markDeleted(clock.instant());
+		cache.evict();
+	}
+
+	// --- Schemas ----------------------------------------------------------------
+
+	@Transactional(readOnly = true)
+	List<ContentSchema> schemas(UUID typeId) {
+		contentType(typeId);
+		return schemas.findByType(typeId);
+	}
+
+	@Transactional(readOnly = true)
+	ContentSchema schema(UUID id) {
+		return schemas.findById(id).orElseThrow(() -> ApiException.notFound("Schema"));
+	}
+
+	/** Crea un borrador (versión siguiente) copiando los atributos de la versión publicada. */
+	ContentSchema createDraft(UUID typeId) {
+		contentType(typeId);
+		if (schemas.findDraft(typeId).isPresent()) {
+			throw ApiException.conflict("draft-exists", "This content type already has a draft schema");
+		}
+		ContentSchema draft = new ContentSchema(typeId, schemas.maxVersion(typeId) + 1);
+		schemas.findPublished(typeId).ifPresent(published -> draft.replaceAttributes(published.toDefs()));
+		return schemas.save(draft);
+	}
+
+	ContentSchema updateDraft(UUID schemaId, List<AttributeDef> attributes) {
+		ContentSchema schema = schema(schemaId);
+		requireDraft(schema);
+		schema.replaceAttributes(validateDefinitions(attributes));
+		return schema;
+	}
+
+	void discardDraft(UUID schemaId) {
+		ContentSchema schema = schema(schemaId);
+		requireDraft(schema);
+		schemas.delete(schema);
+	}
+
+	/** Publica el borrador: la versión publicada anterior queda DEPRECATED. */
+	ContentSchema publish(UUID schemaId) {
+		ContentSchema schema = schema(schemaId);
+		requireDraft(schema);
+		if (schema.toDefs().isEmpty()) {
+			throw ApiException.unprocessable("empty-schema", "A schema needs at least one attribute");
+		}
+		schemas.findPublished(schema.getContentTypeId()).ifPresent(previous -> {
+			previous.deprecate();
+			schemas.saveAndFlush(previous);
+		});
+		schema.publish(clock.instant());
+		contentType(schema.getContentTypeId()).publish(schema.getId());
+		cache.evict();
+		return schema;
+	}
+
+	/** Valida valores de ejemplo contra un schema (vista previa del editor). */
+	@Transactional(readOnly = true)
+	List<ValidationError> validateValues(UUID schemaId, Map<String, Object> values) {
+		return validator.validate(values, schema(schemaId).toDefs());
+	}
+
+	private static void requireDraft(ContentSchema schema) {
+		if (!schema.isDraft()) {
+			throw ApiException.unprocessable("schema-not-draft", "Published schemas are immutable; create a new draft");
+		}
+	}
+
+	/** Reglas sobre las propias definiciones (claves únicas y válidas, opciones de ENUM…). */
+	static List<AttributeDef> validateDefinitions(List<AttributeDef> defs) {
+		if (defs == null) {
+			throw ApiException.badRequest("validation", "attributes are required");
+		}
+		java.util.Set<String> keys = new java.util.HashSet<>();
+		List<AttributeDef> clean = new java.util.ArrayList<>();
+		for (AttributeDef def : defs) {
+			if (def.key() == null || !ATTRIBUTE_KEY.matcher(def.key()).matches()) {
+				throw ApiException.badRequest("validation",
+						"attribute key '" + def.key() + "' must be camelCase starting with a letter");
+			}
+			if (!keys.add(def.key())) {
+				throw ApiException.badRequest("validation", "duplicated attribute key '" + def.key() + "'");
+			}
+			if (def.type() == null) {
+				throw ApiException.badRequest("validation", "attribute '" + def.key() + "' needs a type");
+			}
+			List<AttributeDef.Option> options = def.options() == null ? List.of() : def.options();
+			if (WITH_OPTIONS.contains(def.type())) {
+				if (options.isEmpty()) {
+					throw ApiException.badRequest("validation", "attribute '" + def.key() + "' needs options");
+				}
+				java.util.Set<String> values = new java.util.HashSet<>();
+				options = options.stream().map(o -> {
+					if (o.value() == null || o.value().isBlank() || !values.add(o.value())) {
+						throw ApiException.badRequest("validation",
+								"attribute '" + def.key() + "' has empty or duplicated option values");
+					}
+					return new AttributeDef.Option(o.value().trim(),
+							I18n.validate(def.key() + ".options.label", o.label(), true));
+				}).toList();
+			}
+			else {
+				options = List.of();
+			}
+			AttributeDef.Rules rules = def.rules() == null ? AttributeDef.Rules.NONE : def.rules();
+			if (rules.pattern() != null) {
+				try {
+					Pattern.compile(rules.pattern());
+				}
+				catch (java.util.regex.PatternSyntaxException ex) {
+					throw ApiException.badRequest("validation", "attribute '" + def.key() + "' has an invalid pattern");
+				}
+			}
+			clean.add(new AttributeDef(def.key(), I18n.validate(def.key() + ".label", def.label(), true), def.type(),
+					def.required(), options, rules, def.searchable(), def.filterable(), 0, blankToNull(def.groupKey())));
+		}
+		return clean;
+	}
+
+	static String blankToNull(String value) {
+		return value == null || value.isBlank() ? null : value.trim();
+	}
+
+}

@@ -10,6 +10,13 @@ export const routes: Routes = [
     children: [
       { path: '', loadComponent: () => import('./pages/home/home').then((m) => m.Home) },
 
+      // Hobbies (configurados desde administración, Fase 3)
+      { path: 'explore', loadComponent: () => import('./pages/explore/explore').then((m) => m.Explore) },
+      {
+        path: 'h/:hobby',
+        loadComponent: () => import('./pages/hobby/hobby-home').then((m) => m.HobbyHome),
+      },
+
       // Autenticación (visitante)
       {
         path: 'login',

@@ -15,13 +15,14 @@ import { LanguageService } from './core/i18n/language.service';
 import { ThemeService } from './core/theme/theme.service';
 import { provideApiConfiguration } from './api/api-configuration';
 import { authInterceptor } from './core/auth/auth.interceptor';
+import { acceptLanguageInterceptor } from './core/i18n/accept-language.interceptor';
 import { AuthService } from './core/auth/auth.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
-    provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([acceptLanguageInterceptor, authInterceptor])),
     provideApiConfiguration(''),
     provideTransloco({
       config: {

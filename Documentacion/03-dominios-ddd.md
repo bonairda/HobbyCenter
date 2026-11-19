@@ -52,25 +52,46 @@ Resuelve qué capacidades tiene un usuario. Sustituye al "Premium Engine".
 - **Depende de:** nada (Identity la invoca).
 
 ## Configuration <a id="configuration"></a>
-**Paquete:** `configuration` · **Fase:** 3
+**Paquete:** `configuration` · **Fase:** 3 ✅
 
-Metadatos de la plataforma: hobbies, módulos, tipos de contenido, schemas, atributos, categorías, tags, widgets disponibles, menús, temas e integraciones.
+Metadatos de la plataforma: hobbies, módulos por hobby, tipos de contenido, schemas versionados de atributos, categorías, tags, menús y ajustes del sistema. (Widgets y temas: tablas creadas en la Fase 3, gestión en la Fase 6.)
 
 - **Agregados:**
-  - `Hobby` (slug, nombre i18n, icono, estado `DRAFT/ACTIVE/ARCHIVED`) con sus `HobbyModule` (módulo habilitado + config JSON).
-  - `Module` (catálogo fijo de módulos que existen en código: `COLLECTION`, `WISHLIST`, `TRACKING`, `LISTS`, `REVIEWS`, `STATISTICS`, `ACHIEVEMENTS`, `MARKETPLACE`, `COMMUNITY`, `NEWS`).
-  - `ContentType` (pertenece a un Hobby; p.ej. Game, Card, Deck) con su `ContentSchema` versionado y sus `AttributeDefinition`.
+  - `Hobby` (slug, nombre/descripción i18n, icono, color, orden, estado `DRAFT/ACTIVE/ARCHIVED`) con sus módulos (`hobby_modules`: habilitado, config JSON, feature requerida).
+  - `Module`: catálogo fijo (`COLLECTION`, `WISHLIST`, `TRACKING`, `LISTS`, `REVIEWS`, `STATISTICS`, `ACHIEVEMENTS`, `MARKETPLACE`, `COMMUNITY`, `NEWS`) con `available` = el módulo existe en código. Un hobby puede tener un módulo habilitado antes de que exista; solo cuenta (menú, API pública) cuando está disponible.
+  - `ContentType` (código `UPPER_SNAKE` único por hobby, nombre i18n, icono, coleccionable, con seguimiento, schema publicado actual).
+  - `ContentSchema` versionado (`DRAFT → PUBLISHED → DEPRECATED`) con sus `AttributeDefinition` (clave camelCase, etiqueta i18n, tipo, obligatorio, opciones, reglas, buscable, filtrable, grupo, orden).
   - `Category` (árbol por hobby), `Tag` (por hobby).
-  - `MenuDefinition` (ítems de menú con condiciones: módulo, permiso, feature).
-  - `WidgetDefinition` (widgets disponibles y su config schema).
-- **Invariantes:** un `ContentSchema` publicado es inmutable; cambiarlo crea una versión nueva. Solo se pueden eliminar atributos opcionales sin datos o mediante migración explícita. Un hobby solo pasa a `ACTIVE` si tiene al menos un ContentType con schema publicado.
-- **Eventos:** `HobbyActivated`, `ContentSchemaPublished`, `MenuChanged`.
-- **Depende de:** nada (lo leen los demás).
+  - `MenuItem` (scope, audiencia, ruta con plantillas, condiciones: módulo, permiso, feature; un nivel de anidación).
+  - `SystemSetting` (clave → valor JSON).
+- **Invariantes:** un schema publicado es inmutable; cambiarlo = borrador nuevo (versión + 1, copia la publicada); un solo borrador por tipo; publicar exige ≥ 1 atributo y deja la versión anterior `DEPRECATED`. Un hobby solo pasa a `ACTIVE` con ≥ 1 tipo con schema publicado; solo se borran (lógicamente) hobbies no activos. Las categorías no forman ciclos. Las rutas de menú son internas (`/…`). Los textos i18n exigen `es`.
+- **API pública:** `HobbyCatalog` (hobbies activos con módulos efectivos, schema publicado de un tipo), `MenuCatalog`, `AttributeValidator` (lo usará Content), `SystemSettings` (`registration.open`, `platform.announcement`, …).
+- **Caché:** hobbies activos, menú y ajustes en memoria; cualquier escritura de configuración la vacía entera ([ADR-029](08-registro-decisiones.md#adr-029)).
+- **Depende de:** nada. (Identity lo usa para `registration.open`.)
+
+### Formato de los valores de atributos <a id="valores-atributos"></a>
+Validados por `AttributeValidator` ([ADR-030](08-registro-decisiones.md#adr-030)):
+
+| Tipo | Valor JSON | Reglas |
+|---|---|---|
+| STRING | texto | minLength, maxLength, pattern |
+| TEXT | texto | minLength, maxLength |
+| INTEGER | entero | min, max |
+| DECIMAL | número | min, max |
+| BOOLEAN | `true`/`false` | — |
+| DATE | `"AAAA-MM-DD"` | — |
+| ENUM | valor de una opción | opciones |
+| MULTI_ENUM | lista de valores sin repetir | opciones, maxItems |
+| URL | `http(s)://…` | minLength, maxLength |
+| ITEM_REF | UUID (Content comprueba que exista) | — |
+| MONEY | `{"amount": céntimos, "currency": "EUR"}` | min, max (céntimos) |
+
+`null`, `""` y `[]` cuentan como ausentes. Claves desconocidas → error `UNKNOWN_ATTRIBUTE`.
 
 ## Navigation <a id="navigation"></a>
-**Paquete:** `navigation` · **Fase:** 3
+**Paquete:** `navigation` · **Fase:** 3 ✅
 
-Compone el menú de un usuario. No tiene datos propios: combina `MenuDefinition` + hobbies del usuario + módulos activos + permisos + entitlements. Resultado cacheable por usuario, invalidado con `MenuChanged`, `EntitlementsChanged` y cambios en `UserHobby`.
+Compone el menú de un usuario sin datos propios: definiciones de `MenuCatalog` + hobbies activos (`HobbyCatalog`) + autoridades del JWT (roles y permisos) + entitlements. Reglas por entrada: `visible`; audiencia (`ALL`, `ANONYMOUS`, `AUTHENTICATED`); permiso; feature; y en scope `HOBBY`, módulo habilitado y disponible en ese hobby. Las entradas `HOBBY` sin `hobby_id` se repiten en cada hobby activo sustituyendo `:hobby` por su slug; `:username` se sustituye en el resto; una ruta con variables sin resolver no se muestra. Resultado: `{main, hobbies[{slug, name, icon, color, items}], user, admin}` con textos resueltos según `Accept-Language`. Las definiciones se cachean; la composición por usuario no (es barata).
 
 ## Content <a id="content"></a>
 **Paquete:** `content` · **Fase:** 4

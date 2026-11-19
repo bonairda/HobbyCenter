@@ -58,39 +58,45 @@ Leyenda: 🔓 público · 🔐 autenticado · 🛡️ permiso admin (indicado) �
 
 Todo `/admin/**` exige además el permiso `admin.access`. Los endpoints de `/auth` públicos tienen rate limiting por IP (429 `rate-limited`).
 
-## Configuration y Navigation <a id="configuration"></a> — Fase 3
+## Configuration y Navigation <a id="configuration"></a> — Fase 3 ✅
 
-Lectura pública (lo que la app necesita para pintarse):
+Lectura pública (textos resueltos según `Accept-Language`, fallback `es`):
 
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
-| GET | `/hobbies` | 🔓 | Hobbies `ACTIVE` |
-| GET | `/hobbies/{slug}` | 🔓 | Detalle + módulos activos + content types |
+| GET | `/hobbies` | 🔓 | Hobbies `ACTIVE` con sus módulos efectivos |
+| GET | `/hobbies/{slug}` | 🔓 | Detalle + tipos de contenido publicados (con nº de atributos) |
 | GET | `/hobbies/{slug}/content-types/{code}/schema` | 🔓 | Schema publicado (atributos para formularios y filtros) |
-| GET | `/hobbies/{slug}/categories` | 🔓 | Árbol de categorías |
-| GET | `/hobbies/{slug}/tags?q=` | 🔓 | Tags |
-| GET | `/widgets` | 🔐 | Widgets disponibles para el usuario |
-| GET | `/me/navigation` | 🔐 | Menú compuesto (Navigation) |
+| GET | `/hobbies/{slug}/categories` | 🔓 | Categorías (lista plana con `parentId`) |
+| GET | `/hobbies/{slug}/tags?q=` | 🔓 | Tags (máx. 50) |
+| GET | `/system/settings` | 🔓 | `{registrationOpen, announcement}` |
 | GET | `/navigation/public` | 🔓 | Menú de visitante |
+| GET | `/me/navigation` | 🔐 | Menú compuesto: `{main, hobbies[], user, admin}` |
 
-Administración (🛡️ `config.*`):
+Administración (🛡️ `config.read` para leer, `config.write` para escribir; ajustes del sistema: `config.settings.write`). Los textos se envían y devuelven como objetos i18n completos:
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET/POST | `/admin/hobbies` | Listar / crear |
-| GET/PUT/DELETE | `/admin/hobbies/{id}` | Detalle / editar / archivar |
-| POST | `/admin/hobbies/{id}/activate` | Activar (valida invariantes) |
-| PUT | `/admin/hobbies/{id}/modules/{moduleCode}` | Habilitar módulo + config |
+| GET/POST | `/admin/hobbies` | Listar / crear (`slug`, `name`, `description`, `icon`, `color`, `sortOrder`) |
+| GET/PUT/DELETE | `/admin/hobbies/{id}` | Detalle / editar / borrar (solo no activos) |
+| POST | `/admin/hobbies/{id}/activate` · `/archive` | Activar (422 `hobby-not-ready` sin tipo publicado) / archivar |
+| GET | `/admin/modules` | Catálogo de módulos y disponibilidad |
+| PUT | `/admin/hobbies/{id}/modules/{code}` | `{enabled, config, requiredFeature}` |
 | GET/POST | `/admin/hobbies/{id}/content-types` | Tipos de contenido |
-| PUT/DELETE | `/admin/content-types/{id}` | Editar / eliminar |
-| GET/POST | `/admin/content-types/{id}/schemas` | Versiones / crear borrador |
-| PUT | `/admin/schemas/{id}` | Editar borrador (atributos) |
-| POST | `/admin/schemas/{id}/publish` | Publicar versión |
-| CRUD | `/admin/hobbies/{id}/categories`, `/admin/tags` | Categorías y tags |
-| CRUD | `/admin/menu-items` | Menús |
-| CRUD | `/admin/widget-definitions`, `/admin/themes` | Widgets y temas |
-| GET/PUT | `/admin/system-settings/{key}` | Ajustes de plataforma |
-| CRUD | `/admin/plans`, `/admin/features` | Planes y features (🛡️ `admin.billing.*`) |
+| GET/PUT/DELETE | `/admin/content-types/{id}` | Detalle / editar / borrar |
+| GET/POST | `/admin/content-types/{id}/schemas` | Versiones / crear borrador (409 `draft-exists`) |
+| GET/PUT/DELETE | `/admin/schemas/{id}` | Ver / sustituir atributos del borrador / descartar borrador |
+| POST | `/admin/schemas/{id}/publish` | Publicar (422 `empty-schema`, `schema-not-draft`) |
+| POST | `/admin/schemas/{id}/validate` | Valida `{values}` contra el schema → `{valid, errors[{key, code}]}` |
+| GET/POST | `/admin/hobbies/{id}/categories` | Categorías |
+| PUT/DELETE | `/admin/categories/{id}` | Editar / borrar (422 si tiene hijas) |
+| GET/POST | `/admin/hobbies/{id}/tags` · DELETE `/admin/tags/{id}` | Tags |
+| GET/POST | `/admin/menu-items` | Entradas de menú |
+| PUT/DELETE | `/admin/menu-items/{id}` | Editar / borrar |
+| PUT | `/admin/menu-items/order` | `[{id, sortOrder}]` |
+| GET | `/admin/system-settings` · PUT `/admin/system-settings/{key}` | Ajustes `{value}` (JSON) |
+
+Widgets y temas (`/widgets`, `/admin/widget-definitions`, `/admin/themes`) pasan a la Fase 6, donde se usan.
 
 ## Content <a id="content"></a> — Fase 4
 

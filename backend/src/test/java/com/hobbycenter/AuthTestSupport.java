@@ -81,6 +81,18 @@ public final class AuthTestSupport {
 		return toLoggedIn(username, email, result);
 	}
 
+	public static final String ADMIN_EMAIL = "admin@test.hobbycenter";
+
+	/** Admin de los tests (bootstrap SUPER_ADMIN); se registra la primera vez. */
+	public LoggedIn admin(org.springframework.jdbc.core.simple.JdbcClient jdbc) {
+		boolean exists = jdbc.sql("SELECT count(*) > 0 FROM users WHERE email = :e AND deleted_at IS NULL")
+			.param("e", ADMIN_EMAIL)
+			.query(Boolean.class)
+			.single();
+		return exists ? toLoggedIn("bootstrapadmin", ADMIN_EMAIL, login(ADMIN_EMAIL, PASSWORD))
+				: registerVerifyAndLogin("bootstrapadmin", ADMIN_EMAIL);
+	}
+
 	public static LoggedIn toLoggedIn(String username, String email, MvcTestResult result) {
 		MockHttpServletResponse response = result.getResponse();
 		String accessToken = JsonPath.read(contentOf(response), "$.accessToken");

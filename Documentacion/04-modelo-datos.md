@@ -62,29 +62,33 @@ Leyenda de fase: **[F2]** = se crea en la Fase 2 del [plan](07-plan-por-fases.md
 
 ## Configuration <a id="configuration"></a>
 
-**hobbies** [F3] *[A][D][V]* — `slug` único, `name_i18n`, `description_i18n`, `icon varchar(100)`, `color varchar(7)`, `status` (`DRAFT, ACTIVE, ARCHIVED`), `sort_order int`.
+Implementado en `V5__configuration.sql`. Las referencias a módulos, permisos y features se guardan **por código**, no por id, para no crear FKs entre módulos ([ADR-027](08-registro-decisiones.md#adr-027)).
 
-**modules** [F3] — `id`, `code` único (`COLLECTION, WISHLIST, TRACKING, LISTS, REVIEWS, STATISTICS, ACHIEVEMENTS, MARKETPLACE, COMMUNITY, NEWS`), `name_i18n`, `config_schema jsonb`. Catálogo fijo cargado por migración (los módulos existen en código).
+**hobbies** [F3] *[A][D][V]* — `slug` (`^[a-z0-9]+(-[a-z0-9]+)*$`, único entre no borrados), `name_i18n`, `description_i18n`, `icon varchar(100)` (Material Symbols), `color varchar(7)` (`#RRGGBB`), `status` (`DRAFT, ACTIVE, ARCHIVED`), `sort_order int`.
 
-**hobby_modules** [F3] — PK (`hobby_id`, `module_id`), `enabled bool`, `config jsonb` (p.ej. estados de tracking por content type), `required_feature_id uuid null`.
+**modules** [F3] — `code varchar(30) PK` (`COLLECTION, WISHLIST, TRACKING, LISTS, REVIEWS, STATISTICS, ACHIEVEMENTS, MARKETPLACE, COMMUNITY, NEWS`), `name_i18n`, `available bool` (existe en código; se pone a `true` en la migración de la fase que lo implementa), `available_in varchar(20)` (fase prevista). Catálogo fijo cargado por migración.
 
-**content_types** [F3] *[A][D]* — `hobby_id FK`, `code varchar(50)` (único por hobby), `name_i18n`, `icon`, `is_collectible bool`, `is_trackable bool`, `current_schema_id uuid`.
+**hobby_modules** [F3] — PK (`hobby_id`, `module_code` FK modules), `enabled bool`, `config jsonb` (p.ej. estados de tracking por content type, Fase 5), `required_feature varchar(100) null`.
 
-**content_schemas** [F3] *[A]* — `content_type_id FK`, `version int`, `status` (`DRAFT, PUBLISHED, DEPRECATED`), `published_at`. Único (`content_type_id`, `version`).
+**content_types** [F3] *[A][D][V]* — `hobby_id FK`, `code varchar(50)` (`UPPER_SNAKE`, único por hobby), `name_i18n`, `icon`, `is_collectible bool`, `is_trackable bool`, `current_schema_id FK content_schemas`, `sort_order`.
 
-**attribute_definitions** [F3] *[A]* — `schema_id FK`, `key varchar(60)` (único por schema), `label_i18n`, `data_type` (`STRING, TEXT, INTEGER, DECIMAL, BOOLEAN, DATE, ENUM, MULTI_ENUM, URL, ITEM_REF, MONEY`), `required bool`, `options jsonb` (valores ENUM con i18n), `validation jsonb` (min, max, regex, longitud), `searchable bool`, `filterable bool`, `sort_order int`, `group_key varchar(60)` (agrupación visual).
+**content_schemas** [F3] *[A]* — `content_type_id FK`, `version int`, `status` (`DRAFT, PUBLISHED, DEPRECATED`), `published_at`, `lock_version int` (bloqueo optimista). Único (`content_type_id`, `version`); único parcial: un `DRAFT` por tipo.
 
-**categories** [F3] *[A][D]* — `hobby_id FK`, `parent_id FK self null`, `slug`, `name_i18n`, `sort_order`. Único (`hobby_id`, `slug`).
+**attribute_definitions** [F3] — `schema_id FK` (cascade), `key varchar(60)` (camelCase, único por schema), `label_i18n`, `data_type` (`STRING, TEXT, INTEGER, DECIMAL, BOOLEAN, DATE, ENUM, MULTI_ENUM, URL, ITEM_REF, MONEY`), `required bool`, `options jsonb` (`[{"value": "PS5", "label": {"es": "PS5"}}]`), `validation jsonb` (`{"minLength","maxLength","min","max","pattern","maxItems"}`), `searchable bool`, `filterable bool`, `sort_order int`, `group_key varchar(60)`. Formato de los valores: [03 · Formato de los valores](03-dominios-ddd.md#valores-atributos).
+
+**categories** [F3] *[A][D]* — `hobby_id FK`, `parent_id FK self null`, `slug`, `name_i18n`, `sort_order`. Único (`hobby_id`, `slug`) entre no borradas.
 
 **tags** [F3] — `id`, `hobby_id FK null` (null = global), `slug`, `name_i18n`. Único (`hobby_id`, `slug`).
 
-**menu_items** [F3] *[A]* — `id`, `parent_id FK self`, `scope` (`MAIN, HOBBY, ADMIN, USER`), `hobby_id null`, `label_i18n`, `icon`, `route varchar(200)`, `required_module_id null`, `required_permission_id null`, `required_feature_id null`, `sort_order`, `visible bool`.
+**menu_items** [F3] *[A]* — `id`, `parent_id FK self` (un nivel), `scope` (`MAIN, HOBBY, USER, ADMIN`), `audience` (`ALL, ANONYMOUS, AUTHENTICATED`), `hobby_id null` (solo HOBBY; null = todos los hobbies), `label_i18n`, `icon`, `route varchar(200)` (interna; plantillas `:hobby`, `:username`), `required_module` (FK modules.code), `required_permission varchar(100)`, `required_feature varchar(100)`, `sort_order`, `visible bool`. Seed: el menú por defecto de [06](06-navegacion-y-pantallas.md#menú-por-defecto-seed).
 
-**widget_definitions** [F3] — `id`, `code` único (p.ej. `COLLECTION_SUMMARY`, `RECENT_ACTIVITY`, `TRACKING_NOW`), `name_i18n`, `module_id null`, `required_feature_id null`, `config_schema jsonb`, `default_w`, `default_h`, `min_w`, `min_h`.
+**widget_definitions** [F3, se usa en F6] — `id`, `code` único, `name_i18n`, `module_code null`, `required_feature null`, `config_schema jsonb`, `default_w`, `default_h`, `min_w`, `min_h`, `active`.
 
-**themes** [F3] — `id`, `code`, `name_i18n`, `tokens jsonb` (colores, tipografía), `required_feature_id null`.
+**themes** [F3, se usa en F6] — `id`, `code` único, `name_i18n`, `tokens jsonb`, `required_feature null`, `active`.
 
-**system_settings** [F3] — `key varchar(100) PK`, `value jsonb`, `updated_at`, `updated_by`.
+**system_settings** [F3] — `key varchar(100) PK`, `value jsonb`, `description`, `updated_at`, `updated_by`. Seed: `registration.open = true`, `platform.announcement = null` (`{"es": "...", "en": "..."}` muestra un aviso en la cabecera).
+
+> Permisos añadidos en V5: `config.read`, `config.write` (ADMIN, SUPER_ADMIN) y `config.settings.write` (SUPER_ADMIN).
 
 ## Content <a id="content"></a>
 

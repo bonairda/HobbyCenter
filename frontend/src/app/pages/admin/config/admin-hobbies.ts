@@ -1,0 +1,115 @@
+import { Component, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { Api } from '../../../api/api';
+import { createHobby, listHobbies } from '../../../api/functions';
+import { AdminHobbyView } from '../../../api/models/admin-hobby-view';
+import { AuthService } from '../../../core/auth/auth.service';
+import { LanguageService } from '../../../core/i18n/language.service';
+import { problemCode } from '../../../core/errors/problem';
+import { I18nInput, I18nText, i18nText } from '../../../shared/i18n-input';
+
+@Component({
+  selector: 'hc-admin-hobbies',
+  imports: [
+    FormsModule,
+    RouterLink,
+    MatButtonModule,
+    MatCardModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    TranslocoDirective,
+    I18nInput,
+  ],
+  template: `
+    <ng-container *transloco="let t">
+      <div class="title-row">
+        <h1 class="page-title">{{ t('admin.hobbies.title') }}</h1>
+        @if (canWrite && !creating()) {
+          <button mat-flat-button (click)="creating.set(true)"><mat-icon>add</mat-icon>{{ t('admin.hobbies.new') }}</button>
+        }
+      </div>
+
+      @if (creating()) {
+        <mat-card appearance="outlined" class="create">
+          <mat-card-content>
+            <h2>{{ t('admin.hobbies.new') }}</h2>
+            @if (error(); as code) {
+              <div class="notice error" role="alert">{{ t('errors.' + code) }}</div>
+            }
+            <mat-form-field class="full-width">
+              <mat-label>{{ t('admin.common.slug') }}</mat-label>
+              <input matInput [(ngModel)]="slug" placeholder="gaming" />
+              <mat-hint>{{ t('admin.common.slugHint') }}</mat-hint>
+            </mat-form-field>
+            <hc-i18n-input [label]="t('admin.common.name')" [(value)]="name" />
+            <div class="actions">
+              <button mat-flat-button (click)="create()" [disabled]="!slug || !name['es']">{{ t('admin.common.create') }}</button>
+              <button mat-button (click)="creating.set(false)">{{ t('common.cancel') }}</button>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      }
+
+      <div class="list">
+        @for (h of hobbies(); track h.id) {
+          <a class="row" [routerLink]="[h.id]">
+            <mat-icon [style.color]="h.color">{{ h.icon || 'interests' }}</mat-icon>
+            <div class="info">
+              <strong>{{ label(h.name) }}</strong>
+              <span class="slug">/{{ h.slug }}</span>
+            </div>
+            <span class="status" [class]="h.status">{{ t('admin.hobbies.status.' + h.status) }}</span>
+            <mat-icon>chevron_right</mat-icon>
+          </a>
+        } @empty {
+          <p class="notice info">{{ t('admin.hobbies.empty') }}</p>
+        }
+      </div>
+    </ng-container>
+  `,
+  styleUrl: './admin-config.scss',
+})
+export class AdminHobbies {
+  private readonly api = inject(Api);
+  private readonly router = inject(Router);
+  private readonly language = inject(LanguageService);
+  protected readonly canWrite = inject(AuthService).hasPermission('config.write');
+
+  protected readonly hobbies = signal<AdminHobbyView[]>([]);
+  protected readonly creating = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected slug = '';
+  protected name: I18nText = {};
+
+  constructor() {
+    void this.load();
+  }
+
+  protected label(texts: I18nText): string {
+    return i18nText(texts, this.language.current());
+  }
+
+  async load(): Promise<void> {
+    this.hobbies.set(await this.api.invoke(listHobbies));
+  }
+
+  async create(): Promise<void> {
+    this.error.set(null);
+    try {
+      const hobby = await this.api.invoke(createHobby, {
+        body: { slug: this.slug.trim().toLowerCase(), name: this.name, sortOrder: this.hobbies().length * 10 },
+      });
+      await this.router.navigate(['/admin/hobbies', hobby.id]);
+    } catch (e) {
+      this.error.set(problemCode(e));
+    }
+  }
+}

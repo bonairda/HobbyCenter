@@ -15,7 +15,8 @@
     "admin": "Administration",
     "myProfile": "My profile",
     "logout": "Sign out",
-    "register": "Sign up"
+    "register": "Sign up",
+    "hobbies": "Hobbies"
   },
   "shell": {
     "menu": "Open menu",
@@ -76,7 +77,19 @@
     "forbidden": "You are not allowed to do this.",
     "entitlement-required": "Your plan does not include this feature.",
     "cannot-modify-self": "You cannot change your own account here.",
-    "version-conflict": "Someone else changed this data. Reload the page."
+    "version-conflict": "Someone else changed this data. Reload the page.",
+    "registration-closed": "Registration is temporarily closed.",
+    "slug-taken": "That identifier is already in use.",
+    "code-taken": "That code already exists in this hobby.",
+    "hobby-not-ready": "The hobby needs at least one content type with a published schema.",
+    "hobby-active": "Archive the hobby before deleting it.",
+    "draft-exists": "This content type already has a draft.",
+    "schema-not-draft": "A published version cannot be changed: create a draft.",
+    "empty-schema": "The schema needs at least one attribute.",
+    "category-has-children": "Delete or move the subcategories first.",
+    "menu-has-children": "Delete the child entries first.",
+    "last-published-type": "An active hobby needs at least one published content type.",
+    "not-found": "Not found."
   },
   "auth": {
     "fields": {
@@ -198,6 +211,145 @@
       "reason": "Reason",
       "grantButton": "Apply",
       "deletedNotice": "This account was deleted by its owner."
+    },
+    "common": {
+      "name": "Name",
+      "description": "Description",
+      "slug": "Identifier (slug)",
+      "slugHint": "Lowercase, numbers and dashes; shown in the URL",
+      "icon": "Icon",
+      "iconHint": "Material Symbols name (e.g. sports_esports)",
+      "color": "Color",
+      "order": "Order",
+      "create": "Create",
+      "edit": "Edit",
+      "delete": "Delete",
+      "confirmDelete": "Are you sure you want to delete it?",
+      "fallbackHint": "Optional: Spanish is used if missing"
+    },
+    "hobbies": {
+      "title": "Hobbies",
+      "new": "New hobby",
+      "empty": "No hobbies yet.",
+      "activate": "Activate",
+      "archive": "Archive",
+      "confirmDelete": "Delete this hobby?",
+      "draftHint": "Draft: create a content type, publish its schema and activate the hobby so it shows in Explore and in the menu.",
+      "modulesHint": "Modules that are not available yet can be enabled in advance: they will show up when their phase lands.",
+      "moduleSoon": "Coming in {{phase}}",
+      "status": {
+        "DRAFT": "Draft",
+        "ACTIVE": "Active",
+        "ARCHIVED": "Archived"
+      },
+      "tabs": {
+        "general": "General",
+        "modules": "Modules",
+        "types": "Content types",
+        "categories": "Categories",
+        "tags": "Tags"
+      }
+    },
+    "types": {
+      "new": "New content type",
+      "edit": "Edit content type",
+      "code": "Code",
+      "codeHint": "UPPER_SNAKE_CASE, e.g. GAME",
+      "published": "Published",
+      "noSchema": "No published schema",
+      "schema": "Schema",
+      "empty": "No content types."
+    },
+    "categories": {
+      "new": "New category",
+      "parent": "Parent category",
+      "empty": "No categories."
+    },
+    "tags": {
+      "add": "Add tag",
+      "empty": "No tags."
+    },
+    "schema": {
+      "title": "{{name}} schema",
+      "version": "Version",
+      "newDraft": "New draft",
+      "noSchemas": "No versions yet: create a draft.",
+      "readOnly": "This version is read-only. Create a new draft to change it.",
+      "status": {
+        "DRAFT": "Draft",
+        "PUBLISHED": "Published",
+        "DEPRECATED": "Deprecated"
+      },
+      "attributes": "Attributes",
+      "noAttributes": "No attributes.",
+      "addAttribute": "Add attribute",
+      "properties": "Properties",
+      "selectAttribute": "Select an attribute.",
+      "key": "Key",
+      "keyHint": "camelCase, e.g. releaseDate",
+      "type": "Type",
+      "label": "Label",
+      "required": "Required",
+      "searchable": "Searchable",
+      "filterable": "Filterable",
+      "group": "Group",
+      "groupHint": "Groups fields in the form (optional)",
+      "minLength": "Min length",
+      "maxLength": "Max length",
+      "pattern": "Regular expression",
+      "min": "Minimum",
+      "max": "Maximum",
+      "moneyHint": "Minimum and maximum in cents.",
+      "options": "Options",
+      "optionValue": "Value",
+      "addOption": "Add option",
+      "maxItems": "Max selected options",
+      "preview": "Preview",
+      "validate": "Validate on server",
+      "valid": "Values are valid.",
+      "invalid": "There are errors in the values.",
+      "unsaved": "Unsaved changes",
+      "discard": "Discard draft",
+      "publish": "Publish v{{version}}",
+      "confirmPublish": "Publish version {{version}}? Once published it cannot be changed.",
+      "confirmDiscard": "Discard the draft?"
+    },
+    "navigation": {
+      "title": "Navigation",
+      "lead": "Menus shown to each user depending on session, permissions, features and the modules of each hobby.",
+      "new": "New entry",
+      "edit": "Edit entry",
+      "label": "Text",
+      "route": "Route",
+      "routeHint": ":hobby and :username are replaced automatically",
+      "audience": "Audience",
+      "audiences": {
+        "ALL": "Everyone",
+        "ANONYMOUS": "Visitors only",
+        "AUTHENTICATED": "Signed-in only"
+      },
+      "parent": "Parent entry",
+      "hobby": "Hobby",
+      "allHobbies": "All hobbies",
+      "conditions": "Conditions (optional)",
+      "module": "Hobby module",
+      "permission": "Permission",
+      "feature": "Feature (entitlement)",
+      "visible": "Visible",
+      "up": "Move up",
+      "down": "Move down",
+      "empty": "No entries.",
+      "scopes": {
+        "MAIN": "Main menu",
+        "HOBBY": "Hobby menu",
+        "USER": "User menu",
+        "ADMIN": "Administration"
+      }
+    },
+    "settings": {
+      "title": "System settings",
+      "lead": "JSON values (true, false, \"text\", {\"es\": \"...\"}, null).",
+      "invalidJson": "Invalid JSON"
     }
   },
   "profile": {
@@ -226,5 +378,50 @@
       "title": "Cookie policy",
       "body": "We only use one technical cookie (hc_refresh) needed to keep you signed in, plus the local storage of the browser to remember language and theme. We do not use advertising or third-party analytics cookies."
     }
+  },
+  "explore": {
+    "title": "Explore hobbies",
+    "lead": "Pick a hobby to browse its catalog and start your collection.",
+    "empty": "No hobbies available yet."
+  },
+  "hobby": {
+    "contentTypes": "What you can track",
+    "attributes": "{{count}} attributes",
+    "collectible": "Collectible",
+    "trackable": "Trackable",
+    "modules": "Modules",
+    "comingSoon": "Catalog and collection are coming soon (Phases 4 and 5)."
+  },
+  "attributeTypes": {
+    "STRING": "Short text",
+    "TEXT": "Long text",
+    "INTEGER": "Integer",
+    "DECIMAL": "Decimal",
+    "BOOLEAN": "Yes / No",
+    "DATE": "Date",
+    "ENUM": "List (single)",
+    "MULTI_ENUM": "List (multiple)",
+    "URL": "Link",
+    "ITEM_REF": "Item reference",
+    "MONEY": "Amount"
+  },
+  "attributeErrors": {
+    "REQUIRED": "Required",
+    "UNKNOWN_ATTRIBUTE": "Unknown attribute",
+    "INVALID_TYPE": "Invalid value type",
+    "TOO_SHORT": "Too short",
+    "TOO_LONG": "Too long",
+    "BELOW_MIN": "Below minimum",
+    "ABOVE_MAX": "Above maximum",
+    "PATTERN_MISMATCH": "Does not match the format",
+    "INVALID_OPTION": "Invalid option",
+    "TOO_MANY_ITEMS": "Too many options",
+    "INVALID_DATE": "Invalid date",
+    "INVALID_URL": "Invalid link (http/https)",
+    "INVALID_REFERENCE": "Invalid reference",
+    "INVALID_CURRENCY": "Invalid currency"
+  },
+  "attributeForm": {
+    "currency": "Currency"
   }
 }

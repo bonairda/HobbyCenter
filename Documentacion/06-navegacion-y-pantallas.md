@@ -17,7 +17,7 @@
 |---|---|---|
 | `/` | Landing (visitante) / redirección a `/home` (autenticado) | 1 |
 | `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password` | Autenticación | 2 |
-| `/explore` | Explorar hobbies | 3 |
+| `/explore` | Explorar hobbies (tarjetas con icono y color) | 3 ✅ |
 | `/u/:username` | Perfil público (pestañas: resumen, colección, wishlist, listas, actividad) | 5 (actividad: 8) |
 | `/lists/:id` | Lista pública | 5 |
 | `/d/:id` | Dashboard público | 6 |
@@ -30,7 +30,7 @@
 | `/home` | Dashboard por defecto del usuario | 6 (antes: resumen simple) |
 | `/onboarding` | Elegir hobbies, idioma y privacidad tras el registro | 5 |
 | `/search?q=` | Búsqueda global de items y usuarios | 4 |
-| `/h/:hobby` | Inicio del hobby (novedades, resumen de mi colección en el hobby) | 5 |
+| `/h/:hobby` | Inicio del hobby. Fase 3: cabecera con color/icono, tipos de contenido y módulos. Fase 5: resumen de mi colección | 3 / 5 |
 | `/h/:hobby/catalog` | Catálogo con filtros generados del schema | 4 |
 | `/h/:hobby/catalog/:type` | Catálogo filtrado por content type | 4 |
 | `/h/:hobby/items/:id` | Detalle de item (atributos, relaciones, acciones: colección/wishlist/tracking/lista) | 4 |
@@ -57,7 +57,7 @@
 | `/admin/content-types/:id/schema` | **Editor de schema**: atributos (tipo, obligatorio, opciones, validación), vista previa del formulario, publicar versión | 3 |
 | `/admin/categories`, `/admin/tags` | Taxonomías | 3 |
 | `/admin/navigation` | Editor de menús con condiciones | 3 |
-| `/admin/widgets`, `/admin/themes` | Widgets y temas | 3 / 6 |
+| `/admin/widgets`, `/admin/themes` | Widgets y temas | 6 |
 | `/admin/items`, `/admin/items/pending` | Catálogo y cola de revisión | 4 |
 | `/admin/integrations` | Integraciones y jobs de importación | 7 |
 | `/admin/users` | Usuarios: búsqueda, filtro por estado, diálogo con estado, roles y funciones (concesiones) | 2 |
