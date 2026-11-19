@@ -10,3 +10,12 @@
 - Arquitectura: monolito modular Spring Modulith; un módulo no accede a tablas/repositorios de otro (ver `02-arquitectura.md`).
 - Gating de funcionalidades solo por entitlements, nunca comprobando el plan (ADR-006).
 - Remoto: `https://github.com/bonairda/HobbyCenter` (rama principal `main`).
+
+## Entorno y comandos
+
+- Node: usar Node 24 LTS (`C:/Users/adria/AppData/Local/nvm/v24.22.3`); Angular 22 no funciona con Node 22.14.
+- Java: JDK 21 Temurin. En bash: `export JAVA_HOME="/c/Program Files/Eclipse Adoptium/jdk-21.0.13.9-hotspot"`.
+- Infra local: `docker compose -f infra/docker-compose.yml up -d` (Docker Desktop debe estar arrancado).
+- Backend: `cd backend && ./mvnw verify` (tests con Testcontainers) · `./mvnw spring-boot:run`.
+- Frontend: `cd frontend && npm start` · `npm run test:ci` · `npm run api:generate` (cliente desde OpenAPI; el código de `src/app/api` es generado, no editar a mano).
+- Tras cambiar un endpoint: regenerar el cliente API y commitearlo junto al cambio.

@@ -1,0 +1,44 @@
+# Entorno local de HobbyCenter (ver Documentacion/02-arquitectura.md)
+# Uso: docker compose -f infra/docker-compose.yml up -d
+name: hobbycenter
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: hobbycenter
+      POSTGRES_USER: hobbycenter
+      POSTGRES_PASSWORD: hobbycenter
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hobbycenter -d hobbycenter"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Almacenamiento compatible S3 para desarrollo (ADR-009). MinIO dejó de publicar
+  # imágenes Docker en 2025; se usa SeaweedFS. Sin autenticación: solo uso local.
+  s3:
+    image: chrislusf/seaweedfs:latest
+    command: server -dir=/data -s3 -s3.port=8333
+    ports:
+      - "8333:8333" # API S3
+      - "9333:9333" # interfaz web del master
+    volumes:
+      - s3-data:/data
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "1025:1025" # SMTP
+      - "8025:8025" # interfaz web
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+
+volumes:
+  postgres-data:
+  s3-data:

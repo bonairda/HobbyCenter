@@ -1,0 +1,36 @@
+{
+  "lang": { "es": "Español", "en": "English" },
+  "nav": {
+    "home": "Inicio",
+    "explore": "Explorar",
+    "search": "Buscar",
+    "add": "Añadir",
+    "collection": "Colección",
+    "profile": "Perfil",
+    "login": "Iniciar sesión"
+  },
+  "shell": {
+    "menu": "Abrir menú",
+    "language": "Idioma",
+    "bottomNav": "Navegación principal",
+    "theme": {
+      "SYSTEM": "Tema: sistema",
+      "LIGHT": "Tema: claro",
+      "DARK": "Tema: oscuro"
+    }
+  },
+  "home": {
+    "title": "Todos tus hobbies, en un solo sitio",
+    "subtitle": "Gestiona tu colección, lleva el seguimiento de lo que juegas, lees o ves y comparte con tu comunidad.",
+    "api": {
+      "loading": "Conectando con la API…",
+      "up": "API conectada (v{{version}})",
+      "down": "No se puede conectar con la API"
+    }
+  },
+  "notFound": {
+    "title": "Página no encontrada",
+    "text": "La página que buscas no existe o todavía no está disponible.",
+    "back": "Volver al inicio"
+  }
+}

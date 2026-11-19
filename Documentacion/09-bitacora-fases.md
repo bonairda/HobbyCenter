@@ -13,6 +13,35 @@ Plantilla:
 
 ---
 
+## Fase 1 · Infraestructura y esqueleto — 2026-11-19
+
+**Hecho:**
+- Monorepo con `backend/`, `frontend/`, `infra/` y `.github/workflows/`.
+- **Backend** Spring Boot 4.1 + Java 21: Spring Modulith 2.1 (módulos `shared` abierto y `system`), Flyway (`V1__shared_baseline.sql`: extensiones `citext`, `pg_trgm` y tabla `event_publication`), springdoc (`/v3/api-docs`, `/swagger-ui.html`), Actuator (health, info, prometheus, modulith), Problem Details, seguridad base stateless (401 sin credenciales), CORS para `localhost:4200`, endpoint público `GET /api/v1/system/info`.
+- Tests backend: `ModularityTests` (verificación de límites + documentación PlantUML) e integración con PostgreSQL real vía Testcontainers (health, system info, 401, OpenAPI). 6/6 en verde.
+- **Infra local** `infra/docker-compose.yml`: PostgreSQL 16, SeaweedFS (S3) y Mailpit.
+- **Frontend** Angular 22 PWA (zoneless): shell responsive (toolbar + menú lateral en escritorio; drawer + barra inferior de 5 accesos en móvil), Angular Material 3, tema sistema/claro/oscuro, i18n `es`/`en` con cambio en caliente, cliente API generado con `ng-openapi-gen`, proxy `/api` → backend, páginas de inicio (estado de la API) y 404. Tests Vitest en verde.
+- **CI** GitHub Actions: build + tests de backend (con Testcontainers) y frontend en cada push a `main` y en cada PR.
+- Comprobado en navegador: conexión con la API, layout móvil, modo oscuro y cambio de idioma.
+
+**Cambios de diseño decididos:**
+- Spring Boot 4.1 en lugar de 3.x ([ADR-016](08-registro-decisiones.md#adr-016)).
+- i18n de la UI con Transloco en lugar del i18n nativo de Angular ([ADR-017](08-registro-decisiones.md#adr-017)).
+- SeaweedFS en lugar de MinIO para S3 local ([ADR-018](08-registro-decisiones.md#adr-018)).
+- Angular 22 + Node 24 LTS ([ADR-019](08-registro-decisiones.md#adr-019)).
+- Módulo técnico `system` añadido para endpoints de plataforma.
+
+**Desviaciones respecto al plan:**
+- No se ha añadido formateo automático (Spotless) en el backend; el frontend usa Prettier (config generada). Se añadirá cuando haya más código.
+- El presupuesto de bundle inicial del frontend se sube a 700 kB de aviso (la shell con Material ocupa ~580 kB sin comprimir, ~140 kB transferidos).
+
+**Deuda / pendiente para siguientes fases:**
+- La configuración de seguridad base vive en `shared`; en la Fase 2 pasará al módulo `identity` con JWT.
+- El menú lateral es provisional y estático; en la Fase 3 vendrá de `GET /me/navigation`.
+- Idioma y tema se guardan en `localStorage`; en la Fase 2 se sincronizarán con `user_settings`.
+
+---
+
 ## Fase 0 · Cierre de pendientes — 2026-11-19
 
 **Hecho:** revisión de los 7 temas pendientes de la Fase 0.

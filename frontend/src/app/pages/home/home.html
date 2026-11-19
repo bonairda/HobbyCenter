@@ -1,0 +1,28 @@
+<ng-container *transloco="let t">
+  <section class="hero">
+    <h1>{{ t('home.title') }}</h1>
+    <p>{{ t('home.subtitle') }}</p>
+  </section>
+
+  <mat-card appearance="outlined" class="status">
+    <mat-card-content>
+      @let state = api();
+      @switch (state.status) {
+        @case ('loading') {
+          <mat-spinner diameter="20" />
+          <span>{{ t('home.api.loading') }}</span>
+        }
+        @case ('up') {
+          <mat-icon class="ok">check_circle</mat-icon>
+          <span data-testid="api-status">
+            {{ t('home.api.up', { version: state.version }) }} · {{ state.serverTime | date: 'medium' : undefined : language.current() }}
+          </span>
+        }
+        @case ('down') {
+          <mat-icon class="ko">error</mat-icon>
+          <span data-testid="api-status">{{ t('home.api.down') }}</span>
+        }
+      }
+    </mat-card-content>
+  </mat-card>
+</ng-container>

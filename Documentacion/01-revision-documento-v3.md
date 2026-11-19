@@ -8,7 +8,7 @@ Este documento lista lo que faltaba o parecía incorrecto en la v3 y cómo se ha
 
 | # | Hueco | Resolución | Dónde |
 |---|-------|-----------|-------|
-| H1 | No hay stack de backend ni base de datos | Java 21 + Spring Boot 3, PostgreSQL 16 | [ADR-001](08-registro-decisiones.md#adr-001), [ADR-003](08-registro-decisiones.md#adr-003) |
+| H1 | No hay stack de backend ni base de datos | Java 21 + Spring Boot 4, PostgreSQL 16 | [ADR-001](08-registro-decisiones.md#adr-001), [ADR-016](08-registro-decisiones.md#adr-016), [ADR-003](08-registro-decisiones.md#adr-003) |
 | H2 | No se define estilo de arquitectura | Monolito modular con Spring Modulith | [ADR-002](08-registro-decisiones.md#adr-002), [02](02-arquitectura.md) |
 | H3 | Modelo de datos: solo lista de tablas, sin columnas, claves ni relaciones | Modelo completo | [04](04-modelo-datos.md) |
 | H4 | Dominios DDD sin agregados, invariantes ni eventos | Bounded contexts completos | [03](03-dominios-ddd.md) |
@@ -20,7 +20,7 @@ Este documento lista lo que faltaba o parecía incorrecto en la v3 y cómo se ha
 | H10 | Sin RGPD: exportación y borrado de cuenta | Endpoints de export y borrado con anonimización | [05](05-api-rest.md#identity) |
 | H11 | Sin moderación ni reportes | Contexto Moderation (`reports`, `moderation_actions`) | [03](03-dominios-ddd.md), [04](04-modelo-datos.md) |
 | H12 | Sin búsqueda | PostgreSQL Full Text Search + `pg_trgm` al inicio; motor dedicado solo si hace falta | [ADR-008](08-registro-decisiones.md#adr-008) |
-| H13 | Almacenamiento de ficheros (`files`) sin proveedor | Almacenamiento compatible S3 (MinIO en local) | [ADR-009](08-registro-decisiones.md#adr-009) |
+| H13 | Almacenamiento de ficheros (`files`) sin proveedor | Almacenamiento compatible S3 (SeaweedFS en local) | [ADR-009](08-registro-decisiones.md#adr-009), [ADR-018](08-registro-decisiones.md#adr-018) |
 | H14 | Integraciones (`integrations`) sin fuentes concretas | IGDB (Gaming) para el piloto; AniList, Scryfall, Rebrickable, Open Library, TMDB después | [07](07-plan-por-fases.md) |
 | H15 | Pagos del marketplace y del premium sin definir | Stripe Billing para Premium; Marketplace v1 sin pagos en plataforma | [ADR-011](08-registro-decisiones.md#adr-011) |
 | H16 | No hay entidad Dashboard (solo widgets y plantillas) | Tabla `dashboards`; un usuario puede tener varios | [04](04-modelo-datos.md#dashboard) |

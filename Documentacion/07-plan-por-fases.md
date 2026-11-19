@@ -10,7 +10,7 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 | Fase | Nombre | Estado | Hito |
 |---|---|---|---|
 | 0 | Diseño y arquitectura | ✅ | |
-| 1 | Infraestructura y esqueleto | ⬜ | |
+| 1 | Infraestructura y esqueleto | ✅ | |
 | 2 | Identidad y Entitlements | ⬜ | |
 | 3 | Configuración, Navegación y Admin | ⬜ | |
 | 4 | Content Engine | ⬜ | |
@@ -36,12 +36,12 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 **Objetivo:** cerrar las definiciones que faltaban en la v3.
 **Entregables:** documentos 00–09 de esta carpeta, repositorio conectado.
 
-## Fase 1 · Infraestructura y esqueleto
+## Fase 1 · Infraestructura y esqueleto ✅
 **Objetivo:** que cualquier desarrollador levante el proyecto con un comando.
 - Monorepo `backend/`, `frontend/`, `infra/`.
-- Backend Spring Boot 3 + Java 21 + Maven: Spring Modulith, Flyway, springdoc, Actuator, Problem Details, módulo `shared`, test `ApplicationModules.verify()`.
+- Backend Spring Boot 4.1 + Java 21 + Maven: Spring Modulith, Flyway, springdoc, Actuator, Problem Details, módulo `shared`, test `ApplicationModules.verify()`.
 - Frontend Angular PWA: shell responsive (barra superior, lateral, barra inferior móvil), i18n `es`/`en`, tema claro/oscuro, cliente API generado desde OpenAPI.
-- `infra/docker-compose.yml`: PostgreSQL 16, MinIO, Mailpit, (Redis cuando haga falta).
+- `infra/docker-compose.yml`: PostgreSQL 16, SeaweedFS (S3), Mailpit (Redis cuando haga falta).
 - GitHub Actions: build + tests backend (Testcontainers) y frontend en cada PR.
 - Convenciones: formateo (Spotless / Prettier), ramas y commits ([CLAUDE.md](../CLAUDE.md)).
 
@@ -66,7 +66,7 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 **Aceptación:** desde el panel se crea un hobby con un content type y schema publicado, se activa, y aparece en `/explore` y en el menú sin tocar código.
 
 ## Fase 4 · Content Engine
-- Items con atributos JSONB validados, relaciones, categorías, tags, imágenes (módulo `files` + MinIO).
+- Items con atributos JSONB validados, relaciones, categorías, tags, imágenes (módulo `files` + S3; SeaweedFS en local).
 - Búsqueda FTS + autocompletado trigram, filtros por atributos.
 - Propuesta de items por usuarios y cola de moderación.
 - Frontend: catálogo con filtros generados del schema, detalle de item, formulario dinámico, búsqueda global.
