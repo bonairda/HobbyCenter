@@ -45,6 +45,10 @@ class HobbyRules {
 		this.catalog = catalog;
 	}
 
+	List<HobbySummary> activeHobbies() {
+		return catalog.activeHobbies();
+	}
+
 	Optional<HobbySummary> activeHobby(UUID hobbyId) {
 		return catalog.activeHobbies().stream().filter(h -> h.id().equals(hobbyId)).findFirst();
 	}

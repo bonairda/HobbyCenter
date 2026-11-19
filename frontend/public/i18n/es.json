@@ -46,7 +46,9 @@
       "title": "Empieza por tus hobbies",
       "text": "Elige los hobbies que te interesan y configura tu privacidad en un minuto.",
       "action": "Empezar"
-    }
+    },
+    "editDashboard": "Editar",
+    "allDashboards": "Mis dashboards"
   },
   "notFound": {
     "title": "Página no encontrada",
@@ -125,7 +127,11 @@
     "wrong-hobby": "Ese item es de otro hobby.",
     "already-reported": "Ya has reportado esto; lo estamos revisando.",
     "cannot-report-self": "No puedes reportarte a ti mismo.",
-    "report-closed": "Ese reporte ya está cerrado."
+    "report-closed": "Ese reporte ya está cerrado.",
+    "widget-unavailable": "Ese widget no está disponible aquí.",
+    "theme-unavailable": "Ese tema no está disponible en tu plan.",
+    "empty-dashboard": "Añade algún widget antes de compartirlo.",
+    "system-template": "Las plantillas del sistema no se pueden borrar."
   },
   "auth": {
     "fields": {
@@ -419,6 +425,28 @@
         "OPEN": "Abierto",
         "IN_REVIEW": "En revisión"
       }
+    },
+    "widgets": {
+      "title": "Widgets y temas",
+      "widgets": "Widgets",
+      "themes": "Temas",
+      "templates": "Plantillas",
+      "widgetsLead": "Catálogo de widgets del dashboard. Cada widget nuevo llega con su migración; aquí se ajustan nombre, tamaños, feature necesaria y si está activo.",
+      "themesLead": "Temas de dashboard: color de acento de las tarjetas. «Predeterminado» usa el color del hobby.",
+      "templatesLead": "Plantillas del sistema y las compartidas por usuarios. Ocultar una la retira del listado.",
+      "noModule": "sin módulo",
+      "name": "Nombre",
+      "defaultSize": "Tamaño",
+      "minSize": "Mínimo",
+      "feature": "Feature necesaria",
+      "active": "Activo",
+      "code": "Código",
+      "hobbyColor": "Color del hobby",
+      "newTheme": "Nuevo tema",
+      "system": "Sistema",
+      "public": "Pública",
+      "noTemplates": "No hay plantillas.",
+      "deleteTemplateConfirm": "¿Borrar la plantilla «{{name}}»?"
     }
   },
   "profile": {
@@ -427,11 +455,13 @@
     "tabs": {
       "collection": "Colección",
       "wishlist": "Wishlist",
-      "lists": "Listas"
+      "lists": "Listas",
+      "dashboards": "Dashboards"
     },
     "privateSection": "Esta sección es privada.",
     "emptyShelf": "Nada que mostrar todavía.",
-    "emptyLists": "No hay listas públicas."
+    "emptyLists": "No hay listas públicas.",
+    "emptyDashboards": "No hay dashboards públicos."
   },
   "forbidden": {
     "title": "Acceso denegado",
@@ -710,6 +740,79 @@
       "ABUSE": "Ofensivo o abusivo",
       "ILLEGAL": "Ilegal",
       "OTHER": "Otro"
+    }
+  },
+  "dashboard": {
+    "title": "Mis dashboards",
+    "lead": "Compón tu inicio con widgets de tu colección. El marcado por defecto es el que ves al entrar.",
+    "none": "Aún no tienes dashboards.",
+    "create": "Nuevo dashboard",
+    "createAction": "Crear",
+    "name": "Nombre",
+    "hobby": "Hobby",
+    "allHobbies": "Todos los hobbies",
+    "template": "Plantilla",
+    "blank": "En blanco",
+    "theme": "Tema",
+    "public": "Público",
+    "default": "Dashboard de inicio",
+    "publicHint": "Lo verá cualquiera que visite tu perfil (si tu perfil es público). Nunca se muestran precios ni items privados.",
+    "defaultTag": "Inicio",
+    "publicTag": "Público",
+    "privateTag": "Privado",
+    "widgetCount": "{{count}} widgets",
+    "view": "Ver",
+    "edit": "Editar",
+    "back": "Volver",
+    "editTitle": "Editar dashboard",
+    "save": "Guardar",
+    "saved": "Dashboard guardado",
+    "addWidget": "Añadir widget",
+    "dragHint": "Arrastra las tarjetas para ordenarlas; cada una ocupa el primer hueco libre.",
+    "drag": "Arrastrar",
+    "size": "Tamaño",
+    "width": "Ancho (de 12)",
+    "height": "Alto",
+    "configure": "Opciones",
+    "remove": "Quitar",
+    "emptyEditor": "Añade widgets con el botón de arriba.",
+    "emptyDashboard": "Este dashboard no tiene widgets.",
+    "delete": "Borrar dashboard",
+    "deleteConfirm": "¿Borrar este dashboard? No se puede deshacer.",
+    "by": "Dashboard de",
+    "notFound": "Dashboard no disponible",
+    "notFoundLead": "No existe o su dueño no lo comparte.",
+    "unavailable": {
+      "MODULE_DISABLED": "no activo en este hobby",
+      "ENTITLEMENT_REQUIRED": "requiere Premium",
+      "INACTIVE": "desactivado"
+    },
+    "config": {
+      "limit": "Número de items",
+      "status": "Estado",
+      "text": "Texto"
+    },
+    "share": {
+      "title": "Compartir como plantilla",
+      "lead": "Otras personas podrán crear un dashboard con estos mismos widgets (sin tus datos ni tus notas).",
+      "name": "Nombre de la plantilla",
+      "description": "Descripción",
+      "action": "Publicar plantilla",
+      "done": "Plantilla publicada"
+    },
+    "widget": {
+      "private": "Sección privada",
+      "unavailable": "No disponible",
+      "empty": "Nada por aquí todavía.",
+      "emptyNote": "Nota vacía.",
+      "noHobbies": "Aún no sigues ningún hobby.",
+      "explore": "Explorar",
+      "items": "items",
+      "units": "unidades",
+      "value": "valor de compra",
+      "wishlist": "en wishlist",
+      "tracked": "con seguimiento",
+      "hobbies": "hobbies"
     }
   }
 }

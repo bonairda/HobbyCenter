@@ -13,6 +13,38 @@ Plantilla:
 
 ---
 
+## Fase 6 · Dashboard — 2026-11-19
+
+**Hecho:**
+- **Migración** `V9__dashboard.sql`: `dashboards`, `dashboard_widgets`, `dashboard_templates`; siembra de los 7 widgets en `widget_definitions`, 5 temas, plantillas `HOME` y `COLLECTOR`; menú USER «Dashboards» y ADMIN «Widgets y temas».
+- **Configuration**: API pública `WidgetCatalog` (widgets y temas, cacheados) y administración (`/admin/widget-definitions`, `/admin/themes`).
+- **Collection**: API pública `CollectionInsights` (resumen, items en seguimiento / wishlist / recientes, recuento por estado, estados de seguimiento, hobbies seguidos) con modo público sin importes ni items privados.
+- **Módulo `dashboard`**: alta (vacío o desde plantilla, copiando solo los widgets disponibles), dashboard por defecto creado desde `HOME`, guardado completo con `version` y colocación en el servidor (`GridLayout`, ADR-039), reglas de widgets (activo, módulo del hobby, feature) y limpieza de la config contra su `config_schema`, temas con feature, límite `dashboard.max_dashboards`, dashboards públicos y lista en el perfil, datos por widget y vista previa (ADR-040), plantillas compartidas (`dashboard.share_template`, sin el texto de las notas) y su moderación en admin.
+- **Frontend**: el inicio muestra el dashboard por defecto (sustituye a «Mis hobbies», que pasa a ser un widget); «Mis dashboards» con alta desde plantilla; editor con añadir widget (los no disponibles, deshabilitados con el motivo), ordenar arrastrando, tamaño, opciones (número de items, estado, texto) con vista previa, tema, público, por defecto, compartir como plantilla y borrar; vista pública `/d/:id`; pestaña «Dashboards» en el perfil; administración de widgets, temas y plantillas.
+- **Tests**: backend 50/50 (nuevo `DashboardFlowTests`: criterio de aceptación con colocación, datos del dueño y de otro usuario, privacidad, dashboard privado; límites, tamaños mínimos, config inválida, conflicto de versión, módulo desactivado y temas con feature; plantillas compartidas, copia y moderación); frontend 8/8.
+- **Criterio de aceptación verificado en el navegador**: «ana» abrió el inicio y obtuvo su dashboard desde la plantilla «Inicio» con sus datos (109,80 €, Spirit Island en curso, Catan en la wishlist); en el editor añadió una nota con texto, la arrastró delante de «Últimos añadidos» (el resto se recolocó en los huecos), eligió el tema «Atardecer», lo hizo público y guardó. Sin sesión, `/d/:id` muestra el mismo dashboard sin el valor de compra, y aparece en la pestaña «Dashboards» de `/u/ana`. Como admin: pantalla de widgets, temas y plantillas, y alta de un dashboard desde «Coleccionista».
+
+**Cambios de diseño decididos:** ADR-039 (orden + colocación en el servidor en lugar de gridstack), ADR-040 (datos por widget, vista previa y reglas de privacidad de los dashboards públicos).
+
+**Desviaciones respecto al plan:**
+- `dashboard_widgets.widget_code` y `dashboards.theme_code` por código, sin FK a Configuration (ADR-032); `dashboard_widgets.position` y `dashboard_templates.code` añadidos.
+- El inicio sigue en `/` (no hay `/home`).
+- Datos de widget en `/dashboards/{id}/widgets/{widgetId}/data` (sirve al dueño y a visitantes) en lugar de `/me/...`; endpoints añadidos: `GET /me/dashboards/default`, `POST /me/widgets/preview`, `GET /widgets/tracking-states`, `GET /users/{username}/dashboards`, administración de plantillas.
+- `/admin/widgets` reúne widgets, temas y plantillas en pestañas (no hay `/admin/themes`).
+- Widgets añadidos al plan: «Mis hobbies» (lo que antes mostraba el inicio) y «Nota».
+
+**Incidencias encontradas y corregidas durante la fase:**
+- `mat-select` no muestra la opción con valor `null` («Todos los hobbies», «En blanco»): se usa `''`.
+
+**Deuda / pendiente para siguientes fases:**
+- Los temas solo cambian el color de acento; tipografía y fondos cuando haya diseño de temas Premium (Fase 14).
+- Las plantillas de usuarios se publican sin revisión previa (admin puede ocultarlas o borrarlas).
+- Dashboards fuera de la exportación de datos personales y de la anonimización (como la colección).
+- Si dos peticiones crean a la vez el dashboard por defecto de un usuario nuevo, una falla por el índice único (el inicio hace una sola).
+- Widgets de otros módulos (actividad, noticias, comunidades) cuando existan.
+
+---
+
 ## Fase 5 · Colección, Wishlist, Tracking y Listas — 2026-11-19
 
 **Hecho:**

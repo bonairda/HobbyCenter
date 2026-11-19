@@ -46,7 +46,9 @@
       "title": "Start with your hobbies",
       "text": "Pick the hobbies you care about and set your privacy in a minute.",
       "action": "Get started"
-    }
+    },
+    "editDashboard": "Edit",
+    "allDashboards": "My dashboards"
   },
   "notFound": {
     "title": "Page not found",
@@ -125,7 +127,11 @@
     "wrong-hobby": "That item belongs to another hobby.",
     "already-reported": "You already reported this; we are looking into it.",
     "cannot-report-self": "You cannot report yourself.",
-    "report-closed": "That report is already closed."
+    "report-closed": "That report is already closed.",
+    "widget-unavailable": "That widget is not available here.",
+    "theme-unavailable": "That theme is not available on your plan.",
+    "empty-dashboard": "Add some widgets before sharing it.",
+    "system-template": "System templates cannot be deleted."
   },
   "auth": {
     "fields": {
@@ -419,6 +425,28 @@
         "OPEN": "Open",
         "IN_REVIEW": "In review"
       }
+    },
+    "widgets": {
+      "title": "Widgets and themes",
+      "widgets": "Widgets",
+      "themes": "Themes",
+      "templates": "Templates",
+      "widgetsLead": "Dashboard widget catalog. Each new widget ships with its migration; here you adjust name, sizes, required feature and whether it is active.",
+      "themesLead": "Dashboard themes: accent colour of the cards. “Default” uses the hobby colour.",
+      "templatesLead": "System templates and the ones shared by users. Hiding one removes it from the listing.",
+      "noModule": "no module",
+      "name": "Name",
+      "defaultSize": "Size",
+      "minSize": "Minimum",
+      "feature": "Required feature",
+      "active": "Active",
+      "code": "Code",
+      "hobbyColor": "Hobby colour",
+      "newTheme": "New theme",
+      "system": "System",
+      "public": "Public",
+      "noTemplates": "No templates.",
+      "deleteTemplateConfirm": "Delete the template “{{name}}”?"
     }
   },
   "profile": {
@@ -427,11 +455,13 @@
     "tabs": {
       "collection": "Collection",
       "wishlist": "Wishlist",
-      "lists": "Lists"
+      "lists": "Lists",
+      "dashboards": "Dashboards"
     },
     "privateSection": "This section is private.",
     "emptyShelf": "Nothing to show yet.",
-    "emptyLists": "No public lists."
+    "emptyLists": "No public lists.",
+    "emptyDashboards": "No public dashboards."
   },
   "forbidden": {
     "title": "Access denied",
@@ -710,6 +740,79 @@
       "ABUSE": "Offensive or abusive",
       "ILLEGAL": "Illegal",
       "OTHER": "Other"
+    }
+  },
+  "dashboard": {
+    "title": "My dashboards",
+    "lead": "Build your home with widgets from your collection. The default one is what you see when you sign in.",
+    "none": "You have no dashboards yet.",
+    "create": "New dashboard",
+    "createAction": "Create",
+    "name": "Name",
+    "hobby": "Hobby",
+    "allHobbies": "All hobbies",
+    "template": "Template",
+    "blank": "Blank",
+    "theme": "Theme",
+    "public": "Public",
+    "default": "Home dashboard",
+    "publicHint": "Anyone visiting your profile will see it (if your profile is public). Prices and private items are never shown.",
+    "defaultTag": "Home",
+    "publicTag": "Public",
+    "privateTag": "Private",
+    "widgetCount": "{{count}} widgets",
+    "view": "View",
+    "edit": "Edit",
+    "back": "Back",
+    "editTitle": "Edit dashboard",
+    "save": "Save",
+    "saved": "Dashboard saved",
+    "addWidget": "Add widget",
+    "dragHint": "Drag the cards to reorder them; each one takes the first free slot.",
+    "drag": "Drag",
+    "size": "Size",
+    "width": "Width (of 12)",
+    "height": "Height",
+    "configure": "Options",
+    "remove": "Remove",
+    "emptyEditor": "Add widgets with the button above.",
+    "emptyDashboard": "This dashboard has no widgets.",
+    "delete": "Delete dashboard",
+    "deleteConfirm": "Delete this dashboard? This cannot be undone.",
+    "by": "Dashboard by",
+    "notFound": "Dashboard not available",
+    "notFoundLead": "It does not exist or its owner does not share it.",
+    "unavailable": {
+      "MODULE_DISABLED": "not enabled for this hobby",
+      "ENTITLEMENT_REQUIRED": "requires Premium",
+      "INACTIVE": "disabled"
+    },
+    "config": {
+      "limit": "Number of items",
+      "status": "Status",
+      "text": "Text"
+    },
+    "share": {
+      "title": "Share as template",
+      "lead": "Other people will be able to create a dashboard with the same widgets (without your data or notes).",
+      "name": "Template name",
+      "description": "Description",
+      "action": "Publish template",
+      "done": "Template published"
+    },
+    "widget": {
+      "private": "Private section",
+      "unavailable": "Not available",
+      "empty": "Nothing here yet.",
+      "emptyNote": "Empty note.",
+      "noHobbies": "You do not follow any hobby yet.",
+      "explore": "Explore",
+      "items": "items",
+      "units": "units",
+      "value": "purchase value",
+      "wishlist": "in wishlist",
+      "tracked": "tracked",
+      "hobbies": "hobbies"
     }
   }
 }

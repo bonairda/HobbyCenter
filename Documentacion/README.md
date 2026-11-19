@@ -1,6 +1,6 @@
 # Documentación de HobbyCenter
 
-**Estado:** Fase 5 implementada (PR pendiente de fusionar). Siguiente: Fase 6 · Dashboard. Ver [estado actual](guias/estado-actual.md).
+**Estado:** Fase 6 implementada (PR pendiente de fusionar). Siguiente: Fase 7 · Hobby piloto Gaming + IGDB (MVP). Ver [estado actual](guias/estado-actual.md).
 
 ## Guías
 

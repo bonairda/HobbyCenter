@@ -51,6 +51,10 @@ const KNOWN = new Set([
   'already-reported',
   'cannot-report-self',
   'report-closed',
+  'widget-unavailable',
+  'theme-unavailable',
+  'empty-dashboard',
+  'system-template',
 ]);
 
 /** Código corto del error de la API (p.ej. `invalid-credentials`) o `generic`. */

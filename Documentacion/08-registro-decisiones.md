@@ -117,7 +117,7 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 
 ### ADR-015 · UI con Angular Material + CDK <a id="adr-015"></a>
 **Decisión:** Angular Material (Material 3) + CDK. Tema propio de HobbyCenter definido con design tokens (colores, tipografía, forma) y un color de acento por hobby (`hobbies.color`). CDK para drag & drop (kanban de tracking, editor de schema, dashboard).
-**Consecuencias:** componentes accesibles y mantenidos por el equipo de Angular. Para la rejilla del dashboard se evaluará `gridstack` frente a CDK en la Fase 6.
+**Consecuencias:** componentes accesibles y mantenidos por el equipo de Angular. La rejilla del dashboard usa CDK ([ADR-039](#adr-039)).
 
 ### ADR-016 · Spring Boot 4.1 en lugar de 3.x <a id="adr-016"></a>
 **Contexto:** al iniciar la Fase 1, Spring Initializr solo ofrece Spring Boot 4.x (4.1.2 estable); la rama 3.x ya no tiene soporte OSS.
@@ -218,6 +218,15 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 ### ADR-038 · Privacidad de colección, wishlist y listas <a id="adr-038"></a>
 **Decisión:** otra persona ve una sección (colección, wishlist, listas) si el perfil es `PUBLIC` **y** el ajuste correspondiente (`showCollection`, `showWishlist`, `showLists`) está activo; si no, 403 `private-content`. `FRIENDS` cuenta como privado hasta que exista Social (Fase 8). Además, cada item puede ocultarse (`user_items.visibility = PRIVATE`) y cada lista es `PUBLIC` o `PRIVATE`. Las vistas públicas no incluyen precios ni notas. El dueño siempre lo ve todo.
 **Consecuencias:** las reglas viven en un único sitio (`UserDirectory.PublicUser.visibleTo`) para reutilizarlas en actividad y dashboards públicos.
+
+### ADR-039 · Rejilla del dashboard: orden + colocación en el servidor <a id="adr-039"></a>
+**Contexto:** el editor necesita mover y redimensionar widgets sin solapes, en escritorio y en móvil. `gridstack` permite colocación libre pero añade una dependencia grande y su propia gestión del DOM, que encaja mal con Angular sin zonas.
+**Decisión:** el usuario decide el **orden** (arrastrando con `cdkDropList` en orientación `mixed`) y el **tamaño** (ancho 3/4/6/8/12 de 12 columnas, alto 1–4 filas, respetando los mínimos del widget). El servidor coloca cada widget, en ese orden, en el primer hueco libre de una rejilla de 12 columnas (`GridLayout`) y guarda `position`, `x`, `y`, `w`, `h`. Es el mismo algoritmo que CSS Grid con `grid-auto-flow: dense`, así que el frontend pinta con `span` y coincide con lo guardado. En móvil, una columna en el mismo orden.
+**Consecuencias:** sin solapes ni validación de posiciones en el cliente; no hay huecos voluntarios ni posiciones arbitrarias (un widget pequeño puede subir a rellenar un hueco). `x, y` quedan disponibles para clientes que no usen CSS Grid (app móvil).
+
+### ADR-040 · Datos de widgets y dashboards públicos <a id="adr-040"></a>
+**Decisión:** cada widget pide sus datos con `GET /dashboards/{id}/widgets/{widgetId}/data` (dueño o visitante) y el editor usa `POST /me/widgets/preview` para los que aún no están guardados. Los datos los calcula Dashboard a partir de `CollectionInsights` (API pública de Collection). Un dashboard lo ve otra persona si es `PUBLIC` y el perfil del dueño es público ([ADR-038](#adr-038)); dentro, los widgets de colección y seguimiento exigen `showCollection` y el de wishlist `showWishlist` (si no, `state: PRIVATE`), nunca salen importes ni items privados, y un widget cuyo módulo, catálogo o feature ya no está disponible devuelve `UNAVAILABLE` en lugar de romper el dashboard. Widgets y temas se referencian por código, sin FK ([ADR-032](#adr-032)).
+**Consecuencias:** un widget lento o caído no bloquea el resto; varias peticiones por dashboard (una por widget). Un widget nuevo necesita su migración (definición), su caso en `WidgetDataService` y su caso en `hc-widget-body`.
 
 ---
 
