@@ -252,6 +252,16 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - **IGDB**: token de Twitch (client credentials) en memoria hasta poco antes de caducar, peticiones espaciadas para no pasar de 4/s, solo campos estables de la API; un DLC se detecta por `parent_game` (o por el campo de tipo configurado en el mapping: `typeField` + `dlcTypeIds`).
 **Consecuencias:** añadir un proveedor es un conector y su fila en `integrations`; los datos importados pasan a ser del catálogo y se pueden editar, pero la siguiente sincronización con cambios en el proveedor sobrescribe los campos importados.
 
+### ADR-044 · Grafo social en Identity, actividad desde eventos y bandeja in-app <a id="adr-044"></a>
+**Contexto:** la Fase 8 añade seguir, amistades, bloqueos, feed, comentarios, reacciones, menciones y notificaciones. La visibilidad «solo amigos» del perfil y los bloqueos afectan a Collection y Dashboard (que leen la privacidad de Identity), mientras que el feed de Social escucha eventos de Collection: con el grafo en Social habría un ciclo Collection → Social → Collection. Además Identity usaba `EmailSender` de Notification, y Notification escucha eventos de Identity: otro ciclo.
+**Decisión:**
+- El **grafo social** (`follows`, `friendships`, `user_blocks`) vive en **Identity**, con la API pública `SocialGraph` y los eventos `UserFollowed`, `FriendRequestSent`, `FriendRequestAccepted` y `UserBlocked`. `UserDirectory` decide la visibilidad del perfil: el dueño siempre; nadie si hay bloqueo en cualquier sentido; PUBLIC todos, FRIENDS solo amigos, PRIVATE nadie (`canViewProfile`, `canSee` para cada sección). Collection y Dashboard pasan a usar `canSee`, así que «solo amigos» funciona ya en colección, wishlist, listas y dashboards.
+- Un **bloqueo** borra los follows y la amistad entre los dos e impide seguir, pedir amistad y ver perfil, actividad y comentarios en ambos sentidos.
+- **Social** genera la actividad escuchando eventos (Collection: añadido a colección / wishlist, cambio de estado, lista pública; Identity: seguir) con `@ApplicationModuleListener` y evita duplicados en 12 h. La **visibilidad se decide al leer** (bloqueos, perfil, ajuste de la sección y `showActivity`, item marcado privado al crearla), así un cambio de privacidad afecta también a la actividad pasada. El feed (propia + seguidos + amigos) se pagina por cursor con el id (UUID v7).
+- **Notification** guarda la bandeja in-app (`notifications`) y las preferencias por tipo (`notification_preferences`, canal `IN_APP`; Fase 9 añade email y push). Escucha eventos de Identity, Social y Content (propuesta publicada o rechazada); no notifica a uno mismo, ni con bloqueo, ni tipos desactivados. El contador de no leídas se consulta cada minuto (sin WebSocket).
+- `EmailSender` pasa a `shared.mail` (infraestructura SMTP, sin lógica de negocio).
+**Consecuencias:** sin ciclos entre módulos (verificado por `ModularityTests`). Las consultas del feed filtran en memoria por privacidad (hasta 5 lotes por página); suficiente para la beta, revisar con muchos seguidos. El aviso en tiempo real (SSE/WebSocket) queda para más adelante.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

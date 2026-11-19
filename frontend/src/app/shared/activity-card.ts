@@ -1,0 +1,366 @@
+import { Component, inject, input, output, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { Api } from '../api/api';
+import {
+  commentActivity,
+  deleteActivity,
+  deleteActivityComment,
+  listActivityComments,
+  reactToActivity,
+  removeActivityReaction,
+} from '../api/functions';
+import { ActivityView } from '../api/models/activity-view';
+import { CommentView } from '../api/models/comment-view';
+import { AuthService } from '../core/auth/auth.service';
+import { problemKey } from '../core/errors/problem';
+import { LanguageService } from '../core/i18n/language.service';
+
+export const REACTIONS: { code: string; emoji: string }[] = [
+  { code: 'LIKE', emoji: '👍' },
+  { code: 'LOVE', emoji: '❤️' },
+  { code: 'FIRE', emoji: '🔥' },
+  { code: 'LAUGH', emoji: '😂' },
+  { code: 'WOW', emoji: '😮' },
+];
+
+/** Tarjeta de una actividad del feed: texto, objeto, reacciones y comentarios. */
+@Component({
+  selector: 'hc-activity-card',
+  imports: [
+    DatePipe,
+    FormsModule,
+    RouterLink,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatMenuModule,
+    MatTooltipModule,
+    TranslocoDirective,
+  ],
+  template: `
+    <ng-container *transloco="let t">
+      @let a = activity();
+      <article class="card" [attr.aria-label]="a.actor.displayName || a.actor.username">
+        <header>
+          <a class="avatar" [routerLink]="['/u', a.actor.username]" aria-hidden="true" tabindex="-1">
+            @if (a.actor.avatarUrl) {
+              <img [src]="a.actor.avatarUrl" alt="" />
+            } @else {
+              {{ (a.actor.displayName || a.actor.username).charAt(0).toUpperCase() }}
+            }
+          </a>
+          <div class="line">
+            <a class="who" [routerLink]="['/u', a.actor.username]">{{ a.actor.displayName || a.actor.username }}</a>
+            {{ t('activity.verb.' + a.verb, { status: a.statusLabel }) }}
+            @if (a.user) {
+              <a class="who" [routerLink]="['/u', a.user.username]">{{ a.user.displayName || a.user.username }}</a>
+            }
+            @if (a.list) {
+              <a class="who" [routerLink]="['/lists', a.list.id]">«{{ a.list.name }}»</a>
+            }
+            <div class="when">
+              <a [routerLink]="['/activity', a.id]">{{ a.createdAt | date: 'medium' : undefined : language.current() }}</a>
+            </div>
+          </div>
+          @if (a.canDelete) {
+            <button mat-icon-button [matMenuTriggerFor]="more" [attr.aria-label]="t('activity.more')">
+              <mat-icon>more_vert</mat-icon>
+            </button>
+            <mat-menu #more="matMenu">
+              <button mat-menu-item (click)="remove()"><mat-icon>delete</mat-icon>{{ t('activity.delete') }}</button>
+            </mat-menu>
+          }
+        </header>
+
+        @if (a.item) {
+          <a class="item" [routerLink]="['/h', a.item.hobby, 'items', a.item.id]">
+            @if (a.item.coverUrl) {
+              <img [src]="a.item.coverUrl" alt="" loading="lazy" />
+            } @else {
+              <span class="nocover"><mat-icon>image</mat-icon></span>
+            }
+            <strong>{{ a.item.title }}</strong>
+          </a>
+        }
+
+        <footer>
+          <div class="reactions" role="group" [attr.aria-label]="t('activity.reactions')">
+            @for (r of reactions; track r.code) {
+              <button
+                type="button"
+                class="reaction"
+                [class.mine]="a.myReaction === r.code"
+                [attr.aria-pressed]="a.myReaction === r.code"
+                [attr.aria-label]="t('activity.reaction.' + r.code)"
+                [matTooltip]="t('activity.reaction.' + r.code)"
+                [disabled]="!auth.isAuthenticated()"
+                (click)="react(r.code)"
+              >
+                <span aria-hidden="true">{{ r.emoji }}</span>
+                @if (a.reactions[r.code]) {
+                  <span class="n">{{ a.reactions[r.code] }}</span>
+                }
+              </button>
+            }
+          </div>
+          <button mat-button (click)="toggleComments()" [attr.aria-expanded]="open()">
+            <mat-icon>chat_bubble_outline</mat-icon>{{ t('activity.comments', { count: a.commentCount }) }}
+          </button>
+        </footer>
+
+        @if (open()) {
+          <section class="comments">
+            @for (c of comments(); track c.id) {
+              <div class="comment">
+                <a class="who" [routerLink]="['/u', c.author.username]">{{ c.author.displayName || c.author.username }}</a>
+                <span class="body">{{ c.body }}</span>
+                <span class="when">{{ c.createdAt | date: 'short' : undefined : language.current() }}</span>
+                @if (c.canDelete) {
+                  <button mat-icon-button class="small" (click)="removeComment(c)" [attr.aria-label]="t('common.delete')">
+                    <mat-icon>close</mat-icon>
+                  </button>
+                }
+              </div>
+            } @empty {
+              <p class="muted">{{ t('activity.noComments') }}</p>
+            }
+            @if (auth.isAuthenticated()) {
+              <form class="new" (submit)="$event.preventDefault(); send()">
+                <mat-form-field subscriptSizing="dynamic">
+                  <mat-label>{{ t('activity.writeComment') }}</mat-label>
+                  <input matInput name="body" [(ngModel)]="draft" maxlength="2000" />
+                </mat-form-field>
+                <button mat-flat-button type="submit">{{ t('activity.send') }}</button>
+              </form>
+            }
+          </section>
+        }
+      </article>
+    </ng-container>
+  `,
+  styles: `
+    .card {
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: 12px;
+      padding: 12px 16px;
+      background: var(--mat-sys-surface-container-low);
+    }
+    header {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .avatar {
+      width: 40px;
+      height: 40px;
+      flex: none;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background: var(--mat-sys-primary-container);
+      color: var(--mat-sys-on-primary-container);
+      text-decoration: none;
+      img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+    }
+    .line {
+      flex: 1;
+      min-width: 0;
+    }
+    .who {
+      font-weight: 600;
+      color: inherit;
+      text-decoration: none;
+    }
+    .who:hover,
+    .when a:hover {
+      text-decoration: underline;
+    }
+    .when,
+    .when a {
+      font: var(--mat-sys-body-small);
+      color: var(--mat-sys-on-surface-variant);
+      text-decoration: none;
+    }
+    .item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 12px 0 0 52px;
+      color: inherit;
+      text-decoration: none;
+      img,
+      .nocover {
+        width: 48px;
+        height: 64px;
+        border-radius: 4px;
+        object-fit: cover;
+        background: var(--mat-sys-surface-container-high);
+        display: grid;
+        place-items: center;
+      }
+    }
+    footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin: 8px 0 0 52px;
+    }
+    .reactions {
+      display: flex;
+      gap: 4px;
+    }
+    .reaction {
+      border: 1px solid var(--mat-sys-outline-variant);
+      background: transparent;
+      color: inherit;
+      border-radius: 16px;
+      padding: 2px 8px;
+      cursor: pointer;
+      font: inherit;
+      min-height: 32px;
+    }
+    .reaction.mine {
+      background: var(--mat-sys-secondary-container);
+      border-color: var(--mat-sys-secondary);
+    }
+    .reaction:disabled {
+      cursor: default;
+    }
+    .n {
+      margin-left: 4px;
+      font: var(--mat-sys-label-medium);
+    }
+    .comments {
+      margin: 8px 0 0 52px;
+      border-top: 1px solid var(--mat-sys-outline-variant);
+      padding-top: 8px;
+    }
+    .comment {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+      align-items: baseline;
+      padding: 4px 0;
+    }
+    .body {
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+    }
+    .small {
+      transform: scale(0.8);
+    }
+    .muted {
+      color: var(--mat-sys-on-surface-variant);
+    }
+    .new {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-top: 8px;
+      mat-form-field {
+        flex: 1;
+      }
+    }
+  `,
+})
+export class ActivityCard {
+  private readonly api = inject(Api);
+  private readonly snack = inject(MatSnackBar);
+  private readonly i18n = inject(TranslocoService);
+  protected readonly auth = inject(AuthService);
+  protected readonly language = inject(LanguageService);
+
+  readonly activity = input.required<ActivityView>();
+  /** Abrir los comentarios al mostrar la tarjeta (vista de detalle). */
+  readonly expanded = input(false);
+  readonly changed = output<ActivityView>();
+  readonly removed = output<string>();
+
+  protected readonly reactions = REACTIONS;
+  protected readonly open = signal(false);
+  protected readonly comments = signal<CommentView[]>([]);
+  protected draft = '';
+
+  ngOnInit(): void {
+    if (this.expanded()) this.toggleComments();
+  }
+
+  protected react(code: string): void {
+    const a = this.activity();
+    const removing = a.myReaction === code;
+    const counts = { ...a.reactions };
+    if (a.myReaction) counts[a.myReaction] = Math.max(0, (counts[a.myReaction] ?? 1) - 1);
+    if (!removing) counts[code] = (counts[code] ?? 0) + 1;
+    const call = removing
+      ? this.api.invoke(removeActivityReaction, { id: a.id })
+      : this.api.invoke(reactToActivity, { id: a.id, body: { reaction: code } });
+    call
+      .then(() => this.changed.emit({ ...a, reactions: counts, myReaction: removing ? undefined : code }))
+      .catch((e) => this.error(e));
+  }
+
+  protected toggleComments(): void {
+    this.open.update((o) => !o);
+    if (this.open()) {
+      this.api
+        .invoke(listActivityComments, { id: this.activity().id })
+        .then((c) => this.comments.set(c))
+        .catch((e) => this.error(e));
+    }
+  }
+
+  protected send(): void {
+    const body = this.draft.trim();
+    if (!body) return;
+    const a = this.activity();
+    this.api
+      .invoke(commentActivity, { id: a.id, body: { body } })
+      .then((c) => {
+        this.comments.update((list) => [...list, c]);
+        this.draft = '';
+        this.changed.emit({ ...a, commentCount: a.commentCount + 1 });
+      })
+      .catch((e) => this.error(e));
+  }
+
+  protected removeComment(c: CommentView): void {
+    const a = this.activity();
+    this.api
+      .invoke(deleteActivityComment, { id: c.id })
+      .then(() => {
+        this.comments.update((list) => list.filter((x) => x.id !== c.id));
+        this.changed.emit({ ...a, commentCount: Math.max(0, a.commentCount - 1) });
+      })
+      .catch((e) => this.error(e));
+  }
+
+  protected remove(): void {
+    const a = this.activity();
+    this.api
+      .invoke(deleteActivity, { id: a.id })
+      .then(() => this.removed.emit(a.id))
+      .catch((e) => this.error(e));
+  }
+
+  private error(e: unknown): void {
+    this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 });
+  }
+}

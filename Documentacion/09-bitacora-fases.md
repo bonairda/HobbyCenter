@@ -13,6 +13,39 @@ Plantilla:
 
 ---
 
+## Fase 8 · Social + notificaciones in-app — 2026-11-19
+
+**Hecho:**
+- **Migración** `V11__social.sql`: `follows`, `friendships` y `user_blocks` (Identity); `activities`, `activity_comments`, `activity_reactions` y `mentions` (Social); `notifications` y `notification_preferences` (Notification); menú MAIN «Actividad» y USER «Amigos» y «Notificaciones».
+- **Identity**: grafo social con API pública `SocialGraph` y `SocialService` (seguir, solicitudes de amistad con aceptación automática si el otro ya la había enviado, aceptar, rechazar, cancelar, eliminar, bloquear y desbloquear) y sus eventos; `UserDirectory` decide la visibilidad del perfil con amistades y bloqueos (`canViewProfile` / `canSee`) y expone avatar y `showActivity`; perfil público con contadores y relación del visitante. Collection y Dashboard usan `canSee`: la visibilidad «solo amigos» funciona en colección, wishlist, listas y dashboards.
+- **Collection**: sus eventos incluyen si el item es privado y la etiqueta del estado de seguimiento.
+- **Módulo `social`**: actividad generada desde eventos (colección, wishlist, estado, lista pública, seguir) sin duplicados en 12 h; feed por cursor; actividad de un usuario; reacciones; comentarios con menciones `@usuario`; borrado de actividad y comentarios; visibilidad decidida al leer.
+- **Módulo `notification`**: bandeja in-app con 8 tipos, contador de no leídas, marcar como leídas, preferencias por tipo, purga de leídas a los 90 días. `EmailSender` movido a `shared.mail`.
+- **Frontend**: `/feed`, `/activity/:id`, `/friends` (amigos, solicitudes, siguiendo, seguidores, bloqueados), `/notifications` (con aceptar o rechazar amistad en línea), `/settings/notifications`; campana con contador en la cabecera (sondeo cada minuto); perfil con contadores, botones de seguir / amistad / bloquear y pestaña «Actividad»; tarjeta de actividad con reacciones y comentarios; 4 códigos de error nuevos.
+- **Tests**: backend 52/52 (nuevo `SocialFlowTests`: seguir, contadores, feed desde eventos con lo privado oculto, cursor, reacciones, comentarios, menciones, preferencias, perfil «solo amigos» en perfil, colección y actividad, solicitudes y aceptación, notificaciones y marcar como leídas, bloqueo y sus efectos, aviso de propuesta rechazada); `ModularityTests` sin ciclos; frontend 8/8.
+- **Verificado en el navegador**: como admin, en el perfil de ana: seguir y añadir amigo (pasan a «Siguiendo» y «Solicitud enviada»). Ana (por la API) recibe las notificaciones de seguidor y de solicitud, acepta y añade Portal 2 a su colección como «Jugando». En el feed del admin aparecen «añadió a su colección» y «cambió el estado a «Jugando»» con la portada; reacción 🔥 y dos comentarios (uno con @ana). La campana mostró 1 sin leer («ana aceptó tu solicitud de amistad») y se puso a 0 al abrir la bandeja; ana recibió los avisos de reacción, comentarios y mención. El perfil de ana muestra 1 seguidor y 1 amigo, «Siguiendo» y «Amigos», y su actividad.
+
+**Cambios de diseño decididos:** ADR-044 (grafo social en Identity, `EmailSender` en `shared.mail`, actividad desde eventos con visibilidad al leer, bandeja in-app).
+
+**Desviaciones respecto al plan:**
+- `follows`, `friendships` y `user_blocks` son de Identity, no de Social (ADR-044); `friendships` sin estado `BLOCKED` (el bloqueo es `user_blocks`).
+- Rutas por `username` en lugar de `userId`; añadidos `GET /me/friends/requests`, cancelar solicitud, `GET /me/blocks`, `GET/DELETE /activities/{id}`, `DELETE /activity-comments/{id}`, `GET /me/notifications/unread-count`.
+- Notificaciones de propuesta publicada o rechazada (deuda de la Fase 4) incluidas.
+- `/activity/:id` añadida como destino de las notificaciones.
+
+**Incidencias encontradas y corregidas durante la fase:**
+- El comentario no se enviaba con Enter: con detección de cambios sin zone.js, el botón «Enviar» deshabilitado según el texto podía seguir deshabilitado al pulsar Enter y el navegador no envía un formulario así. El botón ya no se deshabilita (el envío ignora el texto vacío).
+- El servidor de desarrollo mezcló dos versiones de dependencias precompiladas tras añadir `MatBadge` (error NG0203 en consola): se resolvió borrando `.angular/cache`. No afecta al build.
+
+**Deuda / pendiente para siguientes fases:**
+- Notificaciones en tiempo real (SSE/WebSocket); email y push en la Fase 9.
+- Una lista que pasa a privada después de crearse sigue apareciendo en la actividad (el enlace la protege).
+- El feed filtra la privacidad en memoria (hasta 5 lotes por página): revisar rendimiento con muchos seguidos.
+- Reportar comentarios y actividades desde la UI; widget de actividad para el dashboard.
+- Datos sociales fuera de la exportación de datos personales y de la anonimización (como colección y dashboards).
+
+---
+
 ## Fase 7 · Hobby piloto: Gaming + IGDB — 2026-11-19
 
 **Hecho:**

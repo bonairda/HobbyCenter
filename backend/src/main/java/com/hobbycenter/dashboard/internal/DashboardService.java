@@ -174,7 +174,7 @@ class DashboardService {
 	@Transactional(readOnly = true)
 	List<DashboardSummaryView> userDashboards(String username, Optional<UUID> viewer) {
 		PublicUser user = users.byUsername(username).orElseThrow(() -> ApiException.notFound("User"));
-		if (!user.visibleTo(viewer.orElse(null), true)) {
+		if (!users.canSee(user, viewer.orElse(null), true)) {
 			throw ApiException.forbidden("private-content", "This section is private");
 		}
 		boolean own = user.id().equals(viewer.orElse(null));
@@ -317,7 +317,7 @@ class DashboardService {
 			return dashboard;
 		}
 		PublicUser owner = users.byId(dashboard.getUserId()).orElseThrow(() -> ApiException.notFound("Dashboard"));
-		if (dashboard.getVisibility() != Dashboard.Visibility.PUBLIC || !owner.visibleTo(viewer.orElse(null), true)) {
+		if (dashboard.getVisibility() != Dashboard.Visibility.PUBLIC || !users.canSee(owner, viewer.orElse(null), true)) {
 			throw ApiException.notFound("Dashboard");
 		}
 		return dashboard;

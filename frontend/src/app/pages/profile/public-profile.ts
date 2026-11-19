@@ -1,7 +1,10 @@
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTabsModule } from '@angular/material/tabs';
 import { getUserCollection, getUserWishlist, listUserDashboards, listUserLists } from '../../api/functions';
@@ -9,16 +12,42 @@ import { DashboardSummaryView } from '../../api/models/dashboard-summary-view';
 import { ListSummaryView } from '../../api/models/list-summary-view';
 import { PublicUserItemView } from '../../api/models/public-user-item-view';
 import { ItemCard } from '../../shared/item-card';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { publicProfile } from '../../api/functions';
+import {
+  acceptFriendRequest,
+  blockUser,
+  cancelFriendRequest,
+  followUser,
+  publicProfile,
+  removeFriend,
+  sendFriendRequest,
+  unblockUser,
+  unfollowUser,
+} from '../../api/functions';
+import { AuthService } from '../../core/auth/auth.service';
+import { problemKey } from '../../core/errors/problem';
+import { ActivityList } from '../../shared/activity-list';
 import { PublicProfileView } from '../../api/models/public-profile-view';
 import { LanguageService } from '../../core/i18n/language.service';
+
+type SocialAction = 'follow' | 'unfollow' | 'request' | 'cancel' | 'accept' | 'unfriend' | 'block' | 'unblock';
 
 /** Perfil público /u/:username (respeta la visibilidad del perfil). */
 @Component({
   selector: 'hc-public-profile',
-  imports: [DatePipe, RouterLink, MatCardModule, MatIconModule, MatTabsModule, TranslocoDirective, ItemCard],
+  imports: [
+    DatePipe,
+    RouterLink,
+    MatButtonModule,
+    MatCardModule,
+    MatIconModule,
+    MatMenuModule,
+    MatTabsModule,
+    TranslocoDirective,
+    ItemCard,
+    ActivityList,
+  ],
   template: `
     <ng-container *transloco="let t">
       @if (notFound()) {
@@ -33,6 +62,54 @@ import { LanguageService } from '../../core/i18n/language.service';
                 <p class="handle">&#64;{{ p.username }}</p>
               </div>
             </div>
+            @if (p.followers !== undefined && p.followers !== null) {
+              <p class="counts">
+                <span>{{ t('profile.followers', { count: p.followers }) }}</span>
+                <span>{{ t('profile.following', { count: p.following }) }}</span>
+                <span>{{ t('profile.friends', { count: p.friends }) }}</span>
+              </p>
+            }
+            @if (auth.isAuthenticated() && !p.relation.self) {
+              @let r = p.relation;
+              <div class="social">
+                @if (r.blocking) {
+                  <button mat-stroked-button (click)="act('unblock')"><mat-icon>block</mat-icon>{{ t('friends.unblock') }}</button>
+                } @else if (!r.blockedBy) {
+                  @if (r.following) {
+                    <button mat-stroked-button (click)="act('unfollow')"><mat-icon>check</mat-icon>{{ t('profile.followingAction') }}</button>
+                  } @else {
+                    <button mat-flat-button (click)="act('follow')">
+                      <mat-icon>person_add</mat-icon>{{ t(r.followedBy ? 'profile.followBack' : 'profile.follow') }}
+                    </button>
+                  }
+                  @switch (r.friendship) {
+                    @case ('FRIENDS') {
+                      <button mat-stroked-button [matMenuTriggerFor]="friendMenu"><mat-icon>group</mat-icon>{{ t('profile.friendsAction') }}</button>
+                      <mat-menu #friendMenu="matMenu">
+                        <button mat-menu-item (click)="act('unfriend')">{{ t('friends.remove') }}</button>
+                      </mat-menu>
+                    }
+                    @case ('OUTGOING') {
+                      <button mat-stroked-button (click)="act('cancel')"><mat-icon>schedule</mat-icon>{{ t('profile.requestSent') }}</button>
+                    }
+                    @case ('INCOMING') {
+                      <button mat-flat-button (click)="act('accept')"><mat-icon>group_add</mat-icon>{{ t('profile.acceptRequest') }}</button>
+                    }
+                    @default {
+                      <button mat-stroked-button (click)="act('request')"><mat-icon>group_add</mat-icon>{{ t('profile.addFriend') }}</button>
+                    }
+                  }
+                }
+                @if (!r.blocking) {
+                  <button mat-icon-button [matMenuTriggerFor]="moreMenu" [attr.aria-label]="t('activity.more')">
+                    <mat-icon>more_vert</mat-icon>
+                  </button>
+                  <mat-menu #moreMenu="matMenu">
+                    <button mat-menu-item (click)="act('block')"><mat-icon>block</mat-icon>{{ t('profile.block') }}</button>
+                  </mat-menu>
+                }
+              </div>
+            }
             @if (p.restricted) {
               <p class="notice info"><mat-icon>lock</mat-icon> {{ t('profile.restricted') }}</p>
             } @else {
@@ -60,6 +137,8 @@ import { LanguageService } from '../../core/i18n/language.service';
               <mat-tab [label]="t('profile.tabs.' + tab)">
                 @if (privateTabs().includes(tab)) {
                   <p class="notice info"><mat-icon>lock</mat-icon> {{ t('profile.privateSection') }}</p>
+                } @else if (tab === 'activity') {
+                  <div class="activity"><hc-activity-list [username]="p.username" /></div>
                 } @else if (tab === 'dashboards') {
                   @if (dashboards().length === 0) {
                     <p class="empty">{{ t('profile.emptyDashboards') }}</p>
@@ -167,6 +246,23 @@ import { LanguageService } from '../../core/i18n/language.service';
       font: var(--mat-sys-label-small);
       margin-top: 4px;
     }
+    .counts {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin: 12px 0 0;
+    }
+    .social {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 12px;
+    }
+    .activity {
+      padding: 16px 0;
+      max-width: 720px;
+    }
     .facts {
       display: flex;
       gap: 16px;
@@ -177,11 +273,14 @@ import { LanguageService } from '../../core/i18n/language.service';
 })
 export class PublicProfile {
   private readonly api = inject(Api);
+  private readonly snack = inject(MatSnackBar);
+  private readonly i18n = inject(TranslocoService);
+  protected readonly auth = inject(AuthService);
   protected readonly language = inject(LanguageService);
   readonly username = input.required<string>();
   protected readonly profile = signal<PublicProfileView | null>(null);
   protected readonly notFound = signal(false);
-  protected readonly tabs = ['collection', 'wishlist', 'lists', 'dashboards'] as const;
+  protected readonly tabs = ['activity', 'collection', 'wishlist', 'lists', 'dashboards'] as const;
   protected readonly collection = signal<PublicUserItemView[]>([]);
   protected readonly wishlist = signal<PublicUserItemView[]>([]);
   protected readonly lists = signal<ListSummaryView[]>([]);
@@ -191,18 +290,41 @@ export class PublicProfile {
   constructor() {
     effect(() => {
       const username = this.username();
-      untracked(() => {
-        this.notFound.set(false);
-        this.privateTabs.set([]);
-        this.api
-          .invoke(publicProfile, { username })
-          .then((p) => {
-            this.profile.set(p);
-            if (!p.restricted) this.loadTab(0);
-          })
-          .catch(() => this.notFound.set(true));
-      });
+      untracked(() => this.reload(username));
     });
+  }
+
+  private reload(username: string): void {
+    this.notFound.set(false);
+    this.privateTabs.set([]);
+    this.api
+      .invoke(publicProfile, { username })
+      .then((p) => this.profile.set(p))
+      .catch(() => this.notFound.set(true));
+  }
+
+  /** Acciones sociales sobre el perfil; después se recarga la relación. */
+  protected act(action: SocialAction): void {
+    const p = this.profile();
+    if (!p) return;
+    const username = p.username;
+    const name = p.displayName || p.username;
+    if (action === 'block' && !confirm(this.i18n.translate('profile.blockConfirm', { name }))) return;
+    if (action === 'unfriend' && !confirm(this.i18n.translate('friends.removeConfirm', { name }))) return;
+    const requestId = p.relation.friendRequestId ?? '';
+    const calls: Record<SocialAction, () => Promise<unknown>> = {
+      follow: () => this.api.invoke(followUser, { username }),
+      unfollow: () => this.api.invoke(unfollowUser, { username }),
+      request: () => this.api.invoke(sendFriendRequest, { body: { username } }),
+      cancel: () => this.api.invoke(cancelFriendRequest, { id: requestId }),
+      accept: () => this.api.invoke(acceptFriendRequest, { id: requestId }),
+      unfriend: () => this.api.invoke(removeFriend, { username }),
+      block: () => this.api.invoke(blockUser, { username }),
+      unblock: () => this.api.invoke(unblockUser, { username }),
+    };
+    calls[action]()
+      .then(() => this.reload(username))
+      .catch((e) => this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 }));
   }
 
   /** Carga cada pestaña al abrirla; 403 = sección privada. */
@@ -210,7 +332,9 @@ export class PublicProfile {
     const username = this.username();
     const tab = this.tabs[index];
     const hide = () => this.privateTabs.update((t) => (t.includes(tab) ? t : [...t, tab]));
-    if (tab === 'lists') {
+    if (tab === 'activity') {
+      return;
+    } else if (tab === 'lists') {
       this.api.invoke(listUserLists, { username }).then((l) => this.lists.set(l)).catch(hide);
     } else if (tab === 'dashboards') {
       this.api.invoke(listUserDashboards, { username }).then((d) => this.dashboards.set(d)).catch(hide);

@@ -1,0 +1,65 @@
+package com.hobbycenter.social.internal;
+
+import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import com.hobbycenter.identity.UserDirectory.PublicUser;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+
+/** DTOs de la API de actividad. */
+final class SocialDtos {
+
+	private SocialDtos() {
+	}
+
+	record UserRef(@Schema(requiredMode = REQUIRED) String username, String displayName, String avatarUrl) {
+
+		static UserRef of(PublicUser u) {
+			return new UserRef(u.username(), u.displayName(),
+					u.avatarFileId() == null ? null : "/api/v1/files/" + u.avatarFileId());
+		}
+
+	}
+
+	record ActivityItemRef(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String title,
+			@Schema(requiredMode = REQUIRED) String hobby, @Schema(requiredMode = REQUIRED) String contentType,
+			String coverUrl) {
+	}
+
+	record ActivityListRef(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String name) {
+	}
+
+	/**
+	 * @param verb ADDED_TO_COLLECTION, ADDED_TO_WISHLIST, TRACKING_CHANGED, CREATED_LIST o FOLLOWED
+	 * @param item / user / list objeto de la actividad según el verbo
+	 * @param reactions recuento por tipo (LIKE, LOVE, FIRE, LAUGH, WOW)
+	 * @param canDelete el visitante es el autor
+	 */
+	record ActivityView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) UserRef actor,
+			@Schema(requiredMode = REQUIRED) String verb, @Schema(requiredMode = REQUIRED) Instant createdAt,
+			ActivityItemRef item, UserRef user, ActivityListRef list, String statusLabel,
+			@Schema(requiredMode = REQUIRED) Map<String, Integer> reactions, String myReaction,
+			@Schema(requiredMode = REQUIRED) int commentCount, @Schema(requiredMode = REQUIRED) boolean canDelete) {
+	}
+
+	/** @param nextCursor null si no hay más */
+	record ActivityPage(@Schema(requiredMode = REQUIRED) List<ActivityView> content, String nextCursor) {
+	}
+
+	record CommentView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) UserRef author,
+			@Schema(requiredMode = REQUIRED) String body, UUID parentId,
+			@Schema(requiredMode = REQUIRED) Instant createdAt, @Schema(requiredMode = REQUIRED) boolean canDelete) {
+	}
+
+	record CommentRequest(String body, UUID parentId) {
+	}
+
+	record ReactionRequest(String reaction) {
+	}
+
+}

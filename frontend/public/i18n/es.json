@@ -140,7 +140,11 @@
     "job-running": "Ya hay una importación en curso.",
     "invalid-cron": "La expresión cron no es válida (6 campos).",
     "encryption-key-missing": "Falta la clave de cifrado de integraciones en el servidor.",
-    "invalid-credentials-key": "Las credenciales guardadas no se pueden descifrar con la clave actual: vuelve a introducirlas."
+    "invalid-credentials-key": "Las credenciales guardadas no se pueden descifrar con la clave actual: vuelve a introducirlas.",
+    "user-blocked": "Hay un bloqueo entre vosotros.",
+    "cannot-target-self": "No puedes hacerlo con tu propia cuenta.",
+    "already-friends": "Ya sois amigos.",
+    "friend-request-exists": "Ya enviaste una solicitud."
   },
   "auth": {
     "fields": {
@@ -196,7 +200,8 @@
       "account": "Cuenta",
       "privacy": "Privacidad",
       "appearance": "Apariencia",
-      "data": "Mis datos"
+      "data": "Mis datos",
+      "notifications": "Notificaciones"
     },
     "profile": {
       "displayName": "Nombre visible",
@@ -239,6 +244,19 @@
       "deleteButton": "Borrar mi cuenta",
       "confirmPassword": "Confirma con tu contraseña",
       "deleteConfirm": "Borrar definitivamente"
+    },
+    "notifications": {
+      "lead": "Elige qué avisos quieres recibir en la bandeja de notificaciones.",
+      "type": {
+        "NEW_FOLLOWER": "Nuevos seguidores",
+        "FRIEND_REQUEST": "Solicitudes de amistad",
+        "FRIEND_ACCEPTED": "Solicitudes aceptadas",
+        "ACTIVITY_COMMENT": "Comentarios en tu actividad",
+        "ACTIVITY_REACTION": "Reacciones a tu actividad",
+        "MENTION": "Menciones",
+        "PROPOSAL_PUBLISHED": "Propuestas publicadas",
+        "PROPOSAL_REJECTED": "Propuestas rechazadas"
+      }
     }
   },
   "admin": {
@@ -502,12 +520,25 @@
       "collection": "Colección",
       "wishlist": "Wishlist",
       "lists": "Listas",
-      "dashboards": "Dashboards"
+      "dashboards": "Dashboards",
+      "activity": "Actividad"
     },
     "privateSection": "Esta sección es privada.",
     "emptyShelf": "Nada que mostrar todavía.",
     "emptyLists": "No hay listas públicas.",
-    "emptyDashboards": "No hay dashboards públicos."
+    "emptyDashboards": "No hay dashboards públicos.",
+    "followers": "{{count}} seguidores",
+    "following": "{{count}} siguiendo",
+    "friends": "{{count}} amigos",
+    "follow": "Seguir",
+    "followBack": "Seguir también",
+    "followingAction": "Siguiendo",
+    "addFriend": "Añadir amigo",
+    "requestSent": "Solicitud enviada",
+    "acceptRequest": "Aceptar solicitud",
+    "friendsAction": "Amigos",
+    "block": "Bloquear",
+    "blockConfirm": "¿Bloquear a {{name}}? Dejaréis de seguiros, se eliminará la amistad y no veréis vuestra actividad."
   },
   "forbidden": {
     "title": "Acceso denegado",
@@ -871,5 +902,78 @@
     "importing": "Importando…",
     "view": "Ver en el catálogo",
     "imported": "«{{title}}» añadido al catálogo"
+  },
+  "activity": {
+    "title": "Actividad",
+    "lead": "Lo que hacen las personas que sigues y tus amigos.",
+    "verb": {
+      "ADDED_TO_COLLECTION": "añadió a su colección",
+      "ADDED_TO_WISHLIST": "añadió a su wishlist",
+      "TRACKING_CHANGED": "cambió el estado a «{{status}}»",
+      "CREATED_LIST": "creó la lista",
+      "FOLLOWED": "empezó a seguir a"
+    },
+    "reactions": "Reacciones",
+    "reaction": {
+      "LIKE": "Me gusta",
+      "LOVE": "Me encanta",
+      "FIRE": "Genial",
+      "LAUGH": "Me hace gracia",
+      "WOW": "Sorprendente"
+    },
+    "comments": "{{count}} comentarios",
+    "noComments": "Sin comentarios todavía.",
+    "writeComment": "Escribe un comentario (usa @usuario para mencionar)",
+    "send": "Enviar",
+    "more": "Ver más",
+    "delete": "Borrar actividad",
+    "emptyFeed": "Aún no hay actividad. Sigue a otras personas o añade algo a tu colección.",
+    "emptyUser": "No hay actividad visible.",
+    "notFound": "La actividad no existe o no es visible."
+  },
+  "friends": {
+    "title": "Amigos",
+    "tabs": {
+      "friends": "Amigos ({{count}})",
+      "requests": "Solicitudes ({{count}})",
+      "following": "Siguiendo",
+      "followers": "Seguidores",
+      "blocked": "Bloqueados"
+    },
+    "incoming": "Recibidas",
+    "outgoing": "Enviadas",
+    "accept": "Aceptar",
+    "decline": "Rechazar",
+    "cancel": "Cancelar",
+    "remove": "Eliminar amistad",
+    "unfollow": "Dejar de seguir",
+    "unblock": "Desbloquear",
+    "accepted": "Solicitud aceptada",
+    "declined": "Solicitud rechazada",
+    "removeConfirm": "¿Eliminar la amistad con {{name}}?",
+    "noFriends": "Todavía no tienes amigos aquí.",
+    "noIncoming": "No tienes solicitudes pendientes.",
+    "noOutgoing": "No has enviado solicitudes.",
+    "noFollowing": "No sigues a nadie.",
+    "noFollowers": "Nadie te sigue todavía.",
+    "noBlocked": "No has bloqueado a nadie."
+  },
+  "notifications": {
+    "title": "Notificaciones",
+    "preferences": "Preferencias",
+    "empty": "No tienes notificaciones.",
+    "unread": "Sin leer",
+    "someone": "Alguien",
+    "bell": "Notificaciones ({{count}} sin leer)",
+    "type": {
+      "NEW_FOLLOWER": "{{actor}} empezó a seguirte",
+      "FRIEND_REQUEST": "{{actor}} quiere ser tu amigo",
+      "FRIEND_ACCEPTED": "{{actor}} aceptó tu solicitud de amistad",
+      "ACTIVITY_COMMENT": "{{actor}} comentó tu actividad",
+      "ACTIVITY_REACTION": "{{actor}} reaccionó {{reaction}} a tu actividad",
+      "MENTION": "{{actor}} te mencionó en un comentario",
+      "PROPOSAL_PUBLISHED": "Tu propuesta «{{title}}» se ha publicado",
+      "PROPOSAL_REJECTED": "Tu propuesta «{{title}}» se ha rechazado"
+    }
   }
 }

@@ -1,4 +1,4 @@
-package com.hobbycenter.notification;
+package com.hobbycenter.shared.mail;
 
 /**
  * Envío de emails transaccionales. Implementación SMTP: Mailpit en local, Resend

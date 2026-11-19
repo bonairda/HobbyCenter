@@ -1,6 +1,6 @@
 # Documentación de HobbyCenter
 
-**Estado:** Fase 7 implementada (PR pendiente de fusionar); falta poner en marcha staging para la beta cerrada. Ver [estado actual](guias/estado-actual.md).
+**Estado:** Fase 8 implementada (PR pendiente de fusionar). Staging sin montar (pasos de la [guía de despliegue](guias/03-despliegue.md)). Siguiente: Fase 9 · Notificaciones externas y OAuth2. Ver [estado actual](guias/estado-actual.md).
 
 ## Guías
 

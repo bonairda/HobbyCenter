@@ -177,16 +177,26 @@ Otros errores: 400 `hobby-required`, `type-required`, `attribute-not-filterable`
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| PUT/DELETE | `/me/following/{userId}` | Seguir / dejar de seguir |
-| GET | `/users/{username}/followers` · `/following` | Listas |
-| GET | `/me/friends` · POST `/me/friends/requests` · POST `/me/friends/requests/{id}/accept`·`/decline` · DELETE `/me/friends/{userId}` | Amistades |
-| PUT/DELETE | `/me/blocks/{userId}` | Bloquear |
-| GET | `/me/feed?cursor=` | Feed (seguidos + amigos) |
-| GET | `/users/{username}/activity?cursor=` | Actividad de un usuario |
-| GET/POST | `/activities/{id}/comments` | Comentarios |
-| PUT/DELETE | `/activities/{id}/reactions` | Reacción propia |
-| GET | `/me/notifications?unread=` · POST `/me/notifications/read` | Notificaciones |
-| GET/PUT | `/me/notification-preferences` | Preferencias |
+Los usuarios se indican por `username` ([ADR-044](08-registro-decisiones.md#adr-044)).
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/users/{username}` | Perfil público ampliado: `followers`, `following`, `friends` y `relation` (`self`, `following`, `followedBy`, `friendship` NONE/FRIENDS/OUTGOING/INCOMING, `friendRequestId`, `blocking`, `blockedBy`); `restricted` si el visitante no puede verlo |
+| PUT/DELETE | `/me/following/{username}` | Seguir / dejar de seguir (idempotente; 422 `cannot-target-self`, 403 `user-blocked`) |
+| GET | `/users/{username}/followers` · `/following?page=&size=` | Listas (si el perfil es visible) |
+| GET | `/me/friends` · `/me/friends/requests` | Amigos; solicitudes recibidas y enviadas |
+| POST | `/me/friends/requests` `{username}` | Solicitud (si el otro ya la había enviado, se acepta; 409 `already-friends` / `friend-request-exists`) |
+| POST | `/me/friends/requests/{id}/accept` · `/decline` · DELETE `/me/friends/requests/{id}` | Aceptar o rechazar (destinatario); cancelar (solicitante) |
+| DELETE | `/me/friends/{username}` | Eliminar amistad |
+| GET · PUT/DELETE | `/me/blocks` · `/me/blocks/{username}` | Bloqueados; bloquear / desbloquear |
+| GET | `/me/feed?cursor=&size=` | Feed (propia, seguidos y amigos): `{content, nextCursor}` |
+| GET | `/users/{username}/activity?cursor=` | Actividad de un usuario (403 si el perfil o `showActivity` no lo permiten) |
+| GET · DELETE | `/activities/{id}` | Una actividad (404 si no es visible); borrarla (autor) |
+| GET/POST | `/activities/{id}/comments` · DELETE `/activity-comments/{id}` | Comentarios `{body, parentId}`; borrar (autor, dueño de la actividad o moderación) |
+| PUT/DELETE | `/activities/{id}/reactions` | Reacción propia `{reaction}` (`LIKE, LOVE, FIRE, LAUGH, WOW`) |
+| GET | `/me/notifications?cursor=&size=&unread=` · `/me/notifications/unread-count` | Bandeja (`{content, nextCursor, unreadCount}`) y contador |
+| POST | `/me/notifications/read` `{ids?}` | Marcar como leídas (sin ids: todas) |
+| GET/PUT | `/me/notification-preferences` | `[{type, inApp}]` por tipo |
 | POST/DELETE | `/me/devices` | Tokens push (Fase 9/Móvil) |
 
 ## Integration (Fase 7) <a id="integration"></a>

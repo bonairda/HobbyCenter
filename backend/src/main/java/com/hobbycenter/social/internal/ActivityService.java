@@ -1,0 +1,346 @@
+package com.hobbycenter.social.internal;
+
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.hobbycenter.collection.ListCatalog;
+import com.hobbycenter.configuration.HobbyCatalog;
+import com.hobbycenter.configuration.HobbyCatalog.ContentTypeSummary;
+import com.hobbycenter.content.ItemCatalog;
+import com.hobbycenter.content.ItemCatalog.ItemSummary;
+import com.hobbycenter.identity.SocialGraph;
+import com.hobbycenter.identity.UserDirectory;
+import com.hobbycenter.identity.UserDirectory.PublicUser;
+import com.hobbycenter.shared.i18n.I18n;
+import com.hobbycenter.shared.security.CurrentUser;
+import com.hobbycenter.shared.web.ApiException;
+import com.hobbycenter.social.SocialEvents.ActivityCommented;
+import com.hobbycenter.social.SocialEvents.ActivityReacted;
+import com.hobbycenter.social.SocialEvents.UserMentioned;
+import com.hobbycenter.social.internal.ActivityStore.Activity;
+import com.hobbycenter.social.internal.ActivityStore.Comment;
+import com.hobbycenter.social.internal.SocialDtos.ActivityItemRef;
+import com.hobbycenter.social.internal.SocialDtos.ActivityListRef;
+import com.hobbycenter.social.internal.SocialDtos.ActivityPage;
+import com.hobbycenter.social.internal.SocialDtos.ActivityView;
+import com.hobbycenter.social.internal.SocialDtos.CommentView;
+import com.hobbycenter.social.internal.SocialDtos.UserRef;
+
+/**
+ * Feed, actividad de un usuario, comentarios y reacciones. La visibilidad se decide
+ * al leer (ADR-044): bloqueos en cualquier sentido, privacidad del perfil (PUBLIC /
+ * FRIENDS / PRIVATE), la sección correspondiente (colección, wishlist, listas) y si el
+ * item estaba marcado como privado; así un cambio de privacidad se aplica también a
+ * la actividad pasada.
+ */
+@Service
+@Transactional
+class ActivityService {
+
+	static final String MODERATE = "moderation.report.manage";
+
+	static final Set<String> REACTIONS = Set.of("LIKE", "LOVE", "FIRE", "LAUGH", "WOW");
+
+	private static final Pattern MENTION = Pattern.compile("(?<![A-Za-z0-9_.])@([A-Za-z0-9_.]{3,30})");
+
+	private static final int MAX_ROUNDS = 5;
+
+	private final ActivityStore store;
+
+	private final UserDirectory users;
+
+	private final SocialGraph graph;
+
+	private final ItemCatalog items;
+
+	private final HobbyCatalog catalog;
+
+	private final ListCatalog lists;
+
+	private final ApplicationEventPublisher events;
+
+	private final Clock clock;
+
+	ActivityService(ActivityStore store, UserDirectory users, SocialGraph graph, ItemCatalog items,
+			HobbyCatalog catalog, ListCatalog lists, ApplicationEventPublisher events, Clock clock) {
+		this.store = store;
+		this.users = users;
+		this.graph = graph;
+		this.items = items;
+		this.catalog = catalog;
+		this.lists = lists;
+		this.events = events;
+		this.clock = clock;
+	}
+
+	// --- Lectura ------------------------------------------------------------------------------
+
+	/** Feed: actividad propia, de seguidos y de amigos. */
+	@Transactional(readOnly = true)
+	ActivityPage feed(UUID viewer, UUID cursor, int size) {
+		Set<UUID> actors = new HashSet<>(graph.following(viewer));
+		actors.addAll(graph.friends(viewer));
+		actors.removeAll(graph.blockedEitherWay(viewer));
+		actors.add(viewer);
+		return page(actors, viewer, cursor, size);
+	}
+
+	@Transactional(readOnly = true)
+	ActivityPage userActivity(String username, UUID viewer, UUID cursor, int size) {
+		PublicUser owner = users.byUsername(username).orElseThrow(() -> ApiException.notFound("User"));
+		if (!users.canSee(owner, viewer, owner.showActivity())) {
+			throw ApiException.forbidden("private-content", "This section is private");
+		}
+		return page(Set.of(owner.id()), viewer, cursor, size);
+	}
+
+	@Transactional(readOnly = true)
+	ActivityView activity(UUID id, UUID viewer) {
+		Activity a = visibleActivity(id, viewer);
+		return new Context(viewer).views(List.of(a)).getFirst();
+	}
+
+	private ActivityPage page(Set<UUID> actors, UUID viewer, UUID cursor, int size) {
+		int limit = Math.clamp(size, 1, 50);
+		Context ctx = new Context(viewer);
+		List<ActivityView> result = new ArrayList<>();
+		UUID before = cursor;
+		boolean more = true;
+		for (int round = 0; round < MAX_ROUNDS && result.size() < limit && more; round++) {
+			List<Activity> batch = store.page(actors, viewer, before, limit * 2);
+			more = batch.size() == limit * 2;
+			if (batch.isEmpty()) {
+				break;
+			}
+			before = batch.getLast().id();
+			for (ActivityView view : ctx.views(batch)) {
+				if (result.size() < limit) {
+					result.add(view);
+				}
+				else {
+					more = true;
+					break;
+				}
+			}
+		}
+		String next = more && !result.isEmpty() ? result.getLast().id().toString() : null;
+		return new ActivityPage(result, next);
+	}
+
+	private Activity visibleActivity(UUID id, UUID viewer) {
+		Activity a = store.find(id).orElseThrow(() -> ApiException.notFound("Activity"));
+		if (new Context(viewer).views(List.of(a)).isEmpty()) {
+			throw ApiException.notFound("Activity");
+		}
+		return a;
+	}
+
+	/**
+	 * Resuelve actores, objetos y permisos de un lote de actividades con caché por
+	 * petición; devuelve solo las visibles para el visitante.
+	 */
+	private final class Context {
+
+		private final UUID viewer;
+
+		private final Set<UUID> blocked;
+
+		private final Map<UUID, Boolean> profileVisible = new HashMap<>();
+
+		private final boolean moderator = CurrentUser.hasAuthority(MODERATE);
+
+		Context(UUID viewer) {
+			this.viewer = viewer;
+			this.blocked = viewer == null ? Set.of() : graph.blockedEitherWay(viewer);
+		}
+
+		List<ActivityView> views(List<Activity> batch) {
+			Set<UUID> userIds = new HashSet<>();
+			Set<UUID> itemIds = new HashSet<>();
+			Set<UUID> listIds = new HashSet<>();
+			for (Activity a : batch) {
+				userIds.add(a.actorId());
+				switch (a.objectType() == null ? "" : a.objectType()) {
+					case "ITEM" -> itemIds.add(a.objectId());
+					case "USER" -> userIds.add(a.objectId());
+					case "LIST" -> listIds.add(a.objectId());
+					default -> {
+					}
+				}
+			}
+			Map<UUID, PublicUser> people = users.byIds(userIds);
+			Map<UUID, ItemSummary> found = itemIds.isEmpty() ? Map.of() : items.find(itemIds);
+			Map<UUID, String> listNames = listIds.isEmpty() ? Map.of() : lists.names(listIds);
+			List<Activity> visible = new ArrayList<>();
+			for (Activity a : batch) {
+				PublicUser actor = people.get(a.actorId());
+				if (actor == null || !canSee(a, actor)) {
+					continue;
+				}
+				boolean objectOk = switch (a.objectType() == null ? "" : a.objectType()) {
+					case "ITEM" -> found.containsKey(a.objectId()) && found.get(a.objectId()).published();
+					case "USER" -> people.containsKey(a.objectId()) && !blocked.contains(a.objectId());
+					case "LIST" -> listNames.containsKey(a.objectId());
+					default -> true;
+				};
+				if (objectOk) {
+					visible.add(a);
+				}
+			}
+			List<UUID> ids = visible.stream().map(Activity::id).toList();
+			Map<UUID, Map<String, Integer>> reactions = store.reactionCounts(ids);
+			Map<UUID, String> mine = store.myReactions(ids, viewer);
+			Map<UUID, Integer> comments = store.commentCounts(ids);
+			List<ActivityView> views = new ArrayList<>();
+			for (Activity a : visible) {
+				ActivityItemRef item = "ITEM".equals(a.objectType()) ? itemRef(found.get(a.objectId())) : null;
+				UserRef user = "USER".equals(a.objectType()) ? UserRef.of(people.get(a.objectId())) : null;
+				ActivityListRef list = "LIST".equals(a.objectType())
+						? new ActivityListRef(a.objectId(), listNames.get(a.objectId())) : null;
+				String statusLabel = a.payload().get("statusLabel") instanceof Map<?, ?> label
+						? I18n.resolve(toStrings(label)) : null;
+				views.add(new ActivityView(a.id(), UserRef.of(people.get(a.actorId())), a.verb().name(), a.createdAt(),
+						item, user, list, statusLabel, reactions.getOrDefault(a.id(), Map.of()), mine.get(a.id()),
+						comments.getOrDefault(a.id(), 0), a.actorId().equals(viewer)));
+			}
+			return views;
+		}
+
+		boolean canSee(Activity a, PublicUser actor) {
+			if (actor.id().equals(viewer)) {
+				return true;
+			}
+			if (blocked.contains(actor.id()) || !a.publicActivity()) {
+				return false;
+			}
+			boolean shown = switch (a.verb()) {
+				case ADDED_TO_COLLECTION, TRACKING_CHANGED -> actor.showCollection();
+				case ADDED_TO_WISHLIST -> actor.showWishlist();
+				case CREATED_LIST -> actor.showLists();
+				case FOLLOWED -> true;
+			};
+			return shown && actor.showActivity() && profileVisible.computeIfAbsent(actor.id(), id -> users.canViewProfile(actor, viewer));
+		}
+
+		boolean moderator() {
+			return moderator;
+		}
+
+	}
+
+	private ActivityItemRef itemRef(ItemSummary item) {
+		Optional<ContentTypeSummary> type = catalog.contentType(item.contentTypeId());
+		String localized = I18n.resolve(item.titleI18n());
+		return new ActivityItemRef(item.id(), localized != null ? localized : item.title(),
+				type.map(ContentTypeSummary::hobbySlug).orElse(""), type.map(ContentTypeSummary::code).orElse(""),
+				item.coverFileId() == null ? null : "/api/v1/files/" + item.coverFileId());
+	}
+
+	@SuppressWarnings("unchecked")
+	private static Map<String, String> toStrings(Map<?, ?> map) {
+		return (Map<String, String>) map;
+	}
+
+	// --- Escritura ---------------------------------------------------------------------------
+
+	/** Solo el autor borra su actividad (se oculta del feed). */
+	void deleteActivity(UUID id, UUID viewer) {
+		Activity a = store.find(id).orElseThrow(() -> ApiException.notFound("Activity"));
+		if (!a.actorId().equals(viewer)) {
+			throw ApiException.forbidden("forbidden", "Only the author can delete this activity");
+		}
+		store.delete(id, clock.instant());
+	}
+
+	void react(UUID activityId, UUID viewer, String reaction) {
+		if (reaction == null || !REACTIONS.contains(reaction)) {
+			throw ApiException.badRequest("validation", "reaction: one of " + REACTIONS);
+		}
+		Activity a = visibleActivity(activityId, viewer);
+		if (store.react(activityId, viewer, reaction, clock.instant()) && !a.actorId().equals(viewer)) {
+			events.publishEvent(new ActivityReacted(activityId, a.actorId(), viewer, reaction));
+		}
+	}
+
+	void unreact(UUID activityId, UUID viewer) {
+		visibleActivity(activityId, viewer);
+		store.unreact(activityId, viewer);
+	}
+
+	@Transactional(readOnly = true)
+	List<CommentView> comments(UUID activityId, UUID viewer) {
+		Activity a = visibleActivity(activityId, viewer);
+		List<Comment> rows = store.comments(activityId);
+		Set<UUID> blocked = viewer == null ? Set.of() : graph.blockedEitherWay(viewer);
+		Map<UUID, PublicUser> authors = users.byIds(rows.stream().map(Comment::authorId).toList());
+		boolean moderator = CurrentUser.hasAuthority(MODERATE);
+		return rows.stream()
+			.filter(c -> authors.containsKey(c.authorId()) && !blocked.contains(c.authorId()))
+			.map(c -> new CommentView(c.id(), UserRef.of(authors.get(c.authorId())), c.body(), c.parentId(),
+					c.createdAt(), c.authorId().equals(viewer) || a.actorId().equals(viewer) || moderator))
+			.toList();
+	}
+
+	/** Comentar exige ver la actividad y no tener bloqueo con su autor; las menciones notifican. */
+	CommentView comment(UUID activityId, UUID viewer, String body, UUID parentId) {
+		Activity a = visibleActivity(activityId, viewer);
+		String text = body == null ? "" : body.strip();
+		if (text.isEmpty() || text.length() > 2000) {
+			throw ApiException.badRequest("validation", "body: 1-2000 characters");
+		}
+		if (parentId != null && store.comment(parentId).filter(c -> c.activityId().equals(activityId)).isEmpty()) {
+			throw ApiException.badRequest("validation", "parentId: unknown comment");
+		}
+		UUID id = store.addComment(activityId, viewer, text, parentId, clock.instant());
+		if (!a.actorId().equals(viewer)) {
+			events.publishEvent(new ActivityCommented(activityId, a.actorId(), id, viewer));
+		}
+		for (PublicUser mentioned : mentions(text, viewer)) {
+			store.mention(mentioned.id(), viewer, id, clock.instant());
+			events.publishEvent(new UserMentioned(mentioned.id(), viewer, activityId, id));
+		}
+		PublicUser author = users.byId(viewer).orElseThrow();
+		return new CommentView(id, UserRef.of(author), text, parentId, clock.instant(), true);
+	}
+
+	void deleteComment(UUID commentId, UUID viewer) {
+		Comment c = store.comment(commentId).orElseThrow(() -> ApiException.notFound("Comment"));
+		Activity a = store.find(c.activityId()).orElseThrow(() -> ApiException.notFound("Comment"));
+		if (!c.authorId().equals(viewer) && !a.actorId().equals(viewer) && !CurrentUser.hasAuthority(MODERATE)) {
+			throw ApiException.forbidden("forbidden", "You cannot delete this comment");
+		}
+		store.deleteComment(commentId, clock.instant());
+	}
+
+	/** Usuarios mencionados con @username (sin el autor ni usuarios con bloqueo, máx. 10). */
+	private List<PublicUser> mentions(String text, UUID author) {
+		Set<String> names = new LinkedHashSet<>();
+		Matcher m = MENTION.matcher(text);
+		while (m.find() && names.size() < 10) {
+			names.add(m.group(1).replaceAll("\\.+$", "").toLowerCase(java.util.Locale.ROOT));
+		}
+		Set<UUID> blocked = graph.blockedEitherWay(author);
+		List<PublicUser> result = new ArrayList<>();
+		for (String name : names) {
+			users.byUsername(name)
+				.filter(u -> !u.id().equals(author) && !blocked.contains(u.id()))
+				.ifPresent(result::add);
+		}
+		return result;
+	}
+
+}

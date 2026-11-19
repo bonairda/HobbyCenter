@@ -7,8 +7,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.util.HtmlUtils;
 
 import com.hobbycenter.identity.config.IdentityProperties;
-import com.hobbycenter.notification.EmailSender;
-import com.hobbycenter.notification.EmailSender.EmailMessage;
+import com.hobbycenter.shared.mail.EmailSender;
+import com.hobbycenter.shared.mail.EmailSender.EmailMessage;
 import com.hobbycenter.shared.tx.AfterCommit;
 
 /**

@@ -1,0 +1,128 @@
+package com.hobbycenter.notification.internal;
+
+import java.time.Clock;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.modulith.events.ApplicationModuleListener;
+import org.springframework.stereotype.Component;
+
+import com.hobbycenter.configuration.HobbyCatalog;
+import com.hobbycenter.configuration.HobbyCatalog.ContentTypeSummary;
+import com.hobbycenter.content.ContentEvents.ItemPublished;
+import com.hobbycenter.content.ContentEvents.ItemRejected;
+import com.hobbycenter.content.ItemCatalog;
+import com.hobbycenter.identity.SocialGraph;
+import com.hobbycenter.identity.events.IdentityEvents.FriendRequestAccepted;
+import com.hobbycenter.identity.events.IdentityEvents.FriendRequestSent;
+import com.hobbycenter.identity.events.IdentityEvents.UserFollowed;
+import com.hobbycenter.social.SocialEvents.ActivityCommented;
+import com.hobbycenter.social.SocialEvents.ActivityReacted;
+import com.hobbycenter.social.SocialEvents.UserMentioned;
+
+/**
+ * Crea notificaciones in-app a partir de eventos (después del commit, entrega fiable de
+ * Modulith). No se notifica a uno mismo, ni si hay un bloqueo entre actor y
+ * destinatario, ni si el destinatario desactivó ese tipo.
+ */
+@Component
+class NotificationListeners {
+
+	private final NotificationStore store;
+
+	private final SocialGraph graph;
+
+	private final ItemCatalog items;
+
+	private final HobbyCatalog catalog;
+
+	private final Clock clock;
+
+	NotificationListeners(NotificationStore store, SocialGraph graph, ItemCatalog items, HobbyCatalog catalog,
+			Clock clock) {
+		this.store = store;
+		this.graph = graph;
+		this.items = items;
+		this.catalog = catalog;
+		this.clock = clock;
+	}
+
+	@ApplicationModuleListener
+	void on(UserFollowed e) {
+		notify(e.followeeId(), NotificationType.NEW_FOLLOWER, e.followerId(), Map.of());
+	}
+
+	@ApplicationModuleListener
+	void on(FriendRequestSent e) {
+		notify(e.addresseeId(), NotificationType.FRIEND_REQUEST, e.requesterId(),
+				Map.of("requestId", e.requestId().toString()));
+	}
+
+	@ApplicationModuleListener
+	void on(FriendRequestAccepted e) {
+		notify(e.requesterId(), NotificationType.FRIEND_ACCEPTED, e.addresseeId(), Map.of());
+	}
+
+	@ApplicationModuleListener
+	void on(ActivityCommented e) {
+		notify(e.activityActorId(), NotificationType.ACTIVITY_COMMENT, e.authorId(),
+				Map.of("activityId", e.activityId().toString(), "commentId", e.commentId().toString()));
+	}
+
+	@ApplicationModuleListener
+	void on(ActivityReacted e) {
+		notify(e.activityActorId(), NotificationType.ACTIVITY_REACTION, e.userId(),
+				Map.of("activityId", e.activityId().toString(), "reaction", e.reaction()));
+	}
+
+	@ApplicationModuleListener
+	void on(UserMentioned e) {
+		notify(e.mentionedUserId(), NotificationType.MENTION, e.authorId(),
+				Map.of("activityId", e.activityId().toString(), "commentId", e.commentId().toString()));
+	}
+
+	/** Propuesta publicada por moderación (no las altas propias ni las importaciones). */
+	@ApplicationModuleListener
+	void on(ItemPublished e) {
+		if (e.authorId() != null && !e.authorId().equals(e.actorId())) {
+			notify(e.authorId(), NotificationType.PROPOSAL_PUBLISHED, null, item(e.itemId(), null));
+		}
+	}
+
+	@ApplicationModuleListener
+	void on(ItemRejected e) {
+		if (e.authorId() != null && !e.authorId().equals(e.actorId())) {
+			notify(e.authorId(), NotificationType.PROPOSAL_REJECTED, null, item(e.itemId(), e.reason()));
+		}
+	}
+
+	private Map<String, Object> item(UUID itemId, String reason) {
+		Map<String, Object> payload = new LinkedHashMap<>();
+		payload.put("itemId", itemId.toString());
+		items.find(itemId).ifPresent(i -> {
+			payload.put("title", i.title());
+			catalog.contentType(i.contentTypeId())
+				.map(ContentTypeSummary::hobbySlug)
+				.ifPresent(slug -> payload.put("hobby", slug));
+		});
+		if (reason != null) {
+			payload.put("reason", reason);
+		}
+		return payload;
+	}
+
+	private void notify(UUID recipient, NotificationType type, UUID actor, Map<String, Object> payload) {
+		if (recipient == null || recipient.equals(actor)) {
+			return;
+		}
+		if (actor != null && graph.blocked(recipient, actor)) {
+			return;
+		}
+		if (!store.enabled(recipient, type)) {
+			return;
+		}
+		store.insert(recipient, type, actor, payload, clock.instant());
+	}
+
+}

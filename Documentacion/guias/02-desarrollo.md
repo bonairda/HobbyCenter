@@ -79,3 +79,6 @@ Nunca se modifica una migración ya fusionada en `main`: se añade una nueva `V<
 - Errores de la API: Problem Details con `type` corto (`.../problems/<código>`); el frontend los traduce en `errors.<código>`.
 - JPQL: no usar `:param is null`; usar `Specification`.
 - Hibernate JSON: records y mapas sí; listas de records, como texto JSON.
+- Módulos: sin ciclos (`ModularityTests`). Si dos módulos se necesitan mutuamente, la API va al de más abajo (p.ej. el grafo social en Identity, ADR-044).
+- Frontend sin zone.js: no deshabilitar el botón de envío de un formulario según un campo `ngModel` que no es una señal (Enter dejaría de enviar); validar en el método de envío.
+- Si el servidor de desarrollo da errores NG0203 tras añadir una dependencia de Material, borrar `frontend/.angular/cache` y reiniciarlo.

@@ -73,7 +73,7 @@ class ListService {
 	@Transactional(readOnly = true)
 	List<ListSummaryView> userLists(String username, Optional<UUID> viewer) {
 		PublicUser user = users.byUsername(username).orElseThrow(() -> ApiException.notFound("User"));
-		if (!user.visibleTo(viewer.orElse(null), user.showLists())) {
+		if (!users.canSee(user, viewer.orElse(null), user.showLists())) {
 			throw ApiException.forbidden("private-content", "This section is private");
 		}
 		boolean own = viewer.map(user.id()::equals).orElse(false);
@@ -111,7 +111,7 @@ class ListService {
 		PublicUser owner = users.byId(list.getUserId()).orElseThrow(() -> ApiException.notFound("List"));
 		boolean mine = viewer.map(owner.id()::equals).orElse(false);
 		if (!mine && (list.getVisibility() != UserList.Visibility.PUBLIC
-				|| !owner.visibleTo(viewer.orElse(null), owner.showLists()))) {
+				|| !users.canSee(owner, viewer.orElse(null), owner.showLists()))) {
 			throw ApiException.notFound("List");
 		}
 		record Row(UUID itemId, int position, String note) {

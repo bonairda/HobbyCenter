@@ -17,7 +17,7 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 | 5 | Colección, Wishlist, Tracking y Listas | ✅ | |
 | 6 | Dashboard | ✅ | |
 | 7 | Hobby piloto: Gaming + IGDB | 🟦 código terminado · falta poner en marcha staging | **MVP · beta cerrada** |
-| 8 | Social + notificaciones in-app | ⬜ | |
+| 8 | Social + notificaciones in-app | ✅ | |
 | 9 | Notificaciones externas y OAuth2 | ⬜ | |
 | 10 | Comunidad | ⬜ | |
 | 11 | Noticias | ⬜ | |
@@ -95,8 +95,10 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 
 **Aceptación:** beta cerrada con usuarios reales gestionando su biblioteca de juegos.
 
-## Fase 8 · Social + notificaciones in-app
+## Fase 8 · Social + notificaciones in-app ✅
 Follow, amistades, bloqueos, activity feed (generado desde eventos), comentarios, reacciones, menciones; notificaciones in-app y preferencias.
+
+**Aceptación:** un usuario sigue a otro y ve su actividad en el feed; reacciona y comenta con mención y el otro recibe las notificaciones; un perfil «solo amigos» solo lo ven los amigos; un bloqueo oculta perfil y actividad en ambos sentidos.
 
 ## Fase 9 · Notificaciones externas y OAuth2
 Email transaccional y de resumen, Web Push (VAPID), `notification_deliveries` con reintentos; login con Google (OAuth2/OIDC) y vinculación de cuentas.

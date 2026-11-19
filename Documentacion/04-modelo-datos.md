@@ -173,18 +173,22 @@ Una relación sin colección, sin wishlist y sin seguimiento se borra (lógico).
 
 ## Social <a id="social"></a>
 
-**follows** [F8] — PK (`follower_id`, `followee_id`), `created_at`. CHECK `follower_id <> followee_id`.
-**friendships** [F8] *[A]* — `id`, `requester_id`, `addressee_id`, `status` (`PENDING, ACCEPTED, DECLINED, BLOCKED`), `responded_at`. Único sobre el par ordenado (`least`, `greatest`).
-**user_blocks** [F8] — PK (`blocker_id`, `blocked_id`), `created_at`.
-**activities** [F8] — `id`, `actor_id FK`, `verb` (`ADDED_TO_COLLECTION, COMPLETED, REVIEWED, POSTED, FOLLOWED…`), `object_type`, `object_id`, `hobby_id null`, `payload jsonb`, `visibility`, `created_at`. Índice (`actor_id`, `created_at desc`).
-**activity_comments** [F8] *[A][D]* — `activity_id FK`, `author_id FK`, `body text`, `parent_id null`.
+Implementado en `V11__social.sql` (Fase 8). `follows`, `friendships` y `user_blocks` son de **Identity** (FK a `users`); el resto, de Social, referencia usuarios e items sin FK ([ADR-032](08-registro-decisiones.md#adr-032), [ADR-044](08-registro-decisiones.md#adr-044)).
+
+**follows** [F8 · Identity] — PK (`follower_id`, `followee_id`), `created_at`. CHECK `follower_id <> followee_id`. Índice (`followee_id`, `created_at desc`).
+**friendships** [F8 · Identity] — `id`, `requester_id`, `addressee_id`, `status` (`PENDING, ACCEPTED, DECLINED`), `created_at`, `responded_at`. Único sobre el par (`least`, `greatest`). Una solicitud rechazada se borra si se vuelve a enviar; el bloqueo no es un estado de la amistad sino `user_blocks`.
+**user_blocks** [F8 · Identity] — PK (`blocker_id`, `blocked_id`), `created_at`. Índice (`blocked_id`).
+**activities** [F8] — `id` (UUID v7: el orden por id es cronológico, cursor del feed), `actor_id`, `verb` (`ADDED_TO_COLLECTION, ADDED_TO_WISHLIST, TRACKING_CHANGED, CREATED_LIST, FOLLOWED`; más en fases siguientes), `object_type` (`ITEM, USER, LIST`), `object_id`, `hobby_id null`, `payload jsonb` (`status`, `statusLabel` i18n, `name` de la lista), `visibility` (`PUBLIC, PRIVATE`: privada si el item estaba marcado privado), `created_at`, `deleted_at`. Índices (`actor_id`, `id desc`) y (`object_type`, `object_id`).
+**activity_comments** [F8] *[A][D]* — `id`, `activity_id FK`, `author_id`, `body text` (1-2000), `parent_id null` (FK a sí misma).
 **activity_reactions** [F8] — PK (`activity_id`, `user_id`), `reaction` (`LIKE, LOVE, FIRE, LAUGH, WOW`), `created_at`.
-**mentions** [F8] — `id`, `mentioned_user_id`, `source_type`, `source_id`, `created_at`.
+**mentions** [F8] — `id`, `mentioned_user_id`, `author_id`, `source_type` (`ACTIVITY_COMMENT, POST`), `source_id`, `created_at`. Único (`source_type`, `source_id`, `mentioned_user_id`).
 
 ## Notification <a id="notification"></a>
 
-**notifications** [F8] — `id`, `recipient_id FK`, `type varchar(60)`, `payload jsonb`, `actor_id null`, `read_at`, `created_at`. Índice (`recipient_id`, `read_at`, `created_at desc`).
-**notification_preferences** [F8] — PK (`user_id`, `type`, `channel`), `enabled bool`.
+**notifications** [F8] — `id` (UUID v7, cursor), `recipient_id`, `type varchar(60)`, `actor_id null`, `payload jsonb` (`requestId`, `activityId`, `commentId`, `reaction`, `itemId`, `title`, `hobby`, `reason`), `read_at`, `created_at`. Índices (`recipient_id`, `id desc`) y parcial de no leídas. Las leídas se borran a los 90 días.
+**notification_preferences** [F8] — PK (`user_id`, `type`, `channel`), `enabled bool`. Sin fila = activada. En la Fase 8 solo `IN_APP`.
+
+> V11 añade al menú MAIN «Actividad» (`/feed`) y USER «Amigos» (`/friends`) y «Notificaciones» (`/notifications`).
 **notification_channels** [F9] — `code` PK (`IN_APP, EMAIL, WEB_PUSH, MOBILE_PUSH`), `enabled bool`.
 **device_tokens** [F9] — `id`, `user_id FK`, `platform` (`WEB, ANDROID, IOS`), `token`, `last_seen_at`.
 **notification_deliveries** [F9] — `id`, `notification_id FK`, `channel`, `status` (`PENDING, SENT, FAILED`), `attempts`, `last_error`, `sent_at`.
