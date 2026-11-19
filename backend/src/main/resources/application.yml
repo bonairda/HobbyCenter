@@ -92,6 +92,10 @@ hobbycenter:
     bucket: ${S3_BUCKET:hobbycenter}
     access-key: ${S3_ACCESS_KEY:}
     secret-key: ${S3_SECRET_KEY:}
+  integration:
+    # Clave AES-256 (Base64, 32 bytes) para cifrar credenciales de integraciones:
+    # openssl rand -base64 32
+    encryption-key: ${INTEGRATION_ENCRYPTION_KEY:}
 
 ---
 # Perfil local (por defecto): secretos de desarrollo, nunca usar en producción.
@@ -106,12 +110,19 @@ hobbycenter:
   files:
     endpoint: ${S3_ENDPOINT:http://localhost:8333}
     create-bucket: true
+  integration:
+    encryption-key: ${INTEGRATION_ENCRYPTION_KEY:bG9jYWwtZGV2LWtleS1jaGFuZ2UtbWUtMDEyMzQ1Njc=}
 
 ---
 spring:
   config:
     activate:
       on-profile: prod
+  mail:
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:true}
+      mail.smtp.starttls.required: ${MAIL_STARTTLS:true}
 springdoc:
   swagger-ui:
     enabled: false

@@ -131,7 +131,16 @@
     "widget-unavailable": "That widget is not available here.",
     "theme-unavailable": "That theme is not available on your plan.",
     "empty-dashboard": "Add some widgets before sharing it.",
-    "system-template": "System templates cannot be deleted."
+    "system-template": "System templates cannot be deleted.",
+    "integration-credentials-missing": "Save the credentials before activating the integration.",
+    "integration-auth-failed": "The provider rejected the credentials.",
+    "integration-unavailable": "The external provider is not responding. Try again later.",
+    "integration-inactive": "The integration is not active.",
+    "integration-import-failed": "The item could not be imported.",
+    "job-running": "An import is already running.",
+    "invalid-cron": "The cron expression is not valid (6 fields).",
+    "encryption-key-missing": "The integration encryption key is missing on the server.",
+    "invalid-credentials-key": "The stored credentials cannot be decrypted with the current key: enter them again."
   },
   "auth": {
     "fields": {
@@ -447,6 +456,43 @@
       "public": "Public",
       "noTemplates": "No templates.",
       "deleteTemplateConfirm": "Delete the template “{{name}}”?"
+    },
+    "integrations": {
+      "title": "Integrations",
+      "lead": "Connectors with external catalogs. Credentials are stored encrypted and never shown.",
+      "references": "{{count}} imported items",
+      "lastSync": "last sync",
+      "active": "Active",
+      "inactive": "Inactive",
+      "credentialsSaved": "Credentials saved",
+      "noCredentials": "No credentials",
+      "config": "Configuration",
+      "credentialsHint": "Leave a field empty to keep the stored value. For IGDB: Client ID and Client Secret of a Twitch application (dev.twitch.tv).",
+      "cron": "Scheduled sync (cron)",
+      "cronHint": "Seconds minutes hours day month weekday, in UTC. Empty = not scheduled.",
+      "activeToggle": "Active",
+      "mapping": "External id mapping",
+      "mappingHint": "Translation of provider ids to schema option values (platforms, genres, modes) and the type for DLC. Ids without an entry are ignored.",
+      "test": "Test connection",
+      "testOk": "Connection OK",
+      "jobs": "Imports",
+      "fullLimit": "Popular games",
+      "runFull": "Import popular",
+      "runIncremental": "Sync now",
+      "noJobs": "No imports yet.",
+      "status": {
+        "QUEUED": "Queued",
+        "RUNNING": "Running",
+        "SUCCEEDED": "Succeeded",
+        "FAILED": "Failed"
+      },
+      "type": {
+        "FULL": "Popular",
+        "INCREMENTAL": "Incremental",
+        "SINGLE": "Single item"
+      },
+      "summary": "{{created}} new · {{updated}} updated · {{unchanged}} unchanged · {{failed}} failed",
+      "invalidJson": "The mapping is not valid JSON."
     }
   },
   "profile": {
@@ -814,5 +860,16 @@
       "tracked": "tracked",
       "hobbies": "hobbies"
     }
+  },
+  "externalImport": {
+    "title": "Can't find it? Search {{provider}}",
+    "lead": "Add any game from {{provider}} to the catalog: its data and cover are imported.",
+    "query": "Title",
+    "search": "Search",
+    "noResults": "No results.",
+    "import": "Add to catalog",
+    "importing": "Importing…",
+    "view": "View in catalog",
+    "imported": "\"{{title}}\" added to the catalog"
   }
 }

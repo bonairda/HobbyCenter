@@ -1,0 +1,59 @@
+# Guía de despliegue (staging y producción)
+
+> Decisiones: [ADR-041](../08-registro-decisiones.md#adr-041) (VPS Hetzner + Docker Compose + Caddy) y [ADR-042](../08-registro-decisiones.md#adr-042) (Cloudflare R2).
+
+## Arquitectura
+
+```
+Internet ──HTTPS──► Caddy (imagen web: SPA + proxy /api)  ──►  backend (Spring Boot, perfil prod)
+                                                                  │            │
+                                                             PostgreSQL 16   Cloudflare R2 (S3)
+                                                             (volumen local)  ficheros y copias
+```
+
+- **Un VPS** por entorno (staging primero; producción igual con otro `.env`). Todo corre con `infra/deploy/docker-compose.yml`.
+- **Caddy** sirve el frontend compilado, hace de proxy inverso de `/api/*` y `/actuator/health*` hacia el backend, y obtiene el certificado TLS de Let's Encrypt solo con que el DNS apunte al servidor. El resto de `/actuator` no se expone.
+- **Imágenes** `ghcr.io/<owner>/hobbycenter-backend` y `hobbycenter-web`, construidas por el workflow [`deploy.yml`](../../.github/workflows/deploy.yml) al fusionar en `main` (o a mano).
+- **Ficheros** de usuarios e imágenes importadas en un bucket de R2; **copias de PostgreSQL** diarias con [`backup.sh`](../../infra/deploy/backup.sh) a otro bucket de R2.
+
+## Puesta en marcha (una vez por entorno)
+
+Estos pasos crean cuentas y recursos de pago: los hace la persona responsable del proyecto.
+
+1. **Dominio**: comprar el dominio de HobbyCenter. Crear el registro `A` (y `AAAA`) de `staging.<dominio>` apuntando a la IP del VPS.
+2. **Servidor**: crear en Hetzner Cloud un VPS (p.ej. CX22/CPX21: 2 vCPU, 4 GB, Ubuntu 24.04) con una clave SSH.
+   - Instalar Docker: `curl -fsSL https://get.docker.com | sh`.
+   - Crear el usuario `deploy` en el grupo `docker` y la carpeta `/opt/hobbycenter` (propiedad de `deploy`).
+   - Cortafuegos (Hetzner Firewall o `ufw`): abrir solo 22, 80 y 443 (TCP) y 443 (UDP).
+3. **Cloudflare R2**: crear los buckets `hobbycenter-staging` (ficheros) y `hobbycenter-backups`, y un token de API (S3) para cada uno con permiso de lectura y escritura solo sobre su bucket. Anotar el *Account ID* (endpoint `https://<account-id>.r2.cloudflarestorage.com`).
+4. **Resend**: verificar el dominio (registros SPF, DKIM y DMARC) y crear una API key de envío.
+5. **IGDB**: registrar una aplicación en [dev.twitch.tv](https://dev.twitch.tv/console) (tipo *Confidential*) y anotar el *Client ID* y el *Client Secret*. Se introducen después en `/admin/integrations`, no en el `.env`.
+6. **Ficheros en el servidor**: copiar `infra/deploy/docker-compose.yml`, `infra/deploy/backup.sh` y `infra/deploy/.env.example` a `/opt/hobbycenter`, renombrar este último a `.env` y rellenarlo:
+   - `openssl rand -base64 48` para `JWT_SECRET` y `openssl rand -base64 32` para `INTEGRATION_ENCRYPTION_KEY`. **No cambiar la clave de cifrado** después: con otra clave, las credenciales guardadas dejan de poder descifrarse y hay que volver a introducirlas.
+   - `BOOTSTRAP_ADMIN_EMAILS` con el email de la primera cuenta de administración.
+7. **GHCR**: si los paquetes son privados, en el servidor `docker login ghcr.io` con un token de GitHub con permiso `read:packages`.
+8. **GitHub**: en *Settings → Environments* crear `staging`, con la variable `STAGING_HOST` (IP o nombre del VPS), opcionalmente `STAGING_USER` (por defecto `deploy`) y el secreto `STAGING_SSH_KEY` (clave privada de un par cuya pública esté en `~deploy/.ssh/authorized_keys`).
+9. **Primer arranque**: lanzar el workflow *Deploy* a mano (o fusionar en `main`). Comprobar `https://staging.<dominio>/actuator/health`.
+10. **Copias**: `chmod +x backup.sh` y añadir al `crontab` de `deploy`:
+    `15 3 * * * cd /opt/hobbycenter && ./backup.sh >> backups/backup.log 2>&1`.
+
+## Tras el primer arranque
+
+1. Registrar la cuenta del email de `BOOTSTRAP_ADMIN_EMAILS` (recibe el rol de administración).
+2. En `/admin/integrations`: introducir las credenciales de Twitch, **Probar conexión**, activar y lanzar **Importar populares** (p.ej. 500) para sembrar el catálogo de juegos.
+3. Revisar los textos legales (`/legal/terms`, `/legal/privacy`) antes de invitar a la beta.
+4. Para una beta cerrada: desactivar `registration.open` en *Ajustes del sistema* y crear las cuentas o reabrir el registro solo durante las invitaciones.
+
+## Operación
+
+| Tarea | Cómo |
+|---|---|
+| Desplegar | Fusionar en `main` (workflow *Deploy*) o lanzarlo a mano; fija `IMAGE_TAG` al commit desplegado |
+| Volver a una versión anterior | En el servidor, `IMAGE_TAG=<sha>` en `.env` y `docker compose up -d` (las migraciones de Flyway no se deshacen: revisar antes) |
+| Logs | `docker compose logs -f backend` (rotación de 5×20 MB) |
+| Restaurar una copia | `gunzip -c backups/<fichero>.sql.gz \| docker compose exec -T postgres psql -U hobbycenter -d hobbycenter` |
+| Actualizar el sistema | `apt upgrade` y reiniciar; los contenedores tienen `restart: unless-stopped` |
+
+## Producción
+
+Igual que staging con su propio VPS, su `.env` (otro bucket de R2, `SITE_ADDRESS` del dominio principal) y un environment `production` en GitHub. El workflow actual solo despliega staging; el paso a producción se añadirá cuando exista ese entorno (lanzamiento manual tras validar en staging).

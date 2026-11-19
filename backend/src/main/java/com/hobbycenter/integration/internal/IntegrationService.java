@@ -1,0 +1,412 @@
+package com.hobbycenter.integration.internal;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.scheduling.support.CronExpression;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.hobbycenter.configuration.AttributeDef;
+import com.hobbycenter.configuration.HobbyCatalog;
+import com.hobbycenter.configuration.HobbyCatalog.ContentTypeSummary;
+import com.hobbycenter.entitlements.EntitlementService;
+import com.hobbycenter.integration.internal.CatalogConnector.ConnectorException;
+import com.hobbycenter.integration.internal.CatalogConnector.ExternalHit;
+import com.hobbycenter.integration.internal.CatalogConnector.ExternalRecord;
+import com.hobbycenter.shared.i18n.I18n;
+import com.hobbycenter.shared.security.CurrentUser;
+import com.hobbycenter.shared.web.ApiException;
+
+import io.github.bucket4j.Bandwidth;
+import io.github.bucket4j.Bucket;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Casos de uso de integraciones: configuración y credenciales (admin), jobs de
+ * importación, búsqueda en el catálogo externo e importación de un item a petición de
+ * un usuario (ADR-043).
+ */
+@Service
+class IntegrationService {
+
+	static final String MANAGE = "integration.manage";
+
+	static final String PROPOSE = "content.propose";
+
+	static final String PROPOSALS_PER_DAY = "content.max_proposals_per_day";
+
+	private static final int MAX_FULL_LIMIT = 2000;
+
+	private final IntegrationRepository integrations;
+
+	private final IntegrationJobRepository jobs;
+
+	private final ExternalReferenceRepository refs;
+
+	private final Map<String, CatalogConnector> connectors;
+
+	private final CredentialCipher cipher;
+
+	private final ImportEngine engine;
+
+	private final JobRunner runner;
+
+	private final HobbyCatalog catalog;
+
+	private final EntitlementService entitlements;
+
+	private final IntegrationProperties props;
+
+	private final JsonMapper json;
+
+	private final Clock clock;
+
+	private final Map<UUID, Bucket> searchBuckets = new ConcurrentHashMap<>();
+
+	IntegrationService(IntegrationRepository integrations, IntegrationJobRepository jobs,
+			ExternalReferenceRepository refs, List<CatalogConnector> connectors, CredentialCipher cipher,
+			ImportEngine engine, JobRunner runner, HobbyCatalog catalog, EntitlementService entitlements,
+			IntegrationProperties props, JsonMapper json, Clock clock) {
+		this.integrations = integrations;
+		this.jobs = jobs;
+		this.refs = refs;
+		this.connectors = connectors.stream().collect(Collectors.toMap(CatalogConnector::code, Function.identity()));
+		this.cipher = cipher;
+		this.engine = engine;
+		this.runner = runner;
+		this.catalog = catalog;
+		this.entitlements = entitlements;
+		this.props = props;
+		this.json = json;
+		this.clock = clock;
+	}
+
+	// --- Vistas ----------------------------------------------------------------------
+
+	record IntegrationInfo(Integration integration, String hobbySlug, String targetType, List<String> credentialKeys,
+			long references) {
+	}
+
+	@Transactional(readOnly = true)
+	List<IntegrationInfo> list() {
+		return integrations.findAllByOrderByName().stream().map(this::info).toList();
+	}
+
+	@Transactional(readOnly = true)
+	IntegrationInfo get(String code) {
+		return info(integration(code));
+	}
+
+	private IntegrationInfo info(Integration i) {
+		Optional<ContentTypeSummary> type = catalog.contentType(i.getTargetContentTypeId());
+		CatalogConnector connector = connectors.get(i.getCode());
+		return new IntegrationInfo(i, type.map(ContentTypeSummary::hobbySlug).orElse(null),
+				type.map(ContentTypeSummary::code).orElse(null),
+				connector == null ? List.of() : connector.credentialKeys(), refs.countByIntegrationId(i.getId()));
+	}
+
+	/** Integraciones utilizables por los usuarios en un hobby (activas y con credenciales). */
+	@Transactional(readOnly = true)
+	List<Integration> providers(String hobbySlug) {
+		UUID hobbyId = catalog.activeHobby(hobbySlug).map(HobbyCatalog.HobbySummary::id).orElse(null);
+		if (hobbyId == null) {
+			return List.of();
+		}
+		return integrations.findAllByOrderByName()
+			.stream()
+			.filter(i -> i.getHobbyId().equals(hobbyId) && usable(i))
+			.toList();
+	}
+
+	// --- Configuración -----------------------------------------------------------------
+
+	/**
+	 * @param credentials valores nuevos; los vacíos o ausentes conservan el guardado
+	 */
+	record ConfigData(boolean active, String scheduleCron, Map<String, Object> mapping,
+			Map<String, String> credentials) {
+	}
+
+	@Transactional
+	IntegrationInfo configure(String code, ConfigData data, Integer expectedVersion) {
+		Integration integration = integration(code);
+		if (expectedVersion != null && expectedVersion != integration.getVersion()) {
+			throw ApiException.conflict("version-conflict", "The resource was modified by someone else");
+		}
+		String cron = data.scheduleCron() == null || data.scheduleCron().isBlank() ? null : data.scheduleCron().trim();
+		if (cron != null && !CronExpression.isValidExpression(cron)) {
+			throw ApiException.badRequest("invalid-cron", "scheduleCron: invalid cron expression (6 fields)");
+		}
+		if (data.credentials() != null && data.credentials().values().stream().anyMatch(v -> v != null && !v.isBlank())) {
+			Map<String, String> merged = new LinkedHashMap<>(
+					integration.hasCredentials() ? credentials(integration) : Map.of());
+			List<String> allowed = connector(integration).credentialKeys();
+			data.credentials().forEach((k, v) -> {
+				if (allowed.contains(k) && v != null && !v.isBlank()) {
+					merged.put(k, v.trim());
+				}
+			});
+			integration.setCredentials(cipher.encrypt(json.writeValueAsString(merged)));
+		}
+		if (data.active() && !integration.hasCredentials()) {
+			throw ApiException.unprocessable("integration-credentials-missing",
+					"Save the credentials before activating the integration");
+		}
+		integration.configure(data.active(), cron, data.mapping());
+		integrations.saveAndFlush(integration);
+		return info(integration);
+	}
+
+	/** Prueba las credenciales guardadas contra el proveedor. */
+	@Transactional(readOnly = true)
+	void test(String code) {
+		Integration integration = integration(code);
+		if (!integration.hasCredentials()) {
+			throw ApiException.unprocessable("integration-credentials-missing", "The integration has no credentials");
+		}
+		call(() -> {
+			connector(integration).test(credentials(integration));
+			return null;
+		});
+	}
+
+	// --- Jobs ------------------------------------------------------------------------------
+
+	@Transactional(readOnly = true)
+	List<IntegrationJob> jobs(String code, int limit) {
+		return jobs.findByIntegrationIdOrderByCreatedAtDesc(integration(code).getId(),
+				PageRequest.of(0, Math.clamp(limit, 1, 100)));
+	}
+
+	/** Encola un job FULL (con {@code limit}) o INCREMENTAL; se ejecuta en segundo plano. */
+	IntegrationJob startJob(String code, IntegrationJob.Type type, Integer limit, UUID requestedBy) {
+		Integration integration = integration(code);
+		requireUsable(integration);
+		if (type == IntegrationJob.Type.SINGLE) {
+			throw ApiException.badRequest("validation", "type: use the import endpoint for single items");
+		}
+		if (jobs.existsByIntegrationIdAndTypeInAndStatusIn(integration.getId(),
+				Set.of(IntegrationJob.Type.FULL, IntegrationJob.Type.INCREMENTAL),
+				Set.of(IntegrationJob.Status.QUEUED, IntegrationJob.Status.RUNNING))) {
+			throw ApiException.conflict("job-running", "There is already an import running for this integration");
+		}
+		Map<String, Object> params = type == IntegrationJob.Type.FULL
+				? Map.of("limit", Math.clamp(limit == null ? 100 : limit, 1, MAX_FULL_LIMIT)) : Map.of();
+		IntegrationJob job = jobs.save(new IntegrationJob(integration.getId(), type, params, requestedBy, clock.instant()));
+		runner.submit(() -> run(job.getId()));
+		return job;
+	}
+
+	/** Ejecución de un job FULL o INCREMENTAL (hilo de {@link JobRunner}). */
+	void run(UUID jobId) {
+		IntegrationJob job = jobs.findById(jobId).orElseThrow();
+		Integration integration = integrations.findById(job.getIntegrationId()).orElseThrow();
+		Instant started = clock.instant();
+		job.start(started);
+		jobs.save(job);
+		ImportEngine.Stats stats = new ImportEngine.Stats();
+		try {
+			CatalogConnector connector = connector(integration);
+			Map<String, String> credentials = credentials(integration);
+			List<String> ids;
+			boolean incremental = job.getType() == IntegrationJob.Type.INCREMENTAL;
+			if (incremental) {
+				List<String> known = refs.externalIds(integration.getId());
+				ids = integration.getLastSyncAt() == null ? known
+						: connector.changedSince(credentials, known, integration.getLastSyncAt());
+			}
+			else {
+				ids = connector.popular(credentials, ((Number) job.getParams().getOrDefault("limit", 100)).intValue());
+			}
+			for (int i = 0; i < ids.size(); i += 50) {
+				List<ExternalRecord> records = connector.fetch(credentials, integration.getMapping(),
+						ids.subList(i, Math.min(ids.size(), i + 50)));
+				engine.importRecords(integration, connector, records, false, !incremental, job.getRequestedBy(), stats);
+			}
+			Map<String, Object> result = new LinkedHashMap<>(stats.toMap());
+			result.put("requested", ids.size());
+			job.finish(result, clock.instant());
+			if (incremental) {
+				markSynced(integration.getId(), started);
+			}
+		}
+		catch (RuntimeException ex) {
+			job.fail(ex.getMessage(), stats.toMap(), clock.instant());
+		}
+		jobs.save(job);
+	}
+
+	@Transactional
+	void markSynced(UUID integrationId, Instant at) {
+		integrations.findById(integrationId).ifPresent(i -> {
+			i.synced(at);
+			integrations.save(i);
+		});
+	}
+
+	// --- Búsqueda e importación a petición ---------------------------------------------
+
+	record Hit(ExternalHit hit, UUID itemId) {
+	}
+
+	List<Hit> search(String code, String q, int limit) {
+		Integration integration = integration(code);
+		requireUsable(integration);
+		UUID user = CurrentUser.id();
+		if (!CurrentUser.hasAuthority(MANAGE)) {
+			entitlements.require(user, PROPOSE);
+		}
+		Bucket bucket = searchBuckets.computeIfAbsent(user, u -> Bucket.builder()
+			.addLimit(Bandwidth.builder()
+				.capacity(props.searchesPerMinute())
+				.refillGreedy(props.searchesPerMinute(), Duration.ofMinutes(1))
+				.build())
+			.build());
+		if (!bucket.tryConsume(1)) {
+			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "rate-limited", "Too many searches, try again later");
+		}
+		List<ExternalHit> hits = call(
+				() -> connector(integration).search(credentials(integration), integration.getMapping(), q, limit));
+		Map<String, UUID> imported = engine.importedItems(integration,
+				hits.stream().map(ExternalHit::externalId).collect(Collectors.toCollection(LinkedHashSet::new)));
+		Map<String, String> platformLabels = optionLabels(integration, "platforms");
+		return hits.stream()
+			.map(h -> new Hit(new ExternalHit(h.externalId(), h.title(), h.year(), h.coverUrl(),
+					h.platforms().stream().map(p -> platformLabels.getOrDefault(p, p)).toList()),
+					imported.get(h.externalId())))
+			.toList();
+	}
+
+	/** @param created false si ya estaba importado */
+	record Imported(UUID itemId, String hobbySlug, boolean created) {
+	}
+
+	/**
+	 * Importa un item del proveedor (y su juego base si es un DLC). Si ya estaba
+	 * importado devuelve el existente sin contar para el límite diario.
+	 */
+	Imported importOne(String code, String externalId) {
+		Integration integration = integration(code);
+		requireUsable(integration);
+		UUID user = CurrentUser.id();
+		String hobbySlug = catalog.contentType(integration.getTargetContentTypeId())
+			.map(ContentTypeSummary::hobbySlug)
+			.orElse(null);
+		UUID existing = engine.importedItems(integration, Set.of(externalId)).get(externalId);
+		if (existing != null) {
+			return new Imported(existing, hobbySlug, false);
+		}
+		if (!CurrentUser.hasAuthority(MANAGE)) {
+			entitlements.require(user, PROPOSE);
+			entitlements.requireBelowLimit(user, PROPOSALS_PER_DAY,
+					jobs.countSingleSince(user, clock.instant().minus(Duration.ofDays(1))));
+		}
+		CatalogConnector connector = connector(integration);
+		Map<String, String> credentials = credentials(integration);
+		IntegrationJob job = new IntegrationJob(integration.getId(), IntegrationJob.Type.SINGLE,
+				Map.of("externalId", externalId), user, clock.instant());
+		job.start(clock.instant());
+		jobs.save(job);
+		ImportEngine.Stats stats = new ImportEngine.Stats();
+		try {
+			List<ExternalRecord> records = call(
+					() -> connector.fetch(credentials, integration.getMapping(), List.of(externalId)));
+			if (records.isEmpty()) {
+				throw ApiException.notFound("External item");
+			}
+			ExternalRecord record = records.getFirst();
+			if (record.parentExternalId() != null
+					&& engine.importedItems(integration, Set.of(record.parentExternalId())).isEmpty()) {
+				List<ExternalRecord> parents = call(() -> connector.fetch(credentials, integration.getMapping(),
+						List.of(record.parentExternalId())));
+				engine.importRecords(integration, connector, parents, false, true, user, stats);
+			}
+			UUID itemId = engine.importRecords(integration, connector, List.of(record), true, true, user, stats)
+				.get(externalId);
+			if (itemId == null) {
+				throw new ApiException(HttpStatus.BAD_GATEWAY, "integration-import-failed",
+						stats.errors.isEmpty() ? "The item could not be imported" : stats.errors.getFirst());
+			}
+			job.finish(stats.toMap(), clock.instant());
+			jobs.save(job);
+			return new Imported(itemId, hobbySlug, true);
+		}
+		catch (RuntimeException ex) {
+			job.fail(ex.getMessage(), stats.toMap(), clock.instant());
+			jobs.save(job);
+			throw ex;
+		}
+	}
+
+	// --- Internos -----------------------------------------------------------------------
+
+	/** Etiquetas (en el idioma de la petición) de las opciones de un atributo del tipo destino. */
+	private Map<String, String> optionLabels(Integration integration, String key) {
+		return catalog.publishedSchema(integration.getTargetContentTypeId())
+			.flatMap(s -> s.attributes().stream().filter(a -> a.key().equals(key)).findFirst())
+			.map(a -> a.options()
+				.stream()
+				.collect(Collectors.toMap(AttributeDef.Option::value, o -> I18n.resolve(o.label()), (x, y) -> x)))
+			.orElse(Map.of());
+	}
+
+	private Integration integration(String code) {
+		return integrations.findByCode(code).orElseThrow(() -> ApiException.notFound("Integration"));
+	}
+
+	private boolean usable(Integration i) {
+		return i.isActive() && i.hasCredentials() && connectors.containsKey(i.getCode());
+	}
+
+	private void requireUsable(Integration i) {
+		if (!usable(i)) {
+			throw ApiException.unprocessable("integration-inactive", "The integration is not active");
+		}
+	}
+
+	private CatalogConnector connector(Integration i) {
+		CatalogConnector connector = connectors.get(i.getCode());
+		if (connector == null) {
+			throw ApiException.unprocessable("integration-inactive", "No connector for " + i.getCode());
+		}
+		return connector;
+	}
+
+	Map<String, String> credentials(Integration i) {
+		if (!i.hasCredentials()) {
+			return Map.of();
+		}
+		return json.readValue(cipher.decrypt(i.getCredentialsEncrypted()), new TypeReference<Map<String, String>>() {
+		});
+	}
+
+	/** Traduce los fallos del proveedor a errores de la API. */
+	private static <T> T call(java.util.function.Supplier<T> action) {
+		try {
+			return action.get();
+		}
+		catch (ConnectorException ex) {
+			if (ex.isAuthentication()) {
+				throw ApiException.unprocessable("integration-auth-failed",
+						"The provider rejected the credentials: " + ex.getMessage());
+			}
+			throw new ApiException(HttpStatus.BAD_GATEWAY, "integration-unavailable", ex.getMessage());
+		}
+	}
+
+}

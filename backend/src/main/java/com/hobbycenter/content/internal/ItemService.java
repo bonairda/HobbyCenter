@@ -36,6 +36,7 @@ import com.hobbycenter.content.ContentEvents.ItemProposed;
 import com.hobbycenter.content.ContentEvents.ItemPublished;
 import com.hobbycenter.content.ContentEvents.ItemRejected;
 import com.hobbycenter.content.ContentEvents.ItemUpdated;
+import com.hobbycenter.content.ItemImporter;
 import com.hobbycenter.content.internal.ItemDtos.CreateItemRequest;
 import com.hobbycenter.content.internal.ItemDtos.ItemCardView;
 import com.hobbycenter.content.internal.ItemDtos.ItemDetailView;
@@ -277,6 +278,92 @@ class ItemService {
 		}
 		item.markDeleted(clock.instant());
 		events.publishEvent(new ItemDeleted(item.getId(), CurrentUser.id()));
+	}
+
+	// --- Importación (ItemImporter, ADR-043) ----------------------------------------
+
+	/**
+	 * Alta o actualización desde una integración. Los atributos que no pasan la
+	 * validación del schema se descartan uno a uno en vez de rechazar el item.
+	 */
+	ItemImporter.ImportResult importItem(ItemImporter.ImportedItem r) {
+		Item existing = r.existingId() == null ? null : items.findLive(r.existingId()).orElse(null);
+		// Un item existente conserva su tipo aunque el proveedor lo reclasifique
+		ContentTypeSummary type = existing != null ? typeOf(existing)
+				: catalog.contentType(r.contentTypeId()).orElseThrow(() -> ApiException.notFound("Content type"));
+		PublishedSchema schema = schemaOf(type);
+		String title = r.title() == null ? "" : r.title().trim();
+		if (title.isEmpty()) {
+			throw ApiException.badRequest("validation", "title: required");
+		}
+		if (title.length() > 300) {
+			title = title.substring(0, 300);
+		}
+		String description = r.description() == null || r.description().isBlank() ? null : r.description().trim();
+		if (description != null && description.length() > 10_000) {
+			description = description.substring(0, 10_000);
+		}
+		Map<String, Object> attributes = new LinkedHashMap<>(existing == null ? Map.of() : existing.getAttributes());
+		if (r.attributes() != null) {
+			r.attributes().forEach((k, v) -> {
+				if (v == null || (v instanceof List<?> l && l.isEmpty())) {
+					attributes.remove(k);
+				}
+				else {
+					attributes.put(k, v);
+				}
+			});
+		}
+		List<String> dropped = new ArrayList<>();
+		for (FieldErrorItem e : attributeErrors(attributes, schema)) {
+			String key = e.field().substring("attributes.".length());
+			attributes.remove(key);
+			if (!dropped.contains(key)) {
+				dropped.add(key);
+			}
+		}
+		List<ItemImage.Data> images = new ArrayList<>();
+		if (r.screenshotFileIds() != null) {
+			r.screenshotFileIds()
+				.stream()
+				.distinct()
+				.limit(MAX_IMAGES)
+				.forEach(f -> images.add(new ItemImage.Data(f, ItemImage.Kind.SCREENSHOT)));
+		}
+		else if (existing != null) {
+			existing.getImages().forEach(i -> images.add(new ItemImage.Data(i.getFileId(), i.getKind())));
+		}
+		UUID cover = r.coverFileId() != null ? r.coverFileId() : existing == null ? null : existing.getCoverFileId();
+		Item item = existing != null ? existing
+				: new Item(type.hobbyId(), type.id(), uniqueSlug(type.id(), title), Item.Origin.INTEGRATION,
+						Item.Status.PUBLISHED);
+		Item.Data data = new Item.Data(title, existing == null ? Map.of() : existing.getTitleI18n(), description,
+				attributes, schema.version(), r.releaseDate(), cover,
+				existing == null ? Set.of() : existing.getCategoryIds(),
+				existing == null ? Set.of() : existing.getTagIds(), images);
+		apply(item, type, data);
+		if (existing == null) {
+			events.publishEvent(new ItemPublished(item.getId(), item.getHobbyId(), item.getContentTypeId(),
+					r.actorId(), r.actorId()));
+		}
+		else {
+			events.publishEvent(new ItemUpdated(item.getId(), r.actorId()));
+		}
+		return new ItemImporter.ImportResult(item.getId(), existing == null, List.copyOf(dropped));
+	}
+
+	void relateImported(UUID sourceId, UUID targetId, ItemRelation.Type type) {
+		if (sourceId.equals(targetId) || relations.exists(sourceId, targetId, type)) {
+			return;
+		}
+		if (items.findLive(sourceId).isPresent() && items.findLive(targetId).isPresent()) {
+			relations.save(new ItemRelation(sourceId, targetId, type, 0, clock.instant()));
+		}
+	}
+
+	@Transactional(readOnly = true)
+	boolean exists(UUID id) {
+		return items.findLive(id).isPresent();
 	}
 
 	// --- Moderación ---------------------------------------------------------------

@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.hobbycenter.files.FileCatalog;
+import com.hobbycenter.files.ImageStore;
 import com.hobbycenter.files.ObjectStorage;
 import com.hobbycenter.shared.Ids;
 import com.hobbycenter.shared.web.ApiException;
@@ -27,7 +28,7 @@ import com.hobbycenter.shared.web.ApiException;
  * tipo se detecta por los primeros bytes, no por lo que declara el cliente.
  */
 @Service
-class FileService implements FileCatalog {
+class FileService implements FileCatalog, ImageStore {
 
 	private final StoredFileRepository files;
 
@@ -45,6 +46,12 @@ class FileService implements FileCatalog {
 	@Transactional(readOnly = true)
 	public Optional<StoredFile> find(UUID id) {
 		return files.findLive(id).map(StoredFileEntity::toStoredFile);
+	}
+
+	@Override
+	@Transactional
+	public UUID storeImage(UUID ownerId, FilePurpose purpose, String name, byte[] content) {
+		return uploadImage(ownerId == null ? SYSTEM_OWNER : ownerId, purpose, name, content).getId();
 	}
 
 	@Transactional

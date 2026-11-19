@@ -81,5 +81,5 @@ com.hobbycenter.collection
 |---------|-----------|-----------------|
 | local | Desarrollo | Docker Compose |
 | test (CI) | Tests automáticos | Testcontainers en GitHub Actions |
-| staging | Pruebas previas a release | **Pendiente** (P1, antes de Fase 7) |
-| prod | Producción | **Pendiente** (P1, antes de Fase 7) |
+| staging | Pruebas previas a release y beta cerrada | VPS Hetzner + Docker Compose + Caddy, R2 para ficheros ([ADR-041](08-registro-decisiones.md#adr-041), [ADR-042](08-registro-decisiones.md#adr-042), [guía](guias/03-despliegue.md)) |
+| prod | Producción | Igual que staging, con su propio VPS, `.env` y bucket |

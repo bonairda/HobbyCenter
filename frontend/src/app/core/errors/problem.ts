@@ -55,6 +55,15 @@ const KNOWN = new Set([
   'theme-unavailable',
   'empty-dashboard',
   'system-template',
+  'integration-credentials-missing',
+  'integration-auth-failed',
+  'integration-unavailable',
+  'integration-inactive',
+  'integration-import-failed',
+  'job-running',
+  'invalid-cron',
+  'encryption-key-missing',
+  'invalid-credentials-key',
 ]);
 
 /** Código corto del error de la API (p.ej. `invalid-credentials`) o `generic`. */

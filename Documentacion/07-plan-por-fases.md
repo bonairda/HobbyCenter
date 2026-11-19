@@ -16,7 +16,7 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 | 4 | Content Engine | ✅ | |
 | 5 | Colección, Wishlist, Tracking y Listas | ✅ | |
 | 6 | Dashboard | ✅ | |
-| 7 | Hobby piloto: Gaming + IGDB | ⬜ | **MVP · beta cerrada** |
+| 7 | Hobby piloto: Gaming + IGDB | 🟦 código terminado · falta poner en marcha staging | **MVP · beta cerrada** |
 | 8 | Social + notificaciones in-app | ⬜ | |
 | 9 | Notificaciones externas y OAuth2 | ⬜ | |
 | 10 | Comunidad | ⬜ | |
@@ -87,11 +87,11 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 
 **Aceptación:** el usuario compone y guarda un dashboard, lo hace público y otro usuario lo ve.
 
-## Fase 7 · Hobby piloto: Gaming + IGDB → **MVP**
+## Fase 7 · Hobby piloto: Gaming + IGDB → **MVP** 🟦
 - Configuración seed de Gaming: content types `GAME`, `DLC`, `PLATFORM`; atributos (plataformas, géneros, desarrolladora, editora, fecha, PEGI, modos); estados de tracking `PLAYING, COMPLETED, BACKLOG, DROPPED, ON_HOLD`.
 - Módulo `integration` con conector IGDB (Twitch OAuth client credentials): import bajo demanda y sincronización incremental, `external_references`.
 - Pulido de UX, rendimiento, accesibilidad básica (WCAG AA), textos legales, despliegue en staging.
-- Antes de staging: decidir hosting (P1) y S3 de producción (P8); comprar dominio de HobbyCenter y verificarlo en Resend (SPF, DKIM, DMARC).
+- Hosting decidido ([ADR-041](08-registro-decisiones.md#adr-041): VPS Hetzner + Compose + Caddy) y S3 ([ADR-042](08-registro-decisiones.md#adr-042): Cloudflare R2). Pendiente de la persona responsable: comprar el dominio, crear VPS, buckets y cuentas, verificar el dominio en Resend (SPF, DKIM, DMARC) y seguir la [guía de despliegue](guias/03-despliegue.md).
 
 **Aceptación:** beta cerrada con usuarios reales gestionando su biblioteca de juegos.
 

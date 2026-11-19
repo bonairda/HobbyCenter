@@ -13,6 +13,42 @@ Plantilla:
 
 ---
 
+## Fase 7 · Hobby piloto: Gaming + IGDB — 2026-11-19
+
+**Hecho:**
+- **Decisiones previas**: hosting en VPS Hetzner + Docker Compose + Caddy (ADR-041) y Cloudflare R2 como S3 de producción (ADR-042), cerrando P1 y P8.
+- **Migración** `V10__gaming_integration.sql`: hobby Gaming activo (módulos Colección, Wishlist, Listas y Seguimiento con estados `PLAYING, BACKLOG, ON_HOLD, COMPLETED, DROPPED`), tipos `GAME`, `DLC` y `PLATFORM` con schema v1 publicado (plataformas, géneros, modos, desarrolladora, editora, PEGI, valoración, web; fabricante, tipo y generación para plataformas); tablas `integrations`, `integration_jobs` y `external_references`; integración `IGDB` inactiva con su mapping; permiso `integration.manage`; menú ADMIN «Integraciones».
+- **Content**: API pública `ItemImporter` (alta/actualización publicada con origen `INTEGRATION`, descartando atributos que no pasan el schema, y relaciones). **Files**: API pública `ImageStore`.
+- **Módulo `integration`** (ADR-043): credenciales cifradas con AES-256-GCM; conector IGDB (token de Twitch en memoria, peticiones espaciadas, reintento ante 401/429, solo campos estables, descarga de imágenes solo desde su CDN); motor común con huella, reutilización de imágenes y DLC relacionado con su juego base; jobs `FULL` (populares), `INCREMENTAL` (programable por cron) y `SINGLE`; búsqueda e importación a petición de los usuarios con límite diario y por minuto; jobs interrumpidos marcados como fallidos al arrancar.
+- **Frontend**: `/admin/integrations` (credenciales, activar, cron, mapping JSON, probar conexión, importar populares, sincronizar, jobs con estadísticas y refresco automático, búsqueda e importación); panel «¿No lo encuentras? Búscalo en IGDB» en el catálogo de cada hobby con integración activa; 9 códigos de error nuevos.
+- **Despliegue**: `backend/Dockerfile` (capas de Spring Boot, JRE 21, usuario sin privilegios), `frontend/Dockerfile` + `Caddyfile` (SPA, proxy de `/api`, cabeceras de seguridad, caché de ficheros con hash), `infra/deploy/docker-compose.yml`, `.env.example`, `backup.sh` (pg_dump a R2) y workflow `deploy.yml` (imágenes en GHCR y despliegue por SSH si existe `STAGING_HOST`); SMTP con STARTTLS en el perfil `prod` para Resend. [Guía de despliegue](guias/03-despliegue.md).
+- **Tests**: backend 51/51 (nuevo `IntegrationFlowTests` contra un servidor falso de Twitch + IGDB: hobby sembrado y sus estados, credenciales cifradas y su prueba, permisos, búsqueda, importación de un DLC con su juego base y atributos traducidos, reimportación, item inexistente, filtro por plataforma, job completo e incremental, reutilización del token); frontend 8/8.
+- **Verificado en el navegador** (backend local apuntando a un IGDB falso): como admin se guardaron las credenciales, se activó la integración y «Importar populares» creó 3 juegos con portada, visibles en el catálogo de Videojuegos con sus filtros de plataforma y género; desde el panel del catálogo se buscó «hearts» y se importó el DLC, que abre su ficha con la relación «Expansión de» The Witcher 3.
+
+**Cambios de diseño decididos:** ADR-041 (hosting), ADR-042 (R2), ADR-043 (integraciones: conector + motor común, `ItemImporter`, mapping como dato, credenciales cifradas, jobs).
+
+**Desviaciones respecto al plan:**
+- Gaming se siembra por migración (ids fijos) en lugar de configurarse a mano, para que staging y producción tengan la misma configuración; después se administra como cualquier hobby.
+- `FULL` importa los N juegos más populares (no el catálogo entero de IGDB, que son cientos de miles).
+- Los usuarios también importan desde IGDB (no solo administración), con `content.propose` y el límite diario de propuestas: sin eso la beta tendría un catálogo vacío.
+- Tablas: `integrations` con `last_sync_at` y `version`; `integration_jobs` con `params`, `requested_by` y `created_at`; `external_references` con `external_updated_at` y `media`, y unicidad por item.
+- Rutas: `/admin/integrations/{code}/...` por código en vez de id; añadidos `test`, `/integrations?hobby=` y `/integrations/{code}/search`.
+- PEGI y web oficial no se rellenan desde IGDB (su modelo de clasificaciones cambió y la documentación no era accesible para comprobarlo): quedan para edición manual.
+- El despliegue real en staging no está hecho: requiere comprar el dominio y crear el VPS, los buckets y las cuentas (pasos de la guía).
+
+**Incidencias encontradas y corregidas durante la fase:**
+- Las búsquedas devolvían los códigos de plataforma (`XBOX_ONE`): ahora se traducen a las etiquetas del schema en el idioma de la petición.
+
+**Deuda / pendiente para siguientes fases:**
+- Poner en marcha staging y la beta cerrada (dominio, VPS, R2, Resend, credenciales de Twitch); revisar los textos legales antes de invitar a usuarios.
+- Ficheros huérfanos si una importación falla tras descargar imágenes; las portadas antiguas no se borran al cambiar.
+- Scheduler y jobs pensados para una instancia (sin bloqueo distribuido tipo ShedLock).
+- Importar plataformas (`PLATFORM`) desde IGDB; clasificaciones por edad.
+- Pasar a producción desde el workflow (solo despliega staging).
+- Pulido de accesibilidad WCAG AA y rendimiento: revisado en las pantallas nuevas (etiquetas, roles, `alt`), sin auditoría completa con herramientas.
+
+---
+
 ## Fase 6 · Dashboard — 2026-11-19
 
 **Hecho:**

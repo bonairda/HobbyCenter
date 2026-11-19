@@ -189,6 +189,19 @@ Otros errores: 400 `hobby-required`, `type-required`, `attribute-not-filterable`
 | GET/PUT | `/me/notification-preferences` | Preferencias |
 | POST/DELETE | `/me/devices` | Tokens push (Fase 9/Móvil) |
 
+## Integration (Fase 7) <a id="integration"></a>
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/admin/integrations` | Integraciones con estado, claves de credenciales (nunca los valores), mapping, última sincronización y nº de items importados (`integration.manage`) |
+| PUT | `/admin/integrations/{code}` | Activar, cron, mapping y credenciales (los valores vacíos conservan los guardados); `If-Match` opcional. Activar sin credenciales → 422 `integration-credentials-missing`; cron inválido → 400 `invalid-cron` |
+| POST | `/admin/integrations/{code}/test` | Prueba las credenciales: 204, o 422 `integration-auth-failed` / 502 `integration-unavailable` |
+| GET | `/admin/integrations/{code}/jobs?limit=` | Últimos jobs |
+| POST | `/admin/integrations/{code}/jobs` | `{type: FULL, limit}` (populares, máx. 2000) o `{type: INCREMENTAL}`; 202 y se ejecuta en segundo plano; 409 `job-running` si ya hay uno |
+| GET | `/integrations?hobby=` | Proveedores activos de un hobby |
+| GET | `/integrations/{code}/search?q=&limit=` | Búsqueda en el proveedor (`content.propose` o `integration.manage`; 20/min por usuario): título, año, portada, plataformas (etiquetas del schema) e `itemId` si ya está importado |
+| POST | `/items/import/{code}/{externalId}` | Importa el item (201) o devuelve el ya importado (200, `created: false`); cuenta para `content.max_proposals_per_day`; un DLC importa también su juego base |
+
 ## Fases posteriores (resumen; se detallan al iniciar cada fase)
 
 | Fase | Recursos |
@@ -198,5 +211,4 @@ Otros errores: 400 `hobby-required`, `type-required`, `attribute-not-filterable`
 | Engagement (12) | `/items/{id}/reviews`, `/me/reviews`, `/me/achievements`, `/users/{username}/stats` |
 | Premium (14) | `/plans`, `/me/subscription`, `/me/subscription/checkout`, `/webhooks/billing` |
 | Marketplace (15) | `/marketplace/listings`, `/marketplace/listings/{id}/offers`, `/me/marketplace/transactions`, `/users/{username}/feedback` |
-| Integration (7+) | `/admin/integrations`, `/admin/integrations/{id}/jobs`, `/items/import/{provider}/{externalId}` |
 | Moderation | `/admin/reports`, `/admin/reports/{id}/actions` |
