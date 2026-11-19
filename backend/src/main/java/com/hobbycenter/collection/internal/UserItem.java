@@ -1,0 +1,280 @@
+package com.hobbycenter.collection.internal;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.UuidGenerator;
+import org.hibernate.type.SqlTypes;
+import org.springframework.data.annotation.CreatedBy;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.LastModifiedBy;
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+
+/**
+ * Relación de un usuario con un item: en colección, en wishlist y/o con estado de
+ * seguimiento. Una por (usuario, item); si se queda sin ninguna de las tres se borra.
+ */
+@Entity
+@Table(name = "user_items")
+@EntityListeners(AuditingEntityListener.class)
+class UserItem {
+
+	enum Condition {
+
+		MINT, NEAR_MINT, GOOD, PLAYED, POOR
+
+	}
+
+	enum Visibility {
+
+		PUBLIC, PRIVATE
+
+	}
+
+	@Id
+	@GeneratedValue
+	@UuidGenerator(style = UuidGenerator.Style.VERSION_7)
+	private UUID id;
+
+	private UUID userId;
+
+	private UUID itemId;
+
+	private UUID hobbyId;
+
+	private UUID contentTypeId;
+
+	private boolean inCollection;
+
+	private boolean inWishlist;
+
+	private Short wishlistPriority;
+
+	private String trackingStatus;
+
+	@JdbcTypeCode(SqlTypes.JSON)
+	private Map<String, Object> progress = new HashMap<>();
+
+	private int quantity = 1;
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "condition")
+	private Condition condition;
+
+	private LocalDate acquiredAt;
+
+	private Long purchasePriceCents;
+
+	private String currency;
+
+	private Short personalRating;
+
+	private String notes;
+
+	@JdbcTypeCode(SqlTypes.JSON)
+	private Map<String, Object> customAttributes = new HashMap<>();
+
+	@Enumerated(EnumType.STRING)
+	private Visibility visibility;
+
+	private LocalDate startedAt;
+
+	private LocalDate finishedAt;
+
+	@CreatedDate
+	private Instant createdAt;
+
+	@LastModifiedDate
+	private Instant updatedAt;
+
+	@CreatedBy
+	private UUID createdBy;
+
+	@LastModifiedBy
+	private UUID updatedBy;
+
+	private Instant deletedAt;
+
+	@Version
+	private int version;
+
+	protected UserItem() {
+	}
+
+	UserItem(UUID userId, UUID itemId, UUID hobbyId, UUID contentTypeId) {
+		this.userId = userId;
+		this.itemId = itemId;
+		this.hobbyId = hobbyId;
+		this.contentTypeId = contentTypeId;
+	}
+
+	/** Estado completo ya validado por el servicio. */
+	record State(boolean inCollection, boolean inWishlist, Short wishlistPriority, String trackingStatus,
+			Map<String, Object> progress, int quantity, Condition condition, LocalDate acquiredAt,
+			Long purchasePriceCents, String currency, Short personalRating, String notes,
+			Map<String, Object> customAttributes, Visibility visibility, LocalDate startedAt, LocalDate finishedAt) {
+	}
+
+	State state() {
+		return new State(inCollection, inWishlist, wishlistPriority, trackingStatus, progress, quantity, condition,
+				acquiredAt, purchasePriceCents, currency, personalRating, notes, customAttributes, visibility,
+				startedAt, finishedAt);
+	}
+
+	void apply(State s) {
+		this.inCollection = s.inCollection();
+		this.inWishlist = s.inWishlist();
+		this.wishlistPriority = s.wishlistPriority();
+		this.trackingStatus = s.trackingStatus();
+		this.progress = new HashMap<>(s.progress());
+		this.quantity = s.quantity();
+		this.condition = s.condition();
+		this.acquiredAt = s.acquiredAt();
+		this.purchasePriceCents = s.purchasePriceCents();
+		this.currency = s.currency();
+		this.personalRating = s.personalRating();
+		this.notes = s.notes();
+		this.customAttributes = new HashMap<>(s.customAttributes());
+		this.visibility = s.visibility();
+		this.startedAt = s.startedAt();
+		this.finishedAt = s.finishedAt();
+	}
+
+	boolean isEmpty() {
+		return !inCollection && !inWishlist && trackingStatus == null;
+	}
+
+	/** Une la relación de un item fusionado en esta (la del item canónico). */
+	void absorb(UserItem other) {
+		this.inCollection |= other.inCollection;
+		this.inWishlist |= other.inWishlist;
+		if (this.trackingStatus == null) {
+			this.trackingStatus = other.trackingStatus;
+		}
+		if (this.wishlistPriority == null) {
+			this.wishlistPriority = other.wishlistPriority;
+		}
+		if (this.personalRating == null) {
+			this.personalRating = other.personalRating;
+		}
+		if (this.notes == null) {
+			this.notes = other.notes;
+		}
+	}
+
+	void moveTo(UUID itemId) {
+		this.itemId = itemId;
+	}
+
+	void markDeleted(Instant now) {
+		this.deletedAt = now;
+	}
+
+	UUID getId() {
+		return id;
+	}
+
+	UUID getUserId() {
+		return userId;
+	}
+
+	UUID getItemId() {
+		return itemId;
+	}
+
+	UUID getHobbyId() {
+		return hobbyId;
+	}
+
+	UUID getContentTypeId() {
+		return contentTypeId;
+	}
+
+	boolean isInCollection() {
+		return inCollection;
+	}
+
+	boolean isInWishlist() {
+		return inWishlist;
+	}
+
+	Short getWishlistPriority() {
+		return wishlistPriority;
+	}
+
+	String getTrackingStatus() {
+		return trackingStatus;
+	}
+
+	Map<String, Object> getProgress() {
+		return progress;
+	}
+
+	int getQuantity() {
+		return quantity;
+	}
+
+	Condition getCondition() {
+		return condition;
+	}
+
+	LocalDate getAcquiredAt() {
+		return acquiredAt;
+	}
+
+	Long getPurchasePriceCents() {
+		return purchasePriceCents;
+	}
+
+	String getCurrency() {
+		return currency;
+	}
+
+	Short getPersonalRating() {
+		return personalRating;
+	}
+
+	String getNotes() {
+		return notes;
+	}
+
+	Visibility getVisibility() {
+		return visibility;
+	}
+
+	LocalDate getStartedAt() {
+		return startedAt;
+	}
+
+	LocalDate getFinishedAt() {
+		return finishedAt;
+	}
+
+	Instant getCreatedAt() {
+		return createdAt;
+	}
+
+	Instant getUpdatedAt() {
+		return updatedAt;
+	}
+
+	int getVersion() {
+		return version;
+	}
+
+}

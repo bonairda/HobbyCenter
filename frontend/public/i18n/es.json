@@ -38,7 +38,15 @@
       "up": "API conectada (v{{version}})",
       "down": "No se puede conectar con la API"
     },
-    "welcome": "Hola, {{name}}"
+    "welcome": "Hola, {{name}}",
+    "myHobbies": "Mis hobbies",
+    "catalog": "Catálogo",
+    "collection": "Colección",
+    "onboarding": {
+      "title": "Empieza por tus hobbies",
+      "text": "Elige los hobbies que te interesan y configura tu privacidad en un minuto.",
+      "action": "Empezar"
+    }
   },
   "notFound": {
     "title": "Página no encontrada",
@@ -109,7 +117,15 @@
     "unsupported-file-type": "Solo se aceptan imágenes JPEG, PNG, GIF o WebP.",
     "invalid-image": "La imagen está dañada.",
     "type-not-published": "Ese tipo de contenido no tiene schema publicado.",
-    "relation-exists": "Esa relación ya existe."
+    "relation-exists": "Esa relación ya existe.",
+    "item-not-published": "Solo se pueden añadir items publicados.",
+    "module-disabled": "Esta función no está activa en este hobby.",
+    "invalid-tracking-status": "Estado de seguimiento no válido.",
+    "private-content": "Esta sección es privada.",
+    "wrong-hobby": "Ese item es de otro hobby.",
+    "already-reported": "Ya has reportado esto; lo estamos revisando.",
+    "cannot-report-self": "No puedes reportarte a ti mismo.",
+    "report-closed": "Ese reporte ya está cerrado."
   },
   "auth": {
     "fields": {
@@ -380,11 +396,42 @@
       "title": "Revisión de items",
       "lead": "{{count}} propuestas pendientes, las más antiguas primero.",
       "empty": "No hay propuestas pendientes."
+    },
+    "reports": {
+      "title": "Reportes",
+      "open": "Abiertos",
+      "closed": "Cerrados",
+      "empty": "No hay reportes.",
+      "by": "reportado por @{{user}}",
+      "resolution": "Nota de resolución",
+      "resolve": "Resolver",
+      "dismiss": "Descartar",
+      "resolved": "Reporte resuelto",
+      "dismissed": "Reporte descartado",
+      "types": {
+        "ITEM": "Item",
+        "USER": "Usuario",
+        "LIST": "Lista"
+      },
+      "statuses": {
+        "RESOLVED": "Resuelto",
+        "DISMISSED": "Descartado",
+        "OPEN": "Abierto",
+        "IN_REVIEW": "En revisión"
+      }
     }
   },
   "profile": {
     "restricted": "Este perfil es privado.",
-    "memberSince": "Miembro desde {{date}}"
+    "memberSince": "Miembro desde {{date}}",
+    "tabs": {
+      "collection": "Colección",
+      "wishlist": "Wishlist",
+      "lists": "Listas"
+    },
+    "privateSection": "Esta sección es privada.",
+    "emptyShelf": "Nada que mostrar todavía.",
+    "emptyLists": "No hay listas públicas."
   },
   "forbidden": {
     "title": "Acceso denegado",
@@ -420,7 +467,9 @@
     "collectible": "Coleccionable",
     "trackable": "Con seguimiento",
     "modules": "Módulos",
-    "openCatalog": "Ver catálogo"
+    "openCatalog": "Ver catálogo",
+    "follow": "Seguir",
+    "following": "Siguiendo"
   },
   "attributeTypes": {
     "STRING": "Texto corto",
@@ -550,5 +599,117 @@
     "title": "Mis propuestas",
     "lead": "Items que has propuesto al catálogo y su estado de revisión.",
     "empty": "Aún no has propuesto ningún item."
+  },
+  "itemActions": {
+    "login": "Inicia sesión para añadirlo a tu colección",
+    "addToCollection": "Añadir a mi colección",
+    "inCollection": "En tu colección",
+    "addToWishlist": "Lo quiero",
+    "inWishlist": "En tu wishlist",
+    "lists": "Listas",
+    "newList": "Nueva lista…",
+    "newListName": "Nombre de la nueva lista",
+    "addedToList": "Añadido a «{{name}}»",
+    "tracking": "Seguimiento",
+    "noTracking": "Sin seguimiento",
+    "progress": "Progreso",
+    "priority": "Prioridad",
+    "priorities": {
+      "5": "Imprescindible",
+      "4": "Muy alta",
+      "3": "Alta",
+      "2": "Media",
+      "1": "Baja"
+    },
+    "details": "Detalles de mi ejemplar",
+    "quantity": "Cantidad",
+    "condition": "Estado",
+    "conditions": {
+      "MINT": "Nuevo",
+      "NEAR_MINT": "Casi nuevo",
+      "GOOD": "Bueno",
+      "PLAYED": "Usado",
+      "POOR": "Deteriorado"
+    },
+    "price": "Precio de compra",
+    "acquiredAt": "Fecha de compra",
+    "rating": "Mi puntuación",
+    "notes": "Notas",
+    "private": "Ocultar este item en mi perfil público"
+  },
+  "shelf": {
+    "collection": {
+      "title": "Mi colección",
+      "empty": "Aún no tienes items en tu colección."
+    },
+    "wishlist": {
+      "title": "Mi wishlist",
+      "empty": "Tu wishlist está vacía."
+    },
+    "goToCatalog": "Explora el catálogo",
+    "export": "Exportar CSV",
+    "stats": {
+      "items": "items",
+      "units": "unidades",
+      "value": "valor de compra",
+      "tracked": "con seguimiento"
+    },
+    "sort": {
+      "priority": "Prioridad",
+      "updated": "Últimos cambios",
+      "added": "Añadidos recientemente",
+      "rating": "Mi puntuación"
+    }
+  },
+  "tracking": {
+    "title": "Seguimiento",
+    "lead": "Arrastra cada item a su estado.",
+    "empty": "Nada por aquí"
+  },
+  "lists": {
+    "title": "Mis listas",
+    "newName": "Nombre de la lista",
+    "private": "Privada",
+    "create": "Crear lista",
+    "empty": "Aún no tienes listas.",
+    "count": "{{count}} items",
+    "ranked": "ranking",
+    "name": "Nombre",
+    "description": "Descripción",
+    "rankedHelp": "Es un ranking (mostrar posiciones)",
+    "delete": "Borrar lista",
+    "deleteConfirm": "¿Borrar esta lista? No se puede deshacer.",
+    "by": "Lista de",
+    "emptyMine": "Añade items desde su ficha con el botón «Listas».",
+    "emptyOther": "Esta lista está vacía."
+  },
+  "onboarding": {
+    "title": "Te damos la bienvenida a HobbyCenter",
+    "hobbies": "Tus hobbies",
+    "hobbiesLead": "Elige los hobbies que te interesan: aparecerán en tu inicio y en el menú.",
+    "privacy": "Privacidad",
+    "privacyLead": "Decide qué pueden ver otras personas en tu perfil. Puedes cambiarlo cuando quieras en Ajustes.",
+    "firstItem": "Tu primer item",
+    "firstItemLead": "Busca algo que tengas o quieras y añádelo desde su ficha.",
+    "next": "Siguiente",
+    "back": "Atrás",
+    "search": "Buscar en todo",
+    "finish": "Terminar"
+  },
+  "report": {
+    "action": "Reportar",
+    "title": "Reportar contenido",
+    "reason": "Motivo",
+    "details": "Detalles (opcional)",
+    "send": "Enviar",
+    "sent": "Gracias: el equipo de moderación lo revisará.",
+    "reasons": {
+      "WRONG_DATA": "Datos incorrectos",
+      "DUPLICATE": "Duplicado",
+      "SPAM": "Spam",
+      "ABUSE": "Ofensivo o abusivo",
+      "ILLEGAL": "Ilegal",
+      "OTHER": "Otro"
+    }
   }
 }

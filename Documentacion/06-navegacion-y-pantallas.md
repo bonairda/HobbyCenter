@@ -18,8 +18,8 @@
 | `/` | Landing (visitante) / redirección a `/home` (autenticado) | 1 |
 | `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password` | Autenticación | 2 |
 | `/explore` | Explorar hobbies (tarjetas con icono y color) | 3 ✅ |
-| `/u/:username` | Perfil público (pestañas: resumen, colección, wishlist, listas, actividad) | 5 (actividad: 8) |
-| `/lists/:id` | Lista pública | 5 |
+| `/u/:username` | Perfil público: cabecera y pestañas colección, wishlist y listas (cada una respeta la privacidad; actividad en la Fase 8) | 5 (actividad: 8) |
+| `/lists/:id` | Lista (pública, o privada para su dueño, que la edita, reordena arrastrando y borra) | 5 |
 | `/d/:id` | Dashboard público | 6 |
 | `/legal/privacy`, `/legal/terms`, `/legal/cookies` | Textos legales (borradores pendientes de revisión legal) | 2 |
 | `/forbidden`, `/upgrade?feature=` | Sin permiso / función no incluida en el plan | 2 |
@@ -28,7 +28,7 @@
 | Ruta | Pantalla | Fase |
 |---|---|---|
 | `/home` | Dashboard por defecto del usuario | 6 (antes: resumen simple) |
-| `/onboarding` | Elegir hobbies, idioma y privacidad tras el registro | 5 |
+| `/onboarding` | 3 pasos: hobbies que sigo, privacidad, primer item. Se ofrece desde el inicio mientras no sigas ningún hobby | 5 |
 | `/search?q=` | Búsqueda global de items (usuarios: Fase 8). En escritorio, buscador con sugerencias en la barra superior | 4 |
 | `/h/:hobby` | Inicio del hobby. Fase 3: cabecera con color/icono, tipos de contenido y módulos. Fase 5: resumen de mi colección | 3 / 5 |
 | `/h/:hobby/catalog` | Catálogo con filtros generados del schema | 4 |
@@ -37,10 +37,10 @@
 | `/h/:hobby/items/new` | Proponer item (formulario dinámico; con `content.item.write`, crear publicado). `?type=` preselecciona el tipo | 4 |
 | `/h/:hobby/items/:id/edit` | Editar item (autor si no publicado, moderación, administración) | 4 |
 | `/proposals` | Mis propuestas y su estado de revisión | 4 |
-| `/h/:hobby/collection` | Mi colección (grid/tabla, filtros, valor total) | 5 |
+| `/h/:hobby/collection` | Mi colección: totales (items, unidades, valor, con seguimiento), búsqueda, filtro por estado, orden, export CSV | 5 |
 | `/h/:hobby/wishlist` | Mi wishlist (prioridad) | 5 |
-| `/h/:hobby/tracking` | Mi seguimiento (kanban por estado o lista) | 5 |
-| `/lists`, `/lists/:id/edit` | Mis listas | 5 |
+| `/h/:hobby/tracking` | Mi seguimiento: kanban por estado, se cambia arrastrando | 5 |
+| `/lists` | Mis listas (crear; la edición está en `/lists/:id`) | 5 |
 | `/dashboards`, `/dashboards/:id` | Mis dashboards (editor arrastrar y soltar) | 6 |
 | `/feed` | Feed de actividad | 8 |
 | `/friends` | Amigos, solicitudes, seguidos/seguidores | 8 |
@@ -64,7 +64,7 @@
 | `/admin/integrations` | Integraciones y jobs de importación | 7 |
 | `/admin/users` | Usuarios: búsqueda, filtro por estado, diálogo con estado, roles y funciones (concesiones) | 2 |
 | `/admin/plans` | Planes y features | 2 (solo lectura) / 14 |
-| `/admin/reports` | Moderación | 5 |
+| `/admin/reports` | Reportes abiertos y cerrados: enlace al objetivo, resolver o descartar con nota | 5 |
 | `/admin/settings` | Ajustes de sistema | 3 |
 
 ## Menú por defecto (seed)
@@ -81,7 +81,7 @@ ADMIN:                según permisos config.* / content.* / admin.*
 
 ## Pantallas clave del MVP (descripción funcional)
 
-1. **Detalle de item** — cabecera con portada, título, atributos principales; bloque de acciones del usuario (añadir a colección con cantidad/condición/precio, wishlist con prioridad, selector de estado de tracking con progreso, añadir a lista); pestañas de atributos completos, relaciones, (más adelante) reseñas.
+1. **Detalle de item** — cabecera con portada, título, atributos principales; bloque de acciones del usuario (añadir a colección con cantidad/condición/precio/fecha/puntuación/notas, wishlist con prioridad, selector de estado de seguimiento con progreso, añadir a listas), cada acción visible solo si el hobby tiene su módulo; ficha completa, relaciones y botón «Reportar»; (más adelante) reseñas.
 2. **Catálogo** — barra de búsqueda, filtros laterales generados de los atributos `filterable` del schema, ordenación, vista grid/lista, scroll infinito.
 3. **Mi colección** — misma rejilla con filtros + totales (nº items, valor estimado), acciones masivas, export CSV.
 4. **Seguimiento** — vista kanban por estados configurados y vista lista; cambio de estado arrastrando.

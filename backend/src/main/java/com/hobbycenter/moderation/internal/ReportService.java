@@ -1,0 +1,224 @@
+package com.hobbycenter.moderation.internal;
+
+import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.hobbycenter.collection.ListCatalog;
+import com.hobbycenter.configuration.HobbyCatalog;
+import com.hobbycenter.content.ItemCatalog;
+import com.hobbycenter.content.ItemCatalog.ItemSummary;
+import com.hobbycenter.identity.UserDirectory;
+import com.hobbycenter.identity.UserDirectory.PublicUser;
+import com.hobbycenter.shared.Ids;
+import com.hobbycenter.shared.web.ApiException;
+import com.hobbycenter.shared.web.PageResponse;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
+
+/** Reportes de usuarios y su resolución por moderación (con registro de acciones). */
+@Service
+@Transactional
+class ReportService {
+
+	enum TargetType {
+
+		ITEM, USER, LIST
+
+	}
+
+	enum Reason {
+
+		SPAM, ABUSE, WRONG_DATA, DUPLICATE, ILLEGAL, OTHER
+
+	}
+
+	enum Status {
+
+		OPEN, IN_REVIEW, RESOLVED, DISMISSED
+
+	}
+
+	record ReportRequest(@NotNull TargetType targetType, @NotNull UUID targetId, @NotNull Reason reason,
+			String details) {
+	}
+
+	record ResolveReportRequest(String resolution) {
+	}
+
+	/**
+	 * @param targetLabel título del item, nombre de usuario… (null si ya no existe)
+	 * @param targetHobby slug del hobby (items), para enlazar a su ficha
+	 */
+	record ReportView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String targetType,
+			@Schema(requiredMode = REQUIRED) UUID targetId, String targetLabel, String targetHobby,
+			@Schema(requiredMode = REQUIRED) String reason, String details,
+			@Schema(requiredMode = REQUIRED) String status, String resolution, String reporter,
+			@Schema(requiredMode = REQUIRED) Instant createdAt) {
+	}
+
+	private final JdbcClient jdbc;
+
+	private final ItemCatalog items;
+
+	private final UserDirectory users;
+
+	private final HobbyCatalog catalog;
+
+	private final ListCatalog lists;
+
+	ReportService(JdbcClient jdbc, ItemCatalog items, UserDirectory users, HobbyCatalog catalog, ListCatalog lists) {
+		this.lists = lists;
+		this.jdbc = jdbc;
+		this.items = items;
+		this.users = users;
+		this.catalog = catalog;
+	}
+
+	UUID report(UUID reporterId, ReportRequest r) {
+		String details = r.details() == null || r.details().isBlank() ? null : r.details().trim();
+		if (details != null && details.length() > 1000) {
+			throw ApiException.badRequest("validation", "details: maximum 1000 characters");
+		}
+		boolean exists = switch (r.targetType()) {
+			case ITEM -> items.find(r.targetId()).isPresent();
+			case USER -> users.byId(r.targetId()).isPresent();
+			case LIST -> lists.names(Set.of(r.targetId())).containsKey(r.targetId());
+		};
+		if (!exists) {
+			throw ApiException.notFound("Target");
+		}
+		if (r.targetType() == TargetType.USER && r.targetId().equals(reporterId)) {
+			throw ApiException.unprocessable("cannot-report-self", "You cannot report yourself");
+		}
+		UUID id = Ids.newId();
+		try {
+			jdbc.sql("""
+					INSERT INTO reports (id, reporter_id, target_type, target_id, reason, details, created_by, updated_by)
+					VALUES (:id, :reporter, :type, :target, :reason, :details, :reporter, :reporter)
+					""")
+				.param("id", id)
+				.param("reporter", reporterId)
+				.param("type", r.targetType().name())
+				.param("target", r.targetId())
+				.param("reason", r.reason().name())
+				.param("details", details)
+				.update();
+		}
+		catch (DuplicateKeyException ex) {
+			throw ApiException.conflict("already-reported", "You already reported this");
+		}
+		return id;
+	}
+
+	@Transactional(readOnly = true)
+	PageResponse<ReportView> list(Set<Status> statuses, int page, int size) {
+		int s = size <= 0 ? 24 : Math.min(size, 100);
+		int p = Math.max(0, page);
+		List<String> codes = (statuses.isEmpty() ? Set.of(Status.OPEN, Status.IN_REVIEW) : statuses).stream()
+			.map(Enum::name)
+			.toList();
+		long total = jdbc.sql("SELECT count(*) FROM reports WHERE status IN (:st)")
+			.param("st", codes)
+			.query(Long.class)
+			.single();
+		record Row(UUID id, String type, UUID target, String reason, String details, String status, String resolution,
+				UUID reporter, Instant createdAt) {
+		}
+		List<Row> rows = jdbc.sql("""
+				SELECT id, target_type, target_id, reason, details, status, resolution, reporter_id, created_at
+				FROM reports WHERE status IN (:st) ORDER BY created_at LIMIT :limit OFFSET :offset
+				""")
+			.param("st", codes)
+			.param("limit", s)
+			.param("offset", (long) p * s)
+			.query((rs, n) -> new Row(rs.getObject("id", UUID.class), rs.getString("target_type"),
+					rs.getObject("target_id", UUID.class), rs.getString("reason"), rs.getString("details"),
+					rs.getString("status"), rs.getString("resolution"), rs.getObject("reporter_id", UUID.class),
+					rs.getTimestamp("created_at").toInstant()))
+			.list();
+
+		Set<UUID> userIds = rows.stream().map(Row::reporter).collect(Collectors.toSet());
+		rows.stream().filter(r -> r.type().equals("USER")).forEach(r -> userIds.add(r.target()));
+		Map<UUID, PublicUser> people = users.byIds(userIds);
+		Map<UUID, ItemSummary> reportedItems = items
+			.find(rows.stream().filter(r -> r.type().equals("ITEM")).map(Row::target).toList());
+		Map<UUID, String> listNames = lists
+			.names(rows.stream().filter(r -> r.type().equals("LIST")).map(Row::target).toList());
+
+		List<ReportView> content = new ArrayList<>();
+		for (Row r : rows) {
+			String label = null;
+			String hobby = null;
+			switch (r.type()) {
+				case "ITEM" -> {
+					ItemSummary item = reportedItems.get(r.target());
+					if (item != null) {
+						label = item.title();
+						hobby = catalog.contentType(item.contentTypeId())
+							.map(HobbyCatalog.ContentTypeSummary::hobbySlug)
+							.orElse(null);
+					}
+				}
+				case "USER" -> label = people.containsKey(r.target()) ? people.get(r.target()).username() : null;
+				case "LIST" -> label = listNames.get(r.target());
+				default -> {
+				}
+			}
+			PublicUser reporter = people.get(r.reporter());
+			content.add(new ReportView(r.id(), r.type(), r.target(), label, hobby, r.reason(), r.details(), r.status(),
+					r.resolution(), reporter == null ? null : reporter.username(), r.createdAt()));
+		}
+		return new PageResponse<>(content, p, s, total, (int) ((total + s - 1) / s));
+	}
+
+	/** Cierra un reporte abierto como resuelto o descartado y registra la acción. */
+	void close(UUID reportId, UUID moderatorId, boolean resolved, String resolution) {
+		String note = resolution == null || resolution.isBlank() ? null : resolution.trim();
+		if (note != null && note.length() > 1000) {
+			throw ApiException.badRequest("validation", "resolution: maximum 1000 characters");
+		}
+		record Target(String type, UUID id, String status) {
+		}
+		Target target = jdbc.sql("SELECT target_type, target_id, status FROM reports WHERE id = :id FOR UPDATE")
+			.param("id", reportId)
+			.query((rs, n) -> new Target(rs.getString("target_type"), rs.getObject("target_id", UUID.class),
+					rs.getString("status")))
+			.optional()
+			.orElseThrow(() -> ApiException.notFound("Report"));
+		if (!target.status().equals("OPEN") && !target.status().equals("IN_REVIEW")) {
+			throw ApiException.unprocessable("report-closed", "The report is already closed");
+		}
+		jdbc.sql("UPDATE reports SET status = :s, resolution = :r, updated_at = now(), updated_by = :m WHERE id = :id")
+			.param("s", resolved ? Status.RESOLVED.name() : Status.DISMISSED.name())
+			.param("r", note)
+			.param("m", moderatorId)
+			.param("id", reportId)
+			.update();
+		jdbc.sql("""
+				INSERT INTO moderation_actions (id, report_id, moderator_id, action, target_type, target_id, reason)
+				VALUES (:id, :report, :moderator, :action, :type, :target, :reason)
+				""")
+			.param("id", Ids.newId())
+			.param("report", reportId)
+			.param("moderator", moderatorId)
+			.param("action", resolved ? "RESOLVE" : "DISMISS")
+			.param("type", target.type())
+			.param("target", target.id())
+			.param("reason", note)
+			.update();
+	}
+
+}

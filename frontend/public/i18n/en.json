@@ -38,7 +38,15 @@
       "up": "API connected (v{{version}})",
       "down": "Cannot connect to the API"
     },
-    "welcome": "Hi, {{name}}"
+    "welcome": "Hi, {{name}}",
+    "myHobbies": "My hobbies",
+    "catalog": "Catalog",
+    "collection": "Collection",
+    "onboarding": {
+      "title": "Start with your hobbies",
+      "text": "Pick the hobbies you care about and set your privacy in a minute.",
+      "action": "Get started"
+    }
   },
   "notFound": {
     "title": "Page not found",
@@ -109,7 +117,15 @@
     "unsupported-file-type": "Only JPEG, PNG, GIF or WebP images are accepted.",
     "invalid-image": "The image is corrupted.",
     "type-not-published": "That content type has no published schema.",
-    "relation-exists": "That relation already exists."
+    "relation-exists": "That relation already exists.",
+    "item-not-published": "Only published items can be added.",
+    "module-disabled": "This feature is not enabled for this hobby.",
+    "invalid-tracking-status": "Invalid tracking status.",
+    "private-content": "This section is private.",
+    "wrong-hobby": "That item belongs to another hobby.",
+    "already-reported": "You already reported this; we are looking into it.",
+    "cannot-report-self": "You cannot report yourself.",
+    "report-closed": "That report is already closed."
   },
   "auth": {
     "fields": {
@@ -380,11 +396,42 @@
       "title": "Item review",
       "lead": "{{count}} pending proposals, oldest first.",
       "empty": "No pending proposals."
+    },
+    "reports": {
+      "title": "Reports",
+      "open": "Open",
+      "closed": "Closed",
+      "empty": "No reports.",
+      "by": "reported by @{{user}}",
+      "resolution": "Resolution note",
+      "resolve": "Resolve",
+      "dismiss": "Dismiss",
+      "resolved": "Report resolved",
+      "dismissed": "Report dismissed",
+      "types": {
+        "ITEM": "Item",
+        "USER": "User",
+        "LIST": "List"
+      },
+      "statuses": {
+        "RESOLVED": "Resolved",
+        "DISMISSED": "Dismissed",
+        "OPEN": "Open",
+        "IN_REVIEW": "In review"
+      }
     }
   },
   "profile": {
     "restricted": "This profile is private.",
-    "memberSince": "Member since {{date}}"
+    "memberSince": "Member since {{date}}",
+    "tabs": {
+      "collection": "Collection",
+      "wishlist": "Wishlist",
+      "lists": "Lists"
+    },
+    "privateSection": "This section is private.",
+    "emptyShelf": "Nothing to show yet.",
+    "emptyLists": "No public lists."
   },
   "forbidden": {
     "title": "Access denied",
@@ -420,7 +467,9 @@
     "collectible": "Collectible",
     "trackable": "Trackable",
     "modules": "Modules",
-    "openCatalog": "Open catalog"
+    "openCatalog": "Open catalog",
+    "follow": "Follow",
+    "following": "Following"
   },
   "attributeTypes": {
     "STRING": "Short text",
@@ -550,5 +599,117 @@
     "title": "My proposals",
     "lead": "Items you have proposed to the catalog and their review status.",
     "empty": "You have not proposed any items yet."
+  },
+  "itemActions": {
+    "login": "Sign in to add it to your collection",
+    "addToCollection": "Add to my collection",
+    "inCollection": "In your collection",
+    "addToWishlist": "I want it",
+    "inWishlist": "In your wishlist",
+    "lists": "Lists",
+    "newList": "New list…",
+    "newListName": "Name of the new list",
+    "addedToList": "Added to “{{name}}”",
+    "tracking": "Tracking",
+    "noTracking": "Not tracked",
+    "progress": "Progress",
+    "priority": "Priority",
+    "priorities": {
+      "5": "Must have",
+      "4": "Very high",
+      "3": "High",
+      "2": "Medium",
+      "1": "Low"
+    },
+    "details": "My copy",
+    "quantity": "Quantity",
+    "condition": "Condition",
+    "conditions": {
+      "MINT": "Mint",
+      "NEAR_MINT": "Near mint",
+      "GOOD": "Good",
+      "PLAYED": "Played",
+      "POOR": "Poor"
+    },
+    "price": "Purchase price",
+    "acquiredAt": "Purchase date",
+    "rating": "My rating",
+    "notes": "Notes",
+    "private": "Hide this item on my public profile"
+  },
+  "shelf": {
+    "collection": {
+      "title": "My collection",
+      "empty": "Your collection is empty."
+    },
+    "wishlist": {
+      "title": "My wishlist",
+      "empty": "Your wishlist is empty."
+    },
+    "goToCatalog": "Browse the catalog",
+    "export": "Export CSV",
+    "stats": {
+      "items": "items",
+      "units": "units",
+      "value": "purchase value",
+      "tracked": "tracked"
+    },
+    "sort": {
+      "priority": "Priority",
+      "updated": "Last changed",
+      "added": "Recently added",
+      "rating": "My rating"
+    }
+  },
+  "tracking": {
+    "title": "Tracking",
+    "lead": "Drag each item to its status.",
+    "empty": "Nothing here"
+  },
+  "lists": {
+    "title": "My lists",
+    "newName": "List name",
+    "private": "Private",
+    "create": "Create list",
+    "empty": "You have no lists yet.",
+    "count": "{{count}} items",
+    "ranked": "ranking",
+    "name": "Name",
+    "description": "Description",
+    "rankedHelp": "It is a ranking (show positions)",
+    "delete": "Delete list",
+    "deleteConfirm": "Delete this list? This cannot be undone.",
+    "by": "List by",
+    "emptyMine": "Add items from their page with the “Lists” button.",
+    "emptyOther": "This list is empty."
+  },
+  "onboarding": {
+    "title": "Welcome to HobbyCenter",
+    "hobbies": "Your hobbies",
+    "hobbiesLead": "Pick the hobbies you care about: they will show up on your home and in the menu.",
+    "privacy": "Privacy",
+    "privacyLead": "Choose what other people can see on your profile. You can change it any time in Settings.",
+    "firstItem": "Your first item",
+    "firstItemLead": "Find something you own or want and add it from its page.",
+    "next": "Next",
+    "back": "Back",
+    "search": "Search everything",
+    "finish": "Finish"
+  },
+  "report": {
+    "action": "Report",
+    "title": "Report content",
+    "reason": "Reason",
+    "details": "Details (optional)",
+    "send": "Send",
+    "sent": "Thanks: the moderation team will review it.",
+    "reasons": {
+      "WRONG_DATA": "Wrong data",
+      "DUPLICATE": "Duplicate",
+      "SPAM": "Spam",
+      "ABUSE": "Offensive or abusive",
+      "ILLEGAL": "Illegal",
+      "OTHER": "Other"
+    }
   }
 }

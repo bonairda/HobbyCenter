@@ -127,31 +127,40 @@ Implementado en `V7__content.sql` (Fase 4). Las referencias a tablas de otros m�
 
 ## Collection <a id="collection"></a>
 
-**user_hobbies** [F5] — PK (`user_id`, `hobby_id`), `followed_at`, `sort_order`.
+Implementado en `V8__collection.sql` (Fase 5). Usuarios, hobbies e items se referencian por id **sin FK** ([ADR-032](08-registro-decisiones.md#adr-032)).
+
+**user_hobbies** [F5] — PK (`user_id`, `hobby_id`), `followed_at`, `sort_order`. Añadir un item a la colección, wishlist o seguimiento sigue el hobby automáticamente.
 
 **user_items** [F5] *[A][D][V]*
 | columna | tipo | notas |
 |---|---|---|
-| user_id | uuid FK | |
-| item_id | uuid FK | único (`user_id`, `item_id`) |
-| in_collection | bool | |
-| in_wishlist | bool | |
+| user_id | uuid | único (`user_id`, `item_id`) entre no borrados |
+| item_id | uuid | |
+| hobby_id, content_type_id | uuid | denormalizados del item para filtrar sin consultar Content ([ADR-037](08-registro-decisiones.md#adr-037)) |
+| in_collection | bool | requiere módulo `COLLECTION` y tipo coleccionable; cuenta para `collection.max_items` |
+| in_wishlist | bool | requiere módulo `WISHLIST` |
 | wishlist_priority | smallint | 1–5 |
-| tracking_status | varchar(30) | según config del hobby_module TRACKING |
-| progress | jsonb | p.ej. `{"hours": 40, "percent": 80}` o `{"episode": 12}` |
-| quantity | int | default 1 |
+| tracking_status | varchar(30) | uno de los estados del módulo `TRACKING` del hobby ([ADR-036](08-registro-decisiones.md#adr-036)); requiere tipo con seguimiento |
+| progress | jsonb | p.ej. `{"percent": 80}` (0–100) |
+| quantity | int | ≥ 1, default 1 |
 | condition | varchar(20) | `MINT, NEAR_MINT, GOOD, PLAYED, POOR` |
 | acquired_at | date | |
-| purchase_price_cents | bigint | |
-| currency | char(3) | |
+| purchase_price_cents | bigint | ≥ 0; precio por unidad |
+| currency | varchar(3) | ISO 4217 |
 | personal_rating | smallint | 1–10 |
-| notes | text | |
-| custom_attributes | jsonb | extras del usuario (edición, idioma, firmado…) |
-| visibility | varchar(20) | hereda de ajustes si null |
-| started_at / finished_at | date | tracking |
+| notes | text | máx. 5000 |
+| custom_attributes | jsonb | extras del usuario (sin UI todavía) |
+| visibility | varchar(20) | `PRIVATE` lo oculta del perfil público; null = según ajustes ([ADR-038](08-registro-decisiones.md#adr-038)) |
+| started_at / finished_at | date | tracking (`finished_at` ≥ `started_at`) |
 
-**user_lists** [F5] *[A][D]* — `user_id FK`, `hobby_id null`, `name`, `description`, `visibility`, `is_ranked bool`.
-**user_list_items** [F5] — PK (`list_id`, `item_id`), `position int`, `note varchar(500)`, `added_at`.
+Una relación sin colección, sin wishlist y sin seguimiento se borra (lógico).
+
+**user_lists** [F5] *[A][D]* — `user_id`, `hobby_id null` (si se fija, solo admite items de ese hobby), `name` (máx. 100), `description` (máx. 1000), `visibility` (`PUBLIC, PRIVATE`), `is_ranked bool`.
+**user_list_items** [F5] — PK (`list_id` FK cascade, `item_id`), `position int`, `note varchar(500)`, `added_at`.
+
+> Al fusionar un item (`ItemMerged`), sus relaciones y entradas de listas pasan al item canónico (se combinan si el usuario ya lo tenía).
+
+> V8 marca `COLLECTION`, `WISHLIST`, `TRACKING` y `LISTS` como disponibles y añade al menú HOBBY «Mi colección», «Wishlist» y «Seguimiento» (condicionados a su módulo), USER «Mis listas» y ADMIN «Reportes».
 
 ## Dashboard <a id="dashboard"></a>
 
@@ -220,9 +229,9 @@ Implementado en `V7__content.sql` (Fase 4). Las referencias a tablas de otros m�
 
 **audit_logs** [F2] — `id`, `occurred_at`, `actor_id null`, `action varchar(100)`, `target_type`, `target_id`, `ip inet`, `user_agent`, `trace_id`, `details jsonb`. Solo inserción; particionado mensual cuando crezca.
 
-**reports** [F5] *[A]* — `reporter_id`, `target_type` (`ITEM, USER, POST, ACTIVITY, LISTING`), `target_id`, `reason` (`SPAM, ABUSE, WRONG_DATA, DUPLICATE, ILLEGAL, OTHER`), `details`, `status` (`OPEN, IN_REVIEW, RESOLVED, DISMISSED`).
+**reports** [F5] *[A]* — Implementado en V8. `reporter_id`, `target_type` (`ITEM, USER, LIST, POST, ACTIVITY, LISTING`; en la Fase 5 se usan los tres primeros), `target_id`, `reason` (`SPAM, ABUSE, WRONG_DATA, DUPLICATE, ILLEGAL, OTHER`), `details` (máx. 1000), `status` (`OPEN, IN_REVIEW, RESOLVED, DISMISSED`), `resolution`. Único parcial: un reporte abierto por (`reporter`, `target_type`, `target_id`). Permiso `moderation.report.manage` (MODERATOR, ADMIN, SUPER_ADMIN).
 
-**moderation_actions** [F5] — `id`, `report_id null`, `moderator_id`, `action` (`APPROVE, REJECT, MERGE, HIDE, WARN, SUSPEND`), `target_type`, `target_id`, `reason`, `created_at`.
+**moderation_actions** [F5] — Implementado en V8. `id`, `report_id null`, `moderator_id`, `action` (`APPROVE, REJECT, MERGE, HIDE, WARN, SUSPEND, RESOLVE, DISMISS`), `target_type`, `target_id`, `reason`, `created_at`. Hoy se registran `RESOLVE` y `DISMISS` al cerrar reportes; la moderación de items de la Fase 4 se audita en `audit_logs`.
 
 **event_publication** [F1] — tabla de Spring Modulith para entrega fiable de eventos (gestionada por la librería).
 

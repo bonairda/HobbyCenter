@@ -1,0 +1,348 @@
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatSelectModule } from '@angular/material/select';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { Api } from '../../api/api';
+import {
+  addListItem,
+  createList,
+  getMyItem,
+  listMyLists,
+  listTrackingStates,
+  removeListItem,
+  saveMyItem,
+} from '../../api/functions';
+import { ListSummaryView } from '../../api/models/list-summary-view';
+import { TrackingStateView } from '../../api/models/tracking-state-view';
+import { UserItemRequest } from '../../api/models/user-item-request';
+import { UserItemView } from '../../api/models/user-item-view';
+import { AuthService } from '../../core/auth/auth.service';
+import { LanguageService } from '../../core/i18n/language.service';
+import { problemKey } from '../../core/errors/problem';
+
+const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
+
+/**
+ * Acciones del usuario sobre un item: colección (con cantidad, estado, precio…),
+ * wishlist con prioridad, estado de seguimiento y listas. Cada bloque aparece solo si
+ * el hobby tiene el módulo habilitado (y el tipo es coleccionable / con seguimiento).
+ */
+@Component({
+  selector: 'hc-item-actions',
+  imports: [
+    RouterLink,
+    MatButtonModule,
+    MatCardModule,
+    MatCheckboxModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatMenuModule,
+    MatSelectModule,
+    TranslocoDirective,
+  ],
+  template: `
+    <mat-card appearance="outlined" class="actions" *transloco="let t">
+      <mat-card-content>
+        @if (!auth.isAuthenticated()) {
+          <p class="login">
+            <a mat-button routerLink="/login" [queryParams]="{ returnUrl: returnUrl() }">
+              <mat-icon>login</mat-icon>{{ t('itemActions.login') }}
+            </a>
+          </p>
+        } @else if (state(); as s) {
+          <div class="row">
+            @if (collectionEnabled()) {
+              <button mat-flat-button [class.on]="s.inCollection" (click)="toggleCollection()" [disabled]="saving()">
+                <mat-icon>{{ s.inCollection ? 'check' : 'add' }}</mat-icon>
+                {{ s.inCollection ? t('itemActions.inCollection') : t('itemActions.addToCollection') }}
+              </button>
+            }
+            @if (wishlistEnabled()) {
+              <button mat-stroked-button (click)="toggleWishlist()" [disabled]="saving()">
+                <mat-icon>{{ s.inWishlist ? 'favorite' : 'favorite_border' }}</mat-icon>
+                {{ s.inWishlist ? t('itemActions.inWishlist') : t('itemActions.addToWishlist') }}
+              </button>
+            }
+            @if (listsEnabled()) {
+              <button mat-stroked-button [matMenuTriggerFor]="listMenu" (menuOpened)="loadLists()">
+                <mat-icon>playlist_add</mat-icon>{{ t('itemActions.lists') }}
+              </button>
+              <mat-menu #listMenu="matMenu">
+                @for (l of lists(); track l.id) {
+                  <button mat-menu-item (click)="$event.stopPropagation(); toggleList(l)">
+                    <mat-icon>{{ l.containsItem ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>{{ l.name }}
+                  </button>
+                }
+                <button mat-menu-item (click)="newList()"><mat-icon>add</mat-icon>{{ t('itemActions.newList') }}</button>
+              </mat-menu>
+            }
+          </div>
+
+          @if (trackingEnabled() && states().length) {
+            <div class="row">
+              <mat-form-field subscriptSizing="dynamic" class="status">
+                <mat-label>{{ t('itemActions.tracking') }}</mat-label>
+                <mat-select [value]="s.trackingStatus ?? ''" (selectionChange)="save({ trackingStatus: $event.value || null })">
+                  <mat-option value="">{{ t('itemActions.noTracking') }}</mat-option>
+                  @for (st of states(); track st.code) {
+                    <mat-option [value]="st.code">{{ st.label }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              @if (s.trackingStatus) {
+                <mat-form-field subscriptSizing="dynamic" class="small">
+                  <mat-label>{{ t('itemActions.progress') }}</mat-label>
+                  <input matInput type="number" min="0" max="100" [value]="s.progress['percent'] ?? ''"
+                    (change)="saveProgress($any($event.target).value)" />
+                  <span matTextSuffix>%</span>
+                </mat-form-field>
+              }
+            </div>
+          }
+
+          @if (s.inWishlist) {
+            <div class="row">
+              <mat-form-field subscriptSizing="dynamic" class="small">
+                <mat-label>{{ t('itemActions.priority') }}</mat-label>
+                <mat-select [value]="s.wishlistPriority ?? null" (selectionChange)="save({ wishlistPriority: $event.value })">
+                  <mat-option [value]="null">—</mat-option>
+                  @for (p of [5, 4, 3, 2, 1]; track p) {
+                    <mat-option [value]="p">{{ t('itemActions.priorities.' + p) }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            </div>
+          }
+
+          @if (s.inCollection) {
+            <button mat-button class="toggle" (click)="details.set(!details())">
+              <mat-icon>{{ details() ? 'expand_less' : 'expand_more' }}</mat-icon>{{ t('itemActions.details') }}
+            </button>
+            @if (details()) {
+              <div class="details">
+                <mat-form-field>
+                  <mat-label>{{ t('itemActions.quantity') }}</mat-label>
+                  <input matInput type="number" min="1" [value]="s.quantity" #qty />
+                </mat-form-field>
+                <mat-form-field>
+                  <mat-label>{{ t('itemActions.condition') }}</mat-label>
+                  <mat-select [value]="s.condition ?? null" #cond>
+                    <mat-option [value]="null">—</mat-option>
+                    @for (c of conditions; track c) {
+                      <mat-option [value]="c">{{ t('itemActions.conditions.' + c) }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+                <mat-form-field>
+                  <mat-label>{{ t('itemActions.price') }}</mat-label>
+                  <input matInput type="number" min="0" step="0.01" [value]="s.purchasePriceCents != null ? s.purchasePriceCents / 100 : ''" #price />
+                </mat-form-field>
+                <mat-form-field class="currency">
+                  <mat-label>{{ t('attributeForm.currency') }}</mat-label>
+                  <input matInput maxlength="3" [value]="s.currency ?? 'EUR'" #currency />
+                </mat-form-field>
+                <mat-form-field>
+                  <mat-label>{{ t('itemActions.acquiredAt') }}</mat-label>
+                  <input matInput type="date" [value]="s.acquiredAt ?? ''" #acquired />
+                </mat-form-field>
+                <mat-form-field>
+                  <mat-label>{{ t('itemActions.rating') }}</mat-label>
+                  <mat-select [value]="s.personalRating ?? null" #rating>
+                    <mat-option [value]="null">—</mat-option>
+                    @for (r of [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]; track r) {
+                      <mat-option [value]="r">{{ r }}/10</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+                <mat-form-field class="wide">
+                  <mat-label>{{ t('itemActions.notes') }}</mat-label>
+                  <textarea matInput rows="2" maxlength="5000" #notes>{{ s.notes ?? '' }}</textarea>
+                </mat-form-field>
+                <mat-checkbox class="wide" [checked]="s.visibility === 'PRIVATE'" #priv>{{ t('itemActions.private') }}</mat-checkbox>
+                <div class="wide">
+                  <button mat-flat-button [disabled]="saving()" (click)="save({
+                    quantity: +qty.value || 1,
+                    condition: cond.value,
+                    purchasePriceCents: price.value === '' ? null : round(+price.value * 100),
+                    currency: currency.value || null,
+                    acquiredAt: acquired.value || null,
+                    personalRating: rating.value,
+                    notes: notes.value,
+                    visibility: priv.checked ? 'PRIVATE' : null
+                  })">{{ t('common.save') }}</button>
+                </div>
+              </div>
+            }
+          }
+        }
+      </mat-card-content>
+    </mat-card>
+  `,
+  styles: `
+    .actions {
+      margin: 16px 0;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .on {
+      background: var(--mat-sys-tertiary);
+      color: var(--mat-sys-on-tertiary);
+    }
+    .status {
+      width: 220px;
+    }
+    .small {
+      width: 140px;
+    }
+    .toggle {
+      margin-left: -12px;
+    }
+    .details {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 0 12px;
+    }
+    .wide {
+      grid-column: 1 / -1;
+    }
+    .login {
+      margin: 0;
+    }
+  `,
+})
+export class ItemActions {
+  private readonly api = inject(Api);
+  private readonly snack = inject(MatSnackBar);
+  private readonly transloco = inject(TranslocoService);
+  private readonly language = inject(LanguageService);
+  protected readonly auth = inject(AuthService);
+
+  readonly itemId = input.required<string>();
+  readonly hobby = input.required<string>();
+  /** Módulos habilitados en el hobby. */
+  readonly modules = input<string[]>([]);
+  readonly collectible = input(true);
+  readonly trackable = input(false);
+
+  protected readonly conditions = CONDITIONS;
+  protected readonly state = signal<UserItemView | null>(null);
+  protected readonly states = signal<TrackingStateView[]>([]);
+  protected readonly lists = signal<ListSummaryView[]>([]);
+  protected readonly details = signal(false);
+  protected readonly saving = signal(false);
+
+  protected readonly collectionEnabled = computed(() => this.modules().includes('COLLECTION') && this.collectible());
+  protected readonly wishlistEnabled = computed(() => this.modules().includes('WISHLIST'));
+  protected readonly trackingEnabled = computed(() => this.modules().includes('TRACKING') && this.trackable());
+  protected readonly listsEnabled = computed(() => this.modules().includes('LISTS'));
+  protected readonly returnUrl = computed(() => `/h/${this.hobby()}/items/${this.itemId()}`);
+
+  constructor() {
+    effect(() => {
+      const itemId = this.itemId();
+      const hobby = this.hobby();
+      const logged = this.auth.isAuthenticated();
+      this.language.current();
+      untracked(() => {
+        if (!logged) return;
+        this.api.invoke(getMyItem, { itemId }).then((s) => this.state.set(s));
+        this.api
+          .invoke(listTrackingStates, { slug: hobby })
+          .then((s) => this.states.set(s))
+          .catch(() => this.states.set([]));
+      });
+    });
+  }
+
+  protected round(value: number): number {
+    return Math.round(value);
+  }
+
+  protected toggleCollection(): void {
+    this.save({ inCollection: !this.state()?.inCollection });
+  }
+
+  protected toggleWishlist(): void {
+    this.save({ inWishlist: !this.state()?.inWishlist });
+  }
+
+  protected saveProgress(value: string): void {
+    const percent = value === '' ? undefined : Math.max(0, Math.min(100, Number(value)));
+    this.save({ progress: percent === undefined ? {} : { percent } });
+  }
+
+  /** PUT con el estado actual más los cambios (los null borran el campo). */
+  protected save(changes: Partial<{ [K in keyof UserItemRequest]: UserItemRequest[K] | null }>): void {
+    const s = this.state();
+    if (!s) return;
+    const body: UserItemRequest = {
+      inCollection: s.inCollection,
+      inWishlist: s.inWishlist,
+      wishlistPriority: s.wishlistPriority ?? undefined,
+      trackingStatus: s.trackingStatus ?? undefined,
+      progress: s.progress,
+      quantity: s.quantity,
+      condition: (s.condition ?? undefined) as UserItemRequest['condition'],
+      acquiredAt: s.acquiredAt ?? undefined,
+      purchasePriceCents: s.purchasePriceCents ?? undefined,
+      currency: s.currency ?? undefined,
+      personalRating: s.personalRating ?? undefined,
+      notes: s.notes ?? undefined,
+      visibility: (s.visibility ?? undefined) as UserItemRequest['visibility'],
+      startedAt: s.startedAt ?? undefined,
+      finishedAt: s.finishedAt ?? undefined,
+    };
+    for (const [key, value] of Object.entries(changes)) {
+      (body as Record<string, unknown>)[key] = value === null ? undefined : value;
+    }
+    this.saving.set(true);
+    this.api
+      .invoke(saveMyItem, { itemId: this.itemId(), body })
+      .then((next) => {
+        this.state.set(next);
+        this.snack.open(this.transloco.translate('common.saved'), undefined, { duration: 2000 });
+      })
+      .catch((e) => this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }))
+      .finally(() => this.saving.set(false));
+  }
+
+  protected loadLists(): void {
+    this.api.invoke(listMyLists, { itemId: this.itemId() }).then((l) => this.lists.set(l));
+  }
+
+  protected toggleList(list: ListSummaryView): void {
+    const request = list.containsItem
+      ? this.api.invoke(removeListItem, { id: list.id, itemId: this.itemId() })
+      : this.api.invoke(addListItem, { id: list.id, itemId: this.itemId() });
+    request
+      .then(() => this.loadLists())
+      .catch((e) => this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }));
+  }
+
+  protected newList(): void {
+    const name = prompt(this.transloco.translate('itemActions.newListName'))?.trim();
+    if (!name) return;
+    this.api
+      .invoke(createList, { body: { name, ranked: false } })
+      .then((l) => this.api.invoke(addListItem, { id: l.id, itemId: this.itemId() }))
+      .then(() => {
+        this.loadLists();
+        this.snack.open(this.transloco.translate('itemActions.addedToList', { name }), undefined, { duration: 3000 });
+      })
+      .catch((e) => this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }));
+  }
+}

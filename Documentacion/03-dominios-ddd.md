@@ -37,6 +37,7 @@ Autenticación, cuentas, perfil, ajustes, roles y permisos.
 
 - **Agregados:** `User` (credenciales, estado, roles), `Profile` (nombre público, avatar, bio, visibilidad), `UserSettings` (idioma, tema, privacidad, notificaciones).
 - **Invariantes:** email y `username` únicos (se guardan en minúsculas); solo las cuentas `ACTIVE` (email verificado, no suspendidas ni borradas) pueden autenticarse ([ADR-021](08-registro-decisiones.md#adr-021)); los refresh tokens se rotan y un token reutilizado revoca toda la familia; nadie puede cambiar su propio estado/roles desde administración y los roles ADMIN/SUPER_ADMIN solo los asigna quien tiene `admin.role.manage`.
+- **API pública:** `UserDirectory` (usuario activo por nombre o id, perfil público y ajustes de privacidad) para otros módulos.
 - **Eventos** (`identity.events`): `UserRegistered`, `UserEmailVerified`, `UserLoggedIn`, `LoginFailed`, `PasswordChanged`, `RefreshTokenReused`, `UserStatusChanged`, `UserRolesChanged`, `UserDeletionRequested`, `UserDataExported`.
 - **Depende de:** Entitlements (asigna el plan FREE al registrar, [ADR-023](08-registro-decisiones.md#adr-023)) y Notification (emails).
 
@@ -65,7 +66,7 @@ Metadatos de la plataforma: hobbies, módulos por hobby, tipos de contenido, sch
   - `MenuItem` (scope, audiencia, ruta con plantillas, condiciones: módulo, permiso, feature; un nivel de anidación).
   - `SystemSetting` (clave → valor JSON).
 - **Invariantes:** un schema publicado es inmutable; cambiarlo = borrador nuevo (versión + 1, copia la publicada); un solo borrador por tipo; publicar exige ≥ 1 atributo y deja la versión anterior `DEPRECATED`. Un hobby solo pasa a `ACTIVE` con ≥ 1 tipo con schema publicado; solo se borran (lógicamente) hobbies no activos. Las categorías no forman ciclos. Las rutas de menú son internas (`/…`). Los textos i18n exigen `es`.
-- **API pública:** `HobbyCatalog` (hobbies activos con módulos efectivos, schema publicado de un tipo), `MenuCatalog`, `AttributeValidator` (lo usará Content), `SystemSettings` (`registration.open`, `platform.announcement`, …).
+- **API pública:** `HobbyCatalog` (hobbies activos con módulos efectivos, tipos de contenido, schema publicado, categorías y tags), `MenuCatalog`, `AttributeValidator`, `SystemSettings` (`registration.open`, `platform.announcement`, …).
 - **Caché:** hobbies activos, menú y ajustes en memoria; cualquier escritura de configuración la vacía entera ([ADR-029](08-registro-decisiones.md#adr-029)).
 - **Depende de:** nada. (Identity lo usa para `registration.open`.)
 
@@ -100,6 +101,7 @@ Catálogo universal de items.
 
 - **Agregados:** `Item` (contentType, schemaVersion, título, slug, atributos JSONB, categorías, tags, imágenes, origen `ADMIN/INTEGRATION/USER`, estado `PENDING_REVIEW/PUBLISHED/REJECTED/MERGED`), `ItemRelation` (p.ej. *carta pertenece a set*, *DLC de juego*, *volumen de serie*).
 - **Invariantes:** los atributos validan contra el schema de su versión; un item de origen `USER` empieza en `PENDING_REVIEW` y no es visible para terceros hasta publicarse; items duplicados se fusionan (`MERGED` → apunta al canónico).
+- **API pública:** `ItemCatalog` (resúmenes de items por id, búsqueda por título dentro de un conjunto) para Collection y Moderation.
 - **Eventos** (`ContentEvents`): `ItemProposed`, `ItemPublished`, `ItemRejected`, `ItemUpdated`, `ItemMerged`, `ItemDeleted`. Audit registra publicación, rechazo, fusión y borrado.
 - **Depende de:** Configuration (`HobbyCatalog`: tipos de contenido, schema publicado, categorías y tags; `AttributeValidator`), Entitlements (`content.propose`, `content.max_proposals_per_day`) y Files (`FileCatalog`: las imágenes deben ser `ITEM_IMAGE` públicas y, para usuarios, suyas).
 - **Implementado (Fase 4):** búsqueda FTS + trigram con filtros por atributos `filterable` ([ADR-034](08-registro-decisiones.md#adr-034)), moderación de propuestas y relaciones. Los atributos validan contra el schema **publicado actual** al crear, editar y publicar ([ADR-033](08-registro-decisiones.md#adr-033)).
@@ -111,8 +113,10 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 
 - **Agregados:** `UserHobby` (hobbies que sigue el usuario), `UserItem` (usuario + item, con `in_collection`, `in_wishlist`, `tracking_status`, cantidad, condición, valor, notas, progreso, puntuación personal), `UserList` (lista personalizada ordenada, pública o privada).
 - **Invariantes:** un `UserItem` por (usuario, item); `tracking_status` debe ser uno de los estados configurados para el ContentType (p.ej. Game: `PLAYING, COMPLETED, BACKLOG, DROPPED`); límites de colección según entitlement.
-- **Eventos:** `ItemAddedToCollection`, `ItemAddedToWishlist`, `TrackingStatusChanged`, `ListCreated`.
-- **Depende de:** Content, Configuration, Entitlements.
+- **Eventos** (`CollectionEvents`): `ItemAddedToCollection`, `ItemAddedToWishlist`, `TrackingStatusChanged`, `ListCreated`. Escucha `ItemMerged` de Content para mover relaciones y listas al item canónico.
+- **Depende de:** Content (`ItemCatalog`), Configuration (`HobbyCatalog`: módulos y estados de seguimiento), Identity (`UserDirectory`: perfil público y privacidad), Entitlements (`collection.max_items`, `lists.*`, `collection.export_csv`).
+- **API pública:** `ListCatalog` (nombres de listas, para Moderation).
+- **Implementado (Fase 5):** [ADR-036](08-registro-decisiones.md#adr-036) a [ADR-038](08-registro-decisiones.md#adr-038).
 
 ## Dashboard <a id="dashboard"></a>
 **Paquete:** `dashboard` · **Fase:** 6
@@ -172,6 +176,6 @@ Conectores con catálogos externos. Cada conector mapea datos externos a `Item` 
 | `audit` | `audit_logs` de acciones sensibles (login, fallos de login, cambios de contraseña, rol y estado, concesiones, export, baja). Escucha eventos con entrega fiable (Modulith). Desde Fase 2. |
 | `notification` | Fase 2: solo `EmailSender` (SMTP: Mailpit en local, Resend en prod). Resto en Fases 8-9. |
 | `system` | Endpoints técnicos de la plataforma (`/api/v1/system/info`). |
-| `moderation` | Reportes de usuarios sobre items, posts, perfiles, listings; acciones de moderación. |
+| `moderation` | Fase 5. Reportes de usuarios sobre items, perfiles y listas (más adelante posts y listings), cola para moderación y registro en `moderation_actions`. Depende de Content, Identity, Configuration y Collection (solo sus APIs públicas). |
 | `billing` | Integración con Stripe: Billing para Premium (Fase 14) y Connect para Marketplace v2 ([ADR-011](08-registro-decisiones.md#adr-011)). |
 | `shared` | Tipos comunes (ids, paginación, errores, i18n). Sin lógica de negocio. |

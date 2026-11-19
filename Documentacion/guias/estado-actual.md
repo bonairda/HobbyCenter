@@ -2,7 +2,7 @@
 
 > Punto de retorno para continuar el trabajo. Actualizar al cerrar cada fase.
 
-**Fecha:** 2026-11-19 · **Última fase implementada: Fase 4 · Content Engine**
+**Fecha:** 2026-11-19 · **Última fase implementada: Fase 5 · Colección, Wishlist, Tracking y Listas**
 
 ## Fases
 
@@ -12,23 +12,21 @@
 | 1 · Infraestructura y esqueleto | ✅ en `main` | PR #1 |
 | 2 · Identidad y Entitlements | ✅ en `main` | PR #2 |
 | 3 · Configuración, Navegación y Admin | ✅ en `main` | PR #3 |
-| 4 · Content Engine | ✅ implementada · **PR pendiente de fusionar** | rama `fase-4-content` |
-| 5 · Colección, Wishlist, Tracking y Listas | ⬜ **siguiente** | — |
+| 4 · Content Engine | ✅ en `main` | PR #4 |
+| 5 · Colección, Wishlist, Tracking y Listas | ✅ implementada · **PR pendiente de fusionar** | rama `fase-5-collection` |
+| 6 · Dashboard | ⬜ **siguiente** | — |
 
 Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo en [07](../07-plan-por-fases.md).
 
 ## Para retomar
 
-1. Fusionar el PR de la Fase 4 cuando su CI esté en verde.
-2. `git checkout main && git pull` y crear la rama `fase-5-collection`.
+1. Fusionar el PR de la Fase 5 cuando su CI esté en verde.
+2. `git checkout main && git pull` y crear la rama `fase-6-dashboard`.
 3. Levantar el entorno con la [guía de arranque](01-arranque-local.md).
-4. Empezar la **Fase 5 · Colección, Wishlist, Tracking y Listas** ([plan](../07-plan-por-fases.md)):
-   - Tablas `user_hobbies`, `user_items`, `user_lists` (modelo en [04](../04-modelo-datos.md#collection)).
-   - Estados de tracking configurables por tipo de contenido en `hobby_modules.config` (módulo `TRACKING`).
-   - Marcar los módulos `COLLECTION`, `WISHLIST`, `TRACKING`, `LISTS` como `available` en la migración de la fase y añadir sus entradas de menú HOBBY.
-   - Content necesitará una API pública de lectura (`ItemCatalog`: existe / resumen de un item) para Collection; escuchar `ItemMerged` para mover las relaciones al item canónico.
-   - Acciones en el detalle de item (añadir a colección, wishlist, estado de tracking, lista); límite `collection.max_items`.
-   - Perfil público con colección/wishlist/listas según privacidad, onboarding, reportes básicos y export CSV.
+4. Empezar la **Fase 6 · Dashboard** ([plan](../07-plan-por-fases.md)):
+   - Tablas `dashboards`, `dashboard_widgets`, `dashboard_templates` ([04](../04-modelo-datos.md#dashboard)); `widget_definitions` y `themes` ya existen (V5) y aquí se gestionan desde admin.
+   - Widgets iniciales con los datos de Collection: resumen de colección (`/me/items/stats`), jugando ahora (estado en curso), wishlist top (prioridad), últimos añadidos, estadísticas simples.
+   - Editor drag & drop (Angular CDK, ya usado en el tablero de seguimiento), dashboard por defecto en `/home` (sustituye al inicio actual con «Mis hobbies»), dashboards públicos con la misma regla de privacidad ([ADR-038](../08-registro-decisiones.md#adr-038)), plantillas (`dashboard.share_template`), límite `dashboard.max_dashboards`.
 
 ## Decisiones pendientes
 
@@ -38,21 +36,20 @@ Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo e
 | P8 | Proveedor S3 de producción | Fase 7 |
 | P6b | Features y límites de PREMIUM / PREMIUM_PLUS | Fase 14 |
 
-La estrategia de migración de items al cambiar el schema quedó decidida en la Fase 4 ([ADR-033](../08-registro-decisiones.md#adr-033)).
-
 ## Deuda conocida
 
 - Sin pruebas E2E de navegador automatizadas (Playwright).
 - Textos legales en borrador (revisión legal antes de la beta).
-- `confirm()` nativos en el panel de admin → diálogos de Material.
-- Gestión de widgets y temas → Fase 6.
+- `confirm()` / `prompt()` nativos → diálogos de Material.
 - Plantillas de email en código.
 - Caché y rate limiting en memoria (válidos con una sola instancia).
 - Content: reindexar la búsqueda al cambiar atributos `searchable`; facetas; filtros del catálogo en la URL; pantalla de relaciones; avisar al autor de la revisión (Fases 8-9).
 - Files: miniaturas, ficheros huérfanos, límite de subidas por usuario.
+- Collection: tablero limitado a 100 items; colección y listas fuera de la exportación de datos personales y de la anonimización; `custom_attributes` y fechas de seguimiento sin UI.
+- Moderation: acciones sobre el objetivo (ocultar, avisar, suspender) desde el reporte; reportar usuarios desde la UI.
 
 ## Entorno local de referencia
 
 - Node 24.22.3 (nvm), JDK 21 Temurin, Docker Desktop.
-- Cuentas de prueba: [`infra/local-test-accounts.md`](../../infra/local-test-accounts.md) (admin y ana ya registradas en la BD local).
-- La BD local tiene el hobby de prueba «Juegos de mesa» (tipo `GAME`, schema v3 con jugadores, mecánicas y diseñador) y el item publicado «Spirit Island», creados al verificar las Fases 3 y 4.
+- Cuentas de prueba: [`infra/local-test-accounts.md`](../../infra/local-test-accounts.md) (admin y ana registradas en la BD local).
+- BD local: hobby «Juegos de mesa» (tipo `GAME` con seguimiento, módulos Colección/Wishlist/Seguimiento/Listas activos, schema v3), items «Spirit Island» y «Catan»; ana sigue el hobby, tiene Spirit Island en colección (en curso), Catan en wishlist, la lista pública «Mis favoritos» y un reporte abierto sobre Catan.

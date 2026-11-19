@@ -8,13 +8,16 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { deleteItem, getItem, getPublishedSchema, publishItem, rejectItem } from '../../api/functions';
+import { deleteItem, getActiveHobby, getItem, getPublishedSchema, publishItem, rejectItem } from '../../api/functions';
 import { AttributeView } from '../../api/models/attribute-view';
 import { ItemDetailView } from '../../api/models/item-detail-view';
 import { LanguageService } from '../../core/i18n/language.service';
 import { problemKey } from '../../core/errors/problem';
 import { formatAttribute } from '../../shared/attribute-value';
 import { ItemCard } from '../../shared/item-card';
+import { ReportButton } from '../../shared/report-button';
+import { ItemActions } from './item-actions';
+import { HobbyDetailView } from '../../api/models/hobby-detail-view';
 
 interface AttributeRow {
   key: string;
@@ -35,6 +38,8 @@ interface AttributeRow {
     MatInputModule,
     TranslocoDirective,
     ItemCard,
+    ItemActions,
+    ReportButton,
   ],
   template: `
     <ng-container *transloco="let t">
@@ -81,6 +86,16 @@ interface AttributeRow {
                   <mat-chip>#{{ tag.name || tag.slug }}</mat-chip>
                 }
               </mat-chip-set>
+            }
+            @if (i.status === 'PUBLISHED' && hobbyInfo(); as h) {
+              @let ct = contentTypeOf(h, i.contentType);
+              <hc-item-actions
+                [itemId]="i.id"
+                [hobby]="i.hobby"
+                [modules]="h.hobby.modules"
+                [collectible]="ct?.collectible ?? true"
+                [trackable]="ct?.trackable ?? false"
+              />
             }
             @if (i.description) {
               <p class="description">{{ i.description }}</p>
@@ -140,6 +155,9 @@ interface AttributeRow {
           </div>
         }
 
+        @if (i.status === 'PUBLISHED') {
+          <div class="report"><hc-report-button targetType="ITEM" [targetId]="i.id" /></div>
+        }
         @if (i.canEdit && i.status !== 'PUBLISHED') {
           <button class="withdraw" mat-button (click)="remove()"><mat-icon>delete</mat-icon>{{ t('item.withdraw') }}</button>
         }
@@ -266,6 +284,9 @@ interface AttributeRow {
       color: var(--mat-sys-on-surface-variant);
       margin-bottom: 4px;
     }
+    .report {
+      margin-top: 32px;
+    }
     .withdraw {
       margin-top: 32px;
       color: var(--mat-sys-error);
@@ -283,6 +304,7 @@ export class ItemDetail {
   readonly id = input.required<string>();
 
   protected readonly item = signal<ItemDetailView | null>(null);
+  protected readonly hobbyInfo = signal<HobbyDetailView | null>(null);
   protected readonly schema = signal<AttributeView[]>([]);
   protected readonly notFound = signal(false);
   protected readonly selectedImage = signal<string | null>(null);
@@ -334,12 +356,20 @@ export class ItemDetail {
           return;
         }
         this.item.set(item);
+        this.api
+          .invoke(getActiveHobby, { slug: item.hobby })
+          .then((h) => this.hobbyInfo.set(h))
+          .catch(() => this.hobbyInfo.set(null));
         return this.api
           .invoke(getPublishedSchema, { slug: item.hobby, code: item.contentType })
           .then((s) => this.schema.set(s.attributes))
           .catch(() => this.schema.set([]));
       })
       .catch(() => this.notFound.set(true));
+  }
+
+  protected contentTypeOf(h: HobbyDetailView, code: string) {
+    return h.contentTypes.find((c) => c.code === code);
   }
 
   protected publish(): void {

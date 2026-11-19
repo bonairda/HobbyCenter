@@ -122,24 +122,35 @@ Widgets y temas (`/widgets`, `/admin/widget-definitions`, `/admin/themes`) pasan
 
 Otros errores: 400 `hobby-required`, `type-required`, `attribute-not-filterable`, `invalid-filter`, `invalid-sort`, `unknown-category`, `unknown-tag`, `invalid-file`; 422 `invalid-status`, `type-not-published`.
 
-## Collection <a id="collection"></a> — Fase 5
+## Collection <a id="collection"></a> — Fase 5 ✅
 
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
-| GET/PUT/DELETE | `/me/hobbies` · `/me/hobbies/{slug}` | 🔐 | Hobbies que sigo |
-| GET | `/me/items?hobby=&inCollection=&inWishlist=&status=&q=` | 🔐 | Mis items |
-| PUT | `/me/items/{itemId}` | 🔐 ⭐ `collection.max_items` | Crear/actualizar relación (upsert) |
-| PATCH | `/me/items/{itemId}` | 🔐 | Cambios parciales (p.ej. estado tracking) |
+| GET | `/me/hobbies` · PUT/DELETE `/me/hobbies/{slug}` | 🔐 | Hobbies que sigo / seguir / dejar de seguir |
+| GET | `/hobbies/{slug}/tracking-states` | 🔓 | Estados de seguimiento del hobby `[{code, label}]` |
+| GET | `/me/items?hobby=&inCollection=&inWishlist=&status=&q=&sort=&page=&size=` | 🔐 | Mis items. `status`: código o `ANY` (con seguimiento). `sort`: `updated` (defecto), `added`, `title`, `priority`, `rating` |
+| GET | `/me/items/stats?hobby=` | 🔐 | `{collectionCount, totalQuantity, wishlistCount, trackedCount, values[{currency, amountCents}], byStatus}` |
+| GET | `/me/items/export?hobby=` | 🔐 ⭐ `collection.export_csv` | CSV UTF-8 con BOM separado por comas; las celdas que empiezan por `= + - @` se neutralizan (inyección de fórmulas) |
+| GET | `/me/items/{itemId}` | 🔐 | Mi relación con el item (`exists: false` si no hay) |
+| PUT | `/me/items/{itemId}` | 🔐 ⭐ `collection.max_items` | Estado completo (upsert). Vacío → se borra. 422 `module-disabled`, `item-not-published`; 400 `invalid-tracking-status`; `If-Match` opcional |
+| PATCH | `/me/items/{itemId}` | 🔐 | Solo los campos presentes (`trackingStatus: ""` lo quita) |
 | DELETE | `/me/items/{itemId}` | 🔐 | Quitar relación |
-| GET | `/me/items/stats?hobby=` | 🔐 | Totales, valor, por estado |
-| GET | `/users/{username}/collection?hobby=` | 🔓 | Colección pública |
-| GET | `/users/{username}/wishlist?hobby=` | 🔓 | Wishlist pública |
-| GET/POST | `/me/lists` | 🔐 ⭐ `lists.max_lists` | Mis listas |
-| GET/PATCH/DELETE | `/me/lists/{id}` | 🔐 | Lista |
-| PUT/DELETE | `/me/lists/{id}/items/{itemId}` | 🔐 | Añadir/quitar |
-| PUT | `/me/lists/{id}/order` | 🔐 | Reordenar |
-| GET | `/lists/{id}` | 🔓 si pública | Lista pública |
-| POST | `/reports` | 🔐 | Reportar contenido |
+| GET | `/users/{username}/collection?hobby=` · `/users/{username}/wishlist?hobby=` | 🔓 | Sin precios ni notas; 403 `private-content` si el perfil o la sección son privados ([ADR-038](08-registro-decisiones.md#adr-038)) |
+| GET | `/users/{username}/lists` | 🔓 | Listas públicas (todas si es la propia) |
+| GET | `/me/lists?itemId=` | 🔐 | Mis listas (`containsItem` si se pasa `itemId`) |
+| POST | `/me/lists` | 🔐 ⭐ `lists.max_lists` | `{name, description, visibility, ranked, hobby?}` |
+| PATCH/DELETE | `/me/lists/{id}` | 🔐 dueño | Editar / borrar |
+| PUT/DELETE | `/me/lists/{id}/items/{itemId}` | 🔐 dueño ⭐ `lists.max_items_per_list` | Añadir (al final; `{note?}`) / quitar. 422 `wrong-hobby` |
+| PUT | `/me/lists/{id}/order` | 🔐 dueño | `{itemIds}`: esos primero, en ese orden |
+| GET | `/lists/{id}` | 🔓 si pública · dueño | Lista con sus items (404 si privada) |
+
+## Moderation <a id="moderation"></a> — Fase 5 ✅
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| POST | `/reports` | 🔐 | `{targetType: ITEM\|USER\|LIST, targetId, reason, details?}`. 409 `already-reported` si ya hay uno abierto; 422 `cannot-report-self` |
+| GET | `/admin/reports?status=` | 🛡️ `moderation.report.manage` | Por defecto abiertos, los más antiguos primero; incluye etiqueta del objetivo (título, usuario, lista) y hobby del item |
+| POST | `/admin/reports/{id}/resolve` · `/dismiss` | 🛡️ `moderation.report.manage` | `{resolution?}`. 422 `report-closed` |
 
 ## Dashboard <a id="dashboard"></a> — Fase 6
 

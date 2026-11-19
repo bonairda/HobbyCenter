@@ -1,6 +1,6 @@
 # Documentación de HobbyCenter
 
-**Estado:** Fase 4 implementada (PR pendiente de fusionar). Siguiente: Fase 5 · Colección, Wishlist, Tracking y Listas. Ver [estado actual](guias/estado-actual.md).
+**Estado:** Fase 5 implementada (PR pendiente de fusionar). Siguiente: Fase 6 · Dashboard. Ver [estado actual](guias/estado-actual.md).
 
 ## Guías
 

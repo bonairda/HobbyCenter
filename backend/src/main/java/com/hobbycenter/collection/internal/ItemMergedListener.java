@@ -1,0 +1,46 @@
+package com.hobbycenter.collection.internal;
+
+import java.time.Clock;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.modulith.events.ApplicationModuleListener;
+import org.springframework.stereotype.Component;
+
+import com.hobbycenter.content.ContentEvents.ItemMerged;
+
+/**
+ * Al fusionar un item duplicado, las relaciones y entradas de listas pasan al item
+ * canónico. Si el usuario ya tenía el canónico, se combinan.
+ */
+@Component
+class ItemMergedListener {
+
+	private final UserItemRepository userItems;
+
+	private final JdbcClient jdbc;
+
+	private final Clock clock;
+
+	ItemMergedListener(UserItemRepository userItems, JdbcClient jdbc, Clock clock) {
+		this.userItems = userItems;
+		this.jdbc = jdbc;
+		this.clock = clock;
+	}
+
+	@ApplicationModuleListener
+	void on(ItemMerged e) {
+		for (UserItem source : userItems.findByItem(e.itemId())) {
+			userItems.find(source.getUserId(), e.targetItemId()).ifPresentOrElse(target -> {
+				target.absorb(source);
+				source.markDeleted(clock.instant());
+			}, () -> source.moveTo(e.targetItemId()));
+		}
+		jdbc.sql("""
+				INSERT INTO user_list_items (list_id, item_id, position, note, added_at)
+				SELECT list_id, :target, position, note, added_at FROM user_list_items WHERE item_id = :source
+				ON CONFLICT DO NOTHING
+				""").param("target", e.targetItemId()).param("source", e.itemId()).update();
+		jdbc.sql("DELETE FROM user_list_items WHERE item_id = :source").param("source", e.itemId()).update();
+	}
+
+}

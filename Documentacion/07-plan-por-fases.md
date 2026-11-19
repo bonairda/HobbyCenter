@@ -14,7 +14,7 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 | 2 | Identidad y Entitlements | ✅ | |
 | 3 | Configuración, Navegación y Admin | ✅ | |
 | 4 | Content Engine | ✅ | |
-| 5 | Colección, Wishlist, Tracking y Listas | ⬜ | |
+| 5 | Colección, Wishlist, Tracking y Listas | ✅ | |
 | 6 | Dashboard | ⬜ | |
 | 7 | Hobby piloto: Gaming + IGDB | ⬜ | **MVP · beta cerrada** |
 | 8 | Social + notificaciones in-app | ⬜ | |
@@ -73,7 +73,7 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 
 **Aceptación:** un item propuesto pasa por revisión, se publica y se encuentra por título y por filtro de atributo.
 
-## Fase 5 · Colección, Wishlist, Tracking y Listas
+## Fase 5 · Colección, Wishlist, Tracking y Listas ✅
 - `user_hobbies`, `user_items`, `user_lists`; estados de tracking configurables por hobby_module.
 - Perfil público con colección/wishlist/listas según privacidad; onboarding.
 - Reportes y acciones de moderación básicas.

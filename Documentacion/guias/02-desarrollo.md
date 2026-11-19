@@ -18,7 +18,7 @@ infra/          docker-compose local y cuentas de prueba
 Documentacion/  diseño, ADRs, plan, bitácora y estas guías
 ```
 
-Módulos del backend hoy: `shared`, `system`, `identity`, `entitlements`, `notification`, `audit`, `configuration`, `navigation`, `files`, `content`. Un módulo no accede a las tablas ni a las clases internas de otro: solo a su API pública (paquete raíz) o a sus eventos. `ModularityTests` lo comprueba.
+Módulos del backend hoy: `shared`, `system`, `identity`, `entitlements`, `notification`, `audit`, `configuration`, `navigation`, `files`, `content`, `collection`, `moderation`. Un módulo no accede a las tablas ni a las clases internas de otro: solo a su API pública (paquete raíz) o a sus eventos. `ModularityTests` lo comprueba.
 
 ## Tests
 
