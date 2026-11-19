@@ -5,7 +5,8 @@
 - **La documentación debe mantenerse siempre actualizada**, en el mismo commit que el cambio:
   - Decisión nueva o modificada → ADR en `Documentacion/08-registro-decisiones.md`.
   - Tablas → `04-modelo-datos.md`; endpoints → `05-api-rest.md`; rutas/pantallas → `06-navegacion-y-pantallas.md`; dominios → `03-dominios-ddd.md`.
-  - Al empezar o cerrar una fase: estado en `07-plan-por-fases.md` y entrada en `09-bitacora-fases.md` (hecho, cambios decididos, desviaciones, deuda).
+  - Al empezar o cerrar una fase: estado en `07-plan-por-fases.md`, entrada en `09-bitacora-fases.md` (hecho, cambios decididos, desviaciones, deuda) y `Documentacion/guias/estado-actual.md`.
+- Para retomar el trabajo, leer primero `Documentacion/guias/estado-actual.md`.
 - `Documentacion/HobbyHub_Arquitectura_Empresarial_v3.docx.txt` es histórico: no editar.
 - Arquitectura: monolito modular Spring Modulith; un módulo no accede a tablas/repositorios de otro (ver `02-arquitectura.md`).
 - Gating de funcionalidades solo por entitlements, nunca comprobando el plan (ADR-006).

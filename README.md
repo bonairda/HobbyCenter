@@ -2,7 +2,9 @@
 
 Plataforma extensible para gestionar hobbies, colecciones y comunidades (Gaming, Anime, Manga, TCG, LEGO, Warhammer, Libros, Series, Películas…). Los hobbies, tipos de contenido, atributos, módulos y menús se configuran desde administración, sin cambios de código.
 
-**Estado:** Fase 3 (configuración, navegación y admin) terminada. Siguiente: Fase 4 · Content Engine.
+**Estado:** Fase 3 (configuración, navegación y admin) terminada. Siguiente: Fase 4 · Content Engine. Ver [estado actual](Documentacion/guias/estado-actual.md).
+
+Guías: [arranque local](Documentacion/guias/01-arranque-local.md) · [desarrollo](Documentacion/guias/02-desarrollo.md).
 
 ## Stack
 

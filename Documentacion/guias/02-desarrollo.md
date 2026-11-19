@@ -1,0 +1,68 @@
+# Guía · Desarrollo
+
+Cómo trabajar en el proyecto: estructura, tests, flujo de ramas y reglas de documentación.
+
+## Estructura
+
+```
+backend/        Spring Boot 4.1 (Java 21, Maven) — monolito modular (Spring Modulith)
+  src/main/java/com/hobbycenter/<módulo>/   un paquete por bounded context
+  src/main/resources/db/migration/          migraciones Flyway V<n>__<modulo>_<desc>.sql
+frontend/       Angular 22 PWA (Node 24)
+  src/app/api/       cliente generado desde OpenAPI (no editar a mano)
+  src/app/core/      sesión, interceptores, guards, idioma, tema, navegación
+  src/app/shared/    componentes reutilizables (hc-i18n-input, hc-attribute-form)
+  src/app/pages/     pantallas
+  public/i18n/       traducciones es / en
+infra/          docker-compose local y cuentas de prueba
+Documentacion/  diseño, ADRs, plan, bitácora y estas guías
+```
+
+Módulos del backend hoy: `shared`, `system`, `identity`, `entitlements`, `notification`, `audit`, `configuration`, `navigation`. Un módulo no accede a las tablas ni a las clases internas de otro: solo a su API pública (paquete raíz) o a sus eventos. `ModularityTests` lo comprueba.
+
+## Tests
+
+| Qué | Comando | Notas |
+|---|---|---|
+| Backend completo | `cd backend && ./mvnw verify` | Necesita Docker (Testcontainers arranca un PostgreSQL propio) |
+| Una clase del backend | `./mvnw test -Dtest=ConfigurationFlowTests` | |
+| Frontend | `cd frontend && npm run test:ci` | Vitest |
+| Build del frontend | `cd frontend && npm run build` | |
+
+Utilidades de test del backend: anotación `@IntegrationTest` (contexto completo + PostgreSQL + buzón de email en memoria) y `AuthTestSupport` (registrar, verificar, iniciar sesión, admin de pruebas).
+
+## Cambios en la API
+
+1. Cambia el controller (el **nombre del método** es el `operationId`: único y descriptivo).
+2. Arranca el backend y regenera el cliente: `cd frontend && npm run api:generate`.
+3. Haz commit del cliente generado junto con el cambio.
+
+## Cambios en la base de datos
+
+Nunca se modifica una migración ya fusionada en `main`: se añade una nueva `V<n+1>__...sql`. Las entradas de menú, permisos y datos semilla de cada fase van en su migración.
+
+## Flujo de trabajo
+
+1. Rama por fase o tarea desde `main`: `fase-N-nombre`.
+2. Commits con mensaje descriptivo en español.
+3. PR a `main`; la CI (GitHub Actions) ejecuta los tests de backend y frontend.
+4. Fusionar con la CI en verde.
+
+## Documentación (obligatoria en cada cambio)
+
+| Si cambias… | Actualiza |
+|---|---|
+| Una decisión | ADR en `08-registro-decisiones.md` |
+| Tablas | `04-modelo-datos.md` |
+| Endpoints | `05-api-rest.md` |
+| Rutas o pantallas | `06-navegacion-y-pantallas.md` |
+| Dominios / módulos | `03-dominios-ddd.md` |
+| Inicio o cierre de fase | estado en `07-plan-por-fases.md`, entrada en `09-bitacora-fases.md` y [`estado-actual.md`](estado-actual.md) |
+
+## Convenciones que conviene recordar
+
+- Textos configurables en BD: campos `*_i18n` `{"es","en"}`; `es` obligatorio. La API pública los resuelve con `Accept-Language`.
+- Gating de funciones solo por entitlements (`@RequiresFeature`, `EntitlementService`), nunca comprobando el plan.
+- Errores de la API: Problem Details con `type` corto (`.../problems/<código>`); el frontend los traduce en `errors.<código>`.
+- JPQL: no usar `:param is null`; usar `Specification`.
+- Hibernate JSON: records y mapas sí; listas de records, como texto JSON.

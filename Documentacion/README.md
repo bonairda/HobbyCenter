@@ -1,5 +1,17 @@
 # Documentación de HobbyCenter
 
+**Estado:** Fase 3 implementada (PR #3 pendiente de fusionar). Siguiente: Fase 4 · Content Engine. Ver [estado actual](guias/estado-actual.md).
+
+## Guías
+
+| Guía | Contenido |
+|---|---|
+| [Arranque local](guias/01-arranque-local.md) | Requisitos, levantar infraestructura, backend y frontend, primer uso y problemas frecuentes |
+| [Desarrollo](guias/02-desarrollo.md) | Estructura, tests, cambios de API y BD, flujo de ramas y reglas de documentación |
+| [Estado actual](guias/estado-actual.md) | Hasta dónde llega lo implementado y cómo retomar |
+
+## Diseño
+
 | Documento | Contenido |
 |---|---|
 | [00 · Visión y alcance](00-vision-y-alcance.md) | Qué es HobbyCenter, principios, usuarios, alcance del MVP, glosario |
