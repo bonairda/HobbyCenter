@@ -15,7 +15,7 @@
 - **Idioma**: cabecera `Accept-Language`; los campos `*_i18n` se resuelven al idioma pedido (con fallback `es`). Admin recibe el objeto i18n completo.
 - **Errores**: RFC 9457 Problem Details.
   ```json
-  { "type": "https://hobbyhub.app/problems/validation", "title": "Validation failed",
+  { "type": "https://hobbycenter.app/problems/validation", "title": "Validation failed",
     "status": 400, "detail": "...", "instance": "/api/v1/items", "traceId": "...",
     "errors": [ { "field": "attributes.platform", "code": "REQUIRED" } ] }
   ```

@@ -8,19 +8,21 @@
 | Base de datos | PostgreSQL 16 (JSONB, FTS, `pg_trgm`), migraciones con Flyway |
 | Caché / rate limiting | Redis (a partir de la fase que lo necesite; Bucket4j para rate limiting) |
 | Ficheros | Almacenamiento compatible S3 (MinIO en local) |
-| Frontend | Angular (última LTS) standalone components, Angular Material + CDK, signals, PWA (`@angular/service-worker`), i18n `es`/`en` |
+| Frontend | Angular (última LTS) standalone components, Angular Material 3 + CDK ([ADR-015](08-registro-decisiones.md#adr-015)), signals, PWA (`@angular/service-worker`), i18n `es`/`en` |
 | Móvil | Capacitor sobre la misma app Angular, Firebase Cloud Messaging |
 | Documentación API | springdoc-openapi (OpenAPI 3) — el contrato se publica en `/v3/api-docs` |
 | Build | Maven (backend), npm + Angular CLI (frontend) |
 | Tests | JUnit 5, Mockito, Testcontainers (PostgreSQL), Spring Modulith tests; Jest/Vitest + Playwright en frontend |
 | CI | GitHub Actions |
 | Entorno local | Docker Compose (PostgreSQL, MinIO, Mailpit, Redis) |
+| Email | Resend en staging/prod, Mailpit en local ([ADR-013](08-registro-decisiones.md#adr-013)) |
+| Pagos | Stripe (Billing; Connect en Marketplace v2) ([ADR-011](08-registro-decisiones.md#adr-011)) |
 
 ## Estilo: monolito modular
 
 Un único desplegable Spring Boot. Cada bounded context ([03](03-dominios-ddd.md)) es un **módulo de Spring Modulith**:
 
-- Paquete raíz `com.hobbyhub.<modulo>`; solo el paquete raíz del módulo (y `api/`) es público. Todo lo demás es `internal`.
+- Paquete raíz `com.hobbycenter.<modulo>`; solo el paquete raíz del módulo (y `api/`) es público. Todo lo demás es `internal`.
 - Un módulo **no** accede a repositorios ni entidades de otro. Comunicación:
   - **Síncrona**: interfaz pública del módulo (p.ej. `EntitlementService.check(userId, feature)`).
   - **Asíncrona**: eventos de dominio (`ApplicationEventPublisher` + `@ApplicationModuleListener`), con *event publication registry* de Modulith para entrega fiable.
@@ -32,7 +34,7 @@ Esto permite extraer un módulo a microservicio más adelante sin reescribir el 
 ### Estructura de un módulo
 
 ```
-com.hobbyhub.collection
+com.hobbycenter.collection
 ├── CollectionApi.java            // fachada pública (interfaz)
 ├── events/                       // eventos publicados por el módulo (públicos)
 ├── web/                          // controllers REST + DTOs
@@ -79,5 +81,5 @@ com.hobbyhub.collection
 |---------|-----------|-----------------|
 | local | Desarrollo | Docker Compose |
 | test (CI) | Tests automáticos | Testcontainers en GitHub Actions |
-| staging | Pruebas previas a release | **Pendiente** de elegir proveedor |
-| prod | Producción | **Pendiente** de elegir proveedor |
+| staging | Pruebas previas a release | **Pendiente** (P1, antes de Fase 7) |
+| prod | Producción | **Pendiente** (P1, antes de Fase 7) |

@@ -51,7 +51,7 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 - Tablas Identity + Entitlements + `audit_logs` ([04](04-modelo-datos.md#identity)).
 - Registro, verificación de email (Mailpit en local), login, refresh rotativo, logout, reset de contraseña, rate limiting en auth.
 - Perfil, ajustes, cambio de contraseña, export y borrado RGPD (versión mínima).
-- RBAC con seed de roles/permisos; motor de entitlements con plan FREE y features iniciales.
+- RBAC con seed de roles/permisos; motor de entitlements con plan FREE y los límites de [ADR-014](08-registro-decisiones.md#adr-014) (PREMIUM y PREMIUM_PLUS inactivos).
 - Frontend: pantallas de auth, ajustes, guards (`auth`, `permission`, `entitlement`), interceptor de refresh.
 - Admin: listado de usuarios, cambio de rol y estado.
 
@@ -91,6 +91,7 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 - Configuración seed de Gaming: content types `GAME`, `DLC`, `PLATFORM`; atributos (plataformas, géneros, desarrolladora, editora, fecha, PEGI, modos); estados de tracking `PLAYING, COMPLETED, BACKLOG, DROPPED, ON_HOLD`.
 - Módulo `integration` con conector IGDB (Twitch OAuth client credentials): import bajo demanda y sincronización incremental, `external_references`.
 - Pulido de UX, rendimiento, accesibilidad básica (WCAG AA), textos legales, despliegue en staging.
+- Antes de staging: decidir hosting (P1) y S3 de producción (P8); comprar dominio de HobbyCenter y verificarlo en Resend (SPF, DKIM, DMARC).
 
 **Aceptación:** beta cerrada con usuarios reales gestionando su biblioteca de juegos.
 
@@ -121,10 +122,10 @@ Por orden propuesto (cada uno = configuración + integración):
 **Aceptación:** cada hobby se añade **sin cambios de esquema** de BD; si alguno los requiere, se documenta como deuda del modelo.
 
 ## Fase 14 · Premium y pagos
-Planes PREMIUM / PREMIUM_PLUS con features concretas, checkout y webhooks del proveedor de pago (**pendiente**: propuesta Stripe Billing), gestión de suscripción, facturación.
+Planes PREMIUM / PREMIUM_PLUS con features concretas, Stripe Checkout, Customer Portal y webhooks ([ADR-011](08-registro-decisiones.md#adr-011)); antes de empezar, definir PREMIUM/PREMIUM_PLUS con datos de la beta (P6b), gestión de suscripción, facturación.
 
 ## Fase 15 · Marketplace
-Listings desde la colección, ofertas y contraofertas, transacciones con estados, feedback/reputación, reportes. **Pendiente** modelo de pago (propuesta: Stripe Connect con escrow) vs. trato directo sin pagos en plataforma para una primera versión.
+Listings desde la colección, ofertas y contraofertas, transacciones con estados, feedback/reputación, reportes. **v1 sin pagos en plataforma**: los usuarios acuerdan pago y envío; la plataforma registra el acuerdo y el feedback ([ADR-011](08-registro-decisiones.md#adr-011)). Stripe Connect (pago con comisión y retención hasta la entrega) queda para una v2.
 
 ## Fase 16 · Móvil nativo
 Capacitor (Android primero), FCM, deep links, cámara, publicación en Google Play.

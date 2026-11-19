@@ -52,7 +52,9 @@ Leyenda de fase: **[F2]** = se crea en la Fase 2 del [plan](07-plan-por-fases.md
 
 **plan_features** [F2] — PK (`plan_id`, `feature_id`), `enabled bool`, `limit_value bigint null` (null = ilimitado).
 
-**user_subscriptions** [F2] *[A]* — `id`, `user_id FK`, `plan_id FK`, `status` (`ACTIVE, CANCELLED, EXPIRED, PAST_DUE`), `started_at`, `ends_at`, `provider` / `provider_subscription_id` (null hasta Premium). Único parcial: un `ACTIVE` por usuario.
+**user_subscriptions** [F2] *[A]* — `id`, `user_id FK`, `plan_id FK`, `status` (`ACTIVE, CANCELLED, EXPIRED, PAST_DUE`), `started_at`, `ends_at`, `provider` (`STRIPE`) / `provider_subscription_id` / `provider_customer_id` (null hasta Premium). Único parcial: un `ACTIVE` por usuario.
+
+> Seed inicial: plan FREE activo con los límites de [ADR-014](08-registro-decisiones.md#adr-014); PREMIUM y PREMIUM_PLUS creados con `active = false`.
 
 **user_entitlements** [F2] — `id`, `user_id FK`, `feature_id FK`, `enabled`, `limit_value`, `source` (`PLAN, GRANT, PROMOTION`), `valid_from`, `valid_until`. Proyección recalculada al cambiar plan o concesiones.
 
@@ -188,7 +190,7 @@ Leyenda de fase: **[F2]** = se crea en la Fase 2 del [plan](07-plan-por-fases.md
 
 **marketplace_listings** [F15] *[A][D][V]* — `seller_id`, `user_item_id FK`, `item_id FK`, `type` (`SALE, TRADE, SALE_OR_TRADE`), `price_cents`, `currency`, `condition`, `description`, `quantity`, `shipping_options jsonb`, `location`, `status` (`DRAFT, ACTIVE, RESERVED, SOLD, CANCELLED, EXPIRED`), `expires_at`.
 **offers** [F15] *[A]* — `listing_id FK`, `buyer_id`, `amount_cents`, `offered_items jsonb` (intercambio), `message`, `status` (`PENDING, ACCEPTED, REJECTED, COUNTERED, WITHDRAWN, EXPIRED`), `parent_offer_id null`.
-**transactions** [F15] *[A][V]* — `listing_id`, `offer_id null`, `seller_id`, `buyer_id`, `amount_cents`, `fee_cents`, `currency`, `status` (`PENDING_PAYMENT, PAID, SHIPPED, COMPLETED, DISPUTED, CANCELLED, REFUNDED`), `payment_provider`, `payment_reference`, `shipped_at`, `completed_at`.
+**transactions** [F15] *[A][V]* — `listing_id`, `offer_id null`, `seller_id`, `buyer_id`, `amount_cents`, `fee_cents`, `currency`, `status` (v1: `AGREED, SHIPPED, COMPLETED, DISPUTED, CANCELLED`; v2 añade `PENDING_PAYMENT, PAID, REFUNDED`), `payment_provider`, `payment_reference` (null en v1, ver [ADR-011](08-registro-decisiones.md#adr-011)), `shipped_at`, `completed_at`.
 **marketplace_feedback** [F15] *[A]* — `transaction_id FK`, `from_user_id`, `to_user_id`, `rating smallint` (1–5), `comment`. Único (`transaction_id`, `from_user_id`).
 
 > **Renombrada** respecto a v3: `reviews` → `item_reviews` + `marketplace_feedback` ([01 · I5](01-revision-documento-v3.md)).

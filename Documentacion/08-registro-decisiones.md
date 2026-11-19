@@ -14,6 +14,11 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 | 008 | Búsqueda con PostgreSQL FTS + pg_trgm | Aceptada | 2026-11-19 |
 | 009 | Ficheros en almacenamiento compatible S3 | Aceptada | 2026-11-19 |
 | 010 | Monorepo con Angular PWA desde el inicio | Aceptada | 2026-11-19 |
+| 011 | Pagos con Stripe; Marketplace v1 sin pagos en plataforma | Aceptada | 2026-11-19 |
+| 012 | Nombre del producto: HobbyCenter | Aceptada | 2026-11-19 |
+| 013 | Email transaccional con Resend | Aceptada | 2026-11-19 |
+| 014 | Solo plan FREE (con límites generosos) hasta después de la beta | Aceptada | 2026-11-19 |
+| 015 | UI con Angular Material + CDK | Aceptada | 2026-11-19 |
 
 ---
 
@@ -60,16 +65,61 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 ### ADR-010 · Monorepo y PWA desde el inicio <a id="adr-010"></a>
 **Decisión:** `backend/`, `frontend/`, `infra/` y `Documentacion/` en el mismo repositorio. El frontend es PWA responsive desde la Fase 1; Capacitor reutiliza la misma app en la Fase 16.
 
+### ADR-011 · Pagos con Stripe; Marketplace v1 sin pagos en plataforma <a id="adr-011"></a>
+**Contexto:** Premium necesita cobro recurrente; el Marketplace con dinero en la plataforma implica custodia de fondos, KYC, disputas y fiscalidad.
+**Decisión:** Stripe Billing (Checkout + Customer Portal + webhooks) para Premium. Marketplace v1 **sin pagos en plataforma**: listings, ofertas, chat/acuerdo y feedback; el pago y el envío los acuerdan los usuarios fuera de la plataforma. Stripe Connect (pagos con comisión y retención hasta entrega) en una v2 del Marketplace.
+**Consecuencias:** `transactions` en v1 registra el acuerdo con estados `AGREED → SHIPPED → COMPLETED / CANCELLED / DISPUTED` y sin `payment_*`; las columnas de pago se usan en la v2. Es necesario un aviso claro de que la plataforma no interviene en el pago. El módulo `billing` solo integra Stripe.
+
+### ADR-012 · Nombre del producto: HobbyCenter <a id="adr-012"></a>
+**Contexto:** el documento v3 usaba "HobbyHub" y el repositorio se llama HobbyCenter.
+**Decisión:** el producto se llama **HobbyCenter**. Paquete Java raíz `com.hobbycenter`, artefacto Maven `hobbycenter`, base de datos `hobbycenter`, dominio de problemas `https://hobbycenter.app/problems/...` (dominio definitivo por comprar).
+**Consecuencias:** documentación renombrada. El documento v3 conserva su nombre original como histórico. La carpeta local de trabajo (`D:\Develop\HobbyHub`) puede renombrarse sin efecto en el repo.
+
+### ADR-013 · Email transaccional con Resend <a id="adr-013"></a>
+**Decisión:** Resend en staging/prod (API HTTP; SMTP como alternativa). Mailpit en local. El envío se abstrae tras una interfaz `EmailSender` en el módulo `notification` (y `identity` lo usa vía esa API) para poder cambiar de proveedor.
+**Consecuencias:** requiere verificar el dominio (SPF, DKIM, DMARC) antes de la Fase 7. El plan gratuito (3.000 emails/mes, 100/día) basta para la beta cerrada.
+
+### ADR-014 · Solo plan FREE hasta después de la beta <a id="adr-014"></a>
+**Contexto:** no hay datos de uso para fijar precios ni límites de pago.
+**Decisión:** la Fase 2 crea el motor de entitlements y **solo** el plan FREE con límites generosos. Se crean ya los registros `PREMIUM` y `PREMIUM_PLUS` inactivos para que el modelo esté completo. Límites iniciales de FREE:
+
+| Feature | Tipo | FREE |
+|---|---|---|
+| `collection.max_items` | LIMIT | 5.000 |
+| `lists.max_lists` | LIMIT | 10 |
+| `lists.max_items_per_list` | LIMIT | 500 |
+| `dashboard.max_dashboards` | LIMIT | 3 |
+| `dashboard.share_template` | BOOLEAN | sí |
+| `content.propose` | BOOLEAN | sí |
+| `content.max_proposals_per_day` | LIMIT | 20 |
+| `files.max_storage_mb` | LIMIT | 500 |
+| `collection.export_csv` | BOOLEAN | sí |
+| `marketplace.sell` | BOOLEAN | sí (cuando exista) |
+| `marketplace.max_active_listings` | LIMIT | 20 |
+
+**Consecuencias:** los límites se ajustan sin código (datos en `plan_features`). PREMIUM/PREMIUM_PLUS se definen con datos de la beta antes de la Fase 14 (pendiente P6b).
+
+### ADR-015 · UI con Angular Material + CDK <a id="adr-015"></a>
+**Decisión:** Angular Material (Material 3) + CDK. Tema propio de HobbyCenter definido con design tokens (colores, tipografía, forma) y un color de acento por hobby (`hobbies.color`). CDK para drag & drop (kanban de tracking, editor de schema, dashboard).
+**Consecuencias:** componentes accesibles y mantenidos por el equipo de Angular. Para la rejilla del dashboard se evaluará `gridstack` frente a CDK en la Fase 6.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>
 
 | # | Tema | Necesario antes de | Propuesta |
 |---|---|---|---|
-| P1 | Proveedor de hosting staging/prod | Fase 7 | VPS + Docker Compose, o PaaS gestionado (Railway/Fly.io/Render) |
-| P2 | Proveedor de pagos Premium | Fase 14 | Stripe Billing |
-| P3 | Pagos del marketplace: en plataforma (escrow) o trato directo | Fase 15 | Primera versión sin pagos en plataforma; Stripe Connect después |
-| P4 | Nombre final (HobbyHub vs HobbyCenter, nombre del repo) | Fase 7 (dominio, branding) | Mantener HobbyHub |
-| P5 | Proveedor de email transaccional en producción | Fase 7 | Brevo / Amazon SES / Postmark |
-| P6 | Features y límites concretos de cada plan | Fase 14 | Definir con datos de uso de la beta |
-| P7 | Librería de UI (Angular Material vs. PrimeNG vs. Tailwind + CDK) | Fase 1 | Angular Material + CDK |
+| P1 | Proveedor de hosting staging/prod | Fase 7 | VPS + Docker Compose (Hetzner/OVH + Caddy), o PaaS gestionado (Railway/Fly.io/Render). Se decide antes del despliegue en staging. |
+| P6b | Features y límites de PREMIUM / PREMIUM_PLUS | Fase 14 | Definir con datos de uso de la beta ([ADR-014](#adr-014)) |
+| P8 | Proveedor S3 de producción | Fase 7 | Depende de P1 (Hetzner Object Storage, Cloudflare R2, AWS S3) |
+
+### Resueltas
+
+| # | Tema | Resolución |
+|---|---|---|
+| P2 | Proveedor de pagos Premium | [ADR-011](#adr-011) · Stripe Billing |
+| P3 | Pagos del marketplace | [ADR-011](#adr-011) · v1 sin pagos en plataforma; Stripe Connect en v2 |
+| P4 | Nombre final | [ADR-012](#adr-012) · HobbyCenter |
+| P5 | Email transaccional | [ADR-013](#adr-013) · Resend |
+| P6 | Límites de planes | [ADR-014](#adr-014) · solo FREE generoso hasta la beta |
+| P7 | Librería de UI | [ADR-015](#adr-015) · Angular Material + CDK |

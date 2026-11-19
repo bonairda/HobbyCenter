@@ -1,8 +1,8 @@
-# Documentación de HobbyHub
+# Documentación de HobbyCenter
 
 | Documento | Contenido |
 |---|---|
-| [00 · Visión y alcance](00-vision-y-alcance.md) | Qué es HobbyHub, principios, usuarios, alcance del MVP, glosario |
+| [00 · Visión y alcance](00-vision-y-alcance.md) | Qué es HobbyCenter, principios, usuarios, alcance del MVP, glosario |
 | [01 · Revisión v3](01-revision-documento-v3.md) | Huecos e inconsistencias del documento v3 y su resolución |
 | [02 · Arquitectura](02-arquitectura.md) | Stack, monolito modular, estructura del repo, aspectos transversales |
 | [03 · Dominios DDD](03-dominios-ddd.md) | Bounded contexts, agregados, invariantes, eventos |

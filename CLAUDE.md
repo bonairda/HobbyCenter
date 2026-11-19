@@ -1,4 +1,4 @@
-# HobbyHub — instrucciones del proyecto
+# HobbyCenter — instrucciones del proyecto
 
 - Idioma del proyecto y de la documentación: **español**. Código, identificadores y nombres de tablas en inglés.
 - Diseño completo en `Documentacion/` (índice en `Documentacion/README.md`). Leerlo antes de implementar algo de una fase.

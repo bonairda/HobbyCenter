@@ -22,7 +22,7 @@ Este documento lista lo que faltaba o parecía incorrecto en la v3 y cómo se ha
 | H12 | Sin búsqueda | PostgreSQL Full Text Search + `pg_trgm` al inicio; motor dedicado solo si hace falta | [ADR-008](08-registro-decisiones.md#adr-008) |
 | H13 | Almacenamiento de ficheros (`files`) sin proveedor | Almacenamiento compatible S3 (MinIO en local) | [ADR-009](08-registro-decisiones.md#adr-009) |
 | H14 | Integraciones (`integrations`) sin fuentes concretas | IGDB (Gaming) para el piloto; AniList, Scryfall, Rebrickable, Open Library, TMDB después | [07](07-plan-por-fases.md) |
-| H15 | Pagos del marketplace y del premium sin definir | **Pendiente** (propuesta: Stripe / Stripe Connect) | [08 · Pendientes](08-registro-decisiones.md#pendientes) |
+| H15 | Pagos del marketplace y del premium sin definir | Stripe Billing para Premium; Marketplace v1 sin pagos en plataforma | [ADR-011](08-registro-decisiones.md#adr-011) |
 | H16 | No hay entidad Dashboard (solo widgets y plantillas) | Tabla `dashboards`; un usuario puede tener varios | [04](04-modelo-datos.md#dashboard) |
 | H17 | Falta membresía de comunidades | `community_members` con rol | [04](04-modelo-datos.md#community) |
 
@@ -43,5 +43,5 @@ Este documento lista lo que faltaba o parecía incorrecto en la v3 y cómo se ha
 | I11 | Navigation Domain y Configuration Domain duplican "menús" | Navigation es un contexto pequeño que **lee** Configuration + Entitlements + Permisos y compone el menú. Los menús se definen en Configuration. |
 | I12 | `settings` es un nombre genérico | `user_settings` (usuario) y `system_settings` (plataforma). |
 | I13 | Faltan `role_permissions` y la relación hobby↔contenido (`content_types` sin hobby) | Añadidas. |
-| I14 | El repositorio se llama **HobbyCenter** y el producto **HobbyHub** | Se mantiene HobbyHub como nombre de producto y de paquetes; el repo conserva su nombre. **Pendiente** confirmar nombre final. |
+| I14 | El repositorio se llama **HobbyCenter** y el producto **HobbyHub** | El producto pasa a llamarse **HobbyCenter** ([ADR-012](08-registro-decisiones.md#adr-012)). |
 | I15 | OCR e IA sin descripción | Definidos como fases exploratorias con objetivo concreto en [07](07-plan-por-fases.md). |

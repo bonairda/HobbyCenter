@@ -134,7 +134,7 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 
 - **Agregados:** `Listing` (venta / intercambio, item, condición, precio, estado), `Offer` (sobre un listing, contraoferta), `Transaction` (estados `PENDING_PAYMENT → PAID → SHIPPED → COMPLETED / DISPUTED / CANCELLED`), `MarketplaceFeedback` (reputación).
 - **Invariantes:** solo se puede publicar un listing de un `UserItem` en colección; una oferta aceptada cierra el listing; el feedback solo tras transacción completada.
-- **Pendiente:** modelo de pagos (ver [08](08-registro-decisiones.md#pendientes)).
+- **v1 sin pagos en plataforma** ([ADR-011](08-registro-decisiones.md#adr-011)): la transacción registra el acuerdo entre usuarios (`AGREED → SHIPPED → COMPLETED / CANCELLED / DISPUTED`). Pagos con Stripe Connect en v2.
 
 ## Integration <a id="integration"></a>
 **Paquete:** `integration` · **Fase:** 7 (IGDB) y siguientes
@@ -149,5 +149,5 @@ Conectores con catálogos externos. Cada conector mapea datos externos a `Item` 
 | `files` | Subida, metadatos y URLs firmadas (S3). Validación de tipo y tamaño. |
 | `audit` | `audit_logs` de acciones sensibles (login, cambios de rol, admin). Escucha eventos. |
 | `moderation` | Reportes de usuarios sobre items, posts, perfiles, listings; acciones de moderación. |
-| `billing` | Pagos (Premium y Marketplace). **Pendiente** de proveedor. |
+| `billing` | Integración con Stripe: Billing para Premium (Fase 14) y Connect para Marketplace v2 ([ADR-011](08-registro-decisiones.md#adr-011)). |
 | `shared` | Tipos comunes (ids, paginación, errores, i18n). Sin lógica de negocio. |

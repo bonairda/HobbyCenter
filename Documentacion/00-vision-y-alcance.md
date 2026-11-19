@@ -2,7 +2,7 @@
 
 ## Visión
 
-HobbyHub es una plataforma extensible para gestionar hobbies, colecciones y comunidades. **El núcleo es el usuario.** Hobbies, módulos, tipos de contenido, atributos, widgets y navegación se configuran desde administración, de modo que añadir un hobby nuevo (Gaming, Anime, Manga, TCG, LEGO, Warhammer, Libros, Series, Películas…) **no requiere cambios estructurales** ni migraciones de esquema: solo configuración.
+HobbyCenter es una plataforma extensible para gestionar hobbies, colecciones y comunidades. **El núcleo es el usuario.** Hobbies, módulos, tipos de contenido, atributos, widgets y navegación se configuran desde administración, de modo que añadir un hobby nuevo (Gaming, Anime, Manga, TCG, LEGO, Warhammer, Libros, Series, Películas…) **no requiere cambios estructurales** ni migraciones de esquema: solo configuración.
 
 ## Principios
 
