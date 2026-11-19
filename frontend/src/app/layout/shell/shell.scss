@@ -85,3 +85,25 @@
 .shell__user {
   opacity: 1 !important;
 }
+
+.shell__section {
+  padding: 16px 16px 4px;
+  font: var(--mat-sys-label-medium);
+  color: var(--mat-sys-on-surface-variant);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.shell__hobby-child {
+  padding-left: 56px !important;
+}
+
+.shell__announcement {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 24px;
+  background: var(--mat-sys-tertiary-container);
+  color: var(--mat-sys-on-tertiary-container);
+  font: var(--mat-sys-body-medium);
+}

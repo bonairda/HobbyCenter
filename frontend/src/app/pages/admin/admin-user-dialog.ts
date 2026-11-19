@@ -51,7 +51,7 @@ type EditableStatus = 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED';
         @if (error(); as code) {
           <div class="notice error" role="alert">{{ t('errors.' + code) }}</div>
         }
-        <mat-tab-group>
+        <mat-tab-group animationDuration="0ms">
           <mat-tab [label]="t('admin.users.account')">
             <div class="tab">
               @if (user.status === 'DELETED') {

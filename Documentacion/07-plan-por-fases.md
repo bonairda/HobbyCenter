@@ -12,7 +12,7 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 | 0 | Diseño y arquitectura | ✅ | |
 | 1 | Infraestructura y esqueleto | ✅ | |
 | 2 | Identidad y Entitlements | ✅ | |
-| 3 | Configuración, Navegación y Admin | ⬜ | |
+| 3 | Configuración, Navegación y Admin | ✅ | |
 | 4 | Content Engine | ⬜ | |
 | 5 | Colección, Wishlist, Tracking y Listas | ⬜ | |
 | 6 | Dashboard | ⬜ | |
@@ -57,8 +57,8 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 
 **Aceptación:** flujo completo registro→verificación→login→refresh→logout probado E2E; un endpoint protegido por entitlement devuelve 403 `entitlement-required`.
 
-## Fase 3 · Configuración, Navegación y Admin
-- CRUD de hobbies, módulos por hobby, content types, schemas versionados con atributos, categorías, tags, menús, widgets, temas, ajustes de sistema.
+## Fase 3 · Configuración, Navegación y Admin ✅
+- CRUD de hobbies, módulos por hobby, content types, schemas versionados con atributos, categorías, tags, menús y ajustes de sistema (widgets y temas: tablas creadas; gestión en Fase 6).
 - Validador de atributos dinámicos (librería interna usada luego por Content).
 - `GET /me/navigation` con composición y caché.
 - Frontend admin: gestión de hobbies y **editor de schema** con vista previa; menú dinámico en la shell; `/explore`.

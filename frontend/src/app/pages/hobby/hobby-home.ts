@@ -1,0 +1,133 @@
+import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { MatCardModule } from '@angular/material/card';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatIconModule } from '@angular/material/icon';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { Api } from '../../api/api';
+import { getActiveHobby } from '../../api/functions';
+import { HobbyDetailView } from '../../api/models/hobby-detail-view';
+import { LanguageService } from '../../core/i18n/language.service';
+
+/**
+ * Inicio de un hobby (/h/:hobby). Pantalla genérica: se pinta con la configuración
+ * del hobby, así que un hobby nuevo no necesita código. Catálogo y colección se
+ * añaden en las Fases 4 y 5.
+ */
+@Component({
+  selector: 'hc-hobby-home',
+  imports: [MatCardModule, MatChipsModule, MatIconModule, TranslocoDirective],
+  template: `
+    <ng-container *transloco="let t">
+      @if (notFound()) {
+        <h1>{{ t('notFound.title') }}</h1>
+        <p>{{ t('notFound.text') }}</p>
+      } @else if (detail(); as d) {
+        <header class="head" [style.--hobby-color]="d.hobby.color">
+          <mat-icon class="icon">{{ d.hobby.icon || 'interests' }}</mat-icon>
+          <div>
+            <h1>{{ d.hobby.name }}</h1>
+            @if (d.hobby.description) {
+              <p class="lead">{{ d.hobby.description }}</p>
+            }
+          </div>
+        </header>
+
+        <h2>{{ t('hobby.contentTypes') }}</h2>
+        <div class="grid">
+          @for (ct of d.contentTypes; track ct.code) {
+            <mat-card appearance="outlined">
+              <mat-card-content>
+                <div class="ct">
+                  <mat-icon>{{ ct.icon || 'category' }}</mat-icon>
+                  <strong>{{ ct.name }}</strong>
+                </div>
+                <p class="meta">{{ t('hobby.attributes', { count: ct.attributeCount }) }}</p>
+                <mat-chip-set>
+                  @if (ct.collectible) {
+                    <mat-chip disabled>{{ t('hobby.collectible') }}</mat-chip>
+                  }
+                  @if (ct.trackable) {
+                    <mat-chip disabled>{{ t('hobby.trackable') }}</mat-chip>
+                  }
+                </mat-chip-set>
+              </mat-card-content>
+            </mat-card>
+          }
+        </div>
+
+        @if (d.hobby.modules.length) {
+          <h2>{{ t('hobby.modules') }}</h2>
+          <mat-chip-set>
+            @for (m of d.hobby.modules; track m) {
+              <mat-chip>{{ m }}</mat-chip>
+            }
+          </mat-chip-set>
+        }
+        <p class="notice info soon">{{ t('hobby.comingSoon') }}</p>
+      }
+    </ng-container>
+  `,
+  styles: `
+    .head {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      padding-bottom: 16px;
+      border-bottom: 4px solid var(--hobby-color, var(--mat-sys-primary));
+      margin-bottom: 24px;
+    }
+    .icon {
+      font-size: 48px;
+      width: 48px;
+      height: 48px;
+      color: var(--hobby-color, var(--mat-sys-primary));
+    }
+    h1 {
+      font: var(--mat-sys-headline-medium);
+      margin: 0;
+    }
+    h2 {
+      font: var(--mat-sys-title-large);
+      margin: 24px 0 12px;
+    }
+    .lead,
+    .meta {
+      color: var(--mat-sys-on-surface-variant);
+      margin: 4px 0;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .ct {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .soon {
+      margin-top: 32px;
+    }
+  `,
+})
+export class HobbyHome {
+  private readonly api = inject(Api);
+  private readonly language = inject(LanguageService);
+  readonly hobby = input.required<string>();
+  protected readonly detail = signal<HobbyDetailView | null>(null);
+  protected readonly notFound = signal(false);
+
+  constructor() {
+    effect(() => {
+      const slug = this.hobby();
+      this.language.current();
+      untracked(() => {
+        this.notFound.set(false);
+        this.api
+          .invoke(getActiveHobby, { slug })
+          .then((d) => this.detail.set(d))
+          .catch(() => this.notFound.set(true));
+      });
+    });
+  }
+}

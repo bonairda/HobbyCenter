@@ -13,6 +13,36 @@ Plantilla:
 
 ---
 
+## Fase 3 · Configuración, Navegación y Admin — 2026-11-19
+
+**Hecho:**
+- **Migración** `V5__configuration.sql`: hobbies, módulos (catálogo con disponibilidad), módulos por hobby, tipos de contenido, schemas versionados, definiciones de atributos, categorías, tags, menús, widgets, temas y ajustes del sistema; seed del menú por defecto, ajustes (`registration.open`, `platform.announcement`) y permisos `config.*`.
+- **Módulo `configuration`**: administración completa de hobbies (activar/archivar/borrar), módulos por hobby, tipos de contenido, schemas (borrador → publicado → obsoleto, inmutables al publicar), categorías en árbol sin ciclos, tags, menús con condiciones y reordenación, ajustes del sistema; endpoints públicos con textos resueltos por `Accept-Language`; **validador de atributos dinámicos** (11 tipos) listo para Content; caché de configuración.
+- **Módulo `navigation`**: `/navigation/public` y `/me/navigation` componen el menú por audiencia, permisos, entitlements y módulos de cada hobby.
+- Identity respeta `registration.open` (403 `registration-closed`).
+- **Frontend**: menú lateral y de usuario dinámicos (sección de hobbies con su icono y color), aviso global, `/explore`, `/h/:hobby`, panel de administración con pestañas desde el menú ADMIN: hobbies (lista, alta, detalle con general / módulos / tipos / categorías / tags), **editor de schema** (atributos ordenables con arrastrar y soltar, panel de propiedades, opciones y reglas, vista previa en vivo del formulario, validación en el servidor, publicación), editor de navegación y ajustes del sistema. Componentes reutilizables `hc-i18n-input` y `hc-attribute-form` (formulario dinámico que usará Content). Cabecera `Accept-Language` en todas las llamadas.
+- **Tests**: backend 40/40 (criterio de aceptación de punta a punta, validaciones de schema, árbol de categorías, permisos, registro cerrado, composición del menú por audiencia/permiso/feature, validador con todos los tipos); frontend 8/8.
+- **Criterio de aceptación verificado en el navegador**: desde el panel se creó «Juegos de mesa», su tipo «Juego» con schema (atributo «Jugadores» entero 1-12 obligatorio), se publicó v1, se activó el hobby y apareció en Explorar, en el menú lateral y en `/h/juegos-de-mesa` sin tocar código.
+
+**Cambios de diseño decididos:** ADR-027 a ADR-031 ([08](08-registro-decisiones.md)): referencias entre módulos por código; primitivos ausentes en JSON permitidos (Jackson 3); caché de configuración con invalidación total; formato de valores de atributos; audiencia y plantillas de ruta en el menú.
+
+**Desviaciones respecto al plan:**
+- La gestión de **widgets y temas** pasa a la Fase 6 (donde se usan); en esta fase solo se crean sus tablas.
+- La caché del menú es de definiciones (global), no por usuario: la composición es barata.
+- `modules.available` se añade al modelo para poder preparar módulos antes de que existan en código.
+
+**Incidencias encontradas y corregidas durante la fase:**
+- Jackson 3 rechazaba peticiones sin campos primitivos opcionales (400 "Failed to read request") → ADR-028.
+- Hibernate trataba la lista de opciones (array de records) como binario serializable en vez de JSON → se guarda como texto JSON y se convierte en la entidad.
+- En la prueba en el navegador, con el panel oculto la animación de pestañas no terminaba y el contenido quedaba desplazado; se desactiva la animación de pestañas en administración.
+
+**Deuda / pendiente para siguientes fases:**
+- Al publicar una versión de schema no se migran items existentes (no hay items hasta la Fase 4): definir allí la estrategia (`schema_version` por item + job de migración).
+- Los confirm() nativos del panel de admin se sustituirán por diálogos de Material.
+- Edición de tags existentes (solo alta/baja) y tags globales sin UI.
+
+---
+
 ## Fase 2 · Identidad y Entitlements — 2026-11-19
 
 **Hecho:**

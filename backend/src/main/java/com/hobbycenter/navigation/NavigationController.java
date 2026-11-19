@@ -1,0 +1,169 @@
+package com.hobbycenter.navigation;
+
+import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Predicate;
+
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.hobbycenter.configuration.HobbyCatalog;
+import com.hobbycenter.configuration.HobbyCatalog.HobbySummary;
+import com.hobbycenter.configuration.MenuCatalog;
+import com.hobbycenter.configuration.MenuCatalog.MenuItemDef;
+import com.hobbycenter.entitlements.EntitlementService;
+import com.hobbycenter.entitlements.EntitlementService.EffectiveEntitlements;
+import com.hobbycenter.shared.i18n.I18n;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+
+/**
+ * Menú compuesto (Documentacion/06 · Principios de navegación). Reglas de cada
+ * entrada: visible, audiencia (ANONYMOUS / AUTHENTICATED / ALL), permiso RBAC,
+ * entitlement y, en scope HOBBY, módulo habilitado en ese hobby.
+ */
+@RestController
+@RequestMapping("/api/v1")
+class NavigationController {
+
+	private final MenuCatalog menu;
+
+	private final HobbyCatalog hobbies;
+
+	private final EntitlementService entitlements;
+
+	NavigationController(MenuCatalog menu, HobbyCatalog hobbies, EntitlementService entitlements) {
+		this.menu = menu;
+		this.hobbies = hobbies;
+		this.entitlements = entitlements;
+	}
+
+	record NavEntry(@Schema(requiredMode = REQUIRED) String id, @Schema(requiredMode = REQUIRED) String label,
+			String icon, @Schema(requiredMode = REQUIRED) String route,
+			@Schema(requiredMode = REQUIRED) List<NavEntry> children) {
+	}
+
+	record HobbyNav(@Schema(requiredMode = REQUIRED) String slug, @Schema(requiredMode = REQUIRED) String name,
+			String icon, String color, @Schema(requiredMode = REQUIRED) List<NavEntry> items) {
+	}
+
+	record NavigationView(@Schema(requiredMode = REQUIRED) List<NavEntry> main,
+			@Schema(requiredMode = REQUIRED) List<HobbyNav> hobbies, @Schema(requiredMode = REQUIRED) List<NavEntry> user,
+			@Schema(requiredMode = REQUIRED) List<NavEntry> admin) {
+	}
+
+	/** Visitante: sin permisos ni entitlements. */
+	@GetMapping("/navigation/public")
+	NavigationView publicNavigation() {
+		return compose(null);
+	}
+
+	@GetMapping("/me/navigation")
+	NavigationView myNavigation() {
+		return compose(currentViewer());
+	}
+
+	private record Viewer(String username, java.util.Set<String> authorities, EffectiveEntitlements entitlements) {
+	}
+
+	private Viewer currentViewer() {
+		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+		Jwt jwt = (Jwt) auth.getPrincipal();
+		java.util.Set<String> authorities = new java.util.HashSet<>();
+		for (GrantedAuthority a : auth.getAuthorities()) {
+			authorities.add(a.getAuthority());
+		}
+		return new Viewer(jwt.getClaimAsString("username"), authorities,
+				entitlements.effective(UUID.fromString(jwt.getSubject())));
+	}
+
+	private NavigationView compose(Viewer viewer) {
+		List<MenuItemDef> items = menu.visibleItems();
+		Predicate<MenuItemDef> allowed = def -> allowedFor(def, viewer);
+
+		List<HobbyNav> hobbyNavs = new ArrayList<>();
+		for (HobbySummary hobby : hobbies.activeHobbies()) {
+			Predicate<MenuItemDef> inHobby = def -> "HOBBY".equals(def.scope())
+					&& (def.hobbyId() == null || def.hobbyId().equals(hobby.id()))
+					&& (def.requiredModule() == null || hobby.moduleEnabled(def.requiredModule()));
+			Map<String, String> vars = Map.of(":hobby", hobby.slug());
+			hobbyNavs.add(new HobbyNav(hobby.slug(), I18n.resolve(hobby.name()), hobby.icon(), hobby.color(),
+					tree(items, inHobby.and(allowed), vars)));
+		}
+
+		Map<String, String> userVars = viewer == null || viewer.username() == null ? Map.of()
+				: Map.of(":username", viewer.username());
+		return new NavigationView(tree(items, scope("MAIN").and(allowed), userVars), hobbyNavs,
+				tree(items, scope("USER").and(allowed), userVars), tree(items, scope("ADMIN").and(allowed), userVars));
+	}
+
+	private static Predicate<MenuItemDef> scope(String scope) {
+		return def -> scope.equals(def.scope());
+	}
+
+	private static boolean allowedFor(MenuItemDef def, Viewer viewer) {
+		boolean authenticated = viewer != null;
+		if ("ANONYMOUS".equals(def.audience()) && authenticated) {
+			return false;
+		}
+		if ("AUTHENTICATED".equals(def.audience()) && !authenticated) {
+			return false;
+		}
+		if (def.requiredPermission() != null
+				&& (!authenticated || !viewer.authorities().contains(def.requiredPermission()))) {
+			return false;
+		}
+		if (def.requiredFeature() != null) {
+			if (!authenticated) {
+				return false;
+			}
+			EntitlementService.FeatureValue value = viewer.entitlements().features().get(def.requiredFeature());
+			return value != null && value.enabled();
+		}
+		return true;
+	}
+
+	/** Entradas de primer nivel con sus hijos (un solo nivel de anidación). */
+	private static List<NavEntry> tree(List<MenuItemDef> items, Predicate<MenuItemDef> filter,
+			Map<String, String> vars) {
+		List<MenuItemDef> selected = items.stream()
+			.filter(filter)
+			.sorted(Comparator.comparingInt(MenuItemDef::sortOrder))
+			.toList();
+		return selected.stream()
+			.filter(d -> d.parentId() == null)
+			.filter(d -> !unresolved(d.route(), vars))
+			.map(d -> new NavEntry(d.id().toString(), I18n.resolve(d.label()), d.icon(), resolve(d.route(), vars),
+					selected.stream()
+						.filter(c -> d.id().equals(c.parentId()))
+						.filter(c -> !unresolved(c.route(), vars))
+						.map(c -> new NavEntry(c.id().toString(), I18n.resolve(c.label()), c.icon(),
+								resolve(c.route(), vars), List.of()))
+						.toList()))
+			.toList();
+	}
+
+	private static String resolve(String route, Map<String, String> vars) {
+		String result = route;
+		for (Map.Entry<String, String> var : vars.entrySet()) {
+			result = result.replace(var.getKey(), var.getValue());
+		}
+		return result;
+	}
+
+	/** Una ruta con variables sin valor (p.ej. ':username' para un visitante) no se muestra. */
+	private static boolean unresolved(String route, Map<String, String> vars) {
+		return resolve(route, vars).contains("/:");
+	}
+
+}

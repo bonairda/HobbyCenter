@@ -11,6 +11,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.hobbycenter.configuration.SystemSettings;
 import com.hobbycenter.entitlements.EntitlementService;
 import com.hobbycenter.identity.config.IdentityProperties;
 import com.hobbycenter.identity.domain.EmailToken;
@@ -61,6 +62,8 @@ public class AuthService {
 
 	private final IdentityMails mails;
 
+	private final SystemSettings systemSettings;
+
 	private final AdminBootstrap adminBootstrap;
 
 	private final IdentityProperties props;
@@ -71,7 +74,8 @@ public class AuthService {
 
 	AuthService(UserRepository users, ProfileRepository profiles, UserSettingsRepository settings, RoleRepository roles,
 			EmailTokenRepository emailTokens, RefreshTokenService refreshTokens, PasswordEncoder passwordEncoder,
-			EntitlementService entitlements, IdentityMails mails, AdminBootstrap adminBootstrap,
+			EntitlementService entitlements, IdentityMails mails, SystemSettings systemSettings,
+			AdminBootstrap adminBootstrap,
 			IdentityProperties props, ApplicationEventPublisher events, Clock clock) {
 		this.users = users;
 		this.profiles = profiles;
@@ -82,6 +86,7 @@ public class AuthService {
 		this.passwordEncoder = passwordEncoder;
 		this.entitlements = entitlements;
 		this.mails = mails;
+		this.systemSettings = systemSettings;
 		this.adminBootstrap = adminBootstrap;
 		this.props = props;
 		this.events = events;
@@ -90,6 +95,9 @@ public class AuthService {
 
 	@Transactional
 	public User register(String email, String username, String password, String language, ClientInfo client) {
+		if (!systemSettings.getBoolean(SystemSettings.REGISTRATION_OPEN, true)) {
+			throw ApiException.forbidden("registration-closed", "Registration is temporarily closed");
+		}
 		String normalizedEmail = User.normalizeEmail(email);
 		String normalizedUsername = User.normalizeUsername(username);
 		if (users.emailTaken(normalizedEmail)) {

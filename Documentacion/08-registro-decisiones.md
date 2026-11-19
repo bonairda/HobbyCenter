@@ -30,6 +30,11 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 | 024 | Rate limiting de auth en memoria con Bucket4j | Aceptada | 2026-11-19 |
 | 025 | RGPD mínimo: export síncrono y anonimización a los 30 días | Aceptada | 2026-11-19 |
 | 026 | Primer administrador por configuración (BOOTSTRAP_ADMIN_EMAILS) | Aceptada | 2026-11-19 |
+| 027 | Referencias entre módulos por código, sin FK | Aceptada | 2026-11-19 |
+| 028 | JSON de entrada: los primitivos ausentes toman su valor por defecto | Aceptada | 2026-11-19 |
+| 029 | Caché en memoria de la configuración con invalidación total | Aceptada | 2026-11-19 |
+| 030 | Formato de los valores de atributos dinámicos | Aceptada | 2026-11-19 |
+| 031 | Menú: audiencia y plantillas de ruta por hobby | Aceptada | 2026-11-19 |
 
 ---
 
@@ -161,6 +166,26 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 
 ### ADR-026 · Primer administrador por configuración <a id="adr-026"></a>
 **Decisión:** la variable `BOOTSTRAP_ADMIN_EMAILS` (lista) da SUPER_ADMIN a esas cuentas al verificar su email o al arrancar si ya existen. **Consecuencias:** no hay credenciales por defecto ni usuarios sembrados; en producción se configura una sola vez.
+
+### ADR-027 · Referencias entre módulos por código <a id="adr-027"></a>
+**Contexto:** el modelo v3 enlazaba `menu_items`, `hobby_modules`, `widget_definitions` y `themes` con `permissions`, `features` y `modules` por id, lo que crea FKs entre módulos (Identity, Entitlements, Configuration).
+**Decisión:** se guardan los **códigos** (`required_permission = 'admin.access'`, `required_feature = 'collection.export_csv'`, `module_code = 'COLLECTION'`). Solo `modules` (propiedad de Configuration) tiene FK.
+**Consecuencias:** sin acoplamiento de esquema entre módulos; un código mal escrito no rompe nada (la entrada simplemente no se muestra). La UI de administración ofrece los códigos conocidos.
+
+### ADR-028 · Primitivos ausentes en el JSON de entrada <a id="adr-028"></a>
+**Contexto:** Jackson 3 (Spring Boot 4) rechaza por defecto un JSON al que le falta un campo primitivo (`int`, `boolean`), devolviendo un 400 poco claro.
+**Decisión:** `spring.jackson.deserialization.fail-on-null-for-primitives: false`: un campo ausente toma su valor por defecto (0 / false). Los campos obligatorios se marcan con Bean Validation.
+
+### ADR-029 · Caché de configuración <a id="adr-029"></a>
+**Decisión:** caché en memoria (Spring Cache, mapa concurrente) para hobbies activos, definiciones de menú y ajustes, que se leen en cada petición; cualquier escritura de configuración vacía todas. La composición del menú por usuario no se cachea.
+**Consecuencias:** simple y sin invalidaciones parciales. Con varias instancias habrá que invalidar por evento (o pasar a Redis).
+
+### ADR-030 · Formato de los valores de atributos <a id="adr-030"></a>
+**Decisión:** ver la tabla de [03 · Formato de los valores](03-dominios-ddd.md#valores-atributos). Importes en céntimos con moneda ISO 4217; fechas ISO; listas sin duplicados; referencias a items por UUID; claves desconocidas son error. El validador devuelve códigos (`REQUIRED`, `ABOVE_MAX`, …) que la UI traduce.
+**Consecuencias:** Content (Fase 4) guarda los valores tal cual en `items.attributes` y puede indexarlos sin conversiones.
+
+### ADR-031 · Menú: audiencia y plantillas por hobby <a id="adr-031"></a>
+**Decisión:** cada entrada tiene `audience` (`ALL`, `ANONYMOUS`, `AUTHENTICATED`). Las entradas `HOBBY` sin hobby concreto son plantillas que se repiten en cada hobby activo (`/h/:hobby/...`), condicionadas por el módulo correspondiente; así cada fase añade su entrada (Catálogo, Colección…) una sola vez para todos los hobbies. Un nivel de anidación.
 
 ---
 

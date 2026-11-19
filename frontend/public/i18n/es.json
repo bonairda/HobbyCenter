@@ -15,7 +15,8 @@
     "admin": "Administración",
     "myProfile": "Mi perfil",
     "logout": "Cerrar sesión",
-    "register": "Crear cuenta"
+    "register": "Crear cuenta",
+    "hobbies": "Hobbies"
   },
   "shell": {
     "menu": "Abrir menú",
@@ -76,7 +77,19 @@
     "forbidden": "No tienes permiso para hacer esto.",
     "entitlement-required": "Tu plan no incluye esta función.",
     "cannot-modify-self": "No puedes modificar tu propia cuenta desde aquí.",
-    "version-conflict": "Otra persona ha modificado estos datos. Recarga la página."
+    "version-conflict": "Otra persona ha modificado estos datos. Recarga la página.",
+    "registration-closed": "El registro está cerrado temporalmente.",
+    "slug-taken": "Ese identificador ya está en uso.",
+    "code-taken": "Ese código ya existe en este hobby.",
+    "hobby-not-ready": "El hobby necesita al menos un tipo de contenido con schema publicado.",
+    "hobby-active": "Archiva el hobby antes de borrarlo.",
+    "draft-exists": "Ya hay un borrador para este tipo de contenido.",
+    "schema-not-draft": "Una versión publicada no se puede modificar: crea un borrador.",
+    "empty-schema": "El schema necesita al menos un atributo.",
+    "category-has-children": "Borra o mueve primero las subcategorías.",
+    "menu-has-children": "Borra primero las entradas hijas.",
+    "last-published-type": "Un hobby activo necesita al menos un tipo de contenido publicado.",
+    "not-found": "No encontrado."
   },
   "auth": {
     "fields": {
@@ -198,6 +211,145 @@
       "reason": "Motivo",
       "grantButton": "Aplicar",
       "deletedNotice": "La cuenta ha sido borrada por su titular."
+    },
+    "common": {
+      "name": "Nombre",
+      "description": "Descripción",
+      "slug": "Identificador (slug)",
+      "slugHint": "Minúsculas, números y guiones; aparece en la URL",
+      "icon": "Icono",
+      "iconHint": "Nombre de Material Symbols (p.ej. sports_esports)",
+      "color": "Color",
+      "order": "Orden",
+      "create": "Crear",
+      "edit": "Editar",
+      "delete": "Borrar",
+      "confirmDelete": "¿Seguro que quieres borrarlo?",
+      "fallbackHint": "Opcional: si falta se usa el español"
+    },
+    "hobbies": {
+      "title": "Hobbies",
+      "new": "Nuevo hobby",
+      "empty": "No hay hobbies todavía.",
+      "activate": "Activar",
+      "archive": "Archivar",
+      "confirmDelete": "¿Borrar este hobby?",
+      "draftHint": "Borrador: crea un tipo de contenido, publica su schema y activa el hobby para que aparezca en Explorar y en el menú.",
+      "modulesHint": "Los módulos aún no disponibles se pueden dejar preparados: aparecerán cuando lleguen en su fase.",
+      "moduleSoon": "Llega en {{phase}}",
+      "status": {
+        "DRAFT": "Borrador",
+        "ACTIVE": "Activo",
+        "ARCHIVED": "Archivado"
+      },
+      "tabs": {
+        "general": "General",
+        "modules": "Módulos",
+        "types": "Tipos de contenido",
+        "categories": "Categorías",
+        "tags": "Tags"
+      }
+    },
+    "types": {
+      "new": "Nuevo tipo de contenido",
+      "edit": "Editar tipo de contenido",
+      "code": "Código",
+      "codeHint": "MAYÚSCULAS_CON_GUIONES_BAJOS, p.ej. GAME",
+      "published": "Publicado",
+      "noSchema": "Sin schema publicado",
+      "schema": "Schema",
+      "empty": "No hay tipos de contenido."
+    },
+    "categories": {
+      "new": "Nueva categoría",
+      "parent": "Categoría padre",
+      "empty": "No hay categorías."
+    },
+    "tags": {
+      "add": "Añadir tag",
+      "empty": "No hay tags."
+    },
+    "schema": {
+      "title": "Schema de {{name}}",
+      "version": "Versión",
+      "newDraft": "Nuevo borrador",
+      "noSchemas": "Aún no hay versiones: crea un borrador.",
+      "readOnly": "Esta versión es de solo lectura. Para cambiarla crea un borrador nuevo.",
+      "status": {
+        "DRAFT": "Borrador",
+        "PUBLISHED": "Publicada",
+        "DEPRECATED": "Obsoleta"
+      },
+      "attributes": "Atributos",
+      "noAttributes": "Sin atributos.",
+      "addAttribute": "Añadir atributo",
+      "properties": "Propiedades",
+      "selectAttribute": "Selecciona un atributo.",
+      "key": "Clave",
+      "keyHint": "camelCase, p.ej. releaseDate",
+      "type": "Tipo",
+      "label": "Etiqueta",
+      "required": "Obligatorio",
+      "searchable": "Buscable",
+      "filterable": "Filtrable",
+      "group": "Grupo",
+      "groupHint": "Agrupa campos en el formulario (opcional)",
+      "minLength": "Longitud mínima",
+      "maxLength": "Longitud máxima",
+      "pattern": "Expresión regular",
+      "min": "Mínimo",
+      "max": "Máximo",
+      "moneyHint": "Mínimo y máximo en céntimos.",
+      "options": "Opciones",
+      "optionValue": "Valor",
+      "addOption": "Añadir opción",
+      "maxItems": "Máximo de opciones elegidas",
+      "preview": "Vista previa",
+      "validate": "Validar en el servidor",
+      "valid": "Los valores son válidos.",
+      "invalid": "Hay errores en los valores.",
+      "unsaved": "Cambios sin guardar",
+      "discard": "Descartar borrador",
+      "publish": "Publicar v{{version}}",
+      "confirmPublish": "¿Publicar la versión {{version}}? Una vez publicada no se puede modificar.",
+      "confirmDiscard": "¿Descartar el borrador?"
+    },
+    "navigation": {
+      "title": "Navegación",
+      "lead": "Menús que se muestran a cada usuario según su sesión, permisos, funciones y los módulos de cada hobby.",
+      "new": "Nueva entrada",
+      "edit": "Editar entrada",
+      "label": "Texto",
+      "route": "Ruta",
+      "routeHint": ":hobby y :username se sustituyen automáticamente",
+      "audience": "Audiencia",
+      "audiences": {
+        "ALL": "Todos",
+        "ANONYMOUS": "Solo visitantes",
+        "AUTHENTICATED": "Solo con sesión"
+      },
+      "parent": "Entrada padre",
+      "hobby": "Hobby",
+      "allHobbies": "Todos los hobbies",
+      "conditions": "Condiciones (opcionales)",
+      "module": "Módulo del hobby",
+      "permission": "Permiso",
+      "feature": "Función (entitlement)",
+      "visible": "Visible",
+      "up": "Subir",
+      "down": "Bajar",
+      "empty": "Sin entradas.",
+      "scopes": {
+        "MAIN": "Menú principal",
+        "HOBBY": "Menú de cada hobby",
+        "USER": "Menú de usuario",
+        "ADMIN": "Administración"
+      }
+    },
+    "settings": {
+      "title": "Ajustes del sistema",
+      "lead": "Valores en formato JSON (true, false, \"texto\", {\"es\": \"...\"}, null).",
+      "invalidJson": "JSON no válido"
     }
   },
   "profile": {
@@ -226,5 +378,50 @@
       "title": "Política de cookies",
       "body": "Solo usamos una cookie técnica (hc_refresh) necesaria para mantener tu sesión iniciada, y el almacenamiento local del navegador para recordar idioma y tema. No usamos cookies de publicidad ni de analítica de terceros."
     }
+  },
+  "explore": {
+    "title": "Explorar hobbies",
+    "lead": "Elige un hobby para ver su catálogo y empezar tu colección.",
+    "empty": "Todavía no hay hobbies disponibles."
+  },
+  "hobby": {
+    "contentTypes": "Qué puedes registrar",
+    "attributes": "{{count}} atributos",
+    "collectible": "Coleccionable",
+    "trackable": "Con seguimiento",
+    "modules": "Módulos",
+    "comingSoon": "El catálogo y tu colección llegarán pronto (Fases 4 y 5)."
+  },
+  "attributeTypes": {
+    "STRING": "Texto corto",
+    "TEXT": "Texto largo",
+    "INTEGER": "Número entero",
+    "DECIMAL": "Número decimal",
+    "BOOLEAN": "Sí / No",
+    "DATE": "Fecha",
+    "ENUM": "Lista (una opción)",
+    "MULTI_ENUM": "Lista (varias opciones)",
+    "URL": "Enlace",
+    "ITEM_REF": "Referencia a item",
+    "MONEY": "Importe"
+  },
+  "attributeErrors": {
+    "REQUIRED": "Obligatorio",
+    "UNKNOWN_ATTRIBUTE": "Atributo desconocido",
+    "INVALID_TYPE": "Tipo de valor no válido",
+    "TOO_SHORT": "Demasiado corto",
+    "TOO_LONG": "Demasiado largo",
+    "BELOW_MIN": "Por debajo del mínimo",
+    "ABOVE_MAX": "Por encima del máximo",
+    "PATTERN_MISMATCH": "No cumple el formato",
+    "INVALID_OPTION": "Opción no válida",
+    "TOO_MANY_ITEMS": "Demasiadas opciones",
+    "INVALID_DATE": "Fecha no válida",
+    "INVALID_URL": "Enlace no válido (http/https)",
+    "INVALID_REFERENCE": "Referencia no válida",
+    "INVALID_CURRENCY": "Moneda no válida"
+  },
+  "attributeForm": {
+    "currency": "Moneda"
   }
 }

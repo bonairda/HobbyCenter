@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -12,12 +12,15 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { Api } from '../../api/api';
+import { getPublicSettings } from '../../api/functions';
 import { ThemeMode, ThemeService } from '../../core/theme/theme.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { Lang } from '../../core/i18n/transloco-loader';
 import { AuthService } from '../../core/auth/auth.service';
+import { NavigationService } from '../../core/navigation/navigation.service';
 
-interface NavEntry {
+interface BottomEntry {
   labelKey: string;
   icon: string;
   route: string;
@@ -26,9 +29,8 @@ interface NavEntry {
 const NEXT_THEME: Record<ThemeMode, ThemeMode> = { SYSTEM: 'LIGHT', LIGHT: 'DARK', DARK: 'SYSTEM' };
 
 /**
- * Layout principal (Documentacion/06): barra superior + menú lateral en escritorio;
- * barra superior compacta + drawer + barra inferior en móvil.
- * En la Fase 3 el menú vendrá de GET /me/navigation.
+ * Layout principal (Documentacion/06). El menú lateral y el de usuario vienen de
+ * GET /me/navigation (o /navigation/public): no están en el código.
  */
 @Component({
   selector: 'hc-shell',
@@ -50,9 +52,13 @@ const NEXT_THEME: Record<ThemeMode, ThemeMode> = { SYSTEM: 'LIGHT', LIGHT: 'DARK
   styleUrl: './shell.scss',
 })
 export class Shell {
+  private readonly api = inject(Api);
   protected readonly theme = inject(ThemeService);
   protected readonly language = inject(LanguageService);
   protected readonly auth = inject(AuthService);
+  protected readonly navigation = inject(NavigationService);
+
+  protected readonly announcement = signal<string | null>(null);
 
   protected readonly isMobile = toSignal(
     inject(BreakpointObserver)
@@ -70,33 +76,30 @@ export class Shell {
     return (me?.profile.displayName || me?.username || '?').charAt(0).toUpperCase();
   });
 
-  /** Menú provisional (seed MAIN de Documentacion/06) hasta la Fase 3. */
-  protected readonly sideNav = computed<NavEntry[]>(() => {
-    const items: NavEntry[] = [
-      { labelKey: 'nav.home', icon: 'home', route: '/' },
-      { labelKey: 'nav.explore', icon: 'explore', route: '/explore' },
-    ];
-    if (this.auth.isAuthenticated()) {
-      items.push({ labelKey: 'nav.settings', icon: 'settings', route: '/settings' });
-    }
-    if (this.auth.hasPermission('admin.access')) {
-      items.push({ labelKey: 'nav.admin', icon: 'admin_panel_settings', route: '/admin' });
-    }
-    return items;
-  });
-
-  /** Barra inferior móvil: 5 accesos fijos. */
-  protected readonly bottomNav = computed<NavEntry[]>(() => [
+  /** Barra inferior móvil: 5 accesos fijos (Documentacion/06). */
+  protected readonly bottomNav = computed<BottomEntry[]>(() => [
     { labelKey: 'nav.home', icon: 'home', route: '/' },
     { labelKey: 'nav.search', icon: 'search', route: '/search' },
     { labelKey: 'nav.add', icon: 'add_circle', route: '/add' },
-    { labelKey: 'nav.collection', icon: 'collections_bookmark', route: '/collection' },
+    { labelKey: 'nav.explore', icon: 'explore', route: '/explore' },
     {
       labelKey: 'nav.profile',
       icon: 'person',
       route: this.auth.isAuthenticated() ? '/settings' : '/login',
     },
   ]);
+
+  constructor() {
+    effect(() => {
+      this.language.current();
+      untracked(() =>
+        this.api
+          .invoke(getPublicSettings)
+          .then((s) => this.announcement.set(s.announcement ?? null))
+          .catch(() => this.announcement.set(null)),
+      );
+    });
+  }
 
   protected cycleTheme(): void {
     void this.auth.savePreferences({ theme: NEXT_THEME[this.theme.mode()] });
