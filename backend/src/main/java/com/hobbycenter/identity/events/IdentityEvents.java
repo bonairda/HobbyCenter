@@ -56,4 +56,8 @@ public final class IdentityEvents {
 	public record UserBlocked(UUID blockerId, UUID blockedId) {
 	}
 
+	/** La cuenta borrada se anonimizó: cada módulo borra los datos personales que guarde. */
+	public record UserAnonymized(UUID userId) {
+	}
+
 }

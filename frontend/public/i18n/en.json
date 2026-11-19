@@ -444,7 +444,9 @@
       "types": {
         "ITEM": "Item",
         "USER": "User",
-        "LIST": "List"
+        "LIST": "List",
+        "ACTIVITY": "Activity",
+        "COMMENT": "Comment"
       },
       "statuses": {
         "RESOLVED": "Resolved",
@@ -889,7 +891,8 @@
       "value": "purchase value",
       "wishlist": "in wishlist",
       "tracked": "tracked",
-      "hobbies": "hobbies"
+      "hobbies": "hobbies",
+      "noActivity": "No recent activity."
     }
   },
   "externalImport": {
@@ -929,7 +932,8 @@
     "delete": "Delete activity",
     "emptyFeed": "No activity yet. Follow other people or add something to your collection.",
     "emptyUser": "No visible activity.",
-    "notFound": "The activity does not exist or is not visible."
+    "notFound": "The activity does not exist or is not visible.",
+    "reportComment": "Report comment"
   },
   "friends": {
     "title": "Friends",

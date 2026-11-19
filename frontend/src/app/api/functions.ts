@@ -27,6 +27,8 @@ export type { ListMyNotifications$Params as ListMyNotifications$Params } from '.
 export { listMyNotifications as listMyNotifications } from './fn/notification-controller/list-my-notifications';
 export type { CountMyUnreadNotifications$Params as CountMyUnreadNotifications$Params } from './fn/notification-controller/count-my-unread-notifications';
 export { countMyUnreadNotifications as countMyUnreadNotifications } from './fn/notification-controller/count-my-unread-notifications';
+export type { StreamMyNotifications$Params as StreamMyNotifications$Params } from './fn/notification-controller/stream-my-notifications';
+export { streamMyNotifications as streamMyNotifications } from './fn/notification-controller/stream-my-notifications';
 export type { ReorderList$Params as ReorderList$Params } from './fn/lists-controller/reorder-list';
 export { reorderList as reorderList } from './fn/lists-controller/reorder-list';
 export type { AddListItem$Params as AddListItem$Params } from './fn/lists-controller/add-list-item';

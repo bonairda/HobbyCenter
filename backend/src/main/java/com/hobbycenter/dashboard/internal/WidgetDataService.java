@@ -3,10 +3,12 @@ package com.hobbycenter.dashboard.internal;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
 import com.hobbycenter.collection.CollectionInsights;
+import com.hobbycenter.social.ActivityCatalog;
 import com.hobbycenter.collection.CollectionInsights.Entry;
 import com.hobbycenter.collection.CollectionInsights.Kind;
 import com.hobbycenter.collection.CollectionInsights.StatusCount;
@@ -18,6 +20,7 @@ import com.hobbycenter.dashboard.internal.DashboardDtos.MoneyView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.StatusCountView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.SummaryData;
 import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetDataView;
+import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetActivityView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetItemView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetState;
 import com.hobbycenter.identity.UserDirectory.PublicUser;
@@ -39,24 +42,29 @@ class WidgetDataService {
 
 	private final WidgetRules rules;
 
-	WidgetDataService(CollectionInsights insights, WidgetRules rules) {
+	private final ActivityCatalog activity;
+
+	WidgetDataService(CollectionInsights insights, WidgetRules rules, ActivityCatalog activity) {
 		this.insights = insights;
 		this.rules = rules;
+		this.activity = activity;
 	}
 
 	/**
 	 * @param owner dueño del dashboard
+	 * @param viewer quien mira (null = anónimo)
 	 * @param publicView lo mira otra persona
 	 * @param hobby ámbito del dashboard; null = todos los hobbies
 	 */
-	WidgetDataView data(WidgetDefinition def, Map<String, Object> config, PublicUser owner, boolean publicView,
-			HobbySummary hobby) {
+	WidgetDataView data(WidgetDefinition def, Map<String, Object> config, PublicUser owner, UUID viewer,
+			boolean publicView, HobbySummary hobby) {
 		String code = def.code();
 		if (rules.check(owner.id(), def, hobby) != null) {
 			return WidgetDataView.empty(code, WidgetState.UNAVAILABLE);
 		}
 		if (publicView && ((COLLECTION_WIDGETS.contains(code) && !owner.showCollection())
-				|| (code.equals("WISHLIST_TOP") && !owner.showWishlist()))) {
+				|| (code.equals("WISHLIST_TOP") && !owner.showWishlist())
+				|| (code.equals("MY_ACTIVITY") && !owner.showActivity()))) {
 			return WidgetDataView.empty(code, WidgetState.PRIVATE);
 		}
 		var hobbyId = hobby == null ? null : hobby.id();
@@ -99,6 +107,13 @@ class WidgetDataService {
 					null);
 			case "NOTE" -> new WidgetDataView(code, WidgetState.OK, null, null, null, null, null,
 					config.get("text") instanceof String t ? t : "");
+			// Actividad del dueño con la privacidad del feed para quien mira (todos los hobbies)
+			case "MY_ACTIVITY" -> new WidgetDataView(code, WidgetState.OK, null, null, null, null, null, null,
+					activity.recent(owner.id(), viewer, limit)
+						.stream()
+						.map(a -> new WidgetActivityView(a.id(), a.verb(), a.objectTitle(), a.statusLabel(), a.itemId(),
+								a.hobby(), a.coverUrl(), a.createdAt()))
+						.toList());
 			// Definición nueva sin código que la pinte todavía
 			default -> WidgetDataView.empty(code, WidgetState.UNAVAILABLE);
 		};

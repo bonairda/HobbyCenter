@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -152,6 +152,23 @@ export class Notifications implements OnInit {
   protected readonly cursor = signal<string | null>(null);
   protected readonly loading = signal(false);
   protected readonly handled = signal<string[]>([]);
+
+  constructor() {
+    // Aviso en tiempo real con la bandeja abierta: se recarga desde el principio
+    let first = true;
+    effect(() => {
+      this.counter.pushes();
+      if (first) {
+        first = false;
+        return;
+      }
+      untracked(() => {
+        this.items.set([]);
+        this.cursor.set(null);
+        this.load();
+      });
+    });
+  }
 
   ngOnInit(): void {
     this.load();

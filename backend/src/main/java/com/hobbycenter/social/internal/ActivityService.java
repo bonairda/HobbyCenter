@@ -111,7 +111,13 @@ class ActivityService {
 	@Transactional(readOnly = true)
 	ActivityView activity(UUID id, UUID viewer) {
 		Activity a = visibleActivity(id, viewer);
-		return new Context(viewer).views(List.of(a)).getFirst();
+		return new Context(viewer, true).views(List.of(a)).getFirst();
+	}
+
+	/** Actividad reciente de un usuario vista por {@code viewer} (widget del dashboard). */
+	@Transactional(readOnly = true)
+	List<ActivityView> recent(UUID actorId, UUID viewer, int limit) {
+		return page(Set.of(actorId), viewer, null, limit).content();
 	}
 
 	private ActivityPage page(Set<UUID> actors, UUID viewer, UUID cursor, int size) {
@@ -141,12 +147,28 @@ class ActivityService {
 		return new ActivityPage(result, next);
 	}
 
+	/** Actividad visible para el visitante; moderación ve cualquiera (para revisar reportes). */
 	private Activity visibleActivity(UUID id, UUID viewer) {
 		Activity a = store.find(id).orElseThrow(() -> ApiException.notFound("Activity"));
-		if (new Context(viewer).views(List.of(a)).isEmpty()) {
+		if (new Context(viewer, true).views(List.of(a)).isEmpty()) {
 			throw ApiException.notFound("Activity");
 		}
 		return a;
+	}
+
+	/**
+	 * Como {@link #activity} pero sin excepciones (la usan otros módulos dentro de sus
+	 * transacciones): vacío si no existe o no es visible.
+	 */
+	@Transactional(readOnly = true)
+	Optional<VisibleActivity> find(UUID id, UUID viewer) {
+		return store.find(id).flatMap(a -> new Context(viewer, true).views(List.of(a))
+			.stream()
+			.findFirst()
+			.map(view -> new VisibleActivity(a.actorId(), view)));
+	}
+
+	record VisibleActivity(UUID actorId, ActivityView view) {
 	}
 
 	/**
@@ -161,11 +183,17 @@ class ActivityService {
 
 		private final Map<UUID, Boolean> profileVisible = new HashMap<>();
 
-		private final boolean moderator = CurrentUser.hasAuthority(MODERATE);
+		/** Moderación revisando una actividad concreta: la ve aunque no sea visible. */
+		private final boolean moderator;
 
 		Context(UUID viewer) {
+			this(viewer, false);
+		}
+
+		Context(UUID viewer, boolean single) {
 			this.viewer = viewer;
 			this.blocked = viewer == null ? Set.of() : graph.blockedEitherWay(viewer);
+			this.moderator = single && viewer != null && CurrentUser.hasAuthority(MODERATE);
 		}
 
 		List<ActivityView> views(List<Activity> batch) {
@@ -185,6 +213,7 @@ class ActivityService {
 			Map<UUID, PublicUser> people = users.byIds(userIds);
 			Map<UUID, ItemSummary> found = itemIds.isEmpty() ? Map.of() : items.find(itemIds);
 			Map<UUID, String> listNames = listIds.isEmpty() ? Map.of() : lists.names(listIds);
+			Map<UUID, String> publicLists = listIds.isEmpty() ? Map.of() : lists.publicNames(listIds);
 			List<Activity> visible = new ArrayList<>();
 			for (Activity a : batch) {
 				PublicUser actor = people.get(a.actorId());
@@ -194,7 +223,9 @@ class ActivityService {
 				boolean objectOk = switch (a.objectType() == null ? "" : a.objectType()) {
 					case "ITEM" -> found.containsKey(a.objectId()) && found.get(a.objectId()).published();
 					case "USER" -> people.containsKey(a.objectId()) && !blocked.contains(a.objectId());
-					case "LIST" -> listNames.containsKey(a.objectId());
+					// Una lista que pasó a privada solo la ve su dueño
+					case "LIST" -> a.actorId().equals(viewer) || moderator ? listNames.containsKey(a.objectId())
+							: publicLists.containsKey(a.objectId());
 					default -> true;
 				};
 				if (objectOk) {
@@ -215,13 +246,13 @@ class ActivityService {
 						? I18n.resolve(toStrings(label)) : null;
 				views.add(new ActivityView(a.id(), UserRef.of(people.get(a.actorId())), a.verb().name(), a.createdAt(),
 						item, user, list, statusLabel, reactions.getOrDefault(a.id(), Map.of()), mine.get(a.id()),
-						comments.getOrDefault(a.id(), 0), a.actorId().equals(viewer)));
+						comments.getOrDefault(a.id(), 0), a.actorId().equals(viewer) || moderator));
 			}
 			return views;
 		}
 
 		boolean canSee(Activity a, PublicUser actor) {
-			if (actor.id().equals(viewer)) {
+			if (actor.id().equals(viewer) || moderator) {
 				return true;
 			}
 			if (blocked.contains(actor.id()) || !a.publicActivity()) {
@@ -234,10 +265,6 @@ class ActivityService {
 				case FOLLOWED -> true;
 			};
 			return shown && actor.showActivity() && profileVisible.computeIfAbsent(actor.id(), id -> users.canViewProfile(actor, viewer));
-		}
-
-		boolean moderator() {
-			return moderator;
 		}
 
 	}
@@ -257,10 +284,10 @@ class ActivityService {
 
 	// --- Escritura ---------------------------------------------------------------------------
 
-	/** Solo el autor borra su actividad (se oculta del feed). */
+	/** El autor o moderación borran la actividad (se oculta del feed). */
 	void deleteActivity(UUID id, UUID viewer) {
 		Activity a = store.find(id).orElseThrow(() -> ApiException.notFound("Activity"));
-		if (!a.actorId().equals(viewer)) {
+		if (!a.actorId().equals(viewer) && !CurrentUser.hasAuthority(MODERATE)) {
 			throw ApiException.forbidden("forbidden", "Only the author can delete this activity");
 		}
 		store.delete(id, clock.instant());

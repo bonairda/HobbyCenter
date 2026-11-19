@@ -202,7 +202,8 @@ class DashboardService {
 		if (dashboard.getHobbyId() != null && hobby == null) {
 			return WidgetDataView.empty(widget.getWidgetCode(), WidgetState.UNAVAILABLE);
 		}
-		return data.data(def.get(), widget.getConfig(), owner, !owner.id().equals(viewer.orElse(null)), hobby);
+		return data.data(def.get(), widget.getConfig(), owner, viewer.orElse(null), !owner.id().equals(viewer.orElse(null)),
+				hobby);
 	}
 
 	/** Datos de un widget aún sin guardar (editor), siempre con los datos del propio usuario. */
@@ -210,7 +211,7 @@ class DashboardService {
 	WidgetDataView preview(UUID userId, WidgetPreviewRequest r) {
 		HobbySummary hobby = hobby(r.hobby());
 		WidgetDefinition def = rules.requireUsable(userId, r.widget(), hobby);
-		return data.data(def, WidgetRules.cleanConfig(def, r.config()), owner(userId), false, hobby);
+		return data.data(def, WidgetRules.cleanConfig(def, r.config()), owner(userId), userId, false, hobby);
 	}
 
 	// --- Catálogo para el editor ----------------------------------------------------

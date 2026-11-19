@@ -195,8 +195,11 @@ Los usuarios se indican por `username` ([ADR-044](08-registro-decisiones.md#adr-
 | GET/POST | `/activities/{id}/comments` · DELETE `/activity-comments/{id}` | Comentarios `{body, parentId}`; borrar (autor, dueño de la actividad o moderación) |
 | PUT/DELETE | `/activities/{id}/reactions` | Reacción propia `{reaction}` (`LIKE, LOVE, FIRE, LAUGH, WOW`) |
 | GET | `/me/notifications?cursor=&size=&unread=` · `/me/notifications/unread-count` | Bandeja (`{content, nextCursor, unreadCount}`) y contador |
+| GET | `/me/notifications/stream` | Server-Sent Events: evento `unread` `{"count": n}` al conectar y en cada cambio; comentario `ping` cada 25 s |
 | POST | `/me/notifications/read` `{ids?}` | Marcar como leídas (sin ids: todas) |
 | GET/PUT | `/me/notification-preferences` | `[{type, inApp}]` por tipo |
+| POST | `/reports` | Admite también `targetType` `ACTIVITY` y `COMMENT` (si el reportante los ve; 422 `cannot-report-self` si son suyos). En `/admin/reports`, `targetParentId` es la actividad de un comentario |
+| POST | `/me/export` | La exportación incluye ahora `social` (seguidos, seguidores, amigos, solicitudes, bloqueados), `activity` (actividades, comentarios, reacciones) y `notifications` (bandeja y preferencias) |
 | POST/DELETE | `/me/devices` | Tokens push (Fase 9/Móvil) |
 
 ## Integration (Fase 7) <a id="integration"></a>

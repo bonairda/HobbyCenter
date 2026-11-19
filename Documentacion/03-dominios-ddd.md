@@ -38,8 +38,8 @@ Autenticación, cuentas, perfil, ajustes, roles y permisos.
 - **Agregados:** `User` (credenciales, estado, roles), `Profile` (nombre público, avatar, bio, visibilidad), `UserSettings` (idioma, tema, privacidad, notificaciones).
 - **Invariantes:** email y `username` únicos (se guardan en minúsculas); solo las cuentas `ACTIVE` (email verificado, no suspendidas ni borradas) pueden autenticarse ([ADR-021](08-registro-decisiones.md#adr-021)); los refresh tokens se rotan y un token reutilizado revoca toda la familia; nadie puede cambiar su propio estado/roles desde administración y los roles ADMIN/SUPER_ADMIN solo los asigna quien tiene `admin.role.manage`.
 - **Grafo social (Fase 8, [ADR-044](08-registro-decisiones.md#adr-044)):** `Follow`, `Friendship` (`PENDING/ACCEPTED/DECLINED`; una por pareja) y `Block`. No se puede seguir, pedir amistad ni bloquear a uno mismo; un bloqueo borra follows y amistad e impide relaciones nuevas en ambos sentidos.
-- **API pública:** `UserDirectory` (usuario activo por nombre o id, ajustes de privacidad y `canViewProfile` / `canSee`: PUBLIC, FRIENDS con amistad aceptada, PRIVATE; bloqueos en cualquier sentido) y `SocialGraph` (seguidos, amigos, bloqueos) para otros módulos.
-- **Eventos** (`identity.events`): `UserRegistered`, `UserEmailVerified`, `UserLoggedIn`, `LoginFailed`, `PasswordChanged`, `RefreshTokenReused`, `UserStatusChanged`, `UserRolesChanged`, `UserDeletionRequested`, `UserDataExported`, `UserFollowed`, `FriendRequestSent`, `FriendRequestAccepted`, `UserBlocked`.
+- **API pública:** `UserDirectory` (usuario activo por nombre o id, ajustes de privacidad y `canViewProfile` / `canSee`: PUBLIC, FRIENDS con amistad aceptada, PRIVATE; bloqueos en cualquier sentido), `SocialGraph` (seguidos, amigos, bloqueos) y `PersonalDataContributor` (cada módulo aporta su sección a la exportación RGPD) para otros módulos.
+- **Eventos** (`identity.events`): `UserRegistered`, `UserEmailVerified`, `UserLoggedIn`, `LoginFailed`, `PasswordChanged`, `RefreshTokenReused`, `UserStatusChanged`, `UserRolesChanged`, `UserDeletionRequested`, `UserDataExported`, `UserFollowed`, `FriendRequestSent`, `FriendRequestAccepted`, `UserBlocked`, `UserAnonymized` (al anonimizar una cuenta borrada: cada módulo borra sus datos personales).
 - **Depende de:** Entitlements (asigna el plan FREE al registrar, [ADR-023](08-registro-decisiones.md#adr-023)). Los emails los envía `shared.mail`.
 
 ## Entitlements <a id="entitlements"></a>
@@ -135,7 +135,9 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 - **Invariantes:** la visibilidad se decide al leer: bloqueos en cualquier sentido ocultan actividad y comentarios; perfil (PUBLIC / FRIENDS / PRIVATE); `showActivity` y el ajuste de la sección (colección, wishlist, listas); un item marcado privado no aparece. Solo se comenta y reacciona lo que se puede ver; una reacción por usuario y actividad; comentarios de 1-2000 caracteres; las menciones `@usuario` (máx. 10, sin bloqueados) notifican. Borran: la actividad, su autor; un comentario, su autor, el dueño de la actividad o moderación.
 - **Escucha:** eventos de Collection (`ItemAddedToCollection`, `ItemAddedToWishlist`, `TrackingStatusChanged`, `ListCreated`) e Identity (`UserFollowed`, `UserBlocked`).
 - **Eventos:** `ActivityCommented`, `ActivityReacted`, `UserMentioned`.
-- **Depende de:** Identity (`UserDirectory`, `SocialGraph`), Collection (eventos, `ListCatalog`), Content (`ItemCatalog`) y Configuration.
+- **API pública:** `ActivityCatalog` (actividad o comentario visible para un usuario, actividad reciente de alguien) para Moderation (reportes) y Dashboard (widget «Mi actividad»).
+- **Datos personales:** exporta su sección `activity` y borra actividad, comentarios, reacciones y menciones al recibir `UserAnonymized`.
+- **Depende de:** Identity (`UserDirectory`, `SocialGraph`), Collection (eventos, `ListCatalog`: una lista que pasa a privada deja de verse en la actividad), Content (`ItemCatalog`) y Configuration.
 
 ## Notification <a id="notification"></a>
 **Paquete:** `notification` · **Fase:** 8 (in-app) / 9 (email, web push) / Móvil (FCM)
@@ -143,6 +145,8 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 - **Agregados:** `Notification` (destinatario, tipo, actor, payload, leída), `NotificationPreference` (por tipo y canal), `DeviceToken` (Fase 9).
 - **Tipos (Fase 8):** `NEW_FOLLOWER`, `FRIEND_REQUEST`, `FRIEND_ACCEPTED`, `ACTIVITY_COMMENT`, `ACTIVITY_REACTION`, `MENTION`, `PROPOSAL_PUBLISHED`, `PROPOSAL_REJECTED`.
 - **Escucha:** eventos de Identity, Social y Content; no notifica a uno mismo, ni con bloqueo entre actor y destinatario, ni tipos desactivados por el usuario. Las leídas se borran a los 90 días.
+- **Tiempo real:** stream SSE por usuario con el contador de no leídas (máx. 5 pestañas por usuario, en memoria).
+- **Datos personales:** exporta la bandeja y las preferencias; al anonimizar borra la bandeja, las preferencias y los avisos que la cuenta provocó.
 - **Depende de:** Identity (`UserDirectory`, `SocialGraph`, eventos), Social (eventos), Content (eventos, `ItemCatalog`) y Configuration ([ADR-044](08-registro-decisiones.md#adr-044)).
 
 ## Community <a id="community"></a>
@@ -185,6 +189,6 @@ Conectores con catálogos externos. Cada conector mapea datos externos a `Item` 
 | `audit` | `audit_logs` de acciones sensibles (login, fallos de login, cambios de contraseña, rol y estado, concesiones, export, baja). Escucha eventos con entrega fiable (Modulith). Desde Fase 2. |
 | `shared.mail` | `EmailSender` (SMTP: Mailpit en local, Resend en prod). Estaba en `notification` hasta la Fase 8 ([ADR-044](08-registro-decisiones.md#adr-044)). |
 | `system` | Endpoints técnicos de la plataforma (`/api/v1/system/info`). |
-| `moderation` | Fase 5. Reportes de usuarios sobre items, perfiles y listas (más adelante posts y listings), cola para moderación y registro en `moderation_actions`. Depende de Content, Identity, Configuration y Collection (solo sus APIs públicas). |
+| `moderation` | Fase 5. Reportes de usuarios sobre items, perfiles, listas, actividades y comentarios (Fase 8; más adelante posts y listings), cola para moderación y registro en `moderation_actions`. Depende de Content, Identity, Configuration, Collection y Social (solo sus APIs públicas). |
 | `billing` | Integración con Stripe: Billing para Premium (Fase 14) y Connect para Marketplace v2 ([ADR-011](08-registro-decisiones.md#adr-011)). |
 | `shared` | Tipos comunes (ids, paginación, errores, i18n). Sin lógica de negocio. |

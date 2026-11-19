@@ -347,6 +347,36 @@ public class SocialService {
 			.update();
 	}
 
+	// --- Datos personales (RGPD) ---------------------------------------------------------------
+
+	/** Seguidos, seguidores, amistades, solicitudes y bloqueos del usuario, por username. */
+	@Transactional(readOnly = true)
+	public Map<String, Object> export(UUID userId) {
+		Map<String, Object> data = new java.util.LinkedHashMap<>();
+		data.put("following", usernames(jdbc.sql("SELECT followee_id FROM follows WHERE follower_id = :u")
+			.param("u", userId).query(UUID.class).list()));
+		data.put("followers", usernames(jdbc.sql("SELECT follower_id FROM follows WHERE followee_id = :u")
+			.param("u", userId).query(UUID.class).list()));
+		data.put("friends", friends(userId).stream().map(f -> f.user().username()).toList());
+		FriendRequests r = requests(userId);
+		data.put("friendRequestsReceived", r.incoming().stream().map(f -> f.user().username()).toList());
+		data.put("friendRequestsSent", r.outgoing().stream().map(f -> f.user().username()).toList());
+		data.put("blocked", blocks(userId).stream().map(UserSummary::username).toList());
+		return data;
+	}
+
+	/** Borra el grafo social de una cuenta anonimizada. */
+	public void forget(UUID userId) {
+		jdbc.sql("DELETE FROM follows WHERE follower_id = :u OR followee_id = :u").param("u", userId).update();
+		jdbc.sql("DELETE FROM friendships WHERE requester_id = :u OR addressee_id = :u").param("u", userId).update();
+		jdbc.sql("DELETE FROM user_blocks WHERE blocker_id = :u OR blocked_id = :u").param("u", userId).update();
+	}
+
+	private List<String> usernames(List<UUID> ids) {
+		Map<UUID, PublicUser> found = users.byIds(ids);
+		return ids.stream().map(found::get).filter(java.util.Objects::nonNull).map(PublicUser::username).toList();
+	}
+
 	// --- Internos -----------------------------------------------------------------------------
 
 	private PublicUser visibleProfile(String username, UUID viewer) {

@@ -6,6 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatDialog } from '@angular/material/dialog';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -24,6 +25,7 @@ import { CommentView } from '../api/models/comment-view';
 import { AuthService } from '../core/auth/auth.service';
 import { problemKey } from '../core/errors/problem';
 import { LanguageService } from '../core/i18n/language.service';
+import { ReportDialog } from './report-button';
 
 export const REACTIONS: { code: string; emoji: string }[] = [
   { code: 'LIKE', emoji: '👍' },
@@ -73,12 +75,17 @@ export const REACTIONS: { code: string; emoji: string }[] = [
               <a [routerLink]="['/activity', a.id]">{{ a.createdAt | date: 'medium' : undefined : language.current() }}</a>
             </div>
           </div>
-          @if (a.canDelete) {
+          @if (a.canDelete || (auth.isAuthenticated() && !own())) {
             <button mat-icon-button [matMenuTriggerFor]="more" [attr.aria-label]="t('activity.more')">
               <mat-icon>more_vert</mat-icon>
             </button>
             <mat-menu #more="matMenu">
-              <button mat-menu-item (click)="remove()"><mat-icon>delete</mat-icon>{{ t('activity.delete') }}</button>
+              @if (a.canDelete) {
+                <button mat-menu-item (click)="remove()"><mat-icon>delete</mat-icon>{{ t('activity.delete') }}</button>
+              }
+              @if (!own()) {
+                <button mat-menu-item (click)="report('ACTIVITY', a.id)"><mat-icon>flag</mat-icon>{{ t('report.action') }}</button>
+              }
             </mat-menu>
           }
         </header>
@@ -129,6 +136,12 @@ export const REACTIONS: { code: string; emoji: string }[] = [
                 @if (c.canDelete) {
                   <button mat-icon-button class="small" (click)="removeComment(c)" [attr.aria-label]="t('common.delete')">
                     <mat-icon>close</mat-icon>
+                  </button>
+                }
+                @if (auth.isAuthenticated() && c.author.username !== auth.me()?.username) {
+                  <button mat-icon-button class="small" (click)="report('COMMENT', c.id)" [attr.aria-label]="t('activity.reportComment')"
+                    [matTooltip]="t('activity.reportComment')">
+                    <mat-icon>outlined_flag</mat-icon>
                   </button>
                 }
               </div>
@@ -298,6 +311,17 @@ export class ActivityCard {
   protected readonly open = signal(false);
   protected readonly comments = signal<CommentView[]>([]);
   protected draft = '';
+
+  private readonly dialog = inject(MatDialog);
+
+  /** La actividad es del usuario actual. */
+  protected own(): boolean {
+    return this.activity().actor.username === this.auth.me()?.username;
+  }
+
+  protected report(type: 'ACTIVITY' | 'COMMENT', id: string): void {
+    this.dialog.open(ReportDialog, { data: { type, id } });
+  }
 
   ngOnInit(): void {
     if (this.expanded()) this.toggleComments();

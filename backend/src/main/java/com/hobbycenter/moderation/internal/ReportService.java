@@ -16,6 +16,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.hobbycenter.collection.ListCatalog;
+import com.hobbycenter.shared.security.CurrentUser;
+import com.hobbycenter.social.ActivityCatalog;
 import com.hobbycenter.configuration.HobbyCatalog;
 import com.hobbycenter.content.ItemCatalog;
 import com.hobbycenter.content.ItemCatalog.ItemSummary;
@@ -35,7 +37,7 @@ class ReportService {
 
 	enum TargetType {
 
-		ITEM, USER, LIST
+		ITEM, USER, LIST, ACTIVITY, COMMENT
 
 	}
 
@@ -61,9 +63,10 @@ class ReportService {
 	/**
 	 * @param targetLabel título del item, nombre de usuario… (null si ya no existe)
 	 * @param targetHobby slug del hobby (items), para enlazar a su ficha
+	 * @param targetParentId actividad del comentario reportado, para enlazar a ella
 	 */
 	record ReportView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String targetType,
-			@Schema(requiredMode = REQUIRED) UUID targetId, String targetLabel, String targetHobby,
+			@Schema(requiredMode = REQUIRED) UUID targetId, String targetLabel, String targetHobby, UUID targetParentId,
 			@Schema(requiredMode = REQUIRED) String reason, String details,
 			@Schema(requiredMode = REQUIRED) String status, String resolution, String reporter,
 			@Schema(requiredMode = REQUIRED) Instant createdAt) {
@@ -79,8 +82,12 @@ class ReportService {
 
 	private final ListCatalog lists;
 
-	ReportService(JdbcClient jdbc, ItemCatalog items, UserDirectory users, HobbyCatalog catalog, ListCatalog lists) {
+	private final ActivityCatalog activities;
+
+	ReportService(JdbcClient jdbc, ItemCatalog items, UserDirectory users, HobbyCatalog catalog, ListCatalog lists,
+			ActivityCatalog activities) {
 		this.lists = lists;
+		this.activities = activities;
 		this.jdbc = jdbc;
 		this.items = items;
 		this.users = users;
@@ -96,11 +103,23 @@ class ReportService {
 			case ITEM -> items.find(r.targetId()).isPresent();
 			case USER -> users.byId(r.targetId()).isPresent();
 			case LIST -> lists.names(Set.of(r.targetId())).containsKey(r.targetId());
+			case ACTIVITY -> activities.activity(r.targetId(), reporterId).isPresent();
+			case COMMENT -> activities.comment(r.targetId(), reporterId).isPresent();
 		};
 		if (!exists) {
 			throw ApiException.notFound("Target");
 		}
-		if (r.targetType() == TargetType.USER && r.targetId().equals(reporterId)) {
+		boolean own = switch (r.targetType()) {
+			case USER -> r.targetId().equals(reporterId);
+			case ACTIVITY -> activities.activity(r.targetId(), reporterId)
+				.map(a -> a.actorId().equals(reporterId))
+				.orElse(false);
+			case COMMENT -> activities.comment(r.targetId(), reporterId)
+				.map(c -> c.authorId().equals(reporterId))
+				.orElse(false);
+			default -> false;
+		};
+		if (own) {
 			throw ApiException.unprocessable("cannot-report-self", "You cannot report yourself");
 		}
 		UUID id = Ids.newId();
@@ -159,9 +178,11 @@ class ReportService {
 			.names(rows.stream().filter(r -> r.type().equals("LIST")).map(Row::target).toList());
 
 		List<ReportView> content = new ArrayList<>();
+		UUID moderator = CurrentUser.idIfPresent().orElse(null);
 		for (Row r : rows) {
 			String label = null;
 			String hobby = null;
+			UUID parent = null;
 			switch (r.type()) {
 				case "ITEM" -> {
 					ItemSummary item = reportedItems.get(r.target());
@@ -174,11 +195,19 @@ class ReportService {
 				}
 				case "USER" -> label = people.containsKey(r.target()) ? people.get(r.target()).username() : null;
 				case "LIST" -> label = listNames.get(r.target());
+				case "ACTIVITY" -> label = activities.activity(r.target(), moderator)
+					.map(ActivityCatalog.ActivityRef::label)
+					.orElse(null);
+				case "COMMENT" -> {
+					var comment = activities.comment(r.target(), moderator);
+					label = comment.map(ActivityCatalog.CommentRef::excerpt).orElse(null);
+					parent = comment.map(ActivityCatalog.CommentRef::activityId).orElse(null);
+				}
 				default -> {
 				}
 			}
 			PublicUser reporter = people.get(r.reporter());
-			content.add(new ReportView(r.id(), r.type(), r.target(), label, hobby, r.reason(), r.details(), r.status(),
+			content.add(new ReportView(r.id(), r.type(), r.target(), label, hobby, parent, r.reason(), r.details(), r.status(),
 					r.resolution(), reporter == null ? null : reporter.username(), r.createdAt()));
 		}
 		return new PageResponse<>(content, p, s, total, (int) ((total + s - 1) / s));

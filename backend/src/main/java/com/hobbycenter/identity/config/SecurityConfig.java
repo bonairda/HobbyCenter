@@ -6,6 +6,8 @@ import java.util.List;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 
+import jakarta.servlet.DispatcherType;
+
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -60,6 +62,9 @@ public class SecurityConfig {
 			.addFilterBefore(rateLimitFilter,
 					org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter.class)
 			.authorizeHttpRequests(auth -> auth
+				// Despachos internos de respuestas asíncronas (SSE) y de errores: la petición original ya se autorizó
+				.dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR)
+				.permitAll()
 				.requestMatchers("/actuator/health/**", "/actuator/info", "/v3/api-docs/**", "/swagger-ui/**",
 						"/swagger-ui.html", "/error")
 				.permitAll()

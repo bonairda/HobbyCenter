@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -45,7 +47,10 @@ class NotificationController {
 
 	private final Clock clock;
 
-	NotificationController(NotificationStore store, UserDirectory users, Clock clock) {
+	private final NotificationStream stream;
+
+	NotificationController(NotificationStore store, UserDirectory users, Clock clock, NotificationStream stream) {
+		this.stream = stream;
 		this.store = store;
 		this.users = users;
 		this.clock = clock;
@@ -105,7 +110,19 @@ class NotificationController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	@Transactional
 	void markNotificationsRead(@RequestBody(required = false) MarkReadRequest r) {
-		store.markRead(CurrentUser.id(), r == null ? null : r.ids(), clock.instant());
+		UUID me = CurrentUser.id();
+		store.markRead(me, r == null ? null : r.ids(), clock.instant());
+		stream.push(me, store.unreadCount(me));
+	}
+
+	/**
+	 * Stream de Server-Sent Events con el contador de no leídas: evento {@code unread}
+	 * {@code {"count": n}} al conectar y cada vez que cambia (ADR-044).
+	 */
+	@GetMapping(value = "/me/notifications/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+	SseEmitter streamMyNotifications() {
+		UUID me = CurrentUser.id();
+		return stream.subscribe(me, store.unreadCount(me));
 	}
 
 	@GetMapping("/me/notification-preferences")

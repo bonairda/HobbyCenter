@@ -39,8 +39,11 @@ class NotificationListeners {
 
 	private final Clock clock;
 
+	private final NotificationStream stream;
+
 	NotificationListeners(NotificationStore store, SocialGraph graph, ItemCatalog items, HobbyCatalog catalog,
-			Clock clock) {
+			Clock clock, NotificationStream stream) {
+		this.stream = stream;
 		this.store = store;
 		this.graph = graph;
 		this.items = items;
@@ -123,6 +126,7 @@ class NotificationListeners {
 			return;
 		}
 		store.insert(recipient, type, actor, payload, clock.instant());
+		stream.push(recipient, store.unreadCount(recipient));
 	}
 
 }

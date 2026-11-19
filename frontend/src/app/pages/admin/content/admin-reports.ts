@@ -60,6 +60,16 @@ type Filter = 'open' | 'closed';
                 @case ('LIST') {
                   <a [routerLink]="['/lists', r.targetId]">{{ r.targetLabel || r.targetId }}</a>
                 }
+                @case ('ACTIVITY') {
+                  <a [routerLink]="['/activity', r.targetId]">{{ r.targetLabel || r.targetId }}</a>
+                }
+                @case ('COMMENT') {
+                  @if (r.targetParentId) {
+                    <a [routerLink]="['/activity', r.targetParentId]">«{{ r.targetLabel }}»</a>
+                  } @else {
+                    <span>{{ r.targetId }}</span>
+                  }
+                }
               }
               <span class="spacer"></span>
               <span class="meta">{{ r.createdAt | date: 'short' : undefined : language.current() }}</span>

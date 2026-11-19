@@ -189,6 +189,7 @@ Implementado en `V11__social.sql` (Fase 8). `follows`, `friendships` y `user_blo
 **notification_preferences** [F8] — PK (`user_id`, `type`, `channel`), `enabled bool`. Sin fila = activada. En la Fase 8 solo `IN_APP`.
 
 > V11 añade al menú MAIN «Actividad» (`/feed`) y USER «Amigos» (`/friends`) y «Notificaciones» (`/notifications`).
+> V12 admite `COMMENT` en `reports.target_type` (reportes de comentarios de actividad) y siembra el widget `MY_ACTIVITY` («Mi actividad», `limit` 1-10).
 **notification_channels** [F9] — `code` PK (`IN_APP, EMAIL, WEB_PUSH, MOBILE_PUSH`), `enabled bool`.
 **device_tokens** [F9] — `id`, `user_id FK`, `platform` (`WEB, ANDROID, IOS`), `token`, `last_seen_at`.
 **notification_deliveries** [F9] — `id`, `notification_id FK`, `channel`, `status` (`PENDING, SENT, FAILED`), `attempts`, `last_error`, `sent_at`.

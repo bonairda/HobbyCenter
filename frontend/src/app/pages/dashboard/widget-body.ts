@@ -68,6 +68,24 @@ import { LanguageService } from '../../core/i18n/language.service';
               </div>
             }
           }
+          @case ('MY_ACTIVITY') {
+            @if ((d.activities ?? []).length === 0) {
+              <p class="muted">{{ t('dashboard.widget.noActivity') }}</p>
+            } @else {
+              <ul class="activity">
+                @for (a of d.activities; track a.id) {
+                  <li>
+                    <span class="verb">{{ t('activity.verb.' + a.verb, { status: a.statusLabel }) }}</span>
+                    @if (a.itemId && a.hobby) {
+                      <a [routerLink]="['/h', a.hobby, 'items', a.itemId]">{{ a.objectTitle }}</a>
+                    } @else if (a.objectTitle) {
+                      <strong>{{ a.objectTitle }}</strong>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+          }
           @case ('NOTE') {
             @if (d.text) {
               <p class="note">{{ d.text }}</p>
@@ -108,6 +126,20 @@ import { LanguageService } from '../../core/i18n/language.service';
     </ng-container>
   `,
   styles: `
+    .activity {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      li {
+        padding: 4px 0;
+        border-bottom: 1px solid var(--mat-sys-outline-variant);
+        overflow-wrap: anywhere;
+      }
+    }
+    .verb {
+      color: var(--mat-sys-on-surface-variant);
+      margin-right: 4px;
+    }
     :host {
       display: block;
       height: 100%;

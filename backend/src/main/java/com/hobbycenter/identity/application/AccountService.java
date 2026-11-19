@@ -28,7 +28,10 @@ import com.hobbycenter.identity.domain.UserSettings;
 import com.hobbycenter.identity.domain.UserSettingsRepository;
 import com.hobbycenter.identity.domain.UserStatus;
 import com.hobbycenter.identity.events.IdentityEvents.PasswordChanged;
+import com.hobbycenter.identity.events.IdentityEvents.UserAnonymized;
 import com.hobbycenter.identity.events.IdentityEvents.UserDataExported;
+import com.hobbycenter.identity.PersonalDataContributor;
+import org.springframework.beans.factory.ObjectProvider;
 import com.hobbycenter.identity.events.IdentityEvents.UserDeletionRequested;
 import com.hobbycenter.shared.web.ApiException;
 import com.hobbycenter.shared.web.ClientInfo;
@@ -57,9 +60,16 @@ public class AccountService {
 
 	private final Clock clock;
 
+	private final SocialService social;
+
+	private final ObjectProvider<PersonalDataContributor> contributors;
+
 	AccountService(UserRepository users, ProfileRepository profiles, UserSettingsRepository settings,
 			RefreshTokenService refreshTokens, PasswordEncoder passwordEncoder, EntitlementService entitlements,
-			IdentityProperties props, ApplicationEventPublisher events, Clock clock) {
+			IdentityProperties props, ApplicationEventPublisher events, Clock clock, SocialService social,
+			ObjectProvider<PersonalDataContributor> contributors) {
+		this.social = social;
+		this.contributors = contributors;
 		this.users = users;
 		this.profiles = profiles;
 		this.settings = settings;
@@ -142,6 +152,9 @@ public class AccountService {
 		data.put("settings", Map.of("language", s.getLanguage(), "theme", s.getTheme(), "timezone", s.getTimezone(),
 				"privacy", s.getPrivacy()));
 		data.put("entitlements", entitlements.effective(userId));
+		data.put("social", social.export(userId));
+		// Secciones del resto de módulos (actividad, notificaciones…)
+		contributors.orderedStream().forEach(c -> data.put(c.section(), c.export(userId)));
 		events.publishEvent(new UserDataExported(userId, client.ip(), client.userAgent()));
 		return data;
 	}
@@ -162,6 +175,8 @@ public class AccountService {
 		for (User user : pending) {
 			user.anonymize();
 			profiles.findById(user.getId()).ifPresent(Profile::clearPersonalData);
+			social.forget(user.getId());
+			events.publishEvent(new UserAnonymized(user.getId()));
 		}
 		if (!pending.isEmpty()) {
 			log.info("Anonymized {} deleted accounts", pending.size());

@@ -22,7 +22,7 @@ Plantilla:
 - **Módulo `social`**: actividad generada desde eventos (colección, wishlist, estado, lista pública, seguir) sin duplicados en 12 h; feed por cursor; actividad de un usuario; reacciones; comentarios con menciones `@usuario`; borrado de actividad y comentarios; visibilidad decidida al leer.
 - **Módulo `notification`**: bandeja in-app con 8 tipos, contador de no leídas, marcar como leídas, preferencias por tipo, purga de leídas a los 90 días. `EmailSender` movido a `shared.mail`.
 - **Frontend**: `/feed`, `/activity/:id`, `/friends` (amigos, solicitudes, siguiendo, seguidores, bloqueados), `/notifications` (con aceptar o rechazar amistad en línea), `/settings/notifications`; campana con contador en la cabecera (sondeo cada minuto); perfil con contadores, botones de seguir / amistad / bloquear y pestaña «Actividad»; tarjeta de actividad con reacciones y comentarios; 4 códigos de error nuevos.
-- **Tests**: backend 52/52 (nuevo `SocialFlowTests`: seguir, contadores, feed desde eventos con lo privado oculto, cursor, reacciones, comentarios, menciones, preferencias, perfil «solo amigos» en perfil, colección y actividad, solicitudes y aceptación, notificaciones y marcar como leídas, bloqueo y sus efectos, aviso de propuesta rechazada); `ModularityTests` sin ciclos; frontend 8/8.
+- **Tests**: backend 53/53 (nuevos `SocialFlowTests` y `SocialExtrasTests`; seguir, contadores, feed desde eventos con lo privado oculto, cursor, reacciones, comentarios, menciones, preferencias, perfil «solo amigos» en perfil, colección y actividad, solicitudes y aceptación, notificaciones y marcar como leídas, bloqueo y sus efectos, aviso de propuesta rechazada); `ModularityTests` sin ciclos; frontend 8/8.
 - **Verificado en el navegador**: como admin, en el perfil de ana: seguir y añadir amigo (pasan a «Siguiendo» y «Solicitud enviada»). Ana (por la API) recibe las notificaciones de seguidor y de solicitud, acepta y añade Portal 2 a su colección como «Jugando». En el feed del admin aparecen «añadió a su colección» y «cambió el estado a «Jugando»» con la portada; reacción 🔥 y dos comentarios (uno con @ana). La campana mostró 1 sin leer («ana aceptó tu solicitud de amistad») y se puso a 0 al abrir la bandeja; ana recibió los avisos de reacción, comentarios y mención. El perfil de ana muestra 1 seguidor y 1 amigo, «Siguiendo» y «Amigos», y su actividad.
 
 **Cambios de diseño decididos:** ADR-044 (grafo social en Identity, `EmailSender` en `shared.mail`, actividad desde eventos con visibilidad al leer, bandeja in-app).
@@ -37,12 +37,18 @@ Plantilla:
 - El comentario no se enviaba con Enter: con detección de cambios sin zone.js, el botón «Enviar» deshabilitado según el texto podía seguir deshabilitado al pulsar Enter y el navegador no envía un formulario así. El botón ya no se deshabilita (el envío ignora el texto vacío).
 - El servidor de desarrollo mezcló dos versiones de dependencias precompiladas tras añadir `MatBadge` (error NG0203 en consola): se resolvió borrando `.angular/cache`. No afecta al build.
 
+**Ampliación antes de fusionar (deuda cerrada en la misma fase):**
+- **Tiempo real**: stream SSE `GET /me/notifications/stream` con el contador de no leídas (aviso nuevo y marcar como leídas); el frontend lo lee con `fetch`, reconecta y renueva el token; la bandeja se recarga sola. Sondeo de respaldo cada 5 minutos.
+- **Listas privadas**: una lista que pasa a privada deja de verse en la actividad (solo su dueño la sigue viendo).
+- **Reportes**: actividades y comentarios se pueden reportar (menú de la tarjeta y botón en cada comentario); la cola de admin enlaza a `/activity/:id`, donde moderación ve y borra aunque no sea visible para el resto. Migración `V12__social_extras.sql` (`COMMENT` en `reports`).
+- **Widget «Mi actividad»** (`MY_ACTIVITY`) para el dashboard, con la misma privacidad que el feed para quien mira.
+- **RGPD**: la exportación incluye grafo social, actividad y notificaciones (`PersonalDataContributor`); al anonimizar una cuenta se borran (`UserAnonymized`).
+- Test nuevo `SocialExtrasTests` (stream SSE, lista privada, reportes y moderación, widget, exportación y anonimización).
+
 **Deuda / pendiente para siguientes fases:**
-- Notificaciones en tiempo real (SSE/WebSocket); email y push en la Fase 9.
-- Una lista que pasa a privada después de crearse sigue apareciendo en la actividad (el enlace la protege).
+- Email y push en la Fase 9; streams SSE en memoria (una instancia).
 - El feed filtra la privacidad en memoria (hasta 5 lotes por página): revisar rendimiento con muchos seguidos.
-- Reportar comentarios y actividades desde la UI; widget de actividad para el dashboard.
-- Datos sociales fuera de la exportación de datos personales y de la anonimización (como colección y dashboards).
+- Colección, listas y dashboards siguen fuera de la exportación y la anonimización: basta con implementar `PersonalDataContributor` y escuchar `UserAnonymized` en esos módulos.
 
 ---
 

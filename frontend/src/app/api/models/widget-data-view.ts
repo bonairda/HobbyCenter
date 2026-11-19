@@ -4,8 +4,10 @@
 import { HobbyChipView } from '../models/hobby-chip-view';
 import { StatusCountView } from '../models/status-count-view';
 import { SummaryData } from '../models/summary-data';
+import { WidgetActivityView } from '../models/widget-activity-view';
 import { WidgetItemView } from '../models/widget-item-view';
 export interface WidgetDataView {
+  activities?: Array<WidgetActivityView>;
   hobbies?: Array<HobbyChipView>;
   items?: Array<WidgetItemView>;
   state: 'OK' | 'PRIVATE' | 'UNAVAILABLE';
