@@ -13,7 +13,7 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 | 1 | Infraestructura y esqueleto | ✅ | |
 | 2 | Identidad y Entitlements | ✅ | |
 | 3 | Configuración, Navegación y Admin | ✅ | |
-| 4 | Content Engine | ⬜ | |
+| 4 | Content Engine | ✅ | |
 | 5 | Colección, Wishlist, Tracking y Listas | ⬜ | |
 | 6 | Dashboard | ⬜ | |
 | 7 | Hobby piloto: Gaming + IGDB | ⬜ | **MVP · beta cerrada** |
@@ -65,7 +65,7 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 
 **Aceptación:** desde el panel se crea un hobby con un content type y schema publicado, se activa, y aparece en `/explore` y en el menú sin tocar código.
 
-## Fase 4 · Content Engine
+## Fase 4 · Content Engine ✅
 - Items con atributos JSONB validados, relaciones, categorías, tags, imágenes (módulo `files` + S3; SeaweedFS en local).
 - Búsqueda FTS + autocompletado trigram, filtros por atributos.
 - Propuesta de items por usuarios y cola de moderación.

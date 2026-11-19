@@ -1,0 +1,764 @@
+package com.hobbycenter.content.internal;
+
+import java.text.Normalizer;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.hobbycenter.configuration.AttributeDef;
+import com.hobbycenter.configuration.AttributeType;
+import com.hobbycenter.configuration.AttributeValidator;
+import com.hobbycenter.configuration.AttributeValidator.ValidationError;
+import com.hobbycenter.configuration.HobbyCatalog;
+import com.hobbycenter.configuration.HobbyCatalog.ContentTypeSummary;
+import com.hobbycenter.configuration.HobbyCatalog.PublishedSchema;
+import com.hobbycenter.content.ContentEvents.ItemDeleted;
+import com.hobbycenter.content.ContentEvents.ItemMerged;
+import com.hobbycenter.content.ContentEvents.ItemProposed;
+import com.hobbycenter.content.ContentEvents.ItemPublished;
+import com.hobbycenter.content.ContentEvents.ItemRejected;
+import com.hobbycenter.content.ContentEvents.ItemUpdated;
+import com.hobbycenter.content.internal.ItemDtos.CreateItemRequest;
+import com.hobbycenter.content.internal.ItemDtos.ItemCardView;
+import com.hobbycenter.content.internal.ItemDtos.ItemDetailView;
+import com.hobbycenter.content.internal.ItemDtos.ItemImageRequest;
+import com.hobbycenter.content.internal.ItemDtos.ItemRelationView;
+import com.hobbycenter.content.internal.ItemDtos.ItemSuggestionView;
+import com.hobbycenter.content.internal.ItemDtos.UpdateItemRequest;
+import com.hobbycenter.entitlements.EntitlementService;
+import com.hobbycenter.files.FileCatalog;
+import com.hobbycenter.files.FileCatalog.FilePurpose;
+import com.hobbycenter.shared.i18n.I18n;
+import com.hobbycenter.shared.security.CurrentUser;
+import com.hobbycenter.shared.web.ApiException;
+import com.hobbycenter.shared.web.GlobalExceptionHandler.FieldErrorItem;
+import com.hobbycenter.shared.web.PageResponse;
+
+/**
+ * Casos de uso del catálogo: búsqueda pública, propuestas de usuarios, creación y
+ * edición por administración, moderación y relaciones.
+ */
+@Service
+@Transactional
+class ItemService {
+
+	static final String WRITE = "content.item.write";
+
+	static final String MODERATE = "content.item.moderate";
+
+	static final String PROPOSE = "content.propose";
+
+	static final String PROPOSALS_PER_DAY = "content.max_proposals_per_day";
+
+	private static final int MAX_IMAGES = 20;
+
+	private final ItemRepository items;
+
+	private final ItemRelationRepository relations;
+
+	private final ItemSearch search;
+
+	private final ItemViews views;
+
+	private final HobbyCatalog catalog;
+
+	private final AttributeValidator validator;
+
+	private final FileCatalog files;
+
+	private final EntitlementService entitlements;
+
+	private final ApplicationEventPublisher events;
+
+	private final JdbcClient jdbc;
+
+	private final Clock clock;
+
+	ItemService(ItemRepository items, ItemRelationRepository relations, ItemSearch search, ItemViews views,
+			HobbyCatalog catalog, AttributeValidator validator, FileCatalog files, EntitlementService entitlements,
+			ApplicationEventPublisher events, JdbcClient jdbc, Clock clock) {
+		this.items = items;
+		this.relations = relations;
+		this.search = search;
+		this.views = views;
+		this.catalog = catalog;
+		this.validator = validator;
+		this.files = files;
+		this.entitlements = entitlements;
+		this.events = events;
+		this.jdbc = jdbc;
+		this.clock = clock;
+	}
+
+	// --- Lectura pública --------------------------------------------------------
+
+	/** Parámetros de la búsqueda pública ({@code GET /items}). */
+	record PublicQuery(String hobby, String type, String q, String category, String tag, List<String> attr,
+			String sort, int page, int size) {
+	}
+
+	@Transactional(readOnly = true)
+	PageResponse<ItemCardView> searchPublic(PublicQuery query) {
+		List<ContentTypeSummary> publicTypes = catalog.publicContentTypes();
+		UUID hobbyId = null;
+		UUID typeId = null;
+		PublishedSchema schema = null;
+		Set<UUID> categoryIds = null;
+		UUID tagId = null;
+		if (has(query.hobby())) {
+			hobbyId = catalog.activeHobby(query.hobby()).orElseThrow(() -> ApiException.notFound("Hobby")).id();
+		}
+		if (has(query.type())) {
+			UUID hobby = requireHobby(hobbyId, "type");
+			ContentTypeSummary type = publicTypes.stream()
+				.filter(t -> t.hobbyId().equals(hobby) && t.code().equals(query.type()))
+				.findFirst()
+				.orElseThrow(() -> ApiException.notFound("Content type"));
+			typeId = type.id();
+			schema = catalog.publishedSchema(typeId).orElseThrow(() -> ApiException.notFound("Schema"));
+		}
+		if (has(query.category())) {
+			categoryIds = categoryWithDescendants(requireHobby(hobbyId, "category"), query.category());
+		}
+		if (has(query.tag())) {
+			UUID hobby = requireHobby(hobbyId, "tag");
+			tagId = catalog.tags(hobby)
+				.stream()
+				.filter(t -> t.slug().equals(query.tag()))
+				.findFirst()
+				.map(HobbyCatalog.TagSummary::id)
+				.orElse(Ids.NONE);
+		}
+		List<ItemSearch.AttrFilter> filters = parseFilters(query.attr(), schema);
+		ItemSearch.Criteria criteria = new ItemSearch.Criteria(publicTypes.stream().map(ContentTypeSummary::id).toList(),
+				hobbyId, typeId, query.q(), categoryIds, tagId, filters, Set.of(Item.Status.PUBLISHED), null,
+				sort(query.sort(), has(query.q())), descending(query.sort()), page(query.page()), size(query.size()));
+		return page(search.search(criteria), criteria, views::card);
+	}
+
+	@Transactional(readOnly = true)
+	List<ItemSuggestionView> autocomplete(String q, String hobby, int limit) {
+		UUID hobbyId = has(hobby)
+				? catalog.activeHobby(hobby).orElseThrow(() -> ApiException.notFound("Hobby")).id() : null;
+		List<UUID> types = catalog.publicContentTypes().stream().map(ContentTypeSummary::id).toList();
+		List<UUID> ids = search.autocomplete(types, hobbyId, q, Math.clamp(limit, 1, 20));
+		return views.inOrder(ids, items.findLive(ids), views::suggestion);
+	}
+
+	@Transactional(readOnly = true)
+	ItemDetailView detail(UUID id) {
+		Item item = visibleItem(id);
+		return views.detail(item, relationViews(item.getId(), null), canEdit(item), canModerate());
+	}
+
+	@Transactional(readOnly = true)
+	List<ItemRelationView> relationsOf(UUID id, ItemRelation.Type type) {
+		Item item = visibleItem(id);
+		return relationViews(item.getId(), type);
+	}
+
+	@Transactional(readOnly = true)
+	PageResponse<ItemCardView> myProposals(UUID userId, int page, int size) {
+		ItemSearch.Criteria criteria = new ItemSearch.Criteria(null, null, null, null, null, null, List.of(), Set.of(),
+				userId, ItemSearch.Sort.CREATED_AT, true, page(page), size(size));
+		return page(search.search(criteria), criteria, views::card);
+	}
+
+	// --- Administración: listados -------------------------------------------------
+
+	@Transactional(readOnly = true)
+	PageResponse<ItemCardView> adminSearch(String hobby, String type, String q, Set<Item.Status> statuses,
+			String sort, int page, int size) {
+		UUID hobbyId = null;
+		UUID typeId = null;
+		if (has(hobby)) {
+			hobbyId = catalog.contentTypes()
+				.stream()
+				.filter(t -> t.hobbySlug().equals(hobby))
+				.findFirst()
+				.map(ContentTypeSummary::hobbyId)
+				.orElse(Ids.NONE);
+		}
+		if (has(type)) {
+			UUID hobbyFilter = requireHobby(hobbyId, "type");
+			typeId = catalog.contentTypes()
+				.stream()
+				.filter(t -> t.hobbyId().equals(hobbyFilter) && t.code().equals(type))
+				.findFirst()
+				.map(ContentTypeSummary::id)
+				.orElse(Ids.NONE);
+		}
+		boolean pendingQueue = statuses.equals(Set.of(Item.Status.PENDING_REVIEW)) && !has(sort);
+		ItemSearch.Criteria criteria = new ItemSearch.Criteria(null, hobbyId, typeId, q, null, null, List.of(),
+				statuses, null, pendingQueue ? ItemSearch.Sort.CREATED_AT : sort(sort, has(q)),
+				!pendingQueue && descending(sort), page(page), size(size));
+		return page(search.search(criteria), criteria, views::card);
+	}
+
+	// --- Escritura ----------------------------------------------------------------
+
+	/** Propuesta de un usuario: queda en PENDING_REVIEW (ADR-033). */
+	ItemDetailView propose(CreateItemRequest r) {
+		UUID userId = CurrentUser.id();
+		ContentTypeSummary type = catalog.contentType(r.hobby(), r.type())
+			.filter(ContentTypeSummary::isPublic)
+			.orElseThrow(() -> ApiException.notFound("Content type"));
+		long recent = items.countProposalsSince(userId, clock.instant().minus(Duration.ofDays(1)));
+		entitlements.requireBelowLimit(userId, PROPOSALS_PER_DAY, recent);
+		Item item = new Item(type.hobbyId(), type.id(), uniqueSlug(type.id(), r.title()), Item.Origin.USER,
+				Item.Status.PENDING_REVIEW);
+		apply(item, type, data(type, r, false));
+		events.publishEvent(new ItemProposed(item.getId(), item.getHobbyId(), item.getContentTypeId(), userId));
+		return detailOf(item);
+	}
+
+	/** Alta directa por administración: publicada. El hobby puede no estar activo aún. */
+	ItemDetailView createPublished(CreateItemRequest r) {
+		UUID adminId = CurrentUser.id();
+		ContentTypeSummary type = catalog.contentType(r.hobby(), r.type())
+			.orElseThrow(() -> ApiException.notFound("Content type"));
+		Item item = new Item(type.hobbyId(), type.id(), uniqueSlug(type.id(), r.title()), Item.Origin.ADMIN,
+				Item.Status.PUBLISHED);
+		apply(item, type, data(type, r, true));
+		events.publishEvent(new ItemPublished(item.getId(), item.getHobbyId(), item.getContentTypeId(), adminId, adminId));
+		return detailOf(item);
+	}
+
+	ItemDetailView update(UUID id, UpdateItemRequest r, Integer expectedVersion) {
+		Item item = liveItem(id);
+		if (!canEdit(item)) {
+			throw ApiException.forbidden("forbidden", "You cannot edit this item");
+		}
+		checkVersion(item, expectedVersion);
+		ContentTypeSummary type = typeOf(item);
+		boolean staff = CurrentUser.hasAuthority(WRITE) || CurrentUser.hasAuthority(MODERATE);
+		Item.Data current = currentData(item);
+		Item.Data next = data(type, new CreateItemRequest(null, null, coalesce(r.title(), current.title()),
+				coalesce(r.titleI18n(), current.titleI18n()), coalesce(r.description(), current.description()),
+				coalesce(r.attributes(), current.attributes()), coalesce(r.releaseDate(), current.releaseDate()),
+				Boolean.TRUE.equals(r.removeCover()) ? null : coalesce(r.coverFileId(), current.coverFileId()),
+				coalesce(r.categoryIds(), List.copyOf(current.categoryIds())), r.tags() != null ? r.tags()
+						: tagSlugs(item), r.images() != null ? r.images() : imageRequests(item)),
+				staff);
+		if (item.getStatus() == Item.Status.REJECTED && !staff) {
+			item.resubmit();
+		}
+		apply(item, type, next);
+		events.publishEvent(new ItemUpdated(item.getId(), CurrentUser.id()));
+		return detailOf(item);
+	}
+
+	/** El autor retira su propuesta pendiente; administración borra cualquier item. */
+	void delete(UUID id) {
+		Item item = liveItem(id);
+		boolean author = CurrentUser.idIfPresent().map(u -> u.equals(item.getCreatedBy())).orElse(false);
+		boolean ownPending = author && item.getStatus() != Item.Status.PUBLISHED
+				&& item.getStatus() != Item.Status.MERGED;
+		if (!ownPending && !CurrentUser.hasAuthority(WRITE)) {
+			throw ApiException.forbidden("forbidden", "You cannot delete this item");
+		}
+		item.markDeleted(clock.instant());
+		events.publishEvent(new ItemDeleted(item.getId(), CurrentUser.id()));
+	}
+
+	// --- Moderación ---------------------------------------------------------------
+
+	ItemDetailView publish(UUID id) {
+		Item item = liveItem(id);
+		if (item.getStatus() != Item.Status.PENDING_REVIEW && item.getStatus() != Item.Status.REJECTED) {
+			throw ApiException.unprocessable("invalid-status", "Only pending or rejected items can be published");
+		}
+		ContentTypeSummary type = typeOf(item);
+		PublishedSchema schema = schemaOf(type);
+		List<FieldErrorItem> errors = attributeErrors(item.getAttributes(), schema);
+		if (!errors.isEmpty()) {
+			// El schema cambió desde la propuesta: hay que corregir el item antes (ADR-032)
+			throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "invalid-attributes",
+					"The item does not match the current schema", Map.of("errors", errors));
+		}
+		UUID moderator = CurrentUser.id();
+		item.publish(moderator, clock.instant());
+		events.publishEvent(new ItemPublished(item.getId(), item.getHobbyId(), item.getContentTypeId(),
+				item.getCreatedBy(), moderator));
+		return detailOf(item);
+	}
+
+	ItemDetailView reject(UUID id, String reason) {
+		Item item = liveItem(id);
+		if (item.getStatus() != Item.Status.PENDING_REVIEW) {
+			throw ApiException.unprocessable("invalid-status", "Only pending items can be rejected");
+		}
+		String note = reason == null || reason.isBlank() ? null : reason.trim();
+		if (note != null && note.length() > 500) {
+			throw ApiException.badRequest("validation", "reason: maximum 500 characters");
+		}
+		UUID moderator = CurrentUser.id();
+		item.reject(note, moderator, clock.instant());
+		events.publishEvent(new ItemRejected(item.getId(), item.getCreatedBy(), note, moderator));
+		return detailOf(item);
+	}
+
+	/** Marca el item como duplicado de {@code targetId} (mismo tipo, publicado). */
+	ItemDetailView merge(UUID id, UUID targetId) {
+		Item item = liveItem(id);
+		Item target = liveItem(targetId);
+		if (item.getId().equals(target.getId())) {
+			throw ApiException.unprocessable("invalid-merge", "An item cannot be merged into itself");
+		}
+		if (item.getStatus() == Item.Status.MERGED) {
+			throw ApiException.unprocessable("invalid-status", "The item is already merged");
+		}
+		if (!target.isPublished() || !target.getContentTypeId().equals(item.getContentTypeId())) {
+			throw ApiException.unprocessable("invalid-merge", "The target must be a published item of the same type");
+		}
+		UUID moderator = CurrentUser.id();
+		item.mergeInto(target.getId(), moderator, clock.instant());
+		events.publishEvent(new ItemMerged(item.getId(), target.getId(), moderator));
+		return detailOf(item);
+	}
+
+	// --- Relaciones ---------------------------------------------------------------
+
+	ItemRelationView addRelation(UUID sourceId, UUID targetId, ItemRelation.Type type) {
+		Item source = liveItem(sourceId);
+		Item target = liveItem(targetId);
+		if (source.getId().equals(target.getId())) {
+			throw ApiException.unprocessable("invalid-relation", "An item cannot be related to itself");
+		}
+		if (relations.exists(source.getId(), target.getId(), type)) {
+			throw ApiException.conflict("relation-exists", "The relation already exists");
+		}
+		ItemRelation relation = relations
+			.save(new ItemRelation(source.getId(), target.getId(), type, 0, clock.instant()));
+		return new ItemRelationView(relation.getId(), type.name(), "OUTGOING", views.card(target));
+	}
+
+	void removeRelation(UUID relationId) {
+		relations.delete(relations.findById(relationId).orElseThrow(() -> ApiException.notFound("Relation")));
+	}
+
+	// --- Internos -----------------------------------------------------------------
+
+	private ItemDetailView detailOf(Item item) {
+		return views.detail(item, relationViews(item.getId(), null), canEdit(item), canModerate());
+	}
+
+	private List<ItemRelationView> relationViews(UUID itemId, ItemRelation.Type type) {
+		List<ItemRelation> all = relations.findForItem(itemId)
+			.stream()
+			.filter(r -> type == null || r.getType() == type)
+			.toList();
+		Set<UUID> otherIds = all.stream()
+			.map(r -> r.getSourceItemId().equals(itemId) ? r.getTargetItemId() : r.getSourceItemId())
+			.collect(Collectors.toSet());
+		Map<UUID, Item> others = items.findLive(otherIds)
+			.stream()
+			.filter(i -> i.isPublished() || canModerate())
+			.collect(Collectors.toMap(Item::getId, i -> i));
+		List<ItemRelationView> result = new ArrayList<>();
+		for (ItemRelation r : all) {
+			boolean outgoing = r.getSourceItemId().equals(itemId);
+			Item other = others.get(outgoing ? r.getTargetItemId() : r.getSourceItemId());
+			if (other != null) {
+				result.add(new ItemRelationView(r.getId(), r.getType().name(), outgoing ? "OUTGOING" : "INCOMING",
+						views.card(other)));
+			}
+		}
+		return result;
+	}
+
+	private Item liveItem(UUID id) {
+		return items.findLive(id).orElseThrow(() -> ApiException.notFound("Item"));
+	}
+
+	/** Un item se ve si está publicado (o fusionado) en un tipo público, o si eres su autor o staff. */
+	private Item visibleItem(UUID id) {
+		Item item = liveItem(id);
+		boolean publicItem = (item.isPublished() || item.getStatus() == Item.Status.MERGED)
+				&& catalog.contentType(item.getContentTypeId()).map(ContentTypeSummary::isPublic).orElse(false);
+		if (publicItem || isAuthor(item) || canModerate()) {
+			return item;
+		}
+		throw ApiException.notFound("Item");
+	}
+
+	private static boolean isAuthor(Item item) {
+		return CurrentUser.idIfPresent().map(u -> u.equals(item.getCreatedBy())).orElse(false);
+	}
+
+	private static boolean canModerate() {
+		return CurrentUser.hasAuthority(MODERATE) || CurrentUser.hasAuthority(WRITE);
+	}
+
+	/**
+	 * Administración edita cualquier item; moderación, los no publicados; el autor, su
+	 * propuesta mientras no esté publicada.
+	 */
+	private static boolean canEdit(Item item) {
+		if (item.getStatus() == Item.Status.MERGED) {
+			return false;
+		}
+		if (CurrentUser.hasAuthority(WRITE)) {
+			return true;
+		}
+		boolean unpublished = item.getStatus() == Item.Status.PENDING_REVIEW
+				|| item.getStatus() == Item.Status.REJECTED;
+		return unpublished && (CurrentUser.hasAuthority(MODERATE) || isAuthor(item));
+	}
+
+	private static void checkVersion(Item item, Integer expected) {
+		if (expected != null && expected != item.getVersion()) {
+			throw ApiException.conflict("version-conflict", "The resource was modified by someone else");
+		}
+	}
+
+	private ContentTypeSummary typeOf(Item item) {
+		return catalog.contentType(item.getContentTypeId())
+			.orElseThrow(() -> ApiException.unprocessable("type-not-available", "The content type no longer exists"));
+	}
+
+	private PublishedSchema schemaOf(ContentTypeSummary type) {
+		return catalog.publishedSchema(type.id())
+			.orElseThrow(() -> ApiException.unprocessable("type-not-published", "The content type has no published schema"));
+	}
+
+	/** Guarda (el item nuevo recibe su id) y recalcula el índice de búsqueda. */
+	private void apply(Item item, ContentTypeSummary type, Item.Data data) {
+		item.apply(data);
+		items.saveAndFlush(item);
+		index(item, schemaOf(type).attributes());
+	}
+
+	/** Valida la petición contra el schema publicado actual y las taxonomías del hobby. */
+	private Item.Data data(ContentTypeSummary type, CreateItemRequest r, boolean staff) {
+		String title = r.title() == null ? "" : r.title().trim();
+		if (title.isEmpty() || title.length() > 300) {
+			throw ApiException.badRequest("validation", "title: required, maximum 300 characters");
+		}
+		Map<String, String> titleI18n = I18n.validate("titleI18n", r.titleI18n(), false);
+		String description = r.description() == null || r.description().isBlank() ? null : r.description().trim();
+		if (description != null && description.length() > 10_000) {
+			throw ApiException.badRequest("validation", "description: maximum 10000 characters");
+		}
+		PublishedSchema schema = schemaOf(type);
+		Map<String, Object> attributes = new LinkedHashMap<>();
+		if (r.attributes() != null) {
+			r.attributes().forEach((k, v) -> {
+				if (v != null) {
+					attributes.put(k, v);
+				}
+			});
+		}
+		List<FieldErrorItem> errors = attributeErrors(attributes, schema);
+		if (!errors.isEmpty()) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "validation", "Invalid attributes", Map.of("errors", errors));
+		}
+		Set<UUID> categoryIds = categories(type.hobbyId(), r.categoryIds());
+		Set<UUID> tagIds = tags(type.hobbyId(), r.tags());
+		UUID uploader = CurrentUser.id();
+		if (r.coverFileId() != null) {
+			checkImage(r.coverFileId(), uploader, staff);
+		}
+		List<ItemImage.Data> images = new ArrayList<>();
+		if (r.images() != null) {
+			if (r.images().size() > MAX_IMAGES) {
+				throw ApiException.badRequest("validation", "images: maximum " + MAX_IMAGES);
+			}
+			Set<UUID> seen = new HashSet<>();
+			for (ItemImageRequest image : r.images()) {
+				if (image == null || image.fileId() == null || !seen.add(image.fileId())) {
+					continue;
+				}
+				checkImage(image.fileId(), uploader, staff);
+				images.add(new ItemImage.Data(image.fileId(),
+						image.kind() == null ? ItemImage.Kind.PHOTO : image.kind()));
+			}
+		}
+		return new Item.Data(title, titleI18n, description, attributes, schema.version(), r.releaseDate(),
+				r.coverFileId(), categoryIds, tagIds, images);
+	}
+
+	/** Errores del validador más referencias ITEM_REF a items inexistentes. */
+	private List<FieldErrorItem> attributeErrors(Map<String, Object> attributes, PublishedSchema schema) {
+		List<FieldErrorItem> errors = new ArrayList<>();
+		for (ValidationError e : validator.validate(attributes, schema.attributes())) {
+			errors.add(new FieldErrorItem("attributes." + e.key(), e.code(), e.code()));
+		}
+		for (AttributeDef def : schema.attributes()) {
+			if (def.type() == AttributeType.ITEM_REF && attributes.get(def.key()) instanceof String ref
+					&& errors.stream().noneMatch(e -> e.field().equals("attributes." + def.key()))) {
+				boolean exists;
+				try {
+					exists = items.findLive(UUID.fromString(ref)).isPresent();
+				}
+				catch (IllegalArgumentException ex) {
+					exists = false;
+				}
+				if (!exists) {
+					errors.add(new FieldErrorItem("attributes." + def.key(), "INVALID_REFERENCE", "INVALID_REFERENCE"));
+				}
+			}
+		}
+		return errors;
+	}
+
+	private Set<UUID> categories(UUID hobbyId, List<UUID> requested) {
+		if (requested == null || requested.isEmpty()) {
+			return Set.of();
+		}
+		Set<UUID> known = catalog.categories(hobbyId)
+			.stream()
+			.map(HobbyCatalog.CategorySummary::id)
+			.collect(Collectors.toSet());
+		Set<UUID> result = new LinkedHashSet<>();
+		for (UUID id : requested) {
+			if (id == null || !known.contains(id)) {
+				throw ApiException.badRequest("unknown-category", "Unknown category: " + id);
+			}
+			result.add(id);
+		}
+		return result;
+	}
+
+	private Set<UUID> tags(UUID hobbyId, List<String> slugs) {
+		if (slugs == null || slugs.isEmpty()) {
+			return Set.of();
+		}
+		Map<String, UUID> known = new HashMap<>();
+		// Los tags del hobby prevalecen sobre los globales con el mismo slug
+		catalog.tags(hobbyId)
+			.stream()
+			.sorted((a, b) -> Boolean.compare(a.hobbyId() != null, b.hobbyId() != null))
+			.forEach(t -> known.put(t.slug(), t.id()));
+		Set<UUID> result = new LinkedHashSet<>();
+		for (String slug : slugs) {
+			UUID id = slug == null ? null : known.get(slug);
+			if (id == null) {
+				throw ApiException.badRequest("unknown-tag", "Unknown tag: " + slug);
+			}
+			result.add(id);
+		}
+		return result;
+	}
+
+	private void checkImage(UUID fileId, UUID uploader, boolean staff) {
+		FileCatalog.StoredFile file = files.find(fileId)
+			.orElseThrow(() -> ApiException.badRequest("invalid-file", "Unknown file: " + fileId));
+		if (file.purpose() != FilePurpose.ITEM_IMAGE || !file.publicFile()
+				|| (!staff && !file.ownerId().equals(uploader))) {
+			throw ApiException.badRequest("invalid-file", "The file cannot be used as an item image: " + fileId);
+		}
+	}
+
+	private Item.Data currentData(Item item) {
+		return new Item.Data(item.getTitle(), item.getTitleI18n(), item.getDescription(), item.getAttributes(),
+				item.getSchemaVersion(), item.getReleaseDate(), item.getCoverFileId(), item.getCategoryIds(),
+				item.getTagIds(), List.of());
+	}
+
+	private List<String> tagSlugs(Item item) {
+		Map<UUID, String> slugs = catalog.tags(item.getHobbyId())
+			.stream()
+			.collect(Collectors.toMap(HobbyCatalog.TagSummary::id, HobbyCatalog.TagSummary::slug));
+		return item.getTagIds().stream().map(slugs::get).filter(Objects::nonNull).toList();
+	}
+
+	private static List<ItemImageRequest> imageRequests(Item item) {
+		return item.getImages().stream().map(i -> new ItemImageRequest(i.getFileId(), i.getKind())).toList();
+	}
+
+	/**
+	 * Recalcula {@code search_vector}: título (peso A), títulos traducidos y atributos
+	 * {@code searchable} con sus etiquetas (B), descripción (D).
+	 */
+	private void index(Item item, List<AttributeDef> defs) {
+		List<String> extra = new ArrayList<>(item.getTitleI18n().values());
+		for (AttributeDef def : defs) {
+			if (!def.searchable()) {
+				continue;
+			}
+			Object value = item.getAttributes().get(def.key());
+			List<Object> values = value instanceof List<?> list ? new ArrayList<>(list)
+					: value == null ? List.of() : List.of(value);
+			for (Object v : values) {
+				if (v instanceof String s) {
+					extra.add(s);
+					def.options()
+						.stream()
+						.filter(o -> o.value().equals(s))
+						.forEach(o -> extra.addAll(o.label().values()));
+				}
+				else if (v instanceof Number || v instanceof Boolean) {
+					extra.add(v.toString());
+				}
+			}
+		}
+		jdbc.sql("""
+				UPDATE items SET search_vector =
+				    setweight(to_tsvector('simple', hc_unaccent(lower(:title))), 'A')
+				 || setweight(to_tsvector('simple', hc_unaccent(lower(:extra))), 'B')
+				 || setweight(to_tsvector('simple', hc_unaccent(lower(:description))), 'D')
+				WHERE id = :id
+				""")
+			.param("title", item.getTitle())
+			.param("extra", String.join(" ", extra))
+			.param("description", item.getDescription() == null ? "" : item.getDescription())
+			.param("id", item.getId())
+			.update();
+	}
+
+	private String uniqueSlug(UUID typeId, String title) {
+		String base = slugify(title);
+		Set<String> taken = new HashSet<>(items.similarSlugs(typeId, base));
+		if (!taken.contains(base)) {
+			return base;
+		}
+		int n = 2;
+		while (taken.contains(base + "-" + n)) {
+			n++;
+		}
+		return base + "-" + n;
+	}
+
+	static String slugify(String title) {
+		String ascii = Normalizer.normalize(title == null ? "" : title, Normalizer.Form.NFD)
+			.replaceAll("\\p{M}", "")
+			.toLowerCase(Locale.ROOT)
+			.replaceAll("[^a-z0-9]+", "-")
+			.replaceAll("(^-+|-+$)", "");
+		if (ascii.length() > 300) {
+			ascii = ascii.substring(0, 300).replaceAll("-+$", "");
+		}
+		return ascii.isEmpty() ? "item" : ascii;
+	}
+
+	private Set<UUID> categoryWithDescendants(UUID hobbyId, String slug) {
+		List<HobbyCatalog.CategorySummary> all = catalog.categories(hobbyId);
+		Optional<HobbyCatalog.CategorySummary> root = all.stream().filter(c -> c.slug().equals(slug)).findFirst();
+		if (root.isEmpty()) {
+			return Set.of(Ids.NONE);
+		}
+		Set<UUID> result = new LinkedHashSet<>();
+		List<UUID> frontier = new ArrayList<>(List.of(root.get().id()));
+		while (!frontier.isEmpty()) {
+			UUID current = frontier.remove(0);
+			if (result.add(current)) {
+				all.stream().filter(c -> current.equals(c.parentId())).forEach(c -> frontier.add(c.id()));
+			}
+		}
+		return result;
+	}
+
+	/** {@code attr=clave:v1|v2} (cualquiera) o {@code attr=clave:min..max} (rango). */
+	private static List<ItemSearch.AttrFilter> parseFilters(List<String> attr, PublishedSchema schema) {
+		if (attr == null || attr.isEmpty()) {
+			return List.of();
+		}
+		if (schema == null) {
+			throw ApiException.badRequest("type-required", "Attribute filters require the type parameter");
+		}
+		List<ItemSearch.AttrFilter> filters = new ArrayList<>();
+		for (String raw : attr) {
+			int colon = raw == null ? -1 : raw.indexOf(':');
+			if (colon <= 0 || colon == raw.length() - 1) {
+				throw ApiException.badRequest("invalid-filter", "Expected attr=key:value");
+			}
+			String key = raw.substring(0, colon);
+			String spec = raw.substring(colon + 1);
+			AttributeDef def = schema.attributes()
+				.stream()
+				.filter(d -> d.key().equals(key) && d.filterable())
+				.findFirst()
+				.orElseThrow(() -> ApiException.badRequest("attribute-not-filterable",
+						"Attribute is not filterable: " + key));
+			int range = spec.indexOf("..");
+			if (range >= 0) {
+				String min = spec.substring(0, range).trim();
+				String max = spec.substring(range + 2).trim();
+				filters.add(new ItemSearch.AttrFilter(key, def.type(), List.of(), min.isEmpty() ? null : min,
+						max.isEmpty() ? null : max));
+			}
+			else {
+				List<String> values = java.util.Arrays.stream(spec.split(java.util.regex.Pattern.quote("|")))
+					.map(String::trim)
+					.filter(s -> !s.isEmpty())
+					.limit(20)
+					.toList();
+				filters.add(new ItemSearch.AttrFilter(key, def.type(), values, null, null));
+			}
+		}
+		return filters;
+	}
+
+	private <T> PageResponse<T> page(ItemSearch.Result result, ItemSearch.Criteria c,
+			java.util.function.Function<Item, T> mapper) {
+		List<T> content = views.inOrder(result.ids(), items.findLive(result.ids()), mapper);
+		int totalPages = (int) ((result.total() + c.size() - 1) / c.size());
+		return new PageResponse<>(content, c.page(), c.size(), result.total(), totalPages);
+	}
+
+	private static ItemSearch.Sort sort(String sort, boolean hasQuery) {
+		String field = sort == null ? "" : sort.split(",")[0].trim();
+		return switch (field) {
+			case "title" -> ItemSearch.Sort.TITLE;
+			case "releaseDate" -> ItemSearch.Sort.RELEASE_DATE;
+			case "createdAt" -> ItemSearch.Sort.CREATED_AT;
+			case "relevance" -> ItemSearch.Sort.RELEVANCE;
+			case "" -> hasQuery ? ItemSearch.Sort.RELEVANCE : ItemSearch.Sort.TITLE;
+			default -> throw ApiException.badRequest("invalid-sort", "Unknown sort: " + field);
+		};
+	}
+
+	private static boolean descending(String sort) {
+		return sort != null && sort.toLowerCase(Locale.ROOT).endsWith(",desc");
+	}
+
+	private static int page(int page) {
+		return Math.max(0, page);
+	}
+
+	private static int size(int size) {
+		return size <= 0 ? 24 : Math.min(size, 100);
+	}
+
+	private static UUID requireHobby(UUID hobbyId, String param) {
+		if (hobbyId == null) {
+			throw ApiException.badRequest("hobby-required", "The " + param + " filter requires the hobby parameter");
+		}
+		return hobbyId;
+	}
+
+	private static boolean has(String s) {
+		return s != null && !s.isBlank();
+	}
+
+	private static <T> T coalesce(T value, T fallback) {
+		return value != null ? value : fallback;
+	}
+
+	/** Id que no existe: un filtro por algo desconocido no devuelve resultados. */
+	private static final class Ids {
+
+		static final UUID NONE = new UUID(0, 0);
+
+	}
+
+}

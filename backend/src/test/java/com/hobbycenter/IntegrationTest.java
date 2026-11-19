@@ -18,7 +18,7 @@ import org.springframework.context.annotation.Import;
 @SpringBootTest(properties = { "hobbycenter.identity.auth-rate-limit-per-minute=10000",
 		"hobbycenter.identity.bootstrap-admin-emails=admin@test.hobbycenter" })
 @AutoConfigureMockMvc
-@Import({ TestcontainersConfiguration.class, TestMailConfiguration.class })
+@Import({ TestcontainersConfiguration.class, TestMailConfiguration.class, TestStorageConfiguration.class })
 public @interface IntegrationTest {
 
 }

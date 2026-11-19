@@ -17,6 +17,8 @@ class ConfigCache {
 
 	static final String SETTINGS = "config.settings";
 
+	static final String CONTENT_TYPES = "config.content-types";
+
 	private final CacheManager cacheManager;
 
 	ConfigCache(CacheManager cacheManager) {
@@ -24,7 +26,7 @@ class ConfigCache {
 	}
 
 	void evict() {
-		for (String name : new String[] { ACTIVE_HOBBIES, MENU, SETTINGS }) {
+		for (String name : new String[] { ACTIVE_HOBBIES, MENU, SETTINGS, CONTENT_TYPES }) {
 			var cache = cacheManager.getCache(name);
 			if (cache != null) {
 				cache.clear();

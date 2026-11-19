@@ -29,12 +29,14 @@
 |---|---|---|
 | `/home` | Dashboard por defecto del usuario | 6 (antes: resumen simple) |
 | `/onboarding` | Elegir hobbies, idioma y privacidad tras el registro | 5 |
-| `/search?q=` | Búsqueda global de items y usuarios | 4 |
+| `/search?q=` | Búsqueda global de items (usuarios: Fase 8). En escritorio, buscador con sugerencias en la barra superior | 4 |
 | `/h/:hobby` | Inicio del hobby. Fase 3: cabecera con color/icono, tipos de contenido y módulos. Fase 5: resumen de mi colección | 3 / 5 |
 | `/h/:hobby/catalog` | Catálogo con filtros generados del schema | 4 |
 | `/h/:hobby/catalog/:type` | Catálogo filtrado por content type | 4 |
 | `/h/:hobby/items/:id` | Detalle de item (atributos, relaciones, acciones: colección/wishlist/tracking/lista) | 4 |
-| `/h/:hobby/items/new` | Proponer item (formulario dinámico) | 4 |
+| `/h/:hobby/items/new` | Proponer item (formulario dinámico; con `content.item.write`, crear publicado). `?type=` preselecciona el tipo | 4 |
+| `/h/:hobby/items/:id/edit` | Editar item (autor si no publicado, moderación, administración) | 4 |
+| `/proposals` | Mis propuestas y su estado de revisión | 4 |
 | `/h/:hobby/collection` | Mi colección (grid/tabla, filtros, valor total) | 5 |
 | `/h/:hobby/wishlist` | Mi wishlist (prioridad) | 5 |
 | `/h/:hobby/tracking` | Mi seguimiento (kanban por estado o lista) | 5 |
@@ -58,7 +60,7 @@
 | `/admin/categories`, `/admin/tags` | Taxonomías | 3 |
 | `/admin/navigation` | Editor de menús con condiciones | 3 |
 | `/admin/widgets`, `/admin/themes` | Widgets y temas | 6 |
-| `/admin/items`, `/admin/items/pending` | Catálogo y cola de revisión | 4 |
+| `/admin/items`, `/admin/items/pending` | Catálogo (tabla con filtros por hobby, estado y texto) y cola de revisión (publicar, rechazar con motivo, fusionar con un duplicado) | 4 |
 | `/admin/integrations` | Integraciones y jobs de importación | 7 |
 | `/admin/users` | Usuarios: búsqueda, filtro por estado, diálogo con estado, roles y funciones (concesiones) | 2 |
 | `/admin/plans` | Planes y features | 2 (solo lectura) / 14 |

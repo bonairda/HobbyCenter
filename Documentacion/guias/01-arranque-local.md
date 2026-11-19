@@ -41,7 +41,7 @@ docker compose -f infra/docker-compose.yml ps
 | Servicio | Para qué | URL |
 |---|---|---|
 | postgres | Base de datos `hobbycenter` (usuario y contraseña `hobbycenter`) | `localhost:5432` |
-| s3 (SeaweedFS) | Ficheros (se usará en la Fase 4) | http://localhost:8333 |
+| s3 (SeaweedFS) | Imágenes de los items (el bucket `hobbycenter` se crea solo) | http://localhost:8333 |
 | mailpit | Bandeja de los emails que envía la app | http://localhost:8025 |
 
 ## 4. Arrancar el backend
@@ -88,6 +88,12 @@ Abre http://localhost:4200. Las llamadas a `/api` se redirigen al backend (`prox
 2. Pestaña **Tipos de contenido** → *Nuevo tipo* (código `GAME`) → **Schema** → *Nuevo borrador* → añade atributos → *Guardar* → *Publicar v1*.
 3. Vuelve al hobby → **Activar**.
 4. El hobby aparece en **Explorar**, en el menú lateral y en `/h/juegos-de-mesa`.
+
+### Probar el catálogo (Fase 4)
+
+1. Con una cuenta normal, entra en el hobby → **Proponer item** (o `/h/<hobby>/items/new`): rellena título, atributos y, si quieres, portada. Queda **Pendiente de revisión** (solo lo ves tú y moderación; lo tienes en avatar → **Mis propuestas**).
+2. Con el admin: Administración → **Revisión de items** → *Publicar* (o *Rechazar* con motivo, o *Fusionar con…* un duplicado).
+3. El item aparece en **Catálogo** (`/h/<hobby>/catalog`), en la búsqueda global y en las sugerencias del buscador de la barra superior. Para tener filtros, marca atributos como *filtrable* en el schema y publica la versión.
 
 ## 7. Parar
 

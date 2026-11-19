@@ -6,6 +6,10 @@ import java.util.Map;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 
+import com.hobbycenter.content.ContentEvents.ItemDeleted;
+import com.hobbycenter.content.ContentEvents.ItemMerged;
+import com.hobbycenter.content.ContentEvents.ItemPublished;
+import com.hobbycenter.content.ContentEvents.ItemRejected;
 import com.hobbycenter.entitlements.EntitlementGranted;
 import com.hobbycenter.identity.events.IdentityEvents.LoginFailed;
 import com.hobbycenter.identity.events.IdentityEvents.PasswordChanged;
@@ -97,6 +101,33 @@ class AuditListeners {
 		details.put("limit", e.limit());
 		details.put("validUntil", e.validUntil());
 		writer.write(e.grantedBy(), "admin.entitlement.granted", USER, e.userId(), null, null, details);
+	}
+
+
+	private static final String ITEM = "ITEM";
+
+	@ApplicationModuleListener
+	void on(ItemPublished e) {
+		writer.write(e.actorId(), "item.published", ITEM, e.itemId(), null, null,
+				Map.of("contentTypeId", e.contentTypeId().toString()));
+	}
+
+	@ApplicationModuleListener
+	void on(ItemRejected e) {
+		Map<String, Object> details = new HashMap<>();
+		details.put("reason", e.reason());
+		writer.write(e.actorId(), "item.rejected", ITEM, e.itemId(), null, null, details);
+	}
+
+	@ApplicationModuleListener
+	void on(ItemMerged e) {
+		writer.write(e.actorId(), "item.merged", ITEM, e.itemId(), null, null,
+				Map.of("targetItemId", e.targetItemId().toString()));
+	}
+
+	@ApplicationModuleListener
+	void on(ItemDeleted e) {
+		writer.write(e.actorId(), "item.deleted", ITEM, e.itemId(), null, null, Map.of());
 	}
 
 }

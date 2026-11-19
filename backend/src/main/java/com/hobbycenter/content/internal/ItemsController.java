@@ -1,0 +1,119 @@
+package com.hobbycenter.content.internal;
+
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.hobbycenter.content.internal.ItemDtos.CreateItemRequest;
+import com.hobbycenter.content.internal.ItemDtos.ItemCardView;
+import com.hobbycenter.content.internal.ItemDtos.ItemDetailView;
+import com.hobbycenter.content.internal.ItemDtos.ItemRelationView;
+import com.hobbycenter.content.internal.ItemDtos.ItemSuggestionView;
+import com.hobbycenter.content.internal.ItemDtos.UpdateItemRequest;
+import com.hobbycenter.entitlements.RequiresFeature;
+import com.hobbycenter.shared.security.CurrentUser;
+import com.hobbycenter.shared.web.ApiException;
+import com.hobbycenter.shared.web.PageResponse;
+
+import io.swagger.v3.oas.annotations.Parameter;
+import jakarta.validation.Valid;
+
+/** Catálogo público, propuestas de items y edición por su autor. */
+@RestController
+@RequestMapping("/api/v1")
+class ItemsController {
+
+	private final ItemService service;
+
+	ItemsController(ItemService service) {
+		this.service = service;
+	}
+
+	/**
+	 * Búsqueda y filtrado de items publicados.
+	 * @param attr filtros de atributos {@code filterable} (requieren {@code type}):
+	 * {@code clave:v1|v2} o {@code clave:min..max}
+	 * @param sort {@code relevance}, {@code title}, {@code releaseDate} o
+	 * {@code createdAt}, con {@code ,desc} opcional
+	 */
+	@GetMapping("/items")
+	PageResponse<ItemCardView> searchItems(@RequestParam(required = false) String hobby,
+			@RequestParam(required = false) String type, @RequestParam(required = false) String q,
+			@RequestParam(required = false) String category, @RequestParam(required = false) String tag,
+			@Parameter(description = "clave:v1|v2 o clave:min..max") @RequestParam(required = false) List<String> attr,
+			@RequestParam(required = false) String sort, @RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "24") int size) {
+		return service.searchPublic(new ItemService.PublicQuery(hobby, type, q, category, tag, attr, sort, page, size));
+	}
+
+	@GetMapping("/items/autocomplete")
+	List<ItemSuggestionView> autocompleteItems(@RequestParam String q, @RequestParam(required = false) String hobby,
+			@RequestParam(defaultValue = "8") int limit) {
+		return service.autocomplete(q, hobby, limit);
+	}
+
+	@GetMapping("/items/{id}")
+	ItemDetailView getItem(@PathVariable UUID id) {
+		return service.detail(id);
+	}
+
+	@GetMapping("/items/{id}/relations")
+	List<ItemRelationView> listItemRelations(@PathVariable UUID id,
+			@RequestParam(required = false) ItemRelation.Type type) {
+		return service.relationsOf(id, type);
+	}
+
+	@PostMapping("/items")
+	@ResponseStatus(HttpStatus.CREATED)
+	@RequiresFeature(ItemService.PROPOSE)
+	ItemDetailView proposeItem(@Valid @RequestBody CreateItemRequest request) {
+		return service.propose(request);
+	}
+
+	/** {@code If-Match} opcional con la {@code version} leída: 409 si cambió. */
+	@PatchMapping("/items/{id}")
+	ItemDetailView updateItem(@PathVariable UUID id, @RequestBody UpdateItemRequest request,
+			@RequestHeader(name = HttpHeaders.IF_MATCH, required = false) String ifMatch) {
+		return service.update(id, request, version(ifMatch));
+	}
+
+	@DeleteMapping("/items/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void deleteItem(@PathVariable UUID id) {
+		service.delete(id);
+	}
+
+	/** Items propuestos por el usuario, en cualquier estado. */
+	@GetMapping("/me/proposals")
+	PageResponse<ItemCardView> listMyProposals(@RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "24") int size) {
+		return service.myProposals(CurrentUser.id(), page, size);
+	}
+
+	static Integer version(String ifMatch) {
+		if (ifMatch == null || ifMatch.isBlank()) {
+			return null;
+		}
+		String value = ifMatch.trim().replaceFirst("^W/", "").replace("\"", "");
+		try {
+			return Integer.valueOf(value);
+		}
+		catch (NumberFormatException ex) {
+			throw ApiException.badRequest("invalid-if-match", "If-Match must be the item version");
+		}
+	}
+
+}

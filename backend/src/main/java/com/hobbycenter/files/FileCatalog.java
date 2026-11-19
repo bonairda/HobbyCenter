@@ -1,0 +1,26 @@
+package com.hobbycenter.files;
+
+import java.util.Optional;
+import java.util.UUID;
+
+/** Consulta de ficheros subidos para otros módulos (p.ej. Content valida imágenes). */
+public interface FileCatalog {
+
+	Optional<StoredFile> find(UUID id);
+
+	/** Ruta relativa de la API que sirve el fichero (redirección a URL firmada). */
+	static String url(UUID fileId) {
+		return fileId == null ? null : "/api/v1/files/" + fileId;
+	}
+
+	record StoredFile(UUID id, UUID ownerId, FilePurpose purpose, boolean publicFile, String contentType,
+			Integer width, Integer height) {
+	}
+
+	enum FilePurpose {
+
+		AVATAR, ITEM_IMAGE, POST_ATTACHMENT, LISTING_PHOTO
+
+	}
+
+}

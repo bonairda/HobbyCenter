@@ -1,0 +1,418 @@
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { Api } from '../../api/api';
+import { getActiveHobby, getPublishedSchema, listHobbyCategories, searchItems } from '../../api/functions';
+import { AttributeView } from '../../api/models/attribute-view';
+import { CategoryView } from '../../api/models/category-view';
+import { HobbyDetailView } from '../../api/models/hobby-detail-view';
+import { ItemCardView } from '../../api/models/item-card-view';
+import { AuthService } from '../../core/auth/auth.service';
+import { LanguageService } from '../../core/i18n/language.service';
+import { ItemCard } from '../../shared/item-card';
+
+/** Valor de un filtro: opciones elegidas, texto o rango. */
+interface FilterValue {
+  values?: string[];
+  text?: string;
+  min?: string;
+  max?: string;
+}
+
+const PAGE_SIZE = 24;
+
+/**
+ * Catálogo de un hobby (/h/:hobby/catalog[/:type]). Los filtros laterales se generan
+ * de los atributos `filterable` del schema publicado del tipo elegido.
+ */
+@Component({
+  selector: 'hc-catalog',
+  imports: [
+    RouterLink,
+    MatButtonModule,
+    MatChipsModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatSelectModule,
+    MatProgressBarModule,
+    TranslocoDirective,
+    ItemCard,
+  ],
+  template: `
+    <ng-container *transloco="let t">
+      @if (notFound()) {
+        <h1>{{ t('notFound.title') }}</h1>
+      } @else if (hobbyDetail(); as d) {
+        <header class="head">
+          <h1 class="page-title">{{ t('catalog.title', { hobby: d.hobby.name }) }}</h1>
+          @if (auth.hasFeature('content.propose')) {
+            <a mat-stroked-button [routerLink]="['/h', hobby(), 'items', 'new']" [queryParams]="{ type: type() }">
+              <mat-icon>add</mat-icon>{{ t('catalog.propose') }}
+            </a>
+          }
+        </header>
+
+        <mat-chip-listbox class="types" [value]="type() ?? ''" (change)="selectType($event.value)" hideSingleSelectionIndicator>
+          <mat-chip-option value="">{{ t('catalog.allTypes') }}</mat-chip-option>
+          @for (ct of d.contentTypes; track ct.code) {
+            <mat-chip-option [value]="ct.code">{{ ct.name }}</mat-chip-option>
+          }
+        </mat-chip-listbox>
+
+        <div class="layout">
+          <aside class="filters">
+            <mat-form-field class="full">
+              <mat-label>{{ t('catalog.search') }}</mat-label>
+              <mat-icon matPrefix>search</mat-icon>
+              <input matInput [value]="q()" (input)="setQuery($any($event.target).value)" />
+            </mat-form-field>
+
+            @if (categories().length) {
+              <mat-form-field class="full">
+                <mat-label>{{ t('catalog.category') }}</mat-label>
+                <mat-select [value]="category()" (selectionChange)="category.set($event.value); reload()">
+                  <mat-option [value]="null">{{ t('catalog.any') }}</mat-option>
+                  @for (c of categories(); track c.id) {
+                    <mat-option [value]="c.slug">{{ c.parentId ? '— ' : '' }}{{ c.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            }
+
+            @for (attr of filterable(); track attr.key) {
+              @let f = filters()[attr.key] ?? {};
+              @switch (attr.type) {
+                @case ('ENUM') {
+                  <div class="filter">
+                    <span class="label">{{ attr.label }}</span>
+                    <mat-chip-listbox multiple [value]="f.values ?? []" (change)="setFilter(attr.key, { values: $event.value })">
+                      @for (o of attr.options; track o.value) {
+                        <mat-chip-option [value]="o.value">{{ o.label }}</mat-chip-option>
+                      }
+                    </mat-chip-listbox>
+                  </div>
+                }
+                @case ('MULTI_ENUM') {
+                  <div class="filter">
+                    <span class="label">{{ attr.label }}</span>
+                    <mat-chip-listbox multiple [value]="f.values ?? []" (change)="setFilter(attr.key, { values: $event.value })">
+                      @for (o of attr.options; track o.value) {
+                        <mat-chip-option [value]="o.value">{{ o.label }}</mat-chip-option>
+                      }
+                    </mat-chip-listbox>
+                  </div>
+                }
+                @case ('BOOLEAN') {
+                  <mat-form-field class="full">
+                    <mat-label>{{ attr.label }}</mat-label>
+                    <mat-select [value]="f.values?.[0] ?? null" (selectionChange)="setFilter(attr.key, { values: $event.value ? [$event.value] : [] })">
+                      <mat-option [value]="null">{{ t('catalog.any') }}</mat-option>
+                      <mat-option value="true">{{ t('common.yes') }}</mat-option>
+                      <mat-option value="false">{{ t('common.no') }}</mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                }
+                @case ('STRING') {
+                  <mat-form-field class="full">
+                    <mat-label>{{ attr.label }}</mat-label>
+                    <input matInput [value]="f.text ?? ''" (input)="setFilter(attr.key, { text: $any($event.target).value }, true)" />
+                  </mat-form-field>
+                }
+                @case ('TEXT') {
+                  <mat-form-field class="full">
+                    <mat-label>{{ attr.label }}</mat-label>
+                    <input matInput [value]="f.text ?? ''" (input)="setFilter(attr.key, { text: $any($event.target).value }, true)" />
+                  </mat-form-field>
+                }
+                @case ('URL') {}
+                @case ('ITEM_REF') {}
+                @default {
+                  <div class="filter">
+                    <span class="label">{{ attr.label }}{{ attr.type === 'MONEY' ? ' (€)' : '' }}</span>
+                    <div class="range">
+                      <mat-form-field>
+                        <mat-label>{{ t('catalog.min') }}</mat-label>
+                        <input matInput [type]="attr.type === 'DATE' ? 'date' : 'number'" [value]="f.min ?? ''"
+                          (change)="setFilter(attr.key, { min: $any($event.target).value, max: f.max })" />
+                      </mat-form-field>
+                      <mat-form-field>
+                        <mat-label>{{ t('catalog.max') }}</mat-label>
+                        <input matInput [type]="attr.type === 'DATE' ? 'date' : 'number'" [value]="f.max ?? ''"
+                          (change)="setFilter(attr.key, { min: f.min, max: $any($event.target).value })" />
+                      </mat-form-field>
+                    </div>
+                  </div>
+                }
+              }
+            }
+            @if (hasFilters()) {
+              <button mat-button (click)="clearFilters()"><mat-icon>filter_alt_off</mat-icon>{{ t('catalog.clear') }}</button>
+            }
+          </aside>
+
+          <section class="results">
+            <div class="bar">
+              <span class="count">{{ t('catalog.count', { count: total() }) }}</span>
+              <mat-form-field class="sort" subscriptSizing="dynamic">
+                <mat-label>{{ t('catalog.sort') }}</mat-label>
+                <mat-select [value]="sort()" (selectionChange)="sort.set($event.value); reload()">
+                  <mat-option value="">{{ t('catalog.sortRelevance') }}</mat-option>
+                  <mat-option value="title">{{ t('catalog.sortTitle') }}</mat-option>
+                  <mat-option value="releaseDate,desc">{{ t('catalog.sortNewest') }}</mat-option>
+                  <mat-option value="createdAt,desc">{{ t('catalog.sortAdded') }}</mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+            @if (loading()) {
+              <mat-progress-bar mode="indeterminate" />
+            }
+            @if (!loading() && items().length === 0) {
+              <p class="notice info">{{ t('catalog.empty') }}</p>
+            }
+            <div class="grid">
+              @for (item of items(); track item.id) {
+                <hc-item-card [item]="item" />
+              }
+            </div>
+            @if (items().length < total()) {
+              <div class="more">
+                <button mat-stroked-button (click)="loadMore()" [disabled]="loading()">{{ t('catalog.more') }}</button>
+              </div>
+            }
+          </section>
+        </div>
+      }
+    </ng-container>
+  `,
+  styles: `
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .types {
+      margin: 8px 0 16px;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 767.98px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+    .full {
+      width: 100%;
+    }
+    .filter {
+      margin-bottom: 16px;
+    }
+    .label {
+      display: block;
+      font: var(--mat-sys-label-large);
+      margin-bottom: 6px;
+    }
+    .range {
+      display: flex;
+      gap: 8px;
+      mat-form-field {
+        flex: 1;
+        min-width: 0;
+      }
+    }
+    .bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 12px;
+    }
+    .count {
+      color: var(--mat-sys-on-surface-variant);
+    }
+    .sort {
+      width: 200px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 16px;
+    }
+    .more {
+      display: flex;
+      justify-content: center;
+      margin: 24px 0;
+    }
+  `,
+})
+export class Catalog {
+  private readonly api = inject(Api);
+  private readonly router = inject(Router);
+  private readonly language = inject(LanguageService);
+  protected readonly auth = inject(AuthService);
+
+  readonly hobby = input.required<string>();
+  /** Código del tipo de contenido (segmento opcional de la ruta). */
+  readonly type = input<string | undefined>();
+
+  protected readonly hobbyDetail = signal<HobbyDetailView | null>(null);
+  protected readonly notFound = signal(false);
+  protected readonly categories = signal<CategoryView[]>([]);
+  protected readonly attributes = signal<AttributeView[]>([]);
+  protected readonly filterable = computed(() =>
+    this.attributes().filter((a) => a.filterable && a.type !== 'URL' && a.type !== 'ITEM_REF'),
+  );
+
+  protected readonly q = signal('');
+  protected readonly category = signal<string | null>(null);
+  protected readonly filters = signal<{ [key: string]: FilterValue }>({});
+  protected readonly sort = signal('');
+  protected readonly hasFilters = computed(
+    () => !!this.q() || !!this.category() || Object.keys(this.attrParams()).length > 0,
+  );
+
+  protected readonly items = signal<ItemCardView[]>([]);
+  protected readonly total = signal(0);
+  protected readonly loading = signal(false);
+  private page = 0;
+  private debounce: ReturnType<typeof setTimeout> | undefined;
+  private requestId = 0;
+
+  constructor() {
+    effect(() => {
+      const slug = this.hobby();
+      this.language.current();
+      untracked(() => this.loadHobby(slug));
+    });
+    effect(() => {
+      const slug = this.hobby();
+      const type = this.type();
+      this.language.current();
+      untracked(() => {
+        this.filters.set({});
+        this.attributes.set([]);
+        if (type) {
+          this.api
+            .invoke(getPublishedSchema, { slug, code: type })
+            .then((s) => this.attributes.set(s.attributes))
+            .catch(() => this.attributes.set([]));
+        }
+        this.reload();
+      });
+    });
+  }
+
+  private loadHobby(slug: string): void {
+    this.notFound.set(false);
+    this.api
+      .invoke(getActiveHobby, { slug })
+      .then((d) => this.hobbyDetail.set(d))
+      .catch(() => this.notFound.set(true));
+    this.api
+      .invoke(listHobbyCategories, { slug })
+      .then((c) => this.categories.set(c))
+      .catch(() => this.categories.set([]));
+  }
+
+  protected selectType(code: string): void {
+    this.router.navigate(code ? ['/h', this.hobby(), 'catalog', code] : ['/h', this.hobby(), 'catalog']);
+  }
+
+  protected setQuery(value: string): void {
+    this.q.set(value);
+    this.reloadSoon();
+  }
+
+  protected setFilter(key: string, value: FilterValue, debounced = false): void {
+    this.filters.update((f) => ({ ...f, [key]: value }));
+    if (debounced) {
+      this.reloadSoon();
+    } else {
+      this.reload();
+    }
+  }
+
+  protected clearFilters(): void {
+    this.q.set('');
+    this.category.set(null);
+    this.filters.set({});
+    this.reload();
+  }
+
+  /** Parámetros `attr` (ver GET /items): `clave:v1|v2` o `clave:min..max`. */
+  private attrParams(): string[] {
+    const params: string[] = [];
+    for (const attr of this.filterable()) {
+      const f = this.filters()[attr.key];
+      if (!f) continue;
+      if (f.values?.length) {
+        params.push(`${attr.key}:${f.values.join('|')}`);
+      } else if (f.text?.trim()) {
+        params.push(`${attr.key}:${f.text.trim()}`);
+      } else if (f.min || f.max) {
+        const scale = (v?: string) => (v && attr.type === 'MONEY' ? String(Math.round(Number(v) * 100)) : (v ?? ''));
+        params.push(`${attr.key}:${scale(f.min)}..${scale(f.max)}`);
+      }
+    }
+    return params;
+  }
+
+  private reloadSoon(): void {
+    clearTimeout(this.debounce);
+    this.debounce = setTimeout(() => this.reload(), 300);
+  }
+
+  protected reload(): void {
+    this.page = 0;
+    this.fetch(false);
+  }
+
+  protected loadMore(): void {
+    this.page++;
+    this.fetch(true);
+  }
+
+  private fetch(append: boolean): void {
+    const id = ++this.requestId;
+    this.loading.set(true);
+    const attr = this.attrParams();
+    this.api
+      .invoke(searchItems, {
+        hobby: this.hobby(),
+        type: this.type() || undefined,
+        q: this.q().trim() || undefined,
+        category: this.category() ?? undefined,
+        attr: attr.length ? attr : undefined,
+        sort: this.sort() || undefined,
+        page: this.page,
+        size: PAGE_SIZE,
+      })
+      .then((page) => {
+        if (id !== this.requestId) return;
+        this.items.set(append ? [...this.items(), ...page.content] : page.content);
+        this.total.set(page.totalElements);
+      })
+      .catch(() => {
+        if (id === this.requestId && !append) {
+          this.items.set([]);
+          this.total.set(0);
+        }
+      })
+      .finally(() => {
+        if (id === this.requestId) this.loading.set(false);
+      });
+  }
+}

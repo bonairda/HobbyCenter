@@ -3,9 +3,9 @@
 
 import { AdminUserView } from '../models/admin-user-view';
 export interface PageResponseAdminUserView {
-  content?: Array<AdminUserView>;
-  page?: number;
-  size?: number;
-  totalElements?: number;
-  totalPages?: number;
+  content: Array<AdminUserView>;
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
 }

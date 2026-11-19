@@ -187,6 +187,24 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 ### ADR-031 · Menú: audiencia y plantillas por hobby <a id="adr-031"></a>
 **Decisión:** cada entrada tiene `audience` (`ALL`, `ANONYMOUS`, `AUTHENTICATED`). Las entradas `HOBBY` sin hobby concreto son plantillas que se repiten en cada hobby activo (`/h/:hobby/...`), condicionadas por el módulo correspondiente; así cada fase añade su entrada (Catálogo, Colección…) una sola vez para todos los hobbies. Un nivel de anidación.
 
+### ADR-032 · Content sin FKs hacia otros módulos <a id="adr-032"></a>
+**Contexto:** `items` referencia hobby, tipo de contenido, categorías, tags, ficheros y usuarios, que son tablas de Configuration, Files e Identity.
+**Decisión:** se guardan como ids **sin FK** (como en [ADR-027](#adr-027)); la integridad la garantiza Content al escribir usando las APIs públicas (`HobbyCatalog`, `FileCatalog`). `hobby_id` se denormaliza en `items` para filtrar por hobby sin consultar Configuration. Las FKs internas de Content (imágenes, categorías, tags, relaciones → items) sí existen.
+**Consecuencias:** un módulo puede extraerse sin romper el esquema. Una categoría o tag borrado deja ids huérfanos, que la API ignora al pintar el item.
+
+### ADR-033 · Migración de items al publicar una versión de schema <a id="adr-033"></a>
+**Contexto:** pendiente desde la Fase 3: qué pasa con los items existentes cuando se publica una versión nueva del schema de su tipo.
+**Decisión:** **migración perezosa**. Publicar no reescribe items. Cada item guarda `schema_version`. Al **editar** o **publicar** un item se valida contra el schema publicado **actual** y se actualiza `schema_version`; si no lo cumple (p.ej. un atributo nuevo obligatorio), la moderación recibe 422 `invalid-attributes` y debe corregirlo. La ficha muestra los atributos del schema actual y, al final, los valores de claves que ya no existen; el formulario de edición los descarta.
+**Consecuencias:** publicar es instantáneo aunque haya miles de items. Los filtros por un atributo nuevo no encuentran items antiguos hasta que se completan. Si hiciera falta una migración masiva (renombrar una clave) se hará con un job explícito cuando aparezca el caso.
+
+### ADR-034 · Búsqueda del catálogo <a id="adr-034"></a>
+**Decisión:** PostgreSQL sin motor externo. `search_vector` lo calcula la aplicación al guardar (los atributos `searchable` dependen del schema, así que no puede ser una columna generada), con configuración `simple` (multi-idioma, sin stemming) y sin acentos (`hc_unaccent`). La consulta convierte cada palabra en prefijo (`zeld:* & bre:*`) y añade coincidencia parcial del título (trigram) para que funcione mientras se escribe. Filtros sobre atributos con `@>` (índice GIN `jsonb_path_ops`) para valores exactos y comparaciones numéricas o de fecha para rangos. Sintaxis: `attr=clave:v1|v2` y `attr=clave:min..max` (cambia el `attr.clave=` del borrador: un parámetro repetible lo puede generar el cliente OpenAPI; se usa `|` porque Spring parte por comas las listas).
+**Consecuencias:** sin infraestructura extra. Cambiar los atributos `searchable` de un schema no reindexa los items hasta que se editan (deuda). Si la búsqueda crece (facetas, relevancia multilingüe) se evaluará OpenSearch/Meilisearch.
+
+### ADR-035 · Ficheros: imágenes detectadas por contenido y URLs firmadas <a id="adr-035"></a>
+**Decisión:** el backend recibe la subida (multipart, máx. 5 MB), detecta el tipo por los primeros bytes (JPEG, PNG, GIF, WebP; no se confía en el `Content-Type` del cliente), lee las dimensiones y la guarda en S3 con clave `<propósito>/<uuid>.<ext>`. `GET /files/{id}` responde 302 a una URL firmada de 1 h; el frontend usa siempre la URL de la API (`/api/v1/files/{id}`). En local, SeaweedFS sin autenticación con credenciales fijas de desarrollo; el bucket se crea solo (`hobbycenter.files.create-bucket`). En los tests el almacenamiento es en memoria (`ObjectStorage`).
+**Consecuencias:** el bucket puede ser privado en producción. Pendiente: miniaturas, borrado de ficheros huérfanos y límite de subidas por usuario.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

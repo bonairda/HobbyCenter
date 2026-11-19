@@ -29,6 +29,16 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('./config/schema-editor').then((m) => m.SchemaEditor),
       },
       {
+        path: 'items',
+        canActivate: [permissionGuard('content.item.write')],
+        loadComponent: () => import('./content/admin-items').then((m) => m.AdminItems),
+      },
+      {
+        path: 'items/pending',
+        canActivate: [permissionGuard('content.item.moderate')],
+        loadComponent: () => import('./content/admin-pending').then((m) => m.AdminPending),
+      },
+      {
         path: 'navigation',
         canActivate: [permissionGuard('config.read')],
         loadComponent: () => import('./config/admin-navigation').then((m) => m.AdminNavigation),

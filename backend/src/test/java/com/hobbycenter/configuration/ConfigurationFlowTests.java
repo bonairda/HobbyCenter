@@ -137,6 +137,14 @@ class ConfigurationFlowTests {
 				assertThat(json).extractingPath("$.attributes").asArray().hasSize(2);
 			});
 		assertThat(post("/api/v1/admin/content-types/" + typeId + "/schemas", "{}")).hasStatus(HttpStatus.CONFLICT);
+		// Guardar el borrador conservando claves existentes (regresión: único schema_id+key)
+		assertThat(put("/api/v1/admin/schemas/" + draft2, """
+				{"attributes":[
+				  {"key":"players","label":{"es":"Jugadores"},"type":"INTEGER","required":true,"filterable":true},
+				  {"key":"designer","label":{"es":"Diseñador"},"type":"STRING","searchable":true}
+				]}
+				""")).hasStatusOk().bodyJson().extractingPath("$.attributes[*].key").asArray()
+			.containsExactly("players", "designer");
 
 		// Archivar lo saca de la lista pública
 		assertThat(post("/api/v1/admin/hobbies/" + hobbyId + "/archive", "{}")).hasStatusOk();

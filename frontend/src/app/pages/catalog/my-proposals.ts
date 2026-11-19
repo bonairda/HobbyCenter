@@ -1,0 +1,66 @@
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { Api } from '../../api/api';
+import { listMyProposals } from '../../api/functions';
+import { ItemCardView } from '../../api/models/item-card-view';
+import { ItemCard } from '../../shared/item-card';
+
+/** Items propuestos por el usuario y su estado de revisión (/proposals). */
+@Component({
+  selector: 'hc-my-proposals',
+  imports: [MatButtonModule, TranslocoDirective, ItemCard],
+  template: `
+    <ng-container *transloco="let t">
+      <h1 class="page-title">{{ t('proposals.title') }}</h1>
+      <p class="lead">{{ t('proposals.lead') }}</p>
+      @if (loaded() && items().length === 0) {
+        <p class="notice info">{{ t('proposals.empty') }}</p>
+      }
+      <div class="grid">
+        @for (item of items(); track item.id) {
+          <hc-item-card [item]="item" [showStatus]="true" />
+        }
+      </div>
+      @if (items().length < total()) {
+        <div class="more"><button mat-stroked-button (click)="load(page + 1)">{{ t('catalog.more') }}</button></div>
+      }
+    </ng-container>
+  `,
+  styles: `
+    .lead {
+      color: var(--mat-sys-on-surface-variant);
+      margin: -8px 0 24px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 16px;
+    }
+    .more {
+      display: flex;
+      justify-content: center;
+      margin: 24px 0;
+    }
+  `,
+})
+export class MyProposals implements OnInit {
+  private readonly api = inject(Api);
+  protected readonly items = signal<ItemCardView[]>([]);
+  protected readonly total = signal(0);
+  protected readonly loaded = signal(false);
+  protected page = 0;
+
+  ngOnInit(): void {
+    this.load(0);
+  }
+
+  protected load(page: number): void {
+    this.api.invoke(listMyProposals, { page, size: 24 }).then((p) => {
+      this.page = page;
+      this.items.set(page === 0 ? p.content : [...this.items(), ...p.content]);
+      this.total.set(p.totalElements);
+      this.loaded.set(true);
+    });
+  }
+}

@@ -65,6 +65,10 @@
           <span>HobbyCenter</span>
         </a>
         <span class="shell__spacer"></span>
+        @if (!isMobile()) {
+          <hc-global-search />
+          <span class="shell__spacer"></span>
+        }
 
         <button
           mat-icon-button

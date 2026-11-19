@@ -16,7 +16,8 @@
     "myProfile": "My profile",
     "logout": "Sign out",
     "register": "Sign up",
-    "hobbies": "Hobbies"
+    "hobbies": "Hobbies",
+    "proposals": "My proposals"
   },
   "shell": {
     "menu": "Open menu",
@@ -48,7 +49,11 @@
     "save": "Save",
     "saved": "Changes saved",
     "cancel": "Cancel",
-    "close": "Close"
+    "close": "Close",
+    "yes": "Yes",
+    "no": "No",
+    "edit": "Edit",
+    "delete": "Delete"
   },
   "status": {
     "PENDING_VERIFICATION": "Pending verification",
@@ -89,7 +94,22 @@
     "category-has-children": "Delete or move the subcategories first.",
     "menu-has-children": "Delete the child entries first.",
     "last-published-type": "An active hobby needs at least one published content type.",
-    "not-found": "Not found."
+    "not-found": "Not found.",
+    "invalid-filter": "A filter is not valid.",
+    "attribute-not-filterable": "That attribute cannot be filtered.",
+    "type-required": "Choose a content type to filter by attributes.",
+    "hobby-required": "Choose a hobby.",
+    "invalid-status": "The item status does not allow this action.",
+    "invalid-merge": "Items can only be merged into a published item of the same type.",
+    "invalid-attributes": "The item does not match the current schema: edit it before publishing.",
+    "unknown-category": "Unknown category.",
+    "unknown-tag": "Unknown tag.",
+    "invalid-file": "That image cannot be used.",
+    "file-too-large": "The image is too large (max 5 MB).",
+    "unsupported-file-type": "Only JPEG, PNG, GIF or WebP images are accepted.",
+    "invalid-image": "The image is corrupted.",
+    "type-not-published": "That content type has no published schema.",
+    "relation-exists": "That relation already exists."
   },
   "auth": {
     "fields": {
@@ -350,6 +370,16 @@
       "title": "System settings",
       "lead": "JSON values (true, false, \"text\", {\"es\": \"...\"}, null).",
       "invalidJson": "Invalid JSON"
+    },
+    "items": {
+      "title": "Catalog",
+      "new": "New item",
+      "hobby": "Hobby"
+    },
+    "pending": {
+      "title": "Item review",
+      "lead": "{{count}} pending proposals, oldest first.",
+      "empty": "No pending proposals."
     }
   },
   "profile": {
@@ -390,7 +420,7 @@
     "collectible": "Collectible",
     "trackable": "Trackable",
     "modules": "Modules",
-    "comingSoon": "Catalog and collection are coming soon (Phases 4 and 5)."
+    "openCatalog": "Open catalog"
   },
   "attributeTypes": {
     "STRING": "Short text",
@@ -423,5 +453,102 @@
   },
   "attributeForm": {
     "currency": "Currency"
+  },
+  "items": {
+    "status": {
+      "PENDING_REVIEW": "Pending review",
+      "PUBLISHED": "Published",
+      "REJECTED": "Rejected",
+      "MERGED": "Merged"
+    }
+  },
+  "catalog": {
+    "title": "Catalog · {{hobby}}",
+    "propose": "Propose item",
+    "allTypes": "All",
+    "search": "Search the catalog",
+    "category": "Category",
+    "any": "Any",
+    "min": "From",
+    "max": "To",
+    "clear": "Clear filters",
+    "count": "{{count}} results",
+    "sort": "Sort",
+    "sortRelevance": "Relevance",
+    "sortTitle": "Title",
+    "sortNewest": "Newest",
+    "sortAdded": "Recently added",
+    "empty": "No matching items.",
+    "more": "Load more"
+  },
+  "item": {
+    "backToCatalog": "Catalog",
+    "reviewNote": "Reason",
+    "attributes": "Details",
+    "relations": "Related",
+    "withdraw": "Withdraw proposal",
+    "withdrawConfirm": "Withdraw this proposal? This cannot be undone.",
+    "statusHelp": {
+      "PENDING_REVIEW": "only you and the moderation team can see it until it is published.",
+      "REJECTED": "you can fix it and it will be sent for review again.",
+      "MERGED": "it was a duplicate."
+    }
+  },
+  "itemForm": {
+    "newTitle": "New item",
+    "editTitle": "Edit item",
+    "proposeHelp": "The moderation team will review your proposal before it is published.",
+    "type": "Type",
+    "title": "Title",
+    "titleHint": "Original title",
+    "localizedTitle": "Translated title (optional)",
+    "description": "Description",
+    "releaseDate": "Release date",
+    "categories": "Categories",
+    "tags": "Tags",
+    "images": "Images",
+    "cover": "Cover",
+    "imagesHint": "JPEG, PNG, GIF or WebP, up to 5 MB.",
+    "publishNow": "Publish directly (no review)",
+    "create": "Create and publish",
+    "submit": "Submit for review",
+    "submitted": "Proposal sent to the moderation team."
+  },
+  "relations": {
+    "OUTGOING": {
+      "PART_OF": "Part of",
+      "EXPANSION_OF": "Expansion of",
+      "SEQUEL_OF": "Sequel to",
+      "VARIANT_OF": "Variant of",
+      "CONTAINS": "Contains",
+      "ADAPTATION_OF": "Adaptation of"
+    },
+    "INCOMING": {
+      "PART_OF": "Includes",
+      "EXPANSION_OF": "Expansion",
+      "SEQUEL_OF": "Sequel",
+      "VARIANT_OF": "Variant",
+      "CONTAINS": "Included in",
+      "ADAPTATION_OF": "Adaptation"
+    }
+  },
+  "moderation": {
+    "publish": "Publish",
+    "reject": "Reject",
+    "reason": "Rejection reason",
+    "mergeInto": "Merge into…",
+    "mergeConfirm": "Mark “{{title}}” as a duplicate of “{{target}}”?",
+    "published": "Item published",
+    "rejected": "Proposal rejected",
+    "merged": "Items merged"
+  },
+  "search": {
+    "title": "Search",
+    "placeholder": "Search items"
+  },
+  "proposals": {
+    "title": "My proposals",
+    "lead": "Items you have proposed to the catalog and their review status.",
+    "empty": "You have not proposed any items yet."
   }
 }

@@ -13,6 +13,41 @@ Plantilla:
 
 ---
 
+## Fase 4 · Content Engine — 2026-11-19
+
+**Hecho:**
+- **Migraciones** `V6__files.sql` (metadatos de ficheros) y `V7__content.sql` (items, categorías, tags, imágenes y relaciones de items; extensión `unaccent` y función `hc_unaccent`; índices GIN de atributos, texto completo y trigram; permisos `content.item.write` / `content.item.moderate`; entradas de menú Buscar, Catálogo, Proponer item, Mis propuestas, Catálogo y Revisión de items en admin).
+- **Módulo `files`**: subida de imágenes a S3 (SeaweedFS en local; AWS SDK v2) con detección del tipo por contenido, límite de 5 MB, dimensiones y checksum; redirección a URL firmada.
+- **Módulo `content`**: propuesta de items por usuarios (feature `content.propose` y límite diario), alta publicada por administración, edición parcial con `If-Match`, retirada de propuestas, cola de moderación (publicar, rechazar con motivo, fusionar duplicados), relaciones entre items, búsqueda pública (texto completo por prefijos, trigram, categoría con subcategorías, tag, filtros por atributos `filterable`, ordenación, paginación) y autocompletado. Validación de atributos con el `AttributeValidator` de Configuration más comprobación de `ITEM_REF`. Eventos de dominio y auditoría de la moderación.
+- **Configuration**: `HobbyCatalog` amplía su API (tipos de contenido cacheados, categorías y tags) para Content.
+- **Frontend**: catálogo `/h/:hobby/catalog[/:type]` con filtros generados del schema (opciones, rangos, sí/no, texto), ordenación y «cargar más»; detalle de item (portada, galería, ficha formateada según el schema, categorías, tags, relaciones, aviso de estado y moderación en la propia ficha); formulario dinámico de alta y edición con `hc-attribute-form`, subida de portada y galería y errores por atributo; «Mis propuestas»; búsqueda global `/search` y buscador con sugerencias en la barra superior; administración de catálogo y cola de revisión. El inicio del hobby enlaza al catálogo.
+- **Tests**: backend 43/43 (nuevo `ContentFlowTests`: criterio de aceptación de punta a punta, rechazo y reenvío, duplicados y fusión, relaciones, auditoría, subida de ficheros); frontend 8/8.
+- **Criterio de aceptación verificado en el navegador**: «ana» propuso «Spirit Island» desde el formulario; quedó pendiente (404 público, fuera de la búsqueda); el admin lo publicó desde la cola de revisión; se encontró en el catálogo por título («spir», «island») y por los filtros de mecánica (Cooperativo) y jugadores (desde 3). Subida real a SeaweedFS y descarga por URL firmada comprobadas.
+
+**Cambios de diseño decididos:** ADR-032 a ADR-035 ([08](08-registro-decisiones.md)): Content sin FKs hacia otros módulos; migración perezosa de items al cambiar el schema (cierra el pendiente de la Fase 3); búsqueda en PostgreSQL con `search_vector` calculado por la aplicación y sintaxis `attr=clave:v1|v2` / `clave:min..max`; ficheros detectados por contenido y servidos con URL firmada.
+
+**Desviaciones respecto al plan:**
+- Sintaxis de filtros `attr=clave:...` en lugar de `attr.clave=...` (ADR-034).
+- Endpoints añadidos: `DELETE /items/{id}`, `GET /me/proposals`, `GET /admin/items`, relaciones en admin; pantallas añadidas: edición de item y «Mis propuestas».
+- La búsqueda global es solo de items: usuarios cuando exista Social (Fase 8).
+- La gestión de relaciones solo tiene API (sin pantalla).
+
+**Incidencias encontradas y corregidas durante la fase:**
+- Fase 3: guardar un borrador de schema conservando una clave existente (lo normal, porque el borrador copia la versión publicada) daba 500 por el único `(schema_id, key)`: Hibernate inserta antes de borrar. Se vacía y se hace flush antes de insertar; test de regresión.
+- Las listas en query params se parten por comas: el separador de valores de un filtro pasa a ser `|`.
+- Las URLs firmadas no se pueden generar con credenciales anónimas: en local se usan credenciales fijas de desarrollo.
+- `PageResponse` no marcaba sus campos como obligatorios en OpenAPI (el cliente los tipaba opcionales).
+
+**Deuda / pendiente para siguientes fases:**
+- Reindexar `search_vector` al cambiar los atributos `searchable` de un schema; facetas con recuentos.
+- Notificar al autor cuando se publica o rechaza su propuesta (Fase 8-9: notificaciones).
+- Al fusionar, mover colecciones y relaciones al item canónico (Collection, Fase 5, escuchará `ItemMerged`).
+- Ficheros: miniaturas, limpieza de huérfanos, límite de subidas por usuario, bucket privado en producción.
+- Pantalla para gestionar relaciones y crear items en hobbies aún no activos (hoy solo por API).
+- Los filtros del catálogo no se reflejan en la URL (no se pueden compartir).
+
+---
+
 ## Fase 3 · Configuración, Navegación y Admin — 2026-11-19
 
 **Hecho:**

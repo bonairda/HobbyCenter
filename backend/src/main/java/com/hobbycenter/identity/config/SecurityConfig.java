@@ -66,7 +66,7 @@ public class SecurityConfig {
 				.requestMatchers("/api/v1/system/**", "/api/v1/auth/**")
 				.permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/v1/users/*", "/api/v1/hobbies", "/api/v1/hobbies/**",
-						"/api/v1/navigation/public")
+						"/api/v1/navigation/public", "/api/v1/items", "/api/v1/items/**", "/api/v1/files/*")
 				.permitAll()
 				.requestMatchers("/api/v1/admin/**")
 				.hasAuthority("admin.access")
