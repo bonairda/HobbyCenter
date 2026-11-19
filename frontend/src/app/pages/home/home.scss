@@ -58,27 +58,19 @@
   margin: 0 0 12px;
 }
 
-.hobbies {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 12px;
+.dashboard-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-bottom: 12px;
+
+  .section {
+    margin: 0 8px 0 0;
+  }
+}
+
+hc-dashboard-view {
+  display: block;
   margin-bottom: 24px;
-
-  mat-card {
-    border-top: 4px solid var(--mat-sys-primary);
-  }
-
-  .name {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font: var(--mat-sys-title-medium);
-    color: inherit;
-    text-decoration: none;
-  }
-
-  .links {
-    display: flex;
-    margin: 8px 0 0 -12px;
-  }
 }

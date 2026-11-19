@@ -1,0 +1,143 @@
+package com.hobbycenter.dashboard.internal;
+
+import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+/** Peticiones y respuestas de la API de Dashboard (Documentacion/05-api-rest.md#dashboard). */
+final class DashboardDtos {
+
+	private DashboardDtos() {
+	}
+
+	/** @param templateId opcional: copia los widgets de la plantilla (los no disponibles se omiten) */
+	record CreateDashboardRequest(@NotBlank @Size(max = 80) String name, String hobby, UUID templateId) {
+	}
+
+	/**
+	 * Widget en el orden de colocación. {@code id} de un widget ya guardado para
+	 * conservarlo; null = nuevo. La posición (x, y) la calcula el servidor.
+	 */
+	record WidgetPlacement(UUID id, @NotBlank String widget, int w, int h, Map<String, Object> config) {
+	}
+
+	/** Guarda el dashboard entero. {@code version}: la leída (409 si alguien lo cambió). */
+	record DashboardRequest(@NotBlank @Size(max = 80) String name, String hobby, Dashboard.Visibility visibility,
+			boolean isDefault, String theme, Integer version,
+			@NotNull @Size(max = 30) List<@Valid WidgetPlacement> widgets) {
+	}
+
+	record ShareTemplateRequest(@NotBlank @Size(max = 80) String name, @Size(max = 300) String description) {
+	}
+
+	record WidgetPreviewRequest(@NotBlank String widget, String hobby, Map<String, Object> config) {
+	}
+
+	record DashboardWidgetView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String widget,
+			@Schema(requiredMode = REQUIRED) String name, @Schema(requiredMode = REQUIRED) int x,
+			@Schema(requiredMode = REQUIRED) int y, @Schema(requiredMode = REQUIRED) int w,
+			@Schema(requiredMode = REQUIRED) int h, @Schema(requiredMode = REQUIRED) Map<String, Object> config) {
+	}
+
+	/**
+	 * @param themeAccent color de acento del tema (null = el del hobby o el de la app)
+	 * @param mine lo está viendo su dueño
+	 */
+	record DashboardView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String name,
+			String hobby, String hobbyName, String hobbyColor, @Schema(requiredMode = REQUIRED) String visibility,
+			@Schema(requiredMode = REQUIRED) boolean isDefault, String theme, String themeAccent,
+			@Schema(requiredMode = REQUIRED) boolean mine, @Schema(requiredMode = REQUIRED) String ownerUsername,
+			String ownerDisplayName, @Schema(requiredMode = REQUIRED) int version,
+			@Schema(requiredMode = REQUIRED) List<DashboardWidgetView> widgets, Instant updatedAt) {
+	}
+
+	record DashboardSummaryView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String name,
+			String hobby, String hobbyName, @Schema(requiredMode = REQUIRED) String visibility,
+			@Schema(requiredMode = REQUIRED) boolean isDefault, @Schema(requiredMode = REQUIRED) int widgetCount,
+			Instant updatedAt) {
+	}
+
+	/** @param unavailable INACTIVE, MODULE_DISABLED o ENTITLEMENT_REQUIRED; null = se puede añadir */
+	record WidgetOptionView(@Schema(requiredMode = REQUIRED) String code, @Schema(requiredMode = REQUIRED) String name,
+			String module, @Schema(requiredMode = REQUIRED) Map<String, Object> configSchema,
+			@Schema(requiredMode = REQUIRED) int defaultW, @Schema(requiredMode = REQUIRED) int defaultH,
+			@Schema(requiredMode = REQUIRED) int minW, @Schema(requiredMode = REQUIRED) int minH, String unavailable) {
+	}
+
+	record ThemeOptionView(@Schema(requiredMode = REQUIRED) String code, @Schema(requiredMode = REQUIRED) String name,
+			String accent, @Schema(requiredMode = REQUIRED) boolean available) {
+	}
+
+	record TemplateView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String name,
+			String description, String hobby, @Schema(requiredMode = REQUIRED) List<String> widgets,
+			String authorUsername, @Schema(requiredMode = REQUIRED) boolean system,
+			@Schema(requiredMode = REQUIRED) boolean isPublic, Instant createdAt) {
+	}
+
+	record TemplateVisibilityRequest(boolean isPublic) {
+	}
+
+	// --- Datos de widgets -------------------------------------------------------------
+
+	enum WidgetState {
+
+		/** Con datos. */
+		OK,
+		/** La sección es privada para quien mira (ADR-038). */
+		PRIVATE,
+		/** El widget ya no está disponible (módulo, catálogo o entitlement). */
+		UNAVAILABLE
+
+	}
+
+	record MoneyView(@Schema(requiredMode = REQUIRED) String currency,
+			@Schema(requiredMode = REQUIRED) long amountCents) {
+	}
+
+	/** @param wishlistCount null si la wishlist no es visible; values vacío en vista pública */
+	record SummaryData(@Schema(requiredMode = REQUIRED) long collectionCount,
+			@Schema(requiredMode = REQUIRED) long totalQuantity, Long wishlistCount,
+			@Schema(requiredMode = REQUIRED) long trackedCount, @Schema(requiredMode = REQUIRED) long hobbyCount,
+			@Schema(requiredMode = REQUIRED) List<MoneyView> values) {
+	}
+
+	record WidgetItemView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String title,
+			@Schema(requiredMode = REQUIRED) String hobby, @Schema(requiredMode = REQUIRED) String contentType,
+			String coverUrl, Integer wishlistPriority, String trackingStatus, Integer progressPercent, Instant since) {
+	}
+
+	record StatusCountView(@Schema(requiredMode = REQUIRED) String code, @Schema(requiredMode = REQUIRED) String label,
+			@Schema(requiredMode = REQUIRED) long count) {
+	}
+
+	record HobbyChipView(@Schema(requiredMode = REQUIRED) String slug, @Schema(requiredMode = REQUIRED) String name,
+			String icon, String color) {
+	}
+
+	/**
+	 * Datos de un widget; solo viene relleno el campo que usa su tipo: {@code summary}
+	 * (COLLECTION_SUMMARY), {@code items} (NOW_PLAYING, WISHLIST_TOP, RECENTLY_ADDED),
+	 * {@code statuses} (TRACKING_STATS), {@code hobbies} (MY_HOBBIES) o {@code text}
+	 * (NOTE).
+	 * @param statusLabel etiqueta del estado que muestra NOW_PLAYING
+	 */
+	record WidgetDataView(@Schema(requiredMode = REQUIRED) String widget,
+			@Schema(requiredMode = REQUIRED) WidgetState state, SummaryData summary, List<WidgetItemView> items,
+			String statusLabel, List<StatusCountView> statuses, List<HobbyChipView> hobbies, String text) {
+
+		static WidgetDataView empty(String widget, WidgetState state) {
+			return new WidgetDataView(widget, state, null, null, null, null, null, null);
+		}
+
+	}
+
+}

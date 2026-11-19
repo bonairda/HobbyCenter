@@ -59,6 +59,12 @@ Nunca se modifica una migración ya fusionada en `main`: se añade una nueva `V<
 | Dominios / módulos | `03-dominios-ddd.md` |
 | Inicio o cierre de fase | estado en `07-plan-por-fases.md`, entrada en `09-bitacora-fases.md` y [`estado-actual.md`](estado-actual.md) |
 
+## Añadir un widget de dashboard
+
+1. Migración: fila en `widget_definitions` (código, nombre i18n, módulo, `config_schema`, tamaños por defecto y mínimos).
+2. Backend: caso en `WidgetDataService` (y, si hace falta, ampliar la API pública del módulo que da los datos). Respetar la vista pública (ADR-040).
+3. Frontend: caso en `hc-widget-body` (`pages/dashboard/widget-body.ts`); si tiene opciones nuevas, su campo en el editor.
+
 ## Convenciones que conviene recordar
 
 - Textos configurables en BD: campos `*_i18n` `{"es","en"}`; `es` obligatorio. La API pública los resuelve con `Accept-Language`.

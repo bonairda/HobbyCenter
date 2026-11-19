@@ -74,6 +74,21 @@ export const routes: Routes = [
         canActivate: [authGuard],
         loadComponent: () => import('./pages/onboarding/onboarding').then((m) => m.Onboarding),
       },
+      // Dashboards (Fase 6)
+      {
+        path: 'dashboards',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/dashboard/my-dashboards').then((m) => m.MyDashboards),
+      },
+      {
+        path: 'dashboards/:id',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/dashboard/dashboard-editor').then((m) => m.DashboardEditor),
+      },
+      {
+        path: 'd/:id',
+        loadComponent: () => import('./pages/dashboard/public-dashboard').then((m) => m.PublicDashboard),
+      },
       {
         path: 'proposals',
         canActivate: [authGuard],

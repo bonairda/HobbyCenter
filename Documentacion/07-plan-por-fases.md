@@ -15,7 +15,7 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 | 3 | Configuración, Navegación y Admin | ✅ | |
 | 4 | Content Engine | ✅ | |
 | 5 | Colección, Wishlist, Tracking y Listas | ✅ | |
-| 6 | Dashboard | ⬜ | |
+| 6 | Dashboard | ✅ | |
 | 7 | Hobby piloto: Gaming + IGDB | ⬜ | **MVP · beta cerrada** |
 | 8 | Social + notificaciones in-app | ⬜ | |
 | 9 | Notificaciones externas y OAuth2 | ⬜ | |
@@ -81,7 +81,7 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 
 **Aceptación:** un usuario sigue un hobby, añade items a colección y wishlist, cambia estados en el kanban, crea una lista pública visible en su perfil; el límite `collection.max_items` se respeta.
 
-## Fase 6 · Dashboard
+## Fase 6 · Dashboard ✅
 - `dashboards`, `dashboard_widgets`, `dashboard_templates`; widgets iniciales: resumen de colección, jugando ahora, wishlist top, últimos añadidos, estadísticas simples.
 - Editor drag & drop, dashboard por defecto en `/home`, dashboards públicos, plantillas.
 

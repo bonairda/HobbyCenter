@@ -96,7 +96,7 @@ Administración (🛡️ `config.read` para leer, `config.write` para escribir; 
 | PUT | `/admin/menu-items/order` | `[{id, sortOrder}]` |
 | GET | `/admin/system-settings` · PUT `/admin/system-settings/{key}` | Ajustes `{value}` (JSON) |
 
-Widgets y temas (`/widgets`, `/admin/widget-definitions`, `/admin/themes`) pasan a la Fase 6, donde se usan.
+Widgets y temas: ver [Dashboard](#dashboard) (Fase 6).
 
 ## Content y Files <a id="content"></a> — Fase 4 ✅
 
@@ -152,16 +152,26 @@ Otros errores: 400 `hobby-required`, `type-required`, `attribute-not-filterable`
 | GET | `/admin/reports?status=` | 🛡️ `moderation.report.manage` | Por defecto abiertos, los más antiguos primero; incluye etiqueta del objetivo (título, usuario, lista) y hobby del item |
 | POST | `/admin/reports/{id}/resolve` · `/dismiss` | 🛡️ `moderation.report.manage` | `{resolution?}`. 422 `report-closed` |
 
-## Dashboard <a id="dashboard"></a> — Fase 6
+## Dashboard <a id="dashboard"></a> — Fase 6 ✅
 
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
-| GET/POST | `/me/dashboards` | 🔐 ⭐ `dashboard.max_dashboards` | Listar / crear (opcional desde plantilla) |
-| GET/PUT/DELETE | `/me/dashboards/{id}` | 🔐 | Detalle / guardar layout completo / borrar |
-| GET | `/me/dashboards/{id}/widgets/{widgetId}/data` | 🔐 | Datos del widget |
-| GET | `/dashboards/{id}` | 🔓 si público | Dashboard público |
-| GET | `/dashboard-templates?hobby=` | 🔐 | Plantillas |
-| POST | `/me/dashboards/{id}/share-as-template` | 🔐 ⭐ `dashboard.share_template` | Publicar como plantilla |
+| GET/POST | `/me/dashboards` | 🔐 ⭐ `dashboard.max_dashboards` | Listar / crear `{name, hobby?, templateId?}` (de la plantilla se copian los widgets disponibles). El primero queda por defecto |
+| GET | `/me/dashboards/default` | 🔐 | Dashboard de inicio; si el usuario no tiene ninguno lo crea desde la plantilla `HOME` (no cuenta para el límite) |
+| GET/PUT/DELETE | `/me/dashboards/{id}` | 🔐 | Detalle / guardar todo `{name, hobby?, visibility, isDefault, theme?, version?, widgets[{id?, widget, w, h, config}]}` en orden (el servidor calcula `x, y`; 409 `version-conflict`; 422 `widget-unavailable`, `theme-unavailable`) / borrar |
+| POST | `/me/dashboards/{id}/share-as-template` | 🔐 ⭐ `dashboard.share_template` | `{name, description?}`. Las notas no se copian. 422 `empty-dashboard` |
+| POST | `/me/widgets/preview` | 🔐 | `{widget, hobby?, config}` → datos de un widget aún sin guardar (editor) |
+| GET | `/widgets?hobby=` | 🔐 | Widgets activos con `unavailable` (`MODULE_DISABLED`, `ENTITLEMENT_REQUIRED`) si no se pueden añadir |
+| GET | `/widgets/tracking-states?hobby=` | 🔐 | Estados de seguimiento para configurar `NOW_PLAYING` |
+| GET | `/themes` | 🔐 | Temas activos con `accent` y `available` |
+| GET | `/dashboard-templates?hobby=` | 🔐 | Plantillas públicas (globales o del hobby) y las propias; las del sistema primero |
+| GET | `/dashboards/{id}` | 🔓 si público | Dashboard propio, o público si el perfil del dueño es público ([ADR-038](08-registro-decisiones.md#adr-038)); si no, 404 |
+| GET | `/dashboards/{id}/widgets/{widgetId}/data` | 🔓 si público | Datos de un widget: `state` `OK`, `PRIVATE` (sección oculta por la privacidad del dueño) o `UNAVAILABLE`; en vista pública sin importes ni items privados ([ADR-040](08-registro-decisiones.md#adr-040)) |
+| GET | `/users/{username}/dashboards` | 🔓 | Dashboards públicos de un perfil público (403 `private-content`) |
+| GET | `/admin/widget-definitions` · PUT `/admin/widget-definitions/{code}` | 🛡️ `config.read` / `config.write` | Catálogo de widgets: nombre, tamaños por defecto y mínimos, feature, activo |
+| GET/POST | `/admin/themes` · PUT `/admin/themes/{code}` | 🛡️ `config.read` / `config.write` | Temas; `tokens` solo admite colores `#rrggbb` |
+| GET | `/admin/dashboard-templates` | 🛡️ `config.read` | Todas las plantillas |
+| PATCH/DELETE | `/admin/dashboard-templates/{id}` | 🛡️ `config.write` | `{isPublic}` / borrar (422 `system-template` para las del sistema) |
 
 ## Social y Notification — Fase 8
 

@@ -1,0 +1,260 @@
+import { Component, computed, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { WidgetDataView } from '../../api/models/widget-data-view';
+import { LanguageService } from '../../core/i18n/language.service';
+
+/**
+ * Contenido de un widget a partir de sus datos (WidgetDataView). Solo pinta: quien lo
+ * usa (dashboard o editor) obtiene los datos. Un tipo de widget nuevo necesita su caso aquí.
+ */
+@Component({
+  selector: 'hc-widget-body',
+  imports: [RouterLink, MatIconModule, MatProgressSpinnerModule, TranslocoDirective],
+  template: `
+    <ng-container *transloco="let t">
+      @let d = data();
+      @if (!d) {
+        <div class="center"><mat-spinner diameter="24" /></div>
+      } @else if (d.state === 'PRIVATE') {
+        <div class="center muted"><mat-icon>lock</mat-icon>{{ t('dashboard.widget.private') }}</div>
+      } @else if (d.state === 'UNAVAILABLE') {
+        <div class="center muted"><mat-icon>block</mat-icon>{{ t('dashboard.widget.unavailable') }}</div>
+      } @else {
+        @switch (d.widget) {
+          @case ('COLLECTION_SUMMARY') {
+            @if (d.summary; as s) {
+              <div class="stats">
+                <div><strong>{{ s.collectionCount }}</strong><span>{{ t('dashboard.widget.items') }}</span></div>
+                <div><strong>{{ s.totalQuantity }}</strong><span>{{ t('dashboard.widget.units') }}</span></div>
+                @for (v of s.values; track v.currency) {
+                  <div><strong>{{ money(v.amountCents, v.currency) }}</strong><span>{{ t('dashboard.widget.value') }}</span></div>
+                }
+                @if (s.wishlistCount != null) {
+                  <div><strong>{{ s.wishlistCount }}</strong><span>{{ t('dashboard.widget.wishlist') }}</span></div>
+                }
+                <div><strong>{{ s.trackedCount }}</strong><span>{{ t('dashboard.widget.tracked') }}</span></div>
+                <div><strong>{{ s.hobbyCount }}</strong><span>{{ t('dashboard.widget.hobbies') }}</span></div>
+              </div>
+            }
+          }
+          @case ('TRACKING_STATS') {
+            @if (statusMax() === 0) {
+              <p class="muted">{{ t('dashboard.widget.empty') }}</p>
+            } @else {
+              <ul class="bars">
+                @for (s of d.statuses ?? []; track s.code) {
+                  <li>
+                    <span class="label">{{ s.label }}</span>
+                    <span class="bar"><span [style.width.%]="(100 * s.count) / statusMax()"></span></span>
+                    <span class="count">{{ s.count }}</span>
+                  </li>
+                }
+              </ul>
+            }
+          }
+          @case ('MY_HOBBIES') {
+            @if ((d.hobbies ?? []).length === 0) {
+              <p class="muted">{{ t('dashboard.widget.noHobbies') }} <a routerLink="/explore">{{ t('dashboard.widget.explore') }}</a></p>
+            } @else {
+              <div class="chips">
+                @for (h of d.hobbies; track h.slug) {
+                  <a class="chip" [routerLink]="['/h', h.slug]" [style.border-color]="h.color">
+                    <mat-icon [style.color]="h.color">{{ h.icon || 'interests' }}</mat-icon>{{ h.name }}
+                  </a>
+                }
+              </div>
+            }
+          }
+          @case ('NOTE') {
+            @if (d.text) {
+              <p class="note">{{ d.text }}</p>
+            } @else {
+              <p class="muted">{{ t('dashboard.widget.emptyNote') }}</p>
+            }
+          }
+          @default {
+            @if (d.statusLabel) {
+              <p class="subtitle">{{ d.statusLabel }}</p>
+            }
+            @if ((d.items ?? []).length === 0) {
+              <p class="muted">{{ t('dashboard.widget.empty') }}</p>
+            } @else {
+              <ul class="items">
+                @for (i of d.items; track i.id) {
+                  <li>
+                    <a [routerLink]="['/h', i.hobby, 'items', i.id]">
+                      @if (i.coverUrl) {
+                        <img [src]="i.coverUrl" alt="" />
+                      } @else {
+                        <span class="cover"><mat-icon>category</mat-icon></span>
+                      }
+                      <span class="title">{{ i.title }}</span>
+                      @if (i.progressPercent != null) {
+                        <span class="meta">{{ i.progressPercent }}%</span>
+                      } @else if (d.widget === 'WISHLIST_TOP' && i.wishlistPriority) {
+                        <span class="meta">{{ t('itemActions.priorities.' + i.wishlistPriority) }}</span>
+                      }
+                    </a>
+                  </li>
+                }
+              </ul>
+            }
+          }
+        }
+      }
+    </ng-container>
+  `,
+  styles: `
+    :host {
+      display: block;
+      height: 100%;
+      overflow: auto;
+    }
+    .center {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .muted {
+      color: var(--mat-sys-on-surface-variant);
+      margin: 0;
+    }
+    .subtitle {
+      margin: 0 0 8px;
+      font: var(--mat-sys-label-large);
+      color: var(--hc-accent, var(--mat-sys-primary));
+    }
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 28px;
+      div {
+        display: flex;
+        flex-direction: column;
+      }
+      strong {
+        font: var(--mat-sys-headline-small);
+        color: var(--hc-accent, var(--mat-sys-primary));
+      }
+      span {
+        font: var(--mat-sys-label-medium);
+        color: var(--mat-sys-on-surface-variant);
+      }
+    }
+    .items {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 6px 12px;
+      a {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: inherit;
+        text-decoration: none;
+        padding: 4px;
+        border-radius: 8px;
+      }
+      a:hover {
+        background: var(--mat-sys-surface-container-high);
+      }
+      img,
+      .cover {
+        width: 40px;
+        height: 40px;
+        border-radius: 6px;
+        object-fit: cover;
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--mat-sys-surface-container-highest);
+        color: var(--mat-sys-on-surface-variant);
+      }
+      .title {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .meta {
+        font: var(--mat-sys-label-small);
+        color: var(--mat-sys-on-surface-variant);
+      }
+    }
+    .bars {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 6px;
+      li {
+        display: grid;
+        grid-template-columns: minmax(80px, 30%) 1fr 32px;
+        align-items: center;
+        gap: 8px;
+      }
+      .label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .bar {
+        height: 10px;
+        border-radius: 5px;
+        background: var(--mat-sys-surface-container-highest);
+        overflow: hidden;
+        span {
+          display: block;
+          height: 100%;
+          min-width: 2px;
+          background: var(--hc-accent, var(--mat-sys-primary));
+        }
+      }
+      .count {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-left-width: 4px;
+      border-radius: 8px;
+      color: inherit;
+      text-decoration: none;
+    }
+    .note {
+      white-space: pre-wrap;
+      margin: 0;
+    }
+  `,
+})
+export class WidgetBody {
+  private readonly language = inject(LanguageService);
+  readonly data = input<WidgetDataView | null>(null);
+
+  protected readonly statusMax = computed(() =>
+    Math.max(0, ...(this.data()?.statuses ?? []).map((s) => s.count)),
+  );
+
+  protected money(cents: number, currency: string): string {
+    return (cents / 100).toLocaleString(this.language.current(), { style: 'currency', currency });
+  }
+}

@@ -4,7 +4,8 @@ import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTabsModule } from '@angular/material/tabs';
-import { getUserCollection, getUserWishlist, listUserLists } from '../../api/functions';
+import { getUserCollection, getUserWishlist, listUserDashboards, listUserLists } from '../../api/functions';
+import { DashboardSummaryView } from '../../api/models/dashboard-summary-view';
 import { ListSummaryView } from '../../api/models/list-summary-view';
 import { PublicUserItemView } from '../../api/models/public-user-item-view';
 import { ItemCard } from '../../shared/item-card';
@@ -59,6 +60,18 @@ import { LanguageService } from '../../core/i18n/language.service';
               <mat-tab [label]="t('profile.tabs.' + tab)">
                 @if (privateTabs().includes(tab)) {
                   <p class="notice info"><mat-icon>lock</mat-icon> {{ t('profile.privateSection') }}</p>
+                } @else if (tab === 'dashboards') {
+                  @if (dashboards().length === 0) {
+                    <p class="empty">{{ t('profile.emptyDashboards') }}</p>
+                  }
+                  <ul class="lists">
+                    @for (d of dashboards(); track d.id) {
+                      <li>
+                        <a [routerLink]="['/d', d.id]">{{ d.name }}</a>
+                        <span class="meta">{{ d.hobbyName || t('dashboard.allHobbies') }}</span>
+                      </li>
+                    }
+                  </ul>
                 } @else if (tab === 'lists') {
                   @if (lists().length === 0) {
                     <p class="empty">{{ t('profile.emptyLists') }}</p>
@@ -168,10 +181,11 @@ export class PublicProfile {
   readonly username = input.required<string>();
   protected readonly profile = signal<PublicProfileView | null>(null);
   protected readonly notFound = signal(false);
-  protected readonly tabs = ['collection', 'wishlist', 'lists'] as const;
+  protected readonly tabs = ['collection', 'wishlist', 'lists', 'dashboards'] as const;
   protected readonly collection = signal<PublicUserItemView[]>([]);
   protected readonly wishlist = signal<PublicUserItemView[]>([]);
   protected readonly lists = signal<ListSummaryView[]>([]);
+  protected readonly dashboards = signal<DashboardSummaryView[]>([]);
   protected readonly privateTabs = signal<string[]>([]);
 
   constructor() {
@@ -198,6 +212,8 @@ export class PublicProfile {
     const hide = () => this.privateTabs.update((t) => (t.includes(tab) ? t : [...t, tab]));
     if (tab === 'lists') {
       this.api.invoke(listUserLists, { username }).then((l) => this.lists.set(l)).catch(hide);
+    } else if (tab === 'dashboards') {
+      this.api.invoke(listUserDashboards, { username }).then((d) => this.dashboards.set(d)).catch(hide);
     } else {
       const fn = tab === 'collection' ? getUserCollection : getUserWishlist;
       this.api

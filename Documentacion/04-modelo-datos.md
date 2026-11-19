@@ -164,9 +164,12 @@ Una relación sin colección, sin wishlist y sin seguimiento se borra (lógico).
 
 ## Dashboard <a id="dashboard"></a>
 
-**dashboards** [F6] *[A][D][V]* — `user_id FK`, `name`, `hobby_id null`, `is_default bool`, `visibility` (`PRIVATE, PUBLIC`), `template_id null`.
-**dashboard_widgets** [F6] — `id`, `dashboard_id FK`, `widget_definition_id FK`, `x`, `y`, `w`, `h`, `config jsonb`.
-**dashboard_templates** [F6] *[A]* — `name_i18n`, `description_i18n`, `hobby_id null`, `layout jsonb` (lista de widgets con posición/config), `is_public bool`, `author_user_id null`.
+**dashboards** [F6] *[A][D][V]* — `user_id`, `name varchar(80)`, `hobby_id null`, `is_default bool` (único por usuario entre los no borrados), `visibility` (`PRIVATE, PUBLIC`), `template_id null`, `theme_code null` (null = predeterminado).
+**dashboard_widgets** [F6] — `id`, `dashboard_id FK` (cascade), `widget_code varchar(50)`, `position int` (orden), `x` (0–11), `y`, `w` (1–12), `h` (1–6), `config jsonb`. `x, y` los calcula el servidor a partir del orden ([ADR-039](08-registro-decisiones.md#adr-039)).
+**dashboard_templates** [F6] *[A]* — `code varchar(50) null único` (plantillas del sistema: `HOME`, `COLLECTOR`), `name_i18n`, `description_i18n`, `hobby_id null`, `layout jsonb` (`[{widget, w, h, config}]` en orden de colocación), `is_public bool`, `author_user_id null`.
+
+> Usuarios, hobbies, widgets y temas se referencian sin FK (son tablas de otros módulos, [ADR-032](08-registro-decisiones.md#adr-032)); widgets y temas por código, que es estable.
+> V9 siembra los widgets de la Fase 6 en `widget_definitions` (`config_schema`: `{clave: {type: integer|string|text, min, max, default}}`), los temas `DEFAULT`, `OCEAN`, `FOREST`, `SUNSET`, `BERRY` (`tokens.accent`), las plantillas `HOME` y `COLLECTOR`, y las entradas de menú USER «Dashboards» y ADMIN «Widgets y temas».
 
 ## Social <a id="social"></a>
 

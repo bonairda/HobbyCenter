@@ -18,16 +18,16 @@
 | `/` | Landing (visitante) / redirección a `/home` (autenticado) | 1 |
 | `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password` | Autenticación | 2 |
 | `/explore` | Explorar hobbies (tarjetas con icono y color) | 3 ✅ |
-| `/u/:username` | Perfil público: cabecera y pestañas colección, wishlist y listas (cada una respeta la privacidad; actividad en la Fase 8) | 5 (actividad: 8) |
+| `/u/:username` | Perfil público: cabecera y pestañas colección, wishlist, listas y dashboards (cada una respeta la privacidad; actividad en la Fase 8) | 5 / 6 (actividad: 8) |
 | `/lists/:id` | Lista (pública, o privada para su dueño, que la edita, reordena arrastrando y borra) | 5 |
-| `/d/:id` | Dashboard público | 6 |
+| `/d/:id` | Dashboard público (o propio) en modo vista, con enlace al perfil del dueño | 6 ✅ |
 | `/legal/privacy`, `/legal/terms`, `/legal/cookies` | Textos legales (borradores pendientes de revisión legal) | 2 |
 | `/forbidden`, `/upgrade?feature=` | Sin permiso / función no incluida en el plan | 2 |
 
 ### Usuario autenticado
 | Ruta | Pantalla | Fase |
 |---|---|---|
-| `/home` | Dashboard por defecto del usuario | 6 (antes: resumen simple) |
+| `/` (inicio) | Dashboard por defecto del usuario (se crea desde la plantilla «Inicio» la primera vez), con accesos a editarlo y a «Mis dashboards»; invitación al onboarding si no sigue hobbies. No hay ruta `/home` aparte | 6 ✅ |
 | `/onboarding` | 3 pasos: hobbies que sigo, privacidad, primer item. Se ofrece desde el inicio mientras no sigas ningún hobby | 5 |
 | `/search?q=` | Búsqueda global de items (usuarios: Fase 8). En escritorio, buscador con sugerencias en la barra superior | 4 |
 | `/h/:hobby` | Inicio del hobby. Fase 3: cabecera con color/icono, tipos de contenido y módulos. Fase 5: resumen de mi colección | 3 / 5 |
@@ -41,7 +41,7 @@
 | `/h/:hobby/wishlist` | Mi wishlist (prioridad) | 5 |
 | `/h/:hobby/tracking` | Mi seguimiento: kanban por estado, se cambia arrastrando | 5 |
 | `/lists` | Mis listas (crear; la edición está en `/lists/:id`) | 5 |
-| `/dashboards`, `/dashboards/:id` | Mis dashboards (editor arrastrar y soltar) | 6 |
+| `/dashboards`, `/dashboards/:id` | Mis dashboards (alta en blanco o desde plantilla) y editor: nombre, hobby, tema, público, por defecto; añadir widgets, ordenar arrastrando, tamaño y opciones de cada uno con vista previa; compartir como plantilla; borrar | 6 ✅ |
 | `/feed` | Feed de actividad | 8 |
 | `/friends` | Amigos, solicitudes, seguidos/seguidores | 8 |
 | `/notifications` | Notificaciones | 8 |
@@ -59,7 +59,7 @@
 | `/admin/content-types/:id/schema` | **Editor de schema**: atributos (tipo, obligatorio, opciones, validación), vista previa del formulario, publicar versión | 3 |
 | `/admin/categories`, `/admin/tags` | Taxonomías | 3 |
 | `/admin/navigation` | Editor de menús con condiciones | 3 |
-| `/admin/widgets`, `/admin/themes` | Widgets y temas | 6 |
+| `/admin/widgets` | Widgets y temas, en pestañas: catálogo de widgets, temas (alta y edición) y plantillas (ocultar o borrar las compartidas) | 6 ✅ |
 | `/admin/items`, `/admin/items/pending` | Catálogo (tabla con filtros por hobby, estado y texto) y cola de revisión (publicar, rechazar con motivo, fusionar con un duplicado) | 4 |
 | `/admin/integrations` | Integraciones y jobs de importación | 7 |
 | `/admin/users` | Usuarios: búsqueda, filtro por estado, diálogo con estado, roles y funciones (concesiones) | 2 |
@@ -86,7 +86,7 @@ ADMIN:                según permisos config.* / content.* / admin.*
 3. **Mi colección** — misma rejilla con filtros + totales (nº items, valor estimado), acciones masivas, export CSV.
 4. **Seguimiento** — vista kanban por estados configurados y vista lista; cambio de estado arrastrando.
 5. **Editor de schema (admin)** — lista ordenable de atributos, panel de propiedades, vista previa en vivo del formulario resultante, aviso de versión al publicar.
-6. **Dashboard** — rejilla (Angular CDK drag & drop / gridstack) con widgets del catálogo `widget_definitions`; modo edición/visualización.
+6. **Dashboard** — rejilla de 12 columnas con widgets del catálogo `widget_definitions`; en edición se ordenan arrastrando (Angular CDK) y cada widget ocupa el primer hueco libre ([ADR-039](08-registro-decisiones.md#adr-039)); en móvil, una columna.
 7. **Onboarding** — 3 pasos: hobbies → privacidad → primer item (búsqueda rápida).
 
 Los wireframes se añadirán en `Documentacion/pantallas/` al iniciar la fase de cada pantalla.

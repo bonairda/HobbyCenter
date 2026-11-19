@@ -1,0 +1,371 @@
+package com.hobbycenter.dashboard.internal;
+
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.hobbycenter.collection.CollectionInsights;
+import com.hobbycenter.configuration.HobbyCatalog;
+import com.hobbycenter.configuration.HobbyCatalog.HobbySummary;
+import com.hobbycenter.configuration.WidgetCatalog;
+import com.hobbycenter.configuration.WidgetCatalog.Theme;
+import com.hobbycenter.configuration.WidgetCatalog.WidgetDefinition;
+import com.hobbycenter.dashboard.internal.DashboardDtos.CreateDashboardRequest;
+import com.hobbycenter.dashboard.internal.DashboardDtos.DashboardRequest;
+import com.hobbycenter.dashboard.internal.DashboardDtos.DashboardSummaryView;
+import com.hobbycenter.dashboard.internal.DashboardDtos.DashboardView;
+import com.hobbycenter.dashboard.internal.DashboardDtos.DashboardWidgetView;
+import com.hobbycenter.dashboard.internal.DashboardDtos.StatusCountView;
+import com.hobbycenter.dashboard.internal.DashboardDtos.ThemeOptionView;
+import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetDataView;
+import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetOptionView;
+import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetPlacement;
+import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetPreviewRequest;
+import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetState;
+import com.hobbycenter.dashboard.internal.DashboardTemplate.Slot;
+import com.hobbycenter.entitlements.EntitlementService;
+import com.hobbycenter.identity.UserDirectory;
+import com.hobbycenter.identity.UserDirectory.PublicUser;
+import com.hobbycenter.shared.i18n.I18n;
+import com.hobbycenter.shared.web.ApiException;
+
+/** Dashboards del usuario: alta (vacío o desde plantilla), edición del layout, por defecto y vista pública. */
+@Service
+@Transactional
+class DashboardService {
+
+	static final String MAX_DASHBOARDS = "dashboard.max_dashboards";
+
+	static final String HOME_TEMPLATE = "HOME";
+
+	private final DashboardRepository dashboards;
+
+	private final DashboardTemplateRepository templates;
+
+	private final WidgetRules rules;
+
+	private final WidgetCatalog catalog;
+
+	private final WidgetDataService data;
+
+	private final HobbyCatalog hobbies;
+
+	private final EntitlementService entitlements;
+
+	private final UserDirectory users;
+
+	private final CollectionInsights insights;
+
+	private final Clock clock;
+
+	DashboardService(DashboardRepository dashboards, DashboardTemplateRepository templates, WidgetRules rules,
+			WidgetCatalog catalog, WidgetDataService data, HobbyCatalog hobbies, EntitlementService entitlements,
+			UserDirectory users, CollectionInsights insights, Clock clock) {
+		this.dashboards = dashboards;
+		this.templates = templates;
+		this.rules = rules;
+		this.catalog = catalog;
+		this.data = data;
+		this.hobbies = hobbies;
+		this.entitlements = entitlements;
+		this.users = users;
+		this.insights = insights;
+		this.clock = clock;
+	}
+
+	// --- Mis dashboards -------------------------------------------------------------
+
+	@Transactional(readOnly = true)
+	List<DashboardSummaryView> myDashboards(UUID userId) {
+		return dashboards.findByUser(userId).stream().map(this::summary).toList();
+	}
+
+	DashboardView create(UUID userId, CreateDashboardRequest r) {
+		entitlements.requireBelowLimit(userId, MAX_DASHBOARDS, dashboards.countByUser(userId));
+		DashboardTemplate template = r.templateId() == null ? null
+				: templates.findById(r.templateId())
+					.filter(t -> t.isPublic() || userId.equals(t.getAuthorUserId()))
+					.orElseThrow(() -> ApiException.notFound("Template"));
+		HobbySummary hobby = hobby(r.hobby());
+		if (hobby == null && template != null && template.getHobbyId() != null) {
+			hobby = activeHobby(template.getHobbyId()).orElse(null);
+		}
+		Dashboard dashboard = instantiate(userId, r.name().trim(), hobby, template);
+		if (dashboards.countByUser(userId) == 0) {
+			dashboard.setDefault(true);
+		}
+		dashboards.saveAndFlush(dashboard);
+		return view(dashboard, owner(userId), true);
+	}
+
+	/**
+	 * Dashboard de inicio: el marcado por defecto; si no hay, el primero; si el usuario no
+	 * tiene ninguno, se crea desde la plantilla HOME (sin contar para el límite).
+	 */
+	DashboardView defaultDashboard(UUID userId) {
+		List<Dashboard> mine = dashboards.findByUser(userId);
+		Dashboard dashboard;
+		if (mine.isEmpty()) {
+			DashboardTemplate home = templates.findByCode(HOME_TEMPLATE).orElse(null);
+			dashboard = instantiate(userId, home == null ? "Inicio" : I18n.resolve(home.getNameI18n()), null, home);
+			dashboard.setDefault(true);
+			dashboards.saveAndFlush(dashboard);
+		}
+		else {
+			dashboard = mine.get(0);
+			if (!dashboard.isDefault()) {
+				dashboard.setDefault(true);
+				dashboards.saveAndFlush(dashboard);
+			}
+		}
+		return view(dashboard, owner(userId), true);
+	}
+
+	@Transactional(readOnly = true)
+	DashboardView myDashboard(UUID userId, UUID id) {
+		return view(own(userId, id), owner(userId), true);
+	}
+
+	/** Guarda nombre, ámbito, visibilidad, tema y el layout completo. */
+	DashboardView save(UUID userId, UUID id, DashboardRequest r) {
+		Dashboard dashboard = own(userId, id);
+		if (r.version() != null && r.version() != dashboard.getVersion()) {
+			throw ApiException.conflict("version-conflict", "The resource was modified by someone else");
+		}
+		HobbySummary hobby = hobby(r.hobby());
+		String theme = rules.requireTheme(userId, r.theme());
+		dashboard.update(r.name().trim(), hobby == null ? null : hobby.id(),
+				r.visibility() == null ? Dashboard.Visibility.PRIVATE : r.visibility(), theme);
+		placeWidgets(userId, dashboard, hobby, r.widgets());
+		if (r.isDefault() && !dashboard.isDefault()) {
+			dashboards.findByUser(userId).stream().filter(Dashboard::isDefault).forEach(d -> d.setDefault(false));
+			dashboards.flush();
+			dashboard.setDefault(true);
+		}
+		dashboard.touch(clock.instant());
+		dashboards.saveAndFlush(dashboard);
+		return view(dashboard, owner(userId), true);
+	}
+
+	void delete(UUID userId, UUID id) {
+		own(userId, id).markDeleted(clock.instant());
+	}
+
+	// --- Público --------------------------------------------------------------------
+
+	/** Dashboard propio, o público de un perfil público. */
+	@Transactional(readOnly = true)
+	DashboardView publicDashboard(UUID id, Optional<UUID> viewer) {
+		Dashboard dashboard = visible(id, viewer);
+		PublicUser owner = owner(dashboard.getUserId());
+		return view(dashboard, owner, owner.id().equals(viewer.orElse(null)));
+	}
+
+	@Transactional(readOnly = true)
+	List<DashboardSummaryView> userDashboards(String username, Optional<UUID> viewer) {
+		PublicUser user = users.byUsername(username).orElseThrow(() -> ApiException.notFound("User"));
+		if (!user.visibleTo(viewer.orElse(null), true)) {
+			throw ApiException.forbidden("private-content", "This section is private");
+		}
+		boolean own = user.id().equals(viewer.orElse(null));
+		return dashboards.findByUser(user.id())
+			.stream()
+			.filter(d -> own || d.getVisibility() == Dashboard.Visibility.PUBLIC)
+			.map(this::summary)
+			.toList();
+	}
+
+	@Transactional(readOnly = true)
+	WidgetDataView widgetData(UUID dashboardId, UUID widgetId, Optional<UUID> viewer) {
+		Dashboard dashboard = visible(dashboardId, viewer);
+		DashboardWidget widget = dashboard.getWidgets()
+			.stream()
+			.filter(w -> w.getId().equals(widgetId))
+			.findFirst()
+			.orElseThrow(() -> ApiException.notFound("Widget"));
+		PublicUser owner = owner(dashboard.getUserId());
+		Optional<WidgetDefinition> def = rules.definition(widget.getWidgetCode());
+		if (def.isEmpty()) {
+			return WidgetDataView.empty(widget.getWidgetCode(), WidgetState.UNAVAILABLE);
+		}
+		HobbySummary hobby = dashboard.getHobbyId() == null ? null : activeHobby(dashboard.getHobbyId()).orElse(null);
+		if (dashboard.getHobbyId() != null && hobby == null) {
+			return WidgetDataView.empty(widget.getWidgetCode(), WidgetState.UNAVAILABLE);
+		}
+		return data.data(def.get(), widget.getConfig(), owner, !owner.id().equals(viewer.orElse(null)), hobby);
+	}
+
+	/** Datos de un widget aún sin guardar (editor), siempre con los datos del propio usuario. */
+	@Transactional(readOnly = true)
+	WidgetDataView preview(UUID userId, WidgetPreviewRequest r) {
+		HobbySummary hobby = hobby(r.hobby());
+		WidgetDefinition def = rules.requireUsable(userId, r.widget(), hobby);
+		return data.data(def, WidgetRules.cleanConfig(def, r.config()), owner(userId), false, hobby);
+	}
+
+	// --- Catálogo para el editor ----------------------------------------------------
+
+	@Transactional(readOnly = true)
+	List<WidgetOptionView> widgetOptions(UUID userId, String hobbySlug) {
+		HobbySummary hobby = hobby(hobbySlug);
+		return catalog.widgets()
+			.stream()
+			.filter(WidgetDefinition::active)
+			.map(w -> {
+				WidgetRules.Unavailable reason = rules.check(userId, w, hobby);
+				return new WidgetOptionView(w.code(), I18n.resolve(w.name()), w.moduleCode(), w.configSchema(),
+						w.defaultW(), w.defaultH(), w.minW(), w.minH(), reason == null ? null : reason.name());
+			})
+			.toList();
+	}
+
+	@Transactional(readOnly = true)
+	List<StatusCountView> trackingStates(String hobbySlug) {
+		HobbySummary hobby = hobby(hobbySlug);
+		return insights.trackingStates(hobby == null ? null : hobby.id())
+			.stream()
+			.map(s -> new StatusCountView(s.code(), I18n.resolve(s.label()), 0))
+			.toList();
+	}
+
+	@Transactional(readOnly = true)
+	List<ThemeOptionView> themeOptions(UUID userId) {
+		return catalog.themes()
+			.stream()
+			.filter(Theme::active)
+			.map(t -> new ThemeOptionView(t.code(), I18n.resolve(t.name()), accent(t), rules.themeUsable(userId, t)))
+			.toList();
+	}
+
+	// --- Internos -------------------------------------------------------------------
+
+	/** Copia los widgets de la plantilla que el usuario puede usar en ese ámbito. */
+	private Dashboard instantiate(UUID userId, String name, HobbySummary hobby, DashboardTemplate template) {
+		Dashboard dashboard = new Dashboard(userId, name, hobby == null ? null : hobby.id(),
+				template == null ? null : template.getId());
+		if (template != null) {
+			List<WidgetPlacement> slots = new ArrayList<>();
+			for (Slot slot : template.layout()) {
+				rules.definition(slot.widget())
+					.filter(def -> rules.check(userId, def, hobby) == null)
+					.ifPresent(def -> slots.add(new WidgetPlacement(null, def.code(), slot.w(), slot.h(), slot.config())));
+			}
+			placeWidgets(userId, dashboard, hobby, slots);
+		}
+		return dashboard;
+	}
+
+	/**
+	 * Sustituye los widgets por los indicados (conserva los que traen id), valida cada
+	 * uno y recalcula sus posiciones (ADR-039).
+	 */
+	private void placeWidgets(UUID userId, Dashboard dashboard, HobbySummary hobby, List<WidgetPlacement> placements) {
+		Map<UUID, DashboardWidget> existing = new HashMap<>();
+		dashboard.getWidgets().forEach(w -> existing.put(w.getId(), w));
+		Set<UUID> seen = new HashSet<>();
+		List<DashboardWidget> next = new ArrayList<>();
+		List<GridLayout.Size> sizes = new ArrayList<>();
+		List<Map<String, Object>> configs = new ArrayList<>();
+		for (WidgetPlacement p : placements) {
+			WidgetDefinition def = rules.definition(p.widget())
+				.orElseThrow(() -> ApiException.badRequest("validation", "Unknown widget: " + p.widget()));
+			DashboardWidget widget = p.id() == null ? null : existing.get(p.id());
+			if (widget != null && (!widget.getWidgetCode().equals(def.code()) || !seen.add(p.id()))) {
+				widget = null;
+			}
+			if (widget == null) {
+				// Solo los widgets nuevos tienen que estar disponibles; los ya guardados se conservan
+				rules.requireUsable(userId, def.code(), hobby);
+				widget = new DashboardWidget(dashboard, def.code());
+			}
+			if (p.w() < def.minW() || p.w() > GridLayout.COLUMNS || p.h() < def.minH() || p.h() > GridLayout.MAX_HEIGHT) {
+				throw ApiException.badRequest("validation", "Widget %s: w %d-%d, h %d-%d".formatted(def.code(),
+						def.minW(), GridLayout.COLUMNS, def.minH(), GridLayout.MAX_HEIGHT));
+			}
+			next.add(widget);
+			sizes.add(new GridLayout.Size(p.w(), p.h()));
+			configs.add(WidgetRules.cleanConfig(def, p.config()));
+		}
+		List<GridLayout.Cell> cells = GridLayout.place(sizes);
+		for (int i = 0; i < next.size(); i++) {
+			next.get(i).place(i, cells.get(i), configs.get(i));
+		}
+		dashboard.getWidgets().removeIf(w -> !next.contains(w));
+		next.stream().filter(w -> !dashboard.getWidgets().contains(w)).forEach(dashboard.getWidgets()::add);
+		dashboard.getWidgets().sort(java.util.Comparator.comparingInt(next::indexOf));
+	}
+
+	private Dashboard own(UUID userId, UUID id) {
+		return dashboards.findLive(id)
+			.filter(d -> d.getUserId().equals(userId))
+			.orElseThrow(() -> ApiException.notFound("Dashboard"));
+	}
+
+	private Dashboard visible(UUID id, Optional<UUID> viewer) {
+		Dashboard dashboard = dashboards.findLive(id).orElseThrow(() -> ApiException.notFound("Dashboard"));
+		if (dashboard.getUserId().equals(viewer.orElse(null))) {
+			return dashboard;
+		}
+		PublicUser owner = users.byId(dashboard.getUserId()).orElseThrow(() -> ApiException.notFound("Dashboard"));
+		if (dashboard.getVisibility() != Dashboard.Visibility.PUBLIC || !owner.visibleTo(viewer.orElse(null), true)) {
+			throw ApiException.notFound("Dashboard");
+		}
+		return dashboard;
+	}
+
+	private PublicUser owner(UUID userId) {
+		return users.byId(userId).orElseThrow(() -> ApiException.notFound("User"));
+	}
+
+	private HobbySummary hobby(String slug) {
+		if (slug == null || slug.isBlank()) {
+			return null;
+		}
+		return hobbies.activeHobby(slug).orElseThrow(() -> ApiException.notFound("Hobby"));
+	}
+
+	private Optional<HobbySummary> activeHobby(UUID id) {
+		return hobbies.activeHobbies().stream().filter(h -> h.id().equals(id)).findFirst();
+	}
+
+	private DashboardSummaryView summary(Dashboard d) {
+		Optional<HobbySummary> hobby = d.getHobbyId() == null ? Optional.empty() : activeHobby(d.getHobbyId());
+		return new DashboardSummaryView(d.getId(), d.getName(), hobby.map(HobbySummary::slug).orElse(null),
+				hobby.map(h -> I18n.resolve(h.name())).orElse(null), d.getVisibility().name(), d.isDefault(),
+				d.getWidgets().size(), d.getUpdatedAt());
+	}
+
+	private DashboardView view(Dashboard d, PublicUser owner, boolean mine) {
+		Optional<HobbySummary> hobby = d.getHobbyId() == null ? Optional.empty() : activeHobby(d.getHobbyId());
+		String accent = d.getThemeCode() == null ? null
+				: catalog.theme(d.getThemeCode()).filter(Theme::active).map(DashboardService::accent).orElse(null);
+		List<DashboardWidgetView> widgets = d.getWidgets()
+			.stream()
+			.map(w -> new DashboardWidgetView(w.getId(), w.getWidgetCode(),
+					rules.definition(w.getWidgetCode())
+						.map(def -> I18n.resolve(def.name()))
+						.filter(Objects::nonNull)
+						.orElse(w.getWidgetCode()),
+					w.getX(), w.getY(), w.getW(), w.getH(), w.getConfig()))
+			.toList();
+		return new DashboardView(d.getId(), d.getName(), hobby.map(HobbySummary::slug).orElse(null),
+				hobby.map(h -> I18n.resolve(h.name())).orElse(null), hobby.map(HobbySummary::color).orElse(null),
+				d.getVisibility().name(), d.isDefault(), d.getThemeCode() == null ? "DEFAULT" : d.getThemeCode(), accent,
+				mine, owner.username(), owner.displayName(), d.getVersion(), widgets, d.getUpdatedAt());
+	}
+
+	private static String accent(Theme theme) {
+		return theme.tokens().get("accent") instanceof String s ? s : null;
+	}
+
+}

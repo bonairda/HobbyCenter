@@ -55,7 +55,7 @@ Resuelve qué capacidades tiene un usuario. Sustituye al "Premium Engine".
 ## Configuration <a id="configuration"></a>
 **Paquete:** `configuration` · **Fase:** 3 ✅
 
-Metadatos de la plataforma: hobbies, módulos por hobby, tipos de contenido, schemas versionados de atributos, categorías, tags, menús y ajustes del sistema. (Widgets y temas: tablas creadas en la Fase 3, gestión en la Fase 6.)
+Metadatos de la plataforma: hobbies, módulos por hobby, tipos de contenido, schemas versionados de atributos, categorías, tags, menús, ajustes del sistema y el catálogo de widgets y temas de dashboard (tablas de la Fase 3; gestión y API `WidgetCatalog` en la Fase 6).
 
 - **Agregados:**
   - `Hobby` (slug, nombre/descripción i18n, icono, color, orden, estado `DRAFT/ACTIVE/ARCHIVED`) con sus módulos (`hobby_modules`: habilitado, config JSON, feature requerida).
@@ -115,15 +115,16 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 - **Invariantes:** un `UserItem` por (usuario, item); `tracking_status` debe ser uno de los estados configurados para el ContentType (p.ej. Game: `PLAYING, COMPLETED, BACKLOG, DROPPED`); límites de colección según entitlement.
 - **Eventos** (`CollectionEvents`): `ItemAddedToCollection`, `ItemAddedToWishlist`, `TrackingStatusChanged`, `ListCreated`. Escucha `ItemMerged` de Content para mover relaciones y listas al item canónico.
 - **Depende de:** Content (`ItemCatalog`), Configuration (`HobbyCatalog`: módulos y estados de seguimiento), Identity (`UserDirectory`: perfil público y privacidad), Entitlements (`collection.max_items`, `lists.*`, `collection.export_csv`).
-- **API pública:** `ListCatalog` (nombres de listas, para Moderation).
+- **API pública:** `ListCatalog` (nombres de listas, para Moderation) y `CollectionInsights` (resumen, items por estado/wishlist/recientes, recuento por estado y hobbies seguidos, para los widgets de Dashboard; en vista pública sin importes ni items privados).
 - **Implementado (Fase 5):** [ADR-036](08-registro-decisiones.md#adr-036) a [ADR-038](08-registro-decisiones.md#adr-038).
 
 ## Dashboard <a id="dashboard"></a>
 **Paquete:** `dashboard` · **Fase:** 6
 
-- **Agregados:** `Dashboard` (usuario, nombre, visibilidad, layout), `DashboardWidget` (definición de widget, posición `x,y,w,h`, config), `DashboardTemplate` (compartible, creado por admin o usuarios).
-- **Invariantes:** un widget solo se puede añadir si su módulo está activo y el usuario tiene el entitlement; número de dashboards limitado por entitlement.
-- **Depende de:** Configuration, Entitlements, y las APIs de lectura de los módulos que alimentan widgets.
+- **Agregados:** `Dashboard` (usuario, nombre, ámbito global o un hobby, visibilidad, tema, por defecto), `DashboardWidget` (código de widget, orden, posición `x,y,w,h` calculada, config), `DashboardTemplate` (del sistema con `code`, o compartida por un usuario).
+- **Invariantes:** un widget solo se puede añadir si está activo en el catálogo, su módulo está activo en el hobby del dashboard (o en algún hobby, si es global) y el usuario tiene su feature; la config se limpia contra el `config_schema` del widget; los widgets no se solapan (el servidor los coloca, [ADR-039](08-registro-decisiones.md#adr-039)); como mucho un dashboard por defecto por usuario; número de dashboards limitado por `dashboard.max_dashboards`.
+- **Implementado (Fase 6):** widgets `COLLECTION_SUMMARY`, `NOW_PLAYING`, `WISHLIST_TOP`, `RECENTLY_ADDED`, `TRACKING_STATS`, `MY_HOBBIES` y `NOTE`; dashboard por defecto creado desde la plantilla `HOME`; dashboards públicos con la privacidad de [ADR-038](08-registro-decisiones.md#adr-038) ([ADR-040](08-registro-decisiones.md#adr-040)).
+- **Depende de:** Configuration (`WidgetCatalog`, `HobbyCatalog`), Entitlements, Identity (`UserDirectory`: privacidad del dueño) y Collection (`CollectionInsights`: datos de los widgets).
 
 ## Social <a id="social"></a>
 **Paquete:** `social` · **Fase:** 8

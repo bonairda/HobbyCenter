@@ -1,0 +1,288 @@
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatTabsModule } from '@angular/material/tabs';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { Api } from '../../../api/api';
+import {
+  createTheme,
+  deleteDashboardTemplate,
+  listAdminDashboardTemplates,
+  listAdminThemes,
+  listWidgetDefinitions,
+  updateDashboardTemplate,
+  updateTheme,
+  updateWidgetDefinition,
+} from '../../../api/functions';
+import { AdminThemeView } from '../../../api/models/admin-theme-view';
+import { AdminWidgetView } from '../../../api/models/admin-widget-view';
+import { TemplateView } from '../../../api/models/template-view';
+import { AuthService } from '../../../core/auth/auth.service';
+import { problemKey } from '../../../core/errors/problem';
+import { I18nInput } from '../../../shared/i18n-input';
+
+/** Tema en edición: el acento se edita aparte de los tokens. */
+interface EditTheme extends AdminThemeView {
+  accent: string;
+  isNew?: boolean;
+}
+
+/**
+ * Widgets y temas (/admin/widgets): catálogo de widgets (nombre, tamaños, feature,
+ * activo), temas de dashboard y moderación de plantillas compartidas.
+ */
+@Component({
+  selector: 'hc-admin-widgets',
+  imports: [
+    FormsModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatSlideToggleModule,
+    MatTabsModule,
+    TranslocoDirective,
+    I18nInput,
+  ],
+  template: `
+    <ng-container *transloco="let t">
+      <h1 class="page-title">{{ t('admin.widgets.title') }}</h1>
+      <mat-tab-group animationDuration="0ms">
+        <mat-tab [label]="t('admin.widgets.widgets')">
+          <p class="muted">{{ t('admin.widgets.widgetsLead') }}</p>
+          @for (w of widgets(); track w.code) {
+            <div class="row">
+              <div class="code">
+                <strong>{{ w.code }}</strong>
+                <small>{{ w.moduleCode || t('admin.widgets.noModule') }}</small>
+              </div>
+              <hc-i18n-input [label]="t('admin.widgets.name')" [(value)]="w.name" />
+              <div class="sizes">
+                <mat-form-field subscriptSizing="dynamic">
+                  <mat-label>{{ t('admin.widgets.defaultSize') }}</mat-label>
+                  <input matInput [(ngModel)]="w.defaultW" type="number" min="1" max="12" [disabled]="!canWrite" />
+                  <span matTextSuffix>× </span>
+                </mat-form-field>
+                <mat-form-field subscriptSizing="dynamic">
+                  <input matInput [(ngModel)]="w.defaultH" type="number" min="1" max="6" [disabled]="!canWrite" />
+                </mat-form-field>
+                <mat-form-field subscriptSizing="dynamic">
+                  <mat-label>{{ t('admin.widgets.minSize') }}</mat-label>
+                  <input matInput [(ngModel)]="w.minW" type="number" min="1" max="12" [disabled]="!canWrite" />
+                  <span matTextSuffix>× </span>
+                </mat-form-field>
+                <mat-form-field subscriptSizing="dynamic">
+                  <input matInput [(ngModel)]="w.minH" type="number" min="1" max="6" [disabled]="!canWrite" />
+                </mat-form-field>
+              </div>
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>{{ t('admin.widgets.feature') }}</mat-label>
+                <input matInput [(ngModel)]="w.requiredFeature" [disabled]="!canWrite" />
+              </mat-form-field>
+              <mat-slide-toggle [(ngModel)]="w.active" [disabled]="!canWrite">{{ t('admin.widgets.active') }}</mat-slide-toggle>
+              @if (canWrite) {
+                <button mat-stroked-button (click)="saveWidget(w)">{{ t('common.save') }}</button>
+              }
+            </div>
+          }
+        </mat-tab>
+
+        <mat-tab [label]="t('admin.widgets.themes')">
+          <p class="muted">{{ t('admin.widgets.themesLead') }}</p>
+          @for (th of themes(); track th.code) {
+            <div class="row">
+              <div class="code">
+                @if (th.isNew) {
+                  <mat-form-field subscriptSizing="dynamic">
+                    <mat-label>{{ t('admin.widgets.code') }}</mat-label>
+                    <input matInput [(ngModel)]="th.code" maxlength="50" />
+                  </mat-form-field>
+                } @else {
+                  <strong>{{ th.code }}</strong>
+                }
+              </div>
+              <hc-i18n-input [label]="t('admin.widgets.name')" [(value)]="th.name" />
+              <label class="color">
+                <input type="color" [(ngModel)]="th.accent" [disabled]="!canWrite || th.code === 'DEFAULT'" />
+                {{ th.code === 'DEFAULT' ? t('admin.widgets.hobbyColor') : th.accent }}
+              </label>
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>{{ t('admin.widgets.feature') }}</mat-label>
+                <input matInput [(ngModel)]="th.requiredFeature" [disabled]="!canWrite" />
+              </mat-form-field>
+              <mat-slide-toggle [(ngModel)]="th.active" [disabled]="!canWrite">{{ t('admin.widgets.active') }}</mat-slide-toggle>
+              @if (canWrite) {
+                <button mat-stroked-button (click)="saveTheme(th)">{{ t('common.save') }}</button>
+              }
+            </div>
+          }
+          @if (canWrite) {
+            <button mat-button (click)="newTheme()"><mat-icon>add</mat-icon>{{ t('admin.widgets.newTheme') }}</button>
+          }
+        </mat-tab>
+
+        <mat-tab [label]="t('admin.widgets.templates')">
+          <p class="muted">{{ t('admin.widgets.templatesLead') }}</p>
+          @for (tp of templates(); track tp.id) {
+            <div class="row">
+              <div class="code grow">
+                <strong>{{ tp.name }}</strong>
+                <small>
+                  {{ tp.system ? t('admin.widgets.system') : '@' + tp.authorUsername }}
+                  @if (tp.hobby) {
+                    · {{ tp.hobby }}
+                  }
+                  · {{ tp.widgets.join(', ') }}
+                </small>
+              </div>
+              <mat-slide-toggle [checked]="tp.isPublic" (change)="setPublic(tp, $event.checked)" [disabled]="!canWrite">
+                {{ t('admin.widgets.public') }}
+              </mat-slide-toggle>
+              @if (canWrite && !tp.system) {
+                <button mat-icon-button (click)="deleteTemplate(tp)" [attr.aria-label]="t('common.delete')">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              }
+            </div>
+          } @empty {
+            <p class="muted">{{ t('admin.widgets.noTemplates') }}</p>
+          }
+        </mat-tab>
+      </mat-tab-group>
+    </ng-container>
+  `,
+  styles: `
+    .muted {
+      color: var(--mat-sys-on-surface-variant);
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 16px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--mat-sys-outline-variant);
+    }
+    .code {
+      display: flex;
+      flex-direction: column;
+      width: 180px;
+      small {
+        color: var(--mat-sys-on-surface-variant);
+      }
+    }
+    .grow {
+      flex: 1;
+      min-width: 220px;
+    }
+    hc-i18n-input {
+      min-width: 260px;
+    }
+    .sizes {
+      display: flex;
+      gap: 4px;
+      mat-form-field {
+        width: 96px;
+      }
+    }
+    .color {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 140px;
+    }
+  `,
+})
+export class AdminWidgets implements OnInit {
+  private readonly api = inject(Api);
+  private readonly snack = inject(MatSnackBar);
+  private readonly i18n = inject(TranslocoService);
+  protected readonly canWrite = inject(AuthService).hasPermission('config.write');
+  protected readonly widgets = signal<AdminWidgetView[]>([]);
+  protected readonly themes = signal<EditTheme[]>([]);
+  protected readonly templates = signal<TemplateView[]>([]);
+
+  ngOnInit(): void {
+    this.api.invoke(listWidgetDefinitions).then((w) => this.widgets.set(w.map((x) => ({ ...x }))));
+    this.loadThemes();
+    this.api.invoke(listAdminDashboardTemplates).then((t) => this.templates.set(t));
+  }
+
+  private loadThemes(): void {
+    this.api
+      .invoke(listAdminThemes)
+      .then((ts) => this.themes.set(ts.map((x) => ({ ...x, accent: String(x.tokens['accent'] ?? '#6750a4') }))));
+  }
+
+  protected saveWidget(w: AdminWidgetView): void {
+    this.api
+      .invoke(updateWidgetDefinition, {
+        code: w.code,
+        body: {
+          name: w.name,
+          requiredFeature: w.requiredFeature || undefined,
+          defaultW: Number(w.defaultW),
+          defaultH: Number(w.defaultH),
+          minW: Number(w.minW),
+          minH: Number(w.minH),
+          active: w.active,
+        },
+      })
+      .then(() => this.saved())
+      .catch((e) => this.error(e));
+  }
+
+  protected newTheme(): void {
+    this.themes.update((ts) => [
+      ...ts,
+      { code: '', name: { es: '' }, tokens: {}, active: true, accent: '#6750a4', isNew: true },
+    ]);
+  }
+
+  protected saveTheme(th: EditTheme): void {
+    const body = {
+      code: th.code.trim().toUpperCase(),
+      name: th.name,
+      tokens: th.code === 'DEFAULT' ? {} : { accent: th.accent },
+      requiredFeature: th.requiredFeature || undefined,
+      active: th.active,
+    };
+    const call = th.isNew
+      ? this.api.invoke(createTheme, { body })
+      : this.api.invoke(updateTheme, { code: th.code, body });
+    call
+      .then(() => {
+        this.saved();
+        this.loadThemes();
+      })
+      .catch((e) => this.error(e));
+  }
+
+  protected setPublic(tp: TemplateView, isPublic: boolean): void {
+    this.api
+      .invoke(updateDashboardTemplate, { id: tp.id, body: { isPublic } })
+      .then((updated) => this.templates.update((ts) => ts.map((x) => (x.id === tp.id ? updated : x))))
+      .catch((e) => this.error(e));
+  }
+
+  protected deleteTemplate(tp: TemplateView): void {
+    if (!confirm(this.i18n.translate('admin.widgets.deleteTemplateConfirm', { name: tp.name }))) return;
+    this.api
+      .invoke(deleteDashboardTemplate, { id: tp.id })
+      .then(() => this.templates.update((ts) => ts.filter((x) => x.id !== tp.id)))
+      .catch((e) => this.error(e));
+  }
+
+  private saved(): void {
+    this.snack.open(this.i18n.translate('common.saved'), undefined, { duration: 2000 });
+  }
+
+  private error(e: unknown): void {
+    this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 });
+  }
+}
