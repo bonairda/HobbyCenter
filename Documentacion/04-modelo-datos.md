@@ -1,0 +1,229 @@
+# 04 · Modelo de datos (PostgreSQL 16)
+
+Convenciones:
+- Nombres en `snake_case`, tablas en plural. Esquema único `public`; prefijo implícito por módulo vía propiedad (cada módulo es dueño de sus tablas, ver [02](02-arquitectura.md)).
+- `id uuid PK` (UUID v7) salvo tablas de unión.
+- **Columnas de auditoría** (marcadas *[A]*): `created_at timestamptz not null default now()`, `updated_at timestamptz not null`, `created_by uuid null`, `updated_by uuid null`.
+- **Soft delete** (marcadas *[D]*): `deleted_at timestamptz null`. Índices únicos con `WHERE deleted_at IS NULL`.
+- **Versionado optimista** (marcadas *[V]*): `version int not null default 0`.
+- Campos `*_i18n jsonb` = `{"es": "...", "en": "..."}`.
+- Enumeraciones como `varchar` + `CHECK` (más fácil de evolucionar que tipos `ENUM`).
+- Migraciones con Flyway: `backend/src/main/resources/db/migration/V<n>__<modulo>_<descripcion>.sql`.
+
+Leyenda de fase: **[F2]** = se crea en la Fase 2 del [plan](07-plan-por-fases.md).
+
+---
+
+## Identity <a id="identity"></a>
+
+**users** [F2] *[A][D][V]*
+| columna | tipo | notas |
+|---|---|---|
+| email | citext | único |
+| username | citext | único, 3–30, `[a-z0-9_.]` |
+| password_hash | varchar(255) | Argon2id; null si solo OAuth |
+| status | varchar(20) | `PENDING_VERIFICATION, ACTIVE, SUSPENDED, DELETED` |
+| email_verified_at | timestamptz | |
+| last_login_at | timestamptz | |
+
+**profiles** [F2] *[A][V]* — `user_id uuid PK FK users`, `display_name varchar(60)`, `bio varchar(500)`, `avatar_file_id uuid`, `banner_file_id uuid`, `location varchar(100)`, `visibility varchar(20)` (`PUBLIC, FRIENDS, PRIVATE`).
+
+**user_settings** [F2] *[A]* — `user_id uuid PK FK users`, `language varchar(5)` (`es`), `theme varchar(10)` (`SYSTEM, LIGHT, DARK`), `timezone varchar(50)`, `privacy jsonb` (qué se muestra: colección, wishlist, actividad), `preferences jsonb`.
+
+**roles** [F2] — `id`, `code varchar(50)` único (`USER, MODERATOR, ADMIN, SUPER_ADMIN`), `name_i18n jsonb`.
+
+**permissions** [F2] — `id`, `code varchar(100)` único (p.ej. `config.hobby.write`, `content.item.moderate`), `description`.
+
+**role_permissions** [F2] — PK (`role_id`, `permission_id`).
+
+**user_roles** [F2] — PK (`user_id`, `role_id`), `granted_at`, `granted_by`.
+
+**refresh_tokens** [F2] — `id`, `user_id FK`, `token_hash varchar(128)` único, `family_id uuid`, `expires_at`, `revoked_at`, `replaced_by uuid`, `user_agent`, `ip inet`, `created_at`.
+
+**email_tokens** [F2] — `id`, `user_id FK`, `type` (`VERIFY_EMAIL, RESET_PASSWORD`), `token_hash`, `expires_at`, `used_at`.
+
+**oauth_accounts** [F9] — `id`, `user_id FK`, `provider` (`GOOGLE`…), `provider_user_id`, único (`provider`, `provider_user_id`).
+
+## Entitlements <a id="entitlements"></a>
+
+**plans** [F2] — `id`, `code` único (`FREE, PREMIUM, PREMIUM_PLUS`), `name_i18n`, `price_monthly_cents int`, `price_yearly_cents int`, `currency char(3)`, `active bool`.
+
+**features** [F2] — `id`, `key varchar(100)` único (p.ej. `collection.max_items`, `dashboard.max_dashboards`, `marketplace.sell`), `type` (`BOOLEAN, LIMIT`), `description`.
+
+**plan_features** [F2] — PK (`plan_id`, `feature_id`), `enabled bool`, `limit_value bigint null` (null = ilimitado).
+
+**user_subscriptions** [F2] *[A]* — `id`, `user_id FK`, `plan_id FK`, `status` (`ACTIVE, CANCELLED, EXPIRED, PAST_DUE`), `started_at`, `ends_at`, `provider` / `provider_subscription_id` (null hasta Premium). Único parcial: un `ACTIVE` por usuario.
+
+**user_entitlements** [F2] — `id`, `user_id FK`, `feature_id FK`, `enabled`, `limit_value`, `source` (`PLAN, GRANT, PROMOTION`), `valid_from`, `valid_until`. Proyección recalculada al cambiar plan o concesiones.
+
+## Configuration <a id="configuration"></a>
+
+**hobbies** [F3] *[A][D][V]* — `slug` único, `name_i18n`, `description_i18n`, `icon varchar(100)`, `color varchar(7)`, `status` (`DRAFT, ACTIVE, ARCHIVED`), `sort_order int`.
+
+**modules** [F3] — `id`, `code` único (`COLLECTION, WISHLIST, TRACKING, LISTS, REVIEWS, STATISTICS, ACHIEVEMENTS, MARKETPLACE, COMMUNITY, NEWS`), `name_i18n`, `config_schema jsonb`. Catálogo fijo cargado por migración (los módulos existen en código).
+
+**hobby_modules** [F3] — PK (`hobby_id`, `module_id`), `enabled bool`, `config jsonb` (p.ej. estados de tracking por content type), `required_feature_id uuid null`.
+
+**content_types** [F3] *[A][D]* — `hobby_id FK`, `code varchar(50)` (único por hobby), `name_i18n`, `icon`, `is_collectible bool`, `is_trackable bool`, `current_schema_id uuid`.
+
+**content_schemas** [F3] *[A]* — `content_type_id FK`, `version int`, `status` (`DRAFT, PUBLISHED, DEPRECATED`), `published_at`. Único (`content_type_id`, `version`).
+
+**attribute_definitions** [F3] *[A]* — `schema_id FK`, `key varchar(60)` (único por schema), `label_i18n`, `data_type` (`STRING, TEXT, INTEGER, DECIMAL, BOOLEAN, DATE, ENUM, MULTI_ENUM, URL, ITEM_REF, MONEY`), `required bool`, `options jsonb` (valores ENUM con i18n), `validation jsonb` (min, max, regex, longitud), `searchable bool`, `filterable bool`, `sort_order int`, `group_key varchar(60)` (agrupación visual).
+
+**categories** [F3] *[A][D]* — `hobby_id FK`, `parent_id FK self null`, `slug`, `name_i18n`, `sort_order`. Único (`hobby_id`, `slug`).
+
+**tags** [F3] — `id`, `hobby_id FK null` (null = global), `slug`, `name_i18n`. Único (`hobby_id`, `slug`).
+
+**menu_items** [F3] *[A]* — `id`, `parent_id FK self`, `scope` (`MAIN, HOBBY, ADMIN, USER`), `hobby_id null`, `label_i18n`, `icon`, `route varchar(200)`, `required_module_id null`, `required_permission_id null`, `required_feature_id null`, `sort_order`, `visible bool`.
+
+**widget_definitions** [F3] — `id`, `code` único (p.ej. `COLLECTION_SUMMARY`, `RECENT_ACTIVITY`, `TRACKING_NOW`), `name_i18n`, `module_id null`, `required_feature_id null`, `config_schema jsonb`, `default_w`, `default_h`, `min_w`, `min_h`.
+
+**themes** [F3] — `id`, `code`, `name_i18n`, `tokens jsonb` (colores, tipografía), `required_feature_id null`.
+
+**system_settings** [F3] — `key varchar(100) PK`, `value jsonb`, `updated_at`, `updated_by`.
+
+## Content <a id="content"></a>
+
+**items** [F4] *[A][D][V]*
+| columna | tipo | notas |
+|---|---|---|
+| content_type_id | uuid FK | |
+| schema_version | int | versión con la que validan los atributos |
+| title | varchar(300) | |
+| title_i18n | jsonb | títulos localizados opcionales |
+| slug | varchar(320) | único por content type |
+| description | text | |
+| attributes | jsonb | valores dinámicos; índice GIN `jsonb_path_ops` |
+| cover_file_id | uuid | |
+| release_date | date | denormalizado para ordenar/filtrar |
+| origin | varchar(20) | `ADMIN, INTEGRATION, USER` |
+| status | varchar(20) | `PENDING_REVIEW, PUBLISHED, REJECTED, MERGED` |
+| merged_into_id | uuid FK self | |
+| search_vector | tsvector | generado (título + atributos `searchable`); índice GIN |
+
+Índices adicionales: `pg_trgm` sobre `title` para autocompletado.
+
+**item_categories** [F4] — PK (`item_id`, `category_id`).
+**item_tags** [F4] — PK (`item_id`, `tag_id`).
+**item_images** [F4] — `id`, `item_id FK`, `file_id`, `sort_order`, `kind` (`COVER, SCREENSHOT, ART, PHOTO`).
+**item_relations** [F4] — `id`, `source_item_id FK`, `target_item_id FK`, `relation_type` (`PART_OF, EXPANSION_OF, SEQUEL_OF, VARIANT_OF, CONTAINS, ADAPTATION_OF`), `sort_order`, `metadata jsonb`. Único (`source`, `target`, `type`).
+
+> **Eliminada** respecto a v3: `item_attributes` (EAV) → sustituida por `items.attributes` JSONB ([ADR-004](08-registro-decisiones.md#adr-004)).
+
+## Collection <a id="collection"></a>
+
+**user_hobbies** [F5] — PK (`user_id`, `hobby_id`), `followed_at`, `sort_order`.
+
+**user_items** [F5] *[A][D][V]*
+| columna | tipo | notas |
+|---|---|---|
+| user_id | uuid FK | |
+| item_id | uuid FK | único (`user_id`, `item_id`) |
+| in_collection | bool | |
+| in_wishlist | bool | |
+| wishlist_priority | smallint | 1–5 |
+| tracking_status | varchar(30) | según config del hobby_module TRACKING |
+| progress | jsonb | p.ej. `{"hours": 40, "percent": 80}` o `{"episode": 12}` |
+| quantity | int | default 1 |
+| condition | varchar(20) | `MINT, NEAR_MINT, GOOD, PLAYED, POOR` |
+| acquired_at | date | |
+| purchase_price_cents | bigint | |
+| currency | char(3) | |
+| personal_rating | smallint | 1–10 |
+| notes | text | |
+| custom_attributes | jsonb | extras del usuario (edición, idioma, firmado…) |
+| visibility | varchar(20) | hereda de ajustes si null |
+| started_at / finished_at | date | tracking |
+
+**user_lists** [F5] *[A][D]* — `user_id FK`, `hobby_id null`, `name`, `description`, `visibility`, `is_ranked bool`.
+**user_list_items** [F5] — PK (`list_id`, `item_id`), `position int`, `note varchar(500)`, `added_at`.
+
+## Dashboard <a id="dashboard"></a>
+
+**dashboards** [F6] *[A][D][V]* — `user_id FK`, `name`, `hobby_id null`, `is_default bool`, `visibility` (`PRIVATE, PUBLIC`), `template_id null`.
+**dashboard_widgets** [F6] — `id`, `dashboard_id FK`, `widget_definition_id FK`, `x`, `y`, `w`, `h`, `config jsonb`.
+**dashboard_templates** [F6] *[A]* — `name_i18n`, `description_i18n`, `hobby_id null`, `layout jsonb` (lista de widgets con posición/config), `is_public bool`, `author_user_id null`.
+
+## Social <a id="social"></a>
+
+**follows** [F8] — PK (`follower_id`, `followee_id`), `created_at`. CHECK `follower_id <> followee_id`.
+**friendships** [F8] *[A]* — `id`, `requester_id`, `addressee_id`, `status` (`PENDING, ACCEPTED, DECLINED, BLOCKED`), `responded_at`. Único sobre el par ordenado (`least`, `greatest`).
+**user_blocks** [F8] — PK (`blocker_id`, `blocked_id`), `created_at`.
+**activities** [F8] — `id`, `actor_id FK`, `verb` (`ADDED_TO_COLLECTION, COMPLETED, REVIEWED, POSTED, FOLLOWED…`), `object_type`, `object_id`, `hobby_id null`, `payload jsonb`, `visibility`, `created_at`. Índice (`actor_id`, `created_at desc`).
+**activity_comments** [F8] *[A][D]* — `activity_id FK`, `author_id FK`, `body text`, `parent_id null`.
+**activity_reactions** [F8] — PK (`activity_id`, `user_id`), `reaction` (`LIKE, LOVE, FIRE, LAUGH, WOW`), `created_at`.
+**mentions** [F8] — `id`, `mentioned_user_id`, `source_type`, `source_id`, `created_at`.
+
+## Notification <a id="notification"></a>
+
+**notifications** [F8] — `id`, `recipient_id FK`, `type varchar(60)`, `payload jsonb`, `actor_id null`, `read_at`, `created_at`. Índice (`recipient_id`, `read_at`, `created_at desc`).
+**notification_preferences** [F8] — PK (`user_id`, `type`, `channel`), `enabled bool`.
+**notification_channels** [F9] — `code` PK (`IN_APP, EMAIL, WEB_PUSH, MOBILE_PUSH`), `enabled bool`.
+**device_tokens** [F9] — `id`, `user_id FK`, `platform` (`WEB, ANDROID, IOS`), `token`, `last_seen_at`.
+**notification_deliveries** [F9] — `id`, `notification_id FK`, `channel`, `status` (`PENDING, SENT, FAILED`), `attempts`, `last_error`, `sent_at`.
+
+## Community <a id="community"></a>
+
+**communities** [F10] *[A][D]* — `slug` único, `name`, `description`, `hobby_id null`, `visibility` (`PUBLIC, PRIVATE`), `owner_id`, `avatar_file_id`, `member_count int`.
+**community_members** [F10] — PK (`community_id`, `user_id`), `role` (`OWNER, MODERATOR, MEMBER`), `status` (`ACTIVE, PENDING, BANNED`), `joined_at`.
+**forums** [F10] *[A]* — `community_id FK`, `name`, `description`, `sort_order`.
+**topics** [F10] *[A][D]* — `forum_id FK`, `author_id`, `title`, `pinned bool`, `locked bool`, `post_count int`, `last_post_at`.
+**posts** [F10] *[A][D][V]* — `topic_id FK`, `author_id`, `body text`, `reply_to_id null`, `edited_at`.
+
+> **Eliminada** respecto a v3: `comments` (genérica) — cubierta por `posts` y `activity_comments` ([01 · I4](01-revision-documento-v3.md)).
+
+## News <a id="news"></a>
+
+**news_sources** [F11] *[A]* — `name`, `type` (`RSS, API`), `url`, `hobby_id`, `language`, `active`, `fetch_interval_minutes`, `last_fetched_at`.
+**news** [F11] — `id`, `source_id FK`, `external_id`, `title`, `summary`, `url`, `image_url`, `hobby_id`, `language`, `published_at`, `created_at`. Único (`source_id`, `external_id`).
+**news_items** [F11] — PK (`news_id`, `item_id`).
+
+## Engagement <a id="engagement"></a>
+
+**item_reviews** [F12] *[A][D][V]* — `item_id FK`, `user_id FK`, `rating smallint` (1–10), `title`, `body`, `contains_spoilers bool`. Único (`item_id`, `user_id`).
+**achievements** [F12] — `id`, `code` único, `hobby_id null`, `name_i18n`, `description_i18n`, `icon`, `rule jsonb` (p.ej. `{"event":"ItemAddedToCollection","count":100}`), `points int`.
+**user_achievements** [F12] — PK (`user_id`, `achievement_id`), `unlocked_at`, `progress jsonb`.
+
+## Marketplace <a id="marketplace"></a>
+
+**marketplace_listings** [F15] *[A][D][V]* — `seller_id`, `user_item_id FK`, `item_id FK`, `type` (`SALE, TRADE, SALE_OR_TRADE`), `price_cents`, `currency`, `condition`, `description`, `quantity`, `shipping_options jsonb`, `location`, `status` (`DRAFT, ACTIVE, RESERVED, SOLD, CANCELLED, EXPIRED`), `expires_at`.
+**offers** [F15] *[A]* — `listing_id FK`, `buyer_id`, `amount_cents`, `offered_items jsonb` (intercambio), `message`, `status` (`PENDING, ACCEPTED, REJECTED, COUNTERED, WITHDRAWN, EXPIRED`), `parent_offer_id null`.
+**transactions** [F15] *[A][V]* — `listing_id`, `offer_id null`, `seller_id`, `buyer_id`, `amount_cents`, `fee_cents`, `currency`, `status` (`PENDING_PAYMENT, PAID, SHIPPED, COMPLETED, DISPUTED, CANCELLED, REFUNDED`), `payment_provider`, `payment_reference`, `shipped_at`, `completed_at`.
+**marketplace_feedback** [F15] *[A]* — `transaction_id FK`, `from_user_id`, `to_user_id`, `rating smallint` (1–5), `comment`. Único (`transaction_id`, `from_user_id`).
+
+> **Renombrada** respecto a v3: `reviews` → `item_reviews` + `marketplace_feedback` ([01 · I5](01-revision-documento-v3.md)).
+
+## Integration <a id="integration"></a>
+
+**integrations** [F7] *[A]* — `code` único (`IGDB, ANILIST, SCRYFALL…`), `name`, `hobby_id`, `target_content_type_id`, `credentials_encrypted bytea`, `mapping jsonb`, `active`, `schedule_cron`.
+**integration_jobs** [F7] — `id`, `integration_id FK`, `type` (`FULL, INCREMENTAL, SINGLE`), `status` (`QUEUED, RUNNING, SUCCEEDED, FAILED`), `started_at`, `finished_at`, `stats jsonb`, `error text`.
+**external_references** [F7] — `id`, `item_id FK`, `integration_id FK`, `external_id`, `external_url`, `last_synced_at`, `checksum`. Único (`integration_id`, `external_id`).
+
+## Transversales
+
+**files** [F4] *[A][D]* — `owner_id`, `bucket`, `object_key` único, `original_name`, `content_type`, `size_bytes`, `checksum_sha256`, `width`, `height`, `purpose` (`AVATAR, ITEM_IMAGE, POST_ATTACHMENT, LISTING_PHOTO`), `visibility` (`PUBLIC, PRIVATE`).
+
+**audit_logs** [F2] — `id`, `occurred_at`, `actor_id null`, `action varchar(100)`, `target_type`, `target_id`, `ip inet`, `user_agent`, `trace_id`, `details jsonb`. Solo inserción; particionado mensual cuando crezca.
+
+**reports** [F5] *[A]* — `reporter_id`, `target_type` (`ITEM, USER, POST, ACTIVITY, LISTING`), `target_id`, `reason` (`SPAM, ABUSE, WRONG_DATA, DUPLICATE, ILLEGAL, OTHER`), `details`, `status` (`OPEN, IN_REVIEW, RESOLVED, DISMISSED`).
+
+**moderation_actions** [F5] — `id`, `report_id null`, `moderator_id`, `action` (`APPROVE, REJECT, MERGE, HIDE, WARN, SUSPEND`), `target_type`, `target_id`, `reason`, `created_at`.
+
+**event_publication** [F1] — tabla de Spring Modulith para entrega fiable de eventos (gestionada por la librería).
+
+---
+
+## Resumen de cambios frente a la lista de v3
+
+| v3 | Ahora |
+|---|---|
+| `settings` | `user_settings` + `system_settings` |
+| `subscriptions` | `plans` |
+| `features` | `features` + `plan_features` |
+| `user_subscriptions` | igual, más `user_entitlements` |
+| `item_attributes` | eliminada (JSONB en `items.attributes`) |
+| `widgets` | `widget_definitions` |
+| `user_widgets` | `dashboards` + `dashboard_widgets` |
+| `comments` | eliminada |
+| `reviews` | `item_reviews` + `marketplace_feedback` |
+| — | añadidas: `role_permissions`, `refresh_tokens`, `email_tokens`, `oauth_accounts`, `plan_features`, `user_entitlements`, `menu_items`, `themes`, `system_settings`, `item_categories`, `item_tags`, `item_images`, `user_hobbies`, `user_blocks`, `mentions`, `notification_preferences`, `device_tokens`, `notification_deliveries`, `community_members`, `news_items`, `achievements`, `user_achievements`, `external_references`, `reports`, `moderation_actions` |

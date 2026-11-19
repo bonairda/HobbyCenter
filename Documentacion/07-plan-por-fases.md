@@ -1,0 +1,139 @@
+# 07 · Plan por fases
+
+Sustituye al roadmap de la v3 (ver motivos en [01 · I6–I8](01-revision-documento-v3.md)). Cada fase termina con:
+1. Código en `main` con CI en verde.
+2. Documentación actualizada (los documentos afectados + entrada en la [bitácora](09-bitacora-fases.md)).
+3. Criterios de aceptación de la fase cumplidos.
+
+Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
+
+| Fase | Nombre | Estado | Hito |
+|---|---|---|---|
+| 0 | Diseño y arquitectura | ✅ | |
+| 1 | Infraestructura y esqueleto | ⬜ | |
+| 2 | Identidad y Entitlements | ⬜ | |
+| 3 | Configuración, Navegación y Admin | ⬜ | |
+| 4 | Content Engine | ⬜ | |
+| 5 | Colección, Wishlist, Tracking y Listas | ⬜ | |
+| 6 | Dashboard | ⬜ | |
+| 7 | Hobby piloto: Gaming + IGDB | ⬜ | **MVP · beta cerrada** |
+| 8 | Social + notificaciones in-app | ⬜ | |
+| 9 | Notificaciones externas y OAuth2 | ⬜ | |
+| 10 | Comunidad | ⬜ | |
+| 11 | Noticias | ⬜ | |
+| 12 | Reseñas, estadísticas y logros | ⬜ | **Beta abierta** |
+| 13 | Hobbies adicionales | ⬜ | |
+| 14 | Premium y pagos | ⬜ | |
+| 15 | Marketplace | ⬜ | |
+| 16 | Móvil nativo | ⬜ | |
+| 17 | OCR | ⬜ | |
+| 18 | IA | ⬜ | |
+| 19 | Release pública | ⬜ | **v1.0** |
+
+---
+
+## Fase 0 · Diseño y arquitectura ✅
+**Objetivo:** cerrar las definiciones que faltaban en la v3.
+**Entregables:** documentos 00–09 de esta carpeta, repositorio conectado.
+
+## Fase 1 · Infraestructura y esqueleto
+**Objetivo:** que cualquier desarrollador levante el proyecto con un comando.
+- Monorepo `backend/`, `frontend/`, `infra/`.
+- Backend Spring Boot 3 + Java 21 + Maven: Spring Modulith, Flyway, springdoc, Actuator, Problem Details, módulo `shared`, test `ApplicationModules.verify()`.
+- Frontend Angular PWA: shell responsive (barra superior, lateral, barra inferior móvil), i18n `es`/`en`, tema claro/oscuro, cliente API generado desde OpenAPI.
+- `infra/docker-compose.yml`: PostgreSQL 16, MinIO, Mailpit, (Redis cuando haga falta).
+- GitHub Actions: build + tests backend (Testcontainers) y frontend en cada PR.
+- Convenciones: formateo (Spotless / Prettier), ramas y commits ([CLAUDE.md](../CLAUDE.md)).
+
+**Aceptación:** `docker compose up` + `./mvnw spring-boot:run` + `npm start` muestran la shell con `/actuator/health` en verde; CI pasa.
+
+## Fase 2 · Identidad y Entitlements
+- Tablas Identity + Entitlements + `audit_logs` ([04](04-modelo-datos.md#identity)).
+- Registro, verificación de email (Mailpit en local), login, refresh rotativo, logout, reset de contraseña, rate limiting en auth.
+- Perfil, ajustes, cambio de contraseña, export y borrado RGPD (versión mínima).
+- RBAC con seed de roles/permisos; motor de entitlements con plan FREE y features iniciales.
+- Frontend: pantallas de auth, ajustes, guards (`auth`, `permission`, `entitlement`), interceptor de refresh.
+- Admin: listado de usuarios, cambio de rol y estado.
+
+**Aceptación:** flujo completo registro→verificación→login→refresh→logout probado E2E; un endpoint protegido por entitlement devuelve 403 `entitlement-required`.
+
+## Fase 3 · Configuración, Navegación y Admin
+- CRUD de hobbies, módulos por hobby, content types, schemas versionados con atributos, categorías, tags, menús, widgets, temas, ajustes de sistema.
+- Validador de atributos dinámicos (librería interna usada luego por Content).
+- `GET /me/navigation` con composición y caché.
+- Frontend admin: gestión de hobbies y **editor de schema** con vista previa; menú dinámico en la shell; `/explore`.
+
+**Aceptación:** desde el panel se crea un hobby con un content type y schema publicado, se activa, y aparece en `/explore` y en el menú sin tocar código.
+
+## Fase 4 · Content Engine
+- Items con atributos JSONB validados, relaciones, categorías, tags, imágenes (módulo `files` + MinIO).
+- Búsqueda FTS + autocompletado trigram, filtros por atributos.
+- Propuesta de items por usuarios y cola de moderación.
+- Frontend: catálogo con filtros generados del schema, detalle de item, formulario dinámico, búsqueda global.
+
+**Aceptación:** un item propuesto pasa por revisión, se publica y se encuentra por título y por filtro de atributo.
+
+## Fase 5 · Colección, Wishlist, Tracking y Listas
+- `user_hobbies`, `user_items`, `user_lists`; estados de tracking configurables por hobby_module.
+- Perfil público con colección/wishlist/listas según privacidad; onboarding.
+- Reportes y acciones de moderación básicas.
+- Export CSV de la colección.
+
+**Aceptación:** un usuario sigue un hobby, añade items a colección y wishlist, cambia estados en el kanban, crea una lista pública visible en su perfil; el límite `collection.max_items` se respeta.
+
+## Fase 6 · Dashboard
+- `dashboards`, `dashboard_widgets`, `dashboard_templates`; widgets iniciales: resumen de colección, jugando ahora, wishlist top, últimos añadidos, estadísticas simples.
+- Editor drag & drop, dashboard por defecto en `/home`, dashboards públicos, plantillas.
+
+**Aceptación:** el usuario compone y guarda un dashboard, lo hace público y otro usuario lo ve.
+
+## Fase 7 · Hobby piloto: Gaming + IGDB → **MVP**
+- Configuración seed de Gaming: content types `GAME`, `DLC`, `PLATFORM`; atributos (plataformas, géneros, desarrolladora, editora, fecha, PEGI, modos); estados de tracking `PLAYING, COMPLETED, BACKLOG, DROPPED, ON_HOLD`.
+- Módulo `integration` con conector IGDB (Twitch OAuth client credentials): import bajo demanda y sincronización incremental, `external_references`.
+- Pulido de UX, rendimiento, accesibilidad básica (WCAG AA), textos legales, despliegue en staging.
+
+**Aceptación:** beta cerrada con usuarios reales gestionando su biblioteca de juegos.
+
+## Fase 8 · Social + notificaciones in-app
+Follow, amistades, bloqueos, activity feed (generado desde eventos), comentarios, reacciones, menciones; notificaciones in-app y preferencias.
+
+## Fase 9 · Notificaciones externas y OAuth2
+Email transaccional y de resumen, Web Push (VAPID), `notification_deliveries` con reintentos; login con Google (OAuth2/OIDC) y vinculación de cuentas.
+
+## Fase 10 · Comunidad
+Comunidades (por hobby o libres), miembros y roles, foros, topics, posts, moderación de comunidad.
+
+## Fase 11 · Noticias
+Fuentes RSS/API por hobby, importación programada, deduplicación, relación con items, widget de noticias.
+
+## Fase 12 · Reseñas, estadísticas y logros → **Beta abierta**
+`item_reviews` con nota media en items, estadísticas personales (proyecciones), logros configurables por reglas sobre eventos.
+
+## Fase 13 · Hobbies adicionales
+Por orden propuesto (cada uno = configuración + integración):
+1. Anime / Manga — AniList
+2. TCG — Scryfall (Magic), otras APIs según juego
+3. LEGO — Rebrickable
+4. Libros — Open Library
+5. Series / Películas — TMDB
+6. Warhammer — catálogo manual (sin API pública fiable)
+
+**Aceptación:** cada hobby se añade **sin cambios de esquema** de BD; si alguno los requiere, se documenta como deuda del modelo.
+
+## Fase 14 · Premium y pagos
+Planes PREMIUM / PREMIUM_PLUS con features concretas, checkout y webhooks del proveedor de pago (**pendiente**: propuesta Stripe Billing), gestión de suscripción, facturación.
+
+## Fase 15 · Marketplace
+Listings desde la colección, ofertas y contraofertas, transacciones con estados, feedback/reputación, reportes. **Pendiente** modelo de pago (propuesta: Stripe Connect con escrow) vs. trato directo sin pagos en plataforma para una primera versión.
+
+## Fase 16 · Móvil nativo
+Capacitor (Android primero), FCM, deep links, cámara, publicación en Google Play.
+
+## Fase 17 · OCR
+Añadir items a la colección escaneando: código de barras (EAN/UPC) de juegos, LEGO y libros; texto/nombre de cartas TCG. Resultado = búsqueda de candidatos en el catálogo + confirmación del usuario.
+
+## Fase 18 · IA
+Exploratoria. Candidatos: recomendaciones personalizadas, autocompletado de atributos al proponer items, resúmenes de noticias, detección de duplicados. Cada caso requiere ADR propio antes de implementarse.
+
+## Fase 19 · Release pública v1.0
+Auditoría de seguridad, pruebas de carga, backups y recuperación, monitorización y alertas, SEO de páginas públicas, lanzamiento.

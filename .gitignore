@@ -1,0 +1,23 @@
+# IDE / SO
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Backend (Maven)
+backend/target/
+!**/.mvn/wrapper/maven-wrapper.jar
+
+# Frontend (Angular)
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+
+# Entorno
+.env
+*.env.local
+*.log
+
+# Claude Code local
+.claude/settings.local.json

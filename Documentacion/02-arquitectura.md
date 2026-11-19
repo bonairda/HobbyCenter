@@ -1,0 +1,83 @@
+# 02 · Arquitectura técnica
+
+## Stack
+
+| Capa | Tecnología |
+|------|-----------|
+| Backend | Java 21, Spring Boot 3.x, Spring Modulith, Spring Web (MVC), Spring Security, Spring Data JPA (Hibernate 6), Bean Validation |
+| Base de datos | PostgreSQL 16 (JSONB, FTS, `pg_trgm`), migraciones con Flyway |
+| Caché / rate limiting | Redis (a partir de la fase que lo necesite; Bucket4j para rate limiting) |
+| Ficheros | Almacenamiento compatible S3 (MinIO en local) |
+| Frontend | Angular (última LTS) standalone components, Angular Material + CDK, signals, PWA (`@angular/service-worker`), i18n `es`/`en` |
+| Móvil | Capacitor sobre la misma app Angular, Firebase Cloud Messaging |
+| Documentación API | springdoc-openapi (OpenAPI 3) — el contrato se publica en `/v3/api-docs` |
+| Build | Maven (backend), npm + Angular CLI (frontend) |
+| Tests | JUnit 5, Mockito, Testcontainers (PostgreSQL), Spring Modulith tests; Jest/Vitest + Playwright en frontend |
+| CI | GitHub Actions |
+| Entorno local | Docker Compose (PostgreSQL, MinIO, Mailpit, Redis) |
+
+## Estilo: monolito modular
+
+Un único desplegable Spring Boot. Cada bounded context ([03](03-dominios-ddd.md)) es un **módulo de Spring Modulith**:
+
+- Paquete raíz `com.hobbyhub.<modulo>`; solo el paquete raíz del módulo (y `api/`) es público. Todo lo demás es `internal`.
+- Un módulo **no** accede a repositorios ni entidades de otro. Comunicación:
+  - **Síncrona**: interfaz pública del módulo (p.ej. `EntitlementService.check(userId, feature)`).
+  - **Asíncrona**: eventos de dominio (`ApplicationEventPublisher` + `@ApplicationModuleListener`), con *event publication registry* de Modulith para entrega fiable.
+- Cada módulo es dueño de sus tablas. Las FK entre tablas de distintos módulos se permiten solo hacia `users.id` e `items.id` (identidades estables); el resto se referencia por id sin FK.
+- `ApplicationModules.verify()` en un test bloquea dependencias ilegales en CI.
+
+Esto permite extraer un módulo a microservicio más adelante sin reescribir el dominio.
+
+### Estructura de un módulo
+
+```
+com.hobbyhub.collection
+├── CollectionApi.java            // fachada pública (interfaz)
+├── events/                       // eventos publicados por el módulo (públicos)
+├── web/                          // controllers REST + DTOs
+├── application/                  // casos de uso, servicios de aplicación
+├── domain/                       // agregados, value objects, reglas
+└── infrastructure/               // JPA, clientes externos, mappers
+```
+
+## Estructura del repositorio (monorepo)
+
+```
+/
+├── backend/                 # Spring Boot (Maven)
+├── frontend/                # Angular PWA
+├── infra/                   # docker-compose, scripts, config de despliegue
+├── Documentacion/           # esta documentación
+├── .github/workflows/       # CI
+├── CLAUDE.md
+└── README.md
+```
+
+## Aspectos transversales
+
+| Aspecto | Decisión |
+|---------|----------|
+| Identificadores | UUID v7 (ordenables por tiempo), generados en la aplicación |
+| Auditoría de filas | `created_at`, `updated_at`, `created_by`, `updated_by` en tablas mutables |
+| Borrado | Soft delete (`deleted_at`) en entidades de usuario y catálogo; borrado físico en datos efímeros |
+| Concurrencia | Bloqueo optimista con columna `version` en agregados editables |
+| Fechas | `timestamptz` en BD, ISO-8601 UTC en API |
+| Errores API | RFC 9457 *Problem Details* (`application/problem+json`) |
+| Validación | Bean Validation en DTOs + validación de atributos dinámicos contra `attribute_definitions` |
+| Seguridad | JWT de acceso (15 min) + refresh token rotativo (30 días, almacenado hasheado). Contraseñas con Argon2id. |
+| Autorización | RBAC (`roles`/`permissions`) para acciones administrativas + entitlements para capacidades de producto + reglas de propiedad (dueño del recurso) |
+| Rate limiting | Por IP en endpoints públicos (login, registro), por usuario en escritura |
+| Logs y trazas | Logs JSON estructurados con `traceId` (Micrometer Tracing); `audit_logs` para acciones sensibles |
+| Observabilidad | Spring Boot Actuator (`/actuator/health`, métricas Prometheus) |
+| i18n | UI con Angular i18n; contenido configurable con campos `*_i18n` JSONB (`{"es": "...", "en": "..."}`) |
+| Configuración | `application.yml` por perfil (`local`, `test`, `prod`); secretos por variables de entorno |
+
+## Entornos
+
+| Entorno | Propósito | Infraestructura |
+|---------|-----------|-----------------|
+| local | Desarrollo | Docker Compose |
+| test (CI) | Tests automáticos | Testcontainers en GitHub Actions |
+| staging | Pruebas previas a release | **Pendiente** de elegir proveedor |
+| prod | Producción | **Pendiente** de elegir proveedor |

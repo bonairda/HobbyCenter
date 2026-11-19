@@ -1,0 +1,91 @@
+﻿HobbyHub - Arquitectura Empresarial Completa v3.0
+Vision General
+HobbyHub es una plataforma extensible para la gestion de hobbies, comunidades y colecciones. El nucleo es el usuario. Los hobbies, modulos, widgets, atributos y navegacion son configurables desde administracion. La plataforma debe soportar Gaming, Anime, Manga, TCG, LEGO, Warhammer, Libros, Series, Peliculas y futuros hobbies sin cambios estructurales.
+Dominios
+User Domain, Content Domain, Social Domain, Community Domain, Dashboard Domain, News Domain, Marketplace Domain, Premium Domain, Configuration Domain, Navigation Domain y Module Domain.
+User Domain
+Entidades: User, Profile, Settings, Subscription, UserHobby. Funciones: autenticacion JWT, OAuth2 futuro, preferencias, privacidad, idiomas, roles, permisos y dashboards.
+Social Domain
+Follow para seguimiento publico. Friendship para relaciones bidireccionales. Activity Feed como motor principal. Reacciones, comentarios y menciones previstos para versiones futuras.
+Content Domain
+Item como entidad universal. ContentSchema permite definir tipos y atributos. ContentType define Game, Anime, Card, Deck, Set, Figure, Book o cualquier otro tipo.
+Configuration Domain
+Gestion de hobbies, modulos, tipos de contenido, categorias, tags, atributos, widgets, integraciones, menus, temas visuales y features premium.
+Navigation Domain
+Menus dinamicos segun hobbies, permisos, modulos activos y suscripciones. Plantillas de navegacion configurables.
+Module Domain
+Collection, Tracking, Wishlist, Marketplace, Community, News, Reviews, Statistics, Achievements.
+Dashboard Engine
+Widgets configurables, posicionamiento libre, plantillas compartidas, dashboards publicos y personales.
+Premium Engine
+FREE, PREMIUM y PREMIUM_PLUS. Sistema basado en Features y Entitlements. Nunca se valida por plan, solo por capacidades habilitadas.
+Marketplace
+Compra, venta, intercambio, reputacion, ofertas y transacciones entre usuarios.
+Movil
+Angular PWA, Capacitor, Firebase Cloud Messaging, Google Play, OCR y notificaciones push.
+Seguridad
+JWT, Refresh Tokens, OAuth2, auditoria, rate limiting, logs de actividad y trazabilidad.
+Entidades Maestras
+User, Hobby, Module, ContentSchema, ContentType, Item, UserItem, List, Activity, Community, News, Widget, Subscription, Follow y Friendship.
+Modelo de Datos Base
+• users
+• profiles
+• settings
+• roles
+• permissions
+• user_roles
+• subscriptions
+• features
+• user_subscriptions
+• hobbies
+• modules
+• hobby_modules
+• content_schemas
+• content_types
+• attribute_definitions
+• categories
+• tags
+• items
+• item_attributes
+• item_relations
+• user_items
+• user_lists
+• user_list_items
+• activities
+• activity_comments
+• activity_reactions
+• follows
+• friendships
+• widgets
+• user_widgets
+• dashboard_templates
+• communities
+• forums
+• topics
+• posts
+• comments
+• notifications
+• notification_channels
+• news
+• news_sources
+• integrations
+• integration_jobs
+• marketplace_listings
+• offers
+• transactions
+• reviews
+• audit_logs
+• files
+Roadmap
+Fase 0 Arquitectura. Fase 1 Infraestructura. Fase 2 Usuarios. Fase 3 Configuration Domain. Fase 4 Dashboard. Fase 5 Content Engine. Fase 6 Social. Fase 7 Community. Fase 8 Notifications. Fase 9 News. Fase 10 Gaming. Fase 11 Anime. Fase 12 TCG. Fase 13 Marketplace. Fase 14 Premium. Fase 15 Movil. Fase 16 OCR. Fase 17 IA. Fase 18 Release.
+
+Falta definir:
+1. Modelo de base de datos completo
+
+2. Dominios DDD
+
+3. APIs REST
+
+4. Navegación completa
+
+5. Pantallas
