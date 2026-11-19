@@ -100,8 +100,9 @@ Catálogo universal de items.
 
 - **Agregados:** `Item` (contentType, schemaVersion, título, slug, atributos JSONB, categorías, tags, imágenes, origen `ADMIN/INTEGRATION/USER`, estado `PENDING_REVIEW/PUBLISHED/REJECTED/MERGED`), `ItemRelation` (p.ej. *carta pertenece a set*, *DLC de juego*, *volumen de serie*).
 - **Invariantes:** los atributos validan contra el schema de su versión; un item de origen `USER` empieza en `PENDING_REVIEW` y no es visible para terceros hasta publicarse; items duplicados se fusionan (`MERGED` → apunta al canónico).
-- **Eventos:** `ItemPublished`, `ItemUpdated`, `ItemMerged`.
-- **Depende de:** Configuration.
+- **Eventos** (`ContentEvents`): `ItemProposed`, `ItemPublished`, `ItemRejected`, `ItemUpdated`, `ItemMerged`, `ItemDeleted`. Audit registra publicación, rechazo, fusión y borrado.
+- **Depende de:** Configuration (`HobbyCatalog`: tipos de contenido, schema publicado, categorías y tags; `AttributeValidator`), Entitlements (`content.propose`, `content.max_proposals_per_day`) y Files (`FileCatalog`: las imágenes deben ser `ITEM_IMAGE` públicas y, para usuarios, suyas).
+- **Implementado (Fase 4):** búsqueda FTS + trigram con filtros por atributos `filterable` ([ADR-034](08-registro-decisiones.md#adr-034)), moderación de propuestas y relaciones. Los atributos validan contra el schema **publicado actual** al crear, editar y publicar ([ADR-033](08-registro-decisiones.md#adr-033)).
 
 ## Collection <a id="collection"></a>
 **Paquete:** `collection` · **Fase:** 5
@@ -167,7 +168,7 @@ Conectores con catálogos externos. Cada conector mapea datos externos a `Item` 
 
 | Módulo | Responsabilidad |
 |--------|----------------|
-| `files` | Subida, metadatos y URLs firmadas (S3). Validación de tipo y tamaño. |
+| `files` | Fase 4. Subida de imágenes (tipo detectado por contenido, máx. 5 MB, dimensiones), metadatos en `files` y redirección a URLs firmadas de S3. API: `FileCatalog`; `ObjectStorage` es la interfaz de almacenamiento (en memoria en los tests) ([ADR-035](08-registro-decisiones.md#adr-035)). |
 | `audit` | `audit_logs` de acciones sensibles (login, fallos de login, cambios de contraseña, rol y estado, concesiones, export, baja). Escucha eventos con entrega fiable (Modulith). Desde Fase 2. |
 | `notification` | Fase 2: solo `EmailSender` (SMTP: Mailpit en local, Resend en prod). Resto en Fases 8-9. |
 | `system` | Endpoints técnicos de la plataforma (`/api/v1/system/info`). |

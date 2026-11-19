@@ -1,6 +1,6 @@
 # Documentación de HobbyCenter
 
-**Estado:** Fase 3 implementada (PR #3 pendiente de fusionar). Siguiente: Fase 4 · Content Engine. Ver [estado actual](guias/estado-actual.md).
+**Estado:** Fase 4 implementada (PR pendiente de fusionar). Siguiente: Fase 5 · Colección, Wishlist, Tracking y Listas. Ver [estado actual](guias/estado-actual.md).
 
 ## Guías
 

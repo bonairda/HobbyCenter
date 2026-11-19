@@ -98,21 +98,29 @@ Administración (🛡️ `config.read` para leer, `config.write` para escribir; 
 
 Widgets y temas (`/widgets`, `/admin/widget-definitions`, `/admin/themes`) pasan a la Fase 6, donde se usan.
 
-## Content <a id="content"></a> — Fase 4
+## Content y Files <a id="content"></a> — Fase 4 ✅
 
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
-| GET | `/items?hobby=&type=&q=&category=&tag=&attr.*=` | 🔓 | Búsqueda y filtrado |
-| GET | `/items/autocomplete?q=&hobby=` | 🔓 | Sugerencias rápidas (trigram) |
-| GET | `/items/{id}` | 🔓 | Detalle (incluye relaciones e imágenes) |
-| GET | `/items/{id}/relations?type=` | 🔓 | Items relacionados |
-| POST | `/items` | 🔐 ⭐ `content.propose` | Proponer item (`PENDING_REVIEW`) |
-| PATCH | `/items/{id}` | 🔐 autor si pendiente / 🛡️ `content.item.write` | Editar |
-| POST | `/admin/items` | 🛡️ `content.item.write` | Crear publicado |
-| POST | `/admin/items/{id}/publish` · `/reject` · `/merge` | 🛡️ `content.item.moderate` | Moderación |
-| GET | `/admin/items/pending` | 🛡️ `content.item.moderate` | Cola de revisión |
-| POST | `/files` | 🔐 | Subida (multipart) → `fileId` |
-| GET | `/files/{id}` | según visibilidad | Redirección a URL firmada |
+| GET | `/items?hobby=&type=&q=&category=&tag=&attr=&sort=&page=&size=` | 🔓 | Búsqueda de items publicados de hobbies activos. `type`, `category` y `tag` (slugs) requieren `hobby`. `q`: texto completo por prefijos + coincidencia parcial del título. `attr` (repetible, requiere `type`, solo atributos `filterable`): `clave:v1\|v2` (cualquiera de los valores) o `clave:min..max` (rango, extremos opcionales; MONEY en céntimos). `sort`: `relevance` (por defecto con `q`), `title` (por defecto sin `q`), `releaseDate`, `createdAt`, con `,desc` opcional. `size` máx. 100 |
+| GET | `/items/autocomplete?q=&hobby=&limit=` | 🔓 | Sugerencias por título (mín. 2 caracteres, trigram) |
+| GET | `/items/{id}` | 🔓 / autor / staff | Detalle con categorías, tags, imágenes y relaciones. Los no publicados solo los ven su autor y moderación (404 al resto). Un `MERGED` devuelve `mergedIntoId` |
+| GET | `/items/{id}/relations?type=` | 🔓 | Relacionados (`direction` `OUTGOING`/`INCOMING`) |
+| POST | `/items` | 🔐 ⭐ `content.propose` + límite `content.max_proposals_per_day` | Proponer item → `PENDING_REVIEW`. Errores de atributos: 400 `validation` con `errors[{field: "attributes.<clave>", code}]` |
+| PATCH | `/items/{id}` | 🔐 autor (no publicado) · 🛡️ `content.item.moderate` (no publicado) · 🛡️ `content.item.write` (cualquiera) | Cambios parciales (null = sin cambios). `If-Match: "<version>"` opcional → 409 `version-conflict`. Editar una propuesta rechazada la reenvía a revisión |
+| DELETE | `/items/{id}` | 🔐 autor (no publicado) · 🛡️ `content.item.write` | Borrado lógico (retirar propuesta) |
+| GET | `/me/proposals` | 🔐 | Mis propuestas en cualquier estado |
+| GET | `/admin/items?hobby=&type=&q=&status=&sort=` | 🛡️ `content.item.write` o `content.item.moderate` | Catálogo completo (todos los estados, también hobbies no activos) |
+| GET | `/admin/items/pending?hobby=` | 🛡️ `content.item.moderate` | Cola de revisión, las más antiguas primero |
+| POST | `/admin/items` | 🛡️ `content.item.write` | Crear publicado (también en hobbies aún no activos) |
+| POST | `/admin/items/{id}/publish` | 🛡️ `content.item.moderate` | Desde `PENDING_REVIEW`/`REJECTED`. 422 `invalid-attributes` si ya no cumple el schema actual |
+| POST | `/admin/items/{id}/reject` | 🛡️ `content.item.moderate` | `{reason?}` (máx. 500) |
+| POST | `/admin/items/{id}/merge` | 🛡️ `content.item.moderate` | `{targetId}`: publicado y del mismo tipo (422 `invalid-merge`) |
+| POST | `/admin/items/{id}/relations` · DELETE `/admin/item-relations/{id}` | 🛡️ `content.item.write` | `{targetId, type}` (409 `relation-exists`) |
+| POST | `/files?purpose=ITEM_IMAGE` | 🔐 | Subida multipart (`file`). Solo imágenes JPEG/PNG/GIF/WebP detectadas por contenido (400 `unsupported-file-type`), máx. 5 MB (413 `file-too-large`) → `{id, url, contentType, sizeBytes, width, height}` |
+| GET | `/files/{id}` | 🔓 públicos · dueño si privado | 302 a URL firmada de S3 (1 h; `Cache-Control: private, max-age` casi igual) |
+
+Otros errores: 400 `hobby-required`, `type-required`, `attribute-not-filterable`, `invalid-filter`, `invalid-sort`, `unknown-category`, `unknown-tag`, `invalid-file`; 422 `invalid-status`, `type-not-published`.
 
 ## Collection <a id="collection"></a> — Fase 5
 

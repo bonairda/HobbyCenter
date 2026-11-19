@@ -1,0 +1,372 @@
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { Api } from '../../api/api';
+import { deleteItem, getItem, getPublishedSchema, publishItem, rejectItem } from '../../api/functions';
+import { AttributeView } from '../../api/models/attribute-view';
+import { ItemDetailView } from '../../api/models/item-detail-view';
+import { LanguageService } from '../../core/i18n/language.service';
+import { problemKey } from '../../core/errors/problem';
+import { formatAttribute } from '../../shared/attribute-value';
+import { ItemCard } from '../../shared/item-card';
+
+interface AttributeRow {
+  key: string;
+  label: string;
+  value: string;
+  group: string;
+}
+
+/** Detalle de item (/h/:hobby/items/:id): atributos, imágenes, relaciones y moderación. */
+@Component({
+  selector: 'hc-item-detail',
+  imports: [
+    RouterLink,
+    MatButtonModule,
+    MatChipsModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    TranslocoDirective,
+    ItemCard,
+  ],
+  template: `
+    <ng-container *transloco="let t">
+      @if (notFound()) {
+        <h1>{{ t('notFound.title') }}</h1>
+        <p>{{ t('notFound.text') }}</p>
+      } @else if (item(); as i) {
+        <a class="back" mat-button [routerLink]="['/h', i.hobby, 'catalog', i.contentType]">
+          <mat-icon>arrow_back</mat-icon>{{ t('item.backToCatalog') }}
+        </a>
+
+        @if (i.status !== 'PUBLISHED') {
+          <div class="notice" [class.info]="i.status === 'PENDING_REVIEW'" [class.error]="i.status === 'REJECTED'">
+            <strong>{{ t('items.status.' + i.status) }}</strong> — {{ t('item.statusHelp.' + i.status) }}
+            @if (i.reviewNote) {
+              <p class="note">{{ t('item.reviewNote') }}: {{ i.reviewNote }}</p>
+            }
+          </div>
+        }
+
+        <div class="top">
+          <div class="cover">
+            @if (selectedImage() ?? i.coverUrl; as src) {
+              <img [src]="src" [alt]="i.title" />
+            } @else {
+              <mat-icon>{{ i.contentTypeIcon || 'category' }}</mat-icon>
+            }
+          </div>
+          <div class="info">
+            <span class="type">{{ i.contentTypeName }}</span>
+            <h1>{{ i.title }}</h1>
+            @if (i.title !== i.originalTitle) {
+              <p class="original">{{ i.originalTitle }}</p>
+            }
+            @if (i.releaseDate) {
+              <p class="meta"><mat-icon>event</mat-icon>{{ releaseDate() }}</p>
+            }
+            @if (i.categories.length || i.tags.length) {
+              <mat-chip-set>
+                @for (c of i.categories; track c.id) {
+                  <mat-chip highlighted>{{ c.name }}</mat-chip>
+                }
+                @for (tag of i.tags; track tag.slug) {
+                  <mat-chip>#{{ tag.name || tag.slug }}</mat-chip>
+                }
+              </mat-chip-set>
+            }
+            @if (i.description) {
+              <p class="description">{{ i.description }}</p>
+            }
+            <div class="actions">
+              @if (i.canEdit) {
+                <a mat-stroked-button [routerLink]="['/h', i.hobby, 'items', i.id, 'edit']">
+                  <mat-icon>edit</mat-icon>{{ t('common.edit') }}
+                </a>
+              }
+              @if (i.canModerate && i.status === 'PENDING_REVIEW') {
+                <button mat-flat-button (click)="publish()"><mat-icon>check</mat-icon>{{ t('moderation.publish') }}</button>
+              }
+            </div>
+            @if (i.canModerate && i.status === 'PENDING_REVIEW') {
+              <div class="reject">
+                <mat-form-field subscriptSizing="dynamic">
+                  <mat-label>{{ t('moderation.reason') }}</mat-label>
+                  <input matInput maxlength="500" [value]="reason()" (input)="reason.set($any($event.target).value)" />
+                </mat-form-field>
+                <button mat-button (click)="reject()"><mat-icon>block</mat-icon>{{ t('moderation.reject') }}</button>
+              </div>
+            }
+          </div>
+        </div>
+
+        @if (i.images.length) {
+          <div class="gallery">
+            @if (i.coverUrl) {
+              <button class="thumb" (click)="selectedImage.set(null)"><img [src]="i.coverUrl" alt="" /></button>
+            }
+            @for (img of i.images; track img.fileId) {
+              <button class="thumb" (click)="selectedImage.set(img.url)"><img [src]="img.url" alt="" /></button>
+            }
+          </div>
+        }
+
+        @if (rows().length) {
+          <h2>{{ t('item.attributes') }}</h2>
+          <dl class="attrs">
+            @for (row of rows(); track row.key) {
+              <dt>{{ row.label }}</dt>
+              <dd>{{ row.value }}</dd>
+            }
+          </dl>
+        }
+
+        @if (i.relations.length) {
+          <h2>{{ t('item.relations') }}</h2>
+          <div class="grid">
+            @for (r of i.relations; track r.id) {
+              <div>
+                <span class="relation">{{ t('relations.' + r.direction + '.' + r.type) }}</span>
+                <hc-item-card [item]="r.item" />
+              </div>
+            }
+          </div>
+        }
+
+        @if (i.canEdit && i.status !== 'PUBLISHED') {
+          <button class="withdraw" mat-button (click)="remove()"><mat-icon>delete</mat-icon>{{ t('item.withdraw') }}</button>
+        }
+      }
+    </ng-container>
+  `,
+  styles: `
+    .back {
+      margin: 0 0 8px -12px;
+    }
+    .notice.error {
+      background: var(--mat-sys-error-container);
+      color: var(--mat-sys-on-error-container);
+    }
+    .note {
+      margin: 4px 0 0;
+    }
+    .top {
+      display: grid;
+      grid-template-columns: minmax(200px, 320px) 1fr;
+      gap: 24px;
+      margin: 16px 0;
+    }
+    @media (max-width: 767.98px) {
+      .top {
+        grid-template-columns: 1fr;
+      }
+    }
+    .cover {
+      aspect-ratio: 3 / 4;
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--mat-sys-surface-container);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      mat-icon {
+        font-size: 64px;
+        width: 64px;
+        height: 64px;
+        color: var(--mat-sys-outline);
+      }
+    }
+    .type {
+      font: var(--mat-sys-label-large);
+      color: var(--mat-sys-primary);
+    }
+    h1 {
+      font: var(--mat-sys-headline-medium);
+      margin: 4px 0;
+    }
+    h2 {
+      font: var(--mat-sys-title-large);
+      margin: 24px 0 12px;
+    }
+    .original,
+    .meta {
+      color: var(--mat-sys-on-surface-variant);
+      margin: 4px 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .description {
+      white-space: pre-line;
+      margin: 16px 0;
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+    .reject {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      mat-form-field {
+        flex: 1;
+        max-width: 360px;
+      }
+    }
+    .gallery {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+    }
+    .thumb {
+      border: 0;
+      padding: 0;
+      background: none;
+      cursor: pointer;
+      img {
+        height: 72px;
+        border-radius: 8px;
+      }
+    }
+    .attrs {
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: 8px 24px;
+      margin: 0;
+      dt {
+        color: var(--mat-sys-on-surface-variant);
+      }
+      dd {
+        margin: 0;
+      }
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 16px;
+    }
+    .relation {
+      display: block;
+      font: var(--mat-sys-label-medium);
+      color: var(--mat-sys-on-surface-variant);
+      margin-bottom: 4px;
+    }
+    .withdraw {
+      margin-top: 32px;
+      color: var(--mat-sys-error);
+    }
+  `,
+})
+export class ItemDetail {
+  private readonly api = inject(Api);
+  private readonly router = inject(Router);
+  private readonly snack = inject(MatSnackBar);
+  private readonly transloco = inject(TranslocoService);
+  private readonly language = inject(LanguageService);
+
+  readonly hobby = input.required<string>();
+  readonly id = input.required<string>();
+
+  protected readonly item = signal<ItemDetailView | null>(null);
+  protected readonly schema = signal<AttributeView[]>([]);
+  protected readonly notFound = signal(false);
+  protected readonly selectedImage = signal<string | null>(null);
+  protected readonly reason = signal('');
+
+  protected readonly releaseDate = computed(() => {
+    const date = this.item()?.releaseDate;
+    return date ? new Date(`${date}T00:00:00`).toLocaleDateString(this.language.current()) : '';
+  });
+
+  /** Atributos con valor, en el orden del schema; los que ya no están en él, al final. */
+  protected readonly rows = computed<AttributeRow[]>(() => {
+    const item = this.item();
+    if (!item) return [];
+    const lang = this.language.current();
+    const yes = this.transloco.translate('common.yes');
+    const no = this.transloco.translate('common.no');
+    const rows: AttributeRow[] = [];
+    const known = new Set<string>();
+    for (const attr of this.schema()) {
+      known.add(attr.key);
+      const value = formatAttribute(attr, item.attributes[attr.key], lang, yes, no);
+      if (value) rows.push({ key: attr.key, label: attr.label, value, group: attr.groupKey ?? '' });
+    }
+    for (const [key, raw] of Object.entries(item.attributes)) {
+      if (!known.has(key) && raw !== null && raw !== undefined) {
+        rows.push({ key, label: key, value: typeof raw === 'object' ? JSON.stringify(raw) : String(raw), group: '' });
+      }
+    }
+    return rows;
+  });
+
+  constructor() {
+    effect(() => {
+      const id = this.id();
+      this.language.current();
+      untracked(() => this.load(id));
+    });
+  }
+
+  private load(id: string): void {
+    this.notFound.set(false);
+    this.selectedImage.set(null);
+    this.api
+      .invoke(getItem, { id })
+      .then((item) => {
+        if (item.status === 'MERGED' && item.mergedIntoId) {
+          this.router.navigate(['/h', item.hobby, 'items', item.mergedIntoId], { replaceUrl: true });
+          return;
+        }
+        this.item.set(item);
+        return this.api
+          .invoke(getPublishedSchema, { slug: item.hobby, code: item.contentType })
+          .then((s) => this.schema.set(s.attributes))
+          .catch(() => this.schema.set([]));
+      })
+      .catch(() => this.notFound.set(true));
+  }
+
+  protected publish(): void {
+    this.act(this.api.invoke(publishItem, { id: this.id() }), 'moderation.published');
+  }
+
+  protected reject(): void {
+    this.act(
+      this.api.invoke(rejectItem, { id: this.id(), body: { reason: this.reason().trim() || undefined } }),
+      'moderation.rejected',
+    );
+  }
+
+  protected remove(): void {
+    if (!confirm(this.transloco.translate('item.withdrawConfirm'))) return;
+    this.api
+      .invoke(deleteItem, { id: this.id() })
+      .then(() => this.router.navigate(['/h', this.hobby(), 'catalog']))
+      .catch((e) => this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 4000 }));
+  }
+
+  private act(request: Promise<ItemDetailView>, messageKey: string): void {
+    request
+      .then((item) => {
+        this.item.set(item);
+        this.snack.open(this.transloco.translate(messageKey), undefined, { duration: 3000 });
+      })
+      .catch((e) => this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }));
+  }
+}

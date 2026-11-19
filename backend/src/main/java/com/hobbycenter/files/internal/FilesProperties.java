@@ -1,0 +1,24 @@
+package com.hobbycenter.files.internal;
+
+import java.time.Duration;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
+import org.springframework.util.unit.DataSize;
+
+/**
+ * Configuración de Files ({@code hobbycenter.files.*}).
+ *
+ * @param endpoint endpoint S3 (vacío = AWS); en local SeaweedFS en
+ * {@code http://localhost:8333}
+ * @param bucket bucket único; la clave del objeto lleva el propósito como prefijo
+ * @param createBucket crear el bucket si no existe (solo desarrollo)
+ * @param maxImageSize tamaño máximo de una imagen
+ * @param urlValidity validez de las URLs firmadas
+ */
+@ConfigurationProperties("hobbycenter.files")
+record FilesProperties(String endpoint, @DefaultValue("us-east-1") String region,
+		@DefaultValue("hobbycenter") String bucket, String accessKey, String secretKey,
+		@DefaultValue("false") boolean createBucket, @DefaultValue("5MB") DataSize maxImageSize,
+		@DefaultValue("1h") Duration urlValidity) {
+}

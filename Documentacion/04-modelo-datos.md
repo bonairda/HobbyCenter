@@ -92,31 +92,38 @@ Implementado en `V5__configuration.sql`. Las referencias a módulos, permisos y 
 
 ## Content <a id="content"></a>
 
+Implementado en `V7__content.sql` (Fase 4). Las referencias a tablas de otros módulos (hobby, content type, categorías, tags, ficheros, usuarios) se guardan como id **sin FK** ([ADR-032](08-registro-decisiones.md#adr-032)); las FKs solo existen entre tablas de Content.
+
 **items** [F4] *[A][D][V]*
 | columna | tipo | notas |
 |---|---|---|
-| content_type_id | uuid FK | |
-| schema_version | int | versión con la que validan los atributos |
-| title | varchar(300) | |
+| hobby_id | uuid | denormalizado del content type para filtrar por hobby |
+| content_type_id | uuid | |
+| schema_version | int | versión del schema con la que se validaron los atributos ([ADR-033](08-registro-decisiones.md#adr-033)) |
+| title | varchar(300) | título original |
 | title_i18n | jsonb | títulos localizados opcionales |
-| slug | varchar(320) | único por content type |
-| description | text | |
-| attributes | jsonb | valores dinámicos; índice GIN `jsonb_path_ops` |
-| cover_file_id | uuid | |
-| release_date | date | denormalizado para ordenar/filtrar |
+| slug | varchar(320) | generado del título; único por content type entre no borrados (`-2`, `-3`… si se repite) |
+| description | text | máx. 10 000 caracteres |
+| attributes | jsonb | valores dinámicos ([ADR-030](08-registro-decisiones.md#adr-030)); índice GIN `jsonb_path_ops` |
+| cover_file_id | uuid | fichero de Files (`ITEM_IMAGE`) |
+| release_date | date | para ordenar/filtrar |
 | origin | varchar(20) | `ADMIN, INTEGRATION, USER` |
 | status | varchar(20) | `PENDING_REVIEW, PUBLISHED, REJECTED, MERGED` |
-| merged_into_id | uuid FK self | |
-| search_vector | tsvector | generado (título + atributos `searchable`); índice GIN |
+| merged_into_id | uuid FK self | item canónico si `MERGED` |
+| review_note | varchar(500) | motivo del rechazo |
+| reviewed_by, reviewed_at | uuid, timestamptz | última revisión |
+| search_vector | tsvector | lo calcula la aplicación al guardar (título A; títulos traducidos y atributos `searchable` con sus etiquetas B; descripción D), configuración `simple` sin acentos; índice GIN ([ADR-034](08-registro-decisiones.md#adr-034)) |
 
-Índices adicionales: `pg_trgm` sobre `title` para autocompletado.
+Índices adicionales: trigram (`gin_trgm_ops`) sobre `hc_unaccent(lower(title))` para autocompletado y búsqueda parcial; `(hobby_id, content_type_id, status)`; `(status, created_at)` para la cola; `(created_by, created_at)` para el límite diario de propuestas. Función `hc_unaccent(text)`: envoltorio `IMMUTABLE` de `unaccent` (extensión creada en V7) para poder indexarla.
 
-**item_categories** [F4] — PK (`item_id`, `category_id`).
-**item_tags** [F4] — PK (`item_id`, `tag_id`).
-**item_images** [F4] — `id`, `item_id FK`, `file_id`, `sort_order`, `kind` (`COVER, SCREENSHOT, ART, PHOTO`).
-**item_relations** [F4] — `id`, `source_item_id FK`, `target_item_id FK`, `relation_type` (`PART_OF, EXPANSION_OF, SEQUEL_OF, VARIANT_OF, CONTAINS, ADAPTATION_OF`), `sort_order`, `metadata jsonb`. Único (`source`, `target`, `type`).
+**item_categories** [F4] — PK (`item_id` FK cascade, `category_id`).
+**item_tags** [F4] — PK (`item_id` FK cascade, `tag_id`).
+**item_images** [F4] — `id`, `item_id FK` (cascade), `file_id`, `sort_order`, `kind` (`COVER, SCREENSHOT, ART, PHOTO`). Galería; la portada va en `items.cover_file_id`.
+**item_relations** [F4] — `id`, `source_item_id FK`, `target_item_id FK` (cascade), `relation_type` (`PART_OF, EXPANSION_OF, SEQUEL_OF, VARIANT_OF, CONTAINS, ADAPTATION_OF`; se lee «source es TYPE de target»), `sort_order`, `metadata jsonb`, `created_at`. Único (`source`, `target`, `type`); `source <> target`.
 
 > **Eliminada** respecto a v3: `item_attributes` (EAV) → sustituida por `items.attributes` JSONB ([ADR-004](08-registro-decisiones.md#adr-004)).
+
+> Permisos añadidos en V7: `content.item.write` (ADMIN, SUPER_ADMIN) y `content.item.moderate` (MODERATOR, ADMIN, SUPER_ADMIN). Menú: MAIN «Buscar», HOBBY «Catálogo» y «Proponer item» (feature `content.propose`), USER «Mis propuestas», ADMIN «Catálogo» y «Revisión de items».
 
 ## Collection <a id="collection"></a>
 
@@ -209,7 +216,7 @@ Implementado en `V5__configuration.sql`. Las referencias a módulos, permisos y 
 
 ## Transversales
 
-**files** [F4] *[A][D]* — `owner_id`, `bucket`, `object_key` único, `original_name`, `content_type`, `size_bytes`, `checksum_sha256`, `width`, `height`, `purpose` (`AVATAR, ITEM_IMAGE, POST_ATTACHMENT, LISTING_PHOTO`), `visibility` (`PUBLIC, PRIVATE`).
+**files** [F4] *[A][D]* — Implementado en `V6__files.sql`. `owner_id`, `bucket`, `object_key` único (`<propósito>/<uuid>.<ext>`), `original_name`, `content_type`, `size_bytes`, `checksum_sha256`, `width`, `height` (null en WebP), `purpose` (`AVATAR, ITEM_IMAGE, POST_ATTACHMENT, LISTING_PHOTO`), `visibility` (`PUBLIC, PRIVATE`). El binario vive en S3 ([ADR-035](08-registro-decisiones.md#adr-035)).
 
 **audit_logs** [F2] — `id`, `occurred_at`, `actor_id null`, `action varchar(100)`, `target_type`, `target_id`, `ip inet`, `user_agent`, `trace_id`, `details jsonb`. Solo inserción; particionado mensual cuando crezca.
 

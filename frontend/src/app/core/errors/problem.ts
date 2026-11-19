@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 
 /** Tipos de problema (RFC 9457) que la UI traduce en public/i18n (errors.*). */
 const KNOWN = new Set([
+  'network',
   'invalid-credentials',
   'email-not-verified',
   'account-suspended',
@@ -15,7 +16,33 @@ const KNOWN = new Set([
   'entitlement-required',
   'cannot-modify-self',
   'version-conflict',
-  'network',
+  'registration-closed',
+  'slug-taken',
+  'code-taken',
+  'hobby-not-ready',
+  'hobby-active',
+  'draft-exists',
+  'schema-not-draft',
+  'empty-schema',
+  'category-has-children',
+  'menu-has-children',
+  'last-published-type',
+  'not-found',
+  'invalid-filter',
+  'attribute-not-filterable',
+  'type-required',
+  'hobby-required',
+  'invalid-status',
+  'invalid-merge',
+  'invalid-attributes',
+  'unknown-category',
+  'unknown-tag',
+  'invalid-file',
+  'file-too-large',
+  'unsupported-file-type',
+  'invalid-image',
+  'type-not-published',
+  'relation-exists',
 ]);
 
 /** Código corto del error de la API (p.ej. `invalid-credentials`) o `generic`. */

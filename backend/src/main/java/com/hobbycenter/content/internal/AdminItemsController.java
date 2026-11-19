@@ -1,0 +1,99 @@
+package com.hobbycenter.content.internal;
+
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.hobbycenter.content.internal.ItemDtos.CreateItemRequest;
+import com.hobbycenter.content.internal.ItemDtos.CreateRelationRequest;
+import com.hobbycenter.content.internal.ItemDtos.ItemCardView;
+import com.hobbycenter.content.internal.ItemDtos.ItemDetailView;
+import com.hobbycenter.content.internal.ItemDtos.ItemRelationView;
+import com.hobbycenter.content.internal.ItemDtos.MergeItemRequest;
+import com.hobbycenter.content.internal.ItemDtos.RejectItemRequest;
+import com.hobbycenter.shared.web.PageResponse;
+
+import jakarta.validation.Valid;
+
+/** Gestión del catálogo y cola de moderación de propuestas. */
+@RestController
+@RequestMapping("/api/v1/admin")
+class AdminItemsController {
+
+	private final ItemService service;
+
+	AdminItemsController(ItemService service) {
+		this.service = service;
+	}
+
+	@GetMapping("/items")
+	@PreAuthorize("hasAuthority('content.item.write') or hasAuthority('content.item.moderate')")
+	PageResponse<ItemCardView> listAdminItems(@RequestParam(required = false) String hobby,
+			@RequestParam(required = false) String type, @RequestParam(required = false) String q,
+			@RequestParam(required = false) List<Item.Status> status, @RequestParam(required = false) String sort,
+			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "24") int size) {
+		Set<Item.Status> statuses = status == null || status.isEmpty() ? Set.of() : EnumSet.copyOf(status);
+		return service.adminSearch(hobby, type, q, statuses, sort == null ? "createdAt,desc" : sort, page, size);
+	}
+
+	/** Propuestas pendientes, las más antiguas primero. */
+	@GetMapping("/items/pending")
+	@PreAuthorize("hasAuthority('content.item.moderate')")
+	PageResponse<ItemCardView> listPendingItems(@RequestParam(required = false) String hobby,
+			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "24") int size) {
+		return service.adminSearch(hobby, null, null, Set.of(Item.Status.PENDING_REVIEW), null, page, size);
+	}
+
+	@PostMapping("/items")
+	@ResponseStatus(HttpStatus.CREATED)
+	@PreAuthorize("hasAuthority('content.item.write')")
+	ItemDetailView createPublishedItem(@Valid @RequestBody CreateItemRequest request) {
+		return service.createPublished(request);
+	}
+
+	@PostMapping("/items/{id}/publish")
+	@PreAuthorize("hasAuthority('content.item.moderate')")
+	ItemDetailView publishItem(@PathVariable UUID id) {
+		return service.publish(id);
+	}
+
+	@PostMapping("/items/{id}/reject")
+	@PreAuthorize("hasAuthority('content.item.moderate')")
+	ItemDetailView rejectItem(@PathVariable UUID id, @RequestBody(required = false) RejectItemRequest request) {
+		return service.reject(id, request == null ? null : request.reason());
+	}
+
+	@PostMapping("/items/{id}/merge")
+	@PreAuthorize("hasAuthority('content.item.moderate')")
+	ItemDetailView mergeItem(@PathVariable UUID id, @Valid @RequestBody MergeItemRequest request) {
+		return service.merge(id, request.targetId());
+	}
+
+	@PostMapping("/items/{id}/relations")
+	@ResponseStatus(HttpStatus.CREATED)
+	@PreAuthorize("hasAuthority('content.item.write')")
+	ItemRelationView createItemRelation(@PathVariable UUID id, @Valid @RequestBody CreateRelationRequest request) {
+		return service.addRelation(id, request.targetId(), request.type());
+	}
+
+	@DeleteMapping("/item-relations/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@PreAuthorize("hasAuthority('content.item.write')")
+	void deleteItemRelation(@PathVariable UUID id) {
+		service.removeRelation(id);
+	}
+
+}

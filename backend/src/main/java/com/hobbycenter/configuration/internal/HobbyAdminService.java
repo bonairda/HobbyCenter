@@ -240,7 +240,12 @@ class HobbyAdminService {
 	ContentSchema updateDraft(UUID schemaId, List<AttributeDef> attributes) {
 		ContentSchema schema = schema(schemaId);
 		requireDraft(schema);
-		schema.replaceAttributes(validateDefinitions(attributes));
+		List<AttributeDef> defs = validateDefinitions(attributes);
+		// Hibernate inserta antes de borrar: sin este flush, conservar una clave existente
+		// viola el único (schema_id, key)
+		schema.replaceAttributes(List.of());
+		schemas.saveAndFlush(schema);
+		schema.replaceAttributes(defs);
 		return schema;
 	}
 

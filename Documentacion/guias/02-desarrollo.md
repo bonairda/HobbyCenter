@@ -18,7 +18,7 @@ infra/          docker-compose local y cuentas de prueba
 Documentacion/  diseño, ADRs, plan, bitácora y estas guías
 ```
 
-Módulos del backend hoy: `shared`, `system`, `identity`, `entitlements`, `notification`, `audit`, `configuration`, `navigation`. Un módulo no accede a las tablas ni a las clases internas de otro: solo a su API pública (paquete raíz) o a sus eventos. `ModularityTests` lo comprueba.
+Módulos del backend hoy: `shared`, `system`, `identity`, `entitlements`, `notification`, `audit`, `configuration`, `navigation`, `files`, `content`. Un módulo no accede a las tablas ni a las clases internas de otro: solo a su API pública (paquete raíz) o a sus eventos. `ModularityTests` lo comprueba.
 
 ## Tests
 
@@ -29,7 +29,7 @@ Módulos del backend hoy: `shared`, `system`, `identity`, `entitlements`, `notif
 | Frontend | `cd frontend && npm run test:ci` | Vitest |
 | Build del frontend | `cd frontend && npm run build` | |
 
-Utilidades de test del backend: anotación `@IntegrationTest` (contexto completo + PostgreSQL + buzón de email en memoria) y `AuthTestSupport` (registrar, verificar, iniciar sesión, admin de pruebas).
+Utilidades de test del backend: anotación `@IntegrationTest` (contexto completo + PostgreSQL + buzón de email y almacenamiento S3 en memoria) y `AuthTestSupport` (registrar, verificar, iniciar sesión, admin de pruebas).
 
 ## Cambios en la API
 
@@ -39,7 +39,7 @@ Utilidades de test del backend: anotación `@IntegrationTest` (contexto completo
 
 ## Cambios en la base de datos
 
-Nunca se modifica una migración ya fusionada en `main`: se añade una nueva `V<n+1>__...sql`. Las entradas de menú, permisos y datos semilla de cada fase van en su migración.
+Nunca se modifica una migración ya fusionada en `main`: se añade una nueva `V<n+1>__...sql`. (Si cambias una migración de tu rama que ya se aplicó en tu BD local, Flyway falla por checksum: repite el cambio a mano o recrea la BD.) Las entradas de menú, permisos y datos semilla de cada fase van en su migración.
 
 ## Flujo de trabajo
 

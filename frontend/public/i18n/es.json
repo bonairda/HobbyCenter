@@ -16,7 +16,8 @@
     "myProfile": "Mi perfil",
     "logout": "Cerrar sesión",
     "register": "Crear cuenta",
-    "hobbies": "Hobbies"
+    "hobbies": "Hobbies",
+    "proposals": "Mis propuestas"
   },
   "shell": {
     "menu": "Abrir menú",
@@ -48,7 +49,11 @@
     "save": "Guardar",
     "saved": "Cambios guardados",
     "cancel": "Cancelar",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "yes": "Sí",
+    "no": "No",
+    "edit": "Editar",
+    "delete": "Borrar"
   },
   "status": {
     "PENDING_VERIFICATION": "Pendiente de verificar",
@@ -89,7 +94,22 @@
     "category-has-children": "Borra o mueve primero las subcategorías.",
     "menu-has-children": "Borra primero las entradas hijas.",
     "last-published-type": "Un hobby activo necesita al menos un tipo de contenido publicado.",
-    "not-found": "No encontrado."
+    "not-found": "No encontrado.",
+    "invalid-filter": "Algún filtro no es válido.",
+    "attribute-not-filterable": "Ese atributo no se puede filtrar.",
+    "type-required": "Elige un tipo de contenido para filtrar por atributos.",
+    "hobby-required": "Elige un hobby.",
+    "invalid-status": "El item no está en un estado que permita esta acción.",
+    "invalid-merge": "Solo se puede fusionar con un item publicado del mismo tipo.",
+    "invalid-attributes": "El item no cumple el schema actual: edítalo antes de publicarlo.",
+    "unknown-category": "Categoría desconocida.",
+    "unknown-tag": "Tag desconocido.",
+    "invalid-file": "Esa imagen no se puede usar.",
+    "file-too-large": "La imagen es demasiado grande (máx. 5 MB).",
+    "unsupported-file-type": "Solo se aceptan imágenes JPEG, PNG, GIF o WebP.",
+    "invalid-image": "La imagen está dañada.",
+    "type-not-published": "Ese tipo de contenido no tiene schema publicado.",
+    "relation-exists": "Esa relación ya existe."
   },
   "auth": {
     "fields": {
@@ -350,6 +370,16 @@
       "title": "Ajustes del sistema",
       "lead": "Valores en formato JSON (true, false, \"texto\", {\"es\": \"...\"}, null).",
       "invalidJson": "JSON no válido"
+    },
+    "items": {
+      "title": "Catálogo",
+      "new": "Nuevo item",
+      "hobby": "Hobby"
+    },
+    "pending": {
+      "title": "Revisión de items",
+      "lead": "{{count}} propuestas pendientes, las más antiguas primero.",
+      "empty": "No hay propuestas pendientes."
     }
   },
   "profile": {
@@ -390,7 +420,7 @@
     "collectible": "Coleccionable",
     "trackable": "Con seguimiento",
     "modules": "Módulos",
-    "comingSoon": "El catálogo y tu colección llegarán pronto (Fases 4 y 5)."
+    "openCatalog": "Ver catálogo"
   },
   "attributeTypes": {
     "STRING": "Texto corto",
@@ -423,5 +453,102 @@
   },
   "attributeForm": {
     "currency": "Moneda"
+  },
+  "items": {
+    "status": {
+      "PENDING_REVIEW": "Pendiente de revisión",
+      "PUBLISHED": "Publicado",
+      "REJECTED": "Rechazado",
+      "MERGED": "Fusionado"
+    }
+  },
+  "catalog": {
+    "title": "Catálogo · {{hobby}}",
+    "propose": "Proponer item",
+    "allTypes": "Todos",
+    "search": "Buscar en el catálogo",
+    "category": "Categoría",
+    "any": "Cualquiera",
+    "min": "Desde",
+    "max": "Hasta",
+    "clear": "Quitar filtros",
+    "count": "{{count}} resultados",
+    "sort": "Ordenar",
+    "sortRelevance": "Relevancia",
+    "sortTitle": "Título",
+    "sortNewest": "Más recientes",
+    "sortAdded": "Añadidos recientemente",
+    "empty": "No hay items que coincidan.",
+    "more": "Cargar más"
+  },
+  "item": {
+    "backToCatalog": "Catálogo",
+    "reviewNote": "Motivo",
+    "attributes": "Ficha",
+    "relations": "Relacionados",
+    "withdraw": "Retirar propuesta",
+    "withdrawConfirm": "¿Retirar esta propuesta? No se puede deshacer.",
+    "statusHelp": {
+      "PENDING_REVIEW": "solo tú y el equipo de moderación lo veis hasta que se publique.",
+      "REJECTED": "puedes corregirlo y se volverá a enviar a revisión.",
+      "MERGED": "era un duplicado."
+    }
+  },
+  "itemForm": {
+    "newTitle": "Nuevo item",
+    "editTitle": "Editar item",
+    "proposeHelp": "Tu propuesta la revisará el equipo de moderación antes de publicarse.",
+    "type": "Tipo",
+    "title": "Título",
+    "titleHint": "Título original",
+    "localizedTitle": "Título traducido (opcional)",
+    "description": "Descripción",
+    "releaseDate": "Fecha de lanzamiento",
+    "categories": "Categorías",
+    "tags": "Tags",
+    "images": "Imágenes",
+    "cover": "Portada",
+    "imagesHint": "JPEG, PNG, GIF o WebP, hasta 5 MB.",
+    "publishNow": "Publicar directamente (sin revisión)",
+    "create": "Crear y publicar",
+    "submit": "Enviar a revisión",
+    "submitted": "Propuesta enviada al equipo de moderación."
+  },
+  "relations": {
+    "OUTGOING": {
+      "PART_OF": "Forma parte de",
+      "EXPANSION_OF": "Expansión de",
+      "SEQUEL_OF": "Secuela de",
+      "VARIANT_OF": "Variante de",
+      "CONTAINS": "Contiene",
+      "ADAPTATION_OF": "Adaptación de"
+    },
+    "INCOMING": {
+      "PART_OF": "Incluye",
+      "EXPANSION_OF": "Expansión",
+      "SEQUEL_OF": "Secuela",
+      "VARIANT_OF": "Variante",
+      "CONTAINS": "Incluido en",
+      "ADAPTATION_OF": "Adaptación"
+    }
+  },
+  "moderation": {
+    "publish": "Publicar",
+    "reject": "Rechazar",
+    "reason": "Motivo del rechazo",
+    "mergeInto": "Fusionar con…",
+    "mergeConfirm": "¿Marcar «{{title}}» como duplicado de «{{target}}»?",
+    "published": "Item publicado",
+    "rejected": "Propuesta rechazada",
+    "merged": "Items fusionados"
+  },
+  "search": {
+    "title": "Buscar",
+    "placeholder": "Buscar items"
+  },
+  "proposals": {
+    "title": "Mis propuestas",
+    "lead": "Items que has propuesto al catálogo y su estado de revisión.",
+    "empty": "Aún no has propuesto ningún item."
   }
 }

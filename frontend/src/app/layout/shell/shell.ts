@@ -1,3 +1,4 @@
+import { GlobalSearch } from './global-search';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { BreakpointObserver } from '@angular/cdk/layout';
@@ -34,7 +35,7 @@ const NEXT_THEME: Record<ThemeMode, ThemeMode> = { SYSTEM: 'LIGHT', LIGHT: 'DARK
  */
 @Component({
   selector: 'hc-shell',
-  imports: [
+  imports: [GlobalSearch, 
     RouterOutlet,
     RouterLink,
     RouterLinkActive,

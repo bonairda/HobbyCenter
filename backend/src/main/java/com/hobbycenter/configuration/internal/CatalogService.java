@@ -29,8 +29,14 @@ class CatalogService implements HobbyCatalog, MenuCatalog {
 
 	private final JdbcClient jdbc;
 
+	private final CategoryRepository categories;
+
+	private final TagRepository tags;
+
 	CatalogService(HobbyRepository hobbies, ContentTypeRepository types, ContentSchemaRepository schemas,
-			MenuItemRepository menu, JdbcClient jdbc) {
+			MenuItemRepository menu, JdbcClient jdbc, CategoryRepository categories, TagRepository tags) {
+		this.categories = categories;
+		this.tags = tags;
 		this.hobbies = hobbies;
 		this.types = types;
 		this.schemas = schemas;
@@ -57,6 +63,42 @@ class CatalogService implements HobbyCatalog, MenuCatalog {
 			.filter(t -> t.getCurrentSchemaId() != null)
 			.flatMap(t -> schemas.findById(t.getCurrentSchemaId()))
 			.map(s -> new PublishedSchema(s.getId(), s.getContentTypeId(), s.getSchemaVersion(), s.toDefs()));
+	}
+
+	@Override
+	@Cacheable(ConfigCache.CONTENT_TYPES)
+	public List<ContentTypeSummary> contentTypes() {
+		return jdbc.sql("""
+				SELECT ct.id, ct.hobby_id, h.slug, h.status, ct.code, ct.name_i18n::text AS name, ct.icon,
+				       ct.is_collectible, ct.is_trackable, cs.version AS schema_version
+				FROM content_types ct
+				JOIN hobbies h ON h.id = ct.hobby_id AND h.deleted_at IS NULL
+				LEFT JOIN content_schemas cs ON cs.id = ct.current_schema_id
+				WHERE ct.deleted_at IS NULL
+				ORDER BY h.sort_order, h.slug, ct.sort_order, ct.code
+				""")
+			.query((rs, n) -> new ContentTypeSummary(rs.getObject("id", UUID.class),
+					rs.getObject("hobby_id", UUID.class), rs.getString("slug"), "ACTIVE".equals(rs.getString("status")),
+					rs.getString("code"), Json.toStringMap(rs.getString("name")), rs.getString("icon"),
+					rs.getBoolean("is_collectible"), rs.getBoolean("is_trackable"),
+					rs.getObject("schema_version", Integer.class)))
+			.list();
+	}
+
+	@Override
+	public List<CategorySummary> categories(UUID hobbyId) {
+		return categories.findByHobby(hobbyId)
+			.stream()
+			.map(c -> new CategorySummary(c.getId(), c.getParentId(), c.getSlug(), c.getNameI18n()))
+			.toList();
+	}
+
+	@Override
+	public List<TagSummary> tags(UUID hobbyId) {
+		return tags.findByHobbyOrGlobal(hobbyId)
+			.stream()
+			.map(t -> new TagSummary(t.getId(), t.getHobbyId(), t.getSlug(), t.getNameI18n()))
+			.toList();
 	}
 
 	@Override

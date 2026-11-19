@@ -1,4 +1,6 @@
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
@@ -10,12 +12,11 @@ import { LanguageService } from '../../core/i18n/language.service';
 
 /**
  * Inicio de un hobby (/h/:hobby). Pantalla genérica: se pinta con la configuración
- * del hobby, así que un hobby nuevo no necesita código. Catálogo y colección se
- * añaden en las Fases 4 y 5.
+ * del hobby, así que un hobby nuevo no necesita código. La colección llega en la Fase 5.
  */
 @Component({
   selector: 'hc-hobby-home',
-  imports: [MatCardModule, MatChipsModule, MatIconModule, TranslocoDirective],
+  imports: [RouterLink, MatButtonModule, MatCardModule, MatChipsModule, MatIconModule, TranslocoDirective],
   template: `
     <ng-container *transloco="let t">
       @if (notFound()) {
@@ -30,11 +31,15 @@ import { LanguageService } from '../../core/i18n/language.service';
               <p class="lead">{{ d.hobby.description }}</p>
             }
           </div>
+          <a mat-flat-button class="catalog" [routerLink]="['/h', d.hobby.slug, 'catalog']">
+            <mat-icon>grid_view</mat-icon>{{ t('hobby.openCatalog') }}
+          </a>
         </header>
 
         <h2>{{ t('hobby.contentTypes') }}</h2>
         <div class="grid">
           @for (ct of d.contentTypes; track ct.code) {
+            <a class="tile" [routerLink]="['/h', d.hobby.slug, 'catalog', ct.code]">
             <mat-card appearance="outlined">
               <mat-card-content>
                 <div class="ct">
@@ -52,6 +57,7 @@ import { LanguageService } from '../../core/i18n/language.service';
                 </mat-chip-set>
               </mat-card-content>
             </mat-card>
+            </a>
           }
         </div>
 
@@ -63,7 +69,6 @@ import { LanguageService } from '../../core/i18n/language.service';
             }
           </mat-chip-set>
         }
-        <p class="notice info soon">{{ t('hobby.comingSoon') }}</p>
       }
     </ng-container>
   `,
@@ -105,8 +110,12 @@ import { LanguageService } from '../../core/i18n/language.service';
       gap: 8px;
       align-items: center;
     }
-    .soon {
-      margin-top: 32px;
+    .catalog {
+      margin-left: auto;
+    }
+    .tile {
+      text-decoration: none;
+      color: inherit;
     }
   `,
 })

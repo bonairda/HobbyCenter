@@ -17,6 +17,37 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/hobby/hobby-home').then((m) => m.HobbyHome),
       },
 
+      // Catálogo (Fase 4)
+      { path: 'search', loadComponent: () => import('./pages/search/search').then((m) => m.Search) },
+      { path: 'add', redirectTo: 'explore' },
+      {
+        path: 'h/:hobby/catalog',
+        loadComponent: () => import('./pages/catalog/catalog').then((m) => m.Catalog),
+      },
+      {
+        path: 'h/:hobby/catalog/:type',
+        loadComponent: () => import('./pages/catalog/catalog').then((m) => m.Catalog),
+      },
+      {
+        path: 'h/:hobby/items/new',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/catalog/item-form').then((m) => m.ItemForm),
+      },
+      {
+        path: 'h/:hobby/items/:id',
+        loadComponent: () => import('./pages/catalog/item-detail').then((m) => m.ItemDetail),
+      },
+      {
+        path: 'h/:hobby/items/:id/edit',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/catalog/item-form').then((m) => m.ItemForm),
+      },
+      {
+        path: 'proposals',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/catalog/my-proposals').then((m) => m.MyProposals),
+      },
+
       // Autenticación (visitante)
       {
         path: 'login',
