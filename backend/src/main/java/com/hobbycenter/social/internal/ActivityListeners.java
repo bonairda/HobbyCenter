@@ -12,6 +12,7 @@ import com.hobbycenter.collection.CollectionEvents.ItemAddedToCollection;
 import com.hobbycenter.collection.CollectionEvents.ItemAddedToWishlist;
 import com.hobbycenter.collection.CollectionEvents.ListCreated;
 import com.hobbycenter.collection.CollectionEvents.TrackingStatusChanged;
+import com.hobbycenter.community.CommunityEvents.TopicCreated;
 import com.hobbycenter.identity.events.IdentityEvents.UserBlocked;
 import com.hobbycenter.identity.events.IdentityEvents.UserFollowed;
 import com.hobbycenter.social.internal.ActivityStore.Verb;
@@ -61,6 +62,15 @@ class ActivityListeners {
 		if (e.publicList()) {
 			store.insert(e.userId(), Verb.CREATED_LIST, "LIST", e.listId(), null, Map.of("name", e.name()), true,
 					clock.instant());
+		}
+	}
+
+	/** Topic nuevo en una comunidad pública (los de comunidades privadas no salen en la actividad). */
+	@ApplicationModuleListener
+	void on(TopicCreated e) {
+		if (e.publicCommunity()) {
+			store.insert(e.authorId(), Verb.POSTED_TOPIC, "TOPIC", e.topicId(), null,
+					Map.of("title", e.title(), "communitySlug", e.communitySlug()), true, clock.instant());
 		}
 	}
 

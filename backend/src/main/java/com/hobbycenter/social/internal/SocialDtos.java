@@ -34,15 +34,20 @@ final class SocialDtos {
 	record ActivityListRef(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String name) {
 	}
 
+	/** Topic de una comunidad pública (verbo POSTED_TOPIC). */
+	record ActivityTopicRef(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String title,
+			@Schema(requiredMode = REQUIRED) String communitySlug, @Schema(requiredMode = REQUIRED) String communityName) {
+	}
+
 	/**
-	 * @param verb ADDED_TO_COLLECTION, ADDED_TO_WISHLIST, TRACKING_CHANGED, CREATED_LIST o FOLLOWED
+	 * @param verb ADDED_TO_COLLECTION, ADDED_TO_WISHLIST, TRACKING_CHANGED, CREATED_LIST, FOLLOWED o POSTED_TOPIC
 	 * @param item / user / list objeto de la actividad según el verbo
 	 * @param reactions recuento por tipo (LIKE, LOVE, FIRE, LAUGH, WOW)
 	 * @param canDelete el visitante es el autor
 	 */
 	record ActivityView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) UserRef actor,
 			@Schema(requiredMode = REQUIRED) String verb, @Schema(requiredMode = REQUIRED) Instant createdAt,
-			ActivityItemRef item, UserRef user, ActivityListRef list, String statusLabel,
+			ActivityItemRef item, UserRef user, ActivityListRef list, ActivityTopicRef topic, String statusLabel,
 			@Schema(requiredMode = REQUIRED) Map<String, Integer> reactions, String myReaction,
 			@Schema(requiredMode = REQUIRED) int commentCount, @Schema(requiredMode = REQUIRED) boolean canDelete) {
 	}

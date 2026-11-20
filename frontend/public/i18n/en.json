@@ -152,7 +152,13 @@
     "oauth-linked-elsewhere": "That Google account is already linked to another user.",
     "oauth-already-linked": "You already have another Google account linked.",
     "last-login-method": "Set a password before unlinking your only sign-in method.",
-    "channel-required": "The in-app inbox cannot be disabled."
+    "channel-required": "The in-app inbox cannot be disabled.",
+    "community-banned": "You were banned from this community.",
+    "community-members-only": "Join the community to take part.",
+    "owner-cannot-leave": "The owner cannot leave their community.",
+    "cannot-moderate-owner": "The owner cannot be moderated.",
+    "forum-not-empty": "The forum has topics: move or delete them first.",
+    "topic-locked": "The topic is locked."
   },
   "auth": {
     "fields": {
@@ -276,7 +282,11 @@
         "ACTIVITY_REACTION": "Reactions to your activity",
         "MENTION": "Mentions",
         "PROPOSAL_PUBLISHED": "Published proposals",
-        "PROPOSAL_REJECTED": "Rejected proposals"
+        "PROPOSAL_REJECTED": "Rejected proposals",
+        "COMMUNITY_REPLY": "Replies to your topics",
+        "COMMUNITY_MENTION": "Mentions in communities",
+        "COMMUNITY_JOIN_REQUEST": "Requests to join your communities",
+        "COMMUNITY_JOIN_APPROVED": "Approved requests"
       },
       "tableCaption": "Alerts by type and channel",
       "channel": {
@@ -488,7 +498,8 @@
         "USER": "User",
         "LIST": "List",
         "ACTIVITY": "Activity",
-        "COMMENT": "Comment"
+        "COMMENT": "Comment",
+        "POST": "Post"
       },
       "statuses": {
         "RESOLVED": "Resolved",
@@ -982,7 +993,8 @@
       "ADDED_TO_WISHLIST": "added to their wishlist",
       "TRACKING_CHANGED": "changed the status to \"{{status}}\"",
       "CREATED_LIST": "created the list",
-      "FOLLOWED": "started following"
+      "FOLLOWED": "started following",
+      "POSTED_TOPIC": "started the topic"
     },
     "reactions": "Reactions",
     "reaction": {
@@ -1001,7 +1013,8 @@
     "emptyFeed": "No activity yet. Follow other people or add something to your collection.",
     "emptyUser": "No visible activity.",
     "notFound": "The activity does not exist or is not visible.",
-    "reportComment": "Report comment"
+    "reportComment": "Report comment",
+    "inCommunity": "in"
   },
   "friends": {
     "title": "Friends",
@@ -1045,7 +1058,11 @@
       "ACTIVITY_REACTION": "{{actor}} reacted {{reaction}} to your activity",
       "MENTION": "{{actor}} mentioned you in a comment",
       "PROPOSAL_PUBLISHED": "Your proposal \"{{title}}\" was published",
-      "PROPOSAL_REJECTED": "Your proposal \"{{title}}\" was rejected"
+      "PROPOSAL_REJECTED": "Your proposal \"{{title}}\" was rejected",
+      "COMMUNITY_REPLY": "{{actor}} replied in \"{{title}}\"",
+      "COMMUNITY_MENTION": "{{actor}} mentioned you in \"{{title}}\"",
+      "COMMUNITY_JOIN_REQUEST": "{{actor}} wants to join {{community}}",
+      "COMMUNITY_JOIN_APPROVED": "You are now a member of {{community}}"
     }
   },
   "unsubscribe": {
@@ -1056,5 +1073,85 @@
     "invalid": "The unsubscribe link is not valid.",
     "settings": "See all notification settings",
     "digest": "the notification digest"
+  },
+  "community": {
+    "title": "Communities",
+    "lead": "Groups with forums to talk about your hobbies.",
+    "leadHobby": "Communities for this hobby.",
+    "search": "Search communities",
+    "mine": "My communities",
+    "all": "Communities ({{count}})",
+    "none": "No communities yet.",
+    "create": "Create a community",
+    "createAction": "Create",
+    "name": "Name",
+    "description": "Description",
+    "visibility": "Visibility",
+    "public": "Public",
+    "private": "Private",
+    "members": "{{count}} members",
+    "ownedBy": "by {{owner}}",
+    "role": {
+      "OWNER": "Owner",
+      "MODERATOR": "Moderator",
+      "MEMBER": "Member",
+      "PENDING": "Request sent",
+      "BANNED": "Banned"
+    },
+    "join": "Join",
+    "requestJoin": "Request to join",
+    "leave": "Leave",
+    "cancelRequest": "Cancel request",
+    "banned": "You were banned from this community",
+    "membersTitle": "Members",
+    "manage": "Manage",
+    "edit": "Edit community",
+    "addForum": "Add forum",
+    "delete": "Delete community",
+    "deleteConfirm": "Delete the community \"{{name}}\"? Its forums will no longer be visible.",
+    "forumName": "Forum name",
+    "privateNotice": "Private community: request to join to see its forums.",
+    "forums": "Forums",
+    "topics": "{{count}} topics",
+    "newTopic": "New topic",
+    "topicTitle": "Title",
+    "message": "Message",
+    "mentionHint": "Use @username to mention someone.",
+    "publish": "Post",
+    "pinned": "Pinned",
+    "locked": "Locked",
+    "replies": "{{count}} replies",
+    "noTopics": "No topics yet.",
+    "previous": "Previous",
+    "next": "Next",
+    "renameTopic": "Rename",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "lock": "Lock",
+    "unlock": "Reopen",
+    "deleteTopic": "Delete topic",
+    "deleteTopicConfirm": "Delete this topic and its replies?",
+    "deletePostConfirm": "Delete this post?",
+    "deletedPost": "Post deleted.",
+    "hiddenPost": "Post from a user with a block between you.",
+    "edited": "edited",
+    "quote": "Reply quoting",
+    "editPost": "Edit",
+    "inReplyTo": "In reply to @{{user}}",
+    "replyingTo": "Replying to @{{user}}",
+    "reply": "Your reply",
+    "lockedNotice": "The topic is locked: no more replies.",
+    "joinToReply": "Join to reply:",
+    "tabs": {
+      "ACTIVE": "Members",
+      "PENDING": "Requests",
+      "BANNED": "Banned"
+    },
+    "unban": "Readmit",
+    "makeModerator": "Make moderator",
+    "removeModerator": "Remove moderator",
+    "kick": "Remove from community",
+    "ban": "Ban",
+    "noMembers": "Nobody here."
   }
 }

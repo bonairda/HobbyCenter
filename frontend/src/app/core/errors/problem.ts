@@ -76,6 +76,12 @@ const KNOWN = new Set([
   'oauth-already-linked',
   'last-login-method',
   'channel-required',
+  'community-banned',
+  'community-members-only',
+  'owner-cannot-leave',
+  'cannot-moderate-owner',
+  'forum-not-empty',
+  'topic-locked',
 ]);
 
 /** Código corto del error de la API (p.ej. `invalid-credentials`) o `generic`. */

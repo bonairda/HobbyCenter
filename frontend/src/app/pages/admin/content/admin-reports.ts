@@ -60,6 +60,13 @@ type Filter = 'open' | 'closed';
                 @case ('LIST') {
                   <a [routerLink]="['/lists', r.targetId]">{{ r.targetLabel || r.targetId }}</a>
                 }
+                @case ('POST') {
+                  @if (r.targetPath) {
+                    <a [routerLink]="r.targetPath.split('#')[0]" [fragment]="r.targetPath.split('#')[1]">«{{ r.targetLabel }}»</a>
+                  } @else {
+                    <span>{{ r.targetId }}</span>
+                  }
+                }
                 @case ('ACTIVITY') {
                   <a [routerLink]="['/activity', r.targetId]">{{ r.targetLabel || r.targetId }}</a>
                 }

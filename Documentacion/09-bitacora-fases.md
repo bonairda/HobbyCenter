@@ -13,6 +13,33 @@ Plantilla:
 
 ---
 
+## Fase 10 · Comunidad — 2026-11-20
+
+**Hecho:**
+- **Migración** `V15__community.sql`: `communities`, `community_members`, `forums`, `topics`, `posts`; features `community.create` y `community.max_owned` (FREE: 3); módulo `COMMUNITY` disponible (activo en Videojuegos); textos de los 4 avisos nuevos; menú MAIN «Comunidades» y HOBBY «Comunidad».
+- **Módulo `community`** ([ADR-047](08-registro-decisiones.md#adr-047)): comunidades públicas o privadas, libres o de un hobby, con slug único; membresía (unirse, solicitud y aprobación en las privadas, abandonar, expulsar, banear y readmitir); roles propietario / moderador / miembro con moderadores de plataforma como moderadores de todas; foros (el «General» por defecto); topics fijados y bloqueados; posts paginados (20, abre en la última página) con cita, menciones, edición y borrado lógico; posts de usuarios bloqueados ocultos; API `CommunityCatalog` y 5 eventos; exportación y anonimización (traspaso de la propiedad).
+- **Notification**: tipos `COMMUNITY_REPLY` (al autor del topic y al citado), `COMMUNITY_MENTION`, `COMMUNITY_JOIN_REQUEST` (a los moderadores) y `COMMUNITY_JOIN_APPROVED`, con enlace al post o a la comunidad; marcador `{community}`; los ámbitos de administración salen del enum.
+- **Social**: actividad `POSTED_TOPIC` solo para comunidades públicas, oculta si el topic deja de ser visible; la tarjeta muestra el topic y la comunidad.
+- **Moderation**: reportes de tipo `POST` (no de los propios) y `targetPath` en la vista de administración para abrir el objetivo.
+- **Frontend**: `/communities`, `/h/:hobby/community`, `/c/:slug`, `/c/:slug/members`, `/c/:slug/f/:forumId` y `/c/:slug/t/:topicId`; avisos nuevos en la bandeja y en los ajustes; reportar posts; 6 códigos de error nuevos.
+- **Tests**: backend 56/56 (nuevo `CommunityFlowTests`: comunidad pública y privada, unirse y escribir, respuesta con cita y mención y sus avisos, `POSTED_TOPIC` en el feed, fijar y bloquear, roles, edición y borrado, reporte de un post con `targetPath`, ban, solicitud y aprobación, límite de 3 comunidades propias, exportación); `ModularityTests` sin ciclos.
+- **Verificado en el navegador**: como admin, alta de «Club Retro» (foro «General») y topic «¿Vuestro juego favorito de la SNES?». Ana (por la API) se unió y respondió citando el primer post y mencionando @admin: la campana del admin subió de 6 a 8 (respuesta y mención) y el topic muestra la respuesta con «En respuesta a @admin».
+
+**Cambios de diseño decididos:** ADR-047.
+
+**Desviaciones respecto al plan:**
+- `topics.community_id` (desnormalizado), `posts.deleted_at` (borrado lógico) y `communities.version`.
+- La comunidad del hobby se lista en `/h/:hobby/community` (no hay una «comunidad oficial» por hobby).
+- Avatar de comunidad en el modelo, sin UI aún.
+
+**Deuda / pendiente para siguientes fases:**
+- Sin avatar ni imagen de cabecera en la UI; sin reordenar foros ni mover topics entre foros.
+- Sin búsqueda dentro de los foros ni marcas de leído por topic.
+- Sin widget de comunidades en el dashboard.
+- Las acciones de moderación de plataforma sobre un post reportado se hacen desde el propio topic (no desde el reporte).
+
+---
+
 ## Fase 9 · Notificaciones externas y OAuth2 — 2026-11-20
 
 **Hecho:**

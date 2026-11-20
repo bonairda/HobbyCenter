@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.hobbycenter.collection.ListCatalog;
+import com.hobbycenter.community.CommunityCatalog;
 import com.hobbycenter.configuration.HobbyCatalog;
 import com.hobbycenter.configuration.HobbyCatalog.ContentTypeSummary;
 import com.hobbycenter.content.ItemCatalog;
@@ -36,6 +37,7 @@ import com.hobbycenter.social.internal.ActivityStore.Comment;
 import com.hobbycenter.social.internal.SocialDtos.ActivityItemRef;
 import com.hobbycenter.social.internal.SocialDtos.ActivityListRef;
 import com.hobbycenter.social.internal.SocialDtos.ActivityPage;
+import com.hobbycenter.social.internal.SocialDtos.ActivityTopicRef;
 import com.hobbycenter.social.internal.SocialDtos.ActivityView;
 import com.hobbycenter.social.internal.SocialDtos.CommentView;
 import com.hobbycenter.social.internal.SocialDtos.UserRef;
@@ -71,12 +73,16 @@ class ActivityService {
 
 	private final ListCatalog lists;
 
+	private final CommunityCatalog communities;
+
 	private final ApplicationEventPublisher events;
 
 	private final Clock clock;
 
 	ActivityService(ActivityStore store, UserDirectory users, SocialGraph graph, ItemCatalog items,
-			HobbyCatalog catalog, ListCatalog lists, ApplicationEventPublisher events, Clock clock) {
+			HobbyCatalog catalog, ListCatalog lists, CommunityCatalog communities, ApplicationEventPublisher events,
+			Clock clock) {
+		this.communities = communities;
 		this.store = store;
 		this.users = users;
 		this.graph = graph;
@@ -200,16 +206,19 @@ class ActivityService {
 			Set<UUID> userIds = new HashSet<>();
 			Set<UUID> itemIds = new HashSet<>();
 			Set<UUID> listIds = new HashSet<>();
+			Set<UUID> topicIds = new HashSet<>();
 			for (Activity a : batch) {
 				userIds.add(a.actorId());
 				switch (a.objectType() == null ? "" : a.objectType()) {
 					case "ITEM" -> itemIds.add(a.objectId());
 					case "USER" -> userIds.add(a.objectId());
 					case "LIST" -> listIds.add(a.objectId());
+					case "TOPIC" -> topicIds.add(a.objectId());
 					default -> {
 					}
 				}
 			}
+			Map<UUID, CommunityCatalog.TopicRef> topics = topicIds.isEmpty() ? Map.of() : communities.publicTopics(topicIds);
 			Map<UUID, PublicUser> people = users.byIds(userIds);
 			Map<UUID, ItemSummary> found = itemIds.isEmpty() ? Map.of() : items.find(itemIds);
 			Map<UUID, String> listNames = listIds.isEmpty() ? Map.of() : lists.names(listIds);
@@ -226,6 +235,8 @@ class ActivityService {
 					// Una lista que pasó a privada solo la ve su dueño
 					case "LIST" -> a.actorId().equals(viewer) || moderator ? listNames.containsKey(a.objectId())
 							: publicLists.containsKey(a.objectId());
+					// Topic de una comunidad que sigue siendo pública
+					case "TOPIC" -> topics.containsKey(a.objectId());
 					default -> true;
 				};
 				if (objectOk) {
@@ -242,10 +253,13 @@ class ActivityService {
 				UserRef user = "USER".equals(a.objectType()) ? UserRef.of(people.get(a.objectId())) : null;
 				ActivityListRef list = "LIST".equals(a.objectType())
 						? new ActivityListRef(a.objectId(), listNames.get(a.objectId())) : null;
+				CommunityCatalog.TopicRef t = "TOPIC".equals(a.objectType()) ? topics.get(a.objectId()) : null;
+				ActivityTopicRef topic = t == null ? null
+						: new ActivityTopicRef(t.id(), t.title(), t.communitySlug(), t.communityName());
 				String statusLabel = a.payload().get("statusLabel") instanceof Map<?, ?> label
 						? I18n.resolve(toStrings(label)) : null;
 				views.add(new ActivityView(a.id(), UserRef.of(people.get(a.actorId())), a.verb().name(), a.createdAt(),
-						item, user, list, statusLabel, reactions.getOrDefault(a.id(), Map.of()), mine.get(a.id()),
+						item, user, list, topic, statusLabel, reactions.getOrDefault(a.id(), Map.of()), mine.get(a.id()),
 						comments.getOrDefault(a.id(), 0), a.actorId().equals(viewer) || moderator));
 			}
 			return views;
@@ -262,7 +276,7 @@ class ActivityService {
 				case ADDED_TO_COLLECTION, TRACKING_CHANGED -> actor.showCollection();
 				case ADDED_TO_WISHLIST -> actor.showWishlist();
 				case CREATED_LIST -> actor.showLists();
-				case FOLLOWED -> true;
+				case FOLLOWED, POSTED_TOPIC -> true;
 			};
 			return shown && actor.showActivity() && profileVisible.computeIfAbsent(actor.id(), id -> users.canViewProfile(actor, viewer));
 		}

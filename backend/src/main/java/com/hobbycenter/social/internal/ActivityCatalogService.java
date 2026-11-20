@@ -56,6 +56,9 @@ class ActivityCatalogService implements ActivityCatalog {
 		if (a.list() != null) {
 			return a.list().name();
 		}
+		if (a.topic() != null) {
+			return a.topic().title();
+		}
 		if (a.user() != null) {
 			return a.user().displayName() != null ? a.user().displayName() : a.user().username();
 		}

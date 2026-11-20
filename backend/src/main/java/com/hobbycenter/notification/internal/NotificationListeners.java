@@ -12,6 +12,10 @@ import com.hobbycenter.configuration.HobbyCatalog;
 import com.hobbycenter.configuration.HobbyCatalog.ContentTypeSummary;
 import com.hobbycenter.content.ContentEvents.ItemPublished;
 import com.hobbycenter.content.ContentEvents.ItemRejected;
+import com.hobbycenter.community.CommunityEvents.JoinApproved;
+import com.hobbycenter.community.CommunityEvents.JoinRequested;
+import com.hobbycenter.community.CommunityEvents.PostReplied;
+import com.hobbycenter.community.CommunityEvents.UserMentionedInPost;
 import com.hobbycenter.content.ItemCatalog;
 import com.hobbycenter.identity.SocialGraph;
 import com.hobbycenter.identity.events.IdentityEvents.FriendRequestAccepted;
@@ -97,6 +101,39 @@ class NotificationListeners {
 		if (e.authorId() != null && !e.authorId().equals(e.actorId())) {
 			notify(e.authorId(), NotificationType.PROPOSAL_PUBLISHED, null, item(e.itemId(), null));
 		}
+	}
+
+	// --- Comunidad (Fase 10) ------------------------------------------------------------
+
+	@ApplicationModuleListener
+	void on(PostReplied e) {
+		Map<String, Object> payload = community(e.communitySlug(), e.topicId(), e.postId(), e.title());
+		notify(e.topicAuthorId(), NotificationType.COMMUNITY_REPLY, e.authorId(), payload);
+		if (e.quotedAuthorId() != null && !e.quotedAuthorId().equals(e.topicAuthorId())) {
+			notify(e.quotedAuthorId(), NotificationType.COMMUNITY_REPLY, e.authorId(), payload);
+		}
+	}
+
+	@ApplicationModuleListener
+	void on(UserMentionedInPost e) {
+		notify(e.mentionedUserId(), NotificationType.COMMUNITY_MENTION, e.authorId(),
+				community(e.communitySlug(), e.topicId(), e.postId(), e.title()));
+	}
+
+	@ApplicationModuleListener
+	void on(JoinRequested e) {
+		Map<String, Object> payload = Map.of("communitySlug", e.communitySlug(), "communityName", e.communityName());
+		e.moderatorIds().forEach(m -> notify(m, NotificationType.COMMUNITY_JOIN_REQUEST, e.userId(), payload));
+	}
+
+	@ApplicationModuleListener
+	void on(JoinApproved e) {
+		notify(e.userId(), NotificationType.COMMUNITY_JOIN_APPROVED, e.approvedBy(),
+				Map.of("communitySlug", e.communitySlug(), "communityName", e.communityName()));
+	}
+
+	private static Map<String, Object> community(String slug, UUID topicId, UUID postId, String title) {
+		return Map.of("communitySlug", slug, "topicId", topicId.toString(), "postId", postId.toString(), "title", title);
 	}
 
 	@ApplicationModuleListener

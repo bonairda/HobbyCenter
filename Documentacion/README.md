@@ -1,6 +1,6 @@
 # Documentación de HobbyCenter
 
-**Estado:** Fase 9 implementada (PR pendiente de fusionar). Staging sin montar (pasos de la [guía de despliegue](guias/03-despliegue.md)). Siguiente: Fase 10 · Comunidad. Ver [estado actual](guias/estado-actual.md).
+**Estado:** Fase 10 implementada (PR pendiente de fusionar). Staging sin montar (pasos de la [guía de despliegue](guias/03-despliegue.md)). Siguiente: Fase 11 · Noticias. Ver [estado actual](guias/estado-actual.md).
 
 ## Guías
 

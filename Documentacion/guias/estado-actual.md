@@ -2,7 +2,7 @@
 
 > Punto de retorno para continuar el trabajo. Actualizar al cerrar cada fase.
 
-**Fecha:** 2026-11-20 · **Última fase implementada: Fase 9 · Notificaciones externas y OAuth2** — staging (Fase 7) sigue sin montar.
+**Fecha:** 2026-11-20 · **Última fase implementada: Fase 10 · Comunidad** — staging (Fase 7) sigue sin montar.
 
 ## Fases
 
@@ -17,16 +17,17 @@
 | 6 · Dashboard | ✅ en `main` | PR #6 |
 | 7 · Hobby piloto: Gaming + IGDB (MVP) | 🟦 en `main` (PR #7) · staging sin montar | — |
 | 8 · Social + notificaciones in-app | ✅ en `main` | PR #8 |
-| 9 · Notificaciones externas y OAuth2 | ✅ implementada · **PR pendiente de fusionar** | rama `fase-9-notificaciones` |
-| 10 · Comunidad | ⬜ siguiente | — |
+| 9 · Notificaciones externas y OAuth2 | ✅ en `main` | PR #9 |
+| 10 · Comunidad | ✅ implementada · **PR pendiente de fusionar** | rama `fase-10-comunidad` |
+| 11 · Noticias | ⬜ siguiente | — |
 
 Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo en [07](../07-plan-por-fases.md).
 
 ## Para retomar
 
-1. Fusionar el PR de la Fase 9 cuando su CI esté en verde.
+1. Fusionar el PR de la Fase 10 cuando su CI esté en verde.
 2. **Staging** (pendiente desde la Fase 7): seguir la [guía de despliegue](03-despliegue.md). Ahora incluye generar las claves VAPID y, si se quiere el botón de Google, crear el cliente OAuth en Google Cloud. En staging, probar con servicios reales: entrar con Google, activar el push en el navegador y recibir un email (Resend).
-3. `git checkout main && git pull` y rama `fase-10-comunidad` para la **Fase 10 · Comunidad** ([plan](../07-plan-por-fases.md)): comunidades por hobby o libres, miembros y roles, foros, topics, posts y moderación de comunidad.
+3. `git checkout main && git pull` y rama `fase-11-noticias` para la **Fase 11 · Noticias** ([plan](../07-plan-por-fases.md)): fuentes RSS/API por hobby, importación programada, deduplicación, relación con items y widget de noticias.
 
 ## Decisiones pendientes
 
@@ -44,10 +45,11 @@ Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo e
 - Content: reindexar la búsqueda al cambiar atributos `searchable`; facetas; filtros del catálogo en la URL; pantalla de relaciones; avisar al autor de la revisión (Fases 8-9).
 - Files: miniaturas, ficheros huérfanos (también de importaciones fallidas o portadas sustituidas), límite de subidas por usuario.
 - Collection: tablero limitado a 100 items; colección, listas y dashboards fuera de la exportación de datos personales y de la anonimización (basta con implementar `PersonalDataContributor` y escuchar `UserAnonymized`); `custom_attributes` y fechas de seguimiento sin UI.
-- Dashboard: temas solo con color de acento; plantillas de usuarios sin revisión previa; widgets de actividad, noticias y comunidades cuando existan esos módulos.
+- Dashboard: temas solo con color de acento; plantillas de usuarios sin revisión previa; widgets de noticias y comunidades.
 - Moderation: acciones sobre el objetivo (ocultar, avisar, suspender) desde el reporte; reportar usuarios desde la UI.
 - Integration: plataformas y clasificaciones por edad no se importan de IGDB; el workflow solo despliega staging (producción a mano o en un workflow futuro).
 - Social: streams SSE de notificaciones en memoria (una sola instancia del backend); filtro de privacidad del feed en memoria.
+- Community: sin avatar en la UI, sin mover topics ni reordenar foros, sin búsqueda en foros ni marcas de leído; moderación de plataforma de un post desde el topic, no desde el reporte.
 - Notification / OAuth: sin probar contra Google ni servicios push reales (solo servidores falsos en los tests); push solo con service worker (producción); resumen por email pensado para una instancia.
 
 ## Entorno local de referencia
@@ -55,5 +57,6 @@ Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo e
 - Node 24.22.3 (nvm), JDK 21 Temurin, Docker Desktop.
 - Cuentas de prueba: [`infra/local-test-accounts.md`](../../infra/local-test-accounts.md) (admin y ana registradas en la BD local).
 - BD local: hobby «Juegos de mesa» (tipo `GAME` con seguimiento, módulos Colección/Wishlist/Seguimiento/Listas activos, schema v3), items «Spirit Island» y «Catan»; ana sigue el hobby, tiene Spirit Island en colección (en curso), Catan en wishlist, la lista pública «Mis favoritos», un reporte abierto sobre Catan y su dashboard «Inicio» público (tema Atardecer, con una nota); admin tiene «Inicio» y «Mi estantería» (desde la plantilla Coleccionista).
+- Comunidad «Club Retro» (pública, del admin) con ana como miembro y el topic «¿Vuestro juego favorito de la SNES?» (respuesta de ana citando y mencionando al admin).
 - Social: admin sigue a ana y son amigos; ana tiene Portal 2 en colección («Jugando»), con una reacción 🔥 y dos comentarios del admin (uno con @ana).
 - Hobby «Videojuegos» (sembrado por V10) con 3 juegos y 1 DLC importados de un IGDB falso. Para probar la integración en local sin credenciales reales: un servidor que imite Twitch e IGDB y arrancar el backend con `HOBBYCENTER_INTEGRATION_IGDB_TOKEN_URL`, `..._API_URL` e `..._IMAGE_URL` apuntando a él (los tests usan `IntegrationFlowTests` como referencia). Con credenciales reales basta con introducirlas en `/admin/integrations`.

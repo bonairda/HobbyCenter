@@ -152,7 +152,13 @@
     "oauth-linked-elsewhere": "Esa cuenta de Google ya está vinculada a otro usuario.",
     "oauth-already-linked": "Ya tienes otra cuenta de Google vinculada.",
     "last-login-method": "Crea una contraseña antes de desvincular tu única forma de entrar.",
-    "channel-required": "La bandeja de la app no se puede desactivar."
+    "channel-required": "La bandeja de la app no se puede desactivar.",
+    "community-banned": "Te han expulsado de esta comunidad.",
+    "community-members-only": "Únete a la comunidad para participar.",
+    "owner-cannot-leave": "La persona dueña no puede salir de su comunidad.",
+    "cannot-moderate-owner": "No se puede moderar a la persona dueña.",
+    "forum-not-empty": "El foro tiene temas: muévelos o bórralos antes.",
+    "topic-locked": "El tema está cerrado."
   },
   "auth": {
     "fields": {
@@ -276,7 +282,11 @@
         "ACTIVITY_REACTION": "Reacciones a tu actividad",
         "MENTION": "Menciones",
         "PROPOSAL_PUBLISHED": "Propuestas publicadas",
-        "PROPOSAL_REJECTED": "Propuestas rechazadas"
+        "PROPOSAL_REJECTED": "Propuestas rechazadas",
+        "COMMUNITY_REPLY": "Respuestas en tus temas",
+        "COMMUNITY_MENTION": "Menciones en comunidades",
+        "COMMUNITY_JOIN_REQUEST": "Solicitudes para entrar en tus comunidades",
+        "COMMUNITY_JOIN_APPROVED": "Solicitudes aprobadas"
       },
       "tableCaption": "Avisos por tipo y canal",
       "channel": {
@@ -488,7 +498,8 @@
         "USER": "Usuario",
         "LIST": "Lista",
         "ACTIVITY": "Actividad",
-        "COMMENT": "Comentario"
+        "COMMENT": "Comentario",
+        "POST": "Mensaje"
       },
       "statuses": {
         "RESOLVED": "Resuelto",
@@ -982,7 +993,8 @@
       "ADDED_TO_WISHLIST": "añadió a su wishlist",
       "TRACKING_CHANGED": "cambió el estado a «{{status}}»",
       "CREATED_LIST": "creó la lista",
-      "FOLLOWED": "empezó a seguir a"
+      "FOLLOWED": "empezó a seguir a",
+      "POSTED_TOPIC": "abrió el tema"
     },
     "reactions": "Reacciones",
     "reaction": {
@@ -1001,7 +1013,8 @@
     "emptyFeed": "Aún no hay actividad. Sigue a otras personas o añade algo a tu colección.",
     "emptyUser": "No hay actividad visible.",
     "notFound": "La actividad no existe o no es visible.",
-    "reportComment": "Reportar comentario"
+    "reportComment": "Reportar comentario",
+    "inCommunity": "en"
   },
   "friends": {
     "title": "Amigos",
@@ -1045,7 +1058,11 @@
       "ACTIVITY_REACTION": "{{actor}} reaccionó {{reaction}} a tu actividad",
       "MENTION": "{{actor}} te mencionó en un comentario",
       "PROPOSAL_PUBLISHED": "Tu propuesta «{{title}}» se ha publicado",
-      "PROPOSAL_REJECTED": "Tu propuesta «{{title}}» se ha rechazado"
+      "PROPOSAL_REJECTED": "Tu propuesta «{{title}}» se ha rechazado",
+      "COMMUNITY_REPLY": "{{actor}} respondió en «{{title}}»",
+      "COMMUNITY_MENTION": "{{actor}} te mencionó en «{{title}}»",
+      "COMMUNITY_JOIN_REQUEST": "{{actor}} quiere unirse a {{community}}",
+      "COMMUNITY_JOIN_APPROVED": "Ya eres miembro de {{community}}"
     }
   },
   "unsubscribe": {
@@ -1056,5 +1073,85 @@
     "invalid": "El enlace de baja no es válido.",
     "settings": "Ver todos los ajustes de notificaciones",
     "digest": "el resumen de notificaciones"
+  },
+  "community": {
+    "title": "Comunidades",
+    "lead": "Grupos con foros para hablar de tus hobbies.",
+    "leadHobby": "Comunidades de este hobby.",
+    "search": "Buscar comunidades",
+    "mine": "Mis comunidades",
+    "all": "Comunidades ({{count}})",
+    "none": "No hay comunidades todavía.",
+    "create": "Crear una comunidad",
+    "createAction": "Crear",
+    "name": "Nombre",
+    "description": "Descripción",
+    "visibility": "Visibilidad",
+    "public": "Pública",
+    "private": "Privada",
+    "members": "{{count}} miembros",
+    "ownedBy": "de {{owner}}",
+    "role": {
+      "OWNER": "Dueña",
+      "MODERATOR": "Moderación",
+      "MEMBER": "Miembro",
+      "PENDING": "Solicitud enviada",
+      "BANNED": "Expulsado"
+    },
+    "join": "Unirme",
+    "requestJoin": "Solicitar entrar",
+    "leave": "Salir",
+    "cancelRequest": "Cancelar solicitud",
+    "banned": "Te han expulsado de esta comunidad",
+    "membersTitle": "Miembros",
+    "manage": "Gestionar",
+    "edit": "Editar comunidad",
+    "addForum": "Añadir foro",
+    "delete": "Borrar comunidad",
+    "deleteConfirm": "¿Borrar la comunidad «{{name}}»? Sus foros dejarán de verse.",
+    "forumName": "Nombre del foro",
+    "privateNotice": "Comunidad privada: solicita entrar para ver sus foros.",
+    "forums": "Foros",
+    "topics": "{{count}} temas",
+    "newTopic": "Nuevo tema",
+    "topicTitle": "Título",
+    "message": "Mensaje",
+    "mentionHint": "Usa @usuario para mencionar a alguien.",
+    "publish": "Publicar",
+    "pinned": "Fijado",
+    "locked": "Cerrado",
+    "replies": "{{count}} respuestas",
+    "noTopics": "Todavía no hay temas.",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "renameTopic": "Cambiar título",
+    "pin": "Fijar",
+    "unpin": "Quitar de fijados",
+    "lock": "Cerrar",
+    "unlock": "Reabrir",
+    "deleteTopic": "Borrar tema",
+    "deleteTopicConfirm": "¿Borrar este tema y sus respuestas?",
+    "deletePostConfirm": "¿Borrar este mensaje?",
+    "deletedPost": "Mensaje eliminado.",
+    "hiddenPost": "Mensaje de un usuario con el que hay un bloqueo.",
+    "edited": "editado",
+    "quote": "Responder citando",
+    "editPost": "Editar",
+    "inReplyTo": "En respuesta a @{{user}}",
+    "replyingTo": "Respondiendo a @{{user}}",
+    "reply": "Tu respuesta",
+    "lockedNotice": "El tema está cerrado: no admite respuestas.",
+    "joinToReply": "Únete para responder:",
+    "tabs": {
+      "ACTIVE": "Miembros",
+      "PENDING": "Solicitudes",
+      "BANNED": "Expulsados"
+    },
+    "unban": "Readmitir",
+    "makeModerator": "Hacer moderador",
+    "removeModerator": "Quitar moderación",
+    "kick": "Quitar de la comunidad",
+    "ban": "Expulsar",
+    "noMembers": "No hay nadie aquí."
   }
 }

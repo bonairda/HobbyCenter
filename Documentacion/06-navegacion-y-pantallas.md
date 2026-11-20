@@ -48,7 +48,11 @@
 | `/activity/:id` | Una actividad con sus comentarios (destino de las notificaciones y de los reportes; moderación la ve y la borra aunque no sea visible) | 8 ✅ |
 | `/friends` | Pestañas: amigos, solicitudes (recibidas y enviadas), siguiendo, seguidores y bloqueados | 8 ✅ |
 | `/notifications` | Bandeja: icono y texto por tipo, enlace al destino, aceptar o rechazar amistad en línea; se marcan como leídas al abrir y se recarga sola al llegar un aviso. Campana con contador en tiempo real (SSE) en la cabecera | 8 ✅ |
-| `/h/:hobby/community`, `/c/:slug`, `/c/:slug/f/:forumId`, `/c/:slug/t/:topicId` | Comunidades y foros | 10 |
+| `/communities`, `/h/:hobby/community` | Comunidades (todas o de un hobby): búsqueda, «Mis comunidades» y formulario de alta si se tiene `community.create` | 10 ✅ |
+| `/c/:slug` | Comunidad: descripción, foros, unirse / solicitar / abandonar; para quien modera, editar, crear foros y borrar | 10 ✅ |
+| `/c/:slug/members` | Miembros en pestañas (activos; solicitudes y baneados para quien modera): aprobar, nombrar moderador, expulsar, banear | 10 ✅ |
+| `/c/:slug/f/:forumId` | Foro: topics (fijados y bloqueados marcados), abrir topic, paginación | 10 ✅ |
+| `/c/:slug/t/:topicId` | Topic: posts paginados (abre en la última página), citar, editar, borrar, reportar; responder; menú de moderación (fijar, bloquear, borrar) | 10 ✅ |
 | `/h/:hobby/news` | Noticias | 11 |
 | `/marketplace`, `/marketplace/:listingId`, `/marketplace/sell`, `/marketplace/transactions` | Marketplace | 15 |
 | `/premium` | Planes y *upgrade* | 14 |

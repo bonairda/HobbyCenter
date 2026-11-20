@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.hobbycenter.collection.ListCatalog;
 import com.hobbycenter.shared.security.CurrentUser;
+import com.hobbycenter.community.CommunityCatalog;
 import com.hobbycenter.social.ActivityCatalog;
 import com.hobbycenter.configuration.HobbyCatalog;
 import com.hobbycenter.content.ItemCatalog;
@@ -37,7 +38,7 @@ class ReportService {
 
 	enum TargetType {
 
-		ITEM, USER, LIST, ACTIVITY, COMMENT
+		ITEM, USER, LIST, ACTIVITY, COMMENT, POST
 
 	}
 
@@ -67,6 +68,7 @@ class ReportService {
 	 */
 	record ReportView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String targetType,
 			@Schema(requiredMode = REQUIRED) UUID targetId, String targetLabel, String targetHobby, UUID targetParentId,
+			String targetPath,
 			@Schema(requiredMode = REQUIRED) String reason, String details,
 			@Schema(requiredMode = REQUIRED) String status, String resolution, String reporter,
 			@Schema(requiredMode = REQUIRED) Instant createdAt) {
@@ -84,8 +86,11 @@ class ReportService {
 
 	private final ActivityCatalog activities;
 
+	private final CommunityCatalog communities;
+
 	ReportService(JdbcClient jdbc, ItemCatalog items, UserDirectory users, HobbyCatalog catalog, ListCatalog lists,
-			ActivityCatalog activities) {
+			ActivityCatalog activities, CommunityCatalog communities) {
+		this.communities = communities;
 		this.lists = lists;
 		this.activities = activities;
 		this.jdbc = jdbc;
@@ -105,6 +110,7 @@ class ReportService {
 			case LIST -> lists.names(Set.of(r.targetId())).containsKey(r.targetId());
 			case ACTIVITY -> activities.activity(r.targetId(), reporterId).isPresent();
 			case COMMENT -> activities.comment(r.targetId(), reporterId).isPresent();
+			case POST -> communities.post(r.targetId(), reporterId).isPresent();
 		};
 		if (!exists) {
 			throw ApiException.notFound("Target");
@@ -116,6 +122,9 @@ class ReportService {
 				.orElse(false);
 			case COMMENT -> activities.comment(r.targetId(), reporterId)
 				.map(c -> c.authorId().equals(reporterId))
+				.orElse(false);
+			case POST -> communities.post(r.targetId(), reporterId)
+				.map(p -> p.authorId().equals(reporterId))
 				.orElse(false);
 			default -> false;
 		};
@@ -183,6 +192,7 @@ class ReportService {
 			String label = null;
 			String hobby = null;
 			UUID parent = null;
+			String path = null;
 			switch (r.type()) {
 				case "ITEM" -> {
 					ItemSummary item = reportedItems.get(r.target());
@@ -203,11 +213,16 @@ class ReportService {
 					label = comment.map(ActivityCatalog.CommentRef::excerpt).orElse(null);
 					parent = comment.map(ActivityCatalog.CommentRef::activityId).orElse(null);
 				}
+				case "POST" -> {
+					var post = communities.post(r.target(), moderator);
+					label = post.map(CommunityCatalog.PostRef::excerpt).orElse(null);
+					path = post.map(CommunityCatalog.PostRef::path).orElse(null);
+				}
 				default -> {
 				}
 			}
 			PublicUser reporter = people.get(r.reporter());
-			content.add(new ReportView(r.id(), r.type(), r.target(), label, hobby, parent, r.reason(), r.details(), r.status(),
+			content.add(new ReportView(r.id(), r.type(), r.target(), label, hobby, parent, path, r.reason(), r.details(), r.status(),
 					r.resolution(), reporter == null ? null : reporter.username(), r.createdAt()));
 		}
 		return new PageResponse<>(content, p, s, total, (int) ((total + s - 1) / s));
