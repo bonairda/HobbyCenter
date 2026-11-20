@@ -147,7 +147,7 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 - **Tipos (Fase 8):** `NEW_FOLLOWER`, `FRIEND_REQUEST`, `FRIEND_ACCEPTED`, `ACTIVITY_COMMENT`, `ACTIVITY_REACTION`, `MENTION`, `PROPOSAL_PUBLISHED`, `PROPOSAL_REJECTED`.
 - **Escucha:** eventos de Identity, Social y Content; no notifica a uno mismo, ni con bloqueo entre actor y destinatario, ni tipos desactivados por el usuario. Las leídas se borran a los 90 días.
 - **Tiempo real:** stream SSE por usuario con el contador de no leídas (máx. 5 pestañas por usuario, en memoria).
-- **Canales externos (Fase 9, [ADR-045](08-registro-decisiones.md#adr-045)):** email (SMTP, Resend en producción) y Web Push (VAPID, cifrado propio), entregados en segundo plano con reintentos; resumen diario o semanal opcional de lo no leído.
+- **Canales externos (Fase 9, [ADR-045](08-registro-decisiones.md#adr-045)):** email (SMTP, Resend en producción) y Web Push (VAPID, cifrado propio), entregados en segundo plano con reintentos; resumen diario o semanal opcional de lo no leído; textos editables (`notification_templates`); baja en un clic de cada tipo de email; interruptor global por canal.
 - **Datos personales:** exporta la bandeja y las preferencias; al anonimizar borra la bandeja, las preferencias y los avisos que la cuenta provocó.
 - **Depende de:** Identity (`UserDirectory`, `SocialGraph`, eventos), Social (eventos), Content (eventos, `ItemCatalog`) y Configuration ([ADR-044](08-registro-decisiones.md#adr-044)).
 

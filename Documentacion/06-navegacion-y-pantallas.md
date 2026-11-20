@@ -18,6 +18,7 @@
 | `/` | Landing (visitante) / redirección a `/home` (autenticado) | 1 |
 | `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password` | Autenticación; «Continuar con Google» si está configurado (Fase 9) | 2 / 9 |
 | `/auth/callback` | Vuelta del login con Google: recupera la sesión y va a `returnUrl` | 9 ✅ |
+| `/unsubscribe?token=` | Baja de un tipo de email desde el enlace del email (sin sesión; pide confirmación) | 9 ✅ |
 | `/explore` | Explorar hobbies (tarjetas con icono y color) | 3 ✅ |
 | `/u/:username` | Perfil público: cabecera con seguidores, seguidos y amigos; botones seguir, amistad (añadir, solicitud enviada, aceptar, eliminar) y bloquear; pestañas actividad, colección, wishlist, listas y dashboards (cada una respeta la privacidad) | 5 / 6 / 8 ✅ |
 | `/lists/:id` | Lista (pública, o privada para su dueño, que la edita, reordena arrastrando y borra) | 5 |
@@ -64,6 +65,7 @@
 | `/admin/widgets` | Widgets y temas, en pestañas: catálogo de widgets, temas (alta y edición) y plantillas (ocultar o borrar las compartidas) | 6 ✅ |
 | `/admin/items`, `/admin/items/pending` | Catálogo (tabla con filtros por hobby, estado y texto) y cola de revisión (publicar, rechazar con motivo, fusionar con un duplicado) | 4 |
 | `/admin/integrations` | Integraciones: credenciales (cifradas, nunca se muestran), activar, cron, mapping de ids (JSON), probar conexión, importar populares / sincronizar ahora, últimos jobs con estadísticas y búsqueda para importar items | 7 ✅ |
+| `/admin/notifications` | Notificaciones en pestañas: canales (interruptor global, aviso si no está configurado, entregas de 7 días) y textos de email y push por tipo | 9 ✅ |
 | `/admin/users` | Usuarios: búsqueda, filtro por estado, diálogo con estado, roles y funciones (concesiones) | 2 |
 | `/admin/plans` | Planes y features | 2 (solo lectura) / 14 |
 | `/admin/reports` | Reportes abiertos y cerrados: enlace al objetivo, resolver o descartar con nota | 5 |

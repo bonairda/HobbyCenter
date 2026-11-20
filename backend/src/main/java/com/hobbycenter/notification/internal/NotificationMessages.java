@@ -15,36 +15,59 @@ class NotificationMessages {
 
 	private final NotificationProperties props;
 
-	NotificationMessages(NotificationProperties props) {
+	private final TemplateStore templates;
+
+	private final UnsubscribeTokens unsubscribe;
+
+	NotificationMessages(NotificationProperties props, TemplateStore templates, UnsubscribeTokens unsubscribe) {
 		this.props = props;
+		this.templates = templates;
+		this.unsubscribe = unsubscribe;
 	}
 
 	record Message(String title, String body, String url) {
 	}
 
-	private static final Map<String, String[]> TEXTS = Map.of(
-			"NEW_FOLLOWER", new String[] { "%s empezó a seguirte", "%s started following you" },
-			"FRIEND_REQUEST", new String[] { "%s quiere ser tu amigo", "%s wants to be your friend" },
-			"FRIEND_ACCEPTED", new String[] { "%s aceptó tu solicitud de amistad", "%s accepted your friend request" },
-			"ACTIVITY_COMMENT", new String[] { "%s comentó tu actividad", "%s commented on your activity" },
-			"ACTIVITY_REACTION", new String[] { "%s reaccionó a tu actividad", "%s reacted to your activity" },
-			"MENTION", new String[] { "%s te mencionó en un comentario", "%s mentioned you in a comment" },
-			"PROPOSAL_PUBLISHED", new String[] { "Tu propuesta «%s» se ha publicado", "Your proposal \"%s\" was published" },
-			"PROPOSAL_REJECTED", new String[] { "Tu propuesta «%s» se ha rechazado", "Your proposal \"%s\" was rejected" });
-
 	/**
+	 * Título y texto desde las plantillas editables ({@link TemplateStore}).
 	 * @param actorName nombre visible del actor (null si no hay)
 	 * @param actorUsername para enlazar a su perfil
 	 */
 	Message render(Notification n, String actorName, String actorUsername, String language) {
 		boolean en = "en".equals(language);
-		String[] pair = TEXTS.getOrDefault(n.type(), new String[] { "Tienes una notificación nueva", "You have a new notification" });
-		String subject = n.type().startsWith("PROPOSAL_") ? String.valueOf(n.payload().getOrDefault("title", ""))
-				: actorName != null ? actorName : en ? "Someone" : "Alguien";
-		String title = (en ? pair[1] : pair[0]).formatted(subject);
-		String body = n.payload().get("reason") instanceof String reason ? reason
-				: en ? "Open HobbyCenter to see it." : "Abre HobbyCenter para verlo.";
-		return new Message(title, body, props.frontendUrl() + path(n, actorUsername));
+		Map<String, String> values = Map.of("actor", actorName != null ? actorName : en ? "Someone" : "Alguien",
+				"title", String.valueOf(n.payload().getOrDefault("title", "")), "reason",
+				n.payload().get("reason") instanceof String r && !r.isBlank() ? r : "—");
+		String url = props.frontendUrl() + path(n, actorUsername);
+		return templates.find(n.type())
+			.map(t -> new Message(t.title(language, values), t.body(language, values), url))
+			.orElseGet(() -> new Message(en ? "You have a new notification" : "Tienes una notificación nueva",
+					en ? "Open HobbyCenter to see it." : "Abre HobbyCenter para verlo.", url));
+	}
+
+	/** Asunto y entrada del resumen por email. */
+	Message digest(int count, String language) {
+		Map<String, String> values = Map.of("count", String.valueOf(count));
+		String inbox = props.frontendUrl() + "/notifications";
+		return templates.find(TemplateStore.DIGEST)
+			.map(t -> new Message(t.title(language, values), t.body(language, values), inbox))
+			.orElseGet(() -> new Message("HobbyCenter: " + count, "", inbox));
+	}
+
+	/** Enlace de la web para darse de baja de un email ({@code scope}: tipo o DIGEST). */
+	String unsubscribePageUrl(java.util.UUID userId, String scope) {
+		return props.frontendUrl() + "/unsubscribe?token=" + unsubscribe.create(userId, scope);
+	}
+
+	/** URL de la API para la baja en un clic del cliente de correo (RFC 8058). */
+	String unsubscribeApiUrl(java.util.UUID userId, String scope) {
+		return props.frontendUrl() + "/api/v1/notifications/unsubscribe?token=" + unsubscribe.create(userId, scope);
+	}
+
+	/** Cabeceras de baja en un clic. */
+	Map<String, String> unsubscribeHeaders(java.util.UUID userId, String scope) {
+		return Map.of("List-Unsubscribe", "<" + unsubscribeApiUrl(userId, scope) + ">", "List-Unsubscribe-Post",
+				"List-Unsubscribe=One-Click");
 	}
 
 	/** Ruta en la web, igual que los enlaces de la bandeja. */

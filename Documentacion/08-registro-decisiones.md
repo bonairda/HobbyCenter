@@ -274,7 +274,10 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - **Resumen por email** de lo no leído, opcional (diario o semanal; **desactivado por defecto**), solo si hay novedades desde el último.
 - `EmailSender.deliver` lanza al fallar (para reintentar); `send` sigue sin lanzar para los emails que el usuario puede volver a pedir.
 **Alternativas descartadas:** librería `web-push` (dependencias antiguas de HTTP y BouncyCastle); colas externas (innecesarias con una instancia: la tabla de entregas es la cola).
-**Consecuencias:** entrega fiable y auditable por canal; la lógica de reintentos es propia. Los textos de email y push están en código (es/en) como el resto de emails (deuda conocida).
+- **Textos configurables**: asunto/título y texto de cada tipo (y del resumen) en `notification_templates` (`*_i18n`), editables en `/admin/notifications` con marcadores `{actor}`, `{title}`, `{reason}`, `{count}`; cacheados en memoria.
+- **Baja en un clic** (RFC 8058): cada email lleva `List-Unsubscribe` (URL de la API con token) y `List-Unsubscribe-Post`, y un enlace a `/unsubscribe?token=` que pide confirmación (los antivirus que abren enlaces no dan de baja). El token, firmado con HMAC, no caduca y solo desactiva el email de ese tipo (o el resumen).
+- **Interruptor global por canal** en administración (la bandeja no se puede apagar) con estadísticas de entregas de 7 días.
+**Consecuencias:** entrega fiable y auditable por canal; la lógica de reintentos es propia. Los emails de Identity (verificación, recuperación) siguen con textos en código.
 
 ### ADR-046 · Login con Google (OIDC) en el backend <a id="adr-046"></a>
 **Contexto:** la Fase 9 añade «Continuar con Google» y la vinculación de cuentas, manteniendo el modelo de sesión existente (access token JWT + refresh en cookie HttpOnly, [ADR-020](#adr-020)).

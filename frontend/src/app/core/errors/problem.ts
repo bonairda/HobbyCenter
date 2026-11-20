@@ -75,6 +75,7 @@ const KNOWN = new Set([
   'oauth-linked-elsewhere',
   'oauth-already-linked',
   'last-login-method',
+  'channel-required',
 ]);
 
 /** Código corto del error de la API (p.ej. `invalid-credentials`) o `generic`. */

@@ -151,7 +151,8 @@
     "oauth-email-unverified": "Google no ha confirmado el email de esa cuenta.",
     "oauth-linked-elsewhere": "Esa cuenta de Google ya está vinculada a otro usuario.",
     "oauth-already-linked": "Ya tienes otra cuenta de Google vinculada.",
-    "last-login-method": "Crea una contraseña antes de desvincular tu única forma de entrar."
+    "last-login-method": "Crea una contraseña antes de desvincular tu única forma de entrar.",
+    "channel-required": "La bandeja de la app no se puede desactivar."
   },
   "auth": {
     "fields": {
@@ -554,6 +555,32 @@
       },
       "summary": "{{created}} nuevos · {{updated}} actualizados · {{unchanged}} sin cambios · {{failed}} fallidos",
       "invalidJson": "El mapping no es JSON válido."
+    },
+    "notifications": {
+      "title": "Notificaciones",
+      "channels": "Canales",
+      "templates": "Textos",
+      "channelsLead": "Interruptor global de cada canal. Apagado, no se crean entregas para nadie (las preferencias de los usuarios se conservan).",
+      "channel": {
+        "IN_APP": "Bandeja",
+        "EMAIL": "Email",
+        "WEB_PUSH": "Web Push",
+        "MOBILE_PUSH": "Push móvil"
+      },
+      "on": "Activo",
+      "off": "Apagado",
+      "notConfigured": "Sin configurar en el servidor",
+      "stats": "Últimos 7 días: {{list}}",
+      "status": {
+        "PENDING": "pendientes",
+        "SENT": "enviadas",
+        "FAILED": "fallidas",
+        "SKIPPED": "omitidas"
+      },
+      "templatesLead": "Asunto y texto de los emails y avisos push. Marcadores: {actor}, {title}, {reason} y, en el resumen, {count}.",
+      "subject": "Asunto / título",
+      "body": "Texto",
+      "digest": "Resumen por email"
     }
   },
   "profile": {
@@ -1020,5 +1047,14 @@
       "PROPOSAL_PUBLISHED": "Tu propuesta «{{title}}» se ha publicado",
       "PROPOSAL_REJECTED": "Tu propuesta «{{title}}» se ha rechazado"
     }
+  },
+  "unsubscribe": {
+    "title": "Darse de baja",
+    "question": "¿Dejar de recibir por email «{{what}}»?",
+    "confirm": "Sí, no quiero estos emails",
+    "done": "Listo: ya no recibirás por email «{{what}}».",
+    "invalid": "El enlace de baja no es válido.",
+    "settings": "Ver todos los ajustes de notificaciones",
+    "digest": "el resumen de notificaciones"
   }
 }

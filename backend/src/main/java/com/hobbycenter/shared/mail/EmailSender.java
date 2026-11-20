@@ -14,7 +14,14 @@ public interface EmailSender {
 		send(message);
 	}
 
-	record EmailMessage(String to, String subject, String textBody, String htmlBody) {
+	/** @param headers cabeceras adicionales (p.ej. List-Unsubscribe) */
+	record EmailMessage(String to, String subject, String textBody, String htmlBody,
+			java.util.Map<String, String> headers) {
+
+		public EmailMessage(String to, String subject, String textBody, String htmlBody) {
+			this(to, subject, textBody, htmlBody, java.util.Map.of());
+		}
+
 	}
 
 }

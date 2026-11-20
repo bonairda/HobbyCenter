@@ -105,7 +105,7 @@ class DeliveryDispatcher {
 			String actorUsername = actor == null ? null : actor.username();
 			Message message = messages.render(n, actorName, actorUsername, contact.get().language());
 			switch (d.channel()) {
-				case NotificationStore.EMAIL -> sendEmail(d, contact.get(), message);
+				case NotificationStore.EMAIL -> sendEmail(d, contact.get(), message, n.type());
 				case NotificationStore.WEB_PUSH -> sendPush(d, message, NotificationMessages.path(n, actorUsername));
 				default -> deliveries.skipped(d.id(), "Unsupported channel");
 			}
@@ -116,16 +116,19 @@ class DeliveryDispatcher {
 		}
 	}
 
-	private void sendEmail(Delivery d, Contact to, Message m) {
+	/** Email con enlace de baja de este tipo de aviso y cabeceras de baja en un clic (RFC 8058). */
+	private void sendEmail(Delivery d, Contact to, Message m, String type) {
 		boolean en = "en".equals(to.language());
+		String unsubscribeUrl = messages.unsubscribePageUrl(to.id(), type);
 		String footer = (en ? "You get this email because of your notification settings. " : "Recibes este email por tus ajustes de notificaciones. ")
-				+ "<a href=\"" + Html.escape(messages.preferencesUrl()) + "\">"
-				+ (en ? "Change them" : "Cámbialos") + "</a>.";
+				+ "<a href=\"" + Html.escape(messages.preferencesUrl()) + "\">" + (en ? "Change them" : "Cámbialos")
+				+ "</a> · <a href=\"" + Html.escape(unsubscribeUrl) + "\">"
+				+ (en ? "Stop these emails" : "No recibir estos emails") + "</a>.";
 		String text = m.title() + "\n\n" + m.body() + "\n\n" + m.url() + "\n\n"
-				+ (en ? "Notification settings: " : "Ajustes de notificaciones: ") + messages.preferencesUrl();
+				+ (en ? "Stop these emails: " : "No recibir estos emails: ") + unsubscribeUrl;
 		String html = messages.html(m.title(), "<p>" + Html.escape(m.body()) + "</p>", en ? "Open" : "Abrir",
 				m.url(), footer);
-		email.deliver(new EmailMessage(to.email(), m.title(), text, html));
+		email.deliver(new EmailMessage(to.email(), m.title(), text, html, messages.unsubscribeHeaders(to.id(), type)));
 		deliveries.sent(d.id(), clock.instant());
 	}
 

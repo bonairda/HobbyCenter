@@ -198,6 +198,8 @@ Implementadas en `V13__external_notifications_oauth.sql` (Fase 9, [ADR-045](08-r
 **notification_settings** [F9] — PK `user_id`, `digest` (`NONE, DAILY, WEEKLY`; por defecto `NONE`), `last_digest_at`.
 > `notification_preferences` usa ya los canales `IN_APP`, `EMAIL` y `WEB_PUSH`; sin fila vale el valor por defecto del tipo.
 
+**notification_templates** [F9] — Implementado en `V14`. PK `code` (tipo de notificación o `DIGEST`), `title_i18n` (asunto del email / título del push), `body_i18n` (texto), `updated_at`, `updated_by`. Marcadores `{actor}`, `{title}`, `{reason}`, `{count}`. V14 siembra los 9 textos y el menú ADMIN «Notificaciones» (`/admin/notifications`).
+
 ## Community <a id="community"></a>
 
 **communities** [F10] *[A][D]* — `slug` único, `name`, `description`, `hobby_id null`, `visibility` (`PUBLIC, PRIVATE`), `owner_id`, `avatar_file_id`, `member_count int`.

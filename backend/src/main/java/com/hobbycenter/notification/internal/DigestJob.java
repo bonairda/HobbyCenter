@@ -95,20 +95,22 @@ class DigestJob {
 			return messages.render(n, a == null ? null : a.displayName() != null ? a.displayName() : a.username(),
 					a == null ? null : a.username(), contact.language());
 		}).toList();
-		String subject = en ? "You have %d unread notifications on HobbyCenter".formatted(unread.size())
-				: "Tienes %d notificaciones sin leer en HobbyCenter".formatted(unread.size());
+		NotificationMessages.Message head = messages.digest(unread.size(), contact.language());
 		String list = lines.stream()
 			.map(m -> "<li style=\"margin:6px 0\"><a href=\"" + Html.escape(m.url()) + "\">"
 					+ Html.escape(m.title()) + "</a></li>")
-			.collect(Collectors.joining("", "<ul>", "</ul>"));
-		String text = subject + "\n\n" + lines.stream().map(m -> "- " + m.title() + " " + m.url()).collect(Collectors.joining("\n"))
-				+ "\n\n" + messages.preferencesUrl();
+			.collect(Collectors.joining("", "<p>" + Html.escape(head.body()) + "</p><ul>", "</ul>"));
+		String unsubscribeUrl = messages.unsubscribePageUrl(userId, TemplateStore.DIGEST);
+		String text = head.title() + "\n\n" + head.body() + "\n"
+				+ lines.stream().map(m -> "- " + m.title() + " " + m.url()).collect(Collectors.joining("\n"))
+				+ "\n\n" + (en ? "Stop the digest: " : "Dejar de recibir el resumen: ") + unsubscribeUrl;
 		String footer = (en ? "Digest frequency: " : "Frecuencia del resumen: ") + "<a href=\""
 				+ Html.escape(messages.preferencesUrl()) + "\">" + (en ? "notification settings" : "ajustes de notificaciones")
-				+ "</a>.";
-		String inbox = messages.preferencesUrl().replace("/settings/notifications", "/notifications");
-		email.deliver(new EmailMessage(contact.email(), subject, text,
-				messages.html(subject, list, en ? "Open notifications" : "Ver notificaciones", inbox, footer)));
+				+ "</a> · <a href=\"" + Html.escape(unsubscribeUrl) + "\">"
+				+ (en ? "Unsubscribe" : "Darme de baja") + "</a>.";
+		email.deliver(new EmailMessage(contact.email(), head.title(), text,
+				messages.html(head.title(), list, en ? "Open notifications" : "Ver notificaciones", head.url(), footer),
+				messages.unsubscribeHeaders(userId, TemplateStore.DIGEST)));
 		store.digestSent(userId, now);
 		return true;
 	}

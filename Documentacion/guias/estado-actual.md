@@ -39,7 +39,7 @@ Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo e
 - Sin pruebas E2E de navegador automatizadas (Playwright).
 - Textos legales en borrador (revisión legal antes de la beta).
 - `confirm()` / `prompt()` nativos → diálogos de Material.
-- Plantillas de email en código.
+- Emails de Identity (verificación, recuperación) con textos en código; los de notificaciones ya son editables en `/admin/notifications`.
 - Caché, rate limiting, scheduler y jobs de integraciones en memoria (válidos con una sola instancia).
 - Content: reindexar la búsqueda al cambiar atributos `searchable`; facetas; filtros del catálogo en la URL; pantalla de relaciones; avisar al autor de la revisión (Fases 8-9).
 - Files: miniaturas, ficheros huérfanos (también de importaciones fallidas o portadas sustituidas), límite de subidas por usuario.
@@ -48,7 +48,7 @@ Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo e
 - Moderation: acciones sobre el objetivo (ocultar, avisar, suspender) desde el reporte; reportar usuarios desde la UI.
 - Integration: plataformas y clasificaciones por edad no se importan de IGDB; el workflow solo despliega staging (producción a mano o en un workflow futuro).
 - Social: streams SSE de notificaciones en memoria (una sola instancia del backend); filtro de privacidad del feed en memoria.
-- Notification / OAuth: sin probar contra Google ni servicios push reales (solo servidores falsos en los tests); push solo con service worker (producción); textos de email/push en código y sin `List-Unsubscribe`; resumen por email pensado para una instancia; interruptor global de canales sin pantalla.
+- Notification / OAuth: sin probar contra Google ni servicios push reales (solo servidores falsos en los tests); push solo con service worker (producción); resumen por email pensado para una instancia.
 
 ## Entorno local de referencia
 

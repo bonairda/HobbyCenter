@@ -173,9 +173,19 @@ class ExternalNotificationsTests {
 		assertThat(email.subject()).contains("te mencionó");
 		assertThat(email.htmlBody()).contains("/activity/" + activity).contains("/settings/notifications");
 
-		// Desactivar el email de las menciones: ya no se crea la entrega
-		assertThat(send(ana, "PUT", "/api/v1/me/notification-preferences", "[{\"type\":\"MENTION\",\"inApp\":true,\"email\":false}]"))
-			.hasStatusOk();
+		// Baja en un clic desde el email (RFC 8058): cabeceras y enlace con token firmado
+		assertThat(email.headers()).containsEntry("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
+		String header = email.headers().get("List-Unsubscribe");
+		String token = header.substring(header.indexOf("token=") + 6, header.length() - 1);
+		assertThat(email.htmlBody()).contains("/unsubscribe?token=" + token);
+		assertThat(send(null, "POST", "/api/v1/notifications/unsubscribe?token=" + token.substring(0, token.length() - 2) + "xx", null))
+			.hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(send(null, "GET", "/api/v1/notifications/unsubscribe?token=" + token, null)).bodyJson()
+			.extractingPath("$.scope")
+			.isEqualTo("MENTION");
+		assertThat(send(null, "POST", "/api/v1/notifications/unsubscribe?token=" + token, null)).hasStatusOk();
+		assertThat(JsonPath.<List<Boolean>>read(body(ana, "/api/v1/me/notification-preferences"), "$[?(@.type == 'MENTION')].email"))
+			.containsExactly(false);
 		assertThat(send(bob, "POST", "/api/v1/activities/" + activity + "/comments", "{\"body\":\"Otra @" + ana.username() + "\"}"))
 			.hasStatus(HttpStatus.CREATED);
 		await(() -> count("SELECT count(*) FROM notifications WHERE recipient_id = CAST(:u AS uuid) AND type = 'MENTION'", anaId) == 2);
@@ -211,10 +221,64 @@ class ExternalNotificationsTests {
 		EmailMessage digest = mail.sent().stream().filter(m -> m.to().equals(ana.email())).findFirst().orElseThrow();
 		assertThat(digest.subject()).contains("notificaciones sin leer");
 		assertThat(digest.htmlBody()).contains("empezó a seguirte").contains("te mencionó");
+		assertThat(digest.headers()).containsKey("List-Unsubscribe");
 		// Sin novedades no se repite
 		mail.sent().clear();
 		invoke("digestJob", "sendDue");
 		assertThat(mail.sent().stream().filter(m -> m.to().equals(ana.email()))).isEmpty();
+		// La baja del resumen lo desactiva
+		String digestHeader = digest.headers().get("List-Unsubscribe");
+		String digestToken = digestHeader.substring(digestHeader.indexOf("token=") + 6, digestHeader.length() - 1);
+		assertThat(send(null, "POST", "/api/v1/notifications/unsubscribe?token=" + digestToken, null)).bodyJson()
+			.extractingPath("$.scope")
+			.isEqualTo("DIGEST");
+		assertThat(send(ana, "GET", "/api/v1/me/notification-settings", null)).bodyJson()
+			.extractingPath("$.digest")
+			.isEqualTo("NONE");
+
+		// Administración: canales, plantillas y estadísticas
+		LoggedIn admin = auth.admin(jdbc);
+		assertThat(send(admin, "GET", "/api/v1/admin/notification-channels", null)).bodyJson()
+			.extractingPath("$[?(@.code == 'WEB_PUSH')].configured")
+			.asArray()
+			.containsExactly(true);
+		assertThat(send(admin, "PUT", "/api/v1/admin/notification-channels/IN_APP", "{\"enabled\":false}"))
+			.hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+		assertThat(send(ana, "GET", "/api/v1/admin/notification-channels", null)).hasStatus(HttpStatus.FORBIDDEN);
+		assertThat(send(admin, "GET", "/api/v1/admin/notification-stats", null)).bodyJson()
+			.extractingPath("$[?(@.channel == 'EMAIL' && @.status == 'SENT')].count")
+			.asArray()
+			.isNotEmpty();
+		String original = AuthTestSupport.contentOf(send(admin, "GET", "/api/v1/admin/notification-templates", null).getResponse());
+		assertThat(JsonPath.<List<String>>read(original, "$[?(@.code == 'MENTION')].title.es")).containsExactly("{actor} te mencionó en un comentario");
+		assertThat(send(admin, "PUT", "/api/v1/admin/notification-templates/MENTION", "{\"title\":{\"en\":\"x\"},\"body\":{\"es\":\"y\"}}"))
+			.hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(send(admin, "PUT", "/api/v1/admin/notification-templates/MENTION",
+				"{\"title\":{\"es\":\"¡{actor} te ha nombrado!\",\"en\":\"{actor} named you!\"},\"body\":{\"es\":\"Entra a verlo.\"}}"))
+			.hasStatusOk();
+		// El canal EMAIL apagado globalmente no crea entregas; el texto nuevo se usa al volver a encenderlo
+		assertThat(send(admin, "PUT", "/api/v1/admin/notification-channels/EMAIL", "{\"enabled\":false}")).hasStatusOk();
+		assertThat(send(ana, "PUT", "/api/v1/me/notification-preferences", "[{\"type\":\"MENTION\",\"inApp\":true,\"email\":true}]"))
+			.hasStatusOk();
+		long emailsBefore = count("SELECT count(*) FROM notification_deliveries WHERE recipient_id = CAST(:u AS uuid) AND channel = 'EMAIL'", anaId);
+		assertThat(send(bob, "POST", "/api/v1/activities/" + activity + "/comments", "{\"body\":\"Sin email @" + ana.username() + "\"}"))
+			.hasStatus(HttpStatus.CREATED);
+		await(() -> count("SELECT count(*) FROM notifications WHERE recipient_id = CAST(:u AS uuid) AND type = 'MENTION'", anaId) == 3);
+		assertThat(count("SELECT count(*) FROM notification_deliveries WHERE recipient_id = CAST(:u AS uuid) AND channel = 'EMAIL'", anaId))
+			.isEqualTo(emailsBefore);
+		assertThat(send(admin, "PUT", "/api/v1/admin/notification-channels/EMAIL", "{\"enabled\":true}")).hasStatusOk();
+		mail.sent().clear();
+		assertThat(send(bob, "POST", "/api/v1/activities/" + activity + "/comments", "{\"body\":\"Con email @" + ana.username() + "\"}"))
+			.hasStatus(HttpStatus.CREATED);
+		await(() -> count("SELECT count(*) FROM notification_deliveries WHERE recipient_id = CAST(:u AS uuid) AND channel = 'EMAIL'", anaId) == emailsBefore + 1);
+		dispatch();
+		assertThat(mail.sent().stream().filter(m -> m.to().equals(ana.email())).map(EmailMessage::subject))
+			.contains("¡" + bob.username() + " te ha nombrado!");
+		// Se deja el texto como estaba (otros tests lo esperan)
+		assertThat(send(admin, "PUT", "/api/v1/admin/notification-templates/MENTION",
+				"{\"title\":{\"es\":\"{actor} te mencionó en un comentario\",\"en\":\"{actor} mentioned you in a comment\"},"
+						+ "\"body\":{\"es\":\"Abre HobbyCenter para leerlo.\",\"en\":\"Open HobbyCenter to read it.\"}}"))
+			.hasStatusOk();
 	}
 
 	// --- Ayudas ----------------------------------------------------------------------------
@@ -282,6 +346,7 @@ class ExternalNotificationsTests {
 		var request = switch (method) {
 			case "POST" -> mvc.post().uri(uri);
 			case "PUT" -> mvc.put().uri(uri);
+			case "DELETE" -> mvc.delete().uri(uri);
 			default -> mvc.get().uri(uri);
 		};
 		if (who != null) {

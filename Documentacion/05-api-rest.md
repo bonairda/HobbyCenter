@@ -207,6 +207,10 @@ Los usuarios se indican por `username` ([ADR-044](08-registro-decisiones.md#adr-
 | GET | `/notifications/push-config` | 🔓 `{enabled, publicKey}`: clave VAPID para suscribirse (Fase 9) |
 | POST | `/me/devices` · `/me/devices/remove` | Alta (`{endpoint, keys: {p256dh, auth}}`, solo https) y baja de la suscripción Web Push de este navegador |
 | GET/PUT | `/me/notification-settings` | `{digest: NONE/DAILY/WEEKLY}` |
+| GET · POST | `/notifications/unsubscribe?token=` | 🔓 Qué email desactiva el enlace (`{scope}`) · darse de baja (también destino de `List-Unsubscribe-Post`). 400 `invalid-token` |
+| GET · PUT | `/admin/notification-channels` · `/admin/notification-channels/{code}` | Canales con `enabled` y `configured`; activar/apagar (422 `channel-required` para la bandeja) |
+| GET · PUT | `/admin/notification-templates` · `/admin/notification-templates/{code}` | Textos de email y push por tipo (`es` obligatorio; título ≤ 200, texto ≤ 1000) |
+| GET | `/admin/notification-stats` | Entregas de los últimos 7 días por canal y estado |
 
 ## Integration (Fase 7) <a id="integration"></a>
 

@@ -151,7 +151,8 @@
     "oauth-email-unverified": "Google has not verified the email of that account.",
     "oauth-linked-elsewhere": "That Google account is already linked to another user.",
     "oauth-already-linked": "You already have another Google account linked.",
-    "last-login-method": "Set a password before unlinking your only sign-in method."
+    "last-login-method": "Set a password before unlinking your only sign-in method.",
+    "channel-required": "The in-app inbox cannot be disabled."
   },
   "auth": {
     "fields": {
@@ -554,6 +555,32 @@
       },
       "summary": "{{created}} new · {{updated}} updated · {{unchanged}} unchanged · {{failed}} failed",
       "invalidJson": "The mapping is not valid JSON."
+    },
+    "notifications": {
+      "title": "Notifications",
+      "channels": "Channels",
+      "templates": "Texts",
+      "channelsLead": "Global switch for each channel. When off, no deliveries are created for anyone (user preferences are kept).",
+      "channel": {
+        "IN_APP": "Inbox",
+        "EMAIL": "Email",
+        "WEB_PUSH": "Web Push",
+        "MOBILE_PUSH": "Mobile push"
+      },
+      "on": "On",
+      "off": "Off",
+      "notConfigured": "Not configured on the server",
+      "stats": "Last 7 days: {{list}}",
+      "status": {
+        "PENDING": "pending",
+        "SENT": "sent",
+        "FAILED": "failed",
+        "SKIPPED": "skipped"
+      },
+      "templatesLead": "Subject and text of emails and push alerts. Placeholders: {actor}, {title}, {reason} and, in the digest, {count}.",
+      "subject": "Subject / title",
+      "body": "Text",
+      "digest": "Email digest"
     }
   },
   "profile": {
@@ -1020,5 +1047,14 @@
       "PROPOSAL_PUBLISHED": "Your proposal \"{{title}}\" was published",
       "PROPOSAL_REJECTED": "Your proposal \"{{title}}\" was rejected"
     }
+  },
+  "unsubscribe": {
+    "title": "Unsubscribe",
+    "question": "Stop receiving \"{{what}}\" by email?",
+    "confirm": "Yes, stop these emails",
+    "done": "Done: you will no longer get \"{{what}}\" by email.",
+    "invalid": "The unsubscribe link is not valid.",
+    "settings": "See all notification settings",
+    "digest": "the notification digest"
   }
 }

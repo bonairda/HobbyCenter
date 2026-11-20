@@ -32,12 +32,18 @@ Plantilla:
 - Baja de la suscripción con `POST /me/devices/remove` (cuerpo con el endpoint) en lugar de `DELETE /me/devices`.
 - El resumen por email está desactivado por defecto (opt-in).
 
+**Ampliación antes de fusionar (deuda cerrada en la misma fase):**
+- **Textos configurables**: `V14__notification_templates.sql` con los 9 textos (es/en) y marcadores; editor en `/admin/notifications` (pestaña «Textos»), caché en memoria invalidada al guardar.
+- **Baja en un clic**: cabeceras `List-Unsubscribe` y `List-Unsubscribe-Post` (RFC 8058) y enlace en el pie a `/unsubscribe?token=`, que pide confirmación; token HMAC sin caducidad que solo desactiva ese email (o el resumen). `EmailMessage` admite cabeceras.
+- **Administración de canales**: interruptor global (la bandeja no se puede apagar), aviso si el canal no está configurado en el servidor y entregas de los últimos 7 días.
+- Tests: `ExternalNotificationsTests` ampliado (cabeceras y enlace de baja, token manipulado, baja de un tipo y del resumen, permisos, canal apagado sin entregas, texto editado usado en el siguiente email). Verificado en el navegador: el email real en Mailpit lleva las cabeceras; desde su enlace, la página de baja confirmó «Menciones»; `/admin/notifications` muestra canales, estadísticas y textos.
+- Incidencia: el DTO `TemplateView` chocaba con el de plantillas de dashboard en el esquema OpenAPI (el cliente generado mezclaba ambos); renombrado a `NotificationTemplateView` / `NotificationChannelView`.
+
 **Deuda / pendiente para siguientes fases:**
 - No probado contra Google ni contra servicios push reales (no hay credenciales en local; los tests usan servidores falsos). Comprobarlo en staging.
 - El push solo funciona con el service worker (build de producción con HTTPS): en `npm start` el ajuste aparece como no disponible.
-- Textos de email y push en código; sin cabecera `List-Unsubscribe` para darse de baja en un clic.
+- Emails de Identity (verificación y recuperación de contraseña) con textos en código.
 - Entregas y resumen pensados para una instancia (el reparto con `SKIP LOCKED` ya permite varias para las entregas, no para el resumen).
-- Interruptor global de canales sin pantalla de administración (tabla `notification_channels`).
 
 ---
 
