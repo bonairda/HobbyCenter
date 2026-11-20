@@ -10,7 +10,10 @@ enum NotificationType {
 
 	NEW_FOLLOWER(false, true), FRIEND_REQUEST(true, true), FRIEND_ACCEPTED(false, true),
 	ACTIVITY_COMMENT(false, true), ACTIVITY_REACTION(false, false), MENTION(true, true),
-	PROPOSAL_PUBLISHED(true, true), PROPOSAL_REJECTED(true, true);
+	PROPOSAL_PUBLISHED(true, true), PROPOSAL_REJECTED(true, true),
+	// Fase 10 · Comunidad
+	COMMUNITY_REPLY(false, true), COMMUNITY_MENTION(true, true), COMMUNITY_JOIN_REQUEST(true, true),
+	COMMUNITY_JOIN_APPROVED(true, true);
 
 	final boolean emailDefault;
 

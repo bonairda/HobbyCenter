@@ -1,0 +1,108 @@
+package com.hobbycenter.community.internal;
+
+import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+
+/** DTOs de la API de comunidades. */
+final class CommunityDtos {
+
+	private CommunityDtos() {
+	}
+
+	record CommunityUserRef(@Schema(requiredMode = REQUIRED) String username, String displayName, String avatarUrl) {
+	}
+
+	/** @param role / status del visitante (null si no es miembro) */
+	record CommunityMembershipView(@Schema(requiredMode = REQUIRED) String role, @Schema(requiredMode = REQUIRED) String status) {
+	}
+
+	record CommunitySummaryView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String slug,
+			@Schema(requiredMode = REQUIRED) String name, String description, String hobby, String hobbyName,
+			@Schema(requiredMode = REQUIRED) String visibility, @Schema(requiredMode = REQUIRED) int memberCount,
+			CommunityMembershipView membership) {
+	}
+
+	record ForumView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String name,
+			String description, @Schema(requiredMode = REQUIRED) int sortOrder,
+			@Schema(requiredMode = REQUIRED) long topicCount, Instant lastPostAt) {
+	}
+
+	/**
+	 * @param canRead el visitante puede ver foros y topics
+	 * @param canPost puede abrir topics y responder
+	 * @param canModerate es dueño/moderador (o moderación de la plataforma)
+	 * @param isOwner es el dueño
+	 */
+	record CommunityView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String slug,
+			@Schema(requiredMode = REQUIRED) String name, String description, String hobby, String hobbyName,
+			@Schema(requiredMode = REQUIRED) String visibility, @Schema(requiredMode = REQUIRED) int memberCount,
+			@Schema(requiredMode = REQUIRED) CommunityUserRef owner, CommunityMembershipView membership,
+			@Schema(requiredMode = REQUIRED) List<ForumView> forums, @Schema(requiredMode = REQUIRED) boolean canRead,
+			@Schema(requiredMode = REQUIRED) boolean canPost, @Schema(requiredMode = REQUIRED) boolean canModerate,
+			@Schema(requiredMode = REQUIRED) boolean isOwner, @Schema(requiredMode = REQUIRED) Instant createdAt,
+			@Schema(requiredMode = REQUIRED) int version) {
+	}
+
+	record CommunityRequest(String name, String slug, String description, String hobby, String visibility) {
+	}
+
+	record CommunityMemberView(@Schema(requiredMode = REQUIRED) CommunityUserRef user, @Schema(requiredMode = REQUIRED) String role,
+			@Schema(requiredMode = REQUIRED) String status, @Schema(requiredMode = REQUIRED) Instant joinedAt) {
+	}
+
+	/** @param role MEMBER o MODERATOR (solo el dueño); status ACTIVE (aprobar/readmitir) o BANNED */
+	record MemberUpdateRequest(String role, String status) {
+	}
+
+	record ForumRequest(String name, String description, Integer sortOrder) {
+	}
+
+	record TopicSummaryView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String title,
+			@Schema(requiredMode = REQUIRED) CommunityUserRef author, @Schema(requiredMode = REQUIRED) boolean pinned,
+			@Schema(requiredMode = REQUIRED) boolean locked, @Schema(requiredMode = REQUIRED) int replies,
+			@Schema(requiredMode = REQUIRED) Instant lastPostAt, @Schema(requiredMode = REQUIRED) Instant createdAt) {
+	}
+
+	record ForumPageView(@Schema(requiredMode = REQUIRED) ForumView forum,
+			@Schema(requiredMode = REQUIRED) CommunitySummaryView community,
+			@Schema(requiredMode = REQUIRED) List<TopicSummaryView> topics, @Schema(requiredMode = REQUIRED) int page,
+			@Schema(requiredMode = REQUIRED) long total, @Schema(requiredMode = REQUIRED) boolean canPost) {
+	}
+
+	/**
+	 * @param hidden el autor y el visitante tienen un bloqueo: no se muestra el texto
+	 * @param deleted borrado (sin texto)
+	 */
+	record CommunityPostView(@Schema(requiredMode = REQUIRED) UUID id, CommunityUserRef author, String body, UUID replyToId,
+			String replyToAuthor, @Schema(requiredMode = REQUIRED) Instant createdAt, Instant editedAt,
+			@Schema(requiredMode = REQUIRED) boolean deleted, @Schema(requiredMode = REQUIRED) boolean hidden,
+			@Schema(requiredMode = REQUIRED) boolean canEdit, @Schema(requiredMode = REQUIRED) boolean canDelete) {
+	}
+
+	record TopicView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String title,
+			@Schema(requiredMode = REQUIRED) CommunityUserRef author, @Schema(requiredMode = REQUIRED) boolean pinned,
+			@Schema(requiredMode = REQUIRED) boolean locked, @Schema(requiredMode = REQUIRED) ForumView forum,
+			@Schema(requiredMode = REQUIRED) CommunitySummaryView community,
+			@Schema(requiredMode = REQUIRED) List<CommunityPostView> posts, @Schema(requiredMode = REQUIRED) int page,
+			@Schema(requiredMode = REQUIRED) int totalPages, @Schema(requiredMode = REQUIRED) boolean canReply,
+			@Schema(requiredMode = REQUIRED) boolean canModerate, @Schema(requiredMode = REQUIRED) boolean canEditTitle) {
+	}
+
+	record TopicRequest(String title, String body) {
+	}
+
+	record TopicUpdateRequest(String title, Boolean pinned, Boolean locked) {
+	}
+
+	record PostRequest(String body, UUID replyToId) {
+	}
+
+	record CreatedTopicView(@Schema(requiredMode = REQUIRED) UUID id) {
+	}
+
+}

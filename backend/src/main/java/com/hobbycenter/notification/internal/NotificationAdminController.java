@@ -36,9 +36,10 @@ import jakarta.validation.constraints.NotNull;
 @RequestMapping("/api/v1")
 class NotificationAdminController {
 
-	private static final List<String> SCOPES = List.of("NEW_FOLLOWER", "FRIEND_REQUEST", "FRIEND_ACCEPTED",
-			"ACTIVITY_COMMENT", "ACTIVITY_REACTION", "MENTION", "PROPOSAL_PUBLISHED", "PROPOSAL_REJECTED",
-			TemplateStore.DIGEST);
+	/** Ámbitos de baja: cada tipo de notificación y el resumen. */
+	private static final List<String> SCOPES = java.util.stream.Stream
+		.concat(java.util.Arrays.stream(NotificationType.values()).map(Enum::name), java.util.stream.Stream.of(TemplateStore.DIGEST))
+		.toList();
 
 	private final JdbcClient jdbc;
 

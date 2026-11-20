@@ -3,6 +3,7 @@
 
 import { ActivityItemRef } from '../models/activity-item-ref';
 import { ActivityListRef } from '../models/activity-list-ref';
+import { ActivityTopicRef } from '../models/activity-topic-ref';
 import { UserRef } from '../models/user-ref';
 export interface ActivityView {
   actor: UserRef;
@@ -17,6 +18,7 @@ export interface ActivityView {
 [key: string]: number;
 };
   statusLabel?: string;
+  topic?: ActivityTopicRef;
   user?: UserRef;
   verb: string;
 }

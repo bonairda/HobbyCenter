@@ -202,11 +202,15 @@ Implementadas en `V13__external_notifications_oauth.sql` (Fase 9, [ADR-045](08-r
 
 ## Community <a id="community"></a>
 
-**communities** [F10] *[A][D]* — `slug` único, `name`, `description`, `hobby_id null`, `visibility` (`PUBLIC, PRIVATE`), `owner_id`, `avatar_file_id`, `member_count int`.
+Implementado en `V15__community.sql` (Fase 10, [ADR-047](08-registro-decisiones.md#adr-047)). Usuarios y hobby sin FK.
+
+**communities** [F10] *[A][D][V]* — `slug` único entre las no borradas, `name`, `description`, `hobby_id null`, `visibility` (`PUBLIC, PRIVATE`), `owner_id`, `avatar_file_id`, `member_count int` (miembros activos).
 **community_members** [F10] — PK (`community_id`, `user_id`), `role` (`OWNER, MODERATOR, MEMBER`), `status` (`ACTIVE, PENDING, BANNED`), `joined_at`.
 **forums** [F10] *[A]* — `community_id FK`, `name`, `description`, `sort_order`.
-**topics** [F10] *[A][D]* — `forum_id FK`, `author_id`, `title`, `pinned bool`, `locked bool`, `post_count int`, `last_post_at`.
-**posts** [F10] *[A][D][V]* — `topic_id FK`, `author_id`, `body text`, `reply_to_id null`, `edited_at`.
+**topics** [F10] *[A][D]* — `forum_id FK`, `community_id` (para consultas), `author_id`, `title`, `pinned bool`, `locked bool`, `post_count int`, `last_post_at`.
+**posts** [F10] *[A][D][V]* — `topic_id FK`, `author_id`, `body text` (1–10000), `reply_to_id null`, `edited_at`, `deleted_at` (borrado lógico: se muestra el hueco).
+
+> V15 añade las features `community.create` (BOOLEAN) y `community.max_owned` (LIMIT, FREE = 3); activa el módulo `COMMUNITY` (y lo habilita en Videojuegos); siembra los textos `COMMUNITY_REPLY`, `COMMUNITY_MENTION`, `COMMUNITY_JOIN_REQUEST` y `COMMUNITY_JOIN_APPROVED` (marcador nuevo `{community}`); y el menú MAIN «Comunidades» (`/communities`) y HOBBY «Comunidad» (`/h/:hobby/community`, módulo `COMMUNITY`). `reports.target_type` admite `POST` y `activities` el verbo `POSTED_TOPIC` (objeto `TOPIC`).
 
 > **Eliminada** respecto a v3: `comments` (genérica) — cubierta por `posts` y `activity_comments` ([01 · I4](01-revision-documento-v3.md)).
 

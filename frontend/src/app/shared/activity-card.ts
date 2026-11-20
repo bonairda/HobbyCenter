@@ -68,6 +68,11 @@ export const REACTIONS: { code: string; emoji: string }[] = [
             @if (a.user) {
               <a class="who" [routerLink]="['/u', a.user.username]">{{ a.user.displayName || a.user.username }}</a>
             }
+            @if (a.topic) {
+              <a class="who" [routerLink]="['/c', a.topic.communitySlug, 't', a.topic.id]">«{{ a.topic.title }}»</a>
+              {{ t('activity.inCommunity') }}
+              <a class="who" [routerLink]="['/c', a.topic.communitySlug]">{{ a.topic.communityName }}</a>
+            }
             @if (a.list) {
               <a class="who" [routerLink]="['/lists', a.list.id]">«{{ a.list.name }}»</a>
             }

@@ -289,6 +289,19 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 **Alternativas descartadas:** `spring-security-oauth2-client` con sesión de servidor (la API es sin estado y la sesión es propia); flujo implícito o tokens en el frontend (peor seguridad).
 **Consecuencias:** un solo modelo de sesión para todos los métodos de entrada; añadir otro proveedor OIDC es configuración más su correspondencia de claims.
 
+### ADR-047 · Comunidades: permisos, roles, moderación y relación con otros módulos <a id="adr-047"></a>
+**Contexto:** la Fase 10 añade comunidades (ligadas a un hobby o libres) con foros, topics y posts, que deben convivir con la moderación de plataforma, las notificaciones, la actividad y el RGPD sin crear ciclos entre módulos.
+**Decisión:**
+- **Lectura**: una comunidad pública la lee cualquiera (también sin sesión); una privada solo sus miembros activos (los demás ven la ficha, no los foros). **Escritura**: solo miembros `ACTIVE`; en un topic bloqueado solo escriben los moderadores (422 `topic-locked`).
+- **Alta**: unirse a una pública es inmediato; a una privada crea una solicitud `PENDING` que aprueban los moderadores (aviso a ellos y al solicitante). Un `BANNED` no puede volver a unirse (403 `community-banned`).
+- **Roles**: `OWNER` (uno, no puede abandonarla: 422 `owner-cannot-leave`; edita y borra la comunidad, nombra moderadores), `MODERATOR` (aprueba, expulsa, banea miembros —no a otros moderadores—, fija, bloquea y borra topics y posts, gestiona foros), `MEMBER`. Los moderadores de plataforma (`moderation.report.manage`) moderan cualquier comunidad. Nadie modera al propietario (422 `cannot-moderate-owner`).
+- **Crear comunidades** por entitlements: `community.create` y `community.max_owned` (FREE: 3). Una comunidad de hobby exige el módulo `COMMUNITY` activo en ese hobby. Cada comunidad nace con el foro «General»; un foro solo se borra vacío (422 `forum-not-empty`).
+- **Posts**: el primero de un topic es su mensaje inicial; las respuestas pueden citar otro post (`reply_to_id`). Borrar un post lo marca como eliminado (se mantiene el hueco para no romper el hilo); borrar el post inicial borra el topic. Los posts de usuarios bloqueados se ocultan. Paginación de 20 posts; la vista del topic abre en la última página.
+- **Integración** por eventos y APIs del módulo `community` (que solo depende de Identity, Configuration y Entitlements): Notification avisa de respuestas al autor del topic y al citado, menciones `@usuario`, solicitudes y aprobaciones (`COMMUNITY_*`, textos editables); Social genera la actividad `POSTED_TOPIC` solo en comunidades públicas y la oculta si el topic deja de ser visible; Moderation admite reportes de tipo `POST` (con enlace al post en administración) usando `CommunityCatalog`.
+- **RGPD**: la exportación incluye membresías, topics y posts. Al anonimizar: sus posts pasan a «[eliminado]», sus topics sin respuestas se borran, la propiedad pasa al moderador más antiguo (o al miembro más antiguo; sin nadie, la comunidad se borra) y se eliminan sus membresías.
+**Alternativas descartadas:** permisos de comunidad como permisos RBAC de plataforma (no son globales, dependen de la membresía); borrado físico de posts (rompe citas y paginación); topics privados por foro (complejidad sin necesidad en v1).
+**Consecuencias:** el módulo es autónomo y otros lo consumen por eventos; la lógica de permisos está centralizada en un único cálculo de acceso por comunidad.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

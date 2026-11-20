@@ -13,5 +13,6 @@ export interface ReportView {
   targetId: string;
   targetLabel?: string;
   targetParentId?: string;
+  targetPath?: string;
   targetType: string;
 }

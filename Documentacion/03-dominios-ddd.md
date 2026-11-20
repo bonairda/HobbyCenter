@@ -155,7 +155,11 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 **Paquete:** `community` · **Fase:** 10
 
 - **Agregados:** `Community` (opcionalmente ligada a un hobby, pública/privada), `CommunityMember` (rol `OWNER/MODERATOR/MEMBER`), `Forum`, `Topic`, `Post`.
-- **Invariantes:** solo miembros escriben en comunidades privadas; un topic bloqueado no admite posts.
+- **Invariantes:** solo miembros activos escriben (y en las privadas, solo ellos leen); un topic bloqueado solo admite posts de moderadores; un único propietario, que no puede abandonarla; un baneado no puede volver a unirse; un foro solo se borra vacío.
+- **Implementado (Fase 10, [ADR-047](08-registro-decisiones.md#adr-047)):** búsqueda y alta (por entitlements `community.create` / `community.max_owned`), membresía con solicitudes en las privadas, roles y moderación (fijar, bloquear, expulsar, banear), foros, topics paginados y posts con cita, mención, edición y borrado lógico.
+- **API pública:** `CommunityCatalog` (post y topics visibles para otros módulos) y eventos `TopicCreated`, `PostReplied`, `UserMentionedInPost`, `JoinRequested`, `JoinApproved`.
+- **Datos personales:** exporta membresías, topics y posts; al anonimizar borra el contenido de sus posts y traspasa la propiedad.
+- **Depende de:** Identity (`UserDirectory`, `SocialGraph`), Configuration (hobbies y módulos) y Entitlements. Notification, Social y Moderation dependen de él.
 
 ## News <a id="news"></a>
 **Paquete:** `news` · **Fase:** 11

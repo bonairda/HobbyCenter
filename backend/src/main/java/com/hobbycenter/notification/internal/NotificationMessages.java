@@ -37,7 +37,8 @@ class NotificationMessages {
 		boolean en = "en".equals(language);
 		Map<String, String> values = Map.of("actor", actorName != null ? actorName : en ? "Someone" : "Alguien",
 				"title", String.valueOf(n.payload().getOrDefault("title", "")), "reason",
-				n.payload().get("reason") instanceof String r && !r.isBlank() ? r : "—");
+				n.payload().get("reason") instanceof String r && !r.isBlank() ? r : "—", "community",
+				String.valueOf(n.payload().getOrDefault("communityName", "")));
 		String url = props.frontendUrl() + path(n, actorUsername);
 		return templates.find(n.type())
 			.map(t -> new Message(t.title(language, values), t.body(language, values), url))
@@ -79,6 +80,10 @@ class NotificationMessages {
 			case "PROPOSAL_PUBLISHED" -> p.get("hobby") != null ? "/h/" + p.get("hobby") + "/items/" + p.get("itemId")
 					: "/proposals";
 			case "PROPOSAL_REJECTED" -> "/proposals";
+			case "COMMUNITY_REPLY", "COMMUNITY_MENTION" -> "/c/" + p.get("communitySlug") + "/t/" + p.get("topicId")
+					+ (p.get("postId") != null ? "#post-" + p.get("postId") : "");
+			case "COMMUNITY_JOIN_REQUEST" -> "/c/" + p.get("communitySlug") + "/members";
+			case "COMMUNITY_JOIN_APPROVED" -> "/c/" + p.get("communitySlug");
 			default -> actorUsername != null ? "/u/" + actorUsername : "/notifications";
 		};
 	}

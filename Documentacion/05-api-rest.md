@@ -212,6 +212,28 @@ Los usuarios se indican por `username` ([ADR-044](08-registro-decisiones.md#adr-
 | GET · PUT | `/admin/notification-templates` · `/admin/notification-templates/{code}` | Textos de email y push por tipo (`es` obligatorio; título ≤ 200, texto ≤ 1000) |
 | GET | `/admin/notification-stats` | Entregas de los últimos 7 días por canal y estado |
 
+## Community (Fase 10) <a id="community"></a>
+
+Permisos según [ADR-047](08-registro-decisiones.md#adr-047). Las lecturas de comunidades públicas no exigen sesión (🔓 opcional); las privadas devuelven 403 `private-content` a quien no es miembro activo. Escribir sin ser miembro → 403 `community-members-only` (o `community-banned`).
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/communities?hobby=&q=&page=&size=` | 🔓 Búsqueda (públicas y privadas, sin su contenido) con `membership` del visitante |
+| GET | `/me/communities` | Comunidades del usuario (activas y pendientes) |
+| POST | `/communities` | `{name, description, visibility, hobby}` → 201 `CommunityView`; exige `community.create` y respeta `community.max_owned`; 422 `module-disabled` si el hobby no tiene comunidades |
+| GET · PATCH · DELETE | `/communities/{slug}` | 🔓 Ficha con foros y `canRead/canPost/canModerate/isOwner` · editar (propietario, `If-Match`) · borrar (propietario) |
+| POST · DELETE | `/communities/{slug}/membership` | Unirse (pública: activo; privada: `PENDING` y aviso a moderadores) · abandonar (422 `owner-cannot-leave`) |
+| GET | `/communities/{slug}/members?status=` | 🔓 Miembros activos; `PENDING` y `BANNED` solo para moderadores |
+| PUT · DELETE | `/communities/{slug}/members/{username}` | `{role?: MEMBER/MODERATOR, status?: ACTIVE/BANNED}` (rol: solo el propietario; aprobar una solicitud avisa al usuario) · expulsar o rechazar. 422 `cannot-moderate-owner` |
+| POST | `/communities/{slug}/forums` | Crear foro (moderadores) |
+| PATCH · DELETE | `/forums/{id}` | Editar · borrar (422 `forum-not-empty`) |
+| GET · POST | `/forums/{id}/topics?page=&size=` | 🔓 Topics (fijados primero, luego por último post) · abrir `{title, body}` → 201 `{id}` |
+| GET | `/topics/{id}?page=` | 🔓 Topic con 20 posts por página (sin `page`, la última); `canReply`, `canModerate`, `canEditTitle` |
+| PATCH · DELETE | `/topics/{id}` | `{title?, pinned?, locked?}` (fijar y bloquear: moderadores) · borrar (autor o moderadores) |
+| POST | `/topics/{id}/posts` | Responder `{body, replyToId?}` → 201 `{id}`; 422 `topic-locked`; menciones `@usuario` |
+| PATCH · DELETE | `/posts/{id}` | Editar (autor) · borrar (autor o moderadores; borrado lógico; el inicial borra el topic) |
+| POST | `/reports` | Admite `targetType` `POST`; en `/admin/reports` cada reporte trae `targetPath` (enlace al post) |
+
 ## Integration (Fase 7) <a id="integration"></a>
 
 | Método | Ruta | Descripción |
@@ -229,7 +251,6 @@ Los usuarios se indican por `username` ([ADR-044](08-registro-decisiones.md#adr-
 
 | Fase | Recursos |
 |---|---|
-| Community (10) | `/communities`, `/communities/{slug}/members`, `/communities/{slug}/forums`, `/forums/{id}/topics`, `/topics/{id}/posts` |
 | News (11) | `/news?hobby=`, `/admin/news-sources` |
 | Engagement (12) | `/items/{id}/reviews`, `/me/reviews`, `/me/achievements`, `/users/{username}/stats` |
 | Premium (14) | `/plans`, `/me/subscription`, `/me/subscription/checkout`, `/webhooks/billing` |

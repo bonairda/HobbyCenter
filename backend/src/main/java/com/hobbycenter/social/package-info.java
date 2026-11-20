@@ -3,7 +3,7 @@
  * feed de seguidos y amigos, comentarios, reacciones y menciones (ver
  * Documentacion/03-dominios-ddd.md#social y ADR-044). El grafo social (seguir,
  * amistad, bloqueo) vive en Identity. Depende de Identity, Collection (eventos),
- * Content y Configuration. API pública: eventos de {@link com.hobbycenter.social.SocialEvents}.
+ * Content, Configuration y Community (topics nuevos de comunidades públicas). API pública: eventos de {@link com.hobbycenter.social.SocialEvents}.
  */
 @ApplicationModule(displayName = "Social")
 package com.hobbycenter.social;

@@ -105,8 +105,10 @@ Email transaccional y de resumen, Web Push (VAPID), `notification_deliveries` co
 
 **Aceptación:** un aviso llega por email y push según las preferencias del usuario, con reintentos si el proveedor falla; un usuario entra con Google (cuenta nueva o existente) y vincula o desvincula Google desde su cuenta.
 
-## Fase 10 · Comunidad
+## Fase 10 · Comunidad ✅
 Comunidades (por hobby o libres), miembros y roles, foros, topics, posts, moderación de comunidad.
+
+**Aceptación:** un usuario crea una comunidad, otro se une y responde en un topic citando y mencionando, y el autor recibe los avisos; un topic de una comunidad pública aparece en el feed; en una privada solo leen los miembros y las solicitudes se aprueban; un moderador fija, bloquea, expulsa y banea; un post se puede reportar.
 
 ## Fase 11 · Noticias
 Fuentes RSS/API por hobby, importación programada, deduplicación, relación con items, widget de noticias.

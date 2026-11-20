@@ -1,0 +1,967 @@
+package com.hobbycenter.community.internal;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.text.Normalizer;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.hobbycenter.community.CommunityEvents.JoinApproved;
+import com.hobbycenter.community.CommunityEvents.JoinRequested;
+import com.hobbycenter.community.CommunityEvents.PostReplied;
+import com.hobbycenter.community.CommunityEvents.TopicCreated;
+import com.hobbycenter.community.CommunityEvents.UserMentionedInPost;
+import com.hobbycenter.community.internal.CommunityDtos.CommunityMemberView;
+import com.hobbycenter.community.internal.CommunityDtos.CommunityMembershipView;
+import com.hobbycenter.community.internal.CommunityDtos.CommunityPostView;
+import com.hobbycenter.community.internal.CommunityDtos.CommunityRequest;
+import com.hobbycenter.community.internal.CommunityDtos.CommunitySummaryView;
+import com.hobbycenter.community.internal.CommunityDtos.CommunityUserRef;
+import com.hobbycenter.community.internal.CommunityDtos.CommunityView;
+import com.hobbycenter.community.internal.CommunityDtos.ForumPageView;
+import com.hobbycenter.community.internal.CommunityDtos.ForumRequest;
+import com.hobbycenter.community.internal.CommunityDtos.ForumView;
+import com.hobbycenter.community.internal.CommunityDtos.MemberUpdateRequest;
+import com.hobbycenter.community.internal.CommunityDtos.TopicSummaryView;
+import com.hobbycenter.community.internal.CommunityDtos.TopicUpdateRequest;
+import com.hobbycenter.community.internal.CommunityDtos.TopicView;
+import com.hobbycenter.configuration.HobbyCatalog;
+import com.hobbycenter.configuration.HobbyCatalog.HobbySummary;
+import com.hobbycenter.entitlements.EntitlementService;
+import com.hobbycenter.identity.SocialGraph;
+import com.hobbycenter.identity.UserDirectory;
+import com.hobbycenter.identity.UserDirectory.PublicUser;
+import com.hobbycenter.shared.Ids;
+import com.hobbycenter.shared.i18n.I18n;
+import com.hobbycenter.shared.security.CurrentUser;
+import com.hobbycenter.shared.web.ApiException;
+import com.hobbycenter.shared.web.PageResponse;
+
+/**
+ * Comunidades, membresía, foros, topics y posts (ADR-047).
+ *
+ * <p>Permisos: una comunidad pública la lee cualquiera; una privada, sus miembros activos.
+ * Escribir (topics y respuestas) exige ser miembro activo; en un topic cerrado solo
+ * responde quien modera. Moderan el dueño y los moderadores de la comunidad, y la
+ * moderación de la plataforma ({@code moderation.report.manage}). Los expulsados no pueden
+ * volver a entrar ni escribir.
+ */
+@Service
+@Transactional
+class CommunityService {
+
+	static final String PLATFORM_MODERATE = "moderation.report.manage";
+
+	static final String CREATE = "community.create";
+
+	static final String MAX_OWNED = "community.max_owned";
+
+	static final String MODULE = "COMMUNITY";
+
+	static final int POSTS_PER_PAGE = 20;
+
+	private static final Pattern MENTION = Pattern.compile("(?<![A-Za-z0-9_.])@([A-Za-z0-9_.]{3,30})");
+
+	private final JdbcClient jdbc;
+
+	private final UserDirectory users;
+
+	private final SocialGraph graph;
+
+	private final HobbyCatalog hobbies;
+
+	private final EntitlementService entitlements;
+
+	private final ApplicationEventPublisher events;
+
+	private final Clock clock;
+
+	CommunityService(JdbcClient jdbc, UserDirectory users, SocialGraph graph, HobbyCatalog hobbies,
+			EntitlementService entitlements, ApplicationEventPublisher events, Clock clock) {
+		this.jdbc = jdbc;
+		this.users = users;
+		this.graph = graph;
+		this.hobbies = hobbies;
+		this.entitlements = entitlements;
+		this.events = events;
+		this.clock = clock;
+	}
+
+	// --- Modelo interno -----------------------------------------------------------------------
+
+	record Community(UUID id, String slug, String name, String description, UUID hobbyId, String visibility,
+			UUID ownerId, int memberCount, Instant createdAt, int version) {
+
+		boolean isPublic() {
+			return "PUBLIC".equals(visibility);
+		}
+
+	}
+
+	record Member(String role, String status) {
+
+		boolean active() {
+			return "ACTIVE".equals(status);
+		}
+
+		boolean moderator() {
+			return active() && ("OWNER".equals(role) || "MODERATOR".equals(role));
+		}
+
+	}
+
+	record Topic(UUID id, UUID forumId, UUID communityId, UUID authorId, String title, boolean pinned, boolean locked,
+			int postCount, Instant lastPostAt, Instant createdAt) {
+	}
+
+	record Post(UUID id, UUID topicId, UUID authorId, String body, UUID replyToId, Instant editedAt, Instant createdAt,
+			Instant deletedAt) {
+	}
+
+	/** Permisos del visitante en una comunidad. */
+	record Access(Community community, Member member, boolean platformModerator) {
+
+		boolean canRead() {
+			return community.isPublic() || (member != null && member.active()) || platformModerator;
+		}
+
+		boolean canPost() {
+			return member != null && member.active();
+		}
+
+		boolean canModerate() {
+			return (member != null && member.moderator()) || platformModerator;
+		}
+
+		boolean owner() {
+			return member != null && member.active() && "OWNER".equals(member.role());
+		}
+
+	}
+
+	// --- Comunidades -------------------------------------------------------------------------
+
+	@Transactional(readOnly = true)
+	PageResponse<CommunitySummaryView> search(String hobby, String q, int page, int size) {
+		int p = Math.max(0, page);
+		int s = Math.clamp(size, 1, 50);
+		UUID hobbyId = hobby == null || hobby.isBlank() ? null
+				: hobbies.activeHobby(hobby).map(HobbySummary::id).orElse(new UUID(0L, 0L));
+		String like = q == null || q.isBlank() ? null : "%" + q.trim().toLowerCase(Locale.ROOT) + "%";
+		String where = " WHERE deleted_at IS NULL" + (hobbyId != null ? " AND hobby_id = :hobby" : "")
+				+ (like != null ? " AND (lower(name) LIKE :q OR lower(coalesce(description, '')) LIKE :q)" : "");
+		var countQuery = jdbc.sql("SELECT count(*) FROM communities" + where);
+		var listQuery = jdbc.sql("SELECT * FROM communities" + where
+				+ " ORDER BY member_count DESC, created_at DESC LIMIT :limit OFFSET :offset");
+		if (hobbyId != null) {
+			countQuery = countQuery.param("hobby", hobbyId);
+			listQuery = listQuery.param("hobby", hobbyId);
+		}
+		if (like != null) {
+			countQuery = countQuery.param("q", like);
+			listQuery = listQuery.param("q", like);
+		}
+		long total = countQuery.query(Long.class).single();
+		List<Community> rows = listQuery.param("limit", s).param("offset", p * s).query(this::mapCommunity).list();
+		return new PageResponse<>(summaries(rows), p, s, total, (int) Math.ceil((double) total / s));
+	}
+
+	@Transactional(readOnly = true)
+	List<CommunitySummaryView> mine(UUID userId) {
+		List<Community> rows = jdbc.sql("""
+				SELECT c.* FROM communities c JOIN community_members m ON m.community_id = c.id
+				WHERE m.user_id = :u AND m.status IN ('ACTIVE', 'PENDING') AND c.deleted_at IS NULL
+				ORDER BY c.name
+				""").param("u", userId).query(this::mapCommunity).list();
+		return summaries(rows);
+	}
+
+	CommunityView create(UUID userId, CommunityRequest r) {
+		entitlements.require(userId, CREATE);
+		long owned = jdbc.sql("SELECT count(*) FROM communities WHERE owner_id = :u AND deleted_at IS NULL")
+			.param("u", userId)
+			.query(Long.class)
+			.single();
+		entitlements.requireBelowLimit(userId, MAX_OWNED, owned);
+		String name = required(r.name(), "name", 80);
+		String description = optional(r.description(), "description", 2000);
+		String visibility = visibility(r.visibility());
+		UUID hobbyId = null;
+		if (r.hobby() != null && !r.hobby().isBlank()) {
+			HobbySummary hobby = hobbies.activeHobby(r.hobby()).orElseThrow(() -> ApiException.notFound("Hobby"));
+			if (!hobby.moduleEnabled(MODULE)) {
+				throw ApiException.unprocessable("module-disabled", "Communities are not enabled for this hobby");
+			}
+			hobbyId = hobby.id();
+		}
+		String slug = uniqueSlug(r.slug() != null && !r.slug().isBlank() ? r.slug() : name);
+		UUID id = Ids.newId();
+		Instant now = clock.instant();
+		jdbc.sql("""
+				INSERT INTO communities (id, slug, name, description, hobby_id, visibility, owner_id, member_count,
+				  created_at, updated_at, created_by, updated_by)
+				VALUES (:id, :slug, :name, :desc, :hobby, :vis, :u, 1, :now, :now, :u, :u)
+				""")
+			.param("id", id)
+			.param("slug", slug)
+			.param("name", name)
+			.param("desc", description)
+			.param("hobby", hobbyId)
+			.param("vis", visibility)
+			.param("u", userId)
+			.param("now", Timestamp.from(now))
+			.update();
+		jdbc.sql("INSERT INTO community_members (community_id, user_id, role, status, joined_at) VALUES (:c, :u, 'OWNER', 'ACTIVE', :now)")
+			.param("c", id)
+			.param("u", userId)
+			.param("now", Timestamp.from(now))
+			.update();
+		insertForum(id, "General", null, 0, userId);
+		return view(slug, userId);
+	}
+
+	@Transactional(readOnly = true)
+	CommunityView view(String slug, UUID viewer) {
+		Access access = access(community(slug), viewer);
+		Community c = access.community();
+		List<ForumView> forums = access.canRead() ? forums(c.id()) : List.of();
+		PublicUser owner = users.byId(c.ownerId()).orElse(null);
+		Optional<HobbySummary> hobby = hobby(c.hobbyId());
+		return new CommunityView(c.id(), c.slug(), c.name(), c.description(), hobby.map(HobbySummary::slug).orElse(null),
+				hobby.map(h -> I18n.resolve(h.name())).orElse(null), c.visibility(), c.memberCount(), userRef(owner),
+				membership(access.member()), forums, access.canRead(), access.canPost(), access.canModerate(),
+				access.owner(), c.createdAt(), c.version());
+	}
+
+	CommunityView update(String slug, UUID viewer, CommunityRequest r, Integer expectedVersion) {
+		Access access = access(community(slug), viewer);
+		if (!access.owner() && !access.platformModerator()) {
+			throw ApiException.forbidden("forbidden", "Only the owner can edit the community");
+		}
+		Community c = access.community();
+		if (expectedVersion != null && expectedVersion != c.version()) {
+			throw ApiException.conflict("version-conflict", "The resource was modified by someone else");
+		}
+		jdbc.sql("""
+				UPDATE communities SET name = :name, description = :desc, visibility = :vis, updated_at = :now,
+				  updated_by = :u, version = version + 1 WHERE id = :id
+				""")
+			.param("name", r.name() == null ? c.name() : required(r.name(), "name", 80))
+			.param("desc", r.description() == null ? c.description() : optional(r.description(), "description", 2000))
+			.param("vis", r.visibility() == null ? c.visibility() : visibility(r.visibility()))
+			.param("now", Timestamp.from(clock.instant()))
+			.param("u", viewer)
+			.param("id", c.id())
+			.update();
+		return view(slug, viewer);
+	}
+
+	void delete(String slug, UUID viewer) {
+		Access access = access(community(slug), viewer);
+		if (!access.owner() && !access.platformModerator()) {
+			throw ApiException.forbidden("forbidden", "Only the owner can delete the community");
+		}
+		jdbc.sql("UPDATE communities SET deleted_at = :now WHERE id = :id")
+			.param("now", Timestamp.from(clock.instant()))
+			.param("id", access.community().id())
+			.update();
+	}
+
+	// --- Membresía -------------------------------------------------------------------------
+
+	/** Pública: entra al momento; privada: queda pendiente de aprobación. */
+	CommunityMembershipView join(String slug, UUID userId) {
+		Community c = community(slug);
+		Member current = member(c.id(), userId);
+		if (current != null) {
+			if ("BANNED".equals(current.status())) {
+				throw ApiException.forbidden("community-banned", "You were banned from this community");
+			}
+			return membership(current);
+		}
+		String status = c.isPublic() ? "ACTIVE" : "PENDING";
+		jdbc.sql("INSERT INTO community_members (community_id, user_id, role, status, joined_at) VALUES (:c, :u, 'MEMBER', :s, :now)")
+			.param("c", c.id())
+			.param("u", userId)
+			.param("s", status)
+			.param("now", Timestamp.from(clock.instant()))
+			.update();
+		recount(c.id());
+		if (!c.isPublic()) {
+			events.publishEvent(new JoinRequested(c.id(), c.slug(), c.name(), userId, moderatorIds(c.id())));
+		}
+		return new CommunityMembershipView("MEMBER", status);
+	}
+
+	void leave(String slug, UUID userId) {
+		Community c = community(slug);
+		Member m = member(c.id(), userId);
+		if (m == null || "BANNED".equals(m.status())) {
+			return;
+		}
+		if ("OWNER".equals(m.role())) {
+			throw ApiException.unprocessable("owner-cannot-leave", "The owner cannot leave the community");
+		}
+		jdbc.sql("DELETE FROM community_members WHERE community_id = :c AND user_id = :u")
+			.param("c", c.id())
+			.param("u", userId)
+			.update();
+		recount(c.id());
+	}
+
+	/** Miembros por estado: ACTIVE si se puede leer; PENDING y BANNED solo quien modera. */
+	@Transactional(readOnly = true)
+	List<CommunityMemberView> members(String slug, UUID viewer, String status) {
+		Access access = access(community(slug), viewer);
+		String st = status == null || status.isBlank() ? "ACTIVE" : status;
+		if (!List.of("ACTIVE", "PENDING", "BANNED").contains(st)) {
+			throw ApiException.badRequest("validation", "status: ACTIVE, PENDING or BANNED");
+		}
+		if (!access.canRead() || (!"ACTIVE".equals(st) && !access.canModerate())) {
+			throw ApiException.forbidden("private-content", "You cannot see these members");
+		}
+		List<Object[]> rows = jdbc.sql("""
+				SELECT user_id, role, status, joined_at FROM community_members WHERE community_id = :c AND status = :s
+				ORDER BY CASE role WHEN 'OWNER' THEN 0 WHEN 'MODERATOR' THEN 1 ELSE 2 END, joined_at
+				""")
+			.param("c", access.community().id())
+			.param("s", st)
+			.query((rs, n) -> new Object[] { rs.getObject("user_id", UUID.class), rs.getString("role"),
+					rs.getString("status"), rs.getTimestamp("joined_at").toInstant() })
+			.list();
+		Map<UUID, PublicUser> people = users.byIds(rows.stream().map(r -> (UUID) r[0]).toList());
+		List<CommunityMemberView> result = new ArrayList<>();
+		for (Object[] r : rows) {
+			PublicUser u = people.get((UUID) r[0]);
+			if (u != null) {
+				result.add(new CommunityMemberView(userRef(u), (String) r[1], (String) r[2], (Instant) r[3]));
+			}
+		}
+		return result;
+	}
+
+	/**
+	 * Moderar un miembro: aprobar o readmitir ({@code ACTIVE}), expulsar ({@code BANNED});
+	 * cambiar el rol (MEMBER/MODERATOR) solo el dueño. Al dueño no se le toca.
+	 */
+	CommunityMemberView updateMember(String slug, String username, UUID viewer, MemberUpdateRequest r) {
+		Access access = access(community(slug), viewer);
+		if (!access.canModerate()) {
+			throw ApiException.forbidden("forbidden", "You cannot moderate this community");
+		}
+		Community c = access.community();
+		PublicUser target = users.byUsername(username).orElseThrow(() -> ApiException.notFound("User"));
+		Member m = member(c.id(), target.id());
+		if ("OWNER".equals(m == null ? null : m.role())) {
+			throw ApiException.unprocessable("cannot-moderate-owner", "The owner cannot be moderated");
+		}
+		String role = m == null ? "MEMBER" : m.role();
+		String status = m == null ? null : m.status();
+		if (r.role() != null) {
+			if (!access.owner() && !access.platformModerator()) {
+				throw ApiException.forbidden("forbidden", "Only the owner can change roles");
+			}
+			if (!List.of("MEMBER", "MODERATOR").contains(r.role())) {
+				throw ApiException.badRequest("validation", "role: MEMBER or MODERATOR");
+			}
+			if (m == null) {
+				throw ApiException.notFound("Member");
+			}
+			role = r.role();
+		}
+		if (r.status() != null) {
+			if (!List.of("ACTIVE", "BANNED").contains(r.status())) {
+				throw ApiException.badRequest("validation", "status: ACTIVE or BANNED");
+			}
+			if ("MODERATOR".equals(m == null ? null : m.role()) && !access.owner() && !access.platformModerator()) {
+				throw ApiException.forbidden("forbidden", "Only the owner can moderate moderators");
+			}
+			status = r.status();
+			if ("BANNED".equals(status)) {
+				role = "MEMBER";
+			}
+		}
+		if (status == null) {
+			throw ApiException.notFound("Member");
+		}
+		boolean approved = m != null && "PENDING".equals(m.status()) && "ACTIVE".equals(status);
+		jdbc.sql("""
+				INSERT INTO community_members (community_id, user_id, role, status, joined_at) VALUES (:c, :u, :r, :s, :now)
+				ON CONFLICT (community_id, user_id) DO UPDATE SET role = EXCLUDED.role, status = EXCLUDED.status
+				""")
+			.param("c", c.id())
+			.param("u", target.id())
+			.param("r", role)
+			.param("s", status)
+			.param("now", Timestamp.from(clock.instant()))
+			.update();
+		recount(c.id());
+		if (approved) {
+			events.publishEvent(new JoinApproved(c.id(), c.slug(), c.name(), target.id(), viewer));
+		}
+		return new CommunityMemberView(userRef(target), role, status, clock.instant());
+	}
+
+	/** Quitar a un miembro o rechazar una solicitud (puede volver a pedir entrar). */
+	void removeMember(String slug, String username, UUID viewer) {
+		Access access = access(community(slug), viewer);
+		if (!access.canModerate()) {
+			throw ApiException.forbidden("forbidden", "You cannot moderate this community");
+		}
+		PublicUser target = users.byUsername(username).orElseThrow(() -> ApiException.notFound("User"));
+		Member m = member(access.community().id(), target.id());
+		if (m == null) {
+			return;
+		}
+		if ("OWNER".equals(m.role()) || ("MODERATOR".equals(m.role()) && !access.owner() && !access.platformModerator())) {
+			throw ApiException.forbidden("forbidden", "You cannot remove this member");
+		}
+		jdbc.sql("DELETE FROM community_members WHERE community_id = :c AND user_id = :u")
+			.param("c", access.community().id())
+			.param("u", target.id())
+			.update();
+		recount(access.community().id());
+	}
+
+	// --- Foros -------------------------------------------------------------------------------
+
+	ForumView createForum(String slug, UUID viewer, ForumRequest r) {
+		Access access = moderate(community(slug), viewer);
+		UUID id = insertForum(access.community().id(), required(r.name(), "name", 80),
+				optional(r.description(), "description", 500), r.sortOrder() == null ? forums(access.community().id()).size()
+						: r.sortOrder(), viewer);
+		return forums(access.community().id()).stream().filter(f -> f.id().equals(id)).findFirst().orElseThrow();
+	}
+
+	ForumView updateForum(UUID forumId, UUID viewer, ForumRequest r) {
+		UUID communityId = forumCommunity(forumId);
+		moderate(communityById(communityId), viewer);
+		jdbc.sql("""
+				UPDATE forums SET name = COALESCE(:name, name), description = :desc, sort_order = COALESCE(:sort, sort_order),
+				  updated_at = :now, updated_by = :u WHERE id = :id
+				""")
+			.param("name", r.name() == null ? null : required(r.name(), "name", 80))
+			.param("desc", optional(r.description(), "description", 500))
+			.param("sort", r.sortOrder())
+			.param("now", Timestamp.from(clock.instant()))
+			.param("u", viewer)
+			.param("id", forumId)
+			.update();
+		return forums(communityId).stream().filter(f -> f.id().equals(forumId)).findFirst().orElseThrow();
+	}
+
+	void deleteForum(UUID forumId, UUID viewer) {
+		UUID communityId = forumCommunity(forumId);
+		moderate(communityById(communityId), viewer);
+		long topics = jdbc.sql("SELECT count(*) FROM topics WHERE forum_id = :f AND deleted_at IS NULL")
+			.param("f", forumId)
+			.query(Long.class)
+			.single();
+		if (topics > 0) {
+			throw ApiException.unprocessable("forum-not-empty", "Move or delete the topics first");
+		}
+		jdbc.sql("UPDATE forums SET deleted_at = :now WHERE id = :id")
+			.param("now", Timestamp.from(clock.instant()))
+			.param("id", forumId)
+			.update();
+	}
+
+	@Transactional(readOnly = true)
+	ForumPageView forumPage(UUID forumId, UUID viewer, int page, int size) {
+		UUID communityId = forumCommunity(forumId);
+		Access access = read(communityById(communityId), viewer);
+		int p = Math.max(0, page);
+		int s = Math.clamp(size, 1, 50);
+		long total = jdbc.sql("SELECT count(*) FROM topics WHERE forum_id = :f AND deleted_at IS NULL")
+			.param("f", forumId)
+			.query(Long.class)
+			.single();
+		List<Topic> rows = jdbc.sql("""
+				SELECT * FROM topics WHERE forum_id = :f AND deleted_at IS NULL
+				ORDER BY pinned DESC, last_post_at DESC LIMIT :limit OFFSET :offset
+				""").param("f", forumId).param("limit", s).param("offset", p * s).query(this::mapTopic).list();
+		Map<UUID, PublicUser> authors = users.byIds(rows.stream().map(Topic::authorId).toList());
+		List<TopicSummaryView> topics = rows.stream()
+			.map(t -> new TopicSummaryView(t.id(), t.title(), userRef(authors.get(t.authorId())), t.pinned(), t.locked(),
+					Math.max(0, t.postCount() - 1), t.lastPostAt(), t.createdAt()))
+			.toList();
+		ForumView forum = forums(communityId).stream()
+			.filter(f -> f.id().equals(forumId))
+			.findFirst()
+			.orElseThrow(() -> ApiException.notFound("Forum"));
+		return new ForumPageView(forum, summaries(List.of(access.community())).getFirst(), topics, p, total,
+				access.canPost());
+	}
+
+	// --- Topics y posts ---------------------------------------------------------------------
+
+	UUID createTopic(UUID forumId, UUID viewer, String title, String body) {
+		UUID communityId = forumCommunity(forumId);
+		Access access = write(communityById(communityId), viewer);
+		String t = required(title, "title", 200);
+		String text = required(body, "body", 10_000);
+		UUID topicId = Ids.newId();
+		Instant now = clock.instant();
+		jdbc.sql("""
+				INSERT INTO topics (id, forum_id, community_id, author_id, title, post_count, last_post_at, created_at,
+				  updated_at, created_by, updated_by)
+				VALUES (:id, :f, :c, :u, :t, 0, :now, :now, :now, :u, :u)
+				""")
+			.param("id", topicId)
+			.param("f", forumId)
+			.param("c", communityId)
+			.param("u", viewer)
+			.param("t", t)
+			.param("now", Timestamp.from(now))
+			.update();
+		Community c = access.community();
+		UUID postId = insertPost(topicId, viewer, text, null, now);
+		events.publishEvent(new TopicCreated(topicId, c.id(), c.slug(), c.name(), t, viewer, c.isPublic()));
+		mentions(text, viewer, postId, topicId, t, c);
+		return topicId;
+	}
+
+	@Transactional(readOnly = true)
+	TopicView topicPage(UUID topicId, UUID viewer, Integer page) {
+		Topic t = topic(topicId);
+		Access access = read(communityById(t.communityId()), viewer);
+		long total = jdbc.sql("SELECT count(*) FROM posts WHERE topic_id = :t").param("t", topicId).query(Long.class).single();
+		int totalPages = (int) Math.max(1, Math.ceil((double) total / POSTS_PER_PAGE));
+		// Sin página: la última (donde están las respuestas nuevas)
+		int p = page == null ? totalPages - 1 : Math.clamp(page, 0, totalPages - 1);
+		List<Post> rows = jdbc.sql("SELECT * FROM posts WHERE topic_id = :t ORDER BY id LIMIT :limit OFFSET :offset")
+			.param("t", topicId)
+			.param("limit", POSTS_PER_PAGE)
+			.param("offset", p * POSTS_PER_PAGE)
+			.query(this::mapPost)
+			.list();
+		Set<UUID> authorIds = new HashSet<>();
+		rows.forEach(r -> authorIds.add(r.authorId()));
+		Map<UUID, UUID> quotedAuthors = new java.util.HashMap<>();
+		List<UUID> replyIds = rows.stream().map(Post::replyToId).filter(java.util.Objects::nonNull).toList();
+		if (!replyIds.isEmpty()) {
+			jdbc.sql("SELECT id, author_id FROM posts WHERE id IN (:ids)")
+				.param("ids", replyIds)
+				.query((rs, n) -> quotedAuthors.put(rs.getObject("id", UUID.class), rs.getObject("author_id", UUID.class)))
+				.list();
+			authorIds.addAll(quotedAuthors.values());
+		}
+		authorIds.add(t.authorId());
+		Map<UUID, PublicUser> people = users.byIds(authorIds);
+		Set<UUID> blocked = viewer == null ? Set.of() : graph.blockedEitherWay(viewer);
+		List<CommunityPostView> posts = rows.stream().map(r -> {
+			boolean deleted = r.deletedAt() != null;
+			boolean hidden = !deleted && blocked.contains(r.authorId());
+			boolean mine = r.authorId().equals(viewer);
+			PublicUser quoted = r.replyToId() == null ? null : people.get(quotedAuthors.get(r.replyToId()));
+			return new CommunityPostView(r.id(), deleted ? null : userRef(people.get(r.authorId())),
+					deleted || hidden ? null : r.body(), r.replyToId(), quoted == null ? null : quoted.username(),
+					r.createdAt(), r.editedAt(), deleted, hidden, !deleted && mine,
+					!deleted && (mine || access.canModerate()));
+		}).toList();
+		ForumView forum = forums(t.communityId()).stream()
+			.filter(f -> f.id().equals(t.forumId()))
+			.findFirst()
+			.orElseThrow(() -> ApiException.notFound("Forum"));
+		boolean canReply = access.canPost() && (!t.locked() || access.canModerate());
+		return new TopicView(t.id(), t.title(), userRef(people.get(t.authorId())), t.pinned(), t.locked(), forum,
+				summaries(List.of(access.community())).getFirst(), posts, p, totalPages, canReply, access.canModerate(),
+				t.authorId().equals(viewer) || access.canModerate());
+	}
+
+	void updateTopic(UUID topicId, UUID viewer, TopicUpdateRequest r) {
+		Topic t = topic(topicId);
+		Access access = read(communityById(t.communityId()), viewer);
+		boolean author = t.authorId().equals(viewer) && access.canPost();
+		if ((r.pinned() != null || r.locked() != null) && !access.canModerate()) {
+			throw ApiException.forbidden("forbidden", "Only moderators can pin or lock topics");
+		}
+		if (r.title() != null && !author && !access.canModerate()) {
+			throw ApiException.forbidden("forbidden", "You cannot edit this topic");
+		}
+		jdbc.sql("""
+				UPDATE topics SET title = COALESCE(:title, title), pinned = COALESCE(:pinned, pinned),
+				  locked = COALESCE(:locked, locked), updated_at = :now, updated_by = :u WHERE id = :id
+				""")
+			.param("title", r.title() == null ? null : required(r.title(), "title", 200))
+			.param("pinned", r.pinned())
+			.param("locked", r.locked())
+			.param("now", Timestamp.from(clock.instant()))
+			.param("u", viewer)
+			.param("id", topicId)
+			.update();
+	}
+
+	/** El autor borra su topic si nadie ha respondido; quien modera, siempre. */
+	void deleteTopic(UUID topicId, UUID viewer) {
+		Topic t = topic(topicId);
+		Access access = read(communityById(t.communityId()), viewer);
+		boolean author = t.authorId().equals(viewer) && t.postCount() <= 1;
+		if (!author && !access.canModerate()) {
+			throw ApiException.forbidden("forbidden", "You cannot delete this topic");
+		}
+		jdbc.sql("UPDATE topics SET deleted_at = :now WHERE id = :id")
+			.param("now", Timestamp.from(clock.instant()))
+			.param("id", topicId)
+			.update();
+	}
+
+	UUID reply(UUID topicId, UUID viewer, String body, UUID replyToId) {
+		Topic t = topic(topicId);
+		Access access = write(communityById(t.communityId()), viewer);
+		if (t.locked() && !access.canModerate()) {
+			throw ApiException.unprocessable("topic-locked", "The topic is locked");
+		}
+		String text = required(body, "body", 10_000);
+		UUID quotedAuthor = null;
+		if (replyToId != null) {
+			Post quoted = jdbc.sql("SELECT * FROM posts WHERE id = :id AND topic_id = :t")
+				.param("id", replyToId)
+				.param("t", topicId)
+				.query(this::mapPost)
+				.optional()
+				.orElseThrow(() -> ApiException.badRequest("validation", "replyToId: unknown post in this topic"));
+			quotedAuthor = quoted.authorId();
+		}
+		UUID postId = insertPost(topicId, viewer, text, replyToId, clock.instant());
+		Community c = access.community();
+		events.publishEvent(new PostReplied(postId, topicId, t.title(), c.slug(), viewer, t.authorId(), quotedAuthor));
+		mentions(text, viewer, postId, topicId, t.title(), c);
+		return postId;
+	}
+
+	void editPost(UUID postId, UUID viewer, String body) {
+		Post p = post(postId);
+		if (!p.authorId().equals(viewer) || p.deletedAt() != null) {
+			throw ApiException.forbidden("forbidden", "You can only edit your own posts");
+		}
+		Topic t = topic(p.topicId());
+		write(communityById(t.communityId()), viewer);
+		jdbc.sql("UPDATE posts SET body = :b, edited_at = :now, updated_at = :now, updated_by = :u, version = version + 1 WHERE id = :id")
+			.param("b", required(body, "body", 10_000))
+			.param("now", Timestamp.from(clock.instant()))
+			.param("u", viewer)
+			.param("id", postId)
+			.update();
+	}
+
+	void deletePost(UUID postId, UUID viewer) {
+		Post p = post(postId);
+		Topic t = topic(p.topicId());
+		Access access = read(communityById(t.communityId()), viewer);
+		if (!p.authorId().equals(viewer) && !access.canModerate()) {
+			throw ApiException.forbidden("forbidden", "You cannot delete this post");
+		}
+		jdbc.sql("UPDATE posts SET deleted_at = :now WHERE id = :id")
+			.param("now", Timestamp.from(clock.instant()))
+			.param("id", postId)
+			.update();
+	}
+
+	// --- Para CommunityCatalog --------------------------------------------------------------
+
+	@Transactional(readOnly = true)
+	Optional<Object[]> postForViewer(UUID postId, UUID viewer) {
+		Optional<Post> p = jdbc.sql("SELECT * FROM posts WHERE id = :id AND deleted_at IS NULL")
+			.param("id", postId)
+			.query(this::mapPost)
+			.optional();
+		if (p.isEmpty()) {
+			return Optional.empty();
+		}
+		Optional<Topic> t = jdbc.sql("SELECT * FROM topics WHERE id = :id AND deleted_at IS NULL")
+			.param("id", p.get().topicId())
+			.query(this::mapTopic)
+			.optional();
+		if (t.isEmpty()) {
+			return Optional.empty();
+		}
+		Optional<Community> c = jdbc.sql("SELECT * FROM communities WHERE id = :id AND deleted_at IS NULL")
+			.param("id", t.get().communityId())
+			.query(this::mapCommunity)
+			.optional();
+		if (c.isEmpty() || !access(c.get(), viewer).canRead()) {
+			return Optional.empty();
+		}
+		return Optional.of(new Object[] { p.get(), t.get(), c.get() });
+	}
+
+	// --- Internos -------------------------------------------------------------------------------
+
+	private Access access(Community c, UUID viewer) {
+		return new Access(c, viewer == null ? null : member(c.id(), viewer),
+				viewer != null && CurrentUser.hasAuthority(PLATFORM_MODERATE));
+	}
+
+	private Access read(Community c, UUID viewer) {
+		Access access = access(c, viewer);
+		if (!access.canRead()) {
+			throw ApiException.forbidden("private-content", "This community is private");
+		}
+		return access;
+	}
+
+	private Access write(Community c, UUID viewer) {
+		Access access = read(c, viewer);
+		if (!access.canPost()) {
+			Member m = access.member();
+			throw "BANNED".equals(m == null ? null : m.status())
+					? ApiException.forbidden("community-banned", "You were banned from this community")
+					: ApiException.forbidden("community-members-only", "Join the community to post");
+		}
+		return access;
+	}
+
+	private Access moderate(Community c, UUID viewer) {
+		Access access = access(c, viewer);
+		if (!access.canModerate()) {
+			throw ApiException.forbidden("forbidden", "You cannot moderate this community");
+		}
+		return access;
+	}
+
+	/** Menciones @usuario: avisan a quien puede leer la comunidad y no tiene bloqueo con el autor. */
+	private void mentions(String text, UUID author, UUID postId, UUID topicId, String title, Community c) {
+		Set<String> names = new LinkedHashSet<>();
+		Matcher m = MENTION.matcher(text);
+		while (m.find() && names.size() < 10) {
+			names.add(m.group(1).replaceAll("\\.+$", "").toLowerCase(Locale.ROOT));
+		}
+		Set<UUID> blocked = graph.blockedEitherWay(author);
+		for (String name : names) {
+			users.byUsername(name)
+				.filter(u -> !u.id().equals(author) && !blocked.contains(u.id()))
+				.filter(u -> c.isPublic() || Optional.ofNullable(member(c.id(), u.id())).map(Member::active).orElse(false))
+				.ifPresent(u -> events.publishEvent(new UserMentionedInPost(u.id(), author, postId, topicId, title, c.slug())));
+		}
+	}
+
+	private UUID insertPost(UUID topicId, UUID author, String body, UUID replyTo, Instant now) {
+		UUID id = Ids.newId();
+		jdbc.sql("""
+				INSERT INTO posts (id, topic_id, author_id, body, reply_to_id, created_at, updated_at, created_by, updated_by)
+				VALUES (:id, :t, :u, :b, :r, :now, :now, :u, :u)
+				""")
+			.param("id", id)
+			.param("t", topicId)
+			.param("u", author)
+			.param("b", body)
+			.param("r", replyTo)
+			.param("now", Timestamp.from(now))
+			.update();
+		jdbc.sql("UPDATE topics SET post_count = post_count + 1, last_post_at = :now WHERE id = :t")
+			.param("t", topicId)
+			.param("now", Timestamp.from(now))
+			.update();
+		return id;
+	}
+
+	private UUID insertForum(UUID communityId, String name, String description, int sortOrder, UUID userId) {
+		UUID id = Ids.newId();
+		jdbc.sql("""
+				INSERT INTO forums (id, community_id, name, description, sort_order, created_by, updated_by)
+				VALUES (:id, :c, :n, :d, :s, :u, :u)
+				""")
+			.param("id", id)
+			.param("c", communityId)
+			.param("n", name)
+			.param("d", description)
+			.param("s", sortOrder)
+			.param("u", userId)
+			.update();
+		return id;
+	}
+
+	private List<ForumView> forums(UUID communityId) {
+		return jdbc.sql("""
+				SELECT f.id, f.name, f.description, f.sort_order,
+				  (SELECT count(*) FROM topics t WHERE t.forum_id = f.id AND t.deleted_at IS NULL) AS topics,
+				  (SELECT max(t.last_post_at) FROM topics t WHERE t.forum_id = f.id AND t.deleted_at IS NULL) AS last_post
+				FROM forums f WHERE f.community_id = :c AND f.deleted_at IS NULL ORDER BY f.sort_order, f.name
+				""")
+			.param("c", communityId)
+			.query((rs, n) -> new ForumView(rs.getObject("id", UUID.class), rs.getString("name"),
+					rs.getString("description"), rs.getInt("sort_order"), rs.getLong("topics"),
+					rs.getTimestamp("last_post") == null ? null : rs.getTimestamp("last_post").toInstant()))
+			.list();
+	}
+
+	private List<CommunitySummaryView> summaries(List<Community> rows) {
+		UUID viewer = CurrentUser.idIfPresent().orElse(null);
+		List<CommunitySummaryView> result = new ArrayList<>();
+		for (Community c : rows) {
+			Optional<HobbySummary> hobby = hobby(c.hobbyId());
+			result.add(new CommunitySummaryView(c.id(), c.slug(), c.name(), c.description(),
+					hobby.map(HobbySummary::slug).orElse(null), hobby.map(h -> I18n.resolve(h.name())).orElse(null),
+					c.visibility(), c.memberCount(), viewer == null ? null : membership(member(c.id(), viewer))));
+		}
+		return result;
+	}
+
+	private Optional<HobbySummary> hobby(UUID hobbyId) {
+		return hobbyId == null ? Optional.empty()
+				: hobbies.activeHobbies().stream().filter(h -> h.id().equals(hobbyId)).findFirst();
+	}
+
+	private List<UUID> moderatorIds(UUID communityId) {
+		return jdbc.sql("SELECT user_id FROM community_members WHERE community_id = :c AND status = 'ACTIVE' AND role IN ('OWNER', 'MODERATOR')")
+			.param("c", communityId)
+			.query(UUID.class)
+			.list();
+	}
+
+	private void recount(UUID communityId) {
+		jdbc.sql("UPDATE communities SET member_count = (SELECT count(*) FROM community_members WHERE community_id = :c AND status = 'ACTIVE') WHERE id = :c")
+			.param("c", communityId)
+			.update();
+	}
+
+	Member member(UUID communityId, UUID userId) {
+		return jdbc.sql("SELECT role, status FROM community_members WHERE community_id = :c AND user_id = :u")
+			.param("c", communityId)
+			.param("u", userId)
+			.query((rs, n) -> new Member(rs.getString("role"), rs.getString("status")))
+			.optional()
+			.orElse(null);
+	}
+
+	private Community community(String slug) {
+		return jdbc.sql("SELECT * FROM communities WHERE slug = :s AND deleted_at IS NULL")
+			.param("s", slug)
+			.query(this::mapCommunity)
+			.optional()
+			.orElseThrow(() -> ApiException.notFound("Community"));
+	}
+
+	private Community communityById(UUID id) {
+		return jdbc.sql("SELECT * FROM communities WHERE id = :id AND deleted_at IS NULL")
+			.param("id", id)
+			.query(this::mapCommunity)
+			.optional()
+			.orElseThrow(() -> ApiException.notFound("Community"));
+	}
+
+	private UUID forumCommunity(UUID forumId) {
+		return jdbc.sql("SELECT community_id FROM forums WHERE id = :id AND deleted_at IS NULL")
+			.param("id", forumId)
+			.query(UUID.class)
+			.optional()
+			.orElseThrow(() -> ApiException.notFound("Forum"));
+	}
+
+	private Topic topic(UUID id) {
+		return jdbc.sql("SELECT * FROM topics WHERE id = :id AND deleted_at IS NULL")
+			.param("id", id)
+			.query(this::mapTopic)
+			.optional()
+			.orElseThrow(() -> ApiException.notFound("Topic"));
+	}
+
+	private Post post(UUID id) {
+		return jdbc.sql("SELECT * FROM posts WHERE id = :id")
+			.param("id", id)
+			.query(this::mapPost)
+			.optional()
+			.orElseThrow(() -> ApiException.notFound("Post"));
+	}
+
+	private Community mapCommunity(ResultSet rs, int n) throws SQLException {
+		return new Community(rs.getObject("id", UUID.class), rs.getString("slug"), rs.getString("name"),
+				rs.getString("description"), rs.getObject("hobby_id", UUID.class), rs.getString("visibility"),
+				rs.getObject("owner_id", UUID.class), rs.getInt("member_count"), rs.getTimestamp("created_at").toInstant(),
+				rs.getInt("version"));
+	}
+
+	private Topic mapTopic(ResultSet rs, int n) throws SQLException {
+		return new Topic(rs.getObject("id", UUID.class), rs.getObject("forum_id", UUID.class),
+				rs.getObject("community_id", UUID.class), rs.getObject("author_id", UUID.class), rs.getString("title"),
+				rs.getBoolean("pinned"), rs.getBoolean("locked"), rs.getInt("post_count"),
+				rs.getTimestamp("last_post_at").toInstant(), rs.getTimestamp("created_at").toInstant());
+	}
+
+	private Post mapPost(ResultSet rs, int n) throws SQLException {
+		Timestamp edited = rs.getTimestamp("edited_at");
+		Timestamp deleted = rs.getTimestamp("deleted_at");
+		return new Post(rs.getObject("id", UUID.class), rs.getObject("topic_id", UUID.class),
+				rs.getObject("author_id", UUID.class), rs.getString("body"), rs.getObject("reply_to_id", UUID.class),
+				edited == null ? null : edited.toInstant(), rs.getTimestamp("created_at").toInstant(),
+				deleted == null ? null : deleted.toInstant());
+	}
+
+	static CommunityUserRef userRef(PublicUser u) {
+		return u == null ? null : new CommunityUserRef(u.username(), u.displayName(),
+				u.avatarFileId() == null ? null : "/api/v1/files/" + u.avatarFileId());
+	}
+
+	private static CommunityMembershipView membership(Member m) {
+		return m == null ? null : new CommunityMembershipView(m.role(), m.status());
+	}
+
+	private String uniqueSlug(String source) {
+		String base = Normalizer.normalize(source, Normalizer.Form.NFD)
+			.replaceAll("\\p{M}", "")
+			.toLowerCase(Locale.ROOT)
+			.replaceAll("[^a-z0-9]+", "-")
+			.replaceAll("(^-+|-+$)", "");
+		if (base.length() > 50) {
+			base = base.substring(0, 50).replaceAll("-+$", "");
+		}
+		if (base.isEmpty()) {
+			base = "comunidad";
+		}
+		String candidate = base;
+		for (int i = 2; jdbc.sql("SELECT count(*) > 0 FROM communities WHERE slug = :s AND deleted_at IS NULL")
+			.param("s", candidate)
+			.query(Boolean.class)
+			.single(); i++) {
+			candidate = base + "-" + i;
+		}
+		return candidate;
+	}
+
+	private static String visibility(String value) {
+		String v = value == null ? "PUBLIC" : value;
+		if (!List.of("PUBLIC", "PRIVATE").contains(v)) {
+			throw ApiException.badRequest("validation", "visibility: PUBLIC or PRIVATE");
+		}
+		return v;
+	}
+
+	private static String required(String value, String field, int max) {
+		String v = value == null ? "" : value.strip();
+		if (v.isEmpty() || v.length() > max) {
+			throw ApiException.badRequest("validation", field + ": 1-" + max + " characters");
+		}
+		return v;
+	}
+
+	private static String optional(String value, String field, int max) {
+		String v = value == null ? null : value.strip();
+		if (v == null || v.isEmpty()) {
+			return null;
+		}
+		if (v.length() > max) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "validation", field + ": maximum " + max + " characters");
+		}
+		return v;
+	}
+
+}

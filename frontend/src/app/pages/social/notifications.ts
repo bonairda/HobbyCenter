@@ -28,6 +28,10 @@ const ICONS: Record<string, string> = {
   MENTION: 'alternate_email',
   PROPOSAL_PUBLISHED: 'check_circle',
   PROPOSAL_REJECTED: 'cancel',
+  COMMUNITY_REPLY: 'forum',
+  COMMUNITY_MENTION: 'alternate_email',
+  COMMUNITY_JOIN_REQUEST: 'group_add',
+  COMMUNITY_JOIN_APPROVED: 'verified',
 };
 
 /** Bandeja de notificaciones (/notifications). Al abrirla se marcan como leídas. */
@@ -198,6 +202,7 @@ export class Notifications implements OnInit {
     return {
       actor: n.actor ? n.actor.displayName || n.actor.username : this.i18n.translate('notifications.someone'),
       title: n.payload['title'] ?? '',
+      community: n.payload['communityName'] ?? '',
       reaction: reaction?.emoji ?? '',
     };
   }
@@ -215,6 +220,13 @@ export class Notifications implements OnInit {
         return p['hobby'] ? ['/h', p['hobby'], 'items', p['itemId']] : ['/proposals'];
       case 'PROPOSAL_REJECTED':
         return ['/proposals'];
+      case 'COMMUNITY_REPLY':
+      case 'COMMUNITY_MENTION':
+        return ['/c', p['communitySlug'], 't', p['topicId']];
+      case 'COMMUNITY_JOIN_REQUEST':
+        return ['/c', p['communitySlug'], 'members'];
+      case 'COMMUNITY_JOIN_APPROVED':
+        return ['/c', p['communitySlug']];
       default:
         return n.actor ? ['/u', n.actor.username] : ['/notifications'];
     }

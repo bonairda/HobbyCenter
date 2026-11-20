@@ -130,6 +130,32 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/auth/reset-password').then((m) => m.ResetPassword),
       },
 
+      // Comunidad (Fase 10)
+      {
+        path: 'communities',
+        loadComponent: () => import('./pages/community/communities').then((m) => m.Communities),
+      },
+      {
+        path: 'h/:hobby/community',
+        loadComponent: () => import('./pages/community/communities').then((m) => m.Communities),
+      },
+      {
+        path: 'c/:slug',
+        loadComponent: () => import('./pages/community/community').then((m) => m.CommunityPage),
+      },
+      {
+        path: 'c/:slug/members',
+        loadComponent: () => import('./pages/community/community-members').then((m) => m.CommunityMembers),
+      },
+      {
+        path: 'c/:slug/f/:forumId',
+        loadComponent: () => import('./pages/community/forum').then((m) => m.Forum),
+      },
+      {
+        path: 'c/:slug/t/:topicId',
+        loadComponent: () => import('./pages/community/topic').then((m) => m.TopicPage),
+      },
+
       // Social (Fase 8)
       {
         path: 'feed',
