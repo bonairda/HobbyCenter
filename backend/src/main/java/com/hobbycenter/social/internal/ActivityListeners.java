@@ -1,0 +1,89 @@
+package com.hobbycenter.social.internal;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import org.springframework.modulith.events.ApplicationModuleListener;
+import org.springframework.stereotype.Component;
+
+import com.hobbycenter.collection.CollectionEvents.ItemAddedToCollection;
+import com.hobbycenter.collection.CollectionEvents.ItemAddedToWishlist;
+import com.hobbycenter.collection.CollectionEvents.ListCreated;
+import com.hobbycenter.collection.CollectionEvents.TrackingStatusChanged;
+import com.hobbycenter.identity.events.IdentityEvents.UserBlocked;
+import com.hobbycenter.identity.events.IdentityEvents.UserFollowed;
+import com.hobbycenter.social.internal.ActivityStore.Verb;
+
+/**
+ * Genera la actividad a partir de eventos de otros módulos (después del commit, con
+ * entrega fiable de Modulith). Una misma acción repetida en poco tiempo (añadir y
+ * quitar, ir y volver de un estado) no se duplica en el feed.
+ */
+@Component
+class ActivityListeners {
+
+	private static final Duration DEDUP_WINDOW = Duration.ofHours(12);
+
+	private final ActivityStore store;
+
+	private final Clock clock;
+
+	ActivityListeners(ActivityStore store, Clock clock) {
+		this.store = store;
+		this.clock = clock;
+	}
+
+	@ApplicationModuleListener
+	void on(ItemAddedToCollection e) {
+		item(e.userId(), Verb.ADDED_TO_COLLECTION, e.itemId(), e.hobbyId(), Map.of(), null, !e.privateEntry());
+	}
+
+	@ApplicationModuleListener
+	void on(ItemAddedToWishlist e) {
+		item(e.userId(), Verb.ADDED_TO_WISHLIST, e.itemId(), e.hobbyId(), Map.of(), null, !e.privateEntry());
+	}
+
+	@ApplicationModuleListener
+	void on(TrackingStatusChanged e) {
+		if (e.newStatus() == null) {
+			return;
+		}
+		Map<String, Object> payload = new LinkedHashMap<>();
+		payload.put("status", e.newStatus());
+		payload.put("statusLabel", e.newStatusLabel());
+		item(e.userId(), Verb.TRACKING_CHANGED, e.itemId(), e.hobbyId(), payload, e.newStatus(), !e.privateEntry());
+	}
+
+	@ApplicationModuleListener
+	void on(ListCreated e) {
+		if (e.publicList()) {
+			store.insert(e.userId(), Verb.CREATED_LIST, "LIST", e.listId(), null, Map.of("name", e.name()), true,
+					clock.instant());
+		}
+	}
+
+	@ApplicationModuleListener
+	void on(UserFollowed e) {
+		if (!store.recentDuplicate(e.followerId(), Verb.FOLLOWED, e.followeeId(), null,
+				clock.instant().minus(DEDUP_WINDOW))) {
+			store.insert(e.followerId(), Verb.FOLLOWED, "USER", e.followeeId(), null, Map.of(), true, clock.instant());
+		}
+	}
+
+	@ApplicationModuleListener
+	void on(UserBlocked e) {
+		store.deleteFollow(e.blockerId(), e.blockedId(), clock.instant());
+		store.deleteFollow(e.blockedId(), e.blockerId(), clock.instant());
+	}
+
+	private void item(java.util.UUID actor, Verb verb, java.util.UUID itemId, java.util.UUID hobbyId,
+			Map<String, Object> payload, String status, boolean publicActivity) {
+		if (store.recentDuplicate(actor, verb, itemId, status, clock.instant().minus(DEDUP_WINDOW))) {
+			return;
+		}
+		store.insert(actor, verb, "ITEM", itemId, hobbyId, payload, publicActivity, clock.instant());
+	}
+
+}

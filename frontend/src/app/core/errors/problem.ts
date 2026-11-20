@@ -64,6 +64,10 @@ const KNOWN = new Set([
   'invalid-cron',
   'encryption-key-missing',
   'invalid-credentials-key',
+  'user-blocked',
+  'cannot-target-self',
+  'already-friends',
+  'friend-request-exists',
 ]);
 
 /** Código corto del error de la API (p.ej. `invalid-credentials`) o `generic`. */

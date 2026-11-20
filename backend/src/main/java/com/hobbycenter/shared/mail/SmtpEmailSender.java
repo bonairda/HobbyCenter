@@ -1,4 +1,4 @@
-package com.hobbycenter.notification.internal;
+package com.hobbycenter.shared.mail;
 
 import java.nio.charset.StandardCharsets;
 
@@ -9,8 +9,6 @@ import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
-
-import com.hobbycenter.notification.EmailSender;
 
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;

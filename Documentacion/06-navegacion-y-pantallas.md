@@ -18,7 +18,7 @@
 | `/` | Landing (visitante) / redirección a `/home` (autenticado) | 1 |
 | `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password` | Autenticación | 2 |
 | `/explore` | Explorar hobbies (tarjetas con icono y color) | 3 ✅ |
-| `/u/:username` | Perfil público: cabecera y pestañas colección, wishlist, listas y dashboards (cada una respeta la privacidad; actividad en la Fase 8) | 5 / 6 (actividad: 8) |
+| `/u/:username` | Perfil público: cabecera con seguidores, seguidos y amigos; botones seguir, amistad (añadir, solicitud enviada, aceptar, eliminar) y bloquear; pestañas actividad, colección, wishlist, listas y dashboards (cada una respeta la privacidad) | 5 / 6 / 8 ✅ |
 | `/lists/:id` | Lista (pública, o privada para su dueño, que la edita, reordena arrastrando y borra) | 5 |
 | `/d/:id` | Dashboard público (o propio) en modo vista, con enlace al perfil del dueño | 6 ✅ |
 | `/legal/privacy`, `/legal/terms`, `/legal/cookies` | Textos legales (borradores pendientes de revisión legal) | 2 |
@@ -42,14 +42,15 @@
 | `/h/:hobby/tracking` | Mi seguimiento: kanban por estado, se cambia arrastrando | 5 |
 | `/lists` | Mis listas (crear; la edición está en `/lists/:id`) | 5 |
 | `/dashboards`, `/dashboards/:id` | Mis dashboards (alta en blanco o desde plantilla) y editor: nombre, hobby, tema, público, por defecto; añadir widgets, ordenar arrastrando, tamaño y opciones de cada uno con vista previa; compartir como plantilla; borrar | 6 ✅ |
-| `/feed` | Feed de actividad | 8 |
-| `/friends` | Amigos, solicitudes, seguidos/seguidores | 8 |
-| `/notifications` | Notificaciones | 8 |
+| `/feed` | Feed de actividad (propia, seguidos y amigos): tarjetas con reacciones y comentarios con menciones, «Ver más» por cursor; menú para borrar (autor o moderación) o reportar la actividad y botón para reportar comentarios | 8 ✅ |
+| `/activity/:id` | Una actividad con sus comentarios (destino de las notificaciones y de los reportes; moderación la ve y la borra aunque no sea visible) | 8 ✅ |
+| `/friends` | Pestañas: amigos, solicitudes (recibidas y enviadas), siguiendo, seguidores y bloqueados | 8 ✅ |
+| `/notifications` | Bandeja: icono y texto por tipo, enlace al destino, aceptar o rechazar amistad en línea; se marcan como leídas al abrir y se recarga sola al llegar un aviso. Campana con contador en tiempo real (SSE) en la cabecera | 8 ✅ |
 | `/h/:hobby/community`, `/c/:slug`, `/c/:slug/f/:forumId`, `/c/:slug/t/:topicId` | Comunidades y foros | 10 |
 | `/h/:hobby/news` | Noticias | 11 |
 | `/marketplace`, `/marketplace/:listingId`, `/marketplace/sell`, `/marketplace/transactions` | Marketplace | 15 |
 | `/premium` | Planes y *upgrade* | 14 |
-| `/settings/profile`, `/settings/account`, `/settings/privacy`, `/settings/appearance`, `/settings/data` | Ajustes (data = export y borrado RGPD). `notifications` y `subscription` llegan en sus fases | 2 (se amplía por fase) |
+| `/settings/profile`, `/settings/account`, `/settings/privacy`, `/settings/notifications`, `/settings/appearance`, `/settings/data` | Ajustes (notifications = tipos que llegan a la bandeja, Fase 8; data = export y borrado RGPD). `subscription` llega en su fase | 2 (se amplía por fase) |
 
 ### Administración (`/admin`, requiere rol admin)
 | Ruta | Pantalla | Fase |
@@ -71,10 +72,10 @@
 
 ```
 MAIN (visitante):     Explorar · Iniciar sesión · Registro
-MAIN (autenticado):   Inicio · Buscar · [Selector de hobby] · Notificaciones* · Perfil
+MAIN (autenticado):   Inicio · Actividad · Explorar · Buscar · [Selector de hobby]   (campana de notificaciones en la cabecera)
 HOBBY (/h/:hobby):    Inicio del hobby · Catálogo · Mi colección[COLLECTION] · Wishlist[WISHLIST]
                       · Seguimiento[TRACKING] · Comunidad[COMMUNITY]* · Noticias[NEWS]* · Mercado[MARKETPLACE]*
-USER (avatar):        Mi perfil · Mis listas[LISTS] · Dashboards · Ajustes · Premium* · Cerrar sesión
+USER (avatar):        Mi perfil · Amigos · Mis listas[LISTS] · Notificaciones · Dashboards · Ajustes · Premium* · Cerrar sesión
 ADMIN:                según permisos config.* / content.* / admin.*
 ```
 `[MÓDULO]` = visible solo si el hobby tiene el módulo activo. `*` = aparece en la fase correspondiente.

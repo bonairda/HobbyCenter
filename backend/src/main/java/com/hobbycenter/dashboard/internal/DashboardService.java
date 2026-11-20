@@ -174,7 +174,7 @@ class DashboardService {
 	@Transactional(readOnly = true)
 	List<DashboardSummaryView> userDashboards(String username, Optional<UUID> viewer) {
 		PublicUser user = users.byUsername(username).orElseThrow(() -> ApiException.notFound("User"));
-		if (!user.visibleTo(viewer.orElse(null), true)) {
+		if (!users.canSee(user, viewer.orElse(null), true)) {
 			throw ApiException.forbidden("private-content", "This section is private");
 		}
 		boolean own = user.id().equals(viewer.orElse(null));
@@ -202,7 +202,8 @@ class DashboardService {
 		if (dashboard.getHobbyId() != null && hobby == null) {
 			return WidgetDataView.empty(widget.getWidgetCode(), WidgetState.UNAVAILABLE);
 		}
-		return data.data(def.get(), widget.getConfig(), owner, !owner.id().equals(viewer.orElse(null)), hobby);
+		return data.data(def.get(), widget.getConfig(), owner, viewer.orElse(null), !owner.id().equals(viewer.orElse(null)),
+				hobby);
 	}
 
 	/** Datos de un widget aún sin guardar (editor), siempre con los datos del propio usuario. */
@@ -210,7 +211,7 @@ class DashboardService {
 	WidgetDataView preview(UUID userId, WidgetPreviewRequest r) {
 		HobbySummary hobby = hobby(r.hobby());
 		WidgetDefinition def = rules.requireUsable(userId, r.widget(), hobby);
-		return data.data(def, WidgetRules.cleanConfig(def, r.config()), owner(userId), false, hobby);
+		return data.data(def, WidgetRules.cleanConfig(def, r.config()), owner(userId), userId, false, hobby);
 	}
 
 	// --- Catálogo para el editor ----------------------------------------------------
@@ -317,7 +318,7 @@ class DashboardService {
 			return dashboard;
 		}
 		PublicUser owner = users.byId(dashboard.getUserId()).orElseThrow(() -> ApiException.notFound("Dashboard"));
-		if (dashboard.getVisibility() != Dashboard.Visibility.PUBLIC || !owner.visibleTo(viewer.orElse(null), true)) {
+		if (dashboard.getVisibility() != Dashboard.Visibility.PUBLIC || !users.canSee(owner, viewer.orElse(null), true)) {
 			throw ApiException.notFound("Dashboard");
 		}
 		return dashboard;

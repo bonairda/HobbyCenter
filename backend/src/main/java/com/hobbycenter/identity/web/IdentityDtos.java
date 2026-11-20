@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import com.hobbycenter.entitlements.EntitlementService.EffectiveEntitlements;
 import com.hobbycenter.identity.application.AccountService.Account;
+import com.hobbycenter.identity.application.SocialService;
 import com.hobbycenter.identity.domain.Profile;
 import com.hobbycenter.identity.domain.ProfileVisibility;
 import com.hobbycenter.identity.domain.ThemeMode;
@@ -129,17 +130,39 @@ final class IdentityDtos {
 	record DeleteAccountRequest(@NotBlank String password) {
 	}
 
-	record PublicProfileView(@Schema(requiredMode = REQUIRED) String username, String displayName, String bio,
-			String location, @Schema(requiredMode = REQUIRED) boolean restricted, Instant memberSince) {
+	/**
+	 * Perfil público. Si el visitante no puede verlo (privado, solo amigos o bloqueo)
+	 * {@code restricted} es true y solo se devuelven el nombre y la relación.
+	 */
+	record PublicProfileView(@Schema(requiredMode = REQUIRED) String username, String displayName,
+			UUID avatarFileId, String bio, String location, @Schema(requiredMode = REQUIRED) boolean restricted,
+			Instant memberSince, Long followers, Long following, Long friends,
+			@Schema(requiredMode = REQUIRED) RelationView relation) {
 
-		static PublicProfileView of(Account a) {
+		static PublicProfileView of(Account a, boolean visible, SocialService.Counts counts,
+				SocialService.Relation relation) {
 			Profile p = a.profile();
-			if (p.getVisibility() == ProfileVisibility.PUBLIC) {
-				return new PublicProfileView(a.user().getUsername(), p.getDisplayName(), p.getBio(), p.getLocation(),
-						false, a.user().getCreatedAt());
+			RelationView r = RelationView.of(relation);
+			if (visible) {
+				return new PublicProfileView(a.user().getUsername(), p.getDisplayName(), p.getAvatarFileId(), p.getBio(),
+						p.getLocation(), false, a.user().getCreatedAt(), counts.followers(), counts.following(),
+						counts.friends(), r);
 			}
-			// FRIENDS se trata como privado hasta que exista Social (Fase 8).
-			return new PublicProfileView(a.user().getUsername(), p.getDisplayName(), null, null, true, null);
+			return new PublicProfileView(a.user().getUsername(), p.getDisplayName(), null, null, null, true, null, null,
+					null, null, r);
+		}
+
+	}
+
+	/** Relación del visitante con el perfil; friendship: NONE, FRIENDS, OUTGOING o INCOMING. */
+	record RelationView(@Schema(requiredMode = REQUIRED) boolean self, @Schema(requiredMode = REQUIRED) boolean following,
+			@Schema(requiredMode = REQUIRED) boolean followedBy, @Schema(requiredMode = REQUIRED) String friendship,
+			UUID friendRequestId, @Schema(requiredMode = REQUIRED) boolean blocking,
+			@Schema(requiredMode = REQUIRED) boolean blockedBy) {
+
+		static RelationView of(SocialService.Relation r) {
+			return new RelationView(r.self(), r.following(), r.followedBy(), r.friendship(), r.friendRequestId(),
+					r.blocking(), r.blockedBy());
 		}
 
 	}

@@ -2,7 +2,7 @@
 
 Plataforma extensible para gestionar hobbies, colecciones y comunidades (Gaming, Anime, Manga, TCG, LEGO, Warhammer, Libros, Series, Películas…). Los hobbies, tipos de contenido, atributos, módulos y menús se configuran desde administración, sin cambios de código.
 
-**Estado:** Fase 7 (Gaming + IGDB, MVP) implementada; falta poner en marcha staging ([guía de despliegue](Documentacion/guias/03-despliegue.md)). Siguiente: Fase 8 · Social. Ver [estado actual](Documentacion/guias/estado-actual.md).
+**Estado:** Fase 8 (social y notificaciones in-app) terminada; staging pendiente de montar ([guía de despliegue](Documentacion/guias/03-despliegue.md)). Siguiente: Fase 9 · Notificaciones externas y OAuth2. Ver [estado actual](Documentacion/guias/estado-actual.md).
 
 Guías: [arranque local](Documentacion/guias/01-arranque-local.md) · [desarrollo](Documentacion/guias/02-desarrollo.md).
 

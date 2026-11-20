@@ -14,6 +14,10 @@ export const SETTINGS_ROUTES: Routes = [
         path: 'appearance',
         loadComponent: () => import('./appearance-settings').then((m) => m.AppearanceSettings),
       },
+      {
+        path: 'notifications',
+        loadComponent: () => import('./notification-settings').then((m) => m.NotificationSettings),
+      },
       { path: 'data', loadComponent: () => import('./data-settings').then((m) => m.DataSettings) },
     ],
   },

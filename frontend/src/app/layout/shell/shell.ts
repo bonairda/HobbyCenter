@@ -12,6 +12,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatBadgeModule } from '@angular/material/badge';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { getPublicSettings } from '../../api/functions';
@@ -20,6 +21,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { Lang } from '../../core/i18n/transloco-loader';
 import { AuthService } from '../../core/auth/auth.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
+import { NotificationService } from '../../core/notifications/notification.service';
 
 interface BottomEntry {
   labelKey: string;
@@ -47,6 +49,7 @@ const NEXT_THEME: Record<ThemeMode, ThemeMode> = { SYSTEM: 'LIGHT', LIGHT: 'DARK
     MatDividerModule,
     MatMenuModule,
     MatTooltipModule,
+    MatBadgeModule,
     TranslocoDirective,
   ],
   templateUrl: './shell.html',
@@ -58,6 +61,7 @@ export class Shell {
   protected readonly language = inject(LanguageService);
   protected readonly auth = inject(AuthService);
   protected readonly navigation = inject(NavigationService);
+  protected readonly notifications = inject(NotificationService);
 
   protected readonly announcement = signal<string | null>(null);
 

@@ -21,9 +21,18 @@ class JdbcListCatalog implements ListCatalog {
 
 	@Override
 	public Map<UUID, String> names(Collection<UUID> listIds) {
+		return query(listIds, "");
+	}
+
+	@Override
+	public Map<UUID, String> publicNames(Collection<UUID> listIds) {
+		return query(listIds, " AND visibility = 'PUBLIC'");
+	}
+
+	private Map<UUID, String> query(Collection<UUID> listIds, String filter) {
 		Map<UUID, String> names = new HashMap<>();
 		if (!listIds.isEmpty()) {
-			jdbc.sql("SELECT id, name FROM user_lists WHERE id IN (:ids) AND deleted_at IS NULL")
+			jdbc.sql("SELECT id, name FROM user_lists WHERE id IN (:ids) AND deleted_at IS NULL" + filter)
 				.param("ids", listIds)
 				.query((rs, n) -> names.put(rs.getObject("id", UUID.class), rs.getString("name")))
 				.list();

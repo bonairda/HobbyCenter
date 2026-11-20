@@ -99,6 +99,21 @@
         </button>
 
         @if (auth.me(); as me) {
+          <a
+            mat-icon-button
+            routerLink="/notifications"
+            [matTooltip]="t('notifications.title')"
+            [attr.aria-label]="t('notifications.bell', { count: notifications.unread() })"
+          >
+            <mat-icon
+              [matBadge]="notifications.unread() > 99 ? '99+' : notifications.unread()"
+              [matBadgeHidden]="notifications.unread() === 0"
+              matBadgeSize="small"
+              matBadgeColor="warn"
+              aria-hidden="false"
+              >notifications</mat-icon
+            >
+          </a>
           <button
             mat-icon-button
             class="shell__avatar"

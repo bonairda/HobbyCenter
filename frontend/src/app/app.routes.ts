@@ -120,6 +120,27 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/auth/reset-password').then((m) => m.ResetPassword),
       },
 
+      // Social (Fase 8)
+      {
+        path: 'feed',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/social/feed').then((m) => m.Feed),
+      },
+      {
+        path: 'friends',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/social/friends').then((m) => m.Friends),
+      },
+      {
+        path: 'notifications',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/social/notifications').then((m) => m.Notifications),
+      },
+      {
+        path: 'activity/:id',
+        loadComponent: () => import('./pages/social/activity-detail').then((m) => m.ActivityDetail),
+      },
+
       // Perfil público
       {
         path: 'u/:username',

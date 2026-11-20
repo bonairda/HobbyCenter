@@ -130,14 +130,27 @@ final class DashboardDtos {
 	 * (NOTE).
 	 * @param statusLabel etiqueta del estado que muestra NOW_PLAYING
 	 */
+	/** @param activities widget MY_ACTIVITY */
 	record WidgetDataView(@Schema(requiredMode = REQUIRED) String widget,
 			@Schema(requiredMode = REQUIRED) WidgetState state, SummaryData summary, List<WidgetItemView> items,
-			String statusLabel, List<StatusCountView> statuses, List<HobbyChipView> hobbies, String text) {
+			String statusLabel, List<StatusCountView> statuses, List<HobbyChipView> hobbies, String text,
+			List<WidgetActivityView> activities) {
 
-		static WidgetDataView empty(String widget, WidgetState state) {
-			return new WidgetDataView(widget, state, null, null, null, null, null, null);
+		WidgetDataView(String widget, WidgetState state, SummaryData summary, List<WidgetItemView> items,
+				String statusLabel, List<StatusCountView> statuses, List<HobbyChipView> hobbies, String text) {
+			this(widget, state, summary, items, statusLabel, statuses, hobbies, text, null);
 		}
 
+		static WidgetDataView empty(String widget, WidgetState state) {
+			return new WidgetDataView(widget, state, null, null, null, null, null, null, null);
+		}
+
+	}
+
+	/** Entrada del widget «Mi actividad». */
+	record WidgetActivityView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String verb,
+			String objectTitle, String statusLabel, UUID itemId, String hobby, String coverUrl,
+			@Schema(requiredMode = REQUIRED) Instant createdAt) {
 	}
 
 }

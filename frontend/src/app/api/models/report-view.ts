@@ -12,5 +12,6 @@ export interface ReportView {
   targetHobby?: string;
   targetId: string;
   targetLabel?: string;
+  targetParentId?: string;
   targetType: string;
 }

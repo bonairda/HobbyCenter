@@ -171,7 +171,7 @@ class CollectionService {
 		}
 		userItems.saveAndFlush(userItem);
 		follow(userId, item.hobbyId());
-		publishEvents(userId, item, before, next);
+		publishEvents(userId, item, hobby, before, next);
 		return view(userItem, item);
 	}
 
@@ -245,7 +245,7 @@ class CollectionService {
 			int page, int size) {
 		PublicUser user = users.byUsername(username).orElseThrow(() -> ApiException.notFound("User"));
 		boolean shown = shelf == Shelf.COLLECTION ? user.showCollection() : user.showWishlist();
-		if (!user.visibleTo(viewer.orElse(null), shown)) {
+		if (!users.canSee(user, viewer.orElse(null), shown)) {
 			throw ApiException.forbidden("private-content", "This section is private");
 		}
 		boolean own = viewer.map(user.id()::equals).orElse(false);
@@ -393,16 +393,25 @@ class CollectionService {
 		}
 	}
 
-	private void publishEvents(UUID userId, ItemSummary item, UserItem.State before, UserItem.State next) {
+	private void publishEvents(UUID userId, ItemSummary item, HobbySummary hobby, UserItem.State before,
+			UserItem.State next) {
+		boolean privateEntry = next.visibility() == UserItem.Visibility.PRIVATE;
 		if (next.inCollection() && (before == null || !before.inCollection())) {
-			events.publishEvent(new ItemAddedToCollection(userId, item.id(), item.hobbyId()));
+			events.publishEvent(new ItemAddedToCollection(userId, item.id(), item.hobbyId(), privateEntry));
 		}
 		if (next.inWishlist() && (before == null || !before.inWishlist())) {
-			events.publishEvent(new ItemAddedToWishlist(userId, item.id(), item.hobbyId()));
+			events.publishEvent(new ItemAddedToWishlist(userId, item.id(), item.hobbyId(), privateEntry));
 		}
 		String old = before == null ? null : before.trackingStatus();
 		if (!Objects.equals(old, next.trackingStatus())) {
-			events.publishEvent(new TrackingStatusChanged(userId, item.id(), item.hobbyId(), old, next.trackingStatus()));
+			Map<String, String> label = rules.trackingStates(hobby)
+				.stream()
+				.filter(t -> t.code().equals(next.trackingStatus()))
+				.findFirst()
+				.map(HobbyRules.TrackingState::label)
+				.orElse(Map.of());
+			events.publishEvent(new TrackingStatusChanged(userId, item.id(), item.hobbyId(), old, next.trackingStatus(),
+					label, privateEntry));
 		}
 	}
 

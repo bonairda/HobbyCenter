@@ -19,18 +19,25 @@ public interface UserDirectory {
 	Map<UUID, PublicUser> byIds(Collection<UUID> ids);
 
 	/**
-	 * @param profilePublic perfil con visibilidad PUBLIC (FRIENDS cuenta como privado
-	 * hasta la Fase 8)
-	 * @param showCollection / showWishlist / showLists ajustes de privacidad del usuario
+	 * ¿Puede {@code viewer} (null = anónimo) ver el perfil de {@code owner}? El dueño
+	 * siempre; nadie si hay un bloqueo en cualquier sentido; si no, según la
+	 * visibilidad: PUBLIC todos, FRIENDS solo amigos, PRIVATE nadie (ADR-044).
 	 */
-	record PublicUser(UUID id, String username, String displayName, boolean profilePublic, boolean showCollection,
-			boolean showWishlist, boolean showLists) {
+	boolean canViewProfile(PublicUser owner, UUID viewer);
 
-		/** ¿Puede {@code viewer} ver una sección que el usuario muestra con {@code shown}? */
-		public boolean visibleTo(UUID viewer, boolean shown) {
-			return id.equals(viewer) || (profilePublic && shown);
-		}
+	/** ¿Puede {@code viewer} ver una sección que el dueño muestra con {@code shown}? */
+	default boolean canSee(PublicUser owner, UUID viewer, boolean shown) {
+		return owner.id().equals(viewer) || (shown && canViewProfile(owner, viewer));
+	}
 
+	/**
+	 * @param profilePublic perfil con visibilidad PUBLIC
+	 * @param friendsOnly perfil con visibilidad FRIENDS
+	 * @param showCollection / showWishlist / showLists / showActivity ajustes de privacidad del usuario
+	 */
+	record PublicUser(UUID id, String username, String displayName, UUID avatarFileId, boolean profilePublic,
+			boolean friendsOnly, boolean showCollection, boolean showWishlist, boolean showLists,
+			boolean showActivity) {
 	}
 
 }

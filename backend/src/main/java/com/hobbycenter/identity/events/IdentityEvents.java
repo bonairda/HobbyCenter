@@ -42,4 +42,22 @@ public final class IdentityEvents {
 	public record UserDataExported(UUID userId, String ip, String userAgent) {
 	}
 
+	// --- Grafo social (Fase 8) -------------------------------------------------------
+
+	public record UserFollowed(UUID followerId, UUID followeeId) {
+	}
+
+	public record FriendRequestSent(UUID requestId, UUID requesterId, UUID addresseeId) {
+	}
+
+	public record FriendRequestAccepted(UUID requestId, UUID requesterId, UUID addresseeId) {
+	}
+
+	public record UserBlocked(UUID blockerId, UUID blockedId) {
+	}
+
+	/** La cuenta borrada se anonimizó: cada módulo borra los datos personales que guarde. */
+	public record UserAnonymized(UUID userId) {
+	}
+
 }

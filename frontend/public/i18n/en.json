@@ -140,7 +140,11 @@
     "job-running": "An import is already running.",
     "invalid-cron": "The cron expression is not valid (6 fields).",
     "encryption-key-missing": "The integration encryption key is missing on the server.",
-    "invalid-credentials-key": "The stored credentials cannot be decrypted with the current key: enter them again."
+    "invalid-credentials-key": "The stored credentials cannot be decrypted with the current key: enter them again.",
+    "user-blocked": "There is a block between you.",
+    "cannot-target-self": "You cannot do this with your own account.",
+    "already-friends": "You are already friends.",
+    "friend-request-exists": "You already sent a request."
   },
   "auth": {
     "fields": {
@@ -196,7 +200,8 @@
       "account": "Account",
       "privacy": "Privacy",
       "appearance": "Appearance",
-      "data": "My data"
+      "data": "My data",
+      "notifications": "Notifications"
     },
     "profile": {
       "displayName": "Display name",
@@ -239,6 +244,19 @@
       "deleteButton": "Delete my account",
       "confirmPassword": "Confirm with your password",
       "deleteConfirm": "Delete permanently"
+    },
+    "notifications": {
+      "lead": "Choose which alerts you want in your notification inbox.",
+      "type": {
+        "NEW_FOLLOWER": "New followers",
+        "FRIEND_REQUEST": "Friend requests",
+        "FRIEND_ACCEPTED": "Accepted requests",
+        "ACTIVITY_COMMENT": "Comments on your activity",
+        "ACTIVITY_REACTION": "Reactions to your activity",
+        "MENTION": "Mentions",
+        "PROPOSAL_PUBLISHED": "Published proposals",
+        "PROPOSAL_REJECTED": "Rejected proposals"
+      }
     }
   },
   "admin": {
@@ -426,7 +444,9 @@
       "types": {
         "ITEM": "Item",
         "USER": "User",
-        "LIST": "List"
+        "LIST": "List",
+        "ACTIVITY": "Activity",
+        "COMMENT": "Comment"
       },
       "statuses": {
         "RESOLVED": "Resolved",
@@ -502,12 +522,25 @@
       "collection": "Collection",
       "wishlist": "Wishlist",
       "lists": "Lists",
-      "dashboards": "Dashboards"
+      "dashboards": "Dashboards",
+      "activity": "Activity"
     },
     "privateSection": "This section is private.",
     "emptyShelf": "Nothing to show yet.",
     "emptyLists": "No public lists.",
-    "emptyDashboards": "No public dashboards."
+    "emptyDashboards": "No public dashboards.",
+    "followers": "{{count}} followers",
+    "following": "{{count}} following",
+    "friends": "{{count}} friends",
+    "follow": "Follow",
+    "followBack": "Follow back",
+    "followingAction": "Following",
+    "addFriend": "Add friend",
+    "requestSent": "Request sent",
+    "acceptRequest": "Accept request",
+    "friendsAction": "Friends",
+    "block": "Block",
+    "blockConfirm": "Block {{name}}? You will unfollow each other, the friendship will be removed and you will not see each other's activity."
   },
   "forbidden": {
     "title": "Access denied",
@@ -858,7 +891,8 @@
       "value": "purchase value",
       "wishlist": "in wishlist",
       "tracked": "tracked",
-      "hobbies": "hobbies"
+      "hobbies": "hobbies",
+      "noActivity": "No recent activity."
     }
   },
   "externalImport": {
@@ -871,5 +905,79 @@
     "importing": "Importing…",
     "view": "View in catalog",
     "imported": "\"{{title}}\" added to the catalog"
+  },
+  "activity": {
+    "title": "Activity",
+    "lead": "What the people you follow and your friends are up to.",
+    "verb": {
+      "ADDED_TO_COLLECTION": "added to their collection",
+      "ADDED_TO_WISHLIST": "added to their wishlist",
+      "TRACKING_CHANGED": "changed the status to \"{{status}}\"",
+      "CREATED_LIST": "created the list",
+      "FOLLOWED": "started following"
+    },
+    "reactions": "Reactions",
+    "reaction": {
+      "LIKE": "Like",
+      "LOVE": "Love",
+      "FIRE": "Awesome",
+      "LAUGH": "Funny",
+      "WOW": "Wow"
+    },
+    "comments": "{{count}} comments",
+    "noComments": "No comments yet.",
+    "writeComment": "Write a comment (use @username to mention)",
+    "send": "Send",
+    "more": "Load more",
+    "delete": "Delete activity",
+    "emptyFeed": "No activity yet. Follow other people or add something to your collection.",
+    "emptyUser": "No visible activity.",
+    "notFound": "The activity does not exist or is not visible.",
+    "reportComment": "Report comment"
+  },
+  "friends": {
+    "title": "Friends",
+    "tabs": {
+      "friends": "Friends ({{count}})",
+      "requests": "Requests ({{count}})",
+      "following": "Following",
+      "followers": "Followers",
+      "blocked": "Blocked"
+    },
+    "incoming": "Received",
+    "outgoing": "Sent",
+    "accept": "Accept",
+    "decline": "Decline",
+    "cancel": "Cancel",
+    "remove": "Remove friend",
+    "unfollow": "Unfollow",
+    "unblock": "Unblock",
+    "accepted": "Request accepted",
+    "declined": "Request declined",
+    "removeConfirm": "Remove {{name}} from your friends?",
+    "noFriends": "You have no friends here yet.",
+    "noIncoming": "No pending requests.",
+    "noOutgoing": "You have not sent any requests.",
+    "noFollowing": "You are not following anyone.",
+    "noFollowers": "Nobody follows you yet.",
+    "noBlocked": "You have not blocked anyone."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "preferences": "Preferences",
+    "empty": "You have no notifications.",
+    "unread": "Unread",
+    "someone": "Someone",
+    "bell": "Notifications ({{count}} unread)",
+    "type": {
+      "NEW_FOLLOWER": "{{actor}} started following you",
+      "FRIEND_REQUEST": "{{actor}} wants to be your friend",
+      "FRIEND_ACCEPTED": "{{actor}} accepted your friend request",
+      "ACTIVITY_COMMENT": "{{actor}} commented on your activity",
+      "ACTIVITY_REACTION": "{{actor}} reacted {{reaction}} to your activity",
+      "MENTION": "{{actor}} mentioned you in a comment",
+      "PROPOSAL_PUBLISHED": "Your proposal \"{{title}}\" was published",
+      "PROPOSAL_REJECTED": "Your proposal \"{{title}}\" was rejected"
+    }
   }
 }

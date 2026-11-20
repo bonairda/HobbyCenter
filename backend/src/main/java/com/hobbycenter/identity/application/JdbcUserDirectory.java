@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import com.hobbycenter.identity.SocialGraph;
 import com.hobbycenter.identity.UserDirectory;
 
 import tools.jackson.databind.JsonNode;
@@ -24,7 +25,7 @@ class JdbcUserDirectory implements UserDirectory {
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
 	private static final String SELECT = """
-			SELECT u.id, u.username, p.display_name, p.visibility, s.privacy::text AS privacy
+			SELECT u.id, u.username, p.display_name, p.avatar_file_id, p.visibility, s.privacy::text AS privacy
 			FROM users u
 			JOIN profiles p ON p.user_id = u.id
 			LEFT JOIN user_settings s ON s.user_id = u.id
@@ -33,8 +34,25 @@ class JdbcUserDirectory implements UserDirectory {
 
 	private final JdbcClient jdbc;
 
-	JdbcUserDirectory(JdbcClient jdbc) {
+	private final SocialGraph graph;
+
+	JdbcUserDirectory(JdbcClient jdbc, SocialGraph graph) {
 		this.jdbc = jdbc;
+		this.graph = graph;
+	}
+
+	@Override
+	public boolean canViewProfile(PublicUser owner, UUID viewer) {
+		if (owner.id().equals(viewer)) {
+			return true;
+		}
+		if (viewer != null && graph.blocked(owner.id(), viewer)) {
+			return false;
+		}
+		if (owner.profilePublic()) {
+			return true;
+		}
+		return owner.friendsOnly() && viewer != null && graph.areFriends(owner.id(), viewer);
 	}
 
 	@Override
@@ -70,8 +88,9 @@ class JdbcUserDirectory implements UserDirectory {
 		String privacy = rs.getString("privacy");
 		JsonNode p = privacy == null ? JSON.createObjectNode() : JSON.readTree(privacy);
 		return new PublicUser(rs.getObject("id", UUID.class), rs.getString("username"), rs.getString("display_name"),
-				"PUBLIC".equals(rs.getString("visibility")), flag(p, "showCollection"), flag(p, "showWishlist"),
-				flag(p, "showLists"));
+				rs.getObject("avatar_file_id", UUID.class), "PUBLIC".equals(rs.getString("visibility")),
+				"FRIENDS".equals(rs.getString("visibility")), flag(p, "showCollection"), flag(p, "showWishlist"),
+				flag(p, "showLists"), flag(p, "showActivity"));
 	}
 
 	private static boolean flag(JsonNode node, String name) {

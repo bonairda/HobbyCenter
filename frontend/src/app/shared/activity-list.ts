@@ -1,0 +1,97 @@
+import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { Api } from '../api/api';
+import { getMyFeed, getUserActivity } from '../api/functions';
+import { ActivityPage } from '../api/models/activity-page';
+import { ActivityView } from '../api/models/activity-view';
+import { ActivityCard } from './activity-card';
+
+/**
+ * Lista paginada por cursor: el feed propio (sin {@code username}) o la actividad de
+ * un usuario.
+ */
+@Component({
+  selector: 'hc-activity-list',
+  imports: [MatButtonModule, MatProgressBarModule, TranslocoDirective, ActivityCard],
+  template: `
+    <ng-container *transloco="let t">
+      <div class="list">
+        @for (a of activities(); track a.id) {
+          <hc-activity-card [activity]="a" (changed)="replace($event)" (removed)="remove($event)" />
+        }
+      </div>
+      @if (loading()) {
+        <mat-progress-bar mode="indeterminate" />
+      }
+      @if (!loading() && activities().length === 0) {
+        <p class="empty">{{ t(username() ? 'activity.emptyUser' : 'activity.emptyFeed') }}</p>
+      }
+      @if (cursor()) {
+        <div class="more">
+          <button mat-stroked-button (click)="load()" [disabled]="loading()">{{ t('activity.more') }}</button>
+        </div>
+      }
+    </ng-container>
+  `,
+  styles: `
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .empty {
+      color: var(--mat-sys-on-surface-variant);
+      padding: 16px 0;
+    }
+    .more {
+      display: flex;
+      justify-content: center;
+      margin: 16px 0;
+    }
+  `,
+})
+export class ActivityList {
+  private readonly api = inject(Api);
+  readonly username = input<string | undefined>();
+
+  protected readonly activities = signal<ActivityView[]>([]);
+  protected readonly cursor = signal<string | null>(null);
+  protected readonly loading = signal(false);
+
+  constructor() {
+    effect(() => {
+      this.username();
+      untracked(() => {
+        this.activities.set([]);
+        this.cursor.set(null);
+        this.load();
+      });
+    });
+  }
+
+  protected load(): void {
+    const username = this.username();
+    const cursor = this.cursor() ?? undefined;
+    this.loading.set(true);
+    const call: Promise<ActivityPage> = username
+      ? this.api.invoke(getUserActivity, { username, cursor, size: 20 })
+      : this.api.invoke(getMyFeed, { cursor, size: 20 });
+    call
+      .then((p) => {
+        this.activities.update((list) => [...list, ...p.content]);
+        this.cursor.set(p.nextCursor ?? null);
+      })
+      .catch(() => this.cursor.set(null))
+      .finally(() => this.loading.set(false));
+  }
+
+  protected replace(a: ActivityView): void {
+    this.activities.update((list) => list.map((x) => (x.id === a.id ? a : x)));
+  }
+
+  protected remove(id: string): void {
+    this.activities.update((list) => list.filter((x) => x.id !== id));
+  }
+}

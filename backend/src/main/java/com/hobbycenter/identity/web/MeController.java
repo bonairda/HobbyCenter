@@ -22,7 +22,9 @@ import com.hobbycenter.entitlements.EntitlementService;
 import com.hobbycenter.identity.application.AccessTokenService;
 import com.hobbycenter.identity.application.AccessTokenService.AccessToken;
 import com.hobbycenter.identity.application.AccountService;
+import com.hobbycenter.identity.UserDirectory;
 import com.hobbycenter.identity.application.AuthService;
+import com.hobbycenter.identity.application.SocialService;
 import com.hobbycenter.identity.web.IdentityDtos.ChangePasswordRequest;
 import com.hobbycenter.identity.web.IdentityDtos.DeleteAccountRequest;
 import com.hobbycenter.identity.web.IdentityDtos.MeView;
@@ -53,8 +55,14 @@ class MeController {
 
 	private final RefreshCookie cookie;
 
+	private final UserDirectory users;
+
+	private final SocialService social;
+
 	MeController(AccountService accounts, AuthService auth, AccessTokenService accessTokens,
-			EntitlementService entitlements, RefreshCookie cookie) {
+			EntitlementService entitlements, RefreshCookie cookie, UserDirectory users, SocialService social) {
+		this.users = users;
+		this.social = social;
 		this.accounts = accounts;
 		this.auth = auth;
 		this.accessTokens = accessTokens;
@@ -115,7 +123,11 @@ class MeController {
 
 	@GetMapping("/users/{username}")
 	PublicProfileView publicProfile(@PathVariable String username) {
-		return PublicProfileView.of(accounts.publicAccount(username));
+		var account = accounts.publicAccount(username);
+		UUID viewer = CurrentUser.idIfPresent().orElse(null);
+		UUID ownerId = account.user().getId();
+		boolean visible = users.byId(ownerId).map(u -> users.canViewProfile(u, viewer)).orElse(false);
+		return PublicProfileView.of(account, visible, social.counts(ownerId), social.relation(ownerId, viewer));
 	}
 
 }
