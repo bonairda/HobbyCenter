@@ -104,13 +104,14 @@ final class IdentityDtos {
 			@Schema(requiredMode = REQUIRED) Instant createdAt, @Schema(requiredMode = REQUIRED) ProfileView profile,
 			@Schema(requiredMode = REQUIRED) SettingsView settings, @Schema(requiredMode = REQUIRED) Set<String> roles,
 			@Schema(requiredMode = REQUIRED) Set<String> permissions,
-			@Schema(requiredMode = REQUIRED) EffectiveEntitlements entitlements) {
+			@Schema(requiredMode = REQUIRED) EffectiveEntitlements entitlements,
+			@Schema(requiredMode = REQUIRED) boolean hasPassword) {
 
 		static MeView of(Account a, EffectiveEntitlements entitlements) {
 			User u = a.user();
 			return new MeView(u.getId(), u.getEmail(), u.getUsername(), u.getStatus(), u.getCreatedAt(),
 					ProfileView.of(a.profile()), SettingsView.of(a.settings()), u.roleCodes(), u.permissionCodes(),
-					entitlements);
+					entitlements, u.getPasswordHash() != null);
 		}
 
 	}
@@ -123,11 +124,13 @@ final class IdentityDtos {
 			@NotBlank @Size(max = 50) String timezone, @NotNull @Valid PrivacyView privacy) {
 	}
 
-	record ChangePasswordRequest(@NotBlank String currentPassword,
+	/** @param currentPassword obligatoria si la cuenta ya tiene contraseña */
+	record ChangePasswordRequest(String currentPassword,
 			@NotBlank @Size(min = 10, max = 128) String newPassword) {
 	}
 
-	record DeleteAccountRequest(@NotBlank String password) {
+	/** @param password obligatoria si la cuenta tiene contraseña */
+	record DeleteAccountRequest(String password) {
 	}
 
 	/**

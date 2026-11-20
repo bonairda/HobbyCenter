@@ -92,6 +92,18 @@ hobbycenter:
     bucket: ${S3_BUCKET:hobbycenter}
     access-key: ${S3_ACCESS_KEY:}
     secret-key: ${S3_SECRET_KEY:}
+  oauth:
+    # Login con Google (ADR-046). Sin client-id/secret el botón no aparece.
+    google:
+      client-id: ${GOOGLE_CLIENT_ID:}
+      client-secret: ${GOOGLE_CLIENT_SECRET:}
+  notification:
+    frontend-url: ${FRONTEND_URL:http://localhost:4200}
+    # Claves VAPID de Web Push (Base64url). Sin ellas, el canal push queda desactivado.
+    vapid:
+      public-key: ${VAPID_PUBLIC_KEY:}
+      private-key: ${VAPID_PRIVATE_KEY:}
+      subject: ${VAPID_SUBJECT:mailto:soporte@hobbycenter.app}
   integration:
     # Clave AES-256 (Base64, 32 bytes) para cifrar credenciales de integraciones:
     # openssl rand -base64 32
@@ -112,6 +124,11 @@ hobbycenter:
     create-bucket: true
   integration:
     encryption-key: ${INTEGRATION_ENCRYPTION_KEY:bG9jYWwtZGV2LWtleS1jaGFuZ2UtbWUtMDEyMzQ1Njc=}
+  notification:
+    # Claves VAPID solo para desarrollo local
+    vapid:
+      public-key: ${VAPID_PUBLIC_KEY:BKksbilMGRLzoyFRKAJlyoAuxa_S_SWoEoy83zT6kLx3NQsd0id6LuzYIgW7TjAeF1iaYXo2FwH6htjQaLz4mlw}
+      private-key: ${VAPID_PRIVATE_KEY:nQ3hy08xsHLWnPEW1mC3MpU8ttpXK2q6D1B4HpE2R6k}
 
 ---
 spring:

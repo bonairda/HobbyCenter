@@ -24,6 +24,12 @@ class NotificationStore {
 
 	static final String IN_APP = "IN_APP";
 
+	static final String EMAIL = "EMAIL";
+
+	static final String WEB_PUSH = "WEB_PUSH";
+
+	static final java.util.List<String> CHANNELS = java.util.List.of(IN_APP, EMAIL, WEB_PUSH);
+
 	record Notification(UUID id, UUID recipientId, String type, UUID actorId, Map<String, Object> payload,
 			Instant readAt, Instant createdAt) {
 	}
@@ -37,18 +43,49 @@ class NotificationStore {
 		this.json = json;
 	}
 
-	void insert(UUID recipient, NotificationType type, UUID actor, Map<String, Object> payload, Instant now) {
+	UUID insert(UUID recipient, NotificationType type, UUID actor, Map<String, Object> payload, Instant now) {
+		UUID id = Ids.newId();
 		jdbc.sql("""
 				INSERT INTO notifications (id, recipient_id, type, actor_id, payload, created_at)
 				VALUES (:id, :r, :type, :actor, CAST(:payload AS jsonb), :now)
 				""")
-			.param("id", Ids.newId())
+			.param("id", id)
 			.param("r", recipient)
 			.param("type", type.name())
 			.param("actor", actor)
 			.param("payload", json.writeValueAsString(payload))
 			.param("now", Timestamp.from(now))
 			.update();
+		return id;
+	}
+
+	java.util.Optional<Notification> find(UUID id) {
+		return jdbc.sql("SELECT id, recipient_id, type, actor_id, payload::text AS payload, read_at, created_at FROM notifications WHERE id = :id")
+			.param("id", id)
+			.query(this::map)
+			.optional();
+	}
+
+	/** Sin leer creadas después de {@code since}, más recientes primero. */
+	List<Notification> unreadSince(UUID recipient, Instant since, int limit) {
+		return jdbc.sql("""
+				SELECT id, recipient_id, type, actor_id, payload::text AS payload, read_at, created_at FROM notifications
+				WHERE recipient_id = :r AND read_at IS NULL AND created_at > :since ORDER BY id DESC LIMIT :limit
+				""")
+			.param("r", recipient)
+			.param("since", Timestamp.from(since))
+			.param("limit", limit)
+			.query(this::map)
+			.list();
+	}
+
+	/** Canal activado globalmente (tabla notification_channels). */
+	boolean channelEnabled(String channel) {
+		return jdbc.sql("SELECT enabled FROM notification_channels WHERE code = :c")
+			.param("c", channel)
+			.query(Boolean.class)
+			.optional()
+			.orElse(false);
 	}
 
 	List<Notification> page(UUID recipient, boolean unreadOnly, UUID before, int limit) {
@@ -94,33 +131,82 @@ class NotificationStore {
 			.update();
 	}
 
-	/** Preferencias guardadas (tipo → activada); los tipos sin fila están activados. */
+	/**
+	 * Preferencias guardadas: clave {@code TIPO:CANAL} → activada. Sin fila vale el
+	 * valor por defecto del tipo ({@link NotificationType#defaultFor}).
+	 */
 	Map<String, Boolean> preferences(UUID userId) {
 		Map<String, Boolean> result = new HashMap<>();
-		jdbc.sql("SELECT type, enabled FROM notification_preferences WHERE user_id = :u AND channel = 'IN_APP'")
+		jdbc.sql("SELECT type, channel, enabled FROM notification_preferences WHERE user_id = :u")
 			.param("u", userId)
-			.query((rs, n) -> result.put(rs.getString("type"), rs.getBoolean("enabled")))
+			.query((rs, n) -> result.put(rs.getString("type") + ":" + rs.getString("channel"), rs.getBoolean("enabled")))
 			.list();
 		return result;
 	}
 
-	boolean enabled(UUID userId, NotificationType type) {
-		return jdbc.sql("SELECT enabled FROM notification_preferences WHERE user_id = :u AND type = :t AND channel = 'IN_APP'")
+	boolean enabled(UUID userId, NotificationType type, String channel) {
+		return jdbc.sql("SELECT enabled FROM notification_preferences WHERE user_id = :u AND type = :t AND channel = :c")
 			.param("u", userId)
 			.param("t", type.name())
+			.param("c", channel)
 			.query(Boolean.class)
 			.optional()
-			.orElse(true);
+			.orElse(type.defaultFor(channel));
 	}
 
-	void setPreference(UUID userId, NotificationType type, boolean enabled) {
+	void setPreference(UUID userId, NotificationType type, String channel, boolean enabled) {
 		jdbc.sql("""
-				INSERT INTO notification_preferences (user_id, type, channel, enabled) VALUES (:u, :t, 'IN_APP', :e)
+				INSERT INTO notification_preferences (user_id, type, channel, enabled) VALUES (:u, :t, :c, :e)
 				ON CONFLICT (user_id, type, channel) DO UPDATE SET enabled = EXCLUDED.enabled
 				""")
 			.param("u", userId)
 			.param("t", type.name())
+			.param("c", channel)
 			.param("e", enabled)
+			.update();
+	}
+
+	// --- Resumen ---------------------------------------------------------------------------
+
+	String digest(UUID userId) {
+		return jdbc.sql("SELECT digest FROM notification_settings WHERE user_id = :u")
+			.param("u", userId)
+			.query(String.class)
+			.optional()
+			.orElse("NONE");
+	}
+
+	void setDigest(UUID userId, String digest) {
+		jdbc.sql("""
+				INSERT INTO notification_settings (user_id, digest) VALUES (:u, :d)
+				ON CONFLICT (user_id) DO UPDATE SET digest = EXCLUDED.digest
+				""").param("u", userId).param("d", digest).update();
+	}
+
+	/** Usuarios con resumen {@code digest} cuyo último envío es anterior a {@code before}. */
+	List<UUID> digestDue(String digest, Instant before) {
+		return jdbc.sql("""
+				SELECT user_id FROM notification_settings
+				WHERE digest = :d AND (last_digest_at IS NULL OR last_digest_at < :before)
+				""").param("d", digest).param("before", Timestamp.from(before)).query(UUID.class).list();
+	}
+
+	Instant lastDigest(UUID userId) {
+		return jdbc.sql("SELECT last_digest_at FROM notification_settings WHERE user_id = :u")
+			.param("u", userId)
+			.query((rs, n) -> rs.getTimestamp(1))
+			.list()
+			.stream()
+			.filter(java.util.Objects::nonNull)
+			.map(Timestamp::toInstant)
+			.findFirst()
+			.orElse(null);
+	}
+
+	void digestSent(UUID userId, Instant at) {
+		jdbc.sql("UPDATE notification_settings SET last_digest_at = :at WHERE user_id = :u")
+			.param("u", userId)
+			.param("at", Timestamp.from(at))
 			.update();
 	}
 

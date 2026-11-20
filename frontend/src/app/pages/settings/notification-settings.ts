@@ -1,36 +1,136 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
+import { SwPush } from '@angular/service-worker';
+import { firstValueFrom } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { getMyNotificationPreferences, updateMyNotificationPreferences } from '../../api/functions';
+import {
+  getMyNotificationPreferences,
+  getMyNotificationSettings,
+  getPushConfig,
+  registerMyDevice,
+  removeMyDevice,
+  updateMyNotificationPreferences,
+  updateMyNotificationSettings,
+} from '../../api/functions';
 import { NotificationPreferenceView } from '../../api/models/notification-preference-view';
 import { problemKey } from '../../core/errors/problem';
 
-/** Ajustes de notificaciones (/settings/notifications): qué tipos llegan a la bandeja. */
+type Channel = 'inApp' | 'email' | 'push';
+
+/**
+ * Ajustes de notificaciones (/settings/notifications): qué avisos llegan por cada canal
+ * (bandeja, email, push), resumen por email y avisos push en este navegador (ADR-045).
+ */
 @Component({
   selector: 'hc-notification-settings',
-  imports: [MatButtonModule, MatSlideToggleModule, TranslocoDirective],
+  imports: [
+    MatButtonModule,
+    MatCheckboxModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatSelectModule,
+    TranslocoDirective,
+  ],
   template: `
     <div class="form-grid" *transloco="let t">
       <p class="lead">{{ t('settings.notifications.lead') }}</p>
-      @for (p of prefs(); track p.type) {
-        <mat-slide-toggle [checked]="p.inApp" (change)="toggle(p.type, $event.checked)">
-          {{ t('settings.notifications.type.' + p.type) }}
-        </mat-slide-toggle>
-      }
+
+      <table class="prefs">
+        <caption class="sr-only">{{ t('settings.notifications.tableCaption') }}</caption>
+        <thead>
+          <tr>
+            <th scope="col"></th>
+            <th scope="col">{{ t('settings.notifications.channel.inApp') }}</th>
+            <th scope="col">{{ t('settings.notifications.channel.email') }}</th>
+            <th scope="col">{{ t('settings.notifications.channel.push') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of prefs(); track p.type) {
+            <tr>
+              <th scope="row">{{ t('settings.notifications.type.' + p.type) }}</th>
+              @for (c of channels; track c) {
+                <td>
+                  <mat-checkbox
+                    [checked]="!!p[c]"
+                    (change)="toggle(p.type, c, $event.checked)"
+                    [aria-label]="t('settings.notifications.type.' + p.type) + ' · ' + t('settings.notifications.channel.' + c)"
+                  />
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
       <div class="actions">
         <button mat-flat-button (click)="save()" [disabled]="!dirty() || saving()">{{ t('common.save') }}</button>
       </div>
+
+      <h2>{{ t('settings.notifications.digestTitle') }}</h2>
+      <p class="lead">{{ t('settings.notifications.digestLead') }}</p>
+      <mat-form-field class="digest">
+        <mat-label>{{ t('settings.notifications.digest') }}</mat-label>
+        <mat-select [value]="digest()" (selectionChange)="setDigest($event.value)">
+          @for (d of digests; track d) {
+            <mat-option [value]="d">{{ t('settings.notifications.digestOption.' + d) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <h2>{{ t('settings.notifications.pushTitle') }}</h2>
+      @if (!pushAvailable()) {
+        <p class="lead"><mat-icon inline>info</mat-icon> {{ t('settings.notifications.pushUnavailable') }}</p>
+      } @else if (subscribed()) {
+        <p class="lead">{{ t('settings.notifications.pushOn') }}</p>
+        <div><button mat-stroked-button (click)="unsubscribe()">{{ t('settings.notifications.pushDisable') }}</button></div>
+      } @else {
+        <p class="lead">{{ t('settings.notifications.pushOff') }}</p>
+        <div>
+          <button mat-flat-button (click)="subscribe()"><mat-icon>notifications_active</mat-icon>{{ t('settings.notifications.pushEnable') }}</button>
+        </div>
+      }
     </div>
   `,
   styles: `
     .lead {
       color: var(--mat-sys-on-surface-variant);
     }
-    mat-slide-toggle {
-      margin: 8px 0;
+    h2 {
+      font: var(--mat-sys-title-medium);
+      margin: 24px 0 0;
+    }
+    .prefs {
+      border-collapse: collapse;
+      max-width: 640px;
+      th,
+      td {
+        padding: 2px 8px;
+        text-align: center;
+        border-bottom: 1px solid var(--mat-sys-outline-variant);
+      }
+      th[scope='row'] {
+        text-align: left;
+        font-weight: normal;
+      }
+      thead th {
+        font: var(--mat-sys-label-large);
+      }
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
+    .digest {
+      max-width: 280px;
     }
     .actions {
       margin-top: 16px;
@@ -41,16 +141,33 @@ export class NotificationSettings implements OnInit {
   private readonly api = inject(Api);
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
+  private readonly swPush = inject(SwPush);
+
+  protected readonly channels: Channel[] = ['inApp', 'email', 'push'];
+  protected readonly digests = ['NONE', 'DAILY', 'WEEKLY'];
   protected readonly prefs = signal<NotificationPreferenceView[]>([]);
   protected readonly dirty = signal(false);
   protected readonly saving = signal(false);
+  protected readonly digest = signal('NONE');
+  /** Web Push configurado en el servidor y service worker activo (build de producción). */
+  protected readonly pushAvailable = signal(false);
+  protected readonly subscribed = signal(false);
+  private publicKey: string | null = null;
 
   ngOnInit(): void {
     this.api.invoke(getMyNotificationPreferences).then((p) => this.prefs.set(p));
+    this.api.invoke(getMyNotificationSettings).then((s) => this.digest.set(s.digest));
+    this.api.invoke(getPushConfig).then((c) => {
+      this.publicKey = c.publicKey ?? null;
+      this.pushAvailable.set(c.enabled && !!c.publicKey && this.swPush.isEnabled);
+    });
+    if (this.swPush.isEnabled) {
+      this.swPush.subscription.subscribe((s) => this.subscribed.set(!!s));
+    }
   }
 
-  protected toggle(type: string, inApp: boolean): void {
-    this.prefs.update((list) => list.map((p) => (p.type === type ? { ...p, inApp } : p)));
+  protected toggle(type: string, channel: Channel, value: boolean): void {
+    this.prefs.update((list) => list.map((p) => (p.type === type ? { ...p, [channel]: value } : p)));
     this.dirty.set(true);
   }
 
@@ -61,9 +178,52 @@ export class NotificationSettings implements OnInit {
       .then((p) => {
         this.prefs.set(p);
         this.dirty.set(false);
-        this.snack.open(this.i18n.translate('common.saved'), undefined, { duration: 2500 });
+        this.saved();
       })
-      .catch((e) => this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 }))
+      .catch((e) => this.error(e))
       .finally(() => this.saving.set(false));
+  }
+
+  protected setDigest(digest: string): void {
+    this.api
+      .invoke(updateMyNotificationSettings, { body: { digest } })
+      .then((s) => {
+        this.digest.set(s.digest);
+        this.saved();
+      })
+      .catch((e) => this.error(e));
+  }
+
+  /** Pide permiso al navegador, crea la suscripción y la registra en el servidor. */
+  protected async subscribe(): Promise<void> {
+    if (!this.publicKey) return;
+    try {
+      const sub = await this.swPush.requestSubscription({ serverPublicKey: this.publicKey });
+      const json = sub.toJSON();
+      await this.api.invoke(registerMyDevice, {
+        body: { endpoint: json.endpoint!, keys: (json.keys ?? {}) as { [key: string]: string } },
+      });
+      this.subscribed.set(true);
+      this.saved();
+    } catch (e) {
+      this.snack.open(this.i18n.translate('settings.notifications.pushDenied'), undefined, { duration: 5000 });
+    }
+  }
+
+  protected async unsubscribe(): Promise<void> {
+    const sub = await firstValueFrom(this.swPush.subscription);
+    if (sub) {
+      await this.api.invoke(removeMyDevice, { body: { endpoint: sub.endpoint } }).catch(() => undefined);
+    }
+    await this.swPush.unsubscribe().catch(() => undefined);
+    this.subscribed.set(false);
+  }
+
+  private saved(): void {
+    this.snack.open(this.i18n.translate('common.saved'), undefined, { duration: 2500 });
+  }
+
+  private error(e: unknown): void {
+    this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 });
   }
 }

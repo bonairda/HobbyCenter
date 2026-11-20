@@ -189,8 +189,15 @@ public class AccountService {
 			.orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "unauthenticated", "Account not active"));
 	}
 
+	/**
+	 * Comprueba la contraseña actual. Una cuenta sin contraseña (solo Google, ADR-046) no
+	 * la tiene: basta con la sesión autenticada.
+	 */
 	private void requirePassword(User user, String password) {
-		if (user.getPasswordHash() == null || !passwordEncoder.matches(password, user.getPasswordHash())) {
+		if (user.getPasswordHash() == null) {
+			return;
+		}
+		if (password == null || !passwordEncoder.matches(password, user.getPasswordHash())) {
 			throw ApiException.unprocessable("wrong-password", "Current password is incorrect");
 		}
 	}

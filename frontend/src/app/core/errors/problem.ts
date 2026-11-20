@@ -68,6 +68,14 @@ const KNOWN = new Set([
   'cannot-target-self',
   'already-friends',
   'friend-request-exists',
+  'oauth-invalid-state',
+  'oauth-cancelled',
+  'oauth-failed',
+  'oauth-email-unverified',
+  'oauth-linked-elsewhere',
+  'oauth-already-linked',
+  'last-login-method',
+  'channel-required',
 ]);
 
 /** Código corto del error de la API (p.ej. `invalid-credentials`) o `generic`. */

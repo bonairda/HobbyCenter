@@ -8,6 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
+import { GoogleButton } from '../../shared/google-button';
 import { register, resendVerification } from '../../api/functions';
 import { LanguageService } from '../../core/i18n/language.service';
 import { problemCode } from '../../core/errors/problem';
@@ -18,6 +19,7 @@ export const USERNAME_PATTERN = /^[A-Za-z0-9_.]{3,30}$/;
 @Component({
   selector: 'hc-register',
   imports: [
+    GoogleButton,
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
@@ -83,6 +85,7 @@ export const USERNAME_PATTERN = /^[A-Za-z0-9_.]{3,30}$/;
             <button mat-flat-button type="submit" [disabled]="loading()">{{ t('auth.register.submit') }}</button>
           </div>
         </form>
+        <hc-google-button />
         <div class="links">
           <a routerLink="/login">{{ t('auth.register.haveAccount') }}</a>
         </div>

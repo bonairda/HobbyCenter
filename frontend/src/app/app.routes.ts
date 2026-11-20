@@ -95,7 +95,17 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/catalog/my-proposals').then((m) => m.MyProposals),
       },
 
+      // Baja de emails desde el enlace del email (sin sesión)
+      {
+        path: 'unsubscribe',
+        loadComponent: () => import('./pages/settings/unsubscribe').then((m) => m.Unsubscribe),
+      },
+
       // Autenticación (visitante)
+      {
+        path: 'auth/callback',
+        loadComponent: () => import('./pages/auth/oauth-callback').then((m) => m.OAuthCallback),
+      },
       {
         path: 'login',
         canActivate: [guestGuard],

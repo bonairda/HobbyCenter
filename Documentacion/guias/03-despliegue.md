@@ -27,14 +27,16 @@ Estos pasos crean cuentas y recursos de pago: los hace la persona responsable de
    - Cortafuegos (Hetzner Firewall o `ufw`): abrir solo 22, 80 y 443 (TCP) y 443 (UDP).
 3. **Cloudflare R2**: crear los buckets `hobbycenter-staging` (ficheros) y `hobbycenter-backups`, y un token de API (S3) para cada uno con permiso de lectura y escritura solo sobre su bucket. Anotar el *Account ID* (endpoint `https://<account-id>.r2.cloudflarestorage.com`).
 4. **Resend**: verificar el dominio (registros SPF, DKIM y DMARC) y crear una API key de envío.
-5. **IGDB**: registrar una aplicación en [dev.twitch.tv](https://dev.twitch.tv/console) (tipo *Confidential*) y anotar el *Client ID* y el *Client Secret*. Se introducen después en `/admin/integrations`, no en el `.env`.
-6. **Ficheros en el servidor**: copiar `infra/deploy/docker-compose.yml`, `infra/deploy/backup.sh` y `infra/deploy/.env.example` a `/opt/hobbycenter`, renombrar este último a `.env` y rellenarlo:
+5. **Web Push**: generar un par de claves VAPID una vez (por ejemplo con `npx web-push generate-vapid-keys`, que da ambas en Base64url) y ponerlas en `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY`. No cambiarlas después: las suscripciones de los navegadores dejarían de valer.
+6. **Google** (opcional): en Google Cloud Console crear un cliente OAuth de tipo «Aplicación web» con la URI de redirección `https://<SITE_ADDRESS>/api/v1/auth/oauth/google/callback` y poner `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`. Sin ellas el botón «Continuar con Google» no aparece.
+7. **IGDB**: registrar una aplicación en [dev.twitch.tv](https://dev.twitch.tv/console) (tipo *Confidential*) y anotar el *Client ID* y el *Client Secret*. Se introducen después en `/admin/integrations`, no en el `.env`.
+8. **Ficheros en el servidor**: copiar `infra/deploy/docker-compose.yml`, `infra/deploy/backup.sh` y `infra/deploy/.env.example` a `/opt/hobbycenter`, renombrar este último a `.env` y rellenarlo:
    - `openssl rand -base64 48` para `JWT_SECRET` y `openssl rand -base64 32` para `INTEGRATION_ENCRYPTION_KEY`. **No cambiar la clave de cifrado** después: con otra clave, las credenciales guardadas dejan de poder descifrarse y hay que volver a introducirlas.
    - `BOOTSTRAP_ADMIN_EMAILS` con el email de la primera cuenta de administración.
-7. **GHCR**: si los paquetes son privados, en el servidor `docker login ghcr.io` con un token de GitHub con permiso `read:packages`.
-8. **GitHub**: en *Settings → Environments* crear `staging`, con la variable `STAGING_HOST` (IP o nombre del VPS), opcionalmente `STAGING_USER` (por defecto `deploy`) y el secreto `STAGING_SSH_KEY` (clave privada de un par cuya pública esté en `~deploy/.ssh/authorized_keys`).
-9. **Primer arranque**: lanzar el workflow *Deploy* a mano (o fusionar en `main`). Comprobar `https://staging.<dominio>/actuator/health`.
-10. **Copias**: `chmod +x backup.sh` y añadir al `crontab` de `deploy`:
+9. **GHCR**: si los paquetes son privados, en el servidor `docker login ghcr.io` con un token de GitHub con permiso `read:packages`.
+10. **GitHub**: en *Settings → Environments* crear `staging`, con la variable `STAGING_HOST` (IP o nombre del VPS), opcionalmente `STAGING_USER` (por defecto `deploy`) y el secreto `STAGING_SSH_KEY` (clave privada de un par cuya pública esté en `~deploy/.ssh/authorized_keys`).
+11. **Primer arranque**: lanzar el workflow *Deploy* a mano (o fusionar en `main`). Comprobar `https://staging.<dominio>/actuator/health`.
+12. **Copias**: `chmod +x backup.sh` y añadir al `crontab` de `deploy`:
     `15 3 * * * cd /opt/hobbycenter && ./backup.sh >> backups/backup.log 2>&1`.
 
 ## Tras el primer arranque

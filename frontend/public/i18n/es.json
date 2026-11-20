@@ -144,7 +144,15 @@
     "user-blocked": "Hay un bloqueo entre vosotros.",
     "cannot-target-self": "No puedes hacerlo con tu propia cuenta.",
     "already-friends": "Ya sois amigos.",
-    "friend-request-exists": "Ya enviaste una solicitud."
+    "friend-request-exists": "Ya enviaste una solicitud.",
+    "oauth-invalid-state": "La sesión con Google caducó o no es válida. Vuelve a intentarlo.",
+    "oauth-cancelled": "Has cancelado el acceso con Google.",
+    "oauth-failed": "No se pudo completar el acceso con Google.",
+    "oauth-email-unverified": "Google no ha confirmado el email de esa cuenta.",
+    "oauth-linked-elsewhere": "Esa cuenta de Google ya está vinculada a otro usuario.",
+    "oauth-already-linked": "Ya tienes otra cuenta de Google vinculada.",
+    "last-login-method": "Crea una contraseña antes de desvincular tu única forma de entrar.",
+    "channel-required": "La bandeja de la app no se puede desactivar."
   },
   "auth": {
     "fields": {
@@ -191,6 +199,12 @@
       "confirm": "Repite la contraseña",
       "submit": "Cambiar contraseña",
       "done": "Contraseña cambiada. Ya puedes iniciar sesión."
+    },
+    "oauth": {
+      "or": "o",
+      "google": "Continuar con Google",
+      "signingIn": "Entrando…",
+      "terms": "Al continuar con Google aceptas los términos y la política de privacidad."
     }
   },
   "settings": {
@@ -222,7 +236,14 @@
       "changePassword": "Cambiar contraseña",
       "currentPassword": "Contraseña actual",
       "passwordHint": "Al cambiarla se cerrarán tus sesiones en otros dispositivos.",
-      "passwordChanged": "Contraseña cambiada"
+      "passwordChanged": "Contraseña cambiada",
+      "setPassword": "Crear contraseña",
+      "noPassword": "Entras con Google. Puedes crear también una contraseña para entrar con tu email.",
+      "linked": "Cuentas vinculadas",
+      "link": "Vincular",
+      "unlink": "Desvincular",
+      "notLinked": "No vinculada",
+      "linkedOk": "Cuenta de Google vinculada."
     },
     "privacy": {
       "lead": "Elige qué partes de tu perfil pueden ver otras personas.",
@@ -246,7 +267,7 @@
       "deleteConfirm": "Borrar definitivamente"
     },
     "notifications": {
-      "lead": "Elige qué avisos quieres recibir en la bandeja de notificaciones.",
+      "lead": "Elige qué avisos recibes y por dónde.",
       "type": {
         "NEW_FOLLOWER": "Nuevos seguidores",
         "FRIEND_REQUEST": "Solicitudes de amistad",
@@ -256,7 +277,28 @@
         "MENTION": "Menciones",
         "PROPOSAL_PUBLISHED": "Propuestas publicadas",
         "PROPOSAL_REJECTED": "Propuestas rechazadas"
-      }
+      },
+      "tableCaption": "Avisos por tipo y canal",
+      "channel": {
+        "inApp": "Bandeja",
+        "email": "Email",
+        "push": "Push"
+      },
+      "digestTitle": "Resumen por email",
+      "digestLead": "Un email con las notificaciones que no has leído (solo si hay novedades).",
+      "digest": "Frecuencia",
+      "digestOption": {
+        "NONE": "Nunca",
+        "DAILY": "Diario",
+        "WEEKLY": "Semanal"
+      },
+      "pushTitle": "Avisos en este navegador",
+      "pushUnavailable": "Los avisos push necesitan la aplicación instalada o la web en producción (HTTPS con service worker).",
+      "pushOn": "Este navegador recibe avisos push.",
+      "pushOff": "Recibe avisos aunque no tengas HobbyCenter abierto.",
+      "pushEnable": "Activar avisos",
+      "pushDisable": "Desactivar en este navegador",
+      "pushDenied": "El navegador no ha dado permiso para mostrar avisos."
     }
   },
   "admin": {
@@ -513,6 +555,32 @@
       },
       "summary": "{{created}} nuevos · {{updated}} actualizados · {{unchanged}} sin cambios · {{failed}} fallidos",
       "invalidJson": "El mapping no es JSON válido."
+    },
+    "notifications": {
+      "title": "Notificaciones",
+      "channels": "Canales",
+      "templates": "Textos",
+      "channelsLead": "Interruptor global de cada canal. Apagado, no se crean entregas para nadie (las preferencias de los usuarios se conservan).",
+      "channel": {
+        "IN_APP": "Bandeja",
+        "EMAIL": "Email",
+        "WEB_PUSH": "Web Push",
+        "MOBILE_PUSH": "Push móvil"
+      },
+      "on": "Activo",
+      "off": "Apagado",
+      "notConfigured": "Sin configurar en el servidor",
+      "stats": "Últimos 7 días: {{list}}",
+      "status": {
+        "PENDING": "pendientes",
+        "SENT": "enviadas",
+        "FAILED": "fallidas",
+        "SKIPPED": "omitidas"
+      },
+      "templatesLead": "Asunto y texto de los emails y avisos push. Marcadores: {actor}, {title}, {reason} y, en el resumen, {count}.",
+      "subject": "Asunto / título",
+      "body": "Texto",
+      "digest": "Resumen por email"
     }
   },
   "profile": {
@@ -979,5 +1047,14 @@
       "PROPOSAL_PUBLISHED": "Tu propuesta «{{title}}» se ha publicado",
       "PROPOSAL_REJECTED": "Tu propuesta «{{title}}» se ha rechazado"
     }
+  },
+  "unsubscribe": {
+    "title": "Darse de baja",
+    "question": "¿Dejar de recibir por email «{{what}}»?",
+    "confirm": "Sí, no quiero estos emails",
+    "done": "Listo: ya no recibirás por email «{{what}}».",
+    "invalid": "El enlace de baja no es válido.",
+    "settings": "Ver todos los ajustes de notificaciones",
+    "digest": "el resumen de notificaciones"
   }
 }

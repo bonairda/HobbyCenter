@@ -40,6 +40,10 @@ Leyenda: 🔓 público · 🔐 autenticado · 🛡️ permiso admin (indicado) �
 | POST | `/auth/logout` | 🔓 cookie | Revoca la familia de refresh y borra la cookie |
 | POST | `/auth/password/forgot` | 🔓 | Envía email de reset |
 | POST | `/auth/password/reset` | 🔓 | Reset con token |
+| GET | `/auth/providers` | 🔓 | Proveedores externos configurados (`["GOOGLE"]` o vacío) |
+| GET | `/auth/oauth/google/start?returnUrl=&link=` | 🔓 | Navegación: redirige a Google (estado en cookie firmada `hc_oauth`). `link` = token de vinculación |
+| GET | `/auth/oauth/google/callback` | 🔓 | Navegación: vuelta de Google. Login → cookie de refresh y redirección a `/auth/callback?returnUrl=`; vinculación → `/settings/account?linked=google`; error → `?oauthError=<código>` |
+| POST | `/me/oauth/google/link-token` · GET `/me/oauth` · DELETE `/me/oauth/{provider}` | 🔒 | Token de vinculación (5 min), cuentas vinculadas, desvincular (422 `last-login-method` si es la única forma de entrar) |
 | GET | `/me` | 🔐 | Usuario + perfil + roles + entitlements resumidos |
 | PATCH | `/me/profile` | 🔐 | Edita perfil (`displayName`, `bio`, `location`, `visibility`) |
 | GET/PATCH | `/me/settings` | 🔐 | Ajustes (`language`, `theme`, `timezone`, `privacy`); el PATCH envía el objeto completo |
@@ -197,10 +201,16 @@ Los usuarios se indican por `username` ([ADR-044](08-registro-decisiones.md#adr-
 | GET | `/me/notifications?cursor=&size=&unread=` · `/me/notifications/unread-count` | Bandeja (`{content, nextCursor, unreadCount}`) y contador |
 | GET | `/me/notifications/stream` | Server-Sent Events: evento `unread` `{"count": n}` al conectar y en cada cambio; comentario `ping` cada 25 s |
 | POST | `/me/notifications/read` `{ids?}` | Marcar como leídas (sin ids: todas) |
-| GET/PUT | `/me/notification-preferences` | `[{type, inApp}]` por tipo |
+| GET/PUT | `/me/notification-preferences` | `[{type, inApp, email, push}]` por tipo (Fase 9 añade email y push) |
 | POST | `/reports` | Admite también `targetType` `ACTIVITY` y `COMMENT` (si el reportante los ve; 422 `cannot-report-self` si son suyos). En `/admin/reports`, `targetParentId` es la actividad de un comentario |
 | POST | `/me/export` | La exportación incluye ahora `social` (seguidos, seguidores, amigos, solicitudes, bloqueados), `activity` (actividades, comentarios, reacciones) y `notifications` (bandeja y preferencias) |
-| POST/DELETE | `/me/devices` | Tokens push (Fase 9/Móvil) |
+| GET | `/notifications/push-config` | 🔓 `{enabled, publicKey}`: clave VAPID para suscribirse (Fase 9) |
+| POST | `/me/devices` · `/me/devices/remove` | Alta (`{endpoint, keys: {p256dh, auth}}`, solo https) y baja de la suscripción Web Push de este navegador |
+| GET/PUT | `/me/notification-settings` | `{digest: NONE/DAILY/WEEKLY}` |
+| GET · POST | `/notifications/unsubscribe?token=` | 🔓 Qué email desactiva el enlace (`{scope}`) · darse de baja (también destino de `List-Unsubscribe-Post`). 400 `invalid-token` |
+| GET · PUT | `/admin/notification-channels` · `/admin/notification-channels/{code}` | Canales con `enabled` y `configured`; activar/apagar (422 `channel-required` para la bandeja) |
+| GET · PUT | `/admin/notification-templates` · `/admin/notification-templates/{code}` | Textos de email y push por tipo (`es` obligatorio; título ≤ 200, texto ≤ 1000) |
+| GET | `/admin/notification-stats` | Entregas de los últimos 7 días por canal y estado |
 
 ## Integration (Fase 7) <a id="integration"></a>
 

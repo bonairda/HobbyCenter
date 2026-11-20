@@ -59,6 +59,11 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('./admin-integrations').then((m) => m.AdminIntegrations),
       },
       {
+        path: 'notifications',
+        canActivate: [permissionGuard('config.read')],
+        loadComponent: () => import('./config/admin-notifications').then((m) => m.AdminNotifications),
+      },
+      {
         path: 'settings',
         canActivate: [permissionGuard('config.read')],
         loadComponent: () => import('./config/admin-settings').then((m) => m.AdminSettings),

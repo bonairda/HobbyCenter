@@ -1,0 +1,104 @@
+package com.hobbycenter.notification.internal;
+
+import java.util.Map;
+
+import org.springframework.stereotype.Component;
+
+import com.hobbycenter.notification.internal.NotificationStore.Notification;
+
+/**
+ * Textos de las notificaciones para email y push en {@code es} / {@code en}, y el enlace
+ * de destino en la web (los mismos destinos que la bandeja).
+ */
+@Component
+class NotificationMessages {
+
+	private final NotificationProperties props;
+
+	private final TemplateStore templates;
+
+	private final UnsubscribeTokens unsubscribe;
+
+	NotificationMessages(NotificationProperties props, TemplateStore templates, UnsubscribeTokens unsubscribe) {
+		this.props = props;
+		this.templates = templates;
+		this.unsubscribe = unsubscribe;
+	}
+
+	record Message(String title, String body, String url) {
+	}
+
+	/**
+	 * Título y texto desde las plantillas editables ({@link TemplateStore}).
+	 * @param actorName nombre visible del actor (null si no hay)
+	 * @param actorUsername para enlazar a su perfil
+	 */
+	Message render(Notification n, String actorName, String actorUsername, String language) {
+		boolean en = "en".equals(language);
+		Map<String, String> values = Map.of("actor", actorName != null ? actorName : en ? "Someone" : "Alguien",
+				"title", String.valueOf(n.payload().getOrDefault("title", "")), "reason",
+				n.payload().get("reason") instanceof String r && !r.isBlank() ? r : "—");
+		String url = props.frontendUrl() + path(n, actorUsername);
+		return templates.find(n.type())
+			.map(t -> new Message(t.title(language, values), t.body(language, values), url))
+			.orElseGet(() -> new Message(en ? "You have a new notification" : "Tienes una notificación nueva",
+					en ? "Open HobbyCenter to see it." : "Abre HobbyCenter para verlo.", url));
+	}
+
+	/** Asunto y entrada del resumen por email. */
+	Message digest(int count, String language) {
+		Map<String, String> values = Map.of("count", String.valueOf(count));
+		String inbox = props.frontendUrl() + "/notifications";
+		return templates.find(TemplateStore.DIGEST)
+			.map(t -> new Message(t.title(language, values), t.body(language, values), inbox))
+			.orElseGet(() -> new Message("HobbyCenter: " + count, "", inbox));
+	}
+
+	/** Enlace de la web para darse de baja de un email ({@code scope}: tipo o DIGEST). */
+	String unsubscribePageUrl(java.util.UUID userId, String scope) {
+		return props.frontendUrl() + "/unsubscribe?token=" + unsubscribe.create(userId, scope);
+	}
+
+	/** URL de la API para la baja en un clic del cliente de correo (RFC 8058). */
+	String unsubscribeApiUrl(java.util.UUID userId, String scope) {
+		return props.frontendUrl() + "/api/v1/notifications/unsubscribe?token=" + unsubscribe.create(userId, scope);
+	}
+
+	/** Cabeceras de baja en un clic. */
+	Map<String, String> unsubscribeHeaders(java.util.UUID userId, String scope) {
+		return Map.of("List-Unsubscribe", "<" + unsubscribeApiUrl(userId, scope) + ">", "List-Unsubscribe-Post",
+				"List-Unsubscribe=One-Click");
+	}
+
+	/** Ruta en la web, igual que los enlaces de la bandeja. */
+	static String path(Notification n, String actorUsername) {
+		Map<String, Object> p = n.payload();
+		return switch (n.type()) {
+			case "FRIEND_REQUEST" -> "/friends";
+			case "ACTIVITY_COMMENT", "ACTIVITY_REACTION", "MENTION" -> "/activity/" + p.get("activityId");
+			case "PROPOSAL_PUBLISHED" -> p.get("hobby") != null ? "/h/" + p.get("hobby") + "/items/" + p.get("itemId")
+					: "/proposals";
+			case "PROPOSAL_REJECTED" -> "/proposals";
+			default -> actorUsername != null ? "/u/" + actorUsername : "/notifications";
+		};
+	}
+
+	/** Email HTML sencillo con botón y enlace a las preferencias. */
+	String html(String heading, String intro, String button, String link, String footer) {
+		return """
+				<div style="font-family:Roboto,Arial,sans-serif;max-width:520px;margin:auto;color:#1b1b1f">
+				  <h2 style="margin:0 0 16px">HobbyCenter</h2>
+				  <p style="font-size:16px"><strong>%s</strong></p>
+				  %s
+				  <p style="margin:24px 0"><a href="%s" style="background:#005cbb;color:#fff;padding:12px 20px;border-radius:20px;text-decoration:none">%s</a></p>
+				  <p style="color:#5e5e62;font-size:12px">%s</p>
+				</div>
+				""".formatted(Html.escape(heading), intro, Html.escape(link), Html.escape(button),
+				footer);
+	}
+
+	String preferencesUrl() {
+		return props.frontendUrl() + "/settings/notifications";
+	}
+
+}
