@@ -2,7 +2,7 @@
 
 > Punto de retorno para continuar el trabajo. Actualizar al cerrar cada fase.
 
-**Fecha:** 2026-11-19 · **Última fase implementada: Fase 8 · Social + notificaciones in-app** — staging (Fase 7) sigue sin montar.
+**Fecha:** 2026-11-20 · **Última fase implementada: Fase 8 · Social + notificaciones in-app** — staging (Fase 7) sigue sin montar.
 
 ## Fases
 
@@ -42,11 +42,11 @@ Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo e
 - Caché, rate limiting, scheduler y jobs de integraciones en memoria (válidos con una sola instancia).
 - Content: reindexar la búsqueda al cambiar atributos `searchable`; facetas; filtros del catálogo en la URL; pantalla de relaciones; avisar al autor de la revisión (Fases 8-9).
 - Files: miniaturas, ficheros huérfanos (también de importaciones fallidas o portadas sustituidas), límite de subidas por usuario.
-- Collection: tablero limitado a 100 items; colección, listas, dashboards y datos sociales fuera de la exportación de datos personales y de la anonimización; `custom_attributes` y fechas de seguimiento sin UI.
+- Collection: tablero limitado a 100 items; colección, listas y dashboards fuera de la exportación de datos personales y de la anonimización (basta con implementar `PersonalDataContributor` y escuchar `UserAnonymized`); `custom_attributes` y fechas de seguimiento sin UI.
 - Dashboard: temas solo con color de acento; plantillas de usuarios sin revisión previa; widgets de actividad, noticias y comunidades cuando existan esos módulos.
 - Moderation: acciones sobre el objetivo (ocultar, avisar, suspender) desde el reporte; reportar usuarios desde la UI.
 - Integration: plataformas y clasificaciones por edad no se importan de IGDB; el workflow solo despliega staging (producción a mano o en un workflow futuro).
-- Social: notificaciones sin tiempo real (sondeo cada minuto); reportar comentarios y actividades desde la UI; widget de actividad; datos sociales fuera de la exportación y la anonimización; filtro de privacidad del feed en memoria.
+- Social: streams SSE de notificaciones en memoria (una sola instancia del backend); filtro de privacidad del feed en memoria.
 
 ## Entorno local de referencia
 
