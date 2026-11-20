@@ -97,6 +97,10 @@ export const routes: Routes = [
 
       // Autenticación (visitante)
       {
+        path: 'auth/callback',
+        loadComponent: () => import('./pages/auth/oauth-callback').then((m) => m.OAuthCallback),
+      },
+      {
         path: 'login',
         canActivate: [guestGuard],
         loadComponent: () => import('./pages/auth/login').then((m) => m.Login),

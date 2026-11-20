@@ -49,7 +49,14 @@ class NotificationController {
 
 	private final NotificationStream stream;
 
-	NotificationController(NotificationStore store, UserDirectory users, Clock clock, NotificationStream stream) {
+	private final DeliveryStore deliveries;
+
+	private final WebPushSender push;
+
+	NotificationController(NotificationStore store, UserDirectory users, Clock clock, NotificationStream stream,
+			DeliveryStore deliveries, WebPushSender push) {
+		this.deliveries = deliveries;
+		this.push = push;
 		this.stream = stream;
 		this.store = store;
 		this.users = users;
@@ -76,8 +83,24 @@ class NotificationController {
 	record MarkReadRequest(List<UUID> ids) {
 	}
 
+	/** @param email / push activado por canal (push solo llega si hay una suscripción del navegador) */
 	record NotificationPreferenceView(@Schema(requiredMode = REQUIRED) String type,
-			@Schema(requiredMode = REQUIRED) boolean inApp) {
+			@Schema(requiredMode = REQUIRED) boolean inApp, Boolean email, Boolean push) {
+	}
+
+	/** @param digest NONE, DAILY o WEEKLY */
+	record NotificationSettingsView(@Schema(requiredMode = REQUIRED) String digest) {
+	}
+
+	/** @param publicKey clave VAPID para suscribirse (null si Web Push no está configurado) */
+	record PushConfigView(@Schema(requiredMode = REQUIRED) boolean enabled, String publicKey) {
+	}
+
+	record PushSubscriptionRequest(@jakarta.validation.constraints.NotBlank String endpoint,
+			@jakarta.validation.constraints.NotNull Map<String, String> keys) {
+	}
+
+	record DeviceRemoveRequest(@jakarta.validation.constraints.NotBlank String endpoint) {
 	}
 
 	@GetMapping("/me/notifications")
@@ -129,8 +152,13 @@ class NotificationController {
 	List<NotificationPreferenceView> getMyNotificationPreferences() {
 		Map<String, Boolean> saved = store.preferences(CurrentUser.id());
 		return Arrays.stream(NotificationType.values())
-			.map(t -> new NotificationPreferenceView(t.name(), saved.getOrDefault(t.name(), true)))
+			.map(t -> new NotificationPreferenceView(t.name(), value(saved, t, NotificationStore.IN_APP),
+					value(saved, t, NotificationStore.EMAIL), value(saved, t, NotificationStore.WEB_PUSH)))
 			.toList();
+	}
+
+	private static boolean value(Map<String, Boolean> saved, NotificationType t, String channel) {
+		return saved.getOrDefault(t.name() + ":" + channel, t.defaultFor(channel));
 	}
 
 	@PutMapping("/me/notification-preferences")
@@ -146,9 +174,57 @@ class NotificationController {
 			catch (IllegalArgumentException | NullPointerException ex) {
 				throw ApiException.badRequest("validation", "Unknown notification type: " + p.type());
 			}
-			store.setPreference(me, type, p.inApp());
+			store.setPreference(me, type, NotificationStore.IN_APP, p.inApp());
+			if (p.email() != null) {
+				store.setPreference(me, type, NotificationStore.EMAIL, p.email());
+			}
+			if (p.push() != null) {
+				store.setPreference(me, type, NotificationStore.WEB_PUSH, p.push());
+			}
 		}
 		return getMyNotificationPreferences();
+	}
+
+	@GetMapping("/me/notification-settings")
+	NotificationSettingsView getMyNotificationSettings() {
+		return new NotificationSettingsView(store.digest(CurrentUser.id()));
+	}
+
+	@PutMapping("/me/notification-settings")
+	@Transactional
+	NotificationSettingsView updateMyNotificationSettings(@RequestBody NotificationSettingsView r) {
+		String digest = r.digest() == null ? "" : r.digest();
+		if (!List.of("NONE", "DAILY", "WEEKLY").contains(digest)) {
+			throw ApiException.badRequest("validation", "digest: NONE, DAILY or WEEKLY");
+		}
+		store.setDigest(CurrentUser.id(), digest);
+		return new NotificationSettingsView(digest);
+	}
+
+	/** Configuración pública de Web Push (clave VAPID). */
+	@GetMapping("/notifications/push-config")
+	PushConfigView getPushConfig() {
+		boolean enabled = push.enabled() && store.channelEnabled(NotificationStore.WEB_PUSH);
+		return new PushConfigView(enabled, enabled ? push.publicKey() : null);
+	}
+
+	/** Alta de la suscripción Web Push de este navegador (idempotente por endpoint). */
+	@PostMapping("/me/devices")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void registerMyDevice(@jakarta.validation.Valid @RequestBody PushSubscriptionRequest r,
+			@org.springframework.web.bind.annotation.RequestHeader(name = "User-Agent", required = false) String userAgent) {
+		String p256dh = r.keys().get("p256dh");
+		String auth = r.keys().get("auth");
+		if (!r.endpoint().startsWith("https://") || p256dh == null || auth == null || r.endpoint().length() > 1000) {
+			throw ApiException.badRequest("validation", "Invalid push subscription");
+		}
+		deliveries.saveDevice(CurrentUser.id(), r.endpoint(), p256dh, auth, userAgent, clock.instant());
+	}
+
+	@PostMapping("/me/devices/remove")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void removeMyDevice(@jakarta.validation.Valid @RequestBody DeviceRemoveRequest r) {
+		deliveries.deleteDevice(CurrentUser.id(), r.endpoint());
 	}
 
 	@Scheduled(cron = "0 45 3 * * *")

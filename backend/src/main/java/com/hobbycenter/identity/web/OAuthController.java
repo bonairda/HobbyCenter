@@ -1,0 +1,141 @@
+package com.hobbycenter.identity.web;
+
+import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.hobbycenter.identity.application.GoogleOAuthService;
+import com.hobbycenter.identity.application.GoogleOAuthService.OAuthFlowException;
+import com.hobbycenter.identity.config.IdentityProperties;
+import com.hobbycenter.shared.security.CurrentUser;
+import com.hobbycenter.shared.web.ClientInfo;
+
+import io.swagger.v3.oas.annotations.Hidden;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+/**
+ * Login con Google y vinculación de cuentas (ADR-046). El inicio y la vuelta son
+ * navegaciones del navegador (redirecciones), no llamadas de la API.
+ */
+@RestController
+@RequestMapping("/api/v1")
+class OAuthController {
+
+	static final String STATE_COOKIE = "hc_oauth";
+
+	private static final String STATE_PATH = "/api/v1/auth/oauth";
+
+	private final GoogleOAuthService google;
+
+	private final RefreshCookie refreshCookie;
+
+	private final IdentityProperties props;
+
+	OAuthController(GoogleOAuthService google, RefreshCookie refreshCookie, IdentityProperties props) {
+		this.google = google;
+		this.refreshCookie = refreshCookie;
+		this.props = props;
+	}
+
+	record LinkTokenView(@Schema(requiredMode = REQUIRED) String token) {
+	}
+
+	record LinkedAccountView(@Schema(requiredMode = REQUIRED) String provider, String email,
+			@Schema(requiredMode = REQUIRED) Instant createdAt, Instant lastLoginAt) {
+	}
+
+	/** Proveedores externos configurados (p.ej. {@code ["GOOGLE"]}). */
+	@GetMapping("/auth/providers")
+	List<String> listAuthProviders() {
+		return google.enabled() ? List.of(GoogleOAuthService.PROVIDER) : List.of();
+	}
+
+	@Hidden
+	@GetMapping("/auth/oauth/google/start")
+	ResponseEntity<Void> startGoogleLogin(@RequestParam(required = false) String returnUrl,
+			@RequestParam(required = false) String link) {
+		GoogleOAuthService.Start start = google.start(returnUrl, link);
+		return ResponseEntity.status(HttpStatus.FOUND)
+			.header(HttpHeaders.LOCATION, start.authorizationUrl())
+			.header(HttpHeaders.SET_COOKIE, stateCookie(start.stateCookie(), Duration.ofMinutes(10)))
+			.build();
+	}
+
+	@Hidden
+	@GetMapping("/auth/oauth/google/callback")
+	ResponseEntity<Void> googleCallback(@RequestParam(required = false) String code,
+			@RequestParam(required = false) String state, @RequestParam(required = false) String error,
+			@CookieValue(name = STATE_COOKIE, required = false) String stateCookie, HttpServletRequest http,
+			HttpServletResponse response) {
+		String location;
+		try {
+			GoogleOAuthService.Outcome outcome = google.callback(code, state, error, stateCookie, ClientInfo.from(http));
+			if (outcome.linked()) {
+				location = props.frontendUrl() + "/settings/account?linked=google";
+			}
+			else {
+				refreshCookie.set(response, outcome.refreshToken());
+				location = props.frontendUrl() + "/auth/callback?returnUrl="
+						+ URLEncoder.encode(outcome.returnUrl(), StandardCharsets.UTF_8);
+			}
+		}
+		catch (OAuthFlowException ex) {
+			location = props.frontendUrl() + (ex.link() ? "/settings/account" : "/login") + "?oauthError=" + ex.code();
+		}
+		response.addHeader(HttpHeaders.SET_COOKIE, stateCookie("", Duration.ZERO));
+		return ResponseEntity.status(HttpStatus.FOUND).header(HttpHeaders.LOCATION, location).build();
+	}
+
+	/** Token para vincular Google a la cuenta actual (se pasa a {@code start?link=}). */
+	@PostMapping("/me/oauth/google/link-token")
+	LinkTokenView createGoogleLinkToken() {
+		return new LinkTokenView(google.linkToken(CurrentUser.id()));
+	}
+
+	@GetMapping("/me/oauth")
+	List<LinkedAccountView> listMyLinkedAccounts() {
+		return google.linkedAccounts(CurrentUser.id())
+			.stream()
+			.map(a -> new LinkedAccountView(a.provider(), a.email(), a.createdAt(), a.lastLoginAt()))
+			.toList();
+	}
+
+	@DeleteMapping("/me/oauth/{provider}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void unlinkMyAccount(@PathVariable String provider) {
+		google.unlink(CurrentUser.id(), provider.toUpperCase(java.util.Locale.ROOT));
+	}
+
+	/** Cookie del estado: Lax para que llegue en la vuelta desde Google. */
+	private String stateCookie(String value, Duration maxAge) {
+		return ResponseCookie.from(STATE_COOKIE, value)
+			.httpOnly(true)
+			.secure(props.cookieSecure())
+			.sameSite("Lax")
+			.path(STATE_PATH)
+			.maxAge(maxAge)
+			.build()
+			.toString();
+	}
+
+}

@@ -41,8 +41,14 @@ class NotificationListeners {
 
 	private final NotificationStream stream;
 
+	private final DeliveryStore deliveries;
+
+	private final WebPushSender push;
+
 	NotificationListeners(NotificationStore store, SocialGraph graph, ItemCatalog items, HobbyCatalog catalog,
-			Clock clock, NotificationStream stream) {
+			Clock clock, NotificationStream stream, DeliveryStore deliveries, WebPushSender push) {
+		this.deliveries = deliveries;
+		this.push = push;
 		this.stream = stream;
 		this.store = store;
 		this.graph = graph;
@@ -122,10 +128,18 @@ class NotificationListeners {
 		if (actor != null && graph.blocked(recipient, actor)) {
 			return;
 		}
-		if (!store.enabled(recipient, type)) {
+		if (!store.enabled(recipient, type, NotificationStore.IN_APP)) {
 			return;
 		}
-		store.insert(recipient, type, actor, payload, clock.instant());
+		UUID id = store.insert(recipient, type, actor, payload, clock.instant());
+		// Canales externos (Fase 9): se entregan en segundo plano con reintentos
+		if (store.channelEnabled(NotificationStore.EMAIL) && store.enabled(recipient, type, NotificationStore.EMAIL)) {
+			deliveries.create(id, recipient, NotificationStore.EMAIL, clock.instant());
+		}
+		if (push.enabled() && store.channelEnabled(NotificationStore.WEB_PUSH)
+				&& store.enabled(recipient, type, NotificationStore.WEB_PUSH) && !deliveries.devices(recipient).isEmpty()) {
+			deliveries.create(id, recipient, NotificationStore.WEB_PUSH, clock.instant());
+		}
 		stream.push(recipient, store.unreadCount(recipient));
 	}
 

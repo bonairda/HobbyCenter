@@ -36,10 +36,12 @@ import { problemCode } from '../../core/errors/problem';
           </button>
         } @else {
           <form class="form-grid" [formGroup]="form" (ngSubmit)="delete()">
-            <mat-form-field>
-              <mat-label>{{ t('settings.data.confirmPassword') }}</mat-label>
-              <input matInput type="password" formControlName="password" autocomplete="current-password" />
-            </mat-form-field>
+            @if (hasPassword) {
+              <mat-form-field>
+                <mat-label>{{ t('settings.data.confirmPassword') }}</mat-label>
+                <input matInput type="password" formControlName="password" autocomplete="current-password" />
+              </mat-form-field>
+            }
             <div class="row">
               <button mat-flat-button class="warn" type="submit" [disabled]="form.invalid || deleting()">
                 {{ t('settings.data.deleteConfirm') }}
@@ -80,8 +82,12 @@ import { problemCode } from '../../core/errors/problem';
 export class DataSettings {
   private readonly api = inject(Api);
   private readonly auth = inject(AuthService);
+  protected readonly hasPassword = this.auth.me()?.hasPassword !== false;
 
-  protected readonly form = inject(FormBuilder).nonNullable.group({ password: ['', Validators.required] });
+  /** Sin contraseña (cuenta solo con Google) basta con la sesión. */
+  protected readonly form = inject(FormBuilder).nonNullable.group({
+    password: ['', this.hasPassword ? [Validators.required] : []],
+  });
   protected readonly exporting = signal(false);
   protected readonly deleting = signal(false);
   protected readonly confirming = signal(false);

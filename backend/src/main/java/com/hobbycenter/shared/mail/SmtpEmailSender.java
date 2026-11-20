@@ -30,6 +30,17 @@ class SmtpEmailSender implements EmailSender {
 	@Override
 	public void send(EmailMessage message) {
 		try {
+			deliver(message);
+		}
+		catch (IllegalStateException ex) {
+			// No se propaga: el usuario puede pedir el reenvío. Se registra para diagnóstico.
+			log.error("Error sending email '{}'", message.subject(), ex.getCause());
+		}
+	}
+
+	@Override
+	public void deliver(EmailMessage message) {
+		try {
 			MimeMessage mime = mailSender.createMimeMessage();
 			MimeMessageHelper helper = new MimeMessageHelper(mime, true, StandardCharsets.UTF_8.name());
 			helper.setFrom(from);
@@ -39,8 +50,7 @@ class SmtpEmailSender implements EmailSender {
 			mailSender.send(mime);
 		}
 		catch (MessagingException | MailException ex) {
-			// No se propaga: el usuario puede pedir el reenvío. Se registra para diagnóstico.
-			log.error("Error sending email '{}'", message.subject(), ex);
+			throw new IllegalStateException("Email delivery failed: " + ex.getMessage(), ex);
 		}
 	}
 

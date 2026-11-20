@@ -37,6 +37,14 @@ class NotificationPersonalData implements PersonalDataContributor {
 			.param("u", userId)
 			.query()
 			.listOfRows());
+		data.put("settings", jdbc.sql("SELECT digest, last_digest_at FROM notification_settings WHERE user_id = :u")
+			.param("u", userId)
+			.query()
+			.listOfRows());
+		data.put("devices", jdbc.sql("SELECT platform, user_agent, created_at, last_seen_at FROM device_tokens WHERE user_id = :u")
+			.param("u", userId)
+			.query()
+			.listOfRows());
 		return data;
 	}
 
@@ -45,6 +53,9 @@ class NotificationPersonalData implements PersonalDataContributor {
 	void on(UserAnonymized e) {
 		jdbc.sql("DELETE FROM notifications WHERE recipient_id = :u OR actor_id = :u").param("u", e.userId()).update();
 		jdbc.sql("DELETE FROM notification_preferences WHERE user_id = :u").param("u", e.userId()).update();
+		jdbc.sql("DELETE FROM notification_settings WHERE user_id = :u").param("u", e.userId()).update();
+		jdbc.sql("DELETE FROM device_tokens WHERE user_id = :u").param("u", e.userId()).update();
+		jdbc.sql("DELETE FROM notification_deliveries WHERE recipient_id = :u").param("u", e.userId()).update();
 	}
 
 }

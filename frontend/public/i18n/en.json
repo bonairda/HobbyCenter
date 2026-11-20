@@ -144,7 +144,14 @@
     "user-blocked": "There is a block between you.",
     "cannot-target-self": "You cannot do this with your own account.",
     "already-friends": "You are already friends.",
-    "friend-request-exists": "You already sent a request."
+    "friend-request-exists": "You already sent a request.",
+    "oauth-invalid-state": "The Google sign-in session expired or is invalid. Try again.",
+    "oauth-cancelled": "You cancelled signing in with Google.",
+    "oauth-failed": "Signing in with Google could not be completed.",
+    "oauth-email-unverified": "Google has not verified the email of that account.",
+    "oauth-linked-elsewhere": "That Google account is already linked to another user.",
+    "oauth-already-linked": "You already have another Google account linked.",
+    "last-login-method": "Set a password before unlinking your only sign-in method."
   },
   "auth": {
     "fields": {
@@ -191,6 +198,12 @@
       "confirm": "Repeat password",
       "submit": "Change password",
       "done": "Password changed. You can now sign in."
+    },
+    "oauth": {
+      "or": "or",
+      "google": "Continue with Google",
+      "signingIn": "Signing in…",
+      "terms": "By continuing with Google you accept the terms and the privacy policy."
     }
   },
   "settings": {
@@ -222,7 +235,14 @@
       "changePassword": "Change password",
       "currentPassword": "Current password",
       "passwordHint": "Changing it signs you out on other devices.",
-      "passwordChanged": "Password changed"
+      "passwordChanged": "Password changed",
+      "setPassword": "Set password",
+      "noPassword": "You sign in with Google. You can also set a password to sign in with your email.",
+      "linked": "Linked accounts",
+      "link": "Link",
+      "unlink": "Unlink",
+      "notLinked": "Not linked",
+      "linkedOk": "Google account linked."
     },
     "privacy": {
       "lead": "Choose which parts of your profile other people can see.",
@@ -246,7 +266,7 @@
       "deleteConfirm": "Delete permanently"
     },
     "notifications": {
-      "lead": "Choose which alerts you want in your notification inbox.",
+      "lead": "Choose which alerts you get and where.",
       "type": {
         "NEW_FOLLOWER": "New followers",
         "FRIEND_REQUEST": "Friend requests",
@@ -256,7 +276,28 @@
         "MENTION": "Mentions",
         "PROPOSAL_PUBLISHED": "Published proposals",
         "PROPOSAL_REJECTED": "Rejected proposals"
-      }
+      },
+      "tableCaption": "Alerts by type and channel",
+      "channel": {
+        "inApp": "Inbox",
+        "email": "Email",
+        "push": "Push"
+      },
+      "digestTitle": "Email digest",
+      "digestLead": "An email with your unread notifications (only when there is something new).",
+      "digest": "Frequency",
+      "digestOption": {
+        "NONE": "Never",
+        "DAILY": "Daily",
+        "WEEKLY": "Weekly"
+      },
+      "pushTitle": "Alerts in this browser",
+      "pushUnavailable": "Push alerts need the installed app or the production site (HTTPS with a service worker).",
+      "pushOn": "This browser receives push alerts.",
+      "pushOff": "Get alerts even when HobbyCenter is not open.",
+      "pushEnable": "Enable alerts",
+      "pushDisable": "Disable in this browser",
+      "pushDenied": "The browser did not allow showing alerts."
     }
   },
   "admin": {

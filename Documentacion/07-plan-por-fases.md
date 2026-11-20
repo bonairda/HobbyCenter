@@ -18,7 +18,7 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 | 6 | Dashboard | ✅ | |
 | 7 | Hobby piloto: Gaming + IGDB | 🟦 código terminado · falta poner en marcha staging | **MVP · beta cerrada** |
 | 8 | Social + notificaciones in-app | ✅ | |
-| 9 | Notificaciones externas y OAuth2 | ⬜ | |
+| 9 | Notificaciones externas y OAuth2 | ✅ | |
 | 10 | Comunidad | ⬜ | |
 | 11 | Noticias | ⬜ | |
 | 12 | Reseñas, estadísticas y logros | ⬜ | **Beta abierta** |
@@ -100,8 +100,10 @@ Follow, amistades, bloqueos, activity feed (generado desde eventos), comentarios
 
 **Aceptación:** un usuario sigue a otro y ve su actividad en el feed; reacciona y comenta con mención y el otro recibe las notificaciones; un perfil «solo amigos» solo lo ven los amigos; un bloqueo oculta perfil y actividad en ambos sentidos.
 
-## Fase 9 · Notificaciones externas y OAuth2
+## Fase 9 · Notificaciones externas y OAuth2 ✅
 Email transaccional y de resumen, Web Push (VAPID), `notification_deliveries` con reintentos; login con Google (OAuth2/OIDC) y vinculación de cuentas.
+
+**Aceptación:** un aviso llega por email y push según las preferencias del usuario, con reintentos si el proveedor falla; un usuario entra con Google (cuenta nueva o existente) y vincula o desvincula Google desde su cuenta.
 
 ## Fase 10 · Comunidad
 Comunidades (por hobby o libres), miembros y roles, foros, topics, posts, moderación de comunidad.

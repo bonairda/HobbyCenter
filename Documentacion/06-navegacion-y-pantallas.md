@@ -16,7 +16,8 @@
 | Ruta | Pantalla | Fase |
 |---|---|---|
 | `/` | Landing (visitante) / redirección a `/home` (autenticado) | 1 |
-| `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password` | Autenticación | 2 |
+| `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password` | Autenticación; «Continuar con Google» si está configurado (Fase 9) | 2 / 9 |
+| `/auth/callback` | Vuelta del login con Google: recupera la sesión y va a `returnUrl` | 9 ✅ |
 | `/explore` | Explorar hobbies (tarjetas con icono y color) | 3 ✅ |
 | `/u/:username` | Perfil público: cabecera con seguidores, seguidos y amigos; botones seguir, amistad (añadir, solicitud enviada, aceptar, eliminar) y bloquear; pestañas actividad, colección, wishlist, listas y dashboards (cada una respeta la privacidad) | 5 / 6 / 8 ✅ |
 | `/lists/:id` | Lista (pública, o privada para su dueño, que la edita, reordena arrastrando y borra) | 5 |
@@ -50,7 +51,7 @@
 | `/h/:hobby/news` | Noticias | 11 |
 | `/marketplace`, `/marketplace/:listingId`, `/marketplace/sell`, `/marketplace/transactions` | Marketplace | 15 |
 | `/premium` | Planes y *upgrade* | 14 |
-| `/settings/profile`, `/settings/account`, `/settings/privacy`, `/settings/notifications`, `/settings/appearance`, `/settings/data` | Ajustes (notifications = tipos que llegan a la bandeja, Fase 8; data = export y borrado RGPD). `subscription` llega en su fase | 2 (se amplía por fase) |
+| `/settings/profile`, `/settings/account`, `/settings/privacy`, `/settings/notifications`, `/settings/appearance`, `/settings/data` | Ajustes (account = contraseña —crearla si la cuenta es solo de Google— y cuentas vinculadas, Fase 9; notifications = tabla tipo × canal —bandeja, email, push—, resumen por email y avisos push en este navegador, Fases 8-9; data = export y borrado RGPD, sin contraseña si la cuenta no tiene). `subscription` llega en su fase | 2 (se amplía por fase) |
 
 ### Administración (`/admin`, requiere rol admin)
 | Ruta | Pantalla | Fase |

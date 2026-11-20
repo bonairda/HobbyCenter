@@ -265,6 +265,27 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - **Moderación de lo social**: se pueden reportar actividades y comentarios (`ActivityCatalog`, API pública de Social, comprueba que el reportante los ve); moderación ve y borra cualquier actividad o comentario desde `/activity/:id`.
 **Consecuencias:** sin ciclos entre módulos (verificado por `ModularityTests`). Las consultas del feed filtran en memoria por privacidad (hasta 5 lotes por página); suficiente para la beta, revisar con muchos seguidos. Los streams SSE viven en memoria: con varias instancias del backend hará falta repartir los avisos (Redis o `LISTEN/NOTIFY` de PostgreSQL).
 
+### ADR-045 · Notificaciones externas: entregas con reintentos, Web Push propio y resumen <a id="adr-045"></a>
+**Contexto:** la Fase 9 lleva los avisos fuera de la app (email y push) sin perder ninguno si el proveedor falla, y sin molestar más de la cuenta.
+**Decisión:**
+- Cada notificación in-app genera una **entrega** por canal externo (`notification_deliveries`) si el canal está activo globalmente (`notification_channels`) y en las preferencias del usuario para ese tipo. Un proceso cada 15 s reserva lotes (`FOR UPDATE SKIP LOCKED` y un plazo de un minuto), vuelve a comprobar canal, preferencia y que no se haya leído ya, y envía; si falla reintenta con espera creciente (1 min, 5 min, 30 min, 2 h, 12 h) hasta 5 intentos (`FAILED`). Sin destinatario, sin suscripciones o con el canal desactivado queda `SKIPPED`.
+- **Valores por defecto por tipo**: la bandeja siempre; email solo para lo que pide acción o respuesta (solicitud de amistad, mención, revisión de propuestas); push casi todo salvo reacciones (la suscripción del navegador ya es una aceptación explícita).
+- **Web Push sin dependencias**: cifrado `aes128gcm` (RFC 8291/8188) y VAPID (RFC 8292, JWT ES256) con el JDK; claves VAPID por configuración (sin ellas, canal desactivado). Las suscripciones que el servicio da por caducadas (404/410) o con claves inválidas se borran. El aviso usa el formato del service worker de Angular (abre la página al pulsar).
+- **Resumen por email** de lo no leído, opcional (diario o semanal; **desactivado por defecto**), solo si hay novedades desde el último.
+- `EmailSender.deliver` lanza al fallar (para reintentar); `send` sigue sin lanzar para los emails que el usuario puede volver a pedir.
+**Alternativas descartadas:** librería `web-push` (dependencias antiguas de HTTP y BouncyCastle); colas externas (innecesarias con una instancia: la tabla de entregas es la cola).
+**Consecuencias:** entrega fiable y auditable por canal; la lógica de reintentos es propia. Los textos de email y push están en código (es/en) como el resto de emails (deuda conocida).
+
+### ADR-046 · Login con Google (OIDC) en el backend <a id="adr-046"></a>
+**Contexto:** la Fase 9 añade «Continuar con Google» y la vinculación de cuentas, manteniendo el modelo de sesión existente (access token JWT + refresh en cookie HttpOnly, [ADR-020](#adr-020)).
+**Decisión:**
+- **Flujo de código con PKCE en el backend**: `GET /auth/oauth/google/start` redirige a Google con `state`, `nonce` y `code_challenge`; el estado viaja en una cookie firmada (HMAC con el secreto JWT, `SameSite=Lax`, 10 min). `GET /auth/oauth/google/callback` canjea el código, valida el ID token con las claves públicas de Google (firma, emisor, audiencia, caducidad y `nonce`), deja la cookie de refresh y redirige a `/auth/callback` de la web, que recupera la sesión como al arrancar. El token nunca pasa por la URL.
+- **Correspondencia de cuentas**: cuenta Google ya vinculada → entra; si no, y Google confirma el email, se vincula a la cuenta con ese email (si estaba sin verificar se verifica y **se le quita la contraseña**, para cerrar la toma de cuenta por pre-registro); si no existe, se crea (con el registro abierto; nombre de usuario a partir del email, idioma del `locale`). Un email no verificado por Google no crea ni vincula nada.
+- **Vincular desde la cuenta**: `POST /me/oauth/google/link-token` da un token firmado de 5 min que se pasa a `start?link=`; una cuenta de Google solo puede estar en un usuario. **Desvincular** exige otra forma de entrar (contraseña). Las cuentas sin contraseña pueden crear una sin la actual y borrarse sin contraseña (basta la sesión).
+- Configuración por `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`; sin ellas el botón no aparece (`GET /auth/providers`).
+**Alternativas descartadas:** `spring-security-oauth2-client` con sesión de servidor (la API es sin estado y la sesión es propia); flujo implícito o tokens en el frontend (peor seguridad).
+**Consecuencias:** un solo modelo de sesión para todos los métodos de entrada; añadir otro proveedor OIDC es configuración más su correspondencia de claims.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

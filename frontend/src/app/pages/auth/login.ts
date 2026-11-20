@@ -8,6 +8,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
+import { GoogleButton } from '../../shared/google-button';
 import { resendVerification } from '../../api/functions';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemCode } from '../../core/errors/problem';
@@ -23,6 +24,7 @@ import { problemCode } from '../../core/errors/problem';
     MatIconModule,
     MatProgressBarModule,
     TranslocoDirective,
+    GoogleButton,
   ],
   template: `
     <section class="auth-card" *transloco="let t">
@@ -31,6 +33,9 @@ import { problemCode } from '../../core/errors/problem';
 
       @if (expired()) {
         <div class="notice info">{{ t('auth.login.expired') }}</div>
+      }
+      @if (oauthError(); as code) {
+        <div class="notice error" role="alert">{{ t('errors.' + code) }}</div>
       }
       @if (error(); as code) {
         <div class="notice error" role="alert">
@@ -78,6 +83,8 @@ import { problemCode } from '../../core/errors/problem';
         </div>
       </form>
 
+      <hc-google-button [returnUrl]="returnUrl()" />
+
       <div class="links">
         <a routerLink="/forgot-password">{{ t('auth.login.forgot') }}</a>
         <a routerLink="/register">{{ t('auth.login.noAccount') }}</a>
@@ -93,6 +100,8 @@ export class Login {
   /** Query params (withComponentInputBinding). */
   readonly returnUrl = input<string>();
   readonly expired = input<string>();
+  /** Código de error al volver de Google (p.ej. oauth-cancelled). */
+  readonly oauthError = input<string>();
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     identifier: ['', Validators.required],

@@ -37,8 +37,9 @@ Autenticación, cuentas, perfil, ajustes, roles y permisos.
 
 - **Agregados:** `User` (credenciales, estado, roles), `Profile` (nombre público, avatar, bio, visibilidad), `UserSettings` (idioma, tema, privacidad, notificaciones).
 - **Invariantes:** email y `username` únicos (se guardan en minúsculas); solo las cuentas `ACTIVE` (email verificado, no suspendidas ni borradas) pueden autenticarse ([ADR-021](08-registro-decisiones.md#adr-021)); los refresh tokens se rotan y un token reutilizado revoca toda la familia; nadie puede cambiar su propio estado/roles desde administración y los roles ADMIN/SUPER_ADMIN solo los asigna quien tiene `admin.role.manage`.
+- **Cuentas externas (Fase 9, [ADR-046](08-registro-decisiones.md#adr-046)):** login y vinculación con Google (OIDC + PKCE); una cuenta de Google en un solo usuario; desvincular exige otra forma de entrar; al entrar con un email verificado por Google se vincula la cuenta con ese email (si no estaba verificada, pierde la contraseña).
 - **Grafo social (Fase 8, [ADR-044](08-registro-decisiones.md#adr-044)):** `Follow`, `Friendship` (`PENDING/ACCEPTED/DECLINED`; una por pareja) y `Block`. No se puede seguir, pedir amistad ni bloquear a uno mismo; un bloqueo borra follows y amistad e impide relaciones nuevas en ambos sentidos.
-- **API pública:** `UserDirectory` (usuario activo por nombre o id, ajustes de privacidad y `canViewProfile` / `canSee`: PUBLIC, FRIENDS con amistad aceptada, PRIVATE; bloqueos en cualquier sentido), `SocialGraph` (seguidos, amigos, bloqueos) y `PersonalDataContributor` (cada módulo aporta su sección a la exportación RGPD) para otros módulos.
+- **API pública:** `UserDirectory` (usuario activo por nombre o id, ajustes de privacidad y `canViewProfile` / `canSee`: PUBLIC, FRIENDS con amistad aceptada, PRIVATE; bloqueos en cualquier sentido), `SocialGraph` (seguidos, amigos, bloqueos), `UserContacts` (email e idioma de cuentas activas y verificadas, para enviar avisos) y `PersonalDataContributor` (cada módulo aporta su sección a la exportación RGPD) para otros módulos.
 - **Eventos** (`identity.events`): `UserRegistered`, `UserEmailVerified`, `UserLoggedIn`, `LoginFailed`, `PasswordChanged`, `RefreshTokenReused`, `UserStatusChanged`, `UserRolesChanged`, `UserDeletionRequested`, `UserDataExported`, `UserFollowed`, `FriendRequestSent`, `FriendRequestAccepted`, `UserBlocked`, `UserAnonymized` (al anonimizar una cuenta borrada: cada módulo borra sus datos personales).
 - **Depende de:** Entitlements (asigna el plan FREE al registrar, [ADR-023](08-registro-decisiones.md#adr-023)). Los emails los envía `shared.mail`.
 
@@ -142,10 +143,11 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 ## Notification <a id="notification"></a>
 **Paquete:** `notification` · **Fase:** 8 (in-app) / 9 (email, web push) / Móvil (FCM)
 
-- **Agregados:** `Notification` (destinatario, tipo, actor, payload, leída), `NotificationPreference` (por tipo y canal), `DeviceToken` (Fase 9).
+- **Agregados:** `Notification` (destinatario, tipo, actor, payload, leída), `NotificationPreference` (por tipo y canal: bandeja, email, push), `NotificationDelivery` (entrega por canal externo con reintentos), `DeviceToken` (suscripción Web Push), `NotificationSettings` (resumen por email).
 - **Tipos (Fase 8):** `NEW_FOLLOWER`, `FRIEND_REQUEST`, `FRIEND_ACCEPTED`, `ACTIVITY_COMMENT`, `ACTIVITY_REACTION`, `MENTION`, `PROPOSAL_PUBLISHED`, `PROPOSAL_REJECTED`.
 - **Escucha:** eventos de Identity, Social y Content; no notifica a uno mismo, ni con bloqueo entre actor y destinatario, ni tipos desactivados por el usuario. Las leídas se borran a los 90 días.
 - **Tiempo real:** stream SSE por usuario con el contador de no leídas (máx. 5 pestañas por usuario, en memoria).
+- **Canales externos (Fase 9, [ADR-045](08-registro-decisiones.md#adr-045)):** email (SMTP, Resend en producción) y Web Push (VAPID, cifrado propio), entregados en segundo plano con reintentos; resumen diario o semanal opcional de lo no leído.
 - **Datos personales:** exporta la bandeja y las preferencias; al anonimizar borra la bandeja, las preferencias y los avisos que la cuenta provocó.
 - **Depende de:** Identity (`UserDirectory`, `SocialGraph`, eventos), Social (eventos), Content (eventos, `ItemCatalog`) y Configuration ([ADR-044](08-registro-decisiones.md#adr-044)).
 

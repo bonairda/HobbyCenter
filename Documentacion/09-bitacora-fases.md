@@ -13,6 +13,34 @@ Plantilla:
 
 ---
 
+## Fase 9 · Notificaciones externas y OAuth2 — 2026-11-20
+
+**Hecho:**
+- **Migración** `V13__external_notifications_oauth.sql`: `oauth_accounts` (Identity); `notification_channels`, `device_tokens`, `notification_deliveries` y `notification_settings` (Notification).
+- **Notification** (ADR-045): preferencias por tipo y canal (bandeja, email, push) con valores por defecto por tipo; entregas en segundo plano con reintentos y espera creciente; email con enlace al destino y a los ajustes; Web Push con cifrado RFC 8291 y VAPID propios (sin dependencias), borrado de suscripciones caducadas; resumen por email diario o semanal de lo no leído (desactivado por defecto); configuración pública de push y alta/baja de la suscripción del navegador; exportación y anonimización de dispositivos, ajustes y entregas.
+- **Identity** (ADR-046): login con Google (OIDC + PKCE en el backend, estado en cookie firmada, validación del ID token con las claves de Google), alta de cuentas nuevas, vinculación por email verificado (quitando la contraseña a cuentas sin verificar), vinculación desde la cuenta con token de corta duración, desvinculación protegida, cuentas sin contraseña (crear una sin la actual, borrarse sin contraseña), `hasPassword` en `/me`, API pública `UserContacts`.
+- `EmailSender.deliver` (lanza al fallar) para las entregas con reintento.
+- **Frontend**: «Continuar con Google» en login y registro, página `/auth/callback`, errores de OAuth; ajustes de cuenta con crear contraseña y cuentas vinculadas; ajustes de notificaciones con tabla tipo × canal, resumen por email y activar avisos push en este navegador (`SwPush`); borrar cuenta sin contraseña si no la tiene.
+- **Despliegue**: variables `VAPID_*` y `GOOGLE_*` en `.env.example` y pasos en la guía.
+- **Tests**: backend 55/55 (nuevos `ExternalNotificationsTests`: preferencias por canal, push contra un servicio falso descifrando el mensaje como un navegador y verificando la firma VAPID, suscripción caducada, email de mención, preferencia desactivada, reintento con espera ante un 500, resumen diario y sin repetición; `GoogleLoginTests` contra un proveedor OIDC falso con PKCE: alta, reentrada, cuenta existente, cuenta sin verificar que pierde la contraseña, email no verificado, vinculación, cuenta ya vinculada a otro, desvinculación, estado manipulado y `returnUrl` externa); frontend 8/8.
+- **Verificado en el navegador**: ajustes de notificaciones con la tabla tipo × canal y sus valores por defecto y el resumen; cuenta del admin sin la sección de Google (no configurado en local). Con la app en marcha, una mención de ana al admin generó el email «ana te mencionó en un comentario», recibido en Mailpit por el proceso de entregas.
+
+**Cambios de diseño decididos:** ADR-045 (entregas con reintentos, Web Push propio, valores por defecto por tipo, resumen opcional), ADR-046 (Google OIDC en el backend con PKCE y correspondencia de cuentas).
+
+**Desviaciones respecto al plan:**
+- `device_tokens` con `keys jsonb` y `user_agent`; `notification_deliveries` con `recipient_id`, `next_attempt_at`, estado `SKIPPED`; tabla nueva `notification_settings`; `oauth_accounts` con `email` y `last_login_at`.
+- Baja de la suscripción con `POST /me/devices/remove` (cuerpo con el endpoint) en lugar de `DELETE /me/devices`.
+- El resumen por email está desactivado por defecto (opt-in).
+
+**Deuda / pendiente para siguientes fases:**
+- No probado contra Google ni contra servicios push reales (no hay credenciales en local; los tests usan servidores falsos). Comprobarlo en staging.
+- El push solo funciona con el service worker (build de producción con HTTPS): en `npm start` el ajuste aparece como no disponible.
+- Textos de email y push en código; sin cabecera `List-Unsubscribe` para darse de baja en un clic.
+- Entregas y resumen pensados para una instancia (el reparto con `SKIP LOCKED` ya permite varias para las entregas, no para el resumen).
+- Interruptor global de canales sin pantalla de administración (tabla `notification_channels`).
+
+---
+
 ## Fase 8 · Social + notificaciones in-app — 2026-11-19
 
 **Hecho:**

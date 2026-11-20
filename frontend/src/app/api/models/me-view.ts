@@ -8,6 +8,7 @@ export interface MeView {
   createdAt: string;
   email: string;
   entitlements: EffectiveEntitlements;
+  hasPassword: boolean;
   id: string;
   permissions: Array<string>;
   profile: ProfileView;

@@ -118,6 +118,11 @@ public class User {
 		this.passwordHash = newHash;
 	}
 
+	/** Quita la contraseña (al vincular Google a una cuenta sin verificar, ADR-046). */
+	public void clearPassword() {
+		this.passwordHash = null;
+	}
+
 	public void changeStatus(UserStatus newStatus) {
 		this.status = newStatus;
 	}
