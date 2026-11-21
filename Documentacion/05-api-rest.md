@@ -236,6 +236,18 @@ Permisos según [ADR-047](08-registro-decisiones.md#adr-047). Las lecturas de co
 | PATCH · DELETE | `/posts/{id}` | Editar (autor) · borrar (autor o moderadores; borrado lógico; el inicial borra el topic) |
 | POST | `/reports` | Admite `targetType` `POST`; en `/admin/reports` cada reporte trae `targetPath` (enlace al post) |
 
+## News (Fase 11) <a id="news"></a>
+
+[ADR-048](08-registro-decisiones.md#adr-048). 🔓 = también sin sesión.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/news?hobby=&item=&page=&size=` | 🔓 Noticias visibles, más recientes primero (`size` ≤ 50): título, resumen, url original, imagen, fuente, hobby, idioma, fecha e `items` relacionados (`id`, `title`, `hobby`). `hobby` = slug con el módulo `NEWS` (404 si no); sin él, de todos esos hobbies. `item` = solo las relacionadas con ese item |
+| DELETE | `/admin/news/{id}` | Oculta la noticia (204; `news.manage`) |
+| GET · POST | `/admin/news-sources` | Fuentes con hobby, estado, última importación, último error y nº de noticias · alta `{name, url, hobby, language, active, fetchIntervalMinutes}` (201; 400 `validation`; 409 `source-exists` si el hobby ya tiene esa URL) |
+| PUT · DELETE | `/admin/news-sources/{id}` | Editar (mismos campos) · borrar con sus noticias (204) |
+| POST | `/admin/news-sources/{id}/fetch` | Importa ahora (aunque esté en pausa): `{read, created, error}`; un fallo de la fuente no es un error HTTP, se devuelve en `error` y se guarda en la fuente |
+
 ## Integration (Fase 7) <a id="integration"></a>
 
 | Método | Ruta | Descripción |
@@ -253,7 +265,6 @@ Permisos según [ADR-047](08-registro-decisiones.md#adr-047). Las lecturas de co
 
 | Fase | Recursos |
 |---|---|
-| News (11) | `/news?hobby=`, `/admin/news-sources` |
 | Engagement (12) | `/items/{id}/reviews`, `/me/reviews`, `/me/achievements`, `/users/{username}/stats` |
 | Premium (14) | `/plans`, `/me/subscription`, `/me/subscription/checkout`, `/webhooks/billing` |
 | Marketplace (15) | `/marketplace/listings`, `/marketplace/listings/{id}/offers`, `/me/marketplace/transactions`, `/users/{username}/feedback` |

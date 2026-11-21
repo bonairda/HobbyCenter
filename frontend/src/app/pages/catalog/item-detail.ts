@@ -8,7 +8,15 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { deleteItem, getActiveHobby, getItem, getPublishedSchema, publishItem, rejectItem } from '../../api/functions';
+import {
+  deleteItem,
+  getActiveHobby,
+  getItem,
+  getPublishedSchema,
+  listNews,
+  publishItem,
+  rejectItem,
+} from '../../api/functions';
 import { AttributeView } from '../../api/models/attribute-view';
 import { ItemDetailView } from '../../api/models/item-detail-view';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -16,6 +24,8 @@ import { problemKey } from '../../core/errors/problem';
 import { formatAttribute } from '../../shared/attribute-value';
 import { ItemCard } from '../../shared/item-card';
 import { ReportButton } from '../../shared/report-button';
+import { NewsCard } from '../../shared/news-card';
+import { NewsView } from '../../api/models/news-view';
 import { ItemActions } from './item-actions';
 import { HobbyDetailView } from '../../api/models/hobby-detail-view';
 
@@ -40,6 +50,7 @@ interface AttributeRow {
     ItemCard,
     ItemActions,
     ReportButton,
+    NewsCard,
   ],
   template: `
     <ng-container *transloco="let t">
@@ -153,6 +164,18 @@ interface AttributeRow {
               </div>
             }
           </div>
+        }
+
+        @if (news().length) {
+          <h2>{{ t('news.related') }}</h2>
+          <div class="news">
+            @for (n of news(); track n.id) {
+              <hc-news-card [news]="n" [compact]="true" />
+            }
+          </div>
+          @if (newsMore()) {
+            <a mat-button [routerLink]="['/h', i.hobby, 'news']">{{ t('news.more') }}</a>
+          }
         }
 
         @if (i.status === 'PUBLISHED') {
@@ -287,6 +310,9 @@ interface AttributeRow {
     .report {
       margin-top: 32px;
     }
+    .news {
+      max-width: 760px;
+    }
     .withdraw {
       margin-top: 32px;
       color: var(--mat-sys-error);
@@ -309,6 +335,9 @@ export class ItemDetail {
   protected readonly notFound = signal(false);
   protected readonly selectedImage = signal<string | null>(null);
   protected readonly reason = signal('');
+  /** Noticias que mencionan el item (las 5 últimas) y si hay más. */
+  protected readonly news = signal<NewsView[]>([]);
+  protected readonly newsMore = signal(false);
 
   protected readonly releaseDate = computed(() => {
     const date = this.item()?.releaseDate;
@@ -356,9 +385,21 @@ export class ItemDetail {
           return;
         }
         this.item.set(item);
+        this.news.set([]);
         this.api
           .invoke(getActiveHobby, { slug: item.hobby })
-          .then((h) => this.hobbyInfo.set(h))
+          .then((h) => {
+            this.hobbyInfo.set(h);
+            if (item.status === 'PUBLISHED' && h.hobby.modules.includes('NEWS')) {
+              this.api
+                .invoke(listNews, { item: item.id, size: 5 })
+                .then((p) => {
+                  this.news.set(p.content);
+                  this.newsMore.set(p.totalElements > p.content.length);
+                })
+                .catch(() => this.news.set([]));
+            }
+          })
           .catch(() => this.hobbyInfo.set(null));
         return this.api
           .invoke(getPublishedSchema, { slug: item.hobby, code: item.contentType })

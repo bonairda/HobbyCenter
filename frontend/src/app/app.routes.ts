@@ -139,6 +139,11 @@ export const routes: Routes = [
         path: 'h/:hobby/community',
         loadComponent: () => import('./pages/community/communities').then((m) => m.Communities),
       },
+      // Noticias (Fase 11)
+      {
+        path: 'h/:hobby/news',
+        loadComponent: () => import('./pages/news/news').then((m) => m.News),
+      },
       {
         path: 'c/:slug',
         loadComponent: () => import('./pages/community/community').then((m) => m.CommunityPage),

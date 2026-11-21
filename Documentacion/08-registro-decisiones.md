@@ -305,6 +305,20 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 **Alternativas descartadas:** permisos de comunidad como permisos RBAC de plataforma (no son globales, dependen de la membresía); borrado físico de posts (rompe citas y paginación); topics privados por foro (complejidad sin necesidad en v1).
 **Consecuencias:** el módulo es autónomo y otros lo consumen por eventos; la lógica de permisos está centralizada en un único cálculo de acceso por comunidad.
 
+### ADR-048 · Noticias: fuentes RSS/Atom, importación, deduplicación y relación con items <a id="adr-048"></a>
+**Contexto:** la Fase 11 añade noticias por hobby importadas de fuentes externas, relacionadas con items del catálogo y con un widget en el dashboard, sin depender de servicios de pago ni de librerías nuevas.
+**Decisión:**
+- **Fuentes**: feeds **RSS 2.0, RSS 1.0 (RDF) y Atom** que da de alta la administración (permiso `news.manage`) por hobby, con idioma e intervalo de importación (15-1440 min). El tipo `API` del modelo se deja para cuando haya un proveedor concreto (el `CHECK` solo admite `RSS`).
+- **Importación**: un programador revisa cada minuto qué fuentes activas tocan según su intervalo (solo de hobbies con el módulo `NEWS`); también «Importar ahora» desde administración. Se leen las 50 primeras entradas; sin enlace http(s) o sin título se descartan. La fecha que falta o está en el futuro pasa a ser la de importación. El resultado (o el error) queda en la fuente (`last_fetched_at`, `last_error`).
+- **Lectura segura**: parser XML de la JDK sin DTD ni entidades externas (XXE); descarga con tiempo máximo (15 s) y tamaño máximo (2 MB); redirecciones seguidas a mano (3 como máximo) comprobando cada destino; **se rechazan las direcciones locales, privadas y de enlace local** salvo con `hobbycenter.news.allow-private-addresses` (solo perfil local y tests). Título y resumen se guardan como texto plano (sin HTML) y el resumen se recorta a 500 caracteres.
+- **Deduplicación**: única por (`source_id`, `external_id`) —`guid`/`id` o, si falta, la URL— y por (`hobby_id`, `url`) entre fuentes; se inserta con `ON CONFLICT DO NOTHING`. Una noticia oculta sigue en la tabla para no volver a importarse.
+- **Relación con items** automática al importar: items publicados del hobby cuyo título (4 caracteres o más) aparece como palabras completas en el **título** de la noticia, sin acentos ni mayúsculas, como mucho 5 (`ItemCatalog.mentionedIn`). No se mira el resumen para evitar falsos positivos.
+- **Imágenes**: se enlaza la URL de la fuente (enclosure, `media:content`/`media:thumbnail` o la primera `<img>`), sin descargarla; el navegador la pide sin `Referer`. La noticia abre la web original en otra pestaña.
+- **Moderación**: `news.manage` oculta una noticia (`hidden_at`); borrar una fuente borra sus noticias. **Retención**: cada noche se borran las de más de 365 días (configurable).
+- **Lectura pública** `GET /news?hobby=&item=` (también sin sesión) y widget `NEWS` vía `NewsCatalog`: del hobby del dashboard o, en el global, de los hobbies que sigue el dueño.
+**Alternativas descartadas:** librería de feeds (Rome) —una dependencia más para un formato pequeño—; descargar y servir las imágenes —coste de almacenamiento y derechos—; relacionar por texto completo o por el resumen —demasiados falsos positivos—; un job por fuente con cron propio —un intervalo en minutos basta—.
+**Consecuencias:** el módulo `news` solo depende de Configuration y Content, y Dashboard lo consume; el programador está pensado para una instancia (como el resto de jobs); la comprobación de direcciones privadas se hace al resolver el nombre, no protege contra un DNS que cambie entre la comprobación y la conexión (riesgo aceptado: las fuentes solo las da de alta la administración).
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

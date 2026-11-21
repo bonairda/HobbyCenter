@@ -19,8 +19,8 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 | 7 | Hobby piloto: Gaming + IGDB | 🟦 código terminado · falta poner en marcha staging | **MVP · beta cerrada** |
 | 8 | Social + notificaciones in-app | ✅ | |
 | 9 | Notificaciones externas y OAuth2 | ✅ | |
-| 10 | Comunidad | ⬜ | |
-| 11 | Noticias | ⬜ | |
+| 10 | Comunidad | ✅ | |
+| 11 | Noticias | ✅ | |
 | 12 | Reseñas, estadísticas y logros | ⬜ | **Beta abierta** |
 | 13 | Hobbies adicionales | ⬜ | |
 | 14 | Premium y pagos | ⬜ | |
@@ -110,8 +110,10 @@ Comunidades (por hobby o libres), miembros y roles, foros, topics, posts, modera
 
 **Aceptación:** un usuario crea una comunidad, otro se une y responde en un topic citando y mencionando, y el autor recibe los avisos; un topic de una comunidad pública aparece en el feed; en una privada solo leen los miembros y las solicitudes se aprueban; un moderador fija, bloquea, expulsa y banea; un post se puede reportar.
 
-## Fase 11 · Noticias
+## Fase 11 · Noticias ✅
 Fuentes RSS/API por hobby, importación programada, deduplicación, relación con items, widget de noticias.
+
+**Aceptación:** la administración da de alta un feed RSS o Atom de un hobby y se importa solo cada cierto tiempo; la misma noticia no aparece dos veces; una noticia que nombra un juego sale en su ficha; los usuarios ven las noticias del hobby y el widget en su dashboard; una noticia se puede ocultar.
 
 ## Fase 12 · Reseñas, estadísticas y logros → **Beta abierta**
 `item_reviews` con nota media en items, estadísticas personales (proyecciones), logros configurables por reglas sobre eventos.

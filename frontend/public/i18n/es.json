@@ -158,7 +158,8 @@
     "owner-cannot-leave": "La persona dueña no puede salir de su comunidad.",
     "cannot-moderate-owner": "No se puede moderar a la persona dueña.",
     "forum-not-empty": "El foro tiene temas: muévelos o bórralos antes.",
-    "topic-locked": "El tema está cerrado."
+    "topic-locked": "El tema está cerrado.",
+    "source-exists": "Ese hobby ya tiene una fuente con esa URL."
   },
   "auth": {
     "fields": {
@@ -594,6 +595,33 @@
       "subject": "Asunto / título",
       "body": "Texto",
       "digest": "Resumen por email"
+    },
+    "news": {
+      "title": "Fuentes de noticias",
+      "lead": "Feeds RSS o Atom de cada hobby. Se importan solos cada cierto tiempo; las noticias repetidas (misma entrada o misma URL en el hobby) se descartan y se relacionan con los items cuyo título mencionan.",
+      "new": "Nueva fuente",
+      "add": "Añadir e importar",
+      "name": "Nombre",
+      "hobby": "Hobby",
+      "url": "URL del feed",
+      "urlHint": "Dirección del RSS o Atom (http o https).",
+      "language": "Idioma",
+      "interval": "Cada (minutos)",
+      "intervalHint": "Entre 15 y 1440.",
+      "active": "Importación automática",
+      "on": "Activa",
+      "off": "En pausa",
+      "ok": "Última importación correcta",
+      "failed": "Última importación fallida",
+      "count": "{{count}} noticias",
+      "lastFetch": "importada",
+      "every": "cada {{minutes}} min",
+      "fetch": "Importar ahora",
+      "none": "Todavía no hay fuentes.",
+      "created": "Fuente añadida",
+      "fetched": "Leídas {{read}}, nuevas {{created}}",
+      "fetchFailed": "No se pudo importar: {{error}}",
+      "deleteConfirm": "¿Borrar «{{name}}» y sus {{count}} noticias?"
     }
   },
   "profile": {
@@ -974,7 +1002,9 @@
       "tracked": "con seguimiento",
       "hobbies": "hobbies",
       "noActivity": "Sin actividad reciente.",
-      "noCommunities": "Aún no estás en ninguna comunidad."
+      "noCommunities": "Aún no estás en ninguna comunidad.",
+      "noNews": "Sin noticias de tus hobbies todavía.",
+      "moreNews": "Más noticias"
     }
   },
   "externalImport": {
@@ -1170,5 +1200,15 @@
     "banner": "Imagen de cabecera",
     "removeBanner": "Quitar cabecera",
     "bannerHint": "Mejor ancha (p. ej. 1600 × 400)."
+  },
+  "news": {
+    "title": "Noticias",
+    "empty": "Aún no hay noticias de este hobby.",
+    "unavailable": "Las noticias no están disponibles en este hobby.",
+    "external": "Se abre en la web de la fuente",
+    "hide": "Ocultar noticia",
+    "hideConfirm": "¿Ocultar esta noticia para todos? No volverá a importarse.",
+    "related": "Noticias",
+    "more": "Ver todas las noticias"
   }
 }

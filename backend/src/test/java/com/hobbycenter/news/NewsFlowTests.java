@@ -1,0 +1,288 @@
+package com.hobbycenter.news;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.UUID;
+
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+
+import com.hobbycenter.AuthTestSupport;
+import com.hobbycenter.AuthTestSupport.LoggedIn;
+import com.hobbycenter.IntegrationTest;
+import com.hobbycenter.TestMailConfiguration.RecordingEmailSender;
+import com.jayway.jsonpath.JsonPath;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+
+/**
+ * Fase 11: fuentes RSS/Atom contra un servidor falso, deduplicación, relación con items,
+ * lectura pública, ocultar noticias y widget de noticias.
+ */
+@IntegrationTest
+class NewsFlowTests {
+
+	static HttpServer feeds;
+
+	/** Título único del item para que la relación no dependa de otros tests. */
+	static final String GAME = "Zorblax Odyssey " + Long.toString(System.nanoTime(), 36);
+
+	@Autowired
+	MockMvcTester mvc;
+
+	@Autowired
+	RecordingEmailSender mail;
+
+	@Autowired
+	JdbcClient jdbc;
+
+	@BeforeAll
+	static void startFeeds() throws IOException {
+		feeds = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+		feeds.createContext("/rss", ex -> reply(ex, 200, rss(), "application/rss+xml"));
+		feeds.createContext("/atom", ex -> reply(ex, 200, atom(), "application/atom+xml"));
+		feeds.createContext("/moved", ex -> {
+			ex.getResponseHeaders().add("Location", "/atom");
+			reply(ex, 301, "", "text/plain");
+		});
+		feeds.createContext("/broken", ex -> reply(ex, 500, "boom", "text/plain"));
+		feeds.createContext("/html", ex -> reply(ex, 200, "<html><body>hola</body></html>", "text/html"));
+		feeds.start();
+	}
+
+	@AfterAll
+	static void stopFeeds() {
+		feeds.stop(0);
+	}
+
+	@DynamicPropertySource
+	static void props(DynamicPropertyRegistry registry) {
+		registry.add("hobbycenter.news.allow-private-addresses", () -> "true");
+		registry.add("hobbycenter.news.scheduler-initial-delay", () -> "1h");
+	}
+
+	static String base() {
+		return "http://127.0.0.1:" + feeds.getAddress().getPort();
+	}
+
+	static String rss() {
+		return """
+				<?xml version="1.0" encoding="UTF-8"?>
+				<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+				  <channel>
+				    <title>Gaming Daily</title>
+				    <item>
+				      <title>Anunciado %s para 2027 &amp; más</title>
+				      <link>https://news.example/zorblax</link>
+				      <guid isPermaLink="false">gd-1</guid>
+				      <pubDate>Mon, 02 Nov 2026 10:00:00 GMT</pubDate>
+				      <description>&lt;p&gt;Un &lt;b&gt;tráiler&lt;/b&gt; nuevo&amp;nbsp;y fecha.&lt;/p&gt;</description>
+				      <enclosure url="https://img.example/zorblax.jpg" type="image/jpeg" length="1"/>
+				    </item>
+				    <item>
+				      <title>Rumores de una nueva consola</title>
+				      <link>https://news.example/consola</link>
+				      <pubDate>Sun, 01 Nov 2026 09:00:00 +0100</pubDate>
+				      <content:encoded><![CDATA[<p><img src="https://img.example/consola.png"/>Más detalles</p>]]></content:encoded>
+				    </item>
+				    <item>
+				      <title>Sin enlace: se descarta</title>
+				    </item>
+				  </channel>
+				</rss>
+				""".formatted(GAME);
+	}
+
+	static String atom() {
+		return """
+				<?xml version="1.0" encoding="utf-8"?>
+				<feed xmlns="http://www.w3.org/2005/Atom">
+				  <title>Indie Feed</title>
+				  <entry>
+				    <title>Rumores de una nueva consola (otra fuente)</title>
+				    <link rel="alternate" href="https://news.example/consola"/>
+				    <id>urn:indie:1</id>
+				    <updated>2026-11-01T12:00:00Z</updated>
+				  </entry>
+				  <entry>
+				    <title type="html">Entrevista &lt;em&gt;indie&lt;/em&gt;</title>
+				    <link href="https://indie.example/entrevista"/>
+				    <id>urn:indie:2</id>
+				    <published>2026-10-30T08:00:00Z</published>
+				    <summary>Hablamos con el estudio.</summary>
+				  </entry>
+				</feed>
+				""";
+	}
+
+	@Test
+	void sourcesImportDeduplicateRelateHideAndWidget() {
+		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
+		LoggedIn admin = auth.admin(jdbc);
+		LoggedIn ana = auth.registerVerifyAndLogin();
+		UUID item = gameItem();
+
+		// Alta de fuentes: solo con news.manage y con datos válidos
+		String rss = "{\"name\":\"Gaming Daily\",\"url\":\"%s/rss\",\"hobby\":\"gaming\",\"language\":\"es\"}".formatted(base());
+		assertThat(send(ana, "POST", "/api/v1/admin/news-sources", rss)).hasStatus(HttpStatus.FORBIDDEN);
+		assertThat(send(admin, "POST", "/api/v1/admin/news-sources",
+				"{\"name\":\"X\",\"url\":\"ftp://x\",\"hobby\":\"gaming\"}")).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(send(admin, "POST", "/api/v1/admin/news-sources",
+				"{\"name\":\"X\",\"url\":\"https://x.example\",\"hobby\":\"gaming\",\"fetchIntervalMinutes\":5}"))
+			.hasStatus(HttpStatus.BAD_REQUEST);
+		MvcTestResult created = send(admin, "POST", "/api/v1/admin/news-sources", rss);
+		assertThat(created).hasStatus(HttpStatus.CREATED).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.fetchIntervalMinutes").isEqualTo(60);
+			assertThat(json).extractingPath("$.active").isEqualTo(true);
+			assertThat(json).extractingPath("$.hobby").isEqualTo("gaming");
+		});
+		String rssId = JsonPath.read(body(created), "$.id");
+		assertThat(send(admin, "POST", "/api/v1/admin/news-sources", rss)).hasStatus(HttpStatus.CONFLICT);
+
+		// Importación: entradas válidas y deduplicación al repetir
+		assertThat(send(admin, "POST", "/api/v1/admin/news-sources/" + rssId + "/fetch", null)).bodyJson()
+			.satisfies(json -> {
+				assertThat(json).extractingPath("$.read").isEqualTo(2);
+				assertThat(json).extractingPath("$.created").isEqualTo(2);
+			});
+		assertThat(send(admin, "POST", "/api/v1/admin/news-sources/" + rssId + "/fetch", null)).bodyJson()
+			.extractingPath("$.created")
+			.isEqualTo(0);
+
+		// Atom (tras una redirección): la URL repetida de otra fuente no se duplica
+		String atomId = JsonPath.read(body(send(admin, "POST", "/api/v1/admin/news-sources",
+				"{\"name\":\"Indie Feed\",\"url\":\"%s/moved\",\"hobby\":\"gaming\",\"language\":\"en\"}".formatted(base()))),
+				"$.id");
+		assertThat(send(admin, "POST", "/api/v1/admin/news-sources/" + atomId + "/fetch", null)).bodyJson()
+			.satisfies(json -> {
+				assertThat(json).extractingPath("$.read").isEqualTo(2);
+				assertThat(json).extractingPath("$.created").isEqualTo(1);
+			});
+
+		// Lectura pública por hobby: más recientes primero, texto limpio, imagen y item relacionado
+		String page = body(send(null, "GET", "/api/v1/news?hobby=gaming&size=50", null));
+		List<String> titles = JsonPath.read(page, "$.content[*].title");
+		assertThat(titles).containsSubsequence("Anunciado " + GAME + " para 2027 & más", "Rumores de una nueva consola",
+				"Entrevista indie");
+		assertThat(titles).doesNotContain("Rumores de una nueva consola (otra fuente)", "Sin enlace: se descarta");
+		String first = "$.content[?(@.url == 'https://news.example/zorblax')]";
+		assertThat(JsonPath.<List<String>>read(page, first + ".summary")).containsExactly("Un tráiler nuevo y fecha.");
+		assertThat(JsonPath.<List<String>>read(page, first + ".imageUrl")).containsExactly("https://img.example/zorblax.jpg");
+		assertThat(JsonPath.<List<String>>read(page, first + ".source")).containsExactly("Gaming Daily");
+		assertThat(JsonPath.<List<String>>read(page, first + ".items[0].title")).containsExactly(GAME);
+		assertThat(JsonPath.<List<String>>read(page, first + ".items[0].hobby")).containsExactly("gaming");
+		assertThat(JsonPath.<List<String>>read(page, "$.content[?(@.url == 'https://news.example/consola')].imageUrl"))
+			.containsExactly("https://img.example/consola.png");
+		assertThat(JsonPath.<List<String>>read(page, "$.content[?(@.url == 'https://indie.example/entrevista')].language"))
+			.containsExactly("en");
+
+		// Por item: solo la que lo menciona
+		assertThat(send(null, "GET", "/api/v1/news?item=" + item, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.totalElements").isEqualTo(1);
+			assertThat(json).extractingPath("$.content[0].url").isEqualTo("https://news.example/zorblax");
+		});
+		assertThat(send(null, "GET", "/api/v1/news?hobby=no-existe", null)).hasStatus(HttpStatus.NOT_FOUND);
+
+		// Fuente que falla: se guarda el error
+		String brokenId = JsonPath.read(body(send(admin, "POST", "/api/v1/admin/news-sources",
+				"{\"name\":\"Rota\",\"url\":\"%s/broken\",\"hobby\":\"gaming\"}".formatted(base()))), "$.id");
+		assertThat(send(admin, "POST", "/api/v1/admin/news-sources/" + brokenId + "/fetch", null)).bodyJson()
+			.extractingPath("$.error")
+			.isEqualTo("HTTP 500");
+		String htmlId = JsonPath.read(body(send(admin, "POST", "/api/v1/admin/news-sources",
+				"{\"name\":\"HTML\",\"url\":\"%s/html\",\"hobby\":\"gaming\"}".formatted(base()))), "$.id");
+		assertThat(send(admin, "POST", "/api/v1/admin/news-sources/" + htmlId + "/fetch", null)).bodyJson()
+			.extractingPath("$.error")
+			.asString()
+			.startsWith("Not an RSS or Atom feed");
+		assertThat(send(admin, "GET", "/api/v1/admin/news-sources", null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$[?(@.id == '" + brokenId + "')].lastError").asArray().containsExactly("HTTP 500");
+			assertThat(json).extractingPath("$[?(@.id == '" + rssId + "')].newsCount").asArray().containsExactly(2);
+		});
+
+		// Widget «Noticias»: ana sigue Videojuegos al añadir el juego a su colección
+		assertThat(send(ana, "PUT", "/api/v1/me/items/" + item, "{\"inCollection\":true}")).hasStatusOk();
+		assertThat(send(ana, "POST", "/api/v1/me/widgets/preview", "{\"widget\":\"NEWS\",\"config\":{\"limit\":2}}"))
+			.bodyJson()
+			.satisfies(json -> {
+				assertThat(json).extractingPath("$.state").isEqualTo("OK");
+				assertThat(json).extractingPath("$.news.length()").isEqualTo(2);
+				assertThat(json).extractingPath("$.news[0].hobby").isEqualTo("gaming");
+			});
+
+		// Ocultar una noticia (moderación de la plataforma)
+		String hidden = JsonPath.<List<String>>read(page, first + ".id").getFirst();
+		assertThat(send(ana, "DELETE", "/api/v1/admin/news/" + hidden, null)).hasStatus(HttpStatus.FORBIDDEN);
+		assertThat(send(admin, "DELETE", "/api/v1/admin/news/" + hidden, null)).hasStatus(HttpStatus.NO_CONTENT);
+		assertThat(send(null, "GET", "/api/v1/news?item=" + item, null)).bodyJson()
+			.extractingPath("$.totalElements")
+			.isEqualTo(0);
+		// Al volver a importar no reaparece
+		send(admin, "POST", "/api/v1/admin/news-sources/" + rssId + "/fetch", null);
+		assertThat(send(null, "GET", "/api/v1/news?item=" + item, null)).bodyJson()
+			.extractingPath("$.totalElements")
+			.isEqualTo(0);
+
+		// Borrar una fuente borra sus noticias
+		assertThat(send(admin, "DELETE", "/api/v1/admin/news-sources/" + atomId, null)).hasStatus(HttpStatus.NO_CONTENT);
+		assertThat(JsonPath.<List<String>>read(body(send(null, "GET", "/api/v1/news?hobby=gaming&size=50", null)),
+				"$.content[*].title")).doesNotContain("Entrevista indie");
+	}
+
+	/** Juego publicado de Videojuegos cuyo título aparece en una noticia. */
+	private UUID gameItem() {
+		UUID id = UUID.randomUUID();
+		jdbc.sql("""
+				INSERT INTO items (id, hobby_id, content_type_id, schema_version, title, slug, origin, status)
+				VALUES (:id, '01900000-0000-7000-8000-000000000701', '01900000-0000-7000-8000-000000000702', 1,
+				        :title, :slug, 'ADMIN', 'PUBLISHED')
+				""").param("id", id).param("title", GAME).param("slug", "zorblax-" + id).update();
+		return id;
+	}
+
+	private static void reply(HttpExchange ex, int status, String body, String type) throws IOException {
+		byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+		ex.getResponseHeaders().add("Content-Type", type);
+		ex.sendResponseHeaders(status, bytes.length == 0 ? -1 : bytes.length);
+		if (bytes.length > 0) {
+			ex.getResponseBody().write(bytes);
+		}
+		ex.close();
+	}
+
+	private static String body(MvcTestResult result) {
+		return AuthTestSupport.contentOf(result.getResponse());
+	}
+
+	private MvcTestResult send(LoggedIn who, String method, String uri, String json) {
+		var request = switch (method) {
+			case "POST" -> mvc.post().uri(uri);
+			case "PUT" -> mvc.put().uri(uri);
+			case "DELETE" -> mvc.delete().uri(uri);
+			default -> mvc.get().uri(uri);
+		};
+		if (who != null) {
+			request.header(HttpHeaders.AUTHORIZATION, who.bearer());
+		}
+		request.header(HttpHeaders.ACCEPT_LANGUAGE, "es");
+		if (json != null) {
+			request.contentType(MediaType.APPLICATION_JSON).content(json);
+		}
+		return request.exchange();
+	}
+
+}

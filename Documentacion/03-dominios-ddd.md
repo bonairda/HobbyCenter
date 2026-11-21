@@ -103,7 +103,7 @@ Catálogo universal de items.
 
 - **Agregados:** `Item` (contentType, schemaVersion, título, slug, atributos JSONB, categorías, tags, imágenes, origen `ADMIN/INTEGRATION/USER`, estado `PENDING_REVIEW/PUBLISHED/REJECTED/MERGED`), `ItemRelation` (p.ej. *carta pertenece a set*, *DLC de juego*, *volumen de serie*).
 - **Invariantes:** los atributos validan contra el schema de su versión; un item de origen `USER` empieza en `PENDING_REVIEW` y no es visible para terceros hasta publicarse; items duplicados se fusionan (`MERGED` → apunta al canónico).
-- **API pública:** `ItemCatalog` (resúmenes de items por id, búsqueda por título dentro de un conjunto) para Collection y Moderation; `ItemImporter` (Fase 7: alta y actualización de items importados, publicados con origen `INTEGRATION`, y relaciones entre ellos) para Integration ([ADR-043](08-registro-decisiones.md#adr-043)).
+- **API pública:** `ItemCatalog` (resúmenes de items por id, búsqueda por título dentro de un conjunto, items mencionados en un texto) para Collection, Moderation y News; `ItemImporter` (Fase 7: alta y actualización de items importados, publicados con origen `INTEGRATION`, y relaciones entre ellos) para Integration ([ADR-043](08-registro-decisiones.md#adr-043)).
 - **Eventos** (`ContentEvents`): `ItemProposed`, `ItemPublished`, `ItemRejected`, `ItemUpdated`, `ItemMerged`, `ItemDeleted`. Audit registra publicación, rechazo, fusión y borrado.
 - **Depende de:** Configuration (`HobbyCatalog`: tipos de contenido, schema publicado, categorías y tags; `AttributeValidator`), Entitlements (`content.propose`, `content.max_proposals_per_day`) y Files (`FileCatalog`: las imágenes deben ser `ITEM_IMAGE` públicas y, para usuarios, suyas).
 - **Implementado (Fase 4):** búsqueda FTS + trigram con filtros por atributos `filterable` ([ADR-034](08-registro-decisiones.md#adr-034)), moderación de propuestas y relaciones. Los atributos validan contra el schema **publicado actual** al crear, editar y publicar ([ADR-033](08-registro-decisiones.md#adr-033)).
@@ -126,7 +126,8 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 - **Agregados:** `Dashboard` (usuario, nombre, ámbito global o un hobby, visibilidad, tema, por defecto), `DashboardWidget` (código de widget, orden, posición `x,y,w,h` calculada, config), `DashboardTemplate` (del sistema con `code`, o compartida por un usuario).
 - **Invariantes:** un widget solo se puede añadir si está activo en el catálogo, su módulo está activo en el hobby del dashboard (o en algún hobby, si es global) y el usuario tiene su feature; la config se limpia contra el `config_schema` del widget; los widgets no se solapan (el servidor los coloca, [ADR-039](08-registro-decisiones.md#adr-039)); como mucho un dashboard por defecto por usuario; número de dashboards limitado por `dashboard.max_dashboards`.
 - **Implementado (Fase 6):** widgets `COLLECTION_SUMMARY`, `NOW_PLAYING`, `WISHLIST_TOP`, `RECENTLY_ADDED`, `TRACKING_STATS`, `MY_HOBBIES` y `NOTE`; dashboard por defecto creado desde la plantilla `HOME`; dashboards públicos con la privacidad de [ADR-038](08-registro-decisiones.md#adr-038) ([ADR-040](08-registro-decisiones.md#adr-040)).
-- **Depende de:** Configuration (`WidgetCatalog`, `HobbyCatalog`), Entitlements, Identity (`UserDirectory`: privacidad del dueño) y Collection (`CollectionInsights`: datos de los widgets).
+- **Widgets de fases posteriores:** `MY_ACTIVITY` (Fase 8), `MY_COMMUNITIES` (Fase 10) y `NEWS` (Fase 11).
+- **Depende de:** Configuration (`WidgetCatalog`, `HobbyCatalog`), Entitlements, Identity (`UserDirectory`: privacidad del dueño), Collection (`CollectionInsights`: datos de los widgets), Social, Community y News (datos de sus widgets).
 
 ## Social <a id="social"></a>
 **Paquete:** `social` · **Fase:** 8
@@ -164,7 +165,11 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 ## News <a id="news"></a>
 **Paquete:** `news` · **Fase:** 11
 
-- **Agregados:** `NewsSource` (RSS/API, hobby), `NewsArticle` (título, resumen, url, imagen, hobby, items relacionados). Importación programada.
+- **Agregados:** `NewsSource` (feed RSS/Atom, hobby, idioma, intervalo), `NewsArticle` (título, resumen, url, imagen, hobby, items relacionados). Importación programada.
+- **Invariantes:** una noticia no se repite en una fuente (misma entrada) ni en un hobby (misma URL); una noticia oculta no vuelve a importarse; solo se leen fuentes http(s) públicas; las noticias solo se ven en hobbies con el módulo `NEWS`.
+- **Implementado (Fase 11, [ADR-048](08-registro-decisiones.md#adr-048)):** fuentes RSS 2.0, RSS 1.0 y Atom gestionadas en administración (`news.manage`), importación cada cierto tiempo o a mano con deduplicación, relación automática con los items que menciona el título, ocultar noticias, retención de un año, página de noticias del hobby, noticias en la ficha del item y widget «Noticias».
+- **API pública:** `NewsCatalog` (últimas noticias de unos hobbies, para el widget de Dashboard).
+- **Depende de:** Configuration (`HobbyCatalog`: hobbies y módulo `NEWS`) y Content (`ItemCatalog`: items mencionados y sus títulos). Dashboard depende de él.
 
 ## Reviews, Statistics, Achievements <a id="engagement"></a>
 **Paquete:** `engagement` · **Fase:** 12

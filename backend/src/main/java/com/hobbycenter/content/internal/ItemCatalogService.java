@@ -2,6 +2,7 @@ package com.hobbycenter.content.internal;
 
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -55,6 +56,31 @@ class ItemCatalogService implements ItemCatalog {
 			.param("q", ItemSearch.escapeLike(q.trim()))
 			.query(UUID.class)
 			.list());
+	}
+
+	@Override
+	public List<UUID> mentionedIn(UUID hobbyId, String text, int limit) {
+		if (hobbyId == null || text == null || text.isBlank()) {
+			return List.of();
+		}
+		// Solo letras y dígitos separados por espacios (sin comodines de LIKE): «Halo» no casa con «Halloween»
+		return jdbc.sql("""
+				SELECT id FROM (
+				  SELECT id, trim(regexp_replace(hc_unaccent(lower(title)), '[^a-z0-9]+', ' ', 'g')) AS norm
+				  FROM items
+				  WHERE hobby_id = :hobby AND status = 'PUBLISHED' AND deleted_at IS NULL
+				) i
+				WHERE length(norm) >= 4
+				  AND ' ' || trim(regexp_replace(hc_unaccent(lower(:text)), '[^a-z0-9]+', ' ', 'g')) || ' '
+				      LIKE '% ' || norm || ' %'
+				ORDER BY length(norm) DESC, id
+				LIMIT :limit
+				""")
+			.param("hobby", hobbyId)
+			.param("text", text)
+			.param("limit", limit)
+			.query(UUID.class)
+			.list();
 	}
 
 }

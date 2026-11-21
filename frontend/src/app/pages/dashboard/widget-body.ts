@@ -107,6 +107,30 @@ import { LanguageService } from '../../core/i18n/language.service';
               </ul>
             }
           }
+          @case ('NEWS') {
+            @if ((d.news ?? []).length === 0) {
+              <p class="muted">{{ t('dashboard.widget.noNews') }}</p>
+            } @else {
+              <ul class="items">
+                @for (n of d.news; track n.id) {
+                  <li>
+                    <a [href]="n.url" target="_blank" rel="noopener noreferrer">
+                      @if (n.imageUrl) {
+                        <img [src]="n.imageUrl" alt="" loading="lazy" referrerpolicy="no-referrer" />
+                      } @else {
+                        <span class="cover"><mat-icon>newspaper</mat-icon></span>
+                      }
+                      <span class="title">{{ n.title }}</span>
+                      <span class="meta">{{ n.source }}</span>
+                    </a>
+                  </li>
+                }
+              </ul>
+              @if (d.news![0].hobby; as hobby) {
+                <a class="more" [routerLink]="['/h', hobby, 'news']">{{ t('dashboard.widget.moreNews') }}</a>
+              }
+            }
+          }
           @case ('NOTE') {
             @if (d.text) {
               <p class="note">{{ d.text }}</p>
@@ -172,6 +196,11 @@ import { LanguageService } from '../../core/i18n/language.service';
       align-items: center;
       justify-content: center;
       gap: 8px;
+    }
+    .more {
+      display: inline-block;
+      margin-top: 4px;
+      font: var(--mat-sys-label-medium);
     }
     .muted {
       color: var(--mat-sys-on-surface-variant);

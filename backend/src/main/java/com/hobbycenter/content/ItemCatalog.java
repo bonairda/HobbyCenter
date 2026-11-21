@@ -2,6 +2,7 @@ package com.hobbycenter.content;
 
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -19,6 +20,12 @@ public interface ItemCatalog {
 
 	/** Subconjunto de {@code ids} cuyo título contiene {@code q} (sin acentos ni mayúsculas). */
 	Set<UUID> matchingTitle(Collection<UUID> ids, String q);
+
+	/**
+	 * Items publicados de un hobby cuyo título (de 4 caracteres o más) aparece como palabras
+	 * completas en {@code text}, sin acentos ni mayúsculas; los títulos más largos primero.
+	 */
+	List<UUID> mentionedIn(UUID hobbyId, String text, int limit);
 
 	/**
 	 * @param titleI18n títulos localizados (resolver con I18n; si no, {@code title})
