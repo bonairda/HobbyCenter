@@ -49,7 +49,7 @@ Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo e
 - Moderation: desde el reporte solo se puede borrar el contenido (actividades, comentarios, posts); faltan avisar y suspender usuarios, ocultar items y listas, y reportar usuarios desde la UI.
 - Integration: plataformas y clasificaciones por edad no se importan de IGDB; el workflow solo despliega staging (producción a mano o en un workflow futuro).
 - Social: streams SSE de notificaciones en memoria (una sola instancia del backend); filtro de privacidad del feed en memoria.
-- Community: búsqueda con `LIKE` (sin índice de texto completo); sin imagen de cabecera.
+- Community: búsqueda con `LIKE` (sin índice de texto completo).
 - Notification / OAuth: sin probar contra Google ni servicios push reales (solo servidores falsos en los tests); push solo con service worker (producción); resumen por email pensado para una instancia.
 
 ## Entorno local de referencia

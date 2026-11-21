@@ -49,7 +49,7 @@
 | `/friends` | Pestañas: amigos, solicitudes (recibidas y enviadas), siguiendo, seguidores y bloqueados | 8 ✅ |
 | `/notifications` | Bandeja: icono y texto por tipo, enlace al destino, aceptar o rechazar amistad en línea; se marcan como leídas al abrir y se recarga sola al llegar un aviso. Campana con contador en tiempo real (SSE) en la cabecera | 8 ✅ |
 | `/communities`, `/h/:hobby/community` | Comunidades (todas o de un hobby): búsqueda, «Mis comunidades» y formulario de alta si se tiene `community.create` | 10 ✅ |
-| `/c/:slug` | Comunidad: imagen, descripción, buscador en los foros, foros, unirse / solicitar / abandonar; para quien modera, editar (con imagen), crear, ordenar y borrar foros, y borrar la comunidad | 10 ✅ |
+| `/c/:slug` | Comunidad: imagen de cabecera, imagen, descripción, buscador en los foros, foros, unirse / solicitar / abandonar; para quien modera, editar (con imagen y cabecera), crear, ordenar y borrar foros, y borrar la comunidad | 10 ✅ |
 | `/c/:slug/members` | Miembros en pestañas (activos; solicitudes y baneados para quien modera): aprobar, nombrar moderador, expulsar, banear | 10 ✅ |
 | `/c/:slug/f/:forumId` | Foro: topics (fijados, bloqueados y sin leer marcados), abrir topic, paginación | 10 ✅ |
 | `/c/:slug/t/:topicId` | Topic: posts paginados (abre en la última página y salta al primero sin leer, marcado «Nuevos»), citar, editar, borrar, reportar; responder; menú de moderación (fijar, bloquear, mover a otro foro, borrar) | 10 ✅ |

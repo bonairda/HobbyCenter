@@ -1166,6 +1166,9 @@
     "unread": "Sin leer",
     "newPosts": "Nuevos desde tu última visita",
     "moveTopic": "Mover a otro foro",
-    "moved": "Topic movido a «{{forum}}»"
+    "moved": "Topic movido a «{{forum}}»",
+    "banner": "Imagen de cabecera",
+    "removeBanner": "Quitar cabecera",
+    "bannerHint": "Mejor ancha (p. ej. 1600 × 400)."
   }
 }

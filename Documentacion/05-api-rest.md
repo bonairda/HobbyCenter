@@ -121,7 +121,7 @@ Widgets y temas: ver [Dashboard](#dashboard) (Fase 6).
 | POST | `/admin/items/{id}/reject` | 🛡️ `content.item.moderate` | `{reason?}` (máx. 500) |
 | POST | `/admin/items/{id}/merge` | 🛡️ `content.item.moderate` | `{targetId}`: publicado y del mismo tipo (422 `invalid-merge`) |
 | POST | `/admin/items/{id}/relations` · DELETE `/admin/item-relations/{id}` | 🛡️ `content.item.write` | `{targetId, type}` (409 `relation-exists`) |
-| POST | `/files?purpose=ITEM_IMAGE` | 🔐 | Subida multipart (`file`). Solo imágenes JPEG/PNG/GIF/WebP detectadas por contenido (400 `unsupported-file-type`), máx. 5 MB (413 `file-too-large`) → `{id, url, contentType, sizeBytes, width, height}` |
+| POST | `/files?purpose=` | 🔐 | Subida multipart (`file`); `purpose` `ITEM_IMAGE` (por defecto), `AVATAR` o `BANNER`. Solo imágenes JPEG/PNG/GIF/WebP detectadas por contenido (400 `unsupported-file-type`), máx. 5 MB (413 `file-too-large`) → `{id, url, contentType, sizeBytes, width, height}` |
 | GET | `/files/{id}` | 🔓 públicos · dueño si privado | 302 a URL firmada de S3 (1 h; `Cache-Control: private, max-age` casi igual) |
 
 Otros errores: 400 `hobby-required`, `type-required`, `attribute-not-filterable`, `invalid-filter`, `invalid-sort`, `unknown-category`, `unknown-tag`, `invalid-file`; 422 `invalid-status`, `type-not-published`.
@@ -221,7 +221,7 @@ Permisos según [ADR-047](08-registro-decisiones.md#adr-047). Las lecturas de co
 | GET | `/communities?hobby=&q=&page=&size=` | 🔓 Búsqueda (públicas y privadas, sin su contenido) con `membership` del visitante |
 | GET | `/me/communities` | Comunidades del usuario (activas y pendientes) |
 | POST | `/communities` | `{name, description, visibility, hobby}` → 201 `CommunityView`; exige `community.create` y respeta `community.max_owned`; 422 `module-disabled` si el hobby no tiene comunidades |
-| GET · PATCH · DELETE | `/communities/{slug}` | 🔓 Ficha con foros, `avatarUrl` y `canRead/canPost/canModerate/isOwner` · editar (propietario, `If-Match`; `avatarFileId` de una imagen subida con `purpose=AVATAR` por quien edita —400 `invalid-file` si no— o `removeAvatar`) · borrar (propietario) |
+| GET · PATCH · DELETE | `/communities/{slug}` | 🔓 Ficha con foros, `avatarUrl` y `canRead/canPost/canModerate/isOwner` · editar (propietario, `If-Match`; `avatarFileId` / `bannerFileId` de una imagen subida por quien edita con `purpose=AVATAR` / `BANNER` —400 `invalid-file` si no— o `removeAvatar` / `removeBanner`; la ficha devuelve `avatarUrl` y `bannerUrl`) · borrar (propietario) |
 | POST · DELETE | `/communities/{slug}/membership` | Unirse (pública: activo; privada: `PENDING` y aviso a moderadores) · abandonar (422 `owner-cannot-leave`) |
 | GET | `/communities/{slug}/members?status=` | 🔓 Miembros activos; `PENDING` y `BANNED` solo para moderadores |
 | PUT · DELETE | `/communities/{slug}/members/{username}` | `{role?: MEMBER/MODERATOR, status?: ACTIVE/BANNED}` (rol: solo el propietario; aprobar una solicitud avisa al usuario) · expulsar o rechazar. 422 `cannot-moderate-owner` |

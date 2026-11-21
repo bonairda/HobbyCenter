@@ -114,7 +114,7 @@ class CommunityService {
 	// --- Modelo interno -----------------------------------------------------------------------
 
 	record Community(UUID id, String slug, String name, String description, UUID hobbyId, String visibility,
-			UUID ownerId, int memberCount, Instant createdAt, int version, UUID avatarFileId) {
+			UUID ownerId, int memberCount, Instant createdAt, int version, UUID avatarFileId, UUID bannerFileId) {
 
 		boolean isPublic() {
 			return "PUBLIC".equals(visibility);
@@ -254,7 +254,8 @@ class CommunityService {
 		return new CommunityView(c.id(), c.slug(), c.name(), c.description(), hobby.map(HobbySummary::slug).orElse(null),
 				hobby.map(h -> I18n.resolve(h.name())).orElse(null), c.visibility(), c.memberCount(), userRef(owner),
 				membership(access.member()), forums, access.canRead(), access.canPost(), access.canModerate(),
-				access.owner(), c.createdAt(), c.version(), FileCatalog.url(c.avatarFileId()));
+				access.owner(), c.createdAt(), c.version(), FileCatalog.url(c.avatarFileId()),
+				FileCatalog.url(c.bannerFileId()));
 	}
 
 	CommunityView update(String slug, UUID viewer, CommunityRequest r, Integer expectedVersion) {
@@ -266,21 +267,15 @@ class CommunityService {
 		if (expectedVersion != null && expectedVersion != c.version()) {
 			throw ApiException.conflict("version-conflict", "The resource was modified by someone else");
 		}
-		UUID avatar = c.avatarFileId();
-		if (Boolean.TRUE.equals(r.removeAvatar())) {
-			avatar = null;
-		}
-		else if (r.avatarFileId() != null && !r.avatarFileId().equals(avatar)) {
-			avatar = files.find(r.avatarFileId())
-				.filter(f -> f.purpose() == FilePurpose.AVATAR && f.publicFile() && f.ownerId().equals(viewer))
-				.map(FileCatalog.StoredFile::id)
-				.orElseThrow(() -> ApiException.badRequest("invalid-file", "The file cannot be used as an avatar"));
-		}
+		UUID avatar = image(c.avatarFileId(), r.avatarFileId(), r.removeAvatar(), FilePurpose.AVATAR, viewer);
+		UUID banner = image(c.bannerFileId(), r.bannerFileId(), r.removeBanner(), FilePurpose.BANNER, viewer);
 		jdbc.sql("""
 				UPDATE communities SET name = :name, description = :desc, visibility = :vis, avatar_file_id = :avatar,
+				  banner_file_id = :banner,
 				  updated_at = :now, updated_by = :u, version = version + 1 WHERE id = :id
 				""")
 			.param("avatar", avatar)
+			.param("banner", banner)
 			.param("name", r.name() == null ? c.name() : required(r.name(), "name", 80))
 			.param("desc", r.description() == null ? c.description() : optional(r.description(), "description", 2000))
 			.param("vis", r.visibility() == null ? c.visibility() : visibility(r.visibility()))
@@ -289,6 +284,24 @@ class CommunityService {
 			.param("id", c.id())
 			.update();
 		return view(slug, viewer);
+	}
+
+	/**
+	 * Imagen nueva de la comunidad: la actual, ninguna (quitar) o una subida por quien edita
+	 * con el propósito indicado.
+	 */
+	private UUID image(UUID current, UUID requested, Boolean remove, FilePurpose purpose, UUID viewer) {
+		if (Boolean.TRUE.equals(remove)) {
+			return null;
+		}
+		if (requested == null || requested.equals(current)) {
+			return current;
+		}
+		return files.find(requested)
+			.filter(f -> f.purpose() == purpose && f.publicFile() && f.ownerId().equals(viewer))
+			.map(FileCatalog.StoredFile::id)
+			.orElseThrow(() -> ApiException.badRequest("invalid-file",
+					"The file cannot be used as the community " + purpose.name().toLowerCase(Locale.ROOT)));
 	}
 
 	void delete(String slug, UUID viewer) {
@@ -1034,7 +1047,7 @@ class CommunityService {
 		return new Community(rs.getObject("id", UUID.class), rs.getString("slug"), rs.getString("name"),
 				rs.getString("description"), rs.getObject("hobby_id", UUID.class), rs.getString("visibility"),
 				rs.getObject("owner_id", UUID.class), rs.getInt("member_count"), rs.getTimestamp("created_at").toInstant(),
-				rs.getInt("version"), rs.getObject("avatar_file_id", UUID.class));
+				rs.getInt("version"), rs.getObject("avatar_file_id", UUID.class), rs.getObject("banner_file_id", UUID.class));
 	}
 
 	private Topic mapTopic(ResultSet rs, int n) throws SQLException {

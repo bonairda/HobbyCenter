@@ -49,6 +49,9 @@ import { LanguageService } from '../../core/i18n/language.service';
       @if (notFound()) {
         <h1>{{ t('notFound.title') }}</h1>
       } @else if (c(); as c) {
+        @if (bannerPreview(); as url) {
+          <div class="banner" [style.background-image]="'url(' + url + ')'" role="img" [attr.aria-label]="c.name"></div>
+        }
         <header class="head">
           <div>
             <h1 class="page-title">
@@ -139,14 +142,24 @@ import { LanguageService } from '../../core/i18n/language.service';
               <button mat-stroked-button type="button" (click)="file.click()" [disabled]="uploading()">
                 <mat-icon>image</mat-icon>{{ t('community.avatar') }}
               </button>
-              <input #file type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden (change)="upload($event)" />
+              <input #file type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden (change)="upload($event, 'AVATAR')" />
               @if (avatarPreview()) {
                 <button mat-button type="button" (click)="avatar.set({ id: null, url: null })">{{ t('community.removeAvatar') }}</button>
               }
             </div>
+            <div class="row avatar-row">
+              <button mat-stroked-button type="button" (click)="bannerFile.click()" [disabled]="uploading()">
+                <mat-icon>panorama</mat-icon>{{ t('community.banner') }}
+              </button>
+              <input #bannerFile type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden (change)="upload($event, 'BANNER')" />
+              @if (bannerPreview()) {
+                <button mat-button type="button" (click)="banner.set({ id: null, url: null })">{{ t('community.removeBanner') }}</button>
+              }
+              <span class="muted small">{{ t('community.bannerHint') }}</span>
+            </div>
             <div class="row">
               <button mat-flat-button type="submit">{{ t('common.save') }}</button>
-              <button mat-button type="button" (click)="editing.set(false)">{{ t('common.cancel') }}</button>
+              <button mat-button type="button" (click)="editing.set(false); avatar.set(null); banner.set(null)">{{ t('common.cancel') }}</button>
             </div>
           </form>
         }
@@ -250,6 +263,14 @@ import { LanguageService } from '../../core/i18n/language.service';
       align-items: center;
       gap: 8px;
       margin-bottom: 4px;
+    }
+    .banner {
+      height: clamp(120px, 22vw, 220px);
+      margin: -8px 0 16px;
+      border-radius: 16px;
+      background-size: cover;
+      background-position: center;
+      background-color: var(--mat-sys-surface-container);
     }
     .avatar {
       width: 40px;
@@ -386,6 +407,12 @@ export class CommunityPage {
     const a = this.avatar();
     return a ? a.url : (this.c()?.avatarUrl ?? null);
   });
+  /** Cabecera elegida en la edición (id null = quitarla); null = sin cambios. */
+  protected readonly banner = signal<{ id: string | null; url: string | null } | null>(null);
+  protected readonly bannerPreview = computed(() => {
+    const b = this.banner();
+    return b ? b.url : (this.c()?.bannerUrl ?? null);
+  });
   protected readonly uploading = signal(false);
 
   constructor() {
@@ -404,6 +431,7 @@ export class CommunityPage {
         this.editDescription = c.description ?? '';
         this.editVisibility = c.visibility;
         this.avatar.set(null);
+        this.banner.set(null);
       })
       .catch(() => this.notFound.set(true));
   }
@@ -428,11 +456,14 @@ export class CommunityPage {
           visibility: this.editVisibility,
           avatarFileId: this.avatar()?.id ?? undefined,
           removeAvatar: this.avatar()?.id === null,
+          bannerFileId: this.banner()?.id ?? undefined,
+          removeBanner: this.banner()?.id === null,
         },
       })
       .then((v) => {
         this.c.set(v);
         this.avatar.set(null);
+        this.banner.set(null);
         this.editing.set(false);
       })
       .catch((e) => this.error(e));
@@ -453,15 +484,15 @@ export class CommunityPage {
     );
   }
 
-  protected upload(event: Event): void {
+  protected upload(event: Event, purpose: 'AVATAR' | 'BANNER'): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
     this.uploading.set(true);
     this.api
-      .invoke(uploadFile, { purpose: 'AVATAR', body: { file } })
-      .then((f) => this.avatar.set({ id: f.id, url: f.url }))
+      .invoke(uploadFile, { purpose, body: { file } })
+      .then((f) => (purpose === 'AVATAR' ? this.avatar : this.banner).set({ id: f.id, url: f.url }))
       .catch((e) => this.error(e))
       .finally(() => this.uploading.set(false));
   }

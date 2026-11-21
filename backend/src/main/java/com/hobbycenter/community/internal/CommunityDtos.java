@@ -45,15 +45,17 @@ final class CommunityDtos {
 			@Schema(requiredMode = REQUIRED) List<ForumView> forums, @Schema(requiredMode = REQUIRED) boolean canRead,
 			@Schema(requiredMode = REQUIRED) boolean canPost, @Schema(requiredMode = REQUIRED) boolean canModerate,
 			@Schema(requiredMode = REQUIRED) boolean isOwner, @Schema(requiredMode = REQUIRED) Instant createdAt,
-			@Schema(requiredMode = REQUIRED) int version, String avatarUrl) {
+			@Schema(requiredMode = REQUIRED) int version, String avatarUrl, String bannerUrl) {
 	}
 
 	/**
 	 * @param avatarFileId imagen subida con propósito AVATAR por quien edita
 	 * @param removeAvatar quita la imagen actual
+	 * @param bannerFileId imagen de cabecera subida con propósito BANNER por quien edita
+	 * @param removeBanner quita la cabecera actual
 	 */
 	record CommunityRequest(String name, String slug, String description, String hobby, String visibility,
-			UUID avatarFileId, Boolean removeAvatar) {
+			UUID avatarFileId, Boolean removeAvatar, UUID bannerFileId, Boolean removeBanner) {
 	}
 
 	record CommunityMemberView(@Schema(requiredMode = REQUIRED) CommunityUserRef user, @Schema(requiredMode = REQUIRED) String role,

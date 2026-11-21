@@ -10,7 +10,7 @@ import { RequestBuilder } from '../../request-builder';
 import { FileView } from '../../models/file-view';
 
 export interface UploadFile$Params {
-  purpose?: 'AVATAR' | 'ITEM_IMAGE' | 'POST_ATTACHMENT' | 'LISTING_PHOTO';
+  purpose?: 'AVATAR' | 'BANNER' | 'ITEM_IMAGE' | 'POST_ATTACHMENT' | 'LISTING_PHOTO';
       body?: {
 'file': Blob;
 }

@@ -1166,6 +1166,9 @@
     "unread": "Unread",
     "newPosts": "New since your last visit",
     "moveTopic": "Move to another forum",
-    "moved": "Topic moved to “{{forum}}”"
+    "moved": "Topic moved to “{{forum}}”",
+    "banner": "Header image",
+    "removeBanner": "Remove header",
+    "bannerHint": "Best wide (e.g. 1600 × 400)."
   }
 }

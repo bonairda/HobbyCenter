@@ -70,6 +70,26 @@ class CommunityExtrasTests {
 			.extractingPath("$.content[0].avatarUrl")
 			.isEqualTo("/api/v1/files/" + avatar);
 
+		// Cabecera: imagen BANNER propia (una AVATAR no vale); se puede quitar sin tocar el avatar
+		String banner = JsonPath.read(body(mvc.post()
+			.uri("/api/v1/files?purpose=BANNER")
+			.multipart()
+			.file(new MockMultipartFile("file", "banner.png", "image/png", png()))
+			.header(HttpHeaders.AUTHORIZATION, ana.bearer())
+			.exchange()), "$.id");
+		assertThat(send(ana, "PATCH", "/api/v1/communities/" + slug, "{\"bannerFileId\":\"" + avatar + "\"}"))
+			.hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(send(ana, "PATCH", "/api/v1/communities/" + slug, "{\"bannerFileId\":\"" + banner + "\"}")).bodyJson()
+			.satisfies(json -> {
+				assertThat(json).extractingPath("$.bannerUrl").isEqualTo("/api/v1/files/" + banner);
+				assertThat(json).extractingPath("$.avatarUrl").isEqualTo("/api/v1/files/" + avatar);
+			});
+		assertThat(send(ana, "PATCH", "/api/v1/communities/" + slug, "{\"removeBanner\":true}")).bodyJson()
+			.satisfies(json -> {
+				assertThat(json).extractingPath("$.bannerUrl").isNull();
+				assertThat(json).extractingPath("$.avatarUrl").isEqualTo("/api/v1/files/" + avatar);
+			});
+
 		// Orden de foros: solo quien modera y con todos los foros
 		String news = JsonPath.read(body(send(ana, "POST", "/api/v1/communities/" + slug + "/forums", "{\"name\":\"Novedades\"}")),
 				"$.id");

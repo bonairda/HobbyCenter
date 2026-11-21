@@ -32,7 +32,7 @@ Plantilla:
 - La comunidad del hobby se lista en `/h/:hobby/community` (no hay una «comunidad oficial» por hobby).
 - Avatar de comunidad en el modelo, sin UI aún (añadida en la ampliación).
 
-**Deuda / pendiente para siguientes fases:** cerrada en la ampliación de abajo salvo la imagen de cabecera.
+**Deuda / pendiente para siguientes fases:** cerrada en la ampliación de abajo.
 
 **Ampliación tras fusionar (deuda cerrada, 2026-11-21, rama `fase-10-deuda`):**
 - **Migración** `V16__community_extras.sql`: `community_topic_reads` y widget `MY_COMMUNITIES`.
@@ -44,6 +44,7 @@ Plantilla:
 - **Moderación desde el reporte**: «Resolver y borrar» en actividades, comentarios y posts (`removeContent`, acción `HIDE` registrada). `ActivityCatalog` y `CommunityCatalog` exponen el borrado.
 - **Tests**: backend 57/57 con el nuevo `CommunityExtrasTests` (imagen válida e inválida, orden de foros y permisos, leído y `firstUnreadPostId`, búsqueda por texto y por título, mover topic, widget con privadas, resolver borrando y registro `HIDE`/`RESOLVE`); frontend 8/8.
 - **Verificado en el navegador**: búsqueda «metroid» (sin sesión) encuentra la respuesta de ana; como admin, foro «Off-topic» creado y subido sobre «General»; topic movido a Off-topic; tras una respuesta nueva de ana, el foro marca el topic sin leer y el topic resalta el post nuevo; imagen subida y mostrada en la cabecera; en `/admin/reports` aparece «Resolver y borrar» en el comentario y el post, no en el item.
+- **Imagen de cabecera**: `V17__community_banner.sql` (`communities.banner_file_id` y propósito de fichero `BANNER`); se sube y quita al editar y se muestra a todo el ancho encima del título (también en móvil). El test comprueba que una imagen `AVATAR` no vale como cabecera y que quitarla no toca el avatar; verificado en el navegador (vista previa, guardado y recarga, y en 375 px).
 - Incidencia: PostgreSQL no tiene `min(uuid)`; la búsqueda usa una subconsulta ordenada (lo detectó la prueba en el navegador).
 
 ---

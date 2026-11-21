@@ -3,10 +3,12 @@
 
 export interface CommunityRequest {
   avatarFileId?: string;
+  bannerFileId?: string;
   description?: string;
   hobby?: string;
   name?: string;
   removeAvatar?: boolean;
+  removeBanner?: boolean;
   slug?: string;
   visibility?: string;
 }

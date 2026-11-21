@@ -19,7 +19,7 @@ public interface FileCatalog {
 
 	enum FilePurpose {
 
-		AVATAR, ITEM_IMAGE, POST_ATTACHMENT, LISTING_PHOTO
+		AVATAR, BANNER, ITEM_IMAGE, POST_ATTACHMENT, LISTING_PHOTO
 
 	}
 
