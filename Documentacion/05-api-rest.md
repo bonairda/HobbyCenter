@@ -121,7 +121,7 @@ Widgets y temas: ver [Dashboard](#dashboard) (Fase 6).
 | POST | `/admin/items/{id}/reject` | 🛡️ `content.item.moderate` | `{reason?}` (máx. 500) |
 | POST | `/admin/items/{id}/merge` | 🛡️ `content.item.moderate` | `{targetId}`: publicado y del mismo tipo (422 `invalid-merge`) |
 | POST | `/admin/items/{id}/relations` · DELETE `/admin/item-relations/{id}` | 🛡️ `content.item.write` | `{targetId, type}` (409 `relation-exists`) |
-| POST | `/files?purpose=ITEM_IMAGE` | 🔐 | Subida multipart (`file`). Solo imágenes JPEG/PNG/GIF/WebP detectadas por contenido (400 `unsupported-file-type`), máx. 5 MB (413 `file-too-large`) → `{id, url, contentType, sizeBytes, width, height}` |
+| POST | `/files?purpose=` | 🔐 | Subida multipart (`file`); `purpose` `ITEM_IMAGE` (por defecto), `AVATAR` o `BANNER`. Solo imágenes JPEG/PNG/GIF/WebP detectadas por contenido (400 `unsupported-file-type`), máx. 5 MB (413 `file-too-large`) → `{id, url, contentType, sizeBytes, width, height}` |
 | GET | `/files/{id}` | 🔓 públicos · dueño si privado | 302 a URL firmada de S3 (1 h; `Cache-Control: private, max-age` casi igual) |
 
 Otros errores: 400 `hobby-required`, `type-required`, `attribute-not-filterable`, `invalid-filter`, `invalid-sort`, `unknown-category`, `unknown-tag`, `invalid-file`; 422 `invalid-status`, `type-not-published`.
@@ -154,7 +154,7 @@ Otros errores: 400 `hobby-required`, `type-required`, `attribute-not-filterable`
 |---|---|---|---|
 | POST | `/reports` | 🔐 | `{targetType: ITEM\|USER\|LIST, targetId, reason, details?}`. 409 `already-reported` si ya hay uno abierto; 422 `cannot-report-self` |
 | GET | `/admin/reports?status=` | 🛡️ `moderation.report.manage` | Por defecto abiertos, los más antiguos primero; incluye etiqueta del objetivo (título, usuario, lista) y hobby del item |
-| POST | `/admin/reports/{id}/resolve` · `/dismiss` | 🛡️ `moderation.report.manage` | `{resolution?}`. 422 `report-closed` |
+| POST | `/admin/reports/{id}/resolve` · `/dismiss` | 🛡️ `moderation.report.manage` | `{resolution?, removeContent?}`: al resolver, `removeContent` borra el objetivo si es `ACTIVITY`, `COMMENT` o `POST` (acción `HIDE` en el registro; 400 en otros casos o al descartar). 422 `report-closed` |
 
 ## Dashboard <a id="dashboard"></a> — Fase 6 ✅
 
@@ -221,15 +221,17 @@ Permisos según [ADR-047](08-registro-decisiones.md#adr-047). Las lecturas de co
 | GET | `/communities?hobby=&q=&page=&size=` | 🔓 Búsqueda (públicas y privadas, sin su contenido) con `membership` del visitante |
 | GET | `/me/communities` | Comunidades del usuario (activas y pendientes) |
 | POST | `/communities` | `{name, description, visibility, hobby}` → 201 `CommunityView`; exige `community.create` y respeta `community.max_owned`; 422 `module-disabled` si el hobby no tiene comunidades |
-| GET · PATCH · DELETE | `/communities/{slug}` | 🔓 Ficha con foros y `canRead/canPost/canModerate/isOwner` · editar (propietario, `If-Match`) · borrar (propietario) |
+| GET · PATCH · DELETE | `/communities/{slug}` | 🔓 Ficha con foros, `avatarUrl` y `canRead/canPost/canModerate/isOwner` · editar (propietario, `If-Match`; `avatarFileId` / `bannerFileId` de una imagen subida por quien edita con `purpose=AVATAR` / `BANNER` —400 `invalid-file` si no— o `removeAvatar` / `removeBanner`; la ficha devuelve `avatarUrl` y `bannerUrl`) · borrar (propietario) |
 | POST · DELETE | `/communities/{slug}/membership` | Unirse (pública: activo; privada: `PENDING` y aviso a moderadores) · abandonar (422 `owner-cannot-leave`) |
 | GET | `/communities/{slug}/members?status=` | 🔓 Miembros activos; `PENDING` y `BANNED` solo para moderadores |
 | PUT · DELETE | `/communities/{slug}/members/{username}` | `{role?: MEMBER/MODERATOR, status?: ACTIVE/BANNED}` (rol: solo el propietario; aprobar una solicitud avisa al usuario) · expulsar o rechazar. 422 `cannot-moderate-owner` |
 | POST | `/communities/{slug}/forums` | Crear foro (moderadores) |
 | PATCH · DELETE | `/forums/{id}` | Editar · borrar (422 `forum-not-empty`) |
-| GET · POST | `/forums/{id}/topics?page=&size=` | 🔓 Topics (fijados primero, luego por último post) · abrir `{title, body}` → 201 `{id}` |
-| GET | `/topics/{id}?page=` | 🔓 Topic con 20 posts por página (sin `page`, la última); `canReply`, `canModerate`, `canEditTitle` |
-| PATCH · DELETE | `/topics/{id}` | `{title?, pinned?, locked?}` (fijar y bloquear: moderadores) · borrar (autor o moderadores) |
+| GET · POST | `/forums/{id}/topics?page=&size=` | 🔓 Topics (fijados primero, luego por último post) con `unread` (con sesión: hay posts posteriores a lo leído; lo propio cuenta como leído) · abrir `{title, body}` → 201 `{id}` |
+| GET | `/topics/{id}?page=` | 🔓 Topic con 20 posts por página (sin `page`, la última); `canReply`, `canModerate`, `canEditTitle` y `firstUnreadPostId` (primer post ajeno sin leer de la página). Con sesión, marca como leído hasta el último post de la página |
+| PATCH · DELETE | `/topics/{id}` | `{title?, pinned?, locked?, forumId?}` (fijar, bloquear y mover a otro foro de la misma comunidad: moderadores) · borrar (autor o moderadores) |
+| PUT | `/communities/{slug}/forums/order` | `{forumIds}` con todos los foros en el nuevo orden (moderadores) → foros ordenados |
+| GET | `/communities/{slug}/search?q=` | 🔓 Busca (2-100 caracteres) en títulos y textos: un resultado por topic (el post que coincide, o el inicial si coincide el título), máx. 30, recientes primero; sin autores con bloqueo |
 | POST | `/topics/{id}/posts` | Responder `{body, replyToId?}` → 201 `{id}`; 422 `topic-locked`; menciones `@usuario` |
 | PATCH · DELETE | `/posts/{id}` | Editar (autor) · borrar (autor o moderadores; borrado lógico; el inicial borra el topic) |
 | POST | `/reports` | Admite `targetType` `POST`; en `/admin/reports` cada reporte trae `targetPath` (enlace al post) |

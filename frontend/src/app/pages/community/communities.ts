@@ -78,8 +78,15 @@ import { problemKey } from '../../core/errors/problem';
       <ng-template #card let-c>
         <a class="card" [routerLink]="['/c', c.slug]">
           <div class="head">
-            <mat-icon>{{ c.visibility === 'PRIVATE' ? 'lock' : 'forum' }}</mat-icon>
+            @if (c.avatarUrl) {
+              <img class="avatar" [src]="c.avatarUrl" alt="" />
+            } @else {
+              <mat-icon>{{ c.visibility === 'PRIVATE' ? 'lock' : 'forum' }}</mat-icon>
+            }
             <strong>{{ c.name }}</strong>
+            @if (c.avatarUrl && c.visibility === 'PRIVATE') {
+              <mat-icon class="small-icon">lock</mat-icon>
+            }
           </div>
           @if (c.description) {
             <p class="desc">{{ c.description }}</p>
@@ -133,6 +140,17 @@ import { problemKey } from '../../core/errors/problem';
       display: flex;
       gap: 8px;
       align-items: center;
+    }
+    .avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      object-fit: cover;
+    }
+    .small-icon {
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
     }
     .desc {
       margin: 6px 0;

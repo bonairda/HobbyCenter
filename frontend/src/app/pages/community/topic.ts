@@ -12,7 +12,8 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { deletePost, deleteTopic, editPost, getTopic, replyToTopic, updateTopic } from '../../api/functions';
+import { deletePost, deleteTopic, editPost, getCommunity, getTopic, replyToTopic, updateTopic } from '../../api/functions';
+import { ForumView } from '../../api/models/forum-view';
 import { CommunityPostView } from '../../api/models/community-post-view';
 import { TopicView } from '../../api/models/topic-view';
 import { AuthService } from '../../core/auth/auth.service';
@@ -72,7 +73,15 @@ import { ReportDialog } from '../../shared/report-button';
                 <button mat-menu-item (click)="patch({ locked: !tp.locked })">
                   <mat-icon>{{ tp.locked ? 'lock_open' : 'lock' }}</mat-icon>{{ t(tp.locked ? 'community.unlock' : 'community.lock') }}
                 </button>
+                @if (otherForums().length) {
+                  <button mat-menu-item [matMenuTriggerFor]="moveTo"><mat-icon>drive_file_move</mat-icon>{{ t('community.moveTopic') }}</button>
+                }
                 <button mat-menu-item (click)="removeTopic()"><mat-icon>delete</mat-icon>{{ t('community.deleteTopic') }}</button>
+              }
+            </mat-menu>
+            <mat-menu #moveTo="matMenu">
+              @for (f of otherForums(); track f.id) {
+                <button mat-menu-item (click)="moveTopic(f)">{{ f.name }}</button>
               }
             </mat-menu>
           }
@@ -83,7 +92,10 @@ import { ReportDialog } from '../../shared/report-button';
         }
         <ol class="posts">
           @for (p of tp.posts; track p.id) {
-            <li [id]="'post-' + p.id" class="post">
+            <li [id]="'post-' + p.id" class="post" [class.first-unread]="p.id === tp.firstUnreadPostId">
+              @if (p.id === tp.firstUnreadPostId) {
+                <p class="new-label">{{ t('community.newPosts') }}</p>
+              }
               @if (p.deleted) {
                 <p class="muted"><mat-icon inline>delete</mat-icon> {{ t('community.deletedPost') }}</p>
               } @else if (p.hidden) {
@@ -225,6 +237,14 @@ import { ReportDialog } from '../../shared/report-button';
       overflow-wrap: anywhere;
       margin: 8px 0 0;
     }
+    .first-unread {
+      border-color: var(--mat-sys-primary);
+    }
+    .new-label {
+      margin: 0 0 4px;
+      color: var(--mat-sys-primary);
+      font: var(--mat-sys-label-medium);
+    }
     .quoted {
       border-left: 3px solid var(--mat-sys-outline);
       padding-left: 8px;
@@ -260,6 +280,8 @@ export class TopicPage {
   protected readonly error = signal<string | null>(null);
   protected readonly replyTo = signal<CommunityPostView | null>(null);
   protected readonly editingId = signal<string | null>(null);
+  /** Foros a los que se puede mover el topic (solo moderación). */
+  protected readonly otherForums = signal<ForumView[]>([]);
   protected draft = '';
   protected editBody = '';
 
@@ -277,7 +299,13 @@ export class TopicPage {
       .then((tp) => {
         this.topic.set(tp);
         this.error.set(null);
-        const anchor = location.hash.slice(1);
+        if (tp.canModerate && !this.otherForums().length) {
+          this.api
+            .invoke(getCommunity, { slug: tp.community.slug })
+            .then((c) => this.otherForums.set(c.forums.filter((f) => f.id !== tp.forum.id)));
+        }
+        // El ancla manda; si no hay, el primer post sin leer
+        const anchor = location.hash.slice(1) || (tp.firstUnreadPostId ? 'post-' + tp.firstUnreadPostId : '');
         if (anchor) setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ block: 'center' }));
       })
       .catch((e) => this.error.set(problemKey(e).replace('errors.', '')));
@@ -328,6 +356,17 @@ export class TopicPage {
     this.api
       .invoke(updateTopic, { id: this.topicId(), body })
       .then(() => this.go(this.topic()!.page))
+      .catch((e) => this.toast(e));
+  }
+
+  protected moveTopic(f: ForumView): void {
+    this.api
+      .invoke(updateTopic, { id: this.topicId(), body: { forumId: f.id } })
+      .then(() => {
+        this.otherForums.set([]);
+        this.go(this.topic()!.page);
+        this.snack.open(this.i18n.translate('community.moved', { forum: f.name }), undefined, { duration: 3000 });
+      })
       .catch((e) => this.toast(e));
   }
 

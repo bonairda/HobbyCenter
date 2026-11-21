@@ -2,7 +2,7 @@
 
 > Punto de retorno para continuar el trabajo. Actualizar al cerrar cada fase.
 
-**Fecha:** 2026-11-20 · **Última fase implementada: Fase 10 · Comunidad** — staging (Fase 7) sigue sin montar.
+**Fecha:** 2026-11-21 · **Última fase implementada: Fase 10 · Comunidad** — staging (Fase 7) sigue sin montar.
 
 ## Fases
 
@@ -18,14 +18,14 @@
 | 7 · Hobby piloto: Gaming + IGDB (MVP) | 🟦 en `main` (PR #7) · staging sin montar | — |
 | 8 · Social + notificaciones in-app | ✅ en `main` | PR #8 |
 | 9 · Notificaciones externas y OAuth2 | ✅ en `main` | PR #9 |
-| 10 · Comunidad | ✅ implementada · **PR pendiente de fusionar** | rama `fase-10-comunidad` |
+| 10 · Comunidad | ✅ en `main` (PR #10) · deuda cerrada: **PR pendiente de fusionar** | rama `fase-10-deuda` |
 | 11 · Noticias | ⬜ siguiente | — |
 
 Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo en [07](../07-plan-por-fases.md).
 
 ## Para retomar
 
-1. Fusionar el PR de la Fase 10 cuando su CI esté en verde.
+1. Fusionar el PR de cierre de deuda de la Fase 10 (`fase-10-deuda`) cuando su CI esté en verde.
 2. **Staging** (pendiente desde la Fase 7): seguir la [guía de despliegue](03-despliegue.md). Ahora incluye generar las claves VAPID y, si se quiere el botón de Google, crear el cliente OAuth en Google Cloud. En staging, probar con servicios reales: entrar con Google, activar el push en el navegador y recibir un email (Resend).
 3. `git checkout main && git pull` y rama `fase-11-noticias` para la **Fase 11 · Noticias** ([plan](../07-plan-por-fases.md)): fuentes RSS/API por hobby, importación programada, deduplicación, relación con items y widget de noticias.
 
@@ -45,11 +45,11 @@ Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo e
 - Content: reindexar la búsqueda al cambiar atributos `searchable`; facetas; filtros del catálogo en la URL; pantalla de relaciones; avisar al autor de la revisión (Fases 8-9).
 - Files: miniaturas, ficheros huérfanos (también de importaciones fallidas o portadas sustituidas), límite de subidas por usuario.
 - Collection: tablero limitado a 100 items; colección, listas y dashboards fuera de la exportación de datos personales y de la anonimización (basta con implementar `PersonalDataContributor` y escuchar `UserAnonymized`); `custom_attributes` y fechas de seguimiento sin UI.
-- Dashboard: temas solo con color de acento; plantillas de usuarios sin revisión previa; widgets de noticias y comunidades.
-- Moderation: acciones sobre el objetivo (ocultar, avisar, suspender) desde el reporte; reportar usuarios desde la UI.
+- Dashboard: temas solo con color de acento; plantillas de usuarios sin revisión previa; widget de noticias (Fase 11).
+- Moderation: desde el reporte solo se puede borrar el contenido (actividades, comentarios, posts); faltan avisar y suspender usuarios, ocultar items y listas, y reportar usuarios desde la UI.
 - Integration: plataformas y clasificaciones por edad no se importan de IGDB; el workflow solo despliega staging (producción a mano o en un workflow futuro).
 - Social: streams SSE de notificaciones en memoria (una sola instancia del backend); filtro de privacidad del feed en memoria.
-- Community: sin avatar en la UI, sin mover topics ni reordenar foros, sin búsqueda en foros ni marcas de leído; moderación de plataforma de un post desde el topic, no desde el reporte.
+- Community: búsqueda con `LIKE` (sin índice de texto completo).
 - Notification / OAuth: sin probar contra Google ni servicios push reales (solo servidores falsos en los tests); push solo con service worker (producción); resumen por email pensado para una instancia.
 
 ## Entorno local de referencia

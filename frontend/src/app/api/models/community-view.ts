@@ -5,6 +5,8 @@ import { CommunityMembershipView } from '../models/community-membership-view';
 import { CommunityUserRef } from '../models/community-user-ref';
 import { ForumView } from '../models/forum-view';
 export interface CommunityView {
+  avatarUrl?: string;
+  bannerUrl?: string;
   canModerate: boolean;
   canPost: boolean;
   canRead: boolean;

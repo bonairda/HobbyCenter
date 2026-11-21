@@ -20,6 +20,8 @@ import org.springframework.web.bind.annotation.RestController;
 import com.hobbycenter.community.internal.CommunityDtos.CommunityMemberView;
 import com.hobbycenter.community.internal.CommunityDtos.CommunityMembershipView;
 import com.hobbycenter.community.internal.CommunityDtos.CommunityRequest;
+import com.hobbycenter.community.internal.CommunityDtos.CommunitySearchHitView;
+import com.hobbycenter.community.internal.CommunityDtos.ForumOrderRequest;
 import com.hobbycenter.community.internal.CommunityDtos.CommunitySummaryView;
 import com.hobbycenter.community.internal.CommunityDtos.CommunityView;
 import com.hobbycenter.community.internal.CommunityDtos.CreatedTopicView;
@@ -123,6 +125,16 @@ class CommunityController {
 	@ResponseStatus(HttpStatus.CREATED)
 	ForumView createForum(@PathVariable String slug, @RequestBody ForumRequest r) {
 		return service.createForum(slug, CurrentUser.id(), r);
+	}
+
+	@PutMapping("/communities/{slug}/forums/order")
+	List<ForumView> reorderForums(@PathVariable String slug, @RequestBody ForumOrderRequest r) {
+		return service.reorderForums(slug, CurrentUser.id(), r.forumIds());
+	}
+
+	@GetMapping("/communities/{slug}/search")
+	List<CommunitySearchHitView> searchCommunityPosts(@PathVariable String slug, @RequestParam String q) {
+		return service.searchPosts(slug, viewer(), q);
 	}
 
 	@PatchMapping("/forums/{id}")

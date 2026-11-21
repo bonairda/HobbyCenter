@@ -1,5 +1,6 @@
 package com.hobbycenter.social.internal;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -37,6 +38,18 @@ class ActivityCatalogService implements ActivityCatalog {
 			return new CommentRef(c.id(), c.activityId(), c.authorId(),
 					body.length() > 120 ? body.substring(0, 117) + "…" : body);
 		});
+	}
+
+	@Override
+	@Transactional
+	public void removeActivity(UUID activityId) {
+		store.delete(activityId, Instant.now());
+	}
+
+	@Override
+	@Transactional
+	public void removeComment(UUID commentId) {
+		store.deleteComment(commentId, Instant.now());
 	}
 
 	@Override

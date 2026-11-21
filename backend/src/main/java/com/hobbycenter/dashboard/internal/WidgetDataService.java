@@ -8,6 +8,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 import com.hobbycenter.collection.CollectionInsights;
+import com.hobbycenter.community.CommunityCatalog;
 import com.hobbycenter.social.ActivityCatalog;
 import com.hobbycenter.collection.CollectionInsights.Entry;
 import com.hobbycenter.collection.CollectionInsights.Kind;
@@ -21,6 +22,7 @@ import com.hobbycenter.dashboard.internal.DashboardDtos.StatusCountView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.SummaryData;
 import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetDataView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetActivityView;
+import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetCommunityView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetItemView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetState;
 import com.hobbycenter.identity.UserDirectory.PublicUser;
@@ -44,7 +46,11 @@ class WidgetDataService {
 
 	private final ActivityCatalog activity;
 
-	WidgetDataService(CollectionInsights insights, WidgetRules rules, ActivityCatalog activity) {
+	private final CommunityCatalog communities;
+
+	WidgetDataService(CollectionInsights insights, WidgetRules rules, ActivityCatalog activity,
+			CommunityCatalog communities) {
+		this.communities = communities;
 		this.insights = insights;
 		this.rules = rules;
 		this.activity = activity;
@@ -113,6 +119,13 @@ class WidgetDataService {
 						.stream()
 						.map(a -> new WidgetActivityView(a.id(), a.verb(), a.objectTitle(), a.statusLabel(), a.itemId(),
 								a.hobby(), a.coverUrl(), a.createdAt()))
+						.toList(), null);
+			// Comunidades del dueño; en vista pública, solo las públicas
+			case "MY_COMMUNITIES" -> new WidgetDataView(code, WidgetState.OK, null, null, null, null, null, null, null,
+					communities.memberships(owner.id(), !publicView, limit)
+						.stream()
+						.map(c -> new WidgetCommunityView(c.slug(), c.name(), c.visibility(), c.memberCount(), c.role(),
+								c.avatarUrl(), c.lastPostAt()))
 						.toList());
 			// Definición nueva sin código que la pinte todavía
 			default -> WidgetDataView.empty(code, WidgetState.UNAVAILABLE);

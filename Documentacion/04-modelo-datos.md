@@ -212,6 +212,10 @@ Implementado en `V15__community.sql` (Fase 10, [ADR-047](08-registro-decisiones.
 
 > V15 añade las features `community.create` (BOOLEAN) y `community.max_owned` (LIMIT, FREE = 3); activa el módulo `COMMUNITY` (y lo habilita en Videojuegos); siembra los textos `COMMUNITY_REPLY`, `COMMUNITY_MENTION`, `COMMUNITY_JOIN_REQUEST` y `COMMUNITY_JOIN_APPROVED` (marcador nuevo `{community}`); y el menú MAIN «Comunidades» (`/communities`) y HOBBY «Comunidad» (`/h/:hobby/community`, módulo `COMMUNITY`). `reports.target_type` admite `POST` y `activities` el verbo `POSTED_TOPIC` (objeto `TOPIC`).
 
+**community_topic_reads** [F10] — Implementado en `V16`. PK (`user_id`, `topic_id`), `topic_id FK` (cascade), `read_at` (fecha del último post visto). Índice por `topic_id`. Se borra al anonimizar.
+> V16 siembra también el widget `MY_COMMUNITIES` («Mis comunidades», `limit` 1-10).
+> V17 añade `communities.banner_file_id` (imagen de cabecera) y el propósito de fichero `BANNER` en `files.purpose`.
+
 > **Eliminada** respecto a v3: `comments` (genérica) — cubierta por `posts` y `activity_comments` ([01 · I4](01-revision-documento-v3.md)).
 
 ## News <a id="news"></a>
@@ -247,7 +251,7 @@ Implementado en `V10__gaming_integration.sql` (Fase 7). Hobby, tipo destino e it
 
 ## Transversales
 
-**files** [F4] *[A][D]* — Implementado en `V6__files.sql`. `owner_id`, `bucket`, `object_key` único (`<propósito>/<uuid>.<ext>`), `original_name`, `content_type`, `size_bytes`, `checksum_sha256`, `width`, `height` (null en WebP), `purpose` (`AVATAR, ITEM_IMAGE, POST_ATTACHMENT, LISTING_PHOTO`), `visibility` (`PUBLIC, PRIVATE`). El binario vive en S3 ([ADR-035](08-registro-decisiones.md#adr-035)).
+**files** [F4] *[A][D]* — Implementado en `V6__files.sql`. `owner_id`, `bucket`, `object_key` único (`<propósito>/<uuid>.<ext>`), `original_name`, `content_type`, `size_bytes`, `checksum_sha256`, `width`, `height` (null en WebP), `purpose` (`AVATAR, BANNER, ITEM_IMAGE, POST_ATTACHMENT, LISTING_PHOTO`; `BANNER` desde V17), `visibility` (`PUBLIC, PRIVATE`). El binario vive en S3 ([ADR-035](08-registro-decisiones.md#adr-035)).
 
 **audit_logs** [F2] — `id`, `occurred_at`, `actor_id null`, `action varchar(100)`, `target_type`, `target_id`, `ip inet`, `user_agent`, `trace_id`, `details jsonb`. Solo inserción; particionado mensual cuando crezca.
 

@@ -52,8 +52,11 @@ const PAGE = 20;
         <ul class="topics">
           @for (tp of d.topics; track tp.id) {
             <li>
-              <a [routerLink]="['/c', d.community.slug, 't', tp.id]">
+              <a [routerLink]="['/c', d.community.slug, 't', tp.id]" [class.unread]="tp.unread">
                 <span class="title">
+                  @if (tp.unread) {
+                    <span class="dot" [attr.aria-label]="t('community.unread')"></span>
+                  }
                   @if (tp.pinned) {
                     <mat-icon inline [attr.aria-label]="t('community.pinned')">push_pin</mat-icon>
                   }
@@ -131,6 +134,18 @@ const PAGE = 20;
     }
     .title {
       font: var(--mat-sys-title-small);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .unread .title {
+      font-weight: 700;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--mat-sys-primary);
     }
     .stats {
       text-align: right;

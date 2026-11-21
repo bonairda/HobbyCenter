@@ -3,6 +3,7 @@
 
 import { CommunityMembershipView } from '../models/community-membership-view';
 export interface CommunitySummaryView {
+  avatarUrl?: string;
   description?: string;
   hobby?: string;
   hobbyName?: string;

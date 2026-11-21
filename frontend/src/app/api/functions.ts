@@ -151,6 +151,8 @@ export type { UpdateCommunityMember$Params as UpdateCommunityMember$Params } fro
 export { updateCommunityMember as updateCommunityMember } from './fn/community-controller/update-community-member';
 export type { RemoveCommunityMember$Params as RemoveCommunityMember$Params } from './fn/community-controller/remove-community-member';
 export { removeCommunityMember as removeCommunityMember } from './fn/community-controller/remove-community-member';
+export type { ReorderForums$Params as ReorderForums$Params } from './fn/community-controller/reorder-forums';
+export { reorderForums as reorderForums } from './fn/community-controller/reorder-forums';
 export type { ReplyToTopic$Params as ReplyToTopic$Params } from './fn/community-controller/reply-to-topic';
 export { replyToTopic as replyToTopic } from './fn/community-controller/reply-to-topic';
 export type { GetForumTopics$Params as GetForumTopics$Params } from './fn/community-controller/get-forum-topics';
@@ -189,6 +191,8 @@ export type { UpdateCommunity$Params as UpdateCommunity$Params } from './fn/comm
 export { updateCommunity as updateCommunity } from './fn/community-controller/update-community';
 export type { ListMyCommunities$Params as ListMyCommunities$Params } from './fn/community-controller/list-my-communities';
 export { listMyCommunities as listMyCommunities } from './fn/community-controller/list-my-communities';
+export type { SearchCommunityPosts$Params as SearchCommunityPosts$Params } from './fn/community-controller/search-community-posts';
+export { searchCommunityPosts as searchCommunityPosts } from './fn/community-controller/search-community-posts';
 export type { ListCommunityMembers$Params as ListCommunityMembers$Params } from './fn/community-controller/list-community-members';
 export { listCommunityMembers as listCommunityMembers } from './fn/community-controller/list-community-members';
 export type { UpdateWidgetDefinition$Params as UpdateWidgetDefinition$Params } from './fn/admin-widgets-controller/update-widget-definition';

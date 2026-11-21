@@ -11,4 +11,5 @@ export interface TopicSummaryView {
   pinned: boolean;
   replies: number;
   title: string;
+  unread: boolean;
 }

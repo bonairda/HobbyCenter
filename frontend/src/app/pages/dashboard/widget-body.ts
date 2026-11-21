@@ -86,6 +86,27 @@ import { LanguageService } from '../../core/i18n/language.service';
               </ul>
             }
           }
+          @case ('MY_COMMUNITIES') {
+            @if ((d.communities ?? []).length === 0) {
+              <p class="muted">{{ t('dashboard.widget.noCommunities') }} <a routerLink="/communities">{{ t('dashboard.widget.explore') }}</a></p>
+            } @else {
+              <ul class="items">
+                @for (c of d.communities; track c.slug) {
+                  <li>
+                    <a [routerLink]="['/c', c.slug]">
+                      @if (c.avatarUrl) {
+                        <img [src]="c.avatarUrl" alt="" />
+                      } @else {
+                        <span class="cover"><mat-icon>{{ c.visibility === 'PRIVATE' ? 'lock' : 'forum' }}</mat-icon></span>
+                      }
+                      <span class="title">{{ c.name }}</span>
+                      <span class="meta">{{ t('community.members', { count: c.memberCount }) }}</span>
+                    </a>
+                  </li>
+                }
+              </ul>
+            }
+          }
           @case ('NOTE') {
             @if (d.text) {
               <p class="note">{{ d.text }}</p>
