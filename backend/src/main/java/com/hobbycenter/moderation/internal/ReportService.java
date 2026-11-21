@@ -58,8 +58,15 @@ class ReportService {
 			String details) {
 	}
 
-	record ResolveReportRequest(String resolution) {
+	/**
+	 * @param removeContent al resolver, borrar también el objetivo (actividades, comentarios
+	 * y posts de comunidad)
+	 */
+	record ResolveReportRequest(String resolution, Boolean removeContent) {
 	}
+
+	/** Tipos cuyo contenido se puede borrar desde el reporte. */
+	static final java.util.Set<String> REMOVABLE = java.util.Set.of("ACTIVITY", "COMMENT", "POST");
 
 	/**
 	 * @param targetLabel título del item, nombre de usuario… (null si ya no existe)
@@ -229,7 +236,7 @@ class ReportService {
 	}
 
 	/** Cierra un reporte abierto como resuelto o descartado y registra la acción. */
-	void close(UUID reportId, UUID moderatorId, boolean resolved, String resolution) {
+	void close(UUID reportId, UUID moderatorId, boolean resolved, String resolution, boolean removeContent) {
 		String note = resolution == null || resolution.isBlank() ? null : resolution.trim();
 		if (note != null && note.length() > 1000) {
 			throw ApiException.badRequest("validation", "resolution: maximum 1000 characters");
@@ -251,6 +258,23 @@ class ReportService {
 			.param("m", moderatorId)
 			.param("id", reportId)
 			.update();
+		if (removeContent) {
+			if (!resolved || !REMOVABLE.contains(target.type())) {
+				throw ApiException.badRequest("validation", "removeContent: only when resolving activities, comments or posts");
+			}
+			switch (target.type()) {
+				case "ACTIVITY" -> activities.removeActivity(target.id());
+				case "COMMENT" -> activities.removeComment(target.id());
+				case "POST" -> communities.removePost(target.id());
+				default -> {
+				}
+			}
+			action(reportId, moderatorId, "HIDE", target.type(), target.id(), note);
+		}
+		action(reportId, moderatorId, resolved ? "RESOLVE" : "DISMISS", target.type(), target.id(), note);
+	}
+
+	private void action(UUID reportId, UUID moderatorId, String action, String type, UUID targetId, String note) {
 		jdbc.sql("""
 				INSERT INTO moderation_actions (id, report_id, moderator_id, action, target_type, target_id, reason)
 				VALUES (:id, :report, :moderator, :action, :type, :target, :reason)
@@ -258,9 +282,9 @@ class ReportService {
 			.param("id", Ids.newId())
 			.param("report", reportId)
 			.param("moderator", moderatorId)
-			.param("action", resolved ? "RESOLVE" : "DISMISS")
-			.param("type", target.type())
-			.param("target", target.id())
+			.param("action", action)
+			.param("type", type)
+			.param("target", targetId)
 			.param("reason", note)
 			.update();
 	}

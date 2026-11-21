@@ -24,7 +24,7 @@ final class CommunityDtos {
 	record CommunitySummaryView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String slug,
 			@Schema(requiredMode = REQUIRED) String name, String description, String hobby, String hobbyName,
 			@Schema(requiredMode = REQUIRED) String visibility, @Schema(requiredMode = REQUIRED) int memberCount,
-			CommunityMembershipView membership) {
+			CommunityMembershipView membership, String avatarUrl) {
 	}
 
 	record ForumView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String name,
@@ -45,10 +45,15 @@ final class CommunityDtos {
 			@Schema(requiredMode = REQUIRED) List<ForumView> forums, @Schema(requiredMode = REQUIRED) boolean canRead,
 			@Schema(requiredMode = REQUIRED) boolean canPost, @Schema(requiredMode = REQUIRED) boolean canModerate,
 			@Schema(requiredMode = REQUIRED) boolean isOwner, @Schema(requiredMode = REQUIRED) Instant createdAt,
-			@Schema(requiredMode = REQUIRED) int version) {
+			@Schema(requiredMode = REQUIRED) int version, String avatarUrl) {
 	}
 
-	record CommunityRequest(String name, String slug, String description, String hobby, String visibility) {
+	/**
+	 * @param avatarFileId imagen subida con propósito AVATAR por quien edita
+	 * @param removeAvatar quita la imagen actual
+	 */
+	record CommunityRequest(String name, String slug, String description, String hobby, String visibility,
+			UUID avatarFileId, Boolean removeAvatar) {
 	}
 
 	record CommunityMemberView(@Schema(requiredMode = REQUIRED) CommunityUserRef user, @Schema(requiredMode = REQUIRED) String role,
@@ -62,10 +67,22 @@ final class CommunityDtos {
 	record ForumRequest(String name, String description, Integer sortOrder) {
 	}
 
+	/** @param forumIds todos los foros de la comunidad en el orden deseado */
+	record ForumOrderRequest(@Schema(requiredMode = REQUIRED) List<UUID> forumIds) {
+	}
+
+	/** Resultado de buscar en los foros de una comunidad: un post (el inicial si coincide el título). */
+	record CommunitySearchHitView(@Schema(requiredMode = REQUIRED) UUID topicId,
+			@Schema(requiredMode = REQUIRED) String topicTitle, @Schema(requiredMode = REQUIRED) String forumName,
+			@Schema(requiredMode = REQUIRED) UUID postId, @Schema(requiredMode = REQUIRED) String excerpt,
+			CommunityUserRef author, @Schema(requiredMode = REQUIRED) Instant createdAt) {
+	}
+
 	record TopicSummaryView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String title,
 			@Schema(requiredMode = REQUIRED) CommunityUserRef author, @Schema(requiredMode = REQUIRED) boolean pinned,
 			@Schema(requiredMode = REQUIRED) boolean locked, @Schema(requiredMode = REQUIRED) int replies,
-			@Schema(requiredMode = REQUIRED) Instant lastPostAt, @Schema(requiredMode = REQUIRED) Instant createdAt) {
+			@Schema(requiredMode = REQUIRED) Instant lastPostAt, @Schema(requiredMode = REQUIRED) Instant createdAt,
+			@Schema(requiredMode = REQUIRED) boolean unread) {
 	}
 
 	record ForumPageView(@Schema(requiredMode = REQUIRED) ForumView forum,
@@ -90,13 +107,15 @@ final class CommunityDtos {
 			@Schema(requiredMode = REQUIRED) CommunitySummaryView community,
 			@Schema(requiredMode = REQUIRED) List<CommunityPostView> posts, @Schema(requiredMode = REQUIRED) int page,
 			@Schema(requiredMode = REQUIRED) int totalPages, @Schema(requiredMode = REQUIRED) boolean canReply,
-			@Schema(requiredMode = REQUIRED) boolean canModerate, @Schema(requiredMode = REQUIRED) boolean canEditTitle) {
+			@Schema(requiredMode = REQUIRED) boolean canModerate, @Schema(requiredMode = REQUIRED) boolean canEditTitle,
+			UUID firstUnreadPostId) {
 	}
 
 	record TopicRequest(String title, String body) {
 	}
 
-	record TopicUpdateRequest(String title, Boolean pinned, Boolean locked) {
+	/** @param forumId mover a otro foro de la misma comunidad (moderación) */
+	record TopicUpdateRequest(String title, Boolean pinned, Boolean locked, UUID forumId) {
 	}
 
 	record PostRequest(String body, UUID replyToId) {

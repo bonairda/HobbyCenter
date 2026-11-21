@@ -11,6 +11,7 @@ export interface TopicView {
   canModerate: boolean;
   canReply: boolean;
   community: CommunitySummaryView;
+  firstUnreadPostId?: string;
   forum: ForumView;
   id: string;
   locked: boolean;

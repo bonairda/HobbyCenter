@@ -30,13 +30,21 @@ Plantilla:
 **Desviaciones respecto al plan:**
 - `topics.community_id` (desnormalizado), `posts.deleted_at` (borrado lógico) y `communities.version`.
 - La comunidad del hobby se lista en `/h/:hobby/community` (no hay una «comunidad oficial» por hobby).
-- Avatar de comunidad en el modelo, sin UI aún.
+- Avatar de comunidad en el modelo, sin UI aún (añadida en la ampliación).
 
-**Deuda / pendiente para siguientes fases:**
-- Sin avatar ni imagen de cabecera en la UI; sin reordenar foros ni mover topics entre foros.
-- Sin búsqueda dentro de los foros ni marcas de leído por topic.
-- Sin widget de comunidades en el dashboard.
-- Las acciones de moderación de plataforma sobre un post reportado se hacen desde el propio topic (no desde el reporte).
+**Deuda / pendiente para siguientes fases:** cerrada en la ampliación de abajo salvo la imagen de cabecera.
+
+**Ampliación tras fusionar (deuda cerrada, 2026-11-21, rama `fase-10-deuda`):**
+- **Migración** `V16__community_extras.sql`: `community_topic_reads` y widget `MY_COMMUNITIES`.
+- **Imagen de la comunidad**: se sube con `purpose=AVATAR` y se elige al editar (solo una imagen propia; también quitarla); se ve en la cabecera, en las tarjetas y en el widget.
+- **Foros ordenables** (`PUT /communities/{slug}/forums/order`, flechas arriba/abajo) y **mover topics** a otro foro de la misma comunidad (menú de moderación del topic).
+- **Búsqueda en los foros** (`GET /communities/{slug}/search`): un resultado por topic con fragmento del texto; sin sesión también en las públicas.
+- **Marcas de leído**: punto y título en negrita en los topics con novedades; al abrir, salta al primer post nuevo marcado «Nuevos desde tu última visita». Lo propio cuenta como leído; se borran al anonimizar.
+- **Widget «Mis comunidades»** (en vista pública, solo las públicas).
+- **Moderación desde el reporte**: «Resolver y borrar» en actividades, comentarios y posts (`removeContent`, acción `HIDE` registrada). `ActivityCatalog` y `CommunityCatalog` exponen el borrado.
+- **Tests**: backend 57/57 con el nuevo `CommunityExtrasTests` (imagen válida e inválida, orden de foros y permisos, leído y `firstUnreadPostId`, búsqueda por texto y por título, mover topic, widget con privadas, resolver borrando y registro `HIDE`/`RESOLVE`); frontend 8/8.
+- **Verificado en el navegador**: búsqueda «metroid» (sin sesión) encuentra la respuesta de ana; como admin, foro «Off-topic» creado y subido sobre «General»; topic movido a Off-topic; tras una respuesta nueva de ana, el foro marca el topic sin leer y el topic resalta el post nuevo; imagen subida y mostrada en la cabecera; en `/admin/reports` aparece «Resolver y borrar» en el comentario y el post, no en el item.
+- Incidencia: PostgreSQL no tiene `min(uuid)`; la búsqueda usa una subconsulta ordenada (lo detectó la prueba en el navegador).
 
 ---
 

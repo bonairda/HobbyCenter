@@ -21,6 +21,12 @@ public interface ActivityCatalog {
 	/** Últimas actividades de {@code actorId} que puede ver {@code viewer}. */
 	List<ActivityEntry> recent(UUID actorId, UUID viewer, int limit);
 
+	/** Borra una actividad (moderación de la plataforma desde un reporte). */
+	void removeActivity(UUID activityId);
+
+	/** Borra un comentario (moderación de la plataforma desde un reporte). */
+	void removeComment(UUID commentId);
+
 	/** @param label texto breve para listados (p.ej. «ana · Portal 2») */
 	record ActivityRef(UUID id, UUID actorId, String label) {
 	}

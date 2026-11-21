@@ -506,7 +506,9 @@
         "DISMISSED": "Dismissed",
         "OPEN": "Open",
         "IN_REVIEW": "In review"
-      }
+      },
+      "resolveAndRemove": "Resolve and delete",
+      "removeConfirm": "Delete the reported content? It cannot be undone from here."
     },
     "widgets": {
       "title": "Widgets and themes",
@@ -971,7 +973,8 @@
       "wishlist": "in wishlist",
       "tracked": "tracked",
       "hobbies": "hobbies",
-      "noActivity": "No recent activity."
+      "noActivity": "No recent activity.",
+      "noCommunities": "You haven't joined any community yet."
     }
   },
   "externalImport": {
@@ -1152,6 +1155,17 @@
     "removeModerator": "Remove moderator",
     "kick": "Remove from community",
     "ban": "Ban",
-    "noMembers": "Nobody here."
+    "noMembers": "Nobody here.",
+    "avatar": "Image",
+    "removeAvatar": "Remove image",
+    "searchPosts": "Search the forums",
+    "searchResults": "{{count}} results",
+    "noResults": "No results.",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "unread": "Unread",
+    "newPosts": "New since your last visit",
+    "moveTopic": "Move to another forum",
+    "moved": "Topic moved to “{{forum}}”"
   }
 }

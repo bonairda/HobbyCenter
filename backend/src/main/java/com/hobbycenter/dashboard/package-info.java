@@ -2,8 +2,8 @@
  * Dashboard: dashboards personalizables del usuario (rejilla de widgets del catálogo de
  * Configuration), dashboard por defecto en el inicio, dashboards públicos y plantillas
  * (ver Documentacion/03-dominios-ddd.md#dashboard). Depende de Configuration (widgets,
- * temas, hobbies), Entitlements, Identity (privacidad), Collection (datos de widgets) y
- * Social (widget de actividad).
+ * temas, hobbies), Entitlements, Identity (privacidad), Collection (datos de widgets),
+ * Social (widget de actividad) y Community (widget de comunidades).
  */
 @ApplicationModule(displayName = "Dashboard")
 package com.hobbycenter.dashboard;

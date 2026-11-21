@@ -97,6 +97,11 @@ type Filter = 'open' | 'closed';
                   <input #note matInput maxlength="1000" />
                 </mat-form-field>
                 <button mat-flat-button (click)="close(r, true, note.value)"><mat-icon>check</mat-icon>{{ t('admin.reports.resolve') }}</button>
+                @if (removable.includes(r.targetType) && r.targetLabel) {
+                  <button mat-stroked-button class="danger" (click)="close(r, true, note.value, true)">
+                    <mat-icon>delete</mat-icon>{{ t('admin.reports.resolveAndRemove') }}
+                  </button>
+                }
                 <button mat-button (click)="close(r, false, note.value)"><mat-icon>close</mat-icon>{{ t('admin.reports.dismiss') }}</button>
               </div>
             } @else {
@@ -150,6 +155,9 @@ type Filter = 'open' | 'closed';
     .note {
       width: 280px;
     }
+    .danger {
+      color: var(--mat-sys-error);
+    }
   `,
 })
 export class AdminReports implements OnInit {
@@ -175,8 +183,12 @@ export class AdminReports implements OnInit {
     });
   }
 
-  protected close(report: ReportView, resolved: boolean, resolution: string): void {
-    const body = { resolution: resolution.trim() || undefined };
+  /** Tipos cuyo contenido se puede borrar al resolver el reporte. */
+  protected readonly removable = ['ACTIVITY', 'COMMENT', 'POST'];
+
+  protected close(report: ReportView, resolved: boolean, resolution: string, removeContent = false): void {
+    if (removeContent && !confirm(this.transloco.translate('admin.reports.removeConfirm'))) return;
+    const body = { resolution: resolution.trim() || undefined, removeContent: removeContent || undefined };
     (resolved
       ? this.api.invoke(resolveReport, { id: report.id, body })
       : this.api.invoke(dismissReport, { id: report.id, body })

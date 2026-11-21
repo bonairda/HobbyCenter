@@ -49,10 +49,10 @@
 | `/friends` | Pestañas: amigos, solicitudes (recibidas y enviadas), siguiendo, seguidores y bloqueados | 8 ✅ |
 | `/notifications` | Bandeja: icono y texto por tipo, enlace al destino, aceptar o rechazar amistad en línea; se marcan como leídas al abrir y se recarga sola al llegar un aviso. Campana con contador en tiempo real (SSE) en la cabecera | 8 ✅ |
 | `/communities`, `/h/:hobby/community` | Comunidades (todas o de un hobby): búsqueda, «Mis comunidades» y formulario de alta si se tiene `community.create` | 10 ✅ |
-| `/c/:slug` | Comunidad: descripción, foros, unirse / solicitar / abandonar; para quien modera, editar, crear foros y borrar | 10 ✅ |
+| `/c/:slug` | Comunidad: imagen, descripción, buscador en los foros, foros, unirse / solicitar / abandonar; para quien modera, editar (con imagen), crear, ordenar y borrar foros, y borrar la comunidad | 10 ✅ |
 | `/c/:slug/members` | Miembros en pestañas (activos; solicitudes y baneados para quien modera): aprobar, nombrar moderador, expulsar, banear | 10 ✅ |
-| `/c/:slug/f/:forumId` | Foro: topics (fijados y bloqueados marcados), abrir topic, paginación | 10 ✅ |
-| `/c/:slug/t/:topicId` | Topic: posts paginados (abre en la última página), citar, editar, borrar, reportar; responder; menú de moderación (fijar, bloquear, borrar) | 10 ✅ |
+| `/c/:slug/f/:forumId` | Foro: topics (fijados, bloqueados y sin leer marcados), abrir topic, paginación | 10 ✅ |
+| `/c/:slug/t/:topicId` | Topic: posts paginados (abre en la última página y salta al primero sin leer, marcado «Nuevos»), citar, editar, borrar, reportar; responder; menú de moderación (fijar, bloquear, mover a otro foro, borrar) | 10 ✅ |
 | `/h/:hobby/news` | Noticias | 11 |
 | `/marketplace`, `/marketplace/:listingId`, `/marketplace/sell`, `/marketplace/transactions` | Marketplace | 15 |
 | `/premium` | Planes y *upgrade* | 14 |
@@ -72,7 +72,7 @@
 | `/admin/notifications` | Notificaciones en pestañas: canales (interruptor global, aviso si no está configurado, entregas de 7 días) y textos de email y push por tipo | 9 ✅ |
 | `/admin/users` | Usuarios: búsqueda, filtro por estado, diálogo con estado, roles y funciones (concesiones) | 2 |
 | `/admin/plans` | Planes y features | 2 (solo lectura) / 14 |
-| `/admin/reports` | Reportes abiertos y cerrados: enlace al objetivo, resolver o descartar con nota | 5 |
+| `/admin/reports` | Reportes abiertos y cerrados: enlace al objetivo, resolver o descartar con nota y, en actividades, comentarios y posts, «Resolver y borrar» | 5 (ampliada en 8 y 10) |
 | `/admin/settings` | Ajustes de sistema | 3 |
 
 ## Menú por defecto (seed)

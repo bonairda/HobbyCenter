@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -18,8 +18,12 @@ import {
   getCommunity,
   joinCommunity,
   leaveCommunity,
+  reorderForums,
+  searchCommunityPosts,
   updateCommunity,
+  uploadFile,
 } from '../../api/functions';
+import { CommunitySearchHitView } from '../../api/models/community-search-hit-view';
 import { CommunityView } from '../../api/models/community-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
@@ -48,7 +52,15 @@ import { LanguageService } from '../../core/i18n/language.service';
         <header class="head">
           <div>
             <h1 class="page-title">
-              <mat-icon>{{ c.visibility === 'PRIVATE' ? 'lock' : 'forum' }}</mat-icon> {{ c.name }}
+              @if (c.avatarUrl) {
+                <img class="avatar" [src]="c.avatarUrl" alt="" />
+              } @else {
+                <mat-icon>{{ c.visibility === 'PRIVATE' ? 'lock' : 'forum' }}</mat-icon>
+              }
+              {{ c.name }}
+              @if (c.avatarUrl && c.visibility === 'PRIVATE') {
+                <mat-icon [attr.aria-label]="t('community.private')">lock</mat-icon>
+              }
             </h1>
             <p class="meta">
               {{ t('community.members', { count: c.memberCount }) }}
@@ -120,6 +132,18 @@ import { LanguageService } from '../../core/i18n/language.service';
               <mat-label>{{ t('community.description') }}</mat-label>
               <textarea matInput name="description" [(ngModel)]="editDescription" rows="3" maxlength="2000"></textarea>
             </mat-form-field>
+            <div class="row avatar-row">
+              @if (avatarPreview(); as url) {
+                <img class="avatar big" [src]="url" alt="" />
+              }
+              <button mat-stroked-button type="button" (click)="file.click()" [disabled]="uploading()">
+                <mat-icon>image</mat-icon>{{ t('community.avatar') }}
+              </button>
+              <input #file type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden (change)="upload($event)" />
+              @if (avatarPreview()) {
+                <button mat-button type="button" (click)="avatar.set({ id: null, url: null })">{{ t('community.removeAvatar') }}</button>
+              }
+            </div>
             <div class="row">
               <button mat-flat-button type="submit">{{ t('common.save') }}</button>
               <button mat-button type="button" (click)="editing.set(false)">{{ t('common.cancel') }}</button>
@@ -146,9 +170,40 @@ import { LanguageService } from '../../core/i18n/language.service';
         @if (!c.canRead) {
           <p class="notice info"><mat-icon inline>lock</mat-icon> {{ t('community.privateNotice') }}</p>
         } @else {
+          <form class="search" (submit)="$event.preventDefault(); search()">
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>{{ t('community.searchPosts') }}</mat-label>
+              <mat-icon matPrefix>search</mat-icon>
+              <input matInput name="q" [(ngModel)]="query" maxlength="100" />
+              @if (hits()) {
+                <button matSuffix mat-icon-button type="button" (click)="clearSearch()" [attr.aria-label]="t('common.cancel')">
+                  <mat-icon>close</mat-icon>
+                </button>
+              }
+            </mat-form-field>
+          </form>
+          @if (hits(); as hits) {
+            <h2 class="section">{{ t('community.searchResults', { count: hits.length }) }}</h2>
+            <ul class="hits">
+              @for (h of hits; track h.postId) {
+                <li>
+                  <a [routerLink]="['/c', c.slug, 't', h.topicId]" [fragment]="'post-' + h.postId">
+                    <strong>{{ h.topicTitle }}</strong>
+                    <span class="muted small">
+                      {{ h.forumName }} · {{ h.author?.displayName || h.author?.username }} ·
+                      {{ h.createdAt | date: 'short' : undefined : language.current() }}
+                    </span>
+                    <span class="excerpt">{{ h.excerpt }}</span>
+                  </a>
+                </li>
+              } @empty {
+                <p class="muted">{{ t('community.noResults') }}</p>
+              }
+            </ul>
+          }
           <h2 class="section">{{ t('community.forums') }}</h2>
           <ul class="forums">
-            @for (f of c.forums; track f.id) {
+            @for (f of c.forums; track f.id; let i = $index, last = $last) {
               <li>
                 <a [routerLink]="['/c', c.slug, 'f', f.id]">
                   <strong>{{ f.name }}</strong>
@@ -162,6 +217,14 @@ import { LanguageService } from '../../core/i18n/language.service';
                     · {{ f.lastPostAt | date: 'short' : undefined : language.current() }}
                   }
                 </span>
+                @if (c.canModerate && c.forums.length > 1) {
+                  <button mat-icon-button (click)="move(i, -1)" [disabled]="i === 0" [attr.aria-label]="t('community.moveUp')">
+                    <mat-icon>arrow_upward</mat-icon>
+                  </button>
+                  <button mat-icon-button (click)="move(i, 1)" [disabled]="last" [attr.aria-label]="t('community.moveDown')">
+                    <mat-icon>arrow_downward</mat-icon>
+                  </button>
+                }
                 @if (c.canModerate && f.topicCount === 0 && c.forums.length > 1) {
                   <button mat-icon-button (click)="removeForum(f.id)" [attr.aria-label]="t('common.delete')">
                     <mat-icon>delete</mat-icon>
@@ -187,6 +250,49 @@ import { LanguageService } from '../../core/i18n/language.service';
       align-items: center;
       gap: 8px;
       margin-bottom: 4px;
+    }
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      object-fit: cover;
+    }
+    .avatar.big {
+      width: 56px;
+      height: 56px;
+    }
+    .avatar-row {
+      align-items: center;
+      width: 100%;
+      margin-bottom: 12px;
+    }
+    .search {
+      margin-top: 16px;
+      mat-form-field {
+        width: min(420px, 100%);
+      }
+    }
+    .small {
+      font: var(--mat-sys-body-small);
+    }
+    .hits {
+      list-style: none;
+      padding: 0;
+      max-width: 860px;
+      li {
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--mat-sys-outline-variant);
+      }
+      a {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        color: inherit;
+        text-decoration: none;
+      }
+    }
+    .excerpt {
+      overflow-wrap: anywhere;
     }
     .meta,
     .muted {
@@ -272,6 +378,15 @@ export class CommunityPage {
   protected editVisibility = 'PUBLIC';
   protected forumName = '';
   protected forumDescription = '';
+  protected query = '';
+  protected readonly hits = signal<CommunitySearchHitView[] | null>(null);
+  /** Avatar elegido en la edición (id null = quitarlo); null = sin cambios. */
+  protected readonly avatar = signal<{ id: string | null; url: string | null } | null>(null);
+  protected readonly avatarPreview = computed(() => {
+    const a = this.avatar();
+    return a ? a.url : (this.c()?.avatarUrl ?? null);
+  });
+  protected readonly uploading = signal(false);
 
   constructor() {
     effect(() => {
@@ -288,6 +403,7 @@ export class CommunityPage {
         this.editName = c.name;
         this.editDescription = c.description ?? '';
         this.editVisibility = c.visibility;
+        this.avatar.set(null);
       })
       .catch(() => this.notFound.set(true));
   }
@@ -306,10 +422,17 @@ export class CommunityPage {
       .invoke(updateCommunity, {
         slug: c.slug,
         'If-Match': c.version,
-        body: { name: this.editName, description: this.editDescription, visibility: this.editVisibility },
+        body: {
+          name: this.editName,
+          description: this.editDescription,
+          visibility: this.editVisibility,
+          avatarFileId: this.avatar()?.id ?? undefined,
+          removeAvatar: this.avatar()?.id === null,
+        },
       })
       .then((v) => {
         this.c.set(v);
+        this.avatar.set(null);
         this.editing.set(false);
       })
       .catch((e) => this.error(e));
@@ -328,6 +451,43 @@ export class CommunityPage {
         this.forumDescription = '';
       },
     );
+  }
+
+  protected upload(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    this.uploading.set(true);
+    this.api
+      .invoke(uploadFile, { purpose: 'AVATAR', body: { file } })
+      .then((f) => this.avatar.set({ id: f.id, url: f.url }))
+      .catch((e) => this.error(e))
+      .finally(() => this.uploading.set(false));
+  }
+
+  /** Mueve un foro una posición arriba (-1) o abajo (+1). */
+  protected move(index: number, delta: number): void {
+    const ids = this.c()!.forums.map((f) => f.id);
+    [ids[index], ids[index + delta]] = [ids[index + delta], ids[index]];
+    this.api
+      .invoke(reorderForums, { slug: this.slug(), body: { forumIds: ids } })
+      .then((forums) => this.c.update((c) => (c ? { ...c, forums } : c)))
+      .catch((e) => this.error(e));
+  }
+
+  protected search(): void {
+    const q = this.query.trim();
+    if (q.length < 2) return;
+    this.api
+      .invoke(searchCommunityPosts, { slug: this.slug(), q })
+      .then((h) => this.hits.set(h))
+      .catch((e) => this.error(e));
+  }
+
+  protected clearSearch(): void {
+    this.query = '';
+    this.hits.set(null);
   }
 
   protected removeForum(id: string): void {

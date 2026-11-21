@@ -86,6 +86,7 @@ class CommunityPersonalData implements PersonalDataContributor {
 			}
 		}
 		jdbc.sql("DELETE FROM community_members WHERE user_id = :u").param("u", u).update();
+		jdbc.sql("DELETE FROM community_topic_reads WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("""
 				UPDATE communities c SET member_count = (SELECT count(*) FROM community_members m
 				  WHERE m.community_id = c.id AND m.status = 'ACTIVE')

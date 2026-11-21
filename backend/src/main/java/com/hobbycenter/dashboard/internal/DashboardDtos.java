@@ -130,21 +130,30 @@ final class DashboardDtos {
 	 * (NOTE).
 	 * @param statusLabel etiqueta del estado que muestra NOW_PLAYING
 	 */
-	/** @param activities widget MY_ACTIVITY */
+	/**
+	 * @param activities widget MY_ACTIVITY
+	 * @param communities widget MY_COMMUNITIES
+	 */
 	record WidgetDataView(@Schema(requiredMode = REQUIRED) String widget,
 			@Schema(requiredMode = REQUIRED) WidgetState state, SummaryData summary, List<WidgetItemView> items,
 			String statusLabel, List<StatusCountView> statuses, List<HobbyChipView> hobbies, String text,
-			List<WidgetActivityView> activities) {
+			List<WidgetActivityView> activities, List<WidgetCommunityView> communities) {
 
 		WidgetDataView(String widget, WidgetState state, SummaryData summary, List<WidgetItemView> items,
 				String statusLabel, List<StatusCountView> statuses, List<HobbyChipView> hobbies, String text) {
-			this(widget, state, summary, items, statusLabel, statuses, hobbies, text, null);
+			this(widget, state, summary, items, statusLabel, statuses, hobbies, text, null, null);
 		}
 
 		static WidgetDataView empty(String widget, WidgetState state) {
-			return new WidgetDataView(widget, state, null, null, null, null, null, null, null);
+			return new WidgetDataView(widget, state, null, null, null, null, null, null, null, null);
 		}
 
+	}
+
+	/** Entrada del widget «Mis comunidades». */
+	record WidgetCommunityView(@Schema(requiredMode = REQUIRED) String slug, @Schema(requiredMode = REQUIRED) String name,
+			@Schema(requiredMode = REQUIRED) String visibility, @Schema(requiredMode = REQUIRED) int memberCount,
+			@Schema(requiredMode = REQUIRED) String role, String avatarUrl, Instant lastPostAt) {
 	}
 
 	/** Entrada del widget «Mi actividad». */

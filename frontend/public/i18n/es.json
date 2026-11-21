@@ -506,7 +506,9 @@
         "DISMISSED": "Descartado",
         "OPEN": "Abierto",
         "IN_REVIEW": "En revisión"
-      }
+      },
+      "resolveAndRemove": "Resolver y borrar",
+      "removeConfirm": "¿Borrar el contenido reportado? No se puede deshacer desde aquí."
     },
     "widgets": {
       "title": "Widgets y temas",
@@ -971,7 +973,8 @@
       "wishlist": "en wishlist",
       "tracked": "con seguimiento",
       "hobbies": "hobbies",
-      "noActivity": "Sin actividad reciente."
+      "noActivity": "Sin actividad reciente.",
+      "noCommunities": "Aún no estás en ninguna comunidad."
     }
   },
   "externalImport": {
@@ -1152,6 +1155,17 @@
     "removeModerator": "Quitar moderación",
     "kick": "Quitar de la comunidad",
     "ban": "Expulsar",
-    "noMembers": "No hay nadie aquí."
+    "noMembers": "No hay nadie aquí.",
+    "avatar": "Imagen",
+    "removeAvatar": "Quitar imagen",
+    "searchPosts": "Buscar en los foros",
+    "searchResults": "{{count}} resultados",
+    "noResults": "No hay resultados.",
+    "moveUp": "Subir",
+    "moveDown": "Bajar",
+    "unread": "Sin leer",
+    "newPosts": "Nuevos desde tu última visita",
+    "moveTopic": "Mover a otro foro",
+    "moved": "Topic movido a «{{forum}}»"
   }
 }

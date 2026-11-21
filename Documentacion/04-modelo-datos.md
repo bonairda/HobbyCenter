@@ -212,6 +212,9 @@ Implementado en `V15__community.sql` (Fase 10, [ADR-047](08-registro-decisiones.
 
 > V15 añade las features `community.create` (BOOLEAN) y `community.max_owned` (LIMIT, FREE = 3); activa el módulo `COMMUNITY` (y lo habilita en Videojuegos); siembra los textos `COMMUNITY_REPLY`, `COMMUNITY_MENTION`, `COMMUNITY_JOIN_REQUEST` y `COMMUNITY_JOIN_APPROVED` (marcador nuevo `{community}`); y el menú MAIN «Comunidades» (`/communities`) y HOBBY «Comunidad» (`/h/:hobby/community`, módulo `COMMUNITY`). `reports.target_type` admite `POST` y `activities` el verbo `POSTED_TOPIC` (objeto `TOPIC`).
 
+**community_topic_reads** [F10] — Implementado en `V16`. PK (`user_id`, `topic_id`), `topic_id FK` (cascade), `read_at` (fecha del último post visto). Índice por `topic_id`. Se borra al anonimizar.
+> V16 siembra también el widget `MY_COMMUNITIES` («Mis comunidades», `limit` 1-10).
+
 > **Eliminada** respecto a v3: `comments` (genérica) — cubierta por `posts` y `activity_comments` ([01 · I4](01-revision-documento-v3.md)).
 
 ## News <a id="news"></a>

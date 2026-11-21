@@ -2,6 +2,7 @@ package com.hobbycenter.community.internal;
 
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -14,6 +15,7 @@ import com.hobbycenter.community.CommunityCatalog;
 import com.hobbycenter.community.internal.CommunityService.Community;
 import com.hobbycenter.community.internal.CommunityService.Post;
 import com.hobbycenter.community.internal.CommunityService.Topic;
+import com.hobbycenter.files.FileCatalog;
 
 /** Implementación de {@link CommunityCatalog} (sin excepciones: la usan otros módulos). */
 @Service
@@ -56,6 +58,33 @@ class CommunityCatalogService implements CommunityCatalog {
 					rs.getString("title"), rs.getString("slug"), rs.getString("name"))))
 			.list();
 		return result;
+	}
+
+	@Override
+	@Transactional
+	public boolean removePost(UUID postId) {
+		return service.removePost(postId);
+	}
+
+	@Override
+	public List<CommunityEntry> memberships(UUID userId, boolean includePrivate, int limit) {
+		return jdbc.sql("""
+				SELECT c.slug, c.name, c.visibility, c.member_count, m.role, c.avatar_file_id,
+				  (SELECT max(t.last_post_at) FROM topics t WHERE t.community_id = c.id AND t.deleted_at IS NULL) AS last_post
+				FROM communities c JOIN community_members m ON m.community_id = c.id
+				WHERE m.user_id = :u AND m.status = 'ACTIVE' AND c.deleted_at IS NULL
+				  AND (:all OR c.visibility = 'PUBLIC')
+				ORDER BY last_post DESC NULLS LAST, c.name
+				LIMIT :limit
+				""")
+			.param("u", userId)
+			.param("all", includePrivate)
+			.param("limit", Math.clamp(limit, 1, 20))
+			.query((rs, n) -> new CommunityEntry(rs.getString("slug"), rs.getString("name"), rs.getString("visibility"),
+					rs.getInt("member_count"), rs.getString("role"),
+					FileCatalog.url(rs.getObject("avatar_file_id", UUID.class)),
+					rs.getTimestamp("last_post") == null ? null : rs.getTimestamp("last_post").toInstant()))
+			.list();
 	}
 
 }
