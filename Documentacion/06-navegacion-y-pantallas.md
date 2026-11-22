@@ -53,7 +53,7 @@
 | `/c/:slug/members` | Miembros en pestañas (activos; solicitudes y baneados para quien modera): aprobar, nombrar moderador, expulsar, banear | 10 ✅ |
 | `/c/:slug/f/:forumId` | Foro: topics (fijados, bloqueados y sin leer marcados), abrir topic, paginación | 10 ✅ |
 | `/c/:slug/t/:topicId` | Topic: posts paginados (abre en la última página y salta al primero sin leer, marcado «Nuevos»), citar, editar, borrar, reportar; responder; menú de moderación (fijar, bloquear, mover a otro foro, borrar) | 10 ✅ |
-| `/h/:hobby/news` | Noticias | 11 |
+| `/h/:hobby/news` | Noticias del hobby: imagen, título (abre la web original), fuente, fecha, idioma si no es el del usuario, resumen y etiquetas de los items relacionados; con `news.manage`, ocultar. También salen las 5 últimas en la ficha de cada item que mencionan y en el widget «Noticias» | 11 ✅ |
 | `/marketplace`, `/marketplace/:listingId`, `/marketplace/sell`, `/marketplace/transactions` | Marketplace | 15 |
 | `/premium` | Planes y *upgrade* | 14 |
 | `/settings/profile`, `/settings/account`, `/settings/privacy`, `/settings/notifications`, `/settings/appearance`, `/settings/data` | Ajustes (account = contraseña —crearla si la cuenta es solo de Google— y cuentas vinculadas, Fase 9; notifications = tabla tipo × canal —bandeja, email, push—, resumen por email y avisos push en este navegador, Fases 8-9; data = export y borrado RGPD, sin contraseña si la cuenta no tiene). `subscription` llega en su fase | 2 (se amplía por fase) |
@@ -68,6 +68,7 @@
 | `/admin/navigation` | Editor de menús con condiciones | 3 |
 | `/admin/widgets` | Widgets y temas, en pestañas: catálogo de widgets, temas (alta y edición) y plantillas (ocultar o borrar las compartidas) | 6 ✅ |
 | `/admin/items`, `/admin/items/pending` | Catálogo (tabla con filtros por hobby, estado y texto) y cola de revisión (publicar, rechazar con motivo, fusionar con un duplicado) | 4 |
+| `/admin/news-sources` | Fuentes de noticias: alta (nombre, hobby, URL del feed, idioma, intervalo, importación automática) que importa al momento, editar, pausar, «Importar ahora» con el resultado, último error y borrar (con sus noticias) | 11 ✅ |
 | `/admin/integrations` | Integraciones: credenciales (cifradas, nunca se muestran), activar, cron, mapping de ids (JSON), probar conexión, importar populares / sincronizar ahora, últimos jobs con estadísticas y búsqueda para importar items | 7 ✅ |
 | `/admin/notifications` | Notificaciones en pestañas: canales (interruptor global, aviso si no está configurado, entregas de 7 días) y textos de email y push por tipo | 9 ✅ |
 | `/admin/users` | Usuarios: búsqueda, filtro por estado, diálogo con estado, roles y funciones (concesiones) | 2 |

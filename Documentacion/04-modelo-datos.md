@@ -220,9 +220,12 @@ Implementado en `V15__community.sql` (Fase 10, [ADR-047](08-registro-decisiones.
 
 ## News <a id="news"></a>
 
-**news_sources** [F11] *[A]* — `name`, `type` (`RSS, API`), `url`, `hobby_id`, `language`, `active`, `fetch_interval_minutes`, `last_fetched_at`.
-**news** [F11] — `id`, `source_id FK`, `external_id`, `title`, `summary`, `url`, `image_url`, `hobby_id`, `language`, `published_at`, `created_at`. Único (`source_id`, `external_id`).
-**news_items** [F11] — PK (`news_id`, `item_id`).
+Implementado en `V18__news.sql` ([ADR-048](08-registro-decisiones.md#adr-048)).
+
+**news_sources** [F11] *[A][V]* — `id`, `name`, `type` (`RSS`; `API` previsto, aún no admitido), `url`, `hobby_id`, `language` (`es`, `en`), `active`, `fetch_interval_minutes` (15-1440, por defecto 60), `last_fetched_at`, `last_error` (null si la última importación fue bien). Único (`hobby_id`, `url`).
+**news** [F11] — `id` (UUID v7), `source_id FK` (cascade), `external_id` (`guid`/`id` del feed o la URL), `title`, `summary` (texto plano, ≤ 500), `url`, `image_url`, `hobby_id`, `language` (el de la fuente), `published_at`, `created_at`, `hidden_at` (oculta por moderación; se conserva para no reimportarla). Únicos (`source_id`, `external_id`) y (`hobby_id`, `url`); índice por (`hobby_id`, `published_at`) de las visibles. Se borran pasada la retención (365 días).
+**news_items** [F11] — PK (`news_id` FK cascade, `item_id`); índice por `item_id`.
+> V18 crea también el permiso `news.manage` (ADMIN, SUPER_ADMIN), activa el módulo `NEWS` (en Videojuegos), siembra el widget `NEWS` («Noticias», `limit` 1-10) y los menús HOBBY «Noticias» y ADMIN «Fuentes de noticias».
 
 ## Engagement <a id="engagement"></a>
 

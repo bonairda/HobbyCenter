@@ -137,17 +137,32 @@ final class DashboardDtos {
 	record WidgetDataView(@Schema(requiredMode = REQUIRED) String widget,
 			@Schema(requiredMode = REQUIRED) WidgetState state, SummaryData summary, List<WidgetItemView> items,
 			String statusLabel, List<StatusCountView> statuses, List<HobbyChipView> hobbies, String text,
-			List<WidgetActivityView> activities, List<WidgetCommunityView> communities) {
+			List<WidgetActivityView> activities, List<WidgetCommunityView> communities, List<WidgetNewsView> news) {
 
 		WidgetDataView(String widget, WidgetState state, SummaryData summary, List<WidgetItemView> items,
 				String statusLabel, List<StatusCountView> statuses, List<HobbyChipView> hobbies, String text) {
-			this(widget, state, summary, items, statusLabel, statuses, hobbies, text, null, null);
+			this(widget, state, summary, items, statusLabel, statuses, hobbies, text, null, null, null);
+		}
+
+		WidgetDataView(String widget, WidgetState state, List<WidgetActivityView> activities,
+				List<WidgetCommunityView> communities, List<WidgetNewsView> news) {
+			this(widget, state, null, null, null, null, null, null, activities, communities, news);
 		}
 
 		static WidgetDataView empty(String widget, WidgetState state) {
-			return new WidgetDataView(widget, state, null, null, null, null, null, null, null, null);
+			return new WidgetDataView(widget, state, null, null, null, null, null, null, null, null, null);
 		}
 
+	}
+
+	/**
+	 * Entrada del widget «Noticias».
+	 * @param url enlace a la noticia original
+	 * @param hobby slug del hobby
+	 */
+	record WidgetNewsView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String title,
+			@Schema(requiredMode = REQUIRED) String url, String imageUrl, @Schema(requiredMode = REQUIRED) String source,
+			String hobby, @Schema(requiredMode = REQUIRED) Instant publishedAt) {
 	}
 
 	/** Entrada del widget «Mis comunidades». */

@@ -4,11 +4,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
 import com.hobbycenter.collection.CollectionInsights;
 import com.hobbycenter.community.CommunityCatalog;
+import com.hobbycenter.configuration.HobbyCatalog;
+import com.hobbycenter.news.NewsCatalog;
 import com.hobbycenter.social.ActivityCatalog;
 import com.hobbycenter.collection.CollectionInsights.Entry;
 import com.hobbycenter.collection.CollectionInsights.Kind;
@@ -24,6 +27,7 @@ import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetDataView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetActivityView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetCommunityView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetItemView;
+import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetNewsView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetState;
 import com.hobbycenter.identity.UserDirectory.PublicUser;
 import com.hobbycenter.shared.i18n.I18n;
@@ -48,9 +52,15 @@ class WidgetDataService {
 
 	private final CommunityCatalog communities;
 
+	private final NewsCatalog news;
+
+	private final HobbyCatalog hobbies;
+
 	WidgetDataService(CollectionInsights insights, WidgetRules rules, ActivityCatalog activity,
-			CommunityCatalog communities) {
+			CommunityCatalog communities, NewsCatalog news, HobbyCatalog hobbies) {
 		this.communities = communities;
+		this.news = news;
+		this.hobbies = hobbies;
 		this.insights = insights;
 		this.rules = rules;
 		this.activity = activity;
@@ -114,22 +124,46 @@ class WidgetDataService {
 			case "NOTE" -> new WidgetDataView(code, WidgetState.OK, null, null, null, null, null,
 					config.get("text") instanceof String t ? t : "");
 			// Actividad del dueño con la privacidad del feed para quien mira (todos los hobbies)
-			case "MY_ACTIVITY" -> new WidgetDataView(code, WidgetState.OK, null, null, null, null, null, null,
+			case "MY_ACTIVITY" -> new WidgetDataView(code, WidgetState.OK,
 					activity.recent(owner.id(), viewer, limit)
 						.stream()
 						.map(a -> new WidgetActivityView(a.id(), a.verb(), a.objectTitle(), a.statusLabel(), a.itemId(),
 								a.hobby(), a.coverUrl(), a.createdAt()))
-						.toList(), null);
+						.toList(), null, null);
 			// Comunidades del dueño; en vista pública, solo las públicas
-			case "MY_COMMUNITIES" -> new WidgetDataView(code, WidgetState.OK, null, null, null, null, null, null, null,
+			case "MY_COMMUNITIES" -> new WidgetDataView(code, WidgetState.OK, null,
 					communities.memberships(owner.id(), !publicView, limit)
 						.stream()
 						.map(c -> new WidgetCommunityView(c.slug(), c.name(), c.visibility(), c.memberCount(), c.role(),
 								c.avatarUrl(), c.lastPostAt()))
-						.toList());
+						.toList(), null);
+			// Noticias del hobby del dashboard o, en el global, de los hobbies que sigue el dueño
+			case "NEWS" -> new WidgetDataView(code, WidgetState.OK, null, null, news(owner.id(), hobby, limit));
 			// Definición nueva sin código que la pinte todavía
 			default -> WidgetDataView.empty(code, WidgetState.UNAVAILABLE);
 		};
+	}
+
+	private List<WidgetNewsView> news(UUID ownerId, HobbySummary hobby, int limit) {
+		Map<UUID, String> slugs = hobbies.activeHobbies()
+			.stream()
+			.collect(Collectors.toMap(HobbySummary::id, HobbySummary::slug));
+		List<UUID> scope;
+		if (hobby != null) {
+			scope = List.of(hobby.id());
+		}
+		else {
+			Set<String> followed = insights.followedHobbies(ownerId)
+				.stream()
+				.map(CollectionInsights.FollowedHobby::slug)
+				.collect(Collectors.toSet());
+			scope = slugs.entrySet().stream().filter(e -> followed.contains(e.getValue())).map(Map.Entry::getKey).toList();
+		}
+		return news.latest(scope, limit)
+			.stream()
+			.map(n -> new WidgetNewsView(n.id(), n.title(), n.url(), n.imageUrl(), n.source(), slugs.get(n.hobbyId()),
+					n.publishedAt()))
+			.toList();
 	}
 
 	private static WidgetDataView items(String code, List<Entry> entries, String statusLabel) {

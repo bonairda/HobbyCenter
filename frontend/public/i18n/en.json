@@ -158,7 +158,8 @@
     "owner-cannot-leave": "The owner cannot leave their community.",
     "cannot-moderate-owner": "The owner cannot be moderated.",
     "forum-not-empty": "The forum has topics: move or delete them first.",
-    "topic-locked": "The topic is locked."
+    "topic-locked": "The topic is locked.",
+    "source-exists": "That hobby already has a source with that URL."
   },
   "auth": {
     "fields": {
@@ -594,6 +595,33 @@
       "subject": "Subject / title",
       "body": "Text",
       "digest": "Email digest"
+    },
+    "news": {
+      "title": "News sources",
+      "lead": "RSS or Atom feeds per hobby. They are imported automatically; repeated news (same entry or same URL in the hobby) is skipped and linked to the items whose title it mentions.",
+      "new": "New source",
+      "add": "Add and import",
+      "name": "Name",
+      "hobby": "Hobby",
+      "url": "Feed URL",
+      "urlHint": "RSS or Atom address (http or https).",
+      "language": "Language",
+      "interval": "Every (minutes)",
+      "intervalHint": "Between 15 and 1440.",
+      "active": "Automatic import",
+      "on": "Active",
+      "off": "Paused",
+      "ok": "Last import succeeded",
+      "failed": "Last import failed",
+      "count": "{{count}} news",
+      "lastFetch": "imported",
+      "every": "every {{minutes}} min",
+      "fetch": "Import now",
+      "none": "No sources yet.",
+      "created": "Source added",
+      "fetched": "Read {{read}}, new {{created}}",
+      "fetchFailed": "Import failed: {{error}}",
+      "deleteConfirm": "Delete \"{{name}}\" and its {{count}} news?"
     }
   },
   "profile": {
@@ -974,7 +1002,9 @@
       "tracked": "tracked",
       "hobbies": "hobbies",
       "noActivity": "No recent activity.",
-      "noCommunities": "You haven't joined any community yet."
+      "noCommunities": "You haven't joined any community yet.",
+      "noNews": "No news from your hobbies yet.",
+      "moreNews": "More news"
     }
   },
   "externalImport": {
@@ -1170,5 +1200,15 @@
     "banner": "Header image",
     "removeBanner": "Remove header",
     "bannerHint": "Best wide (e.g. 1600 × 400)."
+  },
+  "news": {
+    "title": "News",
+    "empty": "No news for this hobby yet.",
+    "unavailable": "News is not available for this hobby.",
+    "external": "Opens on the source website",
+    "hide": "Hide news",
+    "hideConfirm": "Hide this news for everyone? It will not be imported again.",
+    "related": "News",
+    "more": "See all news"
   }
 }

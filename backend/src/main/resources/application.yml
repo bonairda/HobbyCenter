@@ -124,6 +124,9 @@ hobbycenter:
     create-bucket: true
   integration:
     encryption-key: ${INTEGRATION_ENCRYPTION_KEY:bG9jYWwtZGV2LWtleS1jaGFuZ2UtbWUtMDEyMzQ1Njc=}
+  news:
+    # En local se permiten fuentes en localhost (feeds de prueba); nunca en producción
+    allow-private-addresses: true
   notification:
     # Claves VAPID solo para desarrollo local
     vapid:

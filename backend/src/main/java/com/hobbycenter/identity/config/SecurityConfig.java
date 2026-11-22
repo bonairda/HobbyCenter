@@ -75,7 +75,8 @@ public class SecurityConfig {
 						"/api/v1/users/*/collection", "/api/v1/users/*/wishlist", "/api/v1/users/*/lists", "/api/v1/lists/*",
 						"/api/v1/users/*/dashboards", "/api/v1/notifications/push-config", "/api/v1/communities", "/api/v1/communities/*",
 						"/api/v1/communities/*/members", "/api/v1/communities/*/search", "/api/v1/forums/*/topics", "/api/v1/topics/*", "/api/v1/users/*/followers", "/api/v1/users/*/following",
-						"/api/v1/users/*/activity", "/api/v1/activities/*", "/api/v1/activities/*/comments", "/api/v1/dashboards/*", "/api/v1/dashboards/*/widgets/*/data")
+						"/api/v1/users/*/activity", "/api/v1/activities/*", "/api/v1/activities/*/comments", "/api/v1/dashboards/*", "/api/v1/dashboards/*/widgets/*/data",
+						"/api/v1/news")
 				.permitAll()
 				.requestMatchers("/api/v1/admin/**")
 				.hasAuthority("admin.access")

@@ -13,6 +13,32 @@ Plantilla:
 
 ---
 
+## Fase 11 · Noticias — 2026-11-21
+
+**Hecho:**
+- **Migración** `V18__news.sql`: `news_sources`, `news` y `news_items`; permiso `news.manage`; módulo `NEWS` disponible (activo en Videojuegos); widget `NEWS`; menús HOBBY «Noticias» y ADMIN «Fuentes de noticias».
+- **Módulo `news`** ([ADR-048](08-registro-decisiones.md#adr-048)): lector propio de RSS 2.0, RSS 1.0 y Atom (sin DTD ni entidades externas; texto sin HTML; imagen de enclosure, `media:*` o la primera `<img>`); descarga con límites de tiempo y tamaño, redirecciones comprobadas y bloqueo de direcciones privadas; importación programada por intervalo y «Importar ahora»; deduplicación por entrada y por URL en el hobby; relación con los items que nombra el título; ocultar noticias; retención de 365 días; API `NewsCatalog`.
+- **Content**: `ItemCatalog.mentionedIn` (items publicados de un hobby nombrados en un texto, por palabras completas y sin acentos).
+- **Dashboard**: widget `NEWS` (hobby del dashboard o hobbies que sigue el dueño).
+- **Frontend**: `/h/:hobby/news` (tarjeta `hc-news-card`, ocultar con `news.manage`), sección «Noticias» en la ficha del item, widget «Noticias» con enlace a más, `/admin/news-sources`; textos en es/en y error `source-exists`.
+- **Tests**: backend 62/62 (nuevos `NewsFlowTests` —alta y validación de fuentes y permisos, RSS e importación repetida, Atom tras una redirección con la URL repetida de otra fuente, lectura pública con resumen limpio, imagen e item relacionado, filtro por item, fuentes que fallan (HTTP 500 y HTML), widget, ocultar sin reimportar y borrar fuente— y `FeedParserTests` —RSS 1.0 con `dc:date`, enlaces no http y límite de entradas, DTD/XXE rechazado, direcciones privadas bloqueadas); `ModularityTests` sin ciclos; frontend 8/8.
+- **Verificado en el navegador** con un feed local de prueba: alta de «Pixel Diario» en Videojuegos («Leídas 3, nuevas 3»); `/h/gaming/news` muestra las tres con imagen, resumen y etiquetas «Portal 2» y «The Witcher 3: Wild Hunt»; la ficha de Portal 2 enseña su noticia; el widget en el editor del dashboard lista las tres con «Más noticias»; ocultar quita la noticia; vista móvil (375 px) correcta y sin errores de consola. La fuente de prueba se borró después de la BD local.
+
+**Cambios de diseño decididos:** ADR-048.
+
+**Desviaciones respecto al plan:**
+- Solo fuentes RSS/Atom: el tipo `API` queda previsto en el modelo, sin conector.
+- Columnas añadidas: `news_sources.last_error` y `version`, `news.hidden_at`; unicidad (`hobby_id`, `url`) en fuentes y noticias.
+- Las imágenes se enlazan desde la fuente (no se guardan en Files).
+
+**Deuda / pendiente para siguientes fases:**
+- Relacionar o desrelacionar items a mano desde administración; la relación automática solo mira el título.
+- Filtrar las noticias por idioma (ahora salen todas, con la etiqueta del idioma si no es el del usuario).
+- Programador en memoria (una instancia) y sin peticiones condicionales (`ETag` / `If-Modified-Since`).
+- La comprobación de direcciones privadas no cubre un DNS que cambie entre la comprobación y la conexión.
+
+---
+
 ## Fase 10 · Comunidad — 2026-11-20
 
 **Hecho:**
