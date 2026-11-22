@@ -137,20 +137,21 @@ final class DashboardDtos {
 	record WidgetDataView(@Schema(requiredMode = REQUIRED) String widget,
 			@Schema(requiredMode = REQUIRED) WidgetState state, SummaryData summary, List<WidgetItemView> items,
 			String statusLabel, List<StatusCountView> statuses, List<HobbyChipView> hobbies, String text,
-			List<WidgetActivityView> activities, List<WidgetCommunityView> communities, List<WidgetNewsView> news) {
+			List<WidgetActivityView> activities, List<WidgetCommunityView> communities, List<WidgetNewsView> news,
+			List<WidgetAchievementView> achievements) {
 
 		WidgetDataView(String widget, WidgetState state, SummaryData summary, List<WidgetItemView> items,
 				String statusLabel, List<StatusCountView> statuses, List<HobbyChipView> hobbies, String text) {
-			this(widget, state, summary, items, statusLabel, statuses, hobbies, text, null, null, null);
+			this(widget, state, summary, items, statusLabel, statuses, hobbies, text, null, null, null, null);
 		}
 
 		WidgetDataView(String widget, WidgetState state, List<WidgetActivityView> activities,
 				List<WidgetCommunityView> communities, List<WidgetNewsView> news) {
-			this(widget, state, null, null, null, null, null, null, activities, communities, news);
+			this(widget, state, null, null, null, null, null, null, activities, communities, news, null);
 		}
 
 		static WidgetDataView empty(String widget, WidgetState state) {
-			return new WidgetDataView(widget, state, null, null, null, null, null, null, null, null, null);
+			return new WidgetDataView(widget, state, null, null, null, null, null, null, null, null, null, null);
 		}
 
 	}
@@ -163,6 +164,12 @@ final class DashboardDtos {
 	record WidgetNewsView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String title,
 			@Schema(requiredMode = REQUIRED) String url, String imageUrl, @Schema(requiredMode = REQUIRED) String source,
 			String hobby, @Schema(requiredMode = REQUIRED) Instant publishedAt) {
+	}
+
+	/** Entrada del widget «Logros» (nombre ya resuelto al idioma de quien mira). */
+	record WidgetAchievementView(@Schema(requiredMode = REQUIRED) String code, @Schema(requiredMode = REQUIRED) String name,
+			@Schema(requiredMode = REQUIRED) String icon, @Schema(requiredMode = REQUIRED) int points,
+			@Schema(requiredMode = REQUIRED) Instant unlockedAt) {
 	}
 
 	/** Entrada del widget «Mis comunidades». */

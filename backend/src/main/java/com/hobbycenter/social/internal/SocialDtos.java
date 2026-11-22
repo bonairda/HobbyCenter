@@ -40,7 +40,7 @@ final class SocialDtos {
 	}
 
 	/**
-	 * @param verb ADDED_TO_COLLECTION, ADDED_TO_WISHLIST, TRACKING_CHANGED, CREATED_LIST, FOLLOWED o POSTED_TOPIC
+	 * @param verb ADDED_TO_COLLECTION, ADDED_TO_WISHLIST, TRACKING_CHANGED, CREATED_LIST, FOLLOWED, POSTED_TOPIC o REVIEWED
 	 * @param item / user / list objeto de la actividad según el verbo
 	 * @param reactions recuento por tipo (LIKE, LOVE, FIRE, LAUGH, WOW)
 	 * @param canDelete el visitante es el autor

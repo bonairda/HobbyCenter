@@ -21,7 +21,7 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 | 9 | Notificaciones externas y OAuth2 | ✅ | |
 | 10 | Comunidad | ✅ | |
 | 11 | Noticias | ✅ | |
-| 12 | Reseñas, estadísticas y logros | ⬜ | **Beta abierta** |
+| 12 | Reseñas, estadísticas y logros | ✅ | **Beta abierta** |
 | 13 | Hobbies adicionales | ⬜ | |
 | 14 | Premium y pagos | ⬜ | |
 | 15 | Marketplace | ⬜ | |
@@ -115,8 +115,10 @@ Fuentes RSS/API por hobby, importación programada, deduplicación, relación co
 
 **Aceptación:** la administración da de alta un feed RSS o Atom de un hobby y se importa solo cada cierto tiempo; la misma noticia no aparece dos veces; una noticia que nombra un juego sale en su ficha; los usuarios ven las noticias del hobby y el widget en su dashboard; una noticia se puede ocultar.
 
-## Fase 12 · Reseñas, estadísticas y logros → **Beta abierta**
+## Fase 12 · Reseñas, estadísticas y logros → **Beta abierta** ✅
 `item_reviews` con nota media en items, estadísticas personales (proyecciones), logros configurables por reglas sobre eventos.
+
+**Aceptación:** un usuario reseña un juego y su ficha muestra la nota media y el reparto; la reseña sale en su actividad y se puede reportar y borrar; al añadir su primer item o escribir su primera reseña desbloquea un logro y recibe el aviso; sus estadísticas muestran su colección por hobby y por mes, y otro usuario solo las ve si su privacidad lo permite; la administración crea un logro nuevo y se concede a quien ya cumple la regla.
 
 ## Fase 13 · Hobbies adicionales
 Por orden propuesto (cada uno = configuración + integración):

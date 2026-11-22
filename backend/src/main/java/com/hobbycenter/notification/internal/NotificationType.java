@@ -13,7 +13,9 @@ enum NotificationType {
 	PROPOSAL_PUBLISHED(true, true), PROPOSAL_REJECTED(true, true),
 	// Fase 10 · Comunidad
 	COMMUNITY_REPLY(false, true), COMMUNITY_MENTION(true, true), COMMUNITY_JOIN_REQUEST(true, true),
-	COMMUNITY_JOIN_APPROVED(true, true);
+	COMMUNITY_JOIN_APPROVED(true, true),
+	// Fase 12 · Logros
+	ACHIEVEMENT_UNLOCKED(false, true);
 
 	final boolean emailDefault;
 

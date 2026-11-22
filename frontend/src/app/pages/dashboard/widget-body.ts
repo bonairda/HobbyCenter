@@ -131,6 +131,20 @@ import { LanguageService } from '../../core/i18n/language.service';
               }
             }
           }
+          @case ('ACHIEVEMENTS') {
+            @if ((d.achievements ?? []).length === 0) {
+              <p class="muted">{{ t('dashboard.widget.noAchievements') }}</p>
+            } @else {
+              <ul class="badges">
+                @for (a of d.achievements; track a.code) {
+                  <li [title]="a.name">
+                    <span class="badge"><mat-icon>{{ a.icon }}</mat-icon></span>
+                    <span class="name">{{ a.name }}</span>
+                  </li>
+                }
+              </ul>
+            }
+          }
           @case ('NOTE') {
             @if (d.text) {
               <p class="note">{{ d.text }}</p>
@@ -196,6 +210,38 @@ import { LanguageService } from '../../core/i18n/language.service';
       align-items: center;
       justify-content: center;
       gap: 8px;
+    }
+    .badges {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+      gap: 8px;
+      li {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        text-align: center;
+      }
+      .badge {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: var(--mat-sys-tertiary-container);
+        color: var(--mat-sys-on-tertiary-container);
+      }
+      .name {
+        font: var(--mat-sys-label-small);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+      }
     }
     .more {
       display: inline-block;

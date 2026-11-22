@@ -127,6 +127,9 @@ type SocialAction = 'follow' | 'unfollow' | 'request' | 'cancel' | 'accept' | 'u
                   </span>
                 }
               </p>
+              <a mat-stroked-button class="stats-link" [routerLink]="['/u', p.username, 'stats']">
+                <mat-icon>insights</mat-icon>{{ t('stats.link') }}
+              </a>
             }
           </mat-card-content>
         </mat-card>

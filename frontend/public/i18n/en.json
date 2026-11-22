@@ -287,7 +287,8 @@
         "COMMUNITY_REPLY": "Replies to your topics",
         "COMMUNITY_MENTION": "Mentions in communities",
         "COMMUNITY_JOIN_REQUEST": "Requests to join your communities",
-        "COMMUNITY_JOIN_APPROVED": "Approved requests"
+        "COMMUNITY_JOIN_APPROVED": "Approved requests",
+        "ACHIEVEMENT_UNLOCKED": "Achievements unlocked"
       },
       "tableCaption": "Alerts by type and channel",
       "channel": {
@@ -500,7 +501,8 @@
         "LIST": "List",
         "ACTIVITY": "Activity",
         "COMMENT": "Comment",
-        "POST": "Post"
+        "POST": "Post",
+        "REVIEW": "Review"
       },
       "statuses": {
         "RESOLVED": "Resolved",
@@ -622,6 +624,37 @@
       "fetched": "Read {{read}}, new {{created}}",
       "fetchFailed": "Import failed: {{error}}",
       "deleteConfirm": "Delete \"{{name}}\" and its {{count}} news?"
+    },
+    "achievements": {
+      "title": "Achievements",
+      "lead": "Each achievement is earned by reaching a value in a metric (in one hobby or all). A new achievement is also granted to whoever already meets the rule.",
+      "new": "New achievement",
+      "add": "Create achievement",
+      "code": "Code",
+      "codeHint": "Uppercase, digits and _; cannot be changed.",
+      "icon": "Icon (Material)",
+      "hobby": "Hobby",
+      "allHobbies": "All hobbies",
+      "name": "Name",
+      "description": "Description",
+      "metric": "Metric",
+      "threshold": "Target value",
+      "points": "Points",
+      "order": "Order",
+      "active": "Active",
+      "on": "Active",
+      "off": "Inactive",
+      "unlockedBy": "earned by {{count}}",
+      "rule": "{{metric}} ≥ {{threshold}}",
+      "created": "Achievement created",
+      "deleteConfirm": "Delete the achievement? It will be removed from the {{count}} people who have it.",
+      "metrics": {
+        "COLLECTION_SIZE": "Items in collection",
+        "WISHLIST_SIZE": "Items in wishlist",
+        "COMPLETED": "Completed items",
+        "REVIEWS": "Reviews written",
+        "COMMUNITY_POSTS": "Community posts"
+      }
     }
   },
   "profile": {
@@ -1004,7 +1037,8 @@
       "noActivity": "No recent activity.",
       "noCommunities": "You haven't joined any community yet.",
       "noNews": "No news from your hobbies yet.",
-      "moreNews": "More news"
+      "moreNews": "More news",
+      "noAchievements": "No achievements yet."
     }
   },
   "externalImport": {
@@ -1027,7 +1061,8 @@
       "TRACKING_CHANGED": "changed the status to \"{{status}}\"",
       "CREATED_LIST": "created the list",
       "FOLLOWED": "started following",
-      "POSTED_TOPIC": "started the topic"
+      "POSTED_TOPIC": "started the topic",
+      "REVIEWED": "reviewed"
     },
     "reactions": "Reactions",
     "reaction": {
@@ -1095,7 +1130,8 @@
       "COMMUNITY_REPLY": "{{actor}} replied in \"{{title}}\"",
       "COMMUNITY_MENTION": "{{actor}} mentioned you in \"{{title}}\"",
       "COMMUNITY_JOIN_REQUEST": "{{actor}} wants to join {{community}}",
-      "COMMUNITY_JOIN_APPROVED": "You are now a member of {{community}}"
+      "COMMUNITY_JOIN_APPROVED": "You are now a member of {{community}}",
+      "ACHIEVEMENT_UNLOCKED": "Achievement unlocked: {{achievement}}"
     }
   },
   "unsubscribe": {
@@ -1210,5 +1246,51 @@
     "hideConfirm": "Hide this news for everyone? It will not be imported again.",
     "related": "News",
     "more": "See all news"
+  },
+  "reviews": {
+    "title": "Reviews",
+    "count": "{{count}} reviews",
+    "distribution": "Rating distribution",
+    "writeMine": "Write your review",
+    "editMine": "Edit your review",
+    "rating": "Rating from 1 to 10",
+    "reviewTitle": "Title (optional)",
+    "body": "Your opinion (optional)",
+    "spoilers": "Contains spoilers",
+    "publish": "Publish",
+    "saved": "Review saved",
+    "deleteConfirm": "Delete your review?",
+    "loginToReview": "Sign in to write a review",
+    "none": "No reviews yet. Be the first!",
+    "edited": "edited",
+    "showSpoilers": "Show (contains spoilers)",
+    "ratingOf": "Rated {{rating}} out of 10"
+  },
+  "stats": {
+    "link": "Stats & achievements",
+    "title": "{{name}}'s stats",
+    "titleMine": "My stats",
+    "inCollection": "In collection",
+    "inWishlist": "In wishlist",
+    "completed": "Completed",
+    "tracked": "Tracked",
+    "reviews": "Reviews",
+    "averageRating": "Average review rating",
+    "points": "points · {{count}} achievements",
+    "pointsShort": "{{points}} points",
+    "tabs": {
+      "collection": "Collection",
+      "achievements": "Achievements",
+      "reviews": "Reviews"
+    },
+    "addedPerMonth": "Added to collection (12 months)",
+    "personalRatings": "Personal ratings",
+    "noRatings": "No ratings yet.",
+    "completedPerYear": "Completed per year",
+    "byHobby": "By hobby",
+    "hobby": "Hobby",
+    "achievementsSummary": "{{unlocked}} of {{total}} achievements · {{points}} points",
+    "noAchievements": "No achievements yet.",
+    "noReviews": "No reviews yet."
   }
 }

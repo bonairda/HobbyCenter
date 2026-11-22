@@ -117,7 +117,7 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 - **Invariantes:** un `UserItem` por (usuario, item); `tracking_status` debe ser uno de los estados configurados para el ContentType (p.ej. Game: `PLAYING, COMPLETED, BACKLOG, DROPPED`); límites de colección según entitlement.
 - **Eventos** (`CollectionEvents`): `ItemAddedToCollection`, `ItemAddedToWishlist`, `TrackingStatusChanged`, `ListCreated`. Escucha `ItemMerged` de Content para mover relaciones y listas al item canónico.
 - **Depende de:** Content (`ItemCatalog`), Configuration (`HobbyCatalog`: módulos y estados de seguimiento), Identity (`UserDirectory`: perfil público y privacidad), Entitlements (`collection.max_items`, `lists.*`, `collection.export_csv`).
-- **API pública:** `ListCatalog` (nombres de listas, para Moderation) y `CollectionInsights` (resumen, items por estado/wishlist/recientes, recuento por estado y hobbies seguidos, para los widgets de Dashboard; en vista pública sin importes ni items privados).
+- **API pública:** `ListCatalog` (nombres de listas, para Moderation) y `CollectionInsights` (resumen, items por estado/wishlist/recientes, recuento por estado, hobbies seguidos y, desde la Fase 12, estadísticas por hobby, mes, año y puntuación, para los widgets de Dashboard y Engagement; en vista pública sin importes ni items privados).
 - **Implementado (Fase 5):** [ADR-036](08-registro-decisiones.md#adr-036) a [ADR-038](08-registro-decisiones.md#adr-038).
 
 ## Dashboard <a id="dashboard"></a>
@@ -133,7 +133,7 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 **Paquete:** `social` · **Fase:** 8
 
 - **Agregados:** `Activity` (actor, verbo, objeto, hobby, payload, visibilidad), `ActivityComment`, `ActivityReaction`, `Mention`. `Follow`, `Friendship` y `Block` viven en Identity ([ADR-044](08-registro-decisiones.md#adr-044)).
-- **Verbos (Fase 8):** `ADDED_TO_COLLECTION`, `ADDED_TO_WISHLIST`, `TRACKING_CHANGED` (con la etiqueta del estado), `CREATED_LIST` (listas públicas), `FOLLOWED`. Reseñas, posts de comunidad, etc. llegarán con sus módulos.
+- **Verbos (Fase 8):** `ADDED_TO_COLLECTION`, `ADDED_TO_WISHLIST`, `TRACKING_CHANGED` (con la etiqueta del estado), `CREATED_LIST` (listas públicas), `FOLLOWED`; `POSTED_TOPIC` (Fase 10) y `REVIEWED` (Fase 12, con la nota como etiqueta).
 - **Invariantes:** la visibilidad se decide al leer: bloqueos en cualquier sentido ocultan actividad y comentarios; perfil (PUBLIC / FRIENDS / PRIVATE); `showActivity` y el ajuste de la sección (colección, wishlist, listas); un item marcado privado no aparece. Solo se comenta y reacciona lo que se puede ver; una reacción por usuario y actividad; comentarios de 1-2000 caracteres; las menciones `@usuario` (máx. 10, sin bloqueados) notifican. Borran: la actividad, su autor; un comentario, su autor, el dueño de la actividad o moderación.
 - **Escucha:** eventos de Collection (`ItemAddedToCollection`, `ItemAddedToWishlist`, `TrackingStatusChanged`, `ListCreated`) e Identity (`UserFollowed`, `UserBlocked`).
 - **Eventos:** `ActivityCommented`, `ActivityReacted`, `UserMentioned`.
@@ -175,6 +175,11 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 **Paquete:** `engagement` · **Fase:** 12
 
 - `ItemReview` (una por usuario e item, puntuación + texto). `Achievement` (definición configurable con regla) y `UserAchievement`. Statistics son proyecciones de lectura sobre Collection (no agregado propio).
+- **Invariantes:** una reseña por usuario e item, solo en items publicados de hobbies con `REVIEWS`, nota 1-10; un logro se desbloquea una sola vez y no se pierde; la regla es métrica + umbral; a otros usuarios no se les muestra lo que su privacidad oculta.
+- **Implementado (Fase 12, [ADR-049](08-registro-decisiones.md#adr-049)):** reseñas con nota media y reparto, spoilers ocultos, reseñas de un usuario, reportar y borrar; logros por reglas sobre 5 métricas con evaluación por eventos y al consultar, avisos, administración y 9 logros iniciales; estadísticas personales (por hobby, por mes, por año, puntuaciones); widget «Logros»; actividad `REVIEWED`.
+- **API pública:** `EngagementCatalog` (reseña visible y su borrado, para Moderation; últimos logros, para Dashboard) y eventos `ReviewPublished`, `ReviewRemoved` y `AchievementUnlocked`.
+- **Datos personales:** exporta reseñas y logros; al anonimizar los borra.
+- **Depende de:** Identity (`UserDirectory`, `SocialGraph`), Configuration (hobbies y módulos), Content (`ItemCatalog`), Collection (eventos y `CollectionInsights`), Community (eventos y `CommunityCatalog.postCount`) y Files. Social, Notification, Moderation y Dashboard dependen de él.
 
 ## Marketplace <a id="marketplace"></a>
 **Paquete:** `marketplace` · **Fase:** 15
@@ -200,6 +205,6 @@ Conectores con catálogos externos. Cada conector mapea datos externos a `Item` 
 | `audit` | `audit_logs` de acciones sensibles (login, fallos de login, cambios de contraseña, rol y estado, concesiones, export, baja). Escucha eventos con entrega fiable (Modulith). Desde Fase 2. |
 | `shared.mail` | `EmailSender` (SMTP: Mailpit en local, Resend en prod). Estaba en `notification` hasta la Fase 8 ([ADR-044](08-registro-decisiones.md#adr-044)). |
 | `system` | Endpoints técnicos de la plataforma (`/api/v1/system/info`). |
-| `moderation` | Fase 5. Reportes de usuarios sobre items, perfiles, listas, actividades y comentarios (Fase 8; más adelante posts y listings), cola para moderación y registro en `moderation_actions`. Depende de Content, Identity, Configuration, Collection y Social (solo sus APIs públicas). |
+| `moderation` | Fase 5. Reportes de usuarios sobre items, perfiles, listas, actividades y comentarios (Fase 8), posts (Fase 10) y reseñas (Fase 12; más adelante listings), cola para moderación y registro en `moderation_actions`; al resolver puede borrar actividades, comentarios, posts y reseñas. Depende de Content, Identity, Configuration, Collection, Social, Community y Engagement (solo sus APIs públicas). |
 | `billing` | Integración con Stripe: Billing para Premium (Fase 14) y Connect para Marketplace v2 ([ADR-011](08-registro-decisiones.md#adr-011)). |
 | `shared` | Tipos comunes (ids, paginación, errores, i18n). Sin lógica de negocio. |

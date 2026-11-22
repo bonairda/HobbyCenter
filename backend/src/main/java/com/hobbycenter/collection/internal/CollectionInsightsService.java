@@ -164,6 +164,51 @@ class CollectionInsightsService implements CollectionInsights {
 		return new FollowedHobby(h.slug(), h.name(), h.icon(), h.color());
 	}
 
+	@Override
+	public Stats stats(UUID userId, boolean publicView, java.time.LocalDate today) {
+		List<UserItem> rows = rows(userId, null, publicView);
+		Map<UUID, long[]> perHobby = new LinkedHashMap<>();
+		Map<String, Long> months = new LinkedHashMap<>();
+		java.time.YearMonth current = java.time.YearMonth.from(today);
+		for (int i = 11; i >= 0; i--) {
+			months.put(current.minusMonths(i).toString(), 0L);
+		}
+		Map<Integer, Long> completedPerYear = new TreeMap<>();
+		Map<Integer, Long> ratings = new TreeMap<>();
+		for (UserItem u : rows) {
+			long[] c = perHobby.computeIfAbsent(u.getHobbyId(), k -> new long[4]);
+			boolean completed = COMPLETED.equals(u.getTrackingStatus());
+			if (u.isInCollection()) {
+				c[0]++;
+				String month = java.time.YearMonth.from(u.getCreatedAt().atZone(java.time.ZoneOffset.UTC)).toString();
+				months.computeIfPresent(month, (k, v) -> v + 1);
+			}
+			if (u.isInWishlist()) {
+				c[1]++;
+			}
+			if (u.getTrackingStatus() != null) {
+				c[2]++;
+			}
+			if (completed) {
+				c[3]++;
+				if (u.getFinishedAt() != null) {
+					completedPerYear.merge(u.getFinishedAt().getYear(), 1L, Long::sum);
+				}
+			}
+			if (u.getPersonalRating() != null) {
+				ratings.merge((int) u.getPersonalRating(), 1L, Long::sum);
+			}
+		}
+		List<HobbyStats> hobbies = new ArrayList<>();
+		perHobby.forEach((id, c) -> rules.activeHobby(id)
+			.ifPresent(h -> hobbies.add(new HobbyStats(h.id(), h.slug(), h.name(), h.icon(), h.color(), c[0], c[1], c[2], c[3]))));
+		hobbies.sort(Comparator.comparingLong(HobbyStats::collectionCount).reversed());
+		return new Stats(hobbies, months, completedPerYear, ratings);
+	}
+
+	/** Código de estado de seguimiento «terminado» (común a los hobbies con seguimiento). */
+	private static final String COMPLETED = "COMPLETED";
+
 	private List<UserItem> rows(UUID userId, UUID hobbyId, boolean publicView) {
 		List<UserItem> rows = hobbyId == null ? userItems.findByUser(userId)
 				: userItems.findByUserAndHobby(userId, hobbyId);

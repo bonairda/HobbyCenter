@@ -152,9 +152,9 @@ Otros errores: 400 `hobby-required`, `type-required`, `attribute-not-filterable`
 
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
-| POST | `/reports` | 🔐 | `{targetType: ITEM\|USER\|LIST, targetId, reason, details?}`. 409 `already-reported` si ya hay uno abierto; 422 `cannot-report-self` |
+| POST | `/reports` | 🔐 | `{targetType: ITEM\|USER\|LIST\|ACTIVITY\|COMMENT\|POST\|REVIEW, targetId, reason, details?}`. 409 `already-reported` si ya hay uno abierto; 422 `cannot-report-self` |
 | GET | `/admin/reports?status=` | 🛡️ `moderation.report.manage` | Por defecto abiertos, los más antiguos primero; incluye etiqueta del objetivo (título, usuario, lista) y hobby del item |
-| POST | `/admin/reports/{id}/resolve` · `/dismiss` | 🛡️ `moderation.report.manage` | `{resolution?, removeContent?}`: al resolver, `removeContent` borra el objetivo si es `ACTIVITY`, `COMMENT` o `POST` (acción `HIDE` en el registro; 400 en otros casos o al descartar). 422 `report-closed` |
+| POST | `/admin/reports/{id}/resolve` · `/dismiss` | 🛡️ `moderation.report.manage` | `{resolution?, removeContent?}`: al resolver, `removeContent` borra el objetivo si es `ACTIVITY`, `COMMENT`, `POST` o `REVIEW` (acción `HIDE` en el registro; 400 en otros casos o al descartar). 422 `report-closed` |
 
 ## Dashboard <a id="dashboard"></a> — Fase 6 ✅
 
@@ -236,6 +236,22 @@ Permisos según [ADR-047](08-registro-decisiones.md#adr-047). Las lecturas de co
 | PATCH · DELETE | `/posts/{id}` | Editar (autor) · borrar (autor o moderadores; borrado lógico; el inicial borra el topic) |
 | POST | `/reports` | Admite `targetType` `POST`; en `/admin/reports` cada reporte trae `targetPath` (enlace al post) |
 
+## Engagement (Fase 12) <a id="engagement"></a>
+
+[ADR-049](08-registro-decisiones.md#adr-049). 🔓 = también sin sesión.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/items/{id}/reviews?page=&size=` | 🔓 `summary` (`average` con un decimal, `count`, `distribution` de 10 posiciones), `canReview`, `mine` (la de quien mira) y una página de las demás, más recientes primero (`size` ≤ 50). Oculta las de usuarios bloqueados. 404 si el item no está publicado |
+| PUT · DELETE | `/items/{id}/reviews/me` | `{rating 1-10, title?, body?, containsSpoilers?}` → 201 nueva / 200 editada (400 `validation`; 422 `module-disabled` si el hobby no tiene `REVIEWS`) · borrar la propia (204; 404 si no hay) |
+| GET | `/users/{username}/reviews?page=&size=` | 🔓 Reseñas del usuario con el item (`id`, `title`, `hobby`, `coverUrl`); 404 si no se puede ver su perfil |
+| GET | `/users/{username}/stats` | 🔓 `self`, `collection` (null si no la muestra a quien mira: totales, `hobbies` con el módulo `STATISTICS`, `addedPerMonth` de 12 meses, `completedPerYear`, `personalRatings`), `reviews` (resumen de sus notas), `achievements` y `points` |
+| GET | `/users/{username}/achievements` | 🔓 `unlocked`, `total`, `points` y la lista; el propio usuario ve también los pendientes con `progress` (y recibe los que ya cumple); los demás, solo los desbloqueados |
+| GET · POST | `/admin/achievements` | Logros con `metric`, `threshold`, hobby y nº de usuarios que lo tienen · alta `{code, hobby?, name, description?, icon?, metric, threshold, points?, active?, sortOrder?}` (201; 400 `validation`; 409 `code-taken`) (`achievement.manage`) |
+| PUT · DELETE | `/admin/achievements/{id}` | Editar (el código no cambia) · borrar con sus desbloqueos (204) |
+
+Reportes: `targetType: REVIEW` (no las propias), con `targetPath` a la ficha del item (`#review-{id}`) y `removeContent` al resolver.
+
 ## News (Fase 11) <a id="news"></a>
 
 [ADR-048](08-registro-decisiones.md#adr-048). 🔓 = también sin sesión.
@@ -265,7 +281,6 @@ Permisos según [ADR-047](08-registro-decisiones.md#adr-047). Las lecturas de co
 
 | Fase | Recursos |
 |---|---|
-| Engagement (12) | `/items/{id}/reviews`, `/me/reviews`, `/me/achievements`, `/users/{username}/stats` |
 | Premium (14) | `/plans`, `/me/subscription`, `/me/subscription/checkout`, `/webhooks/billing` |
 | Marketplace (15) | `/marketplace/listings`, `/marketplace/listings/{id}/offers`, `/me/marketplace/transactions`, `/users/{username}/feedback` |
 | Moderation | `/admin/reports`, `/admin/reports/{id}/actions` |

@@ -38,12 +38,22 @@ class NotificationMessages {
 		Map<String, String> values = Map.of("actor", actorName != null ? actorName : en ? "Someone" : "Alguien",
 				"title", String.valueOf(n.payload().getOrDefault("title", "")), "reason",
 				n.payload().get("reason") instanceof String r && !r.isBlank() ? r : "—", "community",
-				String.valueOf(n.payload().getOrDefault("communityName", "")));
+				String.valueOf(n.payload().getOrDefault("communityName", "")), "achievement",
+				n.payload().get("achievement") instanceof Map<?, ?> name ? localized(name, language) : "");
 		String url = props.frontendUrl() + path(n, actorUsername);
 		return templates.find(n.type())
 			.map(t -> new Message(t.title(language, values), t.body(language, values), url))
 			.orElseGet(() -> new Message(en ? "You have a new notification" : "Tienes una notificación nueva",
 					en ? "Open HobbyCenter to see it." : "Abre HobbyCenter para verlo.", url));
+	}
+
+	/** Texto de un mapa {@code {"es", "en"}} en el idioma pedido (o en español). */
+	private static String localized(Map<?, ?> texts, String language) {
+		Object v = texts.get(language);
+		if (v == null) {
+			v = texts.get("es");
+		}
+		return v == null ? "" : String.valueOf(v);
 	}
 
 	/** Asunto y entrada del resumen por email. */
@@ -84,6 +94,8 @@ class NotificationMessages {
 					+ (p.get("postId") != null ? "#post-" + p.get("postId") : "");
 			case "COMMUNITY_JOIN_REQUEST" -> "/c/" + p.get("communitySlug") + "/members";
 			case "COMMUNITY_JOIN_APPROVED" -> "/c/" + p.get("communitySlug");
+			case "ACHIEVEMENT_UNLOCKED" -> p.get("username") instanceof String u && !u.isBlank() ? "/u/" + u + "/stats"
+					: "/notifications";
 			default -> actorUsername != null ? "/u/" + actorUsername : "/notifications";
 		};
 	}

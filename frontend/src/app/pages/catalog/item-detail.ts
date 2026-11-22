@@ -25,6 +25,7 @@ import { formatAttribute } from '../../shared/attribute-value';
 import { ItemCard } from '../../shared/item-card';
 import { ReportButton } from '../../shared/report-button';
 import { NewsCard } from '../../shared/news-card';
+import { ItemReviews } from '../../shared/item-reviews';
 import { NewsView } from '../../api/models/news-view';
 import { ItemActions } from './item-actions';
 import { HobbyDetailView } from '../../api/models/hobby-detail-view';
@@ -51,6 +52,7 @@ interface AttributeRow {
     ItemActions,
     ReportButton,
     NewsCard,
+    ItemReviews,
   ],
   template: `
     <ng-container *transloco="let t">
@@ -164,6 +166,10 @@ interface AttributeRow {
               </div>
             }
           </div>
+        }
+
+        @if (i.status === 'PUBLISHED' && hobbyInfo()?.hobby?.modules?.includes('REVIEWS')) {
+          <hc-item-reviews [itemId]="i.id" />
         }
 
         @if (news().length) {

@@ -28,6 +28,9 @@ public interface CommunityCatalog {
 	 */
 	List<CommunityEntry> memberships(UUID userId, boolean includePrivate, int limit);
 
+	/** Posts no borrados del usuario (incluidos los iniciales de sus topics). */
+	long postCount(UUID userId);
+
 	/**
 	 * @param path ruta de la web al post (topic con ancla)
 	 */

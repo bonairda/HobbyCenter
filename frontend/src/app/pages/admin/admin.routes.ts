@@ -64,6 +64,11 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('./admin-news-sources').then((m) => m.AdminNewsSources),
       },
       {
+        path: 'achievements',
+        canActivate: [permissionGuard('achievement.manage')],
+        loadComponent: () => import('./admin-achievements').then((m) => m.AdminAchievements),
+      },
+      {
         path: 'notifications',
         canActivate: [permissionGuard('config.read')],
         loadComponent: () => import('./config/admin-notifications').then((m) => m.AdminNotifications),

@@ -13,6 +13,8 @@ import com.hobbycenter.collection.CollectionEvents.ItemAddedToWishlist;
 import com.hobbycenter.collection.CollectionEvents.ListCreated;
 import com.hobbycenter.collection.CollectionEvents.TrackingStatusChanged;
 import com.hobbycenter.community.CommunityEvents.TopicCreated;
+import com.hobbycenter.engagement.EngagementEvents.ReviewPublished;
+import com.hobbycenter.engagement.EngagementEvents.ReviewRemoved;
 import com.hobbycenter.identity.events.IdentityEvents.UserBlocked;
 import com.hobbycenter.identity.events.IdentityEvents.UserFollowed;
 import com.hobbycenter.social.internal.ActivityStore.Verb;
@@ -72,6 +74,21 @@ class ActivityListeners {
 			store.insert(e.authorId(), Verb.POSTED_TOPIC, "TOPIC", e.topicId(), null,
 					Map.of("title", e.title(), "communitySlug", e.communitySlug()), true, clock.instant());
 		}
+	}
+
+	/** Solo la reseña nueva (no sus ediciones); la nota va como etiqueta. */
+	@ApplicationModuleListener
+	void on(ReviewPublished e) {
+		if (e.created()) {
+			String stars = "★ " + e.rating() + "/10";
+			store.insert(e.userId(), Verb.REVIEWED, "ITEM", e.itemId(), e.hobbyId(),
+					Map.of("statusLabel", Map.of("es", stars, "en", stars), "rating", e.rating()), true, clock.instant());
+		}
+	}
+
+	@ApplicationModuleListener
+	void on(ReviewRemoved e) {
+		store.deleteReview(e.userId(), e.itemId(), clock.instant());
 	}
 
 	@ApplicationModuleListener

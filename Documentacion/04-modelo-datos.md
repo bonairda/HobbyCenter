@@ -229,9 +229,12 @@ Implementado en `V18__news.sql` ([ADR-048](08-registro-decisiones.md#adr-048)).
 
 ## Engagement <a id="engagement"></a>
 
-**item_reviews** [F12] *[A][D][V]* — `item_id FK`, `user_id FK`, `rating smallint` (1–10), `title`, `body`, `contains_spoilers bool`. Único (`item_id`, `user_id`).
-**achievements** [F12] — `id`, `code` único, `hobby_id null`, `name_i18n`, `description_i18n`, `icon`, `rule jsonb` (p.ej. `{"event":"ItemAddedToCollection","count":100}`), `points int`.
-**user_achievements** [F12] — PK (`user_id`, `achievement_id`), `unlocked_at`, `progress jsonb`.
+Implementado en `V19__engagement.sql` ([ADR-049](08-registro-decisiones.md#adr-049)).
+
+**item_reviews** [F12] *[A][D][V]* — `id` (UUID v7), `item_id`, `hobby_id` (desnormalizado), `user_id` (sin FK, ADR-032), `rating smallint` (1–10), `title` (≤ 150, opcional), `body` (≤ 10000, opcional), `contains_spoilers bool`. Único (`item_id`, `user_id`) entre las no borradas; índices por item y por usuario.
+**achievements** [F12] *[A][V]* — `id`, `code` único (`A-Z0-9_`), `hobby_id null` (null = todos), `name_i18n`, `description_i18n`, `icon`, `rule jsonb` (`{"metric": "COLLECTION_SIZE", "threshold": 25}`; métricas `COLLECTION_SIZE`, `WISHLIST_SIZE`, `COMPLETED`, `REVIEWS`, `COMMUNITY_POSTS`), `points int` (0-1000), `active`, `sort_order`.
+**user_achievements** [F12] — PK (`user_id`, `achievement_id` FK cascade), `unlocked_at`, `progress jsonb` (`{"value": n}` al desbloquear). Índice por (`user_id`, `unlocked_at`).
+> V19 siembra 9 logros (`FIRST_ITEM`, `COLLECTOR_25`, `COLLECTOR_100`, `WISHFUL_10`, `FINISHER_10`, `FIRST_REVIEW`, `CRITIC_10`, `CONVERSATIONALIST` y `GAMER_10` de Videojuegos), activa los módulos `REVIEWS`, `STATISTICS` y `ACHIEVEMENTS` (en Videojuegos), crea el permiso `achievement.manage`, admite reportes `REVIEW`, el aviso `ACHIEVEMENT_UNLOCKED`, el widget `ACHIEVEMENTS` («Logros», `limit` 1-12) y los menús USER «Estadísticas y logros» y ADMIN «Logros».
 
 ## Marketplace <a id="marketplace"></a>
 
@@ -258,7 +261,7 @@ Implementado en `V10__gaming_integration.sql` (Fase 7). Hobby, tipo destino e it
 
 **audit_logs** [F2] — `id`, `occurred_at`, `actor_id null`, `action varchar(100)`, `target_type`, `target_id`, `ip inet`, `user_agent`, `trace_id`, `details jsonb`. Solo inserción; particionado mensual cuando crezca.
 
-**reports** [F5] *[A]* — Implementado en V8. `reporter_id`, `target_type` (`ITEM, USER, LIST, POST, ACTIVITY, LISTING`; en la Fase 5 se usan los tres primeros), `target_id`, `reason` (`SPAM, ABUSE, WRONG_DATA, DUPLICATE, ILLEGAL, OTHER`), `details` (máx. 1000), `status` (`OPEN, IN_REVIEW, RESOLVED, DISMISSED`), `resolution`. Único parcial: un reporte abierto por (`reporter`, `target_type`, `target_id`). Permiso `moderation.report.manage` (MODERATOR, ADMIN, SUPER_ADMIN).
+**reports** [F5] *[A]* — Implementado en V8. `reporter_id`, `target_type` (`ITEM, USER, LIST, POST, ACTIVITY, COMMENT, LISTING, REVIEW`; en la Fase 5 se usan los tres primeros, `REVIEW` desde la 12), `target_id`, `reason` (`SPAM, ABUSE, WRONG_DATA, DUPLICATE, ILLEGAL, OTHER`), `details` (máx. 1000), `status` (`OPEN, IN_REVIEW, RESOLVED, DISMISSED`), `resolution`. Único parcial: un reporte abierto por (`reporter`, `target_type`, `target_id`). Permiso `moderation.report.manage` (MODERATOR, ADMIN, SUPER_ADMIN).
 
 **moderation_actions** [F5] — Implementado en V8. `id`, `report_id null`, `moderator_id`, `action` (`APPROVE, REJECT, MERGE, HIDE, WARN, SUSPEND, RESOLVE, DISMISS`), `target_type`, `target_id`, `reason`, `created_at`. Hoy se registran `RESOLVE` y `DISMISS` al cerrar reportes; la moderación de items de la Fase 4 se audita en `audit_logs`.
 

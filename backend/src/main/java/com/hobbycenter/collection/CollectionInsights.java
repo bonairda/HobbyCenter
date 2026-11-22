@@ -30,6 +30,12 @@ public interface CollectionInsights {
 	/** Hobbies activos que sigue el usuario. */
 	List<FollowedHobby> followedHobbies(UUID userId);
 
+	/**
+	 * Estadísticas de la colección (Fase 12): por hobby, altas por mes de los últimos 12
+	 * meses (hasta {@code today}), terminados por año y reparto de la puntuación personal.
+	 */
+	Stats stats(UUID userId, boolean publicView, java.time.LocalDate today);
+
 	enum Kind {
 
 		/** Con el estado de seguimiento indicado, los cambiados más recientemente primero. */
@@ -51,6 +57,19 @@ public interface CollectionInsights {
 	}
 
 	record StatusCount(String code, Map<String, String> label, long count) {
+	}
+
+	/**
+	 * @param addedPerMonth {@code yyyy-MM} → items añadidos a la colección (12 meses, con ceros)
+	 * @param completedPerYear año → items con seguimiento {@code COMPLETED} terminados ese año
+	 * @param ratings puntuación personal (1-10) → número de items
+	 */
+	record Stats(List<HobbyStats> hobbies, Map<String, Long> addedPerMonth, Map<Integer, Long> completedPerYear,
+			Map<Integer, Long> ratings) {
+	}
+
+	record HobbyStats(UUID hobbyId, String slug, Map<String, String> name, String icon, String color,
+			long collectionCount, long wishlistCount, long trackedCount, long completedCount) {
 	}
 
 	record FollowedHobby(String slug, Map<String, String> name, String icon, String color) {

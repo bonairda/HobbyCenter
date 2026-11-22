@@ -38,7 +38,7 @@ class ReportService {
 
 	enum TargetType {
 
-		ITEM, USER, LIST, ACTIVITY, COMMENT, POST
+		ITEM, USER, LIST, ACTIVITY, COMMENT, POST, REVIEW
 
 	}
 
@@ -66,7 +66,7 @@ class ReportService {
 	}
 
 	/** Tipos cuyo contenido se puede borrar desde el reporte. */
-	static final java.util.Set<String> REMOVABLE = java.util.Set.of("ACTIVITY", "COMMENT", "POST");
+	static final java.util.Set<String> REMOVABLE = java.util.Set.of("ACTIVITY", "COMMENT", "POST", "REVIEW");
 
 	/**
 	 * @param targetLabel título del item, nombre de usuario… (null si ya no existe)
@@ -95,8 +95,12 @@ class ReportService {
 
 	private final CommunityCatalog communities;
 
+	private final com.hobbycenter.engagement.EngagementCatalog engagement;
+
 	ReportService(JdbcClient jdbc, ItemCatalog items, UserDirectory users, HobbyCatalog catalog, ListCatalog lists,
-			ActivityCatalog activities, CommunityCatalog communities) {
+			ActivityCatalog activities, CommunityCatalog communities,
+			com.hobbycenter.engagement.EngagementCatalog engagement) {
+		this.engagement = engagement;
 		this.communities = communities;
 		this.lists = lists;
 		this.activities = activities;
@@ -118,6 +122,7 @@ class ReportService {
 			case ACTIVITY -> activities.activity(r.targetId(), reporterId).isPresent();
 			case COMMENT -> activities.comment(r.targetId(), reporterId).isPresent();
 			case POST -> communities.post(r.targetId(), reporterId).isPresent();
+			case REVIEW -> engagement.review(r.targetId()).isPresent();
 		};
 		if (!exists) {
 			throw ApiException.notFound("Target");
@@ -133,6 +138,7 @@ class ReportService {
 			case POST -> communities.post(r.targetId(), reporterId)
 				.map(p -> p.authorId().equals(reporterId))
 				.orElse(false);
+			case REVIEW -> engagement.review(r.targetId()).map(v -> v.authorId().equals(reporterId)).orElse(false);
 			default -> false;
 		};
 		if (own) {
@@ -225,6 +231,11 @@ class ReportService {
 					label = post.map(CommunityCatalog.PostRef::excerpt).orElse(null);
 					path = post.map(CommunityCatalog.PostRef::path).orElse(null);
 				}
+				case "REVIEW" -> {
+					var review = engagement.review(r.target());
+					label = review.map(com.hobbycenter.engagement.EngagementCatalog.ReviewRef::excerpt).orElse(null);
+					path = review.map(com.hobbycenter.engagement.EngagementCatalog.ReviewRef::path).orElse(null);
+				}
 				default -> {
 				}
 			}
@@ -260,12 +271,13 @@ class ReportService {
 			.update();
 		if (removeContent) {
 			if (!resolved || !REMOVABLE.contains(target.type())) {
-				throw ApiException.badRequest("validation", "removeContent: only when resolving activities, comments or posts");
+				throw ApiException.badRequest("validation", "removeContent: only when resolving activities, comments, posts or reviews");
 			}
 			switch (target.type()) {
 				case "ACTIVITY" -> activities.removeActivity(target.id());
 				case "COMMENT" -> activities.removeComment(target.id());
 				case "POST" -> communities.removePost(target.id());
+				case "REVIEW" -> engagement.removeReview(target.id());
 				default -> {
 				}
 			}
