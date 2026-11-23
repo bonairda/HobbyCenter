@@ -348,8 +348,12 @@ class DashboardService {
 
 	private DashboardView view(Dashboard d, PublicUser owner, boolean mine) {
 		Optional<HobbySummary> hobby = d.getHobbyId() == null ? Optional.empty() : activeHobby(d.getHobbyId());
-		String accent = d.getThemeCode() == null ? null
-				: catalog.theme(d.getThemeCode()).filter(Theme::active).map(DashboardService::accent).orElse(null);
+		Optional<Theme> theme = d.getThemeCode() == null ? Optional.empty()
+				: catalog.theme(d.getThemeCode()).filter(Theme::active);
+		String accent = theme.map(DashboardService::accent).orElse(null);
+		Map<String, Object> tokens = theme.map(t -> (Map<String, Object>) new java.util.HashMap<>(t.tokens()))
+			.orElseGet(java.util.HashMap::new);
+		tokens.remove("accent");
 		List<DashboardWidgetView> widgets = d.getWidgets()
 			.stream()
 			.map(w -> new DashboardWidgetView(w.getId(), w.getWidgetCode(),
@@ -362,7 +366,7 @@ class DashboardService {
 		return new DashboardView(d.getId(), d.getName(), hobby.map(HobbySummary::slug).orElse(null),
 				hobby.map(h -> I18n.resolve(h.name())).orElse(null), hobby.map(HobbySummary::color).orElse(null),
 				d.getVisibility().name(), d.isDefault(), d.getThemeCode() == null ? "DEFAULT" : d.getThemeCode(), accent,
-				mine, owner.username(), owner.displayName(), d.getVersion(), widgets, d.getUpdatedAt());
+				tokens, mine, owner.username(), owner.displayName(), d.getVersion(), widgets, d.getUpdatedAt());
 	}
 
 	private static String accent(Theme theme) {

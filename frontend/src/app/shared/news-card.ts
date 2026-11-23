@@ -35,10 +35,18 @@ import { LanguageService } from '../core/i18n/language.service';
           @if (news().summary && !compact()) {
             <p class="summary">{{ news().summary }}</p>
           }
-          @if (news().items.length && !compact()) {
+          @if ((news().items.length || canHide()) && !compact()) {
             <p class="items">
               @for (i of news().items; track i.id) {
                 <a class="chip" [routerLink]="['/h', i.hobby, 'items', i.id]"><mat-icon inline>sell</mat-icon>{{ i.title }}</a>
+                @if (canHide()) {
+                  <button mat-icon-button class="unlink" (click)="unlink.emit({ news: news(), itemId: i.id })" [attr.aria-label]="t('news.unlink')">
+                    <mat-icon>close</mat-icon>
+                  </button>
+                }
+              }
+              @if (canHide()) {
+                <button mat-button class="link" (click)="link.emit(news())"><mat-icon>add_link</mat-icon>{{ t('news.link') }}</button>
               }
             </p>
           }
@@ -145,6 +153,9 @@ export class NewsCard {
   readonly compact = input(false);
   readonly canHide = input(false);
   readonly hide = output<NewsView>();
+  /** Gestión (news.manage): relacionar a mano con un item o quitar una relación. */
+  readonly link = output<NewsView>();
+  readonly unlink = output<{ news: NewsView; itemId: string }>();
 
   /** Imagen rota en la fuente: se quita la miniatura en vez de mostrar el icono roto. */
   protected hideImage(event: Event): void {

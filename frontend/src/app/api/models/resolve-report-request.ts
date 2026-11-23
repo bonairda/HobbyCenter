@@ -4,4 +4,6 @@
 export interface ResolveReportRequest {
   removeContent?: boolean;
   resolution?: string;
+  suspendAuthor?: boolean;
+  warnAuthor?: boolean;
 }

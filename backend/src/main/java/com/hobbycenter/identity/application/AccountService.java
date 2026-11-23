@@ -16,6 +16,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.hobbycenter.shared.cluster.ClusterLock;
 import com.hobbycenter.entitlements.EntitlementService;
 import com.hobbycenter.identity.config.IdentityProperties;
 import com.hobbycenter.identity.domain.Profile;
@@ -170,17 +171,20 @@ public class AccountService {
 	@Scheduled(cron = "0 30 3 * * *")
 	@Transactional
 	public void anonymizeDeletedAccounts() {
-		Instant before = clock.instant().minus(props.deletionGracePeriod());
-		List<User> pending = users.findDeletedPendingAnonymization(before);
-		for (User user : pending) {
-			user.anonymize();
-			profiles.findById(user.getId()).ifPresent(Profile::clearPersonalData);
-			social.forget(user.getId());
-			events.publishEvent(new UserAnonymized(user.getId()));
-		}
-		if (!pending.isEmpty()) {
-			log.info("Anonymized {} deleted accounts", pending.size());
-		}
+		// Una sola instancia a la vez (ADR-054)
+		ClusterLock.exclusively("identity.anonymize", java.time.Duration.ofMinutes(30), () -> {
+			Instant before = clock.instant().minus(props.deletionGracePeriod());
+			List<User> pending = users.findDeletedPendingAnonymization(before);
+			for (User user : pending) {
+				user.anonymize();
+				profiles.findById(user.getId()).ifPresent(Profile::clearPersonalData);
+				social.forget(user.getId());
+				events.publishEvent(new UserAnonymized(user.getId()));
+			}
+			if (!pending.isEmpty()) {
+				log.info("Anonymized {} deleted accounts", pending.size());
+			}
+		});
 	}
 
 	private User activeUser(UUID userId) {

@@ -145,6 +145,8 @@ Listings desde la colección, ofertas y contraofertas, transacciones con estados
 
 **Aceptación:** un usuario anuncia un item de su colección; otro le hace una oferta (o contraoferta) y, al aceptarla, ambos acuerdan pago y envío por mensajes, el vendedor lo marca como enviado, el comprador confirma la recepción y los dos se valoran; la reputación aparece en el perfil; los anuncios se pueden reportar y retirar desde moderación. Cumplida (test de integración y prueba en el navegador).
 
+> **Deuda técnica cerrada tras la Fase 15** (rama `deuda-tecnica`, ver [bitácora](09-bitacora-fases.md)): RGPD de colección y dashboards, moderación, emails editables, catálogo, ficheros, varias instancias, E2E y despliegue a producción.
+
 ## Fase 16 · Móvil nativo
 Capacitor (Android primero), FCM, deep links, cámara, publicación en Google Play.
 

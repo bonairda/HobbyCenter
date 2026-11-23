@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.hobbycenter.configuration.HobbyCatalog;
 import com.hobbycenter.configuration.HobbyCatalog.HobbySummary;
 import com.hobbycenter.content.ItemCatalog;
+import com.hobbycenter.content.ItemRatings;
 import com.hobbycenter.content.ItemCatalog.ItemSummary;
 import com.hobbycenter.engagement.EngagementEvents.ReviewPublished;
 import com.hobbycenter.engagement.EngagementEvents.ReviewRemoved;
@@ -66,8 +67,11 @@ class ReviewService {
 
 	private final Clock clock;
 
+	private final ItemRatings ratings;
+
 	ReviewService(JdbcClient jdbc, ItemCatalog items, HobbyCatalog hobbies, UserDirectory users, SocialGraph graph,
-			ApplicationEventPublisher events, Clock clock) {
+			ApplicationEventPublisher events, Clock clock, ItemRatings ratings) {
+		this.ratings = ratings;
 		this.jdbc = jdbc;
 		this.items = items;
 		this.hobbies = hobbies;
@@ -94,7 +98,7 @@ class ReviewService {
 	// --- Lectura -----------------------------------------------------------------------------
 
 	@Transactional(readOnly = true)
-	ItemReviewsView itemReviews(UUID itemId, UUID viewer, int page, int size) {
+	ItemReviewsView itemReviews(UUID itemId, UUID viewer, int page, int size, String sort) {
 		ItemSummary item = reviewable(itemId);
 		int p = Math.max(page, 0);
 		int s = Math.clamp(size, 1, 50);
@@ -106,8 +110,11 @@ class ReviewService {
 		String filter = excluded.isEmpty() ? "" : " AND user_id NOT IN (:excluded)";
 		var count = jdbc.sql("SELECT count(*) FROM item_reviews WHERE item_id = :item AND deleted_at IS NULL" + filter)
 			.param("item", itemId);
+		String order = "helpful".equals(sort)
+				? " ORDER BY (SELECT count(*) FROM review_votes v WHERE v.review_id = item_reviews.id) DESC, id DESC"
+				: " ORDER BY id DESC";
 		var select = jdbc.sql("SELECT " + COLUMNS + " FROM item_reviews WHERE item_id = :item AND deleted_at IS NULL"
-				+ filter + " ORDER BY id DESC LIMIT :limit OFFSET :offset")
+				+ filter + order + " LIMIT :limit OFFSET :offset")
 			.param("item", itemId)
 			.param("limit", s)
 			.param("offset", (long) p * s);
@@ -123,12 +130,13 @@ class ReviewService {
 			all.add(mine);
 		}
 		Map<UUID, PublicUser> people = users.byIds(all.stream().map(Review::userId).collect(Collectors.toSet()));
+		Map<UUID, Counts> counts = counts(all.stream().map(Review::id).toList(), viewer, hidden);
 		List<ReviewView> content = rows.stream()
 			.filter(r -> people.containsKey(r.userId()))
-			.map(r -> view(r, people.get(r.userId()), viewer, null))
+			.map(r -> view(r, people.get(r.userId()), viewer, null, counts.get(r.id())))
 			.toList();
 		return new ItemReviewsView(summary("item_id", itemId, hidden), viewer != null && enabled(item),
-				mine == null ? null : view(mine, people.get(viewer), viewer, null), content, p, s, total,
+				mine == null ? null : view(mine, people.get(viewer), viewer, null, counts.get(mine.id())), content, p, s, total,
 				(int) Math.ceil(total / (double) s));
 	}
 
@@ -150,12 +158,14 @@ class ReviewService {
 			.list();
 		Map<UUID, ItemSummary> found = items.find(rows.stream().map(Review::itemId).toList());
 		Map<UUID, String> slugs = slugs();
+		Map<UUID, Counts> counts = counts(rows.stream().map(Review::id).toList(), viewer,
+				viewer == null ? Set.of() : graph.blockedEitherWay(viewer));
 		List<ReviewView> content = new ArrayList<>();
 		for (Review r : rows) {
 			ItemSummary i = found.get(r.itemId());
 			if (i != null && i.published() && slugs.containsKey(i.hobbyId())) {
-				content.add(view(r, owner, viewer, new ReviewItemView(i.id(), title(i), slugs.get(i.hobbyId()),
-						FileCatalog.url(i.coverFileId()))));
+				content.add(view(r, owner, viewer, counts.get(r.id()), new ReviewItemView(i.id(), title(i), slugs.get(i.hobbyId()),
+						FileCatalog.thumbUrl(i.coverFileId()))));
 			}
 		}
 		return new PageResponse<>(content, p, s, total, (int) Math.ceil(total / (double) s));
@@ -266,9 +276,11 @@ class ReviewService {
 				.param("now", now)
 				.update();
 		}
+		refreshRating(itemId);
 		events.publishEvent(new ReviewPublished(id, itemId, item.hobbyId(), userId, r.rating(), existing.isEmpty()));
 		Review saved = find(itemId, userId).orElseThrow();
-		return new Saved(view(saved, users.byId(userId).orElseThrow(), userId, null), existing.isEmpty());
+		return new Saved(view(saved, users.byId(userId).orElseThrow(), userId, null,
+				counts(List.of(saved.id()), userId, Set.of()).get(saved.id())), existing.isEmpty());
 	}
 
 	void deleteMine(UUID itemId, UUID userId) {
@@ -288,12 +300,56 @@ class ReviewService {
 			.param("now", Timestamp.from(clock.instant()))
 			.param("id", r.id())
 			.update();
+		refreshRating(r.itemId());
 		events.publishEvent(new ReviewRemoved(r.id(), r.itemId(), r.userId()));
+	}
+
+	/** Copia la nota media del item en Content (para ordenar el catálogo por nota). */
+	private void refreshRating(UUID itemId) {
+		record Stats(java.math.BigDecimal avg, int count) {
+		}
+		Stats st = jdbc.sql("""
+				SELECT round(avg(rating)::numeric, 2), count(*) FROM item_reviews WHERE item_id = :item AND deleted_at IS NULL
+				""").param("item", itemId).query((rs, n) -> new Stats(rs.getBigDecimal(1), rs.getInt(2))).single();
+		ratings.update(itemId, st.avg(), st.count());
 	}
 
 	/** Al anonimizar una cuenta, sus reseñas desaparecen. */
 	void deleteAllOf(UUID userId) {
+		jdbc.sql("DELETE FROM review_votes WHERE user_id = :u").param("u", userId).update();
+		jdbc.sql("DELETE FROM review_replies WHERE user_id = :u").param("u", userId).update();
+		List<UUID> itemIds = jdbc.sql("SELECT DISTINCT item_id FROM item_reviews WHERE user_id = :u")
+			.param("u", userId)
+			.query(UUID.class)
+			.list();
 		jdbc.sql("DELETE FROM item_reviews WHERE user_id = :u").param("u", userId).update();
+		itemIds.forEach(this::refreshRating);
+	}
+
+	/** Exportación RGPD: respuestas escritas por el usuario. */
+	@Transactional(readOnly = true)
+	List<Map<String, Object>> repliesOf(UUID userId) {
+		return jdbc.sql("SELECT review_id, body, created_at FROM review_replies WHERE user_id = :u AND deleted_at IS NULL ORDER BY id")
+			.param("u", userId)
+			.query()
+			.listOfRows();
+	}
+
+	/** Exportación RGPD: reseñas que el usuario marcó como útiles. */
+	@Transactional(readOnly = true)
+	List<Map<String, Object>> votesOf(UUID userId) {
+		return jdbc.sql("SELECT review_id, created_at FROM review_votes WHERE user_id = :u ORDER BY created_at")
+			.param("u", userId)
+			.query()
+			.listOfRows();
+	}
+
+	/** Vista de una reseña para quien la mira (tras votar o responder). */
+	@Transactional(readOnly = true)
+	ReviewView single(UUID reviewId, UUID viewer) {
+		Review r = byId(reviewId).orElseThrow(() -> ApiException.notFound("Review"));
+		PublicUser author = users.byId(r.userId()).orElseThrow(() -> ApiException.notFound("Review"));
+		return view(r, author, viewer, null, counts(List.of(r.id()), viewer, Set.of()).get(r.id()));
 	}
 
 	@Transactional(readOnly = true)
@@ -355,11 +411,44 @@ class ReviewService {
 		return t == null || t.isBlank() ? i.title() : t;
 	}
 
-	private static ReviewView view(Review r, PublicUser author, UUID viewer, ReviewItemView item) {
+	private static ReviewView view(Review r, PublicUser author, UUID viewer, Counts counts, ReviewItemView item) {
+		return view(r, author, viewer, item, counts);
+	}
+
+	private static ReviewView view(Review r, PublicUser author, UUID viewer, ReviewItemView item, Counts counts) {
+		Counts c = counts == null ? new Counts(0, false, 0) : counts;
 		return new ReviewView(r.id(),
-				new ReviewAuthorView(author.username(), author.displayName(), FileCatalog.url(author.avatarFileId())),
+				new ReviewAuthorView(author.username(), author.displayName(), FileCatalog.thumbUrl(author.avatarFileId())),
 				r.rating(), r.title(), r.body(), r.spoilers(), r.createdAt(),
-				r.updatedAt().isAfter(r.createdAt().plusSeconds(60)), r.userId().equals(viewer), item);
+				r.updatedAt().isAfter(r.createdAt().plusSeconds(60)), r.userId().equals(viewer), item, c.helpful(),
+				c.voted(), c.replies());
+	}
+
+	/** Votos «útil», si el lector votó y respuestas visibles (sin las de usuarios bloqueados). */
+	record Counts(int helpful, boolean voted, int replies) {
+	}
+
+	private Map<UUID, Counts> counts(List<UUID> reviewIds, UUID viewer, Set<UUID> hidden) {
+		Map<UUID, Counts> out = new java.util.HashMap<>();
+		if (reviewIds.isEmpty()) {
+			return out;
+		}
+		// Sin bloqueos se pasa un id imposible para no cambiar la consulta
+		Set<UUID> excluded = hidden.isEmpty() ? Set.of(new UUID(0, 0)) : hidden;
+		jdbc.sql("""
+				SELECT id,
+				       (SELECT count(*) FROM review_votes v WHERE v.review_id = i.id),
+				       (SELECT count(*) > 0 FROM review_votes v WHERE v.review_id = i.id AND v.user_id = :viewer),
+				       (SELECT count(*) FROM review_replies r WHERE r.review_id = i.id AND r.deleted_at IS NULL
+				          AND r.user_id NOT IN (:hidden))
+				FROM item_reviews i WHERE i.id IN (:ids)
+				""")
+			.param("ids", reviewIds)
+			.param("viewer", viewer == null ? new UUID(0, 0) : viewer)
+			.param("hidden", excluded)
+			.query((rs, n) -> out.put(rs.getObject(1, UUID.class), new Counts(rs.getInt(2), rs.getBoolean(3), rs.getInt(4))))
+			.list();
+		return out;
 	}
 
 	private static String blankToNull(String s) {

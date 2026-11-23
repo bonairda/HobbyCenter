@@ -15,6 +15,8 @@ import { ReportView } from '../../../api/models/report-view';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { problemKey } from '../../../core/errors/problem';
 import { Dialogs } from '../../../shared/dialogs';
+import { AuthService } from '../../../core/auth/auth.service';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 
 type Filter = 'open' | 'closed';
 
@@ -27,6 +29,7 @@ type Filter = 'open' | 'closed';
     MatButtonModule,
     MatButtonToggleModule,
     MatCardModule,
+    MatCheckboxModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -101,6 +104,9 @@ type Filter = 'open' | 'closed';
               @if (r.reporter) {
                 · {{ t('admin.reports.by', { user: r.reporter }) }}
               }
+              @if (r.targetAuthor && r.targetType !== 'USER') {
+                · {{ t('admin.reports.author') }} <a [routerLink]="['/u', r.targetAuthor]">&#64;{{ r.targetAuthor }}</a>
+              }
             </p>
             @if (r.details) {
               <p class="details">{{ r.details }}</p>
@@ -111,13 +117,23 @@ type Filter = 'open' | 'closed';
                   <mat-label>{{ t('admin.reports.resolution') }}</mat-label>
                   <input #note matInput maxlength="1000" />
                 </mat-form-field>
-                <button mat-flat-button (click)="close(r, true, note.value)"><mat-icon>check</mat-icon>{{ t('admin.reports.resolve') }}</button>
+                <button mat-flat-button (click)="close(r, true, note.value, false, warn.checked, suspend.checked)">
+                  <mat-icon>check</mat-icon>{{ t('admin.reports.resolve') }}
+                </button>
                 @if (removable.includes(r.targetType) && r.targetLabel) {
-                  <button mat-stroked-button class="danger" (click)="close(r, true, note.value, true)">
-                    <mat-icon>delete</mat-icon>{{ t('admin.reports.resolveAndRemove') }}
+                  <button mat-stroked-button class="danger" (click)="close(r, true, note.value, true, warn.checked, suspend.checked)">
+                    <mat-icon>{{ hides.includes(r.targetType) ? 'visibility_off' : 'delete' }}</mat-icon>
+                    {{ t(hides.includes(r.targetType) ? 'admin.reports.resolveAndHide.' + r.targetType : 'admin.reports.resolveAndRemove') }}
                   </button>
                 }
                 <button mat-button (click)="close(r, false, note.value)"><mat-icon>close</mat-icon>{{ t('admin.reports.dismiss') }}</button>
+              </div>
+              <div class="author-actions">
+                <mat-checkbox #warn [disabled]="!r.targetAuthor">{{ t('admin.reports.warnAuthor') }}</mat-checkbox>
+                <mat-checkbox #suspend [disabled]="!r.targetAuthor" [style.display]="canSuspend ? null : 'none'">{{ t('admin.reports.suspendAuthor') }}</mat-checkbox>
+                @if (!r.targetAuthor) {
+                  <span class="meta">{{ t('admin.reports.noAuthor') }}</span>
+                }
               </div>
             } @else {
               <p class="meta">{{ t('admin.reports.statuses.' + r.status) }}{{ r.resolution ? ' — ' + r.resolution : '' }}</p>
@@ -133,6 +149,13 @@ type Filter = 'open' | 'closed';
     }
     .report {
       margin-bottom: 12px;
+    }
+    .author-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 16px;
+      margin-top: 8px;
     }
     .top {
       display: flex;
@@ -181,6 +204,8 @@ export class AdminReports implements OnInit {
   private readonly transloco = inject(TranslocoService);
   protected readonly language = inject(LanguageService);
   private readonly dialogs = inject(Dialogs);
+  /** Suspender cuentas desde un reporte exige gestionar usuarios. */
+  protected readonly canSuspend = inject(AuthService).hasPermission('admin.user.write');
 
   protected readonly filter = signal<Filter>('open');
   protected readonly reports = signal<ReportView[]>([]);
@@ -199,12 +224,28 @@ export class AdminReports implements OnInit {
     });
   }
 
-  /** Tipos cuyo contenido se puede borrar al resolver el reporte. */
-  protected readonly removable = ['ACTIVITY', 'COMMENT', 'POST', 'REVIEW', 'LISTING'];
+  /** Tipos cuyo contenido se puede retirar al resolver el reporte. */
+  protected readonly removable = ['ACTIVITY', 'COMMENT', 'POST', 'REVIEW', 'LISTING', 'ITEM', 'LIST'];
+  /** De estos se oculta en lugar de borrar (items rechazados, listas privadas). */
+  protected readonly hides = ['ITEM', 'LIST'];
 
-  protected async close(report: ReportView, resolved: boolean, resolution: string, removeContent = false): Promise<void> {
-    if (removeContent && !(await this.dialogs.confirm(this.transloco.translate('admin.reports.removeConfirm'), { danger: true }))) return;
-    const body = { resolution: resolution.trim() || undefined, removeContent: removeContent || undefined };
+  protected async close(
+    report: ReportView,
+    resolved: boolean,
+    resolution: string,
+    removeContent = false,
+    warnAuthor = false,
+    suspendAuthor = false,
+  ): Promise<void> {
+    const hide = this.hides.includes(report.targetType);
+    if (removeContent && !(await this.dialogs.confirm(this.transloco.translate(hide ? 'admin.reports.hideConfirm' : 'admin.reports.removeConfirm'), { danger: !hide }))) return;
+    if (suspendAuthor && !(await this.dialogs.confirm(this.transloco.translate('admin.reports.suspendConfirm', { user: report.targetAuthor }), { danger: true }))) return;
+    const body = {
+      resolution: resolution.trim() || undefined,
+      removeContent: removeContent || undefined,
+      warnAuthor: resolved && warnAuthor ? true : undefined,
+      suspendAuthor: resolved && suspendAuthor ? true : undefined,
+    };
     (resolved
       ? this.api.invoke(resolveReport, { id: report.id, body })
       : this.api.invoke(dismissReport, { id: report.id, body })

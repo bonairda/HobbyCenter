@@ -52,6 +52,17 @@ class IgdbConnector implements CatalogConnector {
 			+ "cover.image_id,screenshots.image_id,platforms,genres,game_modes,total_rating,"
 			+ "involved_companies.developer,involved_companies.publisher,involved_companies.company.name";
 
+	/**
+	 * Clasificación por edad y web oficial. IGDB cambió su modelo de clasificaciones
+	 * (antes {@code category}/{@code rating}; ahora {@code organization}/{@code rating_category}):
+	 * se piden ambos y, si la API rechaza estos campos, se repite la consulta sin ellos.
+	 */
+	static final String EXTRA_FIELDS = "age_ratings.category,age_ratings.rating,age_ratings.organization,"
+			+ "age_ratings.rating_category.rating,websites.url,websites.category,websites.type";
+
+	/** Se desactivan los campos extra si IGDB los rechaza (hasta reiniciar). */
+	private volatile boolean extraFields = true;
+
 	private final IntegrationProperties.Igdb props;
 
 	private final JsonMapper json;
@@ -108,18 +119,46 @@ class IgdbConnector implements CatalogConnector {
 					date == null ? null : date.getYear(), image(g.path("cover"), "t_cover_big"),
 					mapIds(g.path("platforms"), mapping, "platforms")));
 		}
+		// Plataformas (tipo PLATFORM) con id «platform:N», si el mapping las admite
+		if (stringOf(mapping.get("platformType")) != null) {
+			JsonNode platforms = query(credentials, "platforms",
+					"search \"%s\"; fields name,platform_logo.image_id; limit 5;".formatted(clean));
+			for (JsonNode pl : platforms) {
+				hits.add(new ExternalHit(PLATFORM_PREFIX + text(pl.path("id")), text(pl.path("name")), null,
+						image(pl.path("platform_logo"), "t_logo_med"), List.of()));
+			}
+		}
 		return hits;
 	}
+
+	/** Prefijo de los ids externos de plataformas (los de juegos son numéricos). */
+	static final String PLATFORM_PREFIX = "platform:";
 
 	@Override
 	public List<ExternalRecord> fetch(Map<String, String> credentials, Map<String, Object> mapping,
 			Collection<String> externalIds) {
-		List<ExternalRecord> records = new ArrayList<>();
+		List<ExternalRecord> records = new ArrayList<>(fetchPlatforms(credentials, mapping, externalIds));
 		for (List<String> chunk : chunks(numericIds(externalIds))) {
 			String typeField = typeField(mapping);
 			String fields = typeField == null ? GAME_FIELDS : GAME_FIELDS + "," + typeField;
-			JsonNode result = query(credentials, "games",
-					"fields %s; where id = (%s); limit %d;".formatted(fields, String.join(",", chunk), MAX_LIMIT));
+			String where = "where id = (%s); limit %d;".formatted(String.join(",", chunk), MAX_LIMIT);
+			JsonNode result;
+			if (extraFields) {
+				try {
+					result = query(credentials, "games", "fields %s,%s; %s".formatted(fields, EXTRA_FIELDS, where));
+				}
+				catch (ConnectorException ex) {
+					if (ex.isAuthentication() || !ex.getMessage().contains("IGDB responded 400")) {
+						throw ex;
+					}
+					log.warn("IGDB rejected the age rating / website fields; importing without them");
+					extraFields = false;
+					result = query(credentials, "games", "fields %s; %s".formatted(fields, where));
+				}
+			}
+			else {
+				result = query(credentials, "games", "fields %s; %s".formatted(fields, where));
+			}
 			for (JsonNode g : result) {
 				records.add(toRecord(g, mapping, typeField));
 			}
@@ -169,7 +208,132 @@ class IgdbConnector implements CatalogConnector {
 		return response.body();
 	}
 
+	/** Plataformas pedidas con «platform:N»: tipo PLATFORM con fabricante, tipo y generación. */
+	private List<ExternalRecord> fetchPlatforms(Map<String, String> credentials, Map<String, Object> mapping,
+			Collection<String> externalIds) {
+		String typeCode = stringOf(mapping.get("platformType"));
+		List<String> ids = externalIds.stream()
+			.filter(id -> id != null && id.startsWith(PLATFORM_PREFIX))
+			.map(id -> id.substring(PLATFORM_PREFIX.length()))
+			.filter(id -> id.matches("\\d{1,9}"))
+			.distinct()
+			.toList();
+		if (typeCode == null || ids.isEmpty()) {
+			return List.of();
+		}
+		String base = "name,summary,url,generation,updated_at,platform_logo.image_id,platform_family.name";
+		String where = "where id = (%s); limit %d;".formatted(String.join(",", ids), MAX_LIMIT);
+		JsonNode result;
+		try {
+			// category (modelo antiguo) y platform_type (nuevo): se piden ambos
+			result = query(credentials, "platforms", "fields %s,category,platform_type; %s".formatted(base, where));
+		}
+		catch (ConnectorException ex) {
+			if (ex.isAuthentication() || !ex.getMessage().contains("IGDB responded 400")) {
+				throw ex;
+			}
+			result = query(credentials, "platforms", "fields %s; %s".formatted(base, where));
+		}
+		List<ExternalRecord> records = new ArrayList<>();
+		for (JsonNode pl : result) {
+			Map<String, Object> attributes = new LinkedHashMap<>();
+			String family = text(pl.path("platform_family").path("name"));
+			String manufacturer = manufacturer(family, text(pl.path("name")));
+			if (manufacturer != null) {
+				attributes.put("manufacturer", manufacturer);
+			}
+			String type = platformType(text(pl.path("id")), text(pl.path("name")),
+					pl.path("platform_type").isNumber() ? pl.path("platform_type").asInt() : pl.path("category").asInt(-1));
+			if (type != null) {
+				attributes.put("platformType", type);
+			}
+			if (pl.path("generation").isNumber() && pl.path("generation").asInt() >= 1 && pl.path("generation").asInt() <= 20) {
+				attributes.put("generation", pl.path("generation").asInt());
+			}
+			Instant updated = pl.hasNonNull("updated_at") ? Instant.ofEpochSecond(pl.path("updated_at").asLong()) : null;
+			records.add(new ExternalRecord(PLATFORM_PREFIX + text(pl.path("id")), blankToNull(text(pl.path("url"))), updated,
+					typeCode, null, text(pl.path("name")), blankToNull(text(pl.path("summary"))), null, attributes,
+					image(pl.path("platform_logo"), "t_logo_med"), List.of()));
+		}
+		return records;
+	}
+
+	/** Fabricante a partir de la familia de IGDB (PlayStation → Sony…) o del nombre. */
+	static String manufacturer(String family, String name) {
+		String f = (family == null ? "" : family) + " " + (name == null ? "" : name);
+		String lower = f.toLowerCase(java.util.Locale.ROOT);
+		if (lower.contains("playstation")) {
+			return "Sony";
+		}
+		if (lower.contains("xbox")) {
+			return "Microsoft";
+		}
+		if (lower.contains("nintendo") || lower.contains("switch") || lower.contains("wii") || lower.contains("game boy")) {
+			return "Nintendo";
+		}
+		if (lower.contains("sega")) {
+			return "Sega";
+		}
+		return family == null || family.isBlank() ? null : family;
+	}
+
+	/**
+	 * Tipo del schema: 1 consola, 5 portátil, 6 ordenador, 4 sistema operativo (móvil si es
+	 * iOS o Android); Switch y Switch 2 son híbridas.
+	 */
+	static String platformType(String id, String name, int category) {
+		if ("130".equals(id) || "508".equals(id)) {
+			return "HYBRID";
+		}
+		String lower = name == null ? "" : name.toLowerCase(java.util.Locale.ROOT);
+		if (lower.contains("android") || lower.equals("ios")) {
+			return "MOBILE";
+		}
+		return switch (category) {
+			case 1 -> "CONSOLE";
+			case 5 -> "HANDHELD";
+			case 4, 6 -> "PC";
+			default -> null;
+		};
+	}
+
 	// --- Traducción ---------------------------------------------------------------
+
+	/** PEGI_3 … PEGI_18 desde las clasificaciones de IGDB (modelo antiguo o nuevo). */
+	static String pegi(JsonNode ratings) {
+		for (JsonNode r : ratings) {
+			// Modelo antiguo: category 2 = PEGI; rating 1..5 = 3, 7, 12, 16, 18
+			if (r.path("category").asInt(-1) == 2) {
+				int[] ages = { 3, 7, 12, 16, 18 };
+				int idx = r.path("rating").asInt(0) - 1;
+				if (idx >= 0 && idx < ages.length) {
+					return "PEGI_" + ages[idx];
+				}
+			}
+			// Modelo nuevo: organization 2 = PEGI; rating_category.rating = "3", "PEGI 7", "Twelve"…
+			if (r.path("organization").asInt(-1) == 2) {
+				String text = r.path("rating_category").path("rating").asText("").toLowerCase(java.util.Locale.ROOT);
+				for (String[] age : new String[][] { { "18", "eighteen" }, { "16", "sixteen" }, { "12", "twelve" },
+						{ "7", "seven" }, { "3", "three" } }) {
+					if (text.matches(".*\\b" + age[0] + "\\b.*") || text.contains(age[1])) {
+						return "PEGI_" + age[0];
+					}
+				}
+			}
+		}
+		return null;
+	}
+
+	/** Web oficial: category (antiguo) o type (nuevo) = 1. */
+	static String officialWebsite(JsonNode websites) {
+		for (JsonNode w : websites) {
+			if ((w.path("category").asInt(-1) == 1 || w.path("type").asInt(-1) == 1) && w.hasNonNull("url")) {
+				String url = w.path("url").asText();
+				return url.startsWith("http") && url.length() <= 500 ? url : null;
+			}
+		}
+		return null;
+	}
 
 	private ExternalRecord toRecord(JsonNode g, Map<String, Object> mapping, String typeField) {
 		Map<String, Object> attributes = new LinkedHashMap<>();
@@ -178,6 +342,14 @@ class IgdbConnector implements CatalogConnector {
 		attributes.put("gameModes", mapIds(g.path("game_modes"), mapping, "gameModes"));
 		attributes.put("developer", company(g, "developer"));
 		attributes.put("publisher", company(g, "publisher"));
+		String pegi = pegi(g.path("age_ratings"));
+		if (pegi != null) {
+			attributes.put("pegi", pegi);
+		}
+		String website = officialWebsite(g.path("websites"));
+		if (website != null) {
+			attributes.put("website", website);
+		}
 		if (g.hasNonNull("total_rating")) {
 			attributes.put("rating", BigDecimal.valueOf(g.path("total_rating").asDouble())
 				.setScale(0, RoundingMode.HALF_UP)

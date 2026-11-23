@@ -94,7 +94,11 @@ class NewsService {
 	 * @param hobbySlug hobby con el módulo NEWS; null = todos los que lo tienen
 	 * @param itemId solo las relacionadas con ese item
 	 */
-	PageResponse<NewsView> list(String hobbySlug, UUID itemId, int page, int size) {
+	PageResponse<NewsView> list(String hobbySlug, UUID itemId, String language, int page, int size) {
+		if (language != null && !language.isBlank() && !I18n.LANGUAGES.contains(language)) {
+			throw ApiException.badRequest("validation", "language: one of " + I18n.LANGUAGES);
+		}
+		boolean byLanguage = language != null && !language.isBlank();
 		int p = Math.max(page, 0);
 		int s = Math.clamp(size, 1, 50);
 		List<HobbySummary> scope;
@@ -114,7 +118,8 @@ class NewsService {
 		String where = """
 				FROM news n JOIN news_sources s ON s.id = n.source_id
 				WHERE n.hidden_at IS NULL AND n.hobby_id IN (:hobbies)
-				""" + (itemId == null ? "" : " AND EXISTS (SELECT 1 FROM news_items ni WHERE ni.news_id = n.id AND ni.item_id = :item)");
+				""" + (itemId == null ? "" : " AND EXISTS (SELECT 1 FROM news_items ni WHERE ni.news_id = n.id AND ni.item_id = :item)")
+				+ (byLanguage ? " AND n.language = :lang" : "");
 		var count = jdbc.sql("SELECT count(*) " + where).param("hobbies", slugs.keySet());
 		var select = jdbc.sql("""
 				SELECT n.id, n.title, n.summary, n.url, n.image_url, n.hobby_id, n.language, n.published_at,
@@ -126,6 +131,10 @@ class NewsService {
 		if (itemId != null) {
 			count = count.param("item", itemId);
 			select = select.param("item", itemId);
+		}
+		if (byLanguage) {
+			count = count.param("lang", language);
+			select = select.param("lang", language);
 		}
 		long total = count.query(Long.class).single();
 		List<Row> rows = select.query(Row::map).list();
@@ -357,8 +366,25 @@ class NewsService {
 
 	FetchResultView ingest(Source source) {
 		List<FeedParser.FeedEntry> entries;
+		record Validators(String etag, String lastModified) {
+		}
+		Validators v = jdbc.sql("SELECT etag, last_modified FROM news_sources WHERE id = :id")
+			.param("id", source.id())
+			.query((rs, n) -> new Validators(rs.getString(1), rs.getString(2)))
+			.optional()
+			.orElse(new Validators(null, null));
 		try {
-			entries = FeedParser.parse(fetcher.fetch(source.url()), props.maxEntries());
+			FeedFetcher.Fetched fetched = fetcher.fetch(source.url(), v.etag(), v.lastModified());
+			if (fetched.notModified()) {
+				markFetched(source.id(), null);
+				return new FetchResultView(0, 0, null);
+			}
+			entries = FeedParser.parse(fetched.body(), props.maxEntries());
+			jdbc.sql("UPDATE news_sources SET etag = :e, last_modified = :m WHERE id = :id")
+				.param("e", fetched.etag())
+				.param("m", fetched.lastModified())
+				.param("id", source.id())
+				.update();
 		}
 		catch (FeedFetcher.FetchException | FeedParser.InvalidFeedException ex) {
 			String error = ex.getMessage().length() > 500 ? ex.getMessage().substring(0, 500) : ex.getMessage();
@@ -405,13 +431,35 @@ class NewsService {
 		if (inserted.isEmpty()) {
 			return false;
 		}
-		for (UUID item : items.mentionedIn(source.hobbyId(), e.title(), MAX_ITEMS)) {
+		// Items mencionados en el título o el resumen (los admins pueden añadir o quitar relaciones a mano)
+		String text = e.title() + " " + (e.summary() == null ? "" : e.summary());
+		for (UUID item : items.mentionedIn(source.hobbyId(), text, MAX_ITEMS)) {
 			jdbc.sql("INSERT INTO news_items (news_id, item_id) VALUES (:n, :i) ON CONFLICT DO NOTHING")
 				.param("n", id)
 				.param("i", item)
 				.update();
 		}
 		return true;
+	}
+
+	/** Relación manual de una noticia con un item del mismo hobby (o quitarla). */
+	void link(UUID newsId, UUID itemId, boolean linked) {
+		UUID hobby = jdbc.sql("SELECT hobby_id FROM news WHERE id = :id").param("id", newsId).query(UUID.class)
+			.optional()
+			.orElseThrow(() -> ApiException.notFound("News"));
+		if (linked) {
+			boolean sameHobby = items.find(itemId).map(i -> i.hobbyId().equals(hobby) && i.published()).orElse(false);
+			if (!sameHobby) {
+				throw ApiException.unprocessable("item-not-in-hobby", "The item must be published in the news hobby");
+			}
+			jdbc.sql("INSERT INTO news_items (news_id, item_id) VALUES (:n, :i) ON CONFLICT DO NOTHING")
+				.param("n", newsId)
+				.param("i", itemId)
+				.update();
+		}
+		else {
+			jdbc.sql("DELETE FROM news_items WHERE news_id = :n AND item_id = :i").param("n", newsId).param("i", itemId).update();
+		}
 	}
 
 	private void markFetched(UUID sourceId, String error) {

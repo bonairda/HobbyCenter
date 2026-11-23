@@ -88,6 +88,7 @@ interface Image {
               <mat-label>{{ t('itemForm.description') }}</mat-label>
               <textarea matInput rows="4" maxlength="10000" [value]="description()" (input)="description.set($any($event.target).value)"></textarea>
             </mat-form-field>
+            <hc-i18n-input [label]="t('itemForm.localizedDescription')" [required]="false" [multiline]="true" [(value)]="descriptionI18n" />
 
             <mat-form-field>
               <mat-label>{{ t('itemForm.releaseDate') }}</mat-label>
@@ -285,6 +286,7 @@ export class ItemForm {
   protected readonly title = signal('');
   protected readonly titleI18n = signal<I18nText>({});
   protected readonly description = signal('');
+  protected readonly descriptionI18n = signal<I18nText>({});
   protected readonly releaseDate = signal('');
   protected readonly categoryIds = signal<string[]>([]);
   protected readonly tagSlugs = signal<string[]>([]);
@@ -334,6 +336,7 @@ export class ItemForm {
     this.title.set(item.originalTitle);
     this.titleI18n.set(item.titleI18n);
     this.description.set(item.description ?? '');
+    this.descriptionI18n.set(item.descriptionI18n ?? {});
     this.releaseDate.set(item.releaseDate ?? '');
     this.categoryIds.set(item.categories.map((c) => c.id));
     this.tagSlugs.set(item.tags.map((t) => t.slug));
@@ -387,6 +390,7 @@ export class ItemForm {
     const fields = {
       title: this.title().trim(),
       titleI18n: this.titleI18n(),
+      descriptionI18n: this.descriptionI18n(),
       description: this.description().trim() || undefined,
       attributes: this.attributes(),
       releaseDate: this.releaseDate() || undefined,

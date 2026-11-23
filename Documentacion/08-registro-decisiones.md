@@ -382,6 +382,43 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 **Alternativas descartadas:** anuncios de items que no están en la colección (no se puede comprobar nada y llena el mercado de catálogo); chat general entre usuarios (más moderación; basta el de la transacción); cambiar la colección automáticamente al completar (no siempre refleja la realidad —un envío perdido, una unidad que no estaba registrada— y debe decidirlo cada parte).
 **Consecuencias:** sin protección de pagos: la reputación y los reportes son la única garantía en v1. Stripe Connect (pago retenido hasta la entrega y comisión) será una v2 sobre las columnas ya reservadas (`fee_cents`, `payment_provider`, `payment_reference`).
 
+### ADR-054 · Varias instancias del backend: candados, límites y avisos en PostgreSQL <a id="adr-054"></a>
+**Contexto:** tareas programadas, límites de peticiones, streams SSE y cachés vivían en memoria: con dos instancias se ejecutaban tareas dos veces, los límites se multiplicaban y los avisos en tiempo real solo llegaban a quien estuviera conectado a la misma instancia.
+**Decisión:** sin Redis ni otra pieza: lo que ya hay en PostgreSQL basta para el tamaño previsto.
+- **Candado de tareas** (`shared.cluster.ClusterLock`, tabla `cluster_locks`): cada tarea programada (anonimización, purgas, caducidad del mercado, resumen por email, noticias, integraciones, mantenimiento de ficheros) se ejecuta en la instancia que toma el candado; las demás se saltan esa vuelta. Tiene caducidad (`lease`) por si la instancia cae a mitad; las operaciones del candado van en su propia transacción. Las entregas de notificaciones ya se repartían con `FOR UPDATE SKIP LOCKED`.
+- **Límites de peticiones** (`shared.cluster.RateLimiter`, tabla `UNLOGGED rate_limits`): ventana fija por clave (IP y endpoint en login/registro; usuario en búsquedas de integraciones). Sustituye a Bucket4j en memoria (se quita la dependencia). Las subidas de ficheros cuentan sobre la tabla `files`.
+- **Avisos entre instancias** (`shared.cluster.ClusterEvents`): `LISTEN/NOTIFY` de PostgreSQL. El contador de notificaciones sin leer se publica y cada instancia lo envía a sus streams SSE; las cachés locales (configuración, textos de avisos y de emails de cuenta) se vacían en todas al editar.
+- **Integraciones**: el programador cuenta desde la última sincronización guardada (no desde un mapa en memoria) y un job sin terminar en 2 horas se da por interrumpido (antes, al reiniciar una instancia se marcaban como fallidos los de todas).
+- **Feed de actividad**: el filtro de privacidad sigue aplicándose en Java con lotes adicionales hasta llenar la página: depende de la visibilidad de items, listas y perfiles, que son de otros módulos (ADR-032); no es un problema de varias instancias.
+**Consecuencias:** se puede escalar a varias instancias detrás de Caddy sin cambios. Los `NOTIFY` salen al confirmar la transacción (los avisos SSE llegan tras el commit, como antes). Cada instancia mantiene una conexión de base de datos escuchando.
+
+### ADR-055 · Moderación: avisar, suspender y ocultar desde un reporte <a id="adr-055"></a>
+**Contexto:** desde un reporte solo se podía borrar el contenido; faltaba actuar sobre su autor y sobre items y listas.
+**Decisión:**
+- Al **resolver** un reporte: `removeContent` también **oculta** items (pasan a `REJECTED` con la nota; quien lo propuso recibe el aviso de propuesta rechazada) y **listas** (pasan a privadas); `warnAuthor` envía al autor un aviso `MODERATION_WARNING` con la nota; `suspendAuthor` (requiere `admin.user.write`) suspende la cuenta y cierra sus sesiones (`identity.UserModeration`), con el aviso `ACCOUNT_SUSPENDED` también por email aunque la cuenta ya no esté activa (`UserContacts.accountContact`). Nunca a uno mismo ni a administradores.
+- El autor se calcula a partir del contenido con las APIs públicas de cada módulo (actividad, comentario, post, reseña, anuncio, lista, item propuesto) y se muestra en la cola de reportes.
+- Los dos avisos de moderación son **obligatorios**: no aparecen en las preferencias ni se pueden desactivar.
+- Los perfiles se pueden **reportar** desde su menú.
+- Todo queda en `moderation_actions` (`HIDE`, `WARN`, `SUSPEND`, `RESOLVE`/`DISMISS`).
+**Consecuencias:** la reactivación de una cuenta suspendida se hace en `/admin/users`. No hay suspensiones temporales (se pueden añadir con una fecha de fin).
+
+### ADR-056 · Files: cuota, ritmo de subidas, miniaturas y ficheros huérfanos <a id="adr-056"></a>
+**Decisión:**
+- **Cuota**: el total de bytes de un usuario no puede superar `files.max_storage_mb` de su plan (500 MB gratis, 10 GB Premium); además, **60 subidas por hora**. Los ficheros del sistema (importaciones) no cuentan.
+- **Miniaturas**: de JPEG, PNG y GIF de más de 480 px se guarda una miniatura (`thumb_key`); listados, tarjetas y avatares piden `?size=thumb` (`FileCatalog.thumbUrl`) y, si no hay, se sirve el original. La tarea nocturna genera las que faltan de ficheros anteriores (200 por noche). WebP no se redimensiona (ImageIO no lo lee).
+- **Huérfanos**: cada módulo que guarda ids de ficheros implementa `files.FileReferences` (Identity: avatares y cabeceras; Content: portadas e imágenes; Community: imagen y cabecera; Marketplace: fotos). Cada noche, los ficheros con más de 24 h que ningún módulo reclama se marcan como borrados y se eliminan del almacenamiento (con su miniatura).
+**Consecuencias:** un módulo nuevo que guarde ids de ficheros **debe** implementar `FileReferences` o sus ficheros se borrarán; está en la guía de desarrollo.
+
+### ADR-057 · Catálogo: nota media en Content, facetas, URL y reindexado <a id="adr-057"></a>
+**Contexto:** ordenar el catálogo por nota exige la nota en `items`, pero las reseñas son de Engagement, que depende de Content (Content no puede leer Engagement sin crear un ciclo).
+**Decisión:**
+- Content publica la API `ItemRatings` y guarda `rating_avg` y `rating_count`; Engagement la llama al crear, editar o borrar reseñas (y al anonimizar). Orden `sort=rating[,desc]`.
+- **Facetas**: `GET /items/facets` cuenta, para los atributos filtrables de opciones (ENUM, MULTI_ENUM, BOOLEAN), los items de cada valor con los mismos filtros que la búsqueda salvo el del propio atributo.
+- Búsqueda, categoría, orden y filtros del catálogo van en la URL.
+- **Reindexado**: Configuration publica `SchemaPublished` y Content recalcula el índice de búsqueda de los items de ese tipo (por lotes de 200).
+- **Descripción por idioma** (`description_i18n`), como el título: la rellenan los proveedores que la traen (TMDB) y se edita en el formulario; la UI muestra la del idioma del usuario.
+**Consecuencias:** la nota copiada puede tardar lo que tarde la transacción de la reseña; es una copia derivada (se puede recalcular con la migración V28).
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

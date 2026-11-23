@@ -592,7 +592,7 @@ export class DashboardEditor {
         id: d.id,
         body: { name: this.shareName().trim(), description: this.shareDescription().trim() || undefined },
       })
-      .then(() => this.snack.open(this.transloco.translate('dashboard.share.done'), undefined, { duration: 3000 }))
+      .then(() => this.snack.open(this.transloco.translate('dashboard.templateSharedPending'), undefined, { duration: 3000 }))
       .catch((e) => this.error(e));
   }
 

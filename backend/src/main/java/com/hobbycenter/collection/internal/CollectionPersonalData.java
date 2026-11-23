@@ -1,0 +1,92 @@
+package com.hobbycenter.collection.internal;
+
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.modulith.events.ApplicationModuleListener;
+import org.springframework.stereotype.Component;
+
+import com.hobbycenter.content.ItemCatalog.ItemSummary;
+import com.hobbycenter.identity.PersonalDataContributor;
+import com.hobbycenter.identity.events.IdentityEvents.UserAnonymized;
+
+/**
+ * Datos personales de Collection: exporta hobbies seguidos, colección, wishlist y
+ * seguimiento (con el título de cada item) y listas con sus items. Al anonimizar una
+ * cuenta se borran: no tienen sentido sin su dueño y pueden revelar gustos personales.
+ */
+@Component
+class CollectionPersonalData implements PersonalDataContributor {
+
+	private final JdbcClient jdbc;
+
+	private final ItemRefs refs;
+
+	CollectionPersonalData(JdbcClient jdbc, ItemRefs refs) {
+		this.jdbc = jdbc;
+		this.refs = refs;
+	}
+
+	@Override
+	public String section() {
+		return "collection";
+	}
+
+	@Override
+	public Object export(UUID userId) {
+		List<Map<String, Object>> items = jdbc.sql("""
+				SELECT item_id, in_collection, in_wishlist, wishlist_priority, tracking_status, progress, quantity,
+				       condition, acquired_at, purchase_price_cents, currency, personal_rating, notes, custom_attributes,
+				       visibility, started_at, finished_at, created_at, updated_at
+				FROM user_items WHERE user_id = :u AND deleted_at IS NULL ORDER BY created_at
+				""").param("u", userId).query().listOfRows();
+		List<Map<String, Object>> lists = jdbc.sql("""
+				SELECT id, hobby_id, name, description, visibility, is_ranked, created_at FROM user_lists
+				WHERE user_id = :u AND deleted_at IS NULL ORDER BY created_at
+				""").param("u", userId).query().listOfRows();
+		List<Map<String, Object>> listItems = jdbc.sql("""
+				SELECT li.list_id, li.item_id, li.position, li.note, li.added_at FROM user_list_items li
+				JOIN user_lists l ON l.id = li.list_id WHERE l.user_id = :u AND l.deleted_at IS NULL ORDER BY li.list_id, li.position
+				""").param("u", userId).query().listOfRows();
+		Set<UUID> ids = new HashSet<>();
+		items.forEach(r -> ids.add((UUID) r.get("item_id")));
+		listItems.forEach(r -> ids.add((UUID) r.get("item_id")));
+		Map<UUID, ItemSummary> titles = refs.summaries(ids);
+		items.forEach(r -> r.put("title", title(titles, r.get("item_id"))));
+		listItems.forEach(r -> r.put("title", title(titles, r.get("item_id"))));
+		for (Map<String, Object> list : lists) {
+			list.put("items", listItems.stream().filter(li -> li.get("list_id").equals(list.get("id"))).map(li -> {
+				Map<String, Object> copy = new LinkedHashMap<>(li);
+				copy.remove("list_id");
+				return copy;
+			}).toList());
+		}
+		Map<String, Object> data = new LinkedHashMap<>();
+		data.put("followedHobbies", jdbc.sql("SELECT hobby_id, followed_at FROM user_hobbies WHERE user_id = :u ORDER BY sort_order")
+			.param("u", userId)
+			.query()
+			.listOfRows());
+		data.put("items", items);
+		data.put("lists", lists);
+		return data;
+	}
+
+	private static String title(Map<UUID, ItemSummary> titles, Object id) {
+		ItemSummary s = titles.get((UUID) id);
+		return s == null ? null : s.title();
+	}
+
+	@ApplicationModuleListener
+	void on(UserAnonymized e) {
+		UUID u = e.userId();
+		jdbc.sql("DELETE FROM user_lists WHERE user_id = :u").param("u", u).update();
+		jdbc.sql("DELETE FROM user_items WHERE user_id = :u").param("u", u).update();
+		jdbc.sql("DELETE FROM user_hobbies WHERE user_id = :u").param("u", u).update();
+	}
+
+}

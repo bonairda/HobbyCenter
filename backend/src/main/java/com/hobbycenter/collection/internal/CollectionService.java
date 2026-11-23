@@ -385,6 +385,16 @@ class CollectionService {
 		Object percent = s.progress().get("percent");
 		check(percent == null || (percent instanceof Number p && p.doubleValue() >= 0 && p.doubleValue() <= 100),
 				"progress.percent: 0-100");
+		// Datos propios: hasta 20 pares nombre-valor de texto, número o sí/no
+		Map<String, Object> custom = s.customAttributes() == null ? Map.of() : s.customAttributes();
+		check(custom.size() <= 20, "customAttributes: maximum 20 entries");
+		for (Map.Entry<String, Object> e : custom.entrySet()) {
+			check(e.getKey() != null && !e.getKey().isBlank() && e.getKey().length() <= 50,
+					"customAttributes: names of 1-50 characters");
+			Object v = e.getValue();
+			check(v == null || v instanceof Number || v instanceof Boolean || (v instanceof String str && str.length() <= 500),
+					"customAttributes: values must be text (500 characters), numbers or booleans");
+		}
 	}
 
 	private static void check(boolean condition, String message) {
@@ -449,12 +459,12 @@ class CollectionService {
 				u.getQuantity(), u.getCondition() == null ? null : u.getCondition().name(), u.getAcquiredAt(),
 				u.getPurchasePriceCents(), u.getCurrency(), toInt(u.getPersonalRating()), u.getNotes(),
 				u.getVisibility() == null ? null : u.getVisibility().name(), u.getStartedAt(), u.getFinishedAt(),
-				u.getUpdatedAt(), u.getVersion());
+				u.getUpdatedAt(), u.getVersion(), u.getCustomAttributes());
 	}
 
 	private UserItemView emptyView(ItemSummary item) {
 		return new UserItemView(item.id(), false, refs.ref(item), false, false, null, null, new HashMap<>(), 1, null,
-				null, null, null, null, null, null, null, null, null, 0);
+				null, null, null, null, null, null, null, null, null, 0, new HashMap<>());
 	}
 
 	private static Integer toInt(Short value) {

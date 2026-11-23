@@ -228,7 +228,7 @@ class ProvidersFlowTests {
 					 "poster_path":"/mx.jpg","backdrop_path":null,"original_language":"en",
 					 "translations":{"translations":[{"iso_639_1":"es","iso_3166_1":"MX","data":{"title":"Matrix (MX)"}},
 					                                 {"iso_639_1":"es","iso_3166_1":"ES","data":{"title":"Matrix"}},
-					                                 {"iso_639_1":"en","iso_3166_1":"US","data":{"title":""}}]}}
+					                                 {"iso_639_1":"en","iso_3166_1":"US","data":{"title":"","overview":"Neo learns the truth."}}]}}
 					""");
 		}
 		else {
@@ -417,6 +417,11 @@ class ProvidersFlowTests {
 			.param("id", java.util.UUID.fromString(movie))
 			.query(String.class)
 			.single()).isEqualTo("Matrix");
+		// Sinopsis por idioma: la pedida (español) y la de la traducción inglesa
+		assertThat(send(ana, "GET", "/api/v1/items/" + movie, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.descriptionI18n.es").isEqualTo("Neo...");
+			assertThat(json).extractingPath("$.descriptionI18n.en").isEqualTo("Neo learns the truth.");
+		});
 
 		// Pokémon TCG y YGOPRODeck: mismo tipo CARD, sin credenciales
 		for (String code : List.of("POKEMONTCG", "YGOPRODECK")) {

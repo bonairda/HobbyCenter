@@ -43,7 +43,8 @@ final class CollectionDtos {
 			@Schema(requiredMode = REQUIRED) Map<String, Object> progress, @Schema(requiredMode = REQUIRED) int quantity,
 			String condition, LocalDate acquiredAt, Long purchasePriceCents, String currency, Integer personalRating,
 			String notes, String visibility, LocalDate startedAt, LocalDate finishedAt, Instant updatedAt,
-			@Schema(requiredMode = REQUIRED) int version) {
+			@Schema(requiredMode = REQUIRED) int version,
+			@Schema(requiredMode = REQUIRED, description = "Datos propios: pares nombre-valor") Map<String, Object> customAttributes) {
 	}
 
 	/** Lo que se muestra de la colección o wishlist de otra persona (sin precios ni notas). */

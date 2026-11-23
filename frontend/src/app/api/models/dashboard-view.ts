@@ -14,6 +14,9 @@ export interface DashboardView {
   ownerUsername: string;
   theme?: string;
   themeAccent?: string;
+  themeTokens: {
+[key: string]: any;
+};
   updatedAt?: string;
   version: number;
   visibility: string;

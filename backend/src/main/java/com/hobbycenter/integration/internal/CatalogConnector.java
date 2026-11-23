@@ -49,13 +49,20 @@ interface CatalogConnector {
 	 */
 	record ExternalRecord(String externalId, String url, Instant updatedAt, String typeCode, String parentExternalId,
 			String title, String description, LocalDate releaseDate, Map<String, Object> attributes, String coverUrl,
-			List<String> screenshotUrls, Map<String, String> titleI18n) {
+			List<String> screenshotUrls, Map<String, String> titleI18n, Map<String, String> descriptionI18n) {
+
+		ExternalRecord(String externalId, String url, Instant updatedAt, String typeCode, String parentExternalId,
+				String title, String description, LocalDate releaseDate, Map<String, Object> attributes, String coverUrl,
+				List<String> screenshotUrls, Map<String, String> titleI18n) {
+			this(externalId, url, updatedAt, typeCode, parentExternalId, title, description, releaseDate, attributes,
+					coverUrl, screenshotUrls, titleI18n, null);
+		}
 
 		ExternalRecord(String externalId, String url, Instant updatedAt, String typeCode, String parentExternalId,
 				String title, String description, LocalDate releaseDate, Map<String, Object> attributes, String coverUrl,
 				List<String> screenshotUrls) {
 			this(externalId, url, updatedAt, typeCode, parentExternalId, title, description, releaseDate, attributes,
-					coverUrl, screenshotUrls, null);
+					coverUrl, screenshotUrls, null, null);
 		}
 
 	}

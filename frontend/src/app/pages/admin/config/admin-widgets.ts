@@ -27,9 +27,15 @@ import { problemKey } from '../../../core/errors/problem';
 import { I18nInput } from '../../../shared/i18n-input';
 import { Dialogs } from '../../../shared/dialogs';
 
-/** Tema en edición: el acento se edita aparte de los tokens. */
+/** Tema en edición: cada token se edita con su control y se juntan al guardar. */
 interface EditTheme extends AdminThemeView {
   accent: string;
+  /** Superficie propia de los widgets (claro y oscuro). */
+  useSurface: boolean;
+  surface: string;
+  surfaceDark: string;
+  radius: number | null;
+  filled: boolean;
   isNew?: boolean;
 }
 
@@ -112,6 +118,19 @@ interface EditTheme extends AdminThemeView {
                 <input type="color" [(ngModel)]="th.accent" [disabled]="!canWrite || th.code === 'DEFAULT'" />
                 {{ th.code === 'DEFAULT' ? t('admin.widgets.hobbyColor') : th.accent }}
               </label>
+              @if (th.code !== 'DEFAULT') {
+                <label class="color">
+                  <input type="checkbox" [(ngModel)]="th.useSurface" [disabled]="!canWrite" />
+                  <input type="color" [(ngModel)]="th.surface" [disabled]="!canWrite || !th.useSurface" />
+                  <input type="color" [(ngModel)]="th.surfaceDark" [disabled]="!canWrite || !th.useSurface" />
+                  {{ t('admin.widgets.surface') }}
+                </label>
+                <mat-form-field subscriptSizing="dynamic" class="small">
+                  <mat-label>{{ t('admin.widgets.radius') }}</mat-label>
+                  <input matInput type="number" min="0" max="28" [(ngModel)]="th.radius" [disabled]="!canWrite" />
+                </mat-form-field>
+                <mat-slide-toggle [(ngModel)]="th.filled" [disabled]="!canWrite">{{ t('admin.widgets.filledHeader') }}</mat-slide-toggle>
+              }
               <mat-form-field subscriptSizing="dynamic">
                 <mat-label>{{ t('admin.widgets.feature') }}</mat-label>
                 <input matInput [(ngModel)]="th.requiredFeature" [disabled]="!canWrite" />
@@ -141,6 +160,12 @@ interface EditTheme extends AdminThemeView {
                   · {{ tp.widgets.join(', ') }}
                 </small>
               </div>
+              @if (tp.pendingReview) {
+                <span class="pending">{{ t('admin.widgets.pendingReview') }}</span>
+                @if (canWrite) {
+                  <button mat-flat-button (click)="setPublic(tp, true)">{{ t('admin.widgets.approve') }}</button>
+                }
+              }
               <mat-slide-toggle [checked]="tp.isPublic" (change)="setPublic(tp, $event.checked)" [disabled]="!canWrite">
                 {{ t('admin.widgets.public') }}
               </mat-slide-toggle>
@@ -158,6 +183,13 @@ interface EditTheme extends AdminThemeView {
     </ng-container>
   `,
   styles: `
+    .pending {
+      padding: 2px 8px;
+      border-radius: 8px;
+      background: var(--mat-sys-tertiary-container);
+      color: var(--mat-sys-on-tertiary-container);
+      font: var(--mat-sys-label-medium);
+    }
     .muted {
       color: var(--mat-sys-on-surface-variant);
     }
@@ -218,7 +250,19 @@ export class AdminWidgets implements OnInit {
   private loadThemes(): void {
     this.api
       .invoke(listAdminThemes)
-      .then((ts) => this.themes.set(ts.map((x) => ({ ...x, accent: String(x.tokens['accent'] ?? '#6750a4') }))));
+      .then((ts) =>
+        this.themes.set(
+          ts.map((x) => ({
+            ...x,
+            accent: String(x.tokens['accent'] ?? '#6750a4'),
+            useSurface: x.tokens['surface'] != null,
+            surface: String(x.tokens['surface'] ?? '#fffbfe'),
+            surfaceDark: String(x.tokens['surfaceDark'] ?? '#1d1b20'),
+            radius: x.tokens['radius'] != null ? Number(x.tokens['radius']) : null,
+            filled: x.tokens['header'] === 'filled',
+          })),
+        ),
+      );
   }
 
   protected saveWidget(w: AdminWidgetView): void {
@@ -242,7 +286,19 @@ export class AdminWidgets implements OnInit {
   protected newTheme(): void {
     this.themes.update((ts) => [
       ...ts,
-      { code: '', name: { es: '' }, tokens: {}, active: true, accent: '#6750a4', isNew: true },
+      {
+        code: '',
+        name: { es: '' },
+        tokens: {},
+        active: true,
+        accent: '#6750a4',
+        useSurface: false,
+        surface: '#fffbfe',
+        surfaceDark: '#1d1b20',
+        radius: null,
+        filled: false,
+        isNew: true,
+      },
     ]);
   }
 
@@ -250,7 +306,7 @@ export class AdminWidgets implements OnInit {
     const body = {
       code: th.code.trim().toUpperCase(),
       name: th.name,
-      tokens: th.code === 'DEFAULT' ? {} : { accent: th.accent },
+      tokens: th.code === 'DEFAULT' ? {} : this.tokens(th),
       requiredFeature: th.requiredFeature || undefined,
       active: th.active,
     };
@@ -286,5 +342,17 @@ export class AdminWidgets implements OnInit {
 
   private error(e: unknown): void {
     this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 });
+  }
+
+  /** Tokens del tema a partir de los controles del editor. */
+  private tokens(th: EditTheme): Record<string, unknown> {
+    const tokens: Record<string, unknown> = { accent: th.accent };
+    if (th.useSurface) {
+      tokens['surface'] = th.surface;
+      tokens['surfaceDark'] = th.surfaceDark;
+    }
+    if (th.radius != null && String(th.radius) !== '') tokens['radius'] = Math.max(0, Math.min(28, Math.round(Number(th.radius))));
+    if (th.filled) tokens['header'] = 'filled';
+    return tokens;
   }
 }

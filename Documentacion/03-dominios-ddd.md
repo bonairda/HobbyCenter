@@ -202,6 +202,24 @@ Conectores con catálogos externos. Cada conector mapea datos externos a `Item` 
 - **Invariantes:** un id externo apunta a un solo item por integración; solo se activa con las credenciales que pide su conector (ninguna en AniList, Scryfall, Pokémon TCG, YGOPRODeck y Open Library); un único job `FULL`/`INCREMENTAL` en marcha por integración; un item importado que se borró no se recrea en la sincronización incremental.
 - **Depende de:** Content (`ItemImporter`), Configuration (`HobbyCatalog`: tipos y opciones del schema), Files (`ImageStore`), Entitlements (`content.propose`, `content.max_proposals_per_day`). No expone API a otros módulos.
 
+## Cambios de la deuda técnica (tras la Fase 15) <a id="deuda-tecnica"></a>
+
+Resumen por módulo de lo que se añadió al cerrar la deuda pendiente (detalle en la [bitácora](09-bitacora-fases.md) y en ADR-054 a ADR-057):
+
+- **Shared**: `shared.cluster` con `ClusterLock` (tareas en una sola instancia), `RateLimiter` (límites en base de datos) y `ClusterEvents` (avisos entre instancias por LISTEN/NOTIFY) ([ADR-054](08-registro-decisiones.md#adr-054)).
+- **Identity**: API `UserModeration` (suspender desde un reporte) y `UserContacts.accountContact` (avisar a una cuenta suspendida); textos editables de los emails de cuenta (`AccountEmailTemplates`, propios de Identity porque Notification depende de Identity); `FileReferences` de avatares y cabeceras; el perfil público lleva el id (para reportarlo).
+- **Configuration**: evento `SchemaPublished`; los temas admiten `surface`, `surfaceDark`, `radius` y `header` además de `accent` (valores cerrados).
+- **Content**: `ItemCatalog.proposer` y `ItemCatalog.hide` (moderación), API `ItemRatings` (nota media que mantiene Engagement), facetas, orden por nota, reindexado al publicar un schema, descripción por idioma y `FileReferences` de portadas e imágenes ([ADR-057](08-registro-decisiones.md#adr-057)).
+- **Collection**: exportación y borrado RGPD de colección, wishlist, seguimiento, listas y hobbies seguidos; `ListCatalog.owner` y `ListCatalog.hide`; `CollectionTransfers`; atributos propios (hasta 20 pares) visibles en la API.
+- **Dashboard**: exportación y borrado RGPD de dashboards (las plantillas compartidas quedan sin autor); las plantillas que comparte un usuario esperan revisión (`reviewed_at`).
+- **Moderation**: avisar o suspender al autor y ocultar items y listas al resolver ([ADR-055](08-registro-decisiones.md#adr-055)); evento `UserWarned`.
+- **Notification**: avisos obligatorios `MODERATION_WARNING` y `ACCOUNT_SUSPENDED` y aviso `REVIEW_REPLY`; contador SSE y cachés entre instancias.
+- **Engagement**: votos «útil» y respuestas en reseñas (orden por útiles, aviso al autor, exportación y borrado RGPD).
+- **Community**: búsqueda de texto completo (columnas `tsvector` generadas con índice GIN); `FileReferences`.
+- **News**: peticiones condicionales (ETag / Last-Modified), filtro por idioma, relación manual con items y resolución DNS que impide conectar a direcciones internas durante la descarga (`PublicOnlyResolverProvider`).
+- **Files**: cuota del plan, 60 subidas por hora, miniaturas y borrado de ficheros huérfanos ([ADR-056](08-registro-decisiones.md#adr-056)).
+- **Integration**: IGDB importa PEGI, web oficial y plataformas (tipo `PLATFORM`, ids `platform:N`); TMDB, sinopsis en español e inglés; programador y jobs interrumpidos válidos con varias instancias.
+
 ## Transversales
 
 | Módulo | Responsabilidad |

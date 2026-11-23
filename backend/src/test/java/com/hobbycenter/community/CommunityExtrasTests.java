@@ -68,7 +68,7 @@ class CommunityExtrasTests {
 			.isEqualTo("/api/v1/files/" + avatar);
 		assertThat(send(null, "GET", "/api/v1/communities?q=pixel", null)).bodyJson()
 			.extractingPath("$.content[0].avatarUrl")
-			.isEqualTo("/api/v1/files/" + avatar);
+			.isEqualTo("/api/v1/files/" + avatar + "?size=thumb");
 
 		// Cabecera: imagen BANNER propia (una AVATAR no vale); se puede quitar sin tocar el avatar
 		String banner = JsonPath.read(body(mvc.post()

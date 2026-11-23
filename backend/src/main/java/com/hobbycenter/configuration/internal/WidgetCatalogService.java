@@ -141,13 +141,33 @@ class WidgetCatalogService implements WidgetCatalog {
 	}
 
 
-	/** Solo colores #rrggbb: los tokens acaban en CSS. */
+	/** Tokens de tema admitidos (acaban en CSS, así que solo valores cerrados). */
+	static final java.util.Set<String> COLOR_TOKENS = java.util.Set.of("accent", "surface", "surfaceDark");
+
+	/**
+	 * {@code accent}, {@code surface} (fondo de los widgets en tema claro) y {@code surfaceDark}
+	 * (en oscuro): colores #rrggbb; {@code radius}: esquinas de 0 a 28 px; {@code header}:
+	 * {@code border} (línea de color) o {@code filled} (cabecera de color).
+	 */
 	private static void validateTokens(Map<String, Object> tokens) {
 		if (tokens == null) {
 			return;
 		}
-		tokens.forEach((key, value) -> check(key.matches("[a-zA-Z]{1,30}") && value instanceof String s
-				&& COLOR.matcher(s).matches(), "tokens." + key + ": colour #rrggbb"));
+		tokens.forEach((key, value) -> {
+			if (COLOR_TOKENS.contains(key)) {
+				check(value instanceof String s && COLOR.matcher(s).matches(), "tokens." + key + ": colour #rrggbb");
+			}
+			else if (key.equals("radius")) {
+				check(value instanceof Number n && n.intValue() >= 0 && n.intValue() <= 28 && n.doubleValue() == n.intValue(),
+						"tokens.radius: 0-28");
+			}
+			else if (key.equals("header")) {
+				check("border".equals(value) || "filled".equals(value), "tokens.header: border or filled");
+			}
+			else {
+				check(false, "tokens." + key + ": unknown token (accent, surface, surfaceDark, radius, header)");
+			}
+		});
 	}
 
 	private static void check(boolean condition, String message) {

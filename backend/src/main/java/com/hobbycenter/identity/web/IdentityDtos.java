@@ -138,7 +138,7 @@ final class IdentityDtos {
 	 * {@code restricted} es true y solo se devuelven el nombre y la relación.
 	 * @param supporter muestra la insignia de apoyo (feature {@code profile.supporter_badge})
 	 */
-	record PublicProfileView(@Schema(requiredMode = REQUIRED) String username, String displayName,
+	record PublicProfileView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String username, String displayName,
 			UUID avatarFileId, String bio, String location, @Schema(requiredMode = REQUIRED) boolean restricted,
 			Instant memberSince, Long followers, Long following, Long friends,
 			@Schema(requiredMode = REQUIRED) RelationView relation, @Schema(requiredMode = REQUIRED) boolean supporter) {
@@ -148,11 +148,11 @@ final class IdentityDtos {
 			Profile p = a.profile();
 			RelationView r = RelationView.of(relation);
 			if (visible) {
-				return new PublicProfileView(a.user().getUsername(), p.getDisplayName(), p.getAvatarFileId(), p.getBio(),
+				return new PublicProfileView(a.user().getId(), a.user().getUsername(), p.getDisplayName(), p.getAvatarFileId(), p.getBio(),
 						p.getLocation(), false, a.user().getCreatedAt(), counts.followers(), counts.following(),
 						counts.friends(), r, supporter);
 			}
-			return new PublicProfileView(a.user().getUsername(), p.getDisplayName(), null, null, null, true, null, null,
+			return new PublicProfileView(a.user().getId(), a.user().getUsername(), p.getDisplayName(), null, null, null, true, null, null,
 					null, null, r, supporter);
 		}
 

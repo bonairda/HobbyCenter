@@ -15,6 +15,12 @@ public interface UserContacts {
 
 	Map<UUID, Contact> contacts(Collection<UUID> userIds);
 
+	/**
+	 * Contacto también de cuentas suspendidas (no borradas), para avisarles de la propia
+	 * suspensión. El resto de envíos usa {@link #contact(UUID)}, que solo da cuentas activas.
+	 */
+	Optional<Contact> accountContact(UUID userId);
+
 	record Contact(UUID id, String email, String username, String displayName, String language) {
 	}
 

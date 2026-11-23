@@ -59,6 +59,14 @@ class IntegrationFlowTests {
 		igdb = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
 		igdb.createContext("/token", IntegrationFlowTests::token);
 		igdb.createContext("/v4/games", IntegrationFlowTests::games);
+		igdb.createContext("/v4/platforms", ex -> {
+			String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+			reply(ex, 200, body.startsWith("search")
+					? "[{\"id\":48,\"name\":\"PlayStation 4\",\"platform_logo\":{\"image_id\":\"pl6f\"}}]"
+					: "[{\"id\":48,\"name\":\"PlayStation 4\",\"summary\":\"Consola de Sony.\",\"generation\":8,"
+							+ "\"category\":1,\"platform_family\":{\"name\":\"PlayStation\"},\"platform_logo\":{\"image_id\":\"pl6f\"},"
+							+ "\"updated_at\":1700000000}]");
+		});
 		igdb.createContext("/img/", ex -> reply(ex, 200, png, "image/png"));
 		igdb.start();
 	}
@@ -97,6 +105,8 @@ class IntegrationFlowTests {
 			 "first_release_date":1431993600,"updated_at":1700000000,"cover":{"id":1,"image_id":"co1wyy"},
 			 "screenshots":[{"id":2,"image_id":"sc1"},{"id":3,"image_id":"sc2"}],"platforms":[6,48,999],"genres":[12,31],
 			 "game_modes":[1],"total_rating":92.6,
+			 "age_ratings":[{"id":1,"category":1,"rating":11},{"id":2,"category":2,"rating":5}],
+			 "websites":[{"id":1,"category":1,"url":"https://thewitcher.com"}],
 			 "involved_companies":[{"id":9,"developer":true,"publisher":false,"company":{"id":1,"name":"CD Projekt RED"}},
 			                       {"id":10,"developer":false,"publisher":true,"company":{"id":2,"name":"CD Projekt"}}]}""";
 
@@ -255,6 +265,8 @@ class IntegrationFlowTests {
 			assertThat(json).extractingPath("$.attributes.developer").isEqualTo("CD Projekt RED");
 			assertThat(json).extractingPath("$.attributes.publisher").isEqualTo("CD Projekt");
 			assertThat(json).extractingPath("$.attributes.rating").isEqualTo(93);
+			assertThat(json).extractingPath("$.attributes.pegi").isEqualTo("PEGI_18");
+			assertThat(json).extractingPath("$.attributes.website").isEqualTo("https://thewitcher.com");
 			assertThat(json).extractingPath("$.coverUrl").isNotNull();
 			assertThat(json).extractingPath("$.images").asArray().hasSize(2);
 		});
@@ -264,6 +276,22 @@ class IntegrationFlowTests {
 			.extractingPath("$.created")
 			.isEqualTo(false);
 		assertThat(send(ana, "POST", "/api/v1/items/import/IGDB/424242", null)).hasStatus(HttpStatus.NOT_FOUND);
+
+		// Plataformas: aparecen en la búsqueda con id «platform:N» y se importan como tipo PLATFORM
+		assertThat(send(ana, "GET", "/api/v1/integrations/IGDB/search?q=playstation", null)).bodyJson()
+			.extractingPath("$[*].externalId")
+			.asArray()
+			.contains("platform:48");
+		MvcTestResult platform = send(ana, "POST", "/api/v1/items/import/IGDB/platform:48", null);
+		assertThat(platform).hasStatus(HttpStatus.CREATED);
+		String platformId = JsonPath.read(AuthTestSupport.contentOf(platform.getResponse()), "$.itemId");
+		assertThat(send(ana, "GET", "/api/v1/items/" + platformId, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.contentType").isEqualTo("PLATFORM");
+			assertThat(json).extractingPath("$.title").isEqualTo("PlayStation 4");
+			assertThat(json).extractingPath("$.attributes.manufacturer").isEqualTo("Sony");
+			assertThat(json).extractingPath("$.attributes.platformType").isEqualTo("CONSOLE");
+			assertThat(json).extractingPath("$.attributes.generation").isEqualTo(8);
+		});
 
 		// Y se puede seguir en la biblioteca con los estados de Gaming
 		assertThat(send(ana, "PUT", "/api/v1/me/items/" + witcherId, "{\"inCollection\":true,\"trackingStatus\":\"PLAYING\"}"))
@@ -289,7 +317,7 @@ class IntegrationFlowTests {
 		assertThat(JsonPath.<String>read(incremental, "$[0].status")).isEqualTo("SUCCEEDED");
 		assertThat(send(admin, "GET", "/api/v1/admin/integrations", null)).bodyJson().satisfies(json -> {
 			assertThat(json).extractingPath("$[?(@.code == 'IGDB')].lastSyncAt").asArray().doesNotContainNull().hasSize(1);
-			assertThat(json).extractingPath("$[?(@.code == 'IGDB')].references").asArray().containsExactly(3);
+			assertThat(json).extractingPath("$[?(@.code == 'IGDB')].references").asArray().containsExactly(4);
 		});
 		// El token de Twitch se reutiliza entre peticiones
 		assertThat(tokenRequests.get()).isLessThanOrEqualTo(4);

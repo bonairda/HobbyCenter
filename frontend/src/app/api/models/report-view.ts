@@ -9,6 +9,7 @@ export interface ReportView {
   reporter?: string;
   resolution?: string;
   status: string;
+  targetAuthor?: string;
   targetHobby?: string;
   targetId: string;
   targetLabel?: string;

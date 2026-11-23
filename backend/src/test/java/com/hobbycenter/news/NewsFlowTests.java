@@ -38,6 +38,9 @@ class NewsFlowTests {
 
 	static HttpServer feeds;
 
+	/** Respuestas completas (200) del feed con ETag; las 304 no cuentan. */
+	static final java.util.concurrent.atomic.AtomicInteger etagHits = new java.util.concurrent.atomic.AtomicInteger();
+
 	/** Título único del item para que la relación no dependa de otros tests. */
 	static final String GAME = "Zorblax Odyssey " + Long.toString(System.nanoTime(), 36);
 
@@ -61,6 +64,20 @@ class NewsFlowTests {
 		});
 		feeds.createContext("/broken", ex -> reply(ex, 500, "boom", "text/plain"));
 		feeds.createContext("/html", ex -> reply(ex, 200, "<html><body>hola</body></html>", "text/html"));
+		feeds.createContext("/etag", ex -> {
+			if ("\"v1\"".equals(ex.getRequestHeaders().getFirst("If-None-Match"))) {
+				reply(ex, 304, "", "application/rss+xml");
+				return;
+			}
+			etagHits.incrementAndGet();
+			ex.getResponseHeaders().add("ETag", "\"v1\"");
+			reply(ex, 200, """
+					<?xml version="1.0"?><rss version="2.0"><channel><title>Etag</title>
+					<item><title>Retro news one</title><link>https://etag.example/one</link><guid>e1</guid></item>
+					<item><title>Retro news two</title><link>https://etag.example/two</link><guid>e2</guid></item>
+					</channel></rss>
+					""", "application/rss+xml");
+		});
 		feeds.start();
 	}
 
@@ -241,6 +258,47 @@ class NewsFlowTests {
 		assertThat(send(admin, "DELETE", "/api/v1/admin/news-sources/" + atomId, null)).hasStatus(HttpStatus.NO_CONTENT);
 		assertThat(JsonPath.<List<String>>read(body(send(null, "GET", "/api/v1/news?hobby=gaming&size=50", null)),
 				"$.content[*].title")).doesNotContain("Entrevista indie");
+	}
+
+	@Test
+	void conditionalRequestsLanguageFilterAndManualLinks() {
+		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
+		LoggedIn admin = auth.admin(jdbc);
+		String id = JsonPath.read(body(send(admin, "POST", "/api/v1/admin/news-sources",
+				"{\"name\":\"Retro EN\",\"url\":\"%s/etag\",\"hobby\":\"gaming\",\"language\":\"en\"}".formatted(base()))),
+				"$.id");
+
+		// La segunda descarga envía el ETag y el feed responde 304: no se descarga ni se procesa
+		assertThat(send(admin, "POST", "/api/v1/admin/news-sources/" + id + "/fetch", null)).bodyJson()
+			.extractingPath("$.read")
+			.isEqualTo(2);
+		assertThat(send(admin, "POST", "/api/v1/admin/news-sources/" + id + "/fetch", null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.read").isEqualTo(0);
+			assertThat(json).extractingPath("$.error").isNull();
+		});
+		assertThat(etagHits.get()).isEqualTo(1);
+
+		// Filtro por idioma
+		String english = body(send(null, "GET", "/api/v1/news?hobby=gaming&language=en&size=50", null));
+		assertThat(JsonPath.<List<String>>read(english, "$.content[*].language")).isNotEmpty().allMatch("en"::equals);
+		assertThat(JsonPath.<List<String>>read(english, "$.content[*].title")).contains("Retro news one");
+		assertThat(send(null, "GET", "/api/v1/news?language=xx", null)).hasStatus(HttpStatus.BAD_REQUEST);
+
+		// Relación manual con un item del hobby (y quitarla)
+		UUID item = gameItem();
+		String news = JsonPath.<List<String>>read(english, "$.content[?(@.title == 'Retro news one')].id").getFirst();
+		assertThat(send(admin, "PUT", "/api/v1/admin/news/" + news + "/items/" + item, null)).hasStatus(HttpStatus.NO_CONTENT);
+		assertThat(send(null, "GET", "/api/v1/news?item=" + item, null)).bodyJson()
+			.extractingPath("$.content[*].title")
+			.asArray()
+			.contains("Retro news one");
+		assertThat(send(admin, "DELETE", "/api/v1/admin/news/" + news + "/items/" + item, null)).hasStatus(HttpStatus.NO_CONTENT);
+		assertThat(send(null, "GET", "/api/v1/news?item=" + item, null)).bodyJson()
+			.extractingPath("$.content[*].title")
+			.asArray()
+			.doesNotContain("Retro news one");
+		assertThat(send(admin, "PUT", "/api/v1/admin/news/" + news + "/items/" + UUID.randomUUID(), null))
+			.hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
 	}
 
 	/** Juego publicado de Videojuegos cuyo título aparece en una noticia. */

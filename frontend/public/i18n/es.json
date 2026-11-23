@@ -187,7 +187,10 @@
     "unauthenticated": "Tienes que entrar para hacer esto.",
     "unknown-feature": "Función desconocida.",
     "unknown-role": "Rol desconocido.",
-    "unsupported-purpose": "Ese tipo de fichero no se admite aquí."
+    "unsupported-purpose": "Ese tipo de fichero no se admite aquí.",
+    "author-unknown": "No se conoce al autor de este contenido.",
+    "own-review": "No puedes votar tu propia reseña.",
+    "item-not-in-hobby": "El item tiene que estar publicado en el hobby de la noticia."
   },
   "auth": {
     "fields": {
@@ -326,7 +329,10 @@
         "MARKETPLACE_OFFER_ACCEPTED": "Ofertas aceptadas",
         "MARKETPLACE_OFFER_REJECTED": "Ofertas rechazadas",
         "MARKETPLACE_TRANSACTION": "Cambios en transacciones",
-        "MARKETPLACE_MESSAGE": "Mensajes del mercado"
+        "MARKETPLACE_MESSAGE": "Mensajes del mercado",
+        "MODERATION_WARNING": "Avisos de moderación",
+        "ACCOUNT_SUSPENDED": "Suspensión de la cuenta",
+        "REVIEW_REPLY": "Respuestas a mis reseñas"
       },
       "tableCaption": "Avisos por tipo y canal",
       "channel": {
@@ -550,7 +556,17 @@
         "IN_REVIEW": "En revisión"
       },
       "resolveAndRemove": "Resolver y borrar",
-      "removeConfirm": "¿Borrar el contenido reportado? No se puede deshacer desde aquí."
+      "removeConfirm": "¿Borrar el contenido reportado? No se puede deshacer desde aquí.",
+      "author": "autor:",
+      "warnAuthor": "Avisar al autor (con la nota)",
+      "suspendAuthor": "Suspender su cuenta",
+      "noAuthor": "Autor desconocido (no se le puede avisar)",
+      "resolveAndHide": {
+        "ITEM": "Resolver y retirar del catálogo",
+        "LIST": "Resolver y hacer privada"
+      },
+      "hideConfirm": "¿Ocultar el contenido reportado? Se puede volver a publicar más tarde.",
+      "suspendConfirm": "¿Suspender la cuenta de @{{user}}? Se cerrarán sus sesiones; se reactiva en Usuarios."
     },
     "widgets": {
       "title": "Widgets y temas",
@@ -572,7 +588,12 @@
       "system": "Sistema",
       "public": "Pública",
       "noTemplates": "No hay plantillas.",
-      "deleteTemplateConfirm": "¿Borrar la plantilla «{{name}}»?"
+      "deleteTemplateConfirm": "¿Borrar la plantilla «{{name}}»?",
+      "surface": "Fondo de los widgets (claro / oscuro)",
+      "radius": "Esquinas (px)",
+      "filledHeader": "Cabecera de color",
+      "pendingReview": "Pendiente de revisión",
+      "approve": "Aprobar"
     },
     "integrations": {
       "title": "Integraciones",
@@ -636,7 +657,16 @@
       "templatesLead": "Asunto y texto de los emails y avisos push. Marcadores: {actor}, {title}, {reason} y, en el resumen, {count}.",
       "subject": "Asunto / título",
       "body": "Texto",
-      "digest": "Resumen por email"
+      "digest": "Resumen por email",
+      "accountEmails": "Emails de cuenta",
+      "accountEmailsLead": "Textos de los emails de verificación y de recuperación de contraseña. Marcador {username}: el nombre de usuario. El enlace se añade solo, debajo del texto inicial.",
+      "accountEmail": {
+        "VERIFY_EMAIL": "Verificación de email",
+        "PASSWORD_RESET": "Recuperación de contraseña"
+      },
+      "intro": "Texto inicial",
+      "button": "Botón",
+      "outro": "Texto final"
     },
     "news": {
       "title": "Fuentes de noticias",
@@ -843,7 +873,8 @@
     "sortNewest": "Más recientes",
     "sortAdded": "Añadidos recientemente",
     "empty": "No hay items que coincidan.",
-    "more": "Cargar más"
+    "more": "Cargar más",
+    "sortRating": "Mejor valorados"
   },
   "item": {
     "backToCatalog": "Catálogo",
@@ -876,7 +907,8 @@
     "publishNow": "Publicar directamente (sin revisión)",
     "create": "Crear y publicar",
     "submit": "Enviar a revisión",
-    "submitted": "Propuesta enviada al equipo de moderación."
+    "submitted": "Propuesta enviada al equipo de moderación.",
+    "localizedDescription": "Descripción traducida (opcional)"
   },
   "relations": {
     "OUTGOING": {
@@ -894,6 +926,14 @@
       "VARIANT_OF": "Variante",
       "CONTAINS": "Incluido en",
       "ADAPTATION_OF": "Adaptación"
+    },
+    "editor": {
+      "title": "Editar relaciones",
+      "type": "Relación",
+      "target": "Item relacionado",
+      "add": "Añadir",
+      "remove": "Quitar relación",
+      "removeConfirm": "¿Quitar la relación con «{{title}}»?"
     }
   },
   "moderation": {
@@ -950,7 +990,13 @@
     "acquiredAt": "Fecha de compra",
     "rating": "Mi puntuación",
     "notes": "Notas",
-    "private": "Ocultar este item en mi perfil público"
+    "private": "Ocultar este item en mi perfil público",
+    "startedAt": "Empezado",
+    "finishedAt": "Terminado",
+    "custom": "Datos propios",
+    "customName": "Nombre",
+    "customValue": "Valor",
+    "customAdd": "Añadir dato"
   },
   "shelf": {
     "collection": {
@@ -1103,7 +1149,8 @@
       "noNews": "Sin noticias de tus hobbies todavía.",
       "moreNews": "Más noticias",
       "noAchievements": "Aún no hay logros."
-    }
+    },
+    "templateSharedPending": "Plantilla enviada: se publicará cuando la revise administración."
   },
   "externalImport": {
     "title": "¿No lo encuentras? Búscalo en {{provider}}",
@@ -1204,7 +1251,10 @@
       "MARKETPLACE_OFFER_ACCEPTED": "{{actor}} ha aceptado la oferta por «{{title}}»",
       "MARKETPLACE_OFFER_REJECTED": "{{actor}} ha rechazado la oferta por «{{title}}»",
       "MARKETPLACE_TRANSACTION": "{{actor}}: «{{title}}» ahora está {{status}}",
-      "MARKETPLACE_MESSAGE": "{{actor}} te ha escrito sobre «{{title}}»"
+      "MARKETPLACE_MESSAGE": "{{actor}} te ha escrito sobre «{{title}}»",
+      "MODERATION_WARNING": "Aviso de moderación sobre tu contenido: {{reason}}",
+      "ACCOUNT_SUSPENDED": "Tu cuenta se ha suspendido: {{reason}}",
+      "REVIEW_REPLY": "{{actor}} ha respondido a tu reseña de «{{title}}»"
     }
   },
   "unsubscribe": {
@@ -1318,7 +1368,11 @@
     "hide": "Ocultar noticia",
     "hideConfirm": "¿Ocultar esta noticia para todos? No volverá a importarse.",
     "related": "Noticias",
-    "more": "Ver todas las noticias"
+    "more": "Ver todas las noticias",
+    "link": "Relacionar con un item",
+    "unlink": "Quitar relación",
+    "language": "Idioma",
+    "allLanguages": "Todas"
   },
   "reviews": {
     "title": "Reseñas",
@@ -1337,7 +1391,15 @@
     "none": "Aún no hay reseñas. ¡Sé el primero!",
     "edited": "editada",
     "showSpoilers": "Mostrar (contiene spoilers)",
-    "ratingOf": "Nota {{rating}} de 10"
+    "ratingOf": "Nota {{rating}} de 10",
+    "helpful": "Útil ({{count}})",
+    "helpfulCount": "{{count}} la encuentran útil",
+    "replies": "Respuestas ({{count}})",
+    "writeReply": "Escribe una respuesta",
+    "reply": "Responder",
+    "deleteReplyConfirm": "¿Borrar esta respuesta?",
+    "sortRecent": "Más recientes",
+    "sortHelpful": "Más útiles"
   },
   "stats": {
     "link": "Estadísticas y logros",

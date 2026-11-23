@@ -21,7 +21,7 @@ final class SocialDtos {
 
 		static UserRef of(PublicUser u) {
 			return new UserRef(u.username(), u.displayName(),
-					u.avatarFileId() == null ? null : "/api/v1/files/" + u.avatarFileId());
+					u.avatarFileId() == null ? null : com.hobbycenter.files.FileCatalog.thumbUrl(u.avatarFileId()));
 		}
 
 	}

@@ -15,4 +15,7 @@ public interface ObjectStorage {
 
 	void delete(String bucket, String key);
 
+	/** Contenido de un objeto (p.ej. para generar miniaturas de ficheros antiguos). */
+	byte[] get(String bucket, String key);
+
 }

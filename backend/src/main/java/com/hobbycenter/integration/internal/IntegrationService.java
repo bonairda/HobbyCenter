@@ -20,6 +20,7 @@ import org.springframework.scheduling.support.CronExpression;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.hobbycenter.shared.cluster.RateLimiter;
 import com.hobbycenter.configuration.AttributeDef;
 import com.hobbycenter.configuration.HobbyCatalog;
 import com.hobbycenter.configuration.HobbyCatalog.ContentTypeSummary;
@@ -31,8 +32,6 @@ import com.hobbycenter.shared.i18n.I18n;
 import com.hobbycenter.shared.security.CurrentUser;
 import com.hobbycenter.shared.web.ApiException;
 
-import io.github.bucket4j.Bandwidth;
-import io.github.bucket4j.Bucket;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -76,12 +75,14 @@ class IntegrationService {
 
 	private final Clock clock;
 
-	private final Map<UUID, Bucket> searchBuckets = new ConcurrentHashMap<>();
+	private final RateLimiter limiter;
+
 
 	IntegrationService(IntegrationRepository integrations, IntegrationJobRepository jobs,
 			ExternalReferenceRepository refs, List<CatalogConnector> connectors, CredentialCipher cipher,
 			ImportEngine engine, JobRunner runner, HobbyCatalog catalog, EntitlementService entitlements,
-			IntegrationProperties props, JsonMapper json, Clock clock) {
+			IntegrationProperties props, JsonMapper json, Clock clock, RateLimiter limiter) {
+		this.limiter = limiter;
 		this.integrations = integrations;
 		this.jobs = jobs;
 		this.refs = refs;
@@ -271,13 +272,7 @@ class IntegrationService {
 		if (!CurrentUser.hasAuthority(MANAGE)) {
 			entitlements.require(user, PROPOSE);
 		}
-		Bucket bucket = searchBuckets.computeIfAbsent(user, u -> Bucket.builder()
-			.addLimit(Bandwidth.builder()
-				.capacity(props.searchesPerMinute())
-				.refillGreedy(props.searchesPerMinute(), Duration.ofMinutes(1))
-				.build())
-			.build());
-		if (!bucket.tryConsume(1)) {
+		if (!limiter.tryAcquire("integration-search|" + user, props.searchesPerMinute(), Duration.ofMinutes(1))) {
 			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "rate-limited", "Too many searches, try again later");
 		}
 		List<ExternalHit> hits = call(

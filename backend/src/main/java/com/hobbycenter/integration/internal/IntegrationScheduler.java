@@ -4,9 +4,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,13 +14,15 @@ import org.springframework.scheduling.support.CronExpression;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.hobbycenter.shared.cluster.ClusterLock;
 import com.hobbycenter.shared.web.ApiException;
 
 /**
  * Sincronización incremental programada: cada minuto revisa el {@code schedule_cron}
- * (UTC) de las integraciones activas y lanza un job INCREMENTAL cuando toca. Al
- * arrancar marca como fallidos los jobs que quedaron a medias. Pensado para una sola
- * instancia (ver deuda en la bitácora).
+ * (UTC) de las integraciones activas y lanza un job INCREMENTAL cuando toca, contando desde
+ * la última sincronización guardada (así da igual qué instancia lo revise, ADR-054). Los jobs
+ * que llevan más de {@link #STALE} sin terminar (la instancia que los ejecutaba se reinició
+ * o cayó) se marcan como fallidos para que se puedan volver a lanzar.
  */
 @Component
 class IntegrationScheduler {
@@ -38,8 +37,8 @@ class IntegrationScheduler {
 
 	private final Clock clock;
 
-	/** Última comprobación por integración; al arrancar no se recuperan ejecuciones perdidas. */
-	private final Map<UUID, Instant> lastCheck = new ConcurrentHashMap<>();
+	/** Un job sin terminar tras este tiempo se da por interrumpido. */
+	static final java.time.Duration STALE = java.time.Duration.ofHours(2);
 
 	IntegrationScheduler(IntegrationRepository integrations, IntegrationJobRepository jobs,
 			IntegrationService service, Clock clock) {
@@ -52,7 +51,7 @@ class IntegrationScheduler {
 	@EventListener(ApplicationReadyEvent.class)
 	@Transactional
 	public void failInterruptedJobs() {
-		int n = jobs.failInterrupted(clock.instant());
+		int n = jobs.failInterrupted(clock.instant(), clock.instant().minus(STALE));
 		if (n > 0) {
 			log.warn("{} integration job(s) were interrupted by a restart", n);
 		}
@@ -60,25 +59,31 @@ class IntegrationScheduler {
 
 	@Scheduled(fixedDelayString = "${hobbycenter.integration.scheduler-delay:60s}", initialDelayString = "60s")
 	public void tick() {
-		Instant now = clock.instant();
-		for (Integration integration : integrations.findAll()) {
-			Instant previous = lastCheck.put(integration.getId(), now);
-			String cron = integration.getScheduleCron();
-			if (previous == null || cron == null || !integration.isActive() || !service.credentialsReady(integration)
-					|| !CronExpression.isValidExpression(cron)) {
-				continue;
-			}
-			ZonedDateTime next = CronExpression.parse(cron).next(previous.atZone(ZoneOffset.UTC));
-			if (next != null && !next.toInstant().isAfter(now)) {
-				try {
-					service.startJob(integration.getCode(), IntegrationJob.Type.INCREMENTAL, null, null);
-					log.info("Scheduled incremental sync of {} started", integration.getCode());
+		// Una sola instancia a la vez (ADR-054)
+		ClusterLock.exclusively("integration.scheduler", java.time.Duration.ofMinutes(5), () -> {
+			Instant now = clock.instant();
+			jobs.failInterrupted(now, now.minus(STALE));
+			for (Integration integration : integrations.findAll()) {
+				String cron = integration.getScheduleCron();
+				if (cron == null || !integration.isActive() || !service.credentialsReady(integration)
+						|| !CronExpression.isValidExpression(cron)) {
+					continue;
 				}
-				catch (ApiException ex) {
-					log.info("Scheduled sync of {} skipped: {}", integration.getCode(), ex.getMessage());
+				// Sin sincronizaciones previas no se recuperan ejecuciones perdidas: cuenta desde ahora
+				Instant last = jobs.lastIncremental(integration.getId());
+				Instant previous = last != null ? last : now.minusSeconds(60);
+				ZonedDateTime next = CronExpression.parse(cron).next(previous.atZone(ZoneOffset.UTC));
+				if (next != null && !next.toInstant().isAfter(now)) {
+					try {
+						service.startJob(integration.getCode(), IntegrationJob.Type.INCREMENTAL, null, null);
+						log.info("Scheduled incremental sync of {} started", integration.getCode());
+					}
+					catch (ApiException ex) {
+						log.info("Scheduled sync of {} skipped: {}", integration.getCode(), ex.getMessage());
+					}
 				}
 			}
-		}
+		});
 	}
 
 }

@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.hobbycenter.content.internal.ItemDtos.CreateItemRequest;
+import com.hobbycenter.content.internal.ItemDtos.FacetView;
 import com.hobbycenter.content.internal.ItemDtos.ItemCardView;
 import com.hobbycenter.content.internal.ItemDtos.ItemDetailView;
 import com.hobbycenter.content.internal.ItemDtos.ItemRelationView;
@@ -46,8 +47,9 @@ class ItemsController {
 	 * Búsqueda y filtrado de items publicados.
 	 * @param attr filtros de atributos {@code filterable} (requieren {@code type}):
 	 * {@code clave:v1|v2} o {@code clave:min..max}
-	 * @param sort {@code relevance}, {@code title}, {@code releaseDate} o
-	 * {@code createdAt}, con {@code ,desc} opcional
+	 * @param sort {@code relevance}, {@code title}, {@code releaseDate}, {@code createdAt} o
+	 * {@code rating} (nota media de las reseñas; {@code rating,desc} para la mejor primero), con
+	 * {@code ,desc} opcional
 	 */
 	@GetMapping("/items")
 	PageResponse<ItemCardView> searchItems(@RequestParam(required = false) String hobby,
@@ -57,6 +59,15 @@ class ItemsController {
 			@RequestParam(required = false) String sort, @RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "24") int size) {
 		return service.searchPublic(new ItemService.PublicQuery(hobby, type, q, category, tag, attr, sort, page, size));
+	}
+
+	/** Facetas del catálogo de un tipo con los mismos filtros que la búsqueda (requiere {@code type}). */
+	@GetMapping("/items/facets")
+	List<FacetView> searchItemFacets(@RequestParam(required = false) String hobby, @RequestParam String type,
+			@RequestParam(required = false) String q, @RequestParam(required = false) String category,
+			@RequestParam(required = false) String tag,
+			@Parameter(description = "clave:v1|v2 o clave:min..max") @RequestParam(required = false) List<String> attr) {
+		return service.facets(new ItemService.PublicQuery(hobby, type, q, category, tag, attr, null, 0, 1));
 	}
 
 	@GetMapping("/items/autocomplete")

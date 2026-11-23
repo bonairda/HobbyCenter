@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,8 +52,11 @@ class HobbyAdminService {
 
 	private final Clock clock;
 
+	private final ApplicationEventPublisher events;
+
 	HobbyAdminService(HobbyRepository hobbies, ContentTypeRepository types, ContentSchemaRepository schemas,
-			AttributeValidator validator, ConfigCache cache, JdbcClient jdbc, Clock clock) {
+			AttributeValidator validator, ConfigCache cache, JdbcClient jdbc, Clock clock, ApplicationEventPublisher events) {
+		this.events = events;
 		this.hobbies = hobbies;
 		this.types = types;
 		this.schemas = schemas;
@@ -269,6 +273,8 @@ class HobbyAdminService {
 		schema.publish(clock.instant());
 		contentType(schema.getContentTypeId()).publish(schema.getId());
 		cache.evict();
+		events.publishEvent(new com.hobbycenter.configuration.ConfigurationEvents.SchemaPublished(
+				schema.getContentTypeId(), schema.getId(), schema.getSchemaVersion()));
 		return schema;
 	}
 

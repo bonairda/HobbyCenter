@@ -37,7 +37,16 @@ public interface ItemImporter {
 	 */
 	record ImportedItem(UUID existingId, UUID contentTypeId, String title, String description,
 			Map<String, Object> attributes, LocalDate releaseDate, UUID coverFileId, List<UUID> screenshotFileIds,
-			UUID actorId, Map<String, String> titleI18n) {
+			UUID actorId, Map<String, String> titleI18n, Map<String, String> descriptionI18n) {
+
+		/** Sin descripciones localizadas (proveedores que solo dan una). */
+		public ImportedItem(UUID existingId, UUID contentTypeId, String title, String description,
+				Map<String, Object> attributes, LocalDate releaseDate, UUID coverFileId, List<UUID> screenshotFileIds,
+				UUID actorId, Map<String, String> titleI18n) {
+			this(existingId, contentTypeId, title, description, attributes, releaseDate, coverFileId, screenshotFileIds,
+					actorId, titleI18n, null);
+		}
+
 	}
 
 	record ImportResult(UUID itemId, boolean created, List<String> droppedAttributes) {

@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.hobbycenter.shared.cluster.ClusterLock;
 import com.hobbycenter.identity.UserDirectory;
 import com.hobbycenter.identity.UserDirectory.PublicUser;
 import com.hobbycenter.shared.security.CurrentUser;
@@ -118,7 +119,7 @@ class NotificationController {
 			PublicUser a = n.actorId() == null ? null : actors.get(n.actorId());
 			ActorView actor = a == null ? null
 					: new ActorView(a.username(), a.displayName(),
-							a.avatarFileId() == null ? null : "/api/v1/files/" + a.avatarFileId());
+							a.avatarFileId() == null ? null : com.hobbycenter.files.FileCatalog.thumbUrl(a.avatarFileId()));
 			return new NotificationView(n.id(), n.type(), actor, n.payload(), n.readAt() != null, n.createdAt());
 		}).toList();
 		return new NotificationPage(views, more ? page.getLast().id().toString() : null, store.unreadCount(me));
@@ -152,6 +153,7 @@ class NotificationController {
 	List<NotificationPreferenceView> getMyNotificationPreferences() {
 		Map<String, Boolean> saved = store.preferences(CurrentUser.id());
 		return Arrays.stream(NotificationType.values())
+			.filter(t -> !t.mandatory)
 			.map(t -> new NotificationPreferenceView(t.name(), value(saved, t, NotificationStore.IN_APP),
 					value(saved, t, NotificationStore.EMAIL), value(saved, t, NotificationStore.WEB_PUSH)))
 			.toList();
@@ -230,7 +232,10 @@ class NotificationController {
 	@Scheduled(cron = "0 45 3 * * *")
 	@Transactional
 	public void purgeOldNotifications() {
-		store.deleteReadBefore(clock.instant().minus(RETENTION));
+		// Una sola instancia a la vez (ADR-054)
+		ClusterLock.exclusively("notification.purge", java.time.Duration.ofMinutes(10), () -> {
+			store.deleteReadBefore(clock.instant().minus(RETENTION));
+		});
 	}
 
 	private static UUID parse(String cursor) {

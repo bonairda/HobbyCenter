@@ -2,26 +2,23 @@ package com.hobbycenter.identity.config;
 
 import java.io.IOException;
 import java.time.Duration;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+
+import com.hobbycenter.shared.cluster.RateLimiter;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import io.github.bucket4j.Bandwidth;
-import io.github.bucket4j.Bucket;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Rate limiting por IP en los endpoints públicos de autenticación (Bucket4j en
- * memoria; pasará a Redis cuando haya varias instancias). 10 peticiones por
- * minuto por IP y endpoint.
+ * Rate limiting por IP en los endpoints públicos de autenticación: 10 peticiones por
+ * minuto por IP y endpoint, contadas en la base de datos para que el límite sea el mismo
+ * con varias instancias ({@link RateLimiter}, ADR-054).
  */
 @Component
 public class AuthRateLimitFilter extends OncePerRequestFilter {
@@ -29,12 +26,13 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
 	static final String[] LIMITED_PATHS = { "/api/v1/auth/login", "/api/v1/auth/register",
 			"/api/v1/auth/password/forgot", "/api/v1/auth/password/reset", "/api/v1/auth/verify-email/resend" };
 
-	private final Map<String, Bucket> buckets = new ConcurrentHashMap<>();
+	private final RateLimiter limiter;
 
-	private final long capacity;
+	private final int capacity;
 
-	public AuthRateLimitFilter(
-			@org.springframework.beans.factory.annotation.Value("${hobbycenter.identity.auth-rate-limit-per-minute:10}") long capacity) {
+	public AuthRateLimitFilter(RateLimiter limiter,
+			@org.springframework.beans.factory.annotation.Value("${hobbycenter.identity.auth-rate-limit-per-minute:10}") int capacity) {
+		this.limiter = limiter;
 		this.capacity = capacity;
 	}
 
@@ -55,11 +53,8 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
 	@Override
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
 			throws ServletException, IOException {
-		String key = request.getRemoteAddr() + "|" + request.getRequestURI();
-		Bucket bucket = buckets.computeIfAbsent(key, k -> Bucket.builder()
-			.addLimit(Bandwidth.builder().capacity(capacity).refillGreedy(capacity, Duration.ofMinutes(1)).build())
-			.build());
-		if (bucket.tryConsume(1)) {
+		String key = "auth|" + request.getRemoteAddr() + "|" + request.getRequestURI();
+		if (limiter.tryAcquire(key, capacity, Duration.ofMinutes(1))) {
 			chain.doFilter(request, response);
 			return;
 		}
@@ -69,12 +64,6 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
 		response.getWriter()
 			.write("{\"type\":\"https://hobbycenter.app/problems/rate-limited\",\"title\":\"Too Many Requests\","
 					+ "\"status\":429,\"detail\":\"Too many attempts, try again in a minute\"}");
-	}
-
-	/** Evita crecimiento indefinido del mapa: los buckets se recrean llenos. */
-	@Scheduled(fixedDelay = 10, timeUnit = java.util.concurrent.TimeUnit.MINUTES)
-	void evictBuckets() {
-		buckets.clear();
 	}
 
 }

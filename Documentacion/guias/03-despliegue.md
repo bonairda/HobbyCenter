@@ -65,4 +65,10 @@ Estos pasos crean cuentas y recursos de pago: los hace la persona responsable de
 
 ## Producción
 
-Igual que staging con su propio VPS, su `.env` (otro bucket de R2, `SITE_ADDRESS` del dominio principal) y un environment `production` en GitHub. El workflow actual solo despliega staging; el paso a producción se añadirá cuando exista ese entorno (lanzamiento manual tras validar en staging).
+Igual que staging con su propio VPS, su `.env` (otro bucket de R2, `SITE_ADDRESS` del dominio principal) y un environment `production` en GitHub **con revisores obligatorios** (Settings › Environments › production › Required reviewers).
+
+1. Variables del repositorio: `PRODUCTION_HOST` (y `PRODUCTION_USER` si no es `deploy`); secreto `PRODUCTION_SSH_KEY`.
+2. Para desplegar: Actions › *Deploy* › *Run workflow* con `target = production`. Construye las imágenes, despliega en staging y, tras la aprobación del environment, hace una copia (`pg_dump` en `backups/pre-deploy-*.dump`) y actualiza producción al mismo commit.
+3. Volver atrás: como en staging (`IMAGE_TAG=<sha>`), restaurando la copia previa si una migración lo exige.
+
+**Varias instancias** ([ADR-054](../08-registro-decisiones.md#adr-054)): el backend se puede ejecutar en más de una instancia sin cambios (candados, límites y avisos van por PostgreSQL); basta con añadir réplicas del servicio `backend` y repartirlas en Caddy (`reverse_proxy backend-1:8080 backend-2:8080`).

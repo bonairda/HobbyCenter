@@ -12,6 +12,7 @@ import { PageResponseNewsView } from '../../models/page-response-news-view';
 export interface ListNews$Params {
   hobby?: string;
   item?: string;
+  language?: string;
   page?: number;
   size?: number;
 }
@@ -21,6 +22,7 @@ export function listNews(http: HttpClient, rootUrl: string, params?: ListNews$Pa
   if (params) {
     rb.query('hobby', params.hobby, {});
     rb.query('item', params.item, {});
+    rb.query('language', params.language, {});
     rb.query('page', params.page, {});
     rb.query('size', params.size, {});
   }

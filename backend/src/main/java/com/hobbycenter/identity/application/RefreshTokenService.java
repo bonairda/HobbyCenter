@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.hobbycenter.shared.cluster.ClusterLock;
 import com.hobbycenter.identity.config.IdentityProperties;
 import com.hobbycenter.identity.domain.RefreshToken;
 import com.hobbycenter.identity.domain.RefreshTokenRepository;
@@ -100,7 +101,10 @@ public class RefreshTokenService {
 	@Scheduled(cron = "0 15 3 * * *")
 	@Transactional
 	public void purgeExpired() {
-		repository.deleteExpired(clock.instant().minus(java.time.Duration.ofDays(7)));
+		// Una sola instancia a la vez (ADR-054)
+		ClusterLock.exclusively("identity.refresh-purge", java.time.Duration.ofMinutes(10), () -> {
+			repository.deleteExpired(clock.instant().minus(java.time.Duration.ofDays(7)));
+		});
 	}
 
 	public static ApiException invalid() {

@@ -13,6 +13,41 @@ Plantilla:
 
 ---
 
+## Deuda técnica (tras la Fase 15) — 2026-11-23
+
+Rama `deuda-tecnica` (sale de `fase-15-marketplace`, ya en `main`), PR #17. Se cierra la deuda acumulada de las fases anteriores salvo lo que depende de la persona responsable (ver «Pendiente»).
+
+**Hecho:**
+- **RGPD**: colección, wishlist, seguimiento, listas, hobbies seguidos y dashboards entran en la exportación (con el título de cada item) y se borran al anonimizar; las plantillas compartidas quedan sin autor.
+- **Moderación** ([ADR-055](08-registro-decisiones.md#adr-055)): avisar y suspender al autor, ocultar items y listas, reportar perfiles; avisos obligatorios.
+- **Emails de cuenta editables** (V27, `/admin/notifications` › «Emails de cuenta»).
+- **Catálogo** ([ADR-057](08-registro-decisiones.md#adr-057)): facetas, filtros en la URL, orden por nota (V28), reindexado al publicar un schema, editor de relaciones, descripción por idioma (V36). Ya existía: el aviso al autor de una propuesta revisada (Fase 8).
+- **Files** ([ADR-056](08-registro-decisiones.md#adr-056)): cuota del plan, 60 subidas por hora, miniaturas (V29) en tarjetas, listados y avatares, y borrado nocturno de huérfanos con `FileReferences`.
+- **Colección**: tablero de seguimiento sin límite de 100, fechas de inicio y fin, atributos propios validados y editables.
+- **Comunidad**: búsqueda de texto completo (V30). **Reseñas**: votos «útil» y respuestas con aviso (V31).
+- **Noticias**: peticiones condicionales (V32), filtro por idioma, relación manual con items, menciones también en el resumen y protección contra DNS rebinding.
+- **Varias instancias** ([ADR-054](08-registro-decisiones.md#adr-054)): candados de tareas y límites en base de datos (V33), SSE y cachés por LISTEN/NOTIFY; programador de integraciones sin estado en memoria; Bucket4j eliminado.
+- **Dashboard**: temas con superficie, esquinas y cabecera; revisión previa de plantillas de usuarios (V34).
+- **IGDB**: PEGI y web oficial (con el modelo antiguo y el nuevo de IGDB y reintento sin esos campos si la API los rechaza) y plataformas como items (V35). **TMDB**: sinopsis en español e inglés.
+- **E2E con Playwright** (`frontend/e2e`, `npm run e2e`): registro con verificación por Mailpit, inicio de sesión (también en móvil), listas con diálogos, filtros del mercado y del catálogo, preferencias de avisos; job `e2e` en CI que levanta infraestructura, backend y frontend.
+- **Despliegue a producción**: el workflow *Deploy* tiene un job `production` (manual, con copia de seguridad previa y el environment `production`).
+- **Corregido por el camino**: el `PUT` de un item de la colección borraba los datos propios (no se reenviaban).
+- **Tests**: backend 79/79, con clases nuevas o ampliadas (`CollectionPersonalDataTests`, `ModerationActionsTests`, `AccountEmailsTests`, `CatalogExtrasTests`, `FilesMaintenanceTests`, `ReviewInteractionsTests`, `ClusterTests`, `PublicOnlyResolverProviderTests`, `IgdbMappingTests` y ampliaciones de News, Integration, Providers y Dashboard); frontend 9/9; E2E 5/5.
+- **Verificado en el navegador**: facetas y filtros restaurados desde la URL, orden por nota, votos y respuestas en reseñas, cola de reportes con autor y acciones nuevas.
+
+**Desviaciones / decisiones:**
+- Los emails de cuenta tienen sus propias plantillas en Identity (no en Notification, que depende de Identity).
+- El filtro de privacidad del feed se mantiene en Java ([ADR-054](08-registro-decisiones.md#adr-054)).
+- Otros TCG (Lorcana, One Piece…) siguen sin conector: se añaden a mano en el tipo `CARD` (atributo `game`), como prevé [ADR-050](08-registro-decisiones.md#adr-050); un conector nuevo es una mejora de producto, no deuda.
+- Fuentes de noticias de tipo `API`: no hay ninguna fuente concreta que lo pida; RSS/Atom cubre las previstas.
+
+**Pendiente (depende de la persona responsable):**
+- Revisión legal de los textos legales.
+- Probar con servicios reales: Stripe (cuenta y Connect), Google OAuth, push, Resend, claves de Rebrickable y TMDB, IGDB (los campos de PEGI y web se comprobaron con su modelo documentado y tienen reintento automático).
+- Montar staging y producción (guía de despliegue).
+
+---
+
 ## Fase 15 · Marketplace — 2026-11-23
 
 **Hecho:**

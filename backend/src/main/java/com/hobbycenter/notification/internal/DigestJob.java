@@ -13,6 +13,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import com.hobbycenter.shared.cluster.ClusterLock;
 import com.hobbycenter.identity.UserContacts;
 import com.hobbycenter.identity.UserContacts.Contact;
 import com.hobbycenter.identity.UserDirectory;
@@ -58,10 +59,13 @@ class DigestJob {
 
 	@Scheduled(cron = "${hobbycenter.notification.digest-cron:0 0 * * * *}")
 	public void sendDue() {
-		Instant now = clock.instant();
-		// Un poco de margen para que el resumen diario no se retrase una hora cada día
-		run("DAILY", now.minus(Duration.ofHours(23)), now);
-		run("WEEKLY", now.minus(Duration.ofDays(7)).plus(Duration.ofHours(1)), now);
+		// Una sola instancia a la vez (ADR-054)
+		ClusterLock.exclusively("notification.digest", java.time.Duration.ofMinutes(30), () -> {
+			Instant now = clock.instant();
+			// Un poco de margen para que el resumen diario no se retrase una hora cada día
+			run("DAILY", now.minus(Duration.ofHours(23)), now);
+			run("WEEKLY", now.minus(Duration.ofDays(7)).plus(Duration.ofHours(1)), now);
+		});
 	}
 
 	private void run(String digest, Instant before, Instant now) {

@@ -103,6 +103,9 @@ class NotificationMessages {
 			case "PROPOSAL_PUBLISHED" -> p.get("hobby") != null ? "/h/" + p.get("hobby") + "/items/" + p.get("itemId")
 					: "/proposals";
 			case "PROPOSAL_REJECTED" -> "/proposals";
+			case "MODERATION_WARNING", "ACCOUNT_SUSPENDED" -> "/legal/terms";
+			case "REVIEW_REPLY" -> p.get("hobby") != null
+					? "/h/" + p.get("hobby") + "/items/" + p.get("itemId") + "#review-" + p.get("reviewId") : "/notifications";
 			case "COMMUNITY_REPLY", "COMMUNITY_MENTION" -> "/c/" + p.get("communitySlug") + "/t/" + p.get("topicId")
 					+ (p.get("postId") != null ? "#post-" + p.get("postId") : "");
 			case "COMMUNITY_JOIN_REQUEST" -> "/c/" + p.get("communitySlug") + "/members";

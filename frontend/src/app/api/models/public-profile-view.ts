@@ -9,6 +9,7 @@ export interface PublicProfileView {
   followers?: number;
   following?: number;
   friends?: number;
+  id: string;
   location?: string;
   memberSince?: string;
   relation: RelationView;

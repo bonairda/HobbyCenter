@@ -40,6 +40,15 @@ public class TestStorageConfiguration {
 			objects.remove(bucket + "/" + key);
 		}
 
+		@Override
+		public byte[] get(String bucket, String key) {
+			byte[] content = objects.get(bucket + "/" + key);
+			if (content == null) {
+				throw new IllegalStateException("No such object: " + key);
+			}
+			return content;
+		}
+
 		public boolean contains(String bucket, String key) {
 			return objects.containsKey(bucket + "/" + key);
 		}

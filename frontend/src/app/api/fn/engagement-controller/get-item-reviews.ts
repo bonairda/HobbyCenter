@@ -13,6 +13,11 @@ export interface GetItemReviews$Params {
   id: string;
   page?: number;
   size?: number;
+
+/**
+ * recent (por defecto) o helpful (más votadas como útiles)
+ */
+  sort?: string;
 }
 
 export function getItemReviews(http: HttpClient, rootUrl: string, params: GetItemReviews$Params, context?: HttpContext): Observable<StrictHttpResponse<ItemReviewsView>> {
@@ -21,6 +26,7 @@ export function getItemReviews(http: HttpClient, rootUrl: string, params: GetIte
     rb.path('id', params.id, {});
     rb.query('page', params.page, {});
     rb.query('size', params.size, {});
+    rb.query('sort', params.sort, {});
   }
 
   return http.request(

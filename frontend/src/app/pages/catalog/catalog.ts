@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -9,7 +9,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { getActiveHobby, getPublishedSchema, listHobbyCategories, searchItems } from '../../api/functions';
+import { getActiveHobby, getPublishedSchema, listHobbyCategories, searchItemFacets, searchItems } from '../../api/functions';
 import { AttributeView } from '../../api/models/attribute-view';
 import { CategoryView } from '../../api/models/category-view';
 import { HobbyDetailView } from '../../api/models/hobby-detail-view';
@@ -31,7 +31,9 @@ const PAGE_SIZE = 24;
 
 /**
  * Catálogo de un hobby (/h/:hobby/catalog[/:type]). Los filtros laterales se generan
- * de los atributos `filterable` del schema publicado del tipo elegido.
+ * de los atributos `filterable` del schema publicado del tipo elegido, con el número de
+ * items de cada opción (facetas). Búsqueda, categoría, orden y filtros van en la URL
+ * (`?q=&category=&sort=&attr=clave:v1|v2`), así que se pueden compartir y volver atrás.
  */
 @Component({
   selector: 'hc-catalog',
@@ -97,7 +99,9 @@ const PAGE_SIZE = 24;
                     <span class="label">{{ attr.label }}</span>
                     <mat-chip-listbox multiple [value]="f.values ?? []" (change)="setFilter(attr.key, { values: $event.value })">
                       @for (o of attr.options; track o.value) {
-                        <mat-chip-option [value]="o.value">{{ o.label }}</mat-chip-option>
+                        <mat-chip-option [value]="o.value" [class.zero]="facetCount(attr.key, o.value) === 0">
+                          {{ o.label }}@if (facetCount(attr.key, o.value) !== null) { <span class="facet">{{ facetCount(attr.key, o.value) }}</span> }
+                        </mat-chip-option>
                       }
                     </mat-chip-listbox>
                   </div>
@@ -107,7 +111,9 @@ const PAGE_SIZE = 24;
                     <span class="label">{{ attr.label }}</span>
                     <mat-chip-listbox multiple [value]="f.values ?? []" (change)="setFilter(attr.key, { values: $event.value })">
                       @for (o of attr.options; track o.value) {
-                        <mat-chip-option [value]="o.value">{{ o.label }}</mat-chip-option>
+                        <mat-chip-option [value]="o.value" [class.zero]="facetCount(attr.key, o.value) === 0">
+                          {{ o.label }}@if (facetCount(attr.key, o.value) !== null) { <span class="facet">{{ facetCount(attr.key, o.value) }}</span> }
+                        </mat-chip-option>
                       }
                     </mat-chip-listbox>
                   </div>
@@ -117,8 +123,8 @@ const PAGE_SIZE = 24;
                     <mat-label>{{ attr.label }}</mat-label>
                     <mat-select [value]="f.values?.[0] ?? null" (selectionChange)="setFilter(attr.key, { values: $event.value ? [$event.value] : [] })">
                       <mat-option [value]="null">{{ t('catalog.any') }}</mat-option>
-                      <mat-option value="true">{{ t('common.yes') }}</mat-option>
-                      <mat-option value="false">{{ t('common.no') }}</mat-option>
+                      <mat-option value="true">{{ t('common.yes') }}{{ facetSuffix(attr.key, 'true') }}</mat-option>
+                      <mat-option value="false">{{ t('common.no') }}{{ facetSuffix(attr.key, 'false') }}</mat-option>
                     </mat-select>
                   </mat-form-field>
                 }
@@ -170,6 +176,7 @@ const PAGE_SIZE = 24;
                   <mat-option value="title">{{ t('catalog.sortTitle') }}</mat-option>
                   <mat-option value="releaseDate,desc">{{ t('catalog.sortNewest') }}</mat-option>
                   <mat-option value="createdAt,desc">{{ t('catalog.sortAdded') }}</mat-option>
+                  <mat-option value="rating,desc">{{ t('catalog.sortRating') }}</mat-option>
                 </mat-select>
               </mat-form-field>
             </div>
@@ -256,6 +263,14 @@ const PAGE_SIZE = 24;
       grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
       gap: 16px;
     }
+    .facet {
+      margin-left: 6px;
+      font: var(--mat-sys-label-small);
+      color: var(--mat-sys-on-surface-variant);
+    }
+    .zero {
+      opacity: 0.55;
+    }
     .more {
       display: flex;
       justify-content: center;
@@ -266,6 +281,7 @@ const PAGE_SIZE = 24;
 export class Catalog {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly language = inject(LanguageService);
   protected readonly auth = inject(AuthService);
 
@@ -292,6 +308,8 @@ export class Catalog {
   protected readonly items = signal<ItemCardView[]>([]);
   protected readonly total = signal(0);
   protected readonly loading = signal(false);
+  /** Recuento por atributo y valor para la búsqueda actual (solo con un tipo elegido). */
+  private readonly facets = signal<Record<string, Record<string, number>>>({});
   private page = 0;
   private debounce: ReturnType<typeof setTimeout> | undefined;
   private requestId = 0;
@@ -307,15 +325,27 @@ export class Catalog {
       const type = this.type();
       this.language.current();
       untracked(() => {
+        // El estado inicial sale de la URL (enlace compartido, volver atrás)
+        const params = this.route.snapshot.queryParamMap;
+        this.q.set(params.get('q') ?? '');
+        this.category.set(params.get('category'));
+        this.sort.set(params.get('sort') ?? '');
+        const attr = params.getAll('attr');
         this.filters.set({});
         this.attributes.set([]);
-        if (type) {
-          this.api
-            .invoke(getPublishedSchema, { slug, code: type })
-            .then((s) => this.attributes.set(s.attributes))
-            .catch(() => this.attributes.set([]));
+        this.facets.set({});
+        if (!type) {
+          this.reload();
+          return;
         }
-        this.reload();
+        this.api
+          .invoke(getPublishedSchema, { slug, code: type })
+          .then((s) => {
+            this.attributes.set(s.attributes);
+            this.filters.set(this.parseAttr(attr));
+          })
+          .catch(() => this.attributes.set([]))
+          .finally(() => this.reload());
       });
     });
   }
@@ -357,6 +387,40 @@ export class Catalog {
     this.reload();
   }
 
+  /** Convierte los `attr` de la URL en filtros, según el tipo de cada atributo. */
+  private parseAttr(raw: string[]): { [key: string]: FilterValue } {
+    const out: { [key: string]: FilterValue } = {};
+    for (const entry of raw) {
+      const sep = entry.indexOf(':');
+      if (sep <= 0) continue;
+      const key = entry.slice(0, sep);
+      const value = entry.slice(sep + 1);
+      const attr = this.filterable().find((a) => a.key === key);
+      if (!attr) continue;
+      if (attr.type === 'ENUM' || attr.type === 'MULTI_ENUM' || attr.type === 'BOOLEAN') {
+        out[key] = { values: value.split('|').filter((v) => v) };
+      } else if (attr.type === 'STRING' || attr.type === 'TEXT') {
+        out[key] = { text: value };
+      } else if (value.includes('..')) {
+        const [min, max] = value.split('..');
+        const unscale = (v: string) => (v && attr.type === 'MONEY' ? String(Number(v) / 100) : v || undefined);
+        out[key] = { min: unscale(min), max: unscale(max) };
+      }
+    }
+    return out;
+  }
+
+  /** Items con ese valor según la búsqueda actual (null si no hay facetas). */
+  protected facetCount(key: string, value: string): number | null {
+    const f = this.facets()[key];
+    return f ? (f[value] ?? 0) : null;
+  }
+
+  protected facetSuffix(key: string, value: string): string {
+    const n = this.facetCount(key, value);
+    return n === null ? '' : ` (${n})`;
+  }
+
   /** Parámetros `attr` (ver GET /items): `clave:v1|v2` o `clave:min..max`. */
   private attrParams(): string[] {
     const params: string[] = [];
@@ -382,7 +446,49 @@ export class Catalog {
 
   protected reload(): void {
     this.page = 0;
+    this.syncUrl();
     this.fetch(false);
+    this.fetchFacets();
+  }
+
+  /** Refleja búsqueda, categoría, orden y filtros en la URL sin añadir entradas al historial. */
+  private syncUrl(): void {
+    const attr = this.attrParams();
+    this.router.navigate([], {
+      relativeTo: this.route,
+      replaceUrl: true,
+      queryParams: {
+        q: this.q().trim() || null,
+        category: this.category() || null,
+        sort: this.sort() || null,
+        attr: attr.length ? attr : null,
+      },
+    });
+  }
+
+  private fetchFacets(): void {
+    const type = this.type();
+    if (!type || this.filterable().length === 0) {
+      this.facets.set({});
+      return;
+    }
+    const attr = this.attrParams();
+    this.api
+      .invoke(searchItemFacets, {
+        hobby: this.hobby(),
+        type,
+        q: this.q().trim() || undefined,
+        category: this.category() ?? undefined,
+        attr: attr.length ? attr : undefined,
+      })
+      .then((list) => {
+        const map: Record<string, Record<string, number>> = {};
+        for (const f of list) {
+          map[f.key] = Object.fromEntries(f.values.map((v) => [v.value, v.count]));
+        }
+        this.facets.set(map);
+      })
+      .catch(() => this.facets.set({}));
   }
 
   protected loadMore(): void {

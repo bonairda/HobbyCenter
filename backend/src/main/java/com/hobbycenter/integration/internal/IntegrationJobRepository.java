@@ -23,7 +23,12 @@ interface IntegrationJobRepository extends JpaRepository<IntegrationJob, UUID> {
 
 	/** Jobs que quedaron a medias por un reinicio. */
 	@Modifying
-	@Query("update IntegrationJob j set j.status = 'FAILED', j.error = 'Interrupted by a server restart', j.finishedAt = :now where j.status in ('QUEUED', 'RUNNING')")
-	int failInterrupted(@Param("now") Instant now);
+	@org.springframework.transaction.annotation.Transactional
+	@Query("update IntegrationJob j set j.status = 'FAILED', j.error = 'Interrupted (server restart or timeout)', j.finishedAt = :now where j.status in ('QUEUED', 'RUNNING') and j.createdAt < :before")
+	int failInterrupted(@Param("now") Instant now, @Param("before") Instant before);
+
+	/** Última sincronización incremental (programada o manual) de una integración. */
+	@Query("select max(j.createdAt) from IntegrationJob j where j.integrationId = :id and j.type = 'INCREMENTAL'")
+	Instant lastIncremental(@Param("id") UUID integrationId);
 
 }

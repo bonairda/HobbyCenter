@@ -28,6 +28,7 @@ Módulos del backend hoy: `shared`, `system`, `identity`, `entitlements`, `notif
 | Una clase del backend | `./mvnw test -Dtest=ConfigurationFlowTests` | |
 | Frontend | `cd frontend && npm run test:ci` | Vitest |
 | Build del frontend | `cd frontend && npm run build` | |
+| E2E (Playwright) | `cd frontend && npm run e2e` | Con la infraestructura, el backend (`./mvnw spring-boot:run`) y el frontend (`npm start`) en marcha; la primera vez `npx playwright install chromium`. Cada prueba crea sus cuentas y lee el email de verificación en Mailpit |
 
 Utilidades de test del backend: anotación `@IntegrationTest` (contexto completo + PostgreSQL + buzón de email y almacenamiento S3 en memoria) y `AuthTestSupport` (registrar, verificar, iniciar sesión, admin de pruebas).
 
@@ -71,6 +72,13 @@ Nunca se modifica una migración ya fusionada en `main`: se añade una nueva `V<
 2. Backend: un `@Component` que implemente `CatalogConnector` en `integration/internal` con `code()` igual al de la fila; devuelve `ExternalRecord` con los atributos ya traducidos. El motor común (`ImportEngine`) se encarga de items, imágenes, referencias y huellas (ADR-043).
 3. Test con un servidor falso del proveedor (ver `IntegrationFlowTests`); nunca contra la API real.
 4. Las credenciales se introducen en `/admin/integrations` (se guardan cifradas con `INTEGRATION_ENCRYPTION_KEY`).
+
+## Varias instancias y ficheros
+
+- Una tarea `@Scheduled` nueva que no deba ejecutarse dos veces va dentro de `ClusterLock.exclusively("modulo.tarea", lease, …)` ([ADR-054](../08-registro-decisiones.md#adr-054)).
+- Límites de peticiones con `RateLimiter.tryAcquire(clave, límite, ventana)`, nunca contadores en memoria.
+- Avisos entre instancias (vaciar una caché local, enviar a SSE) con `ClusterEvents.publish/subscribe`.
+- Un módulo que guarde ids de ficheros **debe** implementar `files.FileReferences` o la limpieza nocturna los borrará ([ADR-056](../08-registro-decisiones.md#adr-056)).
 
 ## Convenciones que conviene recordar
 

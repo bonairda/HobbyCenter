@@ -12,11 +12,14 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import com.hobbycenter.shared.cluster.ClusterEvents;
+
 /**
  * Avisos en tiempo real por Server-Sent Events (ADR-044): cada pestaña abierta mantiene
  * un stream y recibe el número de notificaciones sin leer cada vez que cambia. Un
- * comentario cada 25 s mantiene viva la conexión a través de proxies. Pensado para una
- * sola instancia (con varias, haría falta un bus como Redis o Postgres LISTEN/NOTIFY).
+ * comentario cada 25 s mantiene viva la conexión a través de proxies. Con varias instancias,
+ * el nuevo contador se publica con {@link ClusterEvents} (Postgres LISTEN/NOTIFY) y cada
+ * instancia lo envía a las pestañas conectadas a ella (ADR-054).
  */
 @Component
 class NotificationStream {
@@ -27,6 +30,20 @@ class NotificationStream {
 	private static final int MAX_PER_USER = 5;
 
 	private final Map<UUID, Set<SseEmitter>> emitters = new ConcurrentHashMap<>();
+
+	static final String CHANNEL = "hc_unread";
+
+	private final ClusterEvents cluster;
+
+	NotificationStream(ClusterEvents cluster) {
+		this.cluster = cluster;
+		cluster.subscribe(CHANNEL, payload -> {
+			int sep = payload.indexOf(':');
+			if (sep > 0) {
+				deliver(UUID.fromString(payload.substring(0, sep)), Long.parseLong(payload.substring(sep + 1)));
+			}
+		});
+	}
 
 	SseEmitter subscribe(UUID userId, long unread) {
 		SseEmitter emitter = new SseEmitter(TIMEOUT.toMillis());
@@ -45,8 +62,13 @@ class NotificationStream {
 		return emitter;
 	}
 
-	/** Envía el nuevo contador a todas las pestañas del usuario. */
+	/** Publica el nuevo contador para todas las instancias (al confirmar la transacción). */
 	void push(UUID userId, long unread) {
+		cluster.publish(CHANNEL, userId + ":" + unread);
+	}
+
+	/** Envía el contador a las pestañas del usuario conectadas a esta instancia. */
+	void deliver(UUID userId, long unread) {
 		Set<SseEmitter> mine = emitters.get(userId);
 		if (mine != null) {
 			mine.forEach(e -> send(userId, e, unread));

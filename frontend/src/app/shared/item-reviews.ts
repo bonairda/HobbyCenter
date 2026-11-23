@@ -19,6 +19,7 @@ import { problemKey } from '../core/errors/problem';
 import { LanguageService } from '../core/i18n/language.service';
 import { ReportButton } from './report-button';
 import { Dialogs } from './dialogs';
+import { ReviewSocial } from './review-social';
 
 const PAGE = 10;
 
@@ -29,6 +30,7 @@ const PAGE = 10;
 @Component({
   selector: 'hc-item-reviews',
   imports: [
+    ReviewSocial,
     DatePipe,
     DecimalPipe,
     NgTemplateOutlet,
@@ -98,6 +100,7 @@ const PAGE = 10;
             } @else {
               <div class="mine">
                 <ng-container *ngTemplateOutlet="review; context: { $implicit: d.mine }" />
+                <hc-review-social [review]="d.mine" />
                 <div class="actions">
                   <button mat-button (click)="startEdit(d.mine)"><mat-icon>edit</mat-icon>{{ t('common.edit') }}</button>
                   <button mat-button class="danger" (click)="remove()"><mat-icon>delete</mat-icon>{{ t('common.delete') }}</button>
@@ -108,9 +111,16 @@ const PAGE = 10;
             <p class="muted"><a routerLink="/login">{{ t('reviews.loginToReview') }}</a></p>
           }
 
+          @if (d.content.length > 1) {
+            <div class="sortbar">
+              <button mat-button [class.on]="sort() === 'recent'" (click)="setSort('recent')">{{ t('reviews.sortRecent') }}</button>
+              <button mat-button [class.on]="sort() === 'helpful'" (click)="setSort('helpful')">{{ t('reviews.sortHelpful') }}</button>
+            </div>
+          }
           @for (r of d.content; track r.id) {
             <article class="review" [id]="'review-' + r.id">
               <ng-container *ngTemplateOutlet="review; context: { $implicit: r }" />
+              <hc-review-social [review]="r" />
               @if (auth.isAuthenticated()) {
                 <hc-report-button targetType="REVIEW" [targetId]="r.id" />
               }
@@ -159,6 +169,15 @@ const PAGE = 10;
     </ng-container>
   `,
   styles: `
+    .sortbar {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 8px;
+      .on {
+        color: var(--mat-sys-primary);
+        font-weight: 600;
+      }
+    }
     .reviews {
       max-width: 760px;
       margin-top: 32px;
@@ -304,9 +323,17 @@ export class ItemReviews {
 
   protected load(page: number): void {
     this.api
-      .invoke(getItemReviews, { id: this.itemId(), page, size: PAGE })
+      .invoke(getItemReviews, { id: this.itemId(), page, size: PAGE, sort: this.sort() === 'helpful' ? 'helpful' : undefined })
       .then((d) => this.data.set(d))
       .catch(() => this.data.set(null));
+  }
+
+  /** Orden de las reseñas de los demás: recientes o más útiles. */
+  protected readonly sort = signal<'recent' | 'helpful'>('recent');
+
+  protected setSort(sort: 'recent' | 'helpful'): void {
+    this.sort.set(sort);
+    this.load(0);
   }
 
   protected reversed(values: number[]): number[] {

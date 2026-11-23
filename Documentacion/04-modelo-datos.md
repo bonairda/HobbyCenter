@@ -293,6 +293,24 @@ Implementado en `V10__gaming_integration.sql` (Fase 7). Hobby, tipo destino e it
 
 ---
 
+## Cambios de la deuda técnica (V26–V36) <a id="deuda-tecnica"></a>
+
+| Migración | Cambio |
+|---|---|
+| V26 | Textos de los avisos `MODERATION_WARNING` y `ACCOUNT_SUSPENDED` (`notification_templates`) |
+| V27 | **account_email_templates** (Identity) — `code` PK (`VERIFY_EMAIL`, `PASSWORD_RESET`), `subject_i18n`, `intro_i18n`, `button_i18n`, `outro_i18n`, `updated_at`, `updated_by`. Marcador `{username}` |
+| V28 | `items.rating_avg numeric(4,2)` y `items.rating_count int` (copia de la nota de las reseñas, ADR-057) con índice por tipo y nota; se rellenan desde `item_reviews` |
+| V29 | `files.thumb_key` (miniatura de 480 px) e índice de ficheros vivos por fecha |
+| V30 | `search_vector tsvector` generado (sin acentos; puntuación como espacio) con índice GIN en `communities` (nombre A, descripción B), `topics` (título) y `posts` (texto) |
+| V31 | **review_votes** — PK (`review_id` FK cascade, `user_id`), `created_at`. **review_replies** — `id`, `review_id` FK cascade, `user_id`, `body text` (1-2000), `created_at`, `deleted_at`. Texto del aviso `REVIEW_REPLY` |
+| V32 | `news_sources.etag` y `news_sources.last_modified` (peticiones condicionales) |
+| V33 | **cluster_locks** — `name` PK, `locked_until`, `owner`. **rate_limits** (`UNLOGGED`) — PK (`key`, `window_start`), `count`, `expires_at` (ADR-054) |
+| V34 | `dashboard_templates.reviewed_at` (null = plantilla de usuario pendiente de revisión; las existentes se dan por revisadas) |
+| V35 | Mapping de la integración IGDB con `platformType: PLATFORM` (importación de plataformas) |
+| V36 | `items.description_i18n jsonb` (descripción por idioma) |
+
+> `user_items.custom_attributes` ya existía: ahora se valida (hasta 20 pares; nombres de 1-50 caracteres; texto de hasta 500, número o sí/no) y se devuelve en la API.
+
 ## Resumen de cambios frente a la lista de v3
 
 | v3 | Ahora |

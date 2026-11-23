@@ -60,16 +60,14 @@ class ReportsController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	@PreAuthorize("hasAuthority('moderation.report.manage')")
 	void resolveReport(@PathVariable UUID id, @RequestBody(required = false) ResolveReportRequest request) {
-		service.close(id, CurrentUser.id(), true, request == null ? null : request.resolution(),
-				request != null && Boolean.TRUE.equals(request.removeContent()));
+		service.close(id, CurrentUser.id(), true, request);
 	}
 
 	@PostMapping("/admin/reports/{id}/dismiss")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	@PreAuthorize("hasAuthority('moderation.report.manage')")
 	void dismissReport(@PathVariable UUID id, @RequestBody(required = false) ResolveReportRequest request) {
-		service.close(id, CurrentUser.id(), false, request == null ? null : request.resolution(),
-				request != null && Boolean.TRUE.equals(request.removeContent()));
+		service.close(id, CurrentUser.id(), false, request);
 	}
 
 }

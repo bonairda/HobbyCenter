@@ -13,6 +13,14 @@ public interface FileCatalog {
 		return fileId == null ? null : "/api/v1/files/" + fileId;
 	}
 
+	/**
+	 * Ruta de la miniatura (como máximo 480 px de lado) para listados y tarjetas; si el
+	 * fichero no tiene, se sirve el original.
+	 */
+	static String thumbUrl(UUID fileId) {
+		return fileId == null ? null : "/api/v1/files/" + fileId + "?size=thumb";
+	}
+
 	record StoredFile(UUID id, UUID ownerId, FilePurpose purpose, boolean publicFile, String contentType,
 			Integer width, Integer height) {
 	}

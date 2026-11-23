@@ -84,6 +84,11 @@ class S3ObjectStorage implements ObjectStorage, AutoCloseable {
 		client.deleteObject(b -> b.bucket(bucket).key(key));
 	}
 
+	@Override
+	public byte[] get(String bucket, String key) {
+		return client.getObjectAsBytes(b -> b.bucket(bucket).key(key)).asByteArray();
+	}
+
 	private void ensureBucket(String bucket) {
 		if (!createBucket || bucketChecked.get()) {
 			return;

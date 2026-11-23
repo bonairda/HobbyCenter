@@ -10,6 +10,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -24,6 +25,8 @@ import com.hobbycenter.content.ItemCatalog;
 import com.hobbycenter.content.ItemCatalog.ItemSummary;
 import com.hobbycenter.identity.UserDirectory;
 import com.hobbycenter.identity.UserDirectory.PublicUser;
+import com.hobbycenter.identity.UserModeration;
+import com.hobbycenter.moderation.ModerationEvents.UserWarned;
 import com.hobbycenter.shared.Ids;
 import com.hobbycenter.shared.web.ApiException;
 import com.hobbycenter.shared.web.PageResponse;
@@ -59,23 +62,29 @@ class ReportService {
 	}
 
 	/**
-	 * @param removeContent al resolver, borrar también el objetivo (actividades, comentarios
-	 * y posts de comunidad)
+	 * @param removeContent al resolver, retirar también el objetivo: borrar actividades,
+	 * comentarios, posts y reseñas; retirar anuncios; ocultar items (pasan a rechazados) y
+	 * listas (pasan a privadas)
+	 * @param warnAuthor al resolver, avisar al autor del contenido (o al usuario reportado)
+	 * con la nota de la resolución
+	 * @param suspendAuthor al resolver, suspender su cuenta (requiere {@code admin.user.write})
 	 */
-	record ResolveReportRequest(String resolution, Boolean removeContent) {
+	record ResolveReportRequest(String resolution, Boolean removeContent, Boolean warnAuthor, Boolean suspendAuthor) {
 	}
 
-	/** Tipos cuyo contenido se puede borrar desde el reporte. */
-	static final java.util.Set<String> REMOVABLE = java.util.Set.of("ACTIVITY", "COMMENT", "POST", "REVIEW", "LISTING");
+	/** Tipos cuyo contenido se puede retirar desde el reporte. */
+	static final java.util.Set<String> REMOVABLE = java.util.Set.of("ACTIVITY", "COMMENT", "POST", "REVIEW", "LISTING",
+			"ITEM", "LIST");
 
 	/**
 	 * @param targetLabel título del item, nombre de usuario… (null si ya no existe)
 	 * @param targetHobby slug del hobby (items), para enlazar a su ficha
 	 * @param targetParentId actividad del comentario reportado, para enlazar a ella
+	 * @param targetAuthor usuario autor del contenido (o el reportado), si se conoce
 	 */
 	record ReportView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String targetType,
 			@Schema(requiredMode = REQUIRED) UUID targetId, String targetLabel, String targetHobby, UUID targetParentId,
-			String targetPath,
+			String targetPath, String targetAuthor,
 			@Schema(requiredMode = REQUIRED) String reason, String details,
 			@Schema(requiredMode = REQUIRED) String status, String resolution, String reporter,
 			@Schema(requiredMode = REQUIRED) Instant createdAt) {
@@ -99,10 +108,17 @@ class ReportService {
 
 	private final com.hobbycenter.marketplace.MarketplaceCatalog marketplace;
 
+	private final UserModeration userModeration;
+
+	private final ApplicationEventPublisher events;
+
 	ReportService(JdbcClient jdbc, ItemCatalog items, UserDirectory users, HobbyCatalog catalog, ListCatalog lists,
 			ActivityCatalog activities, CommunityCatalog communities,
 			com.hobbycenter.engagement.EngagementCatalog engagement,
-			com.hobbycenter.marketplace.MarketplaceCatalog marketplace) {
+			com.hobbycenter.marketplace.MarketplaceCatalog marketplace, UserModeration userModeration,
+			ApplicationEventPublisher events) {
+		this.userModeration = userModeration;
+		this.events = events;
 		this.engagement = engagement;
 		this.marketplace = marketplace;
 		this.communities = communities;
@@ -197,7 +213,11 @@ class ReportService {
 					rs.getTimestamp("created_at").toInstant()))
 			.list();
 
+		UUID viewer = CurrentUser.idIfPresent().orElse(null);
+		Map<UUID, UUID> authors = new java.util.HashMap<>();
+		rows.forEach(r -> author(r.type(), r.target(), viewer).ifPresent(a -> authors.put(r.id(), a)));
 		Set<UUID> userIds = rows.stream().map(Row::reporter).collect(Collectors.toSet());
+		userIds.addAll(authors.values());
 		rows.stream().filter(r -> r.type().equals("USER")).forEach(r -> userIds.add(r.target()));
 		Map<UUID, PublicUser> people = users.byIds(userIds);
 		Map<UUID, ItemSummary> reportedItems = items
@@ -251,14 +271,26 @@ class ReportService {
 				}
 			}
 			PublicUser reporter = people.get(r.reporter());
-			content.add(new ReportView(r.id(), r.type(), r.target(), label, hobby, parent, path, r.reason(), r.details(), r.status(),
+			PublicUser author = authors.containsKey(r.id()) ? people.get(authors.get(r.id())) : null;
+			content.add(new ReportView(r.id(), r.type(), r.target(), label, hobby, parent, path,
+					author == null ? null : author.username(), r.reason(), r.details(), r.status(),
 					r.resolution(), reporter == null ? null : reporter.username(), r.createdAt()));
 		}
 		return new PageResponse<>(content, p, s, total, (int) ((total + s - 1) / s));
 	}
 
 	/** Cierra un reporte abierto como resuelto o descartado y registra la acción. */
-	void close(UUID reportId, UUID moderatorId, boolean resolved, String resolution, boolean removeContent) {
+	void close(UUID reportId, UUID moderatorId, boolean resolved, ResolveReportRequest request) {
+		String resolution = request == null ? null : request.resolution();
+		boolean removeContent = request != null && Boolean.TRUE.equals(request.removeContent());
+		boolean warn = request != null && Boolean.TRUE.equals(request.warnAuthor());
+		boolean suspend = request != null && Boolean.TRUE.equals(request.suspendAuthor());
+		if (!resolved && (warn || suspend)) {
+			throw ApiException.badRequest("validation", "warnAuthor and suspendAuthor: only when resolving");
+		}
+		if (suspend && !CurrentUser.hasAuthority("admin.user.write")) {
+			throw ApiException.forbidden("forbidden", "Suspending accounts requires admin.user.write");
+		}
 		String note = resolution == null || resolution.isBlank() ? null : resolution.trim();
 		if (note != null && note.length() > 1000) {
 			throw ApiException.badRequest("validation", "resolution: maximum 1000 characters");
@@ -274,6 +306,9 @@ class ReportService {
 		if (!target.status().equals("OPEN") && !target.status().equals("IN_REVIEW")) {
 			throw ApiException.unprocessable("report-closed", "The report is already closed");
 		}
+		// El autor se busca antes de retirar el contenido (después puede que ya no se encuentre)
+		UUID author = warn || suspend ? author(target.type(), target.id(), moderatorId)
+			.orElseThrow(() -> ApiException.unprocessable("author-unknown", "The author of this content is unknown")) : null;
 		jdbc.sql("UPDATE reports SET status = :s, resolution = :r, updated_at = now(), updated_by = :m WHERE id = :id")
 			.param("s", resolved ? Status.RESOLVED.name() : Status.DISMISSED.name())
 			.param("r", note)
@@ -282,7 +317,8 @@ class ReportService {
 			.update();
 		if (removeContent) {
 			if (!resolved || !REMOVABLE.contains(target.type())) {
-				throw ApiException.badRequest("validation", "removeContent: only when resolving activities, comments, posts, reviews or listings");
+				throw ApiException.badRequest("validation",
+						"removeContent: only when resolving activities, comments, posts, reviews, listings, items or lists");
 			}
 			switch (target.type()) {
 				case "ACTIVITY" -> activities.removeActivity(target.id());
@@ -290,12 +326,37 @@ class ReportService {
 				case "POST" -> communities.removePost(target.id());
 				case "REVIEW" -> engagement.removeReview(target.id());
 				case "LISTING" -> marketplace.removeListing(target.id());
+				case "ITEM" -> items.hide(target.id(), note, moderatorId);
+				case "LIST" -> lists.hide(target.id());
 				default -> {
 				}
 			}
 			action(reportId, moderatorId, "HIDE", target.type(), target.id(), note);
 		}
+		boolean suspended = suspend && userModeration.suspend(author, moderatorId);
+		if (suspended) {
+			action(reportId, moderatorId, "SUSPEND", "USER", author, note);
+		}
+		if (warn || suspended) {
+			action(reportId, moderatorId, "WARN", "USER", author, note);
+			events.publishEvent(new UserWarned(author, moderatorId, target.type(), note, suspended));
+		}
 		action(reportId, moderatorId, resolved ? "RESOLVE" : "DISMISS", target.type(), target.id(), note);
+	}
+
+	/** Autor del contenido reportado (el propio usuario si se reporta un perfil). */
+	private java.util.Optional<UUID> author(String type, UUID id, UUID viewer) {
+		return switch (type) {
+			case "USER" -> users.byId(id).map(PublicUser::id);
+			case "ITEM" -> items.proposer(id);
+			case "LIST" -> lists.owner(id);
+			case "ACTIVITY" -> activities.activity(id, viewer).map(ActivityCatalog.ActivityRef::actorId);
+			case "COMMENT" -> activities.comment(id, viewer).map(ActivityCatalog.CommentRef::authorId);
+			case "POST" -> communities.post(id, viewer).map(CommunityCatalog.PostRef::authorId);
+			case "REVIEW" -> engagement.review(id).map(com.hobbycenter.engagement.EngagementCatalog.ReviewRef::authorId);
+			case "LISTING" -> marketplace.listing(id).map(com.hobbycenter.marketplace.MarketplaceCatalog.ListingRef::sellerId);
+			default -> java.util.Optional.empty();
+		};
 	}
 
 	private void action(UUID reportId, UUID moderatorId, String action, String type, UUID targetId, String note) {

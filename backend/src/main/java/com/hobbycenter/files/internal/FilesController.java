@@ -59,11 +59,12 @@ class FilesController {
 	}
 
 	/** 302 a la URL firmada de S3; el navegador la puede cachear casi toda su validez. */
+	/** @param size {@code thumb} para la miniatura (480 px), si existe */
 	@GetMapping("/{id}")
-	ResponseEntity<Void> downloadFile(@PathVariable UUID id) {
+	ResponseEntity<Void> downloadFile(@PathVariable UUID id, @RequestParam(required = false) String size) {
 		long maxAge = Math.max(0, service.urlValiditySeconds() - 300);
 		return ResponseEntity.status(HttpStatus.FOUND)
-			.location(service.downloadUrl(id, CurrentUser.idIfPresent()))
+			.location(service.downloadUrl(id, CurrentUser.idIfPresent(), "thumb".equals(size)))
 			.cacheControl(CacheControl.maxAge(java.time.Duration.ofSeconds(maxAge)).cachePrivate())
 			.build();
 	}

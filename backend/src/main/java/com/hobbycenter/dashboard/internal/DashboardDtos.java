@@ -50,11 +50,13 @@ final class DashboardDtos {
 
 	/**
 	 * @param themeAccent color de acento del tema (null = el del hobby o el de la app)
+	 * @param themeTokens resto de tokens del tema: superficie clara y oscura, radio y cabecera
 	 * @param mine lo está viendo su dueño
 	 */
 	record DashboardView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String name,
 			String hobby, String hobbyName, String hobbyColor, @Schema(requiredMode = REQUIRED) String visibility,
 			@Schema(requiredMode = REQUIRED) boolean isDefault, String theme, String themeAccent,
+			@Schema(requiredMode = REQUIRED) Map<String, Object> themeTokens,
 			@Schema(requiredMode = REQUIRED) boolean mine, @Schema(requiredMode = REQUIRED) String ownerUsername,
 			String ownerDisplayName, @Schema(requiredMode = REQUIRED) int version,
 			@Schema(requiredMode = REQUIRED) List<DashboardWidgetView> widgets, Instant updatedAt) {
@@ -80,7 +82,8 @@ final class DashboardDtos {
 	record TemplateView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String name,
 			String description, String hobby, @Schema(requiredMode = REQUIRED) List<String> widgets,
 			String authorUsername, @Schema(requiredMode = REQUIRED) boolean system,
-			@Schema(requiredMode = REQUIRED) boolean isPublic, Instant createdAt) {
+			@Schema(requiredMode = REQUIRED) boolean isPublic, Instant createdAt,
+			@Schema(requiredMode = REQUIRED, description = "Compartida por un usuario y aún sin revisar") boolean pendingReview) {
 	}
 
 	record TemplateVisibilityRequest(boolean isPublic) {

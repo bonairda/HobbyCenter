@@ -42,6 +42,9 @@ const ICONS: Record<string, string> = {
   MARKETPLACE_OFFER_REJECTED: 'block',
   MARKETPLACE_TRANSACTION: 'local_shipping',
   MARKETPLACE_MESSAGE: 'chat',
+  MODERATION_WARNING: 'gavel',
+  ACCOUNT_SUSPENDED: 'block',
+  REVIEW_REPLY: 'rate_review',
 };
 
 /** Bandeja de notificaciones (/notifications). Al abrirla se marcan como leídas. */
@@ -219,6 +222,7 @@ export class Notifications implements OnInit {
         ? new Date(String(n.payload['date']) + 'T00:00:00').toLocaleDateString(this.language.current(), { dateStyle: 'long' })
         : '',
       reaction: reaction?.emoji ?? '',
+      reason: n.payload['reason'] ?? '—',
     };
   }
 
@@ -263,6 +267,11 @@ export class Notifications implements OnInit {
         return ['/settings/subscription'];
       case 'ACHIEVEMENT_UNLOCKED':
         return p['username'] ? ['/u', p['username'], 'stats'] : ['/notifications'];
+      case 'MODERATION_WARNING':
+      case 'ACCOUNT_SUSPENDED':
+        return ['/legal', 'terms'];
+      case 'REVIEW_REPLY':
+        return p['hobby'] ? ['/h', p['hobby'], 'items', p['itemId']] : ['/notifications'];
       default:
         return n.actor ? ['/u', n.actor.username] : ['/notifications'];
     }

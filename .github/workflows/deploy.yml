@@ -1,15 +1,21 @@
 name: Deploy
 
-# Construye las imágenes en GHCR y despliega en staging (ADR-041).
-# Se lanza al fusionar en main y a mano. El paso de despliegue solo corre si el
-# repositorio tiene configurada la variable STAGING_HOST (ver guía de despliegue).
+# Construye las imágenes en GHCR y despliega en staging (ADR-041) y, a mano, en producción.
+# Se lanza al fusionar en main y a mano. Cada despliegue solo corre si el repositorio tiene
+# configurada su variable (STAGING_HOST / PRODUCTION_HOST, ver guía de despliegue).
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      target:
+        description: 'Entorno: staging o production (production pasa antes por staging)'
+        type: choice
+        options: [staging, production]
+        default: staging
 
 concurrency:
-  group: deploy-staging
+  group: deploy
   cancel-in-progress: false
 
 permissions:
@@ -64,6 +70,31 @@ jobs:
           key: ${{ secrets.STAGING_SSH_KEY }}
           script: |
             cd /opt/hobbycenter
+            sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=${{ github.sha }}/" .env
+            docker compose pull
+            docker compose up -d --remove-orphans
+            docker image prune -f
+
+  production:
+    name: Desplegar en producción
+    # Solo a mano (Actions › Deploy › Run workflow con «production») y con la variable
+    # PRODUCTION_HOST configurada; el entorno «production» debe exigir aprobación (ver guía).
+    needs: [images, staging]
+    if: github.event_name == 'workflow_dispatch' && inputs.target == 'production' && vars.PRODUCTION_HOST != ''
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Copia de seguridad y actualización por SSH
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ vars.PRODUCTION_HOST }}
+          username: ${{ vars.PRODUCTION_USER || 'deploy' }}
+          key: ${{ secrets.PRODUCTION_SSH_KEY }}
+          script: |
+            set -e
+            cd /opt/hobbycenter
+            mkdir -p backups
+            docker compose exec -T postgres pg_dump -U hobbycenter -Fc hobbycenter > "backups/pre-deploy-$(date +%Y%m%d%H%M%S).dump"
             sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=${{ github.sha }}/" .env
             docker compose pull
             docker compose up -d --remove-orphans
