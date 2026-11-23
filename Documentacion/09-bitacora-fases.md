@@ -13,6 +13,33 @@ Plantilla:
 
 ---
 
+## Fase 14 · Premium y pagos — 2026-11-23
+
+**Hecho:**
+- **Decisión P6b** ([ADR-051](08-registro-decisiones.md#adr-051)): una sola suscripción, Premium a 4,99 €/mes o 49,99 €/año; plan gratuito sin cambios; prueba de 14 días; 3 meses de Premium para los fundadores de la beta.
+- **Migración** `V22__premium_billing.sql`: PREMIUM activo con sus límites, 4 features nuevas, 3 temas premium, promoción de fundadores (concesiones `PROMOTION`), tablas `billing_customers`, `billing_subscriptions` y `billing_events`, menú USER «Premium».
+- **Módulo `billing`** ([ADR-052](08-registro-decisiones.md#adr-052)): cliente HTTP de Stripe sin SDK, Checkout (precio mensual/anual, prueba una vez, Stripe Tax, códigos promocionales), Customer Portal, webhooks con firma, tolerancia de tiempo e idempotencia; estados de Stripe → plan.
+- **Entitlements**: `changePlan` (cierra la suscripción activa y abre la nueva) y `GET /plans` público.
+- **Ventajas**: insignia en el perfil público (`supporter`), estadísticas avanzadas (gasto por mes y valor por hobby y moneda; `CollectionInsights.stats` lo calcula), temas premium (ya se filtraban por `required_feature`) y `early_access` como feature para módulos o menús.
+- **Frontend**: `/premium`, pestaña «Suscripción» en ajustes (espera al webhook al volver de Checkout), insignia, sección de estadísticas avanzadas o aviso para hazte Premium, enlace a Premium desde «Función no incluida»; textos es/en y 3 errores nuevos.
+- **Tests**: backend 65/65 (nuevo `BillingFlowTests` con un Stripe falso: planes públicos, estado sin suscripción, portal sin cliente, validación y formulario de Checkout —precio, prueba, email, usuario, IVA—, firma inválida y caducada, evento repetido, Premium en prueba con sus ventajas e insignia, estadísticas avanzadas solo para el dueño, doble alta rechazada, portal, cancelación al final del periodo, baja que devuelve al gratuito sin repetir la prueba y con el cliente guardado, e historial de suscripciones); `ModularityTests` sin ciclos; frontend 8/8.
+- **Verificado en el navegador** con un Stripe falso local y un webhook firmado: página Premium (anual con −17 %, aviso de fundador), «Probar 14 días gratis» → vuelta con «Estamos activando tu suscripción…» → «¡Bienvenido a Premium!» y «En periodo de prueba hasta…»; insignia en `/u/admin`; estadísticas avanzadas solo en las propias; Premium en móvil (375 px) sin desbordes. Después se devolvió la cuenta local al plan gratuito.
+
+**Cambios de diseño decididos:** ADR-051 y ADR-052.
+
+**Desviaciones respecto al plan:**
+- Una sola suscripción (PREMIUM_PLUS queda inactivo).
+- Sin SDK de Stripe; sin estado `PAST_DUE` en `user_subscriptions` (Premium se mantiene mientras Stripe reintenta; el estado real está en `billing_subscriptions`).
+- La facturación (facturas, IVA, recibos) la hace Stripe; no hay pantalla propia de facturas (están en el Customer Portal).
+
+**Deuda / pendiente para siguientes fases:**
+- Crear en Stripe (modo test y después real) el producto, los dos precios, el endpoint de webhook y la configuración del Customer Portal; probar el flujo real con tarjetas de prueba (ver guía de despliegue).
+- Avisos propios (bienvenida a Premium, fin de prueba, pago fallido); ahora solo los emails de Stripe.
+- Administración de planes y límites desde la web (hoy por migración o SQL) y vista de suscripciones en `/admin`.
+- Aún no hay nada marcado con `early_access`.
+
+---
+
 ## Fase 13 · Hobbies adicionales — 2026-11-23
 
 **Hecho:**

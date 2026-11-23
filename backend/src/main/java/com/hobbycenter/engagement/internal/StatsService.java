@@ -18,7 +18,12 @@ import com.hobbycenter.collection.CollectionInsights.HobbyStats;
 import com.hobbycenter.collection.CollectionInsights.Stats;
 import com.hobbycenter.configuration.HobbyCatalog;
 import com.hobbycenter.configuration.HobbyCatalog.HobbySummary;
+import com.hobbycenter.engagement.internal.EngagementDtos.AdvancedStatsView;
+import com.hobbycenter.engagement.internal.EngagementDtos.HobbyValueView;
+import com.hobbycenter.engagement.internal.EngagementDtos.MoneyAmountView;
+import com.hobbycenter.engagement.internal.EngagementDtos.MonthSpendView;
 import com.hobbycenter.engagement.internal.EngagementDtos.UserCollectionStatsView;
+import com.hobbycenter.entitlements.EntitlementService;
 import com.hobbycenter.engagement.internal.EngagementDtos.CountView;
 import com.hobbycenter.engagement.internal.EngagementDtos.HobbyStatsView;
 import com.hobbycenter.engagement.internal.EngagementDtos.UserStatsView;
@@ -37,6 +42,9 @@ class StatsService {
 
 	static final String MODULE = "STATISTICS";
 
+	/** Feature de las estadísticas avanzadas (Premium). */
+	static final String ADVANCED = "stats.advanced";
+
 	private final CollectionInsights collection;
 
 	private final HobbyCatalog hobbies;
@@ -47,8 +55,11 @@ class StatsService {
 
 	private final Clock clock;
 
+	private final EntitlementService entitlements;
+
 	StatsService(CollectionInsights collection, HobbyCatalog hobbies, ReviewService reviews,
-			AchievementService achievements, Clock clock) {
+			AchievementService achievements, Clock clock, EntitlementService entitlements) {
+		this.entitlements = entitlements;
 		this.collection = collection;
 		this.hobbies = hobbies;
 		this.reviews = reviews;
@@ -57,14 +68,43 @@ class StatsService {
 	}
 
 	UserStatsView of(PublicUser owner, boolean self) {
-		UserCollectionStatsView collectionView = self || owner.showCollection() ? collection(owner.id(), !self) : null;
+		boolean showCollection = self || owner.showCollection();
+		Stats s = showCollection ? collection.stats(owner.id(), !self, LocalDate.now(clock.withZone(ZoneOffset.UTC))) : null;
+		UserCollectionStatsView collectionView = s == null ? null : collection(owner.id(), s);
 		int[] totals = achievements.totals(owner.id());
+		boolean advancedAllowed = self && entitlements.has(owner.id(), ADVANCED);
 		return new UserStatsView(owner.username(), owner.displayName(), self, collectionView,
-				reviews.summary("user_id", owner.id(), List.of()), totals[0], totals[1]);
+				reviews.summary("user_id", owner.id(), List.of()), totals[0], totals[1],
+				advancedAllowed && s != null ? advanced(s) : null, self && !advancedAllowed);
 	}
 
-	private UserCollectionStatsView collection(UUID userId, boolean publicView) {
-		Stats s = collection.stats(userId, publicView, LocalDate.now(clock.withZone(ZoneOffset.UTC)));
+	/** Gasto y valor de la colección (Premium). */
+	private AdvancedStatsView advanced(Stats s) {
+		Map<UUID, HobbySummary> active = hobbies.activeHobbies()
+			.stream()
+			.collect(Collectors.toMap(HobbySummary::id, h -> h));
+		Map<String, Long> total = new java.util.TreeMap<>();
+		List<HobbyValueView> byHobby = new ArrayList<>();
+		s.valueByHobby().forEach((hobbyId, amounts) -> {
+			amounts.forEach((c, v) -> total.merge(c, v, Long::sum));
+			HobbySummary h = active.get(hobbyId);
+			if (h != null) {
+				byHobby.add(new HobbyValueView(h.slug(), I18n.resolve(h.name()), amounts(amounts)));
+			}
+		});
+		List<MonthSpendView> months = s.spentPerMonth()
+			.entrySet()
+			.stream()
+			.map(e -> new MonthSpendView(e.getKey(), amounts(e.getValue())))
+			.toList();
+		return new AdvancedStatsView(amounts(total), byHobby, months);
+	}
+
+	private static List<MoneyAmountView> amounts(Map<String, Long> byCurrency) {
+		return byCurrency.entrySet().stream().map(e -> new MoneyAmountView(e.getKey(), e.getValue())).toList();
+	}
+
+	private UserCollectionStatsView collection(UUID userId, Stats s) {
 		Set<UUID> enabled = hobbies.activeHobbies()
 			.stream()
 			.filter(h -> h.moduleEnabled(MODULE))

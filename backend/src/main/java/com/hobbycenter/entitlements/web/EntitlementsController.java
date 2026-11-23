@@ -1,5 +1,7 @@
 package com.hobbycenter.entitlements.web;
 
+import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
+
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -20,6 +22,7 @@ import com.hobbycenter.entitlements.EntitlementService.EffectiveEntitlements;
 import com.hobbycenter.entitlements.EntitlementService.Grant;
 import com.hobbycenter.shared.security.CurrentUser;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -70,6 +73,41 @@ class EntitlementsController {
 
 	record PlanView(String code, boolean active, Integer priceMonthlyCents, Integer priceYearlyCents, String currency,
 			List<PlanFeatureView> features) {
+	}
+
+	/**
+	 * Plan visible al público (página Premium).
+	 * @param name nombre en el idioma de la petición
+	 * @param features lo que da el plan; {@code limit} null = sin límite
+	 */
+	record PublicPlanView(@Schema(requiredMode = REQUIRED) String code, @Schema(requiredMode = REQUIRED) String name,
+			Integer priceMonthlyCents, Integer priceYearlyCents, String currency,
+			@Schema(requiredMode = REQUIRED) List<PlanFeatureView> features) {
+	}
+
+	/** Planes activos con precio y features, del gratuito al de pago. */
+	@GetMapping("/plans")
+	List<PublicPlanView> listPublicPlans() {
+		return listPlans().stream()
+			.filter(PlanView::active)
+			.sorted(java.util.Comparator.comparing((PlanView p) -> p.priceMonthlyCents() == null ? 0 : p.priceMonthlyCents()))
+			.map(p -> new PublicPlanView(p.code(), planName(p.code()), p.priceMonthlyCents(), p.priceYearlyCents(),
+					p.currency(), p.features()))
+			.toList();
+	}
+
+	private String planName(String code) {
+		return jdbc.sql("SELECT name_i18n::text FROM plans WHERE code = :code")
+			.param("code", code)
+			.query(String.class)
+			.optional()
+			.map(json -> com.hobbycenter.shared.i18n.I18n.resolve(parse(json)))
+			.orElse(code);
+	}
+
+	@SuppressWarnings("unchecked")
+	private static java.util.Map<String, String> parse(String json) {
+		return tools.jackson.databind.json.JsonMapper.builder().build().readValue(json, java.util.Map.class);
 	}
 
 	@GetMapping("/admin/plans")

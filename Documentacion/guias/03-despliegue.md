@@ -29,14 +29,21 @@ Estos pasos crean cuentas y recursos de pago: los hace la persona responsable de
 4. **Resend**: verificar el dominio (registros SPF, DKIM y DMARC) y crear una API key de envío.
 5. **Web Push**: generar un par de claves VAPID una vez (por ejemplo con `npx web-push generate-vapid-keys`, que da ambas en Base64url) y ponerlas en `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY`. No cambiarlas después: las suscripciones de los navegadores dejarían de valer.
 6. **Google** (opcional): en Google Cloud Console crear un cliente OAuth de tipo «Aplicación web» con la URI de redirección `https://<SITE_ADDRESS>/api/v1/auth/oauth/google/callback` y poner `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`. Sin ellas el botón «Continuar con Google» no aparece.
-7. **IGDB**: registrar una aplicación en [dev.twitch.tv](https://dev.twitch.tv/console) (tipo *Confidential*) y anotar el *Client ID* y el *Client Secret*. Se introducen después en `/admin/integrations`, no en el `.env`.
-8. **Ficheros en el servidor**: copiar `infra/deploy/docker-compose.yml`, `infra/deploy/backup.sh` y `infra/deploy/.env.example` a `/opt/hobbycenter`, renombrar este último a `.env` y rellenarlo:
+7. **Stripe** (pagos de Premium, [ADR-052](../08-registro-decisiones.md#adr-052)); primero en modo de pruebas:
+   - Crear el producto «HobbyCenter Premium» con dos precios recurrentes: 4,99 € al mes y 49,99 € al año, **IVA incluido** (*tax behavior: inclusive*). Anotar los ids `price_…` en `STRIPE_PRICE_MONTHLY` / `STRIPE_PRICE_YEARLY`.
+   - Activar **Stripe Tax** (registro de IVA en España y ventanilla única de la UE si se vende a otros países).
+   - Configurar el **Customer Portal**: permitir cambiar el método de pago, cambiar entre los dos precios, ver facturas y cancelar al final del periodo.
+   - Crear el **webhook** a `https://<SITE_ADDRESS>/api/v1/webhooks/billing` con los eventos `checkout.session.completed` y `customer.subscription.created`, `.updated`, `.deleted`, `.paused` y `.resumed`; anotar el secreto `whsec_…` en `STRIPE_WEBHOOK_SECRET`.
+   - La clave secreta (`sk_test_…`, y en producción `sk_live_…` o una *restricted key*) va en `STRIPE_SECRET_KEY`. Sin ella, Premium aparece como no disponible.
+   - Probar con la tarjeta `4242 4242 4242 4242`. En local se puede usar la CLI: `stripe listen --forward-to localhost:8080/api/v1/webhooks/billing`.
+8. **IGDB**: registrar una aplicación en [dev.twitch.tv](https://dev.twitch.tv/console) (tipo *Confidential*) y anotar el *Client ID* y el *Client Secret*. Se introducen después en `/admin/integrations`, no en el `.env`.
+9. **Ficheros en el servidor**: copiar `infra/deploy/docker-compose.yml`, `infra/deploy/backup.sh` y `infra/deploy/.env.example` a `/opt/hobbycenter`, renombrar este último a `.env` y rellenarlo:
    - `openssl rand -base64 48` para `JWT_SECRET` y `openssl rand -base64 32` para `INTEGRATION_ENCRYPTION_KEY`. **No cambiar la clave de cifrado** después: con otra clave, las credenciales guardadas dejan de poder descifrarse y hay que volver a introducirlas.
    - `BOOTSTRAP_ADMIN_EMAILS` con el email de la primera cuenta de administración.
-9. **GHCR**: si los paquetes son privados, en el servidor `docker login ghcr.io` con un token de GitHub con permiso `read:packages`.
-10. **GitHub**: en *Settings → Environments* crear `staging`, con la variable `STAGING_HOST` (IP o nombre del VPS), opcionalmente `STAGING_USER` (por defecto `deploy`) y el secreto `STAGING_SSH_KEY` (clave privada de un par cuya pública esté en `~deploy/.ssh/authorized_keys`).
-11. **Primer arranque**: lanzar el workflow *Deploy* a mano (o fusionar en `main`). Comprobar `https://staging.<dominio>/actuator/health`.
-12. **Copias**: `chmod +x backup.sh` y añadir al `crontab` de `deploy`:
+10. **GHCR**: si los paquetes son privados, en el servidor `docker login ghcr.io` con un token de GitHub con permiso `read:packages`.
+11. **GitHub**: en *Settings → Environments* crear `staging`, con la variable `STAGING_HOST` (IP o nombre del VPS), opcionalmente `STAGING_USER` (por defecto `deploy`) y el secreto `STAGING_SSH_KEY` (clave privada de un par cuya pública esté en `~deploy/.ssh/authorized_keys`).
+12. **Primer arranque**: lanzar el workflow *Deploy* a mano (o fusionar en `main`). Comprobar `https://staging.<dominio>/actuator/health`.
+13. **Copias**: `chmod +x backup.sh` y añadir al `crontab` de `deploy`:
     `15 3 * * * cd /opt/hobbycenter && ./backup.sh >> backups/backup.log 2>&1`.
 
 ## Tras el primer arranque

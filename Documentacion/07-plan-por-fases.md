@@ -23,7 +23,7 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 | 11 | Noticias | ✅ | |
 | 12 | Reseñas, estadísticas y logros | ✅ | **Beta abierta** |
 | 13 | Hobbies adicionales | ✅ | |
-| 14 | Premium y pagos | ⬜ | |
+| 14 | Premium y pagos | ✅ | |
 | 15 | Marketplace | ⬜ | |
 | 16 | Móvil nativo | ⬜ | |
 | 17 | OCR | ⬜ | |
@@ -131,8 +131,12 @@ Por orden propuesto (cada uno = configuración + integración):
 
 **Aceptación:** cada hobby se añade **sin cambios de esquema** de BD; si alguno los requiere, se documenta como deuda del modelo. Cumplida: `V20` y `V21` solo insertan datos ([ADR-050](08-registro-decisiones.md#adr-050)); TCG con integración para Magic, Pokémon y Yu-Gi-Oh! (otros juegos, a mano).
 
-## Fase 14 · Premium y pagos
+## Fase 14 · Premium y pagos ✅
 Planes PREMIUM / PREMIUM_PLUS con features concretas, Stripe Checkout, Customer Portal y webhooks ([ADR-011](08-registro-decisiones.md#adr-011)); antes de empezar, definir PREMIUM/PREMIUM_PLUS con datos de la beta (P6b), gestión de suscripción, facturación.
+
+**Decidido:** una sola suscripción Premium a 4,99 €/mes o 49,99 €/año ([ADR-051](08-registro-decisiones.md#adr-051)); integración con Stripe en [ADR-052](08-registro-decisiones.md#adr-052).
+
+**Aceptación:** un usuario ve los planes, empieza la prueba de 14 días con Stripe Checkout y, al llegar el webhook, tiene las ventajas de Premium (límites, temas, insignia, estadísticas avanzadas); gestiona o cancela en el Customer Portal y, al terminar la suscripción, vuelve al gratuito sin perder datos.
 
 ## Fase 15 · Marketplace
 Listings desde la colección, ofertas y contraofertas, transacciones con estados, feedback/reputación, reportes. **v1 sin pagos en plataforma**: los usuarios acuerdan pago y envío; la plataforma registra el acuerdo y el feedback ([ADR-011](08-registro-decisiones.md#adr-011)). Stripe Connect (pago con comisión y retención hasta la entrega) queda para una v2.

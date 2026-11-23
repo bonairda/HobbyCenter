@@ -212,6 +212,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/legal/legal').then((m) => m.Legal),
       },
 
+      // Premium (Fase 14)
+      {
+        path: 'premium',
+        loadComponent: () => import('./pages/premium/premium').then((m) => m.Premium),
+      },
       {
         path: 'forbidden',
         loadComponent: () => import('./pages/not-found/not-found').then((m) => m.NotFound),

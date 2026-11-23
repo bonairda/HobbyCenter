@@ -159,7 +159,10 @@
     "cannot-moderate-owner": "No se puede moderar a la persona dueña.",
     "forum-not-empty": "El foro tiene temas: muévelos o bórralos antes.",
     "topic-locked": "El tema está cerrado.",
-    "source-exists": "Ese hobby ya tiene una fuente con esa URL."
+    "source-exists": "Ese hobby ya tiene una fuente con esa URL.",
+    "billing-unavailable": "Los pagos no están disponibles ahora mismo. Inténtalo más tarde.",
+    "already-subscribed": "Ya tienes una suscripción activa.",
+    "invalid-signature": "Firma no válida."
   },
   "auth": {
     "fields": {
@@ -222,7 +225,8 @@
       "privacy": "Privacidad",
       "appearance": "Apariencia",
       "data": "Mis datos",
-      "notifications": "Notificaciones"
+      "notifications": "Notificaciones",
+      "subscription": "Suscripción"
     },
     "profile": {
       "displayName": "Nombre visible",
@@ -683,7 +687,8 @@
     "acceptRequest": "Aceptar solicitud",
     "friendsAction": "Amigos",
     "block": "Bloquear",
-    "blockConfirm": "¿Bloquear a {{name}}? Dejaréis de seguiros, se eliminará la amistad y no veréis vuestra actividad."
+    "blockConfirm": "¿Bloquear a {{name}}? Dejaréis de seguiros, se eliminará la amistad y no veréis vuestra actividad.",
+    "supporter": "Apoya HobbyCenter con Premium"
   },
   "forbidden": {
     "title": "Acceso denegado",
@@ -691,7 +696,8 @@
   },
   "upgrade": {
     "title": "Función no incluida",
-    "text": "Tu plan actual no incluye esta función."
+    "text": "Tu plan actual no incluye esta función.",
+    "seePremium": "Ver Premium"
   },
   "legal": {
     "draft": "Borrador pendiente de revisión legal antes de la beta.",
@@ -1292,6 +1298,80 @@
     "hobby": "Hobby",
     "achievementsSummary": "{{unlocked}} de {{total}} logros · {{points}} puntos",
     "noAchievements": "Aún no hay logros.",
-    "noReviews": "Aún no ha escrito reseñas."
+    "noReviews": "Aún no ha escrito reseñas.",
+    "advanced": {
+      "title": "Gasto y valor de tu colección",
+      "total": "Pagado por lo que tienes",
+      "noPrices": "Añade el precio de compra a tus items para ver estas cifras.",
+      "spentPerMonth": "Gasto por mes",
+      "byHobby": "Por hobby",
+      "locked": "Con Premium verás cuánto has gastado cada mes y el valor de tu colección por hobby."
+    }
+  },
+  "premium": {
+    "title": "HobbyCenter Premium",
+    "lead": "El plan gratuito ya incluye todo lo básico. Premium amplía los límites, añade algunos extras y ayuda a mantener el proyecto.",
+    "interval": "Periodo de pago",
+    "monthly": "Mensual",
+    "yearly": "Anual",
+    "save": "−{{percent}} %",
+    "perMonth": "/ mes",
+    "perYear": "/ año",
+    "free": "Gratis",
+    "unlimited": "sin límite",
+    "features": {
+      "collection.max_items": "Items en colección: {{value}}",
+      "lists.max_lists": "Listas: {{value}}",
+      "lists.max_items_per_list": "Items por lista: {{value}}",
+      "dashboard.max_dashboards": "Dashboards: {{value}}",
+      "files.max_storage_mb": "Almacenamiento de imágenes: {{value}}",
+      "community.max_owned": "Comunidades propias: {{value}}",
+      "content.max_proposals_per_day": "Propuestas de items al día: {{value}}",
+      "marketplace.max_active_listings": "Anuncios activos en el mercado: {{value}}",
+      "dashboard.premium_themes": "Temas premium para tus dashboards",
+      "profile.supporter_badge": "Insignia de apoyo en tu perfil",
+      "stats.advanced": "Estadísticas avanzadas: gasto y valor de tu colección",
+      "early_access": "Acceso anticipado a hobbies y funciones nuevas"
+    },
+    "current": "Ya eres Premium. ¡Gracias por tu apoyo!",
+    "manage": "Gestionar suscripción",
+    "loginToSubscribe": "Inicia sesión para suscribirte",
+    "unavailable": "Los pagos aún no están disponibles.",
+    "startTrial": "Probar {{days}} días gratis",
+    "subscribe": "Suscribirme",
+    "terms": "El pago lo gestiona Stripe. Puedes cancelar cuando quieras desde Ajustes › Suscripción.",
+    "cancelled": "No se ha completado el pago. Puedes intentarlo de nuevo cuando quieras.",
+    "promotion": "Como fundador de la beta tienes las ventajas de Premium hasta el {{date}}.",
+    "footnote": "Precios con IVA incluido. El IVA se calcula según tu país al pagar."
+  },
+  "subscription": {
+    "activating": "Estamos activando tu suscripción…",
+    "welcome": "¡Bienvenido a Premium! Ya tienes todas las ventajas.",
+    "plan": {
+      "FREE": "Plan gratuito",
+      "PREMIUM": "Premium",
+      "PREMIUM_PLUS": "Premium Plus"
+    },
+    "freeText": "Tienes todo lo básico. Con Premium amplías los límites y desbloqueas extras.",
+    "promotion": "Tienes las ventajas de Premium como fundador de la beta hasta el {{date}}.",
+    "pastDue": "No hemos podido cobrar la última cuota. Revisa tu método de pago para no perder Premium.",
+    "manage": "Gestionar en Stripe",
+    "seePremium": "Ver Premium",
+    "manageHint": "Desde Stripe puedes cambiar la tarjeta, pasar a pago anual, descargar facturas o cancelar.",
+    "trialing": "En periodo de prueba hasta el {{date}}.",
+    "cancels": "Cancelada: seguirás en Premium hasta el {{date}}.",
+    "renews": "Pago {{interval}}. Se renueva el {{date}}.",
+    "interval": {
+      "month": "mensual",
+      "year": "anual"
+    },
+    "status": {
+      "past_due": "Pago pendiente",
+      "canceled": "Cancelada",
+      "unpaid": "Impagada",
+      "incomplete": "Pago incompleto",
+      "incomplete_expired": "Caducada",
+      "paused": "En pausa"
+    }
   }
 }

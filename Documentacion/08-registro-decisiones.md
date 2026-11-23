@@ -113,7 +113,7 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 | `marketplace.sell` | BOOLEAN | sí (cuando exista) |
 | `marketplace.max_active_listings` | LIMIT | 20 |
 
-**Consecuencias:** los límites se ajustan sin código (datos en `plan_features`). PREMIUM/PREMIUM_PLUS se definen con datos de la beta antes de la Fase 14 (pendiente P6b).
+**Consecuencias:** los límites se ajustan sin código (datos en `plan_features`). PREMIUM se definió en la Fase 14 ([ADR-051](#adr-051)); PREMIUM_PLUS sigue inactivo.
 
 ### ADR-015 · UI con Angular Material + CDK <a id="adr-015"></a>
 **Decisión:** Angular Material (Material 3) + CDK. Tema propio de HobbyCenter definido con design tokens (colores, tipografía, forma) y un color de acento por hobby (`hobbies.color`). CDK para drag & drop (kanban de tracking, editor de schema, dashboard).
@@ -347,19 +347,38 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 **Alternativas descartadas:** un conector genérico configurable por JSON (los proveedores difieren demasiado: GraphQL, lotes, ids compuestos); guardar precios de cartas (cambian a diario y no son del catálogo); hobbies en borrador hasta tener catálogo (los usuarios pueden proponer items desde el primer día).
 **Consecuencias:** aceptación cumplida, sin deuda del modelo. Otro TCG (Lorcana, One Piece) sería otro conector sobre el mismo tipo `CARD` (atributo `game`). Las imágenes de todos los proveedores se copian a nuestro almacenamiento como en IGDB.
 
+### ADR-051 · Una sola suscripción: Premium a 4,99 €/mes (resuelve P6b) <a id="adr-051"></a>
+**Contexto:** la Fase 14 necesitaba definir PREMIUM y PREMIUM_PLUS (pendiente P6b). No hay aún datos de uso de la beta.
+**Decisión (del responsable del proyecto, 2026-11-23):**
+- **Una sola suscripción de pago**, `PREMIUM`: **4,99 €/mes o 49,99 €/año** (IVA incluido; unos dos meses gratis al año). `PREMIUM_PLUS` queda inactivo (se activaría con datos, sin código).
+- **El plan gratuito no cambia** ([ADR-014](#adr-014)): se paga por uso intensivo, personalización y apoyo, nunca por lo básico.
+- Premium: items en colección, listas e items por lista **sin límite**; 30 dashboards; 10 GB de imágenes; 25 comunidades propias; 100 propuestas al día; 200 anuncios en el mercado (Fase 15); y cuatro ventajas nuevas como features: `dashboard.premium_themes` (temas Aurora, Medianoche y Oro), `profile.supporter_badge` (insignia en el perfil), `stats.advanced` (gasto por mes y valor de la colección por hobby y moneda) y `early_access` (módulos de hobby o entradas de menú con `required_feature = 'early_access'`).
+- **Prueba gratuita de 14 días** la primera vez; **fundadores de la beta**: quien tenga cuenta al desplegar la Fase 14 recibe 3 meses de las ventajas de Premium como concesiones `PROMOTION` (no es una suscripción: no hay que darla de baja).
+**Consecuencias:** precios y límites son datos (`plans`, `plan_features`) y se pueden ajustar sin código; a quien ya paga se le respetará su precio (los precios de Stripe son inmutables: un precio nuevo es otro `price_…`).
+
+### ADR-052 · Integración con Stripe: Checkout, Customer Portal y webhooks sin SDK <a id="adr-052"></a>
+**Contexto:** cobrar Premium ([ADR-011](#adr-011)) sin guardar datos de tarjeta ni lógica de facturación propia, manteniendo Entitlements como única fuente de lo que tiene cada usuario ([ADR-006](#adr-006)).
+**Decisión:**
+- Módulo **`billing`**, que solo integra Stripe con su API HTTP (formularios y JSON; sin dependencia del SDK): **Checkout** en modo suscripción para el alta (precio mensual o anual, prueba de 14 días si nunca la usó, códigos promocionales, **Stripe Tax** con dirección de facturación obligatoria para el IVA de cada país), **Customer Portal** para cambiar tarjeta o periodo, ver facturas y cancelar, y **webhooks** firmados (`Stripe-Signature`, HMAC-SHA256, 5 minutos de tolerancia) como única vía de cambio de plan.
+- Eventos tratados: `checkout.session.completed` (vincula el cliente de Stripe al usuario por `client_reference_id`) y `customer.subscription.*` (copia el estado en `billing_subscriptions`). Idempotencia con `billing_events` (id del evento). Estados `trialing`, `active` y `past_due` mantienen Premium (Stripe reintenta el cobro); `canceled`, `unpaid`, `incomplete_expired` y `paused` devuelven al gratuito. Una cancelación al final del periodo mantiene Premium hasta esa fecha.
+- **Entitlements** expone `changePlan`: cierra la suscripción activa (`CANCELLED` si era la gratuita, `EXPIRED` si era de pago) y abre la nueva, con los ids de Stripe y el fin del periodo; siempre hay una sola activa. Billing nunca toca sus tablas.
+- Configuración por variables de entorno (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_YEARLY`); sin clave, los pagos aparecen como no disponibles y nada más cambia.
+**Alternativas descartadas:** SDK de Stripe (una dependencia grande para cuatro llamadas); Stripe Elements con formulario propio (más PCI y más pantallas); activar Premium al volver de Checkout sin esperar al webhook (se podría falsificar la vuelta).
+**Consecuencias:** la web, al volver de Checkout, espera unos segundos a que llegue el webhook. El portal debe configurarse en el panel de Stripe (cancelación al final del periodo, cambio mensual/anual). Pruebas locales con un Stripe falso o con la CLI de Stripe (`stripe listen --forward-to`).
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>
 
 | # | Tema | Necesario antes de | Propuesta |
 |---|---|---|---|
-| P6b | Features y límites de PREMIUM / PREMIUM_PLUS | Fase 14 | Definir con datos de uso de la beta ([ADR-014](#adr-014)) |
 
 ### Resueltas
 
 | # | Tema | Resolución |
 |---|---|---|
 | P2 | Proveedor de pagos Premium | [ADR-011](#adr-011) · Stripe Billing |
+| P6b | Features y límites de PREMIUM / PREMIUM_PLUS | [ADR-051](#adr-051) · una sola suscripción Premium a 4,99 €/mes o 49,99 €/año |
 | P3 | Pagos del marketplace | [ADR-011](#adr-011) · v1 sin pagos en plataforma; Stripe Connect en v2 |
 | P4 | Nombre final | [ADR-012](#adr-012) · HobbyCenter |
 | P5 | Email transaccional | [ADR-013](#adr-013) · Resend |

@@ -50,6 +50,7 @@ Resuelve qué capacidades tiene un usuario. Sustituye al "Premium Engine".
 
 - **Agregados:** `Plan` (FREE, PREMIUM, PREMIUM_PLUS) con `PlanFeature`; `Feature` (clave, tipo booleano o con límite); `UserSubscription`; `UserEntitlement` (solo concesiones manuales y promociones; el efectivo se calcula, [ADR-022](08-registro-decisiones.md#adr-022)).
 - **Invariantes:** todo usuario tiene exactamente una suscripción activa (FREE por defecto); el entitlement efectivo = features del plan + concesiones manuales vigentes.
+- **Fase 14 ([ADR-051](08-registro-decisiones.md#adr-051), [ADR-052](08-registro-decisiones.md#adr-052)):** plan `PREMIUM` activo; `changePlan` (lo usa Billing) cambia el plan activo cerrando el anterior; planes públicos en `GET /plans`.
 - **API pública:** `EntitlementService` (`has`, `limit`, `require`, `requireBelowLimit`, `assignDefaultPlan`, `effective`, `grant`) y la anotación `@RequiresFeature` para endpoints.
 - **Eventos:** `EntitlementGranted` (`EntitlementsChanged` cuando existan planes de pago).
 - **Depende de:** nada (Identity la invoca).
@@ -207,5 +208,5 @@ Conectores con catálogos externos. Cada conector mapea datos externos a `Item` 
 | `shared.mail` | `EmailSender` (SMTP: Mailpit en local, Resend en prod). Estaba en `notification` hasta la Fase 8 ([ADR-044](08-registro-decisiones.md#adr-044)). |
 | `system` | Endpoints técnicos de la plataforma (`/api/v1/system/info`). |
 | `moderation` | Fase 5. Reportes de usuarios sobre items, perfiles, listas, actividades y comentarios (Fase 8), posts (Fase 10) y reseñas (Fase 12; más adelante listings), cola para moderación y registro en `moderation_actions`; al resolver puede borrar actividades, comentarios, posts y reseñas. Depende de Content, Identity, Configuration, Collection, Social, Community y Engagement (solo sus APIs públicas). |
-| `billing` | Integración con Stripe: Billing para Premium (Fase 14) y Connect para Marketplace v2 ([ADR-011](08-registro-decisiones.md#adr-011)). |
+| `billing` | Fase 14. Suscripción Premium con Stripe ([ADR-052](08-registro-decisiones.md#adr-052)): Checkout (prueba de 14 días, Stripe Tax), Customer Portal y webhooks firmados e idempotentes que cambian el plan con `EntitlementService.changePlan`; copia del estado en `billing_customers` / `billing_subscriptions`. Depende de Entitlements e Identity. Connect para el Marketplace v2 ([ADR-011](08-registro-decisiones.md#adr-011)). |
 | `shared` | Tipos comunes (ids, paginación, errores, i18n). Sin lógica de negocio. |

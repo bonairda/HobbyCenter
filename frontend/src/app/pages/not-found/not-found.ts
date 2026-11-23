@@ -12,8 +12,20 @@ import { TranslocoDirective } from '@jsverse/transloco';
       @let key = kind() ?? 'notFound';
       <h1>{{ t(key + '.title') }}</h1>
       <p>{{ t(key + '.text') }}</p>
-      <a mat-stroked-button routerLink="/">{{ t('notFound.back') }}</a>
+      <div class="actions">
+        @if (key === 'upgrade') {
+          <a mat-flat-button routerLink="/premium">{{ t('upgrade.seePremium') }}</a>
+        }
+        <a mat-stroked-button routerLink="/">{{ t('notFound.back') }}</a>
+      </div>
     </ng-container>
+  `,
+  styles: `
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
   `,
 })
 export class NotFound {

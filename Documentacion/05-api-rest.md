@@ -252,6 +252,20 @@ Permisos según [ADR-047](08-registro-decisiones.md#adr-047). Las lecturas de co
 
 Reportes: `targetType: REVIEW` (no las propias), con `targetPath` a la ficha del item (`#review-{id}`) y `removeContent` al resolver.
 
+## Premium y Billing (Fase 14) <a id="billing"></a>
+
+[ADR-051](08-registro-decisiones.md#adr-051), [ADR-052](08-registro-decisiones.md#adr-052).
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| GET | `/plans` | 🔓 | Planes activos (del gratuito al de pago): nombre, precios en céntimos, moneda y features (`limit` null = sin límite) |
+| GET | `/me/subscription` | 🔐 | `plan`, `billingEnabled`, `status` de Stripe, `interval`, `currentPeriodEnd`, `cancelAtPeriodEnd`, `trialEnd`, `trialAvailable`, `trialDays`, `promotionUntil` (fin de una promoción con ventajas Premium) y `canManage` |
+| POST | `/me/subscription/checkout` | 🔐 | `{interval: month\|year}` → `{url}` de Stripe Checkout (400 `validation`; 409 `already-subscribed`; 503 `billing-unavailable` sin Stripe configurado; 502 si Stripe falla) |
+| POST | `/me/subscription/portal` | 🔐 | `{url}` del Customer Portal (404 si nunca se suscribió) |
+| POST | `/webhooks/billing` | firma | Eventos de Stripe con cabecera `Stripe-Signature` (400 `invalid-signature`); 204 también para eventos repetidos o no tratados |
+
+`GET /users/{username}` devuelve también `supporter` (insignia) y `GET /users/{username}/stats` las estadísticas avanzadas (`advanced`, solo al dueño con `stats.advanced`) y `advancedLocked`.
+
 ## News (Fase 11) <a id="news"></a>
 
 [ADR-048](08-registro-decisiones.md#adr-048). 🔓 = también sin sesión.
@@ -281,6 +295,5 @@ Reportes: `targetType: REVIEW` (no las propias), con `targetPath` a la ficha del
 
 | Fase | Recursos |
 |---|---|
-| Premium (14) | `/plans`, `/me/subscription`, `/me/subscription/checkout`, `/webhooks/billing` |
 | Marketplace (15) | `/marketplace/listings`, `/marketplace/listings/{id}/offers`, `/me/marketplace/transactions`, `/users/{username}/feedback` |
 | Moderation | `/admin/reports`, `/admin/reports/{id}/actions` |

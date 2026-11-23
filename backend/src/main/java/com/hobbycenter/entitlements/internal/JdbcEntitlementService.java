@@ -164,4 +164,55 @@ class JdbcEntitlementService implements EntitlementService {
 			.list();
 	}
 
+	@Override
+	@Transactional
+	public void changePlan(UUID userId, String planCode, PlanChange change) {
+		UUID planId = jdbc.sql("SELECT id FROM plans WHERE code = :code")
+			.param("code", planCode)
+			.query(UUID.class)
+			.optional()
+			.orElseThrow(() -> new IllegalArgumentException("Unknown plan: " + planCode));
+		record Current(UUID id, UUID planId, String subscriptionId, boolean free) {
+		}
+		Current current = jdbc.sql("""
+				SELECT s.id, s.plan_id, s.provider_subscription_id, p.code = :free AS free
+				FROM user_subscriptions s JOIN plans p ON p.id = s.plan_id
+				WHERE s.user_id = :userId AND s.status = 'ACTIVE' FOR UPDATE OF s
+				""")
+			.param("userId", userId)
+			.param("free", DEFAULT_PLAN)
+			.query((rs, n) -> new Current(rs.getObject("id", UUID.class), rs.getObject("plan_id", UUID.class),
+					rs.getString("provider_subscription_id"), rs.getBoolean("free")))
+			.optional()
+			.orElse(null);
+		String subscriptionId = change == null ? null : change.subscriptionId();
+		Instant endsAt = change == null ? null : change.endsAt();
+		if (current != null && current.planId().equals(planId)
+				&& java.util.Objects.equals(current.subscriptionId(), subscriptionId)) {
+			jdbc.sql("UPDATE user_subscriptions SET ends_at = :ends, updated_at = now() WHERE id = :id")
+				.param("ends", endsAt == null ? null : java.sql.Timestamp.from(endsAt))
+				.param("id", current.id())
+				.update();
+			return;
+		}
+		if (current != null) {
+			jdbc.sql("""
+					UPDATE user_subscriptions SET status = :status, ends_at = now(), updated_at = now() WHERE id = :id
+					""").param("status", current.free() ? "CANCELLED" : "EXPIRED").param("id", current.id()).update();
+		}
+		jdbc.sql("""
+				INSERT INTO user_subscriptions (id, user_id, plan_id, status, ends_at, provider, provider_subscription_id,
+				                                provider_customer_id, created_by)
+				VALUES (:id, :userId, :planId, 'ACTIVE', :ends, :provider, :sub, :customer, :userId)
+				""")
+			.param("id", Ids.newId())
+			.param("userId", userId)
+			.param("planId", planId)
+			.param("ends", endsAt == null ? null : java.sql.Timestamp.from(endsAt))
+			.param("provider", change == null ? null : change.provider())
+			.param("sub", subscriptionId)
+			.param("customer", change == null ? null : change.customerId())
+			.update();
+	}
+
 }
