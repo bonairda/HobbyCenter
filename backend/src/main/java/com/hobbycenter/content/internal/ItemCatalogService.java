@@ -3,16 +3,20 @@ package com.hobbycenter.content.internal;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.time.Clock;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.hobbycenter.content.ContentEvents.ItemRejected;
 import com.hobbycenter.content.ItemCatalog;
 
 @Service
@@ -23,9 +27,38 @@ class ItemCatalogService implements ItemCatalog {
 
 	private final JdbcClient jdbc;
 
-	ItemCatalogService(ItemRepository items, JdbcClient jdbc) {
+	private final ApplicationEventPublisher events;
+
+	private final Clock clock;
+
+	ItemCatalogService(ItemRepository items, JdbcClient jdbc, ApplicationEventPublisher events, Clock clock) {
 		this.items = items;
 		this.jdbc = jdbc;
+		this.events = events;
+		this.clock = clock;
+	}
+
+	@Override
+	public Optional<UUID> proposer(UUID itemId) {
+		return items.findLive(itemId).filter(i -> i.getOrigin() == Item.Origin.USER).map(Item::getCreatedBy);
+	}
+
+	@Override
+	@Transactional
+	public boolean hide(UUID itemId, String reason, UUID moderatorId) {
+		Item item = items.findLive(itemId).orElse(null);
+		if (item == null || (item.getStatus() != Item.Status.PUBLISHED && item.getStatus() != Item.Status.PENDING_REVIEW)) {
+			return false;
+		}
+		String note = reason == null || reason.isBlank() ? null : reason.strip();
+		if (note != null && note.length() > 500) {
+			note = note.substring(0, 500);
+		}
+		item.reject(note, moderatorId, clock.instant());
+		// Solo se avisa a quien lo propuso (no a quien lo creó como admin o importó)
+		UUID proposer = item.getOrigin() == Item.Origin.USER ? item.getCreatedBy() : null;
+		events.publishEvent(new ItemRejected(item.getId(), proposer, note, moderatorId));
+		return true;
 	}
 
 	@Override

@@ -31,6 +31,8 @@ import { ActivityList } from '../../shared/activity-list';
 import { PublicProfileView } from '../../api/models/public-profile-view';
 import { LanguageService } from '../../core/i18n/language.service';
 import { Dialogs } from '../../shared/dialogs';
+import { ReportDialog } from '../../shared/report-button';
+import { MatDialog } from '@angular/material/dialog';
 
 type SocialAction = 'follow' | 'unfollow' | 'request' | 'cancel' | 'accept' | 'unfriend' | 'block' | 'unblock';
 
@@ -114,6 +116,7 @@ type SocialAction = 'follow' | 'unfollow' | 'request' | 'cancel' | 'accept' | 'u
                   </button>
                   <mat-menu #moreMenu="matMenu">
                     <button mat-menu-item (click)="act('block')"><mat-icon>block</mat-icon>{{ t('profile.block') }}</button>
+                    <button mat-menu-item (click)="reportUser(p.id)"><mat-icon>flag</mat-icon>{{ t('report.action') }}</button>
                   </mat-menu>
                 }
               </div>
@@ -305,6 +308,7 @@ export class PublicProfile {
   protected readonly auth = inject(AuthService);
   protected readonly language = inject(LanguageService);
   private readonly dialogs = inject(Dialogs);
+  private readonly dialog = inject(MatDialog);
   readonly username = input.required<string>();
   protected readonly profile = signal<PublicProfileView | null>(null);
   protected readonly notFound = signal(false);
@@ -332,6 +336,10 @@ export class PublicProfile {
   }
 
   /** Acciones sociales sobre el perfil; después se recarga la relación. */
+  protected reportUser(id: string): void {
+    this.dialog.open(ReportDialog, { data: { type: 'USER', id } });
+  }
+
   protected async act(action: SocialAction): Promise<void> {
     const p = this.profile();
     if (!p) return;

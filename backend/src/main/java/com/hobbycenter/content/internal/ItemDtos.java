@@ -46,6 +46,13 @@ final class ItemDtos {
 	record CreateRelationRequest(@NotNull UUID targetId, @NotNull ItemRelation.Type type) {
 	}
 
+	/** Faceta del catálogo: recuento por valor de un atributo filtrable. */
+	record FacetView(@Schema(requiredMode = REQUIRED) String key, @Schema(requiredMode = REQUIRED) List<FacetValueView> values) {
+	}
+
+	record FacetValueView(@Schema(requiredMode = REQUIRED) String value, @Schema(requiredMode = REQUIRED) long count) {
+	}
+
 	record ItemCardView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String slug,
 			@Schema(requiredMode = REQUIRED) String title, @Schema(requiredMode = REQUIRED) String hobby,
 			@Schema(requiredMode = REQUIRED) String contentType, String contentTypeName, String contentTypeIcon,

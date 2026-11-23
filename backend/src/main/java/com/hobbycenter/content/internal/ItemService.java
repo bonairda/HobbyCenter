@@ -38,6 +38,8 @@ import com.hobbycenter.content.ContentEvents.ItemRejected;
 import com.hobbycenter.content.ContentEvents.ItemUpdated;
 import com.hobbycenter.content.ItemImporter;
 import com.hobbycenter.content.internal.ItemDtos.CreateItemRequest;
+import com.hobbycenter.content.internal.ItemDtos.FacetValueView;
+import com.hobbycenter.content.internal.ItemDtos.FacetView;
 import com.hobbycenter.content.internal.ItemDtos.ItemCardView;
 import com.hobbycenter.content.internal.ItemDtos.ItemDetailView;
 import com.hobbycenter.content.internal.ItemDtos.ItemImageRequest;
@@ -117,7 +119,7 @@ class ItemService {
 	}
 
 	@Transactional(readOnly = true)
-	PageResponse<ItemCardView> searchPublic(PublicQuery query) {
+	private PublicSearch publicSearch(PublicQuery query) {
 		List<ContentTypeSummary> publicTypes = catalog.publicContentTypes();
 		UUID hobbyId = null;
 		UUID typeId = null;
@@ -152,7 +154,39 @@ class ItemService {
 		ItemSearch.Criteria criteria = new ItemSearch.Criteria(publicTypes.stream().map(ContentTypeSummary::id).toList(),
 				hobbyId, typeId, query.q(), categoryIds, tagId, filters, Set.of(Item.Status.PUBLISHED), null,
 				sort(query.sort(), has(query.q())), descending(query.sort()), page(query.page()), size(query.size()));
+		return new PublicSearch(criteria, schema);
+	}
+
+	private record PublicSearch(ItemSearch.Criteria criteria, PublishedSchema schema) {
+	}
+
+	@Transactional(readOnly = true)
+	PageResponse<ItemCardView> searchPublic(PublicQuery query) {
+		ItemSearch.Criteria criteria = publicSearch(query).criteria();
 		return page(search.search(criteria), criteria, views::card);
+	}
+
+	/**
+	 * Facetas del catálogo de un tipo: por cada atributo {@code filterable} de opciones
+	 * (ENUM, MULTI_ENUM) o BOOLEAN, cuántos items publicados hay con cada valor según la
+	 * búsqueda actual. Requiere {@code type}.
+	 */
+	@Transactional(readOnly = true)
+	List<FacetView> facets(PublicQuery query) {
+		if (!has(query.type())) {
+			throw ApiException.badRequest("validation", "type: required for facets");
+		}
+		PublicSearch ps = publicSearch(query);
+		List<FacetView> out = new ArrayList<>();
+		for (AttributeDef def : ps.schema().attributes()) {
+			if (!def.filterable() || !(def.type() == AttributeType.ENUM || def.type() == AttributeType.MULTI_ENUM
+					|| def.type() == AttributeType.BOOLEAN)) {
+				continue;
+			}
+			Map<String, Long> counts = search.facet(ps.criteria(), def.key(), def.type());
+			out.add(new FacetView(def.key(), counts.entrySet().stream().map(e -> new FacetValueView(e.getKey(), e.getValue())).toList()));
+		}
+		return out;
 	}
 
 	@Transactional(readOnly = true)
@@ -535,6 +569,34 @@ class ItemService {
 			.orElseThrow(() -> ApiException.unprocessable("type-not-published", "The content type has no published schema"));
 	}
 
+	/**
+	 * Recalcula el índice de búsqueda de todos los items de un tipo (al publicarse una versión
+	 * de su schema pueden cambiar los atributos {@code searchable}). Por lotes de 200.
+	 * @return items reindexados
+	 */
+	int reindexType(UUID contentTypeId) {
+		var schema = catalog.publishedSchema(contentTypeId);
+		if (schema.isEmpty()) {
+			return 0;
+		}
+		List<AttributeDef> defs = schema.get().attributes();
+		int done = 0;
+		UUID after = new UUID(0, 0);
+		while (true) {
+			List<UUID> ids = jdbc.sql("""
+					SELECT id FROM items WHERE content_type_id = :t AND deleted_at IS NULL AND id > :after ORDER BY id LIMIT 200
+					""").param("t", contentTypeId).param("after", after).query(UUID.class).list();
+			if (ids.isEmpty()) {
+				return done;
+			}
+			for (Item item : items.findLive(ids)) {
+				index(item, defs);
+			}
+			done += ids.size();
+			after = ids.getLast();
+		}
+	}
+
 	/** Guarda (el item nuevo recibe su id) y recalcula el índice de búsqueda. */
 	private void apply(Item item, ContentTypeSummary type, Item.Data data) {
 		item.apply(data);
@@ -816,6 +878,7 @@ class ItemService {
 			case "title" -> ItemSearch.Sort.TITLE;
 			case "releaseDate" -> ItemSearch.Sort.RELEASE_DATE;
 			case "createdAt" -> ItemSearch.Sort.CREATED_AT;
+			case "rating" -> ItemSearch.Sort.RATING;
 			case "relevance" -> ItemSearch.Sort.RELEVANCE;
 			case "" -> hasQuery ? ItemSearch.Sort.RELEVANCE : ItemSearch.Sort.TITLE;
 			default -> throw ApiException.badRequest("invalid-sort", "Unknown sort: " + field);

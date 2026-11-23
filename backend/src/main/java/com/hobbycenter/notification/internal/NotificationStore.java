@@ -145,6 +145,9 @@ class NotificationStore {
 	}
 
 	boolean enabled(UUID userId, NotificationType type, String channel) {
+		if (type.mandatory) {
+			return type.defaultFor(channel);
+		}
 		return jdbc.sql("SELECT enabled FROM notification_preferences WHERE user_id = :u AND type = :t AND channel = :c")
 			.param("u", userId)
 			.param("t", type.name())

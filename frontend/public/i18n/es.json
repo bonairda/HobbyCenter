@@ -187,7 +187,8 @@
     "unauthenticated": "Tienes que entrar para hacer esto.",
     "unknown-feature": "Función desconocida.",
     "unknown-role": "Rol desconocido.",
-    "unsupported-purpose": "Ese tipo de fichero no se admite aquí."
+    "unsupported-purpose": "Ese tipo de fichero no se admite aquí.",
+    "author-unknown": "No se conoce al autor de este contenido."
   },
   "auth": {
     "fields": {
@@ -326,7 +327,9 @@
         "MARKETPLACE_OFFER_ACCEPTED": "Ofertas aceptadas",
         "MARKETPLACE_OFFER_REJECTED": "Ofertas rechazadas",
         "MARKETPLACE_TRANSACTION": "Cambios en transacciones",
-        "MARKETPLACE_MESSAGE": "Mensajes del mercado"
+        "MARKETPLACE_MESSAGE": "Mensajes del mercado",
+        "MODERATION_WARNING": "Avisos de moderación",
+        "ACCOUNT_SUSPENDED": "Suspensión de la cuenta"
       },
       "tableCaption": "Avisos por tipo y canal",
       "channel": {
@@ -550,7 +553,17 @@
         "IN_REVIEW": "En revisión"
       },
       "resolveAndRemove": "Resolver y borrar",
-      "removeConfirm": "¿Borrar el contenido reportado? No se puede deshacer desde aquí."
+      "removeConfirm": "¿Borrar el contenido reportado? No se puede deshacer desde aquí.",
+      "author": "autor:",
+      "warnAuthor": "Avisar al autor (con la nota)",
+      "suspendAuthor": "Suspender su cuenta",
+      "noAuthor": "Autor desconocido (no se le puede avisar)",
+      "resolveAndHide": {
+        "ITEM": "Resolver y retirar del catálogo",
+        "LIST": "Resolver y hacer privada"
+      },
+      "hideConfirm": "¿Ocultar el contenido reportado? Se puede volver a publicar más tarde.",
+      "suspendConfirm": "¿Suspender la cuenta de @{{user}}? Se cerrarán sus sesiones; se reactiva en Usuarios."
     },
     "widgets": {
       "title": "Widgets y temas",
@@ -636,7 +649,16 @@
       "templatesLead": "Asunto y texto de los emails y avisos push. Marcadores: {actor}, {title}, {reason} y, en el resumen, {count}.",
       "subject": "Asunto / título",
       "body": "Texto",
-      "digest": "Resumen por email"
+      "digest": "Resumen por email",
+      "accountEmails": "Emails de cuenta",
+      "accountEmailsLead": "Textos de los emails de verificación y de recuperación de contraseña. Marcador {username}: el nombre de usuario. El enlace se añade solo, debajo del texto inicial.",
+      "accountEmail": {
+        "VERIFY_EMAIL": "Verificación de email",
+        "PASSWORD_RESET": "Recuperación de contraseña"
+      },
+      "intro": "Texto inicial",
+      "button": "Botón",
+      "outro": "Texto final"
     },
     "news": {
       "title": "Fuentes de noticias",
@@ -843,7 +865,8 @@
     "sortNewest": "Más recientes",
     "sortAdded": "Añadidos recientemente",
     "empty": "No hay items que coincidan.",
-    "more": "Cargar más"
+    "more": "Cargar más",
+    "sortRating": "Mejor valorados"
   },
   "item": {
     "backToCatalog": "Catálogo",
@@ -894,6 +917,14 @@
       "VARIANT_OF": "Variante",
       "CONTAINS": "Incluido en",
       "ADAPTATION_OF": "Adaptación"
+    },
+    "editor": {
+      "title": "Editar relaciones",
+      "type": "Relación",
+      "target": "Item relacionado",
+      "add": "Añadir",
+      "remove": "Quitar relación",
+      "removeConfirm": "¿Quitar la relación con «{{title}}»?"
     }
   },
   "moderation": {
@@ -1204,7 +1235,9 @@
       "MARKETPLACE_OFFER_ACCEPTED": "{{actor}} ha aceptado la oferta por «{{title}}»",
       "MARKETPLACE_OFFER_REJECTED": "{{actor}} ha rechazado la oferta por «{{title}}»",
       "MARKETPLACE_TRANSACTION": "{{actor}}: «{{title}}» ahora está {{status}}",
-      "MARKETPLACE_MESSAGE": "{{actor}} te ha escrito sobre «{{title}}»"
+      "MARKETPLACE_MESSAGE": "{{actor}} te ha escrito sobre «{{title}}»",
+      "MODERATION_WARNING": "Aviso de moderación sobre tu contenido: {{reason}}",
+      "ACCOUNT_SUSPENDED": "Tu cuenta se ha suspendido: {{reason}}"
     }
   },
   "unsubscribe": {

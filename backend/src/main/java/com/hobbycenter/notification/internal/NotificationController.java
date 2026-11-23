@@ -152,6 +152,7 @@ class NotificationController {
 	List<NotificationPreferenceView> getMyNotificationPreferences() {
 		Map<String, Boolean> saved = store.preferences(CurrentUser.id());
 		return Arrays.stream(NotificationType.values())
+			.filter(t -> !t.mandatory)
 			.map(t -> new NotificationPreferenceView(t.name(), value(saved, t, NotificationStore.IN_APP),
 					value(saved, t, NotificationStore.EMAIL), value(saved, t, NotificationStore.WEB_PUSH)))
 			.toList();

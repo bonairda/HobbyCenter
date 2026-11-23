@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.hobbycenter.configuration.HobbyCatalog;
 import com.hobbycenter.configuration.HobbyCatalog.HobbySummary;
 import com.hobbycenter.content.ItemCatalog;
+import com.hobbycenter.content.ItemRatings;
 import com.hobbycenter.content.ItemCatalog.ItemSummary;
 import com.hobbycenter.engagement.EngagementEvents.ReviewPublished;
 import com.hobbycenter.engagement.EngagementEvents.ReviewRemoved;
@@ -66,8 +67,11 @@ class ReviewService {
 
 	private final Clock clock;
 
+	private final ItemRatings ratings;
+
 	ReviewService(JdbcClient jdbc, ItemCatalog items, HobbyCatalog hobbies, UserDirectory users, SocialGraph graph,
-			ApplicationEventPublisher events, Clock clock) {
+			ApplicationEventPublisher events, Clock clock, ItemRatings ratings) {
+		this.ratings = ratings;
 		this.jdbc = jdbc;
 		this.items = items;
 		this.hobbies = hobbies;
@@ -266,6 +270,7 @@ class ReviewService {
 				.param("now", now)
 				.update();
 		}
+		refreshRating(itemId);
 		events.publishEvent(new ReviewPublished(id, itemId, item.hobbyId(), userId, r.rating(), existing.isEmpty()));
 		Review saved = find(itemId, userId).orElseThrow();
 		return new Saved(view(saved, users.byId(userId).orElseThrow(), userId, null), existing.isEmpty());
@@ -288,12 +293,28 @@ class ReviewService {
 			.param("now", Timestamp.from(clock.instant()))
 			.param("id", r.id())
 			.update();
+		refreshRating(r.itemId());
 		events.publishEvent(new ReviewRemoved(r.id(), r.itemId(), r.userId()));
+	}
+
+	/** Copia la nota media del item en Content (para ordenar el catálogo por nota). */
+	private void refreshRating(UUID itemId) {
+		record Stats(java.math.BigDecimal avg, int count) {
+		}
+		Stats st = jdbc.sql("""
+				SELECT round(avg(rating)::numeric, 2), count(*) FROM item_reviews WHERE item_id = :item AND deleted_at IS NULL
+				""").param("item", itemId).query((rs, n) -> new Stats(rs.getBigDecimal(1), rs.getInt(2))).single();
+		ratings.update(itemId, st.avg(), st.count());
 	}
 
 	/** Al anonimizar una cuenta, sus reseñas desaparecen. */
 	void deleteAllOf(UUID userId) {
+		List<UUID> itemIds = jdbc.sql("SELECT DISTINCT item_id FROM item_reviews WHERE user_id = :u")
+			.param("u", userId)
+			.query(UUID.class)
+			.list();
 		jdbc.sql("DELETE FROM item_reviews WHERE user_id = :u").param("u", userId).update();
+		itemIds.forEach(this::refreshRating);
 	}
 
 	@Transactional(readOnly = true)

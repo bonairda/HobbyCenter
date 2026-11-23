@@ -1,3 +1,5 @@
+import { ItemRelationsEditor } from './item-relations-editor';
+import { AuthService } from '../../core/auth/auth.service';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -55,6 +57,7 @@ interface AttributeRow {
     ReportButton,
     NewsCard,
     ItemReviews,
+    ItemRelationsEditor,
   ],
   template: `
     <ng-container *transloco="let t">
@@ -158,8 +161,11 @@ interface AttributeRow {
           </dl>
         }
 
-        @if (i.relations.length) {
+        @if (i.relations.length || canEditRelations()) {
           <h2>{{ t('item.relations') }}</h2>
+          @if (canEditRelations()) {
+            <hc-item-relations-editor [itemId]="i.id" [hobby]="hobby()" [relations]="i.relations" (changed)="load(i.id)" />
+          }
           <div class="grid">
             @for (r of i.relations; track r.id) {
               <div>
@@ -359,6 +365,9 @@ export class ItemDetail {
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
   private readonly dialogs = inject(Dialogs);
+  /** Editar relaciones entre items requiere {@code content.item.write}. */
+  private readonly auth = inject(AuthService);
+  protected readonly canEditRelations = computed(() => this.auth.hasPermission('content.item.write'));
 
   readonly hobby = input.required<string>();
   readonly id = input.required<string>();
@@ -410,7 +419,7 @@ export class ItemDetail {
     });
   }
 
-  private load(id: string): void {
+  protected load(id: string): void {
     this.notFound.set(false);
     this.selectedImage.set(null);
     this.api

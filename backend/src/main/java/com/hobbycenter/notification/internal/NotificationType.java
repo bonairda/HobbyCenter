@@ -21,13 +21,23 @@ enum NotificationType {
 	PREMIUM_ENDED(true, true),
 	// Fase 15 · Marketplace (lo que pide una respuesta va también por email)
 	MARKETPLACE_OFFER(true, true), MARKETPLACE_OFFER_ACCEPTED(true, true), MARKETPLACE_OFFER_REJECTED(false, true),
-	MARKETPLACE_TRANSACTION(true, true), MARKETPLACE_MESSAGE(false, true);
+	MARKETPLACE_TRANSACTION(true, true), MARKETPLACE_MESSAGE(false, true),
+	// Moderación: avisos obligatorios (no aparecen en las preferencias ni se pueden desactivar)
+	MODERATION_WARNING(true, true, true), ACCOUNT_SUSPENDED(true, false, true);
 
 	final boolean emailDefault;
 
 	final boolean pushDefault;
 
+	/** Avisos que el usuario no puede desactivar (moderación de su cuenta). */
+	final boolean mandatory;
+
 	NotificationType(boolean emailDefault, boolean pushDefault) {
+		this(emailDefault, pushDefault, false);
+	}
+
+	NotificationType(boolean emailDefault, boolean pushDefault, boolean mandatory) {
+		this.mandatory = mandatory;
 		this.emailDefault = emailDefault;
 		this.pushDefault = pushDefault;
 	}

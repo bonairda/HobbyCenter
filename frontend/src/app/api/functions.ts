@@ -353,6 +353,10 @@ export type { SearchExternalCatalog$Params as SearchExternalCatalog$Params } fro
 export { searchExternalCatalog as searchExternalCatalog } from './fn/integrations-controller/search-external-catalog';
 export type { ListIntegrations$Params as ListIntegrations$Params } from './fn/integrations-controller/list-integrations';
 export { listIntegrations as listIntegrations } from './fn/integrations-controller/list-integrations';
+export type { UpdateAccountEmail$Params as UpdateAccountEmail$Params } from './fn/account-emails-controller/update-account-email';
+export { updateAccountEmail as updateAccountEmail } from './fn/account-emails-controller/update-account-email';
+export type { ListAccountEmails$Params as ListAccountEmails$Params } from './fn/account-emails-controller/list-account-emails';
+export { listAccountEmails as listAccountEmails } from './fn/account-emails-controller/list-account-emails';
 export type { ReactToActivity$Params as ReactToActivity$Params } from './fn/activity-controller/react-to-activity';
 export { reactToActivity as reactToActivity } from './fn/activity-controller/react-to-activity';
 export type { RemoveActivityReaction$Params as RemoveActivityReaction$Params } from './fn/activity-controller/remove-activity-reaction';
@@ -453,6 +457,8 @@ export type { ListMyProposals$Params as ListMyProposals$Params } from './fn/item
 export { listMyProposals as listMyProposals } from './fn/items-controller/list-my-proposals';
 export type { ListItemRelations$Params as ListItemRelations$Params } from './fn/items-controller/list-item-relations';
 export { listItemRelations as listItemRelations } from './fn/items-controller/list-item-relations';
+export type { SearchItemFacets$Params as SearchItemFacets$Params } from './fn/items-controller/search-item-facets';
+export { searchItemFacets as searchItemFacets } from './fn/items-controller/search-item-facets';
 export type { AutocompleteItems$Params as AutocompleteItems$Params } from './fn/items-controller/autocomplete-items';
 export { autocompleteItems as autocompleteItems } from './fn/items-controller/autocomplete-items';
 export type { UploadFile$Params as UploadFile$Params } from './fn/files-controller/upload-file';

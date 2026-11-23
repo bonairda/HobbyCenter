@@ -8,11 +8,14 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../../api/api';
 import {
   getNotificationStats,
+  listAccountEmails,
   listNotificationChannels,
   listNotificationTemplates,
+  updateAccountEmail,
   updateNotificationChannel,
   updateNotificationTemplate,
 } from '../../../api/functions';
+import { AccountEmailView } from '../../../api/models/account-email-view';
 import { NotificationChannelView } from '../../../api/models/notification-channel-view';
 import { DeliveryStatsView } from '../../../api/models/delivery-stats-view';
 import { NotificationTemplateView } from '../../../api/models/notification-template-view';
@@ -22,7 +25,8 @@ import { I18nInput } from '../../../shared/i18n-input';
 
 /**
  * Notificaciones (/admin/notifications): interruptor global por canal con estadísticas de
- * entregas y textos de email y push por tipo de aviso (ADR-045).
+ * entregas, textos de email y push por tipo de aviso (ADR-045) y textos de los emails de
+ * cuenta (verificación y recuperación de contraseña, de Identity).
  */
 @Component({
   selector: 'hc-admin-notifications',
@@ -60,6 +64,22 @@ import { I18nInput } from '../../../shared/i18n-input';
               <hc-i18n-input [label]="t('admin.notifications.body')" [(value)]="tp.body" />
               @if (canWrite) {
                 <button mat-stroked-button (click)="saveTemplate(tp)">{{ t('common.save') }}</button>
+              }
+            </div>
+          }
+        </mat-tab>
+
+        <mat-tab [label]="t('admin.notifications.accountEmails')">
+          <p class="muted">{{ t('admin.notifications.accountEmailsLead') }}</p>
+          @for (e of accountEmails(); track e.code) {
+            <div class="template">
+              <h2>{{ t('admin.notifications.accountEmail.' + e.code) }}</h2>
+              <hc-i18n-input [label]="t('admin.notifications.subject')" [(value)]="e.subject" />
+              <hc-i18n-input [label]="t('admin.notifications.intro')" [(value)]="e.intro" />
+              <hc-i18n-input [label]="t('admin.notifications.button')" [(value)]="e.button" />
+              <hc-i18n-input [label]="t('admin.notifications.outro')" [(value)]="e.outro" />
+              @if (canWrite) {
+                <button mat-stroked-button (click)="saveAccountEmail(e)">{{ t('common.save') }}</button>
               }
             </div>
           }
@@ -115,12 +135,21 @@ export class AdminNotifications implements OnInit {
   protected readonly canWrite = inject(AuthService).hasPermission('config.write');
   protected readonly channels = signal<NotificationChannelView[]>([]);
   protected readonly templates = signal<NotificationTemplateView[]>([]);
+  protected readonly accountEmails = signal<AccountEmailView[]>([]);
   private readonly deliveryStats = signal<DeliveryStatsView[]>([]);
 
   ngOnInit(): void {
     this.api.invoke(listNotificationChannels).then((c) => this.channels.set(c));
     this.api.invoke(getNotificationStats).then((s) => this.deliveryStats.set(s));
     this.api.invoke(listNotificationTemplates).then((t) => this.templates.set(t.map((x) => ({ ...x }))));
+    this.api.invoke(listAccountEmails).then((e) => this.accountEmails.set(e.map((x) => ({ ...x }))));
+  }
+
+  protected saveAccountEmail(e: AccountEmailView): void {
+    this.api
+      .invoke(updateAccountEmail, { code: e.code, body: { subject: e.subject, intro: e.intro, button: e.button, outro: e.outro } })
+      .then(() => this.snack.open(this.i18n.translate('common.saved'), undefined, { duration: 2000 }))
+      .catch((err) => this.error(err));
   }
 
   /** Resumen de entregas de los últimos 7 días del canal. */

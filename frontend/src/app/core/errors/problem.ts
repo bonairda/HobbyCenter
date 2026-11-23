@@ -6,6 +6,7 @@ export const KNOWN_PROBLEMS: ReadonlySet<string> = new Set([
   'already-friends',
   'already-reported',
   'already-subscribed',
+  'author-unknown',
   'attribute-not-filterable',
   'billing-unavailable',
   'cannot-moderate-owner',

@@ -76,6 +76,9 @@ class StoredFileEntity {
 
 	private Instant deletedAt;
 
+	/** Miniatura (máx. 480 px), si se pudo generar. */
+	private String thumbKey;
+
 	protected StoredFileEntity() {
 	}
 
@@ -93,6 +96,18 @@ class StoredFileEntity {
 		this.height = height;
 		this.purpose = purpose;
 		this.visibility = visibility;
+	}
+
+	String getThumbKey() {
+		return thumbKey;
+	}
+
+	void setThumbKey(String thumbKey) {
+		this.thumbKey = thumbKey;
+	}
+
+	void markDeleted(Instant now) {
+		this.deletedAt = now;
 	}
 
 	StoredFile toStoredFile() {

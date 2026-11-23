@@ -40,7 +40,7 @@ class ItemSearch {
 
 	enum Sort {
 
-		RELEVANCE, TITLE, RELEASE_DATE, CREATED_AT
+		RELEVANCE, TITLE, RELEASE_DATE, CREATED_AT, RATING
 
 	}
 
@@ -65,6 +65,48 @@ class ItemSearch {
 			return new Result(List.of(), 0);
 		}
 		Map<String, Object> params = new LinkedHashMap<>();
+		StringBuilder where = where(c, c.attributes(), params);
+		String tsQuery = tsQuery(c.q());
+
+		long total = bind(jdbc.sql("SELECT count(*) FROM items i WHERE " + where), params).query(Long.class)
+			.single();
+		if (total == 0) {
+			return new Result(List.of(), 0);
+		}
+		String sql = "SELECT i.id FROM items i WHERE " + where + " ORDER BY " + orderBy(c, tsQuery != null)
+				+ " LIMIT :limit OFFSET :offset";
+		params.put("limit", c.size());
+		params.put("offset", (long) c.page() * c.size());
+		List<UUID> ids = bind(jdbc.sql(sql), params).query(UUID.class).list();
+		return new Result(ids, total);
+	}
+
+	/**
+	 * Recuento por valor de un atributo de opciones (ENUM, MULTI_ENUM) o BOOLEAN con los
+	 * filtros de la búsqueda salvo el del propio atributo, para que sus opciones no
+	 * desaparezcan al elegir una.
+	 */
+	Map<String, Long> facet(Criteria c, String key, AttributeType type) {
+		if (c.contentTypeIds() != null && c.contentTypeIds().isEmpty()) {
+			return Map.of();
+		}
+		Map<String, Object> params = new LinkedHashMap<>();
+		List<AttrFilter> others = c.attributes().stream().filter(f -> !f.key().equals(key)).toList();
+		StringBuilder where = where(c, others, params);
+		params.put("fk", key);
+		String value = switch (type) {
+			case MULTI_ENUM -> "jsonb_array_elements_text(CASE WHEN jsonb_typeof(i.attributes->:fk) = 'array' THEN i.attributes->:fk ELSE '[]'::jsonb END)";
+			default -> "i.attributes->>:fk";
+		};
+		Map<String, Long> counts = new LinkedHashMap<>();
+		bind(jdbc.sql("SELECT v, count(*) FROM (SELECT " + value + " AS v FROM items i WHERE " + where
+				+ ") f WHERE v IS NOT NULL GROUP BY v ORDER BY count(*) DESC, v"), params)
+			.query((rs, n) -> counts.put(rs.getString(1), rs.getLong(2)))
+			.list();
+		return counts;
+	}
+
+	private StringBuilder where(Criteria c, List<AttrFilter> attributes, Map<String, Object> params) {
 		StringBuilder where = new StringBuilder("i.deleted_at IS NULL");
 		if (c.contentTypeIds() != null) {
 			where.append(" AND i.content_type_id IN (:types)");
@@ -103,21 +145,10 @@ class ItemSearch {
 			params.put("tag", c.tagId());
 		}
 		int n = 0;
-		for (AttrFilter f : c.attributes()) {
+		for (AttrFilter f : attributes) {
 			where.append(" AND ").append(condition(f, "a" + n++, params));
 		}
-
-		long total = bind(jdbc.sql("SELECT count(*) FROM items i WHERE " + where), params).query(Long.class)
-			.single();
-		if (total == 0) {
-			return new Result(List.of(), 0);
-		}
-		String sql = "SELECT i.id FROM items i WHERE " + where + " ORDER BY " + orderBy(c, tsQuery != null)
-				+ " LIMIT :limit OFFSET :offset";
-		params.put("limit", c.size());
-		params.put("offset", (long) c.page() * c.size());
-		List<UUID> ids = bind(jdbc.sql(sql), params).query(UUID.class).list();
-		return new Result(ids, total);
+		return where;
 	}
 
 	/** Sugerencias por título: primero los que empiezan por el texto, luego por parecido. */
@@ -155,6 +186,8 @@ class ItemSearch {
 			case TITLE -> "lower(i.title)" + dir + ", i.id";
 			case RELEASE_DATE -> "i.release_date" + dir + " NULLS LAST, i.id";
 			case CREATED_AT -> "i.created_at" + dir + ", i.id";
+			// Mejor nota primero (o peor con asc); sin reseñas al final, a igualdad más reseñas
+			case RATING -> "i.rating_avg" + (c.descending() ? " DESC" : " ASC") + " NULLS LAST, i.rating_count DESC, lower(i.title), i.id";
 		};
 	}
 

@@ -21,6 +21,16 @@ public interface ItemCatalog {
 	/** Subconjunto de {@code ids} cuyo título contiene {@code q} (sin acentos ni mayúsculas). */
 	Set<UUID> matchingTitle(Collection<UUID> ids, String q);
 
+	/** Quién propuso el item si lo creó un usuario (origen USER); vacío si es de admin o importado. */
+	Optional<UUID> proposer(UUID itemId);
+
+	/**
+	 * Moderación (reportes): retira del catálogo un item publicado o pendiente, que pasa a
+	 * REJECTED con el motivo (se puede volver a publicar desde la cola de revisión).
+	 * @return {@code false} si ya no estaba visible
+	 */
+	boolean hide(UUID itemId, String reason, UUID moderatorId);
+
 	/**
 	 * Items publicados de un hobby cuyo título (de 4 caracteres o más) aparece como palabras
 	 * completas en {@code text}, sin acentos ni mayúsculas; los títulos más largos primero.

@@ -187,7 +187,8 @@
     "unauthenticated": "You need to sign in to do this.",
     "unknown-feature": "Unknown feature.",
     "unknown-role": "Unknown role.",
-    "unsupported-purpose": "That kind of file is not accepted here."
+    "unsupported-purpose": "That kind of file is not accepted here.",
+    "author-unknown": "The author of this content is unknown."
   },
   "auth": {
     "fields": {
@@ -326,7 +327,9 @@
         "MARKETPLACE_OFFER_ACCEPTED": "Offers accepted",
         "MARKETPLACE_OFFER_REJECTED": "Offers rejected",
         "MARKETPLACE_TRANSACTION": "Transaction updates",
-        "MARKETPLACE_MESSAGE": "Marketplace messages"
+        "MARKETPLACE_MESSAGE": "Marketplace messages",
+        "MODERATION_WARNING": "Moderation notices",
+        "ACCOUNT_SUSPENDED": "Account suspension"
       },
       "tableCaption": "Alerts by type and channel",
       "channel": {
@@ -550,7 +553,17 @@
         "IN_REVIEW": "In review"
       },
       "resolveAndRemove": "Resolve and delete",
-      "removeConfirm": "Delete the reported content? It cannot be undone from here."
+      "removeConfirm": "Delete the reported content? It cannot be undone from here.",
+      "author": "author:",
+      "warnAuthor": "Warn the author (with the note)",
+      "suspendAuthor": "Suspend their account",
+      "noAuthor": "Unknown author (cannot be warned)",
+      "resolveAndHide": {
+        "ITEM": "Resolve and remove from catalog",
+        "LIST": "Resolve and make private"
+      },
+      "hideConfirm": "Hide the reported content? It can be published again later.",
+      "suspendConfirm": "Suspend @{{user}}'s account? Their sessions will be closed; reactivate it in Users."
     },
     "widgets": {
       "title": "Widgets and themes",
@@ -636,7 +649,16 @@
       "templatesLead": "Subject and text of emails and push alerts. Placeholders: {actor}, {title}, {reason} and, in the digest, {count}.",
       "subject": "Subject / title",
       "body": "Text",
-      "digest": "Email digest"
+      "digest": "Email digest",
+      "accountEmails": "Account emails",
+      "accountEmailsLead": "Texts of the email verification and password reset emails. Marker {username}: the username. The link is added automatically, below the opening text.",
+      "accountEmail": {
+        "VERIFY_EMAIL": "Email verification",
+        "PASSWORD_RESET": "Password reset"
+      },
+      "intro": "Opening text",
+      "button": "Button",
+      "outro": "Closing text"
     },
     "news": {
       "title": "News sources",
@@ -843,7 +865,8 @@
     "sortNewest": "Newest",
     "sortAdded": "Recently added",
     "empty": "No matching items.",
-    "more": "Load more"
+    "more": "Load more",
+    "sortRating": "Top rated"
   },
   "item": {
     "backToCatalog": "Catalog",
@@ -894,6 +917,14 @@
       "VARIANT_OF": "Variant",
       "CONTAINS": "Included in",
       "ADAPTATION_OF": "Adaptation"
+    },
+    "editor": {
+      "title": "Edit relations",
+      "type": "Relation",
+      "target": "Related item",
+      "add": "Add",
+      "remove": "Remove relation",
+      "removeConfirm": "Remove the relation with \"{{title}}\"?"
     }
   },
   "moderation": {
@@ -1204,7 +1235,9 @@
       "MARKETPLACE_OFFER_ACCEPTED": "{{actor}} accepted the offer for \"{{title}}\"",
       "MARKETPLACE_OFFER_REJECTED": "{{actor}} rejected the offer for \"{{title}}\"",
       "MARKETPLACE_TRANSACTION": "{{actor}}: \"{{title}}\" is now {{status}}",
-      "MARKETPLACE_MESSAGE": "{{actor}} wrote to you about \"{{title}}\""
+      "MARKETPLACE_MESSAGE": "{{actor}} wrote to you about \"{{title}}\"",
+      "MODERATION_WARNING": "Moderation notice about your content: {{reason}}",
+      "ACCOUNT_SUSPENDED": "Your account has been suspended: {{reason}}"
     }
   },
   "unsubscribe": {

@@ -85,7 +85,9 @@ class DeliveryDispatcher {
 	void process(Delivery d) {
 		try {
 			Optional<Notification> found = notifications.find(d.notificationId());
-			Optional<Contact> contact = contacts.contact(d.recipientId());
+			boolean accountNotice = found.map(n -> NotificationType.ACCOUNT_SUSPENDED.name().equals(n.type())).orElse(false);
+			Optional<Contact> contact = accountNotice ? contacts.accountContact(d.recipientId())
+					: contacts.contact(d.recipientId());
 			if (found.isEmpty() || contact.isEmpty()) {
 				deliveries.skipped(d.id(), "Notification or recipient no longer available");
 				return;

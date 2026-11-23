@@ -15,10 +15,14 @@ import org.springframework.util.unit.DataSize;
  * @param createBucket crear el bucket si no existe (solo desarrollo)
  * @param maxImageSize tamaño máximo de una imagen
  * @param urlValidity validez de las URLs firmadas
+ * @param maxUploadsPerHour subidas por usuario y hora (además de la cuota
+ * {@code files.max_storage_mb} de su plan)
+ * @param orphanAge edad a partir de la cual un fichero que nadie usa se borra
  */
 @ConfigurationProperties("hobbycenter.files")
 record FilesProperties(String endpoint, @DefaultValue("us-east-1") String region,
 		@DefaultValue("hobbycenter") String bucket, String accessKey, String secretKey,
 		@DefaultValue("false") boolean createBucket, @DefaultValue("5MB") DataSize maxImageSize,
-		@DefaultValue("1h") Duration urlValidity) {
+		@DefaultValue("1h") Duration urlValidity, @DefaultValue("60") int maxUploadsPerHour,
+		@DefaultValue("24h") Duration orphanAge) {
 }
