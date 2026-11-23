@@ -15,6 +15,7 @@ import { ItemCardView } from '../../../api/models/item-card-view';
 import { ItemSuggestionView } from '../../../api/models/item-suggestion-view';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { problemKey } from '../../../core/errors/problem';
+import { Dialogs } from '../../../shared/dialogs';
 
 /** Cola de revisión de propuestas (/admin/items/pending), las más antiguas primero. */
 @Component({
@@ -120,6 +121,7 @@ export class AdminPending implements OnInit {
   private readonly snack = inject(MatSnackBar);
   private readonly transloco = inject(TranslocoService);
   protected readonly language = inject(LanguageService);
+  private readonly dialogs = inject(Dialogs);
 
   protected readonly items = signal<ItemCardView[]>([]);
   protected readonly total = signal(0);
@@ -160,9 +162,9 @@ export class AdminPending implements OnInit {
     }, 200);
   }
 
-  protected merge(item: ItemCardView, event: MatAutocompleteSelectedEvent): void {
+  protected async merge(item: ItemCardView, event: MatAutocompleteSelectedEvent): Promise<void> {
     const target = event.option.value as ItemSuggestionView;
-    if (!confirm(this.transloco.translate('moderation.mergeConfirm', { title: item.title, target: target.title }))) return;
+    if (!(await this.dialogs.confirm(this.transloco.translate('moderation.mergeConfirm', { title: item.title, target: target.title })))) return;
     this.done(this.api.invoke(mergeItem, { id: item.id, body: { targetId: target.id } }), 'moderation.merged');
   }
 

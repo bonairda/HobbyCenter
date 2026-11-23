@@ -29,6 +29,7 @@ import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
 import { ReportButton } from '../../shared/report-button';
 import { money, rating } from './market-utils';
+import { Dialogs } from '../../shared/dialogs';
 
 /**
  * Anuncio (/marketplace/:id): fotos y datos, vendedor con su reputación, hacer una oferta
@@ -312,6 +313,7 @@ export class ListingPage {
   private readonly i18n = inject(TranslocoService);
   protected readonly auth = inject(AuthService);
   protected readonly language = inject(LanguageService);
+  private readonly dialogs = inject(Dialogs);
   readonly id = input.required<string>();
   protected readonly l = signal<ListingView | null>(null);
   protected readonly offers = signal<OfferView[]>([]);
@@ -401,8 +403,14 @@ export class ListingPage {
       .catch((e) => this.error(e));
   }
 
-  protected counter(o: OfferView): void {
-    const value = prompt(this.i18n.translate('market.counterPrompt', { currency: o.currency }));
+  protected async counter(o: OfferView): Promise<void> {
+    const value = await this.dialogs.prompt({
+      title: this.i18n.translate('market.counter'),
+      label: this.i18n.translate('market.counterPrompt', { currency: o.currency }),
+      type: 'number',
+      suffix: o.currency,
+      confirmKey: 'market.sendCounter',
+    });
     if (value === null) return;
     const amount = Math.round(Number(value.replace(',', '.')) * 100);
     if (!Number.isFinite(amount) || amount < 0) return;
@@ -419,8 +427,8 @@ export class ListingPage {
       .catch((e) => this.error(e));
   }
 
-  protected cancel(): void {
-    if (!confirm(this.i18n.translate('market.cancelConfirm'))) return;
+  protected async cancel(): Promise<void> {
+    if (!(await this.dialogs.confirm(this.i18n.translate('market.cancelConfirm'), { danger: true }))) return;
     this.api
       .invoke(cancelListing, { id: this.id() })
       .then(() => this.load(this.id()))

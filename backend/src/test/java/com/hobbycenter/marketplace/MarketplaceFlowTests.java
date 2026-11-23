@@ -83,6 +83,25 @@ class MarketplaceFlowTests {
 			.extractingPath("$.totalElements")
 			.isEqualTo(0);
 
+		// Filtros de precio, condición, ubicación (sin acentos ni mayúsculas), entrega y orden
+		String byTitle = "/api/v1/marketplace/listings?q=chrono" + suffix;
+		assertThat(send(null, "GET", byTitle + "&minPrice=3000", null)).bodyJson()
+			.extractingPath("$.totalElements")
+			.isEqualTo(0);
+		assertThat(send(null, "GET",
+				byTitle + "&minPrice=2000&maxPrice=3000&condition=GOOD&location=MADR&shipping=SHIPPING&sort=PRICE_ASC", null))
+			.bodyJson()
+			.extractingPath("$.totalElements")
+			.isEqualTo(1);
+		assertThat(send(null, "GET", byTitle + "&condition=MINT", null)).bodyJson()
+			.extractingPath("$.totalElements")
+			.isEqualTo(0);
+		assertThat(send(null, "GET", byTitle + "&location=barcelona", null)).bodyJson()
+			.extractingPath("$.totalElements")
+			.isEqualTo(0);
+		assertThat(send(null, "GET", byTitle + "&sort=CHEAPEST", null)).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(send(null, "GET", byTitle + "&minPrice=5&maxPrice=1", null)).hasStatus(HttpStatus.BAD_REQUEST);
+
 		// Oferta, contraoferta y aceptación
 		assertThat(send(ana, "POST", "/api/v1/marketplace/listings/" + listing + "/offers", "{\"amountCents\":2000}"))
 			.hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
@@ -92,6 +111,9 @@ class MarketplaceFlowTests {
 		String offer = JsonPath.read(body(offered), "$.id");
 		assertThat(send(bob, "POST", "/api/v1/marketplace/listings/" + listing + "/offers", "{\"amountCents\":2100}"))
 			.hasStatus(HttpStatus.CONFLICT);
+		assertThat(send(bob, "GET", "/api/v1/marketplace/listings/" + listing, null)).bodyJson()
+			.extractingPath("$.canOffer")
+			.isEqualTo(false);
 		await(ana, "/api/v1/me/notifications",
 				b -> JsonPath.<List<String>>read(b, "$.content[*].type").contains("MARKETPLACE_OFFER"));
 		assertThat(send(ana, "GET", "/api/v1/marketplace/listings/" + listing, null)).bodyJson()
@@ -133,7 +155,26 @@ class MarketplaceFlowTests {
 			assertThat(json).extractingPath("$[0].mine").isEqualTo(false);
 		});
 		assertThat(send(ana, "POST", txUri + "/feedback", "{\"rating\":5}")).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
-		assertThat(send(bob, "POST", txUri + "/complete", null)).bodyJson().extractingPath("$.canReview").isEqualTo(true);
+		assertThat(send(bob, "POST", txUri + "/collection", null)).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+		assertThat(send(bob, "POST", txUri + "/complete", null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.canReview").isEqualTo(true);
+			assertThat(json).extractingPath("$.canUpdateCollection").isEqualTo(true);
+			assertThat(json).extractingPath("$.quantity").isEqualTo(1);
+		});
+
+		// Traspaso a la colección, una vez por parte: el comprador lo suma con su precio, el vendedor lo resta
+		assertThat(send(bob, "POST", txUri + "/collection", null)).bodyJson()
+			.extractingPath("$.canUpdateCollection")
+			.isEqualTo(false);
+		assertThat(send(bob, "POST", txUri + "/collection", null)).hasStatus(HttpStatus.CONFLICT);
+		assertThat(send(bob, "GET", "/api/v1/me/items/" + chrono, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.inCollection").isEqualTo(true);
+			assertThat(json).extractingPath("$.purchasePriceCents").isEqualTo(2300);
+		});
+		assertThat(send(ana, "POST", txUri + "/collection", null)).hasStatusOk();
+		assertThat(send(ana, "GET", "/api/v1/me/items/" + chrono, null)).bodyJson()
+			.extractingPath("$.inCollection")
+			.isEqualTo(false);
 		assertThat(send(bob, "POST", txUri + "/feedback", "{\"rating\":5,\"comment\":\"Todo perfecto\"}"))
 			.hasStatus(HttpStatus.CREATED);
 		assertThat(send(bob, "POST", txUri + "/feedback", "{\"rating\":4}")).hasStatus(HttpStatus.CONFLICT);
@@ -157,7 +198,7 @@ class MarketplaceFlowTests {
 		assertThat(send(bob, "POST", "/api/v1/marketplace/listings/" + trade + "/offers", "{\"amountCents\":500}"))
 			.hasStatus(HttpStatus.BAD_REQUEST);
 		assertThat(send(bob, "POST", "/api/v1/marketplace/listings/" + trade + "/offers",
-				"{\"offeredItemIds\":[\"%s\"]}".formatted(chrono))).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+				"{\"offeredItemIds\":[\"%s\"]}".formatted(tetra))).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
 		String tradeOffer = JsonPath.read(body(send(bob, "POST", "/api/v1/marketplace/listings/" + trade + "/offers",
 				"{\"offeredItemIds\":[\"%s\"]}".formatted(bobsGame))), "$.id");
 		String tradeTx = JsonPath.read(body(send(ana, "POST", "/api/v1/marketplace/offers/" + tradeOffer + "/accept", null)),

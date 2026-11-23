@@ -30,6 +30,7 @@ import { ItemReviews } from '../../shared/item-reviews';
 import { NewsView } from '../../api/models/news-view';
 import { ItemActions } from './item-actions';
 import { HobbyDetailView } from '../../api/models/hobby-detail-view';
+import { Dialogs } from '../../shared/dialogs';
 
 interface AttributeRow {
   key: string;
@@ -357,6 +358,7 @@ export class ItemDetail {
   private readonly snack = inject(MatSnackBar);
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
+  private readonly dialogs = inject(Dialogs);
 
   readonly hobby = input.required<string>();
   readonly id = input.required<string>();
@@ -464,8 +466,8 @@ export class ItemDetail {
     );
   }
 
-  protected remove(): void {
-    if (!confirm(this.transloco.translate('item.withdrawConfirm'))) return;
+  protected async remove(): Promise<void> {
+    if (!(await this.dialogs.confirm(this.transloco.translate('item.withdrawConfirm'), { danger: true }))) return;
     this.api
       .invoke(deleteItem, { id: this.id() })
       .then(() => this.router.navigate(['/h', this.hobby(), 'catalog']))

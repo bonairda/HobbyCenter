@@ -405,6 +405,8 @@ export type { PostTransactionMessage$Params as PostTransactionMessage$Params } f
 export { postTransactionMessage as postTransactionMessage } from './fn/marketplace-controller/post-transaction-message';
 export type { RateTransaction$Params as RateTransaction$Params } from './fn/marketplace-controller/rate-transaction';
 export { rateTransaction as rateTransaction } from './fn/marketplace-controller/rate-transaction';
+export type { UpdateCollectionFromTransaction$Params as UpdateCollectionFromTransaction$Params } from './fn/marketplace-controller/update-collection-from-transaction';
+export { updateCollectionFromTransaction as updateCollectionFromTransaction } from './fn/marketplace-controller/update-collection-from-transaction';
 export type { WithdrawOffer$Params as WithdrawOffer$Params } from './fn/marketplace-controller/withdraw-offer';
 export { withdrawOffer as withdrawOffer } from './fn/marketplace-controller/withdraw-offer';
 export type { RejectOffer$Params as RejectOffer$Params } from './fn/marketplace-controller/reject-offer';

@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.hobbycenter.collection.CollectionInsights;
 import com.hobbycenter.collection.CollectionInsights.Owned;
+import com.hobbycenter.collection.CollectionTransfers;
 import com.hobbycenter.configuration.HobbyCatalog;
 import com.hobbycenter.configuration.HobbyCatalog.HobbySummary;
 import com.hobbycenter.content.ItemCatalog;
@@ -40,6 +41,7 @@ import com.hobbycenter.marketplace.MarketplaceEvents.OfferAccepted;
 import com.hobbycenter.marketplace.MarketplaceEvents.OfferReceived;
 import com.hobbycenter.marketplace.MarketplaceEvents.OfferRejected;
 import com.hobbycenter.marketplace.MarketplaceEvents.TransactionUpdated;
+import com.hobbycenter.marketplace.internal.MarketplaceDtos.BrowseFilter;
 import com.hobbycenter.marketplace.internal.MarketplaceDtos.CounterRequest;
 import com.hobbycenter.marketplace.internal.MarketplaceDtos.FeedbackRequest;
 import com.hobbycenter.marketplace.internal.MarketplaceDtos.FeedbackView;
@@ -93,6 +95,8 @@ class MarketplaceService {
 
 	private final CollectionInsights collection;
 
+	private final CollectionTransfers transfers;
+
 	private final EntitlementService entitlements;
 
 	private final FileCatalog files;
@@ -106,8 +110,9 @@ class MarketplaceService {
 	private final Clock clock;
 
 	MarketplaceService(JdbcClient jdbc, JsonMapper json, ItemCatalog items, HobbyCatalog hobbies,
-			CollectionInsights collection, EntitlementService entitlements, FileCatalog files, UserDirectory users,
-			SocialGraph graph, ApplicationEventPublisher events, Clock clock) {
+			CollectionInsights collection, CollectionTransfers transfers, EntitlementService entitlements,
+			FileCatalog files, UserDirectory users, SocialGraph graph, ApplicationEventPublisher events, Clock clock) {
+		this.transfers = transfers;
 		this.jdbc = jdbc;
 		this.json = json;
 		this.items = items;
@@ -154,7 +159,7 @@ class MarketplaceService {
 
 	record Tx(UUID id, UUID listingId, UUID offerId, UUID sellerId, UUID buyerId, Long amountCents, String currency,
 			List<UUID> offeredItems, String status, Instant createdAt, Instant shippedAt, Instant completedAt,
-			Instant cancelledAt, Instant disputedAt) {
+			Instant cancelledAt, Instant disputedAt, Instant sellerCollectionAt, Instant buyerCollectionAt) {
 	}
 
 	private Tx tx(ResultSet rs, int n) throws SQLException {
@@ -163,15 +168,20 @@ class MarketplaceService {
 				rs.getObject("buyer_id", UUID.class), (Long) rs.getObject("amount_cents"), rs.getString("currency"),
 				readList(rs.getString("offered_item_ids"), new TypeReference<List<UUID>>() {
 				}), rs.getString("status"), instant(rs, "created_at"), instant(rs, "shipped_at"),
-				instant(rs, "completed_at"), instant(rs, "cancelled_at"), instant(rs, "disputed_at"));
+				instant(rs, "completed_at"), instant(rs, "cancelled_at"), instant(rs, "disputed_at"),
+				instant(rs, "seller_collection_at"), instant(rs, "buyer_collection_at"));
 	}
 
 	// --- Anuncios ------------------------------------------------------------------------------
 
 	/** Anuncios activos, más recientes primero; sin los de usuarios bloqueados. */
 	@Transactional(readOnly = true)
-	PageResponse<ListingSummaryView> browse(String hobbySlug, UUID itemId, String type, String q, String seller,
-			UUID viewer, int page, int size) {
+	PageResponse<ListingSummaryView> browse(BrowseFilter f, UUID viewer, int page, int size) {
+		String hobbySlug = f.hobby();
+		UUID itemId = f.item();
+		String type = f.type();
+		String q = f.q();
+		String seller = f.seller();
 		int p = Math.max(page, 0);
 		int s = Math.clamp(size, 1, 60);
 		StringBuilder where = new StringBuilder(" WHERE status = 'ACTIVE' AND expires_at > :now");
@@ -209,6 +219,43 @@ class MarketplaceService {
 			where.append(" AND seller_id = :seller");
 			params.put("seller", sellerId);
 		}
+		if (f.minPrice() != null) {
+			where.append(" AND price_cents >= :minPrice");
+			params.put("minPrice", f.minPrice());
+		}
+		if (f.maxPrice() != null) {
+			where.append(" AND price_cents <= :maxPrice");
+			params.put("maxPrice", f.maxPrice());
+		}
+		if (f.minPrice() != null && f.maxPrice() != null && f.minPrice() > f.maxPrice()) {
+			throw ApiException.badRequest("validation", "minPrice: must not exceed maxPrice");
+		}
+		if (f.condition() != null && !f.condition().isBlank()) {
+			if (!CONDITIONS.contains(f.condition())) {
+				throw ApiException.badRequest("validation", "condition: MINT, NEAR_MINT, GOOD, PLAYED or POOR");
+			}
+			where.append(" AND condition = :condition");
+			params.put("condition", f.condition());
+		}
+		if (f.shipping() != null && !f.shipping().isBlank()) {
+			if (!SHIPPING.contains(f.shipping())) {
+				throw ApiException.badRequest("validation", "shipping: IN_PERSON or SHIPPING");
+			}
+			where.append(" AND shipping @> CAST(:shipping AS jsonb)");
+			params.put("shipping", "[\"" + f.shipping() + "\"]");
+		}
+		if (f.location() != null && !f.location().isBlank()) {
+			// Sin distinguir mayúsculas ni acentos; los comodines del usuario se escapan
+			where.append(" AND hc_unaccent(lower(location)) LIKE '%' || hc_unaccent(lower(:location)) || '%' ESCAPE '\\'");
+			params.put("location",
+					f.location().strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_"));
+		}
+		String order = switch (f.sort() == null || f.sort().isBlank() ? "RECENT" : f.sort()) {
+			case "RECENT" -> "id DESC";
+			case "PRICE_ASC" -> "price_cents ASC NULLS LAST, id DESC";
+			case "PRICE_DESC" -> "price_cents DESC NULLS LAST, id DESC";
+			default -> throw ApiException.badRequest("validation", "sort: RECENT, PRICE_ASC or PRICE_DESC");
+		};
 		Set<UUID> blocked = viewer == null ? Set.of() : graph.blockedEitherWay(viewer);
 		if (!blocked.isEmpty()) {
 			where.append(" AND seller_id NOT IN (:blocked)");
@@ -228,7 +275,7 @@ class MarketplaceService {
 		}
 		long total = jdbc.sql("SELECT count(*) FROM marketplace_listings" + where).params(params).query(Long.class).single();
 		List<Listing> rows = jdbc.sql("SELECT * FROM marketplace_listings" + where
-				+ " ORDER BY id DESC LIMIT :limit OFFSET :offset")
+				+ " ORDER BY " + order + " LIMIT :limit OFFSET :offset")
 			.params(params)
 			.param("limit", s)
 			.param("offset", (long) p * s)
@@ -267,7 +314,11 @@ class MarketplaceService {
 				SELECT count(*) FROM marketplace_offers WHERE listing_id = :l AND status = 'PENDING' AND author_id <> :u
 				""").param("l", id).param("u", viewer).query(Integer.class).single() : 0;
 		boolean canOffer = viewer != null && !mine && "ACTIVE".equals(l.status()) && l.expiresAt().isAfter(clock.instant())
-				&& !graph.blocked(l.sellerId(), viewer);
+				&& !graph.blocked(l.sellerId(), viewer)
+				// Con una negociación abierta se sigue en ella (contraoferta o retirar), no con otra oferta
+				&& !jdbc.sql("""
+						SELECT count(*) > 0 FROM marketplace_offers WHERE listing_id = :l AND buyer_id = :v AND status = 'PENDING'
+						""").param("l", id).param("v", viewer).query(Boolean.class).single();
 		Map<UUID, MarketItemView> item = itemViews(List.of(l.itemId()));
 		return new ListingView(l.id(), item.getOrDefault(l.itemId(), missingItem(l.itemId())), l.type(), l.priceCents(),
 				l.currency(), l.condition(), l.description(), l.quantity(), l.shipping(), l.location(),
@@ -723,6 +774,51 @@ class MarketplaceService {
 		return messages(id, userId).getLast();
 	}
 
+	/**
+	 * Traspaso a la colección de quien lo pide, una vez y con la transacción completada: el
+	 * vendedor resta el item vendido y suma los recibidos en intercambio; el comprador al revés
+	 * (con el precio por unidad y la fecha de hoy si el item es nuevo en su colección).
+	 */
+	TransactionView updateCollection(UUID id, UUID userId) {
+		Tx t = partyTx(id, userId);
+		if (!"COMPLETED".equals(t.status())) {
+			throw ApiException.unprocessable("transaction-open", "Only completed transactions update the collection");
+		}
+		boolean seller = t.sellerId().equals(userId);
+		String column = seller ? "seller_collection_at" : "buyer_collection_at";
+		int marked = jdbc.sql("UPDATE marketplace_transactions SET " + column + " = now(), updated_at = now() WHERE id = :id AND "
+				+ column + " IS NULL")
+			.param("id", id)
+			.update();
+		if (marked == 0) {
+			throw ApiException.conflict("collection-updated", "Your collection was already updated for this transaction");
+		}
+		Listing l = findListing(t.listingId());
+		if (seller) {
+			transfers.giveAway(userId, l.itemId(), l.quantity());
+			t.offeredItems().forEach(i -> transfers.receive(userId, i, 1, null, null, today()));
+		}
+		else {
+			Long unit = t.amountCents() == null ? null : Math.round(t.amountCents() / (double) l.quantity());
+			transfers.receive(userId, l.itemId(), l.quantity(), unit, t.currency(), today());
+			t.offeredItems().forEach(i -> transfers.giveAway(userId, i, 1));
+		}
+		return transaction(id, userId);
+	}
+
+	private java.time.LocalDate today() {
+		return java.time.LocalDate.ofInstant(clock.instant(), java.time.ZoneOffset.UTC);
+	}
+
+	private Map<UUID, Integer> listingQuantities(Collection<UUID> listingIds) {
+		Map<UUID, Integer> out = new HashMap<>();
+		jdbc.sql("SELECT id, quantity FROM marketplace_listings WHERE id IN (:ids)")
+			.param("ids", listingIds)
+			.query((rs, n) -> out.put(rs.getObject(1, UUID.class), rs.getInt(2)))
+			.list();
+		return out;
+	}
+
 	TransactionView feedback(UUID id, UUID userId, FeedbackRequest r) {
 		Tx t = partyTx(id, userId);
 		if (!"COMPLETED".equals(t.status())) {
@@ -919,6 +1015,7 @@ class MarketplaceService {
 			return List.of();
 		}
 		Map<UUID, UUID> listingItems = listingItems(rows.stream().map(Tx::listingId).toList());
+		Map<UUID, Integer> quantities = listingQuantities(rows.stream().map(Tx::listingId).toList());
 		Set<UUID> itemIds = new HashSet<>(listingItems.values());
 		rows.forEach(t -> itemIds.addAll(t.offeredItems()));
 		Map<UUID, MarketItemView> itemViews = itemViews(itemIds);
@@ -960,7 +1057,9 @@ class MarketplaceService {
 					t.offeredItems().stream().map(i -> itemViews.getOrDefault(i, missingItem(i))).toList(), s,
 					seller ? "SELLER" : "BUYER", t.createdAt(), t.shippedAt(), t.completedAt(), t.cancelledAt(),
 					t.disputedAt(), seller && "AGREED".equals(s), !seller && ("AGREED".equals(s) || "SHIPPED".equals(s)),
-					"AGREED".equals(s), "SHIPPED".equals(s), "COMPLETED".equals(s) && mine == null, mine, theirs));
+					"AGREED".equals(s), "SHIPPED".equals(s), "COMPLETED".equals(s) && mine == null, mine, theirs,
+					quantities.getOrDefault(t.listingId(), 1),
+					"COMPLETED".equals(s) && (seller ? t.sellerCollectionAt() : t.buyerCollectionAt()) == null));
 		}
 		return out;
 	}

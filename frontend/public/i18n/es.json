@@ -63,7 +63,10 @@
     "yes": "Sí",
     "no": "No",
     "edit": "Editar",
-    "delete": "Borrar"
+    "delete": "Borrar",
+    "confirm": "Confirmar",
+    "accept": "Aceptar",
+    "create": "Crear"
   },
   "status": {
     "PENDING_VERIFICATION": "Pendiente de verificar",
@@ -172,7 +175,19 @@
     "offer-closed": "Esta oferta ya no espera tu respuesta.",
     "invalid-transition": "Esa acción no es posible en el estado actual.",
     "transaction-open": "Solo se valoran transacciones terminadas.",
-    "feedback-exists": "Ya has valorado esta transacción."
+    "feedback-exists": "Ya has valorado esta transacción.",
+    "collection-updated": "Tu colección ya se actualizó con esta transacción.",
+    "duplicate-code": "Ya existe uno con ese código.",
+    "empty-file": "El fichero está vacío.",
+    "invalid-if-match": "La versión indicada no es válida; recarga y vuelve a intentarlo.",
+    "invalid-refresh-token": "Tu sesión ha caducado. Vuelve a entrar.",
+    "invalid-relation": "Esa relación entre items no es válida.",
+    "invalid-sort": "Orden no válido.",
+    "type-not-available": "Ese tipo no está disponible.",
+    "unauthenticated": "Tienes que entrar para hacer esto.",
+    "unknown-feature": "Función desconocida.",
+    "unknown-role": "Rol desconocido.",
+    "unsupported-purpose": "Ese tipo de fichero no se admite aquí."
   },
   "auth": {
     "fields": {
@@ -1529,7 +1544,7 @@
     "reject": "Rechazar",
     "withdraw": "Retirar",
     "openTransaction": "Ver transacción",
-    "counterPrompt": "Tu contraoferta ({{currency}}):",
+    "counterPrompt": "Importe ({{currency}})",
     "sellTitle": "Vender o intercambiar",
     "editListing": "Editar anuncio",
     "pickItem": "Abre la ficha de un item de tu colección y pulsa «Vender el tuyo».",
@@ -1584,6 +1599,30 @@
     "reputation": "Reputación en el mercado",
     "forSale": "{{count}} en venta o intercambio",
     "noneForSale": "Nadie lo vende ahora",
-    "sellYours": "Vender el tuyo"
+    "sellYours": "Vender el tuyo",
+    "sort": {
+      "label": "Ordenar",
+      "RECENT": "Más recientes",
+      "PRICE_ASC": "Precio: de menor a mayor",
+      "PRICE_DESC": "Precio: de mayor a menor"
+    },
+    "filters": "Filtros",
+    "minPrice": "Precio mínimo",
+    "maxPrice": "Precio máximo",
+    "any": "Cualquiera",
+    "apply": "Aplicar",
+    "clearFilters": "Quitar filtros",
+    "sendCounter": "Enviar contraoferta",
+    "collectionTitle": "Actualizar mi colección",
+    "collectionHelp": {
+      "SELLER": "Quita {{quantity}} × «{{title}}» de tu colección.",
+      "BUYER": "Añade {{quantity}} × «{{title}}» a tu colección con el precio pagado y la fecha de hoy."
+    },
+    "collectionTradeHelp": {
+      "SELLER": "Y añade lo que recibes: {{items}}.",
+      "BUYER": "Y quita lo que entregas: {{items}}."
+    },
+    "collectionButton": "Actualizar mi colección",
+    "collectionDone": "Colección actualizada"
   }
 }

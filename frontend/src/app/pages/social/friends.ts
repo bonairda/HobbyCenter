@@ -25,6 +25,7 @@ import { FriendView } from '../../api/models/friend-view';
 import { UserSummaryView } from '../../api/models/user-summary-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
+import { Dialogs } from '../../shared/dialogs';
 
 /** Amigos, solicitudes, seguidos, seguidores y bloqueados (/friends). */
 @Component({
@@ -183,6 +184,7 @@ export class Friends implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
+  private readonly dialogs = inject(Dialogs);
   protected readonly friends = signal<FriendView[]>([]);
   protected readonly requests = signal<FriendRequestsView>({ incoming: [], outgoing: [] });
   protected readonly following = signal<UserSummaryView[]>([]);
@@ -216,8 +218,8 @@ export class Friends implements OnInit {
     this.run(this.api.invoke(cancelFriendRequest, { id }));
   }
 
-  protected unfriend(u: UserSummaryView): void {
-    if (!confirm(this.i18n.translate('friends.removeConfirm', { name: u.displayName || u.username }))) return;
+  protected async unfriend(u: UserSummaryView): Promise<void> {
+    if (!(await this.dialogs.confirm(this.i18n.translate('friends.removeConfirm', { name: u.displayName || u.username }), { danger: true }))) return;
     this.run(this.api.invoke(removeFriend, { username: u.username }));
   }
 

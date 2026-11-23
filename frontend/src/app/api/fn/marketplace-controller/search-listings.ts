@@ -15,6 +15,12 @@ export interface SearchListings$Params {
   type?: string;
   q?: string;
   seller?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  condition?: string;
+  location?: string;
+  shipping?: string;
+  sort?: string;
   page?: number;
   size?: number;
 }
@@ -27,6 +33,12 @@ export function searchListings(http: HttpClient, rootUrl: string, params?: Searc
     rb.query('type', params.type, {});
     rb.query('q', params.q, {});
     rb.query('seller', params.seller, {});
+    rb.query('minPrice', params.minPrice, {});
+    rb.query('maxPrice', params.maxPrice, {});
+    rb.query('condition', params.condition, {});
+    rb.query('location', params.location, {});
+    rb.query('shipping', params.shipping, {});
+    rb.query('sort', params.sort, {});
     rb.query('page', params.page, {});
     rb.query('size', params.size, {});
   }

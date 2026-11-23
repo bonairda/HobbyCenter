@@ -33,6 +33,7 @@ import { WidgetDataView } from '../../api/models/widget-data-view';
 import { WidgetOptionView } from '../../api/models/widget-option-view';
 import { problemKey } from '../../core/errors/problem';
 import { WidgetBody } from './widget-body';
+import { Dialogs } from '../../shared/dialogs';
 
 /** Widget en edición. {@code key} identifica la tarjeta aunque aún no tenga id. */
 interface EditWidget {
@@ -422,6 +423,7 @@ export class DashboardEditor {
   private readonly router = inject(Router);
   private readonly snack = inject(MatSnackBar);
   private readonly transloco = inject(TranslocoService);
+  private readonly dialogs = inject(Dialogs);
 
   readonly id = input.required<string>();
 
@@ -594,9 +596,9 @@ export class DashboardEditor {
       .catch((e) => this.error(e));
   }
 
-  protected remove_(): void {
+  protected async remove_(): Promise<void> {
     const d = this.dashboard();
-    if (!d || !confirm(this.transloco.translate('dashboard.deleteConfirm'))) return;
+    if (!d || !(await this.dialogs.confirm(this.transloco.translate('dashboard.deleteConfirm'), { danger: true }))) return;
     this.api
       .invoke(deleteDashboard, { id: d.id })
       .then(() => this.router.navigate(['/dashboards']))

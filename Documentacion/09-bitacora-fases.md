@@ -24,6 +24,15 @@ Plantilla:
 - **Tests**: backend 66/66 (nuevo `MarketplaceFlowTests`: anuncio solo de la colección y uno vivo por item, validación, explorar y buscar, oferta propia rechazada, oferta y contraoferta, aceptación que reserva, envío, mensajes, recepción, valoraciones y reputación, transiciones inválidas, terceros sin acceso, intercambio con items propios y cancelación que reactiva el anuncio, reporte y retirada desde moderación, avisos y RGPD); `ModularityTests` sin ciclos; frontend 8/8.
 - **Verificado en el navegador** con dos cuentas locales: «Vender el tuyo» desde la ficha de Portal 2 → anuncio de 15 € → ana lo ve en el mercado y ofrece 12 € → el admin recibe la oferta, la acepta y pasa a la transacción → mensaje y «Marcar como enviado» → ana recibe los avisos (aceptada, enviada, mensaje), confirma la recepción y valora con 5 ★ → reputación del admin (5, 1 venta) y mis compras y ventas en móvil (375 px) sin desbordes. Corregido en la prueba: tras valorar ya no se pide valorar.
 
+**Cierre de pendientes (2026-11-23, misma rama):**
+- **Diálogos de Material** en toda la aplicación (`shared/dialogs.ts`, servicio `Dialogs` con `confirm` y `prompt`): sustituyen los 23 `confirm()` y 3 `prompt()` del navegador (borrados, bloqueos, publicar schema, fusionar, nueva lista, renombrar topic, contraoferta con importe y moneda); los destructivos con el botón en color de error.
+- **Mercado**: orden (recientes, precio ascendente o descendente) y filtros de precio mínimo y máximo, condición, entrega y ubicación (sin acentos ni mayúsculas) en `GET /marketplace/listings` y en la pantalla.
+- **Transacción en tiempo real**: se recarga al llegar un aviso por el stream de notificaciones y cada 15 s con la página visible (mensajes y estado).
+- **Traspaso a la colección** (`V25`, `POST /marketplace/transactions/{id}/collection`, API pública `CollectionTransfers` de Collection): cada parte lo aplica una vez al completar.
+- **Corregido**: con una negociación abierta ya no se ofrece el formulario de oferta (`canOffer` falso); los códigos de error añadidos desde la Fase 11 (fuentes de noticias, Premium y mercado) mostraban el texto genérico porque faltaban en la lista de la UI: la lista se ha sincronizado con los textos, un test lo comprueba en los dos idiomas, y se han traducido 11 códigos del backend que no tenían texto.
+- **Tests**: `MarketplaceFlowTests` añade filtros y orden (con errores 400), `canOffer` con negociación abierta y el traspaso (422 antes de completar, 409 la segunda vez, precio guardado al comprador y salida de la colección del vendedor); backend 66/66, frontend 9/9.
+- **Verificado en el navegador**: «Actualizar mi colección» como compradora (Portal 2 pasa a «En tu colección»), nuevo anuncio desde él, filtros de precio máximo (sin resultados) y de ubicación «barcel» (lo encuentra), diálogo de confirmación al retirar el anuncio y diálogo de texto de «Nueva lista…»; sin errores en consola.
+
 **Cambios de diseño decididos:** ADR-053.
 
 **Desviaciones respecto al plan:**
@@ -32,11 +41,7 @@ Plantilla:
 - La disputa no tiene flujo propio de moderación: queda marcada y se resuelve con los reportes.
 
 **Deuda / pendiente para siguientes fases:**
-- Stripe Connect (v2): pago retenido hasta la entrega, comisión y reembolsos.
-- Contraoferta con `prompt()` nativo (pasar a diálogo de Material, como el resto de `confirm()` / `prompt()`).
-- Búsqueda del mercado solo por título del item; sin filtros de precio, condición ni ubicación, ni orden.
-- Mensajes sin tiempo real (se ven al recargar; el aviso sí llega al momento).
-- Sin actualizar la colección al vender o intercambiar.
+- Stripe Connect (v2 del mercado, [ADR-011](08-registro-decisiones.md#adr-011)): pago retenido hasta la entrega, comisión y reembolsos. Necesita una cuenta de Stripe con Connect activado y la verificación de identidad de la empresa, así que no se puede hacer hasta que la persona responsable cree la cuenta (ver estado actual).
 
 ---
 

@@ -30,6 +30,7 @@ import { problemKey } from '../../core/errors/problem';
 import { ActivityList } from '../../shared/activity-list';
 import { PublicProfileView } from '../../api/models/public-profile-view';
 import { LanguageService } from '../../core/i18n/language.service';
+import { Dialogs } from '../../shared/dialogs';
 
 type SocialAction = 'follow' | 'unfollow' | 'request' | 'cancel' | 'accept' | 'unfriend' | 'block' | 'unblock';
 
@@ -303,6 +304,7 @@ export class PublicProfile {
   private readonly i18n = inject(TranslocoService);
   protected readonly auth = inject(AuthService);
   protected readonly language = inject(LanguageService);
+  private readonly dialogs = inject(Dialogs);
   readonly username = input.required<string>();
   protected readonly profile = signal<PublicProfileView | null>(null);
   protected readonly notFound = signal(false);
@@ -330,13 +332,13 @@ export class PublicProfile {
   }
 
   /** Acciones sociales sobre el perfil; después se recarga la relación. */
-  protected act(action: SocialAction): void {
+  protected async act(action: SocialAction): Promise<void> {
     const p = this.profile();
     if (!p) return;
     const username = p.username;
     const name = p.displayName || p.username;
-    if (action === 'block' && !confirm(this.i18n.translate('profile.blockConfirm', { name }))) return;
-    if (action === 'unfriend' && !confirm(this.i18n.translate('friends.removeConfirm', { name }))) return;
+    if (action === 'block' && !(await this.dialogs.confirm(this.i18n.translate('profile.blockConfirm', { name }), { danger: true }))) return;
+    if (action === 'unfriend' && !(await this.dialogs.confirm(this.i18n.translate('friends.removeConfirm', { name }), { danger: true }))) return;
     const requestId = p.relation.friendRequestId ?? '';
     const calls: Record<SocialAction, () => Promise<unknown>> = {
       follow: () => this.api.invoke(followUser, { username }),

@@ -12,6 +12,11 @@ export interface TransactionView {
   canDispute: boolean;
   canReview: boolean;
   canShip: boolean;
+
+  /**
+   * Completada y sin traspasar aún a mi colección
+   */
+  canUpdateCollection: boolean;
   cancelledAt?: string;
   completedAt?: string;
   createdAt: string;
@@ -22,6 +27,11 @@ export interface TransactionView {
   listingId: string;
   myFeedback?: FeedbackView;
   offeredItems: Array<MarketItemView>;
+
+  /**
+   * Unidades del anuncio
+   */
+  quantity: number;
   role: string;
   seller: TraderView;
   shippedAt?: string;

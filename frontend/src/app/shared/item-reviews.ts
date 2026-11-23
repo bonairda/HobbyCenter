@@ -18,6 +18,7 @@ import { AuthService } from '../core/auth/auth.service';
 import { problemKey } from '../core/errors/problem';
 import { LanguageService } from '../core/i18n/language.service';
 import { ReportButton } from './report-button';
+import { Dialogs } from './dialogs';
 
 const PAGE = 10;
 
@@ -281,6 +282,7 @@ export class ItemReviews {
   private readonly i18n = inject(TranslocoService);
   protected readonly auth = inject(AuthService);
   protected readonly language = inject(LanguageService);
+  private readonly dialogs = inject(Dialogs);
   readonly itemId = input.required<string>();
   protected readonly data = signal<ItemReviewsView | null>(null);
   protected readonly editing = signal(false);
@@ -347,8 +349,8 @@ export class ItemReviews {
       .catch((e) => this.error(e));
   }
 
-  protected remove(): void {
-    if (!confirm(this.i18n.translate('reviews.deleteConfirm'))) return;
+  protected async remove(): Promise<void> {
+    if (!(await this.dialogs.confirm(this.i18n.translate('reviews.deleteConfirm'), { danger: true }))) return;
     this.api
       .invoke(deleteMyReview, { id: this.itemId() })
       .then(() => {

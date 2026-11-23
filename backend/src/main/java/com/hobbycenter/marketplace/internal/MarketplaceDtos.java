@@ -56,6 +56,11 @@ final class MarketplaceDtos {
 	 * @param shipping IN_PERSON y/o SHIPPING
 	 * @param photoFileIds hasta 6 fotos subidas con propósito LISTING_PHOTO
 	 */
+	/** Filtros de {@code GET /marketplace/listings} (no es un DTO de la API). */
+	record BrowseFilter(String hobby, UUID item, String type, String q, String seller, Long minPrice, Long maxPrice,
+			String condition, String location, String shipping, String sort) {
+	}
+
 	record ListingRequest(UUID itemId, String type, Long priceCents, String currency, String condition,
 			String description, Integer quantity, List<String> shipping, String location, List<UUID> photoFileIds) {
 	}
@@ -99,7 +104,9 @@ final class MarketplaceDtos {
 			Instant cancelledAt, Instant disputedAt, @Schema(requiredMode = REQUIRED) boolean canShip,
 			@Schema(requiredMode = REQUIRED) boolean canComplete, @Schema(requiredMode = REQUIRED) boolean canCancel,
 			@Schema(requiredMode = REQUIRED) boolean canDispute, @Schema(requiredMode = REQUIRED) boolean canReview,
-			FeedbackView myFeedback, FeedbackView theirFeedback) {
+			FeedbackView myFeedback, FeedbackView theirFeedback,
+			@Schema(requiredMode = REQUIRED, description = "Unidades del anuncio") int quantity,
+			@Schema(requiredMode = REQUIRED, description = "Completada y sin traspasar aún a mi colección") boolean canUpdateCollection) {
 	}
 
 	record MessageView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) TraderView author,

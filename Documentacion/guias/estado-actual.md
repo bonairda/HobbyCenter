@@ -43,7 +43,6 @@ Ninguna (P6b quedó resuelta en la Fase 14, [ADR-051](../08-registro-decisiones.
 
 - Sin pruebas E2E de navegador automatizadas (Playwright).
 - Textos legales en borrador (revisión legal antes de la beta).
-- `confirm()` / `prompt()` nativos → diálogos de Material.
 - Emails de Identity (verificación, recuperación) con textos en código; los de notificaciones ya son editables en `/admin/notifications`.
 - Caché, rate limiting, scheduler y jobs de integraciones en memoria (válidos con una sola instancia).
 - Content: reindexar la búsqueda al cambiar atributos `searchable`; facetas; filtros del catálogo en la URL; pantalla de relaciones; avisar al autor de la revisión (Fases 8-9).
@@ -54,7 +53,7 @@ Ninguna (P6b quedó resuelta en la Fase 14, [ADR-051](../08-registro-decisiones.
 - Integration: Rebrickable y TMDB sin probar con claves reales (AniList, Scryfall, Open Library, Pokémon TCG y YGOPRODeck sí); TCG con integración solo para Magic, Pokémon y Yu-Gi-Oh!; descripciones en un solo idioma; plataformas y clasificaciones por edad no se importan de IGDB; el workflow solo despliega staging (producción a mano o en un workflow futuro).
 - Social: streams SSE de notificaciones en memoria (una sola instancia del backend); filtro de privacidad del feed en memoria.
 - Community: búsqueda con `LIKE` (sin índice de texto completo).
-- Marketplace: sin pagos en plataforma (Stripe Connect en v2); contraoferta con `prompt()`; búsqueda solo por título, sin filtros de precio ni orden; mensajes sin tiempo real; la colección no se actualiza al vender.
+- Marketplace: sin pagos en plataforma; Stripe Connect (v2) necesita primero la cuenta de Stripe con Connect activado (pendiente de la persona responsable, junto con el paso 3).
 - Billing: sin probar contra Stripe real (solo un Stripe falso); precios solo en Stripe y por migración; nada usa aún `early_access`.
 - Engagement: catálogo sin orden por nota; logros con 5 métricas (los nuevos llegan a cada usuario con su siguiente evento o al consultarlos); sin votos ni respuestas en reseñas; estadísticas por mes según el alta de la entrada.
 - News: solo RSS/Atom (sin fuentes `API`); relación con items solo automática y por el título; sin filtro por idioma; programador en memoria y sin peticiones condicionales; la comprobación de direcciones privadas no cubre cambios de DNS entre comprobación y conexión.

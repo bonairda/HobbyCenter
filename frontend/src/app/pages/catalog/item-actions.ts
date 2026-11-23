@@ -27,6 +27,7 @@ import { UserItemView } from '../../api/models/user-item-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { problemKey } from '../../core/errors/problem';
+import { Dialogs } from '../../shared/dialogs';
 
 const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
 
@@ -229,6 +230,7 @@ export class ItemActions {
   private readonly snack = inject(MatSnackBar);
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
+  private readonly dialogs = inject(Dialogs);
   protected readonly auth = inject(AuthService);
 
   readonly itemId = input.required<string>();
@@ -333,8 +335,8 @@ export class ItemActions {
       .catch((e) => this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }));
   }
 
-  protected newList(): void {
-    const name = prompt(this.transloco.translate('itemActions.newListName'))?.trim();
+  protected async newList(): Promise<void> {
+    const name = await this.dialogs.prompt({ label: this.transloco.translate('itemActions.newListName'), maxLength: 100, confirmKey: 'common.create' });
     if (!name) return;
     this.api
       .invoke(createList, { body: { name, ranked: false } })

@@ -25,6 +25,7 @@ import { NewsSourceRequest } from '../../api/models/news-source-request';
 import { NewsSourceView } from '../../api/models/news-source-view';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
+import { Dialogs } from '../../shared/dialogs';
 
 /** Formulario de una fuente (nueva o en edición). */
 interface SourceForm {
@@ -236,6 +237,7 @@ export class AdminNewsSources implements OnInit {
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
   protected readonly language = inject(LanguageService);
+  private readonly dialogs = inject(Dialogs);
   protected readonly sources = signal<NewsSourceView[]>([]);
   protected readonly hobbies = signal<HobbyView[]>([]);
   protected readonly editing = signal<string | null>(null);
@@ -328,8 +330,8 @@ export class AdminNewsSources implements OnInit {
       .finally(() => this.busy.set(null));
   }
 
-  protected remove(s: NewsSourceView): void {
-    if (!confirm(this.i18n.translate('admin.news.deleteConfirm', { name: s.name, count: s.newsCount }))) return;
+  protected async remove(s: NewsSourceView): Promise<void> {
+    if (!(await this.dialogs.confirm(this.i18n.translate('admin.news.deleteConfirm', { name: s.name, count: s.newsCount }), { danger: true }))) return;
     this.api
       .invoke(deleteNewsSource, { id: s.id })
       .then(() => this.load())

@@ -9,6 +9,7 @@ import { PageResponseNewsView } from '../../api/models/page-response-news-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
 import { NewsCard } from '../../shared/news-card';
+import { Dialogs } from '../../shared/dialogs';
 
 const PAGE = 20;
 
@@ -59,6 +60,7 @@ export class News {
   private readonly auth = inject(AuthService);
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
+  private readonly dialogs = inject(Dialogs);
   readonly hobby = input.required<string>();
   protected readonly data = signal<PageResponseNewsView | null>(null);
   protected readonly notFound = signal(false);
@@ -82,8 +84,8 @@ export class News {
       .catch(() => this.notFound.set(true));
   }
 
-  protected hide(n: NewsView): void {
-    if (!confirm(this.i18n.translate('news.hideConfirm'))) return;
+  protected async hide(n: NewsView): Promise<void> {
+    if (!(await this.dialogs.confirm(this.i18n.translate('news.hideConfirm'), { danger: true }))) return;
     this.api
       .invoke(hideNews, { id: n.id })
       .then(() => this.go(this.data()?.page ?? 0))

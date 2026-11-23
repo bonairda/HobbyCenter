@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -15,20 +15,26 @@ import {
   listTransactionMessages,
   postTransactionMessage,
   rateTransaction,
+  updateCollectionFromTransaction,
   updateTransaction,
 } from '../../api/functions';
 import { MessageView } from '../../api/models/message-view';
 import { TransactionView } from '../../api/models/transaction-view';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
+import { NotificationService } from '../../core/notifications/notification.service';
 import { money } from './market-utils';
+import { Dialogs } from '../../shared/dialogs';
 
 const STEPS = ['AGREED', 'SHIPPED', 'COMPLETED'];
+/** Respaldo de los avisos en tiempo real: se recarga con la página visible. */
+const REFRESH_MS = 15_000;
 
 /**
  * Transacción (/marketplace/transactions/:id): el acuerdo entre comprador y vendedor, sus
  * pasos (enviado, recibido), cancelar o abrir disputa, mensajes para acordar pago y envío y
- * valoración al terminar. La plataforma no interviene en el pago (ADR-011).
+ * valoración al terminar y traspaso a la colección. Se actualiza sola al llegar un aviso
+ * (SSE) y cada 15 s con la página visible. La plataforma no interviene en el pago (ADR-011).
  */
 @Component({
   selector: 'hc-transaction',
@@ -89,6 +95,19 @@ const STEPS = ['AGREED', 'SHIPPED', 'COMPLETED'];
             <button mat-button class="danger" (click)="act('dispute')">{{ t('market.dispute') }}</button>
           }
         </div>
+
+        @if (x.canUpdateCollection) {
+          <section class="box">
+            <h2>{{ t('market.collectionTitle') }}</h2>
+            <p class="muted">
+              {{ t('market.collectionHelp.' + x.role, { quantity: x.quantity, title: x.item.title }) }}
+              @if (x.offeredItems.length) {
+                {{ t('market.collectionTradeHelp.' + x.role, { items: offeredTitles(x) }) }}
+              }
+            </p>
+            <div><button mat-stroked-button (click)="updateCollection()"><mat-icon>inventory_2</mat-icon>{{ t('market.collectionButton') }}</button></div>
+          </section>
+        }
 
         @if (x.canReview) {
           <form class="box" (submit)="$event.preventDefault(); rate()">
@@ -249,6 +268,8 @@ export class TransactionPage {
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
   protected readonly language = inject(LanguageService);
+  private readonly dialogs = inject(Dialogs);
+  private readonly notifications = inject(NotificationService);
   readonly id = input.required<string>();
   protected readonly tx = signal<TransactionView | null>(null);
   protected readonly messages = signal<MessageView[]>([]);
@@ -263,6 +284,20 @@ export class TransactionPage {
       const id = this.id();
       untracked(() => this.load(id));
     });
+    // Un aviso nuevo (mensaje, cambio de estado) puede ser de esta transacción
+    let first = true;
+    effect(() => {
+      this.notifications.pushes();
+      if (first) {
+        first = false;
+        return;
+      }
+      untracked(() => this.refresh());
+    });
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') this.refresh();
+    }, REFRESH_MS);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }
 
   private load(id: string): void {
@@ -271,6 +306,33 @@ export class TransactionPage {
       .then((t) => this.tx.set(t))
       .catch(() => this.notFound.set(true));
     this.api.invoke(listTransactionMessages, { id }).then((m) => this.messages.set(m)).catch(() => undefined);
+  }
+
+  /** Recarga silenciosa (sin tocar lo que se está escribiendo). */
+  private refresh(): void {
+    if (!this.tx()) return;
+    const id = this.id();
+    this.api.invoke(getTransaction, { id }).then((t) => this.tx.set(t)).catch(() => undefined);
+    this.api
+      .invoke(listTransactionMessages, { id })
+      .then((m) => {
+        if (m.length !== this.messages().length || m.at(-1)?.id !== this.messages().at(-1)?.id) this.messages.set(m);
+      })
+      .catch(() => undefined);
+  }
+
+  protected offeredTitles(x: TransactionView): string {
+    return x.offeredItems.map((i) => i.title).join(', ');
+  }
+
+  protected updateCollection(): void {
+    this.api
+      .invoke(updateCollectionFromTransaction, { id: this.id() })
+      .then((t) => {
+        this.tx.set(t);
+        this.snack.open(this.i18n.translate('market.collectionDone'), undefined, { duration: 3000 });
+      })
+      .catch((e) => this.error(e));
   }
 
   protected other(x: TransactionView) {
@@ -285,8 +347,8 @@ export class TransactionPage {
     return money(cents, currency, this.language.current());
   }
 
-  protected act(action: 'ship' | 'complete' | 'cancel' | 'dispute'): void {
-    if ((action === 'cancel' || action === 'dispute') && !confirm(this.i18n.translate('market.confirm.' + action))) return;
+  protected async act(action: 'ship' | 'complete' | 'cancel' | 'dispute'): Promise<void> {
+    if ((action === 'cancel' || action === 'dispute') && !(await this.dialogs.confirm(this.i18n.translate('market.confirm.' + action), { danger: true }))) return;
     this.api
       .invoke(updateTransaction, { id: this.id(), action })
       .then((t) => this.tx.set(t))

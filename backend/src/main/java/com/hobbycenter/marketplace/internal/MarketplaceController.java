@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.hobbycenter.marketplace.internal.MarketplaceDtos.BrowseFilter;
 import com.hobbycenter.marketplace.internal.MarketplaceDtos.CounterRequest;
 import com.hobbycenter.marketplace.internal.MarketplaceDtos.FeedbackRequest;
 import com.hobbycenter.marketplace.internal.MarketplaceDtos.ListingRequest;
@@ -50,13 +51,23 @@ class MarketplaceController {
 	 * Anuncios activos.
 	 * @param type SALE o TRADE (los de «venta o intercambio» salen en ambos)
 	 * @param seller username del vendedor
+	 * @param minPrice precio mínimo en céntimos (excluye los de solo intercambio)
+	 * @param maxPrice precio máximo en céntimos (excluye los de solo intercambio)
+	 * @param condition MINT, NEAR_MINT, GOOD, PLAYED o POOR
+	 * @param location texto contenido en la ubicación
+	 * @param shipping IN_PERSON o SHIPPING
+	 * @param sort RECENT (por defecto), PRICE_ASC o PRICE_DESC
 	 */
 	@GetMapping("/marketplace/listings")
 	PageResponse<ListingSummaryView> searchListings(@RequestParam(required = false) String hobby,
 			@RequestParam(required = false) UUID item, @RequestParam(required = false) String type,
 			@RequestParam(required = false) String q, @RequestParam(required = false) String seller,
+			@RequestParam(required = false) Long minPrice, @RequestParam(required = false) Long maxPrice,
+			@RequestParam(required = false) String condition, @RequestParam(required = false) String location,
+			@RequestParam(required = false) String shipping, @RequestParam(required = false) String sort,
 			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "24") int size) {
-		return service.browse(hobby, item, type, q, seller, viewer(), page, size);
+		return service.browse(new BrowseFilter(hobby, item, type, q, seller, minPrice, maxPrice, condition, location,
+				shipping, sort), viewer(), page, size);
 	}
 
 	@GetMapping("/marketplace/listings/{id}")
@@ -143,6 +154,12 @@ class MarketplaceController {
 	@PostMapping("/marketplace/transactions/{id}/{action}")
 	TransactionView updateTransaction(@PathVariable UUID id, @PathVariable String action) {
 		return service.act(id, CurrentUser.id(), action);
+	}
+
+	/** Aplica la transacción completada a mi colección (una vez). */
+	@PostMapping("/marketplace/transactions/{id}/collection")
+	TransactionView updateCollectionFromTransaction(@PathVariable UUID id) {
+		return service.updateCollection(id, CurrentUser.id());
 	}
 
 	@GetMapping("/marketplace/transactions/{id}/messages")

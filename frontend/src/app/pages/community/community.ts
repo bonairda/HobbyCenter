@@ -28,6 +28,7 @@ import { CommunityView } from '../../api/models/community-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
+import { Dialogs } from '../../shared/dialogs';
 
 /** Una comunidad (/c/:slug): cabecera, unirse o salir, foros y administración. */
 @Component({
@@ -388,6 +389,7 @@ export class CommunityPage {
   private readonly i18n = inject(TranslocoService);
   protected readonly auth = inject(AuthService);
   protected readonly language = inject(LanguageService);
+  private readonly dialogs = inject(Dialogs);
   readonly slug = input.required<string>();
 
   protected readonly c = signal<CommunityView | null>(null);
@@ -525,8 +527,8 @@ export class CommunityPage {
     this.run(this.api.invoke(deleteForum, { id }));
   }
 
-  protected remove(): void {
-    if (!confirm(this.i18n.translate('community.deleteConfirm', { name: this.c()!.name }))) return;
+  protected async remove(): Promise<void> {
+    if (!(await this.dialogs.confirm(this.i18n.translate('community.deleteConfirm', { name: this.c()!.name }), { danger: true }))) return;
     this.api
       .invoke(deleteCommunity, { slug: this.slug() })
       .then(() => this.router.navigate(['/communities']))

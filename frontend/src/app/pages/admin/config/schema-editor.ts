@@ -30,6 +30,7 @@ import { NavigationService } from '../../../core/navigation/navigation.service';
 import { problemCode } from '../../../core/errors/problem';
 import { AttributeForm, AttributeType, AttributeValues, FormAttribute } from '../../../shared/attribute-form';
 import { I18nInput, I18nText, i18nText } from '../../../shared/i18n-input';
+import { Dialogs } from '../../../shared/dialogs';
 
 /** Atributo editable (copia local del borrador). */
 interface EditableAttribute {
@@ -96,6 +97,7 @@ export class SchemaEditor implements OnInit {
   private readonly navigation = inject(NavigationService);
   protected readonly language = inject(LanguageService);
   protected readonly canWrite = inject(AuthService).hasPermission('config.write');
+  private readonly dialogs = inject(Dialogs);
 
   readonly id = input.required<string>();
 
@@ -256,7 +258,7 @@ export class SchemaEditor implements OnInit {
   async publish(): Promise<void> {
     if (this.dirty() && !(await this.save())) return;
     const schema = this.selected()!;
-    if (!confirm(this.i18n.translate('admin.schema.confirmPublish', { version: schema.version }))) return;
+    if (!(await this.dialogs.confirm(this.i18n.translate('admin.schema.confirmPublish', { version: schema.version })))) return;
     await this.run(async () => {
       const published = await this.api.invoke(publishSchema, { id: schema.id });
       await this.loadSchemas(published.id);
@@ -266,7 +268,7 @@ export class SchemaEditor implements OnInit {
   }
 
   async discard(): Promise<void> {
-    if (!confirm(this.i18n.translate('admin.schema.confirmDiscard'))) return;
+    if (!(await this.dialogs.confirm(this.i18n.translate('admin.schema.confirmDiscard'), { danger: true }))) return;
     await this.run(async () => {
       await this.api.invoke(discardDraftSchema, { id: this.selected()!.id });
       await this.loadSchemas();

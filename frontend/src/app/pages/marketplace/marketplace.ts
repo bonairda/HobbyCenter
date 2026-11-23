@@ -6,6 +6,7 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { searchListings } from '../../api/functions';
@@ -16,13 +17,19 @@ import { money, rating } from './market-utils';
 
 const PAGE = 24;
 
+/** Euros (o la unidad de la moneda) escritos por el usuario → céntimos; vacío o inválido → sin filtro. */
+function cents(value: number | null): number | undefined {
+  return value === null || !Number.isFinite(Number(value)) || Number(value) < 0 ? undefined : Math.round(Number(value) * 100);
+}
+
 /**
- * Mercado (/marketplace y /h/:hobby/marketplace, ADR-053): anuncios activos con búsqueda
- * y filtro de venta o intercambio. ?item= y ?seller= filtran por item o vendedor.
+ * Mercado (/marketplace y /h/:hobby/marketplace, ADR-053): anuncios activos con búsqueda,
+ * venta o intercambio, orden y filtros de precio, condición, ubicación y entrega.
+ * ?item= y ?seller= filtran por item o vendedor.
  */
 @Component({
   selector: 'hc-marketplace',
-  imports: [FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule, TranslocoDirective],
+  imports: [FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, TranslocoDirective],
   template: `
     <ng-container *transloco="let t">
       <header class="head">
@@ -53,6 +60,54 @@ const PAGE = 24;
           <mat-button-toggle value="SALE">{{ t('market.types.SALE') }}</mat-button-toggle>
           <mat-button-toggle value="TRADE">{{ t('market.types.TRADE') }}</mat-button-toggle>
         </mat-button-toggle-group>
+        <mat-form-field subscriptSizing="dynamic" class="sort">
+          <mat-label>{{ t('market.sort.label') }}</mat-label>
+          <mat-select name="sort" [(ngModel)]="sort" (selectionChange)="load(0)">
+            @for (s of sorts; track s) {
+              <mat-option [value]="s">{{ t('market.sort.' + s) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <button mat-button type="button" (click)="showFilters.set(!showFilters())" [attr.aria-expanded]="showFilters()">
+          <mat-icon>tune</mat-icon>{{ t('market.filters') }}@if (activeFilters()) { ({{ activeFilters() }}) }
+        </button>
+        @if (showFilters()) {
+          <div class="more">
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>{{ t('market.minPrice') }}</mat-label>
+              <input matInput type="number" min="0" step="any" name="minPrice" [(ngModel)]="minPrice" />
+            </mat-form-field>
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>{{ t('market.maxPrice') }}</mat-label>
+              <input matInput type="number" min="0" step="any" name="maxPrice" [(ngModel)]="maxPrice" />
+            </mat-form-field>
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>{{ t('market.condition') }}</mat-label>
+              <mat-select name="condition" [(ngModel)]="condition">
+                <mat-option value="">{{ t('market.any') }}</mat-option>
+                @for (c of conditions; track c) {
+                  <mat-option [value]="c">{{ t('market.conditions.' + c) }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>{{ t('market.shipping') }}</mat-label>
+              <mat-select name="shipping" [(ngModel)]="shipping">
+                <mat-option value="">{{ t('market.any') }}</mat-option>
+                <mat-option value="SHIPPING">{{ t('market.shippingOptions.SHIPPING') }}</mat-option>
+                <mat-option value="IN_PERSON">{{ t('market.shippingOptions.IN_PERSON') }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>{{ t('market.location') }}</mat-label>
+              <input matInput name="location" maxlength="100" [(ngModel)]="location" />
+            </mat-form-field>
+            <div class="more-actions">
+              <button mat-flat-button type="submit">{{ t('market.apply') }}</button>
+              <button mat-button type="button" (click)="clearFilters()">{{ t('market.clearFilters') }}</button>
+            </div>
+          </div>
+        }
       </form>
 
       @if (data(); as d) {
@@ -122,6 +177,25 @@ const PAGE = 24;
     .grow {
       flex: 1 1 240px;
     }
+    .sort {
+      width: 190px;
+    }
+    .more {
+      flex-basis: 100%;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 12px;
+      align-items: center;
+      padding: 12px;
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: 16px;
+    }
+    .more-actions {
+      grid-column: 1 / -1;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -190,8 +264,18 @@ export class Marketplace {
   readonly item = input<string>();
   readonly seller = input<string>();
   protected readonly data = signal<PageResponseListingSummaryView | null>(null);
+  protected readonly showFilters = signal(false);
+  protected readonly activeFilters = signal(0);
+  protected readonly sorts = ['RECENT', 'PRICE_ASC', 'PRICE_DESC'];
+  protected readonly conditions = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'];
   protected q = '';
   protected type = '';
+  protected sort = 'RECENT';
+  protected minPrice: number | null = null;
+  protected maxPrice: number | null = null;
+  protected condition = '';
+  protected shipping = '';
+  protected location = '';
 
   constructor() {
     effect(() => {
@@ -203,6 +287,9 @@ export class Marketplace {
   }
 
   protected load(page: number): void {
+    this.activeFilters.set(
+      [this.minPrice, this.maxPrice, this.condition, this.shipping, this.location.trim()].filter((v) => v !== null && v !== '').length,
+    );
     this.api
       .invoke(searchListings, {
         hobby: this.hobby() || undefined,
@@ -210,11 +297,26 @@ export class Marketplace {
         seller: this.seller() || undefined,
         type: this.type || undefined,
         q: this.q.trim() || undefined,
+        sort: this.sort === 'RECENT' ? undefined : this.sort,
+        minPrice: cents(this.minPrice),
+        maxPrice: cents(this.maxPrice),
+        condition: this.condition || undefined,
+        shipping: this.shipping || undefined,
+        location: this.location.trim() || undefined,
         page,
         size: PAGE,
       })
       .then((d) => this.data.set(d))
       .catch(() => this.data.set({ content: [], page: 0, size: PAGE, totalElements: 0, totalPages: 0 }));
+  }
+
+  protected clearFilters(): void {
+    this.minPrice = null;
+    this.maxPrice = null;
+    this.condition = '';
+    this.shipping = '';
+    this.location = '';
+    this.load(0);
   }
 
   protected price(cents: number, currency: string): string {

@@ -63,7 +63,10 @@
     "yes": "Yes",
     "no": "No",
     "edit": "Edit",
-    "delete": "Delete"
+    "delete": "Delete",
+    "confirm": "Confirm",
+    "accept": "OK",
+    "create": "Create"
   },
   "status": {
     "PENDING_VERIFICATION": "Pending verification",
@@ -172,7 +175,19 @@
     "offer-closed": "This offer is no longer waiting for your answer.",
     "invalid-transition": "That action is not possible in the current status.",
     "transaction-open": "Only completed transactions can be rated.",
-    "feedback-exists": "You already rated this transaction."
+    "feedback-exists": "You already rated this transaction.",
+    "collection-updated": "Your collection was already updated for this transaction.",
+    "duplicate-code": "One with that code already exists.",
+    "empty-file": "The file is empty.",
+    "invalid-if-match": "Invalid version; reload and try again.",
+    "invalid-refresh-token": "Your session has expired. Please sign in again.",
+    "invalid-relation": "That relation between items is not valid.",
+    "invalid-sort": "Invalid sort order.",
+    "type-not-available": "That type is not available.",
+    "unauthenticated": "You need to sign in to do this.",
+    "unknown-feature": "Unknown feature.",
+    "unknown-role": "Unknown role.",
+    "unsupported-purpose": "That kind of file is not accepted here."
   },
   "auth": {
     "fields": {
@@ -1529,7 +1544,7 @@
     "reject": "Reject",
     "withdraw": "Withdraw",
     "openTransaction": "See transaction",
-    "counterPrompt": "Your counter-offer ({{currency}}):",
+    "counterPrompt": "Amount ({{currency}})",
     "sellTitle": "Sell or trade",
     "editListing": "Edit listing",
     "pickItem": "Open the page of an item in your collection and press \"Sell yours\".",
@@ -1584,6 +1599,30 @@
     "reputation": "Marketplace reputation",
     "forSale": "{{count}} for sale or trade",
     "noneForSale": "Nobody is selling it now",
-    "sellYours": "Sell yours"
+    "sellYours": "Sell yours",
+    "sort": {
+      "label": "Sort by",
+      "RECENT": "Newest",
+      "PRICE_ASC": "Price: low to high",
+      "PRICE_DESC": "Price: high to low"
+    },
+    "filters": "Filters",
+    "minPrice": "Min price",
+    "maxPrice": "Max price",
+    "any": "Any",
+    "apply": "Apply",
+    "clearFilters": "Clear filters",
+    "sendCounter": "Send counter-offer",
+    "collectionTitle": "Update my collection",
+    "collectionHelp": {
+      "SELLER": "Removes {{quantity}} × \"{{title}}\" from your collection.",
+      "BUYER": "Adds {{quantity}} × \"{{title}}\" to your collection with the price paid and today's date."
+    },
+    "collectionTradeHelp": {
+      "SELLER": "And adds what you receive: {{items}}.",
+      "BUYER": "And removes what you hand over: {{items}}."
+    },
+    "collectionButton": "Update my collection",
+    "collectionDone": "Collection updated"
   }
 }
