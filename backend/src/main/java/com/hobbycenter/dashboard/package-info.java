@@ -3,8 +3,8 @@
  * Configuration), dashboard por defecto en el inicio, dashboards públicos y plantillas
  * (ver Documentacion/03-dominios-ddd.md#dashboard). Depende de Configuration (widgets,
  * temas, hobbies), Entitlements, Identity (privacidad), Collection (datos de widgets),
- * Social (widget de actividad), Community (widget de comunidades) y News (widget de
- * noticias).
+ * Social (widget de actividad), Community (widget de comunidades), News (widget de
+ * noticias) y Engagement (widget de logros).
  */
 @ApplicationModule(displayName = "Dashboard")
 package com.hobbycenter.dashboard;

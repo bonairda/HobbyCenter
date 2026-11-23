@@ -67,6 +67,14 @@ class CommunityCatalogService implements CommunityCatalog {
 	}
 
 	@Override
+	public long postCount(UUID userId) {
+		return jdbc.sql("""
+				SELECT count(*) FROM posts p JOIN topics t ON t.id = p.topic_id
+				WHERE p.author_id = :u AND p.deleted_at IS NULL AND t.deleted_at IS NULL
+				""").param("u", userId).query(Long.class).single();
+	}
+
+	@Override
 	public List<CommunityEntry> memberships(UUID userId, boolean includePrivate, int limit) {
 		return jdbc.sql("""
 				SELECT c.slug, c.name, c.visibility, c.member_count, m.role, c.avatar_file_id,

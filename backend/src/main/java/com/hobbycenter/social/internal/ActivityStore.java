@@ -26,7 +26,7 @@ class ActivityStore {
 	/** Verbos de actividad. */
 	enum Verb {
 
-		ADDED_TO_COLLECTION, ADDED_TO_WISHLIST, TRACKING_CHANGED, CREATED_LIST, FOLLOWED, POSTED_TOPIC
+		ADDED_TO_COLLECTION, ADDED_TO_WISHLIST, TRACKING_CHANGED, CREATED_LIST, FOLLOWED, POSTED_TOPIC, REVIEWED
 
 	}
 
@@ -119,6 +119,15 @@ class ActivityStore {
 	void delete(UUID id, Instant now) {
 		jdbc.sql("UPDATE activities SET deleted_at = :now WHERE id = :id")
 			.param("id", id)
+			.param("now", Timestamp.from(now))
+			.update();
+	}
+
+	/** Borra la actividad de una reseña (al borrarla su autor o la moderación). */
+	void deleteReview(UUID actorId, UUID itemId, Instant now) {
+		jdbc.sql("UPDATE activities SET deleted_at = :now WHERE actor_id = :a AND verb = 'REVIEWED' AND object_id = :i AND deleted_at IS NULL")
+			.param("a", actorId)
+			.param("i", itemId)
 			.param("now", Timestamp.from(now))
 			.update();
 	}

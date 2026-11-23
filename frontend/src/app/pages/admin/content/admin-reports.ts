@@ -67,6 +67,13 @@ type Filter = 'open' | 'closed';
                     <span>{{ r.targetId }}</span>
                   }
                 }
+                @case ('REVIEW') {
+                  @if (r.targetPath) {
+                    <a [routerLink]="r.targetPath.split('#')[0]" [fragment]="r.targetPath.split('#')[1]">«{{ r.targetLabel }}»</a>
+                  } @else {
+                    <span>{{ r.targetId }}</span>
+                  }
+                }
                 @case ('ACTIVITY') {
                   <a [routerLink]="['/activity', r.targetId]">{{ r.targetLabel || r.targetId }}</a>
                 }
@@ -184,7 +191,7 @@ export class AdminReports implements OnInit {
   }
 
   /** Tipos cuyo contenido se puede borrar al resolver el reporte. */
-  protected readonly removable = ['ACTIVITY', 'COMMENT', 'POST'];
+  protected readonly removable = ['ACTIVITY', 'COMMENT', 'POST', 'REVIEW'];
 
   protected close(report: ReportView, resolved: boolean, resolution: string, removeContent = false): void {
     if (removeContent && !confirm(this.transloco.translate('admin.reports.removeConfirm'))) return;

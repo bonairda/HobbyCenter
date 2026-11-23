@@ -13,6 +13,34 @@ Plantilla:
 
 ---
 
+## Fase 12 · Reseñas, estadísticas y logros — 2026-11-22
+
+**Hecho:**
+- **Migración** `V19__engagement.sql`: `item_reviews`, `achievements` y `user_achievements`; 9 logros iniciales; módulos `REVIEWS`, `STATISTICS` y `ACHIEVEMENTS` disponibles (activos en Videojuegos); permiso `achievement.manage`; reportes `REVIEW`; aviso `ACHIEVEMENT_UNLOCKED`; widget `ACHIEVEMENTS`; menús USER «Estadísticas y logros» y ADMIN «Logros».
+- **Módulo `engagement`** ([ADR-049](08-registro-decisiones.md#adr-049)): reseñas (crear/editar, borrar, por item con resumen y reparto, por usuario; bloqueos respetados); logros con reglas métrica + umbral, evaluados por eventos (colección, wishlist, seguimiento, reseñas, topics y respuestas) y al consultar los propios; estadísticas como proyección de Collection con la privacidad del dueño; `EngagementCatalog`, 3 eventos, exportación y anonimización.
+- **Collection**: `CollectionInsights.stats` (por hobby, por mes, por año y puntuaciones). **Community**: `CommunityCatalog.postCount`.
+- **Social**: verbo `REVIEWED` (solo la reseña nueva; se borra con ella). **Notification**: tipo `ACHIEVEMENT_UNLOCKED` con marcador `{achievement}` y enlace a las estadísticas. **Moderation**: reportes de reseñas con enlace y «Resolver y borrar». **Dashboard**: widget «Logros».
+- **Frontend**: reseñas en la ficha del item (`hc-item-reviews`), `/u/:username/stats` (tarjetas, gráficas de barras en CSS, tabla por hobby, logros con progreso, reseñas), enlace desde el perfil, `/admin/achievements`, widget «Logros», aviso y verbo nuevos, reportes de reseñas; textos es/en.
+- **Tests**: backend 63/63 (nuevo `EngagementFlowTests`: logro por evento con aviso, reseñas sin sesión, validación, crear y editar, resumen y reparto, reseñas de un usuario, actividad `REVIEWED` una vez, estadísticas propias y ajenas con la colección oculta, logros ajenos y propios con progreso, alta de logros con validación y concesión al consultar, widget, reporte propio rechazado y resolución borrando la reseña y su actividad, borrar la propia y exportación); `ModularityTests` sin ciclos; frontend 8/8.
+- **Verificado en el navegador**: como admin, reseña 9/10 de Portal 2 con spoiler (nota media 9,0, reparto, «Mostrar (contiene spoilers)»); aviso «Logro desbloqueado: Primera reseña» en la bandeja; `/u/admin/stats` con el logro y los pendientes con progreso; `/u/ana/stats` visto por el admin (colección por mes y por hobby); `/admin/achievements`; vista móvil (375 px) sin desbordes.
+
+**Cambios de diseño decididos:** ADR-049.
+
+**Desviaciones respecto al plan:**
+- Reglas de logro por métrica + umbral (no por conteo de eventos como sugería el modelo).
+- Nota media calculada al pedir las reseñas, no guardada en `items`.
+- `item_reviews.hobby_id` (desnormalizado), `achievements.active`, `sort_order` y `version`.
+- Rutas: `/users/{username}/reviews` y `/users/{username}/achievements` en lugar de `/me/reviews` y `/me/achievements` (sirven para el propio usuario y para otros).
+- Un error detectado al compilar el frontend: el nombre `CollectionStatsView` ya existía en Collection y en el OpenAPI se pisaban; el de Engagement pasó a `UserCollectionStatsView`.
+
+**Deuda / pendiente para siguientes fases:**
+- Ordenar y filtrar el catálogo por nota media.
+- Logros: más métricas (amigos, listas, seguidores), logros por evento puntual, actividad «logro desbloqueado», y usuarios anteriores a un logro que solo lo reciben con su siguiente evento o al consultarlos.
+- Estadísticas: el mes de alta es el de la entrada (no el de compra); sin valor de la colección en el tiempo.
+- Reseñas: votos de utilidad, respuestas y orden por nota.
+
+---
+
 ## Fase 11 · Noticias — 2026-11-21
 
 **Hecho:**

@@ -20,7 +20,8 @@
 | `/auth/callback` | Vuelta del login con Google: recupera la sesión y va a `returnUrl` | 9 ✅ |
 | `/unsubscribe?token=` | Baja de un tipo de email desde el enlace del email (sin sesión; pide confirmación) | 9 ✅ |
 | `/explore` | Explorar hobbies (tarjetas con icono y color) | 3 ✅ |
-| `/u/:username` | Perfil público: cabecera con seguidores, seguidos y amigos; botones seguir, amistad (añadir, solicitud enviada, aceptar, eliminar) y bloquear; pestañas actividad, colección, wishlist, listas y dashboards (cada una respeta la privacidad) | 5 / 6 / 8 ✅ |
+| `/u/:username` | Perfil público: cabecera con seguidores, seguidos y amigos; botones seguir, amistad (añadir, solicitud enviada, aceptar, eliminar) y bloquear; enlace «Estadísticas y logros»; pestañas actividad, colección, wishlist, listas y dashboards (cada una respeta la privacidad) | 5 / 6 / 8 / 12 ✅ |
+| `/u/:username/stats` | Estadísticas y logros: tarjetas (colección, wishlist, completados, reseñas, nota media, puntos); pestañas Colección (añadidos por mes, puntuaciones personales, completados por año, tabla por hobby; candado si no la muestra), Logros (desbloqueados y, para el dueño, pendientes con barra de progreso) y Reseñas | 12 ✅ |
 | `/lists/:id` | Lista (pública, o privada para su dueño, que la edita, reordena arrastrando y borra) | 5 |
 | `/d/:id` | Dashboard público (o propio) en modo vista, con enlace al perfil del dueño | 6 ✅ |
 | `/legal/privacy`, `/legal/terms`, `/legal/cookies` | Textos legales (borradores pendientes de revisión legal) | 2 |
@@ -68,6 +69,7 @@
 | `/admin/navigation` | Editor de menús con condiciones | 3 |
 | `/admin/widgets` | Widgets y temas, en pestañas: catálogo de widgets, temas (alta y edición) y plantillas (ocultar o borrar las compartidas) | 6 ✅ |
 | `/admin/items`, `/admin/items/pending` | Catálogo (tabla con filtros por hobby, estado y texto) y cola de revisión (publicar, rechazar con motivo, fusionar con un duplicado) | 4 |
+| `/admin/achievements` | Logros: alta (código, icono, hobby o todos, nombre y descripción es/en, métrica, valor, puntos, orden, activo), editar, borrar; cuántos lo tienen | 12 ✅ |
 | `/admin/news-sources` | Fuentes de noticias: alta (nombre, hobby, URL del feed, idioma, intervalo, importación automática) que importa al momento, editar, pausar, «Importar ahora» con el resultado, último error y borrar (con sus noticias) | 11 ✅ |
 | `/admin/integrations` | Integraciones: credenciales (cifradas, nunca se muestran), activar, cron, mapping de ids (JSON), probar conexión, importar populares / sincronizar ahora, últimos jobs con estadísticas y búsqueda para importar items | 7 ✅ |
 | `/admin/notifications` | Notificaciones en pestañas: canales (interruptor global, aviso si no está configurado, entregas de 7 días) y textos de email y push por tipo | 9 ✅ |
@@ -83,14 +85,14 @@ MAIN (visitante):     Explorar · Iniciar sesión · Registro
 MAIN (autenticado):   Inicio · Actividad · Explorar · Buscar · [Selector de hobby]   (campana de notificaciones en la cabecera)
 HOBBY (/h/:hobby):    Inicio del hobby · Catálogo · Mi colección[COLLECTION] · Wishlist[WISHLIST]
                       · Seguimiento[TRACKING] · Comunidad[COMMUNITY]* · Noticias[NEWS]* · Mercado[MARKETPLACE]*
-USER (avatar):        Mi perfil · Amigos · Mis listas[LISTS] · Notificaciones · Dashboards · Ajustes · Premium* · Cerrar sesión
+USER (avatar):        Mi perfil · Amigos · Estadísticas y logros · Mis listas[LISTS] · Notificaciones · Dashboards · Ajustes · Premium* · Cerrar sesión
 ADMIN:                según permisos config.* / content.* / admin.*
 ```
 `[MÓDULO]` = visible solo si el hobby tiene el módulo activo. `*` = aparece en la fase correspondiente.
 
 ## Pantallas clave del MVP (descripción funcional)
 
-1. **Detalle de item** — cabecera con portada, título, atributos principales; bloque de acciones del usuario (añadir a colección con cantidad/condición/precio/fecha/puntuación/notas, wishlist con prioridad, selector de estado de seguimiento con progreso, añadir a listas), cada acción visible solo si el hobby tiene su módulo; ficha completa, relaciones y botón «Reportar»; (más adelante) reseñas.
+1. **Detalle de item** — cabecera con portada, título, atributos principales; bloque de acciones del usuario (añadir a colección con cantidad/condición/precio/fecha/puntuación/notas, wishlist con prioridad, selector de estado de seguimiento con progreso, añadir a listas), cada acción visible solo si el hobby tiene su módulo; ficha completa, relaciones y botón «Reportar»; reseñas (Fase 12: nota media y reparto, la propia con nota 1-10, título, texto y spoilers, las demás con los spoilers ocultos y botón reportar) y noticias relacionadas (Fase 11).
 2. **Catálogo** — barra de búsqueda, filtros laterales generados de los atributos `filterable` del schema, ordenación, vista grid/lista, scroll infinito.
 3. **Mi colección** — misma rejilla con filtros + totales (nº items, valor estimado), acciones masivas, export CSV.
 4. **Seguimiento** — vista kanban por estados configurados y vista lista; cambio de estado arrastrando.

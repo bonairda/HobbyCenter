@@ -12,6 +12,7 @@ import com.hobbycenter.collection.CollectionInsights;
 import com.hobbycenter.community.CommunityCatalog;
 import com.hobbycenter.configuration.HobbyCatalog;
 import com.hobbycenter.news.NewsCatalog;
+import com.hobbycenter.engagement.EngagementCatalog;
 import com.hobbycenter.social.ActivityCatalog;
 import com.hobbycenter.collection.CollectionInsights.Entry;
 import com.hobbycenter.collection.CollectionInsights.Kind;
@@ -25,6 +26,7 @@ import com.hobbycenter.dashboard.internal.DashboardDtos.StatusCountView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.SummaryData;
 import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetDataView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetActivityView;
+import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetAchievementView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetCommunityView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetItemView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetNewsView;
@@ -56,8 +58,11 @@ class WidgetDataService {
 
 	private final HobbyCatalog hobbies;
 
+	private final EngagementCatalog engagement;
+
 	WidgetDataService(CollectionInsights insights, WidgetRules rules, ActivityCatalog activity,
-			CommunityCatalog communities, NewsCatalog news, HobbyCatalog hobbies) {
+			CommunityCatalog communities, NewsCatalog news, HobbyCatalog hobbies, EngagementCatalog engagement) {
+		this.engagement = engagement;
 		this.communities = communities;
 		this.news = news;
 		this.hobbies = hobbies;
@@ -139,6 +144,13 @@ class WidgetDataService {
 						.toList(), null);
 			// Noticias del hobby del dashboard o, en el global, de los hobbies que sigue el dueño
 			case "NEWS" -> new WidgetDataView(code, WidgetState.OK, null, null, news(owner.id(), hobby, limit));
+			// Últimos logros del dueño (públicos como su perfil)
+			case "ACHIEVEMENTS" -> new WidgetDataView(code, WidgetState.OK, null, null, null, null, null, null, null, null,
+					null, engagement.recentAchievements(owner.id(), limit)
+						.stream()
+						.map(a -> new WidgetAchievementView(a.code(), I18n.resolve(a.name()), a.icon(), a.points(),
+								a.unlockedAt()))
+						.toList());
 			// Definición nueva sin código que la pinte todavía
 			default -> WidgetDataView.empty(code, WidgetState.UNAVAILABLE);
 		};

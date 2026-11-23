@@ -2,7 +2,7 @@
 
 > Punto de retorno para continuar el trabajo. Actualizar al cerrar cada fase.
 
-**Fecha:** 2026-11-21 · **Última fase implementada: Fase 11 · Noticias** — staging (Fase 7) sigue sin montar.
+**Fecha:** 2026-11-21 · **Última fase implementada: Fase 12 · Reseñas, estadísticas y logros** (hito: beta abierta) — staging (Fase 7) sigue sin montar.
 
 ## Fases
 
@@ -19,16 +19,17 @@
 | 8 · Social + notificaciones in-app | ✅ en `main` | PR #8 |
 | 9 · Notificaciones externas y OAuth2 | ✅ en `main` | PR #9 |
 | 10 · Comunidad | ✅ en `main` | PR #10, PR #11 (deuda) |
-| 11 · Noticias | ✅ terminada · **PR pendiente de fusionar** | rama `fase-11-noticias` |
-| 12 · Reseñas, estadísticas y logros | ⬜ siguiente | — |
+| 11 · Noticias | ✅ en `main` | PR #12 |
+| 12 · Reseñas, estadísticas y logros | ✅ terminada · **PR pendiente de fusionar** | rama `fase-12-engagement` |
+| 13 · Hobbies adicionales | ⬜ siguiente | — |
 
 Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo en [07](../07-plan-por-fases.md).
 
 ## Para retomar
 
-1. Fusionar el PR de la Fase 11 (`fase-11-noticias`) cuando su CI esté en verde.
+1. Fusionar el PR de la Fase 12 (`fase-12-engagement`) cuando su CI esté en verde.
 2. **Staging** (pendiente desde la Fase 7): seguir la [guía de despliegue](03-despliegue.md). Ahora incluye generar las claves VAPID y, si se quiere el botón de Google, crear el cliente OAuth en Google Cloud. En staging, probar con servicios reales: entrar con Google, activar el push en el navegador y recibir un email (Resend).
-3. `git checkout main && git pull` y rama `fase-12-engagement` para la **Fase 12 · Reseñas, estadísticas y logros** ([plan](../07-plan-por-fases.md)): reseñas con nota media en los items, estadísticas personales y logros configurables por reglas sobre eventos. Hito: **beta abierta**.
+3. `git checkout main && git pull` y rama `fase-13-hobbies` para la **Fase 13 · Hobbies adicionales** ([plan](../07-plan-por-fases.md)): Anime/Manga (AniList), TCG (Scryfall), LEGO (Rebrickable), Libros (Open Library), Series/Películas (TMDB) y Warhammer, cada uno como configuración + integración y sin cambios de esquema.
 
 ## Decisiones pendientes
 
@@ -51,6 +52,7 @@ Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo e
 - Integration: plataformas y clasificaciones por edad no se importan de IGDB; el workflow solo despliega staging (producción a mano o en un workflow futuro).
 - Social: streams SSE de notificaciones en memoria (una sola instancia del backend); filtro de privacidad del feed en memoria.
 - Community: búsqueda con `LIKE` (sin índice de texto completo).
+- Engagement: catálogo sin orden por nota; logros con 5 métricas (los nuevos llegan a cada usuario con su siguiente evento o al consultarlos); sin votos ni respuestas en reseñas; estadísticas por mes según el alta de la entrada.
 - News: solo RSS/Atom (sin fuentes `API`); relación con items solo automática y por el título; sin filtro por idioma; programador en memoria y sin peticiones condicionales; la comprobación de direcciones privadas no cubre cambios de DNS entre comprobación y conexión.
 - Notification / OAuth: sin probar contra Google ni servicios push reales (solo servidores falsos en los tests); push solo con service worker (producción); resumen por email pensado para una instancia.
 
@@ -61,5 +63,6 @@ Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo e
 - BD local: hobby «Juegos de mesa» (tipo `GAME` con seguimiento, módulos Colección/Wishlist/Seguimiento/Listas activos, schema v3), items «Spirit Island» y «Catan»; ana sigue el hobby, tiene Spirit Island en colección (en curso), Catan en wishlist, la lista pública «Mis favoritos», un reporte abierto sobre Catan y su dashboard «Inicio» público (tema Atardecer, con una nota); admin tiene «Inicio» y «Mi estantería» (desde la plantilla Coleccionista).
 - Comunidad «Club Retro» (pública, del admin) con ana como miembro y el topic «¿Vuestro juego favorito de la SNES?» (respuesta de ana citando y mencionando al admin).
 - Social: admin sigue a ana y son amigos; ana tiene Portal 2 en colección («Jugando»), con una reacción 🔥 y dos comentarios del admin (uno con @ana).
+- Reseñas: el admin tiene una reseña 9/10 de Portal 2 (con spoiler) y el logro «Primera reseña»; ana aún no tiene logros (los recibirá con su siguiente evento o al abrir sus estadísticas).
 - Noticias: sin fuentes en la BD local. Para probar sin internet, servir un feed RSS con `python -m http.server` y darlo de alta en `/admin/news-sources` (en el perfil local se permiten URLs de `localhost`).
 - Hobby «Videojuegos» (sembrado por V10) con 3 juegos y 1 DLC importados de un IGDB falso. Para probar la integración en local sin credenciales reales: un servidor que imite Twitch e IGDB y arrancar el backend con `HOBBYCENTER_INTEGRATION_IGDB_TOKEN_URL`, `..._API_URL` e `..._IMAGE_URL` apuntando a él (los tests usan `IntegrationFlowTests` como referencia). Con credenciales reales basta con introducirlas en `/admin/integrations`.

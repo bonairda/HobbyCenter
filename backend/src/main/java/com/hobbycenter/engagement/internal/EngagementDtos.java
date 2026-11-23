@@ -1,0 +1,162 @@
+package com.hobbycenter.engagement.internal;
+
+import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+
+/** Vistas y peticiones de reseñas, estadísticas y logros (ADR-049). */
+final class EngagementDtos {
+
+	private EngagementDtos() {
+	}
+
+	// --- Reseñas -----------------------------------------------------------------------------
+
+	record ReviewAuthorView(@Schema(requiredMode = REQUIRED) String username, String displayName, String avatarUrl) {
+	}
+
+	/** Item reseñado (en las reseñas de un usuario). */
+	record ReviewItemView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String title,
+			@Schema(requiredMode = REQUIRED) String hobby, String coverUrl) {
+	}
+
+	/**
+	 * @param item solo en las reseñas de un usuario
+	 * @param edited se editó después de publicarla
+	 * @param mine es de quien la mira (puede editarla o borrarla)
+	 */
+	record ReviewView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) ReviewAuthorView author,
+			@Schema(requiredMode = REQUIRED) int rating, String title, String body,
+			@Schema(requiredMode = REQUIRED) boolean containsSpoilers, @Schema(requiredMode = REQUIRED) Instant createdAt,
+			@Schema(requiredMode = REQUIRED) boolean edited, @Schema(requiredMode = REQUIRED) boolean mine, ReviewItemView item) {
+	}
+
+	/**
+	 * @param average nota media (1-10, un decimal); null sin reseñas
+	 * @param distribution número de reseñas con nota 1..10 (10 posiciones)
+	 */
+	record RatingSummaryView(Double average, @Schema(requiredMode = REQUIRED) long count,
+			@Schema(requiredMode = REQUIRED) List<Long> distribution) {
+	}
+
+	/**
+	 * Reseñas de un item: resumen, la propia y una página del resto.
+	 * @param canReview quien mira puede escribir (o editar) su reseña
+	 * @param mine reseña de quien mira (fuera de {@code content})
+	 */
+	record ItemReviewsView(@Schema(requiredMode = REQUIRED) RatingSummaryView summary,
+			@Schema(requiredMode = REQUIRED) boolean canReview, ReviewView mine,
+			@Schema(requiredMode = REQUIRED) List<ReviewView> content, @Schema(requiredMode = REQUIRED) int page,
+			@Schema(requiredMode = REQUIRED) int size, @Schema(requiredMode = REQUIRED) long totalElements,
+			@Schema(requiredMode = REQUIRED) int totalPages) {
+	}
+
+	/**
+	 * @param rating nota de 1 a 10
+	 * @param title opcional, hasta 150 caracteres
+	 * @param body opcional, hasta 10000 caracteres
+	 */
+	record ReviewRequest(Integer rating, String title, String body, Boolean containsSpoilers) {
+	}
+
+	// --- Logros ------------------------------------------------------------------------------
+
+	/** Métricas sobre las que se definen los logros. */
+	enum Metric {
+
+		/** Items en colección. */
+		COLLECTION_SIZE,
+		/** Items en wishlist. */
+		WISHLIST_SIZE,
+		/** Items con seguimiento {@code COMPLETED}. */
+		COMPLETED,
+		/** Reseñas escritas. */
+		REVIEWS,
+		/** Mensajes en comunidades (de cualquier hobby). */
+		COMMUNITY_POSTS
+
+	}
+
+	/**
+	 * Logro de un usuario.
+	 * @param hobby slug si es de un hobby
+	 * @param progress valor actual de la métrica (solo para el propio usuario)
+	 * @param unlockedAt null si aún no lo tiene
+	 */
+	record AchievementView(@Schema(requiredMode = REQUIRED) String code, @Schema(requiredMode = REQUIRED) String name,
+			String description, @Schema(requiredMode = REQUIRED) String icon, @Schema(requiredMode = REQUIRED) int points,
+			String hobby, @Schema(requiredMode = REQUIRED) int threshold, Long progress, Instant unlockedAt) {
+	}
+
+	/**
+	 * Logros de un usuario. A otros solo se les muestran los desbloqueados.
+	 * @param total logros activos que puede conseguir
+	 */
+	record AchievementsView(@Schema(requiredMode = REQUIRED) int unlocked, @Schema(requiredMode = REQUIRED) int total,
+			@Schema(requiredMode = REQUIRED) int points, @Schema(requiredMode = REQUIRED) List<AchievementView> achievements) {
+	}
+
+	/**
+	 * Logro en administración.
+	 * @param hobby slug; null = de todos los hobbies
+	 * @param unlockedCount usuarios que lo tienen
+	 */
+	record AchievementAdminView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String code,
+			String hobby, @Schema(requiredMode = REQUIRED) Map<String, String> name,
+			@Schema(requiredMode = REQUIRED) Map<String, String> description, @Schema(requiredMode = REQUIRED) String icon,
+			@Schema(requiredMode = REQUIRED) Metric metric, @Schema(requiredMode = REQUIRED) int threshold,
+			@Schema(requiredMode = REQUIRED) int points, @Schema(requiredMode = REQUIRED) boolean active,
+			@Schema(requiredMode = REQUIRED) int sortOrder, @Schema(requiredMode = REQUIRED) long unlockedCount) {
+	}
+
+	/**
+	 * @param code mayúsculas, dígitos y _ (no se puede cambiar)
+	 * @param hobby slug de un hobby activo; null = de todos
+	 * @param threshold valor de la métrica a alcanzar (1-100000)
+	 */
+	record AchievementRequest(String code, String hobby, Map<String, String> name, Map<String, String> description,
+			String icon, Metric metric, Integer threshold, Integer points, Boolean active, Integer sortOrder) {
+	}
+
+	// --- Estadísticas ------------------------------------------------------------------------
+
+	record HobbyStatsView(@Schema(requiredMode = REQUIRED) String slug, @Schema(requiredMode = REQUIRED) String name,
+			String icon, String color, @Schema(requiredMode = REQUIRED) long collection,
+			@Schema(requiredMode = REQUIRED) long wishlist, @Schema(requiredMode = REQUIRED) long tracked,
+			@Schema(requiredMode = REQUIRED) long completed, @Schema(requiredMode = REQUIRED) long reviews) {
+	}
+
+	record CountView(@Schema(requiredMode = REQUIRED) String key, @Schema(requiredMode = REQUIRED) long count) {
+	}
+
+	/**
+	 * Colección (solo si el dueño la muestra).
+	 * @param addedPerMonth últimos 12 meses ({@code yyyy-MM})
+	 * @param completedPerYear años con items terminados
+	 * @param personalRatings puntuación personal 1..10 (10 posiciones)
+	 */
+	record UserCollectionStatsView(@Schema(requiredMode = REQUIRED) long collection,
+			@Schema(requiredMode = REQUIRED) long wishlist, @Schema(requiredMode = REQUIRED) long tracked,
+			@Schema(requiredMode = REQUIRED) long completed, @Schema(requiredMode = REQUIRED) List<HobbyStatsView> hobbies,
+			@Schema(requiredMode = REQUIRED) List<CountView> addedPerMonth,
+			@Schema(requiredMode = REQUIRED) List<CountView> completedPerYear,
+			@Schema(requiredMode = REQUIRED) List<Long> personalRatings) {
+	}
+
+	/**
+	 * Estadísticas de un usuario.
+	 * @param collection null si no la muestra a quien mira
+	 * @param reviews nota media y reparto de sus reseñas
+	 */
+	record UserStatsView(@Schema(requiredMode = REQUIRED) String username, String displayName,
+			@Schema(requiredMode = REQUIRED) boolean self, UserCollectionStatsView collection,
+			@Schema(requiredMode = REQUIRED) RatingSummaryView reviews, @Schema(requiredMode = REQUIRED) int achievements,
+			@Schema(requiredMode = REQUIRED) int points) {
+	}
+
+}

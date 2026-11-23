@@ -1,0 +1,28 @@
+package com.hobbycenter.engagement;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Lectura de Engagement para otros módulos: Moderation (reseñas) y Dashboard (widget de logros). */
+public interface EngagementCatalog {
+
+	/** Reseña no borrada. */
+	Optional<ReviewRef> review(UUID reviewId);
+
+	/** Borra una reseña (moderación de la plataforma desde un reporte); false si no existía. */
+	boolean removeReview(UUID reviewId);
+
+	/** Últimos logros desbloqueados por el usuario (solo de logros activos). */
+	List<UnlockedAchievement> recentAchievements(UUID userId, int limit);
+
+	/** @param path ruta de la web a la reseña (ficha del item con ancla) */
+	record ReviewRef(UUID id, UUID itemId, UUID authorId, String excerpt, String path) {
+	}
+
+	record UnlockedAchievement(String code, Map<String, String> name, String icon, int points, Instant unlockedAt) {
+	}
+
+}

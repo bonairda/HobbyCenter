@@ -1,0 +1,320 @@
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { Api } from '../../api/api';
+import {
+  createAchievement,
+  deleteAchievement,
+  listAchievements,
+  listActiveHobbies,
+  updateAchievement,
+} from '../../api/functions';
+import { AchievementAdminView } from '../../api/models/achievement-admin-view';
+import { AchievementRequest } from '../../api/models/achievement-request';
+import { HobbyView } from '../../api/models/hobby-view';
+import { problemKey } from '../../core/errors/problem';
+import { I18nInput } from '../../shared/i18n-input';
+
+type Metric = AchievementAdminView['metric'];
+
+interface AchievementForm {
+  code: string;
+  hobby: string;
+  name: { [key: string]: string };
+  description: { [key: string]: string };
+  icon: string;
+  metric: Metric;
+  threshold: number;
+  points: number;
+  active: boolean;
+  sortOrder: number;
+}
+
+const METRICS: Metric[] = ['COLLECTION_SIZE', 'WISHLIST_SIZE', 'COMPLETED', 'REVIEWS', 'COMMUNITY_POSTS'];
+
+function empty(): AchievementForm {
+  return {
+    code: '',
+    hobby: '',
+    name: {},
+    description: {},
+    icon: 'emoji_events',
+    metric: 'COLLECTION_SIZE',
+    threshold: 10,
+    points: 10,
+    active: true,
+    sortOrder: 100,
+  };
+}
+
+/**
+ * Logros (/admin/achievements, ADR-049): regla = métrica + umbral, en un hobby o en
+ * todos; puntos, icono, activar y orden. Un logro nuevo se concede a quien ya cumple la
+ * regla en su siguiente evento o al ver sus logros.
+ */
+@Component({
+  selector: 'hc-admin-achievements',
+  imports: [
+    NgTemplateOutlet,
+    FormsModule,
+    MatButtonModule,
+    MatCardModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatSelectModule,
+    MatSlideToggleModule,
+    TranslocoDirective,
+    I18nInput,
+  ],
+  template: `
+    <ng-container *transloco="let t">
+      <h1 class="page-title">{{ t('admin.achievements.title') }}</h1>
+      <p class="muted">{{ t('admin.achievements.lead') }}</p>
+
+      <ng-template #fields let-f let-isNew="isNew">
+        <div class="row">
+          @if (isNew) {
+            <mat-form-field>
+              <mat-label>{{ t('admin.achievements.code') }}</mat-label>
+              <input matInput [(ngModel)]="f.code" maxlength="40" (ngModelChange)="f.code = $event.toUpperCase()" />
+              <mat-hint>{{ t('admin.achievements.codeHint') }}</mat-hint>
+            </mat-form-field>
+          }
+          <mat-form-field>
+            <mat-label>{{ t('admin.achievements.icon') }}</mat-label>
+            <input matInput [(ngModel)]="f.icon" maxlength="40" />
+            <mat-icon matSuffix>{{ f.icon || 'emoji_events' }}</mat-icon>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ t('admin.achievements.hobby') }}</mat-label>
+            <mat-select [(ngModel)]="f.hobby">
+              <mat-option value="">{{ t('admin.achievements.allHobbies') }}</mat-option>
+              @for (h of hobbies(); track h.slug) {
+                <mat-option [value]="h.slug">{{ h.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <hc-i18n-input [label]="t('admin.achievements.name')" [(value)]="f.name" [required]="true" />
+        <hc-i18n-input [label]="t('admin.achievements.description')" [(value)]="f.description" [required]="false" [multiline]="true" />
+        <div class="row">
+          <mat-form-field>
+            <mat-label>{{ t('admin.achievements.metric') }}</mat-label>
+            <mat-select [(ngModel)]="f.metric">
+              @for (m of metrics; track m) {
+                <mat-option [value]="m">{{ t('admin.achievements.metrics.' + m) }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field class="num">
+            <mat-label>{{ t('admin.achievements.threshold') }}</mat-label>
+            <input matInput type="number" min="1" max="100000" [(ngModel)]="f.threshold" />
+          </mat-form-field>
+          <mat-form-field class="num">
+            <mat-label>{{ t('admin.achievements.points') }}</mat-label>
+            <input matInput type="number" min="0" max="1000" [(ngModel)]="f.points" />
+          </mat-form-field>
+          <mat-form-field class="num">
+            <mat-label>{{ t('admin.achievements.order') }}</mat-label>
+            <input matInput type="number" [(ngModel)]="f.sortOrder" />
+          </mat-form-field>
+          <mat-slide-toggle [(ngModel)]="f.active">{{ t('admin.achievements.active') }}</mat-slide-toggle>
+        </div>
+      </ng-template>
+
+      <mat-card appearance="outlined" class="card">
+        <mat-card-header>
+          <mat-icon matCardAvatar>add</mat-icon>
+          <mat-card-title>{{ t('admin.achievements.new') }}</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <ng-container *ngTemplateOutlet="fields; context: { $implicit: draft, isNew: true }" />
+          <div class="actions">
+            <button mat-flat-button (click)="create()" [disabled]="!valid(draft, true)">{{ t('admin.achievements.add') }}</button>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      @for (a of list(); track a.id) {
+        <mat-card appearance="outlined" class="card">
+          <mat-card-header>
+            <mat-icon matCardAvatar>{{ a.icon }}</mat-icon>
+            <mat-card-title>{{ a.name['es'] || a.code }}</mat-card-title>
+            <mat-card-subtitle>
+              {{ a.code }} · {{ a.hobby ? hobbyName(a.hobby) : t('admin.achievements.allHobbies') }} ·
+              {{ t('admin.achievements.unlockedBy', { count: a.unlockedCount }) }}
+            </mat-card-subtitle>
+          </mat-card-header>
+          <mat-card-content>
+            @if (editing() === a.id) {
+              <ng-container *ngTemplateOutlet="fields; context: { $implicit: edit, isNew: false }" />
+              <div class="actions">
+                <button mat-flat-button (click)="save(a)" [disabled]="!valid(edit, false)">{{ t('common.save') }}</button>
+                <button mat-button (click)="editing.set(null)">{{ t('common.cancel') }}</button>
+              </div>
+            } @else {
+              <p>
+                <span class="tag" [class.ok]="a.active">{{ t(a.active ? 'admin.achievements.on' : 'admin.achievements.off') }}</span>
+                {{ t('admin.achievements.rule', { metric: t('admin.achievements.metrics.' + a.metric), threshold: a.threshold }) }}
+                · {{ t('stats.pointsShort', { points: a.points }) }}
+              </p>
+              <div class="actions">
+                <button mat-button (click)="startEdit(a)"><mat-icon>edit</mat-icon>{{ t('common.edit') }}</button>
+                <button mat-button class="danger" (click)="remove(a)"><mat-icon>delete</mat-icon>{{ t('common.delete') }}</button>
+              </div>
+            }
+          </mat-card-content>
+        </mat-card>
+      }
+    </ng-container>
+  `,
+  styles: `
+    .muted {
+      color: var(--mat-sys-on-surface-variant);
+    }
+    .card {
+      margin-bottom: 16px;
+      max-width: 860px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      align-items: center;
+    }
+    .num {
+      width: 130px;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .tag {
+      padding: 2px 8px;
+      border-radius: 8px;
+      margin-right: 8px;
+      background: var(--mat-sys-surface-container-high);
+      font: var(--mat-sys-label-medium);
+    }
+    .tag.ok {
+      background: var(--mat-sys-primary-container);
+      color: var(--mat-sys-on-primary-container);
+    }
+    .danger {
+      color: var(--mat-sys-error);
+    }
+  `,
+})
+export class AdminAchievements implements OnInit {
+  private readonly api = inject(Api);
+  private readonly snack = inject(MatSnackBar);
+  private readonly i18n = inject(TranslocoService);
+  protected readonly list = signal<AchievementAdminView[]>([]);
+  protected readonly hobbies = signal<HobbyView[]>([]);
+  protected readonly editing = signal<string | null>(null);
+  protected readonly metrics = METRICS;
+  protected draft: AchievementForm = empty();
+  protected edit: AchievementForm = empty();
+
+  ngOnInit(): void {
+    this.api.invoke(listActiveHobbies).then((h) => this.hobbies.set(h));
+    this.load();
+  }
+
+  private load(): void {
+    this.api.invoke(listAchievements).then((l) => this.list.set(l));
+  }
+
+  protected hobbyName(slug: string): string {
+    return this.hobbies().find((h) => h.slug === slug)?.name ?? slug;
+  }
+
+  protected valid(f: AchievementForm, isNew: boolean): boolean {
+    const threshold = Number(f.threshold);
+    return (
+      (!isNew || /^[A-Z0-9_]{2,40}$/.test(f.code)) &&
+      !!(f.name['es'] || '').trim() &&
+      threshold >= 1 &&
+      threshold <= 100000 &&
+      Number(f.points) >= 0 &&
+      Number(f.points) <= 1000
+    );
+  }
+
+  private body(f: AchievementForm, isNew: boolean): AchievementRequest {
+    return {
+      code: isNew ? f.code : undefined,
+      hobby: f.hobby || undefined,
+      name: f.name,
+      description: f.description,
+      icon: f.icon.trim() || undefined,
+      metric: f.metric,
+      threshold: Number(f.threshold),
+      points: Number(f.points),
+      active: f.active,
+      sortOrder: Number(f.sortOrder),
+    };
+  }
+
+  protected create(): void {
+    this.api
+      .invoke(createAchievement, { body: this.body(this.draft, true) })
+      .then(() => {
+        this.draft = empty();
+        this.load();
+        this.snack.open(this.i18n.translate('admin.achievements.created'), undefined, { duration: 2500 });
+      })
+      .catch((e) => this.error(e));
+  }
+
+  protected startEdit(a: AchievementAdminView): void {
+    this.edit = {
+      code: a.code,
+      hobby: a.hobby ?? '',
+      name: { ...a.name },
+      description: { ...a.description },
+      icon: a.icon,
+      metric: a.metric,
+      threshold: a.threshold,
+      points: a.points,
+      active: a.active,
+      sortOrder: a.sortOrder,
+    };
+    this.editing.set(a.id);
+  }
+
+  protected save(a: AchievementAdminView): void {
+    this.api
+      .invoke(updateAchievement, { id: a.id, body: this.body(this.edit, false) })
+      .then(() => {
+        this.editing.set(null);
+        this.load();
+        this.snack.open(this.i18n.translate('common.saved'), undefined, { duration: 2000 });
+      })
+      .catch((e) => this.error(e));
+  }
+
+  protected remove(a: AchievementAdminView): void {
+    if (!confirm(this.i18n.translate('admin.achievements.deleteConfirm', { count: a.unlockedCount }))) return;
+    this.api
+      .invoke(deleteAchievement, { id: a.id })
+      .then(() => this.load())
+      .catch((e) => this.error(e));
+  }
+
+  private error(e: unknown): void {
+    this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 5000 });
+  }
+}

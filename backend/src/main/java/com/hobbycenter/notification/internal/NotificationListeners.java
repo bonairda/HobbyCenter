@@ -16,6 +16,7 @@ import com.hobbycenter.community.CommunityEvents.JoinApproved;
 import com.hobbycenter.community.CommunityEvents.JoinRequested;
 import com.hobbycenter.community.CommunityEvents.PostReplied;
 import com.hobbycenter.community.CommunityEvents.UserMentionedInPost;
+import com.hobbycenter.engagement.EngagementEvents.AchievementUnlocked;
 import com.hobbycenter.content.ItemCatalog;
 import com.hobbycenter.identity.SocialGraph;
 import com.hobbycenter.identity.events.IdentityEvents.FriendRequestAccepted;
@@ -130,6 +131,14 @@ class NotificationListeners {
 	void on(JoinApproved e) {
 		notify(e.userId(), NotificationType.COMMUNITY_JOIN_APPROVED, e.approvedBy(),
 				Map.of("communitySlug", e.communitySlug(), "communityName", e.communityName()));
+	}
+
+	/** Sin actor: el aviso enlaza a las estadísticas del propio usuario. */
+	@ApplicationModuleListener
+	void on(AchievementUnlocked e) {
+		notify(e.userId(), NotificationType.ACHIEVEMENT_UNLOCKED, null,
+				Map.of("achievement", e.name(), "icon", e.icon(), "code", e.code(), "username",
+						e.username() == null ? "" : e.username()));
 	}
 
 	private static Map<String, Object> community(String slug, UUID topicId, UUID postId, String title) {

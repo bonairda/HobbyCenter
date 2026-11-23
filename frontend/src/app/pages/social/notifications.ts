@@ -32,6 +32,7 @@ const ICONS: Record<string, string> = {
   COMMUNITY_MENTION: 'alternate_email',
   COMMUNITY_JOIN_REQUEST: 'group_add',
   COMMUNITY_JOIN_APPROVED: 'verified',
+  ACHIEVEMENT_UNLOCKED: 'emoji_events',
 };
 
 /** Bandeja de notificaciones (/notifications). Al abrirla se marcan como leídas. */
@@ -203,8 +204,16 @@ export class Notifications implements OnInit {
       actor: n.actor ? n.actor.displayName || n.actor.username : this.i18n.translate('notifications.someone'),
       title: n.payload['title'] ?? '',
       community: n.payload['communityName'] ?? '',
+      achievement: this.localized(n.payload['achievement']),
       reaction: reaction?.emoji ?? '',
     };
+  }
+
+  /** Texto de un mapa {es, en} en el idioma actual. */
+  private localized(value: unknown): string {
+    if (!value || typeof value !== 'object') return '';
+    const texts = value as Record<string, string>;
+    return texts[this.language.current()] ?? texts['es'] ?? '';
   }
 
   protected link(n: NotificationView): unknown[] {
@@ -227,6 +236,8 @@ export class Notifications implements OnInit {
         return ['/c', p['communitySlug'], 'members'];
       case 'COMMUNITY_JOIN_APPROVED':
         return ['/c', p['communitySlug']];
+      case 'ACHIEVEMENT_UNLOCKED':
+        return p['username'] ? ['/u', p['username'], 'stats'] : ['/notifications'];
       default:
         return n.actor ? ['/u', n.actor.username] : ['/notifications'];
     }

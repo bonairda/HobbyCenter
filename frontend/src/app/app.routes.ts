@@ -184,6 +184,10 @@ export const routes: Routes = [
 
       // Perfil público
       {
+        path: 'u/:username/stats',
+        loadComponent: () => import('./pages/profile/user-stats').then((m) => m.UserStats),
+      },
+      {
         path: 'u/:username',
         loadComponent: () => import('./pages/profile/public-profile').then((m) => m.PublicProfile),
       },

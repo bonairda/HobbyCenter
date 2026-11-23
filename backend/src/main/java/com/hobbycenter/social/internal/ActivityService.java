@@ -276,7 +276,7 @@ class ActivityService {
 				case ADDED_TO_COLLECTION, TRACKING_CHANGED -> actor.showCollection();
 				case ADDED_TO_WISHLIST -> actor.showWishlist();
 				case CREATED_LIST -> actor.showLists();
-				case FOLLOWED, POSTED_TOPIC -> true;
+				case FOLLOWED, POSTED_TOPIC, REVIEWED -> true;
 			};
 			return shown && actor.showActivity() && profileVisible.computeIfAbsent(actor.id(), id -> users.canViewProfile(actor, viewer));
 		}

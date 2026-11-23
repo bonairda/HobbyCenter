@@ -287,7 +287,8 @@
         "COMMUNITY_REPLY": "Respuestas en tus temas",
         "COMMUNITY_MENTION": "Menciones en comunidades",
         "COMMUNITY_JOIN_REQUEST": "Solicitudes para entrar en tus comunidades",
-        "COMMUNITY_JOIN_APPROVED": "Solicitudes aprobadas"
+        "COMMUNITY_JOIN_APPROVED": "Solicitudes aprobadas",
+        "ACHIEVEMENT_UNLOCKED": "Logros desbloqueados"
       },
       "tableCaption": "Avisos por tipo y canal",
       "channel": {
@@ -500,7 +501,8 @@
         "LIST": "Lista",
         "ACTIVITY": "Actividad",
         "COMMENT": "Comentario",
-        "POST": "Mensaje"
+        "POST": "Mensaje",
+        "REVIEW": "Reseña"
       },
       "statuses": {
         "RESOLVED": "Resuelto",
@@ -622,6 +624,37 @@
       "fetched": "Leídas {{read}}, nuevas {{created}}",
       "fetchFailed": "No se pudo importar: {{error}}",
       "deleteConfirm": "¿Borrar «{{name}}» y sus {{count}} noticias?"
+    },
+    "achievements": {
+      "title": "Logros",
+      "lead": "Cada logro se consigue al alcanzar un valor en una métrica (en un hobby o en todos). Un logro nuevo se concede también a quien ya cumple la regla.",
+      "new": "Nuevo logro",
+      "add": "Crear logro",
+      "code": "Código",
+      "codeHint": "Mayúsculas, números y _; no se puede cambiar.",
+      "icon": "Icono (Material)",
+      "hobby": "Hobby",
+      "allHobbies": "Todos los hobbies",
+      "name": "Nombre",
+      "description": "Descripción",
+      "metric": "Métrica",
+      "threshold": "Valor a alcanzar",
+      "points": "Puntos",
+      "order": "Orden",
+      "active": "Activo",
+      "on": "Activo",
+      "off": "Inactivo",
+      "unlockedBy": "conseguido por {{count}}",
+      "rule": "{{metric}} ≥ {{threshold}}",
+      "created": "Logro creado",
+      "deleteConfirm": "¿Borrar el logro? Se quitará a las {{count}} personas que lo tienen.",
+      "metrics": {
+        "COLLECTION_SIZE": "Items en colección",
+        "WISHLIST_SIZE": "Items en wishlist",
+        "COMPLETED": "Items completados",
+        "REVIEWS": "Reseñas escritas",
+        "COMMUNITY_POSTS": "Mensajes en comunidades"
+      }
     }
   },
   "profile": {
@@ -1004,7 +1037,8 @@
       "noActivity": "Sin actividad reciente.",
       "noCommunities": "Aún no estás en ninguna comunidad.",
       "noNews": "Sin noticias de tus hobbies todavía.",
-      "moreNews": "Más noticias"
+      "moreNews": "Más noticias",
+      "noAchievements": "Aún no hay logros."
     }
   },
   "externalImport": {
@@ -1027,7 +1061,8 @@
       "TRACKING_CHANGED": "cambió el estado a «{{status}}»",
       "CREATED_LIST": "creó la lista",
       "FOLLOWED": "empezó a seguir a",
-      "POSTED_TOPIC": "abrió el tema"
+      "POSTED_TOPIC": "abrió el tema",
+      "REVIEWED": "reseñó"
     },
     "reactions": "Reacciones",
     "reaction": {
@@ -1095,7 +1130,8 @@
       "COMMUNITY_REPLY": "{{actor}} respondió en «{{title}}»",
       "COMMUNITY_MENTION": "{{actor}} te mencionó en «{{title}}»",
       "COMMUNITY_JOIN_REQUEST": "{{actor}} quiere unirse a {{community}}",
-      "COMMUNITY_JOIN_APPROVED": "Ya eres miembro de {{community}}"
+      "COMMUNITY_JOIN_APPROVED": "Ya eres miembro de {{community}}",
+      "ACHIEVEMENT_UNLOCKED": "Logro desbloqueado: {{achievement}}"
     }
   },
   "unsubscribe": {
@@ -1210,5 +1246,51 @@
     "hideConfirm": "¿Ocultar esta noticia para todos? No volverá a importarse.",
     "related": "Noticias",
     "more": "Ver todas las noticias"
+  },
+  "reviews": {
+    "title": "Reseñas",
+    "count": "{{count}} reseñas",
+    "distribution": "Reparto de notas",
+    "writeMine": "Escribe tu reseña",
+    "editMine": "Edita tu reseña",
+    "rating": "Nota de 1 a 10",
+    "reviewTitle": "Título (opcional)",
+    "body": "Tu opinión (opcional)",
+    "spoilers": "Contiene spoilers",
+    "publish": "Publicar",
+    "saved": "Reseña guardada",
+    "deleteConfirm": "¿Borrar tu reseña?",
+    "loginToReview": "Inicia sesión para escribir una reseña",
+    "none": "Aún no hay reseñas. ¡Sé el primero!",
+    "edited": "editada",
+    "showSpoilers": "Mostrar (contiene spoilers)",
+    "ratingOf": "Nota {{rating}} de 10"
+  },
+  "stats": {
+    "link": "Estadísticas y logros",
+    "title": "Estadísticas de {{name}}",
+    "titleMine": "Mis estadísticas",
+    "inCollection": "En colección",
+    "inWishlist": "En wishlist",
+    "completed": "Completados",
+    "tracked": "En seguimiento",
+    "reviews": "Reseñas",
+    "averageRating": "Nota media de sus reseñas",
+    "points": "puntos · {{count}} logros",
+    "pointsShort": "{{points}} puntos",
+    "tabs": {
+      "collection": "Colección",
+      "achievements": "Logros",
+      "reviews": "Reseñas"
+    },
+    "addedPerMonth": "Añadidos a la colección (12 meses)",
+    "personalRatings": "Puntuaciones personales",
+    "noRatings": "Sin puntuaciones todavía.",
+    "completedPerYear": "Completados por año",
+    "byHobby": "Por hobby",
+    "hobby": "Hobby",
+    "achievementsSummary": "{{unlocked}} de {{total}} logros · {{points}} puntos",
+    "noAchievements": "Aún no hay logros.",
+    "noReviews": "Aún no ha escrito reseñas."
   }
 }
