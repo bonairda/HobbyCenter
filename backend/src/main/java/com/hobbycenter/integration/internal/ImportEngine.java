@@ -166,7 +166,8 @@ class ImportEngine {
 		UUID existingItem = itemAlive ? existingRef.get().getItemId() : null;
 		ImportResult result = tx.execute(status -> {
 			ImportResult r = importer.upsert(new ImportedItem(existingItem, typeId, record.title(), record.description(),
-					record.attributes(), record.releaseDate(), cover, screenshots, actorId, record.titleI18n()));
+					record.attributes(), record.releaseDate(), cover, screenshots, actorId, record.titleI18n(),
+					record.descriptionI18n()));
 			ExternalReference ref = existingRef
 				.orElseGet(() -> new ExternalReference(integration.getId(), record.externalId(), r.itemId()));
 			ref.relink(r.itemId());
@@ -232,6 +233,7 @@ class ImportEngine {
 		canonical.put("title", r.title());
 		canonical.put("titleI18n", r.titleI18n() == null ? Map.of() : new TreeMap<>(r.titleI18n()));
 		canonical.put("description", r.description());
+		canonical.put("descriptionI18n", r.descriptionI18n() == null ? Map.of() : new TreeMap<>(r.descriptionI18n()));
 		canonical.put("releaseDate", r.releaseDate() == null ? null : r.releaseDate().toString());
 		canonical.put("attributes", new TreeMap<>(r.attributes()));
 		canonical.put("cover", r.coverUrl());

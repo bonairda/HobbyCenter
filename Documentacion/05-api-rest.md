@@ -320,6 +320,29 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET | `/integrations/{code}/search?q=&limit=` | Búsqueda en el proveedor (`content.propose` o `integration.manage`; 20/min por usuario): título, año, portada, plataformas (etiquetas del schema) e `itemId` si ya está importado |
 | POST | `/items/import/{code}/{externalId}` | Importa el item (201) o devuelve el ya importado (200, `created: false`); cuenta para `content.max_proposals_per_day`; un DLC importa también su juego base |
 
+## Deuda técnica (tras la Fase 15) <a id="deuda-tecnica"></a>
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| POST | `/admin/reports/{id}/resolve` | 🛡️ `moderation.report.manage` | Además de `{resolution, removeContent}`: `removeContent` oculta items (rechazados) y listas (privadas); `warnAuthor` avisa al autor; `suspendAuthor` (con `admin.user.write`) suspende su cuenta. 422 `author-unknown`, `cannot-modify-self`; 403 al suspender administradores. `GET /admin/reports` devuelve `targetAuthor` |
+| GET · PUT | `/admin/account-emails` · `/admin/account-emails/{code}` | 🛡️ `config.read` · `config.write` | Textos de los emails de verificación y de recuperación `{subject, intro, button, outro}` (cada uno `{es, en}`, español obligatorio; marcador `{username}`) |
+| GET | `/items/facets?hobby=&type=&q=&category=&tag=&attr=` | 🔓 | Facetas del tipo: `[{key, values: [{value, count}]}]` para los atributos filtrables ENUM, MULTI_ENUM y BOOLEAN (400 sin `type`) |
+| GET | `/items?sort=rating,desc` | 🔓 | Orden por nota media (sin reseñas al final) |
+| POST · PATCH | `/items`, `/items/{id}` (y admin) | | Aceptan `descriptionI18n` (`{es, en}`); la ficha la devuelve junto a `description` (original) |
+| PUT · DELETE | `/reviews/{id}/vote` | 🔐 | Marcar o quitar «útil» (422 `own-review` en la propia); devuelve la reseña con `helpfulCount`, `votedByMe` y `replyCount` |
+| GET · POST | `/reviews/{id}/replies` | 🔓 · 🔐 | Respuestas (sin las de usuarios bloqueados) · responder `{body}` 1-2000 (aviso `REVIEW_REPLY` al autor) |
+| DELETE | `/review-replies/{id}` | 🔐 autor, autor de la reseña o moderación | Borrar una respuesta |
+| GET | `/items/{id}/reviews?sort=helpful` | 🔓 | Reseñas más útiles primero |
+| GET | `/news?language=es\|en` | 🔓 | Filtro por idioma (400 con otro valor) |
+| PUT · DELETE | `/admin/news/{id}/items/{itemId}` | 🛡️ `news.manage` | Relacionar a mano una noticia con un item publicado de su hobby (422 `item-not-in-hobby`) o quitar la relación |
+| GET | `/files/{id}?size=thumb` | 🔓 | Miniatura (480 px) si existe; si no, el original. `POST /files` responde 403 `entitlement-required` al superar `files.max_storage_mb` y 429 `rate-limited` con más de 60 subidas por hora |
+| PUT | `/me/items/{itemId}` | 🔐 | `customAttributes` validado (20 pares) y devuelto en `UserItemView` |
+| GET | `/users/{username}` | 🔓 | Incluye `id` (para reportar el perfil) |
+| GET | `/me/notification-preferences` | 🔐 | Sin los avisos obligatorios (`MODERATION_WARNING`, `ACCOUNT_SUSPENDED`) |
+| GET | `/dashboard-templates` · `PATCH /admin/dashboard-templates/{id}` | | `pendingReview` en cada plantilla; las compartidas por usuarios no se ven (ni se pueden usar) hasta que administración las aprueba con `{isPublic: true}` |
+| GET · PUT | `/me/dashboards/{id}` | 🔐 | `themeTokens` (superficie clara y oscura, radio y cabecera) además de `themeAccent`; `POST/PUT /admin/themes` valida esos tokens |
+| GET | `/integrations/IGDB/search` · `POST /items/import/IGDB/platform:{id}` | | Las plataformas aparecen con id `platform:N` y se importan como tipo `PLATFORM` |
+
 ## Fases posteriores (resumen; se detallan al iniciar cada fase)
 
 | Fase | Recursos |

@@ -20,6 +20,13 @@ export interface ItemDetailView {
   createdAt: string;
   createdBy?: string;
   description?: string;
+
+  /**
+   * Descripción por idioma; description es el texto original
+   */
+  descriptionI18n: {
+[key: string]: string;
+};
   hobby: string;
   id: string;
   images: Array<ItemImageView>;

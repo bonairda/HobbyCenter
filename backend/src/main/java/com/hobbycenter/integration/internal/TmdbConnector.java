@@ -164,7 +164,33 @@ class TmdbConnector implements CatalogConnector {
 				: "https://www.themoviedb.org/" + kind + "/" + text(r.path("id")), null,
 				tv ? stringOf(mapping.get("seriesType")) : null, null, name(r, kind), blankToNull(text(r.path("overview"))),
 				date(text(r.path(tv ? "first_air_date" : "release_date"))), attributes, image(r.path("poster_path"), "w780"),
-				backdrop == null ? List.of() : List.of(backdrop), titles(r, kind, language(mapping)));
+				backdrop == null ? List.of() : List.of(backdrop), titles(r, kind, language(mapping)),
+				overviews(r, language(mapping)));
+	}
+
+	/** Sinopsis en español e inglés: la del idioma pedido y las de las traducciones de TMDB. */
+	private static Map<String, String> overviews(JsonNode r, String requested) {
+		Map<String, String> overviews = new LinkedHashMap<>();
+		for (String lang : List.of("es", "en")) {
+			String preferredRegion = lang.equals("es") ? "ES" : "US";
+			String best = null;
+			for (JsonNode t : r.path("translations").path("translations")) {
+				if (!lang.equals(text(t.path("iso_639_1")))) {
+					continue;
+				}
+				String value = blankToNull(text(t.path("data").path("overview")));
+				if (value != null && (best == null || preferredRegion.equals(text(t.path("iso_3166_1"))))) {
+					best = value;
+				}
+			}
+			if (best == null && requested.startsWith(lang)) {
+				best = blankToNull(text(r.path("overview")));
+			}
+			if (best != null) {
+				overviews.put(lang, cut(best, 10_000));
+			}
+		}
+		return overviews;
 	}
 
 	/**

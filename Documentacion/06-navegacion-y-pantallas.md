@@ -107,3 +107,14 @@ ADMIN:                según permisos config.* / content.* / admin.*
 7. **Onboarding** — 3 pasos: hobbies → privacidad → primer item (búsqueda rápida).
 
 Los wireframes se añadirán en `Documentacion/pantallas/` al iniciar la fase de cada pantalla.
+
+## Cambios de la deuda técnica (tras la Fase 15) <a id="deuda-tecnica"></a>
+
+- **Diálogos**: todas las confirmaciones y peticiones de texto usan diálogos de Material (`shared/dialogs.ts`), nunca `confirm()` / `prompt()` del navegador.
+- **Catálogo** (`/h/:hobby/catalog/:type`): número de items junto a cada opción de los filtros (facetas), orden «Mejor valorados» y búsqueda, categoría, orden y filtros en la URL. En la ficha, editor de relaciones con otros items (con `content.item.write`) y descripción en el idioma del usuario; el formulario tiene «Descripción traducida».
+- **Reseñas**: «Útil (n)», respuestas desplegables con formulario y borrado, y orden «Más recientes / Más útiles».
+- **Colección**: en el seguimiento, fechas de inicio y fin; en «Detalles de mi ejemplar», «Datos propios» (pares nombre-valor). El tablero de seguimiento carga todo (antes, 100 items).
+- **Noticias** (`/h/:hobby/news`): filtro por idioma; con `news.manage`, «Relacionar con un item» (diálogo con búsqueda) y quitar relaciones.
+- **Perfil público**: «Reportar» en el menú.
+- **Administración**: `/admin/reports` con el autor del contenido, «Avisar al autor», «Suspender su cuenta» (con `admin.user.write`) y «Resolver y retirar del catálogo» / «Resolver y hacer privada» para items y listas; `/admin/notifications` con la pestaña «Emails de cuenta»; `/admin/widgets` con superficie, esquinas y cabecera de color en los temas y «Pendiente de revisión · Aprobar» en las plantillas compartidas.
+- **Bandeja**: avisos de moderación (enlazan a las condiciones) y de respuestas a reseñas.

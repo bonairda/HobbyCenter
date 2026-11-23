@@ -1,6 +1,6 @@
 # Documentación de HobbyCenter
 
-**Estado:** Fase 15 implementada (PR pendiente de fusionar). Staging sin montar (pasos de la [guía de despliegue](guias/03-despliegue.md)). Siguiente: Fase 16 · Móvil nativo. Ver [estado actual](guias/estado-actual.md).
+**Estado:** Fase 15 implementada (PR #16 pendiente de fusionar) y deuda técnica cerrada (rama `deuda-tecnica`). Staging sin montar (pasos de la [guía de despliegue](guias/03-despliegue.md)). Siguiente: Fase 16 · Móvil nativo. Ver [estado actual](guias/estado-actual.md).
 
 ## Guías
 

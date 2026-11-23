@@ -216,6 +216,22 @@ class DashboardFlowTests {
 		assertThat(send(ana, "PUT", "/api/v1/me/dashboards/" + dashId,
 				"{\"name\":\"Uno\",\"theme\":\"%s\",\"widgets\":[]}".formatted(code)))
 			.hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+		// Tokens del tema: superficie, esquinas y cabecera, con valores cerrados
+		String rich = "R" + UUID.randomUUID().toString().substring(0, 6).toUpperCase().replace("-", "");
+		assertThat(send(admin, "POST", "/api/v1/admin/themes", """
+				{"code":"%s","name":{"es":"Rico"},"tokens":{"accent":"#123456","surface":"#fafafa","surfaceDark":"#202020","radius":4,"header":"filled"},"active":true}
+				""".formatted(rich))).hasStatus(HttpStatus.CREATED);
+		for (String bad : new String[] { "\"radius\":40", "\"header\":\"red\"", "\"font\":\"x\"" }) {
+			assertThat(send(admin, "POST", "/api/v1/admin/themes", """
+					{"code":"BAD2","name":{"es":"Mal"},"tokens":{%s},"active":true}
+					""".formatted(bad))).hasStatus(HttpStatus.BAD_REQUEST);
+		}
+		assertThat(send(ana, "PUT", "/api/v1/me/dashboards/" + dashId,
+				"{\"name\":\"Uno\",\"theme\":\"%s\",\"widgets\":[]}".formatted(rich))).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.themeAccent").isEqualTo("#123456");
+			assertThat(json).extractingPath("$.themeTokens.header").isEqualTo("filled");
+			assertThat(json).extractingPath("$.themeTokens.radius").isEqualTo(4);
+		});
 	}
 
 	@Test
@@ -229,6 +245,21 @@ class DashboardFlowTests {
 				"{\"name\":\"Mesa de Ana\",\"description\":\"Lo que juego\"}");
 		assertThat(shared).hasStatus(HttpStatus.CREATED);
 		String templateId = id(shared);
+
+		// Pendiente de revisión: solo la ve su autora; administración la aprueba
+		assertThat(send(ana, "GET", "/api/v1/dashboard-templates?hobby=" + slug, null)).bodyJson()
+			.extractingPath("$[?(@.id == '" + templateId + "')].pendingReview")
+			.asArray()
+			.containsExactly(true);
+		assertThat(send(bob, "GET", "/api/v1/dashboard-templates?hobby=" + slug, null)).bodyJson()
+			.extractingPath("$[*].id")
+			.asArray()
+			.doesNotContain(templateId);
+		assertThat(send(bob, "POST", "/api/v1/me/dashboards", "{\"name\":\"Copia\",\"templateId\":\"%s\"}".formatted(templateId)))
+			.hasStatus(HttpStatus.NOT_FOUND);
+		assertThat(send(admin, "PATCH", "/api/v1/admin/dashboard-templates/" + templateId, "{\"isPublic\":true}")).bodyJson()
+			.extractingPath("$.pendingReview")
+			.isEqualTo(false);
 
 		assertThat(send(bob, "GET", "/api/v1/dashboard-templates?hobby=" + slug, null)).bodyJson()
 			.extractingPath("$[*].name")

@@ -88,7 +88,7 @@ class ItemViews {
 			.map(i -> new ItemImageView(i.getFileId(), FileCatalog.url(i.getFileId()), i.getKind().name()))
 			.toList();
 		return new ItemDetailView(item.getId(), item.getSlug(), title(item), item.getTitle(), item.getTitleI18n(),
-				item.getDescription(), type.map(ContentTypeSummary::hobbySlug).orElse(""),
+				item.getDescription(), item.getDescriptionI18n(), type.map(ContentTypeSummary::hobbySlug).orElse(""),
 				type.map(ContentTypeSummary::code).orElse(""), type.map(t -> I18n.resolve(t.name())).orElse(null),
 				type.map(ContentTypeSummary::icon).orElse(null), item.getSchemaVersion(), item.getAttributes(),
 				item.getReleaseDate(), item.getCoverFileId(), FileCatalog.url(item.getCoverFileId()), images,

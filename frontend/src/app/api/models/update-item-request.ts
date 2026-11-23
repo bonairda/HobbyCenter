@@ -9,6 +9,9 @@ export interface UpdateItemRequest {
   categoryIds?: Array<string>;
   coverFileId?: string;
   description?: string;
+  descriptionI18n?: {
+[key: string]: string;
+};
   images?: Array<ItemImageRequest>;
   releaseDate?: string;
   removeCover?: boolean;

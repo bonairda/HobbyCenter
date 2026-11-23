@@ -291,7 +291,8 @@ class ItemService {
 				coalesce(r.attributes(), current.attributes()), coalesce(r.releaseDate(), current.releaseDate()),
 				Boolean.TRUE.equals(r.removeCover()) ? null : coalesce(r.coverFileId(), current.coverFileId()),
 				coalesce(r.categoryIds(), List.copyOf(current.categoryIds())), r.tags() != null ? r.tags()
-						: tagSlugs(item), r.images() != null ? r.images() : imageRequests(item)),
+						: tagSlugs(item), r.images() != null ? r.images() : imageRequests(item),
+				coalesce(r.descriptionI18n(), current.descriptionI18n())),
 				staff);
 		if (item.getStatus() == Item.Status.REJECTED && !staff) {
 			item.resubmit();
@@ -379,10 +380,19 @@ class ItemService {
 				}
 			});
 		}
+		// Descripciones localizadas: las del proveedor sustituyen a las guardadas de ese idioma
+		Map<String, String> descriptionI18n = new LinkedHashMap<>(existing == null ? Map.of() : existing.getDescriptionI18n());
+		if (r.descriptionI18n() != null) {
+			r.descriptionI18n().forEach((lang, value) -> {
+				if (com.hobbycenter.shared.i18n.I18n.LANGUAGES.contains(lang) && value != null && !value.isBlank()) {
+					descriptionI18n.put(lang, value.strip().length() > 10_000 ? value.strip().substring(0, 10_000) : value.strip());
+				}
+			});
+		}
 		Item.Data data = new Item.Data(title, titleI18n, description,
 				attributes, schema.version(), r.releaseDate(), cover,
 				existing == null ? Set.of() : existing.getCategoryIds(),
-				existing == null ? Set.of() : existing.getTagIds(), images);
+				existing == null ? Set.of() : existing.getTagIds(), images, descriptionI18n);
 		apply(item, type, data);
 		if (existing == null) {
 			events.publishEvent(new ItemPublished(item.getId(), item.getHobbyId(), item.getContentTypeId(),
@@ -649,8 +659,12 @@ class ItemService {
 						image.kind() == null ? ItemImage.Kind.PHOTO : image.kind()));
 			}
 		}
+		Map<String, String> descriptionI18n = I18n.validate("descriptionI18n", r.descriptionI18n(), false);
+		if (descriptionI18n.values().stream().anyMatch(v -> v != null && v.length() > 10_000)) {
+			throw ApiException.badRequest("validation", "descriptionI18n: maximum 10000 characters");
+		}
 		return new Item.Data(title, titleI18n, description, attributes, schema.version(), r.releaseDate(),
-				r.coverFileId(), categoryIds, tagIds, images);
+				r.coverFileId(), categoryIds, tagIds, images, descriptionI18n);
 	}
 
 	/** Errores del validador más referencias ITEM_REF a items inexistentes. */
@@ -728,7 +742,7 @@ class ItemService {
 	private Item.Data currentData(Item item) {
 		return new Item.Data(item.getTitle(), item.getTitleI18n(), item.getDescription(), item.getAttributes(),
 				item.getSchemaVersion(), item.getReleaseDate(), item.getCoverFileId(), item.getCategoryIds(),
-				item.getTagIds(), List.of());
+				item.getTagIds(), List.of(), item.getDescriptionI18n());
 	}
 
 	private List<String> tagSlugs(Item item) {

@@ -9,6 +9,11 @@ export interface TemplateView {
   id: string;
   isPublic: boolean;
   name: string;
+
+  /**
+   * Compartida por un usuario y aún sin revisar
+   */
+  pendingReview: boolean;
   system: boolean;
   widgets: Array<string>;
 }

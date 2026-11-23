@@ -23,14 +23,15 @@
 | 12 · Reseñas, estadísticas y logros | ✅ en `main` | PR #13 |
 | 13 · Hobbies adicionales | ✅ en `main` | PR #14 |
 | 14 · Premium y pagos | ✅ en `main` | PR #15 |
-| 15 · Marketplace | ✅ terminada · **PR pendiente de fusionar** | rama `fase-15-marketplace` |
+| 15 · Marketplace | ✅ terminada · **PR #16 pendiente de fusionar** | rama `fase-15-marketplace` |
+| Deuda técnica (tras la 15) | ✅ terminada · **PR pendiente de fusionar** (después del #16) | rama `deuda-tecnica` |
 | 16 · Móvil nativo | ⬜ siguiente | — |
 
 Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo en [07](../07-plan-por-fases.md).
 
 ## Para retomar
 
-1. Fusionar el PR de la Fase 15 (`fase-15-marketplace`) cuando su CI esté en verde.
+1. Fusionar el PR de la Fase 15 (`fase-15-marketplace`, #16) y después el de la deuda técnica (`deuda-tecnica`) cuando su CI (con el nuevo job E2E) esté en verde.
 2. **Staging** (pendiente desde la Fase 7): seguir la [guía de despliegue](03-despliegue.md). Ahora incluye generar las claves VAPID y, si se quiere el botón de Google, crear el cliente OAuth en Google Cloud. En staging, probar con servicios reales: entrar con Google, activar el push en el navegador y recibir un email (Resend).
 3. **Stripe** (pendiente de la persona responsable): crear la cuenta, el producto y los dos precios, el webhook y el Customer Portal según la [guía de despliegue](03-despliegue.md) (paso 7), y probar el alta real en modo test.
 4. `git checkout main && git pull` y rama `fase-16-movil` para la **Fase 16 · Móvil nativo** ([plan](../07-plan-por-fases.md)): Capacitor (Android primero), FCM, deep links, cámara y publicación en Google Play.
@@ -41,23 +42,11 @@ Ninguna (P6b quedó resuelta en la Fase 14, [ADR-051](../08-registro-decisiones.
 
 ## Deuda conocida
 
-- Sin pruebas E2E de navegador automatizadas (Playwright).
+La deuda técnica de las fases 1 a 15 se cerró en la rama `deuda-tecnica` (ver [bitácora](../09-bitacora-fases.md)). Queda solo lo que depende de la persona responsable:
+
 - Textos legales en borrador (revisión legal antes de la beta).
-- Emails de Identity (verificación, recuperación) con textos en código; los de notificaciones ya son editables en `/admin/notifications`.
-- Caché, rate limiting, scheduler y jobs de integraciones en memoria (válidos con una sola instancia).
-- Content: reindexar la búsqueda al cambiar atributos `searchable`; facetas; filtros del catálogo en la URL; pantalla de relaciones; avisar al autor de la revisión (Fases 8-9).
-- Files: miniaturas, ficheros huérfanos (también de importaciones fallidas o portadas sustituidas), límite de subidas por usuario.
-- Collection: tablero limitado a 100 items; colección, listas y dashboards fuera de la exportación de datos personales y de la anonimización (basta con implementar `PersonalDataContributor` y escuchar `UserAnonymized`); `custom_attributes` y fechas de seguimiento sin UI.
-- Dashboard: temas solo con color de acento; plantillas de usuarios sin revisión previa.
-- Moderation: desde el reporte solo se puede borrar el contenido (actividades, comentarios, posts); faltan avisar y suspender usuarios, ocultar items y listas, y reportar usuarios desde la UI.
-- Integration: Rebrickable y TMDB sin probar con claves reales (AniList, Scryfall, Open Library, Pokémon TCG y YGOPRODeck sí); TCG con integración solo para Magic, Pokémon y Yu-Gi-Oh!; descripciones en un solo idioma; plataformas y clasificaciones por edad no se importan de IGDB; el workflow solo despliega staging (producción a mano o en un workflow futuro).
-- Social: streams SSE de notificaciones en memoria (una sola instancia del backend); filtro de privacidad del feed en memoria.
-- Community: búsqueda con `LIKE` (sin índice de texto completo).
-- Marketplace: sin pagos en plataforma; Stripe Connect (v2) necesita primero la cuenta de Stripe con Connect activado (pendiente de la persona responsable, junto con el paso 3).
-- Billing: sin probar contra Stripe real (solo un Stripe falso); precios solo en Stripe y por migración; nada usa aún `early_access`.
-- Engagement: catálogo sin orden por nota; logros con 5 métricas (los nuevos llegan a cada usuario con su siguiente evento o al consultarlos); sin votos ni respuestas en reseñas; estadísticas por mes según el alta de la entrada.
-- News: solo RSS/Atom (sin fuentes `API`); relación con items solo automática y por el título; sin filtro por idioma; programador en memoria y sin peticiones condicionales; la comprobación de direcciones privadas no cubre cambios de DNS entre comprobación y conexión.
-- Notification / OAuth: sin probar contra Google ni servicios push reales (solo servidores falsos en los tests); push solo con service worker (producción); resumen por email pensado para una instancia.
+- Probar con servicios reales lo que solo se ha probado con servidores falsos: Stripe (y Stripe Connect para pagos en el mercado, que necesita la cuenta con Connect activado), Google OAuth, push, Resend, Rebrickable y TMDB con sus claves, e IGDB con credenciales (PEGI y web oficial tienen reintento automático si su API rechaza los campos).
+- Montar staging y producción (guía de despliegue; el workflow ya despliega en ambos).
 
 ## Entorno local de referencia
 

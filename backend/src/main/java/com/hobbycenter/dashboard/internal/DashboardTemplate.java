@@ -64,6 +64,9 @@ class DashboardTemplate {
 
 	private UUID authorUserId;
 
+	/** Revisión por administración de una plantilla compartida (null = pendiente). */
+	private Instant reviewedAt;
+
 	@CreatedDate
 	private Instant createdAt;
 
@@ -86,6 +89,17 @@ class DashboardTemplate {
 		this.descriptionI18n = new HashMap<>(description);
 		this.hobbyId = hobbyId;
 		this.layoutJson = JSON.writeValueAsString(layout);
+		// Las que comparte un usuario esperan revisión antes de verse en la galería
+		this.publicTemplate = false;
+	}
+
+	boolean pendingReview() {
+		return reviewedAt == null;
+	}
+
+	void review(boolean approved, Instant now) {
+		this.reviewedAt = now;
+		this.publicTemplate = approved;
 	}
 
 	List<Slot> layout() {

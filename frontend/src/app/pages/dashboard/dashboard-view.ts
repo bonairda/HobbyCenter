@@ -17,7 +17,14 @@ import { WidgetBody } from './widget-body';
   template: `
     <ng-container *transloco="let t">
       @let d = dashboard();
-      <div class="grid" [style.--hc-accent]="d.themeAccent || d.hobbyColor || null">
+      <div
+        class="grid"
+        [class.filled]="d.themeTokens['header'] === 'filled'"
+        [style.--hc-accent]="d.themeAccent || d.hobbyColor || null"
+        [style.--hc-surface]="d.themeTokens['surface'] || null"
+        [style.--hc-surface-dark]="d.themeTokens['surfaceDark'] || null"
+        [style.--hc-radius]="d.themeTokens['radius'] != null ? d.themeTokens['radius'] + 'px' : null"
+      >
         @for (w of d.widgets; track w.id) {
           <section class="widget" [style.grid-column]="'span ' + w.w" [style.grid-row]="'span ' + w.h">
             <h2>{{ w.name }}</h2>
@@ -42,8 +49,8 @@ import { WidgetBody } from './widget-body';
       flex-direction: column;
       min-width: 0;
       padding: 12px 16px;
-      border-radius: 12px;
-      background: var(--mat-sys-surface-container-low);
+      border-radius: var(--hc-radius, 12px);
+      background: var(--hc-surface, var(--mat-sys-surface-container-low));
       border-top: 3px solid var(--hc-accent, var(--mat-sys-primary));
       h2 {
         font: var(--mat-sys-title-small);
@@ -52,6 +59,27 @@ import { WidgetBody } from './widget-body';
       hc-widget-body {
         flex: 1;
         min-height: 0;
+      }
+    }
+    /* Tema oscuro: la superficie oscura del tema si la tiene */
+    :host-context(.dark) .widget,
+    :host-context([data-theme='dark']) .widget {
+      background: var(--hc-surface-dark, var(--mat-sys-surface-container-low));
+    }
+    @media (prefers-color-scheme: dark) {
+      :host-context(:root:not(.light)) .widget {
+        background: var(--hc-surface-dark, var(--mat-sys-surface-container-low));
+      }
+    }
+    /* Cabecera rellena con el color de acento */
+    .filled .widget {
+      padding-top: 0;
+      h2 {
+        margin: 0 -16px 8px;
+        padding: 8px 16px;
+        background: var(--hc-accent, var(--mat-sys-primary));
+        color: #fff;
+        border-radius: var(--hc-radius, 12px) var(--hc-radius, 12px) 0 0;
       }
     }
     .empty {

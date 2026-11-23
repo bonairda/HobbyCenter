@@ -588,7 +588,12 @@
       "system": "Sistema",
       "public": "Pública",
       "noTemplates": "No hay plantillas.",
-      "deleteTemplateConfirm": "¿Borrar la plantilla «{{name}}»?"
+      "deleteTemplateConfirm": "¿Borrar la plantilla «{{name}}»?",
+      "surface": "Fondo de los widgets (claro / oscuro)",
+      "radius": "Esquinas (px)",
+      "filledHeader": "Cabecera de color",
+      "pendingReview": "Pendiente de revisión",
+      "approve": "Aprobar"
     },
     "integrations": {
       "title": "Integraciones",
@@ -902,7 +907,8 @@
     "publishNow": "Publicar directamente (sin revisión)",
     "create": "Crear y publicar",
     "submit": "Enviar a revisión",
-    "submitted": "Propuesta enviada al equipo de moderación."
+    "submitted": "Propuesta enviada al equipo de moderación.",
+    "localizedDescription": "Descripción traducida (opcional)"
   },
   "relations": {
     "OUTGOING": {
@@ -1143,7 +1149,8 @@
       "noNews": "Sin noticias de tus hobbies todavía.",
       "moreNews": "Más noticias",
       "noAchievements": "Aún no hay logros."
-    }
+    },
+    "templateSharedPending": "Plantilla enviada: se publicará cuando la revise administración."
   },
   "externalImport": {
     "title": "¿No lo encuentras? Búscalo en {{provider}}",

@@ -588,7 +588,12 @@
       "system": "System",
       "public": "Public",
       "noTemplates": "No templates.",
-      "deleteTemplateConfirm": "Delete the template “{{name}}”?"
+      "deleteTemplateConfirm": "Delete the template “{{name}}”?",
+      "surface": "Widget background (light / dark)",
+      "radius": "Corners (px)",
+      "filledHeader": "Coloured header",
+      "pendingReview": "Pending review",
+      "approve": "Approve"
     },
     "integrations": {
       "title": "Integrations",
@@ -902,7 +907,8 @@
     "publishNow": "Publish directly (no review)",
     "create": "Create and publish",
     "submit": "Submit for review",
-    "submitted": "Proposal sent to the moderation team."
+    "submitted": "Proposal sent to the moderation team.",
+    "localizedDescription": "Translated description (optional)"
   },
   "relations": {
     "OUTGOING": {
@@ -1143,7 +1149,8 @@
       "noNews": "No news from your hobbies yet.",
       "moreNews": "More news",
       "noAchievements": "No achievements yet."
-    }
+    },
+    "templateSharedPending": "Template submitted: it will be published once reviewed."
   },
   "externalImport": {
     "title": "Can't find it? Search {{provider}}",

@@ -115,8 +115,8 @@ interface AttributeRow {
                 [trackable]="ct?.trackable ?? false"
               />
             }
-            @if (i.description) {
-              <p class="description">{{ i.description }}</p>
+            @if (localizedDescription(i); as desc) {
+              <p class="description">{{ desc }}</p>
             }
             <div class="actions">
               @if (i.canEdit) {
@@ -490,5 +490,11 @@ export class ItemDetail {
         this.snack.open(this.transloco.translate(messageKey), undefined, { duration: 3000 });
       })
       .catch((e) => this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }));
+  }
+
+  /** Descripción en el idioma del usuario si la hay; si no, la original. */
+  protected localizedDescription(i: ItemDetailView): string | null {
+    const lang = this.language.current();
+    return i.descriptionI18n?.[lang] || i.description || null;
   }
 }

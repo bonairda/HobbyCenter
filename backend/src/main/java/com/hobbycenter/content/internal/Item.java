@@ -72,6 +72,9 @@ class Item {
 	@JdbcTypeCode(SqlTypes.JSON)
 	private Map<String, String> titleI18n = new HashMap<>();
 
+	@JdbcTypeCode(SqlTypes.JSON)
+	private Map<String, String> descriptionI18n = new HashMap<>();
+
 	private String slug;
 
 	private String description;
@@ -143,13 +146,14 @@ class Item {
 	/** Datos editables (ya validados por el servicio). */
 	record Data(String title, Map<String, String> titleI18n, String description, Map<String, Object> attributes,
 			int schemaVersion, LocalDate releaseDate, UUID coverFileId, Set<UUID> categoryIds, Set<UUID> tagIds,
-			List<ItemImage.Data> images) {
+			List<ItemImage.Data> images, Map<String, String> descriptionI18n) {
 	}
 
 	void apply(Data d) {
 		this.title = d.title();
 		this.titleI18n = new HashMap<>(d.titleI18n());
 		this.description = d.description();
+		this.descriptionI18n = new HashMap<>(d.descriptionI18n() == null ? Map.of() : d.descriptionI18n());
 		this.attributes = new HashMap<>(d.attributes());
 		this.schemaVersion = d.schemaVersion();
 		this.releaseDate = d.releaseDate();
@@ -223,6 +227,10 @@ class Item {
 
 	Map<String, String> getTitleI18n() {
 		return titleI18n;
+	}
+
+	Map<String, String> getDescriptionI18n() {
+		return descriptionI18n;
 	}
 
 	String getSlug() {

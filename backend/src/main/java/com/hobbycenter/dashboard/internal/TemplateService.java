@@ -90,9 +90,10 @@ class TemplateService {
 		return views(templates.findAllOrdered());
 	}
 
+	/** Aprobar (pública) u ocultar; en ambos casos queda revisada. */
 	TemplateView setPublic(UUID id, boolean isPublic) {
 		DashboardTemplate template = templates.findById(id).orElseThrow(() -> ApiException.notFound("Template"));
-		template.setPublic(isPublic);
+		template.review(isPublic, java.time.Instant.now());
 		return views(List.of(template)).get(0);
 	}
 
@@ -115,7 +116,8 @@ class TemplateService {
 			PublicUser author = t.getAuthorUserId() == null ? null : authors.get(t.getAuthorUserId());
 			return new TemplateView(t.getId(), I18n.resolve(t.getNameI18n()), I18n.resolve(t.getDescriptionI18n()),
 					hobby.map(HobbySummary::slug).orElse(null), t.layout().stream().map(Slot::widget).toList(),
-					author == null ? null : author.username(), t.getCode() != null, t.isPublic(), t.getCreatedAt());
+					author == null ? null : author.username(), t.getCode() != null, t.isPublic(), t.getCreatedAt(),
+					t.pendingReview());
 		}).toList();
 	}
 

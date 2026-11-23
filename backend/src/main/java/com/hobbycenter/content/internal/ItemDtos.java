@@ -28,13 +28,14 @@ final class ItemDtos {
 	 */
 	record CreateItemRequest(@NotBlank String hobby, @NotBlank String type, @NotBlank String title,
 			Map<String, String> titleI18n, String description, Map<String, Object> attributes, LocalDate releaseDate,
-			UUID coverFileId, List<UUID> categoryIds, List<String> tags, List<ItemImageRequest> images) {
+			UUID coverFileId, List<UUID> categoryIds, List<String> tags, List<ItemImageRequest> images,
+			Map<String, String> descriptionI18n) {
 	}
 
 	/** Campos null = sin cambios. Una lista vacía vacía el campo. */
 	record UpdateItemRequest(String title, Map<String, String> titleI18n, String description,
 			Map<String, Object> attributes, LocalDate releaseDate, UUID coverFileId, Boolean removeCover,
-			List<UUID> categoryIds, List<String> tags, List<ItemImageRequest> images) {
+			List<UUID> categoryIds, List<String> tags, List<ItemImageRequest> images, Map<String, String> descriptionI18n) {
 	}
 
 	record RejectItemRequest(String reason) {
@@ -83,6 +84,7 @@ final class ItemDtos {
 	record ItemDetailView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String slug,
 			@Schema(requiredMode = REQUIRED) String title, @Schema(requiredMode = REQUIRED) String originalTitle,
 			@Schema(requiredMode = REQUIRED) Map<String, String> titleI18n, String description,
+			@Schema(requiredMode = REQUIRED, description = "Descripción por idioma; description es el texto original") Map<String, String> descriptionI18n,
 			@Schema(requiredMode = REQUIRED) String hobby, @Schema(requiredMode = REQUIRED) String contentType,
 			String contentTypeName, String contentTypeIcon, @Schema(requiredMode = REQUIRED) int schemaVersion,
 			@Schema(requiredMode = REQUIRED) Map<String, Object> attributes, LocalDate releaseDate, UUID coverFileId,
