@@ -21,12 +21,16 @@ import com.hobbycenter.engagement.internal.EngagementDtos.AchievementAdminView;
 import com.hobbycenter.engagement.internal.EngagementDtos.AchievementRequest;
 import com.hobbycenter.engagement.internal.EngagementDtos.AchievementsView;
 import com.hobbycenter.engagement.internal.EngagementDtos.ItemReviewsView;
+import com.hobbycenter.engagement.internal.EngagementDtos.ReviewReplyRequest;
+import com.hobbycenter.engagement.internal.EngagementDtos.ReviewReplyView;
 import com.hobbycenter.engagement.internal.EngagementDtos.ReviewRequest;
 import com.hobbycenter.engagement.internal.EngagementDtos.ReviewView;
 import com.hobbycenter.engagement.internal.EngagementDtos.UserStatsView;
 import com.hobbycenter.identity.UserDirectory.PublicUser;
 import com.hobbycenter.shared.security.CurrentUser;
 import com.hobbycenter.shared.web.PageResponse;
+
+import io.swagger.v3.oas.annotations.Parameter;
 
 /** Reseñas, estadísticas y logros (ADR-049). */
 @RestController
@@ -39,7 +43,11 @@ class EngagementController {
 
 	private final StatsService stats;
 
-	EngagementController(ReviewService reviews, AchievementService achievements, StatsService stats) {
+	private final ReviewInteractions interactions;
+
+	EngagementController(ReviewService reviews, AchievementService achievements, StatsService stats,
+			ReviewInteractions interactions) {
+		this.interactions = interactions;
 		this.reviews = reviews;
 		this.achievements = achievements;
 		this.stats = stats;
@@ -54,8 +62,37 @@ class EngagementController {
 	/** Resumen de notas, la reseña propia y una página de las demás (más recientes primero). */
 	@GetMapping("/items/{id}/reviews")
 	ItemReviewsView getItemReviews(@PathVariable UUID id, @RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "10") int size) {
-		return reviews.itemReviews(id, viewer(), page, size);
+			@RequestParam(defaultValue = "10") int size,
+			@Parameter(description = "recent (por defecto) o helpful (más votadas como útiles)") @RequestParam(required = false) String sort) {
+		return reviews.itemReviews(id, viewer(), page, size, sort);
+	}
+
+	/** Marca una reseña ajena como útil (idempotente). */
+	@PutMapping("/reviews/{id}/vote")
+	ReviewView voteReview(@PathVariable UUID id) {
+		return interactions.vote(id, CurrentUser.id());
+	}
+
+	@DeleteMapping("/reviews/{id}/vote")
+	ReviewView unvoteReview(@PathVariable UUID id) {
+		return interactions.unvote(id, CurrentUser.id());
+	}
+
+	@GetMapping("/reviews/{id}/replies")
+	List<ReviewReplyView> listReviewReplies(@PathVariable UUID id) {
+		return interactions.replies(id, viewer());
+	}
+
+	@PostMapping("/reviews/{id}/replies")
+	@ResponseStatus(HttpStatus.CREATED)
+	ReviewReplyView replyToReview(@PathVariable UUID id, @RequestBody ReviewReplyRequest request) {
+		return interactions.reply(id, CurrentUser.id(), request.body());
+	}
+
+	@DeleteMapping("/review-replies/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void deleteReviewReply(@PathVariable UUID id) {
+		interactions.deleteReply(id, CurrentUser.id());
 	}
 
 	/** Crea (201) o edita (200) la reseña propia del item. */

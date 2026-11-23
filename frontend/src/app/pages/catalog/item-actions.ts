@@ -106,6 +106,14 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
                     (change)="saveProgress($any($event.target).value)" />
                   <span matTextSuffix>%</span>
                 </mat-form-field>
+                <mat-form-field subscriptSizing="dynamic" class="date">
+                  <mat-label>{{ t('itemActions.startedAt') }}</mat-label>
+                  <input matInput type="date" [value]="s.startedAt ?? ''" (change)="save({ startedAt: $any($event.target).value || null })" />
+                </mat-form-field>
+                <mat-form-field subscriptSizing="dynamic" class="date">
+                  <mat-label>{{ t('itemActions.finishedAt') }}</mat-label>
+                  <input matInput type="date" [value]="s.finishedAt ?? ''" (change)="save({ finishedAt: $any($event.target).value || null })" />
+                </mat-form-field>
               }
             </div>
           }
@@ -168,6 +176,25 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
                   <mat-label>{{ t('itemActions.notes') }}</mat-label>
                   <textarea matInput rows="2" maxlength="5000" #notes>{{ s.notes ?? '' }}</textarea>
                 </mat-form-field>
+                <div class="wide custom">
+                  <span class="label">{{ t('itemActions.custom') }}</span>
+                  @for (c of custom(); track $index; let i = $index) {
+                    <div class="pair">
+                      <mat-form-field subscriptSizing="dynamic">
+                        <mat-label>{{ t('itemActions.customName') }}</mat-label>
+                        <input matInput maxlength="50" [value]="c.name" (input)="setCustom(i, 'name', $any($event.target).value)" />
+                      </mat-form-field>
+                      <mat-form-field subscriptSizing="dynamic">
+                        <mat-label>{{ t('itemActions.customValue') }}</mat-label>
+                        <input matInput maxlength="500" [value]="c.value" (input)="setCustom(i, 'value', $any($event.target).value)" />
+                      </mat-form-field>
+                      <button mat-icon-button (click)="removeCustom(i)" [attr.aria-label]="t('common.delete')"><mat-icon>close</mat-icon></button>
+                    </div>
+                  }
+                  @if (custom().length < 20) {
+                    <button mat-button (click)="addCustom()"><mat-icon>add</mat-icon>{{ t('itemActions.customAdd') }}</button>
+                  }
+                </div>
                 <mat-checkbox class="wide" [checked]="s.visibility === 'PRIVATE'" #priv>{{ t('itemActions.private') }}</mat-checkbox>
                 <div class="wide">
                   <button mat-flat-button [disabled]="saving()" (click)="save({
@@ -178,7 +205,8 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
                     acquiredAt: acquired.value || null,
                     personalRating: rating.value,
                     notes: notes.value,
-                    visibility: priv.checked ? 'PRIVATE' : null
+                    visibility: priv.checked ? 'PRIVATE' : null,
+                    customAttributes: customMap()
                   })">{{ t('common.save') }}</button>
                 </div>
               </div>
@@ -205,6 +233,23 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
     }
     .status {
       width: 220px;
+    }
+    .date {
+      width: 160px;
+    }
+    .custom {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      .label {
+        font: var(--mat-sys-label-large);
+      }
+      .pair {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
     }
     .small {
       width: 140px;
@@ -261,7 +306,10 @@ export class ItemActions {
       this.language.current();
       untracked(() => {
         if (!logged) return;
-        this.api.invoke(getMyItem, { itemId }).then((s) => this.state.set(s));
+        this.api.invoke(getMyItem, { itemId }).then((s) => {
+          this.state.set(s);
+          this.syncCustom(s.customAttributes);
+        });
         this.api
           .invoke(listTrackingStates, { slug: hobby })
           .then((s) => this.states.set(s))
@@ -280,6 +328,29 @@ export class ItemActions {
 
   protected toggleWishlist(): void {
     this.save({ inWishlist: !this.state()?.inWishlist });
+  }
+
+  /** Datos propios (pares nombre-valor) que se editan en «Detalles de mi ejemplar». */
+  protected readonly custom = signal<{ name: string; value: string }[]>([]);
+
+  protected addCustom(): void {
+    this.custom.update((list) => [...list, { name: '', value: '' }]);
+  }
+
+  protected removeCustom(index: number): void {
+    this.custom.update((list) => list.filter((_, i) => i !== index));
+  }
+
+  protected setCustom(index: number, field: 'name' | 'value', value: string): void {
+    this.custom.update((list) => list.map((c, i) => (i === index ? { ...c, [field]: value } : c)));
+  }
+
+  protected customMap(): Record<string, string> {
+    const map: Record<string, string> = {};
+    for (const c of this.custom()) {
+      if (c.name.trim()) map[c.name.trim()] = c.value;
+    }
+    return map;
   }
 
   protected saveProgress(value: string): void {
@@ -307,6 +378,8 @@ export class ItemActions {
       visibility: (s.visibility ?? undefined) as UserItemRequest['visibility'],
       startedAt: s.startedAt ?? undefined,
       finishedAt: s.finishedAt ?? undefined,
+      // PUT reemplaza todo: sin esto se perderían los datos propios al guardar otra cosa
+      customAttributes: s.customAttributes,
     };
     for (const [key, value] of Object.entries(changes)) {
       (body as Record<string, unknown>)[key] = value === null ? undefined : value;
@@ -316,10 +389,15 @@ export class ItemActions {
       .invoke(saveMyItem, { itemId: this.itemId(), body })
       .then((next) => {
         this.state.set(next);
+        this.syncCustom(next.customAttributes);
         this.snack.open(this.transloco.translate('common.saved'), undefined, { duration: 2000 });
       })
       .catch((e) => this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }))
       .finally(() => this.saving.set(false));
+  }
+
+  private syncCustom(attrs: { [key: string]: unknown } | undefined): void {
+    this.custom.set(Object.entries(attrs ?? {}).map(([name, value]) => ({ name, value: value == null ? '' : String(value) })));
   }
 
   protected loadLists(): void {

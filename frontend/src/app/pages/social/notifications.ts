@@ -44,6 +44,7 @@ const ICONS: Record<string, string> = {
   MARKETPLACE_MESSAGE: 'chat',
   MODERATION_WARNING: 'gavel',
   ACCOUNT_SUSPENDED: 'block',
+  REVIEW_REPLY: 'rate_review',
 };
 
 /** Bandeja de notificaciones (/notifications). Al abrirla se marcan como leídas. */
@@ -269,6 +270,8 @@ export class Notifications implements OnInit {
       case 'MODERATION_WARNING':
       case 'ACCOUNT_SUSPENDED':
         return ['/legal', 'terms'];
+      case 'REVIEW_REPLY':
+        return p['hobby'] ? ['/h', p['hobby'], 'items', p['itemId']] : ['/notifications'];
       default:
         return n.actor ? ['/u', n.actor.username] : ['/notifications'];
     }

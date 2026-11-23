@@ -9,9 +9,16 @@ export interface ReviewView {
   containsSpoilers: boolean;
   createdAt: string;
   edited: boolean;
+
+  /**
+   * Votos «útil»
+   */
+  helpfulCount: number;
   id: string;
   item?: ReviewItemView;
   mine: boolean;
   rating: number;
+  replyCount: number;
   title?: string;
+  votedByMe: boolean;
 }

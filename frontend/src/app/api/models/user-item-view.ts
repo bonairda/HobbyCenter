@@ -6,6 +6,13 @@ export interface UserItemView {
   acquiredAt?: string;
   condition?: string;
   currency?: string;
+
+  /**
+   * Datos propios: pares nombre-valor
+   */
+  customAttributes: {
+[key: string]: any;
+};
   exists: boolean;
   finishedAt?: string;
   inCollection: boolean;

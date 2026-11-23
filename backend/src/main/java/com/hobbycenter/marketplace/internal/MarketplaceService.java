@@ -965,7 +965,7 @@ class MarketplaceService {
 		Map<UUID, TraderView> people = traders(rows.stream().map(Listing::sellerId).collect(Collectors.toSet()));
 		return rows.stream().map(l -> {
 			MarketItemView item = itemViews.getOrDefault(l.itemId(), missingItem(l.itemId()));
-			String photo = l.photos().isEmpty() ? item.coverUrl() : FileCatalog.url(l.photos().getFirst());
+			String photo = l.photos().isEmpty() ? item.coverUrl() : FileCatalog.thumbUrl(l.photos().getFirst());
 			return new ListingSummaryView(l.id(), item, l.type(), l.priceCents(), l.currency(), l.condition(),
 					l.location(), photo, effectiveStatus(l), people.getOrDefault(l.sellerId(), ghost()), l.createdAt());
 		}).toList();
@@ -1077,7 +1077,7 @@ class MarketplaceService {
 		Map<UUID, TraderView> out = new HashMap<>();
 		users.byIds(ids).forEach((id, u) -> {
 			double[] r = ratings.get(id);
-			out.put(id, new TraderView(u.username(), u.displayName(), FileCatalog.url(u.avatarFileId()),
+			out.put(id, new TraderView(u.username(), u.displayName(), FileCatalog.thumbUrl(u.avatarFileId()),
 					r == null ? null : Math.round(r[0] * 10) / 10.0, r == null ? 0 : (long) r[1]));
 		});
 		return out;
@@ -1096,7 +1096,7 @@ class MarketplaceService {
 			.collect(Collectors.toMap(HobbySummary::id, HobbySummary::slug));
 		Map<UUID, MarketItemView> out = new HashMap<>();
 		items.find(ids).forEach((id, i) -> out.put(id, new MarketItemView(id, localizedTitle(i),
-				slugs.getOrDefault(i.hobbyId(), ""), FileCatalog.url(i.coverFileId()))));
+				slugs.getOrDefault(i.hobbyId(), ""), FileCatalog.thumbUrl(i.coverFileId()))));
 		return out;
 	}
 

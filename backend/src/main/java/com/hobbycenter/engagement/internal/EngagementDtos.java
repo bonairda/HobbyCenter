@@ -33,7 +33,18 @@ final class EngagementDtos {
 	record ReviewView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) ReviewAuthorView author,
 			@Schema(requiredMode = REQUIRED) int rating, String title, String body,
 			@Schema(requiredMode = REQUIRED) boolean containsSpoilers, @Schema(requiredMode = REQUIRED) Instant createdAt,
-			@Schema(requiredMode = REQUIRED) boolean edited, @Schema(requiredMode = REQUIRED) boolean mine, ReviewItemView item) {
+			@Schema(requiredMode = REQUIRED) boolean edited, @Schema(requiredMode = REQUIRED) boolean mine, ReviewItemView item,
+			@Schema(requiredMode = REQUIRED, description = "Votos «útil»") int helpfulCount,
+			@Schema(requiredMode = REQUIRED) boolean votedByMe, @Schema(requiredMode = REQUIRED) int replyCount) {
+	}
+
+	/** Respuesta a una reseña. {@code canDelete}: su autor, el de la reseña o moderación. */
+	record ReviewReplyView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) ReviewAuthorView author,
+			@Schema(requiredMode = REQUIRED) String body, @Schema(requiredMode = REQUIRED) Instant createdAt,
+			@Schema(requiredMode = REQUIRED) boolean canDelete) {
+	}
+
+	record ReviewReplyRequest(String body) {
 	}
 
 	/**

@@ -171,9 +171,9 @@ class CommunityService {
 		int s = Math.clamp(size, 1, 50);
 		UUID hobbyId = hobby == null || hobby.isBlank() ? null
 				: hobbies.activeHobby(hobby).map(HobbySummary::id).orElse(new UUID(0L, 0L));
-		String like = q == null || q.isBlank() ? null : "%" + q.trim().toLowerCase(Locale.ROOT) + "%";
+		String like = SearchText.tsQuery(q);
 		String where = " WHERE deleted_at IS NULL" + (hobbyId != null ? " AND hobby_id = :hobby" : "")
-				+ (like != null ? " AND (lower(name) LIKE :q OR lower(coalesce(description, '')) LIKE :q)" : "");
+				+ (like != null ? " AND search_vector @@ to_tsquery('simple', hc_unaccent(:q))" : "");
 		var countQuery = jdbc.sql("SELECT count(*) FROM communities" + where);
 		var listQuery = jdbc.sql("SELECT * FROM communities" + where
 				+ " ORDER BY member_count DESC, created_at DESC LIMIT :limit OFFSET :offset");
@@ -765,16 +765,18 @@ class CommunityService {
 		if (text.length() < 2 || text.length() > 100) {
 			throw ApiException.badRequest("validation", "q: 2-100 characters");
 		}
-		String like = "%" + text.toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-				+ "%";
+		String like = SearchText.tsQuery(text);
+		if (like == null) {
+			return List.of();
+		}
 		record Hit(UUID topicId, String title, String forum, UUID postId, String body, UUID authorId, Instant createdAt) {
 		}
 		List<Hit> hits = jdbc.sql("""
 				SELECT DISTINCT ON (p.topic_id) p.topic_id, t.title, f.name AS forum, p.id, p.body, p.author_id, p.created_at
 				FROM posts p JOIN topics t ON t.id = p.topic_id JOIN forums f ON f.id = t.forum_id
 				WHERE t.community_id = :c AND t.deleted_at IS NULL AND f.deleted_at IS NULL AND p.deleted_at IS NULL
-				  AND (lower(p.body) LIKE :q
-				    OR (lower(t.title) LIKE :q AND p.id = (SELECT p2.id FROM posts p2 WHERE p2.topic_id = t.id ORDER BY p2.id LIMIT 1)))
+				  AND (p.search_vector @@ to_tsquery('simple', hc_unaccent(:q))
+				    OR (t.search_vector @@ to_tsquery('simple', hc_unaccent(:q)) AND p.id = (SELECT p2.id FROM posts p2 WHERE p2.topic_id = t.id ORDER BY p2.id LIMIT 1)))
 				ORDER BY p.topic_id, p.id
 				LIMIT 200
 				""")
@@ -971,7 +973,7 @@ class CommunityService {
 			result.add(new CommunitySummaryView(c.id(), c.slug(), c.name(), c.description(),
 					hobby.map(HobbySummary::slug).orElse(null), hobby.map(h -> I18n.resolve(h.name())).orElse(null),
 					c.visibility(), c.memberCount(), viewer == null ? null : membership(member(c.id(), viewer)),
-					FileCatalog.url(c.avatarFileId())));
+					FileCatalog.thumbUrl(c.avatarFileId())));
 		}
 		return result;
 	}
@@ -1068,7 +1070,7 @@ class CommunityService {
 
 	static CommunityUserRef userRef(PublicUser u) {
 		return u == null ? null : new CommunityUserRef(u.username(), u.displayName(),
-				u.avatarFileId() == null ? null : "/api/v1/files/" + u.avatarFileId());
+				u.avatarFileId() == null ? null : FileCatalog.thumbUrl(u.avatarFileId()));
 	}
 
 	private static CommunityMembershipView membership(Member m) {

@@ -221,6 +221,10 @@ class UserItem {
 		return trackingStatus;
 	}
 
+	Map<String, Object> getCustomAttributes() {
+		return customAttributes;
+	}
+
 	Map<String, Object> getProgress() {
 		return progress;
 	}

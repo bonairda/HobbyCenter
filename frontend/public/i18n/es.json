@@ -188,7 +188,9 @@
     "unknown-feature": "Función desconocida.",
     "unknown-role": "Rol desconocido.",
     "unsupported-purpose": "Ese tipo de fichero no se admite aquí.",
-    "author-unknown": "No se conoce al autor de este contenido."
+    "author-unknown": "No se conoce al autor de este contenido.",
+    "own-review": "No puedes votar tu propia reseña.",
+    "item-not-in-hobby": "El item tiene que estar publicado en el hobby de la noticia."
   },
   "auth": {
     "fields": {
@@ -329,7 +331,8 @@
         "MARKETPLACE_TRANSACTION": "Cambios en transacciones",
         "MARKETPLACE_MESSAGE": "Mensajes del mercado",
         "MODERATION_WARNING": "Avisos de moderación",
-        "ACCOUNT_SUSPENDED": "Suspensión de la cuenta"
+        "ACCOUNT_SUSPENDED": "Suspensión de la cuenta",
+        "REVIEW_REPLY": "Respuestas a mis reseñas"
       },
       "tableCaption": "Avisos por tipo y canal",
       "channel": {
@@ -981,7 +984,13 @@
     "acquiredAt": "Fecha de compra",
     "rating": "Mi puntuación",
     "notes": "Notas",
-    "private": "Ocultar este item en mi perfil público"
+    "private": "Ocultar este item en mi perfil público",
+    "startedAt": "Empezado",
+    "finishedAt": "Terminado",
+    "custom": "Datos propios",
+    "customName": "Nombre",
+    "customValue": "Valor",
+    "customAdd": "Añadir dato"
   },
   "shelf": {
     "collection": {
@@ -1237,7 +1246,8 @@
       "MARKETPLACE_TRANSACTION": "{{actor}}: «{{title}}» ahora está {{status}}",
       "MARKETPLACE_MESSAGE": "{{actor}} te ha escrito sobre «{{title}}»",
       "MODERATION_WARNING": "Aviso de moderación sobre tu contenido: {{reason}}",
-      "ACCOUNT_SUSPENDED": "Tu cuenta se ha suspendido: {{reason}}"
+      "ACCOUNT_SUSPENDED": "Tu cuenta se ha suspendido: {{reason}}",
+      "REVIEW_REPLY": "{{actor}} ha respondido a tu reseña de «{{title}}»"
     }
   },
   "unsubscribe": {
@@ -1351,7 +1361,11 @@
     "hide": "Ocultar noticia",
     "hideConfirm": "¿Ocultar esta noticia para todos? No volverá a importarse.",
     "related": "Noticias",
-    "more": "Ver todas las noticias"
+    "more": "Ver todas las noticias",
+    "link": "Relacionar con un item",
+    "unlink": "Quitar relación",
+    "language": "Idioma",
+    "allLanguages": "Todas"
   },
   "reviews": {
     "title": "Reseñas",
@@ -1370,7 +1384,15 @@
     "none": "Aún no hay reseñas. ¡Sé el primero!",
     "edited": "editada",
     "showSpoilers": "Mostrar (contiene spoilers)",
-    "ratingOf": "Nota {{rating}} de 10"
+    "ratingOf": "Nota {{rating}} de 10",
+    "helpful": "Útil ({{count}})",
+    "helpfulCount": "{{count}} la encuentran útil",
+    "replies": "Respuestas ({{count}})",
+    "writeReply": "Escribe una respuesta",
+    "reply": "Responder",
+    "deleteReplyConfirm": "¿Borrar esta respuesta?",
+    "sortRecent": "Más recientes",
+    "sortHelpful": "Más útiles"
   },
   "stats": {
     "link": "Estadísticas y logros",

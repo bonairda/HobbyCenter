@@ -144,15 +144,27 @@ export class TrackingBoard {
         this.loading.set(true);
         Promise.all([
           this.api.invoke(listTrackingStates, { slug }),
-          this.api.invoke(listMyItems, { hobby: slug, status: 'ANY', sort: 'updated', size: 100 }),
+          this.allItems(slug),
         ])
-          .then(([states, page]) => {
+          .then(([states, items]) => {
             this.states.set(states);
-            this.items.set(page.content);
+            this.items.set(items);
           })
           .finally(() => this.loading.set(false));
       });
     });
+  }
+
+  /** Todo lo que está en seguimiento (páginas de 100, hasta 5000 items). */
+  private async allItems(slug: string): Promise<UserItemView[]> {
+    const first = await this.api.invoke(listMyItems, { hobby: slug, status: 'ANY', sort: 'updated', size: 100 });
+    const pages = Math.min(first.totalPages, 50);
+    const rest = await Promise.all(
+      Array.from({ length: Math.max(0, pages - 1) }, (_, i) =>
+        this.api.invoke(listMyItems, { hobby: slug, status: 'ANY', sort: 'updated', size: 100, page: i + 1 }),
+      ),
+    );
+    return [...first.content, ...rest.flatMap((p) => p.content)];
   }
 
   protected drop(event: CdkDragDrop<string>): void {

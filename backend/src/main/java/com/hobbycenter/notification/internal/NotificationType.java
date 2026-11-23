@@ -23,7 +23,9 @@ enum NotificationType {
 	MARKETPLACE_OFFER(true, true), MARKETPLACE_OFFER_ACCEPTED(true, true), MARKETPLACE_OFFER_REJECTED(false, true),
 	MARKETPLACE_TRANSACTION(true, true), MARKETPLACE_MESSAGE(false, true),
 	// Moderación: avisos obligatorios (no aparecen en las preferencias ni se pueden desactivar)
-	MODERATION_WARNING(true, true, true), ACCOUNT_SUSPENDED(true, false, true);
+	MODERATION_WARNING(true, true, true), ACCOUNT_SUSPENDED(true, false, true),
+	// Reseñas: respuestas
+	REVIEW_REPLY(false, true);
 
 	final boolean emailDefault;
 

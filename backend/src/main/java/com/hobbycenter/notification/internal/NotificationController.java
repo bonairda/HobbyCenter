@@ -118,7 +118,7 @@ class NotificationController {
 			PublicUser a = n.actorId() == null ? null : actors.get(n.actorId());
 			ActorView actor = a == null ? null
 					: new ActorView(a.username(), a.displayName(),
-							a.avatarFileId() == null ? null : "/api/v1/files/" + a.avatarFileId());
+							a.avatarFileId() == null ? null : com.hobbycenter.files.FileCatalog.thumbUrl(a.avatarFileId()));
 			return new NotificationView(n.id(), n.type(), actor, n.payload(), n.readAt() != null, n.createdAt());
 		}).toList();
 		return new NotificationPage(views, more ? page.getLast().id().toString() : null, store.unreadCount(me));

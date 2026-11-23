@@ -14,7 +14,9 @@ import org.springframework.stereotype.Component;
 /**
  * Descarga feeds con límites de tiempo y tamaño. Sigue hasta 3 redirecciones a mano para
  * comprobar cada destino: salvo que se permita (desarrollo), rechaza direcciones locales,
- * privadas o de enlace local para que una fuente no sirva para sondear la red interna.
+ * privadas o de enlace local para que una fuente no sirva para sondear la red interna; durante
+ * la descarga, {@link PublicOnlyResolverProvider} impide además que el DNS devuelva una
+ * dirección interna al conectar. Envía ETag y Last-Modified para no descargar un feed sin cambios.
  */
 @Component
 class FeedFetcher {
@@ -41,17 +43,41 @@ class FeedFetcher {
 			.build();
 	}
 
+	/** Resultado de una descarga condicional: {@code body} null si no ha cambiado (304). */
+	record Fetched(byte[] body, String etag, String lastModified) {
+
+		boolean notModified() {
+			return body == null;
+		}
+
+	}
+
 	byte[] fetch(String url) {
+		return fetch(url, null, null).body();
+	}
+
+	Fetched fetch(String url, String etag, String lastModified) {
 		URI uri = URI.create(url);
 		for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
 			check(uri);
-			HttpRequest request = HttpRequest.newBuilder(uri)
+			HttpRequest.Builder builder = HttpRequest.newBuilder(uri)
 				.timeout(props.timeout())
 				.header("User-Agent", "HobbyCenter/1.0 (news reader)")
 				.header("Accept", "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.5")
-				.GET()
-				.build();
+				.GET();
+			if (hop == 0 && etag != null) {
+				builder.header("If-None-Match", etag);
+			}
+			if (hop == 0 && lastModified != null) {
+				builder.header("If-Modified-Since", lastModified);
+			}
+			HttpRequest request = builder.build();
 			HttpResponse<InputStream> response;
+			String host = uri.getHost().toLowerCase(java.util.Locale.ROOT);
+			boolean guard = !props.allowPrivateAddresses();
+			if (guard) {
+				PublicOnlyResolverProvider.GUARDED.add(host);
+			}
 			try {
 				response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
 			}
@@ -62,7 +88,16 @@ class FeedFetcher {
 				Thread.currentThread().interrupt();
 				throw new FetchException("Interrupted");
 			}
+			finally {
+				if (guard) {
+					PublicOnlyResolverProvider.GUARDED.remove(host);
+				}
+			}
 			int status = response.statusCode();
+			if (status == 304) {
+				close(response);
+				return new Fetched(null, etag, lastModified);
+			}
 			if (status >= 300 && status < 400) {
 				close(response);
 				String location = response.headers().firstValue("Location").orElse(null);
@@ -76,7 +111,12 @@ class FeedFetcher {
 				close(response);
 				throw new FetchException("HTTP " + status);
 			}
-			return read(response.body());
+			String newEtag = response.headers().firstValue("ETag").map(v -> v.length() > 300 ? null : v).orElse(null);
+			String newModified = response.headers()
+				.firstValue("Last-Modified")
+				.map(v -> v.length() > 100 ? null : v)
+				.orElse(null);
+			return new Fetched(read(response.body()), newEtag, newModified);
 		}
 		throw new FetchException("Too many redirects");
 	}
@@ -114,8 +154,7 @@ class FeedFetcher {
 		}
 		try {
 			for (InetAddress a : InetAddress.getAllByName(uri.getHost())) {
-				if (a.isLoopbackAddress() || a.isSiteLocalAddress() || a.isLinkLocalAddress() || a.isAnyLocalAddress()
-						|| a.isMulticastAddress() || uniqueLocal(a)) {
+				if (PublicOnlyResolverProvider.isPrivate(a)) {
 					throw new FetchException("Private or local addresses are not allowed");
 				}
 			}
@@ -123,12 +162,6 @@ class FeedFetcher {
 		catch (UnknownHostException ex) {
 			throw new FetchException("Unknown host");
 		}
-	}
-
-	/** IPv6 fc00::/7 (no lo cubre isSiteLocalAddress). */
-	private static boolean uniqueLocal(InetAddress a) {
-		byte[] b = a.getAddress();
-		return b.length == 16 && (b[0] & 0xfe) == 0xfc;
 	}
 
 }

@@ -46,7 +46,7 @@ class ItemViews {
 		return new ItemCardView(item.getId(), item.getSlug(), title(item),
 				type.map(ContentTypeSummary::hobbySlug).orElse(""), type.map(ContentTypeSummary::code).orElse(""),
 				type.map(t -> I18n.resolve(t.name())).orElse(null), type.map(ContentTypeSummary::icon).orElse(null),
-				FileCatalog.url(item.getCoverFileId()), item.getReleaseDate(), item.getStatus().name(),
+				FileCatalog.thumbUrl(item.getCoverFileId()), item.getReleaseDate(), item.getStatus().name(),
 				item.getAttributes(), item.getCreatedAt());
 	}
 
@@ -54,7 +54,7 @@ class ItemViews {
 		Optional<ContentTypeSummary> type = type(item);
 		return new ItemSuggestionView(item.getId(), title(item), type.map(ContentTypeSummary::hobbySlug).orElse(""),
 				type.map(ContentTypeSummary::code).orElse(""), type.map(t -> I18n.resolve(t.name())).orElse(null),
-				FileCatalog.url(item.getCoverFileId()));
+				FileCatalog.thumbUrl(item.getCoverFileId()));
 	}
 
 	/** Mantiene el orden de {@code ids} (el de la búsqueda). */

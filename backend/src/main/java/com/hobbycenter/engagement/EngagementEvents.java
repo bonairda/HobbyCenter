@@ -20,6 +20,11 @@ public final class EngagementEvents {
 	public record ReviewRemoved(UUID reviewId, UUID itemId, UUID userId) {
 	}
 
+	/** Alguien respondió a una reseña (aviso a su autor). */
+	public record ReviewReplied(UUID reviewId, UUID replyId, UUID itemId, UUID reviewAuthorId, UUID replierId,
+			String itemTitle) {
+	}
+
 	/**
 	 * Logro desbloqueado.
 	 * @param username del usuario, para enlazar a sus estadísticas

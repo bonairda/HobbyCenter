@@ -13,6 +13,7 @@ import com.hobbycenter.configuration.HobbyCatalog.ContentTypeSummary;
 import com.hobbycenter.content.ContentEvents.ItemPublished;
 import com.hobbycenter.content.ContentEvents.ItemRejected;
 import com.hobbycenter.moderation.ModerationEvents.UserWarned;
+import com.hobbycenter.engagement.EngagementEvents.ReviewReplied;
 import com.hobbycenter.community.CommunityEvents.JoinApproved;
 import com.hobbycenter.community.CommunityEvents.JoinRequested;
 import com.hobbycenter.community.CommunityEvents.PostReplied;
@@ -209,6 +210,14 @@ class NotificationListeners {
 
 	private static Map<String, Object> community(String slug, UUID topicId, UUID postId, String title) {
 		return Map.of("communitySlug", slug, "topicId", topicId.toString(), "postId", postId.toString(), "title", title);
+	}
+
+	@ApplicationModuleListener
+	void on(ReviewReplied e) {
+		Map<String, Object> payload = item(e.itemId(), null);
+		payload.put("reviewId", e.reviewId().toString());
+		payload.put("replyId", e.replyId().toString());
+		notify(e.reviewAuthorId(), NotificationType.REVIEW_REPLY, e.replierId(), payload);
 	}
 
 	// --- Moderación ------------------------------------------------------------------------

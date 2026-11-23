@@ -288,7 +288,7 @@ class ActivityService {
 		String localized = I18n.resolve(item.titleI18n());
 		return new ActivityItemRef(item.id(), localized != null ? localized : item.title(),
 				type.map(ContentTypeSummary::hobbySlug).orElse(""), type.map(ContentTypeSummary::code).orElse(""),
-				item.coverFileId() == null ? null : "/api/v1/files/" + item.coverFileId());
+				item.coverFileId() == null ? null : com.hobbycenter.files.FileCatalog.thumbUrl(item.coverFileId()));
 	}
 
 	@SuppressWarnings("unchecked")

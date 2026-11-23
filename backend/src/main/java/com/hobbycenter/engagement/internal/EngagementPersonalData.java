@@ -39,6 +39,8 @@ class EngagementPersonalData implements PersonalDataContributor {
 			m.put("createdAt", r.createdAt().toString());
 			return m;
 		}).toList());
+		data.put("reviewReplies", reviews.repliesOf(userId));
+		data.put("helpfulVotes", reviews.votesOf(userId));
 		data.put("achievements", achievements.export(userId));
 		return data;
 	}

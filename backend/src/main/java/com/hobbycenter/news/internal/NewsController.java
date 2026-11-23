@@ -41,9 +41,25 @@ class NewsController {
 	 */
 	@GetMapping("/news")
 	PageResponse<NewsView> listNews(@RequestParam(required = false) String hobby,
-			@RequestParam(required = false) UUID item, @RequestParam(defaultValue = "0") int page,
+			@RequestParam(required = false) UUID item,
+			@RequestParam(required = false) String language, @RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "20") int size) {
-		return service.list(hobby, item, page, size);
+		return service.list(hobby, item, language, page, size);
+	}
+
+	/** Relaciona a mano una noticia con un item publicado de su hobby. */
+	@PutMapping("/admin/news/{id}/items/{itemId}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@PreAuthorize("hasAuthority('news.manage')")
+	void linkNewsItem(@PathVariable UUID id, @PathVariable UUID itemId) {
+		service.link(id, itemId, true);
+	}
+
+	@DeleteMapping("/admin/news/{id}/items/{itemId}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@PreAuthorize("hasAuthority('news.manage')")
+	void unlinkNewsItem(@PathVariable UUID id, @PathVariable UUID itemId) {
+		service.link(id, itemId, false);
 	}
 
 	/** Oculta una noticia de la plataforma (no se vuelve a importar). */

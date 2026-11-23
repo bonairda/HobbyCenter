@@ -186,6 +186,8 @@ export type { ResetPasswordRequest } from './models/reset-password-request';
 export type { ResolveReportRequest } from './models/resolve-report-request';
 export type { ReviewAuthorView } from './models/review-author-view';
 export type { ReviewItemView } from './models/review-item-view';
+export type { ReviewReplyRequest } from './models/review-reply-request';
+export type { ReviewReplyView } from './models/review-reply-view';
 export type { ReviewRequest } from './models/review-request';
 export type { ReviewView } from './models/review-view';
 export type { RoleView } from './models/role-view';

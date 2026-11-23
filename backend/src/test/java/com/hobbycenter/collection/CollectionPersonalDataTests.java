@@ -50,6 +50,14 @@ class CollectionPersonalDataTests {
 				VALUES (:id, '01900000-0000-7000-8000-000000000701', '01900000-0000-7000-8000-000000000702', 1,
 				        :title, :slug, 'ADMIN', 'PUBLISHED')
 				""").param("id", item).param("title", title).param("slug", "p-" + item).update();
+		assertThat(send(ana, "PUT", "/api/v1/me/items/" + item,
+				"{\"inCollection\":true,\"notes\":\"Mi copia\",\"customAttributes\":{\"Edición\":\"Coleccionista\",\"Firmado\":true}}"))
+			.bodyJson()
+			.extractingPath("$.customAttributes.Edición")
+			.isEqualTo("Coleccionista");
+		String tooMany = java.util.stream.IntStream.range(0, 21).mapToObj(i -> "\"k" + i + "\":1")
+			.collect(java.util.stream.Collectors.joining(",", "{\"inCollection\":true,\"customAttributes\":{", "}}"));
+		assertThat(send(ana, "PUT", "/api/v1/me/items/" + item, tooMany)).hasStatus(HttpStatus.BAD_REQUEST);
 		assertThat(send(ana, "PUT", "/api/v1/me/items/" + item, "{\"inCollection\":true,\"notes\":\"Mi copia\"}")).hasStatusOk();
 		String list = JsonPath.read(body(send(ana, "POST", "/api/v1/me/lists", "{\"name\":\"Para exportar\"}")), "$.id");
 		assertThat(send(ana, "PUT", "/api/v1/me/lists/" + list + "/items/" + item, "{\"note\":\"top\"}"))

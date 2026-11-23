@@ -10,12 +10,14 @@ import { RequestBuilder } from '../../request-builder';
 
 export interface DownloadFile$Params {
   id: string;
+  size?: string;
 }
 
 export function downloadFile(http: HttpClient, rootUrl: string, params: DownloadFile$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
   const rb = new RequestBuilder(rootUrl, downloadFile.PATH, 'get');
   if (params) {
     rb.path('id', params.id, {});
+    rb.query('size', params.size, {});
   }
 
   return http.request(

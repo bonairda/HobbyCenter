@@ -42,7 +42,7 @@ class SocialController {
 
 		static UserSummaryView of(UserSummary u) {
 			return new UserSummaryView(u.username(), u.displayName(),
-					u.avatarFileId() == null ? null : "/api/v1/files/" + u.avatarFileId());
+					u.avatarFileId() == null ? null : com.hobbycenter.files.FileCatalog.thumbUrl(u.avatarFileId()));
 		}
 
 	}
