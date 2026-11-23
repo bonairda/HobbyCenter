@@ -29,5 +29,5 @@ import { TranslocoDirective } from '@jsverse/transloco';
   `,
 })
 export class SettingsLayout {
-  protected readonly tabs = ['profile', 'account', 'privacy', 'notifications', 'appearance', 'data'];
+  protected readonly tabs = ['profile', 'account', 'subscription', 'privacy', 'notifications', 'appearance', 'data'];
 }

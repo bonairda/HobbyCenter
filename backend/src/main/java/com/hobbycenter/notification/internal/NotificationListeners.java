@@ -16,6 +16,10 @@ import com.hobbycenter.community.CommunityEvents.JoinApproved;
 import com.hobbycenter.community.CommunityEvents.JoinRequested;
 import com.hobbycenter.community.CommunityEvents.PostReplied;
 import com.hobbycenter.community.CommunityEvents.UserMentionedInPost;
+import com.hobbycenter.billing.BillingEvents.PremiumEnded;
+import com.hobbycenter.billing.BillingEvents.PremiumPaymentFailed;
+import com.hobbycenter.billing.BillingEvents.PremiumStarted;
+import com.hobbycenter.billing.BillingEvents.PremiumTrialEnding;
 import com.hobbycenter.engagement.EngagementEvents.AchievementUnlocked;
 import com.hobbycenter.content.ItemCatalog;
 import com.hobbycenter.identity.SocialGraph;
@@ -139,6 +143,30 @@ class NotificationListeners {
 		notify(e.userId(), NotificationType.ACHIEVEMENT_UNLOCKED, null,
 				Map.of("achievement", e.name(), "icon", e.icon(), "code", e.code(), "username",
 						e.username() == null ? "" : e.username()));
+	}
+
+	// --- Premium (Fase 14): sin actor; enlazan a Ajustes › Suscripción ---------------------
+
+	@ApplicationModuleListener
+	void on(PremiumStarted e) {
+		notify(e.userId(), NotificationType.PREMIUM_STARTED, null, e.trialEnd() == null ? Map.of()
+				: Map.of("date", e.trialEnd().atZone(java.time.ZoneOffset.UTC).toLocalDate().toString()));
+	}
+
+	@ApplicationModuleListener
+	void on(PremiumTrialEnding e) {
+		notify(e.userId(), NotificationType.PREMIUM_TRIAL_ENDING, null, e.trialEnd() == null ? Map.of()
+				: Map.of("date", e.trialEnd().atZone(java.time.ZoneOffset.UTC).toLocalDate().toString()));
+	}
+
+	@ApplicationModuleListener
+	void on(PremiumPaymentFailed e) {
+		notify(e.userId(), NotificationType.PREMIUM_PAYMENT_FAILED, null, Map.of());
+	}
+
+	@ApplicationModuleListener
+	void on(PremiumEnded e) {
+		notify(e.userId(), NotificationType.PREMIUM_ENDED, null, Map.of());
 	}
 
 	private static Map<String, Object> community(String slug, UUID topicId, UUID postId, String title) {

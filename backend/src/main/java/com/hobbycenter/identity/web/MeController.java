@@ -127,7 +127,8 @@ class MeController {
 		UUID viewer = CurrentUser.idIfPresent().orElse(null);
 		UUID ownerId = account.user().getId();
 		boolean visible = users.byId(ownerId).map(u -> users.canViewProfile(u, viewer)).orElse(false);
-		return PublicProfileView.of(account, visible, social.counts(ownerId), social.relation(ownerId, viewer));
+		return PublicProfileView.of(account, visible, social.counts(ownerId), social.relation(ownerId, viewer),
+				entitlements.has(ownerId, "profile.supporter_badge"));
 	}
 
 }

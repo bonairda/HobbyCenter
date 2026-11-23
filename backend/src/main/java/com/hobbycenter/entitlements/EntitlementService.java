@@ -46,6 +46,21 @@ public interface EntitlementService {
 			@Schema(requiredMode = REQUIRED) String source) {
 	}
 
+	/**
+	 * Cambia el plan activo (Billing, Fase 14): la suscripción activa anterior se cierra
+	 * ({@code CANCELLED} si era gratuita, {@code EXPIRED} si era de pago) y se abre la nueva.
+	 * Si el plan y la suscripción del proveedor son los mismos, solo actualiza la fecha de
+	 * fin. El usuario siempre conserva una única suscripción activa.
+	 * @param change datos del proveedor; null para volver al plan gratuito
+	 */
+	void changePlan(UUID userId, String planCode, PlanChange change);
+
+	/**
+	 * @param endsAt fin del periodo pagado (renovación o fin si se canceló)
+	 */
+	record PlanChange(String provider, String subscriptionId, String customerId, Instant endsAt) {
+	}
+
 	/** Concesión manual (admin) o promoción. */
 	void grant(UUID userId, String featureKey, boolean enabled, Long limit, Instant validUntil, String reason,
 			UUID grantedBy);

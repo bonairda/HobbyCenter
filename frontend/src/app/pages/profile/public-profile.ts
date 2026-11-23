@@ -58,7 +58,14 @@ type SocialAction = 'follow' | 'unfollow' | 'request' | 'cancel' | 'accept' | 'u
             <div class="head">
               <div class="avatar" aria-hidden="true">{{ (p.displayName || p.username).charAt(0).toUpperCase() }}</div>
               <div>
-                <h1>{{ p.displayName || p.username }}</h1>
+                <h1>
+                  {{ p.displayName || p.username }}
+                  @if (p.supporter) {
+                    <a class="supporter" routerLink="/premium" [attr.aria-label]="t('profile.supporter')" [title]="t('profile.supporter')">
+                      <mat-icon inline>workspace_premium</mat-icon>
+                    </a>
+                  }
+                </h1>
                 <p class="handle">&#64;{{ p.username }}</p>
               </div>
             </div>
@@ -189,6 +196,12 @@ type SocialAction = 'follow' | 'unfollow' | 'request' | 'cancel' | 'accept' | 'u
     </ng-container>
   `,
   styles: `
+    .supporter {
+      color: #b8860b;
+      margin-left: 4px;
+      text-decoration: none;
+      vertical-align: middle;
+    }
     .card {
       max-width: 640px;
     }

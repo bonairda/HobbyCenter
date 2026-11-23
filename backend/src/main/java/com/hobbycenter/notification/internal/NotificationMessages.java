@@ -39,12 +39,25 @@ class NotificationMessages {
 				"title", String.valueOf(n.payload().getOrDefault("title", "")), "reason",
 				n.payload().get("reason") instanceof String r && !r.isBlank() ? r : "—", "community",
 				String.valueOf(n.payload().getOrDefault("communityName", "")), "achievement",
-				n.payload().get("achievement") instanceof Map<?, ?> name ? localized(name, language) : "");
+				n.payload().get("achievement") instanceof Map<?, ?> name ? localized(name, language) : "", "date",
+				n.payload().get("date") instanceof String d ? date(d, language) : "");
 		String url = props.frontendUrl() + path(n, actorUsername);
 		return templates.find(n.type())
 			.map(t -> new Message(t.title(language, values), t.body(language, values), url))
 			.orElseGet(() -> new Message(en ? "You have a new notification" : "Tienes una notificación nueva",
 					en ? "Open HobbyCenter to see it." : "Abre HobbyCenter para verlo.", url));
+	}
+
+	/** Fecha ISO ({@code yyyy-MM-dd}) en el formato del idioma. */
+	private static String date(String iso, String language) {
+		try {
+			java.time.LocalDate d = java.time.LocalDate.parse(iso);
+			return d.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.LONG)
+				.withLocale(java.util.Locale.forLanguageTag("en".equals(language) ? "en" : "es")));
+		}
+		catch (java.time.format.DateTimeParseException ex) {
+			return iso;
+		}
 	}
 
 	/** Texto de un mapa {@code {"es", "en"}} en el idioma pedido (o en español). */
@@ -94,6 +107,8 @@ class NotificationMessages {
 					+ (p.get("postId") != null ? "#post-" + p.get("postId") : "");
 			case "COMMUNITY_JOIN_REQUEST" -> "/c/" + p.get("communitySlug") + "/members";
 			case "COMMUNITY_JOIN_APPROVED" -> "/c/" + p.get("communitySlug");
+			case "PREMIUM_STARTED", "PREMIUM_TRIAL_ENDING", "PREMIUM_PAYMENT_FAILED", "PREMIUM_ENDED" ->
+				"/settings/subscription";
 			case "ACHIEVEMENT_UNLOCKED" -> p.get("username") instanceof String u && !u.isBlank() ? "/u/" + u + "/stats"
 					: "/notifications";
 			default -> actorUsername != null ? "/u/" + actorUsername : "/notifications";

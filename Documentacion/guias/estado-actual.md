@@ -2,7 +2,7 @@
 
 > Punto de retorno para continuar el trabajo. Actualizar al cerrar cada fase.
 
-**Fecha:** 2026-11-21 · **Última fase implementada: Fase 13 · Hobbies adicionales** — staging (Fase 7) sigue sin montar.
+**Fecha:** 2026-11-21 · **Última fase implementada: Fase 14 · Premium y pagos** — staging (Fase 7) sigue sin montar.
 
 ## Fases
 
@@ -21,22 +21,22 @@
 | 10 · Comunidad | ✅ en `main` | PR #10, PR #11 (deuda) |
 | 11 · Noticias | ✅ en `main` | PR #12 |
 | 12 · Reseñas, estadísticas y logros | ✅ en `main` | PR #13 |
-| 13 · Hobbies adicionales | ✅ terminada · **PR pendiente de fusionar** | rama `fase-13-hobbies` |
-| 14 · Premium y pagos | ⬜ siguiente (antes: decidir P6b) | — |
+| 13 · Hobbies adicionales | ✅ en `main` | PR #14 |
+| 14 · Premium y pagos | ✅ terminada · **PR pendiente de fusionar** | rama `fase-14-premium` |
+| 15 · Marketplace | ⬜ siguiente | — |
 
 Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo en [07](../07-plan-por-fases.md).
 
 ## Para retomar
 
-1. Fusionar el PR de la Fase 13 (`fase-13-hobbies`) cuando su CI esté en verde.
+1. Fusionar el PR de la Fase 14 (`fase-14-premium`) cuando su CI esté en verde.
 2. **Staging** (pendiente desde la Fase 7): seguir la [guía de despliegue](03-despliegue.md). Ahora incluye generar las claves VAPID y, si se quiere el botón de Google, crear el cliente OAuth en Google Cloud. En staging, probar con servicios reales: entrar con Google, activar el push en el navegador y recibir un email (Resend).
-3. **Antes de la Fase 14 · Premium y pagos** hay que decidir **P6b** (features y límites de PREMIUM / PREMIUM_PLUS), idealmente con datos de uso de la beta, y tener cuenta de Stripe (modo test basta para desarrollar). Después: `git checkout main && git pull` y rama `fase-14-premium` ([plan](../07-plan-por-fases.md)).
+3. **Stripe** (pendiente de la persona responsable): crear la cuenta, el producto y los dos precios, el webhook y el Customer Portal según la [guía de despliegue](03-despliegue.md) (paso 7), y probar el alta real en modo test.
+4. `git checkout main && git pull` y rama `fase-15-marketplace` para la **Fase 15 · Marketplace** ([plan](../07-plan-por-fases.md)): anuncios desde la colección, ofertas y contraofertas, transacciones con estados, feedback y reportes; v1 sin pagos en plataforma ([ADR-011](../08-registro-decisiones.md#adr-011)).
 
 ## Decisiones pendientes
 
-| # | Tema | Antes de |
-|---|---|---|
-| P6b | Features y límites de PREMIUM / PREMIUM_PLUS | Fase 14 |
+Ninguna (P6b quedó resuelta en la Fase 14, [ADR-051](../08-registro-decisiones.md#adr-051)).
 
 ## Deuda conocida
 
@@ -53,6 +53,7 @@ Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo e
 - Integration: Rebrickable y TMDB sin probar con claves reales (AniList, Scryfall, Open Library, Pokémon TCG y YGOPRODeck sí); TCG con integración solo para Magic, Pokémon y Yu-Gi-Oh!; descripciones en un solo idioma; plataformas y clasificaciones por edad no se importan de IGDB; el workflow solo despliega staging (producción a mano o en un workflow futuro).
 - Social: streams SSE de notificaciones en memoria (una sola instancia del backend); filtro de privacidad del feed en memoria.
 - Community: búsqueda con `LIKE` (sin índice de texto completo).
+- Billing: sin probar contra Stripe real (solo un Stripe falso); precios solo en Stripe y por migración; nada usa aún `early_access`.
 - Engagement: catálogo sin orden por nota; logros con 5 métricas (los nuevos llegan a cada usuario con su siguiente evento o al consultarlos); sin votos ni respuestas en reseñas; estadísticas por mes según el alta de la entrada.
 - News: solo RSS/Atom (sin fuentes `API`); relación con items solo automática y por el título; sin filtro por idioma; programador en memoria y sin peticiones condicionales; la comprobación de direcciones privadas no cubre cambios de DNS entre comprobación y conexión.
 - Notification / OAuth: sin probar contra Google ni servicios push reales (solo servidores falsos en los tests); push solo con service worker (producción); resumen por email pensado para una instancia.
@@ -64,6 +65,7 @@ Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo e
 - BD local: hobby «Juegos de mesa» (tipo `GAME` con seguimiento, módulos Colección/Wishlist/Seguimiento/Listas activos, schema v3), items «Spirit Island» y «Catan»; ana sigue el hobby, tiene Spirit Island en colección (en curso), Catan en wishlist, la lista pública «Mis favoritos», un reporte abierto sobre Catan y su dashboard «Inicio» público (tema Atardecer, con una nota); admin tiene «Inicio» y «Mi estantería» (desde la plantilla Coleccionista).
 - Comunidad «Club Retro» (pública, del admin) con ana como miembro y el topic «¿Vuestro juego favorito de la SNES?» (respuesta de ana citando y mencionando al admin).
 - Social: admin sigue a ana y son amigos; ana tiene Portal 2 en colección («Jugando»), con una reacción 🔥 y dos comentarios del admin (uno con @ana).
+- Premium: admin y ana tienen la promoción de fundador (3 meses de ventajas Premium desde V22) con plan gratuito. Para probar pagos en local: claves de test de Stripe en las variables `STRIPE_*` y la CLI `stripe listen --forward-to localhost:8080/api/v1/webhooks/billing`; también se puede apuntar `HOBBYCENTER_BILLING_API_URL` a un servidor falso (así se probó la fase).
 - Reseñas: el admin tiene una reseña 9/10 de Portal 2 (con spoiler) y el logro «Primera reseña»; ana aún no tiene logros (los recibirá con su siguiente evento o al abrir sus estadísticas).
 - Noticias: sin fuentes en la BD local. Para probar sin internet, servir un feed RSS con `python -m http.server` y darlo de alta en `/admin/news-sources` (en el perfil local se permiten URLs de `localhost`).
 - Hobbies de V20 (Anime y manga, TCG, LEGO, Libros, Series y películas, Warhammer). En la BD local AniList, Scryfall y Open Library están activas (sin credenciales) e importados «Frieren», «Dune» y «Delver of Secrets»; Pokémon TCG y YGOPRODeck también activas, con una carta importada de cada una; Rebrickable y TMDB siguen inactivas (piden su clave gratuita).

@@ -159,7 +159,10 @@
     "cannot-moderate-owner": "The owner cannot be moderated.",
     "forum-not-empty": "The forum has topics: move or delete them first.",
     "topic-locked": "The topic is locked.",
-    "source-exists": "That hobby already has a source with that URL."
+    "source-exists": "That hobby already has a source with that URL.",
+    "billing-unavailable": "Payments are not available right now. Try again later.",
+    "already-subscribed": "You already have an active subscription.",
+    "invalid-signature": "Invalid signature."
   },
   "auth": {
     "fields": {
@@ -222,7 +225,8 @@
       "privacy": "Privacy",
       "appearance": "Appearance",
       "data": "My data",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "subscription": "Subscription"
     },
     "profile": {
       "displayName": "Display name",
@@ -288,7 +292,11 @@
         "COMMUNITY_MENTION": "Mentions in communities",
         "COMMUNITY_JOIN_REQUEST": "Requests to join your communities",
         "COMMUNITY_JOIN_APPROVED": "Approved requests",
-        "ACHIEVEMENT_UNLOCKED": "Achievements unlocked"
+        "ACHIEVEMENT_UNLOCKED": "Achievements unlocked",
+        "PREMIUM_STARTED": "Premium started",
+        "PREMIUM_TRIAL_ENDING": "Premium trial ending",
+        "PREMIUM_PAYMENT_FAILED": "Failed Premium payments",
+        "PREMIUM_ENDED": "Premium subscription ended"
       },
       "tableCaption": "Alerts by type and channel",
       "channel": {
@@ -656,6 +664,28 @@
         "REVIEWS": "Reviews written",
         "COMMUNITY_POSTS": "Community posts"
       }
+    },
+    "billing": {
+      "title": "Plans & subscriptions",
+      "plans": "Plans",
+      "subscriptions": "Subscriptions",
+      "plansLead": "What each plan gives. Changes apply immediately to all its users. An empty limit means unlimited. Prices are changed in Stripe (and with a migration), not here.",
+      "plansReadOnly": "What each plan gives (read only: you need the admin.billing.write permission to edit).",
+      "feature": "Feature",
+      "inactive": "inactive",
+      "free": "Free",
+      "unlimited": "unlimited",
+      "limitFor": "{{feature}} limit in {{plan}}",
+      "invalidLimit": "The limit must be a whole number of 0 or more.",
+      "status": "Status",
+      "all": "All",
+      "user": "User",
+      "interval": "Billing",
+      "periodEnd": "Period end",
+      "updated": "Updated",
+      "cancelsAtEnd": "Cancels at period end",
+      "deletedUser": "Deleted account",
+      "none": "No subscriptions."
     }
   },
   "profile": {
@@ -683,7 +713,8 @@
     "acceptRequest": "Accept request",
     "friendsAction": "Friends",
     "block": "Block",
-    "blockConfirm": "Block {{name}}? You will unfollow each other, the friendship will be removed and you will not see each other's activity."
+    "blockConfirm": "Block {{name}}? You will unfollow each other, the friendship will be removed and you will not see each other's activity.",
+    "supporter": "Supports HobbyCenter with Premium"
   },
   "forbidden": {
     "title": "Access denied",
@@ -691,7 +722,8 @@
   },
   "upgrade": {
     "title": "Feature not included",
-    "text": "Your current plan does not include this feature."
+    "text": "Your current plan does not include this feature.",
+    "seePremium": "See Premium"
   },
   "legal": {
     "draft": "Draft pending legal review before the beta.",
@@ -1132,7 +1164,11 @@
       "COMMUNITY_MENTION": "{{actor}} mentioned you in \"{{title}}\"",
       "COMMUNITY_JOIN_REQUEST": "{{actor}} wants to join {{community}}",
       "COMMUNITY_JOIN_APPROVED": "You are now a member of {{community}}",
-      "ACHIEVEMENT_UNLOCKED": "Achievement unlocked: {{achievement}}"
+      "ACHIEVEMENT_UNLOCKED": "Achievement unlocked: {{achievement}}",
+      "PREMIUM_STARTED": "Welcome to Premium!",
+      "PREMIUM_TRIAL_ENDING": "Your Premium trial ends on {{date}}",
+      "PREMIUM_PAYMENT_FAILED": "We could not charge Premium: check your payment method",
+      "PREMIUM_ENDED": "Your Premium subscription has ended"
     }
   },
   "unsubscribe": {
@@ -1292,6 +1328,90 @@
     "hobby": "Hobby",
     "achievementsSummary": "{{unlocked}} of {{total}} achievements · {{points}} points",
     "noAchievements": "No achievements yet.",
-    "noReviews": "No reviews yet."
+    "noReviews": "No reviews yet.",
+    "advanced": {
+      "title": "Spending and collection value",
+      "total": "Paid for what you own",
+      "noPrices": "Add the purchase price to your items to see these figures.",
+      "spentPerMonth": "Spending per month",
+      "byHobby": "By hobby",
+      "locked": "With Premium you will see what you spend each month and your collection value per hobby."
+    }
+  },
+  "premium": {
+    "title": "HobbyCenter Premium",
+    "lead": "The free plan already includes all the basics. Premium raises the limits, adds a few extras and helps keep the project going.",
+    "interval": "Billing period",
+    "monthly": "Monthly",
+    "yearly": "Yearly",
+    "save": "−{{percent}}%",
+    "perMonth": "/ month",
+    "perYear": "/ year",
+    "free": "Free",
+    "unlimited": "unlimited",
+    "features": {
+      "collection.max_items": "Items in collection: {{value}}",
+      "lists.max_lists": "Lists: {{value}}",
+      "lists.max_items_per_list": "Items per list: {{value}}",
+      "dashboard.max_dashboards": "Dashboards: {{value}}",
+      "files.max_storage_mb": "Image storage: {{value}}",
+      "community.max_owned": "Own communities: {{value}}",
+      "content.max_proposals_per_day": "Item proposals per day: {{value}}",
+      "marketplace.max_active_listings": "Active marketplace listings: {{value}}",
+      "dashboard.premium_themes": "Premium themes for your dashboards",
+      "profile.supporter_badge": "Supporter badge on your profile",
+      "stats.advanced": "Advanced stats: spending and collection value",
+      "early_access": "Early access to new hobbies and features"
+    },
+    "current": "You are Premium. Thanks for your support!",
+    "manage": "Manage subscription",
+    "loginToSubscribe": "Sign in to subscribe",
+    "unavailable": "Payments are not available yet.",
+    "startTrial": "Try {{days}} days free",
+    "subscribe": "Subscribe",
+    "terms": "Payments are handled by Stripe. Cancel anytime from Settings › Subscription.",
+    "cancelled": "The payment was not completed. You can try again whenever you like.",
+    "promotion": "As a beta founder you have the Premium benefits until {{date}}.",
+    "footnote": "Prices include VAT. VAT is calculated for your country at checkout."
+  },
+  "subscription": {
+    "activating": "Activating your subscription…",
+    "welcome": "Welcome to Premium! All the benefits are yours.",
+    "plan": {
+      "FREE": "Free plan",
+      "PREMIUM": "Premium",
+      "PREMIUM_PLUS": "Premium Plus"
+    },
+    "freeText": "You have all the basics. Premium raises the limits and unlocks extras.",
+    "promotion": "You have the Premium benefits as a beta founder until {{date}}.",
+    "pastDue": "We could not charge the last payment. Check your payment method to keep Premium.",
+    "manage": "Manage in Stripe",
+    "seePremium": "See Premium",
+    "manageHint": "In Stripe you can change your card, switch to yearly, download invoices or cancel.",
+    "trialing": "Trial until {{date}}.",
+    "cancels": "Cancelled: you keep Premium until {{date}}.",
+    "renews": "{{interval}} billing. Renews on {{date}}.",
+    "interval": {
+      "month": "Monthly",
+      "year": "Yearly"
+    },
+    "status": {
+      "past_due": "Payment due",
+      "canceled": "Cancelled",
+      "unpaid": "Unpaid",
+      "incomplete": "Incomplete payment",
+      "incomplete_expired": "Expired",
+      "paused": "Paused"
+    },
+    "statusName": {
+      "trialing": "Trial",
+      "active": "Active",
+      "past_due": "Payment due",
+      "canceled": "Cancelled",
+      "unpaid": "Unpaid",
+      "incomplete": "Incomplete",
+      "incomplete_expired": "Expired",
+      "paused": "Paused"
+    }
   }
 }

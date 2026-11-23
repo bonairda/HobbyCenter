@@ -104,6 +104,13 @@ hobbycenter:
       public-key: ${VAPID_PUBLIC_KEY:}
       private-key: ${VAPID_PRIVATE_KEY:}
       subject: ${VAPID_SUBJECT:mailto:soporte@hobbycenter.app}
+  billing:
+    # Stripe (ADR-052). Sin clave secreta los pagos quedan desactivados.
+    secret-key: ${STRIPE_SECRET_KEY:}
+    webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+    price-monthly: ${STRIPE_PRICE_MONTHLY:}
+    price-yearly: ${STRIPE_PRICE_YEARLY:}
+    frontend-url: ${FRONTEND_URL:http://localhost:4200}
   integration:
     # Clave AES-256 (Base64, 32 bytes) para cifrar credenciales de integraciones:
     # openssl rand -base64 32

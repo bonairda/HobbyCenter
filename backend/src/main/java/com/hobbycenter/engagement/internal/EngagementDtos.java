@@ -148,15 +148,40 @@ final class EngagementDtos {
 			@Schema(requiredMode = REQUIRED) List<Long> personalRatings) {
 	}
 
+	/** Importe en céntimos de una moneda. */
+	record MoneyAmountView(@Schema(requiredMode = REQUIRED) String currency, @Schema(requiredMode = REQUIRED) long cents) {
+	}
+
+	record HobbyValueView(@Schema(requiredMode = REQUIRED) String slug, @Schema(requiredMode = REQUIRED) String name,
+			@Schema(requiredMode = REQUIRED) List<MoneyAmountView> amounts) {
+	}
+
+	record MonthSpendView(@Schema(requiredMode = REQUIRED) String month,
+			@Schema(requiredMode = REQUIRED) List<MoneyAmountView> amounts) {
+	}
+
+	/**
+	 * Estadísticas avanzadas (feature {@code stats.advanced}, solo para el propio usuario).
+	 * @param total lo pagado por lo que hay en la colección, por moneda
+	 * @param spentPerMonth últimos 12 meses por fecha de compra (o de alta)
+	 */
+	record AdvancedStatsView(@Schema(requiredMode = REQUIRED) List<MoneyAmountView> total,
+			@Schema(requiredMode = REQUIRED) List<HobbyValueView> valueByHobby,
+			@Schema(requiredMode = REQUIRED) List<MonthSpendView> spentPerMonth) {
+	}
+
 	/**
 	 * Estadísticas de un usuario.
 	 * @param collection null si no la muestra a quien mira
 	 * @param reviews nota media y reparto de sus reseñas
+	 * @param advanced solo para el propio usuario con la feature {@code stats.advanced}
+	 * @param advancedLocked el propio usuario no tiene la feature (para ofrecer Premium)
 	 */
 	record UserStatsView(@Schema(requiredMode = REQUIRED) String username, String displayName,
 			@Schema(requiredMode = REQUIRED) boolean self, UserCollectionStatsView collection,
 			@Schema(requiredMode = REQUIRED) RatingSummaryView reviews, @Schema(requiredMode = REQUIRED) int achievements,
-			@Schema(requiredMode = REQUIRED) int points) {
+			@Schema(requiredMode = REQUIRED) int points, AdvancedStatsView advanced,
+			@Schema(requiredMode = REQUIRED) boolean advancedLocked) {
 	}
 
 }

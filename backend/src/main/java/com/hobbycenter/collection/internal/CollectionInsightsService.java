@@ -175,7 +175,21 @@ class CollectionInsightsService implements CollectionInsights {
 		}
 		Map<Integer, Long> completedPerYear = new TreeMap<>();
 		Map<Integer, Long> ratings = new TreeMap<>();
+		Map<UUID, Map<String, Long>> valueByHobby = new LinkedHashMap<>();
+		Map<String, Map<String, Long>> spentPerMonth = new LinkedHashMap<>();
+		months.keySet().forEach(m -> spentPerMonth.put(m, new TreeMap<>()));
 		for (UserItem u : rows) {
+			if (!publicView && u.isInCollection() && u.getPurchasePriceCents() != null) {
+				String currency = u.getCurrency() == null ? "EUR" : u.getCurrency();
+				long amount = u.getPurchasePriceCents() * u.getQuantity();
+				valueByHobby.computeIfAbsent(u.getHobbyId(), k -> new TreeMap<>()).merge(currency, amount, Long::sum);
+				String month = u.getAcquiredAt() != null ? java.time.YearMonth.from(u.getAcquiredAt()).toString()
+						: java.time.YearMonth.from(u.getCreatedAt().atZone(java.time.ZoneOffset.UTC)).toString();
+				Map<String, Long> bucket = spentPerMonth.get(month);
+				if (bucket != null) {
+					bucket.merge(currency, amount, Long::sum);
+				}
+			}
 			long[] c = perHobby.computeIfAbsent(u.getHobbyId(), k -> new long[4]);
 			boolean completed = COMPLETED.equals(u.getTrackingStatus());
 			if (u.isInCollection()) {
@@ -203,7 +217,8 @@ class CollectionInsightsService implements CollectionInsights {
 		perHobby.forEach((id, c) -> rules.activeHobby(id)
 			.ifPresent(h -> hobbies.add(new HobbyStats(h.id(), h.slug(), h.name(), h.icon(), h.color(), c[0], c[1], c[2], c[3]))));
 		hobbies.sort(Comparator.comparingLong(HobbyStats::collectionCount).reversed());
-		return new Stats(hobbies, months, completedPerYear, ratings);
+		return new Stats(hobbies, months, completedPerYear, ratings, valueByHobby,
+				publicView ? Map.of() : spentPerMonth);
 	}
 
 	/** Código de estado de seguimiento «terminado» (común a los hobbies con seguimiento). */

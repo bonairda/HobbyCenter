@@ -63,9 +63,14 @@ public interface CollectionInsights {
 	 * @param addedPerMonth {@code yyyy-MM} → items añadidos a la colección (12 meses, con ceros)
 	 * @param completedPerYear año → items con seguimiento {@code COMPLETED} terminados ese año
 	 * @param ratings puntuación personal (1-10) → número de items
+	 * @param valueByHobby id de hobby → moneda → céntimos pagados por lo que hay en la colección
+	 * (precio × cantidad; vacío en vista pública)
+	 * @param spentPerMonth {@code yyyy-MM} → moneda → céntimos, por fecha de compra (o de alta si
+	 * no la tiene), últimos 12 meses (vacío en vista pública)
 	 */
 	record Stats(List<HobbyStats> hobbies, Map<String, Long> addedPerMonth, Map<Integer, Long> completedPerYear,
-			Map<Integer, Long> ratings) {
+			Map<Integer, Long> ratings, Map<UUID, Map<String, Long>> valueByHobby,
+			Map<String, Map<String, Long>> spentPerMonth) {
 	}
 
 	record HobbyStats(UUID hobbyId, String slug, Map<String, String> name, String icon, String color,

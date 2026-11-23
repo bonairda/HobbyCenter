@@ -13,5 +13,6 @@ export interface PublicProfileView {
   memberSince?: string;
   relation: RelationView;
   restricted: boolean;
+  supporter: boolean;
   username: string;
 }

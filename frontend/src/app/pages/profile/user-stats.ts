@@ -45,6 +45,49 @@ import { LanguageService } from '../../core/i18n/language.service';
           <div class="tile"><strong>{{ s.points }}</strong><span>{{ t('stats.points', { count: s.achievements }) }}</span></div>
         </div>
 
+        @if (s.advanced; as adv) {
+          <section class="panel advanced">
+            <h2><mat-icon inline class="gold">workspace_premium</mat-icon> {{ t('stats.advanced.title') }}</h2>
+            <p class="totals">
+              {{ t('stats.advanced.total') }}:
+              @for (m of adv.total; track m.currency) {
+                <strong>{{ money(m.cents, m.currency) }}</strong>
+              } @empty {
+                <span class="muted">{{ t('stats.advanced.noPrices') }}</span>
+              }
+            </p>
+            @if (adv.total.length) {
+              <h3>{{ t('stats.advanced.spentPerMonth') }} ({{ adv.total[0].currency }})</h3>
+              <div class="chart" role="img" [attr.aria-label]="t('stats.advanced.spentPerMonth')">
+                @for (m of adv.spentPerMonth; track m.month) {
+                  <div class="col" [title]="monthLabel({ key: m.month, count: 0 }) + ': ' + money(spent(m.amounts, adv.total[0].currency), adv.total[0].currency)">
+                    <span class="bar" [style.height.%]="height(spent(m.amounts, adv.total[0].currency), maxSpent(adv))"></span>
+                    <span class="lbl">{{ monthShort({ key: m.month, count: 0 }) }}</span>
+                  </div>
+                }
+              </div>
+              <h3>{{ t('stats.advanced.byHobby') }}</h3>
+              <ul class="years">
+                @for (h of adv.valueByHobby; track h.slug) {
+                  <li>
+                    <span>{{ h.name }}</span>
+                    <strong>
+                      @for (m of h.amounts; track m.currency) {
+                        {{ money(m.cents, m.currency) }}
+                      }
+                    </strong>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+        } @else if (s.advancedLocked) {
+          <a class="panel locked-adv" routerLink="/premium">
+            <mat-icon class="gold">workspace_premium</mat-icon>
+            <span>{{ t('stats.advanced.locked') }}</span>
+          </a>
+        }
+
         <mat-tab-group animationDuration="0ms" (selectedIndexChange)="tab.set($event)">
           <mat-tab [label]="t('stats.tabs.collection')">
             @if (s.collection; as c) {
@@ -370,6 +413,27 @@ import { LanguageService } from '../../core/i18n/language.service';
     h2 {
       font: var(--mat-sys-title-medium);
     }
+    h3 {
+      font: var(--mat-sys-title-small);
+      margin: 16px 0 8px;
+    }
+    .gold {
+      color: #b8860b;
+    }
+    .advanced {
+      margin-bottom: 24px;
+    }
+    .totals strong {
+      margin-right: 12px;
+    }
+    .locked-adv {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      color: inherit;
+      text-decoration: none;
+    }
   `,
 })
 export class UserStats {
@@ -418,6 +482,19 @@ export class UserStats {
 
   protected loadReviews(page: number): void {
     this.api.invoke(getUserReviews, { username: this.username(), page, size: 20 }).then((r) => this.reviews.set(r));
+  }
+
+  protected money(cents: number, currency: string): string {
+    return (cents / 100).toLocaleString(this.language.current(), { style: 'currency', currency });
+  }
+
+  protected spent(amounts: { currency: string; cents: number }[], currency: string): number {
+    return amounts.find((a) => a.currency === currency)?.cents ?? 0;
+  }
+
+  protected maxSpent(adv: { total: { currency: string }[]; spentPerMonth: { amounts: { currency: string; cents: number }[] }[] }): number {
+    const currency = adv.total[0]?.currency;
+    return Math.max(0, ...adv.spentPerMonth.map((m) => this.spent(m.amounts, currency)));
   }
 
   protected max(values: number[]): number {

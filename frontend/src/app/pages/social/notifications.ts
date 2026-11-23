@@ -33,6 +33,10 @@ const ICONS: Record<string, string> = {
   COMMUNITY_JOIN_REQUEST: 'group_add',
   COMMUNITY_JOIN_APPROVED: 'verified',
   ACHIEVEMENT_UNLOCKED: 'emoji_events',
+  PREMIUM_STARTED: 'workspace_premium',
+  PREMIUM_TRIAL_ENDING: 'schedule',
+  PREMIUM_PAYMENT_FAILED: 'credit_card_off',
+  PREMIUM_ENDED: 'workspace_premium',
 };
 
 /** Bandeja de notificaciones (/notifications). Al abrirla se marcan como leídas. */
@@ -205,6 +209,9 @@ export class Notifications implements OnInit {
       title: n.payload['title'] ?? '',
       community: n.payload['communityName'] ?? '',
       achievement: this.localized(n.payload['achievement']),
+      date: n.payload['date']
+        ? new Date(String(n.payload['date']) + 'T00:00:00').toLocaleDateString(this.language.current(), { dateStyle: 'long' })
+        : '',
       reaction: reaction?.emoji ?? '',
     };
   }
@@ -236,6 +243,11 @@ export class Notifications implements OnInit {
         return ['/c', p['communitySlug'], 'members'];
       case 'COMMUNITY_JOIN_APPROVED':
         return ['/c', p['communitySlug']];
+      case 'PREMIUM_STARTED':
+      case 'PREMIUM_TRIAL_ENDING':
+      case 'PREMIUM_PAYMENT_FAILED':
+      case 'PREMIUM_ENDED':
+        return ['/settings/subscription'];
       case 'ACHIEVEMENT_UNLOCKED':
         return p['username'] ? ['/u', p['username'], 'stats'] : ['/notifications'];
       default:

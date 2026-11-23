@@ -25,7 +25,7 @@
 | `/lists/:id` | Lista (pública, o privada para su dueño, que la edita, reordena arrastrando y borra) | 5 |
 | `/d/:id` | Dashboard público (o propio) en modo vista, con enlace al perfil del dueño | 6 ✅ |
 | `/legal/privacy`, `/legal/terms`, `/legal/cookies` | Textos legales (borradores pendientes de revisión legal) | 2 |
-| `/forbidden`, `/upgrade?feature=` | Sin permiso / función no incluida en el plan | 2 |
+| `/forbidden`, `/upgrade?feature=` | Sin permiso / función no incluida en el plan (con enlace a `/premium` desde la Fase 14) | 2 / 14 |
 
 ### Usuario autenticado
 | Ruta | Pantalla | Fase |
@@ -56,8 +56,8 @@
 | `/c/:slug/t/:topicId` | Topic: posts paginados (abre en la última página y salta al primero sin leer, marcado «Nuevos»), citar, editar, borrar, reportar; responder; menú de moderación (fijar, bloquear, mover a otro foro, borrar) | 10 ✅ |
 | `/h/:hobby/news` | Noticias del hobby: imagen, título (abre la web original), fuente, fecha, idioma si no es el del usuario, resumen y etiquetas de los items relacionados; con `news.manage`, ocultar. También salen las 5 últimas en la ficha de cada item que mencionan y en el widget «Noticias» | 11 ✅ |
 | `/marketplace`, `/marketplace/:listingId`, `/marketplace/sell`, `/marketplace/transactions` | Marketplace | 15 |
-| `/premium` | Planes y *upgrade* | 14 |
-| `/settings/profile`, `/settings/account`, `/settings/privacy`, `/settings/notifications`, `/settings/appearance`, `/settings/data` | Ajustes (account = contraseña —crearla si la cuenta es solo de Google— y cuentas vinculadas, Fase 9; notifications = tabla tipo × canal —bandeja, email, push—, resumen por email y avisos push en este navegador, Fases 8-9; data = export y borrado RGPD, sin contraseña si la cuenta no tiene). `subscription` llega en su fase | 2 (se amplía por fase) |
+| `/premium` | Planes: gratuito frente a Premium con sus límites y ventajas, precio mensual o anual (con el ahorro), «Probar 14 días gratis» / «Suscribirme» (Stripe Checkout) o «Gestionar suscripción» si ya es Premium; aviso de la promoción de fundador | 14 ✅ |
+| `/settings/profile`, `/settings/account`, `/settings/privacy`, `/settings/notifications`, `/settings/appearance`, `/settings/data` | Ajustes (account = contraseña —crearla si la cuenta es solo de Google— y cuentas vinculadas, Fase 9; notifications = tabla tipo × canal —bandeja, email, push—, resumen por email y avisos push en este navegador, Fases 8-9; data = export y borrado RGPD, sin contraseña si la cuenta no tiene). `subscription` (Fase 14) = plan, estado (prueba hasta, renovación, cancelación al final del periodo, pago pendiente), promoción y «Gestionar en Stripe» (Customer Portal); al volver de Checkout espera a que se active | 2 (se amplía por fase) |
 
 ### Administración (`/admin`, requiere rol admin)
 | Ruta | Pantalla | Fase |
@@ -69,6 +69,7 @@
 | `/admin/navigation` | Editor de menús con condiciones | 3 |
 | `/admin/widgets` | Widgets y temas, en pestañas: catálogo de widgets, temas (alta y edición) y plantillas (ocultar o borrar las compartidas) | 6 ✅ |
 | `/admin/items`, `/admin/items/pending` | Catálogo (tabla con filtros por hobby, estado y texto) y cola de revisión (publicar, rechazar con motivo, fusionar con un duplicado) | 4 |
+| `/admin/billing` | Planes y suscripciones: tabla feature × plan (interruptor y límite; vacío = sin límite; editable con `admin.billing.write`, precios solo de lectura; los planes inactivos al final) y suscripciones de Stripe con filtro por estado y recuentos | 14 ✅ |
 | `/admin/achievements` | Logros: alta (código, icono, hobby o todos, nombre y descripción es/en, métrica, valor, puntos, orden, activo), editar, borrar; cuántos lo tienen | 12 ✅ |
 | `/admin/news-sources` | Fuentes de noticias: alta (nombre, hobby, URL del feed, idioma, intervalo, importación automática) que importa al momento, editar, pausar, «Importar ahora» con el resultado, último error y borrar (con sus noticias) | 11 ✅ |
 | `/admin/integrations` | Integraciones: credenciales (cifradas, nunca se muestran), activar, cron, mapping de ids (JSON), probar conexión, importar populares / sincronizar ahora, últimos jobs con estadísticas y búsqueda para importar items; las que no piden claves muestran «No necesita credenciales»; el buscador de importación de cada tarjeta es solo de su proveedor (en el catálogo de un hobby con varios, como TCG, hay uno por proveedor, independientes) | 7 / 13 ✅ |
@@ -85,7 +86,7 @@ MAIN (visitante):     Explorar · Iniciar sesión · Registro
 MAIN (autenticado):   Inicio · Actividad · Explorar · Buscar · [Selector de hobby]   (campana de notificaciones en la cabecera)
 HOBBY (/h/:hobby):    Inicio del hobby · Catálogo · Mi colección[COLLECTION] · Wishlist[WISHLIST]
                       · Seguimiento[TRACKING] · Comunidad[COMMUNITY]* · Noticias[NEWS]* · Mercado[MARKETPLACE]*
-USER (avatar):        Mi perfil · Amigos · Estadísticas y logros · Mis listas[LISTS] · Notificaciones · Dashboards · Ajustes · Premium* · Cerrar sesión
+USER (avatar):        Mi perfil · Amigos · Estadísticas y logros · Mis listas[LISTS] · Notificaciones · Premium · Dashboards · Ajustes · Cerrar sesión
 ADMIN:                según permisos config.* / content.* / admin.*
 ```
 `[MÓDULO]` = visible solo si el hobby tiene el módulo activo. `*` = aparece en la fase correspondiente.

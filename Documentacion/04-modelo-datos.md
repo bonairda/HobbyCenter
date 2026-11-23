@@ -57,8 +57,18 @@ Leyenda de fase: **[F2]** = se crea en la Fase 2 del [plan](07-plan-por-fases.md
 **user_subscriptions** [F2] *[A]* — `id`, `user_id FK`, `plan_id FK`, `status` (`ACTIVE, CANCELLED, EXPIRED, PAST_DUE`), `started_at`, `ends_at`, `provider` (`STRIPE`) / `provider_subscription_id` / `provider_customer_id` (null hasta Premium). Único parcial: un `ACTIVE` por usuario.
 
 > Seed inicial: plan FREE activo con los límites de [ADR-014](08-registro-decisiones.md#adr-014); PREMIUM y PREMIUM_PLUS creados con `active = false`.
+> `V22__premium_billing.sql` (Fase 14, [ADR-051](08-registro-decisiones.md#adr-051)): PREMIUM activo (499 / 4.999 céntimos, EUR) con sus límites; features `dashboard.premium_themes`, `profile.supporter_badge`, `stats.advanced` y `early_access`; temas `AURORA`, `MIDNIGHT` y `GOLD` con `required_feature`; concesiones `PROMOTION` de 3 meses para las cuentas existentes (fundadores de la beta); menú USER «Premium».
 
 **user_entitlements** [F2] — `id`, `user_id`, `feature_id FK`, `enabled`, `limit_value`, `source` (`GRANT, PROMOTION`), `valid_from`, `valid_until`, `reason`, `created_at`, `created_by`. **Solo concesiones**: el efectivo = `plan_features` del plan activo + concesiones vigentes (la última prevalece). Se calcula al consultar ([ADR-022](08-registro-decisiones.md#adr-022)).
+
+## Billing <a id="billing"></a>
+
+Implementado en `V22__premium_billing.sql` ([ADR-052](08-registro-decisiones.md#adr-052)). Copia local de lo que hay en Stripe; el plan efectivo está en Entitlements.
+
+**billing_customers** [F14] — `user_id` PK, `stripe_customer_id` único, `trial_used` (ya disfrutó la prueba gratuita), `created_at`, `updated_at`.
+**billing_subscriptions** [F14] — `id` (id de la suscripción en Stripe) PK, `user_id`, `stripe_customer_id`, `status` (el de Stripe: `trialing, active, past_due, canceled, unpaid…`), `billing_interval` (`month, year`), `current_period_end`, `cancel_at_period_end`, `trial_end`, `created_at`, `updated_at`. Índice (`user_id`, `updated_at desc`).
+**billing_events** [F14] — `id` (id del evento de Stripe) PK, `type`, `received_at`. Evita procesar dos veces el mismo webhook.
+> `V23__premium_notifications_admin.sql`: textos de los avisos `PREMIUM_STARTED`, `PREMIUM_TRIAL_ENDING` (marcador `{date}`), `PREMIUM_PAYMENT_FAILED` y `PREMIUM_ENDED`; permiso `admin.billing.write` (ADMIN, SUPER_ADMIN); menú ADMIN «Planes y suscripciones».
 
 ## Configuration <a id="configuration"></a>
 
