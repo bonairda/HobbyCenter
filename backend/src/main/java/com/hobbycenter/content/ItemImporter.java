@@ -32,10 +32,12 @@ public interface ItemImporter {
 	 * @param existingId item a actualizar; null para crearlo
 	 * @param actorId usuario que lanza la importación (null si es un job programado)
 	 * @param screenshotFileIds galería; null = no tocarla
+	 * @param titleI18n títulos localizados ({@code es}, {@code en}) que trae el proveedor;
+	 * null o vacío = conservar los que tenga el item
 	 */
 	record ImportedItem(UUID existingId, UUID contentTypeId, String title, String description,
 			Map<String, Object> attributes, LocalDate releaseDate, UUID coverFileId, List<UUID> screenshotFileIds,
-			UUID actorId) {
+			UUID actorId, Map<String, String> titleI18n) {
 	}
 
 	record ImportResult(UUID itemId, boolean created, List<String> droppedAttributes) {

@@ -1,0 +1,482 @@
+package com.hobbycenter.integration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
+import javax.imageio.ImageIO;
+
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+
+import com.hobbycenter.AuthTestSupport;
+import com.hobbycenter.AuthTestSupport.LoggedIn;
+import com.hobbycenter.IntegrationTest;
+import com.hobbycenter.TestMailConfiguration.RecordingEmailSender;
+import com.jayway.jsonpath.JsonPath;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+
+/**
+ * Fase 13: los seis hobbies nuevos y los conectores AniList, Scryfall, Rebrickable,
+ * Open Library y TMDB contra un servidor falso que imita sus respuestas.
+ */
+@IntegrationTest
+class ProvidersFlowTests {
+
+	static HttpServer server;
+
+	static byte[] png;
+
+	static final String SCRYFALL_ID = "0000579f-7b35-4ed3-b44c-db2a538066fe";
+
+	@BeforeAll
+	static void start() throws IOException {
+		BufferedImage image = new BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB);
+		ByteArrayOutputStream out = new ByteArrayOutputStream();
+		ImageIO.write(image, "png", out);
+		png = out.toByteArray();
+		server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+		server.createContext("/img/", ex -> reply(ex, 200, png, "image/png"));
+		server.createContext("/anilist", ProvidersFlowTests::anilist);
+		server.createContext("/scryfall/", ProvidersFlowTests::scryfall);
+		server.createContext("/rebrickable/", ProvidersFlowTests::rebrickable);
+		server.createContext("/ol/", ProvidersFlowTests::openLibrary);
+		server.createContext("/tmdb/", ProvidersFlowTests::tmdb);
+		server.createContext("/pokemon/", ProvidersFlowTests::pokemon);
+		server.createContext("/ygo/", ProvidersFlowTests::ygo);
+		server.start();
+	}
+
+	@AfterAll
+	static void stop() {
+		server.stop(0);
+	}
+
+	static String base() {
+		return "http://127.0.0.1:" + server.getAddress().getPort();
+	}
+
+	@DynamicPropertySource
+	static void props(DynamicPropertyRegistry registry) {
+		for (String[] p : List.of(new String[] { "anilist", "/anilist" }, new String[] { "scryfall", "/scryfall" },
+				new String[] { "rebrickable", "/rebrickable" }, new String[] { "openlibrary", "/ol" },
+				new String[] { "tmdb", "/tmdb" }, new String[] { "pokemontcg", "/pokemon" },
+				new String[] { "ygoprodeck", "/ygo" })) {
+			registry.add("hobbycenter.integration." + p[0] + ".api-url", () -> base() + p[1]);
+			registry.add("hobbycenter.integration." + p[0] + ".image-url",
+					() -> base() + (p[0].equals("tmdb") ? "/img" : "/img/"));
+			registry.add("hobbycenter.integration." + p[0] + ".min-interval", () -> "0ms");
+		}
+	}
+
+	// --- Proveedores falsos -------------------------------------------------------------------
+
+	static String anime() {
+		return """
+				{"id":21,"type":"ANIME","format":"TV","status":"RELEASING","episodes":null,"chapters":null,"volumes":null,
+				 "genres":["Action","Adventure","Unknown"],"averageScore":88,"siteUrl":"https://anilist.co/anime/21","updatedAt":1700000000,
+				 "title":{"romaji":"ONE PIECE","english":"One Piece","native":"ワンピース"},
+				 "description":"Gold Roger was known as the <i>Pirate King</i>.<br><br>Luffy sets sail.",
+				 "startDate":{"year":1999,"month":10,"day":20},"coverImage":{"extraLarge":"%1$s/img/op.jpg","large":"%1$s/img/op-l.jpg"},
+				 "bannerImage":"%1$s/img/op-banner.jpg","studios":{"nodes":[{"name":"Toei Animation"}]},"staff":{"edges":[]}}
+				""".formatted(base());
+	}
+
+	static String manga() {
+		return """
+				{"id":30013,"type":"MANGA","format":"MANGA","status":"RELEASING","chapters":null,"volumes":110,
+				 "genres":["Comedy"],"averageScore":92,"siteUrl":"https://anilist.co/manga/30013","updatedAt":1700000000,
+				 "title":{"romaji":"ONE PIECE","english":null,"native":"ワンピース"},"description":"Manga.",
+				 "startDate":{"year":1997,"month":7,"day":22},"coverImage":{"extraLarge":"%1$s/img/opm.jpg"},"bannerImage":null,
+				 "studios":{"nodes":[]},"staff":{"edges":[{"role":"Story & Art","node":{"name":{"full":"Eiichiro Oda"}}}]}}
+				""".formatted(base());
+	}
+
+	static void anilist(HttpExchange ex) throws IOException {
+		String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+		String media;
+		if (body.contains("search:")) {
+			media = "[{\"id\":21,\"type\":\"ANIME\",\"format\":\"TV\",\"title\":{\"romaji\":\"ONE PIECE\",\"english\":\"One Piece\"},"
+					+ "\"startDate\":{\"year\":1999},\"coverImage\":{\"large\":\"" + base() + "/img/op-l.jpg\"}}]";
+		}
+		else if (body.contains("id_in")) {
+			StringBuilder sb = new StringBuilder("[");
+			if (body.contains("21")) {
+				sb.append(anime());
+			}
+			if (body.contains("30013")) {
+				sb.append(sb.length() > 1 ? "," : "").append(manga());
+			}
+			media = sb.append("]").toString();
+		}
+		else {
+			media = "[{\"id\":1}]";
+		}
+		reply(ex, 200, "{\"data\":{\"Page\":{\"media\":" + media + "}}}");
+	}
+
+	static void scryfall(HttpExchange ex) throws IOException {
+		String card = """
+				{"id":"%2$s","name":"Delver of Secrets // Insectile Aberration","released_at":"2011-09-30",
+				 "set":"isd","set_name":"Innistrad","collector_number":"51","rarity":"common","artist":"Matt Stewart",
+				 "type_line":"Creature — Human Wizard // Creature — Human Insect","scryfall_uri":"https://scryfall.com/card/isd/51",
+				 "card_faces":[{"mana_cost":"{U}","oracle_text":"Look at the top card.","colors":["U"],
+				                "image_uris":{"normal":"%1$s/img/delver-n.jpg","large":"%1$s/img/delver.jpg"}},
+				               {"mana_cost":"","oracle_text":"Flying","colors":["U"]}]}
+				""".formatted(base(), SCRYFALL_ID);
+		String path = ex.getRequestURI().getPath();
+		if (path.endsWith("/cards/search") && ex.getRequestURI().getRawQuery().contains("zzz")) {
+			reply(ex, 404, "{\"object\":\"error\",\"code\":\"not_found\"}");
+		}
+		else if (path.endsWith("/cards/search") || path.endsWith("/cards/collection")) {
+			reply(ex, 200, "{\"data\":[" + card + "],\"has_more\":false}");
+		}
+		else {
+			reply(ex, 200, "{\"data\":[]}");
+		}
+	}
+
+	static void rebrickable(HttpExchange ex) throws IOException {
+		if (!"key lego-key".equals(ex.getRequestHeaders().getFirst("Authorization"))) {
+			reply(ex, 401, "{\"detail\":\"Invalid token.\"}");
+			return;
+		}
+		String set = """
+				{"set_num":"75192-1","name":"Millennium Falcon","year":2017,"theme_id":171,"num_parts":7541,
+				 "set_img_url":"%s/img/75192-1.jpg","set_url":"https://rebrickable.com/sets/75192-1/","last_modified_dt":"2024-01-02T10:00:00.000Z"}
+				""".formatted(base());
+		String path = ex.getRequestURI().getPath();
+		if (path.contains("/themes/")) {
+			reply(ex, 200, "{\"results\":[{\"id\":158,\"parent_id\":null,\"name\":\"Star Wars\"},"
+					+ "{\"id\":171,\"parent_id\":158,\"name\":\"Ultimate Collector Series\"}]}");
+		}
+		else if (path.endsWith("/sets/75192-1/")) {
+			reply(ex, 200, set);
+		}
+		else if (path.endsWith("/sets/")) {
+			reply(ex, 200, "{\"next\":null,\"results\":[" + set + "]}");
+		}
+		else {
+			reply(ex, 404, "{\"detail\":\"Not found.\"}");
+		}
+	}
+
+	static void openLibrary(HttpExchange ex) throws IOException {
+		String path = ex.getRequestURI().getPath();
+		if (path.endsWith("/search.json")) {
+			reply(ex, 200, """
+					{"docs":[{"key":"/works/OL27448W","title":"The Lord of the Rings","author_name":["J.R.R. Tolkien"],
+					  "first_publish_year":1954,"cover_i":14625765,"number_of_pages_median":1193,
+					  "isbn":["0618640150","9780618640157"],"publisher":["Houghton Mifflin"]}]}
+					""");
+		}
+		else if (path.endsWith("/works/OL27448W.json")) {
+			reply(ex, 200, "{\"title\":\"The Lord of the Rings\",\"description\":{\"type\":\"/type/text\",\"value\":\"One Ring to rule them all.\"}}");
+		}
+		else if (path.endsWith("/trending/monthly.json")) {
+			reply(ex, 200, "{\"works\":[{\"key\":\"/works/OL27448W\"}]}");
+		}
+		else {
+			reply(ex, 404, "{}");
+		}
+	}
+
+	static void tmdb(HttpExchange ex) throws IOException {
+		if (!"Bearer tmdb-token".equals(ex.getRequestHeaders().getFirst("Authorization"))) {
+			reply(ex, 401, "{\"status_message\":\"Invalid API key\"}");
+			return;
+		}
+		String path = ex.getRequestURI().getPath();
+		if (path.endsWith("/search/multi")) {
+			reply(ex, 200, """
+					{"results":[{"media_type":"tv","id":1396,"name":"Breaking Bad","first_air_date":"2008-01-20","poster_path":"/bb.jpg"},
+					            {"media_type":"person","id":17419,"name":"Bryan Cranston"},
+					            {"media_type":"movie","id":603,"title":"Matrix","release_date":"1999-03-30","poster_path":"/mx.jpg"}]}
+					""");
+		}
+		else if (path.endsWith("/tv/1396")) {
+			reply(ex, 200, """
+					{"id":1396,"name":"Breaking Bad","original_name":"Breaking Bad","first_air_date":"2008-01-20",
+					 "overview":"Un profesor de química...","status":"Ended","number_of_seasons":5,"number_of_episodes":62,
+					 "genres":[{"id":18,"name":"Drama"},{"id":80,"name":"Crimen"}],"vote_average":8.9,"vote_count":15000,
+					 "created_by":[{"name":"Vince Gilligan"}],"networks":[{"name":"AMC"}],
+					 "poster_path":"/bb.jpg","backdrop_path":"/bb-back.jpg","homepage":""}
+					""");
+		}
+		else if (path.endsWith("/movie/603")) {
+			reply(ex, 200, """
+					{"id":603,"title":"Matrix","original_title":"The Matrix","release_date":"1999-03-30","runtime":136,
+					 "overview":"Neo...","genres":[{"id":28},{"id":878}],"vote_average":8.2,"vote_count":20000,
+					 "credits":{"crew":[{"job":"Producer","name":"Joel Silver"},{"job":"Director","name":"Lana Wachowski"}]},
+					 "poster_path":"/mx.jpg","backdrop_path":null,"original_language":"en",
+					 "translations":{"translations":[{"iso_639_1":"es","iso_3166_1":"MX","data":{"title":"Matrix (MX)"}},
+					                                 {"iso_639_1":"es","iso_3166_1":"ES","data":{"title":"Matrix"}},
+					                                 {"iso_639_1":"en","iso_3166_1":"US","data":{"title":""}}]}}
+					""");
+		}
+		else {
+			reply(ex, 200, "{\"results\":[]}");
+		}
+	}
+
+	static void pokemon(HttpExchange ex) throws IOException {
+		String card = """
+				{"id":"gym2-2","name":"Blaine's Charizard","supertype":"Pokémon","subtypes":["Stage 2"],"types":["Fire"],
+				 "set":{"id":"gym2","name":"Gym Challenge","ptcgoCode":"G2","releaseDate":"2000/10/16","updatedAt":"2022/10/10 15:12:00"},
+				 "number":"2","artist":"Ken Sugimori","rarity":"Rare Holo","flavorText":"Fuego.",
+				 "images":{"small":"%1$s/img/gym2-2.png","large":"%1$s/img/gym2-2_hires.png"}}
+				""".formatted(base());
+		String query = java.net.URLDecoder.decode(String.valueOf(ex.getRequestURI().getRawQuery()), StandardCharsets.UTF_8);
+		reply(ex, 200, "{\"data\":[" + (query.contains("charizard") || query.contains("gym2-2") ? card : "") + "]}");
+	}
+
+	static void ygo(HttpExchange ex) throws IOException {
+		String query = String.valueOf(ex.getRequestURI().getRawQuery());
+		if (query.contains("fname=zzz")) {
+			reply(ex, 400, "{\"error\":\"No card matching your query was found in the database.\"}");
+			return;
+		}
+		reply(ex, 200, """
+				{"data":[{"id":46986414,"name":"Dark Magician","type":"Normal Monster","desc":"The ultimate wizard.","race":"Spellcaster",
+				  "atk":2500,"def":2100,"level":7,"attribute":"DARK","ygoprodeck_url":"https://ygoprodeck.com/card/dark-magician-4003",
+				  "card_images":[{"image_url":"%1$s/img/46986414.jpg","image_url_small":"%1$s/img/46986414-s.jpg"}]}]}
+				""".formatted(base()));
+	}
+
+	static void reply(HttpExchange ex, int status, String json) throws IOException {
+		reply(ex, status, json.getBytes(StandardCharsets.UTF_8), "application/json");
+	}
+
+	static void reply(HttpExchange ex, int status, byte[] body, String type) throws IOException {
+		ex.getRequestBody().readAllBytes();
+		ex.getResponseHeaders().set("Content-Type", type);
+		ex.sendResponseHeaders(status, body.length);
+		try (OutputStream os = ex.getResponseBody()) {
+			os.write(body);
+		}
+	}
+
+	// --- Test ---------------------------------------------------------------------------------
+
+	@Autowired
+	MockMvcTester mvc;
+
+	@Autowired
+	RecordingEmailSender mail;
+
+	@Autowired
+	JdbcClient jdbc;
+
+	@Test
+	void newHobbiesAndProviders() {
+		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
+		LoggedIn admin = auth.admin(jdbc);
+		LoggedIn ana = auth.registerVerifyAndLogin();
+
+		// Los seis hobbies nuevos están activos, con sus tipos y estados
+		assertThat(send(null, "GET", "/api/v1/hobbies", null)).bodyJson()
+			.extractingPath("$[*].slug")
+			.asArray()
+			.contains("gaming", "anime-manga", "tcg", "lego", "books", "screen", "warhammer");
+		assertThat(send(null, "GET", "/api/v1/hobbies/warhammer", null)).bodyJson()
+			.extractingPath("$.contentTypes[*].code")
+			.asArray()
+			.containsExactly("KIT");
+		assertThat(send(null, "GET", "/api/v1/hobbies/screen", null)).bodyJson()
+			.extractingPath("$.contentTypes[*].code")
+			.asArray()
+			.containsExactly("MOVIE", "SERIES");
+
+		// Las integraciones sin credenciales se pueden activar sin guardarlas
+		assertThat(send(admin, "GET", "/api/v1/admin/integrations", null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$[*].code").asArray()
+				.contains("IGDB", "ANILIST", "SCRYFALL", "REBRICKABLE", "OPENLIBRARY", "TMDB");
+			assertThat(json).extractingPath("$[?(@.code == 'ANILIST')].hasCredentials").asArray().containsExactly(true);
+			assertThat(json).extractingPath("$[?(@.code == 'TMDB')].hasCredentials").asArray().containsExactly(false);
+		});
+		for (String code : List.of("ANILIST", "SCRYFALL", "OPENLIBRARY")) {
+			assertThat(send(admin, "PUT", "/api/v1/admin/integrations/" + code, "{\"active\":true}")).as(code).hasStatusOk();
+			assertThat(send(admin, "POST", "/api/v1/admin/integrations/" + code + "/test", null)).as(code)
+				.hasStatus(HttpStatus.NO_CONTENT);
+		}
+		assertThat(send(admin, "PUT", "/api/v1/admin/integrations/REBRICKABLE", "{\"active\":true}"))
+			.hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+		assertThat(send(admin, "PUT", "/api/v1/admin/integrations/REBRICKABLE",
+				"{\"active\":true,\"credentials\":{\"apiKey\":\"wrong\"}}")).hasStatusOk();
+		assertThat(send(admin, "POST", "/api/v1/admin/integrations/REBRICKABLE/test", null))
+			.hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+		assertThat(send(admin, "PUT", "/api/v1/admin/integrations/REBRICKABLE",
+				"{\"active\":true,\"credentials\":{\"apiKey\":\"lego-key\"}}")).hasStatusOk();
+		assertThat(send(admin, "PUT", "/api/v1/admin/integrations/TMDB",
+				"{\"active\":true,\"credentials\":{\"accessToken\":\"tmdb-token\"}}")).hasStatusOk();
+
+		// AniList: anime y manga (mismo proveedor, dos tipos)
+		assertThat(send(ana, "GET", "/api/v1/integrations/ANILIST/search?q=piece", null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$[0].title").isEqualTo("One Piece");
+			assertThat(json).extractingPath("$[0].year").isEqualTo(1999);
+		});
+		String anime = imported(ana, "ANILIST", "21");
+		assertThat(send(ana, "GET", "/api/v1/items/" + anime, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.hobby").isEqualTo("anime-manga");
+			assertThat(json).extractingPath("$.contentType").isEqualTo("ANIME");
+			assertThat(json).extractingPath("$.releaseDate").isEqualTo("1999-10-20");
+			assertThat(json).extractingPath("$.attributes.genres").asArray().containsExactly("ACTION", "ADVENTURE");
+			assertThat(json).extractingPath("$.attributes.studio").isEqualTo("Toei Animation");
+			assertThat(json).extractingPath("$.attributes.format").isEqualTo("TV");
+			assertThat(json).extractingPath("$.attributes.score").isEqualTo(88);
+			assertThat(json).extractingPath("$.description").asString().contains("Pirate King").doesNotContain("<i>");
+			assertThat(json).extractingPath("$.coverUrl").isNotNull();
+		});
+		String manga = imported(ana, "ANILIST", "30013");
+		assertThat(send(ana, "GET", "/api/v1/items/" + manga, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.contentType").isEqualTo("MANGA");
+			assertThat(json).extractingPath("$.title").isEqualTo("ONE PIECE");
+			assertThat(json).extractingPath("$.attributes.author").isEqualTo("Eiichiro Oda");
+			assertThat(json).extractingPath("$.attributes.volumes").isEqualTo(110);
+		});
+
+		// Scryfall: carta de dos caras
+		assertThat(send(ana, "GET", "/api/v1/integrations/SCRYFALL/search?q=zzz", null)).bodyJson()
+			.extractingPath("$")
+			.asArray()
+			.isEmpty();
+		String card = imported(ana, "SCRYFALL", SCRYFALL_ID);
+		assertThat(send(ana, "GET", "/api/v1/items/" + card, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.hobby").isEqualTo("tcg");
+			assertThat(json).extractingPath("$.attributes.game").isEqualTo("MAGIC");
+			assertThat(json).extractingPath("$.attributes.setCode").isEqualTo("ISD");
+			assertThat(json).extractingPath("$.attributes.rarity").isEqualTo("COMMON");
+			assertThat(json).extractingPath("$.attributes.colors").asArray().containsExactly("U");
+			assertThat(json).extractingPath("$.attributes.manaCost").isEqualTo("{U}");
+			assertThat(json).extractingPath("$.description").asString().contains("Flying");
+		});
+
+		// Rebrickable: tema con su tema padre
+		String set = imported(ana, "REBRICKABLE", "75192-1");
+		assertThat(send(ana, "GET", "/api/v1/items/" + set, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.hobby").isEqualTo("lego");
+			assertThat(json).extractingPath("$.attributes.theme").isEqualTo("Star Wars · Ultimate Collector Series");
+			assertThat(json).extractingPath("$.attributes.pieces").isEqualTo(7541);
+			assertThat(json).extractingPath("$.attributes.year").isEqualTo(2017);
+		});
+
+		// Open Library: obra con autores, ISBN-13 y sinopsis
+		String book = imported(ana, "OPENLIBRARY", "OL27448W");
+		assertThat(send(ana, "GET", "/api/v1/items/" + book, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.hobby").isEqualTo("books");
+			assertThat(json).extractingPath("$.attributes.authors").isEqualTo("J.R.R. Tolkien");
+			assertThat(json).extractingPath("$.attributes.isbn").isEqualTo("9780618640157");
+			assertThat(json).extractingPath("$.attributes.pages").isEqualTo(1193);
+			assertThat(json).extractingPath("$.description").isEqualTo("One Ring to rule them all.");
+		});
+
+		// TMDB: series y películas con id prefijado; la búsqueda ignora personas
+		assertThat(send(ana, "GET", "/api/v1/integrations/TMDB/search?q=breaking", null)).bodyJson()
+			.extractingPath("$[*].externalId")
+			.asArray()
+			.containsExactly("tv:1396", "movie:603");
+		String series = imported(ana, "TMDB", "tv:1396");
+		assertThat(send(ana, "GET", "/api/v1/items/" + series, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.hobby").isEqualTo("screen");
+			assertThat(json).extractingPath("$.contentType").isEqualTo("SERIES");
+			assertThat(json).extractingPath("$.attributes.status").isEqualTo("ENDED");
+			assertThat(json).extractingPath("$.attributes.genres").asArray().containsExactly("DRAMA", "CRIME");
+			assertThat(json).extractingPath("$.attributes.rating").isEqualTo(89);
+			assertThat(json).extractingPath("$.attributes.network").isEqualTo("AMC");
+			assertThat(json).extractingPath("$.images").asArray().hasSize(1);
+		});
+		String movie = imported(ana, "TMDB", "movie:603");
+		assertThat(send(ana, "GET", "/api/v1/items/" + movie, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.contentType").isEqualTo("MOVIE");
+			assertThat(json).extractingPath("$.attributes.director").isEqualTo("Lana Wachowski");
+			assertThat(json).extractingPath("$.attributes.genres").asArray().containsExactly("ACTION", "SCI_FI");
+		});
+		assertThat(send(ana, "POST", "/api/v1/items/import/TMDB/person:17419", null)).hasStatus(HttpStatus.NOT_FOUND);
+		// Títulos localizados: español de España y, sin traducción inglesa, el original
+		assertThat(mvc.get().uri("/api/v1/items/" + movie).header(HttpHeaders.ACCEPT_LANGUAGE, "en").exchange()).bodyJson()
+			.extractingPath("$.title")
+			.isEqualTo("The Matrix");
+		assertThat(jdbc.sql("SELECT title_i18n ->> 'es' FROM items WHERE id = :id")
+			.param("id", java.util.UUID.fromString(movie))
+			.query(String.class)
+			.single()).isEqualTo("Matrix");
+
+		// Pokémon TCG y YGOPRODeck: mismo tipo CARD, sin credenciales
+		for (String code : List.of("POKEMONTCG", "YGOPRODECK")) {
+			assertThat(send(admin, "PUT", "/api/v1/admin/integrations/" + code, "{\"active\":true}")).as(code).hasStatusOk();
+		}
+		assertThat(send(ana, "GET", "/api/v1/integrations?hobby=tcg", null)).bodyJson()
+			.extractingPath("$[*].code")
+			.asArray()
+			.contains("SCRYFALL", "POKEMONTCG", "YGOPRODECK");
+		assertThat(send(ana, "GET", "/api/v1/integrations/POKEMONTCG/search?q=charizard", null)).bodyJson()
+			.extractingPath("$[0].externalId")
+			.isEqualTo("gym2-2");
+		String pokemon = imported(ana, "POKEMONTCG", "gym2-2");
+		assertThat(send(ana, "GET", "/api/v1/items/" + pokemon, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.hobby").isEqualTo("tcg");
+			assertThat(json).extractingPath("$.releaseDate").isEqualTo("2000-10-16");
+			assertThat(json).extractingPath("$.attributes.game").isEqualTo("POKEMON");
+			assertThat(json).extractingPath("$.attributes.setCode").isEqualTo("G2");
+			assertThat(json).extractingPath("$.attributes.rarity").isEqualTo("RARE");
+			assertThat(json).extractingPath("$.attributes.cardType").isEqualTo("Pokémon — Stage 2 · Fire");
+		});
+		assertThat(send(ana, "GET", "/api/v1/integrations/YGOPRODECK/search?q=zzz", null)).bodyJson()
+			.extractingPath("$")
+			.asArray()
+			.isEmpty();
+		String ygo = imported(ana, "YGOPRODECK", "46986414");
+		assertThat(send(ana, "GET", "/api/v1/items/" + ygo, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.attributes.game").isEqualTo("YUGIOH");
+			assertThat(json).extractingPath("$.attributes.cardType")
+				.isEqualTo("Normal Monster — Spellcaster · ★7 · DARK · ATK 2500 / DEF 2100");
+			assertThat(json).extractingPath("$.description").isEqualTo("The ultimate wizard.");
+		});
+
+		// Seguimiento con los estados de cada hobby
+		assertThat(send(ana, "PUT", "/api/v1/me/items/" + set, "{\"inCollection\":true,\"trackingStatus\":\"BUILDING\"}"))
+			.hasStatusOk();
+		assertThat(send(ana, "PUT", "/api/v1/me/items/" + book, "{\"inCollection\":true,\"trackingStatus\":\"BUILDING\"}"))
+			.hasStatus(HttpStatus.BAD_REQUEST);
+	}
+
+	private String imported(LoggedIn who, String code, String externalId) {
+		MvcTestResult result = send(who, "POST", "/api/v1/items/import/" + code + "/" + externalId, null);
+		assertThat(result).as(code + " " + externalId).hasStatus(HttpStatus.CREATED);
+		return JsonPath.read(AuthTestSupport.contentOf(result.getResponse()), "$.itemId");
+	}
+
+	private MvcTestResult send(LoggedIn who, String method, String uri, String json) {
+		var request = switch (method) {
+			case "POST" -> mvc.post().uri(uri);
+			case "PUT" -> mvc.put().uri(uri);
+			default -> mvc.get().uri(uri);
+		};
+		if (who != null) {
+			request.header(HttpHeaders.AUTHORIZATION, who.bearer());
+		}
+		request.header(HttpHeaders.ACCEPT_LANGUAGE, "es");
+		if (json != null) {
+			request.contentType(MediaType.APPLICATION_JSON).content(json);
+		}
+		return request.exchange();
+	}
+
+}

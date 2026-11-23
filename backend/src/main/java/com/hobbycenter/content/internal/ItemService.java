@@ -337,7 +337,15 @@ class ItemService {
 		Item item = existing != null ? existing
 				: new Item(type.hobbyId(), type.id(), uniqueSlug(type.id(), title), Item.Origin.INTEGRATION,
 						Item.Status.PUBLISHED);
-		Item.Data data = new Item.Data(title, existing == null ? Map.of() : existing.getTitleI18n(), description,
+		Map<String, String> titleI18n = new LinkedHashMap<>(existing == null ? Map.of() : existing.getTitleI18n());
+		if (r.titleI18n() != null) {
+			r.titleI18n().forEach((lang, value) -> {
+				if (com.hobbycenter.shared.i18n.I18n.LANGUAGES.contains(lang) && value != null && !value.isBlank()) {
+					titleI18n.put(lang, value.strip().length() > 300 ? value.strip().substring(0, 300) : value.strip());
+				}
+			});
+		}
+		Item.Data data = new Item.Data(title, titleI18n, description,
 				attributes, schema.version(), r.releaseDate(), cover,
 				existing == null ? Set.of() : existing.getCategoryIds(),
 				existing == null ? Set.of() : existing.getTagIds(), images);

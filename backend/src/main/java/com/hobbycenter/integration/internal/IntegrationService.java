@@ -163,7 +163,7 @@ class IntegrationService {
 			});
 			integration.setCredentials(cipher.encrypt(json.writeValueAsString(merged)));
 		}
-		if (data.active() && !integration.hasCredentials()) {
+		if (data.active() && !credentialsReady(integration)) {
 			throw ApiException.unprocessable("integration-credentials-missing",
 					"Save the credentials before activating the integration");
 		}
@@ -176,7 +176,7 @@ class IntegrationService {
 	@Transactional(readOnly = true)
 	void test(String code) {
 		Integration integration = integration(code);
-		if (!integration.hasCredentials()) {
+		if (!credentialsReady(integration)) {
 			throw ApiException.unprocessable("integration-credentials-missing", "The integration has no credentials");
 		}
 		call(() -> {
@@ -370,7 +370,13 @@ class IntegrationService {
 	}
 
 	private boolean usable(Integration i) {
-		return i.isActive() && i.hasCredentials() && connectors.containsKey(i.getCode());
+		return i.isActive() && credentialsReady(i);
+	}
+
+	/** Tiene las credenciales que pide su conector (algunos proveedores no piden ninguna). */
+	boolean credentialsReady(Integration i) {
+		CatalogConnector connector = connectors.get(i.getCode());
+		return connector != null && (i.hasCredentials() || connector.credentialKeys().isEmpty());
 	}
 
 	private void requireUsable(Integration i) {

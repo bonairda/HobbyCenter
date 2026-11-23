@@ -186,10 +186,10 @@ class IntegrationFlowTests {
 
 		// Sin credenciales: inactiva y no se puede activar
 		assertThat(send(admin, "GET", "/api/v1/admin/integrations", null)).bodyJson().satisfies(json -> {
-			assertThat(json).extractingPath("$[0].code").isEqualTo("IGDB");
-			assertThat(json).extractingPath("$[0].active").isEqualTo(false);
-			assertThat(json).extractingPath("$[0].hasCredentials").isEqualTo(false);
-			assertThat(json).extractingPath("$[0].credentialKeys").asArray().containsExactly("clientId", "clientSecret");
+			assertThat(json).extractingPath("$[*].code").asArray().contains("IGDB");
+			assertThat(json).extractingPath("$[?(@.code == 'IGDB')].active").asArray().containsExactly(false);
+			assertThat(json).extractingPath("$[?(@.code == 'IGDB')].hasCredentials").asArray().containsExactly(false);
+			assertThat(json).extractingPath("$[?(@.code == 'IGDB')].credentialKeys[*]").asArray().containsExactly("clientId", "clientSecret");
 		});
 		assertThat(send(admin, "PUT", "/api/v1/admin/integrations/IGDB", "{\"active\":true}"))
 			.hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
@@ -288,8 +288,8 @@ class IntegrationFlowTests {
 		assertThat(JsonPath.<String>read(incremental, "$[0].type")).isEqualTo("INCREMENTAL");
 		assertThat(JsonPath.<String>read(incremental, "$[0].status")).isEqualTo("SUCCEEDED");
 		assertThat(send(admin, "GET", "/api/v1/admin/integrations", null)).bodyJson().satisfies(json -> {
-			assertThat(json).extractingPath("$[0].lastSyncAt").isNotNull();
-			assertThat(json).extractingPath("$[0].references").isEqualTo(3);
+			assertThat(json).extractingPath("$[?(@.code == 'IGDB')].lastSyncAt").asArray().doesNotContainNull().hasSize(1);
+			assertThat(json).extractingPath("$[?(@.code == 'IGDB')].references").asArray().containsExactly(3);
 		});
 		// El token de Twitch se reutiliza entre peticiones
 		assertThat(tokenRequests.get()).isLessThanOrEqualTo(4);
@@ -298,7 +298,7 @@ class IntegrationFlowTests {
 	/** El mapping sembrado en V10, tal cual (el PUT lo reenvía). */
 	private String mapping(LoggedIn admin) {
 		MvcTestResult list = send(admin, "GET", "/api/v1/admin/integrations", null);
-		Object mapping = JsonPath.read(AuthTestSupport.contentOf(list.getResponse()), "$[0].mapping");
+		Object mapping = JsonPath.<java.util.List<Object>>read(AuthTestSupport.contentOf(list.getResponse()), "$[?(@.code == 'IGDB')].mapping").getFirst();
 		return net.minidev.json.JSONValue.toJSONString(mapping);
 	}
 

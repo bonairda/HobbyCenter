@@ -554,7 +554,7 @@
       "test": "Probar conexión",
       "testOk": "Conexión correcta",
       "jobs": "Importaciones",
-      "fullLimit": "Juegos populares",
+      "fullLimit": "Items populares",
       "runFull": "Importar populares",
       "runIncremental": "Sincronizar ahora",
       "noJobs": "Todavía no hay importaciones.",
@@ -570,7 +570,8 @@
         "SINGLE": "Un item"
       },
       "summary": "{{created}} nuevos · {{updated}} actualizados · {{unchanged}} sin cambios · {{failed}} fallidos",
-      "invalidJson": "El mapping no es JSON válido."
+      "invalidJson": "El mapping no es JSON válido.",
+      "noCredentialsNeeded": "No necesita credenciales"
     },
     "notifications": {
       "title": "Notificaciones",
@@ -1043,7 +1044,7 @@
   },
   "externalImport": {
     "title": "¿No lo encuentras? Búscalo en {{provider}}",
-    "lead": "Añade al catálogo cualquier juego de {{provider}}: se importan sus datos y su portada.",
+    "lead": "Añade al catálogo cualquier título de {{provider}}: se importan sus datos y su portada.",
     "query": "Título",
     "search": "Buscar",
     "noResults": "Sin resultados.",

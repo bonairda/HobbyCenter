@@ -1,0 +1,186 @@
+package com.hobbycenter.integration.internal;
+
+import static com.hobbycenter.integration.internal.ConnectorHttp.blankToNull;
+import static com.hobbycenter.integration.internal.ConnectorHttp.cleanQuery;
+import static com.hobbycenter.integration.internal.ConnectorHttp.cut;
+import static com.hobbycenter.integration.internal.ConnectorHttp.encode;
+import static com.hobbycenter.integration.internal.ConnectorHttp.text;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+import org.springframework.stereotype.Component;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Conector Scryfall (cartas de Magic: The Gathering; sin credenciales, unas 10
+ * peticiones por segundo). Cada carta es una impresión concreta (id de Scryfall). Scryfall
+ * no publica fechas de cambio, así que la sincronización incremental no refresca nada:
+ * los datos de una impresión no cambian (los precios no se importan).
+ */
+@Component
+class ScryfallConnector implements CatalogConnector {
+
+	static final String CODE = "SCRYFALL";
+
+	/** Máximo de identificadores de {@code /cards/collection}. */
+	private static final int BATCH = 75;
+
+	private final ConnectorHttp http;
+
+	ScryfallConnector(IntegrationProperties props, JsonMapper json, Clock clock) {
+		this.http = new ConnectorHttp("Scryfall", props.scryfall(), props.userAgent(), json, clock);
+	}
+
+	@Override
+	public String code() {
+		return CODE;
+	}
+
+	@Override
+	public List<String> credentialKeys() {
+		return List.of();
+	}
+
+	@Override
+	public void test(Map<String, String> credentials) {
+		if (http.get("/sets?page=1", Map.of()) == null) {
+			throw new ConnectorException("Scryfall did not answer", false);
+		}
+	}
+
+	@Override
+	public List<ExternalHit> search(Map<String, String> credentials, Map<String, Object> mapping, String q, int limit) {
+		String clean = cleanQuery(q);
+		if (clean.isEmpty()) {
+			return List.of();
+		}
+		JsonNode result = http.get("/cards/search?unique=prints&order=released&q=" + encode(clean), Map.of());
+		List<ExternalHit> hits = new ArrayList<>();
+		if (result == null) {
+			return hits;
+		}
+		for (JsonNode c : result.path("data")) {
+			if (hits.size() >= Math.clamp(limit, 1, 50)) {
+				break;
+			}
+			LocalDate date = date(c);
+			hits.add(new ExternalHit(text(c.path("id")), text(c.path("name")), date == null ? null : date.getYear(),
+					image(c, "normal"), List.of(text(c.path("set_name")) + " #" + text(c.path("collector_number")))));
+		}
+		return hits;
+	}
+
+	@Override
+	public List<ExternalRecord> fetch(Map<String, String> credentials, Map<String, Object> mapping,
+			Collection<String> externalIds) {
+		List<String> ids = externalIds.stream()
+			.filter(id -> id != null && id.matches("[0-9a-f-]{36}"))
+			.distinct()
+			.toList();
+		List<ExternalRecord> records = new ArrayList<>();
+		for (int i = 0; i < ids.size(); i += BATCH) {
+			List<Map<String, String>> identifiers = ids.subList(i, Math.min(ids.size(), i + BATCH))
+				.stream()
+				.map(id -> Map.of("id", id))
+				.toList();
+			JsonNode result = http.post("/cards/collection", Map.of("identifiers", identifiers), Map.of());
+			if (result != null) {
+				result.path("data").forEach(c -> records.add(toRecord(c)));
+			}
+		}
+		return records;
+	}
+
+	/** Cartas más jugadas (orden EDHREC), solo en papel. */
+	@Override
+	public List<String> popular(Map<String, String> credentials, int limit) {
+		List<String> ids = new ArrayList<>();
+		String next = "/cards/search?unique=cards&order=edhrec&q=" + encode("game:paper");
+		while (next != null && ids.size() < limit) {
+			JsonNode page = http.get(next, Map.of());
+			if (page == null) {
+				break;
+			}
+			for (JsonNode c : page.path("data")) {
+				if (ids.size() < limit) {
+					ids.add(text(c.path("id")));
+				}
+			}
+			String url = text(page.path("next_page"));
+			next = page.path("has_more").asBoolean(false) && url.startsWith(http.api()) ? url.substring(http.api().length())
+					: null;
+		}
+		return ids;
+	}
+
+	@Override
+	public List<String> changedSince(Map<String, String> credentials, Collection<String> externalIds, Instant since) {
+		return List.of();
+	}
+
+	@Override
+	public byte[] download(String url) {
+		return http.download(url);
+	}
+
+	private ExternalRecord toRecord(JsonNode c) {
+		Map<String, Object> attributes = new LinkedHashMap<>();
+		attributes.put("game", "MAGIC");
+		attributes.put("set", cut(blankToNull(text(c.path("set_name"))), 200));
+		attributes.put("setCode", blankToNull(text(c.path("set")).toUpperCase(Locale.ROOT)));
+		attributes.put("collectorNumber", cut(blankToNull(text(c.path("collector_number"))), 20));
+		attributes.put("rarity", blankToNull(text(c.path("rarity")).toUpperCase(Locale.ROOT)));
+		List<String> colors = new ArrayList<>();
+		JsonNode colorNode = c.has("colors") ? c.path("colors") : c.path("card_faces").path(0).path("colors");
+		colorNode.forEach(x -> colors.add(text(x)));
+		attributes.put("colors", colors);
+		attributes.put("manaCost", cut(blankToNull(face(c, "mana_cost")), 100));
+		attributes.put("cardType", cut(blankToNull(text(c.path("type_line"))), 200));
+		attributes.put("artist", cut(blankToNull(text(c.path("artist"))), 200));
+		String oracle = face(c, "oracle_text");
+		return new ExternalRecord(text(c.path("id")), blankToNull(text(c.path("scryfall_uri"))), null, null, null,
+				text(c.path("name")), blankToNull(oracle), date(c), attributes, image(c, "large"), List.of());
+	}
+
+	/** Campo de la carta o, en cartas de dos caras, de las caras unidas. */
+	private static String face(JsonNode c, String field) {
+		if (c.hasNonNull(field)) {
+			return text(c.path(field));
+		}
+		List<String> parts = new ArrayList<>();
+		c.path("card_faces").forEach(f -> {
+			String v = text(f.path(field));
+			if (!v.isBlank()) {
+				parts.add(v);
+			}
+		});
+		return String.join(field.equals("mana_cost") ? " // " : "\n—\n", parts);
+	}
+
+	private static String image(JsonNode c, String size) {
+		JsonNode uris = c.has("image_uris") ? c.path("image_uris") : c.path("card_faces").path(0).path("image_uris");
+		return blankToNull(text(uris.path(size)));
+	}
+
+	private static LocalDate date(JsonNode c) {
+		try {
+			String d = text(c.path("released_at"));
+			return d.isBlank() ? null : LocalDate.parse(d);
+		}
+		catch (DateTimeParseException ex) {
+			return null;
+		}
+	}
+
+}

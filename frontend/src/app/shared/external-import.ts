@@ -15,7 +15,8 @@ import { problemKey } from '../core/errors/problem';
 
 /**
  * Buscar en un catálogo externo (IGDB…) e importar el item al catálogo del hobby. Solo
- * se muestra si el hobby tiene integraciones activas (ADR-043).
+ * se muestra si el hobby tiene integraciones activas (ADR-043). Con varios proveedores
+ * en el mismo hobby (p.ej. TCG), cada uno tiene su búsqueda y sus resultados.
  */
 @Component({
   selector: 'hc-external-import',
@@ -29,20 +30,20 @@ import { problemKey } from '../core/errors/problem';
           <form class="search" (submit)="$event.preventDefault(); search(p.code)">
             <mat-form-field subscriptSizing="dynamic">
               <mat-label>{{ t('externalImport.query') }}</mat-label>
-              <input matInput [value]="query()" (input)="query.set($any($event.target).value)" maxlength="100" />
+              <input matInput [value]="queryOf(p.code)" (input)="setQuery(p.code, $any($event.target).value)" maxlength="100" />
             </mat-form-field>
-            <button mat-stroked-button type="submit" [disabled]="!query().trim() || busy()">
+            <button mat-stroked-button type="submit" [disabled]="!queryOf(p.code).trim() || busy() === p.code">
               <mat-icon>travel_explore</mat-icon>{{ t('externalImport.search') }}
             </button>
           </form>
-          @if (busy()) {
+          @if (busy() === p.code) {
             <mat-progress-bar mode="indeterminate" />
           }
-          @if (searched() && !busy() && hits().length === 0) {
+          @if (searched().includes(p.code) && busy() !== p.code && hitsOf(p.code).length === 0) {
             <p class="lead">{{ t('externalImport.noResults') }}</p>
           }
           <ul class="hits">
-            @for (h of hits(); track h.externalId) {
+            @for (h of hitsOf(p.code); track h.externalId) {
               <li>
                 @if (h.coverUrl) {
                   <img [src]="h.coverUrl" alt="" loading="lazy" referrerpolicy="no-referrer" />
@@ -137,43 +138,60 @@ export class ExternalImport {
   readonly hobby = input.required<string>();
   /** Texto inicial de búsqueda (p.ej. lo buscado en el catálogo). */
   readonly initialQuery = input('');
+  /** Solo este proveedor (administración de una integración); null = todos los del hobby. */
+  readonly provider = input<string | null>(null);
 
   protected readonly providers = signal<ProviderView[]>([]);
-  protected readonly query = signal('');
-  protected readonly hits = signal<ExternalHitView[]>([]);
-  protected readonly busy = signal(false);
-  protected readonly searched = signal(false);
+  /** Por código de proveedor. */
+  private readonly queries = signal<Record<string, string>>({});
+  private readonly hits = signal<Record<string, ExternalHitView[]>>({});
+  /** Proveedor que está buscando. */
+  protected readonly busy = signal<string | null>(null);
+  protected readonly searched = signal<string[]>([]);
   protected readonly importing = signal<string | null>(null);
 
   constructor() {
     effect(() => {
       const hobby = this.hobby();
+      const only = this.provider();
       untracked(() => {
-        this.hits.set([]);
-        this.searched.set(false);
+        this.hits.set({});
+        this.searched.set([]);
         this.api
           .invoke(listIntegrationProviders, { hobby })
-          .then((p) => this.providers.set(p))
+          .then((p) => this.providers.set(only ? p.filter((x) => x.code === only) : p))
           .catch(() => this.providers.set([]));
       });
     });
     effect(() => {
-      const q = this.initialQuery();
-      untracked(() => this.query.set(q));
+      this.initialQuery();
+      untracked(() => this.queries.set({}));
     });
   }
 
+  protected queryOf(code: string): string {
+    return this.queries()[code] ?? this.initialQuery();
+  }
+
+  protected setQuery(code: string, value: string): void {
+    this.queries.update((q) => ({ ...q, [code]: value }));
+  }
+
+  protected hitsOf(code: string): ExternalHitView[] {
+    return this.hits()[code] ?? [];
+  }
+
   protected search(code: string): void {
-    const q = this.query().trim();
-    if (!q || this.busy()) return;
-    this.busy.set(true);
+    const q = this.queryOf(code).trim();
+    if (!q || this.busy() === code) return;
+    this.busy.set(code);
     this.api
       .invoke(searchExternalCatalog, { code, q, limit: 10 })
-      .then((h) => this.hits.set(h))
+      .then((h) => this.hits.update((all) => ({ ...all, [code]: h })))
       .catch((e) => this.error(e))
       .finally(() => {
-        this.busy.set(false);
-        this.searched.set(true);
+        this.busy.set(null);
+        this.searched.update((s) => (s.includes(code) ? s : [...s, code]));
       });
   }
 
