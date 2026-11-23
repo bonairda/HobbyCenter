@@ -6,6 +6,7 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -13,11 +14,16 @@ import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.hobbycenter.billing.BillingEvents.PremiumEnded;
+import com.hobbycenter.billing.BillingEvents.PremiumPaymentFailed;
+import com.hobbycenter.billing.BillingEvents.PremiumStarted;
+import com.hobbycenter.billing.BillingEvents.PremiumTrialEnding;
 import com.hobbycenter.entitlements.EntitlementService;
 import com.hobbycenter.entitlements.EntitlementService.PlanChange;
 import com.hobbycenter.identity.UserContacts;
@@ -57,8 +63,11 @@ class BillingService {
 
 	private final Clock clock;
 
+	private final ApplicationEventPublisher events;
+
 	BillingService(BillingProperties props, StripeClient stripe, JdbcClient jdbc, EntitlementService entitlements,
-			UserContacts contacts, Clock clock) {
+			UserContacts contacts, Clock clock, ApplicationEventPublisher events) {
+		this.events = events;
 		this.props = props;
 		this.stripe = stripe;
 		this.jdbc = jdbc;
@@ -163,6 +172,67 @@ class BillingService {
 		return requireUrl(stripe.post("/v1/billing_portal/sessions", form));
 	}
 
+	// --- Administración ------------------------------------------------------------------------
+
+	/**
+	 * Suscripción en administración.
+	 * @param username null si la cuenta ya no existe
+	 */
+	record AdminSubscriptionView(@Schema(requiredMode = REQUIRED) String id, String username, String email,
+			@Schema(requiredMode = REQUIRED) String status, String interval, Instant currentPeriodEnd,
+			@Schema(requiredMode = REQUIRED) boolean cancelAtPeriodEnd, Instant trialEnd,
+			@Schema(requiredMode = REQUIRED) Instant updatedAt) {
+	}
+
+	/** Recuento por estado de Stripe (todas las suscripciones). */
+	record SubscriptionCountView(@Schema(requiredMode = REQUIRED) String status,
+			@Schema(requiredMode = REQUIRED) long count) {
+	}
+
+	record AdminSubscriptionsView(@Schema(requiredMode = REQUIRED) List<SubscriptionCountView> counts,
+			@Schema(requiredMode = REQUIRED) List<AdminSubscriptionView> content, @Schema(requiredMode = REQUIRED) int page,
+			@Schema(requiredMode = REQUIRED) int size, @Schema(requiredMode = REQUIRED) long totalElements,
+			@Schema(requiredMode = REQUIRED) int totalPages) {
+	}
+
+	private record AdminRow(String id, UUID userId, String status, String interval, Instant end, boolean cancel,
+			Instant trial, Instant updated) {
+	}
+
+	@Transactional(readOnly = true)
+	AdminSubscriptionsView adminList(String status, int page, int size) {
+		int p = Math.max(page, 0);
+		int s = Math.clamp(size, 1, 100);
+		boolean filtered = status != null && !status.isBlank();
+		String where = filtered ? " WHERE status = :status" : "";
+		var count = jdbc.sql("SELECT count(*) FROM billing_subscriptions" + where);
+		var select = jdbc.sql("SELECT id, user_id, status, billing_interval, current_period_end, cancel_at_period_end, "
+				+ "trial_end, updated_at FROM billing_subscriptions" + where
+				+ " ORDER BY updated_at DESC LIMIT :limit OFFSET :offset")
+			.param("limit", s)
+			.param("offset", (long) p * s);
+		if (filtered) {
+			count = count.param("status", status);
+			select = select.param("status", status);
+		}
+		long total = count.query(Long.class).single();
+		List<AdminRow> rows = select.query((rs, n) -> new AdminRow(rs.getString(1), rs.getObject(2, UUID.class),
+				rs.getString(3), rs.getString(4), instant(rs.getTimestamp(5)), rs.getBoolean(6),
+				instant(rs.getTimestamp(7)), instant(rs.getTimestamp(8))))
+			.list();
+		Map<UUID, UserContacts.Contact> people = contacts.contacts(rows.stream().map(AdminRow::userId).toList());
+		List<AdminSubscriptionView> content = rows.stream().map(r -> {
+			UserContacts.Contact c = people.get(r.userId());
+			return new AdminSubscriptionView(r.id(), c == null ? null : c.username(), c == null ? null : c.email(),
+					r.status(), r.interval(), r.end(), r.cancel(), r.trial(), r.updated());
+		}).toList();
+		List<SubscriptionCountView> counts = jdbc
+			.sql("SELECT status, count(*) FROM billing_subscriptions GROUP BY status ORDER BY 2 DESC, 1")
+			.query((rs, n) -> new SubscriptionCountView(rs.getString(1), rs.getLong(2)))
+			.list();
+		return new AdminSubscriptionsView(counts, content, p, s, total, (int) Math.ceil(total / (double) s));
+	}
+
 	// --- Webhooks ------------------------------------------------------------------------------
 
 	/** Procesa un evento firmado de Stripe; los repetidos se ignoran. */
@@ -190,6 +260,7 @@ class BillingService {
 			case "customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted",
 					"customer.subscription.paused", "customer.subscription.resumed" ->
 				apply(object);
+			case "customer.subscription.trial_will_end" -> trialWillEnd(object);
 			default -> log.debug("Stripe event {} ignored", type);
 		}
 	}
@@ -208,24 +279,42 @@ class BillingService {
 		}
 	}
 
+	private void trialWillEnd(JsonNode sub) {
+		UUID userId = userOf(sub);
+		if (userId != null && "trialing".equals(sub.path("status").asString(""))) {
+			events.publishEvent(new PremiumTrialEnding(userId, epoch(sub.path("trial_end"))));
+		}
+	}
+
+	private UUID userOf(JsonNode sub) {
+		UUID userId = uuid(sub.path("metadata").path("user_id").asString(""));
+		if (userId != null) {
+			return userId;
+		}
+		return jdbc.sql("SELECT user_id FROM billing_customers WHERE stripe_customer_id = :c")
+			.param("c", sub.path("customer").asString(""))
+			.query(UUID.class)
+			.optional()
+			.orElse(null);
+	}
+
 	/** Copia el estado de la suscripción y cambia el plan si hace falta. */
 	private void apply(JsonNode sub) {
 		String subscriptionId = sub.path("id").asString("");
 		String customerId = sub.path("customer").asString("");
-		UUID userId = uuid(sub.path("metadata").path("user_id").asString(""));
-		if (userId == null) {
-			userId = jdbc.sql("SELECT user_id FROM billing_customers WHERE stripe_customer_id = :c")
-				.param("c", customerId)
-				.query(UUID.class)
-				.optional()
-				.orElse(null);
-		}
+		UUID userId = userOf(sub);
 		if (userId == null || subscriptionId.isBlank()) {
 			log.warn("Stripe subscription {} without a known user", subscriptionId);
 			return;
 		}
 		saveCustomer(userId, customerId);
 		String status = sub.path("status").asString("");
+		String previous = jdbc.sql("SELECT status FROM billing_subscriptions WHERE id = :id")
+			.param("id", subscriptionId)
+			.query(String.class)
+			.optional()
+			.orElse(null);
+		boolean wasPremium = PREMIUM.equals(entitlements.effective(userId).plan());
 		JsonNode item = sub.path("items").path("data").path(0);
 		Instant periodEnd = epoch(sub.has("current_period_end") ? sub.path("current_period_end")
 				: item.path("current_period_end"));
@@ -253,6 +342,12 @@ class BillingService {
 		}
 		if (LIVE.contains(status)) {
 			entitlements.changePlan(userId, PREMIUM, new PlanChange("STRIPE", subscriptionId, customerId, periodEnd));
+			if (!wasPremium) {
+				events.publishEvent(new PremiumStarted(userId, "trialing".equals(status) ? trialEnd : null));
+			}
+			if ("past_due".equals(status) && !"past_due".equals(previous)) {
+				events.publishEvent(new PremiumPaymentFailed(userId));
+			}
 		}
 		else if (!"incomplete".equals(status)) {
 			// canceled, unpaid, incomplete_expired, paused: vuelve al gratuito si no tiene otra viva
@@ -260,8 +355,9 @@ class BillingService {
 					SELECT count(*) > 0 FROM billing_subscriptions
 					WHERE user_id = :u AND id <> :id AND status IN ('trialing', 'active', 'past_due')
 					""").param("u", userId).param("id", subscriptionId).query(Boolean.class).single();
-			if (!otherLive && PREMIUM.equals(entitlements.effective(userId).plan())) {
+			if (!otherLive && wasPremium) {
 				entitlements.changePlan(userId, FREE, null);
+				events.publishEvent(new PremiumEnded(userId));
 			}
 		}
 	}

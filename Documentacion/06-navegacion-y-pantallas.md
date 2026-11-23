@@ -69,6 +69,7 @@
 | `/admin/navigation` | Editor de menús con condiciones | 3 |
 | `/admin/widgets` | Widgets y temas, en pestañas: catálogo de widgets, temas (alta y edición) y plantillas (ocultar o borrar las compartidas) | 6 ✅ |
 | `/admin/items`, `/admin/items/pending` | Catálogo (tabla con filtros por hobby, estado y texto) y cola de revisión (publicar, rechazar con motivo, fusionar con un duplicado) | 4 |
+| `/admin/billing` | Planes y suscripciones: tabla feature × plan (interruptor y límite; vacío = sin límite; editable con `admin.billing.write`, precios solo de lectura; los planes inactivos al final) y suscripciones de Stripe con filtro por estado y recuentos | 14 ✅ |
 | `/admin/achievements` | Logros: alta (código, icono, hobby o todos, nombre y descripción es/en, métrica, valor, puntos, orden, activo), editar, borrar; cuántos lo tienen | 12 ✅ |
 | `/admin/news-sources` | Fuentes de noticias: alta (nombre, hobby, URL del feed, idioma, intervalo, importación automática) que importa al momento, editar, pausar, «Importar ahora» con el resultado, último error y borrar (con sus noticias) | 11 ✅ |
 | `/admin/integrations` | Integraciones: credenciales (cifradas, nunca se muestran), activar, cron, mapping de ids (JSON), probar conexión, importar populares / sincronizar ahora, últimos jobs con estadísticas y búsqueda para importar items; las que no piden claves muestran «No necesita credenciales»; el buscador de importación de cada tarjeta es solo de su proveedor (en el catálogo de un hobby con varios, como TCG, hay uno por proveedor, independientes) | 7 / 13 ✅ |

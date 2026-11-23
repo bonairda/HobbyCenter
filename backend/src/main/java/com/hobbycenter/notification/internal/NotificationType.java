@@ -15,7 +15,10 @@ enum NotificationType {
 	COMMUNITY_REPLY(false, true), COMMUNITY_MENTION(true, true), COMMUNITY_JOIN_REQUEST(true, true),
 	COMMUNITY_JOIN_APPROVED(true, true),
 	// Fase 12 · Logros
-	ACHIEVEMENT_UNLOCKED(false, true);
+	ACHIEVEMENT_UNLOCKED(false, true),
+	// Fase 14 · Premium (lo que afecta a lo que paga el usuario va también por email)
+	PREMIUM_STARTED(true, true), PREMIUM_TRIAL_ENDING(true, true), PREMIUM_PAYMENT_FAILED(true, true),
+	PREMIUM_ENDED(true, true);
 
 	final boolean emailDefault;
 

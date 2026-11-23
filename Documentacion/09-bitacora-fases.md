@@ -25,6 +25,12 @@ Plantilla:
 - **Tests**: backend 65/65 (nuevo `BillingFlowTests` con un Stripe falso: planes públicos, estado sin suscripción, portal sin cliente, validación y formulario de Checkout —precio, prueba, email, usuario, IVA—, firma inválida y caducada, evento repetido, Premium en prueba con sus ventajas e insignia, estadísticas avanzadas solo para el dueño, doble alta rechazada, portal, cancelación al final del periodo, baja que devuelve al gratuito sin repetir la prueba y con el cliente guardado, e historial de suscripciones); `ModularityTests` sin ciclos; frontend 8/8.
 - **Verificado en el navegador** con un Stripe falso local y un webhook firmado: página Premium (anual con −17 %, aviso de fundador), «Probar 14 días gratis» → vuelta con «Estamos activando tu suscripción…» → «¡Bienvenido a Premium!» y «En periodo de prueba hasta…»; insignia en `/u/admin`; estadísticas avanzadas solo en las propias; Premium en móvil (375 px) sin desbordes. Después se devolvió la cuenta local al plan gratuito.
 
+**Cierre de pendientes (2026-11-23, misma rama):**
+- **Avisos propios de Premium**: `BillingEvents` (`PremiumStarted`, `PremiumTrialEnding`, `PremiumPaymentFailed`, `PremiumEnded`) publicados por Billing al cambiar el estado (y con `customer.subscription.trial_will_end`); Notification los convierte en avisos `PREMIUM_*` (bandeja, email y push; textos en `V23`, marcador `{date}` con la fecha en el idioma del usuario) que enlazan a Ajustes › Suscripción.
+- **Administración** (`/admin/billing`): tabla feature × plan editable (`PUT /admin/plans/{code}/features/{key}`, permiso nuevo `admin.billing.write`), catálogo de features y listado de suscripciones con recuento por estado (`GET /admin/subscriptions`).
+- **Tests**: `BillingFlowTests` añade fin de prueba y cobro fallido (Premium se mantiene en `past_due`), los cuatro avisos sin repetir el de alta, permisos y validación de la edición de planes (con el límite restaurado al terminar) y el listado de suscripciones; backend 65/65, frontend 8/8.
+- **Verificado en el navegador** con el Stripe falso: aviso «¡Bienvenido a Premium!» en la bandeja con enlace a la suscripción; `/admin/billing` con FREE, PREMIUM y PREMIUM_PLUS (inactivo, al final), límite de dashboards cambiado de 3 a 4 y vuelta a 3; suscripción «En prueba» en el listado. Después se devolvió la cuenta local al plan gratuito.
+
 **Cambios de diseño decididos:** ADR-051 y ADR-052.
 
 **Desviaciones respecto al plan:**
@@ -34,8 +40,7 @@ Plantilla:
 
 **Deuda / pendiente para siguientes fases:**
 - Crear en Stripe (modo test y después real) el producto, los dos precios, el endpoint de webhook y la configuración del Customer Portal; probar el flujo real con tarjetas de prueba (ver guía de despliegue).
-- Avisos propios (bienvenida a Premium, fin de prueba, pago fallido); ahora solo los emails de Stripe.
-- Administración de planes y límites desde la web (hoy por migración o SQL) y vista de suscripciones en `/admin`.
+- Precios editables desde la web (hoy van con los precios de Stripe y una migración).
 - Aún no hay nada marcado con `early_access`.
 
 ---

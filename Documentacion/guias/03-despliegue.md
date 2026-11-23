@@ -33,7 +33,7 @@ Estos pasos crean cuentas y recursos de pago: los hace la persona responsable de
    - Crear el producto «HobbyCenter Premium» con dos precios recurrentes: 4,99 € al mes y 49,99 € al año, **IVA incluido** (*tax behavior: inclusive*). Anotar los ids `price_…` en `STRIPE_PRICE_MONTHLY` / `STRIPE_PRICE_YEARLY`.
    - Activar **Stripe Tax** (registro de IVA en España y ventanilla única de la UE si se vende a otros países).
    - Configurar el **Customer Portal**: permitir cambiar el método de pago, cambiar entre los dos precios, ver facturas y cancelar al final del periodo.
-   - Crear el **webhook** a `https://<SITE_ADDRESS>/api/v1/webhooks/billing` con los eventos `checkout.session.completed` y `customer.subscription.created`, `.updated`, `.deleted`, `.paused` y `.resumed`; anotar el secreto `whsec_…` en `STRIPE_WEBHOOK_SECRET`.
+   - Crear el **webhook** a `https://<SITE_ADDRESS>/api/v1/webhooks/billing` con los eventos `checkout.session.completed` y `customer.subscription.created`, `.updated`, `.deleted`, `.paused`, `.resumed` y `.trial_will_end`; anotar el secreto `whsec_…` en `STRIPE_WEBHOOK_SECRET`.
    - La clave secreta (`sk_test_…`, y en producción `sk_live_…` o una *restricted key*) va en `STRIPE_SECRET_KEY`. Sin ella, Premium aparece como no disponible.
    - Probar con la tarjeta `4242 4242 4242 4242`. En local se puede usar la CLI: `stripe listen --forward-to localhost:8080/api/v1/webhooks/billing`.
 8. **IGDB**: registrar una aplicación en [dev.twitch.tv](https://dev.twitch.tv/console) (tipo *Confidential*) y anotar el *Client ID* y el *Client Secret*. Se introducen después en `/admin/integrations`, no en el `.env`.

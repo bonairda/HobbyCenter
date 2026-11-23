@@ -292,7 +292,11 @@
         "COMMUNITY_MENTION": "Mentions in communities",
         "COMMUNITY_JOIN_REQUEST": "Requests to join your communities",
         "COMMUNITY_JOIN_APPROVED": "Approved requests",
-        "ACHIEVEMENT_UNLOCKED": "Achievements unlocked"
+        "ACHIEVEMENT_UNLOCKED": "Achievements unlocked",
+        "PREMIUM_STARTED": "Premium started",
+        "PREMIUM_TRIAL_ENDING": "Premium trial ending",
+        "PREMIUM_PAYMENT_FAILED": "Failed Premium payments",
+        "PREMIUM_ENDED": "Premium subscription ended"
       },
       "tableCaption": "Alerts by type and channel",
       "channel": {
@@ -660,6 +664,28 @@
         "REVIEWS": "Reviews written",
         "COMMUNITY_POSTS": "Community posts"
       }
+    },
+    "billing": {
+      "title": "Plans & subscriptions",
+      "plans": "Plans",
+      "subscriptions": "Subscriptions",
+      "plansLead": "What each plan gives. Changes apply immediately to all its users. An empty limit means unlimited. Prices are changed in Stripe (and with a migration), not here.",
+      "plansReadOnly": "What each plan gives (read only: you need the admin.billing.write permission to edit).",
+      "feature": "Feature",
+      "inactive": "inactive",
+      "free": "Free",
+      "unlimited": "unlimited",
+      "limitFor": "{{feature}} limit in {{plan}}",
+      "invalidLimit": "The limit must be a whole number of 0 or more.",
+      "status": "Status",
+      "all": "All",
+      "user": "User",
+      "interval": "Billing",
+      "periodEnd": "Period end",
+      "updated": "Updated",
+      "cancelsAtEnd": "Cancels at period end",
+      "deletedUser": "Deleted account",
+      "none": "No subscriptions."
     }
   },
   "profile": {
@@ -1138,7 +1164,11 @@
       "COMMUNITY_MENTION": "{{actor}} mentioned you in \"{{title}}\"",
       "COMMUNITY_JOIN_REQUEST": "{{actor}} wants to join {{community}}",
       "COMMUNITY_JOIN_APPROVED": "You are now a member of {{community}}",
-      "ACHIEVEMENT_UNLOCKED": "Achievement unlocked: {{achievement}}"
+      "ACHIEVEMENT_UNLOCKED": "Achievement unlocked: {{achievement}}",
+      "PREMIUM_STARTED": "Welcome to Premium!",
+      "PREMIUM_TRIAL_ENDING": "Your Premium trial ends on {{date}}",
+      "PREMIUM_PAYMENT_FAILED": "We could not charge Premium: check your payment method",
+      "PREMIUM_ENDED": "Your Premium subscription has ended"
     }
   },
   "unsubscribe": {
@@ -1370,6 +1400,16 @@
       "canceled": "Cancelled",
       "unpaid": "Unpaid",
       "incomplete": "Incomplete payment",
+      "incomplete_expired": "Expired",
+      "paused": "Paused"
+    },
+    "statusName": {
+      "trialing": "Trial",
+      "active": "Active",
+      "past_due": "Payment due",
+      "canceled": "Cancelled",
+      "unpaid": "Unpaid",
+      "incomplete": "Incomplete",
       "incomplete_expired": "Expired",
       "paused": "Paused"
     }

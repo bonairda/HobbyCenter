@@ -292,7 +292,11 @@
         "COMMUNITY_MENTION": "Menciones en comunidades",
         "COMMUNITY_JOIN_REQUEST": "Solicitudes para entrar en tus comunidades",
         "COMMUNITY_JOIN_APPROVED": "Solicitudes aprobadas",
-        "ACHIEVEMENT_UNLOCKED": "Logros desbloqueados"
+        "ACHIEVEMENT_UNLOCKED": "Logros desbloqueados",
+        "PREMIUM_STARTED": "Alta en Premium",
+        "PREMIUM_TRIAL_ENDING": "Fin de la prueba de Premium",
+        "PREMIUM_PAYMENT_FAILED": "Cobros fallidos de Premium",
+        "PREMIUM_ENDED": "Fin de la suscripción Premium"
       },
       "tableCaption": "Avisos por tipo y canal",
       "channel": {
@@ -660,6 +664,28 @@
         "REVIEWS": "Reseñas escritas",
         "COMMUNITY_POSTS": "Mensajes en comunidades"
       }
+    },
+    "billing": {
+      "title": "Planes y suscripciones",
+      "plans": "Planes",
+      "subscriptions": "Suscripciones",
+      "plansLead": "Lo que da cada plan. Los cambios se aplican al momento a todos sus usuarios. Un límite vacío es «sin límite». Los precios se cambian en Stripe (y con una migración), no aquí.",
+      "plansReadOnly": "Lo que da cada plan (solo lectura: necesitas el permiso admin.billing.write para editar).",
+      "feature": "Feature",
+      "inactive": "inactivo",
+      "free": "Gratis",
+      "unlimited": "sin límite",
+      "limitFor": "Límite de {{feature}} en {{plan}}",
+      "invalidLimit": "El límite debe ser un número entero mayor o igual que 0.",
+      "status": "Estado",
+      "all": "Todas",
+      "user": "Usuario",
+      "interval": "Periodo",
+      "periodEnd": "Fin del periodo",
+      "updated": "Actualizada",
+      "cancelsAtEnd": "Se cancela al final del periodo",
+      "deletedUser": "Cuenta borrada",
+      "none": "No hay suscripciones."
     }
   },
   "profile": {
@@ -1138,7 +1164,11 @@
       "COMMUNITY_MENTION": "{{actor}} te mencionó en «{{title}}»",
       "COMMUNITY_JOIN_REQUEST": "{{actor}} quiere unirse a {{community}}",
       "COMMUNITY_JOIN_APPROVED": "Ya eres miembro de {{community}}",
-      "ACHIEVEMENT_UNLOCKED": "Logro desbloqueado: {{achievement}}"
+      "ACHIEVEMENT_UNLOCKED": "Logro desbloqueado: {{achievement}}",
+      "PREMIUM_STARTED": "¡Bienvenido a Premium!",
+      "PREMIUM_TRIAL_ENDING": "Tu prueba de Premium termina el {{date}}",
+      "PREMIUM_PAYMENT_FAILED": "No hemos podido cobrar Premium: revisa tu método de pago",
+      "PREMIUM_ENDED": "Tu suscripción Premium ha terminado"
     }
   },
   "unsubscribe": {
@@ -1366,6 +1396,16 @@
       "year": "anual"
     },
     "status": {
+      "past_due": "Pago pendiente",
+      "canceled": "Cancelada",
+      "unpaid": "Impagada",
+      "incomplete": "Pago incompleto",
+      "incomplete_expired": "Caducada",
+      "paused": "En pausa"
+    },
+    "statusName": {
+      "trialing": "En prueba",
+      "active": "Activa",
       "past_due": "Pago pendiente",
       "canceled": "Cancelada",
       "unpaid": "Impagada",

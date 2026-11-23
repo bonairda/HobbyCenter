@@ -364,6 +364,8 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - **Entitlements** expone `changePlan`: cierra la suscripción activa (`CANCELLED` si era la gratuita, `EXPIRED` si era de pago) y abre la nueva, con los ids de Stripe y el fin del periodo; siempre hay una sola activa. Billing nunca toca sus tablas.
 - Configuración por variables de entorno (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_YEARLY`); sin clave, los pagos aparecen como no disponibles y nada más cambia.
 **Alternativas descartadas:** SDK de Stripe (una dependencia grande para cuatro llamadas); Stripe Elements con formulario propio (más PCI y más pantallas); activar Premium al volver de Checkout sin esperar al webhook (se podría falsificar la vuelta).
+- **Avisos propios** (Notification escucha los eventos de `BillingEvents`): `PREMIUM_STARTED` (alta o vuelta a Premium), `PREMIUM_TRIAL_ENDING` (evento `customer.subscription.trial_will_end`, unos 3 días antes), `PREMIUM_PAYMENT_FAILED` (paso a `past_due`) y `PREMIUM_ENDED` (vuelta al gratuito); bandeja, email y push por defecto, textos editables y enlace a Ajustes › Suscripción.
+- **Administración** (`/admin/billing`): editar qué da cada plan (features y límites, permiso `admin.billing.write`; efecto inmediato, [ADR-022](#adr-022)) y ver las suscripciones con su estado (`admin.billing.read`). Los precios no se editan en la web: van con los precios de Stripe.
 **Consecuencias:** la web, al volver de Checkout, espera unos segundos a que llegue el webhook. El portal debe configurarse en el panel de Stripe (cancelación al final del periodo, cambio mensual/anual). Pruebas locales con un Stripe falso o con la CLI de Stripe (`stripe listen --forward-to`).
 
 ---

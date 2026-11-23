@@ -3,11 +3,13 @@ package com.hobbycenter.billing.internal;
 import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -48,6 +50,14 @@ class BillingController {
 	@PostMapping("/me/subscription/portal")
 	RedirectView openBillingPortal() {
 		return new RedirectView(service.portal(CurrentUser.id()));
+	}
+
+	/** Suscripciones de Stripe (más recientes primero), con recuento por estado. */
+	@GetMapping("/admin/subscriptions")
+	@PreAuthorize("hasAuthority('admin.billing.read')")
+	BillingService.AdminSubscriptionsView listSubscriptions(@RequestParam(required = false) String status,
+			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
+		return service.adminList(status, page, size);
 	}
 
 	@PostMapping("/webhooks/billing")

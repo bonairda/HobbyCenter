@@ -68,6 +68,7 @@ Implementado en `V22__premium_billing.sql` ([ADR-052](08-registro-decisiones.md#
 **billing_customers** [F14] — `user_id` PK, `stripe_customer_id` único, `trial_used` (ya disfrutó la prueba gratuita), `created_at`, `updated_at`.
 **billing_subscriptions** [F14] — `id` (id de la suscripción en Stripe) PK, `user_id`, `stripe_customer_id`, `status` (el de Stripe: `trialing, active, past_due, canceled, unpaid…`), `billing_interval` (`month, year`), `current_period_end`, `cancel_at_period_end`, `trial_end`, `created_at`, `updated_at`. Índice (`user_id`, `updated_at desc`).
 **billing_events** [F14] — `id` (id del evento de Stripe) PK, `type`, `received_at`. Evita procesar dos veces el mismo webhook.
+> `V23__premium_notifications_admin.sql`: textos de los avisos `PREMIUM_STARTED`, `PREMIUM_TRIAL_ENDING` (marcador `{date}`), `PREMIUM_PAYMENT_FAILED` y `PREMIUM_ENDED`; permiso `admin.billing.write` (ADMIN, SUPER_ADMIN); menú ADMIN «Planes y suscripciones».
 
 ## Configuration <a id="configuration"></a>
 

@@ -110,6 +110,61 @@ class EntitlementsController {
 		return tools.jackson.databind.json.JsonMapper.builder().build().readValue(json, java.util.Map.class);
 	}
 
+	/**
+	 * @param enabled el plan da la feature
+	 * @param limit solo features LIMIT; null = sin límite
+	 */
+	record PlanFeatureRequest(boolean enabled, @PositiveOrZero Long limit) {
+	}
+
+	/**
+	 * Cambia lo que da un plan para una feature (efecto inmediato para todos sus usuarios,
+	 * ADR-022). Los precios no se editan aquí: van con los precios de Stripe (ADR-052).
+	 */
+	@org.springframework.web.bind.annotation.PutMapping("/admin/plans/{code}/features/{key}")
+	@PreAuthorize("hasAuthority('admin.billing.write')")
+	PlanView updatePlanFeature(@PathVariable String code, @PathVariable String key,
+			@Valid @RequestBody PlanFeatureRequest request) {
+		UUID planId = jdbc.sql("SELECT id FROM plans WHERE code = :code")
+			.param("code", code)
+			.query(UUID.class)
+			.optional()
+			.orElseThrow(() -> com.hobbycenter.shared.web.ApiException.notFound("Plan"));
+		record Feature(UUID id, String type) {
+		}
+		Feature feature = jdbc.sql("SELECT id, type FROM features WHERE key = :key")
+			.param("key", key)
+			.query((rs, n) -> new Feature(rs.getObject("id", UUID.class), rs.getString("type")))
+			.optional()
+			.orElseThrow(() -> com.hobbycenter.shared.web.ApiException.notFound("Feature"));
+		if ("BOOLEAN".equals(feature.type()) && request.limit() != null) {
+			throw com.hobbycenter.shared.web.ApiException.badRequest("validation", "limit: only for LIMIT features");
+		}
+		jdbc.sql("""
+				INSERT INTO plan_features (plan_id, feature_id, enabled, limit_value) VALUES (:p, :f, :enabled, :limit)
+				ON CONFLICT (plan_id, feature_id) DO UPDATE SET enabled = :enabled, limit_value = :limit
+				""")
+			.param("p", planId)
+			.param("f", feature.id())
+			.param("enabled", request.enabled())
+			.param("limit", request.enabled() ? request.limit() : null)
+			.update();
+		return listPlans().stream().filter(p -> p.code().equals(code)).findFirst().orElseThrow();
+	}
+
+	record FeatureView(@Schema(requiredMode = REQUIRED) String key, @Schema(requiredMode = REQUIRED) String type,
+			String description) {
+	}
+
+	/** Catálogo de features (para añadir a un plan las que aún no da). */
+	@GetMapping("/admin/features")
+	@PreAuthorize("hasAuthority('admin.billing.read')")
+	List<FeatureView> listFeatures() {
+		return jdbc.sql("SELECT key, type, description FROM features ORDER BY key")
+			.query((rs, n) -> new FeatureView(rs.getString(1), rs.getString(2), rs.getString(3)))
+			.list();
+	}
+
 	@GetMapping("/admin/plans")
 	@PreAuthorize("hasAuthority('admin.billing.read')")
 	List<PlanView> listPlans() {

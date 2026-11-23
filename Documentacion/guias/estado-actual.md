@@ -53,7 +53,7 @@ Ninguna (P6b quedó resuelta en la Fase 14, [ADR-051](../08-registro-decisiones.
 - Integration: Rebrickable y TMDB sin probar con claves reales (AniList, Scryfall, Open Library, Pokémon TCG y YGOPRODeck sí); TCG con integración solo para Magic, Pokémon y Yu-Gi-Oh!; descripciones en un solo idioma; plataformas y clasificaciones por edad no se importan de IGDB; el workflow solo despliega staging (producción a mano o en un workflow futuro).
 - Social: streams SSE de notificaciones en memoria (una sola instancia del backend); filtro de privacidad del feed en memoria.
 - Community: búsqueda con `LIKE` (sin índice de texto completo).
-- Billing: sin probar contra Stripe real (solo un Stripe falso); sin avisos propios de Premium (bienvenida, fin de prueba, pago fallido); planes y límites solo por migración; nada usa aún `early_access`.
+- Billing: sin probar contra Stripe real (solo un Stripe falso); precios solo en Stripe y por migración; nada usa aún `early_access`.
 - Engagement: catálogo sin orden por nota; logros con 5 métricas (los nuevos llegan a cada usuario con su siguiente evento o al consultarlos); sin votos ni respuestas en reseñas; estadísticas por mes según el alta de la entrada.
 - News: solo RSS/Atom (sin fuentes `API`); relación con items solo automática y por el título; sin filtro por idioma; programador en memoria y sin peticiones condicionales; la comprobación de direcciones privadas no cubre cambios de DNS entre comprobación y conexión.
 - Notification / OAuth: sin probar contra Google ni servicios push reales (solo servidores falsos en los tests); push solo con service worker (producción); resumen por email pensado para una instancia.

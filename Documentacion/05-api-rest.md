@@ -262,6 +262,9 @@ Reportes: `targetType: REVIEW` (no las propias), con `targetPath` a la ficha del
 | GET | `/me/subscription` | 🔐 | `plan`, `billingEnabled`, `status` de Stripe, `interval`, `currentPeriodEnd`, `cancelAtPeriodEnd`, `trialEnd`, `trialAvailable`, `trialDays`, `promotionUntil` (fin de una promoción con ventajas Premium) y `canManage` |
 | POST | `/me/subscription/checkout` | 🔐 | `{interval: month\|year}` → `{url}` de Stripe Checkout (400 `validation`; 409 `already-subscribed`; 503 `billing-unavailable` sin Stripe configurado; 502 si Stripe falla) |
 | POST | `/me/subscription/portal` | 🔐 | `{url}` del Customer Portal (404 si nunca se suscribió) |
+| GET | `/admin/subscriptions?status=&page=&size=` | 🛡️ `admin.billing.read` | Suscripciones de Stripe (más recientes primero) con usuario, email, estado, periodo, fin, cancelación al final y prueba; `counts` por estado |
+| GET | `/admin/features` | 🛡️ `admin.billing.read` | Catálogo de features (clave, tipo, descripción) |
+| PUT | `/admin/plans/{code}/features/{key}` | 🛡️ `admin.billing.write` | `{enabled, limit?}` → plan actualizado; `limit` solo en features LIMIT (null = sin límite; 400 si es BOOLEAN); 404 plan o feature desconocidos |
 | POST | `/webhooks/billing` | firma | Eventos de Stripe con cabecera `Stripe-Signature` (400 `invalid-signature`); 204 también para eventos repetidos o no tratados |
 
 `GET /users/{username}` devuelve también `supporter` (insignia) y `GET /users/{username}/stats` las estadísticas avanzadas (`advanced`, solo al dueño con `stats.advanced`) y `advancedLocked`.
