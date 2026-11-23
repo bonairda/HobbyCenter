@@ -3,7 +3,8 @@
  * hobbies que sigue y listas personalizadas (ver Documentacion/03-dominios-ddd.md#collection).
  * Depende de Content, Configuration, Identity y Entitlements. API pública: eventos de
  * {@link com.hobbycenter.collection.CollectionEvents}, {@link com.hobbycenter.collection.ListCatalog}
- * y {@link com.hobbycenter.collection.CollectionInsights} (datos de widgets).
+ * {@link com.hobbycenter.collection.CollectionInsights} (datos de widgets) y
+ * {@link com.hobbycenter.collection.CollectionTransfers} (traspasos del mercado).
  */
 @ApplicationModule(displayName = "Collection")
 package com.hobbycenter.collection;

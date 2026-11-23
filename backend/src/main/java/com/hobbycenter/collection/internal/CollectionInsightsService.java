@@ -221,6 +221,25 @@ class CollectionInsightsService implements CollectionInsights {
 				publicView ? Map.of() : spentPerMonth);
 	}
 
+	@Override
+	public Map<UUID, Owned> owned(UUID userId, java.util.Collection<UUID> itemIds) {
+		if (itemIds.isEmpty()) {
+			return Map.of();
+		}
+		Map<UUID, Owned> out = new LinkedHashMap<>();
+		jdbc.sql("""
+				SELECT id, item_id, hobby_id, quantity, condition FROM user_items
+				WHERE user_id = :u AND item_id IN (:items) AND in_collection AND deleted_at IS NULL
+				""")
+			.param("u", userId)
+			.param("items", itemIds)
+			.query((rs, n) -> new Owned(rs.getObject("id", UUID.class), rs.getObject("item_id", UUID.class),
+					rs.getObject("hobby_id", UUID.class), rs.getInt("quantity"), rs.getString("condition")))
+			.list()
+			.forEach(o -> out.put(o.itemId(), o));
+		return out;
+	}
+
 	/** Código de estado de seguimiento «terminado» (común a los hobbies con seguimiento). */
 	private static final String COMPLETED = "COMPLETED";
 

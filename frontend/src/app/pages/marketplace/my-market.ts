@@ -1,0 +1,187 @@
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTabsModule } from '@angular/material/tabs';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { Api } from '../../api/api';
+import { listMyListings, listMyOffers, listMyTransactions } from '../../api/functions';
+import { ListingSummaryView } from '../../api/models/listing-summary-view';
+import { OfferView } from '../../api/models/offer-view';
+import { TransactionView } from '../../api/models/transaction-view';
+import { LanguageService } from '../../core/i18n/language.service';
+import { money } from './market-utils';
+
+/** Mis compras y ventas (/marketplace/me): mis anuncios, ofertas y transacciones. */
+@Component({
+  selector: 'hc-my-market',
+  imports: [DatePipe, RouterLink, MatButtonModule, MatIconModule, MatTabsModule, TranslocoDirective],
+  template: `
+    <ng-container *transloco="let t">
+      <header class="head">
+        <h1 class="page-title">{{ t('market.mine') }}</h1>
+        <a mat-stroked-button routerLink="/marketplace"><mat-icon>storefront</mat-icon>{{ t('market.title') }}</a>
+      </header>
+      <p class="muted">{{ t('market.sellHint') }}</p>
+      <mat-tab-group animationDuration="0ms">
+        <mat-tab [label]="t('market.tabs.transactions') + ' (' + transactions().length + ')'">
+          <ul class="list">
+            @for (x of transactions(); track x.id) {
+              <li>
+                <a [routerLink]="['/marketplace/transactions', x.id]">
+                  @if (x.item.coverUrl) {
+                    <img [src]="x.item.coverUrl" alt="" />
+                  }
+                  <div>
+                    <strong>{{ x.item.title }}</strong>
+                    <span class="muted small">
+                      {{ t('market.roles.' + x.role) }} · {{ x.role === 'SELLER' ? '@' + x.buyer.username : '@' + x.seller.username }}
+                      @if (x.amountCents !== null && x.amountCents !== undefined) {
+                        · {{ price(x.amountCents, x.currency) }}
+                      }
+                    </span>
+                  </div>
+                  <span class="tag" [class.ok]="x.status === 'COMPLETED'" [class.bad]="x.status === 'DISPUTED'">{{ t('market.txStatus.' + x.status) }}</span>
+                </a>
+              </li>
+            } @empty {
+              <p class="muted">{{ t('market.noTransactions') }}</p>
+            }
+          </ul>
+        </mat-tab>
+        <mat-tab [label]="t('market.tabs.offers') + ' (' + pendingOffers() + ')'">
+          <ul class="list">
+            @for (o of offers(); track o.id) {
+              <li>
+                <a [routerLink]="o.transactionId ? ['/marketplace/transactions', o.transactionId] : ['/marketplace', o.listingId]">
+                  @if (o.item.coverUrl) {
+                    <img [src]="o.item.coverUrl" alt="" />
+                  }
+                  <div>
+                    <strong>{{ o.item.title }}</strong>
+                    <span class="muted small">
+                      {{ t(o.parentOfferId ? 'market.counterBy' : 'market.offerBy', { username: o.author.username }) }}
+                      @if (o.amountCents !== null && o.amountCents !== undefined) {
+                        · {{ price(o.amountCents, o.currency) }}
+                      }
+                      @if (o.offeredItems.length) {
+                        · {{ t('market.plusItems', { count: o.offeredItems.length }) }}
+                      }
+                      · {{ o.createdAt | date: 'short' : undefined : language.current() }}
+                    </span>
+                  </div>
+                  <span class="tag" [class.ok]="o.canRespond">{{ o.canRespond ? t('market.yourTurn') : t('market.offerStatus.' + o.status) }}</span>
+                </a>
+              </li>
+            } @empty {
+              <p class="muted">{{ t('market.noOffers') }}</p>
+            }
+          </ul>
+        </mat-tab>
+        <mat-tab [label]="t('market.tabs.listings') + ' (' + listings().length + ')'">
+          <ul class="list">
+            @for (l of listings(); track l.id) {
+              <li>
+                <a [routerLink]="['/marketplace', l.id]">
+                  @if (l.photoUrl) {
+                    <img [src]="l.photoUrl" alt="" />
+                  }
+                  <div>
+                    <strong>{{ l.item.title }}</strong>
+                    <span class="muted small">
+                      {{ t('market.types.' + l.type) }}
+                      @if (l.priceCents !== null && l.priceCents !== undefined) {
+                        · {{ price(l.priceCents, l.currency) }}
+                      }
+                    </span>
+                  </div>
+                  <span class="tag" [class.ok]="l.status === 'ACTIVE'">{{ t('market.status.' + l.status) }}</span>
+                </a>
+              </li>
+            } @empty {
+              <p class="muted">{{ t('market.noListings') }}</p>
+            }
+          </ul>
+        </mat-tab>
+      </mat-tab-group>
+    </ng-container>
+  `,
+  styles: `
+    .head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .muted {
+      color: var(--mat-sys-on-surface-variant);
+    }
+    .small {
+      font: var(--mat-sys-body-small);
+    }
+    .list {
+      list-style: none;
+      padding: 0;
+      max-width: 860px;
+      a {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--mat-sys-outline-variant);
+        color: inherit;
+        text-decoration: none;
+      }
+      img {
+        width: 48px;
+        height: 48px;
+        object-fit: cover;
+        border-radius: 8px;
+      }
+      div {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+    }
+    .tag {
+      padding: 2px 8px;
+      border-radius: 8px;
+      background: var(--mat-sys-surface-container-high);
+      font: var(--mat-sys-label-medium);
+      white-space: nowrap;
+    }
+    .tag.ok {
+      background: var(--mat-sys-primary-container);
+      color: var(--mat-sys-on-primary-container);
+    }
+    .tag.bad {
+      background: var(--mat-sys-error-container);
+      color: var(--mat-sys-on-error-container);
+    }
+  `,
+})
+export class MyMarket implements OnInit {
+  private readonly api = inject(Api);
+  protected readonly language = inject(LanguageService);
+  protected readonly listings = signal<ListingSummaryView[]>([]);
+  protected readonly offers = signal<OfferView[]>([]);
+  protected readonly transactions = signal<TransactionView[]>([]);
+  protected readonly pendingOffers = signal(0);
+
+  ngOnInit(): void {
+    this.api.invoke(listMyTransactions).then((t) => this.transactions.set(t));
+    this.api.invoke(listMyOffers).then((o) => {
+      this.offers.set(o);
+      this.pendingOffers.set(o.filter((x) => x.status === 'PENDING').length);
+    });
+    this.api.invoke(listMyListings).then((l) => this.listings.set(l));
+  }
+
+  protected price(cents: number, currency: string): string {
+    return money(cents, currency, this.language.current());
+  }
+}

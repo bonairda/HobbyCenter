@@ -14,6 +14,7 @@ import { ListDetailView } from '../../api/models/list-detail-view';
 import { LanguageService } from '../../core/i18n/language.service';
 import { problemKey } from '../../core/errors/problem';
 import { ReportButton } from '../../shared/report-button';
+import { Dialogs } from '../../shared/dialogs';
 
 /** Lista (/lists/:id): pública para todos; su dueño la edita, reordena y vacía. */
 @Component({
@@ -204,6 +205,7 @@ export class ListDetail {
   private readonly snack = inject(MatSnackBar);
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
+  private readonly dialogs = inject(Dialogs);
 
   readonly id = input.required<string>();
   protected readonly list = signal<ListDetailView | null>(null);
@@ -260,8 +262,8 @@ export class ListDetail {
       .catch((e) => this.error(e));
   }
 
-  protected remove(): void {
-    if (!confirm(this.transloco.translate('lists.deleteConfirm'))) return;
+  protected async remove(): Promise<void> {
+    if (!(await this.dialogs.confirm(this.transloco.translate('lists.deleteConfirm'), { danger: true }))) return;
     this.api
       .invoke(deleteList, { id: this.id() })
       .then(() => this.router.navigate(['/lists']))

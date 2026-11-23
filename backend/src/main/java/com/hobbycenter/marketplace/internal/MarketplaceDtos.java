@@ -1,0 +1,135 @@
+package com.hobbycenter.marketplace.internal;
+
+import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+
+/** Vistas y peticiones del mercado (ADR-053). */
+final class MarketplaceDtos {
+
+	private MarketplaceDtos() {
+	}
+
+	/**
+	 * Usuario del mercado con su reputación.
+	 * @param rating media de valoraciones recibidas (1-5, un decimal); null sin valoraciones
+	 */
+	record TraderView(@Schema(requiredMode = REQUIRED) String username, String displayName, String avatarUrl,
+			Double rating, @Schema(requiredMode = REQUIRED) long ratingCount) {
+	}
+
+	record MarketItemView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String title,
+			@Schema(requiredMode = REQUIRED) String hobby, String coverUrl) {
+	}
+
+	/** Anuncio en listados. */
+	record ListingSummaryView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) MarketItemView item,
+			@Schema(requiredMode = REQUIRED) String type, Long priceCents, @Schema(requiredMode = REQUIRED) String currency,
+			String condition, String location, String photoUrl, @Schema(requiredMode = REQUIRED) String status,
+			@Schema(requiredMode = REQUIRED) TraderView seller, @Schema(requiredMode = REQUIRED) Instant createdAt) {
+	}
+
+	/**
+	 * Anuncio completo.
+	 * @param mine es de quien lo mira
+	 * @param pendingOffers ofertas pendientes de responder (solo para el vendedor)
+	 * @param canOffer quien mira puede hacer una oferta
+	 */
+	record ListingView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) MarketItemView item,
+			@Schema(requiredMode = REQUIRED) String type, Long priceCents, @Schema(requiredMode = REQUIRED) String currency,
+			String condition, String description, @Schema(requiredMode = REQUIRED) int quantity,
+			@Schema(requiredMode = REQUIRED) List<String> shipping, String location,
+			@Schema(requiredMode = REQUIRED) List<String> photoUrls, @Schema(requiredMode = REQUIRED) List<UUID> photoFileIds,
+			@Schema(requiredMode = REQUIRED) String status, @Schema(requiredMode = REQUIRED) TraderView seller,
+			@Schema(requiredMode = REQUIRED) Instant createdAt, @Schema(requiredMode = REQUIRED) Instant expiresAt,
+			@Schema(requiredMode = REQUIRED) boolean mine, @Schema(requiredMode = REQUIRED) int pendingOffers,
+			@Schema(requiredMode = REQUIRED) boolean canOffer) {
+	}
+
+	/**
+	 * @param type SALE, TRADE o SALE_OR_TRADE
+	 * @param priceCents obligatorio salvo en TRADE
+	 * @param shipping IN_PERSON y/o SHIPPING
+	 * @param photoFileIds hasta 6 fotos subidas con propósito LISTING_PHOTO
+	 */
+	/** Filtros de {@code GET /marketplace/listings} (no es un DTO de la API). */
+	record BrowseFilter(String hobby, UUID item, String type, String q, String seller, Long minPrice, Long maxPrice,
+			String condition, String location, String shipping, String sort) {
+	}
+
+	record ListingRequest(UUID itemId, String type, Long priceCents, String currency, String condition,
+			String description, Integer quantity, List<String> shipping, String location, List<UUID> photoFileIds) {
+	}
+
+	/**
+	 * Oferta o contraoferta.
+	 * @param buyer comprador de la negociación
+	 * @param author quien la hizo (el vendedor en una contraoferta)
+	 * @param canRespond quien mira puede aceptarla, rechazarla o contraofertar
+	 * @param canWithdraw quien mira puede retirarla
+	 * @param transactionId transacción creada al aceptarla
+	 */
+	record OfferView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) UUID listingId,
+			@Schema(requiredMode = REQUIRED) MarketItemView item, @Schema(requiredMode = REQUIRED) TraderView buyer,
+			@Schema(requiredMode = REQUIRED) TraderView author, Long amountCents,
+			@Schema(requiredMode = REQUIRED) String currency,
+			@Schema(requiredMode = REQUIRED) List<MarketItemView> offeredItems, String message,
+			@Schema(requiredMode = REQUIRED) String status, UUID parentOfferId,
+			@Schema(requiredMode = REQUIRED) Instant createdAt, @Schema(requiredMode = REQUIRED) boolean canRespond,
+			@Schema(requiredMode = REQUIRED) boolean canWithdraw, UUID transactionId) {
+	}
+
+	/** @param offeredItemIds items de la colección del comprador para intercambio */
+	record OfferRequest(Long amountCents, List<UUID> offeredItemIds, String message) {
+	}
+
+	record CounterRequest(Long amountCents, String message) {
+	}
+
+	/**
+	 * Transacción (el acuerdo entre las partes; el pago lo hacen fuera de la plataforma).
+	 * @param role SELLER o BUYER según quien mira
+	 */
+	record TransactionView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) UUID listingId,
+			@Schema(requiredMode = REQUIRED) MarketItemView item, @Schema(requiredMode = REQUIRED) TraderView seller,
+			@Schema(requiredMode = REQUIRED) TraderView buyer, Long amountCents,
+			@Schema(requiredMode = REQUIRED) String currency,
+			@Schema(requiredMode = REQUIRED) List<MarketItemView> offeredItems,
+			@Schema(requiredMode = REQUIRED) String status, @Schema(requiredMode = REQUIRED) String role,
+			@Schema(requiredMode = REQUIRED) Instant createdAt, Instant shippedAt, Instant completedAt,
+			Instant cancelledAt, Instant disputedAt, @Schema(requiredMode = REQUIRED) boolean canShip,
+			@Schema(requiredMode = REQUIRED) boolean canComplete, @Schema(requiredMode = REQUIRED) boolean canCancel,
+			@Schema(requiredMode = REQUIRED) boolean canDispute, @Schema(requiredMode = REQUIRED) boolean canReview,
+			FeedbackView myFeedback, FeedbackView theirFeedback,
+			@Schema(requiredMode = REQUIRED, description = "Unidades del anuncio") int quantity,
+			@Schema(requiredMode = REQUIRED, description = "Completada y sin traspasar aún a mi colección") boolean canUpdateCollection) {
+	}
+
+	record MessageView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) TraderView author,
+			@Schema(requiredMode = REQUIRED) String body, @Schema(requiredMode = REQUIRED) Instant createdAt,
+			@Schema(requiredMode = REQUIRED) boolean mine) {
+	}
+
+	record MessageRequest(String body) {
+	}
+
+	/** @param role papel de quien valora en la transacción: SELLER o BUYER */
+	record FeedbackView(@Schema(requiredMode = REQUIRED) TraderView from, @Schema(requiredMode = REQUIRED) int rating,
+			String comment, @Schema(requiredMode = REQUIRED) String role, @Schema(requiredMode = REQUIRED) Instant createdAt,
+			MarketItemView item) {
+	}
+
+	record FeedbackRequest(Integer rating, String comment) {
+	}
+
+	/** Reputación de un usuario y sus últimas valoraciones. */
+	record UserFeedbackView(@Schema(requiredMode = REQUIRED) TraderView user, @Schema(requiredMode = REQUIRED) long sales,
+			@Schema(requiredMode = REQUIRED) long purchases, @Schema(requiredMode = REQUIRED) List<FeedbackView> content,
+			@Schema(requiredMode = REQUIRED) int page, @Schema(requiredMode = REQUIRED) int totalPages) {
+	}
+
+}

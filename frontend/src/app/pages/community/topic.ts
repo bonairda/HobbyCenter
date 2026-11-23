@@ -20,6 +20,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
 import { ReportDialog } from '../../shared/report-button';
+import { Dialogs } from '../../shared/dialogs';
 
 /**
  * Un topic (/c/:slug/t/:topicId): posts paginados (abre en la última página), responder
@@ -273,6 +274,7 @@ export class TopicPage {
   private readonly dialog = inject(MatDialog);
   protected readonly auth = inject(AuthService);
   protected readonly language = inject(LanguageService);
+  private readonly dialogs = inject(Dialogs);
   readonly slug = input.required<string>();
   readonly topicId = input.required<string>();
 
@@ -344,8 +346,8 @@ export class TopicPage {
       .catch((e) => this.toast(e));
   }
 
-  protected removePost(p: CommunityPostView): void {
-    if (!confirm(this.i18n.translate('community.deletePostConfirm'))) return;
+  protected async removePost(p: CommunityPostView): Promise<void> {
+    if (!(await this.dialogs.confirm(this.i18n.translate('community.deletePostConfirm'), { danger: true }))) return;
     this.api
       .invoke(deletePost, { id: p.id })
       .then(() => this.go(this.topic()!.page))
@@ -370,13 +372,13 @@ export class TopicPage {
       .catch((e) => this.toast(e));
   }
 
-  protected rename(): void {
-    const title = prompt(this.i18n.translate('community.topicTitle'), this.topic()!.title);
-    if (title && title.trim()) this.patch({ title: title.trim() });
+  protected async rename(): Promise<void> {
+    const title = await this.dialogs.prompt({ label: this.i18n.translate('community.topicTitle'), value: this.topic()!.title, maxLength: 200, confirmKey: 'common.save' });
+    if (title) this.patch({ title });
   }
 
-  protected removeTopic(): void {
-    if (!confirm(this.i18n.translate('community.deleteTopicConfirm'))) return;
+  protected async removeTopic(): Promise<void> {
+    if (!(await this.dialogs.confirm(this.i18n.translate('community.deleteTopicConfirm'), { danger: true }))) return;
     this.api
       .invoke(deleteTopic, { id: this.topicId() })
       .then(() => this.router.navigate(['/c', this.slug(), 'f', this.topic()!.forum.id]))

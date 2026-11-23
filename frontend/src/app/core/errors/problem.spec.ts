@@ -1,5 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { problemCode, problemKey } from './problem';
+import { KNOWN_PROBLEMS, problemCode, problemKey } from './problem';
+import en from '../../../../public/i18n/en.json';
+import es from '../../../../public/i18n/es.json';
 
 describe('problemCode', () => {
   it('extracts the short code from a Problem Details type', () => {
@@ -20,5 +22,14 @@ describe('problemCode', () => {
   it('detects network and rate-limit errors without a body', () => {
     expect(problemCode(new HttpErrorResponse({ status: 0 }))).toBe('network');
     expect(problemCode(new HttpErrorResponse({ status: 429 }))).toBe('rate-limited');
+  });
+});
+
+describe('KNOWN_PROBLEMS', () => {
+  it('matches the error texts of every language', () => {
+    for (const texts of [es.errors, en.errors] as Record<string, string>[]) {
+      const translated = Object.keys(texts).filter((k) => k !== 'generic');
+      expect([...KNOWN_PROBLEMS].sort()).toEqual(translated.sort());
+    }
   });
 });

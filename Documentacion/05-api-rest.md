@@ -152,9 +152,9 @@ Otros errores: 400 `hobby-required`, `type-required`, `attribute-not-filterable`
 
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
-| POST | `/reports` | 🔐 | `{targetType: ITEM\|USER\|LIST\|ACTIVITY\|COMMENT\|POST\|REVIEW, targetId, reason, details?}`. 409 `already-reported` si ya hay uno abierto; 422 `cannot-report-self` |
+| POST | `/reports` | 🔐 | `{targetType: ITEM\|USER\|LIST\|ACTIVITY\|COMMENT\|POST\|REVIEW\|LISTING, targetId, reason, details?}`. 409 `already-reported` si ya hay uno abierto; 422 `cannot-report-self` |
 | GET | `/admin/reports?status=` | 🛡️ `moderation.report.manage` | Por defecto abiertos, los más antiguos primero; incluye etiqueta del objetivo (título, usuario, lista) y hobby del item |
-| POST | `/admin/reports/{id}/resolve` · `/dismiss` | 🛡️ `moderation.report.manage` | `{resolution?, removeContent?}`: al resolver, `removeContent` borra el objetivo si es `ACTIVITY`, `COMMENT`, `POST` o `REVIEW` (acción `HIDE` en el registro; 400 en otros casos o al descartar). 422 `report-closed` |
+| POST | `/admin/reports/{id}/resolve` · `/dismiss` | 🛡️ `moderation.report.manage` | `{resolution?, removeContent?}`: al resolver, `removeContent` borra el objetivo si es `ACTIVITY`, `COMMENT`, `POST` o `REVIEW`, o retira el anuncio si es `LISTING` y sigue activo (acción `HIDE` en el registro; 400 en otros casos o al descartar). 422 `report-closed` |
 
 ## Dashboard <a id="dashboard"></a> — Fase 6 ✅
 
@@ -269,6 +269,32 @@ Reportes: `targetType: REVIEW` (no las propias), con `targetPath` a la ficha del
 
 `GET /users/{username}` devuelve también `supporter` (insignia) y `GET /users/{username}/stats` las estadísticas avanzadas (`advanced`, solo al dueño con `stats.advanced`) y `advancedLocked`.
 
+## Marketplace (Fase 15) <a id="marketplace"></a>
+
+v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-053](08-registro-decisiones.md#adr-053)). Importes en céntimos (0-100 000 000).
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| GET | `/marketplace/listings?hobby=&item=&type=&q=&seller=&minPrice=&maxPrice=&condition=&location=&shipping=&sort=&page=&size=` | 🔓 | Anuncios activos, sin los de usuarios bloqueados: item (título localizado, portada, hobby), tipo, precio, condición, ubicación, primera foto y vendedor con su reputación. `q` busca en el título del item; `seller` es un nombre de usuario; `minPrice` / `maxPrice` en céntimos (excluyen los de solo intercambio); `condition` y `shipping` (`IN_PERSON`, `SHIPPING`) exactos; `location` contenida, sin distinguir mayúsculas ni acentos; `sort`: `RECENT` (por defecto), `PRICE_ASC`, `PRICE_DESC`. 400 `validation` con valores desconocidos o `minPrice` > `maxPrice` |
+| POST | `/marketplace/listings` | 🔐 ⭐ `marketplace.sell` + límite `marketplace.max_active_listings` | `{itemId, type, priceCents?, currency?, condition?, description?, quantity?, shipping[], location?, photoFileIds[]}` → 201. 422 `not-in-collection`, `module-disabled`; 409 `listing-exists` (ya hay uno vivo de ese item); 400 `validation`, `invalid-file` |
+| GET | `/marketplace/listings/{id}` | 🔓 | Anuncio con fotos, descripción, `mine` y `canOffer` (falso si ya tengo una negociación abierta en él); si está vendido, retirado o caducado, solo lo ven el vendedor y el comprador de su transacción (404 a los demás, y a los bloqueados) |
+| PATCH | `/marketplace/listings/{id}` | 🔐 vendedor | Mismos campos (salvo el item); 422 `listing-closed` si no está activo |
+| DELETE | `/marketplace/listings/{id}` | 🔐 vendedor | Retirar (`CANCELLED`; sus ofertas pendientes caducan). 422 `listing-reserved` con una transacción en curso |
+| GET | `/me/marketplace/listings` | 🔐 | Mis anuncios en cualquier estado |
+| GET | `/marketplace/listings/{id}/offers` | 🔐 | El vendedor ve todas; un comprador, solo su negociación. Cada oferta: autor, importe, items ofrecidos, mensaje, estado, `canRespond`, `transactionId` si se aceptó |
+| POST | `/marketplace/listings/{id}/offers` | 🔐 | `{amountCents?, offeredItemIds[], message?}` (importe si hay venta, items de mi colección si hay intercambio, al menos uno) → 201. 422 `own-listing`, `listing-closed`, `not-in-collection`; 403 `user-blocked`; 409 `offer-exists` |
+| GET | `/me/marketplace/offers` | 🔐 | Ofertas que he hecho y recibido (las que esperan mi respuesta, con `canRespond`) |
+| POST | `/marketplace/offers/{id}/accept` · `/reject` | 🔐 a quien le toca responder | Aceptar crea la transacción (`AGREED`) y reserva el anuncio. 422 `offer-closed`, `listing-closed` |
+| POST | `/marketplace/offers/{id}/counter` | 🔐 a quien le toca responder | `{amountCents, message?}`: la oferta queda `COUNTERED` y nace otra de quien responde |
+| POST | `/marketplace/offers/{id}/withdraw` | 🔐 autor | Retirar mi oferta pendiente (422 `offer-closed`) |
+| GET | `/me/marketplace/transactions` | 🔐 | Mis transacciones como comprador o vendedor |
+| GET | `/marketplace/transactions/{id}` | 🔐 partes | Transacción con `role`, la otra parte, importe o items, unidades (`quantity`), estado, acciones posibles (`canShip`, `canComplete`, `canCancel`, `canDispute`, `canReview`, `canUpdateCollection`) y valoraciones; 404 a terceros |
+| POST | `/marketplace/transactions/{id}/{action}` | 🔐 partes | `ship` (vendedor, desde `AGREED`), `complete` (comprador, desde `AGREED` o `SHIPPED`; el anuncio pasa a `SOLD`), `cancel` (cualquiera, desde `AGREED`; el anuncio vuelve a activo si no ha caducado), `dispute` (cualquiera, desde `SHIPPED`). 422 `invalid-transition` |
+| POST | `/marketplace/transactions/{id}/collection` | 🔐 partes | Aplica la transacción completada a mi colección, una vez: el vendedor resta las unidades vendidas (si no quedan, sale de la colección) y suma los items recibidos en intercambio; el comprador suma las unidades (alta con el precio por unidad y la fecha de hoy, y fuera de la wishlist) y resta los que entregó. 422 `transaction-open`; 409 `collection-updated`; errores de la colección (p. ej. su límite) sin aplicar nada |
+| GET · POST | `/marketplace/transactions/{id}/messages` | 🔐 partes | Mensajes (`{body}` 1-2000) para acordar pago y envío |
+| POST | `/marketplace/transactions/{id}/feedback` | 🔐 partes | `{rating 1-5, comment?}` a la otra parte. 422 `transaction-open` si no está completada; 409 `feedback-exists` |
+| GET | `/users/{username}/feedback?page=&size=` | 🔓 | Reputación: media, nº de valoraciones, ventas y compras completadas, y valoraciones recibidas (de quién, como comprador o vendedor, item y fecha) |
+
 ## News (Fase 11) <a id="news"></a>
 
 [ADR-048](08-registro-decisiones.md#adr-048). 🔓 = también sin sesión.
@@ -298,5 +324,4 @@ Reportes: `targetType: REVIEW` (no las propias), con `targetPath` a la ficha del
 
 | Fase | Recursos |
 |---|---|
-| Marketplace (15) | `/marketplace/listings`, `/marketplace/listings/{id}/offers`, `/me/marketplace/transactions`, `/users/{username}/feedback` |
 | Moderation | `/admin/reports`, `/admin/reports/{id}/actions` |

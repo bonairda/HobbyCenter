@@ -1,0 +1,271 @@
+import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { Api } from '../../api/api';
+import { createListing, getItem, getListing, getMyItem, updateListing, uploadFile } from '../../api/functions';
+import { problemKey } from '../../core/errors/problem';
+
+type ListingType = 'SALE' | 'TRADE' | 'SALE_OR_TRADE';
+
+/**
+ * Crear (/marketplace/sell?item=) o editar (/marketplace/:id/edit) un anuncio de un item de
+ * la colección: venta, intercambio o ambos, precio, estado, cantidad, entrega, ubicación,
+ * descripción y hasta 6 fotos (ADR-053).
+ */
+@Component({
+  selector: 'hc-sell',
+  imports: [FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, TranslocoDirective],
+  template: `
+    <ng-container *transloco="let t">
+      <h1 class="page-title">{{ t(id() ? 'market.editListing' : 'market.sellTitle') }}</h1>
+      @if (!id() && !item()) {
+        <p class="notice info">{{ t('market.pickItem') }}</p>
+      } @else if (notOwned()) {
+        <p class="notice info">{{ t('market.notOwned') }}</p>
+        <a mat-stroked-button [routerLink]="itemLink()">{{ t('market.seeItem') }}</a>
+      } @else if (title()) {
+        <p class="muted">{{ title() }}</p>
+        <form class="form" (submit)="$event.preventDefault(); save()">
+          <mat-button-toggle-group name="type" [(ngModel)]="type" [attr.aria-label]="t('market.type')">
+            <mat-button-toggle value="SALE">{{ t('market.types.SALE') }}</mat-button-toggle>
+            <mat-button-toggle value="TRADE">{{ t('market.types.TRADE') }}</mat-button-toggle>
+            <mat-button-toggle value="SALE_OR_TRADE">{{ t('market.types.SALE_OR_TRADE') }}</mat-button-toggle>
+          </mat-button-toggle-group>
+          <div class="row">
+            @if (type !== 'TRADE') {
+              <mat-form-field>
+                <mat-label>{{ t('market.price') }}</mat-label>
+                <input matInput type="number" min="0" step="0.01" name="price" [(ngModel)]="price" required />
+              </mat-form-field>
+              <mat-form-field class="currency">
+                <mat-label>{{ t('market.currency') }}</mat-label>
+                <input matInput name="currency" maxlength="3" [(ngModel)]="currency" />
+              </mat-form-field>
+            }
+            <mat-form-field>
+              <mat-label>{{ t('market.condition') }}</mat-label>
+              <mat-select name="condition" [(ngModel)]="condition">
+                <mat-option [value]="null">—</mat-option>
+                @for (c of conditions; track c) {
+                  <mat-option [value]="c">{{ t('market.conditions.' + c) }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field class="qty">
+              <mat-label>{{ t('market.quantity') }}</mat-label>
+              <input matInput type="number" min="1" [max]="maxQuantity()" name="quantity" [(ngModel)]="quantity" />
+            </mat-form-field>
+          </div>
+          <div class="row">
+            <mat-checkbox name="inPerson" [(ngModel)]="inPerson">{{ t('market.shippingOptions.IN_PERSON') }}</mat-checkbox>
+            <mat-checkbox name="shipping" [(ngModel)]="shipping">{{ t('market.shippingOptions.SHIPPING') }}</mat-checkbox>
+          </div>
+          <mat-form-field>
+            <mat-label>{{ t('market.location') }}</mat-label>
+            <input matInput name="location" maxlength="100" [(ngModel)]="location" [placeholder]="t('market.locationHint')" />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ t('market.description') }}</mat-label>
+            <textarea matInput name="description" rows="5" maxlength="2000" [(ngModel)]="description"></textarea>
+          </mat-form-field>
+          <div class="photos">
+            @for (p of photos(); track p.id) {
+              <div class="photo">
+                <img [src]="p.url" alt="" />
+                <button mat-icon-button type="button" (click)="removePhoto(p.id)" [attr.aria-label]="t('market.removePhoto')"><mat-icon>close</mat-icon></button>
+              </div>
+            }
+            @if (photos().length < 6) {
+              <button mat-stroked-button type="button" (click)="file.click()" [disabled]="uploading()">
+                <mat-icon>add_a_photo</mat-icon>{{ t('market.addPhoto') }}
+              </button>
+              <input #file type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden (change)="upload($event)" />
+            }
+          </div>
+          <p class="muted small"><mat-icon inline>info</mat-icon> {{ t('market.disclaimer') }}</p>
+          <div class="actions">
+            <button mat-flat-button type="submit" [disabled]="busy() || (!inPerson && !shipping)">{{ t(id() ? 'common.save' : 'market.publish') }}</button>
+            <a mat-button [routerLink]="id() ? ['/marketplace', id()] : itemLink()">{{ t('common.cancel') }}</a>
+          </div>
+        </form>
+      }
+    </ng-container>
+  `,
+  styles: `
+    .form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 720px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      align-items: center;
+    }
+    .currency {
+      width: 100px;
+    }
+    .qty {
+      width: 120px;
+    }
+    .muted {
+      color: var(--mat-sys-on-surface-variant);
+    }
+    .small {
+      font: var(--mat-sys-body-small);
+    }
+    .photos {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .photo {
+      position: relative;
+      img {
+        width: 96px;
+        height: 96px;
+        object-fit: cover;
+        border-radius: 8px;
+      }
+      button {
+        position: absolute;
+        top: -8px;
+        right: -8px;
+        background: var(--mat-sys-surface-container-high);
+      }
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+    }
+  `,
+})
+export class Sell {
+  private readonly api = inject(Api);
+  private readonly router = inject(Router);
+  private readonly snack = inject(MatSnackBar);
+  private readonly i18n = inject(TranslocoService);
+  /** Anuncio a editar (ruta /marketplace/:id/edit). */
+  readonly id = input<string>();
+  /** Item a vender (?item=). */
+  readonly item = input<string>();
+  protected readonly conditions = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'];
+  protected readonly title = signal('');
+  protected readonly itemLink = signal<unknown[]>(['/explore']);
+  protected readonly notOwned = signal(false);
+  protected readonly maxQuantity = signal(1);
+  protected readonly photos = signal<{ id: string; url: string }[]>([]);
+  protected readonly uploading = signal(false);
+  protected readonly busy = signal(false);
+  private itemId = '';
+  protected type: ListingType = 'SALE';
+  protected price: number | null = null;
+  protected currency = 'EUR';
+  protected condition: string | null = null;
+  protected quantity = 1;
+  protected inPerson = true;
+  protected shipping = true;
+  protected location = '';
+  protected description = '';
+
+  constructor() {
+    effect(() => {
+      const id = this.id();
+      const item = this.item();
+      untracked(() => (id ? this.loadListing(id) : item ? this.loadItem(item) : undefined));
+    });
+  }
+
+  private loadItem(itemId: string): void {
+    this.itemId = itemId;
+    this.api.invoke(getItem, { id: itemId }).then((i) => {
+      this.title.set(i.title);
+      this.itemLink.set(['/h', i.hobby, 'items', i.id]);
+    });
+    this.api
+      .invoke(getMyItem, { itemId })
+      .then((s) => {
+        if (!s.inCollection) {
+          this.notOwned.set(true);
+          return;
+        }
+        this.maxQuantity.set(s.quantity ?? 1);
+        this.condition = s.condition ?? null;
+      })
+      .catch(() => this.notOwned.set(true));
+  }
+
+  private loadListing(id: string): void {
+    this.api.invoke(getListing, { id }).then((l) => {
+      this.itemId = l.item.id;
+      this.title.set(l.item.title);
+      this.itemLink.set(['/h', l.item.hobby, 'items', l.item.id]);
+      this.type = l.type as ListingType;
+      this.price = l.priceCents !== null && l.priceCents !== undefined ? l.priceCents / 100 : null;
+      this.currency = l.currency;
+      this.condition = l.condition ?? null;
+      this.quantity = l.quantity;
+      this.inPerson = l.shipping.includes('IN_PERSON');
+      this.shipping = l.shipping.includes('SHIPPING');
+      this.location = l.location ?? '';
+      this.description = l.description ?? '';
+      this.photos.set(l.photoFileIds.map((fid, i) => ({ id: fid, url: l.photoUrls[i] })));
+      this.api.invoke(getMyItem, { itemId: l.item.id }).then((s) => this.maxQuantity.set(s.quantity ?? 1));
+    });
+  }
+
+  protected upload(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    this.uploading.set(true);
+    this.api
+      .invoke(uploadFile, { purpose: 'LISTING_PHOTO', body: { file } })
+      .then((f) => this.photos.update((p) => [...p, { id: f.id, url: f.url }]))
+      .catch((e) => this.error(e))
+      .finally(() => this.uploading.set(false));
+  }
+
+  protected removePhoto(id: string): void {
+    this.photos.update((p) => p.filter((x) => x.id !== id));
+  }
+
+  protected save(): void {
+    const body = {
+      itemId: this.itemId,
+      type: this.type,
+      priceCents: this.type === 'TRADE' || this.price === null ? undefined : Math.round(Number(this.price) * 100),
+      currency: this.currency.trim().toUpperCase() || 'EUR',
+      condition: this.condition ?? undefined,
+      quantity: Number(this.quantity) || 1,
+      shipping: [...(this.inPerson ? ['IN_PERSON'] : []), ...(this.shipping ? ['SHIPPING'] : [])],
+      location: this.location.trim() || undefined,
+      description: this.description.trim() || undefined,
+      photoFileIds: this.photos().map((p) => p.id),
+    };
+    this.busy.set(true);
+    const id = this.id();
+    const call = id ? this.api.invoke(updateListing, { id, body }) : this.api.invoke(createListing, { body });
+    call
+      .then((l) => this.router.navigate(['/marketplace', l.id]))
+      .catch((e) => this.error(e))
+      .finally(() => this.busy.set(false));
+  }
+
+  private error(e: unknown): void {
+    this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 });
+  }
+}

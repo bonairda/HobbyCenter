@@ -44,6 +44,7 @@ import { LanguageService } from '../../../core/i18n/language.service';
 import { NavigationService } from '../../../core/navigation/navigation.service';
 import { problemCode } from '../../../core/errors/problem';
 import { I18nInput, I18nText, i18nText } from '../../../shared/i18n-input';
+import { Dialogs } from '../../../shared/dialogs';
 
 interface TypeForm {
   id: string | null;
@@ -90,6 +91,7 @@ export class AdminHobbyDetail implements OnInit {
   private readonly navigation = inject(NavigationService);
   protected readonly language = inject(LanguageService);
   protected readonly canWrite = inject(AuthService).hasPermission('config.write');
+  private readonly dialogs = inject(Dialogs);
 
   readonly id = input.required<string>();
 
@@ -196,7 +198,7 @@ export class AdminHobbyDetail implements OnInit {
   }
 
   async remove(): Promise<void> {
-    if (!confirm(this.i18n.translate('admin.hobbies.confirmDelete'))) return;
+    if (!(await this.dialogs.confirm(this.i18n.translate('admin.hobbies.confirmDelete'), { danger: true }))) return;
     await this.run(async () => {
       await this.api.invoke(deleteHobby, { id: this.id() });
       await this.router.navigate(['/admin/hobbies']);
@@ -257,7 +259,7 @@ export class AdminHobbyDetail implements OnInit {
   }
 
   async removeType(t: AdminContentTypeView): Promise<void> {
-    if (!confirm(this.i18n.translate('admin.common.confirmDelete'))) return;
+    if (!(await this.dialogs.confirm(this.i18n.translate('admin.common.confirmDelete'), { danger: true }))) return;
     await this.run(async () => {
       await this.api.invoke(deleteContentType, { id: t.id });
       this.types.set(await this.api.invoke(listContentTypes, { id: this.id() }));

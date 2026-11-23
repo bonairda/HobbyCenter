@@ -23,6 +23,7 @@ import { AchievementRequest } from '../../api/models/achievement-request';
 import { HobbyView } from '../../api/models/hobby-view';
 import { problemKey } from '../../core/errors/problem';
 import { I18nInput } from '../../shared/i18n-input';
+import { Dialogs } from '../../shared/dialogs';
 
 type Metric = AchievementAdminView['metric'];
 
@@ -221,6 +222,7 @@ export class AdminAchievements implements OnInit {
   private readonly api = inject(Api);
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
+  private readonly dialogs = inject(Dialogs);
   protected readonly list = signal<AchievementAdminView[]>([]);
   protected readonly hobbies = signal<HobbyView[]>([]);
   protected readonly editing = signal<string | null>(null);
@@ -306,8 +308,8 @@ export class AdminAchievements implements OnInit {
       .catch((e) => this.error(e));
   }
 
-  protected remove(a: AchievementAdminView): void {
-    if (!confirm(this.i18n.translate('admin.achievements.deleteConfirm', { count: a.unlockedCount }))) return;
+  protected async remove(a: AchievementAdminView): Promise<void> {
+    if (!(await this.dialogs.confirm(this.i18n.translate('admin.achievements.deleteConfirm', { count: a.unlockedCount }), { danger: true }))) return;
     this.api
       .invoke(deleteAchievement, { id: a.id })
       .then(() => this.load())

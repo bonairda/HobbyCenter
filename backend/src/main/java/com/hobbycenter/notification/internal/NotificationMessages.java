@@ -107,6 +107,9 @@ class NotificationMessages {
 					+ (p.get("postId") != null ? "#post-" + p.get("postId") : "");
 			case "COMMUNITY_JOIN_REQUEST" -> "/c/" + p.get("communitySlug") + "/members";
 			case "COMMUNITY_JOIN_APPROVED" -> "/c/" + p.get("communitySlug");
+			case "MARKETPLACE_OFFER", "MARKETPLACE_OFFER_REJECTED" -> "/marketplace/" + p.get("listingId");
+			case "MARKETPLACE_OFFER_ACCEPTED", "MARKETPLACE_TRANSACTION", "MARKETPLACE_MESSAGE" ->
+				"/marketplace/transactions/" + p.get("transactionId");
 			case "PREMIUM_STARTED", "PREMIUM_TRIAL_ENDING", "PREMIUM_PAYMENT_FAILED", "PREMIUM_ENDED" ->
 				"/settings/subscription";
 			case "ACHIEVEMENT_UNLOCKED" -> p.get("username") instanceof String u && !u.isBlank() ? "/u/" + u + "/stats"

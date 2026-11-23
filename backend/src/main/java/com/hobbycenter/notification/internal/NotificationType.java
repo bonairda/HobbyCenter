@@ -18,7 +18,10 @@ enum NotificationType {
 	ACHIEVEMENT_UNLOCKED(false, true),
 	// Fase 14 · Premium (lo que afecta a lo que paga el usuario va también por email)
 	PREMIUM_STARTED(true, true), PREMIUM_TRIAL_ENDING(true, true), PREMIUM_PAYMENT_FAILED(true, true),
-	PREMIUM_ENDED(true, true);
+	PREMIUM_ENDED(true, true),
+	// Fase 15 · Marketplace (lo que pide una respuesta va también por email)
+	MARKETPLACE_OFFER(true, true), MARKETPLACE_OFFER_ACCEPTED(true, true), MARKETPLACE_OFFER_REJECTED(false, true),
+	MARKETPLACE_TRANSACTION(true, true), MARKETPLACE_MESSAGE(false, true);
 
 	final boolean emailDefault;
 

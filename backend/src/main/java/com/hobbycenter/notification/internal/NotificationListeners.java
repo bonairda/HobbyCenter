@@ -21,6 +21,11 @@ import com.hobbycenter.billing.BillingEvents.PremiumPaymentFailed;
 import com.hobbycenter.billing.BillingEvents.PremiumStarted;
 import com.hobbycenter.billing.BillingEvents.PremiumTrialEnding;
 import com.hobbycenter.engagement.EngagementEvents.AchievementUnlocked;
+import com.hobbycenter.marketplace.MarketplaceEvents.MessagePosted;
+import com.hobbycenter.marketplace.MarketplaceEvents.OfferAccepted;
+import com.hobbycenter.marketplace.MarketplaceEvents.OfferReceived;
+import com.hobbycenter.marketplace.MarketplaceEvents.OfferRejected;
+import com.hobbycenter.marketplace.MarketplaceEvents.TransactionUpdated;
 import com.hobbycenter.content.ItemCatalog;
 import com.hobbycenter.identity.SocialGraph;
 import com.hobbycenter.identity.events.IdentityEvents.FriendRequestAccepted;
@@ -167,6 +172,38 @@ class NotificationListeners {
 	@ApplicationModuleListener
 	void on(PremiumEnded e) {
 		notify(e.userId(), NotificationType.PREMIUM_ENDED, null, Map.of());
+	}
+
+	// --- Marketplace (Fase 15) -------------------------------------------------------------
+
+	@ApplicationModuleListener
+	void on(OfferReceived e) {
+		notify(e.recipientId(), NotificationType.MARKETPLACE_OFFER, e.actorId(),
+				Map.of("title", e.title(), "listingId", e.listingId().toString(), "offerId", e.offerId().toString()));
+	}
+
+	@ApplicationModuleListener
+	void on(OfferAccepted e) {
+		notify(e.recipientId(), NotificationType.MARKETPLACE_OFFER_ACCEPTED, e.actorId(),
+				Map.of("title", e.title(), "transactionId", e.transactionId().toString()));
+	}
+
+	@ApplicationModuleListener
+	void on(OfferRejected e) {
+		notify(e.recipientId(), NotificationType.MARKETPLACE_OFFER_REJECTED, e.actorId(),
+				Map.of("title", e.title(), "listingId", e.listingId().toString()));
+	}
+
+	@ApplicationModuleListener
+	void on(TransactionUpdated e) {
+		notify(e.recipientId(), NotificationType.MARKETPLACE_TRANSACTION, e.actorId(),
+				Map.of("title", e.title(), "transactionId", e.transactionId().toString(), "status", e.status()));
+	}
+
+	@ApplicationModuleListener
+	void on(MessagePosted e) {
+		notify(e.recipientId(), NotificationType.MARKETPLACE_MESSAGE, e.actorId(),
+				Map.of("title", e.title(), "transactionId", e.transactionId().toString()));
 	}
 
 	private static Map<String, Object> community(String slug, UUID topicId, UUID postId, String title) {

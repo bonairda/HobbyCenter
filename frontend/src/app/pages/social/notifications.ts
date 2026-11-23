@@ -37,6 +37,11 @@ const ICONS: Record<string, string> = {
   PREMIUM_TRIAL_ENDING: 'schedule',
   PREMIUM_PAYMENT_FAILED: 'credit_card_off',
   PREMIUM_ENDED: 'workspace_premium',
+  MARKETPLACE_OFFER: 'local_offer',
+  MARKETPLACE_OFFER_ACCEPTED: 'handshake',
+  MARKETPLACE_OFFER_REJECTED: 'block',
+  MARKETPLACE_TRANSACTION: 'local_shipping',
+  MARKETPLACE_MESSAGE: 'chat',
 };
 
 /** Bandeja de notificaciones (/notifications). Al abrirla se marcan como leídas. */
@@ -209,6 +214,7 @@ export class Notifications implements OnInit {
       title: n.payload['title'] ?? '',
       community: n.payload['communityName'] ?? '',
       achievement: this.localized(n.payload['achievement']),
+      status: n.payload['status'] ? this.i18n.translate('market.txStatus.' + n.payload['status']) : '',
       date: n.payload['date']
         ? new Date(String(n.payload['date']) + 'T00:00:00').toLocaleDateString(this.language.current(), { dateStyle: 'long' })
         : '',
@@ -243,6 +249,13 @@ export class Notifications implements OnInit {
         return ['/c', p['communitySlug'], 'members'];
       case 'COMMUNITY_JOIN_APPROVED':
         return ['/c', p['communitySlug']];
+      case 'MARKETPLACE_OFFER':
+      case 'MARKETPLACE_OFFER_REJECTED':
+        return ['/marketplace', p['listingId']];
+      case 'MARKETPLACE_OFFER_ACCEPTED':
+      case 'MARKETPLACE_TRANSACTION':
+      case 'MARKETPLACE_MESSAGE':
+        return ['/marketplace/transactions', p['transactionId']];
       case 'PREMIUM_STARTED':
       case 'PREMIUM_TRIAL_ENDING':
       case 'PREMIUM_PAYMENT_FAILED':

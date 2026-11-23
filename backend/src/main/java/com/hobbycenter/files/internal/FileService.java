@@ -56,7 +56,8 @@ class FileService implements FileCatalog, ImageStore {
 
 	@Transactional
 	StoredFileEntity uploadImage(UUID ownerId, FilePurpose purpose, String originalName, byte[] content) {
-		if (purpose != FilePurpose.ITEM_IMAGE && purpose != FilePurpose.AVATAR && purpose != FilePurpose.BANNER) {
+		if (purpose != FilePurpose.ITEM_IMAGE && purpose != FilePurpose.AVATAR && purpose != FilePurpose.BANNER
+				&& purpose != FilePurpose.LISTING_PHOTO) {
 			throw ApiException.badRequest("unsupported-purpose", "Purpose not supported yet: " + purpose);
 		}
 		if (content.length == 0) {

@@ -14,6 +14,7 @@ import {
   getItem,
   getPublishedSchema,
   listNews,
+  searchListings,
   publishItem,
   rejectItem,
 } from '../../api/functions';
@@ -29,6 +30,7 @@ import { ItemReviews } from '../../shared/item-reviews';
 import { NewsView } from '../../api/models/news-view';
 import { ItemActions } from './item-actions';
 import { HobbyDetailView } from '../../api/models/hobby-detail-view';
+import { Dialogs } from '../../shared/dialogs';
 
 interface AttributeRow {
   key: string;
@@ -165,6 +167,18 @@ interface AttributeRow {
                 <hc-item-card [item]="r.item" />
               </div>
             }
+          </div>
+        }
+
+        @if (i.status === 'PUBLISHED' && hobbyInfo()?.hobby?.modules?.includes('MARKETPLACE')) {
+          <div class="market">
+            <mat-icon>storefront</mat-icon>
+            @if (forSale() > 0) {
+              <a mat-button routerLink="/marketplace" [queryParams]="{ item: i.id }">{{ t('market.forSale', { count: forSale() }) }}</a>
+            } @else {
+              <span class="muted-text">{{ t('market.noneForSale') }}</span>
+            }
+            <a mat-stroked-button routerLink="/marketplace/sell" [queryParams]="{ item: i.id }">{{ t('market.sellYours') }}</a>
           </div>
         }
 
@@ -319,6 +333,19 @@ interface AttributeRow {
     .news {
       max-width: 760px;
     }
+    .market {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 24px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: var(--mat-sys-surface-container);
+    }
+    .muted-text {
+      color: var(--mat-sys-on-surface-variant);
+    }
     .withdraw {
       margin-top: 32px;
       color: var(--mat-sys-error);
@@ -331,6 +358,7 @@ export class ItemDetail {
   private readonly snack = inject(MatSnackBar);
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
+  private readonly dialogs = inject(Dialogs);
 
   readonly hobby = input.required<string>();
   readonly id = input.required<string>();
@@ -344,6 +372,8 @@ export class ItemDetail {
   /** Noticias que mencionan el item (las 5 últimas) y si hay más. */
   protected readonly news = signal<NewsView[]>([]);
   protected readonly newsMore = signal(false);
+  /** Anuncios activos de este item en el mercado. */
+  protected readonly forSale = signal(0);
 
   protected readonly releaseDate = computed(() => {
     const date = this.item()?.releaseDate;
@@ -396,6 +426,12 @@ export class ItemDetail {
           .invoke(getActiveHobby, { slug: item.hobby })
           .then((h) => {
             this.hobbyInfo.set(h);
+            if (item.status === 'PUBLISHED' && h.hobby.modules.includes('MARKETPLACE')) {
+              this.api
+                .invoke(searchListings, { item: item.id, size: 1 })
+                .then((p) => this.forSale.set(p.totalElements))
+                .catch(() => this.forSale.set(0));
+            }
             if (item.status === 'PUBLISHED' && h.hobby.modules.includes('NEWS')) {
               this.api
                 .invoke(listNews, { item: item.id, size: 5 })
@@ -430,8 +466,8 @@ export class ItemDetail {
     );
   }
 
-  protected remove(): void {
-    if (!confirm(this.transloco.translate('item.withdrawConfirm'))) return;
+  protected async remove(): Promise<void> {
+    if (!(await this.dialogs.confirm(this.transloco.translate('item.withdrawConfirm'), { danger: true }))) return;
     this.api
       .invoke(deleteItem, { id: this.id() })
       .then(() => this.router.navigate(['/h', this.hobby(), 'catalog']))

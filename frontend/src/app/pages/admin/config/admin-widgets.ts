@@ -25,6 +25,7 @@ import { TemplateView } from '../../../api/models/template-view';
 import { AuthService } from '../../../core/auth/auth.service';
 import { problemKey } from '../../../core/errors/problem';
 import { I18nInput } from '../../../shared/i18n-input';
+import { Dialogs } from '../../../shared/dialogs';
 
 /** Tema en edición: el acento se edita aparte de los tokens. */
 interface EditTheme extends AdminThemeView {
@@ -203,6 +204,7 @@ export class AdminWidgets implements OnInit {
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
   protected readonly canWrite = inject(AuthService).hasPermission('config.write');
+  private readonly dialogs = inject(Dialogs);
   protected readonly widgets = signal<AdminWidgetView[]>([]);
   protected readonly themes = signal<EditTheme[]>([]);
   protected readonly templates = signal<TemplateView[]>([]);
@@ -270,8 +272,8 @@ export class AdminWidgets implements OnInit {
       .catch((e) => this.error(e));
   }
 
-  protected deleteTemplate(tp: TemplateView): void {
-    if (!confirm(this.i18n.translate('admin.widgets.deleteTemplateConfirm', { name: tp.name }))) return;
+  protected async deleteTemplate(tp: TemplateView): Promise<void> {
+    if (!(await this.dialogs.confirm(this.i18n.translate('admin.widgets.deleteTemplateConfirm', { name: tp.name }), { danger: true }))) return;
     this.api
       .invoke(deleteDashboardTemplate, { id: tp.id })
       .then(() => this.templates.update((ts) => ts.filter((x) => x.id !== tp.id)))

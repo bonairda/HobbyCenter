@@ -212,6 +212,44 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/legal/legal').then((m) => m.Legal),
       },
 
+      // Marketplace (Fase 15)
+      {
+        path: 'marketplace',
+        loadComponent: () => import('./pages/marketplace/marketplace').then((m) => m.Marketplace),
+      },
+      {
+        path: 'h/:hobby/marketplace',
+        loadComponent: () => import('./pages/marketplace/marketplace').then((m) => m.Marketplace),
+      },
+      {
+        path: 'marketplace/me',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/marketplace/my-market').then((m) => m.MyMarket),
+      },
+      {
+        path: 'marketplace/sell',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/marketplace/sell').then((m) => m.Sell),
+      },
+      {
+        path: 'marketplace/transactions/:id',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/marketplace/transaction').then((m) => m.TransactionPage),
+      },
+      {
+        path: 'marketplace/:id/edit',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/marketplace/sell').then((m) => m.Sell),
+      },
+      {
+        path: 'marketplace/:id',
+        loadComponent: () => import('./pages/marketplace/listing').then((m) => m.ListingPage),
+      },
+      {
+        path: 'u/:username/feedback',
+        loadComponent: () => import('./pages/marketplace/feedback').then((m) => m.FeedbackPage),
+      },
+
       // Premium (Fase 14)
       {
         path: 'premium',

@@ -14,6 +14,7 @@ import { dismissReport, listReports, resolveReport } from '../../../api/function
 import { ReportView } from '../../../api/models/report-view';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { problemKey } from '../../../core/errors/problem';
+import { Dialogs } from '../../../shared/dialogs';
 
 type Filter = 'open' | 'closed';
 
@@ -63,6 +64,13 @@ type Filter = 'open' | 'closed';
                 @case ('POST') {
                   @if (r.targetPath) {
                     <a [routerLink]="r.targetPath.split('#')[0]" [fragment]="r.targetPath.split('#')[1]">«{{ r.targetLabel }}»</a>
+                  } @else {
+                    <span>{{ r.targetId }}</span>
+                  }
+                }
+                @case ('LISTING') {
+                  @if (r.targetPath) {
+                    <a [routerLink]="r.targetPath">«{{ r.targetLabel }}»</a>
                   } @else {
                     <span>{{ r.targetId }}</span>
                   }
@@ -172,6 +180,7 @@ export class AdminReports implements OnInit {
   private readonly snack = inject(MatSnackBar);
   private readonly transloco = inject(TranslocoService);
   protected readonly language = inject(LanguageService);
+  private readonly dialogs = inject(Dialogs);
 
   protected readonly filter = signal<Filter>('open');
   protected readonly reports = signal<ReportView[]>([]);
@@ -191,10 +200,10 @@ export class AdminReports implements OnInit {
   }
 
   /** Tipos cuyo contenido se puede borrar al resolver el reporte. */
-  protected readonly removable = ['ACTIVITY', 'COMMENT', 'POST', 'REVIEW'];
+  protected readonly removable = ['ACTIVITY', 'COMMENT', 'POST', 'REVIEW', 'LISTING'];
 
-  protected close(report: ReportView, resolved: boolean, resolution: string, removeContent = false): void {
-    if (removeContent && !confirm(this.transloco.translate('admin.reports.removeConfirm'))) return;
+  protected async close(report: ReportView, resolved: boolean, resolution: string, removeContent = false): Promise<void> {
+    if (removeContent && !(await this.dialogs.confirm(this.transloco.translate('admin.reports.removeConfirm'), { danger: true }))) return;
     const body = { resolution: resolution.trim() || undefined, removeContent: removeContent || undefined };
     (resolved
       ? this.api.invoke(resolveReport, { id: report.id, body })
