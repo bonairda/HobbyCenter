@@ -12,6 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
+import com.hobbycenter.shared.cluster.ClusterEvents;
 import com.hobbycenter.shared.i18n.I18n;
 
 import tools.jackson.core.type.TypeReference;
@@ -55,9 +56,13 @@ class TemplateStore {
 
 	private final Map<String, Template> cache = new ConcurrentHashMap<>();
 
-	TemplateStore(JdbcClient jdbc, JsonMapper json) {
+	private final ClusterEvents cluster;
+
+	TemplateStore(JdbcClient jdbc, JsonMapper json, ClusterEvents cluster) {
 		this.jdbc = jdbc;
 		this.json = json;
+		this.cluster = cluster;
+		cluster.subscribe("hc_notification_templates", payload -> cache.clear());
 	}
 
 	Optional<Template> find(String code) {
@@ -86,6 +91,7 @@ class TemplateStore {
 			.param("code", code)
 			.update();
 		cache.clear();
+		cluster.publish("hc_notification_templates", code);
 		if (updated == 0) {
 			throw com.hobbycenter.shared.web.ApiException.notFound("Template");
 		}

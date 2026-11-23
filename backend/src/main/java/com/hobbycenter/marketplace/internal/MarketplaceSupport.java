@@ -11,6 +11,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.hobbycenter.shared.cluster.ClusterLock;
 import com.hobbycenter.identity.PersonalDataContributor;
 import com.hobbycenter.identity.events.IdentityEvents.UserAnonymized;
 import com.hobbycenter.marketplace.MarketplaceCatalog;
@@ -63,10 +64,13 @@ class MarketplaceSupport implements MarketplaceCatalog, PersonalDataContributor 
 	@Scheduled(cron = "0 20 3 * * *", zone = "UTC")
 	@Transactional
 	public void expireListings() {
-		int n = service.expire();
-		if (n > 0) {
-			log.info("{} marketplace listings expired", n);
-		}
+		// Una sola instancia a la vez (ADR-054)
+		ClusterLock.exclusively("marketplace.expire", java.time.Duration.ofMinutes(10), () -> {
+			int n = service.expire();
+			if (n > 0) {
+				log.info("{} marketplace listings expired", n);
+			}
+		});
 	}
 
 }

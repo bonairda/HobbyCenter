@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.hobbycenter.shared.cluster.ClusterLock;
 import com.hobbycenter.identity.UserDirectory;
 import com.hobbycenter.identity.UserDirectory.PublicUser;
 import com.hobbycenter.shared.security.CurrentUser;
@@ -231,7 +232,10 @@ class NotificationController {
 	@Scheduled(cron = "0 45 3 * * *")
 	@Transactional
 	public void purgeOldNotifications() {
-		store.deleteReadBefore(clock.instant().minus(RETENTION));
+		// Una sola instancia a la vez (ADR-054)
+		ClusterLock.exclusively("notification.purge", java.time.Duration.ofMinutes(10), () -> {
+			store.deleteReadBefore(clock.instant().minus(RETENTION));
+		});
 	}
 
 	private static UUID parse(String cursor) {

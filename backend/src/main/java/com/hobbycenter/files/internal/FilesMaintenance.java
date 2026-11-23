@@ -58,9 +58,12 @@ class FilesMaintenance {
 	@Scheduled(cron = "0 10 4 * * *", zone = "UTC")
 	void nightly() {
 		try {
-			int removed = removeOrphans();
-			int thumbs = backfillThumbnails();
-			log.info("Files maintenance: {} orphan files removed, {} thumbnails generated", removed, thumbs);
+			// Una sola instancia a la vez (ADR-054)
+			com.hobbycenter.shared.cluster.ClusterLock.exclusively("files.maintenance", java.time.Duration.ofHours(1), () -> {
+				int removed = removeOrphans();
+				int thumbs = backfillThumbnails();
+				log.info("Files maintenance: {} orphan files removed, {} thumbnails generated", removed, thumbs);
+			});
 		}
 		catch (RuntimeException ex) {
 			log.warn("Files maintenance failed", ex);

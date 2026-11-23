@@ -3,6 +3,8 @@ package com.hobbycenter.configuration.internal;
 import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Component;
 
+import com.hobbycenter.shared.cluster.ClusterEvents;
+
 /**
  * Caché en memoria de las lecturas de configuración que se hacen en cada petición
  * (hobbies activos, menú). Se vacía entera en cada cambio de configuración: los
@@ -25,11 +27,23 @@ class ConfigCache {
 
 	private final CacheManager cacheManager;
 
-	ConfigCache(CacheManager cacheManager) {
+	private final ClusterEvents cluster;
+
+	static final String CHANNEL = "hc_config_cache";
+
+	ConfigCache(CacheManager cacheManager, ClusterEvents cluster) {
 		this.cacheManager = cacheManager;
+		this.cluster = cluster;
+		cluster.subscribe(CHANNEL, payload -> evictLocal());
 	}
 
+	/** Vacía las cachés de configuración de todas las instancias (ADR-054). */
 	void evict() {
+		evictLocal();
+		cluster.publish(CHANNEL, "evict");
+	}
+
+	private void evictLocal() {
 		for (String name : new String[] { ACTIVE_HOBBIES, MENU, SETTINGS, CONTENT_TYPES, WIDGETS, THEMES }) {
 			var cache = cacheManager.getCache(name);
 			if (cache != null) {

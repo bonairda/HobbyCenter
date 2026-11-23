@@ -12,6 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
+import com.hobbycenter.shared.cluster.ClusterEvents;
 import com.hobbycenter.shared.i18n.I18n;
 import com.hobbycenter.shared.web.ApiException;
 
@@ -63,9 +64,13 @@ public class AccountEmailTemplates {
 
 	private final Map<String, Template> cache = new ConcurrentHashMap<>();
 
-	AccountEmailTemplates(JdbcClient jdbc, JsonMapper json) {
+	private final ClusterEvents cluster;
+
+	AccountEmailTemplates(JdbcClient jdbc, JsonMapper json, ClusterEvents cluster) {
 		this.jdbc = jdbc;
 		this.json = json;
+		this.cluster = cluster;
+		cluster.subscribe("hc_account_emails", payload -> cache.clear());
 	}
 
 	public List<Template> all() {
@@ -107,6 +112,7 @@ public class AccountEmailTemplates {
 			.param("code", code)
 			.update();
 		cache.clear();
+		cluster.publish("hc_account_emails", code);
 		if (updated == 0) {
 			throw ApiException.notFound("Template");
 		}
