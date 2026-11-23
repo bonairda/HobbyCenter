@@ -554,7 +554,7 @@
       "test": "Test connection",
       "testOk": "Connection OK",
       "jobs": "Imports",
-      "fullLimit": "Popular games",
+      "fullLimit": "Popular items",
       "runFull": "Import popular",
       "runIncremental": "Sync now",
       "noJobs": "No imports yet.",
@@ -570,7 +570,8 @@
         "SINGLE": "Single item"
       },
       "summary": "{{created}} new · {{updated}} updated · {{unchanged}} unchanged · {{failed}} failed",
-      "invalidJson": "The mapping is not valid JSON."
+      "invalidJson": "The mapping is not valid JSON.",
+      "noCredentialsNeeded": "No credentials needed"
     },
     "notifications": {
       "title": "Notifications",
@@ -1043,7 +1044,7 @@
   },
   "externalImport": {
     "title": "Can't find it? Search {{provider}}",
-    "lead": "Add any game from {{provider}} to the catalog: its data and cover are imported.",
+    "lead": "Add any title from {{provider}} to the catalog: its data and cover are imported.",
     "query": "Title",
     "search": "Search",
     "noResults": "No results.",

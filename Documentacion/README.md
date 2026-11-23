@@ -1,6 +1,6 @@
 # Documentación de HobbyCenter
 
-**Estado:** Fase 12 implementada (PR pendiente de fusionar). Staging sin montar (pasos de la [guía de despliegue](guias/03-despliegue.md)). Siguiente: Fase 13 · Hobbies adicionales. Ver [estado actual](guias/estado-actual.md).
+**Estado:** Fase 13 implementada (PR pendiente de fusionar). Staging sin montar (pasos de la [guía de despliegue](guias/03-despliegue.md)). Siguiente: Fase 14 · Premium y pagos (antes, decidir P6b). Ver [estado actual](guias/estado-actual.md).
 
 ## Guías
 

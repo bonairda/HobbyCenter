@@ -22,7 +22,7 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 | 10 | Comunidad | ✅ | |
 | 11 | Noticias | ✅ | |
 | 12 | Reseñas, estadísticas y logros | ✅ | **Beta abierta** |
-| 13 | Hobbies adicionales | ⬜ | |
+| 13 | Hobbies adicionales | ✅ | |
 | 14 | Premium y pagos | ⬜ | |
 | 15 | Marketplace | ⬜ | |
 | 16 | Móvil nativo | ⬜ | |
@@ -120,7 +120,7 @@ Fuentes RSS/API por hobby, importación programada, deduplicación, relación co
 
 **Aceptación:** un usuario reseña un juego y su ficha muestra la nota media y el reparto; la reseña sale en su actividad y se puede reportar y borrar; al añadir su primer item o escribir su primera reseña desbloquea un logro y recibe el aviso; sus estadísticas muestran su colección por hobby y por mes, y otro usuario solo las ve si su privacidad lo permite; la administración crea un logro nuevo y se concede a quien ya cumple la regla.
 
-## Fase 13 · Hobbies adicionales
+## Fase 13 · Hobbies adicionales ✅
 Por orden propuesto (cada uno = configuración + integración):
 1. Anime / Manga — AniList
 2. TCG — Scryfall (Magic), otras APIs según juego
@@ -129,7 +129,7 @@ Por orden propuesto (cada uno = configuración + integración):
 5. Series / Películas — TMDB
 6. Warhammer — catálogo manual (sin API pública fiable)
 
-**Aceptación:** cada hobby se añade **sin cambios de esquema** de BD; si alguno los requiere, se documenta como deuda del modelo.
+**Aceptación:** cada hobby se añade **sin cambios de esquema** de BD; si alguno los requiere, se documenta como deuda del modelo. Cumplida: `V20` solo inserta datos ([ADR-050](08-registro-decisiones.md#adr-050)); TCG cubre solo Magic con integración (otros juegos, a mano).
 
 ## Fase 14 · Premium y pagos
 Planes PREMIUM / PREMIUM_PLUS con features concretas, Stripe Checkout, Customer Portal y webhooks ([ADR-011](08-registro-decisiones.md#adr-011)); antes de empezar, definir PREMIUM/PREMIUM_PLUS con datos de la beta (P6b), gestión de suscripción, facturación.

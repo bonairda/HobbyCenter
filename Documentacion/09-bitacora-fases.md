@@ -13,6 +13,30 @@ Plantilla:
 
 ---
 
+## Fase 13 · Hobbies adicionales — 2026-11-23
+
+**Hecho:**
+- **Migración** `V20__additional_hobbies.sql` (solo datos, generada con un script): hobbies Anime y manga, TCG, LEGO, Libros, Series y películas y Warhammer, con tipos, schemas v1 publicados, opciones es/en, estados de seguimiento propios, módulos, integraciones inactivas y un logro por hobby.
+- **Integration** ([ADR-050](08-registro-decisiones.md#adr-050)): conectores `AniListConnector`, `ScryfallConnector`, `RebrickableConnector`, `OpenLibraryConnector` y `TmdbConnector` sobre `ConnectorHttp`; propiedades por proveedor; integraciones sin credenciales que se activan, prueban y programan sin guardarlas.
+- **Frontend**: «No necesita credenciales» en `/admin/integrations` y textos de importación neutros («Items populares», «cualquier título»); el resto (catálogo, fichas, búsqueda e importación, seguimiento) funciona sin cambios con la configuración nueva.
+- **Tests**: backend 64/64 (nuevo `ProvidersFlowTests` con un servidor falso de los cinco proveedores: hobbies y tipos, activar sin credenciales, claves de Rebrickable y TMDB con prueba fallida y correcta, búsqueda e importación de anime y manga, carta de dos caras, set con tema padre, libro con ISBN-13 y sinopsis, serie y película con ids prefijados, persona rechazada, estados de seguimiento por hobby); `IntegrationFlowTests` ya no depende del orden de las integraciones; `ModularityTests` sin ciclos; frontend 8/8.
+
+- **Verificado en el navegador contra los servicios reales** (los que no piden clave): AniList activada y probada desde `/admin/integrations`, búsqueda «Frieren» e importación del anime (formato, episodios, estado, géneros, estudio, título original, puntuación, portada y banner); Open Library «Dune» (autores, año, páginas, ISBN-13, editorial, sinopsis y portada); Scryfall «Delver of Secrets» (carta de dos caras con ambos textos, edición, rareza, color y coste). Página de inicio del hobby en móvil (375 px) sin desbordes. Rebrickable y TMDB no se han probado con servicios reales (piden clave).
+
+**Cambios de diseño decididos:** ADR-050.
+
+**Desviaciones respecto al plan:**
+- TCG: solo Magic tiene integración (Scryfall); Pokémon, Yu-Gi-Oh! y otros se dan de alta a mano con el atributo `game`.
+- Scryfall y Open Library no tienen sincronización incremental (no publican fechas de cambio); TMDB refresca todo lo importado.
+- LEGO y Libros guardan el año como atributo (`year`), sin fecha de lanzamiento.
+
+**Deuda / pendiente para siguientes fases:**
+- Conectores de otros TCG (Pokémon TCG API, YGOPRODeck) y de pinturas/miniaturas si aparece una fuente fiable.
+- Títulos localizados (`title_i18n`) desde TMDB y AniList.
+- Probar Rebrickable y TMDB con sus claves reales (AniList, Scryfall y Open Library ya se probaron en local).
+
+---
+
 ## Fase 12 · Reseñas, estadísticas y logros — 2026-11-22
 
 **Hecho:**

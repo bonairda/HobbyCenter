@@ -1,0 +1,242 @@
+package com.hobbycenter.integration.internal;
+
+import static com.hobbycenter.integration.internal.ConnectorHttp.blankToNull;
+import static com.hobbycenter.integration.internal.ConnectorHttp.cleanQuery;
+import static com.hobbycenter.integration.internal.ConnectorHttp.cut;
+import static com.hobbycenter.integration.internal.ConnectorHttp.mapValues;
+import static com.hobbycenter.integration.internal.ConnectorHttp.plain;
+import static com.hobbycenter.integration.internal.ConnectorHttp.stringOf;
+import static com.hobbycenter.integration.internal.ConnectorHttp.text;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.stereotype.Component;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Conector AniList (GraphQL, sin credenciales; 90 peticiones por minuto). Importa anime
+ * (tipo de la integración) y manga (tipo {@code mangaType} del mapping); los ids de
+ * AniList son únicos entre ambos. Formato y estado se guardan con los códigos de
+ * AniList; los géneros se traducen con el mapping. Nunca importa contenido adulto.
+ */
+@Component
+class AniListConnector implements CatalogConnector {
+
+	static final String CODE = "ANILIST";
+
+	private static final int PAGE = 50;
+
+	private static final String FIELDS = """
+			id type format status episodes chapters volumes genres averageScore siteUrl updatedAt
+			title { romaji english native } description(asHtml: false) startDate { year month day }
+			coverImage { extraLarge large } bannerImage
+			studios(isMain: true) { nodes { name } }
+			staff(perPage: 6, sort: RELEVANCE) { edges { role node { name { full } } } }
+			""";
+
+	private final ConnectorHttp http;
+
+	AniListConnector(IntegrationProperties props, JsonMapper json, Clock clock) {
+		this.http = new ConnectorHttp("AniList", props.anilist(), props.userAgent(), json, clock);
+	}
+
+	@Override
+	public String code() {
+		return CODE;
+	}
+
+	@Override
+	public List<String> credentialKeys() {
+		return List.of();
+	}
+
+	@Override
+	public void test(Map<String, String> credentials) {
+		query("query { Page(perPage: 1) { media(type: ANIME) { id } } }", Map.of());
+	}
+
+	@Override
+	public List<ExternalHit> search(Map<String, String> credentials, Map<String, Object> mapping, String q, int limit) {
+		String clean = cleanQuery(q);
+		if (clean.isEmpty()) {
+			return List.of();
+		}
+		JsonNode media = query("""
+				query ($q: String, $n: Int) { Page(perPage: $n) { media(search: $q, isAdult: false, sort: SEARCH_MATCH) {
+				  id type format title { romaji english } startDate { year } coverImage { large } } } }
+				""", Map.of("q", clean, "n", Math.clamp(limit, 1, 50))).path("Page").path("media");
+		List<ExternalHit> hits = new ArrayList<>();
+		for (JsonNode m : media) {
+			Integer year = m.path("startDate").path("year").isInt() ? m.path("startDate").path("year").asInt() : null;
+			hits.add(new ExternalHit(text(m.path("id")), title(m), year, blankToNull(text(m.path("coverImage").path("large"))),
+					List.of(text(m.path("type")) + " · " + text(m.path("format")))));
+		}
+		return hits;
+	}
+
+	@Override
+	public List<ExternalRecord> fetch(Map<String, String> credentials, Map<String, Object> mapping,
+			Collection<String> externalIds) {
+		List<ExternalRecord> records = new ArrayList<>();
+		for (List<Integer> chunk : chunks(ids(externalIds))) {
+			JsonNode media = query("query ($ids: [Int]) { Page(perPage: " + PAGE + ") { media(id_in: $ids, isAdult: false) { "
+					+ FIELDS + " } } }", Map.of("ids", chunk)).path("Page").path("media");
+			for (JsonNode m : media) {
+				records.add(toRecord(m, mapping));
+			}
+		}
+		return records;
+	}
+
+	/** Alterna anime y manga por popularidad. */
+	@Override
+	public List<String> popular(Map<String, String> credentials, int limit) {
+		List<String> ids = new ArrayList<>();
+		int page = 1;
+		while (ids.size() < limit && page <= 40) {
+			for (String type : List.of("ANIME", "MANGA")) {
+				JsonNode media = query("query ($p: Int) { Page(page: $p, perPage: " + PAGE + ") { media(type: " + type
+						+ ", isAdult: false, sort: POPULARITY_DESC) { id } } }", Map.of("p", page)).path("Page").path("media");
+				for (JsonNode m : media) {
+					if (ids.size() < limit) {
+						ids.add(text(m.path("id")));
+					}
+				}
+			}
+			page++;
+		}
+		return ids;
+	}
+
+	@Override
+	public List<String> changedSince(Map<String, String> credentials, Collection<String> externalIds, Instant since) {
+		List<String> changed = new ArrayList<>();
+		for (List<Integer> chunk : chunks(ids(externalIds))) {
+			JsonNode media = query("query ($ids: [Int]) { Page(perPage: " + PAGE + ") { media(id_in: $ids) { id updatedAt } } }",
+					Map.of("ids", chunk)).path("Page").path("media");
+			for (JsonNode m : media) {
+				if (m.path("updatedAt").asLong(0) > since.getEpochSecond()) {
+					changed.add(text(m.path("id")));
+				}
+			}
+		}
+		return changed;
+	}
+
+	@Override
+	public byte[] download(String url) {
+		return http.download(url);
+	}
+
+	// --- Traducción ------------------------------------------------------------------------
+
+	private ExternalRecord toRecord(JsonNode m, Map<String, Object> mapping) {
+		boolean manga = "MANGA".equals(text(m.path("type")));
+		Map<String, Object> attributes = new LinkedHashMap<>();
+		attributes.put("format", blankToNull(text(m.path("format"))));
+		attributes.put("status", blankToNull(text(m.path("status"))));
+		List<String> genres = new ArrayList<>();
+		m.path("genres").forEach(g -> genres.add(text(g)));
+		attributes.put("genres", mapValues(genres, mapping, "genres"));
+		if (m.path("averageScore").isInt()) {
+			attributes.put("score", m.path("averageScore").asInt());
+		}
+		attributes.put("originalTitle", cut(blankToNull(first(text(m.path("title").path("native")),
+				text(m.path("title").path("romaji")))), 300));
+		if (manga) {
+			putInt(attributes, "chapters", m.path("chapters"));
+			putInt(attributes, "volumes", m.path("volumes"));
+			attributes.put("author", cut(author(m), 200));
+		}
+		else {
+			putInt(attributes, "episodes", m.path("episodes"));
+			JsonNode studio = m.path("studios").path("nodes").path(0);
+			attributes.put("studio", cut(blankToNull(text(studio.path("name"))), 200));
+		}
+		String cover = blankToNull(first(text(m.path("coverImage").path("extraLarge")), text(m.path("coverImage").path("large"))));
+		String banner = blankToNull(text(m.path("bannerImage")));
+		Instant updated = m.path("updatedAt").isNumber() ? Instant.ofEpochSecond(m.path("updatedAt").asLong()) : null;
+		return new ExternalRecord(text(m.path("id")), blankToNull(text(m.path("siteUrl"))), updated,
+				manga ? stringOf(mapping.get("mangaType")) : null, null, title(m), plain(text(m.path("description"))),
+				date(m.path("startDate")), attributes, cover, banner == null ? List.of() : List.of(banner));
+	}
+
+	/** Autor del manga: «Story & Art» o, si no, «Story». */
+	private static String author(JsonNode m) {
+		String story = null;
+		for (JsonNode e : m.path("staff").path("edges")) {
+			String role = text(e.path("role"));
+			String name = text(e.path("node").path("name").path("full"));
+			if (role.startsWith("Story & Art")) {
+				return blankToNull(name);
+			}
+			if (story == null && role.startsWith("Story")) {
+				story = blankToNull(name);
+			}
+		}
+		return story;
+	}
+
+	private static String title(JsonNode m) {
+		return first(text(m.path("title").path("english")), text(m.path("title").path("romaji")));
+	}
+
+	private static LocalDate date(JsonNode d) {
+		if (!d.path("year").isInt()) {
+			return null;
+		}
+		int month = d.path("month").isInt() ? d.path("month").asInt() : 1;
+		int day = d.path("day").isInt() ? d.path("day").asInt() : 1;
+		try {
+			return LocalDate.of(d.path("year").asInt(), month, day);
+		}
+		catch (java.time.DateTimeException ex) {
+			return null;
+		}
+	}
+
+	private static void putInt(Map<String, Object> attributes, String key, JsonNode n) {
+		if (n.isInt()) {
+			attributes.put(key, n.asInt());
+		}
+	}
+
+	private static String first(String a, String b) {
+		return a == null || a.isBlank() ? b : a;
+	}
+
+	private JsonNode query(String query, Map<String, Object> variables) {
+		JsonNode body = http.post("", Map.of("query", query, "variables", variables), Map.of());
+		if (body == null || body.path("errors").isArray() && !body.path("errors").isEmpty()) {
+			throw new ConnectorException("AniList error: " + (body == null ? "not found" : body.path("errors").toString()),
+					false);
+		}
+		return body.path("data");
+	}
+
+	private static List<Integer> ids(Collection<String> externalIds) {
+		return externalIds.stream()
+			.filter(id -> id != null && id.matches("\\d{1,9}"))
+			.distinct()
+			.map(Integer::valueOf)
+			.toList();
+	}
+
+	private static List<List<Integer>> chunks(List<Integer> ids) {
+		List<List<Integer>> chunks = new ArrayList<>();
+		for (int i = 0; i < ids.size(); i += PAGE) {
+			chunks.add(ids.subList(i, Math.min(ids.size(), i + PAGE)));
+		}
+		return chunks;
+	}
+
+}

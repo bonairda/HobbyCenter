@@ -43,6 +43,7 @@ class IntegrationsController {
 	// --- Vistas ------------------------------------------------------------------------
 
 	/**
+	 * @param hasCredentials tiene las credenciales que pide (siempre, si no pide ninguna)
 	 * @param credentialKeys claves que pide el conector; los valores nunca se devuelven
 	 * @param mapping traducción de ids del proveedor a valores del schema
 	 */
@@ -56,7 +57,7 @@ class IntegrationsController {
 		static IntegrationView of(IntegrationService.IntegrationInfo info) {
 			Integration i = info.integration();
 			return new IntegrationView(i.getCode(), i.getName(), info.hobbySlug(), info.targetType(), i.isActive(),
-					i.hasCredentials(), info.credentialKeys(), i.getScheduleCron(), i.getMapping(), i.getLastSyncAt(),
+					i.hasCredentials() || info.credentialKeys().isEmpty(), info.credentialKeys(), i.getScheduleCron(), i.getMapping(), i.getLastSyncAt(),
 					info.references(), i.getVersion());
 		}
 

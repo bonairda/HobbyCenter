@@ -2,7 +2,7 @@
 
 > Punto de retorno para continuar el trabajo. Actualizar al cerrar cada fase.
 
-**Fecha:** 2026-11-21 · **Última fase implementada: Fase 12 · Reseñas, estadísticas y logros** (hito: beta abierta) — staging (Fase 7) sigue sin montar.
+**Fecha:** 2026-11-21 · **Última fase implementada: Fase 13 · Hobbies adicionales** — staging (Fase 7) sigue sin montar.
 
 ## Fases
 
@@ -20,16 +20,17 @@
 | 9 · Notificaciones externas y OAuth2 | ✅ en `main` | PR #9 |
 | 10 · Comunidad | ✅ en `main` | PR #10, PR #11 (deuda) |
 | 11 · Noticias | ✅ en `main` | PR #12 |
-| 12 · Reseñas, estadísticas y logros | ✅ terminada · **PR pendiente de fusionar** | rama `fase-12-engagement` |
-| 13 · Hobbies adicionales | ⬜ siguiente | — |
+| 12 · Reseñas, estadísticas y logros | ✅ en `main` | PR #13 |
+| 13 · Hobbies adicionales | ✅ terminada · **PR pendiente de fusionar** | rama `fase-13-hobbies` |
+| 14 · Premium y pagos | ⬜ siguiente (antes: decidir P6b) | — |
 
 Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo en [07](../07-plan-por-fases.md).
 
 ## Para retomar
 
-1. Fusionar el PR de la Fase 12 (`fase-12-engagement`) cuando su CI esté en verde.
+1. Fusionar el PR de la Fase 13 (`fase-13-hobbies`) cuando su CI esté en verde.
 2. **Staging** (pendiente desde la Fase 7): seguir la [guía de despliegue](03-despliegue.md). Ahora incluye generar las claves VAPID y, si se quiere el botón de Google, crear el cliente OAuth en Google Cloud. En staging, probar con servicios reales: entrar con Google, activar el push en el navegador y recibir un email (Resend).
-3. `git checkout main && git pull` y rama `fase-13-hobbies` para la **Fase 13 · Hobbies adicionales** ([plan](../07-plan-por-fases.md)): Anime/Manga (AniList), TCG (Scryfall), LEGO (Rebrickable), Libros (Open Library), Series/Películas (TMDB) y Warhammer, cada uno como configuración + integración y sin cambios de esquema.
+3. **Antes de la Fase 14 · Premium y pagos** hay que decidir **P6b** (features y límites de PREMIUM / PREMIUM_PLUS), idealmente con datos de uso de la beta, y tener cuenta de Stripe (modo test basta para desarrollar). Después: `git checkout main && git pull` y rama `fase-14-premium` ([plan](../07-plan-por-fases.md)).
 
 ## Decisiones pendientes
 
@@ -49,7 +50,7 @@ Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo e
 - Collection: tablero limitado a 100 items; colección, listas y dashboards fuera de la exportación de datos personales y de la anonimización (basta con implementar `PersonalDataContributor` y escuchar `UserAnonymized`); `custom_attributes` y fechas de seguimiento sin UI.
 - Dashboard: temas solo con color de acento; plantillas de usuarios sin revisión previa.
 - Moderation: desde el reporte solo se puede borrar el contenido (actividades, comentarios, posts); faltan avisar y suspender usuarios, ocultar items y listas, y reportar usuarios desde la UI.
-- Integration: plataformas y clasificaciones por edad no se importan de IGDB; el workflow solo despliega staging (producción a mano o en un workflow futuro).
+- Integration: Rebrickable y TMDB sin probar con claves reales (AniList, Scryfall y Open Library sí); TCG solo Magic; sin títulos localizados de TMDB/AniList; plataformas y clasificaciones por edad no se importan de IGDB; el workflow solo despliega staging (producción a mano o en un workflow futuro).
 - Social: streams SSE de notificaciones en memoria (una sola instancia del backend); filtro de privacidad del feed en memoria.
 - Community: búsqueda con `LIKE` (sin índice de texto completo).
 - Engagement: catálogo sin orden por nota; logros con 5 métricas (los nuevos llegan a cada usuario con su siguiente evento o al consultarlos); sin votos ni respuestas en reseñas; estadísticas por mes según el alta de la entrada.
@@ -65,4 +66,5 @@ Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo e
 - Social: admin sigue a ana y son amigos; ana tiene Portal 2 en colección («Jugando»), con una reacción 🔥 y dos comentarios del admin (uno con @ana).
 - Reseñas: el admin tiene una reseña 9/10 de Portal 2 (con spoiler) y el logro «Primera reseña»; ana aún no tiene logros (los recibirá con su siguiente evento o al abrir sus estadísticas).
 - Noticias: sin fuentes en la BD local. Para probar sin internet, servir un feed RSS con `python -m http.server` y darlo de alta en `/admin/news-sources` (en el perfil local se permiten URLs de `localhost`).
+- Hobbies de V20 (Anime y manga, TCG, LEGO, Libros, Series y películas, Warhammer). En la BD local AniList, Scryfall y Open Library están activas (sin credenciales) e importados «Frieren», «Dune» y «Delver of Secrets»; Rebrickable y TMDB siguen inactivas (piden su clave gratuita).
 - Hobby «Videojuegos» (sembrado por V10) con 3 juegos y 1 DLC importados de un IGDB falso. Para probar la integración en local sin credenciales reales: un servidor que imite Twitch e IGDB y arrancar el backend con `HOBBYCENTER_INTEGRATION_IGDB_TOKEN_URL`, `..._API_URL` e `..._IMAGE_URL` apuntando a él (los tests usan `IntegrationFlowTests` como referencia). Con credenciales reales basta con introducirlas en `/admin/integrations`.

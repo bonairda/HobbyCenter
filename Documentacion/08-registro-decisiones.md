@@ -330,6 +330,21 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 **Alternativas descartadas:** nota media desnormalizada en `items` (ciclo Content ↔ Engagement, o un evento de vuelta que solo la mantendría eventualmente); reglas por conteo de eventos (se desincronizan al borrar y no sirven para logros nuevos); un módulo por cada parte (tres módulos pequeños con las mismas dependencias).
 **Consecuencias:** sin contadores ni jobs; evaluar un logro cuesta unas consultas de agregación por evento, aceptable con el volumen esperado. Un usuario que no genera eventos ni consulta sus logros no recibe los nuevos hasta que lo haga.
 
+### ADR-050 · Hobbies adicionales: configuración sembrada y conectores sin cambios de esquema <a id="adr-050"></a>
+**Contexto:** la Fase 13 añade seis hobbies (Anime y manga, TCG, LEGO, Libros, Series y películas, Warhammer) con el criterio de aceptación de no cambiar el esquema de la base de datos: cada uno debe ser configuración más, si existe, una integración.
+**Decisión:**
+- **Solo datos** (`V20__additional_hobbies.sql`): hobbies activos con ids fijos (como Gaming en V10), tipos de contenido, schemas v1 publicados con sus atributos y opciones es/en, estados de seguimiento propios (todos usan `COMPLETED` como estado final, así funcionan las estadísticas y los logros de la Fase 12), módulos Colección, Wishlist, Listas, Seguimiento (salvo TCG), Reseñas, Estadísticas, Logros, Comunidad y Noticias, integraciones inactivas y un logro por hobby. No hay ninguna tabla ni columna nueva.
+- **Un conector por proveedor** con un ayudante HTTP común (`ConnectorHttp`: ritmo de peticiones por proveedor, reintento ante 429, descarga de imágenes solo desde su CDN) y propiedades por proveedor (`hobbycenter.integration.<proveedor>.api-url`, `image-url`, `min-interval`):
+  - **AniList** (GraphQL, sin clave): anime al tipo `ANIME` y manga a `MANGA` (`mangaType` del mapping; los ids son únicos entre ambos); sin contenido adulto; formato y estado con los códigos de AniList; géneros por mapping; cambios por `updatedAt`.
+  - **Scryfall** (sin clave): cada carta es una impresión (id UUID de Scryfall), cartas de dos caras unidas; sin precios. Sin fechas de cambio: la sincronización incremental no refresca nada.
+  - **Rebrickable** (clave gratuita `apiKey`): sets con tema y tema padre (lista de temas en memoria); el año va como atributo porque no hay fecha exacta.
+  - **Open Library** (sin clave): obras `OL…W` con autores, páginas, ISBN-13 y editorial desde la búsqueda y sinopsis de la obra; populares = tendencias del mes; sin sincronización incremental.
+  - **TMDB** (token de lectura v4 `accessToken`): ids `movie:N` / `tv:N` porque se solapan; series al tipo `SERIES` (`seriesType`); idioma de los textos en el mapping (`es-ES`); estado y géneros por mapping; como TMDB solo guarda 14 días de cambios, la incremental refresca todo lo importado y la huella evita reescrituras.
+  - **Warhammer**: catálogo manual (propuestas de los usuarios y administración); no hay API pública fiable.
+- **Credenciales opcionales**: una integración cuyo conector no pide claves se puede activar, probar y programar sin guardar credenciales (`credentialsReady`); en administración aparece «No necesita credenciales».
+**Alternativas descartadas:** un conector genérico configurable por JSON (los proveedores difieren demasiado: GraphQL, lotes, ids compuestos); guardar precios de cartas (cambian a diario y no son del catálogo); hobbies en borrador hasta tener catálogo (los usuarios pueden proponer items desde el primer día).
+**Consecuencias:** aceptación cumplida, sin deuda del modelo. Añadir otro TCG (Pokémon, Yu-Gi-Oh!) es otro conector sobre el mismo tipo `CARD` (atributo `game`). Las imágenes de todos los proveedores se copian a nuestro almacenamiento como en IGDB.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

@@ -64,7 +64,7 @@ class IntegrationScheduler {
 		for (Integration integration : integrations.findAll()) {
 			Instant previous = lastCheck.put(integration.getId(), now);
 			String cron = integration.getScheduleCron();
-			if (previous == null || cron == null || !integration.isActive() || !integration.hasCredentials()
+			if (previous == null || cron == null || !integration.isActive() || !service.credentialsReady(integration)
 					|| !CronExpression.isValidExpression(cron)) {
 				continue;
 			}

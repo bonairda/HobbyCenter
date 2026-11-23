@@ -78,13 +78,19 @@ interface EditIntegration {
               <span class="tag" [class.ok]="it.view.active">
                 {{ t(it.view.active ? 'admin.integrations.active' : 'admin.integrations.inactive') }}
               </span>
-              <span class="tag" [class.ok]="it.view.hasCredentials">
-                {{ t(it.view.hasCredentials ? 'admin.integrations.credentialsSaved' : 'admin.integrations.noCredentials') }}
-              </span>
+              @if (it.view.credentialKeys.length) {
+                <span class="tag" [class.ok]="it.view.hasCredentials">
+                  {{ t(it.view.hasCredentials ? 'admin.integrations.credentialsSaved' : 'admin.integrations.noCredentials') }}
+                </span>
+              } @else {
+                <span class="tag ok">{{ t('admin.integrations.noCredentialsNeeded') }}</span>
+              }
             </div>
 
             <h2 class="section">{{ t('admin.integrations.config') }}</h2>
-            <p class="muted small">{{ t('admin.integrations.credentialsHint') }}</p>
+            @if (it.view.credentialKeys.length) {
+              <p class="muted small">{{ t('admin.integrations.credentialsHint') }}</p>
+            }
             <div class="row">
               @for (key of it.view.credentialKeys; track key) {
                 <mat-form-field>
