@@ -162,7 +162,17 @@
     "source-exists": "That hobby already has a source with that URL.",
     "billing-unavailable": "Payments are not available right now. Try again later.",
     "already-subscribed": "You already have an active subscription.",
-    "invalid-signature": "Invalid signature."
+    "invalid-signature": "Invalid signature.",
+    "not-in-collection": "The item must be in your collection.",
+    "listing-exists": "You already have an active listing for this item.",
+    "listing-closed": "The listing is no longer active.",
+    "listing-reserved": "Cancel the deal in progress first.",
+    "own-listing": "You cannot make offers on your own listings.",
+    "offer-exists": "You already have an open offer on this listing.",
+    "offer-closed": "This offer is no longer waiting for your answer.",
+    "invalid-transition": "That action is not possible in the current status.",
+    "transaction-open": "Only completed transactions can be rated.",
+    "feedback-exists": "You already rated this transaction."
   },
   "auth": {
     "fields": {
@@ -296,7 +306,12 @@
         "PREMIUM_STARTED": "Premium started",
         "PREMIUM_TRIAL_ENDING": "Premium trial ending",
         "PREMIUM_PAYMENT_FAILED": "Failed Premium payments",
-        "PREMIUM_ENDED": "Premium subscription ended"
+        "PREMIUM_ENDED": "Premium subscription ended",
+        "MARKETPLACE_OFFER": "Offers received",
+        "MARKETPLACE_OFFER_ACCEPTED": "Offers accepted",
+        "MARKETPLACE_OFFER_REJECTED": "Offers rejected",
+        "MARKETPLACE_TRANSACTION": "Transaction updates",
+        "MARKETPLACE_MESSAGE": "Marketplace messages"
       },
       "tableCaption": "Alerts by type and channel",
       "channel": {
@@ -510,7 +525,8 @@
         "ACTIVITY": "Activity",
         "COMMENT": "Comment",
         "POST": "Post",
-        "REVIEW": "Review"
+        "REVIEW": "Review",
+        "LISTING": "Listing"
       },
       "statuses": {
         "RESOLVED": "Resolved",
@@ -1168,7 +1184,12 @@
       "PREMIUM_STARTED": "Welcome to Premium!",
       "PREMIUM_TRIAL_ENDING": "Your Premium trial ends on {{date}}",
       "PREMIUM_PAYMENT_FAILED": "We could not charge Premium: check your payment method",
-      "PREMIUM_ENDED": "Your Premium subscription has ended"
+      "PREMIUM_ENDED": "Your Premium subscription has ended",
+      "MARKETPLACE_OFFER": "{{actor}} made you an offer for \"{{title}}\"",
+      "MARKETPLACE_OFFER_ACCEPTED": "{{actor}} accepted the offer for \"{{title}}\"",
+      "MARKETPLACE_OFFER_REJECTED": "{{actor}} rejected the offer for \"{{title}}\"",
+      "MARKETPLACE_TRANSACTION": "{{actor}}: \"{{title}}\" is now {{status}}",
+      "MARKETPLACE_MESSAGE": "{{actor}} wrote to you about \"{{title}}\""
     }
   },
   "unsubscribe": {
@@ -1413,5 +1434,156 @@
       "incomplete_expired": "Expired",
       "paused": "Paused"
     }
+  },
+  "market": {
+    "title": "Marketplace",
+    "lead": "Buy, sell and trade with other collectors.",
+    "mine": "My buying & selling",
+    "search": "Search the marketplace",
+    "type": "Type",
+    "all": "All",
+    "types": {
+      "SALE": "Sale",
+      "TRADE": "Trade",
+      "SALE_OR_TRADE": "Sale or trade"
+    },
+    "conditions": {
+      "MINT": "New",
+      "NEAR_MINT": "Like new",
+      "GOOD": "Good",
+      "PLAYED": "Used",
+      "POOR": "Worn"
+    },
+    "shippingOptions": {
+      "IN_PERSON": "In person",
+      "SHIPPING": "Shipping"
+    },
+    "status": {
+      "ACTIVE": "Active",
+      "RESERVED": "Reserved: a deal is in progress",
+      "SOLD": "Sold",
+      "CANCELLED": "Withdrawn",
+      "EXPIRED": "Expired"
+    },
+    "offerStatus": {
+      "PENDING": "Pending",
+      "ACCEPTED": "Accepted",
+      "REJECTED": "Rejected",
+      "COUNTERED": "Countered",
+      "WITHDRAWN": "Withdrawn",
+      "EXPIRED": "Expired"
+    },
+    "txStatus": {
+      "AGREED": "Agreed",
+      "SHIPPED": "Shipped",
+      "COMPLETED": "Received",
+      "DISPUTED": "Disputed",
+      "CANCELLED": "Cancelled"
+    },
+    "txStatusHelp": {
+      "AGREED_SELLER": "Agree on payment and shipping by message. When you send or hand it over, mark it as shipped.",
+      "AGREED_BUYER": "Agree on payment and shipping by message. When you have it, confirm you received it.",
+      "SHIPPED_SELLER": "Waiting for the buyer to confirm reception.",
+      "SHIPPED_BUYER": "The seller shipped it. Confirm when you receive it.",
+      "COMPLETED_SELLER": "Sale completed. Rate the buyer!",
+      "COMPLETED_BUYER": "Purchase completed. Rate the seller!",
+      "CANCELLED": "This transaction was cancelled; the listing is active again.",
+      "DISPUTED": "There is an open dispute. HobbyCenter does not handle the payment: try to solve it by message and report the user if there is abuse."
+    },
+    "roles": {
+      "SELLER": "Selling",
+      "BUYER": "Buying"
+    },
+    "empty": "No listings with these filters.",
+    "noLocation": "No location",
+    "noRatings": "No ratings",
+    "bySeller": "Listings by @{{username}}",
+    "byItem": "Listings of an item",
+    "clearFilter": "See all",
+    "disclaimer": "HobbyCenter does not handle payment or shipping: you agree on them between you. Be wary of payments outside what you agreed and report any abuse.",
+    "photo": "See photo",
+    "seeItem": "See item page",
+    "condition": "Condition",
+    "quantity": "Quantity",
+    "shipping": "Delivery",
+    "location": "Location",
+    "locationHint": "City or area",
+    "published": "Published",
+    "cancelListing": "Withdraw listing",
+    "cancelConfirm": "Withdraw the listing? Its pending offers will expire.",
+    "makeOffer": "Make an offer",
+    "amount": "Your offer",
+    "extraMoney": "Money on top (optional)",
+    "offerItems": "Pick items from your collection to offer in exchange:",
+    "noItemsToOffer": "You have no other items of this hobby in your collection.",
+    "message": "Message (optional)",
+    "sendOffer": "Send offer",
+    "offerSent": "Offer sent",
+    "loginToOffer": "Sign in to make an offer",
+    "offersReceived": "Offers received",
+    "yourNegotiation": "Your negotiation",
+    "offerBy": "Offer by @{{username}}",
+    "counterBy": "Counter-offer by @{{username}}",
+    "accept": "Accept",
+    "counter": "Counter",
+    "reject": "Reject",
+    "withdraw": "Withdraw",
+    "openTransaction": "See transaction",
+    "counterPrompt": "Your counter-offer ({{currency}}):",
+    "sellTitle": "Sell or trade",
+    "editListing": "Edit listing",
+    "pickItem": "Open the page of an item in your collection and press \"Sell yours\".",
+    "notOwned": "An item must be in your collection to list it.",
+    "price": "Price",
+    "currency": "Currency",
+    "description": "Description",
+    "addPhoto": "Add photo",
+    "removePhoto": "Remove photo",
+    "publish": "Publish listing",
+    "sellHint": "To sell something, open its page from your collection and press \"Sell yours\".",
+    "tabs": {
+      "transactions": "Transactions",
+      "offers": "Offers",
+      "listings": "My listings"
+    },
+    "noTransactions": "No transactions yet.",
+    "noOffers": "No offers.",
+    "noListings": "No listings.",
+    "plusItems": "+{{count}} items",
+    "yourTurn": "Your turn",
+    "with": "with",
+    "seeListing": "See listing",
+    "ship": "Mark as shipped",
+    "complete": "Confirm reception",
+    "cancelTx": "Cancel deal",
+    "dispute": "Open dispute",
+    "confirm": {
+      "cancel": "Cancel the deal? The listing will be active again.",
+      "dispute": "Open a dispute? The other party will be notified."
+    },
+    "rateTitle": "Rate @{{username}}",
+    "rating": "Rating",
+    "comment": "Comment (optional)",
+    "sendRating": "Send rating",
+    "theyRated": "@{{username}} rated you",
+    "youRated": "Your rating",
+    "messages": "Messages",
+    "noMessages": "No messages yet. Write here to agree on payment and shipping.",
+    "writeMessage": "Write a message",
+    "send": "Send",
+    "you": "You",
+    "feedbackTitle": "{{name}}'s marketplace reputation",
+    "averageRating": "average ({{count}} ratings)",
+    "sales": "sales",
+    "purchases": "purchases",
+    "seeListings": "See their listings",
+    "feedbackFrom": {
+      "SELLER": "From seller @{{username}}",
+      "BUYER": "From buyer @{{username}}"
+    },
+    "reputation": "Marketplace reputation",
+    "forSale": "{{count}} for sale or trade",
+    "noneForSale": "Nobody is selling it now",
+    "sellYours": "Sell yours"
   }
 }

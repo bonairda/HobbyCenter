@@ -13,6 +13,33 @@ Plantilla:
 
 ---
 
+## Fase 15 · Marketplace — 2026-11-23
+
+**Hecho:**
+- **Reglas de la v1** ([ADR-053](08-registro-decisiones.md#adr-053)): anuncios desde la colección, ofertas y contraofertas, transacción sin pagos con mensajes, reputación.
+- **Migración** `V24__marketplace.sql`: tablas `marketplace_listings`, `marketplace_offers`, `marketplace_transactions`, `marketplace_messages` y `marketplace_feedback`; módulo `MARKETPLACE` activo en todos los hobbies; 5 textos de avisos; menús «Mercado» (principal y de cada hobby) y «Mis compras y ventas».
+- **Módulo `marketplace`**: anuncios (explorar con filtros, crear, editar, retirar, caducar), ofertas (hacer, aceptar, rechazar, contraofertar, retirar), transacciones (enviar, completar, cancelar, disputar), mensajes, valoraciones y reputación; `MarketplaceCatalog` para Moderation; exportación y anonimización.
+- **Otros módulos**: `CollectionInsights.owned` (Collection); fotos `LISTING_PHOTO` (Files); reportes `LISTING` con retirada del anuncio (Moderation); 5 avisos `MARKETPLACE_*` con enlace al anuncio o a la transacción (Notification).
+- **Frontend**: mercado general y por hobby, anuncio con oferta y gestión de ofertas, formulario de venta con fotos, mis compras y ventas, transacción con pasos, mensajes y valoración, reputación; bloque «En el mercado» en la ficha del item («N a la venta» · «Vender el tuyo»), enlace a la reputación en el perfil, iconos y enlaces de los avisos, reportes de anuncios en administración; textos es/en y 10 errores nuevos.
+- **Tests**: backend 66/66 (nuevo `MarketplaceFlowTests`: anuncio solo de la colección y uno vivo por item, validación, explorar y buscar, oferta propia rechazada, oferta y contraoferta, aceptación que reserva, envío, mensajes, recepción, valoraciones y reputación, transiciones inválidas, terceros sin acceso, intercambio con items propios y cancelación que reactiva el anuncio, reporte y retirada desde moderación, avisos y RGPD); `ModularityTests` sin ciclos; frontend 8/8.
+- **Verificado en el navegador** con dos cuentas locales: «Vender el tuyo» desde la ficha de Portal 2 → anuncio de 15 € → ana lo ve en el mercado y ofrece 12 € → el admin recibe la oferta, la acepta y pasa a la transacción → mensaje y «Marcar como enviado» → ana recibe los avisos (aceptada, enviada, mensaje), confirma la recepción y valora con 5 ★ → reputación del admin (5, 1 venta) y mis compras y ventas en móvil (375 px) sin desbordes. Corregido en la prueba: tras valorar ya no se pide valorar.
+
+**Cambios de diseño decididos:** ADR-053.
+
+**Desviaciones respecto al plan:**
+- Sin estado `DRAFT` en los anuncios (se publican directamente); `shipping_options` pasa a `shipping` y se añaden `hobby_id` y `photo_file_ids`.
+- Tabla de ofertas y transacciones con prefijo `marketplace_` y `author_id` en las ofertas para las contraofertas; mensajes de la transacción (tabla nueva).
+- La disputa no tiene flujo propio de moderación: queda marcada y se resuelve con los reportes.
+
+**Deuda / pendiente para siguientes fases:**
+- Stripe Connect (v2): pago retenido hasta la entrega, comisión y reembolsos.
+- Contraoferta con `prompt()` nativo (pasar a diálogo de Material, como el resto de `confirm()` / `prompt()`).
+- Búsqueda del mercado solo por título del item; sin filtros de precio, condición ni ubicación, ni orden.
+- Mensajes sin tiempo real (se ven al recargar; el aviso sí llega al momento).
+- Sin actualizar la colección al vender o intercambiar.
+
+---
+
 ## Fase 14 · Premium y pagos — 2026-11-23
 
 **Hecho:**

@@ -24,7 +24,7 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 | 12 | Reseñas, estadísticas y logros | ✅ | **Beta abierta** |
 | 13 | Hobbies adicionales | ✅ | |
 | 14 | Premium y pagos | ✅ | |
-| 15 | Marketplace | ⬜ | |
+| 15 | Marketplace | ✅ | |
 | 16 | Móvil nativo | ⬜ | |
 | 17 | OCR | ⬜ | |
 | 18 | IA | ⬜ | |
@@ -138,8 +138,12 @@ Planes PREMIUM / PREMIUM_PLUS con features concretas, Stripe Checkout, Customer 
 
 **Aceptación:** un usuario ve los planes, empieza la prueba de 14 días con Stripe Checkout y, al llegar el webhook, tiene las ventajas de Premium (límites, temas, insignia, estadísticas avanzadas); gestiona o cancela en el Customer Portal y, al terminar la suscripción, vuelve al gratuito sin perder datos.
 
-## Fase 15 · Marketplace
+## Fase 15 · Marketplace ✅
 Listings desde la colección, ofertas y contraofertas, transacciones con estados, feedback/reputación, reportes. **v1 sin pagos en plataforma**: los usuarios acuerdan pago y envío; la plataforma registra el acuerdo y el feedback ([ADR-011](08-registro-decisiones.md#adr-011)). Stripe Connect (pago con comisión y retención hasta la entrega) queda para una v2.
+
+**Decidido:** reglas de la v1 en [ADR-053](08-registro-decisiones.md#adr-053).
+
+**Aceptación:** un usuario anuncia un item de su colección; otro le hace una oferta (o contraoferta) y, al aceptarla, ambos acuerdan pago y envío por mensajes, el vendedor lo marca como enviado, el comprador confirma la recepción y los dos se valoran; la reputación aparece en el perfil; los anuncios se pueden reportar y retirar desde moderación. Cumplida (test de integración y prueba en el navegador).
 
 ## Fase 16 · Móvil nativo
 Capacitor (Android primero), FCM, deep links, cámara, publicación en Google Play.

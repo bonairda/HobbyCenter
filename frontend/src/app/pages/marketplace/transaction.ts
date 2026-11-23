@@ -1,0 +1,319 @@
+import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { Api } from '../../api/api';
+import {
+  getTransaction,
+  listTransactionMessages,
+  postTransactionMessage,
+  rateTransaction,
+  updateTransaction,
+} from '../../api/functions';
+import { MessageView } from '../../api/models/message-view';
+import { TransactionView } from '../../api/models/transaction-view';
+import { problemKey } from '../../core/errors/problem';
+import { LanguageService } from '../../core/i18n/language.service';
+import { money } from './market-utils';
+
+const STEPS = ['AGREED', 'SHIPPED', 'COMPLETED'];
+
+/**
+ * Transacción (/marketplace/transactions/:id): el acuerdo entre comprador y vendedor, sus
+ * pasos (enviado, recibido), cancelar o abrir disputa, mensajes para acordar pago y envío y
+ * valoración al terminar. La plataforma no interviene en el pago (ADR-011).
+ */
+@Component({
+  selector: 'hc-transaction',
+  imports: [DatePipe, FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule, TranslocoDirective],
+  template: `
+    <ng-container *transloco="let t">
+      @if (notFound()) {
+        <h1>{{ t('notFound.title') }}</h1>
+      } @else if (tx(); as x) {
+        <a class="back" routerLink="/marketplace/me"><mat-icon inline>arrow_back</mat-icon> {{ t('market.mine') }}</a>
+        <header class="head">
+          @if (x.item.coverUrl) {
+            <img [src]="x.item.coverUrl" alt="" />
+          }
+          <div>
+            <h1 class="page-title">{{ x.item.title }}</h1>
+            <p class="muted">
+              {{ t('market.roles.' + x.role) }} ·
+              {{ t('market.with') }} <a [routerLink]="['/u', other(x).username]">&#64;{{ other(x).username }}</a>
+              @if (x.amountCents !== null && x.amountCents !== undefined) {
+                · <strong>{{ price(x.amountCents, x.currency) }}</strong>
+              }
+              @for (i of x.offeredItems; track i.id) {
+                · <mat-icon inline>swap_horiz</mat-icon> {{ i.title }}
+              }
+            </p>
+            <a [routerLink]="['/marketplace', x.listingId]">{{ t('market.seeListing') }}</a>
+          </div>
+        </header>
+
+        @if (x.status === 'CANCELLED' || x.status === 'DISPUTED') {
+          <p class="notice" [class.error]="x.status === 'DISPUTED'">{{ t('market.txStatusHelp.' + x.status) }}</p>
+        } @else {
+          <ol class="steps">
+            @for (s of steps; track s; let i = $index) {
+              <li [class.done]="stepIndex(x.status) >= i">
+                <mat-icon>{{ stepIndex(x.status) >= i ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+                {{ t('market.txStatus.' + s) }}
+              </li>
+            }
+          </ol>
+          @if (!(x.status === 'COMPLETED' && x.myFeedback)) {
+            <p class="muted">{{ t('market.txStatusHelp.' + x.status + '_' + x.role) }}</p>
+          }
+        }
+
+        <div class="actions">
+          @if (x.canShip) {
+            <button mat-flat-button (click)="act('ship')"><mat-icon>local_shipping</mat-icon>{{ t('market.ship') }}</button>
+          }
+          @if (x.canComplete) {
+            <button mat-flat-button (click)="act('complete')"><mat-icon>inventory</mat-icon>{{ t('market.complete') }}</button>
+          }
+          @if (x.canCancel) {
+            <button mat-button (click)="act('cancel')">{{ t('market.cancelTx') }}</button>
+          }
+          @if (x.canDispute) {
+            <button mat-button class="danger" (click)="act('dispute')">{{ t('market.dispute') }}</button>
+          }
+        </div>
+
+        @if (x.canReview) {
+          <form class="box" (submit)="$event.preventDefault(); rate()">
+            <h2>{{ t('market.rateTitle', { username: other(x).username }) }}</h2>
+            <mat-button-toggle-group name="rating" [(ngModel)]="rating" [attr.aria-label]="t('market.rating')">
+              @for (n of [1, 2, 3, 4, 5]; track n) {
+                <mat-button-toggle [value]="n">{{ n }} ★</mat-button-toggle>
+              }
+            </mat-button-toggle-group>
+            <mat-form-field>
+              <mat-label>{{ t('market.comment') }}</mat-label>
+              <textarea matInput name="comment" rows="2" maxlength="1000" [(ngModel)]="comment"></textarea>
+            </mat-form-field>
+            <div><button mat-flat-button type="submit" [disabled]="!rating">{{ t('market.sendRating') }}</button></div>
+          </form>
+        }
+        @if (x.theirFeedback; as f) {
+          <p class="feedback"><strong>{{ f.rating }} ★</strong> {{ t('market.theyRated', { username: f.from.username }) }} {{ f.comment ? '«' + f.comment + '»' : '' }}</p>
+        }
+        @if (x.myFeedback; as f) {
+          <p class="feedback muted"><strong>{{ f.rating }} ★</strong> {{ t('market.youRated') }} {{ f.comment ? '«' + f.comment + '»' : '' }}</p>
+        }
+
+        <section class="chat">
+          <h2>{{ t('market.messages') }}</h2>
+          <p class="muted small"><mat-icon inline>info</mat-icon> {{ t('market.disclaimer') }}</p>
+          <ul>
+            @for (m of messages(); track m.id) {
+              <li [class.mine]="m.mine">
+                <span class="bubble">{{ m.body }}</span>
+                <span class="muted small">{{ m.mine ? t('market.you') : '@' + m.author.username }} · {{ m.createdAt | date: 'short' : undefined : language.current() }}</span>
+              </li>
+            } @empty {
+              <p class="muted">{{ t('market.noMessages') }}</p>
+            }
+          </ul>
+          <form class="send" (submit)="$event.preventDefault(); send()">
+            <mat-form-field subscriptSizing="dynamic" class="grow">
+              <mat-label>{{ t('market.writeMessage') }}</mat-label>
+              <input matInput name="body" maxlength="2000" [(ngModel)]="body" />
+            </mat-form-field>
+            <button mat-flat-button type="submit" [disabled]="!body.trim()">{{ t('market.send') }}</button>
+          </form>
+        </section>
+      }
+    </ng-container>
+  `,
+  styles: `
+    .back {
+      color: var(--mat-sys-on-surface-variant);
+      text-decoration: none;
+    }
+    .head {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      margin: 12px 0;
+      img {
+        width: 72px;
+        height: 72px;
+        object-fit: cover;
+        border-radius: 12px;
+      }
+      p {
+        margin: 4px 0;
+      }
+    }
+    .muted {
+      color: var(--mat-sys-on-surface-variant);
+    }
+    .small {
+      font: var(--mat-sys-body-small);
+    }
+    .steps {
+      list-style: none;
+      padding: 0;
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+      li {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        color: var(--mat-sys-on-surface-variant);
+      }
+      li.done {
+        color: var(--mat-sys-primary);
+      }
+    }
+    .notice.error {
+      background: var(--mat-sys-error-container);
+      color: var(--mat-sys-on-error-container);
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .danger {
+      color: var(--mat-sys-error);
+    }
+    .box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 560px;
+      padding: 16px;
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: 16px;
+      h2 {
+        margin: 0;
+        font: var(--mat-sys-title-medium);
+      }
+    }
+    .chat {
+      max-width: 720px;
+      margin-top: 24px;
+      ul {
+        list-style: none;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      li {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      li.mine {
+        align-items: flex-end;
+      }
+    }
+    .bubble {
+      padding: 8px 12px;
+      border-radius: 16px;
+      background: var(--mat-sys-surface-container-high);
+      white-space: pre-line;
+      max-width: 80%;
+    }
+    li.mine .bubble {
+      background: var(--mat-sys-primary-container);
+      color: var(--mat-sys-on-primary-container);
+    }
+    .send {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .grow {
+      flex: 1;
+    }
+  `,
+})
+export class TransactionPage {
+  private readonly api = inject(Api);
+  private readonly snack = inject(MatSnackBar);
+  private readonly i18n = inject(TranslocoService);
+  protected readonly language = inject(LanguageService);
+  readonly id = input.required<string>();
+  protected readonly tx = signal<TransactionView | null>(null);
+  protected readonly messages = signal<MessageView[]>([]);
+  protected readonly notFound = signal(false);
+  protected readonly steps = STEPS;
+  protected body = '';
+  protected rating: number | null = null;
+  protected comment = '';
+
+  constructor() {
+    effect(() => {
+      const id = this.id();
+      untracked(() => this.load(id));
+    });
+  }
+
+  private load(id: string): void {
+    this.api
+      .invoke(getTransaction, { id })
+      .then((t) => this.tx.set(t))
+      .catch(() => this.notFound.set(true));
+    this.api.invoke(listTransactionMessages, { id }).then((m) => this.messages.set(m)).catch(() => undefined);
+  }
+
+  protected other(x: TransactionView) {
+    return x.role === 'SELLER' ? x.buyer : x.seller;
+  }
+
+  protected stepIndex(status: string): number {
+    return STEPS.indexOf(status);
+  }
+
+  protected price(cents: number, currency: string): string {
+    return money(cents, currency, this.language.current());
+  }
+
+  protected act(action: 'ship' | 'complete' | 'cancel' | 'dispute'): void {
+    if ((action === 'cancel' || action === 'dispute') && !confirm(this.i18n.translate('market.confirm.' + action))) return;
+    this.api
+      .invoke(updateTransaction, { id: this.id(), action })
+      .then((t) => this.tx.set(t))
+      .catch((e) => this.error(e));
+  }
+
+  protected send(): void {
+    const text = this.body.trim();
+    if (!text) return;
+    this.api
+      .invoke(postTransactionMessage, { id: this.id(), body: { body: text } })
+      .then((m) => {
+        this.messages.update((all) => [...all, m]);
+        this.body = '';
+      })
+      .catch((e) => this.error(e));
+  }
+
+  protected rate(): void {
+    if (!this.rating) return;
+    this.api
+      .invoke(rateTransaction, { id: this.id(), body: { rating: this.rating, comment: this.comment.trim() || undefined } })
+      .then((t) => this.tx.set(t))
+      .catch((e) => this.error(e));
+  }
+
+  private error(e: unknown): void {
+    this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 });
+  }
+}

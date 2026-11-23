@@ -248,10 +248,15 @@ Implementado en `V19__engagement.sql` ([ADR-049](08-registro-decisiones.md#adr-0
 
 ## Marketplace <a id="marketplace"></a>
 
-**marketplace_listings** [F15] *[A][D][V]* — `seller_id`, `user_item_id FK`, `item_id FK`, `type` (`SALE, TRADE, SALE_OR_TRADE`), `price_cents`, `currency`, `condition`, `description`, `quantity`, `shipping_options jsonb`, `location`, `status` (`DRAFT, ACTIVE, RESERVED, SOLD, CANCELLED, EXPIRED`), `expires_at`.
-**offers** [F15] *[A]* — `listing_id FK`, `buyer_id`, `amount_cents`, `offered_items jsonb` (intercambio), `message`, `status` (`PENDING, ACCEPTED, REJECTED, COUNTERED, WITHDRAWN, EXPIRED`), `parent_offer_id null`.
-**transactions** [F15] *[A][V]* — `listing_id`, `offer_id null`, `seller_id`, `buyer_id`, `amount_cents`, `fee_cents`, `currency`, `status` (v1: `AGREED, SHIPPED, COMPLETED, DISPUTED, CANCELLED`; v2 añade `PENDING_PAYMENT, PAID, REFUNDED`), `payment_provider`, `payment_reference` (null en v1, ver [ADR-011](08-registro-decisiones.md#adr-011)), `shipped_at`, `completed_at`.
-**marketplace_feedback** [F15] *[A]* — `transaction_id FK`, `from_user_id`, `to_user_id`, `rating smallint` (1–5), `comment`. Único (`transaction_id`, `from_user_id`).
+Migración `V24__marketplace.sql` ([ADR-053](08-registro-decisiones.md#adr-053)). Usuarios, items y ficheros sin FK ([ADR-032](08-registro-decisiones.md#adr-032)).
+
+**marketplace_listings** [F15] *[A][V]* — `id`, `seller_id`, `user_item_id`, `item_id`, `hobby_id`, `type` (`SALE, TRADE, SALE_OR_TRADE`), `price_cents bigint` (obligatorio salvo en `TRADE`), `currency char(3)` (EUR por defecto), `condition null` (`MINT, NEAR_MINT, GOOD, PLAYED, POOR`), `description varchar(2000)`, `quantity` (≥ 1), `shipping jsonb` (`["IN_PERSON", "SHIPPING"]`), `location varchar(100)`, `photo_file_ids jsonb` (hasta 6, ficheros `LISTING_PHOTO`), `status` (`ACTIVE, RESERVED, SOLD, CANCELLED, EXPIRED`), `expires_at` (60 días). Único parcial (`seller_id`, `item_id`) con `status` `ACTIVE` o `RESERVED`; índices para explorar (`hobby_id, status, id`), por item y por vendedor.
+**marketplace_offers** [F15] — `listing_id FK`, `buyer_id` (comprador de la negociación), `author_id` (quien hace esta oferta: el comprador o, en una contraoferta, el vendedor), `amount_cents null`, `offered_item_ids jsonb` (items del comprador para intercambiar, hasta 10), `message varchar(1000)`, `status` (`PENDING, ACCEPTED, REJECTED, COUNTERED, WITHDRAWN, EXPIRED`), `parent_offer_id FK null`, `created_at`, `responded_at`. Único parcial (`listing_id`, `buyer_id`) con `status = 'PENDING'`.
+**marketplace_transactions** [F15] *[V]* — `listing_id FK`, `offer_id FK null`, `seller_id`, `buyer_id`, `amount_cents null`, `currency`, `offered_item_ids jsonb`, `fee_cents` (0 en v1), `status` (`AGREED, SHIPPED, COMPLETED, DISPUTED, CANCELLED`; v2 añadirá estados de pago), `payment_provider`, `payment_reference` (null en v1, ver [ADR-011](08-registro-decisiones.md#adr-011)), `shipped_at`, `completed_at`, `cancelled_at`, `disputed_at`.
+**marketplace_messages** [F15] — `transaction_id FK`, `author_id`, `body text` (1-2000), `created_at`. Mensajes entre las dos partes para acordar pago y envío.
+**marketplace_feedback** [F15] — `transaction_id FK`, `from_user_id`, `to_user_id`, `rating smallint` (1–5), `comment varchar(1000)`. Único (`transaction_id`, `from_user_id`); índice por (`to_user_id`, `created_at`).
+
+> V24 activa el módulo `MARKETPLACE` en todos los hobbies, añade los textos de los avisos `MARKETPLACE_OFFER`, `MARKETPLACE_OFFER_ACCEPTED`, `MARKETPLACE_OFFER_REJECTED`, `MARKETPLACE_TRANSACTION` y `MARKETPLACE_MESSAGE` y los menús MAIN «Mercado», HOBBY «Mercado» (`/h/:hobby/marketplace`) y USER «Mis compras y ventas». Los reportes admiten `LISTING`.
 
 > **Renombrada** respecto a v3: `reviews` → `item_reviews` + `marketplace_feedback` ([01 · I5](01-revision-documento-v3.md)).
 

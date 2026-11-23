@@ -36,6 +36,16 @@ public interface CollectionInsights {
 	 */
 	Stats stats(UUID userId, boolean publicView, java.time.LocalDate today);
 
+	/**
+	 * Items de {@code itemIds} que el usuario tiene en su colección (Marketplace, Fase 15),
+	 * por id de item.
+	 */
+	Map<UUID, Owned> owned(UUID userId, java.util.Collection<UUID> itemIds);
+
+	/** @param condition estado físico ({@code MINT}, {@code GOOD}…); null si no lo indicó */
+	record Owned(UUID userItemId, UUID itemId, UUID hobbyId, int quantity, String condition) {
+	}
+
 	enum Kind {
 
 		/** Con el estado de seguimiento indicado, los cambiados más recientemente primero. */

@@ -162,7 +162,17 @@
     "source-exists": "Ese hobby ya tiene una fuente con esa URL.",
     "billing-unavailable": "Los pagos no están disponibles ahora mismo. Inténtalo más tarde.",
     "already-subscribed": "Ya tienes una suscripción activa.",
-    "invalid-signature": "Firma no válida."
+    "invalid-signature": "Firma no válida.",
+    "not-in-collection": "El item tiene que estar en tu colección.",
+    "listing-exists": "Ya tienes un anuncio activo de este item.",
+    "listing-closed": "El anuncio ya no está activo.",
+    "listing-reserved": "Cancela primero el acuerdo en marcha.",
+    "own-listing": "No puedes hacer ofertas a tus propios anuncios.",
+    "offer-exists": "Ya tienes una oferta abierta en este anuncio.",
+    "offer-closed": "Esta oferta ya no espera tu respuesta.",
+    "invalid-transition": "Esa acción no es posible en el estado actual.",
+    "transaction-open": "Solo se valoran transacciones terminadas.",
+    "feedback-exists": "Ya has valorado esta transacción."
   },
   "auth": {
     "fields": {
@@ -296,7 +306,12 @@
         "PREMIUM_STARTED": "Alta en Premium",
         "PREMIUM_TRIAL_ENDING": "Fin de la prueba de Premium",
         "PREMIUM_PAYMENT_FAILED": "Cobros fallidos de Premium",
-        "PREMIUM_ENDED": "Fin de la suscripción Premium"
+        "PREMIUM_ENDED": "Fin de la suscripción Premium",
+        "MARKETPLACE_OFFER": "Ofertas recibidas",
+        "MARKETPLACE_OFFER_ACCEPTED": "Ofertas aceptadas",
+        "MARKETPLACE_OFFER_REJECTED": "Ofertas rechazadas",
+        "MARKETPLACE_TRANSACTION": "Cambios en transacciones",
+        "MARKETPLACE_MESSAGE": "Mensajes del mercado"
       },
       "tableCaption": "Avisos por tipo y canal",
       "channel": {
@@ -510,7 +525,8 @@
         "ACTIVITY": "Actividad",
         "COMMENT": "Comentario",
         "POST": "Mensaje",
-        "REVIEW": "Reseña"
+        "REVIEW": "Reseña",
+        "LISTING": "Anuncio"
       },
       "statuses": {
         "RESOLVED": "Resuelto",
@@ -1168,7 +1184,12 @@
       "PREMIUM_STARTED": "¡Bienvenido a Premium!",
       "PREMIUM_TRIAL_ENDING": "Tu prueba de Premium termina el {{date}}",
       "PREMIUM_PAYMENT_FAILED": "No hemos podido cobrar Premium: revisa tu método de pago",
-      "PREMIUM_ENDED": "Tu suscripción Premium ha terminado"
+      "PREMIUM_ENDED": "Tu suscripción Premium ha terminado",
+      "MARKETPLACE_OFFER": "{{actor}} te ha hecho una oferta por «{{title}}»",
+      "MARKETPLACE_OFFER_ACCEPTED": "{{actor}} ha aceptado la oferta por «{{title}}»",
+      "MARKETPLACE_OFFER_REJECTED": "{{actor}} ha rechazado la oferta por «{{title}}»",
+      "MARKETPLACE_TRANSACTION": "{{actor}}: «{{title}}» ahora está {{status}}",
+      "MARKETPLACE_MESSAGE": "{{actor}} te ha escrito sobre «{{title}}»"
     }
   },
   "unsubscribe": {
@@ -1413,5 +1434,156 @@
       "incomplete_expired": "Caducada",
       "paused": "En pausa"
     }
+  },
+  "market": {
+    "title": "Mercado",
+    "lead": "Compra, vende e intercambia con otros coleccionistas.",
+    "mine": "Mis compras y ventas",
+    "search": "Buscar en el mercado",
+    "type": "Tipo",
+    "all": "Todo",
+    "types": {
+      "SALE": "Venta",
+      "TRADE": "Intercambio",
+      "SALE_OR_TRADE": "Venta o intercambio"
+    },
+    "conditions": {
+      "MINT": "Nuevo",
+      "NEAR_MINT": "Como nuevo",
+      "GOOD": "Buen estado",
+      "PLAYED": "Usado",
+      "POOR": "Desgastado"
+    },
+    "shippingOptions": {
+      "IN_PERSON": "En mano",
+      "SHIPPING": "Envío"
+    },
+    "status": {
+      "ACTIVE": "Activo",
+      "RESERVED": "Reservado: hay un acuerdo en marcha",
+      "SOLD": "Vendido",
+      "CANCELLED": "Retirado",
+      "EXPIRED": "Caducado"
+    },
+    "offerStatus": {
+      "PENDING": "Pendiente",
+      "ACCEPTED": "Aceptada",
+      "REJECTED": "Rechazada",
+      "COUNTERED": "Contraofertada",
+      "WITHDRAWN": "Retirada",
+      "EXPIRED": "Caducada"
+    },
+    "txStatus": {
+      "AGREED": "Acordada",
+      "SHIPPED": "Enviada",
+      "COMPLETED": "Recibida",
+      "DISPUTED": "En disputa",
+      "CANCELLED": "Cancelada"
+    },
+    "txStatusHelp": {
+      "AGREED_SELLER": "Acordad el pago y el envío por mensajes. Cuando lo envíes o lo entregues, márcalo como enviado.",
+      "AGREED_BUYER": "Acordad el pago y el envío por mensajes. Cuando lo tengas, confirma que lo has recibido.",
+      "SHIPPED_SELLER": "Esperando a que el comprador confirme que lo ha recibido.",
+      "SHIPPED_BUYER": "El vendedor lo ha enviado. Confirma cuando lo recibas.",
+      "COMPLETED_SELLER": "Venta terminada. ¡Valora al comprador!",
+      "COMPLETED_BUYER": "Compra terminada. ¡Valora al vendedor!",
+      "CANCELLED": "Esta transacción se canceló; el anuncio volvió a estar activo.",
+      "DISPUTED": "Hay una disputa abierta. HobbyCenter no interviene en el pago: intentad resolverlo por mensajes y, si hay un abuso, reporta al usuario."
+    },
+    "roles": {
+      "SELLER": "Vendes",
+      "BUYER": "Compras"
+    },
+    "empty": "No hay anuncios con esos filtros.",
+    "noLocation": "Sin ubicación",
+    "noRatings": "Sin valoraciones",
+    "bySeller": "Anuncios de @{{username}}",
+    "byItem": "Anuncios de un item",
+    "clearFilter": "Ver todos",
+    "disclaimer": "HobbyCenter no interviene en el pago ni en el envío: lo acordáis entre vosotros. Desconfía de pagos fuera de lo acordado y reporta cualquier abuso.",
+    "photo": "Ver foto",
+    "seeItem": "Ver ficha del item",
+    "condition": "Estado",
+    "quantity": "Cantidad",
+    "shipping": "Entrega",
+    "location": "Ubicación",
+    "locationHint": "Ciudad o zona",
+    "published": "Publicado",
+    "cancelListing": "Retirar anuncio",
+    "cancelConfirm": "¿Retirar el anuncio? Sus ofertas pendientes caducarán.",
+    "makeOffer": "Hacer una oferta",
+    "amount": "Tu oferta",
+    "extraMoney": "Dinero además (opcional)",
+    "offerItems": "Elige items de tu colección para ofrecer a cambio:",
+    "noItemsToOffer": "No tienes otros items de este hobby en tu colección.",
+    "message": "Mensaje (opcional)",
+    "sendOffer": "Enviar oferta",
+    "offerSent": "Oferta enviada",
+    "loginToOffer": "Inicia sesión para hacer una oferta",
+    "offersReceived": "Ofertas recibidas",
+    "yourNegotiation": "Tu negociación",
+    "offerBy": "Oferta de @{{username}}",
+    "counterBy": "Contraoferta de @{{username}}",
+    "accept": "Aceptar",
+    "counter": "Contraofertar",
+    "reject": "Rechazar",
+    "withdraw": "Retirar",
+    "openTransaction": "Ver transacción",
+    "counterPrompt": "Tu contraoferta ({{currency}}):",
+    "sellTitle": "Vender o intercambiar",
+    "editListing": "Editar anuncio",
+    "pickItem": "Abre la ficha de un item de tu colección y pulsa «Vender el tuyo».",
+    "notOwned": "Para anunciar un item tiene que estar en tu colección.",
+    "price": "Precio",
+    "currency": "Moneda",
+    "description": "Descripción",
+    "addPhoto": "Añadir foto",
+    "removePhoto": "Quitar foto",
+    "publish": "Publicar anuncio",
+    "sellHint": "Para vender algo, abre su ficha desde tu colección y pulsa «Vender el tuyo».",
+    "tabs": {
+      "transactions": "Transacciones",
+      "offers": "Ofertas",
+      "listings": "Mis anuncios"
+    },
+    "noTransactions": "Aún no tienes transacciones.",
+    "noOffers": "No tienes ofertas.",
+    "noListings": "No tienes anuncios.",
+    "plusItems": "+{{count}} items",
+    "yourTurn": "Te toca responder",
+    "with": "con",
+    "seeListing": "Ver anuncio",
+    "ship": "Marcar como enviado",
+    "complete": "Confirmar recepción",
+    "cancelTx": "Cancelar acuerdo",
+    "dispute": "Abrir disputa",
+    "confirm": {
+      "cancel": "¿Cancelar el acuerdo? El anuncio volverá a estar activo.",
+      "dispute": "¿Abrir una disputa? La otra parte recibirá un aviso."
+    },
+    "rateTitle": "Valora a @{{username}}",
+    "rating": "Valoración",
+    "comment": "Comentario (opcional)",
+    "sendRating": "Enviar valoración",
+    "theyRated": "@{{username}} te ha valorado",
+    "youRated": "Tu valoración",
+    "messages": "Mensajes",
+    "noMessages": "Aún no hay mensajes. Escribid aquí para acordar el pago y el envío.",
+    "writeMessage": "Escribe un mensaje",
+    "send": "Enviar",
+    "you": "Tú",
+    "feedbackTitle": "Reputación de {{name}} en el mercado",
+    "averageRating": "media ({{count}} valoraciones)",
+    "sales": "ventas",
+    "purchases": "compras",
+    "seeListings": "Ver sus anuncios",
+    "feedbackFrom": {
+      "SELLER": "Del vendedor @{{username}}",
+      "BUYER": "Del comprador @{{username}}"
+    },
+    "reputation": "Reputación en el mercado",
+    "forSale": "{{count}} en venta o intercambio",
+    "noneForSale": "Nadie lo vende ahora",
+    "sellYours": "Vender el tuyo"
   }
 }

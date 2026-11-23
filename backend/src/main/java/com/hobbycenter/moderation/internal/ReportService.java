@@ -38,7 +38,7 @@ class ReportService {
 
 	enum TargetType {
 
-		ITEM, USER, LIST, ACTIVITY, COMMENT, POST, REVIEW
+		ITEM, USER, LIST, ACTIVITY, COMMENT, POST, REVIEW, LISTING
 
 	}
 
@@ -66,7 +66,7 @@ class ReportService {
 	}
 
 	/** Tipos cuyo contenido se puede borrar desde el reporte. */
-	static final java.util.Set<String> REMOVABLE = java.util.Set.of("ACTIVITY", "COMMENT", "POST", "REVIEW");
+	static final java.util.Set<String> REMOVABLE = java.util.Set.of("ACTIVITY", "COMMENT", "POST", "REVIEW", "LISTING");
 
 	/**
 	 * @param targetLabel título del item, nombre de usuario… (null si ya no existe)
@@ -97,10 +97,14 @@ class ReportService {
 
 	private final com.hobbycenter.engagement.EngagementCatalog engagement;
 
+	private final com.hobbycenter.marketplace.MarketplaceCatalog marketplace;
+
 	ReportService(JdbcClient jdbc, ItemCatalog items, UserDirectory users, HobbyCatalog catalog, ListCatalog lists,
 			ActivityCatalog activities, CommunityCatalog communities,
-			com.hobbycenter.engagement.EngagementCatalog engagement) {
+			com.hobbycenter.engagement.EngagementCatalog engagement,
+			com.hobbycenter.marketplace.MarketplaceCatalog marketplace) {
 		this.engagement = engagement;
+		this.marketplace = marketplace;
 		this.communities = communities;
 		this.lists = lists;
 		this.activities = activities;
@@ -123,6 +127,7 @@ class ReportService {
 			case COMMENT -> activities.comment(r.targetId(), reporterId).isPresent();
 			case POST -> communities.post(r.targetId(), reporterId).isPresent();
 			case REVIEW -> engagement.review(r.targetId()).isPresent();
+			case LISTING -> marketplace.listing(r.targetId()).isPresent();
 		};
 		if (!exists) {
 			throw ApiException.notFound("Target");
@@ -139,6 +144,7 @@ class ReportService {
 				.map(p -> p.authorId().equals(reporterId))
 				.orElse(false);
 			case REVIEW -> engagement.review(r.targetId()).map(v -> v.authorId().equals(reporterId)).orElse(false);
+			case LISTING -> marketplace.listing(r.targetId()).map(v -> v.sellerId().equals(reporterId)).orElse(false);
 			default -> false;
 		};
 		if (own) {
@@ -231,6 +237,11 @@ class ReportService {
 					label = post.map(CommunityCatalog.PostRef::excerpt).orElse(null);
 					path = post.map(CommunityCatalog.PostRef::path).orElse(null);
 				}
+				case "LISTING" -> {
+					var listing = marketplace.listing(r.target());
+					label = listing.map(com.hobbycenter.marketplace.MarketplaceCatalog.ListingRef::title).orElse(null);
+					path = listing.map(com.hobbycenter.marketplace.MarketplaceCatalog.ListingRef::path).orElse(null);
+				}
 				case "REVIEW" -> {
 					var review = engagement.review(r.target());
 					label = review.map(com.hobbycenter.engagement.EngagementCatalog.ReviewRef::excerpt).orElse(null);
@@ -271,13 +282,14 @@ class ReportService {
 			.update();
 		if (removeContent) {
 			if (!resolved || !REMOVABLE.contains(target.type())) {
-				throw ApiException.badRequest("validation", "removeContent: only when resolving activities, comments, posts or reviews");
+				throw ApiException.badRequest("validation", "removeContent: only when resolving activities, comments, posts, reviews or listings");
 			}
 			switch (target.type()) {
 				case "ACTIVITY" -> activities.removeActivity(target.id());
 				case "COMMENT" -> activities.removeComment(target.id());
 				case "POST" -> communities.removePost(target.id());
 				case "REVIEW" -> engagement.removeReview(target.id());
+				case "LISTING" -> marketplace.removeListing(target.id());
 				default -> {
 				}
 			}

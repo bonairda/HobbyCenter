@@ -1,0 +1,172 @@
+package com.hobbycenter.marketplace.internal;
+
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.hobbycenter.marketplace.internal.MarketplaceDtos.CounterRequest;
+import com.hobbycenter.marketplace.internal.MarketplaceDtos.FeedbackRequest;
+import com.hobbycenter.marketplace.internal.MarketplaceDtos.ListingRequest;
+import com.hobbycenter.marketplace.internal.MarketplaceDtos.ListingSummaryView;
+import com.hobbycenter.marketplace.internal.MarketplaceDtos.ListingView;
+import com.hobbycenter.marketplace.internal.MarketplaceDtos.MessageRequest;
+import com.hobbycenter.marketplace.internal.MarketplaceDtos.MessageView;
+import com.hobbycenter.marketplace.internal.MarketplaceDtos.OfferRequest;
+import com.hobbycenter.marketplace.internal.MarketplaceDtos.OfferView;
+import com.hobbycenter.marketplace.internal.MarketplaceDtos.TransactionView;
+import com.hobbycenter.marketplace.internal.MarketplaceDtos.UserFeedbackView;
+import com.hobbycenter.shared.security.CurrentUser;
+import com.hobbycenter.shared.web.PageResponse;
+
+/** Mercado v1 (ADR-053): anuncios, ofertas, transacciones, mensajes y valoraciones. */
+@RestController
+@RequestMapping("/api/v1")
+class MarketplaceController {
+
+	private final MarketplaceService service;
+
+	MarketplaceController(MarketplaceService service) {
+		this.service = service;
+	}
+
+	private static UUID viewer() {
+		return CurrentUser.idIfPresent().orElse(null);
+	}
+
+	// --- Anuncios ------------------------------------------------------------------------------
+
+	/**
+	 * Anuncios activos.
+	 * @param type SALE o TRADE (los de «venta o intercambio» salen en ambos)
+	 * @param seller username del vendedor
+	 */
+	@GetMapping("/marketplace/listings")
+	PageResponse<ListingSummaryView> searchListings(@RequestParam(required = false) String hobby,
+			@RequestParam(required = false) UUID item, @RequestParam(required = false) String type,
+			@RequestParam(required = false) String q, @RequestParam(required = false) String seller,
+			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "24") int size) {
+		return service.browse(hobby, item, type, q, seller, viewer(), page, size);
+	}
+
+	@GetMapping("/marketplace/listings/{id}")
+	ListingView getListing(@PathVariable UUID id) {
+		return service.get(id, viewer());
+	}
+
+	@PostMapping("/marketplace/listings")
+	@ResponseStatus(HttpStatus.CREATED)
+	ListingView createListing(@RequestBody ListingRequest request) {
+		return service.create(CurrentUser.id(), request);
+	}
+
+	@PatchMapping("/marketplace/listings/{id}")
+	ListingView updateListing(@PathVariable UUID id, @RequestBody ListingRequest request) {
+		return service.update(id, CurrentUser.id(), request);
+	}
+
+	/** Retira el anuncio (sus ofertas pendientes caducan). */
+	@DeleteMapping("/marketplace/listings/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void cancelListing(@PathVariable UUID id) {
+		service.cancel(id, CurrentUser.id());
+	}
+
+	@GetMapping("/me/marketplace/listings")
+	List<ListingSummaryView> listMyListings() {
+		return service.mine(CurrentUser.id());
+	}
+
+	// --- Ofertas -------------------------------------------------------------------------------
+
+	@GetMapping("/marketplace/listings/{id}/offers")
+	List<OfferView> listListingOffers(@PathVariable UUID id) {
+		return service.offers(id, CurrentUser.id());
+	}
+
+	@PostMapping("/marketplace/listings/{id}/offers")
+	@ResponseStatus(HttpStatus.CREATED)
+	OfferView makeOffer(@PathVariable UUID id, @RequestBody OfferRequest request) {
+		return service.makeOffer(id, CurrentUser.id(), request);
+	}
+
+	@GetMapping("/me/marketplace/offers")
+	List<OfferView> listMyOffers() {
+		return service.myOffers(CurrentUser.id());
+	}
+
+	@PostMapping("/marketplace/offers/{id}/accept")
+	OfferView acceptOffer(@PathVariable UUID id) {
+		return service.accept(id, CurrentUser.id());
+	}
+
+	@PostMapping("/marketplace/offers/{id}/reject")
+	OfferView rejectOffer(@PathVariable UUID id) {
+		return service.reject(id, CurrentUser.id());
+	}
+
+	@PostMapping("/marketplace/offers/{id}/counter")
+	@ResponseStatus(HttpStatus.CREATED)
+	OfferView counterOffer(@PathVariable UUID id, @RequestBody CounterRequest request) {
+		return service.counter(id, CurrentUser.id(), request);
+	}
+
+	@PostMapping("/marketplace/offers/{id}/withdraw")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void withdrawOffer(@PathVariable UUID id) {
+		service.withdraw(id, CurrentUser.id());
+	}
+
+	// --- Transacciones -------------------------------------------------------------------------
+
+	@GetMapping("/me/marketplace/transactions")
+	List<TransactionView> listMyTransactions() {
+		return service.myTransactions(CurrentUser.id());
+	}
+
+	@GetMapping("/marketplace/transactions/{id}")
+	TransactionView getTransaction(@PathVariable UUID id) {
+		return service.transaction(id, CurrentUser.id());
+	}
+
+	/** @param action ship (vendedor), complete (comprador), cancel (en AGREED) o dispute (en SHIPPED) */
+	@PostMapping("/marketplace/transactions/{id}/{action}")
+	TransactionView updateTransaction(@PathVariable UUID id, @PathVariable String action) {
+		return service.act(id, CurrentUser.id(), action);
+	}
+
+	@GetMapping("/marketplace/transactions/{id}/messages")
+	List<MessageView> listTransactionMessages(@PathVariable UUID id) {
+		return service.messages(id, CurrentUser.id());
+	}
+
+	@PostMapping("/marketplace/transactions/{id}/messages")
+	@ResponseStatus(HttpStatus.CREATED)
+	MessageView postTransactionMessage(@PathVariable UUID id, @RequestBody MessageRequest request) {
+		return service.postMessage(id, CurrentUser.id(), request.body());
+	}
+
+	@PostMapping("/marketplace/transactions/{id}/feedback")
+	@ResponseStatus(HttpStatus.CREATED)
+	TransactionView rateTransaction(@PathVariable UUID id, @RequestBody FeedbackRequest request) {
+		return service.feedback(id, CurrentUser.id(), request);
+	}
+
+	/** Reputación y valoraciones recibidas. */
+	@GetMapping("/users/{username}/feedback")
+	UserFeedbackView getUserFeedback(@PathVariable String username, @RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "20") int size) {
+		return service.userFeedback(username, viewer(), page, size);
+	}
+
+}

@@ -14,6 +14,7 @@ import {
   getItem,
   getPublishedSchema,
   listNews,
+  searchListings,
   publishItem,
   rejectItem,
 } from '../../api/functions';
@@ -168,6 +169,18 @@ interface AttributeRow {
           </div>
         }
 
+        @if (i.status === 'PUBLISHED' && hobbyInfo()?.hobby?.modules?.includes('MARKETPLACE')) {
+          <div class="market">
+            <mat-icon>storefront</mat-icon>
+            @if (forSale() > 0) {
+              <a mat-button routerLink="/marketplace" [queryParams]="{ item: i.id }">{{ t('market.forSale', { count: forSale() }) }}</a>
+            } @else {
+              <span class="muted-text">{{ t('market.noneForSale') }}</span>
+            }
+            <a mat-stroked-button routerLink="/marketplace/sell" [queryParams]="{ item: i.id }">{{ t('market.sellYours') }}</a>
+          </div>
+        }
+
         @if (i.status === 'PUBLISHED' && hobbyInfo()?.hobby?.modules?.includes('REVIEWS')) {
           <hc-item-reviews [itemId]="i.id" />
         }
@@ -319,6 +332,19 @@ interface AttributeRow {
     .news {
       max-width: 760px;
     }
+    .market {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 24px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: var(--mat-sys-surface-container);
+    }
+    .muted-text {
+      color: var(--mat-sys-on-surface-variant);
+    }
     .withdraw {
       margin-top: 32px;
       color: var(--mat-sys-error);
@@ -344,6 +370,8 @@ export class ItemDetail {
   /** Noticias que mencionan el item (las 5 últimas) y si hay más. */
   protected readonly news = signal<NewsView[]>([]);
   protected readonly newsMore = signal(false);
+  /** Anuncios activos de este item en el mercado. */
+  protected readonly forSale = signal(0);
 
   protected readonly releaseDate = computed(() => {
     const date = this.item()?.releaseDate;
@@ -396,6 +424,12 @@ export class ItemDetail {
           .invoke(getActiveHobby, { slug: item.hobby })
           .then((h) => {
             this.hobbyInfo.set(h);
+            if (item.status === 'PUBLISHED' && h.hobby.modules.includes('MARKETPLACE')) {
+              this.api
+                .invoke(searchListings, { item: item.id, size: 1 })
+                .then((p) => this.forSale.set(p.totalElements))
+                .catch(() => this.forSale.set(0));
+            }
             if (item.status === 'PUBLISHED' && h.hobby.modules.includes('NEWS')) {
               this.api
                 .invoke(listNews, { item: item.id, size: 5 })

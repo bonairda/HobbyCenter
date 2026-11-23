@@ -5,5 +5,5 @@ export interface ReportRequest {
   details?: string;
   reason: 'SPAM' | 'ABUSE' | 'WRONG_DATA' | 'DUPLICATE' | 'ILLEGAL' | 'OTHER';
   targetId: string;
-  targetType: 'ITEM' | 'USER' | 'LIST' | 'ACTIVITY' | 'COMMENT' | 'POST' | 'REVIEW';
+  targetType: 'ITEM' | 'USER' | 'LIST' | 'ACTIVITY' | 'COMMENT' | 'POST' | 'REVIEW' | 'LISTING';
 }

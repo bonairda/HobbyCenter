@@ -134,9 +134,14 @@ type SocialAction = 'follow' | 'unfollow' | 'request' | 'cancel' | 'accept' | 'u
                   </span>
                 }
               </p>
-              <a mat-stroked-button class="stats-link" [routerLink]="['/u', p.username, 'stats']">
-                <mat-icon>insights</mat-icon>{{ t('stats.link') }}
-              </a>
+              <div class="profile-links">
+                <a mat-stroked-button [routerLink]="['/u', p.username, 'stats']">
+                  <mat-icon>insights</mat-icon>{{ t('stats.link') }}
+                </a>
+                <a mat-stroked-button [routerLink]="['/u', p.username, 'feedback']">
+                  <mat-icon>storefront</mat-icon>{{ t('market.reputation') }}
+                </a>
+              </div>
             }
           </mat-card-content>
         </mat-card>
@@ -196,6 +201,11 @@ type SocialAction = 'follow' | 'unfollow' | 'request' | 'cancel' | 'accept' | 'u
     </ng-container>
   `,
   styles: `
+    .profile-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
     .supporter {
       color: #b8860b;
       margin-left: 4px;

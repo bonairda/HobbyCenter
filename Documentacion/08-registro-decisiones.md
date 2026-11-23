@@ -368,6 +368,19 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - **Administración** (`/admin/billing`): editar qué da cada plan (features y límites, permiso `admin.billing.write`; efecto inmediato, [ADR-022](#adr-022)) y ver las suscripciones con su estado (`admin.billing.read`). Los precios no se editan en la web: van con los precios de Stripe.
 **Consecuencias:** la web, al volver de Checkout, espera unos segundos a que llegue el webhook. El portal debe configurarse en el panel de Stripe (cancelación al final del periodo, cambio mensual/anual). Pruebas locales con un Stripe falso o con la CLI de Stripe (`stripe listen --forward-to`).
 
+### ADR-053 · Marketplace v1: anuncios desde la colección, negociación y acuerdo sin pagos <a id="adr-053"></a>
+**Contexto:** la Fase 15 abre la compraventa e intercambio entre usuarios sin cobrar en la plataforma ([ADR-011](#adr-011)): la plataforma registra el acuerdo y la reputación, y los usuarios pagan y envían por su cuenta.
+**Decisión:**
+- **Anuncio = item de mi colección**: solo se anuncia lo que está en la colección (`CollectionInsights.owned`) y no más unidades de las que se tienen; uno vivo por vendedor e item. Venta, intercambio o ambos; precio obligatorio si hay venta. Hasta 6 fotos (`LISTING_PHOTO`, propias). Caduca a los 60 días (tarea diaria a las 03:20 UTC); se puede editar mientras está activo. Gating por `marketplace.sell` y `marketplace.max_active_listings` (20 gratis, 200 Premium; [ADR-006](#adr-006)).
+- **Negociación**: una oferta lleva importe y/o items de la colección del comprador (según el tipo). Quien la recibe acepta, rechaza o contraoferta; la contraoferta es otra oferta (`parent_offer_id`, `author_id` = quien responde) y la anterior queda `COUNTERED`. Una negociación abierta por comprador y anuncio; el autor puede retirarla.
+- **Transacción**: aceptar crea la transacción `AGREED` y reserva el anuncio (las otras ofertas pendientes caducan). El vendedor marca `SHIPPED`; el comprador confirma la recepción (`COMPLETED`, también sin pasar por enviado si fue en mano) y el anuncio queda `SOLD`. Cualquiera cancela antes del envío (el anuncio vuelve a activo si no ha caducado) o abre una disputa después (`DISPUTED`: la ve moderación a través de los reportes; la plataforma no arbitra pagos). La colección no se toca: cada uno actualiza la suya.
+- **Mensajes** solo dentro de una transacción (para acordar pago y envío); no hay mensajería privada general. Aviso visible en el mercado, anuncio y transacción: la plataforma no interviene en el pago ni en el envío.
+- **Reputación**: cada parte valora a la otra una vez (1-5 y comentario) cuando está completada; media, ventas y compras públicas en `/u/:username/feedback`.
+- **Seguridad y privacidad**: los usuarios bloqueados no se ven ni negocian; anuncios reportables (`LISTING`) y retirables desde moderación; los datos del mercado entran en la exportación y la anonimización.
+- **Avisos**: `MARKETPLACE_OFFER` (oferta o contraoferta recibida), `MARKETPLACE_OFFER_ACCEPTED`, `MARKETPLACE_OFFER_REJECTED`, `MARKETPLACE_TRANSACTION` (cambio de estado) y `MARKETPLACE_MESSAGE`; textos editables.
+**Alternativas descartadas:** anuncios de items que no están en la colección (no se puede comprobar nada y llena el mercado de catálogo); chat general entre usuarios (más moderación; basta el de la transacción); retirar el item de la colección al vender (cada uno lo gestiona; un intercambio también tendría que añadir items).
+**Consecuencias:** sin protección de pagos: la reputación y los reportes son la única garantía en v1. Stripe Connect (pago retenido hasta la entrega y comisión) será una v2 sobre las columnas ya reservadas (`fee_cents`, `payment_provider`, `payment_reference`).
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>
