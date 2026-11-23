@@ -59,6 +59,8 @@ class ProvidersFlowTests {
 		server.createContext("/rebrickable/", ProvidersFlowTests::rebrickable);
 		server.createContext("/ol/", ProvidersFlowTests::openLibrary);
 		server.createContext("/tmdb/", ProvidersFlowTests::tmdb);
+		server.createContext("/pokemon/", ProvidersFlowTests::pokemon);
+		server.createContext("/ygo/", ProvidersFlowTests::ygo);
 		server.start();
 	}
 
@@ -75,7 +77,8 @@ class ProvidersFlowTests {
 	static void props(DynamicPropertyRegistry registry) {
 		for (String[] p : List.of(new String[] { "anilist", "/anilist" }, new String[] { "scryfall", "/scryfall" },
 				new String[] { "rebrickable", "/rebrickable" }, new String[] { "openlibrary", "/ol" },
-				new String[] { "tmdb", "/tmdb" })) {
+				new String[] { "tmdb", "/tmdb" }, new String[] { "pokemontcg", "/pokemon" },
+				new String[] { "ygoprodeck", "/ygo" })) {
 			registry.add("hobbycenter.integration." + p[0] + ".api-url", () -> base() + p[1]);
 			registry.add("hobbycenter.integration." + p[0] + ".image-url",
 					() -> base() + (p[0].equals("tmdb") ? "/img" : "/img/"));
@@ -222,12 +225,39 @@ class ProvidersFlowTests {
 					{"id":603,"title":"Matrix","original_title":"The Matrix","release_date":"1999-03-30","runtime":136,
 					 "overview":"Neo...","genres":[{"id":28},{"id":878}],"vote_average":8.2,"vote_count":20000,
 					 "credits":{"crew":[{"job":"Producer","name":"Joel Silver"},{"job":"Director","name":"Lana Wachowski"}]},
-					 "poster_path":"/mx.jpg","backdrop_path":null}
+					 "poster_path":"/mx.jpg","backdrop_path":null,"original_language":"en",
+					 "translations":{"translations":[{"iso_639_1":"es","iso_3166_1":"MX","data":{"title":"Matrix (MX)"}},
+					                                 {"iso_639_1":"es","iso_3166_1":"ES","data":{"title":"Matrix"}},
+					                                 {"iso_639_1":"en","iso_3166_1":"US","data":{"title":""}}]}}
 					""");
 		}
 		else {
 			reply(ex, 200, "{\"results\":[]}");
 		}
+	}
+
+	static void pokemon(HttpExchange ex) throws IOException {
+		String card = """
+				{"id":"gym2-2","name":"Blaine's Charizard","supertype":"Pokémon","subtypes":["Stage 2"],"types":["Fire"],
+				 "set":{"id":"gym2","name":"Gym Challenge","ptcgoCode":"G2","releaseDate":"2000/10/16","updatedAt":"2022/10/10 15:12:00"},
+				 "number":"2","artist":"Ken Sugimori","rarity":"Rare Holo","flavorText":"Fuego.",
+				 "images":{"small":"%1$s/img/gym2-2.png","large":"%1$s/img/gym2-2_hires.png"}}
+				""".formatted(base());
+		String query = java.net.URLDecoder.decode(String.valueOf(ex.getRequestURI().getRawQuery()), StandardCharsets.UTF_8);
+		reply(ex, 200, "{\"data\":[" + (query.contains("charizard") || query.contains("gym2-2") ? card : "") + "]}");
+	}
+
+	static void ygo(HttpExchange ex) throws IOException {
+		String query = String.valueOf(ex.getRequestURI().getRawQuery());
+		if (query.contains("fname=zzz")) {
+			reply(ex, 400, "{\"error\":\"No card matching your query was found in the database.\"}");
+			return;
+		}
+		reply(ex, 200, """
+				{"data":[{"id":46986414,"name":"Dark Magician","type":"Normal Monster","desc":"The ultimate wizard.","race":"Spellcaster",
+				  "atk":2500,"def":2100,"level":7,"attribute":"DARK","ygoprodeck_url":"https://ygoprodeck.com/card/dark-magician-4003",
+				  "card_images":[{"image_url":"%1$s/img/46986414.jpg","image_url_small":"%1$s/img/46986414-s.jpg"}]}]}
+				""".formatted(base()));
 	}
 
 	static void reply(HttpExchange ex, int status, String json) throws IOException {
@@ -379,6 +409,46 @@ class ProvidersFlowTests {
 			assertThat(json).extractingPath("$.attributes.genres").asArray().containsExactly("ACTION", "SCI_FI");
 		});
 		assertThat(send(ana, "POST", "/api/v1/items/import/TMDB/person:17419", null)).hasStatus(HttpStatus.NOT_FOUND);
+		// Títulos localizados: español de España y, sin traducción inglesa, el original
+		assertThat(mvc.get().uri("/api/v1/items/" + movie).header(HttpHeaders.ACCEPT_LANGUAGE, "en").exchange()).bodyJson()
+			.extractingPath("$.title")
+			.isEqualTo("The Matrix");
+		assertThat(jdbc.sql("SELECT title_i18n ->> 'es' FROM items WHERE id = :id")
+			.param("id", java.util.UUID.fromString(movie))
+			.query(String.class)
+			.single()).isEqualTo("Matrix");
+
+		// Pokémon TCG y YGOPRODeck: mismo tipo CARD, sin credenciales
+		for (String code : List.of("POKEMONTCG", "YGOPRODECK")) {
+			assertThat(send(admin, "PUT", "/api/v1/admin/integrations/" + code, "{\"active\":true}")).as(code).hasStatusOk();
+		}
+		assertThat(send(ana, "GET", "/api/v1/integrations?hobby=tcg", null)).bodyJson()
+			.extractingPath("$[*].code")
+			.asArray()
+			.contains("SCRYFALL", "POKEMONTCG", "YGOPRODECK");
+		assertThat(send(ana, "GET", "/api/v1/integrations/POKEMONTCG/search?q=charizard", null)).bodyJson()
+			.extractingPath("$[0].externalId")
+			.isEqualTo("gym2-2");
+		String pokemon = imported(ana, "POKEMONTCG", "gym2-2");
+		assertThat(send(ana, "GET", "/api/v1/items/" + pokemon, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.hobby").isEqualTo("tcg");
+			assertThat(json).extractingPath("$.releaseDate").isEqualTo("2000-10-16");
+			assertThat(json).extractingPath("$.attributes.game").isEqualTo("POKEMON");
+			assertThat(json).extractingPath("$.attributes.setCode").isEqualTo("G2");
+			assertThat(json).extractingPath("$.attributes.rarity").isEqualTo("RARE");
+			assertThat(json).extractingPath("$.attributes.cardType").isEqualTo("Pokémon — Stage 2 · Fire");
+		});
+		assertThat(send(ana, "GET", "/api/v1/integrations/YGOPRODECK/search?q=zzz", null)).bodyJson()
+			.extractingPath("$")
+			.asArray()
+			.isEmpty();
+		String ygo = imported(ana, "YGOPRODECK", "46986414");
+		assertThat(send(ana, "GET", "/api/v1/items/" + ygo, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.attributes.game").isEqualTo("YUGIOH");
+			assertThat(json).extractingPath("$.attributes.cardType")
+				.isEqualTo("Normal Monster — Spellcaster · ★7 · DARK · ATK 2500 / DEF 2100");
+			assertThat(json).extractingPath("$.description").isEqualTo("The ultimate wizard.");
+		});
 
 		// Seguimiento con los estados de cada hobby
 		assertThat(send(ana, "PUT", "/api/v1/me/items/" + set, "{\"inCollection\":true,\"trackingStatus\":\"BUILDING\"}"))

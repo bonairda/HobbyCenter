@@ -1,0 +1,142 @@
+package com.hobbycenter.integration.internal;
+
+import static com.hobbycenter.integration.internal.ConnectorHttp.blankToNull;
+import static com.hobbycenter.integration.internal.ConnectorHttp.cleanQuery;
+import static com.hobbycenter.integration.internal.ConnectorHttp.cut;
+import static com.hobbycenter.integration.internal.ConnectorHttp.encode;
+import static com.hobbycenter.integration.internal.ConnectorHttp.text;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.stereotype.Component;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Conector YGOPRODeck (Yu-Gi-Oh!; sin clave, 20 peticiones por segundo). Cada item es una
+ * carta (no una impresión concreta: edición y rareza dependen de la impresión y no se
+ * importan). YGOPRODeck pide no enlazar sus imágenes, así que se copian como todas.
+ * Populares = cartas «staple»; sin sincronización incremental (no publica fechas de
+ * cambio).
+ */
+@Component
+class YgoProDeckConnector implements CatalogConnector {
+
+	static final String CODE = "YGOPRODECK";
+
+	private static final int BATCH = 50;
+
+	private final ConnectorHttp http;
+
+	YgoProDeckConnector(IntegrationProperties props, JsonMapper json, Clock clock) {
+		this.http = new ConnectorHttp("YGOPRODeck", props.ygoprodeck(), props.userAgent(), json, clock);
+	}
+
+	@Override
+	public String code() {
+		return CODE;
+	}
+
+	@Override
+	public List<String> credentialKeys() {
+		return List.of();
+	}
+
+	@Override
+	public void test(Map<String, String> credentials) {
+		http.get("/checkDBVer.php", Map.of());
+	}
+
+	@Override
+	public List<ExternalHit> search(Map<String, String> credentials, Map<String, Object> mapping, String q, int limit) {
+		String clean = cleanQuery(q);
+		if (clean.isEmpty()) {
+			return List.of();
+		}
+		JsonNode result = http.getOrEmpty("/cardinfo.php?offset=0&num=" + Math.clamp(limit, 1, 50) + "&fname=" + encode(clean),
+				Map.of());
+		List<ExternalHit> hits = new ArrayList<>();
+		if (result != null) {
+			for (JsonNode c : result.path("data")) {
+				hits.add(new ExternalHit(text(c.path("id")), text(c.path("name")), null, image(c, "image_url_small"),
+						List.of(text(c.path("type")))));
+			}
+		}
+		return hits;
+	}
+
+	@Override
+	public List<ExternalRecord> fetch(Map<String, String> credentials, Map<String, Object> mapping,
+			Collection<String> externalIds) {
+		List<String> ids = externalIds.stream().filter(id -> id != null && id.matches("\\d{1,10}")).distinct().toList();
+		List<ExternalRecord> records = new ArrayList<>();
+		for (int i = 0; i < ids.size(); i += BATCH) {
+			JsonNode result = http.getOrEmpty("/cardinfo.php?id=" + String.join(",", ids.subList(i, Math.min(ids.size(), i + BATCH))),
+					Map.of());
+			if (result != null) {
+				result.path("data").forEach(c -> records.add(toRecord(c)));
+			}
+		}
+		return records;
+	}
+
+	@Override
+	public List<String> popular(Map<String, String> credentials, int limit) {
+		JsonNode result = http.getOrEmpty("/cardinfo.php?staple=yes", Map.of());
+		List<String> ids = new ArrayList<>();
+		if (result != null) {
+			for (JsonNode c : result.path("data")) {
+				if (ids.size() < limit) {
+					ids.add(text(c.path("id")));
+				}
+			}
+		}
+		return ids;
+	}
+
+	@Override
+	public List<String> changedSince(Map<String, String> credentials, Collection<String> externalIds, Instant since) {
+		return List.of();
+	}
+
+	@Override
+	public byte[] download(String url) {
+		return http.download(url);
+	}
+
+	private ExternalRecord toRecord(JsonNode c) {
+		Map<String, Object> attributes = new LinkedHashMap<>();
+		attributes.put("game", "YUGIOH");
+		String type = text(c.path("type"));
+		String race = text(c.path("race"));
+		List<String> stats = new ArrayList<>();
+		if (c.path("level").isInt()) {
+			stats.add("★" + c.path("level").asInt());
+		}
+		if (!text(c.path("attribute")).isBlank()) {
+			stats.add(text(c.path("attribute")));
+		}
+		if (c.path("atk").isInt()) {
+			stats.add("ATK " + c.path("atk").asInt() + (c.path("def").isInt() ? " / DEF " + c.path("def").asInt() : ""));
+		}
+		String cardType = race.isBlank() ? type : type + " — " + race;
+		if (!stats.isEmpty()) {
+			cardType += " · " + String.join(" · ", stats);
+		}
+		attributes.put("cardType", cut(blankToNull(cardType), 200));
+		return new ExternalRecord(text(c.path("id")), blankToNull(text(c.path("ygoprodeck_url"))), null, null, null,
+				text(c.path("name")), blankToNull(text(c.path("desc"))), null, attributes, image(c, "image_url"), List.of());
+	}
+
+	private static String image(JsonNode c, String field) {
+		return blankToNull(text(c.path("card_images").path(0).path(field)));
+	}
+
+}

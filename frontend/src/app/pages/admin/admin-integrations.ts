@@ -159,7 +159,7 @@ interface EditIntegration {
             </div>
 
             @if (it.view.active && it.view.hobby) {
-              <hc-external-import [hobby]="it.view.hobby" />
+              <hc-external-import [hobby]="it.view.hobby" [provider]="it.view.code" />
             }
           </mat-card-content>
         </mat-card>

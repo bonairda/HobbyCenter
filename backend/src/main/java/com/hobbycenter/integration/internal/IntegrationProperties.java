@@ -14,7 +14,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 @ConfigurationProperties("hobbycenter.integration")
 record IntegrationProperties(String encryptionKey, @DefaultValue Igdb igdb, @DefaultValue Provider anilist,
 		@DefaultValue Provider scryfall, @DefaultValue Provider rebrickable, @DefaultValue Provider openlibrary,
-		@DefaultValue Provider tmdb, @DefaultValue("4") int maxScreenshots, @DefaultValue("20") int searchesPerMinute,
+		@DefaultValue Provider tmdb, @DefaultValue Provider pokemontcg, @DefaultValue Provider ygoprodeck,
+		@DefaultValue("4") int maxScreenshots, @DefaultValue("20") int searchesPerMinute,
 		@DefaultValue("HobbyCenter/1.0 (catalog importer)") String userAgent) {
 
 	IntegrationProperties {
@@ -25,6 +26,11 @@ record IntegrationProperties(String encryptionKey, @DefaultValue Igdb igdb, @Def
 		openlibrary = openlibrary.orDefaults("https://openlibrary.org", "https://covers.openlibrary.org/",
 				Duration.ofMillis(300));
 		tmdb = tmdb.orDefaults("https://api.themoviedb.org/3", "https://image.tmdb.org/t/p", Duration.ofMillis(50));
+		// Sin clave, la API de Pokémon TCG admite unas 30 peticiones por minuto
+		pokemontcg = pokemontcg.orDefaults("https://api.pokemontcg.io/v2", "https://images.pokemontcg.io/",
+				Duration.ofMillis(2100));
+		ygoprodeck = ygoprodeck.orDefaults("https://db.ygoprodeck.com/api/v7", "https://images.ygoprodeck.com/",
+				Duration.ofMillis(100));
 	}
 
 	/**
@@ -37,7 +43,8 @@ record IntegrationProperties(String encryptionKey, @DefaultValue Igdb igdb, @Def
 	}
 
 	/**
-	 * Proveedor de la Fase 13 (AniList, Scryfall, Rebrickable, Open Library, TMDB).
+	 * Proveedor de la Fase 13 (AniList, Scryfall, Rebrickable, Open Library, TMDB, Pokémon TCG,
+	 * YGOPRODeck).
 	 * @param apiUrl base de la API
 	 * @param imageUrl prefijo de las imágenes que se pueden descargar
 	 * @param minInterval separación mínima entre peticiones (límites de cada proveedor)

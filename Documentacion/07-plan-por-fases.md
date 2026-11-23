@@ -129,7 +129,7 @@ Por orden propuesto (cada uno = configuración + integración):
 5. Series / Películas — TMDB
 6. Warhammer — catálogo manual (sin API pública fiable)
 
-**Aceptación:** cada hobby se añade **sin cambios de esquema** de BD; si alguno los requiere, se documenta como deuda del modelo. Cumplida: `V20` solo inserta datos ([ADR-050](08-registro-decisiones.md#adr-050)); TCG cubre solo Magic con integración (otros juegos, a mano).
+**Aceptación:** cada hobby se añade **sin cambios de esquema** de BD; si alguno los requiere, se documenta como deuda del modelo. Cumplida: `V20` y `V21` solo insertan datos ([ADR-050](08-registro-decisiones.md#adr-050)); TCG con integración para Magic, Pokémon y Yu-Gi-Oh! (otros juegos, a mano).
 
 ## Fase 14 · Premium y pagos
 Planes PREMIUM / PREMIUM_PLUS con features concretas, Stripe Checkout, Customer Portal y webhooks ([ADR-011](08-registro-decisiones.md#adr-011)); antes de empezar, definir PREMIUM/PREMIUM_PLUS con datos de la beta (P6b), gestión de suscripción, facturación.

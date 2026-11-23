@@ -167,7 +167,9 @@ class AniListConnector implements CatalogConnector {
 		Instant updated = m.path("updatedAt").isNumber() ? Instant.ofEpochSecond(m.path("updatedAt").asLong()) : null;
 		return new ExternalRecord(text(m.path("id")), blankToNull(text(m.path("siteUrl"))), updated,
 				manga ? stringOf(mapping.get("mangaType")) : null, null, title(m), plain(text(m.path("description"))),
-				date(m.path("startDate")), attributes, cover, banner == null ? List.of() : List.of(banner));
+				date(m.path("startDate")), attributes, cover, banner == null ? List.of() : List.of(banner),
+				blankToNull(text(m.path("title").path("english"))) == null ? null
+						: Map.of("en", cut(text(m.path("title").path("english")), 300)));
 	}
 
 	/** Autor del manga: «Story & Art» o, si no, «Story». */

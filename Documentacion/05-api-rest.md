@@ -268,7 +268,7 @@ Reportes: `targetType: REVIEW` (no las propias), con `targetPath` a la ficha del
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/admin/integrations` | Integraciones con estado, claves de credenciales (nunca los valores; lista vacía si no pide ninguna, y entonces `hasCredentials` es `true`), mapping, última sincronización y nº de items importados (`integration.manage`). Desde la Fase 13: `IGDB`, `ANILIST`, `SCRYFALL`, `REBRICKABLE`, `OPENLIBRARY`, `TMDB` ([ADR-050](08-registro-decisiones.md#adr-050)); ids externos según el proveedor (TMDB: `movie:603`, `tv:1396`; Scryfall: UUID; Rebrickable: `75192-1`; Open Library: `OL27448W`) |
+| GET | `/admin/integrations` | Integraciones con estado, claves de credenciales (nunca los valores; lista vacía si no pide ninguna, y entonces `hasCredentials` es `true`), mapping, última sincronización y nº de items importados (`integration.manage`). Desde la Fase 13: `IGDB`, `ANILIST`, `SCRYFALL`, `POKEMONTCG`, `YGOPRODECK`, `REBRICKABLE`, `OPENLIBRARY`, `TMDB` ([ADR-050](08-registro-decisiones.md#adr-050)); ids externos según el proveedor (TMDB: `movie:603`, `tv:1396`; Scryfall: UUID; Pokémon: `gym2-2`; YGOPRODeck: `46986414`; Rebrickable: `75192-1`; Open Library: `OL27448W`) |
 | PUT | `/admin/integrations/{code}` | Activar, cron, mapping y credenciales (los valores vacíos conservan los guardados); `If-Match` opcional. Activar sin credenciales → 422 `integration-credentials-missing`; cron inválido → 400 `invalid-cron` |
 | POST | `/admin/integrations/{code}/test` | Prueba las credenciales: 204, o 422 `integration-auth-failed` / 502 `integration-unavailable` |
 | GET | `/admin/integrations/{code}/jobs?limit=` | Últimos jobs |

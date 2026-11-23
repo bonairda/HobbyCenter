@@ -23,12 +23,15 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * HTTP común de los conectores de la Fase 13: peticiones JSON espaciadas según el límite
- * de cada proveedor, un reintento ante 429, errores traducidos a
+ * de cada proveedor, reintentos ante 429 y errores 5xx, errores traducidos a
  * {@link ConnectorException} y descarga de imágenes solo desde el CDN del proveedor.
  */
 final class ConnectorHttp {
 
 	private static final Logger log = LoggerFactory.getLogger(ConnectorHttp.class);
+
+	/** Intentos por petición (los 429 y 5xx se reintentan). */
+	private static final int ATTEMPTS = 4;
 
 	private static final Pattern TAGS = Pattern.compile("<[^>]*>");
 
@@ -68,16 +71,22 @@ final class ConnectorHttp {
 
 	/** GET a {@code api() + path}; null si responde 404. */
 	JsonNode get(String path, Map<String, String> headers) {
-		return send("GET", path, null, headers);
+		return send("GET", path, null, headers, false);
+	}
+
+	/** Como {@link #get}, pero un 400 también es «sin resultados» (YGOPRODeck responde así). */
+	JsonNode getOrEmpty(String path, Map<String, String> headers) {
+		return send("GET", path, null, headers, true);
 	}
 
 	/** POST con cuerpo JSON. */
 	JsonNode post(String path, Object body, Map<String, String> headers) {
-		return send("POST", path, json.writeValueAsString(body), headers);
+		return send("POST", path, json.writeValueAsString(body), headers, false);
 	}
 
-	private JsonNode send(String method, String path, String body, Map<String, String> headers) {
-		for (int attempt = 0; attempt < 2; attempt++) {
+	private JsonNode send(String method, String path, String body, Map<String, String> headers,
+			boolean badRequestIsEmpty) {
+		for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
 			HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(props.apiUrl() + path))
 				.timeout(props.timeout())
 				.header("User-Agent", userAgent)
@@ -95,11 +104,12 @@ final class ConnectorHttp {
 			if (status == 200) {
 				return json.readTree(response.body());
 			}
-			if (status == 404) {
+			if (status == 404 || (status == 400 && badRequestIsEmpty)) {
 				return null;
 			}
-			if (status == 429 && attempt == 0) {
-				sleep(Duration.ofSeconds(2));
+			// Límite de peticiones o fallo pasajero del proveedor: se reintenta con espera creciente
+			if ((status == 429 || status >= 500) && attempt < ATTEMPTS - 1) {
+				sleep(Duration.ofSeconds(attempt + 1L));
 				continue;
 			}
 			log.warn("{} {} failed with {}: {}", name, path, status, abbreviate(response.body()));

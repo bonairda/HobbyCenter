@@ -257,7 +257,7 @@ Implementado en `V10__gaming_integration.sql` (Fase 7). Hobby, tipo destino e it
 
 > Seed de V20 (Fase 13, [ADR-050](08-registro-decisiones.md#adr-050), sin cambios de esquema), todos activos con Colección, Wishlist, Listas, Reseñas, Estadísticas, Logros, Comunidad y Noticias:
 > - **Anime y manga** (`anime-manga`): tipos `ANIME` (formato, episodios, estado, géneros, estudio, título original, puntuación) y `MANGA` (formato, capítulos, tomos, estado, géneros, autor, título original, puntuación); seguimiento `IN_PROGRESS, PLANNED, ON_HOLD, COMPLETED, DROPPED`; integración `ANILIST` (mapping `mangaType`, `genres`).
-> - **TCG** (`tcg`): tipo `CARD` (juego, edición, código, número, rareza, colores, coste, tipo, ilustrador); sin seguimiento; integración `SCRYFALL`.
+> - **TCG** (`tcg`): tipo `CARD` (juego, edición, código, número, rareza, colores, coste, tipo, ilustrador); sin seguimiento; integraciones `SCRYFALL` y, desde `V21__tcg_integrations.sql` (solo datos), `POKEMONTCG` (mapping `rarities`) y `YGOPRODECK`.
 > - **LEGO** (`lego`): tipo `SET` (número, tema, año, piezas); seguimiento `SEALED, BUILDING, COMPLETED, DISASSEMBLED`; integración `REBRICKABLE`.
 > - **Libros** (`books`): tipo `BOOK` (autores, año, páginas, ISBN, editorial); seguimiento `READING, PLANNED, ON_HOLD, COMPLETED, DROPPED`; integración `OPENLIBRARY`.
 > - **Series y películas** (`screen`): tipos `MOVIE` (géneros, duración, dirección, título original, valoración) y `SERIES` (géneros, temporadas, episodios, estado, creación, cadena, título original, valoración); seguimiento `WATCHING, PLANNED, ON_HOLD, COMPLETED, DROPPED`; integración `TMDB` (mapping `seriesType`, `language`, `genres`, `seriesStatus`).

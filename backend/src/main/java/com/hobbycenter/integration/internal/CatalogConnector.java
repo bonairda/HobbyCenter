@@ -45,10 +45,19 @@ interface CatalogConnector {
 	 * @param typeCode tipo de contenido destino si no es el de la integración (p.ej. DLC)
 	 * @param parentExternalId item padre (juego base de un DLC)
 	 * @param attributes ya traducidos a valores del schema
+	 * @param titleI18n títulos localizados ({@code es}, {@code en}); null si el proveedor no los da
 	 */
 	record ExternalRecord(String externalId, String url, Instant updatedAt, String typeCode, String parentExternalId,
 			String title, String description, LocalDate releaseDate, Map<String, Object> attributes, String coverUrl,
-			List<String> screenshotUrls) {
+			List<String> screenshotUrls, Map<String, String> titleI18n) {
+
+		ExternalRecord(String externalId, String url, Instant updatedAt, String typeCode, String parentExternalId,
+				String title, String description, LocalDate releaseDate, Map<String, Object> attributes, String coverUrl,
+				List<String> screenshotUrls) {
+			this(externalId, url, updatedAt, typeCode, parentExternalId, title, description, releaseDate, attributes,
+					coverUrl, screenshotUrls, null);
+		}
+
 	}
 
 	/** Fallo del proveedor (credenciales, red, límites). */

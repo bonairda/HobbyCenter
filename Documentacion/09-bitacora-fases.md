@@ -23,16 +23,24 @@ Plantilla:
 
 - **Verificado en el navegador contra los servicios reales** (los que no piden clave): AniList activada y probada desde `/admin/integrations`, búsqueda «Frieren» e importación del anime (formato, episodios, estado, géneros, estudio, título original, puntuación, portada y banner); Open Library «Dune» (autores, año, páginas, ISBN-13, editorial, sinopsis y portada); Scryfall «Delver of Secrets» (carta de dos caras con ambos textos, edición, rareza, color y coste). Página de inicio del hobby en móvil (375 px) sin desbordes. Rebrickable y TMDB no se han probado con servicios reales (piden clave).
 
+**Cierre de pendientes (2026-11-23, misma rama):**
+- **Títulos localizados**: `titleI18n` en `ExternalRecord` e `ItemImporter`; TMDB los saca de sus traducciones (es de España, en de Estados Unidos o el original si la obra es inglesa) y AniList da el inglés. La huella incluye los títulos: la primera sincronización reescribe una vez lo importado.
+- **Pokémon TCG API** (`PokemonTcgConnector`) y **YGOPRODeck** (`YgoProDeckConnector`), sin credenciales, al tipo `CARD`; `V21__tcg_integrations.sql` (solo datos) las da de alta inactivas.
+- **Tests**: `ProvidersFlowTests` cubre títulos localizados (petición en inglés y título español guardado), búsqueda e importación de Pokémon (rareza «Rare Holo» → `RARE`, edición y fecha) y de Yu-Gi-Oh! (tipo con nivel, atributo y ATK/DEF; búsqueda sin resultados con 400 del proveedor).
+- **Reintentos**: `ConnectorHttp` reintenta hasta 4 veces, con espera creciente, los 429 y 5xx (la Pokémon TCG API devolvió 500/502 en cerca de la mitad de las peticiones durante la prueba).
+- **Fallo corregido en `hc-external-import`**: con varios proveedores en un hobby (TCG), el texto, los resultados y el «sin resultados» se compartían entre todos; ahora cada proveedor tiene su estado y, en administración, cada tarjeta muestra solo el suyo (`provider`).
+- **Verificado contra los servicios reales**: búsqueda e importación de «Pikachu & Zekrom-GX» (Pokémon TCG API: edición, código, número, rareza, tipo e ilustrador) y «Dark Magician» (YGOPRODeck: tipo con nivel, atributo y ATK/DEF, texto e imagen) desde `/admin/integrations`; en `/h/tcg/catalog` los tres buscadores son independientes.
+
 **Cambios de diseño decididos:** ADR-050.
 
 **Desviaciones respecto al plan:**
-- TCG: solo Magic tiene integración (Scryfall); Pokémon, Yu-Gi-Oh! y otros se dan de alta a mano con el atributo `game`.
+- TCG: integración para Magic (Scryfall), Pokémon (Pokémon TCG API) y Yu-Gi-Oh! (YGOPRODeck); el resto de juegos, a mano con el atributo `game`.
 - Scryfall y Open Library no tienen sincronización incremental (no publican fechas de cambio); TMDB refresca todo lo importado.
 - LEGO y Libros guardan el año como atributo (`year`), sin fecha de lanzamiento.
 
 **Deuda / pendiente para siguientes fases:**
-- Conectores de otros TCG (Pokémon TCG API, YGOPRODeck) y de pinturas/miniaturas si aparece una fuente fiable.
-- Títulos localizados (`title_i18n`) desde TMDB y AniList.
+- Conectores de Lorcana, One Piece y de pinturas/miniaturas si aparece una fuente fiable.
+- Descripciones localizadas (solo se guarda una descripción por item).
 - Probar Rebrickable y TMDB con sus claves reales (AniList, Scryfall y Open Library ya se probaron en local).
 
 ---

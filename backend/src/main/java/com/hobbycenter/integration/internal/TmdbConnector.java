@@ -88,7 +88,7 @@ class TmdbConnector implements CatalogConnector {
 		List<ExternalRecord> records = new ArrayList<>();
 		for (String id : ids(externalIds)) {
 			String kind = id.substring(0, id.indexOf(':'));
-			JsonNode r = http.get("/" + kind + "/" + id.substring(kind.length() + 1) + "?append_to_response=credits&language="
+			JsonNode r = http.get("/" + kind + "/" + id.substring(kind.length() + 1) + "?append_to_response=credits,translations&language="
 					+ language(mapping), auth(credentials));
 			if (r != null) {
 				records.add(toRecord(id, kind, r, mapping));
@@ -164,7 +164,40 @@ class TmdbConnector implements CatalogConnector {
 				: "https://www.themoviedb.org/" + kind + "/" + text(r.path("id")), null,
 				tv ? stringOf(mapping.get("seriesType")) : null, null, name(r, kind), blankToNull(text(r.path("overview"))),
 				date(text(r.path(tv ? "first_air_date" : "release_date"))), attributes, image(r.path("poster_path"), "w780"),
-				backdrop == null ? List.of() : List.of(backdrop));
+				backdrop == null ? List.of() : List.of(backdrop), titles(r, kind, language(mapping)));
+	}
+
+	/**
+	 * Títulos en español e inglés: el del idioma pedido y los de las traducciones de TMDB
+	 * (prefiriendo España y Estados Unidos); si falta el inglés y la obra es inglesa, el
+	 * título original.
+	 */
+	private static Map<String, String> titles(JsonNode r, String kind, String requested) {
+		Map<String, String> titles = new LinkedHashMap<>();
+		String field = kind.equals("movie") ? "title" : "name";
+		for (String lang : List.of("es", "en")) {
+			String preferredRegion = lang.equals("es") ? "ES" : "US";
+			String best = null;
+			for (JsonNode t : r.path("translations").path("translations")) {
+				if (!lang.equals(text(t.path("iso_639_1")))) {
+					continue;
+				}
+				String value = blankToNull(text(t.path("data").path(field)));
+				if (value != null && (best == null || preferredRegion.equals(text(t.path("iso_3166_1"))))) {
+					best = value;
+				}
+			}
+			if (best == null && requested.startsWith(lang)) {
+				best = blankToNull(name(r, kind));
+			}
+			if (best == null && lang.equals(text(r.path("original_language")))) {
+				best = blankToNull(text(r.path(kind.equals("movie") ? "original_title" : "original_name")));
+			}
+			if (best != null) {
+				titles.put(lang, cut(best, 300));
+			}
+		}
+		return titles;
 	}
 
 	private static String director(JsonNode r) {
