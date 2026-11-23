@@ -23,15 +23,15 @@
 | 12 · Reseñas, estadísticas y logros | ✅ en `main` | PR #13 |
 | 13 · Hobbies adicionales | ✅ en `main` | PR #14 |
 | 14 · Premium y pagos | ✅ en `main` | PR #15 |
-| 15 · Marketplace | ✅ terminada · **PR #16 pendiente de fusionar** | rama `fase-15-marketplace` |
-| Deuda técnica (tras la 15) | ✅ terminada · **PR pendiente de fusionar** (después del #16) | rama `deuda-tecnica` |
+| 15 · Marketplace | ✅ en `main` | PR #16 |
+| Deuda técnica (tras la 15) | ✅ terminada · **PR #17 pendiente de fusionar** | rama `deuda-tecnica` |
 | 16 · Móvil nativo | ⬜ siguiente | — |
 
 Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo en [07](../07-plan-por-fases.md).
 
 ## Para retomar
 
-1. Fusionar el PR de la Fase 15 (`fase-15-marketplace`, #16) y después el de la deuda técnica (`deuda-tecnica`) cuando su CI (con el nuevo job E2E) esté en verde.
+1. Fusionar el PR de la deuda técnica (`deuda-tecnica`, #17) cuando su CI (con el nuevo job E2E) esté en verde.
 2. **Staging** (pendiente desde la Fase 7): seguir la [guía de despliegue](03-despliegue.md). Ahora incluye generar las claves VAPID y, si se quiere el botón de Google, crear el cliente OAuth en Google Cloud. En staging, probar con servicios reales: entrar con Google, activar el push en el navegador y recibir un email (Resend).
 3. **Stripe** (pendiente de la persona responsable): crear la cuenta, el producto y los dos precios, el webhook y el Customer Portal según la [guía de despliegue](03-despliegue.md) (paso 7), y probar el alta real en modo test.
 4. `git checkout main && git pull` y rama `fase-16-movil` para la **Fase 16 · Móvil nativo** ([plan](../07-plan-por-fases.md)): Capacitor (Android primero), FCM, deep links, cámara y publicación en Google Play.

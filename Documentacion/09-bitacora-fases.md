@@ -15,7 +15,7 @@ Plantilla:
 
 ## Deuda técnica (tras la Fase 15) — 2026-11-23
 
-Rama `deuda-tecnica` (sale de `fase-15-marketplace`). Se cierra la deuda acumulada de las fases anteriores salvo lo que depende de la persona responsable (ver «Pendiente»).
+Rama `deuda-tecnica` (sale de `fase-15-marketplace`, ya en `main`), PR #17. Se cierra la deuda acumulada de las fases anteriores salvo lo que depende de la persona responsable (ver «Pendiente»).
 
 **Hecho:**
 - **RGPD**: colección, wishlist, seguimiento, listas, hobbies seguidos y dashboards entran en la exportación (con el título de cada item) y se borran al anonimizar; las plantillas compartidas quedan sin autor.
