@@ -18,6 +18,8 @@
 | `/` | Landing (visitante) / redirección a `/home` (autenticado) | 1 |
 | `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password` | Autenticación; «Continuar con Google» si está configurado (Fase 9) | 2 / 9 |
 | `/auth/callback` | Vuelta del login con Google: recupera la sesión y va a `returnUrl` | 9 ✅ |
+| `/changelog?v=` | Novedades: cambios de la versión agrupados por tipo (Nuevo, Mejoras, Correcciones, Seguridad); sin `v`, la última; selector de versión | 17 ✅ |
+| `/h/:hobby/scan` | Escanear: código de barras (cámara con lectura continua, foto o escrito) o carta (OCR del recuadro, texto corregible); resultados con «Añadir»; si el código no está, buscar el item y «Es este»; ISBN sin resultado → búsqueda en Open Library. Reconocer cartas y añadir exigen sesión | 17 ✅ |
 | `/auth/app-callback?code=` | Vuelta a la app móvil del login con Google: canjea el código y va a `returnUrl`; abierta en un navegador, pide volver a la app; con `?error=`, va a `/login` con el error | 16 🟦 |
 | `/unsubscribe?token=` | Baja de un tipo de email desde el enlace del email (sin sesión; pide confirmación) | 9 ✅ |
 | `/explore` | Explorar hobbies (tarjetas con icono y color) | 3 ✅ |
@@ -77,6 +79,7 @@
 | `/admin/items`, `/admin/items/pending` | Catálogo (tabla con filtros por hobby, estado y texto) y cola de revisión (publicar, rechazar con motivo, fusionar con un duplicado) | 4 |
 | `/admin/billing` | Planes y suscripciones: tabla feature × plan (interruptor y límite; vacío = sin límite; editable con `admin.billing.write`, precios solo de lectura; los planes inactivos al final) y suscripciones de Stripe con filtro por estado y recuentos | 14 ✅ |
 | `/admin/achievements` | Logros: alta (código, icono, hobby o todos, nombre y descripción es/en, métrica, valor, puntos, orden, activo), editar, borrar; cuántos lo tienen | 12 ✅ |
+| `/admin/releases` | Novedades: versiones con fecha, título y cambios (es/en), borrador o publicada; editar y borrar (permiso `system.release.manage`) | 17 ✅ |
 | `/admin/news-sources` | Fuentes de noticias: alta (nombre, hobby, URL del feed, idioma, intervalo, importación automática) que importa al momento, editar, pausar, «Importar ahora» con el resultado, último error y borrar (con sus noticias) | 11 ✅ |
 | `/admin/integrations` | Integraciones: credenciales (cifradas, nunca se muestran), activar, cron, mapping de ids (JSON), probar conexión, importar populares / sincronizar ahora, últimos jobs con estadísticas y búsqueda para importar items; las que no piden claves muestran «No necesita credenciales»; el buscador de importación de cada tarjeta es solo de su proveedor (en el catálogo de un hobby con varios, como TCG, hay uno por proveedor, independientes) | 7 / 13 ✅ |
 | `/admin/notifications` | Notificaciones en pestañas: canales (interruptor global, aviso si no está configurado, entregas de 7 días) y textos de email y push por tipo | 9 ✅ |
@@ -89,8 +92,8 @@
 
 ```
 MAIN (visitante):     Explorar · Iniciar sesión · Registro
-MAIN (autenticado):   Inicio · Actividad · Explorar · Buscar · [Selector de hobby]   (campana de notificaciones en la cabecera)
-HOBBY (/h/:hobby):    Inicio del hobby · Catálogo · Mi colección[COLLECTION] · Wishlist[WISHLIST]
+MAIN (autenticado):   Inicio · Actividad · Explorar · Buscar · Novedades · [Selector de hobby]   (campana de notificaciones en la cabecera)
+HOBBY (/h/:hobby):    Inicio del hobby · Catálogo · Mi colección[COLLECTION] · Escanear[COLLECTION] · Wishlist[WISHLIST]
                       · Seguimiento[TRACKING] · Comunidad[COMMUNITY]* · Noticias[NEWS]* · Mercado[MARKETPLACE]*
 USER (avatar):        Mi perfil · Amigos · Estadísticas y logros · Mis listas[LISTS] · Notificaciones · Premium · Dashboards · Ajustes · Cerrar sesión
 ADMIN:                según permisos config.* / content.* / admin.*
@@ -108,6 +111,11 @@ ADMIN:                según permisos config.* / content.* / admin.*
 7. **Onboarding** — 3 pasos: hobbies → privacidad → primer item (búsqueda rápida).
 
 Los wireframes se añadirán en `Documentacion/pantallas/` al iniciar la fase de cada pantalla.
+
+## Escanear (Fase 17) <a id="escanear"></a>
+
+- El catálogo de cada hobby tiene el botón «Escanear». En la ficha de un item, quien edita el catálogo ve sus «Códigos de barras» aprendidos y puede quitarlos.
+- La cámara solo se enciende al pulsar «Activar cámara» y se apaga al leer un código o salir; en el modo carta, la lectura se hace al pulsar «Leer el nombre». La primera vez se descarga el lector de texto (unos segundos).
 
 ## App móvil (Fase 16) <a id="app-movil"></a>
 

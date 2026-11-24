@@ -13,6 +13,27 @@ Plantilla:
 
 ---
 
+## Fase 17 · OCR — 2026-11-24
+
+Rama `fase-17-ocr` (sale de `main` con la Fase 16 fusionada, PR #18). Versión **0.17.0**.
+
+**Hecho:**
+- **Escanear para añadir** ([ADR-059](08-registro-decisiones.md#adr-059)): pantalla `/h/:hobby/scan` («Escanear» en el menú de cada hobby con colección y botón en el catálogo) con dos modos: código de barras (cámara con lectura continua, foto o código escrito) y carta (OCR del recuadro superior, texto corregible). Resultados con «Añadir» a la colección; si el código no está, buscar el item y «Es este».
+- **Backend** (Content): `GET /items/scan/code` (códigos aprendidos y atributos de texto, con equivalencias UPC/EAN e ISBN-10/13), `POST /items/scan/text` (trigramas y contención por línea), códigos aprendidos (`item_codes`, V38) con alta, listado y borrado.
+- **Lectura en el dispositivo**: BarcodeDetector o ZXing; Tesseract.js con motor e idioma en `/ocr` (sin CDNs externos), cargados al usarlos; grupo `ocr` perezoso en el service worker.
+- **Ficha del item**: «Códigos de barras» para quien edita el catálogo, con quitar.
+- **Novedades por versión** ([ADR-060](08-registro-decisiones.md#adr-060)): tabla `releases` (V38) con el historial 0.1.0-0.17.0, `/changelog` (última por defecto, selector de versión en la URL), `/admin/releases` (editor con borradores) y permiso `system.release.manage`. Versión del backend `0.17.0`.
+- Caddy: `Permissions-Policy` permite la cámara a la propia web.
+- Tests: `ScanTests` (ISBN y equivalentes, códigos aprendidos y moderación, texto con ruido y con una letra mal leída), `ReleaseNotesTests` (orden semántico, idioma, borrador, validación); unitarios de los códigos; E2E de novedades (también en móvil) y de escaneo.
+
+**Cambios de diseño decididos:** ADR-059 y ADR-060.
+
+**Desviaciones respecto al plan:** se añade la página de novedades por versión (petición durante la fase). El OCR solo carga el idioma inglés (los nombres de las cartas se comparan sin acentos).
+
+**Deuda / pendiente para siguientes fases:** probar la cámara en vivo en un móvil real (con la app o en staging).
+
+---
+
 ## Fase 16 · Móvil nativo — 2026-11-24
 
 Rama `fase-16-movil`. App Android con Capacitor ([ADR-058](08-registro-decisiones.md#adr-058)).

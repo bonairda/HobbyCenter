@@ -103,6 +103,14 @@ export const routes: Routes = [
 
       // Autenticación (visitante)
       {
+        path: 'h/:hobby/scan',
+        loadComponent: () => import('./pages/scan/scan').then((m) => m.Scan),
+      },
+      {
+        path: 'changelog',
+        loadComponent: () => import('./pages/changelog/changelog').then((m) => m.Changelog),
+      },
+      {
         path: 'auth/app-callback',
         loadComponent: () => import('./pages/auth/app-callback').then((m) => m.AppCallback),
       },

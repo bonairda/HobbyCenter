@@ -12,7 +12,7 @@ Internet ──HTTPS──► Caddy (imagen web: SPA + proxy /api)  ──►  b
 ```
 
 - **Un VPS** por entorno (staging primero; producción igual con otro `.env`). Todo corre con `infra/deploy/docker-compose.yml`.
-- **Caddy** sirve el frontend compilado, hace de proxy inverso de `/api/*` y `/actuator/health*` hacia el backend, y obtiene el certificado TLS de Let's Encrypt solo con que el DNS apunte al servidor. El resto de `/actuator` no se expone.
+- **Caddy** permite la cámara solo a la propia web (`Permissions-Policy: camera=(self)`, para escanear, ADR-059) y sirve el frontend compilado, hace de proxy inverso de `/api/*` y `/actuator/health*` hacia el backend, y obtiene el certificado TLS de Let's Encrypt solo con que el DNS apunte al servidor. El resto de `/actuator` no se expone.
 - **Imágenes** `ghcr.io/<owner>/hobbycenter-backend` y `hobbycenter-web`, construidas por el workflow [`deploy.yml`](../../.github/workflows/deploy.yml) al fusionar en `main` (o a mano).
 - **Ficheros** de usuarios e imágenes importadas en un bucket de R2; **copias de PostgreSQL** diarias con [`backup.sh`](../../infra/deploy/backup.sh) a otro bucket de R2.
 

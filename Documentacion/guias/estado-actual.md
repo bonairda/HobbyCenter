@@ -2,7 +2,7 @@
 
 > Punto de retorno para continuar el trabajo. Actualizar al cerrar cada fase.
 
-**Fecha:** 2026-11-24 · **Última fase implementada: Fase 16 · Móvil nativo** (rama `fase-16-movil`) — staging (Fase 7) sigue sin montar y la app no está publicada.
+**Fecha:** 2026-11-24 · **Última fase implementada: Fase 17 · OCR** (rama `fase-17-ocr`, versión 0.17.0) — staging (Fase 7) sigue sin montar y la app Android no está publicada.
 
 ## Fases
 
@@ -25,18 +25,20 @@
 | 14 · Premium y pagos | ✅ en `main` | PR #15 |
 | 15 · Marketplace | ✅ en `main` | PR #16 |
 | Deuda técnica (tras la 15) | ✅ en `main` | PR #17 |
-| 16 · Móvil nativo | 🟦 implementada · publicación pendiente | rama `fase-16-movil` |
-| 17 · OCR | ⬜ siguiente | — |
+| 16 · Móvil nativo | 🟦 en `main` · publicación pendiente | PR #18 |
+| 17 · OCR (+ novedades por versión) | ✅ terminada · PR pendiente de fusionar | rama `fase-17-ocr` |
+| 18 · IA | ⬜ siguiente (exploratoria: cada caso necesita su ADR) | — |
 
 Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo en [07](../07-plan-por-fases.md).
 
 ## Para retomar
 
-1. Fusionar el PR de la Fase 16 (`fase-16-movil`) cuando su CI (con el nuevo job `android`) esté en verde.
+1. Fusionar el PR de la Fase 17 (`fase-17-ocr`) cuando su CI esté en verde.
 2. **Staging** (pendiente desde la Fase 7): seguir la [guía de despliegue](03-despliegue.md). Ahora incluye generar las claves VAPID y, si se quiere el botón de Google, crear el cliente OAuth en Google Cloud. En staging, probar con servicios reales: entrar con Google, activar el push en el navegador y recibir un email (Resend).
 3. **Stripe** (pendiente de la persona responsable): crear la cuenta, el producto y los dos precios, el webhook y el Customer Portal según la [guía de despliegue](03-despliegue.md) (paso 7), y probar el alta real en modo test.
 4. **App Android** (pendiente de la persona responsable): Firebase, almacén de claves, cuenta de Google Play y publicación según la [guía móvil](04-movil.md) (necesita el dominio desplegado para los App Links).
-5. `git checkout main && git pull` y rama `fase-17-ocr` para la **Fase 17 · OCR** ([plan](../07-plan-por-fases.md)): escanear códigos de barras y cartas para añadir items a la colección.
+5. `git checkout main && git pull` y rama `fase-18-ia` para la **Fase 18 · IA** ([plan](../07-plan-por-fases.md)): exploratoria; antes de implementar, elegir los casos (recomendaciones, autocompletar atributos, resúmenes de noticias, duplicados) y el proveedor, con un ADR por caso.
+6. Cada fase nueva sube la versión (`0.N.0`) y publica sus novedades ([guía de desarrollo](02-desarrollo.md#versión-y-novedades)).
 
 ## Decisiones pendientes
 

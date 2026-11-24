@@ -430,6 +430,25 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - **Compilación en CI**: no hace falta el SDK de Android en local. El job `android` sincroniza Capacitor y genera el APK de depuración en cada PR y, en `main`, el AAB de release firmado con el almacén de claves de los secretos; `google-services.json` también viene de un secreto (sin él la app funciona sin push).
 **Consecuencias:** la app necesita conexión (no hay modo sin conexión más allá del aviso); los cambios nativos (plugins, permisos, icono) sí exigen una versión nueva en Google Play. El dominio y su `assetlinks.json` deben estar desplegados antes de publicar para que los enlaces se verifiquen. iOS queda para más adelante (mismo enfoque: `npx cap add ios`, APNs a través de FCM y Universal Links).
 
+### ADR-059 · Escanear para añadir: lectura en el dispositivo, candidatos del catálogo y códigos aprendidos <a id="adr-059"></a>
+**Contexto:** la Fase 17 añade items a la colección escaneando el código de barras (juegos, LEGO, libros) o el nombre de una carta. Ninguna API gratuita traduce EAN/UPC de juegos o LEGO a productos, y el OCR en el servidor exigiría instalar Tesseract en la imagen y procesar fotos de los usuarios.
+**Decisión:**
+- **Todo se lee en el dispositivo.** Códigos: `BarcodeDetector` del navegador si lo hay y, si no, ZXing (`@zxing/library`, JavaScript). Texto: Tesseract.js (WASM, inglés `best_int`), con el motor y el idioma **servidos desde nuestro dominio** (`/ocr`, copiados de `node_modules` al compilar; ~7 MB que se descargan la primera vez y quedan en caché del service worker). La foto nunca sale del dispositivo: solo se envían el código o el texto reconocido. Ambas librerías se cargan de forma diferida (no entran en el bundle inicial).
+- **Candidatos, nunca automático.** `GET /items/scan/code` busca el código (y sus equivalentes UPC-A ↔ EAN-13 e ISBN-10 ↔ ISBN-13) en los códigos aprendidos y en los atributos de texto de los tipos del hobby (`attributes @> {clave: código}`, con el índice GIN). `POST /items/scan/text` compara cada línea leída con los títulos del hobby por trigramas (`pg_trgm`, índice existente) o por contención (el título completo aparece en la línea). El usuario elige el item y lo añade a su colección.
+- **Códigos aprendidos** (`item_codes`): si un código no está en el catálogo, el usuario busca el item y confirma «Es este»; el código queda asociado y el siguiente que lo escanee lo encuentra. Límite de 60 por usuario y hora; quien edita el catálogo (`content.item.write`) los ve y quita en la ficha del item. Para ISBN sin resultado se ofrece la búsqueda en Open Library (`isbn:…`) con la importación existente.
+- El reconocimiento de texto exige sesión (30 búsquedas por minuto); la búsqueda por código es pública.
+- **Cámara**: `Permissions-Policy: camera=(self)` en Caddy (antes estaba bloqueada); en la app Android, el permiso de cámara ya existe (ADR-058).
+**Consecuencias:** sin conexión con el catálogo no hay escaneo; la precisión del OCR depende de la luz y del encuadre (el texto reconocido se puede corregir antes de buscar). Los códigos aprendidos pueden ser erróneos: siempre se muestran como candidatos y se moderan desde la ficha.
+
+### ADR-060 · Versión de la plataforma y novedades por versión <a id="adr-060"></a>
+**Contexto:** se quiere una página con los últimos cambios, que permita elegir la versión y muestre siempre la última por defecto.
+**Decisión:**
+- **Versión semántica por fase**: la Fase N es la `0.N.0` (la versión del `pom.xml`, que expone `/api/v1/system/info`); las correcciones entre fases son `0.N.x`. La `1.0.0` será la release pública (Fase 19).
+- **Novedades** en la tabla `releases` (módulo System): versión, fecha, título y cambios por tipo (`NEW`, `IMPROVED`, `FIXED`, `SECURITY`) en español e inglés; un borrador no se ve hasta publicarlo. La **última** es la publicada con la versión más alta (orden semántico, no alfabético).
+- Página pública `/changelog` («Novedades» en el menú principal): sin `?v=` muestra la última; un selector permite ver cualquier otra y la deja en la URL. Se editan en `/admin/releases` (permiso `system.release.manage`).
+- Cada fase añade su versión en la migración de la fase y sube la versión del `pom.xml` (regla en la guía de desarrollo y en CLAUDE.md). V38 siembra el historial de 0.1.0 a 0.17.0 (más 0.15.1, la deuda técnica).
+**Consecuencias:** las novedades se escriben para usuarios (no son el registro técnico, que sigue siendo la bitácora).
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

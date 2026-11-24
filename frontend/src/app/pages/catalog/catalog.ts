@@ -57,6 +57,9 @@ const PAGE_SIZE = 24;
       } @else if (hobbyDetail(); as d) {
         <header class="head">
           <h1 class="page-title">{{ t('catalog.title', { hobby: d.hobby.name }) }}</h1>
+          <a mat-stroked-button [routerLink]="['/h', hobby(), 'scan']">
+            <mat-icon>qr_code_scanner</mat-icon>{{ t('scan.title') }}
+          </a>
           @if (auth.hasFeature('content.propose')) {
             <a mat-stroked-button [routerLink]="['/h', hobby(), 'items', 'new']" [queryParams]="{ type: type() }">
               <mat-icon>add</mat-icon>{{ t('catalog.propose') }}
