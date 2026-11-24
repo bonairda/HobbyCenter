@@ -51,6 +51,8 @@ class DeliveryDispatcher {
 
 	private final WebPushSender push;
 
+	private final FcmSender fcm;
+
 	private final NotificationProperties props;
 
 	private final JsonMapper json;
@@ -59,7 +61,8 @@ class DeliveryDispatcher {
 
 	DeliveryDispatcher(DeliveryStore deliveries, NotificationStore notifications, NotificationMessages messages,
 			UserContacts contacts, UserDirectory users, EmailSender email, WebPushSender push,
-			NotificationProperties props, JsonMapper json, Clock clock) {
+			NotificationProperties props, JsonMapper json, Clock clock, FcmSender fcm) {
+		this.fcm = fcm;
 		this.deliveries = deliveries;
 		this.notifications = notifications;
 		this.messages = messages;
@@ -109,6 +112,7 @@ class DeliveryDispatcher {
 			switch (d.channel()) {
 				case NotificationStore.EMAIL -> sendEmail(d, contact.get(), message, n.type());
 				case NotificationStore.WEB_PUSH -> sendPush(d, message, NotificationMessages.path(n, actorUsername));
+				case NotificationStore.MOBILE_PUSH -> sendMobile(d, message, NotificationMessages.path(n, actorUsername));
 				default -> deliveries.skipped(d.id(), "Unsupported channel");
 			}
 		}
@@ -177,6 +181,45 @@ class DeliveryDispatcher {
 		}
 		else {
 			deliveries.skipped(d.id(), "All push subscriptions expired");
+		}
+	}
+
+	/**
+	 * Envía a todos los móviles del usuario por FCM (ADR-058); los tokens caducados se borran.
+	 * Con al menos un envío aceptado, la entrega queda enviada.
+	 */
+	private void sendMobile(Delivery d, Message m, String path) {
+		if (!fcm.enabled()) {
+			deliveries.skipped(d.id(), "FCM not configured");
+			return;
+		}
+		List<DeliveryStore.MobileDevice> devices = deliveries.mobileDevices(d.recipientId());
+		if (devices.isEmpty()) {
+			deliveries.skipped(d.id(), "No mobile devices");
+			return;
+		}
+		int ok = 0;
+		String lastError = null;
+		for (DeliveryStore.MobileDevice device : devices) {
+			FcmSender.Result result = fcm.send(device.token(), m.title(), m.body(), path);
+			if (result.ok()) {
+				ok++;
+			}
+			else if (result.gone()) {
+				deliveries.deleteDevice(device.id());
+			}
+			else {
+				lastError = "FCM responded " + result.status() + ": " + result.body();
+			}
+		}
+		if (ok > 0) {
+			deliveries.sent(d.id(), clock.instant());
+		}
+		else if (lastError != null) {
+			throw new IllegalStateException(lastError);
+		}
+		else {
+			deliveries.skipped(d.id(), "All mobile devices expired");
 		}
 	}
 

@@ -28,6 +28,9 @@ class NotificationStore {
 
 	static final String WEB_PUSH = "WEB_PUSH";
 
+	/** Push a la app móvil (FCM, ADR-058); usa la misma preferencia que WEB_PUSH («push»). */
+	static final String MOBILE_PUSH = "MOBILE_PUSH";
+
 	static final java.util.List<String> CHANNELS = java.util.List.of(IN_APP, EMAIL, WEB_PUSH);
 
 	record Notification(UUID id, UUID recipientId, String type, UUID actorId, Map<String, Object> payload,
@@ -144,7 +147,9 @@ class NotificationStore {
 		return result;
 	}
 
-	boolean enabled(UUID userId, NotificationType type, String channel) {
+	boolean enabled(UUID userId, NotificationType type, String requestedChannel) {
+		// La preferencia «push» vale para el navegador y para la app
+		String channel = MOBILE_PUSH.equals(requestedChannel) ? WEB_PUSH : requestedChannel;
 		if (type.mandatory) {
 			return type.defaultFor(channel);
 		}

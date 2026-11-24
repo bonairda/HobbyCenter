@@ -49,6 +49,8 @@ com.hobbycenter.collection
 /
 ├── backend/                 # Spring Boot (Maven)
 ├── frontend/                # Angular PWA
+│   ├── android/             # app Android (Capacitor, Fase 16)
+│   └── mobile/              # icono, página sin conexión y recursos de la app
 ├── infra/                   # docker-compose, scripts, config de despliegue
 ├── Documentacion/           # esta documentación
 ├── .github/workflows/       # CI

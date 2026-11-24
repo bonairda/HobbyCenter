@@ -1,6 +1,8 @@
+import { isNativeApp } from './core/native/platform';
 import {
   ApplicationConfig,
   inject,
+  Injector,
   isDevMode,
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
@@ -33,6 +35,13 @@ export const appConfig: ApplicationConfig = {
         prodMode: !isDevMode(),
       },
       loader: TranslocoHttpLoader,
+    }),
+    // App móvil: enlaces, botón atrás y avisos push (en el navegador no hace nada)
+    // (los plugins nativos solo se cargan dentro de la app, no en la web)
+    provideAppInitializer(() => {
+      if (!isNativeApp()) return;
+      const injector = inject(Injector);
+      void import('./core/native/native-app').then((m) => injector.get(m.NativeApp).start());
     }),
     provideAppInitializer(() => {
       inject(ThemeService).init();

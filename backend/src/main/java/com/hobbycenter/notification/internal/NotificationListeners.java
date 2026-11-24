@@ -61,8 +61,11 @@ class NotificationListeners {
 
 	private final WebPushSender push;
 
+	private final FcmSender fcm;
+
 	NotificationListeners(NotificationStore store, SocialGraph graph, ItemCatalog items, HobbyCatalog catalog,
-			Clock clock, NotificationStream stream, DeliveryStore deliveries, WebPushSender push) {
+			Clock clock, NotificationStream stream, DeliveryStore deliveries, WebPushSender push, FcmSender fcm) {
+		this.fcm = fcm;
 		this.deliveries = deliveries;
 		this.push = push;
 		this.stream = stream;
@@ -273,6 +276,11 @@ class NotificationListeners {
 		if (push.enabled() && store.channelEnabled(NotificationStore.WEB_PUSH)
 				&& store.enabled(recipient, type, NotificationStore.WEB_PUSH) && !deliveries.devices(recipient).isEmpty()) {
 			deliveries.create(id, recipient, NotificationStore.WEB_PUSH, clock.instant());
+		}
+		if (fcm.enabled() && store.channelEnabled(NotificationStore.MOBILE_PUSH)
+				&& store.enabled(recipient, type, NotificationStore.MOBILE_PUSH)
+				&& !deliveries.mobileDevices(recipient).isEmpty()) {
+			deliveries.create(id, recipient, NotificationStore.MOBILE_PUSH, clock.instant());
 		}
 		stream.push(recipient, store.unreadCount(recipient));
 	}

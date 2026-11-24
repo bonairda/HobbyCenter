@@ -2,9 +2,9 @@
 
 Plataforma extensible para gestionar hobbies, colecciones y comunidades (Gaming, Anime, Manga, TCG, LEGO, Warhammer, Libros, Series, Películas…). Los hobbies, tipos de contenido, atributos, módulos y menús se configuran desde administración, sin cambios de código.
 
-**Estado:** Fase 15 (Marketplace: compraventa e intercambio entre usuarios, sin pagos en plataforma) terminada; staging pendiente de montar ([guía de despliegue](Documentacion/guias/03-despliegue.md)). Deuda técnica de las fases anteriores cerrada (rama `deuda-tecnica`). Siguiente: Fase 16 · Móvil nativo. Ver [estado actual](Documentacion/guias/estado-actual.md).
+**Estado:** Fase 16 (app Android con Capacitor: push, enlaces, cámara y login con Google) implementada; publicarla en Google Play y montar staging dependen de la persona responsable ([guía móvil](Documentacion/guias/04-movil.md), [guía de despliegue](Documentacion/guias/03-despliegue.md)). Siguiente: Fase 17 · OCR. Ver [estado actual](Documentacion/guias/estado-actual.md).
 
-Guías: [arranque local](Documentacion/guias/01-arranque-local.md) · [desarrollo](Documentacion/guias/02-desarrollo.md).
+Guías: [arranque local](Documentacion/guias/01-arranque-local.md) · [desarrollo](Documentacion/guias/02-desarrollo.md) · [app móvil](Documentacion/guias/04-movil.md).
 
 ## Stack
 
@@ -44,6 +44,7 @@ Cuentas de prueba locales: [`infra/local-test-accounts.md`](infra/local-test-acc
 | Tests backend (requiere Docker) | `cd backend && ./mvnw verify` |
 | Tests frontend | `cd frontend && npm run test:ci` |
 | Regenerar cliente API (con el backend arrancado) | `cd frontend && npm run api:generate` |
+| App Android (sincronizar y compilar; ver guía móvil) | `cd frontend && npm run mobile:sync && cd android && ./gradlew assembleDebug` |
 
 ## Documentación
 

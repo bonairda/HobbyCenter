@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Primer plano del icono adaptativo de Android (zona segura: círculo central de 66 %) -->
+  <g transform="translate(512 512) scale(0.62) translate(-512 -512)">
+    <g stroke="#ffffff" stroke-width="44" stroke-linecap="round">
+      <line x1="512" y1="512" x2="300" y2="300"/>
+      <line x1="512" y1="512" x2="724" y2="300"/>
+      <line x1="512" y1="512" x2="300" y2="724"/>
+      <line x1="512" y1="512" x2="724" y2="724"/>
+    </g>
+    <circle cx="512" cy="512" r="124" fill="#ffffff"/>
+    <circle cx="512" cy="512" r="62" fill="#4f378b"/>
+    <circle cx="300" cy="300" r="84" fill="#ffd8e4"/>
+    <circle cx="724" cy="300" r="84" fill="#ffffff"/>
+    <circle cx="300" cy="724" r="84" fill="#ffffff"/>
+    <circle cx="724" cy="724" r="84" fill="#ffd8e4"/>
+  </g>
+</svg>

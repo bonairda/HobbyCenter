@@ -51,10 +51,13 @@ class NotificationAdminController {
 
 	private final WebPushSender push;
 
+	private final FcmSender fcm;
+
 	private final Clock clock;
 
 	NotificationAdminController(JdbcClient jdbc, TemplateStore templates, NotificationStore store,
-			UnsubscribeTokens tokens, WebPushSender push, Clock clock) {
+			UnsubscribeTokens tokens, WebPushSender push, Clock clock, FcmSender fcm) {
+		this.fcm = fcm;
 		this.jdbc = jdbc;
 		this.templates = templates;
 		this.store = store;
@@ -119,7 +122,7 @@ class NotificationAdminController {
 	private boolean configured(String code) {
 		return switch (code) {
 			case NotificationStore.WEB_PUSH -> push.enabled();
-			case "MOBILE_PUSH" -> false;
+			case NotificationStore.MOBILE_PUSH -> fcm.enabled();
 			default -> true;
 		};
 	}

@@ -61,6 +61,10 @@ export type { RegisterMyDevice$Params as RegisterMyDevice$Params } from './fn/no
 export { registerMyDevice as registerMyDevice } from './fn/notification-controller/register-my-device';
 export type { RemoveMyDevice$Params as RemoveMyDevice$Params } from './fn/notification-controller/remove-my-device';
 export { removeMyDevice as removeMyDevice } from './fn/notification-controller/remove-my-device';
+export type { RegisterMyMobileDevice$Params as RegisterMyMobileDevice$Params } from './fn/notification-controller/register-my-mobile-device';
+export { registerMyMobileDevice as registerMyMobileDevice } from './fn/notification-controller/register-my-mobile-device';
+export type { RemoveMyMobileDevice$Params as RemoveMyMobileDevice$Params } from './fn/notification-controller/remove-my-mobile-device';
+export { removeMyMobileDevice as removeMyMobileDevice } from './fn/notification-controller/remove-my-mobile-device';
 export type { GetPushConfig$Params as GetPushConfig$Params } from './fn/notification-controller/get-push-config';
 export { getPushConfig as getPushConfig } from './fn/notification-controller/get-push-config';
 export type { ListMyNotifications$Params as ListMyNotifications$Params } from './fn/notification-controller/list-my-notifications';
@@ -409,6 +413,8 @@ export type { ListReports$Params as ListReports$Params } from './fn/reports-cont
 export { listReports as listReports } from './fn/reports-controller/list-reports';
 export type { CreateGoogleLinkToken$Params as CreateGoogleLinkToken$Params } from './fn/o-auth-controller/create-google-link-token';
 export { createGoogleLinkToken as createGoogleLinkToken } from './fn/o-auth-controller/create-google-link-token';
+export type { ExchangeAppLoginCode$Params as ExchangeAppLoginCode$Params } from './fn/o-auth-controller/exchange-app-login-code';
+export { exchangeAppLoginCode as exchangeAppLoginCode } from './fn/o-auth-controller/exchange-app-login-code';
 export type { ListMyLinkedAccounts$Params as ListMyLinkedAccounts$Params } from './fn/o-auth-controller/list-my-linked-accounts';
 export { listMyLinkedAccounts as listMyLinkedAccounts } from './fn/o-auth-controller/list-my-linked-accounts';
 export type { ListAuthProviders$Params as ListAuthProviders$Params } from './fn/o-auth-controller/list-auth-providers';

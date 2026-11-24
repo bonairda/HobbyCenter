@@ -44,6 +44,8 @@ Leyenda de fase: **[F2]** = se crea en la Fase 2 del [plan](07-plan-por-fases.md
 
 > Implementado en `V2__identity.sql` (incluye seed de roles y permisos: `admin.access`, `admin.user.read`, `admin.user.write`, `admin.role.manage`, `admin.entitlement.grant`, `admin.billing.read`). Entitlements en `V3__entitlements.sql`, auditoría en `V4__audit.sql`.
 
+**app_login_codes** [F16] — Implementado en `V37`. `code_hash` PK (SHA-256 del código), `user_id`, `return_url`, `expires_at` (2 min), `used_at`. Código de un solo uso que la app móvil canjea por su sesión tras el login con Google ([ADR-058](08-registro-decisiones.md#adr-058)).
+
 **oauth_accounts** [F9] — Implementado en `V13`. `id`, `user_id FK`, `provider` (`GOOGLE`), `provider_user_id` (`sub`), `email` (el de Google al vincular), `created_at`, `last_login_at`. Únicos (`provider`, `provider_user_id`) y (`user_id`, `provider`). `users.password_hash` es null en las cuentas creadas con Google hasta que el usuario crea una contraseña.
 
 ## Entitlements <a id="entitlements"></a>
@@ -202,8 +204,8 @@ Implementado en `V11__social.sql` (Fase 8). `follows`, `friendships` y `user_blo
 > V12 admite `COMMENT` en `reports.target_type` (reportes de comentarios de actividad) y siembra el widget `MY_ACTIVITY` («Mi actividad», `limit` 1-10).
 Implementadas en `V13__external_notifications_oauth.sql` (Fase 9, [ADR-045](08-registro-decisiones.md#adr-045)).
 
-**notification_channels** [F9] — `code` PK (`IN_APP, EMAIL, WEB_PUSH, MOBILE_PUSH`), `enabled bool` (interruptor global; `MOBILE_PUSH` desactivado hasta la app móvil).
-**device_tokens** [F9] — `id`, `user_id` (sin FK), `platform` (`WEB, ANDROID, IOS`), `token` único (WEB: endpoint del servicio push), `keys jsonb` (WEB: `p256dh`, `auth`), `user_agent`, `created_at`, `last_seen_at`.
+**notification_channels** [F9] — `code` PK (`IN_APP, EMAIL, WEB_PUSH, MOBILE_PUSH`), `enabled bool` (interruptor global; `MOBILE_PUSH` activado en V37 con la app móvil, Fase 16).
+**device_tokens** [F9] — `id`, `user_id` (sin FK), `platform` (`WEB, ANDROID, IOS`), `token` único (WEB: endpoint del servicio push; ANDROID/IOS: token de FCM, Fase 16), `keys jsonb` (WEB: `p256dh`, `auth`), `user_agent`, `created_at`, `last_seen_at`.
 **notification_deliveries** [F9] — `id`, `notification_id FK` (cascade), `recipient_id`, `channel` (`EMAIL, WEB_PUSH, MOBILE_PUSH`), `status` (`PENDING, SENT, FAILED, SKIPPED`), `attempts`, `next_attempt_at`, `last_error`, `sent_at`, `created_at`. Único (`notification_id`, `channel`); índice parcial de pendientes por `next_attempt_at`.
 **notification_settings** [F9] — PK `user_id`, `digest` (`NONE, DAILY, WEEKLY`; por defecto `NONE`), `last_digest_at`.
 > `notification_preferences` usa ya los canales `IN_APP`, `EMAIL` y `WEB_PUSH`; sin fila vale el valor por defecto del tipo.

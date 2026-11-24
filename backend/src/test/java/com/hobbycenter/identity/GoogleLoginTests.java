@@ -236,7 +236,12 @@ class GoogleLoginTests {
 
 	/** Recorre el flujo: start → (Google) → callback; devuelve la respuesta del callback. */
 	private MockHttpServletResponse googleFlow(String returnUrl, String linkToken, Map<String, Object> claims) {
-		String uri = "/api/v1/auth/oauth/google/start?returnUrl=" + returnUrl + (linkToken == null ? "" : "&link=" + linkToken);
+		return googleFlow(returnUrl, linkToken, claims, false);
+	}
+
+	private MockHttpServletResponse googleFlow(String returnUrl, String linkToken, Map<String, Object> claims, boolean app) {
+		String uri = "/api/v1/auth/oauth/google/start?returnUrl=" + returnUrl + (linkToken == null ? "" : "&link=" + linkToken)
+				+ (app ? "&client=app" : "");
 		MockHttpServletResponse start = mvc.get().uri(uri).exchange().getResponse();
 		assertThat(start.getStatus()).isEqualTo(302);
 		Map<String, String> params = parse(URI.create(start.getHeader(HttpHeaders.LOCATION)).getRawQuery());
@@ -250,6 +255,48 @@ class GoogleLoginTests {
 			.cookie(start.getCookie("hc_oauth"))
 			.exchange()
 			.getResponse();
+	}
+
+	/**
+	 * Fase 16: desde la app el login se hace en el navegador del sistema; la vuelta no deja
+	 * cookie allí, sino un código de un solo uso que la app canjea por la sesión.
+	 */
+	@Test
+	void googleLoginFromTheMobileApp() {
+		String email = AuthTestSupport.uniqueUsername() + "@gmail.test";
+		MockHttpServletResponse callback = googleFlow("/marketplace", null,
+				Map.of("sub", "g-app-" + email, "email", email, "email_verified", true), true);
+		String location = callback.getHeader(HttpHeaders.LOCATION);
+		assertThat(location).startsWith("http://localhost:4200/auth/app-callback?code=");
+		assertThat(callback.getCookie("hc_refresh")).isNull();
+		String code = java.net.URLDecoder.decode(location.substring(location.indexOf("code=") + 5), java.nio.charset.StandardCharsets.UTF_8);
+
+		MockHttpServletResponse exchanged = mvc.post()
+			.uri("/api/v1/auth/oauth/app-exchange")
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"code\":\"%s\"}".formatted(code))
+			.exchange()
+			.getResponse();
+		assertThat(exchanged.getStatus()).isEqualTo(200);
+		assertThat(AuthTestSupport.contentOf(exchanged)).contains("\"returnUrl\":\"/marketplace\"");
+		String access = refresh(exchanged);
+		assertThat(mvc.get().uri("/api/v1/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + access)).bodyJson()
+			.extractingPath("$.email")
+			.isEqualTo(email);
+		// Un solo uso
+		assertThat(mvc.post()
+			.uri("/api/v1/auth/oauth/app-exchange")
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"code\":\"%s\"}".formatted(code))).hasStatus(HttpStatus.BAD_REQUEST);
+	}
+
+	@Test
+	void googleLoginErrorsFromTheMobileAppGoBackToTheApp() {
+		String email = AuthTestSupport.uniqueUsername() + "@gmail.test";
+		MockHttpServletResponse callback = googleFlow("/", null,
+				Map.of("sub", "g-app-bad-" + email, "email", email, "email_verified", false), true);
+		assertThat(callback.getHeader(HttpHeaders.LOCATION))
+			.isEqualTo("http://localhost:4200/auth/app-callback?error=oauth-email-unverified");
 	}
 
 	/** Canjea la cookie de refresh del callback por un access token. */

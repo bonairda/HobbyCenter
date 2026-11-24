@@ -1,6 +1,6 @@
 # Documentación de HobbyCenter
 
-**Estado:** Fase 15 en `main` y deuda técnica cerrada (PR #17 pendiente de fusionar). Staging sin montar (pasos de la [guía de despliegue](guias/03-despliegue.md)). Siguiente: Fase 16 · Móvil nativo. Ver [estado actual](guias/estado-actual.md).
+**Estado:** Fase 16 · Móvil nativo implementada (rama `fase-16-movil`); publicar en Google Play depende de la persona responsable ([guía móvil](guias/04-movil.md)). Staging sin montar (pasos de la [guía de despliegue](guias/03-despliegue.md)). Siguiente: Fase 17 · OCR. Ver [estado actual](guias/estado-actual.md).
 
 ## Guías
 
@@ -9,6 +9,7 @@
 | [Arranque local](guias/01-arranque-local.md) | Requisitos, levantar infraestructura, backend y frontend, primer uso y problemas frecuentes |
 | [Desarrollo](guias/02-desarrollo.md) | Estructura, tests, cambios de API y BD, flujo de ramas y reglas de documentación |
 | [Despliegue](guias/03-despliegue.md) | Staging y producción: VPS, Compose, Caddy, R2, workflow, copias y operación |
+| [App móvil](guias/04-movil.md) | App Android con Capacitor: compilar, probar en el emulador, icono, Firebase, firma y Google Play |
 | [Estado actual](guias/estado-actual.md) | Hasta dónde llega lo implementado y cómo retomar |
 
 ## Diseño

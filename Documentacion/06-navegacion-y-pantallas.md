@@ -18,6 +18,7 @@
 | `/` | Landing (visitante) / redirección a `/home` (autenticado) | 1 |
 | `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password` | Autenticación; «Continuar con Google» si está configurado (Fase 9) | 2 / 9 |
 | `/auth/callback` | Vuelta del login con Google: recupera la sesión y va a `returnUrl` | 9 ✅ |
+| `/auth/app-callback?code=` | Vuelta a la app móvil del login con Google: canjea el código y va a `returnUrl`; abierta en un navegador, pide volver a la app; con `?error=`, va a `/login` con el error | 16 🟦 |
 | `/unsubscribe?token=` | Baja de un tipo de email desde el enlace del email (sin sesión; pide confirmación) | 9 ✅ |
 | `/explore` | Explorar hobbies (tarjetas con icono y color) | 3 ✅ |
 | `/u/:username` | Perfil público: cabecera con seguidores, seguidos y amigos; botones seguir, amistad (añadir, solicitud enviada, aceptar, eliminar) y bloquear; enlace «Estadísticas y logros»; pestañas actividad, colección, wishlist, listas y dashboards (cada una respeta la privacidad) | 5 / 6 / 8 / 12 ✅ |
@@ -107,6 +108,16 @@ ADMIN:                según permisos config.* / content.* / admin.*
 7. **Onboarding** — 3 pasos: hobbies → privacidad → primer item (búsqueda rápida).
 
 Los wireframes se añadirán en `Documentacion/pantallas/` al iniciar la fase de cada pantalla.
+
+## App móvil (Fase 16) <a id="app-movil"></a>
+
+La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-registro-decisiones.md#adr-058)) con estos añadidos nativos:
+
+- **Enlaces**: un enlace `https://<dominio>/<ruta>` abre la app en esa ruta (App Links); el botón atrás vuelve atrás o, en la raíz, cierra la app.
+- **Avisos push**: al iniciar sesión pide permiso de avisos (Android 13+) y registra el móvil; al pulsar un aviso se abre su enlace; al cerrar sesión se da de baja.
+- **Fotos**: los botones de subir foto (items, anuncios, comunidades) ofrecen cámara o galería.
+- **Login con Google**: se abre en el navegador del sistema y vuelve a la app (`/auth/app-callback`).
+- **Sin conexión**: página propia con «Reintentar».
 
 ## Cambios de la deuda técnica (tras la Fase 15) <a id="deuda-tecnica"></a>
 

@@ -1,0 +1,119 @@
+import { effect, inject, Injectable, NgZone, untracked } from '@angular/core';
+import { Router } from '@angular/router';
+import { App } from '@capacitor/app';
+import { Browser } from '@capacitor/browser';
+import { PushNotifications } from '@capacitor/push-notifications';
+import { Api } from '../../api/api';
+import { registerMyMobileDevice, removeMyMobileDevice } from '../../api/functions';
+import { AuthService } from '../auth/auth.service';
+
+import { isNativeApp } from './platform';
+
+/**
+ * Integración con la app Android (ADR-058). La app carga la web desplegada en un WebView;
+ * este servicio añade lo nativo: enlaces que abren la app (App Links) y vuelven a la ruta,
+ * botón atrás, avisos push por FCM (registro del token con sesión iniciada, baja al cerrar
+ * sesión y navegación al pulsar un aviso) y cierre del navegador del sistema tras el login
+ * con Google. En el navegador no hace nada.
+ */
+@Injectable({ providedIn: 'root' })
+export class NativeApp {
+  private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
+  private readonly api = inject(Api);
+  private readonly zone = inject(NgZone);
+  private pushToken: string | null = null;
+  private started = false;
+
+  constructor() {
+    if (!isNativeApp()) return;
+    // Con sesión: registrar el móvil para los avisos push
+    effect(() => {
+      const logged = this.auth.isAuthenticated();
+      untracked(() => {
+        if (logged) void this.registerPush();
+      });
+    });
+    this.auth.onLogout(() => this.unregisterPush());
+  }
+
+  /** Se llama una vez al arrancar la app. */
+  start(): void {
+    if (!isNativeApp() || this.started) return;
+    this.started = true;
+    // Enlace de HobbyCenter abierto desde fuera (o vuelta del login con Google): ir a esa ruta
+    void App.addListener('appUrlOpen', ({ url }) => {
+      const path = NativeApp.pathOf(url);
+      if (path) {
+        void Browser.close().catch(() => undefined);
+        this.zone.run(() => void this.router.navigateByUrl(path));
+      }
+    });
+    void App.addListener('backButton', ({ canGoBack }) => {
+      if (canGoBack && this.router.url !== '/') {
+        window.history.back();
+      } else {
+        void App.exitApp();
+      }
+    });
+    // Canal de los avisos (Android 8+); FCM lo usa por defecto (default_notification_channel_id)
+    void PushNotifications.createChannel({
+      id: 'default',
+      name: 'HobbyCenter',
+      importance: 4,
+      visibility: 1,
+    }).catch(() => undefined);
+    void PushNotifications.addListener('registration', ({ value }) => {
+      this.pushToken = value;
+      if (this.auth.isAuthenticated()) {
+        void this.api
+          .invoke(registerMyMobileDevice, { body: { platform: 'ANDROID', token: value } })
+          .catch(() => undefined);
+      }
+    });
+    // Aviso pulsado: abrir su enlace
+    void PushNotifications.addListener('pushNotificationActionPerformed', ({ notification }) => {
+      const path = notification.data?.path;
+      if (typeof path === 'string' && path.startsWith('/') && !path.startsWith('//')) {
+        this.zone.run(() => void this.router.navigateByUrl(path));
+      }
+    });
+  }
+
+  /** Ruta de la web contenida en un enlace de la app ({@code https://dominio/ruta?x#y}). */
+  static pathOf(url: string): string | null {
+    try {
+      const u = new URL(url);
+      const path = u.pathname + u.search + u.hash;
+      return path.startsWith('/') && !path.startsWith('//') ? path : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private async registerPush(): Promise<void> {
+    try {
+      let status = await PushNotifications.checkPermissions();
+      if (status.receive === 'prompt' || status.receive === 'prompt-with-rationale') {
+        status = await PushNotifications.requestPermissions();
+      }
+      if (status.receive !== 'granted') return;
+      if (this.pushToken) {
+        await this.api.invoke(registerMyMobileDevice, {
+          body: { platform: 'ANDROID', token: this.pushToken },
+        });
+      } else {
+        await PushNotifications.register();
+      }
+    } catch {
+      // Sin Firebase configurado en la app o sin permiso: la app funciona sin push
+    }
+  }
+
+  private async unregisterPush(): Promise<void> {
+    if (!this.pushToken) return;
+    await this.api
+      .invoke(removeMyMobileDevice, { body: { platform: 'ANDROID', token: this.pushToken } })
+      .catch(() => undefined);
+  }
+}

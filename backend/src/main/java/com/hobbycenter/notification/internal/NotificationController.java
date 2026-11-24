@@ -223,6 +223,28 @@ class NotificationController {
 		deliveries.saveDevice(CurrentUser.id(), r.endpoint(), p256dh, auth, userAgent, clock.instant());
 	}
 
+	/** Token FCM de la app móvil (ADR-058); idempotente por token. */
+	record MobileDeviceRequest(@jakarta.validation.constraints.NotBlank String platform,
+			@jakarta.validation.constraints.NotBlank String token) {
+	}
+
+	@PostMapping("/me/devices/mobile")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void registerMyMobileDevice(@jakarta.validation.Valid @RequestBody MobileDeviceRequest r,
+			@org.springframework.web.bind.annotation.RequestHeader(name = "User-Agent", required = false) String userAgent) {
+		if (!List.of("ANDROID", "IOS").contains(r.platform()) || r.token().length() > 1000) {
+			throw ApiException.badRequest("validation", "platform: ANDROID or IOS; token: maximum 1000 characters");
+		}
+		deliveries.saveMobileDevice(CurrentUser.id(), r.platform(), r.token().strip(), userAgent, clock.instant());
+	}
+
+	/** Baja del token de este móvil (al cerrar sesión en la app). */
+	@PostMapping("/me/devices/mobile/remove")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void removeMyMobileDevice(@jakarta.validation.Valid @RequestBody MobileDeviceRequest r) {
+		deliveries.deleteDevice(CurrentUser.id(), r.token().strip());
+	}
+
 	@PostMapping("/me/devices/remove")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void removeMyDevice(@jakarta.validation.Valid @RequestBody DeviceRemoveRequest r) {

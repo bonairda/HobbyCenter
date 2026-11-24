@@ -1,3 +1,4 @@
+import { NativePhoto } from '../../shared/native-photo';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -34,6 +35,7 @@ import { Dialogs } from '../../shared/dialogs';
 @Component({
   selector: 'hc-community',
   imports: [
+    NativePhoto,
     DatePipe,
     FormsModule,
     RouterLink,
@@ -143,7 +145,7 @@ import { Dialogs } from '../../shared/dialogs';
               <button mat-stroked-button type="button" (click)="file.click()" [disabled]="uploading()">
                 <mat-icon>image</mat-icon>{{ t('community.avatar') }}
               </button>
-              <input #file type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden (change)="upload($event, 'AVATAR')" />
+              <input #file type="file" hcNativePhoto accept="image/png,image/jpeg,image/gif,image/webp" hidden (change)="upload($event, 'AVATAR')" />
               @if (avatarPreview()) {
                 <button mat-button type="button" (click)="avatar.set({ id: null, url: null })">{{ t('community.removeAvatar') }}</button>
               }
@@ -152,7 +154,7 @@ import { Dialogs } from '../../shared/dialogs';
               <button mat-stroked-button type="button" (click)="bannerFile.click()" [disabled]="uploading()">
                 <mat-icon>panorama</mat-icon>{{ t('community.banner') }}
               </button>
-              <input #bannerFile type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden (change)="upload($event, 'BANNER')" />
+              <input #bannerFile type="file" hcNativePhoto accept="image/png,image/jpeg,image/gif,image/webp" hidden (change)="upload($event, 'BANNER')" />
               @if (bannerPreview()) {
                 <button mat-button type="button" (click)="banner.set({ id: null, url: null })">{{ t('community.removeBanner') }}</button>
               }

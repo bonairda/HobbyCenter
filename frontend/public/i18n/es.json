@@ -242,7 +242,9 @@
       "or": "o",
       "google": "Continuar con Google",
       "signingIn": "Entrando…",
-      "terms": "Al continuar con Google aceptas los términos y la política de privacidad."
+      "terms": "Al continuar con Google aceptas los términos y la política de privacidad.",
+      "appFailed": "No se pudo terminar el inicio de sesión en la app. Vuelve a intentarlo.",
+      "backToApp": "Has iniciado sesión. Vuelve a la app de HobbyCenter para continuar."
     }
   },
   "settings": {

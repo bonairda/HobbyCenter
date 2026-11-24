@@ -147,8 +147,12 @@ Listings desde la colección, ofertas y contraofertas, transacciones con estados
 
 > **Deuda técnica cerrada tras la Fase 15** (rama `deuda-tecnica`, ver [bitácora](09-bitacora-fases.md)): RGPD de colección y dashboards, moderación, emails editables, catálogo, ficheros, varias instancias, E2E y despliegue a producción.
 
-## Fase 16 · Móvil nativo
+## Fase 16 · Móvil nativo 🟦
 Capacitor (Android primero), FCM, deep links, cámara, publicación en Google Play.
+
+**Decidido:** la app carga la web desplegada; push por FCM HTTP v1; App Links con `assetlinks.json`; login con Google en el navegador del sistema con código de un solo uso; compilación en CI ([ADR-058](08-registro-decisiones.md#adr-058)).
+
+**Aceptación:** en la app Android, un usuario entra (también con Google), recibe en el móvil el aviso de un nuevo seguidor y al pulsarlo abre su ruta; un enlace de HobbyCenter abre la app; puede subir una foto con la cámara; el CI genera el APK y el AAB firmado para Google Play. Cumplida en código y tests (envío a FCM, registro y baja de móviles, login desde la app y `assetlinks.json` con servidores falsos; build en CI). **Falta** lo que depende de la persona responsable: proyecto de Firebase, almacén de claves, cuenta de Google Play y dominio desplegado ([guía móvil](guias/04-movil.md)); con ellos, probar en un móvil real y publicar.
 
 ## Fase 17 · OCR
 Añadir items a la colección escaneando: código de barras (EAN/UPC) de juegos, LEGO y libros; texto/nombre de cartas TCG. Resultado = búsqueda de candidatos en el catálogo + confirmación del usuario.

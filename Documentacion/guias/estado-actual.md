@@ -2,7 +2,7 @@
 
 > Punto de retorno para continuar el trabajo. Actualizar al cerrar cada fase.
 
-**Fecha:** 2026-11-23 · **Última fase implementada: Fase 15 · Marketplace** — staging (Fase 7) sigue sin montar.
+**Fecha:** 2026-11-24 · **Última fase implementada: Fase 16 · Móvil nativo** (rama `fase-16-movil`) — staging (Fase 7) sigue sin montar y la app no está publicada.
 
 ## Fases
 
@@ -24,17 +24,19 @@
 | 13 · Hobbies adicionales | ✅ en `main` | PR #14 |
 | 14 · Premium y pagos | ✅ en `main` | PR #15 |
 | 15 · Marketplace | ✅ en `main` | PR #16 |
-| Deuda técnica (tras la 15) | ✅ terminada · **PR #17 pendiente de fusionar** | rama `deuda-tecnica` |
-| 16 · Móvil nativo | ⬜ siguiente | — |
+| Deuda técnica (tras la 15) | ✅ en `main` | PR #17 |
+| 16 · Móvil nativo | 🟦 implementada · publicación pendiente | rama `fase-16-movil` |
+| 17 · OCR | ⬜ siguiente | — |
 
 Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo en [07](../07-plan-por-fases.md).
 
 ## Para retomar
 
-1. Fusionar el PR de la deuda técnica (`deuda-tecnica`, #17) cuando su CI (con el nuevo job E2E) esté en verde.
+1. Fusionar el PR de la Fase 16 (`fase-16-movil`) cuando su CI (con el nuevo job `android`) esté en verde.
 2. **Staging** (pendiente desde la Fase 7): seguir la [guía de despliegue](03-despliegue.md). Ahora incluye generar las claves VAPID y, si se quiere el botón de Google, crear el cliente OAuth en Google Cloud. En staging, probar con servicios reales: entrar con Google, activar el push en el navegador y recibir un email (Resend).
 3. **Stripe** (pendiente de la persona responsable): crear la cuenta, el producto y los dos precios, el webhook y el Customer Portal según la [guía de despliegue](03-despliegue.md) (paso 7), y probar el alta real en modo test.
-4. `git checkout main && git pull` y rama `fase-16-movil` para la **Fase 16 · Móvil nativo** ([plan](../07-plan-por-fases.md)): Capacitor (Android primero), FCM, deep links, cámara y publicación en Google Play.
+4. **App Android** (pendiente de la persona responsable): Firebase, almacén de claves, cuenta de Google Play y publicación según la [guía móvil](04-movil.md) (necesita el dominio desplegado para los App Links).
+5. `git checkout main && git pull` y rama `fase-17-ocr` para la **Fase 17 · OCR** ([plan](../07-plan-por-fases.md)): escanear códigos de barras y cartas para añadir items a la colección.
 
 ## Decisiones pendientes
 
@@ -47,10 +49,11 @@ La deuda técnica de las fases 1 a 15 se cerró en la rama `deuda-tecnica` (ver 
 - Textos legales en borrador (revisión legal antes de la beta).
 - Probar con servicios reales lo que solo se ha probado con servidores falsos: Stripe (y Stripe Connect para pagos en el mercado, que necesita la cuenta con Connect activado), Google OAuth, push, Resend, Rebrickable y TMDB con sus claves, e IGDB con credenciales (PEGI y web oficial tienen reintento automático si su API rechaza los campos).
 - Montar staging y producción (guía de despliegue; el workflow ya despliega en ambos).
+- Publicar la app Android y probarla en un móvil real (push, App Links, login con Google y cámara), según la [guía móvil](04-movil.md).
 
 ## Entorno local de referencia
 
-- Node 24.22.3 (nvm), JDK 21 Temurin, Docker Desktop.
+- Node 24.22.3 (nvm), JDK 21 Temurin, Docker Desktop. Sin SDK de Android (la app se compila en CI).
 - Cuentas de prueba: [`infra/local-test-accounts.md`](../../infra/local-test-accounts.md) (admin y ana registradas en la BD local).
 - BD local: hobby «Juegos de mesa» (tipo `GAME` con seguimiento, módulos Colección/Wishlist/Seguimiento/Listas activos, schema v3), items «Spirit Island» y «Catan»; ana sigue el hobby, tiene Spirit Island en colección (en curso), Catan en wishlist, la lista pública «Mis favoritos», un reporte abierto sobre Catan y su dashboard «Inicio» público (tema Atardecer, con una nota); admin tiene «Inicio» y «Mi estantería» (desde la plantilla Coleccionista).
 - Comunidad «Club Retro» (pública, del admin) con ana como miembro y el topic «¿Vuestro juego favorito de la SNES?» (respuesta de ana citando y mencionando al admin).
