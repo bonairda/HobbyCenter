@@ -1,3 +1,4 @@
+import { ItemCodes } from './item-codes';
 import { ItemRelationsEditor } from './item-relations-editor';
 import { AuthService } from '../../core/auth/auth.service';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
@@ -45,6 +46,7 @@ interface AttributeRow {
 @Component({
   selector: 'hc-item-detail',
   imports: [
+    ItemCodes,
     RouterLink,
     MatButtonModule,
     MatChipsModule,
@@ -159,6 +161,10 @@ interface AttributeRow {
               <dd>{{ row.value }}</dd>
             }
           </dl>
+        }
+
+        @if (canEditRelations() && i.status === 'PUBLISHED') {
+          <hc-item-codes [itemId]="i.id" />
         }
 
         @if (i.relations.length || canEditRelations()) {

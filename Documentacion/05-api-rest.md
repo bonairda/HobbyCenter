@@ -347,6 +347,18 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET · PUT | `/me/dashboards/{id}` | 🔐 | `themeTokens` (superficie clara y oscura, radio y cabecera) además de `themeAccent`; `POST/PUT /admin/themes` valida esos tokens |
 | GET | `/integrations/IGDB/search` · `POST /items/import/IGDB/platform:{id}` | | Las plataformas aparecen con id `platform:N` y se importan como tipo `PLATFORM` |
 
+## Escanear y novedades (Fase 17) <a id="fase-17"></a>
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| GET | `/items/scan/code?hobby=&code=` | 🔓 | Items publicados del hobby con ese código (EAN-8/13, UPC-A, ITF-14 o ISBN-10; guiones y espacios se ignoran) o un equivalente; `ItemCardView[]` (máx. 10). 400 `invalid-code`, 404 hobby |
+| POST | `/items/scan/text` `{hobby, text}` | 🔒 | Candidatos para el texto reconocido (≤ 2000; hasta 12 líneas útiles), mejor coincidencia primero. 429 `rate-limited` (30/min) |
+| POST | `/items/{id}/codes` `{code}` | 🔒 | Asocia el código confirmado al item publicado (idempotente; 404 si no es público; 429 a partir de 60/h) → 204 |
+| GET · DELETE | `/items/{id}/codes` · `/items/{id}/codes/{code}` | 🛡️ `content.item.write` | Códigos aprendidos del item; quitar uno (404 si no está) |
+| GET | `/releases` | 🔓 | Versiones publicadas, la más alta primero: `[{version, releasedOn, title}]` (título según `Accept-Language`) |
+| GET | `/releases/latest` · `/releases/{version}` | 🔓 | `{version, releasedOn, title, latest, changes: [{type, text}]}`; 404 si no existe o no está publicada |
+| GET · PUT · DELETE | `/admin/releases` · `/admin/releases/{version}` | 🛡️ `system.release.manage` | Todas (también borradores) con textos completos; crear o editar `{releasedOn, title, changes, published}` (versión `MAJOR.MINOR.PATCH`, `title.es` ≤ 120, 1-50 cambios con `text.es` ≤ 500); borrar |
+
 ## Fases posteriores (resumen; se detallan al iniciar cada fase)
 
 | Fase | Recursos |

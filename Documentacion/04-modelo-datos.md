@@ -313,6 +313,14 @@ Implementado en `V10__gaming_integration.sql` (Fase 7). Hobby, tipo destino e it
 
 > `user_items.custom_attributes` ya existía: ahora se valida (hasta 20 pares; nombres de 1-50 caracteres; texto de hasta 500, número o sí/no) y se devuelve en la API.
 
+## Fase 17: escanear y novedades (V38) <a id="fase-17"></a>
+
+**item_codes** (Content) — PK (`code varchar(20)`, `item_id` FK items cascade), `added_by uuid`, `created_at`. Índice por `item_id`. Códigos de barras (EAN/UPC/ISBN, solo dígitos y X) que los usuarios confirmaron al escanear ([ADR-059](08-registro-decisiones.md#adr-059)).
+
+**releases** (System) — `version varchar(20)` PK (`MAJOR.MINOR.PATCH`), `released_on date`, `title_i18n jsonb`, `changes jsonb` (`[{type: NEW|IMPROVED|FIXED|SECURITY, text: {es, en}}]`), `published bool`, `created_at`, `updated_at`, `updated_by` ([ADR-060](08-registro-decisiones.md#adr-060)).
+
+> V38 también crea el permiso `system.release.manage` (ADMIN y SUPER_ADMIN), el menú HOBBY «Escanear» (`/h/:hobby/scan`, módulo `COLLECTION`), MAIN «Novedades» (`/changelog`) y ADMIN «Novedades» (`/admin/releases`), y siembra las versiones 0.1.0 a 0.17.0 y 0.15.1.
+
 ## Resumen de cambios frente a la lista de v3
 
 | v3 | Ahora |

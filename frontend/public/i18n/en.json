@@ -749,6 +749,23 @@
       "cancelsAtEnd": "Cancels at period end",
       "deletedUser": "Deleted account",
       "none": "No subscriptions."
+    },
+    "releases": {
+      "title": "Release notes",
+      "lead": "Versions and their changes. A draft is hidden until published.",
+      "view": "See the page",
+      "new": "New version",
+      "version": "Version",
+      "date": "Date",
+      "published": "Published",
+      "draft": "Draft",
+      "releaseTitle": "Title",
+      "changes": "Changes",
+      "type": "Type",
+      "text": "Text",
+      "addChange": "Add change",
+      "count": "{{count}} changes",
+      "deleteConfirm": "Delete version {{version}} and its notes?"
     }
   },
   "profile": {
@@ -1688,5 +1705,62 @@
     },
     "collectionButton": "Update my collection",
     "collectionDone": "Collection updated"
+  },
+  "scan": {
+    "title": "Scan",
+    "lead": "Find what you are holding: scan its barcode (games, LEGO, books) or a card name, and add it to your collection.",
+    "mode": "What to scan",
+    "modes": {
+      "code": "Barcode",
+      "text": "Card (name)"
+    },
+    "camera": "Camera view",
+    "start": "Turn on camera",
+    "stop": "Stop",
+    "read": "Read the name",
+    "photo": "From a photo",
+    "hintCode": "Place the barcode inside the frame; it is read automatically.",
+    "hintText": "Fit the card name in the top frame and tap “Read the name”. The photo never leaves your device.",
+    "cameraError": "The camera could not be used. Check the permission or pick a photo.",
+    "reading": "Reading the text… (the first time the reader is downloaded, a few seconds)",
+    "searching": "Searching…",
+    "manualCode": "Or type the code",
+    "recognized": "Recognized text",
+    "recognizedHint": "You can correct it and search again.",
+    "search": "Search",
+    "resultsCode": "Results for {{code}}",
+    "results": "Results",
+    "noCode": "No item has that code in this hobby's catalog.",
+    "noText": "No similar item was found. Correct the text or try another photo.",
+    "notThese": "None of these?",
+    "findIt": "Find it in the catalog and link it to this code",
+    "catalogSearch": "Search the catalog",
+    "thisOne": "This one",
+    "add": "Add",
+    "loginToAdd": "Sign in to add it",
+    "loginForText": "Sign in to recognize cards",
+    "added": "“{{title}}” added to your collection",
+    "already": "“{{title}}” is already in your collection",
+    "noBarcode": "No barcode was found in the image.",
+    "ocrFailed": "The text could not be read. Try with more light or another photo."
+  },
+  "changelog": {
+    "title": "What's new",
+    "lead": "What changed in each version of HobbyCenter.",
+    "version": "Version",
+    "latest": "Latest version",
+    "empty": "No release notes have been published yet.",
+    "seeLatest": "See the latest version ({{version}})",
+    "types": {
+      "NEW": "New",
+      "IMPROVED": "Improvements",
+      "FIXED": "Fixes",
+      "SECURITY": "Security"
+    }
+  },
+  "itemCodes": {
+    "title": "Barcodes",
+    "lead": "Linked by users when scanning. Remove those that do not belong to this item.",
+    "removeConfirm": "Remove code {{code}} from this item?"
   }
 }

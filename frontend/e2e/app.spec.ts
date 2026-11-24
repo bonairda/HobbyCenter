@@ -64,3 +64,27 @@ test('notificaciones y preferencias de un usuario nuevo', async ({ page, request
   await expect(page.getByText('Avisos de moderación')).toHaveCount(0);
   await expect(page.getByText('Respuestas a mis reseñas')).toBeVisible();
 });
+
+test('novedades: la última versión por defecto y cualquier otra con el selector @mobile', async ({ page }) => {
+  await page.goto('/changelog');
+  await expect(page.getByText('Última versión').first()).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2 })).toContainText('v0.17.0');
+
+  await page.getByRole('combobox', { name: 'Versión' }).click();
+  await page.getByRole('option', { name: /0\.15\.1/ }).click();
+  await expect(page).toHaveURL(/v=0\.15\.1/);
+  await expect(page.getByRole('heading', { level: 2 })).toContainText('Correcciones y mejoras');
+  await expect(page.getByText('El tablero de seguimiento solo mostraba 100 items.')).toBeVisible();
+
+  await page.getByRole('button', { name: /Ver la última versión/ }).click();
+  await expect(page.getByRole('heading', { level: 2 })).toContainText('v0.17.0');
+});
+
+test('escanear: un código que no está en el catálogo', async ({ page }) => {
+  await page.goto('/h/gaming/scan');
+  await expect(page.getByRole('heading', { name: /Escanear/ })).toBeVisible();
+  await page.getByLabel('O escribe el código').fill('5012345678900');
+  await page.getByRole('button', { name: 'Buscar', exact: true }).click();
+  await expect(page.getByText('Resultados para 5012345678900')).toBeVisible();
+  await expect(page.getByText('No hay ningún item con ese código')).toBeVisible();
+});

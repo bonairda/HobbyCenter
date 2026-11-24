@@ -52,6 +52,10 @@ Nunca se modifica una migración ya fusionada en `main`: se añade una nueva `V<
 3. PR a `main`; la CI (GitHub Actions) ejecuta los tests de backend y frontend.
 4. Fusionar con la CI en verde.
 
+## Versión y novedades
+
+Cada fase sube la versión del backend (`pom.xml`: Fase N → `0.N.0`; correcciones entre fases `0.N.x`) y añade en su migración la fila de `releases` con sus novedades para usuarios, en español e inglés ([ADR-060](../08-registro-decisiones.md#adr-060)). También se pueden escribir desde `/admin/releases`.
+
 ## Documentación (obligatoria en cada cambio)
 
 | Si cambias… | Actualiza |

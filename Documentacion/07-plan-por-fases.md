@@ -25,8 +25,8 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 | 13 | Hobbies adicionales | ✅ | |
 | 14 | Premium y pagos | ✅ | |
 | 15 | Marketplace | ✅ | |
-| 16 | Móvil nativo | ⬜ | |
-| 17 | OCR | ⬜ | |
+| 16 | Móvil nativo | 🟦 | publicación pendiente |
+| 17 | OCR | ✅ | |
 | 18 | IA | ⬜ | |
 | 19 | Release pública | ⬜ | **v1.0** |
 
@@ -154,8 +154,12 @@ Capacitor (Android primero), FCM, deep links, cámara, publicación en Google Pl
 
 **Aceptación:** en la app Android, un usuario entra (también con Google), recibe en el móvil el aviso de un nuevo seguidor y al pulsarlo abre su ruta; un enlace de HobbyCenter abre la app; puede subir una foto con la cámara; el CI genera el APK y el AAB firmado para Google Play. Cumplida en código y tests (envío a FCM, registro y baja de móviles, login desde la app y `assetlinks.json` con servidores falsos; build en CI). **Falta** lo que depende de la persona responsable: proyecto de Firebase, almacén de claves, cuenta de Google Play y dominio desplegado ([guía móvil](guias/04-movil.md)); con ellos, probar en un móvil real y publicar.
 
-## Fase 17 · OCR
+## Fase 17 · OCR ✅
 Añadir items a la colección escaneando: código de barras (EAN/UPC) de juegos, LEGO y libros; texto/nombre de cartas TCG. Resultado = búsqueda de candidatos en el catálogo + confirmación del usuario.
+
+**Decidido:** lectura en el dispositivo (BarcodeDetector/ZXing y Tesseract servido desde el propio dominio), candidatos del catálogo por código y por texto, y códigos aprendidos al confirmar ([ADR-059](08-registro-decisiones.md#adr-059)). Además, versión de la plataforma por fase y página de novedades por versión ([ADR-060](08-registro-decisiones.md#adr-060)).
+
+**Aceptación:** en `/h/:hobby/scan` un usuario escanea (o escribe, o elige una foto de) el código de un libro y le aparece en el catálogo, también con el ISBN-10 equivalente; con un código desconocido busca el item, confirma «Es este» y el siguiente que lo escanee lo encuentra; con la foto del nombre de una carta obtiene la carta como candidata (aunque el OCR falle una letra) y la añade a su colección. `/changelog` muestra la última versión por defecto y cualquier otra con el selector. Cumplida: tests de integración (`ScanTests`, `ReleaseNotesTests`), E2E y prueba en el navegador (código EAN-13 leído de una imagen con ZXing y texto reconocido con Tesseract). La cámara en vivo comparte el mismo lector, pero no se ha probado con una cámara real.
 
 ## Fase 18 · IA
 Exploratoria. Candidatos: recomendaciones personalizadas, autocompletado de atributos al proponer items, resúmenes de noticias, detección de duplicados. Cada caso requiere ADR propio antes de implementarse.

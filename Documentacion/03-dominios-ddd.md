@@ -110,6 +110,7 @@ Catálogo universal de items.
 - **Depende de:** Configuration (`HobbyCatalog`: tipos de contenido, schema publicado, categorías y tags; `AttributeValidator`), Entitlements (`content.propose`, `content.max_proposals_per_day`) y Files (`FileCatalog`: las imágenes deben ser `ITEM_IMAGE` públicas y, para usuarios, suyas).
 - **Implementado (Fase 4):** búsqueda FTS + trigram con filtros por atributos `filterable` ([ADR-034](08-registro-decisiones.md#adr-034)), moderación de propuestas y relaciones. Los atributos validan contra el schema **publicado actual** al crear, editar y publicar ([ADR-033](08-registro-decisiones.md#adr-033)).
 
+- **Escanear (Fase 17, [ADR-059](08-registro-decisiones.md#adr-059)):** candidatos de un hobby por código de barras (códigos aprendidos `item_codes` y atributos de texto, con equivalencias UPC/EAN e ISBN-10/13) o por texto reconocido (trigramas sobre el título); los códigos que confirman los usuarios se asocian al item (60 por hora) y los modera quien edita el catálogo.
 ## Collection <a id="collection"></a>
 **Paquete:** `collection` · **Fase:** 5
 
@@ -229,7 +230,7 @@ Resumen por módulo de lo que se añadió al cerrar la deuda pendiente (detalle 
 | `files` | Fase 4. Subida de imágenes (tipo detectado por contenido, máx. 5 MB, dimensiones), metadatos en `files` y redirección a URLs firmadas de S3. API: `FileCatalog` e `ImageStore` (Fase 7: guardar imágenes obtenidas por otros módulos, p.ej. portadas importadas); `ObjectStorage` es la interfaz de almacenamiento (en memoria en los tests) ([ADR-035](08-registro-decisiones.md#adr-035)). |
 | `audit` | `audit_logs` de acciones sensibles (login, fallos de login, cambios de contraseña, rol y estado, concesiones, export, baja). Escucha eventos con entrega fiable (Modulith). Desde Fase 2. |
 | `shared.mail` | `EmailSender` (SMTP: Mailpit en local, Resend en prod). Estaba en `notification` hasta la Fase 8 ([ADR-044](08-registro-decisiones.md#adr-044)). |
-| `system` | Endpoints técnicos de la plataforma (`/api/v1/system/info`). |
+| `system` | Endpoints técnicos de la plataforma (`/api/v1/system/info`, con la versión del `pom.xml`). Desde la Fase 17, novedades por versión (`releases`, [ADR-060](08-registro-decisiones.md#adr-060)). |
 | `moderation` | Fase 5. Reportes de usuarios sobre items, perfiles, listas, actividades y comentarios (Fase 8), posts (Fase 10), reseñas (Fase 12) y anuncios del mercado (Fase 15), cola para moderación y registro en `moderation_actions`; al resolver puede borrar actividades, comentarios, posts y reseñas y retirar anuncios. Depende de Content, Identity, Configuration, Collection, Social, Community, Engagement y Marketplace (solo sus APIs públicas). |
 | `billing` | Fase 14. Suscripción Premium con Stripe ([ADR-052](08-registro-decisiones.md#adr-052)): Checkout (prueba de 14 días, Stripe Tax), Customer Portal y webhooks firmados e idempotentes que cambian el plan con `EntitlementService.changePlan`; copia del estado en `billing_customers` / `billing_subscriptions`; eventos `PremiumStarted`, `PremiumTrialEnding`, `PremiumPaymentFailed` y `PremiumEnded` (avisos de Notification); listado de suscripciones para administración. Depende de Entitlements e Identity. Connect para el Marketplace v2 ([ADR-011](08-registro-decisiones.md#adr-011)). |
 | `shared` | Tipos comunes (ids, paginación, errores, i18n). Sin lógica de negocio. |

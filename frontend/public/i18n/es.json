@@ -749,6 +749,23 @@
       "cancelsAtEnd": "Se cancela al final del periodo",
       "deletedUser": "Cuenta borrada",
       "none": "No hay suscripciones."
+    },
+    "releases": {
+      "title": "Novedades",
+      "lead": "Versiones y sus cambios. Un borrador no se ve hasta publicarlo.",
+      "view": "Ver la página",
+      "new": "Nueva versión",
+      "version": "Versión",
+      "date": "Fecha",
+      "published": "Publicada",
+      "draft": "Borrador",
+      "releaseTitle": "Título",
+      "changes": "Cambios",
+      "type": "Tipo",
+      "text": "Texto",
+      "addChange": "Añadir cambio",
+      "count": "{{count}} cambios",
+      "deleteConfirm": "¿Borrar la versión {{version}} y sus novedades?"
     }
   },
   "profile": {
@@ -1688,5 +1705,62 @@
     },
     "collectionButton": "Actualizar mi colección",
     "collectionDone": "Colección actualizada"
+  },
+  "scan": {
+    "title": "Escanear",
+    "lead": "Encuentra lo que tienes en las manos: escanea su código de barras (juegos, LEGO, libros) o el nombre de una carta, y añádelo a tu colección.",
+    "mode": "Qué escanear",
+    "modes": {
+      "code": "Código de barras",
+      "text": "Carta (nombre)"
+    },
+    "camera": "Imagen de la cámara",
+    "start": "Activar cámara",
+    "stop": "Detener",
+    "read": "Leer el nombre",
+    "photo": "Desde una foto",
+    "hintCode": "Coloca el código de barras dentro del recuadro; se lee solo.",
+    "hintText": "Encuadra el nombre de la carta en el recuadro superior y pulsa «Leer el nombre». La foto no sale de tu dispositivo.",
+    "cameraError": "No se pudo usar la cámara. Revisa el permiso o elige una foto.",
+    "reading": "Leyendo el texto… (la primera vez se descarga el lector, unos segundos)",
+    "searching": "Buscando…",
+    "manualCode": "O escribe el código",
+    "recognized": "Texto reconocido",
+    "recognizedHint": "Puedes corregirlo y volver a buscar.",
+    "search": "Buscar",
+    "resultsCode": "Resultados para {{code}}",
+    "results": "Resultados",
+    "noCode": "No hay ningún item con ese código en el catálogo de este hobby.",
+    "noText": "No encontramos ningún item parecido. Corrige el texto o prueba otra foto.",
+    "notThese": "¿No es ninguno de estos?",
+    "findIt": "Búscalo en el catálogo y asócialo a este código",
+    "catalogSearch": "Buscar en el catálogo",
+    "thisOne": "Es este",
+    "add": "Añadir",
+    "loginToAdd": "Entra para añadirlo",
+    "loginForText": "Entra para reconocer cartas",
+    "added": "«{{title}}» añadido a tu colección",
+    "already": "«{{title}}» ya está en tu colección",
+    "noBarcode": "No se encontró ningún código de barras en la imagen.",
+    "ocrFailed": "No se pudo leer el texto. Prueba con más luz o con otra foto."
+  },
+  "changelog": {
+    "title": "Novedades",
+    "lead": "Qué ha cambiado en cada versión de HobbyCenter.",
+    "version": "Versión",
+    "latest": "Última versión",
+    "empty": "Todavía no hay novedades publicadas.",
+    "seeLatest": "Ver la última versión ({{version}})",
+    "types": {
+      "NEW": "Nuevo",
+      "IMPROVED": "Mejoras",
+      "FIXED": "Correcciones",
+      "SECURITY": "Seguridad"
+    }
+  },
+  "itemCodes": {
+    "title": "Códigos de barras",
+    "lead": "Asociados por los usuarios al escanear. Quita los que no correspondan a este item.",
+    "removeConfirm": "¿Quitar el código {{code}} de este item?"
   }
 }

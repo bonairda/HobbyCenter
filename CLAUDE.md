@@ -27,4 +27,6 @@
 - Hibernate + JSON: records y Map van bien con `@JdbcTypeCode(SqlTypes.JSON)`; listas/arrays de records NO (las trata como binario): guardarlas como `String` JSON y convertir en la entidad.
 - Textos configurables: campos `*_i18n` (`{"es","en"}`); en la API pública se resuelven con `I18n.resolve` según `Accept-Language`; en admin se devuelven completos. En el frontend usar `hc-i18n-input`.
 - App móvil (Capacitor, `frontend/android`, ADR-058): carga la web desplegada; lo nativo va en `core/native` (importado de forma diferida, nunca `@capacitor/*` en el bundle inicial). Sin SDK de Android en local: compila el job `android` del CI. `npm run mobile:sync` · `npm run mobile:icons`. Guía en `Documentacion/guias/04-movil.md`.
+- Versión: Fase N = `0.N.0` en `backend/pom.xml`; cada fase añade sus novedades (tabla `releases`, es/en, para usuarios) en su migración (ADR-060).
+- Escaneo/OCR (ADR-059): todo se lee en el dispositivo; Tesseract y su idioma se sirven desde `/ocr` (assets de `angular.json`), nunca desde un CDN.
 - Menú: no se programa en el frontend; se añaden entradas en `menu_items` (migración de la fase), con `:hobby` para las de cada hobby.
