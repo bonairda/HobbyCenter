@@ -121,6 +121,34 @@ class DeliveryStore {
 			.update();
 	}
 
+	/** Alta o actualización del token FCM de la app móvil (el token es único). */
+	void saveMobileDevice(UUID userId, String platform, String token, String userAgent, Instant now) {
+		jdbc.sql("""
+				INSERT INTO device_tokens (id, user_id, platform, token, user_agent, created_at, last_seen_at)
+				VALUES (:id, :u, :p, :t, :ua, :now, :now)
+				ON CONFLICT (token) DO UPDATE SET user_id = EXCLUDED.user_id, platform = EXCLUDED.platform,
+				  user_agent = EXCLUDED.user_agent, last_seen_at = EXCLUDED.last_seen_at
+				""")
+			.param("id", Ids.newId())
+			.param("u", userId)
+			.param("p", platform)
+			.param("t", token)
+			.param("ua", userAgent == null ? null : userAgent.length() > 300 ? userAgent.substring(0, 300) : userAgent)
+			.param("now", Timestamp.from(now))
+			.update();
+	}
+
+	/** Dispositivo móvil: id y token FCM. */
+	record MobileDevice(UUID id, String token) {
+	}
+
+	List<MobileDevice> mobileDevices(UUID userId) {
+		return jdbc.sql("SELECT id, token FROM device_tokens WHERE user_id = :u AND platform IN ('ANDROID', 'IOS')")
+			.param("u", userId)
+			.query((rs, n) -> new MobileDevice(rs.getObject(1, UUID.class), rs.getString(2)))
+			.list();
+	}
+
 	void deleteDevice(UUID userId, String endpoint) {
 		jdbc.sql("DELETE FROM device_tokens WHERE user_id = :u AND token = :t")
 			.param("u", userId)

@@ -13,6 +13,28 @@ Plantilla:
 
 ---
 
+## Fase 16 · Móvil nativo — 2026-11-24
+
+Rama `fase-16-movil`. App Android con Capacitor ([ADR-058](08-registro-decisiones.md#adr-058)).
+
+**Hecho:**
+- **Proyecto Android** (`frontend/android`, Capacitor 8 con App, Browser, Camera y Push Notifications): carga la web desplegada (`HOBBYCENTER_APP_URL`), página sin conexión, App Links, permisos de cámara y avisos, icono de los avisos, versión y firma de release por variables.
+- **Icono propio** de HobbyCenter (`frontend/mobile/assets`, `npm run mobile:icons`): sustituye también los iconos de la PWA, que eran el logo de Angular; color de tema en el manifest.
+- **Push móvil** (Notification): `FcmSender` (FCM HTTP v1 con cuenta de servicio), canal `MOBILE_PUSH` activado (V37), alta y baja de móviles (`/me/devices/mobile`), borrado de tokens caducados.
+- **Login con Google desde la app** (Identity): navegador del sistema y código de un solo uso (`app_login_codes`, `/auth/oauth/app-exchange`, pantalla `/auth/app-callback`); los errores vuelven a la app.
+- **App Links**: `/.well-known/assetlinks.json` (también a través de Caddy).
+- **Frontend**: `NativeApp` (enlaces, botón atrás, registro de push, aviso pulsado → ruta), directiva `hcNativePhoto` (cámara en las fotos de items, anuncios y comunidades); el código nativo no entra en el bundle de la web.
+- **CI**: job `android` (APK de depuración en cada PR; AAB firmado en `main` con los secretos).
+- Tests: `MobilePushTests` (FCM falso que comprueba la firma del JWT, tokens caducados, admin, `assetlinks.json`) y login desde la app (con éxito y con error) en `GoogleLoginTests`; test de rutas de enlaces en el frontend.
+
+**Cambios de diseño decididos:** ADR-058.
+
+**Desviaciones respecto al plan:** la app no lleva la SPA dentro sino que carga la web desplegada (actualizaciones sin pasar por Google Play). iOS queda para más adelante.
+
+**Deuda / pendiente para siguientes fases:** solo lo que depende de la persona responsable: crear el proyecto de Firebase, el almacén de claves de subida y la cuenta de Google Play, desplegar el dominio y publicar (pasos en la [guía móvil](guias/04-movil.md)); probar en un móvil real.
+
+---
+
 ## Deuda técnica (tras la Fase 15) — 2026-11-23
 
 Rama `deuda-tecnica` (sale de `fase-15-marketplace`, ya en `main`), PR #17. Se cierra la deuda acumulada de las fases anteriores salvo lo que depende de la persona responsable (ver «Pendiente»).

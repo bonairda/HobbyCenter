@@ -26,4 +26,5 @@
 - JPQL: no usar `:param is null` con parámetros opcionales (PostgreSQL falla al tipar el null); usar `Specification`.
 - Hibernate + JSON: records y Map van bien con `@JdbcTypeCode(SqlTypes.JSON)`; listas/arrays de records NO (las trata como binario): guardarlas como `String` JSON y convertir en la entidad.
 - Textos configurables: campos `*_i18n` (`{"es","en"}`); en la API pública se resuelven con `I18n.resolve` según `Accept-Language`; en admin se devuelven completos. En el frontend usar `hc-i18n-input`.
+- App móvil (Capacitor, `frontend/android`, ADR-058): carga la web desplegada; lo nativo va en `core/native` (importado de forma diferida, nunca `@capacitor/*` en el bundle inicial). Sin SDK de Android en local: compila el job `android` del CI. `npm run mobile:sync` · `npm run mobile:icons`. Guía en `Documentacion/guias/04-movil.md`.
 - Menú: no se programa en el frontend; se añaden entradas en `menu_items` (migración de la fase), con `:hobby` para las de cada hobby.

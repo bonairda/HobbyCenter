@@ -1,0 +1,79 @@
+apply plugin: 'com.android.application'
+
+// Fase 16 (ADR-058). Configuración por variables de entorno (CI) o propiedades de Gradle:
+//   HOBBYCENTER_APP_URL   web que carga la app y dominio de los App Links (https://hobbycenter.app)
+//   HOBBYCENTER_APP_ID    applicationId (app.hobbycenter)
+//   ANDROID_VERSION_CODE / ANDROID_VERSION_NAME   versión publicada (Google Play exige subir el código)
+//   ANDROID_KEYSTORE_FILE, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD   firma de release
+def env = { String name, String fallback -> System.getenv(name) ?: (project.findProperty(name) ?: fallback) }
+def appUrl = env('HOBBYCENTER_APP_URL', 'https://hobbycenter.app')
+def appHost = new URI(appUrl).host
+def keystoreFile = env('ANDROID_KEYSTORE_FILE', '')
+
+android {
+    namespace = "app.hobbycenter"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId env('HOBBYCENTER_APP_ID', 'app.hobbycenter')
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode env('ANDROID_VERSION_CODE', '1').toInteger()
+        versionName env('ANDROID_VERSION_NAME', '1.0.0')
+        manifestPlaceholders = [appHost: appHost]
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        release {
+            if (keystoreFile) {
+                storeFile file(keystoreFile)
+                storePassword env('ANDROID_KEYSTORE_PASSWORD', '')
+                keyAlias env('ANDROID_KEY_ALIAS', 'hobbycenter')
+                keyPassword env('ANDROID_KEY_PASSWORD', '')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            // Sin almacén de claves se genera sin firmar (la firma la pone CI con los secretos)
+            if (keystoreFile) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

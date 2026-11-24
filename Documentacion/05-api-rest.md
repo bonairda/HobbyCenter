@@ -43,6 +43,9 @@ Leyenda: 🔓 público · 🔐 autenticado · 🛡️ permiso admin (indicado) �
 | GET | `/auth/providers` | 🔓 | Proveedores externos configurados (`["GOOGLE"]` o vacío) |
 | GET | `/auth/oauth/google/start?returnUrl=&link=` | 🔓 | Navegación: redirige a Google (estado en cookie firmada `hc_oauth`). `link` = token de vinculación |
 | GET | `/auth/oauth/google/callback` | 🔓 | Navegación: vuelta de Google. Login → cookie de refresh y redirección a `/auth/callback?returnUrl=`; vinculación → `/settings/account?linked=google`; error → `?oauthError=<código>` |
+| GET | `/auth/oauth/google/start?client=app` | 🔓 | Fase 16: login desde la app móvil (navegador del sistema). La vuelta redirige a `/auth/app-callback?code=` (sin cookie) o, si falla, a `/auth/app-callback?error=<código>` ([ADR-058](08-registro-decisiones.md#adr-058)) |
+| POST | `/auth/oauth/app-exchange` `{code}` | 🔓 | Fase 16: canjea el código de un solo uso (2 min) por la cookie de refresh de la app; devuelve `{returnUrl}`. 400 `invalid-token`. Con límite de peticiones |
+| GET | `/.well-known/assetlinks.json` | 🔓 | Fase 16 (fuera de `/api/v1`): Digital Asset Links de la app Android (paquete y huellas SHA-256); lista vacía sin huellas configuradas |
 | POST | `/me/oauth/google/link-token` · GET `/me/oauth` · DELETE `/me/oauth/{provider}` | 🔒 | Token de vinculación (5 min), cuentas vinculadas, desvincular (422 `last-login-method` si es la única forma de entrar) |
 | GET | `/me` | 🔐 | Usuario + perfil + roles + entitlements resumidos |
 | PATCH | `/me/profile` | 🔐 | Edita perfil (`displayName`, `bio`, `location`, `visibility`) |
@@ -206,6 +209,7 @@ Los usuarios se indican por `username` ([ADR-044](08-registro-decisiones.md#adr-
 | POST | `/me/export` | La exportación incluye ahora `social` (seguidos, seguidores, amigos, solicitudes, bloqueados), `activity` (actividades, comentarios, reacciones) y `notifications` (bandeja y preferencias) |
 | GET | `/notifications/push-config` | 🔓 `{enabled, publicKey}`: clave VAPID para suscribirse (Fase 9) |
 | POST | `/me/devices` · `/me/devices/remove` | Alta (`{endpoint, keys: {p256dh, auth}}`, solo https) y baja de la suscripción Web Push de este navegador |
+| POST | `/me/devices/mobile` · `/me/devices/mobile/remove` | Fase 16: alta y baja del móvil para el push por FCM (`{platform: ANDROID/IOS, token}`, token ≤ 1000; 400 si no). `GET /admin/notification-channels` da `MOBILE_PUSH` como configurado si hay cuenta de servicio de FCM |
 | GET/PUT | `/me/notification-settings` | `{digest: NONE/DAILY/WEEKLY}` |
 | GET · POST | `/notifications/unsubscribe?token=` | 🔓 Qué email desactiva el enlace (`{scope}`) · darse de baja (también destino de `List-Unsubscribe-Post`). 400 `invalid-token` |
 | GET · PUT | `/admin/notification-channels` · `/admin/notification-channels/{code}` | Canales con `enabled` y `configured`; activar/apagar (422 `channel-required` para la bandeja) |

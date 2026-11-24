@@ -71,7 +71,17 @@ export class AuthService {
     return me;
   }
 
+  private readonly logoutHooks: (() => Promise<void>)[] = [];
+
+  /** Tareas a hacer antes de cerrar sesión con la sesión aún válida (p.ej. dar de baja el móvil). */
+  onLogout(hook: () => Promise<void>): void {
+    this.logoutHooks.push(hook);
+  }
+
   async logout(): Promise<void> {
+    for (const hook of this.logoutHooks) {
+      await hook().catch(() => undefined);
+    }
     try {
       await this.api.invoke(logoutFn);
     } catch {

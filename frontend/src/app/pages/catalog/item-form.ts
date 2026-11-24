@@ -1,3 +1,4 @@
+import { NativePhoto } from '../../shared/native-photo';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -45,6 +46,7 @@ interface Image {
 @Component({
   selector: 'hc-item-form',
   imports: [
+    NativePhoto,
     RouterLink,
     MatButtonModule,
     MatCheckboxModule,
@@ -128,7 +130,7 @@ interface Image {
                   <label class="upload">
                     <mat-icon>add_photo_alternate</mat-icon>
                     <span>{{ t('itemForm.cover') }}</span>
-                    <input type="file" accept="image/jpeg,image/png,image/gif,image/webp" (change)="upload($event, true)" hidden />
+                    <input type="file" hcNativePhoto accept="image/jpeg,image/png,image/gif,image/webp" (change)="upload($event, true)" hidden />
                   </label>
                 }
               </div>
@@ -142,7 +144,7 @@ interface Image {
               }
               <label class="upload thumb">
                 <mat-icon>add</mat-icon>
-                <input type="file" accept="image/jpeg,image/png,image/gif,image/webp" (change)="upload($event, false)" hidden />
+                <input type="file" hcNativePhoto accept="image/jpeg,image/png,image/gif,image/webp" (change)="upload($event, false)" hidden />
               </label>
             </div>
             @if (uploading()) {

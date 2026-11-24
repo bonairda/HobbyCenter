@@ -1,3 +1,4 @@
+import { NativePhoto } from '../../shared/native-photo';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -23,7 +24,8 @@ type ListingType = 'SALE' | 'TRADE' | 'SALE_OR_TRADE';
  */
 @Component({
   selector: 'hc-sell',
-  imports: [FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, TranslocoDirective],
+  imports: [
+    NativePhoto,FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, TranslocoDirective],
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t(id() ? 'market.editListing' : 'market.sellTitle') }}</h1>
@@ -88,7 +90,7 @@ type ListingType = 'SALE' | 'TRADE' | 'SALE_OR_TRADE';
               <button mat-stroked-button type="button" (click)="file.click()" [disabled]="uploading()">
                 <mat-icon>add_a_photo</mat-icon>{{ t('market.addPhoto') }}
               </button>
-              <input #file type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden (change)="upload($event)" />
+              <input #file type="file" hcNativePhoto accept="image/png,image/jpeg,image/gif,image/webp" hidden (change)="upload($event)" />
             }
           </div>
           <p class="muted small"><mat-icon inline>info</mat-icon> {{ t('market.disclaimer') }}</p>

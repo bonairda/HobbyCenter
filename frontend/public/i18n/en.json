@@ -242,7 +242,9 @@
       "or": "or",
       "google": "Continue with Google",
       "signingIn": "Signing in…",
-      "terms": "By continuing with Google you accept the terms and the privacy policy."
+      "terms": "By continuing with Google you accept the terms and the privacy policy.",
+      "appFailed": "Signing in to the app could not be completed. Please try again.",
+      "backToApp": "You are signed in. Go back to the HobbyCenter app to continue."
     }
   },
   "settings": {

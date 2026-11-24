@@ -112,11 +112,14 @@ public class GoogleOAuthService {
 
 	private volatile NimbusJwtDecoder decoder;
 
+	private final AppLoginCodes appCodes;
+
 	GoogleOAuthService(OAuthProperties oauth, IdentityProperties identity, UserRepository users,
 			ProfileRepository profiles, UserSettingsRepository settings, RoleRepository roles,
 			EntitlementService entitlements, SystemSettings systemSettings, AdminBootstrap adminBootstrap,
 			RefreshTokenService refreshTokens, JdbcClient jdbc, JsonMapper json, ApplicationEventPublisher events,
-			Clock clock) {
+			Clock clock, AppLoginCodes appCodes) {
+		this.appCodes = appCodes;
 		this.google = oauth.google();
 		this.identity = identity;
 		this.users = users;
@@ -141,8 +144,16 @@ public class GoogleOAuthService {
 	public record Start(String authorizationUrl, String stateCookie) {
 	}
 
-	/** Resultado: sesión nueva (login) o cuenta vinculada (link); returnUrl relativo. */
-	public record Outcome(UUID userId, String refreshToken, boolean linked, String returnUrl) {
+	/**
+	 * Resultado: sesión nueva (login) o cuenta vinculada (link); returnUrl relativo. Desde la
+	 * app móvil ({@code appCode} no nulo) no hay refresh token: la app canjea el código.
+	 */
+	public record Outcome(UUID userId, String refreshToken, boolean linked, String returnUrl, String appCode) {
+
+		public Outcome(UUID userId, String refreshToken, boolean linked, String returnUrl) {
+			this(userId, refreshToken, linked, returnUrl, null);
+		}
+
 	}
 
 	/** Error del flujo que se muestra en la web ({@code code} va a la URL). */
@@ -152,10 +163,22 @@ public class GoogleOAuthService {
 
 		private final boolean link;
 
+		private final boolean app;
+
 		OAuthFlowException(String code, boolean link) {
+			this(code, link, false);
+		}
+
+		private OAuthFlowException(String code, boolean link, boolean app) {
 			super(code);
 			this.code = code;
 			this.link = link;
+			this.app = app;
+		}
+
+		/** El login empezó en la app móvil: el error se devuelve a la app (ADR-058). */
+		public boolean app() {
+			return app;
 		}
 
 		public String code() {
@@ -175,6 +198,11 @@ public class GoogleOAuthService {
 	 * @param linkToken token de {@link #linkToken(UUID)} para vincular en vez de entrar
 	 */
 	public Start start(String returnUrl, String linkToken) {
+		return start(returnUrl, linkToken, false);
+	}
+
+	/** @param app el flujo empezó en la app móvil (vuelve con un código de un solo uso) */
+	public Start start(String returnUrl, String linkToken, boolean app) {
 		requireEnabled();
 		UUID linkUser = linkToken == null || linkToken.isBlank() ? null : verifyLinkToken(linkToken);
 		String state = randomToken();
@@ -186,6 +214,7 @@ public class GoogleOAuthService {
 		data.put("verifier", verifier);
 		data.put("returnUrl", safeReturnUrl(returnUrl));
 		data.put("link", linkUser == null ? null : linkUser.toString());
+		data.put("app", app);
 		data.put("exp", clock.instant().plus(STATE_TTL).getEpochSecond());
 		String url = google.authorizationUri() + "?response_type=code&scope=" + enc("openid email profile")
 				+ "&client_id=" + enc(google.clientId()) + "&redirect_uri=" + enc(redirectUri()) + "&state=" + enc(state)
@@ -206,6 +235,18 @@ public class GoogleOAuthService {
 	@Transactional
 	public Outcome callback(String code, String state, String error, String stateCookie, ClientInfo client) {
 		JsonNode data = stateCookie == null ? null : verify(stateCookie);
+		try {
+			return callback(code, state, error, data, client);
+		}
+		catch (OAuthFlowException ex) {
+			if (data != null && data.path("app").asBoolean(false) && !ex.link()) {
+				throw new OAuthFlowException(ex.code(), false, true);
+			}
+			throw ex;
+		}
+	}
+
+	private Outcome callback(String code, String state, String error, JsonNode data, ClientInfo client) {
 		boolean link = data != null && data.hasNonNull("link");
 		if (data == null || !text(data, "state").equals(state)) {
 			throw new OAuthFlowException("oauth-invalid-state", link);
@@ -264,8 +305,12 @@ public class GoogleOAuthService {
 			.param("s", sub)
 			.update();
 		user.recordLogin(now);
-		String refresh = refreshTokens.create(user.getId(), client);
 		events.publishEvent(new UserLoggedIn(user.getId(), client.ip(), client.userAgent()));
+		if (data.path("app").asBoolean(false)) {
+			// La sesión se crea al canjear el código en la app (la cookie es del WebView, no del navegador)
+			return new Outcome(user.getId(), null, false, returnUrl, appCodes.issue(user.getId(), returnUrl));
+		}
+		String refresh = refreshTokens.create(user.getId(), client);
 		return new Outcome(user.getId(), refresh, false, returnUrl);
 	}
 

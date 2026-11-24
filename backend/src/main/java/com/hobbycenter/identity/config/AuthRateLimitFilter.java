@@ -24,7 +24,8 @@ import jakarta.servlet.http.HttpServletResponse;
 public class AuthRateLimitFilter extends OncePerRequestFilter {
 
 	static final String[] LIMITED_PATHS = { "/api/v1/auth/login", "/api/v1/auth/register",
-			"/api/v1/auth/password/forgot", "/api/v1/auth/password/reset", "/api/v1/auth/verify-email/resend" };
+			"/api/v1/auth/password/forgot", "/api/v1/auth/password/reset", "/api/v1/auth/verify-email/resend",
+			"/api/v1/auth/oauth/app-exchange" };
 
 	private final RateLimiter limiter;
 

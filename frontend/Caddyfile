@@ -22,6 +22,10 @@
 	handle /api/* {
 		reverse_proxy {$BACKEND}
 	}
+	# Asociación del dominio con la app Android (App Links, ADR-058)
+	handle /.well-known/assetlinks.json {
+		reverse_proxy {$BACKEND}
+	}
 	handle /actuator/health* {
 		reverse_proxy {$BACKEND}
 	}

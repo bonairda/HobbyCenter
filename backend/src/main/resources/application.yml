@@ -104,6 +104,13 @@ hobbycenter:
       public-key: ${VAPID_PUBLIC_KEY:}
       private-key: ${VAPID_PRIVATE_KEY:}
       subject: ${VAPID_SUBJECT:mailto:soporte@hobbycenter.app}
+    # Avisos push a la app móvil (Firebase Cloud Messaging, ADR-058): JSON de la cuenta de servicio
+    fcm:
+      service-account: ${FCM_SERVICE_ACCOUNT:}
+  # App Android (ADR-058): id y huellas SHA-256 de su firma (separadas por comas) para los App Links
+  mobile:
+    android-package: ${ANDROID_PACKAGE:app.hobbycenter}
+    android-cert-sha256: ${ANDROID_CERT_SHA256:}
   billing:
     # Stripe (ADR-052). Sin clave secreta los pagos quedan desactivados.
     secret-key: ${STRIPE_SECRET_KEY:}

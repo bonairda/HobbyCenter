@@ -53,5 +53,8 @@
       "type": "image/png",
       "purpose": "maskable any"
     }
-  ]
+  ],
+  "theme_color": "#6750a4",
+  "background_color": "#fef7ff",
+  "lang": "es"
 }

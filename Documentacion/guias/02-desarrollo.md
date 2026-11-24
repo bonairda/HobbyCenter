@@ -14,6 +14,9 @@ frontend/       Angular 22 PWA (Node 24)
   src/app/shared/    componentes reutilizables (hc-i18n-input, hc-attribute-form)
   src/app/pages/     pantallas
   public/i18n/       traducciones es / en
+  src/app/core/native/  integración con la app móvil (solo se carga dentro de la app)
+  android/           proyecto Android de Capacitor (guía móvil)
+  mobile/            icono fuente, página sin conexión y generador de iconos
 infra/          docker-compose local y cuentas de prueba
 Documentacion/  diseño, ADRs, plan, bitácora y estas guías
 ```
