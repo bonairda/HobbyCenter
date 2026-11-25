@@ -18,6 +18,20 @@ final class MarketplaceDtos {
 	 * Usuario del mercado con su reputación.
 	 * @param rating media de valoraciones recibidas (1-5, un decimal); null sin valoraciones
 	 */
+	/**
+	 * Disputa para moderación.
+	 * @param resolution BUYER_CONFIRMED, SELLER_REFUNDED, MODERATOR_SELLER o MODERATOR_BUYER; null si sigue abierta
+	 */
+	record DisputeView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) MarketItemView item,
+			@Schema(requiredMode = REQUIRED) TraderView seller, @Schema(requiredMode = REQUIRED) TraderView buyer,
+			Long amountCents, @Schema(requiredMode = REQUIRED) String currency,
+			@Schema(requiredMode = REQUIRED) String status, Instant disputedAt, String resolution, String resolutionNote,
+			Instant resolvedAt) {
+	}
+
+	record ResolveDisputeRequest(@Schema(requiredMode = REQUIRED) String outcome, String note) {
+	}
+
 	record TraderView(@Schema(requiredMode = REQUIRED) String username, String displayName, String avatarUrl,
 			Double rating, @Schema(requiredMode = REQUIRED) long ratingCount) {
 	}

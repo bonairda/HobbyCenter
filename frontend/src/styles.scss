@@ -17,8 +17,70 @@ html {
   );
 }
 
+// --- Apariencia personal (AppearanceService) ---------------------------------
+// Color principal
+$hc-accents: (
+  azure: (mat.$azure-palette, mat.$blue-palette),
+  violet: (mat.$violet-palette, mat.$magenta-palette),
+  rose: (mat.$rose-palette, mat.$red-palette),
+  green: (mat.$green-palette, mat.$spring-green-palette),
+  orange: (mat.$orange-palette, mat.$yellow-palette),
+  cyan: (mat.$cyan-palette, mat.$azure-palette),
+  magenta: (mat.$magenta-palette, mat.$violet-palette),
+  red: (mat.$red-palette, mat.$orange-palette),
+  yellow: (mat.$yellow-palette, mat.$chartreuse-palette),
+);
+@each $name, $palettes in $hc-accents {
+  @if $name != azure {
+    html.accent-#{$name} {
+      @include mat.theme(
+        (
+          color: (
+            primary: nth($palettes, 1),
+            tertiary: nth($palettes, 2),
+          ),
+        )
+      );
+    }
+  }
+}
+
+// Esquinas: suaves, redondeadas (por defecto) o muy redondeadas
+html,
+html.corners-rounded {
+  --mat-sys-corner-extra-small: 8px;
+  --mat-sys-corner-small: 12px;
+  --mat-sys-corner-medium: 16px;
+  --mat-sys-corner-large: 24px;
+  --mat-sys-corner-extra-large: 32px;
+  --hc-radius: 16px;
+}
+html.corners-soft {
+  --mat-sys-corner-extra-small: 4px;
+  --mat-sys-corner-small: 8px;
+  --mat-sys-corner-medium: 12px;
+  --mat-sys-corner-large: 16px;
+  --mat-sys-corner-extra-large: 28px;
+  --hc-radius: 12px;
+}
+html.corners-extra {
+  --mat-sys-corner-extra-small: 12px;
+  --mat-sys-corner-small: 16px;
+  --mat-sys-corner-medium: 24px;
+  --mat-sys-corner-large: 32px;
+  --mat-sys-corner-extra-large: 40px;
+  --hc-radius: 24px;
+}
+
+// Densidad compacta
+html.density-compact {
+  @include mat.theme((density: -2));
+}
+
 body {
   background-color: var(--mat-sys-surface);
+  background-image: linear-gradient(180deg, var(--mat-sys-surface-container-low) 0, var(--mat-sys-surface) 360px);
+  background-repeat: no-repeat;
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
   margin: 0;
@@ -109,4 +171,27 @@ a {
 
 .full-width {
   width: 100%;
+}
+
+// --- Acabado general -----------------------------------------------------------
+.page-title {
+  font: var(--mat-sys-headline-small);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.mat-mdc-card {
+  transition:
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+a .mat-mdc-card:hover,
+a.mat-mdc-card:hover {
+  box-shadow: var(--mat-sys-level2);
+  transform: translateY(-1px);
+}
+
+.notice {
+  border-radius: var(--hc-radius, 12px);
 }

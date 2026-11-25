@@ -5,6 +5,11 @@ export interface IntegrationView {
   active: boolean;
   code: string;
   credentialKeys: Array<string>;
+
+  /**
+   * Configurada desde administración (API REST genérica)
+   */
+  custom: boolean;
   hasCredentials: boolean;
   hobby?: string;
   lastSyncAt?: string;

@@ -10,13 +10,16 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param maxScreenshots capturas que se importan por item
  * @param searchesPerMinute búsquedas externas por usuario y minuto
  * @param userAgent cabecera User-Agent de las peticiones (Scryfall y Open Library la piden)
+ * @param allowPrivateAddresses las APIs configuradas desde administración pueden apuntar a
+ * direcciones privadas o http (solo en local y en los tests; ADR-065)
  */
 @ConfigurationProperties("hobbycenter.integration")
 record IntegrationProperties(String encryptionKey, @DefaultValue Igdb igdb, @DefaultValue Provider anilist,
 		@DefaultValue Provider scryfall, @DefaultValue Provider rebrickable, @DefaultValue Provider openlibrary,
 		@DefaultValue Provider tmdb, @DefaultValue Provider pokemontcg, @DefaultValue Provider ygoprodeck,
 		@DefaultValue("4") int maxScreenshots, @DefaultValue("20") int searchesPerMinute,
-		@DefaultValue("HobbyCenter/1.0 (catalog importer)") String userAgent) {
+		@DefaultValue("HobbyCenter/1.0 (catalog importer)") String userAgent,
+		@DefaultValue("false") boolean allowPrivateAddresses) {
 
 	IntegrationProperties {
 		anilist = anilist.orDefaults("https://graphql.anilist.co", "https://s4.anilist.co/", Duration.ofMillis(700));
@@ -27,7 +30,8 @@ record IntegrationProperties(String encryptionKey, @DefaultValue Igdb igdb, @Def
 				Duration.ofMillis(300));
 		tmdb = tmdb.orDefaults("https://api.themoviedb.org/3", "https://image.tmdb.org/t/p", Duration.ofMillis(50));
 		// Sin clave, la API de Pokémon TCG admite unas 30 peticiones por minuto
-		pokemontcg = pokemontcg.orDefaults("https://api.pokemontcg.io/v2", "https://images.pokemontcg.io/",
+		// Las imágenes de las cartas se sirven ahora también desde Scrydex
+		pokemontcg = pokemontcg.orDefaults("https://api.pokemontcg.io/v2", "https://images.pokemontcg.io/,https://images.scrydex.com/",
 				Duration.ofMillis(2100));
 		ygoprodeck = ygoprodeck.orDefaults("https://db.ygoprodeck.com/api/v7", "https://images.ygoprodeck.com/",
 				Duration.ofMillis(100));

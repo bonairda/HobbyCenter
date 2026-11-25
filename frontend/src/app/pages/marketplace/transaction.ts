@@ -86,10 +86,14 @@ const REFRESH_MS = 15_000;
             <button mat-flat-button (click)="act('ship')"><mat-icon>local_shipping</mat-icon>{{ t('market.ship') }}</button>
           }
           @if (x.canComplete) {
-            <button mat-flat-button (click)="act('complete')"><mat-icon>inventory</mat-icon>{{ t('market.complete') }}</button>
+            <button mat-flat-button (click)="act('complete')">
+              <mat-icon>inventory</mat-icon>{{ x.status === 'DISPUTED' ? t('market.closeDisputeReceived') : t('market.complete') }}
+            </button>
           }
           @if (x.canCancel) {
-            <button mat-button (click)="act('cancel')">{{ t('market.cancelTx') }}</button>
+            <button mat-button (click)="act('cancel')">
+              {{ x.status === 'DISPUTED' ? t('market.closeDisputeRefund') : t('market.cancelTx') }}
+            </button>
           }
           @if (x.canDispute) {
             <button mat-button class="danger" (click)="act('dispute')">{{ t('market.dispute') }}</button>

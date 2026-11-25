@@ -93,6 +93,23 @@ class MeController {
 				request.timezone(), request.privacy().toDomain()));
 	}
 
+	/** Apariencia (color, esquinas, densidad) e inicio (dashboard fijo o rotando). */
+	@PutMapping("/me/preferences")
+	SettingsView updateMyPreferences(@RequestBody IdentityDtos.UpdatePreferencesRequest request) {
+		IdentityDtos.AppearanceView a = request.appearance();
+		if (a != null && (!IdentityDtos.AppearanceView.ACCENTS.contains(a.accent())
+				|| !IdentityDtos.AppearanceView.CORNERS.contains(a.corners())
+				|| !IdentityDtos.AppearanceView.DENSITIES.contains(a.density()))) {
+			throw com.hobbycenter.shared.web.ApiException.badRequest("validation", "appearance: unknown value");
+		}
+		IdentityDtos.HomeView h = request.home();
+		if (h != null && !"PINNED".equals(h.mode()) && !"ROTATE".equals(h.mode())) {
+			throw com.hobbycenter.shared.web.ApiException.badRequest("validation", "home.mode: PINNED or ROTATE");
+		}
+		return SettingsView.of(accounts.updatePreferences(CurrentUser.id(), a == null ? null : a.toMap(),
+				h == null ? null : h.toMap()));
+	}
+
 	/** Cambia la contraseña, cierra el resto de sesiones y devuelve tokens nuevos. */
 	@PutMapping("/me/password")
 	TokenResponse changePassword(@Valid @RequestBody ChangePasswordRequest request, HttpServletRequest http,

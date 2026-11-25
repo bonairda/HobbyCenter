@@ -92,19 +92,47 @@ class NavigationController {
 		Predicate<MenuItemDef> allowed = def -> allowedFor(def, viewer);
 
 		List<HobbyNav> hobbyNavs = new ArrayList<>();
+		List<MenuCatalog.MenuOverride> overrides = menu.hobbyOverrides();
 		for (HobbySummary hobby : hobbies.activeHobbies()) {
 			Predicate<MenuItemDef> inHobby = def -> "HOBBY".equals(def.scope())
 					&& (def.hobbyId() == null || def.hobbyId().equals(hobby.id()))
 					&& (def.requiredModule() == null || hobby.moduleEnabled(def.requiredModule()));
 			Map<String, String> vars = Map.of(":hobby", hobby.slug());
 			hobbyNavs.add(new HobbyNav(hobby.slug(), I18n.resolve(hobby.name()), hobby.icon(), hobby.color(),
-					tree(items, inHobby.and(allowed), vars)));
+					tree(forHobby(items, overrides, hobby.id()), inHobby.and(allowed), vars)));
 		}
 
 		Map<String, String> userVars = viewer == null || viewer.username() == null ? Map.of()
 				: Map.of(":username", viewer.username());
 		return new NavigationView(tree(items, scope("MAIN").and(allowed), userVars), hobbyNavs,
 				tree(items, scope("USER").and(allowed), userVars), tree(items, scope("ADMIN").and(allowed), userVars));
+	}
+
+	/** Menú de un hobby con sus ajustes propios: entradas ocultas fuera, textos y orden propios. */
+	private static List<MenuItemDef> forHobby(List<MenuItemDef> items, List<MenuCatalog.MenuOverride> overrides,
+			UUID hobbyId) {
+		Map<UUID, MenuCatalog.MenuOverride> mine = new java.util.HashMap<>();
+		for (MenuCatalog.MenuOverride o : overrides) {
+			if (o.hobbyId().equals(hobbyId)) {
+				mine.put(o.menuItemId(), o);
+			}
+		}
+		if (mine.isEmpty()) {
+			return items;
+		}
+		List<MenuItemDef> out = new ArrayList<>();
+		for (MenuItemDef d : items) {
+			MenuCatalog.MenuOverride o = mine.get(d.id());
+			if (o == null) {
+				out.add(d);
+			}
+			else if (o.visible()) {
+				out.add(new MenuItemDef(d.id(), d.parentId(), d.scope(), d.audience(), d.hobbyId(),
+						o.label() != null ? o.label() : d.label(), d.icon(), d.route(), d.requiredModule(),
+						d.requiredPermission(), d.requiredFeature(), o.sortOrder() != null ? o.sortOrder() : d.sortOrder()));
+			}
+		}
+		return out;
 	}
 
 	private static Predicate<MenuItemDef> scope(String scope) {

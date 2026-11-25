@@ -17,7 +17,10 @@
     "logout": "Sign out",
     "register": "Sign up",
     "hobbies": "Hobbies",
-    "proposals": "My proposals"
+    "proposals": "My proposals",
+    "main": "Main",
+    "expand": "Expand {{name}}",
+    "collapse": "Collapse {{name}}"
   },
   "shell": {
     "menu": "Open menu",
@@ -33,11 +36,6 @@
   "home": {
     "title": "All your hobbies, in one place",
     "subtitle": "Manage your collection, track what you play, read or watch, and share it with your community.",
-    "api": {
-      "loading": "Connecting to the API…",
-      "up": "API connected (v{{version}})",
-      "down": "Cannot connect to the API"
-    },
     "welcome": "Hi, {{name}}",
     "myHobbies": "My hobbies",
     "catalog": "Catalog",
@@ -48,7 +46,13 @@
       "action": "Get started"
     },
     "editDashboard": "Edit",
-    "allDashboards": "My dashboards"
+    "allDashboards": "My dashboards",
+    "dashboards": "Your dashboards",
+    "homeMode": "What to show on home",
+    "pinThis": "Pin this one on home",
+    "rotateEvery": "Rotate every {{seconds}} s",
+    "rotatingEvery": "every {{seconds}} s",
+    "rotatingHint": "Your dashboards change automatically; it pauses while the mouse is over them."
   },
   "notFound": {
     "title": "Page not found",
@@ -196,7 +200,10 @@
     "ai-not-configured": "The AI provider is not configured (provider, model and key).",
     "ai-refused": "The AI declined to answer this request.",
     "ai-unavailable": "AI assistance is not available right now.",
-    "invalid-code": "That code is not valid: it must have 8 to 14 digits (EAN, UPC or ISBN)."
+    "invalid-code": "That code is not valid: it must have 8 to 14 digits (EAN, UPC or ISBN).",
+    "dispute-closed": "The dispute is already closed.",
+    "invalid-rest-config": "The API configuration is not valid.",
+    "integration-builtin": "Built-in integrations cannot be deleted."
   },
   "auth": {
     "fields": {
@@ -301,7 +308,32 @@
     },
     "appearance": {
       "theme": "Theme",
-      "timezone": "Time zone"
+      "timezone": "Time zone",
+      "personal": "Your style",
+      "personalLead": "Applied instantly and saved to your account.",
+      "accent": "Main color",
+      "accents": {
+        "AZURE": "Blue",
+        "VIOLET": "Violet",
+        "ROSE": "Rose",
+        "GREEN": "Green",
+        "ORANGE": "Orange",
+        "CYAN": "Teal",
+        "MAGENTA": "Magenta",
+        "RED": "Red",
+        "YELLOW": "Yellow"
+      },
+      "corners": "Corners",
+      "cornerStyles": {
+        "SOFT": "Soft",
+        "ROUNDED": "Rounded",
+        "EXTRA": "Extra rounded"
+      },
+      "density": "Density",
+      "densities": {
+        "COMFORTABLE": "Comfortable",
+        "COMPACT": "Compact"
+      }
     },
     "data": {
       "exportTitle": "Download my data",
@@ -385,7 +417,23 @@
       "limit": "Limit (empty = unlimited)",
       "reason": "Reason",
       "grantButton": "Apply",
-      "deletedNotice": "This account was deleted by its owner."
+      "deletedNotice": "This account was deleted by its owner.",
+      "subscription": {
+        "title": "Subscription",
+        "current": "Current plan: {{plan}}",
+        "until": "until {{date}}",
+        "provider": {
+          "STRIPE": "paid with Stripe",
+          "MANUAL": "given by administration"
+        },
+        "stripeHint": "Pays with Stripe: their next payment or cancellation may change the plan again.",
+        "endsAt": "Premium until",
+        "give": "Give Premium",
+        "extend": "Change the date",
+        "days": "days",
+        "year": "year",
+        "remove": "Remove Premium"
+      }
     },
     "common": {
       "name": "Name",
@@ -422,7 +470,8 @@
         "modules": "Modules",
         "types": "Content types",
         "categories": "Categories",
-        "tags": "Tags"
+        "tags": "Tags",
+        "menu": "Menu"
       }
     },
     "types": {
@@ -811,6 +860,80 @@
       "tokens": "Tokens",
       "cost": "Cost",
       "noUsage": "Not used yet this month."
+    },
+    "disputes": {
+      "title": "Marketplace disputes",
+      "lead": "Disputed transactions with the parties' conversation. Both are notified when resolved.",
+      "open": "Open",
+      "withResolved": "Include resolved",
+      "parties": "Sold by {{seller}} · bought by {{buyer}}",
+      "since": "disputed since",
+      "showMessages": "Show conversation",
+      "hideMessages": "Hide conversation",
+      "noMessages": "No messages.",
+      "note": "Note for the parties (optional)",
+      "forSeller": "In favor of the seller",
+      "forBuyer": "In favor of the buyer",
+      "empty": "There are no disputes.",
+      "confirmSeller": "Resolve “{{title}}” in favor of the seller? The sale will be completed.",
+      "confirmBuyer": "Resolve “{{title}}” in favor of the buyer? The sale will be cancelled.",
+      "resolved": "Dispute resolved; both parties have been notified.",
+      "resolution": {
+        "BUYER_CONFIRMED": "Closed by the buyer",
+        "SELLER_REFUNDED": "Return accepted",
+        "MODERATOR_SELLER": "Resolved: seller",
+        "MODERATOR_BUYER": "Resolved: buyer"
+      }
+    },
+    "hobbyMenu": {
+      "lead": "This menu only affects this hobby. Hide what does not make sense (e.g. “Marketplace” or “Scan”), change the labels or reorder it.",
+      "label": "Label in this hobby",
+      "resetLabel": "Back to the shared label",
+      "module": "{{module}} module",
+      "moduleOff": "disabled in this hobby",
+      "shared": "shared",
+      "own": "this hobby only",
+      "up": "Move up",
+      "down": "Move down",
+      "rename": "Change the label",
+      "visible": "Visible in this hobby"
+    },
+    "rest": {
+      "title": "Add a source from an API",
+      "lead": "Any REST API returning JSON, without code. Say where to search, where the detail is and which response field holds each value (dotted paths: data.0.name, images.large). It is created inactive: test it and activate it on its card.",
+      "name": "Name",
+      "hobby": "Hobby",
+      "type": "Content type",
+      "baseUrl": "API base URL",
+      "searchPath": "Search path",
+      "searchHint": "With {query} where the search text goes",
+      "resultsPath": "Result list at",
+      "detailPath": "Detail path",
+      "detailHint": "With {id} where the identifier goes",
+      "detailResultPath": "Detail item at",
+      "fields": "Fields",
+      "fieldsHint": "Which field of each result holds each value.",
+      "field": {
+        "idPath": "Identifier",
+        "titlePath": "Title",
+        "imagePath": "Image",
+        "descriptionPath": "Description",
+        "releaseDatePath": "Date (YYYY-MM-DD)",
+        "yearPath": "Year",
+        "urlPath": "Link",
+        "popularPath": "Popular path (optional)"
+      },
+      "attributes": "Item attributes",
+      "attrKey": "Attribute key",
+      "attrPath": "Response field",
+      "addAttribute": "Add attribute",
+      "authHeader": "Key header",
+      "authPrefix": "Prefix",
+      "apiKey": "Key (optional)",
+      "apiKeyHint": "Stored encrypted.",
+      "create": "Create source",
+      "created": "Source “{{name}}” created: test it and activate it.",
+      "deleteConfirm": "Delete the source “{{name}}”? Already imported items stay in the catalog."
     }
   },
   "profile": {
@@ -1234,7 +1357,9 @@
     "import": "Add to catalog",
     "importing": "Importing…",
     "view": "View in catalog",
-    "imported": "\"{{title}}\" added to the catalog"
+    "imported": "\"{{title}}\" added to the catalog",
+    "pickSource": "Pick a source",
+    "pickSourceLead": "This hobby has several external sources: pick where to search."
   },
   "activity": {
     "title": "Activity",
@@ -1644,7 +1769,7 @@
       "COMPLETED_SELLER": "Sale completed. Rate the buyer!",
       "COMPLETED_BUYER": "Purchase completed. Rate the seller!",
       "CANCELLED": "This transaction was cancelled; the listing is active again.",
-      "DISPUTED": "There is an open dispute. HobbyCenter does not handle the payment: try to solve it by message and report the user if there is abuse."
+      "DISPUTED": "A dispute is open. You can close it yourselves: the buyer confirming everything is fine or the seller accepting the return. If you cannot agree, moderators will resolve it."
     },
     "roles": {
       "SELLER": "Selling",
@@ -1764,7 +1889,9 @@
       "BUYER": "And removes what you hand over: {{items}}."
     },
     "collectionButton": "Update my collection",
-    "collectionDone": "Collection updated"
+    "collectionDone": "Collection updated",
+    "closeDisputeReceived": "I received it: close the dispute",
+    "closeDisputeRefund": "I accept the return: cancel"
   },
   "scan": {
     "title": "Scan",

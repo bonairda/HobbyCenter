@@ -1,3 +1,4 @@
+import { AppearanceService } from './core/theme/appearance.service';
 import { isNativeApp } from './core/native/platform';
 import {
   ApplicationConfig,
@@ -45,6 +46,7 @@ export const appConfig: ApplicationConfig = {
     }),
     provideAppInitializer(() => {
       inject(ThemeService).init();
+      inject(AppearanceService).init();
       inject(LanguageService).init();
       // Recupera la sesión (cookie de refresh) antes de resolver las rutas protegidas.
       return inject(AuthService).init();

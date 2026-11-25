@@ -148,7 +148,10 @@ class ImportEngine {
 			return Optional.empty();
 		}
 		String checksum = checksum(record);
-		if (itemAlive && !force && checksum.equals(existingRef.get().getChecksum())) {
+		// Sin cambios en el proveedor: se salta, salvo que falte la portada (p. ej. una descarga que falló)
+		boolean missingCover = record.coverUrl() != null && existingRef.isPresent()
+				&& !existingRef.get().getMedia().containsKey(record.coverUrl());
+		if (itemAlive && !force && !missingCover && checksum.equals(existingRef.get().getChecksum())) {
 			stats.unchanged++;
 			return Optional.of(existingRef.get().getItemId());
 		}
@@ -215,7 +218,8 @@ class ImportEngine {
 		}
 		try {
 			byte[] content = connector.download(url);
-			UUID id = images.storeImage(actorId, FilePurpose.ITEM_IMAGE, url.substring(url.lastIndexOf('/') + 1),
+			// Imágenes del catálogo: del sistema (sin cuota ni límite por hora del usuario que importa, ADR-056)
+			UUID id = images.storeImage(null, FilePurpose.ITEM_IMAGE, url.substring(url.lastIndexOf('/') + 1),
 					content);
 			used.put(url, id.toString());
 			return id;

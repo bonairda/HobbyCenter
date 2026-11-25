@@ -79,11 +79,15 @@ class IntegrationService {
 
 	private final RateLimiter limiter;
 
+	private final org.springframework.jdbc.core.simple.JdbcClient jdbc;
+
 
 	IntegrationService(IntegrationRepository integrations, IntegrationJobRepository jobs,
 			ExternalReferenceRepository refs, List<CatalogConnector> connectors, SecretCipher cipher,
 			ImportEngine engine, JobRunner runner, HobbyCatalog catalog, EntitlementService entitlements,
-			IntegrationProperties props, JsonMapper json, Clock clock, RateLimiter limiter) {
+			IntegrationProperties props, JsonMapper json, Clock clock, RateLimiter limiter,
+			org.springframework.jdbc.core.simple.JdbcClient jdbc) {
+		this.jdbc = jdbc;
 		this.limiter = limiter;
 		this.integrations = integrations;
 		this.jobs = jobs;
@@ -117,7 +121,7 @@ class IntegrationService {
 
 	private IntegrationInfo info(Integration i) {
 		Optional<ContentTypeSummary> type = catalog.contentType(i.getTargetContentTypeId());
-		CatalogConnector connector = connectors.get(i.getCode());
+		CatalogConnector connector = connectors.get(i.getConnector());
 		return new IntegrationInfo(i, type.map(ContentTypeSummary::hobbySlug).orElse(null),
 				type.map(ContentTypeSummary::code).orElse(null),
 				connector == null ? List.of() : connector.credentialKeys(), refs.countByIntegrationId(i.getId()));
@@ -170,9 +174,66 @@ class IntegrationService {
 			throw ApiException.unprocessable("integration-credentials-missing",
 					"Save the credentials before activating the integration");
 		}
+		if (connector(integration) instanceof GenericRestConnector generic) {
+			validateRest(generic, data.mapping());
+		}
 		integration.configure(data.active(), cron, data.mapping());
 		integrations.saveAndFlush(integration);
 		return info(integration);
+	}
+
+	/**
+	 * Fuente nueva configurada desde administración (ADR-065): una API REST con JSON, sin
+	 * código. Se crea inactiva; se activa tras probarla.
+	 */
+	@Transactional
+	IntegrationInfo create(String name, String hobbySlug, String typeCode, Map<String, Object> mapping,
+			Map<String, String> credentials) {
+		if (name == null || name.isBlank() || name.length() > 100) {
+			throw ApiException.badRequest("validation", "name: 1-100 characters");
+		}
+		ContentTypeSummary type = catalog.contentType(hobbySlug, typeCode)
+			.orElseThrow(() -> ApiException.notFound("Content type"));
+		GenericRestConnector generic = (GenericRestConnector) connectors.get(GenericRestConnector.CODE);
+		validateRest(generic, mapping);
+		String base = "CUSTOM_" + java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFD)
+			.replaceAll("\\p{M}+", "")
+			.toUpperCase(java.util.Locale.ROOT)
+			.replaceAll("[^A-Z0-9]+", "_")
+			.replaceAll("^_+|_+$", "");
+		base = base.length() > 26 ? base.substring(0, 26) : base;
+		String code = base;
+		for (int n = 2; integrations.findByCode(code).isPresent(); n++) {
+			code = base + "_" + n;
+		}
+		Integration integration = new Integration(code, name.strip(), type.hobbyId(), type.id(), GenericRestConnector.CODE,
+				mapping);
+		if (credentials != null && credentials.get("apiKey") != null && !credentials.get("apiKey").isBlank()) {
+			integration.setCredentials(cipher.encrypt(json.writeValueAsString(Map.of("apiKey", credentials.get("apiKey").trim()))));
+		}
+		integrations.saveAndFlush(integration);
+		return info(integration);
+	}
+
+	/** Borra una fuente configurada (no las del código); los items importados se quedan en el catálogo. */
+	@Transactional
+	void delete(String code) {
+		Integration integration = integration(code);
+		if (!GenericRestConnector.CODE.equals(integration.getConnector())) {
+			throw ApiException.unprocessable("integration-builtin", "Built-in integrations cannot be deleted");
+		}
+		jdbc.sql("DELETE FROM integration_jobs WHERE integration_id = :id").param("id", integration.getId()).update();
+		jdbc.sql("DELETE FROM external_references WHERE integration_id = :id").param("id", integration.getId()).update();
+		integrations.delete(integration);
+	}
+
+	private static void validateRest(GenericRestConnector generic, Map<String, Object> mapping) {
+		try {
+			generic.validate(mapping);
+		}
+		catch (ConnectorException ex) {
+			throw ApiException.badRequest("invalid-rest-config", ex.getMessage());
+		}
 	}
 
 	/** Prueba las credenciales guardadas contra el proveedor. */
@@ -183,7 +244,12 @@ class IntegrationService {
 			throw ApiException.unprocessable("integration-credentials-missing", "The integration has no credentials");
 		}
 		call(() -> {
-			connector(integration).test(credentials(integration));
+			if (connector(integration) instanceof GenericRestConnector generic) {
+				generic.testWith(credentials(integration), integration.getMapping());
+			}
+			else {
+				connector(integration).test(credentials(integration));
+			}
 			return null;
 		});
 	}
@@ -234,7 +300,10 @@ class IntegrationService {
 						: connector.changedSince(credentials, known, integration.getLastSyncAt());
 			}
 			else {
-				ids = connector.popular(credentials, ((Number) job.getParams().getOrDefault("limit", 100)).intValue());
+				int limit = ((Number) job.getParams().getOrDefault("limit", 100)).intValue();
+				ids = connector instanceof GenericRestConnector generic
+						? generic.popularWith(credentials, integration.getMapping(), limit)
+						: connector.popular(credentials, limit);
 			}
 			for (int i = 0; i < ids.size(); i += 50) {
 				List<ExternalRecord> records = connector.fetch(credentials, integration.getMapping(),
@@ -372,8 +441,10 @@ class IntegrationService {
 
 	/** Tiene las credenciales que pide su conector (algunos proveedores no piden ninguna). */
 	boolean credentialsReady(Integration i) {
-		CatalogConnector connector = connectors.get(i.getCode());
-		return connector != null && (i.hasCredentials() || connector.credentialKeys().isEmpty());
+		CatalogConnector connector = connectors.get(i.getConnector());
+		// Las APIs configuradas pueden no pedir clave
+		return connector != null && (i.hasCredentials() || connector.credentialKeys().isEmpty()
+				|| connector instanceof GenericRestConnector);
 	}
 
 	private void requireUsable(Integration i) {
@@ -383,7 +454,7 @@ class IntegrationService {
 	}
 
 	private CatalogConnector connector(Integration i) {
-		CatalogConnector connector = connectors.get(i.getCode());
+		CatalogConnector connector = connectors.get(i.getConnector());
 		if (connector == null) {
 			throw ApiException.unprocessable("integration-inactive", "No connector for " + i.getCode());
 		}

@@ -17,6 +17,8 @@ class ConfigCache {
 
 	static final String MENU = "config.menu";
 
+	static final String MENU_OVERRIDES = "config.menu-overrides";
+
 	static final String SETTINGS = "config.settings";
 
 	static final String CONTENT_TYPES = "config.content-types";
@@ -44,7 +46,7 @@ class ConfigCache {
 	}
 
 	private void evictLocal() {
-		for (String name : new String[] { ACTIVE_HOBBIES, MENU, SETTINGS, CONTENT_TYPES, WIDGETS, THEMES }) {
+		for (String name : new String[] { ACTIVE_HOBBIES, MENU, MENU_OVERRIDES, SETTINGS, CONTENT_TYPES, WIDGETS, THEMES }) {
 			var cache = cacheManager.getCache(name);
 			if (cache != null) {
 				cache.clear();

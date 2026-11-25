@@ -68,6 +68,48 @@ class EntitlementsController {
 		return userEntitlements(userId);
 	}
 
+	/**
+	 * @param plan código del plan (FREE, PREMIUM…)
+	 * @param endsAt fin del plan de pago (null = sin fin); se ignora para el gratuito
+	 */
+	record SubscriptionRequest(@NotBlank String plan, Instant endsAt) {
+	}
+
+	@GetMapping("/admin/users/{userId}/subscription")
+	@PreAuthorize("hasAuthority('admin.user.read')")
+	EntitlementService.Subscription getUserSubscription(@PathVariable UUID userId) {
+		return entitlements.subscription(userId);
+	}
+
+	/**
+	 * Cambia el plan de un usuario a mano (dar Premium, alargarlo o quitarlo). Un plan de pago
+	 * dado así es {@code MANUAL} y termina solo en {@code endsAt}. Si el usuario paga con Stripe,
+	 * su siguiente webhook puede volver a cambiarlo.
+	 */
+	@org.springframework.web.bind.annotation.PutMapping("/admin/users/{userId}/subscription")
+	@PreAuthorize("hasAuthority('admin.entitlement.grant')")
+	EntitlementService.Subscription updateUserSubscription(@PathVariable UUID userId,
+			@Valid @RequestBody SubscriptionRequest request) {
+		Boolean exists = jdbc.sql("SELECT count(*) > 0 FROM plans WHERE code = :code AND active")
+			.param("code", request.plan())
+			.query(Boolean.class)
+			.single();
+		if (!exists) {
+			throw com.hobbycenter.shared.web.ApiException.badRequest("validation", "plan: unknown or inactive");
+		}
+		if ("FREE".equals(request.plan())) {
+			entitlements.changePlan(userId, "FREE", null);
+		}
+		else {
+			if (request.endsAt() != null && request.endsAt().isBefore(Instant.now())) {
+				throw com.hobbycenter.shared.web.ApiException.badRequest("validation", "endsAt: must be in the future");
+			}
+			entitlements.changePlan(userId, request.plan(),
+					new EntitlementService.PlanChange("MANUAL", "manual", null, request.endsAt()));
+		}
+		return entitlements.subscription(userId);
+	}
+
 	record PlanFeatureView(String key, String type, boolean enabled, Long limit) {
 	}
 

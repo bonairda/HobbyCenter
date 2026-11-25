@@ -1,6 +1,9 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
+import {
+  MatAutocompleteModule,
+  MatAutocompleteSelectedEvent,
+} from '@angular/material/autocomplete';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
@@ -12,7 +15,12 @@ import { ItemSuggestionView } from '../../api/models/item-suggestion-view';
   selector: 'hc-global-search',
   imports: [MatAutocompleteModule, MatIconModule, TranslocoDirective],
   template: `
-    <form class="search" role="search" (submit)="$event.preventDefault(); go(box.value)" *transloco="let t">
+    <form
+      class="search"
+      role="search"
+      (submit)="$event.preventDefault(); go(box.value)"
+      *transloco="let t"
+    >
       <mat-icon>search</mat-icon>
       <input
         #box

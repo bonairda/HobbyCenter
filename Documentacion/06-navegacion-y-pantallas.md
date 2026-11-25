@@ -79,6 +79,7 @@
 | `/admin/items`, `/admin/items/pending` | Catálogo (tabla con filtros por hobby, estado y texto) y cola de revisión (publicar, rechazar con motivo, fusionar con un duplicado) | 4 |
 | `/admin/billing` | Planes y suscripciones: tabla feature × plan (interruptor y límite; vacío = sin límite; editable con `admin.billing.write`, precios solo de lectura; los planes inactivos al final) y suscripciones de Stripe con filtro por estado y recuentos | 14 ✅ |
 | `/admin/achievements` | Logros: alta (código, icono, hobby o todos, nombre y descripción es/en, métrica, valor, puntos, orden, activo), editar, borrar; cuántos lo tienen | 12 ✅ |
+| `/admin/disputes` | Disputas del mercado: abiertas (o también resueltas), conversación y resolución a favor del vendedor o del comprador con nota | 0.18.1 |
 | `/admin/ai` | Inteligencia artificial: proveedor (Claude o compatible con OpenAI), modelo, URL, clave (solo escritura, «Quitar la clave»), precios, presupuesto mensual, funciones activas, «Probar conexión» y uso del mes por función con coste estimado (permiso `ai.manage`) | 18 ✅ |
 | `/admin/releases` | Novedades: versiones con fecha, título y cambios (es/en), borrador o publicada; editar y borrar (permiso `system.release.manage`) | 17 ✅ |
 | `/admin/news-sources` | Fuentes de noticias: alta (nombre, hobby, URL del feed, idioma, intervalo, importación automática) que importa al momento, editar, pausar, «Importar ahora» con el resultado, último error y borrar (con sus noticias) | 11 ✅ |
@@ -112,6 +113,17 @@ ADMIN:                según permisos config.* / content.* / admin.*
 7. **Onboarding** — 3 pasos: hobbies → privacidad → primer item (búsqueda rápida).
 
 Los wireframes se añadirán en `Documentacion/pantallas/` al iniciar la fase de cada pantalla.
+
+## Mejoras 0.18.1 <a id="mejoras-0181"></a>
+
+- **Menú lateral plegable**: «Principal», «Hobbies», cada hobby (se despliega al entrar en él) y la barra entera con el botón de menú; se recuerda.
+- **Ficha del hobby en administración**: pestaña «Menú» para ocultar, renombrar y ordenar las entradas solo en ese hobby.
+- **Catálogo y colección**: filtros orgánicos (sin opciones ni tipos vacíos; solo los estados que tienes).
+- **Búsqueda externa**: con varias fuentes, «Elige la fuente» primero. En `/admin/integrations`, «Añadir una fuente desde una API» y borrar las propias.
+- **Transacción en disputa**: «Lo he recibido: cerrar la disputa» (comprador) y «Acepto la devolución: anular» (vendedor).
+- **Diálogo de usuario (admin)**: «Suscripción» con Premium hasta una fecha, +30 días, +1 año o quitarlo.
+- **Ajustes › Apariencia**: «Tu estilo» con color principal, esquinas y densidad.
+- **Inicio**: pestañas de dashboards, botón para fijar uno o rotarlos cada 15 s, 30 s, 1 min o 5 min; editar y ver todos con iconos.
 
 ## IA, recomendaciones y duplicados (Fase 18) <a id="ia"></a>
 

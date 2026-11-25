@@ -2,8 +2,9 @@ import { GlobalSearch } from './global-search';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { map } from 'rxjs';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { MatSidenav } from '@angular/material/sidenav';
+import { filter, map } from 'rxjs';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatListModule } from '@angular/material/list';
@@ -29,6 +30,25 @@ interface BottomEntry {
   route: string;
 }
 
+const COLLAPSED_KEY = 'hc.nav.collapsed';
+const EXPANDED_KEY = 'hc.nav.expanded';
+
+function readSet(key: string): Set<string> {
+  try {
+    return new Set<string>(JSON.parse(localStorage.getItem(key) ?? '[]'));
+  } catch {
+    return new Set<string>();
+  }
+}
+
+function writeSet(key: string, value: Set<string>): void {
+  try {
+    localStorage.setItem(key, JSON.stringify([...value]));
+  } catch {
+    // Sin almacenamiento (modo privado): solo dura la sesión
+  }
+}
+
 const NEXT_THEME: Record<ThemeMode, ThemeMode> = { SYSTEM: 'LIGHT', LIGHT: 'DARK', DARK: 'SYSTEM' };
 
 /**
@@ -37,7 +57,8 @@ const NEXT_THEME: Record<ThemeMode, ThemeMode> = { SYSTEM: 'LIGHT', LIGHT: 'DARK
  */
 @Component({
   selector: 'hc-shell',
-  imports: [GlobalSearch, 
+  imports: [
+    GlobalSearch,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -64,6 +85,10 @@ export class Shell {
   protected readonly notifications = inject(NotificationService);
 
   protected readonly announcement = signal<string | null>(null);
+  /** Secciones plegadas ('main', 'hobbies', 'drawer' = barra entera en escritorio); se recuerdan en este navegador. */
+  protected readonly collapsed = signal(readSet(COLLAPSED_KEY));
+  /** Hobbies desplegados (submenú visible); el del hobby en el que estás se abre solo. */
+  protected readonly expanded = signal(readSet(EXPANDED_KEY));
 
   protected readonly isMobile = toSignal(
     inject(BreakpointObserver)
@@ -73,7 +98,8 @@ export class Shell {
   );
 
   protected readonly themeIcon = computed(
-    () => ({ SYSTEM: 'brightness_auto', LIGHT: 'light_mode', DARK: 'dark_mode' })[this.theme.mode()],
+    () =>
+      ({ SYSTEM: 'brightness_auto', LIGHT: 'light_mode', DARK: 'dark_mode' })[this.theme.mode()],
   );
 
   protected readonly initial = computed(() => {
@@ -95,6 +121,15 @@ export class Shell {
   ]);
 
   constructor() {
+    // Al entrar en un hobby, su submenú se despliega
+    inject(Router)
+      .events.pipe(filter((e) => e instanceof NavigationEnd))
+      .subscribe((e) => {
+        const slug = /^\/h\/([^/?#]+)/.exec((e as NavigationEnd).urlAfterRedirects)?.[1];
+        if (slug && !this.expanded().has(slug)) {
+          this.setExpanded(slug, true);
+        }
+      });
     effect(() => {
       this.language.current();
       untracked(() =>
@@ -104,6 +139,34 @@ export class Shell {
           .catch(() => this.announcement.set(null)),
       );
     });
+  }
+
+  protected toggle(section: string): void {
+    const next = new Set(this.collapsed());
+    if (next.has(section)) next.delete(section);
+    else next.add(section);
+    this.collapsed.set(next);
+    writeSet(COLLAPSED_KEY, next);
+  }
+
+  protected toggleHobby(slug: string): void {
+    this.setExpanded(slug, !this.expanded().has(slug));
+  }
+
+  private setExpanded(slug: string, open: boolean): void {
+    const next = new Set(this.expanded());
+    if (open) next.add(slug);
+    else next.delete(slug);
+    this.expanded.set(next);
+    writeSet(EXPANDED_KEY, next);
+  }
+
+  /** En móvil abre o cierra el panel; en escritorio pliega la barra lateral y lo recuerda. */
+  protected toggleDrawer(drawer: MatSidenav): void {
+    void drawer.toggle();
+    if (!this.isMobile()) {
+      this.toggle('drawer');
+    }
   }
 
   protected cycleTheme(): void {

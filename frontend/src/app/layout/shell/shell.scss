@@ -107,3 +107,34 @@
   color: var(--mat-sys-on-tertiary-container);
   font: var(--mat-sys-body-medium);
 }
+
+.shell__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: inherit;
+  text-align: left;
+
+  mat-icon {
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.shell__hobby {
+  display: flex;
+  align-items: center;
+
+  a {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.shell__expand {
+  flex: none;
+  margin-right: 4px;
+}

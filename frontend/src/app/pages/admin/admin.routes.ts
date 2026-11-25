@@ -64,6 +64,11 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('./admin-news-sources').then((m) => m.AdminNewsSources),
       },
       {
+        path: 'disputes',
+        canActivate: [permissionGuard('marketplace.dispute.resolve')],
+        loadComponent: () => import('./admin-disputes').then((m) => m.AdminDisputes),
+      },
+      {
         path: 'ai',
         canActivate: [permissionGuard('ai.manage')],
         loadComponent: () => import('./admin-ai').then((m) => m.AdminAi),

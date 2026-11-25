@@ -61,6 +61,17 @@ public interface EntitlementService {
 	record PlanChange(String provider, String subscriptionId, String customerId, Instant endsAt) {
 	}
 
+	/** Suscripción activa (plan, proveedor y fin); null si no tiene ninguna. */
+	Subscription subscription(UUID userId);
+
+	/**
+	 * @param provider STRIPE, MANUAL (dada por administración) o null (plan gratuito)
+	 * @param endsAt fin del periodo; null = sin fin
+	 */
+	record Subscription(@Schema(requiredMode = REQUIRED) String plan, String provider,
+			@Schema(requiredMode = REQUIRED) Instant startedAt, Instant endsAt) {
+	}
+
 	/** Concesión manual (admin) o promoción. */
 	void grant(UUID userId, String featureKey, boolean enabled, Long limit, Instant validUntil, String reason,
 			UUID grantedBy);

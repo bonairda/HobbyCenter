@@ -329,6 +329,12 @@ Implementado en `V10__gaming_integration.sql` (Fase 7). Hobby, tipo destino e it
 
 > V39 también añade `news.ai_summary_i18n jsonb` (`{"es": [puntos], "en": [...]}`), las features `ai.assist` (BOOLEAN, solo PREMIUM), `ai.daily_requests` (LIMIT, PREMIUM = 100) y `recommendations` (BOOLEAN, FREE y PREMIUM), el permiso `ai.manage`, el menú ADMIN «Inteligencia artificial» (`/admin/ai`) y las novedades 0.18.0.
 
+## Mejoras 0.18.1 (V40) <a id="v40"></a>
+
+**hobby_menu_overrides** (Configuration) — PK (`hobby_id` FK cascade, `menu_item_id` FK cascade), `visible bool`, `label_i18n jsonb` (null = el de la entrada), `sort_order int` (null = el de la entrada), `updated_at`, `updated_by` ([ADR-066](08-registro-decisiones.md#adr-066)).
+
+> V40 también: `content_types.is_collectible = false` para ANIME; `marketplace_transactions.resolution` (`BUYER_CONFIRMED`, `SELLER_REFUNDED`, `MODERATOR_SELLER`, `MODERATOR_BUYER`), `resolution_note`, `resolved_at`, `resolved_by` e índice de disputas abiertas; permiso `marketplace.dispute.resolve` (MODERATOR, ADMIN, SUPER_ADMIN) y menú ADMIN «Disputas del mercado»; `integrations.connector` (conector que la atiende; `GENERIC_REST` para las APIs configuradas); novedades 0.18.1. Las preferencias `appearance` y `home` van en `user_settings.preferences` (sin cambio de esquema).
+
 ## Resumen de cambios frente a la lista de v3
 
 | v3 | Ahora |

@@ -1,3 +1,5 @@
+import { RestSourceForm } from './rest-source-form';
+import { Dialogs } from '../../shared/dialogs';
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -12,6 +14,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import {
+  deleteIntegration,
   listIntegrationJobs,
   listIntegrations,
   startIntegrationJob,
@@ -43,6 +46,7 @@ interface EditIntegration {
 @Component({
   selector: 'hc-admin-integrations',
   imports: [
+    RestSourceForm,
     DatePipe,
     FormsModule,
     MatButtonModule,
@@ -59,6 +63,7 @@ interface EditIntegration {
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('admin.integrations.title') }}</h1>
       <p class="muted">{{ t('admin.integrations.lead') }}</p>
+      <hc-rest-source-form (created)="load()" />
 
       @for (it of integrations(); track it.view.code) {
         <mat-card appearance="outlined" class="card">
@@ -125,6 +130,9 @@ interface EditIntegration {
               <button mat-stroked-button (click)="test(it)" [disabled]="!it.view.hasCredentials">
                 <mat-icon>wifi_tethering</mat-icon>{{ t('admin.integrations.test') }}
               </button>
+              @if (it.view.custom) {
+                <button mat-button class="danger" (click)="remove(it)"><mat-icon>delete</mat-icon>{{ t('common.delete') }}</button>
+              }
             </div>
 
             <h2 class="section">{{ t('admin.integrations.jobs') }}</h2>
@@ -245,6 +253,7 @@ export class AdminIntegrations implements OnInit {
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
   protected readonly language = inject(LanguageService);
+  private readonly dialogs = inject(Dialogs);
   protected readonly integrations = signal<EditIntegration[]>([]);
   private poll: ReturnType<typeof setInterval> | undefined;
 
@@ -256,7 +265,17 @@ export class AdminIntegrations implements OnInit {
     this.load();
   }
 
-  private load(): void {
+  protected async remove(it: EditIntegration): Promise<void> {
+    if (!(await this.dialogs.confirm(this.i18n.translate('admin.rest.deleteConfirm', { name: it.view.name }), { danger: true }))) return;
+    try {
+      await this.api.invoke(deleteIntegration, { code: it.view.code });
+      this.load();
+    } catch (e) {
+      this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 5000 });
+    }
+  }
+
+  protected load(): void {
     this.api.invoke(listIntegrations).then((list) => {
       this.integrations.set(list.map((v) => this.edit(v)));
       list.forEach((v) => this.loadJobs(v.code));

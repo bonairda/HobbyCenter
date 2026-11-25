@@ -1,3 +1,4 @@
+import { AppearanceService } from '../theme/appearance.service';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Api } from '../../api/api';
@@ -26,6 +27,7 @@ export class AuthService {
   private readonly router = inject(Router);
   private readonly language = inject(LanguageService);
   private readonly theme = inject(ThemeService);
+  private readonly appearance = inject(AppearanceService);
 
   readonly accessToken = signal<string | null>(null);
   readonly me = signal<MeView | null>(null);
@@ -68,6 +70,7 @@ export class AuthService {
     this.me.set(me);
     this.language.set(me.settings.language as Lang);
     this.theme.set(me.settings.theme as ThemeMode);
+    this.appearance.apply(me.settings.appearance);
     return me;
   }
 

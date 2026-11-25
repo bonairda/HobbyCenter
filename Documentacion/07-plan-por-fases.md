@@ -168,5 +168,7 @@ Exploratoria. Candidatos: recomendaciones personalizadas, autocompletado de atri
 
 **Aceptación:** un usuario Premium rellena con IA la ficha de un juego que propone (valores no válidos descartados) y resume una noticia en su idioma, que se guarda para los siguientes; un usuario gratuito ve la oferta de Premium; la administración cambia de Claude a un proveedor compatible con OpenAI sin tocar código, ve el uso y el coste del mes, y al pasar el presupuesto las ayudas se apagan; la portada de un hobby muestra «Te puede interesar»; al proponer un item y al revisarlo se ven los posibles duplicados. Cumplida: tests de integración con proveedores falsos (`AiAssistTests`, `RecommendationTests`) y prueba en el navegador con un servidor falso de Claude. **Falta** (persona responsable): crear la clave de la API de Anthropic e introducirla en `/admin/ai`, y nombrar al proveedor en la política de privacidad.
 
+> **Mejoras de experiencia tras la Fase 18** (versión 0.18.1, ver [bitácora](09-bitacora-fases.md)): menú propio por hobby y plegable, filtros orgánicos, disputas que se cierran, suscripción editable por administración, fuentes externas configurables sin código, apariencia personal e inicio con dashboards rotando (ADR-065 a ADR-068).
+
 ## Fase 19 · Release pública v1.0
 Auditoría de seguridad, pruebas de carga, backups y recuperación, monitorización y alertas, SEO de páginas públicas, lanzamiento.

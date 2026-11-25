@@ -126,4 +126,16 @@ public class UserSettings implements Persistable<UUID> {
 		return preferences;
 	}
 
+	/** Cambia una preferencia (apariencia, inicio…); null la quita. */
+	public void setPreference(String key, Object value) {
+		Map<String, Object> next = new HashMap<>(preferences == null ? Map.of() : preferences);
+		if (value == null) {
+			next.remove(key);
+		}
+		else {
+			next.put(key, value);
+		}
+		this.preferences = next;
+	}
+
 }

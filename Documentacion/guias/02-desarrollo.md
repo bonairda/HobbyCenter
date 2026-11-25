@@ -56,6 +56,10 @@ Nunca se modifica una migración ya fusionada en `main`: se añade una nueva `V<
 
 Cada fase sube la versión del backend (`pom.xml`: Fase N → `0.N.0`; correcciones entre fases `0.N.x`) y añade en su migración la fila de `releases` con sus novedades para usuarios, en español e inglés ([ADR-060](../08-registro-decisiones.md#adr-060)). También se pueden escribir desde `/admin/releases`.
 
+## Fuentes externas sin código
+
+Una API REST con JSON se añade desde `/admin/integrations` («Añadir una fuente desde una API», conector `GENERIC_REST`, [ADR-065](../08-registro-decisiones.md#adr-065)); solo hace falta código para APIs que no sean REST con JSON o que necesiten un flujo propio (OAuth, GraphQL…).
+
 ## Documentación (obligatoria en cada cambio)
 
 | Si cambias… | Actualiza |

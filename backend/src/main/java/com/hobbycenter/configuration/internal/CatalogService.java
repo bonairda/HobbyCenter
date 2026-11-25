@@ -33,8 +33,12 @@ class CatalogService implements HobbyCatalog, MenuCatalog {
 
 	private final TagRepository tags;
 
+	private final tools.jackson.databind.json.JsonMapper json;
+
 	CatalogService(HobbyRepository hobbies, ContentTypeRepository types, ContentSchemaRepository schemas,
-			MenuItemRepository menu, JdbcClient jdbc, CategoryRepository categories, TagRepository tags) {
+			MenuItemRepository menu, JdbcClient jdbc, CategoryRepository categories, TagRepository tags,
+			tools.jackson.databind.json.JsonMapper json) {
+		this.json = json;
 		this.categories = categories;
 		this.tags = tags;
 		this.hobbies = hobbies;
@@ -106,6 +110,19 @@ class CatalogService implements HobbyCatalog, MenuCatalog {
 	public List<MenuItemDef> visibleItems() {
 		return menu.findVisible().stream().map(MenuItem::toDef).toList();
 	}
+
+	@Override
+	@Cacheable(ConfigCache.MENU_OVERRIDES)
+	public List<com.hobbycenter.configuration.MenuCatalog.MenuOverride> hobbyOverrides() {
+		return jdbc.sql("SELECT hobby_id, menu_item_id, visible, label_i18n::text, sort_order FROM hobby_menu_overrides")
+			.query((rs, n) -> new com.hobbycenter.configuration.MenuCatalog.MenuOverride(rs.getObject(1, UUID.class),
+					rs.getObject(2, UUID.class), rs.getBoolean(3),
+					rs.getString(4) == null ? null : json.readValue(rs.getString(4), LABEL), (Integer) rs.getObject(5)))
+			.list();
+	}
+
+	private static final tools.jackson.core.type.TypeReference<java.util.Map<String, String>> LABEL = new tools.jackson.core.type.TypeReference<>() {
+	};
 
 	/** Solo cuentan los módulos habilitados en el hobby y disponibles en código. */
 	static HobbySummary summary(Hobby h, Set<String> availableModules) {

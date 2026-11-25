@@ -9,7 +9,13 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { exportMyItems, getActiveHobby, getMyItemStats, listMyItems, listTrackingStates } from '../../api/functions';
+import {
+  exportMyItems,
+  getActiveHobby,
+  getMyItemStats,
+  listMyItems,
+  listTrackingStates,
+} from '../../api/functions';
 import { CollectionStatsView } from '../../api/models/collection-stats-view';
 import { HobbyDetailView } from '../../api/models/hobby-detail-view';
 import { TrackingStateView } from '../../api/models/tracking-state-view';
@@ -38,23 +44,42 @@ type Shelf = 'collection' | 'wishlist';
   template: `
     <ng-container *transloco="let t">
       <header class="head">
-        <h1 class="page-title">{{ t('shelf.' + shelf() + '.title') }}{{ hobbyName() ? ' · ' + hobbyName() : '' }}</h1>
+        <h1 class="page-title">
+          {{ t('shelf.' + shelf() + '.title') }}{{ hobbyName() ? ' · ' + hobbyName() : '' }}
+        </h1>
         @if (shelf() === 'collection' && auth.hasFeature('collection.export_csv')) {
-          <button mat-stroked-button (click)="export()"><mat-icon>download</mat-icon>{{ t('shelf.export') }}</button>
+          <button mat-stroked-button (click)="export()">
+            <mat-icon>download</mat-icon>{{ t('shelf.export') }}
+          </button>
         }
       </header>
 
       @if (stats(); as st) {
         <div class="stats">
           @if (shelf() === 'collection') {
-            <div><strong>{{ st.collectionCount }}</strong><span>{{ t('shelf.stats.items') }}</span></div>
-            <div><strong>{{ st.totalQuantity }}</strong><span>{{ t('shelf.stats.units') }}</span></div>
+            <div>
+              <strong>{{ st.collectionCount }}</strong
+              ><span>{{ t('shelf.stats.items') }}</span>
+            </div>
+            <div>
+              <strong>{{ st.totalQuantity }}</strong
+              ><span>{{ t('shelf.stats.units') }}</span>
+            </div>
             @for (v of st.values; track v.currency) {
-              <div><strong>{{ money(v.amountCents, v.currency) }}</strong><span>{{ t('shelf.stats.value') }}</span></div>
+              <div>
+                <strong>{{ money(v.amountCents, v.currency) }}</strong
+                ><span>{{ t('shelf.stats.value') }}</span>
+              </div>
             }
-            <div><strong>{{ st.trackedCount }}</strong><span>{{ t('shelf.stats.tracked') }}</span></div>
+            <div>
+              <strong>{{ st.trackedCount }}</strong
+              ><span>{{ t('shelf.stats.tracked') }}</span>
+            </div>
           } @else {
-            <div><strong>{{ st.wishlistCount }}</strong><span>{{ t('shelf.stats.items') }}</span></div>
+            <div>
+              <strong>{{ st.wishlistCount }}</strong
+              ><span>{{ t('shelf.stats.items') }}</span>
+            </div>
           }
         </div>
       }
@@ -65,13 +90,15 @@ type Shelf = 'collection' | 'wishlist';
           <mat-icon matPrefix>search</mat-icon>
           <input matInput [value]="q()" (input)="setQuery($any($event.target).value)" />
         </mat-form-field>
-        @if (states().length) {
+        @if (usedStates().length) {
           <mat-form-field subscriptSizing="dynamic">
             <mat-label>{{ t('itemActions.tracking') }}</mat-label>
             <mat-select [value]="status()" (selectionChange)="status.set($event.value); load(0)">
               <mat-option [value]="null">{{ t('catalog.any') }}</mat-option>
-              @for (s of states(); track s.code) {
-                <mat-option [value]="s.code">{{ s.label }}</mat-option>
+              @for (s of usedStates(); track s.code) {
+                <mat-option [value]="s.code"
+                  >{{ s.label }} ({{ stats()?.byStatus?.[s.code] ?? 0 }})</mat-option
+                >
               }
             </mat-select>
           </mat-form-field>
@@ -122,7 +149,9 @@ type Shelf = 'collection' | 'wishlist';
         }
       </div>
       @if (items().length < total()) {
-        <div class="more"><button mat-stroked-button (click)="load(page + 1)">{{ t('catalog.more') }}</button></div>
+        <div class="more">
+          <button mat-stroked-button (click)="load(page + 1)">{{ t('catalog.more') }}</button>
+        </div>
       }
     </ng-container>
   `,
@@ -187,6 +216,13 @@ type Shelf = 'collection' | 'wishlist';
   `,
 })
 export class MyShelf {
+  /** Filtros orgánicos: solo los estados que tengo en este hobby (y el elegido). */
+  protected readonly usedStates = computed(() =>
+    this.states().filter(
+      (st) => (this.stats()?.byStatus?.[st.code] ?? 0) > 0 || st.code === this.status(),
+    ),
+  );
+
   private readonly api = inject(Api);
   private readonly language = inject(LanguageService);
   private readonly snack = inject(MatSnackBar);
@@ -269,13 +305,17 @@ export class MyShelf {
     this.api
       .invoke(exportMyItems, { hobby: this.hobby() })
       .then((csv) => {
-        const url = URL.createObjectURL(new Blob([csv as string], { type: 'text/csv;charset=utf-8' }));
+        const url = URL.createObjectURL(
+          new Blob([csv as string], { type: 'text/csv;charset=utf-8' }),
+        );
         const a = document.createElement('a');
         a.href = url;
         a.download = `hobbycenter-${this.hobby()}.csv`;
         a.click();
         URL.revokeObjectURL(url);
       })
-      .catch((e) => this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }));
+      .catch((e) =>
+        this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }),
+      );
   }
 }

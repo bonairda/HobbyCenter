@@ -475,6 +475,34 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - **Duplicados**: al escribir el título de una propuesta se muestran los items parecidos (autocompletado existente); en la revisión de propuestas, cada una muestra sus posibles duplicados (`GET /admin/items/{id}/similar`, trigramas ≥ 0,4 en el mismo tipo) con «Fusionar aquí».
 **Consecuencias:** las recomendaciones mejoran con más usuarios; con pocos, se parecen a «lo más popular».
 
+### ADR-065 · Fuentes externas configurables sin código y elección de fuente <a id="adr-065"></a>
+**Contexto:** se quiere añadir fuentes nuevas (p. ej. una API de cartas de One Piece) desde la app, y en los hobbies con varias fuentes (TCG) no tiene sentido ver todas a la vez.
+**Decisión:**
+- Conector **`GENERIC_REST`**: una integración nueva se crea en `/admin/integrations` («Añadir una fuente desde una API») con su configuración en `mapping.rest`: URL base, ruta de búsqueda con `{query}`, ruta de detalle con `{id}`, dónde están la lista de resultados y el item en el JSON, y en qué campo va cada dato (rutas con puntos: `data.0.name`, `images.large`), atributos incluidos; clave opcional (cifrada) en una cabecera configurable. Se crea inactiva; se prueba y se activa como las demás. Las fuentes propias se pueden borrar (los items importados se quedan); las del código no.
+- `integrations.connector` indica qué conector atiende cada integración (las existentes, el de su código).
+- **Seguridad**: solo `https` y hosts públicos (no direcciones internas ni de la máquina), salvo en local y en los tests (`hobbycenter.integration.allow-private-addresses`).
+- **Elegir fuente**: si un hobby tiene varias fuentes activas, la búsqueda externa pide primero elegir una y solo muestra esa.
+- **Imágenes de importación**: se guardan como ficheros del sistema (no cuentan en la cuota ni en el límite de 60 subidas por hora de quien importa, ADR-056), y una reimportación recupera la portada que faltara. Pokémon TCG admite también su CDN nuevo (`images.scrydex.com`).
+**Consecuencias:** los valores de atributos que no encajen en el schema se descartan al importar (como con el resto de conectores).
+
+### ADR-066 · Menú propio de cada hobby, menús plegables y filtros orgánicos <a id="adr-066"></a>
+**Decisión:**
+- **Menú por hobby** (`hobby_menu_overrides`): en la ficha del hobby (`/admin/hobbies/:id`, pestaña «Menú») cada entrada se puede ocultar, renombrar y reordenar solo en ese hobby; las entradas comunes siguen siendo la plantilla de los hobbies nuevos. Navigation aplica estos ajustes al componer el menú.
+- El **anime** se sigue pero no se colecciona ni se vende (`ANIME.is_collectible = false`); el manga sí.
+- **Menús plegables**: secciones «Principal» y «Hobbies», cada hobby (se despliega solo al entrar en él) y la barra entera en escritorio; se recuerda en el navegador.
+- **Filtros orgánicos**: el catálogo solo ofrece las opciones con items en la búsqueda actual (y las ya elegidas) y oculta los tipos sin items (`GET /items/type-counts`); la colección solo ofrece los estados de seguimiento que tienes.
+
+### ADR-067 · Apariencia personal e inicio con dashboards fijos o rotando <a id="adr-067"></a>
+**Decisión:**
+- **Apariencia** (`user_settings.preferences.appearance`, `PUT /me/preferences`): color principal (9 paletas de Material 3), esquinas (suaves, redondeadas por defecto, muy redondeadas) y densidad (cómoda o compacta). Se aplica con clases en `<html>` que redefinen las variables `--mat-sys-*`; se recuerda también en el navegador para no parpadear al cargar.
+- **Inicio** (`preferences.home`): pestañas con los dashboards del usuario; «Fijar» deja uno siempre (`PINNED`) y «Ir cambiando cada N s» los rota solos (`ROTATE`, 10 s-1 h), con pausa mientras el ratón está encima o la pestaña no se ve. Se quita del inicio el estado técnico de la API.
+- Acabado general más redondeado y suave (esquinas mayores, fondo con degradado leve, tarjetas que se elevan al pasar el ratón, widgets con borde fino y un punto de color).
+
+### ADR-068 · Disputas que se cierran y suscripción editable por administración <a id="adr-068"></a>
+**Decisión:**
+- **Disputas**: el comprador puede cerrarla confirmando la recepción (`COMPLETED`) y el vendedor aceptando la devolución (`CANCELLED`). Si no se ponen de acuerdo, moderación (`marketplace.dispute.resolve`: MODERATOR, ADMIN y SUPER_ADMIN) las ve en `/admin/disputes` con la conversación y las resuelve a favor de una parte, con nota; se avisa a las dos. Queda registrado cómo y quién la cerró (`resolution`, `resolved_by`).
+- **Suscripción a mano**: en el diálogo de usuario, administración da Premium hasta una fecha, la alarga (+30 días, +1 año o fecha) o la quita (`PUT /admin/users/{id}/subscription`, permiso `admin.entitlement.grant`). Es una suscripción `MANUAL` que termina sola en su fecha (tarea cada 10 minutos con `ClusterLock`). A quien paga con Stripe, su siguiente webhook puede volver a cambiar el plan.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

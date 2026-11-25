@@ -11,7 +11,15 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTabsModule } from '@angular/material/tabs';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { grantEntitlement, listRoles, updateUser, userEntitlements } from '../../api/functions';
+import {
+  getUserSubscription,
+  grantEntitlement,
+  listRoles,
+  updateUser,
+  updateUserSubscription,
+  userEntitlements,
+} from '../../api/functions';
+import { Subscription } from '../../api/models/subscription';
 import { AdminUserEntitlements } from '../../api/models/admin-user-entitlements';
 import { AdminUserView } from '../../api/models/admin-user-view';
 import { AuthService } from '../../core/auth/auth.service';
@@ -45,7 +53,8 @@ type EditableStatus = 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED';
           {{ user.email }} · {{ t('admin.users.createdAt') }}
           {{ user.createdAt | date: 'medium' : undefined : language.current() }}
           @if (user.lastLoginAt) {
-            · {{ t('admin.users.lastLogin') }} {{ user.lastLoginAt | date: 'medium' : undefined : language.current() }}
+            · {{ t('admin.users.lastLogin') }}
+            {{ user.lastLoginAt | date: 'medium' : undefined : language.current() }}
           }
         </p>
         @if (error(); as code) {
@@ -70,7 +79,9 @@ type EditableStatus = 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED';
               @for (role of roles(); track role) {
                 <mat-checkbox
                   [checked]="selectedRoles().has(role)"
-                  [disabled]="!canWrite || role === 'USER' || (isPrivileged(role) && !canManageRoles)"
+                  [disabled]="
+                    !canWrite || role === 'USER' || (isPrivileged(role) && !canManageRoles)
+                  "
                   (change)="toggleRole(role, $event.checked)"
                 >
                   {{ role }}
@@ -80,8 +91,63 @@ type EditableStatus = 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED';
           </mat-tab>
           <mat-tab [label]="t('admin.users.entitlements')">
             <div class="tab">
+              @if (subscription(); as sub) {
+                <section class="subscription">
+                  <h3>{{ t('admin.users.subscription.title') }}</h3>
+                  <p>
+                    {{ t('admin.users.subscription.current', { plan: sub.plan }) }}
+                    @if (sub.provider) {
+                      · {{ t('admin.users.subscription.provider.' + sub.provider) }}
+                    }
+                    @if (sub.endsAt) {
+                      ·
+                      {{
+                        t('admin.users.subscription.until', {
+                          date: (sub.endsAt | date: 'mediumDate'),
+                        })
+                      }}
+                    }
+                  </p>
+                  @if (sub.provider === 'STRIPE') {
+                    <p class="hint">{{ t('admin.users.subscription.stripeHint') }}</p>
+                  }
+                  @if (canGrant) {
+                    <div class="grant">
+                      <mat-form-field subscriptSizing="dynamic">
+                        <mat-label>{{ t('admin.users.subscription.endsAt') }}</mat-label>
+                        <input matInput type="date" [(ngModel)]="premiumUntil" [min]="today" />
+                      </mat-form-field>
+                      <button
+                        mat-flat-button
+                        type="button"
+                        (click)="setPlan('PREMIUM')"
+                        [disabled]="!premiumUntil"
+                      >
+                        {{
+                          sub.plan === 'PREMIUM'
+                            ? t('admin.users.subscription.extend')
+                            : t('admin.users.subscription.give')
+                        }}
+                      </button>
+                      <button mat-button type="button" (click)="extend(30)">
+                        +30 {{ t('admin.users.subscription.days') }}
+                      </button>
+                      <button mat-button type="button" (click)="extend(365)">
+                        +1 {{ t('admin.users.subscription.year') }}
+                      </button>
+                      @if (sub.plan !== 'FREE') {
+                        <button mat-button type="button" class="danger" (click)="setPlan('FREE')">
+                          {{ t('admin.users.subscription.remove') }}
+                        </button>
+                      }
+                    </div>
+                  }
+                </section>
+              }
               @if (entitlements()?.effective; as eff) {
-                <p>{{ t('settings.account.plan') }}: <strong>{{ eff.plan }}</strong></p>
+                <p>
+                  {{ t('settings.account.plan') }}: <strong>{{ eff.plan }}</strong>
+                </p>
                 <table class="features">
                   @for (f of eff.features | keyvalue; track f.key) {
                     <tr>
@@ -103,7 +169,9 @@ type EditableStatus = 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED';
                         }
                       </mat-select>
                     </mat-form-field>
-                    <mat-slide-toggle [(ngModel)]="grantEnabled">{{ t('admin.users.enabled') }}</mat-slide-toggle>
+                    <mat-slide-toggle [(ngModel)]="grantEnabled">{{
+                      t('admin.users.enabled')
+                    }}</mat-slide-toggle>
                     <mat-form-field>
                       <mat-label>{{ t('admin.users.limit') }}</mat-label>
                       <input matInput type="number" min="0" [(ngModel)]="grantLimit" />
@@ -112,7 +180,12 @@ type EditableStatus = 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED';
                       <mat-label>{{ t('admin.users.reason') }}</mat-label>
                       <input matInput maxlength="255" [(ngModel)]="grantReason" />
                     </mat-form-field>
-                    <button mat-stroked-button type="button" [disabled]="!grantFeature" (click)="grant()">
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      [disabled]="!grantFeature"
+                      (click)="grant()"
+                    >
                       {{ t('admin.users.grantButton') }}
                     </button>
                   </div>
@@ -123,9 +196,13 @@ type EditableStatus = 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED';
         </mat-tab-group>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button mat-button type="button" [mat-dialog-close]="changed">{{ t('common.close') }}</button>
+        <button mat-button type="button" [mat-dialog-close]="changed">
+          {{ t('common.close') }}
+        </button>
         @if (canWrite && user.status !== 'DELETED') {
-          <button mat-flat-button type="button" (click)="save()" [disabled]="saving()">{{ t('common.save') }}</button>
+          <button mat-flat-button type="button" (click)="save()" [disabled]="saving()">
+            {{ t('common.save') }}
+          </button>
         }
       </mat-dialog-actions>
     </ng-container>
@@ -156,6 +233,13 @@ type EditableStatus = 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED';
         color: var(--mat-sys-on-surface-variant);
       }
     }
+    .subscription .hint {
+      color: var(--mat-sys-on-surface-variant);
+      font: var(--mat-sys-body-small);
+    }
+    .danger {
+      color: var(--mat-sys-error);
+    }
     .grant {
       display: flex;
       flex-direction: column;
@@ -180,6 +264,11 @@ export class AdminUserDialog {
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected changed = false;
+
+  /** Suscripción activa (plan, proveedor y fin). */
+  protected readonly subscription = signal<Subscription | null>(null);
+  protected premiumUntil = '';
+  protected readonly today = new Date().toISOString().substring(0, 10);
 
   protected grantFeature = '';
   protected grantEnabled = true;
@@ -240,5 +329,43 @@ export class AdminUserDialog {
 
   private async loadEntitlements(): Promise<void> {
     this.entitlements.set(await this.api.invoke(userEntitlements, { userId: this.user.id }));
+    const sub = await this.api
+      .invoke(getUserSubscription, { userId: this.user.id })
+      .catch(() => null);
+    this.subscription.set(sub);
+    this.premiumUntil = sub?.endsAt ? sub.endsAt.substring(0, 10) : '';
+  }
+
+  /** Alarga desde el fin actual (o desde hoy) los días indicados. */
+  extend(days: number): void {
+    const sub = this.subscription();
+    const base =
+      sub?.plan === 'PREMIUM' && sub.endsAt && new Date(sub.endsAt) > new Date()
+        ? new Date(sub.endsAt)
+        : new Date();
+    base.setDate(base.getDate() + days);
+    this.premiumUntil = base.toISOString().substring(0, 10);
+    void this.setPlan('PREMIUM');
+  }
+
+  /** Da, alarga o quita Premium a mano (hasta el final del día elegido). */
+  async setPlan(plan: 'PREMIUM' | 'FREE'): Promise<void> {
+    this.error.set(null);
+    try {
+      const endsAt =
+        plan === 'PREMIUM' && this.premiumUntil
+          ? new Date(this.premiumUntil + 'T23:59:59').toISOString()
+          : undefined;
+      this.subscription.set(
+        await this.api.invoke(updateUserSubscription, {
+          userId: this.user.id,
+          body: { plan, endsAt },
+        }),
+      );
+      this.entitlements.set(await this.api.invoke(userEntitlements, { userId: this.user.id }));
+      this.changed = true;
+    } catch (e) {
+      this.error.set(problemCode(e));
+    }
   }
 }

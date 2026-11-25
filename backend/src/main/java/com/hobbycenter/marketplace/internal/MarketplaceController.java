@@ -186,4 +186,28 @@ class MarketplaceController {
 		return service.userFeedback(username, viewer(), page, size);
 	}
 
+
+	// --- Disputas (moderación) ---------------------------------------------------------------
+
+	/** Disputas abiertas; con {@code all=true}, también las resueltas en los últimos 30 días. */
+	@GetMapping("/admin/marketplace/disputes")
+	@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('marketplace.dispute.resolve')")
+	List<MarketplaceDtos.DisputeView> listDisputes(@RequestParam(defaultValue = "false") boolean all) {
+		return service.disputes(all);
+	}
+
+	@GetMapping("/admin/marketplace/disputes/{id}/messages")
+	@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('marketplace.dispute.resolve')")
+	List<MarketplaceDtos.MessageView> listDisputeMessages(@PathVariable UUID id) {
+		return service.disputeMessages(id);
+	}
+
+	/** Cierra una disputa: {@code COMPLETED} (a favor del vendedor) o {@code CANCELLED} (a favor del comprador). */
+	@PostMapping("/admin/marketplace/disputes/{id}/resolve")
+	@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('marketplace.dispute.resolve')")
+	MarketplaceDtos.DisputeView resolveDispute(@PathVariable UUID id,
+			@RequestBody MarketplaceDtos.ResolveDisputeRequest r) {
+		return service.resolveDispute(id, r.outcome(), r.note(), CurrentUser.id());
+	}
+
 }

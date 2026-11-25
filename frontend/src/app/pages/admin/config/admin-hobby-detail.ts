@@ -1,3 +1,4 @@
+import { HobbyMenuEditor } from './hobby-menu-editor';
 import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -79,6 +80,7 @@ interface CategoryForm {
     MatTabsModule,
     TranslocoDirective,
     I18nInput,
+    HobbyMenuEditor,
   ],
   templateUrl: './admin-hobby-detail.html',
   styleUrl: './admin-config.scss',

@@ -30,6 +30,9 @@ class Integration {
 
 	private String name;
 
+	/** Conector que la atiende: el del código (IGDB…) o GENERIC_REST para las APIs configuradas. */
+	private String connector;
+
 	private UUID hobbyId;
 
 	private UUID targetContentTypeId;
@@ -57,6 +60,27 @@ class Integration {
 	private int version;
 
 	protected Integration() {
+	}
+
+	/** Integración nueva configurada desde administración (conector genérico, inactiva). */
+	Integration(String code, String name, UUID hobbyId, UUID targetContentTypeId, String connector,
+			Map<String, Object> mapping) {
+		this.id = com.hobbycenter.shared.Ids.newId();
+		this.code = code;
+		this.name = name;
+		this.hobbyId = hobbyId;
+		this.targetContentTypeId = targetContentTypeId;
+		this.connector = connector;
+		this.mapping = new HashMap<>(mapping);
+		this.createdAt = Instant.now();
+	}
+
+	String getConnector() {
+		return connector == null ? code : connector;
+	}
+
+	void rename(String name) {
+		this.name = name;
 	}
 
 	UUID getId() {

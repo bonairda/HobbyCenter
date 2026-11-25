@@ -53,6 +53,7 @@ import com.hobbycenter.marketplace.internal.MarketplaceDtos.MessageView;
 import com.hobbycenter.marketplace.internal.MarketplaceDtos.OfferRequest;
 import com.hobbycenter.marketplace.internal.MarketplaceDtos.OfferView;
 import com.hobbycenter.marketplace.internal.MarketplaceDtos.TraderView;
+import com.hobbycenter.marketplace.internal.MarketplaceDtos.DisputeView;
 import com.hobbycenter.marketplace.internal.MarketplaceDtos.TransactionView;
 import com.hobbycenter.marketplace.internal.MarketplaceDtos.UserFeedbackView;
 import com.hobbycenter.shared.Ids;
@@ -698,13 +699,16 @@ class MarketplaceService {
 				column = "shipped_at";
 			}
 			case "complete" -> {
-				require(!seller && ("AGREED".equals(t.status()) || "SHIPPED".equals(t.status())),
-						"Only the buyer can confirm the reception");
+				// En disputa, el comprador la cierra confirmando que todo está bien
+				require(!seller && ("AGREED".equals(t.status()) || "SHIPPED".equals(t.status())
+						|| "DISPUTED".equals(t.status())), "Only the buyer can confirm the reception");
 				next = "COMPLETED";
 				column = "completed_at";
 			}
 			case "cancel" -> {
-				require("AGREED".equals(t.status()), "Only agreed transactions can be cancelled");
+				// En disputa, el vendedor la cierra aceptando la devolución o el reembolso
+				require("AGREED".equals(t.status()) || (seller && "DISPUTED".equals(t.status())),
+						"Only agreed transactions can be cancelled");
 				next = "CANCELLED";
 				column = "cancelled_at";
 			}
@@ -715,11 +719,26 @@ class MarketplaceService {
 			}
 			default -> throw ApiException.notFound("Action");
 		}
+		String resolution = "DISPUTED".equals(t.status()) ? ("COMPLETED".equals(next) ? "BUYER_CONFIRMED" : "SELLER_REFUNDED")
+				: null;
 		jdbc.sql("UPDATE marketplace_transactions SET status = :s, " + column
-				+ " = now(), updated_at = now(), version = version + 1 WHERE id = :id")
+				+ " = now(), updated_at = now(), version = version + 1, resolution = coalesce(:resolution, resolution),"
+				+ " resolved_at = CASE WHEN :resolution IS NULL THEN resolved_at ELSE now() END,"
+				+ " resolved_by = CASE WHEN :resolution IS NULL THEN resolved_by ELSE CAST(:user AS uuid) END WHERE id = :id")
 			.param("s", next)
+			.param("resolution", resolution, java.sql.Types.VARCHAR)
+			.param("user", userId)
 			.param("id", id)
 			.update();
+		closeListing(t, next);
+		UUID other = seller ? t.buyerId() : t.sellerId();
+		Listing l = findListing(t.listingId());
+		events.publishEvent(new TransactionUpdated(other, userId, id, title(l.itemId()), next));
+		return transaction(id, userId);
+	}
+
+	/** Al completar, el anuncio queda vendido; al cancelar, vuelve a estar activo (si no ha caducado). */
+	private void closeListing(Tx t, String next) {
 		Listing l = findListing(t.listingId());
 		if ("COMPLETED".equals(next)) {
 			jdbc.sql("UPDATE marketplace_listings SET status = 'SOLD', updated_at = now() WHERE id = :id")
@@ -734,9 +753,85 @@ class MarketplaceService {
 					WHERE id = :id AND status = 'RESERVED'
 					""").param("id", l.id()).update();
 		}
-		UUID other = seller ? t.buyerId() : t.sellerId();
-		events.publishEvent(new TransactionUpdated(other, userId, id, title(l.itemId()), next));
-		return transaction(id, userId);
+	}
+
+	// --- Disputas (moderación) -----------------------------------------------------------------
+
+	/** Disputas abiertas (y las resueltas recientes si {@code all}), las más antiguas primero. */
+	@Transactional(readOnly = true)
+	List<DisputeView> disputes(boolean all) {
+		List<Tx> rows = jdbc.sql("SELECT * FROM marketplace_transactions WHERE status = 'DISPUTED'"
+				+ (all ? " OR (disputed_at IS NOT NULL AND resolved_at > now() - interval '30 days')" : "")
+				+ " ORDER BY disputed_at, id LIMIT 200")
+			.query(this::tx)
+			.list();
+		List<DisputeView> out = new ArrayList<>();
+		for (Tx t : rows) {
+			TransactionView v = txViews(List.of(t), t.buyerId()).getFirst();
+			Resolution r = resolution(t.id());
+			out.add(new DisputeView(t.id(), v.item(), v.seller(), v.buyer(), v.amountCents(), v.currency(), v.status(),
+					t.disputedAt(), r.resolution(), r.note(), r.at()));
+		}
+		return out;
+	}
+
+	@Transactional(readOnly = true)
+	List<MessageView> disputeMessages(UUID id) {
+		Tx t = disputedOrResolved(id);
+		return messages(id, t.buyerId()).stream()
+			.map(m -> new MessageView(m.id(), m.author(), m.body(), m.createdAt(), false))
+			.toList();
+	}
+
+	/**
+	 * Resuelve una disputa desde moderación: {@code COMPLETED} (a favor del vendedor: la venta se
+	 * da por hecha) o {@code CANCELLED} (a favor del comprador: se anula). Se avisa a las dos partes.
+	 */
+	DisputeView resolveDispute(UUID id, String outcome, String note, UUID moderatorId) {
+		Tx t = disputedOrResolved(id);
+		if (!"DISPUTED".equals(t.status())) {
+			throw ApiException.conflict("dispute-closed", "The dispute is already closed");
+		}
+		if (!"COMPLETED".equals(outcome) && !"CANCELLED".equals(outcome)) {
+			throw ApiException.badRequest("validation", "outcome: COMPLETED or CANCELLED");
+		}
+		String clean = note == null || note.isBlank() ? null : note.strip();
+		if (clean != null && clean.length() > 1000) {
+			throw ApiException.badRequest("validation", "note: max 1000 characters");
+		}
+		String column = "COMPLETED".equals(outcome) ? "completed_at" : "cancelled_at";
+		jdbc.sql("UPDATE marketplace_transactions SET status = :s, " + column + " = now(), updated_at = now(),"
+				+ " version = version + 1, resolution = :resolution, resolution_note = :note, resolved_at = now(),"
+				+ " resolved_by = :moderator WHERE id = :id AND status = 'DISPUTED'")
+			.param("s", outcome)
+			.param("resolution", "COMPLETED".equals(outcome) ? "MODERATOR_SELLER" : "MODERATOR_BUYER")
+			.param("note", clean, java.sql.Types.VARCHAR)
+			.param("moderator", moderatorId)
+			.param("id", id)
+			.update();
+		closeListing(t, outcome);
+		String title = title(findListing(t.listingId()).itemId());
+		events.publishEvent(new TransactionUpdated(t.sellerId(), moderatorId, id, title, outcome));
+		events.publishEvent(new TransactionUpdated(t.buyerId(), moderatorId, id, title, outcome));
+		return disputes(true).stream().filter(d -> d.id().equals(id)).findFirst().orElseThrow();
+	}
+
+	private record Resolution(String resolution, String note, Instant at) {
+	}
+
+	private Resolution resolution(UUID id) {
+		return jdbc.sql("SELECT resolution, resolution_note, resolved_at FROM marketplace_transactions WHERE id = :id")
+			.param("id", id)
+			.query((rs, n) -> new Resolution(rs.getString(1), rs.getString(2), instant(rs, "resolved_at")))
+			.single();
+	}
+
+	private Tx disputedOrResolved(UUID id) {
+		return jdbc.sql("SELECT * FROM marketplace_transactions WHERE id = :id AND disputed_at IS NOT NULL")
+			.param("id", id)
+			.query(this::tx)
+			.optional()
+			.orElseThrow(() -> ApiException.notFound("Dispute"));
 	}
 
 	@Transactional(readOnly = true)
@@ -1056,8 +1151,9 @@ class MarketplaceService {
 					traders.getOrDefault(t.buyerId(), ghost()), t.amountCents(), t.currency(),
 					t.offeredItems().stream().map(i -> itemViews.getOrDefault(i, missingItem(i))).toList(), s,
 					seller ? "SELLER" : "BUYER", t.createdAt(), t.shippedAt(), t.completedAt(), t.cancelledAt(),
-					t.disputedAt(), seller && "AGREED".equals(s), !seller && ("AGREED".equals(s) || "SHIPPED".equals(s)),
-					"AGREED".equals(s), "SHIPPED".equals(s), "COMPLETED".equals(s) && mine == null, mine, theirs,
+					t.disputedAt(), seller && "AGREED".equals(s),
+					!seller && ("AGREED".equals(s) || "SHIPPED".equals(s) || "DISPUTED".equals(s)),
+					"AGREED".equals(s) || (seller && "DISPUTED".equals(s)), "SHIPPED".equals(s), "COMPLETED".equals(s) && mine == null, mine, theirs,
 					quantities.getOrDefault(t.listingId(), 1),
 					"COMPLETED".equals(s) && (seller ? t.sellerCollectionAt() : t.buyerCollectionAt()) == null));
 		}

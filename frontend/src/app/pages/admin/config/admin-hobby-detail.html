@@ -81,6 +81,13 @@
         </div>
       </mat-tab>
 
+      <!-- Menú propio del hobby -->
+      <mat-tab [label]="t('admin.hobbies.tabs.menu')">
+        <div class="tab">
+          <hc-hobby-menu-editor [hobbyId]="id()" [canWrite]="canWrite" />
+        </div>
+      </mat-tab>
+
       <!-- Tipos de contenido -->
       <mat-tab [label]="t('admin.hobbies.tabs.types')">
         <div class="tab">
