@@ -43,8 +43,11 @@ class CollectionController {
 
 	private final CollectionService service;
 
-	CollectionController(CollectionService service) {
+	private final RecommendationService recommendations;
+
+	CollectionController(CollectionService service, RecommendationService recommendations) {
 		this.service = service;
+		this.recommendations = recommendations;
 	}
 
 	// --- Hobbies que sigo -----------------------------------------------------------
@@ -87,6 +90,14 @@ class CollectionController {
 			@RequestParam(defaultValue = "24") int size) {
 		return service.myItems(CurrentUser.id(),
 				new CollectionService.MyItemsQuery(hobby, inCollection, inWishlist, status, q, sort, page, size));
+	}
+
+	/** «Te puede interesar»: items de colecciones parecidas a la tuya (sin IA; ADR-064). */
+	@GetMapping("/me/recommendations")
+	@RequiresFeature("recommendations")
+	java.util.List<CollectionDtos.CollectionItemRef> listMyRecommendations(@RequestParam String hobby,
+			@RequestParam(defaultValue = "8") int limit) {
+		return recommendations.forUser(CurrentUser.id(), hobby, limit);
 	}
 
 	@GetMapping("/me/items/stats")

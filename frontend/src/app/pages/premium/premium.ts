@@ -27,6 +27,8 @@ const FEATURES = [
   'dashboard.premium_themes',
   'profile.supporter_badge',
   'stats.advanced',
+  'ai.assist',
+  'ai.daily_requests',
   'early_access',
 ];
 

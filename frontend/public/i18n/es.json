@@ -190,7 +190,13 @@
     "unsupported-purpose": "Ese tipo de fichero no se admite aquí.",
     "author-unknown": "No se conoce al autor de este contenido.",
     "own-review": "No puedes votar tu propia reseña.",
-    "item-not-in-hobby": "El item tiene que estar publicado en el hobby de la noticia."
+    "item-not-in-hobby": "El item tiene que estar publicado en el hobby de la noticia.",
+    "ai-daily-limit": "Has usado todas las ayudas de IA de hoy. Vuelve mañana.",
+    "ai-failed": "La IA no ha respondido bien. Inténtalo de nuevo en un momento.",
+    "ai-not-configured": "Falta configurar el proveedor de IA (proveedor, modelo y clave).",
+    "ai-refused": "La IA no ha querido responder a esta petición.",
+    "ai-unavailable": "Las ayudas de IA no están disponibles ahora mismo.",
+    "invalid-code": "Ese código no es válido: tiene que tener de 8 a 14 dígitos (EAN, UPC o ISBN)."
   },
   "auth": {
     "fields": {
@@ -528,7 +534,9 @@
     "pending": {
       "title": "Revisión de items",
       "lead": "{{count}} propuestas pendientes, las más antiguas primero.",
-      "empty": "No hay propuestas pendientes."
+      "empty": "No hay propuestas pendientes.",
+      "similar": "Posibles duplicados:",
+      "mergeHere": "Fusionar aquí"
     },
     "reports": {
       "title": "Reportes",
@@ -766,6 +774,43 @@
       "addChange": "Añadir cambio",
       "count": "{{count}} cambios",
       "deleteConfirm": "¿Borrar la versión {{version}} y sus novedades?"
+    },
+    "ai": {
+      "title": "Inteligencia artificial",
+      "lead": "Proveedor y modelo de las ayudas de IA (solo Premium). Cambiar de IA es cambiar estos datos.",
+      "provider": "Proveedor",
+      "providers": {
+        "ANTHROPIC": "Claude (Anthropic)",
+        "OPENAI_COMPATIBLE": "Compatible con OpenAI"
+      },
+      "model": "Modelo",
+      "modelHint": "Por ejemplo claude-haiku-5-5",
+      "baseUrl": "URL de la API",
+      "baseUrlAnthropic": "Opcional: vacía usa la API de Anthropic",
+      "baseUrlOpenAi": "Obligatoria, por ejemplo https://api.openai.com/v1",
+      "apiKey": "Clave de la API",
+      "apiKeySaved": "Hay una clave guardada (cifrada). Escribe otra para cambiarla.",
+      "apiKeyMissing": "Sin clave: las ayudas no están disponibles.",
+      "removeKey": "Quitar la clave",
+      "priceInput": "Precio de entrada ($ / millón de tokens)",
+      "priceOutput": "Precio de salida ($ / millón de tokens)",
+      "budget": "Presupuesto mensual ($)",
+      "budgetHint": "Al llegar, las ayudas se apagan hasta el mes siguiente. Vacío = sin tope.",
+      "features": "Funciones",
+      "featuresHint": "Quién puede usarlas se decide en los planes (permiso ai.assist, solo Premium).",
+      "feature": {
+        "AUTOCOMPLETE": "Rellenar fichas al proponer items",
+        "NEWS_SUMMARY": "Resumir noticias"
+      },
+      "test": "Probar conexión",
+      "testOk": "Conexión correcta: el proveedor responde.",
+      "usage": "Uso del mes",
+      "monthCost": "Coste estimado: {{cost}} $ de {{budget}} $",
+      "featureCol": "Función",
+      "requests": "Peticiones",
+      "tokens": "Tokens",
+      "cost": "Coste",
+      "noUsage": "Aún no se ha usado este mes."
     }
   },
   "profile": {
@@ -833,7 +878,9 @@
     "modules": "Módulos",
     "openCatalog": "Ver catálogo",
     "follow": "Seguir",
-    "following": "Siguiendo"
+    "following": "Siguiendo",
+    "recommendations": "Te puede interesar",
+    "recommendationsLead": "Items que tienen coleccionistas con gustos parecidos a los tuyos."
   },
   "attributeTypes": {
     "STRING": "Texto corto",
@@ -927,7 +974,14 @@
     "create": "Crear y publicar",
     "submit": "Enviar a revisión",
     "submitted": "Propuesta enviada al equipo de moderación.",
-    "localizedDescription": "Descripción traducida (opcional)"
+    "localizedDescription": "Descripción traducida (opcional)",
+    "similar": "Ya hay items parecidos en el catálogo; comprueba que no sea uno de estos:",
+    "ai": {
+      "fill": "Rellenar con IA",
+      "hint": "A partir del título y la descripción. Revisa los datos antes de enviar.",
+      "premium": "Rellenar con IA (Premium)",
+      "review": "La IA ha rellenado {{count}} campos. Revísalos antes de enviar: puede equivocarse."
+    }
   },
   "relations": {
     "OUTGOING": {
@@ -1391,7 +1445,11 @@
     "link": "Relacionar con un item",
     "unlink": "Quitar relación",
     "language": "Idioma",
-    "allLanguages": "Todas"
+    "allLanguages": "Todas",
+    "aiSummary": "Resumen automático (IA)",
+    "summarize": "Resumir con IA",
+    "summarizing": "Resumiendo…",
+    "summarizePremium": "Resumir con IA (Premium)"
   },
   "reviews": {
     "title": "Reseñas",
@@ -1478,7 +1536,9 @@
       "dashboard.premium_themes": "Temas premium para tus dashboards",
       "profile.supporter_badge": "Insignia de apoyo en tu perfil",
       "stats.advanced": "Estadísticas avanzadas: gasto y valor de tu colección",
-      "early_access": "Acceso anticipado a hobbies y funciones nuevas"
+      "early_access": "Acceso anticipado a hobbies y funciones nuevas",
+      "ai.assist": "Ayudas de IA: rellenar fichas y resumir noticias",
+      "ai.daily_requests": "Peticiones de IA al día: {{value}}"
     },
     "current": "Ya eres Premium. ¡Gracias por tu apoyo!",
     "manage": "Gestionar suscripción",

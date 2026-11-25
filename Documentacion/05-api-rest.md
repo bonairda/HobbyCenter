@@ -359,6 +359,18 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET | `/releases/latest` · `/releases/{version}` | 🔓 | `{version, releasedOn, title, latest, changes: [{type, text}]}`; 404 si no existe o no está publicada |
 | GET · PUT · DELETE | `/admin/releases` · `/admin/releases/{version}` | 🛡️ `system.release.manage` | Todas (también borradores) con textos completos; crear o editar `{releasedOn, title, changes, published}` (versión `MAJOR.MINOR.PATCH`, `title.es` ≤ 120, 1-50 cambios con `text.es` ≤ 500); borrar |
 
+## IA, recomendaciones y duplicados (Fase 18) <a id="fase-18"></a>
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| GET | `/ai/status` | 🔓 | `{features: [...]}`: funciones de IA disponibles ahora (proveedor configurado, activadas y con presupuesto) |
+| POST | `/items/ai/suggest` `{hobby, type, title, description?}` | 🔒 `ai.assist` | `{attributes, description}`: valores propuestos y válidos para el schema del tipo. 403 sin Premium, 429 `ai-daily-limit`, 503 `ai-unavailable`, 502 `ai-failed`, 422 `ai-refused` |
+| POST | `/news/{id}/summary` | 🔒 `ai.assist` | `{points: [...]}` en el idioma de `Accept-Language`; guardado por idioma (las siguientes no gastan peticiones) |
+| GET | `/me/recommendations?hobby=&limit=` | 🔒 `recommendations` | «Te puede interesar»: `CollectionItemRef[]` (máx. 24) |
+| GET | `/admin/items/{id}/similar` | 🛡️ `content.item.moderate` o `content.item.write` | Hasta 5 items publicados del mismo tipo con título parecido |
+| GET · PUT | `/admin/ai` | 🛡️ `ai.manage` | Configuración (sin la clave: `hasApiKey`), proveedores admitidos y uso del mes por función con coste. PUT `{provider, baseUrl, model, apiKey, priceInputPerMtok, priceOutputPerMtok, monthlyBudgetUsd, features}` (`apiKey` null = mantener, "" = quitar; `baseUrl` obligatoria en `OPENAI_COMPATIBLE`) |
+| POST | `/admin/ai/test` | 🛡️ `ai.manage` | Petición mínima al proveedor; 422 `ai-not-configured`, 502 `ai-failed` |
+
 ## Fases posteriores (resumen; se detallan al iniciar cada fase)
 
 | Fase | Recursos |

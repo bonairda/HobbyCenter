@@ -190,7 +190,13 @@
     "unsupported-purpose": "That kind of file is not accepted here.",
     "author-unknown": "The author of this content is unknown.",
     "own-review": "You cannot vote your own review.",
-    "item-not-in-hobby": "The item must be published in the news hobby."
+    "item-not-in-hobby": "The item must be published in the news hobby.",
+    "ai-daily-limit": "You have used all of today's AI assistance. Come back tomorrow.",
+    "ai-failed": "The AI did not answer properly. Try again in a moment.",
+    "ai-not-configured": "The AI provider is not configured (provider, model and key).",
+    "ai-refused": "The AI declined to answer this request.",
+    "ai-unavailable": "AI assistance is not available right now.",
+    "invalid-code": "That code is not valid: it must have 8 to 14 digits (EAN, UPC or ISBN)."
   },
   "auth": {
     "fields": {
@@ -528,7 +534,9 @@
     "pending": {
       "title": "Item review",
       "lead": "{{count}} pending proposals, oldest first.",
-      "empty": "No pending proposals."
+      "empty": "No pending proposals.",
+      "similar": "Possible duplicates:",
+      "mergeHere": "Merge here"
     },
     "reports": {
       "title": "Reports",
@@ -766,6 +774,43 @@
       "addChange": "Add change",
       "count": "{{count}} changes",
       "deleteConfirm": "Delete version {{version}} and its notes?"
+    },
+    "ai": {
+      "title": "Artificial intelligence",
+      "lead": "Provider and model for AI assistance (Premium only). Switching AI means changing these settings.",
+      "provider": "Provider",
+      "providers": {
+        "ANTHROPIC": "Claude (Anthropic)",
+        "OPENAI_COMPATIBLE": "OpenAI-compatible"
+      },
+      "model": "Model",
+      "modelHint": "For example claude-haiku-5-5",
+      "baseUrl": "API URL",
+      "baseUrlAnthropic": "Optional: empty uses the Anthropic API",
+      "baseUrlOpenAi": "Required, for example https://api.openai.com/v1",
+      "apiKey": "API key",
+      "apiKeySaved": "A key is saved (encrypted). Type another one to change it.",
+      "apiKeyMissing": "No key: AI assistance is not available.",
+      "removeKey": "Remove the key",
+      "priceInput": "Input price ($ / million tokens)",
+      "priceOutput": "Output price ($ / million tokens)",
+      "budget": "Monthly budget ($)",
+      "budgetHint": "When reached, AI assistance turns off until next month. Empty = no cap.",
+      "features": "Features",
+      "featuresHint": "Who can use them is set in the plans (ai.assist entitlement, Premium only).",
+      "feature": {
+        "AUTOCOMPLETE": "Fill in items when proposing",
+        "NEWS_SUMMARY": "Summarize news"
+      },
+      "test": "Test connection",
+      "testOk": "Connection OK: the provider answers.",
+      "usage": "This month's usage",
+      "monthCost": "Estimated cost: {{cost}} $ of {{budget}} $",
+      "featureCol": "Feature",
+      "requests": "Requests",
+      "tokens": "Tokens",
+      "cost": "Cost",
+      "noUsage": "Not used yet this month."
     }
   },
   "profile": {
@@ -833,7 +878,9 @@
     "modules": "Modules",
     "openCatalog": "Open catalog",
     "follow": "Follow",
-    "following": "Following"
+    "following": "Following",
+    "recommendations": "You might like",
+    "recommendationsLead": "Items owned by collectors with tastes similar to yours."
   },
   "attributeTypes": {
     "STRING": "Short text",
@@ -927,7 +974,14 @@
     "create": "Create and publish",
     "submit": "Submit for review",
     "submitted": "Proposal sent to the moderation team.",
-    "localizedDescription": "Translated description (optional)"
+    "localizedDescription": "Translated description (optional)",
+    "similar": "There are similar items in the catalog already; check it is not one of these:",
+    "ai": {
+      "fill": "Fill in with AI",
+      "hint": "From the title and description. Review the data before sending.",
+      "premium": "Fill in with AI (Premium)",
+      "review": "The AI filled in {{count}} fields. Review them before sending: it can be wrong."
+    }
   },
   "relations": {
     "OUTGOING": {
@@ -1391,7 +1445,11 @@
     "link": "Link to an item",
     "unlink": "Remove link",
     "language": "Language",
-    "allLanguages": "All"
+    "allLanguages": "All",
+    "aiSummary": "Automatic summary (AI)",
+    "summarize": "Summarize with AI",
+    "summarizing": "Summarizing…",
+    "summarizePremium": "Summarize with AI (Premium)"
   },
   "reviews": {
     "title": "Reviews",
@@ -1478,7 +1536,9 @@
       "dashboard.premium_themes": "Premium themes for your dashboards",
       "profile.supporter_badge": "Supporter badge on your profile",
       "stats.advanced": "Advanced stats: spending and collection value",
-      "early_access": "Early access to new hobbies and features"
+      "early_access": "Early access to new hobbies and features",
+      "ai.assist": "AI assistance: fill in items and summarize news",
+      "ai.daily_requests": "AI requests per day: {{value}}"
     },
     "current": "You are Premium. Thanks for your support!",
     "manage": "Manage subscription",

@@ -13,6 +13,26 @@ Plantilla:
 
 ---
 
+## Fase 18 · IA — 2026-11-25
+
+Rama `fase-18-ia`. Versión **0.18.0**. Las ayudas de IA son solo para Premium (decisión de la persona responsable).
+
+**Hecho:**
+- **Módulo `ai`** ([ADR-061](08-registro-decisiones.md#adr-061)): `AiAssistant`, proveedores `ANTHROPIC` (SDK oficial `anthropic-java` 3.3.0, Claude Haiku 5.5 por defecto) y `OPENAI_COMPATIBLE`; configuración, prueba de conexión y uso del mes en `/admin/ai`; permiso `ai.assist` y límite `ai.daily_requests` (100) solo en Premium; presupuesto mensual; registro de uso (`ai_settings`, `ai_usage`, V39). El cifrado de secretos pasa a `shared.crypto.SecretCipher` (lo usan Integration y AI).
+- **Rellenar con IA** al proponer un item ([ADR-062](08-registro-decisiones.md#adr-062)): `POST /items/ai/suggest`, validación de cada valor, solo campos vacíos.
+- **Resumir con IA** cada noticia ([ADR-063](08-registro-decisiones.md#adr-063)): `POST /news/{id}/summary`, guardado por idioma.
+- **Te puede interesar** y **posibles duplicados** sin IA ([ADR-064](08-registro-decisiones.md#adr-064)): `GET /me/recommendations` (portada del hobby), aviso al escribir el título de una propuesta y duplicados en la revisión con «Fusionar aquí».
+- Premium muestra las nuevas ventajas; menú ADMIN «Inteligencia artificial»; novedades 0.18.0.
+- Tests: `AiAssistTests` (proveedor falso de Claude y compatible con OpenAI: solo Premium, validación de valores, cambio de proveedor por configuración, límite diario, presupuesto, resúmenes guardados por idioma), `RecommendationTests` (umbral de dos usuarios, duplicados); E2E de novedades independiente de la versión.
+
+**Cambios de diseño decididos:** ADR-061 a ADR-064.
+
+**Desviaciones respecto al plan:** de los cuatro candidatos, recomendaciones y duplicados se hacen sin modelos de lenguaje (mejor resultado, sin coste por petición y sin enviar datos personales).
+
+**Deuda / pendiente para siguientes fases:** solo de la persona responsable: clave de Anthropic en `/admin/ai` y mención del proveedor en la política de privacidad.
+
+---
+
 ## Fase 17 · OCR — 2026-11-24
 
 Rama `fase-17-ocr` (sale de `main` con la Fase 16 fusionada, PR #18). Versión **0.17.0**.

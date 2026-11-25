@@ -31,8 +31,35 @@ class ItemScanController {
 
 	private final ItemScanService service;
 
-	ItemScanController(ItemScanService service) {
+	private final ItemAiService ai;
+
+	ItemScanController(ItemScanService service, ItemAiService ai) {
 		this.service = service;
+		this.ai = ai;
+	}
+
+	record ItemSuggestionRequest(@NotBlank String hobby, @NotBlank String type, @NotBlank @Size(max = 200) String title,
+			@Size(max = 4000) String description) {
+	}
+
+	/** @param attributes valores propuestos y válidos para el schema; @param description descripción breve */
+	record ItemAiSuggestionView(@Schema(requiredMode = REQUIRED) java.util.Map<String, Object> attributes,
+			String description) {
+	}
+
+	/** Autocompletar la ficha al proponer un item (IA, solo Premium: {@code ai.assist}; ADR-062). */
+	@PostMapping("/items/ai/suggest")
+	ItemAiSuggestionView suggestItemAttributes(@Valid @RequestBody ItemSuggestionRequest r) {
+		ItemAiService.Suggestion s = ai.suggest(com.hobbycenter.shared.security.CurrentUser.id(), r.hobby(), r.type(),
+				r.title(), r.description());
+		return new ItemAiSuggestionView(s.attributes(), s.description());
+	}
+
+	/** Posibles duplicados de un item (mismo tipo, título parecido), para la revisión de propuestas. */
+	@GetMapping("/admin/items/{id}/similar")
+	@PreAuthorize("hasAuthority('content.item.moderate') or hasAuthority('content.item.write')")
+	List<ItemCardView> listSimilarItems(@PathVariable UUID id) {
+		return service.similar(id);
 	}
 
 	record ScanTextRequest(@NotBlank String hobby, @NotBlank @Size(max = 2000) String text) {

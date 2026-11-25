@@ -321,6 +321,14 @@ Implementado en `V10__gaming_integration.sql` (Fase 7). Hobby, tipo destino e it
 
 > V38 también crea el permiso `system.release.manage` (ADMIN y SUPER_ADMIN), el menú HOBBY «Escanear» (`/h/:hobby/scan`, módulo `COLLECTION`), MAIN «Novedades» (`/changelog`) y ADMIN «Novedades» (`/admin/releases`), y siembra las versiones 0.1.0 a 0.17.0 y 0.15.1.
 
+## Fase 18: IA (V39) <a id="fase-18"></a>
+
+**ai_settings** (AI) — una fila (`id` = 1): `provider` (`ANTHROPIC`, `OPENAI_COMPATIBLE`), `base_url`, `model`, `api_key bytea` (cifrada), `price_input_per_mtok`, `price_output_per_mtok` (dólares por millón de tokens), `monthly_budget_usd` (null = sin tope), `features jsonb` (funciones activas: `AUTOCOMPLETE`, `NEWS_SUMMARY`), `updated_at`, `updated_by`. Semilla: Claude `claude-haiku-5-5`, 0,10/0,50, 20 $, sin clave ([ADR-061](08-registro-decisiones.md#adr-061)).
+
+**ai_usage** (AI) — `id`, `user_id` (null tras anonimizar), `feature`, `input_tokens`, `output_tokens`, `cost_usd numeric(12,6)`, `created_at`. Índices por (`user_id`, `created_at`) y por `created_at`.
+
+> V39 también añade `news.ai_summary_i18n jsonb` (`{"es": [puntos], "en": [...]}`), las features `ai.assist` (BOOLEAN, solo PREMIUM), `ai.daily_requests` (LIMIT, PREMIUM = 100) y `recommendations` (BOOLEAN, FREE y PREMIUM), el permiso `ai.manage`, el menú ADMIN «Inteligencia artificial» (`/admin/ai`) y las novedades 0.18.0.
+
 ## Resumen de cambios frente a la lista de v3
 
 | v3 | Ahora |

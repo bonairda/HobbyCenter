@@ -13,6 +13,8 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import {
+  autocompleteItems,
+  suggestItemAttributes,
   createPublishedItem,
   getActiveHobby,
   getItem,
@@ -29,9 +31,16 @@ import { HobbyDetailView } from '../../api/models/hobby-detail-view';
 import { ItemDetailView } from '../../api/models/item-detail-view';
 import { TagView } from '../../api/models/tag-view';
 import { AuthService } from '../../core/auth/auth.service';
+import { AiStatus } from '../../core/ai/ai-status';
+import { ItemSuggestionView } from '../../api/models/item-suggestion-view';
 import { LanguageService } from '../../core/i18n/language.service';
 import { problemKey } from '../../core/errors/problem';
-import { AttributeForm, AttributeType, AttributeValues, FormAttribute } from '../../shared/attribute-form';
+import {
+  AttributeForm,
+  AttributeType,
+  AttributeValues,
+  FormAttribute,
+} from '../../shared/attribute-form';
 import { I18nInput, I18nText } from '../../shared/i18n-input';
 
 interface Image {
@@ -70,7 +79,11 @@ interface Image {
           @if (!id()) {
             <mat-form-field>
               <mat-label>{{ t('itemForm.type') }}</mat-label>
-              <mat-select [value]="typeCode()" (selectionChange)="selectType($event.value)" required>
+              <mat-select
+                [value]="typeCode()"
+                (selectionChange)="selectType($event.value)"
+                required
+              >
                 @for (ct of d.contentTypes; track ct.code) {
                   <mat-option [value]="ct.code">{{ ct.name }}</mat-option>
                 }
@@ -81,26 +94,102 @@ interface Image {
           @if (typeCode()) {
             <mat-form-field>
               <mat-label>{{ t('itemForm.title') }}</mat-label>
-              <input matInput required maxlength="300" [value]="title()" (input)="title.set($any($event.target).value)" />
+              <input
+                matInput
+                required
+                maxlength="300"
+                [value]="title()"
+                (input)="title.set($any($event.target).value)"
+              />
               <mat-hint>{{ t('itemForm.titleHint') }}</mat-hint>
             </mat-form-field>
-            <hc-i18n-input [label]="t('itemForm.localizedTitle')" [required]="false" [(value)]="titleI18n" />
+            @if (!id()) {
+              @if (similar().length) {
+                <div class="similar" role="status">
+                  <mat-icon>content_copy</mat-icon>
+                  <div>
+                    <strong>{{ t('itemForm.similar') }}</strong>
+                    <ul>
+                      @for (s of similar(); track s.id) {
+                        <li>
+                          <a [routerLink]="['/h', hobby(), 'items', s.id]" target="_blank">{{
+                            s.title
+                          }}</a>
+                        </li>
+                      }
+                    </ul>
+                  </div>
+                </div>
+              }
+              @if (ai.available('AUTOCOMPLETE')) {
+                <div class="ai">
+                  @if (ai.allowed()) {
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      (click)="fillWithAi()"
+                      [disabled]="!title().trim() || aiBusy()"
+                    >
+                      <mat-icon>auto_awesome</mat-icon>{{ t('itemForm.ai.fill') }}
+                    </button>
+                    <small>{{ t('itemForm.ai.hint') }}</small>
+                  } @else {
+                    <a mat-button routerLink="/upgrade" [queryParams]="{ feature: 'ai.assist' }">
+                      <mat-icon>auto_awesome</mat-icon>{{ t('itemForm.ai.premium') }}
+                    </a>
+                  }
+                </div>
+                @if (aiBusy()) {
+                  <mat-progress-bar mode="indeterminate" />
+                }
+                @if (aiFilled() !== null) {
+                  <p class="notice ai-notice">
+                    {{ t('itemForm.ai.review', { count: aiFilled() }) }}
+                  </p>
+                }
+              }
+            }
+            <hc-i18n-input
+              [label]="t('itemForm.localizedTitle')"
+              [required]="false"
+              [(value)]="titleI18n"
+            />
 
             <mat-form-field>
               <mat-label>{{ t('itemForm.description') }}</mat-label>
-              <textarea matInput rows="4" maxlength="10000" [value]="description()" (input)="description.set($any($event.target).value)"></textarea>
+              <textarea
+                matInput
+                rows="4"
+                maxlength="10000"
+                [value]="description()"
+                (input)="description.set($any($event.target).value)"
+              ></textarea>
             </mat-form-field>
-            <hc-i18n-input [label]="t('itemForm.localizedDescription')" [required]="false" [multiline]="true" [(value)]="descriptionI18n" />
+            <hc-i18n-input
+              [label]="t('itemForm.localizedDescription')"
+              [required]="false"
+              [multiline]="true"
+              [(value)]="descriptionI18n"
+            />
 
             <mat-form-field>
               <mat-label>{{ t('itemForm.releaseDate') }}</mat-label>
-              <input matInput type="date" [value]="releaseDate()" (input)="releaseDate.set($any($event.target).value)" />
+              <input
+                matInput
+                type="date"
+                [value]="releaseDate()"
+                (input)="releaseDate.set($any($event.target).value)"
+              />
             </mat-form-field>
 
             @if (categories().length) {
               <mat-form-field>
                 <mat-label>{{ t('itemForm.categories') }}</mat-label>
-                <mat-select multiple [value]="categoryIds()" (selectionChange)="categoryIds.set($event.value)">
+                <mat-select
+                  multiple
+                  [value]="categoryIds()"
+                  (selectionChange)="categoryIds.set($event.value)"
+                >
                   @for (c of categories(); track c.id) {
                     <mat-option [value]="c.id">{{ c.parentId ? '— ' : '' }}{{ c.name }}</mat-option>
                   }
@@ -110,7 +199,11 @@ interface Image {
             @if (tags().length) {
               <mat-form-field>
                 <mat-label>{{ t('itemForm.tags') }}</mat-label>
-                <mat-select multiple [value]="tagSlugs()" (selectionChange)="tagSlugs.set($event.value)">
+                <mat-select
+                  multiple
+                  [value]="tagSlugs()"
+                  (selectionChange)="tagSlugs.set($event.value)"
+                >
                   @for (tag of tags(); track tag.slug) {
                     <mat-option [value]="tag.slug">{{ tag.name || tag.slug }}</mat-option>
                   }
@@ -123,28 +216,52 @@ interface Image {
               <div class="cover">
                 @if (cover(); as c) {
                   <img [src]="c.url" alt="" />
-                  <button mat-icon-button type="button" class="remove" (click)="cover.set(null)" [attr.aria-label]="t('common.delete')">
+                  <button
+                    mat-icon-button
+                    type="button"
+                    class="remove"
+                    (click)="cover.set(null)"
+                    [attr.aria-label]="t('common.delete')"
+                  >
                     <mat-icon>close</mat-icon>
                   </button>
                 } @else {
                   <label class="upload">
                     <mat-icon>add_photo_alternate</mat-icon>
                     <span>{{ t('itemForm.cover') }}</span>
-                    <input type="file" hcNativePhoto accept="image/jpeg,image/png,image/gif,image/webp" (change)="upload($event, true)" hidden />
+                    <input
+                      type="file"
+                      hcNativePhoto
+                      accept="image/jpeg,image/png,image/gif,image/webp"
+                      (change)="upload($event, true)"
+                      hidden
+                    />
                   </label>
                 }
               </div>
               @for (img of gallery(); track img.fileId) {
                 <div class="thumb">
                   <img [src]="img.url" alt="" />
-                  <button mat-icon-button type="button" class="remove" (click)="removeImage(img.fileId)" [attr.aria-label]="t('common.delete')">
+                  <button
+                    mat-icon-button
+                    type="button"
+                    class="remove"
+                    (click)="removeImage(img.fileId)"
+                    [attr.aria-label]="t('common.delete')"
+                  >
                     <mat-icon>close</mat-icon>
                   </button>
                 </div>
               }
               <label class="upload thumb">
                 <mat-icon>add</mat-icon>
-                <input type="file" hcNativePhoto accept="image/jpeg,image/png,image/gif,image/webp" (change)="upload($event, false)" hidden />
+                <input
+                  type="file"
+                  hcNativePhoto
+                  accept="image/jpeg,image/png,image/gif,image/webp"
+                  (change)="upload($event, false)"
+                  hidden
+                />
               </label>
             </div>
             @if (uploading()) {
@@ -154,7 +271,11 @@ interface Image {
 
             @if (formAttributes().length) {
               <h2>{{ t('item.attributes') }}</h2>
-              <hc-attribute-form [attributes]="formAttributes()" [errors]="attributeErrors()" [(values)]="attributes" />
+              <hc-attribute-form
+                [attributes]="formAttributes()"
+                [errors]="attributeErrors()"
+                [(values)]="attributes"
+              />
             }
 
             @if (!id() && canWrite()) {
@@ -167,10 +288,24 @@ interface Image {
               <p class="notice error">{{ t(error()!) }}</p>
             }
             <div class="buttons">
-              <button mat-flat-button type="submit" [disabled]="saving() || uploading() || !title().trim()">
-                {{ id() ? t('common.save') : canWrite() && publishNow() ? t('itemForm.create') : t('itemForm.submit') }}
+              <button
+                mat-flat-button
+                type="submit"
+                [disabled]="saving() || uploading() || !title().trim()"
+              >
+                {{
+                  id()
+                    ? t('common.save')
+                    : canWrite() && publishNow()
+                      ? t('itemForm.create')
+                      : t('itemForm.submit')
+                }}
               </button>
-              <a mat-button [routerLink]="id() ? ['/h', hobby(), 'items', id()] : ['/h', hobby(), 'catalog']">{{ t('common.cancel') }}</a>
+              <a
+                mat-button
+                [routerLink]="id() ? ['/h', hobby(), 'items', id()] : ['/h', hobby(), 'catalog']"
+                >{{ t('common.cancel') }}</a
+              >
             </div>
           }
         </form>
@@ -178,6 +313,33 @@ interface Image {
     </ng-container>
   `,
   styles: `
+    .similar {
+      display: flex;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: var(--mat-sys-tertiary-container);
+      color: var(--mat-sys-on-tertiary-container);
+      ul {
+        margin: 4px 0 0;
+        padding-left: 18px;
+      }
+      a {
+        color: inherit;
+      }
+    }
+    .ai {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 12px;
+      small {
+        color: var(--mat-sys-on-surface-variant);
+      }
+    }
+    .ai-notice {
+      color: var(--mat-sys-on-surface-variant);
+    }
     .lead {
       color: var(--mat-sys-on-surface-variant);
       margin: -8px 0 16px;
@@ -297,6 +459,13 @@ export class ItemForm {
   protected readonly attributes = signal<AttributeValues>({});
   protected readonly attributeErrors = signal<{ [key: string]: string }>({});
   protected readonly publishNow = signal(true);
+  protected readonly ai = inject(AiStatus);
+  /** Items publicados con un título parecido (posibles duplicados al proponer). */
+  protected readonly similar = signal<ItemSuggestionView[]>([]);
+  protected readonly aiBusy = signal(false);
+  /** Campos rellenados con IA en la última sugerencia (null = no se ha usado). */
+  protected readonly aiFilled = signal<number | null>(null);
+  private similarTimer: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly saving = signal(false);
   protected readonly uploading = signal(false);
@@ -304,6 +473,25 @@ export class ItemForm {
   private version: number | null = null;
 
   constructor() {
+    // Posibles duplicados mientras se escribe el título de una propuesta
+    effect(() => {
+      const q = this.title().trim();
+      const hobby = this.hobby();
+      untracked(() => {
+        if (this.id()) return;
+        if (this.similarTimer) clearTimeout(this.similarTimer);
+        if (q.length < 3) {
+          this.similar.set([]);
+          return;
+        }
+        this.similarTimer = setTimeout(() => {
+          this.api
+            .invoke(autocompleteItems, { q, hobby, limit: 5 })
+            .then((list) => this.similar.set(list))
+            .catch(() => this.similar.set([]));
+        }, 400);
+      });
+    });
     effect(() => {
       const slug = this.hobby();
       const id = this.id();
@@ -325,7 +513,8 @@ export class ItemForm {
       if (id) {
         this.fill(await this.api.invoke(getItem, { id }));
       } else {
-        const preselected = this.type() ?? (detail.contentTypes.length === 1 ? detail.contentTypes[0].code : null);
+        const preselected =
+          this.type() ?? (detail.contentTypes.length === 1 ? detail.contentTypes[0].code : null);
         if (preselected) this.selectType(preselected);
       }
     } catch (e) {
@@ -342,7 +531,9 @@ export class ItemForm {
     this.releaseDate.set(item.releaseDate ?? '');
     this.categoryIds.set(item.categories.map((c) => c.id));
     this.tagSlugs.set(item.tags.map((t) => t.slug));
-    this.cover.set(item.coverFileId && item.coverUrl ? { fileId: item.coverFileId, url: item.coverUrl } : null);
+    this.cover.set(
+      item.coverFileId && item.coverUrl ? { fileId: item.coverFileId, url: item.coverUrl } : null,
+    );
     this.gallery.set(item.images.map((i) => ({ fileId: i.fileId, url: i.url })));
     this.attributes.set({ ...item.attributes });
     this.selectType(item.contentType);
@@ -357,7 +548,9 @@ export class ItemForm {
         this.schema.set(s.attributes);
         // Al cambiar de tipo solo se conservan los atributos que existen en el nuevo schema
         const keys = new Set(s.attributes.map((a) => a.key));
-        this.attributes.update((v) => Object.fromEntries(Object.entries(v).filter(([k]) => keys.has(k))));
+        this.attributes.update((v) =>
+          Object.fromEntries(Object.entries(v).filter(([k]) => keys.has(k))),
+        );
       })
       .catch((e) => this.error.set(problemKey(e)));
   }
@@ -375,7 +568,9 @@ export class ItemForm {
         if (asCover) this.cover.set(image);
         else this.gallery.update((g) => [...g, image]);
       })
-      .catch((e) => this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }))
+      .catch((e) =>
+        this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }),
+      )
       .finally(() => this.uploading.set(false));
   }
 
@@ -412,9 +607,14 @@ export class ItemForm {
         });
       } else {
         const body = { ...fields, hobby: this.hobby(), type };
-        item = await this.api.invoke(this.canWrite() && this.publishNow() ? createPublishedItem : proposeItem, { body });
+        item = await this.api.invoke(
+          this.canWrite() && this.publishNow() ? createPublishedItem : proposeItem,
+          { body },
+        );
         if (item.status === 'PENDING_REVIEW') {
-          this.snack.open(this.transloco.translate('itemForm.submitted'), undefined, { duration: 5000 });
+          this.snack.open(this.transloco.translate('itemForm.submitted'), undefined, {
+            duration: 5000,
+          });
         }
       }
       this.router.navigate(['/h', item.hobby, 'items', item.id]);
@@ -422,6 +622,50 @@ export class ItemForm {
       this.handleError(e);
     } finally {
       this.saving.set(false);
+    }
+  }
+
+  /**
+   * Rellena con IA (Premium, ADR-062) los atributos y la descripción vacíos a partir del título
+   * y la descripción; lo que ya escribió el usuario no se cambia.
+   */
+  protected async fillWithAi(): Promise<void> {
+    const type = this.typeCode();
+    if (!type || !this.title().trim()) return;
+    this.aiBusy.set(true);
+    try {
+      const s = await this.api.invoke(suggestItemAttributes, {
+        body: {
+          hobby: this.hobby(),
+          type,
+          title: this.title().trim(),
+          description: this.description().trim() || undefined,
+        },
+      });
+      let filled = 0;
+      const current = { ...this.attributes() } as Record<string, unknown>;
+      for (const [key, value] of Object.entries(s.attributes)) {
+        const existing = current[key];
+        const empty =
+          existing === undefined ||
+          existing === null ||
+          existing === '' ||
+          (Array.isArray(existing) && existing.length === 0);
+        if (empty) {
+          current[key] = value;
+          filled++;
+        }
+      }
+      this.attributes.set(current as AttributeValues);
+      if (s.description && !this.description().trim()) {
+        this.description.set(s.description);
+        filled++;
+      }
+      this.aiFilled.set(filled);
+    } catch (e) {
+      this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 });
+    } finally {
+      this.aiBusy.set(false);
     }
   }
 
