@@ -1,10 +1,15 @@
-import { Component, inject, input, output } from '@angular/core';
+import { Component, inject, input, output, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { Api } from '../api/api';
+import { summarizeNews } from '../api/functions';
 import { NewsView } from '../api/models/news-view';
+import { AiStatus } from '../core/ai/ai-status';
+import { problemKey } from '../core/errors/problem';
 import { LanguageService } from '../core/i18n/language.service';
 
 /**
@@ -18,16 +23,33 @@ import { LanguageService } from '../core/i18n/language.service';
     <ng-container *transloco="let t">
       <article class="news" [class.compact]="compact()">
         @if (news().imageUrl && !compact()) {
-          <a class="thumb" [href]="news().url" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true">
-            <img [src]="news().imageUrl" alt="" loading="lazy" referrerpolicy="no-referrer" (error)="hideImage($event)" />
+          <a
+            class="thumb"
+            [href]="news().url"
+            target="_blank"
+            rel="noopener noreferrer"
+            tabindex="-1"
+            aria-hidden="true"
+          >
+            <img
+              [src]="news().imageUrl"
+              alt=""
+              loading="lazy"
+              referrerpolicy="no-referrer"
+              (error)="hideImage($event)"
+            />
           </a>
         }
         <div class="body">
           <a class="title" [href]="news().url" target="_blank" rel="noopener noreferrer">
-            {{ news().title }}<mat-icon inline class="ext" [attr.aria-label]="t('news.external')">open_in_new</mat-icon>
+            {{ news().title
+            }}<mat-icon inline class="ext" [attr.aria-label]="t('news.external')"
+              >open_in_new</mat-icon
+            >
           </a>
           <p class="meta">
-            {{ news().source }} · {{ news().publishedAt | date: 'mediumDate' : undefined : language.current() }}
+            {{ news().source }} ·
+            {{ news().publishedAt | date: 'mediumDate' : undefined : language.current() }}
             @if (news().language !== language.current()) {
               · <span class="lang">{{ news().language.toUpperCase() }}</span>
             }
@@ -35,24 +57,66 @@ import { LanguageService } from '../core/i18n/language.service';
           @if (news().summary && !compact()) {
             <p class="summary">{{ news().summary }}</p>
           }
+          @if (!compact() && ai.available('NEWS_SUMMARY')) {
+            @if (points(); as list) {
+              <div class="ai-summary">
+                <p class="ai-label">
+                  <mat-icon inline>auto_awesome</mat-icon>{{ t('news.aiSummary') }}
+                </p>
+                <ul>
+                  @for (p of list; track $index) {
+                    <li>{{ p }}</li>
+                  }
+                </ul>
+              </div>
+            } @else if (ai.allowed()) {
+              <button mat-button class="summarize" (click)="summarize()" [disabled]="summarizing()">
+                <mat-icon>auto_awesome</mat-icon
+                >{{ summarizing() ? t('news.summarizing') : t('news.summarize') }}
+              </button>
+            } @else {
+              <a
+                mat-button
+                class="summarize"
+                routerLink="/upgrade"
+                [queryParams]="{ feature: 'ai.assist' }"
+              >
+                <mat-icon>auto_awesome</mat-icon>{{ t('news.summarizePremium') }}
+              </a>
+            }
+          }
           @if ((news().items.length || canHide()) && !compact()) {
             <p class="items">
               @for (i of news().items; track i.id) {
-                <a class="chip" [routerLink]="['/h', i.hobby, 'items', i.id]"><mat-icon inline>sell</mat-icon>{{ i.title }}</a>
+                <a class="chip" [routerLink]="['/h', i.hobby, 'items', i.id]"
+                  ><mat-icon inline>sell</mat-icon>{{ i.title }}</a
+                >
                 @if (canHide()) {
-                  <button mat-icon-button class="unlink" (click)="unlink.emit({ news: news(), itemId: i.id })" [attr.aria-label]="t('news.unlink')">
+                  <button
+                    mat-icon-button
+                    class="unlink"
+                    (click)="unlink.emit({ news: news(), itemId: i.id })"
+                    [attr.aria-label]="t('news.unlink')"
+                  >
                     <mat-icon>close</mat-icon>
                   </button>
                 }
               }
               @if (canHide()) {
-                <button mat-button class="link" (click)="link.emit(news())"><mat-icon>add_link</mat-icon>{{ t('news.link') }}</button>
+                <button mat-button class="link" (click)="link.emit(news())">
+                  <mat-icon>add_link</mat-icon>{{ t('news.link') }}
+                </button>
               }
             </p>
           }
         </div>
         @if (canHide()) {
-          <button mat-icon-button class="hide" (click)="hide.emit(news())" [attr.aria-label]="t('news.hide')">
+          <button
+            mat-icon-button
+            class="hide"
+            (click)="hide.emit(news())"
+            [attr.aria-label]="t('news.hide')"
+          >
             <mat-icon>visibility_off</mat-icon>
           </button>
         }
@@ -60,6 +124,27 @@ import { LanguageService } from '../core/i18n/language.service';
     </ng-container>
   `,
   styles: `
+    .ai-summary {
+      margin: 8px 0;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: var(--mat-sys-surface-container);
+      ul {
+        margin: 4px 0 0;
+        padding-left: 20px;
+      }
+    }
+    .ai-label {
+      margin: 0;
+      font: var(--mat-sys-label-medium);
+      color: var(--mat-sys-on-surface-variant);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .summarize {
+      margin: 4px 0;
+    }
     .news {
       display: flex;
       gap: 16px;
@@ -148,6 +233,25 @@ import { LanguageService } from '../core/i18n/language.service';
 })
 export class NewsCard {
   protected readonly language = inject(LanguageService);
+  protected readonly ai = inject(AiStatus);
+  private readonly api = inject(Api);
+  private readonly snack = inject(MatSnackBar);
+  private readonly i18n = inject(TranslocoService);
+  /** Resumen con IA (Premium, ADR-063), en el idioma del usuario. */
+  protected readonly points = signal<string[] | null>(null);
+  protected readonly summarizing = signal(false);
+
+  protected async summarize(): Promise<void> {
+    this.summarizing.set(true);
+    try {
+      const r = await this.api.invoke(summarizeNews, { id: this.news().id });
+      this.points.set(r.points);
+    } catch (e) {
+      this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 5000 });
+    } finally {
+      this.summarizing.set(false);
+    }
+  }
   readonly news = input.required<NewsView>();
   /** Solo título, fuente y fecha (ficha de item). */
   readonly compact = input(false);

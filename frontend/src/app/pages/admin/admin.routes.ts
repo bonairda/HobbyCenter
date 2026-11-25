@@ -64,6 +64,11 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('./admin-news-sources').then((m) => m.AdminNewsSources),
       },
       {
+        path: 'ai',
+        canActivate: [permissionGuard('ai.manage')],
+        loadComponent: () => import('./admin-ai').then((m) => m.AdminAi),
+      },
+      {
         path: 'releases',
         canActivate: [permissionGuard('system.release.manage')],
         loadComponent: () => import('./admin-releases').then((m) => m.AdminReleases),

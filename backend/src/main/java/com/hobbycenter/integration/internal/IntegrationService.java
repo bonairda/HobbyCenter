@@ -1,5 +1,7 @@
 package com.hobbycenter.integration.internal;
 
+import com.hobbycenter.shared.crypto.SecretCipher;
+
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -59,7 +61,7 @@ class IntegrationService {
 
 	private final Map<String, CatalogConnector> connectors;
 
-	private final CredentialCipher cipher;
+	private final SecretCipher cipher;
 
 	private final ImportEngine engine;
 
@@ -79,7 +81,7 @@ class IntegrationService {
 
 
 	IntegrationService(IntegrationRepository integrations, IntegrationJobRepository jobs,
-			ExternalReferenceRepository refs, List<CatalogConnector> connectors, CredentialCipher cipher,
+			ExternalReferenceRepository refs, List<CatalogConnector> connectors, SecretCipher cipher,
 			ImportEngine engine, JobRunner runner, HobbyCatalog catalog, EntitlementService entitlements,
 			IntegrationProperties props, JsonMapper json, Clock clock, RateLimiter limiter) {
 		this.limiter = limiter;

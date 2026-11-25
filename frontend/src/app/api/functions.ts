@@ -107,6 +107,8 @@ export type { GetUserWishlist$Params as GetUserWishlist$Params } from './fn/coll
 export { getUserWishlist as getUserWishlist } from './fn/collection-controller/get-user-wishlist';
 export type { GetUserCollection$Params as GetUserCollection$Params } from './fn/collection-controller/get-user-collection';
 export { getUserCollection as getUserCollection } from './fn/collection-controller/get-user-collection';
+export type { ListMyRecommendations$Params as ListMyRecommendations$Params } from './fn/collection-controller/list-my-recommendations';
+export { listMyRecommendations as listMyRecommendations } from './fn/collection-controller/list-my-recommendations';
 export type { ListMyItems$Params as ListMyItems$Params } from './fn/collection-controller/list-my-items';
 export { listMyItems as listMyItems } from './fn/collection-controller/list-my-items';
 export type { GetMyItemStats$Params as GetMyItemStats$Params } from './fn/collection-controller/get-my-item-stats';
@@ -357,6 +359,8 @@ export type { UpdateNewsSource$Params as UpdateNewsSource$Params } from './fn/ne
 export { updateNewsSource as updateNewsSource } from './fn/news-controller/update-news-source';
 export type { DeleteNewsSource$Params as DeleteNewsSource$Params } from './fn/news-controller/delete-news-source';
 export { deleteNewsSource as deleteNewsSource } from './fn/news-controller/delete-news-source';
+export type { SummarizeNews$Params as SummarizeNews$Params } from './fn/news-controller/summarize-news';
+export { summarizeNews as summarizeNews } from './fn/news-controller/summarize-news';
 export type { ListNewsSources$Params as ListNewsSources$Params } from './fn/news-controller/list-news-sources';
 export { listNewsSources as listNewsSources } from './fn/news-controller/list-news-sources';
 export type { CreateNewsSource$Params as CreateNewsSource$Params } from './fn/news-controller/create-news-source';
@@ -383,6 +387,14 @@ export type { SearchExternalCatalog$Params as SearchExternalCatalog$Params } fro
 export { searchExternalCatalog as searchExternalCatalog } from './fn/integrations-controller/search-external-catalog';
 export type { ListIntegrations$Params as ListIntegrations$Params } from './fn/integrations-controller/list-integrations';
 export { listIntegrations as listIntegrations } from './fn/integrations-controller/list-integrations';
+export type { GetAiSettings$Params as GetAiSettings$Params } from './fn/ai-controller/get-ai-settings';
+export { getAiSettings as getAiSettings } from './fn/ai-controller/get-ai-settings';
+export type { UpdateAiSettings$Params as UpdateAiSettings$Params } from './fn/ai-controller/update-ai-settings';
+export { updateAiSettings as updateAiSettings } from './fn/ai-controller/update-ai-settings';
+export type { TestAiProvider$Params as TestAiProvider$Params } from './fn/ai-controller/test-ai-provider';
+export { testAiProvider as testAiProvider } from './fn/ai-controller/test-ai-provider';
+export type { GetAiStatus$Params as GetAiStatus$Params } from './fn/ai-controller/get-ai-status';
+export { getAiStatus as getAiStatus } from './fn/ai-controller/get-ai-status';
 export type { UpdateAccountEmail$Params as UpdateAccountEmail$Params } from './fn/account-emails-controller/update-account-email';
 export { updateAccountEmail as updateAccountEmail } from './fn/account-emails-controller/update-account-email';
 export type { ListAccountEmails$Params as ListAccountEmails$Params } from './fn/account-emails-controller/list-account-emails';
@@ -499,8 +511,12 @@ export type { AddItemCode$Params as AddItemCode$Params } from './fn/item-scan-co
 export { addItemCode as addItemCode } from './fn/item-scan-controller/add-item-code';
 export type { FindItemsByText$Params as FindItemsByText$Params } from './fn/item-scan-controller/find-items-by-text';
 export { findItemsByText as findItemsByText } from './fn/item-scan-controller/find-items-by-text';
+export type { SuggestItemAttributes$Params as SuggestItemAttributes$Params } from './fn/item-scan-controller/suggest-item-attributes';
+export { suggestItemAttributes as suggestItemAttributes } from './fn/item-scan-controller/suggest-item-attributes';
 export type { FindItemsByCode$Params as FindItemsByCode$Params } from './fn/item-scan-controller/find-items-by-code';
 export { findItemsByCode as findItemsByCode } from './fn/item-scan-controller/find-items-by-code';
+export type { ListSimilarItems$Params as ListSimilarItems$Params } from './fn/item-scan-controller/list-similar-items';
+export { listSimilarItems as listSimilarItems } from './fn/item-scan-controller/list-similar-items';
 export type { RemoveItemCode$Params as RemoveItemCode$Params } from './fn/item-scan-controller/remove-item-code';
 export { removeItemCode as removeItemCode } from './fn/item-scan-controller/remove-item-code';
 export type { UploadFile$Params as UploadFile$Params } from './fn/files-controller/upload-file';

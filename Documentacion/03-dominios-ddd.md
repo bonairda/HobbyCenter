@@ -111,6 +111,7 @@ Catálogo universal de items.
 - **Implementado (Fase 4):** búsqueda FTS + trigram con filtros por atributos `filterable` ([ADR-034](08-registro-decisiones.md#adr-034)), moderación de propuestas y relaciones. Los atributos validan contra el schema **publicado actual** al crear, editar y publicar ([ADR-033](08-registro-decisiones.md#adr-033)).
 
 - **Escanear (Fase 17, [ADR-059](08-registro-decisiones.md#adr-059)):** candidatos de un hobby por código de barras (códigos aprendidos `item_codes` y atributos de texto, con equivalencias UPC/EAN e ISBN-10/13) o por texto reconocido (trigramas sobre el título); los códigos que confirman los usuarios se asocian al item (60 por hora) y los modera quien edita el catálogo.
+- **IA y duplicados (Fase 18):** autocompletar fichas con `AiAssistant` validando cada valor ([ADR-062](08-registro-decisiones.md#adr-062)); posibles duplicados por trigramas para la revisión ([ADR-064](08-registro-decisiones.md#adr-064)).
 ## Collection <a id="collection"></a>
 **Paquete:** `collection` · **Fase:** 5
 
@@ -123,6 +124,7 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 - **API pública:** `ListCatalog` (nombres de listas, para Moderation) y `CollectionInsights` (resumen, items por estado/wishlist/recientes, recuento por estado, hobbies seguidos y, desde la Fase 12, estadísticas por hobby, mes, año y puntuación, para los widgets de Dashboard y Engagement; en vista pública sin importes ni items privados; desde la Fase 15, `owned`: qué items tiene un usuario en colección y cuántas unidades, para Marketplace) y `CollectionTransfers` (Fase 15: restar o sumar unidades por un traspaso del mercado, con las reglas habituales de la colección).
 - **Implementado (Fase 5):** [ADR-036](08-registro-decisiones.md#adr-036) a [ADR-038](08-registro-decisiones.md#adr-038).
 
+- **Te puede interesar (Fase 18, [ADR-064](08-registro-decisiones.md#adr-064)):** recomendaciones sin IA a partir de colecciones parecidas (mínimo dos usuarios por item); permiso `recommendations`.
 ## Dashboard <a id="dashboard"></a>
 **Paquete:** `dashboard` · **Fase:** 6
 
@@ -175,6 +177,7 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 - **API pública:** `NewsCatalog` (últimas noticias de unos hobbies, para el widget de Dashboard).
 - **Depende de:** Configuration (`HobbyCatalog`: hobbies y módulo `NEWS`) y Content (`ItemCatalog`: items mencionados y sus títulos). Dashboard depende de él.
 
+- **Resúmenes con IA (Fase 18, [ADR-063](08-registro-decisiones.md#adr-063)):** solo Premium, en el idioma del usuario, guardados por idioma.
 ## Reviews, Statistics, Achievements <a id="engagement"></a>
 **Paquete:** `engagement` · **Fase:** 12
 
@@ -234,4 +237,6 @@ Resumen por módulo de lo que se añadió al cerrar la deuda pendiente (detalle 
 | `moderation` | Fase 5. Reportes de usuarios sobre items, perfiles, listas, actividades y comentarios (Fase 8), posts (Fase 10), reseñas (Fase 12) y anuncios del mercado (Fase 15), cola para moderación y registro en `moderation_actions`; al resolver puede borrar actividades, comentarios, posts y reseñas y retirar anuncios. Depende de Content, Identity, Configuration, Collection, Social, Community, Engagement y Marketplace (solo sus APIs públicas). |
 | `billing` | Fase 14. Suscripción Premium con Stripe ([ADR-052](08-registro-decisiones.md#adr-052)): Checkout (prueba de 14 días, Stripe Tax), Customer Portal y webhooks firmados e idempotentes que cambian el plan con `EntitlementService.changePlan`; copia del estado en `billing_customers` / `billing_subscriptions`; eventos `PremiumStarted`, `PremiumTrialEnding`, `PremiumPaymentFailed` y `PremiumEnded` (avisos de Notification); listado de suscripciones para administración. Depende de Entitlements e Identity. Connect para el Marketplace v2 ([ADR-011](08-registro-decisiones.md#adr-011)). |
 | `shared` | Tipos comunes (ids, paginación, errores, i18n). Sin lógica de negocio. |
+| `ai` | Fase 18. Ayudas de IA solo para Premium ([ADR-061](08-registro-decisiones.md#adr-061)): API `AiAssistant` (JSON que cumple un schema), proveedor intercambiable por configuración (`ANTHROPIC` con el SDK oficial, `OPENAI_COMPATIBLE`), permiso `ai.assist`, límite diario, presupuesto mensual y registro de uso. La usan Content (autocompletar fichas) y News (resúmenes). Depende de Entitlements e Identity (RGPD). |
+| `shared.crypto` | `SecretCipher`: cifrado AES-256-GCM de secretos guardados en BD (credenciales de integraciones, clave de la IA). |
 | `shared.mobile` | Fase 16. `/.well-known/assetlinks.json` para los App Links de Android (`MobileAppProperties`: paquete y huellas) ([ADR-058](08-registro-decisiones.md#adr-058)). |

@@ -29,4 +29,5 @@
 - App móvil (Capacitor, `frontend/android`, ADR-058): carga la web desplegada; lo nativo va en `core/native` (importado de forma diferida, nunca `@capacitor/*` en el bundle inicial). Sin SDK de Android en local: compila el job `android` del CI. `npm run mobile:sync` · `npm run mobile:icons`. Guía en `Documentacion/guias/04-movil.md`.
 - Versión: Fase N = `0.N.0` en `backend/pom.xml`; cada fase añade sus novedades (tabla `releases`, es/en, para usuarios) en su migración (ADR-060).
 - Escaneo/OCR (ADR-059): todo se lee en el dispositivo; Tesseract y su idioma se sirven desde `/ocr` (assets de `angular.json`), nunca desde un CDN.
+- IA (ADR-061): siempre a través de `ai.AiAssistant` (nunca un SDK desde otro módulo); el proveedor y el modelo son configuración (`/admin/ai`), no código; las ayudas exigen `ai.assist` (solo Premium). Valida siempre lo que devuelve la IA.
 - Menú: no se programa en el frontend; se añaden entradas en `menu_items` (migración de la fase), con `:hobby` para las de cada hobby.

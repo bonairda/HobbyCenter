@@ -1,6 +1,6 @@
 # Documentación de HobbyCenter
 
-**Estado:** versión 0.17.0 — Fase 17 · OCR (escanear para añadir y novedades por versión) en la rama `fase-17-ocr`. La app Android (Fase 16) está en `main`, pendiente de publicar ([guía móvil](guias/04-movil.md)). Staging sin montar (pasos de la [guía de despliegue](guias/03-despliegue.md)). Siguiente: Fase 18 · IA. Ver [estado actual](guias/estado-actual.md).
+**Estado:** versión 0.18.0 — Fase 18 · IA (ayudas de IA para Premium, recomendaciones y duplicados) en la rama `fase-18-ia`. La app Android (Fase 16) está en `main`, pendiente de publicar ([guía móvil](guias/04-movil.md)). Staging sin montar (pasos de la [guía de despliegue](guias/03-despliegue.md)). Siguiente: Fase 19 · Release pública v1.0. Ver [estado actual](guias/estado-actual.md).
 
 ## Guías
 

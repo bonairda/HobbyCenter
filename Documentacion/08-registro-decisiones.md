@@ -449,6 +449,32 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - Cada fase añade su versión en la migración de la fase y sube la versión del `pom.xml` (regla en la guía de desarrollo y en CLAUDE.md). V38 siembra el historial de 0.1.0 a 0.17.0 (más 0.15.1, la deuda técnica).
 **Consecuencias:** las novedades se escriben para usuarios (no son el registro técnico, que sigue siendo la bitácora).
 
+### ADR-061 · IA: Claude Haiku 5.5 por defecto, proveedor intercambiable sin código y solo para Premium <a id="adr-061"></a>
+**Contexto:** la Fase 18 añade ayudas de IA. Se quiere empezar con Claude Haiku (barato y suficiente para extraer y resumir), poder cambiar de IA sin tocar código y que las ayudas sean una ventaja de Premium.
+**Decisión:**
+- **Módulo `ai`** con la API `AiAssistant.completeJson(usuario, función, instrucciones, datos, JSON Schema)`: los demás módulos piden un objeto JSON que cumple un schema y no saben qué proveedor hay detrás.
+- **Proveedor configurable en `/admin/ai`** (tabla `ai_settings`): proveedor, URL, modelo, clave (cifrada con `INTEGRATION_ENCRYPTION_KEY`, nunca se devuelve), precios por millón de tokens, presupuesto mensual y funciones activas. Dos protocolos: `ANTHROPIC` (SDK oficial de Java, salida estructurada con `output_config.format` y esfuerzo `low`) y `OPENAI_COMPATIBLE` (`/chat/completions` con `response_format: json_schema`), que cubre OpenAI, Mistral, Gemini, OpenRouter, Ollama o un servidor propio. Por defecto: Claude, `claude-haiku-5-5`, 0,10 $ / 0,50 $ por millón, 20 $ al mes, sin clave (desactivado hasta introducirla).
+- **Solo Premium**: permiso del plan `ai.assist` (solo en PREMIUM) y límite `ai.daily_requests` (100 al día en PREMIUM); se cambian en `/admin/billing` sin código (ADR-006: nunca se comprueba el plan).
+- **Control de gasto**: cada petición queda en `ai_usage` con tokens y coste estimado; al llegar al presupuesto del mes las ayudas se apagan hasta el mes siguiente. `GET /ai/status` dice qué funciones están disponibles para mostrar u ocultar los botones.
+- **Seguridad**: el texto del usuario va marcado como datos en el mensaje y la salida está limitada por el schema; lo que devuelve la IA se valida antes de usarlo y el usuario siempre lo revisa. Las respuestas rechazadas por el proveedor dan 422 `ai-refused`; los fallos, 502 `ai-failed`.
+- **Datos personales**: la exportación RGPD incluye cuántas peticiones hizo el usuario; al anonimizar, su uso queda sin usuario (se conserva el gasto).
+**Consecuencias:** se envían al proveedor títulos, descripciones y noticias (no datos personales); la política de privacidad debe nombrar al proveedor antes de activarlo en producción. Cambiar de proveedor o de modelo no exige desplegar.
+
+### ADR-062 · IA: autocompletar la ficha al proponer un item <a id="adr-062"></a>
+**Decisión:** «Rellenar con IA» en el formulario de propuesta (Premium). Con el título y la descripción, la IA devuelve los atributos del schema del tipo (cada uno de su tipo o null, opciones cerradas como `enum`) y una descripción breve en el idioma del usuario. Content valida cada valor con `AttributeValidator` y descarta los que no cumplen; el formulario solo rellena los campos vacíos y avisa de que hay que revisarlos. Las referencias a otros items no se proponen.
+**Consecuencias:** la propuesta sigue pasando por revisión; la IA puede equivocarse (se pide null antes que inventar).
+
+### ADR-063 · IA: resumen de noticias en el idioma del usuario <a id="adr-063"></a>
+**Decisión:** «Resumir con IA» en cada noticia (Premium): 2-3 puntos en el idioma del usuario (traduce si la noticia está en otro) a partir del titular y la entradilla. Se genera la primera vez que alguien lo pide en ese idioma y se guarda (`news.ai_summary_i18n`): los siguientes lo reciben sin gastar peticiones (pero también necesitan Premium).
+**Consecuencias:** el coste depende de las noticias que se resumen, no de cuántos las leen.
+
+### ADR-064 · Recomendaciones y duplicados sin modelos de lenguaje <a id="adr-064"></a>
+**Contexto:** de los cuatro candidatos de la fase, dos se resuelven bien sin IA generativa, sin coste por petición y sin enviar datos personales fuera.
+**Decisión:**
+- **«Te puede interesar»** (`GET /me/recommendations`, portada de cada hobby): items de los usuarios cuyas colecciones del hobby más coinciden con la tuya que tú no tienes; un item solo se propone si lo tienen al menos dos de esos usuarios (no se puede deducir la colección de nadie); sin coincidencias, los más coleccionados. Permiso del plan `recommendations`, activo en FREE y PREMIUM (se puede limitar a Premium en `/admin/billing` sin código).
+- **Duplicados**: al escribir el título de una propuesta se muestran los items parecidos (autocompletado existente); en la revisión de propuestas, cada una muestra sus posibles duplicados (`GET /admin/items/{id}/similar`, trigramas ≥ 0,4 en el mismo tipo) con «Fusionar aquí».
+**Consecuencias:** las recomendaciones mejoran con más usuarios; con pocos, se parecen a «lo más popular».
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

@@ -6,7 +6,14 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { followHobby, getActiveHobby, listFollowedHobbies, unfollowHobby } from '../../api/functions';
+import {
+  followHobby,
+  getActiveHobby,
+  listFollowedHobbies,
+  listMyRecommendations,
+  unfollowHobby,
+} from '../../api/functions';
+import { CollectionItemRef } from '../../api/models/collection-item-ref';
 import { AuthService } from '../../core/auth/auth.service';
 import { HobbyDetailView } from '../../api/models/hobby-detail-view';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -17,7 +24,14 @@ import { LanguageService } from '../../core/i18n/language.service';
  */
 @Component({
   selector: 'hc-hobby-home',
-  imports: [RouterLink, MatButtonModule, MatCardModule, MatChipsModule, MatIconModule, TranslocoDirective],
+  imports: [
+    RouterLink,
+    MatButtonModule,
+    MatCardModule,
+    MatChipsModule,
+    MatIconModule,
+    TranslocoDirective,
+  ],
   template: `
     <ng-container *transloco="let t">
       @if (notFound()) {
@@ -33,39 +47,60 @@ import { LanguageService } from '../../core/i18n/language.service';
             }
           </div>
           <div class="actions">
-          @if (auth.isAuthenticated()) {
-            <button mat-stroked-button (click)="toggleFollow()">
-              <mat-icon>{{ following() ? 'check' : 'add' }}</mat-icon>
-              {{ following() ? t('hobby.following') : t('hobby.follow') }}
-            </button>
-          }
-          <a mat-flat-button [routerLink]="['/h', d.hobby.slug, 'catalog']">
-            <mat-icon>grid_view</mat-icon>{{ t('hobby.openCatalog') }}
-          </a>
+            @if (auth.isAuthenticated()) {
+              <button mat-stroked-button (click)="toggleFollow()">
+                <mat-icon>{{ following() ? 'check' : 'add' }}</mat-icon>
+                {{ following() ? t('hobby.following') : t('hobby.follow') }}
+              </button>
+            }
+            <a mat-flat-button [routerLink]="['/h', d.hobby.slug, 'catalog']">
+              <mat-icon>grid_view</mat-icon>{{ t('hobby.openCatalog') }}
+            </a>
           </div>
         </header>
+
+        @if (recommendations().length) {
+          <section class="recs" aria-labelledby="recs-title">
+            <h2 id="recs-title">{{ t('hobby.recommendations') }}</h2>
+            <p class="meta">{{ t('hobby.recommendationsLead') }}</p>
+            <div class="rec-list">
+              @for (r of recommendations(); track r.id) {
+                <a class="rec" [routerLink]="['/h', r.hobby, 'items', r.id]">
+                  @if (r.coverUrl) {
+                    <img [src]="r.coverUrl" alt="" loading="lazy" />
+                  } @else {
+                    <span class="nocover"
+                      ><mat-icon>{{ r.contentTypeIcon || 'category' }}</mat-icon></span
+                    >
+                  }
+                  <span class="rec-title">{{ r.title }}</span>
+                </a>
+              }
+            </div>
+          </section>
+        }
 
         <h2>{{ t('hobby.contentTypes') }}</h2>
         <div class="grid">
           @for (ct of d.contentTypes; track ct.code) {
             <a class="tile" [routerLink]="['/h', d.hobby.slug, 'catalog', ct.code]">
-            <mat-card appearance="outlined">
-              <mat-card-content>
-                <div class="ct">
-                  <mat-icon>{{ ct.icon || 'category' }}</mat-icon>
-                  <strong>{{ ct.name }}</strong>
-                </div>
-                <p class="meta">{{ t('hobby.attributes', { count: ct.attributeCount }) }}</p>
-                <mat-chip-set>
-                  @if (ct.collectible) {
-                    <mat-chip disabled>{{ t('hobby.collectible') }}</mat-chip>
-                  }
-                  @if (ct.trackable) {
-                    <mat-chip disabled>{{ t('hobby.trackable') }}</mat-chip>
-                  }
-                </mat-chip-set>
-              </mat-card-content>
-            </mat-card>
+              <mat-card appearance="outlined">
+                <mat-card-content>
+                  <div class="ct">
+                    <mat-icon>{{ ct.icon || 'category' }}</mat-icon>
+                    <strong>{{ ct.name }}</strong>
+                  </div>
+                  <p class="meta">{{ t('hobby.attributes', { count: ct.attributeCount }) }}</p>
+                  <mat-chip-set>
+                    @if (ct.collectible) {
+                      <mat-chip disabled>{{ t('hobby.collectible') }}</mat-chip>
+                    }
+                    @if (ct.trackable) {
+                      <mat-chip disabled>{{ t('hobby.trackable') }}</mat-chip>
+                    }
+                  </mat-chip-set>
+                </mat-card-content>
+              </mat-card>
             </a>
           }
         </div>
@@ -82,6 +117,38 @@ import { LanguageService } from '../../core/i18n/language.service';
     </ng-container>
   `,
   styles: `
+    .rec-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .rec {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      text-decoration: none;
+      color: inherit;
+      img,
+      .nocover {
+        width: 100%;
+        aspect-ratio: 3 / 4;
+        object-fit: cover;
+        border-radius: 8px;
+        background: var(--mat-sys-surface-container);
+        display: grid;
+        place-items: center;
+        color: var(--mat-sys-on-surface-variant);
+      }
+    }
+    .rec-title {
+      font: var(--mat-sys-body-medium);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
     .head {
       display: flex;
       gap: 16px;
@@ -139,6 +206,8 @@ export class HobbyHome {
   protected readonly notFound = signal(false);
   protected readonly auth = inject(AuthService);
   protected readonly following = signal(false);
+  /** «Te puede interesar» (ADR-064): items de colecciones parecidas. */
+  protected readonly recommendations = signal<CollectionItemRef[]>([]);
 
   constructor() {
     effect(() => {
@@ -155,6 +224,13 @@ export class HobbyHome {
             .invoke(listFollowedHobbies)
             .then((f) => this.following.set(f.some((h) => h.slug === slug)));
         }
+        this.recommendations.set([]);
+        if (this.auth.isAuthenticated() && this.auth.hasFeature('recommendations')) {
+          this.api
+            .invoke(listMyRecommendations, { hobby: slug, limit: 8 })
+            .then((list) => this.recommendations.set(list))
+            .catch(() => this.recommendations.set([]));
+        }
       });
     });
   }
@@ -162,8 +238,8 @@ export class HobbyHome {
   protected toggleFollow(): void {
     const slug = this.hobby();
     const next = !this.following();
-    (next ? this.api.invoke(followHobby, { slug }) : this.api.invoke(unfollowHobby, { slug })).then(() =>
-      this.following.set(next),
+    (next ? this.api.invoke(followHobby, { slug }) : this.api.invoke(unfollowHobby, { slug })).then(
+      () => this.following.set(next),
     );
   }
 }

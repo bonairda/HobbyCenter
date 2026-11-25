@@ -40,12 +40,13 @@ class ReleaseNotesTests {
 		// Historial sembrado: ordenado por versión (0.15.1 entre 0.16.0 y 0.15.0, 0.10.0 después de 0.9.0)
 		List<String> versions = JsonPath.read(mvc.get().uri("/api/v1/releases").exchange().getResponse().getContentAsString(),
 				"$[*].version");
-		assertThat(versions).startsWith("0.17.0", "0.16.0", "0.15.1", "0.15.0");
+		// La última cambia en cada fase; las anteriores mantienen su orden
+		String latest = versions.getFirst();
+		assertThat(versions).containsSubsequence("0.17.0", "0.16.0", "0.15.1", "0.15.0");
 		assertThat(versions.indexOf("0.10.0")).isLessThan(versions.indexOf("0.9.0"));
 		assertThat(mvc.get().uri("/api/v1/releases/latest").header(HttpHeaders.ACCEPT_LANGUAGE, "es")).bodyJson().satisfies(json -> {
-			assertThat(json).extractingPath("$.version").isEqualTo("0.17.0");
+			assertThat(json).extractingPath("$.version").isEqualTo(latest);
 			assertThat(json).extractingPath("$.latest").isEqualTo(true);
-			assertThat(json).extractingPath("$.title").isEqualTo("Escanear para añadir");
 		});
 		assertThat(mvc.get().uri("/api/v1/releases/0.15.1").header(HttpHeaders.ACCEPT_LANGUAGE, "en")).bodyJson()
 			.satisfies(json -> {
@@ -55,6 +56,9 @@ class ReleaseNotesTests {
 					.asArray()
 					.containsExactly("The tracking board only showed 100 items.");
 			});
+		assertThat(mvc.get().uri("/api/v1/releases/0.17.0").header(HttpHeaders.ACCEPT_LANGUAGE, "es")).bodyJson()
+			.extractingPath("$.title")
+			.isEqualTo("Escanear para añadir");
 		assertThat(mvc.get().uri("/api/v1/releases/9.9.8")).hasStatus(HttpStatus.NOT_FOUND);
 
 		// Edición: borrador oculto, al publicarlo pasa a ser la última
@@ -78,7 +82,7 @@ class ReleaseNotesTests {
 
 		assertThat(mvc.delete().uri("/api/v1/admin/releases/9.9.9").header(HttpHeaders.AUTHORIZATION, admin.bearer()))
 			.hasStatus(HttpStatus.NO_CONTENT);
-		assertThat(mvc.get().uri("/api/v1/releases/latest")).bodyJson().extractingPath("$.version").isEqualTo("0.17.0");
+		assertThat(mvc.get().uri("/api/v1/releases/latest")).bodyJson().extractingPath("$.version").isEqualTo(latest);
 	}
 
 	private org.springframework.test.web.servlet.assertj.MvcTestResult put(LoggedIn who, String version, String body) {

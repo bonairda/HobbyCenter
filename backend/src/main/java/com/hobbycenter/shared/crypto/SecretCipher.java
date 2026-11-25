@@ -1,4 +1,4 @@
-package com.hobbycenter.integration.internal;
+package com.hobbycenter.shared.crypto;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -10,16 +10,18 @@ import javax.crypto.Cipher;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import com.hobbycenter.shared.web.ApiException;
 
 /**
- * Cifrado de credenciales de integraciones con AES-256-GCM: {@code iv (12 bytes) ||
- * texto cifrado}. La clave viene de {@code INTEGRATION_ENCRYPTION_KEY}.
+ * Cifrado de secretos guardados en base de datos (credenciales de integraciones, clave del
+ * proveedor de IA) con AES-256-GCM: {@code iv (12 bytes) || texto cifrado}. La clave viene de
+ * {@code INTEGRATION_ENCRYPTION_KEY}; no se puede cambiar sin volver a introducir los secretos.
  */
 @Component
-class CredentialCipher {
+public class SecretCipher {
 
 	private static final int IV_BYTES = 12;
 
@@ -29,8 +31,8 @@ class CredentialCipher {
 
 	private final SecureRandom random = new SecureRandom();
 
-	CredentialCipher(IntegrationProperties props) {
-		this.key = parse(props.encryptionKey());
+	public SecretCipher(@Value("${hobbycenter.integration.encryption-key:}") String base64Key) {
+		this.key = parse(base64Key);
 	}
 
 	private static SecretKeySpec parse(String base64) {
@@ -44,7 +46,7 @@ class CredentialCipher {
 		return new SecretKeySpec(raw, "AES");
 	}
 
-	byte[] encrypt(String plain) {
+	public byte[] encrypt(String plain) {
 		requireKey();
 		try {
 			byte[] iv = new byte[IV_BYTES];
@@ -59,7 +61,7 @@ class CredentialCipher {
 		}
 	}
 
-	String decrypt(byte[] data) {
+	public String decrypt(byte[] data) {
 		requireKey();
 		try {
 			Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");

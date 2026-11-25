@@ -37,14 +37,15 @@ Estos pasos crean cuentas y recursos de pago: los hace la persona responsable de
    - La clave secreta (`sk_test_…`, y en producción `sk_live_…` o una *restricted key*) va en `STRIPE_SECRET_KEY`. Sin ella, Premium aparece como no disponible.
    - Probar con la tarjeta `4242 4242 4242 4242`. En local se puede usar la CLI: `stripe listen --forward-to localhost:8080/api/v1/webhooks/billing`.
 8. **App móvil** (opcional, [guía móvil](04-movil.md)): `FCM_SERVICE_ACCOUNT` (cuenta de servicio de Firebase, JSON en Base64) para el push en móviles; `ANDROID_CERT_SHA256` (huellas de la clave de subida y de firma de Google Play, separadas por comas) para que los enlaces abran la app. `ANDROID_PACKAGE` solo si se cambia el id de la app.
-9. **IGDB**: registrar una aplicación en [dev.twitch.tv](https://dev.twitch.tv/console) (tipo *Confidential*) y anotar el *Client ID* y el *Client Secret*. Se introducen después en `/admin/integrations`, no en el `.env`.
-10. **Ficheros en el servidor**: copiar `infra/deploy/docker-compose.yml`, `infra/deploy/backup.sh` y `infra/deploy/.env.example` a `/opt/hobbycenter`, renombrar este último a `.env` y rellenarlo:
+9. **IA** (opcional, solo para Premium, [ADR-061](../08-registro-decisiones.md#adr-061)): crear una clave de API en la consola de Anthropic (con un límite de gasto en la propia consola) e introducirla en `/admin/ai`, con «Probar conexión». El modelo por defecto es `claude-haiku-5-5`; para otro proveedor basta con elegir «Compatible con OpenAI», su URL, modelo y clave. Revisar el presupuesto mensual y nombrar al proveedor en la política de privacidad antes de activarlo.
+10. **IGDB**: registrar una aplicación en [dev.twitch.tv](https://dev.twitch.tv/console) (tipo *Confidential*) y anotar el *Client ID* y el *Client Secret*. Se introducen después en `/admin/integrations`, no en el `.env`.
+11. **Ficheros en el servidor**: copiar `infra/deploy/docker-compose.yml`, `infra/deploy/backup.sh` y `infra/deploy/.env.example` a `/opt/hobbycenter`, renombrar este último a `.env` y rellenarlo:
    - `openssl rand -base64 48` para `JWT_SECRET` y `openssl rand -base64 32` para `INTEGRATION_ENCRYPTION_KEY`. **No cambiar la clave de cifrado** después: con otra clave, las credenciales guardadas dejan de poder descifrarse y hay que volver a introducirlas.
    - `BOOTSTRAP_ADMIN_EMAILS` con el email de la primera cuenta de administración.
-11. **GHCR**: si los paquetes son privados, en el servidor `docker login ghcr.io` con un token de GitHub con permiso `read:packages`.
-12. **GitHub**: en *Settings → Environments* crear `staging`, con la variable `STAGING_HOST` (IP o nombre del VPS), opcionalmente `STAGING_USER` (por defecto `deploy`) y el secreto `STAGING_SSH_KEY` (clave privada de un par cuya pública esté en `~deploy/.ssh/authorized_keys`).
-13. **Primer arranque**: lanzar el workflow *Deploy* a mano (o fusionar en `main`). Comprobar `https://staging.<dominio>/actuator/health`.
-14. **Copias**: `chmod +x backup.sh` y añadir al `crontab` de `deploy`:
+12. **GHCR**: si los paquetes son privados, en el servidor `docker login ghcr.io` con un token de GitHub con permiso `read:packages`.
+13. **GitHub**: en *Settings → Environments* crear `staging`, con la variable `STAGING_HOST` (IP o nombre del VPS), opcionalmente `STAGING_USER` (por defecto `deploy`) y el secreto `STAGING_SSH_KEY` (clave privada de un par cuya pública esté en `~deploy/.ssh/authorized_keys`).
+14. **Primer arranque**: lanzar el workflow *Deploy* a mano (o fusionar en `main`). Comprobar `https://staging.<dominio>/actuator/health`.
+15. **Copias**: `chmod +x backup.sh` y añadir al `crontab` de `deploy`:
     `15 3 * * * cd /opt/hobbycenter && ./backup.sh >> backups/backup.log 2>&1`.
 
 ## Tras el primer arranque

@@ -68,7 +68,9 @@ test('notificaciones y preferencias de un usuario nuevo', async ({ page, request
 test('novedades: la última versión por defecto y cualquier otra con el selector @mobile', async ({ page }) => {
   await page.goto('/changelog');
   await expect(page.getByText('Última versión').first()).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2 })).toContainText('v0.17.0');
+  // La última versión publicada (cambia en cada fase)
+  const latest = (await page.getByRole('heading', { level: 2 }).locator('.version').textContent())?.trim() ?? '';
+  expect(latest).toMatch(/^v\d+\.\d+\.\d+$/);
 
   await page.getByRole('combobox', { name: 'Versión' }).click();
   await page.getByRole('option', { name: /0\.15\.1/ }).click();
@@ -77,7 +79,7 @@ test('novedades: la última versión por defecto y cualquier otra con el selecto
   await expect(page.getByText('El tablero de seguimiento solo mostraba 100 items.')).toBeVisible();
 
   await page.getByRole('button', { name: /Ver la última versión/ }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toContainText('v0.17.0');
+  await expect(page.getByRole('heading', { level: 2 })).toContainText(latest);
 });
 
 test('escanear: un código que no está en el catálogo', async ({ page }) => {

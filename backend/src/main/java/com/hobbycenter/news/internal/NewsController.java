@@ -30,8 +30,21 @@ class NewsController {
 
 	private final NewsService service;
 
-	NewsController(NewsService service) {
+	private final NewsSummaries summaries;
+
+	NewsController(NewsService service, NewsSummaries summaries) {
 		this.service = service;
+		this.summaries = summaries;
+	}
+
+	record NewsSummaryView(@io.swagger.v3.oas.annotations.media.Schema(
+			requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) List<String> points) {
+	}
+
+	/** Resumen con IA en el idioma del usuario (solo Premium; se guarda para los siguientes). */
+	@PostMapping("/news/{id}/summary")
+	NewsSummaryView summarizeNews(@PathVariable UUID id) {
+		return new NewsSummaryView(summaries.summarize(com.hobbycenter.shared.security.CurrentUser.id(), id));
 	}
 
 	/**

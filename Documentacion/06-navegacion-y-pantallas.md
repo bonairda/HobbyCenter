@@ -79,6 +79,7 @@
 | `/admin/items`, `/admin/items/pending` | Catálogo (tabla con filtros por hobby, estado y texto) y cola de revisión (publicar, rechazar con motivo, fusionar con un duplicado) | 4 |
 | `/admin/billing` | Planes y suscripciones: tabla feature × plan (interruptor y límite; vacío = sin límite; editable con `admin.billing.write`, precios solo de lectura; los planes inactivos al final) y suscripciones de Stripe con filtro por estado y recuentos | 14 ✅ |
 | `/admin/achievements` | Logros: alta (código, icono, hobby o todos, nombre y descripción es/en, métrica, valor, puntos, orden, activo), editar, borrar; cuántos lo tienen | 12 ✅ |
+| `/admin/ai` | Inteligencia artificial: proveedor (Claude o compatible con OpenAI), modelo, URL, clave (solo escritura, «Quitar la clave»), precios, presupuesto mensual, funciones activas, «Probar conexión» y uso del mes por función con coste estimado (permiso `ai.manage`) | 18 ✅ |
 | `/admin/releases` | Novedades: versiones con fecha, título y cambios (es/en), borrador o publicada; editar y borrar (permiso `system.release.manage`) | 17 ✅ |
 | `/admin/news-sources` | Fuentes de noticias: alta (nombre, hobby, URL del feed, idioma, intervalo, importación automática) que importa al momento, editar, pausar, «Importar ahora» con el resultado, último error y borrar (con sus noticias) | 11 ✅ |
 | `/admin/integrations` | Integraciones: credenciales (cifradas, nunca se muestran), activar, cron, mapping de ids (JSON), probar conexión, importar populares / sincronizar ahora, últimos jobs con estadísticas y búsqueda para importar items; las que no piden claves muestran «No necesita credenciales»; el buscador de importación de cada tarjeta es solo de su proveedor (en el catálogo de un hobby con varios, como TCG, hay uno por proveedor, independientes) | 7 / 13 ✅ |
@@ -111,6 +112,14 @@ ADMIN:                según permisos config.* / content.* / admin.*
 7. **Onboarding** — 3 pasos: hobbies → privacidad → primer item (búsqueda rápida).
 
 Los wireframes se añadirán en `Documentacion/pantallas/` al iniciar la fase de cada pantalla.
+
+## IA, recomendaciones y duplicados (Fase 18) <a id="ia"></a>
+
+- **Proponer item**: al escribir el título, «Ya hay items parecidos…» con enlaces; «Rellenar con IA» (Premium) rellena los atributos y la descripción vacíos y avisa de revisarlos; sin Premium, «Rellenar con IA (Premium)» lleva a `/upgrade?feature=ai.assist`. Solo aparece si la función está disponible (`/ai/status`).
+- **Noticias**: «Resumir con IA» (Premium) muestra 2-3 puntos en el idioma del usuario bajo «Resumen automático (IA)»; sin Premium, enlace a Premium.
+- **Portada del hobby**: «Te puede interesar» con hasta 8 items.
+- **Revisión de propuestas** (`/admin/items/pending`): «Posibles duplicados» de cada propuesta con «Fusionar aquí».
+- **Premium**: la comparativa incluye las ayudas de IA y las peticiones al día.
 
 ## Escanear (Fase 17) <a id="escanear"></a>
 

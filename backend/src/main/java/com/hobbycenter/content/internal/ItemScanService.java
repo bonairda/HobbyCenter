@@ -177,6 +177,29 @@ class ItemScanService {
 		return List.copyOf(out);
 	}
 
+	// --- Posibles duplicados -------------------------------------------------------------
+
+	/**
+	 * Items publicados del mismo tipo con un título parecido (trigramas, similitud ≥ 0,4) al del
+	 * item dado; para que quien revisa una propuesta vea si ya existe (ADR-062).
+	 */
+	List<ItemCardView> similar(UUID itemId) {
+		Item item = items.findLive(itemId).orElseThrow(() -> ApiException.notFound("Item"));
+		List<UUID> ids = jdbc.sql("""
+				SELECT i.id FROM items i
+				WHERE i.deleted_at IS NULL AND i.status = 'PUBLISHED' AND i.content_type_id = :type AND i.id <> :id
+				  AND similarity(hc_unaccent(lower(i.title)), hc_unaccent(lower(:title))) >= 0.4
+				ORDER BY similarity(hc_unaccent(lower(i.title)), hc_unaccent(lower(:title))) DESC, i.id
+				LIMIT 5
+				""")
+			.param("type", item.getContentTypeId())
+			.param("id", itemId)
+			.param("title", item.getTitle())
+			.query(UUID.class)
+			.list();
+		return cards(ids);
+	}
+
 	// --- Códigos aprendidos -----------------------------------------------------------------
 
 	/** Recuerda que el código escaneado corresponde a este item (lo confirma el usuario). */

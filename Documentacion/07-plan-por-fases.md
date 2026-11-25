@@ -27,7 +27,7 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 | 15 | Marketplace | ✅ | |
 | 16 | Móvil nativo | 🟦 | publicación pendiente |
 | 17 | OCR | ✅ | |
-| 18 | IA | ⬜ | |
+| 18 | IA | ✅ | |
 | 19 | Release pública | ⬜ | **v1.0** |
 
 ---
@@ -161,8 +161,12 @@ Añadir items a la colección escaneando: código de barras (EAN/UPC) de juegos,
 
 **Aceptación:** en `/h/:hobby/scan` un usuario escanea (o escribe, o elige una foto de) el código de un libro y le aparece en el catálogo, también con el ISBN-10 equivalente; con un código desconocido busca el item, confirma «Es este» y el siguiente que lo escanee lo encuentra; con la foto del nombre de una carta obtiene la carta como candidata (aunque el OCR falle una letra) y la añade a su colección. `/changelog` muestra la última versión por defecto y cualquier otra con el selector. Cumplida: tests de integración (`ScanTests`, `ReleaseNotesTests`), E2E y prueba en el navegador (código EAN-13 leído de una imagen con ZXing y texto reconocido con Tesseract). La cámara en vivo comparte el mismo lector, pero no se ha probado con una cámara real.
 
-## Fase 18 · IA
+## Fase 18 · IA ✅
 Exploratoria. Candidatos: recomendaciones personalizadas, autocompletado de atributos al proponer items, resúmenes de noticias, detección de duplicados. Cada caso requiere ADR propio antes de implementarse.
+
+**Decidido:** ayudas de IA solo para Premium con Claude Haiku 5.5 por defecto y proveedor intercambiable desde administración ([ADR-061](08-registro-decisiones.md#adr-061)); autocompletar fichas ([ADR-062](08-registro-decisiones.md#adr-062)) y resumir noticias ([ADR-063](08-registro-decisiones.md#adr-063)) con IA; recomendaciones y duplicados sin modelos de lenguaje ([ADR-064](08-registro-decisiones.md#adr-064)).
+
+**Aceptación:** un usuario Premium rellena con IA la ficha de un juego que propone (valores no válidos descartados) y resume una noticia en su idioma, que se guarda para los siguientes; un usuario gratuito ve la oferta de Premium; la administración cambia de Claude a un proveedor compatible con OpenAI sin tocar código, ve el uso y el coste del mes, y al pasar el presupuesto las ayudas se apagan; la portada de un hobby muestra «Te puede interesar»; al proponer un item y al revisarlo se ven los posibles duplicados. Cumplida: tests de integración con proveedores falsos (`AiAssistTests`, `RecommendationTests`) y prueba en el navegador con un servidor falso de Claude. **Falta** (persona responsable): crear la clave de la API de Anthropic e introducirla en `/admin/ai`, y nombrar al proveedor en la política de privacidad.
 
 ## Fase 19 · Release pública v1.0
 Auditoría de seguridad, pruebas de carga, backups y recuperación, monitorización y alertas, SEO de páginas públicas, lanzamiento.
