@@ -1,3 +1,4 @@
+import { EmptyState, SkeletonGrid, ViewToggle } from '../../shared/states';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -31,6 +32,9 @@ type Shelf = 'collection' | 'wishlist';
 @Component({
   selector: 'hc-my-shelf',
   imports: [
+    EmptyState,
+    SkeletonGrid,
+    ViewToggle,
     RouterLink,
     MatButtonModule,
     MatFormFieldModule,
@@ -58,34 +62,31 @@ type Shelf = 'collection' | 'wishlist';
         <div class="stats">
           @if (shelf() === 'collection') {
             <div>
-              <strong>{{ st.collectionCount }}</strong
-              ><span>{{ t('shelf.stats.items') }}</span>
+              <strong>{{ st.collectionCount }}</strong><span>{{ t('shelf.stats.items') }}</span>
             </div>
             <div>
-              <strong>{{ st.totalQuantity }}</strong
-              ><span>{{ t('shelf.stats.units') }}</span>
+              <strong>{{ st.totalQuantity }}</strong><span>{{ t('shelf.stats.units') }}</span>
             </div>
             @for (v of st.values; track v.currency) {
               <div>
-                <strong>{{ money(v.amountCents, v.currency) }}</strong
-                ><span>{{ t('shelf.stats.value') }}</span>
+                <strong>{{ money(v.amountCents, v.currency) }}</strong><span>{{
+                  t('shelf.stats.value')
+                }}</span>
               </div>
             }
             <div>
-              <strong>{{ st.trackedCount }}</strong
-              ><span>{{ t('shelf.stats.tracked') }}</span>
+              <strong>{{ st.trackedCount }}</strong><span>{{ t('shelf.stats.tracked') }}</span>
             </div>
           } @else {
             <div>
-              <strong>{{ st.wishlistCount }}</strong
-              ><span>{{ t('shelf.stats.items') }}</span>
+              <strong>{{ st.wishlistCount }}</strong><span>{{ t('shelf.stats.items') }}</span>
             </div>
           }
         </div>
       }
 
       <div class="filters">
-        <mat-form-field class="search" subscriptSizing="dynamic">
+        <mat-form-field class="hc-search search" subscriptSizing="dynamic">
           <mat-label>{{ t('catalog.search') }}</mat-label>
           <mat-icon matPrefix>search</mat-icon>
           <input matInput [value]="q()" (input)="setQuery($any($event.target).value)" />
@@ -117,19 +118,29 @@ type Shelf = 'collection' | 'wishlist';
         </mat-form-field>
       </div>
 
-      @if (loading()) {
-        <mat-progress-bar mode="indeterminate" />
+      <div class="results-bar">
+        <hc-view-toggle storageKey="shelf" [(mode)]="view" />
+      </div>
+      @if (loading() && items().length === 0) {
+        <hc-skeleton-grid [count]="6" [layout]="view()" />
+      } @else if (!loading() && items().length === 0) {
+        <hc-empty-state
+          [icon]="shelf() === 'wishlist' ? 'favorite' : 'inventory_2'"
+          [title]="t('shelf.' + shelf() + '.emptyTitle')"
+          [text]="t('shelf.' + shelf() + '.empty')"
+        >
+          <a mat-flat-button [routerLink]="['/h', hobby(), 'catalog']">{{
+            t('shelf.goToCatalog')
+          }}</a>
+          <a mat-stroked-button [routerLink]="['/h', hobby(), 'scan']"
+            ><mat-icon>qr_code_scanner</mat-icon>{{ t('scan.title') }}</a
+          >
+        </hc-empty-state>
       }
-      @if (!loading() && items().length === 0) {
-        <p class="notice info">
-          {{ t('shelf.' + shelf() + '.empty') }}
-          <a [routerLink]="['/h', hobby(), 'catalog']">{{ t('shelf.goToCatalog') }}</a>
-        </p>
-      }
-      <div class="grid">
+      <div class="grid" [class.list]="view() === 'list'">
         @for (u of items(); track u.itemId) {
           @if (u.item) {
-            <hc-item-card [item]="u.item">
+            <hc-item-card [item]="u.item" [layout]="view()">
               <span class="badges">
                 @if (shelf() === 'collection' && u.quantity > 1) {
                   <span class="badge">×{{ u.quantity }}</span>
@@ -194,6 +205,15 @@ type Shelf = 'collection' | 'wishlist';
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
       gap: 16px;
+      &.list {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+    }
+    .results-bar {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 12px;
     }
     .badges {
       display: flex;
@@ -240,6 +260,7 @@ export class MyShelf {
   protected readonly items = signal<UserItemView[]>([]);
   protected readonly total = signal(0);
   protected readonly loading = signal(false);
+  protected readonly view = signal<'grid' | 'list'>('grid');
   protected readonly q = signal('');
   protected readonly status = signal<string | null>(null);
   protected readonly sort = signal('updated');

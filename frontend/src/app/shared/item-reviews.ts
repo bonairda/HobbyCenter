@@ -53,7 +53,10 @@ const PAGE = 10;
           <div class="summary">
             <div class="avg">
               @if (d.summary.average !== undefined && d.summary.average !== null) {
-                <span><strong>{{ d.summary.average | number: '1.1-1' : language.current() }}</strong><span class="muted">/10</span></span>
+                <span
+                  ><strong>{{ d.summary.average | number: '1.1-1' : language.current() }}</strong
+                  ><span class="muted">/10</span></span
+                >
               } @else {
                 <strong>—</strong>
               }
@@ -64,7 +67,9 @@ const PAGE = 10;
                 @for (n of reversed(d.summary.distribution); track $index) {
                   <li>
                     <span class="label">{{ 10 - $index }}</span>
-                    <span class="bar"><span [style.width.%]="percent(n, d.summary.count)"></span></span>
+                    <span class="bar"
+                      ><span [style.width.%]="percent(n, d.summary.count)"></span
+                    ></span>
                     <span class="muted small">{{ n }}</span>
                   </li>
                 }
@@ -76,7 +81,12 @@ const PAGE = 10;
             @if (editing() || !d.mine) {
               <form class="box" (submit)="$event.preventDefault(); save()">
                 <h3>{{ t(d.mine ? 'reviews.editMine' : 'reviews.writeMine') }}</h3>
-                <mat-button-toggle-group name="rating" [(ngModel)]="rating" [attr.aria-label]="t('reviews.rating')" class="rating">
+                <mat-button-toggle-group
+                  name="rating"
+                  [(ngModel)]="rating"
+                  [attr.aria-label]="t('reviews.rating')"
+                  class="rating"
+                >
                   @for (n of scale; track n) {
                     <mat-button-toggle [value]="n">{{ n }}</mat-button-toggle>
                   }
@@ -87,13 +97,25 @@ const PAGE = 10;
                 </mat-form-field>
                 <mat-form-field>
                   <mat-label>{{ t('reviews.body') }}</mat-label>
-                  <textarea matInput name="body" [(ngModel)]="body" rows="5" maxlength="10000"></textarea>
+                  <textarea
+                    matInput
+                    name="body"
+                    [(ngModel)]="body"
+                    rows="5"
+                    maxlength="10000"
+                  ></textarea>
                 </mat-form-field>
-                <mat-checkbox name="spoilers" [(ngModel)]="spoilers" [disabled]="!body.trim()">{{ t('reviews.spoilers') }}</mat-checkbox>
+                <mat-checkbox name="spoilers" [(ngModel)]="spoilers" [disabled]="!body.trim()">{{
+                  t('reviews.spoilers')
+                }}</mat-checkbox>
                 <div class="actions">
-                  <button mat-flat-button type="submit" [disabled]="!rating">{{ t('reviews.publish') }}</button>
+                  <button mat-flat-button type="submit" [disabled]="!rating">
+                    {{ t('reviews.publish') }}
+                  </button>
                   @if (d.mine) {
-                    <button mat-button type="button" (click)="editing.set(false)">{{ t('common.cancel') }}</button>
+                    <button mat-button type="button" (click)="editing.set(false)">
+                      {{ t('common.cancel') }}
+                    </button>
                   }
                 </div>
               </form>
@@ -102,19 +124,29 @@ const PAGE = 10;
                 <ng-container *ngTemplateOutlet="review; context: { $implicit: d.mine }" />
                 <hc-review-social [review]="d.mine" />
                 <div class="actions">
-                  <button mat-button (click)="startEdit(d.mine)"><mat-icon>edit</mat-icon>{{ t('common.edit') }}</button>
-                  <button mat-button class="danger" (click)="remove()"><mat-icon>delete</mat-icon>{{ t('common.delete') }}</button>
+                  <button mat-button (click)="startEdit(d.mine)">
+                    <mat-icon>edit</mat-icon>{{ t('common.edit') }}
+                  </button>
+                  <button mat-button class="danger" (click)="remove()">
+                    <mat-icon>delete</mat-icon>{{ t('common.delete') }}
+                  </button>
                 </div>
               </div>
             }
           } @else if (!auth.isAuthenticated()) {
-            <p class="muted"><a routerLink="/login">{{ t('reviews.loginToReview') }}</a></p>
+            <p class="muted">
+              <a routerLink="/login">{{ t('reviews.loginToReview') }}</a>
+            </p>
           }
 
           @if (d.content.length > 1) {
             <div class="sortbar">
-              <button mat-button [class.on]="sort() === 'recent'" (click)="setSort('recent')">{{ t('reviews.sortRecent') }}</button>
-              <button mat-button [class.on]="sort() === 'helpful'" (click)="setSort('helpful')">{{ t('reviews.sortHelpful') }}</button>
+              <button mat-button [class.on]="sort() === 'recent'" (click)="setSort('recent')">
+                {{ t('reviews.sortRecent') }}
+              </button>
+              <button mat-button [class.on]="sort() === 'helpful'" (click)="setSort('helpful')">
+                {{ t('reviews.sortHelpful') }}
+              </button>
             </div>
           }
           @for (r of d.content; track r.id) {
@@ -132,22 +164,30 @@ const PAGE = 10;
           }
           @if (d.totalPages > 1) {
             <div class="pager">
-              <button mat-button [disabled]="d.page === 0" (click)="load(d.page - 1)">{{ t('community.previous') }}</button>
+              <button mat-button [disabled]="d.page === 0" (click)="load(d.page - 1)">
+                {{ t('community.previous') }}
+              </button>
               <span>{{ d.page + 1 }} / {{ d.totalPages }}</span>
-              <button mat-button [disabled]="d.page + 1 >= d.totalPages" (click)="load(d.page + 1)">{{ t('community.next') }}</button>
+              <button mat-button [disabled]="d.page + 1 >= d.totalPages" (click)="load(d.page + 1)">
+                {{ t('community.next') }}
+              </button>
             </div>
           }
         </section>
 
         <ng-template #review let-r>
           <header class="rhead">
-            <span class="score" [attr.aria-label]="t('reviews.ratingOf', { rating: r.rating })">{{ r.rating }}</span>
+            <span class="score" [attr.aria-label]="t('reviews.ratingOf', { rating: r.rating })">{{
+              r.rating
+            }}</span>
             <div>
               @if (r.title) {
                 <strong class="rtitle">{{ r.title }}</strong>
               }
               <span class="muted small">
-                <a [routerLink]="['/u', r.author.username]">{{ r.author.displayName || r.author.username }}</a>
+                <a [routerLink]="['/u', r.author.username]">{{
+                  r.author.displayName || r.author.username
+                }}</a>
                 · {{ r.createdAt | date: 'mediumDate' : undefined : language.current() }}
                 @if (r.edited) {
                   · {{ t('reviews.edited') }}
@@ -323,7 +363,12 @@ export class ItemReviews {
 
   protected load(page: number): void {
     this.api
-      .invoke(getItemReviews, { id: this.itemId(), page, size: PAGE, sort: this.sort() === 'helpful' ? 'helpful' : undefined })
+      .invoke(getItemReviews, {
+        id: this.itemId(),
+        page,
+        size: PAGE,
+        sort: this.sort() === 'helpful' ? 'helpful' : undefined,
+      })
       .then((d) => this.data.set(d))
       .catch(() => this.data.set(null));
   }
@@ -377,7 +422,10 @@ export class ItemReviews {
   }
 
   protected async remove(): Promise<void> {
-    if (!(await this.dialogs.confirm(this.i18n.translate('reviews.deleteConfirm'), { danger: true }))) return;
+    if (
+      !(await this.dialogs.confirm(this.i18n.translate('reviews.deleteConfirm'), { danger: true }))
+    )
+      return;
     this.api
       .invoke(deleteMyReview, { id: this.itemId() })
       .then(() => {

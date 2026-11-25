@@ -17,7 +17,14 @@ import { problemKey } from '../../core/errors/problem';
 import { Dialogs } from '../../shared/dialogs';
 
 type RelationType = CreateRelationRequest['type'];
-const TYPES: RelationType[] = ['PART_OF', 'EXPANSION_OF', 'SEQUEL_OF', 'VARIANT_OF', 'CONTAINS', 'ADAPTATION_OF'];
+const TYPES: RelationType[] = [
+  'PART_OF',
+  'EXPANSION_OF',
+  'SEQUEL_OF',
+  'VARIANT_OF',
+  'CONTAINS',
+  'ADAPTATION_OF',
+];
 
 /**
  * Gestión de relaciones de un item (con {@code content.item.write}): añadir una relación
@@ -25,7 +32,16 @@ const TYPES: RelationType[] = ['PART_OF', 'EXPANSION_OF', 'SEQUEL_OF', 'VARIANT_
  */
 @Component({
   selector: 'hc-item-relations-editor',
-  imports: [FormsModule, MatAutocompleteModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, TranslocoDirective],
+  imports: [
+    FormsModule,
+    MatAutocompleteModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatSelectModule,
+    TranslocoDirective,
+  ],
   template: `
     <section class="editor" *transloco="let t">
       <h3>{{ t('relations.editor.title') }}</h3>
@@ -33,8 +49,15 @@ const TYPES: RelationType[] = ['PART_OF', 'EXPANSION_OF', 'SEQUEL_OF', 'VARIANT_
         <ul>
           @for (r of relations(); track r.id) {
             <li>
-              <span>{{ t('relations.' + r.direction + '.' + r.type) }} <strong>{{ r.item.title }}</strong></span>
-              <button mat-icon-button (click)="remove(r)" [attr.aria-label]="t('relations.editor.remove')">
+              <span
+                >{{ t('relations.' + r.direction + '.' + r.type) }}
+                <strong>{{ r.item.title }}</strong></span
+              >
+              <button
+                mat-icon-button
+                (click)="remove(r)"
+                [attr.aria-label]="t('relations.editor.remove')"
+              >
                 <mat-icon>delete</mat-icon>
               </button>
             </li>
@@ -52,14 +75,29 @@ const TYPES: RelationType[] = ['PART_OF', 'EXPANSION_OF', 'SEQUEL_OF', 'VARIANT_
         </mat-form-field>
         <mat-form-field subscriptSizing="dynamic" class="grow">
           <mat-label>{{ t('relations.editor.target') }}</mat-label>
-          <input matInput name="q" [(ngModel)]="query" (ngModelChange)="search($event)" [matAutocomplete]="auto" />
-          <mat-autocomplete #auto="matAutocomplete" (optionSelected)="target.set($event.option.value)" [displayWith]="display">
+          <input
+            matInput
+            name="q"
+            [(ngModel)]="query"
+            (ngModelChange)="search($event)"
+            [matAutocomplete]="auto"
+          />
+          <mat-autocomplete
+            #auto="matAutocomplete"
+            (optionSelected)="target.set($event.option.value)"
+            [displayWith]="display"
+          >
             @for (s of suggestions(); track s.id) {
-              <mat-option [value]="s">{{ s.title }} <span class="muted">· {{ s.contentTypeName || s.contentType }}</span></mat-option>
+              <mat-option [value]="s"
+                >{{ s.title }}
+                <span class="muted">· {{ s.contentTypeName || s.contentType }}</span></mat-option
+              >
             }
           </mat-autocomplete>
         </mat-form-field>
-        <button mat-flat-button type="submit" [disabled]="!target()">{{ t('relations.editor.add') }}</button>
+        <button mat-flat-button type="submit" [disabled]="!target()">
+          {{ t('relations.editor.add') }}
+        </button>
       </form>
     </section>
   `,
@@ -115,7 +153,8 @@ export class ItemRelationsEditor {
   protected query: string | ItemSuggestionView = '';
   private searchSeq = 0;
 
-  protected display = (s: ItemSuggestionView | string | null): string => (typeof s === 'string' ? s : (s?.title ?? ''));
+  protected display = (s: ItemSuggestionView | string | null): string =>
+    typeof s === 'string' ? s : (s?.title ?? '');
 
   protected search(value: string | ItemSuggestionView): void {
     if (typeof value !== 'string') return;
@@ -137,21 +176,34 @@ export class ItemRelationsEditor {
     const target = this.target();
     if (!target) return;
     this.api
-      .invoke(createItemRelation, { id: this.itemId(), body: { targetId: target.id, type: this.type } })
+      .invoke(createItemRelation, {
+        id: this.itemId(),
+        body: { targetId: target.id, type: this.type },
+      })
       .then(() => {
         this.query = '';
         this.target.set(null);
         this.suggestions.set([]);
         this.changed.emit();
       })
-      .catch((e) => this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 }));
+      .catch((e) =>
+        this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 }),
+      );
   }
 
   protected async remove(r: ItemRelationView): Promise<void> {
-    if (!(await this.dialogs.confirm(this.i18n.translate('relations.editor.removeConfirm', { title: r.item.title }), { danger: true }))) return;
+    if (
+      !(await this.dialogs.confirm(
+        this.i18n.translate('relations.editor.removeConfirm', { title: r.item.title }),
+        { danger: true },
+      ))
+    )
+      return;
     this.api
       .invoke(deleteItemRelation, { id: r.id })
       .then(() => this.changed.emit())
-      .catch((e) => this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 }));
+      .catch((e) =>
+        this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 }),
+      );
   }
 }

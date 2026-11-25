@@ -138,3 +138,26 @@
   flex: none;
   margin-right: 4px;
 }
+
+.shell__main {
+  position: relative;
+}
+
+// Banda de color del hobby, difuminada, en la parte alta de sus pantallas
+.shell__hobby-band {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 180px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--hc-hobby) 22%, transparent),
+    transparent
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.shell__main > :not(.shell__hobby-band) {
+  position: relative;
+  z-index: 1;
+}

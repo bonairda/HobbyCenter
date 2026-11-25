@@ -27,11 +27,12 @@ Rama `mejoras-experiencia`. Versión **0.18.1**. Respuesta a lo visto usando la 
 - **Apariencia e inicio** ([ADR-067](08-registro-decisiones.md#adr-067)): color, esquinas y densidad por usuario; inicio con pestañas de dashboards, fijar o rotar; diseño más redondeado y widgets más limpios.
 - **Qué se puede vender** ([ADR-069](08-registro-decisiones.md#adr-069)): interruptor «Se puede vender» por tipo de contenido (V41); el mercado y la ficha del item lo respetan.
 - **Filtros orgánicos del mercado**: chips de hobby y categoría y desplegables solo con las opciones que tienen anuncios, con su número (`GET /marketplace/listings/facets`).
+- **Sistema visual** ([ADR-070](08-registro-decisiones.md#adr-070)): campos contorneados y redondeados (buscadores en píldora), títulos con Plus Jakarta Sans, transiciones entre páginas, color del hobby en sus pantallas, tarjetas 3:4 con nota y marca «En tu colección», esqueletos de carga, estados vacíos, vista cuadrícula/lista, ficha de item con portada de fondo y perfil con cabecera (V42: novedades).
 - **Plan**: nueva **Fase 19 · Tiendas** (tiendas pequeñas dentro de HobbyCenter); la release pública pasa a ser la Fase 20.
 - El cifrado de secretos se reutiliza (`shared.crypto`); `CatalogConnector` admite conectores configurables.
 - Tests: `ExperienceImprovementsTests` (disputas por las partes y por moderación, Premium a mano con caducidad, menú por hobby, fuente REST con servidor falso e imagen del sistema, preferencias y recuentos), tests existentes de novedades independientes de la versión.
 
-**Cambios de diseño decididos:** ADR-065 a ADR-069.
+**Cambios de diseño decididos:** ADR-065 a ADR-070.
 
 **Desviaciones respecto al plan:** tanda de mejoras entre la Fase 18 y la 19 (`0.18.1`).
 

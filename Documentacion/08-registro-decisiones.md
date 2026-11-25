@@ -509,6 +509,16 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - Cada anuncio guarda su tipo de contenido (`marketplace_listings.content_type_id`, copia del item) para filtrar y contar por tipo (`?contentType=`).
 - **Filtros orgánicos del mercado** (`GET /marketplace/listings/facets`, mismos parámetros que la búsqueda): anuncios por hobby, categoría (tipo de contenido), estado, modalidad (venta/intercambio) y entrega; cada dimensión se cuenta sin su propio filtro. La página muestra chips de hobby y de categoría solo con las opciones que tienen anuncios y sus números, y los desplegables solo ofrecen las opciones con anuncios.
 
+### ADR-070 · Sistema visual: campos, tipografía, tarjetas y estados <a id="adr-070"></a>
+**Decisión:**
+- **Campos**: todos los `mat-form-field` son contorneados por defecto (`MAT_FORM_FIELD_DEFAULT_OPTIONS`), de 48 px de alto, con fondo suave y el radio de la apariencia elegida (`--hc-field-radius`); los buscadores (`class="hc-search"`) son píldoras. Así encajan con botones y conmutadores redondeados.
+- **Tipografía**: títulos con Plus Jakarta Sans (`brand-family` del tema) y texto con Roboto. Transiciones suaves entre páginas con View Transitions.
+- **Color del hobby**: dentro de `/h/:hobby…` la página lleva una banda difuminada y los títulos con el color del hobby.
+- **Tarjetas de item** (`hc-item-card`): portada 3:4 uniforme, nota media (`ItemCardView.ratingAvg/ratingCount`) y marca «En tu colección» / «En tu wishlist» (`GET /me/items/ids`, servicio `MyItems`); `layout="list"` para la vista de lista.
+- **Estados** (`shared/states.ts`): esqueletos de carga (`hc-skeleton-grid`), estados vacíos con icono y acción (`hc-empty-state`) y conmutador cuadrícula/lista que se recuerda (`hc-view-toggle`).
+- **Ficha de item** con la portada difuminada de fondo; **perfil público** con portada (imagen del usuario o degradado), avatar grande y cifras en pastillas (`PublicProfileView.avatarUrl/bannerUrl`).
+**Consecuencias:** las pantallas nuevas usan estos componentes en lugar de barras de progreso y avisos sueltos.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

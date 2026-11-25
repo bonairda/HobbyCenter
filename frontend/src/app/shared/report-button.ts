@@ -1,6 +1,11 @@
 import { Component, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import {
+  MAT_DIALOG_DATA,
+  MatDialog,
+  MatDialogModule,
+  MatDialogRef,
+} from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -14,11 +19,25 @@ import { AuthService } from '../core/auth/auth.service';
 import { problemKey } from '../core/errors/problem';
 
 type Target = ReportRequest['targetType'];
-const REASONS: ReportRequest['reason'][] = ['WRONG_DATA', 'DUPLICATE', 'SPAM', 'ABUSE', 'ILLEGAL', 'OTHER'];
+const REASONS: ReportRequest['reason'][] = [
+  'WRONG_DATA',
+  'DUPLICATE',
+  'SPAM',
+  'ABUSE',
+  'ILLEGAL',
+  'OTHER',
+];
 
 @Component({
   selector: 'hc-report-dialog',
-  imports: [MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, TranslocoDirective],
+  imports: [
+    MatButtonModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    TranslocoDirective,
+  ],
   template: `
     <ng-container *transloco="let t">
       <h2 mat-dialog-title>{{ t('report.title') }}</h2>
@@ -33,12 +52,19 @@ const REASONS: ReportRequest['reason'][] = ['WRONG_DATA', 'DUPLICATE', 'SPAM', '
         </mat-form-field>
         <mat-form-field>
           <mat-label>{{ t('report.details') }}</mat-label>
-          <textarea matInput rows="3" maxlength="1000" (input)="details.set($any($event.target).value)"></textarea>
+          <textarea
+            matInput
+            rows="3"
+            maxlength="1000"
+            (input)="details.set($any($event.target).value)"
+          ></textarea>
         </mat-form-field>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
         <button mat-button mat-dialog-close>{{ t('common.cancel') }}</button>
-        <button mat-flat-button [disabled]="sending()" (click)="send()">{{ t('report.send') }}</button>
+        <button mat-flat-button [disabled]="sending()" (click)="send()">
+          {{ t('report.send') }}
+        </button>
       </mat-dialog-actions>
     </ng-container>
   `,
@@ -57,7 +83,9 @@ export class ReportDialog {
   private readonly transloco = inject(TranslocoService);
   protected readonly data = inject<{ type: Target; id: string }>(MAT_DIALOG_DATA);
   protected readonly reasons = REASONS;
-  protected readonly reason = signal<ReportRequest['reason']>(this.data.type === 'ITEM' ? 'WRONG_DATA' : 'ABUSE');
+  protected readonly reason = signal<ReportRequest['reason']>(
+    this.data.type === 'ITEM' ? 'WRONG_DATA' : 'ABUSE',
+  );
   protected readonly details = signal('');
   protected readonly sending = signal(false);
 
@@ -65,13 +93,20 @@ export class ReportDialog {
     this.sending.set(true);
     this.api
       .invoke(createReport, {
-        body: { targetType: this.data.type, targetId: this.data.id, reason: this.reason(), details: this.details() || undefined },
+        body: {
+          targetType: this.data.type,
+          targetId: this.data.id,
+          reason: this.reason(),
+          details: this.details() || undefined,
+        },
       })
       .then(() => {
         this.snack.open(this.transloco.translate('report.sent'), undefined, { duration: 4000 });
         this.ref.close(true);
       })
-      .catch((e) => this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }))
+      .catch((e) =>
+        this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }),
+      )
       .finally(() => this.sending.set(false));
   }
 }

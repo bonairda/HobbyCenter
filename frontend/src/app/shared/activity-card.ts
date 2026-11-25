@@ -55,7 +55,12 @@ export const REACTIONS: { code: string; emoji: string }[] = [
       @let a = activity();
       <article class="card" [attr.aria-label]="a.actor.displayName || a.actor.username">
         <header>
-          <a class="avatar" [routerLink]="['/u', a.actor.username]" aria-hidden="true" tabindex="-1">
+          <a
+            class="avatar"
+            [routerLink]="['/u', a.actor.username]"
+            aria-hidden="true"
+            tabindex="-1"
+          >
             @if (a.actor.avatarUrl) {
               <img [src]="a.actor.avatarUrl" alt="" />
             } @else {
@@ -63,33 +68,51 @@ export const REACTIONS: { code: string; emoji: string }[] = [
             }
           </a>
           <div class="line">
-            <a class="who" [routerLink]="['/u', a.actor.username]">{{ a.actor.displayName || a.actor.username }}</a>
+            <a class="who" [routerLink]="['/u', a.actor.username]">{{
+              a.actor.displayName || a.actor.username
+            }}</a>
             {{ t('activity.verb.' + a.verb, { status: a.statusLabel }) }}
             @if (a.user) {
-              <a class="who" [routerLink]="['/u', a.user.username]">{{ a.user.displayName || a.user.username }}</a>
+              <a class="who" [routerLink]="['/u', a.user.username]">{{
+                a.user.displayName || a.user.username
+              }}</a>
             }
             @if (a.topic) {
-              <a class="who" [routerLink]="['/c', a.topic.communitySlug, 't', a.topic.id]">«{{ a.topic.title }}»</a>
+              <a class="who" [routerLink]="['/c', a.topic.communitySlug, 't', a.topic.id]"
+                >«{{ a.topic.title }}»</a
+              >
               {{ t('activity.inCommunity') }}
-              <a class="who" [routerLink]="['/c', a.topic.communitySlug]">{{ a.topic.communityName }}</a>
+              <a class="who" [routerLink]="['/c', a.topic.communitySlug]">{{
+                a.topic.communityName
+              }}</a>
             }
             @if (a.list) {
               <a class="who" [routerLink]="['/lists', a.list.id]">«{{ a.list.name }}»</a>
             }
             <div class="when">
-              <a [routerLink]="['/activity', a.id]">{{ a.createdAt | date: 'medium' : undefined : language.current() }}</a>
+              <a [routerLink]="['/activity', a.id]">{{
+                a.createdAt | date: 'medium' : undefined : language.current()
+              }}</a>
             </div>
           </div>
           @if (a.canDelete || (auth.isAuthenticated() && !own())) {
-            <button mat-icon-button [matMenuTriggerFor]="more" [attr.aria-label]="t('activity.more')">
+            <button
+              mat-icon-button
+              [matMenuTriggerFor]="more"
+              [attr.aria-label]="t('activity.more')"
+            >
               <mat-icon>more_vert</mat-icon>
             </button>
             <mat-menu #more="matMenu">
               @if (a.canDelete) {
-                <button mat-menu-item (click)="remove()"><mat-icon>delete</mat-icon>{{ t('activity.delete') }}</button>
+                <button mat-menu-item (click)="remove()">
+                  <mat-icon>delete</mat-icon>{{ t('activity.delete') }}
+                </button>
               }
               @if (!own()) {
-                <button mat-menu-item (click)="report('ACTIVITY', a.id)"><mat-icon>flag</mat-icon>{{ t('report.action') }}</button>
+                <button mat-menu-item (click)="report('ACTIVITY', a.id)">
+                  <mat-icon>flag</mat-icon>{{ t('report.action') }}
+                </button>
               }
             </mat-menu>
           }
@@ -127,7 +150,8 @@ export const REACTIONS: { code: string; emoji: string }[] = [
             }
           </div>
           <button mat-button (click)="toggleComments()" [attr.aria-expanded]="open()">
-            <mat-icon>chat_bubble_outline</mat-icon>{{ t('activity.comments', { count: a.commentCount }) }}
+            <mat-icon>chat_bubble_outline</mat-icon
+            >{{ t('activity.comments', { count: a.commentCount }) }}
           </button>
         </footer>
 
@@ -135,17 +159,31 @@ export const REACTIONS: { code: string; emoji: string }[] = [
           <section class="comments">
             @for (c of comments(); track c.id) {
               <div class="comment">
-                <a class="who" [routerLink]="['/u', c.author.username]">{{ c.author.displayName || c.author.username }}</a>
+                <a class="who" [routerLink]="['/u', c.author.username]">{{
+                  c.author.displayName || c.author.username
+                }}</a>
                 <span class="body">{{ c.body }}</span>
-                <span class="when">{{ c.createdAt | date: 'short' : undefined : language.current() }}</span>
+                <span class="when">{{
+                  c.createdAt | date: 'short' : undefined : language.current()
+                }}</span>
                 @if (c.canDelete) {
-                  <button mat-icon-button class="small" (click)="removeComment(c)" [attr.aria-label]="t('common.delete')">
+                  <button
+                    mat-icon-button
+                    class="small"
+                    (click)="removeComment(c)"
+                    [attr.aria-label]="t('common.delete')"
+                  >
                     <mat-icon>close</mat-icon>
                   </button>
                 }
                 @if (auth.isAuthenticated() && c.author.username !== auth.me()?.username) {
-                  <button mat-icon-button class="small" (click)="report('COMMENT', c.id)" [attr.aria-label]="t('activity.reportComment')"
-                    [matTooltip]="t('activity.reportComment')">
+                  <button
+                    mat-icon-button
+                    class="small"
+                    (click)="report('COMMENT', c.id)"
+                    [attr.aria-label]="t('activity.reportComment')"
+                    [matTooltip]="t('activity.reportComment')"
+                  >
                     <mat-icon>outlined_flag</mat-icon>
                   </button>
                 }
@@ -342,7 +380,9 @@ export class ActivityCard {
       ? this.api.invoke(removeActivityReaction, { id: a.id })
       : this.api.invoke(reactToActivity, { id: a.id, body: { reaction: code } });
     call
-      .then(() => this.changed.emit({ ...a, reactions: counts, myReaction: removing ? undefined : code }))
+      .then(() =>
+        this.changed.emit({ ...a, reactions: counts, myReaction: removing ? undefined : code }),
+      )
       .catch((e) => this.error(e));
   }
 

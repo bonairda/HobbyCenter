@@ -115,6 +115,8 @@ export type { ListMyItems$Params as ListMyItems$Params } from './fn/collection-c
 export { listMyItems as listMyItems } from './fn/collection-controller/list-my-items';
 export type { GetMyItemStats$Params as GetMyItemStats$Params } from './fn/collection-controller/get-my-item-stats';
 export { getMyItemStats as getMyItemStats } from './fn/collection-controller/get-my-item-stats';
+export type { ListMyItemIds$Params as ListMyItemIds$Params } from './fn/collection-controller/list-my-item-ids';
+export { listMyItemIds as listMyItemIds } from './fn/collection-controller/list-my-item-ids';
 export type { ExportMyItems$Params as ExportMyItems$Params } from './fn/collection-controller/export-my-items';
 export { exportMyItems as exportMyItems } from './fn/collection-controller/export-my-items';
 export type { ListFollowedHobbies$Params as ListFollowedHobbies$Params } from './fn/collection-controller/list-followed-hobbies';

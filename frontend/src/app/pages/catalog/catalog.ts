@@ -1,3 +1,4 @@
+import { EmptyState, SkeletonGrid, ViewToggle } from '../../shared/states';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -45,6 +46,9 @@ const PAGE_SIZE = 24;
 @Component({
   selector: 'hc-catalog',
   imports: [
+    EmptyState,
+    SkeletonGrid,
+    ViewToggle,
     RouterLink,
     MatButtonModule,
     MatChipsModule,
@@ -92,7 +96,7 @@ const PAGE_SIZE = 24;
 
         <div class="layout">
           <aside class="filters">
-            <mat-form-field class="full">
+            <mat-form-field class="hc-search full">
               <mat-label>{{ t('catalog.search') }}</mat-label>
               <mat-icon matPrefix>search</mat-icon>
               <input matInput [value]="q()" (input)="setQuery($any($event.target).value)" />
@@ -259,7 +263,6 @@ const PAGE_SIZE = 24;
 
           <section class="results">
             <div class="bar">
-              <span class="count">{{ t('catalog.count', { count: total() }) }}</span>
               <mat-form-field class="sort" subscriptSizing="dynamic">
                 <mat-label>{{ t('catalog.sort') }}</mat-label>
                 <mat-select [value]="sort()" (selectionChange)="sort.set($event.value); reload()">
@@ -271,15 +274,22 @@ const PAGE_SIZE = 24;
                 </mat-select>
               </mat-form-field>
             </div>
-            @if (loading()) {
-              <mat-progress-bar mode="indeterminate" />
+            <div class="results-bar">
+              <span class="count">{{ t('catalog.count', { count: total() }) }}</span>
+              <hc-view-toggle storageKey="catalog" [(mode)]="view" />
+            </div>
+            @if (loading() && items().length === 0) {
+              <hc-skeleton-grid [count]="8" [layout]="view()" />
+            } @else if (!loading() && items().length === 0) {
+              <hc-empty-state
+                icon="search_off"
+                [title]="t('catalog.emptyTitle')"
+                [text]="t('catalog.empty')"
+              />
             }
-            @if (!loading() && items().length === 0) {
-              <p class="notice info">{{ t('catalog.empty') }}</p>
-            }
-            <div class="grid">
+            <div class="grid" [class.list]="view() === 'list'">
               @for (item of items(); track item.id) {
-                <hc-item-card [item]="item" />
+                <hc-item-card [item]="item" [layout]="view()" />
               }
             </div>
             @if (items().length < total()) {
@@ -355,6 +365,20 @@ const PAGE_SIZE = 24;
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
       gap: 16px;
+      &.list {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+    }
+    .results-bar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      margin-bottom: 12px;
+      .count {
+        color: var(--mat-sys-on-surface-variant);
+        font: var(--mat-sys-label-large);
+      }
     }
     .facet {
       margin-left: 6px;
@@ -401,6 +425,7 @@ export class Catalog {
   protected readonly items = signal<ItemCardView[]>([]);
   protected readonly total = signal(0);
   protected readonly loading = signal(false);
+  protected readonly view = signal<'grid' | 'list'>('grid');
   /** Recuento por atributo y valor para la búsqueda actual (solo con un tipo elegido). */
   private readonly facets = signal<Record<string, Record<string, number>>>({});
   private readonly typeCounts = signal<Record<string, number> | null>(null);

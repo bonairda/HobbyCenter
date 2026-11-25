@@ -201,7 +201,11 @@
         <div class="shell__announcement" role="status"><mat-icon>campaign</mat-icon>{{ text }}</div>
       }
 
-      <main class="shell__main">
+      @let hobbyColor = currentHobbyColor();
+      <main class="shell__main" [class.in-hobby]="!!hobbyColor" [style.--hc-hobby]="hobbyColor">
+        @if (hobbyColor) {
+          <div class="shell__hobby-band" aria-hidden="true"></div>
+        }
         <router-outlet />
       </main>
 

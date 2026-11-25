@@ -59,7 +59,8 @@ final class ItemDtos {
 			@Schema(requiredMode = REQUIRED) String contentType, String contentTypeName, String contentTypeIcon,
 			String coverUrl, LocalDate releaseDate, @Schema(requiredMode = REQUIRED) String status,
 			@Schema(requiredMode = REQUIRED) Map<String, Object> attributes,
-			@Schema(requiredMode = REQUIRED) Instant createdAt) {
+			@Schema(requiredMode = REQUIRED) Instant createdAt, java.math.BigDecimal ratingAvg,
+			@Schema(requiredMode = REQUIRED) int ratingCount) {
 	}
 
 	record ItemImageView(@Schema(requiredMode = REQUIRED) UUID fileId, @Schema(requiredMode = REQUIRED) String url,

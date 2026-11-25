@@ -60,6 +60,10 @@ Cada fase sube la versión del backend (`pom.xml`: Fase N → `0.N.0`; correccio
 
 Una API REST con JSON se añade desde `/admin/integrations` («Añadir una fuente desde una API», conector `GENERIC_REST`, [ADR-065](../08-registro-decisiones.md#adr-065)); solo hace falta código para APIs que no sean REST con JSON o que necesiten un flujo propio (OAuth, GraphQL…).
 
+## Componentes visuales comunes
+
+Para listas de items, `hc-item-card` (con `layout`), `hc-view-toggle`, `hc-skeleton-grid` mientras cargan y `hc-empty-state` cuando no hay nada (`shared/states.ts`). Los buscadores llevan `class="hc-search"`. Ver [ADR-070](../08-registro-decisiones.md#adr-070).
+
 ## Documentación (obligatoria en cada cambio)
 
 | Si cambias… | Actualiza |

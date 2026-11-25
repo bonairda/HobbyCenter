@@ -70,7 +70,10 @@
     "delete": "Delete",
     "confirm": "Confirm",
     "accept": "OK",
-    "create": "Create"
+    "create": "Create",
+    "view": "View",
+    "viewGrid": "Grid",
+    "viewList": "List"
   },
   "status": {
     "PENDING_VERIFICATION": "Pending verification",
@@ -1045,7 +1048,10 @@
       "PUBLISHED": "Published",
       "REJECTED": "Rejected",
       "MERGED": "Merged"
-    }
+    },
+    "inCollection": "In your collection",
+    "inWishlist": "In your wishlist",
+    "rating": "Rated {{value}} out of 10 ({{count}} reviews)"
   },
   "catalog": {
     "title": "Catalog · {{hobby}}",
@@ -1057,7 +1063,7 @@
     "min": "From",
     "max": "To",
     "clear": "Clear filters",
-    "count": "{{count}} results",
+    "count": "{{count}} items",
     "sort": "Sort",
     "sortRelevance": "Relevance",
     "sortTitle": "Title",
@@ -1065,7 +1071,8 @@
     "sortAdded": "Recently added",
     "empty": "No matching items.",
     "more": "Load more",
-    "sortRating": "Top rated"
+    "sortRating": "Top rated",
+    "emptyTitle": "Nothing here"
   },
   "item": {
     "backToCatalog": "Catalog",
@@ -1199,11 +1206,13 @@
   "shelf": {
     "collection": {
       "title": "My collection",
-      "empty": "Your collection is empty."
+      "empty": "Your collection is empty.",
+      "emptyTitle": "Your collection is empty"
     },
     "wishlist": {
       "title": "My wishlist",
-      "empty": "Your wishlist is empty."
+      "empty": "Your wishlist is empty.",
+      "emptyTitle": "Your wishlist is empty"
     },
     "goToCatalog": "Browse the catalog",
     "export": "Export CSV",
@@ -1895,7 +1904,9 @@
     "closeDisputeReceived": "I received it: close the dispute",
     "closeDisputeRefund": "I accept the return: cancel",
     "byCategory": "Category",
-    "byHobby": "Hobby"
+    "byHobby": "Hobby",
+    "emptyTitle": "No listings yet",
+    "sellSomething": "List something"
   },
   "scan": {
     "title": "Scan",

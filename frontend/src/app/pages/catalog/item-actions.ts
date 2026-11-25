@@ -1,3 +1,4 @@
+import { MyItems } from '../../core/collection/my-items.service';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -62,9 +63,16 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
         } @else if (state(); as s) {
           <div class="row">
             @if (collectionEnabled()) {
-              <button mat-flat-button [class.on]="s.inCollection" (click)="toggleCollection()" [disabled]="saving()">
+              <button
+                mat-flat-button
+                [class.on]="s.inCollection"
+                (click)="toggleCollection()"
+                [disabled]="saving()"
+              >
                 <mat-icon>{{ s.inCollection ? 'check' : 'add' }}</mat-icon>
-                {{ s.inCollection ? t('itemActions.inCollection') : t('itemActions.addToCollection') }}
+                {{
+                  s.inCollection ? t('itemActions.inCollection') : t('itemActions.addToCollection')
+                }}
               </button>
             }
             @if (wishlistEnabled()) {
@@ -80,10 +88,14 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
               <mat-menu #listMenu="matMenu">
                 @for (l of lists(); track l.id) {
                   <button mat-menu-item (click)="$event.stopPropagation(); toggleList(l)">
-                    <mat-icon>{{ l.containsItem ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>{{ l.name }}
+                    <mat-icon>{{
+                      l.containsItem ? 'check_box' : 'check_box_outline_blank'
+                    }}</mat-icon>{{ l.name }}
                   </button>
                 }
-                <button mat-menu-item (click)="newList()"><mat-icon>add</mat-icon>{{ t('itemActions.newList') }}</button>
+                <button mat-menu-item (click)="newList()">
+                  <mat-icon>add</mat-icon>{{ t('itemActions.newList') }}
+                </button>
               </mat-menu>
             }
           </div>
@@ -92,7 +104,10 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
             <div class="row">
               <mat-form-field subscriptSizing="dynamic" class="status">
                 <mat-label>{{ t('itemActions.tracking') }}</mat-label>
-                <mat-select [value]="s.trackingStatus ?? ''" (selectionChange)="save({ trackingStatus: $event.value || null })">
+                <mat-select
+                  [value]="s.trackingStatus ?? ''"
+                  (selectionChange)="save({ trackingStatus: $event.value || null })"
+                >
                   <mat-option value="">{{ t('itemActions.noTracking') }}</mat-option>
                   @for (st of states(); track st.code) {
                     <mat-option [value]="st.code">{{ st.label }}</mat-option>
@@ -102,17 +117,33 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
               @if (s.trackingStatus) {
                 <mat-form-field subscriptSizing="dynamic" class="small">
                   <mat-label>{{ t('itemActions.progress') }}</mat-label>
-                  <input matInput type="number" min="0" max="100" [value]="s.progress['percent'] ?? ''"
-                    (change)="saveProgress($any($event.target).value)" />
+                  <input
+                    matInput
+                    type="number"
+                    min="0"
+                    max="100"
+                    [value]="s.progress['percent'] ?? ''"
+                    (change)="saveProgress($any($event.target).value)"
+                  />
                   <span matTextSuffix>%</span>
                 </mat-form-field>
                 <mat-form-field subscriptSizing="dynamic" class="date">
                   <mat-label>{{ t('itemActions.startedAt') }}</mat-label>
-                  <input matInput type="date" [value]="s.startedAt ?? ''" (change)="save({ startedAt: $any($event.target).value || null })" />
+                  <input
+                    matInput
+                    type="date"
+                    [value]="s.startedAt ?? ''"
+                    (change)="save({ startedAt: $any($event.target).value || null })"
+                  />
                 </mat-form-field>
                 <mat-form-field subscriptSizing="dynamic" class="date">
                   <mat-label>{{ t('itemActions.finishedAt') }}</mat-label>
-                  <input matInput type="date" [value]="s.finishedAt ?? ''" (change)="save({ finishedAt: $any($event.target).value || null })" />
+                  <input
+                    matInput
+                    type="date"
+                    [value]="s.finishedAt ?? ''"
+                    (change)="save({ finishedAt: $any($event.target).value || null })"
+                  />
                 </mat-form-field>
               }
             </div>
@@ -122,7 +153,10 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
             <div class="row">
               <mat-form-field subscriptSizing="dynamic" class="small">
                 <mat-label>{{ t('itemActions.priority') }}</mat-label>
-                <mat-select [value]="s.wishlistPriority ?? null" (selectionChange)="save({ wishlistPriority: $event.value })">
+                <mat-select
+                  [value]="s.wishlistPriority ?? null"
+                  (selectionChange)="save({ wishlistPriority: $event.value })"
+                >
                   <mat-option [value]="null">—</mat-option>
                   @for (p of [5, 4, 3, 2, 1]; track p) {
                     <mat-option [value]="p">{{ t('itemActions.priorities.' + p) }}</mat-option>
@@ -134,7 +168,9 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
 
           @if (s.inCollection) {
             <button mat-button class="toggle" (click)="details.set(!details())">
-              <mat-icon>{{ details() ? 'expand_less' : 'expand_more' }}</mat-icon>{{ t('itemActions.details') }}
+              <mat-icon>{{ details() ? 'expand_less' : 'expand_more' }}</mat-icon>{{
+                t('itemActions.details')
+              }}
             </button>
             @if (details()) {
               <div class="details">
@@ -153,7 +189,14 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
                 </mat-form-field>
                 <mat-form-field>
                   <mat-label>{{ t('itemActions.price') }}</mat-label>
-                  <input matInput type="number" min="0" step="0.01" [value]="s.purchasePriceCents != null ? s.purchasePriceCents / 100 : ''" #price />
+                  <input
+                    matInput
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    [value]="s.purchasePriceCents != null ? s.purchasePriceCents / 100 : ''"
+                    #price
+                  />
                 </mat-form-field>
                 <mat-form-field class="currency">
                   <mat-label>{{ t('attributeForm.currency') }}</mat-label>
@@ -182,32 +225,60 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
                     <div class="pair">
                       <mat-form-field subscriptSizing="dynamic">
                         <mat-label>{{ t('itemActions.customName') }}</mat-label>
-                        <input matInput maxlength="50" [value]="c.name" (input)="setCustom(i, 'name', $any($event.target).value)" />
+                        <input
+                          matInput
+                          maxlength="50"
+                          [value]="c.name"
+                          (input)="setCustom(i, 'name', $any($event.target).value)"
+                        />
                       </mat-form-field>
                       <mat-form-field subscriptSizing="dynamic">
                         <mat-label>{{ t('itemActions.customValue') }}</mat-label>
-                        <input matInput maxlength="500" [value]="c.value" (input)="setCustom(i, 'value', $any($event.target).value)" />
+                        <input
+                          matInput
+                          maxlength="500"
+                          [value]="c.value"
+                          (input)="setCustom(i, 'value', $any($event.target).value)"
+                        />
                       </mat-form-field>
-                      <button mat-icon-button (click)="removeCustom(i)" [attr.aria-label]="t('common.delete')"><mat-icon>close</mat-icon></button>
+                      <button
+                        mat-icon-button
+                        (click)="removeCustom(i)"
+                        [attr.aria-label]="t('common.delete')"
+                      >
+                        <mat-icon>close</mat-icon>
+                      </button>
                     </div>
                   }
                   @if (custom().length < 20) {
-                    <button mat-button (click)="addCustom()"><mat-icon>add</mat-icon>{{ t('itemActions.customAdd') }}</button>
+                    <button mat-button (click)="addCustom()">
+                      <mat-icon>add</mat-icon>{{ t('itemActions.customAdd') }}
+                    </button>
                   }
                 </div>
-                <mat-checkbox class="wide" [checked]="s.visibility === 'PRIVATE'" #priv>{{ t('itemActions.private') }}</mat-checkbox>
+                <mat-checkbox class="wide" [checked]="s.visibility === 'PRIVATE'" #priv>{{
+                  t('itemActions.private')
+                }}</mat-checkbox>
                 <div class="wide">
-                  <button mat-flat-button [disabled]="saving()" (click)="save({
-                    quantity: +qty.value || 1,
-                    condition: cond.value,
-                    purchasePriceCents: price.value === '' ? null : round(+price.value * 100),
-                    currency: currency.value || null,
-                    acquiredAt: acquired.value || null,
-                    personalRating: rating.value,
-                    notes: notes.value,
-                    visibility: priv.checked ? 'PRIVATE' : null,
-                    customAttributes: customMap()
-                  })">{{ t('common.save') }}</button>
+                  <button
+                    mat-flat-button
+                    [disabled]="saving()"
+                    (click)="
+                      save({
+                        quantity: +qty.value || 1,
+                        condition: cond.value,
+                        purchasePriceCents: price.value === '' ? null : round(+price.value * 100),
+                        currency: currency.value || null,
+                        acquiredAt: acquired.value || null,
+                        personalRating: rating.value,
+                        notes: notes.value,
+                        visibility: priv.checked ? 'PRIVATE' : null,
+                        customAttributes: customMap(),
+                      })
+                    "
+                  >
+                    {{ t('common.save') }}
+                  </button>
                 </div>
               </div>
             }
@@ -271,6 +342,7 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
   `,
 })
 export class ItemActions {
+  private readonly myItems = inject(MyItems);
   private readonly api = inject(Api);
   private readonly snack = inject(MatSnackBar);
   private readonly transloco = inject(TranslocoService);
@@ -292,9 +364,13 @@ export class ItemActions {
   protected readonly details = signal(false);
   protected readonly saving = signal(false);
 
-  protected readonly collectionEnabled = computed(() => this.modules().includes('COLLECTION') && this.collectible());
+  protected readonly collectionEnabled = computed(
+    () => this.modules().includes('COLLECTION') && this.collectible(),
+  );
   protected readonly wishlistEnabled = computed(() => this.modules().includes('WISHLIST'));
-  protected readonly trackingEnabled = computed(() => this.modules().includes('TRACKING') && this.trackable());
+  protected readonly trackingEnabled = computed(
+    () => this.modules().includes('TRACKING') && this.trackable(),
+  );
   protected readonly listsEnabled = computed(() => this.modules().includes('LISTS'));
   protected readonly returnUrl = computed(() => `/h/${this.hobby()}/items/${this.itemId()}`);
 
@@ -359,7 +435,9 @@ export class ItemActions {
   }
 
   /** PUT con el estado actual más los cambios (los null borran el campo). */
-  protected save(changes: Partial<{ [K in keyof UserItemRequest]: UserItemRequest[K] | null }>): void {
+  protected save(
+    changes: Partial<{ [K in keyof UserItemRequest]: UserItemRequest[K] | null }>,
+  ): void {
     const s = this.state();
     if (!s) return;
     const body: UserItemRequest = {
@@ -389,15 +467,23 @@ export class ItemActions {
       .invoke(saveMyItem, { itemId: this.itemId(), body })
       .then((next) => {
         this.state.set(next);
+        void this.myItems.reload();
         this.syncCustom(next.customAttributes);
         this.snack.open(this.transloco.translate('common.saved'), undefined, { duration: 2000 });
       })
-      .catch((e) => this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }))
+      .catch((e) =>
+        this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }),
+      )
       .finally(() => this.saving.set(false));
   }
 
   private syncCustom(attrs: { [key: string]: unknown } | undefined): void {
-    this.custom.set(Object.entries(attrs ?? {}).map(([name, value]) => ({ name, value: value == null ? '' : String(value) })));
+    this.custom.set(
+      Object.entries(attrs ?? {}).map(([name, value]) => ({
+        name,
+        value: value == null ? '' : String(value),
+      })),
+    );
   }
 
   protected loadLists(): void {
@@ -410,19 +496,29 @@ export class ItemActions {
       : this.api.invoke(addListItem, { id: list.id, itemId: this.itemId() });
     request
       .then(() => this.loadLists())
-      .catch((e) => this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }));
+      .catch((e) =>
+        this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }),
+      );
   }
 
   protected async newList(): Promise<void> {
-    const name = await this.dialogs.prompt({ label: this.transloco.translate('itemActions.newListName'), maxLength: 100, confirmKey: 'common.create' });
+    const name = await this.dialogs.prompt({
+      label: this.transloco.translate('itemActions.newListName'),
+      maxLength: 100,
+      confirmKey: 'common.create',
+    });
     if (!name) return;
     this.api
       .invoke(createList, { body: { name, ranked: false } })
       .then((l) => this.api.invoke(addListItem, { id: l.id, itemId: this.itemId() }))
       .then(() => {
         this.loadLists();
-        this.snack.open(this.transloco.translate('itemActions.addedToList', { name }), undefined, { duration: 3000 });
+        this.snack.open(this.transloco.translate('itemActions.addedToList', { name }), undefined, {
+          duration: 3000,
+        });
       })
-      .catch((e) => this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }));
+      .catch((e) =>
+        this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }),
+      );
   }
 }

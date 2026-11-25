@@ -1,3 +1,4 @@
+import { EmptyState } from '../../shared/states';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -34,6 +35,7 @@ function cents(value: number | null): number | undefined {
 @Component({
   selector: 'hc-marketplace',
   imports: [
+    EmptyState,
     MatChipsModule,
     FormsModule,
     RouterLink,
@@ -72,7 +74,7 @@ function cents(value: number | null): number | undefined {
         </p>
       }
       <form class="filters" (submit)="$event.preventDefault(); load(0)">
-        <mat-form-field subscriptSizing="dynamic" class="grow">
+        <mat-form-field subscriptSizing="dynamic" class="hc-search grow">
           <mat-label>{{ t('market.search') }}</mat-label>
           <input matInput name="q" [(ngModel)]="q" />
           <mat-icon matSuffix>search</mat-icon>
@@ -243,7 +245,17 @@ function cents(value: number | null): number | undefined {
               </div>
             </a>
           } @empty {
-            <p class="muted">{{ t('market.empty') }}</p>
+            <hc-empty-state
+              icon="storefront"
+              [title]="t('market.emptyTitle')"
+              [text]="t('market.empty')"
+            >
+              @if (auth.isAuthenticated()) {
+                <a mat-flat-button routerLink="/marketplace/sell">{{
+                  t('market.sellSomething')
+                }}</a>
+              }
+            </hc-empty-state>
           }
         </div>
         @if (d.totalPages > 1) {

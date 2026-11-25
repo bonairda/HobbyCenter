@@ -100,6 +100,10 @@ public class Profile implements Persistable<UUID> {
 		return bio;
 	}
 
+	public UUID getBannerFileId() {
+		return bannerFileId;
+	}
+
 	public UUID getAvatarFileId() {
 		return avatarFileId;
 	}

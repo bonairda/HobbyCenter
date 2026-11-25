@@ -23,7 +23,9 @@ import { ItemCard } from '../../shared/item-card';
         }
       </div>
       @if (items().length < total()) {
-        <div class="more"><button mat-stroked-button (click)="load(page + 1)">{{ t('catalog.more') }}</button></div>
+        <div class="more">
+          <button mat-stroked-button (click)="load(page + 1)">{{ t('catalog.more') }}</button>
+        </div>
       }
     </ng-container>
   `,

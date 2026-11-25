@@ -89,6 +89,14 @@ export class Shell {
   protected readonly collapsed = signal(readSet(COLLAPSED_KEY));
   /** Hobbies desplegados (submenú visible); el del hobby en el que estás se abre solo. */
   protected readonly expanded = signal(readSet(EXPANDED_KEY));
+  /** Hobby de la página actual (/h/:hobby…), para teñir sus pantallas con su color. */
+  private readonly currentHobby = signal<string | null>(null);
+  protected readonly currentHobbyColor = computed(() => {
+    const slug = this.currentHobby();
+    return slug
+      ? (this.navigation.nav().hobbies.find((h) => h.slug === slug)?.color ?? null)
+      : null;
+  });
 
   protected readonly isMobile = toSignal(
     inject(BreakpointObserver)
@@ -126,6 +134,7 @@ export class Shell {
       .events.pipe(filter((e) => e instanceof NavigationEnd))
       .subscribe((e) => {
         const slug = /^\/h\/([^/?#]+)/.exec((e as NavigationEnd).urlAfterRedirects)?.[1];
+        this.currentHobby.set(slug ?? null);
         if (slug && !this.expanded().has(slug)) {
           this.setExpanded(slug, true);
         }

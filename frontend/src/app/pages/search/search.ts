@@ -20,7 +20,7 @@ import { ItemCard } from '../../shared/item-card';
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('search.title') }}</h1>
       <form (submit)="$event.preventDefault(); submit(box.value)">
-        <mat-form-field class="box">
+        <mat-form-field class="hc-search box">
           <mat-label>{{ t('search.placeholder') }}</mat-label>
           <mat-icon matPrefix>search</mat-icon>
           <input #box matInput [value]="q() ?? ''" autofocus />

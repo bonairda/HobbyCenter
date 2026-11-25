@@ -70,7 +70,10 @@
     "delete": "Borrar",
     "confirm": "Confirmar",
     "accept": "Aceptar",
-    "create": "Crear"
+    "create": "Crear",
+    "view": "Vista",
+    "viewGrid": "Cuadrícula",
+    "viewList": "Lista"
   },
   "status": {
     "PENDING_VERIFICATION": "Pendiente de verificar",
@@ -1045,7 +1048,10 @@
       "PUBLISHED": "Publicado",
       "REJECTED": "Rechazado",
       "MERGED": "Fusionado"
-    }
+    },
+    "inCollection": "En tu colección",
+    "inWishlist": "En tu wishlist",
+    "rating": "Nota {{value}} de 10 ({{count}} reseñas)"
   },
   "catalog": {
     "title": "Catálogo · {{hobby}}",
@@ -1057,7 +1063,7 @@
     "min": "Desde",
     "max": "Hasta",
     "clear": "Quitar filtros",
-    "count": "{{count}} resultados",
+    "count": "{{count}} items",
     "sort": "Ordenar",
     "sortRelevance": "Relevancia",
     "sortTitle": "Título",
@@ -1065,7 +1071,8 @@
     "sortAdded": "Añadidos recientemente",
     "empty": "No hay items que coincidan.",
     "more": "Cargar más",
-    "sortRating": "Mejor valorados"
+    "sortRating": "Mejor valorados",
+    "emptyTitle": "Nada por aquí"
   },
   "item": {
     "backToCatalog": "Catálogo",
@@ -1199,11 +1206,13 @@
   "shelf": {
     "collection": {
       "title": "Mi colección",
-      "empty": "Aún no tienes items en tu colección."
+      "empty": "Aún no tienes items en tu colección.",
+      "emptyTitle": "Tu colección está vacía"
     },
     "wishlist": {
       "title": "Mi wishlist",
-      "empty": "Tu wishlist está vacía."
+      "empty": "Tu wishlist está vacía.",
+      "emptyTitle": "Tu wishlist está vacía"
     },
     "goToCatalog": "Explora el catálogo",
     "export": "Exportar CSV",
@@ -1895,7 +1904,9 @@
     "closeDisputeReceived": "Lo he recibido: cerrar la disputa",
     "closeDisputeRefund": "Acepto la devolución: anular",
     "byCategory": "Categoría",
-    "byHobby": "Hobby"
+    "byHobby": "Hobby",
+    "emptyTitle": "Aún no hay anuncios",
+    "sellSomething": "Anunciar algo"
   },
   "scan": {
     "title": "Escanear",

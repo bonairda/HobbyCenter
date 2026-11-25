@@ -149,6 +149,7 @@ export type { MoneyAmountView } from './models/money-amount-view';
 export type { MoneyTotal } from './models/money-total';
 export type { MoneyView } from './models/money-view';
 export type { MonthSpendView } from './models/month-spend-view';
+export type { MyItemIdsView } from './models/my-item-ids-view';
 export type { NavEntry } from './models/nav-entry';
 export type { NavigationView } from './models/navigation-view';
 export type { NewsItemView } from './models/news-item-view';

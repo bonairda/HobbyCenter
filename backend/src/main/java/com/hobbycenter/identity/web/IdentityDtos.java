@@ -217,7 +217,8 @@ final class IdentityDtos {
 	record PublicProfileView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String username, String displayName,
 			UUID avatarFileId, String bio, String location, @Schema(requiredMode = REQUIRED) boolean restricted,
 			Instant memberSince, Long followers, Long following, Long friends,
-			@Schema(requiredMode = REQUIRED) RelationView relation, @Schema(requiredMode = REQUIRED) boolean supporter) {
+			@Schema(requiredMode = REQUIRED) RelationView relation, @Schema(requiredMode = REQUIRED) boolean supporter,
+			String avatarUrl, String bannerUrl) {
 
 		static PublicProfileView of(Account a, boolean visible, SocialService.Counts counts,
 				SocialService.Relation relation, boolean supporter) {
@@ -226,10 +227,11 @@ final class IdentityDtos {
 			if (visible) {
 				return new PublicProfileView(a.user().getId(), a.user().getUsername(), p.getDisplayName(), p.getAvatarFileId(), p.getBio(),
 						p.getLocation(), false, a.user().getCreatedAt(), counts.followers(), counts.following(),
-						counts.friends(), r, supporter);
+						counts.friends(), r, supporter, com.hobbycenter.files.FileCatalog.thumbUrl(p.getAvatarFileId()),
+						com.hobbycenter.files.FileCatalog.url(p.getBannerFileId()));
 			}
 			return new PublicProfileView(a.user().getId(), a.user().getUsername(), p.getDisplayName(), null, null, null, true, null, null,
-					null, null, r, supporter);
+					null, null, r, supporter, null, null);
 		}
 
 	}

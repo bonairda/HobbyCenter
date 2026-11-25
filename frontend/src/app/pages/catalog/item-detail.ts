@@ -85,7 +85,11 @@ interface AttributeRow {
           </div>
         }
 
-        <div class="top">
+        <div
+          class="top"
+          [class.has-cover]="!!i.coverUrl"
+          [style.--hc-cover]="i.coverUrl ? 'url(' + i.coverUrl + ')' : null"
+        >
           <div class="cover">
             @if (selectedImage() ?? i.coverUrl; as src) {
               <img [src]="src" [alt]="i.title" />
@@ -264,19 +268,52 @@ interface AttributeRow {
       margin: 4px 0 0;
     }
     .top {
+      position: relative;
       display: grid;
       grid-template-columns: minmax(200px, 320px) 1fr;
       gap: 24px;
       margin: 16px 0;
+      padding: 24px;
+      border-radius: calc(var(--hc-radius, 16px) + 8px);
+      overflow: hidden;
+      isolation: isolate;
+      background: var(--mat-sys-surface-container-low);
+      /* Fondo con la propia portada difuminada */
+      &.has-cover::before {
+        content: '';
+        position: absolute;
+        inset: -40px;
+        z-index: -1;
+        background: var(--hc-cover) center / cover no-repeat;
+        filter: blur(40px) saturate(1.3);
+        opacity: 0.35;
+      }
+      &.has-cover::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: linear-gradient(
+          90deg,
+          transparent 0,
+          color-mix(in srgb, var(--mat-sys-surface) 70%, transparent) 60%
+        );
+      }
     }
     @media (max-width: 767.98px) {
       .top {
         grid-template-columns: 1fr;
+        padding: 16px;
+        .cover {
+          width: min(240px, 70%);
+          justify-self: center;
+        }
       }
     }
     .cover {
       aspect-ratio: 3 / 4;
-      border-radius: 12px;
+      border-radius: var(--hc-radius, 16px);
+      box-shadow: var(--mat-sys-level3);
       overflow: hidden;
       background: var(--mat-sys-surface-container);
       display: flex;

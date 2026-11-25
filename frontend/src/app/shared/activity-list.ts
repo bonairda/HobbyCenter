@@ -30,7 +30,9 @@ import { ActivityCard } from './activity-card';
       }
       @if (cursor()) {
         <div class="more">
-          <button mat-stroked-button (click)="load()" [disabled]="loading()">{{ t('activity.more') }}</button>
+          <button mat-stroked-button (click)="load()" [disabled]="loading()">
+            {{ t('activity.more') }}
+          </button>
         </div>
       }
     </ng-container>
