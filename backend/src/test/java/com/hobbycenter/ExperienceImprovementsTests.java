@@ -296,6 +296,66 @@ class ExperienceImprovementsTests {
 			.satisfies(n -> assertThat(n.longValue()).isPositive());
 	}
 
+	@Test
+	void onlySellableTypesAndOrganicMarketFilters() {
+		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
+		LoggedIn seller = auth.registerVerifyAndLogin();
+		String suffix = Long.toString(System.nanoTime(), 36);
+
+		// El anime no se vende (ni se colecciona)
+		assertThat(send(null, "GET", "/api/v1/hobbies/anime-manga", null)).bodyJson()
+			.extractingPath("$.contentTypes[?(@.code == 'ANIME')].sellable")
+			.asArray()
+			.containsExactly(false);
+		UUID anime = UUID.randomUUID();
+		jdbc.sql("""
+				INSERT INTO items (id, hobby_id, content_type_id, schema_version, title, slug, origin, status)
+				SELECT :id, ct.hobby_id, ct.id, 1, :title, :slug, 'ADMIN', 'PUBLISHED' FROM content_types ct
+				JOIN hobbies h ON h.id = ct.hobby_id WHERE h.slug = 'anime-manga' AND ct.code = 'ANIME'
+				""").param("id", anime).param("title", "Anime " + suffix).param("slug", "a-" + anime).update();
+		assertThat(send(seller, "POST", "/api/v1/marketplace/listings",
+				"{\"itemId\":\"%s\",\"type\":\"SALE\",\"priceCents\":100}".formatted(anime)))
+			.hasStatus(HttpStatus.UNPROCESSABLE_CONTENT)
+			.bodyJson()
+			.extractingPath("$.type")
+			.asString()
+			.endsWith("not-sellable");
+
+		// Un juego anunciado: facetas por hobby, tipo, estado, modalidad y entrega
+		UUID game = UUID.randomUUID();
+		jdbc.sql("""
+				INSERT INTO items (id, hobby_id, content_type_id, schema_version, title, slug, origin, status)
+				VALUES (:id, CAST(:h AS uuid), CAST(:t AS uuid), 1, :title, :slug, 'ADMIN', 'PUBLISHED')
+				""").param("id", game).param("h", GAMING).param("t", GAME_TYPE).param("title", "Facetas " + suffix)
+			.param("slug", "f-" + game)
+			.update();
+		assertThat(send(seller, "PUT", "/api/v1/me/items/" + game, "{\"inCollection\":true}")).hasStatusOk();
+		assertThat(send(seller, "POST", "/api/v1/marketplace/listings",
+				"{\"itemId\":\"%s\",\"type\":\"SALE_OR_TRADE\",\"priceCents\":900,\"condition\":\"GOOD\",\"shipping\":[\"SHIPPING\"]}"
+					.formatted(game)))
+			.hasStatus(HttpStatus.CREATED);
+		String facets = "/api/v1/marketplace/listings/facets?q=facetas " + suffix;
+		assertThat(send(null, "GET", facets, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.hobbies.gaming").isEqualTo(1);
+			assertThat(json).extractingPath("$.contentTypes.GAME").isEqualTo(1);
+			assertThat(json).extractingPath("$.conditions.GOOD").isEqualTo(1);
+			assertThat(json).extractingPath("$.types.SALE").isEqualTo(1);
+			assertThat(json).extractingPath("$.types.TRADE").isEqualTo(1);
+			assertThat(json).extractingPath("$.shipping.SHIPPING").isEqualTo(1);
+			assertThat(json).extractingPath("$.conditions").asMap().doesNotContainKey("MINT");
+		});
+		// Filtrar por un tipo sin anuncios: no hay resultados, pero la faceta del tipo sigue mostrando los demás
+		assertThat(send(null, "GET", "/api/v1/marketplace/listings?contentType=CARD&q=facetas " + suffix, null)).bodyJson()
+			.extractingPath("$.totalElements")
+			.isEqualTo(0);
+		assertThat(send(null, "GET", "/api/v1/marketplace/listings?contentType=GAME&q=facetas " + suffix, null)).bodyJson()
+			.extractingPath("$.totalElements")
+			.isEqualTo(1);
+		assertThat(send(null, "GET", facets + "&contentType=CARD", null)).bodyJson()
+			.extractingPath("$.contentTypes.GAME")
+			.isEqualTo(1);
+	}
+
 	// --- Utilidades ---------------------------------------------------------------------------
 
 	@Autowired

@@ -131,6 +131,7 @@ export type { ListOrderRequest } from './models/list-order-request';
 export type { ListRequest } from './models/list-request';
 export type { ListSummaryView } from './models/list-summary-view';
 export type { LoginRequest } from './models/login-request';
+export type { MarketFacetsView } from './models/market-facets-view';
 export type { MarketItemView } from './models/market-item-view';
 export type { MarkReadRequest } from './models/mark-read-request';
 export type { MemberUpdateRequest } from './models/member-update-request';

@@ -11,6 +11,7 @@ export interface AdminContentTypeView {
   name: {
 [key: string]: string;
 };
+  sellable: boolean;
   sortOrder: number;
   trackable: boolean;
 }

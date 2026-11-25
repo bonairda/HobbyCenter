@@ -45,6 +45,10 @@ class ContentType {
 	@Column(name = "is_collectible")
 	private boolean collectible = true;
 
+	/** Se puede anunciar en el mercado (p. ej. un juego sí; un anime, que solo se sigue, no). */
+	@Column(name = "is_sellable")
+	private boolean sellable = true;
+
 	@Column(name = "is_trackable")
 	private boolean trackable;
 
@@ -77,10 +81,13 @@ class ContentType {
 		this.code = code;
 	}
 
-	void update(Map<String, String> name, String icon, boolean collectible, boolean trackable, int sortOrder) {
+	void update(Map<String, String> name, String icon, boolean collectible, boolean trackable, boolean sellable,
+			int sortOrder) {
 		this.nameI18n = name;
 		this.icon = icon;
 		this.collectible = collectible;
+		// Solo se vende lo que se puede tener en la colección
+		this.sellable = sellable && collectible;
 		this.trackable = trackable;
 		this.sortOrder = sortOrder;
 	}
@@ -115,6 +122,10 @@ class ContentType {
 
 	boolean isCollectible() {
 		return collectible;
+	}
+
+	boolean isSellable() {
+		return sellable;
 	}
 
 	boolean isTrackable() {

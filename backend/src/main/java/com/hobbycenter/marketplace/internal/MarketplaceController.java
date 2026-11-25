@@ -57,6 +57,7 @@ class MarketplaceController {
 	 * @param location texto contenido en la ubicación
 	 * @param shipping IN_PERSON o SHIPPING
 	 * @param sort RECENT (por defecto), PRICE_ASC o PRICE_DESC
+	 * @param contentType código del tipo de contenido (GAME, CARD…)
 	 */
 	@GetMapping("/marketplace/listings")
 	PageResponse<ListingSummaryView> searchListings(@RequestParam(required = false) String hobby,
@@ -65,9 +66,22 @@ class MarketplaceController {
 			@RequestParam(required = false) Long minPrice, @RequestParam(required = false) Long maxPrice,
 			@RequestParam(required = false) String condition, @RequestParam(required = false) String location,
 			@RequestParam(required = false) String shipping, @RequestParam(required = false) String sort,
+			@RequestParam(required = false) String contentType,
 			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "24") int size) {
 		return service.browse(new BrowseFilter(hobby, item, type, q, seller, minPrice, maxPrice, condition, location,
-				shipping, sort), viewer(), page, size);
+				shipping, sort, contentType), viewer(), page, size);
+	}
+
+	/** Filtros orgánicos: anuncios por hobby, tipo de contenido, estado, modalidad y entrega (mismos parámetros). */
+	@GetMapping("/marketplace/listings/facets")
+	MarketplaceDtos.MarketFacetsView searchListingFacets(@RequestParam(required = false) String hobby,
+			@RequestParam(required = false) String type, @RequestParam(required = false) String q,
+			@RequestParam(required = false) String seller, @RequestParam(required = false) Long minPrice,
+			@RequestParam(required = false) Long maxPrice, @RequestParam(required = false) String condition,
+			@RequestParam(required = false) String location, @RequestParam(required = false) String shipping,
+			@RequestParam(required = false) String contentType) {
+		return service.facets(new BrowseFilter(hobby, null, type, q, seller, minPrice, maxPrice, condition, location,
+				shipping, null, contentType), viewer());
 	}
 
 	@GetMapping("/marketplace/listings/{id}")

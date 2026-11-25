@@ -72,8 +72,13 @@ interface AttributeRow {
         </a>
 
         @if (i.status !== 'PUBLISHED') {
-          <div class="notice" [class.info]="i.status === 'PENDING_REVIEW'" [class.error]="i.status === 'REJECTED'">
-            <strong>{{ t('items.status.' + i.status) }}</strong> — {{ t('item.statusHelp.' + i.status) }}
+          <div
+            class="notice"
+            [class.info]="i.status === 'PENDING_REVIEW'"
+            [class.error]="i.status === 'REJECTED'"
+          >
+            <strong>{{ t('items.status.' + i.status) }}</strong> —
+            {{ t('item.statusHelp.' + i.status) }}
             @if (i.reviewNote) {
               <p class="note">{{ t('item.reviewNote') }}: {{ i.reviewNote }}</p>
             }
@@ -127,16 +132,25 @@ interface AttributeRow {
                 </a>
               }
               @if (i.canModerate && i.status === 'PENDING_REVIEW') {
-                <button mat-flat-button (click)="publish()"><mat-icon>check</mat-icon>{{ t('moderation.publish') }}</button>
+                <button mat-flat-button (click)="publish()">
+                  <mat-icon>check</mat-icon>{{ t('moderation.publish') }}
+                </button>
               }
             </div>
             @if (i.canModerate && i.status === 'PENDING_REVIEW') {
               <div class="reject">
                 <mat-form-field subscriptSizing="dynamic">
                   <mat-label>{{ t('moderation.reason') }}</mat-label>
-                  <input matInput maxlength="500" [value]="reason()" (input)="reason.set($any($event.target).value)" />
+                  <input
+                    matInput
+                    maxlength="500"
+                    [value]="reason()"
+                    (input)="reason.set($any($event.target).value)"
+                  />
                 </mat-form-field>
-                <button mat-button (click)="reject()"><mat-icon>block</mat-icon>{{ t('moderation.reject') }}</button>
+                <button mat-button (click)="reject()">
+                  <mat-icon>block</mat-icon>{{ t('moderation.reject') }}
+                </button>
               </div>
             }
           </div>
@@ -145,10 +159,14 @@ interface AttributeRow {
         @if (i.images.length) {
           <div class="gallery">
             @if (i.coverUrl) {
-              <button class="thumb" (click)="selectedImage.set(null)"><img [src]="i.coverUrl" alt="" /></button>
+              <button class="thumb" (click)="selectedImage.set(null)">
+                <img [src]="i.coverUrl" alt="" />
+              </button>
             }
             @for (img of i.images; track img.fileId) {
-              <button class="thumb" (click)="selectedImage.set(img.url)"><img [src]="img.url" alt="" /></button>
+              <button class="thumb" (click)="selectedImage.set(img.url)">
+                <img [src]="img.url" alt="" />
+              </button>
             }
           </div>
         }
@@ -170,7 +188,12 @@ interface AttributeRow {
         @if (i.relations.length || canEditRelations()) {
           <h2>{{ t('item.relations') }}</h2>
           @if (canEditRelations()) {
-            <hc-item-relations-editor [itemId]="i.id" [hobby]="hobby()" [relations]="i.relations" (changed)="load(i.id)" />
+            <hc-item-relations-editor
+              [itemId]="i.id"
+              [hobby]="hobby()"
+              [relations]="i.relations"
+              (changed)="load(i.id)"
+            />
           }
           <div class="grid">
             @for (r of i.relations; track r.id) {
@@ -182,15 +205,23 @@ interface AttributeRow {
           </div>
         }
 
-        @if (i.status === 'PUBLISHED' && hobbyInfo()?.hobby?.modules?.includes('MARKETPLACE')) {
+        @if (
+          i.status === 'PUBLISHED' &&
+          hobbyInfo()?.hobby?.modules?.includes('MARKETPLACE') &&
+          sellable(i.contentType)
+        ) {
           <div class="market">
             <mat-icon>storefront</mat-icon>
             @if (forSale() > 0) {
-              <a mat-button routerLink="/marketplace" [queryParams]="{ item: i.id }">{{ t('market.forSale', { count: forSale() }) }}</a>
+              <a mat-button routerLink="/marketplace" [queryParams]="{ item: i.id }">{{
+                t('market.forSale', { count: forSale() })
+              }}</a>
             } @else {
               <span class="muted-text">{{ t('market.noneForSale') }}</span>
             }
-            <a mat-stroked-button routerLink="/marketplace/sell" [queryParams]="{ item: i.id }">{{ t('market.sellYours') }}</a>
+            <a mat-stroked-button routerLink="/marketplace/sell" [queryParams]="{ item: i.id }">{{
+              t('market.sellYours')
+            }}</a>
           </div>
         }
 
@@ -214,7 +245,9 @@ interface AttributeRow {
           <div class="report"><hc-report-button targetType="ITEM" [targetId]="i.id" /></div>
         }
         @if (i.canEdit && i.status !== 'PUBLISHED') {
-          <button class="withdraw" mat-button (click)="remove()"><mat-icon>delete</mat-icon>{{ t('item.withdraw') }}</button>
+          <button class="withdraw" mat-button (click)="remove()">
+            <mat-icon>delete</mat-icon>{{ t('item.withdraw') }}
+          </button>
         }
       }
     </ng-container>
@@ -373,7 +406,9 @@ export class ItemDetail {
   private readonly dialogs = inject(Dialogs);
   /** Editar relaciones entre items requiere {@code content.item.write}. */
   private readonly auth = inject(AuthService);
-  protected readonly canEditRelations = computed(() => this.auth.hasPermission('content.item.write'));
+  protected readonly canEditRelations = computed(() =>
+    this.auth.hasPermission('content.item.write'),
+  );
 
   readonly hobby = input.required<string>();
   readonly id = input.required<string>();
@@ -411,7 +446,12 @@ export class ItemDetail {
     }
     for (const [key, raw] of Object.entries(item.attributes)) {
       if (!known.has(key) && raw !== null && raw !== undefined) {
-        rows.push({ key, label: key, value: typeof raw === 'object' ? JSON.stringify(raw) : String(raw), group: '' });
+        rows.push({
+          key,
+          label: key,
+          value: typeof raw === 'object' ? JSON.stringify(raw) : String(raw),
+          group: '',
+        });
       }
     }
     return rows;
@@ -432,7 +472,9 @@ export class ItemDetail {
       .invoke(getItem, { id })
       .then((item) => {
         if (item.status === 'MERGED' && item.mergedIntoId) {
-          this.router.navigate(['/h', item.hobby, 'items', item.mergedIntoId], { replaceUrl: true });
+          this.router.navigate(['/h', item.hobby, 'items', item.mergedIntoId], {
+            replaceUrl: true,
+          });
           return;
         }
         this.item.set(item);
@@ -466,6 +508,12 @@ export class ItemDetail {
       .catch(() => this.notFound.set(true));
   }
 
+  /** El tipo se puede vender (interruptor por tipo de contenido, ADR-069). */
+  protected sellable(code: string): boolean {
+    const h = this.hobbyInfo();
+    return !h || (this.contentTypeOf(h, code)?.sellable ?? true);
+  }
+
   protected contentTypeOf(h: HobbyDetailView, code: string) {
     return h.contentTypes.find((c) => c.code === code);
   }
@@ -476,17 +524,27 @@ export class ItemDetail {
 
   protected reject(): void {
     this.act(
-      this.api.invoke(rejectItem, { id: this.id(), body: { reason: this.reason().trim() || undefined } }),
+      this.api.invoke(rejectItem, {
+        id: this.id(),
+        body: { reason: this.reason().trim() || undefined },
+      }),
       'moderation.rejected',
     );
   }
 
   protected async remove(): Promise<void> {
-    if (!(await this.dialogs.confirm(this.transloco.translate('item.withdrawConfirm'), { danger: true }))) return;
+    if (
+      !(await this.dialogs.confirm(this.transloco.translate('item.withdrawConfirm'), {
+        danger: true,
+      }))
+    )
+      return;
     this.api
       .invoke(deleteItem, { id: this.id() })
       .then(() => this.router.navigate(['/h', this.hobby(), 'catalog']))
-      .catch((e) => this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 4000 }));
+      .catch((e) =>
+        this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 4000 }),
+      );
   }
 
   private act(request: Promise<ItemDetailView>, messageKey: string): void {
@@ -495,7 +553,9 @@ export class ItemDetail {
         this.item.set(item);
         this.snack.open(this.transloco.translate(messageKey), undefined, { duration: 3000 });
       })
-      .catch((e) => this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }));
+      .catch((e) =>
+        this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }),
+      );
   }
 
   /** Descripción en el idioma del usuario si la hay; si no, la original. */

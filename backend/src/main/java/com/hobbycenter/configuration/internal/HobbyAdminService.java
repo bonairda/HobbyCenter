@@ -167,7 +167,7 @@ class HobbyAdminService {
 	// --- Tipos de contenido -----------------------------------------------------
 
 	record ContentTypeData(Map<String, String> name, String icon, boolean collectible, boolean trackable,
-			int sortOrder) {
+			boolean sellable, int sortOrder) {
 	}
 
 	@Transactional(readOnly = true)
@@ -191,7 +191,7 @@ class HobbyAdminService {
 		}
 		ContentType type = new ContentType(hobbyId, code);
 		type.update(I18n.validate("name", data.name(), true), blankToNull(data.icon()), data.collectible(),
-				data.trackable(), data.sortOrder());
+				data.trackable(), data.sellable(), data.sortOrder());
 		type = types.save(type);
 		cache.evict();
 		return type;
@@ -200,7 +200,7 @@ class HobbyAdminService {
 	ContentType updateContentType(UUID id, ContentTypeData data) {
 		ContentType type = contentType(id);
 		type.update(I18n.validate("name", data.name(), true), blankToNull(data.icon()), data.collectible(),
-				data.trackable(), data.sortOrder());
+				data.trackable(), data.sellable(), data.sortOrder());
 		cache.evict();
 		return type;
 	}

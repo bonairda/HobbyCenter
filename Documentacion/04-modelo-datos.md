@@ -335,6 +335,8 @@ Implementado en `V10__gaming_integration.sql` (Fase 7). Hobby, tipo destino e it
 
 > V40 también: `content_types.is_collectible = false` para ANIME; `marketplace_transactions.resolution` (`BUYER_CONFIRMED`, `SELLER_REFUNDED`, `MODERATOR_SELLER`, `MODERATOR_BUYER`), `resolution_note`, `resolved_at`, `resolved_by` e índice de disputas abiertas; permiso `marketplace.dispute.resolve` (MODERATOR, ADMIN, SUPER_ADMIN) y menú ADMIN «Disputas del mercado»; `integrations.connector` (conector que la atiende; `GENERIC_REST` para las APIs configuradas); novedades 0.18.1. Las preferencias `appearance` y `home` van en `user_settings.preferences` (sin cambio de esquema).
 
+> **V41** ([ADR-069](08-registro-decisiones.md#adr-069)): `content_types.is_sellable boolean` (falso donde no se colecciona), `marketplace_listings.content_type_id` (copia del tipo del item, rellenada para los anuncios existentes) con índice de los activos, y dos novedades más en 0.18.1.
+
 ## Resumen de cambios frente a la lista de v3
 
 | v3 | Ahora |

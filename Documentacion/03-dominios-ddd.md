@@ -95,6 +95,7 @@ Validados por `AttributeValidator` ([ADR-030](08-registro-decisiones.md#adr-030)
 
 `null`, `""` y `[]` cuentan como ausentes. Claves desconocidas → error `UNKNOWN_ATTRIBUTE`.
 
+- **Tipos vendibles (0.18.1, [ADR-069](08-registro-decisiones.md#adr-069)):** cada tipo de contenido indica si se puede vender (`is_sellable`, solo si es coleccionable); `ContentTypeSummary.sellable`.
 ## Navigation <a id="navigation"></a>
 **Paquete:** `navigation` · **Fase:** 3 ✅
 
@@ -202,6 +203,7 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 - **Depende de:** Identity (`UserDirectory`, `SocialGraph`), Entitlements, Configuration (hobbies y módulo `MARKETPLACE`), Content (`ItemCatalog`), Collection (`CollectionInsights.owned` y `CollectionTransfers`) y Files (fotos `LISTING_PHOTO`).
 
 - **Disputas (0.18.1, [ADR-068](08-registro-decisiones.md#adr-068)):** se cierran por las partes (comprador confirma, vendedor acepta devolución) o por moderación con nota; se registra la resolución.
+- **Tipos y facetas (0.18.1, [ADR-069](08-registro-decisiones.md#adr-069)):** solo se anuncian tipos vendibles; cada anuncio guarda su tipo; facetas por hobby, tipo, estado, modalidad y entrega.
 ## Integration <a id="integration"></a>
 **Paquete:** `integration` · **Fase:** 7 (IGDB) y siguientes
 

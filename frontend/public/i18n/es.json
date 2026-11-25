@@ -203,7 +203,8 @@
     "invalid-code": "Ese código no es válido: tiene que tener de 8 a 14 dígitos (EAN, UPC o ISBN).",
     "dispute-closed": "La disputa ya está cerrada.",
     "invalid-rest-config": "La configuración de la API no es válida.",
-    "integration-builtin": "Las integraciones incluidas no se pueden borrar."
+    "integration-builtin": "Las integraciones incluidas no se pueden borrar.",
+    "not-sellable": "Este tipo de item no se puede vender en el mercado."
   },
   "auth": {
     "fields": {
@@ -1003,7 +1004,8 @@
     "follow": "Seguir",
     "following": "Siguiendo",
     "recommendations": "Te puede interesar",
-    "recommendationsLead": "Items que tienen coleccionistas con gustos parecidos a los tuyos."
+    "recommendationsLead": "Items que tienen coleccionistas con gustos parecidos a los tuyos.",
+    "sellable": "Se puede vender"
   },
   "attributeTypes": {
     "STRING": "Texto corto",
@@ -1891,7 +1893,9 @@
     "collectionButton": "Actualizar mi colección",
     "collectionDone": "Colección actualizada",
     "closeDisputeReceived": "Lo he recibido: cerrar la disputa",
-    "closeDisputeRefund": "Acepto la devolución: anular"
+    "closeDisputeRefund": "Acepto la devolución: anular",
+    "byCategory": "Categoría",
+    "byHobby": "Hobby"
   },
   "scan": {
     "title": "Escanear",

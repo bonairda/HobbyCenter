@@ -54,6 +54,8 @@ interface TypeForm {
   icon: string;
   collectible: boolean;
   trackable: boolean;
+  /** Se puede anunciar en el mercado (solo si es coleccionable). */
+  sellable: boolean;
 }
 
 interface CategoryForm {
@@ -192,15 +194,24 @@ export class AdminHobbyDetail implements OnInit {
   }
 
   async activate(): Promise<void> {
-    await this.run(async () => this.setHobby(await this.api.invoke(activateHobby, { id: this.id() })));
+    await this.run(async () =>
+      this.setHobby(await this.api.invoke(activateHobby, { id: this.id() })),
+    );
   }
 
   async archive(): Promise<void> {
-    await this.run(async () => this.setHobby(await this.api.invoke(archiveHobby, { id: this.id() })));
+    await this.run(async () =>
+      this.setHobby(await this.api.invoke(archiveHobby, { id: this.id() })),
+    );
   }
 
   async remove(): Promise<void> {
-    if (!(await this.dialogs.confirm(this.i18n.translate('admin.hobbies.confirmDelete'), { danger: true }))) return;
+    if (
+      !(await this.dialogs.confirm(this.i18n.translate('admin.hobbies.confirmDelete'), {
+        danger: true,
+      }))
+    )
+      return;
     await this.run(async () => {
       await this.api.invoke(deleteHobby, { id: this.id() });
       await this.router.navigate(['/admin/hobbies']);
@@ -216,7 +227,11 @@ export class AdminHobbyDetail implements OnInit {
         await this.api.invoke(setHobbyModule, {
           id: this.id(),
           code,
-          body: { enabled, config: current?.config ?? {}, requiredFeature: current?.requiredFeature },
+          body: {
+            enabled,
+            config: current?.config ?? {},
+            requiredFeature: current?.requiredFeature,
+          },
         }),
       ),
     );
@@ -225,7 +240,15 @@ export class AdminHobbyDetail implements OnInit {
   // --- Tipos de contenido --------------------------------------------------------------
 
   newType(): void {
-    this.typeForm = { id: null, code: '', name: {}, icon: '', collectible: true, trackable: false };
+    this.typeForm = {
+      id: null,
+      code: '',
+      name: {},
+      icon: '',
+      collectible: true,
+      trackable: false,
+      sellable: true,
+    };
   }
 
   editType(t: AdminContentTypeView): void {
@@ -236,6 +259,7 @@ export class AdminHobbyDetail implements OnInit {
       icon: t.icon ?? '',
       collectible: t.collectible,
       trackable: t.trackable,
+      sellable: t.sellable,
     };
   }
 
@@ -247,6 +271,7 @@ export class AdminHobbyDetail implements OnInit {
       icon: f.icon,
       collectible: f.collectible,
       trackable: f.trackable,
+      sellable: f.collectible && f.sellable,
       sortOrder: 0,
     };
     await this.run(async () => {
@@ -261,7 +286,12 @@ export class AdminHobbyDetail implements OnInit {
   }
 
   async removeType(t: AdminContentTypeView): Promise<void> {
-    if (!(await this.dialogs.confirm(this.i18n.translate('admin.common.confirmDelete'), { danger: true }))) return;
+    if (
+      !(await this.dialogs.confirm(this.i18n.translate('admin.common.confirmDelete'), {
+        danger: true,
+      }))
+    )
+      return;
     await this.run(async () => {
       await this.api.invoke(deleteContentType, { id: t.id });
       this.types.set(await this.api.invoke(listContentTypes, { id: this.id() }));
@@ -275,12 +305,22 @@ export class AdminHobbyDetail implements OnInit {
   }
 
   editCategory(c: AdminCategoryView): void {
-    this.categoryForm = { id: c.id, slug: c.slug, name: { ...c.name }, parentId: c.parentId ?? null };
+    this.categoryForm = {
+      id: c.id,
+      slug: c.slug,
+      name: { ...c.name },
+      parentId: c.parentId ?? null,
+    };
   }
 
   async saveCategory(): Promise<void> {
     const f = this.categoryForm!;
-    const body = { slug: f.slug.trim(), name: f.name, parentId: f.parentId ?? undefined, sortOrder: 0 };
+    const body = {
+      slug: f.slug.trim(),
+      name: f.name,
+      parentId: f.parentId ?? undefined,
+      sortOrder: 0,
+    };
     await this.run(async () => {
       if (f.id) {
         await this.api.invoke(updateCategory, { id: f.id, body });
@@ -303,7 +343,10 @@ export class AdminHobbyDetail implements OnInit {
 
   async addTag(): Promise<void> {
     await this.run(async () => {
-      await this.api.invoke(createTag, { id: this.id(), body: { slug: this.tagSlug.trim(), name: this.tagName } });
+      await this.api.invoke(createTag, {
+        id: this.id(),
+        body: { slug: this.tagSlug.trim(), name: this.tagName },
+      });
       this.tagSlug = '';
       this.tagName = {};
       this.tags.set(await this.api.invoke(listTags, { id: this.id() }));

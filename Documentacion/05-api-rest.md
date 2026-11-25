@@ -382,6 +382,8 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | POST | `/admin/marketplace/disputes/{id}/resolve` `{outcome: COMPLETED\|CANCELLED, note?}` | 🛡️ `marketplace.dispute.resolve` | Resuelve a favor del vendedor o del comprador; 409 `dispute-closed` |
 | GET · PUT | `/admin/users/{id}/subscription` | 🛡️ `admin.user.read` · `admin.entitlement.grant` | Suscripción activa `{plan, provider, startedAt, endsAt}`; PUT `{plan, endsAt?}` da/alarga (`MANUAL`) o quita (`FREE`) |
 | POST · DELETE | `/admin/integrations` · `/admin/integrations/{code}` | 🛡️ `integration.manage` | Crear una fuente desde una API REST (`{name, hobby, contentType, rest, apiKey?}`, 400 `invalid-rest-config`) y borrar una fuente propia (422 `integration-builtin` para las del código). `IntegrationView.custom` indica si es propia |
+| GET | `/marketplace/listings?contentType=` · `/marketplace/listings/facets` | 🔓 | Filtro por tipo de contenido; facetas con los mismos parámetros: `{hobbies, contentTypes, conditions, types, shipping}` (solo opciones con anuncios) y sus nombres `hobbyNames`, `contentTypeNames` |
+| POST | `/marketplace/listings` | 🔒 | 422 `not-sellable` si el tipo del item no se puede vender. Los tipos de contenido (públicos y de administración) incluyen `sellable` |
 | PUT | `/me/preferences` `{appearance?, home?}` | 🔒 | Apariencia (`accent`, `corners`, `density`) e inicio (`mode` PINNED/ROTATE, `dashboardId`, `intervalSeconds` 10-3600); `settings` los devuelve |
 
 ## Fases posteriores (resumen; se detallan al iniciar cada fase)

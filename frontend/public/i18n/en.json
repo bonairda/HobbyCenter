@@ -203,7 +203,8 @@
     "invalid-code": "That code is not valid: it must have 8 to 14 digits (EAN, UPC or ISBN).",
     "dispute-closed": "The dispute is already closed.",
     "invalid-rest-config": "The API configuration is not valid.",
-    "integration-builtin": "Built-in integrations cannot be deleted."
+    "integration-builtin": "Built-in integrations cannot be deleted.",
+    "not-sellable": "This type of item cannot be sold on the marketplace."
   },
   "auth": {
     "fields": {
@@ -1003,7 +1004,8 @@
     "follow": "Follow",
     "following": "Following",
     "recommendations": "You might like",
-    "recommendationsLead": "Items owned by collectors with tastes similar to yours."
+    "recommendationsLead": "Items owned by collectors with tastes similar to yours.",
+    "sellable": "Can be sold"
   },
   "attributeTypes": {
     "STRING": "Short text",
@@ -1891,7 +1893,9 @@
     "collectionButton": "Update my collection",
     "collectionDone": "Collection updated",
     "closeDisputeReceived": "I received it: close the dispute",
-    "closeDisputeRefund": "I accept the return: cancel"
+    "closeDisputeRefund": "I accept the return: cancel",
+    "byCategory": "Category",
+    "byHobby": "Hobby"
   },
   "scan": {
     "title": "Scan",

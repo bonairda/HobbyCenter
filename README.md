@@ -2,7 +2,7 @@
 
 Plataforma extensible para gestionar hobbies, colecciones y comunidades (Gaming, Anime, Manga, TCG, LEGO, Warhammer, Libros, Series, Películas…). Los hobbies, tipos de contenido, atributos, módulos y menús se configuran desde administración, sin cambios de código.
 
-**Estado:** versión 0.18.1 (mejoras de experiencia tras la Fase 18). Fase 18 (ayudas de IA para Premium con Claude Haiku 5.5 y proveedor intercambiable, recomendaciones y aviso de duplicados) terminada; la app Android (Fase 16) está lista para publicar. Publicarla, montar staging y poner la clave de la IA dependen de la persona responsable ([guía móvil](Documentacion/guias/04-movil.md), [guía de despliegue](Documentacion/guias/03-despliegue.md)). Siguiente: Fase 19 · Release pública v1.0. Ver [estado actual](Documentacion/guias/estado-actual.md).
+**Estado:** versión 0.18.1 (mejoras de experiencia tras la Fase 18). Fase 18 (ayudas de IA para Premium con Claude Haiku 5.5 y proveedor intercambiable, recomendaciones y aviso de duplicados) terminada; la app Android (Fase 16) está lista para publicar. Publicarla, montar staging y poner la clave de la IA dependen de la persona responsable ([guía móvil](Documentacion/guias/04-movil.md), [guía de despliegue](Documentacion/guias/03-despliegue.md)). Siguiente: Fase 19 · Tiendas. Ver [estado actual](Documentacion/guias/estado-actual.md).
 
 Guías: [arranque local](Documentacion/guias/01-arranque-local.md) · [desarrollo](Documentacion/guias/02-desarrollo.md) · [app móvil](Documentacion/guias/04-movil.md).
 

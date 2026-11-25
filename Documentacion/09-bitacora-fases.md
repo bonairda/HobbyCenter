@@ -25,10 +25,13 @@ Rama `mejoras-experiencia`. Versión **0.18.1**. Respuesta a lo visto usando la 
 - **Importación**: las imágenes ya no se pierden en importaciones grandes (ficheros del sistema), la reimportación recupera portadas que faltaban y Pokémon TCG acepta su CDN nuevo ([ADR-065](08-registro-decisiones.md#adr-065)).
 - **Fuentes configurables** ([ADR-065](08-registro-decisiones.md#adr-065)): alta de cualquier API REST con JSON desde `/admin/integrations` (conector `GENERIC_REST`), y elegir fuente antes de buscar cuando hay varias.
 - **Apariencia e inicio** ([ADR-067](08-registro-decisiones.md#adr-067)): color, esquinas y densidad por usuario; inicio con pestañas de dashboards, fijar o rotar; diseño más redondeado y widgets más limpios.
+- **Qué se puede vender** ([ADR-069](08-registro-decisiones.md#adr-069)): interruptor «Se puede vender» por tipo de contenido (V41); el mercado y la ficha del item lo respetan.
+- **Filtros orgánicos del mercado**: chips de hobby y categoría y desplegables solo con las opciones que tienen anuncios, con su número (`GET /marketplace/listings/facets`).
+- **Plan**: nueva **Fase 19 · Tiendas** (tiendas pequeñas dentro de HobbyCenter); la release pública pasa a ser la Fase 20.
 - El cifrado de secretos se reutiliza (`shared.crypto`); `CatalogConnector` admite conectores configurables.
 - Tests: `ExperienceImprovementsTests` (disputas por las partes y por moderación, Premium a mano con caducidad, menú por hobby, fuente REST con servidor falso e imagen del sistema, preferencias y recuentos), tests existentes de novedades independientes de la versión.
 
-**Cambios de diseño decididos:** ADR-065 a ADR-068.
+**Cambios de diseño decididos:** ADR-065 a ADR-069.
 
 **Desviaciones respecto al plan:** tanda de mejoras entre la Fase 18 y la 19 (`0.18.1`).
 

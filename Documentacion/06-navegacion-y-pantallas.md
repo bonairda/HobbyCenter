@@ -123,6 +123,7 @@ Los wireframes se añadirán en `Documentacion/pantallas/` al iniciar la fase de
 - **Transacción en disputa**: «Lo he recibido: cerrar la disputa» (comprador) y «Acepto la devolución: anular» (vendedor).
 - **Diálogo de usuario (admin)**: «Suscripción» con Premium hasta una fecha, +30 días, +1 año o quitarlo.
 - **Ajustes › Apariencia**: «Tu estilo» con color principal, esquinas y densidad.
+- **Mercado**: chips de hobby y de categoría con su número de anuncios (solo los que tienen) y desplegables de estado, modalidad y entrega solo con opciones que tienen anuncios. «Vender el tuyo» solo en los tipos que se pueden vender; en administración, «Se puede vender» en cada tipo de contenido.
 - **Inicio**: pestañas de dashboards, botón para fijar uno o rotarlos cada 15 s, 30 s, 1 min o 5 min; editar y ver todos con iconos.
 
 ## IA, recomendaciones y duplicados (Fase 18) <a id="ia"></a>

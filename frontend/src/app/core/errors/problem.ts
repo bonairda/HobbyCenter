@@ -80,6 +80,7 @@ export const KNOWN_PROBLEMS: ReadonlySet<string> = new Set([
   'network',
   'not-found',
   'not-in-collection',
+  'not-sellable',
   'oauth-already-linked',
   'oauth-cancelled',
   'oauth-email-unverified',

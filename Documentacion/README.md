@@ -1,6 +1,6 @@
 # Documentación de HobbyCenter
 
-**Estado:** versión 0.18.1 — Fase 18 · IA en `main` y mejoras de experiencia (menús por hobby, disputas, fuentes configurables, apariencia) en la rama `mejoras-experiencia`. La app Android (Fase 16) está en `main`, pendiente de publicar ([guía móvil](guias/04-movil.md)). Staging sin montar (pasos de la [guía de despliegue](guias/03-despliegue.md)). Siguiente: Fase 19 · Release pública v1.0. Ver [estado actual](guias/estado-actual.md).
+**Estado:** versión 0.18.1 — Fase 18 · IA en `main` y mejoras de experiencia (menús por hobby, disputas, fuentes configurables, apariencia) en la rama `mejoras-experiencia`. La app Android (Fase 16) está en `main`, pendiente de publicar ([guía móvil](guias/04-movil.md)). Staging sin montar (pasos de la [guía de despliegue](guias/03-despliegue.md)). Siguiente: Fase 19 · Tiendas. Ver [estado actual](guias/estado-actual.md).
 
 ## Guías
 

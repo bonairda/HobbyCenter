@@ -503,6 +503,8 @@ export type { ListMyListings$Params as ListMyListings$Params } from './fn/market
 export { listMyListings as listMyListings } from './fn/marketplace-controller/list-my-listings';
 export type { GetTransaction$Params as GetTransaction$Params } from './fn/marketplace-controller/get-transaction';
 export { getTransaction as getTransaction } from './fn/marketplace-controller/get-transaction';
+export type { SearchListingFacets$Params as SearchListingFacets$Params } from './fn/marketplace-controller/search-listing-facets';
+export { searchListingFacets as searchListingFacets } from './fn/marketplace-controller/search-listing-facets';
 export type { ListDisputes$Params as ListDisputes$Params } from './fn/marketplace-controller/list-disputes';
 export { listDisputes as listDisputes } from './fn/marketplace-controller/list-disputes';
 export type { ListDisputeMessages$Params as ListDisputeMessages$Params } from './fn/marketplace-controller/list-dispute-messages';

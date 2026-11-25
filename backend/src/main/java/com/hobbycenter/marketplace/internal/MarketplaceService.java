@@ -42,6 +42,7 @@ import com.hobbycenter.marketplace.MarketplaceEvents.OfferReceived;
 import com.hobbycenter.marketplace.MarketplaceEvents.OfferRejected;
 import com.hobbycenter.marketplace.MarketplaceEvents.TransactionUpdated;
 import com.hobbycenter.marketplace.internal.MarketplaceDtos.BrowseFilter;
+import com.hobbycenter.marketplace.internal.MarketplaceDtos.MarketFacetsView;
 import com.hobbycenter.marketplace.internal.MarketplaceDtos.CounterRequest;
 import com.hobbycenter.marketplace.internal.MarketplaceDtos.FeedbackRequest;
 import com.hobbycenter.marketplace.internal.MarketplaceDtos.FeedbackView;
@@ -178,21 +179,124 @@ class MarketplaceService {
 	/** Anuncios activos, más recientes primero; sin los de usuarios bloqueados. */
 	@Transactional(readOnly = true)
 	PageResponse<ListingSummaryView> browse(BrowseFilter f, UUID viewer, int page, int size) {
-		String hobbySlug = f.hobby();
-		UUID itemId = f.item();
-		String type = f.type();
-		String q = f.q();
-		String seller = f.seller();
 		int p = Math.max(page, 0);
 		int s = Math.clamp(size, 1, 60);
+		String order = switch (f.sort() == null || f.sort().isBlank() ? "RECENT" : f.sort()) {
+			case "RECENT" -> "id DESC";
+			case "PRICE_ASC" -> "price_cents ASC NULLS LAST, id DESC";
+			case "PRICE_DESC" -> "price_cents DESC NULLS LAST, id DESC";
+			default -> throw ApiException.badRequest("validation", "sort: RECENT, PRICE_ASC or PRICE_DESC");
+		};
+		Where w = where(f, viewer, null);
+		if (w == null) {
+			return new PageResponse<>(List.of(), p, s, 0, 0);
+		}
+		long total = jdbc.sql("SELECT count(*) FROM marketplace_listings" + w.sql()).params(w.params()).query(Long.class).single();
+		List<Listing> rows = jdbc.sql("SELECT * FROM marketplace_listings" + w.sql()
+				+ " ORDER BY " + order + " LIMIT :limit OFFSET :offset")
+			.params(w.params())
+			.param("limit", s)
+			.param("offset", (long) p * s)
+			.query(this::listing)
+			.list();
+		return new PageResponse<>(summaries(rows), p, s, total, (int) Math.ceil(total / (double) s));
+	}
+
+	/**
+	 * Filtros orgánicos del mercado (ADR-069): cuántos anuncios hay de cada hobby, tipo de
+	 * contenido, estado, modalidad y entrega con la búsqueda actual. Cada dimensión se cuenta sin
+	 * su propio filtro, para poder cambiar de opción; las opciones sin anuncios no aparecen.
+	 */
+	@Transactional(readOnly = true)
+	MarketFacetsView facets(BrowseFilter f, UUID viewer) {
+		Map<UUID, String> hobbySlugs = new HashMap<>();
+		marketHobbies().forEach((id, h) -> hobbySlugs.put(id, h.slug()));
+		Map<UUID, String> typeCodes = new HashMap<>();
+		for (var t : hobbies.contentTypes()) {
+			typeCodes.put(t.id(), t.code());
+		}
+		Map<String, Long> byHobby = count(f, viewer, "hobby", "hobby_id", v -> hobbySlugs.get((UUID) v));
+		Map<String, Long> byType = count(f, viewer, "contentType", "content_type_id", v -> typeCodes.get((UUID) v));
+		Map<String, Long> byCondition = count(f, viewer, "condition", "condition", v -> (String) v);
+		Map<String, Long> byListingType = new java.util.TreeMap<>();
+		Map<String, Long> raw = count(f, viewer, "type", "type", v -> (String) v);
+		// «Venta o intercambio» cuenta en las dos
+		long both = raw.getOrDefault("SALE_OR_TRADE", 0L);
+		long sale = raw.getOrDefault("SALE", 0L) + both;
+		long trade = raw.getOrDefault("TRADE", 0L) + both;
+		if (sale > 0) {
+			byListingType.put("SALE", sale);
+		}
+		if (trade > 0) {
+			byListingType.put("TRADE", trade);
+		}
+		Map<String, Long> byShipping = new java.util.TreeMap<>();
+		Where w = where(f, viewer, "shipping");
+		if (w != null) {
+			for (String option : SHIPPING) {
+				long n = jdbc.sql("SELECT count(*) FROM marketplace_listings" + w.sql()
+						+ " AND shipping @> CAST(:facetShipping AS jsonb)")
+					.params(w.params())
+					.param("facetShipping", "[\"" + option + "\"]")
+					.query(Long.class)
+					.single();
+				if (n > 0) {
+					byShipping.put(option, n);
+				}
+			}
+		}
+		Map<String, String> hobbyNames = new java.util.TreeMap<>();
+		marketHobbies().values()
+			.stream()
+			.filter(h -> byHobby.containsKey(h.slug()))
+			.forEach(h -> hobbyNames.put(h.slug(), com.hobbycenter.shared.i18n.I18n.resolve(h.name())));
+		Map<String, String> typeNames = new java.util.TreeMap<>();
+		for (var t : hobbies.contentTypes()) {
+			if (byType.containsKey(t.code()) && (f.hobby() == null || f.hobby().isBlank() || t.hobbySlug().equals(f.hobby()))) {
+				typeNames.putIfAbsent(t.code(), com.hobbycenter.shared.i18n.I18n.resolve(t.name()));
+			}
+		}
+		return new MarketFacetsView(byHobby, byType, byCondition, byListingType, byShipping, hobbyNames, typeNames);
+	}
+
+	private Map<String, Long> count(BrowseFilter f, UUID viewer, String exclude, String column,
+			java.util.function.Function<Object, String> label) {
+		Map<String, Long> out = new java.util.TreeMap<>();
+		Where w = where(f, viewer, exclude);
+		if (w == null) {
+			return out;
+		}
+		jdbc.sql("SELECT " + column + ", count(*) FROM marketplace_listings" + w.sql() + " AND " + column
+				+ " IS NOT NULL GROUP BY " + column)
+			.params(w.params())
+			.query((rs, n) -> {
+				String key = label.apply(rs.getObject(1));
+				if (key != null) {
+					out.merge(key, rs.getLong(2), Long::sum);
+				}
+				return null;
+			})
+			.list();
+		return out;
+	}
+
+	private record Where(String sql, Map<String, Object> params) {
+	}
+
+	/**
+	 * Condiciones de la búsqueda; {@code exclude} deja fuera un filtro (para las facetas).
+	 * @return null si no puede haber resultados (sin hobbies con mercado o sin títulos que casen)
+	 */
+	private Where where(BrowseFilter f, UUID viewer, String exclude) {
 		StringBuilder where = new StringBuilder(" WHERE status = 'ACTIVE' AND expires_at > :now");
 		Map<String, Object> params = new HashMap<>();
 		params.put("now", Timestamp.from(clock.instant()));
 		Set<UUID> allowed = marketHobbies().keySet();
 		if (allowed.isEmpty()) {
-			return new PageResponse<>(List.of(), p, s, 0, 0);
+			return null;
 		}
-		if (hobbySlug != null && !hobbySlug.isBlank()) {
+		String hobbySlug = f.hobby();
+		if (!"hobby".equals(exclude) && hobbySlug != null && !hobbySlug.isBlank()) {
 			HobbySummary h = hobbies.activeHobby(hobbySlug)
 				.filter(x -> x.moduleEnabled(MODULE))
 				.orElseThrow(() -> ApiException.notFound("Hobby"));
@@ -203,11 +307,24 @@ class MarketplaceService {
 			where.append(" AND hobby_id IN (:hobbies)");
 			params.put("hobbies", allowed);
 		}
-		if (itemId != null) {
+		if (f.item() != null) {
 			where.append(" AND item_id = :item");
-			params.put("item", itemId);
+			params.put("item", f.item());
 		}
-		if (type != null && !type.isBlank()) {
+		if (!"contentType".equals(exclude) && f.contentType() != null && !f.contentType().isBlank()) {
+			Set<UUID> typeIds = hobbies.contentTypes()
+				.stream()
+				.filter(t -> t.code().equals(f.contentType()))
+				.map(t -> t.id())
+				.collect(java.util.stream.Collectors.toSet());
+			if (typeIds.isEmpty()) {
+				return null;
+			}
+			where.append(" AND content_type_id IN (:types)");
+			params.put("types", typeIds);
+		}
+		String type = f.type();
+		if (!"type".equals(exclude) && type != null && !type.isBlank()) {
 			if (!TYPES.contains(type)) {
 				throw ApiException.badRequest("validation", "type: SALE, TRADE or SALE_OR_TRADE");
 			}
@@ -215,10 +332,13 @@ class MarketplaceService {
 			where.append(" AND (type = :type OR type = 'SALE_OR_TRADE')");
 			params.put("type", type);
 		}
-		if (seller != null && !seller.isBlank()) {
-			UUID sellerId = users.byUsername(seller).map(PublicUser::id).orElse(new UUID(0, 0));
+		if (f.seller() != null && !f.seller().isBlank()) {
+			UUID sellerId = users.byUsername(f.seller()).map(PublicUser::id).orElse(new UUID(0, 0));
 			where.append(" AND seller_id = :seller");
 			params.put("seller", sellerId);
+		}
+		if (f.minPrice() != null && f.maxPrice() != null && f.minPrice() > f.maxPrice()) {
+			throw ApiException.badRequest("validation", "minPrice: must not exceed maxPrice");
 		}
 		if (f.minPrice() != null) {
 			where.append(" AND price_cents >= :minPrice");
@@ -228,17 +348,14 @@ class MarketplaceService {
 			where.append(" AND price_cents <= :maxPrice");
 			params.put("maxPrice", f.maxPrice());
 		}
-		if (f.minPrice() != null && f.maxPrice() != null && f.minPrice() > f.maxPrice()) {
-			throw ApiException.badRequest("validation", "minPrice: must not exceed maxPrice");
-		}
-		if (f.condition() != null && !f.condition().isBlank()) {
+		if (!"condition".equals(exclude) && f.condition() != null && !f.condition().isBlank()) {
 			if (!CONDITIONS.contains(f.condition())) {
 				throw ApiException.badRequest("validation", "condition: MINT, NEAR_MINT, GOOD, PLAYED or POOR");
 			}
 			where.append(" AND condition = :condition");
 			params.put("condition", f.condition());
 		}
-		if (f.shipping() != null && !f.shipping().isBlank()) {
+		if (!"shipping".equals(exclude) && f.shipping() != null && !f.shipping().isBlank()) {
 			if (!SHIPPING.contains(f.shipping())) {
 				throw ApiException.badRequest("validation", "shipping: IN_PERSON or SHIPPING");
 			}
@@ -251,38 +368,24 @@ class MarketplaceService {
 			params.put("location",
 					f.location().strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_"));
 		}
-		String order = switch (f.sort() == null || f.sort().isBlank() ? "RECENT" : f.sort()) {
-			case "RECENT" -> "id DESC";
-			case "PRICE_ASC" -> "price_cents ASC NULLS LAST, id DESC";
-			case "PRICE_DESC" -> "price_cents DESC NULLS LAST, id DESC";
-			default -> throw ApiException.badRequest("validation", "sort: RECENT, PRICE_ASC or PRICE_DESC");
-		};
 		Set<UUID> blocked = viewer == null ? Set.of() : graph.blockedEitherWay(viewer);
 		if (!blocked.isEmpty()) {
 			where.append(" AND seller_id NOT IN (:blocked)");
 			params.put("blocked", blocked);
 		}
-		if (q != null && !q.isBlank()) {
+		if (f.q() != null && !f.q().isBlank()) {
 			List<UUID> candidates = jdbc.sql("SELECT DISTINCT item_id FROM marketplace_listings" + where)
 				.params(params)
 				.query(UUID.class)
 				.list();
-			Set<UUID> matching = items.matchingTitle(candidates, q.strip());
+			Set<UUID> matching = items.matchingTitle(candidates, f.q().strip());
 			if (matching.isEmpty()) {
-				return new PageResponse<>(List.of(), p, s, 0, 0);
+				return null;
 			}
 			where.append(" AND item_id IN (:matching)");
 			params.put("matching", matching);
 		}
-		long total = jdbc.sql("SELECT count(*) FROM marketplace_listings" + where).params(params).query(Long.class).single();
-		List<Listing> rows = jdbc.sql("SELECT * FROM marketplace_listings" + where
-				+ " ORDER BY " + order + " LIMIT :limit OFFSET :offset")
-			.params(params)
-			.param("limit", s)
-			.param("offset", (long) p * s)
-			.query(this::listing)
-			.list();
-		return new PageResponse<>(summaries(rows), p, s, total, (int) Math.ceil(total / (double) s));
+		return new Where(where.toString(), params);
 	}
 
 	/** Anuncios propios en cualquier estado. */
@@ -343,6 +446,10 @@ class MarketplaceService {
 		if (!marketHobbies().containsKey(item.hobbyId())) {
 			throw ApiException.unprocessable("module-disabled", "The marketplace is not enabled in this hobby");
 		}
+		// Solo los tipos que se pueden vender (p. ej. el anime se sigue, no se vende; ADR-069)
+		if (!hobbies.contentType(item.contentTypeId()).map(t -> t.sellable()).orElse(false)) {
+			throw ApiException.unprocessable("not-sellable", "Items of this type cannot be sold");
+		}
 		Owned owned = collection.owned(sellerId, List.of(item.id()))
 			.get(item.id());
 		if (owned == null) {
@@ -352,13 +459,15 @@ class MarketplaceService {
 		UUID id = Ids.newId();
 		try {
 			jdbc.sql("""
-					INSERT INTO marketplace_listings (id, seller_id, user_item_id, item_id, hobby_id, type, price_cents,
-					       currency, condition, description, quantity, shipping, location, photo_file_ids, expires_at,
-					       created_by, updated_by)
-					VALUES (:id, :seller, :ui, :item, :hobby, :type, :price, :currency, :condition, :description, :quantity,
-					        CAST(:shipping AS jsonb), :location, CAST(:photos AS jsonb), :expires, :seller, :seller)
+					INSERT INTO marketplace_listings (id, seller_id, user_item_id, item_id, hobby_id, content_type_id, type,
+					       price_cents, currency, condition, description, quantity, shipping, location, photo_file_ids,
+					       expires_at, created_by, updated_by)
+					VALUES (:id, :seller, :ui, :item, :hobby, :contentType, :type, :price, :currency, :condition,
+					        :description, :quantity, CAST(:shipping AS jsonb), :location, CAST(:photos AS jsonb), :expires,
+					        :seller, :seller)
 					""")
 				.param("id", id)
+				.param("contentType", item.contentTypeId())
 				.param("seller", sellerId)
 				.param("ui", owned.userItemId())
 				.param("item", item.id())

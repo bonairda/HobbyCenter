@@ -443,7 +443,7 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 ### ADR-060 · Versión de la plataforma y novedades por versión <a id="adr-060"></a>
 **Contexto:** se quiere una página con los últimos cambios, que permita elegir la versión y muestre siempre la última por defecto.
 **Decisión:**
-- **Versión semántica por fase**: la Fase N es la `0.N.0` (la versión del `pom.xml`, que expone `/api/v1/system/info`); las correcciones entre fases son `0.N.x`. La `1.0.0` será la release pública (Fase 19).
+- **Versión semántica por fase**: la Fase N es la `0.N.0` (la versión del `pom.xml`, que expone `/api/v1/system/info`); las correcciones entre fases son `0.N.x`. La `1.0.0` será la release pública (Fase 20).
 - **Novedades** en la tabla `releases` (módulo System): versión, fecha, título y cambios por tipo (`NEW`, `IMPROVED`, `FIXED`, `SECURITY`) en español e inglés; un borrador no se ve hasta publicarlo. La **última** es la publicada con la versión más alta (orden semántico, no alfabético).
 - Página pública `/changelog` («Novedades» en el menú principal): sin `?v=` muestra la última; un selector permite ver cualquier otra y la deja en la URL. Se editan en `/admin/releases` (permiso `system.release.manage`).
 - Cada fase añade su versión en la migración de la fase y sube la versión del `pom.xml` (regla en la guía de desarrollo y en CLAUDE.md). V38 siembra el historial de 0.1.0 a 0.17.0 (más 0.15.1, la deuda técnica).
@@ -502,6 +502,12 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 **Decisión:**
 - **Disputas**: el comprador puede cerrarla confirmando la recepción (`COMPLETED`) y el vendedor aceptando la devolución (`CANCELLED`). Si no se ponen de acuerdo, moderación (`marketplace.dispute.resolve`: MODERATOR, ADMIN y SUPER_ADMIN) las ve en `/admin/disputes` con la conversación y las resuelve a favor de una parte, con nota; se avisa a las dos. Queda registrado cómo y quién la cerró (`resolution`, `resolved_by`).
 - **Suscripción a mano**: en el diálogo de usuario, administración da Premium hasta una fecha, la alarga (+30 días, +1 año o fecha) o la quita (`PUT /admin/users/{id}/subscription`, permiso `admin.entitlement.grant`). Es una suscripción `MANUAL` que termina sola en su fecha (tarea cada 10 minutos con `ClusterLock`). A quien paga con Stripe, su siguiente webhook puede volver a cambiar el plan.
+
+### ADR-069 · Qué se puede vender y filtros orgánicos del mercado <a id="adr-069"></a>
+**Decisión:**
+- **Interruptor por tipo de contenido** `content_types.is_sellable` («Se puede vender» en la ficha del hobby, junto a «Coleccionable» y «Con seguimiento»): solo se anuncian items de tipos vendibles (422 `not-sellable`); un tipo que no se colecciona tampoco se vende. La ficha del item solo ofrece «Vender el tuyo» en esos tipos. V41 deja sin vender lo que no se colecciona (el anime).
+- Cada anuncio guarda su tipo de contenido (`marketplace_listings.content_type_id`, copia del item) para filtrar y contar por tipo (`?contentType=`).
+- **Filtros orgánicos del mercado** (`GET /marketplace/listings/facets`, mismos parámetros que la búsqueda): anuncios por hobby, categoría (tipo de contenido), estado, modalidad (venta/intercambio) y entrega; cada dimensión se cuenta sin su propio filtro. La página muestra chips de hobby y de categoría solo con las opciones que tienen anuncios y sus números, y los desplegables solo ofrecen las opciones con anuncios.
 
 ---
 

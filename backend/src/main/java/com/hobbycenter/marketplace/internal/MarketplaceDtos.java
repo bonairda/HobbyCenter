@@ -4,6 +4,7 @@ import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -71,8 +72,22 @@ final class MarketplaceDtos {
 	 * @param photoFileIds hasta 6 fotos subidas con propósito LISTING_PHOTO
 	 */
 	/** Filtros de {@code GET /marketplace/listings} (no es un DTO de la API). */
+	/** @param contentType código del tipo de contenido (p. ej. GAME, CARD) */
 	record BrowseFilter(String hobby, UUID item, String type, String q, String seller, Long minPrice, Long maxPrice,
-			String condition, String location, String shipping, String sort) {
+			String condition, String location, String shipping, String sort, String contentType) {
+	}
+
+	/**
+	 * Recuento de anuncios por opción con la búsqueda actual (solo las que tienen alguno).
+	 * @param hobbies por slug; @param contentTypes por código; @param types SALE / TRADE
+	 */
+	record MarketFacetsView(@Schema(requiredMode = REQUIRED) Map<String, Long> hobbies,
+			@Schema(requiredMode = REQUIRED) Map<String, Long> contentTypes,
+			@Schema(requiredMode = REQUIRED) Map<String, Long> conditions,
+			@Schema(requiredMode = REQUIRED) Map<String, Long> types,
+			@Schema(requiredMode = REQUIRED) Map<String, Long> shipping,
+			@Schema(requiredMode = REQUIRED, description = "Nombre de cada hobby (slug → nombre)") Map<String, String> hobbyNames,
+			@Schema(requiredMode = REQUIRED, description = "Nombre de cada tipo (código → nombre)") Map<String, String> contentTypeNames) {
 	}
 
 	record ListingRequest(UUID itemId, String type, Long priceCents, String currency, String condition,
