@@ -50,6 +50,11 @@
 | `/dashboards`, `/dashboards/:id` | Mis dashboards (alta en blanco o desde plantilla) y editor: nombre, hobby, tema, público, por defecto; añadir widgets, ordenar arrastrando, tamaño y opciones de cada uno con vista previa; compartir como plantilla; borrar | 6 ✅ |
 | `/feed` | Feed de actividad (propia, seguidos y amigos): tarjetas con reacciones y comentarios con menciones, «Ver más» por cursor; menú para borrar (autor o moderación) o reportar la actividad y botón para reportar comentarios | 8 ✅ |
 | `/activity/:id` | Una actividad con sus comentarios (destino de las notificaciones y de los reportes; moderación la ve y la borra aunque no sea visible) | 8 ✅ |
+| `/shop/new` | Crear una tienda (nombre, logo, descripción, ubicación, contacto, horario); al crearla pasas a ella (ADR-076) | 0.19.0 |
+| `/shop/:slug` | Panel de la tienda: estado de verificación, tu papel y accesos | 0.19.0 |
+| `/shop/:slug/profile` | Datos de la tienda (propietario o encargado) | 0.19.0 |
+| `/shop/:slug/team` | Equipo: añadir por usuario, cambiar papel, quitar o salir | 0.19.0 |
+| `/s/:slug` | Página pública de la tienda (insignia de verificada, ubicación, horario, contacto) | 0.19.0 |
 | `/friends` | Pestañas: amigos, solicitudes (recibidas y enviadas), siguiendo, seguidores y bloqueados | 8 ✅ |
 | `/notifications` | Bandeja: icono y texto por tipo, enlace al destino, aceptar o rechazar amistad en línea; se marcan como leídas al abrir y se recarga sola al llegar un aviso. Campana con contador en tiempo real (SSE) en la cabecera | 8 ✅ |
 | `/communities`, `/h/:hobby/community` | Comunidades (todas o de un hobby): búsqueda, «Mis comunidades» y formulario de alta si se tiene `community.create` | 10 ✅ |
@@ -127,6 +132,7 @@ Los wireframes se añadirán en `Documentacion/pantallas/` al iniciar la fase de
 - **Diálogo de usuario (admin)**: «Suscripción» con Premium hasta una fecha, +30 días, +1 año o quitarlo.
 - **Ajustes › Apariencia**: «Tu estilo» con color principal, esquinas y densidad.
 - **Mercado**: chips de hobby y de categoría con su número de anuncios (solo los que tienen) y desplegables de estado, modalidad y entrega solo con opciones que tienen anuncios. «Vender el tuyo» solo en los tipos que se pueden vender; en administración, «Se puede vender» en cada tipo de contenido.
+- **Actuar como tienda** ([ADR-076](08-registro-decisiones.md#adr-076)): en el menú del avatar, «Actuar como» cambia entre tu cuenta y tus tiendas. En modo tienda, el avatar es su logo y el menú lateral empieza por el bloque de la tienda (scope `SHOP`) con «Volver a mi cuenta».
 - **Menú con tus hobbies** ([ADR-074](08-registro-decisiones.md#adr-074)): con hobbies seguidos, el menú lateral muestra solo esos (y el que visitas) con «Ver todos los hobbies (N más)»; en Explorar, estrella para seguir o dejar de seguir cada hobby.
 - **Deshacer** ([ADR-073](08-registro-decisiones.md#adr-073)): al quitar un item de la colección o la wishlist, el aviso ofrece «Deshacer» y lo restaura con sus datos.
 - **Navegación** ([ADR-071](08-registro-decisiones.md#adr-071)): cada página nueva empieza arriba y al volver atrás se recupera la posición; la pestaña del navegador lleva el título de la página («Portal 2 · HobbyCenter»); aviso «Sin conexión» bajo la barra superior; `/` o Ctrl+K enfocan el buscador global.

@@ -7,5 +7,6 @@ export interface NavigationView {
   admin: Array<NavEntry>;
   hobbies: Array<HobbyNav>;
   main: Array<NavEntry>;
+  shop: Array<NavEntry>;
   user: Array<NavEntry>;
 }

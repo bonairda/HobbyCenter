@@ -599,6 +599,25 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - nuevo módulo `shops` (no lee tablas de otros módulos); plan «Tienda Pro» y sus funcionalidades en la migración de la fase;
 - implementa `FileReferences` (logo, fotos), `AdminMetrics` (tiendas por verificar, reservas…) y `PersonalDataContributor`.
 
+### ADR-076 · Cuenta de tienda: miembros y cambio de cuenta desde el menú <a id="adr-076"></a>
+**Contexto:** las tiendas necesitan un «tipo de usuario» propio para gestionarse con comodidad. Puede que lleven la tienda varias personas, y que una persona lleve varias tiendas.
+**Decisión:**
+- Una tienda **no es una cuenta con contraseña propia**: la gestionan cuentas de usuario que son sus **miembros** (`shop_members`).
+  - Papeles: `OWNER` (todo, incluido el equipo), `MANAGER` (datos y productos) y `STAFF` (reservas y mensajes).
+  - Así no se comparten contraseñas, cada empleado deja rastro en la auditoría y una persona puede llevar varias tiendas.
+  - Siempre queda al menos un propietario. Cualquiera puede salir de una tienda, y como mucho se es propietario de 5.
+- **Cambiar de cuenta**: el menú del avatar tiene «Actuar como»: «Mi cuenta», cada una de tus tiendas y «Crear una tienda».
+  - En modo tienda, el avatar muestra el logo y el menú lateral empieza por el bloque de la tienda (con «Volver a mi cuenta»).
+  - La tienda activa se recuerda en el navegador (`ShopContext`).
+  - El servidor no tiene «modo tienda»: cada endpoint `/shops/{id}/…` comprueba la membresía y el papel. Si no eres miembro, responde 404 para no revelar nada.
+- El menú de tienda se configura como el resto: `menu_items` con el nuevo scope `SHOP` y `:shop` en la ruta, que el cliente sustituye por la tienda activa.
+- Crear tiendas exige el entitlement `shop.manage` (de serie en todos los planes, [ADR-075](#adr-075)). La página pública `/s/:slug` es visible para todos salvo si la tienda está suspendida.
+- El logo es una imagen pública subida por quien edita (propósito `AVATAR`).
+
+**Consecuencias:**
+- módulo `shops` con `FileReferences` (logos) y `PersonalDataContributor` (membresías; al darse de baja se sale de las tiendas);
+- la verificación por moderación, los productos, las reservas y el resto de la Fase 19 se construyen sobre estas tiendas.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

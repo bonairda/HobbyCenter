@@ -211,7 +211,13 @@
     "dispute-closed": "The dispute is already closed.",
     "invalid-rest-config": "The API configuration is not valid.",
     "integration-builtin": "Built-in integrations cannot be deleted.",
-    "not-sellable": "This type of item cannot be sold on the marketplace."
+    "not-sellable": "This type of item cannot be sold on the marketplace.",
+    "invalid-logo": "The logo must be an image you uploaded.",
+    "invalid-website": "The website must start with http:// or https://.",
+    "last-owner": "The shop needs at least one owner.",
+    "shop-forbidden": "Your role in the shop doesn't allow this.",
+    "shop-limit": "You already own the maximum number of shops.",
+    "user-not-found": "There's no user with that name."
   },
   "auth": {
     "fields": {
@@ -2090,5 +2096,56 @@
     "title": "Barcodes",
     "lead": "Linked by users when scanning. Remove those that do not belong to this item.",
     "removeConfirm": "Remove code {{code}} from this item?"
+  },
+  "shop": {
+    "verified": "Verified shop",
+    "manage": "Manage shop",
+    "notFound": "We couldn't find this shop.",
+    "notMember": "You're not part of this shop's team.",
+    "verifiedText": "Shop verified by HobbyCenter.",
+    "unverifiedText": "Pending verification: it's already visible; moderation will review it for the badge.",
+    "yourRole": "Your role: {{role}}",
+    "roles": {
+      "OWNER": "Owner",
+      "MANAGER": "Manager",
+      "STAFF": "Staff"
+    },
+    "switch": {
+      "title": "Act as",
+      "me": "My account",
+      "create": "Create a shop",
+      "back": "Back to my account"
+    },
+    "form": {
+      "newTitle": "Create a shop",
+      "editTitle": "Shop details",
+      "newLead": "Your shop gets its own page and you can run it with your team. It's visible right away; moderation verifies it later.",
+      "logo": "Upload logo",
+      "removeLogo": "Remove logo",
+      "name": "Name",
+      "description": "Description",
+      "city": "City",
+      "address": "Address",
+      "website": "Website",
+      "phone": "Phone",
+      "email": "Email",
+      "hours": "Opening hours",
+      "hoursHint": "E.g. Mon-Fri 10:00-14:00 and 17:00-20:30",
+      "create": "Create shop",
+      "created": "Shop created"
+    },
+    "team": {
+      "title": "Team",
+      "lead": "Owners: everything, including the team. Managers: details and products. Staff: reservations and messages.",
+      "username": "Username",
+      "role": "Role",
+      "add": "Add",
+      "since": "since {{date}}",
+      "leave": "Leave",
+      "remove": "Remove",
+      "empty": "No members.",
+      "leaveConfirm": "Leave the {{shop}} team?",
+      "removeConfirm": "Remove {{name}} from the {{shop}} team?"
+    }
   }
 }

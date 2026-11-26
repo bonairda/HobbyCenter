@@ -21,7 +21,22 @@ Plantilla:
 - suscripción freemium para tiendas, en vez de la comisión por venta que se pensó primero;
 - contacto y reserva en lugar de pagos;
 - se suman CSV, eventos, cercanía y reseñas.
-**Pendiente:** implementación.
+**Hecho (1.ª parte, cuenta de tienda, [ADR-076](08-registro-decisiones.md#adr-076)):**
+- módulo `shops` con tiendas y equipo (propietario, encargado, dependiente);
+- «Actuar como» en el menú del avatar para cambiar entre tu cuenta y tus tiendas;
+- menú lateral de tienda (scope `SHOP`);
+- pantallas para crear la tienda, su panel, sus datos, su equipo y su página pública;
+- V46 y versión 0.19.0;
+- tests: `ShopsTests` y E2E «tienda».
+**Pendiente de la fase:**
+- verificación por moderación;
+- plan «Tienda Pro» y límites;
+- productos y su presencia en el mercado y en las fichas;
+- reservas y mensajes;
+- importar CSV;
+- eventos;
+- tiendas cerca de mí;
+- reseñas.
 
 ## Mejoras de experiencia (tras la Fase 18) — 2026-11-25
 

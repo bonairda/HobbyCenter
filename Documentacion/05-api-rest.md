@@ -378,6 +378,13 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET · PUT | `/admin/hobbies/{id}/menu` · `/admin/hobbies/{id}/menu/{itemId}` | 🛡️ `config.read` · `config.write` | Menú del hobby con lo propio de ese hobby; `{visible, label?, sortOrder?}` (label null = texto común) |
 | GET | `/items/type-counts?hobby=` | 🔓 | Items publicados por código de tipo (los vacíos no aparecen) |
 | POST | `/marketplace/transactions/{id}/complete` · `/cancel` | 🔒 | Ahora también cierran una disputa: el comprador (`complete`) o el vendedor (`cancel`) |
+| GET | `/me/shops` | 🔒 | Tiendas de las que eres miembro, con tu papel (ADR-076) |
+| POST | `/shops` `{name, slug?, description?, logoFileId?, city?, address?, country?, website?, phone?, email?, openingHours?}` | 🔒 `shop.manage` | Crea una tienda (tú, propietario; máx. 5); 409 `shop-limit`, 422 `invalid-logo`/`invalid-website` |
+| GET | `/shops/{slug}` | — | Página pública (con `myRole` si eres miembro); suspendida → 404 salvo al equipo |
+| PUT | `/shops/{id}` | 🔒 propietario o encargado | Edita los datos; 403 `shop-forbidden`, 404 si no eres miembro |
+| GET | `/shops/{id}/members` | 🔒 miembro | Equipo `[{username, displayName, avatarUrl, role, since}]` |
+| PUT | `/shops/{id}/members` `{username, role}` | 🔒 propietario | Añade o cambia el papel; 404 `user-not-found`, 409 `last-owner` |
+| DELETE | `/shops/{id}/members/{username}` | 🔒 propietario (o uno mismo, para salir) | 409 `last-owner` |
 | GET | `/people?q=` | 🔒 | Buscar personas (usuario por prefijo o nombre; mín. 2 caracteres; 60/min). Sin perfiles privados ni bloqueos. `[{user, following, friend, requested, mutualFriends}]` (ADR-073) |
 | GET | `/me/people/suggestions` | 🔒 | Personas que quizá conozcas (amigos de amigos, luego las más seguidas), mismo formato |
 | GET | `/admin/overview` | 🛡️ `admin.access` | Cifras del resumen `[{key, group: ATTENTION\|SECURITY\|ACTIVITY, value, icon, route, permission, order}]`, solo las que permiten los permisos de quien pide (ADR-072) |

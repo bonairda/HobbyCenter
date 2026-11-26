@@ -7,6 +7,41 @@
       [opened]="!isMobile() && !collapsed().has('drawer')"
     >
       @let nav = navigation.nav();
+      @if (shops.active(); as shop) {
+        <div class="shell__shop">
+          <div class="shell__shop-head">
+            <mat-icon>storefront</mat-icon>
+            <span>{{ shop.name }}</span>
+            <button
+              mat-icon-button
+              (click)="shops.switchTo(null)"
+              [attr.aria-label]="t('shop.switch.back')"
+              [matTooltip]="t('shop.switch.back')"
+            >
+              <mat-icon>logout</mat-icon>
+            </button>
+          </div>
+          <mat-nav-list>
+            @for (item of shops.menu(); track item.id) {
+              <a
+                mat-list-item
+                [routerLink]="item.route"
+                routerLinkActive
+                #rla="routerLinkActive"
+                [routerLinkActiveOptions]="{ exact: true }"
+                [activated]="rla.isActive"
+                (click)="isMobile() && drawer.close()"
+              >
+                @if (item.icon) {
+                  <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+                }
+                <span matListItemTitle>{{ item.label }}</span>
+              </a>
+            }
+          </mat-nav-list>
+        </div>
+        <mat-divider />
+      }
       <button
         class="shell__section shell__toggle"
         (click)="toggle('main')"
@@ -181,12 +216,46 @@
             [matMenuTriggerFor]="userMenu"
             [attr.aria-label]="t('shell.userMenu')"
           >
-            {{ initial() }}
+            @if (shops.active(); as s) {
+              @if (s.logoUrl) {
+                <img class="shell__avatar-img" [src]="s.logoUrl" alt="" />
+              } @else {
+                <mat-icon>storefront</mat-icon>
+              }
+            } @else {
+              {{ initial() }}
+            }
           </button>
           <mat-menu #userMenu="matMenu">
             <div class="shell__user" mat-menu-item disabled>
               <strong>{{ me.profile.displayName }}</strong>&nbsp;&#64;{{ me.username }}
             </div>
+            <mat-divider />
+            <!-- Cambiar de cuenta: tú o una de tus tiendas (ADR-076) -->
+            <div class="shell__switch-label">{{ t('shop.switch.title') }}</div>
+            <button
+              mat-menu-item
+              (click)="shops.switchTo(null)"
+              [class.shell__current]="!shops.active()"
+            >
+              <mat-icon>{{ !shops.active() ? 'radio_button_checked' : 'person' }}</mat-icon>{{
+                t('shop.switch.me')
+              }}
+            </button>
+            @for (s of shops.myShops(); track s.id) {
+              <button
+                mat-menu-item
+                (click)="shops.switchTo(s.slug)"
+                [class.shell__current]="shops.active()?.slug === s.slug"
+              >
+                <mat-icon>{{
+                  shops.active()?.slug === s.slug ? 'radio_button_checked' : 'storefront'
+                }}</mat-icon>{{ s.name }}
+              </button>
+            }
+            <a mat-menu-item routerLink="/shop/new">
+              <mat-icon>add_business</mat-icon>{{ t('shop.switch.create') }}
+            </a>
             <mat-divider />
             @for (item of navigation.nav().user; track item.id) {
               <a mat-menu-item [routerLink]="item.route">

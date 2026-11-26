@@ -80,7 +80,7 @@ public class SecurityConfig {
 						"/api/v1/news", "/api/v1/users/*/stats",
 						"/api/v1/users/*/achievements", "/api/v1/users/*/reviews", "/api/v1/reviews/*/replies", "/api/v1/plans",
 						"/api/v1/marketplace/listings", "/api/v1/marketplace/listings/*", "/api/v1/users/*/feedback",
-						"/api/v1/releases", "/api/v1/releases/*", "/api/v1/ai/status")
+						"/api/v1/releases", "/api/v1/releases/*", "/api/v1/ai/status", "/api/v1/shops/*")
 				.permitAll()
 				.requestMatchers("/api/v1/admin/**")
 				.hasAuthority("admin.access")

@@ -211,7 +211,13 @@
     "dispute-closed": "La disputa ya está cerrada.",
     "invalid-rest-config": "La configuración de la API no es válida.",
     "integration-builtin": "Las integraciones incluidas no se pueden borrar.",
-    "not-sellable": "Este tipo de item no se puede vender en el mercado."
+    "not-sellable": "Este tipo de item no se puede vender en el mercado.",
+    "invalid-logo": "El logo tiene que ser una imagen que hayas subido tú.",
+    "invalid-website": "La web tiene que empezar por http:// o https://.",
+    "last-owner": "La tienda necesita al menos un propietario.",
+    "shop-forbidden": "Tu papel en la tienda no permite hacer esto.",
+    "shop-limit": "Ya llevas el máximo de tiendas como propietario.",
+    "user-not-found": "No existe ningún usuario con ese nombre."
   },
   "auth": {
     "fields": {
@@ -2090,5 +2096,56 @@
     "title": "Códigos de barras",
     "lead": "Asociados por los usuarios al escanear. Quita los que no correspondan a este item.",
     "removeConfirm": "¿Quitar el código {{code}} de este item?"
+  },
+  "shop": {
+    "verified": "Tienda verificada",
+    "manage": "Gestionar la tienda",
+    "notFound": "No encontramos esta tienda.",
+    "notMember": "No formas parte del equipo de esta tienda.",
+    "verifiedText": "Tienda verificada por HobbyCenter.",
+    "unverifiedText": "Pendiente de verificar: ya es visible; moderación revisará sus datos para darle la insignia.",
+    "yourRole": "Tu papel: {{role}}",
+    "roles": {
+      "OWNER": "Propietario",
+      "MANAGER": "Encargado",
+      "STAFF": "Dependiente"
+    },
+    "switch": {
+      "title": "Actuar como",
+      "me": "Mi cuenta",
+      "create": "Crear una tienda",
+      "back": "Volver a mi cuenta"
+    },
+    "form": {
+      "newTitle": "Crear una tienda",
+      "editTitle": "Datos de la tienda",
+      "newLead": "Tu tienda tendrá su propia página y podrás gestionarla con tu equipo. Es visible en cuanto la creas; moderación la verificará después.",
+      "logo": "Subir logo",
+      "removeLogo": "Quitar logo",
+      "name": "Nombre",
+      "description": "Descripción",
+      "city": "Ciudad",
+      "address": "Dirección",
+      "website": "Web",
+      "phone": "Teléfono",
+      "email": "Email",
+      "hours": "Horario",
+      "hoursHint": "Ej.: L-V 10:00-14:00 y 17:00-20:30",
+      "create": "Crear tienda",
+      "created": "Tienda creada"
+    },
+    "team": {
+      "title": "Equipo",
+      "lead": "Propietarios: todo, también el equipo. Encargados: datos y productos. Dependientes: reservas y mensajes.",
+      "username": "Usuario",
+      "role": "Papel",
+      "add": "Añadir",
+      "since": "desde {{date}}",
+      "leave": "Salir",
+      "remove": "Quitar",
+      "empty": "Sin miembros.",
+      "leaveConfirm": "¿Salir del equipo de {{shop}}?",
+      "removeConfirm": "¿Quitar a {{name}} del equipo de {{shop}}?"
+    }
   }
 }

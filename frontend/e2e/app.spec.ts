@@ -96,3 +96,28 @@ test('escanear: un código que no está en el catálogo', async ({ page }) => {
   await expect(page.getByText('Resultados para 5012345678900')).toBeVisible();
   await expect(page.getByText('No hay ningún item con ese código')).toBeVisible();
 });
+
+test('tienda: crearla, cambiar a ella desde el menú y volver a mi cuenta', async ({
+  page,
+  request,
+}) => {
+  const account = await registerVerified(request);
+  await login(page, account);
+  await page.goto('/shop/new');
+  await page.getByLabel('Nombre').fill('Tienda E2E ' + account.username);
+  await page.getByLabel('Ciudad').fill('Málaga');
+  await page.getByRole('button', { name: 'Crear tienda' }).click();
+  // Al crearla se pasa a la tienda: su panel y su menú lateral
+  await expect(page).toHaveURL(/\/shop\/tienda-e2e-/);
+  await expect(page.getByText('Tu papel: Propietario')).toBeVisible();
+  await expect(page.locator('.shell__shop').getByRole('link', { name: 'Equipo' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Menú de usuario' }).click();
+  await page.getByRole('menuitem', { name: 'Mi cuenta' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator('.shell__shop')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Menú de usuario' }).click();
+  await page.getByRole('menuitem', { name: /Tienda E2E/ }).click();
+  await expect(page).toHaveURL(/\/shop\/tienda-e2e-/);
+});

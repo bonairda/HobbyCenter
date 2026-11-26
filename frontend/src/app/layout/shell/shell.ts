@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { PageChrome } from './page-chrome';
+import { ShopContext } from '../../core/shops/shop-context.service';
 import { FollowedHobbies } from '../../core/collection/followed-hobbies.service';
 
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -119,6 +120,7 @@ export class Shell {
   protected readonly notifications = inject(NotificationService);
 
   protected readonly announcement = signal<string | null>(null);
+  protected readonly shops = inject(ShopContext);
   private readonly followed = inject(FollowedHobbies);
   /** Ver también los hobbies que no sigues (se recuerda en este navegador). */
   protected readonly showAllHobbies = signal(readFlag(ALL_HOBBIES_KEY));
