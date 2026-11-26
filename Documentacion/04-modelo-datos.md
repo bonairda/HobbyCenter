@@ -335,6 +335,8 @@ Implementado en `V10__gaming_integration.sql` (Fase 7). Hobby, tipo destino e it
 
 > V40 también: `content_types.is_collectible = false` para ANIME; `marketplace_transactions.resolution` (`BUYER_CONFIRMED`, `SELLER_REFUNDED`, `MODERATOR_SELLER`, `MODERATOR_BUYER`), `resolution_note`, `resolved_at`, `resolved_by` e índice de disputas abiertas; permiso `marketplace.dispute.resolve` (MODERATOR, ADMIN, SUPER_ADMIN) y menú ADMIN «Disputas del mercado»; `integrations.connector` (conector que la atiende; `GENERIC_REST` para las APIs configuradas); novedades 0.18.1. Las preferencias `appearance` y `home` van en `user_settings.preferences` (sin cambio de esquema).
 
+> **V44**: permiso `audit.read` (ADMIN, SUPER_ADMIN), entrada «Auditoría» del menú ADMIN y novedades de 0.18.1. `audit_logs` no cambia.
+
 > **V43**: novedades de navegación de 0.18.1 (solo datos).
 
 > **V42**: novedades visuales de 0.18.1 (solo datos).

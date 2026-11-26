@@ -529,6 +529,14 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - `/` o Ctrl/Cmd+K enfocan el buscador global (salvo escribiendo en un campo); el placeholder lo indica.
 **Consecuencias:** las páginas deben tener un único `<h1>` con su nombre (ya es la norma con `.page-title`).
 
+### ADR-072 · Resumen del panel de administración y consulta de la auditoría <a id="adr-072"></a>
+**Contexto:** la portada de administración era una rejilla de enlaces que no decía qué había pendiente, y `audit_logs` se escribía desde la Fase 2 sin que nadie pudiera consultarlo.
+**Decisión:**
+- **Contrato `shared.admin.AdminMetrics`**: cada módulo aporta sus cifras con sus propias tablas (como `FileReferences`, ADR-056); `system` las junta en `GET /admin/overview` y deja solo las que quien mira puede atender (`permission` de cada cifra). Así ningún módulo lee tablas de otro. Grupos: *Por atender* (propuestas, reportes, disputas), *Seguridad* (accesos fallidos en 24 h, refresh tokens reutilizados en 7 días, cuentas suspendidas) y *Actividad* (usuarios activos, altas en 7 días, suscripciones de pago, items publicados, anuncios activos).
+- La portada (`/admin`) muestra esos grupos con cada cifra enlazada a su pantalla (las de seguridad, a la auditoría ya filtrada), las que no son cero de *Por atender* y *Seguridad* destacadas, y «Todo al día» cuando no hay nada; debajo, las secciones de siempre.
+- **Auditoría** (`/admin/audit`, permiso nuevo `audit.read`, solo ADMIN y SUPER_ADMIN): lista paginada con filtros en la URL por acción (exacta o prefijo `auth.`), persona (@usuario o id), objeto (id) y fechas; cada fila se despliega con navegador, ids y detalles. La ficha de un usuario enlaza a «Ver su actividad». Solo lectura: la tabla sigue siendo de solo inserción.
+**Consecuencias:** un módulo nuevo con trabajo pendiente para administración implementa `AdminMetrics` en lugar de tocar la portada.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

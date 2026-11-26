@@ -1,10 +1,12 @@
 import { Component, inject, signal } from '@angular/core';
 import { DatePipe, KeyValuePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
@@ -32,6 +34,8 @@ type EditableStatus = 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED';
 @Component({
   selector: 'hc-admin-user-dialog',
   imports: [
+    MatIconModule,
+    RouterLink,
     DatePipe,
     KeyValuePipe,
     FormsModule,
@@ -196,6 +200,16 @@ type EditableStatus = 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED';
         </mat-tab-group>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
+        @if (canAudit) {
+          <a
+            mat-button
+            class="audit-link"
+            routerLink="/admin/audit"
+            [queryParams]="{ actor: user.id }"
+            [mat-dialog-close]="changed"
+            ><mat-icon>policy</mat-icon>{{ t('admin.audit.userActivity') }}</a
+          >
+        }
         <button mat-button type="button" [mat-dialog-close]="changed">
           {{ t('common.close') }}
         </button>
@@ -256,6 +270,7 @@ export class AdminUserDialog {
   protected readonly canWrite = this.auth.hasPermission('admin.user.write');
   protected readonly canManageRoles = this.auth.hasPermission('admin.role.manage');
   protected readonly canGrant = this.auth.hasPermission('admin.entitlement.grant');
+  protected readonly canAudit = this.auth.hasPermission('audit.read');
   protected readonly statuses: EditableStatus[] = ['PENDING_VERIFICATION', 'ACTIVE', 'SUSPENDED'];
   protected status = this.user.status;
   protected readonly roles = signal<string[]>([]);

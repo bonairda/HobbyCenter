@@ -79,6 +79,8 @@
 | `/admin/items`, `/admin/items/pending` | Catálogo (tabla con filtros por hobby, estado y texto) y cola de revisión (publicar, rechazar con motivo, fusionar con un duplicado) | 4 |
 | `/admin/billing` | Planes y suscripciones: tabla feature × plan (interruptor y límite; vacío = sin límite; editable con `admin.billing.write`, precios solo de lectura; los planes inactivos al final) y suscripciones de Stripe con filtro por estado y recuentos | 14 ✅ |
 | `/admin/achievements` | Logros: alta (código, icono, hobby o todos, nombre y descripción es/en, métrica, valor, puntos, orden, activo), editar, borrar; cuántos lo tienen | 12 ✅ |
+| `/admin` | Resumen: por atender, seguridad y actividad (cada cifra lleva a su pantalla), «Todo al día» si no hay nada, y las secciones (ADR-072) | 0.18.1 |
+| `/admin/audit` | Auditoría: filtros por acción, persona, objeto y fechas en la URL; filas desplegables con el detalle. La ficha de usuario enlaza a «Ver su actividad» | 0.18.1 |
 | `/admin/disputes` | Disputas del mercado: abiertas (o también resueltas), conversación y resolución a favor del vendedor o del comprador con nota | 0.18.1 |
 | `/admin/ai` | Inteligencia artificial: proveedor (Claude o compatible con OpenAI), modelo, URL, clave (solo escritura, «Quitar la clave»), precios, presupuesto mensual, funciones activas, «Probar conexión» y uso del mes por función con coste estimado (permiso `ai.manage`) | 18 ✅ |
 | `/admin/releases` | Novedades: versiones con fecha, título y cambios (es/en), borrador o publicada; editar y borrar (permiso `system.release.manage`) | 17 ✅ |

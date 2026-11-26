@@ -939,6 +939,46 @@
       "create": "Crear fuente",
       "created": "Fuente «{{name}}» creada: pruébala y actívala.",
       "deleteConfirm": "¿Borrar la fuente «{{name}}»? Los items ya importados se quedan en el catálogo."
+    },
+    "overview": {
+      "allClear": "Todo al día: nada pendiente de revisar ni señales de seguridad.",
+      "sections": "Secciones",
+      "groups": {
+        "ATTENTION": "Por atender",
+        "SECURITY": "Seguridad",
+        "ACTIVITY": "Actividad"
+      },
+      "metrics": {
+        "pendingItems": "Propuestas por revisar",
+        "openReports": "Reportes abiertos",
+        "openDisputes": "Disputas abiertas",
+        "failedLogins24h": "Accesos fallidos (24 h)",
+        "tokenReuse7d": "Sesiones robadas o reutilizadas (7 días)",
+        "suspendedUsers": "Cuentas suspendidas",
+        "activeUsers": "Usuarios activos",
+        "newUsersWeek": "Altas en 7 días",
+        "premiumUsers": "Suscripciones de pago",
+        "publishedItems": "Items publicados",
+        "activeListings": "Anuncios activos"
+      }
+    },
+    "audit": {
+      "title": "Auditoría",
+      "lead": "Acciones sensibles registradas: accesos, cambios de cuenta y de roles, moderación del catálogo. Pulsa una fila para ver el detalle.",
+      "action": "Acción",
+      "anyAction": "Todas",
+      "actor": "Quién",
+      "actorHint": "@usuario o id",
+      "target": "Objeto (id)",
+      "from": "Desde",
+      "to": "Hasta",
+      "apply": "Filtrar",
+      "clear": "Quitar filtros",
+      "count": "{{count}} entradas",
+      "anonymous": "Anónimo",
+      "userAgent": "Navegador",
+      "empty": "No hay entradas con estos filtros.",
+      "userActivity": "Ver su actividad"
     }
   },
   "profile": {

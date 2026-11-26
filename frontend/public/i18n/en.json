@@ -939,6 +939,46 @@
       "create": "Create source",
       "created": "Source “{{name}}” created: test it and activate it.",
       "deleteConfirm": "Delete the source “{{name}}”? Already imported items stay in the catalog."
+    },
+    "overview": {
+      "allClear": "All clear: nothing waiting for review and no security signals.",
+      "sections": "Sections",
+      "groups": {
+        "ATTENTION": "Needs attention",
+        "SECURITY": "Security",
+        "ACTIVITY": "Activity"
+      },
+      "metrics": {
+        "pendingItems": "Proposals to review",
+        "openReports": "Open reports",
+        "openDisputes": "Open disputes",
+        "failedLogins24h": "Failed sign-ins (24 h)",
+        "tokenReuse7d": "Stolen or reused sessions (7 days)",
+        "suspendedUsers": "Suspended accounts",
+        "activeUsers": "Active users",
+        "newUsersWeek": "Sign-ups in 7 days",
+        "premiumUsers": "Paid subscriptions",
+        "publishedItems": "Published items",
+        "activeListings": "Active listings"
+      }
+    },
+    "audit": {
+      "title": "Audit log",
+      "lead": "Recorded sensitive actions: sign-ins, account and role changes, catalog moderation. Click a row for details.",
+      "action": "Action",
+      "anyAction": "All",
+      "actor": "Who",
+      "actorHint": "@user or id",
+      "target": "Target (id)",
+      "from": "From",
+      "to": "To",
+      "apply": "Filter",
+      "clear": "Clear filters",
+      "count": "{{count}} entries",
+      "anonymous": "Anonymous",
+      "userAgent": "Browser",
+      "empty": "No entries match these filters.",
+      "userActivity": "View their activity"
     }
   },
   "profile": {
