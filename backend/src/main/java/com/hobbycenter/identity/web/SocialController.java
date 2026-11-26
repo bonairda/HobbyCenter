@@ -1,5 +1,10 @@
 package com.hobbycenter.identity.web;
 
+import java.time.Duration;
+
+import com.hobbycenter.shared.cluster.RateLimiter;
+import com.hobbycenter.shared.web.ApiException;
+
 import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
 import java.time.Instant;
@@ -34,8 +39,11 @@ class SocialController {
 
 	private final SocialService social;
 
-	SocialController(SocialService social) {
+	private final RateLimiter limiter;
+
+	SocialController(SocialService social, RateLimiter limiter) {
 		this.social = social;
+		this.limiter = limiter;
 	}
 
 	record UserSummaryView(@Schema(requiredMode = REQUIRED) String username, String displayName, String avatarUrl) {
@@ -91,6 +99,37 @@ class SocialController {
 	PageResponse<UserSummaryView> listFollowing(@PathVariable String username,
 			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "30") int size) {
 		return map(social.followList(username, CurrentUser.idIfPresent().orElse(null), false, page, size));
+	}
+
+	// --- Encontrar personas (ADR-073) ---------------------------------------------------
+
+	/**
+	 * @param mutualFriends amigos en común
+	 */
+	record PersonView(@Schema(requiredMode = REQUIRED) UserSummaryView user,
+			@Schema(requiredMode = REQUIRED) boolean following, @Schema(requiredMode = REQUIRED) boolean friend,
+			@Schema(requiredMode = REQUIRED) boolean requested, @Schema(requiredMode = REQUIRED) int mutualFriends) {
+
+		static PersonView of(SocialService.Person p) {
+			return new PersonView(UserSummaryView.of(p.user()), p.following(), p.friend(), p.requested(),
+					p.mutualFriends());
+		}
+
+	}
+
+	/** Buscar personas por usuario o nombre (mín. 2 caracteres; 60 búsquedas por minuto). */
+	@GetMapping("/people")
+	List<PersonView> searchPeople(@RequestParam String q) {
+		UUID me = CurrentUser.id();
+		if (!limiter.tryAcquire("people-search|" + me, 60, Duration.ofMinutes(1))) {
+			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "rate-limited", "Too many searches, try again later");
+		}
+		return social.searchPeople(me, q, 20).stream().map(PersonView::of).toList();
+	}
+
+	@GetMapping("/me/people/suggestions")
+	List<PersonView> listPeopleSuggestions() {
+		return social.suggestions(CurrentUser.id(), 8).stream().map(PersonView::of).toList();
 	}
 
 	// --- Amistad --------------------------------------------------------------------------

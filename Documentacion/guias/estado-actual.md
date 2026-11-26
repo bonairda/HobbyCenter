@@ -2,7 +2,7 @@
 
 > Punto de retorno para continuar el trabajo. Actualizar al cerrar cada fase.
 
-**Fecha:** 2026-11-25 · **Última fase implementada: Fase 18 · IA** + mejoras de experiencia (rama `mejoras-experiencia`, versión 0.18.1) — staging (Fase 7) sigue sin montar y la app Android no está publicada.
+**Fecha:** 2026-11-26 · **Última fase implementada: Fase 18 · IA** + mejoras de experiencia (rama `mejoras-experiencia`, versión 0.18.1) — staging (Fase 7) sigue sin montar y la app Android no está publicada.
 
 ## Fases
 
@@ -28,7 +28,7 @@
 | 16 · Móvil nativo | 🟦 en `main` · publicación pendiente | PR #18 |
 | 17 · OCR (+ novedades por versión) | ✅ en `main` | PR #19 |
 | 18 · IA (solo Premium) | ✅ en `main` | PR #20 |
-| Mejoras de experiencia (0.18.1) | ✅ terminada · PR pendiente de fusionar | rama `mejoras-experiencia` |
+| Mejoras de experiencia (0.18.1) | ✅ terminada · PR #21 con CI en verde, pendiente de fusionar | rama `mejoras-experiencia`; ADR-065 a ADR-073 (menús, filtros, disputas, sistema visual, navegación, resumen y auditoría de administración, buscar personas, deshacer) |
 | 19 · Tiendas | ⬜ siguiente | — |
 | 20 · Release pública v1.0 | ⬜ | — |
 

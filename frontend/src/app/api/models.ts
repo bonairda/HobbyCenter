@@ -182,6 +182,7 @@ export type { PageResponseReportView } from './models/page-response-report-view'
 export type { PageResponseReviewView } from './models/page-response-review-view';
 export type { PageResponseUserItemView } from './models/page-response-user-item-view';
 export type { PageResponseUserSummaryView } from './models/page-response-user-summary-view';
+export type { PersonView } from './models/person-view';
 export type { PlanFeatureRequest } from './models/plan-feature-request';
 export type { PlanFeatureView } from './models/plan-feature-view';
 export type { PlanView } from './models/plan-view';

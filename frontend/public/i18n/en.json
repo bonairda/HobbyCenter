@@ -74,7 +74,8 @@
     "create": "Create",
     "view": "View",
     "viewGrid": "Grid",
-    "viewList": "List"
+    "viewList": "List",
+    "undo": "Undo"
   },
   "status": {
     "PENDING_VERIFICATION": "Pending verification",
@@ -1246,7 +1247,9 @@
     "custom": "Your own fields",
     "customName": "Name",
     "customValue": "Value",
-    "customAdd": "Add field"
+    "customAdd": "Add field",
+    "removedFromCollection": "Removed from your collection",
+    "removedFromWishlist": "Removed from your wishlist"
   },
   "shelf": {
     "collection": {
@@ -1475,7 +1478,18 @@
     "noOutgoing": "You have not sent any requests.",
     "noFollowing": "You are not following anyone.",
     "noFollowers": "Nobody follows you yet.",
-    "noBlocked": "You have not blocked anyone."
+    "noBlocked": "You have not blocked anyone.",
+    "find": "Search people by username or name",
+    "noResults": "Nobody found with that name.",
+    "suggestions": "People you may know",
+    "mutual": "{{count}} mutual friends",
+    "addFriend": "Add friend",
+    "follow": "Follow",
+    "followBack": "Follow back",
+    "isFriend": "Friends",
+    "requested": "Request sent",
+    "followed": "You're now following",
+    "requestSent": "Friend request sent"
   },
   "notifications": {
     "title": "Notifications",

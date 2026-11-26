@@ -143,6 +143,10 @@ export type { ListFollowing$Params as ListFollowing$Params } from './fn/social-c
 export { listFollowing as listFollowing } from './fn/social-controller/list-following';
 export type { ListFollowers$Params as ListFollowers$Params } from './fn/social-controller/list-followers';
 export { listFollowers as listFollowers } from './fn/social-controller/list-followers';
+export type { SearchPeople$Params as SearchPeople$Params } from './fn/social-controller/search-people';
+export { searchPeople as searchPeople } from './fn/social-controller/search-people';
+export type { ListPeopleSuggestions$Params as ListPeopleSuggestions$Params } from './fn/social-controller/list-people-suggestions';
+export { listPeopleSuggestions as listPeopleSuggestions } from './fn/social-controller/list-people-suggestions';
 export type { ListMyFriends$Params as ListMyFriends$Params } from './fn/social-controller/list-my-friends';
 export { listMyFriends as listMyFriends } from './fn/social-controller/list-my-friends';
 export type { ListMyBlocks$Params as ListMyBlocks$Params } from './fn/social-controller/list-my-blocks';

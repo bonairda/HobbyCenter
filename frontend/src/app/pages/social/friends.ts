@@ -1,8 +1,10 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -10,6 +12,10 @@ import { Api } from '../../api/api';
 import {
   acceptFriendRequest,
   cancelFriendRequest,
+  followUser,
+  listPeopleSuggestions,
+  searchPeople,
+  sendFriendRequest,
   declineFriendRequest,
   listFollowers,
   listFollowing,
@@ -26,14 +32,55 @@ import { UserSummaryView } from '../../api/models/user-summary-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
 import { Dialogs } from '../../shared/dialogs';
+import { EmptyState } from '../../shared/states';
+import { PersonView } from '../../api/models/person-view';
 
 /** Amigos, solicitudes, seguidos, seguidores y bloqueados (/friends). */
 @Component({
   selector: 'hc-friends',
-  imports: [NgTemplateOutlet, RouterLink, MatButtonModule, MatIconModule, MatTabsModule, TranslocoDirective],
+  imports: [
+    NgTemplateOutlet,
+    RouterLink,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatTabsModule,
+    TranslocoDirective,
+    EmptyState,
+  ],
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('friends.title') }}</h1>
+
+      <mat-form-field class="hc-search find">
+        <mat-label>{{ t('friends.find') }}</mat-label>
+        <mat-icon matPrefix>person_search</mat-icon>
+        <input matInput #findBox (input)="find(findBox.value)" autocomplete="off" />
+      </mat-form-field>
+      @if (query().length >= 2) {
+        <ul class="people">
+          @for (p of results(); track p.user.username) {
+            <li>
+              <ng-container *ngTemplateOutlet="personRow; context: { $implicit: p }" />
+            </li>
+          } @empty {
+            <hc-empty-state compact icon="search_off" [title]="t('friends.noResults')" />
+          }
+        </ul>
+      } @else if (suggestions().length) {
+        <section class="suggestions" aria-labelledby="sugg-title">
+          <h2 id="sugg-title" class="section">{{ t('friends.suggestions') }}</h2>
+          <ul class="people">
+            @for (p of suggestions(); track p.user.username) {
+              <li>
+                <ng-container *ngTemplateOutlet="personRow; context: { $implicit: p }" />
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
       <mat-tab-group animationDuration="0ms">
         <mat-tab [label]="t('friends.tabs.friends', { count: friends().length })">
           <ul class="people">
@@ -43,7 +90,7 @@ import { Dialogs } from '../../shared/dialogs';
                 <button mat-button (click)="unfriend(f.user)">{{ t('friends.remove') }}</button>
               </li>
             } @empty {
-              <p class="empty">{{ t('friends.noFriends') }}</p>
+              <hc-empty-state compact icon="group" [title]="t('friends.noFriends')" />
             }
           </ul>
         </mat-tab>
@@ -57,7 +104,7 @@ import { Dialogs } from '../../shared/dialogs';
                 <button mat-button (click)="decline(r.id)">{{ t('friends.decline') }}</button>
               </li>
             } @empty {
-              <p class="empty">{{ t('friends.noIncoming') }}</p>
+              <hc-empty-state compact icon="inbox" [title]="t('friends.noIncoming')" />
             }
           </ul>
           <h2 class="section">{{ t('friends.outgoing') }}</h2>
@@ -68,11 +115,11 @@ import { Dialogs } from '../../shared/dialogs';
                 <button mat-button (click)="cancel(r.id)">{{ t('friends.cancel') }}</button>
               </li>
             } @empty {
-              <p class="empty">{{ t('friends.noOutgoing') }}</p>
+              <hc-empty-state compact icon="outbox" [title]="t('friends.noOutgoing')" />
             }
           </ul>
         </mat-tab>
-        <mat-tab [label]="t('friends.tabs.following')">
+        <mat-tab [label]="t('friends.tabs.following') + ' (' + following().length + ')'">
           <ul class="people">
             @for (u of following(); track u.username) {
               <li>
@@ -80,16 +127,23 @@ import { Dialogs } from '../../shared/dialogs';
                 <button mat-button (click)="unfollow(u)">{{ t('friends.unfollow') }}</button>
               </li>
             } @empty {
-              <p class="empty">{{ t('friends.noFollowing') }}</p>
+              <hc-empty-state compact icon="person_search" [title]="t('friends.noFollowing')" />
             }
           </ul>
         </mat-tab>
-        <mat-tab [label]="t('friends.tabs.followers')">
+        <mat-tab [label]="t('friends.tabs.followers') + ' (' + followers().length + ')'">
           <ul class="people">
             @for (u of followers(); track u.username) {
-              <li><ng-container *ngTemplateOutlet="person; context: { $implicit: u }" /></li>
+              <li>
+                <ng-container *ngTemplateOutlet="person; context: { $implicit: u }" />
+                @if (!followingNames().has(u.username)) {
+                  <button mat-stroked-button (click)="follow(u.username)">
+                    <mat-icon>person_add</mat-icon>{{ t('friends.followBack') }}
+                  </button>
+                }
+              </li>
             } @empty {
-              <p class="empty">{{ t('friends.noFollowers') }}</p>
+              <hc-empty-state compact icon="groups" [title]="t('friends.noFollowers')" />
             }
           </ul>
         </mat-tab>
@@ -101,13 +155,31 @@ import { Dialogs } from '../../shared/dialogs';
                 <button mat-button (click)="unblock(u)">{{ t('friends.unblock') }}</button>
               </li>
             } @empty {
-              <p class="empty">{{ t('friends.noBlocked') }}</p>
+              <hc-empty-state compact icon="block" [title]="t('friends.noBlocked')" />
             }
           </ul>
         </mat-tab>
       </mat-tab-group>
 
-      <ng-template #person let-u>
+      <ng-template #personRow let-p>
+        <ng-container
+          *ngTemplateOutlet="person; context: { $implicit: p.user, mutual: p.mutualFriends }"
+        />
+        @if (p.friend) {
+          <span class="state"><mat-icon>group</mat-icon>{{ t('friends.isFriend') }}</span>
+        } @else if (p.requested) {
+          <span class="state">{{ t('friends.requested') }}</span>
+        } @else {
+          <button mat-button (click)="requestFriend(p)">{{ t('friends.addFriend') }}</button>
+        }
+        @if (!p.following) {
+          <button mat-flat-button (click)="follow(p.user.username)">
+            {{ t('friends.follow') }}
+          </button>
+        }
+      </ng-template>
+
+      <ng-template #person let-u let-mutual="mutual">
         <a class="person" [routerLink]="['/u', u.username]">
           <span class="avatar" aria-hidden="true">
             @if (u.avatarUrl) {
@@ -118,7 +190,12 @@ import { Dialogs } from '../../shared/dialogs';
           </span>
           <span class="names">
             <strong>{{ u.displayName || u.username }}</strong>
-            <small>&#64;{{ u.username }}</small>
+            <small
+              >&#64;{{ u.username }}
+              @if (mutual) {
+                · {{ t('friends.mutual', { count: mutual }) }}
+              }
+            </small>
           </span>
         </a>
       </ng-template>
@@ -169,6 +246,25 @@ import { Dialogs } from '../../shared/dialogs';
         color: var(--mat-sys-on-surface-variant);
       }
     }
+    .find {
+      width: 100%;
+      max-width: 560px;
+    }
+    .state {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--mat-sys-on-surface-variant);
+      font: var(--mat-sys-label-large);
+      mat-icon {
+        font-size: 18px;
+        width: 18px;
+        height: 18px;
+      }
+    }
+    .suggestions {
+      margin-bottom: 16px;
+    }
     .section {
       font: var(--mat-sys-title-small);
       margin: 16px 0 0;
@@ -190,6 +286,14 @@ export class Friends implements OnInit {
   protected readonly following = signal<UserSummaryView[]>([]);
   protected readonly followers = signal<UserSummaryView[]>([]);
   protected readonly blocked = signal<UserSummaryView[]>([]);
+  protected readonly followingNames = computed(
+    () => new Set(this.following().map((u) => u.username)),
+  );
+  protected readonly suggestions = signal<PersonView[]>([]);
+  protected readonly results = signal<PersonView[]>([]);
+  protected readonly query = signal('');
+  private findTimer: ReturnType<typeof setTimeout> | undefined;
+  private findId = 0;
 
   ngOnInit(): void {
     this.reload();
@@ -200,10 +304,48 @@ export class Friends implements OnInit {
     this.api.invoke(listMyFriends).then((f) => this.friends.set(f));
     this.api.invoke(listFriendRequests).then((r) => this.requests.set(r));
     this.api.invoke(listMyBlocks).then((b) => this.blocked.set(b));
+    this.api
+      .invoke(listPeopleSuggestions)
+      .then((p) => this.suggestions.set(p))
+      .catch(() => this.suggestions.set([]));
+    if (this.query().length >= 2) this.find(this.query());
     if (username) {
-      this.api.invoke(listFollowing, { username, size: 100 }).then((p) => this.following.set(p.content));
-      this.api.invoke(listFollowers, { username, size: 100 }).then((p) => this.followers.set(p.content));
+      this.api
+        .invoke(listFollowing, { username, size: 100 })
+        .then((p) => this.following.set(p.content));
+      this.api
+        .invoke(listFollowers, { username, size: 100 })
+        .then((p) => this.followers.set(p.content));
     }
+  }
+
+  /** Buscar personas mientras se escribe (con una pequeña espera). */
+  protected find(value: string): void {
+    const q = value.trim();
+    this.query.set(q);
+    clearTimeout(this.findTimer);
+    if (q.length < 2) {
+      this.results.set([]);
+      return;
+    }
+    this.findTimer = setTimeout(() => {
+      const id = ++this.findId;
+      this.api
+        .invoke(searchPeople, { q })
+        .then((r) => id === this.findId && this.results.set(r))
+        .catch(() => this.results.set([]));
+    }, 250);
+  }
+
+  protected follow(username: string): void {
+    this.run(this.api.invoke(followUser, { username }), 'friends.followed');
+  }
+
+  protected requestFriend(p: PersonView): void {
+    this.run(
+      this.api.invoke(sendFriendRequest, { body: { username: p.user.username } }),
+      'friends.requestSent',
+    );
   }
 
   protected accept(id: string): void {
@@ -219,7 +361,13 @@ export class Friends implements OnInit {
   }
 
   protected async unfriend(u: UserSummaryView): Promise<void> {
-    if (!(await this.dialogs.confirm(this.i18n.translate('friends.removeConfirm', { name: u.displayName || u.username }), { danger: true }))) return;
+    if (
+      !(await this.dialogs.confirm(
+        this.i18n.translate('friends.removeConfirm', { name: u.displayName || u.username }),
+        { danger: true },
+      ))
+    )
+      return;
     this.run(this.api.invoke(removeFriend, { username: u.username }));
   }
 
@@ -237,6 +385,8 @@ export class Friends implements OnInit {
         if (message) this.snack.open(this.i18n.translate(message), undefined, { duration: 2500 });
         this.reload();
       })
-      .catch((e) => this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 }));
+      .catch((e) =>
+        this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 }),
+      );
   }
 }

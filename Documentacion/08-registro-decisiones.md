@@ -537,6 +537,15 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - **Auditoría** (`/admin/audit`, permiso nuevo `audit.read`, solo ADMIN y SUPER_ADMIN): lista paginada con filtros en la URL por acción (exacta o prefijo `auth.`), persona (@usuario o id), objeto (id) y fechas; cada fila se despliega con navegador, ids y detalles. La ficha de un usuario enlaza a «Ver su actividad». Solo lectura: la tabla sigue siendo de solo inserción.
 **Consecuencias:** un módulo nuevo con trabajo pendiente para administración implementa `AdminMetrics` en lugar de tocar la portada.
 
+### ADR-073 · Encontrar personas, acciones rápidas y deshacer <a id="adr-073"></a>
+**Contexto:** solo se llegaba a otra persona por un enlace: la única búsqueda de usuarios era la de administración y no había sugerencias.
+**Decisión:**
+- `GET /people?q=` (con sesión, 60 por minuto con `RateLimiter`): cuentas activas cuyo usuario empieza por el texto o cuyo nombre lo contiene (comodines escapados). No salen los perfiles **privados**, uno mismo ni nadie con un bloqueo en cualquier sentido; los de visibilidad «amigos» sí, para que puedan encontrarlos.
+- `GET /me/people/suggestions`: amigos de tus amigos, ordenados por amigos en común, y después cuentas con más seguidores; sin quien ya es amigo, ya se sigue, tiene una solicitud pendiente, es privado o está bloqueado.
+- Cada persona viene con la relación (`following`, `friend`, `requested`, `mutualFriends`) para ofrecer «Añadir amigo» y «Seguir» sin otra consulta. En `/friends`: buscador, «Personas que quizá conozcas», «Seguir también» en seguidores, recuentos en todas las pestañas y estados vacíos compactos (`hc-empty-state compact`).
+- **Deshacer**: quitar un item de la colección o la wishlist borra su estado, notas y nota; el aviso ofrece «Deshacer» durante 8 s y lo restaura tal cual estaba.
+**Consecuencias:** índices de búsqueda en `users.username` y `profiles.display_name` (V45).
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

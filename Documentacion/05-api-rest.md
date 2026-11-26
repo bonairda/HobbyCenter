@@ -378,6 +378,8 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET · PUT | `/admin/hobbies/{id}/menu` · `/admin/hobbies/{id}/menu/{itemId}` | 🛡️ `config.read` · `config.write` | Menú del hobby con lo propio de ese hobby; `{visible, label?, sortOrder?}` (label null = texto común) |
 | GET | `/items/type-counts?hobby=` | 🔓 | Items publicados por código de tipo (los vacíos no aparecen) |
 | POST | `/marketplace/transactions/{id}/complete` · `/cancel` | 🔒 | Ahora también cierran una disputa: el comprador (`complete`) o el vendedor (`cancel`) |
+| GET | `/people?q=` | 🔒 | Buscar personas (usuario por prefijo o nombre; mín. 2 caracteres; 60/min). Sin perfiles privados ni bloqueos. `[{user, following, friend, requested, mutualFriends}]` (ADR-073) |
+| GET | `/me/people/suggestions` | 🔒 | Personas que quizá conozcas (amigos de amigos, luego las más seguidas), mismo formato |
 | GET | `/admin/overview` | 🛡️ `admin.access` | Cifras del resumen `[{key, group: ATTENTION\|SECURITY\|ACTIVITY, value, icon, route, permission, order}]`, solo las que permiten los permisos de quien pide (ADR-072) |
 | GET | `/admin/audit?action=&actor=&target=&from=&to=&page=&size=` · `/admin/audit/actions` | 🛡️ `audit.read` | Registro de auditoría paginado (`action` exacta o prefijo terminado en punto; `actor` @usuario o id) y lista de acciones registradas |
 | GET | `/admin/marketplace/disputes?all=` · `/admin/marketplace/disputes/{id}/messages` | 🛡️ `marketplace.dispute.resolve` | Disputas abiertas (con `all`, también las resueltas en 30 días) y su conversación |

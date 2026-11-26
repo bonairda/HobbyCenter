@@ -1,4 +1,4 @@
-import { Component, input, model, OnInit } from '@angular/core';
+import { booleanAttribute, Component, input, model, OnInit } from '@angular/core';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -105,6 +105,7 @@ export class SkeletonGrid {
 @Component({
   selector: 'hc-empty-state',
   imports: [MatIconModule],
+  host: { '[class.compact]': 'compact()' },
   template: `
     <div class="empty">
       <div class="bubble">
@@ -125,6 +126,25 @@ export class SkeletonGrid {
       text-align: center;
       padding: 48px 16px;
       gap: 8px;
+    }
+    /* Compacto: dentro de pestañas o secciones pequeñas */
+    :host(.compact) {
+      .empty {
+        padding: 24px 16px;
+      }
+      .bubble {
+        width: 56px;
+        height: 56px;
+        mat-icon {
+          font-size: 28px;
+          width: 28px;
+          height: 28px;
+        }
+      }
+      h2 {
+        font: var(--mat-sys-title-small);
+        margin: 4px 0 0;
+      }
     }
     .bubble {
       width: 88px;
@@ -161,6 +181,8 @@ export class SkeletonGrid {
 export class EmptyState {
   readonly icon = input('inbox');
   readonly title = input.required<string>();
+  /** Más pequeño, para pestañas y secciones. */
+  readonly compact = input(false, { transform: booleanAttribute });
   readonly text = input<string>();
 }
 

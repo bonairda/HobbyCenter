@@ -437,9 +437,14 @@ export class ItemActions {
   /** PUT con el estado actual más los cambios (los null borran el campo). */
   protected save(
     changes: Partial<{ [K in keyof UserItemRequest]: UserItemRequest[K] | null }>,
+    base: UserItemView | null = this.state(),
   ): void {
-    const s = this.state();
+    const s = base;
     if (!s) return;
+    // Quitar de colección o wishlist borra estado, notas y nota: se ofrece deshacer
+    const removed =
+      (changes.inCollection === false && s.inCollection) ||
+      (changes.inWishlist === false && s.inWishlist);
     const body: UserItemRequest = {
       inCollection: s.inCollection,
       inWishlist: s.inWishlist,
@@ -469,7 +474,22 @@ export class ItemActions {
         this.state.set(next);
         void this.myItems.reload();
         this.syncCustom(next.customAttributes);
-        this.snack.open(this.transloco.translate('common.saved'), undefined, { duration: 2000 });
+        if (removed) {
+          this.snack
+            .open(
+              this.transloco.translate(
+                changes.inCollection === false
+                  ? 'itemActions.removedFromCollection'
+                  : 'itemActions.removedFromWishlist',
+              ),
+              this.transloco.translate('common.undo'),
+              { duration: 8000 },
+            )
+            .onAction()
+            .subscribe(() => this.save({}, s));
+        } else {
+          this.snack.open(this.transloco.translate('common.saved'), undefined, { duration: 2000 });
+        }
       })
       .catch((e) =>
         this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }),

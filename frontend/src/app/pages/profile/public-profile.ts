@@ -43,9 +43,11 @@ type SocialAction =
   'follow' | 'unfollow' | 'request' | 'cancel' | 'accept' | 'unfriend' | 'block' | 'unblock';
 
 /** Perfil público /u/:username (respeta la visibilidad del perfil). */
+import { EmptyState } from '../../shared/states';
 @Component({
   selector: 'hc-public-profile',
   imports: [
+    EmptyState,
     DatePipe,
     RouterLink,
     MatButtonModule,
@@ -214,7 +216,11 @@ type SocialAction =
                   <div class="activity"><hc-activity-list [username]="p.username" /></div>
                 } @else if (tab === 'dashboards') {
                   @if (dashboards().length === 0) {
-                    <p class="empty">{{ t('profile.emptyDashboards') }}</p>
+                    <hc-empty-state
+                      compact
+                      icon="dashboard"
+                      [title]="t('profile.emptyDashboards')"
+                    />
                   }
                   <ul class="lists">
                     @for (d of dashboards(); track d.id) {
@@ -226,7 +232,11 @@ type SocialAction =
                   </ul>
                 } @else if (tab === 'lists') {
                   @if (lists().length === 0) {
-                    <p class="empty">{{ t('profile.emptyLists') }}</p>
+                    <hc-empty-state
+                      compact
+                      icon="format_list_bulleted"
+                      [title]="t('profile.emptyLists')"
+                    />
                   }
                   <ul class="lists">
                     @for (l of lists(); track l.id) {
@@ -239,7 +249,7 @@ type SocialAction =
                 } @else {
                   @let shelf = tab === 'collection' ? collection() : wishlist();
                   @if (shelf.length === 0) {
-                    <p class="empty">{{ t('profile.emptyShelf') }}</p>
+                    <hc-empty-state compact icon="inventory_2" [title]="t('profile.emptyShelf')" />
                   }
                   <div class="grid">
                     @for (u of shelf; track u.item.id) {

@@ -74,7 +74,8 @@
     "create": "Crear",
     "view": "Vista",
     "viewGrid": "Cuadrícula",
-    "viewList": "Lista"
+    "viewList": "Lista",
+    "undo": "Deshacer"
   },
   "status": {
     "PENDING_VERIFICATION": "Pendiente de verificar",
@@ -1246,7 +1247,9 @@
     "custom": "Datos propios",
     "customName": "Nombre",
     "customValue": "Valor",
-    "customAdd": "Añadir dato"
+    "customAdd": "Añadir dato",
+    "removedFromCollection": "Quitado de tu colección",
+    "removedFromWishlist": "Quitado de tu wishlist"
   },
   "shelf": {
     "collection": {
@@ -1475,7 +1478,18 @@
     "noOutgoing": "No has enviado solicitudes.",
     "noFollowing": "No sigues a nadie.",
     "noFollowers": "Nadie te sigue todavía.",
-    "noBlocked": "No has bloqueado a nadie."
+    "noBlocked": "No has bloqueado a nadie.",
+    "find": "Buscar personas por usuario o nombre",
+    "noResults": "No encontramos a nadie con ese nombre.",
+    "suggestions": "Personas que quizá conozcas",
+    "mutual": "{{count}} amigos en común",
+    "addFriend": "Añadir amigo",
+    "follow": "Seguir",
+    "followBack": "Seguir también",
+    "isFriend": "Amigos",
+    "requested": "Solicitud enviada",
+    "followed": "Ahora le sigues",
+    "requestSent": "Solicitud de amistad enviada"
   },
   "notifications": {
     "title": "Notificaciones",
