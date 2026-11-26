@@ -13,6 +13,16 @@ Plantilla:
 
 ---
 
+## Fase 19 · Tiendas — en curso (desde 2026-11-26)
+
+**Hecho hasta ahora:** rama `fase-19-tiendas` creada desde `main` tras fusionar el PR #21 (0.18.1). Decisiones de alcance tomadas con el propietario del producto: [ADR-075](08-registro-decisiones.md#adr-075).
+**Cambios decididos:**
+- alta libre con insignia;
+- comisión preparada pero aplazada;
+- contacto y reserva en lugar de pagos;
+- se suman CSV, eventos, cercanía y reseñas.
+**Pendiente:** implementación.
+
 ## Mejoras de experiencia (tras la Fase 18) — 2026-11-25
 
 Rama `mejoras-experiencia`. Versión **0.18.1**. Respuesta a lo visto usando la aplicación.

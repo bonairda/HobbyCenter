@@ -562,6 +562,33 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 
 **Consecuencias:** los hobbies no seguidos siguen accesibles (Explorar, «Ver todos», enlaces); solo se acorta el menú.
 
+### ADR-075 · Tiendas: alta, comisión, compra y alcance de la Fase 19 <a id="adr-075"></a>
+**Contexto:** la Fase 19 incorpora tiendas pequeñas (juegos, cartas, LEGO, libros…). Antes de implementarla había que decidir verificación, cuota, pagos y alcance.
+**Decisión** (tomada con el propietario del producto el 2026-11-26):
+- **Alta libre con insignia**:
+  - cualquier usuario puede crear una tienda al momento y publicar;
+  - moderación concede después la insignia «verificada», tras revisar los datos (nombre, dirección, web o CIF);
+  - las tiendas se pueden reportar y suspender como el resto del contenido.
+- **Comisión por venta, aplazada**:
+  - el modelo de negocio será una comisión sobre las ventas, pero esta fase no cobra nada;
+  - deja preparado el porcentaje, configurable en administración, y el registro de ventas: la tienda marca una reserva como vendida, con su importe;
+  - el cobro llegará con los pagos en plataforma (Stripe Connect, [ADR-011](#adr-011)).
+  - La gestión de tienda va tras un entitlement propio (`shop.manage`), concedido de serie, para poder cambiar la oferta sin tocar código ([ADR-006](#adr-006)).
+- **Compra por contacto y reserva**:
+  - el usuario reserva un producto o escribe a la tienda, con mensajes como en el mercado;
+  - paga en la tienda o por sus medios, y HobbyCenter no maneja dinero;
+  - una reserva caduca si la tienda no la confirma.
+- **Entra en la fase**:
+  - productos enlazados a items del catálogo: precio, estado y existencias, solo en tipos vendibles ([ADR-069](#adr-069));
+  - visibles en el mercado y en la ficha del item junto a los anuncios de particulares;
+  - **importar inventario por CSV**: código o EAN, precio y existencias, emparejado con el catálogo y con un informe de lo que no casa;
+  - **eventos y torneos**: con fecha, plazas e inscripción;
+  - **tiendas cerca de mí**: por ubicación aproximada, sin guardar la del usuario;
+  - **reseñas de tiendas**: solo tras una reserva completada.
+**Consecuencias:**
+- nuevo módulo `shops` (no lee tablas de otros módulos);
+- implementa `FileReferences` (logo, fotos), `AdminMetrics` (tiendas por verificar, reservas…) y `PersonalDataContributor`.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>
