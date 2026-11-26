@@ -7,5 +7,10 @@ export interface ContentTypeView {
   collectible: boolean;
   icon?: string;
   name: string;
+
+  /**
+   * Se puede anunciar en el mercado
+   */
+  sellable: boolean;
   trackable: boolean;
 }

@@ -17,7 +17,12 @@
     "logout": "Sign out",
     "register": "Sign up",
     "hobbies": "Hobbies",
-    "proposals": "My proposals"
+    "proposals": "My proposals",
+    "main": "Main",
+    "expand": "Expand {{name}}",
+    "collapse": "Collapse {{name}}",
+    "allHobbies": "Show all hobbies ({{count}} more)",
+    "onlyMyHobbies": "Only my hobbies"
   },
   "shell": {
     "menu": "Open menu",
@@ -28,16 +33,12 @@
       "LIGHT": "Theme: light",
       "DARK": "Theme: dark"
     },
-    "userMenu": "User menu"
+    "userMenu": "User menu",
+    "offline": "You're offline. You're seeing what was last loaded; changes won't be saved until you're back."
   },
   "home": {
     "title": "All your hobbies, in one place",
     "subtitle": "Manage your collection, track what you play, read or watch, and share it with your community.",
-    "api": {
-      "loading": "Connecting to the API…",
-      "up": "API connected (v{{version}})",
-      "down": "Cannot connect to the API"
-    },
     "welcome": "Hi, {{name}}",
     "myHobbies": "My hobbies",
     "catalog": "Catalog",
@@ -48,7 +49,13 @@
       "action": "Get started"
     },
     "editDashboard": "Edit",
-    "allDashboards": "My dashboards"
+    "allDashboards": "My dashboards",
+    "dashboards": "Your dashboards",
+    "homeMode": "What to show on home",
+    "pinThis": "Pin this one on home",
+    "rotateEvery": "Rotate every {{seconds}} s",
+    "rotatingEvery": "every {{seconds}} s",
+    "rotatingHint": "Your dashboards change automatically; it pauses while the mouse is over them."
   },
   "notFound": {
     "title": "Page not found",
@@ -66,7 +73,11 @@
     "delete": "Delete",
     "confirm": "Confirm",
     "accept": "OK",
-    "create": "Create"
+    "create": "Create",
+    "view": "View",
+    "viewGrid": "Grid",
+    "viewList": "List",
+    "undo": "Undo"
   },
   "status": {
     "PENDING_VERIFICATION": "Pending verification",
@@ -196,7 +207,11 @@
     "ai-not-configured": "The AI provider is not configured (provider, model and key).",
     "ai-refused": "The AI declined to answer this request.",
     "ai-unavailable": "AI assistance is not available right now.",
-    "invalid-code": "That code is not valid: it must have 8 to 14 digits (EAN, UPC or ISBN)."
+    "invalid-code": "That code is not valid: it must have 8 to 14 digits (EAN, UPC or ISBN).",
+    "dispute-closed": "The dispute is already closed.",
+    "invalid-rest-config": "The API configuration is not valid.",
+    "integration-builtin": "Built-in integrations cannot be deleted.",
+    "not-sellable": "This type of item cannot be sold on the marketplace."
   },
   "auth": {
     "fields": {
@@ -301,7 +316,32 @@
     },
     "appearance": {
       "theme": "Theme",
-      "timezone": "Time zone"
+      "timezone": "Time zone",
+      "personal": "Your style",
+      "personalLead": "Applied instantly and saved to your account.",
+      "accent": "Main color",
+      "accents": {
+        "AZURE": "Blue",
+        "VIOLET": "Violet",
+        "ROSE": "Rose",
+        "GREEN": "Green",
+        "ORANGE": "Orange",
+        "CYAN": "Teal",
+        "MAGENTA": "Magenta",
+        "RED": "Red",
+        "YELLOW": "Yellow"
+      },
+      "corners": "Corners",
+      "cornerStyles": {
+        "SOFT": "Soft",
+        "ROUNDED": "Rounded",
+        "EXTRA": "Extra rounded"
+      },
+      "density": "Density",
+      "densities": {
+        "COMFORTABLE": "Comfortable",
+        "COMPACT": "Compact"
+      }
     },
     "data": {
       "exportTitle": "Download my data",
@@ -385,7 +425,23 @@
       "limit": "Limit (empty = unlimited)",
       "reason": "Reason",
       "grantButton": "Apply",
-      "deletedNotice": "This account was deleted by its owner."
+      "deletedNotice": "This account was deleted by its owner.",
+      "subscription": {
+        "title": "Subscription",
+        "current": "Current plan: {{plan}}",
+        "until": "until {{date}}",
+        "provider": {
+          "STRIPE": "paid with Stripe",
+          "MANUAL": "given by administration"
+        },
+        "stripeHint": "Pays with Stripe: their next payment or cancellation may change the plan again.",
+        "endsAt": "Premium until",
+        "give": "Give Premium",
+        "extend": "Change the date",
+        "days": "days",
+        "year": "year",
+        "remove": "Remove Premium"
+      }
     },
     "common": {
       "name": "Name",
@@ -422,7 +478,8 @@
         "modules": "Modules",
         "types": "Content types",
         "categories": "Categories",
-        "tags": "Tags"
+        "tags": "Tags",
+        "menu": "Menu"
       }
     },
     "types": {
@@ -811,6 +868,180 @@
       "tokens": "Tokens",
       "cost": "Cost",
       "noUsage": "Not used yet this month."
+    },
+    "disputes": {
+      "title": "Marketplace disputes",
+      "lead": "Disputed transactions with the parties' conversation. Both are notified when resolved.",
+      "open": "Open",
+      "withResolved": "Include resolved",
+      "parties": "Sold by {{seller}} · bought by {{buyer}}",
+      "since": "disputed since",
+      "showMessages": "Show conversation",
+      "hideMessages": "Hide conversation",
+      "noMessages": "No messages.",
+      "note": "Note for the parties (optional)",
+      "forSeller": "In favor of the seller",
+      "forBuyer": "In favor of the buyer",
+      "empty": "There are no disputes.",
+      "confirmSeller": "Resolve “{{title}}” in favor of the seller? The sale will be completed.",
+      "confirmBuyer": "Resolve “{{title}}” in favor of the buyer? The sale will be cancelled.",
+      "resolved": "Dispute resolved; both parties have been notified.",
+      "resolution": {
+        "BUYER_CONFIRMED": "Closed by the buyer",
+        "SELLER_REFUNDED": "Return accepted",
+        "MODERATOR_SELLER": "Resolved: seller",
+        "MODERATOR_BUYER": "Resolved: buyer"
+      }
+    },
+    "hobbyMenu": {
+      "lead": "This menu only affects this hobby. Hide what does not make sense (e.g. “Marketplace” or “Scan”), change the labels or reorder it.",
+      "label": "Label in this hobby",
+      "resetLabel": "Back to the shared label",
+      "module": "{{module}} module",
+      "moduleOff": "disabled in this hobby",
+      "shared": "shared",
+      "own": "this hobby only",
+      "up": "Move up",
+      "down": "Move down",
+      "rename": "Change the label",
+      "visible": "Visible in this hobby"
+    },
+    "rest": {
+      "title": "Add a source from an API",
+      "lead": "Any REST API returning JSON, without code. Say where to search, where the detail is and which response field holds each value (dotted paths: data.0.name, images.large). It is created inactive: test it and activate it on its card.",
+      "name": "Name",
+      "hobby": "Hobby",
+      "type": "Content type",
+      "baseUrl": "API base URL",
+      "searchPath": "Search path",
+      "searchHint": "With {query} where the search text goes",
+      "resultsPath": "Result list at",
+      "detailPath": "Detail path",
+      "detailHint": "With {id} where the identifier goes",
+      "detailResultPath": "Detail item at",
+      "fields": "Fields",
+      "fieldsHint": "Which field of each result holds each value.",
+      "field": {
+        "idPath": "Identifier",
+        "titlePath": "Title",
+        "imagePath": "Image",
+        "descriptionPath": "Description",
+        "releaseDatePath": "Date (YYYY-MM-DD)",
+        "yearPath": "Year",
+        "urlPath": "Link",
+        "popularPath": "Popular path (optional)"
+      },
+      "attributes": "Item attributes",
+      "attrKey": "Attribute key",
+      "attrPath": "Response field",
+      "addAttribute": "Add attribute",
+      "authHeader": "Key header",
+      "authPrefix": "Prefix",
+      "apiKey": "Key (optional)",
+      "apiKeyHint": "Stored encrypted.",
+      "create": "Create source",
+      "created": "Source “{{name}}” created: test it and activate it.",
+      "deleteConfirm": "Delete the source “{{name}}”? Already imported items stay in the catalog."
+    },
+    "overview": {
+      "allClear": "All clear: nothing waiting for review and no security signals.",
+      "sections": "Sections",
+      "groups": {
+        "ATTENTION": "Needs attention",
+        "SECURITY": "Security",
+        "ACTIVITY": "Activity"
+      },
+      "metrics": {
+        "pendingItems": "Proposals to review",
+        "openReports": "Open reports",
+        "openDisputes": "Open disputes",
+        "failedLogins24h": "Failed sign-ins (24 h)",
+        "tokenReuse7d": "Stolen or reused sessions (7 days)",
+        "suspendedUsers": "Suspended accounts",
+        "activeUsers": "Active users",
+        "newUsersWeek": "Sign-ups in 7 days",
+        "premiumUsers": "Paid subscriptions",
+        "publishedItems": "Published items",
+        "activeListings": "Active listings"
+      }
+    },
+    "audit": {
+      "title": "Audit log",
+      "lead": "Recorded sensitive actions: sign-ins, account and role changes, catalog moderation. Click a row for details.",
+      "action": "Action",
+      "anyAction": "All",
+      "actor": "Who",
+      "actorHint": "@user or id",
+      "target": "Target (id)",
+      "from": "From",
+      "to": "To",
+      "apply": "Filter",
+      "clear": "Clear filters",
+      "count": "{{count}} entries",
+      "anonymous": "Anonymous",
+      "userAgent": "Browser",
+      "empty": "No entries match these filters.",
+      "userActivity": "View their activity",
+      "export": "Export CSV",
+      "presets": "Shortcuts",
+      "period": "Period",
+      "periods": {
+        "1": "Today",
+        "7": "7 days",
+        "30": "30 days"
+      },
+      "activeFilters": "Active filters",
+      "removeFilter": "Remove this filter",
+      "moreFilters": "More filters",
+      "ip": "IP",
+      "perDay": "Activity per day",
+      "topActions": "Most frequent actions",
+      "topActors": "Most active people",
+      "topIps": "Most active IPs",
+      "details": "Show details",
+      "code": "Code",
+      "when": "When",
+      "loadMore": "Load more ({{shown}} of {{total}})",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "all": "all",
+      "family": {
+        "auth": "Sign-ins",
+        "user": "Accounts",
+        "admin": "Administration",
+        "item": "Catalog",
+        "other": "Other"
+      },
+      "preset": {
+        "failed": "Failed sign-ins",
+        "reused": "Reused sessions",
+        "access": "Sign-ins",
+        "accounts": "Accounts",
+        "admin": "Administration",
+        "catalog": "Catalog"
+      },
+      "actions": {
+        "auth": "Sign-ins",
+        "user": "Accounts",
+        "admin": "Administration",
+        "item": "Catalog",
+        "auth_login": "Sign-in",
+        "auth_login_failed": "Failed sign-in",
+        "auth_password_changed": "Password changed",
+        "auth_password_reset": "Password reset",
+        "auth_refresh_token_reused": "Reused session (possible theft)",
+        "user_registered": "Sign-up",
+        "user_email_verified": "Email verified",
+        "user_data_exported": "Exported their data",
+        "user_deletion_requested": "Requested account deletion",
+        "admin_user_status_changed": "Account status changed",
+        "admin_user_roles_changed": "Roles changed",
+        "admin_entitlement_granted": "Feature granted",
+        "item_published": "Item published",
+        "item_rejected": "Item rejected",
+        "item_merged": "Items merged",
+        "item_deleted": "Item deleted"
+      }
     }
   },
   "profile": {
@@ -868,7 +1099,11 @@
   "explore": {
     "title": "Explore hobbies",
     "lead": "Pick a hobby to browse its catalog and start your collection.",
-    "empty": "No hobbies available yet."
+    "empty": "No hobbies available yet.",
+    "follow": "Follow {{name}}",
+    "unfollow": "Unfollow {{name}}",
+    "followed": "{{name}} added to your hobbies",
+    "unfollowed": "{{name}} removed from your hobbies"
   },
   "hobby": {
     "contentTypes": "What you can track",
@@ -880,7 +1115,8 @@
     "follow": "Follow",
     "following": "Following",
     "recommendations": "You might like",
-    "recommendationsLead": "Items owned by collectors with tastes similar to yours."
+    "recommendationsLead": "Items owned by collectors with tastes similar to yours.",
+    "sellable": "Can be sold"
   },
   "attributeTypes": {
     "STRING": "Short text",
@@ -920,7 +1156,10 @@
       "PUBLISHED": "Published",
       "REJECTED": "Rejected",
       "MERGED": "Merged"
-    }
+    },
+    "inCollection": "In your collection",
+    "inWishlist": "In your wishlist",
+    "rating": "Rated {{value}} out of 10 ({{count}} reviews)"
   },
   "catalog": {
     "title": "Catalog · {{hobby}}",
@@ -932,7 +1171,7 @@
     "min": "From",
     "max": "To",
     "clear": "Clear filters",
-    "count": "{{count}} results",
+    "count": "{{count}} items",
     "sort": "Sort",
     "sortRelevance": "Relevance",
     "sortTitle": "Title",
@@ -940,7 +1179,8 @@
     "sortAdded": "Recently added",
     "empty": "No matching items.",
     "more": "Load more",
-    "sortRating": "Top rated"
+    "sortRating": "Top rated",
+    "emptyTitle": "Nothing here"
   },
   "item": {
     "backToCatalog": "Catalog",
@@ -1021,12 +1261,16 @@
   },
   "search": {
     "title": "Search",
-    "placeholder": "Search items"
+    "placeholder": "Search items",
+    "emptyTitle": "Nothing for “{{q}}”",
+    "emptyText": "Try other words or the original title.",
+    "placeholderShortcut": "Search items  ( / )"
   },
   "proposals": {
     "title": "My proposals",
     "lead": "Items you have proposed to the catalog and their review status.",
-    "empty": "You have not proposed any items yet."
+    "empty": "You have not proposed any items yet.",
+    "emptyText": "If something is missing from the catalog, propose it from the hobby catalog."
   },
   "itemActions": {
     "login": "Sign in to add it to your collection",
@@ -1069,16 +1313,20 @@
     "custom": "Your own fields",
     "customName": "Name",
     "customValue": "Value",
-    "customAdd": "Add field"
+    "customAdd": "Add field",
+    "removedFromCollection": "Removed from your collection",
+    "removedFromWishlist": "Removed from your wishlist"
   },
   "shelf": {
     "collection": {
       "title": "My collection",
-      "empty": "Your collection is empty."
+      "empty": "Your collection is empty.",
+      "emptyTitle": "Your collection is empty"
     },
     "wishlist": {
       "title": "My wishlist",
-      "empty": "Your wishlist is empty."
+      "empty": "Your wishlist is empty.",
+      "emptyTitle": "Your wishlist is empty"
     },
     "goToCatalog": "Browse the catalog",
     "export": "Export CSV",
@@ -1115,7 +1363,8 @@
     "deleteConfirm": "Delete this list? This cannot be undone.",
     "by": "List by",
     "emptyMine": "Add items from their page with the “Lists” button.",
-    "emptyOther": "This list is empty."
+    "emptyOther": "This list is empty.",
+    "emptyText": "Create a list above to group favourites, rankings or backlog."
   },
   "onboarding": {
     "title": "Welcome to HobbyCenter",
@@ -1234,7 +1483,9 @@
     "import": "Add to catalog",
     "importing": "Importing…",
     "view": "View in catalog",
-    "imported": "\"{{title}}\" added to the catalog"
+    "imported": "\"{{title}}\" added to the catalog",
+    "pickSource": "Pick a source",
+    "pickSourceLead": "This hobby has several external sources: pick where to search."
   },
   "activity": {
     "title": "Activity",
@@ -1293,7 +1544,18 @@
     "noOutgoing": "You have not sent any requests.",
     "noFollowing": "You are not following anyone.",
     "noFollowers": "Nobody follows you yet.",
-    "noBlocked": "You have not blocked anyone."
+    "noBlocked": "You have not blocked anyone.",
+    "find": "Search people by username or name",
+    "noResults": "Nobody found with that name.",
+    "suggestions": "People you may know",
+    "mutual": "{{count}} mutual friends",
+    "addFriend": "Add friend",
+    "follow": "Follow",
+    "followBack": "Follow back",
+    "isFriend": "Friends",
+    "requested": "Request sent",
+    "followed": "You're now following",
+    "requestSent": "Friend request sent"
   },
   "notifications": {
     "title": "Notifications",
@@ -1644,7 +1906,7 @@
       "COMPLETED_SELLER": "Sale completed. Rate the buyer!",
       "COMPLETED_BUYER": "Purchase completed. Rate the seller!",
       "CANCELLED": "This transaction was cancelled; the listing is active again.",
-      "DISPUTED": "There is an open dispute. HobbyCenter does not handle the payment: try to solve it by message and report the user if there is abuse."
+      "DISPUTED": "A dispute is open. You can close it yourselves: the buyer confirming everything is fine or the seller accepting the return. If you cannot agree, moderators will resolve it."
     },
     "roles": {
       "SELLER": "Selling",
@@ -1764,7 +2026,13 @@
       "BUYER": "And removes what you hand over: {{items}}."
     },
     "collectionButton": "Update my collection",
-    "collectionDone": "Collection updated"
+    "collectionDone": "Collection updated",
+    "closeDisputeReceived": "I received it: close the dispute",
+    "closeDisputeRefund": "I accept the return: cancel",
+    "byCategory": "Category",
+    "byHobby": "Hobby",
+    "emptyTitle": "No listings yet",
+    "sellSomething": "List something"
   },
   "scan": {
     "title": "Scan",

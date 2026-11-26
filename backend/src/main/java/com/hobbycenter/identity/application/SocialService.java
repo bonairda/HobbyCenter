@@ -401,6 +401,122 @@ public class SocialService {
 		}
 	}
 
+	// --- Encontrar personas (ADR-073) ----------------------------------------------------
+
+	/**
+	 * Persona en búsquedas y sugerencias, con lo que ya hay entre los dos.
+	 * @param mutualFriends amigos en común
+	 */
+	public record Person(UserSummary user, boolean following, boolean friend, boolean requested, int mutualFriends) {
+	}
+
+	/**
+	 * Cuentas activas cuyo usuario empieza por {@code query} o cuyo nombre lo contiene. No salen
+	 * los perfiles privados, uno mismo ni nadie con un bloqueo en cualquier sentido.
+	 */
+	@Transactional(readOnly = true)
+	public List<Person> searchPeople(UUID viewer, String query, int limit) {
+		String q = query.strip().replaceFirst("^@", "").toLowerCase(java.util.Locale.ROOT);
+		if (q.length() < 2) {
+			return List.of();
+		}
+		String like = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+		List<UUID> ids = jdbc.sql("""
+				SELECT u.id FROM users u JOIN profiles p ON p.user_id = u.id
+				WHERE u.status = 'ACTIVE' AND u.deleted_at IS NULL AND p.visibility <> 'PRIVATE' AND u.id <> :viewer
+				  AND (lower(u.username) LIKE :prefix OR lower(coalesce(p.display_name, '')) LIKE :contains)
+				  AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_id = :viewer AND b.blocked_id = u.id)
+				                                            OR (b.blocker_id = u.id AND b.blocked_id = :viewer))
+				ORDER BY (lower(u.username) = :exact) DESC, (lower(u.username) LIKE :prefix) DESC, u.username
+				LIMIT :limit
+				""")
+			.param("viewer", viewer)
+			.param("prefix", like + "%")
+			.param("contains", "%" + like + "%")
+			.param("exact", q)
+			.param("limit", limit)
+			.query(UUID.class)
+			.list();
+		return people(viewer, ids);
+	}
+
+	/**
+	 * Personas que quizá conozcas: amigos de tus amigos (más amigos en común, antes) y, si no
+	 * hay bastantes, cuentas con más seguidores. Sin perfiles privados, bloqueos, uno mismo ni
+	 * quien ya es amigo, ya se sigue o tiene una solicitud pendiente.
+	 */
+	@Transactional(readOnly = true)
+	public List<Person> suggestions(UUID viewer, int limit) {
+		List<UUID> ids = jdbc.sql("""
+				WITH mine AS (
+				  SELECT CASE WHEN requester_id = :viewer THEN addressee_id ELSE requester_id END AS id
+				  FROM friendships WHERE status = 'ACCEPTED' AND (requester_id = :viewer OR addressee_id = :viewer)
+				), candidates AS (
+				  SELECT CASE WHEN f.requester_id = m.id THEN f.addressee_id ELSE f.requester_id END AS id,
+				         count(*) * 1000 AS score
+				  FROM friendships f JOIN mine m ON f.requester_id = m.id OR f.addressee_id = m.id
+				  WHERE f.status = 'ACCEPTED'
+				  GROUP BY 1
+				  UNION ALL
+				  SELECT followee_id, count(*) FROM follows GROUP BY followee_id
+				)
+				SELECT c.id FROM candidates c
+				JOIN users u ON u.id = c.id JOIN profiles p ON p.user_id = u.id
+				WHERE c.id <> :viewer AND u.status = 'ACTIVE' AND u.deleted_at IS NULL AND p.visibility <> 'PRIVATE'
+				  AND c.id NOT IN (SELECT id FROM mine)
+				  AND NOT EXISTS (SELECT 1 FROM follows x WHERE x.follower_id = :viewer AND x.followee_id = c.id)
+				  AND NOT EXISTS (SELECT 1 FROM friendships x WHERE x.status = 'PENDING'
+				                  AND ((x.requester_id = :viewer AND x.addressee_id = c.id)
+				                    OR (x.requester_id = c.id AND x.addressee_id = :viewer)))
+				  AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_id = :viewer AND b.blocked_id = c.id)
+				                                            OR (b.blocker_id = c.id AND b.blocked_id = :viewer))
+				GROUP BY c.id, u.username
+				ORDER BY sum(c.score) DESC, u.username
+				LIMIT :limit
+				""").param("viewer", viewer).param("limit", limit).query(UUID.class).list();
+		return people(viewer, ids);
+	}
+
+	private List<Person> people(UUID viewer, List<UUID> ids) {
+		if (ids.isEmpty()) {
+			return List.of();
+		}
+		java.util.Set<UUID> following = new java.util.HashSet<>(jdbc
+			.sql("SELECT followee_id FROM follows WHERE follower_id = :v AND followee_id IN (:ids)")
+			.param("v", viewer)
+			.param("ids", ids)
+			.query(UUID.class)
+			.list());
+		java.util.Set<UUID> friends = new java.util.HashSet<>(jdbc.sql("""
+				SELECT CASE WHEN requester_id = :v THEN addressee_id ELSE requester_id END FROM friendships
+				WHERE status = 'ACCEPTED' AND (requester_id = :v OR addressee_id = :v)
+				""").param("v", viewer).query(UUID.class).list());
+		java.util.Set<UUID> requested = new java.util.HashSet<>(jdbc
+			.sql("SELECT addressee_id FROM friendships WHERE status = 'PENDING' AND requester_id = :v AND addressee_id IN (:ids)")
+			.param("v", viewer)
+			.param("ids", ids)
+			.query(UUID.class)
+			.list());
+		Map<UUID, Integer> mutual = new java.util.HashMap<>();
+		if (!friends.isEmpty()) {
+			jdbc.sql("""
+					SELECT CASE WHEN requester_id IN (:mine) THEN addressee_id ELSE requester_id END AS other, count(*) AS n
+					FROM friendships WHERE status = 'ACCEPTED'
+					  AND ((requester_id IN (:mine) AND addressee_id IN (:ids))
+					    OR (addressee_id IN (:mine) AND requester_id IN (:ids)))
+					GROUP BY 1
+					""")
+				.param("mine", friends)
+				.param("ids", ids)
+				.query((rs, n) -> mutual.put(rs.getObject("other", UUID.class), rs.getInt("n")))
+				.list();
+		}
+		return summaries(ids).stream()
+			.map((u) -> new Person(u, following.contains(u.id()), friends.contains(u.id()), requested.contains(u.id()),
+					mutual.getOrDefault(u.id(), 0)))
+			.toList();
+	}
+
 	private List<UserSummary> summaries(List<UUID> ids) {
 		Map<UUID, PublicUser> found = users.byIds(ids);
 		return ids.stream().map(found::get).filter(java.util.Objects::nonNull).map(UserSummary::of).toList();

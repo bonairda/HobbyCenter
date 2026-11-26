@@ -98,6 +98,43 @@
   padding-left: 56px !important;
 }
 
+.shell__more-hobbies {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% - 16px);
+  margin: 2px 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-large);
+  &:hover,
+  &:focus-visible {
+    background: var(--mat-sys-surface-container-high);
+  }
+  mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.shell__offline {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 24px;
+  background: var(--mat-sys-inverse-surface);
+  color: var(--mat-sys-inverse-on-surface);
+  font: var(--mat-sys-body-medium);
+}
+
 .shell__announcement {
   display: flex;
   align-items: center;
@@ -106,4 +143,58 @@
   background: var(--mat-sys-tertiary-container);
   color: var(--mat-sys-on-tertiary-container);
   font: var(--mat-sys-body-medium);
+}
+
+.shell__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: inherit;
+  text-align: left;
+
+  mat-icon {
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.shell__hobby {
+  display: flex;
+  align-items: center;
+
+  a {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.shell__expand {
+  flex: none;
+  margin-right: 4px;
+}
+
+.shell__main {
+  position: relative;
+}
+
+// Banda de color del hobby, difuminada, en la parte alta de sus pantallas
+.shell__hobby-band {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 180px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--hc-hobby) 22%, transparent),
+    transparent
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.shell__main > :not(.shell__hobby-band) {
+  position: relative;
+  z-index: 1;
 }

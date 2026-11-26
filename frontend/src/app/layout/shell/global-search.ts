@@ -1,6 +1,9 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
-import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
+import {
+  MatAutocompleteModule,
+  MatAutocompleteSelectedEvent,
+} from '@angular/material/autocomplete';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
@@ -10,13 +13,20 @@ import { ItemSuggestionView } from '../../api/models/item-suggestion-view';
 /** Buscador global de la barra superior con sugerencias (trigram) mientras se escribe. */
 @Component({
   selector: 'hc-global-search',
+  host: { '(document:keydown)': 'shortcut($event)' },
   imports: [MatAutocompleteModule, MatIconModule, TranslocoDirective],
   template: `
-    <form class="search" role="search" (submit)="$event.preventDefault(); go(box.value)" *transloco="let t">
+    <form
+      class="search"
+      role="search"
+      (submit)="$event.preventDefault(); go(box.value)"
+      *transloco="let t"
+    >
       <mat-icon>search</mat-icon>
       <input
         #box
-        [placeholder]="t('search.placeholder')"
+        [placeholder]="t('search.placeholderShortcut')"
+        aria-keyshortcuts="/ Control+K"
         [attr.aria-label]="t('search.placeholder')"
         [matAutocomplete]="auto"
         (input)="suggest(box.value)"
@@ -64,6 +74,22 @@ import { ItemSuggestionView } from '../../api/models/item-suggestion-view';
 export class GlobalSearch {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
+  private readonly box = viewChild<ElementRef<HTMLInputElement>>('box');
+
+  /** «/» o Ctrl/Cmd+K llevan al buscador desde cualquier página (salvo escribiendo en un campo). */
+  protected shortcut(e: KeyboardEvent): void {
+    const target = e.target as HTMLElement | null;
+    const typing =
+      !!target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+    const isSlash = e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey;
+    const isCtrlK = e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey);
+    const input = this.box()?.nativeElement;
+    if (input && (isSlash || isCtrlK)) {
+      e.preventDefault();
+      input.focus();
+      input.select();
+    }
+  }
   protected readonly suggestions = signal<ItemSuggestionView[]>([]);
   private debounce: ReturnType<typeof setTimeout> | undefined;
   private requestId = 0;

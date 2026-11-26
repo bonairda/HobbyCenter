@@ -9,7 +9,13 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../api/api';
-import { deleteReviewReply, listReviewReplies, replyToReview, unvoteReview, voteReview } from '../api/functions';
+import {
+  deleteReviewReply,
+  listReviewReplies,
+  replyToReview,
+  unvoteReview,
+  voteReview,
+} from '../api/functions';
 import { ReviewReplyView } from '../api/models/review-reply-view';
 import { ReviewView } from '../api/models/review-view';
 import { AuthService } from '../core/auth/auth.service';
@@ -20,15 +26,34 @@ import { Dialogs } from './dialogs';
 /** Votos «útil» y respuestas de una reseña (debajo de cada reseña de la ficha del item). */
 @Component({
   selector: 'hc-review-social',
-  imports: [DatePipe, FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, TranslocoDirective],
+  imports: [
+    DatePipe,
+    FormsModule,
+    RouterLink,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    TranslocoDirective,
+  ],
   template: `
     <div class="bar" *transloco="let t">
       @if (auth.isAuthenticated() && !review().mine) {
-        <button mat-button [class.on]="review().votedByMe" (click)="toggleVote()" [attr.aria-pressed]="review().votedByMe">
-          <mat-icon>{{ review().votedByMe ? 'thumb_up' : 'thumb_up_off_alt' }}</mat-icon>{{ t('reviews.helpful', { count: review().helpfulCount }) }}
+        <button
+          mat-button
+          [class.on]="review().votedByMe"
+          (click)="toggleVote()"
+          [attr.aria-pressed]="review().votedByMe"
+        >
+          <mat-icon>{{ review().votedByMe ? 'thumb_up' : 'thumb_up_off_alt' }}</mat-icon>{{
+            t('reviews.helpful', { count: review().helpfulCount })
+          }}
         </button>
       } @else if (review().helpfulCount) {
-        <span class="muted small"><mat-icon inline>thumb_up</mat-icon> {{ t('reviews.helpfulCount', { count: review().helpfulCount }) }}</span>
+        <span class="muted small"
+          ><mat-icon inline>thumb_up</mat-icon>
+          {{ t('reviews.helpfulCount', { count: review().helpfulCount }) }}</span
+        >
       }
       <button mat-button (click)="toggleReplies()">
         <mat-icon>forum</mat-icon>{{ t('reviews.replies', { count: review().replyCount }) }}
@@ -39,12 +64,16 @@ import { Dialogs } from './dialogs';
         @for (r of replies(); track r.id) {
           <div class="reply">
             <span class="muted small">
-              <a [routerLink]="['/u', r.author.username]">{{ r.author.displayName || r.author.username }}</a>
+              <a [routerLink]="['/u', r.author.username]">{{
+                r.author.displayName || r.author.username
+              }}</a>
               · {{ r.createdAt | date: 'short' : undefined : language.current() }}
             </span>
             <span class="body">{{ r.body }}</span>
             @if (r.canDelete) {
-              <button mat-icon-button (click)="remove(r)" [attr.aria-label]="t('common.delete')"><mat-icon>delete</mat-icon></button>
+              <button mat-icon-button (click)="remove(r)" [attr.aria-label]="t('common.delete')">
+                <mat-icon>delete</mat-icon>
+              </button>
             }
           </div>
         }
@@ -54,7 +83,9 @@ import { Dialogs } from './dialogs';
               <mat-label>{{ t('reviews.writeReply') }}</mat-label>
               <input matInput name="reply" maxlength="2000" [(ngModel)]="draft" />
             </mat-form-field>
-            <button mat-stroked-button type="submit" [disabled]="!draft.trim()">{{ t('reviews.reply') }}</button>
+            <button mat-stroked-button type="submit" [disabled]="!draft.trim()">
+              {{ t('reviews.reply') }}
+            </button>
           </form>
         }
       </div>
@@ -118,7 +149,10 @@ export class ReviewSocial {
 
   protected toggleVote(): void {
     const r = this.review();
-    (r.votedByMe ? this.api.invoke(unvoteReview, { id: r.id }) : this.api.invoke(voteReview, { id: r.id }))
+    (r.votedByMe
+      ? this.api.invoke(unvoteReview, { id: r.id })
+      : this.api.invoke(voteReview, { id: r.id })
+    )
       .then((v) => this.review.set(v))
       .catch((e) => this.error(e));
   }
@@ -151,7 +185,12 @@ export class ReviewSocial {
   }
 
   protected async remove(r: ReviewReplyView): Promise<void> {
-    if (!(await this.dialogs.confirm(this.i18n.translate('reviews.deleteReplyConfirm'), { danger: true }))) return;
+    if (
+      !(await this.dialogs.confirm(this.i18n.translate('reviews.deleteReplyConfirm'), {
+        danger: true,
+      }))
+    )
+      return;
     this.api
       .invoke(deleteReviewReply, { id: r.id })
       .then(() => this.loadReplies())

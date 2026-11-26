@@ -65,8 +65,9 @@ final class ConnectorHttp {
 		return props.apiUrl();
 	}
 
+	/** Primer CDN de imágenes del proveedor ({@code image-url} admite varios separados por comas). */
 	String images() {
-		return props.imageUrl();
+		return props.imageUrl().split(",")[0].strip();
 	}
 
 	/** GET a {@code api() + path}; null si responde 404. */
@@ -120,7 +121,9 @@ final class ConnectorHttp {
 	}
 
 	byte[] download(String url) {
-		if (url == null || !url.startsWith(props.imageUrl())) {
+		if (url == null || java.util.Arrays.stream(props.imageUrl().split(",")).map(String::strip)
+			.filter(p -> !p.isEmpty())
+			.noneMatch(url::startsWith)) {
 			throw new ConnectorException("Image URL outside the " + name + " CDN: " + url, false);
 		}
 		HttpRequest request = HttpRequest.newBuilder(URI.create(url))

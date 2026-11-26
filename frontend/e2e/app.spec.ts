@@ -18,7 +18,7 @@ test('registro, verificación por email e inicio de sesión @mobile', async ({ p
   await login(page, account);
   // Con sesión iniciada se abre una página que la exige
   await page.goto('/notifications');
-  await expect(page.getByRole('heading', { name: 'Notificaciones' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Notificaciones', exact: true })).toBeVisible();
 });
 
 test('listas: crear y borrar con los diálogos de la app', async ({ page, request }) => {
@@ -44,6 +44,8 @@ test('listas: crear y borrar con los diálogos de la app', async ({ page, reques
 test('mercado y catálogo públicos con filtros en la URL', async ({ page }) => {
   await page.goto('/marketplace');
   await expect(page.getByRole('heading', { name: 'Mercado' })).toBeVisible();
+  // El título de la pestaña sigue al de la página
+  await expect(page).toHaveTitle('Mercado · HobbyCenter');
   await page.getByRole('button', { name: /Filtros/ }).click();
   await page.getByLabel('Precio máximo').fill('10');
   await page.getByRole('button', { name: 'Aplicar' }).click();
@@ -52,24 +54,28 @@ test('mercado y catálogo públicos con filtros en la URL', async ({ page }) => 
   await page.goto('/h/gaming/catalog?sort=title');
   await expect(page.getByRole('heading', { name: /Catálogo/ })).toBeVisible();
   await expect(page).toHaveURL(/sort=title/);
+  await expect(page).toHaveTitle('Catálogo · Videojuegos · HobbyCenter');
 });
 
 test('notificaciones y preferencias de un usuario nuevo', async ({ page, request }) => {
   const account = await registerVerified(request);
   await login(page, account);
   await page.goto('/notifications');
-  await expect(page.getByRole('heading', { name: 'Notificaciones' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Notificaciones', exact: true })).toBeVisible();
   await page.goto('/settings/notifications');
   // Los avisos de moderación no se pueden desactivar: no aparecen en la tabla
   await expect(page.getByText('Avisos de moderación')).toHaveCount(0);
   await expect(page.getByText('Respuestas a mis reseñas')).toBeVisible();
 });
 
-test('novedades: la última versión por defecto y cualquier otra con el selector @mobile', async ({ page }) => {
+test('novedades: la última versión por defecto y cualquier otra con el selector @mobile', async ({
+  page,
+}) => {
   await page.goto('/changelog');
   await expect(page.getByText('Última versión').first()).toBeVisible();
   // La última versión publicada (cambia en cada fase)
-  const latest = (await page.getByRole('heading', { level: 2 }).locator('.version').textContent())?.trim() ?? '';
+  const latest =
+    (await page.getByRole('heading', { level: 2 }).locator('.version').textContent())?.trim() ?? '';
   expect(latest).toMatch(/^v\d+\.\d+\.\d+$/);
 
   await page.getByRole('combobox', { name: 'Versión' }).click();

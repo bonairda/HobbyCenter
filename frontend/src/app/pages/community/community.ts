@@ -187,7 +187,7 @@ import { Dialogs } from '../../shared/dialogs';
           <p class="notice info"><mat-icon inline>lock</mat-icon> {{ t('community.privateNotice') }}</p>
         } @else {
           <form class="search" (submit)="$event.preventDefault(); search()">
-            <mat-form-field subscriptSizing="dynamic">
+            <mat-form-field subscriptSizing="dynamic" class="hc-search">
               <mat-label>{{ t('community.searchPosts') }}</mat-label>
               <mat-icon matPrefix>search</mat-icon>
               <input matInput name="q" [(ngModel)]="query" maxlength="100" />

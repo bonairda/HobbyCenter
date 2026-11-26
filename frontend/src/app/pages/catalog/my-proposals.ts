@@ -7,15 +7,22 @@ import { ItemCardView } from '../../api/models/item-card-view';
 import { ItemCard } from '../../shared/item-card';
 
 /** Items propuestos por el usuario y su estado de revisión (/proposals). */
+import { SkeletonGrid, EmptyState } from '../../shared/states';
 @Component({
   selector: 'hc-my-proposals',
-  imports: [MatButtonModule, TranslocoDirective, ItemCard],
+  imports: [SkeletonGrid, EmptyState, MatButtonModule, TranslocoDirective, ItemCard],
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('proposals.title') }}</h1>
       <p class="lead">{{ t('proposals.lead') }}</p>
-      @if (loaded() && items().length === 0) {
-        <p class="notice info">{{ t('proposals.empty') }}</p>
+      @if (!loaded()) {
+        <hc-skeleton-grid [count]="6" />
+      } @else if (items().length === 0) {
+        <hc-empty-state
+          icon="add_circle"
+          [title]="t('proposals.empty')"
+          [text]="t('proposals.emptyText')"
+        />
       }
       <div class="grid">
         @for (item of items(); track item.id) {
@@ -23,7 +30,9 @@ import { ItemCard } from '../../shared/item-card';
         }
       </div>
       @if (items().length < total()) {
-        <div class="more"><button mat-stroked-button (click)="load(page + 1)">{{ t('catalog.more') }}</button></div>
+        <div class="more">
+          <button mat-stroked-button (click)="load(page + 1)">{{ t('catalog.more') }}</button>
+        </div>
       }
     </ng-container>
   `,

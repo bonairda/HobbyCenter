@@ -1,7 +1,9 @@
-import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { EmptyState } from '../../shared/states';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatChipsModule } from '@angular/material/chips';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -9,7 +11,9 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { searchListings } from '../../api/functions';
+import { MyItems } from '../../core/collection/my-items.service';
+import { searchListingFacets, searchListings } from '../../api/functions';
+import { MarketFacetsView } from '../../api/models/market-facets-view';
 import { PageResponseListingSummaryView } from '../../api/models/page-response-listing-summary-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -19,7 +23,9 @@ const PAGE = 24;
 
 /** Euros (o la unidad de la moneda) escritos por el usuario → céntimos; vacío o inválido → sin filtro. */
 function cents(value: number | null): number | undefined {
-  return value === null || !Number.isFinite(Number(value)) || Number(value) < 0 ? undefined : Math.round(Number(value) * 100);
+  return value === null || !Number.isFinite(Number(value)) || Number(value) < 0
+    ? undefined
+    : Math.round(Number(value) * 100);
 }
 
 /**
@@ -29,7 +35,19 @@ function cents(value: number | null): number | undefined {
  */
 @Component({
   selector: 'hc-marketplace',
-  imports: [FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, TranslocoDirective],
+  imports: [
+    EmptyState,
+    MatChipsModule,
+    FormsModule,
+    RouterLink,
+    MatButtonModule,
+    MatButtonToggleModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatSelectModule,
+    TranslocoDirective,
+  ],
   template: `
     <ng-container *transloco="let t">
       <header class="head">
@@ -39,26 +57,43 @@ function cents(value: number | null): number | undefined {
         </div>
         @if (auth.isAuthenticated()) {
           <div class="actions">
-            <a mat-stroked-button routerLink="/marketplace/me"><mat-icon>sell</mat-icon>{{ t('market.mine') }}</a>
+            <a mat-stroked-button routerLink="/marketplace/me"
+              ><mat-icon>sell</mat-icon>{{ t('market.mine') }}</a
+            >
           </div>
         }
       </header>
       @if (seller()) {
-        <p class="notice info">{{ t('market.bySeller', { username: seller() }) }} · <a routerLink="/marketplace">{{ t('market.clearFilter') }}</a></p>
+        <p class="notice info">
+          {{ t('market.bySeller', { username: seller() }) }} ·
+          <a routerLink="/marketplace">{{ t('market.clearFilter') }}</a>
+        </p>
       }
       @if (item()) {
-        <p class="notice info">{{ t('market.byItem') }} · <a routerLink="/marketplace">{{ t('market.clearFilter') }}</a></p>
+        <p class="notice info">
+          {{ t('market.byItem') }} · <a routerLink="/marketplace">{{ t('market.clearFilter') }}</a>
+        </p>
       }
       <form class="filters" (submit)="$event.preventDefault(); load(0)">
-        <mat-form-field subscriptSizing="dynamic" class="grow">
+        <mat-form-field subscriptSizing="dynamic" class="hc-search grow">
           <mat-label>{{ t('market.search') }}</mat-label>
           <input matInput name="q" [(ngModel)]="q" />
           <mat-icon matSuffix>search</mat-icon>
         </mat-form-field>
-        <mat-button-toggle-group name="type" [(ngModel)]="type" (change)="load(0)" [attr.aria-label]="t('market.type')">
+        <mat-button-toggle-group
+          name="type"
+          [(ngModel)]="type"
+          (change)="load(0)"
+          [attr.aria-label]="t('market.type')"
+        >
           <mat-button-toggle value="">{{ t('market.all') }}</mat-button-toggle>
-          <mat-button-toggle value="SALE">{{ t('market.types.SALE') }}</mat-button-toggle>
-          <mat-button-toggle value="TRADE">{{ t('market.types.TRADE') }}</mat-button-toggle>
+          @for (k of ['SALE', 'TRADE']; track k) {
+            @if (count('types', k) > 0 || type === k) {
+              <mat-button-toggle [value]="k"
+                >{{ t('market.types.' + k) }} ({{ count('types', k) }})</mat-button-toggle
+              >
+            }
+          }
         </mat-button-toggle-group>
         <mat-form-field subscriptSizing="dynamic" class="sort">
           <mat-label>{{ t('market.sort.label') }}</mat-label>
@@ -68,25 +103,51 @@ function cents(value: number | null): number | undefined {
             }
           </mat-select>
         </mat-form-field>
-        <button mat-button type="button" (click)="showFilters.set(!showFilters())" [attr.aria-expanded]="showFilters()">
-          <mat-icon>tune</mat-icon>{{ t('market.filters') }}@if (activeFilters()) { ({{ activeFilters() }}) }
+        <button
+          mat-button
+          type="button"
+          (click)="showFilters.set(!showFilters())"
+          [attr.aria-expanded]="showFilters()"
+        >
+          <mat-icon>tune</mat-icon>{{ t('market.filters') }}
+          @if (activeFilters()) {
+            ({{ activeFilters() }})
+          }
         </button>
         @if (showFilters()) {
           <div class="more">
             <mat-form-field subscriptSizing="dynamic">
               <mat-label>{{ t('market.minPrice') }}</mat-label>
-              <input matInput type="number" min="0" step="any" name="minPrice" [(ngModel)]="minPrice" />
+              <input
+                matInput
+                type="number"
+                min="0"
+                step="any"
+                name="minPrice"
+                [(ngModel)]="minPrice"
+              />
             </mat-form-field>
             <mat-form-field subscriptSizing="dynamic">
               <mat-label>{{ t('market.maxPrice') }}</mat-label>
-              <input matInput type="number" min="0" step="any" name="maxPrice" [(ngModel)]="maxPrice" />
+              <input
+                matInput
+                type="number"
+                min="0"
+                step="any"
+                name="maxPrice"
+                [(ngModel)]="maxPrice"
+              />
             </mat-form-field>
             <mat-form-field subscriptSizing="dynamic">
               <mat-label>{{ t('market.condition') }}</mat-label>
               <mat-select name="condition" [(ngModel)]="condition">
                 <mat-option value="">{{ t('market.any') }}</mat-option>
                 @for (c of conditions; track c) {
-                  <mat-option [value]="c">{{ t('market.conditions.' + c) }}</mat-option>
+                  @if (count('conditions', c) > 0 || condition === c) {
+                    <mat-option [value]="c"
+                      >{{ t('market.conditions.' + c) }} ({{ count('conditions', c) }})</mat-option
+                    >
+                  }
                 }
               </mat-select>
             </mat-form-field>
@@ -94,8 +155,15 @@ function cents(value: number | null): number | undefined {
               <mat-label>{{ t('market.shipping') }}</mat-label>
               <mat-select name="shipping" [(ngModel)]="shipping">
                 <mat-option value="">{{ t('market.any') }}</mat-option>
-                <mat-option value="SHIPPING">{{ t('market.shippingOptions.SHIPPING') }}</mat-option>
-                <mat-option value="IN_PERSON">{{ t('market.shippingOptions.IN_PERSON') }}</mat-option>
+                @for (s of ['SHIPPING', 'IN_PERSON']; track s) {
+                  @if (count('shipping', s) > 0 || shipping === s) {
+                    <mat-option [value]="s"
+                      >{{ t('market.shippingOptions.' + s) }} ({{
+                        count('shipping', s)
+                      }})</mat-option
+                    >
+                  }
+                }
               </mat-select>
             </mat-form-field>
             <mat-form-field subscriptSizing="dynamic">
@@ -104,16 +172,59 @@ function cents(value: number | null): number | undefined {
             </mat-form-field>
             <div class="more-actions">
               <button mat-flat-button type="submit">{{ t('market.apply') }}</button>
-              <button mat-button type="button" (click)="clearFilters()">{{ t('market.clearFilters') }}</button>
+              <button mat-button type="button" (click)="clearFilters()">
+                {{ t('market.clearFilters') }}
+              </button>
             </div>
           </div>
         }
       </form>
 
+      <!-- Filtros orgánicos: solo las categorías (y hobbies) con anuncios, con su número -->
+      @if (facets(); as fc) {
+        @if (!hobby() && hobbyKeys().length > 1) {
+          <mat-chip-listbox
+            class="cats"
+            [value]="hobbyFilter"
+            (change)="hobbyFilter = $event.value ?? ''; contentType = ''; load(0)"
+            [attr.aria-label]="t('market.byHobby')"
+          >
+            @for (h of hobbyKeys(); track h) {
+              <mat-chip-option [value]="h"
+                >{{ fc.hobbyNames[h] || h }} · {{ fc.hobbies[h] }}</mat-chip-option
+              >
+            }
+          </mat-chip-listbox>
+        }
+        @if (typeKeys().length > 1 || contentType) {
+          <mat-chip-listbox
+            class="cats"
+            [value]="contentType"
+            (change)="contentType = $event.value ?? ''; load(0)"
+            [attr.aria-label]="t('market.byCategory')"
+          >
+            @for (c of typeKeys(); track c) {
+              <mat-chip-option [value]="c"
+                >{{ fc.contentTypeNames[c] || c }} · {{ fc.contentTypes[c] }}</mat-chip-option
+              >
+            }
+          </mat-chip-listbox>
+        }
+      }
+
       @if (data(); as d) {
         <div class="grid">
           @for (l of d.content; track l.id) {
             <a class="card" [routerLink]="['/marketplace', l.id]">
+              @if (mine.collection().has(l.item.id)) {
+                <span class="hc-mark owned" [attr.aria-label]="t('items.inCollection')"
+                  ><mat-icon>check</mat-icon></span
+                >
+              } @else if (mine.wishlist().has(l.item.id)) {
+                <span class="hc-mark wished" [attr.aria-label]="t('items.inWishlist')"
+                  ><mat-icon>favorite</mat-icon></span
+                >
+              }
               @if (l.photoUrl) {
                 <img [src]="l.photoUrl" alt="" loading="lazy" />
               } @else {
@@ -126,7 +237,9 @@ function cents(value: number | null): number | undefined {
                     {{ price(l.priceCents, l.currency) }}
                   }
                   @if (l.type !== 'SALE') {
-                    <span class="chip"><mat-icon inline>swap_horiz</mat-icon>{{ t('market.types.TRADE') }}</span>
+                    <span class="chip"
+                      ><mat-icon inline>swap_horiz</mat-icon>{{ t('market.types.TRADE') }}</span
+                    >
                   }
                 </span>
                 <span class="muted small">
@@ -135,22 +248,41 @@ function cents(value: number | null): number | undefined {
                   }
                   {{ l.location || t('market.noLocation') }}
                 </span>
-                <span class="muted small">&#64;{{ l.seller.username }} {{ stars(l.seller.rating, l.seller.ratingCount) }}</span>
+                <span class="muted small"
+                  >&#64;{{ l.seller.username }}
+                  {{ stars(l.seller.rating, l.seller.ratingCount) }}</span
+                >
               </div>
             </a>
           } @empty {
-            <p class="muted">{{ t('market.empty') }}</p>
+            <hc-empty-state
+              icon="storefront"
+              [title]="t('market.emptyTitle')"
+              [text]="t('market.empty')"
+            >
+              @if (auth.isAuthenticated()) {
+                <a mat-flat-button routerLink="/marketplace/sell">{{
+                  t('market.sellSomething')
+                }}</a>
+              }
+            </hc-empty-state>
           }
         </div>
         @if (d.totalPages > 1) {
           <div class="pager">
-            <button mat-button [disabled]="d.page === 0" (click)="load(d.page - 1)">{{ t('community.previous') }}</button>
+            <button mat-button [disabled]="d.page === 0" (click)="load(d.page - 1)">
+              {{ t('community.previous') }}
+            </button>
             <span>{{ d.page + 1 }} / {{ d.totalPages }}</span>
-            <button mat-button [disabled]="d.page + 1 >= d.totalPages" (click)="load(d.page + 1)">{{ t('community.next') }}</button>
+            <button mat-button [disabled]="d.page + 1 >= d.totalPages" (click)="load(d.page + 1)">
+              {{ t('community.next') }}
+            </button>
           </div>
         }
       }
-      <p class="muted small disclaimer"><mat-icon inline>info</mat-icon> {{ t('market.disclaimer') }}</p>
+      <p class="muted small disclaimer">
+        <mat-icon inline>info</mat-icon> {{ t('market.disclaimer') }}
+      </p>
     </ng-container>
   `,
   styles: `
@@ -166,6 +298,10 @@ function cents(value: number | null): number | undefined {
     }
     .small {
       font: var(--mat-sys-body-small);
+    }
+    .cats {
+      display: block;
+      margin: 0 0 12px;
     }
     .filters {
       display: flex;
@@ -202,6 +338,7 @@ function cents(value: number | null): number | undefined {
       gap: 16px;
     }
     .card {
+      position: relative;
       display: flex;
       flex-direction: column;
       border: 1px solid var(--mat-sys-outline-variant);
@@ -258,6 +395,7 @@ function cents(value: number | null): number | undefined {
 })
 export class Marketplace {
   private readonly api = inject(Api);
+  protected readonly mine = inject(MyItems);
   protected readonly auth = inject(AuthService);
   private readonly language = inject(LanguageService);
   readonly hobby = input<string>();
@@ -275,6 +413,12 @@ export class Marketplace {
   protected maxPrice: number | null = null;
   protected condition = '';
   protected shipping = '';
+  /** Categoría (tipo de contenido) y hobby elegidos en los chips. */
+  protected contentType = '';
+  protected hobbyFilter = '';
+  protected readonly facets = signal<MarketFacetsView | null>(null);
+  protected readonly typeKeys = computed(() => Object.keys(this.facets()?.contentTypes ?? {}));
+  protected readonly hobbyKeys = computed(() => Object.keys(this.facets()?.hobbies ?? {}));
   protected location = '';
 
   constructor() {
@@ -288,11 +432,30 @@ export class Marketplace {
 
   protected load(page: number): void {
     this.activeFilters.set(
-      [this.minPrice, this.maxPrice, this.condition, this.shipping, this.location.trim()].filter((v) => v !== null && v !== '').length,
+      [this.minPrice, this.maxPrice, this.condition, this.shipping, this.location.trim()].filter(
+        (v) => v !== null && v !== '',
+      ).length,
     );
+    const filters = {
+      hobby: this.hobby() || this.hobbyFilter || undefined,
+      seller: this.seller() || undefined,
+      type: this.type || undefined,
+      q: this.q.trim() || undefined,
+      minPrice: cents(this.minPrice),
+      maxPrice: cents(this.maxPrice),
+      condition: this.condition || undefined,
+      shipping: this.shipping || undefined,
+      location: this.location.trim() || undefined,
+      contentType: this.contentType || undefined,
+    };
+    this.api
+      .invoke(searchListingFacets, filters)
+      .then((f) => this.facets.set(f))
+      .catch(() => this.facets.set(null));
     this.api
       .invoke(searchListings, {
-        hobby: this.hobby() || undefined,
+        contentType: this.contentType || undefined,
+        hobby: this.hobby() || this.hobbyFilter || undefined,
         item: this.item() || undefined,
         seller: this.seller() || undefined,
         type: this.type || undefined,
@@ -307,10 +470,19 @@ export class Marketplace {
         size: PAGE,
       })
       .then((d) => this.data.set(d))
-      .catch(() => this.data.set({ content: [], page: 0, size: PAGE, totalElements: 0, totalPages: 0 }));
+      .catch(() =>
+        this.data.set({ content: [], page: 0, size: PAGE, totalElements: 0, totalPages: 0 }),
+      );
+  }
+
+  /** Anuncios con esa opción según la búsqueda actual. */
+  protected count(dim: 'types' | 'conditions' | 'shipping', key: string): number {
+    return this.facets()?.[dim]?.[key] ?? 0;
   }
 
   protected clearFilters(): void {
+    this.contentType = '';
+    this.hobbyFilter = '';
     this.minPrice = null;
     this.maxPrice = null;
     this.condition = '';

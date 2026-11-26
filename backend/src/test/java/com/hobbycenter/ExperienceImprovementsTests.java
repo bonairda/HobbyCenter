@@ -1,0 +1,435 @@
+package com.hobbycenter;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+
+import com.hobbycenter.AuthTestSupport.LoggedIn;
+import com.hobbycenter.TestMailConfiguration.RecordingEmailSender;
+import com.jayway.jsonpath.JsonPath;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+
+/**
+ * Mejoras tras la Fase 18: disputas que se cierran, suscripción editable por administración,
+ * menú propio de cada hobby, fuentes REST configurables sin código, preferencias de apariencia e
+ * inicio y recuento de items por tipo.
+ */
+@IntegrationTest
+class ExperienceImprovementsTests {
+
+	private static final String GAMING = "01900000-0000-7000-8000-000000000701";
+
+	private static final String GAME_TYPE = "01900000-0000-7000-8000-000000000702";
+
+	static final HttpServer FAKE_API;
+
+	static {
+		try {
+			FAKE_API = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+			FAKE_API.createContext("/v1/cards", ex -> {
+				String query = ex.getRequestURI().getRawQuery();
+				String path = ex.getRequestURI().getPath();
+				if (path.equals("/v1/cards")) {
+					send(ex, """
+							{"data": [{"code": "OP01-001", "name": "Roronoa Zoro", "img": "/img/zoro.png"},
+							          {"code": "OP01-002", "name": "Monkey D. Luffy %s", "img": null}]}
+							""".formatted(query == null ? "" : ""));
+				}
+				else {
+					String id = path.substring("/v1/cards/".length());
+					send(ex, """
+							{"card": {"code": "%s", "name": "Roronoa Zoro", "text": "Líder verde", "released": "2022-07-08",
+							          "img": "/img/zoro.png", "rating": 9}}
+							""".formatted(id));
+				}
+			});
+			FAKE_API.createContext("/img/", ex -> {
+				byte[] png = java.util.Base64.getDecoder().decode(
+						"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+				ex.getResponseHeaders().add("Content-Type", "image/png");
+				ex.sendResponseHeaders(200, png.length);
+				try (OutputStream out = ex.getResponseBody()) {
+					out.write(png);
+				}
+			});
+			FAKE_API.start();
+		}
+		catch (IOException ex) {
+			throw new IllegalStateException(ex);
+		}
+	}
+
+	@Autowired
+	MockMvcTester mvc;
+
+	@Autowired
+	RecordingEmailSender mail;
+
+	@Autowired
+	JdbcClient jdbc;
+
+	@Test
+	void disputesCanBeClosedByThePartiesOrByModeration() throws Exception {
+		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
+		LoggedIn admin = auth.admin(jdbc);
+		LoggedIn seller = auth.registerVerifyAndLogin();
+		LoggedIn buyer = auth.registerVerifyAndLogin();
+
+		// Disputa cerrada por el comprador: recibido y todo bien
+		String tx1 = shippedTransaction(seller, buyer);
+		assertThat(send(buyer, "POST", tx1 + "/dispute", null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.status").isEqualTo("DISPUTED");
+			assertThat(json).extractingPath("$.canComplete").isEqualTo(true);
+		});
+		assertThat(send(seller, "GET", tx1, null)).bodyJson().extractingPath("$.canCancel").isEqualTo(true);
+		assertThat(send(buyer, "POST", tx1 + "/complete", null)).bodyJson().extractingPath("$.status").isEqualTo("COMPLETED");
+
+		// Disputa cerrada por el vendedor: acepta la devolución
+		String tx2 = shippedTransaction(seller, buyer);
+		send(buyer, "POST", tx2 + "/dispute", null);
+		assertThat(send(buyer, "POST", tx2 + "/cancel", null)).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+		assertThat(send(seller, "POST", tx2 + "/cancel", null)).bodyJson().extractingPath("$.status").isEqualTo("CANCELLED");
+
+		// Disputa resuelta por moderación (a favor del comprador)
+		String tx3 = shippedTransaction(seller, buyer);
+		send(buyer, "POST", tx3 + "/dispute", null);
+		String id = tx3.substring(tx3.lastIndexOf('/') + 1);
+		send(buyer, "POST", tx3 + "/messages", "{\"body\":\"No ha llegado\"}");
+		assertThat(send(buyer, "GET", "/api/v1/admin/marketplace/disputes", null)).hasStatus(HttpStatus.FORBIDDEN);
+		assertThat(send(admin, "GET", "/api/v1/admin/marketplace/disputes", null)).bodyJson()
+			.extractingPath("$[*].id")
+			.asArray()
+			.contains(id);
+		assertThat(send(admin, "GET", "/api/v1/admin/marketplace/disputes/" + id + "/messages", null)).bodyJson()
+			.extractingPath("$[*].body")
+			.asArray()
+			.contains("No ha llegado");
+		assertThat(send(admin, "POST", "/api/v1/admin/marketplace/disputes/" + id + "/resolve",
+				"{\"outcome\":\"OTRO\"}")).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(send(admin, "POST", "/api/v1/admin/marketplace/disputes/" + id + "/resolve",
+				"{\"outcome\":\"CANCELLED\",\"note\":\"Sin prueba de envío\"}"))
+			.bodyJson()
+			.satisfies(json -> {
+				assertThat(json).extractingPath("$.status").isEqualTo("CANCELLED");
+				assertThat(json).extractingPath("$.resolution").isEqualTo("MODERATOR_BUYER");
+				assertThat(json).extractingPath("$.resolutionNote").isEqualTo("Sin prueba de envío");
+			});
+		assertThat(send(admin, "POST", "/api/v1/admin/marketplace/disputes/" + id + "/resolve",
+				"{\"outcome\":\"COMPLETED\"}")).hasStatus(HttpStatus.CONFLICT);
+		assertThat(send(admin, "GET", "/api/v1/admin/marketplace/disputes", null)).bodyJson()
+			.extractingPath("$[*].id")
+			.asArray()
+			.doesNotContain(id);
+	}
+
+	@Test
+	void adminsGiveExtendAndRemovePremiumByHand() {
+		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
+		LoggedIn admin = auth.admin(jdbc);
+		LoggedIn ana = auth.registerVerifyAndLogin();
+		UUID anaId = userId(ana);
+		String uri = "/api/v1/admin/users/" + anaId + "/subscription";
+		Instant until = Instant.now().plus(30, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS);
+
+		assertThat(send(admin, "GET", uri, null)).bodyJson().extractingPath("$.plan").isEqualTo("FREE");
+		assertThat(send(ana, "PUT", uri, "{\"plan\":\"PREMIUM\"}")).hasStatus(HttpStatus.FORBIDDEN);
+		assertThat(send(admin, "PUT", uri, "{\"plan\":\"PREMIUM\",\"endsAt\":\"%s\"}".formatted(until))).bodyJson()
+			.satisfies(json -> {
+				assertThat(json).extractingPath("$.plan").isEqualTo("PREMIUM");
+				assertThat(json).extractingPath("$.provider").isEqualTo("MANUAL");
+			});
+		assertThat(send(ana, "GET", "/api/v1/me/entitlements", null)).bodyJson()
+			.extractingPath("$.features['ai.assist'].enabled")
+			.isEqualTo(true);
+		// Alargar: misma suscripción, nueva fecha
+		Instant later = until.plus(60, ChronoUnit.DAYS);
+		assertThat(send(admin, "PUT", uri, "{\"plan\":\"PREMIUM\",\"endsAt\":\"%s\"}".formatted(later))).bodyJson()
+			.extractingPath("$.endsAt")
+			.asString()
+			.startsWith(later.toString().substring(0, 16));
+		assertThat(jdbc.sql("SELECT count(*) FROM user_subscriptions WHERE user_id = :u AND provider = 'MANUAL'")
+			.param("u", anaId)
+			.query(Long.class)
+			.single()).isEqualTo(1);
+		assertThat(send(admin, "PUT", uri, "{\"plan\":\"PREMIUM\",\"endsAt\":\"2020-01-01T00:00:00Z\"}"))
+			.hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(send(admin, "PUT", uri, "{\"plan\":\"NOPE\"}")).hasStatus(HttpStatus.BAD_REQUEST);
+
+		// Caducidad automática de lo dado a mano
+		jdbc.sql("UPDATE user_subscriptions SET ends_at = now() - interval '1 minute' WHERE user_id = :u AND status = 'ACTIVE'")
+			.param("u", anaId)
+			.update();
+		assertThat(expireManual()).isGreaterThanOrEqualTo(1);
+		assertThat(send(admin, "GET", uri, null)).bodyJson().extractingPath("$.plan").isEqualTo("FREE");
+	}
+
+	@Test
+	void eachHobbyHasItsOwnMenu() throws Exception {
+		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
+		LoggedIn admin = auth.admin(jdbc);
+		LoggedIn ana = auth.registerVerifyAndLogin();
+		String uri = "/api/v1/admin/hobbies/" + GAMING + "/menu";
+		String body = body(send(admin, "GET", uri, null));
+		String scan = JsonPath.<List<String>>read(body, "$[?(@.route == '/h/:hobby/scan')].id").getFirst();
+
+		// Ocultar «Escanear» solo en Videojuegos y renombrar el catálogo
+		String catalog = JsonPath.<List<String>>read(body, "$[?(@.route == '/h/:hobby/catalog')].id").getFirst();
+		assertThat(send(ana, "PUT", uri + "/" + scan, "{\"visible\":false}")).hasStatus(HttpStatus.FORBIDDEN);
+		assertThat(send(admin, "PUT", uri + "/" + scan, "{\"visible\":false}")).hasStatusOk();
+		assertThat(send(admin, "PUT", uri + "/" + catalog,
+				"{\"visible\":true,\"label\":{\"es\":\"Juegos\",\"en\":\"Games\"},\"sortOrder\":5}")).hasStatusOk();
+		try {
+			String nav = body(mvc.get().uri("/api/v1/me/navigation").header(HttpHeaders.AUTHORIZATION, ana.bearer())
+				.header(HttpHeaders.ACCEPT_LANGUAGE, "es").exchange());
+			List<String> gaming = JsonPath.read(nav, "$.hobbies[?(@.slug == 'gaming')].items[*].route");
+			List<String> books = JsonPath.read(nav, "$.hobbies[?(@.slug == 'books')].items[*].route");
+			assertThat(gaming).doesNotContain("/h/gaming/scan");
+			assertThat(books).contains("/h/books/scan");
+			assertThat(JsonPath.<List<String>>read(nav, "$.hobbies[?(@.slug == 'gaming')].items[*].label")).contains("Juegos");
+			assertThat(JsonPath.<List<String>>read(nav, "$.hobbies[?(@.slug == 'books')].items[*].label"))
+				.doesNotContain("Juegos");
+		}
+		finally {
+			jdbc.sql("DELETE FROM hobby_menu_overrides WHERE hobby_id = CAST(:h AS uuid)").param("h", GAMING).update();
+			send(admin, "PUT", uri + "/" + scan, "{\"visible\":true}");
+			jdbc.sql("DELETE FROM hobby_menu_overrides WHERE hobby_id = CAST(:h AS uuid)").param("h", GAMING).update();
+		}
+	}
+
+	@Test
+	void restSourcesAreConfiguredWithoutCode() throws Exception {
+		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
+		LoggedIn admin = auth.admin(jdbc);
+		String base = "http://127.0.0.1:" + FAKE_API.getAddress().getPort() + "/v1";
+		String rest = """
+				{"baseUrl": "%s", "searchPath": "/cards?name={query}", "resultsPath": "data", "detailPath": "/cards/{id}",
+				 "detailResultPath": "card", "idPath": "code", "titlePath": "name", "imagePath": "img",
+				 "descriptionPath": "text", "releaseDatePath": "released", "attributes": {"rating": "rating"}}
+				""".formatted(base);
+		String name = "One Piece " + Long.toString(System.nanoTime(), 36);
+		MvcTestResult created = send(admin, "POST", "/api/v1/admin/integrations",
+				"{\"name\":\"%s\",\"hobby\":\"gaming\",\"contentType\":\"GAME\",\"rest\":%s}".formatted(name, rest));
+		assertThat(created).hasStatus(HttpStatus.CREATED).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.custom").isEqualTo(true);
+			assertThat(json).extractingPath("$.active").isEqualTo(false);
+		});
+		String code = JsonPath.read(body(created), "$.code");
+		assertThat(code).startsWith("CUSTOM_ONE_PIECE");
+		assertThat(send(admin, "POST", "/api/v1/admin/integrations",
+				"{\"name\":\"Mala\",\"hobby\":\"gaming\",\"contentType\":\"GAME\",\"rest\":{\"baseUrl\":\"%s\",\"searchPath\":\"/x\"}}"
+					.formatted(base))).hasStatus(HttpStatus.BAD_REQUEST);
+
+		assertThat(send(admin, "POST", "/api/v1/admin/integrations/" + code + "/test", null)).hasStatus(HttpStatus.NO_CONTENT);
+		String mapping = JsonPath.parse(body(created)).jsonString().contains("mapping") ? "{\"rest\":%s}".formatted(rest) : "{}";
+		assertThat(send(admin, "PUT", "/api/v1/admin/integrations/" + code,
+				"{\"active\":true,\"mapping\":%s,\"credentials\":{}}".formatted(mapping))).hasStatusOk();
+
+		// Búsqueda e importación con los datos y la imagen de la API
+		assertThat(send(admin, "GET", "/api/v1/integrations/" + code + "/search?q=zoro", null)).bodyJson()
+			.satisfies(json -> {
+				assertThat(json).extractingPath("$[0].externalId").isEqualTo("OP01-001");
+				assertThat(json).extractingPath("$[0].title").isEqualTo("Roronoa Zoro");
+				assertThat(json).extractingPath("$[0].coverUrl").asString().endsWith("/img/zoro.png");
+			});
+		MvcTestResult imported = send(admin, "POST", "/api/v1/items/import/" + code + "/OP01-001", null);
+		assertThat(imported).hasStatus(HttpStatus.CREATED);
+		String itemId = JsonPath.read(body(imported), "$.itemId");
+		assertThat(send(admin, "GET", "/api/v1/items/" + itemId, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.title").isEqualTo("Roronoa Zoro");
+			assertThat(json).extractingPath("$.coverUrl").isNotNull();
+			assertThat(json).extractingPath("$.attributes.rating").isEqualTo(9);
+		});
+		// La imagen importada es del sistema: no cuenta en la cuota ni en el límite por hora de quien importa
+		assertThat(jdbc.sql("""
+				SELECT f.owner_id FROM items i JOIN files f ON f.id = i.cover_file_id WHERE i.id = CAST(:id AS uuid)
+				""").param("id", itemId).query(UUID.class).single()).isEqualTo(new UUID(0L, 0L));
+
+		assertThat(send(admin, "DELETE", "/api/v1/admin/integrations/IGDB", null))
+			.hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+		assertThat(send(admin, "DELETE", "/api/v1/admin/integrations/" + code, null)).hasStatus(HttpStatus.NO_CONTENT);
+	}
+
+	@Test
+	void appearanceHomePreferencesAndTypeCounts() {
+		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
+		LoggedIn ana = auth.registerVerifyAndLogin();
+		assertThat(send(ana, "GET", "/api/v1/me", null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.settings.appearance.accent").isEqualTo("AZURE");
+			assertThat(json).extractingPath("$.settings.home.mode").isEqualTo("PINNED");
+		});
+		assertThat(send(ana, "PUT", "/api/v1/me/preferences",
+				"{\"appearance\":{\"accent\":\"ROSE\",\"corners\":\"EXTRA\",\"density\":\"COMPACT\"}}")).bodyJson()
+			.extractingPath("$.appearance.accent")
+			.isEqualTo("ROSE");
+		assertThat(send(ana, "PUT", "/api/v1/me/preferences", "{\"home\":{\"mode\":\"ROTATE\",\"intervalSeconds\":3}}"))
+			.bodyJson()
+			.satisfies(json -> {
+				assertThat(json).extractingPath("$.home.mode").isEqualTo("ROTATE");
+				assertThat(json).extractingPath("$.home.intervalSeconds").isEqualTo(10);
+				assertThat(json).extractingPath("$.appearance.corners").isEqualTo("EXTRA");
+			});
+		assertThat(send(ana, "PUT", "/api/v1/me/preferences",
+				"{\"appearance\":{\"accent\":\"PINK\",\"corners\":\"EXTRA\",\"density\":\"COMPACT\"}}"))
+			.hasStatus(HttpStatus.BAD_REQUEST);
+
+		// Recuento por tipo para ocultar los tipos vacíos del catálogo
+		assertThat(send(null, "GET", "/api/v1/items/type-counts?hobby=gaming", null)).bodyJson()
+			.extractingPath("$.GAME")
+			.asNumber()
+			.satisfies(n -> assertThat(n.longValue()).isPositive());
+	}
+
+	@Test
+	void onlySellableTypesAndOrganicMarketFilters() {
+		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
+		LoggedIn seller = auth.registerVerifyAndLogin();
+		String suffix = Long.toString(System.nanoTime(), 36);
+
+		// El anime no se vende (ni se colecciona)
+		assertThat(send(null, "GET", "/api/v1/hobbies/anime-manga", null)).bodyJson()
+			.extractingPath("$.contentTypes[?(@.code == 'ANIME')].sellable")
+			.asArray()
+			.containsExactly(false);
+		UUID anime = UUID.randomUUID();
+		jdbc.sql("""
+				INSERT INTO items (id, hobby_id, content_type_id, schema_version, title, slug, origin, status)
+				SELECT :id, ct.hobby_id, ct.id, 1, :title, :slug, 'ADMIN', 'PUBLISHED' FROM content_types ct
+				JOIN hobbies h ON h.id = ct.hobby_id WHERE h.slug = 'anime-manga' AND ct.code = 'ANIME'
+				""").param("id", anime).param("title", "Anime " + suffix).param("slug", "a-" + anime).update();
+		assertThat(send(seller, "POST", "/api/v1/marketplace/listings",
+				"{\"itemId\":\"%s\",\"type\":\"SALE\",\"priceCents\":100}".formatted(anime)))
+			.hasStatus(HttpStatus.UNPROCESSABLE_CONTENT)
+			.bodyJson()
+			.extractingPath("$.type")
+			.asString()
+			.endsWith("not-sellable");
+
+		// Un juego anunciado: facetas por hobby, tipo, estado, modalidad y entrega
+		UUID game = UUID.randomUUID();
+		jdbc.sql("""
+				INSERT INTO items (id, hobby_id, content_type_id, schema_version, title, slug, origin, status)
+				VALUES (:id, CAST(:h AS uuid), CAST(:t AS uuid), 1, :title, :slug, 'ADMIN', 'PUBLISHED')
+				""").param("id", game).param("h", GAMING).param("t", GAME_TYPE).param("title", "Facetas " + suffix)
+			.param("slug", "f-" + game)
+			.update();
+		assertThat(send(seller, "PUT", "/api/v1/me/items/" + game, "{\"inCollection\":true}")).hasStatusOk();
+		assertThat(send(seller, "POST", "/api/v1/marketplace/listings",
+				"{\"itemId\":\"%s\",\"type\":\"SALE_OR_TRADE\",\"priceCents\":900,\"condition\":\"GOOD\",\"shipping\":[\"SHIPPING\"]}"
+					.formatted(game)))
+			.hasStatus(HttpStatus.CREATED);
+		String facets = "/api/v1/marketplace/listings/facets?q=facetas " + suffix;
+		assertThat(send(null, "GET", facets, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.hobbies.gaming").isEqualTo(1);
+			assertThat(json).extractingPath("$.contentTypes.GAME").isEqualTo(1);
+			assertThat(json).extractingPath("$.conditions.GOOD").isEqualTo(1);
+			assertThat(json).extractingPath("$.types.SALE").isEqualTo(1);
+			assertThat(json).extractingPath("$.types.TRADE").isEqualTo(1);
+			assertThat(json).extractingPath("$.shipping.SHIPPING").isEqualTo(1);
+			assertThat(json).extractingPath("$.conditions").asMap().doesNotContainKey("MINT");
+		});
+		// Filtrar por un tipo sin anuncios: no hay resultados, pero la faceta del tipo sigue mostrando los demás
+		assertThat(send(null, "GET", "/api/v1/marketplace/listings?contentType=CARD&q=facetas " + suffix, null)).bodyJson()
+			.extractingPath("$.totalElements")
+			.isEqualTo(0);
+		assertThat(send(null, "GET", "/api/v1/marketplace/listings?contentType=GAME&q=facetas " + suffix, null)).bodyJson()
+			.extractingPath("$.totalElements")
+			.isEqualTo(1);
+		assertThat(send(null, "GET", facets + "&contentType=CARD", null)).bodyJson()
+			.extractingPath("$.contentTypes.GAME")
+			.isEqualTo(1);
+	}
+
+	// --- Utilidades ---------------------------------------------------------------------------
+
+	@Autowired
+	org.springframework.context.ApplicationContext context;
+
+	private int expireManual() {
+		try {
+			Object bean = context.getBean(Class.forName("com.hobbycenter.entitlements.internal.ManualSubscriptionExpiry"));
+			var method = bean.getClass().getDeclaredMethod("expireNow");
+			method.setAccessible(true);
+			return (int) method.invoke(bean);
+		}
+		catch (ReflectiveOperationException ex) {
+			throw new IllegalStateException(ex);
+		}
+	}
+
+	/** Venta acordada y enviada; devuelve la ruta de la transacción. */
+	private String shippedTransaction(LoggedIn seller, LoggedIn buyer) {
+		UUID item = UUID.randomUUID();
+		jdbc.sql("""
+				INSERT INTO items (id, hobby_id, content_type_id, schema_version, title, slug, origin, status)
+				VALUES (:id, CAST(:h AS uuid), CAST(:t AS uuid), 1, :title, :slug, 'ADMIN', 'PUBLISHED')
+				""").param("id", item).param("h", GAMING).param("t", GAME_TYPE).param("title", "Disputa " + item)
+			.param("slug", "d-" + item)
+			.update();
+		assertThat(send(seller, "PUT", "/api/v1/me/items/" + item, "{\"inCollection\":true}")).hasStatusOk();
+		String listing = JsonPath.read(body(send(seller, "POST", "/api/v1/marketplace/listings",
+				"{\"itemId\":\"%s\",\"type\":\"SALE\",\"priceCents\":1000}".formatted(item))), "$.id");
+		String offer = JsonPath.read(body(send(buyer, "POST", "/api/v1/marketplace/listings/" + listing + "/offers",
+				"{\"amountCents\":1000}")), "$.id");
+		String tx = JsonPath.read(body(send(seller, "POST", "/api/v1/marketplace/offers/" + offer + "/accept", null)),
+				"$.transactionId");
+		String uri = "/api/v1/marketplace/transactions/" + tx;
+		assertThat(send(seller, "POST", uri + "/ship", null)).bodyJson().extractingPath("$.status").isEqualTo("SHIPPED");
+		return uri;
+	}
+
+	private UUID userId(LoggedIn who) {
+		return jdbc.sql("SELECT id FROM users WHERE username = :u").param("u", who.username()).query(UUID.class).single();
+	}
+
+	private MvcTestResult send(LoggedIn who, String method, String uri, String json) {
+		var request = switch (method) {
+			case "POST" -> mvc.post().uri(uri);
+			case "PUT" -> mvc.put().uri(uri);
+			case "DELETE" -> mvc.delete().uri(uri);
+			default -> mvc.get().uri(uri);
+		};
+		if (who != null) {
+			request.header(HttpHeaders.AUTHORIZATION, who.bearer());
+		}
+		if (json != null) {
+			request.contentType(MediaType.APPLICATION_JSON).content(json);
+		}
+		return request.exchange();
+	}
+
+	private static String body(MvcTestResult result) {
+		try {
+			return result.getResponse().getContentAsString();
+		}
+		catch (Exception ex) {
+			throw new IllegalStateException(ex);
+		}
+	}
+
+	private static void send(HttpExchange ex, String json) throws IOException {
+		byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+		ex.getResponseHeaders().add("Content-Type", "application/json");
+		ex.sendResponseHeaders(200, bytes.length);
+		try (OutputStream out = ex.getResponseBody()) {
+			out.write(bytes);
+		}
+	}
+
+}

@@ -4,6 +4,7 @@ import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -18,6 +19,20 @@ final class MarketplaceDtos {
 	 * Usuario del mercado con su reputación.
 	 * @param rating media de valoraciones recibidas (1-5, un decimal); null sin valoraciones
 	 */
+	/**
+	 * Disputa para moderación.
+	 * @param resolution BUYER_CONFIRMED, SELLER_REFUNDED, MODERATOR_SELLER o MODERATOR_BUYER; null si sigue abierta
+	 */
+	record DisputeView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) MarketItemView item,
+			@Schema(requiredMode = REQUIRED) TraderView seller, @Schema(requiredMode = REQUIRED) TraderView buyer,
+			Long amountCents, @Schema(requiredMode = REQUIRED) String currency,
+			@Schema(requiredMode = REQUIRED) String status, Instant disputedAt, String resolution, String resolutionNote,
+			Instant resolvedAt) {
+	}
+
+	record ResolveDisputeRequest(@Schema(requiredMode = REQUIRED) String outcome, String note) {
+	}
+
 	record TraderView(@Schema(requiredMode = REQUIRED) String username, String displayName, String avatarUrl,
 			Double rating, @Schema(requiredMode = REQUIRED) long ratingCount) {
 	}
@@ -57,8 +72,22 @@ final class MarketplaceDtos {
 	 * @param photoFileIds hasta 6 fotos subidas con propósito LISTING_PHOTO
 	 */
 	/** Filtros de {@code GET /marketplace/listings} (no es un DTO de la API). */
+	/** @param contentType código del tipo de contenido (p. ej. GAME, CARD) */
 	record BrowseFilter(String hobby, UUID item, String type, String q, String seller, Long minPrice, Long maxPrice,
-			String condition, String location, String shipping, String sort) {
+			String condition, String location, String shipping, String sort, String contentType) {
+	}
+
+	/**
+	 * Recuento de anuncios por opción con la búsqueda actual (solo las que tienen alguno).
+	 * @param hobbies por slug; @param contentTypes por código; @param types SALE / TRADE
+	 */
+	record MarketFacetsView(@Schema(requiredMode = REQUIRED) Map<String, Long> hobbies,
+			@Schema(requiredMode = REQUIRED) Map<String, Long> contentTypes,
+			@Schema(requiredMode = REQUIRED) Map<String, Long> conditions,
+			@Schema(requiredMode = REQUIRED) Map<String, Long> types,
+			@Schema(requiredMode = REQUIRED) Map<String, Long> shipping,
+			@Schema(requiredMode = REQUIRED, description = "Nombre de cada hobby (slug → nombre)") Map<String, String> hobbyNames,
+			@Schema(requiredMode = REQUIRED, description = "Nombre de cada tipo (código → nombre)") Map<String, String> contentTypeNames) {
 	}
 
 	record ListingRequest(UUID itemId, String type, Long priceCents, String currency, String condition,

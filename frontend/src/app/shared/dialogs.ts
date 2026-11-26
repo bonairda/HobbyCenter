@@ -1,7 +1,12 @@
 import { Component, inject, Injectable } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import {
+  MAT_DIALOG_DATA,
+  MatDialog,
+  MatDialogModule,
+  MatDialogRef,
+} from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -40,7 +45,12 @@ export interface PromptOptions {
       <mat-dialog-content class="message">{{ data.message }}</mat-dialog-content>
       <mat-dialog-actions align="end">
         <button mat-button [mat-dialog-close]="false">{{ t('common.cancel') }}</button>
-        <button mat-flat-button cdkFocusInitial [class.danger]="data.danger" [mat-dialog-close]="true">
+        <button
+          mat-flat-button
+          cdkFocusInitial
+          [class.danger]="data.danger"
+          [mat-dialog-close]="true"
+        >
           {{ t(data.confirmKey ?? 'common.confirm') }}
         </button>
       </mat-dialog-actions>
@@ -63,7 +73,14 @@ export class ConfirmDialog {
 
 @Component({
   selector: 'hc-prompt-dialog',
-  imports: [FormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, TranslocoDirective],
+  imports: [
+    FormsModule,
+    MatButtonModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatInputModule,
+    TranslocoDirective,
+  ],
   template: `
     <ng-container *transloco="let t">
       @if (data.title) {
@@ -88,8 +105,12 @@ export class ConfirmDialog {
           </mat-form-field>
         </mat-dialog-content>
         <mat-dialog-actions align="end">
-          <button mat-button type="button" [mat-dialog-close]="null">{{ t('common.cancel') }}</button>
-          <button mat-flat-button type="submit" [disabled]="!valid()">{{ t(data.confirmKey ?? 'common.accept') }}</button>
+          <button mat-button type="button" [mat-dialog-close]="null">
+            {{ t('common.cancel') }}
+          </button>
+          <button mat-flat-button type="submit" [disabled]="!valid()">
+            {{ t(data.confirmKey ?? 'common.accept') }}
+          </button>
         </mat-dialog-actions>
       </form>
     </ng-container>
@@ -132,7 +153,9 @@ export class Dialogs {
 
   /** Resuelve el texto escrito (sin espacios a los lados) o `null` al cancelar. */
   prompt(options: PromptOptions): Promise<string | null> {
-    const ref = this.dialog.open<PromptDialog, PromptOptions, string | null>(PromptDialog, { data: options });
+    const ref = this.dialog.open<PromptDialog, PromptOptions, string | null>(PromptDialog, {
+      data: options,
+    });
     return firstValueFrom(ref.afterClosed()).then((r) => r ?? null);
   }
 }

@@ -80,11 +80,13 @@ class AdminConfigController {
 			String availableIn) {
 	}
 
+	/** @param sellable se puede anunciar en el mercado (null = sí, si es coleccionable) */
 	record ContentTypeRequest(String code, @NotNull Map<String, String> name, String icon, boolean collectible,
-			boolean trackable, int sortOrder) {
+			boolean trackable, Boolean sellable, int sortOrder) {
 
 		HobbyAdminService.ContentTypeData data() {
-			return new HobbyAdminService.ContentTypeData(name, icon, collectible, trackable, sortOrder);
+			return new HobbyAdminService.ContentTypeData(name, icon, collectible, trackable,
+					sellable == null || sellable, sortOrder);
 		}
 
 	}
@@ -93,11 +95,11 @@ class AdminConfigController {
 			@Schema(requiredMode = REQUIRED) String code, @Schema(requiredMode = REQUIRED) Map<String, String> name,
 			String icon, @Schema(requiredMode = REQUIRED) boolean collectible,
 			@Schema(requiredMode = REQUIRED) boolean trackable, UUID currentSchemaId,
-			@Schema(requiredMode = REQUIRED) int sortOrder) {
+			@Schema(requiredMode = REQUIRED) int sortOrder, @Schema(requiredMode = REQUIRED) boolean sellable) {
 
 		static AdminContentTypeView of(ContentType t) {
 			return new AdminContentTypeView(t.getId(), t.getHobbyId(), t.getCode(), t.getNameI18n(), t.getIcon(),
-					t.isCollectible(), t.isTrackable(), t.getCurrentSchemaId(), t.getSortOrder());
+					t.isCollectible(), t.isTrackable(), t.getCurrentSchemaId(), t.getSortOrder(), t.isSellable());
 		}
 
 	}

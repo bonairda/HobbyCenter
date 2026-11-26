@@ -81,6 +81,13 @@
         </div>
       </mat-tab>
 
+      <!-- Menú propio del hobby -->
+      <mat-tab [label]="t('admin.hobbies.tabs.menu')">
+        <div class="tab">
+          <hc-hobby-menu-editor [hobbyId]="id()" [canWrite]="canWrite" />
+        </div>
+      </mat-tab>
+
       <!-- Tipos de contenido -->
       <mat-tab [label]="t('admin.hobbies.tabs.types')">
         <div class="tab">
@@ -103,6 +110,7 @@
                 <hc-i18n-input [label]="t('admin.common.name')" [(value)]="f.name" />
                 <mat-checkbox [(ngModel)]="f.collectible">{{ t('hobby.collectible') }}</mat-checkbox>
                 <mat-checkbox [(ngModel)]="f.trackable">{{ t('hobby.trackable') }}</mat-checkbox>
+                <mat-checkbox [(ngModel)]="f.sellable" [disabled]="!f.collectible">{{ t('hobby.sellable') }}</mat-checkbox>
                 <div class="actions">
                   <button mat-flat-button (click)="saveType()" [disabled]="!f.code || !f.name['es']">{{ t('common.save') }}</button>
                   <button mat-button (click)="typeForm = null">{{ t('common.cancel') }}</button>

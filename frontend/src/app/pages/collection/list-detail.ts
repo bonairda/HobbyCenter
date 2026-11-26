@@ -17,9 +17,11 @@ import { ReportButton } from '../../shared/report-button';
 import { Dialogs } from '../../shared/dialogs';
 
 /** Lista (/lists/:id): pública para todos; su dueño la edita, reordena y vacía. */
+import { EmptyState } from '../../shared/states';
 @Component({
   selector: 'hc-list-detail',
   imports: [
+    EmptyState,
     RouterLink,
     DragDropModule,
     MatButtonModule,
@@ -37,21 +39,34 @@ import { Dialogs } from '../../shared/dialogs';
         <p>{{ t('notFound.text') }}</p>
       } @else if (list(); as l) {
         @if (editing()) {
-          <form class="edit" (submit)="$event.preventDefault(); save(name.value, desc.value, priv.checked, ranked.checked)">
+          <form
+            class="edit"
+            (submit)="
+              $event.preventDefault(); save(name.value, desc.value, priv.checked, ranked.checked)
+            "
+          >
             <mat-form-field>
               <mat-label>{{ t('lists.name') }}</mat-label>
               <input #name matInput maxlength="100" [value]="l.name" required />
             </mat-form-field>
             <mat-form-field>
               <mat-label>{{ t('lists.description') }}</mat-label>
-              <textarea #desc matInput rows="2" maxlength="1000">{{ l.description ?? '' }}</textarea>
+              <textarea #desc matInput rows="2" maxlength="1000">{{
+                l.description ?? ''
+              }}</textarea>
             </mat-form-field>
-            <mat-checkbox #priv [checked]="l.visibility === 'PRIVATE'">{{ t('lists.private') }}</mat-checkbox>
+            <mat-checkbox #priv [checked]="l.visibility === 'PRIVATE'">{{
+              t('lists.private')
+            }}</mat-checkbox>
             <mat-checkbox #ranked [checked]="l.ranked">{{ t('lists.rankedHelp') }}</mat-checkbox>
             <div class="buttons">
               <button mat-flat-button type="submit">{{ t('common.save') }}</button>
-              <button mat-button type="button" (click)="editing.set(false)">{{ t('common.cancel') }}</button>
-              <button mat-button type="button" class="danger" (click)="remove()"><mat-icon>delete</mat-icon>{{ t('lists.delete') }}</button>
+              <button mat-button type="button" (click)="editing.set(false)">
+                {{ t('common.cancel') }}
+              </button>
+              <button mat-button type="button" class="danger" (click)="remove()">
+                <mat-icon>delete</mat-icon>{{ t('lists.delete') }}
+              </button>
             </div>
           </form>
         } @else {
@@ -64,14 +79,19 @@ import { Dialogs } from '../../shared/dialogs';
                 {{ l.name }}
               </h1>
               <p class="by">
-                {{ t('lists.by') }} <a [routerLink]="['/u', l.ownerUsername]">{{ l.ownerDisplayName || '@' + l.ownerUsername }}</a>
+                {{ t('lists.by') }}
+                <a [routerLink]="['/u', l.ownerUsername]">{{
+                  l.ownerDisplayName || '@' + l.ownerUsername
+                }}</a>
               </p>
               @if (l.description) {
                 <p class="desc">{{ l.description }}</p>
               }
             </div>
             @if (l.mine) {
-              <button mat-stroked-button (click)="editing.set(true)"><mat-icon>edit</mat-icon>{{ t('common.edit') }}</button>
+              <button mat-stroked-button (click)="editing.set(true)">
+                <mat-icon>edit</mat-icon>{{ t('common.edit') }}
+              </button>
             } @else {
               <hc-report-button targetType="LIST" [targetId]="l.id" />
             }
@@ -79,9 +99,18 @@ import { Dialogs } from '../../shared/dialogs';
         }
 
         @if (l.items.length === 0) {
-          <p class="notice info">{{ l.mine ? t('lists.emptyMine') : t('lists.emptyOther') }}</p>
+          <hc-empty-state
+            icon="playlist_add"
+            [title]="t('lists.emptyOther')"
+            [text]="l.mine ? t('lists.emptyMine') : undefined"
+          />
         }
-        <ol class="entries" cdkDropList [cdkDropListDisabled]="!l.mine" (cdkDropListDropped)="drop($event)">
+        <ol
+          class="entries"
+          cdkDropList
+          [cdkDropListDisabled]="!l.mine"
+          (cdkDropListDropped)="drop($event)"
+        >
           @for (e of l.items; track e.item.id; let i = $index) {
             <li class="entry" cdkDrag>
               @if (l.mine) {
@@ -101,7 +130,11 @@ import { Dialogs } from '../../shared/dialogs';
                 }
               </div>
               @if (l.mine) {
-                <button mat-icon-button (click)="removeItem(e.item.id)" [attr.aria-label]="t('common.delete')">
+                <button
+                  mat-icon-button
+                  (click)="removeItem(e.item.id)"
+                  [attr.aria-label]="t('common.delete')"
+                >
                   <mat-icon>close</mat-icon>
                 </button>
               }
@@ -253,7 +286,13 @@ export class ListDetail {
     this.api
       .invoke(updateList, {
         id: this.id(),
-        body: { name, description, ranked, visibility: isPrivate ? 'PRIVATE' : 'PUBLIC', hobby: this.list()?.hobby ?? undefined },
+        body: {
+          name,
+          description,
+          ranked,
+          visibility: isPrivate ? 'PRIVATE' : 'PUBLIC',
+          hobby: this.list()?.hobby ?? undefined,
+        },
       })
       .then(() => {
         this.editing.set(false);
@@ -263,7 +302,12 @@ export class ListDetail {
   }
 
   protected async remove(): Promise<void> {
-    if (!(await this.dialogs.confirm(this.transloco.translate('lists.deleteConfirm'), { danger: true }))) return;
+    if (
+      !(await this.dialogs.confirm(this.transloco.translate('lists.deleteConfirm'), {
+        danger: true,
+      }))
+    )
+      return;
     this.api
       .invoke(deleteList, { id: this.id() })
       .then(() => this.router.navigate(['/lists']))

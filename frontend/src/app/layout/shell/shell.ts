@@ -1,9 +1,23 @@
 import { GlobalSearch } from './global-search';
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { PageChrome } from './page-chrome';
+import { FollowedHobbies } from '../../core/collection/followed-hobbies.service';
+
 import { toSignal } from '@angular/core/rxjs-interop';
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { map } from 'rxjs';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { MatSidenav } from '@angular/material/sidenav';
+import { filter, map } from 'rxjs';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatListModule } from '@angular/material/list';
@@ -29,15 +43,52 @@ interface BottomEntry {
   route: string;
 }
 
+const COLLAPSED_KEY = 'hc.nav.collapsed';
+const EXPANDED_KEY = 'hc.nav.expanded';
+
+function readSet(key: string): Set<string> {
+  try {
+    return new Set<string>(JSON.parse(localStorage.getItem(key) ?? '[]'));
+  } catch {
+    return new Set<string>();
+  }
+}
+
+function writeSet(key: string, value: Set<string>): void {
+  try {
+    localStorage.setItem(key, JSON.stringify([...value]));
+  } catch {
+    // Sin almacenamiento (modo privado): solo dura la sesión
+  }
+}
+
 const NEXT_THEME: Record<ThemeMode, ThemeMode> = { SYSTEM: 'LIGHT', LIGHT: 'DARK', DARK: 'SYSTEM' };
 
 /**
  * Layout principal (Documentacion/06). El menú lateral y el de usuario vienen de
  * GET /me/navigation (o /navigation/public): no están en el código.
  */
+const ALL_HOBBIES_KEY = 'hc.nav.allHobbies';
+
+function readFlag(key: string): boolean {
+  try {
+    return localStorage.getItem(key) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** Posición en la lista del usuario (los que no sigue, al final). */
+function rank(list: readonly string[], slug: string): number {
+  const i = list.indexOf(slug);
+  return i < 0 ? Number.MAX_SAFE_INTEGER : i;
+}
+
 @Component({
+  providers: [PageChrome],
   selector: 'hc-shell',
-  imports: [GlobalSearch, 
+  imports: [
+    GlobalSearch,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -56,6 +107,10 @@ const NEXT_THEME: Record<ThemeMode, ThemeMode> = { SYSTEM: 'LIGHT', LIGHT: 'DARK
   styleUrl: './shell.scss',
 })
 export class Shell {
+  private readonly scroller = viewChild('scroller', { read: ElementRef });
+  private readonly main = viewChild<ElementRef<HTMLElement>>('main');
+  /** Sin conexión: se avisa y se sigue mostrando lo ya cargado. */
+  protected readonly offline = signal(typeof navigator !== 'undefined' && !navigator.onLine);
   private readonly api = inject(Api);
   protected readonly theme = inject(ThemeService);
   protected readonly language = inject(LanguageService);
@@ -64,6 +119,47 @@ export class Shell {
   protected readonly notifications = inject(NotificationService);
 
   protected readonly announcement = signal<string | null>(null);
+  private readonly followed = inject(FollowedHobbies);
+  /** Ver también los hobbies que no sigues (se recuerda en este navegador). */
+  protected readonly showAllHobbies = signal(readFlag(ALL_HOBBIES_KEY));
+  /**
+   * Con sesión y algún hobby seguido, el menú enseña solo esos (en tu orden) y el que estés
+   * visitando; el resto, con «Ver todos».
+   */
+  protected readonly visibleHobbies = computed(() => {
+    const all = this.navigation.nav().hobbies;
+    const mine = this.followed.slugs();
+    if (!this.auth.isAuthenticated() || mine.length === 0 || this.showAllHobbies()) return all;
+    const current = this.currentHobby();
+    return all
+      .filter((h) => mine.includes(h.slug) || h.slug === current)
+      .sort((a, b) => rank(mine, a.slug) - rank(mine, b.slug));
+  });
+  protected readonly hiddenHobbies = computed(
+    () => this.navigation.nav().hobbies.length - this.visibleHobbies().length,
+  );
+
+  protected toggleAllHobbies(): void {
+    const next = !this.showAllHobbies();
+    this.showAllHobbies.set(next);
+    try {
+      localStorage.setItem(ALL_HOBBIES_KEY, next ? '1' : '0');
+    } catch {
+      // sin almacenamiento: solo para esta visita
+    }
+  }
+  /** Secciones plegadas ('main', 'hobbies', 'drawer' = barra entera en escritorio); se recuerdan en este navegador. */
+  protected readonly collapsed = signal(readSet(COLLAPSED_KEY));
+  /** Hobbies desplegados (submenú visible); el del hobby en el que estás se abre solo. */
+  protected readonly expanded = signal(readSet(EXPANDED_KEY));
+  /** Hobby de la página actual (/h/:hobby…), para teñir sus pantallas con su color. */
+  private readonly currentHobby = signal<string | null>(null);
+  protected readonly currentHobbyColor = computed(() => {
+    const slug = this.currentHobby();
+    return slug
+      ? (this.navigation.nav().hobbies.find((h) => h.slug === slug)?.color ?? null)
+      : null;
+  });
 
   protected readonly isMobile = toSignal(
     inject(BreakpointObserver)
@@ -73,7 +169,8 @@ export class Shell {
   );
 
   protected readonly themeIcon = computed(
-    () => ({ SYSTEM: 'brightness_auto', LIGHT: 'light_mode', DARK: 'dark_mode' })[this.theme.mode()],
+    () =>
+      ({ SYSTEM: 'brightness_auto', LIGHT: 'light_mode', DARK: 'dark_mode' })[this.theme.mode()],
   );
 
   protected readonly initial = computed(() => {
@@ -95,6 +192,34 @@ export class Shell {
   ]);
 
   constructor() {
+    const chrome = inject(PageChrome);
+    // La plantilla aparece tras cargar las traducciones: se arranca cuando existen los dos.
+    let started = false;
+    effect(() => {
+      const scroller = this.scroller()?.nativeElement as HTMLElement | undefined;
+      const main = this.main()?.nativeElement;
+      if (scroller && main && !started) {
+        started = true;
+        untracked(() => chrome.start(scroller, main));
+      }
+    });
+    const setOnline = () => this.offline.set(!navigator.onLine);
+    window.addEventListener('online', setOnline);
+    window.addEventListener('offline', setOnline);
+    inject(DestroyRef).onDestroy(() => {
+      window.removeEventListener('online', setOnline);
+      window.removeEventListener('offline', setOnline);
+    });
+    // Al entrar en un hobby, su submenú se despliega
+    inject(Router)
+      .events.pipe(filter((e) => e instanceof NavigationEnd))
+      .subscribe((e) => {
+        const slug = /^\/h\/([^/?#]+)/.exec((e as NavigationEnd).urlAfterRedirects)?.[1];
+        this.currentHobby.set(slug ?? null);
+        if (slug && !this.expanded().has(slug)) {
+          this.setExpanded(slug, true);
+        }
+      });
     effect(() => {
       this.language.current();
       untracked(() =>
@@ -104,6 +229,34 @@ export class Shell {
           .catch(() => this.announcement.set(null)),
       );
     });
+  }
+
+  protected toggle(section: string): void {
+    const next = new Set(this.collapsed());
+    if (next.has(section)) next.delete(section);
+    else next.add(section);
+    this.collapsed.set(next);
+    writeSet(COLLAPSED_KEY, next);
+  }
+
+  protected toggleHobby(slug: string): void {
+    this.setExpanded(slug, !this.expanded().has(slug));
+  }
+
+  private setExpanded(slug: string, open: boolean): void {
+    const next = new Set(this.expanded());
+    if (open) next.add(slug);
+    else next.delete(slug);
+    this.expanded.set(next);
+    writeSet(EXPANDED_KEY, next);
+  }
+
+  /** En móvil abre o cierra el panel; en escritorio pliega la barra lateral y lo recuerda. */
+  protected toggleDrawer(drawer: MatSidenav): void {
+    void drawer.toggle();
+    if (!this.isMobile()) {
+      this.toggle('drawer');
+    }
   }
 
   protected cycleTheme(): void {

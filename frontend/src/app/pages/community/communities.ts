@@ -28,7 +28,7 @@ import { problemKey } from '../../core/errors/problem';
       <p class="lead">{{ t(hobby() ? 'community.leadHobby' : 'community.lead') }}</p>
 
       <div class="search">
-        <mat-form-field subscriptSizing="dynamic">
+        <mat-form-field subscriptSizing="dynamic" class="hc-search">
           <mat-label>{{ t('community.search') }}</mat-label>
           <mat-icon matPrefix>search</mat-icon>
           <input matInput [ngModel]="q()" (ngModelChange)="q.set($event); load()" />

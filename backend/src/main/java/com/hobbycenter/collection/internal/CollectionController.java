@@ -82,6 +82,17 @@ class CollectionController {
 	 * @param sort {@code updated} (por defecto), {@code added}, {@code title},
 	 * {@code priority}, {@code rating}
 	 */
+	/** Ids de mis items en colección y en wishlist (para marcar las tarjetas del catálogo). */
+	record MyItemIdsView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) java.util.List<UUID> collection,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) java.util.List<UUID> wishlist) {
+	}
+
+	@GetMapping("/me/items/ids")
+	MyItemIdsView listMyItemIds() {
+		var rows = service.myItemIds(CurrentUser.id());
+		return new MyItemIdsView(rows.get(true), rows.get(false));
+	}
+
 	@GetMapping("/me/items")
 	PageResponse<UserItemView> listMyItems(@RequestParam(required = false) String hobby,
 			@RequestParam(required = false) Boolean inCollection, @RequestParam(required = false) Boolean inWishlist,

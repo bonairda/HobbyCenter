@@ -202,6 +202,20 @@ class CollectionService {
 		return page(visible, query.page(), query.size(), u -> view(u, items.get(u.getItemId())));
 	}
 
+	/** true → ids en colección; false → ids en wishlist (máx. 5000 de cada). */
+	@Transactional(readOnly = true)
+	java.util.Map<Boolean, List<UUID>> myItemIds(UUID userId) {
+		List<UUID> owned = jdbc.sql("SELECT item_id FROM user_items WHERE user_id = :u AND deleted_at IS NULL AND in_collection LIMIT 5000")
+			.param("u", userId)
+			.query(UUID.class)
+			.list();
+		List<UUID> wished = jdbc.sql("SELECT item_id FROM user_items WHERE user_id = :u AND deleted_at IS NULL AND in_wishlist LIMIT 5000")
+			.param("u", userId)
+			.query(UUID.class)
+			.list();
+		return java.util.Map.of(true, owned, false, wished);
+	}
+
 	@Transactional(readOnly = true)
 	CollectionStatsView stats(UUID userId, String hobby) {
 		List<UserItem> rows = rowsFor(userId, hobby);

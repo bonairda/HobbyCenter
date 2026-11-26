@@ -1,3 +1,4 @@
+import { EmptyState, SkeletonGrid, ViewToggle } from '../../shared/states';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -9,7 +10,14 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { getActiveHobby, getPublishedSchema, listHobbyCategories, searchItemFacets, searchItems } from '../../api/functions';
+import {
+  countItemsByType,
+  getActiveHobby,
+  getPublishedSchema,
+  listHobbyCategories,
+  searchItemFacets,
+  searchItems,
+} from '../../api/functions';
 import { AttributeView } from '../../api/models/attribute-view';
 import { CategoryView } from '../../api/models/category-view';
 import { HobbyDetailView } from '../../api/models/hobby-detail-view';
@@ -38,6 +46,9 @@ const PAGE_SIZE = 24;
 @Component({
   selector: 'hc-catalog',
   imports: [
+    EmptyState,
+    SkeletonGrid,
+    ViewToggle,
     RouterLink,
     MatButtonModule,
     MatChipsModule,
@@ -61,22 +72,31 @@ const PAGE_SIZE = 24;
             <mat-icon>qr_code_scanner</mat-icon>{{ t('scan.title') }}
           </a>
           @if (auth.hasFeature('content.propose')) {
-            <a mat-stroked-button [routerLink]="['/h', hobby(), 'items', 'new']" [queryParams]="{ type: type() }">
+            <a
+              mat-stroked-button
+              [routerLink]="['/h', hobby(), 'items', 'new']"
+              [queryParams]="{ type: type() }"
+            >
               <mat-icon>add</mat-icon>{{ t('catalog.propose') }}
             </a>
           }
         </header>
 
-        <mat-chip-listbox class="types" [value]="type() ?? ''" (change)="selectType($event.value)" hideSingleSelectionIndicator>
+        <mat-chip-listbox
+          class="types"
+          [value]="type() ?? ''"
+          (change)="selectType($event.value)"
+          hideSingleSelectionIndicator
+        >
           <mat-chip-option value="">{{ t('catalog.allTypes') }}</mat-chip-option>
-          @for (ct of d.contentTypes; track ct.code) {
+          @for (ct of withItems(d.contentTypes); track ct.code) {
             <mat-chip-option [value]="ct.code">{{ ct.name }}</mat-chip-option>
           }
         </mat-chip-listbox>
 
         <div class="layout">
           <aside class="filters">
-            <mat-form-field class="full">
+            <mat-form-field class="hc-search full">
               <mat-label>{{ t('catalog.search') }}</mat-label>
               <mat-icon matPrefix>search</mat-icon>
               <input matInput [value]="q()" (input)="setQuery($any($event.target).value)" />
@@ -85,10 +105,15 @@ const PAGE_SIZE = 24;
             @if (categories().length) {
               <mat-form-field class="full">
                 <mat-label>{{ t('catalog.category') }}</mat-label>
-                <mat-select [value]="category()" (selectionChange)="category.set($event.value); reload()">
+                <mat-select
+                  [value]="category()"
+                  (selectionChange)="category.set($event.value); reload()"
+                >
                   <mat-option [value]="null">{{ t('catalog.any') }}</mat-option>
                   @for (c of categories(); track c.id) {
-                    <mat-option [value]="c.slug">{{ c.parentId ? '— ' : '' }}{{ c.name }}</mat-option>
+                    <mat-option [value]="c.slug"
+                      >{{ c.parentId ? '— ' : '' }}{{ c.name }}</mat-option
+                    >
                   }
                 </mat-select>
               </mat-form-field>
@@ -98,66 +123,131 @@ const PAGE_SIZE = 24;
               @let f = filters()[attr.key] ?? {};
               @switch (attr.type) {
                 @case ('ENUM') {
-                  <div class="filter">
-                    <span class="label">{{ attr.label }}</span>
-                    <mat-chip-listbox multiple [value]="f.values ?? []" (change)="setFilter(attr.key, { values: $event.value })">
-                      @for (o of attr.options; track o.value) {
-                        <mat-chip-option [value]="o.value" [class.zero]="facetCount(attr.key, o.value) === 0">
-                          {{ o.label }}@if (facetCount(attr.key, o.value) !== null) { <span class="facet">{{ facetCount(attr.key, o.value) }}</span> }
-                        </mat-chip-option>
-                      }
-                    </mat-chip-listbox>
-                  </div>
+                  @if (visibleOptions(attr.key, attr.options, f.values).length) {
+                    <div class="filter">
+                      <span class="label">{{ attr.label }}</span>
+                      <mat-chip-listbox
+                        multiple
+                        [value]="f.values ?? []"
+                        (change)="setFilter(attr.key, { values: $event.value })"
+                      >
+                        @for (
+                          o of visibleOptions(attr.key, attr.options, f.values);
+                          track o.value
+                        ) {
+                          <mat-chip-option
+                            [value]="o.value"
+                            [class.zero]="facetCount(attr.key, o.value) === 0"
+                          >
+                            {{ o.label }}
+                            @if (facetCount(attr.key, o.value) !== null) {
+                              <span class="facet">{{ facetCount(attr.key, o.value) }}</span>
+                            }
+                          </mat-chip-option>
+                        }
+                      </mat-chip-listbox>
+                    </div>
+                  }
                 }
                 @case ('MULTI_ENUM') {
-                  <div class="filter">
-                    <span class="label">{{ attr.label }}</span>
-                    <mat-chip-listbox multiple [value]="f.values ?? []" (change)="setFilter(attr.key, { values: $event.value })">
-                      @for (o of attr.options; track o.value) {
-                        <mat-chip-option [value]="o.value" [class.zero]="facetCount(attr.key, o.value) === 0">
-                          {{ o.label }}@if (facetCount(attr.key, o.value) !== null) { <span class="facet">{{ facetCount(attr.key, o.value) }}</span> }
-                        </mat-chip-option>
-                      }
-                    </mat-chip-listbox>
-                  </div>
+                  @if (visibleOptions(attr.key, attr.options, f.values).length) {
+                    <div class="filter">
+                      <span class="label">{{ attr.label }}</span>
+                      <mat-chip-listbox
+                        multiple
+                        [value]="f.values ?? []"
+                        (change)="setFilter(attr.key, { values: $event.value })"
+                      >
+                        @for (
+                          o of visibleOptions(attr.key, attr.options, f.values);
+                          track o.value
+                        ) {
+                          <mat-chip-option
+                            [value]="o.value"
+                            [class.zero]="facetCount(attr.key, o.value) === 0"
+                          >
+                            {{ o.label }}
+                            @if (facetCount(attr.key, o.value) !== null) {
+                              <span class="facet">{{ facetCount(attr.key, o.value) }}</span>
+                            }
+                          </mat-chip-option>
+                        }
+                      </mat-chip-listbox>
+                    </div>
+                  }
                 }
                 @case ('BOOLEAN') {
                   <mat-form-field class="full">
                     <mat-label>{{ attr.label }}</mat-label>
-                    <mat-select [value]="f.values?.[0] ?? null" (selectionChange)="setFilter(attr.key, { values: $event.value ? [$event.value] : [] })">
+                    <mat-select
+                      [value]="f.values?.[0] ?? null"
+                      (selectionChange)="
+                        setFilter(attr.key, { values: $event.value ? [$event.value] : [] })
+                      "
+                    >
                       <mat-option [value]="null">{{ t('catalog.any') }}</mat-option>
-                      <mat-option value="true">{{ t('common.yes') }}{{ facetSuffix(attr.key, 'true') }}</mat-option>
-                      <mat-option value="false">{{ t('common.no') }}{{ facetSuffix(attr.key, 'false') }}</mat-option>
+                      @if (facetCount(attr.key, 'true') !== 0) {
+                        <mat-option value="true"
+                          >{{ t('common.yes') }}{{ facetSuffix(attr.key, 'true') }}</mat-option
+                        >
+                      }
+                      @if (facetCount(attr.key, 'false') !== 0) {
+                        <mat-option value="false"
+                          >{{ t('common.no') }}{{ facetSuffix(attr.key, 'false') }}</mat-option
+                        >
+                      }
                     </mat-select>
                   </mat-form-field>
                 }
                 @case ('STRING') {
                   <mat-form-field class="full">
                     <mat-label>{{ attr.label }}</mat-label>
-                    <input matInput [value]="f.text ?? ''" (input)="setFilter(attr.key, { text: $any($event.target).value }, true)" />
+                    <input
+                      matInput
+                      [value]="f.text ?? ''"
+                      (input)="setFilter(attr.key, { text: $any($event.target).value }, true)"
+                    />
                   </mat-form-field>
                 }
                 @case ('TEXT') {
                   <mat-form-field class="full">
                     <mat-label>{{ attr.label }}</mat-label>
-                    <input matInput [value]="f.text ?? ''" (input)="setFilter(attr.key, { text: $any($event.target).value }, true)" />
+                    <input
+                      matInput
+                      [value]="f.text ?? ''"
+                      (input)="setFilter(attr.key, { text: $any($event.target).value }, true)"
+                    />
                   </mat-form-field>
                 }
                 @case ('URL') {}
                 @case ('ITEM_REF') {}
                 @default {
                   <div class="filter">
-                    <span class="label">{{ attr.label }}{{ attr.type === 'MONEY' ? ' (€)' : '' }}</span>
+                    <span class="label"
+                      >{{ attr.label }}{{ attr.type === 'MONEY' ? ' (€)' : '' }}</span
+                    >
                     <div class="range">
                       <mat-form-field>
                         <mat-label>{{ t('catalog.min') }}</mat-label>
-                        <input matInput [type]="attr.type === 'DATE' ? 'date' : 'number'" [value]="f.min ?? ''"
-                          (change)="setFilter(attr.key, { min: $any($event.target).value, max: f.max })" />
+                        <input
+                          matInput
+                          [type]="attr.type === 'DATE' ? 'date' : 'number'"
+                          [value]="f.min ?? ''"
+                          (change)="
+                            setFilter(attr.key, { min: $any($event.target).value, max: f.max })
+                          "
+                        />
                       </mat-form-field>
                       <mat-form-field>
                         <mat-label>{{ t('catalog.max') }}</mat-label>
-                        <input matInput [type]="attr.type === 'DATE' ? 'date' : 'number'" [value]="f.max ?? ''"
-                          (change)="setFilter(attr.key, { min: f.min, max: $any($event.target).value })" />
+                        <input
+                          matInput
+                          [type]="attr.type === 'DATE' ? 'date' : 'number'"
+                          [value]="f.max ?? ''"
+                          (change)="
+                            setFilter(attr.key, { min: f.min, max: $any($event.target).value })
+                          "
+                        />
                       </mat-form-field>
                     </div>
                   </div>
@@ -165,13 +255,14 @@ const PAGE_SIZE = 24;
               }
             }
             @if (hasFilters()) {
-              <button mat-button (click)="clearFilters()"><mat-icon>filter_alt_off</mat-icon>{{ t('catalog.clear') }}</button>
+              <button mat-button (click)="clearFilters()">
+                <mat-icon>filter_alt_off</mat-icon>{{ t('catalog.clear') }}
+              </button>
             }
           </aside>
 
           <section class="results">
             <div class="bar">
-              <span class="count">{{ t('catalog.count', { count: total() }) }}</span>
               <mat-form-field class="sort" subscriptSizing="dynamic">
                 <mat-label>{{ t('catalog.sort') }}</mat-label>
                 <mat-select [value]="sort()" (selectionChange)="sort.set($event.value); reload()">
@@ -183,20 +274,29 @@ const PAGE_SIZE = 24;
                 </mat-select>
               </mat-form-field>
             </div>
-            @if (loading()) {
-              <mat-progress-bar mode="indeterminate" />
+            <div class="results-bar">
+              <span class="count">{{ t('catalog.count', { count: total() }) }}</span>
+              <hc-view-toggle storageKey="catalog" [(mode)]="view" />
+            </div>
+            @if (loading() && items().length === 0) {
+              <hc-skeleton-grid [count]="8" [layout]="view()" />
+            } @else if (!loading() && items().length === 0) {
+              <hc-empty-state
+                icon="search_off"
+                [title]="t('catalog.emptyTitle')"
+                [text]="t('catalog.empty')"
+              />
             }
-            @if (!loading() && items().length === 0) {
-              <p class="notice info">{{ t('catalog.empty') }}</p>
-            }
-            <div class="grid">
+            <div class="grid" [class.list]="view() === 'list'">
               @for (item of items(); track item.id) {
-                <hc-item-card [item]="item" />
+                <hc-item-card [item]="item" [layout]="view()" />
               }
             </div>
             @if (items().length < total()) {
               <div class="more">
-                <button mat-stroked-button (click)="loadMore()" [disabled]="loading()">{{ t('catalog.more') }}</button>
+                <button mat-stroked-button (click)="loadMore()" [disabled]="loading()">
+                  {{ t('catalog.more') }}
+                </button>
               </div>
             }
             @if (auth.hasFeature('content.propose') || auth.hasPermission('integration.manage')) {
@@ -265,6 +365,20 @@ const PAGE_SIZE = 24;
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
       gap: 16px;
+      &.list {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+    }
+    .results-bar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      margin-bottom: 12px;
+      .count {
+        color: var(--mat-sys-on-surface-variant);
+        font: var(--mat-sys-label-large);
+      }
     }
     .facet {
       margin-left: 6px;
@@ -311,8 +425,10 @@ export class Catalog {
   protected readonly items = signal<ItemCardView[]>([]);
   protected readonly total = signal(0);
   protected readonly loading = signal(false);
+  protected readonly view = signal<'grid' | 'list'>('grid');
   /** Recuento por atributo y valor para la búsqueda actual (solo con un tipo elegido). */
   private readonly facets = signal<Record<string, Record<string, number>>>({});
+  private readonly typeCounts = signal<Record<string, number> | null>(null);
   private page = 0;
   private debounce: ReturnType<typeof setTimeout> | undefined;
   private requestId = 0;
@@ -353,8 +469,20 @@ export class Catalog {
     });
   }
 
+  /** Tipos con items (los vacíos no se ofrecen, salvo el elegido); sin recuentos, todos. */
+  protected withItems<T extends { code: string }>(types: T[]): T[] {
+    const counts = this.typeCounts();
+    if (!counts) return types;
+    return types.filter((t) => (counts[t.code] ?? 0) > 0 || t.code === this.type());
+  }
+
   private loadHobby(slug: string): void {
     this.notFound.set(false);
+    this.typeCounts.set(null);
+    this.api
+      .invoke(countItemsByType, { hobby: slug })
+      .then((c) => this.typeCounts.set(c))
+      .catch(() => this.typeCounts.set(null));
     this.api
       .invoke(getActiveHobby, { slug })
       .then((d) => this.hobbyDetail.set(d))
@@ -366,7 +494,9 @@ export class Catalog {
   }
 
   protected selectType(code: string): void {
-    this.router.navigate(code ? ['/h', this.hobby(), 'catalog', code] : ['/h', this.hobby(), 'catalog']);
+    this.router.navigate(
+      code ? ['/h', this.hobby(), 'catalog', code] : ['/h', this.hobby(), 'catalog'],
+    );
   }
 
   protected setQuery(value: string): void {
@@ -406,11 +536,28 @@ export class Catalog {
         out[key] = { text: value };
       } else if (value.includes('..')) {
         const [min, max] = value.split('..');
-        const unscale = (v: string) => (v && attr.type === 'MONEY' ? String(Number(v) / 100) : v || undefined);
+        const unscale = (v: string) =>
+          v && attr.type === 'MONEY' ? String(Number(v) / 100) : v || undefined;
         out[key] = { min: unscale(min), max: unscale(max) };
       }
     }
     return out;
+  }
+
+  /**
+   * Filtros orgánicos: solo las opciones que tiene algún item de la búsqueda actual (y las ya
+   * elegidas, para poder quitarlas). Sin facetas (sin tipo elegido) se muestran todas.
+   */
+  protected visibleOptions<T extends { value: string }>(
+    key: string,
+    options: T[] | undefined,
+    selected?: string[],
+  ): T[] {
+    const list = options ?? [];
+    if (!this.facets()[key]) return list;
+    return list.filter(
+      (o) => (this.facetCount(key, o.value) ?? 0) > 0 || (selected ?? []).includes(o.value),
+    );
   }
 
   /** Items con ese valor según la búsqueda actual (null si no hay facetas). */
@@ -435,7 +582,8 @@ export class Catalog {
       } else if (f.text?.trim()) {
         params.push(`${attr.key}:${f.text.trim()}`);
       } else if (f.min || f.max) {
-        const scale = (v?: string) => (v && attr.type === 'MONEY' ? String(Math.round(Number(v) * 100)) : (v ?? ''));
+        const scale = (v?: string) =>
+          v && attr.type === 'MONEY' ? String(Math.round(Number(v) * 100)) : (v ?? '');
         params.push(`${attr.key}:${scale(f.min)}..${scale(f.max)}`);
       }
     }

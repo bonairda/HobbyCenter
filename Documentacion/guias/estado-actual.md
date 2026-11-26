@@ -2,7 +2,7 @@
 
 > Punto de retorno para continuar el trabajo. Actualizar al cerrar cada fase.
 
-**Fecha:** 2026-11-25 · **Última fase implementada: Fase 18 · IA** (rama `fase-18-ia`, versión 0.18.0) — staging (Fase 7) sigue sin montar y la app Android no está publicada.
+**Fecha:** 2026-11-26 · **Última fase implementada: Fase 18 · IA** + mejoras de experiencia (rama `mejoras-experiencia`, versión 0.18.1) — staging (Fase 7) sigue sin montar y la app Android no está publicada.
 
 ## Fases
 
@@ -27,19 +27,22 @@
 | Deuda técnica (tras la 15) | ✅ en `main` | PR #17 |
 | 16 · Móvil nativo | 🟦 en `main` · publicación pendiente | PR #18 |
 | 17 · OCR (+ novedades por versión) | ✅ en `main` | PR #19 |
-| 18 · IA (solo Premium) | ✅ terminada · PR pendiente de fusionar | rama `fase-18-ia` |
-| 19 · Release pública v1.0 | ⬜ siguiente | — |
+| 18 · IA (solo Premium) | ✅ en `main` | PR #20 |
+| Mejoras de experiencia (0.18.1) | ✅ terminada · PR #21 con CI en verde, pendiente de fusionar | rama `mejoras-experiencia`; ADR-065 a ADR-073 (menús, filtros, disputas, sistema visual, navegación, resumen y auditoría de administración, buscar personas, deshacer) |
+| 19 · Tiendas | ⬜ siguiente | — |
+| 20 · Release pública v1.0 | ⬜ | — |
 
 Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo en [07](../07-plan-por-fases.md).
 
 ## Para retomar
 
-1. Fusionar el PR de la Fase 18 (`fase-18-ia`) cuando su CI esté en verde.
+1. Fusionar el PR de las mejoras (`mejoras-experiencia`) cuando su CI esté en verde.
 2. **IA** (persona responsable): crear la clave de la API de Anthropic, introducirla en `/admin/ai` («Probar conexión») y nombrar al proveedor en la política de privacidad.
 2. **Staging** (pendiente desde la Fase 7): seguir la [guía de despliegue](03-despliegue.md). Ahora incluye generar las claves VAPID y, si se quiere el botón de Google, crear el cliente OAuth en Google Cloud. En staging, probar con servicios reales: entrar con Google, activar el push en el navegador y recibir un email (Resend).
 3. **Stripe** (pendiente de la persona responsable): crear la cuenta, el producto y los dos precios, el webhook y el Customer Portal según la [guía de despliegue](03-despliegue.md) (paso 7), y probar el alta real en modo test.
 4. **App Android** (pendiente de la persona responsable): Firebase, almacén de claves, cuenta de Google Play y publicación según la [guía móvil](04-movil.md) (necesita el dominio desplegado para los App Links).
-5. `git checkout main && git pull` y rama `fase-19-release` para la **Fase 19 · Release pública v1.0** ([plan](../07-plan-por-fases.md)): auditoría de seguridad, pruebas de carga, copias y recuperación, monitorización, SEO y lanzamiento (necesita staging montado).
+5. `git checkout main && git pull` y rama `fase-19-tiendas` para la **Fase 19 · Tiendas** ([plan](../07-plan-por-fases.md)): tiendas pequeñas dentro de HobbyCenter; antes de implementar, decidir verificación, cuota, pagos y gestión del inventario (ADR).
+6. Después, **Fase 20 · Release pública v1.0**: auditoría de seguridad, pruebas de carga, copias y recuperación, monitorización, SEO y lanzamiento (necesita staging montado).
 6. Cada fase nueva sube la versión (`0.N.0`) y publica sus novedades ([guía de desarrollo](02-desarrollo.md#versión-y-novedades)).
 
 ## Decisiones pendientes

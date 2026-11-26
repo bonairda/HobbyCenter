@@ -64,7 +64,8 @@ class PublicConfigController {
 
 	record ContentTypeView(@Schema(requiredMode = REQUIRED) String code, @Schema(requiredMode = REQUIRED) String name,
 			String icon, @Schema(requiredMode = REQUIRED) boolean collectible,
-			@Schema(requiredMode = REQUIRED) boolean trackable, @Schema(requiredMode = REQUIRED) int attributeCount) {
+			@Schema(requiredMode = REQUIRED) boolean trackable, @Schema(requiredMode = REQUIRED) int attributeCount,
+			@Schema(requiredMode = REQUIRED, description = "Se puede anunciar en el mercado") boolean sellable) {
 	}
 
 	record HobbyDetailView(@Schema(requiredMode = REQUIRED) HobbyView hobby,
@@ -114,7 +115,8 @@ class PublicConfigController {
 			.stream()
 			.filter(t -> t.getCurrentSchemaId() != null)
 			.map(t -> new ContentTypeView(t.getCode(), I18n.resolve(t.getNameI18n()), t.getIcon(), t.isCollectible(),
-					t.isTrackable(), catalog.publishedSchema(t.getId()).map(s -> s.attributes().size()).orElse(0)))
+					t.isTrackable(), catalog.publishedSchema(t.getId()).map(s -> s.attributes().size()).orElse(0),
+					t.isSellable()))
 			.toList();
 		return new HobbyDetailView(HobbyView.of(hobby), contentTypes);
 	}

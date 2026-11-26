@@ -44,6 +44,7 @@ Autenticación, cuentas, perfil, ajustes, roles y permisos.
 - **Eventos** (`identity.events`): `UserRegistered`, `UserEmailVerified`, `UserLoggedIn`, `LoginFailed`, `PasswordChanged`, `RefreshTokenReused`, `UserStatusChanged`, `UserRolesChanged`, `UserDeletionRequested`, `UserDataExported`, `UserFollowed`, `FriendRequestSent`, `FriendRequestAccepted`, `UserBlocked`, `UserAnonymized` (al anonimizar una cuenta borrada: cada módulo borra sus datos personales).
 - **Depende de:** Entitlements (asigna el plan FREE al registrar, [ADR-023](08-registro-decisiones.md#adr-023)). Los emails los envía `shared.mail`.
 
+- **Preferencias de interfaz (0.18.1, [ADR-067](08-registro-decisiones.md#adr-067)):** apariencia (color, esquinas, densidad) e inicio (dashboard fijo o rotando) en `user_settings.preferences`.
 ## Entitlements <a id="entitlements"></a>
 **Paquete:** `entitlements` · **Fase:** 2 (motor) / Premium (planes de pago)
 
@@ -56,6 +57,7 @@ Resuelve qué capacidades tiene un usuario. Sustituye al "Premium Engine".
 - **Eventos:** `EntitlementGranted` (`EntitlementsChanged` cuando existan planes de pago).
 - **Depende de:** nada (Identity la invoca).
 
+- **Suscripción manual (0.18.1, [ADR-068](08-registro-decisiones.md#adr-068)):** `EntitlementService.subscription`; administración da, alarga o quita un plan `MANUAL` que caduca solo.
 ## Configuration <a id="configuration"></a>
 **Paquete:** `configuration` · **Fase:** 3 ✅
 
@@ -93,11 +95,13 @@ Validados por `AttributeValidator` ([ADR-030](08-registro-decisiones.md#adr-030)
 
 `null`, `""` y `[]` cuentan como ausentes. Claves desconocidas → error `UNKNOWN_ATTRIBUTE`.
 
+- **Tipos vendibles (0.18.1, [ADR-069](08-registro-decisiones.md#adr-069)):** cada tipo de contenido indica si se puede vender (`is_sellable`, solo si es coleccionable); `ContentTypeSummary.sellable`.
 ## Navigation <a id="navigation"></a>
 **Paquete:** `navigation` · **Fase:** 3 ✅
 
 Compone el menú de un usuario sin datos propios: definiciones de `MenuCatalog` + hobbies activos (`HobbyCatalog`) + autoridades del JWT (roles y permisos) + entitlements. Reglas por entrada: `visible`; audiencia (`ALL`, `ANONYMOUS`, `AUTHENTICATED`); permiso; feature; y en scope `HOBBY`, módulo habilitado y disponible en ese hobby. Las entradas `HOBBY` sin `hobby_id` se repiten en cada hobby activo sustituyendo `:hobby` por su slug; `:username` se sustituye en el resto; una ruta con variables sin resolver no se muestra. Resultado: `{main, hobbies[{slug, name, icon, color, items}], user, admin}` con textos resueltos según `Accept-Language`. Las definiciones se cachean; la composición por usuario no (es barata).
 
+- **Menú por hobby (0.18.1, [ADR-066](08-registro-decisiones.md#adr-066)):** aplica los ajustes de cada hobby (`MenuCatalog.hobbyOverrides`: ocultar, renombrar, reordenar).
 ## Content <a id="content"></a>
 **Paquete:** `content` · **Fase:** 4
 
@@ -198,6 +202,8 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 - **Datos personales:** exporta anuncios, ofertas, transacciones, mensajes y valoraciones; al anonimizar retira sus anuncios activos, retira sus ofertas pendientes y borra el texto de sus mensajes y valoraciones.
 - **Depende de:** Identity (`UserDirectory`, `SocialGraph`), Entitlements, Configuration (hobbies y módulo `MARKETPLACE`), Content (`ItemCatalog`), Collection (`CollectionInsights.owned` y `CollectionTransfers`) y Files (fotos `LISTING_PHOTO`).
 
+- **Disputas (0.18.1, [ADR-068](08-registro-decisiones.md#adr-068)):** se cierran por las partes (comprador confirma, vendedor acepta devolución) o por moderación con nota; se registra la resolución.
+- **Tipos y facetas (0.18.1, [ADR-069](08-registro-decisiones.md#adr-069)):** solo se anuncian tipos vendibles; cada anuncio guarda su tipo; facetas por hobby, tipo, estado, modalidad y entrega.
 ## Integration <a id="integration"></a>
 **Paquete:** `integration` · **Fase:** 7 (IGDB) y siguientes
 
@@ -208,6 +214,7 @@ Conectores con catálogos externos. Cada conector mapea datos externos a `Item` 
 - **Invariantes:** un id externo apunta a un solo item por integración; solo se activa con las credenciales que pide su conector (ninguna en AniList, Scryfall, Pokémon TCG, YGOPRODeck y Open Library); un único job `FULL`/`INCREMENTAL` en marcha por integración; un item importado que se borró no se recrea en la sincronización incremental.
 - **Depende de:** Content (`ItemImporter`), Configuration (`HobbyCatalog`: tipos y opciones del schema), Files (`ImageStore`), Entitlements (`content.propose`, `content.max_proposals_per_day`). No expone API a otros módulos.
 
+- **Fuentes configurables (0.18.1, [ADR-065](08-registro-decisiones.md#adr-065)):** conector `GENERIC_REST` para cualquier API REST con JSON creado desde administración; imágenes importadas como ficheros del sistema.
 ## Cambios de la deuda técnica (tras la Fase 15) <a id="deuda-tecnica"></a>
 
 Resumen por módulo de lo que se añadió al cerrar la deuda pendiente (detalle en la [bitácora](09-bitacora-fases.md) y en ADR-054 a ADR-057):
@@ -231,12 +238,12 @@ Resumen por módulo de lo que se añadió al cerrar la deuda pendiente (detalle 
 | Módulo | Responsabilidad |
 |--------|----------------|
 | `files` | Fase 4. Subida de imágenes (tipo detectado por contenido, máx. 5 MB, dimensiones), metadatos en `files` y redirección a URLs firmadas de S3. API: `FileCatalog` e `ImageStore` (Fase 7: guardar imágenes obtenidas por otros módulos, p.ej. portadas importadas); `ObjectStorage` es la interfaz de almacenamiento (en memoria en los tests) ([ADR-035](08-registro-decisiones.md#adr-035)). |
-| `audit` | `audit_logs` de acciones sensibles (login, fallos de login, cambios de contraseña, rol y estado, concesiones, export, baja). Escucha eventos con entrega fiable (Modulith). Desde Fase 2. |
+| `audit` | `audit_logs` de acciones sensibles (login, fallos de login, cambios de contraseña, rol y estado, concesiones, export, baja). Escucha eventos con entrega fiable (Modulith). Desde Fase 2. Administración lo consulta en `/admin/audit` y aporta señales de seguridad al resumen (`AdminMetrics`, ADR-072). |
 | `shared.mail` | `EmailSender` (SMTP: Mailpit en local, Resend en prod). Estaba en `notification` hasta la Fase 8 ([ADR-044](08-registro-decisiones.md#adr-044)). |
 | `system` | Endpoints técnicos de la plataforma (`/api/v1/system/info`, con la versión del `pom.xml`). Desde la Fase 17, novedades por versión (`releases`, [ADR-060](08-registro-decisiones.md#adr-060)). |
 | `moderation` | Fase 5. Reportes de usuarios sobre items, perfiles, listas, actividades y comentarios (Fase 8), posts (Fase 10), reseñas (Fase 12) y anuncios del mercado (Fase 15), cola para moderación y registro en `moderation_actions`; al resolver puede borrar actividades, comentarios, posts y reseñas y retirar anuncios. Depende de Content, Identity, Configuration, Collection, Social, Community, Engagement y Marketplace (solo sus APIs públicas). |
 | `billing` | Fase 14. Suscripción Premium con Stripe ([ADR-052](08-registro-decisiones.md#adr-052)): Checkout (prueba de 14 días, Stripe Tax), Customer Portal y webhooks firmados e idempotentes que cambian el plan con `EntitlementService.changePlan`; copia del estado en `billing_customers` / `billing_subscriptions`; eventos `PremiumStarted`, `PremiumTrialEnding`, `PremiumPaymentFailed` y `PremiumEnded` (avisos de Notification); listado de suscripciones para administración. Depende de Entitlements e Identity. Connect para el Marketplace v2 ([ADR-011](08-registro-decisiones.md#adr-011)). |
 | `shared` | Tipos comunes (ids, paginación, errores, i18n). Sin lógica de negocio. |
 | `ai` | Fase 18. Ayudas de IA solo para Premium ([ADR-061](08-registro-decisiones.md#adr-061)): API `AiAssistant` (JSON que cumple un schema), proveedor intercambiable por configuración (`ANTHROPIC` con el SDK oficial, `OPENAI_COMPATIBLE`), permiso `ai.assist`, límite diario, presupuesto mensual y registro de uso. La usan Content (autocompletar fichas) y News (resúmenes). Depende de Entitlements e Identity (RGPD). |
-| `shared.crypto` | `SecretCipher`: cifrado AES-256-GCM de secretos guardados en BD (credenciales de integraciones, clave de la IA). |
+| `shared.crypto` | `SecretCipher`: cifrado AES-256-GCM de secretos guardados en BD (credenciales de integraciones, incluidas las fuentes REST configuradas, y clave de la IA). |
 | `shared.mobile` | Fase 16. `/.well-known/assetlinks.json` para los App Links de Android (`MobileAppProperties`: paquete y huellas) ([ADR-058](08-registro-decisiones.md#adr-058)). |

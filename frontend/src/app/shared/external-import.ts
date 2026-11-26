@@ -1,6 +1,7 @@
-import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -8,7 +9,11 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../api/api';
-import { importExternalItem, listIntegrationProviders, searchExternalCatalog } from '../api/functions';
+import {
+  importExternalItem,
+  listIntegrationProviders,
+  searchExternalCatalog,
+} from '../api/functions';
 import { ExternalHitView } from '../api/models/external-hit-view';
 import { ProviderView } from '../api/models/provider-view';
 import { problemKey } from '../core/errors/problem';
@@ -20,19 +25,51 @@ import { problemKey } from '../core/errors/problem';
  */
 @Component({
   selector: 'hc-external-import',
-  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, TranslocoDirective],
+  imports: [
+    MatButtonModule,
+    MatChipsModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatProgressBarModule,
+    TranslocoDirective,
+  ],
   template: `
     <ng-container *transloco="let t">
-      @for (p of providers(); track p.code) {
+      @if (providers().length > 1) {
+        <section class="box pick" [attr.aria-label]="t('externalImport.pickSource')">
+          <h2>{{ t('externalImport.pickSource') }}</h2>
+          <p class="lead">{{ t('externalImport.pickSourceLead') }}</p>
+          <mat-chip-listbox
+            [value]="selected()"
+            (change)="selected.set($event.value)"
+            hideSingleSelectionIndicator
+          >
+            @for (p of providers(); track p.code) {
+              <mat-chip-option [value]="p.code">{{ p.name }}</mat-chip-option>
+            }
+          </mat-chip-listbox>
+        </section>
+      }
+      @for (p of shownProviders(); track p.code) {
         <section class="box" [attr.aria-labelledby]="'ext-' + p.code">
           <h2 [id]="'ext-' + p.code">{{ t('externalImport.title', { provider: p.name }) }}</h2>
           <p class="lead">{{ t('externalImport.lead', { provider: p.name }) }}</p>
           <form class="search" (submit)="$event.preventDefault(); search(p.code)">
             <mat-form-field subscriptSizing="dynamic">
               <mat-label>{{ t('externalImport.query') }}</mat-label>
-              <input matInput [value]="queryOf(p.code)" (input)="setQuery(p.code, $any($event.target).value)" maxlength="100" />
+              <input
+                matInput
+                [value]="queryOf(p.code)"
+                (input)="setQuery(p.code, $any($event.target).value)"
+                maxlength="100"
+              />
             </mat-form-field>
-            <button mat-stroked-button type="submit" [disabled]="!queryOf(p.code).trim() || busy() === p.code">
+            <button
+              mat-stroked-button
+              type="submit"
+              [disabled]="!queryOf(p.code).trim() || busy() === p.code"
+            >
               <mat-icon>travel_explore</mat-icon>{{ t('externalImport.search') }}
             </button>
           </form>
@@ -52,13 +89,26 @@ import { problemKey } from '../core/errors/problem';
                 }
                 <div class="info">
                   <strong>{{ h.title }}</strong>
-                  <small>{{ h.year ?? '' }}{{ h.year && h.platforms.length ? ' · ' : '' }}{{ h.platforms.join(', ') }}</small>
+                  <small
+                    >{{ h.year ?? '' }}{{ h.year && h.platforms.length ? ' · ' : ''
+                    }}{{ h.platforms.join(', ') }}</small
+                  >
                 </div>
                 @if (h.itemId) {
-                  <button mat-button (click)="open(h.itemId)">{{ t('externalImport.view') }}</button>
+                  <button mat-button (click)="open(h.itemId)">
+                    {{ t('externalImport.view') }}
+                  </button>
                 } @else {
-                  <button mat-flat-button (click)="importHit(p.code, h)" [disabled]="importing() !== null">
-                    {{ importing() === h.externalId ? t('externalImport.importing') : t('externalImport.import') }}
+                  <button
+                    mat-flat-button
+                    (click)="importHit(p.code, h)"
+                    [disabled]="importing() !== null"
+                  >
+                    {{
+                      importing() === h.externalId
+                        ? t('externalImport.importing')
+                        : t('externalImport.import')
+                    }}
                   </button>
                 }
               </li>
@@ -142,6 +192,14 @@ export class ExternalImport {
   readonly provider = input<string | null>(null);
 
   protected readonly providers = signal<ProviderView[]>([]);
+  /** Con varias fuentes en el hobby (p. ej. TCG), solo se muestra la elegida. */
+  protected readonly selected = signal<string | null>(null);
+  protected readonly shownProviders = computed(() => {
+    const list = this.providers();
+    if (list.length <= 1) return list;
+    const code = this.selected();
+    return code ? list.filter((p) => p.code === code) : [];
+  });
   /** Por código de proveedor. */
   private readonly queries = signal<Record<string, string>>({});
   private readonly hits = signal<Record<string, ExternalHitView[]>>({});
@@ -200,9 +258,13 @@ export class ExternalImport {
     this.api
       .invoke(importExternalItem, { code, externalId: hit.externalId })
       .then((r) => {
-        this.snack.open(this.i18n.translate('externalImport.imported', { title: hit.title }), undefined, {
-          duration: 3000,
-        });
+        this.snack.open(
+          this.i18n.translate('externalImport.imported', { title: hit.title }),
+          undefined,
+          {
+            duration: 3000,
+          },
+        );
         this.open(r.itemId, r.hobby);
       })
       .catch((e) => this.error(e))

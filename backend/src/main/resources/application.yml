@@ -138,6 +138,8 @@ hobbycenter:
     create-bucket: true
   integration:
     encryption-key: ${INTEGRATION_ENCRYPTION_KEY:bG9jYWwtZGV2LWtleS1jaGFuZ2UtbWUtMDEyMzQ1Njc=}
+    # En local, las APIs configuradas desde administración pueden ser http o localhost (nunca en producción)
+    allow-private-addresses: true
   news:
     # En local se permiten fuentes en localhost (feeds de prueba); nunca en producción
     allow-private-addresses: true

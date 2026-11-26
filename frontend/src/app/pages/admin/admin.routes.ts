@@ -9,6 +9,11 @@ export const ADMIN_ROUTES: Routes = [
     children: [
       { path: '', loadComponent: () => import('./admin-home').then((m) => m.AdminHome) },
       {
+        path: 'audit',
+        canActivate: [permissionGuard('audit.read')],
+        loadComponent: () => import('./admin-audit').then((m) => m.AdminAudit),
+      },
+      {
         path: 'users',
         canActivate: [permissionGuard('admin.user.read')],
         loadComponent: () => import('./admin-users').then((m) => m.AdminUsers),
@@ -64,6 +69,11 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('./admin-news-sources').then((m) => m.AdminNewsSources),
       },
       {
+        path: 'disputes',
+        canActivate: [permissionGuard('marketplace.dispute.resolve')],
+        loadComponent: () => import('./admin-disputes').then((m) => m.AdminDisputes),
+      },
+      {
         path: 'ai',
         canActivate: [permissionGuard('ai.manage')],
         loadComponent: () => import('./admin-ai').then((m) => m.AdminAi),
@@ -86,7 +96,8 @@ export const ADMIN_ROUTES: Routes = [
       {
         path: 'notifications',
         canActivate: [permissionGuard('config.read')],
-        loadComponent: () => import('./config/admin-notifications').then((m) => m.AdminNotifications),
+        loadComponent: () =>
+          import('./config/admin-notifications').then((m) => m.AdminNotifications),
       },
       {
         path: 'settings',

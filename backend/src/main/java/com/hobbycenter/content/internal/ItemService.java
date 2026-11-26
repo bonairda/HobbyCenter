@@ -189,6 +189,27 @@ class ItemService {
 		return out;
 	}
 
+	/** Items publicados por código de tipo en un hobby activo; los tipos sin items no aparecen. */
+	@Transactional(readOnly = true)
+	Map<String, Long> countByType(String hobby) {
+		catalog.activeHobby(hobby).orElseThrow(() -> ApiException.notFound("Hobby"));
+		Map<String, Long> out = new java.util.TreeMap<>();
+		List<ContentTypeSummary> types = catalog.publicContentTypes().stream().filter(t -> t.hobbySlug().equals(hobby)).toList();
+		if (types.isEmpty()) {
+			return out;
+		}
+		Map<UUID, String> codes = types.stream().collect(java.util.stream.Collectors.toMap(ContentTypeSummary::id, ContentTypeSummary::code));
+		jdbc.sql("""
+				SELECT content_type_id, count(*) FROM items
+				WHERE deleted_at IS NULL AND status = 'PUBLISHED' AND content_type_id IN (:types)
+				GROUP BY content_type_id
+				""")
+			.param("types", codes.keySet())
+			.query((rs, n) -> out.put(codes.get(rs.getObject(1, UUID.class)), rs.getLong(2)))
+			.list();
+		return out;
+	}
+
 	@Transactional(readOnly = true)
 	List<ItemSuggestionView> autocomplete(String q, String hobby, int limit) {
 		UUID hobbyId = has(hobby)

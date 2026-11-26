@@ -109,6 +109,20 @@ public class AccountService {
 		return current;
 	}
 
+	/** Guarda preferencias de la interfaz (ya validadas): apariencia e inicio. */
+	@Transactional
+	public UserSettings updatePreferences(UUID userId, Map<String, Object> appearance, Map<String, Object> home) {
+		activeUser(userId);
+		UserSettings current = settings.findById(userId).orElseThrow();
+		if (appearance != null) {
+			current.setPreference("appearance", appearance);
+		}
+		if (home != null) {
+			current.setPreference("home", home);
+		}
+		return current;
+	}
+
 	/** Cambia la contraseña y cierra todas las sesiones; devuelve una sesión nueva. */
 	@Transactional
 	public String changePassword(UUID userId, String currentPassword, String newPassword, ClientInfo client) {

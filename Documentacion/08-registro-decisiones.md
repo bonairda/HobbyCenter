@@ -443,7 +443,7 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 ### ADR-060 · Versión de la plataforma y novedades por versión <a id="adr-060"></a>
 **Contexto:** se quiere una página con los últimos cambios, que permita elegir la versión y muestre siempre la última por defecto.
 **Decisión:**
-- **Versión semántica por fase**: la Fase N es la `0.N.0` (la versión del `pom.xml`, que expone `/api/v1/system/info`); las correcciones entre fases son `0.N.x`. La `1.0.0` será la release pública (Fase 19).
+- **Versión semántica por fase**: la Fase N es la `0.N.0` (la versión del `pom.xml`, que expone `/api/v1/system/info`); las correcciones entre fases son `0.N.x`. La `1.0.0` será la release pública (Fase 20).
 - **Novedades** en la tabla `releases` (módulo System): versión, fecha, título y cambios por tipo (`NEW`, `IMPROVED`, `FIXED`, `SECURITY`) en español e inglés; un borrador no se ve hasta publicarlo. La **última** es la publicada con la versión más alta (orden semántico, no alfabético).
 - Página pública `/changelog` («Novedades» en el menú principal): sin `?v=` muestra la última; un selector permite ver cualquier otra y la deja en la URL. Se editan en `/admin/releases` (permiso `system.release.manage`).
 - Cada fase añade su versión en la migración de la fase y sube la versión del `pom.xml` (regla en la guía de desarrollo y en CLAUDE.md). V38 siembra el historial de 0.1.0 a 0.17.0 (más 0.15.1, la deuda técnica).
@@ -474,6 +474,93 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - **«Te puede interesar»** (`GET /me/recommendations`, portada de cada hobby): items de los usuarios cuyas colecciones del hobby más coinciden con la tuya que tú no tienes; un item solo se propone si lo tienen al menos dos de esos usuarios (no se puede deducir la colección de nadie); sin coincidencias, los más coleccionados. Permiso del plan `recommendations`, activo en FREE y PREMIUM (se puede limitar a Premium en `/admin/billing` sin código).
 - **Duplicados**: al escribir el título de una propuesta se muestran los items parecidos (autocompletado existente); en la revisión de propuestas, cada una muestra sus posibles duplicados (`GET /admin/items/{id}/similar`, trigramas ≥ 0,4 en el mismo tipo) con «Fusionar aquí».
 **Consecuencias:** las recomendaciones mejoran con más usuarios; con pocos, se parecen a «lo más popular».
+
+### ADR-065 · Fuentes externas configurables sin código y elección de fuente <a id="adr-065"></a>
+**Contexto:** se quiere añadir fuentes nuevas (p. ej. una API de cartas de One Piece) desde la app, y en los hobbies con varias fuentes (TCG) no tiene sentido ver todas a la vez.
+**Decisión:**
+- Conector **`GENERIC_REST`**: una integración nueva se crea en `/admin/integrations` («Añadir una fuente desde una API») con su configuración en `mapping.rest`: URL base, ruta de búsqueda con `{query}`, ruta de detalle con `{id}`, dónde están la lista de resultados y el item en el JSON, y en qué campo va cada dato (rutas con puntos: `data.0.name`, `images.large`), atributos incluidos; clave opcional (cifrada) en una cabecera configurable. Se crea inactiva; se prueba y se activa como las demás. Las fuentes propias se pueden borrar (los items importados se quedan); las del código no.
+- `integrations.connector` indica qué conector atiende cada integración (las existentes, el de su código).
+- **Seguridad**: solo `https` y hosts públicos (no direcciones internas ni de la máquina), salvo en local y en los tests (`hobbycenter.integration.allow-private-addresses`).
+- **Elegir fuente**: si un hobby tiene varias fuentes activas, la búsqueda externa pide primero elegir una y solo muestra esa.
+- **Imágenes de importación**: se guardan como ficheros del sistema (no cuentan en la cuota ni en el límite de 60 subidas por hora de quien importa, ADR-056), y una reimportación recupera la portada que faltara. Pokémon TCG admite también su CDN nuevo (`images.scrydex.com`).
+**Consecuencias:** los valores de atributos que no encajen en el schema se descartan al importar (como con el resto de conectores).
+
+### ADR-066 · Menú propio de cada hobby, menús plegables y filtros orgánicos <a id="adr-066"></a>
+**Decisión:**
+- **Menú por hobby** (`hobby_menu_overrides`): en la ficha del hobby (`/admin/hobbies/:id`, pestaña «Menú») cada entrada se puede ocultar, renombrar y reordenar solo en ese hobby; las entradas comunes siguen siendo la plantilla de los hobbies nuevos. Navigation aplica estos ajustes al componer el menú.
+- El **anime** se sigue pero no se colecciona ni se vende (`ANIME.is_collectible = false`); el manga sí.
+- **Menús plegables**: secciones «Principal» y «Hobbies», cada hobby (se despliega solo al entrar en él) y la barra entera en escritorio; se recuerda en el navegador.
+- **Filtros orgánicos**: el catálogo solo ofrece las opciones con items en la búsqueda actual (y las ya elegidas) y oculta los tipos sin items (`GET /items/type-counts`); la colección solo ofrece los estados de seguimiento que tienes.
+
+### ADR-067 · Apariencia personal e inicio con dashboards fijos o rotando <a id="adr-067"></a>
+**Decisión:**
+- **Apariencia** (`user_settings.preferences.appearance`, `PUT /me/preferences`): color principal (9 paletas de Material 3), esquinas (suaves, redondeadas por defecto, muy redondeadas) y densidad (cómoda o compacta). Se aplica con clases en `<html>` que redefinen las variables `--mat-sys-*`; se recuerda también en el navegador para no parpadear al cargar.
+- **Inicio** (`preferences.home`): pestañas con los dashboards del usuario; «Fijar» deja uno siempre (`PINNED`) y «Ir cambiando cada N s» los rota solos (`ROTATE`, 10 s-1 h), con pausa mientras el ratón está encima o la pestaña no se ve. Se quita del inicio el estado técnico de la API.
+- Acabado general más redondeado y suave (esquinas mayores, fondo con degradado leve, tarjetas que se elevan al pasar el ratón, widgets con borde fino y un punto de color).
+
+### ADR-068 · Disputas que se cierran y suscripción editable por administración <a id="adr-068"></a>
+**Decisión:**
+- **Disputas**: el comprador puede cerrarla confirmando la recepción (`COMPLETED`) y el vendedor aceptando la devolución (`CANCELLED`). Si no se ponen de acuerdo, moderación (`marketplace.dispute.resolve`: MODERATOR, ADMIN y SUPER_ADMIN) las ve en `/admin/disputes` con la conversación y las resuelve a favor de una parte, con nota; se avisa a las dos. Queda registrado cómo y quién la cerró (`resolution`, `resolved_by`).
+- **Suscripción a mano**: en el diálogo de usuario, administración da Premium hasta una fecha, la alarga (+30 días, +1 año o fecha) o la quita (`PUT /admin/users/{id}/subscription`, permiso `admin.entitlement.grant`). Es una suscripción `MANUAL` que termina sola en su fecha (tarea cada 10 minutos con `ClusterLock`). A quien paga con Stripe, su siguiente webhook puede volver a cambiar el plan.
+
+### ADR-069 · Qué se puede vender y filtros orgánicos del mercado <a id="adr-069"></a>
+**Decisión:**
+- **Interruptor por tipo de contenido** `content_types.is_sellable` («Se puede vender» en la ficha del hobby, junto a «Coleccionable» y «Con seguimiento»): solo se anuncian items de tipos vendibles (422 `not-sellable`); un tipo que no se colecciona tampoco se vende. La ficha del item solo ofrece «Vender el tuyo» en esos tipos. V41 deja sin vender lo que no se colecciona (el anime).
+- Cada anuncio guarda su tipo de contenido (`marketplace_listings.content_type_id`, copia del item) para filtrar y contar por tipo (`?contentType=`).
+- **Filtros orgánicos del mercado** (`GET /marketplace/listings/facets`, mismos parámetros que la búsqueda): anuncios por hobby, categoría (tipo de contenido), estado, modalidad (venta/intercambio) y entrega; cada dimensión se cuenta sin su propio filtro. La página muestra chips de hobby y de categoría solo con las opciones que tienen anuncios y sus números, y los desplegables solo ofrecen las opciones con anuncios.
+
+### ADR-070 · Sistema visual: campos, tipografía, tarjetas y estados <a id="adr-070"></a>
+**Decisión:**
+- **Campos**: todos los `mat-form-field` son contorneados por defecto (`MAT_FORM_FIELD_DEFAULT_OPTIONS`), de 48 px de alto, con fondo suave y el radio de la apariencia elegida (`--hc-field-radius`); los buscadores (`class="hc-search"`) son píldoras. Así encajan con botones y conmutadores redondeados.
+- **Tipografía**: títulos con Plus Jakarta Sans (`brand-family` del tema) y texto con Roboto. Transiciones suaves entre páginas con View Transitions.
+- **Color del hobby**: dentro de `/h/:hobby…` la página lleva una banda difuminada y los títulos con el color del hobby. Para texto el color se ajusta al tema (`--hc-hobby-text`: mezclado con negro en claro y con blanco en oscuro) para mantener un contraste de al menos 4,5:1 con cualquier color de hobby (el amarillo de LEGO o el índigo de Videojuegos no lo cumplían tal cual).
+- **Tarjetas de item** (`hc-item-card`): portada 3:4 uniforme, nota media (`ItemCardView.ratingAvg/ratingCount`) y marca «En tu colección» / «En tu wishlist» (`GET /me/items/ids`, servicio `MyItems`); `layout="list"` para la vista de lista.
+- **Estados** (`shared/states.ts`): esqueletos de carga (`hc-skeleton-grid`), estados vacíos con icono y acción (`hc-empty-state`) y conmutador cuadrícula/lista que se recuerda (`hc-view-toggle`).
+- **Ficha de item** con la portada difuminada de fondo; **perfil público** con portada (imagen del usuario o degradado), avatar grande y cifras en pastillas (`PublicProfileView.avatarUrl/bannerUrl`).
+- **Toda la app**: búsqueda, explorar, listas, propuestas, notificaciones, tablero de seguimiento y listados de administración usan esqueletos y estados vacíos; los anuncios del mercado y las recomendaciones llevan la misma marca de colección/wishlist (clase global `.hc-mark`).
+**Consecuencias:** las pantallas nuevas usan estos componentes en lugar de barras de progreso y avisos sueltos (la barra queda solo para acciones en curso: enviar un formulario, escanear).
+
+### ADR-071 · Navegación: scroll, título de la pestaña, sin conexión y atajo de búsqueda <a id="adr-071"></a>
+**Contexto:** el contenido se desplaza dentro del panel del menú lateral (`mat-sidenav-content`), no en la ventana, así que el router no gestionaba el scroll: una página nueva se abría a la altura de la anterior y al volver atrás se perdía la posición. Además todas las pestañas se llamaban «HobbyCenter».
+**Decisión:**
+- `layout/shell/page-chrome.ts` (`PageChrome`): cada página nueva empieza arriba; al volver o avanzar en el historial se recupera la posición guardada para esa entrada, manteniéndola un momento mientras llegan los datos (salvo que la persona se mueva antes). Cambiar solo la query (filtros) no mueve la página. Si la página redirige al cargar (el catálogo escribe sus filtros en la URL), la posición sigue pendiente hasta que termina la navegación que la sustituyó.
+- El título de la pestaña es el `<h1>` de la página más «· HobbyCenter», observado con un `MutationObserver`: sirve para todas las rutas sin declararlo en cada una y sigue a los datos que llegan tarde y al cambio de idioma.
+- Aviso fijo «Sin conexión» con los eventos `online`/`offline` (PWA y app móvil).
+- `/` o Ctrl/Cmd+K enfocan el buscador global (salvo escribiendo en un campo); el placeholder lo indica.
+**Consecuencias:** las páginas deben tener un único `<h1>` con su nombre (ya es la norma con `.page-title`).
+
+### ADR-072 · Resumen del panel de administración y consulta de la auditoría <a id="adr-072"></a>
+**Contexto:** la portada de administración era una rejilla de enlaces que no decía qué había pendiente, y `audit_logs` se escribía desde la Fase 2 sin que nadie pudiera consultarlo.
+**Decisión:**
+- **Contrato `shared.admin.AdminMetrics`**: cada módulo aporta sus cifras con sus propias tablas (como `FileReferences`, ADR-056); `system` las junta en `GET /admin/overview` y deja solo las que quien mira puede atender (`permission` de cada cifra). Así ningún módulo lee tablas de otro. Grupos: *Por atender* (propuestas, reportes, disputas), *Seguridad* (accesos fallidos en 24 h, refresh tokens reutilizados en 7 días, cuentas suspendidas) y *Actividad* (usuarios activos, altas en 7 días, suscripciones de pago, items publicados, anuncios activos).
+- La portada (`/admin`) muestra esos grupos con cada cifra enlazada a su pantalla (las de seguridad, a la auditoría ya filtrada), las que no son cero de *Por atender* y *Seguridad* destacadas, y «Todo al día» cuando no hay nada; debajo, las secciones de siempre.
+- **Auditoría** (`/admin/audit`, permiso nuevo `audit.read`, solo ADMIN y SUPER_ADMIN): lista paginada con filtros en la URL por acción (exacta o prefijo `auth.`), persona (@usuario o id), objeto (id) y fechas; cada fila se despliega con navegador, ids y detalles. La ficha de un usuario enlaza a «Ver su actividad». Solo lectura: la tabla sigue siendo de solo inserción.
+- **Vista de la auditoría**:
+  - `GET /admin/audit/stats` devuelve, con los mismos filtros, las entradas por día y familia (`auth`, `user`, `admin`, `item`; sin fechas, los últimos 30 días) y lo más repetido: acciones, personas e IPs.
+  - La página muestra una gráfica de barras apiladas por día (un clic filtra ese día) y tarjetas «más repetidas» que filtran con un clic.
+  - Atajos de búsqueda (accesos fallidos, sesiones reutilizadas, accesos, cuentas, administración, catálogo) y periodos (hoy, 7 y 30 días).
+  - Los filtros activos son chips que se quitan uno a uno; hay filtro por IP.
+  - Línea de tiempo agrupada por días, con nombres legibles de cada acción, icono y color por familia (en rojo las que conviene revisar); persona, objeto e IP filtran al pulsarlos.
+  - Exportación a CSV de lo cargado.
+**Consecuencias:** un módulo nuevo con trabajo pendiente para administración implementa `AdminMetrics` en lugar de tocar la portada.
+
+### ADR-073 · Encontrar personas, acciones rápidas y deshacer <a id="adr-073"></a>
+**Contexto:** solo se llegaba a otra persona por un enlace: la única búsqueda de usuarios era la de administración y no había sugerencias.
+**Decisión:**
+- `GET /people?q=` (con sesión, 60 por minuto con `RateLimiter`): cuentas activas cuyo usuario empieza por el texto o cuyo nombre lo contiene (comodines escapados). No salen los perfiles **privados**, uno mismo ni nadie con un bloqueo en cualquier sentido; los de visibilidad «amigos» sí, para que puedan encontrarlos.
+- `GET /me/people/suggestions`: amigos de tus amigos, ordenados por amigos en común, y después cuentas con más seguidores; sin quien ya es amigo, ya se sigue, tiene una solicitud pendiente, es privado o está bloqueado.
+- Cada persona viene con la relación (`following`, `friend`, `requested`, `mutualFriends`) para ofrecer «Añadir amigo» y «Seguir» sin otra consulta. En `/friends`: buscador, «Personas que quizá conozcas», «Seguir también» en seguidores, recuentos en todas las pestañas y estados vacíos compactos (`hc-empty-state compact`).
+- **Deshacer**: quitar un item de la colección o la wishlist borra su estado, notas y nota; el aviso ofrece «Deshacer» durante 8 s y lo restaura tal cual estaba.
+**Consecuencias:** índices de búsqueda en `users.username` y `profiles.display_name` (V45).
+
+### ADR-074 · Menú lateral con tus hobbies <a id="adr-074"></a>
+**Contexto:** el menú lateral listaba todos los hobbies activos aunque cada persona solo use unos pocos. Seguir un hobby ya existía (`user_hobbies`, onboarding y portada del hobby) pero no se usaba para nada visible.
+**Decisión:**
+- Con sesión y al menos un hobby seguido, la sección «Hobbies» del menú muestra solo esos, en el orden del usuario, más el hobby que se está visitando. Al final, «Ver todos los hobbies (N más)» despliega el resto y se recuerda en el navegador. Sin sesión o sin hobbies seguidos, se ven todos, como antes.
+- En Explorar cada hobby lleva una estrella para seguirlo o dejar de seguirlo al momento.
+- El estado se comparte con el servicio `FollowedHobbies` (frontend): la portada del hobby, Explorar, el onboarding y el menú se actualizan a la vez. Sin cambios de API.
+
+**Consecuencias:** los hobbies no seguidos siguen accesibles (Explorar, «Ver todos», enlaces); solo se acorta el menú.
 
 ---
 

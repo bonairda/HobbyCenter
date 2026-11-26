@@ -43,9 +43,11 @@ public interface HobbyCatalog {
 	/**
 	 * @param schemaVersion versión del schema publicado actual; null si aún no tiene
 	 * @param hobbyActive el hobby está ACTIVE
+	 * @param sellable se puede anunciar en el mercado
 	 */
 	record ContentTypeSummary(UUID id, UUID hobbyId, String hobbySlug, boolean hobbyActive, String code,
-			Map<String, String> name, String icon, boolean collectible, boolean trackable, Integer schemaVersion) {
+			Map<String, String> name, String icon, boolean collectible, boolean trackable, Integer schemaVersion,
+			boolean sellable) {
 
 		public boolean isPublic() {
 			return hobbyActive && schemaVersion != null;

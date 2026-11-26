@@ -7,7 +7,12 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTabsModule } from '@angular/material/tabs';
-import { getUserCollection, getUserWishlist, listUserDashboards, listUserLists } from '../../api/functions';
+import {
+  getUserCollection,
+  getUserWishlist,
+  listUserDashboards,
+  listUserLists,
+} from '../../api/functions';
 import { DashboardSummaryView } from '../../api/models/dashboard-summary-view';
 import { ListSummaryView } from '../../api/models/list-summary-view';
 import { PublicUserItemView } from '../../api/models/public-user-item-view';
@@ -34,12 +39,15 @@ import { Dialogs } from '../../shared/dialogs';
 import { ReportDialog } from '../../shared/report-button';
 import { MatDialog } from '@angular/material/dialog';
 
-type SocialAction = 'follow' | 'unfollow' | 'request' | 'cancel' | 'accept' | 'unfriend' | 'block' | 'unblock';
+type SocialAction =
+  'follow' | 'unfollow' | 'request' | 'cancel' | 'accept' | 'unfriend' | 'block' | 'unblock';
 
 /** Perfil público /u/:username (respeta la visibilidad del perfil). */
+import { EmptyState } from '../../shared/states';
 @Component({
   selector: 'hc-public-profile',
   imports: [
+    EmptyState,
     DatePipe,
     RouterLink,
     MatButtonModule,
@@ -57,14 +65,29 @@ type SocialAction = 'follow' | 'unfollow' | 'request' | 'cancel' | 'accept' | 'u
         <h1>{{ t('notFound.title') }}</h1>
       } @else if (profile(); as p) {
         <mat-card appearance="outlined" class="card">
+          <div
+            class="banner"
+            [style.background-image]="p.bannerUrl ? 'url(' + p.bannerUrl + ')' : null"
+          ></div>
           <mat-card-content>
             <div class="head">
-              <div class="avatar" aria-hidden="true">{{ (p.displayName || p.username).charAt(0).toUpperCase() }}</div>
+              @if (p.avatarUrl) {
+                <img class="avatar" [src]="p.avatarUrl" alt="" />
+              } @else {
+                <div class="avatar" aria-hidden="true">
+                  {{ (p.displayName || p.username).charAt(0).toUpperCase() }}
+                </div>
+              }
               <div>
                 <h1>
                   {{ p.displayName || p.username }}
                   @if (p.supporter) {
-                    <a class="supporter" routerLink="/premium" [attr.aria-label]="t('profile.supporter')" [title]="t('profile.supporter')">
+                    <a
+                      class="supporter"
+                      routerLink="/premium"
+                      [attr.aria-label]="t('profile.supporter')"
+                      [title]="t('profile.supporter')"
+                    >
                       <mat-icon inline>workspace_premium</mat-icon>
                     </a>
                   }
@@ -74,49 +97,72 @@ type SocialAction = 'follow' | 'unfollow' | 'request' | 'cancel' | 'accept' | 'u
             </div>
             @if (p.followers !== undefined && p.followers !== null) {
               <p class="counts">
-                <span>{{ t('profile.followers', { count: p.followers }) }}</span>
-                <span>{{ t('profile.following', { count: p.following }) }}</span>
-                <span>{{ t('profile.friends', { count: p.friends }) }}</span>
+                <span class="stat">{{ t('profile.followers', { count: p.followers }) }}</span>
+                <span class="stat">{{ t('profile.following', { count: p.following }) }}</span>
+                <span class="stat">{{ t('profile.friends', { count: p.friends }) }}</span>
               </p>
             }
             @if (auth.isAuthenticated() && !p.relation.self) {
               @let r = p.relation;
               <div class="social">
                 @if (r.blocking) {
-                  <button mat-stroked-button (click)="act('unblock')"><mat-icon>block</mat-icon>{{ t('friends.unblock') }}</button>
+                  <button mat-stroked-button (click)="act('unblock')">
+                    <mat-icon>block</mat-icon>{{ t('friends.unblock') }}
+                  </button>
                 } @else if (!r.blockedBy) {
                   @if (r.following) {
-                    <button mat-stroked-button (click)="act('unfollow')"><mat-icon>check</mat-icon>{{ t('profile.followingAction') }}</button>
+                    <button mat-stroked-button (click)="act('unfollow')">
+                      <mat-icon>check</mat-icon>{{ t('profile.followingAction') }}
+                    </button>
                   } @else {
                     <button mat-flat-button (click)="act('follow')">
-                      <mat-icon>person_add</mat-icon>{{ t(r.followedBy ? 'profile.followBack' : 'profile.follow') }}
+                      <mat-icon>person_add</mat-icon
+                      >{{ t(r.followedBy ? 'profile.followBack' : 'profile.follow') }}
                     </button>
                   }
                   @switch (r.friendship) {
                     @case ('FRIENDS') {
-                      <button mat-stroked-button [matMenuTriggerFor]="friendMenu"><mat-icon>group</mat-icon>{{ t('profile.friendsAction') }}</button>
+                      <button mat-stroked-button [matMenuTriggerFor]="friendMenu">
+                        <mat-icon>group</mat-icon>{{ t('profile.friendsAction') }}
+                      </button>
                       <mat-menu #friendMenu="matMenu">
-                        <button mat-menu-item (click)="act('unfriend')">{{ t('friends.remove') }}</button>
+                        <button mat-menu-item (click)="act('unfriend')">
+                          {{ t('friends.remove') }}
+                        </button>
                       </mat-menu>
                     }
                     @case ('OUTGOING') {
-                      <button mat-stroked-button (click)="act('cancel')"><mat-icon>schedule</mat-icon>{{ t('profile.requestSent') }}</button>
+                      <button mat-stroked-button (click)="act('cancel')">
+                        <mat-icon>schedule</mat-icon>{{ t('profile.requestSent') }}
+                      </button>
                     }
                     @case ('INCOMING') {
-                      <button mat-flat-button (click)="act('accept')"><mat-icon>group_add</mat-icon>{{ t('profile.acceptRequest') }}</button>
+                      <button mat-flat-button (click)="act('accept')">
+                        <mat-icon>group_add</mat-icon>{{ t('profile.acceptRequest') }}
+                      </button>
                     }
                     @default {
-                      <button mat-stroked-button (click)="act('request')"><mat-icon>group_add</mat-icon>{{ t('profile.addFriend') }}</button>
+                      <button mat-stroked-button (click)="act('request')">
+                        <mat-icon>group_add</mat-icon>{{ t('profile.addFriend') }}
+                      </button>
                     }
                   }
                 }
                 @if (!r.blocking) {
-                  <button mat-icon-button [matMenuTriggerFor]="moreMenu" [attr.aria-label]="t('activity.more')">
+                  <button
+                    mat-icon-button
+                    [matMenuTriggerFor]="moreMenu"
+                    [attr.aria-label]="t('activity.more')"
+                  >
                     <mat-icon>more_vert</mat-icon>
                   </button>
                   <mat-menu #moreMenu="matMenu">
-                    <button mat-menu-item (click)="act('block')"><mat-icon>block</mat-icon>{{ t('profile.block') }}</button>
-                    <button mat-menu-item (click)="reportUser(p.id)"><mat-icon>flag</mat-icon>{{ t('report.action') }}</button>
+                    <button mat-menu-item (click)="act('block')">
+                      <mat-icon>block</mat-icon>{{ t('profile.block') }}
+                    </button>
+                    <button mat-menu-item (click)="reportUser(p.id)">
+                      <mat-icon>flag</mat-icon>{{ t('report.action') }}
+                    </button>
                   </mat-menu>
                 }
               </div>
@@ -134,7 +180,11 @@ type SocialAction = 'follow' | 'unfollow' | 'request' | 'cancel' | 'accept' | 'u
                 @if (p.memberSince) {
                   <span>
                     <mat-icon inline>calendar_month</mat-icon>
-                    {{ t('profile.memberSince', { date: (p.memberSince | date: 'longDate' : undefined : language.current()) }) }}
+                    {{
+                      t('profile.memberSince', {
+                        date: (p.memberSince | date: 'longDate' : undefined : language.current()),
+                      })
+                    }}
                   </span>
                 }
               </p>
@@ -151,16 +201,26 @@ type SocialAction = 'follow' | 'unfollow' | 'request' | 'cancel' | 'accept' | 'u
         </mat-card>
 
         @if (!p.restricted) {
-          <mat-tab-group class="tabs" animationDuration="0ms" (selectedIndexChange)="loadTab($event)">
+          <mat-tab-group
+            class="tabs"
+            animationDuration="0ms"
+            (selectedIndexChange)="loadTab($event)"
+          >
             @for (tab of tabs; track tab) {
               <mat-tab [label]="t('profile.tabs.' + tab)">
                 @if (privateTabs().includes(tab)) {
-                  <p class="notice info"><mat-icon>lock</mat-icon> {{ t('profile.privateSection') }}</p>
+                  <p class="notice info">
+                    <mat-icon>lock</mat-icon> {{ t('profile.privateSection') }}
+                  </p>
                 } @else if (tab === 'activity') {
                   <div class="activity"><hc-activity-list [username]="p.username" /></div>
                 } @else if (tab === 'dashboards') {
                   @if (dashboards().length === 0) {
-                    <p class="empty">{{ t('profile.emptyDashboards') }}</p>
+                    <hc-empty-state
+                      compact
+                      icon="dashboard"
+                      [title]="t('profile.emptyDashboards')"
+                    />
                   }
                   <ul class="lists">
                     @for (d of dashboards(); track d.id) {
@@ -172,7 +232,11 @@ type SocialAction = 'follow' | 'unfollow' | 'request' | 'cancel' | 'accept' | 'u
                   </ul>
                 } @else if (tab === 'lists') {
                   @if (lists().length === 0) {
-                    <p class="empty">{{ t('profile.emptyLists') }}</p>
+                    <hc-empty-state
+                      compact
+                      icon="format_list_bulleted"
+                      [title]="t('profile.emptyLists')"
+                    />
                   }
                   <ul class="lists">
                     @for (l of lists(); track l.id) {
@@ -185,7 +249,7 @@ type SocialAction = 'follow' | 'unfollow' | 'request' | 'cancel' | 'accept' | 'u
                 } @else {
                   @let shelf = tab === 'collection' ? collection() : wishlist();
                   @if (shelf.length === 0) {
-                    <p class="empty">{{ t('profile.emptyShelf') }}</p>
+                    <hc-empty-state compact icon="inventory_2" [title]="t('profile.emptyShelf')" />
                   }
                   <div class="grid">
                     @for (u of shelf; track u.item.id) {
@@ -219,14 +283,33 @@ type SocialAction = 'follow' | 'unfollow' | 'request' | 'cancel' | 'accept' | 'u
     .card {
       max-width: 640px;
     }
+    .card {
+      overflow: hidden;
+    }
+    /* Portada: la imagen del usuario o un degradado con su color */
+    .banner {
+      height: 160px;
+      background:
+        center / cover no-repeat,
+        linear-gradient(
+          135deg,
+          var(--mat-sys-primary-container),
+          var(--mat-sys-tertiary-container)
+        );
+    }
     .head {
       display: flex;
       gap: 16px;
-      align-items: center;
+      align-items: flex-end;
+      margin-top: -48px;
     }
     .avatar {
-      width: 64px;
-      height: 64px;
+      width: 96px;
+      height: 96px;
+      object-fit: cover;
+      border: 4px solid var(--mat-sys-surface);
+      box-shadow: var(--mat-sys-level2);
+      flex: none;
       border-radius: 50%;
       display: grid;
       place-items: center;
@@ -237,6 +320,17 @@ type SocialAction = 'follow' | 'unfollow' | 'request' | 'cancel' | 'accept' | 'u
     h1 {
       font: var(--mat-sys-headline-small);
       margin: 0;
+    }
+    .counts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .stat {
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--mat-sys-surface-container-high);
+      font: var(--mat-sys-label-large);
     }
     .handle {
       color: var(--mat-sys-on-surface-variant);
@@ -277,9 +371,6 @@ type SocialAction = 'follow' | 'unfollow' | 'request' | 'cancel' | 'accept' | 'u
       margin-top: 4px;
     }
     .counts {
-      display: flex;
-      gap: 16px;
-      flex-wrap: wrap;
       margin: 12px 0 0;
     }
     .social {
@@ -345,8 +436,20 @@ export class PublicProfile {
     if (!p) return;
     const username = p.username;
     const name = p.displayName || p.username;
-    if (action === 'block' && !(await this.dialogs.confirm(this.i18n.translate('profile.blockConfirm', { name }), { danger: true }))) return;
-    if (action === 'unfriend' && !(await this.dialogs.confirm(this.i18n.translate('friends.removeConfirm', { name }), { danger: true }))) return;
+    if (
+      action === 'block' &&
+      !(await this.dialogs.confirm(this.i18n.translate('profile.blockConfirm', { name }), {
+        danger: true,
+      }))
+    )
+      return;
+    if (
+      action === 'unfriend' &&
+      !(await this.dialogs.confirm(this.i18n.translate('friends.removeConfirm', { name }), {
+        danger: true,
+      }))
+    )
+      return;
     const requestId = p.relation.friendRequestId ?? '';
     const calls: Record<SocialAction, () => Promise<unknown>> = {
       follow: () => this.api.invoke(followUser, { username }),
@@ -360,7 +463,9 @@ export class PublicProfile {
     };
     calls[action]()
       .then(() => this.reload(username))
-      .catch((e) => this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 }));
+      .catch((e) =>
+        this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 }),
+      );
   }
 
   /** Carga cada pestaña al abrirla; 403 = sección privada. */
@@ -371,9 +476,15 @@ export class PublicProfile {
     if (tab === 'activity') {
       return;
     } else if (tab === 'lists') {
-      this.api.invoke(listUserLists, { username }).then((l) => this.lists.set(l)).catch(hide);
+      this.api
+        .invoke(listUserLists, { username })
+        .then((l) => this.lists.set(l))
+        .catch(hide);
     } else if (tab === 'dashboards') {
-      this.api.invoke(listUserDashboards, { username }).then((d) => this.dashboards.set(d)).catch(hide);
+      this.api
+        .invoke(listUserDashboards, { username })
+        .then((d) => this.dashboards.set(d))
+        .catch(hide);
     } else {
       const fn = tab === 'collection' ? getUserCollection : getUserWishlist;
       this.api

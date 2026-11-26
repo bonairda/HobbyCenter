@@ -17,7 +17,12 @@
     "logout": "Cerrar sesión",
     "register": "Crear cuenta",
     "hobbies": "Hobbies",
-    "proposals": "Mis propuestas"
+    "proposals": "Mis propuestas",
+    "main": "Principal",
+    "expand": "Desplegar {{name}}",
+    "collapse": "Plegar {{name}}",
+    "allHobbies": "Ver todos los hobbies ({{count}} más)",
+    "onlyMyHobbies": "Solo mis hobbies"
   },
   "shell": {
     "menu": "Abrir menú",
@@ -28,16 +33,12 @@
       "LIGHT": "Tema: claro",
       "DARK": "Tema: oscuro"
     },
-    "userMenu": "Menú de usuario"
+    "userMenu": "Menú de usuario",
+    "offline": "Sin conexión. Ves lo último que se cargó; los cambios no se guardarán hasta que vuelva."
   },
   "home": {
     "title": "Todos tus hobbies, en un solo sitio",
     "subtitle": "Gestiona tu colección, lleva el seguimiento de lo que juegas, lees o ves y comparte con tu comunidad.",
-    "api": {
-      "loading": "Conectando con la API…",
-      "up": "API conectada (v{{version}})",
-      "down": "No se puede conectar con la API"
-    },
     "welcome": "Hola, {{name}}",
     "myHobbies": "Mis hobbies",
     "catalog": "Catálogo",
@@ -48,7 +49,13 @@
       "action": "Empezar"
     },
     "editDashboard": "Editar",
-    "allDashboards": "Mis dashboards"
+    "allDashboards": "Mis dashboards",
+    "dashboards": "Tus dashboards",
+    "homeMode": "Qué ver en el inicio",
+    "pinThis": "Fijar este en el inicio",
+    "rotateEvery": "Ir cambiando cada {{seconds}} s",
+    "rotatingEvery": "cada {{seconds}} s",
+    "rotatingHint": "Tus dashboards van cambiando solos; se detiene mientras tienes el ratón encima."
   },
   "notFound": {
     "title": "Página no encontrada",
@@ -66,7 +73,11 @@
     "delete": "Borrar",
     "confirm": "Confirmar",
     "accept": "Aceptar",
-    "create": "Crear"
+    "create": "Crear",
+    "view": "Vista",
+    "viewGrid": "Cuadrícula",
+    "viewList": "Lista",
+    "undo": "Deshacer"
   },
   "status": {
     "PENDING_VERIFICATION": "Pendiente de verificar",
@@ -196,7 +207,11 @@
     "ai-not-configured": "Falta configurar el proveedor de IA (proveedor, modelo y clave).",
     "ai-refused": "La IA no ha querido responder a esta petición.",
     "ai-unavailable": "Las ayudas de IA no están disponibles ahora mismo.",
-    "invalid-code": "Ese código no es válido: tiene que tener de 8 a 14 dígitos (EAN, UPC o ISBN)."
+    "invalid-code": "Ese código no es válido: tiene que tener de 8 a 14 dígitos (EAN, UPC o ISBN).",
+    "dispute-closed": "La disputa ya está cerrada.",
+    "invalid-rest-config": "La configuración de la API no es válida.",
+    "integration-builtin": "Las integraciones incluidas no se pueden borrar.",
+    "not-sellable": "Este tipo de item no se puede vender en el mercado."
   },
   "auth": {
     "fields": {
@@ -301,7 +316,32 @@
     },
     "appearance": {
       "theme": "Tema",
-      "timezone": "Zona horaria"
+      "timezone": "Zona horaria",
+      "personal": "Tu estilo",
+      "personalLead": "Se aplica al momento y se guarda en tu cuenta.",
+      "accent": "Color principal",
+      "accents": {
+        "AZURE": "Azul",
+        "VIOLET": "Violeta",
+        "ROSE": "Rosa",
+        "GREEN": "Verde",
+        "ORANGE": "Naranja",
+        "CYAN": "Turquesa",
+        "MAGENTA": "Magenta",
+        "RED": "Rojo",
+        "YELLOW": "Amarillo"
+      },
+      "corners": "Esquinas",
+      "cornerStyles": {
+        "SOFT": "Suaves",
+        "ROUNDED": "Redondeadas",
+        "EXTRA": "Muy redondeadas"
+      },
+      "density": "Densidad",
+      "densities": {
+        "COMFORTABLE": "Cómoda",
+        "COMPACT": "Compacta"
+      }
     },
     "data": {
       "exportTitle": "Descargar mis datos",
@@ -385,7 +425,23 @@
       "limit": "Límite (vacío = ilimitado)",
       "reason": "Motivo",
       "grantButton": "Aplicar",
-      "deletedNotice": "La cuenta ha sido borrada por su titular."
+      "deletedNotice": "La cuenta ha sido borrada por su titular.",
+      "subscription": {
+        "title": "Suscripción",
+        "current": "Plan actual: {{plan}}",
+        "until": "hasta el {{date}}",
+        "provider": {
+          "STRIPE": "pagada con Stripe",
+          "MANUAL": "dada por administración"
+        },
+        "stripeHint": "Paga con Stripe: su próximo pago o cancelación puede volver a cambiar el plan.",
+        "endsAt": "Premium hasta",
+        "give": "Dar Premium",
+        "extend": "Cambiar la fecha",
+        "days": "días",
+        "year": "año",
+        "remove": "Quitar Premium"
+      }
     },
     "common": {
       "name": "Nombre",
@@ -422,7 +478,8 @@
         "modules": "Módulos",
         "types": "Tipos de contenido",
         "categories": "Categorías",
-        "tags": "Tags"
+        "tags": "Tags",
+        "menu": "Menú"
       }
     },
     "types": {
@@ -811,6 +868,180 @@
       "tokens": "Tokens",
       "cost": "Coste",
       "noUsage": "Aún no se ha usado este mes."
+    },
+    "disputes": {
+      "title": "Disputas del mercado",
+      "lead": "Transacciones en disputa con la conversación de las partes. Al resolver se avisa a los dos.",
+      "open": "Abiertas",
+      "withResolved": "Ver también las resueltas",
+      "parties": "Vende {{seller}} · compra {{buyer}}",
+      "since": "en disputa desde",
+      "showMessages": "Ver la conversación",
+      "hideMessages": "Ocultar la conversación",
+      "noMessages": "Sin mensajes.",
+      "note": "Nota para las partes (opcional)",
+      "forSeller": "A favor del vendedor",
+      "forBuyer": "A favor del comprador",
+      "empty": "No hay disputas.",
+      "confirmSeller": "¿Resolver «{{title}}» a favor del vendedor? La venta quedará completada.",
+      "confirmBuyer": "¿Resolver «{{title}}» a favor del comprador? La venta quedará anulada.",
+      "resolved": "Disputa resuelta; se ha avisado a las dos partes.",
+      "resolution": {
+        "BUYER_CONFIRMED": "Cerrada por el comprador",
+        "SELLER_REFUNDED": "Devolución aceptada",
+        "MODERATOR_SELLER": "Resuelta: vendedor",
+        "MODERATOR_BUYER": "Resuelta: comprador"
+      }
+    },
+    "hobbyMenu": {
+      "lead": "Este menú solo afecta a este hobby. Oculta lo que no tenga sentido (p. ej. «Mercado» o «Escanear»), cambia los textos u ordénalo.",
+      "label": "Texto en este hobby",
+      "resetLabel": "Volver al texto común",
+      "module": "módulo {{module}}",
+      "moduleOff": "desactivado en este hobby",
+      "shared": "común",
+      "own": "solo de este hobby",
+      "up": "Subir",
+      "down": "Bajar",
+      "rename": "Cambiar el texto",
+      "visible": "Visible en este hobby"
+    },
+    "rest": {
+      "title": "Añadir una fuente desde una API",
+      "lead": "Cualquier API REST que devuelva JSON, sin tocar código. Indica dónde buscar, dónde está el detalle y en qué campo de la respuesta va cada dato (rutas con puntos: data.0.name, images.large). Se crea inactiva: pruébala y actívala en su tarjeta.",
+      "name": "Nombre",
+      "hobby": "Hobby",
+      "type": "Tipo de contenido",
+      "baseUrl": "URL base de la API",
+      "searchPath": "Ruta de búsqueda",
+      "searchHint": "Con {query} donde va el texto buscado",
+      "resultsPath": "Lista de resultados en",
+      "detailPath": "Ruta del detalle",
+      "detailHint": "Con {id} donde va el identificador",
+      "detailResultPath": "Item del detalle en",
+      "fields": "Campos",
+      "fieldsHint": "En qué campo de cada resultado está cada dato.",
+      "field": {
+        "idPath": "Identificador",
+        "titlePath": "Título",
+        "imagePath": "Imagen",
+        "descriptionPath": "Descripción",
+        "releaseDatePath": "Fecha (AAAA-MM-DD)",
+        "yearPath": "Año",
+        "urlPath": "Enlace",
+        "popularPath": "Ruta de populares (opcional)"
+      },
+      "attributes": "Atributos del item",
+      "attrKey": "Clave del atributo",
+      "attrPath": "Campo de la respuesta",
+      "addAttribute": "Añadir atributo",
+      "authHeader": "Cabecera de la clave",
+      "authPrefix": "Prefijo",
+      "apiKey": "Clave (opcional)",
+      "apiKeyHint": "Se guarda cifrada.",
+      "create": "Crear fuente",
+      "created": "Fuente «{{name}}» creada: pruébala y actívala.",
+      "deleteConfirm": "¿Borrar la fuente «{{name}}»? Los items ya importados se quedan en el catálogo."
+    },
+    "overview": {
+      "allClear": "Todo al día: nada pendiente de revisar ni señales de seguridad.",
+      "sections": "Secciones",
+      "groups": {
+        "ATTENTION": "Por atender",
+        "SECURITY": "Seguridad",
+        "ACTIVITY": "Actividad"
+      },
+      "metrics": {
+        "pendingItems": "Propuestas por revisar",
+        "openReports": "Reportes abiertos",
+        "openDisputes": "Disputas abiertas",
+        "failedLogins24h": "Accesos fallidos (24 h)",
+        "tokenReuse7d": "Sesiones robadas o reutilizadas (7 días)",
+        "suspendedUsers": "Cuentas suspendidas",
+        "activeUsers": "Usuarios activos",
+        "newUsersWeek": "Altas en 7 días",
+        "premiumUsers": "Suscripciones de pago",
+        "publishedItems": "Items publicados",
+        "activeListings": "Anuncios activos"
+      }
+    },
+    "audit": {
+      "title": "Auditoría",
+      "lead": "Acciones sensibles registradas: accesos, cambios de cuenta y de roles, moderación del catálogo. Pulsa una fila para ver el detalle.",
+      "action": "Acción",
+      "anyAction": "Todas",
+      "actor": "Quién",
+      "actorHint": "@usuario o id",
+      "target": "Objeto (id)",
+      "from": "Desde",
+      "to": "Hasta",
+      "apply": "Filtrar",
+      "clear": "Quitar filtros",
+      "count": "{{count}} entradas",
+      "anonymous": "Anónimo",
+      "userAgent": "Navegador",
+      "empty": "No hay entradas con estos filtros.",
+      "userActivity": "Ver su actividad",
+      "export": "Exportar CSV",
+      "presets": "Atajos",
+      "period": "Periodo",
+      "periods": {
+        "1": "Hoy",
+        "7": "7 días",
+        "30": "30 días"
+      },
+      "activeFilters": "Filtros activos",
+      "removeFilter": "Quitar este filtro",
+      "moreFilters": "Más filtros",
+      "ip": "IP",
+      "perDay": "Actividad por día",
+      "topActions": "Acciones más repetidas",
+      "topActors": "Quién hace más",
+      "topIps": "IPs más activas",
+      "details": "Ver detalle",
+      "code": "Código",
+      "when": "Cuándo",
+      "loadMore": "Cargar más ({{shown}} de {{total}})",
+      "today": "Hoy",
+      "yesterday": "Ayer",
+      "all": "todas",
+      "family": {
+        "auth": "Accesos",
+        "user": "Cuentas",
+        "admin": "Administración",
+        "item": "Catálogo",
+        "other": "Otras"
+      },
+      "preset": {
+        "failed": "Accesos fallidos",
+        "reused": "Sesiones reutilizadas",
+        "access": "Accesos",
+        "accounts": "Cuentas",
+        "admin": "Administración",
+        "catalog": "Catálogo"
+      },
+      "actions": {
+        "auth": "Accesos",
+        "user": "Cuentas",
+        "admin": "Administración",
+        "item": "Catálogo",
+        "auth_login": "Inicio de sesión",
+        "auth_login_failed": "Inicio de sesión fallido",
+        "auth_password_changed": "Contraseña cambiada",
+        "auth_password_reset": "Contraseña restablecida",
+        "auth_refresh_token_reused": "Sesión reutilizada (posible robo)",
+        "user_registered": "Registro",
+        "user_email_verified": "Email verificado",
+        "user_data_exported": "Exportó sus datos",
+        "user_deletion_requested": "Pidió borrar su cuenta",
+        "admin_user_status_changed": "Estado de cuenta cambiado",
+        "admin_user_roles_changed": "Roles cambiados",
+        "admin_entitlement_granted": "Funcionalidad concedida",
+        "item_published": "Item publicado",
+        "item_rejected": "Item rechazado",
+        "item_merged": "Items fusionados",
+        "item_deleted": "Item borrado"
+      }
     }
   },
   "profile": {
@@ -868,7 +1099,11 @@
   "explore": {
     "title": "Explorar hobbies",
     "lead": "Elige un hobby para ver su catálogo y empezar tu colección.",
-    "empty": "Todavía no hay hobbies disponibles."
+    "empty": "Todavía no hay hobbies disponibles.",
+    "follow": "Seguir {{name}}",
+    "unfollow": "Dejar de seguir {{name}}",
+    "followed": "{{name}} añadido a tus hobbies",
+    "unfollowed": "{{name}} quitado de tus hobbies"
   },
   "hobby": {
     "contentTypes": "Qué puedes registrar",
@@ -880,7 +1115,8 @@
     "follow": "Seguir",
     "following": "Siguiendo",
     "recommendations": "Te puede interesar",
-    "recommendationsLead": "Items que tienen coleccionistas con gustos parecidos a los tuyos."
+    "recommendationsLead": "Items que tienen coleccionistas con gustos parecidos a los tuyos.",
+    "sellable": "Se puede vender"
   },
   "attributeTypes": {
     "STRING": "Texto corto",
@@ -920,7 +1156,10 @@
       "PUBLISHED": "Publicado",
       "REJECTED": "Rechazado",
       "MERGED": "Fusionado"
-    }
+    },
+    "inCollection": "En tu colección",
+    "inWishlist": "En tu wishlist",
+    "rating": "Nota {{value}} de 10 ({{count}} reseñas)"
   },
   "catalog": {
     "title": "Catálogo · {{hobby}}",
@@ -932,7 +1171,7 @@
     "min": "Desde",
     "max": "Hasta",
     "clear": "Quitar filtros",
-    "count": "{{count}} resultados",
+    "count": "{{count}} items",
     "sort": "Ordenar",
     "sortRelevance": "Relevancia",
     "sortTitle": "Título",
@@ -940,7 +1179,8 @@
     "sortAdded": "Añadidos recientemente",
     "empty": "No hay items que coincidan.",
     "more": "Cargar más",
-    "sortRating": "Mejor valorados"
+    "sortRating": "Mejor valorados",
+    "emptyTitle": "Nada por aquí"
   },
   "item": {
     "backToCatalog": "Catálogo",
@@ -1021,12 +1261,16 @@
   },
   "search": {
     "title": "Buscar",
-    "placeholder": "Buscar items"
+    "placeholder": "Buscar items",
+    "emptyTitle": "Nada para «{{q}}»",
+    "emptyText": "Prueba con otras palabras o con el título original.",
+    "placeholderShortcut": "Buscar items  ( / )"
   },
   "proposals": {
     "title": "Mis propuestas",
     "lead": "Items que has propuesto al catálogo y su estado de revisión.",
-    "empty": "Aún no has propuesto ningún item."
+    "empty": "Aún no has propuesto ningún item.",
+    "emptyText": "Si echas en falta algo en el catálogo, propónlo desde el catálogo del hobby."
   },
   "itemActions": {
     "login": "Inicia sesión para añadirlo a tu colección",
@@ -1069,16 +1313,20 @@
     "custom": "Datos propios",
     "customName": "Nombre",
     "customValue": "Valor",
-    "customAdd": "Añadir dato"
+    "customAdd": "Añadir dato",
+    "removedFromCollection": "Quitado de tu colección",
+    "removedFromWishlist": "Quitado de tu wishlist"
   },
   "shelf": {
     "collection": {
       "title": "Mi colección",
-      "empty": "Aún no tienes items en tu colección."
+      "empty": "Aún no tienes items en tu colección.",
+      "emptyTitle": "Tu colección está vacía"
     },
     "wishlist": {
       "title": "Mi wishlist",
-      "empty": "Tu wishlist está vacía."
+      "empty": "Tu wishlist está vacía.",
+      "emptyTitle": "Tu wishlist está vacía"
     },
     "goToCatalog": "Explora el catálogo",
     "export": "Exportar CSV",
@@ -1115,7 +1363,8 @@
     "deleteConfirm": "¿Borrar esta lista? No se puede deshacer.",
     "by": "Lista de",
     "emptyMine": "Añade items desde su ficha con el botón «Listas».",
-    "emptyOther": "Esta lista está vacía."
+    "emptyOther": "Esta lista está vacía.",
+    "emptyText": "Crea una lista arriba para agrupar tus favoritos, rankings o pendientes."
   },
   "onboarding": {
     "title": "Te damos la bienvenida a HobbyCenter",
@@ -1234,7 +1483,9 @@
     "import": "Añadir al catálogo",
     "importing": "Importando…",
     "view": "Ver en el catálogo",
-    "imported": "«{{title}}» añadido al catálogo"
+    "imported": "«{{title}}» añadido al catálogo",
+    "pickSource": "Elige la fuente",
+    "pickSourceLead": "Este hobby tiene varias fuentes externas: elige en cuál buscar."
   },
   "activity": {
     "title": "Actividad",
@@ -1293,7 +1544,18 @@
     "noOutgoing": "No has enviado solicitudes.",
     "noFollowing": "No sigues a nadie.",
     "noFollowers": "Nadie te sigue todavía.",
-    "noBlocked": "No has bloqueado a nadie."
+    "noBlocked": "No has bloqueado a nadie.",
+    "find": "Buscar personas por usuario o nombre",
+    "noResults": "No encontramos a nadie con ese nombre.",
+    "suggestions": "Personas que quizá conozcas",
+    "mutual": "{{count}} amigos en común",
+    "addFriend": "Añadir amigo",
+    "follow": "Seguir",
+    "followBack": "Seguir también",
+    "isFriend": "Amigos",
+    "requested": "Solicitud enviada",
+    "followed": "Ahora le sigues",
+    "requestSent": "Solicitud de amistad enviada"
   },
   "notifications": {
     "title": "Notificaciones",
@@ -1644,7 +1906,7 @@
       "COMPLETED_SELLER": "Venta terminada. ¡Valora al comprador!",
       "COMPLETED_BUYER": "Compra terminada. ¡Valora al vendedor!",
       "CANCELLED": "Esta transacción se canceló; el anuncio volvió a estar activo.",
-      "DISPUTED": "Hay una disputa abierta. HobbyCenter no interviene en el pago: intentad resolverlo por mensajes y, si hay un abuso, reporta al usuario."
+      "DISPUTED": "Hay una disputa abierta. Podéis cerrarla vosotros: el comprador confirmando que todo está bien o el vendedor aceptando la devolución. Si no os ponéis de acuerdo, la resolverá el equipo de moderación."
     },
     "roles": {
       "SELLER": "Vendes",
@@ -1764,7 +2026,13 @@
       "BUYER": "Y quita lo que entregas: {{items}}."
     },
     "collectionButton": "Actualizar mi colección",
-    "collectionDone": "Colección actualizada"
+    "collectionDone": "Colección actualizada",
+    "closeDisputeReceived": "Lo he recibido: cerrar la disputa",
+    "closeDisputeRefund": "Acepto la devolución: anular",
+    "byCategory": "Categoría",
+    "byHobby": "Hobby",
+    "emptyTitle": "Aún no hay anuncios",
+    "sellSomething": "Anunciar algo"
   },
   "scan": {
     "title": "Escanear",

@@ -21,9 +21,11 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 type Filter = 'open' | 'closed';
 
 /** Reportes de usuarios (/admin/reports): revisar el contenido y resolver o descartar. */
+import { EmptyState } from '../../../shared/states';
 @Component({
   selector: 'hc-admin-reports',
   imports: [
+    EmptyState,
     DatePipe,
     RouterLink,
     MatButtonModule,
@@ -43,7 +45,7 @@ type Filter = 'open' | 'closed';
         <mat-button-toggle value="closed">{{ t('admin.reports.closed') }}</mat-button-toggle>
       </mat-button-toggle-group>
       @if (loaded() && reports().length === 0) {
-        <p class="notice info">{{ t('admin.reports.empty') }}</p>
+        <hc-empty-state icon="flag" [title]="t('admin.reports.empty')" />
       }
       @for (r of reports(); track r.id) {
         <mat-card appearance="outlined" class="report">
@@ -53,7 +55,9 @@ type Filter = 'open' | 'closed';
               @switch (r.targetType) {
                 @case ('ITEM') {
                   @if (r.targetHobby) {
-                    <a [routerLink]="['/h', r.targetHobby, 'items', r.targetId]">{{ r.targetLabel || r.targetId }}</a>
+                    <a [routerLink]="['/h', r.targetHobby, 'items', r.targetId]">{{
+                      r.targetLabel || r.targetId
+                    }}</a>
                   } @else {
                     <span>{{ r.targetLabel || r.targetId }}</span>
                   }
@@ -66,7 +70,11 @@ type Filter = 'open' | 'closed';
                 }
                 @case ('POST') {
                   @if (r.targetPath) {
-                    <a [routerLink]="r.targetPath.split('#')[0]" [fragment]="r.targetPath.split('#')[1]">«{{ r.targetLabel }}»</a>
+                    <a
+                      [routerLink]="r.targetPath.split('#')[0]"
+                      [fragment]="r.targetPath.split('#')[1]"
+                      >«{{ r.targetLabel }}»</a
+                    >
                   } @else {
                     <span>{{ r.targetId }}</span>
                   }
@@ -80,7 +88,11 @@ type Filter = 'open' | 'closed';
                 }
                 @case ('REVIEW') {
                   @if (r.targetPath) {
-                    <a [routerLink]="r.targetPath.split('#')[0]" [fragment]="r.targetPath.split('#')[1]">«{{ r.targetLabel }}»</a>
+                    <a
+                      [routerLink]="r.targetPath.split('#')[0]"
+                      [fragment]="r.targetPath.split('#')[1]"
+                      >«{{ r.targetLabel }}»</a
+                    >
                   } @else {
                     <span>{{ r.targetId }}</span>
                   }
@@ -97,7 +109,9 @@ type Filter = 'open' | 'closed';
                 }
               }
               <span class="spacer"></span>
-              <span class="meta">{{ r.createdAt | date: 'short' : undefined : language.current() }}</span>
+              <span class="meta">{{
+                r.createdAt | date: 'short' : undefined : language.current()
+              }}</span>
             </div>
             <p>
               <strong>{{ t('report.reasons.' + r.reason) }}</strong>
@@ -105,7 +119,8 @@ type Filter = 'open' | 'closed';
                 · {{ t('admin.reports.by', { user: r.reporter }) }}
               }
               @if (r.targetAuthor && r.targetType !== 'USER') {
-                · {{ t('admin.reports.author') }} <a [routerLink]="['/u', r.targetAuthor]">&#64;{{ r.targetAuthor }}</a>
+                · {{ t('admin.reports.author') }}
+                <a [routerLink]="['/u', r.targetAuthor]">&#64;{{ r.targetAuthor }}</a>
               }
             </p>
             @if (r.details) {
@@ -117,26 +132,53 @@ type Filter = 'open' | 'closed';
                   <mat-label>{{ t('admin.reports.resolution') }}</mat-label>
                   <input #note matInput maxlength="1000" />
                 </mat-form-field>
-                <button mat-flat-button (click)="close(r, true, note.value, false, warn.checked, suspend.checked)">
+                <button
+                  mat-flat-button
+                  (click)="close(r, true, note.value, false, warn.checked, suspend.checked)"
+                >
                   <mat-icon>check</mat-icon>{{ t('admin.reports.resolve') }}
                 </button>
                 @if (removable.includes(r.targetType) && r.targetLabel) {
-                  <button mat-stroked-button class="danger" (click)="close(r, true, note.value, true, warn.checked, suspend.checked)">
-                    <mat-icon>{{ hides.includes(r.targetType) ? 'visibility_off' : 'delete' }}</mat-icon>
-                    {{ t(hides.includes(r.targetType) ? 'admin.reports.resolveAndHide.' + r.targetType : 'admin.reports.resolveAndRemove') }}
+                  <button
+                    mat-stroked-button
+                    class="danger"
+                    (click)="close(r, true, note.value, true, warn.checked, suspend.checked)"
+                  >
+                    <mat-icon>{{
+                      hides.includes(r.targetType) ? 'visibility_off' : 'delete'
+                    }}</mat-icon>
+                    {{
+                      t(
+                        hides.includes(r.targetType)
+                          ? 'admin.reports.resolveAndHide.' + r.targetType
+                          : 'admin.reports.resolveAndRemove'
+                      )
+                    }}
                   </button>
                 }
-                <button mat-button (click)="close(r, false, note.value)"><mat-icon>close</mat-icon>{{ t('admin.reports.dismiss') }}</button>
+                <button mat-button (click)="close(r, false, note.value)">
+                  <mat-icon>close</mat-icon>{{ t('admin.reports.dismiss') }}
+                </button>
               </div>
               <div class="author-actions">
-                <mat-checkbox #warn [disabled]="!r.targetAuthor">{{ t('admin.reports.warnAuthor') }}</mat-checkbox>
-                <mat-checkbox #suspend [disabled]="!r.targetAuthor" [style.display]="canSuspend ? null : 'none'">{{ t('admin.reports.suspendAuthor') }}</mat-checkbox>
+                <mat-checkbox #warn [disabled]="!r.targetAuthor">{{
+                  t('admin.reports.warnAuthor')
+                }}</mat-checkbox>
+                <mat-checkbox
+                  #suspend
+                  [disabled]="!r.targetAuthor"
+                  [style.display]="canSuspend ? null : 'none'"
+                  >{{ t('admin.reports.suspendAuthor') }}</mat-checkbox
+                >
                 @if (!r.targetAuthor) {
                   <span class="meta">{{ t('admin.reports.noAuthor') }}</span>
                 }
               </div>
             } @else {
-              <p class="meta">{{ t('admin.reports.statuses.' + r.status) }}{{ r.resolution ? ' — ' + r.resolution : '' }}</p>
+              <p class="meta">
+                {{ t('admin.reports.statuses.' + r.status)
+                }}{{ r.resolution ? ' — ' + r.resolution : '' }}
+              </p>
             }
           </mat-card-content>
         </mat-card>
@@ -225,7 +267,15 @@ export class AdminReports implements OnInit {
   }
 
   /** Tipos cuyo contenido se puede retirar al resolver el reporte. */
-  protected readonly removable = ['ACTIVITY', 'COMMENT', 'POST', 'REVIEW', 'LISTING', 'ITEM', 'LIST'];
+  protected readonly removable = [
+    'ACTIVITY',
+    'COMMENT',
+    'POST',
+    'REVIEW',
+    'LISTING',
+    'ITEM',
+    'LIST',
+  ];
   /** De estos se oculta en lugar de borrar (items rechazados, listas privadas). */
   protected readonly hides = ['ITEM', 'LIST'];
 
@@ -238,8 +288,24 @@ export class AdminReports implements OnInit {
     suspendAuthor = false,
   ): Promise<void> {
     const hide = this.hides.includes(report.targetType);
-    if (removeContent && !(await this.dialogs.confirm(this.transloco.translate(hide ? 'admin.reports.hideConfirm' : 'admin.reports.removeConfirm'), { danger: !hide }))) return;
-    if (suspendAuthor && !(await this.dialogs.confirm(this.transloco.translate('admin.reports.suspendConfirm', { user: report.targetAuthor }), { danger: true }))) return;
+    if (
+      removeContent &&
+      !(await this.dialogs.confirm(
+        this.transloco.translate(
+          hide ? 'admin.reports.hideConfirm' : 'admin.reports.removeConfirm',
+        ),
+        { danger: !hide },
+      ))
+    )
+      return;
+    if (
+      suspendAuthor &&
+      !(await this.dialogs.confirm(
+        this.transloco.translate('admin.reports.suspendConfirm', { user: report.targetAuthor }),
+        { danger: true },
+      ))
+    )
+      return;
     const body = {
       resolution: resolution.trim() || undefined,
       removeContent: removeContent || undefined,
@@ -251,11 +317,17 @@ export class AdminReports implements OnInit {
       : this.api.invoke(dismissReport, { id: report.id, body })
     )
       .then(() => {
-        this.snack.open(this.transloco.translate(resolved ? 'admin.reports.resolved' : 'admin.reports.dismissed'), undefined, {
-          duration: 3000,
-        });
+        this.snack.open(
+          this.transloco.translate(resolved ? 'admin.reports.resolved' : 'admin.reports.dismissed'),
+          undefined,
+          {
+            duration: 3000,
+          },
+        );
         this.load();
       })
-      .catch((e) => this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }));
+      .catch((e) =>
+        this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }),
+      );
   }
 }

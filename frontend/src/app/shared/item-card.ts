@@ -1,8 +1,11 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { MyItems } from '../core/collection/my-items.service';
+
 /** Lo mínimo para pintar la tarjeta (ItemCardView, CollectionItemRef…). */
 export interface ItemCardData {
   id: string;
@@ -13,12 +16,18 @@ export interface ItemCardData {
   coverUrl?: string | null;
   releaseDate?: string | null;
   status?: string;
+  ratingAvg?: number | null;
+  ratingCount?: number;
 }
 
-/** Tarjeta de un item en rejillas de catálogo y búsqueda. */
+/**
+ * Tarjeta de un item en rejillas de catálogo y búsqueda: portada 3:4 uniforme, nota media y
+ * marca «En tu colección» / «En tu wishlist». Con {@code layout="list"}, fila compacta.
+ */
 @Component({
   selector: 'hc-item-card',
-  imports: [RouterLink, MatCardModule, MatIconModule, TranslocoDirective],
+  imports: [DecimalPipe, RouterLink, MatCardModule, MatIconModule, TranslocoDirective],
+  host: { '[class.list]': "layout() === 'list'" },
   template: `
     @let i = item();
     <a class="link" [routerLink]="['/h', i.hobby, 'items', i.id]" *transloco="let t">
@@ -29,6 +38,15 @@ export interface ItemCardData {
           } @else {
             <mat-icon>{{ i.contentTypeIcon || 'category' }}</mat-icon>
           }
+          @if (owned()) {
+            <span class="mark owned" [attr.aria-label]="t('items.inCollection')"
+              ><mat-icon>check</mat-icon></span
+            >
+          } @else if (wished()) {
+            <span class="mark wished" [attr.aria-label]="t('items.inWishlist')"
+              ><mat-icon>favorite</mat-icon></span
+            >
+          }
         </div>
         <mat-card-content>
           <strong class="title">{{ i.title }}</strong>
@@ -38,6 +56,20 @@ export interface ItemCardData {
               · {{ i.releaseDate.substring(0, 4) }}
             }
           </span>
+          @if (i.ratingAvg != null && (i.ratingCount ?? 0) > 0) {
+            <span
+              class="rating"
+              [attr.aria-label]="t('items.rating', { value: i.ratingAvg, count: i.ratingCount })"
+            >
+              <mat-icon>star</mat-icon>{{ i.ratingAvg | number: '1.1-1' }}
+              <small>({{ i.ratingCount }})</small>
+            </span>
+          }
+          @if (owned() || wished()) {
+            <span class="tag" [class.wished]="!owned()">{{
+              owned() ? t('items.inCollection') : t('items.inWishlist')
+            }}</span>
+          }
           @if (showStatus() && i.status && i.status !== 'PUBLISHED') {
             <span class="status" [class]="i.status">{{ t('items.status.' + i.status) }}</span>
           }
@@ -58,7 +90,8 @@ export interface ItemCardData {
       overflow: hidden;
     }
     .cover {
-      aspect-ratio: 4 / 3;
+      position: relative;
+      aspect-ratio: 3 / 4;
       background: var(--mat-sys-surface-container);
       display: flex;
       align-items: center;
@@ -67,12 +100,41 @@ export interface ItemCardData {
         width: 100%;
         height: 100%;
         object-fit: cover;
+        transition: transform 220ms ease;
       }
       mat-icon {
         font-size: 48px;
         width: 48px;
         height: 48px;
         color: var(--mat-sys-outline);
+      }
+    }
+    .link:hover .cover img {
+      transform: scale(1.04);
+    }
+    .mark {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      box-shadow: var(--mat-sys-level1);
+      mat-icon {
+        font-size: 18px;
+        width: 18px;
+        height: 18px;
+        color: inherit;
+      }
+      &.owned {
+        background: var(--mat-sys-primary);
+        color: var(--mat-sys-on-primary);
+      }
+      &.wished {
+        background: var(--mat-sys-tertiary);
+        color: var(--mat-sys-on-tertiary);
       }
     }
     mat-card-content {
@@ -83,17 +145,47 @@ export interface ItemCardData {
     }
     .title {
       font: var(--mat-sys-title-small);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
     .meta {
       font: var(--mat-sys-body-small);
       color: var(--mat-sys-on-surface-variant);
     }
+    .rating {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      font: var(--mat-sys-label-large);
+      mat-icon {
+        font-size: 16px;
+        width: 16px;
+        height: 16px;
+        color: #f5b301;
+        font-variation-settings: 'FILL' 1;
+      }
+      small {
+        color: var(--mat-sys-on-surface-variant);
+        margin-left: 2px;
+      }
+    }
+    .tag,
     .status {
       font: var(--mat-sys-label-small);
       margin-top: 4px;
       align-self: flex-start;
       padding: 2px 8px;
-      border-radius: 8px;
+      border-radius: 999px;
+      background: var(--mat-sys-primary-container);
+      color: var(--mat-sys-on-primary-container);
+    }
+    .tag.wished {
+      background: var(--mat-sys-tertiary-container);
+      color: var(--mat-sys-on-tertiary-container);
+    }
+    .status {
       background: var(--mat-sys-secondary-container);
       color: var(--mat-sys-on-secondary-container);
     }
@@ -101,9 +193,50 @@ export interface ItemCardData {
       background: var(--mat-sys-error-container);
       color: var(--mat-sys-on-error-container);
     }
+    /* Vista de lista: portada pequeña a la izquierda */
+    :host(.list) {
+      mat-card {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+      }
+      .cover {
+        width: 56px;
+        flex: none;
+        margin: 8px;
+        border-radius: 8px;
+        overflow: hidden;
+        mat-icon {
+          font-size: 28px;
+          width: 28px;
+          height: 28px;
+        }
+      }
+      .mark {
+        top: 2px;
+        right: 2px;
+        width: 20px;
+        height: 20px;
+        mat-icon {
+          font-size: 14px;
+          width: 14px;
+          height: 14px;
+        }
+      }
+      mat-card-content {
+        flex: 1;
+        min-width: 0;
+        padding: 8px 12px 8px 0;
+      }
+    }
   `,
 })
 export class ItemCard {
+  private readonly mine = inject(MyItems);
   readonly item = input.required<ItemCardData>();
   readonly showStatus = input(false);
+  /** Rejilla (por defecto) o fila de lista. */
+  readonly layout = input<'grid' | 'list'>('grid');
+  protected readonly owned = computed(() => this.mine.collection().has(this.item().id));
+  protected readonly wished = computed(() => this.mine.wishlist().has(this.item().id));
 }

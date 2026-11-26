@@ -9,6 +9,16 @@ public interface MenuCatalog {
 
 	List<MenuItemDef> visibleItems();
 
+	/** Ajustes del menú de cada hobby: ocultar, renombrar o reordenar una entrada solo en ese hobby. */
+	List<MenuOverride> hobbyOverrides();
+
+	/**
+	 * @param label texto propio en ese hobby; null = el de la entrada
+	 * @param sortOrder orden propio; null = el de la entrada
+	 */
+	record MenuOverride(UUID hobbyId, UUID menuItemId, boolean visible, Map<String, String> label, Integer sortOrder) {
+	}
+
 	/**
 	 * @param scope MAIN, HOBBY, USER o ADMIN
 	 * @param audience ALL, ANONYMOUS o AUTHENTICATED

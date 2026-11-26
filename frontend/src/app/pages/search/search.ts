@@ -4,7 +4,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { searchItems } from '../../api/functions';
@@ -13,24 +12,42 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { ItemCard } from '../../shared/item-card';
 
 /** Búsqueda global de items de todos los hobbies (/search?q=). */
+import { SkeletonGrid, EmptyState } from '../../shared/states';
 @Component({
   selector: 'hc-search',
-  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, TranslocoDirective, ItemCard],
+  imports: [
+    SkeletonGrid,
+    EmptyState,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    TranslocoDirective,
+    ItemCard,
+  ],
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('search.title') }}</h1>
       <form (submit)="$event.preventDefault(); submit(box.value)">
-        <mat-form-field class="box">
+        <mat-form-field class="hc-search box">
           <mat-label>{{ t('search.placeholder') }}</mat-label>
           <mat-icon matPrefix>search</mat-icon>
           <input #box matInput [value]="q() ?? ''" autofocus />
         </mat-form-field>
       </form>
-      @if (loading()) {
-        <mat-progress-bar mode="indeterminate" />
+      @if (loading() && items().length === 0) {
+        <hc-skeleton-grid [count]="8" />
       }
       @if (q() && !loading()) {
-        <p class="count">{{ t('catalog.count', { count: total() }) }}</p>
+        @if (total() === 0) {
+          <hc-empty-state
+            icon="search_off"
+            [title]="t('search.emptyTitle', { q: q() })"
+            [text]="t('search.emptyText')"
+          />
+        } @else {
+          <p class="count">{{ t('catalog.count', { count: total() }) }}</p>
+        }
       }
       <div class="grid">
         @for (item of items(); track item.id) {
@@ -39,7 +56,9 @@ import { ItemCard } from '../../shared/item-card';
       </div>
       @if (items().length < total()) {
         <div class="more">
-          <button mat-stroked-button (click)="fetch(true)" [disabled]="loading()">{{ t('catalog.more') }}</button>
+          <button mat-stroked-button (click)="fetch(true)" [disabled]="loading()">
+            {{ t('catalog.more') }}
+          </button>
         </div>
       }
     </ng-container>

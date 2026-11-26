@@ -13,6 +13,37 @@ Plantilla:
 
 ---
 
+## Mejoras de experiencia (tras la Fase 18) — 2026-11-25
+
+Rama `mejoras-experiencia`. Versión **0.18.1**. Respuesta a lo visto usando la aplicación.
+
+**Hecho:**
+- **Menús** ([ADR-066](08-registro-decisiones.md#adr-066)): menú propio de cada hobby (ocultar, renombrar, ordenar; `hobby_menu_overrides`, V40) en la ficha del hobby; menú lateral plegable (secciones, cada hobby y la barra entera); el anime ya no se colecciona ni se vende.
+- **Filtros orgánicos**: catálogo sin opciones ni tipos vacíos (`GET /items/type-counts`); colección solo con los estados que tienes.
+- **Disputas** ([ADR-068](08-registro-decisiones.md#adr-068)): cierre por comprador o vendedor y resolución por moderación en `/admin/disputes` (V40).
+- **Suscripción editable** por administración: dar, alargar o quitar Premium con fecha; caducidad automática.
+- **Importación**: las imágenes ya no se pierden en importaciones grandes (ficheros del sistema), la reimportación recupera portadas que faltaban y Pokémon TCG acepta su CDN nuevo ([ADR-065](08-registro-decisiones.md#adr-065)).
+- **Fuentes configurables** ([ADR-065](08-registro-decisiones.md#adr-065)): alta de cualquier API REST con JSON desde `/admin/integrations` (conector `GENERIC_REST`), y elegir fuente antes de buscar cuando hay varias.
+- **Apariencia e inicio** ([ADR-067](08-registro-decisiones.md#adr-067)): color, esquinas y densidad por usuario; inicio con pestañas de dashboards, fijar o rotar; diseño más redondeado y widgets más limpios.
+- **Qué se puede vender** ([ADR-069](08-registro-decisiones.md#adr-069)): interruptor «Se puede vender» por tipo de contenido (V41); el mercado y la ficha del item lo respetan.
+- **Filtros orgánicos del mercado**: chips de hobby y categoría y desplegables solo con las opciones que tienen anuncios, con su número (`GET /marketplace/listings/facets`).
+- **Sistema visual** ([ADR-070](08-registro-decisiones.md#adr-070)): campos contorneados y redondeados (buscadores en píldora), títulos con Plus Jakarta Sans, transiciones entre páginas, color del hobby en sus pantallas, tarjetas 3:4 con nota y marca «En tu colección», esqueletos de carga, estados vacíos, vista cuadrícula/lista, ficha de item con portada de fondo y perfil con cabecera (V42: novedades). Después se extendió a toda la app (búsqueda, explorar, listas, propuestas, notificaciones, seguimiento y administración), la marca de colección/wishlist llegó a anuncios y recomendaciones y los títulos por hobby pasaron a un color adaptado al tema (contraste ≥ 6:1 medido con los 8 hobbies, en claro y oscuro).
+- **Navegación** ([ADR-071](08-registro-decisiones.md#adr-071)): cada página empieza arriba y al volver atrás se recupera la posición (antes se heredaba el scroll de la anterior, porque el contenido se desplaza dentro del panel lateral); título de pestaña con el nombre de la página; aviso sin conexión; atajo `/` o Ctrl+K al buscador (V43: novedades).
+- **Panel de administración** ([ADR-072](08-registro-decisiones.md#adr-072)): portada con lo que hay por atender, señales de seguridad y cifras de actividad (contrato `AdminMetrics` que implementa cada módulo); auditoría consultable en `/admin/audit` con permiso `audit.read` y enlace desde la ficha de usuario (V44). Después se rehízo la vista de la auditoría: gráfica por día, «más repetidos», atajos, chips de filtros, línea de tiempo por días con nombres legibles, filtro por IP y CSV (`/admin/audit/stats`). Tests: `AdminOverviewTests`.
+- **Social y deshacer** ([ADR-073](08-registro-decisiones.md#adr-073)): buscar personas, «Personas que quizá conozcas» por amigos en común, «Seguir también» y recuentos en `/friends`; estados vacíos compactos en amigos y perfil; «Deshacer» al quitar de colección o wishlist (V45). Tests: `PeopleTests`.
+- **Menú con tus hobbies** ([ADR-074](08-registro-decisiones.md#adr-074)): el menú lateral enseña solo los hobbies que sigues (con «Ver todos») y Explorar tiene una estrella para seguir cada uno. Filtros orgánicos revisados: están en catálogo, colección y mercado, las pantallas con filtros de exploración.
+- **Plan**: nueva **Fase 19 · Tiendas** (tiendas pequeñas dentro de HobbyCenter); la release pública pasa a ser la Fase 20.
+- El cifrado de secretos se reutiliza (`shared.crypto`); `CatalogConnector` admite conectores configurables.
+- Tests: `ExperienceImprovementsTests` (disputas por las partes y por moderación, Premium a mano con caducidad, menú por hobby, fuente REST con servidor falso e imagen del sistema, preferencias y recuentos), tests existentes de novedades independientes de la versión.
+
+**Cambios de diseño decididos:** ADR-065 a ADR-074.
+
+**Desviaciones respecto al plan:** tanda de mejoras entre la Fase 18 y la 19 (`0.18.1`).
+
+**Deuda / pendiente para siguientes fases:** ninguna.
+
+---
+
 ## Fase 18 · IA — 2026-11-25
 
 Rama `fase-18-ia`. Versión **0.18.0**. Las ayudas de IA son solo para Premium (decisión de la persona responsable).

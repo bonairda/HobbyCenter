@@ -21,6 +21,7 @@ export interface SearchListings$Params {
   location?: string;
   shipping?: string;
   sort?: string;
+  contentType?: string;
   page?: number;
   size?: number;
 }
@@ -39,6 +40,7 @@ export function searchListings(http: HttpClient, rootUrl: string, params?: Searc
     rb.query('location', params.location, {});
     rb.query('shipping', params.shipping, {});
     rb.query('sort', params.sort, {});
+    rb.query('contentType', params.contentType, {});
     rb.query('page', params.page, {});
     rb.query('size', params.size, {});
   }

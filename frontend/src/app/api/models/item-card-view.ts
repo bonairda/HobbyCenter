@@ -12,6 +12,8 @@ export interface ItemCardView {
   createdAt: string;
   hobby: string;
   id: string;
+  ratingAvg?: number;
+  ratingCount: number;
   releaseDate?: string;
   slug: string;
   status: string;

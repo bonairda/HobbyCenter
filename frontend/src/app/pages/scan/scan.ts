@@ -1,3 +1,4 @@
+import { MyItems } from '../../core/collection/my-items.service';
 import {
   Component,
   computed,
@@ -367,6 +368,7 @@ const CROPS = {
   `,
 })
 export class Scan implements OnDestroy {
+  private readonly myItems = inject(MyItems);
   private readonly api = inject(Api);
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
@@ -617,6 +619,7 @@ export class Scan implements OnDestroy {
         customAttributes: s.customAttributes,
       };
       await this.api.invoke(saveMyItem, { itemId: item.id, body });
+      void this.myItems.reload();
       this.snack.open(this.i18n.translate('scan.added', { title: item.title }), undefined, {
         duration: 3000,
       });

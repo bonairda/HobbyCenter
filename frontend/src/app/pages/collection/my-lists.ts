@@ -14,9 +14,12 @@ import { ListSummaryView } from '../../api/models/list-summary-view';
 import { problemKey } from '../../core/errors/problem';
 
 /** Mis listas (/lists): crear y abrir. */
+import { SkeletonGrid, EmptyState } from '../../shared/states';
 @Component({
   selector: 'hc-my-lists',
   imports: [
+    SkeletonGrid,
+    EmptyState,
     RouterLink,
     MatButtonModule,
     MatCardModule,
@@ -29,16 +32,27 @@ import { problemKey } from '../../core/errors/problem';
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('lists.title') }}</h1>
-      <form class="create" (submit)="$event.preventDefault(); create(name.value, priv.checked); name.value = ''">
+      <form
+        class="create"
+        (submit)="$event.preventDefault(); create(name.value, priv.checked); name.value = ''"
+      >
         <mat-form-field subscriptSizing="dynamic">
           <mat-label>{{ t('lists.newName') }}</mat-label>
           <input #name matInput maxlength="100" required />
         </mat-form-field>
         <mat-checkbox #priv>{{ t('lists.private') }}</mat-checkbox>
-        <button mat-flat-button type="submit"><mat-icon>add</mat-icon>{{ t('lists.create') }}</button>
+        <button mat-flat-button type="submit">
+          <mat-icon>add</mat-icon>{{ t('lists.create') }}
+        </button>
       </form>
-      @if (loaded() && lists().length === 0) {
-        <p class="notice info">{{ t('lists.empty') }}</p>
+      @if (!loaded()) {
+        <hc-skeleton-grid [count]="4" layout="list" />
+      } @else if (lists().length === 0) {
+        <hc-empty-state
+          icon="format_list_bulleted"
+          [title]="t('lists.empty')"
+          [text]="t('lists.emptyText')"
+        />
       }
       <div class="grid">
         @for (l of lists(); track l.id) {
@@ -52,7 +66,10 @@ import { problemKey } from '../../core/errors/problem';
                 @if (l.description) {
                   <p class="desc">{{ l.description }}</p>
                 }
-                <p class="meta">{{ t('lists.count', { count: l.itemCount }) }}{{ l.ranked ? ' · ' + t('lists.ranked') : '' }}</p>
+                <p class="meta">
+                  {{ t('lists.count', { count: l.itemCount })
+                  }}{{ l.ranked ? ' · ' + t('lists.ranked') : '' }}
+                </p>
               </mat-card-content>
             </mat-card>
           </a>
@@ -112,8 +129,12 @@ export class MyLists implements OnInit {
   protected create(name: string, isPrivate: boolean): void {
     if (!name.trim()) return;
     this.api
-      .invoke(createList, { body: { name: name.trim(), ranked: false, visibility: isPrivate ? 'PRIVATE' : 'PUBLIC' } })
+      .invoke(createList, {
+        body: { name: name.trim(), ranked: false, visibility: isPrivate ? 'PRIVATE' : 'PUBLIC' },
+      })
       .then((l) => this.router.navigate(['/lists', l.id]))
-      .catch((e) => this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }));
+      .catch((e) =>
+        this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }),
+      );
   }
 }

@@ -94,6 +94,13 @@ class Item {
 
 	private UUID mergedIntoId;
 
+	/** Nota media de las reseñas (la mantiene Engagement por JDBC; aquí solo se lee). */
+	@jakarta.persistence.Column(name = "rating_avg", insertable = false, updatable = false)
+	private java.math.BigDecimal ratingAvg;
+
+	@jakarta.persistence.Column(name = "rating_count", insertable = false, updatable = false)
+	private Integer ratingCount;
+
 	private String reviewNote;
 
 	private UUID reviewedBy;
@@ -279,6 +286,14 @@ class Item {
 
 	List<ItemImage> getImages() {
 		return images;
+	}
+
+	java.math.BigDecimal getRatingAvg() {
+		return ratingAvg;
+	}
+
+	int getRatingCount() {
+		return ratingCount == null ? 0 : ratingCount;
 	}
 
 	Instant getCreatedAt() {

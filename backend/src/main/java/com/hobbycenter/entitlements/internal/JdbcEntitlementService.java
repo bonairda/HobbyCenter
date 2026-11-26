@@ -165,6 +165,19 @@ class JdbcEntitlementService implements EntitlementService {
 	}
 
 	@Override
+	public Subscription subscription(UUID userId) {
+		return jdbc.sql("""
+				SELECT p.code, s.provider, s.started_at, s.ends_at FROM user_subscriptions s JOIN plans p ON p.id = s.plan_id
+				WHERE s.user_id = :userId AND s.status = 'ACTIVE'
+				""")
+			.param("userId", userId)
+			.query((rs, n) -> new Subscription(rs.getString(1), rs.getString(2), rs.getTimestamp(3).toInstant(),
+					rs.getTimestamp(4) == null ? null : rs.getTimestamp(4).toInstant()))
+			.optional()
+			.orElse(null);
+	}
+
+	@Override
 	@Transactional
 	public void changePlan(UUID userId, String planCode, PlanChange change) {
 		UUID planId = jdbc.sql("SELECT id FROM plans WHERE code = :code")

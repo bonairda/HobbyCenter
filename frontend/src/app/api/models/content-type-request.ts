@@ -8,6 +8,7 @@ export interface ContentTypeRequest {
   name: {
 [key: string]: string;
 };
+  sellable?: boolean;
   sortOrder?: number;
   trackable?: boolean;
 }

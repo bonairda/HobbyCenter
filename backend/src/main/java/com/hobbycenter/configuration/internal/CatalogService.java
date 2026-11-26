@@ -33,8 +33,12 @@ class CatalogService implements HobbyCatalog, MenuCatalog {
 
 	private final TagRepository tags;
 
+	private final tools.jackson.databind.json.JsonMapper json;
+
 	CatalogService(HobbyRepository hobbies, ContentTypeRepository types, ContentSchemaRepository schemas,
-			MenuItemRepository menu, JdbcClient jdbc, CategoryRepository categories, TagRepository tags) {
+			MenuItemRepository menu, JdbcClient jdbc, CategoryRepository categories, TagRepository tags,
+			tools.jackson.databind.json.JsonMapper json) {
+		this.json = json;
 		this.categories = categories;
 		this.tags = tags;
 		this.hobbies = hobbies;
@@ -70,7 +74,7 @@ class CatalogService implements HobbyCatalog, MenuCatalog {
 	public List<ContentTypeSummary> contentTypes() {
 		return jdbc.sql("""
 				SELECT ct.id, ct.hobby_id, h.slug, h.status, ct.code, ct.name_i18n::text AS name, ct.icon,
-				       ct.is_collectible, ct.is_trackable, cs.version AS schema_version
+				       ct.is_collectible, ct.is_trackable, ct.is_sellable, cs.version AS schema_version
 				FROM content_types ct
 				JOIN hobbies h ON h.id = ct.hobby_id AND h.deleted_at IS NULL
 				LEFT JOIN content_schemas cs ON cs.id = ct.current_schema_id
@@ -81,7 +85,7 @@ class CatalogService implements HobbyCatalog, MenuCatalog {
 					rs.getObject("hobby_id", UUID.class), rs.getString("slug"), "ACTIVE".equals(rs.getString("status")),
 					rs.getString("code"), Json.toStringMap(rs.getString("name")), rs.getString("icon"),
 					rs.getBoolean("is_collectible"), rs.getBoolean("is_trackable"),
-					rs.getObject("schema_version", Integer.class)))
+					rs.getObject("schema_version", Integer.class), rs.getBoolean("is_sellable")))
 			.list();
 	}
 
@@ -106,6 +110,19 @@ class CatalogService implements HobbyCatalog, MenuCatalog {
 	public List<MenuItemDef> visibleItems() {
 		return menu.findVisible().stream().map(MenuItem::toDef).toList();
 	}
+
+	@Override
+	@Cacheable(ConfigCache.MENU_OVERRIDES)
+	public List<com.hobbycenter.configuration.MenuCatalog.MenuOverride> hobbyOverrides() {
+		return jdbc.sql("SELECT hobby_id, menu_item_id, visible, label_i18n::text, sort_order FROM hobby_menu_overrides")
+			.query((rs, n) -> new com.hobbycenter.configuration.MenuCatalog.MenuOverride(rs.getObject(1, UUID.class),
+					rs.getObject(2, UUID.class), rs.getBoolean(3),
+					rs.getString(4) == null ? null : json.readValue(rs.getString(4), LABEL), (Integer) rs.getObject(5)))
+			.list();
+	}
+
+	private static final tools.jackson.core.type.TypeReference<java.util.Map<String, String>> LABEL = new tools.jackson.core.type.TypeReference<>() {
+	};
 
 	/** Solo cuentan los módulos habilitados en el hobby y disponibles en código. */
 	static HobbySummary summary(Hobby h, Set<String> availableModules) {

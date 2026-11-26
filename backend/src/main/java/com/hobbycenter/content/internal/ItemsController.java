@@ -62,6 +62,12 @@ class ItemsController {
 	}
 
 	/** Facetas del catálogo de un tipo con los mismos filtros que la búsqueda (requiere {@code type}). */
+	/** Items publicados por tipo de contenido de un hobby (para ocultar los tipos vacíos). */
+	@GetMapping("/items/type-counts")
+	java.util.Map<String, Long> countItemsByType(@RequestParam String hobby) {
+		return service.countByType(hobby);
+	}
+
 	@GetMapping("/items/facets")
 	List<FacetView> searchItemFacets(@RequestParam(required = false) String hobby, @RequestParam String type,
 			@RequestParam(required = false) String q, @RequestParam(required = false) String category,

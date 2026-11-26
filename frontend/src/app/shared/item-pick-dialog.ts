@@ -13,15 +13,34 @@ import { ItemSuggestionView } from '../api/models/item-suggestion-view';
 /** Elegir un item de un hobby buscándolo por título. Devuelve el item o null. */
 @Component({
   selector: 'hc-item-pick-dialog',
-  imports: [FormsModule, MatAutocompleteModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, TranslocoDirective],
+  imports: [
+    FormsModule,
+    MatAutocompleteModule,
+    MatButtonModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatInputModule,
+    TranslocoDirective,
+  ],
   template: `
     <ng-container *transloco="let t">
       <h2 mat-dialog-title>{{ data.title }}</h2>
       <mat-dialog-content class="content">
         <mat-form-field>
           <mat-label>{{ t('relations.editor.target') }}</mat-label>
-          <input matInput name="q" [(ngModel)]="query" (ngModelChange)="search($event)" [matAutocomplete]="auto" cdkFocusInitial />
-          <mat-autocomplete #auto="matAutocomplete" (optionSelected)="picked.set($event.option.value)" [displayWith]="display">
+          <input
+            matInput
+            name="q"
+            [(ngModel)]="query"
+            (ngModelChange)="search($event)"
+            [matAutocomplete]="auto"
+            cdkFocusInitial
+          />
+          <mat-autocomplete
+            #auto="matAutocomplete"
+            (optionSelected)="picked.set($event.option.value)"
+            [displayWith]="display"
+          >
             @for (s of suggestions(); track s.id) {
               <mat-option [value]="s">{{ s.title }}</mat-option>
             }
@@ -30,7 +49,9 @@ import { ItemSuggestionView } from '../api/models/item-suggestion-view';
       </mat-dialog-content>
       <mat-dialog-actions align="end">
         <button mat-button [mat-dialog-close]="null">{{ t('common.cancel') }}</button>
-        <button mat-flat-button [disabled]="!picked()" (click)="ref.close(picked())">{{ t('common.accept') }}</button>
+        <button mat-flat-button [disabled]="!picked()" (click)="ref.close(picked())">
+          {{ t('common.accept') }}
+        </button>
       </mat-dialog-actions>
     </ng-container>
   `,
@@ -51,7 +72,8 @@ export class ItemPickDialog {
   protected query: string | ItemSuggestionView = '';
   private seq = 0;
 
-  protected display = (s: ItemSuggestionView | string | null): string => (typeof s === 'string' ? s : (s?.title ?? ''));
+  protected display = (s: ItemSuggestionView | string | null): string =>
+    typeof s === 'string' ? s : (s?.title ?? '');
 
   protected search(value: string | ItemSuggestionView): void {
     if (typeof value !== 'string') return;

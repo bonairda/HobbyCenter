@@ -79,6 +79,10 @@
 | `/admin/items`, `/admin/items/pending` | Catálogo (tabla con filtros por hobby, estado y texto) y cola de revisión (publicar, rechazar con motivo, fusionar con un duplicado) | 4 |
 | `/admin/billing` | Planes y suscripciones: tabla feature × plan (interruptor y límite; vacío = sin límite; editable con `admin.billing.write`, precios solo de lectura; los planes inactivos al final) y suscripciones de Stripe con filtro por estado y recuentos | 14 ✅ |
 | `/admin/achievements` | Logros: alta (código, icono, hobby o todos, nombre y descripción es/en, métrica, valor, puntos, orden, activo), editar, borrar; cuántos lo tienen | 12 ✅ |
+| `/friends` | Amigos: buscador de personas, «Personas que quizá conozcas» con amigos en común, pestañas con recuento (amigos, solicitudes, siguiendo, seguidores con «Seguir también», bloqueados) (ADR-073) | 0.18.1 |
+| `/admin` | Resumen: por atender, seguridad y actividad (cada cifra lleva a su pantalla), «Todo al día» si no hay nada, y las secciones (ADR-072) | 0.18.1 |
+| `/admin/audit` | Auditoría:<br>• gráfica por día y familia, que filtra el día al pulsar una barra;<br>• acciones, personas e IPs más repetidas;<br>• atajos (accesos fallidos, sesiones reutilizadas…) y periodos (hoy, 7 y 30 días);<br>• filtros en la URL como chips que se quitan uno a uno;<br>• línea de tiempo por días con nombres legibles, en la que persona, objeto e IP filtran al pulsarlos;<br>• detalle desplegable y exportación a CSV.<br>La ficha de usuario enlaza a «Ver su actividad» | 0.18.1 |
+| `/admin/disputes` | Disputas del mercado: abiertas (o también resueltas), conversación y resolución a favor del vendedor o del comprador con nota | 0.18.1 |
 | `/admin/ai` | Inteligencia artificial: proveedor (Claude o compatible con OpenAI), modelo, URL, clave (solo escritura, «Quitar la clave»), precios, presupuesto mensual, funciones activas, «Probar conexión» y uso del mes por función con coste estimado (permiso `ai.manage`) | 18 ✅ |
 | `/admin/releases` | Novedades: versiones con fecha, título y cambios (es/en), borrador o publicada; editar y borrar (permiso `system.release.manage`) | 17 ✅ |
 | `/admin/news-sources` | Fuentes de noticias: alta (nombre, hobby, URL del feed, idioma, intervalo, importación automática) que importa al momento, editar, pausar, «Importar ahora» con el resultado, último error y borrar (con sus noticias) | 11 ✅ |
@@ -112,6 +116,22 @@ ADMIN:                según permisos config.* / content.* / admin.*
 7. **Onboarding** — 3 pasos: hobbies → privacidad → primer item (búsqueda rápida).
 
 Los wireframes se añadirán en `Documentacion/pantallas/` al iniciar la fase de cada pantalla.
+
+## Mejoras 0.18.1 <a id="mejoras-0181"></a>
+
+- **Menú lateral plegable**: «Principal», «Hobbies», cada hobby (se despliega al entrar en él) y la barra entera con el botón de menú; se recuerda.
+- **Ficha del hobby en administración**: pestaña «Menú» para ocultar, renombrar y ordenar las entradas solo en ese hobby.
+- **Catálogo y colección**: filtros orgánicos (sin opciones ni tipos vacíos; solo los estados que tienes).
+- **Búsqueda externa**: con varias fuentes, «Elige la fuente» primero. En `/admin/integrations`, «Añadir una fuente desde una API» y borrar las propias.
+- **Transacción en disputa**: «Lo he recibido: cerrar la disputa» (comprador) y «Acepto la devolución: anular» (vendedor).
+- **Diálogo de usuario (admin)**: «Suscripción» con Premium hasta una fecha, +30 días, +1 año o quitarlo.
+- **Ajustes › Apariencia**: «Tu estilo» con color principal, esquinas y densidad.
+- **Mercado**: chips de hobby y de categoría con su número de anuncios (solo los que tienen) y desplegables de estado, modalidad y entrega solo con opciones que tienen anuncios. «Vender el tuyo» solo en los tipos que se pueden vender; en administración, «Se puede vender» en cada tipo de contenido.
+- **Menú con tus hobbies** ([ADR-074](08-registro-decisiones.md#adr-074)): con hobbies seguidos, el menú lateral muestra solo esos (y el que visitas) con «Ver todos los hobbies (N más)»; en Explorar, estrella para seguir o dejar de seguir cada hobby.
+- **Deshacer** ([ADR-073](08-registro-decisiones.md#adr-073)): al quitar un item de la colección o la wishlist, el aviso ofrece «Deshacer» y lo restaura con sus datos.
+- **Navegación** ([ADR-071](08-registro-decisiones.md#adr-071)): cada página nueva empieza arriba y al volver atrás se recupera la posición; la pestaña del navegador lleva el título de la página («Portal 2 · HobbyCenter»); aviso «Sin conexión» bajo la barra superior; `/` o Ctrl+K enfocan el buscador global.
+- **Sistema visual** ([ADR-070](08-registro-decisiones.md#adr-070)): campos contorneados y redondeados (buscadores en píldora); en las pantallas de un hobby, banda y títulos con su color; catálogo y colección con conmutador cuadrícula/lista, tarjetas con nota y marca «En tu colección»/«En tu wishlist», siluetas mientras cargan y estados vacíos con acción (p. ej. «Ir al catálogo» y «Escanear» en una colección vacía); ficha de item con la portada difuminada de fondo; perfil con portada y avatar grande. Lo mismo en búsqueda (sin resultados), explorar, listas, propuestas, notificaciones, seguimiento y administración; anuncios del mercado y recomendaciones con la marca de colección/wishlist.
+- **Inicio**: pestañas de dashboards, botón para fijar uno o rotarlos cada 15 s, 30 s, 1 min o 5 min; editar y ver todos con iconos.
 
 ## IA, recomendaciones y duplicados (Fase 18) <a id="ia"></a>
 

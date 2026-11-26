@@ -4,7 +4,13 @@ import { AttributeView } from '../api/models/attribute-view';
  * Texto legible del valor de un atributo según su definición (etiquetas de las
  * opciones, importes, fechas). Formato de los valores: ADR-030.
  */
-export function formatAttribute(attr: AttributeView, value: unknown, lang: string, yes: string, no: string): string {
+export function formatAttribute(
+  attr: AttributeView,
+  value: unknown,
+  lang: string,
+  yes: string,
+  no: string,
+): string {
   if (value === null || value === undefined || value === '') return '';
   const option = (v: unknown) => attr.options.find((o) => o.value === v)?.label ?? String(v);
   switch (attr.type) {
@@ -22,7 +28,10 @@ export function formatAttribute(attr: AttributeView, value: unknown, lang: strin
     case 'MONEY': {
       const money = value as { amount?: number; currency?: string };
       if (typeof money?.amount !== 'number') return '';
-      return (money.amount / 100).toLocaleString(lang, { style: 'currency', currency: money.currency || 'EUR' });
+      return (money.amount / 100).toLocaleString(lang, {
+        style: 'currency',
+        currency: money.currency || 'EUR',
+      });
     }
     default:
       return String(value);

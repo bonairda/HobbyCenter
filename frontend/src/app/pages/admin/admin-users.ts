@@ -42,7 +42,7 @@ type Status = AdminUserView['status'];
         <div class="notice error" role="alert">{{ t('errors.' + code) }}</div>
       }
       <div class="filters">
-        <mat-form-field class="search">
+        <mat-form-field class="hc-search search">
           <mat-label>{{ t('admin.users.search') }}</mat-label>
           <mat-icon matPrefix>search</mat-icon>
           <input matInput [(ngModel)]="query" (keyup.enter)="load(0)" />

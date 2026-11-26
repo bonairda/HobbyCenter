@@ -371,6 +371,27 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET · PUT | `/admin/ai` | 🛡️ `ai.manage` | Configuración (sin la clave: `hasApiKey`), proveedores admitidos y uso del mes por función con coste. PUT `{provider, baseUrl, model, apiKey, priceInputPerMtok, priceOutputPerMtok, monthlyBudgetUsd, features}` (`apiKey` null = mantener, "" = quitar; `baseUrl` obligatoria en `OPENAI_COMPATIBLE`) |
 | POST | `/admin/ai/test` | 🛡️ `ai.manage` | Petición mínima al proveedor; 422 `ai-not-configured`, 502 `ai-failed` |
 
+## Mejoras 0.18.1 <a id="v0181"></a>
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| GET · PUT | `/admin/hobbies/{id}/menu` · `/admin/hobbies/{id}/menu/{itemId}` | 🛡️ `config.read` · `config.write` | Menú del hobby con lo propio de ese hobby; `{visible, label?, sortOrder?}` (label null = texto común) |
+| GET | `/items/type-counts?hobby=` | 🔓 | Items publicados por código de tipo (los vacíos no aparecen) |
+| POST | `/marketplace/transactions/{id}/complete` · `/cancel` | 🔒 | Ahora también cierran una disputa: el comprador (`complete`) o el vendedor (`cancel`) |
+| GET | `/people?q=` | 🔒 | Buscar personas (usuario por prefijo o nombre; mín. 2 caracteres; 60/min). Sin perfiles privados ni bloqueos. `[{user, following, friend, requested, mutualFriends}]` (ADR-073) |
+| GET | `/me/people/suggestions` | 🔒 | Personas que quizá conozcas (amigos de amigos, luego las más seguidas), mismo formato |
+| GET | `/admin/overview` | 🛡️ `admin.access` | Cifras del resumen `[{key, group: ATTENTION\|SECURITY\|ACTIVITY, value, icon, route, permission, order}]`, solo las que permiten los permisos de quien pide (ADR-072) |
+| GET | `/admin/audit?action=&actor=&target=&ip=&from=&to=&page=&size=` · `/admin/audit/actions` | 🛡️ `audit.read` | Registro de auditoría paginado (`action` exacta o prefijo terminado en punto; `actor` @usuario o id) y lista de acciones registradas |
+| GET | `/admin/audit/stats` (mismos filtros, sin paginar) | 🛡️ `audit.read` | `{since, days: [{day, family, count}], actions, actors, ips}`: entradas por día y familia (30 días si no hay fechas) y las 5 acciones, personas e IPs más repetidas |
+| GET | `/admin/marketplace/disputes?all=` · `/admin/marketplace/disputes/{id}/messages` | 🛡️ `marketplace.dispute.resolve` | Disputas abiertas (con `all`, también las resueltas en 30 días) y su conversación |
+| POST | `/admin/marketplace/disputes/{id}/resolve` `{outcome: COMPLETED\|CANCELLED, note?}` | 🛡️ `marketplace.dispute.resolve` | Resuelve a favor del vendedor o del comprador; 409 `dispute-closed` |
+| GET · PUT | `/admin/users/{id}/subscription` | 🛡️ `admin.user.read` · `admin.entitlement.grant` | Suscripción activa `{plan, provider, startedAt, endsAt}`; PUT `{plan, endsAt?}` da/alarga (`MANUAL`) o quita (`FREE`) |
+| POST · DELETE | `/admin/integrations` · `/admin/integrations/{code}` | 🛡️ `integration.manage` | Crear una fuente desde una API REST (`{name, hobby, contentType, rest, apiKey?}`, 400 `invalid-rest-config`) y borrar una fuente propia (422 `integration-builtin` para las del código). `IntegrationView.custom` indica si es propia |
+| GET | `/marketplace/listings?contentType=` · `/marketplace/listings/facets` | 🔓 | Filtro por tipo de contenido; facetas con los mismos parámetros: `{hobbies, contentTypes, conditions, types, shipping}` (solo opciones con anuncios) y sus nombres `hobbyNames`, `contentTypeNames` |
+| POST | `/marketplace/listings` | 🔒 | 422 `not-sellable` si el tipo del item no se puede vender. Los tipos de contenido (públicos y de administración) incluyen `sellable` |
+| GET | `/me/items/ids` | 🔒 | `{collection: [ids], wishlist: [ids]}` (máx. 5000 de cada) para marcar las tarjetas. `ItemCardView` incluye `ratingAvg` y `ratingCount`; `PublicProfileView`, `avatarUrl` y `bannerUrl` |
+| PUT | `/me/preferences` `{appearance?, home?}` | 🔒 | Apariencia (`accent`, `corners`, `density`) e inicio (`mode` PINNED/ROTATE, `dashboardId`, `intervalSeconds` 10-3600); `settings` los devuelve |
+
 ## Fases posteriores (resumen; se detallan al iniciar cada fase)
 
 | Fase | Recursos |

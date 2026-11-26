@@ -11,14 +11,118 @@ html {
         primary: mat.$azure-palette,
         tertiary: mat.$blue-palette,
       ),
-      typography: Roboto,
+      // Títulos con Plus Jakarta Sans (más carácter); el texto, con Roboto
+      typography: (
+        plain-family: Roboto,
+        brand-family: 'Plus Jakarta Sans',
+      ),
       density: 0,
+    )
+  );
+}
+
+// --- Apariencia personal (AppearanceService) ---------------------------------
+// Color principal
+$hc-accents: (
+  azure: (
+    mat.$azure-palette,
+    mat.$blue-palette,
+  ),
+  violet: (
+    mat.$violet-palette,
+    mat.$magenta-palette,
+  ),
+  rose: (
+    mat.$rose-palette,
+    mat.$red-palette,
+  ),
+  green: (
+    mat.$green-palette,
+    mat.$spring-green-palette,
+  ),
+  orange: (
+    mat.$orange-palette,
+    mat.$yellow-palette,
+  ),
+  cyan: (
+    mat.$cyan-palette,
+    mat.$azure-palette,
+  ),
+  magenta: (
+    mat.$magenta-palette,
+    mat.$violet-palette,
+  ),
+  red: (
+    mat.$red-palette,
+    mat.$orange-palette,
+  ),
+  yellow: (
+    mat.$yellow-palette,
+    mat.$chartreuse-palette,
+  ),
+);
+@each $name, $palettes in $hc-accents {
+  @if $name != azure {
+    html.accent-#{$name} {
+      @include mat.theme(
+        (
+          color: (
+            primary: nth($palettes, 1),
+            tertiary: nth($palettes, 2),
+          ),
+        )
+      );
+    }
+  }
+}
+
+// Esquinas: suaves, redondeadas (por defecto) o muy redondeadas
+html,
+html.corners-rounded {
+  --mat-sys-corner-extra-small: 8px;
+  --mat-sys-corner-small: 12px;
+  --mat-sys-corner-medium: 16px;
+  --mat-sys-corner-large: 24px;
+  --mat-sys-corner-extra-large: 32px;
+  --hc-radius: 16px;
+  --hc-field-radius: 14px;
+}
+html.corners-soft {
+  --mat-sys-corner-extra-small: 4px;
+  --mat-sys-corner-small: 8px;
+  --mat-sys-corner-medium: 12px;
+  --mat-sys-corner-large: 16px;
+  --mat-sys-corner-extra-large: 28px;
+  --hc-radius: 12px;
+  --hc-field-radius: 8px;
+}
+html.corners-extra {
+  --mat-sys-corner-extra-small: 12px;
+  --mat-sys-corner-small: 16px;
+  --mat-sys-corner-medium: 24px;
+  --mat-sys-corner-large: 32px;
+  --mat-sys-corner-extra-large: 40px;
+  --hc-radius: 24px;
+  --hc-field-radius: 22px;
+}
+
+// Densidad compacta
+html.density-compact {
+  @include mat.theme(
+    (
+      density: -2,
     )
   );
 }
 
 body {
   background-color: var(--mat-sys-surface);
+  background-image: linear-gradient(
+    180deg,
+    var(--mat-sys-surface-container-low) 0,
+    var(--mat-sys-surface) 360px
+  );
+  background-repeat: no-repeat;
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
   margin: 0;
@@ -109,4 +213,129 @@ a {
 
 .full-width {
   width: 100%;
+}
+
+// --- Acabado general -----------------------------------------------------------
+.page-title {
+  font: var(--mat-sys-headline-small);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.mat-mdc-card {
+  transition:
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+a .mat-mdc-card:hover,
+a.mat-mdc-card:hover {
+  box-shadow: var(--mat-sys-level2);
+  transform: translateY(-1px);
+}
+
+.notice {
+  border-radius: var(--hc-radius, 12px);
+}
+
+// --- Campos de formulario --------------------------------------------------------
+// Contorno redondeado con fondo suave y 48 px de alto, a juego con botones y conmutadores
+html {
+  @include mat.form-field-overrides(
+    (
+      outlined-container-shape: var(--hc-field-radius, 14px),
+      outlined-outline-color: var(--mat-sys-outline-variant),
+      outlined-hover-outline-color: var(--mat-sys-outline),
+      container-height: 48px,
+      container-vertical-padding: 12px,
+    )
+  );
+}
+
+.mat-mdc-form-field.mat-form-field-appearance-outline .mat-mdc-text-field-wrapper {
+  background: var(--mat-sys-surface-container-low);
+  border-radius: var(--hc-field-radius, 14px);
+}
+
+// Buscadores en forma de píldora: <mat-form-field class="hc-search">
+.mat-mdc-form-field.hc-search {
+  // 48 px de alto: con 24 px de radio ya es una píldora (más rompería el contorno con etiqueta)
+  --hc-field-radius: 24px;
+  --mat-form-field-outlined-container-shape: 24px;
+}
+
+// Los textarea conservan esquinas normales aunque el campo sea píldora
+.mat-mdc-form-field:has(textarea) {
+  --hc-field-radius: 14px;
+  --mat-form-field-outlined-container-shape: 14px;
+}
+
+// Los estados vacíos ocupan toda la fila aunque estén dentro de una rejilla
+hc-empty-state {
+  grid-column: 1 / -1;
+}
+
+// Conmutadores y botones contorneados a la misma altura que los campos
+.mat-button-toggle-group-appearance-standard {
+  border-radius: 999px !important;
+}
+
+// --- Títulos y color del hobby ---------------------------------------------------------
+h1,
+h2,
+.page-title {
+  font-family: 'Plus Jakarta Sans', Roboto, sans-serif;
+}
+
+// Dentro de un hobby (/h/:hobby…) sus pantallas llevan su color (lo pone el layout)
+// Marca «En tu colección» / «En tu wishlist» sobre una portada (anuncios, recomendaciones);
+// hc-item-card lleva la suya.
+.hc-mark {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  box-shadow: var(--mat-sys-level1);
+  .mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+  &.owned {
+    background: var(--mat-sys-primary);
+    color: var(--mat-sys-on-primary);
+  }
+  &.wished {
+    background: var(--mat-sys-tertiary);
+    color: var(--mat-sys-on-tertiary);
+  }
+}
+
+// El color tal cual da poco contraste en algunos hobbies (índigo sobre oscuro, amarillo sobre
+// claro): para texto se aclara en tema oscuro y se oscurece en claro, conservando el tono.
+.shell__main.in-hobby {
+  --hc-hobby-text: light-dark(
+    color-mix(in oklab, var(--hc-hobby) 62%, black),
+    color-mix(in oklab, var(--hc-hobby) 50%, white)
+  );
+
+  .page-title {
+    color: var(--hc-hobby-text);
+  }
+}
+
+// Transición suave entre páginas (View Transitions)
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 160ms;
+}
+
+// Iconos marcados (estrella de nota, corazón de wishlist…) rellenos
+.mat-icon.filled {
+  font-variation-settings: 'FILL' 1;
 }

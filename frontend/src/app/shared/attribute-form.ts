@@ -41,7 +41,13 @@ interface Money {
  */
 @Component({
   selector: 'hc-attribute-form',
-  imports: [MatFormFieldModule, MatInputModule, MatSelectModule, MatSlideToggleModule, TranslocoDirective],
+  imports: [
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatSlideToggleModule,
+    TranslocoDirective,
+  ],
   template: `
     <div class="form" *transloco="let t">
       @for (group of groups(); track group.name) {
@@ -63,7 +69,11 @@ interface Money {
             @case ('ENUM') {
               <mat-form-field>
                 <mat-label>{{ attr.label }}</mat-label>
-                <mat-select [value]="values()[attr.key]" (selectionChange)="set(attr.key, $event.value)" [required]="attr.required">
+                <mat-select
+                  [value]="values()[attr.key]"
+                  (selectionChange)="set(attr.key, $event.value)"
+                  [required]="attr.required"
+                >
                   @if (!attr.required) {
                     <mat-option [value]="null">—</mat-option>
                   }
@@ -79,7 +89,12 @@ interface Money {
             @case ('MULTI_ENUM') {
               <mat-form-field>
                 <mat-label>{{ attr.label }}</mat-label>
-                <mat-select multiple [value]="values()[attr.key] ?? []" (selectionChange)="set(attr.key, $event.value)" [required]="attr.required">
+                <mat-select
+                  multiple
+                  [value]="values()[attr.key] ?? []"
+                  (selectionChange)="set(attr.key, $event.value)"
+                  [required]="attr.required"
+                >
                   @for (o of attr.options; track o.value) {
                     <mat-option [value]="o.value">{{ o.label }}</mat-option>
                   }
@@ -99,7 +114,9 @@ interface Money {
                     type="number"
                     step="0.01"
                     [value]="money ? money.amount / 100 : ''"
-                    (input)="setMoney(attr.key, $any($event.target).value, money?.currency ?? 'EUR')"
+                    (input)="
+                      setMoney(attr.key, $any($event.target).value, money?.currency ?? 'EUR')
+                    "
                     [required]="attr.required"
                   />
                   @if (error) {
@@ -112,7 +129,13 @@ interface Money {
                     matInput
                     maxlength="3"
                     [value]="money?.currency ?? 'EUR'"
-                    (input)="setMoney(attr.key, money ? money.amount / 100 : '', $any($event.target).value.toUpperCase())"
+                    (input)="
+                      setMoney(
+                        attr.key,
+                        money ? money.amount / 100 : '',
+                        $any($event.target).value.toUpperCase()
+                      )
+                    "
                   />
                 </mat-form-field>
               </div>

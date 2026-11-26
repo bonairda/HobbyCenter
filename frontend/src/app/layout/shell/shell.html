@@ -4,62 +4,123 @@
       #drawer
       class="shell__sidenav"
       [mode]="isMobile() ? 'over' : 'side'"
-      [opened]="!isMobile()"
+      [opened]="!isMobile() && !collapsed().has('drawer')"
     >
       @let nav = navigation.nav();
-      <mat-nav-list>
-        @for (item of nav.main; track item.id) {
-          <a
-            mat-list-item
-            [routerLink]="item.route"
-            routerLinkActive
-            #rla="routerLinkActive"
-            [routerLinkActiveOptions]="{ exact: item.route === '/' }"
-            [activated]="rla.isActive"
-            (click)="isMobile() && drawer.close()"
-          >
-            @if (item.icon) {
-              <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
-            }
-            <span matListItemTitle>{{ item.label }}</span>
-          </a>
-        }
-      </mat-nav-list>
-
-      @if (nav.hobbies.length) {
-        <mat-divider />
-        <div class="shell__section">{{ t('nav.hobbies') }}</div>
+      <button
+        class="shell__section shell__toggle"
+        (click)="toggle('main')"
+        [attr.aria-expanded]="!collapsed().has('main')"
+      >
+        <span>{{ t('nav.main') }}</span>
+        <mat-icon>{{ collapsed().has('main') ? 'expand_more' : 'expand_less' }}</mat-icon>
+      </button>
+      @if (!collapsed().has('main')) {
         <mat-nav-list>
-          @for (hobby of nav.hobbies; track hobby.slug) {
-            @for (item of hobby.items; track item.id; let first = $first) {
-              <a
-                mat-list-item
-                [routerLink]="item.route"
-                routerLinkActive
-                #rla="routerLinkActive"
-                [routerLinkActiveOptions]="{ exact: true }"
-                [activated]="rla.isActive"
-                [class.shell__hobby-child]="!first"
-                (click)="isMobile() && drawer.close()"
-              >
-                @if (first) {
-                  <mat-icon matListItemIcon [style.color]="hobby.color">{{ hobby.icon || 'interests' }}</mat-icon>
-                }
-                <span matListItemTitle>{{ first ? hobby.name : item.label }}</span>
-              </a>
-            }
+          @for (item of nav.main; track item.id) {
+            <a
+              mat-list-item
+              [routerLink]="item.route"
+              routerLinkActive
+              #rla="routerLinkActive"
+              [routerLinkActiveOptions]="{ exact: item.route === '/' }"
+              [activated]="rla.isActive"
+              (click)="isMobile() && drawer.close()"
+            >
+              @if (item.icon) {
+                <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+              }
+              <span matListItemTitle>{{ item.label }}</span>
+            </a>
           }
         </mat-nav-list>
       }
+
+      @if (nav.hobbies.length) {
+        <mat-divider />
+        <button
+          class="shell__section shell__toggle"
+          (click)="toggle('hobbies')"
+          [attr.aria-expanded]="!collapsed().has('hobbies')"
+        >
+          <span>{{ t('nav.hobbies') }}</span>
+          <mat-icon>{{ collapsed().has('hobbies') ? 'expand_more' : 'expand_less' }}</mat-icon>
+        </button>
+        @if (!collapsed().has('hobbies')) {
+          <mat-nav-list>
+            @for (hobby of visibleHobbies(); track hobby.slug) {
+              @let open = expanded().has(hobby.slug);
+              <div class="shell__hobby">
+                @if (hobby.items[0]; as home) {
+                  <a
+                    mat-list-item
+                    [routerLink]="home.route"
+                    routerLinkActive
+                    #rla="routerLinkActive"
+                    [routerLinkActiveOptions]="{ exact: true }"
+                    [activated]="rla.isActive"
+                    (click)="isMobile() && drawer.close()"
+                  >
+                    <mat-icon matListItemIcon [style.color]="hobby.color">{{
+                      hobby.icon || 'interests'
+                    }}</mat-icon>
+                    <span matListItemTitle>{{ hobby.name }}</span>
+                  </a>
+                }
+                @if (hobby.items.length > 1) {
+                  <button
+                    mat-icon-button
+                    class="shell__expand"
+                    (click)="toggleHobby(hobby.slug)"
+                    [attr.aria-expanded]="open"
+                    [attr.aria-label]="
+                      t(open ? 'nav.collapse' : 'nav.expand', { name: hobby.name })
+                    "
+                  >
+                    <mat-icon>{{ open ? 'expand_less' : 'expand_more' }}</mat-icon>
+                  </button>
+                }
+              </div>
+              @if (open) {
+                @for (item of hobby.items.slice(1); track item.id) {
+                  <a
+                    mat-list-item
+                    [routerLink]="item.route"
+                    routerLinkActive
+                    #rla="routerLinkActive"
+                    [routerLinkActiveOptions]="{ exact: true }"
+                    [activated]="rla.isActive"
+                    class="shell__hobby-child"
+                    (click)="isMobile() && drawer.close()"
+                  >
+                    @if (item.icon) {
+                      <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+                    }
+                    <span matListItemTitle>{{ item.label }}</span>
+                  </a>
+                }
+              }
+            }
+            @if (hiddenHobbies() > 0 || showAllHobbies()) {
+              <button class="shell__more-hobbies" (click)="toggleAllHobbies()">
+                <mat-icon>{{ showAllHobbies() ? 'expand_less' : 'apps' }}</mat-icon>
+                {{
+                  showAllHobbies()
+                    ? t('nav.onlyMyHobbies')
+                    : t('nav.allHobbies', { count: hiddenHobbies() })
+                }}
+              </button>
+            }
+          </mat-nav-list>
+        }
+      }
     </mat-sidenav>
 
-    <mat-sidenav-content class="shell__content">
+    <mat-sidenav-content class="shell__content" #scroller>
       <mat-toolbar class="shell__toolbar">
-        @if (isMobile()) {
-          <button mat-icon-button (click)="drawer.toggle()" [attr.aria-label]="t('shell.menu')">
-            <mat-icon>menu</mat-icon>
-          </button>
-        }
+        <button mat-icon-button (click)="toggleDrawer(drawer)" [attr.aria-label]="t('shell.menu')">
+          <mat-icon>menu</mat-icon>
+        </button>
         <a routerLink="/" class="shell__brand">
           <mat-icon>hub</mat-icon>
           <span>HobbyCenter</span>
@@ -136,7 +197,9 @@
               </a>
             }
             <mat-divider />
-            <button mat-menu-item (click)="auth.logout()"><mat-icon>logout</mat-icon>{{ t('nav.logout') }}</button>
+            <button mat-menu-item (click)="auth.logout()">
+              <mat-icon>logout</mat-icon>{{ t('nav.logout') }}
+            </button>
           </mat-menu>
         } @else if (!isMobile()) {
           <a mat-button routerLink="/register">{{ t('nav.register') }}</a>
@@ -144,11 +207,25 @@
         }
       </mat-toolbar>
 
+      @if (offline()) {
+        <div class="shell__offline" role="status">
+          <mat-icon>cloud_off</mat-icon>{{ t('shell.offline') }}
+        </div>
+      }
       @if (announcement(); as text) {
         <div class="shell__announcement" role="status"><mat-icon>campaign</mat-icon>{{ text }}</div>
       }
 
-      <main class="shell__main">
+      @let hobbyColor = currentHobbyColor();
+      <main
+        #main
+        class="shell__main"
+        [class.in-hobby]="!!hobbyColor"
+        [style.--hc-hobby]="hobbyColor"
+      >
+        @if (hobbyColor) {
+          <div class="shell__hobby-band" aria-hidden="true"></div>
+        }
         <router-outlet />
       </main>
 

@@ -15,9 +15,11 @@ import { LanguageService } from '../../../core/i18n/language.service';
 import { problemCode } from '../../../core/errors/problem';
 import { I18nInput, I18nText, i18nText } from '../../../shared/i18n-input';
 
+import { EmptyState } from '../../../shared/states';
 @Component({
   selector: 'hc-admin-hobbies',
   imports: [
+    EmptyState,
     FormsModule,
     RouterLink,
     MatButtonModule,
@@ -33,7 +35,9 @@ import { I18nInput, I18nText, i18nText } from '../../../shared/i18n-input';
       <div class="title-row">
         <h1 class="page-title">{{ t('admin.hobbies.title') }}</h1>
         @if (canWrite && !creating()) {
-          <button mat-flat-button (click)="creating.set(true)"><mat-icon>add</mat-icon>{{ t('admin.hobbies.new') }}</button>
+          <button mat-flat-button (click)="creating.set(true)">
+            <mat-icon>add</mat-icon>{{ t('admin.hobbies.new') }}
+          </button>
         }
       </div>
 
@@ -51,7 +55,9 @@ import { I18nInput, I18nText, i18nText } from '../../../shared/i18n-input';
             </mat-form-field>
             <hc-i18n-input [label]="t('admin.common.name')" [(value)]="name" />
             <div class="actions">
-              <button mat-flat-button (click)="create()" [disabled]="!slug || !name['es']">{{ t('admin.common.create') }}</button>
+              <button mat-flat-button (click)="create()" [disabled]="!slug || !name['es']">
+                {{ t('admin.common.create') }}
+              </button>
               <button mat-button (click)="creating.set(false)">{{ t('common.cancel') }}</button>
             </div>
           </mat-card-content>
@@ -66,11 +72,13 @@ import { I18nInput, I18nText, i18nText } from '../../../shared/i18n-input';
               <strong>{{ label(h.name) }}</strong>
               <span class="slug">/{{ h.slug }}</span>
             </div>
-            <span class="status" [class]="h.status">{{ t('admin.hobbies.status.' + h.status) }}</span>
+            <span class="status" [class]="h.status">{{
+              t('admin.hobbies.status.' + h.status)
+            }}</span>
             <mat-icon>chevron_right</mat-icon>
           </a>
         } @empty {
-          <p class="notice info">{{ t('admin.hobbies.empty') }}</p>
+          <hc-empty-state icon="interests" [title]="t('admin.hobbies.empty')" />
         }
       </div>
     </ng-container>
@@ -105,7 +113,11 @@ export class AdminHobbies {
     this.error.set(null);
     try {
       const hobby = await this.api.invoke(createHobby, {
-        body: { slug: this.slug.trim().toLowerCase(), name: this.name, sortOrder: this.hobbies().length * 10 },
+        body: {
+          slug: this.slug.trim().toLowerCase(),
+          name: this.name,
+          sortOrder: this.hobbies().length * 10,
+        },
       });
       await this.router.navigate(['/admin/hobbies', hobby.id]);
     } catch (e) {

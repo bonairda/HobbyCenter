@@ -3,6 +3,7 @@ package com.hobbycenter.identity.web;
 import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
 import java.time.Instant;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -91,12 +92,87 @@ final class IdentityDtos {
 
 	record SettingsView(@Schema(requiredMode = REQUIRED) String language,
 			@Schema(requiredMode = REQUIRED) ThemeMode theme, @Schema(requiredMode = REQUIRED) String timezone,
-			@Schema(requiredMode = REQUIRED) PrivacyView privacy) {
+			@Schema(requiredMode = REQUIRED) PrivacyView privacy, @Schema(requiredMode = REQUIRED) AppearanceView appearance,
+			@Schema(requiredMode = REQUIRED) HomeView home) {
 
 		static SettingsView of(UserSettings s) {
-			return new SettingsView(s.getLanguage(), s.getTheme(), s.getTimezone(), PrivacyView.of(s.getPrivacy()));
+			Map<String, Object> prefs = s.getPreferences() == null ? Map.of() : s.getPreferences();
+			return new SettingsView(s.getLanguage(), s.getTheme(), s.getTimezone(), PrivacyView.of(s.getPrivacy()),
+					AppearanceView.of(prefs.get("appearance")), HomeView.of(prefs.get("home")));
 		}
 
+	}
+
+	/**
+	 * Apariencia elegida por el usuario.
+	 * @param accent color principal: AZURE, VIOLET, ROSE, GREEN, ORANGE, CYAN, MAGENTA, RED o YELLOW
+	 * @param corners SOFT, ROUNDED o EXTRA
+	 * @param density COMFORTABLE o COMPACT
+	 */
+	record AppearanceView(@Schema(requiredMode = REQUIRED) String accent, @Schema(requiredMode = REQUIRED) String corners,
+			@Schema(requiredMode = REQUIRED) String density) {
+
+		static final java.util.Set<String> ACCENTS = java.util.Set.of("AZURE", "VIOLET", "ROSE", "GREEN", "ORANGE",
+				"CYAN", "MAGENTA", "RED", "YELLOW");
+
+		static final java.util.Set<String> CORNERS = java.util.Set.of("SOFT", "ROUNDED", "EXTRA");
+
+		static final java.util.Set<String> DENSITIES = java.util.Set.of("COMFORTABLE", "COMPACT");
+
+		static AppearanceView of(Object raw) {
+			Map<?, ?> m = raw instanceof Map<?, ?> map ? map : Map.of();
+			return new AppearanceView(pick(m.get("accent"), ACCENTS, "AZURE"), pick(m.get("corners"), CORNERS, "ROUNDED"),
+					pick(m.get("density"), DENSITIES, "COMFORTABLE"));
+		}
+
+		private static String pick(Object value, java.util.Set<String> allowed, String fallback) {
+			return value instanceof String v && allowed.contains(v) ? v : fallback;
+		}
+
+		Map<String, Object> toMap() {
+			return Map.of("accent", pick(accent, ACCENTS, "AZURE"), "corners", pick(corners, CORNERS, "ROUNDED"),
+					"density", pick(density, DENSITIES, "COMFORTABLE"));
+		}
+
+	}
+
+	/**
+	 * Qué muestra el inicio.
+	 * @param mode PINNED (un dashboard fijo; sin {@code dashboardId}, el por defecto) o ROTATE
+	 * (van cambiando solos cada {@code intervalSeconds})
+	 */
+	record HomeView(@Schema(requiredMode = REQUIRED) String mode, UUID dashboardId,
+			@Schema(requiredMode = REQUIRED) int intervalSeconds) {
+
+		static HomeView of(Object raw) {
+			Map<?, ?> m = raw instanceof Map<?, ?> map ? map : Map.of();
+			UUID id = null;
+			if (m.get("dashboardId") instanceof String s && !s.isBlank()) {
+				try {
+					id = UUID.fromString(s);
+				}
+				catch (IllegalArgumentException ex) {
+					id = null;
+				}
+			}
+			int seconds = m.get("intervalSeconds") instanceof Number n ? n.intValue() : 30;
+			return new HomeView("ROTATE".equals(m.get("mode")) ? "ROTATE" : "PINNED", id, Math.clamp(seconds, 10, 3600));
+		}
+
+		Map<String, Object> toMap() {
+			Map<String, Object> out = new java.util.HashMap<>();
+			out.put("mode", "ROTATE".equals(mode) ? "ROTATE" : "PINNED");
+			if (dashboardId != null) {
+				out.put("dashboardId", dashboardId.toString());
+			}
+			out.put("intervalSeconds", Math.clamp(intervalSeconds, 10, 3600));
+			return out;
+		}
+
+	}
+
+	/** Preferencias de la interfaz; las que no se envían no cambian. */
+	record UpdatePreferencesRequest(AppearanceView appearance, HomeView home) {
 	}
 
 	record MeView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String email,
@@ -141,7 +217,8 @@ final class IdentityDtos {
 	record PublicProfileView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String username, String displayName,
 			UUID avatarFileId, String bio, String location, @Schema(requiredMode = REQUIRED) boolean restricted,
 			Instant memberSince, Long followers, Long following, Long friends,
-			@Schema(requiredMode = REQUIRED) RelationView relation, @Schema(requiredMode = REQUIRED) boolean supporter) {
+			@Schema(requiredMode = REQUIRED) RelationView relation, @Schema(requiredMode = REQUIRED) boolean supporter,
+			String avatarUrl, String bannerUrl) {
 
 		static PublicProfileView of(Account a, boolean visible, SocialService.Counts counts,
 				SocialService.Relation relation, boolean supporter) {
@@ -150,10 +227,11 @@ final class IdentityDtos {
 			if (visible) {
 				return new PublicProfileView(a.user().getId(), a.user().getUsername(), p.getDisplayName(), p.getAvatarFileId(), p.getBio(),
 						p.getLocation(), false, a.user().getCreatedAt(), counts.followers(), counts.following(),
-						counts.friends(), r, supporter);
+						counts.friends(), r, supporter, com.hobbycenter.files.FileCatalog.thumbUrl(p.getAvatarFileId()),
+						com.hobbycenter.files.FileCatalog.url(p.getBannerFileId()));
 			}
 			return new PublicProfileView(a.user().getId(), a.user().getUsername(), p.getDisplayName(), null, null, null, true, null, null,
-					null, null, r, supporter);
+					null, null, r, supporter, null, null);
 		}
 
 	}

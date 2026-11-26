@@ -52,13 +52,14 @@ class IntegrationsController {
 			@Schema(requiredMode = REQUIRED) boolean hasCredentials,
 			@Schema(requiredMode = REQUIRED) List<String> credentialKeys, String scheduleCron,
 			@Schema(requiredMode = REQUIRED) Map<String, Object> mapping, Instant lastSyncAt,
-			@Schema(requiredMode = REQUIRED) long references, @Schema(requiredMode = REQUIRED) int version) {
+			@Schema(requiredMode = REQUIRED) long references, @Schema(requiredMode = REQUIRED) int version,
+			@Schema(requiredMode = REQUIRED, description = "Configurada desde administración (API REST genérica)") boolean custom) {
 
 		static IntegrationView of(IntegrationService.IntegrationInfo info) {
 			Integration i = info.integration();
 			return new IntegrationView(i.getCode(), i.getName(), info.hobbySlug(), info.targetType(), i.isActive(),
 					i.hasCredentials() || info.credentialKeys().isEmpty(), info.credentialKeys(), i.getScheduleCron(), i.getMapping(), i.getLastSyncAt(),
-					info.references(), i.getVersion());
+					info.references(), i.getVersion(), GenericRestConnector.CODE.equals(i.getConnector()));
 		}
 
 	}
@@ -111,6 +112,33 @@ class IntegrationsController {
 			@RequestHeader(name = "If-Match", required = false) Integer ifMatch) {
 		return IntegrationView.of(service.configure(code,
 				new IntegrationService.ConfigData(r.active(), r.scheduleCron(), r.mapping(), r.credentials()), ifMatch));
+	}
+
+	/**
+	 * @param rest configuración de la API (ver ADR-065): baseUrl, rutas de búsqueda y detalle y
+	 * dónde está cada dato en el JSON
+	 */
+	record CreateIntegrationRequest(@jakarta.validation.constraints.NotBlank String name,
+			@jakarta.validation.constraints.NotBlank String hobby, @jakarta.validation.constraints.NotBlank String contentType,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = REQUIRED) Map<String, Object> rest, String apiKey) {
+	}
+
+	/** Fuente nueva desde una API REST con JSON, sin tocar código (se crea inactiva). */
+	@PostMapping("/admin/integrations")
+	@ResponseStatus(HttpStatus.CREATED)
+	@PreAuthorize("hasAuthority('integration.manage')")
+	IntegrationView createIntegration(@jakarta.validation.Valid @RequestBody CreateIntegrationRequest r) {
+		return IntegrationView.of(service.create(r.name(), r.hobby(), r.contentType(),
+				new java.util.HashMap<>(Map.of("rest", r.rest() == null ? Map.of() : r.rest())),
+				r.apiKey() == null ? null : Map.of("apiKey", r.apiKey())));
+	}
+
+	/** Borra una fuente configurada desde administración (las del código no se pueden borrar). */
+	@org.springframework.web.bind.annotation.DeleteMapping("/admin/integrations/{code}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@PreAuthorize("hasAuthority('integration.manage')")
+	void deleteIntegration(@PathVariable String code) {
+		service.delete(code);
 	}
 
 	@PostMapping("/admin/integrations/{code}/test")

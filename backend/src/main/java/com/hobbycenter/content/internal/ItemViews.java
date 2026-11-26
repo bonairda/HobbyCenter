@@ -47,7 +47,7 @@ class ItemViews {
 				type.map(ContentTypeSummary::hobbySlug).orElse(""), type.map(ContentTypeSummary::code).orElse(""),
 				type.map(t -> I18n.resolve(t.name())).orElse(null), type.map(ContentTypeSummary::icon).orElse(null),
 				FileCatalog.thumbUrl(item.getCoverFileId()), item.getReleaseDate(), item.getStatus().name(),
-				item.getAttributes(), item.getCreatedAt());
+				item.getAttributes(), item.getCreatedAt(), item.getRatingAvg(), item.getRatingCount());
 	}
 
 	ItemSuggestionView suggestion(Item item) {
