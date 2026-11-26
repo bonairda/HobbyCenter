@@ -1,5 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { FollowedHobbies } from '../../core/collection/followed-hobbies.service';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
@@ -8,7 +9,13 @@ import { MatStepperModule } from '@angular/material/stepper';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { followHobby, listActiveHobbies, listFollowedHobbies, unfollowHobby, updateMySettings } from '../../api/functions';
+import {
+  followHobby,
+  listActiveHobbies,
+  listFollowedHobbies,
+  unfollowHobby,
+  updateMySettings,
+} from '../../api/functions';
 import { HobbyView } from '../../api/models/hobby-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
@@ -19,7 +26,15 @@ type PrivacyKey = 'showCollection' | 'showWishlist' | 'showLists';
 /** Onboarding (/onboarding): 1) hobbies que sigo, 2) privacidad, 3) primer item. */
 @Component({
   selector: 'hc-onboarding',
-  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatSlideToggleModule, MatStepperModule, TranslocoDirective],
+  imports: [
+    RouterLink,
+    MatButtonModule,
+    MatCardModule,
+    MatIconModule,
+    MatSlideToggleModule,
+    MatStepperModule,
+    TranslocoDirective,
+  ],
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('onboarding.title') }}</h1>
@@ -28,10 +43,16 @@ type PrivacyKey = 'showCollection' | 'showWishlist' | 'showLists';
           <p class="lead">{{ t('onboarding.hobbiesLead') }}</p>
           <div class="grid">
             @for (h of hobbies(); track h.slug) {
-              <button class="hobby" [class.on]="followed().includes(h.slug)" (click)="toggle(h.slug)">
+              <button
+                class="hobby"
+                [class.on]="followed().includes(h.slug)"
+                (click)="toggle(h.slug)"
+              >
                 <mat-icon [style.color]="h.color">{{ h.icon || 'interests' }}</mat-icon>
                 <span>{{ h.name }}</span>
-                <mat-icon class="check">{{ followed().includes(h.slug) ? 'check_circle' : 'add_circle_outline' }}</mat-icon>
+                <mat-icon class="check">{{
+                  followed().includes(h.slug) ? 'check_circle' : 'add_circle_outline'
+                }}</mat-icon>
               </button>
             }
           </div>
@@ -40,13 +61,19 @@ type PrivacyKey = 'showCollection' | 'showWishlist' | 'showLists';
         <mat-step [label]="t('onboarding.privacy')">
           <p class="lead">{{ t('onboarding.privacyLead') }}</p>
           @for (key of keys; track key) {
-            <mat-slide-toggle class="toggle" [checked]="privacy()[key]" (change)="setPrivacy(key, $event.checked)">
+            <mat-slide-toggle
+              class="toggle"
+              [checked]="privacy()[key]"
+              (change)="setPrivacy(key, $event.checked)"
+            >
               {{ t('settings.privacy.' + key) }}
             </mat-slide-toggle>
           }
           <div class="buttons">
             <button mat-button matStepperPrevious>{{ t('onboarding.back') }}</button>
-            <button mat-flat-button (click)="savePrivacy(); stepper.next()">{{ t('onboarding.next') }}</button>
+            <button mat-flat-button (click)="savePrivacy(); stepper.next()">
+              {{ t('onboarding.next') }}
+            </button>
           </div>
         </mat-step>
         <mat-step [label]="t('onboarding.firstItem')">
@@ -110,6 +137,7 @@ type PrivacyKey = 'showCollection' | 'showWishlist' | 'showLists';
 export class Onboarding implements OnInit {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
+  private readonly followedHobbies = inject(FollowedHobbies);
   private readonly auth = inject(AuthService);
   private readonly navigation = inject(NavigationService);
   private readonly snack = inject(MatSnackBar);
@@ -136,7 +164,9 @@ export class Onboarding implements OnInit {
   protected toggle(slug: string): void {
     const following = this.followed().includes(slug);
     (following ? this.api.invoke(unfollowHobby, { slug }) : this.api.invoke(followHobby, { slug }))
-      .then(() => this.followed.update((f) => (following ? f.filter((s) => s !== slug) : [...f, slug])))
+      .then(() =>
+        this.followed.update((f) => (following ? f.filter((s) => s !== slug) : [...f, slug])),
+      )
       .catch((e) => this.error(e));
   }
 
@@ -150,6 +180,7 @@ export class Onboarding implements OnInit {
 
   protected finish(): void {
     this.navigation.reload();
+    void this.followedHobbies.reload();
     this.router.navigate(['/']);
   }
 

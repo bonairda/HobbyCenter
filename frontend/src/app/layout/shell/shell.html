@@ -48,7 +48,7 @@
         </button>
         @if (!collapsed().has('hobbies')) {
           <mat-nav-list>
-            @for (hobby of nav.hobbies; track hobby.slug) {
+            @for (hobby of visibleHobbies(); track hobby.slug) {
               @let open = expanded().has(hobby.slug);
               <div class="shell__hobby">
                 @if (hobby.items[0]; as home) {
@@ -100,6 +100,16 @@
                   </a>
                 }
               }
+            }
+            @if (hiddenHobbies() > 0 || showAllHobbies()) {
+              <button class="shell__more-hobbies" (click)="toggleAllHobbies()">
+                <mat-icon>{{ showAllHobbies() ? 'expand_less' : 'apps' }}</mat-icon>
+                {{
+                  showAllHobbies()
+                    ? t('nav.onlyMyHobbies')
+                    : t('nav.allHobbies', { count: hiddenHobbies() })
+                }}
+              </button>
             }
           </mat-nav-list>
         }

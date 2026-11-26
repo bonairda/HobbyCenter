@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { computed, Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -6,14 +6,9 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
+import { FollowedHobbies } from '../../core/collection/followed-hobbies.service';
 import { MyItems } from '../../core/collection/my-items.service';
-import {
-  followHobby,
-  getActiveHobby,
-  listFollowedHobbies,
-  listMyRecommendations,
-  unfollowHobby,
-} from '../../api/functions';
+import { getActiveHobby, listMyRecommendations } from '../../api/functions';
 import { CollectionItemRef } from '../../api/models/collection-item-ref';
 import { AuthService } from '../../core/auth/auth.service';
 import { HobbyDetailView } from '../../api/models/hobby-detail-view';
@@ -217,7 +212,8 @@ export class HobbyHome {
   protected readonly detail = signal<HobbyDetailView | null>(null);
   protected readonly notFound = signal(false);
   protected readonly auth = inject(AuthService);
-  protected readonly following = signal(false);
+  private readonly followed = inject(FollowedHobbies);
+  protected readonly following = computed(() => this.followed.has(this.hobby()));
   /** «Te puede interesar» (ADR-064): items de colecciones parecidas. */
   protected readonly recommendations = signal<CollectionItemRef[]>([]);
 
@@ -231,11 +227,6 @@ export class HobbyHome {
           .invoke(getActiveHobby, { slug })
           .then((d) => this.detail.set(d))
           .catch(() => this.notFound.set(true));
-        if (this.auth.isAuthenticated()) {
-          this.api
-            .invoke(listFollowedHobbies)
-            .then((f) => this.following.set(f.some((h) => h.slug === slug)));
-        }
         this.recommendations.set([]);
         if (this.auth.isAuthenticated() && this.auth.hasFeature('recommendations')) {
           this.api
@@ -248,10 +239,6 @@ export class HobbyHome {
   }
 
   protected toggleFollow(): void {
-    const slug = this.hobby();
-    const next = !this.following();
-    (next ? this.api.invoke(followHobby, { slug }) : this.api.invoke(unfollowHobby, { slug })).then(
-      () => this.following.set(next),
-    );
+    void this.followed.toggle(this.hobby()).catch(() => undefined);
   }
 }

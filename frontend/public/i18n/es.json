@@ -20,7 +20,9 @@
     "proposals": "Mis propuestas",
     "main": "Principal",
     "expand": "Desplegar {{name}}",
-    "collapse": "Plegar {{name}}"
+    "collapse": "Plegar {{name}}",
+    "allHobbies": "Ver todos los hobbies ({{count}} más)",
+    "onlyMyHobbies": "Solo mis hobbies"
   },
   "shell": {
     "menu": "Abrir menú",
@@ -1097,7 +1099,11 @@
   "explore": {
     "title": "Explorar hobbies",
     "lead": "Elige un hobby para ver su catálogo y empezar tu colección.",
-    "empty": "Todavía no hay hobbies disponibles."
+    "empty": "Todavía no hay hobbies disponibles.",
+    "follow": "Seguir {{name}}",
+    "unfollow": "Dejar de seguir {{name}}",
+    "followed": "{{name}} añadido a tus hobbies",
+    "unfollowed": "{{name}} quitado de tus hobbies"
   },
   "hobby": {
     "contentTypes": "Qué puedes registrar",

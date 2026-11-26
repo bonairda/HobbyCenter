@@ -553,6 +553,15 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - **Deshacer**: quitar un item de la colección o la wishlist borra su estado, notas y nota; el aviso ofrece «Deshacer» durante 8 s y lo restaura tal cual estaba.
 **Consecuencias:** índices de búsqueda en `users.username` y `profiles.display_name` (V45).
 
+### ADR-074 · Menú lateral con tus hobbies <a id="adr-074"></a>
+**Contexto:** el menú lateral listaba todos los hobbies activos aunque cada persona solo use unos pocos. Seguir un hobby ya existía (`user_hobbies`, onboarding y portada del hobby) pero no se usaba para nada visible.
+**Decisión:**
+- Con sesión y al menos un hobby seguido, la sección «Hobbies» del menú muestra solo esos, en el orden del usuario, más el hobby que se está visitando. Al final, «Ver todos los hobbies (N más)» despliega el resto y se recuerda en el navegador. Sin sesión o sin hobbies seguidos, se ven todos, como antes.
+- En Explorar cada hobby lleva una estrella para seguirlo o dejar de seguirlo al momento.
+- El estado se comparte con el servicio `FollowedHobbies` (frontend): la portada del hobby, Explorar, el onboarding y el menú se actualizan a la vez. Sin cambios de API.
+
+**Consecuencias:** los hobbies no seguidos siguen accesibles (Explorar, «Ver todos», enlaces); solo se acorta el menú.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

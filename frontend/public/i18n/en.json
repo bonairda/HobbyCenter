@@ -20,7 +20,9 @@
     "proposals": "My proposals",
     "main": "Main",
     "expand": "Expand {{name}}",
-    "collapse": "Collapse {{name}}"
+    "collapse": "Collapse {{name}}",
+    "allHobbies": "Show all hobbies ({{count}} more)",
+    "onlyMyHobbies": "Only my hobbies"
   },
   "shell": {
     "menu": "Open menu",
@@ -1097,7 +1099,11 @@
   "explore": {
     "title": "Explore hobbies",
     "lead": "Pick a hobby to browse its catalog and start your collection.",
-    "empty": "No hobbies available yet."
+    "empty": "No hobbies available yet.",
+    "follow": "Follow {{name}}",
+    "unfollow": "Unfollow {{name}}",
+    "followed": "{{name}} added to your hobbies",
+    "unfollowed": "{{name}} removed from your hobbies"
   },
   "hobby": {
     "contentTypes": "What you can track",
