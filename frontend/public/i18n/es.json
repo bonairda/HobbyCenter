@@ -979,7 +979,67 @@
       "anonymous": "Anónimo",
       "userAgent": "Navegador",
       "empty": "No hay entradas con estos filtros.",
-      "userActivity": "Ver su actividad"
+      "userActivity": "Ver su actividad",
+      "export": "Exportar CSV",
+      "presets": "Atajos",
+      "period": "Periodo",
+      "periods": {
+        "1": "Hoy",
+        "7": "7 días",
+        "30": "30 días"
+      },
+      "activeFilters": "Filtros activos",
+      "removeFilter": "Quitar este filtro",
+      "moreFilters": "Más filtros",
+      "ip": "IP",
+      "perDay": "Actividad por día",
+      "topActions": "Acciones más repetidas",
+      "topActors": "Quién hace más",
+      "topIps": "IPs más activas",
+      "details": "Ver detalle",
+      "code": "Código",
+      "when": "Cuándo",
+      "loadMore": "Cargar más ({{shown}} de {{total}})",
+      "today": "Hoy",
+      "yesterday": "Ayer",
+      "all": "todas",
+      "family": {
+        "auth": "Accesos",
+        "user": "Cuentas",
+        "admin": "Administración",
+        "item": "Catálogo",
+        "other": "Otras"
+      },
+      "preset": {
+        "failed": "Accesos fallidos",
+        "reused": "Sesiones reutilizadas",
+        "access": "Accesos",
+        "accounts": "Cuentas",
+        "admin": "Administración",
+        "catalog": "Catálogo"
+      },
+      "actions": {
+        "auth": "Accesos",
+        "user": "Cuentas",
+        "admin": "Administración",
+        "item": "Catálogo",
+        "auth_login": "Inicio de sesión",
+        "auth_login_failed": "Inicio de sesión fallido",
+        "auth_password_changed": "Contraseña cambiada",
+        "auth_password_reset": "Contraseña restablecida",
+        "auth_refresh_token_reused": "Sesión reutilizada (posible robo)",
+        "user_registered": "Registro",
+        "user_email_verified": "Email verificado",
+        "user_data_exported": "Exportó sus datos",
+        "user_deletion_requested": "Pidió borrar su cuenta",
+        "admin_user_status_changed": "Estado de cuenta cambiado",
+        "admin_user_roles_changed": "Roles cambiados",
+        "admin_entitlement_granted": "Funcionalidad concedida",
+        "item_published": "Item publicado",
+        "item_rejected": "Item rechazado",
+        "item_merged": "Items fusionados",
+        "item_deleted": "Item borrado"
+      }
     }
   },
   "profile": {

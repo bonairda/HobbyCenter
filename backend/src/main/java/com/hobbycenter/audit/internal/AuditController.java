@@ -51,49 +51,19 @@ class AuditController {
 	@PreAuthorize("hasAuthority('audit.read')")
 	PageResponse<AuditEntryView> listAuditEntries(@RequestParam(required = false) String action,
 			@RequestParam(required = false) String actor, @RequestParam(required = false) UUID target,
-			@RequestParam(required = false) Instant from, @RequestParam(required = false) Instant to,
-			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
+			@RequestParam(required = false) String ip, @RequestParam(required = false) Instant from,
+			@RequestParam(required = false) Instant to, @RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "50") int size) {
 		int pageSize = Math.clamp(size, 1, MAX_SIZE);
 		int pageNumber = Math.max(page, 0);
-		StringBuilder where = new StringBuilder(" WHERE true");
-		Map<String, Object> params = new HashMap<>();
-		if (action != null && !action.isBlank()) {
-			if (action.endsWith(".")) {
-				where.append(" AND action LIKE :action");
-				params.put("action", action.replace("%", "").replace("_", "\\_") + "%");
-			}
-			else {
-				where.append(" AND action = :action");
-				params.put("action", action);
-			}
-		}
-		if (actor != null && !actor.isBlank()) {
-			UUID actorId = parseUuid(actor.strip());
-			if (actorId == null) {
-				actorId = users.byUsername(actor.strip().replaceFirst("^@", "")).map(UserDirectory.PublicUser::id)
-					.orElse(new UUID(0, 0));
-			}
-			where.append(" AND actor_id = :actor");
-			params.put("actor", actorId);
-		}
-		if (target != null) {
-			where.append(" AND target_id = :target");
-			params.put("target", target);
-		}
-		if (from != null) {
-			where.append(" AND occurred_at >= :from");
-			params.put("from", java.sql.Timestamp.from(from));
-		}
-		if (to != null) {
-			where.append(" AND occurred_at < :to");
-			params.put("to", java.sql.Timestamp.from(to));
-		}
-		long total = jdbc.sql("SELECT count(*) FROM audit_logs" + where).params(params).query(Long.class).single();
+		Where w = where(action, actor, target, ip, from, to);
+		Map<String, Object> params = new HashMap<>(w.params());
+		long total = jdbc.sql("SELECT count(*) FROM audit_logs" + w.sql()).params(params).query(Long.class).single();
 		params.put("limit", pageSize);
 		params.put("offset", (long) pageNumber * pageSize);
 		List<Row> rows = jdbc.sql("""
 				SELECT id, occurred_at, actor_id, action, target_type, target_id, host(ip) AS ip, user_agent, details::text AS details
-				FROM audit_logs""" + where + " ORDER BY occurred_at DESC, id DESC LIMIT :limit OFFSET :offset")
+				FROM audit_logs""" + w.sql() + " ORDER BY occurred_at DESC, id DESC LIMIT :limit OFFSET :offset")
 			.params(params)
 			.query(Row.class)
 			.list();
@@ -113,6 +83,89 @@ class AuditController {
 			.toList();
 		int totalPages = (int) ((total + pageSize - 1) / pageSize);
 		return new PageResponse<>(content, pageNumber, pageSize, total, totalPages);
+	}
+
+	/**
+	 * Resumen visual de lo filtrado: entradas por día y familia de acción (sin fechas, los últimos
+	 * 30 días) y lo más repetido (acciones, personas e IPs) para filtrar con un clic.
+	 */
+	@GetMapping("/admin/audit/stats")
+	@PreAuthorize("hasAuthority('audit.read')")
+	AuditStatsView getAuditStats(@RequestParam(required = false) String action,
+			@RequestParam(required = false) String actor, @RequestParam(required = false) UUID target,
+			@RequestParam(required = false) String ip, @RequestParam(required = false) Instant from,
+			@RequestParam(required = false) Instant to) {
+		Instant since = from != null ? from : (to != null ? to : Instant.now()).minus(java.time.Duration.ofDays(30));
+		Where w = where(action, actor, target, ip, since, to);
+		List<DayCount> days = jdbc.sql("""
+				SELECT to_char(date_trunc('day', occurred_at AT TIME ZONE 'UTC'), 'YYYY-MM-DD') AS day,
+				       split_part(action, '.', 1) AS family, count(*) AS count
+				FROM audit_logs""" + w.sql() + " GROUP BY 1, 2 ORDER BY 1, 2")
+			.params(w.params())
+			.query(DayCount.class)
+			.list();
+		List<KeyCount> actions = top("action", w);
+		List<KeyCount> ips = top("host(ip)", w);
+		List<KeyCount> actorIds = top("actor_id::text", w);
+		Map<UUID, UserDirectory.PublicUser> known = users
+			.byIds(actorIds.stream().map((k) -> parseUuid(k.key())).filter(Objects::nonNull).toList());
+		List<ActorCount> actors = actorIds.stream()
+			.map((k) -> new ActorCount(UUID.fromString(k.key()), username(known, parseUuid(k.key())), k.count()))
+			.toList();
+		return new AuditStatsView(since, days, actions, actors, ips);
+	}
+
+	private List<KeyCount> top(String expression, Where w) {
+		return jdbc.sql("SELECT " + expression + " AS key, count(*) AS count FROM audit_logs" + w.sql() + " AND "
+				+ expression + " IS NOT NULL GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 5")
+			.params(w.params())
+			.query(KeyCount.class)
+			.list();
+	}
+
+	private record Where(String sql, Map<String, Object> params) {
+	}
+
+	private Where where(String action, String actor, UUID target, String ip, Instant from, Instant to) {
+		StringBuilder where = new StringBuilder(" WHERE true");
+		Map<String, Object> params = new HashMap<>();
+		if (action != null && !action.isBlank()) {
+			if (action.endsWith(".")) {
+				where.append(" AND action LIKE :action");
+				params.put("action", action.replace("%", "").replace("_", "\\_") + "%");
+			}
+			else {
+				where.append(" AND action = :action");
+				params.put("action", action);
+			}
+		}
+		if (actor != null && !actor.isBlank()) {
+			UUID actorId = parseUuid(actor.strip());
+			if (actorId == null) {
+				actorId = users.byUsername(actor.strip().replaceFirst("^@", ""))
+					.map(UserDirectory.PublicUser::id)
+					.orElse(new UUID(0, 0));
+			}
+			where.append(" AND actor_id = :actor");
+			params.put("actor", actorId);
+		}
+		if (target != null) {
+			where.append(" AND target_id = :target");
+			params.put("target", target);
+		}
+		if (ip != null && !ip.isBlank()) {
+			where.append(" AND host(ip) = :ip");
+			params.put("ip", ip.strip());
+		}
+		if (from != null) {
+			where.append(" AND occurred_at >= :from");
+			params.put("from", java.sql.Timestamp.from(from));
+		}
+		if (to != null) {
+			where.append(" AND occurred_at < :to");
+			params.put("to", java.sql.Timestamp.from(to));
+		}
+		return new Where(where.toString(), params);
 	}
 
 	/** Acciones registradas (para el filtro). */
@@ -144,6 +197,24 @@ class AuditController {
 		catch (IllegalArgumentException ex) {
 			return null;
 		}
+	}
+
+	/** Entradas de un día (UTC, aaaa-mm-dd) de una familia de acciones ({@code auth}, {@code user}…). */
+	record DayCount(@Schema(requiredMode = REQUIRED) String day, @Schema(requiredMode = REQUIRED) String family,
+			@Schema(requiredMode = REQUIRED) long count) {
+	}
+
+	record KeyCount(@Schema(requiredMode = REQUIRED) String key, @Schema(requiredMode = REQUIRED) long count) {
+	}
+
+	record ActorCount(@Schema(requiredMode = REQUIRED) UUID id, String username,
+			@Schema(requiredMode = REQUIRED) long count) {
+	}
+
+	/** @param since inicio del periodo de la gráfica */
+	record AuditStatsView(@Schema(requiredMode = REQUIRED) Instant since,
+			@Schema(requiredMode = REQUIRED) List<DayCount> days, @Schema(requiredMode = REQUIRED) List<KeyCount> actions,
+			@Schema(requiredMode = REQUIRED) List<ActorCount> actors, @Schema(requiredMode = REQUIRED) List<KeyCount> ips) {
 	}
 
 	record Row(UUID id, Instant occurredAt, UUID actorId, String action, String targetType, UUID targetId, String ip,

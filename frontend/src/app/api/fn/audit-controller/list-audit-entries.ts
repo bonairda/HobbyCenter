@@ -13,6 +13,7 @@ export interface ListAuditEntries$Params {
   action?: string;
   actor?: string;
   target?: string;
+  ip?: string;
   from?: string;
   to?: string;
   page?: number;
@@ -25,6 +26,7 @@ export function listAuditEntries(http: HttpClient, rootUrl: string, params?: Lis
     rb.query('action', params.action, {});
     rb.query('actor', params.actor, {});
     rb.query('target', params.target, {});
+    rb.query('ip', params.ip, {});
     rb.query('from', params.from, {});
     rb.query('to', params.to, {});
     rb.query('page', params.page, {});

@@ -979,7 +979,67 @@
       "anonymous": "Anonymous",
       "userAgent": "Browser",
       "empty": "No entries match these filters.",
-      "userActivity": "View their activity"
+      "userActivity": "View their activity",
+      "export": "Export CSV",
+      "presets": "Shortcuts",
+      "period": "Period",
+      "periods": {
+        "1": "Today",
+        "7": "7 days",
+        "30": "30 days"
+      },
+      "activeFilters": "Active filters",
+      "removeFilter": "Remove this filter",
+      "moreFilters": "More filters",
+      "ip": "IP",
+      "perDay": "Activity per day",
+      "topActions": "Most frequent actions",
+      "topActors": "Most active people",
+      "topIps": "Most active IPs",
+      "details": "Show details",
+      "code": "Code",
+      "when": "When",
+      "loadMore": "Load more ({{shown}} of {{total}})",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "all": "all",
+      "family": {
+        "auth": "Sign-ins",
+        "user": "Accounts",
+        "admin": "Administration",
+        "item": "Catalog",
+        "other": "Other"
+      },
+      "preset": {
+        "failed": "Failed sign-ins",
+        "reused": "Reused sessions",
+        "access": "Sign-ins",
+        "accounts": "Accounts",
+        "admin": "Administration",
+        "catalog": "Catalog"
+      },
+      "actions": {
+        "auth": "Sign-ins",
+        "user": "Accounts",
+        "admin": "Administration",
+        "item": "Catalog",
+        "auth_login": "Sign-in",
+        "auth_login_failed": "Failed sign-in",
+        "auth_password_changed": "Password changed",
+        "auth_password_reset": "Password reset",
+        "auth_refresh_token_reused": "Reused session (possible theft)",
+        "user_registered": "Sign-up",
+        "user_email_verified": "Email verified",
+        "user_data_exported": "Exported their data",
+        "user_deletion_requested": "Requested account deletion",
+        "admin_user_status_changed": "Account status changed",
+        "admin_user_roles_changed": "Roles changed",
+        "admin_entitlement_granted": "Feature granted",
+        "item_published": "Item published",
+        "item_rejected": "Item rejected",
+        "item_merged": "Items merged",
+        "item_deleted": "Item deleted"
+      }
     }
   },
   "profile": {

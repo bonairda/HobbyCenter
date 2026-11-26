@@ -535,6 +535,13 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - **Contrato `shared.admin.AdminMetrics`**: cada módulo aporta sus cifras con sus propias tablas (como `FileReferences`, ADR-056); `system` las junta en `GET /admin/overview` y deja solo las que quien mira puede atender (`permission` de cada cifra). Así ningún módulo lee tablas de otro. Grupos: *Por atender* (propuestas, reportes, disputas), *Seguridad* (accesos fallidos en 24 h, refresh tokens reutilizados en 7 días, cuentas suspendidas) y *Actividad* (usuarios activos, altas en 7 días, suscripciones de pago, items publicados, anuncios activos).
 - La portada (`/admin`) muestra esos grupos con cada cifra enlazada a su pantalla (las de seguridad, a la auditoría ya filtrada), las que no son cero de *Por atender* y *Seguridad* destacadas, y «Todo al día» cuando no hay nada; debajo, las secciones de siempre.
 - **Auditoría** (`/admin/audit`, permiso nuevo `audit.read`, solo ADMIN y SUPER_ADMIN): lista paginada con filtros en la URL por acción (exacta o prefijo `auth.`), persona (@usuario o id), objeto (id) y fechas; cada fila se despliega con navegador, ids y detalles. La ficha de un usuario enlaza a «Ver su actividad». Solo lectura: la tabla sigue siendo de solo inserción.
+- **Vista de la auditoría**:
+  - `GET /admin/audit/stats` devuelve, con los mismos filtros, las entradas por día y familia (`auth`, `user`, `admin`, `item`; sin fechas, los últimos 30 días) y lo más repetido: acciones, personas e IPs.
+  - La página muestra una gráfica de barras apiladas por día (un clic filtra ese día) y tarjetas «más repetidas» que filtran con un clic.
+  - Atajos de búsqueda (accesos fallidos, sesiones reutilizadas, accesos, cuentas, administración, catálogo) y periodos (hoy, 7 y 30 días).
+  - Los filtros activos son chips que se quitan uno a uno; hay filtro por IP.
+  - Línea de tiempo agrupada por días, con nombres legibles de cada acción, icono y color por familia (en rojo las que conviene revisar); persona, objeto e IP filtran al pulsarlos.
+  - Exportación a CSV de lo cargado.
 **Consecuencias:** un módulo nuevo con trabajo pendiente para administración implementa `AdminMetrics` en lugar de tocar la portada.
 
 ### ADR-073 · Encontrar personas, acciones rápidas y deshacer <a id="adr-073"></a>

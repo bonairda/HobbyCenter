@@ -77,6 +77,12 @@ class AdminOverviewTests {
 		assertThat(get(admin, "/api/v1/admin/audit?actor=@nadie-" + System.nanoTime())).bodyJson()
 			.extractingPath("$.totalElements")
 			.isEqualTo(0);
+		assertThat(get(admin, "/api/v1/admin/audit/stats?actor=@" + user.username())).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.days[*].family").asArray().contains("auth");
+			assertThat(json).extractingPath("$.actors[0].username").isEqualTo(user.username());
+			assertThat(json).extractingPath("$.actions[*].key").asArray().contains("auth.login");
+		});
+		assertThat(get(user, "/api/v1/admin/audit/stats")).hasStatus(HttpStatus.FORBIDDEN);
 		assertThat(get(admin, "/api/v1/admin/audit/actions")).bodyJson().extractingPath("$").asArray().contains("auth.login");
 	}
 

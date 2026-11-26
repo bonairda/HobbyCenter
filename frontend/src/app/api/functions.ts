@@ -615,5 +615,7 @@ export type { GetAdminOverview$Params as GetAdminOverview$Params } from './fn/ad
 export { getAdminOverview as getAdminOverview } from './fn/admin-overview-controller/get-admin-overview';
 export type { ListAuditEntries$Params as ListAuditEntries$Params } from './fn/audit-controller/list-audit-entries';
 export { listAuditEntries as listAuditEntries } from './fn/audit-controller/list-audit-entries';
+export type { GetAuditStats$Params as GetAuditStats$Params } from './fn/audit-controller/get-audit-stats';
+export { getAuditStats as getAuditStats } from './fn/audit-controller/get-audit-stats';
 export type { ListAuditActions$Params as ListAuditActions$Params } from './fn/audit-controller/list-audit-actions';
 export { listAuditActions as listAuditActions } from './fn/audit-controller/list-audit-actions';
