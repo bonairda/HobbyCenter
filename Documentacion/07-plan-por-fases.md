@@ -174,7 +174,7 @@ Exploratoria. Candidatos: recomendaciones personalizadas, autocompletado de atri
 ## Fase 19 · Tiendas
 Que las tiendas pequeñas (de juegos, cartas, LEGO, libros…) estén dentro de HobbyCenter: cuenta de tienda verificada con su página (logo, ubicación, horario, enlaces), catálogo de productos a la venta enlazado a los items del catálogo (precio, estado, existencias), visibles en el mercado y en la ficha de cada item junto a los anuncios de particulares, y contacto o reserva con la tienda. **Decidido ([ADR-075](08-registro-decisiones.md#adr-075))**:
 - alta libre con insignia «verificada» que concede moderación;
-- comisión por venta preparada pero sin cobrar hasta que haya pagos en plataforma;
+- suscripción freemium para tiendas: gratis con productos limitados, y «Tienda Pro» con productos ilimitados, CSV, eventos, destacado y estadísticas (sin comisión por venta);
 - compra por contacto y reserva;
 - incluye importar inventario por CSV, eventos y torneos, tiendas cerca de mí y reseñas de tiendas. Las categorías ya indican si se pueden vender ([ADR-069](08-registro-decisiones.md#adr-069)).
 

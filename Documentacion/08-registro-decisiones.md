@@ -562,18 +562,28 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 
 **Consecuencias:** los hobbies no seguidos siguen accesibles (Explorar, «Ver todos», enlaces); solo se acorta el menú.
 
-### ADR-075 · Tiendas: alta, comisión, compra y alcance de la Fase 19 <a id="adr-075"></a>
+### ADR-075 · Tiendas: alta, suscripción freemium, compra y alcance de la Fase 19 <a id="adr-075"></a>
 **Contexto:** la Fase 19 incorpora tiendas pequeñas (juegos, cartas, LEGO, libros…). Antes de implementarla había que decidir verificación, cuota, pagos y alcance.
 **Decisión** (tomada con el propietario del producto el 2026-11-26):
 - **Alta libre con insignia**:
   - cualquier usuario puede crear una tienda al momento y publicar;
   - moderación concede después la insignia «verificada», tras revisar los datos (nombre, dirección, web o CIF);
   - las tiendas se pueden reportar y suspender como el resto del contenido.
-- **Comisión por venta, aplazada**:
-  - el modelo de negocio será una comisión sobre las ventas, pero esta fase no cobra nada;
-  - deja preparado el porcentaje, configurable en administración, y el registro de ventas: la tienda marca una reserva como vendida, con su importe;
-  - el cobro llegará con los pagos en plataforma (Stripe Connect, [ADR-011](#adr-011)).
-  - La gestión de tienda va tras un entitlement propio (`shop.manage`), concedido de serie, para poder cambiar la oferta sin tocar código ([ADR-006](#adr-006)).
+- **Suscripción freemium para tiendas** (se descarta por ahora la comisión por venta):
+  - **Gratis**: página de tienda, reservas y mensajes, y un número limitado de productos (configurable; 20 al empezar).
+  - **Tienda Pro**, plan mensual con Stripe Billing, reutilizando los planes y la facturación de la Fase 14:
+    - productos ilimitados;
+    - importar inventario por CSV;
+    - eventos y torneos;
+    - aparecer destacada en «tiendas cerca de mí» y en la ficha de cada item;
+    - estadísticas de visitas y reservas.
+  - Todo va por entitlements, nunca comprobando el plan ([ADR-006](#adr-006)): `shop.manage` (de serie), `shop.products.unlimited` (o un límite como valor del entitlement), `shop.inventory.import`, `shop.events`, `shop.featured` y `shop.stats`. Precio y límites son configuración del plan, no código.
+  - HobbyCenter solo factura a la tienda su suscripción, con IVA; no interviene en las ventas.
+  - Se descarta por ahora la **comisión con pagos en plataforma** (Stripe Connect, [ADR-011](#adr-011)). Convertiría a HobbyCenter en intermediario de pagos:
+    - obligaciones DAC7 y de la Ley de Servicios Digitales;
+    - devoluciones y retrocargos;
+    - más rechazo de tiendas con márgenes pequeños.
+    Se registran las ventas que la tienda marca como hechas (reserva vendida, con importe) para decidirlo más adelante con datos.
 - **Compra por contacto y reserva**:
   - el usuario reserva un producto o escribe a la tienda, con mensajes como en el mercado;
   - paga en la tienda o por sus medios, y HobbyCenter no maneja dinero;
@@ -586,7 +596,7 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
   - **tiendas cerca de mí**: por ubicación aproximada, sin guardar la del usuario;
   - **reseñas de tiendas**: solo tras una reserva completada.
 **Consecuencias:**
-- nuevo módulo `shops` (no lee tablas de otros módulos);
+- nuevo módulo `shops` (no lee tablas de otros módulos); plan «Tienda Pro» y sus funcionalidades en la migración de la fase;
 - implementa `FileReferences` (logo, fotos), `AdminMetrics` (tiendas por verificar, reservas…) y `PersonalDataContributor`.
 
 ---

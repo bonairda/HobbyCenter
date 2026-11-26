@@ -18,7 +18,7 @@ Plantilla:
 **Hecho hasta ahora:** rama `fase-19-tiendas` creada desde `main` tras fusionar el PR #21 (0.18.1). Decisiones de alcance tomadas con el propietario del producto: [ADR-075](08-registro-decisiones.md#adr-075).
 **Cambios decididos:**
 - alta libre con insignia;
-- comisión preparada pero aplazada;
+- suscripción freemium para tiendas, en vez de la comisión por venta que se pensó primero;
 - contacto y reserva en lugar de pagos;
 - se suman CSV, eventos, cercanía y reseñas.
 **Pendiente:** implementación.
