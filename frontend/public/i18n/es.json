@@ -31,7 +31,8 @@
       "LIGHT": "Tema: claro",
       "DARK": "Tema: oscuro"
     },
-    "userMenu": "Menú de usuario"
+    "userMenu": "Menú de usuario",
+    "offline": "Sin conexión. Ves lo último que se cargó; los cambios no se guardarán hasta que vuelva."
   },
   "home": {
     "title": "Todos tus hobbies, en un solo sitio",
@@ -1155,7 +1156,8 @@
     "title": "Buscar",
     "placeholder": "Buscar items",
     "emptyTitle": "Nada para «{{q}}»",
-    "emptyText": "Prueba con otras palabras o con el título original."
+    "emptyText": "Prueba con otras palabras o con el título original.",
+    "placeholderShortcut": "Buscar items  ( / )"
   },
   "proposals": {
     "title": "Mis propuestas",

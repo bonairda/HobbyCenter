@@ -98,6 +98,19 @@
   padding-left: 56px !important;
 }
 
+.shell__offline {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 24px;
+  background: var(--mat-sys-inverse-surface);
+  color: var(--mat-sys-inverse-on-surface);
+  font: var(--mat-sys-body-medium);
+}
+
 .shell__announcement {
   display: flex;
   align-items: center;

@@ -106,7 +106,7 @@
       }
     </mat-sidenav>
 
-    <mat-sidenav-content class="shell__content">
+    <mat-sidenav-content class="shell__content" #scroller>
       <mat-toolbar class="shell__toolbar">
         <button mat-icon-button (click)="toggleDrawer(drawer)" [attr.aria-label]="t('shell.menu')">
           <mat-icon>menu</mat-icon>
@@ -197,12 +197,22 @@
         }
       </mat-toolbar>
 
+      @if (offline()) {
+        <div class="shell__offline" role="status">
+          <mat-icon>cloud_off</mat-icon>{{ t('shell.offline') }}
+        </div>
+      }
       @if (announcement(); as text) {
         <div class="shell__announcement" role="status"><mat-icon>campaign</mat-icon>{{ text }}</div>
       }
 
       @let hobbyColor = currentHobbyColor();
-      <main class="shell__main" [class.in-hobby]="!!hobbyColor" [style.--hc-hobby]="hobbyColor">
+      <main
+        #main
+        class="shell__main"
+        [class.in-hobby]="!!hobbyColor"
+        [style.--hc-hobby]="hobbyColor"
+      >
         @if (hobbyColor) {
           <div class="shell__hobby-band" aria-hidden="true"></div>
         }

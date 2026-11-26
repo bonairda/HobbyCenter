@@ -1,5 +1,16 @@
 import { GlobalSearch } from './global-search';
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { PageChrome } from './page-chrome';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -56,6 +67,7 @@ const NEXT_THEME: Record<ThemeMode, ThemeMode> = { SYSTEM: 'LIGHT', LIGHT: 'DARK
  * GET /me/navigation (o /navigation/public): no están en el código.
  */
 @Component({
+  providers: [PageChrome],
   selector: 'hc-shell',
   imports: [
     GlobalSearch,
@@ -77,6 +89,10 @@ const NEXT_THEME: Record<ThemeMode, ThemeMode> = { SYSTEM: 'LIGHT', LIGHT: 'DARK
   styleUrl: './shell.scss',
 })
 export class Shell {
+  private readonly scroller = viewChild('scroller', { read: ElementRef });
+  private readonly main = viewChild<ElementRef<HTMLElement>>('main');
+  /** Sin conexión: se avisa y se sigue mostrando lo ya cargado. */
+  protected readonly offline = signal(typeof navigator !== 'undefined' && !navigator.onLine);
   private readonly api = inject(Api);
   protected readonly theme = inject(ThemeService);
   protected readonly language = inject(LanguageService);
@@ -129,6 +145,24 @@ export class Shell {
   ]);
 
   constructor() {
+    const chrome = inject(PageChrome);
+    // La plantilla aparece tras cargar las traducciones: se arranca cuando existen los dos.
+    let started = false;
+    effect(() => {
+      const scroller = this.scroller()?.nativeElement as HTMLElement | undefined;
+      const main = this.main()?.nativeElement;
+      if (scroller && main && !started) {
+        started = true;
+        untracked(() => chrome.start(scroller, main));
+      }
+    });
+    const setOnline = () => this.offline.set(!navigator.onLine);
+    window.addEventListener('online', setOnline);
+    window.addEventListener('offline', setOnline);
+    inject(DestroyRef).onDestroy(() => {
+      window.removeEventListener('online', setOnline);
+      window.removeEventListener('offline', setOnline);
+    });
     // Al entrar en un hobby, su submenú se despliega
     inject(Router)
       .events.pipe(filter((e) => e instanceof NavigationEnd))

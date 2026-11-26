@@ -31,7 +31,8 @@
       "LIGHT": "Theme: light",
       "DARK": "Theme: dark"
     },
-    "userMenu": "User menu"
+    "userMenu": "User menu",
+    "offline": "You're offline. You're seeing what was last loaded; changes won't be saved until you're back."
   },
   "home": {
     "title": "All your hobbies, in one place",
@@ -1155,7 +1156,8 @@
     "title": "Search",
     "placeholder": "Search items",
     "emptyTitle": "Nothing for “{{q}}”",
-    "emptyText": "Try other words or the original title."
+    "emptyText": "Try other words or the original title.",
+    "placeholderShortcut": "Search items  ( / )"
   },
   "proposals": {
     "title": "My proposals",

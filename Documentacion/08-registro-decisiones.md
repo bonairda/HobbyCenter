@@ -520,6 +520,15 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - **Toda la app**: búsqueda, explorar, listas, propuestas, notificaciones, tablero de seguimiento y listados de administración usan esqueletos y estados vacíos; los anuncios del mercado y las recomendaciones llevan la misma marca de colección/wishlist (clase global `.hc-mark`).
 **Consecuencias:** las pantallas nuevas usan estos componentes en lugar de barras de progreso y avisos sueltos (la barra queda solo para acciones en curso: enviar un formulario, escanear).
 
+### ADR-071 · Navegación: scroll, título de la pestaña, sin conexión y atajo de búsqueda <a id="adr-071"></a>
+**Contexto:** el contenido se desplaza dentro del panel del menú lateral (`mat-sidenav-content`), no en la ventana, así que el router no gestionaba el scroll: una página nueva se abría a la altura de la anterior y al volver atrás se perdía la posición. Además todas las pestañas se llamaban «HobbyCenter».
+**Decisión:**
+- `layout/shell/page-chrome.ts` (`PageChrome`): cada página nueva empieza arriba; al volver o avanzar en el historial se recupera la posición guardada para esa entrada, manteniéndola un momento mientras llegan los datos (salvo que la persona se mueva antes). Cambiar solo la query (filtros) no mueve la página. Si la página redirige al cargar (el catálogo escribe sus filtros en la URL), la posición sigue pendiente hasta que termina la navegación que la sustituyó.
+- El título de la pestaña es el `<h1>` de la página más «· HobbyCenter», observado con un `MutationObserver`: sirve para todas las rutas sin declararlo en cada una y sigue a los datos que llegan tarde y al cambio de idioma.
+- Aviso fijo «Sin conexión» con los eventos `online`/`offline` (PWA y app móvil).
+- `/` o Ctrl/Cmd+K enfocan el buscador global (salvo escribiendo en un campo); el placeholder lo indica.
+**Consecuencias:** las páginas deben tener un único `<h1>` con su nombre (ya es la norma con `.page-title`).
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>
