@@ -28,9 +28,11 @@ import { problemKey } from '../../../core/errors/problem';
 import { Dialogs } from '../../../shared/dialogs';
 
 /** Cola de revisión de propuestas (/admin/items/pending), las más antiguas primero. */
+import { EmptyState } from '../../../shared/states';
 @Component({
   selector: 'hc-admin-pending',
   imports: [
+    EmptyState,
     DatePipe,
     RouterLink,
     MatAutocompleteModule,
@@ -46,7 +48,7 @@ import { Dialogs } from '../../../shared/dialogs';
       <h1 class="page-title">{{ t('admin.pending.title') }}</h1>
       <p class="lead">{{ t('admin.pending.lead', { count: total() }) }}</p>
       @if (loaded() && items().length === 0) {
-        <p class="notice info">{{ t('admin.pending.empty') }}</p>
+        <hc-empty-state icon="task_alt" [title]="t('admin.pending.empty')" />
       }
       @for (item of items(); track item.id) {
         <mat-card appearance="outlined" class="row">

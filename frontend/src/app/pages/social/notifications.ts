@@ -3,7 +3,6 @@ import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
@@ -48,17 +47,28 @@ const ICONS: Record<string, string> = {
 };
 
 /** Bandeja de notificaciones (/notifications). Al abrirla se marcan como leídas. */
+import { SkeletonGrid, EmptyState } from '../../shared/states';
 @Component({
   selector: 'hc-notifications',
-  imports: [DatePipe, RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, TranslocoDirective],
+  imports: [
+    SkeletonGrid,
+    EmptyState,
+    DatePipe,
+    RouterLink,
+    MatButtonModule,
+    MatIconModule,
+    TranslocoDirective,
+  ],
   template: `
     <ng-container *transloco="let t">
       <header class="head">
         <h1 class="page-title">{{ t('notifications.title') }}</h1>
-        <a mat-button routerLink="/settings/notifications"><mat-icon>tune</mat-icon>{{ t('notifications.preferences') }}</a>
+        <a mat-button routerLink="/settings/notifications"
+          ><mat-icon>tune</mat-icon>{{ t('notifications.preferences') }}</a
+        >
       </header>
       @if (loading() && items().length === 0) {
-        <mat-progress-bar mode="indeterminate" />
+        <hc-skeleton-grid [count]="5" layout="list" />
       }
       <ul class="list">
         @for (n of items(); track n.id) {
@@ -69,10 +79,14 @@ const ICONS: Record<string, string> = {
               @if (n.payload['reason']) {
                 <span class="reason">«{{ n.payload['reason'] }}»</span>
               }
-              <span class="when">{{ n.createdAt | date: 'medium' : undefined : language.current() }}</span>
+              <span class="when">{{
+                n.createdAt | date: 'medium' : undefined : language.current()
+              }}</span>
               @if (n.type === 'FRIEND_REQUEST' && !handled().includes(n.id)) {
                 <div class="actions">
-                  <button mat-flat-button (click)="respond(n, true)">{{ t('friends.accept') }}</button>
+                  <button mat-flat-button (click)="respond(n, true)">
+                    {{ t('friends.accept') }}
+                  </button>
                   <button mat-button (click)="respond(n, false)">{{ t('friends.decline') }}</button>
                 </div>
               }
@@ -83,13 +97,15 @@ const ICONS: Record<string, string> = {
           </li>
         } @empty {
           @if (!loading()) {
-            <p class="empty">{{ t('notifications.empty') }}</p>
+            <hc-empty-state icon="notifications_none" [title]="t('notifications.empty')" />
           }
         }
       </ul>
       @if (cursor()) {
         <div class="more">
-          <button mat-stroked-button (click)="load()" [disabled]="loading()">{{ t('activity.more') }}</button>
+          <button mat-stroked-button (click)="load()" [disabled]="loading()">
+            {{ t('activity.more') }}
+          </button>
         </div>
       }
     </ng-container>
@@ -200,7 +216,9 @@ export class Notifications implements OnInit {
         this.items.update((list) => [...list, ...p.content]);
         this.cursor.set(p.nextCursor ?? null);
         if (first && p.unreadCount > 0) {
-          this.api.invoke(markNotificationsRead, { body: {} }).then(() => this.counter.unread.set(0));
+          this.api
+            .invoke(markNotificationsRead, { body: {} })
+            .then(() => this.counter.unread.set(0));
         }
       })
       .finally(() => this.loading.set(false));
@@ -213,13 +231,20 @@ export class Notifications implements OnInit {
   protected params(n: NotificationView): Record<string, unknown> {
     const reaction = REACTIONS.find((r) => r.code === n.payload['reaction']);
     return {
-      actor: n.actor ? n.actor.displayName || n.actor.username : this.i18n.translate('notifications.someone'),
+      actor: n.actor
+        ? n.actor.displayName || n.actor.username
+        : this.i18n.translate('notifications.someone'),
       title: n.payload['title'] ?? '',
       community: n.payload['communityName'] ?? '',
       achievement: this.localized(n.payload['achievement']),
-      status: n.payload['status'] ? this.i18n.translate('market.txStatus.' + n.payload['status']) : '',
+      status: n.payload['status']
+        ? this.i18n.translate('market.txStatus.' + n.payload['status'])
+        : '',
       date: n.payload['date']
-        ? new Date(String(n.payload['date']) + 'T00:00:00').toLocaleDateString(this.language.current(), { dateStyle: 'long' })
+        ? new Date(String(n.payload['date']) + 'T00:00:00').toLocaleDateString(
+            this.language.current(),
+            { dateStyle: 'long' },
+          )
         : '',
       reaction: reaction?.emoji ?? '',
       reason: n.payload['reason'] ?? '—',
@@ -285,10 +310,16 @@ export class Notifications implements OnInit {
     call
       .then(() => {
         this.handled.update((h) => [...h, n.id]);
-        this.snack.open(this.i18n.translate(accept ? 'friends.accepted' : 'friends.declined'), undefined, {
-          duration: 2500,
-        });
+        this.snack.open(
+          this.i18n.translate(accept ? 'friends.accepted' : 'friends.declined'),
+          undefined,
+          {
+            duration: 2500,
+          },
+        );
       })
-      .catch((e) => this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 }));
+      .catch((e) =>
+        this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 }),
+      );
   }
 }

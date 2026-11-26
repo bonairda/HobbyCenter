@@ -1153,12 +1153,15 @@
   },
   "search": {
     "title": "Buscar",
-    "placeholder": "Buscar items"
+    "placeholder": "Buscar items",
+    "emptyTitle": "Nada para «{{q}}»",
+    "emptyText": "Prueba con otras palabras o con el título original."
   },
   "proposals": {
     "title": "Mis propuestas",
     "lead": "Items que has propuesto al catálogo y su estado de revisión.",
-    "empty": "Aún no has propuesto ningún item."
+    "empty": "Aún no has propuesto ningún item.",
+    "emptyText": "Si echas en falta algo en el catálogo, propónlo desde el catálogo del hobby."
   },
   "itemActions": {
     "login": "Inicia sesión para añadirlo a tu colección",
@@ -1249,7 +1252,8 @@
     "deleteConfirm": "¿Borrar esta lista? No se puede deshacer.",
     "by": "Lista de",
     "emptyMine": "Añade items desde su ficha con el botón «Listas».",
-    "emptyOther": "Esta lista está vacía."
+    "emptyOther": "Esta lista está vacía.",
+    "emptyText": "Crea una lista arriba para agrupar tus favoritos, rankings o pendientes."
   },
   "onboarding": {
     "title": "Te damos la bienvenida a HobbyCenter",

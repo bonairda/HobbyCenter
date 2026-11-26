@@ -22,9 +22,11 @@ import { Dialogs } from '../../shared/dialogs';
  * su resolución: a favor del vendedor (la venta se da por hecha) o del comprador (se anula).
  * Se avisa a los dos. Con «Ver también las resueltas», las de los últimos 30 días.
  */
+import { EmptyState } from '../../shared/states';
 @Component({
   selector: 'hc-admin-disputes',
   imports: [
+    EmptyState,
     DatePipe,
     RouterLink,
     MatButtonModule,
@@ -113,7 +115,7 @@ import { Dialogs } from '../../shared/dialogs';
           </mat-card-content>
         </mat-card>
       } @empty {
-        <p class="notice info">{{ t('admin.disputes.empty') }}</p>
+        <hc-empty-state icon="gavel" [title]="t('admin.disputes.empty')" />
       }
     </ng-container>
   `,

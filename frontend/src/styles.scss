@@ -288,9 +288,44 @@ h2,
 }
 
 // Dentro de un hobby (/h/:hobby…) sus pantallas llevan su color (lo pone el layout)
+// Marca «En tu colección» / «En tu wishlist» sobre una portada (anuncios, recomendaciones);
+// hc-item-card lleva la suya.
+.hc-mark {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  box-shadow: var(--mat-sys-level1);
+  .mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+  &.owned {
+    background: var(--mat-sys-primary);
+    color: var(--mat-sys-on-primary);
+  }
+  &.wished {
+    background: var(--mat-sys-tertiary);
+    color: var(--mat-sys-on-tertiary);
+  }
+}
+
+// El color tal cual da poco contraste en algunos hobbies (índigo sobre oscuro, amarillo sobre
+// claro): para texto se aclara en tema oscuro y se oscurece en claro, conservando el tono.
 .shell__main.in-hobby {
+  --hc-hobby-text: light-dark(
+    color-mix(in oklab, var(--hc-hobby) 62%, black),
+    color-mix(in oklab, var(--hc-hobby) 50%, white)
+  );
+
   .page-title {
-    color: var(--hc-hobby, var(--mat-sys-primary));
+    color: var(--hc-hobby-text);
   }
 }
 

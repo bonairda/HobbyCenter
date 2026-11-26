@@ -18,7 +18,7 @@ test('registro, verificación por email e inicio de sesión @mobile', async ({ p
   await login(page, account);
   // Con sesión iniciada se abre una página que la exige
   await page.goto('/notifications');
-  await expect(page.getByRole('heading', { name: 'Notificaciones' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Notificaciones', exact: true })).toBeVisible();
 });
 
 test('listas: crear y borrar con los diálogos de la app', async ({ page, request }) => {
@@ -58,7 +58,7 @@ test('notificaciones y preferencias de un usuario nuevo', async ({ page, request
   const account = await registerVerified(request);
   await login(page, account);
   await page.goto('/notifications');
-  await expect(page.getByRole('heading', { name: 'Notificaciones' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Notificaciones', exact: true })).toBeVisible();
   await page.goto('/settings/notifications');
   // Los avisos de moderación no se pueden desactivar: no aparecen en la tabla
   await expect(page.getByText('Avisos de moderación')).toHaveCount(0);

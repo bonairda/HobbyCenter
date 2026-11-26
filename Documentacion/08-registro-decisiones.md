@@ -513,11 +513,12 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 **Decisión:**
 - **Campos**: todos los `mat-form-field` son contorneados por defecto (`MAT_FORM_FIELD_DEFAULT_OPTIONS`), de 48 px de alto, con fondo suave y el radio de la apariencia elegida (`--hc-field-radius`); los buscadores (`class="hc-search"`) son píldoras. Así encajan con botones y conmutadores redondeados.
 - **Tipografía**: títulos con Plus Jakarta Sans (`brand-family` del tema) y texto con Roboto. Transiciones suaves entre páginas con View Transitions.
-- **Color del hobby**: dentro de `/h/:hobby…` la página lleva una banda difuminada y los títulos con el color del hobby.
+- **Color del hobby**: dentro de `/h/:hobby…` la página lleva una banda difuminada y los títulos con el color del hobby. Para texto el color se ajusta al tema (`--hc-hobby-text`: mezclado con negro en claro y con blanco en oscuro) para mantener un contraste de al menos 4,5:1 con cualquier color de hobby (el amarillo de LEGO o el índigo de Videojuegos no lo cumplían tal cual).
 - **Tarjetas de item** (`hc-item-card`): portada 3:4 uniforme, nota media (`ItemCardView.ratingAvg/ratingCount`) y marca «En tu colección» / «En tu wishlist» (`GET /me/items/ids`, servicio `MyItems`); `layout="list"` para la vista de lista.
 - **Estados** (`shared/states.ts`): esqueletos de carga (`hc-skeleton-grid`), estados vacíos con icono y acción (`hc-empty-state`) y conmutador cuadrícula/lista que se recuerda (`hc-view-toggle`).
 - **Ficha de item** con la portada difuminada de fondo; **perfil público** con portada (imagen del usuario o degradado), avatar grande y cifras en pastillas (`PublicProfileView.avatarUrl/bannerUrl`).
-**Consecuencias:** las pantallas nuevas usan estos componentes en lugar de barras de progreso y avisos sueltos.
+- **Toda la app**: búsqueda, explorar, listas, propuestas, notificaciones, tablero de seguimiento y listados de administración usan esqueletos y estados vacíos; los anuncios del mercado y las recomendaciones llevan la misma marca de colección/wishlist (clase global `.hc-mark`).
+**Consecuencias:** las pantallas nuevas usan estos componentes en lugar de barras de progreso y avisos sueltos (la barra queda solo para acciones en curso: enviar un formulario, escanear).
 
 ---
 

@@ -9,15 +9,18 @@ import { HobbyView } from '../../api/models/hobby-view';
 import { LanguageService } from '../../core/i18n/language.service';
 
 /** Explorar hobbies activos (configurados desde administración). */
+import { SkeletonGrid, EmptyState } from '../../shared/states';
 @Component({
   selector: 'hc-explore',
-  imports: [RouterLink, MatCardModule, MatIconModule, TranslocoDirective],
+  imports: [SkeletonGrid, EmptyState, RouterLink, MatCardModule, MatIconModule, TranslocoDirective],
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('explore.title') }}</h1>
       <p class="lead">{{ t('explore.lead') }}</p>
-      @if (loaded() && hobbies().length === 0) {
-        <p class="notice info">{{ t('explore.empty') }}</p>
+      @if (!loaded()) {
+        <hc-skeleton-grid [count]="6" layout="list" />
+      } @else if (hobbies().length === 0) {
+        <hc-empty-state icon="interests" [title]="t('explore.empty')" />
       }
       <div class="grid">
         @for (h of hobbies(); track h.slug) {

@@ -11,6 +11,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
+import { MyItems } from '../../core/collection/my-items.service';
 import { searchListingFacets, searchListings } from '../../api/functions';
 import { MarketFacetsView } from '../../api/models/market-facets-view';
 import { PageResponseListingSummaryView } from '../../api/models/page-response-listing-summary-view';
@@ -215,6 +216,15 @@ function cents(value: number | null): number | undefined {
         <div class="grid">
           @for (l of d.content; track l.id) {
             <a class="card" [routerLink]="['/marketplace', l.id]">
+              @if (mine.collection().has(l.item.id)) {
+                <span class="hc-mark owned" [attr.aria-label]="t('items.inCollection')"
+                  ><mat-icon>check</mat-icon></span
+                >
+              } @else if (mine.wishlist().has(l.item.id)) {
+                <span class="hc-mark wished" [attr.aria-label]="t('items.inWishlist')"
+                  ><mat-icon>favorite</mat-icon></span
+                >
+              }
               @if (l.photoUrl) {
                 <img [src]="l.photoUrl" alt="" loading="lazy" />
               } @else {
@@ -328,6 +338,7 @@ function cents(value: number | null): number | undefined {
       gap: 16px;
     }
     .card {
+      position: relative;
       display: flex;
       flex-direction: column;
       border: 1px solid var(--mat-sys-outline-variant);
@@ -384,6 +395,7 @@ function cents(value: number | null): number | undefined {
 })
 export class Marketplace {
   private readonly api = inject(Api);
+  protected readonly mine = inject(MyItems);
   protected readonly auth = inject(AuthService);
   private readonly language = inject(LanguageService);
   readonly hobby = input<string>();
