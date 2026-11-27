@@ -230,6 +230,15 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/shop/shop-form').then((m) => m.ShopForm),
       },
       {
+        path: 'shops/pro',
+        loadComponent: () => import('./pages/shop/shop-extras').then((m) => m.ShopPro),
+      },
+      {
+        path: 'shop/:slug/products',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/shop/shop-products').then((m) => m.ShopProducts),
+      },
+      {
         path: 'shop/:slug/team',
         canActivate: [authGuard],
         loadComponent: () => import('./pages/shop/shop-pages').then((m) => m.ShopTeam),

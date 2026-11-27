@@ -618,6 +618,24 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - módulo `shops` con `FileReferences` (logos) y `PersonalDataContributor` (membresías; al darse de baja se sale de las tiendas);
 - la verificación por moderación, los productos, las reservas y el resto de la Fase 19 se construyen sobre estas tiendas.
 
+### ADR-077 · Productos de tienda, plan «Tienda Pro» y verificación <a id="adr-077"></a>
+**Decisión:**
+- **Productos** (`shop_products`): un item publicado del catálogo de un tipo vendible ([ADR-069](#adr-069)), con precio, moneda, estado, existencias, nota y visibilidad.
+  - Los visibles y con existencias aparecen en la página pública de la tienda y en la ficha del item («En tiendas»). Las tiendas destacadas van primero, luego las verificadas, y después por precio.
+  - Los editan propietarios y encargados.
+- **Plan de la tienda**: lo da la suscripción de sus **propietarios**.
+  - Una ventaja vale si algún propietario la tiene; el límite es el mayor entre ellos.
+  - Gratis y Premium: `shop.max_products` = 20.
+  - **Tienda Pro** (`SHOP_PRO`) incluye todo Premium más `shop.max_products` ilimitado, `shop.inventory.import`, `shop.events`, `shop.featured` y `shop.stats`.
+  - Precio inicial: 14,99 €/mes o 149,90 €/año, editable en administración.
+  - Como un usuario solo tiene una suscripción, Tienda Pro sustituye a Premium en vez de sumarse.
+- **Cobro**: Stripe Checkout admite ya varios planes.
+  - `POST /me/subscription/checkout` recibe `plan` (`PREMIUM` por defecto o `SHOP_PRO`) y lo guarda en los metadatos de la suscripción; el webhook asigna ese plan.
+  - Precios de Stripe en `STRIPE_SHOP_PRICE_MONTHLY` y `STRIPE_SHOP_PRICE_YEARLY`.
+  - La página Premium muestra solo Gratis y Premium; Tienda Pro tiene su página (`/shops/pro`).
+- **Verificación** (`/admin/shops`, permiso `shop.moderate` para moderadores y administradores): dar o quitar la insignia y suspender o reactivar. Una tienda suspendida desaparece de su página pública y de las fichas.
+  - El resumen de administración muestra las tiendas por verificar (`AdminMetrics`).
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

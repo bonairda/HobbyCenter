@@ -28,10 +28,14 @@ Plantilla:
 - pantallas para crear la tienda, su panel, sus datos, su equipo y su página pública;
 - V46 y versión 0.19.0;
 - tests: `ShopsTests` y E2E «tienda».
+**Hecho (2.ª parte, [ADR-077](08-registro-decisiones.md#adr-077)):**
+- verificación y suspensión en `/admin/shops`;
+- plan «Tienda Pro» (cobro con Stripe por plan) y límite de 20 productos sin él;
+- productos de tienda en su página y en la ficha del item;
+- V47;
+- tests de productos, plan y verificación, y E2E «un producto aparece en la ficha del item».
 **Pendiente de la fase:**
-- verificación por moderación;
-- plan «Tienda Pro» y límites;
-- productos y su presencia en el mercado y en las fichas;
+- presencia de las tiendas en el mercado;
 - reservas y mensajes;
 - importar CSV;
 - eventos;

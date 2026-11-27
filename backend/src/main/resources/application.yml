@@ -117,6 +117,8 @@ hobbycenter:
     webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
     price-monthly: ${STRIPE_PRICE_MONTHLY:}
     price-yearly: ${STRIPE_PRICE_YEARLY:}
+    shop-price-monthly: ${STRIPE_SHOP_PRICE_MONTHLY:}
+    shop-price-yearly: ${STRIPE_SHOP_PRICE_YEARLY:}
     frontend-url: ${FRONTEND_URL:http://localhost:4200}
   integration:
     # Clave AES-256 (Base64, 32 bytes) para cifrar credenciales de integraciones:

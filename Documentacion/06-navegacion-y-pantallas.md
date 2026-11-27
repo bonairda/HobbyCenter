@@ -53,6 +53,9 @@
 | `/shop/new` | Crear una tienda (nombre, logo, descripción, ubicación, contacto, horario); al crearla pasas a ella (ADR-076) | 0.19.0 |
 | `/shop/:slug` | Panel de la tienda: estado de verificación, tu papel y accesos | 0.19.0 |
 | `/shop/:slug/profile` | Datos de la tienda (propietario o encargado) | 0.19.0 |
+| `/shop/:slug/products` | Productos: buscar un item del catálogo, precio, existencias y estado; editar en la lista, ocultar o quitar; uso del plan (ADR-077) | 0.19.0 |
+| `/shops/pro` | Tienda Pro: comparativa con Gratis y suscripción mensual o anual | 0.19.0 |
+| `/admin/shops` | Tiendas: por verificar, verificadas o todas; dar o quitar la insignia y suspender o reactivar | 0.19.0 |
 | `/shop/:slug/team` | Equipo: añadir por usuario, cambiar papel, quitar o salir | 0.19.0 |
 | `/s/:slug` | Página pública de la tienda (insignia de verificada, ubicación, horario, contacto) | 0.19.0 |
 | `/friends` | Pestañas: amigos, solicitudes (recibidas y enviadas), siguiendo, seguidores y bloqueados | 8 ✅ |
@@ -132,6 +135,7 @@ Los wireframes se añadirán en `Documentacion/pantallas/` al iniciar la fase de
 - **Diálogo de usuario (admin)**: «Suscripción» con Premium hasta una fecha, +30 días, +1 año o quitarlo.
 - **Ajustes › Apariencia**: «Tu estilo» con color principal, esquinas y densidad.
 - **Mercado**: chips de hobby y de categoría con su número de anuncios (solo los que tienen) y desplegables de estado, modalidad y entrega solo con opciones que tienen anuncios. «Vender el tuyo» solo en los tipos que se pueden vender; en administración, «Se puede vender» en cada tipo de contenido.
+- **En tiendas** ([ADR-077](08-registro-decisiones.md#adr-077)): la ficha de cada item lista las tiendas que lo venden, con precio, estado y existencias. La página pública de la tienda muestra sus productos y el panel de la tienda, su plan.
 - **Actuar como tienda** ([ADR-076](08-registro-decisiones.md#adr-076)): en el menú del avatar, «Actuar como» cambia entre tu cuenta y tus tiendas. En modo tienda, el avatar es su logo y el menú lateral empieza por el bloque de la tienda (scope `SHOP`) con «Volver a mi cuenta».
 - **Menú con tus hobbies** ([ADR-074](08-registro-decisiones.md#adr-074)): con hobbies seguidos, el menú lateral muestra solo esos (y el que visitas) con «Ver todos los hobbies (N más)»; en Explorar, estrella para seguir o dejar de seguir cada hobby.
 - **Deshacer** ([ADR-073](08-registro-decisiones.md#adr-073)): al quitar un item de la colección o la wishlist, el aviso ofrece «Deshacer» y lo restaura con sus datos.

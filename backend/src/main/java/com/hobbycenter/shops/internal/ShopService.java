@@ -13,6 +13,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.hobbycenter.entitlements.EntitlementService;
 import com.hobbycenter.files.FileCatalog;
 import com.hobbycenter.identity.UserDirectory;
 import com.hobbycenter.shared.Ids;
@@ -32,10 +33,42 @@ class ShopService {
 
 	private final FileCatalog files;
 
-	ShopService(JdbcClient jdbc, UserDirectory users, FileCatalog files) {
+	private final EntitlementService entitlements;
+
+	ShopService(JdbcClient jdbc, UserDirectory users, FileCatalog files, EntitlementService entitlements) {
 		this.jdbc = jdbc;
 		this.users = users;
 		this.files = files;
+		this.entitlements = entitlements;
+	}
+
+	// --- Plan de la tienda (ADR-077): lo da la suscripción de sus propietarios ---------------
+
+	private List<UUID> ownerIds(UUID shopId) {
+		return jdbc.sql("SELECT user_id FROM shop_members WHERE shop_id = :s AND role = 'OWNER'")
+			.param("s", shopId)
+			.query(UUID.class)
+			.list();
+	}
+
+	/** ¿Algún propietario tiene la ventaja? */
+	@Transactional(readOnly = true)
+	boolean shopHas(UUID shopId, String feature) {
+		return ownerIds(shopId).stream().anyMatch((u) -> entitlements.has(u, feature));
+	}
+
+	/** El límite más alto de sus propietarios (null = sin límite). */
+	@Transactional(readOnly = true)
+	Long shopLimit(UUID shopId, String feature) {
+		Long best = 0L;
+		for (UUID owner : ownerIds(shopId)) {
+			Long l = entitlements.limit(owner, feature);
+			if (l == null) {
+				return null;
+			}
+			best = Math.max(best, l);
+		}
+		return best;
 	}
 
 	record Shop(UUID id, String slug, String name, String description, UUID logoFileId, String city, String address,
@@ -56,6 +89,49 @@ class ShopService {
 	private static final String COLUMNS = """
 			id, slug, name, description, logo_file_id, city, address, country, website, phone, email, opening_hours,
 			verified, status, created_at""";
+
+	/** Moderación: insignia de verificada y suspensión. */
+	void setVerified(UUID shopId, boolean verified) {
+		int n = jdbc.sql("UPDATE shops SET verified = :v, verified_at = CASE WHEN :v THEN now() END, updated_at = now() WHERE id = :id")
+			.param("v", verified)
+			.param("id", shopId)
+			.update();
+		if (n == 0) {
+			throw new ApiException(HttpStatus.NOT_FOUND, "not-found", "Shop not found");
+		}
+	}
+
+	void setStatus(UUID shopId, String status) {
+		int n = jdbc.sql("UPDATE shops SET status = :s, updated_at = now() WHERE id = :id")
+			.param("s", status)
+			.param("id", shopId)
+			.update();
+		if (n == 0) {
+			throw new ApiException(HttpStatus.NOT_FOUND, "not-found", "Shop not found");
+		}
+	}
+
+	record AdminShop(UUID id, String slug, String name, String city, UUID logoFileId, boolean verified, String status,
+			Instant createdAt, long members, long products) {
+	}
+
+	@Transactional(readOnly = true)
+	List<AdminShop> adminList(Boolean verified, String q) {
+		StringBuilder sql = new StringBuilder("SELECT s.id, s.slug, s.name, s.city, s.logo_file_id, s.verified, s.status, "
+				+ "s.created_at, (SELECT count(*) FROM shop_members m WHERE m.shop_id = s.id) AS members, "
+				+ "(SELECT count(*) FROM shop_products p WHERE p.shop_id = s.id) AS products FROM shops s WHERE true");
+		Map<String, Object> params = new java.util.HashMap<>();
+		if (verified != null) {
+			sql.append(" AND s.verified = :verified");
+			params.put("verified", verified);
+		}
+		if (q != null && !q.isBlank()) {
+			sql.append(" AND (lower(s.name) LIKE :q OR lower(s.slug) LIKE :q OR lower(coalesce(s.city, '')) LIKE :q)");
+			params.put("q", "%" + q.strip().toLowerCase(Locale.ROOT).replace("%", "").replace("_", "") + "%");
+		}
+		sql.append(" ORDER BY s.verified, s.created_at DESC LIMIT 200");
+		return jdbc.sql(sql.toString()).params(params).query(AdminShop.class).list();
+	}
 
 	@Transactional(readOnly = true)
 	List<Membership> mine(UUID userId) {

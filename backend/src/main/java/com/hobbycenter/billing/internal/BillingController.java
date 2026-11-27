@@ -34,8 +34,11 @@ class BillingController {
 		return service.view(CurrentUser.id());
 	}
 
-	/** @param interval {@code month} o {@code year} */
-	record CheckoutRequest(String interval) {
+	/**
+	 * @param interval {@code month} o {@code year}
+	 * @param plan {@code PREMIUM} (por defecto) o {@code SHOP_PRO}
+	 */
+	record CheckoutRequest(String interval, String plan) {
 	}
 
 	/** URL de Stripe a la que redirigir al usuario. */
@@ -44,7 +47,7 @@ class BillingController {
 
 	@PostMapping("/me/subscription/checkout")
 	RedirectView startCheckout(@RequestBody CheckoutRequest request) {
-		return new RedirectView(service.checkout(CurrentUser.id(), request.interval()));
+		return new RedirectView(service.checkout(CurrentUser.id(), request.interval(), request.plan()));
 	}
 
 	@PostMapping("/me/subscription/portal")

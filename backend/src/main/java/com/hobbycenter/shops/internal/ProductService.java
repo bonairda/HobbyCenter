@@ -1,0 +1,178 @@
+package com.hobbycenter.shops.internal;
+
+import java.time.Instant;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.hobbycenter.configuration.HobbyCatalog;
+import com.hobbycenter.content.ItemCatalog;
+import com.hobbycenter.shared.Ids;
+import com.hobbycenter.shared.web.ApiException;
+
+/**
+ * Productos de una tienda (ADR-077): un item del catálogo (solo de tipos vendibles) con precio,
+ * estado y existencias. Se ven en la página de la tienda y en la ficha del item.
+ */
+@Service
+@Transactional
+class ProductService {
+
+	static final String MAX_PRODUCTS = "shop.max_products";
+
+	private final JdbcClient jdbc;
+
+	private final ShopService shops;
+
+	private final ItemCatalog items;
+
+	private final HobbyCatalog hobbies;
+
+	ProductService(JdbcClient jdbc, ShopService shops, ItemCatalog items, HobbyCatalog hobbies) {
+		this.jdbc = jdbc;
+		this.shops = shops;
+		this.items = items;
+		this.hobbies = hobbies;
+	}
+
+	record Product(UUID id, UUID shopId, UUID itemId, int priceCents, String currency, String condition, int stock,
+			String note, boolean visible, Instant updatedAt) {
+	}
+
+	record ProductData(UUID itemId, int priceCents, String currency, String condition, int stock, String note,
+			boolean visible) {
+	}
+
+	/** Oferta de una tienda para un item (ficha del item). */
+	record Offer(UUID productId, UUID shopId, String slug, String name, UUID logoFileId, String city, boolean verified,
+			boolean featured, int priceCents, String currency, String condition, int stock, String note) {
+	}
+
+	private static final String COLUMNS = "id, shop_id, item_id, price_cents, currency, condition, stock, note, visible, updated_at";
+
+	@Transactional(readOnly = true)
+	List<Product> list(UUID shopId, UUID userId) {
+		shops.requireRole(shopId, userId, false);
+		return jdbc.sql("SELECT " + COLUMNS + " FROM shop_products WHERE shop_id = :s ORDER BY updated_at DESC")
+			.param("s", shopId)
+			.query(Product.class)
+			.list();
+	}
+
+	/** Catálogo público: visibles y con existencias, de una tienda activa. */
+	@Transactional(readOnly = true)
+	List<Product> publicList(UUID shopId) {
+		return jdbc.sql("SELECT p.id, p.shop_id, p.item_id, p.price_cents, p.currency, p.condition, p.stock, p.note,"
+				+ " p.visible, p.updated_at FROM shop_products p JOIN shops s ON s.id = p.shop_id"
+				+ " WHERE p.shop_id = :s AND s.status = 'ACTIVE' AND p.visible AND p.stock > 0 ORDER BY p.updated_at DESC")
+			.param("s", shopId)
+			.query(Product.class)
+			.list();
+	}
+
+	@Transactional(readOnly = true)
+	long count(UUID shopId) {
+		return jdbc.sql("SELECT count(*) FROM shop_products WHERE shop_id = :s").param("s", shopId).query(Long.class).single();
+	}
+
+	Product create(UUID shopId, UUID userId, ProductData data) {
+		shops.requireRole(shopId, userId, true);
+		validateItem(data.itemId());
+		Long limit = shops.shopLimit(shopId, MAX_PRODUCTS);
+		if (limit != null && count(shopId) >= limit) {
+			throw new ApiException(HttpStatus.CONFLICT, "shop-product-limit", "Product limit reached for this plan");
+		}
+		UUID id = Ids.newId();
+		jdbc.sql("""
+				INSERT INTO shop_products (id, shop_id, item_id, price_cents, currency, condition, stock, note, visible, created_by)
+				VALUES (:id, :shop, :item, :price, :currency, :condition, :stock, :note, :visible, :user)
+				""").params(params(data)).param("id", id).param("shop", shopId).param("user", userId).update();
+		return find(id);
+	}
+
+	Product update(UUID shopId, UUID productId, UUID userId, ProductData data) {
+		shops.requireRole(shopId, userId, true);
+		int n = jdbc.sql("""
+				UPDATE shop_products SET price_cents = :price, currency = :currency, condition = :condition, stock = :stock,
+				  note = :note, visible = :visible, updated_at = now()
+				WHERE id = :id AND shop_id = :shop
+				""").params(params(data)).param("id", productId).param("shop", shopId).update();
+		if (n == 0) {
+			throw new ApiException(HttpStatus.NOT_FOUND, "not-found", "Product not found");
+		}
+		return find(productId);
+	}
+
+	void delete(UUID shopId, UUID productId, UUID userId) {
+		shops.requireRole(shopId, userId, true);
+		jdbc.sql("DELETE FROM shop_products WHERE id = :id AND shop_id = :shop")
+			.param("id", productId)
+			.param("shop", shopId)
+			.update();
+	}
+
+	/** Tiendas que venden el item: primero las destacadas (Tienda Pro), después las verificadas y por precio. */
+	@Transactional(readOnly = true)
+	List<Offer> offers(UUID itemId) {
+		List<Offer> raw = jdbc.sql("""
+				SELECT p.id AS product_id, s.id AS shop_id, s.slug, s.name, s.logo_file_id, s.city, s.verified,
+				       false AS featured, p.price_cents, p.currency, p.condition, p.stock, p.note
+				FROM shop_products p JOIN shops s ON s.id = p.shop_id
+				WHERE p.item_id = :item AND p.visible AND p.stock > 0 AND s.status = 'ACTIVE'
+				ORDER BY s.verified DESC, p.price_cents
+				LIMIT 50
+				""").param("item", itemId).query(Offer.class).list();
+		Map<UUID, Boolean> featured = new HashMap<>();
+		return raw.stream()
+			.map((o) -> new Offer(o.productId(), o.shopId(), o.slug(), o.name(), o.logoFileId(), o.city(), o.verified(),
+					featured.computeIfAbsent(o.shopId(), (id) -> shops.shopHas(id, "shop.featured")), o.priceCents(),
+					o.currency(), o.condition(), o.stock(), o.note()))
+			.sorted(java.util.Comparator.comparing((Offer o) -> !o.featured()))
+			.toList();
+	}
+
+	@Transactional(readOnly = true)
+	Map<UUID, ItemCatalog.ItemSummary> itemsOf(Collection<UUID> ids) {
+		return ids.isEmpty() ? Map.of() : items.find(Set.copyOf(ids));
+	}
+
+	@Transactional(readOnly = true)
+	String hobbySlug(UUID contentTypeId) {
+		return hobbies.contentType(contentTypeId).map(HobbyCatalog.ContentTypeSummary::hobbySlug).orElse(null);
+	}
+
+	private Product find(UUID id) {
+		return jdbc.sql("SELECT " + COLUMNS + " FROM shop_products WHERE id = :id").param("id", id).query(Product.class).single();
+	}
+
+	/** Solo items publicados de tipos que se pueden vender (ADR-069). */
+	private void validateItem(UUID itemId) {
+		ItemCatalog.ItemSummary item = items.find(itemId)
+			.filter(ItemCatalog.ItemSummary::published)
+			.orElseThrow(() -> new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "item-not-found", "Item not found"));
+		if (!hobbies.contentType(item.contentTypeId()).map(HobbyCatalog.ContentTypeSummary::sellable).orElse(false)) {
+			throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "not-sellable", "Items of this type cannot be sold");
+		}
+	}
+
+	private static Map<String, Object> params(ProductData d) {
+		Map<String, Object> m = new HashMap<>();
+		m.put("item", d.itemId());
+		m.put("price", d.priceCents());
+		m.put("currency", d.currency() == null || d.currency().isBlank() ? "EUR" : d.currency().toUpperCase());
+		m.put("condition", d.condition());
+		m.put("stock", d.stock());
+		m.put("note", d.note() == null || d.note().isBlank() ? null : d.note().strip());
+		m.put("visible", d.visible());
+		return m;
+	}
+
+}

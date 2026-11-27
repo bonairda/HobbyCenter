@@ -121,3 +121,29 @@ test('tienda: crearla, cambiar a ella desde el menú y volver a mi cuenta', asyn
   await page.getByRole('menuitem', { name: /Tienda E2E/ }).click();
   await expect(page).toHaveURL(/\/shop\/tienda-e2e-/);
 });
+
+test('tienda: un producto aparece en la ficha del item', async ({ page, request }) => {
+  const account = await registerVerified(request);
+  await login(page, account);
+  await page.goto('/shop/new');
+  const name = 'Productos E2E ' + account.username;
+  await page.getByLabel('Nombre').fill(name);
+  await page.getByRole('button', { name: 'Crear tienda' }).click();
+  await expect(page).toHaveURL(/\/shop\/productos-e2e-/);
+  await expect(page.getByText('0 de 20 productos')).toBeVisible();
+
+  await page.locator('.shell__shop').getByRole('link', { name: 'Productos' }).click();
+  await page.getByLabel('Buscar en el catálogo').fill('Portal');
+  await page.getByRole('option', { name: /Portal 2/ }).click();
+  await page.getByLabel('Precio').fill('19.99');
+  await page.getByRole('button', { name: 'Añadir' }).click();
+  await expect(page.getByText('1 de 20 productos')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Portal 2' }).click();
+  const offers = page.locator('hc-shop-offers');
+  await expect(offers.getByRole('heading', { name: 'En tiendas' })).toBeVisible();
+  // Su fila (otras ejecuciones pueden haber dejado más tiendas vendiendo el mismo item)
+  const row = offers.locator('li', { hasText: name });
+  await expect(row).toBeVisible();
+  await expect(row).toContainText('19,99');
+});

@@ -217,7 +217,9 @@
     "last-owner": "La tienda necesita al menos un propietario.",
     "shop-forbidden": "Tu papel en la tienda no permite hacer esto.",
     "shop-limit": "Ya llevas el máximo de tiendas como propietario.",
-    "user-not-found": "No existe ningún usuario con ese nombre."
+    "user-not-found": "No existe ningún usuario con ese nombre.",
+    "shop-product-limit": "Has llegado al máximo de productos de tu plan. Con Tienda Pro no hay límite.",
+    "item-not-found": "No encontramos ese item en el catálogo."
   },
   "auth": {
     "fields": {
@@ -968,7 +970,9 @@
         "newUsersWeek": "Altas en 7 días",
         "premiumUsers": "Suscripciones de pago",
         "publishedItems": "Items publicados",
-        "activeListings": "Anuncios activos"
+        "activeListings": "Anuncios activos",
+        "shopsToVerify": "Tiendas por verificar",
+        "activeShops": "Tiendas activas"
       }
     },
     "audit": {
@@ -1048,6 +1052,24 @@
         "item_merged": "Items fusionados",
         "item_deleted": "Item borrado"
       }
+    },
+    "shops": {
+      "title": "Tiendas",
+      "lead": "Cualquiera puede abrir una tienda; aquí se le da la insignia de verificada tras revisar sus datos, o se suspende.",
+      "pending": "Por verificar",
+      "verifiedOnes": "Verificadas",
+      "all": "Todas",
+      "search": "Buscar tienda o ciudad",
+      "counts": "{{members}} en el equipo · {{products}} productos",
+      "suspended": "Suspendida",
+      "verify": "Verificar",
+      "unverify": "Quitar insignia",
+      "suspend": "Suspender",
+      "reactivate": "Reactivar",
+      "empty": "No hay tiendas con este filtro.",
+      "verifiedDone": "{{name}} verificada",
+      "unverifiedDone": "Insignia quitada a {{name}}",
+      "suspendConfirm": "¿Suspender {{name}}? Dejará de verse hasta que se reactive."
     }
   },
   "profile": {
@@ -2146,6 +2168,57 @@
       "empty": "Sin miembros.",
       "leaveConfirm": "¿Salir del equipo de {{shop}}?",
       "removeConfirm": "¿Quitar a {{name}} del equipo de {{shop}}?"
+    },
+    "products": {
+      "title": "Productos",
+      "usage": "{{count}} de {{limit}} productos",
+      "unlimited": "{{count}} productos (sin límite)",
+      "item": "Buscar en el catálogo",
+      "price": "Precio",
+      "stock": "Existencias",
+      "condition": "Estado",
+      "add": "Añadir",
+      "soldOut": "agotado",
+      "hiddenLabel": "oculto",
+      "visible": "Visible en la tienda",
+      "remove": "Quitar",
+      "removeConfirm": "¿Quitar «{{name}}» de tus productos?",
+      "empty": "Aún no tienes productos",
+      "emptyText": "Busca un item del catálogo, ponle precio y existencias y aparecerá en tu tienda y en su ficha.",
+      "stockN": "{{count}} disponibles",
+      "forSale": "A la venta"
+    },
+    "offers": {
+      "title": "En tiendas",
+      "featured": "Destacada"
+    },
+    "pro": {
+      "title": "Tienda Pro",
+      "name": "Tienda Pro",
+      "free": "Gratis",
+      "lead": "Todo lo que necesita una tienda pequeña para vender más en HobbyCenter.",
+      "cta": "Mejorar a Tienda Pro",
+      "perMonth": "mes",
+      "perYear": "año",
+      "monthly": "Mensual",
+      "yearly": "Anual",
+      "subscribe": "Suscribirse",
+      "already": "Ya tienes Tienda Pro.",
+      "manage": "Gestionar suscripción",
+      "cancelled": "No se ha completado el pago. Puedes intentarlo cuando quieras.",
+      "includesPremium": "Incluye todas las ventajas de Premium en tu cuenta.",
+      "features": {
+        "page": "Página de tienda con logo, horario y contacto",
+        "team": "Equipo con propietarios, encargados y dependientes",
+        "products20": "Hasta 20 productos",
+        "offers": "Aparece en la ficha de cada item que vendes",
+        "unlimited": "Productos ilimitados",
+        "csv": "Importar el inventario por CSV",
+        "events": "Eventos y torneos",
+        "featured": "Tienda destacada en las fichas y en «cerca de mí»",
+        "stats": "Estadísticas de visitas y reservas",
+        "premium": "Todas las ventajas de Premium"
+      }
     }
   }
 }

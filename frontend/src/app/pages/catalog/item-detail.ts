@@ -43,9 +43,11 @@ interface AttributeRow {
 }
 
 /** Detalle de item (/h/:hobby/items/:id): atributos, imágenes, relaciones y moderación. */
+import { ShopOffers } from '../shop/shop-extras';
 @Component({
   selector: 'hc-item-detail',
   imports: [
+    ShopOffers,
     ItemCodes,
     RouterLink,
     MatButtonModule,
@@ -227,6 +229,10 @@ interface AttributeRow {
               t('market.sellYours')
             }}</a>
           </div>
+        }
+
+        @if (i.status === 'PUBLISHED') {
+          <hc-shop-offers [itemId]="i.id" />
         }
 
         @if (i.status === 'PUBLISHED' && hobbyInfo()?.hobby?.modules?.includes('REVIEWS')) {

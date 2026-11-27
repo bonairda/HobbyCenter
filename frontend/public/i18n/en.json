@@ -217,7 +217,9 @@
     "last-owner": "The shop needs at least one owner.",
     "shop-forbidden": "Your role in the shop doesn't allow this.",
     "shop-limit": "You already own the maximum number of shops.",
-    "user-not-found": "There's no user with that name."
+    "user-not-found": "There's no user with that name.",
+    "shop-product-limit": "You've reached your plan's product limit. Shop Pro has no limit.",
+    "item-not-found": "We couldn't find that catalog item."
   },
   "auth": {
     "fields": {
@@ -968,7 +970,9 @@
         "newUsersWeek": "Sign-ups in 7 days",
         "premiumUsers": "Paid subscriptions",
         "publishedItems": "Published items",
-        "activeListings": "Active listings"
+        "activeListings": "Active listings",
+        "shopsToVerify": "Shops to verify",
+        "activeShops": "Active shops"
       }
     },
     "audit": {
@@ -1048,6 +1052,24 @@
         "item_merged": "Items merged",
         "item_deleted": "Item deleted"
       }
+    },
+    "shops": {
+      "title": "Shops",
+      "lead": "Anyone can open a shop; here you give it the verified badge after checking its details, or suspend it.",
+      "pending": "To verify",
+      "verifiedOnes": "Verified",
+      "all": "All",
+      "search": "Search shop or city",
+      "counts": "{{members}} in the team · {{products}} products",
+      "suspended": "Suspended",
+      "verify": "Verify",
+      "unverify": "Remove badge",
+      "suspend": "Suspend",
+      "reactivate": "Reactivate",
+      "empty": "No shops match this filter.",
+      "verifiedDone": "{{name}} verified",
+      "unverifiedDone": "Badge removed from {{name}}",
+      "suspendConfirm": "Suspend {{name}}? It will be hidden until reactivated."
     }
   },
   "profile": {
@@ -2146,6 +2168,57 @@
       "empty": "No members.",
       "leaveConfirm": "Leave the {{shop}} team?",
       "removeConfirm": "Remove {{name}} from the {{shop}} team?"
+    },
+    "products": {
+      "title": "Products",
+      "usage": "{{count}} of {{limit}} products",
+      "unlimited": "{{count}} products (unlimited)",
+      "item": "Search the catalog",
+      "price": "Price",
+      "stock": "Stock",
+      "condition": "Condition",
+      "add": "Add",
+      "soldOut": "sold out",
+      "hiddenLabel": "hidden",
+      "visible": "Visible in the shop",
+      "remove": "Remove",
+      "removeConfirm": "Remove “{{name}}” from your products?",
+      "empty": "No products yet",
+      "emptyText": "Find a catalog item, set price and stock, and it will show in your shop and on its page.",
+      "stockN": "{{count}} available",
+      "forSale": "For sale"
+    },
+    "offers": {
+      "title": "In shops",
+      "featured": "Featured"
+    },
+    "pro": {
+      "title": "Shop Pro",
+      "name": "Shop Pro",
+      "free": "Free",
+      "lead": "Everything a small shop needs to sell more on HobbyCenter.",
+      "cta": "Upgrade to Shop Pro",
+      "perMonth": "month",
+      "perYear": "year",
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "subscribe": "Subscribe",
+      "already": "You already have Shop Pro.",
+      "manage": "Manage subscription",
+      "cancelled": "The payment wasn't completed. You can try again any time.",
+      "includesPremium": "Includes every Premium perk on your account.",
+      "features": {
+        "page": "Shop page with logo, hours and contact",
+        "team": "Team of owners, managers and staff",
+        "products20": "Up to 20 products",
+        "offers": "Shown on the page of every item you sell",
+        "unlimited": "Unlimited products",
+        "csv": "CSV inventory import",
+        "events": "Events and tournaments",
+        "featured": "Featured on item pages and in “near me”",
+        "stats": "Visit and reservation statistics",
+        "premium": "All Premium perks"
+      }
     }
   }
 }

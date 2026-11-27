@@ -46,6 +46,9 @@ class BillingService {
 
 	static final String PREMIUM = "PREMIUM";
 
+	/** Plan de las tiendas (ADR-077): todo lo de Premium más las ventajas de tienda. */
+	static final String SHOP_PRO = "SHOP_PRO";
+
 	static final String FREE = "FREE";
 
 	/** Estados de Stripe en los que se mantiene Premium. */
@@ -119,9 +122,14 @@ class BillingService {
 
 	/** Sesión de Stripe Checkout para suscribirse; devuelve la URL a la que ir. */
 	@Transactional(readOnly = true)
-	String checkout(UUID userId, String interval) {
+	String checkout(UUID userId, String interval, String plan) {
 		requireEnabled();
-		String price = "year".equals(interval) ? props.priceYearly() : "month".equals(interval) ? props.priceMonthly() : null;
+		boolean shop = SHOP_PRO.equals(plan);
+		if (plan != null && !shop && !PREMIUM.equals(plan)) {
+			throw ApiException.badRequest("validation", "plan: PREMIUM or SHOP_PRO");
+		}
+		String price = "year".equals(interval) ? (shop ? props.shopPriceYearly() : props.priceYearly())
+				: "month".equals(interval) ? (shop ? props.shopPriceMonthly() : props.priceMonthly()) : null;
 		if (price == null || price.isBlank()) {
 			throw ApiException.badRequest("validation", "interval: month or year (with a configured price)");
 		}
@@ -134,10 +142,11 @@ class BillingService {
 		form.put("line_items[0][price]", price);
 		form.put("line_items[0][quantity]", "1");
 		form.put("success_url", props.frontendUrl() + "/settings/subscription?checkout=success");
-		form.put("cancel_url", props.frontendUrl() + "/premium?checkout=cancelled");
+		form.put("cancel_url", props.frontendUrl() + (shop ? "/shops/pro" : "/premium") + "?checkout=cancelled");
 		form.put("client_reference_id", userId.toString());
 		form.put("metadata[user_id]", userId.toString());
 		form.put("subscription_data[metadata][user_id]", userId.toString());
+		form.put("subscription_data[metadata][plan]", shop ? SHOP_PRO : PREMIUM);
 		form.put("allow_promotion_codes", "true");
 		if (props.automaticTax()) {
 			form.put("automatic_tax[enabled]", "true");
@@ -314,7 +323,9 @@ class BillingService {
 			.query(String.class)
 			.optional()
 			.orElse(null);
-		boolean wasPremium = PREMIUM.equals(entitlements.effective(userId).plan());
+		String currentPlan = entitlements.effective(userId).plan();
+		boolean wasPremium = PREMIUM.equals(currentPlan) || SHOP_PRO.equals(currentPlan);
+		String plan = SHOP_PRO.equals(sub.path("metadata").path("plan").asString("")) ? SHOP_PRO : PREMIUM;
 		JsonNode item = sub.path("items").path("data").path(0);
 		Instant periodEnd = epoch(sub.has("current_period_end") ? sub.path("current_period_end")
 				: item.path("current_period_end"));
@@ -341,7 +352,7 @@ class BillingService {
 				.update();
 		}
 		if (LIVE.contains(status)) {
-			entitlements.changePlan(userId, PREMIUM, new PlanChange("STRIPE", subscriptionId, customerId, periodEnd));
+			entitlements.changePlan(userId, plan, new PlanChange("STRIPE", subscriptionId, customerId, periodEnd));
 			if (!wasPremium) {
 				events.publishEvent(new PremiumStarted(userId, "trialing".equals(status) ? trialEnd : null));
 			}

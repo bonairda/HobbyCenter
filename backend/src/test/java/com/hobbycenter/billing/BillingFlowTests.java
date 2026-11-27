@@ -125,7 +125,8 @@ class BillingFlowTests {
 
 		// Planes públicos: gratuito y Premium con su precio
 		assertThat(send(null, "GET", "/api/v1/plans", null)).bodyJson().satisfies(json -> {
-			assertThat(json).extractingPath("$[*].code").asArray().containsExactly("FREE", "PREMIUM");
+			// Gratis, Premium y Tienda Pro (ADR-077)
+			assertThat(json).extractingPath("$[*].code").asArray().containsExactly("FREE", "PREMIUM", "SHOP_PRO");
 			assertThat(json).extractingPath("$[1].priceMonthlyCents").isEqualTo(499);
 			assertThat(json).extractingPath("$[1].priceYearlyCents").isEqualTo(4999);
 			assertThat(json).extractingPath("$[1].features[?(@.key == 'stats.advanced')].enabled").asArray()

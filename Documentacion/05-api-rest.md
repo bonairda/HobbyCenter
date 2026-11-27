@@ -385,6 +385,12 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET | `/shops/{id}/members` | 🔒 miembro | Equipo `[{username, displayName, avatarUrl, role, since}]` |
 | PUT | `/shops/{id}/members` `{username, role}` | 🔒 propietario | Añade o cambia el papel; 404 `user-not-found`, 409 `last-owner` |
 | DELETE | `/shops/{id}/members/{username}` | 🔒 propietario (o uno mismo, para salir) | 409 `last-owner` |
+| GET | `/shops/{id}/plan` | 🔒 miembro | `{pro, products, productLimit, features}` según la suscripción de los propietarios (ADR-077) |
+| GET | `/shops/{id}/products` · `/shops/{slug}/catalog` | 🔒 miembro · — | Productos (todos) · catálogo público (visibles con existencias) |
+| POST · PUT · DELETE | `/shops/{id}/products[/{productId}]` `{itemId, priceCents, currency?, condition?, stock, note?, visible?}` | 🔒 propietario o encargado | 409 `shop-product-limit`, 422 `item-not-found`/`not-sellable` |
+| GET | `/items/{id}/shop-offers` | — | Tiendas que venden el item (destacadas y verificadas primero) |
+| GET | `/admin/shops?verified=&q=` | 🛡️ `shop.moderate` | Tiendas con equipo y productos, sin verificar primero |
+| PUT | `/admin/shops/{id}/verification` `{verified}` · `/admin/shops/{id}/status` `{status: ACTIVE\|SUSPENDED}` | 🛡️ `shop.moderate` | Insignia y suspensión |
 | GET | `/people?q=` | 🔒 | Buscar personas (usuario por prefijo o nombre; mín. 2 caracteres; 60/min). Sin perfiles privados ni bloqueos. `[{user, following, friend, requested, mutualFriends}]` (ADR-073) |
 | GET | `/me/people/suggestions` | 🔒 | Personas que quizá conozcas (amigos de amigos, luego las más seguidas), mismo formato |
 | GET | `/admin/overview` | 🛡️ `admin.access` | Cifras del resumen `[{key, group: ATTENTION\|SECURITY\|ACTIVITY, value, icon, route, permission, order}]`, solo las que permiten los permisos de quien pide (ADR-072) |

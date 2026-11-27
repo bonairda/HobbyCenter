@@ -19,6 +19,9 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { ShopContext } from '../../core/shops/shop-context.service';
 import { Dialogs } from '../../shared/dialogs';
 import { EmptyState } from '../../shared/states';
+import { ShopCatalog } from './shop-extras';
+import { getShopPlan } from '../../api/functions';
+import { ShopPlanView } from '../../api/models/shop-plan-view';
 
 /** Cabecera común: logo, nombre, insignia y ciudad. */
 @Component({
@@ -119,7 +122,15 @@ function loadShop(slug: () => string, api: Api, language: LanguageService) {
 /** Página pública de una tienda (/s/:slug). */
 @Component({
   selector: 'hc-shop-public',
-  imports: [RouterLink, MatButtonModule, MatIconModule, TranslocoDirective, ShopHeader, EmptyState],
+  imports: [
+    RouterLink,
+    MatButtonModule,
+    MatIconModule,
+    TranslocoDirective,
+    ShopHeader,
+    EmptyState,
+    ShopCatalog,
+  ],
   template: `
     <ng-container *transloco="let t">
       @if (shop(); as s) {
@@ -160,6 +171,7 @@ function loadShop(slug: () => string, api: Api, language: LanguageService) {
             </dd>
           }
         </dl>
+        <hc-shop-catalog [slug]="s.slug" />
       } @else if (notFound()) {
         <hc-empty-state icon="storefront" [title]="t('shop.notFound')" />
       }
@@ -214,6 +226,24 @@ export class ShopPublic {
             {{ s.verified ? t('shop.verifiedText') : t('shop.unverifiedText') }}
           </p>
           <p class="muted">{{ t('shop.yourRole', { role: t('shop.roles.' + s.myRole) }) }}</p>
+          @if (plan(); as p) {
+            <div class="plan" [class.pro]="p.pro">
+              <mat-icon>{{ p.pro ? 'workspace_premium' : 'inventory_2' }}</mat-icon>
+              <div>
+                <strong>{{ p.pro ? t('shop.pro.name') : t('shop.pro.free') }}</strong>
+                <span class="muted">
+                  @if (p.productLimit != null) {
+                    {{ t('shop.products.usage', { count: p.products, limit: p.productLimit }) }}
+                  } @else {
+                    {{ t('shop.products.unlimited', { count: p.products }) }}
+                  }
+                </span>
+              </div>
+              @if (!p.pro) {
+                <a mat-flat-button routerLink="/shops/pro">{{ t('shop.pro.cta') }}</a>
+              }
+            </div>
+          }
           <div class="cards">
             @for (c of cards(); track c.route) {
               <a class="card" [routerLink]="c.route">
@@ -243,6 +273,27 @@ export class ShopPublic {
       &.ok {
         background: var(--mat-sys-primary-container);
         color: var(--mat-sys-on-primary-container);
+      }
+    }
+    .plan {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding: 14px 16px;
+      border-radius: var(--hc-radius, 16px);
+      border: 1px solid var(--mat-sys-outline-variant);
+      div {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+      }
+      &.pro {
+        border-color: var(--mat-sys-primary);
+        mat-icon {
+          color: var(--mat-sys-primary);
+        }
       }
     }
     .cards {
@@ -277,6 +328,8 @@ export class ShopDashboard {
   private readonly loaded = loadShop(() => this.slug(), inject(Api), inject(LanguageService));
   protected readonly shop = this.loaded.shop;
   protected readonly notFound = this.loaded.notFound;
+  private readonly api = inject(Api);
+  protected readonly plan = signal<ShopPlanView | null>(null);
   /** Accesos: las entradas del menú de tienda salvo el propio panel. */
   protected readonly cards = computed(() =>
     this.context.menu().filter((m) => m.route !== '/shop/' + this.slug()),
@@ -286,7 +339,14 @@ export class ShopDashboard {
     // Entrar en el panel de una tienda tuya la deja como activa
     effect(() => {
       const s = this.shop();
-      if (s?.myRole) untracked(() => this.context.switchTo(s.slug, false));
+      if (s?.myRole)
+        untracked(() => {
+          this.context.switchTo(s.slug, false);
+          this.api
+            .invoke(getShopPlan, { id: s.id })
+            .then((p) => this.plan.set(p))
+            .catch(() => this.plan.set(null));
+        });
     });
   }
 }
