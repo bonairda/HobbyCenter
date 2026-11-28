@@ -43,7 +43,7 @@ Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo e
 3. **Stripe** (pendiente de la persona responsable): crear la cuenta, el producto y los dos precios, el webhook y el Customer Portal según la [guía de despliegue](03-despliegue.md) (paso 7), y probar el alta real en modo test.
 4. **App Android** (pendiente de la persona responsable): Firebase, almacén de claves, cuenta de Google Play y publicación según la [guía móvil](04-movil.md) (necesita el dominio desplegado para los App Links).
 5. **Tienda Pro en Stripe** (persona responsable): crear sus precios mensual y anual y configurar `STRIPE_SHOP_PRICE_MONTHLY` y `STRIPE_SHOP_PRICE_YEARLY` (como los de Premium).
-6. Después, **Fase 20 · Release pública v1.0**: auditoría de seguridad, pruebas de carga, copias y recuperación, monitorización, SEO y lanzamiento (necesita staging montado).
+6. **Fase 20 · Descubrir y empezar** en curso (rama `fase-20-descubrir`); después, Fases 21 y 22 de mejoras. La **release pública (Fase 23) está aparcada** hasta que la decida el propietario del producto.
 6. Cada fase nueva sube la versión (`0.N.0`) y publica sus novedades ([guía de desarrollo](02-desarrollo.md#versión-y-novedades)).
 
 ## Decisiones pendientes

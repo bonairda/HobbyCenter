@@ -13,6 +13,13 @@ Plantilla:
 
 ---
 
+## Fase 20 · Descubrir y empezar — en curso (desde 2026-11-28)
+
+Rama `fase-20-descubrir`, creada sobre `fase-19-tiendas` mientras el PR #22 espera a fusionarse: sus migraciones van numeradas detrás.
+**Cambios decididos:**
+- La release pública se aparca: pasa a ser la Fase 23 y solo se hará cuando lo diga el propietario del producto.
+- Delante van tres fases de mejoras (20, 21 y 22), con lo propuesto tras la Fase 19.
+
 ## Fase 19 · Tiendas — 2026-11-28
 
 **Hecho hasta ahora:** rama `fase-19-tiendas` creada desde `main` tras fusionar el PR #21 (0.18.1). Decisiones de alcance tomadas con el propietario del producto: [ADR-075](08-registro-decisiones.md#adr-075).
