@@ -90,11 +90,14 @@ class ProductService {
 		if (limit != null && count(shopId) >= limit) {
 			throw new ApiException(HttpStatus.CONFLICT, "shop-product-limit", "Product limit reached for this plan");
 		}
+		ItemCatalog.ItemSummary item = items.find(data.itemId()).orElseThrow();
 		UUID id = Ids.newId();
 		jdbc.sql("""
-				INSERT INTO shop_products (id, shop_id, item_id, price_cents, currency, condition, stock, note, visible, created_by)
-				VALUES (:id, :shop, :item, :price, :currency, :condition, :stock, :note, :visible, :user)
-				""").params(params(data)).param("id", id).param("shop", shopId).param("user", userId).update();
+				INSERT INTO shop_products (id, shop_id, item_id, hobby_id, item_title, price_cents, currency, condition, stock,
+				                           note, visible, created_by)
+				VALUES (:id, :shop, :item, :hobby, :title, :price, :currency, :condition, :stock, :note, :visible, :user)
+				""").params(params(data)).param("id", id).param("shop", shopId).param("user", userId)
+			.param("hobby", item.hobbyId()).param("title", item.title()).update();
 		return find(id);
 	}
 
@@ -139,9 +142,47 @@ class ProductService {
 			.toList();
 	}
 
+	/** Oferta de tienda en el mercado. */
+	record MarketOffer(UUID productId, UUID shopId, String slug, String name, UUID logoFileId, String city,
+			boolean verified, UUID itemId, int priceCents, String currency, String condition, int stock) {
+	}
+
+	/** Productos de tiendas para el mercado: de un hobby (opcional) y cuyo título contiene {@code q}. */
+	@Transactional(readOnly = true)
+	org.springframework.data.domain.Page<MarketOffer> market(UUID hobbyId, String q, int page, int size) {
+		StringBuilder where = new StringBuilder(" WHERE p.visible AND p.stock > 0 AND s.status = 'ACTIVE'");
+		Map<String, Object> params = new HashMap<>();
+		if (hobbyId != null) {
+			where.append(" AND p.hobby_id = :hobby");
+			params.put("hobby", hobbyId);
+		}
+		if (q != null && !q.isBlank()) {
+			where.append(" AND lower(p.item_title) LIKE :q");
+			params.put("q", "%" + q.strip().toLowerCase(java.util.Locale.ROOT).replace("%", "").replace("_", "") + "%");
+		}
+		long total = jdbc.sql("SELECT count(*) FROM shop_products p JOIN shops s ON s.id = p.shop_id" + where)
+			.params(params).query(Long.class).single();
+		params.put("limit", size);
+		params.put("offset", (long) page * size);
+		List<MarketOffer> content = jdbc.sql("""
+				SELECT p.id AS product_id, s.id AS shop_id, s.slug, s.name, s.logo_file_id, s.city, s.verified, p.item_id,
+				       p.price_cents, p.currency, p.condition, p.stock
+				FROM shop_products p JOIN shops s ON s.id = p.shop_id""" + where
+				+ " ORDER BY s.verified DESC, p.updated_at DESC LIMIT :limit OFFSET :offset")
+			.params(params).query(MarketOffer.class).list();
+		return new org.springframework.data.domain.PageImpl<>(content,
+				org.springframework.data.domain.PageRequest.of(page, size), total);
+	}
+
 	@Transactional(readOnly = true)
 	Map<UUID, ItemCatalog.ItemSummary> itemsOf(Collection<UUID> ids) {
 		return ids.isEmpty() ? Map.of() : items.find(Set.copyOf(ids));
+	}
+
+	@Transactional(readOnly = true)
+	UUID hobbyId(String slug) {
+		return hobbies.activeHobbies().stream().filter((h) -> h.slug().equals(slug)).map(HobbyCatalog.HobbySummary::id)
+			.findFirst().orElse(null);
 	}
 
 	@Transactional(readOnly = true)

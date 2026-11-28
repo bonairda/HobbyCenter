@@ -10,6 +10,7 @@ export interface ShopOfferView {
   note?: string;
   priceCents: number;
   productId: string;
+  shopId: string;
   shopName: string;
   shopSlug: string;
   stock: number;

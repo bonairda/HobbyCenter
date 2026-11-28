@@ -34,9 +34,12 @@ Plantilla:
 - productos de tienda en su página y en la ficha del item;
 - V47;
 - tests de productos, plan y verificación, y E2E «un producto aparece en la ficha del item».
+**Hecho (3.ª parte, [ADR-078](08-registro-decisiones.md#adr-078)):**
+- reservas con conversación, avisos y caducidad;
+- «En tiendas» en el mercado;
+- V48;
+- tests: `ShopReservationsTests` y E2E «reservar desde la ficha y la tienda confirma».
 **Pendiente de la fase:**
-- presencia de las tiendas en el mercado;
-- reservas y mensajes;
 - importar CSV;
 - eventos;
 - tiendas cerca de mí;

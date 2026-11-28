@@ -76,7 +76,8 @@ class ProductsController {
 			Long productLimit, @Schema(requiredMode = REQUIRED) List<String> features) {
 	}
 
-	record ShopOfferView(@Schema(requiredMode = REQUIRED) UUID productId, @Schema(requiredMode = REQUIRED) String shopSlug,
+	record ShopOfferView(@Schema(requiredMode = REQUIRED) UUID productId, @Schema(requiredMode = REQUIRED) UUID shopId,
+			@Schema(requiredMode = REQUIRED) String shopSlug,
 			@Schema(requiredMode = REQUIRED) String shopName, String logoUrl, String city,
 			@Schema(requiredMode = REQUIRED) boolean verified, @Schema(requiredMode = REQUIRED) boolean featured,
 			@Schema(requiredMode = REQUIRED) int priceCents, @Schema(requiredMode = REQUIRED) String currency,
@@ -125,12 +126,46 @@ class ProductsController {
 		products.delete(id, productId, CurrentUser.id());
 	}
 
+	/** Oferta de tienda en el mercado (ADR-078). */
+	record MarketShopOfferView(@Schema(requiredMode = REQUIRED) UUID productId, @Schema(requiredMode = REQUIRED) UUID shopId,
+			@Schema(requiredMode = REQUIRED) String shopSlug, @Schema(requiredMode = REQUIRED) String shopName,
+			String logoUrl, String city, @Schema(requiredMode = REQUIRED) boolean verified,
+			@Schema(requiredMode = REQUIRED) ShopItemView item, @Schema(requiredMode = REQUIRED) int priceCents,
+			@Schema(requiredMode = REQUIRED) String currency, String condition, @Schema(requiredMode = REQUIRED) int stock) {
+	}
+
+	/** Productos de tiendas en el mercado, filtrables por hobby y texto. */
+	@GetMapping("/shop-offers")
+	com.hobbycenter.shared.web.PageResponse<MarketShopOfferView> listShopOffers(
+			@org.springframework.web.bind.annotation.RequestParam(required = false) String hobby,
+			@org.springframework.web.bind.annotation.RequestParam(required = false) String q,
+			@org.springframework.web.bind.annotation.RequestParam(defaultValue = "0") int page,
+			@org.springframework.web.bind.annotation.RequestParam(defaultValue = "24") int size) {
+		UUID hobbyId = hobby == null || hobby.isBlank() ? null : products.hobbyId(hobby);
+		if (hobby != null && !hobby.isBlank() && hobbyId == null) {
+			return new com.hobbycenter.shared.web.PageResponse<>(List.of(), 0, size, 0, 0);
+		}
+		var result = products.market(hobbyId, q, Math.max(0, page), Math.clamp(size, 1, 60));
+		Map<UUID, ItemCatalog.ItemSummary> items = products
+			.itemsOf(result.getContent().stream().map(ProductService.MarketOffer::itemId).toList());
+		return com.hobbycenter.shared.web.PageResponse.of(result, (o) -> {
+			ItemCatalog.ItemSummary i = items.get(o.itemId());
+			ShopItemView item = i == null ? new ShopItemView(o.itemId(), "—", null, null)
+					: new ShopItemView(i.id(), i.titleI18n() == null || i.titleI18n().isEmpty() ? i.title()
+							: I18n.resolve(i.titleI18n()), products.hobbySlug(i.contentTypeId()),
+							FileCatalog.thumbUrl(i.coverFileId()));
+			return new MarketShopOfferView(o.productId(), o.shopId(), o.slug(), o.name(),
+					FileCatalog.thumbUrl(o.logoFileId()), o.city(), o.verified(), item, o.priceCents(), o.currency(),
+					o.condition(), o.stock());
+		});
+	}
+
 	/** Tiendas que venden un item (ficha del item). */
 	@GetMapping("/items/{id}/shop-offers")
 	List<ShopOfferView> listItemShopOffers(@PathVariable UUID id) {
 		return products.offers(id)
 			.stream()
-			.map((o) -> new ShopOfferView(o.productId(), o.slug(), o.name(), FileCatalog.thumbUrl(o.logoFileId()),
+			.map((o) -> new ShopOfferView(o.productId(), o.shopId(), o.slug(), o.name(), FileCatalog.thumbUrl(o.logoFileId()),
 					o.city(), o.verified(), o.featured(), o.priceCents(), o.currency(), o.condition(), o.stock(),
 					o.note()))
 			.toList();

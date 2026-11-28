@@ -219,7 +219,11 @@
     "shop-limit": "You already own the maximum number of shops.",
     "user-not-found": "There's no user with that name.",
     "shop-product-limit": "You've reached your plan's product limit. Shop Pro has no limit.",
-    "item-not-found": "We couldn't find that catalog item."
+    "item-not-found": "We couldn't find that catalog item.",
+    "own-shop": "You can't reserve in your own shop.",
+    "out-of-stock": "There isn't enough stock left.",
+    "reservation-limit": "You have too many open reservations in this shop.",
+    "reservation-closed": "This reservation can no longer change."
   },
   "auth": {
     "fields": {
@@ -388,7 +392,9 @@
         "MARKETPLACE_MESSAGE": "Marketplace messages",
         "MODERATION_WARNING": "Moderation notices",
         "ACCOUNT_SUSPENDED": "Account suspension",
-        "REVIEW_REPLY": "Replies to my reviews"
+        "REVIEW_REPLY": "Replies to my reviews",
+        "SHOP_RESERVATION": "Shop reservations",
+        "SHOP_MESSAGE": "Reservation messages"
       },
       "tableCaption": "Alerts by type and channel",
       "channel": {
@@ -1617,7 +1623,9 @@
       "MARKETPLACE_MESSAGE": "{{actor}} wrote to you about \"{{title}}\"",
       "MODERATION_WARNING": "Moderation notice about your content: {{reason}}",
       "ACCOUNT_SUSPENDED": "Your account has been suspended: {{reason}}",
-      "REVIEW_REPLY": "{{actor}} replied to your review of \"{{title}}\""
+      "REVIEW_REPLY": "{{actor}} replied to your review of \"{{title}}\"",
+      "SHOP_RESERVATION": "Reservation of “{{title}}” at {{shop}}",
+      "SHOP_MESSAGE": "Message about “{{title}}” at {{shop}}"
     }
   },
   "unsubscribe": {
@@ -2219,6 +2227,59 @@
         "stats": "Visit and reservation statistics",
         "premium": "All Premium perks"
       }
+    },
+    "market": {
+      "title": "In shops"
     }
+  },
+  "reservations": {
+    "reserve": "Reserve",
+    "quantity": "Quantity",
+    "note": "Message for the shop (optional)",
+    "send": "Send",
+    "reserveHint": "You pay nothing now: the shop confirms, sets it aside and you pay when you pick it up.",
+    "sent": "Reservation sent to {{shop}}",
+    "view": "View",
+    "mine": "My reservations",
+    "mineLead": "What you've reserved in shops and where it stands.",
+    "emptyMine": "You haven't reserved anything yet",
+    "emptyMineText": "Look in the marketplace or on an item page for shops selling it.",
+    "goMarket": "Go to the marketplace",
+    "shopTitle": "Reservations",
+    "open": "Open",
+    "all": "All",
+    "emptyShop": "No reservations",
+    "status": {
+      "PENDING": "Pending",
+      "CONFIRMED": "Set aside",
+      "COMPLETED": "Sold",
+      "CANCELLED": "Cancelled",
+      "EXPIRED": "Expired"
+    },
+    "help": {
+      "PENDING": "The shop has 48 hours to confirm it. We'll let you know.",
+      "PENDING_shop": "Confirm it if you have it: it will be set aside and the customer gets 7 days to pick it up.",
+      "CONFIRMED": "The shop set it aside for you. Pick it up and pay there.",
+      "CONFIRMED_shop": "Set aside. When the customer picks it up and pays, mark it as sold.",
+      "COMPLETED": "Done! The purchase is complete.",
+      "COMPLETED_shop": "Sold. The sale is recorded.",
+      "CANCELLED": "This reservation is cancelled.",
+      "CANCELLED_shop": "This reservation is cancelled.",
+      "EXPIRED": "The reservation expired without completing.",
+      "EXPIRED_shop": "The reservation expired without completing."
+    },
+    "expires": "Expires on {{date}}",
+    "sold": "Sold for {{amount}}",
+    "customer": "Customer",
+    "confirm": "Confirm and set aside",
+    "amount": "Amount",
+    "complete": "Mark as sold",
+    "cancel": "Cancel reservation",
+    "cancelConfirm": "Cancel the reservation? If it was set aside, the product becomes available again.",
+    "messages": "Conversation",
+    "initialMessage": "Message when reserving",
+    "noMessages": "No messages yet",
+    "write": "Write a message",
+    "notFound": "We couldn't find this reservation."
   }
 }

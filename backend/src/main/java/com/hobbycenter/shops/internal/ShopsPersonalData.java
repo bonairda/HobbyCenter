@@ -26,6 +26,15 @@ class ShopsPersonalData implements PersonalDataContributor {
 
 	@Override
 	public Object export(UUID userId) {
+		return java.util.Map.of("memberships", memberships(userId), "reservations", jdbc.sql("""
+				SELECT r.item_title, s.name AS shop, r.quantity, r.price_cents, r.currency, r.status, r.message, r.created_at
+				FROM shop_reservations r JOIN shops s ON s.id = r.shop_id WHERE r.user_id = :u ORDER BY r.created_at
+				""").param("u", userId).query().listOfRows(), "messages", jdbc.sql(
+				"SELECT body, created_at FROM shop_reservation_messages WHERE author_id = :u ORDER BY created_at")
+			.param("u", userId).query().listOfRows());
+	}
+
+	private Object memberships(UUID userId) {
 		return jdbc.sql("""
 				SELECT s.slug, s.name, m.role, m.created_at FROM shop_members m JOIN shops s ON s.id = m.shop_id
 				WHERE m.user_id = :u ORDER BY m.created_at
@@ -36,6 +45,10 @@ class ShopsPersonalData implements PersonalDataContributor {
 	@ApplicationModuleListener
 	void on(UserAnonymized e) {
 		jdbc.sql("DELETE FROM shop_members WHERE user_id = :u").param("u", e.userId()).update();
+		jdbc.sql("DELETE FROM shop_reservation_messages WHERE author_id = :u").param("u", e.userId()).update();
+		jdbc.sql("DELETE FROM shop_reservations WHERE user_id = :u AND status NOT IN ('PENDING', 'CONFIRMED')")
+			.param("u", e.userId()).update();
+		jdbc.sql("UPDATE shop_reservations SET status = 'CANCELLED' WHERE user_id = :u").param("u", e.userId()).update();
 	}
 
 }

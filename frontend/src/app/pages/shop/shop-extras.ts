@@ -7,11 +7,19 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import {
+  createReservation,
   listItemShopOffers,
   listPublicPlans,
   listShopCatalog,
+  listShopOffers,
   startCheckout,
 } from '../../api/functions';
+import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MarketShopOfferView } from '../../api/models/market-shop-offer-view';
 import { PublicPlanView } from '../../api/models/public-plan-view';
 import { ProductView } from '../../api/models/product-view';
 import { ShopOfferView } from '../../api/models/shop-offer-view';
@@ -23,7 +31,16 @@ import { formatPrice } from './shop-products';
 /** «En tiendas»: quién vende el item, en su ficha (ADR-077). */
 @Component({
   selector: 'hc-shop-offers',
-  imports: [RouterLink, MatIconModule, TranslocoDirective],
+  imports: [
+    FormsModule,
+    RouterLink,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatSelectModule,
+    TranslocoDirective,
+  ],
   template: `
     @if (offers().length) {
       <section class="offers" *transloco="let t" aria-labelledby="offers-title">
@@ -61,6 +78,35 @@ import { formatPrice } from './shop-products';
                 <span class="badge">{{ t('shop.offers.featured') }}</span>
               }
               <strong class="price">{{ price(o) }}</strong>
+              @if (auth.isAuthenticated()) {
+                <button
+                  mat-stroked-button
+                  (click)="toggle(o)"
+                  [attr.aria-expanded]="open() === o.productId"
+                >
+                  <mat-icon>shopping_bag</mat-icon>{{ t('reservations.reserve') }}
+                </button>
+              }
+              @if (open() === o.productId) {
+                <form class="reserve" (ngSubmit)="reserve(o)">
+                  <mat-form-field class="qty" subscriptSizing="dynamic">
+                    <mat-label>{{ t('reservations.quantity') }}</mat-label>
+                    <mat-select name="qty" [(ngModel)]="quantity">
+                      @for (n of quantities(o); track n) {
+                        <mat-option [value]="n">{{ n }}</mat-option>
+                      }
+                    </mat-select>
+                  </mat-form-field>
+                  <mat-form-field class="note" subscriptSizing="dynamic">
+                    <mat-label>{{ t('reservations.note') }}</mat-label>
+                    <input matInput name="note" [(ngModel)]="note" maxlength="500" />
+                  </mat-form-field>
+                  <button mat-flat-button type="submit" [disabled]="busy()">
+                    {{ t('reservations.send') }}
+                  </button>
+                  <p class="hint">{{ t('reservations.reserveHint') }}</p>
+                </form>
+              }
             </li>
           }
         </ul>
@@ -85,6 +131,7 @@ import { formatPrice } from './shop-products';
     }
     li {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 12px;
       padding: 10px 14px;
@@ -149,13 +196,77 @@ import { formatPrice } from './shop-products';
     .price {
       font: var(--mat-sys-title-medium);
     }
+    .reserve {
+      flex-basis: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      .qty {
+        width: 100px;
+      }
+      .note {
+        flex: 1 1 220px;
+      }
+      .hint {
+        flex-basis: 100%;
+        margin: 0;
+        font: var(--mat-sys-body-small);
+        color: var(--mat-sys-on-surface-variant);
+      }
+    }
   `,
 })
 export class ShopOffers {
   readonly itemId = input.required<string>();
   private readonly api = inject(Api);
   private readonly lang = inject(LanguageService);
+  private readonly router = inject(Router);
+  private readonly snack = inject(MatSnackBar);
+  private readonly i18n = inject(TranslocoService);
+  protected readonly auth = inject(AuthService);
   protected readonly offers = signal<ShopOfferView[]>([]);
+  protected readonly open = signal<string | null>(null);
+  protected readonly busy = signal(false);
+  protected quantity = 1;
+  protected note = '';
+
+  protected toggle(o: ShopOfferView): void {
+    this.quantity = 1;
+    this.note = '';
+    this.open.set(this.open() === o.productId ? null : o.productId);
+  }
+
+  protected quantities(o: ShopOfferView): number[] {
+    return Array.from({ length: Math.min(o.stock, 20) }, (_, i) => i + 1);
+  }
+
+  protected reserve(o: ShopOfferView): void {
+    this.busy.set(true);
+    this.api
+      .invoke(createReservation, {
+        id: o.shopId,
+        productId: o.productId,
+        body: { quantity: this.quantity, message: this.note.trim() || undefined },
+      })
+      .then((r) => {
+        this.open.set(null);
+        this.snack
+          .open(
+            this.i18n.translate('reservations.sent', { shop: o.shopName }),
+            this.i18n.translate('reservations.view'),
+            {
+              duration: 6000,
+            },
+          )
+          .onAction()
+          .subscribe(() => void this.router.navigate(['/reservations', r.id]));
+      })
+      .catch((e) =>
+        this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 }),
+      )
+      .finally(() => this.busy.set(false));
+  }
 
   constructor() {
     effect(() => {
@@ -428,5 +539,138 @@ export class ShopPro {
         this.busy.set(false);
         this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 5000 });
       });
+  }
+}
+
+/** Productos de tiendas en el mercado (con los filtros de hobby y texto del mercado). */
+@Component({
+  selector: 'hc-shop-market',
+  imports: [RouterLink, MatIconModule, TranslocoDirective],
+  template: `
+    @if (offers().length) {
+      <section class="market" *transloco="let t" aria-labelledby="shop-market-title">
+        <h2 id="shop-market-title"><mat-icon>storefront</mat-icon>{{ t('shop.market.title') }}</h2>
+        <div class="row">
+          @for (o of offers(); track o.productId) {
+            <a
+              class="card"
+              [routerLink]="
+                o.item.hobby ? ['/h', o.item.hobby, 'items', o.item.id] : ['/s', o.shopSlug]
+              "
+            >
+              <span class="cover">
+                @if (o.item.coverUrl) {
+                  <img [src]="o.item.coverUrl" alt="" loading="lazy" />
+                } @else {
+                  <mat-icon>category</mat-icon>
+                }
+              </span>
+              <strong class="title">{{ o.item.title }}</strong>
+              <span class="price">{{ price(o) }}</span>
+              <span class="shop">
+                {{ o.shopName }}
+                @if (o.verified) {
+                  <mat-icon class="verified">verified</mat-icon>
+                }
+              </span>
+            </a>
+          }
+        </div>
+      </section>
+    }
+  `,
+  styles: `
+    .market {
+      margin: 8px 0 24px;
+    }
+    h2 {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font: var(--mat-sys-title-medium);
+      margin: 0 0 8px;
+    }
+    .row {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(140px, 160px);
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .card {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      color: inherit;
+      text-decoration: none;
+    }
+    .cover {
+      aspect-ratio: 3 / 4;
+      border-radius: 12px;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      background: var(--mat-sys-surface-container);
+      img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+    }
+    .title {
+      font: var(--mat-sys-title-small);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .price {
+      font: var(--mat-sys-label-large);
+    }
+    .shop {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      font: var(--mat-sys-body-small);
+      color: var(--mat-sys-on-surface-variant);
+    }
+    .verified {
+      font-size: 14px;
+      width: 14px;
+      height: 14px;
+      color: var(--mat-sys-primary);
+      font-variation-settings: 'FILL' 1;
+    }
+  `,
+})
+export class ShopMarket {
+  readonly hobby = input<string | undefined>();
+  readonly q = input<string | undefined>();
+  private readonly api = inject(Api);
+  private readonly lang = inject(LanguageService);
+  protected readonly offers = signal<MarketShopOfferView[]>([]);
+  private timer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor() {
+    effect(() => {
+      const hobby = this.hobby() || undefined;
+      const q = this.q()?.trim() || undefined;
+      untracked(() => {
+        clearTimeout(this.timer);
+        this.timer = setTimeout(
+          () =>
+            this.api
+              .invoke(listShopOffers, { hobby, q, size: 12 })
+              .then((p) => this.offers.set(p.content))
+              .catch(() => this.offers.set([])),
+          250,
+        );
+      });
+    });
+  }
+
+  protected price(o: MarketShopOfferView): string {
+    return formatPrice(o.priceCents, o.currency, this.lang.current());
   }
 }

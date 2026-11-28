@@ -389,6 +389,11 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET | `/shops/{id}/products` · `/shops/{slug}/catalog` | 🔒 miembro · — | Productos (todos) · catálogo público (visibles con existencias) |
 | POST · PUT · DELETE | `/shops/{id}/products[/{productId}]` `{itemId, priceCents, currency?, condition?, stock, note?, visible?}` | 🔒 propietario o encargado | 409 `shop-product-limit`, 422 `item-not-found`/`not-sellable` |
 | GET | `/items/{id}/shop-offers` | — | Tiendas que venden el item (destacadas y verificadas primero) |
+| POST | `/shops/{id}/products/{productId}/reservations` `{quantity, message?}` | 🔒 | Reservar (ADR-078); 409 `out-of-stock`/`reservation-limit`, 422 `own-shop`, 429 |
+| GET | `/me/reservations` · `/shops/{id}/reservations?open=` · `/reservations/{id}` | 🔒 comprador o equipo | Reservas con la tienda, el item, el cliente (solo para el equipo) y qué puede hacer quien mira (`canConfirm`, `canComplete`, `canCancel`) |
+| POST | `/reservations/{id}/confirm` · `/complete` `{amountCents?}` · `/cancel` | 🔒 equipo · equipo · cualquiera de las partes | Apartar (descuenta existencias), vendida (importe) o cancelar (devuelve existencias); 409 `reservation-closed` |
+| GET · POST | `/reservations/{id}/messages` `{body}` | 🔒 comprador o equipo | Conversación de la reserva |
+| GET | `/shop-offers?hobby=&q=&page=&size=` | — | Productos de tiendas para el mercado (verificadas primero) |
 | GET | `/admin/shops?verified=&q=` | 🛡️ `shop.moderate` | Tiendas con equipo y productos, sin verificar primero |
 | PUT | `/admin/shops/{id}/verification` `{verified}` · `/admin/shops/{id}/status` `{status: ACTIVE\|SUSPENDED}` | 🛡️ `shop.moderate` | Insignia y suspensión |
 | GET | `/people?q=` | 🔒 | Buscar personas (usuario por prefijo o nombre; mín. 2 caracteres; 60/min). Sin perfiles privados ni bloqueos. `[{user, following, friend, requested, mutualFriends}]` (ADR-073) |

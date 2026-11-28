@@ -636,6 +636,21 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - **Verificación** (`/admin/shops`, permiso `shop.moderate` para moderadores y administradores): dar o quitar la insignia y suspender o reactivar. Una tienda suspendida desaparece de su página pública y de las fichas.
   - El resumen de administración muestra las tiendas por verificar (`AdminMetrics`).
 
+### ADR-078 · Reservas en tiendas y tiendas en el mercado <a id="adr-078"></a>
+**Decisión:**
+- **Reserva** (`shop_reservations`): el usuario reserva una cantidad de un producto desde la ficha del item, con un mensaje opcional. No paga nada en HobbyCenter ([ADR-075](#adr-075)).
+  - Estados: `PENDING` → `CONFIRMED` (la tienda lo aparta: descuenta existencias) → `COMPLETED` (vendida, con el importe real en `sold_amount_cents`), o `CANCELLED` (cualquiera de las dos partes; si estaba apartada, devuelve las existencias) y `EXPIRED`.
+  - Plazos: una pendiente caduca a las 48 h sin respuesta y una apartada a los 7 días sin recoger. Lo hace una tarea cada 15 min con `ClusterLock`.
+  - Precio y título se copian al reservar.
+  - Límites: no se reserva en la tienda propia, como mucho 10 reservas abiertas por tienda, y 20 reservas y 60 mensajes por hora (`RateLimiter`).
+  - Cualquier miembro del equipo atiende las reservas.
+- **Conversación** por reserva (`shop_reservation_messages`): el usuario y el equipo; los mensajes del equipo se marcan como de la tienda.
+- **Avisos** `SHOP_RESERVATION` (también por email por defecto) y `SHOP_MESSAGE`:
+  - reserva nueva → a todo el equipo;
+  - cambios y mensajes → a la otra parte;
+  - caducidad → al usuario.
+- **Mercado**: los productos de tiendas salen en un bloque «En tiendas» encima de los anuncios, con los mismos filtros de hobby y texto (`GET /shop-offers`). Para filtrar sin leer tablas de Content, `shop_products` guarda `hobby_id` e `item_title` al crearse.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

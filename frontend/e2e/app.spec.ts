@@ -147,3 +147,48 @@ test('tienda: un producto aparece en la ficha del item', async ({ page, request 
   await expect(row).toBeVisible();
   await expect(row).toContainText('19,99');
 });
+
+test('tienda: reservar desde la ficha y la tienda confirma', async ({ browser, request }) => {
+  // Dos personas y dos navegadores: más largo que el resto
+  test.setTimeout(90_000);
+  const owner = await registerVerified(request);
+  const buyer = await registerVerified(request);
+
+  // La tienda publica Portal 2
+  const shopPage = await browser.newPage();
+  await login(shopPage, owner);
+  await shopPage.goto('/shop/new');
+  const name = 'Reservas E2E ' + owner.username;
+  await shopPage.getByLabel('Nombre').fill(name);
+  await shopPage.getByRole('button', { name: 'Crear tienda' }).click();
+  await expect(shopPage).toHaveURL(/\/shop\/reservas-e2e-/);
+  const slug = new URL(shopPage.url()).pathname.split('/')[2];
+  await shopPage.goto(`/shop/${slug}/products`);
+  await shopPage.getByLabel('Buscar en el catálogo').fill('Portal');
+  await shopPage.getByRole('option', { name: /Portal 2/ }).click();
+  // Precio mínimo: sale la primera aunque otras ejecuciones dejaran más tiendas con este item
+  await shopPage.getByLabel('Precio').fill('0.01');
+  await shopPage.getByRole('button', { name: 'Añadir' }).click();
+  await expect(shopPage.getByText('1 de 20 productos')).toBeVisible();
+  await shopPage.getByRole('link', { name: 'Portal 2' }).click();
+  await expect(shopPage).toHaveURL(/\/items\//);
+  const itemUrl = shopPage.url();
+
+  // Otra persona lo reserva desde la ficha
+  const buyerPage = await browser.newPage();
+  await login(buyerPage, buyer);
+  await buyerPage.goto(itemUrl);
+  const row = buyerPage.locator('hc-shop-offers li', { hasText: name });
+  await row.getByRole('button', { name: 'Reservar' }).click();
+  await row.getByRole('button', { name: 'Enviar' }).click();
+  await buyerPage.getByRole('button', { name: 'Ver' }).click();
+  await expect(buyerPage.getByText('Pendiente')).toBeVisible();
+
+  // La tienda la confirma y el comprador la ve apartada
+  await shopPage.goto(`/shop/${slug}/reservations`);
+  await shopPage.getByRole('link', { name: /Portal 2/ }).first().click();
+  await shopPage.getByRole('button', { name: 'Confirmar y apartar' }).click();
+  await expect(shopPage.getByText('Apartada')).toBeVisible();
+  await buyerPage.reload();
+  await expect(buyerPage.getByText('Apartada')).toBeVisible();
+});

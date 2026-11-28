@@ -28,6 +28,8 @@ import com.hobbycenter.marketplace.MarketplaceEvents.OfferAccepted;
 import com.hobbycenter.marketplace.MarketplaceEvents.OfferReceived;
 import com.hobbycenter.marketplace.MarketplaceEvents.OfferRejected;
 import com.hobbycenter.marketplace.MarketplaceEvents.TransactionUpdated;
+import com.hobbycenter.shops.ShopEvents.ReservationMessagePosted;
+import com.hobbycenter.shops.ShopEvents.ReservationUpdated;
 import com.hobbycenter.content.ItemCatalog;
 import com.hobbycenter.identity.SocialGraph;
 import com.hobbycenter.identity.events.IdentityEvents.FriendRequestAccepted;
@@ -209,6 +211,18 @@ class NotificationListeners {
 	void on(MessagePosted e) {
 		notify(e.recipientId(), NotificationType.MARKETPLACE_MESSAGE, e.actorId(),
 				Map.of("title", e.title(), "transactionId", e.transactionId().toString()));
+	}
+
+	@ApplicationModuleListener
+	void on(ReservationUpdated e) {
+		notify(e.recipientId(), NotificationType.SHOP_RESERVATION, e.actorId(), Map.of("title", e.title(), "shop",
+				e.shopName(), "reservationId", e.reservationId().toString(), "status", e.status()));
+	}
+
+	@ApplicationModuleListener
+	void on(ReservationMessagePosted e) {
+		notify(e.recipientId(), NotificationType.SHOP_MESSAGE, e.actorId(),
+				Map.of("title", e.title(), "shop", e.shopName(), "reservationId", e.reservationId().toString()));
 	}
 
 	private static Map<String, Object> community(String slug, UUID topicId, UUID postId, String title) {

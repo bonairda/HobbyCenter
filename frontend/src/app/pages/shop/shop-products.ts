@@ -138,7 +138,9 @@ export function formatPrice(cents: number, currency: string, lang: string): stri
         </form>
       }
 
-      @if (loading()) {
+      @if (shop() && !shop()!.myRole) {
+        <hc-empty-state icon="lock" [title]="t('shop.notMember')" />
+      } @else if (loading()) {
         <hc-skeleton-grid [count]="4" layout="list" />
       } @else {
         <ul class="products">

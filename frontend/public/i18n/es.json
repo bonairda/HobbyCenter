@@ -219,7 +219,11 @@
     "shop-limit": "Ya llevas el máximo de tiendas como propietario.",
     "user-not-found": "No existe ningún usuario con ese nombre.",
     "shop-product-limit": "Has llegado al máximo de productos de tu plan. Con Tienda Pro no hay límite.",
-    "item-not-found": "No encontramos ese item en el catálogo."
+    "item-not-found": "No encontramos ese item en el catálogo.",
+    "own-shop": "No puedes reservar en tu propia tienda.",
+    "out-of-stock": "No quedan existencias suficientes.",
+    "reservation-limit": "Tienes demasiadas reservas abiertas en esta tienda.",
+    "reservation-closed": "Esta reserva ya no se puede cambiar."
   },
   "auth": {
     "fields": {
@@ -388,7 +392,9 @@
         "MARKETPLACE_MESSAGE": "Mensajes del mercado",
         "MODERATION_WARNING": "Avisos de moderación",
         "ACCOUNT_SUSPENDED": "Suspensión de la cuenta",
-        "REVIEW_REPLY": "Respuestas a mis reseñas"
+        "REVIEW_REPLY": "Respuestas a mis reseñas",
+        "SHOP_RESERVATION": "Reservas en tiendas",
+        "SHOP_MESSAGE": "Mensajes de reservas"
       },
       "tableCaption": "Avisos por tipo y canal",
       "channel": {
@@ -1617,7 +1623,9 @@
       "MARKETPLACE_MESSAGE": "{{actor}} te ha escrito sobre «{{title}}»",
       "MODERATION_WARNING": "Aviso de moderación sobre tu contenido: {{reason}}",
       "ACCOUNT_SUSPENDED": "Tu cuenta se ha suspendido: {{reason}}",
-      "REVIEW_REPLY": "{{actor}} ha respondido a tu reseña de «{{title}}»"
+      "REVIEW_REPLY": "{{actor}} ha respondido a tu reseña de «{{title}}»",
+      "SHOP_RESERVATION": "Reserva de «{{title}}» en {{shop}}",
+      "SHOP_MESSAGE": "Mensaje sobre «{{title}}» en {{shop}}"
     }
   },
   "unsubscribe": {
@@ -2219,6 +2227,59 @@
         "stats": "Estadísticas de visitas y reservas",
         "premium": "Todas las ventajas de Premium"
       }
+    },
+    "market": {
+      "title": "En tiendas"
     }
+  },
+  "reservations": {
+    "reserve": "Reservar",
+    "quantity": "Cantidad",
+    "note": "Mensaje para la tienda (opcional)",
+    "send": "Enviar",
+    "reserveHint": "No pagas nada ahora: la tienda confirma, te lo aparta y pagas al recogerlo.",
+    "sent": "Reserva enviada a {{shop}}",
+    "view": "Ver",
+    "mine": "Mis reservas",
+    "mineLead": "Lo que has reservado en tiendas y en qué punto está.",
+    "emptyMine": "Aún no has reservado nada",
+    "emptyMineText": "Busca en el mercado o en la ficha de un item las tiendas que lo venden.",
+    "goMarket": "Ir al mercado",
+    "shopTitle": "Reservas",
+    "open": "Abiertas",
+    "all": "Todas",
+    "emptyShop": "No hay reservas",
+    "status": {
+      "PENDING": "Pendiente",
+      "CONFIRMED": "Apartada",
+      "COMPLETED": "Vendida",
+      "CANCELLED": "Cancelada",
+      "EXPIRED": "Caducada"
+    },
+    "help": {
+      "PENDING": "La tienda tiene 48 horas para confirmarla. Te avisaremos.",
+      "PENDING_shop": "Confírmala si lo tienes: se apartará y el cliente tendrá 7 días para recogerlo.",
+      "CONFIRMED": "La tienda te lo ha apartado. Pasa a recogerlo y págalo allí.",
+      "CONFIRMED_shop": "Apartado. Cuando el cliente lo recoja y pague, márcala como vendida.",
+      "COMPLETED": "¡Listo! La compra está hecha.",
+      "COMPLETED_shop": "Vendida. Queda registrada la venta.",
+      "CANCELLED": "Esta reserva está cancelada.",
+      "CANCELLED_shop": "Esta reserva está cancelada.",
+      "EXPIRED": "La reserva caducó sin completarse.",
+      "EXPIRED_shop": "La reserva caducó sin completarse."
+    },
+    "expires": "Caduca el {{date}}",
+    "sold": "Vendida por {{amount}}",
+    "customer": "Cliente",
+    "confirm": "Confirmar y apartar",
+    "amount": "Importe",
+    "complete": "Marcar como vendida",
+    "cancel": "Cancelar reserva",
+    "cancelConfirm": "¿Cancelar la reserva? Si estaba apartada, el producto vuelve a estar disponible.",
+    "messages": "Conversación",
+    "initialMessage": "Mensaje al reservar",
+    "noMessages": "Sin mensajes todavía",
+    "write": "Escribe un mensaje",
+    "notFound": "No encontramos esta reserva."
   }
 }
