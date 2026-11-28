@@ -2,7 +2,7 @@
 
 > Punto de retorno para continuar el trabajo. Actualizar al cerrar cada fase.
 
-**Fecha:** 2026-11-29 · **Última fase implementada: Fase 20 · Descubrir y empezar** (0.20.0, rama `fase-20-descubrir` sobre `fase-19-tiendas`; ninguna de las dos está fusionada todavía) — staging (Fase 7) sigue sin montar y la app Android no está publicada.
+**Fecha:** 2026-11-29 · **Última fase implementada: Fase 20 · Descubrir y empezar** (0.20.0, rama `fase-20-descubrir`, PR #23 pendiente de fusionar) — staging (Fase 7) sigue sin montar y la app Android no está publicada.
 
 ## Fases
 
@@ -28,9 +28,9 @@
 | 16 · Móvil nativo | 🟦 en `main` · publicación pendiente | PR #18 |
 | 17 · OCR (+ novedades por versión) | ✅ en `main` | PR #19 |
 | 18 · IA (solo Premium) | ✅ en `main` | PR #20 |
-| Fase 19 · Tiendas (0.19.0) | ✅ terminada · PR pendiente de fusionar | rama `fase-19-tiendas`; ADR-075 a ADR-080 (tiendas, Tienda Pro, productos, reservas, eventos, cerca de mí, reseñas, estadísticas; además foros con votos) |
+| 19 · Tiendas (0.19.0) | ✅ en `main` | PR #22; ADR-075 a ADR-080 (tiendas, Tienda Pro, productos, reservas, eventos, cerca de mí, reseñas, estadísticas; además foros con votos) |
 | Mejoras de experiencia (0.18.1) | ✅ en `main` | PR #21; ADR-065 a ADR-073 (menús, filtros, disputas, sistema visual, navegación, resumen y auditoría de administración, buscar personas, deshacer) |
-| 20 · Descubrir y empezar (0.20.0) | ✅ terminada · PR pendiente | rama `fase-20-descubrir`; ADR-081 (búsqueda global, primeros pasos con populares, controles de calidad en el CI) |
+| 20 · Descubrir y empezar (0.20.0) | ✅ terminada · PR #23 pendiente de fusionar | rama `fase-20-descubrir`; ADR-081 (búsqueda global, primeros pasos con populares, controles de calidad en el CI) |
 | 21 · Catálogo y comunicación | ⬜ siguiente | — |
 | 22 · Comunidad segura | ⬜ | — |
 | 23 · Release pública v1.0 | ⏸️ aparcada hasta que la decida el propietario del producto | — |
@@ -39,7 +39,7 @@ Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo e
 
 ## Para retomar
 
-1. Fusionar el PR #22 (Fase 19) y después el de la Fase 20, que va encima.
+1. Fusionar el PR #23 (Fase 20) cuando su CI esté en verde.
 2. **IA** (persona responsable): crear la clave de la API de Anthropic, introducirla en `/admin/ai` («Probar conexión») y nombrar al proveedor en la política de privacidad.
 3. **Staging** (pendiente desde la Fase 7): seguir la [guía de despliegue](03-despliegue.md). Ahora incluye generar las claves VAPID y, si se quiere el botón de Google, crear el cliente OAuth en Google Cloud. En staging, probar con servicios reales: entrar con Google, activar el push en el navegador y recibir un email (Resend).
 4. **Stripe** (pendiente de la persona responsable): crear la cuenta, el producto y los dos precios, el webhook y el Customer Portal según la [guía de despliegue](03-despliegue.md) (paso 7), y probar el alta real en modo test.
