@@ -378,6 +378,37 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET · PUT | `/admin/hobbies/{id}/menu` · `/admin/hobbies/{id}/menu/{itemId}` | 🛡️ `config.read` · `config.write` | Menú del hobby con lo propio de ese hobby; `{visible, label?, sortOrder?}` (label null = texto común) |
 | GET | `/items/type-counts?hobby=` | 🔓 | Items publicados por código de tipo (los vacíos no aparecen) |
 | POST | `/marketplace/transactions/{id}/complete` · `/cancel` | 🔒 | Ahora también cierran una disputa: el comprador (`complete`) o el vendedor (`cancel`) |
+| GET | `/me/shops` | 🔒 | Tiendas de las que eres miembro, con tu papel (ADR-076) |
+| POST | `/shops` `{name, slug?, description?, logoFileId?, city?, address?, country?, website?, phone?, email?, openingHours?}` | 🔒 `shop.manage` | Crea una tienda (tú, propietario; máx. 5); 409 `shop-limit`, 422 `invalid-logo`/`invalid-website` |
+| GET | `/shops/{slug}` | — | Página pública (con `myRole` si eres miembro); suspendida → 404 salvo al equipo |
+| PUT | `/shops/{id}` | 🔒 propietario o encargado | Edita los datos; 403 `shop-forbidden`, 404 si no eres miembro |
+| GET | `/shops/{id}/members` | 🔒 miembro | Equipo `[{username, displayName, avatarUrl, role, since}]` |
+| PUT | `/shops/{id}/members` `{username, role}` | 🔒 propietario | Añade o cambia el papel; 404 `user-not-found`, 409 `last-owner` |
+| DELETE | `/shops/{id}/members/{username}` | 🔒 propietario (o uno mismo, para salir) | 409 `last-owner` |
+| GET | `/shops/{id}/plan` | 🔒 miembro | `{pro, products, productLimit, features}` según la suscripción de los propietarios (ADR-077) |
+| GET | `/shops/{id}/products` · `/shops/{slug}/catalog` | 🔒 miembro · — | Productos (todos) · catálogo público (visibles con existencias) |
+| POST · PUT · DELETE | `/shops/{id}/products[/{productId}]` `{itemId, priceCents, currency?, condition?, stock, note?, visible?}` | 🔒 propietario o encargado | 409 `shop-product-limit`, 422 `item-not-found`/`not-sellable` |
+| GET | `/items/{id}/shop-offers` | — | Tiendas que venden el item (destacadas y verificadas primero) |
+| POST | `/shops/{id}/products/{productId}/reservations` `{quantity, message?}` | 🔒 | Reservar (ADR-078); 409 `out-of-stock`/`reservation-limit`, 422 `own-shop`, 429 |
+| GET | `/me/reservations` · `/shops/{id}/reservations?open=` · `/reservations/{id}` | 🔒 comprador o equipo | Reservas con la tienda, el item, el cliente (solo para el equipo) y qué puede hacer quien mira (`canConfirm`, `canComplete`, `canCancel`) |
+| POST | `/reservations/{id}/confirm` · `/complete` `{amountCents?}` · `/cancel` | 🔒 equipo · equipo · cualquiera de las partes | Apartar (descuenta existencias), vendida (importe) o cancelar (devuelve existencias); 409 `reservation-closed` |
+| GET · POST | `/reservations/{id}/messages` `{body}` | 🔒 comprador o equipo | Conversación de la reserva |
+| PUT | `/posts/{id}/vote` `{value: 1\|-1\|0}` | 🔒 miembro | Votar un mensaje (0 quita el voto) → `{score, myVote}`; 422 `own-post` (ADR-079) |
+| PUT | `/topics/{id}/solution` `{postId\|null}` | 🔒 autor del tema o moderación | Marcar o quitar la respuesta que lo resuelve; 422 `invalid-solution` |
+| GET | `/forums/{id}/topics?sort=ACTIVE\|TOP\|NEW\|UNANSWERED` | — | Los temas llevan además `score`, `solved` y `excerpt`; los mensajes del tema, `score`, `myVote`, `canVote` y `solution`; el tema, `score`, `solution` y `canMarkSolution` |
+| POST | `/shops/{id}/products/import` `{csv}` | 🔒 propietario o encargado · Tienda Pro | Importar inventario → `{created, updated, errors: [{line, value, reason}]}`; 403 `shop-pro-required`, 400 `csv-empty`/`csv-columns`/`csv-too-long` (ADR-080) |
+| GET | `/shops?lat=&lng=` · `/shops?q=` | — | Directorio: cerca de una posición (redondeada, no se guarda; 50 km) o por nombre/ciudad → `[{slug, name, logoUrl, city, verified, featured, distanceKm, ratingAvg, ratingCount, products}]` |
+| GET | `/shops/{slug}/events?all=` · `/shop-events?limit=` · `/shop-events/{id}` | — | Eventos de una tienda (con `all`, también pasados y cancelados, solo para el equipo) · próximos de todas · uno |
+| POST · PUT | `/shops/{id}/events` · `/shop-events/{id}` `{title, description?, startsAt, endsAt?, capacity?, priceCents?}` | 🔒 propietario o encargado · Tienda Pro | Crear o editar; 409 `capacity-below-signups` |
+| POST | `/shop-events/{id}/cancel` | 🔒 propietario o encargado | Cancelar (avisa a los apuntados) |
+| PUT · DELETE | `/shop-events/{id}/signup` | 🔒 | Apuntarse o desapuntarse; 409 `event-full`/`event-closed` |
+| GET | `/shop-events/{id}/signups` | 🔒 equipo | Quién se ha apuntado |
+| POST | `/reservations/{id}/review` `{rating, body?}` | 🔒 comprador | Valorar la tienda tras una compra completada; 409 `review-not-allowed`/`already-reviewed`. Las reservas llevan `canReview` |
+| GET | `/shops/{slug}/reviews` | — | Reseñas de la tienda; `ShopView` lleva `ratingAvg`, `ratingCount`, `latitude` y `longitude` |
+| GET | `/shops/{id}/stats` | 🔒 equipo · Tienda Pro | Estadísticas de 30 días: visitas por día, reservas por estado, ventas, ingresos, lo más vendido y apuntados |
+| GET | `/shop-offers?hobby=&q=&page=&size=` | — | Productos de tiendas para el mercado (verificadas primero) |
+| GET | `/admin/shops?verified=&q=` | 🛡️ `shop.moderate` | Tiendas con equipo y productos, sin verificar primero |
+| PUT | `/admin/shops/{id}/verification` `{verified}` · `/admin/shops/{id}/status` `{status: ACTIVE\|SUSPENDED}` | 🛡️ `shop.moderate` | Insignia y suspensión |
 | GET | `/people?q=` | 🔒 | Buscar personas (usuario por prefijo o nombre; mín. 2 caracteres; 60/min). Sin perfiles privados ni bloqueos. `[{user, following, friend, requested, mutualFriends}]` (ADR-073) |
 | GET | `/me/people/suggestions` | 🔒 | Personas que quizá conozcas (amigos de amigos, luego las más seguidas), mismo formato |
 | GET | `/admin/overview` | 🛡️ `admin.access` | Cifras del resumen `[{key, group: ATTENTION\|SECURITY\|ACTIVITY, value, icon, route, permission, order}]`, solo las que permiten los permisos de quien pide (ADR-072) |

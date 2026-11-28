@@ -44,6 +44,10 @@ import com.hobbycenter.community.internal.CommunityDtos.MemberUpdateRequest;
 import com.hobbycenter.community.internal.CommunityDtos.TopicSummaryView;
 import com.hobbycenter.community.internal.CommunityDtos.TopicUpdateRequest;
 import com.hobbycenter.community.internal.CommunityDtos.TopicView;
+import com.hobbycenter.community.internal.CommunityDtos.SolutionRequest;
+import com.hobbycenter.community.internal.CommunityDtos.SolutionView;
+import com.hobbycenter.community.internal.CommunityDtos.VoteRequest;
+import com.hobbycenter.community.internal.CommunityDtos.VoteView;
 import com.hobbycenter.configuration.HobbyCatalog;
 import com.hobbycenter.configuration.HobbyCatalog.HobbySummary;
 import com.hobbycenter.entitlements.EntitlementService;
@@ -135,11 +139,11 @@ class CommunityService {
 	}
 
 	record Topic(UUID id, UUID forumId, UUID communityId, UUID authorId, String title, boolean pinned, boolean locked,
-			int postCount, Instant lastPostAt, Instant createdAt) {
+			int postCount, Instant lastPostAt, Instant createdAt, int score, UUID solutionPostId) {
 	}
 
 	record Post(UUID id, UUID topicId, UUID authorId, String body, UUID replyToId, Instant editedAt, Instant createdAt,
-			Instant deletedAt) {
+			Instant deletedAt, int score) {
 	}
 
 	/** Permisos del visitante en una comunidad. */
@@ -534,26 +538,34 @@ class CommunityService {
 	}
 
 	@Transactional(readOnly = true)
-	ForumPageView forumPage(UUID forumId, UUID viewer, int page, int size) {
+	ForumPageView forumPage(UUID forumId, UUID viewer, int page, int size, String sort) {
 		UUID communityId = forumCommunity(forumId);
 		Access access = read(communityById(communityId), viewer);
 		int p = Math.max(0, page);
 		int s = Math.clamp(size, 1, 50);
-		long total = jdbc.sql("SELECT count(*) FROM topics WHERE forum_id = :f AND deleted_at IS NULL")
+		// Orden (ADR-079): activos (fijados primero), más votados, nuevos o sin respuesta
+		String filter = "UNANSWERED".equals(sort) ? " AND post_count <= 1" : "";
+		String order = switch (sort == null ? "ACTIVE" : sort) {
+			case "TOP" -> "score DESC, last_post_at DESC";
+			case "NEW", "UNANSWERED" -> "created_at DESC";
+			default -> "pinned DESC, last_post_at DESC";
+		};
+		long total = jdbc.sql("SELECT count(*) FROM topics WHERE forum_id = :f AND deleted_at IS NULL" + filter)
 			.param("f", forumId)
 			.query(Long.class)
 			.single();
-		List<Topic> rows = jdbc.sql("""
-				SELECT * FROM topics WHERE forum_id = :f AND deleted_at IS NULL
-				ORDER BY pinned DESC, last_post_at DESC LIMIT :limit OFFSET :offset
-				""").param("f", forumId).param("limit", s).param("offset", p * s).query(this::mapTopic).list();
+		List<Topic> rows = jdbc.sql("SELECT * FROM topics WHERE forum_id = :f AND deleted_at IS NULL" + filter
+				+ " ORDER BY " + order + " LIMIT :limit OFFSET :offset")
+			.param("f", forumId).param("limit", s).param("offset", p * s).query(this::mapTopic).list();
+		Map<UUID, String> excerpts = excerpts(rows.stream().map(Topic::id).toList());
 		Map<UUID, PublicUser> authors = users.byIds(rows.stream().map(Topic::authorId).toList());
 		Map<UUID, Instant> reads = reads(viewer, rows.stream().map(Topic::id).toList());
 		// Sin sesión no hay marcas; con sesión, no leído si hay posts posteriores a lo visto
 		List<TopicSummaryView> topics = rows.stream()
 			.map(t -> new TopicSummaryView(t.id(), t.title(), userRef(authors.get(t.authorId())), t.pinned(), t.locked(),
 					Math.max(0, t.postCount() - 1), t.lastPostAt(), t.createdAt(),
-					viewer != null && (reads.get(t.id()) == null || reads.get(t.id()).isBefore(t.lastPostAt()))))
+					viewer != null && (reads.get(t.id()) == null || reads.get(t.id()).isBefore(t.lastPostAt())),
+					t.score(), t.solutionPostId() != null, excerpts.get(t.id())))
 			.toList();
 		ForumView forum = forums(communityId).stream()
 			.filter(f -> f.id().equals(forumId))
@@ -619,6 +631,14 @@ class CommunityService {
 		authorIds.add(t.authorId());
 		Map<UUID, PublicUser> people = users.byIds(authorIds);
 		Set<UUID> blocked = viewer == null ? Set.of() : graph.blockedEitherWay(viewer);
+		Map<UUID, Integer> myVotes = new java.util.HashMap<>();
+		if (viewer != null && !rows.isEmpty()) {
+			jdbc.sql("SELECT post_id, value FROM post_votes WHERE user_id = :u AND post_id IN (:ids)")
+				.param("u", viewer)
+				.param("ids", rows.stream().map(Post::id).toList())
+				.query((rs, n) -> myVotes.put(rs.getObject("post_id", UUID.class), rs.getInt("value")))
+				.list();
+		}
 		List<CommunityPostView> posts = rows.stream().map(r -> {
 			boolean deleted = r.deletedAt() != null;
 			boolean hidden = !deleted && blocked.contains(r.authorId());
@@ -627,7 +647,8 @@ class CommunityService {
 			return new CommunityPostView(r.id(), deleted ? null : userRef(people.get(r.authorId())),
 					deleted || hidden ? null : r.body(), r.replyToId(), quoted == null ? null : quoted.username(),
 					r.createdAt(), r.editedAt(), deleted, hidden, !deleted && mine,
-					!deleted && (mine || access.canModerate()));
+					!deleted && (mine || access.canModerate()), r.score(), myVotes.getOrDefault(r.id(), 0),
+					!deleted && !mine && access.canPost(), r.id().equals(t.solutionPostId()));
 		}).toList();
 		ForumView forum = forums(t.communityId()).stream()
 			.filter(f -> f.id().equals(t.forumId()))
@@ -656,7 +677,103 @@ class CommunityService {
 		}
 		return new TopicView(t.id(), t.title(), userRef(people.get(t.authorId())), t.pinned(), t.locked(), forum,
 				summaries(List.of(access.community())).getFirst(), posts, p, totalPages, canReply, access.canModerate(),
-				t.authorId().equals(viewer) || access.canModerate(), firstUnread);
+				t.authorId().equals(viewer) || access.canModerate(), firstUnread, t.score(), solution(t, blocked),
+				viewer != null && (t.authorId().equals(viewer) || access.canModerate()));
+	}
+
+	// --- Votos y solución (ADR-079) ------------------------------------------------------------
+
+	/** Votar un mensaje: a favor, en contra o quitar el voto. No se vota lo propio. */
+	VoteView vote(UUID postId, UUID viewer, int value) {
+		if (value < -1 || value > 1) {
+			throw ApiException.badRequest("validation", "value: -1, 0 or 1");
+		}
+		Post p = post(postId);
+		if (p.deletedAt() != null) {
+			throw ApiException.notFound("Post");
+		}
+		Topic t = topic(p.topicId());
+		write(communityById(t.communityId()), viewer);
+		if (p.authorId().equals(viewer)) {
+			throw ApiException.unprocessable("own-post", "You can't vote your own post");
+		}
+		if (value == 0) {
+			jdbc.sql("DELETE FROM post_votes WHERE post_id = :p AND user_id = :u").param("p", postId).param("u", viewer).update();
+		}
+		else {
+			jdbc.sql("""
+					INSERT INTO post_votes (post_id, user_id, value) VALUES (:p, :u, :v)
+					ON CONFLICT (post_id, user_id) DO UPDATE SET value = EXCLUDED.value, created_at = now()
+					""").param("p", postId).param("u", viewer).param("v", value).update();
+		}
+		int score = jdbc.sql("SELECT coalesce(sum(value), 0) FROM post_votes WHERE post_id = :p")
+			.param("p", postId)
+			.query(Integer.class)
+			.single();
+		jdbc.sql("UPDATE posts SET score = :s WHERE id = :p").param("s", score).param("p", postId).update();
+		// El voto del primer mensaje es la puntuación del tema
+		jdbc.sql("""
+				UPDATE topics SET score = :s
+				WHERE id = :t AND :p = (SELECT id FROM posts WHERE topic_id = :t ORDER BY id LIMIT 1)
+				""").param("s", score).param("t", t.id()).param("p", postId).update();
+		return new VoteView(score, value);
+	}
+
+	/** El autor del tema o moderación marca qué respuesta lo resuelve (o la quita). */
+	void setSolution(UUID topicId, UUID viewer, UUID postId) {
+		Topic t = topic(topicId);
+		Access access = read(communityById(t.communityId()), viewer);
+		if (!t.authorId().equals(viewer) && !access.canModerate()) {
+			throw ApiException.forbidden("forbidden", "Only the topic author or moderators can mark the solution");
+		}
+		if (postId != null) {
+			Post p = post(postId);
+			UUID first = jdbc.sql("SELECT id FROM posts WHERE topic_id = :t ORDER BY id LIMIT 1")
+				.param("t", topicId)
+				.query(UUID.class)
+				.single();
+			if (!p.topicId().equals(topicId) || p.deletedAt() != null || p.id().equals(first)) {
+				throw ApiException.unprocessable("invalid-solution", "Pick a reply of this topic");
+			}
+		}
+		jdbc.sql("UPDATE topics SET solution_post_id = :p WHERE id = :t").param("p", postId).param("t", topicId).update();
+	}
+
+	private SolutionView solution(Topic t, Set<UUID> blocked) {
+		if (t.solutionPostId() == null) {
+			return null;
+		}
+		Post p = post(t.solutionPostId());
+		if (p.deletedAt() != null || blocked.contains(p.authorId())) {
+			return null;
+		}
+		long before = jdbc.sql("SELECT count(*) FROM posts WHERE topic_id = :t AND id <= :p")
+			.param("t", t.id())
+			.param("p", p.id())
+			.query(Long.class)
+			.single();
+		String body = p.body();
+		return new SolutionView(p.id(), userRef(users.byIds(List.of(p.authorId())).get(p.authorId())),
+				body.length() > 280 ? body.substring(0, 280) + "…" : body, (int) ((before - 1) / POSTS_PER_PAGE));
+	}
+
+	/** Primeras líneas del primer mensaje de cada tema (lista de temas). */
+	private Map<UUID, String> excerpts(List<UUID> topicIds) {
+		Map<UUID, String> out = new java.util.HashMap<>();
+		if (topicIds.isEmpty()) {
+			return out;
+		}
+		jdbc.sql("""
+				SELECT DISTINCT ON (topic_id) topic_id, body, deleted_at FROM posts WHERE topic_id IN (:ids)
+				ORDER BY topic_id, id
+				""").param("ids", topicIds).query((rs, n) -> {
+			if (rs.getTimestamp("deleted_at") == null) {
+				String body = rs.getString("body").replaceAll("\\s+", " ").strip();
+				out.put(rs.getObject("topic_id", UUID.class), body.length() > 160 ? body.substring(0, 160) + "…" : body);
+			}
+			return null;
+		}).list();
+		return out;
 	}
 
 	void updateTopic(UUID topicId, UUID viewer, TopicUpdateRequest r) {
@@ -1056,7 +1173,8 @@ class CommunityService {
 		return new Topic(rs.getObject("id", UUID.class), rs.getObject("forum_id", UUID.class),
 				rs.getObject("community_id", UUID.class), rs.getObject("author_id", UUID.class), rs.getString("title"),
 				rs.getBoolean("pinned"), rs.getBoolean("locked"), rs.getInt("post_count"),
-				rs.getTimestamp("last_post_at").toInstant(), rs.getTimestamp("created_at").toInstant());
+				rs.getTimestamp("last_post_at").toInstant(), rs.getTimestamp("created_at").toInstant(), rs.getInt("score"),
+				rs.getObject("solution_post_id", UUID.class));
 	}
 
 	private Post mapPost(ResultSet rs, int n) throws SQLException {
@@ -1065,7 +1183,7 @@ class CommunityService {
 		return new Post(rs.getObject("id", UUID.class), rs.getObject("topic_id", UUID.class),
 				rs.getObject("author_id", UUID.class), rs.getString("body"), rs.getObject("reply_to_id", UUID.class),
 				edited == null ? null : edited.toInstant(), rs.getTimestamp("created_at").toInstant(),
-				deleted == null ? null : deleted.toInstant());
+				deleted == null ? null : deleted.toInstant(), rs.getInt("score"));
 	}
 
 	static CommunityUserRef userRef(PublicUser u) {

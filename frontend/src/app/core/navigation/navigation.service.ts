@@ -5,7 +5,7 @@ import { NavigationView } from '../../api/models/navigation-view';
 import { AuthService } from '../auth/auth.service';
 import { LanguageService } from '../i18n/language.service';
 
-const EMPTY: NavigationView = { main: [], hobbies: [], user: [], admin: [] };
+const EMPTY: NavigationView = { main: [], hobbies: [], user: [], admin: [], shop: [] };
 
 /**
  * Menú dinámico (Documentacion/06): lo compone la API según sesión, permisos,

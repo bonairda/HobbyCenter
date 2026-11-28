@@ -59,7 +59,7 @@ class NavigationController {
 
 	record NavigationView(@Schema(requiredMode = REQUIRED) List<NavEntry> main,
 			@Schema(requiredMode = REQUIRED) List<HobbyNav> hobbies, @Schema(requiredMode = REQUIRED) List<NavEntry> user,
-			@Schema(requiredMode = REQUIRED) List<NavEntry> admin) {
+			@Schema(requiredMode = REQUIRED) List<NavEntry> admin, @Schema(requiredMode = REQUIRED) List<NavEntry> shop) {
 	}
 
 	/** Visitante: sin permisos ni entitlements. */
@@ -105,7 +105,9 @@ class NavigationController {
 		Map<String, String> userVars = viewer == null || viewer.username() == null ? Map.of()
 				: Map.of(":username", viewer.username());
 		return new NavigationView(tree(items, scope("MAIN").and(allowed), userVars), hobbyNavs,
-				tree(items, scope("USER").and(allowed), userVars), tree(items, scope("ADMIN").and(allowed), userVars));
+				tree(items, scope("USER").and(allowed), userVars), tree(items, scope("ADMIN").and(allowed), userVars),
+				// Menú de tienda: ':shop' lo pone el cliente con la tienda activa (ADR-076)
+				viewer == null ? List.of() : tree(items, scope("SHOP").and(allowed), userVars));
 	}
 
 	/** Menú de un hobby con sus ajustes propios: entradas ocultas fuera, textos y orden propios. */
@@ -189,9 +191,12 @@ class NavigationController {
 		return result;
 	}
 
-	/** Una ruta con variables sin valor (p.ej. ':username' para un visitante) no se muestra. */
+	/**
+	 * Una ruta con variables sin valor (p.ej. ':username' para un visitante) no se muestra.
+	 * ':shop' se queda: la pone el cliente con la tienda activa.
+	 */
 	private static boolean unresolved(String route, Map<String, String> vars) {
-		return resolve(route, vars).contains("/:");
+		return resolve(route, vars).replace("/:shop", "").contains("/:");
 	}
 
 }

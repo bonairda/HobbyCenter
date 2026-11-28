@@ -145,7 +145,7 @@ class EntitlementsTests {
 			.bodyJson()
 			.extractingPath("$[*].code")
 			.asArray()
-			.containsExactly("FREE", "PREMIUM", "PREMIUM_PLUS");
+			.containsExactly("FREE", "PREMIUM", "PREMIUM_PLUS", "SHOP_PRO");
 	}
 
 	private LoggedIn loginAdmin() {

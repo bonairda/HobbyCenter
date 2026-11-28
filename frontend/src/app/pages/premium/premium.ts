@@ -7,7 +7,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { getMySubscription, listPublicPlans, openBillingPortal, startCheckout } from '../../api/functions';
+import {
+  getMySubscription,
+  listPublicPlans,
+  openBillingPortal,
+  startCheckout,
+} from '../../api/functions';
 import { PublicPlanView } from '../../api/models/public-plan-view';
 import { SubscriptionView } from '../../api/models/subscription-view';
 import { AuthService } from '../../core/auth/auth.service';
@@ -41,7 +46,14 @@ type Interval = 'month' | 'year';
  */
 @Component({
   selector: 'hc-premium',
-  imports: [CurrencyPipe, RouterLink, MatButtonModule, MatButtonToggleModule, MatIconModule, TranslocoDirective],
+  imports: [
+    CurrencyPipe,
+    RouterLink,
+    MatButtonModule,
+    MatButtonToggleModule,
+    MatIconModule,
+    TranslocoDirective,
+  ],
   template: `
     <ng-container *transloco="let t">
       <header class="hero">
@@ -62,9 +74,18 @@ type Interval = 'month' | 'year';
 
       @if (premium(); as p) {
         <div class="toggle">
-          <mat-button-toggle-group [value]="interval()" (change)="interval.set($event.value)" [attr.aria-label]="t('premium.interval')">
+          <mat-button-toggle-group
+            [value]="interval()"
+            (change)="interval.set($event.value)"
+            [attr.aria-label]="t('premium.interval')"
+          >
             <mat-button-toggle value="month">{{ t('premium.monthly') }}</mat-button-toggle>
-            <mat-button-toggle value="year">{{ t('premium.yearly') }} <span class="save">{{ t('premium.save', { percent: savings() }) }}</span></mat-button-toggle>
+            <mat-button-toggle value="year"
+              >{{ t('premium.yearly') }}
+              <span class="save">{{
+                t('premium.save', { percent: savings() })
+              }}</span></mat-button-toggle
+            >
           </mat-button-toggle-group>
         </div>
 
@@ -75,10 +96,16 @@ type Interval = 'month' | 'year';
               <p class="price">
                 @if (plan.priceMonthlyCents) {
                   @if (interval() === 'month') {
-                    <strong>{{ plan.priceMonthlyCents / 100 | currency: plan.currency ?? 'EUR' : 'symbol' : '1.2-2' : language.current() }}</strong>
+                    <strong>{{
+                      plan.priceMonthlyCents / 100
+                        | currency: plan.currency ?? 'EUR' : 'symbol' : '1.2-2' : language.current()
+                    }}</strong>
                     <span>{{ t('premium.perMonth') }}</span>
                   } @else {
-                    <strong>{{ (plan.priceYearlyCents ?? 0) / 100 | currency: plan.currency ?? 'EUR' : 'symbol' : '1.2-2' : language.current() }}</strong>
+                    <strong>{{
+                      (plan.priceYearlyCents ?? 0) / 100
+                        | currency: plan.currency ?? 'EUR' : 'symbol' : '1.2-2' : language.current()
+                    }}</strong>
                     <span>{{ t('premium.perYear') }}</span>
                   }
                 } @else {
@@ -99,7 +126,9 @@ type Interval = 'month' | 'year';
                   @if (isPremium()) {
                     <p class="muted">{{ t('premium.current') }}</p>
                     @if (sub()?.canManage) {
-                      <button mat-stroked-button (click)="manage()" [disabled]="busy()">{{ t('premium.manage') }}</button>
+                      <button mat-stroked-button (click)="manage()" [disabled]="busy()">
+                        {{ t('premium.manage') }}
+                      </button>
                     }
                   } @else if (!auth.isAuthenticated()) {
                     <a mat-flat-button routerLink="/login">{{ t('premium.loginToSubscribe') }}</a>
@@ -107,7 +136,11 @@ type Interval = 'month' | 'year';
                     <p class="muted">{{ t('premium.unavailable') }}</p>
                   } @else {
                     <button mat-flat-button (click)="subscribe()" [disabled]="busy()">
-                      {{ sub()?.trialAvailable ? t('premium.startTrial', { days: sub()!.trialDays }) : t('premium.subscribe') }}
+                      {{
+                        sub()?.trialAvailable
+                          ? t('premium.startTrial', { days: sub()!.trialDays })
+                          : t('premium.subscribe')
+                      }}
                     </button>
                     <p class="muted small">{{ t('premium.terms') }}</p>
                   }
@@ -224,7 +257,9 @@ export class Premium implements OnInit {
   protected readonly interval = signal<Interval>('year');
   protected readonly busy = signal(false);
   protected readonly features = FEATURES;
-  protected readonly premium = computed(() => this.plans().find((p) => p.code === 'PREMIUM') ?? null);
+  protected readonly premium = computed(
+    () => this.plans().find((p) => p.code === 'PREMIUM') ?? null,
+  );
   protected readonly isPremium = computed(() => this.sub()?.plan === 'PREMIUM');
   protected readonly savings = computed(() => {
     const p = this.premium();
@@ -233,7 +268,10 @@ export class Premium implements OnInit {
   });
 
   ngOnInit(): void {
-    this.api.invoke(listPublicPlans).then((p) => this.plans.set(p));
+    // Tienda Pro tiene su propia página (/shops/pro)
+    this.api
+      .invoke(listPublicPlans)
+      .then((p) => this.plans.set(p.filter((plan) => plan.code !== 'SHOP_PRO')));
     if (this.auth.isAuthenticated()) {
       this.api.invoke(getMySubscription).then((s) => this.sub.set(s));
     }
@@ -243,8 +281,14 @@ export class Premium implements OnInit {
     const f = plan.features.find((x) => x.key === key);
     if (!f || !f.enabled) return { enabled: false, label: '' };
     if (f.type !== 'LIMIT') return { enabled: true, label: '' };
-    if (f.limit === null || f.limit === undefined) return { enabled: true, label: this.i18n.translate('premium.unlimited') };
-    const n = key === 'files.max_storage_mb' && f.limit >= 1024 ? `${f.limit / 1024} GB` : key === 'files.max_storage_mb' ? `${f.limit} MB` : f.limit.toLocaleString(this.language.current());
+    if (f.limit === null || f.limit === undefined)
+      return { enabled: true, label: this.i18n.translate('premium.unlimited') };
+    const n =
+      key === 'files.max_storage_mb' && f.limit >= 1024
+        ? `${f.limit / 1024} GB`
+        : key === 'files.max_storage_mb'
+          ? `${f.limit} MB`
+          : f.limit.toLocaleString(this.language.current());
     return { enabled: true, label: n };
   }
 

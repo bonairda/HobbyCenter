@@ -211,7 +211,30 @@
     "dispute-closed": "La disputa ya está cerrada.",
     "invalid-rest-config": "La configuración de la API no es válida.",
     "integration-builtin": "Las integraciones incluidas no se pueden borrar.",
-    "not-sellable": "Este tipo de item no se puede vender en el mercado."
+    "not-sellable": "Este tipo de item no se puede vender en el mercado.",
+    "invalid-logo": "El logo tiene que ser una imagen que hayas subido tú.",
+    "invalid-website": "La web tiene que empezar por http:// o https://.",
+    "last-owner": "La tienda necesita al menos un propietario.",
+    "shop-forbidden": "Tu papel en la tienda no permite hacer esto.",
+    "shop-limit": "Ya llevas el máximo de tiendas como propietario.",
+    "user-not-found": "No existe ningún usuario con ese nombre.",
+    "shop-product-limit": "Has llegado al máximo de productos de tu plan. Con Tienda Pro no hay límite.",
+    "item-not-found": "No encontramos ese item en el catálogo.",
+    "own-shop": "No puedes reservar en tu propia tienda.",
+    "out-of-stock": "No quedan existencias suficientes.",
+    "reservation-limit": "Tienes demasiadas reservas abiertas en esta tienda.",
+    "reservation-closed": "Esta reserva ya no se puede cambiar.",
+    "own-post": "No puedes votar tus propios mensajes.",
+    "invalid-solution": "Elige una respuesta de este tema.",
+    "shop-pro-required": "Esto es de Tienda Pro.",
+    "csv-empty": "El archivo está vacío.",
+    "csv-columns": "Faltan columnas: código (o item) y precio.",
+    "csv-too-long": "Como mucho 2000 filas por archivo.",
+    "event-full": "No quedan plazas.",
+    "event-closed": "Las inscripciones están cerradas.",
+    "capacity-below-signups": "Ya hay más gente apuntada que esas plazas.",
+    "review-not-allowed": "Solo puedes valorar compras completadas.",
+    "already-reviewed": "Ya valoraste esta compra."
   },
   "auth": {
     "fields": {
@@ -380,7 +403,10 @@
         "MARKETPLACE_MESSAGE": "Mensajes del mercado",
         "MODERATION_WARNING": "Avisos de moderación",
         "ACCOUNT_SUSPENDED": "Suspensión de la cuenta",
-        "REVIEW_REPLY": "Respuestas a mis reseñas"
+        "REVIEW_REPLY": "Respuestas a mis reseñas",
+        "SHOP_RESERVATION": "Reservas en tiendas",
+        "SHOP_MESSAGE": "Mensajes de reservas",
+        "SHOP_EVENT_CANCELLED": "Eventos de tiendas cancelados"
       },
       "tableCaption": "Avisos por tipo y canal",
       "channel": {
@@ -962,7 +988,9 @@
         "newUsersWeek": "Altas en 7 días",
         "premiumUsers": "Suscripciones de pago",
         "publishedItems": "Items publicados",
-        "activeListings": "Anuncios activos"
+        "activeListings": "Anuncios activos",
+        "shopsToVerify": "Tiendas por verificar",
+        "activeShops": "Tiendas activas"
       }
     },
     "audit": {
@@ -1042,6 +1070,24 @@
         "item_merged": "Items fusionados",
         "item_deleted": "Item borrado"
       }
+    },
+    "shops": {
+      "title": "Tiendas",
+      "lead": "Cualquiera puede abrir una tienda; aquí se le da la insignia de verificada tras revisar sus datos, o se suspende.",
+      "pending": "Por verificar",
+      "verifiedOnes": "Verificadas",
+      "all": "Todas",
+      "search": "Buscar tienda o ciudad",
+      "counts": "{{members}} en el equipo · {{products}} productos",
+      "suspended": "Suspendida",
+      "verify": "Verificar",
+      "unverify": "Quitar insignia",
+      "suspend": "Suspender",
+      "reactivate": "Reactivar",
+      "empty": "No hay tiendas con este filtro.",
+      "verifiedDone": "{{name}} verificada",
+      "unverifiedDone": "Insignia quitada a {{name}}",
+      "suspendConfirm": "¿Suspender {{name}}? Dejará de verse hasta que se reactive."
     }
   },
   "profile": {
@@ -1589,7 +1635,10 @@
       "MARKETPLACE_MESSAGE": "{{actor}} te ha escrito sobre «{{title}}»",
       "MODERATION_WARNING": "Aviso de moderación sobre tu contenido: {{reason}}",
       "ACCOUNT_SUSPENDED": "Tu cuenta se ha suspendido: {{reason}}",
-      "REVIEW_REPLY": "{{actor}} ha respondido a tu reseña de «{{title}}»"
+      "REVIEW_REPLY": "{{actor}} ha respondido a tu reseña de «{{title}}»",
+      "SHOP_RESERVATION": "Reserva de «{{title}}» en {{shop}}",
+      "SHOP_MESSAGE": "Mensaje sobre «{{title}}» en {{shop}}",
+      "SHOP_EVENT_CANCELLED": "{{shop}} ha cancelado «{{title}}»"
     }
   },
   "unsubscribe": {
@@ -1693,7 +1742,31 @@
     "moved": "Topic movido a «{{forum}}»",
     "banner": "Imagen de cabecera",
     "removeBanner": "Quitar cabecera",
-    "bannerHint": "Mejor ancha (p. ej. 1600 × 400)."
+    "bannerHint": "Mejor ancha (p. ej. 1600 × 400).",
+    "voteUp": "Votar a favor",
+    "voteDown": "Votar en contra",
+    "score": "{{count}} votos",
+    "sortBy": "Ordenar temas",
+    "sort": {
+      "ACTIVE": "Activos",
+      "TOP": "Más votados",
+      "NEW": "Nuevos",
+      "UNANSWERED": "Sin respuesta"
+    },
+    "solved": "Resuelto",
+    "solution": "Solución",
+    "markSolution": "Marcar como solución",
+    "unmarkSolution": "Quitar solución",
+    "solutionMarked": "Marcada como solución",
+    "solutionRemoved": "Solución quitada",
+    "solutionBy": "Solución de @{{user}}",
+    "goToSolution": "Ver respuesta",
+    "replyAction": "Responder",
+    "replyPlaceholder": "Escribe tu respuesta…",
+    "topicTitlePlaceholder": "Título del tema",
+    "bodyPlaceholder": "Cuéntalo con detalle: qué buscas, qué has probado…",
+    "allAnswered": "Todos los temas tienen respuesta",
+    "startOne": "Abre el primero con «Nuevo tema»."
   },
   "news": {
     "title": "Noticias",
@@ -2090,5 +2163,234 @@
     "title": "Códigos de barras",
     "lead": "Asociados por los usuarios al escanear. Quita los que no correspondan a este item.",
     "removeConfirm": "¿Quitar el código {{code}} de este item?"
+  },
+  "shop": {
+    "verified": "Tienda verificada",
+    "manage": "Gestionar la tienda",
+    "notFound": "No encontramos esta tienda.",
+    "notMember": "No formas parte del equipo de esta tienda.",
+    "verifiedText": "Tienda verificada por HobbyCenter.",
+    "unverifiedText": "Pendiente de verificar: ya es visible; moderación revisará sus datos para darle la insignia.",
+    "yourRole": "Tu papel: {{role}}",
+    "roles": {
+      "OWNER": "Propietario",
+      "MANAGER": "Encargado",
+      "STAFF": "Dependiente"
+    },
+    "switch": {
+      "title": "Actuar como",
+      "me": "Mi cuenta",
+      "create": "Crear una tienda",
+      "back": "Volver a mi cuenta"
+    },
+    "form": {
+      "newTitle": "Crear una tienda",
+      "editTitle": "Datos de la tienda",
+      "newLead": "Tu tienda tendrá su propia página y podrás gestionarla con tu equipo. Es visible en cuanto la creas; moderación la verificará después.",
+      "logo": "Subir logo",
+      "removeLogo": "Quitar logo",
+      "name": "Nombre",
+      "description": "Descripción",
+      "city": "Ciudad",
+      "address": "Dirección",
+      "website": "Web",
+      "phone": "Teléfono",
+      "email": "Email",
+      "hours": "Horario",
+      "hoursHint": "Ej.: L-V 10:00-14:00 y 17:00-20:30",
+      "create": "Crear tienda",
+      "created": "Tienda creada",
+      "locationSet": "Ubicación guardada (aproximada)",
+      "locationRemove": "Quitar",
+      "locationHint": "Añade la ubicación para salir en «Tiendas cerca de mí».",
+      "locationUse": "Usar mi ubicación actual"
+    },
+    "team": {
+      "title": "Equipo",
+      "lead": "Propietarios: todo, también el equipo. Encargados: datos y productos. Dependientes: reservas y mensajes.",
+      "username": "Usuario",
+      "role": "Papel",
+      "add": "Añadir",
+      "since": "desde {{date}}",
+      "leave": "Salir",
+      "remove": "Quitar",
+      "empty": "Sin miembros.",
+      "leaveConfirm": "¿Salir del equipo de {{shop}}?",
+      "removeConfirm": "¿Quitar a {{name}} del equipo de {{shop}}?"
+    },
+    "products": {
+      "title": "Productos",
+      "usage": "{{count}} de {{limit}} productos",
+      "unlimited": "{{count}} productos (sin límite)",
+      "item": "Buscar en el catálogo",
+      "price": "Precio",
+      "stock": "Existencias",
+      "condition": "Estado",
+      "add": "Añadir",
+      "soldOut": "agotado",
+      "hiddenLabel": "oculto",
+      "visible": "Visible en la tienda",
+      "remove": "Quitar",
+      "removeConfirm": "¿Quitar «{{name}}» de tus productos?",
+      "empty": "Aún no tienes productos",
+      "emptyText": "Busca un item del catálogo, ponle precio y existencias y aparecerá en tu tienda y en su ficha.",
+      "stockN": "{{count}} disponibles",
+      "forSale": "A la venta"
+    },
+    "offers": {
+      "title": "En tiendas",
+      "featured": "Destacada"
+    },
+    "pro": {
+      "title": "Tienda Pro",
+      "name": "Tienda Pro",
+      "free": "Gratis",
+      "lead": "Todo lo que necesita una tienda pequeña para vender más en HobbyCenter.",
+      "cta": "Mejorar a Tienda Pro",
+      "perMonth": "mes",
+      "perYear": "año",
+      "monthly": "Mensual",
+      "yearly": "Anual",
+      "subscribe": "Suscribirse",
+      "already": "Ya tienes Tienda Pro.",
+      "manage": "Gestionar suscripción",
+      "cancelled": "No se ha completado el pago. Puedes intentarlo cuando quieras.",
+      "includesPremium": "Incluye todas las ventajas de Premium en tu cuenta.",
+      "features": {
+        "page": "Página de tienda con logo, horario y contacto",
+        "team": "Equipo con propietarios, encargados y dependientes",
+        "products20": "Hasta 20 productos",
+        "offers": "Aparece en la ficha de cada item que vendes",
+        "unlimited": "Productos ilimitados",
+        "csv": "Importar el inventario por CSV",
+        "events": "Eventos y torneos",
+        "featured": "Tienda destacada en las fichas y en «cerca de mí»",
+        "stats": "Estadísticas de visitas y reservas",
+        "premium": "Todas las ventajas de Premium"
+      }
+    },
+    "market": {
+      "title": "En tiendas"
+    },
+    "import": {
+      "button": "Importar CSV",
+      "hint": "Columnas: código (EAN/ISBN) o id del item, precio, existencias y estado opcional.",
+      "proOnly": "Con Tienda Pro puedes importar todo tu inventario desde un CSV.",
+      "result": "{{created}} productos nuevos y {{updated}} actualizados",
+      "row": "Fila {{line}} ({{value}})",
+      "reasons": {
+        "not-found": "no está en el catálogo",
+        "not-sellable": "ese tipo no se puede vender",
+        "invalid-price": "precio no válido",
+        "invalid-stock": "existencias no válidas",
+        "missing-code": "falta el código"
+      }
+    }
+  },
+  "reservations": {
+    "reserve": "Reservar",
+    "quantity": "Cantidad",
+    "note": "Mensaje para la tienda (opcional)",
+    "send": "Enviar",
+    "reserveHint": "No pagas nada ahora: la tienda confirma, te lo aparta y pagas al recogerlo.",
+    "sent": "Reserva enviada a {{shop}}",
+    "view": "Ver",
+    "mine": "Mis reservas",
+    "mineLead": "Lo que has reservado en tiendas y en qué punto está.",
+    "emptyMine": "Aún no has reservado nada",
+    "emptyMineText": "Busca en el mercado o en la ficha de un item las tiendas que lo venden.",
+    "goMarket": "Ir al mercado",
+    "shopTitle": "Reservas",
+    "open": "Abiertas",
+    "all": "Todas",
+    "emptyShop": "No hay reservas",
+    "status": {
+      "PENDING": "Pendiente",
+      "CONFIRMED": "Apartada",
+      "COMPLETED": "Vendida",
+      "CANCELLED": "Cancelada",
+      "EXPIRED": "Caducada"
+    },
+    "help": {
+      "PENDING": "La tienda tiene 48 horas para confirmarla. Te avisaremos.",
+      "PENDING_shop": "Confírmala si lo tienes: se apartará y el cliente tendrá 7 días para recogerlo.",
+      "CONFIRMED": "La tienda te lo ha apartado. Pasa a recogerlo y págalo allí.",
+      "CONFIRMED_shop": "Apartado. Cuando el cliente lo recoja y pague, márcala como vendida.",
+      "COMPLETED": "¡Listo! La compra está hecha.",
+      "COMPLETED_shop": "Vendida. Queda registrada la venta.",
+      "CANCELLED": "Esta reserva está cancelada.",
+      "CANCELLED_shop": "Esta reserva está cancelada.",
+      "EXPIRED": "La reserva caducó sin completarse.",
+      "EXPIRED_shop": "La reserva caducó sin completarse."
+    },
+    "expires": "Caduca el {{date}}",
+    "sold": "Vendida por {{amount}}",
+    "customer": "Cliente",
+    "confirm": "Confirmar y apartar",
+    "amount": "Importe",
+    "complete": "Marcar como vendida",
+    "cancel": "Cancelar reserva",
+    "cancelConfirm": "¿Cancelar la reserva? Si estaba apartada, el producto vuelve a estar disponible.",
+    "messages": "Conversación",
+    "initialMessage": "Mensaje al reservar",
+    "noMessages": "Sin mensajes todavía",
+    "write": "Escribe un mensaje",
+    "notFound": "No encontramos esta reserva."
+  },
+  "shopsDir": {
+    "title": "Tiendas",
+    "lead": "Tiendas de tus hobbies, sus productos y sus próximos eventos.",
+    "search": "Buscar por nombre o ciudad",
+    "nearMe": "Cerca de mí",
+    "nearNote": "Tiendas a menos de 50 km. Tu ubicación solo se usa para esta búsqueda y no se guarda.",
+    "km": "a {{km}} km",
+    "products": "{{count}} productos",
+    "none": "No hay tiendas con esa búsqueda.",
+    "noneNear": "No hay tiendas cerca de ti todavía.",
+    "noGeo": "No se ha podido obtener tu ubicación."
+  },
+  "shopEvents": {
+    "title": "Eventos",
+    "upcoming": "Próximos eventos",
+    "free": "Gratis",
+    "spotsLeft": "{{count}} de {{total}} plazas libres",
+    "signups": "{{count}} apuntados",
+    "cancelled": "Cancelado",
+    "going": "Apuntado",
+    "signUp": "Apuntarme",
+    "joined": "Te has apuntado",
+    "left": "Ya no estás apuntado",
+    "proOnly": "Con Tienda Pro puedes organizar eventos y torneos con inscripción.",
+    "name": "Nombre del evento",
+    "when": "Fecha y hora",
+    "capacity": "Plazas",
+    "price": "Precio",
+    "description": "Descripción",
+    "create": "Crear evento",
+    "cancel": "Cancelar evento",
+    "cancelConfirm": "¿Cancelar «{{title}}»? Avisaremos a quien se haya apuntado.",
+    "noSignups": "Nadie se ha apuntado todavía.",
+    "none": "No hay eventos"
+  },
+  "shopReviews": {
+    "title": "Opiniones",
+    "ask": "¿Qué tal en {{shop}}?",
+    "placeholder": "Cuéntalo en pocas palabras (opcional)",
+    "send": "Enviar valoración",
+    "thanks": "Gracias por tu valoración"
+  },
+  "shopStats": {
+    "title": "Estadísticas",
+    "lead": "Últimos 30 días.",
+    "proOnly": "Las estadísticas de visitas, reservas y ventas son de Tienda Pro.",
+    "views": "Visitas",
+    "reservations": "Reservas",
+    "sales": "Ventas",
+    "revenue": "Ingresos",
+    "signups": "Apuntados a eventos",
+    "viewsPerDay": "Visitas por día",
+    "noViews": "Sin visitas todavía.",
+    "byStatus": "Reservas por estado",
+    "top": "Lo más vendido"
   }
 }

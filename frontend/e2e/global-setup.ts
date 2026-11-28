@@ -1,0 +1,57 @@
+import { request as apiRequest } from '@playwright/test';
+import { mailLink, PASSWORD } from './support';
+
+/**
+ * Preparación común de los E2E: un item publicado propio para las pruebas de tiendas, en vez de
+ * depender de lo que haya en el catálogo (en el CI la base de datos está vacía).
+ *
+ * Lo crea una cuenta de administración de pruebas (E2E_ADMIN_EMAIL, por defecto
+ * e2e-admin@hobbycenter.test), que el backend tiene que promover: arrancarlo con ese email en
+ * BOOTSTRAP_ADMIN_EMAILS. Deja el item en E2E_ITEM_ID y E2E_ITEM_TITLE para las pruebas.
+ */
+export default async function globalSetup(): Promise<void> {
+  const baseURL = process.env['E2E_BASE_URL'] ?? 'http://localhost:4200';
+  const email = process.env['E2E_ADMIN_EMAIL'] ?? 'e2e-admin@hobbycenter.test';
+  const api = await apiRequest.newContext({ baseURL });
+  try {
+    let login = await api.post('/api/v1/auth/login', {
+      data: { identifier: email, password: PASSWORD },
+    });
+    if (!login.ok()) {
+      const registered = await api.post('/api/v1/auth/register', {
+        data: {
+          email,
+          username: 'e2eadmin' + Date.now().toString(36),
+          password: PASSWORD,
+          acceptTerms: true,
+          language: 'es',
+        },
+      });
+      if (!registered.ok())
+        throw new Error(
+          `No se pudo crear ${email}: ${registered.status()} ${await registered.text()}`,
+        );
+      const token = new URL(await mailLink(api, email, '/verify-email')).searchParams.get('token');
+      await api.post('/api/v1/auth/verify-email', { data: { token } });
+      login = await api.post('/api/v1/auth/login', {
+        data: { identifier: email, password: PASSWORD },
+      });
+    }
+    const accessToken = (await login.json()).accessToken as string;
+    const title = 'Juego E2E ' + Date.now().toString(36);
+    const created = await api.post('/api/v1/admin/items', {
+      headers: { Authorization: 'Bearer ' + accessToken },
+      data: { hobby: 'gaming', type: 'GAME', title },
+    });
+    if (!created.ok()) {
+      throw new Error(
+        `No se pudo publicar el item de pruebas (${created.status()}). ¿Arrancó el backend con ` +
+          `BOOTSTRAP_ADMIN_EMAILS=${email}? ${await created.text()}`,
+      );
+    }
+    process.env['E2E_ITEM_ID'] = (await created.json()).id;
+    process.env['E2E_ITEM_TITLE'] = title;
+  } finally {
+    await api.dispose();
+  }
+}

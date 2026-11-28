@@ -13,6 +13,7 @@ export interface GetForumTopics$Params {
   id: string;
   page?: number;
   size?: number;
+  sort?: string;
 }
 
 export function getForumTopics(http: HttpClient, rootUrl: string, params: GetForumTopics$Params, context?: HttpContext): Observable<StrictHttpResponse<ForumPageView>> {
@@ -21,6 +22,7 @@ export function getForumTopics(http: HttpClient, rootUrl: string, params: GetFor
     rb.path('id', params.id, {});
     rb.query('page', params.page, {});
     rb.query('size', params.size, {});
+    rb.query('sort', params.sort, {});
   }
 
   return http.request(

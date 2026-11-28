@@ -7,11 +7,15 @@ export interface CommunityPostView {
   body?: string;
   canDelete: boolean;
   canEdit: boolean;
+  canVote: boolean;
   createdAt: string;
   deleted: boolean;
   editedAt?: string;
   hidden: boolean;
   id: string;
+  myVote: number;
   replyToAuthor?: string;
   replyToId?: string;
+  score: number;
+  solution: boolean;
 }

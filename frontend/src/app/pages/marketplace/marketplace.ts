@@ -18,6 +18,7 @@ import { PageResponseListingSummaryView } from '../../api/models/page-response-l
 import { AuthService } from '../../core/auth/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { money, rating } from './market-utils';
+import { ShopMarket } from '../shop/shop-extras';
 
 const PAGE = 24;
 
@@ -36,6 +37,7 @@ function cents(value: number | null): number | undefined {
 @Component({
   selector: 'hc-marketplace',
   imports: [
+    ShopMarket,
     EmptyState,
     MatChipsModule,
     FormsModule,
@@ -212,6 +214,9 @@ function cents(value: number | null): number | undefined {
         }
       }
 
+      @if (!seller() && !item()) {
+        <hc-shop-market [hobby]="hobby() || hobbyFilter || undefined" [q]="appliedQ()" />
+      }
       @if (data(); as d) {
         <div class="grid">
           @for (l of d.content; track l.id) {
@@ -407,6 +412,8 @@ export class Marketplace {
   protected readonly sorts = ['RECENT', 'PRICE_ASC', 'PRICE_DESC'];
   protected readonly conditions = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'];
   protected q = '';
+  /** Texto buscado al cargar (para las tiendas, sin buscar a cada tecla). */
+  protected readonly appliedQ = signal<string | undefined>(undefined);
   protected type = '';
   protected sort = 'RECENT';
   protected minPrice: number | null = null;
@@ -436,6 +443,7 @@ export class Marketplace {
         (v) => v !== null && v !== '',
       ).length,
     );
+    this.appliedQ.set(this.q.trim() || undefined);
     const filters = {
       hobby: this.hobby() || this.hobbyFilter || undefined,
       seller: this.seller() || undefined,

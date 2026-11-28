@@ -5,11 +5,14 @@ import { CommunityUserRef } from '../models/community-user-ref';
 export interface TopicSummaryView {
   author: CommunityUserRef;
   createdAt: string;
+  excerpt?: string;
   id: string;
   lastPostAt: string;
   locked: boolean;
   pinned: boolean;
   replies: number;
+  score: number;
+  solved: boolean;
   title: string;
   unread: boolean;
 }

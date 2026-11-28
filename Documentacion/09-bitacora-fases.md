@@ -13,6 +13,59 @@ Plantilla:
 
 ---
 
+## Fase 19 · Tiendas — 2026-11-28
+
+**Hecho hasta ahora:** rama `fase-19-tiendas` creada desde `main` tras fusionar el PR #21 (0.18.1). Decisiones de alcance tomadas con el propietario del producto: [ADR-075](08-registro-decisiones.md#adr-075).
+**Cambios decididos:**
+- alta libre con insignia;
+- suscripción freemium para tiendas, en vez de la comisión por venta que se pensó primero;
+- contacto y reserva en lugar de pagos;
+- se suman CSV, eventos, cercanía y reseñas.
+**Hecho (1.ª parte, cuenta de tienda, [ADR-076](08-registro-decisiones.md#adr-076)):**
+- módulo `shops` con tiendas y equipo (propietario, encargado, dependiente);
+- «Actuar como» en el menú del avatar para cambiar entre tu cuenta y tus tiendas;
+- menú lateral de tienda (scope `SHOP`);
+- pantallas para crear la tienda, su panel, sus datos, su equipo y su página pública;
+- V46 y versión 0.19.0;
+- tests: `ShopsTests` y E2E «tienda».
+**Hecho (2.ª parte, [ADR-077](08-registro-decisiones.md#adr-077)):**
+- verificación y suspensión en `/admin/shops`;
+- plan «Tienda Pro» (cobro con Stripe por plan) y límite de 20 productos sin él;
+- productos de tienda en su página y en la ficha del item;
+- V47;
+- tests de productos, plan y verificación, y E2E «un producto aparece en la ficha del item».
+**Hecho (3.ª parte, [ADR-078](08-registro-decisiones.md#adr-078)):**
+- reservas con conversación, avisos y caducidad;
+- «En tiendas» en el mercado;
+- V48;
+- tests: `ShopReservationsTests` y E2E «reservar desde la ficha y la tienda confirma».
+**Hecho además (petición durante la fase, [ADR-079](08-registro-decisiones.md#adr-079)):**
+- foros con votos en los mensajes, respuesta marcada como solución y orden de temas;
+- interfaz más limpia de la lista de temas y del hilo;
+- V49;
+- tests: `ForumVotesTests` y E2E «foro: votar un mensaje y marcar la solución».
+- chats del mercado y de reservas: los mensajes seguidos de la misma persona se agrupan y solo el último muestra quién y la hora.
+- el límite de inicios de sesión y altas por IP es configurable (`AUTH_RATE_LIMIT_PER_MINUTE`): 10/min en producción y 120/min en el perfil local, porque los E2E y el CI hacen muchas altas seguidas.
+**Hecho (4.ª parte, [ADR-080](08-registro-decisiones.md#adr-080)):**
+- importar inventario por CSV;
+- eventos y torneos con inscripción;
+- tiendas cerca de mí y directorio `/shops`;
+- reseñas tras comprar;
+- estadísticas de Tienda Pro;
+- V50 y V51 (se publican las novedades de 0.19.0);
+- tests: `ShopExtrasTests` y E2E «valorar tras comprar y encontrarla en el directorio».
+
+**Desviaciones:**
+- las estadísticas no estaban en la lista inicial, pero se prometían en Tienda Pro (ADR-077) y se hicieron;
+- los foros (ADR-079) y los chats agrupados se pidieron durante la fase y van en la misma rama, porque sus migraciones van numeradas detrás de las de la fase.
+- Los E2E de tiendas dependían de un item importado en local («Portal 2») y fallaban en el CI, con la base vacía. Ahora `e2e/global-setup.ts` publica un item propio con una cuenta de administración de pruebas (`e2e-admin@hobbycenter.test`, en `BOOTSTRAP_ADMIN_EMAILS` del CI y del backend local).
+- La fuente de iconos no tenía el eje `FILL`: los iconos «rellenos» (estrellas de las tarjetas del catálogo y de las reseñas) se veían huecos; corregido.
+
+**Deuda / pendiente de la persona responsable:**
+- crear en Stripe los precios de Tienda Pro (`STRIPE_SHOP_PRICE_MONTHLY` y `STRIPE_SHOP_PRICE_YEARLY`);
+- confirmar el precio (14,99 €/mes · 149,90 €/año, editable en administración).
+- Sin deuda técnica.
+
 ## Mejoras de experiencia (tras la Fase 18) — 2026-11-25
 
 Rama `mejoras-experiencia`. Versión **0.18.1**. Respuesta a lo visto usando la aplicación.

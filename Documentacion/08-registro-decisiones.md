@@ -562,6 +562,137 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 
 **Consecuencias:** los hobbies no seguidos siguen accesibles (Explorar, «Ver todos», enlaces); solo se acorta el menú.
 
+### ADR-075 · Tiendas: alta, suscripción freemium, compra y alcance de la Fase 19 <a id="adr-075"></a>
+**Contexto:** la Fase 19 incorpora tiendas pequeñas (juegos, cartas, LEGO, libros…). Antes de implementarla había que decidir verificación, cuota, pagos y alcance.
+**Decisión** (tomada con el propietario del producto el 2026-11-26):
+- **Alta libre con insignia**:
+  - cualquier usuario puede crear una tienda al momento y publicar;
+  - moderación concede después la insignia «verificada», tras revisar los datos (nombre, dirección, web o CIF);
+  - las tiendas se pueden reportar y suspender como el resto del contenido.
+- **Suscripción freemium para tiendas** (se descarta por ahora la comisión por venta):
+  - **Gratis**: página de tienda, reservas y mensajes, y un número limitado de productos (configurable; 20 al empezar).
+  - **Tienda Pro**, plan mensual con Stripe Billing, reutilizando los planes y la facturación de la Fase 14:
+    - productos ilimitados;
+    - importar inventario por CSV;
+    - eventos y torneos;
+    - aparecer destacada en «tiendas cerca de mí» y en la ficha de cada item;
+    - estadísticas de visitas y reservas.
+  - Todo va por entitlements, nunca comprobando el plan ([ADR-006](#adr-006)): `shop.manage` (de serie), `shop.products.unlimited` (o un límite como valor del entitlement), `shop.inventory.import`, `shop.events`, `shop.featured` y `shop.stats`. Precio y límites son configuración del plan, no código.
+  - HobbyCenter solo factura a la tienda su suscripción, con IVA; no interviene en las ventas.
+  - Se descarta por ahora la **comisión con pagos en plataforma** (Stripe Connect, [ADR-011](#adr-011)). Convertiría a HobbyCenter en intermediario de pagos:
+    - obligaciones DAC7 y de la Ley de Servicios Digitales;
+    - devoluciones y retrocargos;
+    - más rechazo de tiendas con márgenes pequeños.
+    Se registran las ventas que la tienda marca como hechas (reserva vendida, con importe) para decidirlo más adelante con datos.
+- **Compra por contacto y reserva**:
+  - el usuario reserva un producto o escribe a la tienda, con mensajes como en el mercado;
+  - paga en la tienda o por sus medios, y HobbyCenter no maneja dinero;
+  - una reserva caduca si la tienda no la confirma.
+- **Entra en la fase**:
+  - productos enlazados a items del catálogo: precio, estado y existencias, solo en tipos vendibles ([ADR-069](#adr-069));
+  - visibles en el mercado y en la ficha del item junto a los anuncios de particulares;
+  - **importar inventario por CSV**: código o EAN, precio y existencias, emparejado con el catálogo y con un informe de lo que no casa;
+  - **eventos y torneos**: con fecha, plazas e inscripción;
+  - **tiendas cerca de mí**: por ubicación aproximada, sin guardar la del usuario;
+  - **reseñas de tiendas**: solo tras una reserva completada.
+**Consecuencias:**
+- nuevo módulo `shops` (no lee tablas de otros módulos); plan «Tienda Pro» y sus funcionalidades en la migración de la fase;
+- implementa `FileReferences` (logo, fotos), `AdminMetrics` (tiendas por verificar, reservas…) y `PersonalDataContributor`.
+
+### ADR-076 · Cuenta de tienda: miembros y cambio de cuenta desde el menú <a id="adr-076"></a>
+**Contexto:** las tiendas necesitan un «tipo de usuario» propio para gestionarse con comodidad. Puede que lleven la tienda varias personas, y que una persona lleve varias tiendas.
+**Decisión:**
+- Una tienda **no es una cuenta con contraseña propia**: la gestionan cuentas de usuario que son sus **miembros** (`shop_members`).
+  - Papeles: `OWNER` (todo, incluido el equipo), `MANAGER` (datos y productos) y `STAFF` (reservas y mensajes).
+  - Así no se comparten contraseñas, cada empleado deja rastro en la auditoría y una persona puede llevar varias tiendas.
+  - Siempre queda al menos un propietario. Cualquiera puede salir de una tienda, y como mucho se es propietario de 5.
+- **Cambiar de cuenta**: el menú del avatar tiene «Actuar como»: «Mi cuenta», cada una de tus tiendas y «Crear una tienda».
+  - En modo tienda, el avatar muestra el logo y el menú lateral empieza por el bloque de la tienda (con «Volver a mi cuenta»).
+  - La tienda activa se recuerda en el navegador (`ShopContext`).
+  - El servidor no tiene «modo tienda»: cada endpoint `/shops/{id}/…` comprueba la membresía y el papel. Si no eres miembro, responde 404 para no revelar nada.
+- El menú de tienda se configura como el resto: `menu_items` con el nuevo scope `SHOP` y `:shop` en la ruta, que el cliente sustituye por la tienda activa.
+- Crear tiendas exige el entitlement `shop.manage` (de serie en todos los planes, [ADR-075](#adr-075)). La página pública `/s/:slug` es visible para todos salvo si la tienda está suspendida.
+- El logo es una imagen pública subida por quien edita (propósito `AVATAR`).
+
+**Consecuencias:**
+- módulo `shops` con `FileReferences` (logos) y `PersonalDataContributor` (membresías; al darse de baja se sale de las tiendas);
+- la verificación por moderación, los productos, las reservas y el resto de la Fase 19 se construyen sobre estas tiendas.
+
+### ADR-077 · Productos de tienda, plan «Tienda Pro» y verificación <a id="adr-077"></a>
+**Decisión:**
+- **Productos** (`shop_products`): un item publicado del catálogo de un tipo vendible ([ADR-069](#adr-069)), con precio, moneda, estado, existencias, nota y visibilidad.
+  - Los visibles y con existencias aparecen en la página pública de la tienda y en la ficha del item («En tiendas»). Las tiendas destacadas van primero, luego las verificadas, y después por precio.
+  - Los editan propietarios y encargados.
+- **Plan de la tienda**: lo da la suscripción de sus **propietarios**.
+  - Una ventaja vale si algún propietario la tiene; el límite es el mayor entre ellos.
+  - Gratis y Premium: `shop.max_products` = 20.
+  - **Tienda Pro** (`SHOP_PRO`) incluye todo Premium más `shop.max_products` ilimitado, `shop.inventory.import`, `shop.events`, `shop.featured` y `shop.stats`.
+  - Precio inicial: 14,99 €/mes o 149,90 €/año, editable en administración.
+  - Como un usuario solo tiene una suscripción, Tienda Pro sustituye a Premium en vez de sumarse.
+- **Cobro**: Stripe Checkout admite ya varios planes.
+  - `POST /me/subscription/checkout` recibe `plan` (`PREMIUM` por defecto o `SHOP_PRO`) y lo guarda en los metadatos de la suscripción; el webhook asigna ese plan.
+  - Precios de Stripe en `STRIPE_SHOP_PRICE_MONTHLY` y `STRIPE_SHOP_PRICE_YEARLY`.
+  - La página Premium muestra solo Gratis y Premium; Tienda Pro tiene su página (`/shops/pro`).
+- **Verificación** (`/admin/shops`, permiso `shop.moderate` para moderadores y administradores): dar o quitar la insignia y suspender o reactivar. Una tienda suspendida desaparece de su página pública y de las fichas.
+  - El resumen de administración muestra las tiendas por verificar (`AdminMetrics`).
+
+### ADR-078 · Reservas en tiendas y tiendas en el mercado <a id="adr-078"></a>
+**Decisión:**
+- **Reserva** (`shop_reservations`): el usuario reserva una cantidad de un producto desde la ficha del item, con un mensaje opcional. No paga nada en HobbyCenter ([ADR-075](#adr-075)).
+  - Estados: `PENDING` → `CONFIRMED` (la tienda lo aparta: descuenta existencias) → `COMPLETED` (vendida, con el importe real en `sold_amount_cents`), o `CANCELLED` (cualquiera de las dos partes; si estaba apartada, devuelve las existencias) y `EXPIRED`.
+  - Plazos: una pendiente caduca a las 48 h sin respuesta y una apartada a los 7 días sin recoger. Lo hace una tarea cada 15 min con `ClusterLock`.
+  - Precio y título se copian al reservar.
+  - Límites: no se reserva en la tienda propia, como mucho 10 reservas abiertas por tienda, y 20 reservas y 60 mensajes por hora (`RateLimiter`).
+  - Cualquier miembro del equipo atiende las reservas.
+- **Conversación** por reserva (`shop_reservation_messages`): el usuario y el equipo; los mensajes del equipo se marcan como de la tienda.
+- **Avisos** `SHOP_RESERVATION` (también por email por defecto) y `SHOP_MESSAGE`:
+  - reserva nueva → a todo el equipo;
+  - cambios y mensajes → a la otra parte;
+  - caducidad → al usuario.
+- **Mercado**: los productos de tiendas salen en un bloque «En tiendas» encima de los anuncios, con los mismos filtros de hobby y texto (`GET /shop-offers`). Para filtrar sin leer tablas de Content, `shop_products` guarda `hobby_id` e `item_title` al crearse.
+
+### ADR-079 · Foros con votos, solución y una interfaz más sencilla <a id="adr-079"></a>
+**Decisión:**
+- **Votos** (`post_votes`): cada miembro activo de la comunidad vota un mensaje a favor (+1) o en contra (−1). Pulsar otra vez su voto lo quita.
+  - No se votan los mensajes propios.
+  - La puntuación se guarda en `posts.score`, y la del primer mensaje es la del tema (`topics.score`).
+  - Al darse de baja se retiran sus votos y se recalculan las puntuaciones.
+- **Solución**: el autor del tema o la moderación marcan la respuesta que lo resuelve (`topics.solution_post_id`, nunca el primer mensaje).
+  - Se resalta en el hilo y aparece resumida bajo la pregunta, con un enlace a ella.
+  - La lista de temas la marca como «Resuelto».
+- **Orden de temas**: activos (fijados primero; por defecto), más votados, nuevos y sin respuesta.
+- **Interfaz**:
+  - Lista de temas en tarjetas con la puntuación, un extracto del primer mensaje, avatar del autor, hora relativa («hace 5 min»), respuestas e insignias (fijado, cerrado, resuelto).
+  - Hilo con mensajes en tarjetas: avatar, nombre, hora relativa, voto en píldora, «Responder» y menú de más acciones. La pregunta va destacada.
+  - Cuadro de respuesta fijo al pie, sin marcos de formulario.
+  - Componentes reutilizables en `shared/forum-bits.ts`: `hc-vote`, `hc-avatar` y el pipe `ago`.
+**Consecuencias:** no hay avisos por votos (serían ruido).
+
+### ADR-080 · Inventario por CSV, eventos, «cerca de mí», reseñas y estadísticas de tiendas <a id="adr-080"></a>
+**Decisión:**
+- **Importar inventario** (`POST /shops/{id}/products/import`, Tienda Pro, `shop.inventory.import`):
+  - un CSV (separador `,` o `;`, con o sin cabecera en español o inglés) con código (EAN/ISBN) o id del item, precio («19,99» o «19.99»), existencias y estado opcional;
+  - los códigos se emparejan con los guardados al escanear (`item_codes`), mediante `ItemCatalog.publishedByCodes`, la API pública de Content;
+  - si el item ya está en la tienda, actualiza precio y existencias; si no, crea el producto;
+  - devuelve cuántos ha creado y actualizado y las filas que no se pudieron emparejar, con el motivo;
+  - como mucho 2000 filas.
+- **Eventos y torneos** (`shop_events`, Tienda Pro, `shop.events`):
+  - fecha, fin opcional, plazas y precio opcionales;
+  - inscripción con un clic; la última plaza se protege con un bloqueo de fila;
+  - el equipo ve quién se ha apuntado; al cancelar se avisa a los apuntados (`SHOP_EVENT_CANCELLED`);
+  - salen en la página de la tienda y en el directorio («Próximos eventos»).
+- **Tiendas cerca de mí** (`GET /shops?lat=&lng=` o `?q=`):
+  - la tienda guarda su ubicación aproximada (`shops.latitude/longitude`, redondeada a unos 100 m), fijada desde su dispositivo con «Usar mi ubicación actual»;
+  - quien busca manda su posición redondeada (~1 km), que no se guarda;
+  - devuelve las tiendas a menos de 50 km por distancia, con las destacadas (Tienda Pro) primero;
+  - sin posición, busca por nombre o ciudad.
+  - Nueva entrada «Tiendas» en el menú principal (`/shops`).
+- **Reseñas** (`shop_reviews`): una por compra completada (reserva vendida), con 1–5 estrellas y un texto opcional. La media y el número de reseñas salen en la tienda y en el directorio.
+- **Estadísticas** (`GET /shops/{id}/stats`, Tienda Pro, `shop.stats`) de los últimos 30 días:
+  - visitas a la página pública (`shop_daily_views`; no cuentan las de su equipo);
+  - reservas por estado, ventas e ingresos, lo más vendido y apuntados a próximos eventos.
+- **Iconos**: la fuente Material Symbols se carga con el eje `FILL`, para que los iconos rellenos (estrellas de valoración) se vean rellenos.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

@@ -50,6 +50,19 @@
 | `/dashboards`, `/dashboards/:id` | Mis dashboards (alta en blanco o desde plantilla) y editor: nombre, hobby, tema, público, por defecto; añadir widgets, ordenar arrastrando, tamaño y opciones de cada uno con vista previa; compartir como plantilla; borrar | 6 ✅ |
 | `/feed` | Feed de actividad (propia, seguidos y amigos): tarjetas con reacciones y comentarios con menciones, «Ver más» por cursor; menú para borrar (autor o moderación) o reportar la actividad y botón para reportar comentarios | 8 ✅ |
 | `/activity/:id` | Una actividad con sus comentarios (destino de las notificaciones y de los reportes; moderación la ve y la borra aunque no sea visible) | 8 ✅ |
+| `/shop/new` | Crear una tienda (nombre, logo, descripción, ubicación, contacto, horario); al crearla pasas a ella (ADR-076) | 0.19.0 |
+| `/shop/:slug` | Panel de la tienda: estado de verificación, tu papel y accesos | 0.19.0 |
+| `/shop/:slug/profile` | Datos de la tienda (propietario o encargado) | 0.19.0 |
+| `/shop/:slug/products` | Productos: buscar un item del catálogo, precio, existencias y estado; editar en la lista, ocultar o quitar; uso del plan (ADR-077) | 0.19.0 |
+| `/reservations` · `/reservations/:id` | Mis reservas y cada reserva: estado, plazo, datos de recogida, acciones y conversación (ADR-078) | 0.19.0 |
+| `/shop/:slug/reservations` | Reservas de la tienda: abiertas o todas; en cada una, confirmar y apartar, marcar como vendida con su importe o cancelar | 0.19.0 |
+| `/shops` | Tiendas: buscar por nombre o ciudad, «Cerca de mí» (posición del navegador, no se guarda) y próximos eventos con «Apuntarme» (ADR-080) | 0.19.0 |
+| `/shop/:slug/events` | Eventos de la tienda: crear (Tienda Pro), ver apuntados y cancelar | 0.19.0 |
+| `/shop/:slug/stats` | Estadísticas de 30 días (Tienda Pro): visitas, reservas, ventas, ingresos, lo más vendido y apuntados | 0.19.0 |
+| `/shops/pro` | Tienda Pro: comparativa con Gratis y suscripción mensual o anual | 0.19.0 |
+| `/admin/shops` | Tiendas: por verificar, verificadas o todas; dar o quitar la insignia y suspender o reactivar | 0.19.0 |
+| `/shop/:slug/team` | Equipo: añadir por usuario, cambiar papel, quitar o salir | 0.19.0 |
+| `/s/:slug` | Página pública de la tienda (insignia de verificada, ubicación, horario, contacto) | 0.19.0 |
 | `/friends` | Pestañas: amigos, solicitudes (recibidas y enviadas), siguiendo, seguidores y bloqueados | 8 ✅ |
 | `/notifications` | Bandeja: icono y texto por tipo, enlace al destino, aceptar o rechazar amistad en línea; se marcan como leídas al abrir y se recarga sola al llegar un aviso. Campana con contador en tiempo real (SSE) en la cabecera | 8 ✅ |
 | `/communities`, `/h/:hobby/community` | Comunidades (todas o de un hobby): búsqueda, «Mis comunidades» y formulario de alta si se tiene `community.create` | 10 ✅ |
@@ -127,6 +140,16 @@ Los wireframes se añadirán en `Documentacion/pantallas/` al iniciar la fase de
 - **Diálogo de usuario (admin)**: «Suscripción» con Premium hasta una fecha, +30 días, +1 año o quitarlo.
 - **Ajustes › Apariencia**: «Tu estilo» con color principal, esquinas y densidad.
 - **Mercado**: chips de hobby y de categoría con su número de anuncios (solo los que tienen) y desplegables de estado, modalidad y entrega solo con opciones que tienen anuncios. «Vender el tuyo» solo en los tipos que se pueden vender; en administración, «Se puede vender» en cada tipo de contenido.
+- **Chats entre usuarios** (transacción del mercado y reservas): los mensajes seguidos de la misma persona con menos de 5 minutos entre ellos se muestran juntos, y quién y la hora solo aparecen en el último del bloque; al pasar el ratón por un mensaje se ve su hora exacta (`shared/chat-groups.ts`).
+- **Foros** ([ADR-079](08-registro-decisiones.md#adr-079)): la lista de temas muestra tarjetas con la puntuación, un extracto, el autor con avatar, la hora relativa, las respuestas y las insignias (fijado, cerrado, resuelto), y se ordena por activos, más votados, nuevos o sin respuesta. En el hilo, cada mensaje se vota (píldora ↑ puntuación ↓); el autor marca la solución, que se resalta y aparece bajo la pregunta. El cuadro de respuesta queda fijo al pie.
+- **Tiendas (cierre de la Fase 19)** ([ADR-080](08-registro-decisiones.md#adr-080)):
+  - la página pública de la tienda muestra la valoración, los próximos eventos y las opiniones;
+  - el formulario de la tienda permite fijar su ubicación con «Usar mi ubicación actual»;
+  - los productos se pueden importar por CSV (Tienda Pro), con el informe de las filas que no casan;
+  - en una reserva vendida, el comprador valora la tienda con estrellas.
+- **Reservar** ([ADR-078](08-registro-decisiones.md#adr-078)): en «En tiendas» de la ficha, «Reservar» con cantidad y mensaje. El mercado muestra también un bloque «En tiendas» con los productos de tiendas que cumplen los filtros.
+- **En tiendas** ([ADR-077](08-registro-decisiones.md#adr-077)): la ficha de cada item lista las tiendas que lo venden, con precio, estado y existencias. La página pública de la tienda muestra sus productos y el panel de la tienda, su plan.
+- **Actuar como tienda** ([ADR-076](08-registro-decisiones.md#adr-076)): en el menú del avatar, «Actuar como» cambia entre tu cuenta y tus tiendas. En modo tienda, el avatar es su logo y el menú lateral empieza por el bloque de la tienda (scope `SHOP`) con «Volver a mi cuenta».
 - **Menú con tus hobbies** ([ADR-074](08-registro-decisiones.md#adr-074)): con hobbies seguidos, el menú lateral muestra solo esos (y el que visitas) con «Ver todos los hobbies (N más)»; en Explorar, estrella para seguir o dejar de seguir cada hobby.
 - **Deshacer** ([ADR-073](08-registro-decisiones.md#adr-073)): al quitar un item de la colección o la wishlist, el aviso ofrece «Deshacer» y lo restaura con sus datos.
 - **Navegación** ([ADR-071](08-registro-decisiones.md#adr-071)): cada página nueva empieza arriba y al volver atrás se recupera la posición; la pestaña del navegador lleva el título de la página («Portal 2 · HobbyCenter»); aviso «Sin conexión» bajo la barra superior; `/` o Ctrl+K enfocan el buscador global.

@@ -98,6 +98,48 @@
   padding-left: 56px !important;
 }
 
+.shell__shop {
+  margin: 8px;
+  border-radius: var(--hc-radius, 16px);
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+  overflow: hidden;
+}
+
+.shell__shop-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 0 16px;
+  font: var(--mat-sys-title-small);
+  span {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.shell__switch-label {
+  padding: 8px 16px 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-small);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.shell__current {
+  color: var(--mat-sys-primary);
+  font-weight: 600;
+}
+
+.shell__avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .shell__more-hobbies {
   all: unset;
   box-sizing: border-box;

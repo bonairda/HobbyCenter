@@ -9,6 +9,11 @@ export const ADMIN_ROUTES: Routes = [
     children: [
       { path: '', loadComponent: () => import('./admin-home').then((m) => m.AdminHome) },
       {
+        path: 'shops',
+        canActivate: [permissionGuard('shop.moderate')],
+        loadComponent: () => import('./admin-shops').then((m) => m.AdminShops),
+      },
+      {
         path: 'audit',
         canActivate: [permissionGuard('audit.read')],
         loadComponent: () => import('./admin-audit').then((m) => m.AdminAudit),

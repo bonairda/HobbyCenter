@@ -11,6 +11,12 @@ import java.util.UUID;
 /** Lectura de items del catálogo para otros módulos (p.ej. Collection). */
 public interface ItemCatalog {
 
+	/**
+	 * Items publicados por código de barras o ISBN (los guardados al escanear o importar); si un
+	 * código tiene varios, el primero. Para la importación de inventario de las tiendas.
+	 */
+	Map<String, UUID> publishedByCodes(Collection<String> codes);
+
 	/** Items no borrados por id (en cualquier estado). */
 	Map<UUID, ItemSummary> find(Collection<UUID> ids);
 

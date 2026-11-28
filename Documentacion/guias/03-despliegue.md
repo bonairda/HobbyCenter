@@ -41,6 +41,7 @@ Estos pasos crean cuentas y recursos de pago: los hace la persona responsable de
 10. **IGDB**: registrar una aplicación en [dev.twitch.tv](https://dev.twitch.tv/console) (tipo *Confidential*) y anotar el *Client ID* y el *Client Secret*. Se introducen después en `/admin/integrations`, no en el `.env`.
 11. **Ficheros en el servidor**: copiar `infra/deploy/docker-compose.yml`, `infra/deploy/backup.sh` y `infra/deploy/.env.example` a `/opt/hobbycenter`, renombrar este último a `.env` y rellenarlo:
    - `openssl rand -base64 48` para `JWT_SECRET` y `openssl rand -base64 32` para `INTEGRATION_ENCRYPTION_KEY`. **No cambiar la clave de cifrado** después: con otra clave, las credenciales guardadas dejan de poder descifrarse y hay que volver a introducirlas.
+   - Opcional: `AUTH_RATE_LIMIT_PER_MINUTE` (intentos de inicio de sesión y altas por IP y minuto; por defecto 10). En producción no hace falta subirlo.
    - `BOOTSTRAP_ADMIN_EMAILS` con el email de la primera cuenta de administración.
 12. **GHCR**: si los paquetes son privados, en el servidor `docker login ghcr.io` con un token de GitHub con permiso `read:packages`.
 13. **GitHub**: en *Settings → Environments* crear `staging`, con la variable `STAGING_HOST` (IP o nombre del VPS), opcionalmente `STAGING_USER` (por defecto `deploy`) y el secreto `STAGING_SSH_KEY` (clave privada de un par cuya pública esté en `~deploy/.ssh/authorized_keys`).

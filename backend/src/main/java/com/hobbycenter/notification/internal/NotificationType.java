@@ -25,7 +25,9 @@ enum NotificationType {
 	// Moderación: avisos obligatorios (no aparecen en las preferencias ni se pueden desactivar)
 	MODERATION_WARNING(true, true, true), ACCOUNT_SUSPENDED(true, false, true),
 	// Reseñas: respuestas
-	REVIEW_REPLY(false, true);
+	REVIEW_REPLY(false, true),
+	// Fase 19 · Tiendas: reservas (piden respuesta) y sus mensajes
+	SHOP_RESERVATION(true, true), SHOP_MESSAGE(false, true), SHOP_EVENT_CANCELLED(true, true);
 
 	final boolean emailDefault;
 

@@ -211,7 +211,30 @@
     "dispute-closed": "The dispute is already closed.",
     "invalid-rest-config": "The API configuration is not valid.",
     "integration-builtin": "Built-in integrations cannot be deleted.",
-    "not-sellable": "This type of item cannot be sold on the marketplace."
+    "not-sellable": "This type of item cannot be sold on the marketplace.",
+    "invalid-logo": "The logo must be an image you uploaded.",
+    "invalid-website": "The website must start with http:// or https://.",
+    "last-owner": "The shop needs at least one owner.",
+    "shop-forbidden": "Your role in the shop doesn't allow this.",
+    "shop-limit": "You already own the maximum number of shops.",
+    "user-not-found": "There's no user with that name.",
+    "shop-product-limit": "You've reached your plan's product limit. Shop Pro has no limit.",
+    "item-not-found": "We couldn't find that catalog item.",
+    "own-shop": "You can't reserve in your own shop.",
+    "out-of-stock": "There isn't enough stock left.",
+    "reservation-limit": "You have too many open reservations in this shop.",
+    "reservation-closed": "This reservation can no longer change.",
+    "own-post": "You can't vote on your own posts.",
+    "invalid-solution": "Pick a reply from this topic.",
+    "shop-pro-required": "This is part of Shop Pro.",
+    "csv-empty": "The file is empty.",
+    "csv-columns": "Missing columns: code (or item) and price.",
+    "csv-too-long": "At most 2000 rows per file.",
+    "event-full": "No places left.",
+    "event-closed": "Sign-ups are closed.",
+    "capacity-below-signups": "More people have already signed up than that.",
+    "review-not-allowed": "You can only rate completed purchases.",
+    "already-reviewed": "You already rated this purchase."
   },
   "auth": {
     "fields": {
@@ -380,7 +403,10 @@
         "MARKETPLACE_MESSAGE": "Marketplace messages",
         "MODERATION_WARNING": "Moderation notices",
         "ACCOUNT_SUSPENDED": "Account suspension",
-        "REVIEW_REPLY": "Replies to my reviews"
+        "REVIEW_REPLY": "Replies to my reviews",
+        "SHOP_RESERVATION": "Shop reservations",
+        "SHOP_MESSAGE": "Reservation messages",
+        "SHOP_EVENT_CANCELLED": "Cancelled shop events"
       },
       "tableCaption": "Alerts by type and channel",
       "channel": {
@@ -962,7 +988,9 @@
         "newUsersWeek": "Sign-ups in 7 days",
         "premiumUsers": "Paid subscriptions",
         "publishedItems": "Published items",
-        "activeListings": "Active listings"
+        "activeListings": "Active listings",
+        "shopsToVerify": "Shops to verify",
+        "activeShops": "Active shops"
       }
     },
     "audit": {
@@ -1042,6 +1070,24 @@
         "item_merged": "Items merged",
         "item_deleted": "Item deleted"
       }
+    },
+    "shops": {
+      "title": "Shops",
+      "lead": "Anyone can open a shop; here you give it the verified badge after checking its details, or suspend it.",
+      "pending": "To verify",
+      "verifiedOnes": "Verified",
+      "all": "All",
+      "search": "Search shop or city",
+      "counts": "{{members}} in the team · {{products}} products",
+      "suspended": "Suspended",
+      "verify": "Verify",
+      "unverify": "Remove badge",
+      "suspend": "Suspend",
+      "reactivate": "Reactivate",
+      "empty": "No shops match this filter.",
+      "verifiedDone": "{{name}} verified",
+      "unverifiedDone": "Badge removed from {{name}}",
+      "suspendConfirm": "Suspend {{name}}? It will be hidden until reactivated."
     }
   },
   "profile": {
@@ -1589,7 +1635,10 @@
       "MARKETPLACE_MESSAGE": "{{actor}} wrote to you about \"{{title}}\"",
       "MODERATION_WARNING": "Moderation notice about your content: {{reason}}",
       "ACCOUNT_SUSPENDED": "Your account has been suspended: {{reason}}",
-      "REVIEW_REPLY": "{{actor}} replied to your review of \"{{title}}\""
+      "REVIEW_REPLY": "{{actor}} replied to your review of \"{{title}}\"",
+      "SHOP_RESERVATION": "Reservation of “{{title}}” at {{shop}}",
+      "SHOP_MESSAGE": "Message about “{{title}}” at {{shop}}",
+      "SHOP_EVENT_CANCELLED": "{{shop}} cancelled “{{title}}”"
     }
   },
   "unsubscribe": {
@@ -1693,7 +1742,31 @@
     "moved": "Topic moved to “{{forum}}”",
     "banner": "Header image",
     "removeBanner": "Remove header",
-    "bannerHint": "Best wide (e.g. 1600 × 400)."
+    "bannerHint": "Best wide (e.g. 1600 × 400).",
+    "voteUp": "Upvote",
+    "voteDown": "Downvote",
+    "score": "{{count}} votes",
+    "sortBy": "Sort topics",
+    "sort": {
+      "ACTIVE": "Active",
+      "TOP": "Top",
+      "NEW": "New",
+      "UNANSWERED": "Unanswered"
+    },
+    "solved": "Solved",
+    "solution": "Solution",
+    "markSolution": "Mark as solution",
+    "unmarkSolution": "Remove solution",
+    "solutionMarked": "Marked as solution",
+    "solutionRemoved": "Solution removed",
+    "solutionBy": "Solution by @{{user}}",
+    "goToSolution": "View reply",
+    "replyAction": "Reply",
+    "replyPlaceholder": "Write your reply…",
+    "topicTitlePlaceholder": "Topic title",
+    "bodyPlaceholder": "Give the details: what you're after, what you've tried…",
+    "allAnswered": "Every topic has replies",
+    "startOne": "Start the first one with “New topic”."
   },
   "news": {
     "title": "News",
@@ -2090,5 +2163,234 @@
     "title": "Barcodes",
     "lead": "Linked by users when scanning. Remove those that do not belong to this item.",
     "removeConfirm": "Remove code {{code}} from this item?"
+  },
+  "shop": {
+    "verified": "Verified shop",
+    "manage": "Manage shop",
+    "notFound": "We couldn't find this shop.",
+    "notMember": "You're not part of this shop's team.",
+    "verifiedText": "Shop verified by HobbyCenter.",
+    "unverifiedText": "Pending verification: it's already visible; moderation will review it for the badge.",
+    "yourRole": "Your role: {{role}}",
+    "roles": {
+      "OWNER": "Owner",
+      "MANAGER": "Manager",
+      "STAFF": "Staff"
+    },
+    "switch": {
+      "title": "Act as",
+      "me": "My account",
+      "create": "Create a shop",
+      "back": "Back to my account"
+    },
+    "form": {
+      "newTitle": "Create a shop",
+      "editTitle": "Shop details",
+      "newLead": "Your shop gets its own page and you can run it with your team. It's visible right away; moderation verifies it later.",
+      "logo": "Upload logo",
+      "removeLogo": "Remove logo",
+      "name": "Name",
+      "description": "Description",
+      "city": "City",
+      "address": "Address",
+      "website": "Website",
+      "phone": "Phone",
+      "email": "Email",
+      "hours": "Opening hours",
+      "hoursHint": "E.g. Mon-Fri 10:00-14:00 and 17:00-20:30",
+      "create": "Create shop",
+      "created": "Shop created",
+      "locationSet": "Location saved (approximate)",
+      "locationRemove": "Remove",
+      "locationHint": "Add the location to appear in “Shops near me”.",
+      "locationUse": "Use my current location"
+    },
+    "team": {
+      "title": "Team",
+      "lead": "Owners: everything, including the team. Managers: details and products. Staff: reservations and messages.",
+      "username": "Username",
+      "role": "Role",
+      "add": "Add",
+      "since": "since {{date}}",
+      "leave": "Leave",
+      "remove": "Remove",
+      "empty": "No members.",
+      "leaveConfirm": "Leave the {{shop}} team?",
+      "removeConfirm": "Remove {{name}} from the {{shop}} team?"
+    },
+    "products": {
+      "title": "Products",
+      "usage": "{{count}} of {{limit}} products",
+      "unlimited": "{{count}} products (unlimited)",
+      "item": "Search the catalog",
+      "price": "Price",
+      "stock": "Stock",
+      "condition": "Condition",
+      "add": "Add",
+      "soldOut": "sold out",
+      "hiddenLabel": "hidden",
+      "visible": "Visible in the shop",
+      "remove": "Remove",
+      "removeConfirm": "Remove “{{name}}” from your products?",
+      "empty": "No products yet",
+      "emptyText": "Find a catalog item, set price and stock, and it will show in your shop and on its page.",
+      "stockN": "{{count}} available",
+      "forSale": "For sale"
+    },
+    "offers": {
+      "title": "In shops",
+      "featured": "Featured"
+    },
+    "pro": {
+      "title": "Shop Pro",
+      "name": "Shop Pro",
+      "free": "Free",
+      "lead": "Everything a small shop needs to sell more on HobbyCenter.",
+      "cta": "Upgrade to Shop Pro",
+      "perMonth": "month",
+      "perYear": "year",
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "subscribe": "Subscribe",
+      "already": "You already have Shop Pro.",
+      "manage": "Manage subscription",
+      "cancelled": "The payment wasn't completed. You can try again any time.",
+      "includesPremium": "Includes every Premium perk on your account.",
+      "features": {
+        "page": "Shop page with logo, hours and contact",
+        "team": "Team of owners, managers and staff",
+        "products20": "Up to 20 products",
+        "offers": "Shown on the page of every item you sell",
+        "unlimited": "Unlimited products",
+        "csv": "CSV inventory import",
+        "events": "Events and tournaments",
+        "featured": "Featured on item pages and in “near me”",
+        "stats": "Visit and reservation statistics",
+        "premium": "All Premium perks"
+      }
+    },
+    "market": {
+      "title": "In shops"
+    },
+    "import": {
+      "button": "Import CSV",
+      "hint": "Columns: code (EAN/ISBN) or item id, price, stock and optional condition.",
+      "proOnly": "With Shop Pro you can import your whole inventory from a CSV.",
+      "result": "{{created}} new products and {{updated}} updated",
+      "row": "Row {{line}} ({{value}})",
+      "reasons": {
+        "not-found": "not in the catalog",
+        "not-sellable": "that type can't be sold",
+        "invalid-price": "invalid price",
+        "invalid-stock": "invalid stock",
+        "missing-code": "missing code"
+      }
+    }
+  },
+  "reservations": {
+    "reserve": "Reserve",
+    "quantity": "Quantity",
+    "note": "Message for the shop (optional)",
+    "send": "Send",
+    "reserveHint": "You pay nothing now: the shop confirms, sets it aside and you pay when you pick it up.",
+    "sent": "Reservation sent to {{shop}}",
+    "view": "View",
+    "mine": "My reservations",
+    "mineLead": "What you've reserved in shops and where it stands.",
+    "emptyMine": "You haven't reserved anything yet",
+    "emptyMineText": "Look in the marketplace or on an item page for shops selling it.",
+    "goMarket": "Go to the marketplace",
+    "shopTitle": "Reservations",
+    "open": "Open",
+    "all": "All",
+    "emptyShop": "No reservations",
+    "status": {
+      "PENDING": "Pending",
+      "CONFIRMED": "Set aside",
+      "COMPLETED": "Sold",
+      "CANCELLED": "Cancelled",
+      "EXPIRED": "Expired"
+    },
+    "help": {
+      "PENDING": "The shop has 48 hours to confirm it. We'll let you know.",
+      "PENDING_shop": "Confirm it if you have it: it will be set aside and the customer gets 7 days to pick it up.",
+      "CONFIRMED": "The shop set it aside for you. Pick it up and pay there.",
+      "CONFIRMED_shop": "Set aside. When the customer picks it up and pays, mark it as sold.",
+      "COMPLETED": "Done! The purchase is complete.",
+      "COMPLETED_shop": "Sold. The sale is recorded.",
+      "CANCELLED": "This reservation is cancelled.",
+      "CANCELLED_shop": "This reservation is cancelled.",
+      "EXPIRED": "The reservation expired without completing.",
+      "EXPIRED_shop": "The reservation expired without completing."
+    },
+    "expires": "Expires on {{date}}",
+    "sold": "Sold for {{amount}}",
+    "customer": "Customer",
+    "confirm": "Confirm and set aside",
+    "amount": "Amount",
+    "complete": "Mark as sold",
+    "cancel": "Cancel reservation",
+    "cancelConfirm": "Cancel the reservation? If it was set aside, the product becomes available again.",
+    "messages": "Conversation",
+    "initialMessage": "Message when reserving",
+    "noMessages": "No messages yet",
+    "write": "Write a message",
+    "notFound": "We couldn't find this reservation."
+  },
+  "shopsDir": {
+    "title": "Shops",
+    "lead": "Shops for your hobbies, their products and upcoming events.",
+    "search": "Search by name or city",
+    "nearMe": "Near me",
+    "nearNote": "Shops within 50 km. Your location is only used for this search and isn't stored.",
+    "km": "{{km}} km away",
+    "products": "{{count}} products",
+    "none": "No shops match that search.",
+    "noneNear": "No shops near you yet.",
+    "noGeo": "We couldn't get your location."
+  },
+  "shopEvents": {
+    "title": "Events",
+    "upcoming": "Upcoming events",
+    "free": "Free",
+    "spotsLeft": "{{count}} of {{total}} places left",
+    "signups": "{{count}} going",
+    "cancelled": "Cancelled",
+    "going": "Going",
+    "signUp": "Sign up",
+    "joined": "You're signed up",
+    "left": "You're no longer signed up",
+    "proOnly": "With Shop Pro you can run events and tournaments with sign-ups.",
+    "name": "Event name",
+    "when": "Date and time",
+    "capacity": "Places",
+    "price": "Price",
+    "description": "Description",
+    "create": "Create event",
+    "cancel": "Cancel event",
+    "cancelConfirm": "Cancel “{{title}}”? We'll let everyone who signed up know.",
+    "noSignups": "Nobody has signed up yet.",
+    "none": "No events"
+  },
+  "shopReviews": {
+    "title": "Reviews",
+    "ask": "How was {{shop}}?",
+    "placeholder": "Tell us briefly (optional)",
+    "send": "Send rating",
+    "thanks": "Thanks for your rating"
+  },
+  "shopStats": {
+    "title": "Statistics",
+    "lead": "Last 30 days.",
+    "proOnly": "Visit, reservation and sales statistics are part of Shop Pro.",
+    "views": "Visits",
+    "reservations": "Reservations",
+    "sales": "Sales",
+    "revenue": "Revenue",
+    "signups": "Event sign-ups",
+    "viewsPerDay": "Visits per day",
+    "noViews": "No visits yet.",
+    "byStatus": "Reservations by status",
+    "top": "Best sellers"
   }
 }

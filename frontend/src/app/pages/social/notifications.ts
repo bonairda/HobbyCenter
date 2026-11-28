@@ -44,6 +44,9 @@ const ICONS: Record<string, string> = {
   MODERATION_WARNING: 'gavel',
   ACCOUNT_SUSPENDED: 'block',
   REVIEW_REPLY: 'rate_review',
+  SHOP_RESERVATION: 'shopping_bag',
+  SHOP_MESSAGE: 'chat',
+  SHOP_EVENT_CANCELLED: 'event_busy',
 };
 
 /** Bandeja de notificaciones (/notifications). Al abrirla se marcan como leídas. */
@@ -295,6 +298,11 @@ export class Notifications implements OnInit {
       case 'MODERATION_WARNING':
       case 'ACCOUNT_SUSPENDED':
         return ['/legal', 'terms'];
+      case 'SHOP_EVENT_CANCELLED':
+        return ['/shops'];
+      case 'SHOP_RESERVATION':
+      case 'SHOP_MESSAGE':
+        return ['/reservations', p['reservationId']];
       case 'REVIEW_REPLY':
         return p['hobby'] ? ['/h', p['hobby'], 'items', p['itemId']] : ['/notifications'];
       default:

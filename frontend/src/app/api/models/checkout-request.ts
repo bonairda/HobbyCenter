@@ -3,4 +3,5 @@
 
 export interface CheckoutRequest {
   interval?: string;
+  plan?: string;
 }

@@ -335,6 +335,34 @@ Implementado en `V10__gaming_integration.sql` (Fase 7). Hobby, tipo destino e it
 
 > V40 también: `content_types.is_collectible = false` para ANIME; `marketplace_transactions.resolution` (`BUYER_CONFIRMED`, `SELLER_REFUNDED`, `MODERATOR_SELLER`, `MODERATOR_BUYER`), `resolution_note`, `resolved_at`, `resolved_by` e índice de disputas abiertas; permiso `marketplace.dispute.resolve` (MODERATOR, ADMIN, SUPER_ADMIN) y menú ADMIN «Disputas del mercado»; `integrations.connector` (conector que la atiende; `GENERIC_REST` para las APIs configuradas); novedades 0.18.1. Las preferencias `appearance` y `home` van en `user_settings.preferences` (sin cambio de esquema).
 
+> **V51**: publica las novedades de 0.19.0 (cierre de la Fase 19).
+
+> **V50** (Fase 19, [ADR-080](08-registro-decisiones.md#adr-080)):
+> - `shops.latitude/longitude`;
+> - `shop_events` (título, descripción, inicio y fin, plazas, precio y `status` ACTIVE/CANCELLED) y `shop_event_signups`;
+> - `shop_reviews` (una por reserva, 1–5);
+> - `shop_daily_views` (visitas por día);
+> - plantilla `SHOP_EVENT_CANCELLED`, menú MAIN «Tiendas» y SHOP «Eventos» y «Estadísticas», y novedades.
+
+> **V49** ([ADR-079](08-registro-decisiones.md#adr-079)): `post_votes` (`post_id`, `user_id`, `value` ±1), `posts.score`, `topics.score` y `topics.solution_post_id`; novedades.
+
+> **V48** (Fase 19, [ADR-078](08-registro-decisiones.md#adr-078)):
+> - `shop_reservations`: producto, item y título copiados, usuario, cantidad, precio, `status`, mensaje, `sold_amount_cents` y fechas de confirmación, venta y caducidad.
+> - `shop_reservation_messages`.
+> - `shop_products.hobby_id` e `item_title`.
+> - Plantillas `SHOP_RESERVATION` y `SHOP_MESSAGE`, menú USER «Mis reservas» y SHOP «Reservas», y novedades.
+
+> **V47** (Fase 19, [ADR-077](08-registro-decisiones.md#adr-077)):
+> - `shop_products`: tienda, item, `price_cents`, `currency`, `condition`, `stock`, `note` y `visible`.
+> - Features `shop.max_products` (LIMIT: 20 en Gratis y Premium), `shop.inventory.import`, `shop.events`, `shop.featured` y `shop.stats`.
+> - Plan `SHOP_PRO` (todo Premium más las de tienda, 14,99 €/mes · 149,90 €/año).
+> - Permiso `shop.moderate`, menú ADMIN `/admin/shops` y SHOP «Productos», y novedades.
+
+> **V46** (Fase 19, [ADR-076](08-registro-decisiones.md#adr-076)):
+> - `shops`: `slug` único, nombre, descripción, logo (`logo_file_id`), ciudad, dirección, país, web, teléfono, email, horario, `verified`/`verified_at`, `status` ACTIVE/SUSPENDED y auditoría.
+> - `shop_members` (`shop_id`, `user_id`, `role` OWNER/MANAGER/STAFF).
+> - Feature `shop.manage` en todos los planes, scope `SHOP` en `menu_items` con sus 4 entradas, y novedades 0.19.0 (sin publicar).
+
 > **V45**: índices para buscar personas (`lower(users.username)` por prefijo y trigramas de `profiles.display_name`) y novedades de 0.18.1.
 
 > **V44**: permiso `audit.read` (ADMIN, SUPER_ADMIN), entrada «Auditoría» del menú ADMIN y novedades de 0.18.1. `audit_logs` no cambia.

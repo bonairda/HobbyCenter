@@ -39,6 +39,22 @@ class ItemCatalogService implements ItemCatalog {
 	}
 
 	@Override
+	@Transactional(readOnly = true)
+	public java.util.Map<String, UUID> publishedByCodes(java.util.Collection<String> codes) {
+		java.util.Map<String, UUID> out = new java.util.HashMap<>();
+		if (codes.isEmpty()) {
+			return out;
+		}
+		jdbc.sql("""
+				SELECT DISTINCT ON (c.code) c.code, c.item_id FROM item_codes c JOIN items i ON i.id = c.item_id
+				WHERE c.code IN (:codes) AND i.status = 'PUBLISHED' AND i.deleted_at IS NULL
+				ORDER BY c.code, c.created_at
+				""").param("codes", codes).query((rs, n) -> out.put(rs.getString("code"), rs.getObject("item_id", UUID.class)))
+			.list();
+		return out;
+	}
+
+	@Override
 	public Optional<UUID> proposer(UUID itemId) {
 		return items.findLive(itemId).filter(i -> i.getOrigin() == Item.Origin.USER).map(Item::getCreatedBy);
 	}

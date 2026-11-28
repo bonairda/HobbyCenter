@@ -28,7 +28,7 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 | 16 | Móvil nativo | 🟦 | publicación pendiente |
 | 17 | OCR | ✅ | |
 | 18 | IA | ✅ | |
-| 19 | Tiendas | ⬜ | |
+| 19 | Tiendas | ✅ | rama `fase-19-tiendas`, ADR-075 a ADR-080 |
 | 20 | Release pública | ⬜ | **v1.0** |
 
 ---
@@ -172,7 +172,11 @@ Exploratoria. Candidatos: recomendaciones personalizadas, autocompletado de atri
 > **Mejoras de experiencia tras la Fase 18** (versión 0.18.1, ver [bitácora](09-bitacora-fases.md)): menú propio por hobby y plegable, filtros orgánicos, disputas que se cierran, suscripción editable por administración, fuentes externas configurables sin código, apariencia personal e inicio con dashboards rotando, qué tipos se pueden vender, filtros orgánicos del mercado y nuevo sistema visual, mejoras de navegación y resumen y auditoría en administración, encontrar personas y menú con tus hobbies (ADR-065 a ADR-074).
 
 ## Fase 19 · Tiendas
-Que las tiendas pequeñas (de juegos, cartas, LEGO, libros…) estén dentro de HobbyCenter: cuenta de tienda verificada con su página (logo, ubicación, horario, enlaces), catálogo de productos a la venta enlazado a los items del catálogo (precio, estado, existencias), visibles en el mercado y en la ficha de cada item junto a los anuncios de particulares, y contacto o reserva con la tienda. A decidir al empezar (con ADR): verificación de tiendas, si pagan una cuota (plan o feature propia), pagos en plataforma (Stripe Connect, ADR-011) o solo contacto, importación del inventario (CSV o API), eventos y torneos, y moderación. Las categorías ya indican si se pueden vender ([ADR-069](08-registro-decisiones.md#adr-069)).
+Que las tiendas pequeñas (de juegos, cartas, LEGO, libros…) estén dentro de HobbyCenter: cuenta de tienda verificada con su página (logo, ubicación, horario, enlaces), catálogo de productos a la venta enlazado a los items del catálogo (precio, estado, existencias), visibles en el mercado y en la ficha de cada item junto a los anuncios de particulares, y contacto o reserva con la tienda. **Decidido ([ADR-075](08-registro-decisiones.md#adr-075))**:
+- alta libre con insignia «verificada» que concede moderación;
+- suscripción freemium para tiendas: gratis con productos limitados, y «Tienda Pro» con productos ilimitados, CSV, eventos, destacado y estadísticas (sin comisión por venta);
+- compra por contacto y reserva;
+- incluye importar inventario por CSV, eventos y torneos, tiendas cerca de mí y reseñas de tiendas. Las categorías ya indican si se pueden vender ([ADR-069](08-registro-decisiones.md#adr-069)).
 
 ## Fase 20 · Release pública v1.0
 Auditoría de seguridad, pruebas de carga, backups y recuperación, monitorización y alertas, SEO de páginas públicas, lanzamiento.

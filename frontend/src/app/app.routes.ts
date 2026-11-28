@@ -11,14 +11,20 @@ export const routes: Routes = [
       { path: '', loadComponent: () => import('./pages/home/home').then((m) => m.Home) },
 
       // Hobbies (configurados desde administración, Fase 3)
-      { path: 'explore', loadComponent: () => import('./pages/explore/explore').then((m) => m.Explore) },
+      {
+        path: 'explore',
+        loadComponent: () => import('./pages/explore/explore').then((m) => m.Explore),
+      },
       {
         path: 'h/:hobby',
         loadComponent: () => import('./pages/hobby/hobby-home').then((m) => m.HobbyHome),
       },
 
       // Catálogo (Fase 4)
-      { path: 'search', loadComponent: () => import('./pages/search/search').then((m) => m.Search) },
+      {
+        path: 'search',
+        loadComponent: () => import('./pages/search/search').then((m) => m.Search),
+      },
       { path: 'add', redirectTo: 'explore' },
       {
         path: 'h/:hobby/catalog',
@@ -58,7 +64,8 @@ export const routes: Routes = [
       {
         path: 'h/:hobby/tracking',
         canActivate: [authGuard],
-        loadComponent: () => import('./pages/collection/tracking-board').then((m) => m.TrackingBoard),
+        loadComponent: () =>
+          import('./pages/collection/tracking-board').then((m) => m.TrackingBoard),
       },
       {
         path: 'lists',
@@ -83,11 +90,13 @@ export const routes: Routes = [
       {
         path: 'dashboards/:id',
         canActivate: [authGuard],
-        loadComponent: () => import('./pages/dashboard/dashboard-editor').then((m) => m.DashboardEditor),
+        loadComponent: () =>
+          import('./pages/dashboard/dashboard-editor').then((m) => m.DashboardEditor),
       },
       {
         path: 'd/:id',
-        loadComponent: () => import('./pages/dashboard/public-dashboard').then((m) => m.PublicDashboard),
+        loadComponent: () =>
+          import('./pages/dashboard/public-dashboard').then((m) => m.PublicDashboard),
       },
       {
         path: 'proposals',
@@ -162,7 +171,8 @@ export const routes: Routes = [
       },
       {
         path: 'c/:slug/members',
-        loadComponent: () => import('./pages/community/community-members').then((m) => m.CommunityMembers),
+        loadComponent: () =>
+          import('./pages/community/community-members').then((m) => m.CommunityMembers),
       },
       {
         path: 'c/:slug/f/:forumId',
@@ -199,6 +209,69 @@ export const routes: Routes = [
         path: 'u/:username/stats',
         loadComponent: () => import('./pages/profile/user-stats').then((m) => m.UserStats),
       },
+      // Tiendas (Fase 19, ADR-076)
+      {
+        path: 's/:slug',
+        loadComponent: () => import('./pages/shop/shop-pages').then((m) => m.ShopPublic),
+      },
+      {
+        path: 'shop/new',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/shop/shop-form').then((m) => m.ShopForm),
+      },
+      {
+        path: 'shop/:slug',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/shop/shop-pages').then((m) => m.ShopDashboard),
+      },
+      {
+        path: 'shop/:slug/profile',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/shop/shop-form').then((m) => m.ShopForm),
+      },
+      {
+        path: 'shops',
+        loadComponent: () => import('./pages/shop/shop-more').then((m) => m.ShopsDirectory),
+      },
+      {
+        path: 'shop/:slug/events',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/shop/shop-more').then((m) => m.ShopEventsAdmin),
+      },
+      {
+        path: 'shop/:slug/stats',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/shop/shop-more').then((m) => m.ShopStats),
+      },
+      {
+        path: 'reservations',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/shop/reservations').then((m) => m.MyReservations),
+      },
+      {
+        path: 'reservations/:id',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/shop/reservations').then((m) => m.ReservationDetail),
+      },
+      {
+        path: 'shop/:slug/reservations',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/shop/reservations').then((m) => m.ShopReservations),
+      },
+      {
+        path: 'shops/pro',
+        loadComponent: () => import('./pages/shop/shop-extras').then((m) => m.ShopPro),
+      },
+      {
+        path: 'shop/:slug/products',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/shop/shop-products').then((m) => m.ShopProducts),
+      },
+      {
+        path: 'shop/:slug/team',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/shop/shop-pages').then((m) => m.ShopTeam),
+      },
       {
         path: 'u/:username',
         loadComponent: () => import('./pages/profile/public-profile').then((m) => m.PublicProfile),
@@ -208,7 +281,8 @@ export const routes: Routes = [
       {
         path: 'settings',
         canActivate: [authGuard],
-        loadChildren: () => import('./pages/settings/settings.routes').then((m) => m.SETTINGS_ROUTES),
+        loadChildren: () =>
+          import('./pages/settings/settings.routes').then((m) => m.SETTINGS_ROUTES),
       },
 
       // Administración
@@ -246,7 +320,8 @@ export const routes: Routes = [
       {
         path: 'marketplace/transactions/:id',
         canActivate: [authGuard],
-        loadComponent: () => import('./pages/marketplace/transaction').then((m) => m.TransactionPage),
+        loadComponent: () =>
+          import('./pages/marketplace/transaction').then((m) => m.TransactionPage),
       },
       {
         path: 'marketplace/:id/edit',

@@ -33,6 +33,10 @@ import com.hobbycenter.community.internal.CommunityDtos.PostRequest;
 import com.hobbycenter.community.internal.CommunityDtos.TopicRequest;
 import com.hobbycenter.community.internal.CommunityDtos.TopicUpdateRequest;
 import com.hobbycenter.community.internal.CommunityDtos.TopicView;
+import com.hobbycenter.community.internal.CommunityDtos.SolutionRequest;
+import com.hobbycenter.community.internal.CommunityDtos.SolutionView;
+import com.hobbycenter.community.internal.CommunityDtos.VoteRequest;
+import com.hobbycenter.community.internal.CommunityDtos.VoteView;
 import com.hobbycenter.shared.security.CurrentUser;
 import com.hobbycenter.shared.web.PageResponse;
 
@@ -149,9 +153,10 @@ class CommunityController {
 	}
 
 	@GetMapping("/forums/{id}/topics")
+	/** @param sort ACTIVE (por defecto), TOP, NEW o UNANSWERED */
 	ForumPageView getForumTopics(@PathVariable UUID id, @RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "20") int size) {
-		return service.forumPage(id, viewer(), page, size);
+			@RequestParam(defaultValue = "20") int size, @RequestParam(defaultValue = "ACTIVE") String sort) {
+		return service.forumPage(id, viewer(), page, size, sort);
 	}
 
 	// --- Topics y posts ---------------------------------------------------------------------
@@ -190,6 +195,17 @@ class CommunityController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void editPost(@PathVariable UUID id, @RequestBody PostRequest r) {
 		service.editPost(id, CurrentUser.id(), r.body());
+	}
+
+	@PutMapping("/posts/{id}/vote")
+	VoteView votePost(@PathVariable UUID id, @RequestBody VoteRequest r) {
+		return service.vote(id, CurrentUser.id(), r.value());
+	}
+
+	@PutMapping("/topics/{id}/solution")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void setTopicSolution(@PathVariable UUID id, @RequestBody SolutionRequest r) {
+		service.setSolution(id, CurrentUser.id(), r.postId());
 	}
 
 	@DeleteMapping("/posts/{id}")

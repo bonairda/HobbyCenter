@@ -22,7 +22,7 @@
 - Tareas programadas con `ClusterLock`, límites con `RateLimiter`, cachés/SSE entre instancias con `ClusterEvents` (ADR-054). Si un módulo guarda ids de ficheros, implementar `FileReferences` (ADR-056). Cifras o trabajo pendiente para el resumen de administración: implementar `AdminMetrics` (ADR-072).
 - Confirmaciones y textos al usuario con `shared/dialogs.ts` (diálogos de Material), nunca `confirm()`/`prompt()`.
 - Tras cambiar un endpoint: regenerar el cliente API y commitearlo junto al cambio. Los nombres de método de los controllers son los operationId del cliente: que sean únicos y descriptivos.
-- Backend local con admin: `BOOTSTRAP_ADMIN_EMAILS=admin@hobbycenter.local`. Cuentas de prueba en `infra/local-test-accounts.md`; emails en Mailpit (http://localhost:8025).
+- Backend local con admin: `BOOTSTRAP_ADMIN_EMAILS=admin@hobbycenter.local,e2e-admin@hobbycenter.test` (la segunda es la cuenta con la que los E2E publican su item de pruebas). Cuentas de prueba en `infra/local-test-accounts.md`; emails en Mailpit (http://localhost:8025).
 - JPQL: no usar `:param is null` con parámetros opcionales (PostgreSQL falla al tipar el null); usar `Specification`.
 - Hibernate + JSON: records y Map van bien con `@JdbcTypeCode(SqlTypes.JSON)`; listas/arrays de records NO (las trata como binario): guardarlas como `String` JSON y convertir en la entidad.
 - Textos configurables: campos `*_i18n` (`{"es","en"}`); en la API pública se resuelven con `I18n.resolve` según `Accept-Language`; en admin se devuelven completos. En el frontend usar `hc-i18n-input`.
