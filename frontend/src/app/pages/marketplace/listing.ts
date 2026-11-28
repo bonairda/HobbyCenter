@@ -10,17 +10,15 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import {
-  acceptOffer,
-  cancelListing,
-  counterOffer,
-  getListing,
-  listListingOffers,
-  listMyItems,
-  makeOffer,
-  rejectOffer,
-  withdrawOffer,
-} from '../../api/functions';
+import { acceptOffer } from '../../api/fn/marketplace-controller/accept-offer';
+import { cancelListing } from '../../api/fn/marketplace-controller/cancel-listing';
+import { counterOffer } from '../../api/fn/marketplace-controller/counter-offer';
+import { getListing } from '../../api/fn/marketplace-controller/get-listing';
+import { listListingOffers } from '../../api/fn/marketplace-controller/list-listing-offers';
+import { listMyItems } from '../../api/fn/collection-controller/list-my-items';
+import { makeOffer } from '../../api/fn/marketplace-controller/make-offer';
+import { rejectOffer } from '../../api/fn/marketplace-controller/reject-offer';
+import { withdrawOffer } from '../../api/fn/marketplace-controller/withdraw-offer';
 import { ListingView } from '../../api/models/listing-view';
 import { OfferView } from '../../api/models/offer-view';
 import { UserItemView } from '../../api/models/user-item-view';
@@ -38,14 +36,27 @@ import { Dialogs } from '../../shared/dialogs';
  */
 @Component({
   selector: 'hc-listing',
-  imports: [DatePipe, FormsModule, RouterLink, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, TranslocoDirective, ReportButton],
+  imports: [
+    DatePipe,
+    FormsModule,
+    RouterLink,
+    MatButtonModule,
+    MatCheckboxModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    TranslocoDirective,
+    ReportButton,
+  ],
   template: `
     <ng-container *transloco="let t">
       @if (notFound()) {
         <h1>{{ t('notFound.title') }}</h1>
         <p>{{ t('notFound.text') }}</p>
       } @else if (l(); as l) {
-        <a class="back" routerLink="/marketplace"><mat-icon inline>arrow_back</mat-icon> {{ t('market.title') }}</a>
+        <a class="back" routerLink="/marketplace"
+          ><mat-icon inline>arrow_back</mat-icon> {{ t('market.title') }}</a
+        >
         <div class="layout">
           <section class="photos">
             @if (selected() ?? l.photoUrls[0] ?? l.item.coverUrl; as main) {
@@ -56,13 +67,21 @@ import { Dialogs } from '../../shared/dialogs';
             @if (l.photoUrls.length > 1) {
               <div class="thumbs">
                 @for (p of l.photoUrls; track p) {
-                  <button type="button" (click)="selected.set(p)" [attr.aria-label]="t('market.photo')"><img [src]="p" alt="" /></button>
+                  <button
+                    type="button"
+                    (click)="selected.set(p)"
+                    [attr.aria-label]="t('market.photo')"
+                  >
+                    <img [src]="p" alt="" />
+                  </button>
                 }
               </div>
             }
           </section>
           <section class="info">
-            <a class="item" [routerLink]="['/h', l.item.hobby, 'items', l.item.id]">{{ t('market.seeItem') }}</a>
+            <a class="item" [routerLink]="['/h', l.item.hobby, 'items', l.item.id]">{{
+              t('market.seeItem')
+            }}</a>
             <h1 class="page-title">{{ l.item.title }}</h1>
             @if (l.status !== 'ACTIVE') {
               <p class="notice info">{{ t('market.status.' + l.status) }}</p>
@@ -75,23 +94,33 @@ import { Dialogs } from '../../shared/dialogs';
             </p>
             <dl class="facts">
               @if (l.condition) {
-                <dt>{{ t('market.condition') }}</dt><dd>{{ t('market.conditions.' + l.condition) }}</dd>
+                <dt>{{ t('market.condition') }}</dt>
+                <dd>{{ t('market.conditions.' + l.condition) }}</dd>
               }
-              <dt>{{ t('market.quantity') }}</dt><dd>{{ l.quantity }}</dd>
-              <dt>{{ t('market.shipping') }}</dt><dd>{{ shippingText(l.shipping) }}</dd>
+              <dt>{{ t('market.quantity') }}</dt>
+              <dd>{{ l.quantity }}</dd>
+              <dt>{{ t('market.shipping') }}</dt>
+              <dd>{{ shippingText(l.shipping) }}</dd>
               @if (l.location) {
-                <dt>{{ t('market.location') }}</dt><dd>{{ l.location }}</dd>
+                <dt>{{ t('market.location') }}</dt>
+                <dd>{{ l.location }}</dd>
               }
-              <dt>{{ t('market.published') }}</dt><dd>{{ l.createdAt | date: 'mediumDate' : undefined : language.current() }}</dd>
+              <dt>{{ t('market.published') }}</dt>
+              <dd>{{ l.createdAt | date: 'mediumDate' : undefined : language.current() }}</dd>
             </dl>
             @if (l.description) {
               <p class="description">{{ l.description }}</p>
             }
             <p class="seller">
               <mat-icon inline>person</mat-icon>
-              <a [routerLink]="['/u', l.seller.username]">{{ l.seller.displayName || l.seller.username }}</a>
+              <a [routerLink]="['/u', l.seller.username]">{{
+                l.seller.displayName || l.seller.username
+              }}</a>
               @if (l.seller.ratingCount) {
-                · <a [routerLink]="['/u', l.seller.username, 'feedback']">{{ stars(l.seller.rating, l.seller.ratingCount) }}</a>
+                ·
+                <a [routerLink]="['/u', l.seller.username, 'feedback']">{{
+                  stars(l.seller.rating, l.seller.ratingCount)
+                }}</a>
               } @else {
                 · <span class="muted">{{ t('market.noRatings') }}</span>
               }
@@ -100,22 +129,41 @@ import { Dialogs } from '../../shared/dialogs';
             @if (l.mine) {
               <div class="actions">
                 @if (l.status === 'ACTIVE') {
-                  <a mat-stroked-button [routerLink]="['/marketplace', l.id, 'edit']"><mat-icon>edit</mat-icon>{{ t('common.edit') }}</a>
-                  <button mat-button class="danger" (click)="cancel()"><mat-icon>close</mat-icon>{{ t('market.cancelListing') }}</button>
+                  <a mat-stroked-button [routerLink]="['/marketplace', l.id, 'edit']"
+                    ><mat-icon>edit</mat-icon>{{ t('common.edit') }}</a
+                  >
+                  <button mat-button class="danger" (click)="cancel()">
+                    <mat-icon>close</mat-icon>{{ t('market.cancelListing') }}
+                  </button>
                 }
               </div>
             } @else if (l.canOffer) {
               <form class="box" (submit)="$event.preventDefault(); offer()">
                 <h2>{{ t('market.makeOffer') }}</h2>
                 <mat-form-field>
-                  <mat-label>{{ t(l.type === 'TRADE' ? 'market.extraMoney' : 'market.amount') }} ({{ l.currency }})</mat-label>
-                  <input matInput type="number" min="0" step="0.01" name="amount" [(ngModel)]="amount" />
+                  <mat-label
+                    >{{ t(l.type === 'TRADE' ? 'market.extraMoney' : 'market.amount') }} ({{
+                      l.currency
+                    }})</mat-label
+                  >
+                  <input
+                    matInput
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    name="amount"
+                    [(ngModel)]="amount"
+                  />
                 </mat-form-field>
                 @if (l.type !== 'SALE') {
                   <p class="muted small">{{ t('market.offerItems') }}</p>
                   <div class="mine-items">
                     @for (u of myItems(); track u.itemId) {
-                      <mat-checkbox [checked]="offered().includes(u.item!.id)" (change)="toggleItem(u.item!.id)">{{ u.item!.title }}</mat-checkbox>
+                      <mat-checkbox
+                        [checked]="offered().includes(u.item!.id)"
+                        (change)="toggleItem(u.item!.id)"
+                        >{{ u.item!.title }}</mat-checkbox
+                      >
                     } @empty {
                       <span class="muted small">{{ t('market.noItemsToOffer') }}</span>
                     }
@@ -123,12 +171,24 @@ import { Dialogs } from '../../shared/dialogs';
                 }
                 <mat-form-field>
                   <mat-label>{{ t('market.message') }}</mat-label>
-                  <textarea matInput name="message" rows="3" maxlength="1000" [(ngModel)]="message"></textarea>
+                  <textarea
+                    matInput
+                    name="message"
+                    rows="3"
+                    maxlength="1000"
+                    [(ngModel)]="message"
+                  ></textarea>
                 </mat-form-field>
-                <div><button mat-flat-button type="submit" [disabled]="busy()">{{ t('market.sendOffer') }}</button></div>
+                <div>
+                  <button mat-flat-button type="submit" [disabled]="busy()">
+                    {{ t('market.sendOffer') }}
+                  </button>
+                </div>
               </form>
             } @else if (!auth.isAuthenticated() && l.status === 'ACTIVE') {
-              <p><a mat-flat-button routerLink="/login">{{ t('market.loginToOffer') }}</a></p>
+              <p>
+                <a mat-flat-button routerLink="/login">{{ t('market.loginToOffer') }}</a>
+              </p>
             }
 
             @if (offers().length) {
@@ -137,13 +197,24 @@ import { Dialogs } from '../../shared/dialogs';
                 @for (o of offers(); track o.id) {
                   <li>
                     <div>
-                      <strong>{{ o.amountCents !== null && o.amountCents !== undefined ? price(o.amountCents, o.currency) : '' }}</strong>
+                      <strong>{{
+                        o.amountCents !== null && o.amountCents !== undefined
+                          ? price(o.amountCents, o.currency)
+                          : ''
+                      }}</strong>
                       @for (i of o.offeredItems; track i.id) {
-                        <span class="chip"><mat-icon inline>swap_horiz</mat-icon>{{ i.title }}</span>
+                        <span class="chip"
+                          ><mat-icon inline>swap_horiz</mat-icon>{{ i.title }}</span
+                        >
                       }
                       <span class="muted small">
-                        {{ t(o.parentOfferId ? 'market.counterBy' : 'market.offerBy', { username: o.author.username }) }} ·
-                        {{ o.createdAt | date: 'short' : undefined : language.current() }} · {{ t('market.offerStatus.' + o.status) }}
+                        {{
+                          t(o.parentOfferId ? 'market.counterBy' : 'market.offerBy', {
+                            username: o.author.username,
+                          })
+                        }}
+                        · {{ o.createdAt | date: 'short' : undefined : language.current() }} ·
+                        {{ t('market.offerStatus.' + o.status) }}
                       </span>
                       @if (o.message) {
                         <p class="msg">«{{ o.message }}»</p>
@@ -151,15 +222,25 @@ import { Dialogs } from '../../shared/dialogs';
                     </div>
                     <div class="actions">
                       @if (o.canRespond) {
-                        <button mat-flat-button (click)="respond(o, 'accept')">{{ t('market.accept') }}</button>
-                        <button mat-stroked-button (click)="counter(o)">{{ t('market.counter') }}</button>
-                        <button mat-button (click)="respond(o, 'reject')">{{ t('market.reject') }}</button>
+                        <button mat-flat-button (click)="respond(o, 'accept')">
+                          {{ t('market.accept') }}
+                        </button>
+                        <button mat-stroked-button (click)="counter(o)">
+                          {{ t('market.counter') }}
+                        </button>
+                        <button mat-button (click)="respond(o, 'reject')">
+                          {{ t('market.reject') }}
+                        </button>
                       }
                       @if (o.canWithdraw) {
                         <button mat-button (click)="withdraw(o)">{{ t('market.withdraw') }}</button>
                       }
                       @if (o.transactionId) {
-                        <a mat-stroked-button [routerLink]="['/marketplace/transactions', o.transactionId]">{{ t('market.openTransaction') }}</a>
+                        <a
+                          mat-stroked-button
+                          [routerLink]="['/marketplace/transactions', o.transactionId]"
+                          >{{ t('market.openTransaction') }}</a
+                        >
                       }
                     </div>
                   </li>
@@ -339,11 +420,16 @@ export class ListingPage {
       .then((l) => {
         this.l.set(l);
         if (this.auth.isAuthenticated()) {
-          this.api.invoke(listListingOffers, { id }).then((o) => this.offers.set(o)).catch(() => this.offers.set([]));
+          this.api
+            .invoke(listListingOffers, { id })
+            .then((o) => this.offers.set(o))
+            .catch(() => this.offers.set([]));
           if (l.canOffer && l.type !== 'SALE') {
             this.api
               .invoke(listMyItems, { hobby: l.item.hobby, inCollection: true, size: 100 })
-              .then((p) => this.myItems.set(p.content.filter((u) => u.item && u.item.id !== l.item.id)));
+              .then((p) =>
+                this.myItems.set(p.content.filter((u) => u.item && u.item.id !== l.item.id)),
+              );
           }
         }
       })
@@ -374,7 +460,10 @@ export class ListingPage {
       .invoke(makeOffer, {
         id: l.id,
         body: {
-          amountCents: this.amount !== null && this.amount !== undefined && String(this.amount) !== '' ? Math.round(Number(this.amount) * 100) : undefined,
+          amountCents:
+            this.amount !== null && this.amount !== undefined && String(this.amount) !== ''
+              ? Math.round(Number(this.amount) * 100)
+              : undefined,
           offeredItemIds: this.offered().length ? this.offered() : undefined,
           message: this.message.trim() || undefined,
         },
@@ -391,7 +480,10 @@ export class ListingPage {
   }
 
   protected respond(o: OfferView, action: 'accept' | 'reject'): void {
-    const call = action === 'accept' ? this.api.invoke(acceptOffer, { id: o.id }) : this.api.invoke(rejectOffer, { id: o.id });
+    const call =
+      action === 'accept'
+        ? this.api.invoke(acceptOffer, { id: o.id })
+        : this.api.invoke(rejectOffer, { id: o.id });
     call
       .then((r) => {
         if (action === 'accept' && r.transactionId) {
@@ -428,7 +520,10 @@ export class ListingPage {
   }
 
   protected async cancel(): Promise<void> {
-    if (!(await this.dialogs.confirm(this.i18n.translate('market.cancelConfirm'), { danger: true }))) return;
+    if (
+      !(await this.dialogs.confirm(this.i18n.translate('market.cancelConfirm'), { danger: true }))
+    )
+      return;
     this.api
       .invoke(cancelListing, { id: this.id() })
       .then(() => this.load(this.id()))

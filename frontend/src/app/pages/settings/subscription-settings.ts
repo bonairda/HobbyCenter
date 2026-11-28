@@ -6,7 +6,8 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { getMySubscription, openBillingPortal } from '../../api/functions';
+import { getMySubscription } from '../../api/fn/billing-controller/get-my-subscription';
+import { openBillingPortal } from '../../api/fn/billing-controller/open-billing-portal';
 import { SubscriptionView } from '../../api/models/subscription-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
@@ -26,12 +27,16 @@ import { LanguageService } from '../../core/i18n/language.service';
         <p class="notice info">{{ t('subscription.activating') }}</p>
         <mat-progress-bar mode="indeterminate" />
       } @else if (checkout() === 'success' && sub()?.plan === 'PREMIUM') {
-        <p class="notice success"><mat-icon inline>celebration</mat-icon> {{ t('subscription.welcome') }}</p>
+        <p class="notice success">
+          <mat-icon inline>celebration</mat-icon> {{ t('subscription.welcome') }}
+        </p>
       }
       @if (sub(); as s) {
         <section class="card">
           <div class="plan">
-            <mat-icon [class.gold]="s.plan === 'PREMIUM'">{{ s.plan === 'PREMIUM' ? 'workspace_premium' : 'person' }}</mat-icon>
+            <mat-icon [class.gold]="s.plan === 'PREMIUM'">{{
+              s.plan === 'PREMIUM' ? 'workspace_premium' : 'person'
+            }}</mat-icon>
             <div>
               <h2>{{ t('subscription.plan.' + s.plan) }}</h2>
               @if (s.status) {
@@ -42,7 +47,9 @@ import { LanguageService } from '../../core/i18n/language.service';
             </div>
           </div>
           @if (s.promotionUntil) {
-            <p class="notice info">{{ t('subscription.promotion', { date: date(s.promotionUntil) }) }}</p>
+            <p class="notice info">
+              {{ t('subscription.promotion', { date: date(s.promotionUntil) }) }}
+            </p>
           }
           @if (s.status === 'past_due') {
             <p class="notice error">{{ t('subscription.pastDue') }}</p>
@@ -54,7 +61,9 @@ import { LanguageService } from '../../core/i18n/language.service';
               </button>
             }
             @if (s.plan !== 'PREMIUM') {
-              <a mat-stroked-button routerLink="/premium"><mat-icon>workspace_premium</mat-icon>{{ t('subscription.seePremium') }}</a>
+              <a mat-stroked-button routerLink="/premium"
+                ><mat-icon>workspace_premium</mat-icon>{{ t('subscription.seePremium') }}</a
+              >
             }
           </div>
           @if (s.canManage) {
@@ -151,14 +160,18 @@ export class SubscriptionSettings implements OnInit {
   }
 
   protected date(iso: string | null | undefined): string {
-    return iso ? new Date(iso).toLocaleDateString(this.language.current(), { dateStyle: 'long' }) : '';
+    return iso
+      ? new Date(iso).toLocaleDateString(this.language.current(), { dateStyle: 'long' })
+      : '';
   }
 
   protected statusText(s: SubscriptionView): string {
     const end = this.date(s.currentPeriodEnd);
     const interval = s.interval ? this.i18n.translate('subscription.interval.' + s.interval) : '';
     if (s.status === 'trialing') {
-      return this.i18n.translate('subscription.trialing', { date: this.date(s.trialEnd ?? s.currentPeriodEnd) });
+      return this.i18n.translate('subscription.trialing', {
+        date: this.date(s.trialEnd ?? s.currentPeriodEnd),
+      });
     }
     if (s.status === 'active' && s.cancelAtPeriodEnd) {
       return this.i18n.translate('subscription.cancels', { date: end });

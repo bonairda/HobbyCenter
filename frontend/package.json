@@ -9,6 +9,9 @@
     "test": "ng test",
     "api:generate": "ng-openapi-gen",
     "test:ci": "ng test --watch=false",
+    "format": "prettier --write \"src/**/*.{ts,html,scss,css,json}\" \"e2e/**/*.ts\"",
+    "check:imports": "node scripts/check-api-imports.mjs",
+    "format:check": "prettier --check \"src/**/*.{ts,html,scss,css,json}\" \"e2e/**/*.ts\"",
     "e2e": "playwright test",
     "mobile:sync": "cap sync android",
     "mobile:icons": "node mobile/render-icons.mjs && capacitor-assets generate --android --assetPath mobile/assets"

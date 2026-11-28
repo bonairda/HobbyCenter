@@ -7,7 +7,9 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { getUserAchievements, getUserReviews, getUserStats } from '../../api/functions';
+import { getUserAchievements } from '../../api/fn/engagement-controller/get-user-achievements';
+import { getUserReviews } from '../../api/fn/engagement-controller/get-user-reviews';
+import { getUserStats } from '../../api/fn/engagement-controller/get-user-stats';
 import { AchievementsView } from '../../api/models/achievements-view';
 import { CountView } from '../../api/models/count-view';
 import { PageResponseReviewView } from '../../api/models/page-response-review-view';
@@ -21,33 +23,65 @@ import { LanguageService } from '../../core/i18n/language.service';
  */
 @Component({
   selector: 'hc-user-stats',
-  imports: [DatePipe, DecimalPipe, RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, MatTabsModule, TranslocoDirective],
+  imports: [
+    DatePipe,
+    DecimalPipe,
+    RouterLink,
+    MatButtonModule,
+    MatIconModule,
+    MatProgressBarModule,
+    MatTabsModule,
+    TranslocoDirective,
+  ],
   template: `
     <ng-container *transloco="let t">
       @if (notFound()) {
         <h1>{{ t('notFound.title') }}</h1>
         <p>{{ t('notFound.text') }}</p>
       } @else if (stats(); as s) {
-        <a class="back" [routerLink]="['/u', s.username]"><mat-icon inline>arrow_back</mat-icon> {{ s.displayName || s.username }}</a>
-        <h1 class="page-title">{{ t(s.self ? 'stats.titleMine' : 'stats.title', { name: s.displayName || s.username }) }}</h1>
+        <a class="back" [routerLink]="['/u', s.username]"
+          ><mat-icon inline>arrow_back</mat-icon> {{ s.displayName || s.username }}</a
+        >
+        <h1 class="page-title">
+          {{ t(s.self ? 'stats.titleMine' : 'stats.title', { name: s.displayName || s.username }) }}
+        </h1>
 
         <div class="tiles">
           @if (s.collection; as c) {
-            <div class="tile"><strong>{{ c.collection }}</strong><span>{{ t('stats.inCollection') }}</span></div>
-            <div class="tile"><strong>{{ c.wishlist }}</strong><span>{{ t('stats.inWishlist') }}</span></div>
-            <div class="tile"><strong>{{ c.completed }}</strong><span>{{ t('stats.completed') }}</span></div>
+            <div class="tile">
+              <strong>{{ c.collection }}</strong><span>{{ t('stats.inCollection') }}</span>
+            </div>
+            <div class="tile">
+              <strong>{{ c.wishlist }}</strong><span>{{ t('stats.inWishlist') }}</span>
+            </div>
+            <div class="tile">
+              <strong>{{ c.completed }}</strong><span>{{ t('stats.completed') }}</span>
+            </div>
           }
-          <div class="tile"><strong>{{ s.reviews.count }}</strong><span>{{ t('stats.reviews') }}</span></div>
           <div class="tile">
-            <strong>{{ s.reviews.average !== null && s.reviews.average !== undefined ? (s.reviews.average | number: '1.1-1' : language.current()) : '—' }}</strong>
+            <strong>{{ s.reviews.count }}</strong><span>{{ t('stats.reviews') }}</span>
+          </div>
+          <div class="tile">
+            <strong>{{
+              s.reviews.average !== null && s.reviews.average !== undefined
+                ? (s.reviews.average | number: '1.1-1' : language.current())
+                : '—'
+            }}</strong>
             <span>{{ t('stats.averageRating') }}</span>
           </div>
-          <div class="tile"><strong>{{ s.points }}</strong><span>{{ t('stats.points', { count: s.achievements }) }}</span></div>
+          <div class="tile">
+            <strong>{{ s.points }}</strong><span>{{
+              t('stats.points', { count: s.achievements })
+            }}</span>
+          </div>
         </div>
 
         @if (s.advanced; as adv) {
           <section class="panel advanced">
-            <h2><mat-icon inline class="gold">workspace_premium</mat-icon> {{ t('stats.advanced.title') }}</h2>
+            <h2>
+              <mat-icon inline class="gold">workspace_premium</mat-icon>
+              {{ t('stats.advanced.title') }}
+            </h2>
             <p class="totals">
               {{ t('stats.advanced.total') }}:
               @for (m of adv.total; track m.currency) {
@@ -60,8 +94,20 @@ import { LanguageService } from '../../core/i18n/language.service';
               <h3>{{ t('stats.advanced.spentPerMonth') }} ({{ adv.total[0].currency }})</h3>
               <div class="chart" role="img" [attr.aria-label]="t('stats.advanced.spentPerMonth')">
                 @for (m of adv.spentPerMonth; track m.month) {
-                  <div class="col" [title]="monthLabel({ key: m.month, count: 0 }) + ': ' + money(spent(m.amounts, adv.total[0].currency), adv.total[0].currency)">
-                    <span class="bar" [style.height.%]="height(spent(m.amounts, adv.total[0].currency), maxSpent(adv))"></span>
+                  <div
+                    class="col"
+                    [title]="
+                      monthLabel({ key: m.month, count: 0 }) +
+                      ': ' +
+                      money(spent(m.amounts, adv.total[0].currency), adv.total[0].currency)
+                    "
+                  >
+                    <span
+                      class="bar"
+                      [style.height.%]="
+                        height(spent(m.amounts, adv.total[0].currency), maxSpent(adv))
+                      "
+                    ></span>
                     <span class="lbl">{{ monthShort({ key: m.month, count: 0 }) }}</span>
                   </div>
                 }
@@ -111,7 +157,10 @@ import { LanguageService } from '../../core/i18n/language.service';
                       @for (n of c.personalRatings; track $index) {
                         <div class="col">
                           <span class="val">{{ n || '' }}</span>
-                          <span class="bar alt" [style.height.%]="height(n, max(c.personalRatings))"></span>
+                          <span
+                            class="bar alt"
+                            [style.height.%]="height(n, max(c.personalRatings))"
+                          ></span>
                           <span class="lbl">{{ $index + 1 }}</span>
                         </div>
                       }
@@ -125,7 +174,9 @@ import { LanguageService } from '../../core/i18n/language.service';
                     <h2>{{ t('stats.completedPerYear') }}</h2>
                     <ul class="years">
                       @for (y of c.completedPerYear; track y.key) {
-                        <li><span>{{ y.key }}</span><strong>{{ y.count }}</strong></li>
+                        <li>
+                          <span>{{ y.key }}</span><strong>{{ y.count }}</strong>
+                        </li>
                       }
                     </ul>
                   </div>
@@ -148,7 +199,14 @@ import { LanguageService } from '../../core/i18n/language.service';
                     <tbody>
                       @for (h of c.hobbies; track h.slug) {
                         <tr>
-                          <td><a [routerLink]="['/h', h.slug]"><mat-icon inline [style.color]="h.color">{{ h.icon || 'category' }}</mat-icon> {{ h.name }}</a></td>
+                          <td>
+                            <a [routerLink]="['/h', h.slug]"
+                              ><mat-icon inline [style.color]="h.color">{{
+                                h.icon || 'category'
+                              }}</mat-icon>
+                              {{ h.name }}</a
+                            >
+                          </td>
                           <td>{{ h.collection }}</td>
                           <td>{{ h.wishlist }}</td>
                           <td>{{ h.tracked }}</td>
@@ -167,11 +225,21 @@ import { LanguageService } from '../../core/i18n/language.service';
 
           <mat-tab [label]="t('stats.tabs.achievements')">
             @if (achievements(); as a) {
-              <p class="muted">{{ t('stats.achievementsSummary', { unlocked: a.unlocked, total: a.total, points: a.points }) }}</p>
+              <p class="muted">
+                {{
+                  t('stats.achievementsSummary', {
+                    unlocked: a.unlocked,
+                    total: a.total,
+                    points: a.points,
+                  })
+                }}
+              </p>
               <ul class="badges">
                 @for (b of a.achievements; track b.code) {
                   <li [class.locked]="!b.unlockedAt">
-                    <span class="badge"><mat-icon>{{ b.unlockedAt ? b.icon : 'lock' }}</mat-icon></span>
+                    <span class="badge"
+                      ><mat-icon>{{ b.unlockedAt ? b.icon : 'lock' }}</mat-icon></span
+                    >
                     <div>
                       <strong>{{ b.name }}</strong>
                       @if (b.description) {
@@ -184,7 +252,10 @@ import { LanguageService } from '../../core/i18n/language.service';
                         }
                       </span>
                       @if (!b.unlockedAt && b.progress !== null && b.progress !== undefined) {
-                        <mat-progress-bar mode="determinate" [value]="height(b.progress, b.threshold)" />
+                        <mat-progress-bar
+                          mode="determinate"
+                          [value]="height(b.progress, b.threshold)"
+                        />
                         <span class="muted small">{{ b.progress }} / {{ b.threshold }}</span>
                       }
                     </div>
@@ -204,12 +275,18 @@ import { LanguageService } from '../../core/i18n/language.service';
                     <span class="score">{{ rv.rating }}</span>
                     <div>
                       @if (rv.item; as i) {
-                        <a [routerLink]="['/h', i.hobby, 'items', i.id]" [fragment]="'review-' + rv.id"><strong>{{ i.title }}</strong></a>
+                        <a
+                          [routerLink]="['/h', i.hobby, 'items', i.id]"
+                          [fragment]="'review-' + rv.id"
+                          ><strong>{{ i.title }}</strong></a
+                        >
                       }
                       @if (rv.title) {
                         <span>{{ rv.title }}</span>
                       }
-                      <span class="muted small">{{ rv.createdAt | date: 'mediumDate' : undefined : language.current() }}</span>
+                      <span class="muted small">{{
+                        rv.createdAt | date: 'mediumDate' : undefined : language.current()
+                      }}</span>
                     </div>
                   </li>
                 } @empty {
@@ -218,9 +295,17 @@ import { LanguageService } from '../../core/i18n/language.service';
               </ul>
               @if (r.totalPages > 1) {
                 <div class="pager">
-                  <button mat-button [disabled]="r.page === 0" (click)="loadReviews(r.page - 1)">{{ t('community.previous') }}</button>
+                  <button mat-button [disabled]="r.page === 0" (click)="loadReviews(r.page - 1)">
+                    {{ t('community.previous') }}
+                  </button>
                   <span>{{ r.page + 1 }} / {{ r.totalPages }}</span>
-                  <button mat-button [disabled]="r.page + 1 >= r.totalPages" (click)="loadReviews(r.page + 1)">{{ t('community.next') }}</button>
+                  <button
+                    mat-button
+                    [disabled]="r.page + 1 >= r.totalPages"
+                    (click)="loadReviews(r.page + 1)"
+                  >
+                    {{ t('community.next') }}
+                  </button>
                 </div>
               }
             }
@@ -445,7 +530,9 @@ export class UserStats {
   protected readonly reviews = signal<PageResponseReviewView | null>(null);
   protected readonly notFound = signal(false);
   protected readonly tab = signal(0);
-  protected readonly maxMonth = computed(() => this.max((this.stats()?.collection?.addedPerMonth ?? []).map((m) => m.count)));
+  protected readonly maxMonth = computed(() =>
+    this.max((this.stats()?.collection?.addedPerMonth ?? []).map((m) => m.count)),
+  );
 
   constructor() {
     effect(() => {
@@ -477,11 +564,15 @@ export class UserStats {
   }
 
   private loadAchievements(): void {
-    this.api.invoke(getUserAchievements, { username: this.username() }).then((a) => this.achievements.set(a));
+    this.api
+      .invoke(getUserAchievements, { username: this.username() })
+      .then((a) => this.achievements.set(a));
   }
 
   protected loadReviews(page: number): void {
-    this.api.invoke(getUserReviews, { username: this.username(), page, size: 20 }).then((r) => this.reviews.set(r));
+    this.api
+      .invoke(getUserReviews, { username: this.username(), page, size: 20 })
+      .then((r) => this.reviews.set(r));
   }
 
   protected money(cents: number, currency: string): string {
@@ -492,7 +583,10 @@ export class UserStats {
     return amounts.find((a) => a.currency === currency)?.cents ?? 0;
   }
 
-  protected maxSpent(adv: { total: { currency: string }[]; spentPerMonth: { amounts: { currency: string; cents: number }[] }[] }): number {
+  protected maxSpent(adv: {
+    total: { currency: string }[];
+    spentPerMonth: { amounts: { currency: string; cents: number }[] }[];
+  }): number {
     const currency = adv.total[0]?.currency;
     return Math.max(0, ...adv.spentPerMonth.map((m) => this.spent(m.amounts, currency)));
   }
@@ -519,6 +613,9 @@ export class UserStats {
   }
 
   protected monthLabel(m: CountView): string {
-    return this.date(m).toLocaleDateString(this.language.current(), { month: 'long', year: 'numeric' });
+    return this.date(m).toLocaleDateString(this.language.current(), {
+      month: 'long',
+      year: 'numeric',
+    });
   }
 }

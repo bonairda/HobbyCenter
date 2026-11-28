@@ -4,7 +4,8 @@ import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { Api } from '../../api/api';
-import { registerMyMobileDevice, removeMyMobileDevice } from '../../api/functions';
+import { registerMyMobileDevice } from '../../api/fn/notification-controller/register-my-mobile-device';
+import { removeMyMobileDevice } from '../../api/fn/notification-controller/remove-my-mobile-device';
 import { AuthService } from '../auth/auth.service';
 
 import { isNativeApp } from './platform';

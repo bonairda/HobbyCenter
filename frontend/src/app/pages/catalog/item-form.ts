@@ -12,19 +12,17 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import {
-  autocompleteItems,
-  suggestItemAttributes,
-  createPublishedItem,
-  getActiveHobby,
-  getItem,
-  getPublishedSchema,
-  listHobbyCategories,
-  listHobbyTags,
-  proposeItem,
-  updateItem,
-  uploadFile,
-} from '../../api/functions';
+import { autocompleteItems } from '../../api/fn/items-controller/autocomplete-items';
+import { suggestItemAttributes } from '../../api/fn/item-scan-controller/suggest-item-attributes';
+import { createPublishedItem } from '../../api/fn/admin-items-controller/create-published-item';
+import { getActiveHobby } from '../../api/fn/public-config-controller/get-active-hobby';
+import { getItem } from '../../api/fn/items-controller/get-item';
+import { getPublishedSchema } from '../../api/fn/public-config-controller/get-published-schema';
+import { listHobbyCategories } from '../../api/fn/public-config-controller/list-hobby-categories';
+import { listHobbyTags } from '../../api/fn/public-config-controller/list-hobby-tags';
+import { proposeItem } from '../../api/fn/items-controller/propose-item';
+import { updateItem } from '../../api/fn/items-controller/update-item';
+import { uploadFile } from '../../api/fn/files-controller/upload-file';
 import { AttributeView } from '../../api/models/attribute-view';
 import { CategoryView } from '../../api/models/category-view';
 import { HobbyDetailView } from '../../api/models/hobby-detail-view';

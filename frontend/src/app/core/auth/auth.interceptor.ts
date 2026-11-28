@@ -23,7 +23,11 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   return next(outgoing).pipe(
     catchError((error: unknown) => {
       const expired =
-        error instanceof HttpErrorResponse && error.status === 401 && isApi && !isAuthEndpoint && token;
+        error instanceof HttpErrorResponse &&
+        error.status === 401 &&
+        isApi &&
+        !isAuthEndpoint &&
+        token;
       if (!expired) {
         return throwError(() => error);
       }

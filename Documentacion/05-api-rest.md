@@ -423,6 +423,13 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET | `/me/items/ids` | 🔒 | `{collection: [ids], wishlist: [ids]}` (máx. 5000 de cada) para marcar las tarjetas. `ItemCardView` incluye `ratingAvg` y `ratingCount`; `PublicProfileView`, `avatarUrl` y `bannerUrl` |
 | PUT | `/me/preferences` `{appearance?, home?}` | 🔒 | Apariencia (`accent`, `corners`, `density`) e inicio (`mode` PINNED/ROTATE, `dashboardId`, `intervalSeconds` 10-3600); `settings` los devuelve |
 
+## Descubrir y empezar (Fase 20) <a id="fase-20"></a>
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| GET | `/search?q=&types=&limit=` | 🔓 | Búsqueda global ([ADR-081](08-registro-decisiones.md#adr-081)): `{query, groups: [{type, hits: [{id, title, subtitle, imageUrl, icon, route}]}]}` con `type` ITEM, PERSON, SHOP, COMMUNITY o TOPIC, en ese orden y sin grupos vacíos. `types` filtra (varios); `limit` por tipo, 1-30 (5 por defecto). Mín. 2 caracteres; 120/min. Solo lo que puede ver quien busca |
+| GET | `/items/popular?hobby=&limit=` | 🔓 | Lo más coleccionado o deseado del hobby (`CollectionItemRef[]`, máx. 24); con sesión, sin los que ya tienes |
+
 ## Fases posteriores (resumen; se detallan al iniciar cada fase)
 
 | Fase | Recursos |

@@ -1,6 +1,6 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { Api } from '../../api/api';
-import { getAiStatus } from '../../api/functions';
+import { getAiStatus } from '../../api/fn/ai-controller/get-ai-status';
 import { AuthService } from '../auth/auth.service';
 
 export type AiFeature = 'AUTOCOMPLETE' | 'NEWS_SUMMARY';

@@ -14,7 +14,10 @@ describe('problemCode', () => {
   });
 
   it('maps unknown types and non-HTTP errors to generic', () => {
-    const error = new HttpErrorResponse({ status: 500, error: { type: 'https://x/problems/boom' } });
+    const error = new HttpErrorResponse({
+      status: 500,
+      error: { type: 'https://x/problems/boom' },
+    });
     expect(problemCode(error)).toBe('generic');
     expect(problemCode(new Error('x'))).toBe('generic');
   });

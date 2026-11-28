@@ -15,17 +15,15 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import {
-  deleteDashboard,
-  getMyDashboard,
-  listActiveHobbies,
-  listThemes,
-  listWidgetTrackingStates,
-  listWidgets,
-  previewWidget,
-  saveDashboard,
-  shareDashboardAsTemplate,
-} from '../../api/functions';
+import { deleteDashboard } from '../../api/fn/dashboards-controller/delete-dashboard';
+import { getMyDashboard } from '../../api/fn/dashboards-controller/get-my-dashboard';
+import { listActiveHobbies } from '../../api/fn/public-config-controller/list-active-hobbies';
+import { listThemes } from '../../api/fn/dashboards-controller/list-themes';
+import { listWidgetTrackingStates } from '../../api/fn/dashboards-controller/list-widget-tracking-states';
+import { listWidgets } from '../../api/fn/dashboards-controller/list-widgets';
+import { previewWidget } from '../../api/fn/dashboards-controller/preview-widget';
+import { saveDashboard } from '../../api/fn/dashboards-controller/save-dashboard';
+import { shareDashboardAsTemplate } from '../../api/fn/dashboards-controller/share-dashboard-as-template';
 import { DashboardView as DashboardModel } from '../../api/models/dashboard-view';
 import { StatusCountView } from '../../api/models/status-count-view';
 import { ThemeOptionView } from '../../api/models/theme-option-view';
@@ -86,10 +84,14 @@ const HEIGHTS = [1, 2, 3, 4];
       }
       @if (dashboard(); as d) {
         <header class="head">
-          <a mat-icon-button routerLink="/dashboards" [attr.aria-label]="t('dashboard.back')"><mat-icon>arrow_back</mat-icon></a>
+          <a mat-icon-button routerLink="/dashboards" [attr.aria-label]="t('dashboard.back')"
+            ><mat-icon>arrow_back</mat-icon></a
+          >
           <h1 class="page-title">{{ t('dashboard.editTitle') }}</h1>
           <span class="spacer"></span>
-          <a mat-button [routerLink]="['/d', d.id]"><mat-icon>visibility</mat-icon>{{ t('dashboard.view') }}</a>
+          <a mat-button [routerLink]="['/d', d.id]"
+            ><mat-icon>visibility</mat-icon>{{ t('dashboard.view') }}</a
+          >
           <button mat-flat-button (click)="save()" [disabled]="saving() || !name().trim()">
             <mat-icon>save</mat-icon>{{ t('dashboard.save') }}
           </button>
@@ -114,7 +116,11 @@ const HEIGHTS = [1, 2, 3, 4];
             <mat-select [(ngModel)]="theme">
               @for (th of themes(); track th.code) {
                 <mat-option [value]="th.code" [disabled]="!th.available">
-                  <span class="swatch" [style.background]="th.accent || 'var(--mat-sys-primary)'"></span>{{ th.name }}
+                  <span
+                    class="swatch"
+                    [style.background]="th.accent || 'var(--mat-sys-primary)'"
+                  ></span
+                  >{{ th.name }}
                   @if (!th.available) {
                     <mat-icon class="lock">workspace_premium</mat-icon>
                   }
@@ -123,14 +129,18 @@ const HEIGHTS = [1, 2, 3, 4];
             </mat-select>
           </mat-form-field>
           <mat-slide-toggle [(ngModel)]="isPublic">{{ t('dashboard.public') }}</mat-slide-toggle>
-          <mat-checkbox [(ngModel)]="isDefault" [disabled]="d.isDefault">{{ t('dashboard.default') }}</mat-checkbox>
+          <mat-checkbox [(ngModel)]="isDefault" [disabled]="d.isDefault">{{
+            t('dashboard.default')
+          }}</mat-checkbox>
         </section>
         @if (isPublic()) {
           <p class="hint"><mat-icon>public</mat-icon>{{ t('dashboard.publicHint') }}</p>
         }
 
         <div class="toolbar">
-          <button mat-stroked-button [matMenuTriggerFor]="add"><mat-icon>add</mat-icon>{{ t('dashboard.addWidget') }}</button>
+          <button mat-stroked-button [matMenuTriggerFor]="add">
+            <mat-icon>add</mat-icon>{{ t('dashboard.addWidget') }}
+          </button>
           <mat-menu #add="matMenu">
             @for (o of options(); track o.code) {
               <button mat-menu-item (click)="addWidget(o)" [disabled]="!!o.unavailable">
@@ -144,14 +154,30 @@ const HEIGHTS = [1, 2, 3, 4];
           <span class="lead">{{ t('dashboard.dragHint') }}</span>
         </div>
 
-        <div class="grid" cdkDropList cdkDropListOrientation="mixed" (cdkDropListDropped)="drop($event)"
-             [style.--hc-accent]="accent()">
+        <div
+          class="grid"
+          cdkDropList
+          cdkDropListOrientation="mixed"
+          (cdkDropListDropped)="drop($event)"
+          [style.--hc-accent]="accent()"
+        >
           @for (w of widgets(); track w.key) {
-            <section class="widget" cdkDrag [style.grid-column]="'span ' + w.w" [style.grid-row]="'span ' + w.h">
+            <section
+              class="widget"
+              cdkDrag
+              [style.grid-column]="'span ' + w.w"
+              [style.grid-row]="'span ' + w.h"
+            >
               <div class="bar">
-                <mat-icon cdkDragHandle class="handle" [matTooltip]="t('dashboard.drag')">drag_indicator</mat-icon>
+                <mat-icon cdkDragHandle class="handle" [matTooltip]="t('dashboard.drag')"
+                  >drag_indicator</mat-icon
+                >
                 <h2>{{ w.name }}</h2>
-                <button mat-icon-button [matMenuTriggerFor]="size" [attr.aria-label]="t('dashboard.size')">
+                <button
+                  mat-icon-button
+                  [matMenuTriggerFor]="size"
+                  [attr.aria-label]="t('dashboard.size')"
+                >
                   <mat-icon>aspect_ratio</mat-icon>
                 </button>
                 <mat-menu #size="matMenu">
@@ -159,23 +185,35 @@ const HEIGHTS = [1, 2, 3, 4];
                     <span>{{ t('dashboard.width') }}</span>
                     <div>
                       @for (v of widths(w); track v) {
-                        <button mat-button [class.on]="v === w.w" (click)="resize(w, v, w.h)">{{ v }}</button>
+                        <button mat-button [class.on]="v === w.w" (click)="resize(w, v, w.h)">
+                          {{ v }}
+                        </button>
                       }
                     </div>
                     <span>{{ t('dashboard.height') }}</span>
                     <div>
                       @for (v of heights(w); track v) {
-                        <button mat-button [class.on]="v === w.h" (click)="resize(w, w.w, v)">{{ v }}</button>
+                        <button mat-button [class.on]="v === w.h" (click)="resize(w, w.w, v)">
+                          {{ v }}
+                        </button>
                       }
                     </div>
                   </div>
                 </mat-menu>
                 @if (hasConfig(w)) {
-                  <button mat-icon-button (click)="toggleConfig(w.key)" [attr.aria-label]="t('dashboard.configure')">
+                  <button
+                    mat-icon-button
+                    (click)="toggleConfig(w.key)"
+                    [attr.aria-label]="t('dashboard.configure')"
+                  >
                     <mat-icon>tune</mat-icon>
                   </button>
                 }
-                <button mat-icon-button (click)="remove(w.key)" [attr.aria-label]="t('dashboard.remove')">
+                <button
+                  mat-icon-button
+                  (click)="remove(w.key)"
+                  [attr.aria-label]="t('dashboard.remove')"
+                >
                   <mat-icon>close</mat-icon>
                 </button>
               </div>
@@ -184,14 +222,23 @@ const HEIGHTS = [1, 2, 3, 4];
                   @if ('limit' in schema(w)) {
                     <mat-form-field subscriptSizing="dynamic">
                       <mat-label>{{ t('dashboard.config.limit') }}</mat-label>
-                      <input matInput type="number" [min]="1" [max]="12" [ngModel]="w.config['limit']"
-                             (ngModelChange)="configure(w, 'limit', $event)" />
+                      <input
+                        matInput
+                        type="number"
+                        [min]="1"
+                        [max]="12"
+                        [ngModel]="w.config['limit']"
+                        (ngModelChange)="configure(w, 'limit', $event)"
+                      />
                     </mat-form-field>
                   }
                   @if ('status' in schema(w)) {
                     <mat-form-field subscriptSizing="dynamic">
                       <mat-label>{{ t('dashboard.config.status') }}</mat-label>
-                      <mat-select [ngModel]="w.config['status']" (ngModelChange)="configure(w, 'status', $event)">
+                      <mat-select
+                        [ngModel]="w.config['status']"
+                        (ngModelChange)="configure(w, 'status', $event)"
+                      >
                         @for (s of states(); track s.code) {
                           <mat-option [value]="s.code">{{ s.label }}</mat-option>
                         }
@@ -201,8 +248,13 @@ const HEIGHTS = [1, 2, 3, 4];
                   @if ('text' in schema(w)) {
                     <mat-form-field subscriptSizing="dynamic" class="wide">
                       <mat-label>{{ t('dashboard.config.text') }}</mat-label>
-                      <textarea matInput rows="3" maxlength="2000" [ngModel]="w.config['text']"
-                                (ngModelChange)="configure(w, 'text', $event)"></textarea>
+                      <textarea
+                        matInput
+                        rows="3"
+                        maxlength="2000"
+                        [ngModel]="w.config['text']"
+                        (ngModelChange)="configure(w, 'text', $event)"
+                      ></textarea>
                     </mat-form-field>
                   }
                 </div>
@@ -228,10 +280,14 @@ const HEIGHTS = [1, 2, 3, 4];
                 <mat-label>{{ t('dashboard.share.description') }}</mat-label>
                 <input matInput [(ngModel)]="shareDescription" maxlength="300" />
               </mat-form-field>
-              <button mat-stroked-button (click)="share()" [disabled]="!shareName().trim()">{{ t('dashboard.share.action') }}</button>
+              <button mat-stroked-button (click)="share()" [disabled]="!shareName().trim()">
+                {{ t('dashboard.share.action') }}
+              </button>
             </div>
           </details>
-          <button mat-button class="delete" (click)="remove_()"><mat-icon>delete</mat-icon>{{ t('dashboard.delete') }}</button>
+          <button mat-button class="delete" (click)="remove_()">
+            <mat-icon>delete</mat-icon>{{ t('dashboard.delete') }}
+          </button>
         </section>
       }
     </ng-container>
@@ -447,14 +503,19 @@ export class DashboardEditor {
   protected readonly shareDescription = signal('');
 
   protected readonly accent = computed(
-    () => this.themes().find((t) => t.code === this.theme())?.accent ?? this.dashboard()?.hobbyColor ?? null,
+    () =>
+      this.themes().find((t) => t.code === this.theme())?.accent ??
+      this.dashboard()?.hobbyColor ??
+      null,
   );
 
   private nextKey = 1;
 
   ngOnInit(): void {
     this.api.invoke(listThemes).then((t) => this.themes.set(t));
-    this.api.invoke(listActiveHobbies).then((hs) => this.hobbies.set(hs.map((h) => ({ slug: h.slug, name: h.name }))));
+    this.api
+      .invoke(listActiveHobbies)
+      .then((hs) => this.hobbies.set(hs.map((h) => ({ slug: h.slug, name: h.name }))));
     this.api
       .invoke(getMyDashboard, { id: this.id() })
       .then((d) => this.load(d))
@@ -471,7 +532,16 @@ export class DashboardEditor {
     this.isDefault.set(d.isDefault);
     this.shareName.set(d.name);
     this.widgets.set(
-      d.widgets.map((w) => ({ key: this.nextKey++, id: w.id, widget: w.widget, name: w.name, w: w.w, h: w.h, config: { ...w.config }, data: null })),
+      d.widgets.map((w) => ({
+        key: this.nextKey++,
+        id: w.id,
+        widget: w.widget,
+        name: w.name,
+        w: w.w,
+        h: w.h,
+        config: { ...w.config },
+        data: null,
+      })),
     );
     this.loadCatalog();
     this.widgets().forEach((w) => this.preview(w.key));
@@ -515,7 +585,10 @@ export class DashboardEditor {
       if (d !== undefined) config[k] = d;
     });
     const key = this.nextKey++;
-    this.widgets.update((ws) => [...ws, { key, widget: o.code, name: o.name, w: o.defaultW, h: o.defaultH, config, data: null }]);
+    this.widgets.update((ws) => [
+      ...ws,
+      { key, widget: o.code, name: o.name, w: o.defaultW, h: o.defaultH, config, data: null },
+    ]);
     this.preview(key);
   }
 
@@ -553,9 +626,13 @@ export class DashboardEditor {
     if (!w) return;
     this.patch(key, { data: null });
     this.api
-      .invoke(previewWidget, { body: { widget: w.widget, hobby: this.hobby() || undefined, config: w.config } })
+      .invoke(previewWidget, {
+        body: { widget: w.widget, hobby: this.hobby() || undefined, config: w.config },
+      })
       .then((data) => this.patch(key, { data }))
-      .catch(() => this.patch(key, { data: { widget: w.widget, state: 'UNAVAILABLE' } as WidgetDataView }));
+      .catch(() =>
+        this.patch(key, { data: { widget: w.widget, state: 'UNAVAILABLE' } as WidgetDataView }),
+      );
   }
 
   protected save(): void {
@@ -573,7 +650,13 @@ export class DashboardEditor {
           isDefault: this.isDefault(),
           theme: this.theme(),
           version: d.version,
-          widgets: this.widgets().map((w) => ({ id: w.id, widget: w.widget, w: w.w, h: w.h, config: w.config })),
+          widgets: this.widgets().map((w) => ({
+            id: w.id,
+            widget: w.widget,
+            w: w.w,
+            h: w.h,
+            config: w.config,
+          })),
         },
       })
       .then((saved) => {
@@ -590,15 +673,28 @@ export class DashboardEditor {
     this.api
       .invoke(shareDashboardAsTemplate, {
         id: d.id,
-        body: { name: this.shareName().trim(), description: this.shareDescription().trim() || undefined },
+        body: {
+          name: this.shareName().trim(),
+          description: this.shareDescription().trim() || undefined,
+        },
       })
-      .then(() => this.snack.open(this.transloco.translate('dashboard.templateSharedPending'), undefined, { duration: 3000 }))
+      .then(() =>
+        this.snack.open(this.transloco.translate('dashboard.templateSharedPending'), undefined, {
+          duration: 3000,
+        }),
+      )
       .catch((e) => this.error(e));
   }
 
   protected async remove_(): Promise<void> {
     const d = this.dashboard();
-    if (!d || !(await this.dialogs.confirm(this.transloco.translate('dashboard.deleteConfirm'), { danger: true }))) return;
+    if (
+      !d ||
+      !(await this.dialogs.confirm(this.transloco.translate('dashboard.deleteConfirm'), {
+        danger: true,
+      }))
+    )
+      return;
     this.api
       .invoke(deleteDashboard, { id: d.id })
       .then(() => this.router.navigate(['/dashboards']))

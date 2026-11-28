@@ -29,7 +29,10 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 | 17 | OCR | ✅ | |
 | 18 | IA | ✅ | |
 | 19 | Tiendas | ✅ | rama `fase-19-tiendas`, ADR-075 a ADR-080 |
-| 20 | Release pública | ⬜ | **v1.0** |
+| 20 | Descubrir y empezar | ✅ | rama `fase-20-descubrir`, ADR-081 |
+| 21 | Catálogo y comunicación | ⬜ siguiente | importaciones guiadas, calidad del catálogo, resumen por email |
+| 22 | Comunidad segura | ⬜ | antispam, moderación preventiva, accesibilidad, más E2E |
+| 23 | Release pública | ⏸️ aparcada | **v1.0**, solo cuando lo decida el propietario del producto |
 
 ---
 
@@ -178,5 +181,29 @@ Que las tiendas pequeñas (de juegos, cartas, LEGO, libros…) estén dentro de 
 - compra por contacto y reserva;
 - incluye importar inventario por CSV, eventos y torneos, tiendas cerca de mí y reseñas de tiendas. Las categorías ya indican si se pueden vender ([ADR-069](08-registro-decisiones.md#adr-069)).
 
-## Fase 20 · Release pública v1.0
-Auditoría de seguridad, pruebas de carga, backups y recuperación, monitorización y alertas, SEO de páginas públicas, lanzamiento.
+## Fase 20 · Descubrir y empezar
+- **Búsqueda global unificada**: un solo buscador que encuentra items, personas, tiendas, comunidades y temas del foro, con resultados agrupados y sugerencias mientras se escribe.
+- **Primera experiencia**: que una cuenta nueva arranque su colección en minutos. Tras elegir hobbies, se ofrecen sus items más populares para marcar de golpe («¿Tienes alguno de estos?») y accesos a escanear e importar.
+- **Controles de calidad en el CI**: formato del código, nombres de DTO únicos en la API y presupuesto del bundle.
+
+## Fase 21 · Catálogo y comunicación
+- Importaciones guiadas por hobby y detección de duplicados en bloque.
+- Pantalla de items incompletos (sin portada o con datos a medias) para moderación.
+- **Resumen por email** diario o semanal (comunidades, tiendas y personas seguidas) en lugar de un correo por aviso.
+
+## Fase 22 · Comunidad segura
+- Antispam y moderación preventiva: límites para cuentas nuevas, enlaces sospechosos y revisión del primer contenido de las cuentas nuevas.
+- Pasada de accesibilidad (teclado y lector de pantalla) en los flujos principales.
+- Más E2E: compra en el mercado, Premium en modo test y moderación.
+
+## Fase 23 · Release pública v1.0 (aparcada)
+**No se empieza hasta que lo decida el propietario del producto.** Contenido:
+- staging;
+- carga inicial del catálogo;
+- SEO de las páginas públicas (renderizado en servidor o prerender, sitemap);
+- auditoría de seguridad;
+- pruebas de carga;
+- copias de seguridad y su restauración;
+- monitorización y alertas;
+- textos legales;
+- lanzamiento.

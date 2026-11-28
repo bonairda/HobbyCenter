@@ -3,7 +3,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { hideNews, linkNewsItem, listNews, unlinkNewsItem } from '../../api/functions';
+import { hideNews } from '../../api/fn/news-controller/hide-news';
+import { linkNewsItem } from '../../api/fn/news-controller/link-news-item';
+import { listNews } from '../../api/fn/news-controller/list-news';
+import { unlinkNewsItem } from '../../api/fn/news-controller/unlink-news-item';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatDialog } from '@angular/material/dialog';
 import { ItemPickDialog } from '../../shared/item-pick-dialog';
@@ -26,7 +29,11 @@ const PAGE = 20;
     <ng-container *transloco="let t">
       <header class="head">
         <h1 class="page-title">{{ t('news.title') }}</h1>
-        <mat-button-toggle-group [value]="lang()" (change)="lang.set($event.value); go(0)" [attr.aria-label]="t('news.language')">
+        <mat-button-toggle-group
+          [value]="lang()"
+          (change)="lang.set($event.value); go(0)"
+          [attr.aria-label]="t('news.language')"
+        >
           <mat-button-toggle value="">{{ t('news.allLanguages') }}</mat-button-toggle>
           <mat-button-toggle value="es">ES</mat-button-toggle>
           <mat-button-toggle value="en">EN</mat-button-toggle>
@@ -37,16 +44,26 @@ const PAGE = 20;
       } @else if (data(); as d) {
         <div class="list">
           @for (n of d.content; track n.id) {
-            <hc-news-card [news]="n" [canHide]="canHide()" (hide)="hide($event)" (link)="link($event)" (unlink)="unlink($event.news, $event.itemId)" />
+            <hc-news-card
+              [news]="n"
+              [canHide]="canHide()"
+              (hide)="hide($event)"
+              (link)="link($event)"
+              (unlink)="unlink($event.news, $event.itemId)"
+            />
           } @empty {
             <p class="muted">{{ t('news.empty') }}</p>
           }
         </div>
         @if (d.totalPages > 1) {
           <div class="pager">
-            <button mat-button [disabled]="d.page === 0" (click)="go(d.page - 1)">{{ t('community.previous') }}</button>
+            <button mat-button [disabled]="d.page === 0" (click)="go(d.page - 1)">
+              {{ t('community.previous') }}
+            </button>
             <span>{{ d.page + 1 }} / {{ d.totalPages }}</span>
-            <button mat-button [disabled]="d.page + 1 >= d.totalPages" (click)="go(d.page + 1)">{{ t('community.next') }}</button>
+            <button mat-button [disabled]="d.page + 1 >= d.totalPages" (click)="go(d.page + 1)">
+              {{ t('community.next') }}
+            </button>
           </div>
         }
       }
@@ -86,7 +103,9 @@ export class News {
   /** Idioma de las noticias ('' = todos). */
   protected readonly lang = signal('');
   private readonly dialog = inject(MatDialog);
-  protected readonly canHide = computed(() => this.auth.isAuthenticated() && this.auth.hasPermission('news.manage'));
+  protected readonly canHide = computed(
+    () => this.auth.isAuthenticated() && this.auth.hasPermission('news.manage'),
+  );
 
   constructor() {
     effect(() => {
@@ -97,7 +116,12 @@ export class News {
 
   protected go(page: number): void {
     this.api
-      .invoke(listNews, { hobby: this.hobby(), page, size: PAGE, language: this.lang() || undefined })
+      .invoke(listNews, {
+        hobby: this.hobby(),
+        page,
+        size: PAGE,
+        language: this.lang() || undefined,
+      })
       .then((d) => {
         this.data.set(d);
         this.notFound.set(false);
@@ -107,7 +131,11 @@ export class News {
   }
 
   protected async link(n: NewsView): Promise<void> {
-    const ref = this.dialog.open<ItemPickDialog, { title: string; hobby?: string }, ItemSuggestionView | null>(ItemPickDialog, {
+    const ref = this.dialog.open<
+      ItemPickDialog,
+      { title: string; hobby?: string },
+      ItemSuggestionView | null
+    >(ItemPickDialog, {
       data: { title: this.i18n.translate('news.link'), hobby: this.hobby() },
     });
     const item = await firstValueFrom(ref.afterClosed());
@@ -115,21 +143,28 @@ export class News {
     this.api
       .invoke(linkNewsItem, { id: n.id, itemId: item.id })
       .then(() => this.go(this.data()?.page ?? 0))
-      .catch((e) => this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 }));
+      .catch((e) =>
+        this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 }),
+      );
   }
 
   protected unlink(n: NewsView, itemId: string): void {
     this.api
       .invoke(unlinkNewsItem, { id: n.id, itemId })
       .then(() => this.go(this.data()?.page ?? 0))
-      .catch((e) => this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 }));
+      .catch((e) =>
+        this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 }),
+      );
   }
 
   protected async hide(n: NewsView): Promise<void> {
-    if (!(await this.dialogs.confirm(this.i18n.translate('news.hideConfirm'), { danger: true }))) return;
+    if (!(await this.dialogs.confirm(this.i18n.translate('news.hideConfirm'), { danger: true })))
+      return;
     this.api
       .invoke(hideNews, { id: n.id })
       .then(() => this.go(this.data()?.page ?? 0))
-      .catch((e) => this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 }));
+      .catch((e) =>
+        this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 }),
+      );
   }
 }

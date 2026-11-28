@@ -4,7 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { exchangeAppLoginCode } from '../../api/functions';
+import { exchangeAppLoginCode } from '../../api/fn/o-auth-controller/exchange-app-login-code';
 import { AuthService } from '../../core/auth/auth.service';
 import { isNativeApp } from '../../core/native/platform';
 

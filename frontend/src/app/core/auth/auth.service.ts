@@ -2,13 +2,11 @@ import { AppearanceService } from '../theme/appearance.service';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Api } from '../../api/api';
-import {
-  login as loginFn,
-  logout as logoutFn,
-  me as meFn,
-  refresh as refreshFn,
-  updateMySettings,
-} from '../../api/functions';
+import { login as loginFn } from '../../api/fn/auth-controller/login';
+import { logout as logoutFn } from '../../api/fn/auth-controller/logout';
+import { me as meFn } from '../../api/fn/me-controller/me';
+import { refresh as refreshFn } from '../../api/fn/auth-controller/refresh';
+import { updateMySettings } from '../../api/fn/me-controller/update-my-settings';
 import { MeView } from '../../api/models/me-view';
 import { TokenResponse } from '../../api/models/token-response';
 import { LanguageService } from '../i18n/language.service';

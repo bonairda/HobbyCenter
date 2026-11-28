@@ -9,15 +9,13 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import {
-  getMyNotificationPreferences,
-  getMyNotificationSettings,
-  getPushConfig,
-  registerMyDevice,
-  removeMyDevice,
-  updateMyNotificationPreferences,
-  updateMyNotificationSettings,
-} from '../../api/functions';
+import { getMyNotificationPreferences } from '../../api/fn/notification-controller/get-my-notification-preferences';
+import { getMyNotificationSettings } from '../../api/fn/notification-controller/get-my-notification-settings';
+import { getPushConfig } from '../../api/fn/notification-controller/get-push-config';
+import { registerMyDevice } from '../../api/fn/notification-controller/register-my-device';
+import { removeMyDevice } from '../../api/fn/notification-controller/remove-my-device';
+import { updateMyNotificationPreferences } from '../../api/fn/notification-controller/update-my-notification-preferences';
+import { updateMyNotificationSettings } from '../../api/fn/notification-controller/update-my-notification-settings';
 import { NotificationPreferenceView } from '../../api/models/notification-preference-view';
 import { problemKey } from '../../core/errors/problem';
 
@@ -42,7 +40,11 @@ type Channel = 'inApp' | 'email' | 'push';
       <p class="lead">{{ t('settings.notifications.lead') }}</p>
 
       <table class="prefs">
-        <caption class="sr-only">{{ t('settings.notifications.tableCaption') }}</caption>
+        <caption class="sr-only">
+          {{
+            t('settings.notifications.tableCaption')
+          }}
+        </caption>
         <thead>
           <tr>
             <th scope="col"></th>
@@ -60,7 +62,11 @@ type Channel = 'inApp' | 'email' | 'push';
                   <mat-checkbox
                     [checked]="!!p[c]"
                     (change)="toggle(p.type, c, $event.checked)"
-                    [aria-label]="t('settings.notifications.type.' + p.type) + ' · ' + t('settings.notifications.channel.' + c)"
+                    [aria-label]="
+                      t('settings.notifications.type.' + p.type) +
+                      ' · ' +
+                      t('settings.notifications.channel.' + c)
+                    "
                   />
                 </td>
               }
@@ -69,7 +75,9 @@ type Channel = 'inApp' | 'email' | 'push';
         </tbody>
       </table>
       <div class="actions">
-        <button mat-flat-button (click)="save()" [disabled]="!dirty() || saving()">{{ t('common.save') }}</button>
+        <button mat-flat-button (click)="save()" [disabled]="!dirty() || saving()">
+          {{ t('common.save') }}
+        </button>
       </div>
 
       <h2>{{ t('settings.notifications.digestTitle') }}</h2>
@@ -85,14 +93,22 @@ type Channel = 'inApp' | 'email' | 'push';
 
       <h2>{{ t('settings.notifications.pushTitle') }}</h2>
       @if (!pushAvailable()) {
-        <p class="lead"><mat-icon inline>info</mat-icon> {{ t('settings.notifications.pushUnavailable') }}</p>
+        <p class="lead">
+          <mat-icon inline>info</mat-icon> {{ t('settings.notifications.pushUnavailable') }}
+        </p>
       } @else if (subscribed()) {
         <p class="lead">{{ t('settings.notifications.pushOn') }}</p>
-        <div><button mat-stroked-button (click)="unsubscribe()">{{ t('settings.notifications.pushDisable') }}</button></div>
+        <div>
+          <button mat-stroked-button (click)="unsubscribe()">
+            {{ t('settings.notifications.pushDisable') }}
+          </button>
+        </div>
       } @else {
         <p class="lead">{{ t('settings.notifications.pushOff') }}</p>
         <div>
-          <button mat-flat-button (click)="subscribe()"><mat-icon>notifications_active</mat-icon>{{ t('settings.notifications.pushEnable') }}</button>
+          <button mat-flat-button (click)="subscribe()">
+            <mat-icon>notifications_active</mat-icon>{{ t('settings.notifications.pushEnable') }}
+          </button>
         </div>
       }
     </div>
@@ -167,7 +183,9 @@ export class NotificationSettings implements OnInit {
   }
 
   protected toggle(type: string, channel: Channel, value: boolean): void {
-    this.prefs.update((list) => list.map((p) => (p.type === type ? { ...p, [channel]: value } : p)));
+    this.prefs.update((list) =>
+      list.map((p) => (p.type === type ? { ...p, [channel]: value } : p)),
+    );
     this.dirty.set(true);
   }
 
@@ -206,14 +224,18 @@ export class NotificationSettings implements OnInit {
       this.subscribed.set(true);
       this.saved();
     } catch (e) {
-      this.snack.open(this.i18n.translate('settings.notifications.pushDenied'), undefined, { duration: 5000 });
+      this.snack.open(this.i18n.translate('settings.notifications.pushDenied'), undefined, {
+        duration: 5000,
+      });
     }
   }
 
   protected async unsubscribe(): Promise<void> {
     const sub = await firstValueFrom(this.swPush.subscription);
     if (sub) {
-      await this.api.invoke(removeMyDevice, { body: { endpoint: sub.endpoint } }).catch(() => undefined);
+      await this.api
+        .invoke(removeMyDevice, { body: { endpoint: sub.endpoint } })
+        .catch(() => undefined);
     }
     await this.swPush.unsubscribe().catch(() => undefined);
     this.subscribed.set(false);

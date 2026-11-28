@@ -10,7 +10,10 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { getShop, listShopMembers, removeShopMember, setShopMember } from '../../api/functions';
+import { getShop } from '../../api/fn/shops-controller/get-shop';
+import { listShopMembers } from '../../api/fn/shops-controller/list-shop-members';
+import { removeShopMember } from '../../api/fn/shops-controller/remove-shop-member';
+import { setShopMember } from '../../api/fn/shops-controller/set-shop-member';
 import { ShopMemberView } from '../../api/models/shop-member-view';
 import { ShopView } from '../../api/models/shop-view';
 import { AuthService } from '../../core/auth/auth.service';
@@ -21,7 +24,7 @@ import { Dialogs } from '../../shared/dialogs';
 import { EmptyState } from '../../shared/states';
 import { ShopCatalog } from './shop-extras';
 import { ShopCommunity, Stars } from './shop-more';
-import { getShopPlan } from '../../api/functions';
+import { getShopPlan } from '../../api/fn/products-controller/get-shop-plan';
 import { ShopPlanView } from '../../api/models/shop-plan-view';
 
 /** Cabecera común: logo, nombre, insignia y ciudad. */

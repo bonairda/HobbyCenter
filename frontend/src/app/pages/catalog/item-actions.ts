@@ -12,15 +12,13 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import {
-  addListItem,
-  createList,
-  getMyItem,
-  listMyLists,
-  listTrackingStates,
-  removeListItem,
-  saveMyItem,
-} from '../../api/functions';
+import { addListItem } from '../../api/fn/lists-controller/add-list-item';
+import { createList } from '../../api/fn/lists-controller/create-list';
+import { getMyItem } from '../../api/fn/collection-controller/get-my-item';
+import { listMyLists } from '../../api/fn/lists-controller/list-my-lists';
+import { listTrackingStates } from '../../api/fn/collection-controller/list-tracking-states';
+import { removeListItem } from '../../api/fn/lists-controller/remove-list-item';
+import { saveMyItem } from '../../api/fn/collection-controller/save-my-item';
 import { ListSummaryView } from '../../api/models/list-summary-view';
 import { TrackingStateView } from '../../api/models/tracking-state-view';
 import { UserItemRequest } from '../../api/models/user-item-request';

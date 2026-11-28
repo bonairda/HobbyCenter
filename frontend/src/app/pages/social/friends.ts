@@ -9,23 +9,21 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import {
-  acceptFriendRequest,
-  cancelFriendRequest,
-  followUser,
-  listPeopleSuggestions,
-  searchPeople,
-  sendFriendRequest,
-  declineFriendRequest,
-  listFollowers,
-  listFollowing,
-  listFriendRequests,
-  listMyBlocks,
-  listMyFriends,
-  removeFriend,
-  unblockUser,
-  unfollowUser,
-} from '../../api/functions';
+import { acceptFriendRequest } from '../../api/fn/social-controller/accept-friend-request';
+import { cancelFriendRequest } from '../../api/fn/social-controller/cancel-friend-request';
+import { followUser } from '../../api/fn/social-controller/follow-user';
+import { listPeopleSuggestions } from '../../api/fn/social-controller/list-people-suggestions';
+import { searchPeople } from '../../api/fn/social-controller/search-people';
+import { sendFriendRequest } from '../../api/fn/social-controller/send-friend-request';
+import { declineFriendRequest } from '../../api/fn/social-controller/decline-friend-request';
+import { listFollowers } from '../../api/fn/social-controller/list-followers';
+import { listFollowing } from '../../api/fn/social-controller/list-following';
+import { listFriendRequests } from '../../api/fn/social-controller/list-friend-requests';
+import { listMyBlocks } from '../../api/fn/social-controller/list-my-blocks';
+import { listMyFriends } from '../../api/fn/social-controller/list-my-friends';
+import { removeFriend } from '../../api/fn/social-controller/remove-friend';
+import { unblockUser } from '../../api/fn/social-controller/unblock-user';
+import { unfollowUser } from '../../api/fn/social-controller/unfollow-user';
 import { FriendRequestsView } from '../../api/models/friend-requests-view';
 import { FriendView } from '../../api/models/friend-view';
 import { UserSummaryView } from '../../api/models/user-summary-view';

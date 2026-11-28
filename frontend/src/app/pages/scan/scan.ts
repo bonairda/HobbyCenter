@@ -22,15 +22,13 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import {
-  addItemCode,
-  findItemsByCode,
-  findItemsByText,
-  getActiveHobby,
-  getMyItem,
-  saveMyItem,
-  searchItems,
-} from '../../api/functions';
+import { addItemCode } from '../../api/fn/item-scan-controller/add-item-code';
+import { findItemsByCode } from '../../api/fn/item-scan-controller/find-items-by-code';
+import { findItemsByText } from '../../api/fn/item-scan-controller/find-items-by-text';
+import { getActiveHobby } from '../../api/fn/public-config-controller/get-active-hobby';
+import { getMyItem } from '../../api/fn/collection-controller/get-my-item';
+import { saveMyItem } from '../../api/fn/collection-controller/save-my-item';
+import { searchItems } from '../../api/fn/items-controller/search-items';
 import { HobbyDetailView } from '../../api/models/hobby-detail-view';
 import { ItemCardView } from '../../api/models/item-card-view';
 import { UserItemRequest } from '../../api/models/user-item-request';

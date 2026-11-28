@@ -6,7 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../api/api';
-import { summarizeNews } from '../api/functions';
+import { summarizeNews } from '../api/fn/news-controller/summarize-news';
 import { NewsView } from '../api/models/news-view';
 import { AiStatus } from '../core/ai/ai-status';
 import { problemKey } from '../core/errors/problem';

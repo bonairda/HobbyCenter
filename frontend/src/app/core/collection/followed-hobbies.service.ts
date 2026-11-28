@@ -1,6 +1,8 @@
 import { effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { Api } from '../../api/api';
-import { followHobby, listFollowedHobbies, unfollowHobby } from '../../api/functions';
+import { followHobby } from '../../api/fn/collection-controller/follow-hobby';
+import { listFollowedHobbies } from '../../api/fn/collection-controller/list-followed-hobbies';
+import { unfollowHobby } from '../../api/fn/collection-controller/unfollow-hobby';
 import { AuthService } from '../auth/auth.service';
 
 /**

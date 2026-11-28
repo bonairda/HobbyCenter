@@ -13,14 +13,12 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import {
-  deleteIntegration,
-  listIntegrationJobs,
-  listIntegrations,
-  startIntegrationJob,
-  testIntegration,
-  updateIntegration,
-} from '../../api/functions';
+import { deleteIntegration } from '../../api/fn/integrations-controller/delete-integration';
+import { listIntegrationJobs } from '../../api/fn/integrations-controller/list-integration-jobs';
+import { listIntegrations } from '../../api/fn/integrations-controller/list-integrations';
+import { startIntegrationJob } from '../../api/fn/integrations-controller/start-integration-job';
+import { testIntegration } from '../../api/fn/integrations-controller/test-integration';
+import { updateIntegration } from '../../api/fn/integrations-controller/update-integration';
 import { IntegrationView } from '../../api/models/integration-view';
 import { JobView } from '../../api/models/job-view';
 import { problemKey } from '../../core/errors/problem';
@@ -74,18 +72,27 @@ interface EditIntegration {
               {{ it.view.hobby }} · {{ it.view.targetType }} ·
               {{ t('admin.integrations.references', { count: it.view.references }) }}
               @if (it.view.lastSyncAt) {
-                · {{ t('admin.integrations.lastSync') }} {{ it.view.lastSyncAt | date: 'short' : undefined : language.current() }}
+                · {{ t('admin.integrations.lastSync') }}
+                {{ it.view.lastSyncAt | date: 'short' : undefined : language.current() }}
               }
             </mat-card-subtitle>
           </mat-card-header>
           <mat-card-content>
             <div class="status">
               <span class="tag" [class.ok]="it.view.active">
-                {{ t(it.view.active ? 'admin.integrations.active' : 'admin.integrations.inactive') }}
+                {{
+                  t(it.view.active ? 'admin.integrations.active' : 'admin.integrations.inactive')
+                }}
               </span>
               @if (it.view.credentialKeys.length) {
                 <span class="tag" [class.ok]="it.view.hasCredentials">
-                  {{ t(it.view.hasCredentials ? 'admin.integrations.credentialsSaved' : 'admin.integrations.noCredentials') }}
+                  {{
+                    t(
+                      it.view.hasCredentials
+                        ? 'admin.integrations.credentialsSaved'
+                        : 'admin.integrations.noCredentials'
+                    )
+                  }}
                 </span>
               } @else {
                 <span class="tag ok">{{ t('admin.integrations.noCredentialsNeeded') }}</span>
@@ -100,8 +107,13 @@ interface EditIntegration {
               @for (key of it.view.credentialKeys; track key) {
                 <mat-form-field>
                   <mat-label>{{ key }}</mat-label>
-                  <input matInput type="password" autocomplete="off" [(ngModel)]="it.credentials[key]"
-                    [placeholder]="it.view.hasCredentials ? '••••••••' : ''" />
+                  <input
+                    matInput
+                    type="password"
+                    autocomplete="off"
+                    [(ngModel)]="it.credentials[key]"
+                    [placeholder]="it.view.hasCredentials ? '••••••••' : ''"
+                  />
                 </mat-form-field>
               }
             </div>
@@ -111,7 +123,9 @@ interface EditIntegration {
                 <input matInput [(ngModel)]="it.cron" placeholder="0 0 4 * * *" />
                 <mat-hint>{{ t('admin.integrations.cronHint') }}</mat-hint>
               </mat-form-field>
-              <mat-slide-toggle [(ngModel)]="it.active">{{ t('admin.integrations.activeToggle') }}</mat-slide-toggle>
+              <mat-slide-toggle [(ngModel)]="it.active">{{
+                t('admin.integrations.activeToggle')
+              }}</mat-slide-toggle>
             </div>
             <mat-accordion>
               <mat-expansion-panel>
@@ -120,8 +134,13 @@ interface EditIntegration {
                 </mat-expansion-panel-header>
                 <p class="muted small">{{ t('admin.integrations.mappingHint') }}</p>
                 <mat-form-field class="full">
-                  <textarea matInput rows="14" class="mono" [(ngModel)]="it.mappingText"
-                    [attr.aria-label]="t('admin.integrations.mapping')"></textarea>
+                  <textarea
+                    matInput
+                    rows="14"
+                    class="mono"
+                    [(ngModel)]="it.mappingText"
+                    [attr.aria-label]="t('admin.integrations.mapping')"
+                  ></textarea>
                 </mat-form-field>
               </mat-expansion-panel>
             </mat-accordion>
@@ -131,7 +150,9 @@ interface EditIntegration {
                 <mat-icon>wifi_tethering</mat-icon>{{ t('admin.integrations.test') }}
               </button>
               @if (it.view.custom) {
-                <button mat-button class="danger" (click)="remove(it)"><mat-icon>delete</mat-icon>{{ t('common.delete') }}</button>
+                <button mat-button class="danger" (click)="remove(it)">
+                  <mat-icon>delete</mat-icon>{{ t('common.delete') }}
+                </button>
               }
             </div>
 
@@ -144,18 +165,29 @@ interface EditIntegration {
               <button mat-stroked-button (click)="start(it, 'FULL')" [disabled]="!it.view.active">
                 <mat-icon>download</mat-icon>{{ t('admin.integrations.runFull') }}
               </button>
-              <button mat-stroked-button (click)="start(it, 'INCREMENTAL')" [disabled]="!it.view.active">
+              <button
+                mat-stroked-button
+                (click)="start(it, 'INCREMENTAL')"
+                [disabled]="!it.view.active"
+              >
                 <mat-icon>sync</mat-icon>{{ t('admin.integrations.runIncremental') }}
               </button>
             </div>
             <div class="table" role="table" [attr.aria-label]="t('admin.integrations.jobs')">
               @for (j of it.jobs; track j.id) {
                 <div class="job" role="row">
-                  <span role="cell" class="tag" [class.ok]="j.status === 'SUCCEEDED'" [class.bad]="j.status === 'FAILED'">
+                  <span
+                    role="cell"
+                    class="tag"
+                    [class.ok]="j.status === 'SUCCEEDED'"
+                    [class.bad]="j.status === 'FAILED'"
+                  >
                     {{ t('admin.integrations.status.' + j.status) }}
                   </span>
                   <span role="cell">{{ t('admin.integrations.type.' + j.type) }}</span>
-                  <span role="cell" class="muted">{{ j.createdAt | date: 'short' : undefined : language.current() }}</span>
+                  <span role="cell" class="muted">{{
+                    j.createdAt | date: 'short' : undefined : language.current()
+                  }}</span>
                   <span role="cell" class="stats">{{ summary(j) }}</span>
                   @if (j.error) {
                     <span role="cell" class="error">{{ j.error }}</span>
@@ -266,7 +298,13 @@ export class AdminIntegrations implements OnInit {
   }
 
   protected async remove(it: EditIntegration): Promise<void> {
-    if (!(await this.dialogs.confirm(this.i18n.translate('admin.rest.deleteConfirm', { name: it.view.name }), { danger: true }))) return;
+    if (
+      !(await this.dialogs.confirm(
+        this.i18n.translate('admin.rest.deleteConfirm', { name: it.view.name }),
+        { danger: true },
+      ))
+    )
+      return;
     try {
       await this.api.invoke(deleteIntegration, { code: it.view.code });
       this.load();
@@ -301,7 +339,9 @@ export class AdminIntegrations implements OnInit {
   private loadJobs(code: string): void {
     this.api.invoke(listIntegrationJobs, { code, limit: 10 }).then((jobs) => {
       this.replace(code, (x) => ({ ...x, jobs }));
-      const running = this.integrations().some((x) => x.jobs.some((j) => j.status === 'QUEUED' || j.status === 'RUNNING'));
+      const running = this.integrations().some((x) =>
+        x.jobs.some((j) => j.status === 'QUEUED' || j.status === 'RUNNING'),
+      );
       clearInterval(this.poll);
       if (running) {
         this.poll = setInterval(() => {
@@ -313,9 +353,9 @@ export class AdminIntegrations implements OnInit {
   }
 
   private refreshViews(): void {
-    this.api.invoke(listIntegrations).then((list) =>
-      list.forEach((v) => this.replace(v.code, (x) => ({ ...x, view: v }))),
-    );
+    this.api
+      .invoke(listIntegrations)
+      .then((list) => list.forEach((v) => this.replace(v.code, (x) => ({ ...x, view: v }))));
   }
 
   protected save(it: EditIntegration): void {
@@ -323,10 +363,14 @@ export class AdminIntegrations implements OnInit {
     try {
       mapping = JSON.parse(it.mappingText);
     } catch {
-      this.snack.open(this.i18n.translate('admin.integrations.invalidJson'), undefined, { duration: 4000 });
+      this.snack.open(this.i18n.translate('admin.integrations.invalidJson'), undefined, {
+        duration: 4000,
+      });
       return;
     }
-    const credentials = Object.fromEntries(Object.entries(it.credentials).filter(([, v]) => v && v.trim()));
+    const credentials = Object.fromEntries(
+      Object.entries(it.credentials).filter(([, v]) => v && v.trim()),
+    );
     this.api
       .invoke(updateIntegration, {
         code: it.view.code,
@@ -348,7 +392,11 @@ export class AdminIntegrations implements OnInit {
   protected test(it: EditIntegration): void {
     this.api
       .invoke(testIntegration, { code: it.view.code })
-      .then(() => this.snack.open(this.i18n.translate('admin.integrations.testOk'), undefined, { duration: 3000 }))
+      .then(() =>
+        this.snack.open(this.i18n.translate('admin.integrations.testOk'), undefined, {
+          duration: 3000,
+        }),
+      )
       .catch((e) => this.error(e));
   }
 

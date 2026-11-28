@@ -9,11 +9,9 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../api/api';
-import {
-  importExternalItem,
-  listIntegrationProviders,
-  searchExternalCatalog,
-} from '../api/functions';
+import { importExternalItem } from '../api/fn/integrations-controller/import-external-item';
+import { listIntegrationProviders } from '../api/fn/integrations-controller/list-integration-providers';
+import { searchExternalCatalog } from '../api/fn/integrations-controller/search-external-catalog';
 import { ExternalHitView } from '../api/models/external-hit-view';
 import { ProviderView } from '../api/models/provider-view';
 import { problemKey } from '../core/errors/problem';

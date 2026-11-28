@@ -13,14 +13,12 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../../api/api';
-import {
-  autocompleteItems,
-  listPendingItems,
-  listSimilarItems,
-  mergeItem,
-  publishItem,
-  rejectItem,
-} from '../../../api/functions';
+import { autocompleteItems } from '../../../api/fn/items-controller/autocomplete-items';
+import { listPendingItems } from '../../../api/fn/admin-items-controller/list-pending-items';
+import { listSimilarItems } from '../../../api/fn/item-scan-controller/list-similar-items';
+import { mergeItem } from '../../../api/fn/admin-items-controller/merge-item';
+import { publishItem } from '../../../api/fn/admin-items-controller/publish-item';
+import { rejectItem } from '../../../api/fn/admin-items-controller/reject-item';
 import { ItemCardView } from '../../../api/models/item-card-view';
 import { ItemSuggestionView } from '../../../api/models/item-suggestion-view';
 import { LanguageService } from '../../../core/i18n/language.service';

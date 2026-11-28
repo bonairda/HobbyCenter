@@ -12,15 +12,13 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../../api/api';
-import {
-  createDraftSchema,
-  discardDraftSchema,
-  getContentType,
-  listSchemas,
-  publishSchema,
-  updateDraftSchema,
-  validateSchemaValues,
-} from '../../../api/functions';
+import { createDraftSchema } from '../../../api/fn/admin-config-controller/create-draft-schema';
+import { discardDraftSchema } from '../../../api/fn/admin-config-controller/discard-draft-schema';
+import { getContentType } from '../../../api/fn/admin-config-controller/get-content-type';
+import { listSchemas } from '../../../api/fn/admin-config-controller/list-schemas';
+import { publishSchema } from '../../../api/fn/admin-config-controller/publish-schema';
+import { updateDraftSchema } from '../../../api/fn/admin-config-controller/update-draft-schema';
+import { validateSchemaValues } from '../../../api/fn/admin-config-controller/validate-schema-values';
 import { AdminContentTypeView } from '../../../api/models/admin-content-type-view';
 import { AttributeDef } from '../../../api/models/attribute-def';
 import { SchemaView } from '../../../api/models/schema-view';
@@ -28,7 +26,12 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { NavigationService } from '../../../core/navigation/navigation.service';
 import { problemCode } from '../../../core/errors/problem';
-import { AttributeForm, AttributeType, AttributeValues, FormAttribute } from '../../../shared/attribute-form';
+import {
+  AttributeForm,
+  AttributeType,
+  AttributeValues,
+  FormAttribute,
+} from '../../../shared/attribute-form';
 import { I18nInput, I18nText, i18nText } from '../../../shared/i18n-input';
 import { Dialogs } from '../../../shared/dialogs';
 
@@ -113,7 +116,9 @@ export class SchemaEditor implements OnInit {
   protected readonly previewErrors = signal<{ [key: string]: string }>({});
   protected readonly previewValid = signal<boolean | null>(null);
 
-  protected readonly editable = computed(() => this.canWrite && this.selected()?.status === 'DRAFT');
+  protected readonly editable = computed(
+    () => this.canWrite && this.selected()?.status === 'DRAFT',
+  );
   protected readonly hasDraft = computed(() => this.schemas().some((s) => s.status === 'DRAFT'));
   protected readonly current = computed(() => {
     const i = this.selectedIndex();
@@ -129,7 +134,10 @@ export class SchemaEditor implements OnInit {
       type: a.type,
       required: a.required,
       groupKey: a.groupKey || null,
-      options: a.options.map((o) => ({ value: o.value, label: i18nText(o.label, lang) || o.value })),
+      options: a.options.map((o) => ({
+        value: o.value,
+        label: i18nText(o.label, lang) || o.value,
+      })),
     }));
   });
 
@@ -258,7 +266,12 @@ export class SchemaEditor implements OnInit {
   async publish(): Promise<void> {
     if (this.dirty() && !(await this.save())) return;
     const schema = this.selected()!;
-    if (!(await this.dialogs.confirm(this.i18n.translate('admin.schema.confirmPublish', { version: schema.version })))) return;
+    if (
+      !(await this.dialogs.confirm(
+        this.i18n.translate('admin.schema.confirmPublish', { version: schema.version }),
+      ))
+    )
+      return;
     await this.run(async () => {
       const published = await this.api.invoke(publishSchema, { id: schema.id });
       await this.loadSchemas(published.id);
@@ -268,7 +281,12 @@ export class SchemaEditor implements OnInit {
   }
 
   async discard(): Promise<void> {
-    if (!(await this.dialogs.confirm(this.i18n.translate('admin.schema.confirmDiscard'), { danger: true }))) return;
+    if (
+      !(await this.dialogs.confirm(this.i18n.translate('admin.schema.confirmDiscard'), {
+        danger: true,
+      }))
+    )
+      return;
     await this.run(async () => {
       await this.api.invoke(discardDraftSchema, { id: this.selected()!.id });
       await this.loadSchemas();
@@ -312,13 +330,17 @@ function toEditable(def: AttributeDef): EditableAttribute {
     searchable: !!def.searchable,
     filterable: !!def.filterable,
     groupKey: def.groupKey ?? '',
-    options: (def.options ?? []).map((o) => ({ value: o.value ?? '', label: { ...(o.label ?? {}) } })),
+    options: (def.options ?? []).map((o) => ({
+      value: o.value ?? '',
+      label: { ...(o.label ?? {}) },
+    })),
     rules: { ...(def.rules ?? {}) },
   };
 }
 
 function toDef(a: EditableAttribute): AttributeDef {
-  const clean = (n: number | null | undefined) => (n === null || n === undefined || `${n}` === '' ? undefined : n);
+  const clean = (n: number | null | undefined) =>
+    n === null || n === undefined || `${n}` === '' ? undefined : n;
   return {
     key: a.key.trim(),
     label: a.label,

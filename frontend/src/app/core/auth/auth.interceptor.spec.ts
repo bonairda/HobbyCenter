@@ -41,7 +41,9 @@ describe('authInterceptor', () => {
     http.get('/api/v1/me').subscribe();
     expect(backend.expectOne('/api/v1/me').request.headers.get('Authorization')).toBe('Bearer old');
     http.post('/api/v1/auth/login', {}).subscribe();
-    expect(backend.expectOne('/api/v1/auth/login').request.headers.has('Authorization')).toBe(false);
+    expect(backend.expectOne('/api/v1/auth/login').request.headers.has('Authorization')).toBe(
+      false,
+    );
   });
 
   it('refreshes once on 401 and retries with the new token', async () => {

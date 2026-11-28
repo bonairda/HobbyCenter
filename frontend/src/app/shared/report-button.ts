@@ -13,7 +13,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../api/api';
-import { createReport } from '../api/functions';
+import { createReport } from '../api/fn/reports-controller/create-report';
 import { ReportRequest } from '../api/models/report-request';
 import { AuthService } from '../core/auth/auth.service';
 import { problemKey } from '../core/errors/problem';

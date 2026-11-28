@@ -8,13 +8,11 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import {
-  getDashboard,
-  getDefaultDashboard,
-  listFollowedHobbies,
-  listMyDashboards,
-  updateMyPreferences,
-} from '../../api/functions';
+import { getDashboard } from '../../api/fn/dashboards-controller/get-dashboard';
+import { getDefaultDashboard } from '../../api/fn/dashboards-controller/get-default-dashboard';
+import { listFollowedHobbies } from '../../api/fn/collection-controller/list-followed-hobbies';
+import { listMyDashboards } from '../../api/fn/dashboards-controller/list-my-dashboards';
+import { updateMyPreferences } from '../../api/fn/me-controller/update-my-preferences';
 import { DashboardSummaryView } from '../../api/models/dashboard-summary-view';
 import { DashboardView as DashboardModel } from '../../api/models/dashboard-view';
 import { FollowedHobbyView } from '../../api/models/followed-hobby-view';

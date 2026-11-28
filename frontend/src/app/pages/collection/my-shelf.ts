@@ -10,13 +10,11 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import {
-  exportMyItems,
-  getActiveHobby,
-  getMyItemStats,
-  listMyItems,
-  listTrackingStates,
-} from '../../api/functions';
+import { exportMyItems } from '../../api/fn/collection-controller/export-my-items';
+import { getActiveHobby } from '../../api/fn/public-config-controller/get-active-hobby';
+import { getMyItemStats } from '../../api/fn/collection-controller/get-my-item-stats';
+import { listMyItems } from '../../api/fn/collection-controller/list-my-items';
+import { listTrackingStates } from '../../api/fn/collection-controller/list-tracking-states';
 import { CollectionStatsView } from '../../api/models/collection-stats-view';
 import { HobbyDetailView } from '../../api/models/hobby-detail-view';
 import { TrackingStateView } from '../../api/models/tracking-state-view';

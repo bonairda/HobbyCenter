@@ -416,6 +416,11 @@ public class SocialService {
 	 */
 	@Transactional(readOnly = true)
 	public List<Person> searchPeople(UUID viewer, String query, int limit) {
+		// Sin sesión (búsqueda global): solo perfiles públicos
+		List<String> visible = viewer == null ? List.of("PUBLIC") : List.of("PUBLIC", "FRIENDS");
+		if (viewer == null) {
+			viewer = new UUID(0, 0);
+		}
 		String q = query.strip().replaceFirst("^@", "").toLowerCase(java.util.Locale.ROOT);
 		if (q.length() < 2) {
 			return List.of();
@@ -423,7 +428,7 @@ public class SocialService {
 		String like = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
 		List<UUID> ids = jdbc.sql("""
 				SELECT u.id FROM users u JOIN profiles p ON p.user_id = u.id
-				WHERE u.status = 'ACTIVE' AND u.deleted_at IS NULL AND p.visibility <> 'PRIVATE' AND u.id <> :viewer
+				WHERE u.status = 'ACTIVE' AND u.deleted_at IS NULL AND p.visibility IN (:visible) AND u.id <> :viewer
 				  AND (lower(u.username) LIKE :prefix OR lower(coalesce(p.display_name, '')) LIKE :contains)
 				  AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_id = :viewer AND b.blocked_id = u.id)
 				                                            OR (b.blocker_id = u.id AND b.blocked_id = :viewer))
@@ -431,6 +436,7 @@ public class SocialService {
 				LIMIT :limit
 				""")
 			.param("viewer", viewer)
+			.param("visible", visible)
 			.param("prefix", like + "%")
 			.param("contains", "%" + like + "%")
 			.param("exact", q)

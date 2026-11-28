@@ -13,6 +13,28 @@ Plantilla:
 
 ---
 
+## Fase 20 · Descubrir y empezar — 2026-11-29
+
+Rama `fase-20-descubrir`, creada sobre `fase-19-tiendas` mientras el PR #22 espera a fusionarse: sus migraciones van numeradas detrás.
+**Cambios decididos:**
+- La release pública se aparca: pasa a ser la Fase 23 y solo se hará cuando lo diga el propietario del producto.
+- Delante van tres fases de mejoras (20, 21 y 22), con lo propuesto tras la Fase 19.
+
+**Hecho ([ADR-081](08-registro-decisiones.md#adr-081)):**
+- búsqueda global `GET /search` con el contrato `SearchProvider` (items, personas, tiendas, comunidades y temas, respetando lo que cada uno puede ver);
+- sugerencias agrupadas en la barra superior y `/search` con pestañas por tipo;
+- onboarding: último paso «Tu colección» con los populares de cada hobby (`GET /items/popular`) para marcar «Lo tengo» / «Lo quiero»;
+- CI: Prettier (`format:check`, aplicado a todo el código), `check:imports` y presupuesto del bundle ajustado;
+- el bundle inicial baja de 987 kB a 891 kB al importar las funciones del cliente API desde su fichero en vez del barrel;
+- V52 y versión 0.20.0;
+- tests: `GlobalSearchTests` (agrupación, visibilidad de comunidades privadas y perfiles privados; populares sin los propios), `ApiSchemaNamesTests`, E2E «búsqueda global» y «onboarding: marcar items populares».
+
+**Desviaciones respecto al plan:**
+- arreglado un error previo: leer los hobbies dentro de transacciones de otros módulos provocaba `UPDATE hobbies` con fallo de bloqueo optimista (hint de solo lectura);
+- la gráfica de auditoría pasa a su propio componente para respetar el presupuesto de estilos.
+
+**Deuda / pendiente para siguientes fases:** ninguna.
+
 ## Fase 19 · Tiendas — 2026-11-28
 
 **Hecho hasta ahora:** rama `fase-19-tiendas` creada desde `main` tras fusionar el PR #21 (0.18.1). Decisiones de alcance tomadas con el propietario del producto: [ADR-075](08-registro-decisiones.md#adr-075).

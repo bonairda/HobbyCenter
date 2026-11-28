@@ -6,14 +6,22 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { deleteAccount, exportMyData } from '../../api/functions';
+import { deleteAccount } from '../../api/fn/me-controller/delete-account';
+import { exportMyData } from '../../api/fn/me-controller/export-my-data';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemCode } from '../../core/errors/problem';
 
 /** Derechos RGPD: exportar datos y borrar la cuenta. */
 @Component({
   selector: 'hc-data-settings',
-  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, TranslocoDirective],
+  imports: [
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    TranslocoDirective,
+  ],
   template: `
     <ng-container *transloco="let t">
       <section>
@@ -39,14 +47,26 @@ import { problemCode } from '../../core/errors/problem';
             @if (hasPassword) {
               <mat-form-field>
                 <mat-label>{{ t('settings.data.confirmPassword') }}</mat-label>
-                <input matInput type="password" formControlName="password" autocomplete="current-password" />
+                <input
+                  matInput
+                  type="password"
+                  formControlName="password"
+                  autocomplete="current-password"
+                />
               </mat-form-field>
             }
             <div class="row">
-              <button mat-flat-button class="warn" type="submit" [disabled]="form.invalid || deleting()">
+              <button
+                mat-flat-button
+                class="warn"
+                type="submit"
+                [disabled]="form.invalid || deleting()"
+              >
                 {{ t('settings.data.deleteConfirm') }}
               </button>
-              <button mat-button type="button" (click)="confirming.set(false)">{{ t('common.cancel') }}</button>
+              <button mat-button type="button" (click)="confirming.set(false)">
+                {{ t('common.cancel') }}
+              </button>
             </div>
           </form>
         }

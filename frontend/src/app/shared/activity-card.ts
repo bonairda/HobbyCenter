@@ -12,14 +12,12 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../api/api';
-import {
-  commentActivity,
-  deleteActivity,
-  deleteActivityComment,
-  listActivityComments,
-  reactToActivity,
-  removeActivityReaction,
-} from '../api/functions';
+import { commentActivity } from '../api/fn/activity-controller/comment-activity';
+import { deleteActivity } from '../api/fn/activity-controller/delete-activity';
+import { deleteActivityComment } from '../api/fn/activity-controller/delete-activity-comment';
+import { listActivityComments } from '../api/fn/activity-controller/list-activity-comments';
+import { reactToActivity } from '../api/fn/activity-controller/react-to-activity';
+import { removeActivityReaction } from '../api/fn/activity-controller/remove-activity-reaction';
 import { ActivityView } from '../api/models/activity-view';
 import { CommentView } from '../api/models/comment-view';
 import { AuthService } from '../core/auth/auth.service';

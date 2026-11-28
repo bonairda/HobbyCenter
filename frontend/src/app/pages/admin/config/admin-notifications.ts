@@ -6,15 +6,13 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../../api/api';
-import {
-  getNotificationStats,
-  listAccountEmails,
-  listNotificationChannels,
-  listNotificationTemplates,
-  updateAccountEmail,
-  updateNotificationChannel,
-  updateNotificationTemplate,
-} from '../../../api/functions';
+import { getNotificationStats } from '../../../api/fn/notification-admin-controller/get-notification-stats';
+import { listAccountEmails } from '../../../api/fn/account-emails-controller/list-account-emails';
+import { listNotificationChannels } from '../../../api/fn/notification-admin-controller/list-notification-channels';
+import { listNotificationTemplates } from '../../../api/fn/notification-admin-controller/list-notification-templates';
+import { updateAccountEmail } from '../../../api/fn/account-emails-controller/update-account-email';
+import { updateNotificationChannel } from '../../../api/fn/notification-admin-controller/update-notification-channel';
+import { updateNotificationTemplate } from '../../../api/fn/notification-admin-controller/update-notification-template';
 import { AccountEmailView } from '../../../api/models/account-email-view';
 import { NotificationChannelView } from '../../../api/models/notification-channel-view';
 import { DeliveryStatsView } from '../../../api/models/delivery-stats-view';
@@ -30,7 +28,14 @@ import { I18nInput } from '../../../shared/i18n-input';
  */
 @Component({
   selector: 'hc-admin-notifications',
-  imports: [MatButtonModule, MatIconModule, MatSlideToggleModule, MatTabsModule, TranslocoDirective, I18nInput],
+  imports: [
+    MatButtonModule,
+    MatIconModule,
+    MatSlideToggleModule,
+    MatTabsModule,
+    TranslocoDirective,
+    I18nInput,
+  ],
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('admin.notifications.title') }}</h1>
@@ -48,7 +53,10 @@ import { I18nInput } from '../../../shared/i18n-input';
                 {{ t(c.enabled ? 'admin.notifications.on' : 'admin.notifications.off') }}
               </mat-slide-toggle>
               @if (!c.configured) {
-                <span class="warn"><mat-icon inline>warning</mat-icon> {{ t('admin.notifications.notConfigured') }}</span>
+                <span class="warn"
+                  ><mat-icon inline>warning</mat-icon>
+                  {{ t('admin.notifications.notConfigured') }}</span
+                >
               }
               <span class="stats">{{ stats(c.code) }}</span>
             </div>
@@ -59,11 +67,19 @@ import { I18nInput } from '../../../shared/i18n-input';
           <p class="muted">{{ t('admin.notifications.templatesLead') }}</p>
           @for (tp of templates(); track tp.code) {
             <div class="template">
-              <h2>{{ tp.code === 'DIGEST' ? t('admin.notifications.digest') : t('settings.notifications.type.' + tp.code) }}</h2>
+              <h2>
+                {{
+                  tp.code === 'DIGEST'
+                    ? t('admin.notifications.digest')
+                    : t('settings.notifications.type.' + tp.code)
+                }}
+              </h2>
               <hc-i18n-input [label]="t('admin.notifications.subject')" [(value)]="tp.title" />
               <hc-i18n-input [label]="t('admin.notifications.body')" [(value)]="tp.body" />
               @if (canWrite) {
-                <button mat-stroked-button (click)="saveTemplate(tp)">{{ t('common.save') }}</button>
+                <button mat-stroked-button (click)="saveTemplate(tp)">
+                  {{ t('common.save') }}
+                </button>
               }
             </div>
           }
@@ -79,7 +95,9 @@ import { I18nInput } from '../../../shared/i18n-input';
               <hc-i18n-input [label]="t('admin.notifications.button')" [(value)]="e.button" />
               <hc-i18n-input [label]="t('admin.notifications.outro')" [(value)]="e.outro" />
               @if (canWrite) {
-                <button mat-stroked-button (click)="saveAccountEmail(e)">{{ t('common.save') }}</button>
+                <button mat-stroked-button (click)="saveAccountEmail(e)">
+                  {{ t('common.save') }}
+                </button>
               }
             </div>
           }
@@ -141,14 +159,23 @@ export class AdminNotifications implements OnInit {
   ngOnInit(): void {
     this.api.invoke(listNotificationChannels).then((c) => this.channels.set(c));
     this.api.invoke(getNotificationStats).then((s) => this.deliveryStats.set(s));
-    this.api.invoke(listNotificationTemplates).then((t) => this.templates.set(t.map((x) => ({ ...x }))));
-    this.api.invoke(listAccountEmails).then((e) => this.accountEmails.set(e.map((x) => ({ ...x }))));
+    this.api
+      .invoke(listNotificationTemplates)
+      .then((t) => this.templates.set(t.map((x) => ({ ...x }))));
+    this.api
+      .invoke(listAccountEmails)
+      .then((e) => this.accountEmails.set(e.map((x) => ({ ...x }))));
   }
 
   protected saveAccountEmail(e: AccountEmailView): void {
     this.api
-      .invoke(updateAccountEmail, { code: e.code, body: { subject: e.subject, intro: e.intro, button: e.button, outro: e.outro } })
-      .then(() => this.snack.open(this.i18n.translate('common.saved'), undefined, { duration: 2000 }))
+      .invoke(updateAccountEmail, {
+        code: e.code,
+        body: { subject: e.subject, intro: e.intro, button: e.button, outro: e.outro },
+      })
+      .then(() =>
+        this.snack.open(this.i18n.translate('common.saved'), undefined, { duration: 2000 }),
+      )
       .catch((err) => this.error(err));
   }
 
@@ -157,7 +184,9 @@ export class AdminNotifications implements OnInit {
     const rows = this.deliveryStats().filter((s) => s.channel === channel);
     if (channel === 'IN_APP' || rows.length === 0) return '';
     return this.i18n.translate('admin.notifications.stats', {
-      list: rows.map((r) => `${this.i18n.translate('admin.notifications.status.' + r.status)}: ${r.count}`).join(' · '),
+      list: rows
+        .map((r) => `${this.i18n.translate('admin.notifications.status.' + r.status)}: ${r.count}`)
+        .join(' · '),
     });
   }
 
@@ -170,8 +199,13 @@ export class AdminNotifications implements OnInit {
 
   protected saveTemplate(tp: NotificationTemplateView): void {
     this.api
-      .invoke(updateNotificationTemplate, { code: tp.code, body: { title: tp.title, body: tp.body } })
-      .then(() => this.snack.open(this.i18n.translate('common.saved'), undefined, { duration: 2000 }))
+      .invoke(updateNotificationTemplate, {
+        code: tp.code,
+        body: { title: tp.title, body: tp.body },
+      })
+      .then(() =>
+        this.snack.open(this.i18n.translate('common.saved'), undefined, { duration: 2000 }),
+      )
       .catch((e) => this.error(e));
   }
 

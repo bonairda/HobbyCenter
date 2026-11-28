@@ -7,7 +7,8 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { getRelease, listReleases } from '../../api/functions';
+import { getRelease } from '../../api/fn/releases-controller/get-release';
+import { listReleases } from '../../api/fn/releases-controller/list-releases';
 import { ReleaseSummaryView } from '../../api/models/release-summary-view';
 import { ReleaseView } from '../../api/models/release-view';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -73,8 +74,9 @@ const TYPES = [
           @for (g of groups(); track g.type) {
             <section>
               <h3>
-                <mat-icon [class]="g.type">{{ g.icon }}</mat-icon
-                >{{ t('changelog.types.' + g.type) }}
+                <mat-icon [class]="g.type">{{ g.icon }}</mat-icon>{{
+                  t('changelog.types.' + g.type)
+                }}
               </h3>
               <ul>
                 @for (c of g.items; track $index) {

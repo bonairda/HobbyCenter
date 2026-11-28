@@ -1,7 +1,11 @@
 /** Utilidades comunes de las pantallas del mercado (Fase 15). */
 
 /** Importe en céntimos con su moneda, en el idioma de la web. */
-export function money(cents: number | null | undefined, currency: string | null | undefined, lang: string): string {
+export function money(
+  cents: number | null | undefined,
+  currency: string | null | undefined,
+  lang: string,
+): string {
   if (cents === null || cents === undefined) return '';
   return (cents / 100).toLocaleString(lang, { style: 'currency', currency: currency || 'EUR' });
 }

@@ -11,7 +11,13 @@ import { TranslocoDirective } from '@jsverse/transloco';
       <h1 class="page-title">{{ t('settings.title') }}</h1>
       <nav mat-tab-nav-bar [tabPanel]="panel" mat-stretch-tabs="false">
         @for (tab of tabs; track tab) {
-          <a mat-tab-link [routerLink]="tab" routerLinkActive #rla="routerLinkActive" [active]="rla.isActive">
+          <a
+            mat-tab-link
+            [routerLink]="tab"
+            routerLinkActive
+            #rla="routerLinkActive"
+            [active]="rla.isActive"
+          >
             {{ t('settings.tabs.' + tab) }}
           </a>
         }
@@ -29,5 +35,13 @@ import { TranslocoDirective } from '@jsverse/transloco';
   `,
 })
 export class SettingsLayout {
-  protected readonly tabs = ['profile', 'account', 'subscription', 'privacy', 'notifications', 'appearance', 'data'];
+  protected readonly tabs = [
+    'profile',
+    'account',
+    'subscription',
+    'privacy',
+    'notifications',
+    'appearance',
+    'data',
+  ];
 }

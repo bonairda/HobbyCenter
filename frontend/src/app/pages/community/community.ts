@@ -12,18 +12,16 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import {
-  createForum,
-  deleteCommunity,
-  deleteForum,
-  getCommunity,
-  joinCommunity,
-  leaveCommunity,
-  reorderForums,
-  searchCommunityPosts,
-  updateCommunity,
-  uploadFile,
-} from '../../api/functions';
+import { createForum } from '../../api/fn/community-controller/create-forum';
+import { deleteCommunity } from '../../api/fn/community-controller/delete-community';
+import { deleteForum } from '../../api/fn/community-controller/delete-forum';
+import { getCommunity } from '../../api/fn/community-controller/get-community';
+import { joinCommunity } from '../../api/fn/community-controller/join-community';
+import { leaveCommunity } from '../../api/fn/community-controller/leave-community';
+import { reorderForums } from '../../api/fn/community-controller/reorder-forums';
+import { searchCommunityPosts } from '../../api/fn/community-controller/search-community-posts';
+import { updateCommunity } from '../../api/fn/community-controller/update-community';
+import { uploadFile } from '../../api/fn/files-controller/upload-file';
 import { CommunitySearchHitView } from '../../api/models/community-search-hit-view';
 import { CommunityView } from '../../api/models/community-view';
 import { AuthService } from '../../core/auth/auth.service';
@@ -53,7 +51,12 @@ import { Dialogs } from '../../shared/dialogs';
         <h1>{{ t('notFound.title') }}</h1>
       } @else if (c(); as c) {
         @if (bannerPreview(); as url) {
-          <div class="banner" [style.background-image]="'url(' + url + ')'" role="img" [attr.aria-label]="c.name"></div>
+          <div
+            class="banner"
+            [style.background-image]="'url(' + url + ')'"
+            role="img"
+            [attr.aria-label]="c.name"
+          ></div>
         }
         <header class="head">
           <div>
@@ -73,8 +76,8 @@ import { Dialogs } from '../../shared/dialogs';
               @if (c.hobbyName) {
                 · <a [routerLink]="['/h', c.hobby]">{{ c.hobbyName }}</a>
               }
-              · {{ t(c.visibility === 'PRIVATE' ? 'community.private' : 'community.public') }}
-              · {{ t('community.ownedBy', { owner: c.owner.displayName || c.owner.username }) }}
+              · {{ t(c.visibility === 'PRIVATE' ? 'community.private' : 'community.public') }} ·
+              {{ t('community.ownedBy', { owner: c.owner.displayName || c.owner.username }) }}
             </p>
           </div>
           <div class="actions">
@@ -86,7 +89,9 @@ import { Dialogs } from '../../shared/dialogs';
                   }
                 }
                 @case ('PENDING') {
-                  <button mat-stroked-button (click)="leave()">{{ t('community.cancelRequest') }}</button>
+                  <button mat-stroked-button (click)="leave()">
+                    {{ t('community.cancelRequest') }}
+                  </button>
                 }
                 @case ('BANNED') {
                   <span class="banned">{{ t('community.banned') }}</span>
@@ -99,19 +104,31 @@ import { Dialogs } from '../../shared/dialogs';
               }
             }
             @if (c.canRead) {
-              <a mat-button [routerLink]="['/c', c.slug, 'members']"><mat-icon>group</mat-icon>{{ t('community.membersTitle') }}</a>
+              <a mat-button [routerLink]="['/c', c.slug, 'members']"
+                ><mat-icon>group</mat-icon>{{ t('community.membersTitle') }}</a
+              >
             }
             @if (c.isOwner || c.canModerate) {
-              <button mat-icon-button [matMenuTriggerFor]="admin" [attr.aria-label]="t('community.manage')">
+              <button
+                mat-icon-button
+                [matMenuTriggerFor]="admin"
+                [attr.aria-label]="t('community.manage')"
+              >
                 <mat-icon>settings</mat-icon>
               </button>
               <mat-menu #admin="matMenu">
                 @if (c.isOwner) {
-                  <button mat-menu-item (click)="editing.set(true)"><mat-icon>edit</mat-icon>{{ t('community.edit') }}</button>
+                  <button mat-menu-item (click)="editing.set(true)">
+                    <mat-icon>edit</mat-icon>{{ t('community.edit') }}
+                  </button>
                 }
-                <button mat-menu-item (click)="addingForum.set(true)"><mat-icon>add</mat-icon>{{ t('community.addForum') }}</button>
+                <button mat-menu-item (click)="addingForum.set(true)">
+                  <mat-icon>add</mat-icon>{{ t('community.addForum') }}
+                </button>
                 @if (c.isOwner) {
-                  <button mat-menu-item (click)="remove()"><mat-icon>delete</mat-icon>{{ t('community.delete') }}</button>
+                  <button mat-menu-item (click)="remove()">
+                    <mat-icon>delete</mat-icon>{{ t('community.delete') }}
+                  </button>
                 }
               </mat-menu>
             }
@@ -136,33 +153,73 @@ import { Dialogs } from '../../shared/dialogs';
             </mat-form-field>
             <mat-form-field class="wide">
               <mat-label>{{ t('community.description') }}</mat-label>
-              <textarea matInput name="description" [(ngModel)]="editDescription" rows="3" maxlength="2000"></textarea>
+              <textarea
+                matInput
+                name="description"
+                [(ngModel)]="editDescription"
+                rows="3"
+                maxlength="2000"
+              ></textarea>
             </mat-form-field>
             <div class="row avatar-row">
               @if (avatarPreview(); as url) {
                 <img class="avatar big" [src]="url" alt="" />
               }
-              <button mat-stroked-button type="button" (click)="file.click()" [disabled]="uploading()">
+              <button
+                mat-stroked-button
+                type="button"
+                (click)="file.click()"
+                [disabled]="uploading()"
+              >
                 <mat-icon>image</mat-icon>{{ t('community.avatar') }}
               </button>
-              <input #file type="file" hcNativePhoto accept="image/png,image/jpeg,image/gif,image/webp" hidden (change)="upload($event, 'AVATAR')" />
+              <input
+                #file
+                type="file"
+                hcNativePhoto
+                accept="image/png,image/jpeg,image/gif,image/webp"
+                hidden
+                (change)="upload($event, 'AVATAR')"
+              />
               @if (avatarPreview()) {
-                <button mat-button type="button" (click)="avatar.set({ id: null, url: null })">{{ t('community.removeAvatar') }}</button>
+                <button mat-button type="button" (click)="avatar.set({ id: null, url: null })">
+                  {{ t('community.removeAvatar') }}
+                </button>
               }
             </div>
             <div class="row avatar-row">
-              <button mat-stroked-button type="button" (click)="bannerFile.click()" [disabled]="uploading()">
+              <button
+                mat-stroked-button
+                type="button"
+                (click)="bannerFile.click()"
+                [disabled]="uploading()"
+              >
                 <mat-icon>panorama</mat-icon>{{ t('community.banner') }}
               </button>
-              <input #bannerFile type="file" hcNativePhoto accept="image/png,image/jpeg,image/gif,image/webp" hidden (change)="upload($event, 'BANNER')" />
+              <input
+                #bannerFile
+                type="file"
+                hcNativePhoto
+                accept="image/png,image/jpeg,image/gif,image/webp"
+                hidden
+                (change)="upload($event, 'BANNER')"
+              />
               @if (bannerPreview()) {
-                <button mat-button type="button" (click)="banner.set({ id: null, url: null })">{{ t('community.removeBanner') }}</button>
+                <button mat-button type="button" (click)="banner.set({ id: null, url: null })">
+                  {{ t('community.removeBanner') }}
+                </button>
               }
               <span class="muted small">{{ t('community.bannerHint') }}</span>
             </div>
             <div class="row">
               <button mat-flat-button type="submit">{{ t('common.save') }}</button>
-              <button mat-button type="button" (click)="editing.set(false); avatar.set(null); banner.set(null)">{{ t('common.cancel') }}</button>
+              <button
+                mat-button
+                type="button"
+                (click)="editing.set(false); avatar.set(null); banner.set(null)"
+              >
+                {{ t('common.cancel') }}
+              </button>
             </div>
           </form>
         }
@@ -174,17 +231,26 @@ import { Dialogs } from '../../shared/dialogs';
             </mat-form-field>
             <mat-form-field class="wide">
               <mat-label>{{ t('community.description') }}</mat-label>
-              <input matInput name="forumDescription" [(ngModel)]="forumDescription" maxlength="500" />
+              <input
+                matInput
+                name="forumDescription"
+                [(ngModel)]="forumDescription"
+                maxlength="500"
+              />
             </mat-form-field>
             <div class="row">
               <button mat-flat-button type="submit">{{ t('community.addForum') }}</button>
-              <button mat-button type="button" (click)="addingForum.set(false)">{{ t('common.cancel') }}</button>
+              <button mat-button type="button" (click)="addingForum.set(false)">
+                {{ t('common.cancel') }}
+              </button>
             </div>
           </form>
         }
 
         @if (!c.canRead) {
-          <p class="notice info"><mat-icon inline>lock</mat-icon> {{ t('community.privateNotice') }}</p>
+          <p class="notice info">
+            <mat-icon inline>lock</mat-icon> {{ t('community.privateNotice') }}
+          </p>
         } @else {
           <form class="search" (submit)="$event.preventDefault(); search()">
             <mat-form-field subscriptSizing="dynamic" class="hc-search">
@@ -192,7 +258,13 @@ import { Dialogs } from '../../shared/dialogs';
               <mat-icon matPrefix>search</mat-icon>
               <input matInput name="q" [(ngModel)]="query" maxlength="100" />
               @if (hits()) {
-                <button matSuffix mat-icon-button type="button" (click)="clearSearch()" [attr.aria-label]="t('common.cancel')">
+                <button
+                  matSuffix
+                  mat-icon-button
+                  type="button"
+                  (click)="clearSearch()"
+                  [attr.aria-label]="t('common.cancel')"
+                >
                   <mat-icon>close</mat-icon>
                 </button>
               }
@@ -234,15 +306,29 @@ import { Dialogs } from '../../shared/dialogs';
                   }
                 </span>
                 @if (c.canModerate && c.forums.length > 1) {
-                  <button mat-icon-button (click)="move(i, -1)" [disabled]="i === 0" [attr.aria-label]="t('community.moveUp')">
+                  <button
+                    mat-icon-button
+                    (click)="move(i, -1)"
+                    [disabled]="i === 0"
+                    [attr.aria-label]="t('community.moveUp')"
+                  >
                     <mat-icon>arrow_upward</mat-icon>
                   </button>
-                  <button mat-icon-button (click)="move(i, 1)" [disabled]="last" [attr.aria-label]="t('community.moveDown')">
+                  <button
+                    mat-icon-button
+                    (click)="move(i, 1)"
+                    [disabled]="last"
+                    [attr.aria-label]="t('community.moveDown')"
+                  >
                     <mat-icon>arrow_downward</mat-icon>
                   </button>
                 }
                 @if (c.canModerate && f.topicCount === 0 && c.forums.length > 1) {
-                  <button mat-icon-button (click)="removeForum(f.id)" [attr.aria-label]="t('common.delete')">
+                  <button
+                    mat-icon-button
+                    (click)="removeForum(f.id)"
+                    [attr.aria-label]="t('common.delete')"
+                  >
                     <mat-icon>delete</mat-icon>
                   </button>
                 }
@@ -478,7 +564,10 @@ export class CommunityPage {
     this.run(
       this.api.invoke(createForum, {
         slug: this.slug(),
-        body: { name: this.forumName.trim(), description: this.forumDescription.trim() || undefined },
+        body: {
+          name: this.forumName.trim(),
+          description: this.forumDescription.trim() || undefined,
+        },
       }),
       () => {
         this.addingForum.set(false);
@@ -530,7 +619,13 @@ export class CommunityPage {
   }
 
   protected async remove(): Promise<void> {
-    if (!(await this.dialogs.confirm(this.i18n.translate('community.deleteConfirm', { name: this.c()!.name }), { danger: true }))) return;
+    if (
+      !(await this.dialogs.confirm(
+        this.i18n.translate('community.deleteConfirm', { name: this.c()!.name }),
+        { danger: true },
+      ))
+    )
+      return;
     this.api
       .invoke(deleteCommunity, { slug: this.slug() })
       .then(() => this.router.navigate(['/communities']))

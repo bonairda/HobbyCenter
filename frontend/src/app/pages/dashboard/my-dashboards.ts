@@ -11,7 +11,10 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { createDashboard, listActiveHobbies, listDashboardTemplates, listMyDashboards } from '../../api/functions';
+import { createDashboard } from '../../api/fn/dashboards-controller/create-dashboard';
+import { listActiveHobbies } from '../../api/fn/public-config-controller/list-active-hobbies';
+import { listDashboardTemplates } from '../../api/fn/dashboards-controller/list-dashboard-templates';
+import { listMyDashboards } from '../../api/fn/dashboards-controller/list-my-dashboards';
 import { DashboardSummaryView } from '../../api/models/dashboard-summary-view';
 import { TemplateView } from '../../api/models/template-view';
 import { problemKey } from '../../core/errors/problem';
@@ -48,12 +51,16 @@ import { LanguageService } from '../../core/i18n/language.service';
                 @if (d.isDefault) {
                   <span class="tag">{{ t('dashboard.defaultTag') }}</span>
                 }
-                <span class="tag">{{ t(d.visibility === 'PUBLIC' ? 'dashboard.publicTag' : 'dashboard.privateTag') }}</span>
+                <span class="tag">{{
+                  t(d.visibility === 'PUBLIC' ? 'dashboard.publicTag' : 'dashboard.privateTag')
+                }}</span>
                 <span>{{ d.hobbyName || t('dashboard.allHobbies') }}</span>
                 <span>· {{ t('dashboard.widgetCount', { count: d.widgetCount }) }}</span>
               </div>
               @if (d.updatedAt) {
-                <div class="date">{{ d.updatedAt | date: 'mediumDate' : undefined : language.current() }}</div>
+                <div class="date">
+                  {{ d.updatedAt | date: 'mediumDate' : undefined : language.current() }}
+                </div>
               }
             </mat-card-content>
             <mat-card-actions>
@@ -98,7 +105,9 @@ import { LanguageService } from '../../core/i18n/language.service';
             <mat-hint>{{ tp.description }}</mat-hint>
           }
         </mat-form-field>
-        <button mat-flat-button type="submit" [disabled]="!name().trim()">{{ t('dashboard.createAction') }}</button>
+        <button mat-flat-button type="submit" [disabled]="!name().trim()">
+          {{ t('dashboard.createAction') }}
+        </button>
       </form>
     </ng-container>
   `,
@@ -172,7 +181,9 @@ export class MyDashboards {
 
   ngOnInit(): void {
     this.api.invoke(listMyDashboards).then((d) => this.dashboards.set(d));
-    this.api.invoke(listActiveHobbies).then((hs) => this.hobbies.set(hs.map((h) => ({ slug: h.slug, name: h.name }))));
+    this.api
+      .invoke(listActiveHobbies)
+      .then((hs) => this.hobbies.set(hs.map((h) => ({ slug: h.slug, name: h.name }))));
     this.loadTemplates();
   }
 
@@ -181,20 +192,24 @@ export class MyDashboards {
   }
 
   protected loadTemplates(): void {
-    this.api
-      .invoke(listDashboardTemplates, { hobby: this.hobby() || undefined })
-      .then((t) => {
-        this.templates.set(t);
-        if (!t.some((x) => x.id === this.templateId())) this.templateId.set('');
-      });
+    this.api.invoke(listDashboardTemplates, { hobby: this.hobby() || undefined }).then((t) => {
+      this.templates.set(t);
+      if (!t.some((x) => x.id === this.templateId())) this.templateId.set('');
+    });
   }
 
   protected create(): void {
     this.api
       .invoke(createDashboard, {
-        body: { name: this.name().trim(), hobby: this.hobby() || undefined, templateId: this.templateId() || undefined },
+        body: {
+          name: this.name().trim(),
+          hobby: this.hobby() || undefined,
+          templateId: this.templateId() || undefined,
+        },
       })
       .then((d) => this.router.navigate(['/dashboards', d.id]))
-      .catch((e) => this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 4000 }));
+      .catch((e) =>
+        this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 4000 }),
+      );
   }
 }

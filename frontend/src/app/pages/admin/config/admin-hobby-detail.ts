@@ -15,26 +15,24 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../../api/api';
-import {
-  activateHobby,
-  archiveHobby,
-  createCategory,
-  createContentType,
-  createTag,
-  deleteCategory,
-  deleteContentType,
-  deleteHobby,
-  deleteTag,
-  getHobby,
-  listCategories,
-  listContentTypes,
-  listModules,
-  listTags,
-  setHobbyModule,
-  updateCategory,
-  updateContentType,
-  updateHobby,
-} from '../../../api/functions';
+import { activateHobby } from '../../../api/fn/admin-config-controller/activate-hobby';
+import { archiveHobby } from '../../../api/fn/admin-config-controller/archive-hobby';
+import { createCategory } from '../../../api/fn/admin-taxonomy-menu-controller/create-category';
+import { createContentType } from '../../../api/fn/admin-config-controller/create-content-type';
+import { createTag } from '../../../api/fn/admin-taxonomy-menu-controller/create-tag';
+import { deleteCategory } from '../../../api/fn/admin-taxonomy-menu-controller/delete-category';
+import { deleteContentType } from '../../../api/fn/admin-config-controller/delete-content-type';
+import { deleteHobby } from '../../../api/fn/admin-config-controller/delete-hobby';
+import { deleteTag } from '../../../api/fn/admin-taxonomy-menu-controller/delete-tag';
+import { getHobby } from '../../../api/fn/admin-config-controller/get-hobby';
+import { listCategories } from '../../../api/fn/admin-taxonomy-menu-controller/list-categories';
+import { listContentTypes } from '../../../api/fn/admin-config-controller/list-content-types';
+import { listModules } from '../../../api/fn/admin-config-controller/list-modules';
+import { listTags } from '../../../api/fn/admin-taxonomy-menu-controller/list-tags';
+import { setHobbyModule } from '../../../api/fn/admin-config-controller/set-hobby-module';
+import { updateCategory } from '../../../api/fn/admin-taxonomy-menu-controller/update-category';
+import { updateContentType } from '../../../api/fn/admin-config-controller/update-content-type';
+import { updateHobby } from '../../../api/fn/admin-config-controller/update-hobby';
 import { AdminCategoryView } from '../../../api/models/admin-category-view';
 import { AdminContentTypeView } from '../../../api/models/admin-content-type-view';
 import { AdminHobbyView } from '../../../api/models/admin-hobby-view';

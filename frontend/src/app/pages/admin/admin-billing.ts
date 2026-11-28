@@ -9,7 +9,10 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { listFeatures, listPlans, listSubscriptions, updatePlanFeature } from '../../api/functions';
+import { listFeatures } from '../../api/fn/entitlements-controller/list-features';
+import { listPlans } from '../../api/fn/entitlements-controller/list-plans';
+import { listSubscriptions } from '../../api/fn/billing-controller/list-subscriptions';
+import { updatePlanFeature } from '../../api/fn/entitlements-controller/update-plan-feature';
 import { AdminSubscriptionsView } from '../../api/models/admin-subscriptions-view';
 import { FeatureView } from '../../api/models/feature-view';
 import { PlanView } from '../../api/models/plan-view';
@@ -26,13 +29,25 @@ const PAGE = 50;
  */
 @Component({
   selector: 'hc-admin-billing',
-  imports: [CurrencyPipe, DatePipe, RouterLink, MatButtonModule, MatChipsModule, MatIconModule, MatSlideToggleModule, MatTabsModule, TranslocoDirective],
+  imports: [
+    CurrencyPipe,
+    DatePipe,
+    RouterLink,
+    MatButtonModule,
+    MatChipsModule,
+    MatIconModule,
+    MatSlideToggleModule,
+    MatTabsModule,
+    TranslocoDirective,
+  ],
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('admin.billing.title') }}</h1>
       <mat-tab-group animationDuration="0ms" (selectedIndexChange)="onTab($event)">
         <mat-tab [label]="t('admin.billing.plans')">
-          <p class="muted">{{ t(canWrite() ? 'admin.billing.plansLead' : 'admin.billing.plansReadOnly') }}</p>
+          <p class="muted">
+            {{ t(canWrite() ? 'admin.billing.plansLead' : 'admin.billing.plansReadOnly') }}
+          </p>
           <div class="table-wrap">
             <table class="table">
               <thead>
@@ -46,8 +61,23 @@ const PAGE = 50;
                       }
                       <div class="price">
                         @if (p.priceMonthlyCents) {
-                          {{ p.priceMonthlyCents / 100 | currency: p.currency ?? 'EUR' : 'symbol' : '1.2-2' : language.current() }} ·
-                          {{ (p.priceYearlyCents ?? 0) / 100 | currency: p.currency ?? 'EUR' : 'symbol' : '1.2-2' : language.current() }}
+                          {{
+                            p.priceMonthlyCents / 100
+                              | currency
+                                : p.currency ?? 'EUR'
+                                : 'symbol'
+                                : '1.2-2'
+                                : language.current()
+                          }}
+                          ·
+                          {{
+                            (p.priceYearlyCents ?? 0) / 100
+                              | currency
+                                : p.currency ?? 'EUR'
+                                : 'symbol'
+                                : '1.2-2'
+                                : language.current()
+                          }}
                         } @else {
                           {{ t('admin.billing.free') }}
                         }
@@ -67,12 +97,25 @@ const PAGE = 50;
                       @let v = value(p, f.key);
                       <td>
                         <div class="cell">
-                          <mat-slide-toggle [checked]="v.enabled" [disabled]="!canWrite() || saving()"
-                            (change)="save(p, f, $event.checked, v.limit)" [attr.aria-label]="p.code + ' ' + f.key" />
+                          <mat-slide-toggle
+                            [checked]="v.enabled"
+                            [disabled]="!canWrite() || saving()"
+                            (change)="save(p, f, $event.checked, v.limit)"
+                            [attr.aria-label]="p.code + ' ' + f.key"
+                          />
                           @if (f.type === 'LIMIT' && v.enabled) {
-                            <input class="limit" type="number" min="0" [value]="v.limit ?? ''" [placeholder]="t('admin.billing.unlimited')"
-                              [disabled]="!canWrite() || saving()" (change)="saveLimit(p, f, $any($event.target).value)"
-                              [attr.aria-label]="t('admin.billing.limitFor', { plan: p.code, feature: f.key })" />
+                            <input
+                              class="limit"
+                              type="number"
+                              min="0"
+                              [value]="v.limit ?? ''"
+                              [placeholder]="t('admin.billing.unlimited')"
+                              [disabled]="!canWrite() || saving()"
+                              (change)="saveLimit(p, f, $any($event.target).value)"
+                              [attr.aria-label]="
+                                t('admin.billing.limitFor', { plan: p.code, feature: f.key })
+                              "
+                            />
                           }
                         </div>
                       </td>
@@ -87,7 +130,9 @@ const PAGE = 50;
         <mat-tab [label]="t('admin.billing.subscriptions')">
           @if (subs(); as s) {
             <mat-chip-listbox [attr.aria-label]="t('admin.billing.status')" class="filters">
-              <mat-chip-option [selected]="!status()" (click)="filter(null)">{{ t('admin.billing.all') }} ({{ totalCount() }})</mat-chip-option>
+              <mat-chip-option [selected]="!status()" (click)="filter(null)"
+                >{{ t('admin.billing.all') }} ({{ totalCount() }})</mat-chip-option
+              >
               @for (c of s.counts; track c.status) {
                 <mat-chip-option [selected]="status() === c.status" (click)="filter(c.status)">
                   {{ t('subscription.statusName.' + c.status) }} ({{ c.count }})
@@ -115,10 +160,16 @@ const PAGE = 50;
                         } @else {
                           <span class="muted">{{ t('admin.billing.deletedUser') }}</span>
                         }
-                        <div class="muted small"><code>{{ r.id }}</code></div>
+                        <div class="muted small">
+                          <code>{{ r.id }}</code>
+                        </div>
                       </td>
                       <td>
-                        <span class="tag" [class.ok]="r.status === 'active' || r.status === 'trialing'" [class.bad]="r.status === 'past_due' || r.status === 'unpaid'">
+                        <span
+                          class="tag"
+                          [class.ok]="r.status === 'active' || r.status === 'trialing'"
+                          [class.bad]="r.status === 'past_due' || r.status === 'unpaid'"
+                        >
                           {{ t('subscription.statusName.' + r.status) }}
                         </span>
                         @if (r.cancelAtPeriodEnd) {
@@ -126,20 +177,35 @@ const PAGE = 50;
                         }
                       </td>
                       <td>{{ r.interval ? t('subscription.interval.' + r.interval) : '—' }}</td>
-                      <td>{{ (r.trialEnd && r.status === 'trialing' ? r.trialEnd : r.currentPeriodEnd) | date: 'mediumDate' : undefined : language.current() }}</td>
+                      <td>
+                        {{
+                          (r.trialEnd && r.status === 'trialing' ? r.trialEnd : r.currentPeriodEnd)
+                            | date: 'mediumDate' : undefined : language.current()
+                        }}
+                      </td>
                       <td>{{ r.updatedAt | date: 'short' : undefined : language.current() }}</td>
                     </tr>
                   } @empty {
-                    <tr><td colspan="5" class="muted">{{ t('admin.billing.none') }}</td></tr>
+                    <tr>
+                      <td colspan="5" class="muted">{{ t('admin.billing.none') }}</td>
+                    </tr>
                   }
                 </tbody>
               </table>
             </div>
             @if (s.totalPages > 1) {
               <div class="pager">
-                <button mat-button [disabled]="s.page === 0" (click)="load(s.page - 1)">{{ t('community.previous') }}</button>
+                <button mat-button [disabled]="s.page === 0" (click)="load(s.page - 1)">
+                  {{ t('community.previous') }}
+                </button>
                 <span>{{ s.page + 1 }} / {{ s.totalPages }}</span>
-                <button mat-button [disabled]="s.page + 1 >= s.totalPages" (click)="load(s.page + 1)">{{ t('community.next') }}</button>
+                <button
+                  mat-button
+                  [disabled]="s.page + 1 >= s.totalPages"
+                  (click)="load(s.page + 1)"
+                >
+                  {{ t('community.next') }}
+                </button>
               </div>
             }
           }
@@ -228,7 +294,9 @@ export class AdminBilling implements OnInit {
   protected readonly status = signal<string | null>(null);
   protected readonly saving = signal(false);
   protected readonly canWrite = computed(() => this.auth.hasPermission('admin.billing.write'));
-  protected readonly totalCount = computed(() => (this.subs()?.counts ?? []).reduce((a, c) => a + c.count, 0));
+  protected readonly totalCount = computed(() =>
+    (this.subs()?.counts ?? []).reduce((a, c) => a + c.count, 0),
+  );
 
   ngOnInit(): void {
     this.api.invoke(listFeatures).then((f) => this.features.set(f));
@@ -238,7 +306,13 @@ export class AdminBilling implements OnInit {
   private loadPlans(): void {
     this.api.invoke(listPlans).then((p) =>
       // Activos primero (del gratuito al de pago); los inactivos, al final
-      this.plans.set([...p].sort((a, b) => Number(!!b.active) - Number(!!a.active) || (a.priceMonthlyCents ?? 0) - (b.priceMonthlyCents ?? 0))),
+      this.plans.set(
+        [...p].sort(
+          (a, b) =>
+            Number(!!b.active) - Number(!!a.active) ||
+            (a.priceMonthlyCents ?? 0) - (b.priceMonthlyCents ?? 0),
+        ),
+      ),
     );
   }
 
@@ -266,19 +340,29 @@ export class AdminBilling implements OnInit {
     const text = String(raw).trim();
     const limit = text === '' ? null : Number(text);
     if (limit !== null && (!Number.isInteger(limit) || limit < 0)) {
-      this.snack.open(this.i18n.translate('admin.billing.invalidLimit'), undefined, { duration: 3000 });
+      this.snack.open(this.i18n.translate('admin.billing.invalidLimit'), undefined, {
+        duration: 3000,
+      });
       return;
     }
     this.save(plan, feature, true, limit);
   }
 
-  protected save(plan: PlanView, feature: FeatureView, enabled: boolean, limit: number | null): void {
+  protected save(
+    plan: PlanView,
+    feature: FeatureView,
+    enabled: boolean,
+    limit: number | null,
+  ): void {
     this.saving.set(true);
     this.api
       .invoke(updatePlanFeature, {
         code: plan.code!,
         key: feature.key,
-        body: { enabled, limit: feature.type === 'LIMIT' && enabled ? (limit ?? undefined) : undefined },
+        body: {
+          enabled,
+          limit: feature.type === 'LIMIT' && enabled ? (limit ?? undefined) : undefined,
+        },
       })
       .then((updated) => {
         this.plans.update((all) => all.map((p) => (p.code === updated.code ? updated : p)));

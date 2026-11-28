@@ -7,13 +7,22 @@ export const SETTINGS_ROUTES: Routes = [
     component: SettingsLayout,
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'profile' },
-      { path: 'profile', loadComponent: () => import('./profile-settings').then((m) => m.ProfileSettings) },
-      { path: 'account', loadComponent: () => import('./account-settings').then((m) => m.AccountSettings) },
+      {
+        path: 'profile',
+        loadComponent: () => import('./profile-settings').then((m) => m.ProfileSettings),
+      },
+      {
+        path: 'account',
+        loadComponent: () => import('./account-settings').then((m) => m.AccountSettings),
+      },
       {
         path: 'subscription',
         loadComponent: () => import('./subscription-settings').then((m) => m.SubscriptionSettings),
       },
-      { path: 'privacy', loadComponent: () => import('./privacy-settings').then((m) => m.PrivacySettings) },
+      {
+        path: 'privacy',
+        loadComponent: () => import('./privacy-settings').then((m) => m.PrivacySettings),
+      },
       {
         path: 'appearance',
         loadComponent: () => import('./appearance-settings').then((m) => m.AppearanceSettings),

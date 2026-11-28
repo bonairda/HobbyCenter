@@ -7,10 +7,15 @@ import {
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { autocompleteItems } from '../../api/functions';
-import { ItemSuggestionView } from '../../api/models/item-suggestion-view';
+import { searchEverything } from '../../api/fn/global-search-controller/search-everything';
+import { SearchGroupView } from '../../api/models/search-group-view';
+import { SearchHit } from '../../api/models/search-hit';
+import { SEARCH_ICONS, SearchType } from '../../shared/search-hit';
 
-/** Buscador global de la barra superior con sugerencias (trigram) mientras se escribe. */
+/**
+ * Buscador global de la barra superior (ADR-081): mientras se escribe, sugerencias agrupadas por
+ * tipo (items, personas, tiendas, comunidades y temas); Intro abre la página de resultados.
+ */
 @Component({
   selector: 'hc-global-search',
   host: { '(document:keydown)': 'shortcut($event)' },
@@ -31,11 +36,35 @@ import { ItemSuggestionView } from '../../api/models/item-suggestion-view';
         [matAutocomplete]="auto"
         (input)="suggest(box.value)"
       />
-      <mat-autocomplete #auto="matAutocomplete" (optionSelected)="open($event); box.value = ''">
-        @for (s of suggestions(); track s.id) {
-          <mat-option [value]="s">
-            <span class="title">{{ s.title }}</span>
-            <span class="meta">{{ s.contentTypeName }}</span>
+      <mat-autocomplete
+        #auto="matAutocomplete"
+        class="hc-global-search-panel"
+        (optionSelected)="open($event); box.value = ''"
+      >
+        @for (g of groups(); track g.type) {
+          <mat-optgroup [label]="t('search.types.' + g.type)">
+            @for (h of g.hits; track h.id) {
+              <mat-option [value]="h">
+                <span class="opt">
+                  <span class="thumb" [class.round]="g.type === 'PERSON'" aria-hidden="true">
+                    @if (h.imageUrl) {
+                      <img [src]="h.imageUrl" alt="" />
+                    } @else {
+                      <mat-icon>{{ icon(g.type) }}</mat-icon>
+                    }
+                  </span>
+                  <span class="title">{{ h.title }}</span>
+                  @if (h.subtitle) {
+                    <span class="meta">{{ h.subtitle }}</span>
+                  }
+                </span>
+              </mat-option>
+            }
+          </mat-optgroup>
+        }
+        @if (groups().length) {
+          <mat-option [value]="null" class="all">
+            <mat-icon>search</mat-icon>{{ t('search.seeAllFor', { q: box.value }) }}
           </mat-option>
         }
       </mat-autocomplete>
@@ -64,10 +93,46 @@ import { ItemSuggestionView } from '../../api/models/item-suggestion-view';
         min-width: 0;
       }
     }
+    .opt {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .thumb {
+      width: 28px;
+      height: 28px;
+      flex: none;
+      border-radius: 6px;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      background: var(--mat-sys-surface-container);
+      &.round {
+        border-radius: 50%;
+      }
+      img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      mat-icon {
+        font-size: 18px;
+        width: 18px;
+        height: 18px;
+        margin: 0;
+      }
+    }
+    .title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     .meta {
-      margin-left: 8px;
+      margin-left: auto;
+      padding-left: 8px;
       font: var(--mat-sys-body-small);
       color: var(--mat-sys-on-surface-variant);
+      white-space: nowrap;
     }
   `,
 })
@@ -90,34 +155,41 @@ export class GlobalSearch {
       input.select();
     }
   }
-  protected readonly suggestions = signal<ItemSuggestionView[]>([]);
+  protected readonly groups = signal<SearchGroupView[]>([]);
+  private lastQuery = '';
   private debounce: ReturnType<typeof setTimeout> | undefined;
   private requestId = 0;
 
   protected suggest(value: string): void {
     clearTimeout(this.debounce);
     const q = value.trim();
+    this.lastQuery = q;
     if (q.length < 2) {
-      this.suggestions.set([]);
+      this.groups.set([]);
       return;
     }
     this.debounce = setTimeout(() => {
       const id = ++this.requestId;
       this.api
-        .invoke(autocompleteItems, { q, limit: 8 })
-        .then((s) => id === this.requestId && this.suggestions.set(s))
-        .catch(() => this.suggestions.set([]));
+        .invoke(searchEverything, { q, limit: 3 })
+        .then((r) => id === this.requestId && this.groups.set(r.groups))
+        .catch(() => this.groups.set([]));
     }, 200);
   }
 
   protected open(event: MatAutocompleteSelectedEvent): void {
-    const s = event.option.value as ItemSuggestionView;
-    this.suggestions.set([]);
-    this.router.navigate(['/h', s.hobby, 'items', s.id]);
+    const hit = event.option.value as SearchHit | null;
+    this.groups.set([]);
+    if (hit) void this.router.navigateByUrl(hit.route);
+    else this.go(this.lastQuery);
+  }
+
+  protected icon(type: string): string {
+    return SEARCH_ICONS[type as SearchType] ?? 'search';
   }
 
   protected go(value: string): void {
-    this.suggestions.set([]);
+    this.groups.set([]);
     this.router.navigate(['/search'], { queryParams: { q: value.trim() || null } });
   }
 }

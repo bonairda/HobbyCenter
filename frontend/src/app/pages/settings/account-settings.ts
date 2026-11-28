@@ -7,13 +7,11 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import {
-  changePassword,
-  createGoogleLinkToken,
-  listAuthProviders,
-  listMyLinkedAccounts,
-  unlinkMyAccount,
-} from '../../api/functions';
+import { changePassword } from '../../api/fn/me-controller/change-password';
+import { createGoogleLinkToken } from '../../api/fn/o-auth-controller/create-google-link-token';
+import { listAuthProviders } from '../../api/fn/o-auth-controller/list-auth-providers';
+import { listMyLinkedAccounts } from '../../api/fn/o-auth-controller/list-my-linked-accounts';
+import { unlinkMyAccount } from '../../api/fn/o-auth-controller/unlink-my-account';
 import { LinkedAccountView } from '../../api/models/linked-account-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -22,7 +20,14 @@ import { PASSWORD_MIN } from '../auth/register';
 
 @Component({
   selector: 'hc-account-settings',
-  imports: [DatePipe, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, TranslocoDirective],
+  imports: [
+    DatePipe,
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    TranslocoDirective,
+  ],
   template: `
     <ng-container *transloco="let t">
       @let me = auth.me()!;
@@ -37,7 +42,9 @@ import { PASSWORD_MIN } from '../auth/register';
         <dd>{{ me.createdAt | date: 'longDate' : undefined : language.current() }}</dd>
       </dl>
 
-      <h2>{{ t(me.hasPassword ? 'settings.account.changePassword' : 'settings.account.setPassword') }}</h2>
+      <h2>
+        {{ t(me.hasPassword ? 'settings.account.changePassword' : 'settings.account.setPassword') }}
+      </h2>
       @if (!me.hasPassword) {
         <p class="hint">{{ t('settings.account.noPassword') }}</p>
       }
@@ -48,18 +55,30 @@ import { PASSWORD_MIN } from '../auth/register';
         @if (me.hasPassword) {
           <mat-form-field>
             <mat-label>{{ t('settings.account.currentPassword') }}</mat-label>
-            <input matInput type="password" formControlName="currentPassword" autocomplete="current-password" />
+            <input
+              matInput
+              type="password"
+              formControlName="currentPassword"
+              autocomplete="current-password"
+            />
           </mat-form-field>
         }
         <mat-form-field>
           <mat-label>{{ t('auth.reset.newPassword') }}</mat-label>
-          <input matInput type="password" formControlName="newPassword" autocomplete="new-password" />
+          <input
+            matInput
+            type="password"
+            formControlName="newPassword"
+            autocomplete="new-password"
+          />
           <mat-hint>{{ t('validation.passwordMin', { min: passwordMin }) }}</mat-hint>
         </mat-form-field>
         <p class="hint">{{ t('settings.account.passwordHint') }}</p>
         <div>
           <button mat-flat-button type="submit" [disabled]="saving() || !valid()">
-            {{ t(me.hasPassword ? 'settings.account.changePassword' : 'settings.account.setPassword') }}
+            {{
+              t(me.hasPassword ? 'settings.account.changePassword' : 'settings.account.setPassword')
+            }}
           </button>
         </div>
       </form>
@@ -75,7 +94,9 @@ import { PASSWORD_MIN } from '../auth/register';
           <span class="provider">Google</span>
           @if (google(); as g) {
             <span class="muted">{{ g.email }}</span>
-            <button mat-stroked-button (click)="unlink()">{{ t('settings.account.unlink') }}</button>
+            <button mat-stroked-button (click)="unlink()">
+              {{ t('settings.account.unlink') }}
+            </button>
           } @else {
             <span class="muted">{{ t('settings.account.notLinked') }}</span>
             <button mat-stroked-button (click)="link()">{{ t('settings.account.link') }}</button>
@@ -129,7 +150,10 @@ export class AccountSettings implements OnInit {
   protected readonly passwordMin = PASSWORD_MIN;
   protected readonly form = inject(FormBuilder).nonNullable.group({
     currentPassword: [''],
-    newPassword: ['', [Validators.required, Validators.minLength(PASSWORD_MIN), Validators.maxLength(128)]],
+    newPassword: [
+      '',
+      [Validators.required, Validators.minLength(PASSWORD_MIN), Validators.maxLength(128)],
+    ],
   });
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -156,7 +180,9 @@ export class AccountSettings implements OnInit {
 
   protected valid(): boolean {
     const v = this.form.getRawValue();
-    return this.form.controls.newPassword.valid && (!this.auth.me()?.hasPassword || !!v.currentPassword);
+    return (
+      this.form.controls.newPassword.valid && (!this.auth.me()?.hasPassword || !!v.currentPassword)
+    );
   }
 
   /** Pide un token de vinculación y navega a Google. */
@@ -191,7 +217,9 @@ export class AccountSettings implements OnInit {
       const me = this.auth.me();
       if (me && !me.hasPassword) this.auth.me.set({ ...me, hasPassword: true });
       this.form.reset();
-      this.snack.open(this.i18n.translate('settings.account.passwordChanged'), undefined, { duration: 3000 });
+      this.snack.open(this.i18n.translate('settings.account.passwordChanged'), undefined, {
+        duration: 3000,
+      });
     } catch (e) {
       this.error.set(problemCode(e));
     } finally {

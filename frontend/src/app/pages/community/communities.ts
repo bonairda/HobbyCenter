@@ -10,7 +10,9 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { createCommunity, listMyCommunities, searchCommunities } from '../../api/functions';
+import { createCommunity } from '../../api/fn/community-controller/create-community';
+import { listMyCommunities } from '../../api/fn/community-controller/list-my-communities';
+import { searchCommunities } from '../../api/fn/community-controller/search-communities';
 import { CommunitySummaryView } from '../../api/models/community-summary-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
@@ -21,7 +23,17 @@ import { problemKey } from '../../core/errors/problem';
  */
 @Component({
   selector: 'hc-communities',
-  imports: [NgTemplateOutlet, FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, TranslocoDirective],
+  imports: [
+    NgTemplateOutlet,
+    FormsModule,
+    RouterLink,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatSelectModule,
+    TranslocoDirective,
+  ],
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('community.title') }}</h1>
@@ -69,7 +81,13 @@ import { problemKey } from '../../core/errors/problem';
           </mat-form-field>
           <mat-form-field class="wide">
             <mat-label>{{ t('community.description') }}</mat-label>
-            <textarea matInput name="description" [(ngModel)]="description" maxlength="2000" rows="2"></textarea>
+            <textarea
+              matInput
+              name="description"
+              [(ngModel)]="description"
+              maxlength="2000"
+              rows="2"
+            ></textarea>
           </mat-form-field>
           <button mat-flat-button type="submit">{{ t('community.createAction') }}</button>
         </form>
@@ -97,7 +115,12 @@ import { problemKey } from '../../core/errors/problem';
               <span>· {{ c.hobbyName }}</span>
             }
             @if (c.membership) {
-              <span class="tag">{{ t('community.role.' + (c.membership.status === 'ACTIVE' ? c.membership.role : c.membership.status)) }}</span>
+              <span class="tag">{{
+                t(
+                  'community.role.' +
+                    (c.membership.status === 'ACTIVE' ? c.membership.role : c.membership.status)
+                )
+              }}</span>
             }
           </div>
         </a>
@@ -247,6 +270,8 @@ export class Communities {
         },
       })
       .then((c) => this.router.navigate(['/c', c.slug]))
-      .catch((e) => this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 }));
+      .catch((e) =>
+        this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 }),
+      );
   }
 }

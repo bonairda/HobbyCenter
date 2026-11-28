@@ -13,14 +13,12 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTabsModule } from '@angular/material/tabs';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import {
-  getUserSubscription,
-  grantEntitlement,
-  listRoles,
-  updateUser,
-  updateUserSubscription,
-  userEntitlements,
-} from '../../api/functions';
+import { getUserSubscription } from '../../api/fn/entitlements-controller/get-user-subscription';
+import { grantEntitlement } from '../../api/fn/entitlements-controller/grant-entitlement';
+import { listRoles } from '../../api/fn/admin-user-controller/list-roles';
+import { updateUser } from '../../api/fn/admin-user-controller/update-user';
+import { updateUserSubscription } from '../../api/fn/entitlements-controller/update-user-subscription';
+import { userEntitlements } from '../../api/fn/entitlements-controller/user-entitlements';
 import { Subscription } from '../../api/models/subscription';
 import { AdminUserEntitlements } from '../../api/models/admin-user-entitlements';
 import { AdminUserView } from '../../api/models/admin-user-view';

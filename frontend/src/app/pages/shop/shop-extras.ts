@@ -6,14 +6,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import {
-  createReservation,
-  listItemShopOffers,
-  listPublicPlans,
-  listShopCatalog,
-  listShopOffers,
-  startCheckout,
-} from '../../api/functions';
+import { createReservation } from '../../api/fn/reservations-controller/create-reservation';
+import { listItemShopOffers } from '../../api/fn/products-controller/list-item-shop-offers';
+import { listPublicPlans } from '../../api/fn/entitlements-controller/list-public-plans';
+import { listShopCatalog } from '../../api/fn/products-controller/list-shop-catalog';
+import { listShopOffers } from '../../api/fn/products-controller/list-shop-offers';
+import { startCheckout } from '../../api/fn/billing-controller/start-checkout';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatFormFieldModule } from '@angular/material/form-field';
