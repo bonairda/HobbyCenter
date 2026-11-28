@@ -7,14 +7,17 @@ import org.springframework.stereotype.Component;
 
 import com.hobbycenter.shared.admin.AdminMetrics;
 
-/** Propuestas por revisar e items publicados. */
+/** Propuestas por revisar, items incompletos (ADR-082) e items publicados. */
 @Component
 class ContentAdminMetrics implements AdminMetrics {
 
 	private final JdbcClient jdbc;
 
-	ContentAdminMetrics(JdbcClient jdbc) {
+	private final CatalogQualityService quality;
+
+	ContentAdminMetrics(JdbcClient jdbc, CatalogQualityService quality) {
 		this.jdbc = jdbc;
+		this.quality = quality;
 	}
 
 	@Override
@@ -28,6 +31,8 @@ class ContentAdminMetrics implements AdminMetrics {
 		return List.of(
 				new AdminMetric("pendingItems", Group.ATTENTION, pending, "pending_actions", "/admin/items/pending",
 						"content.item.moderate", 10),
+				new AdminMetric("incompleteItems", Group.ATTENTION, quality.countIncomplete(), "fact_check",
+						"/admin/catalog-quality", "content.item.moderate", 15),
 				new AdminMetric("publishedItems", Group.ACTIVITY, published, "category", "/admin/items",
 						"content.item.write", 30));
 	}

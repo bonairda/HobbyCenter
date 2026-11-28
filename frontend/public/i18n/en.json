@@ -990,7 +990,8 @@
         "publishedItems": "Published items",
         "activeListings": "Active listings",
         "shopsToVerify": "Shops to verify",
-        "activeShops": "Active shops"
+        "activeShops": "Active shops",
+        "incompleteItems": "Incomplete items"
       }
     },
     "audit": {
@@ -1088,6 +1089,42 @@
       "verifiedDone": "{{name}} verified",
       "unverifiedDone": "Badge removed from {{name}}",
       "suspendConfirm": "Suspend {{name}}? It will be hidden until reactivated."
+    },
+    "quality": {
+      "title": "Catalog quality",
+      "lead": "Published items that are missing something, and possible duplicates of the same type.",
+      "missingFilter": "What is missing",
+      "missing": {
+        "COVER": "No cover",
+        "DESCRIPTION": "No description",
+        "ATTRIBUTES": "Missing required data"
+      },
+      "incompleteTab": "Incomplete",
+      "duplicatesTab": "Possible duplicates",
+      "noIncomplete": "No incomplete items",
+      "incompleteCount": "{{count}} items to complete",
+      "complete": "Complete",
+      "pickHobby": "Pick a hobby to look for duplicates.",
+      "noDuplicates": "No possible duplicates",
+      "duplicatesLead": "Pairs of the same type with very similar titles. Keep one (the other is merged into it) or mark them as different.",
+      "keepThis": "Keep this one",
+      "notSame": "Not the same"
+    },
+    "import": {
+      "title": "Import to catalog",
+      "lead": "Search a hobby's sources, check what you want and we import it all at once.",
+      "step1": "Hobby and source",
+      "step2": "Search and check",
+      "step3": "Result",
+      "source": "Source",
+      "noProviders": "This hobby has no active sources.",
+      "configure": "Set up integrations",
+      "selectAll": "Check all",
+      "importN": "Import {{count}}",
+      "alreadyImported": "Already imported",
+      "summary": "{{created}} imported · {{existing}} already there · {{failed}} failed",
+      "checkQuality": "Review catalog quality",
+      "pickHobby": "Pick a hobby to start"
     }
   },
   "profile": {
@@ -1553,7 +1590,8 @@
     "view": "View in catalog",
     "imported": "\"{{title}}\" added to the catalog",
     "pickSource": "Pick a source",
-    "pickSourceLead": "This hobby has several external sources: pick where to search."
+    "pickSourceLead": "This hobby has several external sources: pick where to search.",
+    "similar": "Something similar is already in the catalog:"
   },
   "activity": {
     "title": "Activity",

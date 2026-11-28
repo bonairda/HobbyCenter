@@ -89,9 +89,22 @@ class IntegrationsController {
 	}
 
 	/** @param itemId item del catálogo si ya está importado */
+	/**
+	 * @param itemId item ya importado de este proveedor
+	 * @param similarItemId item del catálogo con un título muy parecido (posible duplicado)
+	 */
 	record ExternalHitView(@Schema(requiredMode = REQUIRED) String externalId,
 			@Schema(requiredMode = REQUIRED) String title, Integer year, String coverUrl,
-			@Schema(requiredMode = REQUIRED) List<String> platforms, UUID itemId) {
+			@Schema(requiredMode = REQUIRED) List<String> platforms, UUID itemId, UUID similarItemId,
+			String similarItemTitle) {
+	}
+
+	record ImportBatchRequest(@jakarta.validation.constraints.NotEmpty
+	@jakarta.validation.constraints.Size(max = IntegrationService.MAX_BATCH) List<String> externalIds) {
+	}
+
+	record ImportBatchResultView(@Schema(requiredMode = REQUIRED) String externalId, UUID itemId,
+			@Schema(requiredMode = REQUIRED) String status, String error) {
 	}
 
 	record ImportedItemView(@Schema(requiredMode = REQUIRED) UUID itemId, String hobby,
@@ -175,7 +188,21 @@ class IntegrationsController {
 		return service.search(code, q, limit)
 			.stream()
 			.map(h -> new ExternalHitView(h.hit().externalId(), h.hit().title(), h.hit().year(), h.hit().coverUrl(),
-					h.hit().platforms(), h.itemId()))
+					h.hit().platforms(), h.itemId(), h.similar() == null ? null : h.similar().id(),
+					h.similar() == null ? null
+							: java.util.Optional.ofNullable(com.hobbycenter.shared.i18n.I18n.resolve(h.similar().titleI18n()))
+								.orElse(h.similar().title())))
+			.toList();
+	}
+
+	/** Importación guiada: varios items del proveedor de una vez (máx. 50). */
+	@PostMapping("/admin/integrations/{code}/imports")
+	@PreAuthorize("hasAuthority('integration.manage')")
+	List<ImportBatchResultView> importExternalItems(@PathVariable String code,
+			@RequestBody @jakarta.validation.Valid ImportBatchRequest r) {
+		return service.importBatch(code, r.externalIds())
+			.stream()
+			.map(b -> new ImportBatchResultView(b.externalId(), b.itemId(), b.status(), b.error()))
 			.toList();
 	}
 

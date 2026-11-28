@@ -990,7 +990,8 @@
         "publishedItems": "Items publicados",
         "activeListings": "Anuncios activos",
         "shopsToVerify": "Tiendas por verificar",
-        "activeShops": "Tiendas activas"
+        "activeShops": "Tiendas activas",
+        "incompleteItems": "Items incompletos"
       }
     },
     "audit": {
@@ -1088,6 +1089,42 @@
       "verifiedDone": "{{name}} verificada",
       "unverifiedDone": "Insignia quitada a {{name}}",
       "suspendConfirm": "¿Suspender {{name}}? Dejará de verse hasta que se reactive."
+    },
+    "quality": {
+      "title": "Calidad del catálogo",
+      "lead": "Items publicados a los que les falta algo y posibles duplicados del mismo tipo.",
+      "missingFilter": "Qué falta",
+      "missing": {
+        "COVER": "Sin portada",
+        "DESCRIPTION": "Sin descripción",
+        "ATTRIBUTES": "Faltan datos obligatorios"
+      },
+      "incompleteTab": "Incompletos",
+      "duplicatesTab": "Posibles duplicados",
+      "noIncomplete": "No hay items incompletos",
+      "incompleteCount": "{{count}} items por completar",
+      "complete": "Completar",
+      "pickHobby": "Elige un hobby para buscar duplicados.",
+      "noDuplicates": "No hay posibles duplicados",
+      "duplicatesLead": "Parejas del mismo tipo con títulos muy parecidos. Quédate con uno (el otro se fusiona en él) o márcalas como distintas.",
+      "keepThis": "Quedarme con este",
+      "notSame": "No son el mismo"
+    },
+    "import": {
+      "title": "Importar al catálogo",
+      "lead": "Busca en las fuentes de un hobby, marca lo que quieras y lo importamos de una vez.",
+      "step1": "Hobby y fuente",
+      "step2": "Busca y marca",
+      "step3": "Resultado",
+      "source": "Fuente",
+      "noProviders": "Este hobby no tiene fuentes activas.",
+      "configure": "Configurar integraciones",
+      "selectAll": "Marcar todos",
+      "importN": "Importar {{count}}",
+      "alreadyImported": "Ya importado",
+      "summary": "{{created}} importados · {{existing}} ya estaban · {{failed}} con error",
+      "checkQuality": "Revisar la calidad del catálogo",
+      "pickHobby": "Elige un hobby para empezar"
     }
   },
   "profile": {
@@ -1553,7 +1590,8 @@
     "view": "Ver en el catálogo",
     "imported": "«{{title}}» añadido al catálogo",
     "pickSource": "Elige la fuente",
-    "pickSourceLead": "Este hobby tiene varias fuentes externas: elige en cuál buscar."
+    "pickSourceLead": "Este hobby tiene varias fuentes externas: elige en cuál buscar.",
+    "similar": "Ya hay algo parecido en el catálogo:"
   },
   "activity": {
     "title": "Actividad",

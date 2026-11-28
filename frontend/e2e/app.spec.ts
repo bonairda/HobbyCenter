@@ -386,3 +386,44 @@ test('auditoría: la gráfica por día filtra al pulsar una barra', async ({ pag
   await expect(page).toHaveURL(/from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}/);
   await expect(chart.locator('.bar.on')).toHaveCount(1);
 });
+
+test('calidad del catálogo: el item de pruebas sale como incompleto', async ({ page }) => {
+  const email = process.env['E2E_ADMIN_EMAIL'] ?? 'e2e-admin@hobbycenter.test';
+  await login(page, { email, username: '' });
+  await page.goto('/admin/catalog-quality?hobby=gaming');
+  const row = page.locator('.rows li', { hasText: ITEM_TITLE });
+  await expect(row).toBeVisible();
+  await expect(row.getByText('Sin portada')).toBeVisible();
+  await expect(row.getByRole('link', { name: 'Completar' })).toHaveAttribute(
+    'href',
+    `/h/gaming/items/${ITEM_ID}/edit`,
+  );
+  await page.screenshot({ path: 'test-results/catalog-quality.png' });
+  // Pestaña de duplicados: carga (lista o estado vacío)
+  await page.getByRole('tab', { name: 'Posibles duplicados' }).click();
+  await expect(page).toHaveURL(/tab=duplicates/);
+  await expect(
+    page.locator('.pair').first().or(page.getByText('No hay posibles duplicados')),
+  ).toBeVisible();
+  // Fin de la animación de las pestañas antes de la captura
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: 'test-results/catalog-duplicates.png' });
+});
+
+test('importación guiada: elegir hobby y ver sus fuentes', async ({ page }) => {
+  const email = process.env['E2E_ADMIN_EMAIL'] ?? 'e2e-admin@hobbycenter.test';
+  await login(page, { email, username: '' });
+  await page.goto('/admin/import');
+  await expect(page.getByText('Elige un hobby para empezar')).toBeVisible();
+  await page.getByRole('combobox', { name: 'Hobby' }).click();
+  await page.getByRole('option', { name: 'Videojuegos' }).click();
+  await expect(page).toHaveURL(/hobby=gaming/);
+  // Con fuentes activas, se eligen; sin ninguna, se enlaza a configurarlas
+  await expect(
+    page
+      .getByRole('listbox', { name: 'Fuente' })
+      .or(page.getByRole('link', { name: 'Configurar integraciones' })),
+  ).toBeVisible();
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: 'test-results/admin-import.png' });
+});

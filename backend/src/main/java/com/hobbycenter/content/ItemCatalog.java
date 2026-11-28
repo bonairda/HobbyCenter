@@ -44,6 +44,12 @@ public interface ItemCatalog {
 	List<UUID> mentionedIn(UUID hobbyId, String text, int limit);
 
 	/**
+	 * Para cada título, el item publicado del tipo con el título más parecido (similitud de
+	 * trigramas ≥ 0,6), si lo hay. Avisa de posibles duplicados antes de importar (ADR-082).
+	 */
+	Map<String, ItemSummary> similarTitles(UUID contentTypeId, Collection<String> titles);
+
+	/**
 	 * @param titleI18n títulos localizados (resolver con I18n; si no, {@code title})
 	 */
 	record ItemSummary(UUID id, UUID hobbyId, UUID contentTypeId, String title, Map<String, String> titleI18n,

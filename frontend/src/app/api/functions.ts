@@ -469,6 +469,8 @@ export type { ListIntegrationJobs$Params as ListIntegrationJobs$Params } from '.
 export { listIntegrationJobs as listIntegrationJobs } from './fn/integrations-controller/list-integration-jobs';
 export type { StartIntegrationJob$Params as StartIntegrationJob$Params } from './fn/integrations-controller/start-integration-job';
 export { startIntegrationJob as startIntegrationJob } from './fn/integrations-controller/start-integration-job';
+export type { ImportExternalItems$Params as ImportExternalItems$Params } from './fn/integrations-controller/import-external-items';
+export { importExternalItems as importExternalItems } from './fn/integrations-controller/import-external-items';
 export type { ListIntegrationProviders$Params as ListIntegrationProviders$Params } from './fn/integrations-controller/list-integration-providers';
 export { listIntegrationProviders as listIntegrationProviders } from './fn/integrations-controller/list-integration-providers';
 export type { SearchExternalCatalog$Params as SearchExternalCatalog$Params } from './fn/integrations-controller/search-external-catalog';
@@ -673,6 +675,12 @@ export type { ListPendingItems$Params as ListPendingItems$Params } from './fn/ad
 export { listPendingItems as listPendingItems } from './fn/admin-items-controller/list-pending-items';
 export type { DeleteItemRelation$Params as DeleteItemRelation$Params } from './fn/admin-items-controller/delete-item-relation';
 export { deleteItemRelation as deleteItemRelation } from './fn/admin-items-controller/delete-item-relation';
+export type { DismissDuplicateItems$Params as DismissDuplicateItems$Params } from './fn/catalog-quality-controller/dismiss-duplicate-items';
+export { dismissDuplicateItems as dismissDuplicateItems } from './fn/catalog-quality-controller/dismiss-duplicate-items';
+export type { ListIncompleteItems$Params as ListIncompleteItems$Params } from './fn/catalog-quality-controller/list-incomplete-items';
+export { listIncompleteItems as listIncompleteItems } from './fn/catalog-quality-controller/list-incomplete-items';
+export type { ListDuplicateItems$Params as ListDuplicateItems$Params } from './fn/catalog-quality-controller/list-duplicate-items';
+export { listDuplicateItems as listDuplicateItems } from './fn/catalog-quality-controller/list-duplicate-items';
 export type { GetUser$Params as GetUser$Params } from './fn/admin-user-controller/get-user';
 export { getUser as getUser } from './fn/admin-user-controller/get-user';
 export type { UpdateUser$Params as UpdateUser$Params } from './fn/admin-user-controller/update-user';

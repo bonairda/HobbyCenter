@@ -1,0 +1,84 @@
+package com.hobbycenter.content.internal;
+
+import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
+
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.hobbycenter.content.internal.CatalogQualityService.Missing;
+import com.hobbycenter.content.internal.ItemDtos.ItemCardView;
+import com.hobbycenter.shared.web.PageResponse;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+
+/** Calidad del catálogo (ADR-082): items incompletos y posibles duplicados en bloque. */
+@RestController
+@RequestMapping("/api/v1/admin/items")
+@PreAuthorize("hasAuthority('content.item.moderate') or hasAuthority('content.item.write')")
+class CatalogQualityController {
+
+	private final CatalogQualityService service;
+
+	CatalogQualityController(CatalogQualityService service) {
+		this.service = service;
+	}
+
+	record IncompleteItemView(@Schema(requiredMode = REQUIRED) ItemCardView item,
+			@Schema(requiredMode = REQUIRED) boolean missingCover,
+			@Schema(requiredMode = REQUIRED) boolean missingDescription,
+			@Schema(requiredMode = REQUIRED) List<String> missingAttributes) {
+	}
+
+	record DuplicatePairView(@Schema(requiredMode = REQUIRED) ItemCardView item,
+			@Schema(requiredMode = REQUIRED) ItemCardView other, @Schema(requiredMode = REQUIRED) double similarity) {
+	}
+
+	record DismissDuplicateRequest(@NotNull UUID itemId, @NotNull UUID otherId) {
+	}
+
+	/** Items publicados sin portada, sin descripción o sin algún atributo obligatorio. */
+	@GetMapping("/incomplete")
+	PageResponse<IncompleteItemView> listIncompleteItems(@RequestParam(required = false) String hobby,
+			@RequestParam(required = false) String type, @RequestParam(required = false) Missing missing,
+			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "24") int size) {
+		PageResponse<CatalogQualityService.Incomplete> p = service.incomplete(hobby, type, missing, page, size);
+		return new PageResponse<>(
+				p.content()
+					.stream()
+					.map(i -> new IncompleteItemView(i.item(), i.missingCover(), i.missingDescription(),
+							i.missingAttributes()))
+					.toList(),
+				p.page(), p.size(), p.totalElements(), p.totalPages());
+	}
+
+	/** Parejas del mismo tipo con títulos muy parecidos, las más parecidas primero. */
+	@GetMapping("/duplicates")
+	List<DuplicatePairView> listDuplicateItems(@RequestParam String hobby, @RequestParam(required = false) String type,
+			@RequestParam(defaultValue = "30") int limit, @RequestParam(defaultValue = "0") int offset) {
+		return service.duplicates(hobby, type, limit, offset)
+			.stream()
+			.map(d -> new DuplicatePairView(d.item(), d.other(), d.similarity()))
+			.toList();
+	}
+
+	/** «No son el mismo»: la pareja deja de proponerse. */
+	@PostMapping("/duplicates/dismissals")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@PreAuthorize("hasAuthority('content.item.moderate')")
+	void dismissDuplicateItems(@Valid @RequestBody DismissDuplicateRequest request) {
+		service.dismiss(request.itemId(), request.otherId());
+	}
+
+}

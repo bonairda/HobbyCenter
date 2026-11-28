@@ -44,6 +44,17 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('./content/admin-items').then((m) => m.AdminItems),
       },
       {
+        path: 'catalog-quality',
+        canActivate: [permissionGuard('content.item.moderate')],
+        loadComponent: () =>
+          import('./content/admin-catalog-quality').then((m) => m.AdminCatalogQuality),
+      },
+      {
+        path: 'import',
+        canActivate: [permissionGuard('integration.manage')],
+        loadComponent: () => import('./content/admin-import').then((m) => m.AdminImport),
+      },
+      {
         path: 'items/pending',
         canActivate: [permissionGuard('content.item.moderate')],
         loadComponent: () => import('./content/admin-pending').then((m) => m.AdminPending),
