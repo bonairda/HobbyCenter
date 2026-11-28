@@ -34,8 +34,8 @@
 | Ruta | Pantalla | Fase |
 |---|---|---|
 | `/` (inicio) | Dashboard por defecto del usuario (se crea desde la plantilla «Inicio» la primera vez), con accesos a editarlo y a «Mis dashboards»; invitación al onboarding si no sigue hobbies. No hay ruta `/home` aparte | 6 ✅ |
-| `/onboarding` | 3 pasos: hobbies que sigo, privacidad, primer item. Se ofrece desde el inicio mientras no sigas ningún hobby | 5 |
-| `/search?q=` | Búsqueda global de items (usuarios: Fase 8). En escritorio, buscador con sugerencias en la barra superior | 4 |
+| `/onboarding` | 3 pasos: hobbies que sigo, privacidad y «Tu colección» (los populares de cada hobby para marcar «Lo tengo» / «Lo quiero», o escanear y buscar; Fase 20). Se ofrece desde el inicio mientras no sigas ningún hobby | 5 · 20 |
+| `/search?q=&type=` | Búsqueda global (Fase 20): pestaña «Todo» con los mejores resultados de items, personas, tiendas, comunidades y temas, y una pestaña por tipo (items en tarjetas con paginación). En la barra superior, sugerencias agrupadas por tipo y «Ver todos los resultados» | 4 · 20 |
 | `/h/:hobby` | Inicio del hobby. Fase 3: cabecera con color/icono, tipos de contenido y módulos. Fase 5: resumen de mi colección | 3 / 5 |
 | `/h/:hobby/catalog` | Catálogo con filtros generados del schema | 4 |
 | `/h/:hobby/catalog/:type` | Catálogo filtrado por content type | 4 |
@@ -126,7 +126,7 @@ ADMIN:                según permisos config.* / content.* / admin.*
 4. **Seguimiento** — vista kanban por estados configurados y vista lista; cambio de estado arrastrando.
 5. **Editor de schema (admin)** — lista ordenable de atributos, panel de propiedades, vista previa en vivo del formulario resultante, aviso de versión al publicar.
 6. **Dashboard** — rejilla de 12 columnas con widgets del catálogo `widget_definitions`; en edición se ordenan arrastrando (Angular CDK) y cada widget ocupa el primer hueco libre ([ADR-039](08-registro-decisiones.md#adr-039)); en móvil, una columna.
-7. **Onboarding** — 3 pasos: hobbies → privacidad → primer item (búsqueda rápida).
+7. **Onboarding** — 3 pasos: hobbies → privacidad → «Tu colección»: por cada hobby seguido, sus items populares con «Lo tengo» y «Lo quiero»; el botón final cuenta los añadidos (Fase 20).
 
 Los wireframes se añadirán en `Documentacion/pantallas/` al iniciar la fase de cada pantalla.
 

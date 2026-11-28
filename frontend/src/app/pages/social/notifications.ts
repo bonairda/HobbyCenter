@@ -6,12 +6,10 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import {
-  acceptFriendRequest,
-  declineFriendRequest,
-  listMyNotifications,
-  markNotificationsRead,
-} from '../../api/functions';
+import { acceptFriendRequest } from '../../api/fn/social-controller/accept-friend-request';
+import { declineFriendRequest } from '../../api/fn/social-controller/decline-friend-request';
+import { listMyNotifications } from '../../api/fn/notification-controller/list-my-notifications';
+import { markNotificationsRead } from '../../api/fn/notification-controller/mark-notifications-read';
 import { NotificationView } from '../../api/models/notification-view';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';

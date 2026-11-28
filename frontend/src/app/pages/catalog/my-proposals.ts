@@ -2,7 +2,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { listMyProposals } from '../../api/functions';
+import { listMyProposals } from '../../api/fn/items-controller/list-my-proposals';
 import { ItemCardView } from '../../api/models/item-card-view';
 import { ItemCard } from '../../shared/item-card';
 

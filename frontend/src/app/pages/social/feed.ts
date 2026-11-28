@@ -13,7 +13,9 @@ import { ActivityList } from '../../shared/activity-list';
     <ng-container *transloco="let t">
       <header class="head">
         <h1 class="page-title">{{ t('activity.title') }}</h1>
-        <a mat-stroked-button routerLink="/friends"><mat-icon>group</mat-icon>{{ t('friends.title') }}</a>
+        <a mat-stroked-button routerLink="/friends"
+          ><mat-icon>group</mat-icon>{{ t('friends.title') }}</a
+        >
       </header>
       <p class="lead">{{ t('activity.lead') }}</p>
       <div class="column">

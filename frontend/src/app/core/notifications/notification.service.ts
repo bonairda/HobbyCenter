@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { Api } from '../../api/api';
-import { countMyUnreadNotifications } from '../../api/functions';
+import { countMyUnreadNotifications } from '../../api/fn/notification-controller/count-my-unread-notifications';
 import { AuthService } from '../auth/auth.service';
 
 /** Respaldo si el stream no está conectado. */
@@ -64,7 +64,10 @@ export class NotificationService {
     this.controller = controller;
     try {
       const response = await fetch(STREAM_URL, {
-        headers: { Accept: 'text/event-stream', Authorization: `Bearer ${this.auth.accessToken() ?? ''}` },
+        headers: {
+          Accept: 'text/event-stream',
+          Authorization: `Bearer ${this.auth.accessToken() ?? ''}`,
+        },
         signal: controller.signal,
       });
       if (response.status === 401 && (await this.auth.refresh())) {
@@ -94,7 +97,8 @@ export class NotificationService {
   }
 
   private retry(controller: AbortController, delay: number): void {
-    if (this.controller !== controller || controller.signal.aborted || !this.auth.isAuthenticated()) return;
+    if (this.controller !== controller || controller.signal.aborted || !this.auth.isAuthenticated())
+      return;
     setTimeout(() => {
       if (this.controller === controller && !controller.signal.aborted) this.connect();
     }, delay);

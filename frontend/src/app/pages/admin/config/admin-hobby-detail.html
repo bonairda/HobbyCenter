@@ -3,17 +3,26 @@
     <div class="title-row">
       <div>
         <a routerLink="/admin/hobbies" class="muted">← {{ t('admin.hobbies.title') }}</a>
-        <h1 class="page-title">{{ label(h.name) }} <span class="status" [class]="h.status">{{ t('admin.hobbies.status.' + h.status) }}</span></h1>
+        <h1 class="page-title">
+          {{ label(h.name) }}
+          <span class="status" [class]="h.status">{{ t('admin.hobbies.status.' + h.status) }}</span>
+        </h1>
       </div>
       @if (canWrite) {
         <div class="actions">
           @if (h.status !== 'ACTIVE') {
-            <button mat-flat-button (click)="activate()"><mat-icon>rocket_launch</mat-icon>{{ t('admin.hobbies.activate') }}</button>
+            <button mat-flat-button (click)="activate()">
+              <mat-icon>rocket_launch</mat-icon>{{ t('admin.hobbies.activate') }}
+            </button>
           } @else {
-            <button mat-stroked-button (click)="archive()"><mat-icon>archive</mat-icon>{{ t('admin.hobbies.archive') }}</button>
+            <button mat-stroked-button (click)="archive()">
+              <mat-icon>archive</mat-icon>{{ t('admin.hobbies.archive') }}
+            </button>
           }
           @if (h.status !== 'ACTIVE') {
-            <button mat-button (click)="remove()"><mat-icon>delete</mat-icon>{{ t('admin.common.delete') }}</button>
+            <button mat-button (click)="remove()">
+              <mat-icon>delete</mat-icon>{{ t('admin.common.delete') }}
+            </button>
           }
         </div>
       }
@@ -31,7 +40,12 @@
       <mat-tab [label]="t('admin.hobbies.tabs.general')">
         <div class="tab">
           <hc-i18n-input [label]="t('admin.common.name')" [(value)]="name" />
-          <hc-i18n-input [label]="t('admin.common.description')" [(value)]="description" [required]="false" [multiline]="true" />
+          <hc-i18n-input
+            [label]="t('admin.common.description')"
+            [(value)]="description"
+            [required]="false"
+            [multiline]="true"
+          />
           <div class="form-row">
             <mat-form-field>
               <mat-label>{{ t('admin.common.icon') }}</mat-label>
@@ -50,7 +64,9 @@
           </div>
           <p class="muted">{{ t('admin.common.slug') }}: /h/{{ h.slug }}</p>
           @if (canWrite) {
-            <div class="actions"><button mat-flat-button (click)="saveGeneral()">{{ t('common.save') }}</button></div>
+            <div class="actions">
+              <button mat-flat-button (click)="saveGeneral()">{{ t('common.save') }}</button>
+            </div>
           }
         </div>
       </mat-tab>
@@ -67,7 +83,9 @@
                   <span class="slug">{{ m.code }}</span>
                 </div>
                 @if (!m.available) {
-                  <span class="status">{{ t('admin.hobbies.moduleSoon', { phase: m.availableIn }) }}</span>
+                  <span class="status">{{
+                    t('admin.hobbies.moduleSoon', { phase: m.availableIn })
+                  }}</span>
                 }
                 <mat-slide-toggle
                   [checked]="moduleSetting(m.code)?.enabled ?? false"
@@ -108,18 +126,30 @@
                   </mat-form-field>
                 </div>
                 <hc-i18n-input [label]="t('admin.common.name')" [(value)]="f.name" />
-                <mat-checkbox [(ngModel)]="f.collectible">{{ t('hobby.collectible') }}</mat-checkbox>
+                <mat-checkbox [(ngModel)]="f.collectible">{{
+                  t('hobby.collectible')
+                }}</mat-checkbox>
                 <mat-checkbox [(ngModel)]="f.trackable">{{ t('hobby.trackable') }}</mat-checkbox>
-                <mat-checkbox [(ngModel)]="f.sellable" [disabled]="!f.collectible">{{ t('hobby.sellable') }}</mat-checkbox>
+                <mat-checkbox [(ngModel)]="f.sellable" [disabled]="!f.collectible">{{
+                  t('hobby.sellable')
+                }}</mat-checkbox>
                 <div class="actions">
-                  <button mat-flat-button (click)="saveType()" [disabled]="!f.code || !f.name['es']">{{ t('common.save') }}</button>
+                  <button
+                    mat-flat-button
+                    (click)="saveType()"
+                    [disabled]="!f.code || !f.name['es']"
+                  >
+                    {{ t('common.save') }}
+                  </button>
                   <button mat-button (click)="typeForm = null">{{ t('common.cancel') }}</button>
                 </div>
               </mat-card-content>
             </mat-card>
           } @else if (canWrite) {
             <div class="actions section">
-              <button mat-stroked-button (click)="newType()"><mat-icon>add</mat-icon>{{ t('admin.types.new') }}</button>
+              <button mat-stroked-button (click)="newType()">
+                <mat-icon>add</mat-icon>{{ t('admin.types.new') }}
+              </button>
             </div>
           }
           <div class="list">
@@ -137,8 +167,20 @@
                   <mat-icon>schema</mat-icon>{{ t('admin.types.schema') }}
                 </a>
                 @if (canWrite) {
-                  <button mat-icon-button (click)="editType(ct)" [attr.aria-label]="t('admin.common.edit')"><mat-icon>edit</mat-icon></button>
-                  <button mat-icon-button (click)="removeType(ct)" [attr.aria-label]="t('admin.common.delete')"><mat-icon>delete</mat-icon></button>
+                  <button
+                    mat-icon-button
+                    (click)="editType(ct)"
+                    [attr.aria-label]="t('admin.common.edit')"
+                  >
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                  <button
+                    mat-icon-button
+                    (click)="removeType(ct)"
+                    [attr.aria-label]="t('admin.common.delete')"
+                  >
+                    <mat-icon>delete</mat-icon>
+                  </button>
                 }
               </div>
             } @empty {
@@ -173,14 +215,22 @@
                 </div>
                 <hc-i18n-input [label]="t('admin.common.name')" [(value)]="f.name" />
                 <div class="actions">
-                  <button mat-flat-button (click)="saveCategory()" [disabled]="!f.slug || !f.name['es']">{{ t('common.save') }}</button>
+                  <button
+                    mat-flat-button
+                    (click)="saveCategory()"
+                    [disabled]="!f.slug || !f.name['es']"
+                  >
+                    {{ t('common.save') }}
+                  </button>
                   <button mat-button (click)="categoryForm = null">{{ t('common.cancel') }}</button>
                 </div>
               </mat-card-content>
             </mat-card>
           } @else if (canWrite) {
             <div class="actions section">
-              <button mat-stroked-button (click)="newCategory()"><mat-icon>add</mat-icon>{{ t('admin.categories.new') }}</button>
+              <button mat-stroked-button (click)="newCategory()">
+                <mat-icon>add</mat-icon>{{ t('admin.categories.new') }}
+              </button>
             </div>
           }
           <div class="list">
@@ -191,8 +241,20 @@
                   <span class="slug">{{ node.category.slug }}</span>
                 </div>
                 @if (canWrite) {
-                  <button mat-icon-button (click)="editCategory(node.category)" [attr.aria-label]="t('admin.common.edit')"><mat-icon>edit</mat-icon></button>
-                  <button mat-icon-button (click)="removeCategory(node.category)" [attr.aria-label]="t('admin.common.delete')"><mat-icon>delete</mat-icon></button>
+                  <button
+                    mat-icon-button
+                    (click)="editCategory(node.category)"
+                    [attr.aria-label]="t('admin.common.edit')"
+                  >
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                  <button
+                    mat-icon-button
+                    (click)="removeCategory(node.category)"
+                    [attr.aria-label]="t('admin.common.delete')"
+                  >
+                    <mat-icon>delete</mat-icon>
+                  </button>
                 }
               </div>
             } @empty {
@@ -214,7 +276,9 @@
             </div>
             <hc-i18n-input [label]="t('admin.common.name')" [(value)]="tagName" />
             <div class="actions section">
-              <button mat-stroked-button (click)="addTag()" [disabled]="!tagSlug || !tagName['es']"><mat-icon>add</mat-icon>{{ t('admin.tags.add') }}</button>
+              <button mat-stroked-button (click)="addTag()" [disabled]="!tagSlug || !tagName['es']">
+                <mat-icon>add</mat-icon>{{ t('admin.tags.add') }}
+              </button>
             </div>
           }
           <mat-chip-set>
@@ -222,7 +286,9 @@
               <mat-chip [removable]="canWrite" (removed)="removeTag(tag)">
                 {{ label(tag.name) }}
                 @if (canWrite) {
-                  <button matChipRemove [attr.aria-label]="t('admin.common.delete')"><mat-icon>cancel</mat-icon></button>
+                  <button matChipRemove [attr.aria-label]="t('admin.common.delete')">
+                    <mat-icon>cancel</mat-icon>
+                  </button>
                 }
               </mat-chip>
             } @empty {

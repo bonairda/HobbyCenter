@@ -6,7 +6,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTabsModule } from '@angular/material/tabs';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { listMyListings, listMyOffers, listMyTransactions } from '../../api/functions';
+import { listMyListings } from '../../api/fn/marketplace-controller/list-my-listings';
+import { listMyOffers } from '../../api/fn/marketplace-controller/list-my-offers';
+import { listMyTransactions } from '../../api/fn/marketplace-controller/list-my-transactions';
 import { ListingSummaryView } from '../../api/models/listing-summary-view';
 import { OfferView } from '../../api/models/offer-view';
 import { TransactionView } from '../../api/models/transaction-view';
@@ -16,12 +18,21 @@ import { money } from './market-utils';
 /** Mis compras y ventas (/marketplace/me): mis anuncios, ofertas y transacciones. */
 @Component({
   selector: 'hc-my-market',
-  imports: [DatePipe, RouterLink, MatButtonModule, MatIconModule, MatTabsModule, TranslocoDirective],
+  imports: [
+    DatePipe,
+    RouterLink,
+    MatButtonModule,
+    MatIconModule,
+    MatTabsModule,
+    TranslocoDirective,
+  ],
   template: `
     <ng-container *transloco="let t">
       <header class="head">
         <h1 class="page-title">{{ t('market.mine') }}</h1>
-        <a mat-stroked-button routerLink="/marketplace"><mat-icon>storefront</mat-icon>{{ t('market.title') }}</a>
+        <a mat-stroked-button routerLink="/marketplace"
+          ><mat-icon>storefront</mat-icon>{{ t('market.title') }}</a
+        >
       </header>
       <p class="muted">{{ t('market.sellHint') }}</p>
       <mat-tab-group animationDuration="0ms">
@@ -36,13 +47,19 @@ import { money } from './market-utils';
                   <div>
                     <strong>{{ x.item.title }}</strong>
                     <span class="muted small">
-                      {{ t('market.roles.' + x.role) }} · {{ x.role === 'SELLER' ? '@' + x.buyer.username : '@' + x.seller.username }}
+                      {{ t('market.roles.' + x.role) }} ·
+                      {{ x.role === 'SELLER' ? '@' + x.buyer.username : '@' + x.seller.username }}
                       @if (x.amountCents !== null && x.amountCents !== undefined) {
                         · {{ price(x.amountCents, x.currency) }}
                       }
                     </span>
                   </div>
-                  <span class="tag" [class.ok]="x.status === 'COMPLETED'" [class.bad]="x.status === 'DISPUTED'">{{ t('market.txStatus.' + x.status) }}</span>
+                  <span
+                    class="tag"
+                    [class.ok]="x.status === 'COMPLETED'"
+                    [class.bad]="x.status === 'DISPUTED'"
+                    >{{ t('market.txStatus.' + x.status) }}</span
+                  >
                 </a>
               </li>
             } @empty {
@@ -54,14 +71,24 @@ import { money } from './market-utils';
           <ul class="list">
             @for (o of offers(); track o.id) {
               <li>
-                <a [routerLink]="o.transactionId ? ['/marketplace/transactions', o.transactionId] : ['/marketplace', o.listingId]">
+                <a
+                  [routerLink]="
+                    o.transactionId
+                      ? ['/marketplace/transactions', o.transactionId]
+                      : ['/marketplace', o.listingId]
+                  "
+                >
                   @if (o.item.coverUrl) {
                     <img [src]="o.item.coverUrl" alt="" />
                   }
                   <div>
                     <strong>{{ o.item.title }}</strong>
                     <span class="muted small">
-                      {{ t(o.parentOfferId ? 'market.counterBy' : 'market.offerBy', { username: o.author.username }) }}
+                      {{
+                        t(o.parentOfferId ? 'market.counterBy' : 'market.offerBy', {
+                          username: o.author.username,
+                        })
+                      }}
                       @if (o.amountCents !== null && o.amountCents !== undefined) {
                         · {{ price(o.amountCents, o.currency) }}
                       }
@@ -71,7 +98,9 @@ import { money } from './market-utils';
                       · {{ o.createdAt | date: 'short' : undefined : language.current() }}
                     </span>
                   </div>
-                  <span class="tag" [class.ok]="o.canRespond">{{ o.canRespond ? t('market.yourTurn') : t('market.offerStatus.' + o.status) }}</span>
+                  <span class="tag" [class.ok]="o.canRespond">{{
+                    o.canRespond ? t('market.yourTurn') : t('market.offerStatus.' + o.status)
+                  }}</span>
                 </a>
               </li>
             } @empty {
@@ -96,7 +125,9 @@ import { money } from './market-utils';
                       }
                     </span>
                   </div>
-                  <span class="tag" [class.ok]="l.status === 'ACTIVE'">{{ t('market.status.' + l.status) }}</span>
+                  <span class="tag" [class.ok]="l.status === 'ACTIVE'">{{
+                    t('market.status.' + l.status)
+                  }}</span>
                 </a>
               </li>
             } @empty {

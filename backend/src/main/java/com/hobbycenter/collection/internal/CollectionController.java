@@ -104,6 +104,13 @@ class CollectionController {
 	}
 
 	/** «Te puede interesar»: items de colecciones parecidas a la tuya (sin IA; ADR-064). */
+	/** Los más coleccionados de un hobby (sin los que ya tiene quien mira). */
+	@GetMapping("/items/popular")
+	java.util.List<CollectionDtos.CollectionItemRef> listPopularItems(@RequestParam String hobby,
+			@RequestParam(defaultValue = "12") int limit) {
+		return recommendations.popular(hobby, CurrentUser.idIfPresent().orElse(null), limit);
+	}
+
 	@GetMapping("/me/recommendations")
 	@RequiresFeature("recommendations")
 	java.util.List<CollectionDtos.CollectionItemRef> listMyRecommendations(@RequestParam String hobby,

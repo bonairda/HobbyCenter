@@ -9,7 +9,8 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { GoogleButton } from '../../shared/google-button';
-import { register, resendVerification } from '../../api/functions';
+import { register } from '../../api/fn/auth-controller/register';
+import { resendVerification } from '../../api/fn/auth-controller/resend-verification';
 import { LanguageService } from '../../core/i18n/language.service';
 import { problemCode } from '../../core/errors/problem';
 
@@ -64,7 +65,13 @@ export const USERNAME_PATTERN = /^[A-Za-z0-9_.]{3,30}$/;
           </mat-form-field>
           <mat-form-field>
             <mat-label>{{ t('auth.fields.password') }}</mat-label>
-            <input matInput type="password" formControlName="password" autocomplete="new-password" required />
+            <input
+              matInput
+              type="password"
+              formControlName="password"
+              autocomplete="new-password"
+              required
+            />
             <mat-hint>{{ t('validation.passwordMin', { min: passwordMin }) }}</mat-hint>
             @if (form.controls.password.invalid) {
               <mat-error>{{ t('validation.passwordMin', { min: passwordMin }) }}</mat-error>
@@ -82,7 +89,9 @@ export const USERNAME_PATTERN = /^[A-Za-z0-9_.]{3,30}$/;
             <mat-progress-bar mode="indeterminate" />
           }
           <div class="actions">
-            <button mat-flat-button type="submit" [disabled]="loading()">{{ t('auth.register.submit') }}</button>
+            <button mat-flat-button type="submit" [disabled]="loading()">
+              {{ t('auth.register.submit') }}
+            </button>
           </div>
         </form>
         <hc-google-button />
@@ -101,7 +110,10 @@ export class Register {
   protected readonly form = inject(FormBuilder).nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
     username: ['', [Validators.required, Validators.pattern(USERNAME_PATTERN)]],
-    password: ['', [Validators.required, Validators.minLength(PASSWORD_MIN), Validators.maxLength(128)]],
+    password: [
+      '',
+      [Validators.required, Validators.minLength(PASSWORD_MIN), Validators.maxLength(128)],
+    ],
     acceptTerms: [false, Validators.requiredTrue],
   });
   protected readonly loading = signal(false);

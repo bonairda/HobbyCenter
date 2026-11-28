@@ -6,12 +6,19 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { forgotPassword } from '../../api/functions';
+import { forgotPassword } from '../../api/fn/auth-controller/forgot-password';
 import { problemCode } from '../../core/errors/problem';
 
 @Component({
   selector: 'hc-forgot-password',
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, TranslocoDirective],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    TranslocoDirective,
+  ],
   template: `
     <section class="auth-card" *transloco="let t">
       <h1>{{ t('auth.forgot.title') }}</h1>
@@ -29,10 +36,14 @@ import { problemCode } from '../../core/errors/problem';
             <input matInput type="email" formControlName="email" autocomplete="email" required />
           </mat-form-field>
           <div class="actions">
-            <button mat-flat-button type="submit" [disabled]="loading()">{{ t('auth.forgot.submit') }}</button>
+            <button mat-flat-button type="submit" [disabled]="loading()">
+              {{ t('auth.forgot.submit') }}
+            </button>
           </div>
         </form>
-        <div class="links"><a routerLink="/login">{{ t('auth.register.toLogin') }}</a></div>
+        <div class="links">
+          <a routerLink="/login">{{ t('auth.register.toLogin') }}</a>
+        </div>
       }
     </section>
   `,

@@ -5,7 +5,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { updateMySettings } from '../../api/functions';
+import { updateMySettings } from '../../api/fn/me-controller/update-my-settings';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
 
@@ -16,10 +16,14 @@ import { problemKey } from '../../core/errors/problem';
     <form class="form-grid" [formGroup]="form" (ngSubmit)="save()" *transloco="let t">
       <p class="lead">{{ t('settings.privacy.lead') }}</p>
       @for (key of keys; track key) {
-        <mat-slide-toggle [formControlName]="key">{{ t('settings.privacy.' + key) }}</mat-slide-toggle>
+        <mat-slide-toggle [formControlName]="key">{{
+          t('settings.privacy.' + key)
+        }}</mat-slide-toggle>
       }
       <div class="actions">
-        <button mat-flat-button type="submit" [disabled]="saving() || form.pristine">{{ t('common.save') }}</button>
+        <button mat-flat-button type="submit" [disabled]="saving() || form.pristine">
+          {{ t('common.save') }}
+        </button>
       </div>
     </form>
   `,
@@ -41,8 +45,15 @@ export class PrivacySettings {
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
 
-  protected readonly keys = ['showCollection', 'showWishlist', 'showLists', 'showActivity'] as const;
-  protected readonly form = inject(FormBuilder).nonNullable.group({ ...this.auth.me()!.settings.privacy });
+  protected readonly keys = [
+    'showCollection',
+    'showWishlist',
+    'showLists',
+    'showActivity',
+  ] as const;
+  protected readonly form = inject(FormBuilder).nonNullable.group({
+    ...this.auth.me()!.settings.privacy,
+  });
   protected readonly saving = signal(false);
 
   async save(): Promise<void> {

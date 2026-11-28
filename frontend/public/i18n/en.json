@@ -1310,7 +1310,21 @@
     "placeholder": "Search items",
     "emptyTitle": "Nothing for “{{q}}”",
     "emptyText": "Try other words or the original title.",
-    "placeholderShortcut": "Search items  ( / )"
+    "placeholderShortcut": "Search HobbyCenter  ( / )",
+    "everywhere": "Search items, people, shops, communities or topics",
+    "filter": "Result type",
+    "types": {
+      "ALL": "All",
+      "ITEM": "Items",
+      "PERSON": "People",
+      "SHOP": "Shops",
+      "COMMUNITY": "Communities",
+      "TOPIC": "Forum topics"
+    },
+    "seeAll": "See all",
+    "seeAllFor": "See all results for “{{q}}”",
+    "emptyTextAll": "Try other words.",
+    "hint": "Type at least two letters: we search all of HobbyCenter."
   },
   "proposals": {
     "title": "My proposals",
@@ -1418,12 +1432,20 @@
     "hobbiesLead": "Pick the hobbies you care about: they will show up on your home and in the menu.",
     "privacy": "Privacy",
     "privacyLead": "Choose what other people can see on your profile. You can change it any time in Settings.",
-    "firstItem": "Your first item",
+    "firstItem": "Your collection",
     "firstItemLead": "Find something you own or want and add it from its page.",
     "next": "Next",
     "back": "Back",
     "search": "Search everything",
-    "finish": "Finish"
+    "finish": "Finish",
+    "picksLead": "Have any of these? Mark them and your collection is up and running.",
+    "pickHobbiesFirst": "Pick some hobbies in the first step.",
+    "have": "I have it",
+    "want": "I want it",
+    "noPicks": "No items in this hobby yet.",
+    "otherWays": "You can also:",
+    "scan": "Scan codes",
+    "finishWith": "Finish ({{count}} added)"
   },
   "report": {
     "action": "Report",

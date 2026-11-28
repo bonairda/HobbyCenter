@@ -1310,7 +1310,21 @@
     "placeholder": "Buscar items",
     "emptyTitle": "Nada para «{{q}}»",
     "emptyText": "Prueba con otras palabras o con el título original.",
-    "placeholderShortcut": "Buscar items  ( / )"
+    "placeholderShortcut": "Buscar en HobbyCenter  ( / )",
+    "everywhere": "Buscar items, personas, tiendas, comunidades o temas",
+    "filter": "Tipo de resultado",
+    "types": {
+      "ALL": "Todo",
+      "ITEM": "Items",
+      "PERSON": "Personas",
+      "SHOP": "Tiendas",
+      "COMMUNITY": "Comunidades",
+      "TOPIC": "Temas del foro"
+    },
+    "seeAll": "Ver todos",
+    "seeAllFor": "Ver todos los resultados de «{{q}}»",
+    "emptyTextAll": "Prueba con otras palabras.",
+    "hint": "Escribe al menos dos letras: buscamos en todo HobbyCenter."
   },
   "proposals": {
     "title": "Mis propuestas",
@@ -1418,12 +1432,20 @@
     "hobbiesLead": "Elige los hobbies que te interesan: aparecerán en tu inicio y en el menú.",
     "privacy": "Privacidad",
     "privacyLead": "Decide qué pueden ver otras personas en tu perfil. Puedes cambiarlo cuando quieras en Ajustes.",
-    "firstItem": "Tu primer item",
+    "firstItem": "Tu colección",
     "firstItemLead": "Busca algo que tengas o quieras y añádelo desde su ficha.",
     "next": "Siguiente",
     "back": "Atrás",
     "search": "Buscar en todo",
-    "finish": "Terminar"
+    "finish": "Terminar",
+    "picksLead": "¿Tienes alguno de estos? Márcalos y tu colección ya estará en marcha.",
+    "pickHobbiesFirst": "Elige antes algún hobby en el primer paso.",
+    "have": "Lo tengo",
+    "want": "Lo quiero",
+    "noPicks": "Aún no hay items en este hobby.",
+    "otherWays": "También puedes:",
+    "scan": "Escanear códigos",
+    "finishWith": "Terminar ({{count}} añadidos)"
   },
   "report": {
     "action": "Reportar",

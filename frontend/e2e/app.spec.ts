@@ -336,3 +336,53 @@ test('tienda: valorar tras comprar y encontrarla en el directorio', async ({
   await page.waitForTimeout(400); // fin de la transición entre páginas, para la captura
   await page.screenshot({ path: 'test-results/shop-public.png', fullPage: true });
 });
+
+test('búsqueda global: sugerencias agrupadas y resultados por tipo', async ({ page }) => {
+  await page.goto('/');
+  const box = page.getByRole('search').getByRole('combobox');
+  await box.fill(ITEM_TITLE);
+  // Sugerencias agrupadas: el item de pruebas aparece en «Items»
+  await expect(
+    page
+      .getByRole('group', { name: 'Items' })
+      .getByRole('option', { name: new RegExp(ITEM_TITLE) }),
+  ).toBeVisible();
+  await page.screenshot({ path: 'test-results/search-suggestions.png' });
+  await box.press('Enter');
+  await expect(page).toHaveURL(/\/search\?q=/);
+  await expect(page.getByRole('heading', { name: 'Items' })).toBeVisible();
+  // Pestaña de items: tarjetas
+  await page.getByRole('option', { name: 'Items' }).click();
+  await expect(page).toHaveURL(/type=ITEM/);
+  await expect(page.locator('hc-item-card', { hasText: ITEM_TITLE })).toBeVisible();
+  await page.screenshot({ path: 'test-results/search-results.png' });
+});
+
+test('onboarding: marcar items populares de un hobby', async ({ page, request }) => {
+  const account = await registerVerified(request);
+  await login(page, account);
+  await page.goto('/onboarding');
+  await page.locator('mat-stepper button.hobby', { hasText: 'Videojuegos' }).click();
+  // El paso de la colección (el stepper deja saltar a él)
+  await page.getByRole('button', { name: 'Tu colección', exact: true }).click();
+  // Último paso: los populares (o mejor valorados) de Videojuegos
+  const first = page.locator('hc-onboarding-picks .pick').first();
+  await first.getByRole('button', { name: 'Lo tengo' }).click();
+  await expect(page.getByRole('button', { name: /Terminar \(1 añadidos\)/ })).toBeVisible();
+  await page.screenshot({ path: 'test-results/onboarding-picks.png', fullPage: true });
+});
+
+test('auditoría: la gráfica por día filtra al pulsar una barra', async ({ page }) => {
+  const email = process.env['E2E_ADMIN_EMAIL'] ?? 'e2e-admin@hobbycenter.test';
+  await login(page, { email, username: '' });
+  await page.goto('/admin/audit');
+  const chart = page.locator('hc-audit-chart');
+  await expect(chart.getByRole('heading', { name: 'Por día' })).toBeVisible();
+  // El inicio de sesión de esta prueba ya deja una entrada hoy: la última barra
+  const bars = chart.getByRole('listitem').filter({ has: page.locator('.stack') });
+  await expect(bars.last()).toBeVisible();
+  await page.screenshot({ path: 'test-results/admin-audit-chart.png' });
+  await bars.last().click();
+  await expect(page).toHaveURL(/from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}/);
+  await expect(chart.locator('.bar.on')).toHaveCount(1);
+});

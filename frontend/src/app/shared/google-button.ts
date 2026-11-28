@@ -2,7 +2,7 @@ import { isNativeApp } from '../core/native/platform';
 import { Component, inject, input, OnInit, signal } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../api/api';
-import { listAuthProviders } from '../api/functions';
+import { listAuthProviders } from '../api/fn/o-auth-controller/list-auth-providers';
 
 /**
  * «Continuar con Google» (ADR-046). Es un enlace normal al backend, que redirige a

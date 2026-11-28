@@ -37,6 +37,31 @@ class RecommendationService {
 		this.refs = refs;
 	}
 
+	/**
+	 * Los items más coleccionados de un hobby (onboarding, ADR-081). Sin datos de uso todavía,
+	 * lista vacía (la pantalla recurre al catálogo). Con sesión, sin los que ya tiene.
+	 */
+	@Transactional(readOnly = true)
+	List<CollectionItemRef> popular(String hobby, UUID viewer, int limit) {
+		UUID hobbyId = catalog.activeHobby(hobby).orElseThrow(() -> ApiException.notFound("Hobby")).id();
+		int size = Math.clamp(limit, 1, 24);
+		List<UUID> ids = jdbc.sql("""
+				SELECT ui.item_id FROM user_items ui
+				WHERE ui.hobby_id = :hobby AND (ui.in_collection OR ui.in_wishlist) AND ui.deleted_at IS NULL
+				  AND NOT EXISTS (SELECT 1 FROM user_items o WHERE o.user_id = :user AND o.item_id = ui.item_id AND o.deleted_at IS NULL)
+				GROUP BY ui.item_id
+				ORDER BY count(DISTINCT ui.user_id) DESC, ui.item_id
+				LIMIT :limit
+				""")
+			.param("hobby", hobbyId)
+			.param("user", viewer == null ? new UUID(0, 0) : viewer)
+			.param("limit", size * 2)
+			.query(UUID.class)
+			.list();
+		Map<UUID, ItemSummary> summaries = refs.summaries(ids);
+		return ids.stream().map(summaries::get).filter(s -> s != null && s.published()).limit(size).map(refs::ref).toList();
+	}
+
 	List<CollectionItemRef> forUser(UUID userId, String hobby, int limit) {
 		UUID hobbyId = catalog.activeHobby(hobby).orElseThrow(() -> ApiException.notFound("Hobby")).id();
 		int size = Math.clamp(limit, 1, 24);

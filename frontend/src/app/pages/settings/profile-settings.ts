@@ -8,7 +8,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { updateMyProfile } from '../../api/functions';
+import { updateMyProfile } from '../../api/fn/me-controller/update-my-profile';
 import { ProfileView } from '../../api/models/profile-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
@@ -49,7 +49,9 @@ import { problemKey } from '../../core/errors/problem';
         <mat-hint>{{ t('settings.profile.visibilityHint') }}</mat-hint>
       </mat-form-field>
       <div>
-        <button mat-flat-button type="submit" [disabled]="saving() || form.pristine">{{ t('common.save') }}</button>
+        <button mat-flat-button type="submit" [disabled]="saving() || form.pristine">
+          {{ t('common.save') }}
+        </button>
         <a mat-button [routerLink]="['/u', username]">{{ t('settings.profile.viewPublic') }}</a>
       </div>
     </form>

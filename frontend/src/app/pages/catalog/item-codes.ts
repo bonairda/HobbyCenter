@@ -4,7 +4,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { listItemCodes, removeItemCode } from '../../api/functions';
+import { listItemCodes } from '../../api/fn/item-scan-controller/list-item-codes';
+import { removeItemCode } from '../../api/fn/item-scan-controller/remove-item-code';
 import { problemKey } from '../../core/errors/problem';
 import { Dialogs } from '../../shared/dialogs';
 

@@ -29,8 +29,8 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 | 17 | OCR | ✅ | |
 | 18 | IA | ✅ | |
 | 19 | Tiendas | ✅ | rama `fase-19-tiendas`, ADR-075 a ADR-080 |
-| 20 | Descubrir y empezar | 🔄 en curso | búsqueda global, primera experiencia, controles de calidad |
-| 21 | Catálogo y comunicación | ⬜ | importaciones guiadas, calidad del catálogo, resumen por email |
+| 20 | Descubrir y empezar | ✅ | rama `fase-20-descubrir`, ADR-081 |
+| 21 | Catálogo y comunicación | ⬜ siguiente | importaciones guiadas, calidad del catálogo, resumen por email |
 | 22 | Comunidad segura | ⬜ | antispam, moderación preventiva, accesibilidad, más E2E |
 | 23 | Release pública | ⏸️ aparcada | **v1.0**, solo cuando lo decida el propietario del producto |
 

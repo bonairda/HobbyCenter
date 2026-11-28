@@ -7,29 +7,25 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTabsModule } from '@angular/material/tabs';
-import {
-  getUserCollection,
-  getUserWishlist,
-  listUserDashboards,
-  listUserLists,
-} from '../../api/functions';
+import { getUserCollection } from '../../api/fn/collection-controller/get-user-collection';
+import { getUserWishlist } from '../../api/fn/collection-controller/get-user-wishlist';
+import { listUserDashboards } from '../../api/fn/dashboards-controller/list-user-dashboards';
+import { listUserLists } from '../../api/fn/lists-controller/list-user-lists';
 import { DashboardSummaryView } from '../../api/models/dashboard-summary-view';
 import { ListSummaryView } from '../../api/models/list-summary-view';
 import { PublicUserItemView } from '../../api/models/public-user-item-view';
 import { ItemCard } from '../../shared/item-card';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import {
-  acceptFriendRequest,
-  blockUser,
-  cancelFriendRequest,
-  followUser,
-  publicProfile,
-  removeFriend,
-  sendFriendRequest,
-  unblockUser,
-  unfollowUser,
-} from '../../api/functions';
+import { acceptFriendRequest } from '../../api/fn/social-controller/accept-friend-request';
+import { blockUser } from '../../api/fn/social-controller/block-user';
+import { cancelFriendRequest } from '../../api/fn/social-controller/cancel-friend-request';
+import { followUser } from '../../api/fn/social-controller/follow-user';
+import { publicProfile } from '../../api/fn/me-controller/public-profile';
+import { removeFriend } from '../../api/fn/social-controller/remove-friend';
+import { sendFriendRequest } from '../../api/fn/social-controller/send-friend-request';
+import { unblockUser } from '../../api/fn/social-controller/unblock-user';
+import { unfollowUser } from '../../api/fn/social-controller/unfollow-user';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
 import { ActivityList } from '../../shared/activity-list';

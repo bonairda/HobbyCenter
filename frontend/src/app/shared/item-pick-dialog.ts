@@ -7,7 +7,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../api/api';
-import { autocompleteItems } from '../api/functions';
+import { autocompleteItems } from '../api/fn/items-controller/autocomplete-items';
 import { ItemSuggestionView } from '../api/models/item-suggestion-view';
 
 /** Elegir un item de un hobby buscándolo por título. Devuelve el item o null. */

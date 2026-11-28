@@ -9,7 +9,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { GoogleButton } from '../../shared/google-button';
-import { resendVerification } from '../../api/functions';
+import { resendVerification } from '../../api/fn/auth-controller/resend-verification';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemCode } from '../../core/errors/problem';
 
@@ -79,7 +79,9 @@ import { problemCode } from '../../core/errors/problem';
           <mat-progress-bar mode="indeterminate" />
         }
         <div class="actions">
-          <button mat-flat-button type="submit" [disabled]="loading()">{{ t('auth.login.submit') }}</button>
+          <button mat-flat-button type="submit" [disabled]="loading()">
+            {{ t('auth.login.submit') }}
+          </button>
         </div>
       </form>
 
@@ -133,7 +135,9 @@ export class Login {
   async resend(): Promise<void> {
     const identifier = this.form.controls.identifier.value;
     if (identifier.includes('@')) {
-      await this.api.invoke(resendVerification, { body: { email: identifier } }).catch(() => undefined);
+      await this.api
+        .invoke(resendVerification, { body: { email: identifier } })
+        .catch(() => undefined);
     }
     this.resent.set(true);
   }

@@ -693,6 +693,30 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
   - reservas por estado, ventas e ingresos, lo más vendido y apuntados a próximos eventos.
 - **Iconos**: la fuente Material Symbols se carga con el eje `FILL`, para que los iconos rellenos (estrellas de valoración) se vean rellenos.
 
+### ADR-081 · Búsqueda global, primeros pasos con populares y controles de calidad en el CI <a id="adr-081"></a>
+**Contexto:** Fase 20. Cada cosa se buscaba en su pantalla (catálogo, personas, tiendas, foro), y una cuenta nueva acababa el onboarding con la colección vacía.
+**Decisión:**
+- **Búsqueda global** (`GET /search?q=&types=&limit=`, pública):
+  - contrato `shared.search.SearchProvider` (`type()`, `search(query, viewer, limit)` → `SearchHit(id, title, subtitle, imageUrl, icon, route)`); cada módulo implementa el suyo y busca en sus propias tablas, igual que `AdminMetrics`;
+  - proveedores: items publicados (Content), personas con perfil público, o visible para quien busca, y sin bloqueos (Identity), tiendas activas (Shops), y comunidades y temas legibles por quien busca, públicos o de las que es miembro (Community);
+  - grupos siempre en el mismo orden (ITEM, PERSON, SHOP, COMMUNITY, TOPIC); los vacíos no salen;
+  - mínimo 2 caracteres; 120 peticiones/min por usuario o IP (`RateLimiter`);
+  - en la barra superior, sugerencias agrupadas (3 por tipo) y «Ver todos los resultados»;
+  - en `/search`, la pestaña «Todo» muestra 6 por tipo, cada tipo 30, y los items salen en tarjetas con paginación (la búsqueda del catálogo).
+- **Primeros pasos** («Tu colección», último paso del onboarding):
+  - `GET /items/popular?hobby=&limit=` devuelve los items más coleccionados o deseados del hobby, sin los que ya tiene quien mira;
+  - si hay menos de 6, se completa con los mejor valorados del catálogo;
+  - «Lo tengo» y «Lo quiero» los guardan al momento, y el botón final cuenta los añadidos;
+  - se mantienen los accesos a escanear y a buscar.
+- **Hobbies de solo lectura:** `HobbyRepository.findPublished` usa el hint `org.hibernate.readOnly`, para que leer el catálogo de hobbies dentro de una transacción de escritura de otro módulo no provoque un `UPDATE hobbies` (fallaba por bloqueo optimista en `EngagementListeners`).
+- **Controles de calidad en el CI** (job frontend):
+  - `npm run format:check`: Prettier, con `endOfLine: auto` porque en Windows el checkout es CRLF; el cliente generado se ignora (`.prettierignore`);
+  - `npm run check:imports`: prohíbe importar el barrel `api/functions`. Cada función generada asigna `.PATH`, un efecto secundario que impide descartar las demás, así que el barrel metía todo el cliente (109 kB) en el bundle inicial. Se importa cada una desde `api/fn/...`;
+  - presupuesto del bundle inicial ajustado a 920 kB (aviso) y 980 kB (error), ahora en 891 kB;
+  - `ApiSchemaNamesTests` falla si dos DTO (`*View`, `*Request`, `*Response`) comparten nombre simple, porque el esquema OpenAPI los mezclaría.
+- La gráfica del registro de auditoría pasa a su propio componente (`AuditChart`), y los colores por familia van a los estilos globales (`.hc-audit`), para respetar el presupuesto de estilos por componente.
+**Consecuencias:** un módulo nuevo con contenido buscable solo implementa `SearchProvider`. Los nuevos imports del cliente API van siempre al fichero de la función.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

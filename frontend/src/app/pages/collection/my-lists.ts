@@ -9,7 +9,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { createList, listMyLists } from '../../api/functions';
+import { createList } from '../../api/fn/lists-controller/create-list';
+import { listMyLists } from '../../api/fn/lists-controller/list-my-lists';
 import { ListSummaryView } from '../../api/models/list-summary-view';
 import { problemKey } from '../../core/errors/problem';
 

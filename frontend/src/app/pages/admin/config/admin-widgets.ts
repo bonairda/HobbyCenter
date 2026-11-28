@@ -9,16 +9,14 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../../api/api';
-import {
-  createTheme,
-  deleteDashboardTemplate,
-  listAdminDashboardTemplates,
-  listAdminThemes,
-  listWidgetDefinitions,
-  updateDashboardTemplate,
-  updateTheme,
-  updateWidgetDefinition,
-} from '../../../api/functions';
+import { createTheme } from '../../../api/fn/admin-widgets-controller/create-theme';
+import { deleteDashboardTemplate } from '../../../api/fn/dashboards-controller/delete-dashboard-template';
+import { listAdminDashboardTemplates } from '../../../api/fn/dashboards-controller/list-admin-dashboard-templates';
+import { listAdminThemes } from '../../../api/fn/admin-widgets-controller/list-admin-themes';
+import { listWidgetDefinitions } from '../../../api/fn/admin-widgets-controller/list-widget-definitions';
+import { updateDashboardTemplate } from '../../../api/fn/dashboards-controller/update-dashboard-template';
+import { updateTheme } from '../../../api/fn/admin-widgets-controller/update-theme';
+import { updateWidgetDefinition } from '../../../api/fn/admin-widgets-controller/update-widget-definition';
 import { AdminThemeView } from '../../../api/models/admin-theme-view';
 import { AdminWidgetView } from '../../../api/models/admin-widget-view';
 import { TemplateView } from '../../../api/models/template-view';
@@ -72,26 +70,56 @@ interface EditTheme extends AdminThemeView {
               <div class="sizes">
                 <mat-form-field subscriptSizing="dynamic">
                   <mat-label>{{ t('admin.widgets.defaultSize') }}</mat-label>
-                  <input matInput [(ngModel)]="w.defaultW" type="number" min="1" max="12" [disabled]="!canWrite" />
+                  <input
+                    matInput
+                    [(ngModel)]="w.defaultW"
+                    type="number"
+                    min="1"
+                    max="12"
+                    [disabled]="!canWrite"
+                  />
                   <span matTextSuffix>× </span>
                 </mat-form-field>
                 <mat-form-field subscriptSizing="dynamic">
-                  <input matInput [(ngModel)]="w.defaultH" type="number" min="1" max="6" [disabled]="!canWrite" />
+                  <input
+                    matInput
+                    [(ngModel)]="w.defaultH"
+                    type="number"
+                    min="1"
+                    max="6"
+                    [disabled]="!canWrite"
+                  />
                 </mat-form-field>
                 <mat-form-field subscriptSizing="dynamic">
                   <mat-label>{{ t('admin.widgets.minSize') }}</mat-label>
-                  <input matInput [(ngModel)]="w.minW" type="number" min="1" max="12" [disabled]="!canWrite" />
+                  <input
+                    matInput
+                    [(ngModel)]="w.minW"
+                    type="number"
+                    min="1"
+                    max="12"
+                    [disabled]="!canWrite"
+                  />
                   <span matTextSuffix>× </span>
                 </mat-form-field>
                 <mat-form-field subscriptSizing="dynamic">
-                  <input matInput [(ngModel)]="w.minH" type="number" min="1" max="6" [disabled]="!canWrite" />
+                  <input
+                    matInput
+                    [(ngModel)]="w.minH"
+                    type="number"
+                    min="1"
+                    max="6"
+                    [disabled]="!canWrite"
+                  />
                 </mat-form-field>
               </div>
               <mat-form-field subscriptSizing="dynamic">
                 <mat-label>{{ t('admin.widgets.feature') }}</mat-label>
                 <input matInput [(ngModel)]="w.requiredFeature" [disabled]="!canWrite" />
               </mat-form-field>
-              <mat-slide-toggle [(ngModel)]="w.active" [disabled]="!canWrite">{{ t('admin.widgets.active') }}</mat-slide-toggle>
+              <mat-slide-toggle [(ngModel)]="w.active" [disabled]="!canWrite">{{
+                t('admin.widgets.active')
+              }}</mat-slide-toggle>
               @if (canWrite) {
                 <button mat-stroked-button (click)="saveWidget(w)">{{ t('common.save') }}</button>
               }
@@ -115,34 +143,59 @@ interface EditTheme extends AdminThemeView {
               </div>
               <hc-i18n-input [label]="t('admin.widgets.name')" [(value)]="th.name" />
               <label class="color">
-                <input type="color" [(ngModel)]="th.accent" [disabled]="!canWrite || th.code === 'DEFAULT'" />
+                <input
+                  type="color"
+                  [(ngModel)]="th.accent"
+                  [disabled]="!canWrite || th.code === 'DEFAULT'"
+                />
                 {{ th.code === 'DEFAULT' ? t('admin.widgets.hobbyColor') : th.accent }}
               </label>
               @if (th.code !== 'DEFAULT') {
                 <label class="color">
                   <input type="checkbox" [(ngModel)]="th.useSurface" [disabled]="!canWrite" />
-                  <input type="color" [(ngModel)]="th.surface" [disabled]="!canWrite || !th.useSurface" />
-                  <input type="color" [(ngModel)]="th.surfaceDark" [disabled]="!canWrite || !th.useSurface" />
+                  <input
+                    type="color"
+                    [(ngModel)]="th.surface"
+                    [disabled]="!canWrite || !th.useSurface"
+                  />
+                  <input
+                    type="color"
+                    [(ngModel)]="th.surfaceDark"
+                    [disabled]="!canWrite || !th.useSurface"
+                  />
                   {{ t('admin.widgets.surface') }}
                 </label>
                 <mat-form-field subscriptSizing="dynamic" class="small">
                   <mat-label>{{ t('admin.widgets.radius') }}</mat-label>
-                  <input matInput type="number" min="0" max="28" [(ngModel)]="th.radius" [disabled]="!canWrite" />
+                  <input
+                    matInput
+                    type="number"
+                    min="0"
+                    max="28"
+                    [(ngModel)]="th.radius"
+                    [disabled]="!canWrite"
+                  />
                 </mat-form-field>
-                <mat-slide-toggle [(ngModel)]="th.filled" [disabled]="!canWrite">{{ t('admin.widgets.filledHeader') }}</mat-slide-toggle>
+                <mat-slide-toggle [(ngModel)]="th.filled" [disabled]="!canWrite">{{
+                  t('admin.widgets.filledHeader')
+                }}</mat-slide-toggle>
               }
               <mat-form-field subscriptSizing="dynamic">
                 <mat-label>{{ t('admin.widgets.feature') }}</mat-label>
                 <input matInput [(ngModel)]="th.requiredFeature" [disabled]="!canWrite" />
               </mat-form-field>
-              <mat-slide-toggle [(ngModel)]="th.active" [disabled]="!canWrite">{{ t('admin.widgets.active') }}</mat-slide-toggle>
+              <mat-slide-toggle [(ngModel)]="th.active" [disabled]="!canWrite">{{
+                t('admin.widgets.active')
+              }}</mat-slide-toggle>
               @if (canWrite) {
                 <button mat-stroked-button (click)="saveTheme(th)">{{ t('common.save') }}</button>
               }
             </div>
           }
           @if (canWrite) {
-            <button mat-button (click)="newTheme()"><mat-icon>add</mat-icon>{{ t('admin.widgets.newTheme') }}</button>
+            <button mat-button (click)="newTheme()">
+              <mat-icon>add</mat-icon>{{ t('admin.widgets.newTheme') }}
+            </button>
           }
         </mat-tab>
 
@@ -163,14 +216,24 @@ interface EditTheme extends AdminThemeView {
               @if (tp.pendingReview) {
                 <span class="pending">{{ t('admin.widgets.pendingReview') }}</span>
                 @if (canWrite) {
-                  <button mat-flat-button (click)="setPublic(tp, true)">{{ t('admin.widgets.approve') }}</button>
+                  <button mat-flat-button (click)="setPublic(tp, true)">
+                    {{ t('admin.widgets.approve') }}
+                  </button>
                 }
               }
-              <mat-slide-toggle [checked]="tp.isPublic" (change)="setPublic(tp, $event.checked)" [disabled]="!canWrite">
+              <mat-slide-toggle
+                [checked]="tp.isPublic"
+                (change)="setPublic(tp, $event.checked)"
+                [disabled]="!canWrite"
+              >
                 {{ t('admin.widgets.public') }}
               </mat-slide-toggle>
               @if (canWrite && !tp.system) {
-                <button mat-icon-button (click)="deleteTemplate(tp)" [attr.aria-label]="t('common.delete')">
+                <button
+                  mat-icon-button
+                  (click)="deleteTemplate(tp)"
+                  [attr.aria-label]="t('common.delete')"
+                >
                   <mat-icon>delete</mat-icon>
                 </button>
               }
@@ -248,21 +311,19 @@ export class AdminWidgets implements OnInit {
   }
 
   private loadThemes(): void {
-    this.api
-      .invoke(listAdminThemes)
-      .then((ts) =>
-        this.themes.set(
-          ts.map((x) => ({
-            ...x,
-            accent: String(x.tokens['accent'] ?? '#6750a4'),
-            useSurface: x.tokens['surface'] != null,
-            surface: String(x.tokens['surface'] ?? '#fffbfe'),
-            surfaceDark: String(x.tokens['surfaceDark'] ?? '#1d1b20'),
-            radius: x.tokens['radius'] != null ? Number(x.tokens['radius']) : null,
-            filled: x.tokens['header'] === 'filled',
-          })),
-        ),
-      );
+    this.api.invoke(listAdminThemes).then((ts) =>
+      this.themes.set(
+        ts.map((x) => ({
+          ...x,
+          accent: String(x.tokens['accent'] ?? '#6750a4'),
+          useSurface: x.tokens['surface'] != null,
+          surface: String(x.tokens['surface'] ?? '#fffbfe'),
+          surfaceDark: String(x.tokens['surfaceDark'] ?? '#1d1b20'),
+          radius: x.tokens['radius'] != null ? Number(x.tokens['radius']) : null,
+          filled: x.tokens['header'] === 'filled',
+        })),
+      ),
+    );
   }
 
   protected saveWidget(w: AdminWidgetView): void {
@@ -324,12 +385,20 @@ export class AdminWidgets implements OnInit {
   protected setPublic(tp: TemplateView, isPublic: boolean): void {
     this.api
       .invoke(updateDashboardTemplate, { id: tp.id, body: { isPublic } })
-      .then((updated) => this.templates.update((ts) => ts.map((x) => (x.id === tp.id ? updated : x))))
+      .then((updated) =>
+        this.templates.update((ts) => ts.map((x) => (x.id === tp.id ? updated : x))),
+      )
       .catch((e) => this.error(e));
   }
 
   protected async deleteTemplate(tp: TemplateView): Promise<void> {
-    if (!(await this.dialogs.confirm(this.i18n.translate('admin.widgets.deleteTemplateConfirm', { name: tp.name }), { danger: true }))) return;
+    if (
+      !(await this.dialogs.confirm(
+        this.i18n.translate('admin.widgets.deleteTemplateConfirm', { name: tp.name }),
+        { danger: true },
+      ))
+    )
+      return;
     this.api
       .invoke(deleteDashboardTemplate, { id: tp.id })
       .then(() => this.templates.update((ts) => ts.filter((x) => x.id !== tp.id)))
@@ -351,7 +420,8 @@ export class AdminWidgets implements OnInit {
       tokens['surface'] = th.surface;
       tokens['surfaceDark'] = th.surfaceDark;
     }
-    if (th.radius != null && String(th.radius) !== '') tokens['radius'] = Math.max(0, Math.min(28, Math.round(Number(th.radius))));
+    if (th.radius != null && String(th.radius) !== '')
+      tokens['radius'] = Math.max(0, Math.min(28, Math.round(Number(th.radius))));
     if (th.filled) tokens['header'] = 'filled';
     return tokens;
   }

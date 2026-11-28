@@ -18,20 +18,18 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import {
-  cancelShopEvent,
-  createShopEvent,
-  getShop,
-  getShopPlan,
-  getShopStats,
-  leaveShopEvent,
-  listShopEvents,
-  listShopEventSignups,
-  listShopReviews,
-  listShops,
-  listUpcomingShopEvents,
-  signUpShopEvent,
-} from '../../api/functions';
+import { cancelShopEvent } from '../../api/fn/shop-extras-controller/cancel-shop-event';
+import { createShopEvent } from '../../api/fn/shop-extras-controller/create-shop-event';
+import { getShop } from '../../api/fn/shops-controller/get-shop';
+import { getShopPlan } from '../../api/fn/products-controller/get-shop-plan';
+import { getShopStats } from '../../api/fn/shop-extras-controller/get-shop-stats';
+import { leaveShopEvent } from '../../api/fn/shop-extras-controller/leave-shop-event';
+import { listShopEvents } from '../../api/fn/shop-extras-controller/list-shop-events';
+import { listShopEventSignups } from '../../api/fn/shop-extras-controller/list-shop-event-signups';
+import { listShopReviews } from '../../api/fn/shop-extras-controller/list-shop-reviews';
+import { listShops } from '../../api/fn/shop-extras-controller/list-shops';
+import { listUpcomingShopEvents } from '../../api/fn/shop-extras-controller/list-upcoming-shop-events';
+import { signUpShopEvent } from '../../api/fn/shop-extras-controller/sign-up-shop-event';
 import { AttendeeView } from '../../api/models/attendee-view';
 import { ShopCardView } from '../../api/models/shop-card-view';
 import { ShopEventView } from '../../api/models/shop-event-view';
@@ -912,8 +910,9 @@ export class ShopEventsAdmin {
             <h2>{{ t('shopStats.byStatus') }}</h2>
             @for (r of s.reservations; track r.status) {
               <div class="row">
-                <span>{{ t('reservations.status.' + r.status) }}</span
-                ><strong>{{ r.count }}</strong>
+                <span>{{ t('reservations.status.' + r.status) }}</span><strong>{{
+                  r.count
+                }}</strong>
               </div>
             } @empty {
               <p class="muted">—</p>
@@ -923,8 +922,7 @@ export class ShopEventsAdmin {
             <h2>{{ t('shopStats.top') }}</h2>
             @for (p of s.top; track p.itemId) {
               <div class="row">
-                <span>{{ p.title }}</span
-                ><strong>{{ p.sold }}</strong>
+                <span>{{ p.title }}</span><strong>{{ p.sold }}</strong>
               </div>
             } @empty {
               <p class="muted">—</p>

@@ -6,7 +6,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../../api/api';
-import { listSystemSettings, updateSystemSetting } from '../../../api/functions';
+import { listSystemSettings } from '../../../api/fn/admin-taxonomy-menu-controller/list-system-settings';
+import { updateSystemSetting } from '../../../api/fn/admin-taxonomy-menu-controller/update-system-setting';
 import { AuthService } from '../../../core/auth/auth.service';
 import { problemCode } from '../../../core/errors/problem';
 
@@ -48,7 +49,9 @@ interface EditableSetting {
             }
           </mat-form-field>
           @if (canWrite) {
-            <button mat-stroked-button (click)="save(s)" [disabled]="s.invalid">{{ t('common.save') }}</button>
+            <button mat-stroked-button (click)="save(s)" [disabled]="s.invalid">
+              {{ t('common.save') }}
+            </button>
           }
         </div>
       }
@@ -104,7 +107,10 @@ export class AdminSettings implements OnInit {
   async save(s: EditableSetting): Promise<void> {
     this.error.set(null);
     try {
-      await this.api.invoke(updateSystemSetting, { key: s.key, body: { value: JSON.parse(s.json) } });
+      await this.api.invoke(updateSystemSetting, {
+        key: s.key,
+        body: { value: JSON.parse(s.json) },
+      });
       this.snack.open(this.i18n.translate('common.saved'), undefined, { duration: 2000 });
     } catch (e) {
       this.error.set(problemCode(e));

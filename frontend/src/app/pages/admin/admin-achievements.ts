@@ -11,13 +11,11 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import {
-  createAchievement,
-  deleteAchievement,
-  listAchievements,
-  listActiveHobbies,
-  updateAchievement,
-} from '../../api/functions';
+import { createAchievement } from '../../api/fn/engagement-controller/create-achievement';
+import { deleteAchievement } from '../../api/fn/engagement-controller/delete-achievement';
+import { listAchievements } from '../../api/fn/engagement-controller/list-achievements';
+import { listActiveHobbies } from '../../api/fn/public-config-controller/list-active-hobbies';
+import { updateAchievement } from '../../api/fn/engagement-controller/update-achievement';
 import { AchievementAdminView } from '../../api/models/achievement-admin-view';
 import { AchievementRequest } from '../../api/models/achievement-request';
 import { HobbyView } from '../../api/models/hobby-view';
@@ -40,7 +38,13 @@ interface AchievementForm {
   sortOrder: number;
 }
 
-const METRICS: Metric[] = ['COLLECTION_SIZE', 'WISHLIST_SIZE', 'COMPLETED', 'REVIEWS', 'COMMUNITY_POSTS'];
+const METRICS: Metric[] = [
+  'COLLECTION_SIZE',
+  'WISHLIST_SIZE',
+  'COMPLETED',
+  'REVIEWS',
+  'COMMUNITY_POSTS',
+];
 
 function empty(): AchievementForm {
   return {
@@ -87,7 +91,12 @@ function empty(): AchievementForm {
           @if (isNew) {
             <mat-form-field>
               <mat-label>{{ t('admin.achievements.code') }}</mat-label>
-              <input matInput [(ngModel)]="f.code" maxlength="40" (ngModelChange)="f.code = $event.toUpperCase()" />
+              <input
+                matInput
+                [(ngModel)]="f.code"
+                maxlength="40"
+                (ngModelChange)="f.code = $event.toUpperCase()"
+              />
               <mat-hint>{{ t('admin.achievements.codeHint') }}</mat-hint>
             </mat-form-field>
           }
@@ -106,8 +115,17 @@ function empty(): AchievementForm {
             </mat-select>
           </mat-form-field>
         </div>
-        <hc-i18n-input [label]="t('admin.achievements.name')" [(value)]="f.name" [required]="true" />
-        <hc-i18n-input [label]="t('admin.achievements.description')" [(value)]="f.description" [required]="false" [multiline]="true" />
+        <hc-i18n-input
+          [label]="t('admin.achievements.name')"
+          [(value)]="f.name"
+          [required]="true"
+        />
+        <hc-i18n-input
+          [label]="t('admin.achievements.description')"
+          [(value)]="f.description"
+          [required]="false"
+          [multiline]="true"
+        />
         <div class="row">
           <mat-form-field>
             <mat-label>{{ t('admin.achievements.metric') }}</mat-label>
@@ -129,7 +147,9 @@ function empty(): AchievementForm {
             <mat-label>{{ t('admin.achievements.order') }}</mat-label>
             <input matInput type="number" [(ngModel)]="f.sortOrder" />
           </mat-form-field>
-          <mat-slide-toggle [(ngModel)]="f.active">{{ t('admin.achievements.active') }}</mat-slide-toggle>
+          <mat-slide-toggle [(ngModel)]="f.active">{{
+            t('admin.achievements.active')
+          }}</mat-slide-toggle>
         </div>
       </ng-template>
 
@@ -141,7 +161,9 @@ function empty(): AchievementForm {
         <mat-card-content>
           <ng-container *ngTemplateOutlet="fields; context: { $implicit: draft, isNew: true }" />
           <div class="actions">
-            <button mat-flat-button (click)="create()" [disabled]="!valid(draft, true)">{{ t('admin.achievements.add') }}</button>
+            <button mat-flat-button (click)="create()" [disabled]="!valid(draft, true)">
+              {{ t('admin.achievements.add') }}
+            </button>
           </div>
         </mat-card-content>
       </mat-card>
@@ -152,26 +174,42 @@ function empty(): AchievementForm {
             <mat-icon matCardAvatar>{{ a.icon }}</mat-icon>
             <mat-card-title>{{ a.name['es'] || a.code }}</mat-card-title>
             <mat-card-subtitle>
-              {{ a.code }} · {{ a.hobby ? hobbyName(a.hobby) : t('admin.achievements.allHobbies') }} ·
+              {{ a.code }} ·
+              {{ a.hobby ? hobbyName(a.hobby) : t('admin.achievements.allHobbies') }} ·
               {{ t('admin.achievements.unlockedBy', { count: a.unlockedCount }) }}
             </mat-card-subtitle>
           </mat-card-header>
           <mat-card-content>
             @if (editing() === a.id) {
-              <ng-container *ngTemplateOutlet="fields; context: { $implicit: edit, isNew: false }" />
+              <ng-container
+                *ngTemplateOutlet="fields; context: { $implicit: edit, isNew: false }"
+              />
               <div class="actions">
-                <button mat-flat-button (click)="save(a)" [disabled]="!valid(edit, false)">{{ t('common.save') }}</button>
+                <button mat-flat-button (click)="save(a)" [disabled]="!valid(edit, false)">
+                  {{ t('common.save') }}
+                </button>
                 <button mat-button (click)="editing.set(null)">{{ t('common.cancel') }}</button>
               </div>
             } @else {
               <p>
-                <span class="tag" [class.ok]="a.active">{{ t(a.active ? 'admin.achievements.on' : 'admin.achievements.off') }}</span>
-                {{ t('admin.achievements.rule', { metric: t('admin.achievements.metrics.' + a.metric), threshold: a.threshold }) }}
+                <span class="tag" [class.ok]="a.active">{{
+                  t(a.active ? 'admin.achievements.on' : 'admin.achievements.off')
+                }}</span>
+                {{
+                  t('admin.achievements.rule', {
+                    metric: t('admin.achievements.metrics.' + a.metric),
+                    threshold: a.threshold,
+                  })
+                }}
                 · {{ t('stats.pointsShort', { points: a.points }) }}
               </p>
               <div class="actions">
-                <button mat-button (click)="startEdit(a)"><mat-icon>edit</mat-icon>{{ t('common.edit') }}</button>
-                <button mat-button class="danger" (click)="remove(a)"><mat-icon>delete</mat-icon>{{ t('common.delete') }}</button>
+                <button mat-button (click)="startEdit(a)">
+                  <mat-icon>edit</mat-icon>{{ t('common.edit') }}
+                </button>
+                <button mat-button class="danger" (click)="remove(a)">
+                  <mat-icon>delete</mat-icon>{{ t('common.delete') }}
+                </button>
               </div>
             }
           </mat-card-content>
@@ -276,7 +314,9 @@ export class AdminAchievements implements OnInit {
       .then(() => {
         this.draft = empty();
         this.load();
-        this.snack.open(this.i18n.translate('admin.achievements.created'), undefined, { duration: 2500 });
+        this.snack.open(this.i18n.translate('admin.achievements.created'), undefined, {
+          duration: 2500,
+        });
       })
       .catch((e) => this.error(e));
   }
@@ -309,7 +349,13 @@ export class AdminAchievements implements OnInit {
   }
 
   protected async remove(a: AchievementAdminView): Promise<void> {
-    if (!(await this.dialogs.confirm(this.i18n.translate('admin.achievements.deleteConfirm', { count: a.unlockedCount }), { danger: true }))) return;
+    if (
+      !(await this.dialogs.confirm(
+        this.i18n.translate('admin.achievements.deleteConfirm', { count: a.unlockedCount }),
+        { danger: true },
+      ))
+    )
+      return;
     this.api
       .invoke(deleteAchievement, { id: a.id })
       .then(() => this.load())

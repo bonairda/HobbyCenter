@@ -10,14 +10,12 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import {
-  countItemsByType,
-  getActiveHobby,
-  getPublishedSchema,
-  listHobbyCategories,
-  searchItemFacets,
-  searchItems,
-} from '../../api/functions';
+import { countItemsByType } from '../../api/fn/items-controller/count-items-by-type';
+import { getActiveHobby } from '../../api/fn/public-config-controller/get-active-hobby';
+import { getPublishedSchema } from '../../api/fn/public-config-controller/get-published-schema';
+import { listHobbyCategories } from '../../api/fn/public-config-controller/list-hobby-categories';
+import { searchItemFacets } from '../../api/fn/items-controller/search-item-facets';
+import { searchItems } from '../../api/fn/items-controller/search-items';
 import { AttributeView } from '../../api/models/attribute-view';
 import { CategoryView } from '../../api/models/category-view';
 import { HobbyDetailView } from '../../api/models/hobby-detail-view';

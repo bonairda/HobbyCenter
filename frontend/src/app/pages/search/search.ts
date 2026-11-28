@@ -1,45 +1,73 @@
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { searchItems } from '../../api/functions';
+import { searchEverything } from '../../api/fn/global-search-controller/search-everything';
+import { searchItems } from '../../api/fn/items-controller/search-items';
 import { ItemCardView } from '../../api/models/item-card-view';
+import { SearchGroupView } from '../../api/models/search-group-view';
 import { LanguageService } from '../../core/i18n/language.service';
 import { ItemCard } from '../../shared/item-card';
+import { SEARCH_ICONS, SEARCH_TYPES, SearchHitRow, SearchType } from '../../shared/search-hit';
+import { EmptyState, SkeletonGrid } from '../../shared/states';
 
-/** Búsqueda global de items de todos los hobbies (/search?q=). */
-import { SkeletonGrid, EmptyState } from '../../shared/states';
+/**
+ * Búsqueda global (/search?q=&type=, ADR-081): en «Todo», los mejores resultados de cada tipo
+ * (items, personas, tiendas, comunidades y temas del foro); cada pestaña muestra más de ese tipo.
+ * Los items se ven en tarjetas, con paginación.
+ */
 @Component({
   selector: 'hc-search',
   imports: [
-    SkeletonGrid,
-    EmptyState,
     MatButtonModule,
+    MatChipsModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
     TranslocoDirective,
     ItemCard,
+    SearchHitRow,
+    EmptyState,
+    SkeletonGrid,
   ],
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('search.title') }}</h1>
       <form (submit)="$event.preventDefault(); submit(box.value)">
         <mat-form-field class="hc-search box">
-          <mat-label>{{ t('search.placeholder') }}</mat-label>
+          <mat-label>{{ t('search.everywhere') }}</mat-label>
           <mat-icon matPrefix>search</mat-icon>
           <input #box matInput [value]="q() ?? ''" autofocus />
         </mat-form-field>
       </form>
-      @if (loading() && items().length === 0) {
-        <hc-skeleton-grid [count]="8" />
+
+      @if (q()) {
+        <mat-chip-listbox class="tabs" [attr.aria-label]="t('search.filter')">
+          <mat-chip-option
+            [selected]="!type()"
+            (selectionChange)="$event.selected && setType(null)"
+            >{{ t('search.types.ALL') }}</mat-chip-option
+          >
+          @for (k of types; track k) {
+            <mat-chip-option
+              [selected]="type() === k"
+              (selectionChange)="$event.selected && setType(k)"
+            >
+              <mat-icon matChipAvatar>{{ icons[k] }}</mat-icon>{{ t('search.types.' + k) }}
+            </mat-chip-option>
+          }
+        </mat-chip-listbox>
       }
-      @if (q() && !loading()) {
-        @if (total() === 0) {
+
+      @if (loading() && !groups().length && !items().length) {
+        <hc-skeleton-grid [count]="6" layout="list" />
+      } @else if (type() === 'ITEM') {
+        @if (total() === 0 && !loading()) {
           <hc-empty-state
             icon="search_off"
             [title]="t('search.emptyTitle', { q: q() })"
@@ -47,28 +75,61 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
           />
         } @else {
           <p class="count">{{ t('catalog.count', { count: total() }) }}</p>
+          <div class="grid">
+            @for (item of items(); track item.id) {
+              <hc-item-card [item]="item" />
+            }
+          </div>
+          @if (items().length < total()) {
+            <div class="more">
+              <button mat-stroked-button (click)="fetchItems(true)" [disabled]="loading()">
+                {{ t('catalog.more') }}
+              </button>
+            </div>
+          }
         }
-      }
-      <div class="grid">
-        @for (item of items(); track item.id) {
-          <hc-item-card [item]="item" />
+      } @else if (q()) {
+        @for (g of groups(); track g.type) {
+          <section class="group">
+            <header>
+              <h2>
+                <mat-icon>{{ icon(g.type) }}</mat-icon>{{ t('search.types.' + g.type) }}
+              </h2>
+              @if (!type()) {
+                <button mat-button (click)="setType(g.type)">{{ t('search.seeAll') }}</button>
+              }
+            </header>
+            <div class="hits">
+              @for (h of g.hits; track h.id) {
+                <hc-search-hit [hit]="h" [type]="g.type" />
+              }
+            </div>
+          </section>
+        } @empty {
+          @if (!loading()) {
+            <hc-empty-state
+              icon="search_off"
+              [title]="t('search.emptyTitle', { q: q() })"
+              [text]="t('search.emptyTextAll')"
+            />
+          }
         }
-      </div>
-      @if (items().length < total()) {
-        <div class="more">
-          <button mat-stroked-button (click)="fetch(true)" [disabled]="loading()">
-            {{ t('catalog.more') }}
-          </button>
-        </div>
+      } @else {
+        <p class="muted">{{ t('search.hint') }}</p>
       }
     </ng-container>
   `,
   styles: `
     .box {
       width: 100%;
-      max-width: 560px;
+      max-width: 640px;
     }
-    .count {
+    .tabs {
+      display: block;
+      margin-bottom: 12px;
+    }
+    .count,
+    .muted {
       color: var(--mat-sys-on-surface-variant);
     }
     .grid {
@@ -81,6 +142,30 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
       justify-content: center;
       margin: 24px 0;
     }
+    .group {
+      max-width: 860px;
+      margin-bottom: 16px;
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      h2 {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font: var(--mat-sys-title-medium);
+        margin: 8px 0;
+        mat-icon {
+          color: var(--mat-sys-primary);
+        }
+      }
+    }
+    .hits {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 4px;
+    }
   `,
 })
 export class Search {
@@ -88,6 +173,11 @@ export class Search {
   private readonly router = inject(Router);
   private readonly language = inject(LanguageService);
   readonly q = input<string | undefined>();
+  /** Pestaña: un tipo concreto o, sin él, «Todo». */
+  readonly type = input<SearchType | undefined>();
+  protected readonly types = SEARCH_TYPES;
+  protected readonly icons = SEARCH_ICONS;
+  protected readonly groups = signal<SearchGroupView[]>([]);
   protected readonly items = signal<ItemCardView[]>([]);
   protected readonly total = signal(0);
   protected readonly loading = signal(false);
@@ -96,22 +186,48 @@ export class Search {
   constructor() {
     effect(() => {
       this.q();
+      this.type();
       this.language.current();
-      untracked(() => this.fetch(false));
+      untracked(() => this.load());
     });
   }
 
-  protected submit(value: string): void {
-    this.router.navigate(['/search'], { queryParams: { q: value.trim() || null } });
+  protected icon(type: string): string {
+    return this.icons[type as SearchType] ?? 'search';
   }
 
-  protected fetch(append: boolean): void {
+  protected submit(value: string): void {
+    this.router.navigate(['/search'], {
+      queryParams: { q: value.trim() || null, type: this.type() ?? null },
+    });
+  }
+
+  protected setType(type: string | null): void {
+    this.router.navigate(['/search'], { queryParams: { q: this.q(), type } });
+  }
+
+  private load(): void {
     const q = this.q()?.trim();
-    if (!q) {
-      this.items.set([]);
-      this.total.set(0);
+    this.groups.set([]);
+    this.items.set([]);
+    this.total.set(0);
+    if (!q) return;
+    if (this.type() === 'ITEM') {
+      this.fetchItems(false);
       return;
     }
+    this.loading.set(true);
+    const type = this.type();
+    this.api
+      .invoke(searchEverything, { q, types: type ? [type] : undefined, limit: type ? 30 : 6 })
+      .then((r) => this.groups.set(r.groups))
+      .catch(() => this.groups.set([]))
+      .finally(() => this.loading.set(false));
+  }
+
+  protected fetchItems(append: boolean): void {
+    const q = this.q()?.trim();
+    if (!q) return;
     this.page = append ? this.page + 1 : 0;
     this.loading.set(true);
     this.api

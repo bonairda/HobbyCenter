@@ -10,15 +10,13 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../../api/api';
-import {
-  createMenuItem,
-  deleteMenuItem,
-  listHobbies,
-  listMenuItems,
-  listModules,
-  reorderMenuItems,
-  updateMenuItem,
-} from '../../../api/functions';
+import { createMenuItem } from '../../../api/fn/admin-taxonomy-menu-controller/create-menu-item';
+import { deleteMenuItem } from '../../../api/fn/admin-taxonomy-menu-controller/delete-menu-item';
+import { listHobbies } from '../../../api/fn/admin-config-controller/list-hobbies';
+import { listMenuItems } from '../../../api/fn/admin-taxonomy-menu-controller/list-menu-items';
+import { listModules } from '../../../api/fn/admin-config-controller/list-modules';
+import { reorderMenuItems } from '../../../api/fn/admin-taxonomy-menu-controller/reorder-menu-items';
+import { updateMenuItem } from '../../../api/fn/admin-taxonomy-menu-controller/update-menu-item';
 import { AdminHobbyView } from '../../../api/models/admin-hobby-view';
 import { AdminMenuItemView } from '../../../api/models/admin-menu-item-view';
 import { ModuleCatalogView } from '../../../api/models/module-catalog-view';
@@ -185,7 +183,12 @@ export class AdminNavigation implements OnInit {
   }
 
   async remove(item: AdminMenuItemView): Promise<void> {
-    if (!(await this.dialogs.confirm(this.i18n.translate('admin.common.confirmDelete'), { danger: true }))) return;
+    if (
+      !(await this.dialogs.confirm(this.i18n.translate('admin.common.confirmDelete'), {
+        danger: true,
+      }))
+    )
+      return;
     await this.run(() => this.api.invoke(deleteMenuItem, { id: item.id }));
   }
 

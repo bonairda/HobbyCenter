@@ -1,19 +1,28 @@
 <ng-container *transloco="let t">
   @if (contentType(); as ct) {
-    <a [routerLink]="['/admin/hobbies', ct.hobbyId]" class="muted">← {{ t('admin.hobbies.title') }}</a>
+    <a [routerLink]="['/admin/hobbies', ct.hobbyId]" class="muted"
+      >← {{ t('admin.hobbies.title') }}</a
+    >
     <div class="title-row">
       <h1 class="page-title">{{ t('admin.schema.title', { name: label(ct.name) }) }}</h1>
       <div class="actions">
         <mat-form-field class="version">
           <mat-label>{{ t('admin.schema.version') }}</mat-label>
-          <mat-select [value]="selected()?.id" (selectionChange)="select(schemas().find(s => s.id === $event.value) ?? null)">
+          <mat-select
+            [value]="selected()?.id"
+            (selectionChange)="select(schemas().find((s) => s.id === $event.value) ?? null)"
+          >
             @for (s of schemas(); track s.id) {
-              <mat-option [value]="s.id">v{{ s.version }} · {{ t('admin.schema.status.' + s.status) }}</mat-option>
+              <mat-option [value]="s.id"
+                >v{{ s.version }} · {{ t('admin.schema.status.' + s.status) }}</mat-option
+              >
             }
           </mat-select>
         </mat-form-field>
         @if (canWrite && !hasDraft()) {
-          <button mat-stroked-button (click)="newDraft()"><mat-icon>edit_note</mat-icon>{{ t('admin.schema.newDraft') }}</button>
+          <button mat-stroked-button (click)="newDraft()">
+            <mat-icon>edit_note</mat-icon>{{ t('admin.schema.newDraft') }}
+          </button>
         }
       </div>
     </div>
@@ -32,18 +41,35 @@
         <!-- Lista de atributos -->
         <section class="panel attributes">
           <h2>{{ t('admin.schema.attributes') }}</h2>
-          <div cdkDropList [cdkDropListDisabled]="!editable()" (cdkDropListDropped)="drop($event)" class="attr-list">
+          <div
+            cdkDropList
+            [cdkDropListDisabled]="!editable()"
+            (cdkDropListDropped)="drop($event)"
+            class="attr-list"
+          >
             @for (a of attributes(); track $index; let i = $index) {
-              <div class="attr" cdkDrag [class.active]="selectedIndex() === i" (click)="selectedIndex.set(i)">
+              <div
+                class="attr"
+                cdkDrag
+                [class.active]="selectedIndex() === i"
+                (click)="selectedIndex.set(i)"
+              >
                 @if (editable()) {
                   <mat-icon cdkDragHandle class="handle">drag_indicator</mat-icon>
                 }
                 <div class="info">
                   <strong>{{ label(a.label) || a.key }}</strong>
-                  <span class="muted">{{ a.key }} · {{ t('attributeTypes.' + a.type) }}{{ a.required ? ' · *' : '' }}</span>
+                  <span class="muted"
+                    >{{ a.key }} · {{ t('attributeTypes.' + a.type)
+                    }}{{ a.required ? ' · *' : '' }}</span
+                  >
                 </div>
                 @if (editable()) {
-                  <button mat-icon-button (click)="removeAttribute(i); $event.stopPropagation()" [attr.aria-label]="t('admin.common.delete')">
+                  <button
+                    mat-icon-button
+                    (click)="removeAttribute(i); $event.stopPropagation()"
+                    [attr.aria-label]="t('admin.common.delete')"
+                  >
                     <mat-icon>delete</mat-icon>
                   </button>
                 }
@@ -53,7 +79,9 @@
             }
           </div>
           @if (editable()) {
-            <button mat-stroked-button class="add" (click)="addAttribute()"><mat-icon>add</mat-icon>{{ t('admin.schema.addAttribute') }}</button>
+            <button mat-stroked-button class="add" (click)="addAttribute()">
+              <mat-icon>add</mat-icon>{{ t('admin.schema.addAttribute') }}
+            </button>
           }
         </section>
 
@@ -65,27 +93,60 @@
               <div class="form-row">
                 <mat-form-field>
                   <mat-label>{{ t('admin.schema.key') }}</mat-label>
-                  <input matInput [(ngModel)]="a.key" (ngModelChange)="touch()" [disabled]="!editable()" />
+                  <input
+                    matInput
+                    [(ngModel)]="a.key"
+                    (ngModelChange)="touch()"
+                    [disabled]="!editable()"
+                  />
                   <mat-hint>{{ t('admin.schema.keyHint') }}</mat-hint>
                 </mat-form-field>
                 <mat-form-field>
                   <mat-label>{{ t('admin.schema.type') }}</mat-label>
-                  <mat-select [(ngModel)]="a.type" (ngModelChange)="touch()" [disabled]="!editable()">
+                  <mat-select
+                    [(ngModel)]="a.type"
+                    (ngModelChange)="touch()"
+                    [disabled]="!editable()"
+                  >
                     @for (type of types; track type) {
                       <mat-option [value]="type">{{ t('attributeTypes.' + type) }}</mat-option>
                     }
                   </mat-select>
                 </mat-form-field>
               </div>
-              <hc-i18n-input [label]="t('admin.schema.label')" [value]="a.label" (valueChange)="a.label = $event; touch()" />
+              <hc-i18n-input
+                [label]="t('admin.schema.label')"
+                [value]="a.label"
+                (valueChange)="a.label = $event; touch()"
+              />
               <div class="checks">
-                <mat-checkbox [(ngModel)]="a.required" (ngModelChange)="touch()" [disabled]="!editable()">{{ t('admin.schema.required') }}</mat-checkbox>
-                <mat-checkbox [(ngModel)]="a.searchable" (ngModelChange)="touch()" [disabled]="!editable()">{{ t('admin.schema.searchable') }}</mat-checkbox>
-                <mat-checkbox [(ngModel)]="a.filterable" (ngModelChange)="touch()" [disabled]="!editable()">{{ t('admin.schema.filterable') }}</mat-checkbox>
+                <mat-checkbox
+                  [(ngModel)]="a.required"
+                  (ngModelChange)="touch()"
+                  [disabled]="!editable()"
+                  >{{ t('admin.schema.required') }}</mat-checkbox
+                >
+                <mat-checkbox
+                  [(ngModel)]="a.searchable"
+                  (ngModelChange)="touch()"
+                  [disabled]="!editable()"
+                  >{{ t('admin.schema.searchable') }}</mat-checkbox
+                >
+                <mat-checkbox
+                  [(ngModel)]="a.filterable"
+                  (ngModelChange)="touch()"
+                  [disabled]="!editable()"
+                  >{{ t('admin.schema.filterable') }}</mat-checkbox
+                >
               </div>
               <mat-form-field class="full-width">
                 <mat-label>{{ t('admin.schema.group') }}</mat-label>
-                <input matInput [(ngModel)]="a.groupKey" (ngModelChange)="touch()" [disabled]="!editable()" />
+                <input
+                  matInput
+                  [(ngModel)]="a.groupKey"
+                  (ngModelChange)="touch()"
+                  [disabled]="!editable()"
+                />
                 <mat-hint>{{ t('admin.schema.groupHint') }}</mat-hint>
               </mat-form-field>
 
@@ -93,29 +154,61 @@
                 <div class="form-row">
                   <mat-form-field>
                     <mat-label>{{ t('admin.schema.minLength') }}</mat-label>
-                    <input matInput type="number" min="0" [(ngModel)]="a.rules.minLength" (ngModelChange)="touch()" [disabled]="!editable()" />
+                    <input
+                      matInput
+                      type="number"
+                      min="0"
+                      [(ngModel)]="a.rules.minLength"
+                      (ngModelChange)="touch()"
+                      [disabled]="!editable()"
+                    />
                   </mat-form-field>
                   <mat-form-field>
                     <mat-label>{{ t('admin.schema.maxLength') }}</mat-label>
-                    <input matInput type="number" min="1" [(ngModel)]="a.rules.maxLength" (ngModelChange)="touch()" [disabled]="!editable()" />
+                    <input
+                      matInput
+                      type="number"
+                      min="1"
+                      [(ngModel)]="a.rules.maxLength"
+                      (ngModelChange)="touch()"
+                      [disabled]="!editable()"
+                    />
                   </mat-form-field>
                 </div>
               }
               @if (a.type === 'STRING') {
                 <mat-form-field class="full-width">
                   <mat-label>{{ t('admin.schema.pattern') }}</mat-label>
-                  <input matInput [(ngModel)]="a.rules.pattern" (ngModelChange)="touch()" [disabled]="!editable()" placeholder="^[A-Z]{3}-\d+$" />
+                  <input
+                    matInput
+                    [(ngModel)]="a.rules.pattern"
+                    (ngModelChange)="touch()"
+                    [disabled]="!editable()"
+                    placeholder="^[A-Z]{3}-\d+$"
+                  />
                 </mat-form-field>
               }
               @if (hasRange(a.type)) {
                 <div class="form-row">
                   <mat-form-field>
                     <mat-label>{{ t('admin.schema.min') }}</mat-label>
-                    <input matInput type="number" [(ngModel)]="a.rules.min" (ngModelChange)="touch()" [disabled]="!editable()" />
+                    <input
+                      matInput
+                      type="number"
+                      [(ngModel)]="a.rules.min"
+                      (ngModelChange)="touch()"
+                      [disabled]="!editable()"
+                    />
                   </mat-form-field>
                   <mat-form-field>
                     <mat-label>{{ t('admin.schema.max') }}</mat-label>
-                    <input matInput type="number" [(ngModel)]="a.rules.max" (ngModelChange)="touch()" [disabled]="!editable()" />
+                    <input
+                      matInput
+                      type="number"
+                      [(ngModel)]="a.rules.max"
+                      (ngModelChange)="touch()"
+                      [disabled]="!editable()"
+                    />
                   </mat-form-field>
                 </div>
                 @if (a.type === 'MONEY') {
@@ -128,21 +221,46 @@
                   <div class="option">
                     <mat-form-field class="value">
                       <mat-label>{{ t('admin.schema.optionValue') }}</mat-label>
-                      <input matInput [(ngModel)]="o.value" (ngModelChange)="touch()" [disabled]="!editable()" />
+                      <input
+                        matInput
+                        [(ngModel)]="o.value"
+                        (ngModelChange)="touch()"
+                        [disabled]="!editable()"
+                      />
                     </mat-form-field>
-                    <hc-i18n-input class="grow" [label]="t('admin.schema.label')" [value]="o.label" (valueChange)="o.label = $event; touch()" />
+                    <hc-i18n-input
+                      class="grow"
+                      [label]="t('admin.schema.label')"
+                      [value]="o.label"
+                      (valueChange)="o.label = $event; touch()"
+                    />
                     @if (editable()) {
-                      <button mat-icon-button (click)="removeOption(a, oi)" [attr.aria-label]="t('admin.common.delete')"><mat-icon>close</mat-icon></button>
+                      <button
+                        mat-icon-button
+                        (click)="removeOption(a, oi)"
+                        [attr.aria-label]="t('admin.common.delete')"
+                      >
+                        <mat-icon>close</mat-icon>
+                      </button>
                     }
                   </div>
                 }
                 @if (editable()) {
-                  <button mat-button (click)="addOption(a)"><mat-icon>add</mat-icon>{{ t('admin.schema.addOption') }}</button>
+                  <button mat-button (click)="addOption(a)">
+                    <mat-icon>add</mat-icon>{{ t('admin.schema.addOption') }}
+                  </button>
                 }
                 @if (a.type === 'MULTI_ENUM') {
                   <mat-form-field>
                     <mat-label>{{ t('admin.schema.maxItems') }}</mat-label>
-                    <input matInput type="number" min="1" [(ngModel)]="a.rules.maxItems" (ngModelChange)="touch()" [disabled]="!editable()" />
+                    <input
+                      matInput
+                      type="number"
+                      min="1"
+                      [(ngModel)]="a.rules.maxItems"
+                      (ngModelChange)="touch()"
+                      [disabled]="!editable()"
+                    />
                   </mat-form-field>
                 }
               }
@@ -155,9 +273,15 @@
         <!-- Vista previa -->
         <section class="panel preview">
           <h2>{{ t('admin.schema.preview') }}</h2>
-          <hc-attribute-form [attributes]="preview()" [errors]="previewErrors()" [(values)]="previewValues" />
+          <hc-attribute-form
+            [attributes]="preview()"
+            [errors]="previewErrors()"
+            [(values)]="previewValues"
+          />
           <div class="actions">
-            <button mat-stroked-button (click)="validatePreview()"><mat-icon>fact_check</mat-icon>{{ t('admin.schema.validate') }}</button>
+            <button mat-stroked-button (click)="validatePreview()">
+              <mat-icon>fact_check</mat-icon>{{ t('admin.schema.validate') }}
+            </button>
           </div>
           @if (previewValid() === true) {
             <p class="notice success">{{ t('admin.schema.valid') }}</p>
@@ -173,8 +297,12 @@
             <span class="muted">{{ t('admin.schema.unsaved') }}</span>
           }
           <button mat-button (click)="discard()">{{ t('admin.schema.discard') }}</button>
-          <button mat-stroked-button (click)="save()" [disabled]="!dirty()">{{ t('common.save') }}</button>
-          <button mat-flat-button (click)="publish()"><mat-icon>publish</mat-icon>{{ t('admin.schema.publish', { version: schema.version }) }}</button>
+          <button mat-stroked-button (click)="save()" [disabled]="!dirty()">
+            {{ t('common.save') }}
+          </button>
+          <button mat-flat-button (click)="publish()">
+            <mat-icon>publish</mat-icon>{{ t('admin.schema.publish', { version: schema.version }) }}
+          </button>
         </div>
       }
     }

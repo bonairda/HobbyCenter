@@ -10,14 +10,12 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import {
-  getTransaction,
-  listTransactionMessages,
-  postTransactionMessage,
-  rateTransaction,
-  updateCollectionFromTransaction,
-  updateTransaction,
-} from '../../api/functions';
+import { getTransaction } from '../../api/fn/marketplace-controller/get-transaction';
+import { listTransactionMessages } from '../../api/fn/marketplace-controller/list-transaction-messages';
+import { postTransactionMessage } from '../../api/fn/marketplace-controller/post-transaction-message';
+import { rateTransaction } from '../../api/fn/marketplace-controller/rate-transaction';
+import { updateCollectionFromTransaction } from '../../api/fn/marketplace-controller/update-collection-from-transaction';
+import { updateTransaction } from '../../api/fn/marketplace-controller/update-transaction';
 import { MessageView } from '../../api/models/message-view';
 import { continuesGroup, endsGroup } from '../../shared/chat-groups';
 import { TransactionView } from '../../api/models/transaction-view';

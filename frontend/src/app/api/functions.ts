@@ -231,6 +231,8 @@ export type { ExportMyItems$Params as ExportMyItems$Params } from './fn/collecti
 export { exportMyItems as exportMyItems } from './fn/collection-controller/export-my-items';
 export type { ListFollowedHobbies$Params as ListFollowedHobbies$Params } from './fn/collection-controller/list-followed-hobbies';
 export { listFollowedHobbies as listFollowedHobbies } from './fn/collection-controller/list-followed-hobbies';
+export type { ListPopularItems$Params as ListPopularItems$Params } from './fn/collection-controller/list-popular-items';
+export { listPopularItems as listPopularItems } from './fn/collection-controller/list-popular-items';
 export type { ListTrackingStates$Params as ListTrackingStates$Params } from './fn/collection-controller/list-tracking-states';
 export { listTrackingStates as listTrackingStates } from './fn/collection-controller/list-tracking-states';
 export type { FollowUser$Params as FollowUser$Params } from './fn/social-controller/follow-user';
@@ -693,6 +695,8 @@ export type { ListHobbyCategories$Params as ListHobbyCategories$Params } from '.
 export { listHobbyCategories as listHobbyCategories } from './fn/public-config-controller/list-hobby-categories';
 export type { Info$Params as Info$Params } from './fn/system-controller/info';
 export { info as info } from './fn/system-controller/info';
+export type { SearchEverything$Params as SearchEverything$Params } from './fn/global-search-controller/search-everything';
+export { searchEverything as searchEverything } from './fn/global-search-controller/search-everything';
 export type { PublicNavigation$Params as PublicNavigation$Params } from './fn/navigation-controller/public-navigation';
 export { publicNavigation as publicNavigation } from './fn/navigation-controller/public-navigation';
 export type { MyNavigation$Params as MyNavigation$Params } from './fn/navigation-controller/my-navigation';

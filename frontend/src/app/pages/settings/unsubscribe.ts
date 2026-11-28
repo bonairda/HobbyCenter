@@ -3,7 +3,8 @@ import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { describeUnsubscribe, unsubscribeEmail } from '../../api/functions';
+import { describeUnsubscribe } from '../../api/fn/notification-admin-controller/describe-unsubscribe';
+import { unsubscribeEmail } from '../../api/fn/notification-admin-controller/unsubscribe-email';
 
 /**
  * Baja de un tipo de email desde el enlace del propio email (/unsubscribe?token=). Pide
@@ -20,8 +21,12 @@ import { describeUnsubscribe, unsubscribeEmail } from '../../api/functions';
           <div class="notice error" role="alert">{{ t('unsubscribe.invalid') }}</div>
         }
         @case ('done') {
-          <div class="notice info" role="status">{{ t('unsubscribe.done', { what: t(what()) }) }}</div>
-          <p><a routerLink="/settings/notifications">{{ t('unsubscribe.settings') }}</a></p>
+          <div class="notice info" role="status">
+            {{ t('unsubscribe.done', { what: t(what()) }) }}
+          </div>
+          <p>
+            <a routerLink="/settings/notifications">{{ t('unsubscribe.settings') }}</a>
+          </p>
         }
         @case ('ready') {
           <p>{{ t('unsubscribe.question', { what: t(what()) }) }}</p>

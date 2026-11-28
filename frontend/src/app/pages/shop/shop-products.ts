@@ -14,16 +14,14 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import {
-  autocompleteItems,
-  createShopProduct,
-  deleteShopProduct,
-  getShop,
-  getShopPlan,
-  importShopInventory,
-  listShopProducts,
-  updateShopProduct,
-} from '../../api/functions';
+import { autocompleteItems } from '../../api/fn/items-controller/autocomplete-items';
+import { createShopProduct } from '../../api/fn/products-controller/create-shop-product';
+import { deleteShopProduct } from '../../api/fn/products-controller/delete-shop-product';
+import { getShop } from '../../api/fn/shops-controller/get-shop';
+import { getShopPlan } from '../../api/fn/products-controller/get-shop-plan';
+import { importShopInventory } from '../../api/fn/shop-extras-controller/import-shop-inventory';
+import { listShopProducts } from '../../api/fn/products-controller/list-shop-products';
+import { updateShopProduct } from '../../api/fn/products-controller/update-shop-product';
 import { ItemSuggestionView } from '../../api/models/item-suggestion-view';
 import { ProductView } from '../../api/models/product-view';
 import { ShopPlanView } from '../../api/models/shop-plan-view';

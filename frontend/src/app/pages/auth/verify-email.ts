@@ -4,7 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { verifyEmail } from '../../api/functions';
+import { verifyEmail } from '../../api/fn/auth-controller/verify-email';
 import { problemCode } from '../../core/errors/problem';
 
 @Component({

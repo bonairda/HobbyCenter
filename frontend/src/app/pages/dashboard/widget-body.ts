@@ -21,22 +21,42 @@ import { LanguageService } from '../../core/i18n/language.service';
       } @else if (d.state === 'PRIVATE') {
         <div class="center muted"><mat-icon>lock</mat-icon>{{ t('dashboard.widget.private') }}</div>
       } @else if (d.state === 'UNAVAILABLE') {
-        <div class="center muted"><mat-icon>block</mat-icon>{{ t('dashboard.widget.unavailable') }}</div>
+        <div class="center muted">
+          <mat-icon>block</mat-icon>{{ t('dashboard.widget.unavailable') }}
+        </div>
       } @else {
         @switch (d.widget) {
           @case ('COLLECTION_SUMMARY') {
             @if (d.summary; as s) {
               <div class="stats">
-                <div><strong>{{ s.collectionCount }}</strong><span>{{ t('dashboard.widget.items') }}</span></div>
-                <div><strong>{{ s.totalQuantity }}</strong><span>{{ t('dashboard.widget.units') }}</span></div>
+                <div>
+                  <strong>{{ s.collectionCount }}</strong>
+                  <span>{{ t('dashboard.widget.items') }}</span>
+                </div>
+                <div>
+                  <strong>{{ s.totalQuantity }}</strong>
+                  <span>{{ t('dashboard.widget.units') }}</span>
+                </div>
                 @for (v of s.values; track v.currency) {
-                  <div><strong>{{ money(v.amountCents, v.currency) }}</strong><span>{{ t('dashboard.widget.value') }}</span></div>
+                  <div>
+                    <strong>{{ money(v.amountCents, v.currency) }}</strong>
+                    <span>{{ t('dashboard.widget.value') }}</span>
+                  </div>
                 }
                 @if (s.wishlistCount != null) {
-                  <div><strong>{{ s.wishlistCount }}</strong><span>{{ t('dashboard.widget.wishlist') }}</span></div>
+                  <div>
+                    <strong>{{ s.wishlistCount }}</strong>
+                    <span>{{ t('dashboard.widget.wishlist') }}</span>
+                  </div>
                 }
-                <div><strong>{{ s.trackedCount }}</strong><span>{{ t('dashboard.widget.tracked') }}</span></div>
-                <div><strong>{{ s.hobbyCount }}</strong><span>{{ t('dashboard.widget.hobbies') }}</span></div>
+                <div>
+                  <strong>{{ s.trackedCount }}</strong>
+                  <span>{{ t('dashboard.widget.tracked') }}</span>
+                </div>
+                <div>
+                  <strong>{{ s.hobbyCount }}</strong>
+                  <span>{{ t('dashboard.widget.hobbies') }}</span>
+                </div>
               </div>
             }
           }
@@ -48,7 +68,9 @@ import { LanguageService } from '../../core/i18n/language.service';
                 @for (s of d.statuses ?? []; track s.code) {
                   <li>
                     <span class="label">{{ s.label }}</span>
-                    <span class="bar"><span [style.width.%]="(100 * s.count) / statusMax()"></span></span>
+                    <span class="bar"
+                      ><span [style.width.%]="(100 * s.count) / statusMax()"></span
+                    ></span>
                     <span class="count">{{ s.count }}</span>
                   </li>
                 }
@@ -57,12 +79,17 @@ import { LanguageService } from '../../core/i18n/language.service';
           }
           @case ('MY_HOBBIES') {
             @if ((d.hobbies ?? []).length === 0) {
-              <p class="muted">{{ t('dashboard.widget.noHobbies') }} <a routerLink="/explore">{{ t('dashboard.widget.explore') }}</a></p>
+              <p class="muted">
+                {{ t('dashboard.widget.noHobbies') }}
+                <a routerLink="/explore">{{ t('dashboard.widget.explore') }}</a>
+              </p>
             } @else {
               <div class="chips">
                 @for (h of d.hobbies; track h.slug) {
                   <a class="chip" [routerLink]="['/h', h.slug]" [style.border-color]="h.color">
-                    <mat-icon [style.color]="h.color">{{ h.icon || 'interests' }}</mat-icon>{{ h.name }}
+                    <mat-icon [style.color]="h.color">{{ h.icon || 'interests' }}</mat-icon>{{
+                      h.name
+                    }}
                   </a>
                 }
               </div>
@@ -75,7 +102,9 @@ import { LanguageService } from '../../core/i18n/language.service';
               <ul class="activity">
                 @for (a of d.activities; track a.id) {
                   <li>
-                    <span class="verb">{{ t('activity.verb.' + a.verb, { status: a.statusLabel }) }}</span>
+                    <span class="verb">{{
+                      t('activity.verb.' + a.verb, { status: a.statusLabel })
+                    }}</span>
                     @if (a.itemId && a.hobby) {
                       <a [routerLink]="['/h', a.hobby, 'items', a.itemId]">{{ a.objectTitle }}</a>
                     } @else if (a.objectTitle) {
@@ -88,7 +117,10 @@ import { LanguageService } from '../../core/i18n/language.service';
           }
           @case ('MY_COMMUNITIES') {
             @if ((d.communities ?? []).length === 0) {
-              <p class="muted">{{ t('dashboard.widget.noCommunities') }} <a routerLink="/communities">{{ t('dashboard.widget.explore') }}</a></p>
+              <p class="muted">
+                {{ t('dashboard.widget.noCommunities') }}
+                <a routerLink="/communities">{{ t('dashboard.widget.explore') }}</a>
+              </p>
             } @else {
               <ul class="items">
                 @for (c of d.communities; track c.slug) {
@@ -97,10 +129,16 @@ import { LanguageService } from '../../core/i18n/language.service';
                       @if (c.avatarUrl) {
                         <img [src]="c.avatarUrl" alt="" />
                       } @else {
-                        <span class="cover"><mat-icon>{{ c.visibility === 'PRIVATE' ? 'lock' : 'forum' }}</mat-icon></span>
+                        <span class="cover"
+                          ><mat-icon>{{
+                            c.visibility === 'PRIVATE' ? 'lock' : 'forum'
+                          }}</mat-icon></span
+                        >
                       }
                       <span class="title">{{ c.name }}</span>
-                      <span class="meta">{{ t('community.members', { count: c.memberCount }) }}</span>
+                      <span class="meta">{{
+                        t('community.members', { count: c.memberCount })
+                      }}</span>
                     </a>
                   </li>
                 }
@@ -116,7 +154,12 @@ import { LanguageService } from '../../core/i18n/language.service';
                   <li>
                     <a [href]="n.url" target="_blank" rel="noopener noreferrer">
                       @if (n.imageUrl) {
-                        <img [src]="n.imageUrl" alt="" loading="lazy" referrerpolicy="no-referrer" />
+                        <img
+                          [src]="n.imageUrl"
+                          alt=""
+                          loading="lazy"
+                          referrerpolicy="no-referrer"
+                        />
                       } @else {
                         <span class="cover"><mat-icon>newspaper</mat-icon></span>
                       }
@@ -127,7 +170,9 @@ import { LanguageService } from '../../core/i18n/language.service';
                 }
               </ul>
               @if (d.news![0].hobby; as hobby) {
-                <a class="more" [routerLink]="['/h', hobby, 'news']">{{ t('dashboard.widget.moreNews') }}</a>
+                <a class="more" [routerLink]="['/h', hobby, 'news']">{{
+                  t('dashboard.widget.moreNews')
+                }}</a>
               }
             }
           }
@@ -138,7 +183,9 @@ import { LanguageService } from '../../core/i18n/language.service';
               <ul class="badges">
                 @for (a of d.achievements; track a.code) {
                   <li [title]="a.name">
-                    <span class="badge"><mat-icon>{{ a.icon }}</mat-icon></span>
+                    <span class="badge"
+                      ><mat-icon>{{ a.icon }}</mat-icon></span
+                    >
                     <span class="name">{{ a.name }}</span>
                   </li>
                 }
@@ -172,7 +219,9 @@ import { LanguageService } from '../../core/i18n/language.service';
                       @if (i.progressPercent != null) {
                         <span class="meta">{{ i.progressPercent }}%</span>
                       } @else if (d.widget === 'WISHLIST_TOP' && i.wishlistPriority) {
-                        <span class="meta">{{ t('itemActions.priorities.' + i.wishlistPriority) }}</span>
+                        <span class="meta">{{
+                          t('itemActions.priorities.' + i.wishlistPriority)
+                        }}</span>
                       }
                     </a>
                   </li>

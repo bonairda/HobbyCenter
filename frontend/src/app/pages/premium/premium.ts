@@ -7,12 +7,10 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import {
-  getMySubscription,
-  listPublicPlans,
-  openBillingPortal,
-  startCheckout,
-} from '../../api/functions';
+import { getMySubscription } from '../../api/fn/billing-controller/get-my-subscription';
+import { listPublicPlans } from '../../api/fn/entitlements-controller/list-public-plans';
+import { openBillingPortal } from '../../api/fn/billing-controller/open-billing-portal';
+import { startCheckout } from '../../api/fn/billing-controller/start-checkout';
 import { PublicPlanView } from '../../api/models/public-plan-view';
 import { SubscriptionView } from '../../api/models/subscription-view';
 import { AuthService } from '../../core/auth/auth.service';

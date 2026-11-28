@@ -36,5 +36,7 @@ export const entitlementGuard =
     if (!auth.isAuthenticated()) {
       return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
     }
-    return auth.hasFeature(feature) || router.createUrlTree(['/upgrade'], { queryParams: { feature } });
+    return (
+      auth.hasFeature(feature) || router.createUrlTree(['/upgrade'], { queryParams: { feature } })
+    );
   };

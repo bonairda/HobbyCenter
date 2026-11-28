@@ -4,7 +4,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { listActiveHobbies } from '../../api/functions';
+import { listActiveHobbies } from '../../api/fn/public-config-controller/list-active-hobbies';
 import { HobbyView } from '../../api/models/hobby-view';
 import { FollowedHobbies } from '../../core/collection/followed-hobbies.service';
 import { AuthService } from '../../core/auth/auth.service';

@@ -10,18 +10,16 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import {
-  cancelReservation,
-  completeReservation,
-  confirmReservation,
-  getReservation,
-  getShop,
-  listMyReservations,
-  listReservationMessages,
-  listShopReservations,
-  postReservationMessage,
-  reviewReservation,
-} from '../../api/functions';
+import { cancelReservation } from '../../api/fn/reservations-controller/cancel-reservation';
+import { completeReservation } from '../../api/fn/reservations-controller/complete-reservation';
+import { confirmReservation } from '../../api/fn/reservations-controller/confirm-reservation';
+import { getReservation } from '../../api/fn/reservations-controller/get-reservation';
+import { getShop } from '../../api/fn/shops-controller/get-shop';
+import { listMyReservations } from '../../api/fn/reservations-controller/list-my-reservations';
+import { listReservationMessages } from '../../api/fn/reservations-controller/list-reservation-messages';
+import { listShopReservations } from '../../api/fn/reservations-controller/list-shop-reservations';
+import { postReservationMessage } from '../../api/fn/reservations-controller/post-reservation-message';
+import { reviewReservation } from '../../api/fn/shop-extras-controller/review-reservation';
 import { ReservationMessageView } from '../../api/models/reservation-message-view';
 import { ReservationView } from '../../api/models/reservation-view';
 import { problemKey } from '../../core/errors/problem';

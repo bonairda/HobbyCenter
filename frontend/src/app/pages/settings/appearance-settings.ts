@@ -7,7 +7,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { updateMyPreferences, updateMySettings } from '../../api/functions';
+import { updateMyPreferences } from '../../api/fn/me-controller/update-my-preferences';
+import { updateMySettings } from '../../api/fn/me-controller/update-my-settings';
 import { AppearanceView } from '../../api/models/appearance-view';
 import {
   ACCENT_SWATCH,

@@ -11,7 +11,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../../api/api';
-import { listActiveHobbies, listAdminItems } from '../../../api/functions';
+import { listActiveHobbies } from '../../../api/fn/public-config-controller/list-active-hobbies';
+import { listAdminItems } from '../../../api/fn/admin-items-controller/list-admin-items';
 import { HobbyView } from '../../../api/models/hobby-view';
 import { ItemCardView } from '../../../api/models/item-card-view';
 import { LanguageService } from '../../../core/i18n/language.service';
@@ -39,7 +40,9 @@ type Status = 'PENDING_REVIEW' | 'PUBLISHED' | 'REJECTED' | 'MERGED';
       <div class="head">
         <h1 class="page-title">{{ t('admin.items.title') }}</h1>
         @if (hobby) {
-          <button mat-flat-button (click)="create()"><mat-icon>add</mat-icon>{{ t('admin.items.new') }}</button>
+          <button mat-flat-button (click)="create()">
+            <mat-icon>add</mat-icon>{{ t('admin.items.new') }}
+          </button>
         }
       </div>
       @if (error(); as code) {
@@ -83,20 +86,32 @@ type Status = 'PENDING_REVIEW' | 'PUBLISHED' | 'REJECTED' | 'MERGED';
           </ng-container>
           <ng-container matColumnDef="status">
             <th mat-header-cell *matHeaderCellDef>{{ t('admin.users.status') }}</th>
-            <td mat-cell *matCellDef="let i"><span class="status" [class]="i.status">{{ t('items.status.' + i.status) }}</span></td>
+            <td mat-cell *matCellDef="let i">
+              <span class="status" [class]="i.status">{{ t('items.status.' + i.status) }}</span>
+            </td>
           </ng-container>
           <ng-container matColumnDef="createdAt">
             <th mat-header-cell *matHeaderCellDef>{{ t('admin.users.createdAt') }}</th>
-            <td mat-cell *matCellDef="let i">{{ i.createdAt | date: 'short' : undefined : language.current() }}</td>
+            <td mat-cell *matCellDef="let i">
+              {{ i.createdAt | date: 'short' : undefined : language.current() }}
+            </td>
           </ng-container>
           <tr mat-header-row *matHeaderRowDef="columns"></tr>
           <tr mat-row *matRowDef="let i; columns: columns" class="clickable" (click)="open(i)"></tr>
           <tr class="mat-mdc-row" *matNoDataRow>
-            <td class="mat-mdc-cell empty" [attr.colspan]="columns.length">{{ t('catalog.empty') }}</td>
+            <td class="mat-mdc-cell empty" [attr.colspan]="columns.length">
+              {{ t('catalog.empty') }}
+            </td>
           </tr>
         </table>
       </div>
-      <mat-paginator [length]="total()" [pageIndex]="page()" [pageSize]="size" [hidePageSize]="true" (page)="onPage($event)" />
+      <mat-paginator
+        [length]="total()"
+        [pageIndex]="page()"
+        [pageSize]="size"
+        [hidePageSize]="true"
+        (page)="onPage($event)"
+      />
     </ng-container>
   `,
   styles: `

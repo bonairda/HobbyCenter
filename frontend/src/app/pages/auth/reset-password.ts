@@ -6,13 +6,20 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { resetPassword } from '../../api/functions';
+import { resetPassword } from '../../api/fn/auth-controller/reset-password';
 import { problemCode } from '../../core/errors/problem';
 import { PASSWORD_MIN } from './register';
 
 @Component({
   selector: 'hc-reset-password',
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, TranslocoDirective],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    TranslocoDirective,
+  ],
   template: `
     <section class="auth-card" *transloco="let t">
       <h1>{{ t('auth.reset.title') }}</h1>
@@ -26,18 +33,32 @@ import { PASSWORD_MIN } from './register';
         <form [formGroup]="form" (ngSubmit)="submit()">
           <mat-form-field>
             <mat-label>{{ t('auth.reset.newPassword') }}</mat-label>
-            <input matInput type="password" formControlName="password" autocomplete="new-password" required />
+            <input
+              matInput
+              type="password"
+              formControlName="password"
+              autocomplete="new-password"
+              required
+            />
             <mat-hint>{{ t('validation.passwordMin', { min: passwordMin }) }}</mat-hint>
           </mat-form-field>
           <mat-form-field>
             <mat-label>{{ t('auth.reset.confirm') }}</mat-label>
-            <input matInput type="password" formControlName="confirm" autocomplete="new-password" required />
+            <input
+              matInput
+              type="password"
+              formControlName="confirm"
+              autocomplete="new-password"
+              required
+            />
           </mat-form-field>
           @if (mismatch()) {
             <div class="notice error">{{ t('validation.passwordMismatch') }}</div>
           }
           <div class="actions">
-            <button mat-flat-button type="submit" [disabled]="loading()">{{ t('auth.reset.submit') }}</button>
+            <button mat-flat-button type="submit" [disabled]="loading()">
+              {{ t('auth.reset.submit') }}
+            </button>
           </div>
         </form>
       }
@@ -49,7 +70,10 @@ export class ResetPassword {
   readonly token = input<string>();
   protected readonly passwordMin = PASSWORD_MIN;
   protected readonly form = inject(FormBuilder).nonNullable.group({
-    password: ['', [Validators.required, Validators.minLength(PASSWORD_MIN), Validators.maxLength(128)]],
+    password: [
+      '',
+      [Validators.required, Validators.minLength(PASSWORD_MIN), Validators.maxLength(128)],
+    ],
     confirm: ['', Validators.required],
   });
   protected readonly loading = signal(false);

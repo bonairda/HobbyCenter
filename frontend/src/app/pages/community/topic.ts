@@ -12,17 +12,15 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import {
-  deletePost,
-  deleteTopic,
-  editPost,
-  getCommunity,
-  getTopic,
-  replyToTopic,
-  setTopicSolution,
-  updateTopic,
-  votePost,
-} from '../../api/functions';
+import { deletePost } from '../../api/fn/community-controller/delete-post';
+import { deleteTopic } from '../../api/fn/community-controller/delete-topic';
+import { editPost } from '../../api/fn/community-controller/edit-post';
+import { getCommunity } from '../../api/fn/community-controller/get-community';
+import { getTopic } from '../../api/fn/community-controller/get-topic';
+import { replyToTopic } from '../../api/fn/community-controller/reply-to-topic';
+import { setTopicSolution } from '../../api/fn/community-controller/set-topic-solution';
+import { updateTopic } from '../../api/fn/community-controller/update-topic';
+import { votePost } from '../../api/fn/community-controller/vote-post';
 import { AgoPipe, Avatar, VoteControl } from '../../shared/forum-bits';
 import { ForumView } from '../../api/models/forum-view';
 import { CommunityPostView } from '../../api/models/community-post-view';

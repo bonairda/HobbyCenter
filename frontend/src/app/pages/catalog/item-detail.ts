@@ -11,16 +11,14 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import {
-  deleteItem,
-  getActiveHobby,
-  getItem,
-  getPublishedSchema,
-  listNews,
-  searchListings,
-  publishItem,
-  rejectItem,
-} from '../../api/functions';
+import { deleteItem } from '../../api/fn/items-controller/delete-item';
+import { getActiveHobby } from '../../api/fn/public-config-controller/get-active-hobby';
+import { getItem } from '../../api/fn/items-controller/get-item';
+import { getPublishedSchema } from '../../api/fn/public-config-controller/get-published-schema';
+import { listNews } from '../../api/fn/news-controller/list-news';
+import { searchListings } from '../../api/fn/marketplace-controller/search-listings';
+import { publishItem } from '../../api/fn/admin-items-controller/publish-item';
+import { rejectItem } from '../../api/fn/admin-items-controller/reject-item';
 import { AttributeView } from '../../api/models/attribute-view';
 import { ItemDetailView } from '../../api/models/item-detail-view';
 import { LanguageService } from '../../core/i18n/language.service';

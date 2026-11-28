@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { getUserFeedback } from '../../api/functions';
+import { getUserFeedback } from '../../api/fn/marketplace-controller/get-user-feedback';
 import { UserFeedbackView } from '../../api/models/user-feedback-view';
 import { LanguageService } from '../../core/i18n/language.service';
 import { rating } from './market-utils';
@@ -19,14 +19,32 @@ import { rating } from './market-utils';
       @if (notFound()) {
         <h1>{{ t('notFound.title') }}</h1>
       } @else if (data(); as d) {
-        <a class="back" [routerLink]="['/u', d.user.username]"><mat-icon inline>arrow_back</mat-icon> {{ d.user.displayName || d.user.username }}</a>
-        <h1 class="page-title">{{ t('market.feedbackTitle', { name: d.user.displayName || d.user.username }) }}</h1>
+        <a class="back" [routerLink]="['/u', d.user.username]"
+          ><mat-icon inline>arrow_back</mat-icon> {{ d.user.displayName || d.user.username }}</a
+        >
+        <h1 class="page-title">
+          {{ t('market.feedbackTitle', { name: d.user.displayName || d.user.username }) }}
+        </h1>
         <div class="tiles">
-          <div class="tile"><strong>{{ d.user.rating ?? '—' }}</strong><span>{{ t('market.averageRating', { count: d.user.ratingCount }) }}</span></div>
-          <div class="tile"><strong>{{ d.sales }}</strong><span>{{ t('market.sales') }}</span></div>
-          <div class="tile"><strong>{{ d.purchases }}</strong><span>{{ t('market.purchases') }}</span></div>
+          <div class="tile">
+            <strong>{{ d.user.rating ?? '—' }}</strong>
+            <span>{{ t('market.averageRating', { count: d.user.ratingCount }) }}</span>
+          </div>
+          <div class="tile">
+            <strong>{{ d.sales }}</strong>
+            <span>{{ t('market.sales') }}</span>
+          </div>
+          <div class="tile">
+            <strong>{{ d.purchases }}</strong>
+            <span>{{ t('market.purchases') }}</span>
+          </div>
         </div>
-        <a mat-stroked-button [routerLink]="['/marketplace']" [queryParams]="{ seller: d.user.username }"><mat-icon>storefront</mat-icon>{{ t('market.seeListings') }}</a>
+        <a
+          mat-stroked-button
+          [routerLink]="['/marketplace']"
+          [queryParams]="{ seller: d.user.username }"
+          ><mat-icon>storefront</mat-icon>{{ t('market.seeListings') }}</a
+        >
         <ul class="list">
           @for (f of d.content; track $index) {
             <li>

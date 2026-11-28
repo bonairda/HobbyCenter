@@ -12,7 +12,12 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { createListing, getItem, getListing, getMyItem, updateListing, uploadFile } from '../../api/functions';
+import { createListing } from '../../api/fn/marketplace-controller/create-listing';
+import { getItem } from '../../api/fn/items-controller/get-item';
+import { getListing } from '../../api/fn/marketplace-controller/get-listing';
+import { getMyItem } from '../../api/fn/collection-controller/get-my-item';
+import { updateListing } from '../../api/fn/marketplace-controller/update-listing';
+import { uploadFile } from '../../api/fn/files-controller/upload-file';
 import { problemKey } from '../../core/errors/problem';
 
 type ListingType = 'SALE' | 'TRADE' | 'SALE_OR_TRADE';
@@ -25,7 +30,18 @@ type ListingType = 'SALE' | 'TRADE' | 'SALE_OR_TRADE';
 @Component({
   selector: 'hc-sell',
   imports: [
-    NativePhoto,FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, TranslocoDirective],
+    NativePhoto,
+    FormsModule,
+    RouterLink,
+    MatButtonModule,
+    MatButtonToggleModule,
+    MatCheckboxModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatSelectModule,
+    TranslocoDirective,
+  ],
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t(id() ? 'market.editListing' : 'market.sellTitle') }}</h1>
@@ -37,16 +53,30 @@ type ListingType = 'SALE' | 'TRADE' | 'SALE_OR_TRADE';
       } @else if (title()) {
         <p class="muted">{{ title() }}</p>
         <form class="form" (submit)="$event.preventDefault(); save()">
-          <mat-button-toggle-group name="type" [(ngModel)]="type" [attr.aria-label]="t('market.type')">
+          <mat-button-toggle-group
+            name="type"
+            [(ngModel)]="type"
+            [attr.aria-label]="t('market.type')"
+          >
             <mat-button-toggle value="SALE">{{ t('market.types.SALE') }}</mat-button-toggle>
             <mat-button-toggle value="TRADE">{{ t('market.types.TRADE') }}</mat-button-toggle>
-            <mat-button-toggle value="SALE_OR_TRADE">{{ t('market.types.SALE_OR_TRADE') }}</mat-button-toggle>
+            <mat-button-toggle value="SALE_OR_TRADE">{{
+              t('market.types.SALE_OR_TRADE')
+            }}</mat-button-toggle>
           </mat-button-toggle-group>
           <div class="row">
             @if (type !== 'TRADE') {
               <mat-form-field>
                 <mat-label>{{ t('market.price') }}</mat-label>
-                <input matInput type="number" min="0" step="0.01" name="price" [(ngModel)]="price" required />
+                <input
+                  matInput
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  name="price"
+                  [(ngModel)]="price"
+                  required
+                />
               </mat-form-field>
               <mat-form-field class="currency">
                 <mat-label>{{ t('market.currency') }}</mat-label>
@@ -64,39 +94,85 @@ type ListingType = 'SALE' | 'TRADE' | 'SALE_OR_TRADE';
             </mat-form-field>
             <mat-form-field class="qty">
               <mat-label>{{ t('market.quantity') }}</mat-label>
-              <input matInput type="number" min="1" [max]="maxQuantity()" name="quantity" [(ngModel)]="quantity" />
+              <input
+                matInput
+                type="number"
+                min="1"
+                [max]="maxQuantity()"
+                name="quantity"
+                [(ngModel)]="quantity"
+              />
             </mat-form-field>
           </div>
           <div class="row">
-            <mat-checkbox name="inPerson" [(ngModel)]="inPerson">{{ t('market.shippingOptions.IN_PERSON') }}</mat-checkbox>
-            <mat-checkbox name="shipping" [(ngModel)]="shipping">{{ t('market.shippingOptions.SHIPPING') }}</mat-checkbox>
+            <mat-checkbox name="inPerson" [(ngModel)]="inPerson">{{
+              t('market.shippingOptions.IN_PERSON')
+            }}</mat-checkbox>
+            <mat-checkbox name="shipping" [(ngModel)]="shipping">{{
+              t('market.shippingOptions.SHIPPING')
+            }}</mat-checkbox>
           </div>
           <mat-form-field>
             <mat-label>{{ t('market.location') }}</mat-label>
-            <input matInput name="location" maxlength="100" [(ngModel)]="location" [placeholder]="t('market.locationHint')" />
+            <input
+              matInput
+              name="location"
+              maxlength="100"
+              [(ngModel)]="location"
+              [placeholder]="t('market.locationHint')"
+            />
           </mat-form-field>
           <mat-form-field>
             <mat-label>{{ t('market.description') }}</mat-label>
-            <textarea matInput name="description" rows="5" maxlength="2000" [(ngModel)]="description"></textarea>
+            <textarea
+              matInput
+              name="description"
+              rows="5"
+              maxlength="2000"
+              [(ngModel)]="description"
+            ></textarea>
           </mat-form-field>
           <div class="photos">
             @for (p of photos(); track p.id) {
               <div class="photo">
                 <img [src]="p.url" alt="" />
-                <button mat-icon-button type="button" (click)="removePhoto(p.id)" [attr.aria-label]="t('market.removePhoto')"><mat-icon>close</mat-icon></button>
+                <button
+                  mat-icon-button
+                  type="button"
+                  (click)="removePhoto(p.id)"
+                  [attr.aria-label]="t('market.removePhoto')"
+                >
+                  <mat-icon>close</mat-icon>
+                </button>
               </div>
             }
             @if (photos().length < 6) {
-              <button mat-stroked-button type="button" (click)="file.click()" [disabled]="uploading()">
+              <button
+                mat-stroked-button
+                type="button"
+                (click)="file.click()"
+                [disabled]="uploading()"
+              >
                 <mat-icon>add_a_photo</mat-icon>{{ t('market.addPhoto') }}
               </button>
-              <input #file type="file" hcNativePhoto accept="image/png,image/jpeg,image/gif,image/webp" hidden (change)="upload($event)" />
+              <input
+                #file
+                type="file"
+                hcNativePhoto
+                accept="image/png,image/jpeg,image/gif,image/webp"
+                hidden
+                (change)="upload($event)"
+              />
             }
           </div>
           <p class="muted small"><mat-icon inline>info</mat-icon> {{ t('market.disclaimer') }}</p>
           <div class="actions">
-            <button mat-flat-button type="submit" [disabled]="busy() || (!inPerson && !shipping)">{{ t(id() ? 'common.save' : 'market.publish') }}</button>
-            <a mat-button [routerLink]="id() ? ['/marketplace', id()] : itemLink()">{{ t('common.cancel') }}</a>
+            <button mat-flat-button type="submit" [disabled]="busy() || (!inPerson && !shipping)">
+              {{ t(id() ? 'common.save' : 'market.publish') }}
+            </button>
+            <a mat-button [routerLink]="id() ? ['/marketplace', id()] : itemLink()">{{
+              t('common.cancel')
+            }}</a>
           </div>
         </form>
       }
@@ -224,7 +300,9 @@ export class Sell {
       this.location = l.location ?? '';
       this.description = l.description ?? '';
       this.photos.set(l.photoFileIds.map((fid, i) => ({ id: fid, url: l.photoUrls[i] })));
-      this.api.invoke(getMyItem, { itemId: l.item.id }).then((s) => this.maxQuantity.set(s.quantity ?? 1));
+      this.api
+        .invoke(getMyItem, { itemId: l.item.id })
+        .then((s) => this.maxQuantity.set(s.quantity ?? 1));
     });
   }
 
@@ -249,7 +327,10 @@ export class Sell {
     const body = {
       itemId: this.itemId,
       type: this.type,
-      priceCents: this.type === 'TRADE' || this.price === null ? undefined : Math.round(Number(this.price) * 100),
+      priceCents:
+        this.type === 'TRADE' || this.price === null
+          ? undefined
+          : Math.round(Number(this.price) * 100),
       currency: this.currency.trim().toUpperCase() || 'EUR',
       condition: this.condition ?? undefined,
       quantity: Number(this.quantity) || 1,
@@ -260,7 +341,9 @@ export class Sell {
     };
     this.busy.set(true);
     const id = this.id();
-    const call = id ? this.api.invoke(updateListing, { id, body }) : this.api.invoke(createListing, { body });
+    const call = id
+      ? this.api.invoke(updateListing, { id, body })
+      : this.api.invoke(createListing, { body });
     call
       .then((l) => this.router.navigate(['/marketplace', l.id]))
       .catch((e) => this.error(e))

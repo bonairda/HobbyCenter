@@ -8,7 +8,10 @@
   @if (form; as f) {
     <mat-card appearance="outlined" class="section">
       <mat-card-content>
-        <h2>{{ f.id ? t('admin.navigation.edit') : t('admin.navigation.new') }} · {{ t('admin.navigation.scopes.' + f.scope) }}</h2>
+        <h2>
+          {{ f.id ? t('admin.navigation.edit') : t('admin.navigation.new') }} ·
+          {{ t('admin.navigation.scopes.' + f.scope) }}
+        </h2>
         <hc-i18n-input [label]="t('admin.navigation.label')" [(value)]="f.label" />
         <div class="form-row">
           <mat-form-field>
@@ -72,9 +75,13 @@
             <input matInput [(ngModel)]="f.requiredFeature" placeholder="collection.export_csv" />
           </mat-form-field>
         </div>
-        <mat-slide-toggle [(ngModel)]="f.visible">{{ t('admin.navigation.visible') }}</mat-slide-toggle>
+        <mat-slide-toggle [(ngModel)]="f.visible">{{
+          t('admin.navigation.visible')
+        }}</mat-slide-toggle>
         <div class="actions">
-          <button mat-flat-button (click)="save()" [disabled]="!f.label['es'] || !f.route">{{ t('common.save') }}</button>
+          <button mat-flat-button (click)="save()" [disabled]="!f.label['es'] || !f.route">
+            {{ t('common.save') }}
+          </button>
           <button mat-button (click)="form = null">{{ t('common.cancel') }}</button>
         </div>
       </mat-card-content>
@@ -85,7 +92,9 @@
     <div class="title-row scope-title">
       <h2>{{ t('admin.navigation.scopes.' + scope) }}</h2>
       @if (canWrite) {
-        <button mat-button (click)="newItem(scope)"><mat-icon>add</mat-icon>{{ t('admin.navigation.new') }}</button>
+        <button mat-button (click)="newItem(scope)">
+          <mat-icon>add</mat-icon>{{ t('admin.navigation.new') }}
+        </button>
       }
     </div>
     <div class="list section">
@@ -96,19 +105,53 @@
             <strong>{{ label(item.label) }}</strong>
             <span class="slug">
               {{ item.route }}
-              @if (item.hobbyId) { · {{ hobbyName(item.hobbyId) }} }
-              @if (item.audience !== 'ALL') { · {{ t('admin.navigation.audiences.' + item.audience) }} }
-              @if (item.requiredModule) { · {{ item.requiredModule }} }
-              @if (item.requiredPermission) { · 🔑 {{ item.requiredPermission }} }
-              @if (item.requiredFeature) { · ⭐ {{ item.requiredFeature }} }
+              @if (item.hobbyId) {
+                · {{ hobbyName(item.hobbyId) }}
+              }
+              @if (item.audience !== 'ALL') {
+                · {{ t('admin.navigation.audiences.' + item.audience) }}
+              }
+              @if (item.requiredModule) {
+                · {{ item.requiredModule }}
+              }
+              @if (item.requiredPermission) {
+                · 🔑 {{ item.requiredPermission }}
+              }
+              @if (item.requiredFeature) {
+                · ⭐ {{ item.requiredFeature }}
+              }
             </span>
           </div>
           @if (canWrite) {
-            <mat-slide-toggle [checked]="item.visible" (change)="toggleVisible(item, $event.checked)" [attr.aria-label]="t('admin.navigation.visible')" />
-            <button mat-icon-button (click)="move(item, -1)" [attr.aria-label]="t('admin.navigation.up')"><mat-icon>arrow_upward</mat-icon></button>
-            <button mat-icon-button (click)="move(item, 1)" [attr.aria-label]="t('admin.navigation.down')"><mat-icon>arrow_downward</mat-icon></button>
-            <button mat-icon-button (click)="edit(item)" [attr.aria-label]="t('admin.common.edit')"><mat-icon>edit</mat-icon></button>
-            <button mat-icon-button (click)="remove(item)" [attr.aria-label]="t('admin.common.delete')"><mat-icon>delete</mat-icon></button>
+            <mat-slide-toggle
+              [checked]="item.visible"
+              (change)="toggleVisible(item, $event.checked)"
+              [attr.aria-label]="t('admin.navigation.visible')"
+            />
+            <button
+              mat-icon-button
+              (click)="move(item, -1)"
+              [attr.aria-label]="t('admin.navigation.up')"
+            >
+              <mat-icon>arrow_upward</mat-icon>
+            </button>
+            <button
+              mat-icon-button
+              (click)="move(item, 1)"
+              [attr.aria-label]="t('admin.navigation.down')"
+            >
+              <mat-icon>arrow_downward</mat-icon>
+            </button>
+            <button mat-icon-button (click)="edit(item)" [attr.aria-label]="t('admin.common.edit')">
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button
+              mat-icon-button
+              (click)="remove(item)"
+              [attr.aria-label]="t('admin.common.delete')"
+            >
+              <mat-icon>delete</mat-icon>
+            </button>
           }
         </div>
       } @empty {

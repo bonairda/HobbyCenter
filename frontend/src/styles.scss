@@ -339,3 +339,17 @@ h2,
 .mat-icon.filled {
   font-variation-settings: 'FILL' 1;
 }
+
+/* Registro de auditoría (/admin/audit y su gráfica): un color por familia de acción. */
+.hc-audit {
+  --fam-auth: light-dark(#1a5fb4, #8ab4f8);
+  --fam-user: light-dark(#26883a, #81c995);
+  --fam-admin: light-dark(#b3530a, #fbb46b);
+  --fam-item: light-dark(#7b3fa0, #d7aefb);
+  --fam-other: var(--mat-sys-outline);
+  @each $family in auth, user, admin, item {
+    [data-family='#{$family}'] {
+      --fam: var(--fam-#{$family});
+    }
+  }
+}

@@ -10,7 +10,9 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { createIntegration, getActiveHobby, listActiveHobbies } from '../../api/functions';
+import { createIntegration } from '../../api/fn/integrations-controller/create-integration';
+import { getActiveHobby } from '../../api/fn/public-config-controller/get-active-hobby';
+import { listActiveHobbies } from '../../api/fn/public-config-controller/list-active-hobbies';
 import { HobbyView } from '../../api/models/hobby-view';
 import { problemKey } from '../../core/errors/problem';
 

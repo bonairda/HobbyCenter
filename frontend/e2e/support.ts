@@ -15,12 +15,20 @@ export function newAccount(prefix = 'e2e'): Account {
 }
 
 /** Último enlace que contiene `path` enviado a `email`, leído de Mailpit. */
-export async function mailLink(request: APIRequestContext, email: string, path: string): Promise<string> {
+export async function mailLink(
+  request: APIRequestContext,
+  email: string,
+  path: string,
+): Promise<string> {
   for (let attempt = 0; attempt < 30; attempt++) {
-    const search = await request.get(`${MAILPIT}/api/v1/search`, { params: { query: `to:${email}` } });
+    const search = await request.get(`${MAILPIT}/api/v1/search`, {
+      params: { query: `to:${email}` },
+    });
     const messages = (await search.json()).messages ?? [];
     if (messages.length) {
-      const message = await (await request.get(`${MAILPIT}/api/v1/message/${messages[0].ID}`)).json();
+      const message = await (
+        await request.get(`${MAILPIT}/api/v1/message/${messages[0].ID}`)
+      ).json();
       const match = String(message.Text).match(new RegExp(`https?://\\S*${path}\\S*`));
       if (match) return match[0];
     }
@@ -30,9 +38,18 @@ export async function mailLink(request: APIRequestContext, email: string, path: 
 }
 
 /** Registro y verificación por la API (rápido) para las pruebas que no prueban el registro. */
-export async function registerVerified(request: APIRequestContext, account = newAccount()): Promise<Account> {
+export async function registerVerified(
+  request: APIRequestContext,
+  account = newAccount(),
+): Promise<Account> {
   const res = await request.post('/api/v1/auth/register', {
-    data: { email: account.email, username: account.username, password: PASSWORD, language: 'es', acceptTerms: true },
+    data: {
+      email: account.email,
+      username: account.username,
+      password: PASSWORD,
+      language: 'es',
+      acceptTerms: true,
+    },
   });
   expect(res.status()).toBe(201);
   const link = await mailLink(request, account.email, '/verify-email');

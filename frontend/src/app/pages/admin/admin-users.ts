@@ -12,7 +12,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { searchUsers } from '../../api/functions';
+import { searchUsers } from '../../api/fn/admin-user-controller/search-users';
 import { AdminUserView } from '../../api/models/admin-user-view';
 import { LanguageService } from '../../core/i18n/language.service';
 import { AdminUserDialog } from './admin-user-dialog';
@@ -80,12 +80,16 @@ type Status = AdminUserView['status'];
           </ng-container>
           <ng-container matColumnDef="createdAt">
             <th mat-header-cell *matHeaderCellDef>{{ t('admin.users.createdAt') }}</th>
-            <td mat-cell *matCellDef="let u">{{ u.createdAt | date: 'short' : undefined : language.current() }}</td>
+            <td mat-cell *matCellDef="let u">
+              {{ u.createdAt | date: 'short' : undefined : language.current() }}
+            </td>
           </ng-container>
           <tr mat-header-row *matHeaderRowDef="columns"></tr>
           <tr mat-row *matRowDef="let u; columns: columns" class="clickable" (click)="open(u)"></tr>
           <tr class="mat-mdc-row" *matNoDataRow>
-            <td class="mat-mdc-cell empty" [attr.colspan]="columns.length">{{ t('admin.users.empty') }}</td>
+            <td class="mat-mdc-cell empty" [attr.colspan]="columns.length">
+              {{ t('admin.users.empty') }}
+            </td>
           </tr>
         </table>
       </div>
@@ -144,7 +148,12 @@ export class AdminUsers {
   protected readonly language = inject(LanguageService);
 
   protected readonly columns = ['username', 'email', 'status', 'roles', 'createdAt'];
-  protected readonly statuses: Status[] = ['PENDING_VERIFICATION', 'ACTIVE', 'SUSPENDED', 'DELETED'];
+  protected readonly statuses: Status[] = [
+    'PENDING_VERIFICATION',
+    'ACTIVE',
+    'SUSPENDED',
+    'DELETED',
+  ];
   protected readonly size = 20;
   protected query = '';
   protected status: Status | null = null;

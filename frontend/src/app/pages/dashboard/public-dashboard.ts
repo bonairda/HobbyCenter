@@ -5,7 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { getDashboard } from '../../api/functions';
+import { getDashboard } from '../../api/fn/dashboards-controller/get-dashboard';
 import { DashboardView as DashboardModel } from '../../api/models/dashboard-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { DashboardView } from './dashboard-view';
@@ -13,7 +13,14 @@ import { DashboardView } from './dashboard-view';
 /** Dashboard público (/d/:id): visible si su dueño lo publica y su perfil es público (ADR-038). */
 @Component({
   selector: 'hc-public-dashboard',
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, TranslocoDirective, DashboardView],
+  imports: [
+    RouterLink,
+    MatButtonModule,
+    MatIconModule,
+    MatProgressBarModule,
+    TranslocoDirective,
+    DashboardView,
+  ],
   template: `
     <ng-container *transloco="let t">
       @if (notFound()) {
@@ -24,14 +31,19 @@ import { DashboardView } from './dashboard-view';
           <div>
             <h1 class="page-title">{{ d.name }}</h1>
             <p class="lead">
-              {{ t('dashboard.by') }} <a [routerLink]="['/u', d.ownerUsername]">{{ d.ownerDisplayName || '@' + d.ownerUsername }}</a>
+              {{ t('dashboard.by') }}
+              <a [routerLink]="['/u', d.ownerUsername]">{{
+                d.ownerDisplayName || '@' + d.ownerUsername
+              }}</a>
               @if (d.hobbyName) {
                 · <a [routerLink]="['/h', d.hobby]">{{ d.hobbyName }}</a>
               }
             </p>
           </div>
           @if (d.mine) {
-            <a mat-stroked-button [routerLink]="['/dashboards', d.id]"><mat-icon>edit</mat-icon>{{ t('dashboard.edit') }}</a>
+            <a mat-stroked-button [routerLink]="['/dashboards', d.id]"
+              ><mat-icon>edit</mat-icon>{{ t('dashboard.edit') }}</a
+            >
           }
         </header>
         <hc-dashboard-view [dashboard]="d" />

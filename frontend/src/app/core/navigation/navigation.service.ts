@@ -1,6 +1,7 @@
 import { Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { Api } from '../../api/api';
-import { myNavigation, publicNavigation } from '../../api/functions';
+import { myNavigation } from '../../api/fn/navigation-controller/my-navigation';
+import { publicNavigation } from '../../api/fn/navigation-controller/public-navigation';
 import { NavigationView } from '../../api/models/navigation-view';
 import { AuthService } from '../auth/auth.service';
 import { LanguageService } from '../i18n/language.service';

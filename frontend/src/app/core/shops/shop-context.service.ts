@@ -1,7 +1,7 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { Api } from '../../api/api';
-import { listMyShops } from '../../api/functions';
+import { listMyShops } from '../../api/fn/shops-controller/list-my-shops';
 import { MyShopView } from '../../api/models/my-shop-view';
 import { AuthService } from '../auth/auth.service';
 import { NavigationService } from '../navigation/navigation.service';

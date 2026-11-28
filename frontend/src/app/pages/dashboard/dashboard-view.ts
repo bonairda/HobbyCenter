@@ -1,7 +1,7 @@
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { getWidgetData } from '../../api/functions';
+import { getWidgetData } from '../../api/fn/dashboards-controller/get-widget-data';
 import { DashboardView as DashboardModel } from '../../api/models/dashboard-view';
 import { WidgetDataView } from '../../api/models/widget-data-view';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -23,10 +23,16 @@ import { WidgetBody } from './widget-body';
         [style.--hc-accent]="d.themeAccent || d.hobbyColor || null"
         [style.--hc-surface]="d.themeTokens['surface'] || null"
         [style.--hc-surface-dark]="d.themeTokens['surfaceDark'] || null"
-        [style.--hc-radius]="d.themeTokens['radius'] != null ? d.themeTokens['radius'] + 'px' : null"
+        [style.--hc-radius]="
+          d.themeTokens['radius'] != null ? d.themeTokens['radius'] + 'px' : null
+        "
       >
         @for (w of d.widgets; track w.id) {
-          <section class="widget" [style.grid-column]="'span ' + w.w" [style.grid-row]="'span ' + w.h">
+          <section
+            class="widget"
+            [style.grid-column]="'span ' + w.w"
+            [style.grid-row]="'span ' + w.h"
+          >
             <h2>{{ w.name }}</h2>
             <hc-widget-body [data]="data()[w.id] ?? null" />
           </section>
@@ -131,7 +137,10 @@ export class DashboardView {
             .invoke(getWidgetData, { id: d.id, widgetId: w.id })
             .then((data) => this.data.update((m) => ({ ...m, [w.id]: data })))
             .catch(() =>
-              this.data.update((m) => ({ ...m, [w.id]: { widget: w.widget, state: 'UNAVAILABLE' } as WidgetDataView })),
+              this.data.update((m) => ({
+                ...m,
+                [w.id]: { widget: w.widget, state: 'UNAVAILABLE' } as WidgetDataView,
+              })),
             );
         }
       });

@@ -30,6 +30,8 @@ export class OAuthCallback implements OnInit {
       return;
     }
     const url = this.returnUrl();
-    await this.router.navigateByUrl(url && url.startsWith('/') && !url.startsWith('//') ? url : '/');
+    await this.router.navigateByUrl(
+      url && url.startsWith('/') && !url.startsWith('//') ? url : '/',
+    );
   }
 }

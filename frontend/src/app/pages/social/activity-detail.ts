@@ -2,7 +2,7 @@ import { Component, effect, inject, input, signal, untracked } from '@angular/co
 import { Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { getActivity } from '../../api/functions';
+import { getActivity } from '../../api/fn/activity-controller/get-activity';
 import { ActivityView } from '../../api/models/activity-view';
 import { ActivityCard } from '../../shared/activity-card';
 
@@ -17,7 +17,12 @@ import { ActivityCard } from '../../shared/activity-card';
         <p>{{ t('activity.notFound') }}</p>
       } @else if (activity(); as a) {
         <div class="column">
-          <hc-activity-card [activity]="a" [expanded]="true" (changed)="activity.set($event)" (removed)="back()" />
+          <hc-activity-card
+            [activity]="a"
+            [expanded]="true"
+            (changed)="activity.set($event)"
+            (removed)="back()"
+          />
         </div>
       }
     </ng-container>

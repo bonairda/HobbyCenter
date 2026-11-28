@@ -30,7 +30,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatBadgeModule } from '@angular/material/badge';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { getPublicSettings } from '../../api/functions';
+import { getPublicSettings } from '../../api/fn/public-config-controller/get-public-settings';
 import { ThemeMode, ThemeService } from '../../core/theme/theme.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { Lang } from '../../core/i18n/transloco-loader';

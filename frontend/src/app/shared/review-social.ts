@@ -9,13 +9,11 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../api/api';
-import {
-  deleteReviewReply,
-  listReviewReplies,
-  replyToReview,
-  unvoteReview,
-  voteReview,
-} from '../api/functions';
+import { deleteReviewReply } from '../api/fn/engagement-controller/delete-review-reply';
+import { listReviewReplies } from '../api/fn/engagement-controller/list-review-replies';
+import { replyToReview } from '../api/fn/engagement-controller/reply-to-review';
+import { unvoteReview } from '../api/fn/engagement-controller/unvote-review';
+import { voteReview } from '../api/fn/engagement-controller/vote-review';
 import { ReviewReplyView } from '../api/models/review-reply-view';
 import { ReviewView } from '../api/models/review-view';
 import { AuthService } from '../core/auth/auth.service';

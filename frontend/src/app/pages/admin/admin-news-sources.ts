@@ -12,14 +12,12 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import {
-  createNewsSource,
-  deleteNewsSource,
-  fetchNewsSource,
-  listActiveHobbies,
-  listNewsSources,
-  updateNewsSource,
-} from '../../api/functions';
+import { createNewsSource } from '../../api/fn/news-controller/create-news-source';
+import { deleteNewsSource } from '../../api/fn/news-controller/delete-news-source';
+import { fetchNewsSource } from '../../api/fn/news-controller/fetch-news-source';
+import { listActiveHobbies } from '../../api/fn/public-config-controller/list-active-hobbies';
+import { listNewsSources } from '../../api/fn/news-controller/list-news-sources';
+import { updateNewsSource } from '../../api/fn/news-controller/update-news-source';
 import { HobbyView } from '../../api/models/hobby-view';
 import { NewsSourceRequest } from '../../api/models/news-source-request';
 import { NewsSourceView } from '../../api/models/news-source-view';
@@ -37,7 +35,14 @@ interface SourceForm {
   fetchIntervalMinutes: number;
 }
 
-const EMPTY: SourceForm = { name: '', url: '', hobby: '', language: 'es', active: true, fetchIntervalMinutes: 60 };
+const EMPTY: SourceForm = {
+  name: '',
+  url: '',
+  hobby: '',
+  language: 'es',
+  active: true,
+  fetchIntervalMinutes: 60,
+};
 
 /**
  * Fuentes de noticias (/admin/news-sources, ADR-048): feeds RSS/Atom por hobby, cada
@@ -94,7 +99,13 @@ const EMPTY: SourceForm = { name: '', url: '', hobby: '', language: 'es', active
           </mat-form-field>
           <mat-form-field class="small-field">
             <mat-label>{{ t('admin.news.interval') }}</mat-label>
-            <input matInput type="number" min="15" max="1440" [(ngModel)]="f.fetchIntervalMinutes" />
+            <input
+              matInput
+              type="number"
+              min="15"
+              max="1440"
+              [(ngModel)]="f.fetchIntervalMinutes"
+            />
             <mat-hint>{{ t('admin.news.intervalHint') }}</mat-hint>
           </mat-form-field>
           <mat-slide-toggle [(ngModel)]="f.active">{{ t('admin.news.active') }}</mat-slide-toggle>
@@ -109,7 +120,9 @@ const EMPTY: SourceForm = { name: '', url: '', hobby: '', language: 'es', active
         <mat-card-content>
           <ng-container *ngTemplateOutlet="fields; context: { $implicit: draft }" />
           <div class="actions">
-            <button mat-flat-button (click)="create()" [disabled]="!valid(draft)">{{ t('admin.news.add') }}</button>
+            <button mat-flat-button (click)="create()" [disabled]="!valid(draft)">
+              {{ t('admin.news.add') }}
+            </button>
           </div>
         </mat-card-content>
       </mat-card>
@@ -123,13 +136,16 @@ const EMPTY: SourceForm = { name: '', url: '', hobby: '', language: 'es', active
               <a [routerLink]="['/h', s.hobby, 'news']">{{ hobbyName(s.hobby) }}</a> ·
               {{ t('admin.news.count', { count: s.newsCount }) }}
               @if (s.lastFetchedAt) {
-                · {{ t('admin.news.lastFetch') }} {{ s.lastFetchedAt | date: 'short' : undefined : language.current() }}
+                · {{ t('admin.news.lastFetch') }}
+                {{ s.lastFetchedAt | date: 'short' : undefined : language.current() }}
               }
             </mat-card-subtitle>
           </mat-card-header>
           <mat-card-content>
             <div class="status">
-              <span class="tag" [class.ok]="s.active">{{ t(s.active ? 'admin.news.on' : 'admin.news.off') }}</span>
+              <span class="tag" [class.ok]="s.active">{{
+                t(s.active ? 'admin.news.on' : 'admin.news.off')
+              }}</span>
               @if (s.lastFetchedAt) {
                 <span class="tag" [class.ok]="!s.lastError" [class.bad]="!!s.lastError">
                   {{ t(s.lastError ? 'admin.news.failed' : 'admin.news.ok') }}
@@ -142,20 +158,27 @@ const EMPTY: SourceForm = { name: '', url: '', hobby: '', language: 'es', active
             @if (editing() === s.id) {
               <ng-container *ngTemplateOutlet="fields; context: { $implicit: edit }" />
               <div class="actions">
-                <button mat-flat-button (click)="save(s)" [disabled]="!valid(edit)">{{ t('common.save') }}</button>
+                <button mat-flat-button (click)="save(s)" [disabled]="!valid(edit)">
+                  {{ t('common.save') }}
+                </button>
                 <button mat-button (click)="editing.set(null)">{{ t('common.cancel') }}</button>
               </div>
             } @else {
               <p class="url">{{ s.url }}</p>
               <p class="muted small">
-                {{ s.language.toUpperCase() }} · {{ t('admin.news.every', { minutes: s.fetchIntervalMinutes }) }}
+                {{ s.language.toUpperCase() }} ·
+                {{ t('admin.news.every', { minutes: s.fetchIntervalMinutes }) }}
               </p>
               <div class="actions">
                 <button mat-stroked-button (click)="fetch(s)" [disabled]="busy() === s.id">
                   <mat-icon>download</mat-icon>{{ t('admin.news.fetch') }}
                 </button>
-                <button mat-button (click)="startEdit(s)"><mat-icon>edit</mat-icon>{{ t('common.edit') }}</button>
-                <button mat-button class="danger" (click)="remove(s)"><mat-icon>delete</mat-icon>{{ t('common.delete') }}</button>
+                <button mat-button (click)="startEdit(s)">
+                  <mat-icon>edit</mat-icon>{{ t('common.edit') }}
+                </button>
+                <button mat-button class="danger" (click)="remove(s)">
+                  <mat-icon>delete</mat-icon>{{ t('common.delete') }}
+                </button>
               </div>
             }
           </mat-card-content>
@@ -263,7 +286,9 @@ export class AdminNewsSources implements OnInit {
 
   protected valid(f: SourceForm): boolean {
     const n = Number(f.fetchIntervalMinutes);
-    return !!f.name.trim() && /^https?:\/\/\S+$/i.test(f.url.trim()) && !!f.hobby && n >= 15 && n <= 1440;
+    return (
+      !!f.name.trim() && /^https?:\/\/\S+$/i.test(f.url.trim()) && !!f.hobby && n >= 15 && n <= 1440
+    );
   }
 
   private body(f: SourceForm): NewsSourceRequest {
@@ -319,11 +344,19 @@ export class AdminNewsSources implements OnInit {
       .then((r) => {
         this.load();
         if (r.error) {
-          this.snack.open(this.i18n.translate('admin.news.fetchFailed', { error: r.error }), undefined, { duration: 6000 });
+          this.snack.open(
+            this.i18n.translate('admin.news.fetchFailed', { error: r.error }),
+            undefined,
+            { duration: 6000 },
+          );
         } else {
-          this.snack.open(this.i18n.translate('admin.news.fetched', { read: r.read, created: r.created }), undefined, {
-            duration: 4000,
-          });
+          this.snack.open(
+            this.i18n.translate('admin.news.fetched', { read: r.read, created: r.created }),
+            undefined,
+            {
+              duration: 4000,
+            },
+          );
         }
       })
       .catch((e) => this.error(e))
@@ -331,7 +364,13 @@ export class AdminNewsSources implements OnInit {
   }
 
   protected async remove(s: NewsSourceView): Promise<void> {
-    if (!(await this.dialogs.confirm(this.i18n.translate('admin.news.deleteConfirm', { name: s.name, count: s.newsCount }), { danger: true }))) return;
+    if (
+      !(await this.dialogs.confirm(
+        this.i18n.translate('admin.news.deleteConfirm', { name: s.name, count: s.newsCount }),
+        { danger: true },
+      ))
+    )
+      return;
     this.api
       .invoke(deleteNewsSource, { id: s.id })
       .then(() => this.load())

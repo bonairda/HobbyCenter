@@ -9,24 +9,27 @@ import { MatStepperModule } from '@angular/material/stepper';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import {
-  followHobby,
-  listActiveHobbies,
-  listFollowedHobbies,
-  unfollowHobby,
-  updateMySettings,
-} from '../../api/functions';
+import { followHobby } from '../../api/fn/collection-controller/follow-hobby';
+import { listActiveHobbies } from '../../api/fn/public-config-controller/list-active-hobbies';
+import { listFollowedHobbies } from '../../api/fn/collection-controller/list-followed-hobbies';
+import { unfollowHobby } from '../../api/fn/collection-controller/unfollow-hobby';
+import { updateMySettings } from '../../api/fn/me-controller/update-my-settings';
 import { HobbyView } from '../../api/models/hobby-view';
+import { OnboardingPicks } from './onboarding-picks';
 import { AuthService } from '../../core/auth/auth.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
 import { problemKey } from '../../core/errors/problem';
 
 type PrivacyKey = 'showCollection' | 'showWishlist' | 'showLists';
 
-/** Onboarding (/onboarding): 1) hobbies que sigo, 2) privacidad, 3) primer item. */
+/**
+ * Onboarding (/onboarding): 1) hobbies que sigo, 2) privacidad, 3) «¿Tienes alguno de estos?»: los
+ * populares de cada hobby para arrancar la colección de golpe (ADR-081), o escanear y buscar.
+ */
 @Component({
   selector: 'hc-onboarding',
   imports: [
+    OnboardingPicks,
     RouterLink,
     MatButtonModule,
     MatCardModule,
@@ -77,15 +80,31 @@ type PrivacyKey = 'showCollection' | 'showWishlist' | 'showLists';
           </div>
         </mat-step>
         <mat-step [label]="t('onboarding.firstItem')">
-          <p class="lead">{{ t('onboarding.firstItemLead') }}</p>
-          <div class="buttons">
-            @for (slug of followed(); track slug) {
-              <a mat-stroked-button [routerLink]="['/h', slug, 'catalog']">{{ nameOf(slug) }}</a>
-            }
+          <p class="lead">{{ t('onboarding.picksLead') }}</p>
+          @for (slug of followed(); track slug) {
+            <hc-onboarding-picks
+              [slug]="slug"
+              [name]="nameOf(slug)"
+              (added)="addedCount.set(addedCount() + 1)"
+            />
+          } @empty {
+            <p class="lead">{{ t('onboarding.pickHobbiesFirst') }}</p>
+          }
+          <div class="more-ways">
+            <span>{{ t('onboarding.otherWays') }}</span>
+            <a mat-stroked-button routerLink="/scan"
+              ><mat-icon>barcode_scanner</mat-icon>{{ t('onboarding.scan') }}</a
+            >
             <a mat-button routerLink="/search">{{ t('onboarding.search') }}</a>
           </div>
           <div class="buttons">
-            <button mat-flat-button (click)="finish()">{{ t('onboarding.finish') }}</button>
+            <button mat-flat-button (click)="finish()">
+              @if (addedCount()) {
+                {{ t('onboarding.finishWith', { count: addedCount() }) }}
+              } @else {
+                {{ t('onboarding.finish') }}
+              }
+            </button>
           </div>
         </mat-step>
       </mat-stepper>
@@ -126,6 +145,14 @@ type PrivacyKey = 'showCollection' | 'showWishlist' | 'showLists';
       display: block;
       margin: 8px 0;
     }
+    .more-ways {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 20px;
+      color: var(--mat-sys-on-surface-variant);
+    }
     .buttons {
       display: flex;
       gap: 8px;
@@ -146,6 +173,8 @@ export class Onboarding implements OnInit {
   protected readonly keys: PrivacyKey[] = ['showCollection', 'showWishlist', 'showLists'];
   protected readonly hobbies = signal<HobbyView[]>([]);
   protected readonly followed = signal<string[]>([]);
+  /** Items marcados en el último paso. */
+  protected readonly addedCount = signal(0);
   protected readonly privacy = signal({ ...this.auth.me()!.settings.privacy });
 
   ngOnInit(): void {

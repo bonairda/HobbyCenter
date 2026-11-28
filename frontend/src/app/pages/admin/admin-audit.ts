@@ -19,11 +19,14 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { getAuditStats, listAuditActions, listAuditEntries } from '../../api/functions';
+import { getAuditStats } from '../../api/fn/audit-controller/get-audit-stats';
+import { listAuditActions } from '../../api/fn/audit-controller/list-audit-actions';
+import { listAuditEntries } from '../../api/fn/audit-controller/list-audit-entries';
 import { AuditEntryView } from '../../api/models/audit-entry-view';
 import { AuditStatsView } from '../../api/models/audit-stats-view';
 import { LanguageService } from '../../core/i18n/language.service';
 import { EmptyState, SkeletonGrid } from '../../shared/states';
+import { AuditChart } from './admin-audit-chart';
 
 const PAGE = 50;
 const FILTERS = ['action', 'actor', 'target', 'ip', 'from', 'to'] as const;
@@ -47,19 +50,14 @@ const PRESETS = [
   { key: 'catalog', action: 'item.', icon: 'category' },
 ];
 
-interface DayBar {
-  day: string;
-  total: number;
-  parts: { family: string; count: number }[];
-}
-
 /**
- * Registro de auditoría (/admin/audit, ADR-072): gráfica por día y familia, atajos, lo más
+ * Registro de auditoría (/admin/audit, ADR-072): gráfica por día y familia (`AuditChart`), atajos, lo más
  * repetido (acciones, personas e IPs) y una línea de tiempo agrupada por días. Todo es
  * filtrable con un clic y los filtros viven en la URL (se pueden compartir y volver atrás).
  */
 @Component({
   selector: 'hc-admin-audit',
+  host: { class: 'hc-audit' },
   imports: [
     DatePipe,
     KeyValuePipe,
@@ -73,6 +71,7 @@ interface DayBar {
     TranslocoDirective,
     EmptyState,
     SkeletonGrid,
+    AuditChart,
   ],
   template: `
     <ng-container *transloco="let t">
@@ -184,53 +183,13 @@ interface DayBar {
       <!-- Gráfica y lo más repetido -->
       @if (stats(); as s) {
         <div class="overview">
-          <section class="chart-card" aria-labelledby="chart-title">
-            <div class="card-head">
-              <h2 id="chart-title">{{ t('admin.audit.perDay') }}</h2>
-              <span class="muted">{{ t('admin.audit.count', { count: total() ?? 0 }) }}</span>
-            </div>
-            @if (bars().length) {
-              <div class="chart" role="list">
-                @for (b of bars(); track b.day) {
-                  <button
-                    type="button"
-                    role="listitem"
-                    class="bar"
-                    [class.on]="from() === b.day && to() === b.day"
-                    [matTooltip]="barTip(b)"
-                    [attr.aria-label]="barTip(b)"
-                    (click)="filterDay(b.day)"
-                  >
-                    <span class="stack" [style.height.%]="(b.total / maxBar()) * 100">
-                      @for (p of b.parts; track p.family) {
-                        <span
-                          class="seg"
-                          [attr.data-family]="p.family"
-                          [style.flex-grow]="p.count"
-                        ></span>
-                      }
-                    </span>
-                  </button>
-                }
-              </div>
-              <div class="axis muted">
-                <span>{{ bars()[0].day | date: 'd MMM' : 'UTC' : lang.current() }}</span>
-                <span>{{
-                  bars()[bars().length - 1].day | date: 'd MMM' : 'UTC' : lang.current()
-                }}</span>
-              </div>
-              <ul class="legend">
-                @for (f of familiesInChart(); track f) {
-                  <li>
-                    <span class="dot" [attr.data-family]="f"></span
-                    >{{ t('admin.audit.family.' + f) }}
-                  </li>
-                }
-              </ul>
-            } @else {
-              <p class="muted">{{ t('admin.audit.empty') }}</p>
-            }
-          </section>
+          <hc-audit-chart
+            [stats]="s"
+            [total]="total() ?? 0"
+            [to]="to()"
+            [selected]="from() === to() ? from() : null"
+            (day)="filterDay($event)"
+          />
 
           <section class="tops">
             <div class="top">
@@ -389,25 +348,6 @@ interface DayBar {
     </ng-container>
   `,
   styles: `
-    :host {
-      --fam-auth: light-dark(#1a5fb4, #8ab4f8);
-      --fam-user: light-dark(#26883a, #81c995);
-      --fam-admin: light-dark(#b3530a, #fbb46b);
-      --fam-item: light-dark(#7b3fa0, #d7aefb);
-      --fam-other: var(--mat-sys-outline);
-    }
-    [data-family='auth'] {
-      --fam: var(--fam-auth);
-    }
-    [data-family='user'] {
-      --fam: var(--fam-user);
-    }
-    [data-family='admin'] {
-      --fam: var(--fam-admin);
-    }
-    [data-family='item'] {
-      --fam: var(--fam-item);
-    }
     .muted {
       color: var(--mat-sys-on-surface-variant);
     }
@@ -502,7 +442,6 @@ interface DayBar {
       gap: 16px;
       margin-bottom: 24px;
     }
-    .chart-card,
     .top {
       border: 1px solid var(--mat-sys-outline-variant);
       border-radius: var(--hc-radius, 16px);
@@ -512,78 +451,6 @@ interface DayBar {
     h2 {
       font: var(--mat-sys-title-small);
       margin: 0 0 8px;
-    }
-    .card-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-    }
-    .chart-card {
-      display: flex;
-      flex-direction: column;
-    }
-    .chart {
-      display: flex;
-      align-items: flex-end;
-      gap: 3px;
-      flex: 1;
-      min-height: 160px;
-      margin-top: 8px;
-    }
-    .bar {
-      all: unset;
-      cursor: pointer;
-      flex: 1;
-      min-width: 4px;
-      height: 100%;
-      display: flex;
-      align-items: flex-end;
-      border-radius: 4px;
-      &:hover,
-      &:focus-visible {
-        background: var(--mat-sys-surface-container-high);
-      }
-      &.on {
-        outline: 2px solid var(--mat-sys-primary);
-      }
-    }
-    .stack {
-      width: 100%;
-      min-height: 2px;
-      display: flex;
-      flex-direction: column-reverse;
-      border-radius: 4px 4px 0 0;
-      overflow: hidden;
-    }
-    .seg {
-      background: var(--fam, var(--fam-other));
-      min-height: 1px;
-    }
-    .axis {
-      display: flex;
-      justify-content: space-between;
-      font: var(--mat-sys-body-small);
-      margin-top: 4px;
-    }
-    .legend {
-      list-style: none;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      padding: 0;
-      margin: 8px 0 0;
-      font: var(--mat-sys-body-small);
-      li {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-      }
-    }
-    .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 3px;
-      background: var(--fam, var(--fam-other));
     }
     .tops {
       display: flex;
@@ -803,36 +670,6 @@ export class AdminAudit implements OnInit {
     return this.periods.find((d) => from === isoDay(-d + 1)) ?? null;
   });
 
-  /** Una barra por día del periodo (también los días sin nada). */
-  protected readonly bars = computed<DayBar[]>(() => {
-    const s = this.stats();
-    if (!s) return [];
-    const byDay = new Map<string, DayBar>();
-    for (const d of s.days) {
-      const bar = byDay.get(d.day) ?? { day: d.day, total: 0, parts: [] };
-      bar.total += d.count;
-      bar.parts.push({ family: d.family, count: d.count });
-      byDay.set(d.day, bar);
-    }
-    if (byDay.size === 0) return [];
-    const first = new Date(s.since);
-    const last = this.to() ? new Date(this.to() + 'T00:00:00Z') : new Date();
-    const out: DayBar[] = [];
-    for (
-      let d = utcDay(first);
-      d <= utcDay(last) && out.length < 120;
-      d.setUTCDate(d.getUTCDate() + 1)
-    ) {
-      const key = d.toISOString().substring(0, 10);
-      out.push(byDay.get(key) ?? { day: key, total: 0, parts: [] });
-    }
-    return out;
-  });
-  protected readonly maxBar = computed(() => Math.max(1, ...this.bars().map((b) => b.total)));
-  protected readonly familiesInChart = computed(() => [
-    ...new Set(this.stats()?.days.map((d) => d.family) ?? []),
-  ]);
-
   /** Entradas agrupadas por día (local). */
   protected readonly grouped = computed(() => {
     const groups: { day: string; entries: AuditEntryView[] }[] = [];
@@ -951,18 +788,6 @@ export class AdminAudit implements OnInit {
     return /failed|reused|deleted|deletion|status_changed|roles_changed/.test(action);
   }
 
-  protected barTip(b: DayBar): string {
-    const date = new Date(b.day + 'T00:00:00Z').toLocaleDateString(this.lang.current(), {
-      day: 'numeric',
-      month: 'short',
-      timeZone: 'UTC',
-    });
-    const parts = b.parts
-      .map((p) => this.i18n.translate('admin.audit.family.' + p.family) + ': ' + p.count)
-      .join(' · ');
-    return `${date} — ${b.total}${parts ? ' (' + parts + ')' : ''}`;
-  }
-
   protected dayLabel(day: string): string {
     if (day === localDay(new Date())) return this.i18n.translate('admin.audit.today');
     const y = new Date();
@@ -1040,8 +865,4 @@ function isoDay(offset: number): string {
   const d = new Date();
   d.setDate(d.getDate() + offset);
   return localDay(d);
-}
-
-function utcDay(d: Date): Date {
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 }

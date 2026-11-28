@@ -5,7 +5,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { getAdminOverview } from '../../api/functions';
+import { getAdminOverview } from '../../api/fn/admin-overview-controller/get-admin-overview';
 import { AdminMetric } from '../../api/models/admin-metric';
 import { NavigationService } from '../../core/navigation/navigation.service';
 

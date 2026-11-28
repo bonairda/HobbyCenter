@@ -1,6 +1,6 @@
 import { effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { Api } from '../../api/api';
-import { listMyItemIds } from '../../api/functions';
+import { listMyItemIds } from '../../api/fn/collection-controller/list-my-item-ids';
 import { AuthService } from '../auth/auth.service';
 
 /**
