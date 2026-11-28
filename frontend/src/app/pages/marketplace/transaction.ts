@@ -19,6 +19,7 @@ import {
   updateTransaction,
 } from '../../api/functions';
 import { MessageView } from '../../api/models/message-view';
+import { continuesGroup, endsGroup } from '../../shared/chat-groups';
 import { TransactionView } from '../../api/models/transaction-view';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -38,13 +39,25 @@ const REFRESH_MS = 15_000;
  */
 @Component({
   selector: 'hc-transaction',
-  imports: [DatePipe, FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule, TranslocoDirective],
+  imports: [
+    DatePipe,
+    FormsModule,
+    RouterLink,
+    MatButtonModule,
+    MatButtonToggleModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    TranslocoDirective,
+  ],
   template: `
     <ng-container *transloco="let t">
       @if (notFound()) {
         <h1>{{ t('notFound.title') }}</h1>
       } @else if (tx(); as x) {
-        <a class="back" routerLink="/marketplace/me"><mat-icon inline>arrow_back</mat-icon> {{ t('market.mine') }}</a>
+        <a class="back" routerLink="/marketplace/me"
+          ><mat-icon inline>arrow_back</mat-icon> {{ t('market.mine') }}</a
+        >
         <header class="head">
           @if (x.item.coverUrl) {
             <img [src]="x.item.coverUrl" alt="" />
@@ -52,8 +65,8 @@ const REFRESH_MS = 15_000;
           <div>
             <h1 class="page-title">{{ x.item.title }}</h1>
             <p class="muted">
-              {{ t('market.roles.' + x.role) }} ·
-              {{ t('market.with') }} <a [routerLink]="['/u', other(x).username]">&#64;{{ other(x).username }}</a>
+              {{ t('market.roles.' + x.role) }} · {{ t('market.with') }}
+              <a [routerLink]="['/u', other(x).username]">&#64;{{ other(x).username }}</a>
               @if (x.amountCents !== null && x.amountCents !== undefined) {
                 · <strong>{{ price(x.amountCents, x.currency) }}</strong>
               }
@@ -66,12 +79,16 @@ const REFRESH_MS = 15_000;
         </header>
 
         @if (x.status === 'CANCELLED' || x.status === 'DISPUTED') {
-          <p class="notice" [class.error]="x.status === 'DISPUTED'">{{ t('market.txStatusHelp.' + x.status) }}</p>
+          <p class="notice" [class.error]="x.status === 'DISPUTED'">
+            {{ t('market.txStatusHelp.' + x.status) }}
+          </p>
         } @else {
           <ol class="steps">
             @for (s of steps; track s; let i = $index) {
               <li [class.done]="stepIndex(x.status) >= i">
-                <mat-icon>{{ stepIndex(x.status) >= i ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+                <mat-icon>{{
+                  stepIndex(x.status) >= i ? 'check_circle' : 'radio_button_unchecked'
+                }}</mat-icon>
                 {{ t('market.txStatus.' + s) }}
               </li>
             }
@@ -83,11 +100,16 @@ const REFRESH_MS = 15_000;
 
         <div class="actions">
           @if (x.canShip) {
-            <button mat-flat-button (click)="act('ship')"><mat-icon>local_shipping</mat-icon>{{ t('market.ship') }}</button>
+            <button mat-flat-button (click)="act('ship')">
+              <mat-icon>local_shipping</mat-icon>{{ t('market.ship') }}
+            </button>
           }
           @if (x.canComplete) {
             <button mat-flat-button (click)="act('complete')">
-              <mat-icon>inventory</mat-icon>{{ x.status === 'DISPUTED' ? t('market.closeDisputeReceived') : t('market.complete') }}
+              <mat-icon>inventory</mat-icon
+              >{{
+                x.status === 'DISPUTED' ? t('market.closeDisputeReceived') : t('market.complete')
+              }}
             </button>
           }
           @if (x.canCancel) {
@@ -96,7 +118,9 @@ const REFRESH_MS = 15_000;
             </button>
           }
           @if (x.canDispute) {
-            <button mat-button class="danger" (click)="act('dispute')">{{ t('market.dispute') }}</button>
+            <button mat-button class="danger" (click)="act('dispute')">
+              {{ t('market.dispute') }}
+            </button>
           }
         </div>
 
@@ -104,45 +128,81 @@ const REFRESH_MS = 15_000;
           <section class="box">
             <h2>{{ t('market.collectionTitle') }}</h2>
             <p class="muted">
-              {{ t('market.collectionHelp.' + x.role, { quantity: x.quantity, title: x.item.title }) }}
+              {{
+                t('market.collectionHelp.' + x.role, { quantity: x.quantity, title: x.item.title })
+              }}
               @if (x.offeredItems.length) {
                 {{ t('market.collectionTradeHelp.' + x.role, { items: offeredTitles(x) }) }}
               }
             </p>
-            <div><button mat-stroked-button (click)="updateCollection()"><mat-icon>inventory_2</mat-icon>{{ t('market.collectionButton') }}</button></div>
+            <div>
+              <button mat-stroked-button (click)="updateCollection()">
+                <mat-icon>inventory_2</mat-icon>{{ t('market.collectionButton') }}
+              </button>
+            </div>
           </section>
         }
 
         @if (x.canReview) {
           <form class="box" (submit)="$event.preventDefault(); rate()">
             <h2>{{ t('market.rateTitle', { username: other(x).username }) }}</h2>
-            <mat-button-toggle-group name="rating" [(ngModel)]="rating" [attr.aria-label]="t('market.rating')">
+            <mat-button-toggle-group
+              name="rating"
+              [(ngModel)]="rating"
+              [attr.aria-label]="t('market.rating')"
+            >
               @for (n of [1, 2, 3, 4, 5]; track n) {
                 <mat-button-toggle [value]="n">{{ n }} ★</mat-button-toggle>
               }
             </mat-button-toggle-group>
             <mat-form-field>
               <mat-label>{{ t('market.comment') }}</mat-label>
-              <textarea matInput name="comment" rows="2" maxlength="1000" [(ngModel)]="comment"></textarea>
+              <textarea
+                matInput
+                name="comment"
+                rows="2"
+                maxlength="1000"
+                [(ngModel)]="comment"
+              ></textarea>
             </mat-form-field>
-            <div><button mat-flat-button type="submit" [disabled]="!rating">{{ t('market.sendRating') }}</button></div>
+            <div>
+              <button mat-flat-button type="submit" [disabled]="!rating">
+                {{ t('market.sendRating') }}
+              </button>
+            </div>
           </form>
         }
         @if (x.theirFeedback; as f) {
-          <p class="feedback"><strong>{{ f.rating }} ★</strong> {{ t('market.theyRated', { username: f.from.username }) }} {{ f.comment ? '«' + f.comment + '»' : '' }}</p>
+          <p class="feedback">
+            <strong>{{ f.rating }} ★</strong>
+            {{ t('market.theyRated', { username: f.from.username }) }}
+            {{ f.comment ? '«' + f.comment + '»' : '' }}
+          </p>
         }
         @if (x.myFeedback; as f) {
-          <p class="feedback muted"><strong>{{ f.rating }} ★</strong> {{ t('market.youRated') }} {{ f.comment ? '«' + f.comment + '»' : '' }}</p>
+          <p class="feedback muted">
+            <strong>{{ f.rating }} ★</strong> {{ t('market.youRated') }}
+            {{ f.comment ? '«' + f.comment + '»' : '' }}
+          </p>
         }
 
         <section class="chat">
           <h2>{{ t('market.messages') }}</h2>
           <p class="muted small"><mat-icon inline>info</mat-icon> {{ t('market.disclaimer') }}</p>
           <ul>
-            @for (m of messages(); track m.id) {
-              <li [class.mine]="m.mine">
-                <span class="bubble">{{ m.body }}</span>
-                <span class="muted small">{{ m.mine ? t('market.you') : '@' + m.author.username }} · {{ m.createdAt | date: 'short' : undefined : language.current() }}</span>
+            @for (m of messages(); track m.id; let i = $index) {
+              <li [class.mine]="m.mine" [class.cont]="continues(i)">
+                <span
+                  class="bubble"
+                  [title]="m.createdAt | date: 'medium' : undefined : language.current()"
+                  >{{ m.body }}</span
+                >
+                @if (ends(i)) {
+                  <span class="muted small"
+                    >{{ m.mine ? t('market.you') : '@' + m.author.username }} ·
+                    {{ m.createdAt | date: 'short' : undefined : language.current() }}</span
+                  >
+                }
               </li>
             } @empty {
               <p class="muted">{{ t('market.noMessages') }}</p>
@@ -153,7 +213,9 @@ const REFRESH_MS = 15_000;
               <mat-label>{{ t('market.writeMessage') }}</mat-label>
               <input matInput name="body" maxlength="2000" [(ngModel)]="body" />
             </mat-form-field>
-            <button mat-flat-button type="submit" [disabled]="!body.trim()">{{ t('market.send') }}</button>
+            <button mat-flat-button type="submit" [disabled]="!body.trim()">
+              {{ t('market.send') }}
+            </button>
           </form>
         </section>
       }
@@ -245,6 +307,10 @@ const REFRESH_MS = 15_000;
       li.mine {
         align-items: flex-end;
       }
+      /* Mensajes seguidos de la misma persona: juntos y sin repetir quién y la hora */
+      li.cont {
+        margin-top: -5px;
+      }
     }
     .bubble {
       padding: 8px 12px;
@@ -268,6 +334,14 @@ const REFRESH_MS = 15_000;
   `,
 })
 export class TransactionPage {
+  protected continues(i: number): boolean {
+    return continuesGroup(this.messages(), i, (m) => m.author.username);
+  }
+
+  protected ends(i: number): boolean {
+    return endsGroup(this.messages(), i, (m) => m.author.username);
+  }
+
   private readonly api = inject(Api);
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
@@ -309,18 +383,25 @@ export class TransactionPage {
       .invoke(getTransaction, { id })
       .then((t) => this.tx.set(t))
       .catch(() => this.notFound.set(true));
-    this.api.invoke(listTransactionMessages, { id }).then((m) => this.messages.set(m)).catch(() => undefined);
+    this.api
+      .invoke(listTransactionMessages, { id })
+      .then((m) => this.messages.set(m))
+      .catch(() => undefined);
   }
 
   /** Recarga silenciosa (sin tocar lo que se está escribiendo). */
   private refresh(): void {
     if (!this.tx()) return;
     const id = this.id();
-    this.api.invoke(getTransaction, { id }).then((t) => this.tx.set(t)).catch(() => undefined);
+    this.api
+      .invoke(getTransaction, { id })
+      .then((t) => this.tx.set(t))
+      .catch(() => undefined);
     this.api
       .invoke(listTransactionMessages, { id })
       .then((m) => {
-        if (m.length !== this.messages().length || m.at(-1)?.id !== this.messages().at(-1)?.id) this.messages.set(m);
+        if (m.length !== this.messages().length || m.at(-1)?.id !== this.messages().at(-1)?.id)
+          this.messages.set(m);
       })
       .catch(() => undefined);
   }
@@ -334,7 +415,9 @@ export class TransactionPage {
       .invoke(updateCollectionFromTransaction, { id: this.id() })
       .then((t) => {
         this.tx.set(t);
-        this.snack.open(this.i18n.translate('market.collectionDone'), undefined, { duration: 3000 });
+        this.snack.open(this.i18n.translate('market.collectionDone'), undefined, {
+          duration: 3000,
+        });
       })
       .catch((e) => this.error(e));
   }
@@ -352,7 +435,13 @@ export class TransactionPage {
   }
 
   protected async act(action: 'ship' | 'complete' | 'cancel' | 'dispute'): Promise<void> {
-    if ((action === 'cancel' || action === 'dispute') && !(await this.dialogs.confirm(this.i18n.translate('market.confirm.' + action), { danger: true }))) return;
+    if (
+      (action === 'cancel' || action === 'dispute') &&
+      !(await this.dialogs.confirm(this.i18n.translate('market.confirm.' + action), {
+        danger: true,
+      }))
+    )
+      return;
     this.api
       .invoke(updateTransaction, { id: this.id(), action })
       .then((t) => this.tx.set(t))
@@ -374,7 +463,10 @@ export class TransactionPage {
   protected rate(): void {
     if (!this.rating) return;
     this.api
-      .invoke(rateTransaction, { id: this.id(), body: { rating: this.rating, comment: this.comment.trim() || undefined } })
+      .invoke(rateTransaction, {
+        id: this.id(),
+        body: { rating: this.rating, comment: this.comment.trim() || undefined },
+      })
       .then((t) => this.tx.set(t))
       .catch((e) => this.error(e));
   }

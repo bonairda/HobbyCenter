@@ -184,6 +184,16 @@ test('tienda: reservar desde la ficha y la tienda confirma', async ({ browser, r
   await buyerPage.getByRole('button', { name: 'Ver' }).click();
   await expect(buyerPage.getByText('Pendiente')).toBeVisible();
 
+  // Dos mensajes seguidos: un solo pie con quién y la hora
+  for (const text of ['¿Lo tenéis en caja?', 'Paso el sábado']) {
+    await buyerPage.getByLabel('Escribe un mensaje').fill(text);
+    await buyerPage.getByRole('button', { name: 'Enviar' }).click();
+    await expect(buyerPage.locator('.msg', { hasText: text })).toBeVisible();
+  }
+  await expect(buyerPage.locator('.msg')).toHaveCount(2);
+  await expect(buyerPage.locator('.msg small')).toHaveCount(1);
+  await buyerPage.locator('.chat').screenshot({ path: 'test-results/chat-grouped.png' });
+
   // La tienda la confirma y el comprador la ve apartada
   await shopPage.goto(`/shop/${slug}/reservations`);
   await shopPage.getByRole('link', { name: /Portal 2/ }).first().click();

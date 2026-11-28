@@ -28,6 +28,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { Dialogs } from '../../shared/dialogs';
 import { EmptyState, SkeletonGrid } from '../../shared/states';
 import { formatPrice } from './shop-products';
+import { continuesGroup, endsGroup } from '../../shared/chat-groups';
 
 /** Fila de una reserva (mis reservas y las de la tienda). */
 @Component({
@@ -349,13 +350,20 @@ export class ShopReservations {
               <p>{{ r.message }}</p>
             </div>
           }
-          @for (m of messages(); track m.id) {
-            <div class="msg" [class.mine]="m.asShop === r.asShop">
-              <small>
-                {{ m.asShop ? r.shop.name : m.author ? '@' + m.author.username : '' }} ·
-                {{ m.createdAt | date: 'short' : undefined : lang.current() }}
-              </small>
+          @for (m of messages(); track m.id; let i = $index) {
+            <div
+              class="msg"
+              [class.mine]="m.asShop === r.asShop"
+              [class.cont]="continues(i)"
+              [title]="m.createdAt | date: 'medium' : undefined : lang.current()"
+            >
               <p>{{ m.body }}</p>
+              @if (ends(i)) {
+                <small>
+                  {{ m.asShop ? r.shop.name : m.author ? '@' + m.author.username : '' }} ·
+                  {{ m.createdAt | date: 'short' : undefined : lang.current() }}
+                </small>
+              }
             </div>
           } @empty {
             @if (!r.message) {
@@ -478,8 +486,16 @@ export class ShopReservations {
         color: var(--mat-sys-on-surface-variant);
       }
       p {
-        margin: 2px 0 0;
+        margin: 0;
         white-space: pre-line;
+      }
+      small {
+        display: block;
+        margin-top: 2px;
+      }
+      /* Mensajes seguidos de la misma persona: juntos y sin repetir quién y la hora */
+      &.cont {
+        margin-top: -4px;
       }
       &.mine {
         margin-left: auto;
@@ -503,6 +519,17 @@ export class ShopReservations {
   `,
 })
 export class ReservationDetail {
+  /** Mismo «lado» de la conversación: la tienda (cualquiera de su equipo) o el cliente. */
+  private readonly side = (m: ReservationMessageView) => (m.asShop ? 'shop' : 'customer');
+
+  protected continues(i: number): boolean {
+    return continuesGroup(this.messages(), i, this.side);
+  }
+
+  protected ends(i: number): boolean {
+    return endsGroup(this.messages(), i, this.side);
+  }
+
   readonly id = input.required<string>();
   private readonly api = inject(Api);
   private readonly snack = inject(MatSnackBar);

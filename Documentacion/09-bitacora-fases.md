@@ -44,6 +44,7 @@ Plantilla:
 - interfaz más limpia de la lista de temas y del hilo;
 - V49;
 - tests: `ForumVotesTests` y E2E «foro: votar un mensaje y marcar la solución».
+- chats del mercado y de reservas: los mensajes seguidos de la misma persona se agrupan y solo el último muestra quién y la hora.
 - el límite de inicios de sesión y altas por IP es configurable (`AUTH_RATE_LIMIT_PER_MINUTE`): 10/min en producción y 120/min en el perfil local, porque los E2E y el CI hacen muchas altas seguidas.
 **Pendiente de la fase:**
 - importar CSV;
