@@ -192,3 +192,55 @@ test('tienda: reservar desde la ficha y la tienda confirma', async ({ browser, r
   await buyerPage.reload();
   await expect(buyerPage.getByText('Apartada')).toBeVisible();
 });
+
+test('foro: votar un mensaje y marcar la solución', async ({ browser, request }) => {
+  test.setTimeout(90_000);
+  const ana = await registerVerified(request);
+  const bob = await registerVerified(request);
+  const token = async (email: string) =>
+    (await (await request.post('/api/v1/auth/login', { data: { identifier: email, password: PASSWORD } })).json())
+      .accessToken as string;
+  const anaAuth = { Authorization: 'Bearer ' + (await token(ana.email)) };
+  const bobAuth = { Authorization: 'Bearer ' + (await token(bob.email)) };
+
+  // Ana abre una comunidad con una pregunta; Bob se une y responde
+  const community = await (
+    await request.post('/api/v1/communities', {
+      headers: anaAuth,
+      data: { name: 'Pintura ' + ana.username, visibility: 'PUBLIC' },
+    })
+  ).json();
+  const topic = await (
+    await request.post(`/api/v1/forums/${community.forums[0].id}/topics`, {
+      headers: anaAuth,
+      data: { title: '¿Qué barniz mate usáis?', body: 'Busco uno que no amarillee con los años.' },
+    })
+  ).json();
+  await request.post(`/api/v1/communities/${community.slug}/membership`, { headers: bobAuth });
+  await request.post(`/api/v1/topics/${topic.id}/posts`, {
+    headers: bobAuth,
+    data: { body: 'El de Vallejo en spray, sin duda.' },
+  });
+
+  // Bob vota la pregunta de Ana
+  const bobPage = await browser.newPage();
+  await login(bobPage, bob);
+  await bobPage.goto(`/c/${community.slug}/t/${topic.id}`);
+  const question = bobPage.locator('li.post').first();
+  await question.getByRole('button', { name: 'Votar a favor' }).click();
+  await expect(question.locator('.score')).toHaveText('1');
+  await bobPage.screenshot({ path: 'test-results/forum-topic.png', fullPage: true });
+
+  // Ana marca la respuesta de Bob como solución
+  const anaPage = await browser.newPage();
+  await login(anaPage, ana);
+  await anaPage.goto(`/c/${community.slug}/t/${topic.id}`);
+  await anaPage.locator('li.post').nth(1).getByRole('button', { name: 'Marcar como solución' }).click();
+  await expect(anaPage.getByText('Solución de @' + bob.username)).toBeVisible();
+  await anaPage.screenshot({ path: 'test-results/forum-solution.png', fullPage: true });
+
+  // En la lista del foro: puntuación y «Resuelto»
+  await anaPage.goto(`/c/${community.slug}/f/${community.forums[0].id}`);
+  await expect(anaPage.getByText('Resuelto')).toBeVisible();
+  await anaPage.screenshot({ path: 'test-results/forum-list.png', fullPage: true });
+});

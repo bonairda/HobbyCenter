@@ -335,6 +335,8 @@ Implementado en `V10__gaming_integration.sql` (Fase 7). Hobby, tipo destino e it
 
 > V40 también: `content_types.is_collectible = false` para ANIME; `marketplace_transactions.resolution` (`BUYER_CONFIRMED`, `SELLER_REFUNDED`, `MODERATOR_SELLER`, `MODERATOR_BUYER`), `resolution_note`, `resolved_at`, `resolved_by` e índice de disputas abiertas; permiso `marketplace.dispute.resolve` (MODERATOR, ADMIN, SUPER_ADMIN) y menú ADMIN «Disputas del mercado»; `integrations.connector` (conector que la atiende; `GENERIC_REST` para las APIs configuradas); novedades 0.18.1. Las preferencias `appearance` y `home` van en `user_settings.preferences` (sin cambio de esquema).
 
+> **V49** ([ADR-079](08-registro-decisiones.md#adr-079)): `post_votes` (`post_id`, `user_id`, `value` ±1), `posts.score`, `topics.score` y `topics.solution_post_id`; novedades.
+
 > **V48** (Fase 19, [ADR-078](08-registro-decisiones.md#adr-078)):
 > - `shop_reservations`: producto, item y título copiados, usuario, cantidad, precio, `status`, mensaje, `sold_amount_cents` y fechas de confirmación, venta y caducidad.
 > - `shop_reservation_messages`.

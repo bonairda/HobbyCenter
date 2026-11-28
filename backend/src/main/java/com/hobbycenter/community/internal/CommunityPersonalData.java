@@ -60,6 +60,10 @@ class CommunityPersonalData implements PersonalDataContributor {
 	void on(UserAnonymized e) {
 		UUID u = e.userId();
 		Timestamp now = Timestamp.from(clock.instant());
+		// Sus votos se retiran y la puntuación de lo que votó se recalcula
+		jdbc.sql("DELETE FROM post_votes WHERE user_id = :u").param("u", u).update();
+		jdbc.sql("UPDATE posts p SET score = coalesce((SELECT sum(value) FROM post_votes v WHERE v.post_id = p.id), 0) WHERE p.score <> 0").update();
+		jdbc.sql("UPDATE topics t SET score = coalesce((SELECT p.score FROM posts p WHERE p.topic_id = t.id ORDER BY p.id LIMIT 1), 0) WHERE t.score <> 0").update();
 		jdbc.sql("UPDATE posts SET deleted_at = :now, body = '[eliminado]' WHERE author_id = :u").param("u", u).param("now", now).update();
 		jdbc.sql("UPDATE topics SET deleted_at = :now WHERE author_id = :u AND post_count <= 1 AND deleted_at IS NULL")
 			.param("u", u)

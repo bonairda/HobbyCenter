@@ -5,9 +5,11 @@ import { CommunityPostView } from '../models/community-post-view';
 import { CommunitySummaryView } from '../models/community-summary-view';
 import { CommunityUserRef } from '../models/community-user-ref';
 import { ForumView } from '../models/forum-view';
+import { SolutionView } from '../models/solution-view';
 export interface TopicView {
   author: CommunityUserRef;
   canEditTitle: boolean;
+  canMarkSolution: boolean;
   canModerate: boolean;
   canReply: boolean;
   community: CommunitySummaryView;
@@ -18,6 +20,8 @@ export interface TopicView {
   page: number;
   pinned: boolean;
   posts: Array<CommunityPostView>;
+  score: number;
+  solution?: SolutionView;
   title: string;
   totalPages: number;
 }

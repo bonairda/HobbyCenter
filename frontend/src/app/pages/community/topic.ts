@@ -12,7 +12,18 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { deletePost, deleteTopic, editPost, getCommunity, getTopic, replyToTopic, updateTopic } from '../../api/functions';
+import {
+  deletePost,
+  deleteTopic,
+  editPost,
+  getCommunity,
+  getTopic,
+  replyToTopic,
+  setTopicSolution,
+  updateTopic,
+  votePost,
+} from '../../api/functions';
+import { AgoPipe, Avatar, VoteControl } from '../../shared/forum-bits';
 import { ForumView } from '../../api/models/forum-view';
 import { CommunityPostView } from '../../api/models/community-post-view';
 import { TopicView } from '../../api/models/topic-view';
@@ -29,6 +40,9 @@ import { Dialogs } from '../../shared/dialogs';
 @Component({
   selector: 'hc-topic',
   imports: [
+    AgoPipe,
+    Avatar,
+    VoteControl,
     NgTemplateOutlet,
     DatePipe,
     FormsModule,
@@ -60,24 +74,37 @@ import { Dialogs } from '../../shared/dialogs';
             {{ tp.title }}
           </h1>
           @if (tp.canModerate || tp.canEditTitle) {
-            <button mat-icon-button [matMenuTriggerFor]="mod" [attr.aria-label]="t('community.manage')">
+            <button
+              mat-icon-button
+              [matMenuTriggerFor]="mod"
+              [attr.aria-label]="t('community.manage')"
+            >
               <mat-icon>more_vert</mat-icon>
             </button>
             <mat-menu #mod="matMenu">
               @if (tp.canEditTitle) {
-                <button mat-menu-item (click)="rename()"><mat-icon>edit</mat-icon>{{ t('community.renameTopic') }}</button>
+                <button mat-menu-item (click)="rename()">
+                  <mat-icon>edit</mat-icon>{{ t('community.renameTopic') }}
+                </button>
               }
               @if (tp.canModerate) {
                 <button mat-menu-item (click)="patch({ pinned: !tp.pinned })">
-                  <mat-icon>push_pin</mat-icon>{{ t(tp.pinned ? 'community.unpin' : 'community.pin') }}
+                  <mat-icon>push_pin</mat-icon
+                  >{{ t(tp.pinned ? 'community.unpin' : 'community.pin') }}
                 </button>
                 <button mat-menu-item (click)="patch({ locked: !tp.locked })">
-                  <mat-icon>{{ tp.locked ? 'lock_open' : 'lock' }}</mat-icon>{{ t(tp.locked ? 'community.unlock' : 'community.lock') }}
+                  <mat-icon>{{ tp.locked ? 'lock_open' : 'lock' }}</mat-icon>{{
+                    t(tp.locked ? 'community.unlock' : 'community.lock')
+                  }}
                 </button>
                 @if (otherForums().length) {
-                  <button mat-menu-item [matMenuTriggerFor]="moveTo"><mat-icon>drive_file_move</mat-icon>{{ t('community.moveTopic') }}</button>
+                  <button mat-menu-item [matMenuTriggerFor]="moveTo">
+                    <mat-icon>drive_file_move</mat-icon>{{ t('community.moveTopic') }}
+                  </button>
                 }
-                <button mat-menu-item (click)="removeTopic()"><mat-icon>delete</mat-icon>{{ t('community.deleteTopic') }}</button>
+                <button mat-menu-item (click)="removeTopic()">
+                  <mat-icon>delete</mat-icon>{{ t('community.deleteTopic') }}
+                </button>
               }
             </mat-menu>
             <mat-menu #moveTo="matMenu">
@@ -92,57 +119,150 @@ import { Dialogs } from '../../shared/dialogs';
           <ng-container *ngTemplateOutlet="pager" />
         }
         <ol class="posts">
-          @for (p of tp.posts; track p.id) {
-            <li [id]="'post-' + p.id" class="post" [class.first-unread]="p.id === tp.firstUnreadPostId">
+          @for (p of tp.posts; track p.id; let first = $first) {
+            <li
+              [id]="'post-' + p.id"
+              class="post"
+              [class.first-unread]="p.id === tp.firstUnreadPostId"
+              [class.is-solution]="p.solution"
+              [class.question]="first && tp.page === 0"
+            >
               @if (p.id === tp.firstUnreadPostId) {
                 <p class="new-label">{{ t('community.newPosts') }}</p>
               }
               @if (p.deleted) {
-                <p class="muted"><mat-icon inline>delete</mat-icon> {{ t('community.deletedPost') }}</p>
+                <p class="muted">
+                  <mat-icon inline>delete</mat-icon> {{ t('community.deletedPost') }}
+                </p>
               } @else if (p.hidden) {
-                <p class="muted"><mat-icon inline>block</mat-icon> {{ t('community.hiddenPost') }}</p>
+                <p class="muted">
+                  <mat-icon inline>block</mat-icon> {{ t('community.hiddenPost') }}
+                </p>
               } @else {
                 <header>
-                  <a class="who" [routerLink]="['/u', p.author!.username]">{{ p.author!.displayName || p.author!.username }}</a>
-                  <span class="muted small">
-                    {{ p.createdAt | date: 'short' : undefined : language.current() }}
-                    @if (p.editedAt) {
-                      · {{ t('community.edited') }}
-                    }
-                  </span>
-                  <span class="spacer"></span>
-                  @if (tp.canReply) {
-                    <button mat-icon-button (click)="quote(p)" [attr.aria-label]="t('community.quote')"><mat-icon>format_quote</mat-icon></button>
-                  }
-                  @if (p.canEdit || p.canDelete || (auth.isAuthenticated() && p.author!.username !== auth.me()?.username)) {
-                    <button mat-icon-button [matMenuTriggerFor]="pm" [attr.aria-label]="t('activity.more')"><mat-icon>more_horiz</mat-icon></button>
-                    <mat-menu #pm="matMenu">
-                      @if (p.canEdit) {
-                        <button mat-menu-item (click)="startEdit(p)"><mat-icon>edit</mat-icon>{{ t('community.editPost') }}</button>
+                  <hc-avatar
+                    [url]="p.author!.avatarUrl"
+                    [name]="p.author!.displayName || p.author!.username"
+                  />
+                  <div class="who-box">
+                    <a class="who" [routerLink]="['/u', p.author!.username]">{{
+                      p.author!.displayName || p.author!.username
+                    }}</a>
+                    <span class="muted small">
+                      &#64;{{ p.author!.username }} ·
+                      <time
+                        [attr.datetime]="p.createdAt"
+                        [title]="p.createdAt | date: 'medium' : undefined : language.current()"
+                        >{{ p.createdAt | ago }}</time
+                      >
+                      @if (p.editedAt) {
+                        · {{ t('community.edited') }}
                       }
-                      @if (p.canDelete) {
-                        <button mat-menu-item (click)="removePost(p)"><mat-icon>delete</mat-icon>{{ t('common.delete') }}</button>
-                      }
-                      @if (auth.isAuthenticated() && p.author!.username !== auth.me()?.username) {
-                        <button mat-menu-item (click)="report(p)"><mat-icon>flag</mat-icon>{{ t('report.action') }}</button>
-                      }
-                    </mat-menu>
+                    </span>
+                  </div>
+                  @if (p.solution) {
+                    <span class="solution-badge"
+                      ><mat-icon>check_circle</mat-icon>{{ t('community.solution') }}</span
+                    >
                   }
                 </header>
                 @if (p.replyToAuthor) {
-                  <p class="quoted small">{{ t('community.inReplyTo', { user: p.replyToAuthor }) }}</p>
+                  <p class="quoted small">
+                    <mat-icon inline>reply</mat-icon>
+                    {{ t('community.inReplyTo', { user: p.replyToAuthor }) }}
+                  </p>
                 }
                 @if (editingId() === p.id) {
-                  <form (submit)="$event.preventDefault(); saveEdit(p)">
-                    <mat-form-field class="full">
-                      <textarea matInput name="edit" [(ngModel)]="editBody" rows="5" maxlength="10000"></textarea>
-                    </mat-form-field>
-                    <button mat-flat-button type="submit">{{ t('common.save') }}</button>
-                    <button mat-button type="button" (click)="editingId.set(null)">{{ t('common.cancel') }}</button>
+                  <form class="edit" (submit)="$event.preventDefault(); saveEdit(p)">
+                    <textarea
+                      name="edit"
+                      [(ngModel)]="editBody"
+                      rows="5"
+                      maxlength="10000"
+                      [attr.aria-label]="t('community.editPost')"
+                    ></textarea>
+                    <div class="row-actions">
+                      <button mat-button type="button" (click)="editingId.set(null)">
+                        {{ t('common.cancel') }}
+                      </button>
+                      <button mat-flat-button type="submit">{{ t('common.save') }}</button>
+                    </div>
                   </form>
                 } @else {
                   <p class="body">{{ p.body }}</p>
                 }
+                <footer>
+                  <hc-vote
+                    [score]="p.score"
+                    [myVote]="p.myVote"
+                    [canVote]="p.canVote"
+                    (vote)="vote(p, $event)"
+                  />
+                  @if (tp.canReply) {
+                    <button mat-button (click)="quote(p)">
+                      <mat-icon>reply</mat-icon>{{ t('community.replyAction') }}
+                    </button>
+                  }
+                  @if (tp.canMarkSolution && !(first && tp.page === 0)) {
+                    <button
+                      mat-button
+                      (click)="markSolution(p.solution ? null : p)"
+                      [class.on]="p.solution"
+                    >
+                      <mat-icon>{{ p.solution ? 'cancel' : 'check_circle' }}</mat-icon>{{
+                        p.solution ? t('community.unmarkSolution') : t('community.markSolution')
+                      }}
+                    </button>
+                  }
+                  <span class="spacer"></span>
+                  @if (
+                    p.canEdit ||
+                    p.canDelete ||
+                    (auth.isAuthenticated() && p.author!.username !== auth.me()?.username)
+                  ) {
+                    <button
+                      mat-icon-button
+                      [matMenuTriggerFor]="pm"
+                      [attr.aria-label]="t('activity.more')"
+                    >
+                      <mat-icon>more_horiz</mat-icon>
+                    </button>
+                    <mat-menu #pm="matMenu">
+                      @if (p.canEdit) {
+                        <button mat-menu-item (click)="startEdit(p)">
+                          <mat-icon>edit</mat-icon>{{ t('community.editPost') }}
+                        </button>
+                      }
+                      @if (p.canDelete) {
+                        <button mat-menu-item (click)="removePost(p)">
+                          <mat-icon>delete</mat-icon>{{ t('common.delete') }}
+                        </button>
+                      }
+                      @if (auth.isAuthenticated() && p.author!.username !== auth.me()?.username) {
+                        <button mat-menu-item (click)="report(p)">
+                          <mat-icon>flag</mat-icon>{{ t('report.action') }}
+                        </button>
+                      }
+                    </mat-menu>
+                  }
+                </footer>
+              }
+              @if (first && tp.page === 0 && tp.solution; as sol) {
+                <a
+                  class="solution-card"
+                  [routerLink]="[]"
+                  [queryParams]="{}"
+                  (click)="$event.preventDefault(); jumpTo(sol.postId, sol.page)"
+                >
+                  <span class="solution-head"
+                    ><mat-icon>check_circle</mat-icon
+                    >{{ t('community.solutionBy', { user: sol.author?.username }) }}</span
+                  >
+                  <span class="solution-text">{{ sol.excerpt }}</span>
+                  <span class="solution-link"
+                    >{{ t('community.goToSolution') }} <mat-icon>arrow_downward</mat-icon></span
+                  >
+                </a>
               }
             </li>
           }
@@ -155,30 +275,48 @@ import { Dialogs } from '../../shared/dialogs';
           <form class="reply" (submit)="$event.preventDefault(); send()">
             @if (replyTo(); as r) {
               <p class="quoted small">
+                <mat-icon inline>reply</mat-icon>
                 {{ t('community.replyingTo', { user: r.author?.username }) }}
-                <button mat-button type="button" (click)="replyTo.set(null)">{{ t('common.cancel') }}</button>
+                <button mat-button type="button" (click)="replyTo.set(null)">
+                  {{ t('common.cancel') }}
+                </button>
               </p>
             }
-            <mat-form-field class="full">
-              <mat-label>{{ t('community.reply') }}</mat-label>
-              <textarea matInput name="reply" [(ngModel)]="draft" rows="4" maxlength="10000"></textarea>
-              <mat-hint>{{ t('community.mentionHint') }}</mat-hint>
-            </mat-form-field>
-            <button mat-flat-button type="submit">{{ t('community.publish') }}</button>
+            <textarea
+              name="reply"
+              [(ngModel)]="draft"
+              rows="3"
+              maxlength="10000"
+              [placeholder]="t('community.replyPlaceholder')"
+              [attr.aria-label]="t('community.reply')"
+            ></textarea>
+            <div class="reply-foot">
+              <span class="muted small">{{ t('community.mentionHint') }}</span>
+              <button mat-flat-button type="submit" [disabled]="!draft.trim()">
+                <mat-icon>send</mat-icon>{{ t('community.publish') }}
+              </button>
+            </div>
           </form>
         } @else if (tp.locked) {
-          <p class="notice info"><mat-icon inline>lock</mat-icon> {{ t('community.lockedNotice') }}</p>
+          <p class="notice info">
+            <mat-icon inline>lock</mat-icon> {{ t('community.lockedNotice') }}
+          </p>
         } @else if (auth.isAuthenticated()) {
           <p class="muted">
-            {{ t('community.joinToReply') }} <a [routerLink]="['/c', tp.community.slug]">{{ tp.community.name }}</a>
+            {{ t('community.joinToReply') }}
+            <a [routerLink]="['/c', tp.community.slug]">{{ tp.community.name }}</a>
           </p>
         }
 
         <ng-template #pager>
           <div class="pager">
-            <button mat-button [disabled]="tp.page === 0" (click)="go(tp.page - 1)">{{ t('community.previous') }}</button>
+            <button mat-button [disabled]="tp.page === 0" (click)="go(tp.page - 1)">
+              {{ t('community.previous') }}
+            </button>
             <span>{{ tp.page + 1 }} / {{ tp.totalPages }}</span>
-            <button mat-button [disabled]="tp.page + 1 >= tp.totalPages" (click)="go(tp.page + 1)">{{ t('community.next') }}</button>
+            <button mat-button [disabled]="tp.page + 1 >= tp.totalPages" (click)="go(tp.page + 1)">
+              {{ t('community.next') }}
+            </button>
           </div>
         </ng-template>
       }
@@ -212,18 +350,43 @@ import { Dialogs } from '../../shared/dialogs';
       list-style: none;
       padding: 0;
       max-width: 860px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
     .post {
-      padding: 12px 16px;
-      margin-bottom: 8px;
+      padding: 14px 16px 8px;
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 12px;
-      background: var(--mat-sys-surface-container-low);
+      border-radius: var(--hc-radius, 16px);
+      background: var(--mat-sys-surface);
       header {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 10px;
       }
+      footer {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex-wrap: wrap;
+        margin-top: 8px;
+      }
+      &.question {
+        background: var(--mat-sys-surface-container-low);
+        .body {
+          font: var(--mat-sys-body-large);
+        }
+      }
+      &.is-solution {
+        border-color: var(--mat-sys-tertiary);
+        box-shadow: inset 3px 0 0 var(--mat-sys-tertiary);
+      }
+    }
+    .who-box {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      flex: 1;
     }
     .who {
       font-weight: 600;
@@ -236,24 +399,110 @@ import { Dialogs } from '../../shared/dialogs';
     .body {
       white-space: pre-line;
       overflow-wrap: anywhere;
-      margin: 8px 0 0;
+      margin: 10px 0 0;
+      line-height: 1.55;
+    }
+    .solution-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font: var(--mat-sys-label-medium);
+      color: var(--mat-sys-tertiary);
+      background: color-mix(in srgb, var(--mat-sys-tertiary) 16%, transparent);
+      mat-icon {
+        font-size: 16px;
+        width: 16px;
+        height: 16px;
+      }
+    }
+    .solution-card {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin: 10px 0 6px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      color: inherit;
+      text-decoration: none;
+      background: color-mix(in srgb, var(--mat-sys-tertiary) 10%, transparent);
+      border: 1px solid color-mix(in srgb, var(--mat-sys-tertiary) 40%, transparent);
+    }
+    .solution-head,
+    .solution-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--mat-sys-tertiary);
+      font: var(--mat-sys-label-large);
+      mat-icon {
+        font-size: 18px;
+        width: 18px;
+        height: 18px;
+      }
+    }
+    .solution-text {
+      white-space: pre-line;
+    }
+    footer .on {
+      color: var(--mat-sys-tertiary);
     }
     .first-unread {
       border-color: var(--mat-sys-primary);
     }
     .new-label {
-      margin: 0 0 4px;
+      margin: 0 0 6px;
       color: var(--mat-sys-primary);
       font: var(--mat-sys-label-medium);
     }
     .quoted {
-      border-left: 3px solid var(--mat-sys-outline);
-      padding-left: 8px;
+      margin: 8px 0 0;
       color: var(--mat-sys-on-surface-variant);
     }
+    .edit,
     .reply {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      textarea {
+        all: unset;
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 72px;
+        white-space: pre-wrap;
+        font: var(--mat-sys-body-large);
+        color: var(--mat-sys-on-surface);
+      }
+    }
+    .edit {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--mat-sys-outline);
+    }
+    .row-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .reply {
+      position: sticky;
+      bottom: 8px;
       max-width: 860px;
       margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: var(--hc-radius, 16px);
+      border: 1px solid var(--mat-sys-outline-variant);
+      background: var(--mat-sys-surface-container-low);
+      box-shadow: var(--mat-sys-level2);
+    }
+    .reply-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
     }
     .full {
       width: 100%;
@@ -307,15 +556,66 @@ export class TopicPage {
             .then((c) => this.otherForums.set(c.forums.filter((f) => f.id !== tp.forum.id)));
         }
         // El ancla manda; si no hay, el primer post sin leer
-        const anchor = location.hash.slice(1) || (tp.firstUnreadPostId ? 'post-' + tp.firstUnreadPostId : '');
-        if (anchor) setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ block: 'center' }));
+        const anchor =
+          location.hash.slice(1) || (tp.firstUnreadPostId ? 'post-' + tp.firstUnreadPostId : '');
+        if (anchor)
+          setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ block: 'center' }));
       })
       .catch((e) => this.error.set(problemKey(e).replace('errors.', '')));
   }
 
+  /** Votar al momento (se corrige si el servidor dice otra cosa). */
+  protected vote(p: CommunityPostView, value: -1 | 0 | 1): void {
+    const before = { score: p.score, myVote: p.myVote };
+    this.updatePost(p.id, { score: p.score - p.myVote + value, myVote: value });
+    this.api
+      .invoke(votePost, { id: p.id, body: { value } })
+      .then((v) => this.updatePost(p.id, { score: v.score, myVote: v.myVote }))
+      .catch((e) => {
+        this.updatePost(p.id, before);
+        this.toast(e);
+      });
+  }
+
+  private updatePost(id: string, change: Partial<CommunityPostView>): void {
+    const tp = this.topic();
+    if (!tp) return;
+    this.topic.set({ ...tp, posts: tp.posts.map((x) => (x.id === id ? { ...x, ...change } : x)) });
+  }
+
+  protected markSolution(p: CommunityPostView | null): void {
+    this.api
+      .invoke(setTopicSolution, { id: this.topicId(), body: { postId: p?.id } })
+      .then(() => {
+        this.snack.open(
+          this.i18n.translate(p ? 'community.solutionMarked' : 'community.solutionRemoved'),
+          undefined,
+          { duration: 2500 },
+        );
+        this.go(this.topic()!.page);
+      })
+      .catch((e) => this.toast(e));
+  }
+
+  /** Ir a la solución (puede estar en otra página). */
+  protected jumpTo(postId: string, page: number): void {
+    const go = () =>
+      setTimeout(() =>
+        document
+          .getElementById('post-' + postId)
+          ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+      );
+    if (page === this.topic()!.page) go();
+    else {
+      history.replaceState(null, '', location.pathname + '#post-' + postId);
+      this.go(page);
+    }
+  }
+
   protected quote(p: CommunityPostView): void {
     this.replyTo.set(p);
-    if (p.author && !this.draft.includes('@' + p.author.username)) this.draft = '@' + p.author.username + ' ' + this.draft;
+    if (p.author && !this.draft.includes('@' + p.author.username))
+      this.draft = '@' + p.author.username + ' ' + this.draft;
   }
 
   protected send(): void {
@@ -347,7 +647,12 @@ export class TopicPage {
   }
 
   protected async removePost(p: CommunityPostView): Promise<void> {
-    if (!(await this.dialogs.confirm(this.i18n.translate('community.deletePostConfirm'), { danger: true }))) return;
+    if (
+      !(await this.dialogs.confirm(this.i18n.translate('community.deletePostConfirm'), {
+        danger: true,
+      }))
+    )
+      return;
     this.api
       .invoke(deletePost, { id: p.id })
       .then(() => this.go(this.topic()!.page))
@@ -367,18 +672,30 @@ export class TopicPage {
       .then(() => {
         this.otherForums.set([]);
         this.go(this.topic()!.page);
-        this.snack.open(this.i18n.translate('community.moved', { forum: f.name }), undefined, { duration: 3000 });
+        this.snack.open(this.i18n.translate('community.moved', { forum: f.name }), undefined, {
+          duration: 3000,
+        });
       })
       .catch((e) => this.toast(e));
   }
 
   protected async rename(): Promise<void> {
-    const title = await this.dialogs.prompt({ label: this.i18n.translate('community.topicTitle'), value: this.topic()!.title, maxLength: 200, confirmKey: 'common.save' });
+    const title = await this.dialogs.prompt({
+      label: this.i18n.translate('community.topicTitle'),
+      value: this.topic()!.title,
+      maxLength: 200,
+      confirmKey: 'common.save',
+    });
     if (title) this.patch({ title });
   }
 
   protected async removeTopic(): Promise<void> {
-    if (!(await this.dialogs.confirm(this.i18n.translate('community.deleteTopicConfirm'), { danger: true }))) return;
+    if (
+      !(await this.dialogs.confirm(this.i18n.translate('community.deleteTopicConfirm'), {
+        danger: true,
+      }))
+    )
+      return;
     this.api
       .invoke(deleteTopic, { id: this.topicId() })
       .then(() => this.router.navigate(['/c', this.slug(), 'f', this.topic()!.forum.id]))

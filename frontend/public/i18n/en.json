@@ -223,7 +223,9 @@
     "own-shop": "You can't reserve in your own shop.",
     "out-of-stock": "There isn't enough stock left.",
     "reservation-limit": "You have too many open reservations in this shop.",
-    "reservation-closed": "This reservation can no longer change."
+    "reservation-closed": "This reservation can no longer change.",
+    "own-post": "You can't vote on your own posts.",
+    "invalid-solution": "Pick a reply from this topic."
   },
   "auth": {
     "fields": {
@@ -1729,7 +1731,31 @@
     "moved": "Topic moved to “{{forum}}”",
     "banner": "Header image",
     "removeBanner": "Remove header",
-    "bannerHint": "Best wide (e.g. 1600 × 400)."
+    "bannerHint": "Best wide (e.g. 1600 × 400).",
+    "voteUp": "Upvote",
+    "voteDown": "Downvote",
+    "score": "{{count}} votes",
+    "sortBy": "Sort topics",
+    "sort": {
+      "ACTIVE": "Active",
+      "TOP": "Top",
+      "NEW": "New",
+      "UNANSWERED": "Unanswered"
+    },
+    "solved": "Solved",
+    "solution": "Solution",
+    "markSolution": "Mark as solution",
+    "unmarkSolution": "Remove solution",
+    "solutionMarked": "Marked as solution",
+    "solutionRemoved": "Solution removed",
+    "solutionBy": "Solution by @{{user}}",
+    "goToSolution": "View reply",
+    "replyAction": "Reply",
+    "replyPlaceholder": "Write your reply…",
+    "topicTitlePlaceholder": "Topic title",
+    "bodyPlaceholder": "Give the details: what you're after, what you've tried…",
+    "allAnswered": "Every topic has replies",
+    "startOne": "Start the first one with “New topic”."
   },
   "news": {
     "title": "News",

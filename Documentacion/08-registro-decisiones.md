@@ -651,6 +651,23 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
   - caducidad → al usuario.
 - **Mercado**: los productos de tiendas salen en un bloque «En tiendas» encima de los anuncios, con los mismos filtros de hobby y texto (`GET /shop-offers`). Para filtrar sin leer tablas de Content, `shop_products` guarda `hobby_id` e `item_title` al crearse.
 
+### ADR-079 · Foros con votos, solución y una interfaz más sencilla <a id="adr-079"></a>
+**Decisión:**
+- **Votos** (`post_votes`): cada miembro activo de la comunidad vota un mensaje a favor (+1) o en contra (−1). Pulsar otra vez su voto lo quita.
+  - No se votan los mensajes propios.
+  - La puntuación se guarda en `posts.score`, y la del primer mensaje es la del tema (`topics.score`).
+  - Al darse de baja se retiran sus votos y se recalculan las puntuaciones.
+- **Solución**: el autor del tema o la moderación marcan la respuesta que lo resuelve (`topics.solution_post_id`, nunca el primer mensaje).
+  - Se resalta en el hilo y aparece resumida bajo la pregunta, con un enlace a ella.
+  - La lista de temas la marca como «Resuelto».
+- **Orden de temas**: activos (fijados primero; por defecto), más votados, nuevos y sin respuesta.
+- **Interfaz**:
+  - Lista de temas en tarjetas con la puntuación, un extracto del primer mensaje, avatar del autor, hora relativa («hace 5 min»), respuestas e insignias (fijado, cerrado, resuelto).
+  - Hilo con mensajes en tarjetas: avatar, nombre, hora relativa, voto en píldora, «Responder» y menú de más acciones. La pregunta va destacada.
+  - Cuadro de respuesta fijo al pie, sin marcos de formulario.
+  - Componentes reutilizables en `shared/forum-bits.ts`: `hc-vote`, `hc-avatar` y el pipe `ago`.
+**Consecuencias:** no hay avisos por votos (serían ruido).
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

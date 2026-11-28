@@ -85,7 +85,7 @@ hobbycenter:
     frontend-url: ${FRONTEND_URL:http://localhost:4200}
     cookie-secure: ${COOKIE_SECURE:true}
     bootstrap-admin-emails: ${BOOTSTRAP_ADMIN_EMAILS:}
-    auth-rate-limit-per-minute: 10
+    auth-rate-limit-per-minute: ${AUTH_RATE_LIMIT_PER_MINUTE:10}
   files:
     endpoint: ${S3_ENDPOINT:}
     region: ${S3_REGION:us-east-1}
@@ -135,6 +135,8 @@ hobbycenter:
   identity:
     jwt-secret: ${JWT_SECRET:local-dev-secret-change-me-0123456789abcdef}
     cookie-secure: false
+    # Desarrollo y E2E: muchas altas e inicios de sesión seguidos desde la misma IP
+    auth-rate-limit-per-minute: ${AUTH_RATE_LIMIT_PER_MINUTE:120}
   files:
     endpoint: ${S3_ENDPOINT:http://localhost:8333}
     create-bucket: true

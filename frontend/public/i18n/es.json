@@ -223,7 +223,9 @@
     "own-shop": "No puedes reservar en tu propia tienda.",
     "out-of-stock": "No quedan existencias suficientes.",
     "reservation-limit": "Tienes demasiadas reservas abiertas en esta tienda.",
-    "reservation-closed": "Esta reserva ya no se puede cambiar."
+    "reservation-closed": "Esta reserva ya no se puede cambiar.",
+    "own-post": "No puedes votar tus propios mensajes.",
+    "invalid-solution": "Elige una respuesta de este tema."
   },
   "auth": {
     "fields": {
@@ -1729,7 +1731,31 @@
     "moved": "Topic movido a «{{forum}}»",
     "banner": "Imagen de cabecera",
     "removeBanner": "Quitar cabecera",
-    "bannerHint": "Mejor ancha (p. ej. 1600 × 400)."
+    "bannerHint": "Mejor ancha (p. ej. 1600 × 400).",
+    "voteUp": "Votar a favor",
+    "voteDown": "Votar en contra",
+    "score": "{{count}} votos",
+    "sortBy": "Ordenar temas",
+    "sort": {
+      "ACTIVE": "Activos",
+      "TOP": "Más votados",
+      "NEW": "Nuevos",
+      "UNANSWERED": "Sin respuesta"
+    },
+    "solved": "Resuelto",
+    "solution": "Solución",
+    "markSolution": "Marcar como solución",
+    "unmarkSolution": "Quitar solución",
+    "solutionMarked": "Marcada como solución",
+    "solutionRemoved": "Solución quitada",
+    "solutionBy": "Solución de @{{user}}",
+    "goToSolution": "Ver respuesta",
+    "replyAction": "Responder",
+    "replyPlaceholder": "Escribe tu respuesta…",
+    "topicTitlePlaceholder": "Título del tema",
+    "bodyPlaceholder": "Cuéntalo con detalle: qué buscas, qué has probado…",
+    "allAnswered": "Todos los temas tienen respuesta",
+    "startOne": "Abre el primero con «Nuevo tema»."
   },
   "news": {
     "title": "Noticias",

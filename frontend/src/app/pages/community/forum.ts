@@ -1,8 +1,8 @@
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -12,91 +12,205 @@ import { Api } from '../../api/api';
 import { createTopic, getForumTopics } from '../../api/functions';
 import { ForumPageView } from '../../api/models/forum-page-view';
 import { problemKey } from '../../core/errors/problem';
-import { LanguageService } from '../../core/i18n/language.service';
+import { AgoPipe, Avatar } from '../../shared/forum-bits';
+import { EmptyState, SkeletonGrid } from '../../shared/states';
 
 const PAGE = 20;
+type Sort = 'ACTIVE' | 'TOP' | 'NEW' | 'UNANSWERED';
 
-/** Un foro (/c/:slug/f/:forumId): topics (fijados primero) y abrir uno nuevo. */
+/**
+ * Un foro (/c/:slug/f/:forumId, ADR-079): temas en tarjetas con su puntuación, un extracto,
+ * autor, respuestas y última actividad; ordenar por activos, más votados, nuevos o sin
+ * respuesta; abrir un tema nuevo.
+ */
 @Component({
   selector: 'hc-forum',
-  imports: [DatePipe, FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, TranslocoDirective],
+  imports: [
+    AgoPipe,
+    Avatar,
+    FormsModule,
+    RouterLink,
+    MatButtonModule,
+    MatChipsModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    TranslocoDirective,
+    EmptyState,
+    SkeletonGrid,
+  ],
   template: `
     <ng-container *transloco="let t">
       @if (error()) {
         <p class="notice error">{{ t('errors.' + error()) }}</p>
       } @else if (data(); as d) {
-        <a class="back" [routerLink]="['/c', d.community.slug]"><mat-icon inline>arrow_back</mat-icon> {{ d.community.name }}</a>
+        <a class="back" [routerLink]="['/c', d.community.slug]"
+          ><mat-icon>arrow_back</mat-icon>{{ d.community.name }}</a
+        >
         <header class="head">
-          <h1 class="page-title">{{ d.forum.name }}</h1>
+          <div>
+            <h1 class="page-title">{{ d.forum.name }}</h1>
+            @if (d.forum.description) {
+              <p class="muted">{{ d.forum.description }}</p>
+            }
+          </div>
           @if (d.canPost) {
-            <button mat-flat-button (click)="composing.set(!composing())"><mat-icon>add</mat-icon>{{ t('community.newTopic') }}</button>
+            <button mat-flat-button (click)="composing.set(!composing())">
+              <mat-icon>{{ composing() ? 'close' : 'edit_square' }}</mat-icon>{{
+                composing() ? t('common.cancel') : t('community.newTopic')
+              }}
+            </button>
           }
         </header>
-        @if (d.forum.description) {
-          <p class="muted">{{ d.forum.description }}</p>
-        }
+
         @if (composing()) {
-          <form class="box" (submit)="$event.preventDefault(); create()">
-            <mat-form-field>
-              <mat-label>{{ t('community.topicTitle') }}</mat-label>
-              <input matInput name="title" [(ngModel)]="title" maxlength="200" />
-            </mat-form-field>
-            <mat-form-field>
-              <mat-label>{{ t('community.message') }}</mat-label>
-              <textarea matInput name="body" [(ngModel)]="body" rows="6" maxlength="10000"></textarea>
-              <mat-hint>{{ t('community.mentionHint') }}</mat-hint>
-            </mat-form-field>
-            <div><button mat-flat-button type="submit">{{ t('community.publish') }}</button></div>
+          <form class="composer" (submit)="$event.preventDefault(); create()">
+            <input
+              class="title-input"
+              name="title"
+              [(ngModel)]="title"
+              maxlength="200"
+              [placeholder]="t('community.topicTitlePlaceholder')"
+              [attr.aria-label]="t('community.topicTitle')"
+            />
+            <textarea
+              name="body"
+              [(ngModel)]="body"
+              rows="5"
+              maxlength="10000"
+              [placeholder]="t('community.bodyPlaceholder')"
+              [attr.aria-label]="t('community.message')"
+            ></textarea>
+            <div class="composer-foot">
+              <span class="muted small">{{ t('community.mentionHint') }}</span>
+              <button mat-flat-button type="submit" [disabled]="!title.trim() || !body.trim()">
+                <mat-icon>send</mat-icon>{{ t('community.publish') }}
+              </button>
+            </div>
           </form>
         }
+
+        <mat-chip-listbox class="sorts" [attr.aria-label]="t('community.sortBy')">
+          @for (s of sorts; track s) {
+            <mat-chip-option
+              [selected]="sort() === s"
+              (selectionChange)="$event.selected && setSort(s)"
+              >{{ t('community.sort.' + s) }}</mat-chip-option
+            >
+          }
+        </mat-chip-listbox>
+
         <ul class="topics">
           @for (tp of d.topics; track tp.id) {
             <li>
-              <a [routerLink]="['/c', d.community.slug, 't', tp.id]" [class.unread]="tp.unread">
-                <span class="title">
-                  @if (tp.unread) {
-                    <span class="dot" [attr.aria-label]="t('community.unread')"></span>
-                  }
-                  @if (tp.pinned) {
-                    <mat-icon inline [attr.aria-label]="t('community.pinned')">push_pin</mat-icon>
-                  }
-                  @if (tp.locked) {
-                    <mat-icon inline [attr.aria-label]="t('community.locked')">lock</mat-icon>
-                  }
-                  {{ tp.title }}
+              <a
+                class="topic"
+                [routerLink]="['/c', d.community.slug, 't', tp.id]"
+                [class.unread]="tp.unread"
+              >
+                <span
+                  class="score"
+                  [class.positive]="tp.score > 0"
+                  [attr.aria-label]="t('community.score', { count: tp.score })"
+                >
+                  <mat-icon>arrow_upward</mat-icon>{{ tp.score }}
                 </span>
-                <span class="muted small">{{ tp.author.displayName || tp.author.username }}</span>
+                <span class="main">
+                  <span class="title">
+                    @if (tp.unread) {
+                      <span class="dot" [attr.aria-label]="t('community.unread')"></span>
+                    }
+                    {{ tp.title }}
+                  </span>
+                  @if (tp.excerpt) {
+                    <span class="excerpt">{{ tp.excerpt }}</span>
+                  }
+                  <span class="meta">
+                    <hc-avatar
+                      [url]="tp.author.avatarUrl"
+                      [name]="tp.author.displayName || tp.author.username"
+                      [size]="20"
+                    />
+                    <span>{{ tp.author.displayName || tp.author.username }}</span>
+                    <span>· {{ tp.createdAt | ago }}</span>
+                    @if (tp.pinned) {
+                      <span class="badge"
+                        ><mat-icon>push_pin</mat-icon>{{ t('community.pinned') }}</span
+                      >
+                    }
+                    @if (tp.locked) {
+                      <span class="badge"
+                        ><mat-icon>lock</mat-icon>{{ t('community.locked') }}</span
+                      >
+                    }
+                    @if (tp.solved) {
+                      <span class="badge solved"
+                        ><mat-icon>check_circle</mat-icon>{{ t('community.solved') }}</span
+                      >
+                    }
+                  </span>
+                </span>
+                <span class="side">
+                  <span
+                    class="replies"
+                    [attr.aria-label]="t('community.replies', { count: tp.replies })"
+                  >
+                    <mat-icon>chat_bubble_outline</mat-icon>{{ tp.replies }}
+                  </span>
+                  <span class="muted small">{{ tp.lastPostAt | ago }}</span>
+                </span>
               </a>
-              <span class="muted small stats">
-                {{ t('community.replies', { count: tp.replies }) }}<br />
-                {{ tp.lastPostAt | date: 'short' : undefined : language.current() }}
-              </span>
             </li>
           } @empty {
-            <p class="muted">{{ t('community.noTopics') }}</p>
+            <hc-empty-state
+              icon="forum"
+              [title]="t(sort() === 'UNANSWERED' ? 'community.allAnswered' : 'community.noTopics')"
+              [text]="d.canPost ? t('community.startOne') : undefined"
+            />
           }
         </ul>
         @if (d.total > pageSize) {
           <div class="pager">
-            <button mat-button [disabled]="d.page === 0" (click)="go(d.page - 1)">{{ t('community.previous') }}</button>
-            <span>{{ d.page + 1 }} / {{ pages(d.total) }}</span>
-            <button mat-button [disabled]="d.page + 1 >= pages(d.total)" (click)="go(d.page + 1)">{{ t('community.next') }}</button>
+            <button mat-stroked-button [disabled]="d.page === 0" (click)="go(d.page - 1)">
+              <mat-icon>chevron_left</mat-icon>{{ t('community.previous') }}
+            </button>
+            <span class="muted">{{ d.page + 1 }} / {{ pages(d.total) }}</span>
+            <button
+              mat-stroked-button
+              [disabled]="d.page + 1 >= pages(d.total)"
+              (click)="go(d.page + 1)"
+            >
+              {{ t('community.next') }}<mat-icon iconPositionEnd>chevron_right</mat-icon>
+            </button>
           </div>
         }
+      } @else {
+        <hc-skeleton-grid [count]="5" layout="list" />
       }
     </ng-container>
   `,
   styles: `
     .back {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
       color: var(--mat-sys-on-surface-variant);
       text-decoration: none;
+      mat-icon {
+        font-size: 18px;
+        width: 18px;
+        height: 18px;
+      }
     }
     .head {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
       gap: 12px;
       flex-wrap: wrap;
+      p {
+        margin: 4px 0 0;
+      }
     }
     .muted {
       color: var(--mat-sys-on-surface-variant);
@@ -104,39 +218,105 @@ const PAGE = 20;
     .small {
       font: var(--mat-sys-body-small);
     }
-    .box {
+    .composer {
       display: flex;
       flex-direction: column;
-      max-width: 760px;
-      padding: 12px;
-      margin: 12px 0;
+      gap: 8px;
+      max-width: 860px;
+      margin: 16px 0;
+      padding: 16px;
+      border-radius: var(--hc-radius, 16px);
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 12px;
+      background: var(--mat-sys-surface-container-low);
+      input,
+      textarea {
+        all: unset;
+        box-sizing: border-box;
+        width: 100%;
+        white-space: pre-wrap;
+        color: var(--mat-sys-on-surface);
+      }
+      .title-input {
+        font: var(--mat-sys-title-large);
+      }
+      textarea {
+        font: var(--mat-sys-body-large);
+        min-height: 110px;
+      }
+    }
+    .composer-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px solid var(--mat-sys-outline-variant);
+    }
+    .sorts {
+      display: block;
+      margin: 16px 0 8px;
     }
     .topics {
       list-style: none;
       padding: 0;
+      margin: 0;
       max-width: 860px;
-      li {
-        display: flex;
-        gap: 12px;
-        align-items: center;
-        padding: 12px;
-        border-bottom: 1px solid var(--mat-sys-outline-variant);
-      }
-      a {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        color: inherit;
-        text-decoration: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .topic {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      padding: 14px 16px;
+      border-radius: var(--hc-radius, 16px);
+      border: 1px solid var(--mat-sys-outline-variant);
+      color: inherit;
+      text-decoration: none;
+      transition:
+        background 120ms ease,
+        border-color 120ms ease;
+      &:hover,
+      &:focus-visible {
+        background: var(--mat-sys-surface-container-low);
+        border-color: var(--mat-sys-outline);
       }
     }
-    .title {
+    .score {
+      flex: none;
+      min-width: 44px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 6px 4px;
+      border-radius: 12px;
       font: var(--mat-sys-title-small);
+      color: var(--mat-sys-on-surface-variant);
+      background: var(--mat-sys-surface-container);
+      mat-icon {
+        font-size: 16px;
+        width: 16px;
+        height: 16px;
+      }
+      &.positive {
+        color: var(--mat-sys-primary);
+        background: color-mix(in srgb, var(--mat-sys-primary) 12%, transparent);
+      }
+    }
+    .main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .title {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 6px;
+      font: var(--mat-sys-title-medium);
     }
     .unread .title {
       font-weight: 700;
@@ -144,18 +324,72 @@ const PAGE = 20;
     .dot {
       width: 8px;
       height: 8px;
+      flex: none;
       border-radius: 50%;
       background: var(--mat-sys-primary);
     }
-    .stats {
-      text-align: right;
-      white-space: nowrap;
+    .excerpt {
+      color: var(--mat-sys-on-surface-variant);
+      font: var(--mat-sys-body-medium);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font: var(--mat-sys-body-small);
+      color: var(--mat-sys-on-surface-variant);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: var(--mat-sys-surface-container-high);
+      mat-icon {
+        font-size: 14px;
+        width: 14px;
+        height: 14px;
+      }
+      &.solved {
+        background: color-mix(in srgb, var(--mat-sys-tertiary) 18%, transparent);
+        color: var(--mat-sys-tertiary);
+        font-weight: 600;
+      }
+    }
+    .side {
+      flex: none;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+    .replies {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font: var(--mat-sys-label-large);
+      mat-icon {
+        font-size: 18px;
+        width: 18px;
+        height: 18px;
+      }
     }
     .pager {
       display: flex;
       align-items: center;
       gap: 12px;
       margin: 16px 0;
+    }
+    @media (max-width: 600px) {
+      .side .small {
+        display: none;
+      }
     }
   `,
 })
@@ -164,12 +398,13 @@ export class Forum {
   private readonly router = inject(Router);
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
-  protected readonly language = inject(LanguageService);
   readonly slug = input.required<string>();
   readonly forumId = input.required<string>();
   protected readonly data = signal<ForumPageView | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly composing = signal(false);
+  protected readonly sort = signal<Sort>('ACTIVE');
+  protected readonly sorts: Sort[] = ['ACTIVE', 'TOP', 'NEW', 'UNANSWERED'];
   protected readonly pageSize = PAGE;
   protected title = '';
   protected body = '';
@@ -181,9 +416,14 @@ export class Forum {
     });
   }
 
+  protected setSort(s: Sort): void {
+    this.sort.set(s);
+    this.go(0);
+  }
+
   protected go(page: number): void {
     this.api
-      .invoke(getForumTopics, { id: this.forumId(), page, size: PAGE })
+      .invoke(getForumTopics, { id: this.forumId(), page, size: PAGE, sort: this.sort() })
       .then((d) => {
         this.data.set(d);
         this.error.set(null);
@@ -198,8 +438,13 @@ export class Forum {
   protected create(): void {
     if (!this.title.trim() || !this.body.trim()) return;
     this.api
-      .invoke(createTopic, { id: this.forumId(), body: { title: this.title.trim(), body: this.body } })
+      .invoke(createTopic, {
+        id: this.forumId(),
+        body: { title: this.title.trim(), body: this.body },
+      })
       .then((r) => this.router.navigate(['/c', this.slug(), 't', r.id]))
-      .catch((e) => this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 }));
+      .catch((e) =>
+        this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 }),
+      );
   }
 }

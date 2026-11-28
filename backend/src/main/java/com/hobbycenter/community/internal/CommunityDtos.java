@@ -84,7 +84,8 @@ final class CommunityDtos {
 			@Schema(requiredMode = REQUIRED) CommunityUserRef author, @Schema(requiredMode = REQUIRED) boolean pinned,
 			@Schema(requiredMode = REQUIRED) boolean locked, @Schema(requiredMode = REQUIRED) int replies,
 			@Schema(requiredMode = REQUIRED) Instant lastPostAt, @Schema(requiredMode = REQUIRED) Instant createdAt,
-			@Schema(requiredMode = REQUIRED) boolean unread) {
+			@Schema(requiredMode = REQUIRED) boolean unread, @Schema(requiredMode = REQUIRED) int score,
+			@Schema(requiredMode = REQUIRED) boolean solved, String excerpt) {
 	}
 
 	record ForumPageView(@Schema(requiredMode = REQUIRED) ForumView forum,
@@ -100,7 +101,25 @@ final class CommunityDtos {
 	record CommunityPostView(@Schema(requiredMode = REQUIRED) UUID id, CommunityUserRef author, String body, UUID replyToId,
 			String replyToAuthor, @Schema(requiredMode = REQUIRED) Instant createdAt, Instant editedAt,
 			@Schema(requiredMode = REQUIRED) boolean deleted, @Schema(requiredMode = REQUIRED) boolean hidden,
-			@Schema(requiredMode = REQUIRED) boolean canEdit, @Schema(requiredMode = REQUIRED) boolean canDelete) {
+			@Schema(requiredMode = REQUIRED) boolean canEdit, @Schema(requiredMode = REQUIRED) boolean canDelete,
+			@Schema(requiredMode = REQUIRED) int score, @Schema(requiredMode = REQUIRED) int myVote,
+			@Schema(requiredMode = REQUIRED) boolean canVote, @Schema(requiredMode = REQUIRED) boolean solution) {
+	}
+
+	/** Respuesta marcada como solución, para mostrarla bajo la pregunta (ADR-079). */
+	record SolutionView(@Schema(requiredMode = REQUIRED) UUID postId, CommunityUserRef author, String excerpt,
+			@Schema(requiredMode = REQUIRED) int page) {
+	}
+
+	/** @param value 1 (a favor), -1 (en contra) o 0 (quitar el voto) */
+	record VoteRequest(int value) {
+	}
+
+	record VoteView(@Schema(requiredMode = REQUIRED) int score, @Schema(requiredMode = REQUIRED) int myVote) {
+	}
+
+	/** @param postId respuesta que resuelve el tema (null para quitarla) */
+	record SolutionRequest(UUID postId) {
 	}
 
 	record TopicView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String title,
@@ -110,7 +129,8 @@ final class CommunityDtos {
 			@Schema(requiredMode = REQUIRED) List<CommunityPostView> posts, @Schema(requiredMode = REQUIRED) int page,
 			@Schema(requiredMode = REQUIRED) int totalPages, @Schema(requiredMode = REQUIRED) boolean canReply,
 			@Schema(requiredMode = REQUIRED) boolean canModerate, @Schema(requiredMode = REQUIRED) boolean canEditTitle,
-			UUID firstUnreadPostId) {
+			UUID firstUnreadPostId, @Schema(requiredMode = REQUIRED) int score, SolutionView solution,
+			@Schema(requiredMode = REQUIRED) boolean canMarkSolution) {
 	}
 
 	record TopicRequest(String title, String body) {

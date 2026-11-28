@@ -39,6 +39,12 @@ Plantilla:
 - «En tiendas» en el mercado;
 - V48;
 - tests: `ShopReservationsTests` y E2E «reservar desde la ficha y la tienda confirma».
+**Hecho además (petición durante la fase, [ADR-079](08-registro-decisiones.md#adr-079)):**
+- foros con votos en los mensajes, respuesta marcada como solución y orden de temas;
+- interfaz más limpia de la lista de temas y del hilo;
+- V49;
+- tests: `ForumVotesTests` y E2E «foro: votar un mensaje y marcar la solución».
+- el límite de inicios de sesión y altas por IP es configurable (`AUTH_RATE_LIMIT_PER_MINUTE`): 10/min en producción y 120/min en el perfil local, porque los E2E y el CI hacen muchas altas seguidas.
 **Pendiente de la fase:**
 - importar CSV;
 - eventos;

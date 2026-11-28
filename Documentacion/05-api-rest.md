@@ -393,6 +393,9 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET | `/me/reservations` · `/shops/{id}/reservations?open=` · `/reservations/{id}` | 🔒 comprador o equipo | Reservas con la tienda, el item, el cliente (solo para el equipo) y qué puede hacer quien mira (`canConfirm`, `canComplete`, `canCancel`) |
 | POST | `/reservations/{id}/confirm` · `/complete` `{amountCents?}` · `/cancel` | 🔒 equipo · equipo · cualquiera de las partes | Apartar (descuenta existencias), vendida (importe) o cancelar (devuelve existencias); 409 `reservation-closed` |
 | GET · POST | `/reservations/{id}/messages` `{body}` | 🔒 comprador o equipo | Conversación de la reserva |
+| PUT | `/posts/{id}/vote` `{value: 1\|-1\|0}` | 🔒 miembro | Votar un mensaje (0 quita el voto) → `{score, myVote}`; 422 `own-post` (ADR-079) |
+| PUT | `/topics/{id}/solution` `{postId\|null}` | 🔒 autor del tema o moderación | Marcar o quitar la respuesta que lo resuelve; 422 `invalid-solution` |
+| GET | `/forums/{id}/topics?sort=ACTIVE\|TOP\|NEW\|UNANSWERED` | — | Los temas llevan además `score`, `solved` y `excerpt`; los mensajes del tema, `score`, `myVote`, `canVote` y `solution`; el tema, `score`, `solution` y `canMarkSolution` |
 | GET | `/shop-offers?hobby=&q=&page=&size=` | — | Productos de tiendas para el mercado (verificadas primero) |
 | GET | `/admin/shops?verified=&q=` | 🛡️ `shop.moderate` | Tiendas con equipo y productos, sin verificar primero |
 | PUT | `/admin/shops/{id}/verification` `{verified}` · `/admin/shops/{id}/status` `{status: ACTIVE\|SUSPENDED}` | 🛡️ `shop.moderate` | Insignia y suspensión |
