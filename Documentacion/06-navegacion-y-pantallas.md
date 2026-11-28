@@ -62,7 +62,7 @@
 | `/shops/pro` | Tienda Pro: comparativa con Gratis y suscripción mensual o anual | 0.19.0 |
 | `/admin/shops` | Tiendas: por verificar, verificadas o todas; dar o quitar la insignia y suspender o reactivar | 0.19.0 |
 | `/shop/:slug/team` | Equipo: añadir por usuario, cambiar papel, quitar o salir | 0.19.0 |
-| `/s/:slug` | Página pública de la tienda (insignia de verificada, ubicación, horario, contacto) | 0.19.0 |
+| `/s/:slug` | Página pública de la tienda (insignia de verificada, ubicación, horario, contacto; «Seguir» y número de seguidores desde la Fase 21) | 0.19.0 · 21 |
 | `/friends` | Pestañas: amigos, solicitudes (recibidas y enviadas), siguiendo, seguidores y bloqueados | 8 ✅ |
 | `/notifications` | Bandeja: icono y texto por tipo, enlace al destino, aceptar o rechazar amistad en línea; se marcan como leídas al abrir y se recarga sola al llegar un aviso. Campana con contador en tiempo real (SSE) en la cabecera | 8 ✅ |
 | `/communities`, `/h/:hobby/community` | Comunidades (todas o de un hobby): búsqueda, «Mis comunidades» y formulario de alta si se tiene `community.create` | 10 ✅ |
@@ -78,7 +78,7 @@
 | `/marketplace/transactions/:id` | Transacción: pasos Acordada → Enviada → Recibida, acciones según el rol (marcar enviado, confirmar recepción, cancelar, abrir disputa), mensajes entre las partes y, al terminar, valoración y «Actualizar mi colección» (explica qué se resta y se suma). Se actualiza sola al llegar un aviso y cada 15 s con la página visible | 15 ✅ |
 | `/u/:username/feedback` | Reputación en el mercado: media, ventas, compras y valoraciones recibidas; enlace a sus anuncios. La ficha de cada item muestra cuántos lo venden y «Vender el tuyo»; el perfil público enlaza a la reputación | 15 ✅ |
 | `/premium` | Planes: gratuito frente a Premium con sus límites y ventajas, precio mensual o anual (con el ahorro), «Probar 14 días gratis» / «Suscribirme» (Stripe Checkout) o «Gestionar suscripción» si ya es Premium; aviso de la promoción de fundador | 14 ✅ |
-| `/settings/profile`, `/settings/account`, `/settings/privacy`, `/settings/notifications`, `/settings/appearance`, `/settings/data` | Ajustes (account = contraseña —crearla si la cuenta es solo de Google— y cuentas vinculadas, Fase 9; notifications = tabla tipo × canal —bandeja, email, push—, resumen por email y avisos push en este navegador, Fases 8-9; data = export y borrado RGPD, sin contraseña si la cuenta no tiene). `subscription` (Fase 14) = plan, estado (prueba hasta, renovación, cancelación al final del periodo, pago pendiente), promoción y «Gestionar en Stripe» (Customer Portal); al volver de Checkout espera a que se active | 2 (se amplía por fase) |
+| `/settings/profile`, `/settings/account`, `/settings/privacy`, `/settings/notifications`, `/settings/appearance`, `/settings/data` | Ajustes (account = contraseña —crearla si la cuenta es solo de Google— y cuentas vinculadas, Fase 9; notifications = tabla tipo × canal —bandeja, email, push—, resumen por email (Fase 21: «Recibir los avisos solo en el resumen» y vista previa del próximo) y avisos push en este navegador, Fases 8-9; data = export y borrado RGPD, sin contraseña si la cuenta no tiene). `subscription` (Fase 14) = plan, estado (prueba hasta, renovación, cancelación al final del periodo, pago pendiente), promoción y «Gestionar en Stripe» (Customer Portal); al volver de Checkout espera a que se active | 2 (se amplía por fase) |
 
 ### Administración (`/admin`, requiere rol admin)
 | Ruta | Pantalla | Fase |
@@ -90,6 +90,8 @@
 | `/admin/navigation` | Editor de menús con condiciones | 3 |
 | `/admin/widgets` | Widgets y temas, en pestañas: catálogo de widgets, temas (alta y edición) y plantillas (ocultar o borrar las compartidas) | 6 ✅ |
 | `/admin/items`, `/admin/items/pending` | Catálogo (tabla con filtros por hobby, estado y texto) y cola de revisión (publicar, rechazar con motivo, fusionar con un duplicado) | 4 |
+| `/admin/catalog-quality?tab=&hobby=` | Calidad del catálogo (Fase 21): «Incompletos» (qué falta a cada item, con «Completar») y «Posibles duplicados» (parejas con «Quedarme con este» y «No son el mismo») | 21 |
+| `/admin/import?hobby=` | Importación guiada (Fase 21): hobby y fuente, búsqueda con selección múltiple (avisa de lo ya importado y de títulos parecidos) e importación en lote con su resultado | 21 |
 | `/admin/billing` | Planes y suscripciones: tabla feature × plan (interruptor y límite; vacío = sin límite; editable con `admin.billing.write`, precios solo de lectura; los planes inactivos al final) y suscripciones de Stripe con filtro por estado y recuentos | 14 ✅ |
 | `/admin/achievements` | Logros: alta (código, icono, hobby o todos, nombre y descripción es/en, métrica, valor, puntos, orden, activo), editar, borrar; cuántos lo tienen | 12 ✅ |
 | `/friends` | Amigos: buscador de personas, «Personas que quizá conozcas» con amigos en común, pestañas con recuento (amigos, solicitudes, siguiendo, seguidores con «Seguir también», bloqueados) (ADR-073) | 0.18.1 |

@@ -335,6 +335,12 @@ Implementado en `V10__gaming_integration.sql` (Fase 7). Hobby, tipo destino e it
 
 > V40 también: `content_types.is_collectible = false` para ANIME; `marketplace_transactions.resolution` (`BUYER_CONFIRMED`, `SELLER_REFUNDED`, `MODERATOR_SELLER`, `MODERATOR_BUYER`), `resolution_note`, `resolved_at`, `resolved_by` e índice de disputas abiertas; permiso `marketplace.dispute.resolve` (MODERATOR, ADMIN, SUPER_ADMIN) y menú ADMIN «Disputas del mercado»; `integrations.connector` (conector que la atiende; `GENERIC_REST` para las APIs configuradas); novedades 0.18.1. Las preferencias `appearance` y `home` van en `user_settings.preferences` (sin cambio de esquema).
 
+> **V55**: publica las novedades de 0.21.0 (cierre de la Fase 21).
+
+> **V54** (Fase 21, [ADR-083](08-registro-decisiones.md#adr-083)): `notification_settings.group_emails bool` (agrupar los avisos en el resumen); **shop_followers** (Shops) — PK (`shop_id` FK cascade, `user_id`), `created_at`, índice por usuario; novedades.
+
+> **V53** (Fase 21, [ADR-082](08-registro-decisiones.md#adr-082)): **item_duplicate_dismissals** (Content) — PK (`item_id`, `other_id`, ambos FK a `items` cascade, `item_id < other_id`), `dismissed_by`, `dismissed_at`: parejas marcadas como «no son el mismo»; menú de administración «Calidad del catálogo» e «Importar al catálogo»; novedades 0.21.0 (sin publicar).
+
 > **V52** (Fase 20, [ADR-081](08-registro-decisiones.md#adr-081)): novedades de 0.20.0, ya publicadas. La fase no cambia el esquema.
 
 > **V51**: publica las novedades de 0.19.0 (cierre de la Fase 19).
