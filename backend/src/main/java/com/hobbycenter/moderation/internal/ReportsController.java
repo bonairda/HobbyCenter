@@ -51,9 +51,9 @@ class ReportsController {
 	@GetMapping("/admin/reports")
 	@PreAuthorize("hasAuthority('moderation.report.manage')")
 	PageResponse<ReportView> listReports(@RequestParam(required = false) List<ReportService.Status> status,
-			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "24") int size) {
+			@RequestParam(required = false) Boolean automatic, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "24") int size) {
 		Set<ReportService.Status> statuses = status == null || status.isEmpty() ? Set.of() : EnumSet.copyOf(status);
-		return service.list(statuses, page, size);
+		return service.list(statuses, automatic, page, size);
 	}
 
 	@PostMapping("/admin/reports/{id}/resolve")

@@ -69,8 +69,11 @@ class ReviewService {
 
 	private final ItemRatings ratings;
 
+	private final com.hobbycenter.shared.safety.ContentGuard guard;
+
 	ReviewService(JdbcClient jdbc, ItemCatalog items, HobbyCatalog hobbies, UserDirectory users, SocialGraph graph,
-			ApplicationEventPublisher events, Clock clock, ItemRatings ratings) {
+			ApplicationEventPublisher events, Clock clock, ItemRatings ratings, com.hobbycenter.shared.safety.ContentGuard guard) {
+		this.guard = guard;
 		this.ratings = ratings;
 		this.jdbc = jdbc;
 		this.items = items;
@@ -238,6 +241,10 @@ class ReviewService {
 		if (body != null && body.length() > 10000) {
 			throw ApiException.badRequest("validation", "body: maximum 10000 characters");
 		}
+		String guarded = ((title == null ? "" : title) + "\n" + (body == null ? "" : body)).strip();
+		if (!guarded.isEmpty()) {
+			guard.check(userId, com.hobbycenter.shared.safety.ContentGuard.Kind.REVIEW, guarded);
+		}
 		boolean spoilers = Boolean.TRUE.equals(r.containsSpoilers()) && body != null;
 		Timestamp now = Timestamp.from(clock.instant());
 		Optional<Review> existing = find(itemId, userId);
@@ -279,6 +286,9 @@ class ReviewService {
 		refreshRating(itemId);
 		events.publishEvent(new ReviewPublished(id, itemId, item.hobbyId(), userId, r.rating(), existing.isEmpty()));
 		Review saved = find(itemId, userId).orElseThrow();
+		if (!guarded.isEmpty() && existing.isEmpty()) {
+			guard.published(userId, com.hobbycenter.shared.safety.ContentGuard.Kind.REVIEW, saved.id(), guarded);
+		}
 		return new Saved(view(saved, users.byId(userId).orElseThrow(), userId, null,
 				counts(List.of(saved.id()), userId, Set.of()).get(saved.id())), existing.isEmpty());
 	}

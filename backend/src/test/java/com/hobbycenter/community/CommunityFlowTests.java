@@ -112,7 +112,7 @@ class CommunityFlowTests {
 		assertThat(send(bob, "POST", "/api/v1/reports",
 				"{\"targetType\":\"POST\",\"targetId\":\"%s\",\"reason\":\"SPAM\"}".formatted(bobReply)))
 			.hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
-		String reports = body(send(admin, "GET", "/api/v1/admin/reports?size=100", null));
+		String reports = body(send(admin, "GET", "/api/v1/admin/reports?automatic=false&size=100", null));
 		assertThat(JsonPath.<List<String>>read(reports, "$.content[?(@.targetId == '%s')].targetPath".formatted(bobReply)))
 			.containsExactly("/c/" + slug + "/t/" + topic + "#post-" + bobReply);
 

@@ -18,6 +18,9 @@ public interface UserDirectory {
 	/** Usuarios activos por id (los que no existan no aparecen). */
 	Map<UUID, PublicUser> byIds(Collection<UUID> ids);
 
+	/** Desde cuándo existe la cuenta (antispam de cuentas nuevas, ADR-084). */
+	Optional<java.time.Instant> memberSince(UUID id);
+
 	/**
 	 * ¿Puede {@code viewer} (null = anónimo) ver el perfil de {@code owner}? El dueño
 	 * siempre; nadie si hay un bloqueo en cualquier sentido; si no, según la

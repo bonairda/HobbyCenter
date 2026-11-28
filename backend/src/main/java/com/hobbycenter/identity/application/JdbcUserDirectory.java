@@ -72,6 +72,14 @@ class JdbcUserDirectory implements UserDirectory {
 	}
 
 	@Override
+	public Optional<java.time.Instant> memberSince(UUID id) {
+		return jdbc.sql("SELECT created_at FROM users WHERE id = :id AND deleted_at IS NULL")
+			.param("id", id)
+			.query((rs, n) -> rs.getTimestamp(1).toInstant())
+			.optional();
+	}
+
+	@Override
 	public Map<UUID, PublicUser> byIds(Collection<UUID> ids) {
 		if (ids.isEmpty()) {
 			return Map.of();

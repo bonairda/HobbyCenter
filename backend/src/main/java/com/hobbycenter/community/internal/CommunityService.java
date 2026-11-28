@@ -103,8 +103,11 @@ class CommunityService {
 
 	private final FileCatalog files;
 
+	private final com.hobbycenter.shared.safety.ContentGuard guard;
+
 	CommunityService(JdbcClient jdbc, UserDirectory users, SocialGraph graph, HobbyCatalog hobbies,
-			EntitlementService entitlements, ApplicationEventPublisher events, Clock clock, FileCatalog files) {
+			EntitlementService entitlements, ApplicationEventPublisher events, Clock clock, FileCatalog files, com.hobbycenter.shared.safety.ContentGuard guard) {
+		this.guard = guard;
 		this.files = files;
 		this.jdbc = jdbc;
 		this.users = users;
@@ -582,6 +585,7 @@ class CommunityService {
 		Access access = write(communityById(communityId), viewer);
 		String t = required(title, "title", 200);
 		String text = required(body, "body", 10_000);
+		guard.check(viewer, com.hobbycenter.shared.safety.ContentGuard.Kind.POST, t + "\n" + text);
 		UUID topicId = Ids.newId();
 		Instant now = clock.instant();
 		jdbc.sql("""
@@ -598,6 +602,7 @@ class CommunityService {
 			.update();
 		Community c = access.community();
 		UUID postId = insertPost(topicId, viewer, text, null, now);
+		guard.published(viewer, com.hobbycenter.shared.safety.ContentGuard.Kind.POST, postId, t + "\n" + text);
 		events.publishEvent(new TopicCreated(topicId, c.id(), c.slug(), c.name(), t, viewer, c.isPublic()));
 		mentions(text, viewer, postId, topicId, t, c);
 		return topicId;
@@ -825,6 +830,7 @@ class CommunityService {
 			throw ApiException.unprocessable("topic-locked", "The topic is locked");
 		}
 		String text = required(body, "body", 10_000);
+		guard.check(viewer, com.hobbycenter.shared.safety.ContentGuard.Kind.POST, text);
 		UUID quotedAuthor = null;
 		if (replyToId != null) {
 			Post quoted = jdbc.sql("SELECT * FROM posts WHERE id = :id AND topic_id = :t")
@@ -836,6 +842,7 @@ class CommunityService {
 			quotedAuthor = quoted.authorId();
 		}
 		UUID postId = insertPost(topicId, viewer, text, replyToId, clock.instant());
+		guard.published(viewer, com.hobbycenter.shared.safety.ContentGuard.Kind.POST, postId, text);
 		Community c = access.community();
 		events.publishEvent(new PostReplied(postId, topicId, t.title(), c.slug(), viewer, t.authorId(), quotedAuthor));
 		mentions(text, viewer, postId, topicId, t.title(), c);

@@ -1,4 +1,6 @@
 <ng-container *transloco="let t">
+  <!-- Primer elemento con el teclado: saltar el menú y la barra superior -->
+  <a class="skip-link" href="#contenido" (click)="skipToContent($event)">{{ t('a11y.skip') }}</a>
   <mat-sidenav-container class="shell">
     <mat-sidenav
       #drawer
@@ -206,7 +208,7 @@
               [matBadgeHidden]="notifications.unread() === 0"
               matBadgeSize="small"
               matBadgeColor="warn"
-              aria-hidden="false"
+              aria-hidden="true"
               >notifications</mat-icon
             >
           </a>
@@ -288,6 +290,8 @@
       @let hobbyColor = currentHobbyColor();
       <main
         #main
+        id="contenido"
+        tabindex="-1"
         class="shell__main"
         [class.in-hobby]="!!hobbyColor"
         [style.--hc-hobby]="hobbyColor"

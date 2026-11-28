@@ -79,9 +79,12 @@ class ActivityService {
 
 	private final Clock clock;
 
+	private final com.hobbycenter.shared.safety.ContentGuard guard;
+
 	ActivityService(ActivityStore store, UserDirectory users, SocialGraph graph, ItemCatalog items,
 			HobbyCatalog catalog, ListCatalog lists, CommunityCatalog communities, ApplicationEventPublisher events,
-			Clock clock) {
+			Clock clock, com.hobbycenter.shared.safety.ContentGuard guard) {
+		this.guard = guard;
 		this.communities = communities;
 		this.store = store;
 		this.users = users;
@@ -346,7 +349,9 @@ class ActivityService {
 		if (parentId != null && store.comment(parentId).filter(c -> c.activityId().equals(activityId)).isEmpty()) {
 			throw ApiException.badRequest("validation", "parentId: unknown comment");
 		}
+		guard.check(viewer, com.hobbycenter.shared.safety.ContentGuard.Kind.COMMENT, text);
 		UUID id = store.addComment(activityId, viewer, text, parentId, clock.instant());
+		guard.published(viewer, com.hobbycenter.shared.safety.ContentGuard.Kind.COMMENT, id, text);
 		if (!a.actorId().equals(viewer)) {
 			events.publishEvent(new ActivityCommented(activityId, a.actorId(), id, viewer));
 		}

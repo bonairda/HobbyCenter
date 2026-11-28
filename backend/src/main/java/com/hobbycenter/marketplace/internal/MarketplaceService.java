@@ -111,9 +111,12 @@ class MarketplaceService {
 
 	private final Clock clock;
 
+	private final com.hobbycenter.shared.safety.ContentGuard guard;
+
 	MarketplaceService(JdbcClient jdbc, JsonMapper json, ItemCatalog items, HobbyCatalog hobbies,
 			CollectionInsights collection, CollectionTransfers transfers, EntitlementService entitlements,
-			FileCatalog files, UserDirectory users, SocialGraph graph, ApplicationEventPublisher events, Clock clock) {
+			FileCatalog files, UserDirectory users, SocialGraph graph, ApplicationEventPublisher events, Clock clock, com.hobbycenter.shared.safety.ContentGuard guard) {
+		this.guard = guard;
 		this.transfers = transfers;
 		this.jdbc = jdbc;
 		this.json = json;
@@ -456,6 +459,9 @@ class MarketplaceService {
 			throw ApiException.unprocessable("not-in-collection", "You can only sell items from your collection");
 		}
 		Valid v = validate(sellerId, r, owned, null);
+		if (v.description() != null && !v.description().isBlank()) {
+			guard.check(sellerId, com.hobbycenter.shared.safety.ContentGuard.Kind.LISTING, v.description());
+		}
 		UUID id = Ids.newId();
 		try {
 			jdbc.sql("""
@@ -486,6 +492,9 @@ class MarketplaceService {
 		}
 		catch (org.springframework.dao.DuplicateKeyException ex) {
 			throw ApiException.conflict("listing-exists", "You already have a live listing for this item");
+		}
+		if (v.description() != null && !v.description().isBlank()) {
+			guard.published(sellerId, com.hobbycenter.shared.safety.ContentGuard.Kind.LISTING, id, v.description());
 		}
 		return get(id, sellerId);
 	}
@@ -966,6 +975,7 @@ class MarketplaceService {
 		if (text.isEmpty() || text.length() > 2000) {
 			throw ApiException.badRequest("validation", "body: 1-2000 characters");
 		}
+		guard.check(userId, com.hobbycenter.shared.safety.ContentGuard.Kind.MESSAGE, text);
 		UUID messageId = Ids.newId();
 		jdbc.sql("INSERT INTO marketplace_messages (id, transaction_id, author_id, body) VALUES (:id, :t, :a, :b)")
 			.param("id", messageId)

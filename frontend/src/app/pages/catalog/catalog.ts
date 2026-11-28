@@ -82,6 +82,7 @@ const PAGE_SIZE = 24;
 
         <mat-chip-listbox
           class="types"
+          [attr.aria-label]="t('catalog.typeFilter')"
           [value]="type() ?? ''"
           (change)="selectType($event.value)"
           hideSingleSelectionIndicator
@@ -126,6 +127,7 @@ const PAGE_SIZE = 24;
                       <span class="label">{{ attr.label }}</span>
                       <mat-chip-listbox
                         multiple
+                        [attr.aria-label]="attr.label"
                         [value]="f.values ?? []"
                         (change)="setFilter(attr.key, { values: $event.value })"
                       >
@@ -153,6 +155,7 @@ const PAGE_SIZE = 24;
                       <span class="label">{{ attr.label }}</span>
                       <mat-chip-listbox
                         multiple
+                        [attr.aria-label]="attr.label"
                         [value]="f.values ?? []"
                         (change)="setFilter(attr.key, { values: $event.value })"
                       >
