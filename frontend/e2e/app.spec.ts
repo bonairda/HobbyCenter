@@ -427,3 +427,50 @@ test('importación guiada: elegir hobby y ver sus fuentes', async ({ page }) => 
   await page.waitForTimeout(600);
   await page.screenshot({ path: 'test-results/admin-import.png' });
 });
+
+test('resumen: seguir una tienda y ver sus novedades en la vista previa', async ({
+  page,
+  request,
+}) => {
+  const owner = await registerVerified(request);
+  const fan = await registerVerified(request);
+  const ownerAuth = {
+    Authorization:
+      'Bearer ' +
+      (
+        await (
+          await request.post('/api/v1/auth/login', {
+            data: { identifier: owner.email, password: PASSWORD },
+          })
+        ).json()
+      ).accessToken,
+  };
+  const name = 'Resumen ' + owner.username;
+  const shop = await (
+    await request.post('/api/v1/shops', { headers: ownerAuth, data: { name } })
+  ).json();
+
+  // Seguir la tienda desde su página
+  await login(page, fan);
+  await page.goto(`/s/${shop.slug}`);
+  await page.getByRole('button', { name: 'Seguir' }).click();
+  await expect(page.getByRole('button', { name: 'Siguiendo' })).toBeVisible();
+  await expect(page.getByText('1 seguidores')).toBeVisible();
+
+  // La tienda publica un producto: sale en la vista previa del resumen
+  await request.post(`/api/v1/shops/${shop.id}/products`, {
+    headers: ownerAuth,
+    data: { itemId: ITEM_ID, priceCents: 1200, stock: 1 },
+  });
+  await page.goto('/settings/notifications');
+  await page.getByRole('combobox', { name: 'Frecuencia' }).click();
+  await page.getByRole('option', { name: /semanal/i }).click();
+  const group = page.getByRole('switch', { name: 'Recibir los avisos solo en el resumen' });
+  await expect(group).toBeEnabled();
+  await group.click();
+  await expect(group).toBeChecked();
+  const preview = page.getByRole('region', { name: 'Así sería tu próximo resumen' });
+  await expect(preview.getByRole('heading', { name: 'Tiendas que sigues' })).toBeVisible();
+  await expect(preview.getByRole('link', { name: '1 producto nuevo' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/digest-preview.png', fullPage: true });
+});

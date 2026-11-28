@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 import com.hobbycenter.identity.PersonalDataContributor;
 import com.hobbycenter.identity.events.IdentityEvents.UserAnonymized;
 
-/** Tiendas de las que la persona es miembro (exportación RGPD y baja). */
+/** Tiendas de las que la persona es miembro o que sigue (exportación RGPD y baja). */
 @Component
 class ShopsPersonalData implements PersonalDataContributor {
 
@@ -26,7 +26,9 @@ class ShopsPersonalData implements PersonalDataContributor {
 
 	@Override
 	public Object export(UUID userId) {
-		return java.util.Map.of("memberships", memberships(userId), "reservations", jdbc.sql("""
+		return java.util.Map.of("memberships", memberships(userId), "following", jdbc.sql(
+				"SELECT s.name, f.created_at FROM shop_followers f JOIN shops s ON s.id = f.shop_id WHERE f.user_id = :u")
+			.param("u", userId).query().listOfRows(), "reservations", jdbc.sql("""
 				SELECT r.item_title, s.name AS shop, r.quantity, r.price_cents, r.currency, r.status, r.message, r.created_at
 				FROM shop_reservations r JOIN shops s ON s.id = r.shop_id WHERE r.user_id = :u ORDER BY r.created_at
 				""").param("u", userId).query().listOfRows(), "messages", jdbc.sql(
@@ -49,6 +51,7 @@ class ShopsPersonalData implements PersonalDataContributor {
 	@ApplicationModuleListener
 	void on(UserAnonymized e) {
 		jdbc.sql("DELETE FROM shop_members WHERE user_id = :u").param("u", e.userId()).update();
+		jdbc.sql("DELETE FROM shop_followers WHERE user_id = :u").param("u", e.userId()).update();
 		jdbc.sql("DELETE FROM shop_reservation_messages WHERE author_id = :u").param("u", e.userId()).update();
 		jdbc.sql("DELETE FROM shop_event_signups WHERE user_id = :u").param("u", e.userId()).update();
 		jdbc.sql("DELETE FROM shop_reviews WHERE user_id = :u").param("u", e.userId()).update();

@@ -135,6 +135,11 @@ class NotificationMessages {
 				footer);
 	}
 
+	/** URL pública de una ruta de la app (p. ej. las novedades del resumen). */
+	String url(String path) {
+		return props.frontendUrl() + path;
+	}
+
 	String preferencesUrl() {
 		return props.frontendUrl() + "/settings/notifications";
 	}

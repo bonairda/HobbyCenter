@@ -415,7 +415,7 @@
         "push": "Push"
       },
       "digestTitle": "Email digest",
-      "digestLead": "An email with your unread notifications (only when there is something new).",
+      "digestLead": "An email with the notices you haven't read and news from your communities and the people and shops you follow (only when there is something new).",
       "digest": "Frequency",
       "digestOption": {
         "NONE": "Never",
@@ -428,7 +428,13 @@
       "pushOff": "Get alerts even when HobbyCenter is not open.",
       "pushEnable": "Enable alerts",
       "pushDisable": "Disable in this browser",
-      "pushDenied": "The browser did not allow showing alerts."
+      "pushDenied": "The browser did not allow showing alerts.",
+      "groupEmails": "Get notices only in the digest",
+      "groupEmailsHint": "Instead of one email per notice, they all come together in the digest. Account notices always arrive.",
+      "previewTitle": "Your next digest would look like this",
+      "previewEmpty": "No news for now. Follow communities, people or shops to get some.",
+      "previewUnread": "{{count}} unread notices",
+      "previewMore": "And {{count}} more"
     }
   },
   "admin": {
@@ -2345,6 +2351,12 @@
         "invalid-stock": "invalid stock",
         "missing-code": "missing code"
       }
+    },
+    "follow": {
+      "follow": "Follow",
+      "following": "Following",
+      "followers": "{{count}} followers",
+      "followed": "We'll tell you about their events and new products in your email digest."
     }
   },
   "reservations": {

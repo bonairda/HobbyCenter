@@ -90,7 +90,8 @@ class NotificationController {
 	}
 
 	/** @param digest NONE, DAILY o WEEKLY */
-	record NotificationSettingsView(@Schema(requiredMode = REQUIRED) String digest) {
+	/** @param groupEmails con resumen activo, los avisos van en él y no en un email cada uno */
+	record NotificationSettingsView(@Schema(requiredMode = REQUIRED) String digest, Boolean groupEmails) {
 	}
 
 	/** @param publicKey clave VAPID para suscribirse (null si Web Push no está configurado) */
@@ -189,7 +190,8 @@ class NotificationController {
 
 	@GetMapping("/me/notification-settings")
 	NotificationSettingsView getMyNotificationSettings() {
-		return new NotificationSettingsView(store.digest(CurrentUser.id()));
+		UUID user = CurrentUser.id();
+		return new NotificationSettingsView(store.digest(user), store.groupEmailsSetting(user));
 	}
 
 	@PutMapping("/me/notification-settings")
@@ -199,8 +201,9 @@ class NotificationController {
 		if (!List.of("NONE", "DAILY", "WEEKLY").contains(digest)) {
 			throw ApiException.badRequest("validation", "digest: NONE, DAILY or WEEKLY");
 		}
-		store.setDigest(CurrentUser.id(), digest);
-		return new NotificationSettingsView(digest);
+		boolean group = Boolean.TRUE.equals(r.groupEmails());
+		store.setDigest(CurrentUser.id(), digest, group);
+		return new NotificationSettingsView(digest, group);
 	}
 
 	/** Configuración pública de Web Push (clave VAPID). */

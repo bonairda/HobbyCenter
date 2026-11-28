@@ -83,6 +83,12 @@ export type { ListShopOffers$Params as ListShopOffers$Params } from './fn/produc
 export { listShopOffers as listShopOffers } from './fn/products-controller/list-shop-offers';
 export type { ListItemShopOffers$Params as ListItemShopOffers$Params } from './fn/products-controller/list-item-shop-offers';
 export { listItemShopOffers as listItemShopOffers } from './fn/products-controller/list-item-shop-offers';
+export type { GetShopFollow$Params as GetShopFollow$Params } from './fn/shop-follows-controller/get-shop-follow';
+export { getShopFollow as getShopFollow } from './fn/shop-follows-controller/get-shop-follow';
+export type { FollowShop$Params as FollowShop$Params } from './fn/shop-follows-controller/follow-shop';
+export { followShop as followShop } from './fn/shop-follows-controller/follow-shop';
+export type { UnfollowShop$Params as UnfollowShop$Params } from './fn/shop-follows-controller/unfollow-shop';
+export { unfollowShop as unfollowShop } from './fn/shop-follows-controller/unfollow-shop';
 export type { GetShopEvent$Params as GetShopEvent$Params } from './fn/shop-extras-controller/get-shop-event';
 export { getShopEvent as getShopEvent } from './fn/shop-extras-controller/get-shop-event';
 export type { UpdateShopEvent$Params as UpdateShopEvent$Params } from './fn/shop-extras-controller/update-shop-event';
@@ -709,6 +715,8 @@ export type { PublicNavigation$Params as PublicNavigation$Params } from './fn/na
 export { publicNavigation as publicNavigation } from './fn/navigation-controller/public-navigation';
 export type { MyNavigation$Params as MyNavigation$Params } from './fn/navigation-controller/my-navigation';
 export { myNavigation as myNavigation } from './fn/navigation-controller/my-navigation';
+export type { PreviewMyDigest$Params as PreviewMyDigest$Params } from './fn/digest-controller/preview-my-digest';
+export { previewMyDigest as previewMyDigest } from './fn/digest-controller/preview-my-digest';
 export type { GetAdminOverview$Params as GetAdminOverview$Params } from './fn/admin-overview-controller/get-admin-overview';
 export { getAdminOverview as getAdminOverview } from './fn/admin-overview-controller/get-admin-overview';
 export type { ListAuditEntries$Params as ListAuditEntries$Params } from './fn/audit-controller/list-audit-entries';

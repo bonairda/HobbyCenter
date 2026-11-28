@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ShopFollow } from './shop-follow';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -149,20 +150,24 @@ function loadShop(slug: () => string, api: Api, language: LanguageService) {
     EmptyState,
     ShopCatalog,
     ShopCommunity,
+    ShopFollow,
   ],
   template: `
     <ng-container *transloco="let t">
       @if (shop(); as s) {
         <hc-shop-header [shop]="s" />
-        @if (s.myRole) {
-          <a
-            mat-stroked-button
-            [routerLink]="['/shop', s.slug]"
-            (click)="context.switchTo(s.slug, false)"
-          >
-            <mat-icon>storefront</mat-icon>{{ t('shop.manage') }}
-          </a>
-        }
+        <div class="shop-actions">
+          <hc-shop-follow [shopId]="s.id" />
+          @if (s.myRole) {
+            <a
+              mat-stroked-button
+              [routerLink]="['/shop', s.slug]"
+              (click)="context.switchTo(s.slug, false)"
+            >
+              <mat-icon>storefront</mat-icon>{{ t('shop.manage') }}
+            </a>
+          }
+        </div>
         @if (s.description) {
           <p class="description">{{ s.description }}</p>
         }
@@ -198,6 +203,13 @@ function loadShop(slug: () => string, api: Api, language: LanguageService) {
     </ng-container>
   `,
   styles: `
+    .shop-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 16px;
+      margin-bottom: 16px;
+    }
     .description {
       white-space: pre-line;
       max-width: 720px;

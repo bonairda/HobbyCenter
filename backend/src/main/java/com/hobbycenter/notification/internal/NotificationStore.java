@@ -185,10 +185,31 @@ class NotificationStore {
 	}
 
 	void setDigest(UUID userId, String digest) {
+		setDigest(userId, digest, false);
+	}
+
+	void setDigest(UUID userId, String digest, boolean groupEmails) {
 		jdbc.sql("""
-				INSERT INTO notification_settings (user_id, digest) VALUES (:u, :d)
-				ON CONFLICT (user_id) DO UPDATE SET digest = EXCLUDED.digest
-				""").param("u", userId).param("d", digest).update();
+				INSERT INTO notification_settings (user_id, digest, group_emails) VALUES (:u, :d, :g)
+				ON CONFLICT (user_id) DO UPDATE SET digest = EXCLUDED.digest, group_emails = EXCLUDED.group_emails
+				""").param("u", userId).param("d", digest).param("g", groupEmails).update();
+	}
+
+	/** Agrupa los avisos en el resumen (no se manda un email por aviso); solo con resumen activo. */
+	boolean groupsEmails(UUID userId) {
+		return jdbc.sql("SELECT group_emails AND digest <> 'NONE' FROM notification_settings WHERE user_id = :u")
+			.param("u", userId)
+			.query(Boolean.class)
+			.optional()
+			.orElse(false);
+	}
+
+	boolean groupEmailsSetting(UUID userId) {
+		return jdbc.sql("SELECT group_emails FROM notification_settings WHERE user_id = :u")
+			.param("u", userId)
+			.query(Boolean.class)
+			.optional()
+			.orElse(false);
 	}
 
 	/** Usuarios con resumen {@code digest} cuyo último envío es anterior a {@code before}. */
