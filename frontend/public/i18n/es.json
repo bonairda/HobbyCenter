@@ -225,7 +225,16 @@
     "reservation-limit": "Tienes demasiadas reservas abiertas en esta tienda.",
     "reservation-closed": "Esta reserva ya no se puede cambiar.",
     "own-post": "No puedes votar tus propios mensajes.",
-    "invalid-solution": "Elige una respuesta de este tema."
+    "invalid-solution": "Elige una respuesta de este tema.",
+    "shop-pro-required": "Esto es de Tienda Pro.",
+    "csv-empty": "El archivo está vacío.",
+    "csv-columns": "Faltan columnas: código (o item) y precio.",
+    "csv-too-long": "Como mucho 2000 filas por archivo.",
+    "event-full": "No quedan plazas.",
+    "event-closed": "Las inscripciones están cerradas.",
+    "capacity-below-signups": "Ya hay más gente apuntada que esas plazas.",
+    "review-not-allowed": "Solo puedes valorar compras completadas.",
+    "already-reviewed": "Ya valoraste esta compra."
   },
   "auth": {
     "fields": {
@@ -396,7 +405,8 @@
         "ACCOUNT_SUSPENDED": "Suspensión de la cuenta",
         "REVIEW_REPLY": "Respuestas a mis reseñas",
         "SHOP_RESERVATION": "Reservas en tiendas",
-        "SHOP_MESSAGE": "Mensajes de reservas"
+        "SHOP_MESSAGE": "Mensajes de reservas",
+        "SHOP_EVENT_CANCELLED": "Eventos de tiendas cancelados"
       },
       "tableCaption": "Avisos por tipo y canal",
       "channel": {
@@ -1627,7 +1637,8 @@
       "ACCOUNT_SUSPENDED": "Tu cuenta se ha suspendido: {{reason}}",
       "REVIEW_REPLY": "{{actor}} ha respondido a tu reseña de «{{title}}»",
       "SHOP_RESERVATION": "Reserva de «{{title}}» en {{shop}}",
-      "SHOP_MESSAGE": "Mensaje sobre «{{title}}» en {{shop}}"
+      "SHOP_MESSAGE": "Mensaje sobre «{{title}}» en {{shop}}",
+      "SHOP_EVENT_CANCELLED": "{{shop}} ha cancelado «{{title}}»"
     }
   },
   "unsubscribe": {
@@ -2188,7 +2199,11 @@
       "hours": "Horario",
       "hoursHint": "Ej.: L-V 10:00-14:00 y 17:00-20:30",
       "create": "Crear tienda",
-      "created": "Tienda creada"
+      "created": "Tienda creada",
+      "locationSet": "Ubicación guardada (aproximada)",
+      "locationRemove": "Quitar",
+      "locationHint": "Añade la ubicación para salir en «Tiendas cerca de mí».",
+      "locationUse": "Usar mi ubicación actual"
     },
     "team": {
       "title": "Equipo",
@@ -2256,6 +2271,20 @@
     },
     "market": {
       "title": "En tiendas"
+    },
+    "import": {
+      "button": "Importar CSV",
+      "hint": "Columnas: código (EAN/ISBN) o id del item, precio, existencias y estado opcional.",
+      "proOnly": "Con Tienda Pro puedes importar todo tu inventario desde un CSV.",
+      "result": "{{created}} productos nuevos y {{updated}} actualizados",
+      "row": "Fila {{line}} ({{value}})",
+      "reasons": {
+        "not-found": "no está en el catálogo",
+        "not-sellable": "ese tipo no se puede vender",
+        "invalid-price": "precio no válido",
+        "invalid-stock": "existencias no válidas",
+        "missing-code": "falta el código"
+      }
     }
   },
   "reservations": {
@@ -2307,5 +2336,61 @@
     "noMessages": "Sin mensajes todavía",
     "write": "Escribe un mensaje",
     "notFound": "No encontramos esta reserva."
+  },
+  "shopsDir": {
+    "title": "Tiendas",
+    "lead": "Tiendas de tus hobbies, sus productos y sus próximos eventos.",
+    "search": "Buscar por nombre o ciudad",
+    "nearMe": "Cerca de mí",
+    "nearNote": "Tiendas a menos de 50 km. Tu ubicación solo se usa para esta búsqueda y no se guarda.",
+    "km": "a {{km}} km",
+    "products": "{{count}} productos",
+    "none": "No hay tiendas con esa búsqueda.",
+    "noneNear": "No hay tiendas cerca de ti todavía.",
+    "noGeo": "No se ha podido obtener tu ubicación."
+  },
+  "shopEvents": {
+    "title": "Eventos",
+    "upcoming": "Próximos eventos",
+    "free": "Gratis",
+    "spotsLeft": "{{count}} de {{total}} plazas libres",
+    "signups": "{{count}} apuntados",
+    "cancelled": "Cancelado",
+    "going": "Apuntado",
+    "signUp": "Apuntarme",
+    "joined": "Te has apuntado",
+    "left": "Ya no estás apuntado",
+    "proOnly": "Con Tienda Pro puedes organizar eventos y torneos con inscripción.",
+    "name": "Nombre del evento",
+    "when": "Fecha y hora",
+    "capacity": "Plazas",
+    "price": "Precio",
+    "description": "Descripción",
+    "create": "Crear evento",
+    "cancel": "Cancelar evento",
+    "cancelConfirm": "¿Cancelar «{{title}}»? Avisaremos a quien se haya apuntado.",
+    "noSignups": "Nadie se ha apuntado todavía.",
+    "none": "No hay eventos"
+  },
+  "shopReviews": {
+    "title": "Opiniones",
+    "ask": "¿Qué tal en {{shop}}?",
+    "placeholder": "Cuéntalo en pocas palabras (opcional)",
+    "send": "Enviar valoración",
+    "thanks": "Gracias por tu valoración"
+  },
+  "shopStats": {
+    "title": "Estadísticas",
+    "lead": "Últimos 30 días.",
+    "proOnly": "Las estadísticas de visitas, reservas y ventas son de Tienda Pro.",
+    "views": "Visitas",
+    "reservations": "Reservas",
+    "sales": "Ventas",
+    "revenue": "Ingresos",
+    "signups": "Apuntados a eventos",
+    "viewsPerDay": "Visitas por día",
+    "noViews": "Sin visitas todavía.",
+    "byStatus": "Reservas por estado",
+    "top": "Lo más vendido"
   }
 }

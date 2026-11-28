@@ -29,6 +29,7 @@ import com.hobbycenter.marketplace.MarketplaceEvents.OfferReceived;
 import com.hobbycenter.marketplace.MarketplaceEvents.OfferRejected;
 import com.hobbycenter.marketplace.MarketplaceEvents.TransactionUpdated;
 import com.hobbycenter.shops.ShopEvents.ReservationMessagePosted;
+import com.hobbycenter.shops.ShopEvents.ShopEventCancelled;
 import com.hobbycenter.shops.ShopEvents.ReservationUpdated;
 import com.hobbycenter.content.ItemCatalog;
 import com.hobbycenter.identity.SocialGraph;
@@ -217,6 +218,12 @@ class NotificationListeners {
 	void on(ReservationUpdated e) {
 		notify(e.recipientId(), NotificationType.SHOP_RESERVATION, e.actorId(), Map.of("title", e.title(), "shop",
 				e.shopName(), "reservationId", e.reservationId().toString(), "status", e.status()));
+	}
+
+	@ApplicationModuleListener
+	void on(ShopEventCancelled e) {
+		notify(e.recipientId(), NotificationType.SHOP_EVENT_CANCELLED, e.actorId(),
+				Map.of("title", e.title(), "shop", e.shopName(), "eventId", e.eventId().toString()));
 	}
 
 	@ApplicationModuleListener

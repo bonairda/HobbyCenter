@@ -27,7 +27,7 @@ enum NotificationType {
 	// Reseñas: respuestas
 	REVIEW_REPLY(false, true),
 	// Fase 19 · Tiendas: reservas (piden respuesta) y sus mensajes
-	SHOP_RESERVATION(true, true), SHOP_MESSAGE(false, true);
+	SHOP_RESERVATION(true, true), SHOP_MESSAGE(false, true), SHOP_EVENT_CANCELLED(true, true);
 
 	final boolean emailDefault;
 

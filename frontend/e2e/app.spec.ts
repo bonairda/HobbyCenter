@@ -254,3 +254,62 @@ test('foro: votar un mensaje y marcar la solución', async ({ browser, request }
   await expect(anaPage.getByText('Resuelto')).toBeVisible();
   await anaPage.screenshot({ path: 'test-results/forum-list.png', fullPage: true });
 });
+
+test('tienda: valorar tras comprar y encontrarla en el directorio', async ({ browser, request }) => {
+  test.setTimeout(90_000);
+  const owner = await registerVerified(request);
+  const buyer = await registerVerified(request);
+  const token = async (email: string) =>
+    (await (await request.post('/api/v1/auth/login', { data: { identifier: email, password: PASSWORD } })).json())
+      .accessToken as string;
+  const ownerAuth = { Authorization: 'Bearer ' + (await token(owner.email)) };
+  const buyerAuth = { Authorization: 'Bearer ' + (await token(buyer.email)) };
+
+  // Tienda con ubicación y un producto (Portal 2) vendido al comprador
+  const name = 'Directorio ' + owner.username;
+  const shop = await (
+    await request.post('/api/v1/shops', {
+      headers: ownerAuth,
+      data: { name, city: 'Málaga', latitude: 36.721, longitude: -4.421 },
+    })
+  ).json();
+  const portal = (await (await request.get('/api/v1/items/autocomplete?q=Portal%202&limit=1')).json())[0];
+  const product = await (
+    await request.post(`/api/v1/shops/${shop.id}/products`, {
+      headers: ownerAuth,
+      data: { itemId: portal.id, priceCents: 1500, stock: 1 },
+    })
+  ).json();
+  const reservation = await (
+    await request.post(`/api/v1/shops/${shop.id}/products/${product.id}/reservations`, {
+      headers: buyerAuth,
+      data: { quantity: 1 },
+    })
+  ).json();
+  await request.post(`/api/v1/reservations/${reservation.id}/confirm`, { headers: ownerAuth });
+  await request.post(`/api/v1/reservations/${reservation.id}/complete`, { headers: ownerAuth });
+
+  // El comprador valora la tienda desde la reserva
+  const page = await browser.newPage();
+  await login(page, buyer);
+  await page.goto(`/reservations/${reservation.id}`);
+  await page.getByRole('button', { name: '5 / 5' }).click();
+  await page.getByPlaceholder('Cuéntalo en pocas palabras (opcional)').fill('Trato estupendo');
+  await page.getByRole('button', { name: 'Enviar valoración' }).click();
+  await expect(page.getByText('Gracias por tu valoración')).toBeVisible();
+
+  // En el directorio, buscándola por nombre, sale con su valoración
+  await page.goto('/shops');
+  await page.getByLabel('Buscar por nombre o ciudad').fill(name);
+  await page.getByLabel('Buscar por nombre o ciudad').press('Enter');
+  const card = page.locator('a.card', { hasText: name });
+  await expect(card).toBeVisible();
+  await expect(card).toContainText('(1)');
+  await page.screenshot({ path: 'test-results/shops-directory.png', fullPage: true });
+
+  // Y la página pública muestra la opinión
+  await card.click();
+  await expect(page.getByText('Trato estupendo')).toBeVisible();
+  await page.waitForTimeout(400); // fin de la transición entre páginas, para la captura
+  await page.screenshot({ path: 'test-results/shop-public.png', fullPage: true });
+});

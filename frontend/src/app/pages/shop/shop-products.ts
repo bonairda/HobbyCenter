@@ -20,12 +20,14 @@ import {
   deleteShopProduct,
   getShop,
   getShopPlan,
+  importShopInventory,
   listShopProducts,
   updateShopProduct,
 } from '../../api/functions';
 import { ItemSuggestionView } from '../../api/models/item-suggestion-view';
 import { ProductView } from '../../api/models/product-view';
 import { ShopPlanView } from '../../api/models/shop-plan-view';
+import { InventoryImportView } from '../../api/models/inventory-import-view';
 import { ShopView } from '../../api/models/shop-view';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -82,6 +84,41 @@ export function formatPrice(cents: number, currency: string, lang: string): stri
       </header>
 
       @if (canEdit()) {
+        <div class="import">
+          @if (plan()?.features?.includes('shop.inventory.import')) {
+            <label mat-stroked-button class="upload">
+              <mat-icon>upload_file</mat-icon>{{ t('shop.import.button') }}
+              <input
+                type="file"
+                accept=".csv,text/csv,text/plain"
+                hidden
+                (change)="importCsv($event)"
+              />
+            </label>
+            <span class="muted small">{{ t('shop.import.hint') }}</span>
+          } @else {
+            <span class="muted small"
+              ><mat-icon inline>workspace_premium</mat-icon> {{ t('shop.import.proOnly') }}</span
+            >
+          }
+        </div>
+        @if (report(); as r) {
+          <div class="report" role="status">
+            <strong>{{
+              t('shop.import.result', { created: r.created, updated: r.updated })
+            }}</strong>
+            @if (r.errors.length) {
+              <ul>
+                @for (e of r.errors; track e.line) {
+                  <li>
+                    {{ t('shop.import.row', { line: e.line, value: e.value }) }} —
+                    {{ t('shop.import.reasons.' + e.reason) }}
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        }
         <form class="add" (ngSubmit)="add()">
           <mat-form-field class="grow">
             <mat-label>{{ t('shop.products.item') }}</mat-label>
@@ -234,6 +271,31 @@ export function formatPrice(cents: number, currency: string, lang: string): stri
       flex-wrap: wrap;
       gap: 12px;
     }
+    .small {
+      font: var(--mat-sys-body-small);
+    }
+    .import {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+      .upload {
+        cursor: pointer;
+      }
+    }
+    .report {
+      margin-bottom: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--mat-sys-surface-container-low);
+      ul {
+        margin: 6px 0 0;
+        padding-left: 18px;
+        max-height: 200px;
+        overflow: auto;
+      }
+    }
     .add {
       display: flex;
       flex-wrap: wrap;
@@ -314,6 +376,7 @@ export class ShopProducts {
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly suggestions = signal<ItemSuggestionView[]>([]);
+  protected readonly report = signal<InventoryImportView | null>(null);
   protected readonly picked = signal<ItemSuggestionView | null>(null);
   protected readonly canEdit = computed(() => {
     const role = this.shop()?.myRole;
@@ -352,6 +415,23 @@ export class ShopProducts {
       .then((p) => this.products.set(p))
       .catch((e) => this.error(e))
       .finally(() => this.loading.set(false));
+  }
+
+  /** Importar el inventario desde un CSV (Tienda Pro). */
+  protected importCsv(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    const s = this.shop();
+    if (!file || !s) return;
+    file
+      .text()
+      .then((csv) => this.api.invoke(importShopInventory, { id: s.id, body: { csv } }))
+      .then((r) => {
+        this.report.set(r);
+        this.reload();
+      })
+      .catch((e) => this.error(e));
   }
 
   protected search(value: string | ItemSuggestionView): void {

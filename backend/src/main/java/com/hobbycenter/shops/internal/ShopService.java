@@ -73,7 +73,7 @@ class ShopService {
 
 	record Shop(UUID id, String slug, String name, String description, UUID logoFileId, String city, String address,
 			String country, String website, String phone, String email, String openingHours, boolean verified,
-			String status, Instant createdAt) {
+			String status, Instant createdAt, Double latitude, Double longitude, Double ratingAvg, int ratingCount) {
 	}
 
 	record Membership(UUID shopId, String slug, String name, UUID logoFileId, boolean verified, ShopRole role) {
@@ -83,12 +83,14 @@ class ShopService {
 	}
 
 	record ShopData(String name, String description, UUID logoFileId, String city, String address, String country,
-			String website, String phone, String email, String openingHours) {
+			String website, String phone, String email, String openingHours, Double latitude, Double longitude) {
 	}
 
 	private static final String COLUMNS = """
 			id, slug, name, description, logo_file_id, city, address, country, website, phone, email, opening_hours,
-			verified, status, created_at""";
+			verified, status, created_at, latitude, longitude,
+			(SELECT round(avg(r.rating)::numeric, 1)::float8 FROM shop_reviews r WHERE r.shop_id = shops.id) AS rating_avg,
+			(SELECT count(*) FROM shop_reviews r WHERE r.shop_id = shops.id)::int AS rating_count""";
 
 	/** Moderación: insignia de verificada y suspensión. */
 	void setVerified(UUID shopId, boolean verified) {
@@ -159,9 +161,9 @@ class ShopService {
 		UUID id = Ids.newId();
 		jdbc.sql("""
 				INSERT INTO shops (id, slug, name, description, logo_file_id, city, address, country, website, phone, email,
-				                   opening_hours, created_by)
+				                   opening_hours, latitude, longitude, created_by)
 				VALUES (:id, :slug, :name, :description, :logo, :city, :address, :country, :website, :phone, :email,
-				        :hours, :user)
+				        :hours, :lat, :lng, :user)
 				""").params(params(data)).param("id", id).param("slug", slug).param("user", userId).update();
 		jdbc.sql("INSERT INTO shop_members (shop_id, user_id, role) VALUES (:s, :u, 'OWNER')")
 			.param("s", id)
@@ -176,7 +178,7 @@ class ShopService {
 		jdbc.sql("""
 				UPDATE shops SET name = :name, description = :description, logo_file_id = :logo, city = :city,
 				  address = :address, country = :country, website = :website, phone = :phone, email = :email,
-				  opening_hours = :hours, updated_at = now()
+				  opening_hours = :hours, latitude = :lat, longitude = :lng, updated_at = now()
 				WHERE id = :id
 				""").params(params(data)).param("id", shopId).update();
 		return find(shopId).orElseThrow();
@@ -306,6 +308,9 @@ class ShopService {
 		m.put("phone", blank(d.phone()));
 		m.put("email", blank(d.email()));
 		m.put("hours", blank(d.openingHours()));
+		// Ubicación aproximada de la tienda (~100 m), para «cerca de mí»
+		m.put("lat", d.latitude() == null ? null : Math.round(d.latitude() * 1000) / 1000.0);
+		m.put("lng", d.longitude() == null ? null : Math.round(d.longitude() * 1000) / 1000.0);
 		return m;
 	}
 

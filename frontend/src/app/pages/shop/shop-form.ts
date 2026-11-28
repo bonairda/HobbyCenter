@@ -112,6 +112,24 @@ import { ShopContext } from '../../core/shops/shop-context.service';
             [placeholder]="t('shop.form.hoursHint')"
           ></textarea>
         </mat-form-field>
+        <div class="location">
+          <mat-icon>place</mat-icon>
+          @if (model.latitude != null) {
+            <span>{{ t('shop.form.locationSet') }}</span>
+            <button
+              mat-button
+              type="button"
+              (click)="model.latitude = undefined; model.longitude = undefined"
+            >
+              {{ t('shop.form.locationRemove') }}
+            </button>
+          } @else {
+            <span class="muted">{{ t('shop.form.locationHint') }}</span>
+          }
+          <button mat-stroked-button type="button" (click)="locate()">
+            <mat-icon>my_location</mat-icon>{{ t('shop.form.locationUse') }}
+          </button>
+        </div>
         <div class="actions">
           <button mat-flat-button type="submit" [disabled]="saving() || !model.name.trim()">
             {{ slug() ? t('common.save') : t('shop.form.create') }}
@@ -161,6 +179,12 @@ import { ShopContext } from '../../core/shops/shop-context.service';
     .upload {
       cursor: pointer;
     }
+    .location {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
   `,
 })
 export class ShopForm {
@@ -195,11 +219,29 @@ export class ShopForm {
             phone: s.phone,
             email: s.email,
             openingHours: s.openingHours,
+            latitude: s.latitude,
+            longitude: s.longitude,
           };
           this.logoUrl.set(s.logoUrl ?? null);
         });
       });
     });
+  }
+
+  /** La posición del dispositivo, aproximada (~100 m), como ubicación de la tienda. */
+  protected locate(): void {
+    if (!navigator.geolocation) {
+      this.snack.open(this.i18n.translate('shopsDir.noGeo'), undefined, { duration: 4000 });
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        this.model.latitude = Math.round(pos.coords.latitude * 1000) / 1000;
+        this.model.longitude = Math.round(pos.coords.longitude * 1000) / 1000;
+      },
+      () => this.snack.open(this.i18n.translate('shopsDir.noGeo'), undefined, { duration: 4000 }),
+      { timeout: 10_000 },
+    );
   }
 
   protected upload(event: Event): void {

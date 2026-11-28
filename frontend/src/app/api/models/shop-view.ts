@@ -9,12 +9,16 @@ export interface ShopView {
   description?: string;
   email?: string;
   id: string;
+  latitude?: number;
   logoFileId?: string;
   logoUrl?: string;
+  longitude?: number;
   myRole?: string;
   name: string;
   openingHours?: string;
   phone?: string;
+  ratingAvg?: number;
+  ratingCount: number;
   slug: string;
   verified: boolean;
   website?: string;

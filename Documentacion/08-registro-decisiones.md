@@ -668,6 +668,31 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
   - Componentes reutilizables en `shared/forum-bits.ts`: `hc-vote`, `hc-avatar` y el pipe `ago`.
 **Consecuencias:** no hay avisos por votos (serían ruido).
 
+### ADR-080 · Inventario por CSV, eventos, «cerca de mí», reseñas y estadísticas de tiendas <a id="adr-080"></a>
+**Decisión:**
+- **Importar inventario** (`POST /shops/{id}/products/import`, Tienda Pro, `shop.inventory.import`):
+  - un CSV (separador `,` o `;`, con o sin cabecera en español o inglés) con código (EAN/ISBN) o id del item, precio («19,99» o «19.99»), existencias y estado opcional;
+  - los códigos se emparejan con los guardados al escanear (`item_codes`), mediante `ItemCatalog.publishedByCodes`, la API pública de Content;
+  - si el item ya está en la tienda, actualiza precio y existencias; si no, crea el producto;
+  - devuelve cuántos ha creado y actualizado y las filas que no se pudieron emparejar, con el motivo;
+  - como mucho 2000 filas.
+- **Eventos y torneos** (`shop_events`, Tienda Pro, `shop.events`):
+  - fecha, fin opcional, plazas y precio opcionales;
+  - inscripción con un clic; la última plaza se protege con un bloqueo de fila;
+  - el equipo ve quién se ha apuntado; al cancelar se avisa a los apuntados (`SHOP_EVENT_CANCELLED`);
+  - salen en la página de la tienda y en el directorio («Próximos eventos»).
+- **Tiendas cerca de mí** (`GET /shops?lat=&lng=` o `?q=`):
+  - la tienda guarda su ubicación aproximada (`shops.latitude/longitude`, redondeada a unos 100 m), fijada desde su dispositivo con «Usar mi ubicación actual»;
+  - quien busca manda su posición redondeada (~1 km), que no se guarda;
+  - devuelve las tiendas a menos de 50 km por distancia, con las destacadas (Tienda Pro) primero;
+  - sin posición, busca por nombre o ciudad.
+  - Nueva entrada «Tiendas» en el menú principal (`/shops`).
+- **Reseñas** (`shop_reviews`): una por compra completada (reserva vendida), con 1–5 estrellas y un texto opcional. La media y el número de reseñas salen en la tienda y en el directorio.
+- **Estadísticas** (`GET /shops/{id}/stats`, Tienda Pro, `shop.stats`) de los últimos 30 días:
+  - visitas a la página pública (`shop_daily_views`; no cuentan las de su equipo);
+  - reservas por estado, ventas e ingresos, lo más vendido y apuntados a próximos eventos.
+- **Iconos**: la fuente Material Symbols se carga con el eje `FILL`, para que los iconos rellenos (estrellas de valoración) se vean rellenos.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

@@ -41,20 +41,25 @@ class ShopsController {
 
 	private final UserDirectory users;
 
-	ShopsController(ShopService shops, UserDirectory users) {
+	private final ShopInsights stats;
+
+	ShopsController(ShopService shops, UserDirectory users, ShopInsights stats) {
 		this.shops = shops;
 		this.users = users;
+		this.stats = stats;
 	}
 
 	record ShopRequest(@NotBlank @Size(max = 80) String name,
 			@Size(min = 3, max = 50) @Pattern(regexp = "^[a-z0-9-]*$") String slug, @Size(max = 2000) String description,
 			UUID logoFileId, @Size(max = 80) String city, @Size(max = 200) String address,
 			@Size(max = 2) String country, @Size(max = 300) String website, @Size(max = 30) String phone,
-			@Email @Size(max = 200) String email, @Size(max = 500) String openingHours) {
+			@Email @Size(max = 200) String email, @Size(max = 500) String openingHours,
+			@jakarta.validation.constraints.DecimalMin("-90") @jakarta.validation.constraints.DecimalMax("90") Double latitude,
+			@jakarta.validation.constraints.DecimalMin("-180") @jakarta.validation.constraints.DecimalMax("180") Double longitude) {
 
 		ShopService.ShopData data() {
 			return new ShopService.ShopData(name, description, logoFileId, city, address, country, website, phone,
-					email, openingHours);
+					email, openingHours, latitude, longitude);
 		}
 
 	}
@@ -64,12 +69,14 @@ class ShopsController {
 			@Schema(requiredMode = REQUIRED) String name, String description, UUID logoFileId, String logoUrl,
 			String city, String address, String country, String website, String phone, String email,
 			String openingHours, @Schema(requiredMode = REQUIRED) boolean verified,
-			@Schema(requiredMode = REQUIRED) Instant createdAt, String myRole) {
+			@Schema(requiredMode = REQUIRED) Instant createdAt, String myRole, Double latitude, Double longitude,
+			Double ratingAvg, @Schema(requiredMode = REQUIRED) int ratingCount) {
 
 		static ShopView of(ShopService.Shop s, ShopRole role) {
 			return new ShopView(s.id(), s.slug(), s.name(), s.description(), s.logoFileId(),
 					FileCatalog.thumbUrl(s.logoFileId()), s.city(), s.address(), s.country(), s.website(), s.phone(),
-					s.email(), s.openingHours(), s.verified(), s.createdAt(), role == null ? null : role.name());
+					s.email(), s.openingHours(), s.verified(), s.createdAt(), role == null ? null : role.name(),
+					s.latitude(), s.longitude(), s.ratingAvg(), s.ratingCount());
 		}
 
 	}
@@ -110,6 +117,9 @@ class ShopsController {
 		ShopRole role = shops.role(shop.id(), CurrentUser.idIfPresent().orElse(null)).orElse(null);
 		if (!"ACTIVE".equals(shop.status()) && role == null) {
 			throw new ApiException(HttpStatus.NOT_FOUND, "not-found", "Shop not found");
+		}
+		if (role == null) {
+			stats.countView(shop.id());
 		}
 		return ShopView.of(shop, role);
 	}

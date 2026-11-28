@@ -28,7 +28,7 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 | 16 | Móvil nativo | 🟦 | publicación pendiente |
 | 17 | OCR | ✅ | |
 | 18 | IA | ✅ | |
-| 19 | Tiendas | 🔄 en curso | rama `fase-19-tiendas`, decisiones en ADR-075 |
+| 19 | Tiendas | ✅ | rama `fase-19-tiendas`, ADR-075 a ADR-080 |
 | 20 | Release pública | ⬜ | **v1.0** |
 
 ---

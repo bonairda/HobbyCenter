@@ -7,7 +7,9 @@ export interface ShopRequest {
   country?: string;
   description?: string;
   email?: string;
+  latitude?: number;
   logoFileId?: string;
+  longitude?: number;
   name: string;
   openingHours?: string;
   phone?: string;

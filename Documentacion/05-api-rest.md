@@ -396,6 +396,16 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | PUT | `/posts/{id}/vote` `{value: 1\|-1\|0}` | 🔒 miembro | Votar un mensaje (0 quita el voto) → `{score, myVote}`; 422 `own-post` (ADR-079) |
 | PUT | `/topics/{id}/solution` `{postId\|null}` | 🔒 autor del tema o moderación | Marcar o quitar la respuesta que lo resuelve; 422 `invalid-solution` |
 | GET | `/forums/{id}/topics?sort=ACTIVE\|TOP\|NEW\|UNANSWERED` | — | Los temas llevan además `score`, `solved` y `excerpt`; los mensajes del tema, `score`, `myVote`, `canVote` y `solution`; el tema, `score`, `solution` y `canMarkSolution` |
+| POST | `/shops/{id}/products/import` `{csv}` | 🔒 propietario o encargado · Tienda Pro | Importar inventario → `{created, updated, errors: [{line, value, reason}]}`; 403 `shop-pro-required`, 400 `csv-empty`/`csv-columns`/`csv-too-long` (ADR-080) |
+| GET | `/shops?lat=&lng=` · `/shops?q=` | — | Directorio: cerca de una posición (redondeada, no se guarda; 50 km) o por nombre/ciudad → `[{slug, name, logoUrl, city, verified, featured, distanceKm, ratingAvg, ratingCount, products}]` |
+| GET | `/shops/{slug}/events?all=` · `/shop-events?limit=` · `/shop-events/{id}` | — | Eventos de una tienda (con `all`, también pasados y cancelados, solo para el equipo) · próximos de todas · uno |
+| POST · PUT | `/shops/{id}/events` · `/shop-events/{id}` `{title, description?, startsAt, endsAt?, capacity?, priceCents?}` | 🔒 propietario o encargado · Tienda Pro | Crear o editar; 409 `capacity-below-signups` |
+| POST | `/shop-events/{id}/cancel` | 🔒 propietario o encargado | Cancelar (avisa a los apuntados) |
+| PUT · DELETE | `/shop-events/{id}/signup` | 🔒 | Apuntarse o desapuntarse; 409 `event-full`/`event-closed` |
+| GET | `/shop-events/{id}/signups` | 🔒 equipo | Quién se ha apuntado |
+| POST | `/reservations/{id}/review` `{rating, body?}` | 🔒 comprador | Valorar la tienda tras una compra completada; 409 `review-not-allowed`/`already-reviewed`. Las reservas llevan `canReview` |
+| GET | `/shops/{slug}/reviews` | — | Reseñas de la tienda; `ShopView` lleva `ratingAvg`, `ratingCount`, `latitude` y `longitude` |
+| GET | `/shops/{id}/stats` | 🔒 equipo · Tienda Pro | Estadísticas de 30 días: visitas por día, reservas por estado, ventas, ingresos, lo más vendido y apuntados |
 | GET | `/shop-offers?hobby=&q=&page=&size=` | — | Productos de tiendas para el mercado (verificadas primero) |
 | GET | `/admin/shops?verified=&q=` | 🛡️ `shop.moderate` | Tiendas con equipo y productos, sin verificar primero |
 | PUT | `/admin/shops/{id}/verification` `{verified}` · `/admin/shops/{id}/status` `{status: ACTIVE\|SUSPENDED}` | 🛡️ `shop.moderate` | Insignia y suspensión |

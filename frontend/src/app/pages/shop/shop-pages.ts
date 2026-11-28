@@ -20,13 +20,14 @@ import { ShopContext } from '../../core/shops/shop-context.service';
 import { Dialogs } from '../../shared/dialogs';
 import { EmptyState } from '../../shared/states';
 import { ShopCatalog } from './shop-extras';
+import { ShopCommunity, Stars } from './shop-more';
 import { getShopPlan } from '../../api/functions';
 import { ShopPlanView } from '../../api/models/shop-plan-view';
 
 /** Cabecera común: logo, nombre, insignia y ciudad. */
 @Component({
   selector: 'hc-shop-header',
-  imports: [MatIconModule, TranslocoDirective],
+  imports: [MatIconModule, TranslocoDirective, Stars],
   template: `
     @let s = shop();
     <header class="head" *transloco="let t">
@@ -44,6 +45,11 @@ import { ShopPlanView } from '../../api/models/shop-plan-view';
             <mat-icon class="verified" [attr.aria-label]="t('shop.verified')">verified</mat-icon>
           }
         </h1>
+        @if (s.ratingCount) {
+          <p class="rating">
+            <hc-stars [value]="s.ratingAvg" /> {{ s.ratingAvg }} <span>({{ s.ratingCount }})</span>
+          </p>
+        }
         @if (s.city || s.address) {
           <p class="muted"><mat-icon inline>place</mat-icon> {{ place() }}</p>
         }
@@ -88,6 +94,15 @@ import { ShopPlanView } from '../../api/models/shop-plan-view';
       color: var(--mat-sys-primary);
       font-variation-settings: 'FILL' 1;
     }
+    .rating {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin: 4px 0 0;
+      span {
+        color: var(--mat-sys-on-surface-variant);
+      }
+    }
     .muted {
       margin: 4px 0 0;
       color: var(--mat-sys-on-surface-variant);
@@ -130,6 +145,7 @@ function loadShop(slug: () => string, api: Api, language: LanguageService) {
     ShopHeader,
     EmptyState,
     ShopCatalog,
+    ShopCommunity,
   ],
   template: `
     <ng-container *transloco="let t">
@@ -172,6 +188,7 @@ function loadShop(slug: () => string, api: Api, language: LanguageService) {
           }
         </dl>
         <hc-shop-catalog [slug]="s.slug" />
+        <hc-shop-community [slug]="s.slug" />
       } @else if (notFound()) {
         <hc-empty-state icon="storefront" [title]="t('shop.notFound')" />
       }

@@ -20,6 +20,7 @@ import {
   listReservationMessages,
   listShopReservations,
   postReservationMessage,
+  reviewReservation,
 } from '../../api/functions';
 import { ReservationMessageView } from '../../api/models/reservation-message-view';
 import { ReservationView } from '../../api/models/reservation-view';
@@ -28,6 +29,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { Dialogs } from '../../shared/dialogs';
 import { EmptyState, SkeletonGrid } from '../../shared/states';
 import { formatPrice } from './shop-products';
+import { Stars } from './shop-more';
 import { continuesGroup, endsGroup } from '../../shared/chat-groups';
 
 /** Fila de una reserva (mis reservas y las de la tienda). */
@@ -239,6 +241,7 @@ export class ShopReservations {
 @Component({
   selector: 'hc-reservation-detail',
   imports: [
+    Stars,
     DatePipe,
     FormsModule,
     RouterLink,
@@ -342,6 +345,24 @@ export class ShopReservations {
           }
         </div>
 
+        @if (r.canReview) {
+          <form class="review" (ngSubmit)="sendReview()">
+            <strong>{{ t('shopReviews.ask', { shop: r.shop.name }) }}</strong>
+            <hc-stars [value]="rating" [pickable]="true" (picked)="rating = $event" />
+            <textarea
+              name="review"
+              [(ngModel)]="reviewText"
+              rows="2"
+              maxlength="1000"
+              [placeholder]="t('shopReviews.placeholder')"
+            ></textarea>
+            <div>
+              <button mat-flat-button type="submit" [disabled]="!rating">
+                {{ t('shopReviews.send') }}
+              </button>
+            </div>
+          </form>
+        }
         <section class="chat" aria-labelledby="chat-title">
           <h2 id="chat-title">{{ t('reservations.messages') }}</h2>
           @if (r.message) {
@@ -469,6 +490,23 @@ export class ShopReservations {
     .amount {
       width: 140px;
     }
+    .review {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 720px;
+      margin: 12px 0;
+      padding: 14px 16px;
+      border-radius: var(--hc-radius, 16px);
+      background: var(--mat-sys-surface-container-low);
+      textarea {
+        all: unset;
+        box-sizing: border-box;
+        width: 100%;
+        white-space: pre-wrap;
+        font: var(--mat-sys-body-large);
+      }
+    }
     .chat {
       max-width: 720px;
       margin-top: 16px;
@@ -542,6 +580,8 @@ export class ReservationDetail {
   protected readonly busy = signal(false);
   protected body = '';
   protected amount: number | null = null;
+  protected rating = 0;
+  protected reviewText = '';
   protected readonly total = computed(() => {
     const r = this.r();
     return r ? (r.priceCents * r.quantity) / 100 : null;
@@ -597,6 +637,19 @@ export class ReservationDetail {
       .then((r) => this.r.set(r))
       .catch((e) => this.error(e))
       .finally(() => this.busy.set(false));
+  }
+
+  protected sendReview(): void {
+    this.api
+      .invoke(reviewReservation, {
+        id: this.id(),
+        body: { rating: this.rating, body: this.reviewText.trim() || undefined },
+      })
+      .then(() => {
+        this.snack.open(this.i18n.translate('shopReviews.thanks'), undefined, { duration: 3000 });
+        this.r.update((r) => (r ? { ...r, canReview: false } : r));
+      })
+      .catch((e) => this.error(e));
   }
 
   protected send(): void {

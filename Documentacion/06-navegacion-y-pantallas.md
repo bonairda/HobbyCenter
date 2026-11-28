@@ -56,6 +56,9 @@
 | `/shop/:slug/products` | Productos: buscar un item del catálogo, precio, existencias y estado; editar en la lista, ocultar o quitar; uso del plan (ADR-077) | 0.19.0 |
 | `/reservations` · `/reservations/:id` | Mis reservas y cada reserva: estado, plazo, datos de recogida, acciones y conversación (ADR-078) | 0.19.0 |
 | `/shop/:slug/reservations` | Reservas de la tienda: abiertas o todas; en cada una, confirmar y apartar, marcar como vendida con su importe o cancelar | 0.19.0 |
+| `/shops` | Tiendas: buscar por nombre o ciudad, «Cerca de mí» (posición del navegador, no se guarda) y próximos eventos con «Apuntarme» (ADR-080) | 0.19.0 |
+| `/shop/:slug/events` | Eventos de la tienda: crear (Tienda Pro), ver apuntados y cancelar | 0.19.0 |
+| `/shop/:slug/stats` | Estadísticas de 30 días (Tienda Pro): visitas, reservas, ventas, ingresos, lo más vendido y apuntados | 0.19.0 |
 | `/shops/pro` | Tienda Pro: comparativa con Gratis y suscripción mensual o anual | 0.19.0 |
 | `/admin/shops` | Tiendas: por verificar, verificadas o todas; dar o quitar la insignia y suspender o reactivar | 0.19.0 |
 | `/shop/:slug/team` | Equipo: añadir por usuario, cambiar papel, quitar o salir | 0.19.0 |
@@ -139,6 +142,11 @@ Los wireframes se añadirán en `Documentacion/pantallas/` al iniciar la fase de
 - **Mercado**: chips de hobby y de categoría con su número de anuncios (solo los que tienen) y desplegables de estado, modalidad y entrega solo con opciones que tienen anuncios. «Vender el tuyo» solo en los tipos que se pueden vender; en administración, «Se puede vender» en cada tipo de contenido.
 - **Chats entre usuarios** (transacción del mercado y reservas): los mensajes seguidos de la misma persona con menos de 5 minutos entre ellos se muestran juntos, y quién y la hora solo aparecen en el último del bloque; al pasar el ratón por un mensaje se ve su hora exacta (`shared/chat-groups.ts`).
 - **Foros** ([ADR-079](08-registro-decisiones.md#adr-079)): la lista de temas muestra tarjetas con la puntuación, un extracto, el autor con avatar, la hora relativa, las respuestas y las insignias (fijado, cerrado, resuelto), y se ordena por activos, más votados, nuevos o sin respuesta. En el hilo, cada mensaje se vota (píldora ↑ puntuación ↓); el autor marca la solución, que se resalta y aparece bajo la pregunta. El cuadro de respuesta queda fijo al pie.
+- **Tiendas (cierre de la Fase 19)** ([ADR-080](08-registro-decisiones.md#adr-080)):
+  - la página pública de la tienda muestra la valoración, los próximos eventos y las opiniones;
+  - el formulario de la tienda permite fijar su ubicación con «Usar mi ubicación actual»;
+  - los productos se pueden importar por CSV (Tienda Pro), con el informe de las filas que no casan;
+  - en una reserva vendida, el comprador valora la tienda con estrellas.
 - **Reservar** ([ADR-078](08-registro-decisiones.md#adr-078)): en «En tiendas» de la ficha, «Reservar» con cantidad y mensaje. El mercado muestra también un bloque «En tiendas» con los productos de tiendas que cumplen los filtros.
 - **En tiendas** ([ADR-077](08-registro-decisiones.md#adr-077)): la ficha de cada item lista las tiendas que lo venden, con precio, estado y existencias. La página pública de la tienda muestra sus productos y el panel de la tienda, su plan.
 - **Actuar como tienda** ([ADR-076](08-registro-decisiones.md#adr-076)): en el menú del avatar, «Actuar como» cambia entre tu cuenta y tus tiendas. En modo tienda, el avatar es su logo y el menú lateral empieza por el bloque de la tienda (scope `SHOP`) con «Volver a mi cuenta».

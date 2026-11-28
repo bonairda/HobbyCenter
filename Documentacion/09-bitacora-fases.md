@@ -13,7 +13,7 @@ Plantilla:
 
 ---
 
-## Fase 19 · Tiendas — en curso (desde 2026-11-26)
+## Fase 19 · Tiendas — 2026-11-28
 
 **Hecho hasta ahora:** rama `fase-19-tiendas` creada desde `main` tras fusionar el PR #21 (0.18.1). Decisiones de alcance tomadas con el propietario del producto: [ADR-075](08-registro-decisiones.md#adr-075).
 **Cambios decididos:**
@@ -46,11 +46,24 @@ Plantilla:
 - tests: `ForumVotesTests` y E2E «foro: votar un mensaje y marcar la solución».
 - chats del mercado y de reservas: los mensajes seguidos de la misma persona se agrupan y solo el último muestra quién y la hora.
 - el límite de inicios de sesión y altas por IP es configurable (`AUTH_RATE_LIMIT_PER_MINUTE`): 10/min en producción y 120/min en el perfil local, porque los E2E y el CI hacen muchas altas seguidas.
-**Pendiente de la fase:**
-- importar CSV;
-- eventos;
-- tiendas cerca de mí;
-- reseñas.
+**Hecho (4.ª parte, [ADR-080](08-registro-decisiones.md#adr-080)):**
+- importar inventario por CSV;
+- eventos y torneos con inscripción;
+- tiendas cerca de mí y directorio `/shops`;
+- reseñas tras comprar;
+- estadísticas de Tienda Pro;
+- V50 y V51 (se publican las novedades de 0.19.0);
+- tests: `ShopExtrasTests` y E2E «valorar tras comprar y encontrarla en el directorio».
+
+**Desviaciones:**
+- las estadísticas no estaban en la lista inicial, pero se prometían en Tienda Pro (ADR-077) y se hicieron;
+- los foros (ADR-079) y los chats agrupados se pidieron durante la fase y van en la misma rama, porque sus migraciones van numeradas detrás de las de la fase.
+- La fuente de iconos no tenía el eje `FILL`: los iconos «rellenos» (estrellas de las tarjetas del catálogo y de las reseñas) se veían huecos; corregido.
+
+**Deuda / pendiente de la persona responsable:**
+- crear en Stripe los precios de Tienda Pro (`STRIPE_SHOP_PRICE_MONTHLY` y `STRIPE_SHOP_PRICE_YEARLY`);
+- confirmar el precio (14,99 €/mes · 149,90 €/año, editable en administración).
+- Sin deuda técnica.
 
 ## Mejoras de experiencia (tras la Fase 18) — 2026-11-25
 

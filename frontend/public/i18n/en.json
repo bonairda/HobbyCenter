@@ -225,7 +225,16 @@
     "reservation-limit": "You have too many open reservations in this shop.",
     "reservation-closed": "This reservation can no longer change.",
     "own-post": "You can't vote on your own posts.",
-    "invalid-solution": "Pick a reply from this topic."
+    "invalid-solution": "Pick a reply from this topic.",
+    "shop-pro-required": "This is part of Shop Pro.",
+    "csv-empty": "The file is empty.",
+    "csv-columns": "Missing columns: code (or item) and price.",
+    "csv-too-long": "At most 2000 rows per file.",
+    "event-full": "No places left.",
+    "event-closed": "Sign-ups are closed.",
+    "capacity-below-signups": "More people have already signed up than that.",
+    "review-not-allowed": "You can only rate completed purchases.",
+    "already-reviewed": "You already rated this purchase."
   },
   "auth": {
     "fields": {
@@ -396,7 +405,8 @@
         "ACCOUNT_SUSPENDED": "Account suspension",
         "REVIEW_REPLY": "Replies to my reviews",
         "SHOP_RESERVATION": "Shop reservations",
-        "SHOP_MESSAGE": "Reservation messages"
+        "SHOP_MESSAGE": "Reservation messages",
+        "SHOP_EVENT_CANCELLED": "Cancelled shop events"
       },
       "tableCaption": "Alerts by type and channel",
       "channel": {
@@ -1627,7 +1637,8 @@
       "ACCOUNT_SUSPENDED": "Your account has been suspended: {{reason}}",
       "REVIEW_REPLY": "{{actor}} replied to your review of \"{{title}}\"",
       "SHOP_RESERVATION": "Reservation of “{{title}}” at {{shop}}",
-      "SHOP_MESSAGE": "Message about “{{title}}” at {{shop}}"
+      "SHOP_MESSAGE": "Message about “{{title}}” at {{shop}}",
+      "SHOP_EVENT_CANCELLED": "{{shop}} cancelled “{{title}}”"
     }
   },
   "unsubscribe": {
@@ -2188,7 +2199,11 @@
       "hours": "Opening hours",
       "hoursHint": "E.g. Mon-Fri 10:00-14:00 and 17:00-20:30",
       "create": "Create shop",
-      "created": "Shop created"
+      "created": "Shop created",
+      "locationSet": "Location saved (approximate)",
+      "locationRemove": "Remove",
+      "locationHint": "Add the location to appear in “Shops near me”.",
+      "locationUse": "Use my current location"
     },
     "team": {
       "title": "Team",
@@ -2256,6 +2271,20 @@
     },
     "market": {
       "title": "In shops"
+    },
+    "import": {
+      "button": "Import CSV",
+      "hint": "Columns: code (EAN/ISBN) or item id, price, stock and optional condition.",
+      "proOnly": "With Shop Pro you can import your whole inventory from a CSV.",
+      "result": "{{created}} new products and {{updated}} updated",
+      "row": "Row {{line}} ({{value}})",
+      "reasons": {
+        "not-found": "not in the catalog",
+        "not-sellable": "that type can't be sold",
+        "invalid-price": "invalid price",
+        "invalid-stock": "invalid stock",
+        "missing-code": "missing code"
+      }
     }
   },
   "reservations": {
@@ -2307,5 +2336,61 @@
     "noMessages": "No messages yet",
     "write": "Write a message",
     "notFound": "We couldn't find this reservation."
+  },
+  "shopsDir": {
+    "title": "Shops",
+    "lead": "Shops for your hobbies, their products and upcoming events.",
+    "search": "Search by name or city",
+    "nearMe": "Near me",
+    "nearNote": "Shops within 50 km. Your location is only used for this search and isn't stored.",
+    "km": "{{km}} km away",
+    "products": "{{count}} products",
+    "none": "No shops match that search.",
+    "noneNear": "No shops near you yet.",
+    "noGeo": "We couldn't get your location."
+  },
+  "shopEvents": {
+    "title": "Events",
+    "upcoming": "Upcoming events",
+    "free": "Free",
+    "spotsLeft": "{{count}} of {{total}} places left",
+    "signups": "{{count}} going",
+    "cancelled": "Cancelled",
+    "going": "Going",
+    "signUp": "Sign up",
+    "joined": "You're signed up",
+    "left": "You're no longer signed up",
+    "proOnly": "With Shop Pro you can run events and tournaments with sign-ups.",
+    "name": "Event name",
+    "when": "Date and time",
+    "capacity": "Places",
+    "price": "Price",
+    "description": "Description",
+    "create": "Create event",
+    "cancel": "Cancel event",
+    "cancelConfirm": "Cancel “{{title}}”? We'll let everyone who signed up know.",
+    "noSignups": "Nobody has signed up yet.",
+    "none": "No events"
+  },
+  "shopReviews": {
+    "title": "Reviews",
+    "ask": "How was {{shop}}?",
+    "placeholder": "Tell us briefly (optional)",
+    "send": "Send rating",
+    "thanks": "Thanks for your rating"
+  },
+  "shopStats": {
+    "title": "Statistics",
+    "lead": "Last 30 days.",
+    "proOnly": "Visit, reservation and sales statistics are part of Shop Pro.",
+    "views": "Visits",
+    "reservations": "Reservations",
+    "sales": "Sales",
+    "revenue": "Revenue",
+    "signups": "Event sign-ups",
+    "viewsPerDay": "Visits per day",
+    "noViews": "No visits yet.",
+    "byStatus": "Reservations by status",
+    "top": "Best sellers"
   }
 }

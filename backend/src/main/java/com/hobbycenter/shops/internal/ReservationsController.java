@@ -49,8 +49,11 @@ class ReservationsController {
 
 	private final RateLimiter limiter;
 
+	private final ShopInsights insights;
+
 	ReservationsController(ReservationService reservations, ShopService shops, ProductService products,
-			UserDirectory users, RateLimiter limiter) {
+			UserDirectory users, RateLimiter limiter, ShopInsights insights) {
+		this.insights = insights;
 		this.reservations = reservations;
 		this.shops = shops;
 		this.products = products;
@@ -86,7 +89,8 @@ class ReservationsController {
 			Instant expiresAt, @Schema(requiredMode = REQUIRED) ReservationShopView shop,
 			@Schema(requiredMode = REQUIRED) ProductsController.ShopItemView item, ReservationPersonView customer,
 			@Schema(requiredMode = REQUIRED) boolean asShop, @Schema(requiredMode = REQUIRED) boolean canConfirm,
-			@Schema(requiredMode = REQUIRED) boolean canComplete, @Schema(requiredMode = REQUIRED) boolean canCancel) {
+			@Schema(requiredMode = REQUIRED) boolean canComplete, @Schema(requiredMode = REQUIRED) boolean canCancel,
+			@Schema(requiredMode = REQUIRED) boolean canReview) {
 	}
 
 	record ReservationMessageView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String body,
@@ -191,7 +195,8 @@ class ReservationsController {
 			return new ReservationView(r.id(), r.status(), r.quantity(), r.priceCents(), r.currency(),
 					r.soldAmountCents(), r.message(), r.createdAt(), r.confirmedAt(), r.completedAt(), r.expiresAt(), shop,
 					item, asShop ? person(customers.get(r.userId())) : null, asShop,
-					asShop && "PENDING".equals(r.status()), asShop && "CONFIRMED".equals(r.status()), r.open());
+					asShop && "PENDING".equals(r.status()), asShop && "CONFIRMED".equals(r.status()), r.open(),
+					!asShop && "COMPLETED".equals(r.status()) && !insights.reviewed(r.id()));
 		}).toList();
 	}
 

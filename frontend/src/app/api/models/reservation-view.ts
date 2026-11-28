@@ -9,6 +9,7 @@ export interface ReservationView {
   canCancel: boolean;
   canComplete: boolean;
   canConfirm: boolean;
+  canReview: boolean;
   completedAt?: string;
   confirmedAt?: string;
   createdAt: string;
