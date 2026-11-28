@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { login, mailLink, newAccount, PASSWORD, registerVerified } from './support';
 
+// Item publicado para las pruebas de tiendas (lo crea e2e/global-setup.ts)
+const ITEM_ID = process.env['E2E_ITEM_ID']!;
+const ITEM_TITLE = process.env['E2E_ITEM_TITLE']!;
+
 test('registro, verificación por email e inicio de sesión @mobile', async ({ page, request }) => {
   const account = newAccount('reg');
   await page.goto('/register');
@@ -133,13 +137,13 @@ test('tienda: un producto aparece en la ficha del item', async ({ page, request 
   await expect(page.getByText('0 de 20 productos')).toBeVisible();
 
   await page.locator('.shell__shop').getByRole('link', { name: 'Productos' }).click();
-  await page.getByLabel('Buscar en el catálogo').fill('Portal');
-  await page.getByRole('option', { name: /Portal 2/ }).click();
+  await page.getByLabel('Buscar en el catálogo').fill(ITEM_TITLE);
+  await page.getByRole('option', { name: new RegExp(ITEM_TITLE) }).click();
   await page.getByLabel('Precio').fill('19.99');
   await page.getByRole('button', { name: 'Añadir' }).click();
   await expect(page.getByText('1 de 20 productos')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Portal 2' }).click();
+  await page.getByRole('link', { name: ITEM_TITLE }).click();
   const offers = page.locator('hc-shop-offers');
   await expect(offers.getByRole('heading', { name: 'En tiendas' })).toBeVisible();
   // Su fila (otras ejecuciones pueden haber dejado más tiendas vendiendo el mismo item)
@@ -154,7 +158,7 @@ test('tienda: reservar desde la ficha y la tienda confirma', async ({ browser, r
   const owner = await registerVerified(request);
   const buyer = await registerVerified(request);
 
-  // La tienda publica Portal 2
+  // La tienda publica el item de pruebas
   const shopPage = await browser.newPage();
   await login(shopPage, owner);
   await shopPage.goto('/shop/new');
@@ -164,13 +168,13 @@ test('tienda: reservar desde la ficha y la tienda confirma', async ({ browser, r
   await expect(shopPage).toHaveURL(/\/shop\/reservas-e2e-/);
   const slug = new URL(shopPage.url()).pathname.split('/')[2];
   await shopPage.goto(`/shop/${slug}/products`);
-  await shopPage.getByLabel('Buscar en el catálogo').fill('Portal');
-  await shopPage.getByRole('option', { name: /Portal 2/ }).click();
+  await shopPage.getByLabel('Buscar en el catálogo').fill(ITEM_TITLE);
+  await shopPage.getByRole('option', { name: new RegExp(ITEM_TITLE) }).click();
   // Precio mínimo: sale la primera aunque otras ejecuciones dejaran más tiendas con este item
   await shopPage.getByLabel('Precio').fill('0.01');
   await shopPage.getByRole('button', { name: 'Añadir' }).click();
   await expect(shopPage.getByText('1 de 20 productos')).toBeVisible();
-  await shopPage.getByRole('link', { name: 'Portal 2' }).click();
+  await shopPage.getByRole('link', { name: ITEM_TITLE }).click();
   await expect(shopPage).toHaveURL(/\/items\//);
   const itemUrl = shopPage.url();
 
@@ -196,7 +200,10 @@ test('tienda: reservar desde la ficha y la tienda confirma', async ({ browser, r
 
   // La tienda la confirma y el comprador la ve apartada
   await shopPage.goto(`/shop/${slug}/reservations`);
-  await shopPage.getByRole('link', { name: /Portal 2/ }).first().click();
+  await shopPage
+    .getByRole('link', { name: new RegExp(ITEM_TITLE) })
+    .first()
+    .click();
   await shopPage.getByRole('button', { name: 'Confirmar y apartar' }).click();
   await expect(shopPage.getByText('Apartada')).toBeVisible();
   await buyerPage.reload();
@@ -208,8 +215,13 @@ test('foro: votar un mensaje y marcar la solución', async ({ browser, request }
   const ana = await registerVerified(request);
   const bob = await registerVerified(request);
   const token = async (email: string) =>
-    (await (await request.post('/api/v1/auth/login', { data: { identifier: email, password: PASSWORD } })).json())
-      .accessToken as string;
+    (
+      await (
+        await request.post('/api/v1/auth/login', {
+          data: { identifier: email, password: PASSWORD },
+        })
+      ).json()
+    ).accessToken as string;
   const anaAuth = { Authorization: 'Bearer ' + (await token(ana.email)) };
   const bobAuth = { Authorization: 'Bearer ' + (await token(bob.email)) };
 
@@ -245,7 +257,11 @@ test('foro: votar un mensaje y marcar la solución', async ({ browser, request }
   const anaPage = await browser.newPage();
   await login(anaPage, ana);
   await anaPage.goto(`/c/${community.slug}/t/${topic.id}`);
-  await anaPage.locator('li.post').nth(1).getByRole('button', { name: 'Marcar como solución' }).click();
+  await anaPage
+    .locator('li.post')
+    .nth(1)
+    .getByRole('button', { name: 'Marcar como solución' })
+    .click();
   await expect(anaPage.getByText('Solución de @' + bob.username)).toBeVisible();
   await anaPage.screenshot({ path: 'test-results/forum-solution.png', fullPage: true });
 
@@ -255,17 +271,25 @@ test('foro: votar un mensaje y marcar la solución', async ({ browser, request }
   await anaPage.screenshot({ path: 'test-results/forum-list.png', fullPage: true });
 });
 
-test('tienda: valorar tras comprar y encontrarla en el directorio', async ({ browser, request }) => {
+test('tienda: valorar tras comprar y encontrarla en el directorio', async ({
+  browser,
+  request,
+}) => {
   test.setTimeout(90_000);
   const owner = await registerVerified(request);
   const buyer = await registerVerified(request);
   const token = async (email: string) =>
-    (await (await request.post('/api/v1/auth/login', { data: { identifier: email, password: PASSWORD } })).json())
-      .accessToken as string;
+    (
+      await (
+        await request.post('/api/v1/auth/login', {
+          data: { identifier: email, password: PASSWORD },
+        })
+      ).json()
+    ).accessToken as string;
   const ownerAuth = { Authorization: 'Bearer ' + (await token(owner.email)) };
   const buyerAuth = { Authorization: 'Bearer ' + (await token(buyer.email)) };
 
-  // Tienda con ubicación y un producto (Portal 2) vendido al comprador
+  // Tienda con ubicación y un producto (el item de pruebas) vendido al comprador
   const name = 'Directorio ' + owner.username;
   const shop = await (
     await request.post('/api/v1/shops', {
@@ -273,11 +297,10 @@ test('tienda: valorar tras comprar y encontrarla en el directorio', async ({ bro
       data: { name, city: 'Málaga', latitude: 36.721, longitude: -4.421 },
     })
   ).json();
-  const portal = (await (await request.get('/api/v1/items/autocomplete?q=Portal%202&limit=1')).json())[0];
   const product = await (
     await request.post(`/api/v1/shops/${shop.id}/products`, {
       headers: ownerAuth,
-      data: { itemId: portal.id, priceCents: 1500, stock: 1 },
+      data: { itemId: ITEM_ID, priceCents: 1500, stock: 1 },
     })
   ).json();
   const reservation = await (

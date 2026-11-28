@@ -58,6 +58,7 @@ Plantilla:
 **Desviaciones:**
 - las estadísticas no estaban en la lista inicial, pero se prometían en Tienda Pro (ADR-077) y se hicieron;
 - los foros (ADR-079) y los chats agrupados se pidieron durante la fase y van en la misma rama, porque sus migraciones van numeradas detrás de las de la fase.
+- Los E2E de tiendas dependían de un item importado en local («Portal 2») y fallaban en el CI, con la base vacía. Ahora `e2e/global-setup.ts` publica un item propio con una cuenta de administración de pruebas (`e2e-admin@hobbycenter.test`, en `BOOTSTRAP_ADMIN_EMAILS` del CI y del backend local).
 - La fuente de iconos no tenía el eje `FILL`: los iconos «rellenos» (estrellas de las tarjetas del catálogo y de las reseñas) se veían huecos; corregido.
 
 **Deuda / pendiente de la persona responsable:**
