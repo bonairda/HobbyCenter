@@ -1,0 +1,419 @@
+import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { NgTemplateOutlet, PercentPipe } from '@angular/common';
+import { Router, RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatSelectModule } from '@angular/material/select';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatTabsModule } from '@angular/material/tabs';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { Api } from '../../../api/api';
+import { dismissDuplicateItems } from '../../../api/fn/catalog-quality-controller/dismiss-duplicate-items';
+import { listDuplicateItems } from '../../../api/fn/catalog-quality-controller/list-duplicate-items';
+import { listIncompleteItems } from '../../../api/fn/catalog-quality-controller/list-incomplete-items';
+import { mergeItem } from '../../../api/fn/admin-items-controller/merge-item';
+import { listActiveHobbies } from '../../../api/fn/public-config-controller/list-active-hobbies';
+import { DuplicatePairView } from '../../../api/models/duplicate-pair-view';
+import { HobbyView } from '../../../api/models/hobby-view';
+import { IncompleteItemView } from '../../../api/models/incomplete-item-view';
+import { ItemCardView } from '../../../api/models/item-card-view';
+import { problemKey } from '../../../core/errors/problem';
+import { Dialogs } from '../../../shared/dialogs';
+import { EmptyState, SkeletonGrid } from '../../../shared/states';
+
+type Missing = 'COVER' | 'DESCRIPTION' | 'ATTRIBUTES';
+type Tab = 'incomplete' | 'duplicates';
+
+/**
+ * Calidad del catálogo (/admin/catalog-quality?tab=&hobby=, ADR-082): items publicados a los
+ * que les falta portada, descripción o atributos obligatorios, y posibles duplicados del mismo
+ * tipo para fusionarlos o marcarlos como distintos. El hobby y la pestaña viven en la URL.
+ */
+@Component({
+  selector: 'hc-admin-catalog-quality',
+  imports: [
+    NgTemplateOutlet,
+    PercentPipe,
+    RouterLink,
+    MatButtonModule,
+    MatChipsModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatPaginatorModule,
+    MatSelectModule,
+    MatTabsModule,
+    TranslocoDirective,
+    EmptyState,
+    SkeletonGrid,
+  ],
+  template: `
+    <ng-container *transloco="let t">
+      <h1 class="page-title">{{ t('admin.quality.title') }}</h1>
+      <p class="lead">{{ t('admin.quality.lead') }}</p>
+
+      <div class="filters">
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>{{ t('admin.items.hobby') }}</mat-label>
+          <mat-select [value]="hobby() ?? null" (selectionChange)="go({ hobby: $event.value })">
+            @if (tab() === 'incomplete') {
+              <mat-option [value]="null">{{ t('admin.users.all') }}</mat-option>
+            }
+            @for (h of hobbies(); track h.slug) {
+              <mat-option [value]="h.slug">{{ h.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        @if (tab() === 'incomplete') {
+          <mat-chip-listbox
+            [attr.aria-label]="t('admin.quality.missingFilter')"
+            [value]="missing()"
+            (change)="missing.set($event.value ?? null); loadIncomplete(0)"
+          >
+            @for (m of missingKinds; track m) {
+              <mat-chip-option [value]="m">{{ t('admin.quality.missing.' + m) }}</mat-chip-option>
+            }
+          </mat-chip-listbox>
+        }
+      </div>
+
+      <mat-tab-group
+        [selectedIndex]="tab() === 'duplicates' ? 1 : 0"
+        (selectedIndexChange)="go({ tab: $event === 1 ? 'duplicates' : null })"
+        mat-stretch-tabs="false"
+      >
+        <mat-tab [label]="t('admin.quality.incompleteTab')">
+          @if (loading() && !incomplete().length) {
+            <hc-skeleton-grid [count]="4" layout="list" />
+          } @else if (!incomplete().length) {
+            <hc-empty-state icon="task_alt" [title]="t('admin.quality.noIncomplete')" />
+          } @else {
+            <p class="count">{{ t('admin.quality.incompleteCount', { count: total() }) }}</p>
+            <ul class="rows">
+              @for (r of incomplete(); track r.item.id) {
+                <li>
+                  <span class="cover">
+                    @if (r.item.coverUrl) {
+                      <img [src]="r.item.coverUrl" alt="" loading="lazy" />
+                    } @else {
+                      <mat-icon>hide_image</mat-icon>
+                    }
+                  </span>
+                  <div class="info">
+                    <a [routerLink]="['/h', r.item.hobby, 'items', r.item.id]">{{
+                      r.item.title
+                    }}</a>
+                    <small>{{ r.item.hobby }} · {{ r.item.contentTypeName }}</small>
+                    <div class="tags">
+                      @if (r.missingCover) {
+                        <span class="tag">{{ t('admin.quality.missing.COVER') }}</span>
+                      }
+                      @if (r.missingDescription) {
+                        <span class="tag">{{ t('admin.quality.missing.DESCRIPTION') }}</span>
+                      }
+                      @for (a of r.missingAttributes; track a) {
+                        <span class="tag">{{ a }}</span>
+                      }
+                    </div>
+                  </div>
+                  <a
+                    mat-stroked-button
+                    [routerLink]="['/h', r.item.hobby, 'items', r.item.id, 'edit']"
+                  >
+                    <mat-icon>edit</mat-icon>{{ t('admin.quality.complete') }}
+                  </a>
+                </li>
+              }
+            </ul>
+            <mat-paginator
+              [length]="total()"
+              [pageIndex]="page()"
+              [pageSize]="pageSize"
+              [hidePageSize]="true"
+              (page)="onPage($event)"
+            />
+          }
+        </mat-tab>
+
+        <mat-tab [label]="t('admin.quality.duplicatesTab')">
+          @if (!hobby()) {
+            <p class="count">{{ t('admin.quality.pickHobby') }}</p>
+          } @else if (loading() && !pairs().length) {
+            <hc-skeleton-grid [count]="3" layout="list" />
+          } @else if (!pairs().length) {
+            <hc-empty-state icon="task_alt" [title]="t('admin.quality.noDuplicates')" />
+          } @else {
+            <p class="count">{{ t('admin.quality.duplicatesLead') }}</p>
+            @for (p of pairs(); track p.item.id + p.other.id) {
+              <section class="pair" [attr.aria-label]="p.item.title + ' / ' + p.other.title">
+                <div class="side">
+                  <ng-container
+                    *ngTemplateOutlet="side; context: { $implicit: p.item }"
+                  ></ng-container>
+                  <button mat-button (click)="merge(p.other, p.item)">
+                    <mat-icon>call_merge</mat-icon>{{ t('admin.quality.keepThis') }}
+                  </button>
+                </div>
+                <div class="middle">
+                  <span class="score">{{ p.similarity | percent }}</span>
+                  <button mat-stroked-button (click)="dismiss(p)">
+                    {{ t('admin.quality.notSame') }}
+                  </button>
+                </div>
+                <div class="side">
+                  <ng-container
+                    *ngTemplateOutlet="side; context: { $implicit: p.other }"
+                  ></ng-container>
+                  <button mat-button (click)="merge(p.item, p.other)">
+                    <mat-icon>call_merge</mat-icon>{{ t('admin.quality.keepThis') }}
+                  </button>
+                </div>
+              </section>
+            }
+            @if (morePairs()) {
+              <div class="more">
+                <button mat-stroked-button (click)="loadDuplicates(true)" [disabled]="loading()">
+                  {{ t('catalog.more') }}
+                </button>
+              </div>
+            }
+          }
+        </mat-tab>
+      </mat-tab-group>
+
+      <ng-template #side let-item>
+        <span class="cover big">
+          @if (item.coverUrl) {
+            <img [src]="item.coverUrl" alt="" loading="lazy" />
+          } @else {
+            <mat-icon>image</mat-icon>
+          }
+        </span>
+        <a class="name" [routerLink]="['/h', item.hobby, 'items', item.id]" target="_blank">{{
+          item.title
+        }}</a>
+        <small>
+          {{ item.contentTypeName }}{{ item.releaseDate ? ' · ' + item.releaseDate : '' }}
+        </small>
+      </ng-template>
+    </ng-container>
+  `,
+  styles: `
+    .lead,
+    .count {
+      color: var(--mat-sys-on-surface-variant);
+    }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 16px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .count {
+      margin: 16px 0 8px;
+    }
+    .rows {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      li {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--mat-sys-outline-variant);
+      }
+    }
+    .cover {
+      flex: none;
+      width: 42px;
+      height: 56px;
+      border-radius: 6px;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      background: var(--mat-sys-surface-container);
+      color: var(--mat-sys-on-surface-variant);
+      img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      &.big {
+        width: 96px;
+        height: 128px;
+      }
+    }
+    .info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      small {
+        color: var(--mat-sys-on-surface-variant);
+      }
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .tag {
+      font: var(--mat-sys-label-small);
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--mat-sys-error-container);
+      color: var(--mat-sys-on-error-container);
+    }
+    .pair {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 12px;
+      align-items: center;
+      padding: 16px;
+      margin-bottom: 12px;
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: var(--hc-radius, 16px);
+    }
+    .side {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 4px;
+      small {
+        color: var(--mat-sys-on-surface-variant);
+      }
+    }
+    .name {
+      font: var(--mat-sys-title-small);
+    }
+    .middle {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .score {
+      font: var(--mat-sys-headline-small);
+      color: var(--mat-sys-tertiary);
+    }
+    .more {
+      display: flex;
+      justify-content: center;
+      margin: 16px 0;
+    }
+    @media (max-width: 599px) {
+      .pair {
+        grid-template-columns: 1fr;
+      }
+    }
+  `,
+})
+export class AdminCatalogQuality {
+  private readonly api = inject(Api);
+  private readonly router = inject(Router);
+  private readonly snack = inject(MatSnackBar);
+  private readonly i18n = inject(TranslocoService);
+  private readonly dialogs = inject(Dialogs);
+
+  readonly tab = input<Tab | undefined>();
+  readonly hobby = input<string | undefined>();
+
+  protected readonly missingKinds: Missing[] = ['COVER', 'DESCRIPTION', 'ATTRIBUTES'];
+  protected readonly pageSize = 24;
+  protected readonly hobbies = signal<HobbyView[]>([]);
+  protected readonly missing = signal<Missing | null>(null);
+  protected readonly incomplete = signal<IncompleteItemView[]>([]);
+  protected readonly total = signal(0);
+  protected readonly page = signal(0);
+  protected readonly pairs = signal<DuplicatePairView[]>([]);
+  protected readonly morePairs = signal(false);
+  protected readonly loading = signal(false);
+
+  constructor() {
+    this.api
+      .invoke(listActiveHobbies)
+      .then((h) => this.hobbies.set(h))
+      .catch(() => this.hobbies.set([]));
+    effect(() => {
+      const tab = this.tab();
+      this.hobby();
+      untracked(() => (tab === 'duplicates' ? this.loadDuplicates(false) : this.loadIncomplete(0)));
+    });
+  }
+
+  protected go(params: { tab?: Tab | null; hobby?: string | null }): void {
+    void this.router.navigate([], { queryParams: params, queryParamsHandling: 'merge' });
+  }
+
+  protected onPage(e: PageEvent): void {
+    this.loadIncomplete(e.pageIndex);
+  }
+
+  loadIncomplete(page: number): void {
+    this.loading.set(true);
+    this.page.set(page);
+    this.api
+      .invoke(listIncompleteItems, {
+        hobby: this.hobby() || undefined,
+        missing: this.missing() ?? undefined,
+        page,
+        size: this.pageSize,
+      })
+      .then((p) => {
+        this.incomplete.set(p.content);
+        this.total.set(p.totalElements);
+      })
+      .catch((e) => this.error(e))
+      .finally(() => this.loading.set(false));
+  }
+
+  loadDuplicates(append: boolean): void {
+    const hobby = this.hobby();
+    if (!append) this.pairs.set([]);
+    if (!hobby) return;
+    const limit = 20;
+    this.loading.set(true);
+    this.api
+      .invoke(listDuplicateItems, { hobby, limit, offset: append ? this.pairs().length : 0 })
+      .then((list) => {
+        this.pairs.set(append ? [...this.pairs(), ...list] : list);
+        this.morePairs.set(list.length === limit);
+      })
+      .catch((e) => this.error(e))
+      .finally(() => this.loading.set(false));
+  }
+
+  /** Fusiona {@code from} en {@code into}: se queda {@code into}. */
+  protected async merge(from: ItemCardView, into: ItemCardView): Promise<void> {
+    const ok = await this.dialogs.confirm(
+      this.i18n.translate('moderation.mergeConfirm', { title: from.title, target: into.title }),
+    );
+    if (!ok) return;
+    this.api
+      .invoke(mergeItem, { id: from.id, body: { targetId: into.id } })
+      .then(() => {
+        this.snack.open(this.i18n.translate('moderation.merged'), undefined, { duration: 3000 });
+        this.pairs.update((list) =>
+          list.filter((p) => p.item.id !== from.id && p.other.id !== from.id),
+        );
+      })
+      .catch((e) => this.error(e));
+  }
+
+  protected dismiss(pair: DuplicatePairView): void {
+    this.api
+      .invoke(dismissDuplicateItems, { body: { itemId: pair.item.id, otherId: pair.other.id } })
+      .then(() => this.pairs.update((list) => list.filter((p) => p !== pair)))
+      .catch((e) => this.error(e));
+  }
+
+  private error(e: unknown): void {
+    this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 });
+  }
+}

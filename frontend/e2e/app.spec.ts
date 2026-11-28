@@ -386,3 +386,91 @@ test('auditoría: la gráfica por día filtra al pulsar una barra', async ({ pag
   await expect(page).toHaveURL(/from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}/);
   await expect(chart.locator('.bar.on')).toHaveCount(1);
 });
+
+test('calidad del catálogo: el item de pruebas sale como incompleto', async ({ page }) => {
+  const email = process.env['E2E_ADMIN_EMAIL'] ?? 'e2e-admin@hobbycenter.test';
+  await login(page, { email, username: '' });
+  await page.goto('/admin/catalog-quality?hobby=gaming');
+  const row = page.locator('.rows li', { hasText: ITEM_TITLE });
+  await expect(row).toBeVisible();
+  await expect(row.getByText('Sin portada')).toBeVisible();
+  await expect(row.getByRole('link', { name: 'Completar' })).toHaveAttribute(
+    'href',
+    `/h/gaming/items/${ITEM_ID}/edit`,
+  );
+  await page.screenshot({ path: 'test-results/catalog-quality.png' });
+  // Pestaña de duplicados: carga (lista o estado vacío)
+  await page.getByRole('tab', { name: 'Posibles duplicados' }).click();
+  await expect(page).toHaveURL(/tab=duplicates/);
+  await expect(
+    page.locator('.pair').first().or(page.getByText('No hay posibles duplicados')),
+  ).toBeVisible();
+  // Fin de la animación de las pestañas antes de la captura
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: 'test-results/catalog-duplicates.png' });
+});
+
+test('importación guiada: elegir hobby y ver sus fuentes', async ({ page }) => {
+  const email = process.env['E2E_ADMIN_EMAIL'] ?? 'e2e-admin@hobbycenter.test';
+  await login(page, { email, username: '' });
+  await page.goto('/admin/import');
+  await expect(page.getByText('Elige un hobby para empezar')).toBeVisible();
+  await page.getByRole('combobox', { name: 'Hobby' }).click();
+  await page.getByRole('option', { name: 'Videojuegos' }).click();
+  await expect(page).toHaveURL(/hobby=gaming/);
+  // Con fuentes activas, se eligen; sin ninguna, se enlaza a configurarlas
+  await expect(
+    page
+      .getByRole('listbox', { name: 'Fuente' })
+      .or(page.getByRole('link', { name: 'Configurar integraciones' })),
+  ).toBeVisible();
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: 'test-results/admin-import.png' });
+});
+
+test('resumen: seguir una tienda y ver sus novedades en la vista previa', async ({
+  page,
+  request,
+}) => {
+  const owner = await registerVerified(request);
+  const fan = await registerVerified(request);
+  const ownerAuth = {
+    Authorization:
+      'Bearer ' +
+      (
+        await (
+          await request.post('/api/v1/auth/login', {
+            data: { identifier: owner.email, password: PASSWORD },
+          })
+        ).json()
+      ).accessToken,
+  };
+  const name = 'Resumen ' + owner.username;
+  const shop = await (
+    await request.post('/api/v1/shops', { headers: ownerAuth, data: { name } })
+  ).json();
+
+  // Seguir la tienda desde su página
+  await login(page, fan);
+  await page.goto(`/s/${shop.slug}`);
+  await page.getByRole('button', { name: 'Seguir' }).click();
+  await expect(page.getByRole('button', { name: 'Siguiendo' })).toBeVisible();
+  await expect(page.getByText('1 seguidores')).toBeVisible();
+
+  // La tienda publica un producto: sale en la vista previa del resumen
+  await request.post(`/api/v1/shops/${shop.id}/products`, {
+    headers: ownerAuth,
+    data: { itemId: ITEM_ID, priceCents: 1200, stock: 1 },
+  });
+  await page.goto('/settings/notifications');
+  await page.getByRole('combobox', { name: 'Frecuencia' }).click();
+  await page.getByRole('option', { name: /semanal/i }).click();
+  const group = page.getByRole('switch', { name: 'Recibir los avisos solo en el resumen' });
+  await expect(group).toBeEnabled();
+  await group.click();
+  await expect(group).toBeChecked();
+  const preview = page.getByRole('region', { name: 'Así sería tu próximo resumen' });
+  await expect(preview.getByRole('heading', { name: 'Tiendas que sigues' })).toBeVisible();
+  await expect(preview.getByRole('link', { name: '1 producto nuevo' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/digest-preview.png', fullPage: true });
+});

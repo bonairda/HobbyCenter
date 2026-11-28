@@ -415,7 +415,7 @@
         "push": "Push"
       },
       "digestTitle": "Email digest",
-      "digestLead": "An email with your unread notifications (only when there is something new).",
+      "digestLead": "An email with the notices you haven't read and news from your communities and the people and shops you follow (only when there is something new).",
       "digest": "Frequency",
       "digestOption": {
         "NONE": "Never",
@@ -428,7 +428,13 @@
       "pushOff": "Get alerts even when HobbyCenter is not open.",
       "pushEnable": "Enable alerts",
       "pushDisable": "Disable in this browser",
-      "pushDenied": "The browser did not allow showing alerts."
+      "pushDenied": "The browser did not allow showing alerts.",
+      "groupEmails": "Get notices only in the digest",
+      "groupEmailsHint": "Instead of one email per notice, they all come together in the digest. Account notices always arrive.",
+      "previewTitle": "Your next digest would look like this",
+      "previewEmpty": "No news for now. Follow communities, people or shops to get some.",
+      "previewUnread": "{{count}} unread notices",
+      "previewMore": "And {{count}} more"
     }
   },
   "admin": {
@@ -990,7 +996,8 @@
         "publishedItems": "Published items",
         "activeListings": "Active listings",
         "shopsToVerify": "Shops to verify",
-        "activeShops": "Active shops"
+        "activeShops": "Active shops",
+        "incompleteItems": "Incomplete items"
       }
     },
     "audit": {
@@ -1088,6 +1095,42 @@
       "verifiedDone": "{{name}} verified",
       "unverifiedDone": "Badge removed from {{name}}",
       "suspendConfirm": "Suspend {{name}}? It will be hidden until reactivated."
+    },
+    "quality": {
+      "title": "Catalog quality",
+      "lead": "Published items that are missing something, and possible duplicates of the same type.",
+      "missingFilter": "What is missing",
+      "missing": {
+        "COVER": "No cover",
+        "DESCRIPTION": "No description",
+        "ATTRIBUTES": "Missing required data"
+      },
+      "incompleteTab": "Incomplete",
+      "duplicatesTab": "Possible duplicates",
+      "noIncomplete": "No incomplete items",
+      "incompleteCount": "{{count}} items to complete",
+      "complete": "Complete",
+      "pickHobby": "Pick a hobby to look for duplicates.",
+      "noDuplicates": "No possible duplicates",
+      "duplicatesLead": "Pairs of the same type with very similar titles. Keep one (the other is merged into it) or mark them as different.",
+      "keepThis": "Keep this one",
+      "notSame": "Not the same"
+    },
+    "import": {
+      "title": "Import to catalog",
+      "lead": "Search a hobby's sources, check what you want and we import it all at once.",
+      "step1": "Hobby and source",
+      "step2": "Search and check",
+      "step3": "Result",
+      "source": "Source",
+      "noProviders": "This hobby has no active sources.",
+      "configure": "Set up integrations",
+      "selectAll": "Check all",
+      "importN": "Import {{count}}",
+      "alreadyImported": "Already imported",
+      "summary": "{{created}} imported · {{existing}} already there · {{failed}} failed",
+      "checkQuality": "Review catalog quality",
+      "pickHobby": "Pick a hobby to start"
     }
   },
   "profile": {
@@ -1553,7 +1596,8 @@
     "view": "View in catalog",
     "imported": "\"{{title}}\" added to the catalog",
     "pickSource": "Pick a source",
-    "pickSourceLead": "This hobby has several external sources: pick where to search."
+    "pickSourceLead": "This hobby has several external sources: pick where to search.",
+    "similar": "Something similar is already in the catalog:"
   },
   "activity": {
     "title": "Activity",
@@ -2307,6 +2351,12 @@
         "invalid-stock": "invalid stock",
         "missing-code": "missing code"
       }
+    },
+    "follow": {
+      "follow": "Follow",
+      "following": "Following",
+      "followers": "{{count}} followers",
+      "followed": "We'll tell you about their events and new products in your email digest."
     }
   },
   "reservations": {

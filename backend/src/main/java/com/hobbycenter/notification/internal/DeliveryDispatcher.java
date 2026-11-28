@@ -105,6 +105,12 @@ class DeliveryDispatcher {
 				deliveries.skipped(d.id(), "Already read");
 				return;
 			}
+			// Quien agrupa los avisos los recibe en el resumen, no uno a uno (ADR-083)
+			if (NotificationStore.EMAIL.equals(d.channel()) && !accountNotice
+					&& notifications.groupsEmails(d.recipientId())) {
+				deliveries.skipped(d.id(), "Grouped in digest");
+				return;
+			}
 			PublicUser actor = n.actorId() == null ? null : users.byId(n.actorId()).orElse(null);
 			String actorName = actor == null ? null : actor.displayName() != null ? actor.displayName() : actor.username();
 			String actorUsername = actor == null ? null : actor.username();

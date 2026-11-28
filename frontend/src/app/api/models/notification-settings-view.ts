@@ -3,4 +3,5 @@
 
 export interface NotificationSettingsView {
   digest: string;
+  groupEmails?: boolean;
 }

@@ -83,6 +83,12 @@ export type { ListShopOffers$Params as ListShopOffers$Params } from './fn/produc
 export { listShopOffers as listShopOffers } from './fn/products-controller/list-shop-offers';
 export type { ListItemShopOffers$Params as ListItemShopOffers$Params } from './fn/products-controller/list-item-shop-offers';
 export { listItemShopOffers as listItemShopOffers } from './fn/products-controller/list-item-shop-offers';
+export type { GetShopFollow$Params as GetShopFollow$Params } from './fn/shop-follows-controller/get-shop-follow';
+export { getShopFollow as getShopFollow } from './fn/shop-follows-controller/get-shop-follow';
+export type { FollowShop$Params as FollowShop$Params } from './fn/shop-follows-controller/follow-shop';
+export { followShop as followShop } from './fn/shop-follows-controller/follow-shop';
+export type { UnfollowShop$Params as UnfollowShop$Params } from './fn/shop-follows-controller/unfollow-shop';
+export { unfollowShop as unfollowShop } from './fn/shop-follows-controller/unfollow-shop';
 export type { GetShopEvent$Params as GetShopEvent$Params } from './fn/shop-extras-controller/get-shop-event';
 export { getShopEvent as getShopEvent } from './fn/shop-extras-controller/get-shop-event';
 export type { UpdateShopEvent$Params as UpdateShopEvent$Params } from './fn/shop-extras-controller/update-shop-event';
@@ -469,6 +475,8 @@ export type { ListIntegrationJobs$Params as ListIntegrationJobs$Params } from '.
 export { listIntegrationJobs as listIntegrationJobs } from './fn/integrations-controller/list-integration-jobs';
 export type { StartIntegrationJob$Params as StartIntegrationJob$Params } from './fn/integrations-controller/start-integration-job';
 export { startIntegrationJob as startIntegrationJob } from './fn/integrations-controller/start-integration-job';
+export type { ImportExternalItems$Params as ImportExternalItems$Params } from './fn/integrations-controller/import-external-items';
+export { importExternalItems as importExternalItems } from './fn/integrations-controller/import-external-items';
 export type { ListIntegrationProviders$Params as ListIntegrationProviders$Params } from './fn/integrations-controller/list-integration-providers';
 export { listIntegrationProviders as listIntegrationProviders } from './fn/integrations-controller/list-integration-providers';
 export type { SearchExternalCatalog$Params as SearchExternalCatalog$Params } from './fn/integrations-controller/search-external-catalog';
@@ -673,6 +681,12 @@ export type { ListPendingItems$Params as ListPendingItems$Params } from './fn/ad
 export { listPendingItems as listPendingItems } from './fn/admin-items-controller/list-pending-items';
 export type { DeleteItemRelation$Params as DeleteItemRelation$Params } from './fn/admin-items-controller/delete-item-relation';
 export { deleteItemRelation as deleteItemRelation } from './fn/admin-items-controller/delete-item-relation';
+export type { DismissDuplicateItems$Params as DismissDuplicateItems$Params } from './fn/catalog-quality-controller/dismiss-duplicate-items';
+export { dismissDuplicateItems as dismissDuplicateItems } from './fn/catalog-quality-controller/dismiss-duplicate-items';
+export type { ListIncompleteItems$Params as ListIncompleteItems$Params } from './fn/catalog-quality-controller/list-incomplete-items';
+export { listIncompleteItems as listIncompleteItems } from './fn/catalog-quality-controller/list-incomplete-items';
+export type { ListDuplicateItems$Params as ListDuplicateItems$Params } from './fn/catalog-quality-controller/list-duplicate-items';
+export { listDuplicateItems as listDuplicateItems } from './fn/catalog-quality-controller/list-duplicate-items';
 export type { GetUser$Params as GetUser$Params } from './fn/admin-user-controller/get-user';
 export { getUser as getUser } from './fn/admin-user-controller/get-user';
 export type { UpdateUser$Params as UpdateUser$Params } from './fn/admin-user-controller/update-user';
@@ -701,6 +715,8 @@ export type { PublicNavigation$Params as PublicNavigation$Params } from './fn/na
 export { publicNavigation as publicNavigation } from './fn/navigation-controller/public-navigation';
 export type { MyNavigation$Params as MyNavigation$Params } from './fn/navigation-controller/my-navigation';
 export { myNavigation as myNavigation } from './fn/navigation-controller/my-navigation';
+export type { PreviewMyDigest$Params as PreviewMyDigest$Params } from './fn/digest-controller/preview-my-digest';
+export { previewMyDigest as previewMyDigest } from './fn/digest-controller/preview-my-digest';
 export type { GetAdminOverview$Params as GetAdminOverview$Params } from './fn/admin-overview-controller/get-admin-overview';
 export { getAdminOverview as getAdminOverview } from './fn/admin-overview-controller/get-admin-overview';
 export type { ListAuditEntries$Params as ListAuditEntries$Params } from './fn/audit-controller/list-audit-entries';

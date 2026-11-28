@@ -430,6 +430,19 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET | `/search?q=&types=&limit=` | 🔓 | Búsqueda global ([ADR-081](08-registro-decisiones.md#adr-081)): `{query, groups: [{type, hits: [{id, title, subtitle, imageUrl, icon, route}]}]}` con `type` ITEM, PERSON, SHOP, COMMUNITY o TOPIC, en ese orden y sin grupos vacíos. `types` filtra (varios); `limit` por tipo, 1-30 (5 por defecto). Mín. 2 caracteres; 120/min. Solo lo que puede ver quien busca |
 | GET | `/items/popular?hobby=&limit=` | 🔓 | Lo más coleccionado o deseado del hobby (`CollectionItemRef[]`, máx. 24); con sesión, sin los que ya tienes |
 
+## Catálogo y comunicación (Fase 21) <a id="fase-21"></a>
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| GET | `/admin/items/incomplete?hobby=&type=&missing=&page=&size=` | 🛡️ `content.item.moderate` o `content.item.write` | Items publicados incompletos ([ADR-082](08-registro-decisiones.md#adr-082)): `{item, missingCover, missingDescription, missingAttributes}` paginado; `missing` COVER, DESCRIPTION o ATTRIBUTES |
+| GET | `/admin/items/duplicates?hobby=&type=&limit=&offset=` | 🛡️ ídem | Parejas `{item, other, similarity}` del mismo tipo con títulos parecidos (≥ 0,6), sin las descartadas |
+| POST | `/admin/items/duplicates/dismissals` `{itemId, otherId}` | 🛡️ `content.item.moderate` | «No son el mismo» (204); la fusión es `POST /admin/items/{id}/merge` |
+| POST | `/admin/integrations/{code}/imports` `{externalIds}` | 🛡️ `integration.manage` | Importación guiada (1-50) → `[{externalId, itemId, status: CREATED\|EXISTING\|FAILED, error}]`; 400 si la lista está vacía |
+| GET | `/integrations/{code}/search` | — | Cada resultado lleva además `similarItemId` y `similarItemTitle` si hay un item publicado del tipo con un título muy parecido |
+| GET · PUT · DELETE | `/shops/{id}/follow` | 🔓 lectura · 🔒 | Seguir una tienda ([ADR-083](08-registro-decisiones.md#adr-083)) → `{following, followers}` |
+| GET · PUT | `/me/notification-settings` | 🔒 | Ahora `{digest, groupEmails}`: con resumen activo, los avisos van en él y no en un email cada uno |
+| GET | `/me/digest/preview` | 🔒 | Lo que llevaría el próximo resumen: `{digest, since, unreadCount, sections: [{key, title, total, entries: [{title, detail, path}]}]}` |
+
 ## Fases posteriores (resumen; se detallan al iniciar cada fase)
 
 | Fase | Recursos |

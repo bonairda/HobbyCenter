@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -19,7 +19,8 @@ import { problemKey } from '../core/errors/problem';
 /**
  * Buscar en un catálogo externo (IGDB…) e importar el item al catálogo del hobby. Solo
  * se muestra si el hobby tiene integraciones activas (ADR-043). Con varios proveedores
- * en el mismo hobby (p.ej. TCG), cada uno tiene su búsqueda y sus resultados.
+ * en el mismo hobby (p.ej. TCG), cada uno tiene su búsqueda y sus resultados. Si ya hay en el
+ * catálogo un item con un título muy parecido, se avisa para no duplicarlo (ADR-082).
  */
 @Component({
   selector: 'hc-external-import',
@@ -30,6 +31,7 @@ import { problemKey } from '../core/errors/problem';
     MatIconModule,
     MatInputModule,
     MatProgressBarModule,
+    RouterLink,
     TranslocoDirective,
   ],
   template: `
@@ -91,6 +93,15 @@ import { problemKey } from '../core/errors/problem';
                     >{{ h.year ?? '' }}{{ h.year && h.platforms.length ? ' · ' : ''
                     }}{{ h.platforms.join(', ') }}</small
                   >
+                  @if (!h.itemId && h.similarItemId) {
+                    <small class="similar">
+                      <mat-icon inline>content_copy</mat-icon>
+                      {{ t('externalImport.similar') }}
+                      <a [routerLink]="['/h', hobby(), 'items', h.similarItemId]">{{
+                        h.similarItemTitle
+                      }}</a>
+                    </small>
+                  }
                 </div>
                 @if (h.itemId) {
                   <button mat-button (click)="open(h.itemId)">
@@ -173,6 +184,9 @@ import { problemKey } from '../core/errors/problem';
       flex-direction: column;
       small {
         color: var(--mat-sys-on-surface-variant);
+      }
+      .similar {
+        color: var(--mat-sys-tertiary);
       }
     }
   `,

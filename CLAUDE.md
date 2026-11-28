@@ -19,7 +19,7 @@
 - Infra local: `docker compose -f infra/docker-compose.yml up -d` (Docker Desktop debe estar arrancado).
 - Backend: `cd backend && ./mvnw verify` (tests con Testcontainers) · `./mvnw spring-boot:run`.
 - Frontend: `cd frontend && npm start` · `npm run test:ci` · `npm run api:generate` (cliente desde OpenAPI; el código de `src/app/api` es generado, no editar a mano) · `npm run e2e` (Playwright, con backend e infra en marcha).
-- Antes de commitear el frontend: `npm run format` (el CI comprueba Prettier) e importar cada función del cliente desde `api/fn/...`, nunca desde el barrel `api/functions` (`npm run check:imports`; ADR-081). Un módulo con contenido buscable implementa `SearchProvider`.
+- Antes de commitear el frontend: `npm run format` (el CI comprueba Prettier) e importar cada función del cliente desde `api/fn/...`, nunca desde el barrel `api/functions` (`npm run check:imports`; ADR-081). Un módulo con contenido buscable implementa `SearchProvider`; uno con novedades de algo que se pueda seguir, `DigestSource` (ADR-083).
 - Tareas programadas con `ClusterLock`, límites con `RateLimiter`, cachés/SSE entre instancias con `ClusterEvents` (ADR-054). Si un módulo guarda ids de ficheros, implementar `FileReferences` (ADR-056). Cifras o trabajo pendiente para el resumen de administración: implementar `AdminMetrics` (ADR-072).
 - Confirmaciones y textos al usuario con `shared/dialogs.ts` (diálogos de Material), nunca `confirm()`/`prompt()`.
 - Tras cambiar un endpoint: regenerar el cliente API y commitearlo junto al cambio. Los nombres de método de los controllers son los operationId del cliente: que sean únicos y descriptivos.

@@ -81,13 +81,15 @@ class IntegrationService {
 
 	private final org.springframework.jdbc.core.simple.JdbcClient jdbc;
 
+	private final com.hobbycenter.content.ItemCatalog items;
 
 	IntegrationService(IntegrationRepository integrations, IntegrationJobRepository jobs,
 			ExternalReferenceRepository refs, List<CatalogConnector> connectors, SecretCipher cipher,
 			ImportEngine engine, JobRunner runner, HobbyCatalog catalog, EntitlementService entitlements,
 			IntegrationProperties props, JsonMapper json, Clock clock, RateLimiter limiter,
-			org.springframework.jdbc.core.simple.JdbcClient jdbc) {
+			org.springframework.jdbc.core.simple.JdbcClient jdbc, com.hobbycenter.content.ItemCatalog items) {
 		this.jdbc = jdbc;
+		this.items = items;
 		this.limiter = limiter;
 		this.integrations = integrations;
 		this.jobs = jobs;
@@ -333,7 +335,12 @@ class IntegrationService {
 
 	// --- Búsqueda e importación a petición ---------------------------------------------
 
-	record Hit(ExternalHit hit, UUID itemId) {
+	/**
+	 * @param itemId item ya importado de este proveedor
+	 * @param similar item del catálogo con un título muy parecido (posible duplicado), si no
+	 * está ya importado
+	 */
+	record Hit(ExternalHit hit, UUID itemId, com.hobbycenter.content.ItemCatalog.ItemSummary similar) {
 	}
 
 	List<Hit> search(String code, String q, int limit) {
@@ -351,15 +358,49 @@ class IntegrationService {
 		Map<String, UUID> imported = engine.importedItems(integration,
 				hits.stream().map(ExternalHit::externalId).collect(Collectors.toCollection(LinkedHashSet::new)));
 		Map<String, String> platformLabels = optionLabels(integration, "platforms");
+		Map<String, com.hobbycenter.content.ItemCatalog.ItemSummary> similar = items.similarTitles(
+				integration.getTargetContentTypeId(),
+				hits.stream().filter(h -> !imported.containsKey(h.externalId())).map(ExternalHit::title).toList());
 		return hits.stream()
 			.map(h -> new Hit(new ExternalHit(h.externalId(), h.title(), h.year(), h.coverUrl(),
 					h.platforms().stream().map(p -> platformLabels.getOrDefault(p, p)).toList()),
-					imported.get(h.externalId())))
+					imported.get(h.externalId()), imported.containsKey(h.externalId()) ? null : similar.get(h.title())))
 			.toList();
 	}
 
 	/** @param created false si ya estaba importado */
 	record Imported(UUID itemId, String hobbySlug, boolean created) {
+	}
+
+	/** Máximo de items por lote en la importación guiada. */
+	static final int MAX_BATCH = 50;
+
+	/** @param status CREATED, EXISTING o FAILED (con {@code error}) */
+	record BatchResult(String externalId, UUID itemId, String status, String error) {
+	}
+
+	/**
+	 * Importación guiada (ADR-082): varios items del proveedor de una vez; cada uno se importa
+	 * por separado y un fallo no detiene el resto. Solo para quien gestiona integraciones.
+	 */
+	List<BatchResult> importBatch(String code, List<String> externalIds) {
+		List<String> ids = externalIds.stream().filter(id -> id != null && !id.isBlank()).distinct().toList();
+		if (ids.isEmpty() || ids.size() > MAX_BATCH) {
+			throw ApiException.badRequest("validation", "Between 1 and " + MAX_BATCH + " items");
+		}
+		// La integración tiene que existir y estar activa: si no, falla el lote entero
+		requireUsable(integration(code));
+		List<BatchResult> out = new java.util.ArrayList<>();
+		for (String id : ids) {
+			try {
+				Imported imported = importOne(code, id);
+				out.add(new BatchResult(id, imported.itemId(), imported.created() ? "CREATED" : "EXISTING", null));
+			}
+			catch (RuntimeException ex) {
+				out.add(new BatchResult(id, null, "FAILED", ex.getMessage()));
+			}
+		}
+		return out;
 	}
 
 	/**

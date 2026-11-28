@@ -2,7 +2,7 @@
 
 > Punto de retorno para continuar el trabajo. Actualizar al cerrar cada fase.
 
-**Fecha:** 2026-11-29 · **Última fase implementada: Fase 20 · Descubrir y empezar** (0.20.0, rama `fase-20-descubrir`, PR #23 pendiente de fusionar) — staging (Fase 7) sigue sin montar y la app Android no está publicada.
+**Fecha:** 2026-11-29 · **Última fase implementada: Fase 21 · Catálogo y comunicación** (0.21.0, rama `fase-21-catalogo`, PR #24 pendiente de fusionar) — staging (Fase 7) sigue sin montar y la app Android no está publicada.
 
 ## Fases
 
@@ -30,22 +30,22 @@
 | 18 · IA (solo Premium) | ✅ en `main` | PR #20 |
 | 19 · Tiendas (0.19.0) | ✅ en `main` | PR #22; ADR-075 a ADR-080 (tiendas, Tienda Pro, productos, reservas, eventos, cerca de mí, reseñas, estadísticas; además foros con votos) |
 | Mejoras de experiencia (0.18.1) | ✅ en `main` | PR #21; ADR-065 a ADR-073 (menús, filtros, disputas, sistema visual, navegación, resumen y auditoría de administración, buscar personas, deshacer) |
-| 20 · Descubrir y empezar (0.20.0) | ✅ terminada · PR #23 pendiente de fusionar | rama `fase-20-descubrir`; ADR-081 (búsqueda global, primeros pasos con populares, controles de calidad en el CI) |
-| 21 · Catálogo y comunicación | ⬜ siguiente | — |
-| 22 · Comunidad segura | ⬜ | — |
+| 20 · Descubrir y empezar (0.20.0) | ✅ en `main` | PR #23; ADR-081 (búsqueda global, primeros pasos con populares, controles de calidad en el CI) |
+| 21 · Catálogo y comunicación (0.21.0) | ✅ terminada · PR #24 pendiente de fusionar | rama `fase-21-catalogo`; ADR-082 y ADR-083 (calidad del catálogo, importación guiada, resumen con lo que sigues, seguir tiendas) |
+| 22 · Comunidad segura | ⬜ siguiente | — |
 | 23 · Release pública v1.0 | ⏸️ aparcada hasta que la decida el propietario del producto | — |
 
 Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo en [07](../07-plan-por-fases.md).
 
 ## Para retomar
 
-1. Fusionar el PR #23 (Fase 20) cuando su CI esté en verde.
+1. Fusionar el PR #24 (Fase 21) cuando su CI esté en verde.
 2. **IA** (persona responsable): crear la clave de la API de Anthropic, introducirla en `/admin/ai` («Probar conexión») y nombrar al proveedor en la política de privacidad.
 3. **Staging** (pendiente desde la Fase 7): seguir la [guía de despliegue](03-despliegue.md). Ahora incluye generar las claves VAPID y, si se quiere el botón de Google, crear el cliente OAuth en Google Cloud. En staging, probar con servicios reales: entrar con Google, activar el push en el navegador y recibir un email (Resend).
 4. **Stripe** (pendiente de la persona responsable): crear la cuenta, el producto y los dos precios, el webhook y el Customer Portal según la [guía de despliegue](03-despliegue.md) (paso 7), y probar el alta real en modo test.
 5. **App Android** (pendiente de la persona responsable): Firebase, almacén de claves, cuenta de Google Play y publicación según la [guía móvil](04-movil.md) (necesita el dominio desplegado para los App Links).
 6. **Tienda Pro en Stripe** (persona responsable): crear sus precios mensual y anual y configurar `STRIPE_SHOP_PRICE_MONTHLY` y `STRIPE_SHOP_PRICE_YEARLY` (como los de Premium).
-7. **Fase 21 · Catálogo y comunicación** es la siguiente; después, la Fase 22. La **release pública (Fase 23) está aparcada** hasta que la decida el propietario del producto.
+7. **Fase 22 · Comunidad segura** es la siguiente. La **release pública (Fase 23) está aparcada** hasta que la decida el propietario del producto.
 8. Cada fase nueva sube la versión (`0.N.0`) y publica sus novedades ([guía de desarrollo](02-desarrollo.md#versión-y-novedades)).
 
 ## Decisiones pendientes

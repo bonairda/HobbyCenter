@@ -717,6 +717,38 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - La gráfica del registro de auditoría pasa a su propio componente (`AuditChart`), y los colores por familia van a los estilos globales (`.hc-audit`), para respetar el presupuesto de estilos por componente.
 **Consecuencias:** un módulo nuevo con contenido buscable solo implementa `SearchProvider`. Los nuevos imports del cliente API van siempre al fichero de la función.
 
+### ADR-082 · Calidad del catálogo e importación guiada <a id="adr-082"></a>
+**Contexto:** Fase 21. Los duplicados solo se veían al revisar una propuesta, no había forma de encontrar lo que estaba a medias e importar desde un proveedor era de uno en uno.
+**Decisión:**
+- **Items incompletos** (`GET /admin/items/incomplete?hobby=&type=&missing=`):
+  - items publicados sin portada, sin descripción o con algún atributo obligatorio del schema publicado vacío (ausente, `""`, `[]` o `{}`);
+  - cada uno dice qué le falta (los atributos, con su etiqueta en el idioma de quien mira);
+  - el resumen de administración cuenta los incompletos (`incompleteItems`, «Por atender»).
+- **Posibles duplicados en bloque** (`GET /admin/items/duplicates?hobby=&type=`):
+  - parejas de items publicados del mismo tipo con similitud de trigramas del título ≥ 0,6, las más parecidas primero;
+  - se busca hobby a hobby (el índice de trigramas del título hace la comparación);
+  - «Quedarme con este» fusiona el otro en él (la fusión de siempre);
+  - «No son el mismo» guarda la pareja en `item_duplicate_dismissals` y deja de proponerse.
+- **Importación guiada** (`/admin/import`):
+  - hobby → fuente → búsqueda → marcar varios → `POST /admin/integrations/{code}/imports` (máx. 50);
+  - cada item se importa por separado y un fallo no para el resto: `CREATED`, `EXISTING` o `FAILED` con el motivo;
+  - la búsqueda en un proveedor (también la de quien propone items) avisa si ya hay un item publicado del tipo con un título muy parecido (`similarItemId`, `similarItemTitle`, con `ItemCatalog.similarTitles`).
+- Pantalla `/admin/catalog-quality` con pestañas «Incompletos» y «Posibles duplicados»; menú de administración con «Calidad del catálogo» e «Importar al catálogo».
+
+### ADR-083 · Resumen por email con lo que sigues <a id="adr-083"></a>
+**Contexto:** Fase 21. El resumen solo recogía los avisos sin leer, y los avisos que van por email llegaban siempre de uno en uno.
+**Decisión:**
+- **Contrato `shared.digest.DigestSource`** (`order()`, `section(userId, since, language, limit)` → `DigestSection(key, title, entries, total)`): cada módulo aporta sus novedades con sus tablas, igual que `SearchProvider`. Fuentes:
+  - Community: temas nuevos en las comunidades de las que eres miembro (no los tuyos);
+  - Social: actividad de las personas que sigues, agrupada por persona. Sale del mismo feed que la app, así que respeta la privacidad y los bloqueos;
+  - Shops: eventos anunciados que aún no han empezado y productos nuevos de las tiendas que sigues.
+- **Seguir tiendas:** `shop_followers`, con `GET/PUT/DELETE /shops/{id}/follow` → `{following, followers}`; botón «Seguir» en la página de la tienda. Se exporta con los datos personales y se borra al darse de baja.
+- **El resumen** junta los avisos sin leer y las secciones, y solo se envía si hay algo:
+  - si solo hay novedades, el asunto es «Tu resumen de HobbyCenter»;
+  - una fuente que falla no impide el resto.
+- **Agrupar los avisos** (`notification_settings.group_emails`): con resumen diario o semanal, los avisos no se envían por email uno a uno (la entrega queda `SKIPPED`, «Grouped in digest») y llegan en el resumen. Los avisos de la cuenta (suspensión) se envían siempre.
+- **Vista previa** (`GET /me/digest/preview`): lo que llevaría el próximo resumen, en los ajustes de notificaciones.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

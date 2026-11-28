@@ -6,6 +6,8 @@ export interface ExternalHitView {
   externalId: string;
   itemId?: string;
   platforms: Array<string>;
+  similarItemId?: string;
+  similarItemTitle?: string;
   title: string;
   year?: number;
 }

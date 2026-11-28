@@ -6,6 +6,8 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { RouterLink } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
@@ -16,6 +18,8 @@ import { registerMyDevice } from '../../api/fn/notification-controller/register-
 import { removeMyDevice } from '../../api/fn/notification-controller/remove-my-device';
 import { updateMyNotificationPreferences } from '../../api/fn/notification-controller/update-my-notification-preferences';
 import { updateMyNotificationSettings } from '../../api/fn/notification-controller/update-my-notification-settings';
+import { previewMyDigest } from '../../api/fn/digest-controller/preview-my-digest';
+import { DigestPreviewView } from '../../api/models/digest-preview-view';
 import { NotificationPreferenceView } from '../../api/models/notification-preference-view';
 import { problemKey } from '../../core/errors/problem';
 
@@ -23,7 +27,8 @@ type Channel = 'inApp' | 'email' | 'push';
 
 /**
  * Ajustes de notificaciones (/settings/notifications): qué avisos llegan por cada canal
- * (bandeja, email, push), resumen por email y avisos push en este navegador (ADR-045).
+ * (bandeja, email, push), resumen por email (con la opción de agrupar en él los avisos y su vista
+ * previa, ADR-083) y avisos push en este navegador (ADR-045).
  */
 @Component({
   selector: 'hc-notification-settings',
@@ -33,6 +38,8 @@ type Channel = 'inApp' | 'email' | 'push';
     MatFormFieldModule,
     MatIconModule,
     MatSelectModule,
+    MatSlideToggleModule,
+    RouterLink,
     TranslocoDirective,
   ],
   template: `
@@ -84,12 +91,56 @@ type Channel = 'inApp' | 'email' | 'push';
       <p class="lead">{{ t('settings.notifications.digestLead') }}</p>
       <mat-form-field class="digest">
         <mat-label>{{ t('settings.notifications.digest') }}</mat-label>
-        <mat-select [value]="digest()" (selectionChange)="setDigest($event.value)">
+        <mat-select [value]="digest()" (selectionChange)="setDigest($event.value, groupEmails())">
           @for (d of digests; track d) {
             <mat-option [value]="d">{{ t('settings.notifications.digestOption.' + d) }}</mat-option>
           }
         </mat-select>
       </mat-form-field>
+      <mat-slide-toggle
+        [checked]="groupEmails()"
+        [disabled]="digest() === 'NONE'"
+        (change)="setDigest(digest(), $event.checked)"
+        >{{ t('settings.notifications.groupEmails') }}</mat-slide-toggle
+      >
+      <p class="hint">{{ t('settings.notifications.groupEmailsHint') }}</p>
+
+      @if (preview(); as p) {
+        <section class="preview" [attr.aria-label]="t('settings.notifications.previewTitle')">
+          <h3>{{ t('settings.notifications.previewTitle') }}</h3>
+          @if (!p.unreadCount && !p.sections.length) {
+            <p class="hint">{{ t('settings.notifications.previewEmpty') }}</p>
+          } @else {
+            @if (p.unreadCount) {
+              <p>
+                <a routerLink="/notifications">{{
+                  t('settings.notifications.previewUnread', { count: p.unreadCount })
+                }}</a>
+              </p>
+            }
+            @for (s of p.sections; track s.key) {
+              <h4>{{ s.title }}</h4>
+              <ul>
+                @for (e of s.entries; track e.path + e.title) {
+                  <li>
+                    <a [routerLink]="e.path">{{ e.title }}</a>
+                    @if (e.detail) {
+                      <span class="hint"> · {{ e.detail }}</span>
+                    }
+                  </li>
+                }
+              </ul>
+              @if (s.total > s.entries.length) {
+                <p class="hint">
+                  {{
+                    t('settings.notifications.previewMore', { count: s.total - s.entries.length })
+                  }}
+                </p>
+              }
+            }
+          }
+        </section>
+      }
 
       <h2>{{ t('settings.notifications.pushTitle') }}</h2>
       @if (!pushAvailable()) {
@@ -148,6 +199,30 @@ type Channel = 'inApp' | 'email' | 'push';
     .digest {
       max-width: 280px;
     }
+    .hint {
+      color: var(--mat-sys-on-surface-variant);
+      font: var(--mat-sys-body-small);
+      margin: 4px 0 0;
+    }
+    .preview {
+      max-width: 640px;
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: var(--hc-radius, 16px);
+      background: var(--mat-sys-surface-container-low);
+      h3 {
+        font: var(--mat-sys-title-small);
+        margin: 0 0 8px;
+      }
+      h4 {
+        font: var(--mat-sys-label-large);
+        margin: 12px 0 4px;
+      }
+      ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+    }
     .actions {
       margin-top: 16px;
     }
@@ -165,6 +240,9 @@ export class NotificationSettings implements OnInit {
   protected readonly dirty = signal(false);
   protected readonly saving = signal(false);
   protected readonly digest = signal('NONE');
+  /** Con resumen activo, los avisos van en él y no en un email cada uno (ADR-083). */
+  protected readonly groupEmails = signal(false);
+  protected readonly preview = signal<DigestPreviewView | null>(null);
   /** Web Push configurado en el servidor y service worker activo (build de producción). */
   protected readonly pushAvailable = signal(false);
   protected readonly subscribed = signal(false);
@@ -172,7 +250,11 @@ export class NotificationSettings implements OnInit {
 
   ngOnInit(): void {
     this.api.invoke(getMyNotificationPreferences).then((p) => this.prefs.set(p));
-    this.api.invoke(getMyNotificationSettings).then((s) => this.digest.set(s.digest));
+    this.api.invoke(getMyNotificationSettings).then((s) => {
+      this.digest.set(s.digest);
+      this.groupEmails.set(!!s.groupEmails);
+    });
+    this.loadPreview();
     this.api.invoke(getPushConfig).then((c) => {
       this.publicKey = c.publicKey ?? null;
       this.pushAvailable.set(c.enabled && !!c.publicKey && this.swPush.isEnabled);
@@ -202,14 +284,23 @@ export class NotificationSettings implements OnInit {
       .finally(() => this.saving.set(false));
   }
 
-  protected setDigest(digest: string): void {
+  protected setDigest(digest: string, groupEmails: boolean): void {
     this.api
-      .invoke(updateMyNotificationSettings, { body: { digest } })
+      .invoke(updateMyNotificationSettings, { body: { digest, groupEmails } })
       .then((s) => {
         this.digest.set(s.digest);
+        this.groupEmails.set(!!s.groupEmails);
         this.saved();
+        this.loadPreview();
       })
       .catch((e) => this.error(e));
+  }
+
+  private loadPreview(): void {
+    this.api
+      .invoke(previewMyDigest)
+      .then((p) => this.preview.set(p))
+      .catch(() => this.preview.set(null));
   }
 
   /** Pide permiso al navegador, crea la suscripción y la registra en el servidor. */

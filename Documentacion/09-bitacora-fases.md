@@ -13,6 +13,31 @@ Plantilla:
 
 ---
 
+## Fase 21 · Catálogo y comunicación — 2026-11-29
+
+Rama `fase-21-catalogo`, creada sobre `fase-20-descubrir` mientras el PR #23 espera a fusionarse.
+
+**Hecho ([ADR-082](08-registro-decisiones.md#adr-082)):**
+- `/admin/catalog-quality`: items incompletos (sin portada, descripción o atributos obligatorios) y posibles duplicados en bloque, con fusionar o «no son el mismo»;
+- `/admin/import`: importación guiada por hobby con selección múltiple e importación en lote;
+- la búsqueda en proveedores avisa de títulos parecidos ya publicados (también al proponer items);
+- cifra «Items incompletos» en el resumen de administración.
+
+**Hecho ([ADR-083](08-registro-decisiones.md#adr-083)):**
+- contrato `DigestSource` con fuentes de Community (temas nuevos), Social (personas que sigues) y Shops (eventos y productos nuevos);
+- seguir tiendas;
+- agrupar los avisos en el resumen;
+- vista previa del próximo resumen en los ajustes.
+
+**Versión y pruebas:**
+- V53, V54 y V55; versión 0.21.0;
+- tests: `CatalogQualityTests` (incompletos, duplicados y descartes, importación en lote con un proveedor REST falso) y `DigestTests` (las tres secciones, avisos agrupados, correo solo de novedades);
+- E2E: «calidad del catálogo», «importación guiada» y «resumen: seguir una tienda».
+
+**Desviaciones respecto al plan:** ninguna. El resumen ya existía (Fase 9): se amplía en lugar de crear otro.
+
+**Deuda / pendiente para siguientes fases:** ninguna.
+
 ## Fase 20 · Descubrir y empezar — 2026-11-29
 
 Rama `fase-20-descubrir`, creada sobre `fase-19-tiendas` mientras el PR #22 espera a fusionarse: sus migraciones van numeradas detrás.

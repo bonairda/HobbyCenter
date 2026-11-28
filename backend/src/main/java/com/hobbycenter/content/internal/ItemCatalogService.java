@@ -91,6 +91,39 @@ class ItemCatalogService implements ItemCatalog {
 	}
 
 	@Override
+	@Transactional(readOnly = true)
+	public Map<String, ItemSummary> similarTitles(UUID contentTypeId, Collection<String> titles) {
+		Map<String, UUID> ids = new java.util.LinkedHashMap<>();
+		for (String title : new java.util.LinkedHashSet<>(titles)) {
+			if (title == null || title.isBlank()) {
+				continue;
+			}
+			jdbc.sql("""
+					SELECT id FROM items
+					WHERE content_type_id = :type AND status = 'PUBLISHED' AND deleted_at IS NULL
+					  AND hc_unaccent(lower(title)) % hc_unaccent(lower(:title))
+					  AND similarity(hc_unaccent(lower(title)), hc_unaccent(lower(:title))) >= :min
+					ORDER BY similarity(hc_unaccent(lower(title)), hc_unaccent(lower(:title))) DESC, id
+					LIMIT 1
+					""")
+				.param("type", contentTypeId)
+				.param("title", title)
+				.param("min", CatalogQualityService.DUPLICATE_SIMILARITY)
+				.query(UUID.class)
+				.optional()
+				.ifPresent(id -> ids.put(title, id));
+		}
+		Map<UUID, ItemSummary> found = find(ids.values());
+		Map<String, ItemSummary> out = new java.util.LinkedHashMap<>();
+		ids.forEach((title, id) -> {
+			if (found.containsKey(id)) {
+				out.put(title, found.get(id));
+			}
+		});
+		return out;
+	}
+
+	@Override
 	public Set<UUID> matchingTitle(Collection<UUID> ids, String q) {
 		if (ids.isEmpty() || q == null || q.isBlank()) {
 			return Set.copyOf(ids);
