@@ -247,12 +247,14 @@ export function formatPrice(cents: number, currency: string, lang: string): stri
               }
             </li>
           } @empty {
-            <hc-empty-state
-              compact
-              icon="inventory_2"
-              [title]="t('shop.products.empty')"
-              [text]="t('shop.products.emptyText')"
-            />
+            <li class="empty-item">
+              <hc-empty-state
+                compact
+                icon="inventory_2"
+                [title]="t('shop.products.empty')"
+                [text]="t('shop.products.emptyText')"
+              />
+            </li>
           }
         </ul>
       }

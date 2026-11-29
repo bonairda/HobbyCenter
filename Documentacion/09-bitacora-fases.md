@@ -70,6 +70,7 @@ El plan, en seis partes, está en [07](07-plan-por-fases.md).
 **Hecho (6.ª parte, cierre):**
 - accesibilidad con axe en las 24 pantallas del panel;
 - arreglos que salieron: tabla de importaciones vacía, etiquetas de los tamaños de widgets y lista de dominios accesible;
+- en el CI (con la base vacía) salió además que los estados vacíos de 20 listas de la app no iban dentro de un `<li>`: ahora sí, con el estilo global `li.empty-item`;
 - [guía de administración](guias/05-administracion.md);
 - V61 (novedades 0.23.0, publicadas) y versión 0.23.0.
 

@@ -470,7 +470,9 @@ export class ShopDashboard {
             }
           </li>
         } @empty {
-          <hc-empty-state compact icon="badge" [title]="t('shop.team.empty')" />
+          <li class="empty-item">
+            <hc-empty-state compact icon="badge" [title]="t('shop.team.empty')" />
+          </li>
         }
       </ul>
     </ng-container>

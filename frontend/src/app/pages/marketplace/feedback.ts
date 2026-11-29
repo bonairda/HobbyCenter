@@ -61,7 +61,9 @@ import { rating } from './market-utils';
               </div>
             </li>
           } @empty {
-            <p class="muted">{{ t('market.noRatings') }}</p>
+            <li class="empty-item">
+              <p class="muted">{{ t('market.noRatings') }}</p>
+            </li>
           }
         </ul>
       }

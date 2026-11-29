@@ -203,7 +203,9 @@ const REFRESH_MS = 15_000;
                 }
               </li>
             } @empty {
-              <p class="muted">{{ t('market.noMessages') }}</p>
+              <li class="empty-item">
+                <p class="muted">{{ t('market.noMessages') }}</p>
+              </li>
             }
           </ul>
           <form class="send" (submit)="$event.preventDefault(); send()">

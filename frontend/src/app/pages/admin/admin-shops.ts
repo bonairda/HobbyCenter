@@ -92,7 +92,9 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
               </button>
             </li>
           } @empty {
-            <hc-empty-state icon="storefront" [title]="t('admin.shops.empty')" />
+            <li class="empty-item">
+              <hc-empty-state icon="storefront" [title]="t('admin.shops.empty')" />
+            </li>
           }
         </ul>
       }

@@ -393,3 +393,12 @@ h2,
     --mat-button-filled-label-text-color: var(--mat-sys-tertiary);
   }
 }
+
+/* Estado vacío dentro de una lista: va en su propio <li> para que la lista siga siendo válida (accesibilidad) */
+li.empty-item {
+  display: block;
+  list-style: none;
+  border: 0 !important;
+  padding: 0;
+  background: none;
+}

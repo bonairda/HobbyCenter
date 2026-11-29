@@ -63,7 +63,9 @@ import { money } from './market-utils';
                 </a>
               </li>
             } @empty {
-              <p class="muted">{{ t('market.noTransactions') }}</p>
+              <li class="empty-item">
+                <p class="muted">{{ t('market.noTransactions') }}</p>
+              </li>
             }
           </ul>
         </mat-tab>
@@ -104,7 +106,9 @@ import { money } from './market-utils';
                 </a>
               </li>
             } @empty {
-              <p class="muted">{{ t('market.noOffers') }}</p>
+              <li class="empty-item">
+                <p class="muted">{{ t('market.noOffers') }}</p>
+              </li>
             }
           </ul>
         </mat-tab>
@@ -131,7 +135,9 @@ import { money } from './market-utils';
                 </a>
               </li>
             } @empty {
-              <p class="muted">{{ t('market.noListings') }}</p>
+              <li class="empty-item">
+                <p class="muted">{{ t('market.noListings') }}</p>
+              </li>
             }
           </ul>
         </mat-tab>

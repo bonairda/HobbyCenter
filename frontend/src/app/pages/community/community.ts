@@ -285,7 +285,9 @@ import { Dialogs } from '../../shared/dialogs';
                   </a>
                 </li>
               } @empty {
-                <p class="muted">{{ t('community.noResults') }}</p>
+                <li class="empty-item">
+                  <p class="muted">{{ t('community.noResults') }}</p>
+                </li>
               }
             </ul>
           }

@@ -63,7 +63,9 @@ import { PersonView } from '../../api/models/person-view';
               <ng-container *ngTemplateOutlet="personRow; context: { $implicit: p }" />
             </li>
           } @empty {
-            <hc-empty-state compact icon="search_off" [title]="t('friends.noResults')" />
+            <li class="empty-item">
+              <hc-empty-state compact icon="search_off" [title]="t('friends.noResults')" />
+            </li>
           }
         </ul>
       } @else if (suggestions().length) {
@@ -88,7 +90,9 @@ import { PersonView } from '../../api/models/person-view';
                 <button mat-button (click)="unfriend(f.user)">{{ t('friends.remove') }}</button>
               </li>
             } @empty {
-              <hc-empty-state compact icon="group" [title]="t('friends.noFriends')" />
+              <li class="empty-item">
+                <hc-empty-state compact icon="group" [title]="t('friends.noFriends')" />
+              </li>
             }
           </ul>
         </mat-tab>
@@ -102,7 +106,9 @@ import { PersonView } from '../../api/models/person-view';
                 <button mat-button (click)="decline(r.id)">{{ t('friends.decline') }}</button>
               </li>
             } @empty {
-              <hc-empty-state compact icon="inbox" [title]="t('friends.noIncoming')" />
+              <li class="empty-item">
+                <hc-empty-state compact icon="inbox" [title]="t('friends.noIncoming')" />
+              </li>
             }
           </ul>
           <h2 class="section">{{ t('friends.outgoing') }}</h2>
@@ -113,7 +119,9 @@ import { PersonView } from '../../api/models/person-view';
                 <button mat-button (click)="cancel(r.id)">{{ t('friends.cancel') }}</button>
               </li>
             } @empty {
-              <hc-empty-state compact icon="outbox" [title]="t('friends.noOutgoing')" />
+              <li class="empty-item">
+                <hc-empty-state compact icon="outbox" [title]="t('friends.noOutgoing')" />
+              </li>
             }
           </ul>
         </mat-tab>
@@ -125,7 +133,9 @@ import { PersonView } from '../../api/models/person-view';
                 <button mat-button (click)="unfollow(u)">{{ t('friends.unfollow') }}</button>
               </li>
             } @empty {
-              <hc-empty-state compact icon="person_search" [title]="t('friends.noFollowing')" />
+              <li class="empty-item">
+                <hc-empty-state compact icon="person_search" [title]="t('friends.noFollowing')" />
+              </li>
             }
           </ul>
         </mat-tab>
@@ -141,7 +151,9 @@ import { PersonView } from '../../api/models/person-view';
                 }
               </li>
             } @empty {
-              <hc-empty-state compact icon="groups" [title]="t('friends.noFollowers')" />
+              <li class="empty-item">
+                <hc-empty-state compact icon="groups" [title]="t('friends.noFollowers')" />
+              </li>
             }
           </ul>
         </mat-tab>
@@ -153,7 +165,9 @@ import { PersonView } from '../../api/models/person-view';
                 <button mat-button (click)="unblock(u)">{{ t('friends.unblock') }}</button>
               </li>
             } @empty {
-              <hc-empty-state compact icon="block" [title]="t('friends.noBlocked')" />
+              <li class="empty-item">
+                <hc-empty-state compact icon="block" [title]="t('friends.noBlocked')" />
+              </li>
             }
           </ul>
         </mat-tab>
