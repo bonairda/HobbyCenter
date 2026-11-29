@@ -60,6 +60,7 @@ test('accesibilidad: pantallas con sesión', async ({ page, request }) => {
     ['notificaciones', '/notifications'],
     ['ajustes de notificaciones', '/settings/notifications'],
     ['ajustes de perfil', '/settings/profile'],
+    ['mensajes', '/messages'],
     ['ajustes de seguridad', '/settings/security'],
   ] as const) {
     await page.goto(url);

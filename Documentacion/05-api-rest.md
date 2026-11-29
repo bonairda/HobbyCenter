@@ -495,6 +495,16 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | DELETE | `/admin/users/{id}/mfa` | 🛡️ `admin.user.write` | Le quita la verificación en dos pasos (perdió el móvil y los códigos) |
 | * | `/admin/**` y gestión de tiendas | — | Sin el segundo paso en la sesión: 403 `mfa-required` con `enrolled` (si `hobbycenter.security.mfa-required`) |
 | GET | `/admin/users/{id}` | 🛡️ `admin.user.read` | Queda en el historial de seguridad de la persona («el equipo consultó tu cuenta», una vez por hora) |
+| GET | `/me/inbox?source=` | 🔒 | Bandeja única ([ADR-094](08-registro-decisiones.md#adr-094)): hasta 100 hilos `{source, id, title, other, lastBody, lastFromMe, lastAt, route, icon, unread}`; `source`: `DIRECT`, `MARKETPLACE` o `RESERVATION` |
+| GET | `/me/inbox/unread` | 🔒 | `{count}`: hilos con mensajes sin leer |
+| PUT | `/me/inbox/read` `{source, threadId}` | 🔒 | Marca leído un hilo del mercado o de una reserva |
+| GET | `/users/{username}/messaging` | 🔒 | `{allowed, reason, conversationId}`: si se le puede escribir (`user-blocked`, `messages-closed`, `messages-friends-only`, `messages-following-only`) y la conversación si ya existe |
+| POST | `/conversations` `{username, body}` | 🔒 | Escribe a una persona (abre la conversación o sigue la que había) → 201 `{conversationId}`. 403 con el motivo, 422 `cannot-target-self`, 429 `rate-limited` (20 conversaciones nuevas al día) o `new-account-limit`, 422 `content-blocked`/`too-many-links` |
+| GET | `/conversations/{id}?before=` | 🔒 | `{id, other, canReply, blockedReason, messages: [{id, mine, body, createdAt, deleted}], hasMore}` (50 por página, del más antiguo al más reciente); sin `before` la marca como leída. 404 si no es tuya |
+| POST | `/conversations/{id}/messages` `{body}` | 🔒 | Responde → 201 el mensaje (403 `user-blocked`) |
+| DELETE | `/direct-messages/{id}` | 🔒 | Borra un mensaje propio |
+| POST | `/reports` | 🔒 | `targetType: MESSAGE`: solo quien está en la conversación y no un mensaje propio |
+| PATCH | `/me/settings` | 🔒 | `privacy.messages`: quién puede escribirte (opcional; sin él, cualquiera) |
 | GET | `/items?sort=rating` | 🔓 | En un hobby con las reseñas apagadas ordena por título y las tarjetas no llevan nota media ([ADR-092](08-registro-decisiones.md#adr-092)) |
 
 ## Fases posteriores (resumen; se detallan al iniciar cada fase)

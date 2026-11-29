@@ -64,6 +64,8 @@
 | `/shop/:slug/team` | Equipo: añadir por usuario, cambiar papel, quitar o salir | 0.19.0 |
 | `/s/:slug` | Página pública de la tienda (insignia de verificada, ubicación, horario, contacto; «Seguir» y número de seguidores desde la Fase 21) | 0.19.0 · 21 |
 | `/friends` | Pestañas: amigos, solicitudes (recibidas y enviadas), siguiendo, seguidores y bloqueados | 8 ✅ |
+| `/messages` (Fase 24) | Bandeja única ([ADR-094](08-registro-decisiones.md#adr-094)): conversaciones, compras del mercado y reservas, con filtro (Todos, Personas, Mercado, Reservas), no leídos marcados y el último mensaje. Icono con contador en la cabecera; entrada «Mensajes» en el menú de la persona | 24 |
+| `/messages/:id` (Fase 24) | Conversación: burbujas, «Ver mensajes anteriores», escribir (Intro envía, Mayús + Intro nueva línea), borrar los propios y reportar los de la otra persona; se actualiza sola cada 10 s. Sin poder responder (bloqueo), lo explica. En el perfil público, «Enviar mensaje» (desactivado con el motivo si su privacidad no lo permite) y en Ajustes → Privacidad, «Quién puede escribirme» | 24 |
 | `/notifications` | Bandeja: icono y texto por tipo, enlace al destino, aceptar o rechazar amistad en línea; se marcan como leídas al abrir y se recarga sola al llegar un aviso. Campana con contador en tiempo real (SSE) en la cabecera | 8 ✅ |
 | `/communities`, `/h/:hobby/community` | Comunidades (todas o de un hobby): búsqueda, «Mis comunidades» y formulario de alta si se tiene `community.create` | 10 ✅ |
 | `/c/:slug` | Comunidad: imagen de cabecera, imagen, descripción, buscador en los foros, foros, unirse / solicitar / abandonar; para quien modera, editar (con imagen y cabecera), crear, ordenar y borrar foros, y borrar la comunidad | 10 ✅ |

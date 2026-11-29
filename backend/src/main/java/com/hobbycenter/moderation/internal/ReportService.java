@@ -41,7 +41,7 @@ class ReportService {
 
 	enum TargetType {
 
-		ITEM, USER, LIST, ACTIVITY, COMMENT, POST, REVIEW, LISTING
+		ITEM, USER, LIST, ACTIVITY, COMMENT, POST, REVIEW, LISTING, MESSAGE
 
 	}
 
@@ -74,7 +74,7 @@ class ReportService {
 
 	/** Tipos cuyo contenido se puede retirar desde el reporte. */
 	static final java.util.Set<String> REMOVABLE = java.util.Set.of("ACTIVITY", "COMMENT", "POST", "REVIEW", "LISTING",
-			"ITEM", "LIST");
+			"ITEM", "LIST", "MESSAGE");
 
 	/**
 	 * @param targetLabel título del item, nombre de usuario… (null si ya no existe)
@@ -112,11 +112,14 @@ class ReportService {
 
 	private final ApplicationEventPublisher events;
 
+	private final com.hobbycenter.messaging.MessagingCatalog messaging;
+
 	ReportService(JdbcClient jdbc, ItemCatalog items, UserDirectory users, HobbyCatalog catalog, ListCatalog lists,
 			ActivityCatalog activities, CommunityCatalog communities,
 			com.hobbycenter.engagement.EngagementCatalog engagement,
 			com.hobbycenter.marketplace.MarketplaceCatalog marketplace, UserModeration userModeration,
-			ApplicationEventPublisher events) {
+			ApplicationEventPublisher events, com.hobbycenter.messaging.MessagingCatalog messaging) {
+		this.messaging = messaging;
 		this.userModeration = userModeration;
 		this.events = events;
 		this.engagement = engagement;
@@ -144,6 +147,8 @@ class ReportService {
 			case POST -> communities.post(r.targetId(), reporterId).isPresent();
 			case REVIEW -> engagement.review(r.targetId()).isPresent();
 			case LISTING -> marketplace.listing(r.targetId()).isPresent();
+			// Un mensaje directo solo lo reporta quien está en la conversación (ADR-094)
+			case MESSAGE -> messaging.participant(r.targetId(), reporterId);
 		};
 		if (!exists) {
 			throw ApiException.notFound("Target");
@@ -161,6 +166,7 @@ class ReportService {
 				.orElse(false);
 			case REVIEW -> engagement.review(r.targetId()).map(v -> v.authorId().equals(reporterId)).orElse(false);
 			case LISTING -> marketplace.listing(r.targetId()).map(v -> v.sellerId().equals(reporterId)).orElse(false);
+			case MESSAGE -> messaging.message(r.targetId()).map(v -> v.authorId().equals(reporterId)).orElse(false);
 			default -> false;
 		};
 		if (own) {
@@ -268,6 +274,10 @@ class ReportService {
 					label = listing.map(com.hobbycenter.marketplace.MarketplaceCatalog.ListingRef::title).orElse(null);
 					path = listing.map(com.hobbycenter.marketplace.MarketplaceCatalog.ListingRef::path).orElse(null);
 				}
+				case "MESSAGE" -> {
+					var message = messaging.message(r.target());
+					label = message.map(com.hobbycenter.messaging.MessagingCatalog.MessageRef::excerpt).orElse(null);
+				}
 				case "REVIEW" -> {
 					var review = engagement.review(r.target());
 					label = review.map(com.hobbycenter.engagement.EngagementCatalog.ReviewRef::excerpt).orElse(null);
@@ -324,7 +334,7 @@ class ReportService {
 		if (removeContent) {
 			if (!resolved || !REMOVABLE.contains(target.type())) {
 				throw ApiException.badRequest("validation",
-						"removeContent: only when resolving activities, comments, posts, reviews, listings, items or lists");
+						"removeContent: only when resolving activities, comments, posts, reviews, listings, items, lists or messages");
 			}
 			switch (target.type()) {
 				case "ACTIVITY" -> activities.removeActivity(target.id());
@@ -334,6 +344,7 @@ class ReportService {
 				case "LISTING" -> marketplace.removeListing(target.id());
 				case "ITEM" -> items.hide(target.id(), note, moderatorId);
 				case "LIST" -> lists.hide(target.id());
+				case "MESSAGE" -> messaging.remove(target.id());
 				default -> {
 				}
 			}
@@ -361,6 +372,7 @@ class ReportService {
 			case "POST" -> communities.post(id, viewer).map(CommunityCatalog.PostRef::authorId);
 			case "REVIEW" -> engagement.review(id).map(com.hobbycenter.engagement.EngagementCatalog.ReviewRef::authorId);
 			case "LISTING" -> marketplace.listing(id).map(com.hobbycenter.marketplace.MarketplaceCatalog.ListingRef::sellerId);
+			case "MESSAGE" -> messaging.message(id).map(com.hobbycenter.messaging.MessagingCatalog.MessageRef::authorId);
 			default -> java.util.Optional.empty();
 		};
 	}

@@ -25,7 +25,7 @@ Cada contexto es un módulo Spring Modulith ([02](02-arquitectura.md)). Se indic
 ┌────▼─────┐   ┌──────────────┐   ┌──────────┐   ┌──────────────┐
 │  Social  │──►│ Notification │   │   News   │   │  Dashboard   │
 └──────────┘   └──────────────┘   └──────────┘   └──────────────┘
-  Transversales: Files, Audit, Moderation, Billing (pagos)
+  Transversales: Files, Audit, Moderation, Billing (pagos), Messaging (mensajes directos y bandeja única, Fase 24)
 ```
 
 ---
@@ -184,6 +184,17 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 - **API pública:** `CommunityCatalog` (post y topics visibles, borrado de un post desde un reporte y comunidades de un usuario para el widget) y eventos `TopicCreated`, `PostReplied`, `UserMentionedInPost`, `JoinRequested`, `JoinApproved`.
 - **Datos personales:** exporta membresías, topics y posts; al anonimizar borra el contenido de sus posts y traspasa la propiedad.
 - **Depende de:** Identity (`UserDirectory`, `SocialGraph`), Configuration (hobbies y módulos) y Entitlements. Notification, Social y Moderation dependen de él.
+
+## Messaging <a id="messaging"></a>
+
+- **Fase 24 ([ADR-094](08-registro-decisiones.md#adr-094)).** Conversaciones de dos personas (una por pareja) y la bandeja única.
+- **Reglas:**
+  - empezar una conversación depende de la privacidad de quien recibe (todos, a quien sigue, amistades o nadie);
+  - los bloqueos la cortan;
+  - antispam con `ContentGuard` y 20 conversaciones nuevas al día.
+- **Bandeja:** junta los hilos de las `InboxSource` (Messaging, Marketplace, Shops) y lleva lo leído (`inbox_reads`).
+- **Depende de:** Identity (`UserDirectory`, `SocialGraph`).
+- **API pública:** `MessagingCatalog` (Moderation: ver y retirar un mensaje reportado) y `MessagingEvents.DirectMessageSent` (Notification).
 
 ## News <a id="news"></a>
 **Paquete:** `news` · **Fase:** 11

@@ -227,6 +227,12 @@ class NotificationListeners {
 	}
 
 	@ApplicationModuleListener
+	void on(com.hobbycenter.messaging.MessagingEvents.DirectMessageSent e) {
+		notify(e.recipientId(), NotificationType.DIRECT_MESSAGE, e.actorId(),
+				Map.of("conversationId", e.conversationId().toString()));
+	}
+
+	@ApplicationModuleListener
 	void on(ReservationMessagePosted e) {
 		notify(e.recipientId(), NotificationType.SHOP_MESSAGE, e.actorId(),
 				Map.of("title", e.title(), "shop", e.shopName(), "reservationId", e.reservationId().toString()));

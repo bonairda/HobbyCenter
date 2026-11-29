@@ -195,6 +195,16 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/social/friends').then((m) => m.Friends),
       },
       {
+        path: 'messages',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/messages/inbox').then((m) => m.Inbox),
+      },
+      {
+        path: 'messages/:id',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/messages/conversation').then((m) => m.Conversation),
+      },
+      {
         path: 'notifications',
         canActivate: [authGuard],
         loadComponent: () => import('./pages/social/notifications').then((m) => m.Notifications),

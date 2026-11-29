@@ -1,3 +1,4 @@
+import { MessagesService } from '../../core/messages/messages.service';
 import { Component, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -348,6 +349,7 @@ export class TransactionPage {
   protected readonly language = inject(LanguageService);
   private readonly dialogs = inject(Dialogs);
   private readonly notifications = inject(NotificationService);
+  private readonly inbox = inject(MessagesService);
   readonly id = input.required<string>();
   protected readonly tx = signal<TransactionView | null>(null);
   protected readonly messages = signal<MessageView[]>([]);
@@ -360,7 +362,10 @@ export class TransactionPage {
   constructor() {
     effect(() => {
       const id = this.id();
-      untracked(() => this.load(id));
+      untracked(() => {
+        this.load(id);
+        this.inbox.read('MARKETPLACE', id);
+      });
     });
     // Un aviso nuevo (mensaje, cambio de estado) puede ser de esta transacción
     let first = true;

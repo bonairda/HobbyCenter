@@ -30,10 +30,22 @@ import jakarta.persistence.Transient;
 public class UserSettings implements Persistable<UUID> {
 
 	/** Qué partes del perfil se muestran a terceros (se usa desde la Fase 5). */
-	public record Privacy(boolean showCollection, boolean showWishlist, boolean showLists, boolean showActivity) {
+	/**
+	 * @param messages quién puede empezar una conversación con la persona (ADR-094):
+	 * {@code EVERYONE}, {@code FOLLOWING} (a quien sigue), {@code FRIENDS} o {@code NOBODY}
+	 */
+	public record Privacy(boolean showCollection, boolean showWishlist, boolean showLists, boolean showActivity,
+			String messages) {
+
+		public static final java.util.Set<String> MESSAGE_POLICIES = java.util.Set.of("EVERYONE", "FOLLOWING",
+				"FRIENDS", "NOBODY");
+
+		public Privacy {
+			messages = messages == null || !MESSAGE_POLICIES.contains(messages) ? "EVERYONE" : messages;
+		}
 
 		public static Privacy defaults() {
-			return new Privacy(true, true, true, true);
+			return new Privacy(true, true, true, true, "EVERYONE");
 		}
 
 	}

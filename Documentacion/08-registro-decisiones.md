@@ -971,6 +971,32 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
   - Al entrar desde uno nuevo, si ya había entrado antes desde otro, se avisa por email (plantilla editable `NEW_SIGN_IN`, marcador `{device}`).
 - El historial y los dispositivos sin usar se borran al año (tarea diaria con `ClusterLock`). Al anonimizar la cuenta se borra todo lo de seguridad.
 
+### ADR-094 · Mensajes directos y bandeja única <a id="adr-094"></a>
+**Contexto:** Fase 24. Solo se podía hablar dentro de una compra del mercado o de una reserva. Para proponer un intercambio o preguntar por una colección había que salir de HobbyCenter.
+
+**Decisión:**
+- **Módulo nuevo `messaging`** con conversaciones de dos personas: una por pareja (`dm_conversations`, `user_low < user_high`) y sus mensajes (`dm_messages`, hasta 2000 caracteres).
+- **Quién puede empezar una conversación** lo decide cada persona en su privacidad (`messages`: `EVERYONE` por defecto, `FOLLOWING` = a quien sigue, `FRIENDS` o `NOBODY`).
+  - Una vez empezada, las dos pueden responder.
+  - Un **bloqueo** en cualquier sentido la corta y la quita de la bandeja de quien bloquea.
+- **Antispam:**
+  - Todo mensaje pasa por `ContentGuard.check` (tipo `MESSAGE`: límites por hora de las cuentas nuevas, dominios bloqueados y enlaces) y `published`.
+  - Nadie empieza más de 20 conversaciones al día (`RateLimiter`).
+- **Moderación:**
+  - Solo quien está en la conversación puede reportar un mensaje (tipo de reporte `MESSAGE`), y no uno propio.
+  - Moderación ve el mensaje reportado (no la conversación entera) y lo puede retirar, como cualquier contenido.
+  - Cada persona puede borrar los suyos: queda «Mensaje eliminado».
+- **Avisos:** `DIRECT_MESSAGE` en la bandeja y por push (email desactivado por defecto), uno por tanda: solo cuando quien recibe ya había leído todo lo anterior.
+- **Bandeja única (`/messages`):**
+  - El contrato `shared.inbox.InboxSource` lo implementan Messaging (conversaciones), Marketplace (compras con mensajes) y Shops (reservas: las propias y, para su equipo, las de sus tiendas).
+  - Messaging junta los hilos, los ordena por el último mensaje y lleva hasta dónde ha leído cada persona cada hilo (`inbox_reads`).
+  - Abrir una compra o una reserva la marca como leída (`PUT /me/inbox/read`).
+  - Un icono en la cabecera muestra cuántos hilos tienen mensajes sin leer.
+- La conversación se actualiza cada 10 segundos con la pestaña visible (sin otra conexión en tiempo real: el aviso del SSE de notificaciones refresca el contador).
+- **Datos personales:**
+  - La descarga incluye los mensajes que escribió la persona.
+  - Al anonimizar la cuenta, sus mensajes quedan como eliminados.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

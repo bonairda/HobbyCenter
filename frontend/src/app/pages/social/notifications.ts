@@ -46,6 +46,7 @@ const ICONS: Record<string, string> = {
   REVIEW_REPLY: 'rate_review',
   SHOP_RESERVATION: 'shopping_bag',
   SHOP_MESSAGE: 'chat',
+  DIRECT_MESSAGE: 'chat_bubble',
   SHOP_EVENT_CANCELLED: 'event_busy',
 };
 
@@ -312,6 +313,8 @@ export class Notifications implements OnInit {
         return ['/legal', 'terms'];
       case 'SHOP_EVENT_CANCELLED':
         return ['/shops'];
+      case 'DIRECT_MESSAGE':
+        return ['/messages', p['conversationId']];
       case 'SHOP_RESERVATION':
       case 'SHOP_MESSAGE':
         return ['/reservations', p['reservationId']];

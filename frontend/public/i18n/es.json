@@ -254,7 +254,10 @@
     "mfa-not-started": "Empieza de nuevo la activación.",
     "mfa-not-enabled": "La verificación en dos pasos no está activada.",
     "mfa-required-for-role": "Tu papel en HobbyCenter necesita la verificación en dos pasos: no se puede desactivar.",
-    "current-session": "Para cerrar este dispositivo, usa «Cerrar sesión»."
+    "current-session": "Para cerrar este dispositivo, usa «Cerrar sesión».",
+    "messages-closed": "Esta persona no acepta mensajes.",
+    "messages-friends-only": "Esta persona solo acepta mensajes de sus amistades.",
+    "messages-following-only": "Esta persona solo acepta mensajes de quien sigue."
   },
   "auth": {
     "fields": {
@@ -366,7 +369,15 @@
       "showCollection": "Mostrar mi colección",
       "showWishlist": "Mostrar mi wishlist",
       "showLists": "Mostrar mis listas",
-      "showActivity": "Mostrar mi actividad"
+      "showActivity": "Mostrar mi actividad",
+      "messages": "Quién puede escribirme",
+      "messagesHint": "Las conversaciones que ya tengas siguen abiertas. Para cortar con alguien, bloquéale.",
+      "messagesOptions": {
+        "EVERYONE": "Cualquiera",
+        "FOLLOWING": "Las personas a las que sigo",
+        "FRIENDS": "Mis amistades",
+        "NOBODY": "Nadie"
+      }
     },
     "appearance": {
       "theme": "Tema",
@@ -438,7 +449,8 @@
         "SHOP_RESERVATION": "Reservas en tiendas",
         "SHOP_MESSAGE": "Mensajes de reservas",
         "SHOP_EVENT_CANCELLED": "Eventos de tiendas cancelados",
-        "ANNOUNCEMENT": "Novedades y anuncios de HobbyCenter"
+        "ANNOUNCEMENT": "Novedades y anuncios de HobbyCenter",
+        "DIRECT_MESSAGE": "Mensajes directos"
       },
       "tableCaption": "Avisos por tipo y canal",
       "channel": {
@@ -791,7 +803,8 @@
         "COMMENT": "Comentario",
         "POST": "Mensaje",
         "REVIEW": "Reseña",
-        "LISTING": "Anuncio"
+        "LISTING": "Anuncio",
+        "MESSAGE": "Mensaje directo"
       },
       "statuses": {
         "RESOLVED": "Resuelto",
@@ -2076,7 +2089,8 @@
       "SHOP_MESSAGE": "Mensaje sobre «{{title}}» en {{shop}}",
       "SHOP_EVENT_CANCELLED": "{{shop}} ha cancelado «{{title}}»",
       "ACCOUNT_VIEWED_BY_SUPPORT": "El equipo de HobbyCenter ha visto tu cuenta para darte soporte: {{reason}}",
-      "ANNOUNCEMENT": "{{title}}: {{body}}"
+      "ANNOUNCEMENT": "{{title}}: {{body}}",
+      "DIRECT_MESSAGE": "{{actor}} te ha escrito un mensaje"
     }
   },
   "unsubscribe": {
@@ -2845,5 +2859,45 @@
   "impersonation": {
     "banner": "Estás viendo HobbyCenter como @{{user}} · solo lectura · quedan {{minutes}} min",
     "exit": "Salir"
+  },
+  "messages": {
+    "title": "Mensajes",
+    "lead": "Tus conversaciones con otras personas, tus compras del mercado y tus reservas, todo en un sitio.",
+    "button": "Mensajes ({{count}} sin leer)",
+    "filter": "Mostrar",
+    "sources": {
+      "ALL": "Todos",
+      "DIRECT": "Personas",
+      "MARKETPLACE": "Mercado",
+      "RESERVATION": "Reservas"
+    },
+    "you": "Tú:",
+    "deleted": "Mensaje eliminado",
+    "unread": "Sin leer",
+    "empty": "Aún no tienes mensajes",
+    "emptyText": "Escribe a alguien desde su perfil, o habla con quien te vende o con una tienda desde tus compras y reservas.",
+    "back": "Volver a mensajes",
+    "unknownPerson": "Cuenta eliminada",
+    "log": "Mensajes de la conversación",
+    "older": "Ver mensajes anteriores",
+    "actions": "Opciones del mensaje",
+    "delete": "Borrar",
+    "deleteConfirm": "¿Borrar este mensaje? La otra persona verá «Mensaje eliminado».",
+    "write": "Escribe un mensaje",
+    "send": "Enviar",
+    "enterHint": "Intro para enviar, Mayús + Intro para una línea nueva.",
+    "sendMessage": "Enviar mensaje",
+    "newTitle": "Mensaje para @{{username}}",
+    "newHint": "Sé amable: cualquiera de las dos personas puede bloquear o reportar la conversación.",
+    "cannotReply": {
+      "user-blocked": "No puedes escribir en esta conversación porque hay un bloqueo entre vosotros.",
+      "user-not-found": "Esta cuenta ya no existe."
+    },
+    "notAllowed": {
+      "user-blocked": "Hay un bloqueo entre vosotros",
+      "messages-closed": "No acepta mensajes",
+      "messages-friends-only": "Solo acepta mensajes de sus amistades",
+      "messages-following-only": "Solo acepta mensajes de quien sigue"
+    }
   }
 }

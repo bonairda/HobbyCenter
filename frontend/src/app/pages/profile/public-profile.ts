@@ -17,6 +17,7 @@ import { PublicUserItemView } from '../../api/models/public-user-item-view';
 import { ItemCard } from '../../shared/item-card';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
+import { MessageButton } from '../../shared/message-button';
 import { acceptFriendRequest } from '../../api/fn/social-controller/accept-friend-request';
 import { blockUser } from '../../api/fn/social-controller/block-user';
 import { cancelFriendRequest } from '../../api/fn/social-controller/cancel-friend-request';
@@ -43,6 +44,7 @@ import { EmptyState } from '../../shared/states';
 @Component({
   selector: 'hc-public-profile',
   imports: [
+    MessageButton,
     EmptyState,
     DatePipe,
     RouterLink,
@@ -143,6 +145,9 @@ import { EmptyState } from '../../shared/states';
                       </button>
                     }
                   }
+                }
+                @if (!r.blocking && !r.blockedBy) {
+                  <hc-message-button [username]="p.username" />
                 }
                 @if (!r.blocking) {
                   <button

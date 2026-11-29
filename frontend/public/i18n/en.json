@@ -254,7 +254,10 @@
     "mfa-not-started": "Start the setup again.",
     "mfa-not-enabled": "Two-step verification is not on.",
     "mfa-required-for-role": "Your role on HobbyCenter needs two-step verification: it can't be turned off.",
-    "current-session": "To close this device, use “Sign out”."
+    "current-session": "To close this device, use “Sign out”.",
+    "messages-closed": "This person doesn't accept messages.",
+    "messages-friends-only": "This person only accepts messages from friends.",
+    "messages-following-only": "This person only accepts messages from people they follow."
   },
   "auth": {
     "fields": {
@@ -366,7 +369,15 @@
       "showCollection": "Show my collection",
       "showWishlist": "Show my wishlist",
       "showLists": "Show my lists",
-      "showActivity": "Show my activity"
+      "showActivity": "Show my activity",
+      "messages": "Who can message me",
+      "messagesHint": "Conversations you already have stay open. To cut someone off, block them.",
+      "messagesOptions": {
+        "EVERYONE": "Anyone",
+        "FOLLOWING": "People I follow",
+        "FRIENDS": "My friends",
+        "NOBODY": "Nobody"
+      }
     },
     "appearance": {
       "theme": "Theme",
@@ -438,7 +449,8 @@
         "SHOP_RESERVATION": "Shop reservations",
         "SHOP_MESSAGE": "Reservation messages",
         "SHOP_EVENT_CANCELLED": "Cancelled shop events",
-        "ANNOUNCEMENT": "HobbyCenter news and announcements"
+        "ANNOUNCEMENT": "HobbyCenter news and announcements",
+        "DIRECT_MESSAGE": "Direct messages"
       },
       "tableCaption": "Alerts by type and channel",
       "channel": {
@@ -791,7 +803,8 @@
         "COMMENT": "Comment",
         "POST": "Post",
         "REVIEW": "Review",
-        "LISTING": "Listing"
+        "LISTING": "Listing",
+        "MESSAGE": "Direct message"
       },
       "statuses": {
         "RESOLVED": "Resolved",
@@ -2076,7 +2089,8 @@
       "SHOP_MESSAGE": "Message about “{{title}}” at {{shop}}",
       "SHOP_EVENT_CANCELLED": "{{shop}} cancelled “{{title}}”",
       "ACCOUNT_VIEWED_BY_SUPPORT": "The HobbyCenter team viewed your account to help you: {{reason}}",
-      "ANNOUNCEMENT": "{{title}}: {{body}}"
+      "ANNOUNCEMENT": "{{title}}: {{body}}",
+      "DIRECT_MESSAGE": "{{actor}} sent you a message"
     }
   },
   "unsubscribe": {
@@ -2845,5 +2859,45 @@
   "impersonation": {
     "banner": "You are viewing HobbyCenter as @{{user}} · read-only · {{minutes}} min left",
     "exit": "Exit"
+  },
+  "messages": {
+    "title": "Messages",
+    "lead": "Your conversations with other people, your marketplace purchases and your reservations, all in one place.",
+    "button": "Messages ({{count}} unread)",
+    "filter": "Show",
+    "sources": {
+      "ALL": "All",
+      "DIRECT": "People",
+      "MARKETPLACE": "Marketplace",
+      "RESERVATION": "Reservations"
+    },
+    "you": "You:",
+    "deleted": "Message deleted",
+    "unread": "Unread",
+    "empty": "No messages yet",
+    "emptyText": "Message someone from their profile, or talk to a seller or a shop from your purchases and reservations.",
+    "back": "Back to messages",
+    "unknownPerson": "Deleted account",
+    "log": "Conversation messages",
+    "older": "Show earlier messages",
+    "actions": "Message options",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this message? The other person will see “Message deleted”.",
+    "write": "Write a message",
+    "send": "Send",
+    "enterHint": "Enter to send, Shift + Enter for a new line.",
+    "sendMessage": "Send message",
+    "newTitle": "Message to @{{username}}",
+    "newHint": "Be kind: either person can block or report the conversation.",
+    "cannotReply": {
+      "user-blocked": "You can't write in this conversation because one of you blocked the other.",
+      "user-not-found": "This account no longer exists."
+    },
+    "notAllowed": {
+      "user-blocked": "One of you blocked the other",
+      "messages-closed": "Doesn't accept messages",
+      "messages-friends-only": "Only accepts messages from friends",
+      "messages-following-only": "Only accepts messages from people they follow"
+    }
   }
 }

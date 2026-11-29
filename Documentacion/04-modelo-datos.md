@@ -408,6 +408,16 @@ Implementado en `V10__gaming_integration.sql` (Fase 7). Hobby, tipo destino e it
 
 Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 
+**Mensajes directos (V63, módulo Messaging, [ADR-094](08-registro-decisiones.md#adr-094)):**
+
+| Tabla | Para qué |
+|---|---|
+| `dm_conversations` | Una conversación por pareja: `user_low`, `user_high` (únicos, `user_low < user_high`), `started_by`, `last_message_at` |
+| `dm_messages` | `conversation_id`, `author_id`, `body` (≤ 2000), `created_at`, `deleted_at` (borrado por su autor o por moderación) |
+| `inbox_reads` | Hasta dónde ha leído cada persona cada hilo de su bandeja: `user_id`, `source` (`DIRECT`, `MARKETPLACE`, `RESERVATION`), `thread_id`, `read_at` |
+
+`reports.target_type` admite `MESSAGE`; plantilla de aviso `DIRECT_MESSAGE`; entrada de menú «Mensajes» (`/messages`). La privacidad (`user_settings.privacy`) añade `messages` (`EVERYONE`, `FOLLOWING`, `FRIENDS`, `NOBODY`).
+
 ## Resumen de cambios frente a la lista de v3
 
 | v3 | Ahora |
