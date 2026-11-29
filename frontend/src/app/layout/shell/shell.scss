@@ -241,25 +241,6 @@
   z-index: 1;
 }
 
-// Enlace «Saltar al contenido»: oculto hasta que recibe el foco con el teclado
-.skip-link {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  z-index: 1000;
-  padding: 10px 16px;
-  border-radius: 8px;
-  background: var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
-  font: var(--mat-sys-label-large);
-  text-decoration: none;
-  transform: translateY(-200%);
-
-  &:focus {
-    transform: none;
-  }
-}
-
 .shell__main:focus {
   outline: none;
 }

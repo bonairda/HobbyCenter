@@ -52,6 +52,13 @@ El plan, en seis partes, está en [07](07-plan-por-fases.md).
 - orden en la búsqueda de personas;
 - tests: `AdminBulkTests` y E2E «tablas: ordenar, columnas, exportar y suspender…».
 
+**Hecho (4.ª parte, [ADR-089](08-registro-decisiones.md#adr-089)):**
+- ficha de persona (cifras de siete módulos con `AdminUserFacts`, sesiones, notas, historial);
+- roles personalizados con protección contra la escalada de permisos;
+- «ver como esta persona» en solo lectura, con caducidad, motivo, auditoría y aviso a la persona;
+- V59;
+- tests: `AdminPeopleTests` y E2E «ficha de persona…» y «roles…».
+
 ## Fase 22 · Comunidad segura — 2026-11-29
 
 Rama `fase-22-comunidad-segura`, creada sobre `fase-21-catalogo` (el PR #24 se fusionó durante la fase).

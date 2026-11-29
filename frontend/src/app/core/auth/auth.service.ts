@@ -1,3 +1,4 @@
+import { endImpersonation as endImpersonationFn } from '../../api/fn/admin-people-controller/end-impersonation';
 import { AppearanceService } from '../theme/appearance.service';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
@@ -28,6 +29,8 @@ export class AuthService {
   private readonly appearance = inject(AppearanceService);
 
   readonly accessToken = signal<string | null>(null);
+  /** «Ver como esta persona» (ADR-089): a quién se ve y hasta cuándo (ms). */
+  readonly impersonating = signal<{ username: string; until: number } | null>(null);
   readonly me = signal<MeView | null>(null);
   readonly isAuthenticated = computed(() => this.me() !== null);
   readonly permissions = computed(() => new Set(this.me()?.permissions ?? []));
@@ -36,6 +39,18 @@ export class AuthService {
 
   /** Recupera la sesión si hay cookie de refresh válida. Nunca lanza. */
   async init(): Promise<void> {
+    // Una suplantación en curso sigue tras recargar la página, hasta que caduca
+    const imp = readImpersonation();
+    if (imp) {
+      this.accessToken.set(imp.token);
+      this.impersonating.set({ username: imp.username, until: imp.until });
+      try {
+        await this.loadMe();
+        return;
+      } catch {
+        this.dropImpersonation();
+      }
+    }
     if (await this.refresh()) {
       await this.loadMe().catch(() => this.clear());
     }
@@ -49,6 +64,8 @@ export class AuthService {
 
   /** Rota el refresh token. Las llamadas concurrentes comparten la misma petición. */
   refresh(): Promise<boolean> {
+    // El token de «ver como» no se renueva: al caducar, se vuelve a la sesión propia
+    if (this.impersonating()) this.dropImpersonation();
     this.refreshing ??= this.api
       .invoke(refreshFn)
       .then((token) => {
@@ -100,6 +117,41 @@ export class AuthService {
     });
   }
 
+  /** Empieza a ver HobbyCenter como otra persona (solo lectura, 30 min). */
+  async startImpersonation(
+    token: string,
+    username: string,
+    expiresInSeconds: number,
+  ): Promise<void> {
+    const until = Date.now() + expiresInSeconds * 1000;
+    try {
+      sessionStorage.setItem(IMPERSONATION_KEY, JSON.stringify({ token, username, until }));
+    } catch {
+      // sin almacenamiento: dura hasta recargar
+    }
+    this.accessToken.set(token);
+    this.impersonating.set({ username, until });
+    await this.loadMe();
+  }
+
+  /** Termina «ver como» y vuelve a la sesión propia (la cookie de refresh no se tocó). */
+  async endImpersonation(): Promise<void> {
+    await this.api.invoke(endImpersonationFn).catch(() => undefined);
+    this.dropImpersonation();
+    if (await this.refresh()) {
+      await this.loadMe().catch(() => this.clear());
+    }
+  }
+
+  private dropImpersonation(): void {
+    try {
+      sessionStorage.removeItem(IMPERSONATION_KEY);
+    } catch {
+      // nada que borrar
+    }
+    this.impersonating.set(null);
+  }
+
   setSession(token: TokenResponse): void {
     this.accessToken.set(token.accessToken);
   }
@@ -127,5 +179,18 @@ export class AuthService {
       body: { ...me.settings, ...changes },
     });
     this.me.set({ ...me, settings });
+  }
+}
+
+const IMPERSONATION_KEY = 'hc-impersonation';
+
+function readImpersonation(): { token: string; username: string; until: number } | null {
+  try {
+    const raw = sessionStorage.getItem(IMPERSONATION_KEY);
+    if (!raw) return null;
+    const v = JSON.parse(raw) as { token: string; username: string; until: number };
+    return v.until > Date.now() ? v : null;
+  } catch {
+    return null;
   }
 }

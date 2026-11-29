@@ -237,7 +237,12 @@
     "already-reviewed": "Ya valoraste esta compra.",
     "content-blocked": "Ese enlace no está permitido en HobbyCenter.",
     "new-account-limit": "Las cuentas nuevas tienen un límite por hora. Inténtalo un poco más tarde.",
-    "too-many-links": "Las cuentas nuevas pueden poner como mucho 3 enlaces por mensaje."
+    "too-many-links": "Las cuentas nuevas pueden poner como mucho 3 enlaces por mensaje.",
+    "impersonation-read-only": "Estás viendo la cuenta de otra persona: solo puedes mirar.",
+    "impersonation-staff": "No se puede ver como una cuenta del equipo.",
+    "system-role": "Los roles del sistema no se pueden cambiar.",
+    "role-exists": "Ya hay un rol con ese código.",
+    "unknown-permission": "Algún permiso no existe."
   },
   "auth": {
     "fields": {
@@ -1222,6 +1227,64 @@
       "selectRow": "Marcar {{name}}",
       "done": "{{count}} hechos",
       "failed": "{{count}} no se pudieron ({{reasons}})"
+    },
+    "person": {
+      "since": "Alta: {{date}}",
+      "lastLogin": "último acceso: {{date}}",
+      "profile": "Perfil público",
+      "edit": "Cuenta y funciones",
+      "viewAs": "Ver como esta persona",
+      "viewAsTitle": "Ver HobbyCenter como @{{user}}",
+      "viewAsReason": "Motivo (lo verá en su aviso)",
+      "factsTitle": "Lo que ha hecho",
+      "sessionsTitle": "Sesiones abiertas",
+      "revokeAll": "Cerrar todas",
+      "revoke": "Cerrar",
+      "noSessions": "No tiene sesiones abiertas.",
+      "lastUsed": "último uso {{date}}",
+      "started": "desde {{date}}",
+      "unknownDevice": "Dispositivo desconocido",
+      "revokeConfirm": "¿Cerrar esta sesión? Tendrá que volver a entrar en ese dispositivo.",
+      "revokeAllConfirm": "¿Cerrar todas sus sesiones? Tendrá que volver a entrar en todos sus dispositivos.",
+      "revoked": "Sesión cerrada",
+      "notesTitle": "Notas internas",
+      "notesLead": "Solo las ve el equipo de administración.",
+      "newNote": "Nueva nota",
+      "noNotes": "Sin notas.",
+      "deleteNote": "Borrar la nota",
+      "deleteNoteConfirm": "¿Borrar esta nota?",
+      "historyTitle": "Su historial reciente",
+      "allHistory": "Ver todo en la auditoría",
+      "noHistory": "Sin entradas.",
+      "notFound": "No existe esa persona",
+      "facts": {
+        "collection": "En su colección",
+        "proposals": "Items propuestos",
+        "topics": "Temas en foros",
+        "posts": "Mensajes en foros",
+        "reviews": "Reseñas",
+        "listings": "Anuncios",
+        "deals": "Compraventas cerradas",
+        "shops": "Tiendas",
+        "reportsMade": "Reportes hechos",
+        "reportsAgainst": "Reportes recibidos"
+      }
+    },
+    "roles": {
+      "title": "Roles y permisos",
+      "lead": "Los roles del sistema no se cambian. Los cambios llegan a cada persona en su siguiente renovación de sesión (como mucho 15 minutos).",
+      "new": "Nuevo rol",
+      "editing": "Editar {{code}}",
+      "code": "Código",
+      "codeHint": "Mayúsculas, números y _ (p. ej. SOPORTE)",
+      "nameEs": "Nombre (español)",
+      "nameEn": "Nombre (inglés)",
+      "permissions": "{{count}} permisos",
+      "system": "Del sistema",
+      "custom": "Personalizado",
+      "memberCount": "{{count}} personas",
+      "saved": "Rol guardado. Se aplica a cada persona en su siguiente renovación de sesión.",
+      "deleteConfirm": "¿Borrar el rol {{code}}? Lo perderán {{count}} personas."
     }
   },
   "profile": {
@@ -1796,7 +1859,8 @@
       "REVIEW_REPLY": "{{actor}} ha respondido a tu reseña de «{{title}}»",
       "SHOP_RESERVATION": "Reserva de «{{title}}» en {{shop}}",
       "SHOP_MESSAGE": "Mensaje sobre «{{title}}» en {{shop}}",
-      "SHOP_EVENT_CANCELLED": "{{shop}} ha cancelado «{{title}}»"
+      "SHOP_EVENT_CANCELLED": "{{shop}} ha cancelado «{{title}}»",
+      "ACCOUNT_VIEWED_BY_SUPPORT": "El equipo de HobbyCenter ha visto tu cuenta para darte soporte: {{reason}}"
     }
   },
   "unsubscribe": {
@@ -2561,5 +2625,9 @@
   },
   "a11y": {
     "skip": "Saltar al contenido"
+  },
+  "impersonation": {
+    "banner": "Estás viendo HobbyCenter como @{{user}} · solo lectura · quedan {{minutes}} min",
+    "exit": "Salir"
   }
 }

@@ -237,7 +237,12 @@
     "already-reviewed": "You already rated this purchase.",
     "content-blocked": "That link is not allowed on HobbyCenter.",
     "new-account-limit": "New accounts have an hourly limit. Please try again a bit later.",
-    "too-many-links": "New accounts can add up to 3 links per message."
+    "too-many-links": "New accounts can add up to 3 links per message.",
+    "impersonation-read-only": "You are viewing someone else's account: read-only.",
+    "impersonation-staff": "Staff accounts cannot be viewed as.",
+    "system-role": "System roles cannot be changed.",
+    "role-exists": "A role with that code already exists.",
+    "unknown-permission": "Some permission does not exist."
   },
   "auth": {
     "fields": {
@@ -1222,6 +1227,64 @@
       "selectRow": "Check {{name}}",
       "done": "{{count}} done",
       "failed": "{{count}} could not be done ({{reasons}})"
+    },
+    "person": {
+      "since": "Joined: {{date}}",
+      "lastLogin": "last sign-in: {{date}}",
+      "profile": "Public profile",
+      "edit": "Account and features",
+      "viewAs": "View as this person",
+      "viewAsTitle": "View HobbyCenter as @{{user}}",
+      "viewAsReason": "Reason (they will see it in their notice)",
+      "factsTitle": "What they have done",
+      "sessionsTitle": "Open sessions",
+      "revokeAll": "Close all",
+      "revoke": "Close",
+      "noSessions": "No open sessions.",
+      "lastUsed": "last used {{date}}",
+      "started": "since {{date}}",
+      "unknownDevice": "Unknown device",
+      "revokeConfirm": "Close this session? They will have to sign in again on that device.",
+      "revokeAllConfirm": "Close all their sessions? They will have to sign in again on every device.",
+      "revoked": "Session closed",
+      "notesTitle": "Internal notes",
+      "notesLead": "Only the admin team sees them.",
+      "newNote": "New note",
+      "noNotes": "No notes.",
+      "deleteNote": "Delete the note",
+      "deleteNoteConfirm": "Delete this note?",
+      "historyTitle": "Their recent history",
+      "allHistory": "See everything in the audit log",
+      "noHistory": "No entries.",
+      "notFound": "That person does not exist",
+      "facts": {
+        "collection": "In their collection",
+        "proposals": "Proposed items",
+        "topics": "Forum topics",
+        "posts": "Forum posts",
+        "reviews": "Reviews",
+        "listings": "Listings",
+        "deals": "Completed deals",
+        "shops": "Shops",
+        "reportsMade": "Reports made",
+        "reportsAgainst": "Reports received"
+      }
+    },
+    "roles": {
+      "title": "Roles and permissions",
+      "lead": "System roles cannot be changed. Changes reach each person on their next session renewal (15 minutes at most).",
+      "new": "New role",
+      "editing": "Edit {{code}}",
+      "code": "Code",
+      "codeHint": "Uppercase, digits and _ (e.g. SUPPORT)",
+      "nameEs": "Name (Spanish)",
+      "nameEn": "Name (English)",
+      "permissions": "{{count}} permissions",
+      "system": "System",
+      "custom": "Custom",
+      "memberCount": "{{count}} people",
+      "saved": "Role saved. It applies to each person on their next session renewal.",
+      "deleteConfirm": "Delete the role {{code}}? {{count}} people will lose it."
     }
   },
   "profile": {
@@ -1796,7 +1859,8 @@
       "REVIEW_REPLY": "{{actor}} replied to your review of \"{{title}}\"",
       "SHOP_RESERVATION": "Reservation of “{{title}}” at {{shop}}",
       "SHOP_MESSAGE": "Message about “{{title}}” at {{shop}}",
-      "SHOP_EVENT_CANCELLED": "{{shop}} cancelled “{{title}}”"
+      "SHOP_EVENT_CANCELLED": "{{shop}} cancelled “{{title}}”",
+      "ACCOUNT_VIEWED_BY_SUPPORT": "The HobbyCenter team viewed your account to help you: {{reason}}"
     }
   },
   "unsubscribe": {
@@ -2561,5 +2625,9 @@
   },
   "a11y": {
     "skip": "Skip to content"
+  },
+  "impersonation": {
+    "banner": "You are viewing HobbyCenter as @{{user}} · read-only · {{minutes}} min left",
+    "exit": "Exit"
   }
 }

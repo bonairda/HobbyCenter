@@ -24,6 +24,8 @@ enum NotificationType {
 	MARKETPLACE_TRANSACTION(true, true), MARKETPLACE_MESSAGE(false, true),
 	// Moderación: avisos obligatorios (no aparecen en las preferencias ni se pueden desactivar)
 	MODERATION_WARNING(true, true, true), ACCOUNT_SUSPENDED(true, false, true),
+	// Fase 23: el equipo vio la cuenta como la persona (soporte, solo lectura)
+	ACCOUNT_VIEWED_BY_SUPPORT(true, false, true),
 	// Reseñas: respuestas
 	REVIEW_REPLY(false, true),
 	// Fase 19 · Tiendas: reservas (piden respuesta) y sus mensajes

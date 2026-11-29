@@ -112,6 +112,18 @@ public class AdminUserService {
 			if (resolved.size() != wanted.size()) {
 				throw ApiException.badRequest("unknown-role", "Unknown role in " + wanted);
 			}
+			// Un rol con permisos que quien asigna no tiene es también privilegiado (ADR-089)
+			if (!canManagePrivileged) {
+				for (Role r : roles.findByCodeIn(changed)) {
+					boolean escalates = r.getPermissions()
+						.stream()
+						.anyMatch(p -> !CurrentUser.hasAuthority(p.getCode()));
+					if (escalates) {
+						throw ApiException.forbidden("forbidden",
+								"You cannot assign a role with permissions you do not have: " + r.getCode());
+					}
+				}
+			}
 			if (!changed.isEmpty()) {
 				user.getRoles().clear();
 				user.getRoles().addAll(resolved);

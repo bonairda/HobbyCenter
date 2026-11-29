@@ -128,6 +128,10 @@ ADMIN:                según permisos config.* / content.* / admin.*
 - Buscador del panel con `Ctrl+K`: pantallas, personas, items, tiendas y comunidades.
 - `/admin/users?q=` abre la lista de personas ya filtrada; `/admin/reports?origin=people|automatic`, los reportes de personas o la revisión preventiva.
 - Tablas del panel ([ADR-088](08-registro-decisiones.md#adr-088)): orden por columna, columnas a elegir, exportar CSV y acciones en bloque. `/admin/users` y `/admin/items` guardan filtros, orden y página en la URL; la cola de reportes tiene casillas y barra de acciones en bloque.
+- Personas ([ADR-089](08-registro-decisiones.md#adr-089)):
+  - `/admin/users/:id` es la ficha: cifras, sesiones (cerrarlas), notas internas, historial, «Cuenta y funciones» y «Ver como esta persona»;
+  - `/admin/roles`: roles del sistema y personalizados, con editor de permisos agrupados.
+- Mientras se ve como otra persona, una franja fija en toda la app dice a quién se ve, que es solo lectura y cuánto queda, y tiene «Salir».
 - Resumen (`/admin`, [ADR-087](08-registro-decisiones.md#adr-087)):
   - «Por hacer», lo más antiguo primero y con «Atender»;
   - seguridad;

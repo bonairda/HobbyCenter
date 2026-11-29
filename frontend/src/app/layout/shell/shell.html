@@ -1,6 +1,15 @@
 <ng-container *transloco="let t">
   <!-- Primer elemento con el teclado: saltar el menú y la barra superior -->
   <a class="skip-link" href="#contenido" (click)="skipToContent($event)">{{ t('a11y.skip') }}</a>
+  @if (auth.impersonating(); as imp) {
+    <div class="impersonation" role="status">
+      <mat-icon aria-hidden="true">visibility</mat-icon>
+      <span>{{ t('impersonation.banner', { user: imp.username, minutes: minutesLeft() }) }}</span>
+      <button mat-flat-button type="button" (click)="stopImpersonation()">
+        {{ t('impersonation.exit') }}
+      </button>
+    </div>
+  }
   <mat-sidenav-container class="shell">
     <mat-sidenav
       #drawer

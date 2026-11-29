@@ -1,7 +1,6 @@
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -16,7 +15,6 @@ import { AuthService } from '../../core/auth/auth.service';
 import { problemCode } from '../../core/errors/problem';
 import { Dialogs } from '../../shared/dialogs';
 import { AdminAction, AdminColumn, AdminTable, allPages } from './admin-table';
-import { AdminUserDialog } from './admin-user-dialog';
 import { bulkSummary } from './bulk-summary';
 
 type Status = AdminUserView['status'];
@@ -102,7 +100,6 @@ const SIZE = 25;
 export class AdminUsers {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
-  private readonly dialog = inject(MatDialog);
   private readonly dialogs = inject(Dialogs);
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
@@ -239,10 +236,8 @@ export class AdminUsers {
     }
   }
 
+  /** Abre la ficha de la persona (ADR-089). */
   open(user: AdminUserView): void {
-    this.dialog
-      .open(AdminUserDialog, { data: user, width: '640px', maxWidth: '95vw' })
-      .afterClosed()
-      .subscribe((changed) => changed && this.load(this.pageIndex()));
+    void this.router.navigate(['/admin/users', user.id]);
   }
 }

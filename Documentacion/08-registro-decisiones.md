@@ -852,6 +852,26 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - `GET /admin/users` admite `sort` (usuario, email, estado, alta, último acceso).
 - La cola de reportes tiene casillas por reporte y una barra de acciones en bloque.
 
+### ADR-089 · Ficha de persona, roles personalizados y «ver como esta persona» <a id="adr-089"></a>
+**Contexto:** Fase 23. La gestión de personas era un diálogo, los roles eran fijos y para dar soporte no había forma de ver lo que ve alguien.
+**Decisión:**
+- **Ficha** (`/admin/users/:id`), que sustituye al diálogo como destino de la tabla y del buscador. El diálogo se mantiene para editar cuenta y funciones. La ficha tiene:
+  - **cifras** que aporta cada módulo con el contrato nuevo `shared.admin.AdminUserFacts` (colección, propuestas, temas y mensajes, reseñas, anuncios y compraventas, tiendas, reportes hechos y recibidos);
+  - **sesiones abiertas**: una por familia de refresh tokens, con dispositivo, IP y último uso. Se cierran una o todas, y queda en la auditoría (`admin.user.sessions_revoked`);
+  - **notas internas** (`admin_user_notes`), que solo ve el equipo; las borra su autor o quien gestiona roles;
+  - su historial reciente en la auditoría.
+- **Roles personalizados** (`/admin/roles`):
+  - `roles.system` marca los cuatro del sistema, que no se editan ni se borran;
+  - con `admin.role.manage` se crean, editan y borran roles con su conjunto de permisos; al borrar uno, quien lo tenía lo pierde;
+  - los cambios llegan en la siguiente renovación del token (≤ 15 min), porque los permisos van en el JWT;
+  - **sin escalada:** asignar o quitar un rol con algún permiso que quien asigna no tiene exige `admin.role.manage`, igual que ADMIN y SUPER_ADMIN.
+- **Ver como esta persona** (permiso nuevo `admin.impersonate`, solo SUPER_ADMIN):
+  - `POST /admin/users/{id}/impersonation {reason}` (5-500 caracteres) emite un JWT aparte con los permisos de la persona y la marca `imp_by`, válido 30 minutos y sin refresh;
+  - nunca sobre una misma, sobre cuentas con `admin.access` ni sobre cuentas que no estén activas;
+  - `ImpersonationReadOnlyFilter` rechaza con ese token todo lo que no sea GET/HEAD/OPTIONS (403 `impersonation-read-only`), salvo `POST /impersonation/end`;
+  - la web lo guarda en `sessionStorage` (sigue al recargar hasta que caduca) y muestra una franja fija con «Salir». Al salir o caducar, vuelve a la sesión propia con la cookie de refresh, que no se tocó;
+  - queda en la auditoría (`admin.user.impersonated` con el motivo, `admin.user.impersonation_ended`) y la persona recibe un aviso obligatorio (`ACCOUNT_VIEWED_BY_SUPPORT`) con el motivo.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

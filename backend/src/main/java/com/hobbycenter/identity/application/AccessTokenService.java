@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -39,6 +40,36 @@ public class AccessTokenService {
 		this.encoder = encoder;
 		this.props = props;
 		this.clock = clock;
+	}
+
+	/** Claim con el id de quien ve la cuenta de otra persona (ADR-089). */
+	public static final String IMPERSONATED_BY = "imp_by";
+
+	/** Duración de «ver como esta persona». */
+	public static final java.time.Duration IMPERSONATION_TTL = java.time.Duration.ofMinutes(30);
+
+	/**
+	 * Token de solo lectura para ver HobbyCenter como {@code user}: sus permisos de usuario, la
+	 * marca de quién lo ve y 30 minutos de vida. Sin refresh: al caducar, se acaba.
+	 */
+	public AccessToken issueImpersonation(User user, UUID actorId) {
+		Instant now = clock.instant();
+		List<String> authorities = new ArrayList<>();
+		user.roleCodes().forEach(r -> authorities.add("ROLE_" + r));
+		authorities.addAll(user.permissionCodes());
+		JwtClaimsSet claims = JwtClaimsSet.builder()
+			.issuer(ISSUER)
+			.subject(user.getId().toString())
+			.issuedAt(now)
+			.expiresAt(now.plus(IMPERSONATION_TTL))
+			.claim("username", user.getUsername())
+			.claim(IMPERSONATED_BY, actorId.toString())
+			.claim(SecurityConfig.AUTHORITIES_CLAIM, authorities)
+			.build();
+		String token = encoder
+			.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
+			.getTokenValue();
+		return new AccessToken(token, IMPERSONATION_TTL.toSeconds());
 	}
 
 	public AccessToken issue(User user) {

@@ -33,7 +33,7 @@
 | 20 · Descubrir y empezar (0.20.0) | ✅ en `main` | PR #23; ADR-081 (búsqueda global, primeros pasos con populares, controles de calidad en el CI) |
 | 21 · Catálogo y comunicación (0.21.0) | ✅ en `main` | PR #24; ADR-082 y ADR-083 (calidad del catálogo, importación guiada, resumen con lo que sigues, seguir tiendas) |
 | 22 · Comunidad segura (0.22.0) | ✅ terminada · PR #25 pendiente de fusionar | rama `fase-22-comunidad-segura`; ADR-084 y ADR-085 (antispam, revisión preventiva, accesibilidad, E2E de flujos) |
-| 23 · Administración | 🔄 en curso (partes 1-3 hechas) | rama `fase-23-administracion`; plan en 07; ADR-086 a ADR-088 |
+| 23 · Administración | 🔄 en curso (partes 1-4 hechas) | rama `fase-23-administracion`; plan en 07; ADR-086 a ADR-089 |
 | 24 · Release pública v1.0 | ⏸️ aparcada hasta que la decida el propietario del producto | — |
 
 Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo en [07](../07-plan-por-fases.md).

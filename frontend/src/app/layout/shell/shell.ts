@@ -122,6 +122,23 @@ export class Shell {
   protected readonly theme = inject(ThemeService);
   protected readonly language = inject(LanguageService);
   protected readonly auth = inject(AuthService);
+  /** Minutos que le quedan a «ver como» (se actualiza cada 30 s). */
+  private readonly clock = signal(Date.now());
+  protected readonly minutesLeft = computed(() => {
+    const imp = this.auth.impersonating();
+    // El reloj se lee también aquí para que la cuenta empiece bien sin esperar al primer tic
+    const now = Math.max(this.clock(), imp ? Date.now() : 0);
+    return imp ? Math.max(0, Math.floor((imp.until - now) / 60_000)) : 0;
+  });
+  private readonly ticker = setInterval(() => this.clock.set(Date.now()), 30_000);
+  private readonly stopTicker = inject(DestroyRef).onDestroy(() => clearInterval(this.ticker));
+  private readonly router = inject(Router);
+
+  protected async stopImpersonation(): Promise<void> {
+    const who = this.auth.impersonating()?.username;
+    await this.auth.endImpersonation();
+    await this.router.navigateByUrl(who ? '/admin/users?q=' + encodeURIComponent(who) : '/admin');
+  }
   protected readonly navigation = inject(NavigationService);
   protected readonly notifications = inject(NotificationService);
 

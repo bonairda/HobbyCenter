@@ -33,6 +33,21 @@ public final class IdentityEvents {
 	public record UserStatusChanged(UUID userId, String oldStatus, String newStatus, UUID changedBy) {
 	}
 
+	/** Administración ve la cuenta como esa persona, en solo lectura (ADR-089). */
+	public record UserImpersonated(UUID userId, UUID actorId, String reason, java.time.Instant until) {
+	}
+
+	public record ImpersonationEnded(UUID userId, UUID actorId) {
+	}
+
+	/** Cambio en un rol personalizado: created, updated o deleted (ADR-089). */
+	public record RoleChanged(String code, String change, UUID actorId) {
+	}
+
+	/** Administración cerró sesiones de una persona ({@code familyId} null = todas). */
+	public record UserSessionsRevoked(UUID userId, UUID actorId, UUID familyId, int count) {
+	}
+
 	public record UserRolesChanged(UUID userId, Set<String> oldRoles, Set<String> newRoles, UUID changedBy) {
 	}
 

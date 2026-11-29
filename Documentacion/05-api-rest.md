@@ -460,6 +460,13 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | POST | `/admin/items/bulk` `{ids, action: PUBLISH\|REJECT\|HIDE, reason?}` | 🛡️ `content.item.moderate` | Varios items a la vez ([ADR-088](08-registro-decisiones.md#adr-088)) → `[{id, ok, error}]` |
 | POST | `/admin/users/bulk` `{ids, action: SUSPEND\|REACTIVATE}` | 🛡️ `admin.user.write` | Mismas reglas que una a una (no a una misma ni a administradores sin `admin.role.manage`) → `[{id, ok, error}]` |
 | POST | `/admin/reports/bulk` `{ids, action: RESOLVE\|DISMISS, resolution?, removeContent?}` | 🛡️ `moderation.report.manage` | → `[{id, ok, error}]`. Todas las acciones en bloque admiten de 1 a 100 ids |
+| GET | `/admin/users/{id}/facts` | 🛡️ `admin.user.read` | Lo que ha hecho la persona `[{key, value, icon, route, order}]` (contrato `AdminUserFacts`, [ADR-089](08-registro-decisiones.md#adr-089)) |
+| GET · DELETE | `/admin/users/{id}/sessions` · `/admin/users/{id}/sessions/{sessionId}` | 🛡️ `admin.user.read` · `admin.user.write` | Sesiones abiertas `[{id, startedAt, lastUsedAt, expiresAt, userAgent, ip}]`; cerrar todas o una → `{revoked}` |
+| GET · POST · DELETE | `/admin/users/{id}/notes` · `/admin/users/{id}/notes/{noteId}` | 🛡️ `admin.user.read` · `admin.user.write` | Notas internas `{id, author, body, createdAt}`; alta `{body}` (1-2000); borra su autor o `admin.role.manage` |
+| POST | `/admin/users/{id}/impersonation` `{reason}` | 🛡️ `admin.impersonate` | «Ver como esta persona» → `{accessToken, expiresInSeconds, username}` (30 min, solo lectura). 403 `impersonation-staff`, 422 `cannot-modify-self`/`invalid-status`, 400 si el motivo no tiene 5-500 caracteres |
+| POST | `/impersonation/end` | 🔒 | Termina la suplantación (con su token); queda en la auditoría |
+| GET | `/admin/roles/details` · `/admin/permissions` | 🛡️ `admin.user.read` | Roles `{code, name, system, permissions, members}` y permisos `{code, description}` |
+| POST · PUT · DELETE | `/admin/roles` · `/admin/roles/{code}` | 🛡️ `admin.role.manage` | Roles personalizados `{code, name: {es, en}, permissions}`; 422 `system-role`, 409 `role-exists`, 400 `unknown-permission` |
 | GET | `/admin/overview/trends?days=` | 🛡️ `admin.access` | `{from, series: [{key, icon, permission, order, counts}]}`: un valor por día desde `from` (7-90 días, 60 por defecto), solo las series que permiten los permisos de quien mira |
 
 ## Fases posteriores (resumen; se detallan al iniciar cada fase)

@@ -61,6 +61,9 @@ public class SecurityConfig {
 				.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
 			.addFilterBefore(rateLimitFilter,
 					org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter.class)
+			// «Ver como esta persona»: solo lectura (ADR-089)
+			.addFilterAfter(new ImpersonationReadOnlyFilter(),
+					org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter.class)
 			.authorizeHttpRequests(auth -> auth
 				// Despachos internos de respuestas asíncronas (SSE) y de errores: la petición original ya se autorizó
 				.dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR)

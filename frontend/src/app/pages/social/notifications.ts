@@ -41,6 +41,7 @@ const ICONS: Record<string, string> = {
   MARKETPLACE_MESSAGE: 'chat',
   MODERATION_WARNING: 'gavel',
   ACCOUNT_SUSPENDED: 'block',
+  ACCOUNT_VIEWED_BY_SUPPORT: 'support_agent',
   REVIEW_REPLY: 'rate_review',
   SHOP_RESERVATION: 'shopping_bag',
   SHOP_MESSAGE: 'chat',

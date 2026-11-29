@@ -104,6 +104,7 @@ class NotificationMessages {
 					: "/proposals";
 			case "PROPOSAL_REJECTED" -> "/proposals";
 			case "MODERATION_WARNING", "ACCOUNT_SUSPENDED" -> "/legal/terms";
+			case "ACCOUNT_VIEWED_BY_SUPPORT" -> "/notifications";
 			case "REVIEW_REPLY" -> p.get("hobby") != null
 					? "/h/" + p.get("hobby") + "/items/" + p.get("itemId") + "#review-" + p.get("reviewId") : "/notifications";
 			case "COMMUNITY_REPLY", "COMMUNITY_MENTION" -> "/c/" + p.get("communitySlug") + "/t/" + p.get("topicId")

@@ -139,3 +139,74 @@ test('tablas: ordenar, columnas, exportar y suspender varias cuentas a la vez', 
   await page.getByRole('dialog').getByRole('button', { name: 'Confirmar' }).click();
   await expect(table.getByText('Activa')).toHaveCount(2);
 });
+
+test('ficha de persona: sesiones, notas y ver como ella en solo lectura', async ({
+  page,
+  browser,
+  request,
+}) => {
+  const person = await registerVerified(request);
+  await request.post('/api/v1/auth/login', {
+    data: { identifier: person.email, password: PASSWORD },
+  });
+
+  await page.goto(`/admin/users?q=${person.username}`);
+  await page.getByRole('row', { name: new RegExp(person.username) }).click();
+  await expect(page).toHaveURL(/\/admin\/users\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole('heading', { name: '@' + person.username })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lo que ha hecho' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cerrar', exact: true }).first()).toBeVisible();
+
+  // Nota interna
+  await page.getByLabel('Nueva nota').fill('Escribió al soporte por su colección');
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByText('Escribió al soporte por su colección')).toBeVisible();
+  await page.screenshot({ path: 'test-results/admin-person.png', fullPage: true });
+
+  // Ver como esta persona: franja, solo lectura y salir
+  await page.getByRole('button', { name: 'Ver como esta persona' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('textbox').fill('Revisar su colección vacía');
+  await dialog.getByRole('button', { name: /Confirmar|Aceptar/ }).click();
+  const banner = page.getByRole('status').filter({ hasText: 'Estás viendo HobbyCenter como' });
+  await expect(banner).toContainText('@' + person.username);
+  await expect(banner).toContainText('solo lectura');
+  // Lleva al inicio como esa persona: sin acceso al panel
+  await expect(page).not.toHaveURL(/\/admin/);
+  await page.goto('/admin');
+  await expect(page.getByRole('navigation', { name: 'Administración' })).toBeHidden();
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: 'Explorar' }).first()).toBeVisible();
+  await page.screenshot({ path: 'test-results/admin-view-as.png' });
+  await banner.getByRole('button', { name: 'Salir' }).click();
+  await expect(banner).toBeHidden();
+  await expect(page).toHaveURL(/\/admin\/users/);
+
+  // La persona ve el aviso de transparencia
+  const own = await browser.newPage();
+  await login(own, person);
+  await own.goto('/notifications');
+  await expect(own.getByText(/El equipo de HobbyCenter ha visto tu cuenta/)).toBeVisible();
+});
+
+test('roles: crear un rol personalizado y borrarlo', async ({ page }) => {
+  const code = 'E2E' + Date.now().toString(36).toUpperCase();
+  await page.goto('/admin/roles');
+  await page.getByRole('button', { name: 'Nuevo rol' }).click();
+  await page.getByLabel('Código').fill(code);
+  await page.getByLabel('Nombre (español)').fill('Soporte E2E');
+  await page.getByRole('checkbox', { name: /admin\.user\.read/ }).check();
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  const panel = page.getByRole('button', { name: new RegExp(code) });
+  await expect(panel).toBeVisible();
+  await expect(panel).toContainText('Personalizado');
+  await panel.click();
+  await page.screenshot({ path: 'test-results/admin-roles.png' });
+  await page
+    .getByRole('region')
+    .filter({ hasText: 'admin.user.read' })
+    .getByRole('button', { name: 'Borrar' })
+    .click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Confirmar' }).click();
+  await expect(panel).toBeHidden();
+});

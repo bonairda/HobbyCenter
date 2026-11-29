@@ -198,7 +198,7 @@ export class AdminCommand {
                 label: '@' + u.username,
                 detail: u.email,
                 icon: 'person',
-                route: '/admin/users?q=' + encodeURIComponent(u.username),
+                route: '/admin/users/' + u.id,
               }),
             ),
           )

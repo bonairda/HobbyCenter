@@ -353,3 +353,43 @@ h2,
     }
   }
 }
+
+// Enlace «Saltar al contenido»: oculto hasta que recibe el foco con el teclado
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1000;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  font: var(--mat-sys-label-large);
+  text-decoration: none;
+  transform: translateY(-200%);
+
+  &:focus {
+    transform: none;
+  }
+}
+
+// «Ver como esta persona» (ADR-089): siempre a la vista
+.impersonation {
+  position: sticky;
+  top: 0;
+  z-index: 1001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 8px 16px;
+  background: var(--mat-sys-tertiary);
+  color: var(--mat-sys-on-tertiary);
+  font: var(--mat-sys-label-large);
+
+  button {
+    --mat-button-filled-container-color: var(--mat-sys-on-tertiary);
+    --mat-button-filled-label-text-color: var(--mat-sys-tertiary);
+  }
+}
