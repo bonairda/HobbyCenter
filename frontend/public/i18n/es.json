@@ -476,6 +476,14 @@
         "days": "días",
         "year": "año",
         "remove": "Quitar Premium"
+      },
+      "username": "Usuario",
+      "email": "Email",
+      "bulk": {
+        "suspend": "Suspender",
+        "reactivate": "Reactivar",
+        "suspendConfirm": "¿Suspender {{count}} cuentas? Se cerrarán sus sesiones.",
+        "reactivateConfirm": "¿Reactivar {{count}} cuentas?"
       }
     },
     "common": {
@@ -621,7 +629,18 @@
     "items": {
       "title": "Catálogo",
       "new": "Nuevo item",
-      "hobby": "Hobby"
+      "hobby": "Hobby",
+      "releaseDate": "Lanzamiento",
+      "rating": "Nota media",
+      "id": "Id",
+      "bulk": {
+        "publish": "Publicar",
+        "reject": "Rechazar",
+        "hide": "Retirar",
+        "publishConfirm": "¿Publicar {{count}} items?",
+        "rejectConfirm": "Rechazar {{count}} propuestas. Motivo (opcional):",
+        "hideConfirm": "Retirar {{count}} items del catálogo. Motivo (opcional):"
+      }
     },
     "pending": {
       "title": "Revisión de items",
@@ -676,7 +695,11 @@
         "all": "Todos",
         "people": "De personas",
         "automatic": "Revisión preventiva"
-      }
+      },
+      "bulkRemove": "Resolver y retirar",
+      "bulkResolveConfirm": "¿Resolver {{count}} reportes?",
+      "bulkRemoveConfirm": "¿Resolver {{count}} reportes y retirar su contenido? No se puede deshacer.",
+      "bulkDismissConfirm": "¿Descartar {{count}} reportes?"
     },
     "widgets": {
       "title": "Widgets y temas",
@@ -1185,6 +1208,20 @@
         "shop": "Tienda",
         "community": "Comunidad"
       }
+    },
+    "table": {
+      "bulk": "Acciones con lo marcado",
+      "selected": "{{count}} marcados",
+      "clear": "Desmarcar",
+      "count": "{{count}} resultados",
+      "columns": "Columnas",
+      "export": "Exportar CSV",
+      "exported": "Exportadas {{count}} filas",
+      "empty": "No hay resultados",
+      "selectPage": "Marcar todos los de esta página",
+      "selectRow": "Marcar {{name}}",
+      "done": "{{count}} hechos",
+      "failed": "{{count}} no se pudieron ({{reasons}})"
     }
   },
   "profile": {

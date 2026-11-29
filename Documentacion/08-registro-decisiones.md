@@ -835,6 +835,23 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - `GET /admin/overview/trends?days=` las devuelve filtradas por permisos. El resumen pide 60 días y enseña los últimos 30 con una minigráfica y la variación frente a los 30 anteriores.
 - **Consecuencia:** un módulo con algo que medir en el tiempo implementa `AdminTrends`, igual que `AdminMetrics` para las cifras.
 
+### ADR-088 · Tabla común del panel y acciones en bloque <a id="adr-088"></a>
+**Contexto:** Fase 23. Las tablas del panel no se podían ordenar, exportar ni trabajar con varias filas a la vez.
+**Decisión:**
+- **`hc-admin-table`**:
+  - ordena por columna, con el campo que entiende la API;
+  - deja elegir las columnas y las recuerda en el navegador;
+  - tiene selección múltiple con barra de acciones y paginación;
+  - exporta a CSV (con BOM, para Excel) las columnas visibles de todas las filas filtradas, como mucho 5000 (`allPages`).
+- Filtros, orden y página viven en la URL de cada pantalla (`?q=&status=&sort=&page=`), así se pueden compartir y se vuelve atrás sin perderlos. Las usan Personas y Catálogo.
+- **Acciones en bloque** (como mucho 100 por petición, `shared.web.Bulk`):
+  - `POST /admin/items/bulk` (publicar, rechazar o retirar);
+  - `POST /admin/users/bulk` (suspender o reactivar);
+  - `POST /admin/reports/bulk` (resolver, resolver retirando el contenido o descartar).
+- Cada elemento se procesa por separado, con su transacción, con las reglas de la acción individual y con su registro en la auditoría. Un fallo no detiene el resto, y la respuesta dice qué salió bien y el código de cada fallo. La pantalla lo resume («4 hechos · 1 no se pudo (…)»).
+- `GET /admin/users` admite `sort` (usuario, email, estado, alta, último acceso).
+- La cola de reportes tiene casillas por reporte y una barra de acciones en bloque.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

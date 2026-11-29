@@ -456,6 +456,10 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
 | GET | `/admin/overview` | 🛡️ `admin.access` | Cada cifra lleva además `oldest` (lo más antiguo pendiente, en las colas) y hay un grupo `SYSTEM` (estado del sistema) ([ADR-087](08-registro-decisiones.md#adr-087)) |
+| GET | `/admin/users?q=&status=&sort=&page=&size=` | 🛡️ `admin.user.read` | `sort`: `username`, `email`, `status`, `createdAt` o `lastLoginAt`, con `,asc` o `,desc` (las más recientes primero si no se indica) |
+| POST | `/admin/items/bulk` `{ids, action: PUBLISH\|REJECT\|HIDE, reason?}` | 🛡️ `content.item.moderate` | Varios items a la vez ([ADR-088](08-registro-decisiones.md#adr-088)) → `[{id, ok, error}]` |
+| POST | `/admin/users/bulk` `{ids, action: SUSPEND\|REACTIVATE}` | 🛡️ `admin.user.write` | Mismas reglas que una a una (no a una misma ni a administradores sin `admin.role.manage`) → `[{id, ok, error}]` |
+| POST | `/admin/reports/bulk` `{ids, action: RESOLVE\|DISMISS, resolution?, removeContent?}` | 🛡️ `moderation.report.manage` | → `[{id, ok, error}]`. Todas las acciones en bloque admiten de 1 a 100 ids |
 | GET | `/admin/overview/trends?days=` | 🛡️ `admin.access` | `{from, series: [{key, icon, permission, order, counts}]}`: un valor por día desde `from` (7-90 días, 60 por defecto), solo las series que permiten los permisos de quien mira |
 
 ## Fases posteriores (resumen; se detallan al iniciar cada fase)

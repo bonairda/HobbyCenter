@@ -46,6 +46,12 @@ El plan, en seis partes, está en [07](07-plan-por-fases.md).
 - tendencias de 30 días frente a los 30 anteriores (contrato `AdminTrends` en seis módulos);
 - tests: `AdminOverviewTests` y E2E «resumen: bandeja Por hacer…».
 
+**Hecho (3.ª parte, [ADR-088](08-registro-decisiones.md#adr-088)):**
+- tabla común `hc-admin-table` (orden, columnas, selección, CSV) en Personas y Catálogo, con el estado en la URL;
+- acciones en bloque de items, personas y reportes;
+- orden en la búsqueda de personas;
+- tests: `AdminBulkTests` y E2E «tablas: ordenar, columnas, exportar y suspender…».
+
 ## Fase 22 · Comunidad segura — 2026-11-29
 
 Rama `fase-22-comunidad-segura`, creada sobre `fase-21-catalogo` (el PR #24 se fusionó durante la fase).

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { login, PASSWORD, registerVerified } from './support';
+import { login, newAccount, PASSWORD, registerVerified } from './support';
 
 /** Panel de administración (Fase 23). */
 const ADMIN_EMAIL = process.env['E2E_ADMIN_EMAIL'] ?? 'e2e-admin@hobbycenter.test';
@@ -98,4 +98,44 @@ test('resumen: bandeja «Por hacer», estado del sistema y tendencias', async ({
   await preventive.getByRole('link', { name: 'Atender: Revisión preventiva' }).click();
   await expect(page).toHaveURL(/\/admin\/reports\?origin=automatic/);
   await expect(page.getByRole('radio', { name: 'Revisión preventiva' })).toBeChecked();
+});
+
+test('tablas: ordenar, columnas, exportar y suspender varias cuentas a la vez', async ({
+  page,
+  request,
+}) => {
+  const tag = 'blk' + Date.now().toString(36);
+  const a = await registerVerified(request, newAccount(tag + 'a'));
+  const b = await registerVerified(request, newAccount(tag + 'b'));
+
+  await page.goto(`/admin/users?q=${tag}`);
+  const table = page.getByRole('table');
+  await expect(table.getByRole('row')).toHaveCount(3);
+  // Orden por email desde la cabecera, guardado en la URL
+  await table.getByRole('button', { name: 'Email' }).click();
+  await expect(page).toHaveURL(/sort=email,asc/);
+  await expect(table.getByRole('row').nth(1)).toContainText(a.email);
+  // Ocultar una columna
+  await page.getByRole('button', { name: 'Columnas' }).click();
+  await page.getByRole('checkbox', { name: 'Id' }).uncheck();
+  await page.keyboard.press('Escape');
+  await expect(table.getByRole('columnheader', { name: 'Id' })).toBeHidden();
+  // Exportar CSV
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Exportar CSV' }).click();
+  expect((await download).suggestedFilename()).toMatch(/^users-\d{4}-\d{2}-\d{2}\.csv$/);
+
+  // Suspender las dos de golpe y reactivarlas
+  await table.getByRole('checkbox', { name: 'Marcar todos los de esta página' }).check();
+  await expect(page.getByText('2 marcados')).toBeVisible();
+  await page.screenshot({ path: 'test-results/admin-table.png' });
+  await page.getByRole('button', { name: 'Suspender' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Confirmar' }).click();
+  await expect(page.getByText('2 hechos')).toBeVisible();
+  await expect(table.getByText('Suspendida')).toHaveCount(2);
+  await table.getByRole('checkbox', { name: 'Marcar @' + b.username }).check();
+  await table.getByRole('checkbox', { name: 'Marcar @' + a.username }).check();
+  await page.getByRole('button', { name: 'Reactivar' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Confirmar' }).click();
+  await expect(table.getByText('Activa')).toHaveCount(2);
 });

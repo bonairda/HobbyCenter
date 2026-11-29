@@ -63,6 +63,26 @@ class ReportsController {
 		service.close(id, CurrentUser.id(), true, request);
 	}
 
+	enum BulkReportAction {
+		RESOLVE, DISMISS
+	}
+
+	record BulkReportsRequest(@jakarta.validation.constraints.NotNull List<UUID> ids,
+			@jakarta.validation.constraints.NotNull BulkReportAction action, String resolution, Boolean removeContent) {
+	}
+
+	/** Resolver (y quizá retirar el contenido) o descartar varios reportes a la vez (ADR-088). */
+	@PostMapping("/admin/reports/bulk")
+	@PreAuthorize("hasAuthority('moderation.report.manage')")
+	List<com.hobbycenter.shared.web.Bulk.BulkOutcome> bulkCloseReports(
+			@jakarta.validation.Valid @RequestBody BulkReportsRequest r) {
+		boolean resolve = r.action() == BulkReportAction.RESOLVE;
+		ResolveReportRequest request = new ResolveReportRequest(r.resolution(),
+				resolve && Boolean.TRUE.equals(r.removeContent()), false, false);
+		UUID moderator = CurrentUser.id();
+		return com.hobbycenter.shared.web.Bulk.run(r.ids(), id -> service.close(id, moderator, resolve, request));
+	}
+
 	@PostMapping("/admin/reports/{id}/dismiss")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	@PreAuthorize("hasAuthority('moderation.report.manage')")

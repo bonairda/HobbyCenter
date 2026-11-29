@@ -1,39 +1,41 @@
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatChipsModule } from '@angular/material/chips';
+import { Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
-import { MatTableModule } from '@angular/material/table';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
+import { bulkUpdateUsers } from '../../api/fn/admin-user-controller/bulk-update-users';
 import { searchUsers } from '../../api/fn/admin-user-controller/search-users';
 import { AdminUserView } from '../../api/models/admin-user-view';
-import { LanguageService } from '../../core/i18n/language.service';
-import { AdminUserDialog } from './admin-user-dialog';
+import { AuthService } from '../../core/auth/auth.service';
 import { problemCode } from '../../core/errors/problem';
+import { Dialogs } from '../../shared/dialogs';
+import { AdminAction, AdminColumn, AdminTable, allPages } from './admin-table';
+import { AdminUserDialog } from './admin-user-dialog';
+import { bulkSummary } from './bulk-summary';
 
 type Status = AdminUserView['status'];
+const SIZE = 25;
 
+/**
+ * Personas (/admin/users?q=&status=&sort=&page=): búsqueda por email o usuario, orden por
+ * columna, exportar y suspender o reactivar varias cuentas a la vez (ADR-088).
+ */
 @Component({
   selector: 'hc-admin-users',
   imports: [
-    DatePipe,
     FormsModule,
-    MatButtonModule,
-    MatChipsModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatPaginatorModule,
     MatSelectModule,
-    MatTableModule,
     TranslocoDirective,
+    AdminTable,
   ],
   template: `
     <ng-container *transloco="let t">
@@ -42,14 +44,18 @@ type Status = AdminUserView['status'];
         <div class="notice error" role="alert">{{ t('errors.' + code) }}</div>
       }
       <div class="filters">
-        <mat-form-field class="hc-search search">
+        <mat-form-field class="hc-search search" subscriptSizing="dynamic">
           <mat-label>{{ t('admin.users.search') }}</mat-label>
           <mat-icon matPrefix>search</mat-icon>
-          <input matInput [(ngModel)]="query" (keyup.enter)="load(0)" />
+          <input
+            matInput
+            [ngModel]="q() ?? ''"
+            (keyup.enter)="go({ q: $any($event.target).value || null })"
+          />
         </mat-form-field>
-        <mat-form-field>
+        <mat-form-field subscriptSizing="dynamic">
           <mat-label>{{ t('admin.users.status') }}</mat-label>
-          <mat-select [(ngModel)]="status" (selectionChange)="load(0)">
+          <mat-select [value]="status() ?? null" (selectionChange)="go({ status: $event.value })">
             <mat-option [value]="null">{{ t('admin.users.all') }}</mat-option>
             @for (s of statuses; track s) {
               <mat-option [value]="s">{{ t('status.' + s) }}</mat-option>
@@ -58,47 +64,25 @@ type Status = AdminUserView['status'];
         </mat-form-field>
       </div>
 
-      <div class="table-wrap">
-        <table mat-table [dataSource]="rows()">
-          <ng-container matColumnDef="username">
-            <th mat-header-cell *matHeaderCellDef>{{ t('auth.fields.username') }}</th>
-            <td mat-cell *matCellDef="let u">&#64;{{ u.username }}</td>
-          </ng-container>
-          <ng-container matColumnDef="email">
-            <th mat-header-cell *matHeaderCellDef>{{ t('auth.fields.email') }}</th>
-            <td mat-cell *matCellDef="let u">{{ u.email }}</td>
-          </ng-container>
-          <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef>{{ t('admin.users.status') }}</th>
-            <td mat-cell *matCellDef="let u">
-              <span class="status" [class]="u.status">{{ t('status.' + u.status) }}</span>
-            </td>
-          </ng-container>
-          <ng-container matColumnDef="roles">
-            <th mat-header-cell *matHeaderCellDef>{{ t('admin.users.roles') }}</th>
-            <td mat-cell *matCellDef="let u">{{ u.roles.join(', ') }}</td>
-          </ng-container>
-          <ng-container matColumnDef="createdAt">
-            <th mat-header-cell *matHeaderCellDef>{{ t('admin.users.createdAt') }}</th>
-            <td mat-cell *matCellDef="let u">
-              {{ u.createdAt | date: 'short' : undefined : language.current() }}
-            </td>
-          </ng-container>
-          <tr mat-header-row *matHeaderRowDef="columns"></tr>
-          <tr mat-row *matRowDef="let u; columns: columns" class="clickable" (click)="open(u)"></tr>
-          <tr class="mat-mdc-row" *matNoDataRow>
-            <td class="mat-mdc-cell empty" [attr.colspan]="columns.length">
-              {{ t('admin.users.empty') }}
-            </td>
-          </tr>
-        </table>
-      </div>
-      <mat-paginator
-        [length]="total()"
-        [pageIndex]="page()"
-        [pageSize]="size"
-        [hidePageSize]="true"
-        (page)="onPage($event)"
+      <hc-admin-table
+        #table
+        name="users"
+        [columns]="columns"
+        [rows]="rows()"
+        [total]="total()"
+        [page]="pageIndex()"
+        [size]="size"
+        [sort]="sort() ?? 'createdAt,desc'"
+        [loading]="loading()"
+        [busy]="busy()"
+        [actions]="actions"
+        [clickable]="true"
+        [rowName]="rowName"
+        [fetchAll]="fetchAll"
+        (pageChange)="go({ page: $event || null })"
+        (sortChange)="go({ sort: $event })"
+        (rowClick)="open($event)"
+        (action)="bulk($event.key, $event.rows); table.clear()"
       />
     </ng-container>
   `,
@@ -107,100 +91,158 @@ type Status = AdminUserView['status'];
       display: flex;
       gap: 12px;
       flex-wrap: wrap;
+      margin-bottom: 8px;
     }
     .search {
       flex: 1;
       min-width: 220px;
     }
-    .table-wrap {
-      overflow-x: auto;
-    }
-    .clickable {
-      cursor: pointer;
-    }
-    .clickable:hover {
-      background: var(--mat-sys-surface-container-high);
-    }
-    .empty {
-      padding: 24px;
-      color: var(--mat-sys-on-surface-variant);
-    }
-    .status {
-      padding: 2px 8px;
-      border-radius: 8px;
-      font: var(--mat-sys-label-medium);
-      background: var(--mat-sys-surface-container-highest);
-      &.ACTIVE {
-        background: var(--mat-sys-primary-container);
-        color: var(--mat-sys-on-primary-container);
-      }
-      &.SUSPENDED,
-      &.DELETED {
-        background: var(--mat-sys-error-container);
-        color: var(--mat-sys-on-error-container);
-      }
-    }
   `,
 })
 export class AdminUsers {
   private readonly api = inject(Api);
+  private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
-  protected readonly language = inject(LanguageService);
+  private readonly dialogs = inject(Dialogs);
+  private readonly snack = inject(MatSnackBar);
+  private readonly i18n = inject(TranslocoService);
+  private readonly canWrite = inject(AuthService).hasPermission('admin.user.write');
 
-  protected readonly columns = ['username', 'email', 'status', 'roles', 'createdAt'];
+  /** Filtros, orden y página en la URL (p. ej. ?q= desde el buscador del panel). */
+  readonly q = input<string | undefined>();
+  readonly status = input<Status | undefined>();
+  readonly sort = input<string | undefined>();
+  readonly page = input<string | undefined>();
+
+  protected readonly size = SIZE;
   protected readonly statuses: Status[] = [
     'PENDING_VERIFICATION',
     'ACTIVE',
     'SUSPENDED',
     'DELETED',
   ];
-  protected readonly size = 20;
-  protected query = '';
-  protected status: Status | null = null;
   protected readonly rows = signal<AdminUserView[]>([]);
   protected readonly total = signal(0);
-  protected readonly page = signal(0);
+  protected readonly pageIndex = signal(0);
+  protected readonly loading = signal(false);
+  protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
-  /** Búsqueda inicial desde la URL (?q=, p. ej. desde el buscador del panel). */
-  readonly q = input<string | undefined>();
+  protected readonly columns: AdminColumn<AdminUserView>[] = [
+    {
+      key: 'username',
+      label: 'admin.users.username',
+      sortable: true,
+      value: (u) => '@' + u.username,
+      fixed: true,
+    },
+    { key: 'email', label: 'admin.users.email', sortable: true, value: (u) => u.email },
+    {
+      key: 'status',
+      label: 'admin.users.status',
+      sortable: true,
+      value: (u) => u.status,
+      kind: 'chip',
+      chipLabel: 'status.',
+    },
+    { key: 'roles', label: 'admin.users.roles', value: (u) => [...u.roles].sort().join(', ') },
+    {
+      key: 'createdAt',
+      label: 'admin.users.createdAt',
+      sortable: true,
+      value: (u) => u.createdAt,
+      kind: 'date',
+    },
+    {
+      key: 'lastLoginAt',
+      label: 'admin.users.lastLogin',
+      sortable: true,
+      value: (u) => u.lastLoginAt,
+      kind: 'date',
+    },
+    { key: 'id', label: 'admin.items.id', value: (u) => u.id, kind: 'mono' },
+  ];
+  protected readonly actions: AdminAction[] = this.canWrite
+    ? [
+        { key: 'SUSPEND', label: 'admin.users.bulk.suspend', icon: 'block', danger: true },
+        { key: 'REACTIVATE', label: 'admin.users.bulk.reactivate', icon: 'check_circle' },
+      ]
+    : [];
+  protected readonly rowName = (u: AdminUserView) => '@' + u.username;
+  protected readonly fetchAll = () =>
+    allPages((page) => this.api.invoke(searchUsers, { ...this.filters(), page, size: 100 }));
 
   constructor() {
     effect(() => {
-      const q = this.q();
-      untracked(() => {
-        this.query = q ?? '';
-        void this.load(0);
-      });
+      this.q();
+      this.status();
+      this.sort();
+      const page = Number(this.page() ?? 0) || 0;
+      untracked(() => void this.load(page));
     });
+  }
+
+  private filters() {
+    return {
+      q: this.q()?.trim() || undefined,
+      status: this.status() ?? undefined,
+      sort: this.sort() || 'createdAt,desc',
+    };
   }
 
   async load(page: number): Promise<void> {
     this.error.set(null);
+    this.loading.set(true);
     try {
-      const res = await this.api.invoke(searchUsers, {
-        q: this.query || undefined,
-        status: this.status ?? undefined,
-        page,
-        size: this.size,
-      });
+      const res = await this.api.invoke(searchUsers, { ...this.filters(), page, size: SIZE });
       this.rows.set(res.content ?? []);
       this.total.set(res.totalElements ?? 0);
-      this.page.set(page);
+      this.pageIndex.set(page);
     } catch (e) {
       this.rows.set([]);
       this.error.set(problemCode(e));
+    } finally {
+      this.loading.set(false);
     }
   }
 
-  onPage(event: PageEvent): void {
-    void this.load(event.pageIndex);
+  protected go(params: Record<string, string | number | null>): void {
+    const reset = 'page' in params ? {} : { page: null };
+    void this.router.navigate([], {
+      queryParams: { ...reset, ...params },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  protected async bulk(action: string, rows: AdminUserView[]): Promise<void> {
+    const ok = await this.dialogs.confirm(
+      this.i18n.translate(
+        action === 'SUSPEND'
+          ? 'admin.users.bulk.suspendConfirm'
+          : 'admin.users.bulk.reactivateConfirm',
+        { count: rows.length },
+      ),
+      { danger: action === 'SUSPEND' },
+    );
+    if (!ok) return;
+    this.busy.set(true);
+    try {
+      const results = await this.api.invoke(bulkUpdateUsers, {
+        body: { ids: rows.map((r) => r.id), action: action as 'SUSPEND' | 'REACTIVATE' },
+      });
+      this.snack.open(bulkSummary(this.i18n, results), undefined, { duration: 5000 });
+      await this.load(this.pageIndex());
+    } catch (e) {
+      this.error.set(problemCode(e));
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   open(user: AdminUserView): void {
     this.dialog
       .open(AdminUserDialog, { data: user, width: '640px', maxWidth: '95vw' })
       .afterClosed()
-      .subscribe((changed) => changed && this.load(this.page()));
+      .subscribe((changed) => changed && this.load(this.pageIndex()));
   }
 }

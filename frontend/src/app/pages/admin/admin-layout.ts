@@ -191,7 +191,7 @@ import { adminPages, currentAdminPage } from './admin-nav';
       margin: 0;
       padding: 0;
     }
-    nav a {
+    .rail nav a {
       display: flex;
       align-items: center;
       gap: 8px;

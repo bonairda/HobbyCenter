@@ -476,6 +476,14 @@
         "days": "days",
         "year": "year",
         "remove": "Remove Premium"
+      },
+      "username": "User",
+      "email": "Email",
+      "bulk": {
+        "suspend": "Suspend",
+        "reactivate": "Reactivate",
+        "suspendConfirm": "Suspend {{count}} accounts? Their sessions will be closed.",
+        "reactivateConfirm": "Reactivate {{count}} accounts?"
       }
     },
     "common": {
@@ -621,7 +629,18 @@
     "items": {
       "title": "Catalog",
       "new": "New item",
-      "hobby": "Hobby"
+      "hobby": "Hobby",
+      "releaseDate": "Release",
+      "rating": "Average rating",
+      "id": "Id",
+      "bulk": {
+        "publish": "Publish",
+        "reject": "Reject",
+        "hide": "Take down",
+        "publishConfirm": "Publish {{count}} items?",
+        "rejectConfirm": "Reject {{count}} proposals. Reason (optional):",
+        "hideConfirm": "Take {{count}} items down from the catalog. Reason (optional):"
+      }
     },
     "pending": {
       "title": "Item review",
@@ -676,7 +695,11 @@
         "all": "All",
         "people": "From people",
         "automatic": "Preventive review"
-      }
+      },
+      "bulkRemove": "Resolve and remove",
+      "bulkResolveConfirm": "Resolve {{count}} reports?",
+      "bulkRemoveConfirm": "Resolve {{count}} reports and remove their content? This cannot be undone.",
+      "bulkDismissConfirm": "Dismiss {{count}} reports?"
     },
     "widgets": {
       "title": "Widgets and themes",
@@ -1185,6 +1208,20 @@
         "shop": "Shop",
         "community": "Community"
       }
+    },
+    "table": {
+      "bulk": "Actions on the checked rows",
+      "selected": "{{count}} checked",
+      "clear": "Uncheck",
+      "count": "{{count}} results",
+      "columns": "Columns",
+      "export": "Export CSV",
+      "exported": "Exported {{count}} rows",
+      "empty": "No results",
+      "selectPage": "Check all on this page",
+      "selectRow": "Check {{name}}",
+      "done": "{{count}} done",
+      "failed": "{{count}} could not be done ({{reasons}})"
     }
   },
   "profile": {
