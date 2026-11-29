@@ -335,6 +335,12 @@ Implementado en `V10__gaming_integration.sql` (Fase 7). Hobby, tipo destino e it
 
 > V40 también: `content_types.is_collectible = false` para ANIME; `marketplace_transactions.resolution` (`BUYER_CONFIRMED`, `SELLER_REFUNDED`, `MODERATOR_SELLER`, `MODERATOR_BUYER`), `resolution_note`, `resolved_at`, `resolved_by` e índice de disputas abiertas; permiso `marketplace.dispute.resolve` (MODERATOR, ADMIN, SUPER_ADMIN) y menú ADMIN «Disputas del mercado»; `integrations.connector` (conector que la atiende; `GENERIC_REST` para las APIs configuradas); novedades 0.18.1. Las preferencias `appearance` y `home` van en `user_settings.preferences` (sin cambio de esquema).
 
+> **V60** (Fase 23, [ADR-090](08-registro-decisiones.md#adr-090), [ADR-091](08-registro-decisiones.md#adr-091)):
+> - **system_setting_changes** (Configuration) — `id`, `key`, `old_value`, `new_value`, `changed_by`, `changed_by_name`, `changed_at`;
+> - **announcements** (Notification) — `id`, `message_i18n`, `level` INFO/WARNING, `audience` ALL/AUTHENTICATED/PREMIUM/SHOP_TEAM, `starts_at`, `ends_at`, `created_by`, `created_at`, `updated_at`; el antiguo `platform.announcement` se convierte en un anuncio y se borra el ajuste;
+> - **broadcasts** (Notification) — `id`, `title_i18n`, `body_i18n`, `link`, `channels`, `segments` (jsonb `[{key, param}]`), `status` DRAFT/SCHEDULED/SENDING/SENT/CANCELLED, `scheduled_at`, `sent_at`, `recipients`, `created_by`, …;
+> - índice de avisos por `payload->>'broadcastId'`; plantilla `ANNOUNCEMENT`; permiso `notification.broadcast` (ADMIN, SUPER_ADMIN); área «Comunicación» del menú.
+
 > **V59** (Fase 23, [ADR-089](08-registro-decisiones.md#adr-089)): `roles.system bool` (los cuatro del sistema); permiso `admin.impersonate` (SUPER_ADMIN); **admin_user_notes** (Identity) — `id`, `user_id` FK cascade, `author_id`, `body` (≤ 2000), `created_at`; plantilla del aviso `ACCOUNT_VIEWED_BY_SUPPORT`; menú «Roles y permisos» en Personas.
 
 > **V58** (Fase 23, [ADR-086](08-registro-decisiones.md#adr-086)): áreas del menú ADMIN (entradas padre con ruta `#catalog`, `#community`, `#people`, `#editorial`, `#config`, `#system`) y `parent_id` de cada pantalla del panel.

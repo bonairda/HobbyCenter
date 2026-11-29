@@ -100,6 +100,17 @@ class AuditListeners {
 	}
 
 	@ApplicationModuleListener
+	void on(com.hobbycenter.shared.admin.AdminActionRecorded e) {
+		writer.write(e.actorId(), e.action(), e.targetType(), e.targetId(), null, null, e.details());
+	}
+
+	@ApplicationModuleListener
+	void on(com.hobbycenter.configuration.ConfigurationEvents.SettingChanged e) {
+		writer.write(e.actorId(), e.reverted() ? "config.setting_reverted" : "config.setting_changed", "SETTING", null,
+				null, null, Map.of("key", e.key()));
+	}
+
+	@ApplicationModuleListener
 	void on(UserRolesChanged e) {
 		writer.write(e.changedBy(), "admin.user.roles_changed", USER, e.userId(), null, null,
 				Map.of("from", e.oldRoles(), "to", e.newRoles()));

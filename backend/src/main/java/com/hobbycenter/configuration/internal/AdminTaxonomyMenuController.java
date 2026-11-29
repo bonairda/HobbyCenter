@@ -186,7 +186,21 @@ class AdminTaxonomyMenuController {
 
 	// --- Ajustes del sistema -----------------------------------------------------
 
-	record SettingView(@Schema(requiredMode = REQUIRED) String key, Object value, String description) {
+	/** @param definition tipo, grupo y límites (null si ningún módulo lo declara) */
+	record SettingView(@Schema(requiredMode = REQUIRED) String key, Object value, String description,
+			com.hobbycenter.shared.admin.SettingDefinitions.SettingDefinition definition, java.time.Instant updatedAt,
+			String updatedBy) {
+	}
+
+	record SettingChangeView(@Schema(requiredMode = REQUIRED) UUID id, Object oldValue, Object newValue,
+			String changedBy, @Schema(requiredMode = REQUIRED) java.time.Instant changedAt) {
+	}
+
+	record RevertSettingRequest(UUID changeId) {
+	}
+
+	private SettingView view(SettingsService.Setting s) {
+		return new SettingView(s.key(), s.value(), s.description(), s.definition(), s.updatedAt(), s.updatedBy());
 	}
 
 	record SettingRequest(Object value) {
@@ -195,14 +209,30 @@ class AdminTaxonomyMenuController {
 	@GetMapping("/system-settings")
 	@PreAuthorize("hasAuthority('config.read')")
 	List<SettingView> listSystemSettings() {
-		return settings.list().stream().map(s -> new SettingView(s.key(), s.value(), s.description())).toList();
+		return settings.list().stream().map(this::view).toList();
+	}
+
+	/** Últimos 50 cambios de un ajuste. */
+	@GetMapping("/system-settings/{key}/history")
+	@PreAuthorize("hasAuthority('config.read')")
+	List<SettingChangeView> listSystemSettingHistory(@PathVariable String key) {
+		return settings.history(key)
+			.stream()
+			.map(c -> new SettingChangeView(c.id(), c.oldValue(), c.newValue(), c.changedBy(), c.changedAt()))
+			.toList();
+	}
+
+	/** Volver al valor anterior a un cambio del historial. */
+	@org.springframework.web.bind.annotation.PostMapping("/system-settings/{key}/revert")
+	@PreAuthorize("hasAuthority('config.settings.write')")
+	SettingView revertSystemSetting(@PathVariable String key, @RequestBody RevertSettingRequest request) {
+		return view(settings.revert(key, request.changeId(), CurrentUser.id()));
 	}
 
 	@PutMapping("/system-settings/{key}")
 	@PreAuthorize("hasAuthority('config.settings.write')")
 	SettingView updateSystemSetting(@PathVariable String key, @RequestBody SettingRequest request) {
-		SettingsService.Setting s = settings.put(key, request.value(), CurrentUser.id());
-		return new SettingView(s.key(), s.value(), s.description());
+		return view(settings.put(key, request.value(), CurrentUser.id()));
 	}
 
 }

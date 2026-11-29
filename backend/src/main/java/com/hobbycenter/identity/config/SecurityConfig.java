@@ -83,7 +83,7 @@ public class SecurityConfig {
 						"/api/v1/news", "/api/v1/users/*/stats",
 						"/api/v1/users/*/achievements", "/api/v1/users/*/reviews", "/api/v1/reviews/*/replies", "/api/v1/plans",
 						"/api/v1/marketplace/listings", "/api/v1/marketplace/listings/*", "/api/v1/users/*/feedback",
-						"/api/v1/releases", "/api/v1/releases/*", "/api/v1/ai/status", "/api/v1/shops/*", "/api/v1/shops/*/catalog", "/api/v1/shop-offers", "/api/v1/shops", "/api/v1/shops/*/events", "/api/v1/shops/*/reviews", "/api/v1/shops/*/follow", "/api/v1/shop-events", "/api/v1/shop-events/*", "/api/v1/search")
+						"/api/v1/releases", "/api/v1/releases/*", "/api/v1/ai/status", "/api/v1/shops/*", "/api/v1/shops/*/catalog", "/api/v1/shop-offers", "/api/v1/shops", "/api/v1/shops/*/events", "/api/v1/shops/*/reviews", "/api/v1/shops/*/follow", "/api/v1/shop-events", "/api/v1/shop-events/*", "/api/v1/search", "/api/v1/announcements/active")
 				.permitAll()
 				.requestMatchers("/api/v1/admin/**")
 				.hasAuthority("admin.access")

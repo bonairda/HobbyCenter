@@ -181,10 +181,19 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 24px;
+  padding: 4px 8px 4px 24px;
   background: var(--mat-sys-tertiary-container);
   color: var(--mat-sys-on-tertiary-container);
   font: var(--mat-sys-body-medium);
+
+  span {
+    flex: 1;
+  }
+
+  &.warning {
+    background: var(--mat-sys-error-container);
+    color: var(--mat-sys-on-error-container);
+  }
 }
 
 .shell__toggle {

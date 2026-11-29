@@ -210,3 +210,75 @@ test('roles: crear un rol personalizado y borrarlo', async ({ page }) => {
   await page.getByRole('dialog').getByRole('button', { name: 'Confirmar' }).click();
   await expect(panel).toBeHidden();
 });
+
+test('ajustes: formularios por tipo, historial y volver atrás', async ({ page }) => {
+  await page.goto('/admin/settings');
+  const setting = page.locator('.setting', { hasText: 'Días que una cuenta se considera nueva' });
+  const input = setting.getByRole('spinbutton');
+  await expect(input).toHaveValue('7');
+  await input.fill('10');
+  await setting.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByText('Cambios guardados')).toBeVisible();
+  await setting.getByRole('button', { name: 'Historial' }).click();
+  await expect(setting.getByText('7 → 10')).toBeVisible();
+  await page.screenshot({ path: 'test-results/admin-settings.png' });
+  await setting.getByRole('button', { name: 'Volver a este valor' }).first().click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Confirmar' }).click();
+  await expect(input).toHaveValue('7');
+});
+
+test('anuncios: crear uno, verlo en la cabecera y cerrarlo', async ({ page }) => {
+  const text = 'Mantenimiento E2E ' + Date.now().toString(36);
+  await page.goto('/admin/announcements');
+  await page.getByRole('button', { name: 'Nuevo anuncio' }).click();
+  await page
+    .getByRole('textbox', { name: /Texto del anuncio/ })
+    .first()
+    .fill(text);
+  await page.getByRole('radio', { name: /Aviso importante/ }).click();
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: text })).toContainText('Vigente');
+
+  await page.goto('/');
+  const banner = page.getByRole('status').filter({ hasText: text });
+  await expect(banner).toBeVisible();
+  await page.screenshot({ path: 'test-results/announcement-banner.png' });
+  await banner.getByRole('button', { name: 'Cerrar el aviso' }).click();
+  await expect(banner).toBeHidden();
+
+  // Se borra para no dejarlo en el entorno
+  await page.goto('/admin/announcements');
+  await page
+    .getByRole('listitem')
+    .filter({ hasText: text })
+    .getByRole('button', { name: 'Borrar' })
+    .click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Confirmar' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: text })).toBeHidden();
+});
+
+test('envíos a grupos: borrador con segmento, recuento, prueba y envío', async ({ page }) => {
+  const subject = 'Novedades E2E ' + Date.now().toString(36);
+  await page.goto('/admin/broadcasts');
+  await page.getByRole('button', { name: 'Nuevo envío' }).click();
+  await page
+    .getByRole('textbox', { name: /Asunto/ })
+    .first()
+    .fill(subject);
+  await page
+    .getByRole('textbox', { name: /Mensaje/ })
+    .first()
+    .fill('Hay cosas nuevas en el panel');
+  await page.getByRole('button', { name: 'Añadir segmento' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Lo recibirán' })).toBeVisible();
+  await page.getByRole('button', { name: 'Guardar borrador' }).click();
+  const row = page.getByRole('listitem').filter({ hasText: subject });
+  await expect(row).toContainText('Borrador');
+  await row.getByRole('button', { name: 'Enviarme una prueba' }).click();
+  await expect(page.getByText(/Prueba enviada/)).toBeVisible();
+  await page.screenshot({ path: 'test-results/admin-broadcasts.png' });
+  await row.getByRole('button', { name: 'Enviar ahora' }).click();
+  await expect(page.getByRole('dialog')).toContainText('No se puede deshacer');
+  await page.getByRole('dialog').getByRole('button', { name: 'Confirmar' }).click();
+  await expect(row).toContainText(/Programado|Enviando|Enviado/);
+});

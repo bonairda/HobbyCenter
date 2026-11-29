@@ -292,8 +292,22 @@
           <mat-icon>cloud_off</mat-icon>{{ t('shell.offline') }}
         </div>
       }
-      @if (announcement(); as text) {
-        <div class="shell__announcement" role="status"><mat-icon>campaign</mat-icon>{{ text }}</div>
+      @for (a of visibleAnnouncements(); track a.id) {
+        <div class="shell__announcement" [class.warning]="a.level === 'WARNING'" role="status">
+          <mat-icon aria-hidden="true">{{
+            a.level === 'WARNING' ? 'warning' : 'campaign'
+          }}</mat-icon>
+          <span>{{ a.message }}</span>
+          <button
+            mat-icon-button
+            type="button"
+            class="shell__announcement-close"
+            (click)="dismiss(a.id)"
+            [attr.aria-label]="t('shell.dismissAnnouncement')"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
       }
 
       @let hobbyColor = currentHobbyColor();

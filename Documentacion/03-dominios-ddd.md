@@ -166,6 +166,9 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 ## Identity · administración de personas (Fase 23)
 - Ficha de persona, sesiones (familias de refresh tokens), notas internas (`admin_user_notes`), roles personalizados (`roles.system`) y «ver como esta persona» con un JWT de solo lectura (`imp_by`) ([ADR-089](08-registro-decisiones.md#adr-089)). Las cifras de la ficha las aporta cada módulo con `shared.admin.AdminUserFacts`.
 
+## Notification · comunicación (Fase 23)
+- Anuncios de la cabecera (`announcements`) y comunicaciones a grupos de personas (`broadcasts`) con el tipo de aviso `ANNOUNCEMENT` (email solo con consentimiento) ([ADR-091](08-registro-decisiones.md#adr-091)). Los grupos los resuelve cada módulo con `shared.audience.AudienceSegments`.
+
 ## Moderation · antispam (Fase 22)
 - **Antispam y revisión preventiva** ([ADR-084](08-registro-decisiones.md#adr-084)): `ContentGuardService` implementa `shared.safety.ContentGuard`, que llaman Community, Social, Engagement, Marketplace y Shops al publicar texto. Hace reportes automáticos (`reports.automatic`) y cuenta las aportaciones (`moderation_contributions`). Depende de Identity (`UserDirectory.memberSince`) y Configuration (`SystemSettings`).
 

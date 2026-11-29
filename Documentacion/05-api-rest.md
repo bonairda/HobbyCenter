@@ -467,6 +467,14 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | POST | `/impersonation/end` | 🔒 | Termina la suplantación (con su token); queda en la auditoría |
 | GET | `/admin/roles/details` · `/admin/permissions` | 🛡️ `admin.user.read` | Roles `{code, name, system, permissions, members}` y permisos `{code, description}` |
 | POST · PUT · DELETE | `/admin/roles` · `/admin/roles/{code}` | 🛡️ `admin.role.manage` | Roles personalizados `{code, name: {es, en}, permissions}`; 422 `system-role`, 409 `role-exists`, 400 `unknown-permission` |
+| GET · PUT | `/admin/system-settings` · `/admin/system-settings/{key}` | 🛡️ `config.read` · `config.settings.write` | Cada ajuste lleva `definition` `{group, type, min, max, options, order}`, `updatedAt` y `updatedBy`; el PUT valida por tipo (400 `invalid-setting`, 404 si no existe) ([ADR-090](08-registro-decisiones.md#adr-090)) |
+| GET · POST | `/admin/system-settings/{key}/history` · `/admin/system-settings/{key}/revert` `{changeId}` | 🛡️ `config.read` · `config.settings.write` | Últimos 50 cambios `{id, oldValue, newValue, changedBy, changedAt}` y volver al valor anterior a uno |
+| GET | `/system/settings` | 🔓 | Ya sin `announcement`: los avisos van en `/announcements/active` |
+| GET | `/announcements/active` | 🔓 | Anuncios vigentes para quien mira `[{id, message, level}]` ([ADR-091](08-registro-decisiones.md#adr-091)) |
+| GET · POST · PUT · DELETE | `/admin/announcements` · `/admin/announcements/{id}` | 🛡️ `notification.broadcast` | `{message: {es, en}, level, audience, startsAt, endsAt}` → `{…, active}` |
+| GET · POST | `/admin/audience-segments` · `/admin/audience-segments/count` `[{key, param}]` | 🛡️ `notification.broadcast` | Segmentos disponibles `{key, param, order}` y cuántas personas hay en su combinación `{recipients, email}` (400 `unknown-segment`) |
+| GET · POST · PUT · DELETE | `/admin/broadcasts` · `/admin/broadcasts/{id}` | 🛡️ `notification.broadcast` | Comunicaciones `{title, body, link, channels, segments}` → `{…, status, scheduledAt, sentAt, recipients, delivered, failed, pending}`; editar y borrar solo en borrador (422 `broadcast-status`) |
+| POST | `/admin/broadcasts/{id}/test` · `/schedule` `{scheduledAt?}` · `/cancel` | 🛡️ `notification.broadcast` | Prueba solo a quien la pide; programar (sin fecha: ahora); cancelar un envío programado |
 | GET | `/admin/overview/trends?days=` | 🛡️ `admin.access` | `{from, series: [{key, icon, permission, order, counts}]}`: un valor por día desde `from` (7-90 días, 60 por defecto), solo las series que permiten los permisos de quien mira |
 
 ## Fases posteriores (resumen; se detallan al iniciar cada fase)

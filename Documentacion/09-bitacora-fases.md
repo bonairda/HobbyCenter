@@ -59,6 +59,14 @@ El plan, en seis partes, está en [07](07-plan-por-fases.md).
 - V59;
 - tests: `AdminPeopleTests` y E2E «ficha de persona…» y «roles…».
 
+**Hecho (5.ª parte, [ADR-090](08-registro-decisiones.md#adr-090) y [ADR-091](08-registro-decisiones.md#adr-091)):**
+- ajustes tipados (`SettingDefinitions`), validados, con historial y «volver a este valor»;
+- anuncios con fechas, público y nivel, que sustituyen al aviso global;
+- comunicaciones a grupos con segmentos de cuatro módulos (`AudienceSegments`), recuento, prueba, programación, envío por lotes y estadísticas; email solo con consentimiento;
+- evento genérico de auditoría `AdminActionRecorded`;
+- V60;
+- tests: `AdminCommsTests` y E2E «ajustes…», «anuncios…» y «envíos a grupos…».
+
 ## Fase 22 · Comunidad segura — 2026-11-29
 
 Rama `fase-22-comunidad-segura`, creada sobre `fase-21-catalogo` (el PR #24 se fusionó durante la fase).

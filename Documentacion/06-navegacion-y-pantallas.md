@@ -131,6 +131,11 @@ ADMIN:                según permisos config.* / content.* / admin.*
 - Personas ([ADR-089](08-registro-decisiones.md#adr-089)):
   - `/admin/users/:id` es la ficha: cifras, sesiones (cerrarlas), notas internas, historial, «Cuenta y funciones» y «Ver como esta persona»;
   - `/admin/roles`: roles del sistema y personalizados, con editor de permisos agrupados.
+- `/admin/settings`: ajustes agrupados con un control por tipo, último cambio, historial y «Volver a este valor» ([ADR-090](08-registro-decisiones.md#adr-090)).
+- Comunicación ([ADR-091](08-registro-decisiones.md#adr-091)):
+  - `/admin/announcements`: anuncios con vista previa, nivel, público y fechas;
+  - `/admin/broadcasts`: envíos a grupos (editor con segmentos y recuento, prueba, enviar o programar, estadísticas);
+  - la cabecera de la app muestra los anuncios vigentes, que se pueden cerrar.
 - Mientras se ve como otra persona, una franja fija en toda la app dice a quién se ve, que es solo lectura y cuánto queda, y tiene «Salir».
 - Resumen (`/admin`, [ADR-087](08-registro-decisiones.md#adr-087)):
   - «Por hacer», lo más antiguo primero y con «Atender»;

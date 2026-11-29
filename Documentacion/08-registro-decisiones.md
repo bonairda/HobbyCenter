@@ -872,6 +872,44 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
   - la web lo guarda en `sessionStorage` (sigue al recargar hasta que caduca) y muestra una franja fija con «Salir». Al salir o caducar, vuelve a la sesión propia con la cookie de refresh, que no se tocó;
   - queda en la auditoría (`admin.user.impersonated` con el motivo, `admin.user.impersonation_ended`) y la persona recibe un aviso obligatorio (`ACCOUNT_VIEWED_BY_SUPPORT`) con el motivo.
 
+### ADR-090 · Ajustes del sistema tipados, validados y con historial <a id="adr-090"></a>
+**Contexto:** Fase 23. Los ajustes se editaban como JSON libre: un error tecleando rompía una regla sin avisar.
+**Decisión:**
+- **Contrato `shared.admin.SettingDefinitions`**: cada módulo declara sus ajustes con tipo, grupo, límites y orden. Tipos:
+  - `BOOLEAN`;
+  - `INTEGER` con mínimo y máximo;
+  - `DOMAIN_LIST`, que se guarda en minúsculas, sin `https://` ni `www.` y sin repetidos;
+  - `INTEGER_MAP`, con un entero por clave permitida.
+  - Configuration declara `registration.open`; Moderation, los `moderation.*`.
+- Al guardar, el backend valida y normaliza el valor (400 `invalid-setting`). Solo se cambian ajustes que existen (404 si no).
+- **Historial** (`system_setting_changes`): valor anterior y nuevo, quién y cuándo (el usuario se guarda con el cambio, sin depender de Identity). `POST /admin/system-settings/{key}/revert {changeId}` vuelve al valor anterior a un cambio.
+- Cada cambio va a la auditoría (`config.setting_changed`, `config.setting_reverted`).
+- La pantalla `/admin/settings` agrupa los ajustes y usa un control por tipo (interruptor, número, chips, una cifra por clave), con «último cambio» e historial.
+- El aviso global `platform.announcement` desaparece: pasa a ser un anuncio (ADR-091).
+
+### ADR-091 · Anuncios y comunicaciones a grupos de personas <a id="adr-091"></a>
+**Contexto:** Fase 23. El aviso de la cabecera no tenía fechas ni público, y no había forma de escribir a un grupo de personas.
+**Decisión:**
+- **Segmentos** con el contrato `shared.audience.AudienceSegments`; cada módulo resuelve los suyos:
+  - todas las cuentas activas, cuentas nuevas (30 días), sin actividad en 30 días e idioma (Identity);
+  - seguidores de un hobby (Collection);
+  - Premium, es decir, suscripción de pago activa (Entitlements). Sirve para elegir a quién va un mensaje, no para dar acceso a nada (ADR-006);
+  - equipos de tienda (Shops).
+  Varios segmentos se combinan como «y».
+- **Anuncios** (`announcements`):
+  - texto en dos idiomas, nivel (información o aviso importante), público (todas las personas, con sesión, Premium o equipos de tienda) e inicio y fin;
+  - `GET /announcements/active` devuelve los vigentes para quien mira;
+  - la cabecera los muestra y cada persona puede cerrarlos (se recuerda en su navegador).
+- **Comunicaciones a grupos** (`broadcasts`, permiso `notification.broadcast`, ADMIN y SUPER_ADMIN):
+  - borrador con asunto y mensaje en dos idiomas, enlace a la app, canales y segmentos;
+  - recuento de destinatarios en vivo (cuántos por email);
+  - «Enviarme una prueba»;
+  - enviar ahora o programar, con confirmación del número de personas; un envío programado se puede cancelar.
+  - `BroadcastService.sendDue` (cada minuto, con `ClusterLock`) crea un aviso `ANNOUNCEMENT` para cada persona en lotes de 500. Las entregas de push y email salen por la cola de siempre, con sus reintentos y su ritmo.
+  - **Consentimiento:** el tipo `ANNOUNCEMENT` («Novedades y anuncios de HobbyCenter») tiene el email desactivado por defecto. Solo llega por email a quien lo activa en sus preferencias, y cada correo lleva la baja en un clic de su tipo. La bandeja va siempre (salvo que la persona desactive el tipo); el push, según sus preferencias.
+  - La lista muestra el estado y, una vez enviado, a cuántas personas llegó y las entregas hechas, fallidas y pendientes. Programar, enviar, crear o editar un anuncio va a la auditoría con el evento genérico nuevo `shared.admin.AdminActionRecorded`.
+- Nueva área «Comunicación» en el panel: Anuncios, Envíos a grupos y Notificaciones (plantillas y canales).
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

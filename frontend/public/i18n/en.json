@@ -34,7 +34,8 @@
       "DARK": "Theme: dark"
     },
     "userMenu": "User menu",
-    "offline": "You're offline. You're seeing what was last loaded; changes won't be saved until you're back."
+    "offline": "You're offline. You're seeing what was last loaded; changes won't be saved until you're back.",
+    "dismissAnnouncement": "Dismiss the notice"
   },
   "home": {
     "title": "All your hobbies, in one place",
@@ -242,7 +243,10 @@
     "impersonation-staff": "Staff accounts cannot be viewed as.",
     "system-role": "System roles cannot be changed.",
     "role-exists": "A role with that code already exists.",
-    "unknown-permission": "Some permission does not exist."
+    "unknown-permission": "Some permission does not exist.",
+    "invalid-setting": "That value is not valid for this setting.",
+    "unknown-segment": "That group of people does not exist.",
+    "broadcast-status": "That message can no longer be changed."
   },
   "auth": {
     "fields": {
@@ -414,7 +418,8 @@
         "REVIEW_REPLY": "Replies to my reviews",
         "SHOP_RESERVATION": "Shop reservations",
         "SHOP_MESSAGE": "Reservation messages",
-        "SHOP_EVENT_CANCELLED": "Cancelled shop events"
+        "SHOP_EVENT_CANCELLED": "Cancelled shop events",
+        "ANNOUNCEMENT": "HobbyCenter news and announcements"
       },
       "tableCaption": "Alerts by type and channel",
       "channel": {
@@ -628,8 +633,38 @@
     },
     "settings": {
       "title": "System settings",
-      "lead": "JSON values (true, false, \"text\", {\"es\": \"...\"}, null).",
-      "invalidJson": "Invalid JSON"
+      "lead": "Each setting is validated when saved and kept in its history, where you can go back to a previous value.",
+      "invalidJson": "Invalid JSON",
+      "range": "Between {{min}} and {{max}}",
+      "addDomain": "Add a domain and press Enter",
+      "remove": "Remove {{value}}",
+      "lastChange": "Last change: @{{user}} · {{date}}",
+      "history": "History",
+      "noHistory": "No changes yet.",
+      "revert": "Go back to this value",
+      "revertConfirm": "Go back to the value {{value}}?",
+      "groups": {
+        "platform": "Platform",
+        "moderation": "Anti-spam and moderation",
+        "other": "Other"
+      },
+      "keys": {
+        "registration.open": "New account sign-up open",
+        "moderation.guard_enabled": "Anti-spam and preventive review",
+        "moderation.new_account_days": "Days an account counts as new",
+        "moderation.first_contributions_review": "First contributions that are reviewed",
+        "moderation.new_account_hourly_limits": "Hourly limits for new accounts",
+        "moderation.blocked_domains": "Blocked domains",
+        "moderation.suspicious_domains": "Suspicious domains (sent to review)"
+      },
+      "mapKeys": {
+        "POST": "Posts",
+        "COMMENT": "Comments",
+        "REVIEW": "Reviews",
+        "LISTING": "Listings",
+        "REPLY": "Replies",
+        "MESSAGE": "Private messages"
+      }
     },
     "items": {
       "title": "Catalog",
@@ -1285,6 +1320,90 @@
       "memberCount": "{{count}} people",
       "saved": "Role saved. It applies to each person on their next session renewal.",
       "deleteConfirm": "Delete the role {{code}}? {{count}} people will lose it."
+    },
+    "announcements": {
+      "title": "Announcements",
+      "lead": "Notices shown in the header, with dates, audience and level. Each person can dismiss them.",
+      "new": "New announcement",
+      "message": "Announcement text",
+      "level": "Level",
+      "levels": {
+        "INFO": "Information",
+        "WARNING": "Important notice"
+      },
+      "audience": "For whom",
+      "audiences": {
+        "ALL": "Everyone",
+        "AUTHENTICATED": "Signed-in people",
+        "PREMIUM": "Premium",
+        "SHOP_TEAM": "Shop teams"
+      },
+      "startsAt": "From",
+      "endsAt": "Until",
+      "endsAtHint": "Empty: until you delete it",
+      "previewEmpty": "This is how it will look",
+      "active": "Live",
+      "scheduled": "Scheduled",
+      "ended": "Ended",
+      "noEnd": "no end",
+      "empty": "No announcements",
+      "deleteConfirm": "Delete this announcement?"
+    },
+    "broadcasts": {
+      "title": "Group messages",
+      "lead": "Messages from the team to a group of people: in their inbox and, if they accept, by push and email.",
+      "new": "New message",
+      "subject": "Subject",
+      "body": "Message",
+      "link": "Link (optional)",
+      "linkHint": "An app path, e.g. /changelog",
+      "channels": "Channels",
+      "channel": {
+        "IN_APP": "Inbox",
+        "PUSH": "Push",
+        "EMAIL": "Email"
+      },
+      "emailConsent": "Email only reaches people who accepted «HobbyCenter news and announcements» in their settings. Each email has one-click unsubscribe.",
+      "who": "For whom",
+      "whoLead": "No segments: everyone. Several: people in all of them.",
+      "segment": "Segment",
+      "language": "Language",
+      "addSegment": "Add segment",
+      "removeSegment": "Remove the segment",
+      "segments": {
+        "ALL": "Everyone",
+        "NEW_ACCOUNTS": "New accounts (30 days)",
+        "INACTIVE": "Inactive for 30 days",
+        "LANGUAGE": "Language",
+        "HOBBY": "Follow a hobby",
+        "PREMIUM": "Premium",
+        "SHOP_TEAM": "Shop teams"
+      },
+      "recipients": "{{count}} people will get it ({{email}} by email)",
+      "saveDraft": "Save draft",
+      "saved": "Draft saved",
+      "status": {
+        "DRAFT": "Draft",
+        "SCHEDULED": "Scheduled",
+        "SENDING": "Sending",
+        "SENT": "Sent",
+        "CANCELLED": "Cancelled"
+      },
+      "at": "for {{date}}",
+      "sentStats": "sent on {{date}} to {{recipients}} people · {{delivered}} delivered · {{failed}} failed · {{pending}} pending",
+      "test": "Send me a test",
+      "tested": "Test sent: check your inbox (and your email if chosen)",
+      "sendNow": "Send now",
+      "schedule": "Schedule",
+      "cancel": "Cancel the send",
+      "scheduleTitle": "Schedule the message",
+      "scheduleLabel": "Date and time (YYYY-MM-DD HH:MM)",
+      "sendConfirm": "Send now to {{count}} people ({{email}} by email)? This cannot be undone.",
+      "scheduleConfirm": "Schedule the message to {{count}} people ({{email}} by email)?",
+      "queued": "Queued: it goes out within a minute",
+      "scheduled": "Message scheduled",
+      "empty": "No messages yet",
+      "deleteConfirm": "Delete this draft?"
     }
   },
   "profile": {
@@ -1860,7 +1979,8 @@
       "SHOP_RESERVATION": "Reservation of “{{title}}” at {{shop}}",
       "SHOP_MESSAGE": "Message about “{{title}}” at {{shop}}",
       "SHOP_EVENT_CANCELLED": "{{shop}} cancelled “{{title}}”",
-      "ACCOUNT_VIEWED_BY_SUPPORT": "The HobbyCenter team viewed your account to help you: {{reason}}"
+      "ACCOUNT_VIEWED_BY_SUPPORT": "The HobbyCenter team viewed your account to help you: {{reason}}",
+      "ANNOUNCEMENT": "{{title}}: {{body}}"
     }
   },
   "unsubscribe": {

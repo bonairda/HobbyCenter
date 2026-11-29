@@ -35,6 +35,12 @@ class NotificationMessages {
 	 */
 	Message render(Notification n, String actorName, String actorUsername, String language) {
 		boolean en = "en".equals(language);
+		if ("ANNOUNCEMENT".equals(n.type())) {
+			// Comunicación a un grupo (ADR-091): el texto va en el aviso, en los dos idiomas
+			String title = n.payload().get("title") instanceof Map<?, ?> t ? localized(t, language) : "HobbyCenter";
+			String body = n.payload().get("body") instanceof Map<?, ?> b ? localized(b, language) : "";
+			return new Message(title, body, props.frontendUrl() + path(n, actorUsername));
+		}
 		Map<String, String> values = Map.of("actor", actorName != null ? actorName : en ? "Someone" : "Alguien",
 				"title", String.valueOf(n.payload().getOrDefault("title", "")), "reason",
 				n.payload().get("reason") instanceof String r && !r.isBlank() ? r : "—", "community",
@@ -105,6 +111,7 @@ class NotificationMessages {
 			case "PROPOSAL_REJECTED" -> "/proposals";
 			case "MODERATION_WARNING", "ACCOUNT_SUSPENDED" -> "/legal/terms";
 			case "ACCOUNT_VIEWED_BY_SUPPORT" -> "/notifications";
+			case "ANNOUNCEMENT" -> p.get("link") instanceof String l && l.startsWith("/") ? l : "/notifications";
 			case "REVIEW_REPLY" -> p.get("hobby") != null
 					? "/h/" + p.get("hobby") + "/items/" + p.get("itemId") + "#review-" + p.get("reviewId") : "/notifications";
 			case "COMMUNITY_REPLY", "COMMUNITY_MENTION" -> "/c/" + p.get("communitySlug") + "/t/" + p.get("topicId")
