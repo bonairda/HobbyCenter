@@ -1,6 +1,6 @@
 # Documentación de HobbyCenter
 
-**Estado:** versión 0.23.0 — Fase 23 · Administración terminada (rama `fase-23-administracion`). Fases 0-22 en `main`. La app Android (Fase 16) está en `main`, pendiente de publicar ([guía móvil](guias/04-movil.md)). Staging sin montar ([guía de despliegue](guias/03-despliegue.md)). La release pública (Fase 24) está aparcada. Ver [estado actual](guias/estado-actual.md).
+**Estado:** versión 0.23.0 — Fase 23 · Administración terminada (PR #26). Fases 0-22 en `main`. La app Android (Fase 16) está en `main`, pendiente de publicar ([guía móvil](guias/04-movil.md)). Staging sin montar ([guía de despliegue](guias/03-despliegue.md)). La release pública (Fase 24) está aparcada. Ver [estado actual](guias/estado-actual.md).
 
 ## Guías
 

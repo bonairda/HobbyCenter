@@ -15,7 +15,7 @@ Plantilla:
 
 ## Fase 23 · Administración — 2026-11-29
 
-Rama `fase-23-administracion`, creada sobre `fase-22-comunidad-segura` mientras el PR #25 espera a fusionarse.
+Rama `fase-23-administracion`, creada sobre `fase-22-comunidad-segura` (el PR #25 se fusionó durante la fase); PR #26.
 
 **Cambios decididos:**
 - A petición del propietario del producto, la Fase 23 es una mejora a fondo del panel de administración.

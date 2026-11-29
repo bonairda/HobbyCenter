@@ -2,7 +2,7 @@
 
 > Punto de retorno para continuar el trabajo. Actualizar al cerrar cada fase.
 
-**Fecha:** 2026-11-29 · **Última fase implementada: Fase 23 · Administración** (0.23.0, rama `fase-23-administracion`, PR pendiente de fusionar) — staging (Fase 7) sigue sin montar y la app Android no está publicada.
+**Fecha:** 2026-11-29 · **Última fase implementada: Fase 23 · Administración** (0.23.0, rama `fase-23-administracion`, PR #26 pendiente de fusionar) — staging (Fase 7) sigue sin montar y la app Android no está publicada.
 
 ## Fases
 
@@ -32,15 +32,15 @@
 | Mejoras de experiencia (0.18.1) | ✅ en `main` | PR #21; ADR-065 a ADR-073 (menús, filtros, disputas, sistema visual, navegación, resumen y auditoría de administración, buscar personas, deshacer) |
 | 20 · Descubrir y empezar (0.20.0) | ✅ en `main` | PR #23; ADR-081 (búsqueda global, primeros pasos con populares, controles de calidad en el CI) |
 | 21 · Catálogo y comunicación (0.21.0) | ✅ en `main` | PR #24; ADR-082 y ADR-083 (calidad del catálogo, importación guiada, resumen con lo que sigues, seguir tiendas) |
-| 22 · Comunidad segura (0.22.0) | ✅ terminada · PR #25 pendiente de fusionar | rama `fase-22-comunidad-segura`; ADR-084 y ADR-085 (antispam, revisión preventiva, accesibilidad, E2E de flujos) |
-| 23 · Administración | ✅ terminada · PR pendiente de fusionar | rama `fase-23-administracion`; ADR-086 a ADR-091 (panel por áreas y Ctrl+K, centro de trabajo, tablas y acciones en bloque, ficha de persona, roles, ver como, ajustes tipados, anuncios y envíos a grupos) |
+| 22 · Comunidad segura (0.22.0) | ✅ en `main` | PR #25; ADR-084 y ADR-085 (antispam, revisión preventiva, accesibilidad, E2E de flujos) |
+| 23 · Administración (0.23.0) | ✅ terminada · PR #26 pendiente de fusionar | rama `fase-23-administracion`; ADR-086 a ADR-091 (panel por áreas y Ctrl+K, centro de trabajo, tablas y acciones en bloque, ficha de persona, roles, ver como, ajustes tipados, anuncios y envíos a grupos) |
 | 24 · Release pública v1.0 | ⏸️ aparcada hasta que la decida el propietario del producto | — |
 
 Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo en [07](../07-plan-por-fases.md).
 
 ## Para retomar
 
-1. Fusionar el PR de la Fase 22 cuando su CI esté en verde.
+1. Fusionar el PR #26 (Fase 23) cuando su CI esté en verde.
 2. **IA** (persona responsable): crear la clave de la API de Anthropic, introducirla en `/admin/ai` («Probar conexión») y nombrar al proveedor en la política de privacidad.
 3. **Staging** (pendiente desde la Fase 7): seguir la [guía de despliegue](03-despliegue.md). Ahora incluye generar las claves VAPID y, si se quiere el botón de Google, crear el cliente OAuth en Google Cloud. En staging, probar con servicios reales: entrar con Google, activar el push en el navegador y recibir un email (Resend).
 4. **Stripe** (pendiente de la persona responsable): crear la cuenta, el producto y los dos precios, el webhook y el Customer Portal según la [guía de despliegue](03-despliegue.md) (paso 7), y probar el alta real en modo test.
