@@ -719,6 +719,8 @@ export type { PreviewMyDigest$Params as PreviewMyDigest$Params } from './fn/dige
 export { previewMyDigest as previewMyDigest } from './fn/digest-controller/preview-my-digest';
 export type { GetAdminOverview$Params as GetAdminOverview$Params } from './fn/admin-overview-controller/get-admin-overview';
 export { getAdminOverview as getAdminOverview } from './fn/admin-overview-controller/get-admin-overview';
+export type { GetAdminTrends$Params as GetAdminTrends$Params } from './fn/admin-overview-controller/get-admin-trends';
+export { getAdminTrends as getAdminTrends } from './fn/admin-overview-controller/get-admin-trends';
 export type { ListAuditEntries$Params as ListAuditEntries$Params } from './fn/audit-controller/list-audit-entries';
 export { listAuditEntries as listAuditEntries } from './fn/audit-controller/list-audit-entries';
 export type { GetAuditStats$Params as GetAuditStats$Params } from './fn/audit-controller/get-audit-stats';

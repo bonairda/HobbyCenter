@@ -19,16 +19,17 @@ class ShopsAdminMetrics implements AdminMetrics {
 
 	@Override
 	public List<AdminMetric> metrics() {
-		record Counts(long pending, long active) {
+		record Counts(long pending, long active, java.sql.Timestamp oldest) {
 		}
 		Counts c = jdbc.sql("""
 				SELECT count(*) FILTER (WHERE NOT verified AND status = 'ACTIVE') AS pending,
-				       count(*) FILTER (WHERE status = 'ACTIVE') AS active
+				       count(*) FILTER (WHERE status = 'ACTIVE') AS active,
+				       min(created_at) FILTER (WHERE NOT verified AND status = 'ACTIVE') AS oldest
 				FROM shops
 				""").query(Counts.class).single();
 		return List.of(
 				new AdminMetric("shopsToVerify", Group.ATTENTION, c.pending(), "storefront", "/admin/shops?verified=false",
-						"shop.moderate", 40),
+						"shop.moderate", 40, c.oldest() == null ? null : c.oldest().toInstant()),
 				new AdminMetric("activeShops", Group.ACTIVITY, c.active(), "storefront", "/admin/shops", "shop.moderate",
 						50));
 	}

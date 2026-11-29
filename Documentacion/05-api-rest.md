@@ -451,6 +451,13 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET | `/admin/reports?status=&automatic=` | 🛡️ `moderation.report.manage` | `automatic=true` solo la revisión preventiva, `false` solo los de personas; cada reporte lleva `automatic` |
 | GET | `/me/subscription` | 🔒 | Además `grantedByAdmin` y `grantedUntil` (Premium dado por administración) |
 
+## Administración (Fase 23) <a id="fase-23"></a>
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| GET | `/admin/overview` | 🛡️ `admin.access` | Cada cifra lleva además `oldest` (lo más antiguo pendiente, en las colas) y hay un grupo `SYSTEM` (estado del sistema) ([ADR-087](08-registro-decisiones.md#adr-087)) |
+| GET | `/admin/overview/trends?days=` | 🛡️ `admin.access` | `{from, series: [{key, icon, permission, order, counts}]}`: un valor por día desde `from` (7-90 días, 60 por defecto), solo las series que permiten los permisos de quien mira |
+
 ## Fases posteriores (resumen; se detallan al iniciar cada fase)
 
 | Fase | Recursos |

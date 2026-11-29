@@ -992,7 +992,8 @@
       "groups": {
         "ATTENTION": "Por atender",
         "SECURITY": "Seguridad",
-        "ACTIVITY": "Actividad"
+        "ACTIVITY": "Actividad",
+        "SYSTEM": "Estado del sistema"
       },
       "metrics": {
         "pendingItems": "Propuestas por revisar",
@@ -1008,8 +1009,29 @@
         "activeListings": "Anuncios activos",
         "shopsToVerify": "Tiendas por verificar",
         "activeShops": "Tiendas activas",
-        "incompleteItems": "Items incompletos"
-      }
+        "incompleteItems": "Items incompletos",
+        "preventiveReviews": "Revisión preventiva",
+        "failedDeliveries24h": "Avisos fallidos (24 h)",
+        "stuckDeliveries": "Avisos atascados en la cola",
+        "failedImports7d": "Importaciones fallidas (7 días)",
+        "aiBudgetPercent": "Presupuesto de IA gastado este mes"
+      },
+      "todo": "Por hacer",
+      "waiting": "Lo más antiguo espera desde {{time}}",
+      "pending": "{{count}} pendientes",
+      "handle": "Atender",
+      "trendsTitle": "Tendencias de los últimos {{days}} días",
+      "noPrevious": "Sin datos del periodo anterior",
+      "vsPrevious": "frente a los 30 días anteriores",
+      "trends": {
+        "signups": "Cuentas nuevas",
+        "itemsPublished": "Items publicados",
+        "forumPosts": "Mensajes en foros",
+        "activities": "Actividad de la gente",
+        "listings": "Anuncios publicados",
+        "paidSubscriptions": "Suscripciones de pago"
+      },
+      "handleWhat": "Atender: {{what}}"
     },
     "audit": {
       "title": "Auditoría",

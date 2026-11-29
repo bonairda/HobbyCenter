@@ -126,7 +126,14 @@ ADMIN:                según permisos config.* / content.* / admin.*
 - Menú lateral por áreas: Resumen; Catálogo; Comunidad; Personas; Contenido editorial; Configuración; Sistema. Cada quien ve solo las áreas con alguna pantalla que puede abrir.
 - Migas de pan sobre cada pantalla y, en el móvil, el menú detrás del botón «Secciones».
 - Buscador del panel con `Ctrl+K`: pantallas, personas, items, tiendas y comunidades.
-- `/admin/users?q=` abre la lista de personas ya filtrada.
+- `/admin/users?q=` abre la lista de personas ya filtrada; `/admin/reports?origin=people|automatic`, los reportes de personas o la revisión preventiva.
+- Resumen (`/admin`, [ADR-087](08-registro-decisiones.md#adr-087)):
+  - «Por hacer», lo más antiguo primero y con «Atender»;
+  - seguridad;
+  - estado del sistema;
+  - tendencias de 30 días con minigráfica y variación;
+  - actividad;
+  - accesos por área.
 
 ## Accesibilidad (Fase 22, [ADR-085](08-registro-decisiones.md#adr-085))
 

@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -285,10 +285,16 @@ export class AdminReports implements OnInit {
   protected readonly filter = signal<Filter>('open');
   /** Todos, solo los de personas o solo la revisión preventiva (ADR-084). */
   protected readonly origin = signal<'all' | 'people' | 'automatic'>('all');
+  /** Origen inicial desde la URL (?origin=, p. ej. desde «Por hacer» del resumen). */
+  readonly originParam = input<'all' | 'people' | 'automatic' | undefined>(undefined, {
+    alias: 'origin',
+  });
   protected readonly reports = signal<ReportView[]>([]);
   protected readonly loaded = signal(false);
 
   ngOnInit(): void {
+    const o = this.originParam();
+    if (o === 'people' || o === 'automatic') this.origin.set(o);
     this.load();
   }
 

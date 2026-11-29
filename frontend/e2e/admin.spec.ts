@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { login } from './support';
+import { login, PASSWORD, registerVerified } from './support';
 
 /** Panel de administración (Fase 23). */
 const ADMIN_EMAIL = process.env['E2E_ADMIN_EMAIL'] ?? 'e2e-admin@hobbycenter.test';
@@ -56,4 +56,46 @@ test('panel en el móvil: el menú se abre con «Secciones»', async ({ page }) 
   await expect(page).toHaveURL(/\/admin\/reports/);
   await expect(menu).toBeHidden();
   await page.screenshot({ path: 'test-results/admin-mobile.png' });
+});
+
+test('resumen: bandeja «Por hacer», estado del sistema y tendencias', async ({ page, request }) => {
+  // Un enlace sospechoso de una cuenta nueva deja algo en la revisión preventiva
+  const newbie = await registerVerified(request);
+  const token = (
+    await (
+      await request.post('/api/v1/auth/login', {
+        data: { identifier: newbie.email, password: PASSWORD },
+      })
+    ).json()
+  ).accessToken;
+  const auth = { Authorization: 'Bearer ' + token };
+  const community = await (
+    await request.post('/api/v1/communities', {
+      headers: auth,
+      data: { name: 'Resumen ' + newbie.username, visibility: 'PUBLIC' },
+    })
+  ).json();
+  await request.post(`/api/v1/forums/${community.forums[0].id}/topics`, {
+    headers: auth,
+    data: { title: 'Mira esto', body: 'https://bit.ly/x-' + newbie.username },
+  });
+
+  await page.goto('/admin');
+  const todo = page.getByRole('region', { name: 'Por hacer' });
+  const preventive = todo.getByRole('listitem').filter({ hasText: 'Revisión preventiva' });
+  await expect(preventive).toBeVisible();
+  await expect(preventive).toContainText('Lo más antiguo espera desde');
+  await expect(page.getByRole('heading', { name: 'Estado del sistema' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: /Tendencias de los últimos 30 días/ }),
+  ).toBeVisible();
+  await expect(page.getByText('Cuentas nuevas')).toBeVisible();
+  await page.screenshot({ path: 'test-results/admin-overview.png', fullPage: true });
+
+  await page
+    .getByRole('region', { name: /Tendencias/ })
+    .screenshot({ path: 'test-results/admin-trends.png' });
+  await preventive.getByRole('link', { name: 'Atender: Revisión preventiva' }).click();
+  await expect(page).toHaveURL(/\/admin\/reports\?origin=automatic/);
+  await expect(page.getByRole('radio', { name: 'Revisión preventiva' })).toBeChecked();
 });

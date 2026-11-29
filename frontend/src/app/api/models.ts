@@ -26,6 +26,8 @@ export type { AdminSubscriptionsView } from './models/admin-subscriptions-view';
 export type { AdminSubscriptionView } from './models/admin-subscription-view';
 export type { AdminTagView } from './models/admin-tag-view';
 export type { AdminThemeView } from './models/admin-theme-view';
+export type { AdminTrend } from './models/admin-trend';
+export type { AdminTrendsView } from './models/admin-trends-view';
 export type { AdminUpdateUserRequest } from './models/admin-update-user-request';
 export type { AdminUserEntitlements } from './models/admin-user-entitlements';
 export type { AdminUserView } from './models/admin-user-view';

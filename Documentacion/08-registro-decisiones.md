@@ -811,6 +811,30 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
   - una persona lleva a `/admin/users?q=` (luego, a su ficha).
 - El resumen agrupa los accesos por área.
 
+### ADR-087 · Resumen del panel como centro de trabajo <a id="adr-087"></a>
+**Contexto:** Fase 23. El resumen mostraba cifras sueltas; no decía qué urgía ni cómo iba la plataforma.
+**Decisión:**
+- **«Por hacer»:**
+  - las cifras del grupo ATTENTION (`AdminMetrics`) con algo pendiente, en una lista;
+  - la más antigua primero, gracias al nuevo campo `AdminMetric.oldest`;
+  - cada una con «Atender», que lleva a su cola ya filtrada.
+- Los reportes se separan en dos cifras:
+  - de personas (`openReports`, `/admin/reports?origin=people`);
+  - revisión preventiva (`preventiveReviews`, `?origin=automatic`).
+- **Estado del sistema:** grupo nuevo `SYSTEM` en `AdminMetrics`:
+  - avisos fallidos en 24 h y avisos atascados en la cola (Notification);
+  - importaciones fallidas en 7 días (Integration);
+  - porcentaje del presupuesto de IA gastado este mes (AI, solo si hay presupuesto).
+- **Tendencias:** contrato nuevo `shared.admin.AdminTrends`, en el que cada módulo da series diarias con sus tablas (`DailyCounts` rellena los días vacíos):
+  - cuentas nuevas;
+  - items publicados;
+  - mensajes en foros;
+  - actividad;
+  - anuncios;
+  - suscripciones de pago (solo con `admin.billing.read`).
+- `GET /admin/overview/trends?days=` las devuelve filtradas por permisos. El resumen pide 60 días y enseña los últimos 30 con una minigráfica y la variación frente a los 30 anteriores.
+- **Consecuencia:** un módulo con algo que medir en el tiempo implementa `AdminTrends`, igual que `AdminMetrics` para las cifras.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

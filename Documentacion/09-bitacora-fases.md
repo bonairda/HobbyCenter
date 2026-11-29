@@ -40,6 +40,12 @@ El plan, en seis partes, está en [07](07-plan-por-fases.md).
 - el resumen agrupa los accesos por área;
 - tests: `NavigationTests` (áreas y áreas según el rol) y E2E «panel: menú por áreas…» y «panel en el móvil».
 
+**Hecho (2.ª parte, [ADR-087](08-registro-decisiones.md#adr-087)):**
+- resumen con «Por hacer» (colas con su antigüedad y separando la revisión preventiva);
+- estado del sistema: avisos fallidos y atascados, importaciones fallidas y presupuesto de IA;
+- tendencias de 30 días frente a los 30 anteriores (contrato `AdminTrends` en seis módulos);
+- tests: `AdminOverviewTests` y E2E «resumen: bandeja Por hacer…».
+
 ## Fase 22 · Comunidad segura — 2026-11-29
 
 Rama `fase-22-comunidad-segura`, creada sobre `fase-21-catalogo` (el PR #24 se fusionó durante la fase).

@@ -992,7 +992,8 @@
       "groups": {
         "ATTENTION": "Needs attention",
         "SECURITY": "Security",
-        "ACTIVITY": "Activity"
+        "ACTIVITY": "Activity",
+        "SYSTEM": "System health"
       },
       "metrics": {
         "pendingItems": "Proposals to review",
@@ -1008,8 +1009,29 @@
         "activeListings": "Active listings",
         "shopsToVerify": "Shops to verify",
         "activeShops": "Active shops",
-        "incompleteItems": "Incomplete items"
-      }
+        "incompleteItems": "Incomplete items",
+        "preventiveReviews": "Preventive review",
+        "failedDeliveries24h": "Failed notices (24 h)",
+        "stuckDeliveries": "Notices stuck in the queue",
+        "failedImports7d": "Failed imports (7 days)",
+        "aiBudgetPercent": "AI budget spent this month"
+      },
+      "todo": "To do",
+      "waiting": "Oldest waiting since {{time}}",
+      "pending": "{{count}} pending",
+      "handle": "Handle",
+      "trendsTitle": "Trends over the last {{days}} days",
+      "noPrevious": "No data for the previous period",
+      "vsPrevious": "vs. the previous 30 days",
+      "trends": {
+        "signups": "New accounts",
+        "itemsPublished": "Published items",
+        "forumPosts": "Forum posts",
+        "activities": "People's activity",
+        "listings": "Published listings",
+        "paidSubscriptions": "Paid subscriptions"
+      },
+      "handleWhat": "Handle: {{what}}"
     },
     "audit": {
       "title": "Audit log",

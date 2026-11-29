@@ -54,6 +54,41 @@ class AdminOverviewTests {
 	}
 
 	@Test
+	void workCentreQueuesSystemHealthAndTrends() throws Exception {
+		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
+		LoggedIn admin = auth.admin(jdbc);
+		LoggedIn user = auth.registerVerifyAndLogin();
+		// Una propuesta pendiente: su cola dice desde cuándo espera
+		jdbc.sql("""
+				INSERT INTO items (id, hobby_id, content_type_id, schema_version, title, slug, origin, status, created_at)
+				SELECT gen_random_uuid(), t.hobby_id, t.id, 1, 'Pendiente antigua', 'pa-' || gen_random_uuid(), 'USER', 'PENDING_REVIEW',
+				       now() - interval '3 days'
+				FROM content_types t WHERE t.id = CAST('01900000-0000-7000-8000-000000000702' AS uuid)
+				""").update();
+		assertThat(get(admin, "/api/v1/admin/overview")).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$[?(@.key == 'pendingItems')].oldest").asArray().singleElement().isNotNull();
+			// La revisión preventiva va aparte de los reportes de personas
+			assertThat(json).extractingPath("$[?(@.key == 'preventiveReviews')].route").asArray()
+				.containsExactly("/admin/reports?origin=automatic");
+			// Estado del sistema
+			assertThat(json).extractingPath("$[?(@.group == 'SYSTEM')].key").asArray()
+				.contains("failedDeliveries24h", "stuckDeliveries", "failedImports7d");
+		});
+
+		// Tendencias: una serie por día; las de pago solo con permiso de facturación
+		assertThat(get(admin, "/api/v1/admin/overview/trends?days=30")).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.series[*].key").asArray()
+				.contains("signups", "itemsPublished", "forumPosts", "activities", "listings", "paidSubscriptions");
+			assertThat(json).extractingPath("$.series[0].counts").asArray().hasSize(30);
+		});
+		java.util.List<Integer> signups = com.jayway.jsonpath.JsonPath.read(
+				get(admin, "/api/v1/admin/overview/trends?days=7").getResponse().getContentAsString(),
+				"$.series[?(@.key == 'signups')].counts[-1]");
+		assertThat(signups).singleElement().satisfies(n -> assertThat(n).isGreaterThanOrEqualTo(1));
+		assertThat(get(user, "/api/v1/admin/overview/trends")).hasStatus(HttpStatus.FORBIDDEN);
+	}
+
+	@Test
 	void auditLogCanBeSearched() throws InterruptedException {
 		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
 		LoggedIn admin = auth.admin(jdbc);
