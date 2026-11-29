@@ -13,6 +13,23 @@ Plantilla:
 
 ---
 
+## Fase 24 · Cuentas, mensajes y colecciones — preparada (2026-11-29)
+
+Rama `fase-24-cuentas-y-mensajes`, creada desde `main` con la Fase 23 ya fusionada (PR #26).
+
+**Cambios decididos:**
+- Tras revisar toda la app, el propietario del producto aprueba una última gran actualización en seis partes (plan en [07](07-plan-por-fases.md)).
+- La release pública pasa a ser la Fase 25 y sigue aparcada.
+- A petición suya, se añade que cada módulo apagado en un hobby (p. ej. reseñas en cartas) desaparezca del todo en ese hobby.
+
+**Punto de partida (revisión):**
+- textos completos en los dos idiomas;
+- ningún TODO pendiente;
+- 54 clases de tests en el backend, pero solo 7 ficheros de tests unitarios en el frontend;
+- varios servicios de más de 1000 líneas;
+- ni etiquetas para buscadores ni sitemap (van en la release);
+- apagar un módulo ya lo quita de la ficha del item y la API lo rechaza, pero quedan restos (p. ej. la nota media en las tarjetas).
+
 ## Fase 23 · Administración — 2026-11-29
 
 Rama `fase-23-administracion`, creada sobre `fase-22-comunidad-segura` (el PR #25 se fusionó durante la fase); PR #26.
