@@ -2002,7 +2002,9 @@
       "incomplete": "Incomplete",
       "incomplete_expired": "Expired",
       "paused": "Paused"
-    }
+    },
+    "granted": "Given to you by the HobbyCenter team, with no end date.",
+    "grantedUntil": "Given to you by the HobbyCenter team until {{date}}."
   },
   "market": {
     "title": "Marketplace",

@@ -90,6 +90,7 @@
 | `/admin/navigation` | Editor de menús con condiciones | 3 |
 | `/admin/widgets` | Widgets y temas, en pestañas: catálogo de widgets, temas (alta y edición) y plantillas (ocultar o borrar las compartidas) | 6 ✅ |
 | `/admin/items`, `/admin/items/pending` | Catálogo (tabla con filtros por hobby, estado y texto) y cola de revisión (publicar, rechazar con motivo, fusionar con un duplicado) | 4 |
+| `/admin/reports` | Cola de moderación; desde la Fase 22 filtra por origen (todos, de personas, revisión preventiva) y marca los reportes automáticos | 5 · 22 |
 | `/admin/catalog-quality?tab=&hobby=` | Calidad del catálogo (Fase 21): «Incompletos» (qué falta a cada item, con «Completar») y «Posibles duplicados» (parejas con «Quedarme con este» y «No son el mismo») | 21 |
 | `/admin/import?hobby=` | Importación guiada (Fase 21): hobby y fuente, búsqueda con selección múltiple (avisa de lo ya importado y de títulos parecidos) e importación en lote con su resultado | 21 |
 | `/admin/billing` | Planes y suscripciones: tabla feature × plan (interruptor y límite; vacío = sin límite; editable con `admin.billing.write`, precios solo de lectura; los planes inactivos al final) y suscripciones de Stripe con filtro por estado y recuentos | 14 ✅ |
@@ -119,6 +120,11 @@ USER (avatar):        Mi perfil · Amigos · Estadísticas y logros · Mis lista
 ADMIN:                según permisos config.* / content.* / admin.*
 ```
 `[MÓDULO]` = visible solo si el hobby tiene el módulo activo. `*` = aparece en la fase correspondiente.
+
+## Accesibilidad (Fase 22, [ADR-085](08-registro-decisiones.md#adr-085))
+
+- Enlace «Saltar al contenido», lo primero con el teclado, que lleva el foco al contenido (`main#contenido`).
+- Cada pantalla principal se comprueba con axe (WCAG 2.1 AA) en los E2E. Iconos sueltos con nombre accesible y grupos de filtros con etiqueta.
 
 ## Pantallas clave del MVP (descripción funcional)
 

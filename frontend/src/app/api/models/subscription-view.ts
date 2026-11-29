@@ -6,6 +6,8 @@ export interface SubscriptionView {
   canManage: boolean;
   cancelAtPeriodEnd: boolean;
   currentPeriodEnd?: string;
+  grantedByAdmin: boolean;
+  grantedUntil?: string;
   interval?: string;
   plan: string;
   promotionUntil?: string;

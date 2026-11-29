@@ -41,6 +41,14 @@ import { LanguageService } from '../../core/i18n/language.service';
               <h2>{{ t('subscription.plan.' + s.plan) }}</h2>
               @if (s.status) {
                 <p class="muted">{{ statusText(s) }}</p>
+              } @else if (s.grantedByAdmin) {
+                <p class="muted">
+                  {{
+                    s.grantedUntil
+                      ? t('subscription.grantedUntil', { date: date(s.grantedUntil) })
+                      : t('subscription.granted')
+                  }}
+                </p>
               } @else if (s.plan !== 'PREMIUM') {
                 <p class="muted">{{ t('subscription.freeText') }}</p>
               }

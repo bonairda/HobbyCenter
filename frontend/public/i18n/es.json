@@ -2002,7 +2002,9 @@
       "incomplete": "Pago incompleto",
       "incomplete_expired": "Caducada",
       "paused": "En pausa"
-    }
+    },
+    "granted": "Te lo ha dado el equipo de HobbyCenter, sin fecha de fin.",
+    "grantedUntil": "Te lo ha dado el equipo de HobbyCenter hasta el {{date}}."
   },
   "market": {
     "title": "Mercado",
