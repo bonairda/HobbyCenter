@@ -93,7 +93,9 @@ import { problemKey } from '../../core/errors/problem';
               }
             </li>
           } @empty {
-            <p class="muted">{{ t('community.noMembers') }}</p>
+            <li class="empty-item">
+              <p class="muted">{{ t('community.noMembers') }}</p>
+            </li>
           }
         </ul>
       }

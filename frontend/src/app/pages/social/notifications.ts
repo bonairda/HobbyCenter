@@ -41,6 +41,8 @@ const ICONS: Record<string, string> = {
   MARKETPLACE_MESSAGE: 'chat',
   MODERATION_WARNING: 'gavel',
   ACCOUNT_SUSPENDED: 'block',
+  ACCOUNT_VIEWED_BY_SUPPORT: 'support_agent',
+  ANNOUNCEMENT: 'campaign',
   REVIEW_REPLY: 'rate_review',
   SHOP_RESERVATION: 'shopping_bag',
   SHOP_MESSAGE: 'chat',
@@ -241,7 +243,9 @@ export class Notifications implements OnInit {
       actor: n.actor
         ? n.actor.displayName || n.actor.username
         : this.i18n.translate('notifications.someone'),
-      title: n.payload['title'] ?? '',
+      title:
+        n.type === 'ANNOUNCEMENT' ? this.localized(n.payload['title']) : (n.payload['title'] ?? ''),
+      body: n.type === 'ANNOUNCEMENT' ? this.localized(n.payload['body']) : '',
       community: n.payload['communityName'] ?? '',
       achievement: this.localized(n.payload['achievement']),
       status: n.payload['status']
@@ -268,6 +272,10 @@ export class Notifications implements OnInit {
   protected link(n: NotificationView): unknown[] {
     const p = n.payload;
     switch (n.type) {
+      case 'ANNOUNCEMENT':
+        return typeof p['link'] === 'string' && p['link'].startsWith('/')
+          ? [p['link']]
+          : ['/notifications'];
       case 'FRIEND_REQUEST':
         return ['/friends'];
       case 'ACTIVITY_COMMENT':

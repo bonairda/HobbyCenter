@@ -173,7 +173,14 @@ interface EditIntegration {
                 <mat-icon>sync</mat-icon>{{ t('admin.integrations.runIncremental') }}
               </button>
             </div>
-            <div class="table" role="table" [attr.aria-label]="t('admin.integrations.jobs')">
+            @if (!it.jobs.length) {
+              <p class="muted">{{ t('admin.integrations.noJobs') }}</p>
+            }
+            <div
+              class="table"
+              [attr.role]="it.jobs.length ? 'table' : null"
+              [attr.aria-label]="it.jobs.length ? t('admin.integrations.jobs') : null"
+            >
               @for (j of it.jobs; track j.id) {
                 <div class="job" role="row">
                   <span
@@ -193,8 +200,6 @@ interface EditIntegration {
                     <span role="cell" class="error">{{ j.error }}</span>
                   }
                 </div>
-              } @empty {
-                <p class="muted">{{ t('admin.integrations.noJobs') }}</p>
               }
             </div>
 

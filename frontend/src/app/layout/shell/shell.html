@@ -1,6 +1,15 @@
 <ng-container *transloco="let t">
   <!-- Primer elemento con el teclado: saltar el menú y la barra superior -->
   <a class="skip-link" href="#contenido" (click)="skipToContent($event)">{{ t('a11y.skip') }}</a>
+  @if (auth.impersonating(); as imp) {
+    <div class="impersonation" role="status">
+      <mat-icon aria-hidden="true">visibility</mat-icon>
+      <span>{{ t('impersonation.banner', { user: imp.username, minutes: minutesLeft() }) }}</span>
+      <button mat-flat-button type="button" (click)="stopImpersonation()">
+        {{ t('impersonation.exit') }}
+      </button>
+    </div>
+  }
   <mat-sidenav-container class="shell">
     <mat-sidenav
       #drawer
@@ -283,8 +292,22 @@
           <mat-icon>cloud_off</mat-icon>{{ t('shell.offline') }}
         </div>
       }
-      @if (announcement(); as text) {
-        <div class="shell__announcement" role="status"><mat-icon>campaign</mat-icon>{{ text }}</div>
+      @for (a of visibleAnnouncements(); track a.id) {
+        <div class="shell__announcement" [class.warning]="a.level === 'WARNING'" role="status">
+          <mat-icon aria-hidden="true">{{
+            a.level === 'WARNING' ? 'warning' : 'campaign'
+          }}</mat-icon>
+          <span>{{ a.message }}</span>
+          <button
+            mat-icon-button
+            type="button"
+            class="shell__announcement-close"
+            (click)="dismiss(a.id)"
+            [attr.aria-label]="t('shell.dismissAnnouncement')"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
       }
 
       @let hobbyColor = currentHobbyColor();

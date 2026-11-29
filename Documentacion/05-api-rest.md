@@ -451,6 +451,32 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET | `/admin/reports?status=&automatic=` | 🛡️ `moderation.report.manage` | `automatic=true` solo la revisión preventiva, `false` solo los de personas; cada reporte lleva `automatic` |
 | GET | `/me/subscription` | 🔒 | Además `grantedByAdmin` y `grantedUntil` (Premium dado por administración) |
 
+## Administración (Fase 23) <a id="fase-23"></a>
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| GET | `/admin/overview` | 🛡️ `admin.access` | Cada cifra lleva además `oldest` (lo más antiguo pendiente, en las colas) y hay un grupo `SYSTEM` (estado del sistema) ([ADR-087](08-registro-decisiones.md#adr-087)) |
+| GET | `/admin/users?q=&status=&sort=&page=&size=` | 🛡️ `admin.user.read` | `sort`: `username`, `email`, `status`, `createdAt` o `lastLoginAt`, con `,asc` o `,desc` (las más recientes primero si no se indica) |
+| POST | `/admin/items/bulk` `{ids, action: PUBLISH\|REJECT\|HIDE, reason?}` | 🛡️ `content.item.moderate` | Varios items a la vez ([ADR-088](08-registro-decisiones.md#adr-088)) → `[{id, ok, error}]` |
+| POST | `/admin/users/bulk` `{ids, action: SUSPEND\|REACTIVATE}` | 🛡️ `admin.user.write` | Mismas reglas que una a una (no a una misma ni a administradores sin `admin.role.manage`) → `[{id, ok, error}]` |
+| POST | `/admin/reports/bulk` `{ids, action: RESOLVE\|DISMISS, resolution?, removeContent?}` | 🛡️ `moderation.report.manage` | → `[{id, ok, error}]`. Todas las acciones en bloque admiten de 1 a 100 ids |
+| GET | `/admin/users/{id}/facts` | 🛡️ `admin.user.read` | Lo que ha hecho la persona `[{key, value, icon, route, order}]` (contrato `AdminUserFacts`, [ADR-089](08-registro-decisiones.md#adr-089)) |
+| GET · DELETE | `/admin/users/{id}/sessions` · `/admin/users/{id}/sessions/{sessionId}` | 🛡️ `admin.user.read` · `admin.user.write` | Sesiones abiertas `[{id, startedAt, lastUsedAt, expiresAt, userAgent, ip}]`; cerrar todas o una → `{revoked}` |
+| GET · POST · DELETE | `/admin/users/{id}/notes` · `/admin/users/{id}/notes/{noteId}` | 🛡️ `admin.user.read` · `admin.user.write` | Notas internas `{id, author, body, createdAt}`; alta `{body}` (1-2000); borra su autor o `admin.role.manage` |
+| POST | `/admin/users/{id}/impersonation` `{reason}` | 🛡️ `admin.impersonate` | «Ver como esta persona» → `{accessToken, expiresInSeconds, username}` (30 min, solo lectura). 403 `impersonation-staff`, 422 `cannot-modify-self`/`invalid-status`, 400 si el motivo no tiene 5-500 caracteres |
+| POST | `/impersonation/end` | 🔒 | Termina la suplantación (con su token); queda en la auditoría |
+| GET | `/admin/roles/details` · `/admin/permissions` | 🛡️ `admin.user.read` | Roles `{code, name, system, permissions, members}` y permisos `{code, description}` |
+| POST · PUT · DELETE | `/admin/roles` · `/admin/roles/{code}` | 🛡️ `admin.role.manage` | Roles personalizados `{code, name: {es, en}, permissions}`; 422 `system-role`, 409 `role-exists`, 400 `unknown-permission` |
+| GET · PUT | `/admin/system-settings` · `/admin/system-settings/{key}` | 🛡️ `config.read` · `config.settings.write` | Cada ajuste lleva `definition` `{group, type, min, max, options, order}`, `updatedAt` y `updatedBy`; el PUT valida por tipo (400 `invalid-setting`, 404 si no existe) ([ADR-090](08-registro-decisiones.md#adr-090)) |
+| GET · POST | `/admin/system-settings/{key}/history` · `/admin/system-settings/{key}/revert` `{changeId}` | 🛡️ `config.read` · `config.settings.write` | Últimos 50 cambios `{id, oldValue, newValue, changedBy, changedAt}` y volver al valor anterior a uno |
+| GET | `/system/settings` | 🔓 | Ya sin `announcement`: los avisos van en `/announcements/active` |
+| GET | `/announcements/active` | 🔓 | Anuncios vigentes para quien mira `[{id, message, level}]` ([ADR-091](08-registro-decisiones.md#adr-091)) |
+| GET · POST · PUT · DELETE | `/admin/announcements` · `/admin/announcements/{id}` | 🛡️ `notification.broadcast` | `{message: {es, en}, level, audience, startsAt, endsAt}` → `{…, active}` |
+| GET · POST | `/admin/audience-segments` · `/admin/audience-segments/count` `[{key, param}]` | 🛡️ `notification.broadcast` | Segmentos disponibles `{key, param, order}` y cuántas personas hay en su combinación `{recipients, email}` (400 `unknown-segment`) |
+| GET · POST · PUT · DELETE | `/admin/broadcasts` · `/admin/broadcasts/{id}` | 🛡️ `notification.broadcast` | Comunicaciones `{title, body, link, channels, segments}` → `{…, status, scheduledAt, sentAt, recipients, delivered, failed, pending}`; editar y borrar solo en borrador (422 `broadcast-status`) |
+| POST | `/admin/broadcasts/{id}/test` · `/schedule` `{scheduledAt?}` · `/cancel` | 🛡️ `notification.broadcast` | Prueba solo a quien la pide; programar (sin fecha: ahora); cancelar un envío programado |
+| GET | `/admin/overview/trends?days=` | 🛡️ `admin.access` | `{from, series: [{key, icon, permission, order, counts}]}`: un valor por día desde `from` (7-90 días, 60 por defecto), solo las series que permiten los permisos de quien mira |
+
 ## Fases posteriores (resumen; se detallan al iniciar cada fase)
 
 | Fase | Recursos |

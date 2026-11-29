@@ -13,6 +13,73 @@ Plantilla:
 
 ---
 
+## Fase 23 · Administración — 2026-11-29
+
+Rama `fase-23-administracion`, creada sobre `fase-22-comunidad-segura` (el PR #25 se fusionó durante la fase); PR #26.
+
+**Cambios decididos:**
+- A petición del propietario del producto, la Fase 23 es una mejora a fondo del panel de administración.
+- La release pública pasa a ser la Fase 24 y sigue aparcada hasta que él la decida.
+- También a petición suya, entran en la fase las comunicaciones a grupos de personas (bandeja, push y email solo con consentimiento) y «ver como esta persona» para soporte (solo lectura, con caducidad, motivo y registro).
+
+**Punto de partida (auditoría):**
+- 24 pantallas como pestañas en una sola barra;
+- ajustes del sistema editados como JSON;
+- tablas de usuarios e items sin orden, sin selección ni exportación;
+- la gestión de personas en un diálogo, sin sesiones ni historial;
+- roles fijos;
+- el aviso global es un ajuste JSON sin fechas;
+- solo una pantalla del panel adaptada al móvil.
+
+El plan, en seis partes, está en [07](07-plan-por-fases.md).
+
+**Hecho (1.ª parte, [ADR-086](08-registro-decisiones.md#adr-086)):**
+- áreas en el menú ADMIN (V58) y API que oculta las áreas vacías;
+- menú lateral del panel, migas de pan y versión móvil con «Secciones»;
+- buscador del panel con `Ctrl+K`;
+- el resumen agrupa los accesos por área;
+- tests: `NavigationTests` (áreas y áreas según el rol) y E2E «panel: menú por áreas…» y «panel en el móvil».
+
+**Hecho (2.ª parte, [ADR-087](08-registro-decisiones.md#adr-087)):**
+- resumen con «Por hacer» (colas con su antigüedad y separando la revisión preventiva);
+- estado del sistema: avisos fallidos y atascados, importaciones fallidas y presupuesto de IA;
+- tendencias de 30 días frente a los 30 anteriores (contrato `AdminTrends` en seis módulos);
+- tests: `AdminOverviewTests` y E2E «resumen: bandeja Por hacer…».
+
+**Hecho (3.ª parte, [ADR-088](08-registro-decisiones.md#adr-088)):**
+- tabla común `hc-admin-table` (orden, columnas, selección, CSV) en Personas y Catálogo, con el estado en la URL;
+- acciones en bloque de items, personas y reportes;
+- orden en la búsqueda de personas;
+- tests: `AdminBulkTests` y E2E «tablas: ordenar, columnas, exportar y suspender…».
+
+**Hecho (4.ª parte, [ADR-089](08-registro-decisiones.md#adr-089)):**
+- ficha de persona (cifras de siete módulos con `AdminUserFacts`, sesiones, notas, historial);
+- roles personalizados con protección contra la escalada de permisos;
+- «ver como esta persona» en solo lectura, con caducidad, motivo, auditoría y aviso a la persona;
+- V59;
+- tests: `AdminPeopleTests` y E2E «ficha de persona…» y «roles…».
+
+**Hecho (5.ª parte, [ADR-090](08-registro-decisiones.md#adr-090) y [ADR-091](08-registro-decisiones.md#adr-091)):**
+- ajustes tipados (`SettingDefinitions`), validados, con historial y «volver a este valor»;
+- anuncios con fechas, público y nivel, que sustituyen al aviso global;
+- comunicaciones a grupos con segmentos de cuatro módulos (`AudienceSegments`), recuento, prueba, programación, envío por lotes y estadísticas; email solo con consentimiento;
+- evento genérico de auditoría `AdminActionRecorded`;
+- V60;
+- tests: `AdminCommsTests` y E2E «ajustes…», «anuncios…» y «envíos a grupos…».
+
+**Hecho (6.ª parte, cierre):**
+- accesibilidad con axe en las 24 pantallas del panel;
+- arreglos que salieron: tabla de importaciones vacía, etiquetas de los tamaños de widgets y lista de dominios accesible;
+- en el CI (con la base vacía) salió además que los estados vacíos de 20 listas de la app no iban dentro de un `<li>`: ahora sí, con el estilo global `li.empty-item`;
+- [guía de administración](guias/05-administracion.md);
+- V61 (novedades 0.23.0, publicadas) y versión 0.23.0.
+
+**Desviaciones respecto al plan:**
+- «ver como esta persona» y las comunicaciones a grupos se añadieron a petición del propietario del producto;
+- el diálogo de cuenta se mantiene dentro de la ficha para editar estado, roles y funciones.
+
+**Deuda / pendiente para siguientes fases:** ninguna.
+
 ## Fase 22 · Comunidad segura — 2026-11-29
 
 Rama `fase-22-comunidad-segura`, creada sobre `fase-21-catalogo` (el PR #24 se fusionó durante la fase).

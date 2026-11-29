@@ -41,10 +41,38 @@ class AdminUserController {
 	@PreAuthorize("hasAuthority('admin.user.read')")
 	PageResponse<AdminUserView> searchUsers(@RequestParam(required = false) String q,
 			@RequestParam(required = false) UserStatus status, @RequestParam(defaultValue = "0") @Min(0) int page,
-			@RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-		return PageResponse.of(
-				admin.search(q, status, PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"))),
-				AdminUserView::of);
+			@RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+			@RequestParam(defaultValue = "createdAt,desc") String sort) {
+		return PageResponse.of(admin.search(q, status, PageRequest.of(page, size, sortOf(sort))), AdminUserView::of);
+	}
+
+	/** {@code campo,asc|desc} con los campos que admite la tabla; si no, las más recientes primero. */
+	private static Sort sortOf(String sort) {
+		String[] parts = sort.split(",", 2);
+		String field = switch (parts[0]) {
+			case "username", "email", "createdAt", "lastLoginAt", "status" -> parts[0];
+			default -> "createdAt";
+		};
+		Sort.Direction dir = parts.length > 1 && "asc".equalsIgnoreCase(parts[1]) ? Sort.Direction.ASC
+				: Sort.Direction.DESC;
+		return Sort.by(dir, field).and(Sort.by(Sort.Direction.DESC, "id"));
+	}
+
+	enum BulkUserAction {
+		SUSPEND, REACTIVATE
+	}
+
+	record BulkUsersRequest(@jakarta.validation.constraints.NotNull List<UUID> ids,
+			@jakarta.validation.constraints.NotNull BulkUserAction action) {
+	}
+
+	/** Suspender o reactivar varias cuentas a la vez, con las mismas reglas que una a una (ADR-088). */
+	@org.springframework.web.bind.annotation.PostMapping("/users/bulk")
+	@PreAuthorize("hasAuthority('admin.user.write')")
+	List<com.hobbycenter.shared.web.Bulk.BulkOutcome> bulkUpdateUsers(
+			@Valid @org.springframework.web.bind.annotation.RequestBody BulkUsersRequest r) {
+		UserStatus target = r.action() == BulkUserAction.SUSPEND ? UserStatus.SUSPENDED : UserStatus.ACTIVE;
+		return com.hobbycenter.shared.web.Bulk.run(r.ids(), id -> admin.update(id, target, null));
 	}
 
 	@GetMapping("/users/{id}")

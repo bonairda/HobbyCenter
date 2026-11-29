@@ -34,7 +34,8 @@
       "DARK": "Theme: dark"
     },
     "userMenu": "User menu",
-    "offline": "You're offline. You're seeing what was last loaded; changes won't be saved until you're back."
+    "offline": "You're offline. You're seeing what was last loaded; changes won't be saved until you're back.",
+    "dismissAnnouncement": "Dismiss the notice"
   },
   "home": {
     "title": "All your hobbies, in one place",
@@ -237,7 +238,15 @@
     "already-reviewed": "You already rated this purchase.",
     "content-blocked": "That link is not allowed on HobbyCenter.",
     "new-account-limit": "New accounts have an hourly limit. Please try again a bit later.",
-    "too-many-links": "New accounts can add up to 3 links per message."
+    "too-many-links": "New accounts can add up to 3 links per message.",
+    "impersonation-read-only": "You are viewing someone else's account: read-only.",
+    "impersonation-staff": "Staff accounts cannot be viewed as.",
+    "system-role": "System roles cannot be changed.",
+    "role-exists": "A role with that code already exists.",
+    "unknown-permission": "Some permission does not exist.",
+    "invalid-setting": "That value is not valid for this setting.",
+    "unknown-segment": "That group of people does not exist.",
+    "broadcast-status": "That message can no longer be changed."
   },
   "auth": {
     "fields": {
@@ -409,7 +418,8 @@
         "REVIEW_REPLY": "Replies to my reviews",
         "SHOP_RESERVATION": "Shop reservations",
         "SHOP_MESSAGE": "Reservation messages",
-        "SHOP_EVENT_CANCELLED": "Cancelled shop events"
+        "SHOP_EVENT_CANCELLED": "Cancelled shop events",
+        "ANNOUNCEMENT": "HobbyCenter news and announcements"
       },
       "tableCaption": "Alerts by type and channel",
       "channel": {
@@ -476,6 +486,14 @@
         "days": "days",
         "year": "year",
         "remove": "Remove Premium"
+      },
+      "username": "User",
+      "email": "Email",
+      "bulk": {
+        "suspend": "Suspend",
+        "reactivate": "Reactivate",
+        "suspendConfirm": "Suspend {{count}} accounts? Their sessions will be closed.",
+        "reactivateConfirm": "Reactivate {{count}} accounts?"
       }
     },
     "common": {
@@ -615,13 +633,55 @@
     },
     "settings": {
       "title": "System settings",
-      "lead": "JSON values (true, false, \"text\", {\"es\": \"...\"}, null).",
-      "invalidJson": "Invalid JSON"
+      "lead": "Each setting is validated when saved and kept in its history, where you can go back to a previous value.",
+      "invalidJson": "Invalid JSON",
+      "range": "Between {{min}} and {{max}}",
+      "addDomain": "Add a domain (Enter)",
+      "remove": "Remove {{value}}",
+      "lastChange": "Last change: @{{user}} · {{date}}",
+      "history": "History",
+      "noHistory": "No changes yet.",
+      "revert": "Go back to this value",
+      "revertConfirm": "Go back to the value {{value}}?",
+      "groups": {
+        "platform": "Platform",
+        "moderation": "Anti-spam and moderation",
+        "other": "Other"
+      },
+      "keys": {
+        "registration.open": "New account sign-up open",
+        "moderation.guard_enabled": "Anti-spam and preventive review",
+        "moderation.new_account_days": "Days an account counts as new",
+        "moderation.first_contributions_review": "First contributions that are reviewed",
+        "moderation.new_account_hourly_limits": "Hourly limits for new accounts",
+        "moderation.blocked_domains": "Blocked domains",
+        "moderation.suspicious_domains": "Suspicious domains (sent to review)"
+      },
+      "mapKeys": {
+        "POST": "Posts",
+        "COMMENT": "Comments",
+        "REVIEW": "Reviews",
+        "LISTING": "Listings",
+        "REPLY": "Replies",
+        "MESSAGE": "Private messages"
+      },
+      "emptyList": "None yet."
     },
     "items": {
       "title": "Catalog",
       "new": "New item",
-      "hobby": "Hobby"
+      "hobby": "Hobby",
+      "releaseDate": "Release",
+      "rating": "Average rating",
+      "id": "Id",
+      "bulk": {
+        "publish": "Publish",
+        "reject": "Reject",
+        "hide": "Take down",
+        "publishConfirm": "Publish {{count}} items?",
+        "rejectConfirm": "Reject {{count}} proposals. Reason (optional):",
+        "hideConfirm": "Take {{count}} items down from the catalog. Reason (optional):"
+      }
     },
     "pending": {
       "title": "Item review",
@@ -676,7 +736,11 @@
         "all": "All",
         "people": "From people",
         "automatic": "Preventive review"
-      }
+      },
+      "bulkRemove": "Resolve and remove",
+      "bulkResolveConfirm": "Resolve {{count}} reports?",
+      "bulkRemoveConfirm": "Resolve {{count}} reports and remove their content? This cannot be undone.",
+      "bulkDismissConfirm": "Dismiss {{count}} reports?"
     },
     "widgets": {
       "title": "Widgets and themes",
@@ -703,7 +767,11 @@
       "radius": "Corners (px)",
       "filledHeader": "Coloured header",
       "pendingReview": "Pending review",
-      "approve": "Approve"
+      "approve": "Approve",
+      "defaultSizeCols": "Size: columns",
+      "defaultSizeRows": "Size: rows",
+      "minSizeCols": "Minimum: columns",
+      "minSizeRows": "Minimum: rows"
     },
     "integrations": {
       "title": "Integrations",
@@ -992,7 +1060,8 @@
       "groups": {
         "ATTENTION": "Needs attention",
         "SECURITY": "Security",
-        "ACTIVITY": "Activity"
+        "ACTIVITY": "Activity",
+        "SYSTEM": "System health"
       },
       "metrics": {
         "pendingItems": "Proposals to review",
@@ -1008,8 +1077,29 @@
         "activeListings": "Active listings",
         "shopsToVerify": "Shops to verify",
         "activeShops": "Active shops",
-        "incompleteItems": "Incomplete items"
-      }
+        "incompleteItems": "Incomplete items",
+        "preventiveReviews": "Preventive review",
+        "failedDeliveries24h": "Failed notices (24 h)",
+        "stuckDeliveries": "Notices stuck in the queue",
+        "failedImports7d": "Failed imports (7 days)",
+        "aiBudgetPercent": "AI budget spent this month"
+      },
+      "todo": "To do",
+      "waiting": "Oldest waiting since {{time}}",
+      "pending": "{{count}} pending",
+      "handle": "Handle",
+      "trendsTitle": "Trends over the last {{days}} days",
+      "noPrevious": "No data for the previous period",
+      "vsPrevious": "vs. the previous 30 days",
+      "trends": {
+        "signups": "New accounts",
+        "itemsPublished": "Published items",
+        "forumPosts": "Forum posts",
+        "activities": "People's activity",
+        "listings": "Published listings",
+        "paidSubscriptions": "Paid subscriptions"
+      },
+      "handleWhat": "Handle: {{what}}"
     },
     "audit": {
       "title": "Audit log",
@@ -1142,6 +1232,183 @@
       "summary": "{{created}} imported · {{existing}} already there · {{failed}} failed",
       "checkQuality": "Review catalog quality",
       "pickHobby": "Pick a hobby to start"
+    },
+    "nav": {
+      "title": "Administration",
+      "sections": "Sections",
+      "breadcrumbs": "You are in",
+      "root": "Administration"
+    },
+    "command": {
+      "open": "Search the panel",
+      "label": "Search screens, people, items or shops",
+      "placeholder": "Find a screen, a person, an item…",
+      "results": "Results",
+      "empty": "Nothing matches",
+      "hint": "↑ ↓ to move · Enter to open · Esc to close",
+      "kinds": {
+        "page": "Screen",
+        "person": "Person",
+        "item": "Item",
+        "shop": "Shop",
+        "community": "Community"
+      }
+    },
+    "table": {
+      "bulk": "Actions on the checked rows",
+      "selected": "{{count}} checked",
+      "clear": "Uncheck",
+      "count": "{{count}} results",
+      "columns": "Columns",
+      "export": "Export CSV",
+      "exported": "Exported {{count}} rows",
+      "empty": "No results",
+      "selectPage": "Check all on this page",
+      "selectRow": "Check {{name}}",
+      "done": "{{count}} done",
+      "failed": "{{count}} could not be done ({{reasons}})"
+    },
+    "person": {
+      "since": "Joined: {{date}}",
+      "lastLogin": "last sign-in: {{date}}",
+      "profile": "Public profile",
+      "edit": "Account and features",
+      "viewAs": "View as this person",
+      "viewAsTitle": "View HobbyCenter as @{{user}}",
+      "viewAsReason": "Reason (they will see it in their notice)",
+      "factsTitle": "What they have done",
+      "sessionsTitle": "Open sessions",
+      "revokeAll": "Close all",
+      "revoke": "Close",
+      "noSessions": "No open sessions.",
+      "lastUsed": "last used {{date}}",
+      "started": "since {{date}}",
+      "unknownDevice": "Unknown device",
+      "revokeConfirm": "Close this session? They will have to sign in again on that device.",
+      "revokeAllConfirm": "Close all their sessions? They will have to sign in again on every device.",
+      "revoked": "Session closed",
+      "notesTitle": "Internal notes",
+      "notesLead": "Only the admin team sees them.",
+      "newNote": "New note",
+      "noNotes": "No notes.",
+      "deleteNote": "Delete the note",
+      "deleteNoteConfirm": "Delete this note?",
+      "historyTitle": "Their recent history",
+      "allHistory": "See everything in the audit log",
+      "noHistory": "No entries.",
+      "notFound": "That person does not exist",
+      "facts": {
+        "collection": "In their collection",
+        "proposals": "Proposed items",
+        "topics": "Forum topics",
+        "posts": "Forum posts",
+        "reviews": "Reviews",
+        "listings": "Listings",
+        "deals": "Completed deals",
+        "shops": "Shops",
+        "reportsMade": "Reports made",
+        "reportsAgainst": "Reports received"
+      }
+    },
+    "roles": {
+      "title": "Roles and permissions",
+      "lead": "System roles cannot be changed. Changes reach each person on their next session renewal (15 minutes at most).",
+      "new": "New role",
+      "editing": "Edit {{code}}",
+      "code": "Code",
+      "codeHint": "Uppercase, digits and _ (e.g. SUPPORT)",
+      "nameEs": "Name (Spanish)",
+      "nameEn": "Name (English)",
+      "permissions": "{{count}} permissions",
+      "system": "System",
+      "custom": "Custom",
+      "memberCount": "{{count}} people",
+      "saved": "Role saved. It applies to each person on their next session renewal.",
+      "deleteConfirm": "Delete the role {{code}}? {{count}} people will lose it."
+    },
+    "announcements": {
+      "title": "Announcements",
+      "lead": "Notices shown in the header, with dates, audience and level. Each person can dismiss them.",
+      "new": "New announcement",
+      "message": "Announcement text",
+      "level": "Level",
+      "levels": {
+        "INFO": "Information",
+        "WARNING": "Important notice"
+      },
+      "audience": "For whom",
+      "audiences": {
+        "ALL": "Everyone",
+        "AUTHENTICATED": "Signed-in people",
+        "PREMIUM": "Premium",
+        "SHOP_TEAM": "Shop teams"
+      },
+      "startsAt": "From",
+      "endsAt": "Until",
+      "endsAtHint": "Empty: until you delete it",
+      "previewEmpty": "This is how it will look",
+      "active": "Live",
+      "scheduled": "Scheduled",
+      "ended": "Ended",
+      "noEnd": "no end",
+      "empty": "No announcements",
+      "deleteConfirm": "Delete this announcement?"
+    },
+    "broadcasts": {
+      "title": "Group messages",
+      "lead": "Messages from the team to a group of people: in their inbox and, if they accept, by push and email.",
+      "new": "New message",
+      "subject": "Subject",
+      "body": "Message",
+      "link": "Link (optional)",
+      "linkHint": "An app path, e.g. /changelog",
+      "channels": "Channels",
+      "channel": {
+        "IN_APP": "Inbox",
+        "PUSH": "Push",
+        "EMAIL": "Email"
+      },
+      "emailConsent": "Email only reaches people who accepted «HobbyCenter news and announcements» in their settings. Each email has one-click unsubscribe.",
+      "who": "For whom",
+      "whoLead": "No segments: everyone. Several: people in all of them.",
+      "segment": "Segment",
+      "language": "Language",
+      "addSegment": "Add segment",
+      "removeSegment": "Remove the segment",
+      "segments": {
+        "ALL": "Everyone",
+        "NEW_ACCOUNTS": "New accounts (30 days)",
+        "INACTIVE": "Inactive for 30 days",
+        "LANGUAGE": "Language",
+        "HOBBY": "Follow a hobby",
+        "PREMIUM": "Premium",
+        "SHOP_TEAM": "Shop teams"
+      },
+      "recipients": "{{count}} people will get it ({{email}} by email)",
+      "saveDraft": "Save draft",
+      "saved": "Draft saved",
+      "status": {
+        "DRAFT": "Draft",
+        "SCHEDULED": "Scheduled",
+        "SENDING": "Sending",
+        "SENT": "Sent",
+        "CANCELLED": "Cancelled"
+      },
+      "at": "for {{date}}",
+      "sentStats": "sent on {{date}} to {{recipients}} people · {{delivered}} delivered · {{failed}} failed · {{pending}} pending",
+      "test": "Send me a test",
+      "tested": "Test sent: check your inbox (and your email if chosen)",
+      "sendNow": "Send now",
+      "schedule": "Schedule",
+      "cancel": "Cancel the send",
+      "scheduleTitle": "Schedule the message",
+      "scheduleLabel": "Date and time (YYYY-MM-DD HH:MM)",
+      "sendConfirm": "Send now to {{count}} people ({{email}} by email)? This cannot be undone.",
+      "scheduleConfirm": "Schedule the message to {{count}} people ({{email}} by email)?",
+      "queued": "Queued: it goes out within a minute",
+      "scheduled": "Message scheduled",
+      "empty": "No messages yet",
+      "deleteConfirm": "Delete this draft?"
     }
   },
   "profile": {
@@ -1716,7 +1983,9 @@
       "REVIEW_REPLY": "{{actor}} replied to your review of \"{{title}}\"",
       "SHOP_RESERVATION": "Reservation of “{{title}}” at {{shop}}",
       "SHOP_MESSAGE": "Message about “{{title}}” at {{shop}}",
-      "SHOP_EVENT_CANCELLED": "{{shop}} cancelled “{{title}}”"
+      "SHOP_EVENT_CANCELLED": "{{shop}} cancelled “{{title}}”",
+      "ACCOUNT_VIEWED_BY_SUPPORT": "The HobbyCenter team viewed your account to help you: {{reason}}",
+      "ANNOUNCEMENT": "{{title}}: {{body}}"
     }
   },
   "unsubscribe": {
@@ -2481,5 +2750,9 @@
   },
   "a11y": {
     "skip": "Skip to content"
+  },
+  "impersonation": {
+    "banner": "You are viewing HobbyCenter as @{{user}} · read-only · {{minutes}} min left",
+    "exit": "Exit"
   }
 }

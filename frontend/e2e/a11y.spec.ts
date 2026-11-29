@@ -81,3 +81,56 @@ test('accesibilidad: se navega con el teclado y hay enlace para saltar al conten
   await page.keyboard.press('/');
   await expect(page.getByRole('search').getByRole('combobox')).toBeFocused();
 });
+
+test('accesibilidad: panel de administración', async ({ page }) => {
+  test.setTimeout(180_000);
+  const email = process.env['E2E_ADMIN_EMAIL'] ?? 'e2e-admin@hobbycenter.test';
+  await login(page, { email, username: '' });
+  const pages = [
+    '/admin',
+    '/admin/items',
+    '/admin/items/pending',
+    '/admin/catalog-quality?hobby=gaming',
+    '/admin/import?hobby=gaming',
+    '/admin/integrations',
+    '/admin/reports',
+    '/admin/disputes',
+    '/admin/shops',
+    '/admin/users',
+    '/admin/roles',
+    '/admin/announcements',
+    '/admin/broadcasts',
+    '/admin/notifications',
+    '/admin/news-sources',
+    '/admin/releases',
+    '/admin/achievements',
+    '/admin/hobbies',
+    '/admin/navigation',
+    '/admin/widgets',
+    '/admin/ai',
+    '/admin/billing',
+    '/admin/settings',
+    '/admin/audit',
+  ];
+  const failures: string[] = [];
+  for (const url of pages) {
+    await page.goto(url);
+    await expect(page.locator('main')).toBeVisible();
+    await page.waitForTimeout(500);
+    const result = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    for (const v of result.violations.filter(
+      (x) => x.impact === 'serious' || x.impact === 'critical',
+    )) {
+      failures.push(
+        `${url} · ${v.id} (${v.impact}): ` +
+          v.nodes
+            .slice(0, 3)
+            .map((n) => n.target.join(' '))
+            .join(' | '),
+      );
+    }
+  }
+  expect(failures, failures.join('\n')).toEqual([]);
+});

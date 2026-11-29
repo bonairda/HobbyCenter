@@ -1,6 +1,6 @@
 # Documentación de HobbyCenter
 
-**Estado:** versión 0.18.1 — Fase 18 · IA en `main` y mejoras de experiencia (menús por hobby, disputas, fuentes configurables, apariencia) en la rama `mejoras-experiencia`. La app Android (Fase 16) está en `main`, pendiente de publicar ([guía móvil](guias/04-movil.md)). Staging sin montar (pasos de la [guía de despliegue](guias/03-despliegue.md)). Siguiente: Fase 19 · Tiendas. Ver [estado actual](guias/estado-actual.md).
+**Estado:** versión 0.23.0 — Fase 23 · Administración terminada (PR #26). Fases 0-22 en `main`. La app Android (Fase 16) está en `main`, pendiente de publicar ([guía móvil](guias/04-movil.md)). Staging sin montar ([guía de despliegue](guias/03-despliegue.md)). La release pública (Fase 24) está aparcada. Ver [estado actual](guias/estado-actual.md).
 
 ## Guías
 
@@ -9,6 +9,7 @@
 | [Arranque local](guias/01-arranque-local.md) | Requisitos, levantar infraestructura, backend y frontend, primer uso y problemas frecuentes |
 | [Desarrollo](guias/02-desarrollo.md) | Estructura, tests, cambios de API y BD, flujo de ramas y reglas de documentación |
 | [Despliegue](guias/03-despliegue.md) | Staging y producción: VPS, Compose, Caddy, R2, workflow, copias y operación |
+| [Administración](guias/05-administracion.md) | El panel para quien administra: resumen, tablas y acciones en bloque, personas y roles, ver como, anuncios, envíos a grupos y ajustes |
 | [App móvil](guias/04-movil.md) | App Android con Capacitor: compilar, probar en el emulador, icono, Firebase, firma y Google Play |
 | [Estado actual](guias/estado-actual.md) | Hasta dónde llega lo implementado y cómo retomar |
 

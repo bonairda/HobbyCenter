@@ -279,6 +279,12 @@ class NotificationListeners {
 		return payload;
 	}
 
+	/** Transparencia (ADR-089): la persona sabe que el equipo vio su cuenta y por qué. */
+	@ApplicationModuleListener
+	void on(com.hobbycenter.identity.events.IdentityEvents.UserImpersonated e) {
+		notify(e.userId(), NotificationType.ACCOUNT_VIEWED_BY_SUPPORT, null, Map.of("reason", e.reason()));
+	}
+
 	private void notify(UUID recipient, NotificationType type, UUID actor, Map<String, Object> payload) {
 		if (recipient == null || recipient.equals(actor)) {
 			return;

@@ -30,7 +30,8 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatBadgeModule } from '@angular/material/badge';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
-import { getPublicSettings } from '../../api/fn/public-config-controller/get-public-settings';
+import { listActiveAnnouncements } from '../../api/fn/announcements-controller/list-active-announcements';
+import { ActiveAnnouncementView } from '../../api/models/active-announcement-view';
 import { ThemeMode, ThemeService } from '../../core/theme/theme.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { Lang } from '../../core/i18n/transloco-loader';
@@ -122,10 +123,44 @@ export class Shell {
   protected readonly theme = inject(ThemeService);
   protected readonly language = inject(LanguageService);
   protected readonly auth = inject(AuthService);
+  /** Minutos que le quedan a «ver como» (se actualiza cada 30 s). */
+  private readonly clock = signal(Date.now());
+  protected readonly minutesLeft = computed(() => {
+    const imp = this.auth.impersonating();
+    // El reloj se lee también aquí para que la cuenta empiece bien sin esperar al primer tic
+    const now = Math.max(this.clock(), imp ? Date.now() : 0);
+    return imp ? Math.max(0, Math.floor((imp.until - now) / 60_000)) : 0;
+  });
+  private readonly ticker = setInterval(() => this.clock.set(Date.now()), 30_000);
+  private readonly stopTicker = inject(DestroyRef).onDestroy(() => clearInterval(this.ticker));
+  private readonly router = inject(Router);
+
+  /** Cerrar un anuncio: no vuelve a salir en este navegador. */
+  protected dismiss(id: string): void {
+    const next = new Set(this.dismissed());
+    next.add(id);
+    this.dismissed.set(next);
+    try {
+      localStorage.setItem(DISMISSED_KEY, JSON.stringify([...next].slice(-100)));
+    } catch {
+      // sin almacenamiento: solo hasta recargar
+    }
+  }
+
+  protected async stopImpersonation(): Promise<void> {
+    const who = this.auth.impersonating()?.username;
+    await this.auth.endImpersonation();
+    await this.router.navigateByUrl(who ? '/admin/users?q=' + encodeURIComponent(who) : '/admin');
+  }
   protected readonly navigation = inject(NavigationService);
   protected readonly notifications = inject(NotificationService);
 
-  protected readonly announcement = signal<string | null>(null);
+  /** Anuncios vigentes para quien mira (ADR-091), sin los que ha cerrado en este navegador. */
+  protected readonly announcements = signal<ActiveAnnouncementView[]>([]);
+  private readonly dismissed = signal<Set<string>>(readDismissed());
+  protected readonly visibleAnnouncements = computed(() =>
+    this.announcements().filter((a) => !this.dismissed().has(a.id)),
+  );
   protected readonly shops = inject(ShopContext);
   private readonly followed = inject(FollowedHobbies);
   /** Ver también los hobbies que no sigues (se recuerda en este navegador). */
@@ -230,11 +265,12 @@ export class Shell {
       });
     effect(() => {
       this.language.current();
+      this.auth.me()?.id;
       untracked(() =>
         this.api
-          .invoke(getPublicSettings)
-          .then((s) => this.announcement.set(s.announcement ?? null))
-          .catch(() => this.announcement.set(null)),
+          .invoke(listActiveAnnouncements)
+          .then((a) => this.announcements.set(a))
+          .catch(() => this.announcements.set([])),
       );
     });
   }
@@ -273,5 +309,15 @@ export class Shell {
 
   protected setLanguage(lang: Lang): void {
     void this.auth.savePreferences({ language: lang });
+  }
+}
+
+const DISMISSED_KEY = 'hc-dismissed-announcements';
+
+function readDismissed(): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(DISMISSED_KEY) ?? '[]') as string[]);
+  } catch {
+    return new Set();
   }
 }

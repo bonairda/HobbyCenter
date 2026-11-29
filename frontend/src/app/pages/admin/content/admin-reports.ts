@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -11,7 +11,9 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../../api/api';
 import { dismissReport } from '../../../api/fn/reports-controller/dismiss-report';
+import { bulkCloseReports } from '../../../api/fn/reports-controller/bulk-close-reports';
 import { listReports } from '../../../api/fn/reports-controller/list-reports';
+import { bulkSummary } from '../bulk-summary';
 import { resolveReport } from '../../../api/fn/reports-controller/resolve-report';
 import { ReportView } from '../../../api/models/report-view';
 import { LanguageService } from '../../../core/i18n/language.service';
@@ -68,10 +70,44 @@ import { EmptyState } from '../../../shared/states';
       @if (loaded() && reports().length === 0) {
         <hc-empty-state icon="flag" [title]="t('admin.reports.empty')" />
       }
+      @if (filter() === 'open' && reports().length) {
+        <div class="bulk-bar">
+          <mat-checkbox
+            [checked]="marked().size === reports().length"
+            [indeterminate]="marked().size > 0 && marked().size < reports().length"
+            (change)="markAll($event.checked)"
+            >{{ t('admin.table.selectPage') }}</mat-checkbox
+          >
+          @if (marked().size) {
+            <strong>{{ t('admin.table.selected', { count: marked().size }) }}</strong>
+            <button mat-stroked-button (click)="bulk('RESOLVE', false)" [disabled]="busy()">
+              <mat-icon>check</mat-icon>{{ t('admin.reports.resolve') }}
+            </button>
+            <button
+              mat-stroked-button
+              class="danger"
+              (click)="bulk('RESOLVE', true)"
+              [disabled]="busy()"
+            >
+              <mat-icon>delete</mat-icon>{{ t('admin.reports.bulkRemove') }}
+            </button>
+            <button mat-button (click)="bulk('DISMISS', false)" [disabled]="busy()">
+              <mat-icon>close</mat-icon>{{ t('admin.reports.dismiss') }}
+            </button>
+          }
+        </div>
+      }
       @for (r of reports(); track r.id) {
-        <mat-card appearance="outlined" class="report">
+        <mat-card appearance="outlined" class="report" [class.marked]="marked().has(r.id)">
           <mat-card-content>
             <div class="top">
+              @if (filter() === 'open') {
+                <mat-checkbox
+                  [checked]="marked().has(r.id)"
+                  (change)="mark(r.id, $event.checked)"
+                  [aria-label]="t('admin.table.selectRow', { name: r.targetLabel || r.targetId })"
+                />
+              }
               <span class="chip">{{ t('admin.reports.types.' + r.targetType) }}</span>
               @if (r.automatic) {
                 <span class="chip auto"
@@ -212,6 +248,17 @@ import { EmptyState } from '../../../shared/states';
     </ng-container>
   `,
   styles: `
+    .bulk-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      margin-bottom: 12px;
+    }
+    .report.marked {
+      border-color: var(--mat-sys-secondary);
+      background: var(--mat-sys-secondary-container);
+    }
     .filters {
       display: flex;
       flex-wrap: wrap;
@@ -285,10 +332,19 @@ export class AdminReports implements OnInit {
   protected readonly filter = signal<Filter>('open');
   /** Todos, solo los de personas o solo la revisión preventiva (ADR-084). */
   protected readonly origin = signal<'all' | 'people' | 'automatic'>('all');
+  /** Reportes marcados para una acción en bloque (ADR-088). */
+  protected readonly marked = signal<Set<string>>(new Set());
+  protected readonly busy = signal(false);
+  /** Origen inicial desde la URL (?origin=, p. ej. desde «Por hacer» del resumen). */
+  readonly originParam = input<'all' | 'people' | 'automatic' | undefined>(undefined, {
+    alias: 'origin',
+  });
   protected readonly reports = signal<ReportView[]>([]);
   protected readonly loaded = signal(false);
 
   ngOnInit(): void {
+    const o = this.originParam();
+    if (o === 'people' || o === 'automatic') this.origin.set(o);
     this.load();
   }
 
@@ -297,6 +353,7 @@ export class AdminReports implements OnInit {
       this.filter() === 'open' ? ['OPEN', 'IN_REVIEW'] : ['RESOLVED', 'DISMISSED'];
     const origin = this.origin();
     const automatic = origin === 'all' ? undefined : origin === 'automatic';
+    this.marked.set(new Set());
     this.api.invoke(listReports, { status, automatic, size: 50 }).then((p) => {
       this.reports.set(p.content);
       this.loaded.set(true);
@@ -366,5 +423,47 @@ export class AdminReports implements OnInit {
       .catch((e) =>
         this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }),
       );
+  }
+
+  protected mark(id: string, on: boolean): void {
+    this.marked.update((m) => {
+      const next = new Set(m);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
+
+  protected markAll(on: boolean): void {
+    this.marked.set(on ? new Set(this.reports().map((r) => r.id)) : new Set());
+  }
+
+  /** Resolver (y quizá retirar el contenido) o descartar los reportes marcados. */
+  protected async bulk(action: 'RESOLVE' | 'DISMISS', removeContent: boolean): Promise<void> {
+    const ids = [...this.marked()];
+    const key =
+      action === 'DISMISS'
+        ? 'admin.reports.bulkDismissConfirm'
+        : removeContent
+          ? 'admin.reports.bulkRemoveConfirm'
+          : 'admin.reports.bulkResolveConfirm';
+    if (
+      !(await this.dialogs.confirm(this.transloco.translate(key, { count: ids.length }), {
+        danger: removeContent,
+      }))
+    )
+      return;
+    this.busy.set(true);
+    try {
+      const results = await this.api.invoke(bulkCloseReports, {
+        body: { ids, action, removeContent },
+      });
+      this.snack.open(bulkSummary(this.transloco, results), undefined, { duration: 5000 });
+      this.load();
+    } catch (e) {
+      this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 });
+    } finally {
+      this.busy.set(false);
+    }
   }
 }

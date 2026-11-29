@@ -100,7 +100,8 @@ class PublicConfigController {
 	record TagView(@Schema(requiredMode = REQUIRED) String slug, @Schema(requiredMode = REQUIRED) String name) {
 	}
 
-	record PublicSettingsView(@Schema(requiredMode = REQUIRED) boolean registrationOpen, String announcement) {
+	/** Los anuncios de la cabecera van en /announcements/active (ADR-091). */
+	record PublicSettingsView(@Schema(requiredMode = REQUIRED) boolean registrationOpen) {
 	}
 
 	@GetMapping("/hobbies")
@@ -159,14 +160,8 @@ class PublicConfigController {
 
 	@GetMapping("/system/settings")
 	PublicSettingsView getPublicSettings() {
-		Object announcement = settings.get(SystemSettings.ANNOUNCEMENT).orElse(null);
-		String text = null;
-		if (announcement instanceof Map<?, ?> map) {
-			@SuppressWarnings("unchecked")
-			Map<String, String> texts = (Map<String, String>) map;
-			text = I18n.resolve(texts);
-		}
-		return new PublicSettingsView(settings.getBoolean(SystemSettings.REGISTRATION_OPEN, true), text);
+		// Los avisos de la cabecera van ahora en /announcements/active (ADR-091)
+		return new PublicSettingsView(settings.getBoolean(SystemSettings.REGISTRATION_OPEN, true));
 	}
 
 	private HobbySummary activeHobby(String slug) {

@@ -180,6 +180,8 @@ class NavigationController {
 						.map(c -> new NavEntry(c.id().toString(), I18n.resolve(c.label()), c.icon(),
 								resolve(c.route(), vars), List.of()))
 						.toList()))
+			// Un grupo ('#…', no navega) sin pantallas visibles no se muestra (ADR-086)
+			.filter(e -> !e.route().startsWith("#") || !e.children().isEmpty())
 			.toList();
 	}
 

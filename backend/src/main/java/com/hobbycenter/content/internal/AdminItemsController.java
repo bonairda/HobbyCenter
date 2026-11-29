@@ -24,6 +24,7 @@ import com.hobbycenter.content.internal.ItemDtos.ItemDetailView;
 import com.hobbycenter.content.internal.ItemDtos.ItemRelationView;
 import com.hobbycenter.content.internal.ItemDtos.MergeItemRequest;
 import com.hobbycenter.content.internal.ItemDtos.RejectItemRequest;
+import com.hobbycenter.shared.web.ApiException;
 import com.hobbycenter.shared.web.PageResponse;
 
 import jakarta.validation.Valid;
@@ -35,8 +36,11 @@ class AdminItemsController {
 
 	private final ItemService service;
 
-	AdminItemsController(ItemService service) {
+	private final com.hobbycenter.content.ItemCatalog catalog;
+
+	AdminItemsController(ItemService service, com.hobbycenter.content.ItemCatalog catalog) {
 		this.service = service;
+		this.catalog = catalog;
 	}
 
 	@GetMapping("/items")
@@ -74,6 +78,36 @@ class AdminItemsController {
 	@PreAuthorize("hasAuthority('content.item.moderate')")
 	ItemDetailView rejectItem(@PathVariable UUID id, @RequestBody(required = false) RejectItemRequest request) {
 		return service.reject(id, request == null ? null : request.reason());
+	}
+
+	enum BulkItemAction {
+		PUBLISH, REJECT, HIDE
+	}
+
+	/** @param reason motivo del rechazo o de la retirada (opcional) */
+	record BulkItemsRequest(@jakarta.validation.constraints.NotNull java.util.List<UUID> ids,
+			@jakarta.validation.constraints.NotNull BulkItemAction action, String reason) {
+	}
+
+	/**
+	 * Varios items a la vez (ADR-088): publicar propuestas o rechazadas, rechazar propuestas o
+	 * retirar del catálogo items publicados.
+	 */
+	@PostMapping("/items/bulk")
+	@PreAuthorize("hasAuthority('content.item.moderate')")
+	java.util.List<com.hobbycenter.shared.web.Bulk.BulkOutcome> bulkUpdateItems(@Valid @RequestBody BulkItemsRequest r) {
+		UUID moderator = com.hobbycenter.shared.security.CurrentUser.id();
+		return com.hobbycenter.shared.web.Bulk.run(r.ids(), id -> {
+			switch (r.action()) {
+				case PUBLISH -> service.publish(id);
+				case REJECT -> service.reject(id, r.reason());
+				case HIDE -> {
+					if (!catalog.hide(id, r.reason(), moderator)) {
+						throw ApiException.unprocessable("invalid-status", "Only published or pending items can be hidden");
+					}
+				}
+			}
+		});
 	}
 
 	@PostMapping("/items/{id}/merge")

@@ -1,47 +1,111 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { Router, RouterLink, UrlTree } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { getAdminOverview } from '../../api/fn/admin-overview-controller/get-admin-overview';
+import { getAdminTrends } from '../../api/fn/admin-overview-controller/get-admin-trends';
 import { AdminMetric } from '../../api/models/admin-metric';
+import { AdminTrend } from '../../api/models/admin-trend';
+import { LanguageService } from '../../core/i18n/language.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
 
-type Group = AdminMetric['group'];
+/** Días de cada periodo de las tendencias (se piden dos para comparar). */
+const PERIOD = 30;
+
+interface TrendCard {
+  key: string;
+  icon: string;
+  total: number;
+  previous: number;
+  change: number | null;
+  points: string;
+}
 
 /**
- * Portada del panel (ADR-072): primero lo que espera una acción (propuestas, reportes,
- * disputas), después las señales de seguridad y la actividad, y al final las secciones del
- * menú ADMIN. Cada cifra lleva a su pantalla y solo aparecen las que se pueden atender.
+ * Portada del panel como centro de trabajo (ADR-072, ADR-087): la bandeja «Por hacer» con todas
+ * las colas, la más antigua primero; las señales de seguridad; el estado del sistema; las
+ * tendencias de 30 días frente a los 30 anteriores; la actividad; y los accesos por área.
+ * Solo aparece lo que quien mira puede atender.
  */
 @Component({
   selector: 'hc-admin-home',
-  imports: [DecimalPipe, RouterLink, MatCardModule, MatIconModule, TranslocoDirective],
+  imports: [
+    DecimalPipe,
+    RouterLink,
+    MatButtonModule,
+    MatCardModule,
+    MatIconModule,
+    TranslocoDirective,
+  ],
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('admin.title') }}</h1>
 
-      @if (loaded()) {
-        @if (allClear()) {
-          <p class="clear" role="status">
-            <mat-icon>task_alt</mat-icon>{{ t('admin.overview.allClear') }}
-          </p>
-        }
-        @for (g of groups; track g) {
+      @if (!loaded()) {
+        <div class="cards" aria-hidden="true">
+          @for (n of [1, 2, 3, 4]; track n) {
+            <div class="card skeleton"></div>
+          }
+        </div>
+      } @else {
+        <section aria-labelledby="todo-title">
+          <h2 id="todo-title">{{ t('admin.overview.todo') }}</h2>
+          @if (todo().length) {
+            <ul class="todo">
+              @for (m of todo(); track m.key) {
+                <li>
+                  <mat-icon aria-hidden="true">{{ m.icon || 'pending_actions' }}</mat-icon>
+                  <div class="what">
+                    <strong>{{ t('admin.overview.metrics.' + m.key) }}</strong>
+                    @if (m.oldest) {
+                      <span class="muted">{{
+                        t('admin.overview.waiting', { time: ago(m.oldest) })
+                      }}</span>
+                    }
+                  </div>
+                  <span
+                    class="count"
+                    [attr.aria-label]="t('admin.overview.pending', { count: m.value })"
+                    >{{ m.value | number }}</span
+                  >
+                  <a
+                    mat-flat-button
+                    [routerLink]="link(m)"
+                    [attr.aria-label]="
+                      t('admin.overview.handleWhat', { what: t('admin.overview.metrics.' + m.key) })
+                    "
+                    >{{ t('admin.overview.handle') }}</a
+                  >
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="clear" role="status">
+              <mat-icon>task_alt</mat-icon>{{ t('admin.overview.allClear') }}
+            </p>
+          }
+        </section>
+
+        @for (g of cardGroups; track g) {
           @if (byGroup()[g].length) {
             <section [attr.aria-labelledby]="'g-' + g">
               <h2 [id]="'g-' + g">{{ t('admin.overview.groups.' + g) }}</h2>
-              <div class="metrics">
+              <div class="cards">
                 @for (m of byGroup()[g]; track m.key) {
                   <a
-                    class="metric"
-                    [class.alert]="g !== 'ACTIVITY' && m.value > 0"
+                    class="card"
+                    [class.alert]="alert(m)"
+                    [class.ok]="g === 'SYSTEM' && !alert(m)"
                     [routerLink]="link(m)"
                   >
-                    <mat-icon>{{ m.icon || 'insights' }}</mat-icon>
-                    <span class="value">{{ m.value | number }}</span>
+                    <mat-icon aria-hidden="true">{{ m.icon || 'insights' }}</mat-icon>
+                    <span class="value"
+                      >{{ m.value | number }}{{ m.key === 'aiBudgetPercent' ? ' %' : '' }}</span
+                    >
                     <span class="label">{{ t('admin.overview.metrics.' + m.key) }}</span>
                   </a>
                 }
@@ -49,27 +113,74 @@ type Group = AdminMetric['group'];
             </section>
           }
         }
-      } @else {
-        <div class="metrics" aria-hidden="true">
-          @for (n of [1, 2, 3, 4]; track n) {
-            <div class="metric skeleton"></div>
-          }
-        </div>
+
+        @if (trends().length) {
+          <section aria-labelledby="trends-title">
+            <h2 id="trends-title">{{ t('admin.overview.trendsTitle', { days: period }) }}</h2>
+            <div class="cards trends">
+              @for (c of trends(); track c.key) {
+                <div class="card trend">
+                  <span class="label">
+                    <mat-icon aria-hidden="true">{{ c.icon }}</mat-icon>{{
+                      t('admin.overview.trends.' + c.key)
+                    }}
+                  </span>
+                  <span class="value">{{ c.total | number }}</span>
+                  <svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
+                    <polyline [attr.points]="c.points" />
+                  </svg>
+                  <span
+                    class="change"
+                    [class.up]="(c.change ?? 0) > 0"
+                    [class.down]="(c.change ?? 0) < 0"
+                  >
+                    @if (c.change === null) {
+                      {{ t('admin.overview.noPrevious') }}
+                    } @else {
+                      {{ c.change > 0 ? '+' : '' }}{{ c.change }} %
+                      {{ t('admin.overview.vsPrevious') }}
+                    }
+                  </span>
+                </div>
+              }
+            </div>
+          </section>
+        }
+
+        @if (byGroup()['ACTIVITY'].length) {
+          <section aria-labelledby="g-ACTIVITY">
+            <h2 id="g-ACTIVITY">{{ t('admin.overview.groups.ACTIVITY') }}</h2>
+            <div class="cards">
+              @for (m of byGroup()['ACTIVITY']; track m.key) {
+                <a class="card" [routerLink]="link(m)">
+                  <mat-icon aria-hidden="true">{{ m.icon || 'insights' }}</mat-icon>
+                  <span class="value">{{ m.value | number }}</span>
+                  <span class="label">{{ t('admin.overview.metrics.' + m.key) }}</span>
+                </a>
+              }
+            </div>
+          </section>
+        }
       }
 
       <h2>{{ t('admin.overview.sections') }}</h2>
-      <div class="grid">
-        @for (item of sections(); track item.id) {
-          <a class="tile" [routerLink]="item.route">
-            <mat-card appearance="outlined">
-              <mat-card-content>
-                <mat-icon>{{ item.icon || 'tune' }}</mat-icon>
-                <h3>{{ item.label }}</h3>
-              </mat-card-content>
-            </mat-card>
-          </a>
-        }
-      </div>
+      @for (area of sections(); track area.id) {
+        <h3 class="area">
+          <mat-icon aria-hidden="true">{{ area.icon || 'folder' }}</mat-icon>{{ area.label }}
+        </h3>
+        <div class="grid">
+          @for (item of area.children; track item.id) {
+            <a class="tile" [routerLink]="item.route">
+              <mat-card appearance="outlined">
+                <mat-card-content>
+                  <mat-icon aria-hidden="true">{{ item.icon || 'tune' }}</mat-icon>
+                  <span class="tile-label">{{ item.label }}</span>
+                </mat-card-content>
+              </mat-card>
+            </a>
+          }
+        </div>
+      }
     </ng-container>
   `,
   styles: `
@@ -77,73 +188,146 @@ type Group = AdminMetric['group'];
       font: var(--mat-sys-title-medium);
       margin: 24px 0 12px;
     }
+    .muted {
+      color: var(--mat-sys-on-surface-variant);
+      font: var(--mat-sys-body-small);
+    }
+    .todo {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-width: 860px;
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: var(--hc-radius, 16px);
+      overflow: hidden;
+      li {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 12px 16px;
+        & + li {
+          border-top: 1px solid var(--mat-sys-outline-variant);
+        }
+        > mat-icon {
+          color: var(--mat-sys-error);
+        }
+      }
+      .what {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .count {
+        min-width: 36px;
+        padding: 2px 10px;
+        border-radius: 999px;
+        text-align: center;
+        font: var(--mat-sys-title-small);
+        background: var(--mat-sys-error-container);
+        color: var(--mat-sys-on-error-container);
+      }
+    }
     .clear {
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 12px 16px;
-      border-radius: var(--hc-radius, 16px);
-      background: var(--mat-sys-primary-container);
-      color: var(--mat-sys-on-primary-container);
+      color: var(--mat-sys-primary);
     }
-    .metrics {
+    .cards {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
       gap: 12px;
     }
-    .metric {
-      display: grid;
-      grid-template-columns: auto 1fr;
-      grid-template-rows: auto auto;
-      column-gap: 12px;
-      align-items: center;
+    .card {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
       padding: 16px;
+      min-height: 96px;
       border-radius: var(--hc-radius, 16px);
       border: 1px solid var(--mat-sys-outline-variant);
       background: var(--mat-sys-surface-container-low);
       color: inherit;
       text-decoration: none;
-      transition: background 150ms ease;
-      &:hover {
+      &:is(a):hover {
         background: var(--mat-sys-surface-container-high);
       }
-      mat-icon {
-        grid-row: span 2;
-        color: var(--mat-sys-primary);
-      }
       &.alert {
-        border-color: transparent;
+        border-color: var(--mat-sys-error);
         background: var(--mat-sys-error-container);
         color: var(--mat-sys-on-error-container);
-        mat-icon {
-          color: inherit;
-        }
+      }
+      &.ok mat-icon {
+        color: var(--mat-sys-primary);
       }
       &.skeleton {
-        height: 76px;
         background: var(--mat-sys-surface-container);
       }
     }
     .value {
       font: var(--mat-sys-headline-small);
-      font-weight: 600;
     }
     .label {
-      font: var(--mat-sys-body-small);
-      opacity: 0.85;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font: var(--mat-sys-body-medium);
+      mat-icon {
+        font-size: 18px;
+        width: 18px;
+        height: 18px;
+      }
+    }
+    .trend {
+      svg {
+        width: 100%;
+        height: 36px;
+        polyline {
+          fill: none;
+          stroke: var(--mat-sys-primary);
+          stroke-width: 1.5;
+          vector-effect: non-scaling-stroke;
+        }
+      }
+      .change {
+        font: var(--mat-sys-body-small);
+        color: var(--mat-sys-on-surface-variant);
+        &.up {
+          color: var(--mat-sys-primary);
+        }
+        &.down {
+          color: var(--mat-sys-error);
+        }
+      }
+    }
+    .area {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font: var(--mat-sys-title-small);
+      color: var(--mat-sys-on-surface-variant);
+      margin: 20px 0 8px;
     }
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-      gap: 16px;
+      gap: 12px;
     }
     .tile {
       text-decoration: none;
       color: inherit;
     }
-    h3 {
-      font: var(--mat-sys-title-medium);
-      margin: 8px 0 0;
+    .tile mat-card-content {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      mat-icon {
+        color: var(--mat-sys-primary);
+      }
+    }
+    .tile-label {
+      font: var(--mat-sys-title-small);
     }
   `,
 })
@@ -151,31 +335,87 @@ export class AdminHome implements OnInit {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly navigation = inject(NavigationService);
-  protected readonly groups: Group[] = ['ATTENTION', 'SECURITY', 'ACTIVITY'];
+  private readonly language = inject(LanguageService);
+
+  protected readonly period = PERIOD;
+  /** Grupos que se pintan como tarjetas (Actividad va después de las tendencias). */
+  protected readonly cardGroups: AdminMetric['group'][] = ['SECURITY', 'SYSTEM'];
   protected readonly metrics = signal<AdminMetric[]>([]);
+  private readonly series = signal<AdminTrend[]>([]);
   protected readonly loaded = signal(false);
+
+  /** Áreas del panel con sus pantallas (los grupos del menú ADMIN, ADR-086). */
   protected readonly sections = computed(() =>
-    this.navigation.nav().admin.filter((i) => i.route !== '/admin'),
+    this.navigation.nav().admin.filter((i) => i.route.startsWith('#') && i.children.length),
   );
   protected readonly byGroup = computed(() => {
-    const out: Record<Group, AdminMetric[]> = { ATTENTION: [], SECURITY: [], ACTIVITY: [] };
+    const out: Record<AdminMetric['group'], AdminMetric[]> = {
+      ATTENTION: [],
+      SECURITY: [],
+      ACTIVITY: [],
+      SYSTEM: [],
+    };
     for (const m of this.metrics()) out[m.group].push(m);
     return out;
   });
-  /** Nada pendiente ni señales de seguridad: se dice para que no haya que mirar cifra a cifra. */
-  protected readonly allClear = computed(() =>
-    this.metrics().every((m) => m.group === 'ACTIVITY' || m.value === 0),
+  /** Lo que espera una acción, lo más antiguo primero. */
+  protected readonly todo = computed(() =>
+    this.byGroup()
+      .ATTENTION.filter((m) => m.value > 0)
+      .sort((a, b) => (a.oldest ?? '9999').localeCompare(b.oldest ?? '9999')),
+  );
+  protected readonly trends = computed<TrendCard[]>(() =>
+    this.series().map((s) => {
+      const last = s.counts.slice(-PERIOD);
+      const before = s.counts.slice(0, -PERIOD);
+      const total = last.reduce((a, b) => a + b, 0);
+      const previous = before.reduce((a, b) => a + b, 0);
+      const max = Math.max(1, ...last);
+      const points = last
+        .map(
+          (v, i) =>
+            `${((i / Math.max(1, last.length - 1)) * 100).toFixed(1)},${(30 - (v / max) * 28).toFixed(1)}`,
+        )
+        .join(' ');
+      return {
+        key: s.key,
+        icon: s.icon ?? 'insights',
+        total,
+        previous,
+        change: previous === 0 ? null : Math.round(((total - previous) / previous) * 100),
+        points,
+      };
+    }),
   );
 
   ngOnInit(): void {
-    this.api
-      .invoke(getAdminOverview)
-      .then((m) => this.metrics.set(m))
+    Promise.all([
+      this.api.invoke(getAdminOverview).then((m) => this.metrics.set(m)),
+      this.api
+        .invoke(getAdminTrends, { days: PERIOD * 2 })
+        .then((t) => this.series.set(t.series))
+        .catch(() => this.series.set([])),
+    ])
       .catch(() => this.metrics.set([]))
       .finally(() => this.loaded.set(true));
   }
 
-  /** Las rutas pueden llevar filtros (?action=…). */
+  /** Seguridad y sistema: en rojo si hay algo; el gasto de IA, a partir del 80 %. */
+  protected alert(m: AdminMetric): boolean {
+    if (m.key === 'aiBudgetPercent') return m.value >= 80;
+    return m.group !== 'ACTIVITY' && m.value > 0;
+  }
+
+  /** «hace 3 días», en el idioma de la interfaz. */
+  protected ago(iso: string): string {
+    const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+    const rtf = new Intl.RelativeTimeFormat(this.language.current(), { numeric: 'auto' });
+    if (days >= 1) return rtf.format(-days, 'day');
+    const hours = Math.max(1, Math.floor((Date.now() - new Date(iso).getTime()) / 3_600_000));
+    return rtf.format(-hours, 'hour');
+  }
+
+  /** Las rutas pueden llevar filtros (?origin=…). */
   protected link(m: AdminMetric): UrlTree | null {
     return m.route ? this.router.parseUrl(m.route) : null;
   }

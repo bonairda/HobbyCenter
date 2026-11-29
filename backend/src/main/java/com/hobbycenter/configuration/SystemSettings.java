@@ -12,6 +12,5 @@ public interface SystemSettings {
 
 	String REGISTRATION_OPEN = "registration.open";
 
-	String ANNOUNCEMENT = "platform.announcement";
 
 }

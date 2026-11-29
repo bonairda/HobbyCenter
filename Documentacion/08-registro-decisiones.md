@@ -792,6 +792,124 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - El pago con Stripe en modo test sigue en `BillingFlowTests` (servidor de Stripe falso): en el CI no hay claves de Stripe.
 - La suscripción muestra el Premium dado por administración y su fecha de fin (`grantedByAdmin`, `grantedUntil`).
 
+### ADR-086 · Panel de administración por áreas y buscador del panel <a id="adr-086"></a>
+**Contexto:** Fase 23. Las 24 pantallas del panel eran pestañas en una sola barra horizontal.
+**Decisión:**
+- **Áreas en el menú ADMIN**: entradas padre en `menu_items` con ruta `#…`, que no navegan:
+  - Catálogo, Comunidad, Personas, Contenido editorial, Configuración y Sistema;
+  - las pantallas cuelgan de ellas con `parent_id`;
+  - el Resumen sigue arriba, fuera de las áreas.
+- La API de navegación quita las áreas que se quedan sin pantallas para quien mira: una moderadora ve Catálogo y Comunidad, pero no Configuración. Las áreas se editan en `/admin/navigation` como el resto del menú.
+- **Esqueleto del panel:**
+  - menú lateral fijo con las áreas;
+  - migas de pan («Administración › Área › Pantalla»);
+  - en el móvil, el menú se pliega detrás del botón «Secciones».
+- **Buscador del panel** (`Ctrl+K` o el botón «Buscar en el panel»):
+  - pantallas del panel por nombre o área;
+  - a partir de 2 letras, también personas por usuario o email (si se tiene `admin.user.read`), items (con permisos de catálogo), tiendas y comunidades;
+  - se usa con el teclado (flechas, Enter, Esc);
+  - una persona lleva a `/admin/users?q=` (luego, a su ficha).
+- El resumen agrupa los accesos por área.
+
+### ADR-087 · Resumen del panel como centro de trabajo <a id="adr-087"></a>
+**Contexto:** Fase 23. El resumen mostraba cifras sueltas; no decía qué urgía ni cómo iba la plataforma.
+**Decisión:**
+- **«Por hacer»:**
+  - las cifras del grupo ATTENTION (`AdminMetrics`) con algo pendiente, en una lista;
+  - la más antigua primero, gracias al nuevo campo `AdminMetric.oldest`;
+  - cada una con «Atender», que lleva a su cola ya filtrada.
+- Los reportes se separan en dos cifras:
+  - de personas (`openReports`, `/admin/reports?origin=people`);
+  - revisión preventiva (`preventiveReviews`, `?origin=automatic`).
+- **Estado del sistema:** grupo nuevo `SYSTEM` en `AdminMetrics`:
+  - avisos fallidos en 24 h y avisos atascados en la cola (Notification);
+  - importaciones fallidas en 7 días (Integration);
+  - porcentaje del presupuesto de IA gastado este mes (AI, solo si hay presupuesto).
+- **Tendencias:** contrato nuevo `shared.admin.AdminTrends`, en el que cada módulo da series diarias con sus tablas (`DailyCounts` rellena los días vacíos):
+  - cuentas nuevas;
+  - items publicados;
+  - mensajes en foros;
+  - actividad;
+  - anuncios;
+  - suscripciones de pago (solo con `admin.billing.read`).
+- `GET /admin/overview/trends?days=` las devuelve filtradas por permisos. El resumen pide 60 días y enseña los últimos 30 con una minigráfica y la variación frente a los 30 anteriores.
+- **Consecuencia:** un módulo con algo que medir en el tiempo implementa `AdminTrends`, igual que `AdminMetrics` para las cifras.
+
+### ADR-088 · Tabla común del panel y acciones en bloque <a id="adr-088"></a>
+**Contexto:** Fase 23. Las tablas del panel no se podían ordenar, exportar ni trabajar con varias filas a la vez.
+**Decisión:**
+- **`hc-admin-table`**:
+  - ordena por columna, con el campo que entiende la API;
+  - deja elegir las columnas y las recuerda en el navegador;
+  - tiene selección múltiple con barra de acciones y paginación;
+  - exporta a CSV (con BOM, para Excel) las columnas visibles de todas las filas filtradas, como mucho 5000 (`allPages`).
+- Filtros, orden y página viven en la URL de cada pantalla (`?q=&status=&sort=&page=`), así se pueden compartir y se vuelve atrás sin perderlos. Las usan Personas y Catálogo.
+- **Acciones en bloque** (como mucho 100 por petición, `shared.web.Bulk`):
+  - `POST /admin/items/bulk` (publicar, rechazar o retirar);
+  - `POST /admin/users/bulk` (suspender o reactivar);
+  - `POST /admin/reports/bulk` (resolver, resolver retirando el contenido o descartar).
+- Cada elemento se procesa por separado, con su transacción, con las reglas de la acción individual y con su registro en la auditoría. Un fallo no detiene el resto, y la respuesta dice qué salió bien y el código de cada fallo. La pantalla lo resume («4 hechos · 1 no se pudo (…)»).
+- `GET /admin/users` admite `sort` (usuario, email, estado, alta, último acceso).
+- La cola de reportes tiene casillas por reporte y una barra de acciones en bloque.
+
+### ADR-089 · Ficha de persona, roles personalizados y «ver como esta persona» <a id="adr-089"></a>
+**Contexto:** Fase 23. La gestión de personas era un diálogo, los roles eran fijos y para dar soporte no había forma de ver lo que ve alguien.
+**Decisión:**
+- **Ficha** (`/admin/users/:id`), que sustituye al diálogo como destino de la tabla y del buscador. El diálogo se mantiene para editar cuenta y funciones. La ficha tiene:
+  - **cifras** que aporta cada módulo con el contrato nuevo `shared.admin.AdminUserFacts` (colección, propuestas, temas y mensajes, reseñas, anuncios y compraventas, tiendas, reportes hechos y recibidos);
+  - **sesiones abiertas**: una por familia de refresh tokens, con dispositivo, IP y último uso. Se cierran una o todas, y queda en la auditoría (`admin.user.sessions_revoked`);
+  - **notas internas** (`admin_user_notes`), que solo ve el equipo; las borra su autor o quien gestiona roles;
+  - su historial reciente en la auditoría.
+- **Roles personalizados** (`/admin/roles`):
+  - `roles.system` marca los cuatro del sistema, que no se editan ni se borran;
+  - con `admin.role.manage` se crean, editan y borran roles con su conjunto de permisos; al borrar uno, quien lo tenía lo pierde;
+  - los cambios llegan en la siguiente renovación del token (≤ 15 min), porque los permisos van en el JWT;
+  - **sin escalada:** asignar o quitar un rol con algún permiso que quien asigna no tiene exige `admin.role.manage`, igual que ADMIN y SUPER_ADMIN.
+- **Ver como esta persona** (permiso nuevo `admin.impersonate`, solo SUPER_ADMIN):
+  - `POST /admin/users/{id}/impersonation {reason}` (5-500 caracteres) emite un JWT aparte con los permisos de la persona y la marca `imp_by`, válido 30 minutos y sin refresh;
+  - nunca sobre una misma, sobre cuentas con `admin.access` ni sobre cuentas que no estén activas;
+  - `ImpersonationReadOnlyFilter` rechaza con ese token todo lo que no sea GET/HEAD/OPTIONS (403 `impersonation-read-only`), salvo `POST /impersonation/end`;
+  - la web lo guarda en `sessionStorage` (sigue al recargar hasta que caduca) y muestra una franja fija con «Salir». Al salir o caducar, vuelve a la sesión propia con la cookie de refresh, que no se tocó;
+  - queda en la auditoría (`admin.user.impersonated` con el motivo, `admin.user.impersonation_ended`) y la persona recibe un aviso obligatorio (`ACCOUNT_VIEWED_BY_SUPPORT`) con el motivo.
+
+### ADR-090 · Ajustes del sistema tipados, validados y con historial <a id="adr-090"></a>
+**Contexto:** Fase 23. Los ajustes se editaban como JSON libre: un error tecleando rompía una regla sin avisar.
+**Decisión:**
+- **Contrato `shared.admin.SettingDefinitions`**: cada módulo declara sus ajustes con tipo, grupo, límites y orden. Tipos:
+  - `BOOLEAN`;
+  - `INTEGER` con mínimo y máximo;
+  - `DOMAIN_LIST`, que se guarda en minúsculas, sin `https://` ni `www.` y sin repetidos;
+  - `INTEGER_MAP`, con un entero por clave permitida.
+  - Configuration declara `registration.open`; Moderation, los `moderation.*`.
+- Al guardar, el backend valida y normaliza el valor (400 `invalid-setting`). Solo se cambian ajustes que existen (404 si no).
+- **Historial** (`system_setting_changes`): valor anterior y nuevo, quién y cuándo (el usuario se guarda con el cambio, sin depender de Identity). `POST /admin/system-settings/{key}/revert {changeId}` vuelve al valor anterior a un cambio.
+- Cada cambio va a la auditoría (`config.setting_changed`, `config.setting_reverted`).
+- La pantalla `/admin/settings` agrupa los ajustes y usa un control por tipo (interruptor, número, chips, una cifra por clave), con «último cambio» e historial.
+- El aviso global `platform.announcement` desaparece: pasa a ser un anuncio (ADR-091).
+
+### ADR-091 · Anuncios y comunicaciones a grupos de personas <a id="adr-091"></a>
+**Contexto:** Fase 23. El aviso de la cabecera no tenía fechas ni público, y no había forma de escribir a un grupo de personas.
+**Decisión:**
+- **Segmentos** con el contrato `shared.audience.AudienceSegments`; cada módulo resuelve los suyos:
+  - todas las cuentas activas, cuentas nuevas (30 días), sin actividad en 30 días e idioma (Identity);
+  - seguidores de un hobby (Collection);
+  - Premium, es decir, suscripción de pago activa (Entitlements). Sirve para elegir a quién va un mensaje, no para dar acceso a nada (ADR-006);
+  - equipos de tienda (Shops).
+  Varios segmentos se combinan como «y».
+- **Anuncios** (`announcements`):
+  - texto en dos idiomas, nivel (información o aviso importante), público (todas las personas, con sesión, Premium o equipos de tienda) e inicio y fin;
+  - `GET /announcements/active` devuelve los vigentes para quien mira;
+  - la cabecera los muestra y cada persona puede cerrarlos (se recuerda en su navegador).
+- **Comunicaciones a grupos** (`broadcasts`, permiso `notification.broadcast`, ADMIN y SUPER_ADMIN):
+  - borrador con asunto y mensaje en dos idiomas, enlace a la app, canales y segmentos;
+  - recuento de destinatarios en vivo (cuántos por email);
+  - «Enviarme una prueba»;
+  - enviar ahora o programar, con confirmación del número de personas; un envío programado se puede cancelar.
+  - `BroadcastService.sendDue` (cada minuto, con `ClusterLock`) crea un aviso `ANNOUNCEMENT` para cada persona en lotes de 500. Las entregas de push y email salen por la cola de siempre, con sus reintentos y su ritmo.
+  - **Consentimiento:** el tipo `ANNOUNCEMENT` («Novedades y anuncios de HobbyCenter») tiene el email desactivado por defecto. Solo llega por email a quien lo activa en sus preferencias, y cada correo lleva la baja en un clic de su tipo. La bandeja va siempre (salvo que la persona desactive el tipo); el push, según sus preferencias.
+  - La lista muestra el estado y, una vez enviado, a cuántas personas llegó y las entregas hechas, fallidas y pendientes. Programar, enviar, crear o editar un anuncio va a la auditoría con el evento genérico nuevo `shared.admin.AdminActionRecorded`.
+- Nueva área «Comunicación» en el panel: Anuncios, Envíos a grupos y Notificaciones (plantillas y canales).
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

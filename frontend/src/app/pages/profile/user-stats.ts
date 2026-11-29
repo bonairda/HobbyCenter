@@ -261,7 +261,9 @@ import { LanguageService } from '../../core/i18n/language.service';
                     </div>
                   </li>
                 } @empty {
-                  <p class="muted">{{ t('stats.noAchievements') }}</p>
+                  <li class="empty-item">
+                    <p class="muted">{{ t('stats.noAchievements') }}</p>
+                  </li>
                 }
               </ul>
             }
@@ -290,7 +292,9 @@ import { LanguageService } from '../../core/i18n/language.service';
                     </div>
                   </li>
                 } @empty {
-                  <p class="muted">{{ t('stats.noReviews') }}</p>
+                  <li class="empty-item">
+                    <p class="muted">{{ t('stats.noReviews') }}</p>
+                  </li>
                 }
               </ul>
               @if (r.totalPages > 1) {

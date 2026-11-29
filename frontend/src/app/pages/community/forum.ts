@@ -163,11 +163,15 @@ type Sort = 'ACTIVE' | 'TOP' | 'NEW' | 'UNANSWERED';
               </a>
             </li>
           } @empty {
-            <hc-empty-state
-              icon="forum"
-              [title]="t(sort() === 'UNANSWERED' ? 'community.allAnswered' : 'community.noTopics')"
-              [text]="d.canPost ? t('community.startOne') : undefined"
-            />
+            <li class="empty-item">
+              <hc-empty-state
+                icon="forum"
+                [title]="
+                  t(sort() === 'UNANSWERED' ? 'community.allAnswered' : 'community.noTopics')
+                "
+                [text]="d.canPost ? t('community.startOne') : undefined"
+              />
+            </li>
           }
         </ul>
         @if (d.total > pageSize) {

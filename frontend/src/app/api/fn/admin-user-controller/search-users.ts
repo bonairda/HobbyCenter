@@ -14,6 +14,7 @@ export interface SearchUsers$Params {
   status?: 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED' | 'DELETED';
   page?: number;
   size?: number;
+  sort?: string;
 }
 
 export function searchUsers(http: HttpClient, rootUrl: string, params?: SearchUsers$Params, context?: HttpContext): Observable<StrictHttpResponse<PageResponseAdminUserView>> {
@@ -23,6 +24,7 @@ export function searchUsers(http: HttpClient, rootUrl: string, params?: SearchUs
     rb.query('status', params.status, {});
     rb.query('page', params.page, {});
     rb.query('size', params.size, {});
+    rb.query('sort', params.sort, {});
   }
 
   return http.request(

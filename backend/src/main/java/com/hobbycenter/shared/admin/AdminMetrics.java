@@ -17,7 +17,7 @@ public interface AdminMetrics {
 
 	/** Grupo del resumen: lo que espera una acción, la seguridad o la actividad. */
 	enum Group {
-		ATTENTION, SECURITY, ACTIVITY
+		ATTENTION, SECURITY, ACTIVITY, SYSTEM
 	}
 
 	/**
@@ -25,10 +25,17 @@ public interface AdminMetrics {
 	 * @param route pantalla donde se atiende
 	 * @param permission permiso necesario para verla (null = cualquiera con acceso al panel)
 	 * @param order orden dentro del grupo
+	 * @param oldest desde cuándo espera lo más antiguo pendiente (colas de «Por hacer»), si aplica
 	 */
 	record AdminMetric(@Schema(requiredMode = REQUIRED) String key, @Schema(requiredMode = REQUIRED) Group group,
 			@Schema(requiredMode = REQUIRED) long value, String icon, String route, String permission,
-			@Schema(requiredMode = REQUIRED) int order) {
+			@Schema(requiredMode = REQUIRED) int order, java.time.Instant oldest) {
+
+		public AdminMetric(String key, Group group, long value, String icon, String route, String permission,
+				int order) {
+			this(key, group, value, icon, route, permission, order, null);
+		}
+
 	}
 
 }

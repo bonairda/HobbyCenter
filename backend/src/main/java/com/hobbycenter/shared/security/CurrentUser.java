@@ -26,6 +26,15 @@ public final class CurrentUser {
 		return Optional.empty();
 	}
 
+	/** Nombre de usuario del token (claim {@code username}), si hay sesión. */
+	public static Optional<String> username() {
+		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+		if (auth != null && auth.getPrincipal() instanceof Jwt jwt) {
+			return Optional.ofNullable(jwt.getClaimAsString("username"));
+		}
+		return Optional.empty();
+	}
+
 	public static UUID id() {
 		return idIfPresent()
 			.orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "unauthenticated", "Authentication required"));

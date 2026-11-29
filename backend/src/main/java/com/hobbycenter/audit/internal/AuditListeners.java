@@ -78,6 +78,39 @@ class AuditListeners {
 	}
 
 	@ApplicationModuleListener
+	void on(com.hobbycenter.identity.events.IdentityEvents.UserImpersonated e) {
+		writer.write(e.actorId(), "admin.user.impersonated", USER, e.userId(), null, null,
+				Map.of("reason", e.reason(), "until", e.until().toString()));
+	}
+
+	@ApplicationModuleListener
+	void on(com.hobbycenter.identity.events.IdentityEvents.ImpersonationEnded e) {
+		writer.write(e.actorId(), "admin.user.impersonation_ended", USER, e.userId(), null, null, Map.of());
+	}
+
+	@ApplicationModuleListener
+	void on(com.hobbycenter.identity.events.IdentityEvents.UserSessionsRevoked e) {
+		writer.write(e.actorId(), "admin.user.sessions_revoked", USER, e.userId(), null, null,
+				e.familyId() == null ? Map.of("count", e.count()) : Map.of("count", e.count(), "sessionId", e.familyId()));
+	}
+
+	@ApplicationModuleListener
+	void on(com.hobbycenter.identity.events.IdentityEvents.RoleChanged e) {
+		writer.write(e.actorId(), "admin.role." + e.change(), "ROLE", null, null, null, Map.of("role", e.code()));
+	}
+
+	@ApplicationModuleListener
+	void on(com.hobbycenter.shared.admin.AdminActionRecorded e) {
+		writer.write(e.actorId(), e.action(), e.targetType(), e.targetId(), null, null, e.details());
+	}
+
+	@ApplicationModuleListener
+	void on(com.hobbycenter.configuration.ConfigurationEvents.SettingChanged e) {
+		writer.write(e.actorId(), e.reverted() ? "config.setting_reverted" : "config.setting_changed", "SETTING", null,
+				null, null, Map.of("key", e.key()));
+	}
+
+	@ApplicationModuleListener
 	void on(UserRolesChanged e) {
 		writer.write(e.changedBy(), "admin.user.roles_changed", USER, e.userId(), null, null,
 				Map.of("from", e.oldRoles(), "to", e.newRoles()));

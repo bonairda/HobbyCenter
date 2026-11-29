@@ -19,6 +19,26 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('./admin-audit').then((m) => m.AdminAudit),
       },
       {
+        path: 'announcements',
+        canActivate: [permissionGuard('notification.broadcast')],
+        loadComponent: () => import('./admin-announcements').then((m) => m.AdminAnnouncements),
+      },
+      {
+        path: 'broadcasts',
+        canActivate: [permissionGuard('notification.broadcast')],
+        loadComponent: () => import('./admin-broadcasts').then((m) => m.AdminBroadcasts),
+      },
+      {
+        path: 'users/:id',
+        canActivate: [permissionGuard('admin.user.read')],
+        loadComponent: () => import('./admin-person').then((m) => m.AdminPerson),
+      },
+      {
+        path: 'roles',
+        canActivate: [permissionGuard('admin.user.read')],
+        loadComponent: () => import('./admin-roles').then((m) => m.AdminRoles),
+      },
+      {
         path: 'users',
         canActivate: [permissionGuard('admin.user.read')],
         loadComponent: () => import('./admin-users').then((m) => m.AdminUsers),

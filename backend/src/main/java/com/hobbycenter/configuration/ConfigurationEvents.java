@@ -15,4 +15,8 @@ public final class ConfigurationEvents {
 	public record SchemaPublished(UUID contentTypeId, UUID schemaId, int version) {
 	}
 
+	/** Cambió un ajuste del sistema (ADR-090). */
+	public record SettingChanged(String key, UUID actorId, boolean reverted) {
+	}
+
 }

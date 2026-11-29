@@ -121,6 +121,30 @@ ADMIN:                según permisos config.* / content.* / admin.*
 ```
 `[MÓDULO]` = visible solo si el hobby tiene el módulo activo. `*` = aparece en la fase correspondiente.
 
+## Panel de administración (Fase 23, [ADR-086](08-registro-decisiones.md#adr-086))
+
+- Menú lateral por áreas: Resumen; Catálogo; Comunidad; Personas; Contenido editorial; Configuración; Sistema. Cada quien ve solo las áreas con alguna pantalla que puede abrir.
+- Migas de pan sobre cada pantalla y, en el móvil, el menú detrás del botón «Secciones».
+- Buscador del panel con `Ctrl+K`: pantallas, personas, items, tiendas y comunidades.
+- `/admin/users?q=` abre la lista de personas ya filtrada; `/admin/reports?origin=people|automatic`, los reportes de personas o la revisión preventiva.
+- Tablas del panel ([ADR-088](08-registro-decisiones.md#adr-088)): orden por columna, columnas a elegir, exportar CSV y acciones en bloque. `/admin/users` y `/admin/items` guardan filtros, orden y página en la URL; la cola de reportes tiene casillas y barra de acciones en bloque.
+- Personas ([ADR-089](08-registro-decisiones.md#adr-089)):
+  - `/admin/users/:id` es la ficha: cifras, sesiones (cerrarlas), notas internas, historial, «Cuenta y funciones» y «Ver como esta persona»;
+  - `/admin/roles`: roles del sistema y personalizados, con editor de permisos agrupados.
+- `/admin/settings`: ajustes agrupados con un control por tipo, último cambio, historial y «Volver a este valor» ([ADR-090](08-registro-decisiones.md#adr-090)).
+- Comunicación ([ADR-091](08-registro-decisiones.md#adr-091)):
+  - `/admin/announcements`: anuncios con vista previa, nivel, público y fechas;
+  - `/admin/broadcasts`: envíos a grupos (editor con segmentos y recuento, prueba, enviar o programar, estadísticas);
+  - la cabecera de la app muestra los anuncios vigentes, que se pueden cerrar.
+- Mientras se ve como otra persona, una franja fija en toda la app dice a quién se ve, que es solo lectura y cuánto queda, y tiene «Salir».
+- Resumen (`/admin`, [ADR-087](08-registro-decisiones.md#adr-087)):
+  - «Por hacer», lo más antiguo primero y con «Atender»;
+  - seguridad;
+  - estado del sistema;
+  - tendencias de 30 días con minigráfica y variación;
+  - actividad;
+  - accesos por área.
+
 ## Accesibilidad (Fase 22, [ADR-085](08-registro-decisiones.md#adr-085))
 
 - Enlace «Saltar al contenido», lo primero con el teclado, que lleva el foco al contenido (`main#contenido`).
