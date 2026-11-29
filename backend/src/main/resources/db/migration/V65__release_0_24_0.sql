@@ -7,5 +7,5 @@ INSERT INTO releases (version, released_on, title_i18n, changes, published) VALU
   {"type": "SECURITY", "text": {"es": "Verificación en dos pasos con una app de códigos, tus sesiones abiertas, tu actividad de seguridad y un aviso cuando alguien entra desde un dispositivo nuevo, en Ajustes → Seguridad.", "en": "Two-step verification with an authenticator app, your open sessions, your security activity and an alert when someone signs in from a new device, in Settings → Security."}},
   {"type": "IMPROVED", "text": {"es": "Elige quién puede escribirte en Ajustes → Privacidad.", "en": "Choose who can message you in Settings → Privacy."}},
   {"type": "IMPROVED", "text": {"es": "Tu colección se puede consultar sin conexión con lo último que cargaste.", "en": "You can browse your collection offline with what you last loaded."}},
-  {"type": "IMPROVED", "text": {"es": "Cuando un hobby no usa reseñas, colecciones o lista de deseos, desaparece todo lo suyo en ese hobby.", "en": "When a hobby doesn't use reviews, collections or wishlists, everything about them disappears in that hobby."}}
+  {"type": "IMPROVED", "text": {"es": "Cuando un hobby no usa reseñas, colecciones o lista de deseos, desaparece todo lo suyo en ese hobby.", "en": "When a hobby doesn''t use reviews, collections or wishlists, everything about them disappears in that hobby."}}
 ]'::jsonb, true);

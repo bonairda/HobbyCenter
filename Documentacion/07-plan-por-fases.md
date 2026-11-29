@@ -33,7 +33,7 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 | 21 | Catálogo y comunicación | ✅ | rama `fase-21-catalogo`, ADR-082 y ADR-083 |
 | 22 | Comunidad segura | ✅ | rama `fase-22-comunidad-segura`, ADR-084 y ADR-085 |
 | 23 | Administración | ✅ | rama `fase-23-administracion`, ADR-086 a ADR-091 |
-| 24 | Cuentas, mensajes y colecciones | 🔄 preparada | verificación en dos pasos, seguridad de la cuenta, mensajes directos, alertas de la lista de deseos, importar colección, módulos por hobby coherentes, solidez técnica |
+| 24 | Cuentas, mensajes y colecciones | ✅ terminada (0.24.0) | verificación en dos pasos, seguridad de la cuenta, mensajes directos, alertas de la lista de deseos, importar colección, módulos por hobby coherentes, solidez técnica |
 | 25 | Release pública | ⏸️ aparcada | **v1.0**, solo cuando lo decida el propietario del producto |
 
 ---
@@ -256,7 +256,7 @@ Mejora de todo el panel de administración (`/admin`). Hoy tiene 24 pantallas co
 
 **Pedido además por el propietario del producto:** las comunicaciones a grupos de personas y «ver como esta persona» para soporte, las dos con las salvaguardas de arriba.
 
-## Fase 24 · Cuentas, mensajes y colecciones
+## Fase 24 · Cuentas, mensajes y colecciones ✅
 La última gran actualización antes de la release. En seis partes, cada una con su commit y sus pruebas:
 
 1. **Seguridad de las cuentas**
