@@ -37,7 +37,10 @@ class MarketplaceController {
 
 	private final MarketplaceService service;
 
-	MarketplaceController(MarketplaceService service) {
+	private final MarketSearch search;
+
+	MarketplaceController(MarketplaceService service, MarketSearch search) {
+		this.search = search;
 		this.service = service;
 	}
 
@@ -68,7 +71,7 @@ class MarketplaceController {
 			@RequestParam(required = false) String shipping, @RequestParam(required = false) String sort,
 			@RequestParam(required = false) String contentType,
 			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "24") int size) {
-		return service.browse(new BrowseFilter(hobby, item, type, q, seller, minPrice, maxPrice, condition, location,
+		return search.browse(new BrowseFilter(hobby, item, type, q, seller, minPrice, maxPrice, condition, location,
 				shipping, sort, contentType), viewer(), page, size);
 	}
 
@@ -80,7 +83,7 @@ class MarketplaceController {
 			@RequestParam(required = false) Long maxPrice, @RequestParam(required = false) String condition,
 			@RequestParam(required = false) String location, @RequestParam(required = false) String shipping,
 			@RequestParam(required = false) String contentType) {
-		return service.facets(new BrowseFilter(hobby, null, type, q, seller, minPrice, maxPrice, condition, location,
+		return search.facets(new BrowseFilter(hobby, null, type, q, seller, minPrice, maxPrice, condition, location,
 				shipping, null, contentType), viewer());
 	}
 

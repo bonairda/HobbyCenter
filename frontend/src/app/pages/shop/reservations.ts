@@ -28,7 +28,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { Dialogs } from '../../shared/dialogs';
 import { EmptyState, SkeletonGrid } from '../../shared/states';
 import { formatPrice } from './shop-products';
-import { Stars } from './shop-more';
+import { Stars } from './shop-bits';
 import { continuesGroup, endsGroup } from '../../shared/chat-groups';
 
 /** Fila de una reserva (mis reservas y las de la tienda). */
