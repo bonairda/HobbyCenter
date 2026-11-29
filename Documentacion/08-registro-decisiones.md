@@ -910,6 +910,27 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
   - La lista muestra el estado y, una vez enviado, a cuántas personas llegó y las entregas hechas, fallidas y pendientes. Programar, enviar, crear o editar un anuncio va a la auditoría con el evento genérico nuevo `shared.admin.AdminActionRecorded`.
 - Nueva área «Comunicación» en el panel: Anuncios, Envíos a grupos y Notificaciones (plantillas y canales).
 
+### ADR-092 · Un módulo apagado desaparece de su hobby <a id="adr-092"></a>
+**Contexto:** Fase 24.
+- Cada hobby enciende o apaga sus módulos desde Administración → Hobbies → (hobby) → Módulos. Por ejemplo, un hobby de cartas puede no tener reseñas.
+- Apagar un módulo ya impedía crear contenido nuevo de ese módulo y lo quitaba de la ficha del item, del menú y de los widgets, pero quedaban restos.
+
+**Decisión:** todo lo del módulo desaparece en ese hobby.
+- **Reseñas apagadas:**
+  - las tarjetas de items no enseñan la nota media (`ItemViews.card` devuelve `ratingAvg` nulo y `ratingCount` 0);
+  - el catálogo no ofrece «ordenar por valoración»;
+  - si se pide por la API, se ordena por título.
+- **Colección, lista de deseos o seguimiento apagados:** su parte de cada fila deja de contar y de verse (`HobbyRules.Visibility`) en:
+  - los listados propios;
+  - las cifras de la colección;
+  - las estanterías públicas del perfil.
+- **Los datos no se borran.**
+  - Vuelven a verse al encender el módulo.
+  - La exportación de la colección y la descarga de datos personales siempre los incluyen (son de la persona).
+- Estadísticas, logros, widgets, menú, noticias y mercado ya filtraban por el módulo y siguen igual.
+- **Comunidades:** el módulo solo decide si se pueden crear comunidades de ese hobby y si salen en su menú. Las que ya existen siguen abiertas a sus miembros: no se cierra un grupo por un ajuste.
+- Las lecturas usan la lista de hobbies activos, que está en la caché de configuración y se vacía con cada cambio (ADR-054). Así no hay una consulta por cada tarjeta y el cambio se ve al momento.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

@@ -65,6 +65,7 @@ Metadatos de la plataforma: hobbies, módulos por hobby, tipos de contenido, sch
 
 - **Agregados:**
   - `Hobby` (slug, nombre/descripción i18n, icono, color, orden, estado `DRAFT/ACTIVE/ARCHIVED`) con sus módulos (`hobby_modules`: habilitado, config JSON, feature requerida).
+  - Un módulo apagado desaparece de todo su hobby (notas, ordenaciones, listados, cifras, perfil); los datos se conservan ([ADR-092](08-registro-decisiones.md#adr-092)).
   - `Module`: catálogo fijo (`COLLECTION`, `WISHLIST`, `TRACKING`, `LISTS`, `REVIEWS`, `STATISTICS`, `ACHIEVEMENTS`, `MARKETPLACE`, `COMMUNITY`, `NEWS`) con `available` = el módulo existe en código. Un hobby puede tener un módulo habilitado antes de que exista; solo cuenta (menú, API pública) cuando está disponible.
   - `ContentType` (código `UPPER_SNAKE` único por hobby, nombre i18n, icono, coleccionable, con seguimiento, schema publicado actual).
   - `ContentSchema` versionado (`DRAFT → PUBLISHED → DEPRECATED`) con sus `AttributeDefinition` (clave camelCase, etiqueta i18n, tipo, obligatorio, opciones, reglas, buscable, filtrable, grupo, orden).

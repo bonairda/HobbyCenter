@@ -43,11 +43,21 @@ class ItemViews {
 
 	ItemCardView card(Item item) {
 		Optional<ContentTypeSummary> type = type(item);
+		boolean reviews = reviewsEnabled(item.getHobbyId());
 		return new ItemCardView(item.getId(), item.getSlug(), title(item),
 				type.map(ContentTypeSummary::hobbySlug).orElse(""), type.map(ContentTypeSummary::code).orElse(""),
 				type.map(t -> I18n.resolve(t.name())).orElse(null), type.map(ContentTypeSummary::icon).orElse(null),
 				FileCatalog.thumbUrl(item.getCoverFileId()), item.getReleaseDate(), item.getStatus().name(),
-				item.getAttributes(), item.getCreatedAt(), item.getRatingAvg(), item.getRatingCount());
+				item.getAttributes(), item.getCreatedAt(), reviews ? item.getRatingAvg() : null,
+				reviews ? item.getRatingCount() : 0);
+	}
+
+	/** Módulo de reseñas: si el hobby lo tiene apagado, la nota media no se enseña. */
+	static final String REVIEWS = "REVIEWS";
+
+	/** {@code activeHobbies} va en la caché de configuración: no consulta la base de datos por cada tarjeta. */
+	boolean reviewsEnabled(UUID hobbyId) {
+		return catalog.activeHobbies().stream().anyMatch(h -> h.id().equals(hobbyId) && h.moduleEnabled(REVIEWS));
 	}
 
 	ItemSuggestionView suggestion(Item item) {

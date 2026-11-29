@@ -151,9 +151,12 @@ class ItemService {
 				.orElse(Ids.NONE);
 		}
 		List<ItemSearch.AttrFilter> filters = parseFilters(query.attr(), schema);
+		ItemSearch.Sort sort = publicSort(query, hobbyId);
+		boolean ratingFallback = sort != sort(query.sort(), has(query.q()));
 		ItemSearch.Criteria criteria = new ItemSearch.Criteria(publicTypes.stream().map(ContentTypeSummary::id).toList(),
 				hobbyId, typeId, query.q(), categoryIds, tagId, filters, Set.of(Item.Status.PUBLISHED), null,
-				sort(query.sort(), has(query.q())), descending(query.sort()), page(query.page()), size(query.size()));
+				sort, !ratingFallback && descending(query.sort()), page(query.page()),
+				size(query.size()));
 		return new PublicSearch(criteria, schema);
 	}
 
@@ -905,6 +908,15 @@ class ItemService {
 		List<T> content = views.inOrder(result.ids(), items.findLive(result.ids()), mapper);
 		int totalPages = (int) ((result.total() + c.size() - 1) / c.size());
 		return new PageResponse<>(content, c.page(), c.size(), result.total(), totalPages);
+	}
+
+	/** Ordenar por valoración no tiene sentido en un hobby con las reseñas apagadas: se ordena por título. */
+	private ItemSearch.Sort publicSort(PublicQuery query, UUID hobbyId) {
+		ItemSearch.Sort sort = sort(query.sort(), has(query.q()));
+		if (sort == ItemSearch.Sort.RATING && hobbyId != null && !views.reviewsEnabled(hobbyId)) {
+			return ItemSearch.Sort.TITLE;
+		}
+		return sort;
 	}
 
 	private static ItemSearch.Sort sort(String sort, boolean hasQuery) {

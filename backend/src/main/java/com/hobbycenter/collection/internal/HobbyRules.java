@@ -61,6 +61,38 @@ class HobbyRules {
 		return catalog.contentType(id);
 	}
 
+	/**
+	 * Lo que se ve de cada fila según los módulos de su hobby: con un módulo apagado, su parte (colección, deseos
+	 * o seguimiento) no aparece en listados ni cifras. Los datos se conservan y vuelven al encenderlo.
+	 */
+	Visibility visibility() {
+		Map<UUID, HobbySummary> byId = catalog.activeHobbies()
+			.stream()
+			.collect(java.util.stream.Collectors.toMap(HobbySummary::id, h -> h));
+		return new Visibility(byId);
+	}
+
+	record Visibility(Map<UUID, HobbySummary> hobbies) {
+
+		private boolean on(UserItem u, String module) {
+			HobbySummary h = hobbies.get(u.getHobbyId());
+			return h != null && h.moduleEnabled(module);
+		}
+
+		boolean inCollection(UserItem u) {
+			return u.isInCollection() && on(u, COLLECTION);
+		}
+
+		boolean inWishlist(UserItem u) {
+			return u.isInWishlist() && on(u, WISHLIST);
+		}
+
+		String trackingStatus(UserItem u) {
+			return u.getTrackingStatus() != null && on(u, TRACKING) ? u.getTrackingStatus() : null;
+		}
+
+	}
+
 	boolean moduleEnabled(UUID hobbyId, String module) {
 		return activeHobby(hobbyId).map(h -> h.moduleEnabled(module)).orElse(false);
 	}
