@@ -69,8 +69,32 @@ class NavigationTests {
 			.bodyJson()
 			.satisfies(json -> {
 				assertThat(json).extractingPath("$.user[*].route").asArray().contains("/admin");
-				assertThat(json).extractingPath("$.admin[*].route").asArray()
+				// Pantallas dentro de sus áreas (ADR-086)
+				assertThat(json).extractingPath("$.admin[*].children[*].route").asArray()
 					.contains("/admin/hobbies", "/admin/navigation", "/admin/users", "/admin/settings");
+				assertThat(json).extractingPath("$.admin[*].route").asArray().contains("/admin", "#config", "#people");
+			});
+	}
+
+	@Test
+	void adminAreasOnlyShowWhatEachRoleCanOpen() {
+		LoggedIn admin = auth.admin(jdbc);
+		LoggedIn mod = auth.registerVerifyAndLogin();
+		String id = jdbc.sql("SELECT id::text FROM users WHERE username = :u").param("u", mod.username()).query(String.class).single();
+		assertThat(mvc.patch()
+			.uri("/api/v1/admin/users/{id}", id)
+			.header(HttpHeaders.AUTHORIZATION, admin.bearer())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"status\":\"ACTIVE\",\"roles\":[\"MODERATOR\"]}")).hasStatusOk();
+		LoggedIn moderator = AuthTestSupport.toLoggedIn(mod.username(), mod.email(),
+				auth.login(mod.email(), AuthTestSupport.PASSWORD));
+		assertThat(mvc.get().uri("/api/v1/me/navigation").header(HttpHeaders.AUTHORIZATION, moderator.bearer()))
+			.bodyJson()
+			.satisfies(json -> {
+				// Ve el área de comunidad (reportes) y no la de configuración, que no tiene ninguna pantalla para ella
+				assertThat(json).extractingPath("$.admin[*].route").asArray().contains("#community").doesNotContain("#config");
+				assertThat(json).extractingPath("$.admin[?(@.route == '#community')].children[*].route").asArray()
+					.contains("/admin/reports");
 			});
 	}
 

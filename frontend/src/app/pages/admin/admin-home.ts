@@ -58,21 +58,37 @@ type Group = AdminMetric['group'];
       }
 
       <h2>{{ t('admin.overview.sections') }}</h2>
-      <div class="grid">
-        @for (item of sections(); track item.id) {
-          <a class="tile" [routerLink]="item.route">
-            <mat-card appearance="outlined">
-              <mat-card-content>
-                <mat-icon>{{ item.icon || 'tune' }}</mat-icon>
-                <h3>{{ item.label }}</h3>
-              </mat-card-content>
-            </mat-card>
-          </a>
-        }
-      </div>
+      @for (area of sections(); track area.id) {
+        <h3 class="area">
+          <mat-icon aria-hidden="true">{{ area.icon || 'folder' }}</mat-icon>{{ area.label }}
+        </h3>
+        <div class="grid">
+          @for (item of area.children; track item.id) {
+            <a class="tile" [routerLink]="item.route">
+              <mat-card appearance="outlined">
+                <mat-card-content>
+                  <mat-icon>{{ item.icon || 'tune' }}</mat-icon>
+                  <span class="tile-label">{{ item.label }}</span>
+                </mat-card-content>
+              </mat-card>
+            </a>
+          }
+        </div>
+      }
     </ng-container>
   `,
   styles: `
+    .area {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font: var(--mat-sys-title-small);
+      color: var(--mat-sys-on-surface-variant);
+      margin: 20px 0 8px;
+    }
+    .tile-label {
+      font: var(--mat-sys-title-small);
+    }
     h2 {
       font: var(--mat-sys-title-medium);
       margin: 24px 0 12px;
@@ -135,15 +151,19 @@ type Group = AdminMetric['group'];
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-      gap: 16px;
+      gap: 12px;
     }
     .tile {
       text-decoration: none;
       color: inherit;
     }
-    h3 {
-      font: var(--mat-sys-title-medium);
-      margin: 8px 0 0;
+    .tile mat-card-content {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      mat-icon {
+        color: var(--mat-sys-primary);
+      }
     }
   `,
 })
@@ -154,8 +174,9 @@ export class AdminHome implements OnInit {
   protected readonly groups: Group[] = ['ATTENTION', 'SECURITY', 'ACTIVITY'];
   protected readonly metrics = signal<AdminMetric[]>([]);
   protected readonly loaded = signal(false);
+  /** Áreas del panel con sus pantallas (los grupos del menú ADMIN, ADR-086). */
   protected readonly sections = computed(() =>
-    this.navigation.nav().admin.filter((i) => i.route !== '/admin'),
+    this.navigation.nav().admin.filter((i) => i.route.startsWith('#') && i.children.length),
   );
   protected readonly byGroup = computed(() => {
     const out: Record<Group, AdminMetric[]> = { ATTENTION: [], SECURITY: [], ACTIVITY: [] };

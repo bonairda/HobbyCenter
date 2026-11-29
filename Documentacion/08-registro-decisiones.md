@@ -792,6 +792,25 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - El pago con Stripe en modo test sigue en `BillingFlowTests` (servidor de Stripe falso): en el CI no hay claves de Stripe.
 - La suscripción muestra el Premium dado por administración y su fecha de fin (`grantedByAdmin`, `grantedUntil`).
 
+### ADR-086 · Panel de administración por áreas y buscador del panel <a id="adr-086"></a>
+**Contexto:** Fase 23. Las 24 pantallas del panel eran pestañas en una sola barra horizontal.
+**Decisión:**
+- **Áreas en el menú ADMIN**: entradas padre en `menu_items` con ruta `#…`, que no navegan:
+  - Catálogo, Comunidad, Personas, Contenido editorial, Configuración y Sistema;
+  - las pantallas cuelgan de ellas con `parent_id`;
+  - el Resumen sigue arriba, fuera de las áreas.
+- La API de navegación quita las áreas que se quedan sin pantallas para quien mira: una moderadora ve Catálogo y Comunidad, pero no Configuración. Las áreas se editan en `/admin/navigation` como el resto del menú.
+- **Esqueleto del panel:**
+  - menú lateral fijo con las áreas;
+  - migas de pan («Administración › Área › Pantalla»);
+  - en el móvil, el menú se pliega detrás del botón «Secciones».
+- **Buscador del panel** (`Ctrl+K` o el botón «Buscar en el panel»):
+  - pantallas del panel por nombre o área;
+  - a partir de 2 letras, también personas por usuario o email (si se tiene `admin.user.read`), items (con permisos de catálogo), tiendas y comunidades;
+  - se usa con el teclado (flechas, Enter, Esc);
+  - una persona lleva a `/admin/users?q=` (luego, a su ficha).
+- El resumen agrupa los accesos por área.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

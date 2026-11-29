@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -162,8 +162,17 @@ export class AdminUsers {
   protected readonly page = signal(0);
   protected readonly error = signal<string | null>(null);
 
+  /** Búsqueda inicial desde la URL (?q=, p. ej. desde el buscador del panel). */
+  readonly q = input<string | undefined>();
+
   constructor() {
-    void this.load(0);
+    effect(() => {
+      const q = this.q();
+      untracked(() => {
+        this.query = q ?? '';
+        void this.load(0);
+      });
+    });
   }
 
   async load(page: number): Promise<void> {

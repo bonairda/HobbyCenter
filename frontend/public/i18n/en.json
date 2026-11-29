@@ -1142,6 +1142,27 @@
       "summary": "{{created}} imported · {{existing}} already there · {{failed}} failed",
       "checkQuality": "Review catalog quality",
       "pickHobby": "Pick a hobby to start"
+    },
+    "nav": {
+      "title": "Administration",
+      "sections": "Sections",
+      "breadcrumbs": "You are in",
+      "root": "Administration"
+    },
+    "command": {
+      "open": "Search the panel",
+      "label": "Search screens, people, items or shops",
+      "placeholder": "Find a screen, a person, an item…",
+      "results": "Results",
+      "empty": "Nothing matches",
+      "hint": "↑ ↓ to move · Enter to open · Esc to close",
+      "kinds": {
+        "page": "Screen",
+        "person": "Person",
+        "item": "Item",
+        "shop": "Shop",
+        "community": "Community"
+      }
     }
   },
   "profile": {

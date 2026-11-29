@@ -33,7 +33,7 @@
 | 20 · Descubrir y empezar (0.20.0) | ✅ en `main` | PR #23; ADR-081 (búsqueda global, primeros pasos con populares, controles de calidad en el CI) |
 | 21 · Catálogo y comunicación (0.21.0) | ✅ en `main` | PR #24; ADR-082 y ADR-083 (calidad del catálogo, importación guiada, resumen con lo que sigues, seguir tiendas) |
 | 22 · Comunidad segura (0.22.0) | ✅ terminada · PR #25 pendiente de fusionar | rama `fase-22-comunidad-segura`; ADR-084 y ADR-085 (antispam, revisión preventiva, accesibilidad, E2E de flujos) |
-| 23 · Administración | 🔄 preparada | rama `fase-23-administracion`; plan en 07 |
+| 23 · Administración | 🔄 en curso (1.ª parte hecha) | rama `fase-23-administracion`; plan en 07; ADR-086 |
 | 24 · Release pública v1.0 | ⏸️ aparcada hasta que la decida el propietario del producto | — |
 
 Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo en [07](../07-plan-por-fases.md).
@@ -46,7 +46,7 @@ Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo e
 4. **Stripe** (pendiente de la persona responsable): crear la cuenta, el producto y los dos precios, el webhook y el Customer Portal según la [guía de despliegue](03-despliegue.md) (paso 7), y probar el alta real en modo test.
 5. **App Android** (pendiente de la persona responsable): Firebase, almacén de claves, cuenta de Google Play y publicación según la [guía móvil](04-movil.md) (necesita el dominio desplegado para los App Links).
 6. **Tienda Pro en Stripe** (persona responsable): crear sus precios mensual y anual y configurar `STRIPE_SHOP_PRICE_MONTHLY` y `STRIPE_SHOP_PRICE_YEARLY` (como los de Premium).
-7. **Fase 23 · Administración** preparada (rama `fase-23-administracion`, plan en [07](../07-plan-por-fases.md)). La **release pública pasa a ser la Fase 24** y sigue aparcada hasta que la decida el propietario del producto.
+7. **Fase 23 · Administración** en curso (rama `fase-23-administracion`, plan en [07](../07-plan-por-fases.md)). La **release pública pasa a ser la Fase 24** y sigue aparcada hasta que la decida el propietario del producto.
 8. Cada fase nueva sube la versión (`0.N.0`) y publica sus novedades ([guía de desarrollo](02-desarrollo.md#versión-y-novedades)).
 
 ## Decisiones pendientes

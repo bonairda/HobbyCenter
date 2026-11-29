@@ -121,6 +121,13 @@ ADMIN:                según permisos config.* / content.* / admin.*
 ```
 `[MÓDULO]` = visible solo si el hobby tiene el módulo activo. `*` = aparece en la fase correspondiente.
 
+## Panel de administración (Fase 23, [ADR-086](08-registro-decisiones.md#adr-086))
+
+- Menú lateral por áreas: Resumen; Catálogo; Comunidad; Personas; Contenido editorial; Configuración; Sistema. Cada quien ve solo las áreas con alguna pantalla que puede abrir.
+- Migas de pan sobre cada pantalla y, en el móvil, el menú detrás del botón «Secciones».
+- Buscador del panel con `Ctrl+K`: pantallas, personas, items, tiendas y comunidades.
+- `/admin/users?q=` abre la lista de personas ya filtrada.
+
 ## Accesibilidad (Fase 22, [ADR-085](08-registro-decisiones.md#adr-085))
 
 - Enlace «Saltar al contenido», lo primero con el teclado, que lleva el foco al contenido (`main#contenido`).

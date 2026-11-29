@@ -33,6 +33,13 @@ Rama `fase-23-administracion`, creada sobre `fase-22-comunidad-segura` mientras 
 
 El plan, en seis partes, está en [07](07-plan-por-fases.md).
 
+**Hecho (1.ª parte, [ADR-086](08-registro-decisiones.md#adr-086)):**
+- áreas en el menú ADMIN (V58) y API que oculta las áreas vacías;
+- menú lateral del panel, migas de pan y versión móvil con «Secciones»;
+- buscador del panel con `Ctrl+K`;
+- el resumen agrupa los accesos por área;
+- tests: `NavigationTests` (áreas y áreas según el rol) y E2E «panel: menú por áreas…» y «panel en el móvil».
+
 ## Fase 22 · Comunidad segura — 2026-11-29
 
 Rama `fase-22-comunidad-segura`, creada sobre `fase-21-catalogo` (el PR #24 se fusionó durante la fase).

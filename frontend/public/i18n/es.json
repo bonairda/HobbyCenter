@@ -1142,6 +1142,27 @@
       "summary": "{{created}} importados · {{existing}} ya estaban · {{failed}} con error",
       "checkQuality": "Revisar la calidad del catálogo",
       "pickHobby": "Elige un hobby para empezar"
+    },
+    "nav": {
+      "title": "Administración",
+      "sections": "Secciones",
+      "breadcrumbs": "Estás en",
+      "root": "Administración"
+    },
+    "command": {
+      "open": "Buscar en el panel",
+      "label": "Buscar pantallas, personas, items o tiendas",
+      "placeholder": "Busca una pantalla, una persona, un item…",
+      "results": "Resultados",
+      "empty": "Nada coincide",
+      "hint": "↑ ↓ para moverte · Enter para abrir · Esc para cerrar",
+      "kinds": {
+        "page": "Pantalla",
+        "person": "Persona",
+        "item": "Item",
+        "shop": "Tienda",
+        "community": "Comunidad"
+      }
     }
   },
   "profile": {
