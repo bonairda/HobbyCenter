@@ -37,6 +37,8 @@ export class AppCallback implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   readonly code = input<string>();
+  readonly mfa = input<string>();
+  readonly returnUrl = input<string>();
   readonly error$ = input<string>(undefined, { alias: 'error' });
   protected readonly error = signal(false);
   protected readonly native = isNativeApp();
@@ -44,6 +46,15 @@ export class AppCallback implements OnInit {
   async ngOnInit(): Promise<void> {
     const code = this.code();
     const failure = this.error$();
+    const mfa = this.mfa();
+    if (mfa) {
+      // Verificación en dos pasos (ADR-093): el código se escribe en la pantalla de login de la app
+      await this.router.navigate(['/login'], {
+        queryParams: { mfa, returnUrl: this.returnUrl() ?? '/' },
+        replaceUrl: true,
+      });
+      return;
+    }
     if (failure) {
       await this.router.navigate(['/login'], {
         queryParams: { oauthError: failure },

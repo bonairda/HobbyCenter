@@ -37,10 +37,20 @@ public interface UserDirectory {
 	 * @param profilePublic perfil con visibilidad PUBLIC
 	 * @param friendsOnly perfil con visibilidad FRIENDS
 	 * @param showCollection / showWishlist / showLists / showActivity ajustes de privacidad del usuario
+	 * @param messages quién puede escribirle: EVERYONE, FOLLOWING (a quien sigue), FRIENDS o NOBODY (ADR-094)
 	 */
 	record PublicUser(UUID id, String username, String displayName, UUID avatarFileId, boolean profilePublic,
 			boolean friendsOnly, boolean showCollection, boolean showWishlist, boolean showLists,
-			boolean showActivity) {
+			boolean showActivity, String messages) {
+
+		/** Constructor sin el ajuste de mensajes (todos pueden escribirle). */
+		public PublicUser(UUID id, String username, String displayName, UUID avatarFileId, boolean profilePublic,
+				boolean friendsOnly, boolean showCollection, boolean showWishlist, boolean showLists,
+				boolean showActivity) {
+			this(id, username, displayName, avatarFileId, profilePublic, friendsOnly, showCollection, showWishlist,
+					showLists, showActivity, "EVERYONE");
+		}
+
 	}
 
 }

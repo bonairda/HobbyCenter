@@ -25,7 +25,7 @@ Cada contexto es un módulo Spring Modulith ([02](02-arquitectura.md)). Se indic
 ┌────▼─────┐   ┌──────────────┐   ┌──────────┐   ┌──────────────┐
 │  Social  │──►│ Notification │   │   News   │   │  Dashboard   │
 └──────────┘   └──────────────┘   └──────────┘   └──────────────┘
-  Transversales: Files, Audit, Moderation, Billing (pagos)
+  Transversales: Files, Audit, Moderation, Billing (pagos), Messaging (mensajes directos y bandeja única, Fase 24)
 ```
 
 ---
@@ -45,6 +45,8 @@ Autenticación, cuentas, perfil, ajustes, roles y permisos.
 - **Depende de:** Entitlements (asigna el plan FREE al registrar, [ADR-023](08-registro-decisiones.md#adr-023)). Los emails los envía `shared.mail`.
 
 - **Preferencias de interfaz (0.18.1, [ADR-067](08-registro-decisiones.md#adr-067)):** apariencia (color, esquinas, densidad) e inicio (dashboard fijo o rotando) en `user_settings.preferences`.
+- **Seguridad de la cuenta (Fase 24, [ADR-093](08-registro-decisiones.md#adr-093)):** verificación en dos pasos (`MfaService`, TOTP y códigos de recuperación), retos del inicio de sesión, sesiones propias y dispositivos (`AccountSecurityService`) e historial de seguridad (`SecurityHistory`). Contratos en `shared.security`: `MfaGuard` (exigirla) y `MfaRequirement` (quién la necesita; Shops lo implementa).
+
 ## Entitlements <a id="entitlements"></a>
 **Paquete:** `entitlements` · **Fase:** 2 (motor) / Premium (planes de pago)
 
@@ -65,6 +67,7 @@ Metadatos de la plataforma: hobbies, módulos por hobby, tipos de contenido, sch
 
 - **Agregados:**
   - `Hobby` (slug, nombre/descripción i18n, icono, color, orden, estado `DRAFT/ACTIVE/ARCHIVED`) con sus módulos (`hobby_modules`: habilitado, config JSON, feature requerida).
+  - Un módulo apagado desaparece de todo su hobby (notas, ordenaciones, listados, cifras, perfil); los datos se conservan ([ADR-092](08-registro-decisiones.md#adr-092)).
   - `Module`: catálogo fijo (`COLLECTION`, `WISHLIST`, `TRACKING`, `LISTS`, `REVIEWS`, `STATISTICS`, `ACHIEVEMENTS`, `MARKETPLACE`, `COMMUNITY`, `NEWS`) con `available` = el módulo existe en código. Un hobby puede tener un módulo habilitado antes de que exista; solo cuenta (menú, API pública) cuando está disponible.
   - `ContentType` (código `UPPER_SNAKE` único por hobby, nombre i18n, icono, coleccionable, con seguimiento, schema publicado actual).
   - `ContentSchema` versionado (`DRAFT → PUBLISHED → DEPRECATED`) con sus `AttributeDefinition` (clave camelCase, etiqueta i18n, tipo, obligatorio, opciones, reglas, buscable, filtrable, grupo, orden).
@@ -129,6 +132,10 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 - **Implementado (Fase 5):** [ADR-036](08-registro-decisiones.md#adr-036) a [ADR-038](08-registro-decisiones.md#adr-038).
 
 - **Te puede interesar (Fase 18, [ADR-064](08-registro-decisiones.md#adr-064)):** recomendaciones sin IA a partir de colecciones parecidas (mínimo dos usuarios por item); permiso `recommendations`.
+- **Alertas de la lista de deseos (Fase 24, [ADR-095](08-registro-decisiones.md#adr-095)):** API pública `WishlistAlerts`, que llaman Marketplace y Shops al poner algo a la venta. Collection elige a quién avisar (alertas activadas, precio máximo, una al día) y publica `WishlistItemAvailable`.
+
+- **Importar la colección (Fase 24, [ADR-096](08-registro-decisiones.md#adr-096)):** `CollectionImportService` lee un CSV, empareja cada fila (id, código, título exacto o parecido, con `ItemCatalog`) y guarda lo confirmado con las reglas de siempre.
+
 ## Dashboard <a id="dashboard"></a>
 **Paquete:** `dashboard` · **Fase:** 6
 
@@ -181,6 +188,17 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 - **API pública:** `CommunityCatalog` (post y topics visibles, borrado de un post desde un reporte y comunidades de un usuario para el widget) y eventos `TopicCreated`, `PostReplied`, `UserMentionedInPost`, `JoinRequested`, `JoinApproved`.
 - **Datos personales:** exporta membresías, topics y posts; al anonimizar borra el contenido de sus posts y traspasa la propiedad.
 - **Depende de:** Identity (`UserDirectory`, `SocialGraph`), Configuration (hobbies y módulos) y Entitlements. Notification, Social y Moderation dependen de él.
+
+## Messaging <a id="messaging"></a>
+
+- **Fase 24 ([ADR-094](08-registro-decisiones.md#adr-094)).** Conversaciones de dos personas (una por pareja) y la bandeja única.
+- **Reglas:**
+  - empezar una conversación depende de la privacidad de quien recibe (todos, a quien sigue, amistades o nadie);
+  - los bloqueos la cortan;
+  - antispam con `ContentGuard` y 20 conversaciones nuevas al día.
+- **Bandeja:** junta los hilos de las `InboxSource` (Messaging, Marketplace, Shops) y lleva lo leído (`inbox_reads`).
+- **Depende de:** Identity (`UserDirectory`, `SocialGraph`).
+- **API pública:** `MessagingCatalog` (Moderation: ver y retirar un mensaje reportado) y `MessagingEvents.DirectMessageSent` (Notification).
 
 ## News <a id="news"></a>
 **Paquete:** `news` · **Fase:** 11

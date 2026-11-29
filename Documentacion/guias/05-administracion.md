@@ -120,3 +120,10 @@ Qué acciones hay en cada sitio:
   - «ver como»;
   - ajustes;
   - anuncios y envíos.
+
+## Verificación en dos pasos (Fase 24)
+
+- Todo el equipo (quien tiene acceso al panel) y los equipos de tienda **necesitan la verificación en dos pasos**. La primera vez que entres en el panel sin ella, te llevará a Ajustes → Seguridad para activarla con una app de códigos. Guarda los 10 códigos de recuperación.
+- Si alguien pierde el móvil y sus códigos: en su ficha (Personas → la persona → Seguridad), «Quitar la verificación». Hazlo solo después de comprobar que es ella. Queda en su actividad de seguridad y en la auditoría, y podrá activarla de nuevo.
+- En el resumen, «Equipo sin verificación en dos pasos» cuenta quién aún no la tiene (no puede usar el panel).
+- Cuando abres la ficha de una persona, en su actividad de seguridad verá «El equipo de HobbyCenter consultó tu cuenta» (sin tu nombre).

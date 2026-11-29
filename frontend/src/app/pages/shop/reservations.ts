@@ -1,3 +1,4 @@
+import { MessagesService } from '../../core/messages/messages.service';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -27,7 +28,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { Dialogs } from '../../shared/dialogs';
 import { EmptyState, SkeletonGrid } from '../../shared/states';
 import { formatPrice } from './shop-products';
-import { Stars } from './shop-more';
+import { Stars } from './shop-bits';
 import { continuesGroup, endsGroup } from '../../shared/chat-groups';
 
 /** Fila de una reserva (mis reservas y las de la tienda). */
@@ -566,6 +567,7 @@ export class ReservationDetail {
     return endsGroup(this.messages(), i, this.side);
   }
 
+  private readonly inbox = inject(MessagesService);
   readonly id = input.required<string>();
   private readonly api = inject(Api);
   private readonly snack = inject(MatSnackBar);
@@ -588,7 +590,10 @@ export class ReservationDetail {
   constructor() {
     effect(() => {
       const id = this.id();
-      untracked(() => this.load(id));
+      untracked(() => {
+        this.load(id);
+        this.inbox.read('RESERVATION', id);
+      });
     });
   }
 

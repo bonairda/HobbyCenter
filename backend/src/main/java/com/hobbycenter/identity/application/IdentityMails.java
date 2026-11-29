@@ -42,10 +42,19 @@ class IdentityMails {
 				props.frontendUrl() + "/reset-password?token=" + encode(token));
 	}
 
+	void sendNewSignIn(String to, String username, String language, String device) {
+		send(AccountEmailTemplates.NEW_SIGN_IN, to, username, language, props.frontendUrl() + "/settings/security",
+				device);
+	}
+
 	private void send(String code, String to, String username, String language, String link) {
+		send(code, to, username, language, link, "");
+	}
+
+	private void send(String code, String to, String username, String language, String link, String device) {
 		Template t = templates.find(code).orElseThrow(() -> new IllegalStateException("Missing email template " + code));
 		String subject = t.subject(language, username);
-		String intro = t.intro(language, username);
+		String intro = t.intro(language, username).replace("{device}", device);
 		String button = t.button(language);
 		String outro = t.outro(language, username);
 		String text = intro + "\n\n" + link + "\n\n" + outro + "\n\nHobbyCenter";

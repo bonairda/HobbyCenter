@@ -50,6 +50,12 @@ export const routes: Routes = [
       },
       // Colección, wishlist, seguimiento y listas (Fase 5)
       {
+        path: 'h/:hobby/collection/import',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/collection/collection-import').then((m) => m.CollectionImport),
+      },
+      {
         path: 'h/:hobby/collection',
         canActivate: [authGuard],
         data: { shelf: 'collection' },
@@ -195,6 +201,16 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/social/friends').then((m) => m.Friends),
       },
       {
+        path: 'messages',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/messages/inbox').then((m) => m.Inbox),
+      },
+      {
+        path: 'messages/:id',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/messages/conversation').then((m) => m.Conversation),
+      },
+      {
         path: 'notifications',
         canActivate: [authGuard],
         loadComponent: () => import('./pages/social/notifications').then((m) => m.Notifications),
@@ -231,17 +247,18 @@ export const routes: Routes = [
       },
       {
         path: 'shops',
-        loadComponent: () => import('./pages/shop/shop-more').then((m) => m.ShopsDirectory),
+        loadComponent: () => import('./pages/shop/shops-directory').then((m) => m.ShopsDirectory),
       },
       {
         path: 'shop/:slug/events',
         canActivate: [authGuard],
-        loadComponent: () => import('./pages/shop/shop-more').then((m) => m.ShopEventsAdmin),
+        loadComponent: () =>
+          import('./pages/shop/shop-events-admin').then((m) => m.ShopEventsAdmin),
       },
       {
         path: 'shop/:slug/stats',
         canActivate: [authGuard],
-        loadComponent: () => import('./pages/shop/shop-more').then((m) => m.ShopStats),
+        loadComponent: () => import('./pages/shop/shop-stats').then((m) => m.ShopStats),
       },
       {
         path: 'reservations',

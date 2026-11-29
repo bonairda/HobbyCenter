@@ -35,9 +35,17 @@ class CatalogService implements HobbyCatalog, MenuCatalog {
 
 	private final tools.jackson.databind.json.JsonMapper json;
 
+	/**
+	 * El propio servicio a través de su proxy: los métodos de búsqueda de un hobby o un tipo usan la
+	 * lista en caché (llamarla directamente desde aquí se saltaría la caché).
+	 */
+	private final HobbyCatalog self;
+
 	CatalogService(HobbyRepository hobbies, ContentTypeRepository types, ContentSchemaRepository schemas,
 			MenuItemRepository menu, JdbcClient jdbc, CategoryRepository categories, TagRepository tags,
-			tools.jackson.databind.json.JsonMapper json) {
+			tools.jackson.databind.json.JsonMapper json,
+			@org.springframework.context.annotation.Lazy HobbyCatalog self) {
+		this.self = self;
 		this.json = json;
 		this.categories = categories;
 		this.tags = tags;
@@ -58,7 +66,7 @@ class CatalogService implements HobbyCatalog, MenuCatalog {
 
 	@Override
 	public Optional<HobbySummary> activeHobby(String slug) {
-		return activeHobbies().stream().filter(h -> h.slug().equals(slug)).findFirst();
+		return self.activeHobbies().stream().filter(h -> h.slug().equals(slug)).findFirst();
 	}
 
 	@Override
@@ -87,6 +95,24 @@ class CatalogService implements HobbyCatalog, MenuCatalog {
 					rs.getBoolean("is_collectible"), rs.getBoolean("is_trackable"),
 					rs.getObject("schema_version", Integer.class), rs.getBoolean("is_sellable")))
 			.list();
+	}
+
+	@Override
+	public List<ContentTypeSummary> publicContentTypes() {
+		return self.contentTypes().stream().filter(ContentTypeSummary::isPublic).toList();
+	}
+
+	@Override
+	public Optional<ContentTypeSummary> contentType(UUID id) {
+		return self.contentTypes().stream().filter(t -> t.id().equals(id)).findFirst();
+	}
+
+	@Override
+	public Optional<ContentTypeSummary> contentType(String hobbySlug, String code) {
+		return self.contentTypes()
+			.stream()
+			.filter(t -> t.hobbySlug().equals(hobbySlug) && t.code().equals(code))
+			.findFirst();
 	}
 
 	@Override

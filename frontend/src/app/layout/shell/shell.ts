@@ -38,6 +38,7 @@ import { Lang } from '../../core/i18n/transloco-loader';
 import { AuthService } from '../../core/auth/auth.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
 import { NotificationService } from '../../core/notifications/notification.service';
+import { MessagesService } from '../../core/messages/messages.service';
 
 interface BottomEntry {
   labelKey: string;
@@ -154,6 +155,7 @@ export class Shell {
   }
   protected readonly navigation = inject(NavigationService);
   protected readonly notifications = inject(NotificationService);
+  protected readonly messages = inject(MessagesService);
 
   /** Anuncios vigentes para quien mira (ADR-091), sin los que ha cerrado en este navegador. */
   protected readonly announcements = signal<ActiveAnnouncementView[]>([]);

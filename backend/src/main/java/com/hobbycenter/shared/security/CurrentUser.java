@@ -35,6 +35,27 @@ public final class CurrentUser {
 		return Optional.empty();
 	}
 
+	/** Sesión (familia de refresh tokens) del token en curso, claim {@code sid} (ADR-093). */
+	public static Optional<UUID> sessionId() {
+		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+		if (auth != null && auth.getPrincipal() instanceof Jwt jwt && jwt.getClaimAsString(MfaGuard.SESSION_CLAIM) != null) {
+			try {
+				return Optional.of(UUID.fromString(jwt.getClaimAsString(MfaGuard.SESSION_CLAIM)));
+			}
+			catch (IllegalArgumentException ex) {
+				return Optional.empty();
+			}
+		}
+		return Optional.empty();
+	}
+
+	/** La sesión en curso pasó el segundo paso (claim {@code mfa}). */
+	public static boolean mfaPassed() {
+		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+		return auth != null && auth.getPrincipal() instanceof Jwt jwt
+				&& Boolean.TRUE.equals(jwt.getClaimAsBoolean(MfaGuard.CLAIM));
+	}
+
 	public static UUID id() {
 		return idIfPresent()
 			.orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "unauthenticated", "Authentication required"));

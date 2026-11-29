@@ -38,6 +38,7 @@ export class SettingsLayout {
   protected readonly tabs = [
     'profile',
     'account',
+    'security',
     'subscription',
     'privacy',
     'notifications',

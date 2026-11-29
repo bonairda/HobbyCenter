@@ -395,6 +395,31 @@ Implementado en `V10__gaming_integration.sql` (Fase 7). Hobby, tipo destino e it
 
 > **V41** ([ADR-069](08-registro-decisiones.md#adr-069)): `content_types.is_sellable boolean` (falso donde no se colecciona), `marketplace_listings.content_type_id` (copia del tipo del item, rellenada para los anuncios existentes) con índice de los activos, y dos novedades más en 0.18.1.
 
+## Fase 24: seguridad de las cuentas (V62) <a id="fase-24"></a>
+
+| Tabla | Para qué |
+|---|---|
+| `user_mfa` | Verificación en dos pasos: `secret` cifrado (bytea), `confirmed_at` (null = activación a medias), `last_used_step` (un código no vale dos veces) ([ADR-093](08-registro-decisiones.md#adr-093)) |
+| `user_mfa_recovery_codes` | 10 códigos de recuperación por persona: `code_hash`, `used_at` |
+| `mfa_challenges` | Reto del segundo paso al entrar: `token_hash`, `user_id`, `return_url`, `app`, `attempts` (máx. 5), `expires_at` (5 min), `used_at` |
+| `refresh_tokens` + `mfa`, `device_id` | La sesión pasó el segundo paso (se hereda al rotar) y desde qué dispositivo se abrió |
+| `user_devices` | Dispositivos de cada persona (`device_id` de la cookie `hc_device`, `user_agent`, `first_seen`, `last_seen`) para el aviso de dispositivo nuevo |
+| `security_events` | Historial de seguridad de cada persona (`type`, `ip`, `user_agent`, `detail` jsonb, `created_at`); se guarda un año |
+
+Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
+
+**Mensajes directos (V63, módulo Messaging, [ADR-094](08-registro-decisiones.md#adr-094)):**
+
+| Tabla | Para qué |
+|---|---|
+| `dm_conversations` | Una conversación por pareja: `user_low`, `user_high` (únicos, `user_low < user_high`), `started_by`, `last_message_at` |
+| `dm_messages` | `conversation_id`, `author_id`, `body` (≤ 2000), `created_at`, `deleted_at` (borrado por su autor o por moderación) |
+| `inbox_reads` | Hasta dónde ha leído cada persona cada hilo de su bandeja: `user_id`, `source` (`DIRECT`, `MARKETPLACE`, `RESERVATION`), `thread_id`, `read_at` |
+
+**Alertas de la lista de deseos (V64, Collection, [ADR-095](08-registro-decisiones.md#adr-095)):** `wishlist_alert_settings` (`user_id`, `item_id`, `enabled`, `max_price_cents`, `currency`) y `wishlist_alerts_sent` (`user_id`, `item_id`, `kind`, `sent_at`: una al día por tipo); plantilla de aviso `WISHLIST_AVAILABLE`.
+
+`reports.target_type` admite `MESSAGE`; plantilla de aviso `DIRECT_MESSAGE`; entrada de menú «Mensajes» (`/messages`). La privacidad (`user_settings.privacy`) añade `messages` (`EVERYONE`, `FOLLOWING`, `FRIENDS`, `NOBODY`).
+
 ## Resumen de cambios frente a la lista de v3
 
 | v3 | Ahora |

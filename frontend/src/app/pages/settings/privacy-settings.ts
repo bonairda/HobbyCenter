@@ -1,3 +1,5 @@
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -11,7 +13,14 @@ import { problemKey } from '../../core/errors/problem';
 
 @Component({
   selector: 'hc-privacy-settings',
-  imports: [ReactiveFormsModule, MatButtonModule, MatSlideToggleModule, TranslocoDirective],
+  imports: [
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatSelectModule,
+    MatSlideToggleModule,
+    TranslocoDirective,
+  ],
   template: `
     <form class="form-grid" [formGroup]="form" (ngSubmit)="save()" *transloco="let t">
       <p class="lead">{{ t('settings.privacy.lead') }}</p>
@@ -20,6 +29,17 @@ import { problemKey } from '../../core/errors/problem';
           t('settings.privacy.' + key)
         }}</mat-slide-toggle>
       }
+      <mat-form-field class="messages">
+        <mat-label>{{ t('settings.privacy.messages') }}</mat-label>
+        <mat-select formControlName="messages">
+          @for (option of messageOptions; track option) {
+            <mat-option [value]="option">{{
+              t('settings.privacy.messagesOptions.' + option)
+            }}</mat-option>
+          }
+        </mat-select>
+        <mat-hint>{{ t('settings.privacy.messagesHint') }}</mat-hint>
+      </mat-form-field>
       <div class="actions">
         <button mat-flat-button type="submit" [disabled]="saving() || form.pristine">
           {{ t('common.save') }}
@@ -33,6 +53,10 @@ import { problemKey } from '../../core/errors/problem';
     }
     mat-slide-toggle {
       margin: 8px 0;
+    }
+    .messages {
+      margin-top: 16px;
+      max-width: 420px;
     }
     .actions {
       margin-top: 16px;
@@ -51,8 +75,11 @@ export class PrivacySettings {
     'showLists',
     'showActivity',
   ] as const;
+  /** Quién puede escribirte (ADR-094). */
+  protected readonly messageOptions = ['EVERYONE', 'FOLLOWING', 'FRIENDS', 'NOBODY'] as const;
   protected readonly form = inject(FormBuilder).nonNullable.group({
     ...this.auth.me()!.settings.privacy,
+    messages: this.auth.me()!.settings.privacy.messages ?? 'EVERYONE',
   });
   protected readonly saving = signal(false);
 

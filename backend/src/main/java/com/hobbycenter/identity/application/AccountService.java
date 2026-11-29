@@ -125,13 +125,14 @@ public class AccountService {
 
 	/** Cambia la contraseña y cierra todas las sesiones; devuelve una sesión nueva. */
 	@Transactional
-	public String changePassword(UUID userId, String currentPassword, String newPassword, ClientInfo client) {
+	public RefreshTokenService.Opened changePassword(UUID userId, String currentPassword, String newPassword,
+			ClientInfo client, boolean mfa) {
 		User user = activeUser(userId);
 		requirePassword(user, currentPassword);
 		user.changePassword(passwordEncoder.encode(newPassword));
 		refreshTokens.revokeAll(userId);
 		events.publishEvent(new PasswordChanged(userId, false, client.ip(), client.userAgent()));
-		return refreshTokens.create(userId, client);
+		return refreshTokens.open(userId, client, mfa);
 	}
 
 	/**

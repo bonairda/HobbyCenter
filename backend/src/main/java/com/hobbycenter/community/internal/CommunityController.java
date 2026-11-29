@@ -47,7 +47,10 @@ class CommunityController {
 
 	private final CommunityService service;
 
-	CommunityController(CommunityService service) {
+	private final CommunitySearch search;
+
+	CommunityController(CommunityService service, CommunitySearch search) {
+		this.search = search;
 		this.service = service;
 	}
 
@@ -138,7 +141,7 @@ class CommunityController {
 
 	@GetMapping("/communities/{slug}/search")
 	List<CommunitySearchHitView> searchCommunityPosts(@PathVariable String slug, @RequestParam String q) {
-		return service.searchPosts(slug, viewer(), q);
+		return search.searchPosts(slug, viewer(), q);
 	}
 
 	@PatchMapping("/forums/{id}")

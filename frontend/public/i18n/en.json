@@ -246,7 +246,18 @@
     "unknown-permission": "Some permission does not exist.",
     "invalid-setting": "That value is not valid for this setting.",
     "unknown-segment": "That group of people does not exist.",
-    "broadcast-status": "That message can no longer be changed."
+    "broadcast-status": "That message can no longer be changed.",
+    "invalid-mfa-code": "The code is not valid. Check that your phone's clock is correct.",
+    "mfa-challenge-expired": "Too much time has passed or there were too many attempts. Please sign in again.",
+    "mfa-required": "This section needs two-step verification.",
+    "mfa-already-enabled": "Two-step verification is already on.",
+    "mfa-not-started": "Start the setup again.",
+    "mfa-not-enabled": "Two-step verification is not on.",
+    "mfa-required-for-role": "Your role on HobbyCenter needs two-step verification: it can't be turned off.",
+    "current-session": "To close this device, use “Sign out”.",
+    "messages-closed": "This person doesn't accept messages.",
+    "messages-friends-only": "This person only accepts messages from friends.",
+    "messages-following-only": "This person only accepts messages from people they follow."
   },
   "auth": {
     "fields": {
@@ -263,7 +274,17 @@
       "submit": "Sign in",
       "forgot": "Forgot your password?",
       "noAccount": "Create an account",
-      "expired": "Your session expired. Please sign in again."
+      "expired": "Your session expired. Please sign in again.",
+      "mfaTitle": "Two-step verification",
+      "mfaLead": "Enter the 6-digit code from your authenticator app.",
+      "mfaRecoveryLead": "Enter one of your recovery codes.",
+      "mfaCode": "Code",
+      "mfaRecoveryCode": "Recovery code",
+      "mfaSubmit": "Verify",
+      "mfaUseRecovery": "I don't have my phone: use a recovery code",
+      "mfaUseApp": "Use the app code",
+      "mfaBack": "Back",
+      "mfaReauth": "This section needs a session with two-step verification. Please sign in again."
     },
     "register": {
       "title": "Create account",
@@ -312,7 +333,8 @@
       "appearance": "Appearance",
       "data": "My data",
       "notifications": "Notifications",
-      "subscription": "Subscription"
+      "subscription": "Subscription",
+      "security": "Security"
     },
     "profile": {
       "displayName": "Display name",
@@ -347,7 +369,15 @@
       "showCollection": "Show my collection",
       "showWishlist": "Show my wishlist",
       "showLists": "Show my lists",
-      "showActivity": "Show my activity"
+      "showActivity": "Show my activity",
+      "messages": "Who can message me",
+      "messagesHint": "Conversations you already have stay open. To cut someone off, block them.",
+      "messagesOptions": {
+        "EVERYONE": "Anyone",
+        "FOLLOWING": "People I follow",
+        "FRIENDS": "My friends",
+        "NOBODY": "Nobody"
+      }
     },
     "appearance": {
       "theme": "Theme",
@@ -419,7 +449,9 @@
         "SHOP_RESERVATION": "Shop reservations",
         "SHOP_MESSAGE": "Reservation messages",
         "SHOP_EVENT_CANCELLED": "Cancelled shop events",
-        "ANNOUNCEMENT": "HobbyCenter news and announcements"
+        "ANNOUNCEMENT": "HobbyCenter news and announcements",
+        "DIRECT_MESSAGE": "Direct messages",
+        "WISHLIST_AVAILABLE": "Something on my wishlist goes on sale"
       },
       "tableCaption": "Alerts by type and channel",
       "channel": {
@@ -448,6 +480,69 @@
       "previewEmpty": "No news for now. Follow communities, people or shops to get some.",
       "previewUnread": "{{count}} unread notices",
       "previewMore": "And {{count}} more"
+    },
+    "security": {
+      "mfaTitle": "Two-step verification",
+      "mfaLead": "Besides your password, we will ask for a 6-digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password…) when you sign in.",
+      "mfaOn": "On since {{date}}",
+      "mfaOff": "Off",
+      "mfaRequired": "Your role on HobbyCenter (team or shop) needs two-step verification. Turn it on to continue.",
+      "mfaReauth": "To open this section, sign in again with your code.",
+      "enable": "Turn on",
+      "disable": "Turn off",
+      "setupStep1": "1. Scan this QR code with your authenticator app",
+      "setupManual": "Can't scan it? Type this key in the app:",
+      "setupStep2": "2. Enter the 6-digit code the app shows",
+      "code": "Code",
+      "confirm": "Confirm",
+      "cancel": "Cancel",
+      "enabled": "Two-step verification is on",
+      "recoveryTitle": "Recovery codes",
+      "recoveryLead": "If you lose your phone, you can sign in with one of these codes (each works once). Keep them somewhere safe: you won't see them again.",
+      "recoveryLeft": "You have {{count}} recovery codes left.",
+      "recoveryNew": "Generate new codes",
+      "recoveryCopy": "Copy",
+      "recoveryDownload": "Download",
+      "recoveryCopied": "Codes copied",
+      "recoveryDone": "I've saved them",
+      "recoveryNewTitle": "New codes",
+      "recoveryNewLead": "The previous ones will stop working. Enter a code from your app to continue.",
+      "disableTitle": "Turn off two-step verification",
+      "disableLead": "Your account will only be protected by your password. Confirm with your password and a code from the app (or a recovery code).",
+      "password": "Password",
+      "codeOrRecovery": "App or recovery code",
+      "disabled": "Two-step verification is off",
+      "sessionsTitle": "Open sessions",
+      "sessionsLead": "Devices where you are signed in. Close any you don't recognise.",
+      "thisDevice": "This device",
+      "verified": "Verified",
+      "started": "Since {{date}}",
+      "lastUsed": "Last used {{date}}",
+      "close": "Sign out",
+      "closeOthers": "Sign out of other sessions",
+      "closeOthersConfirm": "Sign out on every other device?",
+      "closedOthers": "{{count}} sessions closed",
+      "closed": "Session closed",
+      "noOtherSessions": "You are not signed in on any other device.",
+      "historyTitle": "Security activity",
+      "historyLead": "Sign-ins and important changes from the last year. If you see something you don't recognise, change your password and close your sessions.",
+      "noHistory": "No activity yet.",
+      "more": "Show more",
+      "unknownDevice": "Unknown device",
+      "events": {
+        "SIGN_IN": "Sign-in",
+        "SIGN_IN_FAILED": "Sign-in attempt with a wrong password",
+        "NEW_DEVICE": "Sign-in from a new device",
+        "PASSWORD_CHANGED": "Password changed",
+        "PASSWORD_RESET": "Password reset with the email link",
+        "MFA_ENABLED": "Two-step verification turned on",
+        "MFA_DISABLED": "Two-step verification turned off",
+        "MFA_RESET_BY_STAFF": "The HobbyCenter team removed your two-step verification",
+        "RECOVERY_CODE_USED": "A recovery code was used",
+        "SESSIONS_CLOSED_BY_STAFF": "The HobbyCenter team closed your sessions",
+        "VIEWED_BY_STAFF": "The HobbyCenter team looked up your account",
+        "IMPERSONATED_BY_STAFF": "The HobbyCenter team viewed the app as you (read-only)"
+      }
     }
   },
   "admin": {
@@ -709,7 +804,8 @@
         "COMMENT": "Comment",
         "POST": "Post",
         "REVIEW": "Review",
-        "LISTING": "Listing"
+        "LISTING": "Listing",
+        "MESSAGE": "Direct message"
       },
       "statuses": {
         "RESOLVED": "Resolved",
@@ -1082,7 +1178,8 @@
         "failedDeliveries24h": "Failed notices (24 h)",
         "stuckDeliveries": "Notices stuck in the queue",
         "failedImports7d": "Failed imports (7 days)",
-        "aiBudgetPercent": "AI budget spent this month"
+        "aiBudgetPercent": "AI budget spent this month",
+        "staffWithoutMfa": "Team without two-step verification"
       },
       "todo": "To do",
       "waiting": "Oldest waiting since {{time}}",
@@ -1308,7 +1405,15 @@
         "shops": "Shops",
         "reportsMade": "Reports made",
         "reportsAgainst": "Reports received"
-      }
+      },
+      "securityTitle": "Security",
+      "mfaOn": "Two-step verification on",
+      "mfaOff": "No two-step verification",
+      "mfaNeeded": "Needed for their role",
+      "mfaReset": "Remove verification",
+      "mfaResetConfirm": "Remove this person's two-step verification? Only do it if they lost their phone and codes, after checking it is really them. It will show in their security activity.",
+      "mfaResetDone": "Verification removed",
+      "securityRecent": "Recent security activity"
     },
     "roles": {
       "title": "Roles and permissions",
@@ -1723,7 +1828,8 @@
       "updated": "Last changed",
       "added": "Recently added",
       "rating": "My rating"
-    }
+    },
+    "import": "Import"
   },
   "tracking": {
     "title": "Tracking",
@@ -1985,7 +2091,14 @@
       "SHOP_MESSAGE": "Message about “{{title}}” at {{shop}}",
       "SHOP_EVENT_CANCELLED": "{{shop}} cancelled “{{title}}”",
       "ACCOUNT_VIEWED_BY_SUPPORT": "The HobbyCenter team viewed your account to help you: {{reason}}",
-      "ANNOUNCEMENT": "{{title}}: {{body}}"
+      "ANNOUNCEMENT": "{{title}}: {{body}}",
+      "DIRECT_MESSAGE": "{{actor}} sent you a message",
+      "WISHLIST_AVAILABLE": "“{{title}}”, from your wishlist, {{wish}}"
+    },
+    "wishlist": {
+      "MARKETPLACE_LISTING": "is on the marketplace {{price}}",
+      "SHOP_PRODUCT": "is at {{where}} for {{price}}",
+      "SHOP_PRICE_DROP": "dropped to {{price}} at {{where}}"
     }
   },
   "unsubscribe": {
@@ -2754,5 +2867,87 @@
   "impersonation": {
     "banner": "You are viewing HobbyCenter as @{{user}} · read-only · {{minutes}} min left",
     "exit": "Exit"
+  },
+  "messages": {
+    "title": "Messages",
+    "lead": "Your conversations with other people, your marketplace purchases and your reservations, all in one place.",
+    "button": "Messages ({{count}} unread)",
+    "filter": "Show",
+    "sources": {
+      "ALL": "All",
+      "DIRECT": "People",
+      "MARKETPLACE": "Marketplace",
+      "RESERVATION": "Reservations"
+    },
+    "you": "You:",
+    "deleted": "Message deleted",
+    "unread": "Unread",
+    "empty": "No messages yet",
+    "emptyText": "Message someone from their profile, or talk to a seller or a shop from your purchases and reservations.",
+    "back": "Back to messages",
+    "unknownPerson": "Deleted account",
+    "log": "Conversation messages",
+    "older": "Show earlier messages",
+    "actions": "Message options",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this message? The other person will see “Message deleted”.",
+    "write": "Write a message",
+    "send": "Send",
+    "enterHint": "Enter to send, Shift + Enter for a new line.",
+    "sendMessage": "Send message",
+    "newTitle": "Message to @{{username}}",
+    "newHint": "Be kind: either person can block or report the conversation.",
+    "cannotReply": {
+      "user-blocked": "You can't write in this conversation because one of you blocked the other.",
+      "user-not-found": "This account no longer exists."
+    },
+    "notAllowed": {
+      "user-blocked": "One of you blocked the other",
+      "messages-closed": "Doesn't accept messages",
+      "messages-friends-only": "Only accepts messages from friends",
+      "messages-following-only": "Only accepts messages from people they follow"
+    }
+  },
+  "wishlistAlert": {
+    "notify": "Tell me when it's for sale",
+    "maxPrice": "Maximum price",
+    "maxHint": "Empty: tell me at any price"
+  },
+  "collectionImport": {
+    "back": "Back to my collection",
+    "title": "Bring my collection",
+    "lead": "Upload a CSV with your collection and we'll match it with the catalog. You'll review every row before anything is saved.",
+    "tipExport": "You can use the CSV HobbyCenter exports, your own spreadsheet saved as CSV or our template.",
+    "tipColumns": "Columns we understand: title, code (barcode or ISBN), quantity, condition, price, currency, purchase date, rating and notes.",
+    "tipMerge": "Nothing is deleted: if you already had an item, it's updated with the file.",
+    "choose": "Choose CSV file",
+    "template": "Download template",
+    "matched": "{{count}} found",
+    "doubtful": "{{count}} to confirm",
+    "notFound": "{{count}} not found",
+    "reviewLead": "Tick what you want to import. “Is it…?” rows look like a catalog item: check them before ticking.",
+    "include": "Import row {{line}}",
+    "line": "Row {{line}}",
+    "isIt": "Is it…?",
+    "missing": "Not in the catalog.",
+    "propose": "Propose it",
+    "other": "Upload another file",
+    "import": "Import {{count}}",
+    "done": "{{count}} items imported",
+    "doneErrors": "{{count}} rows couldn't be saved (for example, because of your plan's limit).",
+    "seeCollection": "See my collection",
+    "errors": {
+      "invalid-quantity": "Quantity is not a number",
+      "invalid-condition": "Unknown condition (mint, near mint, good, played or poor)",
+      "invalid-purchase_price": "Invalid price",
+      "invalid-personal_rating": "Rating is not a number",
+      "invalid-acquired_at": "Invalid purchase date (dd/mm/yyyy)",
+      "invalid-started_at": "Invalid start date",
+      "invalid-finished_at": "Invalid end date",
+      "invalid-in_collection": "Invalid “collection” value (yes/no)",
+      "invalid-in_wishlist": "Invalid “wishlist” value (yes/no)",
+      "invalid-wishlist_priority": "Priority is not a number",
+      "wrong-hobby": "That item belongs to another hobby"
+    }
   }
 }

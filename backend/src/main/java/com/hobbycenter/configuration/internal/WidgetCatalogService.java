@@ -32,7 +32,12 @@ class WidgetCatalogService implements WidgetCatalog {
 
 	private final ConfigCache cache;
 
-	WidgetCatalogService(JdbcClient jdbc, ConfigCache cache) {
+	/** El propio servicio a través de su proxy, para que buscar un widget o un tema use la caché. */
+	private final WidgetCatalog self;
+
+	WidgetCatalogService(JdbcClient jdbc, ConfigCache cache,
+			@org.springframework.context.annotation.Lazy WidgetCatalog self) {
+		this.self = self;
 		this.jdbc = jdbc;
 		this.cache = cache;
 	}
@@ -51,6 +56,16 @@ class WidgetCatalogService implements WidgetCatalog {
 					rs.getInt("default_w"), rs.getInt("default_h"), rs.getInt("min_w"), rs.getInt("min_h"),
 					rs.getBoolean("active")))
 			.list();
+	}
+
+	@Override
+	public java.util.Optional<WidgetDefinition> widget(String code) {
+		return self.widgets().stream().filter(w -> w.code().equals(code)).findFirst();
+	}
+
+	@Override
+	public java.util.Optional<Theme> theme(String code) {
+		return self.themes().stream().filter(t -> t.code().equals(code)).findFirst();
 	}
 
 	@Override

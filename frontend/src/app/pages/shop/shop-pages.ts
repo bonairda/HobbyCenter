@@ -24,7 +24,8 @@ import { ShopContext } from '../../core/shops/shop-context.service';
 import { Dialogs } from '../../shared/dialogs';
 import { EmptyState } from '../../shared/states';
 import { ShopCatalog } from './shop-extras';
-import { ShopCommunity, Stars } from './shop-more';
+import { Stars } from './shop-bits';
+import { ShopCommunity } from './shop-community';
 import { getShopPlan } from '../../api/fn/products-controller/get-shop-plan';
 import { ShopPlanView } from '../../api/models/shop-plan-view';
 

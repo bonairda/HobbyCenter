@@ -36,7 +36,11 @@ class ProductService {
 
 	private final HobbyCatalog hobbies;
 
-	ProductService(JdbcClient jdbc, ShopService shops, ItemCatalog items, HobbyCatalog hobbies) {
+	private final com.hobbycenter.collection.WishlistAlerts wishlistAlerts;
+
+	ProductService(JdbcClient jdbc, ShopService shops, ItemCatalog items, HobbyCatalog hobbies,
+			com.hobbycenter.collection.WishlistAlerts wishlistAlerts) {
+		this.wishlistAlerts = wishlistAlerts;
 		this.jdbc = jdbc;
 		this.shops = shops;
 		this.items = items;
@@ -98,11 +102,14 @@ class ProductService {
 				VALUES (:id, :shop, :item, :hobby, :title, :price, :currency, :condition, :stock, :note, :visible, :user)
 				""").params(params(data)).param("id", id).param("shop", shopId).param("user", userId)
 			.param("hobby", item.hobbyId()).param("title", item.title()).update();
-		return find(id);
+		Product created = find(id);
+		announce(null, created);
+		return created;
 	}
 
 	Product update(UUID shopId, UUID productId, UUID userId, ProductData data) {
 		shops.requireRole(shopId, userId, true);
+		Product before = product(productId).orElse(null);
 		int n = jdbc.sql("""
 				UPDATE shop_products SET price_cents = :price, currency = :currency, condition = :condition, stock = :stock,
 				  note = :note, visible = :visible, updated_at = now()
@@ -111,7 +118,40 @@ class ProductService {
 		if (n == 0) {
 			throw new ApiException(HttpStatus.NOT_FOUND, "not-found", "Product not found");
 		}
-		return find(productId);
+		Product after = find(productId);
+		announce(before, after);
+		return after;
+	}
+
+	/**
+	 * Avisa a quien tiene el item en su lista de deseos (ADR-095): cuando pasa a estar disponible
+	 * (visible y con existencias) o, si ya lo estaba, cuando baja de precio. Solo tiendas activas.
+	 */
+	void announce(Product before, Product after) {
+		if (!after.visible() || after.stock() <= 0) {
+			return;
+		}
+		boolean wasAvailable = before != null && before.visible() && before.stock() > 0;
+		boolean cheaper = wasAvailable && after.priceCents() < before.priceCents()
+				&& after.currency().equals(before.currency());
+		if (wasAvailable && !cheaper) {
+			return;
+		}
+		record Shop(String name, String slug) {
+		}
+		jdbc.sql("SELECT name, slug FROM shops WHERE id = :id AND status = 'ACTIVE'")
+			.param("id", after.shopId())
+			.query(Shop.class)
+			.optional()
+			.ifPresent(shop -> wishlistAlerts.itemAvailable(after.itemId(),
+					cheaper ? com.hobbycenter.collection.WishlistAlerts.Kind.SHOP_PRICE_DROP
+							: com.hobbycenter.collection.WishlistAlerts.Kind.SHOP_PRODUCT,
+					(long) after.priceCents(), after.currency(), shop.name(), "/s/" + shop.slug(), null));
+	}
+
+	@Transactional(readOnly = true)
+	java.util.Optional<Product> product(UUID id) {
+		return jdbc.sql("SELECT " + COLUMNS + " FROM shop_products WHERE id = :id").param("id", id).query(Product.class).optional();
 	}
 
 	void delete(UUID shopId, UUID productId, UUID userId) {

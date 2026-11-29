@@ -16,6 +16,10 @@ export const SETTINGS_ROUTES: Routes = [
         loadComponent: () => import('./account-settings').then((m) => m.AccountSettings),
       },
       {
+        path: 'security',
+        loadComponent: () => import('./security-settings').then((m) => m.SecuritySettings),
+      },
+      {
         path: 'subscription',
         loadComponent: () => import('./subscription-settings').then((m) => m.SubscriptionSettings),
       },

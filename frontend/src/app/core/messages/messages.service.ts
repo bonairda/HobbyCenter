@@ -1,0 +1,57 @@
+import { DestroyRef, Injectable, effect, inject, signal, untracked } from '@angular/core';
+import { Api } from '../../api/api';
+import { countMyUnreadThreads } from '../../api/fn/messaging-controller/count-my-unread-threads';
+import { markInboxThreadRead } from '../../api/fn/messaging-controller/mark-inbox-thread-read';
+import { AuthService } from '../auth/auth.service';
+import { NotificationService } from '../notifications/notification.service';
+
+const POLL_MS = 60_000;
+
+/**
+ * Hilos con mensajes sin leer de la bandeja única (ADR-094), para el icono de la cabecera. Se
+ * actualiza con cada aviso que llega, al abrir la bandeja y cada minuto con la pestaña visible.
+ */
+@Injectable({ providedIn: 'root' })
+export class MessagesService {
+  private readonly api = inject(Api);
+  private readonly auth = inject(AuthService);
+  private readonly notifications = inject(NotificationService);
+  readonly unread = signal(0);
+  private timer: ReturnType<typeof setInterval> | undefined;
+
+  constructor() {
+    effect(() => {
+      const logged = this.auth.isAuthenticated();
+      // Cada aviso nuevo (p. ej. un mensaje) vuelve a contar
+      this.notifications.pushes();
+      untracked(() => {
+        clearInterval(this.timer);
+        if (!logged || this.auth.impersonating()) {
+          this.unread.set(0);
+          return;
+        }
+        this.refresh();
+        this.timer = setInterval(() => {
+          if (document.visibilityState === 'visible') this.refresh();
+        }, POLL_MS);
+      });
+    });
+    inject(DestroyRef).onDestroy(() => clearInterval(this.timer));
+  }
+
+  /** Al abrir un hilo del mercado o de una reserva: queda leído en la bandeja. */
+  read(source: 'MARKETPLACE' | 'RESERVATION', threadId: string): void {
+    if (this.auth.impersonating()) return;
+    this.api
+      .invoke(markInboxThreadRead, { body: { source, threadId } })
+      .then(() => this.refresh())
+      .catch(() => undefined);
+  }
+
+  refresh(): void {
+    this.api
+      .invoke(countMyUnreadThreads)
+      .then((r) => this.unread.set(r.count))
+      .catch(() => undefined);
+  }
+}

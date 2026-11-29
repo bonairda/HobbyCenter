@@ -23,7 +23,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.hobbycenter.identity.application.AccountSecurityService;
 import com.hobbycenter.identity.application.AppLoginCodes;
+import com.hobbycenter.identity.application.AuthService;
 import com.hobbycenter.identity.application.GoogleOAuthService;
 import com.hobbycenter.identity.application.GoogleOAuthService.OAuthFlowException;
 import com.hobbycenter.identity.config.IdentityProperties;
@@ -55,8 +57,18 @@ class OAuthController {
 
 	private final AppLoginCodes appCodes;
 
-	OAuthController(GoogleOAuthService google, RefreshCookie refreshCookie, IdentityProperties props, AppLoginCodes appCodes) {
+	private final SessionTokens sessions;
+
+	private final AccountSecurityService security;
+
+	private final AuthService auth;
+
+	OAuthController(GoogleOAuthService google, RefreshCookie refreshCookie, IdentityProperties props, AppLoginCodes appCodes,
+			SessionTokens sessions, AccountSecurityService security, AuthService auth) {
 		this.appCodes = appCodes;
+		this.sessions = sessions;
+		this.security = security;
+		this.auth = auth;
 		this.google = google;
 		this.refreshCookie = refreshCookie;
 		this.props = props;
@@ -94,8 +106,14 @@ class OAuthController {
 			HttpServletResponse response) {
 		String location;
 		try {
-			GoogleOAuthService.Outcome outcome = google.callback(code, state, error, stateCookie, ClientInfo.from(http));
-			if (outcome.linked()) {
+			GoogleOAuthService.Outcome outcome = google.callback(code, state, error, stateCookie,
+					sessions.client(http, response));
+			if (outcome.mfaRequired()) {
+				location = props.frontendUrl() + (outcome.app() ? "/auth/app-callback" : "/login")
+						+ "?mfa=" + URLEncoder.encode(outcome.mfaToken(), StandardCharsets.UTF_8) + "&returnUrl="
+						+ URLEncoder.encode(outcome.returnUrl() == null ? "/" : outcome.returnUrl(), StandardCharsets.UTF_8);
+			}
+			else if (outcome.linked()) {
 				location = props.frontendUrl() + "/settings/account?linked=google";
 			}
 			else if (outcome.appCode() != null) {
@@ -131,8 +149,10 @@ class OAuthController {
 	@PostMapping("/auth/oauth/app-exchange")
 	AppExchangeView exchangeAppLoginCode(@RequestBody AppExchangeRequest request, HttpServletRequest http,
 			HttpServletResponse response) {
-		AppLoginCodes.Exchanged session = appCodes.exchange(request.code(), ClientInfo.from(http));
+		ClientInfo client = sessions.client(http, response);
+		AppLoginCodes.Exchanged session = appCodes.exchange(request.code(), client);
 		refreshCookie.set(response, session.refreshToken());
+		security.signedIn(auth.currentUser(session.userId()), client);
 		return new AppExchangeView(session.returnUrl());
 	}
 

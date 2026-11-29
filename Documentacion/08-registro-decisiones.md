@@ -910,6 +910,158 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
   - La lista muestra el estado y, una vez enviado, a cuántas personas llegó y las entregas hechas, fallidas y pendientes. Programar, enviar, crear o editar un anuncio va a la auditoría con el evento genérico nuevo `shared.admin.AdminActionRecorded`.
 - Nueva área «Comunicación» en el panel: Anuncios, Envíos a grupos y Notificaciones (plantillas y canales).
 
+### ADR-092 · Un módulo apagado desaparece de su hobby <a id="adr-092"></a>
+**Contexto:** Fase 24.
+- Cada hobby enciende o apaga sus módulos desde Administración → Hobbies → (hobby) → Módulos. Por ejemplo, un hobby de cartas puede no tener reseñas.
+- Apagar un módulo ya impedía crear contenido nuevo de ese módulo y lo quitaba de la ficha del item, del menú y de los widgets, pero quedaban restos.
+
+**Decisión:** todo lo del módulo desaparece en ese hobby.
+- **Reseñas apagadas:**
+  - las tarjetas de items no enseñan la nota media (`ItemViews.card` devuelve `ratingAvg` nulo y `ratingCount` 0);
+  - el catálogo no ofrece «ordenar por valoración»;
+  - si se pide por la API, se ordena por título.
+- **Colección, lista de deseos o seguimiento apagados:** su parte de cada fila deja de contar y de verse (`HobbyRules.Visibility`) en:
+  - los listados propios;
+  - las cifras de la colección;
+  - las estanterías públicas del perfil.
+- **Los datos no se borran.**
+  - Vuelven a verse al encender el módulo.
+  - La exportación de la colección y la descarga de datos personales siempre los incluyen (son de la persona).
+- Estadísticas, logros, widgets, menú, noticias y mercado ya filtraban por el módulo y siguen igual.
+- **Comunidades:** el módulo solo decide si se pueden crear comunidades de ese hobby y si salen en su menú. Las que ya existen siguen abiertas a sus miembros: no se cierra un grupo por un ajuste.
+- Las lecturas usan la lista de hobbies activos, que está en la caché de configuración y se vacía con cada cambio (ADR-054). Así no hay una consulta por cada tarjeta y el cambio se ve al momento.
+
+### ADR-093 · Verificación en dos pasos y seguridad de la cuenta <a id="adr-093"></a>
+**Contexto:** Fase 24. Las cuentas del equipo y de las tiendas pueden hacer mucho daño si alguien se hace con su contraseña. Además, nadie podía ver sus propias sesiones ni lo que pasaba en su cuenta.
+
+**Decisión:**
+- **Verificación en dos pasos con app de códigos** (TOTP, RFC 6238: HMAC-SHA1, 6 dígitos, 30 s, ±1 paso de margen; un código no vale dos veces).
+  - El secreto va cifrado con `INTEGRATION_ENCRYPTION_KEY` (`SecretCipher`).
+  - Al activarla se dan **10 códigos de recuperación** de un solo uso (se guarda su hash) que solo se ven esa vez. Se pueden regenerar con un código de la app.
+  - Desactivarla pide la contraseña (si la cuenta tiene) y un código.
+  - Sin SMS: un SMS se puede interceptar y cuesta dinero.
+- **Inicio de sesión en dos pasos:**
+  - La contraseña correcta, o Google, de quien la tiene activada no abre sesión: devuelve 401 `mfa-step` con un `mfaToken`.
+  - El reto (`mfa_challenges`) vale 5 minutos y 5 intentos y se completa en `POST /auth/login/mfa` con un código de la app o de recuperación.
+  - Con Google, la vuelta lleva a `/login?mfa=` (o a `/auth/app-callback?mfa=` en la app) para escribir el código.
+- **La sesión recuerda el segundo paso:**
+  - `refresh_tokens.mfa` se hereda al rotar.
+  - El access token lleva `sid` (la sesión), `mfa` (pasó el segundo paso) y `mfa_on` (la tiene activada).
+  - Al activarla, la sesión actual pasa a contar como verificada.
+- **Obligatoria para el equipo y las tiendas** (`shared.security.MfaGuard`):
+  - `/api/v1/admin/**` (filtro `AdminMfaFilter`) y la gestión de una tienda (`ShopService.requireRole`) responden 403 `mfa-required` si la sesión no pasó el segundo paso.
+  - Con `enrolled`, el frontend sabe si llevar a activarla (`/settings/security?required=1`) o a volver a entrar.
+  - Quién la necesita lo dice cada módulo con el contrato `shared.security.MfaRequirement`: Shops dice quién es del equipo de una tienda; Identity añade a quien tiene `admin.access`.
+  - Siendo obligatoria, no se puede desactivar.
+  - `hobbycenter.security.mfa-required` (`MFA_REQUIRED`) solo se apaga en desarrollo, tests y E2E.
+- **Administración** puede quitarla a una persona que perdió el móvil y los códigos (`DELETE /admin/users/{id}/mfa`, `admin.user.write`).
+  - Queda en su historial y en la auditoría.
+  - El resumen del panel cuenta el «Equipo sin verificación en dos pasos».
+- **Ajustes → Seguridad:** verificación, sesiones abiertas (cerrar una o todas las demás; se marca «Este dispositivo») e historial del último año (`security_events`, 20 por página):
+  - inicios de sesión correctos y con contraseña incorrecta (solo de cuentas que existen);
+  - dispositivo nuevo;
+  - contraseña cambiada o restablecida;
+  - verificación activada, desactivada o quitada por el equipo;
+  - código de recuperación usado;
+  - sesiones cerradas por el equipo;
+  - el equipo vio la ficha (como mucho una vez por hora y persona del equipo; no se dice quién).
+  - el equipo vio la app como la persona (con el motivo).
+- **Aviso de dispositivo nuevo:**
+  - Cada navegador o app lleva una cookie `hc_device` (HttpOnly, 2 años) y `user_devices` recuerda los de cada persona.
+  - Al entrar desde uno nuevo, si ya había entrado antes desde otro, se avisa por email (plantilla editable `NEW_SIGN_IN`, marcador `{device}`).
+- El historial y los dispositivos sin usar se borran al año (tarea diaria con `ClusterLock`). Al anonimizar la cuenta se borra todo lo de seguridad.
+
+### ADR-094 · Mensajes directos y bandeja única <a id="adr-094"></a>
+**Contexto:** Fase 24. Solo se podía hablar dentro de una compra del mercado o de una reserva. Para proponer un intercambio o preguntar por una colección había que salir de HobbyCenter.
+
+**Decisión:**
+- **Módulo nuevo `messaging`** con conversaciones de dos personas: una por pareja (`dm_conversations`, `user_low < user_high`) y sus mensajes (`dm_messages`, hasta 2000 caracteres).
+- **Quién puede empezar una conversación** lo decide cada persona en su privacidad (`messages`: `EVERYONE` por defecto, `FOLLOWING` = a quien sigue, `FRIENDS` o `NOBODY`).
+  - Una vez empezada, las dos pueden responder.
+  - Un **bloqueo** en cualquier sentido la corta y la quita de la bandeja de quien bloquea.
+- **Antispam:**
+  - Todo mensaje pasa por `ContentGuard.check` (tipo `MESSAGE`: límites por hora de las cuentas nuevas, dominios bloqueados y enlaces) y `published`.
+  - Nadie empieza más de 20 conversaciones al día (`RateLimiter`).
+- **Moderación:**
+  - Solo quien está en la conversación puede reportar un mensaje (tipo de reporte `MESSAGE`), y no uno propio.
+  - Moderación ve el mensaje reportado (no la conversación entera) y lo puede retirar, como cualquier contenido.
+  - Cada persona puede borrar los suyos: queda «Mensaje eliminado».
+- **Avisos:** `DIRECT_MESSAGE` en la bandeja y por push (email desactivado por defecto), uno por tanda: solo cuando quien recibe ya había leído todo lo anterior.
+- **Bandeja única (`/messages`):**
+  - El contrato `shared.inbox.InboxSource` lo implementan Messaging (conversaciones), Marketplace (compras con mensajes) y Shops (reservas: las propias y, para su equipo, las de sus tiendas).
+  - Messaging junta los hilos, los ordena por el último mensaje y lleva hasta dónde ha leído cada persona cada hilo (`inbox_reads`).
+  - Abrir una compra o una reserva la marca como leída (`PUT /me/inbox/read`).
+  - Un icono en la cabecera muestra cuántos hilos tienen mensajes sin leer.
+- La conversación se actualiza cada 10 segundos con la pestaña visible (sin otra conexión en tiempo real: el aviso del SSE de notificaciones refresca el contador).
+- **Datos personales:**
+  - La descarga incluye los mensajes que escribió la persona.
+  - Al anonimizar la cuenta, sus mensajes quedan como eliminados.
+
+### ADR-095 · Alertas de la lista de deseos <a id="adr-095"></a>
+**Contexto:** Fase 24. La lista de deseos solo era una lista: nadie se enteraba si lo que buscaba aparecía en el mercado o en una tienda.
+
+**Decisión:**
+- **API pública `collection.WishlistAlerts.itemAvailable(itemId, kind, price, currency, where, route, exclude)`.** La llaman los módulos que ponen algo a la venta (ya dependían de Collection, así no hay ciclos):
+  - **Marketplace**, al publicar un anuncio (`MARKETPLACE_LISTING`);
+  - **Shops**, cuando un producto pasa a estar disponible (`SHOP_PRODUCT`: visible y con existencias, al crearlo, editarlo o importar el inventario);
+  - **Shops**, cuando un producto disponible baja de precio (`SHOP_PRICE_DROP`). Solo en tiendas activas.
+- **Collection decide a quién avisar:**
+  - a quien lo tiene en su lista de deseos con las alertas activadas y el módulo de lista de deseos encendido en el hobby;
+  - nunca a quien lo vende;
+  - si puso un **precio máximo**, solo si hay precio, en la misma moneda y sin pasarlo (un intercambio sin precio solo avisa a quien no puso máximo);
+  - como mucho **una vez al día por persona, item y tipo** (`wishlist_alerts_sent`).
+  - Publica `CollectionEvents.WishlistItemAvailable` y Notification crea el aviso `WISHLIST_AVAILABLE` (bandeja, push y email por defecto: lo pidió la persona y está limitado). El aviso dice dónde y a qué precio y enlaza al anuncio o a la tienda.
+- **Ajustes por item** (`wishlist_alert_settings`; sin fila, avisa siempre):
+  - en la ficha del item, con el item en la lista de deseos: «Avisarme cuando esté a la venta» y «Precio máximo» (`GET/PUT /me/items/{itemId}/wishlist-alert`).
+  - Entran en la descarga de datos.
+
+### ADR-096 · Traer la colección desde un CSV <a id="adr-096"></a>
+**Contexto:** Fase 24. Quien llega con su colección en una hoja de cálculo (o en otra web) tenía que añadirla item a item.
+
+**Decisión:**
+- **Importación en dos pasos**, sin guardar nada hasta confirmar:
+  1. `POST /me/items/import/preview` lee el CSV y empareja cada fila con el catálogo del hobby;
+  2. `POST /me/items/import` guarda solo las filas marcadas.
+- **Cómo se empareja cada fila**, en este orden:
+  - por **id del item** (el CSV que exporta HobbyCenter lo lleva desde ahora en la columna `item_id`);
+  - por **código de barras o ISBN** (`item_codes`);
+  - por **título**: si coincide (sin mayúsculas ni acentos), «encontrado»; si solo se parece (trigramas ≥ 0,6, `ItemCatalog.similarTitles`), **«por confirmar»**: la persona decide; sin candidato, «sin encontrar», con un enlace para proponerlo con el título ya escrito.
+- **Lectura del CSV** (`CsvReader`): separador `,` o `;`, comillas y saltos de línea dentro de un campo. Acepta:
+  - cabeceras en español o en inglés (título, código, cantidad, estado, precio, moneda, fechas, nota, notas, colección, deseos, prioridad, seguimiento);
+  - decimales con coma (`12,50`) y fechas `dd/mm/aaaa` o ISO;
+  - estados en palabras («bueno», «como nuevo»…).
+  - Sin columnas de colección ni de deseos, todo va a la colección.
+  - Una fila que no se puede leer dice por qué y no se importa.
+  - Como mucho 2000 filas y 2 MB.
+- **Al guardar no se borra nada:** cada fila se mezcla con lo que ya hubiera del item (como un PATCH). Se aplican las mismas reglas que al añadir a mano (límites del plan, módulos del hobby); los errores vuelven por fila.
+- **Pantalla** `/h/:hobby/collection/import` (botón «Importar» en Mi colección): elegir el archivo o descargar una plantilla, revisar (las encontradas van marcadas; las dudosas hay que marcarlas) e importar.
+
+### ADR-097 · Solidez antes de la release: caché, colección sin conexión y tests <a id="adr-097"></a>
+**Contexto:** Fase 24. Revisión técnica antes de la release:
+- había pocos tests unitarios en el frontend;
+- varios ficheros tenían más de mil líneas;
+- nadie había medido qué consultas se repetían;
+- la PWA no servía nada sin conexión.
+
+**Decisión:**
+- **Rendimiento:** se midió con `pg_stat_statements` (activado en el Postgres de desarrollo, `infra/docker-compose.yml`) durante la batería E2E.
+  - **Ninguna consulta es lenta.** El problema eran repeticiones: los métodos por defecto de `HobbyCatalog` (`activeHobby`, `contentType`, `publicContentTypes`), `WidgetCatalog` (`widget`, `theme`) y `SystemSettings` (`getBoolean`) llamaban a la lista desde el propio servicio y se saltaban su caché.
+  - Ahora pasan por el proxy del servicio (`@Lazy` a sí mismo): `hobbies` pasó de 3042 lecturas completas a 41 en la misma batería, las definiciones de widgets de 828 a 2 y la lista de tipos de 237 a 3.
+  - **Regla:** un método que busca en una lista en caché no la llama directamente, sino a través del proxy.
+- **Último inicio de sesión:** se apunta con una actualización directa (`UserRepository.recordLogin`), sin la versión de la fila. Dos inicios de sesión a la vez de la misma cuenta (la app y la web, dos pestañas) chocaban con `version-conflict`.
+- **Ficheros grandes partidos:**
+  - la búsqueda del mercado (`MarketSearch`) sale de `MarketplaceService`;
+  - la búsqueda de una comunidad (`CommunitySearch`) sale de `CommunityService`;
+  - `shop-more.ts` se divide en un fichero por pantalla (`shop-bits`, `shops-directory`, `shop-community`, `shop-events-admin`, `shop-stats`).
+  - Lo demás se queda junto: las vistas del mercado comparten filas y utilidades con todo el servicio.
+- **Tests:**
+  - **Backend:** unitarios de TOTP (vectores del RFC 6238), lector CSV, nombres de dispositivo y precio máximo.
+  - **Frontend:** de 7 a 14 ficheros de tests unitarios: interceptor, verificación en dos pasos, conversación, importación, alertas, seguridad, tabla del panel y contador de mensajes. Los dobles comunes (`FakeApi`, `commonProviders`) están en `src/testing/fakes.ts`, y los componentes se prueban sin plantilla (`overrideComponent`).
+- **Colección sin conexión:**
+  - el service worker guarda con estrategia *freshness* (red primero, copia si no hay red; 30 días, 300 respuestas) las respuestas de la cuenta y la colección: `/me`, `/me/items`, listas, hobbies, navegación y ficheros;
+  - sin conexión, la app arranca con esa copia y se ve la colección en solo lectura (con el aviso «Sin conexión» de siempre);
+  - al **cerrar sesión se borra la copia** (`clearOfflineCopy`).
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

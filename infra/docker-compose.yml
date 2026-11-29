@@ -5,6 +5,8 @@ name: hobbycenter
 services:
   postgres:
     image: postgres:16-alpine
+    # pg_stat_statements: tiempos por consulta para revisar el rendimiento en local
+    command: postgres -c shared_preload_libraries=pg_stat_statements -c pg_stat_statements.track=all
     environment:
       POSTGRES_DB: hobbycenter
       POSTGRES_USER: hobbycenter

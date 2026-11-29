@@ -39,7 +39,7 @@ class AccountEmailsTests {
 		assertThat(send(admin, "GET", "/api/v1/admin/account-emails", null)).bodyJson()
 			.extractingPath("$[*].code")
 			.asArray()
-			.containsExactly("PASSWORD_RESET", "VERIFY_EMAIL");
+			.containsExactly("NEW_SIGN_IN", "PASSWORD_RESET", "VERIFY_EMAIL");
 		assertThat(send(admin, "PUT", "/api/v1/admin/account-emails/VERIFY_EMAIL",
 				"{\"subject\":{\"en\":\"Only English\"},\"intro\":{\"es\":\"x\"},\"button\":{\"es\":\"x\"},\"outro\":{\"es\":\"x\"}}"))
 			.hasStatus(HttpStatus.BAD_REQUEST);

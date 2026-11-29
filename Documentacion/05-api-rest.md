@@ -477,6 +477,40 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | POST | `/admin/broadcasts/{id}/test` · `/schedule` `{scheduledAt?}` · `/cancel` | 🛡️ `notification.broadcast` | Prueba solo a quien la pide; programar (sin fecha: ahora); cancelar un envío programado |
 | GET | `/admin/overview/trends?days=` | 🛡️ `admin.access` | `{from, series: [{key, icon, permission, order, counts}]}`: un valor por día desde `from` (7-90 días, 60 por defecto), solo las series que permiten los permisos de quien mira |
 
+## Cuentas, mensajes y colecciones (Fase 24) <a id="fase-24"></a>
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| POST | `/auth/login` | 🔓 | Con la verificación en dos pasos activada responde 401 `mfa-step` con `mfaToken` en vez de abrir sesión ([ADR-093](08-registro-decisiones.md#adr-093)). Pone la cookie `hc_device` si no la había |
+| POST | `/auth/login/mfa` `{mfaToken, code}` | 🔓 | Segundo paso con un código de la app o de recuperación → como `/auth/login`. 422 `invalid-mfa-code`; 401 `mfa-challenge-expired` (5 min o 5 intentos) |
+| GET | `/me/security/mfa` | 🔒 | `{enabled, enabledAt, recoveryCodesLeft, required, sessionVerified}` |
+| POST | `/me/security/mfa/setup` | 🔒 | Empieza la activación → `{secret, otpauthUri}` (409 `mfa-already-enabled`) |
+| POST | `/me/security/mfa/confirm` `{code}` | 🔒 | La activa → `{codes}` (10 códigos de recuperación, solo esta vez); la sesión actual pasa a contar como verificada al renovar el token |
+| POST | `/me/security/mfa/disable` `{password?, code}` | 🔒 | La desactiva (401 `invalid-credentials`, 403 `mfa-required-for-role` si es obligatoria) |
+| POST | `/me/security/mfa/recovery-codes` `{code}` | 🔒 | Códigos nuevos (invalidan los anteriores) → `{codes}` |
+| GET · DELETE | `/me/sessions` · `/me/sessions/{id}` | 🔒 | Sesiones abiertas `[{id, startedAt, lastUsedAt, device, ip, verified, current}]`; cerrar una (422 `current-session` si es la actual) |
+| DELETE | `/me/sessions` | 🔒 | Cierra todas las demás → `{closed}` |
+| GET | `/me/security/events?page=&size=` | 🔒 | Historial `{id, type, ip, device, detail, createdAt}` (más reciente primero) |
+| GET | `/admin/users/{id}/security` | 🛡️ `admin.user.read` | `{mfaEnabled, mfaRequired, recent}` (10 últimas entradas del historial) |
+| DELETE | `/admin/users/{id}/mfa` | 🛡️ `admin.user.write` | Le quita la verificación en dos pasos (perdió el móvil y los códigos) |
+| * | `/admin/**` y gestión de tiendas | — | Sin el segundo paso en la sesión: 403 `mfa-required` con `enrolled` (si `hobbycenter.security.mfa-required`) |
+| GET | `/admin/users/{id}` | 🛡️ `admin.user.read` | Queda en el historial de seguridad de la persona («el equipo consultó tu cuenta», una vez por hora) |
+| GET | `/me/inbox?source=` | 🔒 | Bandeja única ([ADR-094](08-registro-decisiones.md#adr-094)): hasta 100 hilos `{source, id, title, other, lastBody, lastFromMe, lastAt, route, icon, unread}`; `source`: `DIRECT`, `MARKETPLACE` o `RESERVATION` |
+| GET | `/me/inbox/unread` | 🔒 | `{count}`: hilos con mensajes sin leer |
+| PUT | `/me/inbox/read` `{source, threadId}` | 🔒 | Marca leído un hilo del mercado o de una reserva |
+| GET | `/users/{username}/messaging` | 🔒 | `{allowed, reason, conversationId}`: si se le puede escribir (`user-blocked`, `messages-closed`, `messages-friends-only`, `messages-following-only`) y la conversación si ya existe |
+| POST | `/conversations` `{username, body}` | 🔒 | Escribe a una persona (abre la conversación o sigue la que había) → 201 `{conversationId}`. 403 con el motivo, 422 `cannot-target-self`, 429 `rate-limited` (20 conversaciones nuevas al día) o `new-account-limit`, 422 `content-blocked`/`too-many-links` |
+| GET | `/conversations/{id}?before=` | 🔒 | `{id, other, canReply, blockedReason, messages: [{id, mine, body, createdAt, deleted}], hasMore}` (50 por página, del más antiguo al más reciente); sin `before` la marca como leída. 404 si no es tuya |
+| POST | `/conversations/{id}/messages` `{body}` | 🔒 | Responde → 201 el mensaje (403 `user-blocked`) |
+| DELETE | `/direct-messages/{id}` | 🔒 | Borra un mensaje propio |
+| POST | `/reports` | 🔒 | `targetType: MESSAGE`: solo quien está en la conversación y no un mensaje propio |
+| PATCH | `/me/settings` | 🔒 | `privacy.messages`: quién puede escribirte (opcional; sin él, cualquiera) |
+| GET · PUT | `/me/items/{itemId}/wishlist-alert` `{enabled, maxPriceCents?, currency?}` | 🔒 | Alerta de la lista de deseos del item ([ADR-095](08-registro-decisiones.md#adr-095)); sin ajustes, `{enabled: true}` |
+| POST | `/me/items/import/preview` `{hobby, csv}` | 🔒 | Lee el CSV y empareja cada fila ([ADR-096](08-registro-decisiones.md#adr-096)) → `{total, matched, doubtful, notFound, invalid, rows: [{line, title, code, match, candidate: {itemId, title, contentType, coverUrl}, data, error}]}`; 400 `csv-empty`, `csv-columns`, `csv-too-long` |
+| POST | `/me/items/import` `{rows: [{itemId, data}]}` | 🔒 | Guarda las filas confirmadas (se mezclan con lo que hubiera) → `{saved, errors: [{index, itemId, error}]}` |
+| GET | `/me/items/export?hobby=` | 🔒 | El CSV lleva ahora `item_id` como primera columna (se puede volver a importar) |
+| GET | `/items?sort=rating` | 🔓 | En un hobby con las reseñas apagadas ordena por título y las tarjetas no llevan nota media ([ADR-092](08-registro-decisiones.md#adr-092)) |
+
 ## Fases posteriores (resumen; se detallan al iniciar cada fase)
 
 | Fase | Recursos |

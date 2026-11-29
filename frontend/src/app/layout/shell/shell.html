@@ -208,6 +208,21 @@
         @if (auth.me(); as me) {
           <a
             mat-icon-button
+            routerLink="/messages"
+            [matTooltip]="t('messages.title')"
+            [attr.aria-label]="t('messages.button', { count: messages.unread() })"
+          >
+            <mat-icon
+              [matBadge]="messages.unread() > 99 ? '99+' : messages.unread()"
+              [matBadgeHidden]="messages.unread() === 0"
+              matBadgeSize="small"
+              matBadgeColor="warn"
+              aria-hidden="true"
+              >chat_bubble_outline</mat-icon
+            >
+          </a>
+          <a
+            mat-icon-button
             routerLink="/notifications"
             [matTooltip]="t('notifications.title')"
             [attr.aria-label]="t('notifications.bell', { count: notifications.unread() })"

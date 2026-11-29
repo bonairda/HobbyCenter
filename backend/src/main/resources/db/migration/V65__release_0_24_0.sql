@@ -1,0 +1,11 @@
+-- Cierre de la Fase 24 · Cuentas, mensajes y colecciones: novedades de 0.24.0 (ADR-060)
+INSERT INTO releases (version, released_on, title_i18n, changes, published) VALUES
+('0.24.0', DATE '2026-11-30', '{"es": "Mensajes, alertas y tu cuenta más segura", "en": "Messages, alerts and a safer account"}', '[
+  {"type": "NEW", "text": {"es": "Mensajes directos: escribe a otra persona desde su perfil. Tus conversaciones, compras y reservas están juntas en Mensajes.", "en": "Direct messages: write to someone from their profile. Your conversations, purchases and reservations are together in Messages."}},
+  {"type": "NEW", "text": {"es": "Alertas de tu lista de deseos: te avisamos cuando algo que quieres aparece en el mercado o en una tienda, o cuando baja de precio. Puedes poner un precio máximo.", "en": "Wishlist alerts: we tell you when something you want shows up on the marketplace or in a shop, or drops in price. You can set a maximum price."}},
+  {"type": "NEW", "text": {"es": "Trae tu colección desde un CSV: la emparejamos con el catálogo y revisas cada fila antes de guardar.", "en": "Bring your collection from a CSV: we match it with the catalog and you review every row before saving."}},
+  {"type": "SECURITY", "text": {"es": "Verificación en dos pasos con una app de códigos, tus sesiones abiertas, tu actividad de seguridad y un aviso cuando alguien entra desde un dispositivo nuevo, en Ajustes → Seguridad.", "en": "Two-step verification with an authenticator app, your open sessions, your security activity and an alert when someone signs in from a new device, in Settings → Security."}},
+  {"type": "IMPROVED", "text": {"es": "Elige quién puede escribirte en Ajustes → Privacidad.", "en": "Choose who can message you in Settings → Privacy."}},
+  {"type": "IMPROVED", "text": {"es": "Tu colección se puede consultar sin conexión con lo último que cargaste.", "en": "You can browse your collection offline with what you last loaded."}},
+  {"type": "IMPROVED", "text": {"es": "Cuando un hobby no usa reseñas, colecciones o lista de deseos, desaparece todo lo suyo en ese hobby.", "en": "When a hobby doesn''t use reviews, collections or wishlists, everything about them disappears in that hobby."}}
+]'::jsonb, true);

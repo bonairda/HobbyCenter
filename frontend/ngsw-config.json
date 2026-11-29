@@ -21,9 +21,7 @@
       "installMode": "lazy",
       "updateMode": "prefetch",
       "resources": {
-        "files": [
-          "/**/*.(svg|cur|jpg|jpeg|png|apng|webp|avif|gif|otf|ttf|woff|woff2)"
-        ]
+        "files": ["/**/*.(svg|cur|jpg|jpeg|png|apng|webp|avif|gif|otf|ttf|woff|woff2)"]
       }
     },
     {
@@ -31,9 +29,31 @@
       "installMode": "lazy",
       "updateMode": "lazy",
       "resources": {
-        "files": [
-          "/ocr/**"
-        ]
+        "files": ["/ocr/**"]
+      }
+    }
+  ],
+  "dataGroups": [
+    {
+      "name": "my-collection",
+      "urls": [
+        "/api/v1/me",
+        "/api/v1/me/items",
+        "/api/v1/me/items/**",
+        "/api/v1/me/hobbies",
+        "/api/v1/me/lists",
+        "/api/v1/me/lists/**",
+        "/api/v1/navigation/**",
+        "/api/v1/hobbies",
+        "/api/v1/hobbies/**",
+        "/api/v1/system/settings",
+        "/api/v1/files/**"
+      ],
+      "cacheConfig": {
+        "strategy": "freshness",
+        "maxSize": 300,
+        "maxAge": "30d",
+        "timeout": "6s"
       }
     }
   ]

@@ -49,10 +49,17 @@ type Shelf = 'collection' | 'wishlist';
         <h1 class="page-title">
           {{ t('shelf.' + shelf() + '.title') }}{{ hobbyName() ? ' · ' + hobbyName() : '' }}
         </h1>
-        @if (shelf() === 'collection' && auth.hasFeature('collection.export_csv')) {
-          <button mat-stroked-button (click)="export()">
-            <mat-icon>download</mat-icon>{{ t('shelf.export') }}
-          </button>
+        @if (shelf() === 'collection') {
+          <span class="head-actions">
+            <a mat-stroked-button [routerLink]="['/h', hobby(), 'collection', 'import']">
+              <mat-icon>upload_file</mat-icon>{{ t('shelf.import') }}
+            </a>
+            @if (auth.hasFeature('collection.export_csv')) {
+              <button mat-stroked-button (click)="export()">
+                <mat-icon>download</mat-icon>{{ t('shelf.export') }}
+              </button>
+            }
+          </span>
         }
       </header>
 
@@ -165,6 +172,11 @@ type Shelf = 'collection' | 'wishlist';
     </ng-container>
   `,
   styles: `
+    .head-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
     .head {
       display: flex;
       justify-content: space-between;

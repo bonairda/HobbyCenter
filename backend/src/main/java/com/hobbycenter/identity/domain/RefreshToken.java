@@ -45,6 +45,11 @@ public class RefreshToken {
 
 	private Instant createdAt;
 
+	/** La sesión se abrió con el segundo paso (ADR-093); se hereda al rotar. */
+	private boolean mfa;
+
+	private UUID deviceId;
+
 	protected RefreshToken() {
 	}
 
@@ -57,6 +62,20 @@ public class RefreshToken {
 		this.userAgent = userAgent;
 		this.ip = ip;
 		this.createdAt = now;
+	}
+
+	public RefreshToken withSession(boolean mfa, UUID deviceId) {
+		this.mfa = mfa;
+		this.deviceId = deviceId;
+		return this;
+	}
+
+	public boolean isMfa() {
+		return mfa;
+	}
+
+	public UUID getDeviceId() {
+		return deviceId;
 	}
 
 	public boolean isActive(Instant now) {

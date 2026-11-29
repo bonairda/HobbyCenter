@@ -13,6 +13,64 @@ Plantilla:
 
 ---
 
+## Fase 24 · Cuentas, mensajes y colecciones — 2026-11-30
+
+Rama `fase-24-cuentas-y-mensajes`. Versión **0.24.0** (novedades en V65).
+
+**Hecho:**
+1. **Módulos por hobby coherentes** ([ADR-092](08-registro-decisiones.md#adr-092)):
+   - con las reseñas apagadas, no hay nota media en las tarjetas ni orden por valoración;
+   - con colección, lista de deseos o seguimiento apagados, su parte deja de verse y de contar.
+   - Los datos se conservan.
+2. **Seguridad de las cuentas** ([ADR-093](08-registro-decisiones.md#adr-093), V62):
+   - verificación en dos pasos (TOTP y 10 códigos de recuperación), también al entrar con Google;
+   - obligatoria para el panel y los equipos de tienda;
+   - Ajustes → Seguridad: sesiones y actividad;
+   - aviso por email de un dispositivo nuevo.
+   - En el panel: «Quitar la verificación» en la ficha de la persona y la cifra «Equipo sin verificación».
+3. **Mensajes directos y bandeja única** ([ADR-094](08-registro-decisiones.md#adr-094), V63):
+   - módulo nuevo `messaging`;
+   - privacidad «Quién puede escribirme»;
+   - bloqueos, antispam, reportes de mensajes;
+   - bandeja con los hilos del mercado y de las reservas e icono con contador.
+4. **Alertas de la lista de deseos** ([ADR-095](08-registro-decisiones.md#adr-095), V64): mercado, tiendas y bajadas de precio, con precio máximo y como mucho una al día por tipo.
+5. **Traer la colección desde un CSV** ([ADR-096](08-registro-decisiones.md#adr-096)): asistente con emparejado por id, código o título y revisión de las dudosas. La exportación lleva `item_id`.
+6. **Solidez** ([ADR-097](08-registro-decisiones.md#adr-097)):
+   - caché de configuración bien usada (`hobbies` de 3042 a 41 lecturas en la batería E2E);
+   - último inicio de sesión sin conflicto de versión;
+   - `MarketSearch`, `CommunitySearch` y `shop-more.ts` partido;
+   - tests unitarios (frontend de 7 a 14 ficheros; TOTP con vectores del RFC);
+   - colección sin conexión que se borra al cerrar sesión.
+
+**Cambios decididos durante la fase:**
+- La verificación en dos pasos se exige con un interruptor de configuración (`MFA_REQUIRED`) que solo se apaga en desarrollo, tests y E2E. Quién la necesita lo dice cada módulo con `MfaRequirement`.
+- **La bandeja única no unifica las tablas:** cada módulo sigue con sus mensajes y los ofrece con `InboxSource`; Messaging solo lleva lo leído.
+- **Alertas de la lista de deseos:** las piden Marketplace y Shops a Collection (API `WishlistAlerts`), porque ya dependían de Collection y escuchar sus eventos habría creado un ciclo.
+- **Los nombres de los DTO de la API deben ser únicos:** se renombraron los de mensajes (`ChatPersonView`, `DirectMessageView`…) porque chocaban con otros.
+
+**Desviaciones:**
+- No se partieron las vistas del mercado (comparten filas y utilidades con todo el servicio).
+- Las preferencias de notificación y los permisos (entitlements) se siguen consultando por petición: son consultas de microsegundos y no compensa cachearlas.
+
+**Deuda:** ninguna nueva.
+
+## Fase 24 · Cuentas, mensajes y colecciones — preparada (2026-11-29)
+
+Rama `fase-24-cuentas-y-mensajes`, creada desde `main` con la Fase 23 ya fusionada (PR #26).
+
+**Cambios decididos:**
+- Tras revisar toda la app, el propietario del producto aprueba una última gran actualización en seis partes (plan en [07](07-plan-por-fases.md)).
+- La release pública pasa a ser la Fase 25 y sigue aparcada.
+- A petición suya, se añade que cada módulo apagado en un hobby (p. ej. reseñas en cartas) desaparezca del todo en ese hobby.
+
+**Punto de partida (revisión):**
+- textos completos en los dos idiomas;
+- ningún TODO pendiente;
+- 54 clases de tests en el backend, pero solo 7 ficheros de tests unitarios en el frontend;
+- varios servicios de más de 1000 líneas;
+- ni etiquetas para buscadores ni sitemap (van en la release);
+- apagar un módulo ya lo quita de la ficha del item y la API lo rechaza, pero quedan restos (p. ej. la nota media en las tarjetas).
+
 ## Fase 23 · Administración — 2026-11-29
 
 Rama `fase-23-administracion`, creada sobre `fase-22-comunidad-segura` (el PR #25 se fusionó durante la fase); PR #26.

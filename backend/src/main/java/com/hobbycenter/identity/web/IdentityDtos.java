@@ -57,6 +57,9 @@ final class IdentityDtos {
 	record LoginRequest(@NotBlank String identifier, @NotBlank String password) {
 	}
 
+	record MfaLoginRequest(@NotBlank String mfaToken, @NotBlank String code) {
+	}
+
 	record TokenResponse(@Schema(requiredMode = REQUIRED) String accessToken,
 			@Schema(requiredMode = REQUIRED) String tokenType, @Schema(requiredMode = REQUIRED) long expiresIn) {
 	}
@@ -76,16 +79,18 @@ final class IdentityDtos {
 
 	}
 
+	/** @param messages quién puede escribirte: EVERYONE, FOLLOWING, FRIENDS o NOBODY (sin él, todos) */
 	record PrivacyView(@Schema(requiredMode = REQUIRED) boolean showCollection,
 			@Schema(requiredMode = REQUIRED) boolean showWishlist, @Schema(requiredMode = REQUIRED) boolean showLists,
-			@Schema(requiredMode = REQUIRED) boolean showActivity) {
+			@Schema(requiredMode = REQUIRED) boolean showActivity, String messages) {
 
 		static PrivacyView of(UserSettings.Privacy p) {
-			return new PrivacyView(p.showCollection(), p.showWishlist(), p.showLists(), p.showActivity());
+			return new PrivacyView(p.showCollection(), p.showWishlist(), p.showLists(), p.showActivity(),
+					p.messages());
 		}
 
 		UserSettings.Privacy toDomain() {
-			return new UserSettings.Privacy(showCollection, showWishlist, showLists, showActivity);
+			return new UserSettings.Privacy(showCollection, showWishlist, showLists, showActivity, messages);
 		}
 
 	}

@@ -186,7 +186,7 @@ class CollectionFlowTests {
 		// Export CSV
 		MvcTestResult csv = send(ana, "GET", "/api/v1/me/items/export?hobby=" + slug, null);
 		assertThat(csv).hasStatusOk();
-		assertThat(AuthTestSupport.contentOf(csv.getResponse())).contains("title,hobby,type").contains("Catan").contains("19.99");
+		assertThat(AuthTestSupport.contentOf(csv.getResponse())).contains("item_id,title,hobby,type").contains("Catan").contains("19.99");
 
 		// Quitar todo borra la relación
 		assertThat(send(ana, "PUT", "/api/v1/me/items/" + azul, "{}")).bodyJson()
@@ -215,6 +215,34 @@ class CollectionFlowTests {
 			.hasStatusOk();
 		assertThat(send(ana, "PUT", "/api/v1/me/items/" + catan, "{\"inCollection\":true,\"inWishlist\":true}"))
 			.hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+		// Lo que ya estaba en la wishlist deja de verse (y vuelve al encender el módulo)
+		assertThat(send(ana, "GET", "/api/v1/me/items?hobby=" + slug + "&inWishlist=true", null)).bodyJson()
+			.extractingPath("$.totalElements")
+			.isEqualTo(0);
+		assertThat(send(ana, "GET", "/api/v1/me/items/stats?hobby=" + slug, null)).bodyJson()
+			.extractingPath("$.wishlistCount")
+			.isEqualTo(0);
+		assertThat(send(admin, "PUT", "/api/v1/admin/hobbies/" + hobbyId + "/modules/WISHLIST", "{\"enabled\":true}"))
+			.hasStatusOk();
+		assertThat(send(ana, "GET", "/api/v1/me/items?hobby=" + slug + "&inWishlist=true", null)).bodyJson()
+			.extractingPath("$.totalElements")
+			.isEqualTo(1);
+	}
+
+	@Test
+	void ratingsOnlyShowWhereReviewsAreOn() {
+		jdbc.sql("UPDATE items SET rating_avg = 8.5, rating_count = 2 WHERE id = :id::uuid").param("id", catan).update();
+		// El hobby no tiene el módulo de reseñas: ni nota media en las tarjetas ni orden por valoración
+		assertThat(mvc.get().uri("/api/v1/items?hobby={s}&sort=rating,desc", slug)).hasStatusOk().bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.content[0].title").isEqualTo("Azul");
+			assertThat(json).extractingPath("$.content[?(@.title == 'Catan')].ratingCount").asArray().containsExactly(0);
+		});
+		assertThat(send(admin, "PUT", "/api/v1/admin/hobbies/" + hobbyId + "/modules/REVIEWS", "{\"enabled\":true}"))
+			.hasStatusOk();
+		assertThat(mvc.get().uri("/api/v1/items?hobby={s}&sort=rating,desc", slug)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.content[0].title").isEqualTo("Catan");
+			assertThat(json).extractingPath("$.content[0].ratingCount").isEqualTo(2);
+		});
 	}
 
 	@Test

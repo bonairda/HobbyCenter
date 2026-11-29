@@ -12,6 +12,14 @@ import org.springframework.data.repository.query.Param;
 
 public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificationExecutor<User> {
 
+	/**
+	 * Apunta el último inicio de sesión sin pasar por la versión de la fila: dos inicios de sesión a
+	 * la vez de la misma cuenta (dos pestañas, la app y la web) no deben chocar.
+	 */
+	@org.springframework.data.jpa.repository.Modifying(flushAutomatically = true)
+	@Query("update User u set u.lastLoginAt = :now where u.id = :id")
+	int recordLogin(@Param("id") UUID id, @Param("now") Instant now);
+
 	@Query("select u from User u where u.email = :email and u.deletedAt is null")
 	Optional<User> findActiveByEmail(@Param("email") String email);
 

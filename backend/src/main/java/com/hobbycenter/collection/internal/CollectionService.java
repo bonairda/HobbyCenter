@@ -187,11 +187,12 @@ class CollectionService {
 	@Transactional(readOnly = true)
 	PageResponse<UserItemView> myItems(UUID userId, MyItemsQuery query) {
 		List<UserItem> rows = rowsFor(userId, query.hobby());
-		Predicate<UserItem> filter = u -> (query.inCollection() == null || u.isInCollection() == query.inCollection())
-				&& (query.inWishlist() == null || u.isInWishlist() == query.inWishlist())
+		HobbyRules.Visibility vis = rules.visibility();
+		Predicate<UserItem> filter = u -> (query.inCollection() == null || vis.inCollection(u) == query.inCollection())
+				&& (query.inWishlist() == null || vis.inWishlist(u) == query.inWishlist())
 				&& (query.status() == null || query.status().isBlank()
-						|| (query.status().equals("ANY") ? u.getTrackingStatus() != null
-								: query.status().equals(u.getTrackingStatus())));
+						|| (query.status().equals("ANY") ? vis.trackingStatus(u) != null
+								: query.status().equals(vis.trackingStatus(u))));
 		rows = rows.stream().filter(filter).toList();
 		Map<UUID, ItemSummary> items = refs.summaries(rows.stream().map(UserItem::getItemId).toList());
 		Set<UUID> matching = itemCatalog.matchingTitle(items.keySet(), query.q());
@@ -225,8 +226,9 @@ class CollectionService {
 		long tracked = 0;
 		Map<String, Long> values = new TreeMap<>();
 		Map<String, Long> byStatus = new TreeMap<>();
+		HobbyRules.Visibility vis = rules.visibility();
 		for (UserItem u : rows) {
-			if (u.isInCollection()) {
+			if (vis.inCollection(u)) {
 				collection++;
 				quantity += u.getQuantity();
 				if (u.getPurchasePriceCents() != null) {
@@ -234,12 +236,12 @@ class CollectionService {
 							u.getPurchasePriceCents() * u.getQuantity(), Long::sum);
 				}
 			}
-			if (u.isInWishlist()) {
+			if (vis.inWishlist(u)) {
 				wishlist++;
 			}
-			if (u.getTrackingStatus() != null) {
+			if (vis.trackingStatus(u) != null) {
 				tracked++;
-				byStatus.merge(u.getTrackingStatus(), 1L, Long::sum);
+				byStatus.merge(vis.trackingStatus(u), 1L, Long::sum);
 			}
 		}
 		List<MoneyTotal> totals = values.entrySet().stream().map(e -> new MoneyTotal(e.getKey(), e.getValue())).toList();
@@ -263,8 +265,9 @@ class CollectionService {
 			throw ApiException.forbidden("private-content", "This section is private");
 		}
 		boolean own = viewer.map(user.id()::equals).orElse(false);
+		HobbyRules.Visibility vis = rules.visibility();
 		List<UserItem> rows = rowsFor(user.id(), hobby).stream()
-			.filter(u -> shelf == Shelf.COLLECTION ? u.isInCollection() : u.isInWishlist())
+			.filter(u -> shelf == Shelf.COLLECTION ? vis.inCollection(u) : vis.inWishlist(u))
 			.filter(u -> own || u.getVisibility() != UserItem.Visibility.PRIVATE)
 			.toList();
 		Map<UUID, ItemSummary> items = refs.summaries(rows.stream().map(UserItem::getItemId).toList());
@@ -275,7 +278,7 @@ class CollectionService {
 		return page(visible, page, size,
 				u -> new PublicUserItemView(refs.ref(items.get(u.getItemId())), u.getQuantity(),
 						u.getCondition() == null ? null : u.getCondition().name(), toInt(u.getPersonalRating()),
-						toInt(u.getWishlistPriority()), u.getTrackingStatus()));
+						toInt(u.getWishlistPriority()), vis.trackingStatus(u)));
 	}
 
 	// --- Export CSV -----------------------------------------------------------------
@@ -285,7 +288,8 @@ class CollectionService {
 		List<UserItem> rows = rowsFor(userId, hobby);
 		Map<UUID, ItemSummary> items = refs.summaries(rows.stream().map(UserItem::getItemId).toList());
 		StringBuilder csv = new StringBuilder("﻿");
-		csv.append(String.join(",", "title", "hobby", "type", "in_collection", "in_wishlist", "wishlist_priority",
+		// item_id primero: el mismo fichero se puede volver a importar (ADR-096)
+		csv.append(String.join(",", "item_id", "title", "hobby", "type", "in_collection", "in_wishlist", "wishlist_priority",
 				"tracking_status", "quantity", "condition", "acquired_at", "purchase_price", "currency",
 				"personal_rating", "started_at", "finished_at", "notes"))
 			.append("\r\n");
@@ -295,7 +299,7 @@ class CollectionService {
 				continue;
 			}
 			var ref = refs.ref(item);
-			List<Object> cells = new ArrayList<>(List.of(ItemRefs.title(item), ref.hobby(), ref.contentType(),
+			List<Object> cells = new ArrayList<>(List.of(item.id(), ItemRefs.title(item), ref.hobby(), ref.contentType(),
 					u.isInCollection(), u.isInWishlist()));
 			cells.add(u.getWishlistPriority());
 			cells.add(u.getTrackingStatus());

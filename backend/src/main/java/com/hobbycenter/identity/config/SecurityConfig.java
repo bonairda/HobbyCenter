@@ -50,7 +50,8 @@ public class SecurityConfig {
 	}
 
 	@Bean
-	SecurityFilterChain securityFilterChain(HttpSecurity http, AuthRateLimitFilter rateLimitFilter) throws Exception {
+	SecurityFilterChain securityFilterChain(HttpSecurity http, AuthRateLimitFilter rateLimitFilter,
+			com.hobbycenter.shared.security.MfaGuard mfaGuard) throws Exception {
 		http.csrf(csrf -> csrf.disable()) // API stateless con Bearer; la cookie de refresh es SameSite=Strict
 			.cors(Customizer.withDefaults())
 			.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -64,6 +65,8 @@ public class SecurityConfig {
 			// «Ver como esta persona»: solo lectura (ADR-089)
 			.addFilterAfter(new ImpersonationReadOnlyFilter(),
 					org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter.class)
+			// El panel exige la verificación en dos pasos (ADR-093)
+			.addFilterAfter(new AdminMfaFilter(mfaGuard), ImpersonationReadOnlyFilter.class)
 			.authorizeHttpRequests(auth -> auth
 				// Despachos internos de respuestas asíncronas (SSE) y de errores: la petición original ya se autorizó
 				.dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR)

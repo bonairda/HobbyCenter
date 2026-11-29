@@ -12,6 +12,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
+import { WishlistAlert } from './wishlist-alert';
 import { addListItem } from '../../api/fn/lists-controller/add-list-item';
 import { createList } from '../../api/fn/lists-controller/create-list';
 import { getMyItem } from '../../api/fn/collection-controller/get-my-item';
@@ -38,6 +39,7 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
 @Component({
   selector: 'hc-item-actions',
   imports: [
+    WishlistAlert,
     RouterLink,
     MatButtonModule,
     MatCardModule,
@@ -162,6 +164,7 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
                 </mat-select>
               </mat-form-field>
             </div>
+            <hc-wishlist-alert [itemId]="itemId()" />
           }
 
           @if (s.inCollection) {

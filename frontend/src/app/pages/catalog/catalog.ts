@@ -271,7 +271,9 @@ const PAGE_SIZE = 24;
                   <mat-option value="title">{{ t('catalog.sortTitle') }}</mat-option>
                   <mat-option value="releaseDate,desc">{{ t('catalog.sortNewest') }}</mat-option>
                   <mat-option value="createdAt,desc">{{ t('catalog.sortAdded') }}</mat-option>
-                  <mat-option value="rating,desc">{{ t('catalog.sortRating') }}</mat-option>
+                  @if (d.hobby.modules.includes('REVIEWS')) {
+                    <mat-option value="rating,desc">{{ t('catalog.sortRating') }}</mat-option>
+                  }
                 </mat-select>
               </mat-form-field>
             </div>

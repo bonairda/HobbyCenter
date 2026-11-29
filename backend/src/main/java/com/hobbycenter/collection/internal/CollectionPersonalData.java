@@ -73,6 +73,10 @@ class CollectionPersonalData implements PersonalDataContributor {
 			.listOfRows());
 		data.put("items", items);
 		data.put("lists", lists);
+		data.put("wishlistAlerts", jdbc.sql("SELECT item_id, enabled, max_price_cents, currency FROM wishlist_alert_settings WHERE user_id = :u")
+			.param("u", userId)
+			.query()
+			.listOfRows());
 		return data;
 	}
 
