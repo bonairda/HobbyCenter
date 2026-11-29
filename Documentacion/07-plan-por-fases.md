@@ -34,7 +34,7 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 | 22 | Comunidad segura | ✅ | rama `fase-22-comunidad-segura`, ADR-084 y ADR-085 |
 | 23 | Administración | ✅ | rama `fase-23-administracion`, ADR-086 a ADR-091 |
 | 24 | Cuentas, mensajes y colecciones | ✅ terminada (0.24.0) | verificación en dos pasos, seguridad de la cuenta, mensajes directos, alertas de la lista de deseos, importar colección, módulos por hobby coherentes, solidez técnica |
-| 25 | Visibilidad y personalización | 📝 apuntada | más color en la app y más control de cada persona sobre cómo la ve: botones solo con icono, temas y paletas, colores por hobby, tamaño de letra, accesibilidad visual |
+| 25 | Visibilidad y personalización | 🔄 alcance acordado | más color por defecto y temas, color por hobby, botones a elegir, letra y fondo, listas y tarjetas, accesibilidad visual, foro en cascada, Apariencia con vista previa |
 | 26 | Release pública | ⏸️ aparcada | **v1.0**, solo cuando lo decida el propietario del producto |
 
 ---
@@ -288,28 +288,35 @@ La última gran actualización antes de la release. En seis partes, cada una con
 
 **Fuera de esta fase (van en la release):** etiquetas para buscadores y redes sociales, sitemap, pruebas de carga y monitorización.
 
-## Fase 25 · Visibilidad y personalización (apuntada)
-Pedida por el propietario del producto tras la Fase 24: una app con **más color** y en la que **cada persona decide cómo la ve**. Hoy, Ajustes → Apariencia ya permite elegir el tema (claro, oscuro o el del sistema), el color principal, las esquinas y la densidad. Se detalla al empezarla; ideas de partida:
+## Fase 25 · Visibilidad y personalización
+Pedida por el propietario del producto tras la Fase 24: una app con **más color** y en la que **cada persona decide cómo la ve**. Alcance acordado el 2026-11-30.
 
-1. **Botones a su gusto.**
-   - Opción «Botones solo con icono»: sin texto, más compactos y vistosos, con el texto en una etiqueta flotante y para lectores de pantalla (la accesibilidad no se pierde).
-   - Botones con icono y texto, como ahora, o solo texto.
-   - Estilo de los iconos: relleno o contorno.
-2. **Más color.**
-   - Una paleta más viva por defecto, con más contraste y degradados suaves en cabeceras y tarjetas.
-   - **Color por hobby**: cada hobby tiene ya su color; usarlo en su menú, sus cabeceras y sus tarjetas, y que cada persona pueda cambiarlo.
-   - Temas completos para elegir (por ejemplo, vivo, pastel, retro u oscuro intenso), más el color principal libre.
-3. **Personalización única por persona.**
-   - Tamaño de letra y tipografía (normal o más legible).
-   - Fondo: liso, degradado o con un patrón suave.
-   - Animaciones: normales o reducidas.
-   - Vista por defecto de las listas (cuadrícula, lista o compacta) y qué se ve en las tarjetas (nota, precio, estado).
-   - Todo se guarda en la cuenta, así que se ve igual en el móvil y en la web, y se puede volver a «Lo de siempre» con un botón.
-4. **Accesibilidad visual.**
-   - Modo de alto contraste.
-   - Paletas pensadas para el daltonismo.
-   - Comprobación automática de contraste (axe) de cada tema.
-5. **Vista previa en vivo** en Ajustes → Apariencia: se ve el cambio al momento antes de guardarlo.
+1. **Más color por defecto.**
+   - Nueva paleta por defecto más viva: degradados suaves en cabeceras y tarjetas, y el **color de cada hobby** en su menú, sus cabeceras y sus tarjetas.
+   - **Temas completos** para elegir en Ajustes → Apariencia (vivo —el nuevo por defecto—, pastel, retro, oscuro intenso y **«Sobrio»**, parecido al aspecto actual).
+   - Cada persona puede **cambiar el color de cada hobby** para ella.
+2. **Botones a elegir:** «Icono y texto» (por defecto, como ahora), «Solo icono» o «Solo texto».
+   - Con «Solo icono», el texto sale en una etiqueta flotante y lo siguen leyendo los lectores de pantalla.
+   - Se aplica a los botones de acción de toda la app con un único componente o directiva, no pantalla a pantalla.
+3. **Letra y fondo:**
+   - tamaño de letra (pequeña, normal, grande, muy grande) y tipo (normal o más legible);
+   - fondo liso, degradado o con un patrón suave.
+4. **Listas y tarjetas:**
+   - vista por defecto de las listas (cuadrícula, lista o compacta);
+   - qué datos salen en las tarjetas de items (nota, precio, estado en mi colección, tipo y fecha).
+5. **Accesibilidad visual:**
+   - modo de alto contraste;
+   - paletas pensadas para el daltonismo;
+   - animaciones normales o reducidas (y respetar la preferencia del sistema);
+   - la prueba de accesibilidad (axe) se pasa con cada tema.
+6. **Foro más claro.**
+   - Las respuestas caen **en cascada**: la respuesta a un mensaje va debajo de él, sangrada y unida por una línea, hasta unos pocos niveles; más allá se muestra «en respuesta a @persona».
+   - Mejor aspecto general de los temas: cabecera de cada mensaje, autor y fecha, votos y «solución» más visibles.
+7. **Ajustes → Apariencia renovado.**
+   - Vista previa en vivo: cada cambio se ve al momento y **se guarda solo** en la cuenta, así que el móvil y la web se ven igual.
+   - Un botón **«Lo de siempre»** lo deja todo como venía.
+
+**Fuera de esta fase:** temas creados por la persona con colores libres en todos los elementos, y personalizar la página de inicio (los paneles ya se pueden personalizar).
 
 ## Fase 26 · Release pública v1.0 (aparcada)
 **No se empieza hasta que lo decida el propietario del producto.** Contenido:

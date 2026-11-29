@@ -17,6 +17,12 @@ Plantilla:
 
 - El propietario del producto pide, como siguiente mejora, más control de cada persona sobre cómo ve la app (empezando por botones sin texto, más bonitos) y más color en general.
 - Se apunta como Fase 25, con las ideas en [07](07-plan-por-fases.md). La release pública pasa a ser la Fase 26 y sigue aparcada.
+- **Alcance acordado (2026-11-30):**
+  - botones elegibles, por defecto como ahora;
+  - app más viva por defecto, con temas (uno «Sobrio» como el actual);
+  - temas y color por hobby, letra y fondo, listas y tarjetas, accesibilidad visual;
+  - foro con respuestas en cascada (añadido por el propietario del producto);
+  - vista previa en vivo con guardado automático.
 
 ## Fase 24 · Cuentas, mensajes y colecciones — 2026-11-30
 
