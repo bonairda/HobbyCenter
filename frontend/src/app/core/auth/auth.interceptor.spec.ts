@@ -17,6 +17,10 @@ class FakeAuth {
   sessionExpired = async () => {
     this.expired = true;
   };
+  mfa: boolean[] = [];
+  mfaRequired = async (enrolled: boolean) => {
+    this.mfa.push(enrolled);
+  };
 }
 
 describe('authInterceptor', () => {
@@ -64,5 +68,29 @@ describe('authInterceptor', () => {
     const error = await result;
     expect(error.status).toBe(401);
     expect(auth.expired).toBe(true);
+  });
+
+  it('sends people to set up or re-enter two-step verification on 403 mfa-required', async () => {
+    const result = firstValueFrom(http.get('/api/v1/admin/users')).catch((e) => e);
+    backend
+      .expectOne('/api/v1/admin/users')
+      .flush(
+        { type: 'https://hobbycenter.app/problems/mfa-required', enrolled: false },
+        { status: 403, statusText: 'Forbidden' },
+      );
+    expect((await result).status).toBe(403);
+    expect(auth.mfa).toEqual([false]);
+  });
+
+  it('leaves other 403 errors alone', async () => {
+    const result = firstValueFrom(http.get('/api/v1/admin/users')).catch((e) => e);
+    backend
+      .expectOne('/api/v1/admin/users')
+      .flush(
+        { type: 'https://hobbycenter.app/problems/forbidden' },
+        { status: 403, statusText: 'Forbidden' },
+      );
+    await result;
+    expect(auth.mfa).toEqual([]);
   });
 });
