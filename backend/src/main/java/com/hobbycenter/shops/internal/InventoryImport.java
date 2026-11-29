@@ -43,7 +43,11 @@ class InventoryImport {
 
 	private final HobbyCatalog hobbies;
 
-	InventoryImport(JdbcClient jdbc, ShopService shops, ItemCatalog items, HobbyCatalog hobbies) {
+	private final ProductService products;
+
+	InventoryImport(JdbcClient jdbc, ShopService shops, ItemCatalog items, HobbyCatalog hobbies,
+			ProductService products) {
+		this.products = products;
 		this.jdbc = jdbc;
 		this.shops = shops;
 		this.items = items;
@@ -137,11 +141,15 @@ class InventoryImport {
 			}
 			UUID productId = existing.get(item.id());
 			if (productId != null) {
+				ProductService.Product before = products.product(productId).orElse(null);
 				jdbc.sql("""
 						UPDATE shop_products SET price_cents = :p, stock = :s, condition = coalesce(:c, condition), updated_at = now()
 						WHERE id = :id
 						""").param("p", r.priceCents()).param("s", r.stock()).param("c", r.condition()).param("id", productId)
 					.update();
+				if (before != null) {
+					products.product(productId).ifPresent(after -> products.announce(before, after));
+				}
 				updated++;
 			}
 			else {
@@ -153,6 +161,7 @@ class InventoryImport {
 					.param("title", item.title()).param("p", r.priceCents()).param("c", r.condition()).param("s", r.stock())
 					.param("user", userId).update();
 				existing.put(item.id(), id);
+				products.product(id).ifPresent(after -> products.announce(null, after));
 				created++;
 			}
 		}

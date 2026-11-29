@@ -416,6 +416,8 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 | `dm_messages` | `conversation_id`, `author_id`, `body` (≤ 2000), `created_at`, `deleted_at` (borrado por su autor o por moderación) |
 | `inbox_reads` | Hasta dónde ha leído cada persona cada hilo de su bandeja: `user_id`, `source` (`DIRECT`, `MARKETPLACE`, `RESERVATION`), `thread_id`, `read_at` |
 
+**Alertas de la lista de deseos (V64, Collection, [ADR-095](08-registro-decisiones.md#adr-095)):** `wishlist_alert_settings` (`user_id`, `item_id`, `enabled`, `max_price_cents`, `currency`) y `wishlist_alerts_sent` (`user_id`, `item_id`, `kind`, `sent_at`: una al día por tipo); plantilla de aviso `WISHLIST_AVAILABLE`.
+
 `reports.target_type` admite `MESSAGE`; plantilla de aviso `DIRECT_MESSAGE`; entrada de menú «Mensajes» (`/messages`). La privacidad (`user_settings.privacy`) añade `messages` (`EVERYONE`, `FOLLOWING`, `FRIENDS`, `NOBODY`).
 
 ## Resumen de cambios frente a la lista de v3

@@ -384,3 +384,5 @@ export type { WidgetOptionView } from './models/widget-option-view';
 export type { WidgetPlacement } from './models/widget-placement';
 export type { WidgetPreviewRequest } from './models/widget-preview-request';
 export type { WidgetRequest } from './models/widget-request';
+export type { WishlistAlertRequest } from './models/wishlist-alert-request';
+export type { WishlistAlertView } from './models/wishlist-alert-view';

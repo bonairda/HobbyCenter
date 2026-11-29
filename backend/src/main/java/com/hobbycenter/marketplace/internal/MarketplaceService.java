@@ -113,9 +113,13 @@ class MarketplaceService {
 
 	private final com.hobbycenter.shared.safety.ContentGuard guard;
 
+	private final com.hobbycenter.collection.WishlistAlerts wishlistAlerts;
+
 	MarketplaceService(JdbcClient jdbc, JsonMapper json, ItemCatalog items, HobbyCatalog hobbies,
 			CollectionInsights collection, CollectionTransfers transfers, EntitlementService entitlements,
-			FileCatalog files, UserDirectory users, SocialGraph graph, ApplicationEventPublisher events, Clock clock, com.hobbycenter.shared.safety.ContentGuard guard) {
+			FileCatalog files, UserDirectory users, SocialGraph graph, ApplicationEventPublisher events, Clock clock, com.hobbycenter.shared.safety.ContentGuard guard,
+			com.hobbycenter.collection.WishlistAlerts wishlistAlerts) {
+		this.wishlistAlerts = wishlistAlerts;
 		this.guard = guard;
 		this.transfers = transfers;
 		this.jdbc = jdbc;
@@ -496,6 +500,9 @@ class MarketplaceService {
 		if (v.description() != null && !v.description().isBlank()) {
 			guard.published(sellerId, com.hobbycenter.shared.safety.ContentGuard.Kind.LISTING, id, v.description());
 		}
+		// Quien lo tiene en su lista de deseos se entera (ADR-095)
+		wishlistAlerts.itemAvailable(item.id(), com.hobbycenter.collection.WishlistAlerts.Kind.MARKETPLACE_LISTING,
+				v.price(), v.currency(), null, "/marketplace/" + id, sellerId);
 		return get(id, sellerId);
 	}
 

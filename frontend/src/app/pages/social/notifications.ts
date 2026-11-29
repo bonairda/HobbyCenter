@@ -47,6 +47,7 @@ const ICONS: Record<string, string> = {
   SHOP_RESERVATION: 'shopping_bag',
   SHOP_MESSAGE: 'chat',
   DIRECT_MESSAGE: 'chat_bubble',
+  WISHLIST_AVAILABLE: 'sell',
   SHOP_EVENT_CANCELLED: 'event_busy',
 };
 
@@ -260,6 +261,19 @@ export class Notifications implements OnInit {
         : '',
       reaction: reaction?.emoji ?? '',
       reason: n.payload['reason'] ?? '—',
+      // Alertas de la lista de deseos: dónde y a qué precio (ADR-095)
+      wish:
+        n.type === 'WISHLIST_AVAILABLE'
+          ? this.i18n.translate('notifications.wishlist.' + n.payload['kind'], {
+              where: n.payload['where'] ?? '',
+              price: n.payload['price']
+                ? new Intl.NumberFormat(this.language.current(), {
+                    style: 'currency',
+                    currency: String(n.payload['currency'] ?? 'EUR'),
+                  }).format(Number(n.payload['price']))
+                : '',
+            })
+          : '',
     };
   }
 
@@ -315,6 +329,8 @@ export class Notifications implements OnInit {
         return ['/shops'];
       case 'DIRECT_MESSAGE':
         return ['/messages', p['conversationId']];
+      case 'WISHLIST_AVAILABLE':
+        return [String(p['route'] ?? '/notifications')];
       case 'SHOP_RESERVATION':
       case 'SHOP_MESSAGE':
         return ['/reservations', p['reservationId']];

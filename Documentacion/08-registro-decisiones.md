@@ -997,6 +997,24 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
   - La descarga incluye los mensajes que escribió la persona.
   - Al anonimizar la cuenta, sus mensajes quedan como eliminados.
 
+### ADR-095 · Alertas de la lista de deseos <a id="adr-095"></a>
+**Contexto:** Fase 24. La lista de deseos solo era una lista: nadie se enteraba si lo que buscaba aparecía en el mercado o en una tienda.
+
+**Decisión:**
+- **API pública `collection.WishlistAlerts.itemAvailable(itemId, kind, price, currency, where, route, exclude)`.** La llaman los módulos que ponen algo a la venta (ya dependían de Collection, así no hay ciclos):
+  - **Marketplace**, al publicar un anuncio (`MARKETPLACE_LISTING`);
+  - **Shops**, cuando un producto pasa a estar disponible (`SHOP_PRODUCT`: visible y con existencias, al crearlo, editarlo o importar el inventario);
+  - **Shops**, cuando un producto disponible baja de precio (`SHOP_PRICE_DROP`). Solo en tiendas activas.
+- **Collection decide a quién avisar:**
+  - a quien lo tiene en su lista de deseos con las alertas activadas y el módulo de lista de deseos encendido en el hobby;
+  - nunca a quien lo vende;
+  - si puso un **precio máximo**, solo si hay precio, en la misma moneda y sin pasarlo (un intercambio sin precio solo avisa a quien no puso máximo);
+  - como mucho **una vez al día por persona, item y tipo** (`wishlist_alerts_sent`).
+  - Publica `CollectionEvents.WishlistItemAvailable` y Notification crea el aviso `WISHLIST_AVAILABLE` (bandeja, push y email por defecto: lo pidió la persona y está limitado). El aviso dice dónde y a qué precio y enlaza al anuncio o a la tienda.
+- **Ajustes por item** (`wishlist_alert_settings`; sin fila, avisa siempre):
+  - en la ficha del item, con el item en la lista de deseos: «Avisarme cuando esté a la venta» y «Precio máximo» (`GET/PUT /me/items/{itemId}/wishlist-alert`).
+  - Entran en la descarga de datos.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

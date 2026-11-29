@@ -450,7 +450,8 @@
         "SHOP_MESSAGE": "Reservation messages",
         "SHOP_EVENT_CANCELLED": "Cancelled shop events",
         "ANNOUNCEMENT": "HobbyCenter news and announcements",
-        "DIRECT_MESSAGE": "Direct messages"
+        "DIRECT_MESSAGE": "Direct messages",
+        "WISHLIST_AVAILABLE": "Something on my wishlist goes on sale"
       },
       "tableCaption": "Alerts by type and channel",
       "channel": {
@@ -2090,7 +2091,13 @@
       "SHOP_EVENT_CANCELLED": "{{shop}} cancelled “{{title}}”",
       "ACCOUNT_VIEWED_BY_SUPPORT": "The HobbyCenter team viewed your account to help you: {{reason}}",
       "ANNOUNCEMENT": "{{title}}: {{body}}",
-      "DIRECT_MESSAGE": "{{actor}} sent you a message"
+      "DIRECT_MESSAGE": "{{actor}} sent you a message",
+      "WISHLIST_AVAILABLE": "“{{title}}”, from your wishlist, {{wish}}"
+    },
+    "wishlist": {
+      "MARKETPLACE_LISTING": "is on the marketplace {{price}}",
+      "SHOP_PRODUCT": "is at {{where}} for {{price}}",
+      "SHOP_PRICE_DROP": "dropped to {{price}} at {{where}}"
     }
   },
   "unsubscribe": {
@@ -2899,5 +2906,10 @@
       "messages-friends-only": "Only accepts messages from friends",
       "messages-following-only": "Only accepts messages from people they follow"
     }
+  },
+  "wishlistAlert": {
+    "notify": "Tell me when it's for sale",
+    "maxPrice": "Maximum price",
+    "maxHint": "Empty: tell me at any price"
   }
 }

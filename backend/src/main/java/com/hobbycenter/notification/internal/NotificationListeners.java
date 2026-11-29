@@ -227,6 +227,21 @@ class NotificationListeners {
 	}
 
 	@ApplicationModuleListener
+	void on(com.hobbycenter.collection.CollectionEvents.WishlistItemAvailable e) {
+		Map<String, Object> payload = new java.util.HashMap<>();
+		payload.put("title", e.title());
+		payload.put("itemId", e.itemId().toString());
+		payload.put("kind", e.kind());
+		payload.put("route", e.route());
+		payload.put("where", e.where() == null ? "" : e.where());
+		if (e.priceCents() != null) {
+			payload.put("price", java.math.BigDecimal.valueOf(e.priceCents(), 2).toPlainString());
+			payload.put("currency", e.currency());
+		}
+		notify(e.userId(), NotificationType.WISHLIST_AVAILABLE, null, payload);
+	}
+
+	@ApplicationModuleListener
 	void on(com.hobbycenter.messaging.MessagingEvents.DirectMessageSent e) {
 		notify(e.recipientId(), NotificationType.DIRECT_MESSAGE, e.actorId(),
 				Map.of("conversationId", e.conversationId().toString()));

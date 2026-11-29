@@ -27,4 +27,15 @@ public final class CollectionEvents {
 	public record ListCreated(UUID userId, UUID listId, String name, boolean publicList) {
 	}
 
+	/**
+	 * Algo de la lista de deseos de {@code userId} está disponible (ADR-095): en el mercado, en una
+	 * tienda o más barato en una tienda.
+	 * @param kind MARKETPLACE_LISTING, SHOP_PRODUCT o SHOP_PRICE_DROP
+	 * @param where quién lo ofrece (la tienda), si aplica
+	 * @param priceCents precio, si lo hay (un intercambio no tiene)
+	 */
+	public record WishlistItemAvailable(UUID userId, UUID itemId, String kind, String title, Long priceCents,
+			String currency, String where, String route) {
+	}
+
 }

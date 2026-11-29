@@ -33,7 +33,9 @@ enum NotificationType {
 	// Fase 19 · Tiendas: reservas (piden respuesta) y sus mensajes
 	SHOP_RESERVATION(true, true), SHOP_MESSAGE(false, true), SHOP_EVENT_CANCELLED(true, true),
 	// Fase 24 · Mensajes directos (un aviso por tanda de mensajes sin leer)
-	DIRECT_MESSAGE(false, true);
+	DIRECT_MESSAGE(false, true),
+	// Fase 24 · Alertas de la lista de deseos (como mucho una al día por item y tipo)
+	WISHLIST_AVAILABLE(true, true);
 
 	final boolean emailDefault;
 

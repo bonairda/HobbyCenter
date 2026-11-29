@@ -217,6 +217,10 @@ export type { RemoveMyItem$Params as RemoveMyItem$Params } from './fn/collection
 export { removeMyItem as removeMyItem } from './fn/collection-controller/remove-my-item';
 export type { PatchMyItem$Params as PatchMyItem$Params } from './fn/collection-controller/patch-my-item';
 export { patchMyItem as patchMyItem } from './fn/collection-controller/patch-my-item';
+export type { GetMyWishlistAlert$Params as GetMyWishlistAlert$Params } from './fn/collection-controller/get-my-wishlist-alert';
+export { getMyWishlistAlert as getMyWishlistAlert } from './fn/collection-controller/get-my-wishlist-alert';
+export type { SaveMyWishlistAlert$Params as SaveMyWishlistAlert$Params } from './fn/collection-controller/save-my-wishlist-alert';
+export { saveMyWishlistAlert as saveMyWishlistAlert } from './fn/collection-controller/save-my-wishlist-alert';
 export type { FollowHobby$Params as FollowHobby$Params } from './fn/collection-controller/follow-hobby';
 export { followHobby as followHobby } from './fn/collection-controller/follow-hobby';
 export type { UnfollowHobby$Params as UnfollowHobby$Params } from './fn/collection-controller/unfollow-hobby';

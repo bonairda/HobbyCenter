@@ -45,7 +45,10 @@ class CollectionController {
 
 	private final RecommendationService recommendations;
 
-	CollectionController(CollectionService service, RecommendationService recommendations) {
+	private final WishlistAlertService alerts;
+
+	CollectionController(CollectionService service, RecommendationService recommendations, WishlistAlertService alerts) {
+		this.alerts = alerts;
 		this.service = service;
 		this.recommendations = recommendations;
 	}
@@ -157,6 +160,29 @@ class CollectionController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void removeMyItem(@PathVariable UUID itemId) {
 		service.remove(CurrentUser.id(), itemId);
+	}
+
+	/** @param maxPriceCents avisar solo por debajo de este precio (null: siempre) */
+	record WishlistAlertView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) boolean enabled,
+			Integer maxPriceCents,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String currency) {
+	}
+
+	record WishlistAlertRequest(boolean enabled, Integer maxPriceCents, String currency) {
+	}
+
+	/** Alerta de la lista de deseos para un item (ADR-095); sin ajustes, avisa siempre. */
+	@GetMapping("/me/items/{itemId}/wishlist-alert")
+	WishlistAlertView getMyWishlistAlert(@PathVariable UUID itemId) {
+		WishlistAlertService.Settings s = alerts.settings(CurrentUser.id(), itemId);
+		return new WishlistAlertView(s.enabled(), s.maxPriceCents(), s.currency());
+	}
+
+	@PutMapping("/me/items/{itemId}/wishlist-alert")
+	WishlistAlertView saveMyWishlistAlert(@PathVariable UUID itemId, @RequestBody WishlistAlertRequest r) {
+		WishlistAlertService.Settings s = alerts.save(CurrentUser.id(), itemId, r.enabled(), r.maxPriceCents(),
+				r.currency());
+		return new WishlistAlertView(s.enabled(), s.maxPriceCents(), s.currency());
 	}
 
 	// --- Público ------------------------------------------------------------------------
