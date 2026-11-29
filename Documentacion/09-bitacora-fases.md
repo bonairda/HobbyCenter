@@ -13,6 +13,25 @@ Plantilla:
 
 ---
 
+## Fase 23 · Administración — preparada (2026-11-29)
+
+Rama `fase-23-administracion`, creada sobre `fase-22-comunidad-segura` mientras el PR #25 espera a fusionarse.
+
+**Cambios decididos:**
+- A petición del propietario del producto, la Fase 23 es una mejora a fondo del panel de administración.
+- La release pública pasa a ser la Fase 24 y sigue aparcada hasta que él la decida.
+
+**Punto de partida (auditoría):**
+- 24 pantallas como pestañas en una sola barra;
+- ajustes del sistema editados como JSON;
+- tablas de usuarios e items sin orden, sin selección ni exportación;
+- la gestión de personas en un diálogo, sin sesiones ni historial;
+- roles fijos;
+- el aviso global es un ajuste JSON sin fechas;
+- solo una pantalla del panel adaptada al móvil.
+
+El plan, en seis partes, está en [07](07-plan-por-fases.md).
+
 ## Fase 22 · Comunidad segura — 2026-11-29
 
 Rama `fase-22-comunidad-segura`, creada sobre `fase-21-catalogo` (el PR #24 se fusionó durante la fase).

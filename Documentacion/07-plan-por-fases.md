@@ -32,7 +32,8 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 | 20 | Descubrir y empezar | ✅ | rama `fase-20-descubrir`, ADR-081 |
 | 21 | Catálogo y comunicación | ✅ | rama `fase-21-catalogo`, ADR-082 y ADR-083 |
 | 22 | Comunidad segura | ✅ | rama `fase-22-comunidad-segura`, ADR-084 y ADR-085 |
-| 23 | Release pública | ⏸️ aparcada | **v1.0**, solo cuando lo decida el propietario del producto |
+| 23 | Administración | 🔄 preparada | navegación por áreas, centro de trabajo, tablas con acciones en bloque, ficha de usuario, roles, ajustes sin JSON, comunicaciones |
+| 24 | Release pública | ⏸️ aparcada | **v1.0**, solo cuando lo decida el propietario del producto |
 
 ---
 
@@ -196,7 +197,47 @@ Que las tiendas pequeñas (de juegos, cartas, LEGO, libros…) estén dentro de 
 - Pasada de accesibilidad (teclado y lector de pantalla) en los flujos principales.
 - Más E2E: compra en el mercado, Premium en modo test y moderación.
 
-## Fase 23 · Release pública v1.0 (aparcada)
+## Fase 23 · Administración
+Mejora de todo el panel de administración (`/admin`). Hoy tiene 24 pantallas como pestañas en una sola barra, ajustes en JSON, tablas sin orden ni acciones en bloque y la gestión de usuarios en un diálogo. Se hace en seis partes, cada una con su commit y sus pruebas:
+
+1. **Estructura y navegación**
+   - Menú lateral del panel agrupado por áreas: Resumen, Catálogo, Comunidad, Personas, Comercio, Contenido editorial, Configuración y Sistema. Los grupos viven en `menu_items`, como el resto del menú.
+   - Buscador del panel (`Ctrl+K`): pantallas y entidades (personas por usuario o email, items, tiendas, comunidades).
+   - Migas de pan.
+   - El panel usable en el móvil.
+2. **Resumen como centro de trabajo**
+   - Una bandeja «Por hacer» que junta todas las colas (propuestas, reportes y revisión preventiva, disputas, tiendas sin verificar, items incompletos) con su antigüedad y acceso directo.
+   - Tendencias de 30 días: altas, actividad, contenido publicado y suscripciones.
+   - Estado del sistema: trabajos programados, integraciones con error, entregas de avisos fallidas y uso de la IA.
+3. **Tablas y acciones en bloque**
+   - Una tabla común del panel: ordenar por columna, filtros guardados en la URL, columnas a elegir, selección múltiple y exportar a CSV.
+   - Acciones en bloque, con confirmación y registro en la auditoría:
+     - items: publicar, rechazar, retirar;
+     - propuestas;
+     - reportes: resolver o descartar varios;
+     - personas: suspender o reactivar.
+4. **Personas y permisos**
+   - Ficha completa de cada persona (`/admin/users/:id`) en lugar del diálogo:
+     - perfil, suscripción y funciones;
+     - sesiones abiertas, que se pueden cerrar;
+     - lo que ha publicado;
+     - reportes recibidos y hechos;
+     - su historial en la auditoría;
+     - notas internas de moderación.
+   - Roles personalizados: crear roles con un conjunto de permisos y asignarlos. Los roles del sistema no se pueden borrar. El acceso sigue siendo por permisos y entitlements (ADR-006).
+5. **Configuración sin JSON y comunicaciones**
+   - Ajustes del sistema con formularios tipados y agrupados: interruptores, números con límites, listas como chips y textos en dos idiomas con `hc-i18n-input`. El backend valida cada ajuste.
+   - Historial de cambios de configuración con quién y cuándo, y la posibilidad de volver al valor anterior.
+   - Anuncios: avisos en la cabecera con fechas de inicio y fin, audiencia (todas las personas, con sesión, Premium o tiendas) y nivel (información o aviso). Sustituyen al ajuste `platform.announcement`.
+6. **Calidad y cierre**
+   - Accesibilidad con axe en todas las pantallas del panel.
+   - E2E de los flujos de administración.
+   - Guía de administración para quien administra (`Documentacion/guias/05-administracion.md`).
+   - Versión 0.23.0 y documentación.
+
+**Fuera del alcance (se decide con el propietario del producto):** envío masivo de emails o push a segmentos de usuarios, y entrar como otra persona (suplantación) para dar soporte.
+
+## Fase 24 · Release pública v1.0 (aparcada)
 **No se empieza hasta que lo decida el propietario del producto.** Contenido:
 - staging;
 - carga inicial del catálogo;
