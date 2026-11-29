@@ -163,6 +163,9 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 - **Datos personales:** exporta la bandeja y las preferencias; al anonimizar borra la bandeja, las preferencias y los avisos que la cuenta provocó.
 - **Depende de:** Identity (`UserDirectory`, `SocialGraph`, eventos), Social (eventos), Content (eventos, `ItemCatalog`) y Configuration ([ADR-044](08-registro-decisiones.md#adr-044)).
 
+## Moderation · antispam (Fase 22)
+- **Antispam y revisión preventiva** ([ADR-084](08-registro-decisiones.md#adr-084)): `ContentGuardService` implementa `shared.safety.ContentGuard`, que llaman Community, Social, Engagement, Marketplace y Shops al publicar texto. Hace reportes automáticos (`reports.automatic`) y cuenta las aportaciones (`moderation_contributions`). Depende de Identity (`UserDirectory.memberSince`) y Configuration (`SystemSettings`).
+
 ## Community <a id="community"></a>
 **Paquete:** `community` · **Fase:** 10
 

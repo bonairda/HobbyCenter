@@ -31,7 +31,7 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 | 19 | Tiendas | ✅ | rama `fase-19-tiendas`, ADR-075 a ADR-080 |
 | 20 | Descubrir y empezar | ✅ | rama `fase-20-descubrir`, ADR-081 |
 | 21 | Catálogo y comunicación | ✅ | rama `fase-21-catalogo`, ADR-082 y ADR-083 |
-| 22 | Comunidad segura | ⬜ siguiente | antispam, moderación preventiva, accesibilidad, más E2E |
+| 22 | Comunidad segura | ✅ | rama `fase-22-comunidad-segura`, ADR-084 y ADR-085 |
 | 23 | Release pública | ⏸️ aparcada | **v1.0**, solo cuando lo decida el propietario del producto |
 
 ---

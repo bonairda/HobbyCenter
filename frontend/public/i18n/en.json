@@ -234,7 +234,10 @@
     "event-closed": "Sign-ups are closed.",
     "capacity-below-signups": "More people have already signed up than that.",
     "review-not-allowed": "You can only rate completed purchases.",
-    "already-reviewed": "You already rated this purchase."
+    "already-reviewed": "You already rated this purchase.",
+    "content-blocked": "That link is not allowed on HobbyCenter.",
+    "new-account-limit": "New accounts have an hourly limit. Please try again a bit later.",
+    "too-many-links": "New accounts can add up to 3 links per message."
   },
   "auth": {
     "fields": {
@@ -665,7 +668,15 @@
         "LIST": "Resolve and make private"
       },
       "hideConfirm": "Hide the reported content? It can be published again later.",
-      "suspendConfirm": "Suspend @{{user}}'s account? Their sessions will be closed; reactivate it in Users."
+      "suspendConfirm": "Suspend @{{user}}'s account? Their sessions will be closed; reactivate it in Users.",
+      "statusFilter": "Status",
+      "originFilter": "Origin",
+      "automatic": "Preventive review",
+      "origin": {
+        "all": "All",
+        "people": "From people",
+        "automatic": "Preventive review"
+      }
     },
     "widgets": {
       "title": "Widgets and themes",
@@ -1269,7 +1280,8 @@
     "empty": "No matching items.",
     "more": "Load more",
     "sortRating": "Top rated",
-    "emptyTitle": "Nothing here"
+    "emptyTitle": "Nothing here",
+    "typeFilter": "Content type"
   },
   "item": {
     "backToCatalog": "Catalog",
@@ -1990,7 +2002,9 @@
       "incomplete": "Incomplete",
       "incomplete_expired": "Expired",
       "paused": "Paused"
-    }
+    },
+    "granted": "Given to you by the HobbyCenter team, with no end date.",
+    "grantedUntil": "Given to you by the HobbyCenter team until {{date}}."
   },
   "market": {
     "title": "Marketplace",
@@ -2464,5 +2478,8 @@
     "noViews": "No visits yet.",
     "byStatus": "Reservations by status",
     "top": "Best sellers"
+  },
+  "a11y": {
+    "skip": "Skip to content"
   }
 }

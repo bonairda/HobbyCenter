@@ -13,6 +13,32 @@ Plantilla:
 
 ---
 
+## Fase 22 · Comunidad segura — 2026-11-29
+
+Rama `fase-22-comunidad-segura`, creada sobre `fase-21-catalogo` (el PR #24 se fusionó durante la fase).
+
+**Hecho ([ADR-084](08-registro-decisiones.md#adr-084)):**
+- antispam con `ContentGuard`: límites por hora y de enlaces para cuentas nuevas, y dominios bloqueados;
+- revisión preventiva con reportes automáticos para enlaces sospechosos y las primeras aportaciones de cuentas nuevas;
+- filtro por origen en `/admin/reports`;
+- ajustes `moderation.*`.
+
+**Hecho ([ADR-085](08-registro-decisiones.md#adr-085)):**
+- E2E de accesibilidad con axe en 16 pantallas, más el teclado;
+- enlace «Saltar al contenido» y arreglos de nombres accesibles;
+- E2E de compra en el mercado, Premium dado a mano y moderación;
+- la suscripción muestra el Premium dado por administración y hasta cuándo dura.
+
+**Versión y pruebas:**
+- V56 y V57; versión 0.22.0;
+- tests: `ContentGuardTests`; `CommunityFlowTests` y `SocialExtrasTests` filtran ahora los reportes de personas.
+
+**Desviaciones respecto al plan:**
+- la revisión del primer contenido es posterior (el contenido se ve y moderación lo revisa) en lugar de aprobación previa;
+- «Premium en modo test» se cubre con el Premium dado a mano en E2E y con el Stripe falso de los tests del backend, porque el CI no tiene claves de Stripe.
+
+**Deuda / pendiente para siguientes fases:** ninguna.
+
 ## Fase 21 · Catálogo y comunicación — 2026-11-29
 
 Rama `fase-21-catalogo`, creada sobre `fase-20-descubrir` mientras el PR #23 espera a fusionarse.

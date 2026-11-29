@@ -202,10 +202,10 @@ export class EmptyState {
       (change)="set($event.value)"
       [attr.aria-label]="t('common.view')"
     >
-      <mat-button-toggle value="grid" [attr.aria-label]="t('common.viewGrid')"
+      <mat-button-toggle value="grid" [aria-label]="t('common.viewGrid')"
         ><mat-icon>grid_view</mat-icon></mat-button-toggle
       >
-      <mat-button-toggle value="list" [attr.aria-label]="t('common.viewList')"
+      <mat-button-toggle value="list" [aria-label]="t('common.viewList')"
         ><mat-icon>view_list</mat-icon></mat-button-toggle
       >
     </mat-button-toggle-group>

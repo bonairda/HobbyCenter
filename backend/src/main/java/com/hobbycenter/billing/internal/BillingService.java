@@ -92,7 +92,8 @@ class BillingService {
 			@Schema(requiredMode = REQUIRED) boolean billingEnabled, String status, String interval,
 			Instant currentPeriodEnd, @Schema(requiredMode = REQUIRED) boolean cancelAtPeriodEnd, Instant trialEnd,
 			@Schema(requiredMode = REQUIRED) boolean trialAvailable, @Schema(requiredMode = REQUIRED) int trialDays,
-			Instant promotionUntil, @Schema(requiredMode = REQUIRED) boolean canManage) {
+			Instant promotionUntil, @Schema(requiredMode = REQUIRED) boolean canManage,
+			@Schema(requiredMode = REQUIRED) boolean grantedByAdmin, Instant grantedUntil) {
 	}
 
 	record Customer(String customerId, boolean trialUsed) {
@@ -113,11 +114,14 @@ class BillingService {
 			.map(EntitlementService.Grant::validUntil)
 			.max(Comparator.naturalOrder())
 			.orElse(null);
+		// Premium dado a mano por administración (ADR-069): sin Stripe, con su fecha de fin
+		EntitlementService.Subscription active = entitlements.subscription(userId);
+		EntitlementService.Subscription manual = active != null && "MANUAL".equals(active.provider()) ? active : null;
 		return new SubscriptionView(plan, props.enabled(), sub.map(Subscription::status).orElse(null),
 				sub.map(Subscription::interval).orElse(null), sub.map(Subscription::currentPeriodEnd).orElse(null),
 				sub.map(Subscription::cancelAtPeriodEnd).orElse(false), sub.map(Subscription::trialEnd).orElse(null),
 				props.trialDays() > 0 && customer.map(c -> !c.trialUsed()).orElse(true), props.trialDays(), promotion,
-				props.enabled() && customer.isPresent());
+				props.enabled() && customer.isPresent(), manual != null, manual == null ? null : manual.endsAt());
 	}
 
 	/** Sesión de Stripe Checkout para suscribirse; devuelve la URL a la que ir. */

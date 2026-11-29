@@ -42,7 +42,10 @@ class ReservationService {
 
 	private final Clock clock;
 
-	ReservationService(JdbcClient jdbc, ShopService shops, ApplicationEventPublisher events, Clock clock) {
+	private final com.hobbycenter.shared.safety.ContentGuard guard;
+
+	ReservationService(JdbcClient jdbc, ShopService shops, ApplicationEventPublisher events, Clock clock, com.hobbycenter.shared.safety.ContentGuard guard) {
+		this.guard = guard;
 		this.jdbc = jdbc;
 		this.shops = shops;
 		this.events = events;
@@ -69,6 +72,9 @@ class ReservationService {
 	Reservation create(UUID userId, UUID shopId, UUID productId, int quantity, String message) {
 		if (shops.role(shopId, userId).isPresent()) {
 			throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "own-shop", "You can't reserve in your own shop");
+		}
+		if (message != null && !message.isBlank()) {
+			guard.check(userId, com.hobbycenter.shared.safety.ContentGuard.Kind.MESSAGE, message);
 		}
 		record P(UUID itemId, String itemTitle, int priceCents, String currency, int stock) {
 		}
@@ -190,6 +196,7 @@ class ReservationService {
 		Reservation r = find(id);
 		requireParty(r, userId);
 		boolean asShop = !r.userId().equals(userId);
+		guard.check(userId, com.hobbycenter.shared.safety.ContentGuard.Kind.MESSAGE, body);
 		UUID msgId = Ids.newId();
 		jdbc.sql("""
 				INSERT INTO shop_reservation_messages (id, reservation_id, author_id, as_shop, body, created_at)

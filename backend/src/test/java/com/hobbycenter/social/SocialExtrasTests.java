@@ -99,7 +99,7 @@ class SocialExtrasTests {
 		// Moderación ve los reportes con su enlace aunque el perfil pase a privado
 		assertThat(send(ana, "PATCH", "/api/v1/me/profile", "{\"displayName\":\"Ana\",\"visibility\":\"PRIVATE\"}"))
 			.hasStatusOk();
-		String reports = body(admin, "/api/v1/admin/reports?size=100");
+		String reports = body(admin, "/api/v1/admin/reports?automatic=false&size=100");
 		assertThat(JsonPath.<List<String>>read(reports, "$.content[?(@.targetId == '%s')].targetLabel".formatted(comment)))
 			.containsExactly("Spam spam");
 		assertThat(JsonPath.<List<String>>read(reports, "$.content[?(@.targetId == '%s')].targetParentId".formatted(comment)))

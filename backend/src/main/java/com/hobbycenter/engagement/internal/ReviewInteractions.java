@@ -51,8 +51,11 @@ class ReviewInteractions {
 
 	private final Clock clock;
 
+	private final com.hobbycenter.shared.safety.ContentGuard guard;
+
 	ReviewInteractions(JdbcClient jdbc, ReviewService reviews, UserDirectory users, SocialGraph graph, ItemCatalog items,
-			ApplicationEventPublisher events, Clock clock) {
+			ApplicationEventPublisher events, Clock clock, com.hobbycenter.shared.safety.ContentGuard guard) {
+		this.guard = guard;
 		this.jdbc = jdbc;
 		this.reviews = reviews;
 		this.users = users;
@@ -118,6 +121,7 @@ class ReviewInteractions {
 		if (text.isEmpty() || text.length() > 2000) {
 			throw ApiException.badRequest("validation", "body: 1-2000 characters");
 		}
+		guard.check(userId, com.hobbycenter.shared.safety.ContentGuard.Kind.REPLY, text);
 		UUID id = Ids.newId();
 		jdbc.sql("""
 				INSERT INTO review_replies (id, review_id, user_id, body, created_at) VALUES (:id, :r, :u, :b, :now)

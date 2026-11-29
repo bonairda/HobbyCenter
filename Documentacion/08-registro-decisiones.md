@@ -749,6 +749,49 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - **Agrupar los avisos** (`notification_settings.group_emails`): con resumen diario o semanal, los avisos no se envían por email uno a uno (la entrega queda `SKIPPED`, «Grouped in digest») y llegan en el resumen. Los avisos de la cuenta (suspensión) se envían siempre.
 - **Vista previa** (`GET /me/digest/preview`): lo que llevaría el próximo resumen, en los ajustes de notificaciones.
 
+### ADR-084 · Antispam y revisión preventiva <a id="adr-084"></a>
+**Contexto:** Fase 22. Antes de abrir más la comunidad hacía falta frenar el spam sin estorbar a quien participa de buena fe ni montar una cola de aprobación previa en cada módulo.
+**Decisión:**
+- **Contrato `shared.safety.ContentGuard`**, implementado por Moderation (`ContentGuardService`). Lo llaman los módulos al publicar texto:
+  - temas y respuestas del foro;
+  - comentarios de actividades;
+  - reseñas y sus respuestas;
+  - anuncios del mercado;
+  - mensajes del mercado y de las reservas.
+- `check(...)`, antes de guardar:
+  - rechaza enlaces a dominios bloqueados (y sus subdominios) para todos: 422 `content-blocked`;
+  - a una cuenta nueva le limita los enlaces a 3 por texto (422 `too-many-links`) y le aplica límites por hora por tipo (429 `new-account-limit`, con `RateLimiter`).
+- `published(...)`, después de publicar contenido público: crea un **reporte automático** (`reports.automatic`, reportado por el usuario sistema) en estos casos:
+  - un enlace sospechoso (acortadores y otros dominios de la lista, IPs en lugar de nombre, punycode);
+  - cualquier enlace de una cuenta nueva;
+  - las primeras aportaciones de una cuenta nueva (`moderation_contributions`).
+- **Post-moderación, no aprobación previa:** el contenido se ve desde el principio y moderación lo resuelve en `/admin/reports` con las acciones de siempre (retirar, avisar, suspender). La cola tiene un filtro «Revisión preventiva» (`GET /admin/reports?automatic=`). Así no hay que añadir un estado «pendiente» en cada módulo.
+- **Cuenta nueva:** la creada hace menos de `moderation.new_account_days` días (`UserDirectory.memberSince`). Quien modera (`moderation.report.manage`) queda fuera de las reglas.
+- **Ajustes** en `system_settings`, editables en `/admin/settings`:
+  - `moderation.guard_enabled`;
+  - `moderation.new_account_days` (7);
+  - `moderation.first_contributions_review` (3);
+  - `moderation.new_account_hourly_limits`;
+  - `moderation.blocked_domains`;
+  - `moderation.suspicious_domains`.
+
+### ADR-085 · Accesibilidad comprobada en el CI y E2E de flujos completos <a id="adr-085"></a>
+**Contexto:** Fase 22. La accesibilidad se revisaba a mano y faltaban E2E de los flujos con varias personas.
+**Decisión:**
+- **Accesibilidad:** `e2e/a11y.spec.ts` (con `@axe-core/playwright`, reglas WCAG 2.1 A y AA):
+  - analiza las pantallas principales con y sin sesión y falla con cualquier problema grave o crítico;
+  - comprueba el teclado: el enlace «Saltar al contenido» es lo primero, lleva el foco al `main` y `/` abre el buscador.
+- **Arreglos que sacó:**
+  - nombres accesibles en los grupos de chips y en los botones de vista;
+  - insignia del contador de avisos oculta al lector (el enlace ya dice cuántos hay);
+  - estado vacío dentro de un `<li>`.
+- **E2E de flujos** (`e2e/flows.spec.ts`):
+  - compra en el mercado (oferta, acuerdo, envío y recepción, con dos personas);
+  - Premium dado a mano desde administración y visto en la suscripción;
+  - un enlace sospechoso de una cuenta nueva que llega a la revisión preventiva y se retira.
+- El pago con Stripe en modo test sigue en `BillingFlowTests` (servidor de Stripe falso): en el CI no hay claves de Stripe.
+- La suscripción muestra el Premium dado por administración y su fecha de fin (`grantedByAdmin`, `grantedUntil`).
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

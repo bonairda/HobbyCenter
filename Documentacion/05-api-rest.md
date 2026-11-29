@@ -443,6 +443,14 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET · PUT | `/me/notification-settings` | 🔒 | Ahora `{digest, groupEmails}`: con resumen activo, los avisos van en él y no en un email cada uno |
 | GET | `/me/digest/preview` | 🔒 | Lo que llevaría el próximo resumen: `{digest, since, unreadCount, sections: [{key, title, total, entries: [{title, detail, path}]}]}` |
 
+## Comunidad segura (Fase 22) <a id="fase-22"></a>
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| — | Publicar texto (temas, respuestas, comentarios, reseñas y sus respuestas, anuncios, mensajes) | 🔒 | Pasa por el antispam ([ADR-084](08-registro-decisiones.md#adr-084)): 422 `content-blocked` (dominio bloqueado) o `too-many-links` (cuenta nueva, más de 3 enlaces); 429 `new-account-limit` (cuenta nueva, límite por hora) |
+| GET | `/admin/reports?status=&automatic=` | 🛡️ `moderation.report.manage` | `automatic=true` solo la revisión preventiva, `false` solo los de personas; cada reporte lleva `automatic` |
+| GET | `/me/subscription` | 🔒 | Además `grantedByAdmin` y `grantedUntil` (Premium dado por administración) |
+
 ## Fases posteriores (resumen; se detallan al iniciar cada fase)
 
 | Fase | Recursos |

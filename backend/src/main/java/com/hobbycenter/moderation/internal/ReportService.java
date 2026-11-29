@@ -87,7 +87,7 @@ class ReportService {
 			String targetPath, String targetAuthor,
 			@Schema(requiredMode = REQUIRED) String reason, String details,
 			@Schema(requiredMode = REQUIRED) String status, String resolution, String reporter,
-			@Schema(requiredMode = REQUIRED) Instant createdAt) {
+			@Schema(requiredMode = REQUIRED) Instant createdAt, @Schema(requiredMode = REQUIRED) boolean automatic) {
 	}
 
 	private final JdbcClient jdbc;
@@ -188,29 +188,35 @@ class ReportService {
 
 	@Transactional(readOnly = true)
 	PageResponse<ReportView> list(Set<Status> statuses, int page, int size) {
+		return list(statuses, null, page, size);
+	}
+
+	/** @param automatic solo los de la revisión preventiva (true), solo los de personas (false) o todos */
+	@Transactional(readOnly = true)
+	PageResponse<ReportView> list(Set<Status> statuses, Boolean automatic, int page, int size) {
+		String only = automatic == null ? "" : automatic ? " AND automatic" : " AND NOT automatic";
 		int s = size <= 0 ? 24 : Math.min(size, 100);
 		int p = Math.max(0, page);
 		List<String> codes = (statuses.isEmpty() ? Set.of(Status.OPEN, Status.IN_REVIEW) : statuses).stream()
 			.map(Enum::name)
 			.toList();
-		long total = jdbc.sql("SELECT count(*) FROM reports WHERE status IN (:st)")
+		long total = jdbc.sql("SELECT count(*) FROM reports WHERE status IN (:st)" + only)
 			.param("st", codes)
 			.query(Long.class)
 			.single();
 		record Row(UUID id, String type, UUID target, String reason, String details, String status, String resolution,
-				UUID reporter, Instant createdAt) {
+				UUID reporter, Instant createdAt, boolean automatic) {
 		}
 		List<Row> rows = jdbc.sql("""
-				SELECT id, target_type, target_id, reason, details, status, resolution, reporter_id, created_at
-				FROM reports WHERE status IN (:st) ORDER BY created_at LIMIT :limit OFFSET :offset
-				""")
+				SELECT id, target_type, target_id, reason, details, status, resolution, reporter_id, created_at, automatic
+				FROM reports WHERE status IN (:st)""" + only + " ORDER BY created_at LIMIT :limit OFFSET :offset")
 			.param("st", codes)
 			.param("limit", s)
 			.param("offset", (long) p * s)
 			.query((rs, n) -> new Row(rs.getObject("id", UUID.class), rs.getString("target_type"),
 					rs.getObject("target_id", UUID.class), rs.getString("reason"), rs.getString("details"),
 					rs.getString("status"), rs.getString("resolution"), rs.getObject("reporter_id", UUID.class),
-					rs.getTimestamp("created_at").toInstant()))
+					rs.getTimestamp("created_at").toInstant(), rs.getBoolean("automatic")))
 			.list();
 
 		UUID viewer = CurrentUser.idIfPresent().orElse(null);
@@ -274,7 +280,7 @@ class ReportService {
 			PublicUser author = authors.containsKey(r.id()) ? people.get(authors.get(r.id())) : null;
 			content.add(new ReportView(r.id(), r.type(), r.target(), label, hobby, parent, path,
 					author == null ? null : author.username(), r.reason(), r.details(), r.status(),
-					r.resolution(), reporter == null ? null : reporter.username(), r.createdAt()));
+					r.resolution(), reporter == null ? null : reporter.username(), r.createdAt(), r.automatic()));
 		}
 		return new PageResponse<>(content, p, s, total, (int) ((total + s - 1) / s));
 	}

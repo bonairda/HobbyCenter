@@ -234,7 +234,10 @@
     "event-closed": "Las inscripciones están cerradas.",
     "capacity-below-signups": "Ya hay más gente apuntada que esas plazas.",
     "review-not-allowed": "Solo puedes valorar compras completadas.",
-    "already-reviewed": "Ya valoraste esta compra."
+    "already-reviewed": "Ya valoraste esta compra.",
+    "content-blocked": "Ese enlace no está permitido en HobbyCenter.",
+    "new-account-limit": "Las cuentas nuevas tienen un límite por hora. Inténtalo un poco más tarde.",
+    "too-many-links": "Las cuentas nuevas pueden poner como mucho 3 enlaces por mensaje."
   },
   "auth": {
     "fields": {
@@ -665,7 +668,15 @@
         "LIST": "Resolver y hacer privada"
       },
       "hideConfirm": "¿Ocultar el contenido reportado? Se puede volver a publicar más tarde.",
-      "suspendConfirm": "¿Suspender la cuenta de @{{user}}? Se cerrarán sus sesiones; se reactiva en Usuarios."
+      "suspendConfirm": "¿Suspender la cuenta de @{{user}}? Se cerrarán sus sesiones; se reactiva en Usuarios.",
+      "statusFilter": "Estado",
+      "originFilter": "Origen",
+      "automatic": "Revisión preventiva",
+      "origin": {
+        "all": "Todos",
+        "people": "De personas",
+        "automatic": "Revisión preventiva"
+      }
     },
     "widgets": {
       "title": "Widgets y temas",
@@ -1269,7 +1280,8 @@
     "empty": "No hay items que coincidan.",
     "more": "Cargar más",
     "sortRating": "Mejor valorados",
-    "emptyTitle": "Nada por aquí"
+    "emptyTitle": "Nada por aquí",
+    "typeFilter": "Tipo de contenido"
   },
   "item": {
     "backToCatalog": "Catálogo",
@@ -1990,7 +2002,9 @@
       "incomplete": "Pago incompleto",
       "incomplete_expired": "Caducada",
       "paused": "En pausa"
-    }
+    },
+    "granted": "Te lo ha dado el equipo de HobbyCenter, sin fecha de fin.",
+    "grantedUntil": "Te lo ha dado el equipo de HobbyCenter hasta el {{date}}."
   },
   "market": {
     "title": "Mercado",
@@ -2464,5 +2478,8 @@
     "noViews": "Sin visitas todavía.",
     "byStatus": "Reservas por estado",
     "top": "Lo más vendido"
+  },
+  "a11y": {
+    "skip": "Saltar al contenido"
   }
 }

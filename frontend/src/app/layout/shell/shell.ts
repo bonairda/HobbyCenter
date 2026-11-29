@@ -110,6 +110,12 @@ function rank(list: readonly string[], slug: string): number {
 export class Shell {
   private readonly scroller = viewChild('scroller', { read: ElementRef });
   private readonly main = viewChild<ElementRef<HTMLElement>>('main');
+
+  /** «Saltar al contenido»: lleva el foco al contenido de la página (accesibilidad, Fase 22). */
+  protected skipToContent(event: Event): void {
+    event.preventDefault();
+    this.main()?.nativeElement.focus();
+  }
   /** Sin conexión: se avisa y se sigue mostrando lo ya cargado. */
   protected readonly offline = signal(typeof navigator !== 'undefined' && !navigator.onLine);
   private readonly api = inject(Api);

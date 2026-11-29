@@ -98,7 +98,9 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
           </li>
         } @empty {
           @if (!loading()) {
-            <hc-empty-state icon="notifications_none" [title]="t('notifications.empty')" />
+            <li class="empty">
+              <hc-empty-state icon="notifications_none" [title]="t('notifications.empty')" />
+            </li>
           }
         }
       </ul>
@@ -122,6 +124,10 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
       list-style: none;
       padding: 0;
       max-width: 720px;
+      li.empty {
+        display: block;
+        border: 0;
+      }
     }
     li {
       display: flex;

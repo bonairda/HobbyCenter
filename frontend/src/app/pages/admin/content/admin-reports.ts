@@ -42,10 +42,29 @@ import { EmptyState } from '../../../shared/states';
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('admin.reports.title') }}</h1>
-      <mat-button-toggle-group [value]="filter()" (change)="filter.set($event.value); load()">
-        <mat-button-toggle value="open">{{ t('admin.reports.open') }}</mat-button-toggle>
-        <mat-button-toggle value="closed">{{ t('admin.reports.closed') }}</mat-button-toggle>
-      </mat-button-toggle-group>
+      <div class="filters">
+        <mat-button-toggle-group
+          [attr.aria-label]="t('admin.reports.statusFilter')"
+          [value]="filter()"
+          (change)="filter.set($event.value); load()"
+        >
+          <mat-button-toggle value="open">{{ t('admin.reports.open') }}</mat-button-toggle>
+          <mat-button-toggle value="closed">{{ t('admin.reports.closed') }}</mat-button-toggle>
+        </mat-button-toggle-group>
+        <mat-button-toggle-group
+          [attr.aria-label]="t('admin.reports.originFilter')"
+          [value]="origin()"
+          (change)="origin.set($event.value); load()"
+        >
+          <mat-button-toggle value="all">{{ t('admin.reports.origin.all') }}</mat-button-toggle>
+          <mat-button-toggle value="people">{{
+            t('admin.reports.origin.people')
+          }}</mat-button-toggle>
+          <mat-button-toggle value="automatic">{{
+            t('admin.reports.origin.automatic')
+          }}</mat-button-toggle>
+        </mat-button-toggle-group>
+      </div>
       @if (loaded() && reports().length === 0) {
         <hc-empty-state icon="flag" [title]="t('admin.reports.empty')" />
       }
@@ -54,6 +73,11 @@ import { EmptyState } from '../../../shared/states';
           <mat-card-content>
             <div class="top">
               <span class="chip">{{ t('admin.reports.types.' + r.targetType) }}</span>
+              @if (r.automatic) {
+                <span class="chip auto"
+                  ><mat-icon inline>shield</mat-icon> {{ t('admin.reports.automatic') }}</span
+                >
+              }
               @switch (r.targetType) {
                 @case ('ITEM') {
                   @if (r.targetHobby) {
@@ -188,8 +212,15 @@ import { EmptyState } from '../../../shared/states';
     </ng-container>
   `,
   styles: `
-    mat-button-toggle-group {
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
       margin-bottom: 16px;
+    }
+    .chip.auto {
+      background: var(--mat-sys-secondary-container);
+      color: var(--mat-sys-on-secondary-container);
     }
     .report {
       margin-bottom: 12px;
@@ -252,6 +283,8 @@ export class AdminReports implements OnInit {
   protected readonly canSuspend = inject(AuthService).hasPermission('admin.user.write');
 
   protected readonly filter = signal<Filter>('open');
+  /** Todos, solo los de personas o solo la revisión preventiva (ADR-084). */
+  protected readonly origin = signal<'all' | 'people' | 'automatic'>('all');
   protected readonly reports = signal<ReportView[]>([]);
   protected readonly loaded = signal(false);
 
@@ -262,7 +295,9 @@ export class AdminReports implements OnInit {
   protected load(): void {
     const status: ('OPEN' | 'IN_REVIEW' | 'RESOLVED' | 'DISMISSED')[] =
       this.filter() === 'open' ? ['OPEN', 'IN_REVIEW'] : ['RESOLVED', 'DISMISSED'];
-    this.api.invoke(listReports, { status, size: 50 }).then((p) => {
+    const origin = this.origin();
+    const automatic = origin === 'all' ? undefined : origin === 'automatic';
+    this.api.invoke(listReports, { status, automatic, size: 50 }).then((p) => {
       this.reports.set(p.content);
       this.loaded.set(true);
     });
