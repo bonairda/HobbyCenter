@@ -1828,7 +1828,8 @@
       "updated": "Last changed",
       "added": "Recently added",
       "rating": "My rating"
-    }
+    },
+    "import": "Import"
   },
   "tracking": {
     "title": "Tracking",
@@ -2911,5 +2912,42 @@
     "notify": "Tell me when it's for sale",
     "maxPrice": "Maximum price",
     "maxHint": "Empty: tell me at any price"
+  },
+  "collectionImport": {
+    "back": "Back to my collection",
+    "title": "Bring my collection",
+    "lead": "Upload a CSV with your collection and we'll match it with the catalog. You'll review every row before anything is saved.",
+    "tipExport": "You can use the CSV HobbyCenter exports, your own spreadsheet saved as CSV or our template.",
+    "tipColumns": "Columns we understand: title, code (barcode or ISBN), quantity, condition, price, currency, purchase date, rating and notes.",
+    "tipMerge": "Nothing is deleted: if you already had an item, it's updated with the file.",
+    "choose": "Choose CSV file",
+    "template": "Download template",
+    "matched": "{{count}} found",
+    "doubtful": "{{count}} to confirm",
+    "notFound": "{{count}} not found",
+    "reviewLead": "Tick what you want to import. “Is it…?” rows look like a catalog item: check them before ticking.",
+    "include": "Import row {{line}}",
+    "line": "Row {{line}}",
+    "isIt": "Is it…?",
+    "missing": "Not in the catalog.",
+    "propose": "Propose it",
+    "other": "Upload another file",
+    "import": "Import {{count}}",
+    "done": "{{count}} items imported",
+    "doneErrors": "{{count}} rows couldn't be saved (for example, because of your plan's limit).",
+    "seeCollection": "See my collection",
+    "errors": {
+      "invalid-quantity": "Quantity is not a number",
+      "invalid-condition": "Unknown condition (mint, near mint, good, played or poor)",
+      "invalid-purchase_price": "Invalid price",
+      "invalid-personal_rating": "Rating is not a number",
+      "invalid-acquired_at": "Invalid purchase date (dd/mm/yyyy)",
+      "invalid-started_at": "Invalid start date",
+      "invalid-finished_at": "Invalid end date",
+      "invalid-in_collection": "Invalid “collection” value (yes/no)",
+      "invalid-in_wishlist": "Invalid “wishlist” value (yes/no)",
+      "invalid-wishlist_priority": "Priority is not a number",
+      "wrong-hobby": "That item belongs to another hobby"
+    }
   }
 }

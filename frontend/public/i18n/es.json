@@ -1828,7 +1828,8 @@
       "updated": "Últimos cambios",
       "added": "Añadidos recientemente",
       "rating": "Mi puntuación"
-    }
+    },
+    "import": "Importar"
   },
   "tracking": {
     "title": "Seguimiento",
@@ -2911,5 +2912,42 @@
     "notify": "Avisarme cuando esté a la venta",
     "maxPrice": "Precio máximo",
     "maxHint": "Vacío: avisarme a cualquier precio"
+  },
+  "collectionImport": {
+    "back": "Volver a mi colección",
+    "title": "Traer mi colección",
+    "lead": "Sube un CSV con tu colección y la emparejaremos con el catálogo. Antes de guardar nada, podrás revisar cada fila.",
+    "tipExport": "Sirve el CSV que exporta HobbyCenter, una hoja de cálculo tuya guardada como CSV o nuestra plantilla.",
+    "tipColumns": "Columnas que entendemos: título, código (barras o ISBN), cantidad, estado, precio, moneda, fecha de compra, nota y notas.",
+    "tipMerge": "No se borra nada: si ya tenías un item, se actualiza con lo del fichero.",
+    "choose": "Elegir archivo CSV",
+    "template": "Descargar plantilla",
+    "matched": "{{count}} encontrados",
+    "doubtful": "{{count}} por confirmar",
+    "notFound": "{{count}} sin encontrar",
+    "reviewLead": "Marca lo que quieres importar. Las filas «¿Es…?» se parecen a un item del catálogo: compruébalas antes de marcarlas.",
+    "include": "Importar la fila {{line}}",
+    "line": "Fila {{line}}",
+    "isIt": "¿Es…?",
+    "missing": "No está en el catálogo.",
+    "propose": "Proponerlo",
+    "other": "Subir otro archivo",
+    "import": "Importar {{count}}",
+    "done": "{{count}} items importados",
+    "doneErrors": "{{count}} filas no se pudieron guardar (por ejemplo, por el límite de tu plan).",
+    "seeCollection": "Ver mi colección",
+    "errors": {
+      "invalid-quantity": "La cantidad no es un número",
+      "invalid-condition": "Estado no reconocido (nuevo, como nuevo, bueno, usado o dañado)",
+      "invalid-purchase_price": "El precio no es válido",
+      "invalid-personal_rating": "La nota no es un número",
+      "invalid-acquired_at": "Fecha de compra no válida (dd/mm/aaaa)",
+      "invalid-started_at": "Fecha de inicio no válida",
+      "invalid-finished_at": "Fecha de fin no válida",
+      "invalid-in_collection": "Valor de «colección» no válido (sí/no)",
+      "invalid-in_wishlist": "Valor de «deseos» no válido (sí/no)",
+      "invalid-wishlist_priority": "La prioridad no es un número",
+      "wrong-hobby": "Ese item es de otro hobby"
+    }
   }
 }

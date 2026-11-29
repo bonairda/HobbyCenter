@@ -186,7 +186,7 @@ class CollectionFlowTests {
 		// Export CSV
 		MvcTestResult csv = send(ana, "GET", "/api/v1/me/items/export?hobby=" + slug, null);
 		assertThat(csv).hasStatusOk();
-		assertThat(AuthTestSupport.contentOf(csv.getResponse())).contains("title,hobby,type").contains("Catan").contains("19.99");
+		assertThat(AuthTestSupport.contentOf(csv.getResponse())).contains("item_id,title,hobby,type").contains("Catan").contains("19.99");
 
 		// Quitar todo borra la relación
 		assertThat(send(ana, "PUT", "/api/v1/me/items/" + azul, "{}")).bodyJson()

@@ -288,7 +288,8 @@ class CollectionService {
 		List<UserItem> rows = rowsFor(userId, hobby);
 		Map<UUID, ItemSummary> items = refs.summaries(rows.stream().map(UserItem::getItemId).toList());
 		StringBuilder csv = new StringBuilder("﻿");
-		csv.append(String.join(",", "title", "hobby", "type", "in_collection", "in_wishlist", "wishlist_priority",
+		// item_id primero: el mismo fichero se puede volver a importar (ADR-096)
+		csv.append(String.join(",", "item_id", "title", "hobby", "type", "in_collection", "in_wishlist", "wishlist_priority",
 				"tracking_status", "quantity", "condition", "acquired_at", "purchase_price", "currency",
 				"personal_rating", "started_at", "finished_at", "notes"))
 			.append("\r\n");
@@ -298,7 +299,7 @@ class CollectionService {
 				continue;
 			}
 			var ref = refs.ref(item);
-			List<Object> cells = new ArrayList<>(List.of(ItemRefs.title(item), ref.hobby(), ref.contentType(),
+			List<Object> cells = new ArrayList<>(List.of(item.id(), ItemRefs.title(item), ref.hobby(), ref.contentType(),
 					u.isInCollection(), u.isInWishlist()));
 			cells.add(u.getWishlistPriority());
 			cells.add(u.getTrackingStatus());

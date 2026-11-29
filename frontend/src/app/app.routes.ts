@@ -50,6 +50,12 @@ export const routes: Routes = [
       },
       // Colección, wishlist, seguimiento y listas (Fase 5)
       {
+        path: 'h/:hobby/collection/import',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/collection/collection-import').then((m) => m.CollectionImport),
+      },
+      {
         path: 'h/:hobby/collection',
         canActivate: [authGuard],
         data: { shelf: 'collection' },

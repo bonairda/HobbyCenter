@@ -425,6 +425,8 @@ export class ItemForm {
   readonly hobby = input.required<string>();
   /** Item a editar; sin él, alta nueva. */
   readonly id = input<string | undefined>();
+  /** `?title=`: título propuesto (p. ej. desde la importación de la colección). */
+  readonly suggestedTitle = input<string | undefined>(undefined, { alias: 'title' });
   /** Tipo preseleccionado (?type=GAME). */
   readonly type = input<string | undefined>();
 
@@ -471,6 +473,12 @@ export class ItemForm {
   private version: number | null = null;
 
   constructor() {
+    effect(() => {
+      const suggested = this.suggestedTitle();
+      untracked(() => {
+        if (suggested && !this.id() && !this.title()) this.title.set(suggested.slice(0, 300));
+      });
+    });
     // Posibles duplicados mientras se escribe el título de una propuesta
     effect(() => {
       const q = this.title().trim();
