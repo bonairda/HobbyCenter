@@ -186,7 +186,7 @@ public class AuthService {
 
 	/** Abre la sesión de quien ya se identificó (contraseña, Google y, si la tiene, el segundo paso). */
 	public Session openSession(User user, ClientInfo client, boolean mfaPassed) {
-		user.recordLogin(clock.instant());
+		users.recordLogin(user.getId(), clock.instant());
 		RefreshTokenService.Opened opened = refreshTokens.open(user.getId(), client, mfaPassed);
 		events.publishEvent(new UserLoggedIn(user.getId(), client.ip(), client.userAgent()));
 		security.signedIn(user, client);

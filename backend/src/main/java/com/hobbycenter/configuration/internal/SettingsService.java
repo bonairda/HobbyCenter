@@ -37,9 +37,14 @@ class SettingsService implements SystemSettings {
 
 	private final ConfigCache cache;
 
+	/** El propio servicio a través de su proxy, para que los valores tipados usen la caché. */
+	private final SystemSettings self;
+
 	SettingsService(JdbcClient jdbc, ConfigCache cache,
 			List<com.hobbycenter.shared.admin.SettingDefinitions> sources,
-			org.springframework.context.ApplicationEventPublisher events) {
+			org.springframework.context.ApplicationEventPublisher events,
+			@org.springframework.context.annotation.Lazy SystemSettings self) {
+		this.self = self;
 		this.jdbc = jdbc;
 		this.cache = cache;
 		this.events = events;
@@ -51,7 +56,7 @@ class SettingsService implements SystemSettings {
 
 	@Override
 	public boolean getBoolean(String key, boolean defaultValue) {
-		return get(key).map(v -> v instanceof Boolean b ? b : defaultValue).orElse(defaultValue);
+		return self.get(key).map(v -> v instanceof Boolean b ? b : defaultValue).orElse(defaultValue);
 	}
 
 	@Override

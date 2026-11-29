@@ -324,7 +324,7 @@ public class GoogleOAuthService {
 		}
 		if (app) {
 			// La sesión se crea al canjear el código en la app (la cookie es del WebView, no del navegador)
-			user.recordLogin(now);
+			users.recordLogin(user.getId(), now);
 			events.publishEvent(new UserLoggedIn(user.getId(), client.ip(), client.userAgent()));
 			return new Outcome(user.getId(), null, false, returnUrl, appCodes.issue(user.getId(), returnUrl), null, true);
 		}
