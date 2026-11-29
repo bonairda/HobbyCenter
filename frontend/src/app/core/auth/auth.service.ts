@@ -55,6 +55,9 @@ export class AuthService {
     }
     if (await this.refresh()) {
       await this.loadMe().catch(() => this.clear());
+    } else if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      // Sin conexión: la copia guardada por el service worker deja ver la colección (solo lectura)
+      await this.loadMe().catch(() => this.clear());
     }
   }
 
@@ -155,6 +158,7 @@ export class AuthService {
       // la sesión local se cierra igualmente
     }
     this.clear();
+    await clearOfflineCopy();
     await this.router.navigateByUrl('/');
   }
 
@@ -249,4 +253,20 @@ export function mfaStepToken(e: unknown): string | null {
   if (!(e instanceof HttpErrorResponse) || e.status !== 401) return null;
   const body = e.error as { type?: string; mfaToken?: string } | null;
   return body?.type?.endsWith('/mfa-step') && body.mfaToken ? body.mfaToken : null;
+}
+
+/**
+ * Borra la copia de la colección que guarda el service worker para verla sin conexión: al cerrar
+ * sesión no deben quedar datos de la cuenta en el dispositivo.
+ */
+export async function clearOfflineCopy(): Promise<void> {
+  if (typeof caches === 'undefined') return;
+  try {
+    const keys = await caches.keys();
+    await Promise.all(
+      keys.filter((k) => k.includes(':my-collection:')).map((k) => caches.delete(k)),
+    );
+  } catch {
+    // sin acceso a las cachés: nada que borrar
+  }
 }

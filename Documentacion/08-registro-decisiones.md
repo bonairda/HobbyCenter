@@ -1036,6 +1036,32 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - **Al guardar no se borra nada:** cada fila se mezcla con lo que ya hubiera del item (como un PATCH). Se aplican las mismas reglas que al añadir a mano (límites del plan, módulos del hobby); los errores vuelven por fila.
 - **Pantalla** `/h/:hobby/collection/import` (botón «Importar» en Mi colección): elegir el archivo o descargar una plantilla, revisar (las encontradas van marcadas; las dudosas hay que marcarlas) e importar.
 
+### ADR-097 · Solidez antes de la release: caché, colección sin conexión y tests <a id="adr-097"></a>
+**Contexto:** Fase 24. Revisión técnica antes de la release:
+- había pocos tests unitarios en el frontend;
+- varios ficheros tenían más de mil líneas;
+- nadie había medido qué consultas se repetían;
+- la PWA no servía nada sin conexión.
+
+**Decisión:**
+- **Rendimiento:** se midió con `pg_stat_statements` (activado en el Postgres de desarrollo, `infra/docker-compose.yml`) durante la batería E2E.
+  - **Ninguna consulta es lenta.** El problema eran repeticiones: los métodos por defecto de `HobbyCatalog` (`activeHobby`, `contentType`, `publicContentTypes`), `WidgetCatalog` (`widget`, `theme`) y `SystemSettings` (`getBoolean`) llamaban a la lista desde el propio servicio y se saltaban su caché.
+  - Ahora pasan por el proxy del servicio (`@Lazy` a sí mismo): `hobbies` pasó de 3042 lecturas completas a 41 en la misma batería, las definiciones de widgets de 828 a 2 y la lista de tipos de 237 a 3.
+  - **Regla:** un método que busca en una lista en caché no la llama directamente, sino a través del proxy.
+- **Último inicio de sesión:** se apunta con una actualización directa (`UserRepository.recordLogin`), sin la versión de la fila. Dos inicios de sesión a la vez de la misma cuenta (la app y la web, dos pestañas) chocaban con `version-conflict`.
+- **Ficheros grandes partidos:**
+  - la búsqueda del mercado (`MarketSearch`) sale de `MarketplaceService`;
+  - la búsqueda de una comunidad (`CommunitySearch`) sale de `CommunityService`;
+  - `shop-more.ts` se divide en un fichero por pantalla (`shop-bits`, `shops-directory`, `shop-community`, `shop-events-admin`, `shop-stats`).
+  - Lo demás se queda junto: las vistas del mercado comparten filas y utilidades con todo el servicio.
+- **Tests:**
+  - **Backend:** unitarios de TOTP (vectores del RFC 6238), lector CSV, nombres de dispositivo y precio máximo.
+  - **Frontend:** de 7 a 14 ficheros de tests unitarios: interceptor, verificación en dos pasos, conversación, importación, alertas, seguridad, tabla del panel y contador de mensajes. Los dobles comunes (`FakeApi`, `commonProviders`) están en `src/testing/fakes.ts`, y los componentes se prueban sin plantilla (`overrideComponent`).
+- **Colección sin conexión:**
+  - el service worker guarda con estrategia *freshness* (red primero, copia si no hay red; 30 días, 300 respuestas) las respuestas de la cuenta y la colección: `/me`, `/me/items`, listas, hobbies, navegación y ficheros;
+  - sin conexión, la app arranca con esa copia y se ve la colección en solo lectura (con el aviso «Sin conexión» de siempre);
+  - al **cerrar sesión se borra la copia** (`clearOfflineCopy`).
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>
