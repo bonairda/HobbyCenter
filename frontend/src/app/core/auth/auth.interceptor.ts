@@ -29,6 +29,11 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         !isAuthEndpoint &&
         token;
       if (!expired) {
+        // Panel o tienda sin la verificación en dos pasos (ADR-093)
+        if (error instanceof HttpErrorResponse && error.status === 403 && isApi) {
+          const body = error.error as { type?: string; enrolled?: boolean } | null;
+          if (body?.type?.endsWith('/mfa-required')) void auth.mfaRequired(body.enrolled === true);
+        }
         return throwError(() => error);
       }
       return from(auth.refresh()).pipe(

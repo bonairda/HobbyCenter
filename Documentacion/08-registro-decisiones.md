@@ -931,6 +931,46 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - **Comunidades:** el módulo solo decide si se pueden crear comunidades de ese hobby y si salen en su menú. Las que ya existen siguen abiertas a sus miembros: no se cierra un grupo por un ajuste.
 - Las lecturas usan la lista de hobbies activos, que está en la caché de configuración y se vacía con cada cambio (ADR-054). Así no hay una consulta por cada tarjeta y el cambio se ve al momento.
 
+### ADR-093 · Verificación en dos pasos y seguridad de la cuenta <a id="adr-093"></a>
+**Contexto:** Fase 24. Las cuentas del equipo y de las tiendas pueden hacer mucho daño si alguien se hace con su contraseña. Además, nadie podía ver sus propias sesiones ni lo que pasaba en su cuenta.
+
+**Decisión:**
+- **Verificación en dos pasos con app de códigos** (TOTP, RFC 6238: HMAC-SHA1, 6 dígitos, 30 s, ±1 paso de margen; un código no vale dos veces).
+  - El secreto va cifrado con `INTEGRATION_ENCRYPTION_KEY` (`SecretCipher`).
+  - Al activarla se dan **10 códigos de recuperación** de un solo uso (se guarda su hash) que solo se ven esa vez. Se pueden regenerar con un código de la app.
+  - Desactivarla pide la contraseña (si la cuenta tiene) y un código.
+  - Sin SMS: un SMS se puede interceptar y cuesta dinero.
+- **Inicio de sesión en dos pasos:**
+  - La contraseña correcta, o Google, de quien la tiene activada no abre sesión: devuelve 401 `mfa-step` con un `mfaToken`.
+  - El reto (`mfa_challenges`) vale 5 minutos y 5 intentos y se completa en `POST /auth/login/mfa` con un código de la app o de recuperación.
+  - Con Google, la vuelta lleva a `/login?mfa=` (o a `/auth/app-callback?mfa=` en la app) para escribir el código.
+- **La sesión recuerda el segundo paso:**
+  - `refresh_tokens.mfa` se hereda al rotar.
+  - El access token lleva `sid` (la sesión), `mfa` (pasó el segundo paso) y `mfa_on` (la tiene activada).
+  - Al activarla, la sesión actual pasa a contar como verificada.
+- **Obligatoria para el equipo y las tiendas** (`shared.security.MfaGuard`):
+  - `/api/v1/admin/**` (filtro `AdminMfaFilter`) y la gestión de una tienda (`ShopService.requireRole`) responden 403 `mfa-required` si la sesión no pasó el segundo paso.
+  - Con `enrolled`, el frontend sabe si llevar a activarla (`/settings/security?required=1`) o a volver a entrar.
+  - Quién la necesita lo dice cada módulo con el contrato `shared.security.MfaRequirement`: Shops dice quién es del equipo de una tienda; Identity añade a quien tiene `admin.access`.
+  - Siendo obligatoria, no se puede desactivar.
+  - `hobbycenter.security.mfa-required` (`MFA_REQUIRED`) solo se apaga en desarrollo, tests y E2E.
+- **Administración** puede quitarla a una persona que perdió el móvil y los códigos (`DELETE /admin/users/{id}/mfa`, `admin.user.write`).
+  - Queda en su historial y en la auditoría.
+  - El resumen del panel cuenta el «Equipo sin verificación en dos pasos».
+- **Ajustes → Seguridad:** verificación, sesiones abiertas (cerrar una o todas las demás; se marca «Este dispositivo») e historial del último año (`security_events`, 20 por página):
+  - inicios de sesión correctos y con contraseña incorrecta (solo de cuentas que existen);
+  - dispositivo nuevo;
+  - contraseña cambiada o restablecida;
+  - verificación activada, desactivada o quitada por el equipo;
+  - código de recuperación usado;
+  - sesiones cerradas por el equipo;
+  - el equipo vio la ficha (como mucho una vez por hora y persona del equipo; no se dice quién).
+  - el equipo vio la app como la persona (con el motivo).
+- **Aviso de dispositivo nuevo:**
+  - Cada navegador o app lleva una cookie `hc_device` (HttpOnly, 2 años) y `user_devices` recuerda los de cada persona.
+  - Al entrar desde uno nuevo, si ya había entrado antes desde otro, se avisa por email (plantilla editable `NEW_SIGN_IN`, marcador `{device}`).
+- El historial y los dispositivos sin usar se borran al año (tarea diaria con `ClusterLock`). Al anonimizar la cuenta se borra todo lo de seguridad.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

@@ -35,7 +35,11 @@ class ShopService {
 
 	private final EntitlementService entitlements;
 
-	ShopService(JdbcClient jdbc, UserDirectory users, FileCatalog files, EntitlementService entitlements) {
+	private final com.hobbycenter.shared.security.MfaGuard mfaGuard;
+
+	ShopService(JdbcClient jdbc, UserDirectory users, FileCatalog files, EntitlementService entitlements,
+			com.hobbycenter.shared.security.MfaGuard mfaGuard) {
+		this.mfaGuard = mfaGuard;
 		this.jdbc = jdbc;
 		this.users = users;
 		this.files = files;
@@ -213,6 +217,8 @@ class ShopService {
 	ShopRole requireRole(UUID shopId, UUID userId, boolean edit) {
 		ShopRole role = role(shopId, userId)
 			.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "not-found", "Shop not found"));
+		// Los equipos de tienda gestionan con la verificación en dos pasos (ADR-093)
+		mfaGuard.require();
 		if (edit && !role.canEdit()) {
 			throw new ApiException(HttpStatus.FORBIDDEN, "shop-forbidden", "Your role cannot do this");
 		}

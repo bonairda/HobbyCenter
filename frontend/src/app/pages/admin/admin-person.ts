@@ -19,6 +19,9 @@ import { listUserSessions } from '../../api/fn/admin-people-controller/list-user
 import { revokeAllUserSessions } from '../../api/fn/admin-people-controller/revoke-all-user-sessions';
 import { revokeUserSession } from '../../api/fn/admin-people-controller/revoke-user-session';
 import { getUser } from '../../api/fn/admin-user-controller/get-user';
+import { getUserSecurity } from '../../api/fn/security-controller/get-user-security';
+import { resetUserMfa } from '../../api/fn/security-controller/reset-user-mfa';
+import { AdminUserSecurityView } from '../../api/models/admin-user-security-view';
 import { listAuditEntries } from '../../api/fn/audit-controller/list-audit-entries';
 import { AdminNoteView } from '../../api/models/admin-note-view';
 import { AdminUserFact } from '../../api/models/admin-user-fact';
@@ -113,6 +116,49 @@ import { AdminUserDialog } from './admin-user-dialog';
             }
           </div>
         </section>
+
+        @if (security(); as sec) {
+          <section aria-labelledby="security-title">
+            <div class="section-head">
+              <h2 id="security-title">{{ t('admin.person.securityTitle') }}</h2>
+              @if (canWrite && sec.mfaEnabled) {
+                <button mat-button class="danger" (click)="resetMfa()">
+                  <mat-icon>phonelink_erase</mat-icon>{{ t('admin.person.mfaReset') }}
+                </button>
+              }
+            </div>
+            <p>
+              <mat-icon aria-hidden="true" class="inline">{{
+                sec.mfaEnabled ? 'verified_user' : 'gpp_maybe'
+              }}</mat-icon>
+              {{ sec.mfaEnabled ? t('admin.person.mfaOn') : t('admin.person.mfaOff') }}
+              @if (sec.mfaRequired) {
+                <span class="muted small"> · {{ t('admin.person.mfaNeeded') }}</span>
+              }
+            </p>
+            @if (sec.recent.length) {
+              <h3>{{ t('admin.person.securityRecent') }}</h3>
+              <ul class="list">
+                @for (e of sec.recent; track e.id) {
+                  <li>
+                    <div class="grow">
+                      <strong>{{ t('settings.security.events.' + e.type) }}</strong>
+                      <span class="muted small">
+                        {{ e.createdAt | date: 'short' : undefined : lang.current() }}
+                        @if (e.device) {
+                          · {{ e.device }}
+                        }
+                        @if (e.ip) {
+                          · {{ e.ip }}
+                        }
+                      </span>
+                    </div>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+        }
 
         <section aria-labelledby="sessions-title">
           <div class="section-head">
@@ -235,6 +281,10 @@ import { AdminUserDialog } from './admin-user-dialog';
     </ng-container>
   `,
   styles: `
+    mat-icon.inline {
+      vertical-align: middle;
+      margin-right: 4px;
+    }
     .head {
       display: flex;
       flex-wrap: wrap;
@@ -368,6 +418,7 @@ export class AdminPerson {
   protected readonly notFound = signal(false);
   protected readonly facts = signal<AdminUserFact[]>([]);
   protected readonly sessions = signal<UserSessionView[]>([]);
+  protected readonly security = signal<AdminUserSecurityView | null>(null);
   protected readonly notes = signal<AdminNoteView[]>([]);
   protected readonly history = signal<AuditEntryView[]>([]);
   protected draft = '';
@@ -389,6 +440,7 @@ export class AdminPerson {
         .then((f) => this.facts.set(f))
         .catch(() => this.facts.set([]));
       this.loadSessions();
+      this.loadSecurity();
       this.loadNotes();
       if (this.canAudit) {
         this.api
@@ -407,6 +459,30 @@ export class AdminPerson {
       .invoke(listUserSessions, { id: this.id() })
       .then((s) => this.sessions.set(s))
       .catch(() => this.sessions.set([]));
+  }
+
+  private loadSecurity(): void {
+    this.api
+      .invoke(getUserSecurity, { id: this.id() })
+      .then((s) => this.security.set(s))
+      .catch(() => this.security.set(null));
+  }
+
+  /** Quita la verificación en dos pasos (perdió el móvil y los códigos). */
+  protected async resetMfa(): Promise<void> {
+    const ok = await this.dialogs.confirm(this.i18n.translate('admin.person.mfaResetConfirm'), {
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await this.api.invoke(resetUserMfa, { id: this.id() });
+      this.snack.open(this.i18n.translate('admin.person.mfaResetDone'), undefined, {
+        duration: 3000,
+      });
+      this.loadSecurity();
+    } catch (e) {
+      this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 });
+    }
   }
 
   private loadNotes(): void {

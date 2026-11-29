@@ -114,12 +114,18 @@ public class GoogleOAuthService {
 
 	private final AppLoginCodes appCodes;
 
+	private final MfaService mfa;
+
+	private final AuthService auth;
+
 	GoogleOAuthService(OAuthProperties oauth, IdentityProperties identity, UserRepository users,
 			ProfileRepository profiles, UserSettingsRepository settings, RoleRepository roles,
 			EntitlementService entitlements, SystemSettings systemSettings, AdminBootstrap adminBootstrap,
 			RefreshTokenService refreshTokens, JdbcClient jdbc, JsonMapper json, ApplicationEventPublisher events,
-			Clock clock, AppLoginCodes appCodes) {
+			Clock clock, AppLoginCodes appCodes, MfaService mfa, AuthService auth) {
 		this.appCodes = appCodes;
+		this.mfa = mfa;
+		this.auth = auth;
 		this.google = oauth.google();
 		this.identity = identity;
 		this.users = users;
@@ -148,10 +154,16 @@ public class GoogleOAuthService {
 	 * Resultado: sesión nueva (login) o cuenta vinculada (link); returnUrl relativo. Desde la
 	 * app móvil ({@code appCode} no nulo) no hay refresh token: la app canjea el código.
 	 */
-	public record Outcome(UUID userId, String refreshToken, boolean linked, String returnUrl, String appCode) {
+	public record Outcome(UUID userId, String refreshToken, boolean linked, String returnUrl, String appCode,
+			String mfaToken, boolean app) {
 
 		public Outcome(UUID userId, String refreshToken, boolean linked, String returnUrl) {
-			this(userId, refreshToken, linked, returnUrl, null);
+			this(userId, refreshToken, linked, returnUrl, null, null, false);
+		}
+
+		/** Falta el segundo paso (ADR-093): la web lo pide con este token. */
+		public boolean mfaRequired() {
+			return mfaToken != null;
 		}
 
 	}
@@ -304,14 +316,19 @@ public class GoogleOAuthService {
 			.param("p", PROVIDER)
 			.param("s", sub)
 			.update();
-		user.recordLogin(now);
-		events.publishEvent(new UserLoggedIn(user.getId(), client.ip(), client.userAgent()));
-		if (data.path("app").asBoolean(false)) {
-			// La sesión se crea al canjear el código en la app (la cookie es del WebView, no del navegador)
-			return new Outcome(user.getId(), null, false, returnUrl, appCodes.issue(user.getId(), returnUrl));
+		boolean app = data.path("app").asBoolean(false);
+		if (mfa.enabled(user.getId())) {
+			// Segundo paso: en la web o, desde la app, en su propia pantalla de login
+			return new Outcome(user.getId(), null, false, returnUrl, null, mfa.challenge(user.getId(), returnUrl, app),
+					app);
 		}
-		String refresh = refreshTokens.create(user.getId(), client);
-		return new Outcome(user.getId(), refresh, false, returnUrl);
+		if (app) {
+			// La sesión se crea al canjear el código en la app (la cookie es del WebView, no del navegador)
+			user.recordLogin(now);
+			events.publishEvent(new UserLoggedIn(user.getId(), client.ip(), client.userAgent()));
+			return new Outcome(user.getId(), null, false, returnUrl, appCodes.issue(user.getId(), returnUrl), null, true);
+		}
+		return new Outcome(user.getId(), auth.openSession(user, client, false).refreshToken(), false, returnUrl);
 	}
 
 	// --- Vinculaciones ---------------------------------------------------------------------

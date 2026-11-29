@@ -66,9 +66,12 @@ class AuthFlowTests {
 		// Login con username en mayúsculas (se normaliza)
 		MvcTestResult login = auth.login(username.toUpperCase(), AuthTestSupport.PASSWORD);
 		assertThat(login).hasStatusOk().bodyJson().extractingPath("$.tokenType").isEqualTo("Bearer");
-		assertThat(login.getResponse().getHeader(HttpHeaders.SET_COOKIE)).contains("HttpOnly")
+		// Cookie de refresh (además de la del dispositivo, ADR-093)
+		assertThat(login.getResponse().getHeaders(HttpHeaders.SET_COOKIE)).anySatisfy(c -> assertThat(c)
+			.startsWith("hc_refresh=")
+			.contains("HttpOnly")
 			.contains("SameSite=Strict")
-			.contains("Path=/api/v1/auth");
+			.contains("Path=/api/v1/auth"));
 		LoggedIn session = AuthTestSupport.toLoggedIn(username, email, login);
 
 		// /me con plan FREE y límites de ADR-014

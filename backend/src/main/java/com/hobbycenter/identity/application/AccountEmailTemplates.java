@@ -31,6 +31,9 @@ public class AccountEmailTemplates {
 
 	public static final String PASSWORD_RESET = "PASSWORD_RESET";
 
+	/** Aviso de inicio de sesión desde un dispositivo nuevo (marcador extra {@code {device}}). */
+	public static final String NEW_SIGN_IN = "NEW_SIGN_IN";
+
 	/** Partes de un email; cada una con sus textos {es, en}. */
 	public record Template(String code, Map<String, String> subject, Map<String, String> intro,
 			Map<String, String> button, Map<String, String> outro, Instant updatedAt) {

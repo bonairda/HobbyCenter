@@ -25,7 +25,12 @@ import com.hobbycenter.shared.web.ClientInfo;
 @Service
 public class RefreshTokenService {
 
-	public record Rotation(UUID userId, String newToken) {
+	/** @param familyId la sesión; {@code mfa}: se abrió con el segundo paso */
+	public record Rotation(UUID userId, String newToken, UUID familyId, boolean mfa) {
+	}
+
+	/** Sesión nueva: token en claro y su familia. */
+	public record Opened(String token, UUID familyId) {
 	}
 
 	private final RefreshTokenRepository repository;
@@ -50,17 +55,31 @@ public class RefreshTokenService {
 	/** Abre una sesión nueva (familia nueva) y devuelve el token en claro. */
 	@Transactional
 	public String create(UUID userId, ClientInfo client) {
-		return createInFamily(userId, UUID.randomUUID(), client).raw();
+		return open(userId, client, false).token();
+	}
+
+	/** Como {@link #create}, indicando si la sesión pasó el segundo paso. */
+	@Transactional
+	public Opened open(UUID userId, ClientInfo client, boolean mfa) {
+		UUID family = UUID.randomUUID();
+		return new Opened(createInFamily(userId, family, client, mfa).raw(), family);
+	}
+
+	/** La sesión pasa a contar como verificada con el segundo paso (al activarlo en ella). */
+	@Transactional
+	public void markMfa(UUID userId, UUID familyId) {
+		repository.markMfa(userId, familyId);
 	}
 
 	private record Created(RefreshToken entity, String raw) {
 	}
 
-	private Created createInFamily(UUID userId, UUID familyId, ClientInfo client) {
+	private Created createInFamily(UUID userId, UUID familyId, ClientInfo client, boolean mfa) {
 		Instant now = clock.instant();
 		String raw = TokenHasher.newToken();
 		RefreshToken token = repository.save(new RefreshToken(userId, TokenHasher.hash(raw), familyId,
-				now.plus(props.refreshTokenTtl()), client.userAgent(), parseIp(client.ip()), now));
+				now.plus(props.refreshTokenTtl()), client.userAgent(), parseIp(client.ip()), now)
+			.withSession(mfa, parseDevice(client.deviceId())));
 		return new Created(token, raw);
 	}
 
@@ -81,9 +100,9 @@ public class RefreshTokenService {
 		if (!current.isActive(now)) {
 			throw invalid();
 		}
-		Created next = createInFamily(current.getUserId(), current.getFamilyId(), client);
+		Created next = createInFamily(current.getUserId(), current.getFamilyId(), client, current.isMfa());
 		current.revoke(now, next.entity().getId());
-		return new Rotation(current.getUserId(), next.raw());
+		return new Rotation(current.getUserId(), next.raw(), current.getFamilyId(), current.isMfa());
 	}
 
 	/** Cierra la sesión del token dado (revoca su familia). Idempotente. */
@@ -109,6 +128,15 @@ public class RefreshTokenService {
 
 	public static ApiException invalid() {
 		return new ApiException(HttpStatus.UNAUTHORIZED, "invalid-refresh-token", "Session expired, please sign in");
+	}
+
+	private static UUID parseDevice(String id) {
+		try {
+			return id == null ? null : UUID.fromString(id);
+		}
+		catch (IllegalArgumentException ex) {
+			return null;
+		}
 	}
 
 	private static InetAddress parseIp(String ip) {

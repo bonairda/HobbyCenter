@@ -8,19 +8,19 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.hobbycenter.identity.application.AccessTokenService;
-import com.hobbycenter.identity.application.AccessTokenService.AccessToken;
 import com.hobbycenter.identity.application.AuthService;
 import com.hobbycenter.identity.application.RefreshTokenService;
-import com.hobbycenter.identity.application.AuthService.Session;
 import com.hobbycenter.identity.domain.User;
+import com.hobbycenter.identity.application.AuthService.Session;
 import com.hobbycenter.identity.web.IdentityDtos.EmailRequest;
 import com.hobbycenter.identity.web.IdentityDtos.LoginRequest;
+import com.hobbycenter.identity.web.IdentityDtos.MfaLoginRequest;
 import com.hobbycenter.identity.web.IdentityDtos.RegisterRequest;
 import com.hobbycenter.identity.web.IdentityDtos.RegisterResponse;
 import com.hobbycenter.identity.web.IdentityDtos.ResetPasswordRequest;
 import com.hobbycenter.identity.web.IdentityDtos.TokenRequest;
 import com.hobbycenter.identity.web.IdentityDtos.TokenResponse;
+import com.hobbycenter.shared.web.ApiException;
 import com.hobbycenter.shared.web.ClientInfo;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -33,13 +33,13 @@ class AuthController {
 
 	private final AuthService auth;
 
-	private final AccessTokenService accessTokens;
+	private final SessionTokens sessions;
 
 	private final RefreshCookie cookie;
 
-	AuthController(AuthService auth, AccessTokenService accessTokens, RefreshCookie cookie) {
+	AuthController(AuthService auth, SessionTokens sessions, RefreshCookie cookie) {
 		this.auth = auth;
-		this.accessTokens = accessTokens;
+		this.sessions = sessions;
 		this.cookie = cookie;
 	}
 
@@ -66,8 +66,29 @@ class AuthController {
 	@PostMapping("/login")
 	TokenResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest http,
 			HttpServletResponse response) {
-		Session session = auth.login(request.identifier(), request.password(), ClientInfo.from(http));
-		return issue(session, response);
+		AuthService.LoginResult result = auth.login(request.identifier(), request.password(),
+				sessions.client(http, response));
+		if (result.mfaToken() != null) {
+			throw mfaStep(result.mfaToken());
+		}
+		return sessions.issue(result.session(), response);
+	}
+
+	/**
+	 * Segundo paso del inicio de sesión (ADR-093): el {@code mfaToken} del 401 {@code mfa-step} y un
+	 * código de la app o de recuperación.
+	 */
+	@PostMapping("/login/mfa")
+	TokenResponse completeMfaLogin(@Valid @RequestBody MfaLoginRequest request, HttpServletRequest http,
+			HttpServletResponse response) {
+		Session session = auth.passMfa(request.mfaToken(), request.code(), sessions.client(http, response));
+		return sessions.issue(session, response);
+	}
+
+	/** 401 que pide el segundo paso; {@code mfaToken} vale 5 minutos. */
+	static ApiException mfaStep(String mfaToken) {
+		return new ApiException(HttpStatus.UNAUTHORIZED, "mfa-step", "Enter the code from your authenticator app",
+				java.util.Map.of("mfaToken", mfaToken));
 	}
 
 	@PostMapping("/refresh")
@@ -77,7 +98,7 @@ class AuthController {
 			throw RefreshTokenService.invalid();
 		}
 		try {
-			return issue(auth.refresh(refreshToken, ClientInfo.from(http)), response);
+			return sessions.issue(auth.refresh(refreshToken, ClientInfo.from(http)), response);
 		}
 		catch (RuntimeException ex) {
 			cookie.clear(response);
@@ -103,12 +124,6 @@ class AuthController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void resetPassword(@Valid @RequestBody ResetPasswordRequest request, HttpServletRequest http) {
 		auth.resetPassword(request.token(), request.password(), ClientInfo.from(http));
-	}
-
-	private TokenResponse issue(Session session, HttpServletResponse response) {
-		cookie.set(response, session.refreshToken());
-		AccessToken token = accessTokens.issue(auth.currentUser(session.userId()));
-		return new TokenResponse(token.value(), "Bearer", token.expiresInSeconds());
 	}
 
 }

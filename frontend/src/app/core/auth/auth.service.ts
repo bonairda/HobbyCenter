@@ -4,6 +4,8 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Api } from '../../api/api';
 import { login as loginFn } from '../../api/fn/auth-controller/login';
+import { completeMfaLogin } from '../../api/fn/auth-controller/complete-mfa-login';
+import { HttpErrorResponse } from '@angular/common/http';
 import { logout as logoutFn } from '../../api/fn/auth-controller/logout';
 import { me as meFn } from '../../api/fn/me-controller/me';
 import { refresh as refreshFn } from '../../api/fn/auth-controller/refresh';
@@ -56,10 +58,57 @@ export class AuthService {
     }
   }
 
-  async login(identifier: string, password: string): Promise<void> {
-    const token = await this.api.invoke(loginFn, { body: { identifier, password } });
+  /**
+   * Inicia sesión. Con la verificación en dos pasos activada (ADR-093) no abre sesión: devuelve el
+   * token del reto para {@link completeMfa}.
+   */
+  async login(identifier: string, password: string): Promise<{ mfaToken: string } | null> {
+    try {
+      const token = await this.api.invoke(loginFn, { body: { identifier, password } });
+      this.setSession(token);
+    } catch (e) {
+      const mfaToken = mfaStepToken(e);
+      if (mfaToken) return { mfaToken };
+      throw e;
+    }
+    await this.loadMe();
+    return null;
+  }
+
+  /** Segundo paso del inicio de sesión: un código de la app o de recuperación. */
+  async completeMfa(mfaToken: string, code: string): Promise<void> {
+    const token = await this.api.invoke(completeMfaLogin, { body: { mfaToken, code } });
     this.setSession(token);
     await this.loadMe();
+  }
+
+  private mfaRedirecting = false;
+
+  /**
+   * Una sección (panel o tienda) exige la verificación en dos pasos: si la persona aún no la
+   * tiene, va a activarla; si la tiene, a iniciar sesión otra vez con su código.
+   */
+  async mfaRequired(enrolled: boolean): Promise<void> {
+    if (this.mfaRedirecting) return;
+    this.mfaRedirecting = true;
+    const returnUrl = this.router.url;
+    try {
+      if (enrolled) {
+        await this.logoutQuietly();
+        await this.router.navigate(['/login'], { queryParams: { returnUrl, reauth: 1 } });
+      } else {
+        await this.router.navigate(['/settings/security'], {
+          queryParams: { required: 1, returnUrl },
+        });
+      }
+    } finally {
+      this.mfaRedirecting = false;
+    }
+  }
+
+  private async logoutQuietly(): Promise<void> {
+    await this.api.invoke(logoutFn).catch(() => undefined);
+    this.clear();
   }
 
   /** Rota el refresh token. Las llamadas concurrentes comparten la misma petición. */
@@ -193,4 +242,11 @@ function readImpersonation(): { token: string; username: string; until: number }
   } catch {
     return null;
   }
+}
+
+/** Token del reto si el error es el 401 {@code mfa-step} del inicio de sesión. */
+export function mfaStepToken(e: unknown): string | null {
+  if (!(e instanceof HttpErrorResponse) || e.status !== 401) return null;
+  const body = e.error as { type?: string; mfaToken?: string } | null;
+  return body?.type?.endsWith('/mfa-step') && body.mfaToken ? body.mfaToken : null;
 }

@@ -20,10 +20,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.hobbycenter.entitlements.EntitlementService;
 import com.hobbycenter.identity.application.AccessTokenService;
-import com.hobbycenter.identity.application.AccessTokenService.AccessToken;
 import com.hobbycenter.identity.application.AccountService;
 import com.hobbycenter.identity.UserDirectory;
 import com.hobbycenter.identity.application.AuthService;
+import com.hobbycenter.identity.application.RefreshTokenService;
 import com.hobbycenter.identity.application.SocialService;
 import com.hobbycenter.identity.web.IdentityDtos.ChangePasswordRequest;
 import com.hobbycenter.identity.web.IdentityDtos.DeleteAccountRequest;
@@ -59,8 +59,12 @@ class MeController {
 
 	private final SocialService social;
 
+	private final SessionTokens sessions;
+
 	MeController(AccountService accounts, AuthService auth, AccessTokenService accessTokens,
-			EntitlementService entitlements, RefreshCookie cookie, UserDirectory users, SocialService social) {
+			EntitlementService entitlements, RefreshCookie cookie, UserDirectory users, SocialService social,
+			SessionTokens sessions) {
+		this.sessions = sessions;
 		this.users = users;
 		this.social = social;
 		this.accounts = accounts;
@@ -115,11 +119,10 @@ class MeController {
 	TokenResponse changePassword(@Valid @RequestBody ChangePasswordRequest request, HttpServletRequest http,
 			HttpServletResponse response) {
 		UUID userId = CurrentUser.id();
-		String refresh = accounts.changePassword(userId, request.currentPassword(), request.newPassword(),
-				ClientInfo.from(http));
-		cookie.set(response, refresh);
-		AccessToken token = accessTokens.issue(auth.currentUser(userId));
-		return new TokenResponse(token.value(), "Bearer", token.expiresInSeconds());
+		boolean mfa = CurrentUser.mfaPassed();
+		RefreshTokenService.Opened opened = accounts.changePassword(userId, request.currentPassword(),
+				request.newPassword(), ClientInfo.from(http), mfa);
+		return sessions.issue(new AuthService.Session(userId, opened.token(), opened.familyId(), mfa), response);
 	}
 
 	/** Exportación RGPD (versión mínima: descarga JSON síncrona). */

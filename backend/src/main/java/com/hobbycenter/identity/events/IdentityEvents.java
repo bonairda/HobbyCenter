@@ -44,6 +44,21 @@ public final class IdentityEvents {
 	public record RoleChanged(String code, String change, UUID actorId) {
 	}
 
+	/** Verificación en dos pasos activada (ADR-093). */
+	public record MfaEnabled(UUID userId) {
+	}
+
+	/** Verificación en dos pasos quitada; {@code actorId} distinto de la persona si fue administración. */
+	public record MfaDisabled(UUID userId, UUID actorId) {
+	}
+
+	public record MfaRecoveryCodeUsed(UUID userId) {
+	}
+
+	/** Inicio de sesión desde un dispositivo que la persona no había usado. */
+	public record NewDeviceSignIn(UUID userId, String ip, String userAgent) {
+	}
+
 	/** Administración cerró sesiones de una persona ({@code familyId} null = todas). */
 	public record UserSessionsRevoked(UUID userId, UUID actorId, UUID familyId, int count) {
 	}

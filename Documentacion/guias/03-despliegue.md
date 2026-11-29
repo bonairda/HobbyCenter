@@ -75,3 +75,9 @@ Igual que staging con su propio VPS, su `.env` (otro bucket de R2, `SITE_ADDRESS
 3. Volver atrás: como en staging (`IMAGE_TAG=<sha>`), restaurando la copia previa si una migración lo exige.
 
 **Varias instancias** ([ADR-054](../08-registro-decisiones.md#adr-054)): el backend se puede ejecutar en más de una instancia sin cambios (candados, límites y avisos van por PostgreSQL); basta con añadir réplicas del servicio `backend` y repartirlas en Caddy (`reverse_proxy backend-1:8080 backend-2:8080`).
+
+## Verificación en dos pasos (Fase 24)
+
+- `INTEGRATION_ENCRYPTION_KEY` es **obligatoria** en producción: además de las credenciales de integraciones, cifra los secretos de la verificación en dos pasos (sin ella, nadie puede activarla y el equipo no podrá entrar en el panel).
+- `MFA_REQUIRED` no se define en producción (vale `true`): el panel y la gestión de tiendas exigen la verificación en dos pasos ([ADR-093](../08-registro-decisiones.md#adr-093)). Solo los E2E y el desarrollo local la ponen a `false`.
+- Antes de desplegar la Fase 24, cada persona del equipo debe tener a mano el móvil con una app de códigos: la primera vez que entre en el panel se le pedirá activarla.

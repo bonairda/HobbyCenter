@@ -41,7 +41,12 @@ public class AuthService {
 
 	public static final String DEFAULT_TIMEZONE = "Europe/Madrid";
 
-	public record Session(UUID userId, String refreshToken) {
+	/** Sesión abierta: refresh token (va a la cookie), su familia y si pasó el segundo paso. */
+	public record Session(UUID userId, String refreshToken, UUID familyId, boolean mfa) {
+	}
+
+	/** Resultado del inicio de sesión: la sesión, o el reto del segundo paso ({@code mfaToken}). */
+	public record LoginResult(Session session, String mfaToken) {
 	}
 
 	private final UserRepository users;
@@ -72,7 +77,11 @@ public class AuthService {
 
 	private final Clock clock;
 
-	AuthService(UserRepository users, ProfileRepository profiles, UserSettingsRepository settings, RoleRepository roles,
+	private final MfaService mfa;
+
+	private final AccountSecurityService security;
+
+	AuthService(MfaService mfa, AccountSecurityService security, UserRepository users, ProfileRepository profiles, UserSettingsRepository settings, RoleRepository roles,
 			EmailTokenRepository emailTokens, RefreshTokenService refreshTokens, PasswordEncoder passwordEncoder,
 			EntitlementService entitlements, IdentityMails mails, SystemSettings systemSettings,
 			AdminBootstrap adminBootstrap,
@@ -91,6 +100,8 @@ public class AuthService {
 		this.props = props;
 		this.events = events;
 		this.clock = clock;
+		this.mfa = mfa;
+		this.security = security;
 	}
 
 	@Transactional
@@ -143,7 +154,7 @@ public class AuthService {
 	 * incorrecta.
 	 */
 	@Transactional(noRollbackFor = ApiException.class)
-	public Session login(String identifier, String password, ClientInfo client) {
+	public LoginResult login(String identifier, String password, ClientInfo client) {
 		String id = identifier.trim().toLowerCase(java.util.Locale.ROOT);
 		Optional<User> found = id.contains("@") ? users.findActiveByEmail(id) : users.findActiveByUsername(id);
 		User user = found.filter(u -> u.getPasswordHash() != null)
@@ -160,10 +171,26 @@ public class AuthService {
 			events.publishEvent(new LoginFailed(id, "account-suspended", client.ip(), client.userAgent()));
 			throw ApiException.forbidden("account-suspended", "This account is not active");
 		}
+		if (mfa.enabled(user.getId())) {
+			return new LoginResult(null, mfa.challenge(user.getId(), null, false));
+		}
+		return new LoginResult(openSession(user, client, false), null);
+	}
+
+	/** Segundo paso del inicio de sesión: un código de la app o de recuperación. */
+	@Transactional(noRollbackFor = ApiException.class)
+	public Session passMfa(String token, String code, ClientInfo client) {
+		MfaService.Passed passed = mfa.pass(token, code, client);
+		return openSession(currentUser(passed.userId()), client, true);
+	}
+
+	/** Abre la sesión de quien ya se identificó (contraseña, Google y, si la tiene, el segundo paso). */
+	public Session openSession(User user, ClientInfo client, boolean mfaPassed) {
 		user.recordLogin(clock.instant());
-		String refresh = refreshTokens.create(user.getId(), client);
+		RefreshTokenService.Opened opened = refreshTokens.open(user.getId(), client, mfaPassed);
 		events.publishEvent(new UserLoggedIn(user.getId(), client.ip(), client.userAgent()));
-		return new Session(user.getId(), refresh);
+		security.signedIn(user, client);
+		return new Session(user.getId(), opened.token(), opened.familyId(), mfaPassed);
 	}
 
 	/** Rota el refresh token. Falla si la cuenta ya no está activa. */
@@ -175,7 +202,7 @@ public class AuthService {
 			refreshTokens.revokeAll(user.getId());
 			throw RefreshTokenService.invalid();
 		}
-		return new Session(user.getId(), rotation.newToken());
+		return new Session(user.getId(), rotation.newToken(), rotation.familyId(), rotation.mfa());
 	}
 
 	@Transactional

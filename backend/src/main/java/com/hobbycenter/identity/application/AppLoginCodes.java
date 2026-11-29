@@ -31,7 +31,7 @@ public class AppLoginCodes {
 	private static final SecureRandom RANDOM = new SecureRandom();
 
 	/** Sesión creada al canjear: refresh token (va a la cookie) y ruta de vuelta. */
-	public record Exchanged(String refreshToken, String returnUrl) {
+	public record Exchanged(String refreshToken, String returnUrl, UUID userId) {
 	}
 
 	private final JdbcClient jdbc;
@@ -79,7 +79,7 @@ public class AppLoginCodes {
 		if (row == null) {
 			throw ApiException.badRequest("invalid-token", "The code is invalid, used or expired");
 		}
-		return new Exchanged(refreshTokens.create(row.userId(), client), row.returnUrl());
+		return new Exchanged(refreshTokens.create(row.userId(), client), row.returnUrl(), row.userId());
 	}
 
 	private static String hash(String code) {

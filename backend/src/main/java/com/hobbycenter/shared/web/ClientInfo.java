@@ -3,10 +3,13 @@ package com.hobbycenter.shared.web;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
- * IP y user agent de la petición (para auditoría y sesiones). La IP real llega
+ * IP, user agent y dispositivo de la petición (para auditoría y sesiones). La IP real llega
  * vía {@code server.forward-headers-strategy} cuando hay proxy delante.
  */
-public record ClientInfo(String ip, String userAgent) {
+public record ClientInfo(String ip, String userAgent, String deviceId) {
+
+	/** Cookie con el id del dispositivo (navegador o app), para avisar de inicios de sesión nuevos. */
+	public static final String DEVICE_COOKIE = "hc_device";
 
 	private static final int MAX_USER_AGENT = 255;
 
@@ -15,11 +18,19 @@ public record ClientInfo(String ip, String userAgent) {
 		if (ua != null && ua.length() > MAX_USER_AGENT) {
 			ua = ua.substring(0, MAX_USER_AGENT);
 		}
-		return new ClientInfo(request.getRemoteAddr(), ua);
+		String device = null;
+		if (request.getCookies() != null) {
+			for (jakarta.servlet.http.Cookie c : request.getCookies()) {
+				if (DEVICE_COOKIE.equals(c.getName()) && c.getValue() != null && c.getValue().matches("[0-9a-f-]{36}")) {
+					device = c.getValue();
+				}
+			}
+		}
+		return new ClientInfo(request.getRemoteAddr(), ua, device);
 	}
 
 	public static ClientInfo unknown() {
-		return new ClientInfo(null, null);
+		return new ClientInfo(null, null, null);
 	}
 
 }

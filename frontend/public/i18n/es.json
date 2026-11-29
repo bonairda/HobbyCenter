@@ -246,7 +246,15 @@
     "unknown-permission": "Algún permiso no existe.",
     "invalid-setting": "Ese valor no es válido para este ajuste.",
     "unknown-segment": "Ese grupo de personas no existe.",
-    "broadcast-status": "Ese envío ya no se puede cambiar."
+    "broadcast-status": "Ese envío ya no se puede cambiar.",
+    "invalid-mfa-code": "El código no es válido. Comprueba que la hora de tu móvil es correcta.",
+    "mfa-challenge-expired": "Ha pasado demasiado tiempo o hubo demasiados intentos. Vuelve a iniciar sesión.",
+    "mfa-required": "Esta sección necesita la verificación en dos pasos.",
+    "mfa-already-enabled": "La verificación en dos pasos ya está activada.",
+    "mfa-not-started": "Empieza de nuevo la activación.",
+    "mfa-not-enabled": "La verificación en dos pasos no está activada.",
+    "mfa-required-for-role": "Tu papel en HobbyCenter necesita la verificación en dos pasos: no se puede desactivar.",
+    "current-session": "Para cerrar este dispositivo, usa «Cerrar sesión»."
   },
   "auth": {
     "fields": {
@@ -263,7 +271,17 @@
       "submit": "Entrar",
       "forgot": "¿Has olvidado la contraseña?",
       "noAccount": "Crear una cuenta",
-      "expired": "Tu sesión ha caducado. Vuelve a iniciar sesión."
+      "expired": "Tu sesión ha caducado. Vuelve a iniciar sesión.",
+      "mfaTitle": "Verificación en dos pasos",
+      "mfaLead": "Escribe el código de 6 dígitos de tu app de códigos.",
+      "mfaRecoveryLead": "Escribe uno de tus códigos de recuperación.",
+      "mfaCode": "Código",
+      "mfaRecoveryCode": "Código de recuperación",
+      "mfaSubmit": "Verificar",
+      "mfaUseRecovery": "No tengo el móvil: usar un código de recuperación",
+      "mfaUseApp": "Usar el código de la app",
+      "mfaBack": "Volver",
+      "mfaReauth": "Esta sección necesita una sesión con verificación en dos pasos. Inicia sesión de nuevo."
     },
     "register": {
       "title": "Crear cuenta",
@@ -312,7 +330,8 @@
       "appearance": "Apariencia",
       "data": "Mis datos",
       "notifications": "Notificaciones",
-      "subscription": "Suscripción"
+      "subscription": "Suscripción",
+      "security": "Seguridad"
     },
     "profile": {
       "displayName": "Nombre visible",
@@ -448,6 +467,69 @@
       "previewEmpty": "Por ahora no hay novedades. Sigue comunidades, personas o tiendas para recibirlas.",
       "previewUnread": "{{count}} avisos sin leer",
       "previewMore": "Y {{count}} más"
+    },
+    "security": {
+      "mfaTitle": "Verificación en dos pasos",
+      "mfaLead": "Además de tu contraseña, al entrar te pediremos un código de 6 dígitos de una app de códigos (Google Authenticator, Microsoft Authenticator, 1Password…).",
+      "mfaOn": "Activada desde el {{date}}",
+      "mfaOff": "Desactivada",
+      "mfaRequired": "Tu papel en HobbyCenter (equipo o tienda) necesita la verificación en dos pasos. Actívala para seguir.",
+      "mfaReauth": "Para entrar en esta sección, vuelve a iniciar sesión con tu código.",
+      "enable": "Activar",
+      "disable": "Desactivar",
+      "setupStep1": "1. Escanea este código QR con tu app de códigos",
+      "setupManual": "¿No puedes escanearlo? Escribe esta clave en la app:",
+      "setupStep2": "2. Escribe el código de 6 dígitos que te muestra la app",
+      "code": "Código",
+      "confirm": "Confirmar",
+      "cancel": "Cancelar",
+      "enabled": "Verificación en dos pasos activada",
+      "recoveryTitle": "Códigos de recuperación",
+      "recoveryLead": "Si pierdes el móvil, podrás entrar con uno de estos códigos (cada uno vale una vez). Guárdalos en un lugar seguro: no volverás a verlos.",
+      "recoveryLeft": "Te quedan {{count}} códigos de recuperación.",
+      "recoveryNew": "Generar códigos nuevos",
+      "recoveryCopy": "Copiar",
+      "recoveryDownload": "Descargar",
+      "recoveryCopied": "Códigos copiados",
+      "recoveryDone": "Ya los he guardado",
+      "recoveryNewTitle": "Códigos nuevos",
+      "recoveryNewLead": "Los anteriores dejarán de valer. Escribe un código de tu app para continuar.",
+      "disableTitle": "Desactivar la verificación en dos pasos",
+      "disableLead": "Tu cuenta quedará protegida solo por la contraseña. Confirma con tu contraseña y un código de la app (o de recuperación).",
+      "password": "Contraseña",
+      "codeOrRecovery": "Código de la app o de recuperación",
+      "disabled": "Verificación en dos pasos desactivada",
+      "sessionsTitle": "Sesiones abiertas",
+      "sessionsLead": "Dispositivos donde tienes la sesión iniciada. Cierra los que no reconozcas.",
+      "thisDevice": "Este dispositivo",
+      "verified": "Con verificación",
+      "started": "Desde el {{date}}",
+      "lastUsed": "Último uso {{date}}",
+      "close": "Cerrar sesión",
+      "closeOthers": "Cerrar las demás sesiones",
+      "closeOthersConfirm": "¿Cerrar la sesión en todos los demás dispositivos?",
+      "closedOthers": "{{count}} sesiones cerradas",
+      "closed": "Sesión cerrada",
+      "noOtherSessions": "No tienes la sesión abierta en otros dispositivos.",
+      "historyTitle": "Actividad de seguridad",
+      "historyLead": "Inicios de sesión y cambios importantes del último año. Si ves algo que no reconoces, cambia tu contraseña y cierra las sesiones.",
+      "noHistory": "Aún no hay actividad.",
+      "more": "Ver más",
+      "unknownDevice": "Dispositivo desconocido",
+      "events": {
+        "SIGN_IN": "Inicio de sesión",
+        "SIGN_IN_FAILED": "Intento de inicio de sesión con contraseña incorrecta",
+        "NEW_DEVICE": "Inicio de sesión desde un dispositivo nuevo",
+        "PASSWORD_CHANGED": "Contraseña cambiada",
+        "PASSWORD_RESET": "Contraseña restablecida con el enlace del email",
+        "MFA_ENABLED": "Verificación en dos pasos activada",
+        "MFA_DISABLED": "Verificación en dos pasos desactivada",
+        "MFA_RESET_BY_STAFF": "El equipo de HobbyCenter quitó tu verificación en dos pasos",
+        "RECOVERY_CODE_USED": "Se usó un código de recuperación",
+        "SESSIONS_CLOSED_BY_STAFF": "El equipo de HobbyCenter cerró tus sesiones",
+        "VIEWED_BY_STAFF": "El equipo de HobbyCenter consultó tu cuenta",
+        "IMPERSONATED_BY_STAFF": "El equipo de HobbyCenter vio la app como tú (solo lectura)"
+      }
     }
   },
   "admin": {
@@ -1082,7 +1164,8 @@
         "failedDeliveries24h": "Avisos fallidos (24 h)",
         "stuckDeliveries": "Avisos atascados en la cola",
         "failedImports7d": "Importaciones fallidas (7 días)",
-        "aiBudgetPercent": "Presupuesto de IA gastado este mes"
+        "aiBudgetPercent": "Presupuesto de IA gastado este mes",
+        "staffWithoutMfa": "Equipo sin verificación en dos pasos"
       },
       "todo": "Por hacer",
       "waiting": "Lo más antiguo espera desde {{time}}",
@@ -1308,7 +1391,15 @@
         "shops": "Tiendas",
         "reportsMade": "Reportes hechos",
         "reportsAgainst": "Reportes recibidos"
-      }
+      },
+      "securityTitle": "Seguridad",
+      "mfaOn": "Verificación en dos pasos activada",
+      "mfaOff": "Sin verificación en dos pasos",
+      "mfaNeeded": "La necesita por su papel",
+      "mfaReset": "Quitar la verificación",
+      "mfaResetConfirm": "¿Quitar la verificación en dos pasos de esta persona? Hazlo solo si ha perdido el móvil y sus códigos, y después de comprobar que es ella. Se le avisará en su actividad de seguridad.",
+      "mfaResetDone": "Verificación quitada",
+      "securityRecent": "Actividad de seguridad reciente"
     },
     "roles": {
       "title": "Roles y permisos",

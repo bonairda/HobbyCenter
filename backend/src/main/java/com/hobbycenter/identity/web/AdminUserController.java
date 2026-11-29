@@ -33,7 +33,10 @@ class AdminUserController {
 
 	private final AdminUserService admin;
 
-	AdminUserController(AdminUserService admin) {
+	private final com.hobbycenter.identity.application.SecurityHistory history;
+
+	AdminUserController(AdminUserService admin, com.hobbycenter.identity.application.SecurityHistory history) {
+		this.history = history;
 		this.admin = admin;
 	}
 
@@ -78,7 +81,10 @@ class AdminUserController {
 	@GetMapping("/users/{id}")
 	@PreAuthorize("hasAuthority('admin.user.read')")
 	AdminUserView getUser(@PathVariable UUID id) {
-		return AdminUserView.of(admin.get(id));
+		AdminUserView view = AdminUserView.of(admin.get(id));
+		// Queda en el historial de seguridad de la persona (ADR-093)
+		history.viewedByStaff(id, com.hobbycenter.shared.security.CurrentUser.id());
+		return view;
 	}
 
 	@PatchMapping("/users/{id}")

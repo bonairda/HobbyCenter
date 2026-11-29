@@ -126,6 +126,8 @@ jobs:
         # Cuenta de administración de pruebas de los E2E (e2e/global-setup.ts)
         env:
           BOOTSTRAP_ADMIN_EMAILS: e2e-admin@hobbycenter.test
+          # La cuenta de administración de los E2E no tiene la verificación en dos pasos (ADR-093)
+          MFA_REQUIRED: 'false'
         run: |
           ./mvnw -B -q -DskipTests package
           nohup java -jar target/hobbycenter-*.jar > backend.log 2>&1 &

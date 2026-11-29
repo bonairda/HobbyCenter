@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import com.hobbycenter.identity.config.IdentityProperties;
 import com.hobbycenter.identity.config.SecurityConfig;
 import com.hobbycenter.identity.domain.User;
+import com.hobbycenter.shared.security.MfaGuard;
 
 /**
  * Emite el JWT de acceso: {@code sub} = id del usuario, {@code authorities} =
@@ -72,7 +73,11 @@ public class AccessTokenService {
 		return new AccessToken(token, IMPERSONATION_TTL.toSeconds());
 	}
 
-	public AccessToken issue(User user) {
+	/**
+	 * @param sessionId la sesión (familia de refresh tokens) del token, claim {@code sid}
+	 * @param mfa la sesión pasó el segundo paso; {@code enrolled}: la persona lo tiene activado
+	 */
+	public AccessToken issue(User user, UUID sessionId, boolean mfa, boolean enrolled) {
 		Instant now = clock.instant();
 		List<String> authorities = new ArrayList<>();
 		user.roleCodes().forEach(r -> authorities.add("ROLE_" + r));
@@ -84,6 +89,9 @@ public class AccessTokenService {
 			.expiresAt(now.plus(props.accessTokenTtl()))
 			.claim("username", user.getUsername())
 			.claim(SecurityConfig.AUTHORITIES_CLAIM, authorities)
+			.claim(MfaGuard.SESSION_CLAIM, String.valueOf(sessionId))
+			.claim(MfaGuard.CLAIM, mfa)
+			.claim(MfaGuard.ENROLLED_CLAIM, enrolled)
 			.build();
 		String token = encoder
 			.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))

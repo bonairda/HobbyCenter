@@ -57,6 +57,9 @@ final class IdentityDtos {
 	record LoginRequest(@NotBlank String identifier, @NotBlank String password) {
 	}
 
+	record MfaLoginRequest(@NotBlank String mfaToken, @NotBlank String code) {
+	}
+
 	record TokenResponse(@Schema(requiredMode = REQUIRED) String accessToken,
 			@Schema(requiredMode = REQUIRED) String tokenType, @Schema(requiredMode = REQUIRED) long expiresIn) {
 	}

@@ -477,6 +477,26 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | POST | `/admin/broadcasts/{id}/test` · `/schedule` `{scheduledAt?}` · `/cancel` | 🛡️ `notification.broadcast` | Prueba solo a quien la pide; programar (sin fecha: ahora); cancelar un envío programado |
 | GET | `/admin/overview/trends?days=` | 🛡️ `admin.access` | `{from, series: [{key, icon, permission, order, counts}]}`: un valor por día desde `from` (7-90 días, 60 por defecto), solo las series que permiten los permisos de quien mira |
 
+## Cuentas, mensajes y colecciones (Fase 24) <a id="fase-24"></a>
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| POST | `/auth/login` | 🔓 | Con la verificación en dos pasos activada responde 401 `mfa-step` con `mfaToken` en vez de abrir sesión ([ADR-093](08-registro-decisiones.md#adr-093)). Pone la cookie `hc_device` si no la había |
+| POST | `/auth/login/mfa` `{mfaToken, code}` | 🔓 | Segundo paso con un código de la app o de recuperación → como `/auth/login`. 422 `invalid-mfa-code`; 401 `mfa-challenge-expired` (5 min o 5 intentos) |
+| GET | `/me/security/mfa` | 🔒 | `{enabled, enabledAt, recoveryCodesLeft, required, sessionVerified}` |
+| POST | `/me/security/mfa/setup` | 🔒 | Empieza la activación → `{secret, otpauthUri}` (409 `mfa-already-enabled`) |
+| POST | `/me/security/mfa/confirm` `{code}` | 🔒 | La activa → `{codes}` (10 códigos de recuperación, solo esta vez); la sesión actual pasa a contar como verificada al renovar el token |
+| POST | `/me/security/mfa/disable` `{password?, code}` | 🔒 | La desactiva (401 `invalid-credentials`, 403 `mfa-required-for-role` si es obligatoria) |
+| POST | `/me/security/mfa/recovery-codes` `{code}` | 🔒 | Códigos nuevos (invalidan los anteriores) → `{codes}` |
+| GET · DELETE | `/me/sessions` · `/me/sessions/{id}` | 🔒 | Sesiones abiertas `[{id, startedAt, lastUsedAt, device, ip, verified, current}]`; cerrar una (422 `current-session` si es la actual) |
+| DELETE | `/me/sessions` | 🔒 | Cierra todas las demás → `{closed}` |
+| GET | `/me/security/events?page=&size=` | 🔒 | Historial `{id, type, ip, device, detail, createdAt}` (más reciente primero) |
+| GET | `/admin/users/{id}/security` | 🛡️ `admin.user.read` | `{mfaEnabled, mfaRequired, recent}` (10 últimas entradas del historial) |
+| DELETE | `/admin/users/{id}/mfa` | 🛡️ `admin.user.write` | Le quita la verificación en dos pasos (perdió el móvil y los códigos) |
+| * | `/admin/**` y gestión de tiendas | — | Sin el segundo paso en la sesión: 403 `mfa-required` con `enrolled` (si `hobbycenter.security.mfa-required`) |
+| GET | `/admin/users/{id}` | 🛡️ `admin.user.read` | Queda en el historial de seguridad de la persona («el equipo consultó tu cuenta», una vez por hora) |
+| GET | `/items?sort=rating` | 🔓 | En un hobby con las reseñas apagadas ordena por título y las tarjetas no llevan nota media ([ADR-092](08-registro-decisiones.md#adr-092)) |
+
 ## Fases posteriores (resumen; se detallan al iniciar cada fase)
 
 | Fase | Recursos |
