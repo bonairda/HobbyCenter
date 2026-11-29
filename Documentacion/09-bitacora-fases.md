@@ -20,6 +20,7 @@ Rama `fase-23-administracion`, creada sobre `fase-22-comunidad-segura` mientras 
 **Cambios decididos:**
 - A petición del propietario del producto, la Fase 23 es una mejora a fondo del panel de administración.
 - La release pública pasa a ser la Fase 24 y sigue aparcada hasta que él la decida.
+- También a petición suya, entran en la fase las comunicaciones a grupos de personas (bandeja, push y email solo con consentimiento) y «ver como esta persona» para soporte (solo lectura, con caducidad, motivo y registro).
 
 **Punto de partida (auditoría):**
 - 24 pantallas como pestañas en una sola barra;

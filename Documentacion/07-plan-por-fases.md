@@ -32,7 +32,7 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 | 20 | Descubrir y empezar | ✅ | rama `fase-20-descubrir`, ADR-081 |
 | 21 | Catálogo y comunicación | ✅ | rama `fase-21-catalogo`, ADR-082 y ADR-083 |
 | 22 | Comunidad segura | ✅ | rama `fase-22-comunidad-segura`, ADR-084 y ADR-085 |
-| 23 | Administración | 🔄 preparada | navegación por áreas, centro de trabajo, tablas con acciones en bloque, ficha de usuario, roles, ajustes sin JSON, comunicaciones |
+| 23 | Administración | 🔄 preparada | navegación por áreas, centro de trabajo, tablas con acciones en bloque, ficha de usuario, roles, ver como otra persona, ajustes sin JSON, anuncios y comunicaciones a grupos |
 | 24 | Release pública | ⏸️ aparcada | **v1.0**, solo cuando lo decida el propietario del producto |
 
 ---
@@ -225,17 +225,35 @@ Mejora de todo el panel de administración (`/admin`). Hoy tiene 24 pantallas co
      - su historial en la auditoría;
      - notas internas de moderación.
    - Roles personalizados: crear roles con un conjunto de permisos y asignarlos. Los roles del sistema no se pueden borrar. El acceso sigue siendo por permisos y entitlements (ADR-006).
+   - **Ver como esta persona** (soporte), con estas salvaguardas:
+     - solo con el permiso `admin.impersonate` (por defecto, solo SUPER_ADMIN) y escribiendo el motivo;
+     - nunca sobre otra cuenta con acceso al panel;
+     - sesión aparte de solo lectura, que caduca a los 30 minutos;
+     - franja fija en pantalla con «Estás viendo HobbyCenter como @usuario» y un botón para salir;
+     - todo lo que intente cambiar algo se rechaza (publicar, comprar, pagar, cambiar contraseña o email, borrar);
+     - queda en la auditoría (inicio, fin, motivo) y la persona lo ve en su historial de seguridad.
 5. **Configuración sin JSON y comunicaciones**
    - Ajustes del sistema con formularios tipados y agrupados: interruptores, números con límites, listas como chips y textos en dos idiomas con `hc-i18n-input`. El backend valida cada ajuste.
    - Historial de cambios de configuración con quién y cuándo, y la posibilidad de volver al valor anterior.
    - Anuncios: avisos en la cabecera con fechas de inicio y fin, audiencia (todas las personas, con sesión, Premium o tiendas) y nivel (información o aviso). Sustituyen al ajuste `platform.announcement`.
+   - **Comunicaciones a grupos de personas** (permiso `notification.broadcast`):
+     - Destinatarios: por segmentos que se combinan (seguidores de un hobby, Premium, dueños de tiendas, cuentas nuevas, sin actividad en 30 días, idioma). Antes de enviar se ve cuántas personas lo recibirán.
+     - Canales: bandeja, push y email. Por email solo a quien lo haya aceptado, con un tipo nuevo «Novedades y anuncios por email», desactivado por defecto (RGPD). Cada correo lleva baja en un clic.
+     - Texto en español e inglés.
+     - Antes de enviar:
+       - vista previa;
+       - «Enviarme una prueba»;
+       - confirmación con el número de destinatarios;
+       - se puede programar para una fecha.
+     - Envío por lotes con la cola de entregas y sus reintentos, para no saturar el proveedor de email.
+     - Historial de cada envío (quién, cuándo, a cuántas personas, entregados y fallidos) y registro en la auditoría.
 6. **Calidad y cierre**
    - Accesibilidad con axe en todas las pantallas del panel.
    - E2E de los flujos de administración.
    - Guía de administración para quien administra (`Documentacion/guias/05-administracion.md`).
    - Versión 0.23.0 y documentación.
 
-**Fuera del alcance (se decide con el propietario del producto):** envío masivo de emails o push a segmentos de usuarios, y entrar como otra persona (suplantación) para dar soporte.
+**Pedido además por el propietario del producto:** las comunicaciones a grupos de personas y «ver como esta persona» para soporte, las dos con las salvaguardas de arriba.
 
 ## Fase 24 · Release pública v1.0 (aparcada)
 **No se empieza hasta que lo decida el propietario del producto.** Contenido:
