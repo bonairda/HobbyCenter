@@ -636,7 +636,7 @@
       "lead": "Cada ajuste se valida al guardarlo y queda en su historial, desde donde se puede volver a un valor anterior.",
       "invalidJson": "JSON no válido",
       "range": "Entre {{min}} y {{max}}",
-      "addDomain": "Añadir dominio y pulsar Enter",
+      "addDomain": "Añadir un dominio (Enter)",
       "remove": "Quitar {{value}}",
       "lastChange": "Último cambio: @{{user}} · {{date}}",
       "history": "Historial",
@@ -664,7 +664,8 @@
         "LISTING": "Anuncios",
         "REPLY": "Respuestas",
         "MESSAGE": "Mensajes privados"
-      }
+      },
+      "emptyList": "Ninguno todavía."
     },
     "items": {
       "title": "Catálogo",
@@ -766,7 +767,11 @@
       "radius": "Esquinas (px)",
       "filledHeader": "Cabecera de color",
       "pendingReview": "Pendiente de revisión",
-      "approve": "Aprobar"
+      "approve": "Aprobar",
+      "defaultSizeCols": "Tamaño: columnas",
+      "defaultSizeRows": "Tamaño: filas",
+      "minSizeCols": "Mínimo: columnas",
+      "minSizeRows": "Mínimo: filas"
     },
     "integrations": {
       "title": "Integraciones",

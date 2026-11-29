@@ -13,7 +13,7 @@ Plantilla:
 
 ---
 
-## Fase 23 · Administración — preparada (2026-11-29)
+## Fase 23 · Administración — 2026-11-29
 
 Rama `fase-23-administracion`, creada sobre `fase-22-comunidad-segura` mientras el PR #25 espera a fusionarse.
 
@@ -66,6 +66,18 @@ El plan, en seis partes, está en [07](07-plan-por-fases.md).
 - evento genérico de auditoría `AdminActionRecorded`;
 - V60;
 - tests: `AdminCommsTests` y E2E «ajustes…», «anuncios…» y «envíos a grupos…».
+
+**Hecho (6.ª parte, cierre):**
+- accesibilidad con axe en las 24 pantallas del panel;
+- arreglos que salieron: tabla de importaciones vacía, etiquetas de los tamaños de widgets y lista de dominios accesible;
+- [guía de administración](guias/05-administracion.md);
+- V61 (novedades 0.23.0, publicadas) y versión 0.23.0.
+
+**Desviaciones respecto al plan:**
+- «ver como esta persona» y las comunicaciones a grupos se añadieron a petición del propietario del producto;
+- el diálogo de cuenta se mantiene dentro de la ficha para editar estado, roles y funciones.
+
+**Deuda / pendiente para siguientes fases:** ninguna.
 
 ## Fase 22 · Comunidad segura — 2026-11-29
 

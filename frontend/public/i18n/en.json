@@ -636,7 +636,7 @@
       "lead": "Each setting is validated when saved and kept in its history, where you can go back to a previous value.",
       "invalidJson": "Invalid JSON",
       "range": "Between {{min}} and {{max}}",
-      "addDomain": "Add a domain and press Enter",
+      "addDomain": "Add a domain (Enter)",
       "remove": "Remove {{value}}",
       "lastChange": "Last change: @{{user}} · {{date}}",
       "history": "History",
@@ -664,7 +664,8 @@
         "LISTING": "Listings",
         "REPLY": "Replies",
         "MESSAGE": "Private messages"
-      }
+      },
+      "emptyList": "None yet."
     },
     "items": {
       "title": "Catalog",
@@ -766,7 +767,11 @@
       "radius": "Corners (px)",
       "filledHeader": "Coloured header",
       "pendingReview": "Pending review",
-      "approve": "Approve"
+      "approve": "Approve",
+      "defaultSizeCols": "Size: columns",
+      "defaultSizeRows": "Size: rows",
+      "minSizeCols": "Minimum: columns",
+      "minSizeRows": "Minimum: rows"
     },
     "integrations": {
       "title": "Integrations",

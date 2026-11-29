@@ -34,15 +34,15 @@ test('panel: menú por áreas, migas de pan y buscador con Ctrl+K', async ({ pag
   await box.press('Enter');
   await expect(page).toHaveURL(/\/admin\/audit/);
 
-  // Una persona por su usuario lleva a su búsqueda en Usuarios
+  // Una persona por su usuario lleva a su ficha
   await page.keyboard.press('Control+k');
   await box.fill('e2eadmin');
   await page
     .getByRole('option', { name: /@e2eadmin/ })
     .first()
     .click();
-  await expect(page).toHaveURL(/\/admin\/users\?q=e2eadmin/);
-  await expect(page.getByRole('row', { name: /e2eadmin/ }).first()).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/users\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole('heading', { name: /@e2eadmin/ })).toBeVisible();
 });
 
 test('panel en el móvil: el menú se abre con «Secciones»', async ({ page }) => {
@@ -208,23 +208,29 @@ test('roles: crear un rol personalizado y borrarlo', async ({ page }) => {
     .getByRole('button', { name: 'Borrar' })
     .click();
   await page.getByRole('dialog').getByRole('button', { name: 'Confirmar' }).click();
-  await expect(panel).toBeHidden();
+  // Con el diálogo abierto el resto de la página queda fuera del árbol de accesibilidad:
+  // se espera a que se cierre y se comprueba en el DOM
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.locator('mat-expansion-panel', { hasText: code })).toHaveCount(0);
 });
 
 test('ajustes: formularios por tipo, historial y volver atrás', async ({ page }) => {
   await page.goto('/admin/settings');
   const setting = page.locator('.setting', { hasText: 'Días que una cuenta se considera nueva' });
   const input = setting.getByRole('spinbutton');
-  await expect(input).toHaveValue('7');
-  await input.fill('10');
+  await expect(input).not.toHaveValue('');
+  // Sin dar por hecho el valor inicial: se sube uno y se vuelve atrás desde el historial
+  const before = await input.inputValue();
+  const next = String(Number(before) + 1);
+  await input.fill(next);
   await setting.getByRole('button', { name: 'Guardar' }).click();
   await expect(page.getByText('Cambios guardados')).toBeVisible();
   await setting.getByRole('button', { name: 'Historial' }).click();
-  await expect(setting.getByText('7 → 10')).toBeVisible();
+  await expect(setting.getByText(`${before} → ${next}`).first()).toBeVisible();
   await page.screenshot({ path: 'test-results/admin-settings.png' });
   await setting.getByRole('button', { name: 'Volver a este valor' }).first().click();
   await page.getByRole('dialog').getByRole('button', { name: 'Confirmar' }).click();
-  await expect(input).toHaveValue('7');
+  await expect(input).toHaveValue(before);
 });
 
 test('anuncios: crear uno, verlo en la cabecera y cerrarlo', async ({ page }) => {
@@ -254,7 +260,8 @@ test('anuncios: crear uno, verlo en la cabecera y cerrarlo', async ({ page }) =>
     .getByRole('button', { name: 'Borrar' })
     .click();
   await page.getByRole('dialog').getByRole('button', { name: 'Confirmar' }).click();
-  await expect(page.getByRole('listitem').filter({ hasText: text })).toBeHidden();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.locator('li', { hasText: text })).toHaveCount(0);
 });
 
 test('envíos a grupos: borrador con segmento, recuento, prueba y envío', async ({ page }) => {

@@ -73,6 +73,7 @@ interface EditTheme extends AdminThemeView {
                   <input
                     matInput
                     [(ngModel)]="w.defaultW"
+                    [attr.aria-label]="t('admin.widgets.defaultSizeCols')"
                     type="number"
                     min="1"
                     max="12"
@@ -84,6 +85,7 @@ interface EditTheme extends AdminThemeView {
                   <input
                     matInput
                     [(ngModel)]="w.defaultH"
+                    [attr.aria-label]="t('admin.widgets.defaultSizeRows')"
                     type="number"
                     min="1"
                     max="6"
@@ -95,6 +97,7 @@ interface EditTheme extends AdminThemeView {
                   <input
                     matInput
                     [(ngModel)]="w.minW"
+                    [attr.aria-label]="t('admin.widgets.minSizeCols')"
                     type="number"
                     min="1"
                     max="12"
@@ -106,6 +109,7 @@ interface EditTheme extends AdminThemeView {
                   <input
                     matInput
                     [(ngModel)]="w.minH"
+                    [attr.aria-label]="t('admin.widgets.minSizeRows')"
                     type="number"
                     min="1"
                     max="6"

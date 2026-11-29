@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe, JsonPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatChipsModule, MatChipInputEvent } from '@angular/material/chips';
+import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -106,29 +106,39 @@ interface Draft {
                     }
                   }
                   @case ('DOMAIN_LIST') {
-                    <mat-form-field subscriptSizing="dynamic" class="wide">
-                      <mat-chip-grid #grid [attr.aria-label]="t('admin.settings.keys.' + s.key)">
-                        @for (v of d.list; track v) {
-                          <mat-chip-row (removed)="removeDomain(s, v)" [editable]="false">
-                            {{ v }}
-                            @if (canWrite) {
-                              <button
-                                matChipRemove
-                                [attr.aria-label]="t('admin.settings.remove', { value: v })"
-                              >
-                                <mat-icon>cancel</mat-icon>
-                              </button>
-                            }
-                          </mat-chip-row>
-                        }
-                        <input
-                          [placeholder]="t('admin.settings.addDomain')"
-                          [matChipInputFor]="grid"
-                          [disabled]="!canWrite"
-                          (matChipInputTokenEnd)="addDomain(s, $event)"
-                        />
-                      </mat-chip-grid>
-                    </mat-form-field>
+                    <div class="wide">
+                      @if (d.list?.length) {
+                        <mat-chip-set [attr.aria-label]="t('admin.settings.keys.' + s.key)">
+                          @for (v of d.list; track v) {
+                            <mat-chip (removed)="removeDomain(s, v)" [removable]="canWrite">
+                              {{ v }}
+                              @if (canWrite) {
+                                <button
+                                  matChipRemove
+                                  [attr.aria-label]="t('admin.settings.remove', { value: v })"
+                                >
+                                  <mat-icon>cancel</mat-icon>
+                                </button>
+                              }
+                            </mat-chip>
+                          }
+                        </mat-chip-set>
+                      } @else {
+                        <p class="muted small">{{ t('admin.settings.emptyList') }}</p>
+                      }
+                      @if (canWrite) {
+                        <mat-form-field subscriptSizing="dynamic" class="add">
+                          <mat-label>{{ t('admin.settings.addDomain') }}</mat-label>
+                          <input
+                            #domain
+                            matInput
+                            (keydown.enter)="
+                              $event.preventDefault(); addDomain(s, domain.value); domain.value = ''
+                            "
+                          />
+                        </mat-form-field>
+                      }
+                    </div>
                   }
                   @case ('INTEGER_MAP') {
                     <div class="map">
@@ -252,6 +262,10 @@ interface Draft {
     }
     .wide {
       width: 100%;
+      .add {
+        width: 100%;
+        margin-top: 8px;
+      }
     }
     .map {
       display: flex;
@@ -349,9 +363,8 @@ export class AdminSettings {
     return out;
   }
 
-  protected addDomain(s: SettingView, e: MatChipInputEvent): void {
-    const value = e.value.trim();
-    e.chipInput.clear();
+  protected addDomain(s: SettingView, raw: string): void {
+    const value = raw.trim();
     if (!value) return;
     const list = [...(this.drafts()[s.key].list ?? []), value];
     this.save(s, list);

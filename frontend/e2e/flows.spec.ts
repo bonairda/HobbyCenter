@@ -75,6 +75,8 @@ test('premium: administración lo da a mano y la persona lo ve en su suscripció
   await admin.getByLabel('Buscar por email o usuario').fill(member.email);
   await admin.getByLabel('Buscar por email o usuario').press('Enter');
   await admin.getByRole('row', { name: new RegExp(member.username) }).click();
+  // Ficha de la persona → Cuenta y funciones
+  await admin.getByRole('button', { name: 'Cuenta y funciones' }).click();
   const dialog = admin.getByRole('dialog');
   await dialog.getByRole('tab', { name: 'Funciones' }).click();
   await dialog.getByRole('button', { name: '+30 días' }).click();
