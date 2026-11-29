@@ -15,7 +15,7 @@ Plantilla:
 
 ## Fase 22 · Comunidad segura — 2026-11-29
 
-Rama `fase-22-comunidad-segura`, creada sobre `fase-21-catalogo` mientras el PR #24 espera a fusionarse.
+Rama `fase-22-comunidad-segura`, creada sobre `fase-21-catalogo` (el PR #24 se fusionó durante la fase).
 
 **Hecho ([ADR-084](08-registro-decisiones.md#adr-084)):**
 - antispam con `ContentGuard`: límites por hora y de enlaces para cuentas nuevas, y dominios bloqueados;
