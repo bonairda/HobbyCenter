@@ -506,6 +506,9 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | POST | `/reports` | 🔒 | `targetType: MESSAGE`: solo quien está en la conversación y no un mensaje propio |
 | PATCH | `/me/settings` | 🔒 | `privacy.messages`: quién puede escribirte (opcional; sin él, cualquiera) |
 | GET · PUT | `/me/items/{itemId}/wishlist-alert` `{enabled, maxPriceCents?, currency?}` | 🔒 | Alerta de la lista de deseos del item ([ADR-095](08-registro-decisiones.md#adr-095)); sin ajustes, `{enabled: true}` |
+| POST | `/me/items/import/preview` `{hobby, csv}` | 🔒 | Lee el CSV y empareja cada fila ([ADR-096](08-registro-decisiones.md#adr-096)) → `{total, matched, doubtful, notFound, invalid, rows: [{line, title, code, match, candidate: {itemId, title, contentType, coverUrl}, data, error}]}`; 400 `csv-empty`, `csv-columns`, `csv-too-long` |
+| POST | `/me/items/import` `{rows: [{itemId, data}]}` | 🔒 | Guarda las filas confirmadas (se mezclan con lo que hubiera) → `{saved, errors: [{index, itemId, error}]}` |
+| GET | `/me/items/export?hobby=` | 🔒 | El CSV lleva ahora `item_id` como primera columna (se puede volver a importar) |
 | GET | `/items?sort=rating` | 🔓 | En un hobby con las reseñas apagadas ordena por título y las tarjetas no llevan nota media ([ADR-092](08-registro-decisiones.md#adr-092)) |
 
 ## Fases posteriores (resumen; se detallan al iniciar cada fase)

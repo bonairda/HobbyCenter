@@ -60,6 +60,7 @@ test('accesibilidad: pantallas con sesión', async ({ page, request }) => {
     ['notificaciones', '/notifications'],
     ['ajustes de notificaciones', '/settings/notifications'],
     ['ajustes de perfil', '/settings/profile'],
+    ['importar colección', '/h/gaming/collection/import'],
     ['mensajes', '/messages'],
     ['ajustes de seguridad', '/settings/security'],
   ] as const) {

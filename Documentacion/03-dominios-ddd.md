@@ -134,6 +134,8 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 - **Te puede interesar (Fase 18, [ADR-064](08-registro-decisiones.md#adr-064)):** recomendaciones sin IA a partir de colecciones parecidas (mínimo dos usuarios por item); permiso `recommendations`.
 - **Alertas de la lista de deseos (Fase 24, [ADR-095](08-registro-decisiones.md#adr-095)):** API pública `WishlistAlerts`, que llaman Marketplace y Shops al poner algo a la venta. Collection elige a quién avisar (alertas activadas, precio máximo, una al día) y publica `WishlistItemAvailable`.
 
+- **Importar la colección (Fase 24, [ADR-096](08-registro-decisiones.md#adr-096)):** `CollectionImportService` lee un CSV, empareja cada fila (id, código, título exacto o parecido, con `ItemCatalog`) y guarda lo confirmado con las reglas de siempre.
+
 ## Dashboard <a id="dashboard"></a>
 **Paquete:** `dashboard` · **Fase:** 6
 

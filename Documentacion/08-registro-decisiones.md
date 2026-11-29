@@ -1015,6 +1015,27 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
   - en la ficha del item, con el item en la lista de deseos: «Avisarme cuando esté a la venta» y «Precio máximo» (`GET/PUT /me/items/{itemId}/wishlist-alert`).
   - Entran en la descarga de datos.
 
+### ADR-096 · Traer la colección desde un CSV <a id="adr-096"></a>
+**Contexto:** Fase 24. Quien llega con su colección en una hoja de cálculo (o en otra web) tenía que añadirla item a item.
+
+**Decisión:**
+- **Importación en dos pasos**, sin guardar nada hasta confirmar:
+  1. `POST /me/items/import/preview` lee el CSV y empareja cada fila con el catálogo del hobby;
+  2. `POST /me/items/import` guarda solo las filas marcadas.
+- **Cómo se empareja cada fila**, en este orden:
+  - por **id del item** (el CSV que exporta HobbyCenter lo lleva desde ahora en la columna `item_id`);
+  - por **código de barras o ISBN** (`item_codes`);
+  - por **título**: si coincide (sin mayúsculas ni acentos), «encontrado»; si solo se parece (trigramas ≥ 0,6, `ItemCatalog.similarTitles`), **«por confirmar»**: la persona decide; sin candidato, «sin encontrar», con un enlace para proponerlo con el título ya escrito.
+- **Lectura del CSV** (`CsvReader`): separador `,` o `;`, comillas y saltos de línea dentro de un campo. Acepta:
+  - cabeceras en español o en inglés (título, código, cantidad, estado, precio, moneda, fechas, nota, notas, colección, deseos, prioridad, seguimiento);
+  - decimales con coma (`12,50`) y fechas `dd/mm/aaaa` o ISO;
+  - estados en palabras («bueno», «como nuevo»…).
+  - Sin columnas de colección ni de deseos, todo va a la colección.
+  - Una fila que no se puede leer dice por qué y no se importa.
+  - Como mucho 2000 filas y 2 MB.
+- **Al guardar no se borra nada:** cada fila se mezcla con lo que ya hubiera del item (como un PATCH). Se aplican las mismas reglas que al añadir a mano (límites del plan, módulos del hobby); los errores vuelven por fila.
+- **Pantalla** `/h/:hobby/collection/import` (botón «Importar» en Mi colección): elegir el archivo o descargar una plantilla, revisar (las encontradas van marcadas; las dudosas hay que marcarlas) e importar.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>
