@@ -13,6 +13,11 @@ Plantilla:
 
 ---
 
+## Fase 25 · Visibilidad y personalización — apuntada (2026-11-30)
+
+- El propietario del producto pide, como siguiente mejora, más control de cada persona sobre cómo ve la app (empezando por botones sin texto, más bonitos) y más color en general.
+- Se apunta como Fase 25, con las ideas en [07](07-plan-por-fases.md). La release pública pasa a ser la Fase 26 y sigue aparcada.
+
 ## Fase 24 · Cuentas, mensajes y colecciones — 2026-11-30
 
 Rama `fase-24-cuentas-y-mensajes`. Versión **0.24.0** (novedades en V65).
