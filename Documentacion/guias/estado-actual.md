@@ -35,7 +35,6 @@
 | 22 · Comunidad segura (0.22.0) | ✅ terminada · PR #25 pendiente de fusionar | rama `fase-22-comunidad-segura`; ADR-084 y ADR-085 (antispam, revisión preventiva, accesibilidad, E2E de flujos) |
 | 23 · Administración | 🔄 preparada | rama `fase-23-administracion`; plan en 07 |
 | 24 · Release pública v1.0 | ⏸️ aparcada hasta que la decida el propietario del producto | — |
-| 23 · Release pública v1.0 | ⏸️ aparcada hasta que la decida el propietario del producto | — |
 
 Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo en [07](../07-plan-por-fases.md).
 
