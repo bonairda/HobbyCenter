@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -18,6 +18,7 @@ import { editPost } from '../../api/fn/community-controller/edit-post';
 import { getCommunity } from '../../api/fn/community-controller/get-community';
 import { getTopic } from '../../api/fn/community-controller/get-topic';
 import { replyToTopic } from '../../api/fn/community-controller/reply-to-topic';
+import { threadPosts } from './thread';
 import { setTopicSolution } from '../../api/fn/community-controller/set-topic-solution';
 import { updateTopic } from '../../api/fn/community-controller/update-topic';
 import { votePost } from '../../api/fn/community-controller/vote-post';
@@ -117,10 +118,13 @@ import { Dialogs } from '../../shared/dialogs';
           <ng-container *ngTemplateOutlet="pager" />
         }
         <ol class="posts">
-          @for (p of tp.posts; track p.id; let first = $first) {
+          @for (row of threaded(); track row.post.id; let first = $first) {
+            @let p = row.post;
             <li
               [id]="'post-' + p.id"
               class="post"
+              [class.reply]="row.depth > 0"
+              [style.--depth]="row.depth"
               [class.first-unread]="p.id === tp.firstUnreadPostId"
               [class.is-solution]="p.solution"
               [class.question]="first && tp.page === 0"
@@ -164,7 +168,7 @@ import { Dialogs } from '../../shared/dialogs';
                     >
                   }
                 </header>
-                @if (p.replyToAuthor) {
+                @if (p.replyToAuthor && row.quote) {
                   <p class="quoted small">
                     <mat-icon inline>reply</mat-icon>
                     {{ t('community.inReplyTo', { user: p.replyToAuthor }) }}
@@ -514,6 +518,14 @@ import { Dialogs } from '../../shared/dialogs';
   `,
 })
 export class TopicPage {
+  /** Mensajes de la página en cascada: cada respuesta bajo el mensaje al que contesta (Fase 25). */
+  protected readonly threaded = computed(() => {
+    const tp = this.topic();
+    if (!tp) return [];
+    const questionId = tp.page === 0 ? tp.posts[0]?.id : null;
+    return threadPosts(tp.posts, questionId);
+  });
+
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly snack = inject(MatSnackBar);

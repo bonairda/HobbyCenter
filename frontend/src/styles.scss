@@ -1,6 +1,7 @@
 // Tema Angular Material 3 (ADR-015). Las variables --mat-sys-* se usan en los componentes.
 @use '@angular/material' as mat;
 @use './styles/appearance';
+@use './styles/forum';
 
 html {
   height: 100%;
