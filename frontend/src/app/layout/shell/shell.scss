@@ -23,7 +23,7 @@
   top: 0;
   z-index: 2;
   gap: 4px;
-  background: var(--mat-sys-surface-container);
+  background: var(--hc-toolbar-bg, var(--mat-sys-surface-container));
 }
 
 .shell__brand {
@@ -238,7 +238,7 @@
   height: 180px;
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--hc-hobby) 22%, transparent),
+    color-mix(in srgb, var(--hc-hobby) var(--hc-band, 22%), transparent),
     transparent
   );
   pointer-events: none;

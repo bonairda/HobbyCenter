@@ -383,7 +383,7 @@
       "theme": "Tema",
       "timezone": "Zona horaria",
       "personal": "Tu estilo",
-      "personalLead": "Se aplica al momento y se guarda en tu cuenta.",
+      "personalLead": "Elige cómo ves HobbyCenter. Cada cambio se ve al momento (esta página es la vista previa) y se guarda solo en tu cuenta, así que el móvil y la web se ven igual.",
       "accent": "Color principal",
       "accents": {
         "AZURE": "Azul",
@@ -406,6 +406,107 @@
       "densities": {
         "COMFORTABLE": "Cómoda",
         "COMPACT": "Compacta"
+      },
+      "reset": "Lo de siempre",
+      "resetConfirm": "¿Volver a la apariencia de siempre? Se quitan todos tus cambios de estilo.",
+      "previewTitle": "Vista previa",
+      "previewItem": "Aventura épica",
+      "previewType": "Juego · 2026",
+      "previewText": "Así se verán los textos, las tarjetas y los botones con tu estilo.",
+      "previewAdd": "Añadir",
+      "previewWish": "Lo quiero",
+      "colorTheme": "Tema de color",
+      "themes": {
+        "VIVID": "Vivo",
+        "CALM": "Sobrio",
+        "PASTEL": "Pastel",
+        "RETRO": "Retro",
+        "DEEP": "Oscuro intenso"
+      },
+      "themeHints": {
+        "VIVID": "Más color en barras, fondos y tarjetas",
+        "CALM": "Discreto, como era antes",
+        "PASTEL": "Tonos suaves y luminosos",
+        "RETRO": "Papel cálido y títulos clásicos",
+        "DEEP": "Siempre oscuro, casi negro"
+      },
+      "hobbyColors": "Color de tus hobbies",
+      "hobbyColorsLead": "Cada hobby tiene su color en el menú, sus cabeceras y sus tarjetas. Cámbialo a tu gusto.",
+      "hobbyColorOf": "Color de {{hobby}}",
+      "hobbyColorReset": "Volver al suyo",
+      "buttonsAndText": "Botones y letra",
+      "backgroundAndShape": "Fondo y forma",
+      "lists": "Listas y tarjetas",
+      "accessibility": "Accesibilidad",
+      "choices": {
+        "buttons": "Botones",
+        "fontSize": "Tamaño de letra",
+        "font": "Tipo de letra",
+        "background": "Fondo",
+        "corners": "Esquinas",
+        "density": "Densidad",
+        "listView": "Vista de las listas",
+        "cardFields": "En las tarjetas",
+        "contrast": "Contraste",
+        "colorVision": "Colores",
+        "motion": "Animaciones"
+      },
+      "values": {
+        "buttons": {
+          "ICON_TEXT": "Icono y texto",
+          "ICON": "Solo icono",
+          "TEXT": "Solo texto"
+        },
+        "fontSize": {
+          "SMALL": "Pequeña",
+          "NORMAL": "Normal",
+          "LARGE": "Grande",
+          "XLARGE": "Muy grande"
+        },
+        "font": {
+          "DEFAULT": "Normal",
+          "READABLE": "Más legible"
+        },
+        "background": {
+          "GRADIENT": "Degradado",
+          "PLAIN": "Liso",
+          "PATTERN": "Con patrón"
+        },
+        "corners": {
+          "SOFT": "Suaves",
+          "ROUNDED": "Redondeadas",
+          "EXTRA": "Muy redondeadas"
+        },
+        "density": {
+          "COMFORTABLE": "Cómoda",
+          "COMPACT": "Compacta"
+        },
+        "listView": {
+          "GRID": "Cuadrícula",
+          "LIST": "Lista",
+          "COMPACT": "Compacta"
+        },
+        "cardFields": {
+          "RATING": "Nota",
+          "PRICE": "Precio",
+          "OWNED": "En mi colección",
+          "TYPE": "Tipo",
+          "DATE": "Año"
+        },
+        "contrast": {
+          "NORMAL": "Normal",
+          "HIGH": "Alto"
+        },
+        "colorVision": {
+          "NONE": "Normales",
+          "DEUTAN": "Rojo y verde",
+          "TRITAN": "Azul y amarillo"
+        },
+        "motion": {
+          "SYSTEM": "Como mi dispositivo",
+          "REDUCED": "Reducidas",
+          "FULL": "Todas"
+        }
       }
     },
     "data": {

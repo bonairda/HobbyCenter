@@ -1,8 +1,10 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -10,69 +12,159 @@ import { Api } from '../../api/api';
 import { updateMyPreferences } from '../../api/fn/me-controller/update-my-preferences';
 import { updateMySettings } from '../../api/fn/me-controller/update-my-settings';
 import { AppearanceView } from '../../api/models/appearance-view';
+import { SettingsView } from '../../api/models/settings-view';
+import { AuthService } from '../../core/auth/auth.service';
+import { problemKey } from '../../core/errors/problem';
+import { LanguageService } from '../../core/i18n/language.service';
+import { Lang } from '../../core/i18n/transloco-loader';
+import { NavigationService } from '../../core/navigation/navigation.service';
 import {
   ACCENT_SWATCH,
   ACCENTS,
   AppearanceService,
+  BACKGROUNDS,
+  BUTTON_STYLES,
+  CARD_FIELDS,
+  COLOR_VISIONS,
+  CONTRASTS,
   CORNERS,
+  DEFAULT_APPEARANCE,
   DENSITIES,
+  FONT_SIZES,
+  FONTS,
+  LIST_VIEWS,
+  MOTIONS,
+  normalize,
+  THEMES,
 } from '../../core/theme/appearance.service';
-import { SettingsView } from '../../api/models/settings-view';
-import { AuthService } from '../../core/auth/auth.service';
-import { LanguageService } from '../../core/i18n/language.service';
-import { Lang } from '../../core/i18n/transloco-loader';
 import { ThemeService } from '../../core/theme/theme.service';
-import { problemKey } from '../../core/errors/problem';
+import { Dialogs } from '../../shared/dialogs';
 
+/** Grupos de opciones que se eligen con un selector de botones (clave de la apariencia → valores). */
+const CHOICES = {
+  buttons: BUTTON_STYLES,
+  fontSize: FONT_SIZES,
+  font: FONTS,
+  background: BACKGROUNDS,
+  listView: LIST_VIEWS,
+  contrast: CONTRASTS,
+  colorVision: COLOR_VISIONS,
+  motion: MOTIONS,
+  corners: CORNERS,
+  density: DENSITIES,
+} as const;
+type ChoiceKey = keyof typeof CHOICES;
+
+/**
+ * Ajustes → Apariencia (Fase 18 y ADR-098): tema claro u oscuro, idioma y zona horaria; y «Tu
+ * estilo», que se aplica al momento (la propia página es la vista previa) y se guarda solo en la
+ * cuenta: tema de color, color principal, color de cada hobby, botones, letra, fondo, listas y
+ * tarjetas, accesibilidad, esquinas y densidad. «Lo de siempre» lo deja todo como venía.
+ */
 @Component({
   selector: 'hc-appearance-settings',
   imports: [
     ReactiveFormsModule,
     MatButtonModule,
     MatButtonToggleModule,
+    MatCheckboxModule,
     MatFormFieldModule,
+    MatIconModule,
     MatSelectModule,
     TranslocoDirective,
   ],
   template: `
-    <form class="form-grid" [formGroup]="form" (ngSubmit)="save()" *transloco="let t">
-      <label class="label">{{ t('settings.appearance.theme') }}</label>
-      <mat-button-toggle-group
-        formControlName="theme"
-        [attr.aria-label]="t('settings.appearance.theme')"
-      >
-        @for (mode of themes; track mode) {
-          <mat-button-toggle [value]="mode">{{ t('shell.theme.' + mode) }}</mat-button-toggle>
-        }
-      </mat-button-toggle-group>
-
-      <mat-form-field class="spaced">
-        <mat-label>{{ t('shell.language') }}</mat-label>
-        <mat-select formControlName="language">
-          @for (lang of language.available; track lang) {
-            <mat-option [value]="lang">{{ t('lang.' + lang) }}</mat-option>
+    <ng-container *transloco="let t">
+      <form class="form-grid" [formGroup]="form" (ngSubmit)="save()">
+        <label class="label">{{ t('settings.appearance.theme') }}</label>
+        <mat-button-toggle-group
+          formControlName="theme"
+          [attr.aria-label]="t('settings.appearance.theme')"
+        >
+          @for (mode of modes; track mode) {
+            <mat-button-toggle [value]="mode">{{ t('shell.theme.' + mode) }}</mat-button-toggle>
           }
-        </mat-select>
-      </mat-form-field>
+        </mat-button-toggle-group>
+        <mat-form-field class="spaced">
+          <mat-label>{{ t('shell.language') }}</mat-label>
+          <mat-select formControlName="language">
+            @for (lang of language.available; track lang) {
+              <mat-option [value]="lang">{{ t('lang.' + lang) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ t('settings.appearance.timezone') }}</mat-label>
+          <mat-select formControlName="timezone">
+            @for (tz of timezones; track tz) {
+              <mat-option [value]="tz">{{ tz }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <div>
+          <button mat-flat-button type="submit" [disabled]="saving() || form.pristine">
+            {{ t('common.save') }}
+          </button>
+        </div>
+      </form>
 
-      <mat-form-field>
-        <mat-label>{{ t('settings.appearance.timezone') }}</mat-label>
-        <mat-select formControlName="timezone">
-          @for (tz of timezones; track tz) {
-            <mat-option [value]="tz">{{ tz }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-
-      <div>
-        <button mat-flat-button type="submit" [disabled]="saving() || form.pristine">
-          {{ t('common.save') }}
+      <header class="style-head">
+        <div>
+          <h2 class="section">{{ t('settings.appearance.personal') }}</h2>
+          <p class="muted">{{ t('settings.appearance.personalLead') }}</p>
+        </div>
+        <button mat-stroked-button type="button" (click)="reset()" [disabled]="isDefault()">
+          <mat-icon>restart_alt</mat-icon>{{ t('settings.appearance.reset') }}
         </button>
+      </header>
+
+      <!-- Vista previa: usa los mismos estilos que el resto de la app -->
+      <section class="preview" aria-hidden="true">
+        <div class="pv-bar">
+          <span class="pv-dot"></span>{{ t('settings.appearance.previewTitle') }}
+        </div>
+        <div class="pv-body">
+          <div class="pv-card card-sample">
+            <div class="pv-cover"><mat-icon>sports_esports</mat-icon></div>
+            <strong>{{ t('settings.appearance.previewItem') }}</strong>
+            <small class="card-type">{{ t('settings.appearance.previewType') }}</small>
+            <small class="card-rating"><mat-icon class="filled">star</mat-icon> 8,7</small>
+            <small class="card-price">24,90 €</small>
+          </div>
+          <div class="pv-text">
+            <p>{{ t('settings.appearance.previewText') }}</p>
+            <div class="pv-actions">
+              <button mat-flat-button type="button" tabindex="-1">
+                <mat-icon>add</mat-icon>{{ t('settings.appearance.previewAdd') }}
+              </button>
+              <button mat-stroked-button type="button" tabindex="-1">
+                <mat-icon>favorite_border</mat-icon>{{ t('settings.appearance.previewWish') }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <h3 class="label">{{ t('settings.appearance.colorTheme') }}</h3>
+      <div class="themes" role="radiogroup" [attr.aria-label]="t('settings.appearance.colorTheme')">
+        @for (th of colorThemes; track th) {
+          <button
+            type="button"
+            role="radio"
+            class="theme-card"
+            [class]="'tc-' + th.toLowerCase()"
+            [class.selected]="look().theme === th"
+            [attr.aria-checked]="look().theme === th"
+            (click)="setLook({ theme: th })"
+          >
+            <span class="tc-swatch" aria-hidden="true"></span>
+            <strong>{{ t('settings.appearance.themes.' + th) }}</strong>
+            <small>{{ t('settings.appearance.themeHints.' + th) }}</small>
+          </button>
+        }
       </div>
 
-      <h2 class="section">{{ t('settings.appearance.personal') }}</h2>
-      <p class="muted">{{ t('settings.appearance.personalLead') }}</p>
-      <label class="label">{{ t('settings.appearance.accent') }}</label>
+      <h3 class="label">{{ t('settings.appearance.accent') }}</h3>
       <div class="swatches" role="radiogroup" [attr.aria-label]="t('settings.appearance.accent')">
         @for (a of accents; track a) {
           <button
@@ -88,31 +180,65 @@ import { problemKey } from '../../core/errors/problem';
           ></button>
         }
       </div>
-      <label class="label">{{ t('settings.appearance.corners') }}</label>
-      <mat-button-toggle-group
-        [value]="look().corners"
-        (change)="setLook({ corners: $event.value })"
-        [attr.aria-label]="t('settings.appearance.corners')"
-      >
-        @for (c of corners; track c) {
-          <mat-button-toggle [value]="c">{{
-            t('settings.appearance.cornerStyles.' + c)
-          }}</mat-button-toggle>
+
+      @if (hobbies().length) {
+        <h3 class="label">{{ t('settings.appearance.hobbyColors') }}</h3>
+        <p class="muted">{{ t('settings.appearance.hobbyColorsLead') }}</p>
+        <ul class="hobby-colors">
+          @for (h of hobbies(); track h.slug) {
+            @let color = look().hobbyColors[h.slug] ?? h.color ?? '#888888';
+            <li>
+              <input
+                type="color"
+                [value]="color"
+                (change)="setHobbyColor(h.slug, $any($event.target).value)"
+                [attr.aria-label]="t('settings.appearance.hobbyColorOf', { hobby: h.name })"
+              />
+              <span>{{ h.name }}</span>
+              @if (look().hobbyColors[h.slug]) {
+                <button mat-button type="button" (click)="setHobbyColor(h.slug, null)">
+                  {{ t('settings.appearance.hobbyColorReset') }}
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      }
+
+      @for (group of groups; track group.title) {
+        <h3 class="label">{{ t('settings.appearance.' + group.title) }}</h3>
+        @for (key of group.keys; track key) {
+          <div class="choice">
+            <span class="choice-name">{{ t('settings.appearance.choices.' + key) }}</span>
+            <mat-button-toggle-group
+              [value]="look()[key]"
+              (change)="setChoice(key, $event.value)"
+              [attr.aria-label]="t('settings.appearance.choices.' + key)"
+            >
+              @for (v of choices[key]; track v) {
+                <mat-button-toggle [value]="v">{{
+                  t('settings.appearance.values.' + key + '.' + v)
+                }}</mat-button-toggle>
+              }
+            </mat-button-toggle-group>
+          </div>
         }
-      </mat-button-toggle-group>
-      <label class="label spaced">{{ t('settings.appearance.density') }}</label>
-      <mat-button-toggle-group
-        [value]="look().density"
-        (change)="setLook({ density: $event.value })"
-        [attr.aria-label]="t('settings.appearance.density')"
-      >
-        @for (d of densities; track d) {
-          <mat-button-toggle [value]="d">{{
-            t('settings.appearance.densities.' + d)
-          }}</mat-button-toggle>
+        @if (group.title === 'lists') {
+          <div class="choice">
+            <span class="choice-name">{{ t('settings.appearance.choices.cardFields') }}</span>
+            <div class="checks">
+              @for (f of cardFields; track f) {
+                <mat-checkbox
+                  [checked]="look().cardFields.includes(f)"
+                  (change)="toggleField(f, $event.checked)"
+                  >{{ t('settings.appearance.values.cardFields.' + f) }}</mat-checkbox
+                >
+              }
+            </div>
+          </div>
         }
-      </mat-button-toggle-group>
-    </form>
+      }
+    </ng-container>
   `,
   styles: `
     .section {
@@ -121,13 +247,137 @@ import { problemKey } from '../../core/errors/problem';
     }
     .muted {
       color: var(--mat-sys-on-surface-variant);
-      margin: 0 0 16px;
+      margin: 0 0 12px;
+    }
+    .style-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .label {
+      font: var(--mat-sys-title-small);
+      margin: 24px 0 8px;
+    }
+    .spaced {
+      margin-top: 16px;
+    }
+    .preview {
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: var(--hc-radius, 16px);
+      overflow: hidden;
+      background: var(--mat-sys-surface);
+      max-width: 640px;
+    }
+    .pv-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      font: var(--mat-sys-title-small);
+      background: var(--hc-toolbar-bg, var(--mat-sys-surface-container));
+    }
+    .pv-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--mat-sys-primary);
+    }
+    .pv-body {
+      display: flex;
+      gap: 16px;
+      padding: 16px;
+      flex-wrap: wrap;
+    }
+    .pv-card {
+      width: 130px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-top: var(--hc-card-stripe, 0px) solid var(--mat-sys-primary);
+      border-radius: var(--hc-radius, 16px);
+      padding-bottom: 8px;
+      overflow: hidden;
+      small,
+      strong {
+        padding: 0 8px;
+      }
+      mat-icon.filled {
+        font-size: 14px;
+        width: 14px;
+        height: 14px;
+        color: #f5b301;
+        vertical-align: -2px;
+      }
+    }
+    .pv-cover {
+      height: 70px;
+      display: grid;
+      place-items: center;
+      background: var(--mat-sys-primary-container);
+      color: var(--mat-sys-on-primary-container);
+      margin-bottom: 4px;
+    }
+    .pv-text {
+      flex: 1;
+      min-width: 200px;
+    }
+    .pv-actions,
+    .checks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .themes {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+      max-width: 820px;
+    }
+    .theme-card {
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 10px;
+      border-radius: var(--hc-radius, 16px);
+      border: 2px solid var(--mat-sys-outline-variant);
+      background: var(--mat-sys-surface-container-low);
+      color: var(--mat-sys-on-surface);
+      cursor: pointer;
+      small {
+        color: var(--mat-sys-on-surface-variant);
+      }
+      &.selected {
+        border-color: var(--mat-sys-primary);
+        box-shadow: 0 0 0 2px var(--mat-sys-primary);
+      }
+    }
+    .tc-swatch {
+      height: 36px;
+      border-radius: 10px;
+    }
+    .tc-vivid .tc-swatch {
+      background: linear-gradient(100deg, #4f7dff, #c04de0, #ff8a3d);
+    }
+    .tc-calm .tc-swatch {
+      background: linear-gradient(100deg, #dfe3eb, #c2c7d0);
+    }
+    .tc-pastel .tc-swatch {
+      background: linear-gradient(100deg, #cfe3ff, #f6d6ef, #fff0c9);
+    }
+    .tc-retro .tc-swatch {
+      background: linear-gradient(100deg, #e8d4ac, #c8834f, #6b4e2e);
+    }
+    .tc-deep .tc-swatch {
+      background: linear-gradient(100deg, #09090d, #3a1d6e, #0b3a5c);
     }
     .swatches {
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
-      margin-bottom: 20px;
     }
     .swatch {
       width: 36px;
@@ -141,12 +391,37 @@ import { problemKey } from '../../core/errors/problem';
         box-shadow: 0 0 0 3px var(--mat-sys-on-surface);
       }
     }
-    .label {
-      font: var(--mat-sys-label-large);
-      margin-bottom: 8px;
+    .hobby-colors {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 8px 16px;
+      li {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      input {
+        width: 36px;
+        height: 36px;
+        border: none;
+        padding: 0;
+        background: none;
+        cursor: pointer;
+      }
     }
-    .spaced {
-      margin-top: 24px;
+    .choice {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 16px;
+      margin-bottom: 12px;
+    }
+    .choice-name {
+      min-width: 170px;
+      color: var(--mat-sys-on-surface-variant);
     }
   `,
 })
@@ -154,11 +429,14 @@ export class AppearanceSettings {
   private readonly api = inject(Api);
   private readonly auth = inject(AuthService);
   private readonly theme = inject(ThemeService);
+  private readonly navigation = inject(NavigationService);
+  private readonly dialogs = inject(Dialogs);
   protected readonly language = inject(LanguageService);
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
+  private readonly appearance = inject(AppearanceService);
 
-  protected readonly themes: SettingsView['theme'][] = ['SYSTEM', 'LIGHT', 'DARK'];
+  protected readonly modes: SettingsView['theme'][] = ['SYSTEM', 'LIGHT', 'DARK'];
   protected readonly timezones = timezoneList(this.auth.me()!.settings.timezone);
   private readonly settings = this.auth.me()!.settings;
   protected readonly form = inject(FormBuilder).nonNullable.group({
@@ -167,16 +445,28 @@ export class AppearanceSettings {
     timezone: [this.settings.timezone],
   });
   protected readonly saving = signal(false);
-  private readonly appearance = inject(AppearanceService);
+
   protected readonly accents = ACCENTS;
-  protected readonly corners = CORNERS;
-  protected readonly densities = DENSITIES;
   protected readonly swatch = ACCENT_SWATCH;
-  /** Apariencia personal: se aplica y se guarda al elegirla. */
-  protected readonly look = signal<AppearanceView>(this.settings.appearance);
+  protected readonly colorThemes = THEMES;
+  protected readonly cardFields = CARD_FIELDS;
+  protected readonly choices = CHOICES;
+  protected readonly groups: { title: string; keys: ChoiceKey[] }[] = [
+    { title: 'buttonsAndText', keys: ['buttons', 'fontSize', 'font'] },
+    { title: 'backgroundAndShape', keys: ['background', 'corners', 'density'] },
+    { title: 'lists', keys: ['listView'] },
+    { title: 'accessibility', keys: ['contrast', 'colorVision', 'motion'] },
+  ];
+  protected readonly hobbies = computed(() => this.navigation.nav().hobbies);
+
+  /** Apariencia personal: se aplica al momento y se guarda sola. */
+  protected readonly look = signal<AppearanceView>(normalize(this.settings.appearance));
+  protected readonly isDefault = computed(
+    () => JSON.stringify(this.look()) === JSON.stringify(DEFAULT_APPEARANCE),
+  );
 
   protected async setLook(change: Partial<AppearanceView>): Promise<void> {
-    const next = { ...this.look(), ...change };
+    const next = normalize({ ...this.look(), ...change });
     this.look.set(next);
     this.appearance.apply(next);
     try {
@@ -186,6 +476,29 @@ export class AppearanceSettings {
     } catch (e) {
       this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 });
     }
+  }
+
+  protected setChoice(key: ChoiceKey, value: string): void {
+    void this.setLook({ [key]: value } as Partial<AppearanceView>);
+  }
+
+  protected setHobbyColor(slug: string, color: string | null): void {
+    const colors = { ...this.look().hobbyColors };
+    if (color) colors[slug] = color.toLowerCase();
+    else delete colors[slug];
+    void this.setLook({ hobbyColors: colors });
+  }
+
+  protected toggleField(field: string, on: boolean): void {
+    const fields = new Set(this.look().cardFields);
+    if (on) fields.add(field);
+    else fields.delete(field);
+    void this.setLook({ cardFields: [...fields] });
+  }
+
+  protected async reset(): Promise<void> {
+    const ok = await this.dialogs.confirm(this.i18n.translate('settings.appearance.resetConfirm'));
+    if (ok) await this.setLook(DEFAULT_APPEARANCE);
   }
 
   async save(): Promise<void> {

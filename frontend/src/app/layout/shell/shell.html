@@ -107,9 +107,11 @@
                     [activated]="rla.isActive"
                     (click)="isMobile() && drawer.close()"
                   >
-                    <mat-icon matListItemIcon [style.color]="hobby.color">{{
-                      hobby.icon || 'interests'
-                    }}</mat-icon>
+                    <mat-icon
+                      matListItemIcon
+                      [style.color]="appearance.hobbyColor(hobby.slug, hobby.color)"
+                      >{{ hobby.icon || 'interests' }}</mat-icon
+                    >
                     <span matListItemTitle>{{ hobby.name }}</span>
                   </a>
                 }
