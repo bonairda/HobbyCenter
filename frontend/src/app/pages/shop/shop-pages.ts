@@ -196,7 +196,7 @@ function loadShop(slug: () => string, api: Api, language: LanguageService) {
             </dd>
           }
         </dl>
-        <hc-shop-catalog [slug]="s.slug" />
+        <hc-shop-catalog [slug]="s.slug" [shopId]="s.id" [shopName]="s.name" />
         <hc-shop-community [slug]="s.slug" />
       } @else if (notFound()) {
         <hc-empty-state icon="storefront" [title]="t('shop.notFound')" />

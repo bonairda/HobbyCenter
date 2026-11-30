@@ -1,3 +1,4 @@
+import { ShopSales } from './shop-sales';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -29,6 +30,7 @@ import { ShopContext } from '../../core/shops/shop-context.service';
     MatIconModule,
     MatInputModule,
     TranslocoDirective,
+    ShopSales,
   ],
   template: `
     <ng-container *transloco="let t">
@@ -45,10 +47,10 @@ import { ShopContext } from '../../core/shops/shop-context.service';
               <mat-icon>storefront</mat-icon>
             }
           </span>
-          <label mat-stroked-button class="upload">
+          <button mat-stroked-button type="button" (click)="logoInput.click()">
             <mat-icon>upload</mat-icon>{{ t('shop.form.logo') }}
-            <input type="file" accept="image/*" hidden (change)="upload($event)" />
-          </label>
+          </button>
+          <input #logoInput type="file" accept="image/*" hidden (change)="upload($event)" />
           @if (logoUrl()) {
             <button
               mat-button
@@ -139,6 +141,9 @@ import { ShopContext } from '../../core/shops/shop-context.service';
           </button>
         </div>
       </form>
+      @if (shopId(); as id) {
+        <hc-shop-sales [shopId]="id" />
+      }
     </ng-container>
   `,
   styles: `
@@ -202,7 +207,7 @@ export class ShopForm {
   protected model: ShopRequest = { name: '' };
   protected readonly logoUrl = signal<string | null>(null);
   protected readonly saving = signal(false);
-  private shopId: string | null = null;
+  protected readonly shopId = signal<string | null>(null);
 
   constructor() {
     effect(() => {
@@ -210,7 +215,7 @@ export class ShopForm {
       untracked(() => {
         if (!slug) return;
         this.api.invoke(getShop, { slug }).then((s) => {
-          this.shopId = s.id;
+          this.shopId.set(s.id);
           this.model = {
             name: s.name,
             description: s.description,
@@ -263,20 +268,20 @@ export class ShopForm {
 
   protected save(): void {
     this.saving.set(true);
-    const call = this.shopId
-      ? this.api.invoke(updateShop, { id: this.shopId, body: this.model })
+    const call = this.shopId()
+      ? this.api.invoke(updateShop, { id: this.shopId()!, body: this.model })
       : this.api.invoke(createShop, { body: this.model });
     call
       .then(async (shop) => {
         await this.context.reload();
         this.snack.open(
-          this.i18n.translate(this.shopId ? 'common.saved' : 'shop.form.created'),
+          this.i18n.translate(this.shopId() ? 'common.saved' : 'shop.form.created'),
           undefined,
           {
             duration: 2500,
           },
         );
-        if (!this.shopId) this.context.switchTo(shop.slug);
+        if (!this.shopId()) this.context.switchTo(shop.slug);
         else void this.router.navigate(['/shop', shop.slug]);
       })
       .catch((e) => this.error(e))

@@ -254,6 +254,18 @@ html {
   );
 }
 
+// Aire entre campos. Los campos no reservan hueco para la ayuda (subscriptSizing «dynamic» por
+// defecto, app.config), así que en los formularios quedaban pegados. Los de barras y filtros, que
+// van en línea, se marcan con subscriptSizing="dynamic" explícito y no lo llevan.
+.mat-mdc-form-field:not([subscriptsizing]) {
+  margin-bottom: var(--hc-field-gap, 12px);
+}
+
+// En una barra (campos y botones en la misma fila) el margen descuadraría el botón
+:has(> .mat-mdc-button-base) > .mat-mdc-form-field:not([subscriptsizing]) {
+  margin-bottom: 0;
+}
+
 .mat-mdc-form-field.mat-form-field-appearance-outline .mat-mdc-text-field-wrapper {
   background: var(--mat-sys-surface-container-low);
   border-radius: var(--hc-field-radius, 14px);

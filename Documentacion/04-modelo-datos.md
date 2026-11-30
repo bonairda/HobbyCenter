@@ -444,6 +444,11 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 - `marketplace_payments` (`transaction_id` único, `buyer_id`, `seller_id`, `amount_cents`, `fee_cents`, `currency`, `status` REQUIRES_PAYMENT|HELD|DISPUTED|RELEASED|REFUNDED|CANCELLED|FAILED, `provider`, `provider_payment_id`, `provider_transfer_id`, `hold_until`, `paid_at`, `released_at`, `refunded_at`).
 - `seller_payout_accounts` (`user_id`, `provider`, `provider_account_id`, `status` PENDING|ACTIVE|RESTRICTED).
 
+**Compra directa en tiendas (V75-V77, [ADR-107](08-registro-decisiones.md#adr-107)):**
+- `shops`: `sale_payment_methods`, `ships`, `shipping_cents` y `payment_instructions`.
+- `shop_reservations`: `kind` RESERVATION|ORDER, `fulfilment` PICKUP|SHIPPING, `payment_method`, `shipping_cents`, `ship_name`, `ship_address`, `ship_phone`, `paid_at`, `shipped_at` y `tracking`.
+- Menú renombrado a «Mis pedidos y reservas» y «Pedidos y reservas».
+
 ## Resumen de cambios frente a la lista de v3
 
 | v3 | Ahora |

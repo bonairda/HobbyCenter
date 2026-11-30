@@ -243,8 +243,8 @@ export class UserGoals {
     .fields {
       display: flex;
       flex-wrap: wrap;
-      align-items: baseline;
-      gap: 0 12px;
+      align-items: center;
+      gap: 8px 12px;
       mat-form-field {
         flex: 1 1 180px;
       }

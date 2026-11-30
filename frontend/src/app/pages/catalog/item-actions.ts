@@ -342,6 +342,15 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
     .toggle {
       margin-left: -12px;
     }
+    /* Detalles de mi ejemplar: cada parte en su línea, con aire */
+    hc-edition-select {
+      display: block;
+      margin: 12px 0 4px;
+    }
+    .trade {
+      display: block;
+      margin: 0 0 16px -8px;
+    }
     .details {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));

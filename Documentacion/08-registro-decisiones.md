@@ -1283,6 +1283,34 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 5. Revisar los textos legales y fiscales del mercado.
 6. Poner `PROTECTED_PAYMENTS_ENABLED=true`.
 
+### ADR-107 · Compra directa en tiendas, con pago a la tienda <a id="adr-107"></a>
+**Contexto:** revisión final de la Fase 26. En las tiendas solo se podía **reservar** ([ADR-078](#adr-078)) y, desde la página de la tienda, ni eso. El propietario del producto pide poder comprar directamente. HobbyCenter sigue sin cobrar entre personas ([ADR-106](#adr-106)), así que el pago va a la tienda.
+
+**Decisión:**
+- **El pedido es una reserva de tipo `ORDER`** (`shop_reservations.kind`). Reutiliza la conversación, los avisos, el límite de abiertas por tienda y la caducidad.
+  - **Al comprar** se apartan las existencias al momento, sin esperar a que la tienda confirme. El pedido queda `CONFIRMED` («Pendiente de pago»).
+  - La tienda marca **pagado**, y con eso deja de caducar. Si no consta el pago, caduca a los 7 días y devuelve las existencias.
+  - Si se envía, la tienda marca **enviado**, con número de seguimiento opcional.
+  - Se cierra cuando el comprador pulsa **«Lo he recibido»** o cuando la tienda lo marca como vendido. El importe es el de los productos más el envío.
+  - Un pedido enviado solo lo puede cancelar la tienda.
+- **Entrega y pago:**
+  - Recoger en la tienda o envío a casa (si la tienda envía), con nombre, dirección y teléfono.
+  - Formas de pago, siempre a la tienda: en la tienda al recoger, contra reembolso (solo con envío), Bizum o transferencia.
+- **Configuración de cada tienda:** «Venta directa» en Datos de la tienda.
+  - Formas de pago que acepta (por defecto, solo en la tienda), si envía y cuánto cuesta.
+  - Instrucciones de pago (número de Bizum, IBAN…), que solo ve quien compra.
+  - Se guarda en columnas de `shops` y la gestiona `ShopSalesService`. Solo quien puede editar la tienda la cambia.
+- **Datos personales:** la dirección se exporta con los datos de la persona y se borra al anonimizar la cuenta.
+- **En pantalla:**
+  - botón «Comprar» en la ficha del item («En tiendas», junto a «Reservar») y en cada producto de la página de la tienda;
+  - diálogo con cantidad, entrega, pago, dirección y total;
+  - en «Mis pedidos y reservas» (antes «Mis reservas»), y en «Pedidos y reservas» del equipo de la tienda, cada pedido muestra su etapa, la entrega, el pago, la dirección, el seguimiento y las acciones.
+
+**Además, formularios con aire:** los campos no reservaban hueco debajo (`subscriptSizing: 'dynamic'` global), así que en los formularios quedaban pegados.
+- Ahora cada campo deja 12 px debajo.
+- No llevan ese margen los que van en barras: los marcados con `subscriptSizing="dynamic"` y los que comparten contenedor con un botón.
+- Se corrigieron además el aviso de Tienda Pro (aplastado por una clase `.small` duplicada), los detalles de mi ejemplar y los botones de subir fichero (ahora botones de verdad).
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

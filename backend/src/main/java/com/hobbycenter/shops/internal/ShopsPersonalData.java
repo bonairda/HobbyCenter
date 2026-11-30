@@ -29,7 +29,8 @@ class ShopsPersonalData implements PersonalDataContributor {
 		return java.util.Map.of("memberships", memberships(userId), "following", jdbc.sql(
 				"SELECT s.name, f.created_at FROM shop_followers f JOIN shops s ON s.id = f.shop_id WHERE f.user_id = :u")
 			.param("u", userId).query().listOfRows(), "reservations", jdbc.sql("""
-				SELECT r.item_title, s.name AS shop, r.quantity, r.price_cents, r.currency, r.status, r.message, r.created_at
+				SELECT r.item_title, s.name AS shop, r.kind, r.quantity, r.price_cents, r.shipping_cents, r.currency, r.status,
+				       r.fulfilment, r.payment_method, r.ship_name, r.ship_address, r.ship_phone, r.message, r.created_at
 				FROM shop_reservations r JOIN shops s ON s.id = r.shop_id WHERE r.user_id = :u ORDER BY r.created_at
 				""").param("u", userId).query().listOfRows(), "messages", jdbc.sql(
 				"SELECT body, created_at FROM shop_reservation_messages WHERE author_id = :u ORDER BY created_at")
@@ -53,6 +54,9 @@ class ShopsPersonalData implements PersonalDataContributor {
 		jdbc.sql("DELETE FROM shop_members WHERE user_id = :u").param("u", e.userId()).update();
 		jdbc.sql("DELETE FROM shop_followers WHERE user_id = :u").param("u", e.userId()).update();
 		jdbc.sql("DELETE FROM shop_reservation_messages WHERE author_id = :u").param("u", e.userId()).update();
+		jdbc.sql("UPDATE shop_reservations SET ship_name = NULL, ship_address = NULL, ship_phone = NULL WHERE user_id = :u")
+			.param("u", e.userId())
+			.update();
 		jdbc.sql("DELETE FROM shop_event_signups WHERE user_id = :u").param("u", e.userId()).update();
 		jdbc.sql("DELETE FROM shop_reviews WHERE user_id = :u").param("u", e.userId()).update();
 		jdbc.sql("DELETE FROM shop_reservations WHERE user_id = :u AND status NOT IN ('PENDING', 'CONFIRMED')")
