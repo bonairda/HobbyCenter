@@ -1244,6 +1244,45 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
   - Cada item se guarda con las mismas reglas que uno a uno; los fallos vuelven con su item, sin deshacer el resto.
   - En Mi colección y en la wishlist, «Seleccionar» muestra casillas en las tarjetas y una barra con «Cambiar». Lo que borra pide confirmación.
 
+### ADR-106 · Pago protegido en el mercado: preparado y desactivado <a id="adr-106"></a>
+**Contexto:** Fase 26. El plan incluía el pago protegido: el comprador paga en HobbyCenter y el dinero se retiene hasta la entrega ([ADR-011](#adr-011) lo dejaba para una v2). El propietario del producto decide (2026-11-30) dejarlo **preparado pero sin aplicar**, porque de momento HobbyCenter no gestiona cobros entre personas.
+
+**Decisión:**
+- **Modelo** (Marketplace, V73), sin uso mientras esté desactivado:
+  - `marketplace_payments`: un pago por transacción, con importe, comisión, moneda, estado, ids de la pasarela y `hold_until`;
+  - `seller_payout_accounts`: cuenta de cobro del vendedor en la pasarela.
+- **Estados:**
+  - `REQUIRES_PAYMENT → HELD` al confirmar la pasarela el cobro;
+  - `HELD → DISPUTED`, `RELEASED` o `REFUNDED`;
+  - `DISPUTED → RELEASED` o `REFUNDED`;
+  - `REQUIRES_PAYMENT → CANCELLED` o `FAILED`.
+  - Cualquier otro paso es un error (`payment-state`).
+- **Sigue a la transacción** (`ProtectedPaymentService.onTransactionStatus`; sin pago no hace nada):
+  - enviada: empieza el plazo de retención (14 días);
+  - recibida (también al cerrar una disputa a favor del vendedor): se entrega al vendedor menos la comisión (5 %);
+  - en disputa: queda congelado;
+  - cancelada (o la disputa se resuelve a favor del comprador): se devuelve.
+  - Cada hora se entrega lo retenido cuyo plazo acabó sin disputa (`ClusterLock`).
+- **Pasarela** como puerto (`PaymentGateway`). La única implementación es `UnavailablePaymentGateway`, que dice que no hay pago protegido.
+- **Interruptor** `hobbycenter.marketplace.protected-payments.enabled` (`PROTECTED_PAYMENTS_ENABLED`, `false` por defecto). Es configuración del despliegue, no un ajuste de administración, para que nadie lo active desde la web sin pasarela.
+  - `GET /marketplace/protected-payments` dice si se ofrece (ahora `enabled: false`).
+  - `POST /marketplace/transactions/{id}/protected-payment` responde 409 `protected-payments-disabled`.
+- **Web:** la sección «Pago protegido» de la transacción existe pero no se pinta mientras la configuración diga que no está activo.
+- **Pruebas:**
+  - `ProtectedPaymentsTests`: desactivado por defecto y estados;
+  - `ProtectedPaymentsFlowTests`: activado solo en la prueba con una pasarela falsa (retener, entregar, devolver, plazo).
+
+**Para activarlo (no hecho; lo decide el propietario del producto):**
+1. Activar Stripe Connect en la cuenta de Stripe (cuentas Express, país, KYC).
+2. Implementar `PaymentGateway` con Stripe:
+   - PaymentIntent o Checkout con `transfer_group`;
+   - Transfer a la cuenta del vendedor al entregar;
+   - Refund al devolver.
+3. Hacer las pantallas de alta de vendedores (Account Links de Connect, que rellenan `seller_payout_accounts`).
+4. Añadir los webhooks: `payment_intent.succeeded` llama a `markPaid`; los fallos pasan el pago a `FAILED`; `account.updated` actualiza el estado de la cuenta.
+5. Revisar los textos legales y fiscales del mercado.
+6. Poner `PROTECTED_PAYMENTS_ENABLED=true`.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

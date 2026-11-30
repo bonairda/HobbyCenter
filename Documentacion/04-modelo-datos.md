@@ -440,6 +440,10 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 - `item_loans` (`owner_id`, `item_id`, `borrower_id` o `borrower_name`, `lent_on`, `due_on`, `remind`, `reminded_at`, `notes`, `returned_on`, `borrower_hidden`).
 - Plantilla de aviso `LOAN_DUE` y menú «Intercambios» y «Préstamos».
 
+**Pago protegido (V73, Marketplace, [ADR-106](08-registro-decisiones.md#adr-106)), preparado y sin uso:**
+- `marketplace_payments` (`transaction_id` único, `buyer_id`, `seller_id`, `amount_cents`, `fee_cents`, `currency`, `status` REQUIRES_PAYMENT|HELD|DISPUTED|RELEASED|REFUNDED|CANCELLED|FAILED, `provider`, `provider_payment_id`, `provider_transfer_id`, `hold_until`, `paid_at`, `released_at`, `refunded_at`).
+- `seller_payout_accounts` (`user_id`, `provider`, `provider_account_id`, `status` PENDING|ACTIVE|RESTRICTED).
+
 ## Resumen de cambios frente a la lista de v3
 
 | v3 | Ahora |

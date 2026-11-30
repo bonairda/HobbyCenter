@@ -749,6 +749,12 @@ export type { ListDisputes$Params as ListDisputes$Params } from './fn/marketplac
 export { listDisputes as listDisputes } from './fn/marketplace-controller/list-disputes';
 export type { ListDisputeMessages$Params as ListDisputeMessages$Params } from './fn/marketplace-controller/list-dispute-messages';
 export { listDisputeMessages as listDisputeMessages } from './fn/marketplace-controller/list-dispute-messages';
+export type { GetProtectedPayment$Params as GetProtectedPayment$Params } from './fn/protected-payments-controller/get-protected-payment';
+export { getProtectedPayment as getProtectedPayment } from './fn/protected-payments-controller/get-protected-payment';
+export type { StartProtectedPayment$Params as StartProtectedPayment$Params } from './fn/protected-payments-controller/start-protected-payment';
+export { startProtectedPayment as startProtectedPayment } from './fn/protected-payments-controller/start-protected-payment';
+export type { GetProtectedPaymentsConfig$Params as GetProtectedPaymentsConfig$Params } from './fn/protected-payments-controller/get-protected-payments-config';
+export { getProtectedPaymentsConfig as getProtectedPaymentsConfig } from './fn/protected-payments-controller/get-protected-payments-config';
 export type { SearchItems$Params as SearchItems$Params } from './fn/items-controller/search-items';
 export { searchItems as searchItems } from './fn/items-controller/search-items';
 export type { ProposeItem$Params as ProposeItem$Params } from './fn/items-controller/propose-item';

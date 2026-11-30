@@ -112,10 +112,14 @@ class MarketplaceService {
 
 	private final com.hobbycenter.collection.WishlistAlerts wishlistAlerts;
 
+	/** Pago protegido (ADR-106): sigue a las transacciones; sin pago, no hace nada. */
+	private final ProtectedPaymentService payments;
+
 	MarketplaceService(JdbcClient jdbc, JsonMapper json, ItemCatalog items, HobbyCatalog hobbies,
 			CollectionInsights collection, CollectionTransfers transfers, EntitlementService entitlements,
 			FileCatalog files, UserDirectory users, SocialGraph graph, ApplicationEventPublisher events, Clock clock, com.hobbycenter.shared.safety.ContentGuard guard,
-			com.hobbycenter.collection.WishlistAlerts wishlistAlerts) {
+			com.hobbycenter.collection.WishlistAlerts wishlistAlerts, ProtectedPaymentService payments) {
+		this.payments = payments;
 		this.wishlistAlerts = wishlistAlerts;
 		this.guard = guard;
 		this.transfers = transfers;
@@ -669,6 +673,7 @@ class MarketplaceService {
 			.param("id", id)
 			.update();
 		closeListing(t, next);
+		payments.onTransactionStatus(id, next);
 		UUID other = seller ? t.buyerId() : t.sellerId();
 		Listing l = findListing(t.listingId());
 		events.publishEvent(new TransactionUpdated(other, userId, id, title(l.itemId()), next));
@@ -748,6 +753,7 @@ class MarketplaceService {
 			.param("id", id)
 			.update();
 		closeListing(t, outcome);
+		payments.onTransactionStatus(id, outcome);
 		String title = title(findListing(t.listingId()).itemId());
 		events.publishEvent(new TransactionUpdated(t.sellerId(), moderatorId, id, title, outcome));
 		events.publishEvent(new TransactionUpdated(t.buyerId(), moderatorId, id, title, outcome));

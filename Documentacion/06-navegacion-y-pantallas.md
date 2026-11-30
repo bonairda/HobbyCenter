@@ -81,6 +81,7 @@
 | `/trades` | Intercambios sugeridos: con quién, qué tiene y qué quiere; escribirle o publicar el intercambio ([ADR-104](08-registro-decisiones.md#adr-104)) | 26 |
 | `/loans` | Préstamos: lo que he prestado y lo que me han prestado. En la ficha del item, «Préstamo» y «Prestar»; en «Detalles de mi ejemplar», «Para intercambiar» | 26 |
 | Importar y en bloque (Fase 26) | `/h/:hobby/collection/import` reconoce Goodreads, Letterboxd, BoardGameGeek y MyAnimeList; en Mi colección y la wishlist, «Seleccionar» y la barra «Cambiar» ([ADR-105](08-registro-decisiones.md#adr-105)) | 26 |
+| Pago protegido (Fase 26) | En la transacción, sección «Pago protegido», oculta mientras esté desactivado ([ADR-106](08-registro-decisiones.md#adr-106)) | 26 |
 | `/notifications` | Bandeja: icono y texto por tipo, enlace al destino, aceptar o rechazar amistad en línea; se marcan como leídas al abrir y se recarga sola al llegar un aviso. Campana con contador en tiempo real (SSE) en la cabecera | 8 ✅ |
 | `/communities`, `/h/:hobby/community` | Comunidades (todas o de un hobby): búsqueda, «Mis comunidades» y formulario de alta si se tiene `community.create` | 10 ✅ |
 | `/c/:slug` | Comunidad: imagen de cabecera, imagen, descripción, buscador en los foros, foros, unirse / solicitar / abandonar; para quien modera, editar (con imagen y cabecera), crear, ordenar y borrar foros, y borrar la comunidad | 10 ✅ |

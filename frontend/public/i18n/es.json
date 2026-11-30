@@ -3300,5 +3300,19 @@
       "REMOVE_FROM_WISHLIST": "¿Quitar de tu wishlist los seleccionados ({{count}})?",
       "REMOVE": "¿Quitar del todo los seleccionados ({{count}})? Se pierden sus estados, notas y valoraciones."
     }
+  },
+  "protectedPay": {
+    "title": "Pago protegido",
+    "pay": "Pagar con pago protegido",
+    "lead": "Pagas en HobbyCenter y guardamos el dinero hasta que confirmes que lo has recibido (o pasen {{days}} días desde el envío). Comisión: {{fee}} %.",
+    "status": {
+      "REQUIRES_PAYMENT": "Pendiente de pago.",
+      "HELD": "Pagado: el dinero está retenido hasta la entrega.",
+      "DISPUTED": "En disputa: el dinero sigue retenido.",
+      "RELEASED": "Entregado al vendedor.",
+      "REFUNDED": "Devuelto al comprador.",
+      "CANCELLED": "Pago cancelado.",
+      "FAILED": "El pago no se completó."
+    }
   }
 }
