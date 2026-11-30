@@ -319,7 +319,7 @@ Pedida por el propietario del producto tras la Fase 24: una app con **más color
 
 **Fuera de esta fase:** temas creados por la persona con colores libres en todos los elementos, y personalizar la página de inicio (los paneles ya se pueden personalizar).
 
-## Fase 26 · Coleccionismo a fondo
+## Fase 26 · Coleccionismo a fondo ✅
 Tras comparar HobbyCenter con las apps de referencia (BoardGameGeek, Goodreads, Letterboxd, Discogs, Backloggd, MyAnimeList, Cardmarket y Wallapop), el propietario del producto aprueba los tres bloques que faltan (2026-11-30). Cada parte lleva su commit y sus pruebas.
 
 **Bloque 1 · Valor y ediciones**
@@ -347,6 +347,7 @@ Tras comparar HobbyCenter con las apps de referencia (BoardGameGeek, Goodreads, 
     - El comprador paga en HobbyCenter y el dinero se retiene hasta que confirma que lo ha recibido (o pasa el plazo).
     - Las disputas usan la retención.
     - Se implementa y se prueba en modo de pruebas; activarlo con dinero real necesita que el propietario del producto active Connect en su cuenta de Stripe.
+    - **Hecho así (2026-11-30):** el propietario del producto pide dejarlo preparado pero sin aplicar. Hay modelo, estados, servicio y pruebas con una pasarela falsa, pero está desactivado y la web no lo muestra. Los pasos para activarlo están en el [ADR-106](08-registro-decisiones.md#adr-106).
 
 **Cierre:** versión 0.26.0, novedades, pruebas E2E y de accesibilidad de las pantallas nuevas, y documentación.
 

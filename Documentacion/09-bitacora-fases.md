@@ -13,6 +13,37 @@ Plantilla:
 
 ---
 
+## Fase 26 · Coleccionismo a fondo — 2026-11-30
+
+Rama `fase-26-coleccionismo` (sale de la de la Fase 25, aún sin fusionar). Versión **0.26.0** (novedades en V74). ADR-099 a ADR-106.
+
+**Hecho (un commit por parte):**
+1. **Ediciones y variantes** ([ADR-099](08-registro-decisiones.md#adr-099)): las de cada item, las de cada copia, las del mercado y las de las tiendas.
+2. **Valor de la colección** ([ADR-100](08-registro-decisiones.md#adr-100)): mediana de las ventas propias (o de lo que se pide), histórico semanal y foto diaria del total.
+3. **Mis series** ([ADR-101](08-registro-decisiones.md#adr-101)): progreso de series, sagas y juegos con expansiones, y lo que falta a la wishlist.
+4. **Diario y retos anuales** ([ADR-102](08-registro-decisiones.md#adr-102)): entradas con duración, personas y ganador; retos con aviso, logros y widget.
+5. **Lanzamientos y Tu año** ([ADR-103](08-registro-decisiones.md#adr-103)): calendario del mes, aviso el día de lanzamiento y resumen público del año para compartir.
+6. **Intercambios sugeridos y préstamos** ([ADR-104](08-registro-decisiones.md#adr-104)).
+7. **Importar desde otras apps y edición en bloque** ([ADR-105](08-registro-decisiones.md#adr-105)): Goodreads, Letterboxd, BoardGameGeek y MyAnimeList.
+8. **Pago protegido preparado y desactivado** ([ADR-106](08-registro-decisiones.md#adr-106)).
+
+**Pruebas:**
+- backend: `EditionsTests`, `ValuationTests`, `SeriesTests`, `JournalGoalsTests`, `ReleasesAndYearTests`, `TradesLoansTests`, `ForeignFormatsTests`, `ImportBulkTests`, `ProtectedPaymentsTests` y `ProtectedPaymentsFlowTests`;
+- unitarias de frontend de cada pantalla nueva;
+- E2E: ediciones, precio, series, diario y retos, lanzamientos y año, intercambios y préstamos, importar y en bloque;
+- axe en las pantallas nuevas y en la barra de edición en bloque.
+
+**Cambios decididos durante la fase:**
+- Un juego base con expansiones es su propio set.
+- Los textos con cifras usan «Etiqueta: N», porque Transloco no resuelve plurales sin un complemento.
+- Los estados de otras apps (y de los CSV) se adaptan a los de cada hobby.
+- «Ubicación» es un dato propio de la copia, no un campo fijo.
+- Los intercambios no filtran por cercanía: los perfiles no guardan ubicación, y la cercanía se acuerda en el anuncio.
+
+**Desviaciones:** el pago protegido no se activa, a petición del propietario del producto. Queda preparado, con los pasos para activarlo en el ADR-106.
+
+**Deuda:** ninguna nueva. Activar el pago protegido depende del propietario del producto (Stripe Connect).
+
 ## Fase 26 · Coleccionismo a fondo — preparada (2026-11-30)
 
 - Revisión frente a las apps de referencia del sector: BoardGameGeek, Goodreads, Letterboxd, Discogs, Backloggd, MyAnimeList, Cardmarket y Wallapop.
