@@ -333,6 +333,14 @@ export type { ListDashboardTemplates$Params as ListDashboardTemplates$Params } f
 export { listDashboardTemplates as listDashboardTemplates } from './fn/dashboards-controller/list-dashboard-templates';
 export type { ListAdminDashboardTemplates$Params as ListAdminDashboardTemplates$Params } from './fn/dashboards-controller/list-admin-dashboard-templates';
 export { listAdminDashboardTemplates as listAdminDashboardTemplates } from './fn/dashboards-controller/list-admin-dashboard-templates';
+export type { UpdateItemEdition$Params as UpdateItemEdition$Params } from './fn/editions-controller/update-item-edition';
+export { updateItemEdition as updateItemEdition } from './fn/editions-controller/update-item-edition';
+export type { DeleteItemEdition$Params as DeleteItemEdition$Params } from './fn/editions-controller/delete-item-edition';
+export { deleteItemEdition as deleteItemEdition } from './fn/editions-controller/delete-item-edition';
+export type { ListItemEditions$Params as ListItemEditions$Params } from './fn/editions-controller/list-item-editions';
+export { listItemEditions as listItemEditions } from './fn/editions-controller/list-item-editions';
+export type { CreateItemEdition$Params as CreateItemEdition$Params } from './fn/editions-controller/create-item-edition';
+export { createItemEdition as createItemEdition } from './fn/editions-controller/create-item-edition';
 export type { UpdateWidgetDefinition$Params as UpdateWidgetDefinition$Params } from './fn/admin-widgets-controller/update-widget-definition';
 export { updateWidgetDefinition as updateWidgetDefinition } from './fn/admin-widgets-controller/update-widget-definition';
 export type { UpdateTheme$Params as UpdateTheme$Params } from './fn/admin-widgets-controller/update-theme';

@@ -1,3 +1,4 @@
+import { EditionSelect } from '../../shared/editions';
 import { MyItems } from '../../core/collection/my-items.service';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -39,6 +40,7 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
 @Component({
   selector: 'hc-item-actions',
   imports: [
+    EditionSelect,
     WishlistAlert,
     RouterLink,
     MatButtonModule,
@@ -174,6 +176,11 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
               }}
             </button>
             @if (details()) {
+              <hc-edition-select
+                [itemId]="itemId()"
+                [value]="s.editionId"
+                (changed)="$event ? save({ editionId: $event }) : save({ clearEdition: true })"
+              />
               <div class="details">
                 <mat-form-field>
                   <mat-label>{{ t('itemActions.quantity') }}</mat-label>
@@ -462,8 +469,9 @@ export class ItemActions {
       visibility: (s.visibility ?? undefined) as UserItemRequest['visibility'],
       startedAt: s.startedAt ?? undefined,
       finishedAt: s.finishedAt ?? undefined,
-      // PUT reemplaza todo: sin esto se perderían los datos propios al guardar otra cosa
+      // PUT reemplaza todo: sin esto se perderían los datos propios y la edición al guardar otra cosa
       customAttributes: s.customAttributes,
+      editionId: s.editionId ?? undefined,
     };
     for (const [key, value] of Object.entries(changes)) {
       (body as Record<string, unknown>)[key] = value === null ? undefined : value;

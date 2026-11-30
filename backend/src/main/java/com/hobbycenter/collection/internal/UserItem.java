@@ -57,6 +57,9 @@ class UserItem {
 
 	private UUID hobbyId;
 
+	/** Edición o variante de la copia (ADR-099); sin FK: la edición es de Content. */
+	private UUID editionId;
+
 	private UUID contentTypeId;
 
 	private boolean inCollection;
@@ -195,6 +198,14 @@ class UserItem {
 
 	UUID getItemId() {
 		return itemId;
+	}
+
+	UUID getEditionId() {
+		return editionId;
+	}
+
+	void setEditionId(UUID editionId) {
+		this.editionId = editionId;
 	}
 
 	UUID getHobbyId() {

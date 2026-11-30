@@ -4,6 +4,7 @@
 export interface ProductRequest {
   condition?: string;
   currency?: string;
+  editionId?: string;
   itemId: string;
   note?: string;
   priceCents?: number;

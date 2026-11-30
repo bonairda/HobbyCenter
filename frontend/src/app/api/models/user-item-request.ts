@@ -3,11 +3,13 @@
 
 export interface UserItemRequest {
   acquiredAt?: string;
+  clearEdition?: boolean;
   condition?: 'MINT' | 'NEAR_MINT' | 'GOOD' | 'PLAYED' | 'POOR';
   currency?: string;
   customAttributes?: {
 [key: string]: any;
 };
+  editionId?: string;
   finishedAt?: string;
   inCollection?: boolean;
   inWishlist?: boolean;

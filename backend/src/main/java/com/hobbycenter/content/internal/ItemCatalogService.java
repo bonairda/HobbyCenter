@@ -1,5 +1,7 @@
 package com.hobbycenter.content.internal;
 
+import com.hobbycenter.content.ItemCatalog.EditionSummary;
+
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -31,7 +33,11 @@ class ItemCatalogService implements ItemCatalog {
 
 	private final Clock clock;
 
-	ItemCatalogService(ItemRepository items, JdbcClient jdbc, ApplicationEventPublisher events, Clock clock) {
+	private final EditionService editions;
+
+	ItemCatalogService(ItemRepository items, JdbcClient jdbc, ApplicationEventPublisher events, Clock clock,
+			EditionService editions) {
+		this.editions = editions;
 		this.items = items;
 		this.jdbc = jdbc;
 		this.events = events;
@@ -163,6 +169,16 @@ class ItemCatalogService implements ItemCatalog {
 			.param("limit", limit)
 			.query(UUID.class)
 			.list();
+	}
+
+	@Override
+	public List<EditionSummary> editions(UUID itemId) {
+		return editions.list(itemId);
+	}
+
+	@Override
+	public Map<UUID, EditionSummary> editionsById(java.util.Collection<UUID> ids) {
+		return editions.byIds(ids);
 	}
 
 }

@@ -49,11 +49,11 @@ class ProductsController {
 	record ProductRequest(@NotNull UUID itemId, @Min(0) @Max(10_000_000) int priceCents,
 			@Pattern(regexp = "^[A-Za-z]{3}$") String currency,
 			@Pattern(regexp = "^(MINT|NEAR_MINT|GOOD|PLAYED|POOR)$") String condition, @Min(0) @Max(100_000) int stock,
-			@Size(max = 300) String note, Boolean visible) {
+			@Size(max = 300) String note, Boolean visible, UUID editionId) {
 
 		ProductService.ProductData data() {
 			return new ProductService.ProductData(itemId, priceCents, currency, condition, stock, note,
-					visible == null || visible);
+					visible == null || visible, editionId);
 		}
 
 	}
@@ -65,7 +65,8 @@ class ProductsController {
 	record ProductView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) ShopItemView item,
 			@Schema(requiredMode = REQUIRED) int priceCents, @Schema(requiredMode = REQUIRED) String currency,
 			String condition, @Schema(requiredMode = REQUIRED) int stock, String note,
-			@Schema(requiredMode = REQUIRED) boolean visible, @Schema(requiredMode = REQUIRED) Instant updatedAt) {
+			@Schema(requiredMode = REQUIRED) boolean visible, @Schema(requiredMode = REQUIRED) Instant updatedAt,
+			UUID editionId, String editionLabel) {
 	}
 
 	/**
@@ -174,6 +175,7 @@ class ProductsController {
 	private List<ProductView> views(List<ProductService.Product> list) {
 		Map<UUID, ItemCatalog.ItemSummary> items = products
 			.itemsOf(list.stream().map(ProductService.Product::itemId).toList());
+		Map<UUID, String> editions = products.editionLabels(list.stream().map(ProductService.Product::editionId).toList());
 		return list.stream().map((p) -> {
 			ItemCatalog.ItemSummary i = items.get(p.itemId());
 			ShopItemView item = i == null ? new ShopItemView(p.itemId(), "—", null, null)
@@ -181,7 +183,7 @@ class ProductsController {
 							: I18n.resolve(i.titleI18n()), products.hobbySlug(i.contentTypeId()),
 							FileCatalog.thumbUrl(i.coverFileId()));
 			return new ProductView(p.id(), item, p.priceCents(), p.currency(), p.condition(), p.stock(), p.note(),
-					p.visible(), p.updatedAt());
+					p.visible(), p.updatedAt(), p.editionId(), editions.get(p.editionId()));
 		}).toList();
 	}
 

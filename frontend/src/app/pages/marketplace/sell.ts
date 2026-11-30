@@ -1,3 +1,4 @@
+import { EditionSelect } from '../../shared/editions';
 import { NativePhoto } from '../../shared/native-photo';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -30,6 +31,7 @@ type ListingType = 'SALE' | 'TRADE' | 'SALE_OR_TRADE';
 @Component({
   selector: 'hc-sell',
   imports: [
+    EditionSelect,
     NativePhoto,
     FormsModule,
     RouterLink,
@@ -82,6 +84,13 @@ type ListingType = 'SALE' | 'TRADE' | 'SALE_OR_TRADE';
                 <mat-label>{{ t('market.currency') }}</mat-label>
                 <input matInput name="currency" maxlength="3" [(ngModel)]="currency" />
               </mat-form-field>
+            }
+            @if (itemId) {
+              <hc-edition-select
+                [itemId]="itemId"
+                [value]="editionId"
+                (changed)="editionId = $event"
+              />
             }
             <mat-form-field>
               <mat-label>{{ t('market.condition') }}</mat-label>
@@ -247,7 +256,9 @@ export class Sell {
   protected readonly photos = signal<{ id: string; url: string }[]>([]);
   protected readonly uploading = signal(false);
   protected readonly busy = signal(false);
-  private itemId = '';
+  protected itemId = '';
+  /** Edición que se vende (ADR-099); al vender desde la colección, la de mi copia. */
+  protected editionId: string | null = null;
   protected type: ListingType = 'SALE';
   protected price: number | null = null;
   protected currency = 'EUR';
@@ -281,6 +292,7 @@ export class Sell {
         }
         this.maxQuantity.set(s.quantity ?? 1);
         this.condition = s.condition ?? null;
+        this.editionId = s.editionId ?? null;
       })
       .catch(() => this.notOwned.set(true));
   }
@@ -294,6 +306,7 @@ export class Sell {
       this.price = l.priceCents !== null && l.priceCents !== undefined ? l.priceCents / 100 : null;
       this.currency = l.currency;
       this.condition = l.condition ?? null;
+      this.editionId = l.editionId ?? null;
       this.quantity = l.quantity;
       this.inPerson = l.shipping.includes('IN_PERSON');
       this.shipping = l.shipping.includes('SHIPPING');
@@ -338,6 +351,7 @@ export class Sell {
       location: this.location.trim() || undefined,
       description: this.description.trim() || undefined,
       photoFileIds: this.photos().map((p) => p.id),
+      editionId: this.editionId ?? undefined,
     };
     this.busy.set(true);
     const id = this.id();

@@ -49,6 +49,20 @@ public interface ItemCatalog {
 	 */
 	Map<String, ItemSummary> similarTitles(UUID contentTypeId, Collection<String> titles);
 
+	/** Ediciones de un item (ADR-099), de la más antigua a la más nueva. */
+	List<EditionSummary> editions(UUID itemId);
+
+	/** Ediciones no borradas por id (las que no existan no aparecen). */
+	Map<UUID, EditionSummary> editionsById(Collection<UUID> ids);
+
+	/**
+	 * Una edición de un item (año, idioma, formato, acabado como «foil», código de barras o ISBN).
+	 * @param label nombre corto con el que se elige («1.ª edición, tapa dura»)
+	 */
+	record EditionSummary(UUID id, UUID itemId, String label, Integer year, String language, String format,
+			String finish, String code) {
+	}
+
 	/**
 	 * @param titleI18n títulos localizados (resolver con I18n; si no, {@code title})
 	 */

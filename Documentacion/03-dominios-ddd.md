@@ -121,6 +121,8 @@ Catálogo universal de items.
 
 - **Escanear (Fase 17, [ADR-059](08-registro-decisiones.md#adr-059)):** candidatos de un hobby por código de barras (códigos aprendidos `item_codes` y atributos de texto, con equivalencias UPC/EAN e ISBN-10/13) o por texto reconocido (trigramas sobre el título); los códigos que confirman los usuarios se asocian al item (60 por hora) y los modera quien edita el catálogo.
 - **IA y duplicados (Fase 18):** autocompletar fichas con `AiAssistant` validando cada valor ([ADR-062](08-registro-decisiones.md#adr-062)); posibles duplicados por trigramas para la revisión ([ADR-064](08-registro-decisiones.md#adr-064)).
+- **Ediciones (Fase 26, [ADR-099](08-registro-decisiones.md#adr-099)):** cada item puede tener ediciones o variantes (`EditionService`); `ItemCatalog.editions`/`editionsById` para los demás módulos.
+
 ## Collection <a id="collection"></a>
 **Paquete:** `collection` · **Fase:** 5
 

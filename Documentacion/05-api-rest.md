@@ -518,6 +518,16 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | PUT | `/me/preferences` `{appearance}` | 🔒 | La apariencia añade `theme`, `buttons`, `fontSize`, `font`, `background`, `listView`, `cardFields`, `contrast`, `colorVision`, `motion` y `hobbyColors` ([ADR-098](08-registro-decisiones.md#adr-098)). Los ausentes valen por defecto; un valor desconocido da 400 `validation` con el campo (`appearance.theme: unknown value`) |
 | GET | `/me` | 🔒 | `settings.appearance` siempre completa (con los valores por defecto) |
 
+## Coleccionismo a fondo (Fase 26) <a id="fase-26"></a>
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| GET | `/items/{id}/editions` | 🔓 | Ediciones del item `[{id, itemId, label, year, language, format, finish, code}]` ([ADR-099](08-registro-decisiones.md#adr-099)) |
+| POST | `/items/{id}/editions` `{label, year?, language?, format?, finish?, code?}` | 🔒 | Añade una edición (409 `edition-exists`, 422 `edition-limit`, antispam) |
+| PUT · DELETE | `/editions/{id}` | 🔒 | La cambia o la borra quien la creó o el equipo del catálogo (403 si no) |
+| PUT · PATCH | `/me/items/{itemId}` | 🔒 | `editionId` (de las del item; 400 si no) y `clearEdition`; la vista añade `editionId` y `editionLabel` |
+| POST · PUT | `/marketplace/listings` · `/shops/{id}/products` | 🔒 | `editionId` opcional; las vistas añaden `editionLabel` |
+
 ## Fases posteriores (resumen; se detallan al iniciar cada fase)
 
 | Fase | Recursos |

@@ -112,6 +112,8 @@ export type { DirectReplyRequest } from './models/direct-reply-request';
 export type { DismissDuplicateRequest } from './models/dismiss-duplicate-request';
 export type { DisputeView } from './models/dispute-view';
 export type { DuplicatePairView } from './models/duplicate-pair-view';
+export type { EditionRequest } from './models/edition-request';
+export type { EditionView } from './models/edition-view';
 export type { EffectiveEntitlements } from './models/effective-entitlements';
 export type { EmailRequest } from './models/email-request';
 export type { ExternalHitView } from './models/external-hit-view';

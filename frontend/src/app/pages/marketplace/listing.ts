@@ -93,6 +93,10 @@ import { Dialogs } from '../../shared/dialogs';
               <span class="chip">{{ t('market.types.' + l.type) }}</span>
             </p>
             <dl class="facts">
+              @if (l.editionLabel) {
+                <dt>{{ t('editions.edition') }}</dt>
+                <dd>{{ l.editionLabel }}</dd>
+              }
               @if (l.condition) {
                 <dt>{{ t('market.condition') }}</dt>
                 <dd>{{ t('market.conditions.' + l.condition) }}</dd>

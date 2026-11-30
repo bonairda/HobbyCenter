@@ -1,3 +1,4 @@
+import { EditionSelect } from '../../shared/editions';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -46,6 +47,7 @@ export function formatPrice(cents: number, currency: string, lang: string): stri
 @Component({
   selector: 'hc-shop-products',
   imports: [
+    EditionSelect,
     FormsModule,
     RouterLink,
     MatAutocompleteModule,
@@ -167,6 +169,13 @@ export function formatPrice(cents: number, currency: string, lang: string): stri
               }
             </mat-select>
           </mat-form-field>
+          @if (picked(); as item) {
+            <hc-edition-select
+              [itemId]="item.id"
+              [value]="editionId"
+              (changed)="editionId = $event"
+            />
+          }
           <button mat-flat-button type="submit" [disabled]="!picked() || price == null || saving()">
             <mat-icon>add</mat-icon>{{ t('shop.products.add') }}
           </button>
@@ -197,6 +206,9 @@ export function formatPrice(cents: number, currency: string, lang: string): stri
                   <strong>{{ p.item.title }}</strong>
                 }
                 <span class="muted">
+                  @if (p.editionLabel) {
+                    {{ p.editionLabel }} ·
+                  }
                   {{ p.condition ? t('market.conditions.' + p.condition) : '' }}
                   @if (p.stock === 0) {
                     · {{ t('shop.products.soldOut') }}
@@ -386,6 +398,7 @@ export class ShopProducts {
   protected price: number | null = null;
   protected stock = 1;
   protected condition: Condition | null = null;
+  protected editionId: string | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   protected readonly display = (s: ItemSuggestionView | string | null) =>
@@ -470,10 +483,12 @@ export class ShopProducts {
           priceCents: this.toCents(this.price),
           stock: Math.max(0, Math.round(this.stock)),
           condition: this.condition ?? undefined,
+          editionId: this.editionId ?? undefined,
         },
       })
       .then(() => {
         this.query = '';
+        this.editionId = null;
         this.picked.set(null);
         this.price = null;
         this.stock = 1;
@@ -502,6 +517,7 @@ export class ShopProducts {
           stock: change.stock ?? p.stock,
           note: p.note,
           visible: change.visible ?? p.visible,
+          editionId: p.editionId ?? undefined,
         },
       })
       .then((next) =>

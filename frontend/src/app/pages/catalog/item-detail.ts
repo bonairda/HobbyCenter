@@ -1,3 +1,4 @@
+import { ItemEditions } from '../../shared/editions';
 import { ItemCodes } from './item-codes';
 import { ItemRelationsEditor } from './item-relations-editor';
 import { AuthService } from '../../core/auth/auth.service';
@@ -45,6 +46,7 @@ import { ShopOffers } from '../shop/shop-extras';
 @Component({
   selector: 'hc-item-detail',
   imports: [
+    ItemEditions,
     ShopOffers,
     ItemCodes,
     RouterLink,
@@ -187,6 +189,10 @@ import { ShopOffers } from '../shop/shop-extras';
 
         @if (canEditRelations() && i.status === 'PUBLISHED') {
           <hc-item-codes [itemId]="i.id" />
+        }
+
+        @if (i.status === 'PUBLISHED') {
+          <hc-item-editions [itemId]="i.id" [canAdd]="auth.isAuthenticated()" />
         }
 
         @if (i.relations.length || canEditRelations()) {
@@ -446,7 +452,7 @@ export class ItemDetail {
   private readonly language = inject(LanguageService);
   private readonly dialogs = inject(Dialogs);
   /** Editar relaciones entre items requiere {@code content.item.write}. */
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   protected readonly canEditRelations = computed(() =>
     this.auth.hasPermission('content.item.write'),
   );

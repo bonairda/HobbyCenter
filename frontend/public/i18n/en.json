@@ -257,7 +257,9 @@
     "current-session": "To close this device, use “Sign out”.",
     "messages-closed": "This person doesn't accept messages.",
     "messages-friends-only": "This person only accepts messages from friends.",
-    "messages-following-only": "This person only accepts messages from people they follow."
+    "messages-following-only": "This person only accepts messages from people they follow.",
+    "edition-exists": "There is already an edition with that name.",
+    "edition-limit": "This item already has too many editions."
   },
   "auth": {
     "fields": {
@@ -3050,5 +3052,20 @@
       "invalid-wishlist_priority": "Priority is not a number",
       "wrong-hobby": "That item belongs to another hobby"
     }
+  },
+  "editions": {
+    "title": "Editions",
+    "edition": "Edition",
+    "unspecified": "Not specified",
+    "addOther": "Add another edition…",
+    "add": "Add edition",
+    "none": "No editions yet. Add yours so you can pick it in your collection.",
+    "label": "Name",
+    "labelHint": "For example: “1st edition, hardcover” or “Foil”",
+    "year": "Year",
+    "language": "Language",
+    "format": "Format",
+    "finish": "Finish or variant",
+    "code": "Barcode or ISBN"
   }
 }

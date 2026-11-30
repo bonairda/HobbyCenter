@@ -1093,6 +1093,22 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
   - Las respuestas al mensaje inicial no se sangran (son la conversación normal).
   - Si el mensaje respondido está en otra página o ya no se puede sangrar más, se muestra «en respuesta a @persona».
 
+### ADR-099 · Ediciones y variantes de un item <a id="adr-099"></a>
+**Contexto:** Fase 26. Un mismo juego, libro o carta tiene ediciones distintas (año, idioma, formato, impresión, foil) que para quien colecciona son cosas diferentes, con precio distinto. Hasta ahora todas eran el mismo item.
+
+**Decisión:**
+- **Ediciones dentro del item** (`item_editions`, módulo Content), no items nuevos: la ficha, las reseñas y las estadísticas siguen siendo del item.
+  - Cada edición tiene un nombre (único por item), año, idioma, formato, acabado o variante, y código de barras o ISBN.
+  - Los campos son fijos para todos los hobbies (en vez de configurables por hobby, como se planeó): bastan para juegos, libros, cartas, discos y figuras, y no complican la configuración.
+- **Quién las crea:** cualquiera con sesión, con el antispam (`ContentGuard`, tipo nuevo `EDITION`). Las cambia o borra quien la creó o el equipo del catálogo. Hasta 200 por item.
+- **Dónde se elige:** la copia de la colección (`user_items.edition_id`), el anuncio del mercado (`marketplace_listings.edition_id`) y el producto de una tienda (`shop_products.edition_id`).
+  - Sin FK entre módulos: se comprueba con `ItemCatalog.editionsById` que la edición es del item.
+  - Al vender desde la colección se propone la edición de la copia.
+- En la API, `editionId` y `editionLabel` acompañan a la copia, el anuncio y el producto.
+- **Edición de la copia:**
+  - El PATCH sin `editionId` la conserva y `clearEdition: true` la quita.
+  - El PUT la sustituye: el frontend envía siempre la que hay.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

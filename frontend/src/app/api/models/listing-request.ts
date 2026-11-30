@@ -5,6 +5,7 @@ export interface ListingRequest {
   condition?: string;
   currency?: string;
   description?: string;
+  editionId?: string;
   itemId?: string;
   location?: string;
   photoFileIds?: Array<string>;

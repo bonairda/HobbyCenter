@@ -249,6 +249,9 @@ function cents(value: number | null): number | undefined {
                   }
                 </span>
                 <span class="muted small">
+                  @if (l.editionLabel) {
+                    {{ l.editionLabel }} ·
+                  }
                   @if (l.condition) {
                     {{ t('market.conditions.' + l.condition) }} ·
                   }

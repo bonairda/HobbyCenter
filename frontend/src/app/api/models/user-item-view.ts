@@ -13,6 +13,8 @@ export interface UserItemView {
   customAttributes: {
 [key: string]: any;
 };
+  editionId?: string;
+  editionLabel?: string;
   exists: boolean;
   finishedAt?: string;
   inCollection: boolean;

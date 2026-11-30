@@ -257,7 +257,9 @@
     "current-session": "Para cerrar este dispositivo, usa «Cerrar sesión».",
     "messages-closed": "Esta persona no acepta mensajes.",
     "messages-friends-only": "Esta persona solo acepta mensajes de sus amistades.",
-    "messages-following-only": "Esta persona solo acepta mensajes de quien sigue."
+    "messages-following-only": "Esta persona solo acepta mensajes de quien sigue.",
+    "edition-exists": "Ya hay una edición con ese nombre.",
+    "edition-limit": "Este item ya tiene demasiadas ediciones."
   },
   "auth": {
     "fields": {
@@ -3050,5 +3052,20 @@
       "invalid-wishlist_priority": "La prioridad no es un número",
       "wrong-hobby": "Ese item es de otro hobby"
     }
+  },
+  "editions": {
+    "title": "Ediciones",
+    "edition": "Edición",
+    "unspecified": "Sin especificar",
+    "addOther": "Añadir otra edición…",
+    "add": "Añadir edición",
+    "none": "Aún no hay ediciones. Añade la tuya para poder elegirla en tu colección.",
+    "label": "Nombre",
+    "labelHint": "Por ejemplo: «1.ª edición, tapa dura» o «Foil»",
+    "year": "Año",
+    "language": "Idioma",
+    "format": "Formato",
+    "finish": "Acabado o variante",
+    "code": "Código de barras o ISBN"
   }
 }

@@ -420,6 +420,10 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 
 `reports.target_type` admite `MESSAGE`; plantilla de aviso `DIRECT_MESSAGE`; entrada de menú «Mensajes» (`/messages`). La privacidad (`user_settings.privacy`) añade `messages` (`EVERYONE`, `FOLLOWING`, `FRIENDS`, `NOBODY`).
 
+## Fase 26: coleccionismo a fondo <a id="fase-26"></a>
+
+**Ediciones (V67, Content, [ADR-099](08-registro-decisiones.md#adr-099)):** `item_editions` (`item_id`, `label` único por item sin mayúsculas, `year`, `language`, `format`, `finish`, `code`, `created_by`, `deleted_at`). Columna `edition_id` (sin FK) en `user_items`, `marketplace_listings` y `shop_products`.
+
 ## Resumen de cambios frente a la lista de v3
 
 | v3 | Ahora |
