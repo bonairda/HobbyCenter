@@ -1128,6 +1128,19 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
   - en Mi colección, el valor estimado junto al de compra.
   - Se avisa de que es una orientación, no una tasación.
 
+### ADR-101 · Series y sets por completar <a id="adr-101"></a>
+**Contexto:** Fase 26. Quien colecciona quiere ver cuánto le falta de una saga, una colección o un juego con sus expansiones. Las relaciones entre items ya existían (`item_relations`), pero nadie las usaba para eso.
+
+**Decisión:**
+- **Una serie es un item del catálogo** con otros que «forman parte de» él o son «expansión de» él, o que él «contiene». No hay tabla nueva.
+  - Un juego base con expansiones es su propio set: cuenta como uno más (el primero).
+- **Content** las expone en `ItemCatalog.seriesOf(items)` y `seriesMembers(series)`, solo con items publicados. Collection no toca `item_relations`.
+- **Mis series** (`/h/:hobby/series`): las series de las que la persona tiene al menos un item en la colección, de la más cerca de completarse a la más lejos.
+  - Cada una muestra cuántos tiene, el total y lo que falta (hasta 60), marcando lo que ya está en la wishlist.
+  - «Añadir lo que falta a la wishlist» pasa de una vez a la wishlist lo que no está ni en la colección ni en la wishlist.
+  - Una serie completa se celebra.
+- Entrada de menú de cada hobby en la migración V69.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

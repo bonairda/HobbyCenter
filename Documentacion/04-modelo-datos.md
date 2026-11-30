@@ -426,6 +426,8 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 
 **Valor de la colección (V68, Collection, [ADR-100](08-registro-decisiones.md#adr-100)):** `collection_value_snapshots` (`user_id`, `day`, `currency`, `value_cents`, `items`): una foto al día cuando se consulta.
 
+**Series (V69, [ADR-101](08-registro-decisiones.md#adr-101)):** sin tablas nuevas; se usan las relaciones `PART_OF`, `EXPANSION_OF` y `CONTAINS` de `item_relations`. La migración solo añade la entrada «Mis series» a `menu_items`.
+
 ## Resumen de cambios frente a la lista de v3
 
 | v3 | Ahora |

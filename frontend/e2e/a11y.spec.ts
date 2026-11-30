@@ -57,6 +57,7 @@ test('accesibilidad: pantallas con sesión', async ({ page, request }) => {
     ['inicio con sesión', '/'],
     ['onboarding', '/onboarding'],
     ['mi colección', '/h/gaming/collection'],
+    ['mis series', '/h/gaming/series'],
     ['notificaciones', '/notifications'],
     ['ajustes de notificaciones', '/settings/notifications'],
     ['ajustes de perfil', '/settings/profile'],

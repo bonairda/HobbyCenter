@@ -528,6 +528,8 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | PUT · PATCH | `/me/items/{itemId}` | 🔒 | `editionId` (de las del item; 400 si no) y `clearEdition`; la vista añade `editionId` y `editionLabel` |
 | GET | `/items/{itemId}/price-history` | 🔓 | `{estimate: {valueCents, currency, basis: SALES\|ASKING, samples}, currency, weeks: [{week, medianCents, samples}]}` ([ADR-100](08-registro-decisiones.md#adr-100)) |
 | GET | `/me/items/value?hobby=` | 🔒 | `{valueCents, currency, valuedItems, totalItems, purchaseCents, history: [{day, valueCents}]}` (el histórico, solo sin `hobby`) |
+| GET | `/me/series?hobby=` | 🔒 | `[{series, owned, total, missing: [{item, inWishlist}]}]` ([ADR-101](08-registro-decisiones.md#adr-101)) |
+| POST | `/me/series/{seriesId}/wishlist` | 🔒 | Pone en la wishlist lo que falta de la serie → `{added}` |
 | POST · PUT | `/marketplace/listings` · `/shops/{id}/products` | 🔒 | `editionId` opcional; las vistas añaden `editionLabel` |
 
 ## Fases posteriores (resumen; se detallan al iniciar cada fase)

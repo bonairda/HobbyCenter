@@ -142,6 +142,8 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 
 - **Valor de la colección (Fase 26, [ADR-100](08-registro-decisiones.md#adr-100)):** `ValuationService` estima el valor con los precios de las `PriceSource` (Marketplace y Shops) y guarda una foto diaria.
 
+- **Series (Fase 26, [ADR-101](08-registro-decisiones.md#adr-101)):** `SeriesService` cruza la colección con las series que da `ItemCatalog` (Content) para mostrar el progreso y pasar lo que falta a la wishlist.
+
 ## Dashboard <a id="dashboard"></a>
 **Paquete:** `dashboard` · **Fase:** 6
 

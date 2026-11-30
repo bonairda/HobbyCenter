@@ -49,6 +49,16 @@ public interface ItemCatalog {
 	 */
 	Map<String, ItemSummary> similarTitles(UUID contentTypeId, Collection<String> titles);
 
+	/**
+	 * Series a las que pertenece cada item (ADR-101): el item «forma parte de» o es «expansión de»
+	 * otro, o ese otro lo «contiene». Un juego base con expansiones es su propio set (base y
+	 * expansiones). Item → ids de sus series.
+	 */
+	Map<UUID, Set<UUID>> seriesOf(Collection<UUID> itemIds);
+
+	/** Items publicados de cada serie, por orden (el juego base, si lo es, el primero). Serie → ids. */
+	Map<UUID, List<UUID>> seriesMembers(Collection<UUID> seriesIds);
+
 	/** Ediciones de un item (ADR-099), de la más antigua a la más nueva. */
 	List<EditionSummary> editions(UUID itemId);
 

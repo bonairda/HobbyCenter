@@ -3077,5 +3077,18 @@
     "chart": "Precio de venta por semana ({{weeks}} semanas)",
     "hint": "Mediana de lo vendido en el mercado y en las tiendas de HobbyCenter. Es una orientación, no una tasación.",
     "estimated": "valor estimado ({{count}} con precio)"
+  },
+  "series": {
+    "title": "Mis series",
+    "lead": "Las series, sagas y sets de los que tienes algo: cuánto llevas y qué te falta.",
+    "progress": "{{owned}} de {{total}} · {{percent}} %",
+    "progressLabel": "Progreso de {{title}}",
+    "missing": "Te faltan {{count}}",
+    "inWishlist": "En tu wishlist",
+    "wishlistMissing": "Añadir lo que falta a la wishlist",
+    "added": "Añadidos a la wishlist: {{count}}",
+    "complete": "¡Serie completa!",
+    "emptyTitle": "Aún no hay series",
+    "emptyText": "Cuando tengas en tu colección algo que forme parte de una serie o un set, verás aquí cuánto te falta para completarlo."
   }
 }

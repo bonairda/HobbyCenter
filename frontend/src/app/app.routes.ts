@@ -68,6 +68,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/collection/my-shelf').then((m) => m.MyShelf),
       },
       {
+        path: 'h/:hobby/series',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/collection/my-series').then((m) => m.MySeries),
+      },
+      {
         path: 'h/:hobby/tracking',
         canActivate: [authGuard],
         loadComponent: () =>

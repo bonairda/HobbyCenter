@@ -3077,5 +3077,18 @@
     "chart": "Sale price per week ({{weeks}} weeks)",
     "hint": "Median of what sold on the HobbyCenter marketplace and shops. A guide, not an appraisal.",
     "estimated": "estimated value ({{count}} priced)"
+  },
+  "series": {
+    "title": "My series",
+    "lead": "The series, sagas and sets you own something from: how far you are and what is missing.",
+    "progress": "{{owned}} of {{total}} · {{percent}}%",
+    "progressLabel": "Progress of {{title}}",
+    "missing": "{{count}} missing",
+    "inWishlist": "In your wishlist",
+    "wishlistMissing": "Add the missing ones to the wishlist",
+    "added": "Added to the wishlist: {{count}}",
+    "complete": "Series complete!",
+    "emptyTitle": "No series yet",
+    "emptyText": "When your collection has something that belongs to a series or a set, you will see here what is left to complete it."
   }
 }

@@ -52,8 +52,11 @@ class CollectionController {
 
 	private final ValuationService valuation;
 
+	private final SeriesService series;
+
 	CollectionController(CollectionService service, RecommendationService recommendations, WishlistAlertService alerts,
-			CollectionImportService importer, ValuationService valuation) {
+			CollectionImportService importer, ValuationService valuation, SeriesService series) {
+		this.series = series;
 		this.valuation = valuation;
 		this.importer = importer;
 		this.alerts = alerts;
@@ -219,6 +222,38 @@ class CollectionController {
 		ValuationService.CollectionValue v = valuation.collectionValue(me, service.rows(me, hobby), all);
 		return new CollectionValueView(v.valueCents(), v.currency(), v.valuedItems(), v.totalItems(), v.purchaseCents(),
 				all ? v.history().stream().map(d -> new DayValueView(d.day(), d.valueCents())).toList() : List.of());
+	}
+
+	// --- Series por completar (ADR-101) ---------------------------------------------------
+
+	record SeriesMissingView(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) CollectionDtos.CollectionItemRef item,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean inWishlist) {
+	}
+
+	/** @param missing lo que falta (como mucho 60; {@code total - owned} es la cifra exacta) */
+	record SeriesProgressView(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) CollectionDtos.CollectionItemRef series,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) int owned,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) int total,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<SeriesMissingView> missing) {
+	}
+
+	record SeriesWishlistResult(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) int added) {
+	}
+
+	/** Series y sets de los que tengo algo: cuánto llevo y qué me falta. */
+	@GetMapping("/me/series")
+	List<SeriesProgressView> listMySeries(@RequestParam(required = false) String hobby) {
+		return series.mySeries(CurrentUser.id(), hobby)
+			.stream()
+			.map(s -> new SeriesProgressView(s.series(), s.owned(), s.total(),
+					s.missing().stream().map(m -> new SeriesMissingView(m.item(), m.inWishlist())).toList()))
+			.toList();
+	}
+
+	/** Pone en la wishlist todo lo que me falta de una serie. */
+	@PostMapping("/me/series/{seriesId}/wishlist")
+	SeriesWishlistResult wishlistSeriesMissing(@PathVariable UUID seriesId) {
+		return new SeriesWishlistResult(series.wishlistMissing(CurrentUser.id(), seriesId));
 	}
 
 	// --- Importar (ADR-096) --------------------------------------------------------------

@@ -181,4 +181,53 @@ class ItemCatalogService implements ItemCatalog {
 		return editions.byIds(ids);
 	}
 
+	@Override
+	public Map<UUID, java.util.Set<UUID>> seriesOf(java.util.Collection<UUID> itemIds) {
+		Map<UUID, java.util.Set<UUID>> out = new java.util.HashMap<>();
+		if (itemIds.isEmpty()) {
+			return out;
+		}
+		jdbc.sql("""
+				SELECT source_item_id AS member, target_item_id AS series FROM item_relations
+				WHERE relation_type IN ('PART_OF', 'EXPANSION_OF') AND source_item_id IN (:ids)
+				UNION
+				SELECT target_item_id, source_item_id FROM item_relations
+				WHERE relation_type = 'CONTAINS' AND target_item_id IN (:ids)
+				UNION
+				SELECT target_item_id, target_item_id FROM item_relations
+				WHERE relation_type = 'EXPANSION_OF' AND target_item_id IN (:ids)
+				""")
+			.param("ids", itemIds)
+			.query((rs, n) -> out.computeIfAbsent(rs.getObject(1, UUID.class), k -> new java.util.HashSet<>())
+				.add(rs.getObject(2, UUID.class)))
+			.list();
+		return out;
+	}
+
+	@Override
+	public Map<UUID, List<UUID>> seriesMembers(java.util.Collection<UUID> seriesIds) {
+		Map<UUID, List<UUID>> out = new java.util.HashMap<>();
+		if (seriesIds.isEmpty()) {
+			return out;
+		}
+		jdbc.sql("""
+				SELECT m.series, m.member FROM (
+				  SELECT target_item_id AS series, source_item_id AS member, sort_order FROM item_relations
+				  WHERE relation_type IN ('PART_OF', 'EXPANSION_OF') AND target_item_id IN (:ids)
+				  UNION
+				  SELECT source_item_id, target_item_id, sort_order FROM item_relations
+				  WHERE relation_type = 'CONTAINS' AND source_item_id IN (:ids)
+				  UNION
+				  SELECT target_item_id, target_item_id, -1 FROM item_relations
+				  WHERE relation_type = 'EXPANSION_OF' AND target_item_id IN (:ids)
+				) m JOIN items i ON i.id = m.member AND i.status = 'PUBLISHED' AND i.deleted_at IS NULL
+				ORDER BY m.series, m.sort_order, i.release_date NULLS LAST, lower(i.title)
+				""")
+			.param("ids", seriesIds)
+			.query((rs, n) -> out.computeIfAbsent(rs.getObject(1, UUID.class), k -> new java.util.ArrayList<>())
+				.add(rs.getObject(2, UUID.class)))
+			.list();
+		return out;
+	}
+
 }

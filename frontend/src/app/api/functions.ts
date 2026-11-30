@@ -225,6 +225,8 @@ export type { FollowHobby$Params as FollowHobby$Params } from './fn/collection-c
 export { followHobby as followHobby } from './fn/collection-controller/follow-hobby';
 export type { UnfollowHobby$Params as UnfollowHobby$Params } from './fn/collection-controller/unfollow-hobby';
 export { unfollowHobby as unfollowHobby } from './fn/collection-controller/unfollow-hobby';
+export type { WishlistSeriesMissing$Params as WishlistSeriesMissing$Params } from './fn/collection-controller/wishlist-series-missing';
+export { wishlistSeriesMissing as wishlistSeriesMissing } from './fn/collection-controller/wishlist-series-missing';
 export type { ApplyCollectionImport$Params as ApplyCollectionImport$Params } from './fn/collection-controller/apply-collection-import';
 export { applyCollectionImport as applyCollectionImport } from './fn/collection-controller/apply-collection-import';
 export type { PreviewCollectionImport$Params as PreviewCollectionImport$Params } from './fn/collection-controller/preview-collection-import';
@@ -233,6 +235,8 @@ export type { GetUserWishlist$Params as GetUserWishlist$Params } from './fn/coll
 export { getUserWishlist as getUserWishlist } from './fn/collection-controller/get-user-wishlist';
 export type { GetUserCollection$Params as GetUserCollection$Params } from './fn/collection-controller/get-user-collection';
 export { getUserCollection as getUserCollection } from './fn/collection-controller/get-user-collection';
+export type { ListMySeries$Params as ListMySeries$Params } from './fn/collection-controller/list-my-series';
+export { listMySeries as listMySeries } from './fn/collection-controller/list-my-series';
 export type { ListMyRecommendations$Params as ListMyRecommendations$Params } from './fn/collection-controller/list-my-recommendations';
 export { listMyRecommendations as listMyRecommendations } from './fn/collection-controller/list-my-recommendations';
 export type { ListMyItems$Params as ListMyItems$Params } from './fn/collection-controller/list-my-items';
