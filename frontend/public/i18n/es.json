@@ -554,7 +554,8 @@
         "SHOP_EVENT_CANCELLED": "Eventos de tiendas cancelados",
         "ANNOUNCEMENT": "Novedades y anuncios de HobbyCenter",
         "DIRECT_MESSAGE": "Mensajes directos",
-        "WISHLIST_AVAILABLE": "Algo de mi lista de deseos sale a la venta"
+        "WISHLIST_AVAILABLE": "Algo de mi lista de deseos sale a la venta",
+        "GOAL_REACHED": "Retos del año cumplidos"
       },
       "tableCaption": "Avisos por tipo y canal",
       "channel": {
@@ -1100,7 +1101,8 @@
         "WISHLIST_SIZE": "Items en wishlist",
         "COMPLETED": "Items completados",
         "REVIEWS": "Reseñas escritas",
-        "COMMUNITY_POSTS": "Mensajes en comunidades"
+        "COMMUNITY_POSTS": "Mensajes en comunidades",
+        "GOALS_REACHED": "Retos anuales cumplidos"
       }
     },
     "billing": {
@@ -2069,7 +2071,10 @@
       "noCommunities": "Aún no estás en ninguna comunidad.",
       "noNews": "Sin noticias de tus hobbies todavía.",
       "moreNews": "Más noticias",
-      "noAchievements": "Aún no hay logros."
+      "noAchievements": "Aún no hay logros.",
+      "noGoals": "Aún no tienes retos este año.",
+      "setGoals": "Ponerme un reto",
+      "moreGoals": "Ver mis retos"
     },
     "templateSharedPending": "Plantilla enviada: se publicará cuando la revise administración."
   },
@@ -2097,7 +2102,8 @@
       "CREATED_LIST": "creó la lista",
       "FOLLOWED": "empezó a seguir a",
       "POSTED_TOPIC": "abrió el tema",
-      "REVIEWED": "reseñó"
+      "REVIEWED": "reseñó",
+      "LOGGED": "anotó {{status}} de"
     },
     "reactions": "Reacciones",
     "reaction": {
@@ -2196,7 +2202,8 @@
       "ACCOUNT_VIEWED_BY_SUPPORT": "El equipo de HobbyCenter ha visto tu cuenta para darte soporte: {{reason}}",
       "ANNOUNCEMENT": "{{title}}: {{body}}",
       "DIRECT_MESSAGE": "{{actor}} te ha escrito un mensaje",
-      "WISHLIST_AVAILABLE": "«{{title}}», de tu lista de deseos, {{wish}}"
+      "WISHLIST_AVAILABLE": "«{{title}}», de tu lista de deseos, {{wish}}",
+      "GOAL_REACHED": "¡Reto cumplido! {{goal}} en {{year}}"
     },
     "wishlist": {
       "MARKETPLACE_LISTING": "está en el mercado {{price}}",
@@ -3083,12 +3090,80 @@
     "lead": "Las series, sagas y sets de los que tienes algo: cuánto llevas y qué te falta.",
     "progress": "{{owned}} de {{total}} · {{percent}} %",
     "progressLabel": "Progreso de {{title}}",
-    "missing": "Te faltan {{count}}",
+    "missing": "Te faltan: {{count}}",
     "inWishlist": "En tu wishlist",
     "wishlistMissing": "Añadir lo que falta a la wishlist",
     "added": "Añadidos a la wishlist: {{count}}",
     "complete": "¡Serie completa!",
     "emptyTitle": "Aún no hay series",
     "emptyText": "Cuando tengas en tu colección algo que forme parte de una serie o un set, verás aquí cuánto te falta para completarlo."
+  },
+  "journal": {
+    "title": "Diario",
+    "lead": "Cada partida, lectura, visionado o sesión que anotas. Se anota desde la ficha de cada item.",
+    "year": "Año",
+    "mine": "Mi diario",
+    "add": "Anotar",
+    "addShort": "Anotar",
+    "edit": "Corregir",
+    "editEntry": "Corregir la entrada de {{title}}",
+    "deleteEntry": "Borrar la entrada de {{title}}",
+    "confirmDelete": "¿Borrar la entrada de «{{title}}» del {{day}}?",
+    "kind": "Qué",
+    "kinds": {
+      "PLAY": "Partida",
+      "READ": "Lectura",
+      "WATCH": "Visionado",
+      "SESSION": "Sesión"
+    },
+    "day": "Fecha",
+    "minutes": "Duración (minutos)",
+    "players": "Con quién (opcional)",
+    "playerName": "Persona {{n}}",
+    "winner": "Ganó",
+    "addPlayer": "Añadir persona",
+    "removePlayer": "Quitar a la persona {{n}}",
+    "notes": "Notas",
+    "shared": "Que salga en mi actividad",
+    "isShared": "Sale en tu actividad",
+    "count": {
+      "PLAY": "Veces que lo has jugado: {{count}}",
+      "READ": "Veces que lo has leído: {{count}}",
+      "WATCH": "Veces que lo has visto: {{count}}",
+      "SESSION": "Sesiones anotadas: {{count}}"
+    },
+    "total": "{{time}} en total",
+    "sessions": "Entradas: {{count}}",
+    "never": "Aún no has anotado nada de este item.",
+    "openAll": "Ver mi diario",
+    "emptyTitle": "Nada anotado este año",
+    "emptyText": "Abre algo de tu colección y pulsa «Anotar» para apuntar una partida, una lectura o una sesión.",
+    "toCollection": "Ir a mi colección"
+  },
+  "goals": {
+    "title": "Mis retos de {{year}}",
+    "profileTitle": "Retos de {{year}}",
+    "lead": "Ponte metas para el año. El progreso se cuenta solo con tu colección, tu seguimiento y tu diario.",
+    "new": "Nuevo reto",
+    "what": "Reto",
+    "target": "Meta",
+    "hobby": "Hobby",
+    "allHobbies": "Todos mis hobbies",
+    "create": "Ponerme el reto",
+    "editTarget": "Cambiar la meta",
+    "delete": "Borrar el reto",
+    "confirmDelete": "¿Borrar este reto?",
+    "metricName": {
+      "COMPLETED": "Terminar",
+      "ADDED": "Añadir a la colección",
+      "SESSIONS": "Anotar en el diario"
+    },
+    "metric": {
+      "COMPLETED": "Terminar: {{count}}",
+      "ADDED": "Añadir a la colección: {{count}}",
+      "SESSIONS": "Anotar en el diario: {{count}}"
+    },
+    "emptyTitle": "Aún no tienes retos",
+    "emptyText": "Por ejemplo: terminar 30 libros, jugar 50 partidas o añadir 20 juegos a tu colección."
   }
 }

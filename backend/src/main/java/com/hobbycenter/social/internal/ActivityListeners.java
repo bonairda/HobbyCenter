@@ -8,6 +8,7 @@ import java.util.Map;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 
+import com.hobbycenter.collection.CollectionEvents.ActivityLogged;
 import com.hobbycenter.collection.CollectionEvents.ItemAddedToCollection;
 import com.hobbycenter.collection.CollectionEvents.ItemAddedToWishlist;
 import com.hobbycenter.collection.CollectionEvents.ListCreated;
@@ -57,6 +58,22 @@ class ActivityListeners {
 		payload.put("status", e.newStatus());
 		payload.put("statusLabel", e.newStatusLabel());
 		item(e.userId(), Verb.TRACKING_CHANGED, e.itemId(), e.hobbyId(), payload, e.newStatus(), !e.privateEntry());
+	}
+
+	/** Entrada pública del diario: «anotó una partida de…» (ADR-102); las privadas no salen. */
+	@ApplicationModuleListener
+	void on(ActivityLogged e) {
+		if (!e.publicEntry()) {
+			return;
+		}
+		Map<String, String> label = switch (e.kind()) {
+			case "PLAY" -> Map.of("es", "una partida", "en", "a game");
+			case "READ" -> Map.of("es", "una lectura", "en", "a reading");
+			case "WATCH" -> Map.of("es", "un visionado", "en", "a viewing");
+			default -> Map.of("es", "una sesión", "en", "a session");
+		};
+		store.insert(e.userId(), Verb.LOGGED, "ITEM", e.itemId(), e.hobbyId(),
+				Map.of("statusLabel", label, "kind", e.kind(), "day", e.day().toString()), true, clock.instant());
 	}
 
 	@ApplicationModuleListener

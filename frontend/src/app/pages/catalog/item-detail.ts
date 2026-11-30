@@ -1,5 +1,6 @@
 import { PriceHistory } from '../../shared/price-history';
 import { ItemEditions } from '../../shared/editions';
+import { ItemJournal } from '../../shared/journal';
 import { ItemCodes } from './item-codes';
 import { ItemRelationsEditor } from './item-relations-editor';
 import { AuthService } from '../../core/auth/auth.service';
@@ -49,6 +50,7 @@ import { ShopOffers } from '../shop/shop-extras';
   imports: [
     PriceHistory,
     ItemEditions,
+    ItemJournal,
     ShopOffers,
     ItemCodes,
     RouterLink,
@@ -195,6 +197,9 @@ import { ShopOffers } from '../shop/shop-extras';
 
         @if (i.status === 'PUBLISHED') {
           <hc-price-history [itemId]="i.id" />
+          @if (auth.isAuthenticated()) {
+            <hc-item-journal [itemId]="i.id" [itemTitle]="i.title" [hobby]="hobby()" />
+          }
           <hc-item-editions [itemId]="i.id" [canAdd]="auth.isAuthenticated()" />
         }
 

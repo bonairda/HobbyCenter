@@ -530,6 +530,10 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET | `/me/items/value?hobby=` | 🔒 | `{valueCents, currency, valuedItems, totalItems, purchaseCents, history: [{day, valueCents}]}` (el histórico, solo sin `hobby`) |
 | GET | `/me/series?hobby=` | 🔒 | `[{series, owned, total, missing: [{item, inWishlist}]}]` ([ADR-101](08-registro-decisiones.md#adr-101)) |
 | POST | `/me/series/{seriesId}/wishlist` | 🔒 | Pone en la wishlist lo que falta de la serie → `{added}` |
+| GET | `/me/journal?hobby=&itemId=&year=` | 🔒 | Mi diario: `{entries: [{id, item, kind, day, durationMinutes, players, notes, visibility}], sessions, minutes}` (hasta 500, [ADR-102](08-registro-decisiones.md#adr-102)) |
+| POST · PUT · DELETE | `/me/journal` · `/me/journal/{id}` | 🔒 | `{itemId, kind, day?, durationMinutes?, players?: [{name, winner}], notes?, visibility?}`; 422 `day-in-future` |
+| GET | `/me/goals?year=` · `/users/{username}/goals?year=` | 🔒 · 🔓 | Retos con su progreso: `{year, goals: [{id, year, hobby, hobbyName, metric, target, progress, reachedAt}]}` |
+| POST · PUT · DELETE | `/me/goals` · `/me/goals/{id}` | 🔒 | `{year?, hobby?, metric: COMPLETED\|ADDED\|SESSIONS, target}`; PUT `{target}`; 409 `goal-exists`, 422 `too-many-goals` |
 | POST · PUT | `/marketplace/listings` · `/shops/{id}/products` | 🔒 | `editionId` opcional; las vistas añaden `editionLabel` |
 
 ## Fases posteriores (resumen; se detallan al iniciar cada fase)

@@ -554,7 +554,8 @@
         "SHOP_EVENT_CANCELLED": "Cancelled shop events",
         "ANNOUNCEMENT": "HobbyCenter news and announcements",
         "DIRECT_MESSAGE": "Direct messages",
-        "WISHLIST_AVAILABLE": "Something on my wishlist goes on sale"
+        "WISHLIST_AVAILABLE": "Something on my wishlist goes on sale",
+        "GOAL_REACHED": "Yearly goals reached"
       },
       "tableCaption": "Alerts by type and channel",
       "channel": {
@@ -1100,7 +1101,8 @@
         "WISHLIST_SIZE": "Items in wishlist",
         "COMPLETED": "Completed items",
         "REVIEWS": "Reviews written",
-        "COMMUNITY_POSTS": "Community posts"
+        "COMMUNITY_POSTS": "Community posts",
+        "GOALS_REACHED": "Yearly goals reached"
       }
     },
     "billing": {
@@ -2069,7 +2071,10 @@
       "noCommunities": "You haven't joined any community yet.",
       "noNews": "No news from your hobbies yet.",
       "moreNews": "More news",
-      "noAchievements": "No achievements yet."
+      "noAchievements": "No achievements yet.",
+      "noGoals": "No goals this year yet.",
+      "setGoals": "Set a goal",
+      "moreGoals": "See my goals"
     },
     "templateSharedPending": "Template submitted: it will be published once reviewed."
   },
@@ -2097,7 +2102,8 @@
       "CREATED_LIST": "created the list",
       "FOLLOWED": "started following",
       "POSTED_TOPIC": "started the topic",
-      "REVIEWED": "reviewed"
+      "REVIEWED": "reviewed",
+      "LOGGED": "logged {{status}} of"
     },
     "reactions": "Reactions",
     "reaction": {
@@ -2196,7 +2202,8 @@
       "ACCOUNT_VIEWED_BY_SUPPORT": "The HobbyCenter team viewed your account to help you: {{reason}}",
       "ANNOUNCEMENT": "{{title}}: {{body}}",
       "DIRECT_MESSAGE": "{{actor}} sent you a message",
-      "WISHLIST_AVAILABLE": "“{{title}}”, from your wishlist, {{wish}}"
+      "WISHLIST_AVAILABLE": "“{{title}}”, from your wishlist, {{wish}}",
+      "GOAL_REACHED": "Goal reached! {{goal}} in {{year}}"
     },
     "wishlist": {
       "MARKETPLACE_LISTING": "is on the marketplace {{price}}",
@@ -3083,12 +3090,80 @@
     "lead": "The series, sagas and sets you own something from: how far you are and what is missing.",
     "progress": "{{owned}} of {{total}} · {{percent}}%",
     "progressLabel": "Progress of {{title}}",
-    "missing": "{{count}} missing",
+    "missing": "Missing: {{count}}",
     "inWishlist": "In your wishlist",
     "wishlistMissing": "Add the missing ones to the wishlist",
     "added": "Added to the wishlist: {{count}}",
     "complete": "Series complete!",
     "emptyTitle": "No series yet",
     "emptyText": "When your collection has something that belongs to a series or a set, you will see here what is left to complete it."
+  },
+  "journal": {
+    "title": "Journal",
+    "lead": "Every game, reading, viewing or session you log. Log them from each item's page.",
+    "year": "Year",
+    "mine": "My journal",
+    "add": "Log",
+    "addShort": "Log",
+    "edit": "Edit",
+    "editEntry": "Edit the entry for {{title}}",
+    "deleteEntry": "Delete the entry for {{title}}",
+    "confirmDelete": "Delete the entry for \"{{title}}\" on {{day}}?",
+    "kind": "What",
+    "kinds": {
+      "PLAY": "Game",
+      "READ": "Reading",
+      "WATCH": "Viewing",
+      "SESSION": "Session"
+    },
+    "day": "Date",
+    "minutes": "Duration (minutes)",
+    "players": "Who with (optional)",
+    "playerName": "Person {{n}}",
+    "winner": "Won",
+    "addPlayer": "Add person",
+    "removePlayer": "Remove person {{n}}",
+    "notes": "Notes",
+    "shared": "Show it in my activity",
+    "isShared": "Shown in your activity",
+    "count": {
+      "PLAY": "Times played: {{count}}",
+      "READ": "Times read: {{count}}",
+      "WATCH": "Times watched: {{count}}",
+      "SESSION": "Sessions logged: {{count}}"
+    },
+    "total": "{{time}} in total",
+    "sessions": "Entries: {{count}}",
+    "never": "You haven't logged anything for this item yet.",
+    "openAll": "See my journal",
+    "emptyTitle": "Nothing logged this year",
+    "emptyText": "Open something in your collection and press \"Log\" to record a game, a reading or a session.",
+    "toCollection": "Go to my collection"
+  },
+  "goals": {
+    "title": "My goals for {{year}}",
+    "profileTitle": "Goals for {{year}}",
+    "lead": "Set goals for the year. Progress counts itself from your collection, tracking and journal.",
+    "new": "New goal",
+    "what": "Goal",
+    "target": "Target",
+    "hobby": "Hobby",
+    "allHobbies": "All my hobbies",
+    "create": "Set the goal",
+    "editTarget": "Change the target",
+    "delete": "Delete the goal",
+    "confirmDelete": "Delete this goal?",
+    "metricName": {
+      "COMPLETED": "Finish",
+      "ADDED": "Add to the collection",
+      "SESSIONS": "Log in the journal"
+    },
+    "metric": {
+      "COMPLETED": "Finish: {{count}}",
+      "ADDED": "Add to the collection: {{count}}",
+      "SESSIONS": "Log in the journal: {{count}}"
+    },
+    "emptyTitle": "No goals yet",
+    "emptyText": "For example: finish 30 books, play 50 games or add 20 games to your collection."
   }
 }

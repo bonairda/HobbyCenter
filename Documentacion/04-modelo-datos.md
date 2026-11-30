@@ -428,6 +428,11 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 
 **Series (V69, [ADR-101](08-registro-decisiones.md#adr-101)):** sin tablas nuevas; se usan las relaciones `PART_OF`, `EXPANSION_OF` y `CONTAINS` de `item_relations`. La migración solo añade la entrada «Mis series» a `menu_items`.
 
+**Diario y retos (V70, [ADR-102](08-registro-decisiones.md#adr-102)):**
+- Collection: `activity_logs` (`user_id`, `item_id`, `hobby_id`, `kind` PLAY|READ|WATCH|SESSION, `day`, `duration_minutes`, `players` texto JSON `[{name, winner}]`, `notes`, `visibility`).
+- Engagement: `user_goals` (`user_id`, `year`, `hobby_id` opcional, `metric` COMPLETED|ADDED|SESSIONS, `target`, `reached_at`), únicos por persona, año, métrica y hobby.
+- Datos iniciales: plantilla de aviso `GOAL_REACHED`, logros `GOAL_REACHED_1` y `GOAL_REACHED_5`, widget `GOALS` y menú «Diario» y «Mis retos».
+
 ## Resumen de cambios frente a la lista de v3
 
 | v3 | Ahora |

@@ -28,6 +28,15 @@ public final class CollectionEvents {
 	}
 
 	/**
+	 * Entrada nueva en el diario de actividad (ADR-102): una partida, lectura, visionado o sesión.
+	 * @param kind PLAY, READ, WATCH o SESSION
+	 * @param publicEntry la persona quiere que salga en la actividad
+	 */
+	public record ActivityLogged(UUID userId, UUID entryId, UUID itemId, UUID hobbyId, String kind,
+			java.time.LocalDate day, boolean publicEntry) {
+	}
+
+	/**
 	 * Algo de la lista de deseos de {@code userId} está disponible (ADR-095): en el mercado, en una
 	 * tienda o más barato en una tienda.
 	 * @param kind MARKETPLACE_LISTING, SHOP_PRODUCT o SHOP_PRICE_DROP

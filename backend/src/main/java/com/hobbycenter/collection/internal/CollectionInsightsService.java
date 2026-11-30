@@ -165,6 +165,37 @@ class CollectionInsightsService implements CollectionInsights {
 	}
 
 	@Override
+	public YearCounts yearCounts(UUID userId, UUID hobbyId, int year) {
+		long added = 0;
+		long completed = 0;
+		for (UserItem u : rows(userId, hobbyId, false)) {
+			if (u.isInCollection()) {
+				java.time.LocalDate since = u.getAcquiredAt() != null ? u.getAcquiredAt()
+						: u.getCreatedAt().atZone(java.time.ZoneOffset.UTC).toLocalDate();
+				if (since.getYear() == year) {
+					added++;
+				}
+			}
+			if (COMPLETED.equals(u.getTrackingStatus())) {
+				java.time.LocalDate done = u.getFinishedAt() != null ? u.getFinishedAt()
+						: u.getUpdatedAt().atZone(java.time.ZoneOffset.UTC).toLocalDate();
+				if (done.getYear() == year) {
+					completed++;
+				}
+			}
+		}
+		var query = jdbc.sql("SELECT count(*) FROM activity_logs WHERE user_id = :u AND day >= :from AND day < :to"
+				+ (hobbyId == null ? "" : " AND hobby_id = :h"))
+			.param("u", userId)
+			.param("from", java.sql.Date.valueOf(java.time.LocalDate.of(year, 1, 1)))
+			.param("to", java.sql.Date.valueOf(java.time.LocalDate.of(year + 1, 1, 1)));
+		if (hobbyId != null) {
+			query = query.param("h", hobbyId);
+		}
+		return new YearCounts(added, completed, query.query(Long.class).single());
+	}
+
+	@Override
 	public Stats stats(UUID userId, boolean publicView, java.time.LocalDate today) {
 		List<UserItem> rows = rows(userId, null, publicView);
 		Map<UUID, long[]> perHobby = new LinkedHashMap<>();

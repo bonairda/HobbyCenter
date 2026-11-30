@@ -48,6 +48,7 @@ const ICONS: Record<string, string> = {
   SHOP_MESSAGE: 'chat',
   DIRECT_MESSAGE: 'chat_bubble',
   WISHLIST_AVAILABLE: 'sell',
+  GOAL_REACHED: 'flag',
   SHOP_EVENT_CANCELLED: 'event_busy',
 };
 
@@ -261,6 +262,14 @@ export class Notifications implements OnInit {
         : '',
       reaction: reaction?.emoji ?? '',
       reason: n.payload['reason'] ?? '—',
+      // Reto anual cumplido (ADR-102)
+      goal:
+        n.type === 'GOAL_REACHED'
+          ? this.i18n.translate('goals.metric.' + n.payload['metric'], {
+              count: n.payload['target'],
+            })
+          : '',
+      year: n.payload['year'] ?? '',
       // Alertas de la lista de deseos: dónde y a qué precio (ADR-095)
       wish:
         n.type === 'WISHLIST_AVAILABLE'
@@ -331,6 +340,8 @@ export class Notifications implements OnInit {
         return ['/messages', p['conversationId']];
       case 'WISHLIST_AVAILABLE':
         return [String(p['route'] ?? '/notifications')];
+      case 'GOAL_REACHED':
+        return ['/goals'];
       case 'SHOP_RESERVATION':
       case 'SHOP_MESSAGE':
         return ['/reservations', p['reservationId']];

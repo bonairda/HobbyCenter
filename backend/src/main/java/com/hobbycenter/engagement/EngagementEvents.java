@@ -34,4 +34,12 @@ public final class EngagementEvents {
 			Map<String, String> name, String icon, int points) {
 	}
 
+	/**
+	 * Reto anual cumplido (ADR-102).
+	 * @param metric COMPLETED, ADDED o SESSIONS
+	 * @param hobby slug del hobby del reto (null = todos)
+	 */
+	public record GoalReached(UUID userId, UUID goalId, int year, String metric, int target, String hobby) {
+	}
+
 }

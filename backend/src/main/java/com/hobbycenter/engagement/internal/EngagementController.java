@@ -45,8 +45,11 @@ class EngagementController {
 
 	private final ReviewInteractions interactions;
 
+	private final GoalService goals;
+
 	EngagementController(ReviewService reviews, AchievementService achievements, StatsService stats,
-			ReviewInteractions interactions) {
+			ReviewInteractions interactions, GoalService goals) {
+		this.goals = goals;
 		this.interactions = interactions;
 		this.reviews = reviews;
 		this.achievements = achievements;
@@ -129,6 +132,72 @@ class EngagementController {
 		UUID viewer = viewer();
 		PublicUser owner = reviews.visibleUser(username, viewer);
 		return achievements.of(owner, owner.id().equals(viewer));
+	}
+
+	// --- Retos anuales (ADR-102) ---------------------------------------------------------------
+
+	/**
+	 * @param metric COMPLETED (terminar), ADDED (añadir a la colección) o SESSIONS (anotar en el diario)
+	 * @param hobby slug; null = todos los hobbies
+	 */
+	record GoalView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) UUID id,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int year,
+			String hobby, String hobbyName,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String metric,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int target,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) long progress,
+			java.time.Instant reachedAt) {
+	}
+
+	record GoalsView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int year,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) List<GoalView> goals) {
+	}
+
+	/** @param year por defecto, el actual */
+	record GoalRequest(Integer year, String hobby,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) GoalService.GoalMetric metric,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int target) {
+	}
+
+	record GoalTargetRequest(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int target) {
+	}
+
+	@GetMapping("/me/goals")
+	GoalsView listMyGoals(@org.springframework.web.bind.annotation.RequestParam(required = false) Integer year) {
+		int y = year == null ? goals.currentYear() : year;
+		return new GoalsView(y, goals.list(CurrentUser.id(), y).stream().map(EngagementController::goalView).toList());
+	}
+
+	@PostMapping("/me/goals")
+	@org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.CREATED)
+	GoalView createGoal(@RequestBody GoalRequest r) {
+		return goalView(goals.create(CurrentUser.id(), r.year(), r.hobby(), r.metric(), r.target()));
+	}
+
+	@PutMapping("/me/goals/{id}")
+	GoalView updateGoal(@PathVariable UUID id, @RequestBody GoalTargetRequest r) {
+		return goalView(goals.update(CurrentUser.id(), id, r.target()));
+	}
+
+	@DeleteMapping("/me/goals/{id}")
+	@org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+	void deleteGoal(@PathVariable UUID id) {
+		goals.delete(CurrentUser.id(), id);
+	}
+
+	/** Retos de otra persona (con la misma privacidad que sus estadísticas). */
+	@GetMapping("/users/{username}/goals")
+	GoalsView getUserGoals(@PathVariable String username,
+			@org.springframework.web.bind.annotation.RequestParam(required = false) Integer year) {
+		PublicUser owner = reviews.visibleUser(username, viewer());
+		int y = year == null ? goals.currentYear() : year;
+		return new GoalsView(y, goals.list(owner.id(), y).stream().map(EngagementController::goalView).toList());
+	}
+
+	private static GoalView goalView(GoalService.GoalProgress p) {
+		GoalService.Goal g = p.goal();
+		return new GoalView(g.id(), g.year(), p.hobby(), p.hobbyName() == null ? null : com.hobbycenter.shared.i18n.I18n.resolve(p.hobbyName()),
+				g.metric().name(), g.target(), p.progress(), g.reachedAt());
 	}
 
 	// --- Administración ----------------------------------------------------------------------

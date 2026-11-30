@@ -89,7 +89,9 @@ final class EngagementDtos {
 		/** Reseñas escritas. */
 		REVIEWS,
 		/** Mensajes en comunidades (de cualquier hobby). */
-		COMMUNITY_POSTS
+		COMMUNITY_POSTS,
+		/** Retos anuales cumplidos (ADR-102). */
+		GOALS_REACHED
 
 	}
 

@@ -1141,6 +1141,37 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
   - Una serie completa se celebra.
 - Entrada de menú de cada hobby en la migración V69.
 
+### ADR-102 · Diario de actividad y retos anuales <a id="adr-102"></a>
+**Contexto:** Fase 26. Las apps de referencia dejan apuntar cada partida, lectura o visionado y ponerse metas para el año. Nosotros solo teníamos el estado de seguimiento, que no cuenta repeticiones.
+
+**Decisión:**
+- **Diario (Collection, `activity_logs`).**
+  - Cada entrada es de un item: qué fue (partida, lectura, visionado o sesión; por defecto, lo habitual en el hobby), fecha (no futura), duración, con quién y quién ganó (hasta 20 personas) y notas.
+  - Es privada salvo que la persona pida que salga en su actividad.
+  - Los nombres y las notas pasan por `ContentGuard` (tipo `JOURNAL`, no reportable); si es pública, también `published`.
+  - Publica `CollectionEvents.ActivityLogged`:
+    - Social la convierte en «anotó una partida de…» (verbo `LOGGED`, con la misma privacidad que la colección);
+    - Engagement recalcula los retos.
+  - Al fusionar items, las entradas pasan al item que queda. Se exporta con los datos personales y se borra al anonimizar.
+- **Retos (Engagement, `user_goals`).**
+  - Un reto es «terminar N», «añadir N a la colección» o «anotar N veces en el diario» en un año (el pasado, el actual o el siguiente), de un hobby o de todos.
+  - Hasta 20 por año, sin repetir.
+  - El progreso se calcula al leer con `CollectionInsights.yearCounts`:
+    - añadidos, por fecha de compra o de alta;
+    - terminados, por fecha de fin o de última modificación;
+    - entradas del diario.
+  - Al llegar un evento (alta en la colección, cambio de seguimiento, entrada del diario) se marcan los cumplidos:
+    - aviso `GOAL_REACHED`, que enlaza a Mis retos;
+    - métrica de logros `GOALS_REACHED`, con los logros «Reto cumplido» (1) e «Imparable» (5).
+  - Un reto cumplido sigue cumplido aunque la cifra baje. Si se sube la meta por encima, vuelve a estar en curso.
+- **En pantalla:**
+  - «Mi diario» y «Anotar» en la ficha del item;
+  - `/h/:hobby/journal` con las entradas del año por meses;
+  - `/goals` para ponerse retos;
+  - los retos en las estadísticas del perfil (misma privacidad);
+  - widget «Mis retos del año» para el inicio.
+- Los textos evitan plurales («Veces que lo has jugado: 3»), porque Transloco no los resuelve sin un complemento.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

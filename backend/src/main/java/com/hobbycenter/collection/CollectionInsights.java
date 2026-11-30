@@ -37,6 +37,17 @@ public interface CollectionInsights {
 	Stats stats(UUID userId, boolean publicView, java.time.LocalDate today);
 
 	/**
+	 * Lo hecho en un año (retos anuales, ADR-102): items añadidos a la colección, terminados
+	 * (seguimiento {@code COMPLETED}, por fecha de fin o, si no la tiene, de la última modificación) y
+	 * entradas del diario.
+	 * @param hobbyId null = todos los hobbies
+	 */
+	YearCounts yearCounts(UUID userId, UUID hobbyId, int year);
+
+	record YearCounts(long added, long completed, long sessions) {
+	}
+
+	/**
 	 * Items de {@code itemIds} que el usuario tiene en su colección (Marketplace, Fase 15),
 	 * por id de item.
 	 */

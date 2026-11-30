@@ -74,6 +74,8 @@
 | Ficha del item: ediciones (Fase 26) | Sección «Ediciones» con «Añadir edición»; en «Detalles de mi ejemplar», qué edición es mi copia (o «Añadir otra edición…»). Al vender en el mercado y al añadir un producto de tienda se elige la edición, y se ve en el anuncio y en la lista ([ADR-099](08-registro-decisiones.md#adr-099)) | 26 |
 | Valor (Fase 26) | Ficha del item: «Valor estimado» con su base y la gráfica de precio por semana; Mi colección: valor estimado junto al de compra ([ADR-100](08-registro-decisiones.md#adr-100)) | 26 |
 | `/h/:hobby/series` | Mis series: progreso de cada serie o set, lo que falta y «Añadir lo que falta a la wishlist» ([ADR-101](08-registro-decisiones.md#adr-101)) | 26 |
+| `/h/:hobby/journal` | Diario del hobby: entradas del año por meses, con su total; se corrigen o se borran. En la ficha del item, «Mi diario» y «Anotar» ([ADR-102](08-registro-decisiones.md#adr-102)) | 26 |
+| `/goals` | Mis retos del año: crear, cambiar la meta y borrar; también en las estadísticas del perfil y en el widget «Mis retos del año» | 26 |
 | `/notifications` | Bandeja: icono y texto por tipo, enlace al destino, aceptar o rechazar amistad en línea; se marcan como leídas al abrir y se recarga sola al llegar un aviso. Campana con contador en tiempo real (SSE) en la cabecera | 8 ✅ |
 | `/communities`, `/h/:hobby/community` | Comunidades (todas o de un hobby): búsqueda, «Mis comunidades» y formulario de alta si se tiene `community.create` | 10 ✅ |
 | `/c/:slug` | Comunidad: imagen de cabecera, imagen, descripción, buscador en los foros, foros, unirse / solicitar / abandonar; para quien modera, editar (con imagen y cabecera), crear, ordenar y borrar foros, y borrar la comunidad | 10 ✅ |

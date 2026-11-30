@@ -121,6 +121,10 @@ export type { VoteReview$Params as VoteReview$Params } from './fn/engagement-con
 export { voteReview as voteReview } from './fn/engagement-controller/vote-review';
 export type { UnvoteReview$Params as UnvoteReview$Params } from './fn/engagement-controller/unvote-review';
 export { unvoteReview as unvoteReview } from './fn/engagement-controller/unvote-review';
+export type { UpdateGoal$Params as UpdateGoal$Params } from './fn/engagement-controller/update-goal';
+export { updateGoal as updateGoal } from './fn/engagement-controller/update-goal';
+export type { DeleteGoal$Params as DeleteGoal$Params } from './fn/engagement-controller/delete-goal';
+export { deleteGoal as deleteGoal } from './fn/engagement-controller/delete-goal';
 export type { SaveMyReview$Params as SaveMyReview$Params } from './fn/engagement-controller/save-my-review';
 export { saveMyReview as saveMyReview } from './fn/engagement-controller/save-my-review';
 export type { DeleteMyReview$Params as DeleteMyReview$Params } from './fn/engagement-controller/delete-my-review';
@@ -133,6 +137,10 @@ export type { ListReviewReplies$Params as ListReviewReplies$Params } from './fn/
 export { listReviewReplies as listReviewReplies } from './fn/engagement-controller/list-review-replies';
 export type { ReplyToReview$Params as ReplyToReview$Params } from './fn/engagement-controller/reply-to-review';
 export { replyToReview as replyToReview } from './fn/engagement-controller/reply-to-review';
+export type { ListMyGoals$Params as ListMyGoals$Params } from './fn/engagement-controller/list-my-goals';
+export { listMyGoals as listMyGoals } from './fn/engagement-controller/list-my-goals';
+export type { CreateGoal$Params as CreateGoal$Params } from './fn/engagement-controller/create-goal';
+export { createGoal as createGoal } from './fn/engagement-controller/create-goal';
 export type { ListAchievements$Params as ListAchievements$Params } from './fn/engagement-controller/list-achievements';
 export { listAchievements as listAchievements } from './fn/engagement-controller/list-achievements';
 export type { CreateAchievement$Params as CreateAchievement$Params } from './fn/engagement-controller/create-achievement';
@@ -141,6 +149,8 @@ export type { GetUserStats$Params as GetUserStats$Params } from './fn/engagement
 export { getUserStats as getUserStats } from './fn/engagement-controller/get-user-stats';
 export type { GetUserReviews$Params as GetUserReviews$Params } from './fn/engagement-controller/get-user-reviews';
 export { getUserReviews as getUserReviews } from './fn/engagement-controller/get-user-reviews';
+export type { GetUserGoals$Params as GetUserGoals$Params } from './fn/engagement-controller/get-user-goals';
+export { getUserGoals as getUserGoals } from './fn/engagement-controller/get-user-goals';
 export type { GetUserAchievements$Params as GetUserAchievements$Params } from './fn/engagement-controller/get-user-achievements';
 export { getUserAchievements as getUserAchievements } from './fn/engagement-controller/get-user-achievements';
 export type { GetItemReviews$Params as GetItemReviews$Params } from './fn/engagement-controller/get-item-reviews';
@@ -209,6 +219,14 @@ export type { ListUserLists$Params as ListUserLists$Params } from './fn/lists-co
 export { listUserLists as listUserLists } from './fn/lists-controller/list-user-lists';
 export type { GetList$Params as GetList$Params } from './fn/lists-controller/get-list';
 export { getList as getList } from './fn/lists-controller/get-list';
+export type { UpdateJournalEntry$Params as UpdateJournalEntry$Params } from './fn/journal-controller/update-journal-entry';
+export { updateJournalEntry as updateJournalEntry } from './fn/journal-controller/update-journal-entry';
+export type { DeleteJournalEntry$Params as DeleteJournalEntry$Params } from './fn/journal-controller/delete-journal-entry';
+export { deleteJournalEntry as deleteJournalEntry } from './fn/journal-controller/delete-journal-entry';
+export type { ListMyJournal$Params as ListMyJournal$Params } from './fn/journal-controller/list-my-journal';
+export { listMyJournal as listMyJournal } from './fn/journal-controller/list-my-journal';
+export type { CreateJournalEntry$Params as CreateJournalEntry$Params } from './fn/journal-controller/create-journal-entry';
+export { createJournalEntry as createJournalEntry } from './fn/journal-controller/create-journal-entry';
 export type { GetMyItem$Params as GetMyItem$Params } from './fn/collection-controller/get-my-item';
 export { getMyItem as getMyItem } from './fn/collection-controller/get-my-item';
 export type { SaveMyItem$Params as SaveMyItem$Params } from './fn/collection-controller/save-my-item';

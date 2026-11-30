@@ -1,3 +1,4 @@
+import { UserGoals } from './goals';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -32,6 +33,7 @@ import { LanguageService } from '../../core/i18n/language.service';
     MatProgressBarModule,
     MatTabsModule,
     TranslocoDirective,
+    UserGoals,
   ],
   template: `
     <ng-container *transloco="let t">
@@ -75,6 +77,8 @@ import { LanguageService } from '../../core/i18n/language.service';
             }}</span>
           </div>
         </div>
+
+        <hc-user-goals class="panel goals" [username]="s.username" />
 
         @if (s.advanced; as adv) {
           <section class="panel advanced">

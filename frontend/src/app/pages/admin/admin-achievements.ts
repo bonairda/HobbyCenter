@@ -44,6 +44,7 @@ const METRICS: Metric[] = [
   'COMPLETED',
   'REVIEWS',
   'COMMUNITY_POSTS',
+  'GOALS_REACHED',
 ];
 
 function empty(): AchievementForm {

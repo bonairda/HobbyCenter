@@ -73,6 +73,10 @@ class CollectionPersonalData implements PersonalDataContributor {
 			.listOfRows());
 		data.put("items", items);
 		data.put("lists", lists);
+		data.put("journal", jdbc.sql("""
+				SELECT item_id, kind, day, duration_minutes, players, notes, visibility, created_at FROM activity_logs
+				WHERE user_id = :u ORDER BY day
+				""").param("u", userId).query().listOfRows());
 		data.put("wishlistAlerts", jdbc.sql("SELECT item_id, enabled, max_price_cents, currency FROM wishlist_alert_settings WHERE user_id = :u")
 			.param("u", userId)
 			.query()
@@ -91,6 +95,7 @@ class CollectionPersonalData implements PersonalDataContributor {
 		jdbc.sql("DELETE FROM user_lists WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM user_items WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM user_hobbies WHERE user_id = :u").param("u", u).update();
+		jdbc.sql("DELETE FROM activity_logs WHERE user_id = :u").param("u", u).update();
 	}
 
 }

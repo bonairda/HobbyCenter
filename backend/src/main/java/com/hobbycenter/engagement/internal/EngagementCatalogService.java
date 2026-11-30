@@ -20,7 +20,11 @@ class EngagementCatalogService implements EngagementCatalog {
 
 	private final ItemCatalog items;
 
-	EngagementCatalogService(ReviewService reviews, AchievementService achievements, ItemCatalog items) {
+	private final GoalService goals;
+
+	EngagementCatalogService(ReviewService reviews, AchievementService achievements, ItemCatalog items,
+			GoalService goals) {
+		this.goals = goals;
 		this.reviews = reviews;
 		this.achievements = achievements;
 		this.items = items;
@@ -47,6 +51,15 @@ class EngagementCatalogService implements EngagementCatalog {
 	@Transactional(readOnly = true)
 	public List<UnlockedAchievement> recentAchievements(UUID userId, int limit) {
 		return achievements.recent(userId, limit);
+	}
+
+	@Override
+	public List<GoalSummary> currentGoals(UUID userId) {
+		return goals.list(userId, goals.currentYear())
+			.stream()
+			.map(p -> new GoalSummary(p.goal().metric().name(), p.hobby(), p.hobbyName(), p.goal().target(),
+					p.progress(), p.goal().reachedAt()))
+			.toList();
 	}
 
 }

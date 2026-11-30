@@ -7,12 +7,14 @@ import { SummaryData } from '../models/summary-data';
 import { WidgetAchievementView } from '../models/widget-achievement-view';
 import { WidgetActivityView } from '../models/widget-activity-view';
 import { WidgetCommunityView } from '../models/widget-community-view';
+import { WidgetGoalView } from '../models/widget-goal-view';
 import { WidgetItemView } from '../models/widget-item-view';
 import { WidgetNewsView } from '../models/widget-news-view';
 export interface WidgetDataView {
   achievements?: Array<WidgetAchievementView>;
   activities?: Array<WidgetActivityView>;
   communities?: Array<WidgetCommunityView>;
+  goals?: Array<WidgetGoalView>;
   hobbies?: Array<HobbyChipView>;
   items?: Array<WidgetItemView>;
   news?: Array<WidgetNewsView>;

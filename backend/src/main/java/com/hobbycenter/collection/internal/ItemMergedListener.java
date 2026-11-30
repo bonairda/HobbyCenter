@@ -41,6 +41,10 @@ class ItemMergedListener {
 				ON CONFLICT DO NOTHING
 				""").param("target", e.targetItemId()).param("source", e.itemId()).update();
 		jdbc.sql("DELETE FROM user_list_items WHERE item_id = :source").param("source", e.itemId()).update();
+		jdbc.sql("UPDATE activity_logs SET item_id = :target WHERE item_id = :source")
+			.param("target", e.targetItemId())
+			.param("source", e.itemId())
+			.update();
 	}
 
 }
