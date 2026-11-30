@@ -1062,6 +1062,227 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
   - sin conexión, la app arranca con esa copia y se ve la colección en solo lectura (con el aviso «Sin conexión» de siempre);
   - al **cerrar sesión se borra la copia** (`clearOfflineCopy`).
 
+### ADR-098 · Apariencia a elegir por cada persona y más color <a id="adr-098"></a>
+**Contexto:** Fase 25. El propietario del producto quiere una app con más color y en la que cada persona decida cómo la ve, empezando por botones sin texto. También quiere un foro donde se note a qué mensaje contesta cada respuesta.
+
+**Decisión:**
+- **Una sola apariencia por cuenta** (`user_settings.preferences.appearance`, sin tablas nuevas). Amplía la de la Fase 18:
+  - `theme`: VIVID (por defecto), CALM («Sobrio», el aspecto anterior), PASTEL, RETRO, DEEP;
+  - `buttons`: ICON_TEXT, ICON, TEXT;
+  - `fontSize`: SMALL, NORMAL, LARGE, XLARGE; `font`: DEFAULT, READABLE;
+  - `background`: GRADIENT, PLAIN, PATTERN;
+  - `listView`: GRID, LIST, COMPACT; `cardFields`: RATING, PRICE, OWNED, TYPE, DATE;
+  - `contrast`: NORMAL, HIGH; `colorVision`: NONE, DEUTAN, TRITAN; `motion`: SYSTEM, REDUCED, FULL;
+  - `hobbyColors`: slug → `#rrggbb`, hasta 50.
+  - Un valor ausente toma el de por defecto (la apariencia guardada antes sigue valiendo); uno desconocido es un 400 que dice qué campo falla.
+- **Cómo se aplica:**
+  - `AppearanceService` pone una clase por opción en `<html>` (`theme-*`, `buttons-*`, `font-size-*`, `bg-*`, `list-*`, `cards-no-*`, `contrast-*`, `cv-*`, `motion-*`).
+  - Los estilos globales (`src/styles/appearance.scss`) cambian las variables de Material 3 y unas pocas propias: `--hc-toolbar-bg`, `--hc-body-tint`, `--hc-band`, `--hc-card-stripe`, `--hc-cover-tint`, `--hc-card-min`.
+  - Las pantallas no saben nada de la apariencia: con marcar los datos de las tarjetas con `card-rating`, `card-price`, `card-owned`, `card-type` o `card-date`, se ocultan o se muestran solos.
+- **Botones solo con icono:** se hace con CSS en los botones de Material que tienen icono y texto. El texto queda oculto a la vista, pero sigue siendo el nombre accesible, y sale como etiqueta (`title`) al pasar el ratón o llegar con el teclado. No se toca ninguna pantalla.
+- **Más color por defecto:** el tema Vivo usa una barra superior en degradado, el menú teñido, una banda de hobby más intensa y tarjetas con franja y portada vacía del color del hobby. El tema Sobrio conserva el aspecto anterior.
+- **Color de cada hobby:** el del hobby salvo que la persona elija otro (`AppearanceService.hobbyColor`). Se aplica al menú, a la banda de sus pantallas y a sus tarjetas.
+- **Letra legible:** Atkinson Hyperlegible, que se descarga solo si alguien la elige.
+- **Accesibilidad:**
+  - el contraste alto refuerza los textos, los bordes, el foco y subraya los enlaces;
+  - las paletas para daltonismo cambian el error, el color terciario y los colores de familias según Okabe-Ito;
+  - «Animaciones: como mi dispositivo» respeta `prefers-reduced-motion`.
+  - La prueba axe se pasa con los cinco temas, con contraste normal y alto.
+- **Ajustes → Apariencia:** cada cambio se aplica al momento (la propia página es la vista previa) y se guarda solo en la cuenta, así que el móvil y la web se ven igual. «Lo de siempre» vuelve a los valores por defecto.
+- **Foro en cascada** (`pages/community/thread.ts`): cada respuesta va justo debajo del mensaje al que contesta, sangrada hasta 3 niveles y unida con una línea en «L».
+  - Las respuestas al mensaje inicial no se sangran (son la conversación normal).
+  - Si el mensaje respondido está en otra página o ya no se puede sangrar más, se muestra «en respuesta a @persona».
+
+### ADR-099 · Ediciones y variantes de un item <a id="adr-099"></a>
+**Contexto:** Fase 26. Un mismo juego, libro o carta tiene ediciones distintas (año, idioma, formato, impresión, foil) que para quien colecciona son cosas diferentes, con precio distinto. Hasta ahora todas eran el mismo item.
+
+**Decisión:**
+- **Ediciones dentro del item** (`item_editions`, módulo Content), no items nuevos: la ficha, las reseñas y las estadísticas siguen siendo del item.
+  - Cada edición tiene un nombre (único por item), año, idioma, formato, acabado o variante, y código de barras o ISBN.
+  - Los campos son fijos para todos los hobbies (en vez de configurables por hobby, como se planeó): bastan para juegos, libros, cartas, discos y figuras, y no complican la configuración.
+- **Quién las crea:** cualquiera con sesión, con el antispam (`ContentGuard`, tipo nuevo `EDITION`). Las cambia o borra quien la creó o el equipo del catálogo. Hasta 200 por item.
+- **Dónde se elige:** la copia de la colección (`user_items.edition_id`), el anuncio del mercado (`marketplace_listings.edition_id`) y el producto de una tienda (`shop_products.edition_id`).
+  - Sin FK entre módulos: se comprueba con `ItemCatalog.editionsById` que la edición es del item.
+  - Al vender desde la colección se propone la edición de la copia.
+- En la API, `editionId` y `editionLabel` acompañan a la copia, el anuncio y el producto.
+- **Edición de la copia:**
+  - El PATCH sin `editionId` la conserva y `clearEdition: true` la quita.
+  - El PUT la sustituye: el frontend envía siempre la que hay.
+
+### ADR-100 · Valor estimado de la colección <a id="adr-100"></a>
+**Contexto:** Fase 26. Quien colecciona quiere saber cuánto vale lo que tiene y cómo cambia. Teníamos lo que pagó, pero no un valor de mercado.
+
+**Decisión:**
+- **Precios propios, sin servicios externos.** El contrato `shared.pricing.PriceSource` lo implementan:
+  - Marketplace: compras terminadas como venta (`SALE`) y anuncios activos como precio pedido (`ASKING`);
+  - Shops: reservas vendidas, por unidad, como venta, y productos disponibles como precio pedido.
+- **Valor de un item** (`collection.ValuationService`):
+  - mediana de las ventas de los últimos 90 días;
+  - si no hay ventas, mediana de lo que se pide ahora;
+  - si la copia es de una edición con al menos 2 precios propios, se usa la de esa edición.
+  - Se usa la moneda con más precios (por defecto el euro); no se convierten monedas.
+- **Valor de la colección:** suma del valor de cada copia por sus unidades, de un hobby o de todos, con lo que se pagó al lado.
+  - Cada día que se consulta el total se guarda una foto (`collection_value_snapshots`) para ver la evolución del último año. No hay tarea programada que recalcule a todo el mundo.
+- **En pantalla:**
+  - en la ficha del item, «Valor estimado», con su base y la gráfica del precio de venta por semana;
+  - en Mi colección, el valor estimado junto al de compra.
+  - Se avisa de que es una orientación, no una tasación.
+
+### ADR-101 · Series y sets por completar <a id="adr-101"></a>
+**Contexto:** Fase 26. Quien colecciona quiere ver cuánto le falta de una saga, una colección o un juego con sus expansiones. Las relaciones entre items ya existían (`item_relations`), pero nadie las usaba para eso.
+
+**Decisión:**
+- **Una serie es un item del catálogo** con otros que «forman parte de» él o son «expansión de» él, o que él «contiene». No hay tabla nueva.
+  - Un juego base con expansiones es su propio set: cuenta como uno más (el primero).
+- **Content** las expone en `ItemCatalog.seriesOf(items)` y `seriesMembers(series)`, solo con items publicados. Collection no toca `item_relations`.
+- **Mis series** (`/h/:hobby/series`): las series de las que la persona tiene al menos un item en la colección, de la más cerca de completarse a la más lejos.
+  - Cada una muestra cuántos tiene, el total y lo que falta (hasta 60), marcando lo que ya está en la wishlist.
+  - «Añadir lo que falta a la wishlist» pasa de una vez a la wishlist lo que no está ni en la colección ni en la wishlist.
+  - Una serie completa se celebra.
+- Entrada de menú de cada hobby en la migración V69.
+
+### ADR-102 · Diario de actividad y retos anuales <a id="adr-102"></a>
+**Contexto:** Fase 26. Las apps de referencia dejan apuntar cada partida, lectura o visionado y ponerse metas para el año. Nosotros solo teníamos el estado de seguimiento, que no cuenta repeticiones.
+
+**Decisión:**
+- **Diario (Collection, `activity_logs`).**
+  - Cada entrada es de un item: qué fue (partida, lectura, visionado o sesión; por defecto, lo habitual en el hobby), fecha (no futura), duración, con quién y quién ganó (hasta 20 personas) y notas.
+  - Es privada salvo que la persona pida que salga en su actividad.
+  - Los nombres y las notas pasan por `ContentGuard` (tipo `JOURNAL`, no reportable); si es pública, también `published`.
+  - Publica `CollectionEvents.ActivityLogged`:
+    - Social la convierte en «anotó una partida de…» (verbo `LOGGED`, con la misma privacidad que la colección);
+    - Engagement recalcula los retos.
+  - Al fusionar items, las entradas pasan al item que queda. Se exporta con los datos personales y se borra al anonimizar.
+- **Retos (Engagement, `user_goals`).**
+  - Un reto es «terminar N», «añadir N a la colección» o «anotar N veces en el diario» en un año (el pasado, el actual o el siguiente), de un hobby o de todos.
+  - Hasta 20 por año, sin repetir.
+  - El progreso se calcula al leer con `CollectionInsights.yearCounts`:
+    - añadidos, por fecha de compra o de alta;
+    - terminados, por fecha de fin o de última modificación;
+    - entradas del diario.
+  - Al llegar un evento (alta en la colección, cambio de seguimiento, entrada del diario) se marcan los cumplidos:
+    - aviso `GOAL_REACHED`, que enlaza a Mis retos;
+    - métrica de logros `GOALS_REACHED`, con los logros «Reto cumplido» (1) e «Imparable» (5).
+  - Un reto cumplido sigue cumplido aunque la cifra baje. Si se sube la meta por encima, vuelve a estar en curso.
+- **En pantalla:**
+  - «Mi diario» y «Anotar» en la ficha del item;
+  - `/h/:hobby/journal` con las entradas del año por meses;
+  - `/goals` para ponerse retos;
+  - los retos en las estadísticas del perfil (misma privacidad);
+  - widget «Mis retos del año» para el inicio.
+- Los textos evitan plurales («Veces que lo has jugado: 3»), porque Transloco no los resuelve sin un complemento.
+
+### ADR-103 · Calendario de lanzamientos y «Tu año en HobbyCenter» <a id="adr-103"></a>
+**Contexto:** Fase 26. Faltaba ver qué sale cada mes y un resumen del año para compartir, como hacen Goodreads, Letterboxd o Backloggd.
+
+**Decisión:**
+- **Calendario (Content).**
+  - `GET /hobbies/{slug}/releases?month=yyyy-MM` devuelve los items publicados de tipos públicos con fecha de lanzamiento en ese mes (hasta 300), por fecha.
+  - `/h/:hobby/releases` los muestra en calendario (de lunes a domingo) o en lista. En móvil, la lista por defecto.
+  - Lo que la persona tiene o quiere se marca con los colores de la tarjeta.
+- **Aviso del día de lanzamiento (Collection).**
+  - Cada mañana (07:00 UTC, con `ClusterLock`), `ReleaseDayAlerts` pide a Content los items que salen hoy (`ItemCatalog.releasedOn`).
+  - Avisa con las alertas de la lista de deseos ([ADR-095](#adr-095)), de un tipo nuevo `RELEASED`: un aviso al día por persona e item, y se puede desactivar por item.
+  - El precio máximo no se aplica, porque no hay precio.
+- **Tu año (Engagement).**
+  - `GET /users/{username}/year/{year}` (público, con la privacidad del perfil) junta:
+    - de Collection (`CollectionInsights.yearReview`), y solo si la persona muestra su colección: lo añadido, terminado y anotado por hobby, lo terminado (hasta 12) y lo más anotado (hasta 5). Nunca los items ni las entradas del diario privados;
+    - las reseñas del año, con su nota media y las tres mejor valoradas;
+    - los logros desbloqueados ese año;
+    - los retos cumplidos.
+  - `/u/:username/year/:year` lo pinta para compartir (`navigator.share` o copiar el enlace), con acceso desde las estadísticas y el menú «Mi año».
+  - Se puede ver todo el año, no solo en diciembre, y los años anteriores desde 2024.
+  - No hay tarea programada: se calcula al pedirlo.
+
+### ADR-104 · Intercambios sugeridos y préstamos <a id="adr-104"></a>
+**Contexto:** Fase 26. Quien colecciona intercambia y presta. El mercado ya admite anuncios de intercambio, pero nadie te decía con quién te conviene intercambiar ni llevaba la cuenta de lo prestado.
+
+**Decisión:**
+- **Para intercambiar.**
+  - Cada copia de la colección puede marcarse «Para intercambiar» (`user_items.for_trade`, en «Detalles de mi ejemplar»).
+  - Se desmarca sola si el item sale de la colección. Al fusionar items se conserva.
+- **Sugerencias** (`GET /me/trades/suggestions`). Solo hay sugerencia si el interés es mutuo: la otra persona ofrece algo de mi lista de deseos y quiere algo que yo ofrezco.
+  - Solo cuentan:
+    - los items no privados;
+    - de quien muestra su colección y su lista de deseos;
+    - y cuyo perfil puedo ver (los bloqueos lo impiden).
+  - Se ordenan por el intercambio más equilibrado; hasta 50.
+  - Desde la sugerencia se escribe a la persona (mensajes directos, [ADR-094](#adr-094)) o se publica el intercambio en el mercado (`/marketplace/sell?item=…&as=TRADE`).
+  - **Cercanía o envío:** los perfiles no guardan ubicación, así que no se filtra por distancia. La ubicación y el envío se acuerdan en el anuncio del mercado, que ya los tiene.
+- **Préstamos** (`item_loans`, Collection):
+  - qué copia (tiene que estar en la colección), a quién (una persona de HobbyCenter por su nombre de usuario, o un nombre), desde cuándo, hasta cuándo, notas y si avisar;
+  - la persona prestataria, si está en la app, lo ve en «Me han prestado», puede marcarlo como devuelto u ocultarlo si no le corresponde;
+  - el día del plazo, un aviso `LOAN_DUE` (una sola vez) a quien lo prestó, con una tarea diaria a las 08:00 UTC con `ClusterLock`;
+  - los nombres y las notas pasan por `ContentGuard`;
+  - al anonimizar una cuenta se borran sus préstamos y, donde era prestataria, queda «—».
+- **En pantalla:**
+  - `/trades`;
+  - `/loans`, con las pestañas «Lo que he prestado» y «Me han prestado»;
+  - en la ficha del item, la sección «Préstamo»: a quién se lo dejaste y «Me lo han devuelto», o el botón «Prestar».
+
+### ADR-105 · Importar desde otras apps y edición en bloque <a id="adr-105"></a>
+**Contexto:** Fase 26. Quien llega de Goodreads, Letterboxd, BoardGameGeek o MyAnimeList trae años de datos. Y con una colección grande, cambiar los items uno a uno es lento.
+
+**Decisión:**
+- **Importar.** El importador de la colección ([ADR-096](#adr-096)) acepta las exportaciones de esas apps.
+  - `ForeignFormats` reconoce el formato por la cabecera, o lo elige la persona.
+  - Lo traduce a las columnas propias, así que emparejar con el catálogo, la vista previa y guardar son lo mismo que con un CSV:
+    - **Goodreads** (CSV): ISBN13 o ISBN como código; nota de 0-5 a 1-10; estantes `read`, `currently-reading` y `to-read` a terminado, en curso y lista de deseos; «Owned Copies» a la colección.
+    - **Letterboxd** (CSV de vistas o diario, o lista para ver): nota de 0,5-5 a 1-10 y fecha de visionado. La lista para ver no se distingue sola de las vistas, así que se elige.
+    - **BoardGameGeek** (CSV de la colección): `own`, `wishlist`/`wanttobuy` con su prioridad, `fortrade`, nota 1-10 y comentario. Lo que ni se tiene ni se quiere se salta.
+    - **MyAnimeList** (XML de anime o manga): estado, nota, fechas y comentarios. El XML se lee sin DTD ni entidades externas (XXE).
+  - Los estados genéricos se adaptan al código de cada hobby: «en curso» es `PLAYING`, `READING`, `WATCHING`… y «pendiente» es `PLANNED` o `BACKLOG`. Si el hobby no tiene uno equivalente, la fila va sin estado. Esto también vale para los CSV propios.
+  - Nueva columna `for_trade`.
+  - La vista previa dice qué formato se ha reconocido (`source`).
+- **Edición en bloque** (`POST /me/items/bulk`, hasta 500 items). Acciones:
+  - estado de seguimiento;
+  - añadir a una lista;
+  - visibilidad;
+  - «Para intercambiar»;
+  - un dato propio (la ubicación es un dato propio con el nombre que la persona quiera; no hay campo fijo de ubicación);
+  - quitar de la colección, de la wishlist o del todo.
+  - Cada item se guarda con las mismas reglas que uno a uno; los fallos vuelven con su item, sin deshacer el resto.
+  - En Mi colección y en la wishlist, «Seleccionar» muestra casillas en las tarjetas y una barra con «Cambiar». Lo que borra pide confirmación.
+
+### ADR-106 · Pago protegido en el mercado: preparado y desactivado <a id="adr-106"></a>
+**Contexto:** Fase 26. El plan incluía el pago protegido: el comprador paga en HobbyCenter y el dinero se retiene hasta la entrega ([ADR-011](#adr-011) lo dejaba para una v2). El propietario del producto decide (2026-11-30) dejarlo **preparado pero sin aplicar**, porque de momento HobbyCenter no gestiona cobros entre personas.
+
+**Decisión:**
+- **Modelo** (Marketplace, V73), sin uso mientras esté desactivado:
+  - `marketplace_payments`: un pago por transacción, con importe, comisión, moneda, estado, ids de la pasarela y `hold_until`;
+  - `seller_payout_accounts`: cuenta de cobro del vendedor en la pasarela.
+- **Estados:**
+  - `REQUIRES_PAYMENT → HELD` al confirmar la pasarela el cobro;
+  - `HELD → DISPUTED`, `RELEASED` o `REFUNDED`;
+  - `DISPUTED → RELEASED` o `REFUNDED`;
+  - `REQUIRES_PAYMENT → CANCELLED` o `FAILED`.
+  - Cualquier otro paso es un error (`payment-state`).
+- **Sigue a la transacción** (`ProtectedPaymentService.onTransactionStatus`; sin pago no hace nada):
+  - enviada: empieza el plazo de retención (14 días);
+  - recibida (también al cerrar una disputa a favor del vendedor): se entrega al vendedor menos la comisión (5 %);
+  - en disputa: queda congelado;
+  - cancelada (o la disputa se resuelve a favor del comprador): se devuelve.
+  - Cada hora se entrega lo retenido cuyo plazo acabó sin disputa (`ClusterLock`).
+- **Pasarela** como puerto (`PaymentGateway`). La única implementación es `UnavailablePaymentGateway`, que dice que no hay pago protegido.
+- **Interruptor** `hobbycenter.marketplace.protected-payments.enabled` (`PROTECTED_PAYMENTS_ENABLED`, `false` por defecto). Es configuración del despliegue, no un ajuste de administración, para que nadie lo active desde la web sin pasarela.
+  - `GET /marketplace/protected-payments` dice si se ofrece (ahora `enabled: false`).
+  - `POST /marketplace/transactions/{id}/protected-payment` responde 409 `protected-payments-disabled`.
+- **Web:** la sección «Pago protegido» de la transacción existe pero no se pinta mientras la configuración diga que no está activo.
+- **Pruebas:**
+  - `ProtectedPaymentsTests`: desactivado por defecto y estados;
+  - `ProtectedPaymentsFlowTests`: activado solo en la prueba con una pasarela falsa (retener, entregar, devolver, plazo).
+
+**Para activarlo (no hecho; lo decide el propietario del producto):**
+1. Activar Stripe Connect en la cuenta de Stripe (cuentas Express, país, KYC).
+2. Implementar `PaymentGateway` con Stripe:
+   - PaymentIntent o Checkout con `transfer_group`;
+   - Transfer a la cuenta del vendedor al entregar;
+   - Refund al devolver.
+3. Hacer las pantallas de alta de vendedores (Account Links de Connect, que rellenan `seller_payout_accounts`).
+4. Añadir los webhooks: `payment_intent.succeeded` llama a `markPaid`; los fallos pasan el pago a `FAILED`; `account.updated` actualiza el estado de la cuenta.
+5. Revisar los textos legales y fiscales del mercado.
+6. Poner `PROTECTED_PAYMENTS_ENABLED=true`.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

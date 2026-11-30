@@ -238,7 +238,7 @@ function cents(value: number | null): number | undefined {
               }
               <div class="body">
                 <strong class="title">{{ l.item.title }}</strong>
-                <span class="price">
+                <span class="price card-price">
                   @if (l.priceCents !== null && l.priceCents !== undefined) {
                     {{ price(l.priceCents, l.currency) }}
                   }
@@ -249,6 +249,9 @@ function cents(value: number | null): number | undefined {
                   }
                 </span>
                 <span class="muted small">
+                  @if (l.editionLabel) {
+                    {{ l.editionLabel }} ·
+                  }
                   @if (l.condition) {
                     {{ t('market.conditions.' + l.condition) }} ·
                   }

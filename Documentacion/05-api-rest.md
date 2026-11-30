@@ -511,6 +511,40 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET | `/me/items/export?hobby=` | 🔒 | El CSV lleva ahora `item_id` como primera columna (se puede volver a importar) |
 | GET | `/items?sort=rating` | 🔓 | En un hobby con las reseñas apagadas ordena por título y las tarjetas no llevan nota media ([ADR-092](08-registro-decisiones.md#adr-092)) |
 
+## Visibilidad y personalización (Fase 25) <a id="fase-25"></a>
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| PUT | `/me/preferences` `{appearance}` | 🔒 | La apariencia añade `theme`, `buttons`, `fontSize`, `font`, `background`, `listView`, `cardFields`, `contrast`, `colorVision`, `motion` y `hobbyColors` ([ADR-098](08-registro-decisiones.md#adr-098)). Los ausentes valen por defecto; un valor desconocido da 400 `validation` con el campo (`appearance.theme: unknown value`) |
+| GET | `/me` | 🔒 | `settings.appearance` siempre completa (con los valores por defecto) |
+
+## Coleccionismo a fondo (Fase 26) <a id="fase-26"></a>
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| GET | `/items/{id}/editions` | 🔓 | Ediciones del item `[{id, itemId, label, year, language, format, finish, code}]` ([ADR-099](08-registro-decisiones.md#adr-099)) |
+| POST | `/items/{id}/editions` `{label, year?, language?, format?, finish?, code?}` | 🔒 | Añade una edición (409 `edition-exists`, 422 `edition-limit`, antispam) |
+| PUT · DELETE | `/editions/{id}` | 🔒 | La cambia o la borra quien la creó o el equipo del catálogo (403 si no) |
+| PUT · PATCH | `/me/items/{itemId}` | 🔒 | `editionId` (de las del item; 400 si no) y `clearEdition`; la vista añade `editionId` y `editionLabel` |
+| GET | `/items/{itemId}/price-history` | 🔓 | `{estimate: {valueCents, currency, basis: SALES\|ASKING, samples}, currency, weeks: [{week, medianCents, samples}]}` ([ADR-100](08-registro-decisiones.md#adr-100)) |
+| GET | `/me/items/value?hobby=` | 🔒 | `{valueCents, currency, valuedItems, totalItems, purchaseCents, history: [{day, valueCents}]}` (el histórico, solo sin `hobby`) |
+| GET | `/me/series?hobby=` | 🔒 | `[{series, owned, total, missing: [{item, inWishlist}]}]` ([ADR-101](08-registro-decisiones.md#adr-101)) |
+| POST | `/me/series/{seriesId}/wishlist` | 🔒 | Pone en la wishlist lo que falta de la serie → `{added}` |
+| GET | `/me/journal?hobby=&itemId=&year=` | 🔒 | Mi diario: `{entries: [{id, item, kind, day, durationMinutes, players, notes, visibility}], sessions, minutes}` (hasta 500, [ADR-102](08-registro-decisiones.md#adr-102)) |
+| POST · PUT · DELETE | `/me/journal` · `/me/journal/{id}` | 🔒 | `{itemId, kind, day?, durationMinutes?, players?: [{name, winner}], notes?, visibility?}`; 422 `day-in-future` |
+| GET | `/me/goals?year=` · `/users/{username}/goals?year=` | 🔒 · 🔓 | Retos con su progreso: `{year, goals: [{id, year, hobby, hobbyName, metric, target, progress, reachedAt}]}` |
+| POST · PUT · DELETE | `/me/goals` · `/me/goals/{id}` | 🔒 | `{year?, hobby?, metric: COMPLETED\|ADDED\|SESSIONS, target}`; PUT `{target}`; 409 `goal-exists`, 422 `too-many-goals` |
+| GET | `/hobbies/{slug}/releases?month=yyyy-MM` | 🔓 | Lanzamientos del mes (`ItemCardView[]`, hasta 300; [ADR-103](08-registro-decisiones.md#adr-103)) |
+| GET | `/users/{username}/year/{year}` | 🔓 | Tu año: `{username, year, collectionShown, hobbies[], added, completed, sessions, minutes, finished[], mostLogged[], reviews, reviewAverage, favorites[], achievements[], goalsReached, goals}`; 404 para años futuros |
+| GET | `/me/trades/suggestions?hobby=` | 🔒 | `{offering, wishing, matches: [{user, theyHave[], theyWant[]}]}` (solo mutuas, hasta 50; [ADR-104](08-registro-decisiones.md#adr-104)). `forTrade` se cambia con PUT/PATCH `/me/items/{itemId}` |
+| GET · POST | `/me/loans?itemId=` · `/me/loans` | 🔒 | `{lent[], borrowed[]}`; alta `{itemId, borrowerUsername \| borrowerName, lentOn?, dueOn?, remind?, notes?}` (422 `not-in-collection`) |
+| POST · DELETE | `/me/loans/{id}/return` · `/me/loans/{id}` | 🔒 | Devuelto (quien prestó o quien lo tiene); borrar (quien prestó) u ocultar (quien lo tiene) |
+| POST | `/me/items/import/preview` | 🔒 | Ahora con `format` (AUTO, CSV, GOODREADS, LETTERBOXD, LETTERBOXD_WATCHLIST, BGG, MAL) y `source` en la respuesta ([ADR-105](08-registro-decisiones.md#adr-105)) |
+| POST | `/me/items/bulk` | 🔒 | `{itemIds[], action: STATUS\|ADD_TO_LIST\|VISIBILITY\|FOR_TRADE\|ATTRIBUTE\|REMOVE_FROM_COLLECTION\|REMOVE_FROM_WISHLIST\|REMOVE, …}` → `{done, failures: [{itemId, error}]}` |
+| GET | `/marketplace/protected-payments` | 🔓 | `{enabled, feePercent, holdDays}`: ahora `enabled: false` ([ADR-106](08-registro-decisiones.md#adr-106)) |
+| POST · GET | `/marketplace/transactions/{id}/protected-payment` | 🔒 | Empezar a pagar (409 `protected-payments-disabled` mientras esté desactivado) o ver el pago (204 si no hay) |
+| POST · PUT | `/marketplace/listings` · `/shops/{id}/products` | 🔒 | `editionId` opcional; las vistas añaden `editionLabel` |
+
 ## Fases posteriores (resumen; se detallan al iniciar cada fase)
 
 | Fase | Recursos |

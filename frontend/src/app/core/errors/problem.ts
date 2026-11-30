@@ -35,6 +35,8 @@ export const KNOWN_PROBLEMS: ReadonlySet<string> = new Set([
   'dispute-closed',
   'draft-exists',
   'duplicate-code',
+  'edition-exists',
+  'edition-limit',
   'email-not-verified',
   'email-taken',
   'empty-dashboard',

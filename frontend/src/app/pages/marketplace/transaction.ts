@@ -1,3 +1,4 @@
+import { ProtectedPayment } from '../../shared/protected-payment';
 import { MessagesService } from '../../core/messages/messages.service';
 import { Component, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -39,6 +40,7 @@ const REFRESH_MS = 15_000;
 @Component({
   selector: 'hc-transaction',
   imports: [
+    ProtectedPayment,
     DatePipe,
     FormsModule,
     RouterLink,
@@ -122,6 +124,8 @@ const REFRESH_MS = 15_000;
             </button>
           }
         </div>
+
+        <hc-protected-payment [tx]="x" />
 
         @if (x.canUpdateCollection) {
           <section class="box">

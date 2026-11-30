@@ -141,11 +141,19 @@ final class DashboardDtos {
 			@Schema(requiredMode = REQUIRED) WidgetState state, SummaryData summary, List<WidgetItemView> items,
 			String statusLabel, List<StatusCountView> statuses, List<HobbyChipView> hobbies, String text,
 			List<WidgetActivityView> activities, List<WidgetCommunityView> communities, List<WidgetNewsView> news,
-			List<WidgetAchievementView> achievements) {
+			List<WidgetAchievementView> achievements, List<WidgetGoalView> goals) {
+
+		WidgetDataView(String widget, WidgetState state, SummaryData summary, List<WidgetItemView> items,
+				String statusLabel, List<StatusCountView> statuses, List<HobbyChipView> hobbies, String text,
+				List<WidgetActivityView> activities, List<WidgetCommunityView> communities, List<WidgetNewsView> news,
+				List<WidgetAchievementView> achievements) {
+			this(widget, state, summary, items, statusLabel, statuses, hobbies, text, activities, communities, news,
+					achievements, null);
+		}
 
 		WidgetDataView(String widget, WidgetState state, SummaryData summary, List<WidgetItemView> items,
 				String statusLabel, List<StatusCountView> statuses, List<HobbyChipView> hobbies, String text) {
-			this(widget, state, summary, items, statusLabel, statuses, hobbies, text, null, null, null, null);
+			this(widget, state, summary, items, statusLabel, statuses, hobbies, text, null, null, null, null, null);
 		}
 
 		WidgetDataView(String widget, WidgetState state, List<WidgetActivityView> activities,
@@ -185,6 +193,12 @@ final class DashboardDtos {
 	record WidgetActivityView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String verb,
 			String objectTitle, String statusLabel, UUID itemId, String hobby, String coverUrl,
 			@Schema(requiredMode = REQUIRED) Instant createdAt) {
+	}
+
+	/** Reto anual (widget «Mis retos», ADR-102). @param hobbyName null si es de todos los hobbies */
+	record WidgetGoalView(@Schema(requiredMode = REQUIRED) String metric, String hobby, String hobbyName,
+			@Schema(requiredMode = REQUIRED) int target, @Schema(requiredMode = REQUIRED) long progress,
+			java.time.Instant reachedAt) {
 	}
 
 }

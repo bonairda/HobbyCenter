@@ -112,10 +112,14 @@ class MarketplaceService {
 
 	private final com.hobbycenter.collection.WishlistAlerts wishlistAlerts;
 
+	/** Pago protegido (ADR-106): sigue a las transacciones; sin pago, no hace nada. */
+	private final ProtectedPaymentService payments;
+
 	MarketplaceService(JdbcClient jdbc, JsonMapper json, ItemCatalog items, HobbyCatalog hobbies,
 			CollectionInsights collection, CollectionTransfers transfers, EntitlementService entitlements,
 			FileCatalog files, UserDirectory users, SocialGraph graph, ApplicationEventPublisher events, Clock clock, com.hobbycenter.shared.safety.ContentGuard guard,
-			com.hobbycenter.collection.WishlistAlerts wishlistAlerts) {
+			com.hobbycenter.collection.WishlistAlerts wishlistAlerts, ProtectedPaymentService payments) {
+		this.payments = payments;
 		this.wishlistAlerts = wishlistAlerts;
 		this.guard = guard;
 		this.transfers = transfers;
@@ -136,7 +140,7 @@ class MarketplaceService {
 
 	record Listing(UUID id, UUID sellerId, UUID userItemId, UUID itemId, UUID hobbyId, String type, Long priceCents,
 			String currency, String condition, String description, int quantity, List<String> shipping, String location,
-			List<UUID> photos, String status, Instant expiresAt, Instant createdAt) {
+			List<UUID> photos, String status, Instant expiresAt, Instant createdAt, UUID editionId) {
 	}
 
 	Listing listing(ResultSet rs, int n) throws SQLException {
@@ -146,7 +150,8 @@ class MarketplaceService {
 				rs.getString("currency"), rs.getString("condition"), rs.getString("description"), rs.getInt("quantity"),
 				readList(rs.getString("shipping"), new TypeReference<List<String>>() {
 				}), rs.getString("location"), readList(rs.getString("photo_file_ids"), new TypeReference<List<UUID>>() {
-				}), rs.getString("status"), instant(rs, "expires_at"), instant(rs, "created_at"));
+				}), rs.getString("status"), instant(rs, "expires_at"), instant(rs, "created_at"),
+				rs.getObject("edition_id", UUID.class));
 	}
 
 	record Offer(UUID id, UUID listingId, UUID buyerId, UUID authorId, Long amountCents, List<UUID> offeredItems,
@@ -219,7 +224,29 @@ class MarketplaceService {
 		return new ListingView(l.id(), item.getOrDefault(l.itemId(), missingItem(l.itemId())), l.type(), l.priceCents(),
 				l.currency(), l.condition(), l.description(), l.quantity(), l.shipping(), l.location(),
 				l.photos().stream().map(FileCatalog::url).toList(), l.photos(), effectiveStatus(l),
-				traders(List.of(l.sellerId())).get(l.sellerId()), l.createdAt(), l.expiresAt(), mine, pending, canOffer);
+				traders(List.of(l.sellerId())).get(l.sellerId()), l.createdAt(), l.expiresAt(), mine, pending, canOffer,
+				l.editionId(), editionLabels(List.of(l)).get(l.editionId()));
+	}
+
+	/** Nombres de las ediciones de unos anuncios (ADR-099). */
+	private Map<UUID, String> editionLabels(List<Listing> rows) {
+		Map<UUID, String> out = new HashMap<>();
+		items.editionsById(rows.stream().map(Listing::editionId).filter(java.util.Objects::nonNull).toList())
+			.values()
+			.forEach(e -> out.put(e.id(), e.label()));
+		return out;
+	}
+
+	/** La edición tiene que ser del item (o ninguna). */
+	private UUID edition(UUID itemId, UUID editionId) {
+		if (editionId == null) {
+			return null;
+		}
+		var e = items.editionsById(List.of(editionId)).get(editionId);
+		if (e == null || !e.itemId().equals(itemId)) {
+			throw ApiException.badRequest("validation", "editionId: not an edition of this item");
+		}
+		return editionId;
 	}
 
 	ListingView create(UUID sellerId, ListingRequest r) {
@@ -285,6 +312,10 @@ class MarketplaceService {
 		if (v.description() != null && !v.description().isBlank()) {
 			guard.published(sellerId, com.hobbycenter.shared.safety.ContentGuard.Kind.LISTING, id, v.description());
 		}
+		UUID edition = edition(item.id(), r.editionId());
+		if (edition != null) {
+			jdbc.sql("UPDATE marketplace_listings SET edition_id = :e WHERE id = :id").param("e", edition).param("id", id).update();
+		}
 		// Quien lo tiene en su lista de deseos se entera (ADR-095)
 		wishlistAlerts.itemAvailable(item.id(), com.hobbycenter.collection.WishlistAlerts.Kind.MARKETPLACE_LISTING,
 				v.price(), v.currency(), null, "/marketplace/" + id, sellerId);
@@ -305,10 +336,11 @@ class MarketplaceService {
 				UPDATE marketplace_listings SET type = :type, price_cents = :price, currency = :currency,
 				       condition = :condition, description = :description, quantity = :quantity,
 				       shipping = CAST(:shipping AS jsonb), location = :location, photo_file_ids = CAST(:photos AS jsonb),
-				       updated_at = now(), updated_by = :seller, version = version + 1
+				       edition_id = :edition, updated_at = now(), updated_by = :seller, version = version + 1
 				WHERE id = :id
 				""")
 			.param("id", id)
+			.param("edition", edition(l.itemId(), r.editionId()))
 			.param("seller", sellerId)
 			.param("type", v.type())
 			.param("price", v.price())
@@ -641,6 +673,7 @@ class MarketplaceService {
 			.param("id", id)
 			.update();
 		closeListing(t, next);
+		payments.onTransactionStatus(id, next);
 		UUID other = seller ? t.buyerId() : t.sellerId();
 		Listing l = findListing(t.listingId());
 		events.publishEvent(new TransactionUpdated(other, userId, id, title(l.itemId()), next));
@@ -720,6 +753,7 @@ class MarketplaceService {
 			.param("id", id)
 			.update();
 		closeListing(t, outcome);
+		payments.onTransactionStatus(id, outcome);
 		String title = title(findListing(t.listingId()).itemId());
 		events.publishEvent(new TransactionUpdated(t.sellerId(), moderatorId, id, title, outcome));
 		events.publishEvent(new TransactionUpdated(t.buyerId(), moderatorId, id, title, outcome));
@@ -969,11 +1003,13 @@ class MarketplaceService {
 	List<ListingSummaryView> summaries(List<Listing> rows) {
 		Map<UUID, MarketItemView> itemViews = itemViews(rows.stream().map(Listing::itemId).toList());
 		Map<UUID, TraderView> people = traders(rows.stream().map(Listing::sellerId).collect(Collectors.toSet()));
+		Map<UUID, String> editions = editionLabels(rows);
 		return rows.stream().map(l -> {
 			MarketItemView item = itemViews.getOrDefault(l.itemId(), missingItem(l.itemId()));
 			String photo = l.photos().isEmpty() ? item.coverUrl() : FileCatalog.thumbUrl(l.photos().getFirst());
 			return new ListingSummaryView(l.id(), item, l.type(), l.priceCents(), l.currency(), l.condition(),
-					l.location(), photo, effectiveStatus(l), people.getOrDefault(l.sellerId(), ghost()), l.createdAt());
+					l.location(), photo, effectiveStatus(l), people.getOrDefault(l.sellerId(), ghost()), l.createdAt(),
+					editions.get(l.editionId()));
 		}).toList();
 	}
 

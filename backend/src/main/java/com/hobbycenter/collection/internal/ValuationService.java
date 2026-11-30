@@ -1,0 +1,210 @@
+package com.hobbycenter.collection.internal;
+
+import java.sql.Date;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.TreeMap;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.hobbycenter.shared.pricing.PriceSource;
+import com.hobbycenter.shared.pricing.PriceSource.Kind;
+import com.hobbycenter.shared.pricing.PriceSource.PricePoint;
+
+/**
+ * Valor estimado de los items y de la colección (ADR-100). Para cada item: la mediana de las
+ * ventas cerradas de los últimos 90 días en el mercado y en las tiendas; si no hay, la mediana de lo
+ * que se pide ahora. Si la copia es de una edición con al menos 2 precios propios, se usa la de esa
+ * edición. Solo se suman importes en la moneda más usada (sin conversiones).
+ */
+@Service
+public class ValuationService {
+
+	static final Duration WINDOW = Duration.ofDays(90);
+
+	static final Duration HISTORY = Duration.ofDays(365);
+
+	static final int MIN_EDITION_SAMPLES = 2;
+
+	/** Valor estimado de un item. {@code basis}: SALES (ventas) o ASKING (lo que se pide). */
+	record Estimate(UUID itemId, UUID editionId, long valueCents, String currency, String basis, int samples) {
+	}
+
+	/** Precio mediano de una semana (para la gráfica). */
+	record WeekPrice(LocalDate week, long medianCents, int samples, String kind) {
+	}
+
+	record History(Estimate estimate, String currency, List<WeekPrice> weeks) {
+	}
+
+	/** @param history valor de la colección día a día (los días que se consultó) */
+	record CollectionValue(long valueCents, String currency, int valuedItems, int totalItems, long purchaseCents,
+			List<DayValue> history) {
+	}
+
+	record DayValue(LocalDate day, long valueCents) {
+	}
+
+	private final List<PriceSource> sources;
+
+	private final JdbcClient jdbc;
+
+	private final HobbyRules rules;
+
+	private final Clock clock;
+
+	ValuationService(List<PriceSource> sources, JdbcClient jdbc, HobbyRules rules, Clock clock) {
+		this.sources = sources;
+		this.jdbc = jdbc;
+		this.rules = rules;
+		this.clock = clock;
+	}
+
+	/** Valor estimado de cada copia (item y edición); los items sin precios no aparecen. */
+	@Transactional(readOnly = true)
+	Map<UUID, Estimate> estimates(Map<UUID, UUID> editionByItem) {
+		if (editionByItem.isEmpty()) {
+			return Map.of();
+		}
+		Instant now = clock.instant();
+		Map<UUID, List<PricePoint>> byItem = prices(editionByItem.keySet(), now.minus(WINDOW)).stream()
+			.collect(Collectors.groupingBy(PricePoint::itemId));
+		Map<UUID, Estimate> out = new HashMap<>();
+		byItem.forEach((itemId, points) -> {
+			UUID edition = editionByItem.get(itemId);
+			List<PricePoint> forEdition = edition == null ? List.of()
+					: points.stream().filter(p -> edition.equals(p.editionId())).toList();
+			Estimate e = estimate(itemId, forEdition.size() >= MIN_EDITION_SAMPLES ? edition : null,
+					forEdition.size() >= MIN_EDITION_SAMPLES ? forEdition : points);
+			if (e != null) {
+				out.put(itemId, e);
+			}
+		});
+		return out;
+	}
+
+	/** Histórico de precio de un item (mediana por semana del último año) y su valor estimado. */
+	@Transactional(readOnly = true)
+	History history(UUID itemId) {
+		Instant now = clock.instant();
+		List<PricePoint> points = prices(List.of(itemId), now.minus(HISTORY));
+		Estimate estimate = estimate(itemId, null,
+				points.stream().filter(p -> !p.at().isBefore(now.minus(WINDOW)) || p.kind() == Kind.ASKING).toList());
+		String currency = estimate != null ? estimate.currency() : mainCurrency(points);
+		Map<LocalDate, List<PricePoint>> byWeek = new TreeMap<>(points.stream()
+			.filter(p -> p.kind() == Kind.SALE && Objects.equals(p.currency(), currency))
+			.collect(Collectors.groupingBy(p -> p.at().atZone(ZoneOffset.UTC).toLocalDate()
+				.with(java.time.DayOfWeek.MONDAY))));
+		List<WeekPrice> weeks = new ArrayList<>();
+		byWeek.forEach((week, list) -> weeks.add(new WeekPrice(week, median(list), list.size(), "SALE")));
+		return new History(estimate, currency, weeks);
+	}
+
+	/**
+	 * Valor de la colección de una persona (de un hobby o de todos) y su evolución. Apunta la foto de
+	 * hoy si aún no estaba (solo para el total de todos los hobbies).
+	 */
+	@Transactional
+	CollectionValue collectionValue(UUID userId, List<UserItem> rows, boolean recordSnapshot) {
+		HobbyRules.Visibility vis = rules.visibility();
+		List<UserItem> owned = rows.stream().filter(vis::inCollection).toList();
+		Map<UUID, UUID> editions = new HashMap<>();
+		owned.forEach(u -> editions.put(u.getItemId(), u.getEditionId()));
+		Map<UUID, Estimate> estimates = estimates(editions);
+		String currency = mainCurrency(estimates.values());
+		long value = 0;
+		int valued = 0;
+		long purchase = 0;
+		for (UserItem u : owned) {
+			Estimate e = estimates.get(u.getItemId());
+			if (e != null && e.currency().equals(currency)) {
+				value += e.valueCents() * u.getQuantity();
+				valued++;
+			}
+			if (u.getPurchasePriceCents() != null && Objects.equals(u.getCurrency() == null ? "EUR" : u.getCurrency(), currency)) {
+				purchase += u.getPurchasePriceCents() * u.getQuantity();
+			}
+		}
+		if (recordSnapshot && valued > 0) {
+			jdbc.sql("""
+					INSERT INTO collection_value_snapshots (user_id, day, currency, value_cents, items)
+					VALUES (:u, :d, :c, :v, :n)
+					ON CONFLICT (user_id, day, currency) DO UPDATE SET value_cents = :v, items = :n
+					""")
+				.param("u", userId)
+				.param("d", Date.valueOf(LocalDate.now(clock)))
+				.param("c", currency)
+				.param("v", value)
+				.param("n", valued)
+				.update();
+		}
+		List<DayValue> history = jdbc.sql("""
+				SELECT day, value_cents FROM collection_value_snapshots
+				WHERE user_id = :u AND currency = :c AND day >= :since ORDER BY day
+				""")
+			.param("u", userId)
+			.param("c", currency)
+			.param("since", Date.valueOf(LocalDate.now(clock).minus(365, ChronoUnit.DAYS)))
+			.query((rs, n) -> new DayValue(rs.getDate(1).toLocalDate(), rs.getLong(2)))
+			.list();
+		return new CollectionValue(value, currency, valued, owned.size(), purchase, history);
+	}
+
+	// --- Internos -----------------------------------------------------------------------
+
+	private List<PricePoint> prices(Collection<UUID> itemIds, Instant since) {
+		return sources.stream().flatMap(s -> s.prices(itemIds, since).stream()).toList();
+	}
+
+	private static Estimate estimate(UUID itemId, UUID editionId, List<PricePoint> points) {
+		if (points.isEmpty()) {
+			return null;
+		}
+		String currency = mainCurrency(points);
+		List<PricePoint> sales = points.stream()
+			.filter(p -> p.kind() == Kind.SALE && Objects.equals(p.currency(), currency))
+			.toList();
+		List<PricePoint> basis = sales.isEmpty() ? points.stream()
+			.filter(p -> p.kind() == Kind.ASKING && Objects.equals(p.currency(), currency))
+			.toList() : sales;
+		if (basis.isEmpty()) {
+			return null;
+		}
+		return new Estimate(itemId, editionId, median(basis), currency, sales.isEmpty() ? "ASKING" : "SALES",
+				basis.size());
+	}
+
+	private static long median(List<PricePoint> points) {
+		long[] values = points.stream().mapToLong(PricePoint::priceCents).sorted().toArray();
+		int n = values.length;
+		return n % 2 == 1 ? values[n / 2] : (values[n / 2 - 1] + values[n / 2]) / 2;
+	}
+
+	private static String mainCurrency(Collection<? extends Object> things) {
+		Map<String, Long> counts = things.stream()
+			.map(t -> t instanceof PricePoint p ? p.currency() : t instanceof Estimate e ? e.currency() : null)
+			.filter(Objects::nonNull)
+			.collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
+		return counts.entrySet()
+			.stream()
+			.max(Map.Entry.<String, Long>comparingByValue().thenComparing(e -> "EUR".equals(e.getKey()) ? 1 : 0))
+			.map(Map.Entry::getKey)
+			.orElse("EUR");
+	}
+
+}

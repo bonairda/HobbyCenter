@@ -7,6 +7,7 @@ export interface ListingSummaryView {
   condition?: string;
   createdAt: string;
   currency: string;
+  editionLabel?: string;
   id: string;
   item: MarketItemView;
   location?: string;

@@ -48,11 +48,12 @@ class ProductService {
 	}
 
 	record Product(UUID id, UUID shopId, UUID itemId, int priceCents, String currency, String condition, int stock,
-			String note, boolean visible, Instant updatedAt) {
+			String note, boolean visible, Instant updatedAt, UUID editionId) {
 	}
 
+	/** @param editionId edición que se vende (ADR-099), de las del item */
 	record ProductData(UUID itemId, int priceCents, String currency, String condition, int stock, String note,
-			boolean visible) {
+			boolean visible, UUID editionId) {
 	}
 
 	/** Oferta de una tienda para un item (ficha del item). */
@@ -60,7 +61,7 @@ class ProductService {
 			boolean featured, int priceCents, String currency, String condition, int stock, String note) {
 	}
 
-	private static final String COLUMNS = "id, shop_id, item_id, price_cents, currency, condition, stock, note, visible, updated_at";
+	private static final String COLUMNS = "id, shop_id, item_id, price_cents, currency, condition, stock, note, visible, updated_at, edition_id";
 
 	@Transactional(readOnly = true)
 	List<Product> list(UUID shopId, UUID userId) {
@@ -75,7 +76,7 @@ class ProductService {
 	@Transactional(readOnly = true)
 	List<Product> publicList(UUID shopId) {
 		return jdbc.sql("SELECT p.id, p.shop_id, p.item_id, p.price_cents, p.currency, p.condition, p.stock, p.note,"
-				+ " p.visible, p.updated_at FROM shop_products p JOIN shops s ON s.id = p.shop_id"
+				+ " p.visible, p.updated_at, p.edition_id FROM shop_products p JOIN shops s ON s.id = p.shop_id"
 				+ " WHERE p.shop_id = :s AND s.status = 'ACTIVE' AND p.visible AND p.stock > 0 ORDER BY p.updated_at DESC")
 			.param("s", shopId)
 			.query(Product.class)
@@ -90,6 +91,7 @@ class ProductService {
 	Product create(UUID shopId, UUID userId, ProductData data) {
 		shops.requireRole(shopId, userId, true);
 		validateItem(data.itemId());
+		validateEdition(data.itemId(), data.editionId());
 		Long limit = shops.shopLimit(shopId, MAX_PRODUCTS);
 		if (limit != null && count(shopId) >= limit) {
 			throw new ApiException(HttpStatus.CONFLICT, "shop-product-limit", "Product limit reached for this plan");
@@ -98,8 +100,9 @@ class ProductService {
 		UUID id = Ids.newId();
 		jdbc.sql("""
 				INSERT INTO shop_products (id, shop_id, item_id, hobby_id, item_title, price_cents, currency, condition, stock,
-				                           note, visible, created_by)
-				VALUES (:id, :shop, :item, :hobby, :title, :price, :currency, :condition, :stock, :note, :visible, :user)
+				                           note, visible, created_by, edition_id)
+				VALUES (:id, :shop, :item, :hobby, :title, :price, :currency, :condition, :stock, :note, :visible, :user,
+				        :edition)
 				""").params(params(data)).param("id", id).param("shop", shopId).param("user", userId)
 			.param("hobby", item.hobbyId()).param("title", item.title()).update();
 		Product created = find(id);
@@ -110,9 +113,10 @@ class ProductService {
 	Product update(UUID shopId, UUID productId, UUID userId, ProductData data) {
 		shops.requireRole(shopId, userId, true);
 		Product before = product(productId).orElse(null);
+		validateEdition(before == null ? data.itemId() : before.itemId(), data.editionId());
 		int n = jdbc.sql("""
 				UPDATE shop_products SET price_cents = :price, currency = :currency, condition = :condition, stock = :stock,
-				  note = :note, visible = :visible, updated_at = now()
+				  note = :note, visible = :visible, edition_id = :edition, updated_at = now()
 				WHERE id = :id AND shop_id = :shop
 				""").params(params(data)).param("id", productId).param("shop", shopId).update();
 		if (n == 0) {
@@ -234,6 +238,25 @@ class ProductService {
 		return jdbc.sql("SELECT " + COLUMNS + " FROM shop_products WHERE id = :id").param("id", id).query(Product.class).single();
 	}
 
+	private void validateEdition(UUID itemId, UUID editionId) {
+		if (editionId == null) {
+			return;
+		}
+		var e = items.editionsById(List.of(editionId)).get(editionId);
+		if (e == null || !e.itemId().equals(itemId)) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "validation", "editionId: not an edition of this item");
+		}
+	}
+
+	/** Nombres de las ediciones de unos productos. */
+	Map<UUID, String> editionLabels(java.util.Collection<UUID> ids) {
+		Map<UUID, String> out = new HashMap<>();
+		items.editionsById(ids.stream().filter(java.util.Objects::nonNull).toList())
+			.values()
+			.forEach(e -> out.put(e.id(), e.label()));
+		return out;
+	}
+
 	/** Solo items publicados de tipos que se pueden vender (ADR-069). */
 	private void validateItem(UUID itemId) {
 		ItemCatalog.ItemSummary item = items.find(itemId)
@@ -253,6 +276,7 @@ class ProductService {
 		m.put("stock", d.stock());
 		m.put("note", d.note() == null || d.note().isBlank() ? null : d.note().strip());
 		m.put("visible", d.visible());
+		m.put("edition", d.editionId());
 		return m;
 	}
 

@@ -13,6 +13,81 @@ Plantilla:
 
 ---
 
+## Fase 26 · Coleccionismo a fondo — 2026-11-30
+
+Rama `fase-26-coleccionismo` (sale de la de la Fase 25), PR #29 contra `main`; lleva también la Fase 25, cuyo PR #28 se fusionó en la rama de la Fase 24 cuando esta ya estaba en `main`. Versión **0.26.0** (novedades en V74). ADR-099 a ADR-106.
+
+**Hecho (un commit por parte):**
+1. **Ediciones y variantes** ([ADR-099](08-registro-decisiones.md#adr-099)): las de cada item, las de cada copia, las del mercado y las de las tiendas.
+2. **Valor de la colección** ([ADR-100](08-registro-decisiones.md#adr-100)): mediana de las ventas propias (o de lo que se pide), histórico semanal y foto diaria del total.
+3. **Mis series** ([ADR-101](08-registro-decisiones.md#adr-101)): progreso de series, sagas y juegos con expansiones, y lo que falta a la wishlist.
+4. **Diario y retos anuales** ([ADR-102](08-registro-decisiones.md#adr-102)): entradas con duración, personas y ganador; retos con aviso, logros y widget.
+5. **Lanzamientos y Tu año** ([ADR-103](08-registro-decisiones.md#adr-103)): calendario del mes, aviso el día de lanzamiento y resumen público del año para compartir.
+6. **Intercambios sugeridos y préstamos** ([ADR-104](08-registro-decisiones.md#adr-104)).
+7. **Importar desde otras apps y edición en bloque** ([ADR-105](08-registro-decisiones.md#adr-105)): Goodreads, Letterboxd, BoardGameGeek y MyAnimeList.
+8. **Pago protegido preparado y desactivado** ([ADR-106](08-registro-decisiones.md#adr-106)).
+
+**Pruebas:**
+- backend: `EditionsTests`, `ValuationTests`, `SeriesTests`, `JournalGoalsTests`, `ReleasesAndYearTests`, `TradesLoansTests`, `ForeignFormatsTests`, `ImportBulkTests`, `ProtectedPaymentsTests` y `ProtectedPaymentsFlowTests`;
+- unitarias de frontend de cada pantalla nueva;
+- E2E: ediciones, precio, series, diario y retos, lanzamientos y año, intercambios y préstamos, importar y en bloque;
+- axe en las pantallas nuevas y en la barra de edición en bloque.
+
+**Cambios decididos durante la fase:**
+- Un juego base con expansiones es su propio set.
+- Los textos con cifras usan «Etiqueta: N», porque Transloco no resuelve plurales sin un complemento.
+- Los estados de otras apps (y de los CSV) se adaptan a los de cada hobby.
+- «Ubicación» es un dato propio de la copia, no un campo fijo.
+- Los intercambios no filtran por cercanía: los perfiles no guardan ubicación, y la cercanía se acuerda en el anuncio.
+
+**Desviaciones:** el pago protegido no se activa, a petición del propietario del producto. Queda preparado, con los pasos para activarlo en el ADR-106.
+
+**Deuda:** ninguna nueva. Activar el pago protegido depende del propietario del producto (Stripe Connect).
+
+## Fase 26 · Coleccionismo a fondo — preparada (2026-11-30)
+
+- Revisión frente a las apps de referencia del sector: BoardGameGeek, Goodreads, Letterboxd, Discogs, Backloggd, MyAnimeList, Cardmarket y Wallapop.
+- **Carencias comprobadas en el código:** no hay ediciones ni variantes, ni valor de la colección ni histórico de precio. Tampoco hay diario de actividad, retos, resumen del año, calendario de lanzamientos, intercambios sugeridos, préstamos, importación desde otras apps ni edición en bloque. El pago protegido sigue aparcado desde el ADR-011.
+- El propietario del producto aprueba los tres bloques (plan en [07](07-plan-por-fases.md)). La release pública pasa a ser la Fase 27 y sigue aparcada.
+
+## Fase 25 · Visibilidad y personalización — 2026-11-30
+
+Rama `fase-25-personalizacion` (sale de la de la Fase 24, aún sin fusionar). Versión **0.25.0** (novedades en V66). [ADR-098](08-registro-decisiones.md#adr-098).
+
+**Hecho:**
+- **Apariencia ampliada:**
+  - temas Vivo (nuevo por defecto), Sobrio, Pastel, Retro y Oscuro intenso;
+  - color propio de cada hobby;
+  - botones con icono y texto, solo icono o solo texto;
+  - tamaño y tipo de letra; fondo; vista de las listas y datos de las tarjetas;
+  - contraste alto, colores para daltonismo y animaciones.
+- **Ajustes → Apariencia renovado:** vista previa en vivo, guardado automático y «Lo de siempre».
+- **Foro con respuestas en cascada** y mensajes más claros.
+- **Pruebas:**
+  - backend `AppearanceTests`;
+  - unitarias del servicio de apariencia y del árbol del foro;
+  - E2E de apariencia y del foro en cascada;
+  - axe con los cinco temas en contraste normal y alto.
+
+**Cambios decididos durante la fase:**
+- Los botones solo con icono se resuelven con CSS global (el texto sigue para los lectores de pantalla y como etiqueta), sin tocar las pantallas.
+- Los datos de las tarjetas se marcan con clases `card-*`.
+
+**Desviaciones:** ninguna.
+
+**Deuda:** ninguna nueva.
+
+## Fase 25 · Visibilidad y personalización — apuntada (2026-11-30)
+
+- El propietario del producto pide, como siguiente mejora, más control de cada persona sobre cómo ve la app (empezando por botones sin texto, más bonitos) y más color en general.
+- Se apunta como Fase 25, con las ideas en [07](07-plan-por-fases.md). La release pública pasa a ser la Fase 26 y sigue aparcada.
+- **Alcance acordado (2026-11-30):**
+  - botones elegibles, por defecto como ahora;
+  - app más viva por defecto, con temas (uno «Sobrio» como el actual);
+  - temas y color por hobby, letra y fondo, listas y tarjetas, accesibilidad visual;
+  - foro con respuestas en cascada (añadido por el propietario del producto);
+  - vista previa en vivo con guardado automático.
+
 ## Fase 24 · Cuentas, mensajes y colecciones — 2026-11-30
 
 Rama `fase-24-cuentas-y-mensajes`. Versión **0.24.0** (novedades en V65).

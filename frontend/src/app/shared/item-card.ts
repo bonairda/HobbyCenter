@@ -1,3 +1,5 @@
+import { AppearanceService } from '../core/theme/appearance.service';
+import { NavigationService } from '../core/navigation/navigation.service';
 import { Component, computed, inject, input } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -31,7 +33,7 @@ export interface ItemCardData {
   template: `
     @let i = item();
     <a class="link" [routerLink]="['/h', i.hobby, 'items', i.id]" *transloco="let t">
-      <mat-card appearance="outlined">
+      <mat-card appearance="outlined" [style.--hc-card-hobby]="hobbyColor()">
         <div class="cover">
           @if (i.coverUrl) {
             <img [src]="i.coverUrl" [alt]="i.title" loading="lazy" />
@@ -39,11 +41,11 @@ export interface ItemCardData {
             <mat-icon>{{ i.contentTypeIcon || 'category' }}</mat-icon>
           }
           @if (owned()) {
-            <span class="mark owned" [attr.aria-label]="t('items.inCollection')"
+            <span class="mark owned card-owned" [attr.aria-label]="t('items.inCollection')"
               ><mat-icon>check</mat-icon></span
             >
           } @else if (wished()) {
-            <span class="mark wished" [attr.aria-label]="t('items.inWishlist')"
+            <span class="mark wished card-owned" [attr.aria-label]="t('items.inWishlist')"
               ><mat-icon>favorite</mat-icon></span
             >
           }
@@ -51,14 +53,14 @@ export interface ItemCardData {
         <mat-card-content>
           <strong class="title">{{ i.title }}</strong>
           <span class="meta">
-            {{ i.contentTypeName }}
+            <span class="card-type">{{ i.contentTypeName }}</span>
             @if (i.releaseDate) {
-              · {{ i.releaseDate.substring(0, 4) }}
+              <span class="card-date"> · {{ i.releaseDate.substring(0, 4) }}</span>
             }
           </span>
           @if (i.ratingAvg != null && (i.ratingCount ?? 0) > 0) {
             <span
-              class="rating"
+              class="rating card-rating"
               [attr.aria-label]="t('items.rating', { value: i.ratingAvg, count: i.ratingCount })"
             >
               <mat-icon>star</mat-icon>{{ i.ratingAvg | number: '1.1-1' }}
@@ -66,7 +68,7 @@ export interface ItemCardData {
             </span>
           }
           @if (owned() || wished()) {
-            <span class="tag" [class.wished]="!owned()">{{
+            <span class="tag card-owned" [class.wished]="!owned()">{{
               owned() ? t('items.inCollection') : t('items.inWishlist')
             }}</span>
           }
@@ -88,11 +90,29 @@ export interface ItemCardData {
     mat-card {
       height: 100%;
       overflow: hidden;
+      /* Franja con el color del hobby (según el tema, ADR-098) */
+      border-top: var(--hc-card-stripe, 0px) solid var(--hc-card-hobby, var(--mat-sys-primary));
+      transition:
+        box-shadow 160ms ease,
+        transform 160ms ease;
+    }
+    .link:hover mat-card {
+      box-shadow: var(--mat-sys-level2);
+    }
+    :host-context(html.list-compact) mat-card-content {
+      padding: 8px 10px 10px;
+    }
+    :host-context(html.list-compact) .title {
+      font: var(--mat-sys-label-large);
     }
     .cover {
       position: relative;
       aspect-ratio: 3 / 4;
-      background: var(--mat-sys-surface-container);
+      background: color-mix(
+        in srgb,
+        var(--hc-card-hobby, var(--mat-sys-primary)) var(--hc-cover-tint, 0%),
+        var(--mat-sys-surface-container)
+      );
       display: flex;
       align-items: center;
       justify-content: center;
@@ -106,7 +126,11 @@ export interface ItemCardData {
         font-size: 48px;
         width: 48px;
         height: 48px;
-        color: var(--mat-sys-outline);
+        color: color-mix(
+          in srgb,
+          var(--hc-card-hobby, var(--mat-sys-primary)) calc(var(--hc-cover-tint, 0%) * 3),
+          var(--mat-sys-outline)
+        );
       }
     }
     .link:hover .cover img {
@@ -232,6 +256,17 @@ export interface ItemCardData {
   `,
 })
 export class ItemCard {
+  private readonly appearance = inject(AppearanceService);
+  private readonly navigation = inject(NavigationService);
+  /** Color del hobby del item para esta persona (el suyo o el del hobby). */
+  protected readonly hobbyColor = computed(() => {
+    const slug = this.item().hobby;
+    return this.appearance.hobbyColor(
+      slug,
+      this.navigation.nav().hobbies.find((h) => h.slug === slug)?.color,
+    );
+  });
+
   private readonly mine = inject(MyItems);
   readonly item = input.required<ItemCardData>();
   readonly showStatus = input(false);

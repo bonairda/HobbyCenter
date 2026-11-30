@@ -34,6 +34,7 @@ import com.hobbycenter.collection.internal.CollectionDtos.UserItemView;
 import com.hobbycenter.configuration.HobbyCatalog.ContentTypeSummary;
 import com.hobbycenter.configuration.HobbyCatalog.HobbySummary;
 import com.hobbycenter.content.ItemCatalog;
+import com.hobbycenter.content.ItemCatalog.EditionSummary;
 import com.hobbycenter.content.ItemCatalog.ItemSummary;
 import com.hobbycenter.entitlements.EntitlementService;
 import com.hobbycenter.identity.UserDirectory;
@@ -137,7 +138,7 @@ class CollectionService {
 	@Transactional(readOnly = true)
 	UserItemView myItem(UUID userId, UUID itemId) {
 		ItemSummary item = itemCatalog.find(itemId).orElseThrow(() -> ApiException.notFound("Item"));
-		return userItems.find(userId, itemId).map(u -> view(u, item)).orElseGet(() -> emptyView(item));
+		return userItems.find(userId, itemId).map(u -> view(u, item, editionLabel(u))).orElseGet(() -> emptyView(item));
 	}
 
 	/**
@@ -165,6 +166,22 @@ class CollectionService {
 
 		UserItem userItem = existing.orElseGet(() -> new UserItem(userId, itemId, item.hobbyId(), item.contentTypeId()));
 		userItem.apply(next);
+		if (Boolean.TRUE.equals(r.clearEdition()) || (replace && r.editionId() == null)) {
+			userItem.setEditionId(null);
+		}
+		if (r.editionId() != null) {
+			EditionSummary edition = itemCatalog.editionsById(List.of(r.editionId())).get(r.editionId());
+			if (edition == null || !edition.itemId().equals(itemId)) {
+				throw ApiException.badRequest("validation", "editionId: not an edition of this item");
+			}
+			userItem.setEditionId(edition.id());
+		}
+		if (r.forTrade() != null) {
+			userItem.setForTrade(r.forTrade());
+		}
+		if (!userItem.isInCollection()) {
+			userItem.setForTrade(false);
+		}
 		if (userItem.isEmpty()) {
 			existing.ifPresent(u -> u.markDeleted(clock.instant()));
 			return emptyView(item);
@@ -172,7 +189,17 @@ class CollectionService {
 		userItems.saveAndFlush(userItem);
 		follow(userId, item.hobbyId());
 		publishEvents(userId, item, hobby, before, next);
-		return view(userItem, item);
+		return view(userItem, item, editionLabel(userItem));
+	}
+
+	private String editionLabel(UserItem u) {
+		return u.getEditionId() == null ? null
+				: itemCatalog.editionsById(List.of(u.getEditionId()))
+					.values()
+					.stream()
+					.map(EditionSummary::label)
+					.findFirst()
+					.orElse(null);
 	}
 
 	void remove(UUID userId, UUID itemId) {
@@ -200,7 +227,13 @@ class CollectionService {
 			.filter(u -> items.containsKey(u.getItemId()) && matching.contains(u.getItemId()))
 			.toList());
 		visible.sort(comparator(query.sort(), items));
-		return page(visible, query.page(), query.size(), u -> view(u, items.get(u.getItemId())));
+		// Nombres de las ediciones de toda la página en una sola consulta
+		Map<UUID, String> editionLabels = new HashMap<>();
+		itemCatalog.editionsById(visible.stream().map(UserItem::getEditionId).filter(Objects::nonNull).toList())
+			.values()
+			.forEach(e -> editionLabels.put(e.id(), e.label()));
+		return page(visible, query.page(), query.size(),
+				u -> view(u, items.get(u.getItemId()), editionLabels.get(u.getEditionId())));
 	}
 
 	/** true → ids en colección; false → ids en wishlist (máx. 5000 de cada). */
@@ -334,6 +367,12 @@ class CollectionService {
 	}
 
 	// --- Internos -------------------------------------------------------------------
+
+	/** Filas de la persona (de un hobby o de todos), para el valor de la colección. */
+	@Transactional(readOnly = true)
+	List<UserItem> rows(UUID userId, String hobby) {
+		return rowsFor(userId, hobby);
+	}
 
 	private List<UserItem> rowsFor(UUID userId, String hobby) {
 		if (hobby == null || hobby.isBlank()) {
@@ -471,18 +510,18 @@ class CollectionService {
 		return new PageResponse<>(content, p, s, all.size(), (all.size() + s - 1) / s);
 	}
 
-	private UserItemView view(UserItem u, ItemSummary item) {
+	private UserItemView view(UserItem u, ItemSummary item, String editionLabel) {
 		return new UserItemView(u.getItemId(), true, item == null ? null : refs.ref(item), u.isInCollection(),
 				u.isInWishlist(), toInt(u.getWishlistPriority()), u.getTrackingStatus(), u.getProgress(),
 				u.getQuantity(), u.getCondition() == null ? null : u.getCondition().name(), u.getAcquiredAt(),
 				u.getPurchasePriceCents(), u.getCurrency(), toInt(u.getPersonalRating()), u.getNotes(),
 				u.getVisibility() == null ? null : u.getVisibility().name(), u.getStartedAt(), u.getFinishedAt(),
-				u.getUpdatedAt(), u.getVersion(), u.getCustomAttributes());
+				u.getUpdatedAt(), u.getVersion(), u.getCustomAttributes(), u.getEditionId(), editionLabel, u.isForTrade());
 	}
 
 	private UserItemView emptyView(ItemSummary item) {
 		return new UserItemView(item.id(), false, refs.ref(item), false, false, null, null, new HashMap<>(), 1, null,
-				null, null, null, null, null, null, null, null, null, 0, new HashMap<>());
+				null, null, null, null, null, null, null, null, null, 0, new HashMap<>(), null, null, false);
 	}
 
 	private static Integer toInt(Short value) {

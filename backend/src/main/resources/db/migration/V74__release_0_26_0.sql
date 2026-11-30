@@ -1,0 +1,11 @@
+-- Cierre de la Fase 26 · Coleccionismo a fondo: novedades de 0.26.0 (ADR-060)
+INSERT INTO releases (version, released_on, title_i18n, changes, published) VALUES
+('0.26.0', DATE '2026-11-30', '{"es": "Coleccionismo a fondo", "en": "Collecting in depth"}', '[
+  {"type": "NEW", "text": {"es": "Ediciones y variantes: indica qué edición tienes y cuál se vende en el mercado y en las tiendas.", "en": "Editions and variants: say which edition you own and which one is sold on the marketplace and in shops."}},
+  {"type": "NEW", "text": {"es": "Valor estimado de tu colección y gráfica de precio de cada item, con lo que se vende en HobbyCenter.", "en": "Estimated value of your collection and a price chart for each item, from what sells on HobbyCenter."}},
+  {"type": "NEW", "text": {"es": "Mis series: cuánto te falta de cada saga, colección o juego con sus expansiones, y lo que falta a la lista de deseos de una vez.", "en": "My series: what is left of each saga, collection or game with its expansions, and the missing ones to your wishlist in one go."}},
+  {"type": "NEW", "text": {"es": "Diario: anota cada partida, lectura o sesión, con quién y quién ganó. Y retos del año con su progreso, aviso y logro al cumplirlos.", "en": "Journal: log every game, reading or session, who with and who won. And yearly goals with their progress, a notice and an achievement when reached."}},
+  {"type": "NEW", "text": {"es": "Tu año en HobbyCenter, para compartir, y el calendario de lanzamientos con aviso el día que sale algo de tu lista de deseos.", "en": "Your year on HobbyCenter, to share, and the release calendar with a notice the day something on your wishlist comes out."}},
+  {"type": "NEW", "text": {"es": "Intercambios sugeridos con quien tiene lo que quieres y quiere lo que ofreces, y préstamos con recordatorio.", "en": "Suggested trades with people who have what you want and want what you offer, and loans with a reminder."}},
+  {"type": "IMPROVED", "text": {"es": "Importa tu colección desde Goodreads, Letterboxd, BoardGameGeek o MyAnimeList, y cambia varios items a la vez.", "en": "Import your collection from Goodreads, Letterboxd, BoardGameGeek or MyAnimeList, and change several items at once."}}
+]'::jsonb, true);

@@ -28,14 +28,30 @@ public final class CollectionEvents {
 	}
 
 	/**
+	 * Entrada nueva en el diario de actividad (ADR-102): una partida, lectura, visionado o sesión.
+	 * @param kind PLAY, READ, WATCH o SESSION
+	 * @param publicEntry la persona quiere que salga en la actividad
+	 */
+	public record ActivityLogged(UUID userId, UUID entryId, UUID itemId, UUID hobbyId, String kind,
+			java.time.LocalDate day, boolean publicEntry) {
+	}
+
+	/**
 	 * Algo de la lista de deseos de {@code userId} está disponible (ADR-095): en el mercado, en una
 	 * tienda o más barato en una tienda.
-	 * @param kind MARKETPLACE_LISTING, SHOP_PRODUCT o SHOP_PRICE_DROP
+	 * @param kind MARKETPLACE_LISTING, SHOP_PRODUCT, SHOP_PRICE_DROP o RELEASED (sale hoy)
 	 * @param where quién lo ofrece (la tienda), si aplica
 	 * @param priceCents precio, si lo hay (un intercambio no tiene)
 	 */
 	public record WishlistItemAvailable(UUID userId, UUID itemId, String kind, String title, Long priceCents,
 			String currency, String where, String route) {
+	}
+
+	/**
+	 * Hoy acaba el plazo de un préstamo con recordatorio (ADR-104): aviso a quien lo prestó.
+	 * @param borrower nombre de quien lo tiene
+	 */
+	public record LoanDue(UUID ownerId, UUID loanId, UUID itemId, String title, String borrower) {
 	}
 
 }

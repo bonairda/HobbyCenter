@@ -45,8 +45,14 @@ class EngagementController {
 
 	private final ReviewInteractions interactions;
 
+	private final GoalService goals;
+
+	private final YearReviewService yearReviews;
+
 	EngagementController(ReviewService reviews, AchievementService achievements, StatsService stats,
-			ReviewInteractions interactions) {
+			ReviewInteractions interactions, GoalService goals, YearReviewService yearReviews) {
+		this.yearReviews = yearReviews;
+		this.goals = goals;
 		this.interactions = interactions;
 		this.reviews = reviews;
 		this.achievements = achievements;
@@ -129,6 +135,127 @@ class EngagementController {
 		UUID viewer = viewer();
 		PublicUser owner = reviews.visibleUser(username, viewer);
 		return achievements.of(owner, owner.id().equals(viewer));
+	}
+
+	// --- Retos anuales (ADR-102) ---------------------------------------------------------------
+
+	/**
+	 * @param metric COMPLETED (terminar), ADDED (añadir a la colección) o SESSIONS (anotar en el diario)
+	 * @param hobby slug; null = todos los hobbies
+	 */
+	record GoalView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) UUID id,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int year,
+			String hobby, String hobbyName,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String metric,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int target,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) long progress,
+			java.time.Instant reachedAt) {
+	}
+
+	record GoalsView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int year,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) List<GoalView> goals) {
+	}
+
+	/** @param year por defecto, el actual */
+	record GoalRequest(Integer year, String hobby,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) GoalService.GoalMetric metric,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int target) {
+	}
+
+	record GoalTargetRequest(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int target) {
+	}
+
+	@GetMapping("/me/goals")
+	GoalsView listMyGoals(@org.springframework.web.bind.annotation.RequestParam(required = false) Integer year) {
+		int y = year == null ? goals.currentYear() : year;
+		return new GoalsView(y, goals.list(CurrentUser.id(), y).stream().map(EngagementController::goalView).toList());
+	}
+
+	@PostMapping("/me/goals")
+	@org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.CREATED)
+	GoalView createGoal(@RequestBody GoalRequest r) {
+		return goalView(goals.create(CurrentUser.id(), r.year(), r.hobby(), r.metric(), r.target()));
+	}
+
+	@PutMapping("/me/goals/{id}")
+	GoalView updateGoal(@PathVariable UUID id, @RequestBody GoalTargetRequest r) {
+		return goalView(goals.update(CurrentUser.id(), id, r.target()));
+	}
+
+	@DeleteMapping("/me/goals/{id}")
+	@org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+	void deleteGoal(@PathVariable UUID id) {
+		goals.delete(CurrentUser.id(), id);
+	}
+
+	/** Retos de otra persona (con la misma privacidad que sus estadísticas). */
+	@GetMapping("/users/{username}/goals")
+	GoalsView getUserGoals(@PathVariable String username,
+			@org.springframework.web.bind.annotation.RequestParam(required = false) Integer year) {
+		PublicUser owner = reviews.visibleUser(username, viewer());
+		int y = year == null ? goals.currentYear() : year;
+		return new GoalsView(y, goals.list(owner.id(), y).stream().map(EngagementController::goalView).toList());
+	}
+
+	private static GoalView goalView(GoalService.GoalProgress p) {
+		GoalService.Goal g = p.goal();
+		return new GoalView(g.id(), g.year(), p.hobby(), p.hobbyName() == null ? null : com.hobbycenter.shared.i18n.I18n.resolve(p.hobbyName()),
+				g.metric().name(), g.target(), p.progress(), g.reachedAt());
+	}
+
+	// --- Tu año (ADR-103) ----------------------------------------------------------------------
+
+	record YearHobbyView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String slug, @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String name, String icon, String color, @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) long added,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) long completed, @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) long sessions, @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) long minutes) {
+	}
+
+	record YearItemView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) UUID id, @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String title, @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String hobby, String coverUrl, Integer rating,
+			Long sessions) {
+	}
+
+	record YearBadgeView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String code, @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String name, String icon) {
+	}
+
+	/**
+	 * Resumen público de un año de una persona.
+	 * @param collectionShown false si no muestra su colección (entonces hobbies, terminados y lo más
+	 * anotado van vacíos)
+	 */
+	record YearReviewView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String username, String displayName, String avatarUrl, @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int year,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) boolean collectionShown, @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) List<YearHobbyView> hobbies, @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) long added, @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) long completed,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) long sessions, @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) long minutes, @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) List<YearItemView> finished, @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) List<YearItemView> mostLogged,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) long reviews, Double reviewAverage, @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) List<YearItemView> favorites,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) List<YearBadgeView> achievements, @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int goalsReached, @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int goals) {
+	}
+
+	/** «Tu año en HobbyCenter»: lo añadido, terminado, jugado y valorado ese año (sin datos privados). */
+	@GetMapping("/users/{username}/year/{year}")
+	YearReviewView getUserYearReview(@PathVariable String username, @PathVariable int year) {
+		if (year < 2000 || year > goals.currentYear()) {
+			throw com.hobbycenter.shared.web.ApiException.notFound("Year");
+		}
+		PublicUser owner = reviews.visibleUser(username, viewer());
+		YearReviewService.Review r = yearReviews.of(owner, year);
+		var c = r.collection();
+		List<YearHobbyView> hobbies = c == null ? List.of()
+				: c.hobbies().stream().map(h -> new YearHobbyView(h.slug(), com.hobbycenter.shared.i18n.I18n.resolve(h.name()),
+						h.icon(), h.color(), h.added(), h.completed(), h.sessions(), h.minutes())).toList();
+		return new YearReviewView(owner.username(), owner.displayName(),
+				owner.avatarFileId() == null ? null : com.hobbycenter.files.FileCatalog.thumbUrl(owner.avatarFileId()), year,
+				c != null, hobbies, hobbies.stream().mapToLong(YearHobbyView::added).sum(),
+				hobbies.stream().mapToLong(YearHobbyView::completed).sum(),
+				hobbies.stream().mapToLong(YearHobbyView::sessions).sum(),
+				hobbies.stream().mapToLong(YearHobbyView::minutes).sum(),
+				c == null ? List.of() : c.finished().stream()
+					.map(e -> new YearItemView(e.itemId(), e.title(), e.hobby(), e.coverUrl(), null, null)).toList(),
+				c == null ? List.of() : c.mostLogged().stream()
+					.map(t -> new YearItemView(t.item().itemId(), t.item().title(), t.item().hobby(), t.item().coverUrl(),
+							null, t.sessions())).toList(),
+				r.reviews(), r.reviewAverage(),
+				r.favorites().stream().map(f -> new YearItemView(f.itemId(), f.title(), f.hobby(), f.coverUrl(), f.rating(),
+						null)).toList(),
+				r.achievements().stream().map(b -> new YearBadgeView(b.code(), b.name(), b.icon())).toList(),
+				r.goalsReached(), r.goals());
 	}
 
 	// --- Administración ----------------------------------------------------------------------

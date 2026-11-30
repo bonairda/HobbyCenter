@@ -77,7 +77,7 @@ public class WishlistAlertService implements WishlistAlerts {
 		String title = ItemRefs.title(item);
 		int sent = 0;
 		for (Watcher w : watchers) {
-			if (!w.enabled() || w.userId().equals(excludeUserId) || !priceOk(w.max(), w.currency(), priceCents, currency)) {
+			if (!w.enabled() || w.userId().equals(excludeUserId) || (kind != Kind.RELEASED && !priceOk(w.max(), w.currency(), priceCents, currency))) {
 				continue;
 			}
 			if (claim(w.userId(), itemId, kind, now)) {

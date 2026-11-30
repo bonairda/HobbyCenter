@@ -7,7 +7,8 @@ import { mailLink, PASSWORD } from './support';
  *
  * Lo crea una cuenta de administración de pruebas (E2E_ADMIN_EMAIL, por defecto
  * e2e-admin@hobbycenter.test), que el backend tiene que promover: arrancarlo con ese email en
- * BOOTSTRAP_ADMIN_EMAILS. Deja el item en E2E_ITEM_ID y E2E_ITEM_TITLE para las pruebas.
+ * BOOTSTRAP_ADMIN_EMAILS. Deja el item en E2E_ITEM_ID y E2E_ITEM_TITLE para las pruebas, y una
+ * expansión suya (E2E_EXPANSION_TITLE) para las series.
  */
 export default async function globalSetup(): Promise<void> {
   const baseURL = process.env['E2E_BASE_URL'] ?? 'http://localhost:4200';
@@ -49,8 +50,30 @@ export default async function globalSetup(): Promise<void> {
           `BOOTSTRAP_ADMIN_EMAILS=${email}? ${await created.text()}`,
       );
     }
-    process.env['E2E_ITEM_ID'] = (await created.json()).id;
+    const itemId = (await created.json()).id as string;
+    process.env['E2E_ITEM_ID'] = itemId;
     process.env['E2E_ITEM_TITLE'] = title;
+
+    // Una expansión del item: el juego base y ella forman un set (series, ADR-101)
+    const auth = { Authorization: 'Bearer ' + accessToken };
+    const expansionTitle = 'Expansión E2E ' + Date.now().toString(36);
+    const expansion = await api.post('/api/v1/admin/items', {
+      headers: auth,
+      // Sale hoy: aparece en el calendario de lanzamientos (ADR-103)
+      data: {
+        hobby: 'gaming',
+        type: 'GAME',
+        title: expansionTitle,
+        releaseDate: new Date().toISOString().slice(0, 10),
+      },
+    });
+    const expansionId = (await expansion.json()).id as string;
+    const related = await api.post(`/api/v1/admin/items/${expansionId}/relations`, {
+      headers: auth,
+      data: { targetId: itemId, type: 'EXPANSION_OF' },
+    });
+    if (!related.ok()) throw new Error(`No se pudo crear la expansión: ${await related.text()}`);
+    process.env['E2E_EXPANSION_TITLE'] = expansionTitle;
   } finally {
     await api.dispose();
   }

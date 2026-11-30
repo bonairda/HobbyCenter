@@ -18,6 +18,14 @@ public interface EngagementCatalog {
 	/** Últimos logros desbloqueados por el usuario (solo de logros activos). */
 	List<UnlockedAchievement> recentAchievements(UUID userId, int limit);
 
+	/** Retos del año en curso de la persona, con su progreso (widget «Mis retos», ADR-102). */
+	List<GoalSummary> currentGoals(UUID userId);
+
+	/** @param hobbyName nombre i18n del hobby; null si el reto es de todos */
+	record GoalSummary(String metric, String hobby, Map<String, String> hobbyName, int target, long progress,
+			java.time.Instant reachedAt) {
+	}
+
 	/** @param path ruta de la web a la reseña (ficha del item con ancla) */
 	record ReviewRef(UUID id, UUID itemId, UUID authorId, String excerpt, String path) {
 	}

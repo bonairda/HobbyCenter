@@ -47,6 +47,8 @@ Autenticación, cuentas, perfil, ajustes, roles y permisos.
 - **Preferencias de interfaz (0.18.1, [ADR-067](08-registro-decisiones.md#adr-067)):** apariencia (color, esquinas, densidad) e inicio (dashboard fijo o rotando) en `user_settings.preferences`.
 - **Seguridad de la cuenta (Fase 24, [ADR-093](08-registro-decisiones.md#adr-093)):** verificación en dos pasos (`MfaService`, TOTP y códigos de recuperación), retos del inicio de sesión, sesiones propias y dispositivos (`AccountSecurityService`) e historial de seguridad (`SecurityHistory`). Contratos en `shared.security`: `MfaGuard` (exigirla) y `MfaRequirement` (quién la necesita; Shops lo implementa).
 
+- **Apariencia (Fase 25, [ADR-098](08-registro-decisiones.md#adr-098)):** la apariencia de cada persona (tema, botones, letra, fondo, listas, tarjetas, accesibilidad y color de cada hobby) es una preferencia de la cuenta que valida Identity; el frontend la aplica.
+
 ## Entitlements <a id="entitlements"></a>
 **Paquete:** `entitlements` · **Fase:** 2 (motor) / Premium (planes de pago)
 
@@ -119,6 +121,8 @@ Catálogo universal de items.
 
 - **Escanear (Fase 17, [ADR-059](08-registro-decisiones.md#adr-059)):** candidatos de un hobby por código de barras (códigos aprendidos `item_codes` y atributos de texto, con equivalencias UPC/EAN e ISBN-10/13) o por texto reconocido (trigramas sobre el título); los códigos que confirman los usuarios se asocian al item (60 por hora) y los modera quien edita el catálogo.
 - **IA y duplicados (Fase 18):** autocompletar fichas con `AiAssistant` validando cada valor ([ADR-062](08-registro-decisiones.md#adr-062)); posibles duplicados por trigramas para la revisión ([ADR-064](08-registro-decisiones.md#adr-064)).
+- **Ediciones (Fase 26, [ADR-099](08-registro-decisiones.md#adr-099)):** cada item puede tener ediciones o variantes (`EditionService`); `ItemCatalog.editions`/`editionsById` para los demás módulos.
+
 ## Collection <a id="collection"></a>
 **Paquete:** `collection` · **Fase:** 5
 
@@ -135,6 +139,18 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 - **Alertas de la lista de deseos (Fase 24, [ADR-095](08-registro-decisiones.md#adr-095)):** API pública `WishlistAlerts`, que llaman Marketplace y Shops al poner algo a la venta. Collection elige a quién avisar (alertas activadas, precio máximo, una al día) y publica `WishlistItemAvailable`.
 
 - **Importar la colección (Fase 24, [ADR-096](08-registro-decisiones.md#adr-096)):** `CollectionImportService` lee un CSV, empareja cada fila (id, código, título exacto o parecido, con `ItemCatalog`) y guarda lo confirmado con las reglas de siempre.
+
+- **Valor de la colección (Fase 26, [ADR-100](08-registro-decisiones.md#adr-100)):** `ValuationService` estima el valor con los precios de las `PriceSource` (Marketplace y Shops) y guarda una foto diaria.
+
+- **Series (Fase 26, [ADR-101](08-registro-decisiones.md#adr-101)):** `SeriesService` cruza la colección con las series que da `ItemCatalog` (Content) para mostrar el progreso y pasar lo que falta a la wishlist.
+
+- **Diario (Fase 26, [ADR-102](08-registro-decisiones.md#adr-102)):** `JournalService` guarda cada partida, lectura o sesión y publica `ActivityLogged`; `CollectionInsights.yearCounts` da lo hecho en un año para los retos de Engagement.
+
+- **Lanzamientos (Fase 26, [ADR-103](08-registro-decisiones.md#adr-103)):** `ReleaseDayAlerts` avisa cada mañana a quien tiene en la wishlist algo que sale hoy. `CollectionInsights.yearReview` da el resumen público de un año para «Tu año».
+
+- **Intercambios y préstamos (Fase 26, [ADR-104](08-registro-decisiones.md#adr-104)):** `TradeService` cruza lo que cada persona ofrece con las listas de deseos (respetando la privacidad que da `UserDirectory`); `LoanService` lleva los préstamos y publica `LoanDue` el día del plazo.
+
+- **Importar de otras apps y en bloque (Fase 26, [ADR-105](08-registro-decisiones.md#adr-105)):** `ForeignFormats` traduce las exportaciones al formato del importador; `BulkEditService` aplica una acción a varios items.
 
 ## Dashboard <a id="dashboard"></a>
 **Paquete:** `dashboard` · **Fase:** 6
@@ -220,6 +236,10 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 - **Datos personales:** exporta reseñas y logros; al anonimizar los borra.
 - **Depende de:** Identity (`UserDirectory`, `SocialGraph`), Configuration (hobbies y módulos), Content (`ItemCatalog`), Collection (eventos y `CollectionInsights`), Community (eventos y `CommunityCatalog.postCount`) y Files. Social, Notification, Moderation y Dashboard dependen de él.
 
+- **Retos anuales (Fase 26, [ADR-102](08-registro-decisiones.md#adr-102)):** `GoalService` guarda los retos del año, calcula el progreso con Collection y, al cumplirse, publica `GoalReached` (aviso) y evalúa la métrica `GOALS_REACHED` de los logros.
+
+- **Tu año (Fase 26, [ADR-103](08-registro-decisiones.md#adr-103)):** `YearReviewService` junta lo público de Collection con las reseñas, los logros y los retos de un año.
+
 ## Marketplace <a id="marketplace"></a>
 **Paquete:** `marketplace` · **Fase:** 15
 
@@ -232,6 +252,8 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 
 - **Disputas (0.18.1, [ADR-068](08-registro-decisiones.md#adr-068)):** se cierran por las partes (comprador confirma, vendedor acepta devolución) o por moderación con nota; se registra la resolución.
 - **Tipos y facetas (0.18.1, [ADR-069](08-registro-decisiones.md#adr-069)):** solo se anuncian tipos vendibles; cada anuncio guarda su tipo; facetas por hobby, tipo, estado, modalidad y entrega.
+- **Pago protegido (Fase 26, [ADR-106](08-registro-decisiones.md#adr-106)), preparado y desactivado:** `ProtectedPaymentService` retiene, entrega o devuelve el pago de una transacción siguiendo su estado. La pasarela es el puerto `PaymentGateway`, hoy sin implementación real.
+
 ## Integration <a id="integration"></a>
 **Paquete:** `integration` · **Fase:** 7 (IGDB) y siguientes
 

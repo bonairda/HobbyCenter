@@ -57,6 +57,12 @@ class UserItem {
 
 	private UUID hobbyId;
 
+	/** Edición o variante de la copia (ADR-099); sin FK: la edición es de Content. */
+	private UUID editionId;
+
+	/** La persona lo ofrece para intercambiar (ADR-104); solo con el item en la colección. */
+	private boolean forTrade;
+
 	private UUID contentTypeId;
 
 	private boolean inCollection;
@@ -162,6 +168,7 @@ class UserItem {
 	/** Une la relación de un item fusionado en esta (la del item canónico). */
 	void absorb(UserItem other) {
 		this.inCollection |= other.inCollection;
+		this.forTrade |= other.forTrade;
 		this.inWishlist |= other.inWishlist;
 		if (this.trackingStatus == null) {
 			this.trackingStatus = other.trackingStatus;
@@ -195,6 +202,22 @@ class UserItem {
 
 	UUID getItemId() {
 		return itemId;
+	}
+
+	UUID getEditionId() {
+		return editionId;
+	}
+
+	void setEditionId(UUID editionId) {
+		this.editionId = editionId;
+	}
+
+	boolean isForTrade() {
+		return forTrade;
+	}
+
+	void setForTrade(boolean forTrade) {
+		this.forTrade = forTrade;
 	}
 
 	UUID getHobbyId() {

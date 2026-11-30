@@ -45,7 +45,8 @@ final class MarketplaceDtos {
 	record ListingSummaryView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) MarketItemView item,
 			@Schema(requiredMode = REQUIRED) String type, Long priceCents, @Schema(requiredMode = REQUIRED) String currency,
 			String condition, String location, String photoUrl, @Schema(requiredMode = REQUIRED) String status,
-			@Schema(requiredMode = REQUIRED) TraderView seller, @Schema(requiredMode = REQUIRED) Instant createdAt) {
+			@Schema(requiredMode = REQUIRED) TraderView seller, @Schema(requiredMode = REQUIRED) Instant createdAt,
+			String editionLabel) {
 	}
 
 	/**
@@ -62,7 +63,7 @@ final class MarketplaceDtos {
 			@Schema(requiredMode = REQUIRED) String status, @Schema(requiredMode = REQUIRED) TraderView seller,
 			@Schema(requiredMode = REQUIRED) Instant createdAt, @Schema(requiredMode = REQUIRED) Instant expiresAt,
 			@Schema(requiredMode = REQUIRED) boolean mine, @Schema(requiredMode = REQUIRED) int pendingOffers,
-			@Schema(requiredMode = REQUIRED) boolean canOffer) {
+			@Schema(requiredMode = REQUIRED) boolean canOffer, UUID editionId, String editionLabel) {
 	}
 
 	/**
@@ -90,8 +91,10 @@ final class MarketplaceDtos {
 			@Schema(requiredMode = REQUIRED, description = "Nombre de cada tipo (código → nombre)") Map<String, String> contentTypeNames) {
 	}
 
+	/** @param editionId edición que se vende (ADR-099), de las del item */
 	record ListingRequest(UUID itemId, String type, Long priceCents, String currency, String condition,
-			String description, Integer quantity, List<String> shipping, String location, List<UUID> photoFileIds) {
+			String description, Integer quantity, List<String> shipping, String location, List<UUID> photoFileIds,
+			UUID editionId) {
 	}
 
 	/**

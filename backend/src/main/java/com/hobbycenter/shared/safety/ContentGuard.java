@@ -14,7 +14,7 @@ public interface ContentGuard {
 	/** Tipo de contenido: los cuatro primeros son públicos y se pueden reportar. */
 	enum Kind {
 
-		POST(true), COMMENT(true), REVIEW(true), LISTING(true), REPLY(false), MESSAGE(false);
+		POST(true), COMMENT(true), REVIEW(true), LISTING(true), REPLY(false), MESSAGE(false), EDITION(false), JOURNAL(false);
 
 		private final boolean reviewable;
 

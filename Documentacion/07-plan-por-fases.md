@@ -34,7 +34,9 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 | 22 | Comunidad segura | ✅ | rama `fase-22-comunidad-segura`, ADR-084 y ADR-085 |
 | 23 | Administración | ✅ | rama `fase-23-administracion`, ADR-086 a ADR-091 |
 | 24 | Cuentas, mensajes y colecciones | ✅ terminada (0.24.0) | verificación en dos pasos, seguridad de la cuenta, mensajes directos, alertas de la lista de deseos, importar colección, módulos por hobby coherentes, solidez técnica |
-| 25 | Release pública | ⏸️ aparcada | **v1.0**, solo cuando lo decida el propietario del producto |
+| 25 | Visibilidad y personalización | ✅ terminada (0.25.0) | más color por defecto y temas, color por hobby, botones a elegir, letra y fondo, listas y tarjetas, accesibilidad visual, foro en cascada, Apariencia con vista previa |
+| 26 | Coleccionismo a fondo | 🔄 preparada | ediciones y variantes, valor de la colección, completar series; diario, retos, resumen del año, calendario de lanzamientos; intercambios sugeridos, préstamos, importar desde otras apps, edición en bloque, pago protegido en el mercado |
+| 27 | Release pública | ⏸️ aparcada | **v1.0**, solo cuando lo decida el propietario del producto |
 
 ---
 
@@ -287,7 +289,69 @@ La última gran actualización antes de la release. En seis partes, cada una con
 
 **Fuera de esta fase (van en la release):** etiquetas para buscadores y redes sociales, sitemap, pruebas de carga y monitorización.
 
-## Fase 25 · Release pública v1.0 (aparcada)
+## Fase 25 · Visibilidad y personalización ✅
+Pedida por el propietario del producto tras la Fase 24: una app con **más color** y en la que **cada persona decide cómo la ve**. Alcance acordado el 2026-11-30.
+
+1. **Más color por defecto.**
+   - Nueva paleta por defecto más viva: degradados suaves en cabeceras y tarjetas, y el **color de cada hobby** en su menú, sus cabeceras y sus tarjetas.
+   - **Temas completos** para elegir en Ajustes → Apariencia (vivo —el nuevo por defecto—, pastel, retro, oscuro intenso y **«Sobrio»**, parecido al aspecto actual).
+   - Cada persona puede **cambiar el color de cada hobby** para ella.
+2. **Botones a elegir:** «Icono y texto» (por defecto, como ahora), «Solo icono» o «Solo texto».
+   - Con «Solo icono», el texto sale en una etiqueta flotante y lo siguen leyendo los lectores de pantalla.
+   - Se aplica a los botones de acción de toda la app con un único componente o directiva, no pantalla a pantalla.
+3. **Letra y fondo:**
+   - tamaño de letra (pequeña, normal, grande, muy grande) y tipo (normal o más legible);
+   - fondo liso, degradado o con un patrón suave.
+4. **Listas y tarjetas:**
+   - vista por defecto de las listas (cuadrícula, lista o compacta);
+   - qué datos salen en las tarjetas de items (nota, precio, estado en mi colección, tipo y fecha).
+5. **Accesibilidad visual:**
+   - modo de alto contraste;
+   - paletas pensadas para el daltonismo;
+   - animaciones normales o reducidas (y respetar la preferencia del sistema);
+   - la prueba de accesibilidad (axe) se pasa con cada tema.
+6. **Foro más claro.**
+   - Las respuestas caen **en cascada**: la respuesta a un mensaje va debajo de él, sangrada y unida por una línea, hasta unos pocos niveles; más allá se muestra «en respuesta a @persona».
+   - Mejor aspecto general de los temas: cabecera de cada mensaje, autor y fecha, votos y «solución» más visibles.
+7. **Ajustes → Apariencia renovado.**
+   - Vista previa en vivo: cada cambio se ve al momento y **se guarda solo** en la cuenta, así que el móvil y la web se ven igual.
+   - Un botón **«Lo de siempre»** lo deja todo como venía.
+
+**Fuera de esta fase:** temas creados por la persona con colores libres en todos los elementos, y personalizar la página de inicio (los paneles ya se pueden personalizar).
+
+## Fase 26 · Coleccionismo a fondo ✅
+Tras comparar HobbyCenter con las apps de referencia (BoardGameGeek, Goodreads, Letterboxd, Discogs, Backloggd, MyAnimeList, Cardmarket y Wallapop), el propietario del producto aprueba los tres bloques que faltan (2026-11-30). Cada parte lleva su commit y sus pruebas.
+
+**Bloque 1 · Valor y ediciones**
+1. **Ediciones y variantes.** Un item puede tener ediciones: año, idioma, formato o tirada, impresión y acabado (p. ej. foil). Cada copia de la colección puede indicar cuál es, y en el mercado y en las tiendas se dice qué edición se vende. Los campos de cada hobby se configuran desde administración, como los atributos.
+2. **Valor de la colección.**
+   - Valor estimado de cada item a partir de lo que se vende en el mercado y en las tiendas: mediana de los últimos 90 días, por edición y estado si hay datos.
+   - Histórico de precio en la ficha del item.
+   - Valor total de la colección y cómo ha cambiado, en las estadísticas de cada persona.
+3. **Completar series y sets.** Vista «Mis series»: cuántos items de cada serie o expansión tienes («te faltan 12 de 180»), con barra de progreso y botón para añadir los que faltan a la lista de deseos. Usa las relaciones entre items que ya existen y una relación nueva «forma parte de».
+
+**Bloque 2 · Registrar y motivar**
+4. **Diario de actividad.** Anotar cada vez: una partida (con quién y quién ganó), una lectura, una sesión o un visionado, con fecha, duración y notas. El seguimiento y las estadísticas lo usan, y la actividad de amigos lo muestra si la persona quiere.
+5. **Retos anuales.**
+   - «Leer 30 libros en 2027», «jugar 50 partidas», «terminar 10 juegos».
+   - Con su progreso en el inicio y en el perfil, y un aviso y un logro al cumplirlos.
+6. **Tu año en HobbyCenter.** En diciembre, un resumen de lo añadido, terminado, jugado y valorado, por hobby, con una página bonita para compartir (sin datos privados).
+7. **Calendario de lanzamientos.** Qué sale cada mes en tus hobbies (por la fecha de lanzamiento del catálogo), con aviso el día que sale algo de tu lista de deseos y vista de calendario o de lista.
+
+**Bloque 3 · Comunidad y mercado**
+8. **Intercambios sugeridos.** «Tú tienes lo que ella quiere y ella lo que tú quieres». Se cruzan las colecciones marcadas como «para intercambiar» con las listas de deseos, cerca o con envío. Desde la sugerencia se escribe un mensaje o se hace una oferta de intercambio en el mercado.
+9. **Préstamos.** Apuntar a quién has dejado algo (persona de HobbyCenter o un nombre) y desde cuándo, con recordatorio opcional para pedirlo de vuelta. La otra persona, si está en la app, lo ve en «Me han prestado».
+10. **Importar desde otras apps.** El importador de la colección reconoce los ficheros que exportan Goodreads, Letterboxd, BoardGameGeek y MyAnimeList, con sus columnas, valoraciones, fechas y estados.
+11. **Edición en bloque de la colección.** Seleccionar varios items para cambiar el estado, la lista, la visibilidad, la ubicación o quitarlos de una vez.
+12. **Pago protegido en el mercado** (Stripe Connect, ADR-011).
+    - El comprador paga en HobbyCenter y el dinero se retiene hasta que confirma que lo ha recibido (o pasa el plazo).
+    - Las disputas usan la retención.
+    - Se implementa y se prueba en modo de pruebas; activarlo con dinero real necesita que el propietario del producto active Connect en su cuenta de Stripe.
+    - **Hecho así (2026-11-30):** el propietario del producto pide dejarlo preparado pero sin aplicar. Hay modelo, estados, servicio y pruebas con una pasarela falsa, pero está desactivado y la web no lo muestra. Los pasos para activarlo están en el [ADR-106](08-registro-decisiones.md#adr-106).
+
+**Cierre:** versión 0.26.0, novedades, pruebas E2E y de accesibilidad de las pantallas nuevas, y documentación.
+
+## Fase 27 · Release pública v1.0 (aparcada)
 **No se empieza hasta que lo decida el propietario del producto.** Contenido:
 - staging;
 - carga inicial del catálogo;

@@ -420,6 +420,30 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 
 `reports.target_type` admite `MESSAGE`; plantilla de aviso `DIRECT_MESSAGE`; entrada de menú «Mensajes» (`/messages`). La privacidad (`user_settings.privacy`) añade `messages` (`EVERYONE`, `FOLLOWING`, `FRIENDS`, `NOBODY`).
 
+## Fase 26: coleccionismo a fondo <a id="fase-26"></a>
+
+**Ediciones (V67, Content, [ADR-099](08-registro-decisiones.md#adr-099)):** `item_editions` (`item_id`, `label` único por item sin mayúsculas, `year`, `language`, `format`, `finish`, `code`, `created_by`, `deleted_at`). Columna `edition_id` (sin FK) en `user_items`, `marketplace_listings` y `shop_products`.
+
+**Valor de la colección (V68, Collection, [ADR-100](08-registro-decisiones.md#adr-100)):** `collection_value_snapshots` (`user_id`, `day`, `currency`, `value_cents`, `items`): una foto al día cuando se consulta.
+
+**Series (V69, [ADR-101](08-registro-decisiones.md#adr-101)):** sin tablas nuevas; se usan las relaciones `PART_OF`, `EXPANSION_OF` y `CONTAINS` de `item_relations`. La migración solo añade la entrada «Mis series» a `menu_items`.
+
+**Diario y retos (V70, [ADR-102](08-registro-decisiones.md#adr-102)):**
+- Collection: `activity_logs` (`user_id`, `item_id`, `hobby_id`, `kind` PLAY|READ|WATCH|SESSION, `day`, `duration_minutes`, `players` texto JSON `[{name, winner}]`, `notes`, `visibility`).
+- Engagement: `user_goals` (`user_id`, `year`, `hobby_id` opcional, `metric` COMPLETED|ADDED|SESSIONS, `target`, `reached_at`), únicos por persona, año, métrica y hobby.
+- Datos iniciales: plantilla de aviso `GOAL_REACHED`, logros `GOAL_REACHED_1` y `GOAL_REACHED_5`, widget `GOALS` y menú «Diario» y «Mis retos».
+
+**Lanzamientos y Tu año (V71, [ADR-103](08-registro-decisiones.md#adr-103)):** sin tablas nuevas. Usan `items.release_date`, `user_items`, `activity_logs`, `item_reviews`, `user_achievements` y `user_goals`. La migración añade al menú «Lanzamientos» (de cada hobby) y «Mi año».
+
+**Intercambios y préstamos (V72, [ADR-104](08-registro-decisiones.md#adr-104)):**
+- `user_items.for_trade`.
+- `item_loans` (`owner_id`, `item_id`, `borrower_id` o `borrower_name`, `lent_on`, `due_on`, `remind`, `reminded_at`, `notes`, `returned_on`, `borrower_hidden`).
+- Plantilla de aviso `LOAN_DUE` y menú «Intercambios» y «Préstamos».
+
+**Pago protegido (V73, Marketplace, [ADR-106](08-registro-decisiones.md#adr-106)), preparado y sin uso:**
+- `marketplace_payments` (`transaction_id` único, `buyer_id`, `seller_id`, `amount_cents`, `fee_cents`, `currency`, `status` REQUIRES_PAYMENT|HELD|DISPUTED|RELEASED|REFUNDED|CANCELLED|FAILED, `provider`, `provider_payment_id`, `provider_transfer_id`, `hold_until`, `paid_at`, `released_at`, `refunded_at`).
+- `seller_payout_accounts` (`user_id`, `provider`, `provider_account_id`, `status` PENDING|ACTIVE|RESTRICTED).
+
 ## Resumen de cambios frente a la lista de v3
 
 | v3 | Ahora |

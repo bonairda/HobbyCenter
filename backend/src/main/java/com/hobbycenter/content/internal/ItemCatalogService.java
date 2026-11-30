@@ -1,5 +1,7 @@
 package com.hobbycenter.content.internal;
 
+import com.hobbycenter.content.ItemCatalog.EditionSummary;
+
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -31,7 +33,11 @@ class ItemCatalogService implements ItemCatalog {
 
 	private final Clock clock;
 
-	ItemCatalogService(ItemRepository items, JdbcClient jdbc, ApplicationEventPublisher events, Clock clock) {
+	private final EditionService editions;
+
+	ItemCatalogService(ItemRepository items, JdbcClient jdbc, ApplicationEventPublisher events, Clock clock,
+			EditionService editions) {
+		this.editions = editions;
 		this.items = items;
 		this.jdbc = jdbc;
 		this.events = events;
@@ -161,6 +167,75 @@ class ItemCatalogService implements ItemCatalog {
 			.param("hobby", hobbyId)
 			.param("text", text)
 			.param("limit", limit)
+			.query(UUID.class)
+			.list();
+	}
+
+	@Override
+	public List<EditionSummary> editions(UUID itemId) {
+		return editions.list(itemId);
+	}
+
+	@Override
+	public Map<UUID, EditionSummary> editionsById(java.util.Collection<UUID> ids) {
+		return editions.byIds(ids);
+	}
+
+	@Override
+	public Map<UUID, java.util.Set<UUID>> seriesOf(java.util.Collection<UUID> itemIds) {
+		Map<UUID, java.util.Set<UUID>> out = new java.util.HashMap<>();
+		if (itemIds.isEmpty()) {
+			return out;
+		}
+		jdbc.sql("""
+				SELECT source_item_id AS member, target_item_id AS series FROM item_relations
+				WHERE relation_type IN ('PART_OF', 'EXPANSION_OF') AND source_item_id IN (:ids)
+				UNION
+				SELECT target_item_id, source_item_id FROM item_relations
+				WHERE relation_type = 'CONTAINS' AND target_item_id IN (:ids)
+				UNION
+				SELECT target_item_id, target_item_id FROM item_relations
+				WHERE relation_type = 'EXPANSION_OF' AND target_item_id IN (:ids)
+				""")
+			.param("ids", itemIds)
+			.query((rs, n) -> out.computeIfAbsent(rs.getObject(1, UUID.class), k -> new java.util.HashSet<>())
+				.add(rs.getObject(2, UUID.class)))
+			.list();
+		return out;
+	}
+
+	@Override
+	public Map<UUID, List<UUID>> seriesMembers(java.util.Collection<UUID> seriesIds) {
+		Map<UUID, List<UUID>> out = new java.util.HashMap<>();
+		if (seriesIds.isEmpty()) {
+			return out;
+		}
+		jdbc.sql("""
+				SELECT m.series, m.member FROM (
+				  SELECT target_item_id AS series, source_item_id AS member, sort_order FROM item_relations
+				  WHERE relation_type IN ('PART_OF', 'EXPANSION_OF') AND target_item_id IN (:ids)
+				  UNION
+				  SELECT source_item_id, target_item_id, sort_order FROM item_relations
+				  WHERE relation_type = 'CONTAINS' AND source_item_id IN (:ids)
+				  UNION
+				  SELECT target_item_id, target_item_id, -1 FROM item_relations
+				  WHERE relation_type = 'EXPANSION_OF' AND target_item_id IN (:ids)
+				) m JOIN items i ON i.id = m.member AND i.status = 'PUBLISHED' AND i.deleted_at IS NULL
+				ORDER BY m.series, m.sort_order, i.release_date NULLS LAST, lower(i.title)
+				""")
+			.param("ids", seriesIds)
+			.query((rs, n) -> out.computeIfAbsent(rs.getObject(1, UUID.class), k -> new java.util.ArrayList<>())
+				.add(rs.getObject(2, UUID.class)))
+			.list();
+		return out;
+	}
+
+	@Override
+	public List<UUID> releasedOn(java.time.LocalDate day) {
+		return jdbc.sql("""
+				SELECT id FROM items WHERE release_date = :day AND status = 'PUBLISHED' AND deleted_at IS NULL
+				""")
+			.param("day", java.sql.Date.valueOf(day))
 			.query(UUID.class)
 			.list();
 	}

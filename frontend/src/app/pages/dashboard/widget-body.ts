@@ -1,7 +1,9 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { goalPercent } from '../profile/goals';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { WidgetDataView } from '../../api/models/widget-data-view';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -12,7 +14,13 @@ import { LanguageService } from '../../core/i18n/language.service';
  */
 @Component({
   selector: 'hc-widget-body',
-  imports: [RouterLink, MatIconModule, MatProgressSpinnerModule, TranslocoDirective],
+  imports: [
+    RouterLink,
+    MatIconModule,
+    MatProgressBarModule,
+    MatProgressSpinnerModule,
+    TranslocoDirective,
+  ],
   template: `
     <ng-container *transloco="let t">
       @let d = data();
@@ -192,6 +200,32 @@ import { LanguageService } from '../../core/i18n/language.service';
               </ul>
             }
           }
+          @case ('GOALS') {
+            @if ((d.goals ?? []).length === 0) {
+              <p class="muted">{{ t('dashboard.widget.noGoals') }}</p>
+              <a class="more" routerLink="/goals">{{ t('dashboard.widget.setGoals') }}</a>
+            } @else {
+              <ul class="goals">
+                @for (g of d.goals; track $index) {
+                  <li>
+                    <span class="goal-name"
+                      >{{ t('goals.metric.' + g.metric, { count: g.target }) }}
+                      @if (g.hobbyName) {
+                        · {{ g.hobbyName }}
+                      }
+                    </span>
+                    <span class="goal-count">{{ g.progress }} / {{ g.target }}</span>
+                    <mat-progress-bar
+                      mode="determinate"
+                      [value]="goalPercent(g)"
+                      [attr.aria-label]="t('goals.metric.' + g.metric, { count: g.target })"
+                    />
+                  </li>
+                }
+              </ul>
+              <a class="more" routerLink="/goals">{{ t('dashboard.widget.moreGoals') }}</a>
+            }
+          }
           @case ('NOTE') {
             @if (d.text) {
               <p class="note">{{ d.text }}</p>
@@ -259,6 +293,24 @@ import { LanguageService } from '../../core/i18n/language.service';
       align-items: center;
       justify-content: center;
       gap: 8px;
+    }
+    .goals {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 8px;
+      li {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 4px 8px;
+        padding: 4px 0;
+        mat-progress-bar {
+          grid-column: 1 / -1;
+        }
+      }
+    }
+    .goal-count {
+      color: var(--mat-sys-on-surface-variant);
+      font-variant-numeric: tabular-nums;
     }
     .badges {
       list-style: none;
@@ -426,6 +478,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 export class WidgetBody {
   private readonly language = inject(LanguageService);
   readonly data = input<WidgetDataView | null>(null);
+  protected readonly goalPercent = goalPercent;
 
   protected readonly statusMax = computed(() =>
     Math.max(0, ...(this.data()?.statuses ?? []).map((s) => s.count)),

@@ -1,3 +1,7 @@
+import { BulkBar } from '../../shared/bulk-bar';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { getMyCollectionValue } from '../../api/fn/collection-controller/get-my-collection-value';
+import { CollectionValueView } from '../../api/models/collection-value-view';
 import { EmptyState, SkeletonGrid, ViewToggle } from '../../shared/states';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -30,6 +34,8 @@ type Shelf = 'collection' | 'wishlist';
 @Component({
   selector: 'hc-my-shelf',
   imports: [
+    BulkBar,
+    MatCheckboxModule,
     EmptyState,
     SkeletonGrid,
     ViewToggle,
@@ -79,6 +85,15 @@ type Shelf = 'collection' | 'wishlist';
                 }}</span>
               </div>
             }
+            @if (value(); as v) {
+              @if (v.valuedItems > 0) {
+                <div class="estimated">
+                  <strong>{{ money(v.valueCents, v.currency) }}</strong><span>{{
+                    t('valuation.estimated', { count: v.valuedItems })
+                  }}</span>
+                </div>
+              }
+            }
             <div>
               <strong>{{ st.trackedCount }}</strong><span>{{ t('shelf.stats.tracked') }}</span>
             </div>
@@ -124,6 +139,18 @@ type Shelf = 'collection' | 'wishlist';
       </div>
 
       <div class="results-bar">
+        @if (items().length) {
+          <button
+            mat-button
+            type="button"
+            (click)="toggleSelecting()"
+            [attr.aria-pressed]="selecting()"
+          >
+            <mat-icon>{{ selecting() ? 'close' : 'checklist' }}</mat-icon>{{
+              t(selecting() ? 'bulk.stop' : 'bulk.start')
+            }}
+          </button>
+        }
         <hc-view-toggle storageKey="shelf" [(mode)]="view" />
       </div>
       @if (loading() && items().length === 0) {
@@ -145,25 +172,50 @@ type Shelf = 'collection' | 'wishlist';
       <div class="grid" [class.list]="view() === 'list'">
         @for (u of items(); track u.itemId) {
           @if (u.item) {
-            <hc-item-card [item]="u.item" [layout]="view()">
-              <span class="badges">
-                @if (shelf() === 'collection' && u.quantity > 1) {
-                  <span class="badge">×{{ u.quantity }}</span>
-                }
-                @if (shelf() === 'wishlist' && u.wishlistPriority) {
-                  <span class="badge">{{ t('itemActions.priorities.' + u.wishlistPriority) }}</span>
-                }
-                @if (u.trackingStatus) {
-                  <span class="badge">{{ stateLabel(u.trackingStatus) }}</span>
-                }
-                @if (u.personalRating) {
-                  <span class="badge">★ {{ u.personalRating }}</span>
-                }
-              </span>
-            </hc-item-card>
+            <div class="cell" [class.picked]="picked().has(u.itemId)">
+              @if (selecting()) {
+                <mat-checkbox
+                  class="pick"
+                  [checked]="picked().has(u.itemId)"
+                  (change)="toggle(u.itemId)"
+                  [aria-label]="t('bulk.pick', { title: u.item.title })"
+                />
+              }
+              <hc-item-card [item]="u.item" [layout]="view()">
+                <span class="badges">
+                  @if (shelf() === 'collection' && u.quantity > 1) {
+                    <span class="badge">×{{ u.quantity }}</span>
+                  }
+                  @if (shelf() === 'wishlist' && u.wishlistPriority) {
+                    <span class="badge">{{
+                      t('itemActions.priorities.' + u.wishlistPriority)
+                    }}</span>
+                  }
+                  @if (u.trackingStatus) {
+                    <span class="badge">{{ stateLabel(u.trackingStatus) }}</span>
+                  }
+                  @if (u.personalRating) {
+                    <span class="badge">★ {{ u.personalRating }}</span>
+                  }
+                  @if (u.forTrade) {
+                    <span class="badge">{{ t('itemActions.forTrade') }}</span>
+                  }
+                </span>
+              </hc-item-card>
+            </div>
           }
         }
       </div>
+      @if (selecting()) {
+        <hc-bulk-bar
+          [selected]="pickedIds()"
+          [shelf]="shelf()"
+          [states]="states()"
+          (all)="pickAll()"
+          (clear)="clearPicked()"
+          (done)="afterBulk()"
+        />
+      }
       @if (items().length < total()) {
         <div class="more">
           <button mat-stroked-button (click)="load(page + 1)">{{ t('catalog.more') }}</button>
@@ -213,7 +265,7 @@ type Shelf = 'collection' | 'wishlist';
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(var(--hc-card-min, 170px), 1fr));
       gap: 16px;
       &.list {
         grid-template-columns: 1fr;
@@ -223,7 +275,25 @@ type Shelf = 'collection' | 'wishlist';
     .results-bar {
       display: flex;
       justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
       margin-bottom: 12px;
+    }
+    .cell {
+      position: relative;
+      border-radius: 16px;
+    }
+    .cell.picked {
+      outline: 3px solid var(--mat-sys-primary);
+      outline-offset: 2px;
+    }
+    .pick {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      z-index: 2;
+      background: var(--mat-sys-surface);
+      border-radius: 8px;
     }
     .badges {
       display: flex;
@@ -266,6 +336,7 @@ export class MyShelf {
   protected readonly hobbyDetail = signal<HobbyDetailView | null>(null);
   protected readonly hobbyName = computed(() => this.hobbyDetail()?.hobby.name ?? '');
   protected readonly stats = signal<CollectionStatsView | null>(null);
+  protected readonly value = signal<CollectionValueView | null>(null);
   protected readonly states = signal<TrackingStateView[]>([]);
   protected readonly items = signal<UserItemView[]>([]);
   protected readonly total = signal(0);
@@ -276,6 +347,10 @@ export class MyShelf {
   protected readonly sort = signal('updated');
   protected page = 0;
   private debounce: ReturnType<typeof setTimeout> | undefined;
+  /** Edición en bloque (ADR-105). */
+  protected readonly selecting = signal(false);
+  protected readonly picked = signal<Set<string>>(new Set());
+  protected readonly pickedIds = computed(() => [...this.picked()]);
 
   constructor() {
     effect(() => {
@@ -287,6 +362,13 @@ export class MyShelf {
         this.status.set(null);
         this.api.invoke(getActiveHobby, { slug }).then((d) => this.hobbyDetail.set(d));
         this.api.invoke(getMyItemStats, { hobby: slug }).then((s) => this.stats.set(s));
+        if (this.shelf() === 'collection') {
+          // Valor estimado con los precios del mercado y las tiendas (ADR-100)
+          this.api
+            .invoke(getMyCollectionValue, { hobby: slug })
+            .then((v) => this.value.set(v))
+            .catch(() => this.value.set(null));
+        }
         this.api
           .invoke(listTrackingStates, { slug })
           .then((s) => this.states.set(s))
@@ -294,6 +376,32 @@ export class MyShelf {
         this.load(0);
       });
     });
+  }
+
+  protected toggleSelecting(): void {
+    this.selecting.set(!this.selecting());
+    this.picked.set(new Set());
+  }
+
+  protected toggle(itemId: string): void {
+    const next = new Set(this.picked());
+    if (next.has(itemId)) next.delete(itemId);
+    else next.add(itemId);
+    this.picked.set(next);
+  }
+
+  protected clearPicked(): void {
+    this.picked.set(new Set());
+  }
+
+  protected pickAll(): void {
+    this.picked.set(new Set(this.items().map((u) => u.itemId)));
+  }
+
+  protected afterBulk(): void {
+    this.picked.set(new Set());
+    this.load(0);
+    this.api.invoke(getMyItemStats, { hobby: this.hobby() }).then((s) => this.stats.set(s));
   }
 
   protected stateLabel(code: string): string {

@@ -23,6 +23,8 @@ import com.hobbycenter.billing.BillingEvents.PremiumPaymentFailed;
 import com.hobbycenter.billing.BillingEvents.PremiumStarted;
 import com.hobbycenter.billing.BillingEvents.PremiumTrialEnding;
 import com.hobbycenter.engagement.EngagementEvents.AchievementUnlocked;
+import com.hobbycenter.engagement.EngagementEvents.GoalReached;
+import com.hobbycenter.collection.CollectionEvents.LoanDue;
 import com.hobbycenter.marketplace.MarketplaceEvents.MessagePosted;
 import com.hobbycenter.marketplace.MarketplaceEvents.OfferAccepted;
 import com.hobbycenter.marketplace.MarketplaceEvents.OfferReceived;
@@ -156,6 +158,26 @@ class NotificationListeners {
 		notify(e.userId(), NotificationType.ACHIEVEMENT_UNLOCKED, null,
 				Map.of("achievement", e.name(), "icon", e.icon(), "code", e.code(), "username",
 						e.username() == null ? "" : e.username()));
+	}
+
+	/** Reto anual cumplido (ADR-102): enlaza a Mis retos. */
+	@ApplicationModuleListener
+	void on(GoalReached e) {
+		Map<String, Object> payload = new java.util.HashMap<>();
+		payload.put("target", e.target());
+		payload.put("year", e.year());
+		payload.put("metric", e.metric());
+		if (e.hobby() != null) {
+			payload.put("hobby", e.hobby());
+		}
+		notify(e.userId(), NotificationType.GOAL_REACHED, null, payload);
+	}
+
+	/** Plazo de un préstamo (ADR-104): enlaza a Préstamos. */
+	@ApplicationModuleListener
+	void on(LoanDue e) {
+		notify(e.ownerId(), NotificationType.LOAN_DUE, null,
+				Map.of("title", e.title(), "borrower", e.borrower(), "loanId", e.loanId().toString()));
 	}
 
 	// --- Premium (Fase 14): sin actor; enlazan a Ajustes › Suscripción ---------------------

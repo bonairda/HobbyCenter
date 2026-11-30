@@ -257,7 +257,9 @@
     "current-session": "To close this device, use “Sign out”.",
     "messages-closed": "This person doesn't accept messages.",
     "messages-friends-only": "This person only accepts messages from friends.",
-    "messages-following-only": "This person only accepts messages from people they follow."
+    "messages-following-only": "This person only accepts messages from people they follow.",
+    "edition-exists": "There is already an edition with that name.",
+    "edition-limit": "This item already has too many editions."
   },
   "auth": {
     "fields": {
@@ -383,7 +385,7 @@
       "theme": "Theme",
       "timezone": "Time zone",
       "personal": "Your style",
-      "personalLead": "Applied instantly and saved to your account.",
+      "personalLead": "Choose how HobbyCenter looks. Every change shows right away (this page is the preview) and is saved to your account, so your phone and the web look the same.",
       "accent": "Main color",
       "accents": {
         "AZURE": "Blue",
@@ -406,6 +408,107 @@
       "densities": {
         "COMFORTABLE": "Comfortable",
         "COMPACT": "Compact"
+      },
+      "reset": "Back to default",
+      "resetConfirm": "Go back to the default look? All your style changes will be removed.",
+      "previewTitle": "Preview",
+      "previewItem": "Epic adventure",
+      "previewType": "Game · 2026",
+      "previewText": "This is how text, cards and buttons will look with your style.",
+      "previewAdd": "Add",
+      "previewWish": "I want it",
+      "colorTheme": "Colour theme",
+      "themes": {
+        "VIVID": "Vivid",
+        "CALM": "Calm",
+        "PASTEL": "Pastel",
+        "RETRO": "Retro",
+        "DEEP": "Deep dark"
+      },
+      "themeHints": {
+        "VIVID": "More colour in bars, backgrounds and cards",
+        "CALM": "Understated, as it used to be",
+        "PASTEL": "Soft, bright tones",
+        "RETRO": "Warm paper and classic titles",
+        "DEEP": "Always dark, almost black"
+      },
+      "hobbyColors": "Your hobby colours",
+      "hobbyColorsLead": "Each hobby has its colour in the menu, its headers and its cards. Change it as you like.",
+      "hobbyColorOf": "{{hobby}} colour",
+      "hobbyColorReset": "Use its own",
+      "buttonsAndText": "Buttons and text",
+      "backgroundAndShape": "Background and shape",
+      "lists": "Lists and cards",
+      "accessibility": "Accessibility",
+      "choices": {
+        "buttons": "Buttons",
+        "fontSize": "Text size",
+        "font": "Font",
+        "background": "Background",
+        "corners": "Corners",
+        "density": "Density",
+        "listView": "List view",
+        "cardFields": "On cards",
+        "contrast": "Contrast",
+        "colorVision": "Colours",
+        "motion": "Animations"
+      },
+      "values": {
+        "buttons": {
+          "ICON_TEXT": "Icon and text",
+          "ICON": "Icon only",
+          "TEXT": "Text only"
+        },
+        "fontSize": {
+          "SMALL": "Small",
+          "NORMAL": "Normal",
+          "LARGE": "Large",
+          "XLARGE": "Extra large"
+        },
+        "font": {
+          "DEFAULT": "Normal",
+          "READABLE": "More readable"
+        },
+        "background": {
+          "GRADIENT": "Gradient",
+          "PLAIN": "Plain",
+          "PATTERN": "Pattern"
+        },
+        "corners": {
+          "SOFT": "Soft",
+          "ROUNDED": "Rounded",
+          "EXTRA": "Extra rounded"
+        },
+        "density": {
+          "COMFORTABLE": "Comfortable",
+          "COMPACT": "Compact"
+        },
+        "listView": {
+          "GRID": "Grid",
+          "LIST": "List",
+          "COMPACT": "Compact"
+        },
+        "cardFields": {
+          "RATING": "Rating",
+          "PRICE": "Price",
+          "OWNED": "In my collection",
+          "TYPE": "Type",
+          "DATE": "Year"
+        },
+        "contrast": {
+          "NORMAL": "Normal",
+          "HIGH": "High"
+        },
+        "colorVision": {
+          "NONE": "Standard",
+          "DEUTAN": "Red and green",
+          "TRITAN": "Blue and yellow"
+        },
+        "motion": {
+          "SYSTEM": "Like my device",
+          "REDUCED": "Reduced",
+          "FULL": "All"
+        }
       }
     },
     "data": {
@@ -451,7 +554,9 @@
         "SHOP_EVENT_CANCELLED": "Cancelled shop events",
         "ANNOUNCEMENT": "HobbyCenter news and announcements",
         "DIRECT_MESSAGE": "Direct messages",
-        "WISHLIST_AVAILABLE": "Something on my wishlist goes on sale"
+        "WISHLIST_AVAILABLE": "Something on my wishlist goes on sale",
+        "GOAL_REACHED": "Yearly goals reached",
+        "LOAN_DUE": "Due dates of my loans"
       },
       "tableCaption": "Alerts by type and channel",
       "channel": {
@@ -997,7 +1102,8 @@
         "WISHLIST_SIZE": "Items in wishlist",
         "COMPLETED": "Completed items",
         "REVIEWS": "Reviews written",
-        "COMMUNITY_POSTS": "Community posts"
+        "COMMUNITY_POSTS": "Community posts",
+        "GOALS_REACHED": "Yearly goals reached"
       }
     },
     "billing": {
@@ -1802,7 +1908,8 @@
     "customValue": "Value",
     "customAdd": "Add field",
     "removedFromCollection": "Removed from your collection",
-    "removedFromWishlist": "Removed from your wishlist"
+    "removedFromWishlist": "Removed from your wishlist",
+    "forTrade": "For trade"
   },
   "shelf": {
     "collection": {
@@ -1966,7 +2073,10 @@
       "noCommunities": "You haven't joined any community yet.",
       "noNews": "No news from your hobbies yet.",
       "moreNews": "More news",
-      "noAchievements": "No achievements yet."
+      "noAchievements": "No achievements yet.",
+      "noGoals": "No goals this year yet.",
+      "setGoals": "Set a goal",
+      "moreGoals": "See my goals"
     },
     "templateSharedPending": "Template submitted: it will be published once reviewed."
   },
@@ -1994,7 +2104,8 @@
       "CREATED_LIST": "created the list",
       "FOLLOWED": "started following",
       "POSTED_TOPIC": "started the topic",
-      "REVIEWED": "reviewed"
+      "REVIEWED": "reviewed",
+      "LOGGED": "logged {{status}} of"
     },
     "reactions": "Reactions",
     "reaction": {
@@ -2093,12 +2204,15 @@
       "ACCOUNT_VIEWED_BY_SUPPORT": "The HobbyCenter team viewed your account to help you: {{reason}}",
       "ANNOUNCEMENT": "{{title}}: {{body}}",
       "DIRECT_MESSAGE": "{{actor}} sent you a message",
-      "WISHLIST_AVAILABLE": "“{{title}}”, from your wishlist, {{wish}}"
+      "WISHLIST_AVAILABLE": "“{{title}}”, from your wishlist, {{wish}}",
+      "GOAL_REACHED": "Goal reached! {{goal}} in {{year}}",
+      "LOAN_DUE": "Time to get \"{{title}}\" back from {{borrower}}"
     },
     "wishlist": {
       "MARKETPLACE_LISTING": "is on the marketplace {{price}}",
       "SHOP_PRODUCT": "is at {{where}} for {{price}}",
-      "SHOP_PRICE_DROP": "dropped to {{price}} at {{where}}"
+      "SHOP_PRICE_DROP": "dropped to {{price}} at {{where}}",
+      "RELEASED": "comes out today"
     }
   },
   "unsubscribe": {
@@ -2917,7 +3031,7 @@
     "back": "Back to my collection",
     "title": "Bring my collection",
     "lead": "Upload a CSV with your collection and we'll match it with the catalog. You'll review every row before anything is saved.",
-    "tipExport": "You can use the CSV HobbyCenter exports, your own spreadsheet saved as CSV or our template.",
+    "tipExport": "You can use the CSV HobbyCenter exports, your own spreadsheet saved as CSV or our template, or an export from Goodreads, Letterboxd, BoardGameGeek or MyAnimeList.",
     "tipColumns": "Columns we understand: title, code (barcode or ISBN), quantity, condition, price, currency, purchase date, rating and notes.",
     "tipMerge": "Nothing is deleted: if you already had an item, it's updated with the file.",
     "choose": "Choose CSV file",
@@ -2948,6 +3062,257 @@
       "invalid-in_wishlist": "Invalid “wishlist” value (yes/no)",
       "invalid-wishlist_priority": "Priority is not a number",
       "wrong-hobby": "That item belongs to another hobby"
+    },
+    "format": "Where it comes from",
+    "formatHint": "Goodreads, Letterboxd, BoardGameGeek and MyAnimeList are detected automatically.",
+    "detected": "{{app}} export: ratings and states adapted",
+    "formats": {
+      "AUTO": "Detect automatically",
+      "GOODREADS": "Goodreads",
+      "LETTERBOXD": "Letterboxd (watched or diary)",
+      "LETTERBOXD_WATCHLIST": "Letterboxd (watchlist)",
+      "BGG": "BoardGameGeek",
+      "MAL": "MyAnimeList (XML)",
+      "CSV": "HobbyCenter CSV"
+    }
+  },
+  "editions": {
+    "title": "Editions",
+    "edition": "Edition",
+    "unspecified": "Not specified",
+    "addOther": "Add another edition…",
+    "add": "Add edition",
+    "none": "No editions yet. Add yours so you can pick it in your collection.",
+    "label": "Name",
+    "labelHint": "For example: “1st edition, hardcover” or “Foil”",
+    "year": "Year",
+    "language": "Language",
+    "format": "Format",
+    "finish": "Finish or variant",
+    "code": "Barcode or ISBN"
+  },
+  "valuation": {
+    "title": "Estimated value",
+    "basis": {
+      "SALES": "Based on {{count}} sales in the last 90 days",
+      "ASKING": "Based on {{count}} prices for sale now"
+    },
+    "chart": "Sale price per week ({{weeks}} weeks)",
+    "hint": "Median of what sold on the HobbyCenter marketplace and shops. A guide, not an appraisal.",
+    "estimated": "estimated value ({{count}} priced)"
+  },
+  "series": {
+    "title": "My series",
+    "lead": "The series, sagas and sets you own something from: how far you are and what is missing.",
+    "progress": "{{owned}} of {{total}} · {{percent}}%",
+    "progressLabel": "Progress of {{title}}",
+    "missing": "Missing: {{count}}",
+    "inWishlist": "In your wishlist",
+    "wishlistMissing": "Add the missing ones to the wishlist",
+    "added": "Added to the wishlist: {{count}}",
+    "complete": "Series complete!",
+    "emptyTitle": "No series yet",
+    "emptyText": "When your collection has something that belongs to a series or a set, you will see here what is left to complete it."
+  },
+  "journal": {
+    "title": "Journal",
+    "lead": "Every game, reading, viewing or session you log. Log them from each item's page.",
+    "year": "Year",
+    "mine": "My journal",
+    "add": "Log",
+    "addShort": "Log",
+    "edit": "Edit",
+    "editEntry": "Edit the entry for {{title}}",
+    "deleteEntry": "Delete the entry for {{title}}",
+    "confirmDelete": "Delete the entry for \"{{title}}\" on {{day}}?",
+    "kind": "What",
+    "kinds": {
+      "PLAY": "Game",
+      "READ": "Reading",
+      "WATCH": "Viewing",
+      "SESSION": "Session"
+    },
+    "day": "Date",
+    "minutes": "Duration (minutes)",
+    "players": "Who with (optional)",
+    "playerName": "Person {{n}}",
+    "winner": "Won",
+    "addPlayer": "Add person",
+    "removePlayer": "Remove person {{n}}",
+    "notes": "Notes",
+    "shared": "Show it in my activity",
+    "isShared": "Shown in your activity",
+    "count": {
+      "PLAY": "Times played: {{count}}",
+      "READ": "Times read: {{count}}",
+      "WATCH": "Times watched: {{count}}",
+      "SESSION": "Sessions logged: {{count}}"
+    },
+    "total": "{{time}} in total",
+    "sessions": "Entries: {{count}}",
+    "never": "You haven't logged anything for this item yet.",
+    "openAll": "See my journal",
+    "emptyTitle": "Nothing logged this year",
+    "emptyText": "Open something in your collection and press \"Log\" to record a game, a reading or a session.",
+    "toCollection": "Go to my collection"
+  },
+  "goals": {
+    "title": "My goals for {{year}}",
+    "profileTitle": "Goals for {{year}}",
+    "lead": "Set goals for the year. Progress counts itself from your collection, tracking and journal.",
+    "new": "New goal",
+    "what": "Goal",
+    "target": "Target",
+    "hobby": "Hobby",
+    "allHobbies": "All my hobbies",
+    "create": "Set the goal",
+    "editTarget": "Change the target",
+    "delete": "Delete the goal",
+    "confirmDelete": "Delete this goal?",
+    "metricName": {
+      "COMPLETED": "Finish",
+      "ADDED": "Add to the collection",
+      "SESSIONS": "Log in the journal"
+    },
+    "metric": {
+      "COMPLETED": "Finish: {{count}}",
+      "ADDED": "Add to the collection: {{count}}",
+      "SESSIONS": "Log in the journal: {{count}}"
+    },
+    "emptyTitle": "No goals yet",
+    "emptyText": "For example: finish 30 books, play 50 games or add 20 games to your collection."
+  },
+  "releases": {
+    "title": "Releases",
+    "lead": "What comes out each month according to the catalog. If something on your wishlist comes out today, we let you know.",
+    "previous": "Previous month",
+    "next": "Next month",
+    "view": "View",
+    "calendar": "Calendar",
+    "list": "List",
+    "caption": "Releases in {{month}}",
+    "emptyTitle": "Nothing this month",
+    "emptyText": "There are no releases with a date in the catalog for this month."
+  },
+  "year": {
+    "kicker": "Your year on HobbyCenter",
+    "title": "{{name}}'s {{year}}",
+    "otherYears": "Other years",
+    "share": "Share",
+    "copied": "Link copied",
+    "stats": "Statistics",
+    "nothing": "Nothing to tell about this year yet.",
+    "numbers": "The year in numbers",
+    "added": "added to the collection",
+    "completed": "finished",
+    "sessions": "journal entries",
+    "time": "of games and sessions",
+    "reviews": "reviews",
+    "goals": "goals reached",
+    "byHobby": "By hobby",
+    "hobbyLine": "Added: {{added}} · Finished: {{completed}} · Journal: {{sessions}}",
+    "finished": "Finished",
+    "mostLogged": "Most logged",
+    "times": "Times: {{count}}",
+    "favorites": "Top rated",
+    "average": "Average review score: {{avg}}",
+    "achievements": "Achievements of the year",
+    "collectionHidden": "Your collection is not visible on your profile, so only your reviews, achievements and goals show here.",
+    "link": "Their {{year}} on HobbyCenter",
+    "linkMine": "Your {{year}} on HobbyCenter"
+  },
+  "trades": {
+    "title": "Trades",
+    "lead": "People who have something on your wishlist and want something you offer for trade.",
+    "counts": "You offer for trade: {{offering}} · On your wishlist: {{wishing}}",
+    "theyHave": "Has what you want",
+    "theyWant": "Wants what you offer",
+    "offer": "Post a trade",
+    "offerItem": "Post a trade of {{title}} on the marketplace",
+    "emptyTitle": "No possible trades yet",
+    "emptyText": "When someone has something on your wishlist and wants something you offer, they will show up here.",
+    "emptyNoOffer": "Tick \"For trade\" in the details of your copies (on each item's page) so we can find trades for you."
+  },
+  "loans": {
+    "pageTitle": "Loans",
+    "lead": "What you have lent and what others have lent you. To lend something, open it from your collection.",
+    "title": "Loan",
+    "lentTab": "What I lent ({{count}})",
+    "borrowedTab": "Lent to me ({{count}})",
+    "lendTitle": "Lend \"{{title}}\"",
+    "who": "Who to",
+    "someoneHere": "Someone on HobbyCenter",
+    "someoneElse": "Someone else",
+    "username": "Username",
+    "name": "Name",
+    "lentOn": "Since",
+    "dueOn": "Until (optional)",
+    "remind": "Remind me that day",
+    "notes": "Notes",
+    "lend": "Lend",
+    "lentTo": "Lent to {{who}} since {{since}}",
+    "borrowedFrom": "{{who}} lent it to you on {{since}}",
+    "until": "until {{day}}",
+    "returnedOn": "returned on {{day}}",
+    "late": "Overdue",
+    "returned": "I got it back",
+    "gaveBack": "I gave it back",
+    "atHome": "You have it at home.",
+    "all": "See my loans",
+    "delete": "Delete the loan of {{title}}",
+    "hide": "Remove {{title}} from my list",
+    "confirmDelete": "Delete the loan of \"{{title}}\"?",
+    "confirmHide": "Remove \"{{title}}\" from what was lent to you?",
+    "emptyLent": "You haven't lent anything",
+    "emptyLentText": "Open something in your collection and press \"Lend\" to note who you lent it to.",
+    "emptyBorrowed": "Nobody has lent you anything"
+  },
+  "bulk": {
+    "start": "Select",
+    "stop": "Done",
+    "toolbar": "Bulk edit",
+    "selected": "Selected: {{count}}",
+    "all": "All",
+    "none": "None",
+    "actions": "Change",
+    "pick": "Select {{title}}",
+    "status": "Status",
+    "noStatus": "No status",
+    "addToList": "Add to a list",
+    "noLists": "You have no lists yet",
+    "visibility": "Visibility",
+    "public": "Visible on my profile",
+    "private": "Private",
+    "trade": "For trade",
+    "tradeOn": "Mark for trade",
+    "tradeOff": "Unmark for trade",
+    "attribute": "Own field (location…)",
+    "attributeName": "Field name",
+    "attributeValue": "Value of \"{{name}}\" (empty to remove it)",
+    "locationDefault": "Location",
+    "removeCollection": "Remove from collection",
+    "removeWishlist": "Remove from wishlist",
+    "remove": "Remove completely",
+    "done": "Done: {{done}}",
+    "partial": "Done: {{done}} · Failed: {{failed}}",
+    "confirm": {
+      "REMOVE_FROM_COLLECTION": "Remove the selected items ({{count}}) from your collection?",
+      "REMOVE_FROM_WISHLIST": "Remove the selected items ({{count}}) from your wishlist?",
+      "REMOVE": "Remove the selected items ({{count}}) completely? Their statuses, notes and ratings will be lost."
+    }
+  },
+  "protectedPay": {
+    "title": "Protected payment",
+    "pay": "Pay with protected payment",
+    "lead": "You pay on HobbyCenter and we keep the money until you confirm you received it (or {{days}} days pass after shipping). Fee: {{fee}}%.",
+    "status": {
+      "REQUIRES_PAYMENT": "Awaiting payment.",
+      "HELD": "Paid: the money is held until delivery.",
+      "DISPUTED": "Disputed: the money is still held.",
+      "RELEASED": "Released to the seller.",
+      "REFUNDED": "Refunded to the buyer.",
+      "CANCELLED": "Payment cancelled.",
+      "FAILED": "The payment did not go through."
     }
   }
 }

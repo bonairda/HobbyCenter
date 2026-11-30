@@ -9,6 +9,8 @@ export interface ListingView {
   createdAt: string;
   currency: string;
   description?: string;
+  editionId?: string;
+  editionLabel?: string;
   expiresAt: string;
   id: string;
   item: MarketItemView;

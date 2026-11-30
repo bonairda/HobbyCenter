@@ -276,7 +276,7 @@ class ActivityService {
 				return false;
 			}
 			boolean shown = switch (a.verb()) {
-				case ADDED_TO_COLLECTION, TRACKING_CHANGED -> actor.showCollection();
+				case ADDED_TO_COLLECTION, TRACKING_CHANGED, LOGGED -> actor.showCollection();
 				case ADDED_TO_WISHLIST -> actor.showWishlist();
 				case CREATED_LIST -> actor.showLists();
 				case FOLLOWED, POSTED_TOPIC, REVIEWED -> true;

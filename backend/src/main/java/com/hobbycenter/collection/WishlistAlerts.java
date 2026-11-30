@@ -17,7 +17,9 @@ public interface WishlistAlerts {
 		/** Una tienda lo tiene (producto nuevo o vuelve a tener existencias). */
 		SHOP_PRODUCT,
 		/** Una tienda lo ha rebajado. */
-		SHOP_PRICE_DROP
+		SHOP_PRICE_DROP,
+		/** Sale hoy (calendario de lanzamientos, ADR-103). */
+		RELEASED
 
 	}
 

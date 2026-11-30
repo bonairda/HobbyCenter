@@ -29,6 +29,7 @@ import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetActivityView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetAchievementView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetCommunityView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetItemView;
+import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetGoalView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetNewsView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetState;
 import com.hobbycenter.identity.UserDirectory.PublicUser;
@@ -150,6 +151,14 @@ class WidgetDataService {
 						.stream()
 						.map(a -> new WidgetAchievementView(a.code(), I18n.resolve(a.name()), a.icon(), a.points(),
 								a.unlockedAt()))
+						.toList());
+			// Retos del año del dueño (ADR-102), públicos como sus estadísticas
+			case "GOALS" -> new WidgetDataView(code, WidgetState.OK, null, null, null, null, null, null, null, null,
+					null, null, engagement.currentGoals(owner.id())
+						.stream()
+						.map(g -> new WidgetGoalView(g.metric(), g.hobby(),
+								g.hobbyName() == null ? null : I18n.resolve(g.hobbyName()), g.target(), g.progress(),
+								g.reachedAt()))
 						.toList());
 			// Definición nueva sin código que la pinte todavía
 			default -> WidgetDataView.empty(code, WidgetState.UNAVAILABLE);

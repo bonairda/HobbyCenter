@@ -75,7 +75,7 @@ import { formatPrice } from './shop-products';
               @if (o.featured) {
                 <span class="badge">{{ t('shop.offers.featured') }}</span>
               }
-              <strong class="price">{{ price(o) }}</strong>
+              <strong class="price card-price">{{ price(o) }}</strong>
               @if (auth.isAuthenticated()) {
                 <button
                   mat-stroked-button
@@ -564,7 +564,7 @@ export class ShopPro {
                 }
               </span>
               <strong class="title">{{ o.item.title }}</strong>
-              <span class="price">{{ price(o) }}</span>
+              <span class="price card-price">{{ price(o) }}</span>
               <span class="shop">
                 {{ o.shopName }}
                 @if (o.verified) {

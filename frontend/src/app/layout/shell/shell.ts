@@ -39,6 +39,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { MessagesService } from '../../core/messages/messages.service';
+import { AppearanceService } from '../../core/theme/appearance.service';
 
 interface BottomEntry {
   labelKey: string;
@@ -156,6 +157,7 @@ export class Shell {
   protected readonly navigation = inject(NavigationService);
   protected readonly notifications = inject(NotificationService);
   protected readonly messages = inject(MessagesService);
+  protected readonly appearance = inject(AppearanceService);
 
   /** Anuncios vigentes para quien mira (ADR-091), sin los que ha cerrado en este navegador. */
   protected readonly announcements = signal<ActiveAnnouncementView[]>([]);
@@ -202,7 +204,10 @@ export class Shell {
   protected readonly currentHobbyColor = computed(() => {
     const slug = this.currentHobby();
     return slug
-      ? (this.navigation.nav().hobbies.find((h) => h.slug === slug)?.color ?? null)
+      ? this.appearance.hobbyColor(
+          slug,
+          this.navigation.nav().hobbies.find((h) => h.slug === slug)?.color,
+        )
       : null;
   });
 

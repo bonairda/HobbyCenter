@@ -50,6 +50,33 @@ public interface ItemCatalog {
 	Map<String, ItemSummary> similarTitles(UUID contentTypeId, Collection<String> titles);
 
 	/**
+	 * Series a las que pertenece cada item (ADR-101): el item «forma parte de» o es «expansión de»
+	 * otro, o ese otro lo «contiene». Un juego base con expansiones es su propio set (base y
+	 * expansiones). Item → ids de sus series.
+	 */
+	Map<UUID, Set<UUID>> seriesOf(Collection<UUID> itemIds);
+
+	/** Items publicados de cada serie, por orden (el juego base, si lo es, el primero). Serie → ids. */
+	Map<UUID, List<UUID>> seriesMembers(Collection<UUID> seriesIds);
+
+	/** Items publicados que salen ese día (avisos del calendario de lanzamientos, ADR-103). */
+	List<UUID> releasedOn(java.time.LocalDate day);
+
+	/** Ediciones de un item (ADR-099), de la más antigua a la más nueva. */
+	List<EditionSummary> editions(UUID itemId);
+
+	/** Ediciones no borradas por id (las que no existan no aparecen). */
+	Map<UUID, EditionSummary> editionsById(Collection<UUID> ids);
+
+	/**
+	 * Una edición de un item (año, idioma, formato, acabado como «foil», código de barras o ISBN).
+	 * @param label nombre corto con el que se elige («1.ª edición, tapa dura»)
+	 */
+	record EditionSummary(UUID id, UUID itemId, String label, Integer year, String language, String format,
+			String finish, String code) {
+	}
+
+	/**
 	 * @param titleI18n títulos localizados (resolver con I18n; si no, {@code title})
 	 */
 	record ItemSummary(UUID id, UUID hobbyId, UUID contentTypeId, String title, Map<String, String> titleI18n,

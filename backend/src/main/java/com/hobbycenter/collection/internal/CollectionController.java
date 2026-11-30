@@ -50,8 +50,18 @@ class CollectionController {
 
 	private final CollectionImportService importer;
 
+	private final ValuationService valuation;
+
+	private final SeriesService series;
+
+	private final BulkEditService bulk;
+
 	CollectionController(CollectionService service, RecommendationService recommendations, WishlistAlertService alerts,
-			CollectionImportService importer) {
+			CollectionImportService importer, ValuationService valuation, SeriesService series,
+			BulkEditService bulk) {
+		this.bulk = bulk;
+		this.series = series;
+		this.valuation = valuation;
 		this.importer = importer;
 		this.alerts = alerts;
 		this.service = service;
@@ -167,10 +177,126 @@ class CollectionController {
 		service.remove(CurrentUser.id(), itemId);
 	}
 
+	// --- Valor (ADR-100) -------------------------------------------------------------------
+
+	/** @param basis SALES (ventas de los últimos 90 días) o ASKING (lo que se pide ahora) */
+	record ValueEstimateView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) long valueCents,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String currency,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String basis,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int samples) {
+	}
+
+	record WeekPriceView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) java.time.LocalDate week,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) long medianCents,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int samples) {
+	}
+
+	record PriceHistoryView(ValueEstimateView estimate,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String currency,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) List<WeekPriceView> weeks) {
+	}
+
+	record DayValueView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) java.time.LocalDate day,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) long valueCents) {
+	}
+
+	/** @param valuedItems copias con precio conocido; {@code purchaseCents}: lo que pagaste por ellas (si lo anotaste) */
+	record CollectionValueView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) long valueCents,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String currency,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int valuedItems,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int totalItems,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) long purchaseCents,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) List<DayValueView> history) {
+	}
+
+	/** Histórico de precio de un item (ventas por semana del último año) y su valor estimado. */
+	@GetMapping("/items/{itemId}/price-history")
+	PriceHistoryView getItemPriceHistory(@PathVariable UUID itemId) {
+		ValuationService.History h = valuation.history(itemId);
+		ValuationService.Estimate e = h.estimate();
+		return new PriceHistoryView(e == null ? null : new ValueEstimateView(e.valueCents(), e.currency(), e.basis(), e.samples()),
+				h.currency(), h.weeks().stream().map(w -> new WeekPriceView(w.week(), w.medianCents(), w.samples())).toList());
+	}
+
+	/** Valor estimado de mi colección (de un hobby o de toda) y cómo ha cambiado. */
+	@GetMapping("/me/items/value")
+	CollectionValueView getMyCollectionValue(@RequestParam(required = false) String hobby) {
+		java.util.UUID me = CurrentUser.id();
+		boolean all = hobby == null || hobby.isBlank();
+		ValuationService.CollectionValue v = valuation.collectionValue(me, service.rows(me, hobby), all);
+		return new CollectionValueView(v.valueCents(), v.currency(), v.valuedItems(), v.totalItems(), v.purchaseCents(),
+				all ? v.history().stream().map(d -> new DayValueView(d.day(), d.valueCents())).toList() : List.of());
+	}
+
+	// --- Edición en bloque (ADR-105) ------------------------------------------------------
+
+	/**
+	 * @param action STATUS, ADD_TO_LIST, VISIBILITY, FOR_TRADE, ATTRIBUTE, REMOVE_FROM_COLLECTION,
+	 * REMOVE_FROM_WISHLIST o REMOVE; los demás campos según la acción
+	 */
+	record BulkEditRequest(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<UUID> itemIds,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) BulkEditService.Action action, String trackingStatus,
+			UUID listId, String visibility, Boolean forTrade, String attributeName, String attributeValue) {
+	}
+
+	record BulkFailureView(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID itemId,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) String error) {
+	}
+
+	record BulkOutcomeView(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) int done,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<BulkFailureView> failures) {
+	}
+
+	/** La misma acción sobre varios de mis items (hasta 500); los fallos vuelven con su item. */
+	@PostMapping("/me/items/bulk")
+	BulkOutcomeView bulkEditMyItems(@RequestBody BulkEditRequest r) {
+		BulkEditService.Outcome o = bulk.apply(CurrentUser.id(), new BulkEditService.Request(r.itemIds(), r.action(),
+				r.trackingStatus(), r.listId(), r.visibility(), r.forTrade(), r.attributeName(), r.attributeValue()));
+		return new BulkOutcomeView(o.done(),
+				o.failures().stream().map(f -> new BulkFailureView(f.itemId(), f.error())).toList());
+	}
+
+	// --- Series por completar (ADR-101) ---------------------------------------------------
+
+	record SeriesMissingView(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) CollectionDtos.CollectionItemRef item,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean inWishlist) {
+	}
+
+	/** @param missing lo que falta (como mucho 60; {@code total - owned} es la cifra exacta) */
+	record SeriesProgressView(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) CollectionDtos.CollectionItemRef series,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) int owned,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) int total,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<SeriesMissingView> missing) {
+	}
+
+	record SeriesWishlistResult(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) int added) {
+	}
+
+	/** Series y sets de los que tengo algo: cuánto llevo y qué me falta. */
+	@GetMapping("/me/series")
+	List<SeriesProgressView> listMySeries(@RequestParam(required = false) String hobby) {
+		return series.mySeries(CurrentUser.id(), hobby)
+			.stream()
+			.map(s -> new SeriesProgressView(s.series(), s.owned(), s.total(),
+					s.missing().stream().map(m -> new SeriesMissingView(m.item(), m.inWishlist())).toList()))
+			.toList();
+	}
+
+	/** Pone en la wishlist todo lo que me falta de una serie. */
+	@PostMapping("/me/series/{seriesId}/wishlist")
+	SeriesWishlistResult wishlistSeriesMissing(@PathVariable UUID seriesId) {
+		return new SeriesWishlistResult(series.wishlistMissing(CurrentUser.id(), seriesId));
+	}
+
 	// --- Importar (ADR-096) --------------------------------------------------------------
 
+	/**
+	 * @param csv el fichero (CSV propio o exportación de otra app; el XML de MyAnimeList también)
+	 * @param format AUTO (por defecto), CSV, GOODREADS, LETTERBOXD, LETTERBOXD_WATCHLIST, BGG o MAL (ADR-105)
+	 */
 	record CollectionImportRequest(@jakarta.validation.constraints.NotBlank String hobby,
-			@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 2_000_000) String csv) {
+			@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 2_000_000) String csv,
+			ForeignFormats.Format format) {
 	}
 
 	record ImportCandidateView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) UUID itemId,
@@ -190,7 +316,8 @@ class CollectionController {
 			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int doubtful,
 			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int notFound,
 			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int invalid,
-			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) List<ImportPreviewRowView> rows) {
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) List<ImportPreviewRowView> rows,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED, description = "Formato reconocido") String source) {
 	}
 
 	record ImportApplyRowRequest(UUID itemId, UserItemRequest data) {
@@ -212,7 +339,7 @@ class CollectionController {
 	@PostMapping("/me/items/import/preview")
 	ImportPreviewView previewCollectionImport(@jakarta.validation.Valid @RequestBody CollectionImportRequest r) {
 		CurrentUser.id();
-		CollectionImportService.Preview p = importer.preview(r.hobby(), r.csv());
+		CollectionImportService.Preview p = importer.preview(r.hobby(), r.csv(), r.format());
 		return new ImportPreviewView(p.total(), p.matched(), p.doubtful(), p.notFound(), p.invalid(), p.rows()
 			.stream()
 			.map(x -> new ImportPreviewRowView(x.line(), x.title(), x.code(), x.match().name(),
@@ -220,7 +347,7 @@ class CollectionController {
 							: new ImportCandidateView(x.candidate().itemId(), x.candidate().title(),
 									x.candidate().contentType(), x.candidate().coverUrl()),
 					x.data(), x.error()))
-			.toList());
+			.toList(), p.source());
 	}
 
 	/** Guarda las filas confirmadas (se mezclan con lo que ya tuvieras de cada item). */

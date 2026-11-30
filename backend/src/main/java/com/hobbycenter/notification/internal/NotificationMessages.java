@@ -123,6 +123,8 @@ class NotificationMessages {
 				"/marketplace/transactions/" + p.get("transactionId");
 			case "PREMIUM_STARTED", "PREMIUM_TRIAL_ENDING", "PREMIUM_PAYMENT_FAILED", "PREMIUM_ENDED" ->
 				"/settings/subscription";
+			case "GOAL_REACHED" -> "/goals";
+			case "LOAN_DUE" -> "/loans";
 			case "ACHIEVEMENT_UNLOCKED" -> p.get("username") instanceof String u && !u.isBlank() ? "/u/" + u + "/stats"
 					: "/notifications";
 			default -> actorUsername != null ? "/u/" + actorUsername : "/notifications";

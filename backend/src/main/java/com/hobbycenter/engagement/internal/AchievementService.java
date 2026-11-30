@@ -177,6 +177,10 @@ class AchievementService {
 				.sum();
 			case REVIEWS -> reviews.count(userId, a.hobbyId());
 			case COMMUNITY_POSTS -> communities.postCount(userId);
+			case GOALS_REACHED -> jdbc.sql("SELECT count(*) FROM user_goals WHERE user_id = :u AND reached_at IS NOT NULL")
+				.param("u", userId)
+				.query(Long.class)
+				.single();
 		});
 	}
 

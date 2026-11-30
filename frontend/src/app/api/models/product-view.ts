@@ -5,6 +5,8 @@ import { ShopItemView } from '../models/shop-item-view';
 export interface ProductView {
   condition?: string;
   currency: string;
+  editionId?: string;
+  editionLabel?: string;
   id: string;
   item: ShopItemView;
   note?: string;

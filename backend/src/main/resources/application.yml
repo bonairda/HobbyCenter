@@ -111,6 +111,12 @@ hobbycenter:
   mobile:
     android-package: ${ANDROID_PACKAGE:app.hobbycenter}
     android-cert-sha256: ${ANDROID_CERT_SHA256:}
+  marketplace:
+    # Pago protegido (ADR-106): preparado pero desactivado. No activar sin Stripe Connect y su pasarela.
+    protected-payments:
+      enabled: ${PROTECTED_PAYMENTS_ENABLED:false}
+      fee-percent: ${PROTECTED_PAYMENTS_FEE_PERCENT:5}
+      hold: ${PROTECTED_PAYMENTS_HOLD:14d}
   billing:
     # Stripe (ADR-052). Sin clave secreta los pagos quedan desactivados.
     secret-key: ${STRIPE_SECRET_KEY:}

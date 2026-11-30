@@ -1,0 +1,135 @@
+package com.hobbycenter.collection.internal;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
+import java.sql.Date;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.List;
+import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+
+import com.hobbycenter.AuthTestSupport;
+import com.hobbycenter.AuthTestSupport.LoggedIn;
+import com.hobbycenter.IntegrationTest;
+import com.hobbycenter.TestMailConfiguration.RecordingEmailSender;
+import com.jayway.jsonpath.JsonPath;
+
+/**
+ * Calendario de lanzamientos y «Tu año» (ADR-103): lo que sale este mes aparece en el calendario y
+ * quien lo tiene en la wishlist recibe el aviso el día que sale; el resumen del año cuenta lo
+ * terminado, lo anotado y lo reseñado, sin lo privado.
+ */
+@IntegrationTest
+class ReleasesAndYearTests {
+
+	@Autowired
+	MockMvcTester mvc;
+
+	@Autowired
+	RecordingEmailSender mail;
+
+	@Autowired
+	JdbcClient jdbc;
+
+	@Autowired
+	ReleaseDayAlerts releaseAlerts;
+
+	@Test
+	void releaseCalendarAndReleaseDayAlert() {
+		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		LocalDate today = LocalDate.now();
+		UUID item = item("Lanzamiento " + UUID.randomUUID(), today);
+
+		assertThat(JsonPath.<List<String>>read(body(send(null, "GET",
+				"/api/v1/hobbies/gaming/releases?month=" + YearMonth.from(today), null)), "$[*].id"))
+			.contains(item.toString());
+		assertThat(JsonPath.<List<String>>read(body(send(null, "GET",
+				"/api/v1/hobbies/gaming/releases?month=" + YearMonth.from(today).plusMonths(2), null)), "$[*].id"))
+			.doesNotContain(item.toString());
+		assertThat(send(null, "GET", "/api/v1/hobbies/gaming/releases?month=marzo", null)).hasStatus(400);
+
+		send(ana, "PUT", "/api/v1/me/items/" + item, "{\"inWishlist\":true}");
+		assertThat(releaseAlerts.run(today)).isGreaterThanOrEqualTo(1);
+		await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(JsonPath.<List<String>>read(
+				body(send(ana, "GET", "/api/v1/me/notifications", null)),
+				"$.content[?(@.type == 'WISHLIST_AVAILABLE')].payload.kind")).contains("RELEASED"));
+		// Un solo aviso al día
+		assertThat(releaseAlerts.run(today)).isZero();
+	}
+
+	@Test
+	void yearReviewCountsOnlyPublicThings() {
+		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		int year = LocalDate.now().getYear();
+		UUID done = item("Terminado " + UUID.randomUUID(), null);
+		UUID secret = item("Secreto " + UUID.randomUUID(), null);
+		send(ana, "PUT", "/api/v1/me/items/" + done,
+				"{\"inCollection\":true,\"trackingStatus\":\"COMPLETED\",\"finishedAt\":\"%s\"}".formatted(LocalDate.now()));
+		send(ana, "PUT", "/api/v1/me/items/" + secret,
+				"{\"inCollection\":true,\"trackingStatus\":\"COMPLETED\",\"visibility\":\"PRIVATE\"}");
+		send(ana, "POST", "/api/v1/me/journal",
+				"{\"itemId\":\"%s\",\"kind\":\"PLAY\",\"durationMinutes\":60,\"visibility\":\"PUBLIC\"}".formatted(done));
+		send(ana, "POST", "/api/v1/me/journal", "{\"itemId\":\"%s\",\"kind\":\"PLAY\"}".formatted(secret));
+		send(ana, "PUT", "/api/v1/items/" + done + "/reviews/me", "{\"rating\":9,\"body\":\"Muy bueno de verdad\"}");
+
+		assertThat(send(null, "GET", "/api/v1/users/" + ana.username() + "/year/" + year, null)).bodyJson()
+			.satisfies(json -> {
+				assertThat(json).extractingPath("$.collectionShown").isEqualTo(true);
+				assertThat(json).extractingPath("$.completed").isEqualTo(1);
+				assertThat(json).extractingPath("$.added").isEqualTo(1);
+				assertThat(json).extractingPath("$.sessions").isEqualTo(1);
+				assertThat(json).extractingPath("$.minutes").isEqualTo(60);
+				assertThat(json).extractingPath("$.finished[0].id").isEqualTo(done.toString());
+				assertThat(json).extractingPath("$.finished.length()").isEqualTo(1);
+				assertThat(json).extractingPath("$.mostLogged[0].sessions").isEqualTo(1);
+				assertThat(json).extractingPath("$.reviews").isEqualTo(1);
+				assertThat(json).extractingPath("$.favorites[0].rating").isEqualTo(9);
+			});
+		assertThat(send(null, "GET", "/api/v1/users/" + ana.username() + "/year/" + (year + 1), null)).hasStatus(404);
+	}
+
+	private UUID item(String title, LocalDate release) {
+		UUID id = UUID.randomUUID();
+		jdbc.sql("""
+				INSERT INTO items (id, hobby_id, content_type_id, schema_version, title, slug, origin, status, release_date)
+				SELECT :id, t.hobby_id, t.id, 1, :title, :slug, 'ADMIN', 'PUBLISHED', :release FROM content_types t
+				WHERE t.id = CAST('01900000-0000-7000-8000-000000000702' AS uuid)
+				""")
+			.param("id", id)
+			.param("title", title)
+			.param("slug", "rel-" + id)
+			.param("release", release == null ? null : Date.valueOf(release), java.sql.Types.DATE)
+			.update();
+		return id;
+	}
+
+	private static String body(MvcTestResult result) {
+		return AuthTestSupport.contentOf(result.getResponse());
+	}
+
+	private MvcTestResult send(LoggedIn who, String method, String uri, String json) {
+		var request = switch (method) {
+			case "POST" -> mvc.post().uri(uri);
+			case "PUT" -> mvc.put().uri(uri);
+			default -> mvc.get().uri(uri);
+		};
+		if (who != null) {
+			request = request.header(HttpHeaders.AUTHORIZATION, who.bearer());
+		}
+		if (json != null) {
+			request = request.contentType(MediaType.APPLICATION_JSON).content(json);
+		}
+		return request.exchange();
+	}
+
+}
