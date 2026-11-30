@@ -54,8 +54,12 @@ class CollectionController {
 
 	private final SeriesService series;
 
+	private final BulkEditService bulk;
+
 	CollectionController(CollectionService service, RecommendationService recommendations, WishlistAlertService alerts,
-			CollectionImportService importer, ValuationService valuation, SeriesService series) {
+			CollectionImportService importer, ValuationService valuation, SeriesService series,
+			BulkEditService bulk) {
+		this.bulk = bulk;
 		this.series = series;
 		this.valuation = valuation;
 		this.importer = importer;
@@ -224,6 +228,34 @@ class CollectionController {
 				all ? v.history().stream().map(d -> new DayValueView(d.day(), d.valueCents())).toList() : List.of());
 	}
 
+	// --- Edición en bloque (ADR-105) ------------------------------------------------------
+
+	/**
+	 * @param action STATUS, ADD_TO_LIST, VISIBILITY, FOR_TRADE, ATTRIBUTE, REMOVE_FROM_COLLECTION,
+	 * REMOVE_FROM_WISHLIST o REMOVE; los demás campos según la acción
+	 */
+	record BulkEditRequest(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<UUID> itemIds,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) BulkEditService.Action action, String trackingStatus,
+			UUID listId, String visibility, Boolean forTrade, String attributeName, String attributeValue) {
+	}
+
+	record BulkFailureView(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID itemId,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) String error) {
+	}
+
+	record BulkOutcomeView(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) int done,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<BulkFailureView> failures) {
+	}
+
+	/** La misma acción sobre varios de mis items (hasta 500); los fallos vuelven con su item. */
+	@PostMapping("/me/items/bulk")
+	BulkOutcomeView bulkEditMyItems(@RequestBody BulkEditRequest r) {
+		BulkEditService.Outcome o = bulk.apply(CurrentUser.id(), new BulkEditService.Request(r.itemIds(), r.action(),
+				r.trackingStatus(), r.listId(), r.visibility(), r.forTrade(), r.attributeName(), r.attributeValue()));
+		return new BulkOutcomeView(o.done(),
+				o.failures().stream().map(f -> new BulkFailureView(f.itemId(), f.error())).toList());
+	}
+
 	// --- Series por completar (ADR-101) ---------------------------------------------------
 
 	record SeriesMissingView(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) CollectionDtos.CollectionItemRef item,
@@ -258,8 +290,13 @@ class CollectionController {
 
 	// --- Importar (ADR-096) --------------------------------------------------------------
 
+	/**
+	 * @param csv el fichero (CSV propio o exportación de otra app; el XML de MyAnimeList también)
+	 * @param format AUTO (por defecto), CSV, GOODREADS, LETTERBOXD, LETTERBOXD_WATCHLIST, BGG o MAL (ADR-105)
+	 */
 	record CollectionImportRequest(@jakarta.validation.constraints.NotBlank String hobby,
-			@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 2_000_000) String csv) {
+			@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 2_000_000) String csv,
+			ForeignFormats.Format format) {
 	}
 
 	record ImportCandidateView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) UUID itemId,
@@ -279,7 +316,8 @@ class CollectionController {
 			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int doubtful,
 			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int notFound,
 			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int invalid,
-			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) List<ImportPreviewRowView> rows) {
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) List<ImportPreviewRowView> rows,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED, description = "Formato reconocido") String source) {
 	}
 
 	record ImportApplyRowRequest(UUID itemId, UserItemRequest data) {
@@ -301,7 +339,7 @@ class CollectionController {
 	@PostMapping("/me/items/import/preview")
 	ImportPreviewView previewCollectionImport(@jakarta.validation.Valid @RequestBody CollectionImportRequest r) {
 		CurrentUser.id();
-		CollectionImportService.Preview p = importer.preview(r.hobby(), r.csv());
+		CollectionImportService.Preview p = importer.preview(r.hobby(), r.csv(), r.format());
 		return new ImportPreviewView(p.total(), p.matched(), p.doubtful(), p.notFound(), p.invalid(), p.rows()
 			.stream()
 			.map(x -> new ImportPreviewRowView(x.line(), x.title(), x.code(), x.match().name(),
@@ -309,7 +347,7 @@ class CollectionController {
 							: new ImportCandidateView(x.candidate().itemId(), x.candidate().title(),
 									x.candidate().contentType(), x.candidate().coverUrl()),
 					x.data(), x.error()))
-			.toList());
+			.toList(), p.source());
 	}
 
 	/** Guarda las filas confirmadas (se mezclan con lo que ya tuvieras de cada item). */

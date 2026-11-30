@@ -1,3 +1,5 @@
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import { Component, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -28,6 +30,8 @@ const TEMPLATE = 'titulo;codigo;cantidad;estado;precio;moneda;fecha_compra;nota;
     RouterLink,
     MatButtonModule,
     MatCheckboxModule,
+    MatFormFieldModule,
+    MatSelectModule,
     MatIconModule,
     MatProgressBarModule,
     TranslocoDirective,
@@ -57,6 +61,14 @@ const TEMPLATE = 'titulo;codigo;cantidad;estado;precio;moneda;fecha_compra;nota;
           </a>
         </section>
       } @else if (preview(); as p) {
+        @if (p.source !== 'CSV') {
+          <p class="source">
+            <mat-icon>auto_fix_high</mat-icon
+            >{{
+              t('collectionImport.detected', { app: t('collectionImport.formats.' + p.source) })
+            }}
+          </p>
+        }
         <p class="summary">
           <span class="chip ok">{{ t('collectionImport.matched', { count: p.matched }) }}</span>
           <span class="chip warn">{{ t('collectionImport.doubtful', { count: p.doubtful }) }}</span>
@@ -129,11 +141,20 @@ const TEMPLATE = 'titulo;codigo;cantidad;estado;precio;moneda;fecha_compra;nota;
             <li>{{ t('collectionImport.tipColumns') }}</li>
             <li>{{ t('collectionImport.tipMerge') }}</li>
           </ul>
+          <mat-form-field class="format">
+            <mat-label>{{ t('collectionImport.format') }}</mat-label>
+            <mat-select [value]="format()" (selectionChange)="format.set($event.value)">
+              @for (f of formats; track f) {
+                <mat-option [value]="f">{{ t('collectionImport.formats.' + f) }}</mat-option>
+              }
+            </mat-select>
+            <mat-hint>{{ t('collectionImport.formatHint') }}</mat-hint>
+          </mat-form-field>
           <div class="actions">
             <label class="file mat-mdc-unelevated-button mdc-button mat-primary" tabindex="-1">
               <input
                 type="file"
-                accept=".csv,text/csv,text/plain"
+                accept=".csv,.xml,text/csv,text/plain,text/xml,application/xml"
                 (change)="pick($event)"
                 [attr.aria-label]="t('collectionImport.choose')"
               />
@@ -157,6 +178,17 @@ const TEMPLATE = 'titulo;codigo;cantidad;estado;precio;moneda;fecha_compra;nota;
     }
     .tips {
       color: var(--mat-sys-on-surface-variant);
+    }
+    .format {
+      width: 100%;
+      max-width: 360px;
+      margin-bottom: 12px;
+    }
+    .source {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--mat-sys-primary);
     }
     .actions {
       display: flex;
@@ -266,6 +298,17 @@ export class CollectionImport {
   readonly hobby = input.required<string>();
 
   protected readonly preview = signal<ImportPreviewView | null>(null);
+  /** De qué app viene el fichero (ADR-105); AUTO lo reconoce por la cabecera. */
+  protected readonly formats = [
+    'AUTO',
+    'GOODREADS',
+    'LETTERBOXD',
+    'LETTERBOXD_WATCHLIST',
+    'BGG',
+    'MAL',
+    'CSV',
+  ] as const;
+  protected readonly format = signal<(typeof this.formats)[number]>('AUTO');
   protected readonly selected = signal<Set<number>>(new Set());
   protected readonly result = signal<CollectionImportResultView | null>(null);
   protected readonly busy = signal(false);
@@ -283,7 +326,7 @@ export class CollectionImport {
     try {
       const csv = await file.text();
       const p = await this.api.invoke(previewCollectionImport, {
-        body: { hobby: this.hobby(), csv },
+        body: { hobby: this.hobby(), csv, format: this.format() },
       });
       this.preview.set(p);
       // Las seguras van marcadas; las dudosas hay que confirmarlas

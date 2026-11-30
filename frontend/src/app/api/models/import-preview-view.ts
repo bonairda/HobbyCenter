@@ -8,5 +8,10 @@ export interface ImportPreviewView {
   matched: number;
   notFound: number;
   rows: Array<ImportPreviewRowView>;
+
+  /**
+   * Formato reconocido
+   */
+  source: string;
   total: number;
 }

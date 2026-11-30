@@ -3031,7 +3031,7 @@
     "back": "Back to my collection",
     "title": "Bring my collection",
     "lead": "Upload a CSV with your collection and we'll match it with the catalog. You'll review every row before anything is saved.",
-    "tipExport": "You can use the CSV HobbyCenter exports, your own spreadsheet saved as CSV or our template.",
+    "tipExport": "You can use the CSV HobbyCenter exports, your own spreadsheet saved as CSV or our template, or an export from Goodreads, Letterboxd, BoardGameGeek or MyAnimeList.",
     "tipColumns": "Columns we understand: title, code (barcode or ISBN), quantity, condition, price, currency, purchase date, rating and notes.",
     "tipMerge": "Nothing is deleted: if you already had an item, it's updated with the file.",
     "choose": "Choose CSV file",
@@ -3062,6 +3062,18 @@
       "invalid-in_wishlist": "Invalid “wishlist” value (yes/no)",
       "invalid-wishlist_priority": "Priority is not a number",
       "wrong-hobby": "That item belongs to another hobby"
+    },
+    "format": "Where it comes from",
+    "formatHint": "Goodreads, Letterboxd, BoardGameGeek and MyAnimeList are detected automatically.",
+    "detected": "{{app}} export: ratings and states adapted",
+    "formats": {
+      "AUTO": "Detect automatically",
+      "GOODREADS": "Goodreads",
+      "LETTERBOXD": "Letterboxd (watched or diary)",
+      "LETTERBOXD_WATCHLIST": "Letterboxd (watchlist)",
+      "BGG": "BoardGameGeek",
+      "MAL": "MyAnimeList (XML)",
+      "CSV": "HobbyCenter CSV"
     }
   },
   "editions": {
@@ -3254,5 +3266,39 @@
     "emptyLent": "You haven't lent anything",
     "emptyLentText": "Open something in your collection and press \"Lend\" to note who you lent it to.",
     "emptyBorrowed": "Nobody has lent you anything"
+  },
+  "bulk": {
+    "start": "Select",
+    "stop": "Done",
+    "toolbar": "Bulk edit",
+    "selected": "Selected: {{count}}",
+    "all": "All",
+    "none": "None",
+    "actions": "Change",
+    "pick": "Select {{title}}",
+    "status": "Status",
+    "noStatus": "No status",
+    "addToList": "Add to a list",
+    "noLists": "You have no lists yet",
+    "visibility": "Visibility",
+    "public": "Visible on my profile",
+    "private": "Private",
+    "trade": "For trade",
+    "tradeOn": "Mark for trade",
+    "tradeOff": "Unmark for trade",
+    "attribute": "Own field (location…)",
+    "attributeName": "Field name",
+    "attributeValue": "Value of \"{{name}}\" (empty to remove it)",
+    "locationDefault": "Location",
+    "removeCollection": "Remove from collection",
+    "removeWishlist": "Remove from wishlist",
+    "remove": "Remove completely",
+    "done": "Done: {{done}}",
+    "partial": "Done: {{done}} · Failed: {{failed}}",
+    "confirm": {
+      "REMOVE_FROM_COLLECTION": "Remove the selected items ({{count}}) from your collection?",
+      "REMOVE_FROM_WISHLIST": "Remove the selected items ({{count}}) from your wishlist?",
+      "REMOVE": "Remove the selected items ({{count}}) completely? Their statuses, notes and ratings will be lost."
+    }
   }
 }

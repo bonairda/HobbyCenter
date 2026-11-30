@@ -13,6 +13,7 @@ const preview: ImportPreviewView = {
   doubtful: 1,
   notFound: 1,
   invalid: 1,
+  source: 'CSV',
   rows: [
     {
       line: 2,
@@ -61,7 +62,7 @@ describe('CollectionImport', () => {
     const input = { files: [new File(['titulo\nCatan'], 'c.csv')], value: 'c.csv' };
     await c.pick({ target: input } as unknown as Event);
     expect(api.callsTo(previewCollectionImport)).toEqual([
-      { body: { hobby: 'boardgames', csv: 'titulo\nCatan' } },
+      { body: { hobby: 'boardgames', csv: 'titulo\nCatan', format: 'AUTO' } },
     ]);
     expect([...c.selected()]).toEqual([2]);
     expect(input.value).toBe('');

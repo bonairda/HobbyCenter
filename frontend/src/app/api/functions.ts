@@ -251,6 +251,8 @@ export type { ApplyCollectionImport$Params as ApplyCollectionImport$Params } fro
 export { applyCollectionImport as applyCollectionImport } from './fn/collection-controller/apply-collection-import';
 export type { PreviewCollectionImport$Params as PreviewCollectionImport$Params } from './fn/collection-controller/preview-collection-import';
 export { previewCollectionImport as previewCollectionImport } from './fn/collection-controller/preview-collection-import';
+export type { BulkEditMyItems$Params as BulkEditMyItems$Params } from './fn/collection-controller/bulk-edit-my-items';
+export { bulkEditMyItems as bulkEditMyItems } from './fn/collection-controller/bulk-edit-my-items';
 export type { GetUserWishlist$Params as GetUserWishlist$Params } from './fn/collection-controller/get-user-wishlist';
 export { getUserWishlist as getUserWishlist } from './fn/collection-controller/get-user-wishlist';
 export type { GetUserCollection$Params as GetUserCollection$Params } from './fn/collection-controller/get-user-collection';

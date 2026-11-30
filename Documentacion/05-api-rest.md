@@ -539,6 +539,8 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET | `/me/trades/suggestions?hobby=` | 🔒 | `{offering, wishing, matches: [{user, theyHave[], theyWant[]}]}` (solo mutuas, hasta 50; [ADR-104](08-registro-decisiones.md#adr-104)). `forTrade` se cambia con PUT/PATCH `/me/items/{itemId}` |
 | GET · POST | `/me/loans?itemId=` · `/me/loans` | 🔒 | `{lent[], borrowed[]}`; alta `{itemId, borrowerUsername \| borrowerName, lentOn?, dueOn?, remind?, notes?}` (422 `not-in-collection`) |
 | POST · DELETE | `/me/loans/{id}/return` · `/me/loans/{id}` | 🔒 | Devuelto (quien prestó o quien lo tiene); borrar (quien prestó) u ocultar (quien lo tiene) |
+| POST | `/me/items/import/preview` | 🔒 | Ahora con `format` (AUTO, CSV, GOODREADS, LETTERBOXD, LETTERBOXD_WATCHLIST, BGG, MAL) y `source` en la respuesta ([ADR-105](08-registro-decisiones.md#adr-105)) |
+| POST | `/me/items/bulk` | 🔒 | `{itemIds[], action: STATUS\|ADD_TO_LIST\|VISIBILITY\|FOR_TRADE\|ATTRIBUTE\|REMOVE_FROM_COLLECTION\|REMOVE_FROM_WISHLIST\|REMOVE, …}` → `{done, failures: [{itemId, error}]}` |
 | POST · PUT | `/marketplace/listings` · `/shops/{id}/products` | 🔒 | `editionId` opcional; las vistas añaden `editionLabel` |
 
 ## Fases posteriores (resumen; se detallan al iniciar cada fase)

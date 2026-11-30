@@ -50,7 +50,9 @@ public class CollectionImportService {
 			String error) {
 	}
 
-	record Preview(int total, int matched, int doubtful, int notFound, int invalid, List<PreviewRow> rows) {
+	/** @param source formato reconocido: CSV, GOODREADS, LETTERBOXD, LETTERBOXD_WATCHLIST, BGG o MAL (ADR-105) */
+	record Preview(int total, int matched, int doubtful, int notFound, int invalid, List<PreviewRow> rows,
+			String source) {
 	}
 
 	record ApplyRow(UUID itemId, UserItemRequest data) {
@@ -83,6 +85,7 @@ public class CollectionImportService {
 		alias("startedAt", "started_at", "empezado", "inicio");
 		alias("finishedAt", "finished_at", "terminado", "fin");
 		alias("notes", "notes", "notas", "comentarios", "comments");
+		alias("forTrade", "for_trade", "para_intercambiar", "intercambio");
 	}
 
 	private static void alias(String field, String... names) {
@@ -108,8 +111,18 @@ public class CollectionImportService {
 
 	/** Lee el CSV y empareja cada fila con el catálogo del hobby (no guarda nada). */
 	Preview preview(String hobbySlug, String csv) {
+		return preview(hobbySlug, csv, ForeignFormats.Format.AUTO);
+	}
+
+	/**
+	 * Como {@link #preview(String, String)}, reconociendo además las exportaciones de otras apps
+	 * (ADR-105), que se traducen a las columnas propias.
+	 */
+	Preview preview(String hobbySlug, String text, ForeignFormats.Format format) {
 		HobbyCatalog.HobbySummary hobby = rules.activeHobby(hobbySlug).orElseThrow(() -> ApiException.notFound("Hobby"));
-		List<List<String>> table = CsvReader.parse(csv);
+		ForeignFormats.Table translated = ForeignFormats.read(text, format);
+		List<List<String>> table = translated.rows();
+		List<String> states = rules.trackingStates(hobby).stream().map(HobbyRules.TrackingState::code).toList();
 		if (table.isEmpty()) {
 			throw ApiException.badRequest("csv-empty", "The file is empty");
 		}
@@ -180,7 +193,7 @@ public class CollectionImportService {
 			String code = code(v.get("code"));
 			UserItemRequest data;
 			try {
-				data = data(v, cols);
+				data = data(v, cols, states);
 			}
 			catch (IllegalArgumentException ex) {
 				rows.add(new PreviewRow(r.line(), title, code, Match.NOT_FOUND, null, null, ex.getMessage()));
@@ -211,7 +224,7 @@ public class CollectionImportService {
 			}
 			rows.add(new PreviewRow(r.line(), title, code, match, item == null ? null : candidate(item), data, null));
 		}
-		return new Preview(rows.size(), matched, doubtful, notFound, invalid, rows);
+		return new Preview(rows.size(), matched, doubtful, notFound, invalid, rows, translated.source().name());
 	}
 
 	/** Guarda las filas confirmadas (mezclando con lo que ya hubiera); cada error va con su fila. */
@@ -264,7 +277,7 @@ public class CollectionImportService {
 	}
 
 	/** Lo que se guardaría de la fila. Sin columnas de colección ni de deseos, va a la colección. */
-	private static UserItemRequest data(Map<String, String> v, Map<String, Integer> cols) {
+	private static UserItemRequest data(Map<String, String> v, Map<String, Integer> cols, List<String> states) {
 		Boolean inCollection = bool(v.get("inCollection"), "in_collection");
 		Boolean inWishlist = bool(v.get("inWishlist"), "in_wishlist");
 		if (!cols.containsKey("inCollection") && !cols.containsKey("inWishlist")) {
@@ -276,11 +289,28 @@ public class CollectionImportService {
 		String currency = blank(v.get("currency")) ? (price == null ? null : "EUR")
 				: v.get("currency").toUpperCase(Locale.ROOT);
 		Integer rating = integer(v.get("personalRating"), "personal_rating");
-		String status = blank(v.get("trackingStatus")) ? null : v.get("trackingStatus").toUpperCase(Locale.ROOT);
+		String status = blank(v.get("trackingStatus")) ? null
+				: adaptStatus(v.get("trackingStatus").toUpperCase(Locale.ROOT), states);
 		return new UserItemRequest(inCollection, inWishlist, integer(v.get("wishlistPriority"), "wishlist_priority"),
 				status, null, quantity, condition, date(v.get("acquiredAt"), "acquired_at"), price, currency, rating,
 				blank(v.get("notes")) ? null : v.get("notes"), null, null, date(v.get("startedAt"), "started_at"),
-				date(v.get("finishedAt"), "finished_at"));
+				date(v.get("finishedAt"), "finished_at"), null, null, bool(v.get("forTrade"), "for_trade"));
+	}
+
+	/** Equivalentes de los estados genéricos en los hobbies que los llaman de otra forma. */
+	private static final Map<String, List<String>> STATUS_SYNONYMS = Map.of("IN_PROGRESS",
+			List.of("IN_PROGRESS", "PLAYING", "READING", "WATCHING", "BUILDING", "PAINTING"), "PLANNED",
+			List.of("PLANNED", "BACKLOG", "UNBUILT", "SEALED"), "BACKLOG", List.of("BACKLOG", "PLANNED"));
+
+	/**
+	 * Un estado genérico (de otra app o de un CSV) en el código del hobby: el mismo si existe; si no,
+	 * su equivalente; si tampoco, sin estado.
+	 */
+	static String adaptStatus(String code, List<String> states) {
+		if (states.contains(code)) {
+			return code;
+		}
+		return STATUS_SYNONYMS.getOrDefault(code, List.of()).stream().filter(states::contains).findFirst().orElse(null);
 	}
 
 	private static Map<String, Integer> columns(List<String> header) {

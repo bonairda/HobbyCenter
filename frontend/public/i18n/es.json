@@ -3031,7 +3031,7 @@
     "back": "Volver a mi colección",
     "title": "Traer mi colección",
     "lead": "Sube un CSV con tu colección y la emparejaremos con el catálogo. Antes de guardar nada, podrás revisar cada fila.",
-    "tipExport": "Sirve el CSV que exporta HobbyCenter, una hoja de cálculo tuya guardada como CSV o nuestra plantilla.",
+    "tipExport": "Sirve el CSV que exporta HobbyCenter, una hoja de cálculo tuya guardada como CSV, nuestra plantilla o la exportación de Goodreads, Letterboxd, BoardGameGeek o MyAnimeList.",
     "tipColumns": "Columnas que entendemos: título, código (barras o ISBN), cantidad, estado, precio, moneda, fecha de compra, nota y notas.",
     "tipMerge": "No se borra nada: si ya tenías un item, se actualiza con lo del fichero.",
     "choose": "Elegir archivo CSV",
@@ -3062,6 +3062,18 @@
       "invalid-in_wishlist": "Valor de «deseos» no válido (sí/no)",
       "invalid-wishlist_priority": "La prioridad no es un número",
       "wrong-hobby": "Ese item es de otro hobby"
+    },
+    "format": "De dónde viene",
+    "formatHint": "Goodreads, Letterboxd, BoardGameGeek y MyAnimeList se reconocen solos.",
+    "detected": "Exportación de {{app}}: notas y estados adaptados",
+    "formats": {
+      "AUTO": "Reconocer automáticamente",
+      "GOODREADS": "Goodreads",
+      "LETTERBOXD": "Letterboxd (vistas o diario)",
+      "LETTERBOXD_WATCHLIST": "Letterboxd (lista para ver)",
+      "BGG": "BoardGameGeek",
+      "MAL": "MyAnimeList (XML)",
+      "CSV": "CSV de HobbyCenter"
     }
   },
   "editions": {
@@ -3254,5 +3266,39 @@
     "emptyLent": "No tienes nada prestado",
     "emptyLentText": "Abre algo de tu colección y pulsa «Prestar» para apuntar a quién se lo dejas.",
     "emptyBorrowed": "Nadie te ha prestado nada"
+  },
+  "bulk": {
+    "start": "Seleccionar",
+    "stop": "Terminar",
+    "toolbar": "Edición en bloque",
+    "selected": "Seleccionados: {{count}}",
+    "all": "Todos",
+    "none": "Ninguno",
+    "actions": "Cambiar",
+    "pick": "Seleccionar {{title}}",
+    "status": "Estado",
+    "noStatus": "Sin estado",
+    "addToList": "Añadir a una lista",
+    "noLists": "Aún no tienes listas",
+    "visibility": "Visibilidad",
+    "public": "Visible en mi perfil",
+    "private": "Privado",
+    "trade": "Para intercambiar",
+    "tradeOn": "Marcar para intercambiar",
+    "tradeOff": "Quitar de intercambiar",
+    "attribute": "Dato propio (ubicación…)",
+    "attributeName": "Nombre del dato",
+    "attributeValue": "Valor de «{{name}}» (vacío para quitarlo)",
+    "locationDefault": "Ubicación",
+    "removeCollection": "Quitar de la colección",
+    "removeWishlist": "Quitar de la wishlist",
+    "remove": "Quitar del todo",
+    "done": "Hecho: {{done}}",
+    "partial": "Hecho: {{done}} · Con error: {{failed}}",
+    "confirm": {
+      "REMOVE_FROM_COLLECTION": "¿Quitar de tu colección los seleccionados ({{count}})?",
+      "REMOVE_FROM_WISHLIST": "¿Quitar de tu wishlist los seleccionados ({{count}})?",
+      "REMOVE": "¿Quitar del todo los seleccionados ({{count}})? Se pierden sus estados, notas y valoraciones."
+    }
   }
 }

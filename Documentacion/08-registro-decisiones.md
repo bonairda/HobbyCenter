@@ -1220,6 +1220,30 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
   - `/loans`, con las pestañas «Lo que he prestado» y «Me han prestado»;
   - en la ficha del item, la sección «Préstamo»: a quién se lo dejaste y «Me lo han devuelto», o el botón «Prestar».
 
+### ADR-105 · Importar desde otras apps y edición en bloque <a id="adr-105"></a>
+**Contexto:** Fase 26. Quien llega de Goodreads, Letterboxd, BoardGameGeek o MyAnimeList trae años de datos. Y con una colección grande, cambiar los items uno a uno es lento.
+
+**Decisión:**
+- **Importar.** El importador de la colección ([ADR-096](#adr-096)) acepta las exportaciones de esas apps.
+  - `ForeignFormats` reconoce el formato por la cabecera, o lo elige la persona.
+  - Lo traduce a las columnas propias, así que emparejar con el catálogo, la vista previa y guardar son lo mismo que con un CSV:
+    - **Goodreads** (CSV): ISBN13 o ISBN como código; nota de 0-5 a 1-10; estantes `read`, `currently-reading` y `to-read` a terminado, en curso y lista de deseos; «Owned Copies» a la colección.
+    - **Letterboxd** (CSV de vistas o diario, o lista para ver): nota de 0,5-5 a 1-10 y fecha de visionado. La lista para ver no se distingue sola de las vistas, así que se elige.
+    - **BoardGameGeek** (CSV de la colección): `own`, `wishlist`/`wanttobuy` con su prioridad, `fortrade`, nota 1-10 y comentario. Lo que ni se tiene ni se quiere se salta.
+    - **MyAnimeList** (XML de anime o manga): estado, nota, fechas y comentarios. El XML se lee sin DTD ni entidades externas (XXE).
+  - Los estados genéricos se adaptan al código de cada hobby: «en curso» es `PLAYING`, `READING`, `WATCHING`… y «pendiente» es `PLANNED` o `BACKLOG`. Si el hobby no tiene uno equivalente, la fila va sin estado. Esto también vale para los CSV propios.
+  - Nueva columna `for_trade`.
+  - La vista previa dice qué formato se ha reconocido (`source`).
+- **Edición en bloque** (`POST /me/items/bulk`, hasta 500 items). Acciones:
+  - estado de seguimiento;
+  - añadir a una lista;
+  - visibilidad;
+  - «Para intercambiar»;
+  - un dato propio (la ubicación es un dato propio con el nombre que la persona quiera; no hay campo fijo de ubicación);
+  - quitar de la colección, de la wishlist o del todo.
+  - Cada item se guarda con las mismas reglas que uno a uno; los fallos vuelven con su item, sin deshacer el resto.
+  - En Mi colección y en la wishlist, «Seleccionar» muestra casillas en las tarjetas y una barra con «Cambiar». Lo que borra pide confirmación.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

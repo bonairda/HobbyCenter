@@ -150,6 +150,8 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 
 - **Intercambios y préstamos (Fase 26, [ADR-104](08-registro-decisiones.md#adr-104)):** `TradeService` cruza lo que cada persona ofrece con las listas de deseos (respetando la privacidad que da `UserDirectory`); `LoanService` lleva los préstamos y publica `LoanDue` el día del plazo.
 
+- **Importar de otras apps y en bloque (Fase 26, [ADR-105](08-registro-decisiones.md#adr-105)):** `ForeignFormats` traduce las exportaciones al formato del importador; `BulkEditService` aplica una acción a varios items.
+
 ## Dashboard <a id="dashboard"></a>
 **Paquete:** `dashboard` · **Fase:** 6
 
