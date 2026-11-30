@@ -15,7 +15,7 @@ Plantilla:
 
 ## Fase 26 · Coleccionismo a fondo — 2026-11-30
 
-Rama `fase-26-coleccionismo` (sale de la de la Fase 25, aún sin fusionar). Versión **0.26.0** (novedades en V74). ADR-099 a ADR-106.
+Rama `fase-26-coleccionismo` (sale de la de la Fase 25), PR #29 contra `main`; lleva también la Fase 25, cuyo PR #28 se fusionó en la rama de la Fase 24 cuando esta ya estaba en `main`. Versión **0.26.0** (novedades en V74). ADR-099 a ADR-106.
 
 **Hecho (un commit por parte):**
 1. **Ediciones y variantes** ([ADR-099](08-registro-decisiones.md#adr-099)): las de cada item, las de cada copia, las del mercado y las de las tiendas.
