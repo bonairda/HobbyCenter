@@ -47,6 +47,8 @@ Autenticación, cuentas, perfil, ajustes, roles y permisos.
 - **Preferencias de interfaz (0.18.1, [ADR-067](08-registro-decisiones.md#adr-067)):** apariencia (color, esquinas, densidad) e inicio (dashboard fijo o rotando) en `user_settings.preferences`.
 - **Seguridad de la cuenta (Fase 24, [ADR-093](08-registro-decisiones.md#adr-093)):** verificación en dos pasos (`MfaService`, TOTP y códigos de recuperación), retos del inicio de sesión, sesiones propias y dispositivos (`AccountSecurityService`) e historial de seguridad (`SecurityHistory`). Contratos en `shared.security`: `MfaGuard` (exigirla) y `MfaRequirement` (quién la necesita; Shops lo implementa).
 
+- **Apariencia (Fase 25, [ADR-098](08-registro-decisiones.md#adr-098)):** la apariencia de cada persona (tema, botones, letra, fondo, listas, tarjetas, accesibilidad y color de cada hobby) es una preferencia de la cuenta que valida Identity; el frontend la aplica.
+
 ## Entitlements <a id="entitlements"></a>
 **Paquete:** `entitlements` · **Fase:** 2 (motor) / Premium (planes de pago)
 

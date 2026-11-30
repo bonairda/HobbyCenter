@@ -511,6 +511,13 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET | `/me/items/export?hobby=` | 🔒 | El CSV lleva ahora `item_id` como primera columna (se puede volver a importar) |
 | GET | `/items?sort=rating` | 🔓 | En un hobby con las reseñas apagadas ordena por título y las tarjetas no llevan nota media ([ADR-092](08-registro-decisiones.md#adr-092)) |
 
+## Visibilidad y personalización (Fase 25) <a id="fase-25"></a>
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| PUT | `/me/preferences` `{appearance}` | 🔒 | La apariencia añade `theme`, `buttons`, `fontSize`, `font`, `background`, `listView`, `cardFields`, `contrast`, `colorVision`, `motion` y `hobbyColors` ([ADR-098](08-registro-decisiones.md#adr-098)). Los ausentes valen por defecto; un valor desconocido da 400 `validation` con el campo (`appearance.theme: unknown value`) |
+| GET | `/me` | 🔒 | `settings.appearance` siempre completa (con los valores por defecto) |
+
 ## Fases posteriores (resumen; se detallan al iniciar cada fase)
 
 | Fase | Recursos |

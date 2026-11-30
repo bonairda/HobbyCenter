@@ -13,6 +13,33 @@ Plantilla:
 
 ---
 
+## Fase 25 · Visibilidad y personalización — 2026-11-30
+
+Rama `fase-25-personalizacion` (sale de la de la Fase 24, aún sin fusionar). Versión **0.25.0** (novedades en V66). [ADR-098](08-registro-decisiones.md#adr-098).
+
+**Hecho:**
+- **Apariencia ampliada:**
+  - temas Vivo (nuevo por defecto), Sobrio, Pastel, Retro y Oscuro intenso;
+  - color propio de cada hobby;
+  - botones con icono y texto, solo icono o solo texto;
+  - tamaño y tipo de letra; fondo; vista de las listas y datos de las tarjetas;
+  - contraste alto, colores para daltonismo y animaciones.
+- **Ajustes → Apariencia renovado:** vista previa en vivo, guardado automático y «Lo de siempre».
+- **Foro con respuestas en cascada** y mensajes más claros.
+- **Pruebas:**
+  - backend `AppearanceTests`;
+  - unitarias del servicio de apariencia y del árbol del foro;
+  - E2E de apariencia y del foro en cascada;
+  - axe con los cinco temas en contraste normal y alto.
+
+**Cambios decididos durante la fase:**
+- Los botones solo con icono se resuelven con CSS global (el texto sigue para los lectores de pantalla y como etiqueta), sin tocar las pantallas.
+- Los datos de las tarjetas se marcan con clases `card-*`.
+
+**Desviaciones:** ninguna.
+
+**Deuda:** ninguna nueva.
+
 ## Fase 25 · Visibilidad y personalización — apuntada (2026-11-30)
 
 - El propietario del producto pide, como siguiente mejora, más control de cada persona sobre cómo ve la app (empezando por botones sin texto, más bonitos) y más color en general.

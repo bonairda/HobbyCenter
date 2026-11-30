@@ -34,7 +34,7 @@ Estado: ⬜ pendiente · 🟦 en curso · ✅ terminada
 | 22 | Comunidad segura | ✅ | rama `fase-22-comunidad-segura`, ADR-084 y ADR-085 |
 | 23 | Administración | ✅ | rama `fase-23-administracion`, ADR-086 a ADR-091 |
 | 24 | Cuentas, mensajes y colecciones | ✅ terminada (0.24.0) | verificación en dos pasos, seguridad de la cuenta, mensajes directos, alertas de la lista de deseos, importar colección, módulos por hobby coherentes, solidez técnica |
-| 25 | Visibilidad y personalización | 🔄 alcance acordado | más color por defecto y temas, color por hobby, botones a elegir, letra y fondo, listas y tarjetas, accesibilidad visual, foro en cascada, Apariencia con vista previa |
+| 25 | Visibilidad y personalización | ✅ terminada (0.25.0) | más color por defecto y temas, color por hobby, botones a elegir, letra y fondo, listas y tarjetas, accesibilidad visual, foro en cascada, Apariencia con vista previa |
 | 26 | Release pública | ⏸️ aparcada | **v1.0**, solo cuando lo decida el propietario del producto |
 
 ---
@@ -288,7 +288,7 @@ La última gran actualización antes de la release. En seis partes, cada una con
 
 **Fuera de esta fase (van en la release):** etiquetas para buscadores y redes sociales, sitemap, pruebas de carga y monitorización.
 
-## Fase 25 · Visibilidad y personalización
+## Fase 25 · Visibilidad y personalización ✅
 Pedida por el propietario del producto tras la Fase 24: una app con **más color** y en la que **cada persona decide cómo la ve**. Alcance acordado el 2026-11-30.
 
 1. **Más color por defecto.**
