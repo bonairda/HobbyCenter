@@ -73,6 +73,10 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/collection/my-series').then((m) => m.MySeries),
       },
       {
+        path: 'h/:hobby/releases',
+        loadComponent: () => import('./pages/catalog/releases').then((m) => m.Releases),
+      },
+      {
         path: 'h/:hobby/journal',
         canActivate: [authGuard],
         loadComponent: () => import('./pages/collection/journal-page').then((m) => m.JournalPage),
@@ -236,6 +240,14 @@ export const routes: Routes = [
       },
 
       // Perfil público
+      {
+        path: 'u/:username/year',
+        loadComponent: () => import('./pages/profile/year-review').then((m) => m.YearReview),
+      },
+      {
+        path: 'u/:username/year/:year',
+        loadComponent: () => import('./pages/profile/year-review').then((m) => m.YearReview),
+      },
       {
         path: 'u/:username/stats',
         loadComponent: () => import('./pages/profile/user-stats').then((m) => m.UserStats),

@@ -91,6 +91,7 @@ class JournalGoalsTests {
 				"$.content[?(@.verb == 'LOGGED')].id")).hasSize(1));
 
 		// Subir la meta reabre el reto; borrarlo lo quita
+		assertThat(send(null, "GET", "/api/v1/users/" + ana.username() + "/goals", null)).hasStatus(200);
 		assertThat(send(ana, "PUT", "/api/v1/me/goals/" + goal, "{\"target\":10}")).bodyJson()
 			.extractingPath("$.reachedAt")
 			.isNull();

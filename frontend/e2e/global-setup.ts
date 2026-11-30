@@ -59,7 +59,13 @@ export default async function globalSetup(): Promise<void> {
     const expansionTitle = 'Expansión E2E ' + Date.now().toString(36);
     const expansion = await api.post('/api/v1/admin/items', {
       headers: auth,
-      data: { hobby: 'gaming', type: 'GAME', title: expansionTitle },
+      // Sale hoy: aparece en el calendario de lanzamientos (ADR-103)
+      data: {
+        hobby: 'gaming',
+        type: 'GAME',
+        title: expansionTitle,
+        releaseDate: new Date().toISOString().slice(0, 10),
+      },
     });
     const expansionId = (await expansion.json()).id as string;
     const related = await api.post(`/api/v1/admin/items/${expansionId}/relations`, {

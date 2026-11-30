@@ -1,0 +1,329 @@
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatIconModule } from '@angular/material/icon';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { Api } from '../../api/api';
+import { listHobbyReleases } from '../../api/fn/release-calendar-controller/list-hobby-releases';
+import { ItemCardView } from '../../api/models/item-card-view';
+import { MyItems } from '../../core/collection/my-items.service';
+import { LanguageService } from '../../core/i18n/language.service';
+import { ItemCard } from '../../shared/item-card';
+import { EmptyState, SkeletonGrid } from '../../shared/states';
+
+export interface CalendarDay {
+  /** yyyy-MM-dd, o null para los huecos antes del día 1 y después del último. */
+  date: string | null;
+  day: number | null;
+  items: ItemCardView[];
+}
+
+/** Mes siguiente o anterior de {@code yyyy-MM}. */
+export function shiftMonth(month: string, delta: number): string {
+  const [y, m] = month.split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/** Semanas (de lunes a domingo) de un mes con los lanzamientos de cada día. */
+export function calendarWeeks(month: string, items: ItemCardView[]): CalendarDay[][] {
+  const [y, m] = month.split('-').map(Number);
+  const days = new Date(y, m, 0).getDate();
+  const offset = (new Date(y, m - 1, 1).getDay() + 6) % 7; // lunes = 0
+  const cells: CalendarDay[] = Array.from({ length: offset }, () => ({
+    date: null,
+    day: null,
+    items: [],
+  }));
+  for (let d = 1; d <= days; d++) {
+    const date = `${month}-${String(d).padStart(2, '0')}`;
+    cells.push({ date, day: d, items: items.filter((i) => i.releaseDate === date) });
+  }
+  while (cells.length % 7) cells.push({ date: null, day: null, items: [] });
+  const weeks: CalendarDay[][] = [];
+  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+  return weeks;
+}
+
+/**
+ * Calendario de lanzamientos de un hobby (/h/:hobby/releases, ADR-103): lo que sale cada mes según
+ * el catálogo, en calendario o en lista. Lo que tienes o quieres se marca; el día que sale algo de tu
+ * lista de deseos te llega un aviso.
+ */
+@Component({
+  selector: 'hc-releases',
+  imports: [
+    RouterLink,
+    MatButtonModule,
+    MatButtonToggleModule,
+    MatIconModule,
+    TranslocoDirective,
+    ItemCard,
+    EmptyState,
+    SkeletonGrid,
+  ],
+  template: `
+    <ng-container *transloco="let t">
+      <h1 class="page-title">{{ t('releases.title') }}</h1>
+      <p class="lead">{{ t('releases.lead') }}</p>
+      <div class="bar">
+        <button
+          mat-icon-button
+          type="button"
+          (click)="move(-1)"
+          [attr.aria-label]="t('releases.previous')"
+        >
+          <mat-icon>chevron_left</mat-icon>
+        </button>
+        <h2 class="month" aria-live="polite">{{ monthName() }}</h2>
+        <button
+          mat-icon-button
+          type="button"
+          (click)="move(1)"
+          [attr.aria-label]="t('releases.next')"
+        >
+          <mat-icon>chevron_right</mat-icon>
+        </button>
+        <span class="spacer"></span>
+        <mat-button-toggle-group
+          [value]="view()"
+          (change)="view.set($event.value)"
+          [attr.aria-label]="t('releases.view')"
+          hideSingleSelectionIndicator
+        >
+          <mat-button-toggle value="calendar"
+            ><mat-icon>calendar_month</mat-icon> {{ t('releases.calendar') }}</mat-button-toggle
+          >
+          <mat-button-toggle value="list"
+            ><mat-icon>view_list</mat-icon> {{ t('releases.list') }}</mat-button-toggle
+          >
+        </mat-button-toggle-group>
+      </div>
+
+      @if (loading()) {
+        <hc-skeleton-grid [count]="4" layout="list" />
+      } @else if (items().length === 0) {
+        <hc-empty-state
+          icon="event"
+          [title]="t('releases.emptyTitle')"
+          [text]="t('releases.emptyText')"
+        />
+      } @else if (view() === 'calendar') {
+        <table class="calendar">
+          <caption class="visually-hidden">
+            {{
+              t('releases.caption', { month: monthName() })
+            }}
+          </caption>
+          <thead>
+            <tr>
+              @for (d of weekdays(); track $index) {
+                <th scope="col">{{ d }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (week of weeks(); track $index) {
+              <tr>
+                @for (c of week; track $index) {
+                  <td [class.empty]="!c.date" [class.today]="c.date === today">
+                    @if (c.day) {
+                      <span class="num">{{ c.day }}</span>
+                      @for (i of c.items; track i.id) {
+                        <a
+                          class="release"
+                          [class.wished]="mine.wishlist().has(i.id)"
+                          [class.owned]="mine.collection().has(i.id)"
+                          [routerLink]="['/h', i.hobby, 'items', i.id]"
+                          >{{ i.title }}</a
+                        >
+                      }
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        @for (d of days(); track d.date) {
+          <section>
+            <h3>{{ dayName(d.date!) }}</h3>
+            <div class="list">
+              @for (i of d.items; track i.id) {
+                <hc-item-card [item]="i" layout="list" />
+              }
+            </div>
+          </section>
+        }
+      }
+    </ng-container>
+  `,
+  styles: `
+    .lead {
+      color: var(--mat-sys-on-surface-variant);
+      margin: -8px 0 16px;
+    }
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+    .bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 8px;
+      margin-bottom: 12px;
+    }
+    .month {
+      margin: 0;
+      min-width: 10ch;
+      text-align: center;
+      font: var(--mat-sys-title-large);
+    }
+    .month::first-letter,
+    h3::first-letter {
+      text-transform: uppercase;
+    }
+    .spacer {
+      flex: 1;
+    }
+    .calendar {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      th {
+        font: var(--mat-sys-label-medium);
+        color: var(--mat-sys-on-surface-variant);
+        padding: 4px;
+      }
+      td {
+        vertical-align: top;
+        height: 88px;
+        padding: 4px;
+        border: 1px solid var(--mat-sys-outline-variant);
+        overflow: hidden;
+      }
+      td.empty {
+        background: var(--mat-sys-surface-container-low);
+      }
+      td.today .num {
+        background: var(--mat-sys-primary);
+        color: var(--mat-sys-on-primary);
+        border-radius: 999px;
+        padding: 0 6px;
+      }
+    }
+    .num {
+      display: inline-block;
+      font: var(--mat-sys-label-large);
+      margin-bottom: 2px;
+    }
+    .release {
+      display: block;
+      font: var(--mat-sys-body-small);
+      padding: 2px 4px;
+      margin-top: 2px;
+      border-radius: 6px;
+      background: var(--mat-sys-secondary-container);
+      color: var(--mat-sys-on-secondary-container);
+      text-decoration: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .release.wished {
+      background: var(--mat-sys-tertiary-container);
+      color: var(--mat-sys-on-tertiary-container);
+      font-weight: 600;
+    }
+    .release.owned {
+      background: var(--mat-sys-primary-container);
+      color: var(--mat-sys-on-primary-container);
+    }
+    h3 {
+      font: var(--mat-sys-title-medium);
+      margin: 16px 0 8px;
+    }
+    .list {
+      display: grid;
+      gap: 8px;
+    }
+    @media (max-width: 700px) {
+      .calendar td {
+        height: 64px;
+      }
+    }
+  `,
+})
+export class Releases {
+  private readonly api = inject(Api);
+  private readonly language = inject(LanguageService);
+  protected readonly mine = inject(MyItems);
+  readonly hobby = input.required<string>();
+  protected readonly today = (() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  })();
+  protected readonly month = signal(this.today.slice(0, 7));
+  protected readonly view = signal<'calendar' | 'list'>(
+    typeof window !== 'undefined' && window.innerWidth < 700 ? 'list' : 'calendar',
+  );
+  protected readonly items = signal<ItemCardView[]>([]);
+  protected readonly loading = signal(true);
+  protected readonly weeks = computed(() => calendarWeeks(this.month(), this.items()));
+  protected readonly days = computed(() =>
+    this.weeks()
+      .flat()
+      .filter((c) => c.items.length),
+  );
+  protected readonly weekdays = computed(() => {
+    const fmt = new Intl.DateTimeFormat(this.language.current(), { weekday: 'short' });
+    // 2024-01-01 fue lunes
+    return Array.from({ length: 7 }, (_, i) => fmt.format(new Date(2024, 0, 1 + i)));
+  });
+  protected readonly monthName = computed(() => {
+    const [y, m] = this.month().split('-').map(Number);
+    return new Intl.DateTimeFormat(this.language.current(), {
+      month: 'long',
+      year: 'numeric',
+    }).format(new Date(y, m - 1, 1));
+  });
+
+  constructor() {
+    effect(() => {
+      const hobby = this.hobby();
+      const month = this.month();
+      untracked(() => this.load(hobby, month));
+    });
+  }
+
+  protected move(delta: number): void {
+    this.month.set(shiftMonth(this.month(), delta));
+  }
+
+  protected dayName(date: string): string {
+    const [y, m, d] = date.split('-').map(Number);
+    return new Intl.DateTimeFormat(this.language.current(), {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    }).format(new Date(y, m - 1, d));
+  }
+
+  private async load(hobby: string, month: string): Promise<void> {
+    this.loading.set(true);
+    try {
+      this.items.set(await this.api.invoke(listHobbyReleases, { slug: hobby, month }));
+    } catch {
+      this.items.set([]);
+    } finally {
+      this.loading.set(false);
+    }
+  }
+}

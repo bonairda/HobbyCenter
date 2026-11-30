@@ -146,6 +146,8 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 
 - **Diario (Fase 26, [ADR-102](08-registro-decisiones.md#adr-102)):** `JournalService` guarda cada partida, lectura o sesión y publica `ActivityLogged`; `CollectionInsights.yearCounts` da lo hecho en un año para los retos de Engagement.
 
+- **Lanzamientos (Fase 26, [ADR-103](08-registro-decisiones.md#adr-103)):** `ReleaseDayAlerts` avisa cada mañana a quien tiene en la wishlist algo que sale hoy. `CollectionInsights.yearReview` da el resumen público de un año para «Tu año».
+
 ## Dashboard <a id="dashboard"></a>
 **Paquete:** `dashboard` · **Fase:** 6
 
@@ -231,6 +233,8 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 - **Depende de:** Identity (`UserDirectory`, `SocialGraph`), Configuration (hobbies y módulos), Content (`ItemCatalog`), Collection (eventos y `CollectionInsights`), Community (eventos y `CommunityCatalog.postCount`) y Files. Social, Notification, Moderation y Dashboard dependen de él.
 
 - **Retos anuales (Fase 26, [ADR-102](08-registro-decisiones.md#adr-102)):** `GoalService` guarda los retos del año, calcula el progreso con Collection y, al cumplirse, publica `GoalReached` (aviso) y evalúa la métrica `GOALS_REACHED` de los logros.
+
+- **Tu año (Fase 26, [ADR-103](08-registro-decisiones.md#adr-103)):** `YearReviewService` junta lo público de Collection con las reseñas, los logros y los retos de un año.
 
 ## Marketplace <a id="marketplace"></a>
 **Paquete:** `marketplace` · **Fase:** 15

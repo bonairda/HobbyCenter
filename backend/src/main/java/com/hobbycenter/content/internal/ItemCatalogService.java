@@ -230,4 +230,14 @@ class ItemCatalogService implements ItemCatalog {
 		return out;
 	}
 
+	@Override
+	public List<UUID> releasedOn(java.time.LocalDate day) {
+		return jdbc.sql("""
+				SELECT id FROM items WHERE release_date = :day AND status = 'PUBLISHED' AND deleted_at IS NULL
+				""")
+			.param("day", java.sql.Date.valueOf(day))
+			.query(UUID.class)
+			.list();
+	}
+
 }

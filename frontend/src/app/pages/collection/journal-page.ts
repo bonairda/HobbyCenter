@@ -159,8 +159,10 @@ export function byMonth(
     }
     h2 {
       font: var(--mat-sys-title-medium);
-      text-transform: capitalize;
       margin: 16px 0 4px;
+    }
+    h2::first-letter {
+      text-transform: uppercase;
     }
     .entries {
       list-style: none;

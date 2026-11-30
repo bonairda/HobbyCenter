@@ -413,3 +413,7 @@ export type { WidgetPreviewRequest } from './models/widget-preview-request';
 export type { WidgetRequest } from './models/widget-request';
 export type { WishlistAlertRequest } from './models/wishlist-alert-request';
 export type { WishlistAlertView } from './models/wishlist-alert-view';
+export type { YearBadgeView } from './models/year-badge-view';
+export type { YearHobbyView } from './models/year-hobby-view';
+export type { YearItemView } from './models/year-item-view';
+export type { YearReviewView } from './models/year-review-view';

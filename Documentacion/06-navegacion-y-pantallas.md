@@ -76,6 +76,8 @@
 | `/h/:hobby/series` | Mis series: progreso de cada serie o set, lo que falta y «Añadir lo que falta a la wishlist» ([ADR-101](08-registro-decisiones.md#adr-101)) | 26 |
 | `/h/:hobby/journal` | Diario del hobby: entradas del año por meses, con su total; se corrigen o se borran. En la ficha del item, «Mi diario» y «Anotar» ([ADR-102](08-registro-decisiones.md#adr-102)) | 26 |
 | `/goals` | Mis retos del año: crear, cambiar la meta y borrar; también en las estadísticas del perfil y en el widget «Mis retos del año» | 26 |
+| `/h/:hobby/releases` | Calendario de lanzamientos del mes, en calendario o en lista, con lo tuyo marcado ([ADR-103](08-registro-decisiones.md#adr-103)) | 26 |
+| `/u/:username/year` · `/u/:username/year/:year` | Tu año en HobbyCenter: cifras, por hobby, terminados, lo más anotado, mejor valorados, logros y retos; para compartir | 26 |
 | `/notifications` | Bandeja: icono y texto por tipo, enlace al destino, aceptar o rechazar amistad en línea; se marcan como leídas al abrir y se recarga sola al llegar un aviso. Campana con contador en tiempo real (SSE) en la cabecera | 8 ✅ |
 | `/communities`, `/h/:hobby/community` | Comunidades (todas o de un hobby): búsqueda, «Mis comunidades» y formulario de alta si se tiene `community.create` | 10 ✅ |
 | `/c/:slug` | Comunidad: imagen de cabecera, imagen, descripción, buscador en los foros, foros, unirse / solicitar / abandonar; para quien modera, editar (con imagen y cabecera), crear, ordenar y borrar foros, y borrar la comunidad | 10 ✅ |

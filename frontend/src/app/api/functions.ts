@@ -145,6 +145,8 @@ export type { ListAchievements$Params as ListAchievements$Params } from './fn/en
 export { listAchievements as listAchievements } from './fn/engagement-controller/list-achievements';
 export type { CreateAchievement$Params as CreateAchievement$Params } from './fn/engagement-controller/create-achievement';
 export { createAchievement as createAchievement } from './fn/engagement-controller/create-achievement';
+export type { GetUserYearReview$Params as GetUserYearReview$Params } from './fn/engagement-controller/get-user-year-review';
+export { getUserYearReview as getUserYearReview } from './fn/engagement-controller/get-user-year-review';
 export type { GetUserStats$Params as GetUserStats$Params } from './fn/engagement-controller/get-user-stats';
 export { getUserStats as getUserStats } from './fn/engagement-controller/get-user-stats';
 export type { GetUserReviews$Params as GetUserReviews$Params } from './fn/engagement-controller/get-user-reviews';
@@ -865,6 +867,8 @@ export type { MyNavigation$Params as MyNavigation$Params } from './fn/navigation
 export { myNavigation as myNavigation } from './fn/navigation-controller/my-navigation';
 export type { PreviewMyDigest$Params as PreviewMyDigest$Params } from './fn/digest-controller/preview-my-digest';
 export { previewMyDigest as previewMyDigest } from './fn/digest-controller/preview-my-digest';
+export type { ListHobbyReleases$Params as ListHobbyReleases$Params } from './fn/release-calendar-controller/list-hobby-releases';
+export { listHobbyReleases as listHobbyReleases } from './fn/release-calendar-controller/list-hobby-releases';
 export type { GetAdminOverview$Params as GetAdminOverview$Params } from './fn/admin-overview-controller/get-admin-overview';
 export { getAdminOverview as getAdminOverview } from './fn/admin-overview-controller/get-admin-overview';
 export type { GetAdminTrends$Params as GetAdminTrends$Params } from './fn/admin-overview-controller/get-admin-trends';

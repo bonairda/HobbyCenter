@@ -48,6 +48,22 @@ public interface CollectionInsights {
 	}
 
 	/**
+	 * Resumen público de un año («Tu año en HobbyCenter», ADR-103): solo lo que no es privado (items
+	 * y entradas del diario), por hobby, con lo terminado ese año (hasta 12) y lo más anotado (hasta 5).
+	 */
+	YearReview yearReview(UUID userId, int year);
+
+	record YearReview(List<HobbyYear> hobbies, List<Entry> finished, List<TopItem> mostLogged) {
+	}
+
+	record HobbyYear(UUID hobbyId, String slug, Map<String, String> name, String icon, String color, long added,
+			long completed, long sessions, long minutes) {
+	}
+
+	record TopItem(Entry item, long sessions) {
+	}
+
+	/**
 	 * Items de {@code itemIds} que el usuario tiene en su colección (Marketplace, Fase 15),
 	 * por id de item.
 	 */

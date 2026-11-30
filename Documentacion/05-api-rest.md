@@ -534,6 +534,8 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | POST · PUT · DELETE | `/me/journal` · `/me/journal/{id}` | 🔒 | `{itemId, kind, day?, durationMinutes?, players?: [{name, winner}], notes?, visibility?}`; 422 `day-in-future` |
 | GET | `/me/goals?year=` · `/users/{username}/goals?year=` | 🔒 · 🔓 | Retos con su progreso: `{year, goals: [{id, year, hobby, hobbyName, metric, target, progress, reachedAt}]}` |
 | POST · PUT · DELETE | `/me/goals` · `/me/goals/{id}` | 🔒 | `{year?, hobby?, metric: COMPLETED\|ADDED\|SESSIONS, target}`; PUT `{target}`; 409 `goal-exists`, 422 `too-many-goals` |
+| GET | `/hobbies/{slug}/releases?month=yyyy-MM` | 🔓 | Lanzamientos del mes (`ItemCardView[]`, hasta 300; [ADR-103](08-registro-decisiones.md#adr-103)) |
+| GET | `/users/{username}/year/{year}` | 🔓 | Tu año: `{username, year, collectionShown, hobbies[], added, completed, sessions, minutes, finished[], mostLogged[], reviews, reviewAverage, favorites[], achievements[], goalsReached, goals}`; 404 para años futuros |
 | POST · PUT | `/marketplace/listings` · `/shops/{id}/products` | 🔒 | `editionId` opcional; las vistas añaden `editionLabel` |
 
 ## Fases posteriores (resumen; se detallan al iniciar cada fase)

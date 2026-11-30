@@ -2208,7 +2208,8 @@
     "wishlist": {
       "MARKETPLACE_LISTING": "está en el mercado {{price}}",
       "SHOP_PRODUCT": "está en {{where}} por {{price}}",
-      "SHOP_PRICE_DROP": "ha bajado a {{price}} en {{where}}"
+      "SHOP_PRICE_DROP": "ha bajado a {{price}} en {{where}}",
+      "RELEASED": "sale hoy"
     }
   },
   "unsubscribe": {
@@ -3165,5 +3166,44 @@
     },
     "emptyTitle": "Aún no tienes retos",
     "emptyText": "Por ejemplo: terminar 30 libros, jugar 50 partidas o añadir 20 juegos a tu colección."
+  },
+  "releases": {
+    "title": "Lanzamientos",
+    "lead": "Lo que sale cada mes según el catálogo. Si algo de tu lista de deseos sale hoy, te avisamos.",
+    "previous": "Mes anterior",
+    "next": "Mes siguiente",
+    "view": "Vista",
+    "calendar": "Calendario",
+    "list": "Lista",
+    "caption": "Lanzamientos de {{month}}",
+    "emptyTitle": "Nada este mes",
+    "emptyText": "No hay lanzamientos con fecha en el catálogo para este mes."
+  },
+  "year": {
+    "kicker": "Tu año en HobbyCenter",
+    "title": "{{year}} de {{name}}",
+    "otherYears": "Otros años",
+    "share": "Compartir",
+    "copied": "Enlace copiado",
+    "stats": "Estadísticas",
+    "nothing": "Aún no hay nada que contar de este año.",
+    "numbers": "El año en cifras",
+    "added": "añadidos a la colección",
+    "completed": "terminados",
+    "sessions": "entradas en el diario",
+    "time": "de partidas y sesiones",
+    "reviews": "reseñas",
+    "goals": "retos cumplidos",
+    "byHobby": "Por hobby",
+    "hobbyLine": "Añadidos: {{added}} · Terminados: {{completed}} · Diario: {{sessions}}",
+    "finished": "Terminados",
+    "mostLogged": "Lo más anotado",
+    "times": "Veces: {{count}}",
+    "favorites": "Mejor valorados",
+    "average": "Nota media de sus reseñas: {{avg}}",
+    "achievements": "Logros del año",
+    "collectionHidden": "Tu colección no es visible en tu perfil, así que aquí solo salen tus reseñas, logros y retos.",
+    "link": "Su {{year}} en HobbyCenter",
+    "linkMine": "Tu {{year}} en HobbyCenter"
   }
 }

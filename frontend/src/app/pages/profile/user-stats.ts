@@ -78,6 +78,10 @@ import { LanguageService } from '../../core/i18n/language.service';
           </div>
         </div>
 
+        <a class="year-link" [routerLink]="['/u', s.username, 'year']">
+          <mat-icon>auto_awesome</mat-icon>
+          {{ t(s.self ? 'year.linkMine' : 'year.link', { year: currentYear }) }}
+        </a>
         <hc-user-goals class="panel goals" [username]="s.username" />
 
         @if (s.advanced; as adv) {
@@ -323,6 +327,18 @@ import { LanguageService } from '../../core/i18n/language.service';
     </ng-container>
   `,
   styles: `
+    .year-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 12px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--mat-sys-tertiary-container);
+      color: var(--mat-sys-on-tertiary-container);
+      text-decoration: none;
+      font: var(--mat-sys-label-large);
+    }
     .back {
       color: var(--mat-sys-on-surface-variant);
       text-decoration: none;
@@ -533,6 +549,7 @@ export class UserStats {
   private readonly api = inject(Api);
   protected readonly language = inject(LanguageService);
   readonly username = input.required<string>();
+  protected readonly currentYear = new Date().getFullYear();
   protected readonly stats = signal<UserStatsView | null>(null);
   protected readonly achievements = signal<AchievementsView | null>(null);
   protected readonly reviews = signal<PageResponseReviewView | null>(null);

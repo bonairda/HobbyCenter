@@ -39,7 +39,7 @@ public final class CollectionEvents {
 	/**
 	 * Algo de la lista de deseos de {@code userId} está disponible (ADR-095): en el mercado, en una
 	 * tienda o más barato en una tienda.
-	 * @param kind MARKETPLACE_LISTING, SHOP_PRODUCT o SHOP_PRICE_DROP
+	 * @param kind MARKETPLACE_LISTING, SHOP_PRODUCT, SHOP_PRICE_DROP o RELEASED (sale hoy)
 	 * @param where quién lo ofrece (la tienda), si aplica
 	 * @param priceCents precio, si lo hay (un intercambio no tiene)
 	 */

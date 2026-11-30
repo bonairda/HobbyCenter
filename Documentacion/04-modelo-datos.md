@@ -433,6 +433,8 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 - Engagement: `user_goals` (`user_id`, `year`, `hobby_id` opcional, `metric` COMPLETED|ADDED|SESSIONS, `target`, `reached_at`), únicos por persona, año, métrica y hobby.
 - Datos iniciales: plantilla de aviso `GOAL_REACHED`, logros `GOAL_REACHED_1` y `GOAL_REACHED_5`, widget `GOALS` y menú «Diario» y «Mis retos».
 
+**Lanzamientos y Tu año (V71, [ADR-103](08-registro-decisiones.md#adr-103)):** sin tablas nuevas. Usan `items.release_date`, `user_items`, `activity_logs`, `item_reviews`, `user_achievements` y `user_goals`. La migración añade al menú «Lanzamientos» (de cada hobby) y «Mi año».
+
 ## Resumen de cambios frente a la lista de v3
 
 | v3 | Ahora |

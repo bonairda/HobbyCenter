@@ -2208,7 +2208,8 @@
     "wishlist": {
       "MARKETPLACE_LISTING": "is on the marketplace {{price}}",
       "SHOP_PRODUCT": "is at {{where}} for {{price}}",
-      "SHOP_PRICE_DROP": "dropped to {{price}} at {{where}}"
+      "SHOP_PRICE_DROP": "dropped to {{price}} at {{where}}",
+      "RELEASED": "comes out today"
     }
   },
   "unsubscribe": {
@@ -3165,5 +3166,44 @@
     },
     "emptyTitle": "No goals yet",
     "emptyText": "For example: finish 30 books, play 50 games or add 20 games to your collection."
+  },
+  "releases": {
+    "title": "Releases",
+    "lead": "What comes out each month according to the catalog. If something on your wishlist comes out today, we let you know.",
+    "previous": "Previous month",
+    "next": "Next month",
+    "view": "View",
+    "calendar": "Calendar",
+    "list": "List",
+    "caption": "Releases in {{month}}",
+    "emptyTitle": "Nothing this month",
+    "emptyText": "There are no releases with a date in the catalog for this month."
+  },
+  "year": {
+    "kicker": "Your year on HobbyCenter",
+    "title": "{{name}}'s {{year}}",
+    "otherYears": "Other years",
+    "share": "Share",
+    "copied": "Link copied",
+    "stats": "Statistics",
+    "nothing": "Nothing to tell about this year yet.",
+    "numbers": "The year in numbers",
+    "added": "added to the collection",
+    "completed": "finished",
+    "sessions": "journal entries",
+    "time": "of games and sessions",
+    "reviews": "reviews",
+    "goals": "goals reached",
+    "byHobby": "By hobby",
+    "hobbyLine": "Added: {{added}} · Finished: {{completed}} · Journal: {{sessions}}",
+    "finished": "Finished",
+    "mostLogged": "Most logged",
+    "times": "Times: {{count}}",
+    "favorites": "Top rated",
+    "average": "Average review score: {{avg}}",
+    "achievements": "Achievements of the year",
+    "collectionHidden": "Your collection is not visible on your profile, so only your reviews, achievements and goals show here.",
+    "link": "Their {{year}} on HobbyCenter",
+    "linkMine": "Your {{year}} on HobbyCenter"
   }
 }

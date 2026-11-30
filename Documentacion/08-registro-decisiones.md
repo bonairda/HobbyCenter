@@ -1172,6 +1172,28 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
   - widget «Mis retos del año» para el inicio.
 - Los textos evitan plurales («Veces que lo has jugado: 3»), porque Transloco no los resuelve sin un complemento.
 
+### ADR-103 · Calendario de lanzamientos y «Tu año en HobbyCenter» <a id="adr-103"></a>
+**Contexto:** Fase 26. Faltaba ver qué sale cada mes y un resumen del año para compartir, como hacen Goodreads, Letterboxd o Backloggd.
+
+**Decisión:**
+- **Calendario (Content).**
+  - `GET /hobbies/{slug}/releases?month=yyyy-MM` devuelve los items publicados de tipos públicos con fecha de lanzamiento en ese mes (hasta 300), por fecha.
+  - `/h/:hobby/releases` los muestra en calendario (de lunes a domingo) o en lista. En móvil, la lista por defecto.
+  - Lo que la persona tiene o quiere se marca con los colores de la tarjeta.
+- **Aviso del día de lanzamiento (Collection).**
+  - Cada mañana (07:00 UTC, con `ClusterLock`), `ReleaseDayAlerts` pide a Content los items que salen hoy (`ItemCatalog.releasedOn`).
+  - Avisa con las alertas de la lista de deseos ([ADR-095](#adr-095)), de un tipo nuevo `RELEASED`: un aviso al día por persona e item, y se puede desactivar por item.
+  - El precio máximo no se aplica, porque no hay precio.
+- **Tu año (Engagement).**
+  - `GET /users/{username}/year/{year}` (público, con la privacidad del perfil) junta:
+    - de Collection (`CollectionInsights.yearReview`), y solo si la persona muestra su colección: lo añadido, terminado y anotado por hobby, lo terminado (hasta 12) y lo más anotado (hasta 5). Nunca los items ni las entradas del diario privados;
+    - las reseñas del año, con su nota media y las tres mejor valoradas;
+    - los logros desbloqueados ese año;
+    - los retos cumplidos.
+  - `/u/:username/year/:year` lo pinta para compartir (`navigator.share` o copiar el enlace), con acceso desde las estadísticas y el menú «Mi año».
+  - Se puede ver todo el año, no solo en diciembre, y los años anteriores desde 2024.
+  - No hay tarea programada: se calcula al pedirlo.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

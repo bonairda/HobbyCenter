@@ -169,19 +169,11 @@ class CollectionInsightsService implements CollectionInsights {
 		long added = 0;
 		long completed = 0;
 		for (UserItem u : rows(userId, hobbyId, false)) {
-			if (u.isInCollection()) {
-				java.time.LocalDate since = u.getAcquiredAt() != null ? u.getAcquiredAt()
-						: u.getCreatedAt().atZone(java.time.ZoneOffset.UTC).toLocalDate();
-				if (since.getYear() == year) {
-					added++;
-				}
+			if (addedIn(u, year)) {
+				added++;
 			}
-			if (COMPLETED.equals(u.getTrackingStatus())) {
-				java.time.LocalDate done = u.getFinishedAt() != null ? u.getFinishedAt()
-						: u.getUpdatedAt().atZone(java.time.ZoneOffset.UTC).toLocalDate();
-				if (done.getYear() == year) {
-					completed++;
-				}
+			if (completedIn(u, year)) {
+				completed++;
 			}
 		}
 		var query = jdbc.sql("SELECT count(*) FROM activity_logs WHERE user_id = :u AND day >= :from AND day < :to"
@@ -193,6 +185,94 @@ class CollectionInsightsService implements CollectionInsights {
 			query = query.param("h", hobbyId);
 		}
 		return new YearCounts(added, completed, query.query(Long.class).single());
+	}
+
+	@Override
+	public YearReview yearReview(UUID userId, int year) {
+		List<UserItem> rows = rows(userId, null, true);
+		Map<UUID, long[]> perHobby = new LinkedHashMap<>();
+		List<UserItem> finished = new ArrayList<>();
+		for (UserItem u : rows) {
+			if (addedIn(u, year)) {
+				perHobby.computeIfAbsent(u.getHobbyId(), k -> new long[4])[0]++;
+			}
+			if (completedIn(u, year)) {
+				perHobby.computeIfAbsent(u.getHobbyId(), k -> new long[4])[1]++;
+				finished.add(u);
+			}
+		}
+		// Diario: solo las entradas públicas
+		record Logged(UUID itemId, UUID hobbyId, long sessions, long minutes) {
+		}
+		List<Logged> logged = jdbc.sql("""
+				SELECT item_id, hobby_id, count(*), coalesce(sum(duration_minutes), 0) FROM activity_logs
+				WHERE user_id = :u AND visibility = 'PUBLIC' AND day >= :from AND day < :to
+				GROUP BY item_id, hobby_id ORDER BY count(*) DESC
+				""")
+			.param("u", userId)
+			.param("from", java.sql.Date.valueOf(java.time.LocalDate.of(year, 1, 1)))
+			.param("to", java.sql.Date.valueOf(java.time.LocalDate.of(year + 1, 1, 1)))
+			.query((rs, n) -> new Logged(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getLong(3),
+					rs.getLong(4)))
+			.list();
+		for (Logged l : logged) {
+			if (rules.activeHobby(l.hobbyId()).isPresent()) {
+				long[] c = perHobby.computeIfAbsent(l.hobbyId(), k -> new long[4]);
+				c[2] += l.sessions();
+				c[3] += l.minutes();
+			}
+		}
+		List<HobbyYear> hobbies = new ArrayList<>();
+		perHobby.forEach((id, c) -> rules.activeHobby(id)
+			.ifPresent(h -> hobbies.add(new HobbyYear(h.id(), h.slug(), h.name(), h.icon(), h.color(), c[0], c[1], c[2],
+					c[3]))));
+		hobbies.sort(Comparator.comparingLong((HobbyYear h) -> h.added() + h.completed() + h.sessions()).reversed());
+
+		finished.sort(Comparator.comparing((UserItem u) -> completedDay(u)).reversed());
+		List<UUID> needed = new ArrayList<>(finished.stream().map(UserItem::getItemId).toList());
+		logged.forEach(l -> needed.add(l.itemId()));
+		Map<UUID, ItemSummary> items = refs.summaries(needed);
+		List<Entry> done = new ArrayList<>();
+		for (UserItem u : finished) {
+			ItemSummary item = items.get(u.getItemId());
+			if (item != null && item.published() && done.size() < 12) {
+				done.add(entry(item, u.getTrackingStatus(), completedDay(u).atStartOfDay(java.time.ZoneOffset.UTC).toInstant()));
+			}
+		}
+		List<TopItem> top = new ArrayList<>();
+		for (Logged l : logged) {
+			ItemSummary item = items.get(l.itemId());
+			if (item != null && item.published() && top.size() < 5 && rules.activeHobby(l.hobbyId()).isPresent()) {
+				top.add(new TopItem(entry(item, null, null), l.sessions()));
+			}
+		}
+		return new YearReview(hobbies, done, top);
+	}
+
+	private Entry entry(ItemSummary item, String status, java.time.Instant since) {
+		CollectionItemRef ref = refs.ref(item);
+		return new Entry(ref.id(), ref.title(), ref.hobby(), ref.contentType(), ref.coverUrl(), null, status, null,
+				since);
+	}
+
+	/** Añadido a la colección ese año (por fecha de compra o, si no la tiene, de alta). */
+	private static boolean addedIn(UserItem u, int year) {
+		if (!u.isInCollection()) {
+			return false;
+		}
+		java.time.LocalDate since = u.getAcquiredAt() != null ? u.getAcquiredAt()
+				: u.getCreatedAt().atZone(java.time.ZoneOffset.UTC).toLocalDate();
+		return since.getYear() == year;
+	}
+
+	/** Terminado ese año (por fecha de fin o, si no la tiene, de la última modificación). */
+	private static boolean completedIn(UserItem u, int year) {
+		return COMPLETED.equals(u.getTrackingStatus()) && completedDay(u).getYear() == year;
+	}
+
+	private static java.time.LocalDate completedDay(UserItem u) {
+		return u.getFinishedAt() != null ? u.getFinishedAt()
+				: u.getUpdatedAt().atZone(java.time.ZoneOffset.UTC).toLocalDate();
 	}
 
 	@Override

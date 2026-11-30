@@ -59,6 +59,9 @@ public interface ItemCatalog {
 	/** Items publicados de cada serie, por orden (el juego base, si lo es, el primero). Serie → ids. */
 	Map<UUID, List<UUID>> seriesMembers(Collection<UUID> seriesIds);
 
+	/** Items publicados que salen ese día (avisos del calendario de lanzamientos, ADR-103). */
+	List<UUID> releasedOn(java.time.LocalDate day);
+
 	/** Ediciones de un item (ADR-099), de la más antigua a la más nueva. */
 	List<EditionSummary> editions(UUID itemId);
 
