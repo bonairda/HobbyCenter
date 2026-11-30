@@ -1,3 +1,5 @@
+import { MatDialog } from '@angular/material/dialog';
+import { openBuyDialog } from '../../shared/shop-buy';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -77,13 +79,19 @@ import { formatPrice } from './shop-products';
               }
               <strong class="price card-price">{{ price(o) }}</strong>
               @if (auth.isAuthenticated()) {
-                <button
-                  mat-stroked-button
-                  (click)="toggle(o)"
-                  [attr.aria-expanded]="open() === o.productId"
-                >
-                  <mat-icon>shopping_bag</mat-icon>{{ t('reservations.reserve') }}
-                </button>
+                <span class="buttons">
+                  <button mat-flat-button type="button" (click)="buy(o)">
+                    <mat-icon>shopping_cart</mat-icon>{{ t('shopBuy.buy') }}
+                  </button>
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    (click)="toggle(o)"
+                    [attr.aria-expanded]="open() === o.productId"
+                  >
+                    <mat-icon>bookmark_add</mat-icon>{{ t('reservations.reserve') }}
+                  </button>
+                </span>
               }
               @if (open() === o.productId) {
                 <form class="reserve" (ngSubmit)="reserve(o)">
@@ -177,6 +185,11 @@ import { formatPrice } from './shop-products';
         color: var(--mat-sys-on-surface-variant);
       }
     }
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
     .verified {
       font-size: 16px;
       width: 16px;
@@ -217,6 +230,8 @@ import { formatPrice } from './shop-products';
 })
 export class ShopOffers {
   readonly itemId = input.required<string>();
+  /** Título del item (para el diálogo de compra). */
+  readonly title = input('');
   private readonly api = inject(Api);
   private readonly lang = inject(LanguageService);
   private readonly router = inject(Router);
@@ -228,6 +243,21 @@ export class ShopOffers {
   protected readonly busy = signal(false);
   protected quantity = 1;
   protected note = '';
+
+  private readonly dialog = inject(MatDialog);
+
+  protected async buy(o: ShopOfferView): Promise<void> {
+    const order = await openBuyDialog(this.dialog, {
+      shopId: o.shopId,
+      shopName: o.shopName,
+      productId: o.productId,
+      title: this.title(),
+      priceCents: o.priceCents,
+      currency: o.currency,
+      stock: o.stock,
+    });
+    if (order) void this.router.navigate(['/reservations', order.id]);
+  }
 
   protected toggle(o: ShopOfferView): void {
     this.quantity = 1;
@@ -286,32 +316,44 @@ export class ShopOffers {
 /** Productos a la venta en la página pública de una tienda. */
 @Component({
   selector: 'hc-shop-catalog',
-  imports: [RouterLink, MatIconModule, TranslocoDirective],
+  imports: [RouterLink, MatButtonModule, MatIconModule, TranslocoDirective],
   template: `
     <ng-container *transloco="let t">
       @if (products().length) {
         <h2>{{ t('shop.products.forSale') }}</h2>
         <div class="grid">
           @for (p of products(); track p.id) {
-            <a
-              class="card"
-              [routerLink]="p.item.hobby ? ['/h', p.item.hobby, 'items', p.item.id] : null"
-            >
-              <span class="cover">
-                @if (p.item.coverUrl) {
-                  <img [src]="p.item.coverUrl" alt="" loading="lazy" />
-                } @else {
-                  <mat-icon>category</mat-icon>
-                }
-              </span>
-              <strong class="title">{{ p.item.title }}</strong>
-              <span class="meta">
-                <strong>{{ price(p) }}</strong>
-                @if (p.condition) {
-                  · {{ t('market.conditions.' + p.condition) }}
-                }
-              </span>
-            </a>
+            <div class="card">
+              <a
+                class="link"
+                [routerLink]="p.item.hobby ? ['/h', p.item.hobby, 'items', p.item.id] : null"
+              >
+                <span class="cover">
+                  @if (p.item.coverUrl) {
+                    <img [src]="p.item.coverUrl" alt="" loading="lazy" />
+                  } @else {
+                    <mat-icon>category</mat-icon>
+                  }
+                </span>
+                <strong class="title">{{ p.item.title }}</strong>
+                <span class="meta">
+                  <strong>{{ price(p) }}</strong>
+                  @if (p.condition) {
+                    · {{ t('market.conditions.' + p.condition) }}
+                  }
+                </span>
+              </a>
+              @if (auth.isAuthenticated() && p.stock > 0) {
+                <button
+                  mat-flat-button
+                  type="button"
+                  (click)="buy(p)"
+                  [attr.aria-label]="t('shopBuy.buyItem', { title: p.item.title })"
+                >
+                  <mat-icon>shopping_cart</mat-icon>{{ t('shopBuy.buy') }}
+                </button>
+              }
+            </div>
           }
         </div>
       }
@@ -328,6 +370,11 @@ export class ShopOffers {
       gap: 16px;
     }
     .card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .link {
       display: flex;
       flex-direction: column;
       gap: 4px;
@@ -358,6 +405,24 @@ export class ShopOffers {
 })
 export class ShopCatalog {
   readonly slug = input.required<string>();
+  readonly shopId = input.required<string>();
+  readonly shopName = input.required<string>();
+  protected readonly auth = inject(AuthService);
+  private readonly dialog = inject(MatDialog);
+  private readonly router = inject(Router);
+
+  protected async buy(p: ProductView): Promise<void> {
+    const order = await openBuyDialog(this.dialog, {
+      shopId: this.shopId(),
+      shopName: this.shopName(),
+      productId: p.id,
+      title: p.item.title,
+      priceCents: p.priceCents,
+      currency: p.currency,
+      stock: p.stock,
+    });
+    if (order) void this.router.navigate(['/reservations', order.id]);
+  }
   private readonly api = inject(Api);
   private readonly lang = inject(LanguageService);
   protected readonly products = signal<ProductView[]>([]);

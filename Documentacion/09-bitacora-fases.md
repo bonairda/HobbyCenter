@@ -26,11 +26,14 @@ Rama `fase-26-coleccionismo` (sale de la de la Fase 25), PR #29 contra `main`; l
 6. **Intercambios sugeridos y préstamos** ([ADR-104](08-registro-decisiones.md#adr-104)).
 7. **Importar desde otras apps y edición en bloque** ([ADR-105](08-registro-decisiones.md#adr-105)): Goodreads, Letterboxd, BoardGameGeek y MyAnimeList.
 8. **Pago protegido preparado y desactivado** ([ADR-106](08-registro-decisiones.md#adr-106)).
+9. **Revisión final pedida por el propietario del producto** ([ADR-107](08-registro-decisiones.md#adr-107)):
+   - compra directa en tiendas, con pago a la tienda (recoger o envío; en tienda, contra reembolso, Bizum o transferencia);
+   - espacios de los formularios en toda la app.
 
 **Pruebas:**
-- backend: `EditionsTests`, `ValuationTests`, `SeriesTests`, `JournalGoalsTests`, `ReleasesAndYearTests`, `TradesLoansTests`, `ForeignFormatsTests`, `ImportBulkTests`, `ProtectedPaymentsTests` y `ProtectedPaymentsFlowTests`;
+- backend: `ShopOrdersTests`, `EditionsTests`, `ValuationTests`, `SeriesTests`, `JournalGoalsTests`, `ReleasesAndYearTests`, `TradesLoansTests`, `ForeignFormatsTests`, `ImportBulkTests`, `ProtectedPaymentsTests` y `ProtectedPaymentsFlowTests`;
 - unitarias de frontend de cada pantalla nueva;
-- E2E: ediciones, precio, series, diario y retos, lanzamientos y año, intercambios y préstamos, importar y en bloque;
+- E2E: compra en tienda (con axe en el diálogo), ediciones, precio, series, diario y retos, lanzamientos y año, intercambios y préstamos, importar y en bloque;
 - axe en las pantallas nuevas y en la barra de edición en bloque.
 
 **Cambios decididos durante la fase:**

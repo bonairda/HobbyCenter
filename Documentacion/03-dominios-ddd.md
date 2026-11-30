@@ -254,6 +254,8 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 - **Tipos y facetas (0.18.1, [ADR-069](08-registro-decisiones.md#adr-069)):** solo se anuncian tipos vendibles; cada anuncio guarda su tipo; facetas por hobby, tipo, estado, modalidad y entrega.
 - **Pago protegido (Fase 26, [ADR-106](08-registro-decisiones.md#adr-106)), preparado y desactivado:** `ProtectedPaymentService` retiene, entrega o devuelve el pago de una transacción siguiendo su estado. La pasarela es el puerto `PaymentGateway`, hoy sin implementación real.
 
+- **Compra directa en tiendas (Fase 26, [ADR-107](08-registro-decisiones.md#adr-107)):** el pedido es una reserva de tipo `ORDER` (`ReservationService.order`, `markPaid`, `ship` y `received`). `ShopSalesService` guarda cómo vende cada tienda. El dinero no pasa por HobbyCenter.
+
 ## Integration <a id="integration"></a>
 **Paquete:** `integration` · **Fase:** 7 (IGDB) y siguientes
 

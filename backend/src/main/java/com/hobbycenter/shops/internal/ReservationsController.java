@@ -51,8 +51,11 @@ class ReservationsController {
 
 	private final ShopInsights insights;
 
+	private final ShopSalesService sales;
+
 	ReservationsController(ReservationService reservations, ShopService shops, ProductService products,
-			UserDirectory users, RateLimiter limiter, ShopInsights insights) {
+			UserDirectory users, RateLimiter limiter, ShopInsights insights, ShopSalesService sales) {
+		this.sales = sales;
 		this.insights = insights;
 		this.reservations = reservations;
 		this.shops = shops;
@@ -68,6 +71,24 @@ class ReservationsController {
 	}
 
 	record ReservationMessageRequest(@NotBlank @Size(max = 2000) String body) {
+	}
+
+	/**
+	 * Compra directa (ADR-107).
+	 * @param fulfilment PICKUP (recoger en la tienda) o SHIPPING (envío)
+	 * @param paymentMethod IN_STORE, CASH_ON_DELIVERY, BIZUM o TRANSFER (de los que acepte la tienda)
+	 */
+	record OrderRequest(@Min(1) @Max(20) int quantity, @NotBlank String fulfilment, @NotBlank String paymentMethod,
+			@Size(max = 100) String shipName, @Size(max = 300) String shipAddress, @Size(max = 30) String shipPhone,
+			@Size(max = 500) String message) {
+	}
+
+	record ShipOrderRequest(@Size(max = 100) String tracking) {
+	}
+
+	/** @param shippingCents coste del envío; null = gratis o a convenir */
+	record ShopSalesView(@Schema(requiredMode = REQUIRED) List<String> paymentMethods,
+			@Schema(requiredMode = REQUIRED) boolean ships, Integer shippingCents, String paymentInstructions) {
 	}
 
 	record ReservationShopView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String slug,
@@ -90,7 +111,12 @@ class ReservationsController {
 			@Schema(requiredMode = REQUIRED) ProductsController.ShopItemView item, ReservationPersonView customer,
 			@Schema(requiredMode = REQUIRED) boolean asShop, @Schema(requiredMode = REQUIRED) boolean canConfirm,
 			@Schema(requiredMode = REQUIRED) boolean canComplete, @Schema(requiredMode = REQUIRED) boolean canCancel,
-			@Schema(requiredMode = REQUIRED) boolean canReview) {
+			@Schema(requiredMode = REQUIRED) boolean canReview, @Schema(requiredMode = REQUIRED) String kind,
+			String fulfilment, String paymentMethod, @Schema(requiredMode = REQUIRED) int shippingCents,
+			@Schema(requiredMode = REQUIRED) int totalCents, String shipName, String shipAddress, String shipPhone,
+			Instant paidAt, Instant shippedAt, String tracking, String paymentInstructions,
+			@Schema(requiredMode = REQUIRED) boolean canMarkPaid, @Schema(requiredMode = REQUIRED) boolean canShip,
+			@Schema(requiredMode = REQUIRED) boolean canReceive) {
 	}
 
 	record ReservationMessageView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String body,
@@ -107,6 +133,61 @@ class ReservationsController {
 			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "rate-limited", "Too many reservations, try again later");
 		}
 		return views(List.of(reservations.create(me, id, productId, request.quantity(), request.message())), me).get(0);
+	}
+
+	/** Comprar directamente: aparta las existencias y se paga a la tienda (ADR-107). */
+	@PostMapping("/shops/{id}/products/{productId}/orders")
+	@ResponseStatus(HttpStatus.CREATED)
+	ReservationView createShopOrder(@PathVariable UUID id, @PathVariable UUID productId,
+			@Valid @RequestBody OrderRequest request) {
+		UUID me = CurrentUser.id();
+		if (!limiter.tryAcquire("shop-reservation|" + me, 20, Duration.ofHours(1))) {
+			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "rate-limited", "Too many orders, try again later");
+		}
+		return views(List.of(reservations.order(me, id, productId,
+				new ReservationService.OrderData(request.quantity(), request.fulfilment(), request.paymentMethod(),
+						request.shipName(), request.shipAddress(), request.shipPhone(), request.message()))), me).get(0);
+	}
+
+	@PostMapping("/reservations/{id}/paid")
+	ReservationView markShopOrderPaid(@PathVariable UUID id) {
+		UUID me = CurrentUser.id();
+		return views(List.of(reservations.markPaid(id, me)), me).get(0);
+	}
+
+	@PostMapping("/reservations/{id}/ship")
+	ReservationView shipShopOrder(@PathVariable UUID id, @Valid @RequestBody(required = false) ShipOrderRequest request) {
+		UUID me = CurrentUser.id();
+		return views(List.of(reservations.ship(id, me, request == null ? null : request.tracking())), me).get(0);
+	}
+
+	@PostMapping("/reservations/{id}/received")
+	ReservationView receiveShopOrder(@PathVariable UUID id) {
+		UUID me = CurrentUser.id();
+		return views(List.of(reservations.received(id, me)), me).get(0);
+	}
+
+	/** Cómo vende la tienda: formas de pago, envío y su coste (público). */
+	@GetMapping("/shops/{id}/sales")
+	ShopSalesView getShopSales(@PathVariable UUID id) {
+		ShopSalesService.Sales s = sales.get(id);
+		return new ShopSalesView(List.copyOf(s.paymentMethods()), s.ships(), s.shippingCents(), null);
+	}
+
+	/** La configuración de venta para quien la edita (con las instrucciones de pago). */
+	@GetMapping("/shops/{id}/sales/settings")
+	ShopSalesView getShopSalesSettings(@PathVariable UUID id) {
+		shops.requireRole(id, CurrentUser.id(), true);
+		ShopSalesService.Sales s = sales.get(id);
+		return new ShopSalesView(List.copyOf(s.paymentMethods()), s.ships(), s.shippingCents(), s.paymentInstructions());
+	}
+
+	@org.springframework.web.bind.annotation.PutMapping("/shops/{id}/sales")
+	ShopSalesView updateShopSales(@PathVariable UUID id, @RequestBody ShopSalesView r) {
+		ShopSalesService.Sales s = sales.update(id, CurrentUser.id(), new ShopSalesService.Sales(
+				r.paymentMethods() == null ? java.util.Set.of() : java.util.Set.copyOf(r.paymentMethods()), r.ships(),
+				r.shippingCents(), r.paymentInstructions()));
+		return new ShopSalesView(List.copyOf(s.paymentMethods()), s.ships(), s.shippingCents(), s.paymentInstructions());
 	}
 
 	@GetMapping("/me/reservations")
@@ -182,6 +263,7 @@ class ReservationsController {
 		Map<UUID, UserDirectory.PublicUser> customers = users
 			.byIds(list.stream().map(ReservationService.Reservation::userId).toList());
 		Map<UUID, Boolean> member = new HashMap<>();
+		Map<UUID, String> instructions = new HashMap<>();
 		return list.stream().map((r) -> {
 			ShopService.Shop s = shopById.get(r.shopId());
 			boolean asShop = member.computeIfAbsent(r.shopId(), (sid) -> shops.role(sid, viewer).isPresent());
@@ -195,8 +277,17 @@ class ReservationsController {
 			return new ReservationView(r.id(), r.status(), r.quantity(), r.priceCents(), r.currency(),
 					r.soldAmountCents(), r.message(), r.createdAt(), r.confirmedAt(), r.completedAt(), r.expiresAt(), shop,
 					item, asShop ? person(customers.get(r.userId())) : null, asShop,
-					asShop && "PENDING".equals(r.status()), asShop && "CONFIRMED".equals(r.status()), r.open(),
-					!asShop && "COMPLETED".equals(r.status()) && !insights.reviewed(r.id()));
+					asShop && "PENDING".equals(r.status()), asShop && "CONFIRMED".equals(r.status()),
+					r.open() && (asShop || r.shippedAt() == null),
+					!asShop && "COMPLETED".equals(r.status()) && !insights.reviewed(r.id()), r.kind(), r.fulfilment(),
+					r.paymentMethod(), r.shippingCents(), r.total(), r.shipName(), r.shipAddress(), r.shipPhone(),
+					r.paidAt(), r.shippedAt(), r.tracking(),
+					r.order() && !asShop ? instructions.computeIfAbsent(r.shopId(), sid -> sales.get(sid).paymentInstructions())
+							: null,
+					asShop && r.order() && "CONFIRMED".equals(r.status()) && r.paidAt() == null,
+					asShop && r.order() && "CONFIRMED".equals(r.status()) && "SHIPPING".equals(r.fulfilment())
+							&& r.shippedAt() == null,
+					!asShop && r.order() && "CONFIRMED".equals(r.status()) && r.shippedAt() != null);
 		}).toList();
 	}
 

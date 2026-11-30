@@ -247,7 +247,7 @@ import { ShopOffers } from '../shop/shop-extras';
         }
 
         @if (i.status === 'PUBLISHED') {
-          <hc-shop-offers [itemId]="i.id" />
+          <hc-shop-offers [itemId]="i.id" [title]="i.title" />
         }
 
         @if (i.status === 'PUBLISHED' && hobbyInfo()?.hobby?.modules?.includes('REVIEWS')) {

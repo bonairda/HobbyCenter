@@ -86,15 +86,16 @@ export function formatPrice(cents: number, currency: string, lang: string): stri
       @if (canEdit()) {
         <div class="import">
           @if (plan()?.features?.includes('shop.inventory.import')) {
-            <label mat-stroked-button class="upload">
+            <button mat-stroked-button type="button" (click)="csvInput.click()">
               <mat-icon>upload_file</mat-icon>{{ t('shop.import.button') }}
-              <input
-                type="file"
-                accept=".csv,text/csv,text/plain"
-                hidden
-                (change)="importCsv($event)"
-              />
-            </label>
+            </button>
+            <input
+              #csvInput
+              type="file"
+              accept=".csv,text/csv,text/plain"
+              hidden
+              (change)="importCsv($event)"
+            />
             <span class="muted small">{{ t('shop.import.hint') }}</span>
           } @else {
             <span class="muted small"
@@ -120,7 +121,7 @@ export function formatPrice(cents: number, currency: string, lang: string): stri
           </div>
         }
         <form class="add" (ngSubmit)="add()">
-          <mat-form-field class="grow">
+          <mat-form-field class="grow" subscriptSizing="dynamic">
             <mat-label>{{ t('shop.products.item') }}</mat-label>
             <mat-icon matPrefix>search</mat-icon>
             <input
@@ -143,7 +144,7 @@ export function formatPrice(cents: number, currency: string, lang: string): stri
               }
             </mat-autocomplete>
           </mat-form-field>
-          <mat-form-field class="price">
+          <mat-form-field class="price" subscriptSizing="dynamic">
             <mat-label>{{ t('shop.products.price') }}</mat-label>
             <input
               matInput
@@ -156,11 +157,11 @@ export function formatPrice(cents: number, currency: string, lang: string): stri
             />
             <span matTextSuffix>€</span>
           </mat-form-field>
-          <mat-form-field class="small">
+          <mat-form-field class="stock" subscriptSizing="dynamic">
             <mat-label>{{ t('shop.products.stock') }}</mat-label>
             <input matInput name="stock" type="number" min="0" [(ngModel)]="stock" required />
           </mat-form-field>
-          <mat-form-field class="cond">
+          <mat-form-field class="cond" subscriptSizing="dynamic">
             <mat-label>{{ t('shop.products.condition') }}</mat-label>
             <mat-select name="condition" [(ngModel)]="condition">
               <mat-option [value]="null">—</mat-option>
@@ -231,7 +232,7 @@ export function formatPrice(cents: number, currency: string, lang: string): stri
                   />
                   <span matTextSuffix>€</span>
                 </mat-form-field>
-                <mat-form-field class="small" subscriptSizing="dynamic">
+                <mat-form-field class="stock" subscriptSizing="dynamic">
                   <input
                     matInput
                     type="number"
@@ -291,7 +292,7 @@ export function formatPrice(cents: number, currency: string, lang: string): stri
       align-items: center;
       flex-wrap: wrap;
       gap: 10px;
-      margin-bottom: 12px;
+      margin: 8px 0 16px;
       .upload {
         cursor: pointer;
       }
@@ -313,7 +314,7 @@ export function formatPrice(cents: number, currency: string, lang: string): stri
       flex-wrap: wrap;
       gap: 12px;
       align-items: center;
-      margin-bottom: 12px;
+      margin-bottom: 24px;
       .grow {
         flex: 1 1 280px;
       }
@@ -321,8 +322,8 @@ export function formatPrice(cents: number, currency: string, lang: string): stri
     .price {
       width: 120px;
     }
-    .small {
-      width: 90px;
+    .stock {
+      width: 110px;
     }
     .cond {
       width: 160px;
