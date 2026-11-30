@@ -33,7 +33,18 @@ final class CollectionDtos {
 			Map<String, Object> progress, Integer quantity, UserItem.Condition condition, LocalDate acquiredAt,
 			Long purchasePriceCents, String currency, Integer personalRating, String notes,
 			Map<String, Object> customAttributes, UserItem.Visibility visibility, LocalDate startedAt,
-			LocalDate finishedAt, UUID editionId, Boolean clearEdition) {
+			LocalDate finishedAt, UUID editionId, Boolean clearEdition, Boolean forTrade) {
+
+		/** Sin «para intercambiar» (null: no se cambia). */
+		UserItemRequest(Boolean inCollection, Boolean inWishlist, Integer wishlistPriority, String trackingStatus,
+				Map<String, Object> progress, Integer quantity, UserItem.Condition condition, LocalDate acquiredAt,
+				Long purchasePriceCents, String currency, Integer personalRating, String notes,
+				Map<String, Object> customAttributes, UserItem.Visibility visibility, LocalDate startedAt,
+				LocalDate finishedAt, UUID editionId, Boolean clearEdition) {
+			this(inCollection, inWishlist, wishlistPriority, trackingStatus, progress, quantity, condition, acquiredAt,
+					purchasePriceCents, currency, personalRating, notes, customAttributes, visibility, startedAt,
+					finishedAt, editionId, clearEdition, null);
+		}
 
 		/** Sin edición (la de antes de la Fase 26). */
 		UserItemRequest(Boolean inCollection, Boolean inWishlist, Integer wishlistPriority, String trackingStatus,
@@ -43,7 +54,7 @@ final class CollectionDtos {
 				LocalDate finishedAt) {
 			this(inCollection, inWishlist, wishlistPriority, trackingStatus, progress, quantity, condition, acquiredAt,
 					purchasePriceCents, currency, personalRating, notes, customAttributes, visibility, startedAt,
-					finishedAt, null, null);
+					finishedAt, null, null, null);
 		}
 
 	}
@@ -57,7 +68,8 @@ final class CollectionDtos {
 			String notes, String visibility, LocalDate startedAt, LocalDate finishedAt, Instant updatedAt,
 			@Schema(requiredMode = REQUIRED) int version,
 			@Schema(requiredMode = REQUIRED, description = "Datos propios: pares nombre-valor") Map<String, Object> customAttributes,
-			UUID editionId, String editionLabel) {
+			UUID editionId, String editionLabel,
+			@Schema(requiredMode = REQUIRED, description = "Para intercambiar (ADR-104)") boolean forTrade) {
 	}
 
 	/** Lo que se muestra de la colección o wishlist de otra persona (sin precios ni notas). */

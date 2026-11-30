@@ -181,6 +181,12 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
                 [value]="s.editionId"
                 (changed)="$event ? save({ editionId: $event }) : save({ clearEdition: true })"
               />
+              <mat-checkbox
+                class="trade"
+                [checked]="s.forTrade"
+                (change)="save({ forTrade: $event.checked })"
+                >{{ t('itemActions.forTrade') }}</mat-checkbox
+              >
               <div class="details">
                 <mat-form-field>
                   <mat-label>{{ t('itemActions.quantity') }}</mat-label>
@@ -472,6 +478,7 @@ export class ItemActions {
       // PUT reemplaza todo: sin esto se perderían los datos propios y la edición al guardar otra cosa
       customAttributes: s.customAttributes,
       editionId: s.editionId ?? undefined,
+      forTrade: s.forTrade,
     };
     for (const [key, value] of Object.entries(changes)) {
       (body as Record<string, unknown>)[key] = value === null ? undefined : value;

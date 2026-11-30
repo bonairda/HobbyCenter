@@ -61,6 +61,8 @@ test('accesibilidad: pantallas con sesión', async ({ page, request }) => {
     ['diario', '/h/gaming/journal'],
     ['mis retos', '/goals'],
     ['lanzamientos', '/h/gaming/releases'],
+    ['intercambios', '/trades'],
+    ['préstamos', '/loans'],
     ['notificaciones', '/notifications'],
     ['ajustes de notificaciones', '/settings/notifications'],
     ['ajustes de perfil', '/settings/profile'],

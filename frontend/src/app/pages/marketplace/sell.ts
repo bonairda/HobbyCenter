@@ -248,6 +248,8 @@ export class Sell {
   readonly id = input<string>();
   /** Item a vender (?item=). */
   readonly item = input<string>();
+  /** Tipo de anuncio (?as=TRADE desde un intercambio sugerido, ADR-104). */
+  readonly as = input<string>();
   protected readonly conditions = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'];
   protected readonly title = signal('');
   protected readonly itemLink = signal<unknown[]>(['/explore']);
@@ -279,6 +281,8 @@ export class Sell {
 
   private loadItem(itemId: string): void {
     this.itemId = itemId;
+    const as = this.as();
+    if (as === 'TRADE' || as === 'SALE_OR_TRADE') this.type = as;
     this.api.invoke(getItem, { id: itemId }).then((i) => {
       this.title.set(i.title);
       this.itemLink.set(['/h', i.hobby, 'items', i.id]);

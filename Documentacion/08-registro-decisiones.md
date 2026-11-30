@@ -1194,6 +1194,32 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
   - Se puede ver todo el año, no solo en diciembre, y los años anteriores desde 2024.
   - No hay tarea programada: se calcula al pedirlo.
 
+### ADR-104 · Intercambios sugeridos y préstamos <a id="adr-104"></a>
+**Contexto:** Fase 26. Quien colecciona intercambia y presta. El mercado ya admite anuncios de intercambio, pero nadie te decía con quién te conviene intercambiar ni llevaba la cuenta de lo prestado.
+
+**Decisión:**
+- **Para intercambiar.**
+  - Cada copia de la colección puede marcarse «Para intercambiar» (`user_items.for_trade`, en «Detalles de mi ejemplar»).
+  - Se desmarca sola si el item sale de la colección. Al fusionar items se conserva.
+- **Sugerencias** (`GET /me/trades/suggestions`). Solo hay sugerencia si el interés es mutuo: la otra persona ofrece algo de mi lista de deseos y quiere algo que yo ofrezco.
+  - Solo cuentan:
+    - los items no privados;
+    - de quien muestra su colección y su lista de deseos;
+    - y cuyo perfil puedo ver (los bloqueos lo impiden).
+  - Se ordenan por el intercambio más equilibrado; hasta 50.
+  - Desde la sugerencia se escribe a la persona (mensajes directos, [ADR-094](#adr-094)) o se publica el intercambio en el mercado (`/marketplace/sell?item=…&as=TRADE`).
+  - **Cercanía o envío:** los perfiles no guardan ubicación, así que no se filtra por distancia. La ubicación y el envío se acuerdan en el anuncio del mercado, que ya los tiene.
+- **Préstamos** (`item_loans`, Collection):
+  - qué copia (tiene que estar en la colección), a quién (una persona de HobbyCenter por su nombre de usuario, o un nombre), desde cuándo, hasta cuándo, notas y si avisar;
+  - la persona prestataria, si está en la app, lo ve en «Me han prestado», puede marcarlo como devuelto u ocultarlo si no le corresponde;
+  - el día del plazo, un aviso `LOAN_DUE` (una sola vez) a quien lo prestó, con una tarea diaria a las 08:00 UTC con `ClusterLock`;
+  - los nombres y las notas pasan por `ContentGuard`;
+  - al anonimizar una cuenta se borran sus préstamos y, donde era prestataria, queda «—».
+- **En pantalla:**
+  - `/trades`;
+  - `/loans`, con las pestañas «Lo que he prestado» y «Me han prestado»;
+  - en la ficha del item, la sección «Préstamo»: a quién se lo dejaste y «Me lo han devuelto», o el botón «Prestar».
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

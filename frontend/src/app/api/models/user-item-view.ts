@@ -17,6 +17,11 @@ export interface UserItemView {
   editionLabel?: string;
   exists: boolean;
   finishedAt?: string;
+
+  /**
+   * Para intercambiar (ADR-104)
+   */
+  forTrade: boolean;
   inCollection: boolean;
   inWishlist: boolean;
   item?: CollectionItemRef;

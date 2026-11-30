@@ -11,6 +11,7 @@ export interface UserItemRequest {
 };
   editionId?: string;
   finishedAt?: string;
+  forTrade?: boolean;
   inCollection?: boolean;
   inWishlist?: boolean;
   notes?: string;

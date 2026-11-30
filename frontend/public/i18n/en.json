@@ -555,7 +555,8 @@
         "ANNOUNCEMENT": "HobbyCenter news and announcements",
         "DIRECT_MESSAGE": "Direct messages",
         "WISHLIST_AVAILABLE": "Something on my wishlist goes on sale",
-        "GOAL_REACHED": "Yearly goals reached"
+        "GOAL_REACHED": "Yearly goals reached",
+        "LOAN_DUE": "Due dates of my loans"
       },
       "tableCaption": "Alerts by type and channel",
       "channel": {
@@ -1907,7 +1908,8 @@
     "customValue": "Value",
     "customAdd": "Add field",
     "removedFromCollection": "Removed from your collection",
-    "removedFromWishlist": "Removed from your wishlist"
+    "removedFromWishlist": "Removed from your wishlist",
+    "forTrade": "For trade"
   },
   "shelf": {
     "collection": {
@@ -2203,7 +2205,8 @@
       "ANNOUNCEMENT": "{{title}}: {{body}}",
       "DIRECT_MESSAGE": "{{actor}} sent you a message",
       "WISHLIST_AVAILABLE": "“{{title}}”, from your wishlist, {{wish}}",
-      "GOAL_REACHED": "Goal reached! {{goal}} in {{year}}"
+      "GOAL_REACHED": "Goal reached! {{goal}} in {{year}}",
+      "LOAN_DUE": "Time to get \"{{title}}\" back from {{borrower}}"
     },
     "wishlist": {
       "MARKETPLACE_LISTING": "is on the marketplace {{price}}",
@@ -3205,5 +3208,51 @@
     "collectionHidden": "Your collection is not visible on your profile, so only your reviews, achievements and goals show here.",
     "link": "Their {{year}} on HobbyCenter",
     "linkMine": "Your {{year}} on HobbyCenter"
+  },
+  "trades": {
+    "title": "Trades",
+    "lead": "People who have something on your wishlist and want something you offer for trade.",
+    "counts": "You offer for trade: {{offering}} · On your wishlist: {{wishing}}",
+    "theyHave": "Has what you want",
+    "theyWant": "Wants what you offer",
+    "offer": "Post a trade",
+    "offerItem": "Post a trade of {{title}} on the marketplace",
+    "emptyTitle": "No possible trades yet",
+    "emptyText": "When someone has something on your wishlist and wants something you offer, they will show up here.",
+    "emptyNoOffer": "Tick \"For trade\" in the details of your copies (on each item's page) so we can find trades for you."
+  },
+  "loans": {
+    "pageTitle": "Loans",
+    "lead": "What you have lent and what others have lent you. To lend something, open it from your collection.",
+    "title": "Loan",
+    "lentTab": "What I lent ({{count}})",
+    "borrowedTab": "Lent to me ({{count}})",
+    "lendTitle": "Lend \"{{title}}\"",
+    "who": "Who to",
+    "someoneHere": "Someone on HobbyCenter",
+    "someoneElse": "Someone else",
+    "username": "Username",
+    "name": "Name",
+    "lentOn": "Since",
+    "dueOn": "Until (optional)",
+    "remind": "Remind me that day",
+    "notes": "Notes",
+    "lend": "Lend",
+    "lentTo": "Lent to {{who}} since {{since}}",
+    "borrowedFrom": "{{who}} lent it to you on {{since}}",
+    "until": "until {{day}}",
+    "returnedOn": "returned on {{day}}",
+    "late": "Overdue",
+    "returned": "I got it back",
+    "gaveBack": "I gave it back",
+    "atHome": "You have it at home.",
+    "all": "See my loans",
+    "delete": "Delete the loan of {{title}}",
+    "hide": "Remove {{title}} from my list",
+    "confirmDelete": "Delete the loan of \"{{title}}\"?",
+    "confirmHide": "Remove \"{{title}}\" from what was lent to you?",
+    "emptyLent": "You haven't lent anything",
+    "emptyLentText": "Open something in your collection and press \"Lend\" to note who you lent it to.",
+    "emptyBorrowed": "Nobody has lent you anything"
   }
 }

@@ -536,6 +536,9 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | POST · PUT · DELETE | `/me/goals` · `/me/goals/{id}` | 🔒 | `{year?, hobby?, metric: COMPLETED\|ADDED\|SESSIONS, target}`; PUT `{target}`; 409 `goal-exists`, 422 `too-many-goals` |
 | GET | `/hobbies/{slug}/releases?month=yyyy-MM` | 🔓 | Lanzamientos del mes (`ItemCardView[]`, hasta 300; [ADR-103](08-registro-decisiones.md#adr-103)) |
 | GET | `/users/{username}/year/{year}` | 🔓 | Tu año: `{username, year, collectionShown, hobbies[], added, completed, sessions, minutes, finished[], mostLogged[], reviews, reviewAverage, favorites[], achievements[], goalsReached, goals}`; 404 para años futuros |
+| GET | `/me/trades/suggestions?hobby=` | 🔒 | `{offering, wishing, matches: [{user, theyHave[], theyWant[]}]}` (solo mutuas, hasta 50; [ADR-104](08-registro-decisiones.md#adr-104)). `forTrade` se cambia con PUT/PATCH `/me/items/{itemId}` |
+| GET · POST | `/me/loans?itemId=` · `/me/loans` | 🔒 | `{lent[], borrowed[]}`; alta `{itemId, borrowerUsername \| borrowerName, lentOn?, dueOn?, remind?, notes?}` (422 `not-in-collection`) |
+| POST · DELETE | `/me/loans/{id}/return` · `/me/loans/{id}` | 🔒 | Devuelto (quien prestó o quien lo tiene); borrar (quien prestó) u ocultar (quien lo tiene) |
 | POST · PUT | `/marketplace/listings` · `/shops/{id}/products` | 🔒 | `editionId` opcional; las vistas añaden `editionLabel` |
 
 ## Fases posteriores (resumen; se detallan al iniciar cada fase)

@@ -176,6 +176,12 @@ class CollectionService {
 			}
 			userItem.setEditionId(edition.id());
 		}
+		if (r.forTrade() != null) {
+			userItem.setForTrade(r.forTrade());
+		}
+		if (!userItem.isInCollection()) {
+			userItem.setForTrade(false);
+		}
 		if (userItem.isEmpty()) {
 			existing.ifPresent(u -> u.markDeleted(clock.instant()));
 			return emptyView(item);
@@ -510,12 +516,12 @@ class CollectionService {
 				u.getQuantity(), u.getCondition() == null ? null : u.getCondition().name(), u.getAcquiredAt(),
 				u.getPurchasePriceCents(), u.getCurrency(), toInt(u.getPersonalRating()), u.getNotes(),
 				u.getVisibility() == null ? null : u.getVisibility().name(), u.getStartedAt(), u.getFinishedAt(),
-				u.getUpdatedAt(), u.getVersion(), u.getCustomAttributes(), u.getEditionId(), editionLabel);
+				u.getUpdatedAt(), u.getVersion(), u.getCustomAttributes(), u.getEditionId(), editionLabel, u.isForTrade());
 	}
 
 	private UserItemView emptyView(ItemSummary item) {
 		return new UserItemView(item.id(), false, refs.ref(item), false, false, null, null, new HashMap<>(), 1, null,
-				null, null, null, null, null, null, null, null, null, 0, new HashMap<>(), null, null);
+				null, null, null, null, null, null, null, null, null, 0, new HashMap<>(), null, null, false);
 	}
 
 	private static Integer toInt(Short value) {

@@ -82,6 +82,16 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/collection/journal-page').then((m) => m.JournalPage),
       },
       {
+        path: 'trades',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/collection/trades').then((m) => m.Trades),
+      },
+      {
+        path: 'loans',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/collection/loans').then((m) => m.Loans),
+      },
+      {
         path: 'goals',
         canActivate: [authGuard],
         loadComponent: () => import('./pages/profile/goals').then((m) => m.Goals),

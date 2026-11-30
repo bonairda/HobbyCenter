@@ -687,6 +687,16 @@ export type { ListAuthProviders$Params as ListAuthProviders$Params } from './fn/
 export { listAuthProviders as listAuthProviders } from './fn/o-auth-controller/list-auth-providers';
 export type { UnlinkMyAccount$Params as UnlinkMyAccount$Params } from './fn/o-auth-controller/unlink-my-account';
 export { unlinkMyAccount as unlinkMyAccount } from './fn/o-auth-controller/unlink-my-account';
+export type { ListMyLoans$Params as ListMyLoans$Params } from './fn/trades-controller/list-my-loans';
+export { listMyLoans as listMyLoans } from './fn/trades-controller/list-my-loans';
+export type { CreateLoan$Params as CreateLoan$Params } from './fn/trades-controller/create-loan';
+export { createLoan as createLoan } from './fn/trades-controller/create-loan';
+export type { ReturnLoan$Params as ReturnLoan$Params } from './fn/trades-controller/return-loan';
+export { returnLoan as returnLoan } from './fn/trades-controller/return-loan';
+export type { ListTradeSuggestions$Params as ListTradeSuggestions$Params } from './fn/trades-controller/list-trade-suggestions';
+export { listTradeSuggestions as listTradeSuggestions } from './fn/trades-controller/list-trade-suggestions';
+export type { DeleteLoan$Params as DeleteLoan$Params } from './fn/trades-controller/delete-loan';
+export { deleteLoan as deleteLoan } from './fn/trades-controller/delete-loan';
 export type { UpdateTransaction$Params as UpdateTransaction$Params } from './fn/marketplace-controller/update-transaction';
 export { updateTransaction as updateTransaction } from './fn/marketplace-controller/update-transaction';
 export type { ListTransactionMessages$Params as ListTransactionMessages$Params } from './fn/marketplace-controller/list-transaction-messages';

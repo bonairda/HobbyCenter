@@ -47,4 +47,11 @@ public final class CollectionEvents {
 			String currency, String where, String route) {
 	}
 
+	/**
+	 * Hoy acaba el plazo de un préstamo con recordatorio (ADR-104): aviso a quien lo prestó.
+	 * @param borrower nombre de quien lo tiene
+	 */
+	public record LoanDue(UUID ownerId, UUID loanId, UUID itemId, String title, String borrower) {
+	}
+
 }

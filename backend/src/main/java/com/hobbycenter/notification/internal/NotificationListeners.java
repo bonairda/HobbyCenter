@@ -24,6 +24,7 @@ import com.hobbycenter.billing.BillingEvents.PremiumStarted;
 import com.hobbycenter.billing.BillingEvents.PremiumTrialEnding;
 import com.hobbycenter.engagement.EngagementEvents.AchievementUnlocked;
 import com.hobbycenter.engagement.EngagementEvents.GoalReached;
+import com.hobbycenter.collection.CollectionEvents.LoanDue;
 import com.hobbycenter.marketplace.MarketplaceEvents.MessagePosted;
 import com.hobbycenter.marketplace.MarketplaceEvents.OfferAccepted;
 import com.hobbycenter.marketplace.MarketplaceEvents.OfferReceived;
@@ -170,6 +171,13 @@ class NotificationListeners {
 			payload.put("hobby", e.hobby());
 		}
 		notify(e.userId(), NotificationType.GOAL_REACHED, null, payload);
+	}
+
+	/** Plazo de un préstamo (ADR-104): enlaza a Préstamos. */
+	@ApplicationModuleListener
+	void on(LoanDue e) {
+		notify(e.ownerId(), NotificationType.LOAN_DUE, null,
+				Map.of("title", e.title(), "borrower", e.borrower(), "loanId", e.loanId().toString()));
 	}
 
 	// --- Premium (Fase 14): sin actor; enlazan a Ajustes › Suscripción ---------------------

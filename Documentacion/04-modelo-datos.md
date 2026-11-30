@@ -435,6 +435,11 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 
 **Lanzamientos y Tu año (V71, [ADR-103](08-registro-decisiones.md#adr-103)):** sin tablas nuevas. Usan `items.release_date`, `user_items`, `activity_logs`, `item_reviews`, `user_achievements` y `user_goals`. La migración añade al menú «Lanzamientos» (de cada hobby) y «Mi año».
 
+**Intercambios y préstamos (V72, [ADR-104](08-registro-decisiones.md#adr-104)):**
+- `user_items.for_trade`.
+- `item_loans` (`owner_id`, `item_id`, `borrower_id` o `borrower_name`, `lent_on`, `due_on`, `remind`, `reminded_at`, `notes`, `returned_on`, `borrower_hidden`).
+- Plantilla de aviso `LOAN_DUE` y menú «Intercambios» y «Préstamos».
+
 ## Resumen de cambios frente a la lista de v3
 
 | v3 | Ahora |

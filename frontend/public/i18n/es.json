@@ -555,7 +555,8 @@
         "ANNOUNCEMENT": "Novedades y anuncios de HobbyCenter",
         "DIRECT_MESSAGE": "Mensajes directos",
         "WISHLIST_AVAILABLE": "Algo de mi lista de deseos sale a la venta",
-        "GOAL_REACHED": "Retos del año cumplidos"
+        "GOAL_REACHED": "Retos del año cumplidos",
+        "LOAN_DUE": "Plazos de mis préstamos"
       },
       "tableCaption": "Avisos por tipo y canal",
       "channel": {
@@ -1907,7 +1908,8 @@
     "customValue": "Valor",
     "customAdd": "Añadir dato",
     "removedFromCollection": "Quitado de tu colección",
-    "removedFromWishlist": "Quitado de tu wishlist"
+    "removedFromWishlist": "Quitado de tu wishlist",
+    "forTrade": "Para intercambiar"
   },
   "shelf": {
     "collection": {
@@ -2203,7 +2205,8 @@
       "ANNOUNCEMENT": "{{title}}: {{body}}",
       "DIRECT_MESSAGE": "{{actor}} te ha escrito un mensaje",
       "WISHLIST_AVAILABLE": "«{{title}}», de tu lista de deseos, {{wish}}",
-      "GOAL_REACHED": "¡Reto cumplido! {{goal}} en {{year}}"
+      "GOAL_REACHED": "¡Reto cumplido! {{goal}} en {{year}}",
+      "LOAN_DUE": "Toca recuperar «{{title}}», que se lo prestaste a {{borrower}}"
     },
     "wishlist": {
       "MARKETPLACE_LISTING": "está en el mercado {{price}}",
@@ -3205,5 +3208,51 @@
     "collectionHidden": "Tu colección no es visible en tu perfil, así que aquí solo salen tus reseñas, logros y retos.",
     "link": "Su {{year}} en HobbyCenter",
     "linkMine": "Tu {{year}} en HobbyCenter"
+  },
+  "trades": {
+    "title": "Intercambios",
+    "lead": "Personas que tienen algo de tu lista de deseos y quieren algo que tú ofreces para intercambiar.",
+    "counts": "Ofreces para intercambiar: {{offering}} · En tu lista de deseos: {{wishing}}",
+    "theyHave": "Tiene lo que quieres",
+    "theyWant": "Quiere lo que ofreces",
+    "offer": "Publicar intercambio",
+    "offerItem": "Publicar en el mercado un intercambio de {{title}}",
+    "emptyTitle": "Aún no hay intercambios posibles",
+    "emptyText": "Cuando alguien tenga algo de tu lista de deseos y quiera algo que ofreces, aparecerá aquí.",
+    "emptyNoOffer": "Marca «Para intercambiar» en los detalles de tus copias (en la ficha de cada item) para que podamos buscarte intercambios."
+  },
+  "loans": {
+    "pageTitle": "Préstamos",
+    "lead": "Lo que has dejado y lo que te han dejado. Para prestar algo, ábrelo desde tu colección.",
+    "title": "Préstamo",
+    "lentTab": "Lo que he prestado ({{count}})",
+    "borrowedTab": "Me han prestado ({{count}})",
+    "lendTitle": "Prestar «{{title}}»",
+    "who": "A quién",
+    "someoneHere": "Alguien de HobbyCenter",
+    "someoneElse": "Otra persona",
+    "username": "Nombre de usuario",
+    "name": "Nombre",
+    "lentOn": "Desde",
+    "dueOn": "Hasta (opcional)",
+    "remind": "Avisarme ese día",
+    "notes": "Notas",
+    "lend": "Prestar",
+    "lentTo": "Prestado a {{who}} desde el {{since}}",
+    "borrowedFrom": "Te lo dejó {{who}} el {{since}}",
+    "until": "hasta el {{day}}",
+    "returnedOn": "devuelto el {{day}}",
+    "late": "Fuera de plazo",
+    "returned": "Me lo han devuelto",
+    "gaveBack": "Ya lo he devuelto",
+    "atHome": "Lo tienes en casa.",
+    "all": "Ver mis préstamos",
+    "delete": "Borrar el préstamo de {{title}}",
+    "hide": "Quitar {{title}} de mi lista",
+    "confirmDelete": "¿Borrar el préstamo de «{{title}}»?",
+    "confirmHide": "¿Quitar «{{title}}» de lo que te han prestado?",
+    "emptyLent": "No tienes nada prestado",
+    "emptyLentText": "Abre algo de tu colección y pulsa «Prestar» para apuntar a quién se lo dejas.",
+    "emptyBorrowed": "Nadie te ha prestado nada"
   }
 }

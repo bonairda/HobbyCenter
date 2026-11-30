@@ -37,7 +37,9 @@ enum NotificationType {
 	// Fase 24 · Alertas de la lista de deseos (como mucho una al día por item y tipo)
 	WISHLIST_AVAILABLE(true, true),
 	// Fase 26 · Retos anuales cumplidos
-	GOAL_REACHED(false, true);
+	GOAL_REACHED(false, true),
+	// Fase 26 · Plazo de un préstamo (lo pide la persona al prestar)
+	LOAN_DUE(true, true);
 
 	final boolean emailDefault;
 

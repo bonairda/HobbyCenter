@@ -148,6 +148,8 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 
 - **Lanzamientos (Fase 26, [ADR-103](08-registro-decisiones.md#adr-103)):** `ReleaseDayAlerts` avisa cada mañana a quien tiene en la wishlist algo que sale hoy. `CollectionInsights.yearReview` da el resumen público de un año para «Tu año».
 
+- **Intercambios y préstamos (Fase 26, [ADR-104](08-registro-decisiones.md#adr-104)):** `TradeService` cruza lo que cada persona ofrece con las listas de deseos (respetando la privacidad que da `UserDirectory`); `LoanService` lleva los préstamos y publica `LoanDue` el día del plazo.
+
 ## Dashboard <a id="dashboard"></a>
 **Paquete:** `dashboard` · **Fase:** 6
 
