@@ -362,6 +362,12 @@ class CollectionService {
 
 	// --- Internos -------------------------------------------------------------------
 
+	/** Filas de la persona (de un hobby o de todos), para el valor de la colección. */
+	@Transactional(readOnly = true)
+	List<UserItem> rows(UUID userId, String hobby) {
+		return rowsFor(userId, hobby);
+	}
+
 	private List<UserItem> rowsFor(UUID userId, String hobby) {
 		if (hobby == null || hobby.isBlank()) {
 			return userItems.findByUser(userId);

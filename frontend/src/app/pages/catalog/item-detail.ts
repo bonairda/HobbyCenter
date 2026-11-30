@@ -1,3 +1,4 @@
+import { PriceHistory } from '../../shared/price-history';
 import { ItemEditions } from '../../shared/editions';
 import { ItemCodes } from './item-codes';
 import { ItemRelationsEditor } from './item-relations-editor';
@@ -46,6 +47,7 @@ import { ShopOffers } from '../shop/shop-extras';
 @Component({
   selector: 'hc-item-detail',
   imports: [
+    PriceHistory,
     ItemEditions,
     ShopOffers,
     ItemCodes,
@@ -192,6 +194,7 @@ import { ShopOffers } from '../shop/shop-extras';
         }
 
         @if (i.status === 'PUBLISHED') {
+          <hc-price-history [itemId]="i.id" />
           <hc-item-editions [itemId]="i.id" [canAdd]="auth.isAuthenticated()" />
         }
 

@@ -424,6 +424,8 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 
 **Ediciones (V67, Content, [ADR-099](08-registro-decisiones.md#adr-099)):** `item_editions` (`item_id`, `label` único por item sin mayúsculas, `year`, `language`, `format`, `finish`, `code`, `created_by`, `deleted_at`). Columna `edition_id` (sin FK) en `user_items`, `marketplace_listings` y `shop_products`.
 
+**Valor de la colección (V68, Collection, [ADR-100](08-registro-decisiones.md#adr-100)):** `collection_value_snapshots` (`user_id`, `day`, `currency`, `value_cents`, `items`): una foto al día cuando se consulta.
+
 ## Resumen de cambios frente a la lista de v3
 
 | v3 | Ahora |

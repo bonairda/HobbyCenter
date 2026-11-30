@@ -1,3 +1,5 @@
+import { getMyCollectionValue } from '../../api/fn/collection-controller/get-my-collection-value';
+import { CollectionValueView } from '../../api/models/collection-value-view';
 import { EmptyState, SkeletonGrid, ViewToggle } from '../../shared/states';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -78,6 +80,15 @@ type Shelf = 'collection' | 'wishlist';
                   t('shelf.stats.value')
                 }}</span>
               </div>
+            }
+            @if (value(); as v) {
+              @if (v.valuedItems > 0) {
+                <div class="estimated">
+                  <strong>{{ money(v.valueCents, v.currency) }}</strong><span>{{
+                    t('valuation.estimated', { count: v.valuedItems })
+                  }}</span>
+                </div>
+              }
             }
             <div>
               <strong>{{ st.trackedCount }}</strong><span>{{ t('shelf.stats.tracked') }}</span>
@@ -266,6 +277,7 @@ export class MyShelf {
   protected readonly hobbyDetail = signal<HobbyDetailView | null>(null);
   protected readonly hobbyName = computed(() => this.hobbyDetail()?.hobby.name ?? '');
   protected readonly stats = signal<CollectionStatsView | null>(null);
+  protected readonly value = signal<CollectionValueView | null>(null);
   protected readonly states = signal<TrackingStateView[]>([]);
   protected readonly items = signal<UserItemView[]>([]);
   protected readonly total = signal(0);
@@ -287,6 +299,13 @@ export class MyShelf {
         this.status.set(null);
         this.api.invoke(getActiveHobby, { slug }).then((d) => this.hobbyDetail.set(d));
         this.api.invoke(getMyItemStats, { hobby: slug }).then((s) => this.stats.set(s));
+        if (this.shelf() === 'collection') {
+          // Valor estimado con los precios del mercado y las tiendas (ADR-100)
+          this.api
+            .invoke(getMyCollectionValue, { hobby: slug })
+            .then((v) => this.value.set(v))
+            .catch(() => this.value.set(null));
+        }
         this.api
           .invoke(listTrackingStates, { slug })
           .then((s) => this.states.set(s))

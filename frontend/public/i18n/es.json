@@ -3067,5 +3067,15 @@
     "format": "Formato",
     "finish": "Acabado o variante",
     "code": "Código de barras o ISBN"
+  },
+  "valuation": {
+    "title": "Valor estimado",
+    "basis": {
+      "SALES": "Según {{count}} ventas de los últimos 90 días",
+      "ASKING": "Según {{count}} precios a la venta ahora"
+    },
+    "chart": "Precio de venta por semana ({{weeks}} semanas)",
+    "hint": "Mediana de lo vendido en el mercado y en las tiendas de HobbyCenter. Es una orientación, no una tasación.",
+    "estimated": "valor estimado ({{count}} con precio)"
   }
 }

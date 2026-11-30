@@ -3067,5 +3067,15 @@
     "format": "Format",
     "finish": "Finish or variant",
     "code": "Barcode or ISBN"
+  },
+  "valuation": {
+    "title": "Estimated value",
+    "basis": {
+      "SALES": "Based on {{count}} sales in the last 90 days",
+      "ASKING": "Based on {{count}} prices for sale now"
+    },
+    "chart": "Sale price per week ({{weeks}} weeks)",
+    "hint": "Median of what sold on the HobbyCenter marketplace and shops. A guide, not an appraisal.",
+    "estimated": "estimated value ({{count}} priced)"
   }
 }

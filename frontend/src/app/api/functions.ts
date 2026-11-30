@@ -237,6 +237,8 @@ export type { ListMyRecommendations$Params as ListMyRecommendations$Params } fro
 export { listMyRecommendations as listMyRecommendations } from './fn/collection-controller/list-my-recommendations';
 export type { ListMyItems$Params as ListMyItems$Params } from './fn/collection-controller/list-my-items';
 export { listMyItems as listMyItems } from './fn/collection-controller/list-my-items';
+export type { GetMyCollectionValue$Params as GetMyCollectionValue$Params } from './fn/collection-controller/get-my-collection-value';
+export { getMyCollectionValue as getMyCollectionValue } from './fn/collection-controller/get-my-collection-value';
 export type { GetMyItemStats$Params as GetMyItemStats$Params } from './fn/collection-controller/get-my-item-stats';
 export { getMyItemStats as getMyItemStats } from './fn/collection-controller/get-my-item-stats';
 export type { ListMyItemIds$Params as ListMyItemIds$Params } from './fn/collection-controller/list-my-item-ids';
@@ -245,6 +247,8 @@ export type { ExportMyItems$Params as ExportMyItems$Params } from './fn/collecti
 export { exportMyItems as exportMyItems } from './fn/collection-controller/export-my-items';
 export type { ListFollowedHobbies$Params as ListFollowedHobbies$Params } from './fn/collection-controller/list-followed-hobbies';
 export { listFollowedHobbies as listFollowedHobbies } from './fn/collection-controller/list-followed-hobbies';
+export type { GetItemPriceHistory$Params as GetItemPriceHistory$Params } from './fn/collection-controller/get-item-price-history';
+export { getItemPriceHistory as getItemPriceHistory } from './fn/collection-controller/get-item-price-history';
 export type { ListPopularItems$Params as ListPopularItems$Params } from './fn/collection-controller/list-popular-items';
 export { listPopularItems as listPopularItems } from './fn/collection-controller/list-popular-items';
 export type { ListTrackingStates$Params as ListTrackingStates$Params } from './fn/collection-controller/list-tracking-states';

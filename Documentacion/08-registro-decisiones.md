@@ -1109,6 +1109,25 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
   - El PATCH sin `editionId` la conserva y `clearEdition: true` la quita.
   - El PUT la sustituye: el frontend envía siempre la que hay.
 
+### ADR-100 · Valor estimado de la colección <a id="adr-100"></a>
+**Contexto:** Fase 26. Quien colecciona quiere saber cuánto vale lo que tiene y cómo cambia. Teníamos lo que pagó, pero no un valor de mercado.
+
+**Decisión:**
+- **Precios propios, sin servicios externos.** El contrato `shared.pricing.PriceSource` lo implementan:
+  - Marketplace: compras terminadas como venta (`SALE`) y anuncios activos como precio pedido (`ASKING`);
+  - Shops: reservas vendidas, por unidad, como venta, y productos disponibles como precio pedido.
+- **Valor de un item** (`collection.ValuationService`):
+  - mediana de las ventas de los últimos 90 días;
+  - si no hay ventas, mediana de lo que se pide ahora;
+  - si la copia es de una edición con al menos 2 precios propios, se usa la de esa edición.
+  - Se usa la moneda con más precios (por defecto el euro); no se convierten monedas.
+- **Valor de la colección:** suma del valor de cada copia por sus unidades, de un hobby o de todos, con lo que se pagó al lado.
+  - Cada día que se consulta el total se guarda una foto (`collection_value_snapshots`) para ver la evolución del último año. No hay tarea programada que recalcule a todo el mundo.
+- **En pantalla:**
+  - en la ficha del item, «Valor estimado», con su base y la gráfica del precio de venta por semana;
+  - en Mi colección, el valor estimado junto al de compra.
+  - Se avisa de que es una orientación, no una tasación.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

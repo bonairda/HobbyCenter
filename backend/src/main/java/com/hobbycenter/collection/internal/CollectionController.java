@@ -50,8 +50,11 @@ class CollectionController {
 
 	private final CollectionImportService importer;
 
+	private final ValuationService valuation;
+
 	CollectionController(CollectionService service, RecommendationService recommendations, WishlistAlertService alerts,
-			CollectionImportService importer) {
+			CollectionImportService importer, ValuationService valuation) {
+		this.valuation = valuation;
 		this.importer = importer;
 		this.alerts = alerts;
 		this.service = service;
@@ -165,6 +168,57 @@ class CollectionController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void removeMyItem(@PathVariable UUID itemId) {
 		service.remove(CurrentUser.id(), itemId);
+	}
+
+	// --- Valor (ADR-100) -------------------------------------------------------------------
+
+	/** @param basis SALES (ventas de los últimos 90 días) o ASKING (lo que se pide ahora) */
+	record ValueEstimateView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) long valueCents,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String currency,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String basis,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int samples) {
+	}
+
+	record WeekPriceView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) java.time.LocalDate week,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) long medianCents,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int samples) {
+	}
+
+	record PriceHistoryView(ValueEstimateView estimate,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String currency,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) List<WeekPriceView> weeks) {
+	}
+
+	record DayValueView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) java.time.LocalDate day,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) long valueCents) {
+	}
+
+	/** @param valuedItems copias con precio conocido; {@code purchaseCents}: lo que pagaste por ellas (si lo anotaste) */
+	record CollectionValueView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) long valueCents,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String currency,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int valuedItems,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int totalItems,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) long purchaseCents,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) List<DayValueView> history) {
+	}
+
+	/** Histórico de precio de un item (ventas por semana del último año) y su valor estimado. */
+	@GetMapping("/items/{itemId}/price-history")
+	PriceHistoryView getItemPriceHistory(@PathVariable UUID itemId) {
+		ValuationService.History h = valuation.history(itemId);
+		ValuationService.Estimate e = h.estimate();
+		return new PriceHistoryView(e == null ? null : new ValueEstimateView(e.valueCents(), e.currency(), e.basis(), e.samples()),
+				h.currency(), h.weeks().stream().map(w -> new WeekPriceView(w.week(), w.medianCents(), w.samples())).toList());
+	}
+
+	/** Valor estimado de mi colección (de un hobby o de toda) y cómo ha cambiado. */
+	@GetMapping("/me/items/value")
+	CollectionValueView getMyCollectionValue(@RequestParam(required = false) String hobby) {
+		java.util.UUID me = CurrentUser.id();
+		boolean all = hobby == null || hobby.isBlank();
+		ValuationService.CollectionValue v = valuation.collectionValue(me, service.rows(me, hobby), all);
+		return new CollectionValueView(v.valueCents(), v.currency(), v.valuedItems(), v.totalItems(), v.purchaseCents(),
+				all ? v.history().stream().map(d -> new DayValueView(d.day(), d.valueCents())).toList() : List.of());
 	}
 
 	// --- Importar (ADR-096) --------------------------------------------------------------
