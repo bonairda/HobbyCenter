@@ -13,6 +13,12 @@ Plantilla:
 
 ---
 
+## Fase 26 · Coleccionismo a fondo — preparada (2026-11-30)
+
+- Revisión frente a las apps de referencia del sector: BoardGameGeek, Goodreads, Letterboxd, Discogs, Backloggd, MyAnimeList, Cardmarket y Wallapop.
+- **Carencias comprobadas en el código:** no hay ediciones ni variantes, ni valor de la colección ni histórico de precio. Tampoco hay diario de actividad, retos, resumen del año, calendario de lanzamientos, intercambios sugeridos, préstamos, importación desde otras apps ni edición en bloque. El pago protegido sigue aparcado desde el ADR-011.
+- El propietario del producto aprueba los tres bloques (plan en [07](07-plan-por-fases.md)). La release pública pasa a ser la Fase 27 y sigue aparcada.
+
 ## Fase 25 · Visibilidad y personalización — 2026-11-30
 
 Rama `fase-25-personalizacion` (sale de la de la Fase 24, aún sin fusionar). Versión **0.25.0** (novedades en V66). [ADR-098](08-registro-decisiones.md#adr-098).

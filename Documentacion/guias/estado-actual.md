@@ -2,7 +2,7 @@
 
 > Punto de retorno para continuar el trabajo. Actualizar al cerrar cada fase.
 
-**Fecha:** 2026-11-30 · **Última fase implementada: Fase 25 · Visibilidad y personalización** (0.25.0, rama `fase-25-personalizacion`; la Fase 24 está en el PR #27, pendiente de fusionar) — siguiente: la release pública (Fase 26), aparcada. Staging (Fase 7) sigue sin montar y la app Android no está publicada.
+**Fecha:** 2026-11-30 · **Última fase implementada: Fase 25 · Visibilidad y personalización** (0.25.0, rama `fase-25-personalizacion`; la Fase 24 está en el PR #27, pendiente de fusionar) — siguiente: Fase 26 · Coleccionismo a fondo (preparada); la release pública pasa a la Fase 27, aparcada. Staging (Fase 7) sigue sin montar y la app Android no está publicada.
 
 ## Fases
 
@@ -36,7 +36,8 @@
 | 23 · Administración (0.23.0) | ✅ en `main` | PR #26; ADR-086 a ADR-091 (panel por áreas y Ctrl+K, centro de trabajo, tablas y acciones en bloque, ficha de persona, roles, ver como, ajustes tipados, anuncios y envíos a grupos) |
 | 24 · Cuentas, mensajes y colecciones (0.24.0) | ✅ terminada · PR pendiente de fusionar | rama `fase-24-cuentas-y-mensajes`; ADR-092 a ADR-097 (módulos por hobby, verificación en dos pasos y seguridad, mensajes directos y bandeja, alertas de la lista de deseos, importar la colección, solidez y sin conexión) |
 | 25 · Visibilidad y personalización (0.25.0) | ✅ terminada · PR pendiente de fusionar | rama `fase-25-personalizacion` (sale de la Fase 24); ADR-098 (temas, color por hobby, botones, letra, fondo, tarjetas, accesibilidad, foro en cascada) |
-| 26 · Release pública v1.0 | ⏸️ aparcada hasta que la decida el propietario del producto | — |
+| 26 · Coleccionismo a fondo | 🔄 preparada | plan en 07 (valor y ediciones, registrar y motivar, comunidad y mercado) |
+| 27 · Release pública v1.0 | ⏸️ aparcada hasta que la decida el propietario del producto | — |
 
 Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo en [07](../07-plan-por-fases.md).
 
@@ -48,7 +49,7 @@ Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo e
 4. **Stripe** (pendiente de la persona responsable): crear la cuenta, el producto y los dos precios, el webhook y el Customer Portal según la [guía de despliegue](03-despliegue.md) (paso 7), y probar el alta real en modo test.
 5. **App Android** (pendiente de la persona responsable): Firebase, almacén de claves, cuenta de Google Play y publicación según la [guía móvil](04-movil.md) (necesita el dominio desplegado para los App Links).
 6. **Tienda Pro en Stripe** (persona responsable): crear sus precios mensual y anual y configurar `STRIPE_SHOP_PRICE_MONTHLY` y `STRIPE_SHOP_PRICE_YEARLY` (como los de Premium).
-7. Fusionar el PR de la Fase 25 después del #27 (su rama sale de la de la Fase 24). La **release pública es la Fase 26** y sigue aparcada hasta que la decida el propietario del producto.
+7. Fusionar el PR de la Fase 25 después del #27 (su rama sale de la de la Fase 24). **Fase 26 · Coleccionismo a fondo** preparada (plan en [07](../07-plan-por-fases.md)). La **release pública es la Fase 27** y sigue aparcada hasta que la decida el propietario del producto.
 8. Cada fase nueva sube la versión (`0.N.0`) y publica sus novedades ([guía de desarrollo](02-desarrollo.md#versión-y-novedades)).
 
 ## Decisiones pendientes
