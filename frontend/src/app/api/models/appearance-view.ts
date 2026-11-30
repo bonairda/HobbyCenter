@@ -3,6 +3,19 @@
 
 export interface AppearanceView {
   accent: string;
+  background: string;
+  buttons: string;
+  cardFields: Array<string>;
+  colorVision: string;
+  contrast: string;
   corners: string;
   density: string;
+  font: string;
+  fontSize: string;
+  hobbyColors: {
+[key: string]: string;
+};
+  listView: string;
+  motion: string;
+  theme: string;
 }

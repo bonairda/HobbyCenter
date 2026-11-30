@@ -1,4 +1,5 @@
-import { booleanAttribute, Component, input, model, OnInit } from '@angular/core';
+import { AppearanceService } from '../core/theme/appearance.service';
+import { booleanAttribute, Component, input, model, OnInit, inject } from '@angular/core';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -215,12 +216,16 @@ export class ViewToggle implements OnInit {
   readonly storageKey = input.required<string>();
   readonly mode = model<'grid' | 'list'>('grid');
 
+  private readonly appearance = inject(AppearanceService);
+
   ngOnInit(): void {
+    // Sin elección en esta pantalla: la vista por defecto de Ajustes → Apariencia (ADR-098)
+    this.mode.set(this.appearance.listView() === 'LIST' ? 'list' : 'grid');
     try {
       const stored = localStorage.getItem('hc.view.' + this.storageKey());
       if (stored === 'grid' || stored === 'list') this.mode.set(stored);
     } catch {
-      // Sin almacenamiento: cuadrícula
+      // Sin almacenamiento: la de Apariencia
     }
   }
 

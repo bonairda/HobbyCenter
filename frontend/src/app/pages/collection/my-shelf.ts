@@ -213,7 +213,7 @@ type Shelf = 'collection' | 'wishlist';
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(var(--hc-card-min, 170px), 1fr));
       gap: 16px;
       &.list {
         grid-template-columns: 1fr;

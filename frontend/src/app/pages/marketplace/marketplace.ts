@@ -238,7 +238,7 @@ function cents(value: number | null): number | undefined {
               }
               <div class="body">
                 <strong class="title">{{ l.item.title }}</strong>
-                <span class="price">
+                <span class="price card-price">
                   @if (l.priceCents !== null && l.priceCents !== undefined) {
                     {{ price(l.priceCents, l.currency) }}
                   }

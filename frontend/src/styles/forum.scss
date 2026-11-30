@@ -1,0 +1,58 @@
+// Foro (Fase 25): respuestas en cascada y mensajes más claros. Global para no inflar el
+// componente del tema; las clases son las de pages/community/topic.ts.
+
+.posts .post {
+  transition: box-shadow 160ms ease;
+
+  &:hover {
+    box-shadow: var(--mat-sys-level1);
+  }
+
+  // Mensaje inicial del tema: con el color principal
+  &.question {
+    border-left: 4px solid var(--mat-sys-primary);
+  }
+
+  header hc-avatar {
+    flex: none;
+  }
+
+  footer {
+    border-top: 1px dashed var(--mat-sys-outline-variant);
+    padding-top: 4px;
+  }
+}
+
+// Respuesta a otro mensaje: debajo de él, sangrada y unida con una línea en «L»
+.posts .post.reply {
+  --indent: 28px;
+  position: relative;
+  margin-left: calc(var(--depth, 1) * var(--indent));
+  background: color-mix(
+    in srgb,
+    var(--mat-sys-primary) calc(var(--depth, 1) * 3%),
+    var(--mat-sys-surface)
+  );
+  border-left: 3px solid
+    color-mix(in srgb, var(--mat-sys-primary) 50%, var(--mat-sys-outline-variant));
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: calc(var(--indent) * -1 + 8px);
+    top: -12px;
+    width: calc(var(--indent) - 10px);
+    height: 34px;
+    border-left: 2px solid var(--mat-sys-outline-variant);
+    border-bottom: 2px solid var(--mat-sys-outline-variant);
+    border-bottom-left-radius: 12px;
+  }
+
+  @media (max-width: 599.98px) {
+    --indent: 14px;
+
+    &::before {
+      display: none;
+    }
+  }
+}

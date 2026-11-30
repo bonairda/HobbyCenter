@@ -3,6 +3,8 @@ package com.hobbycenter.identity.web;
 import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -109,13 +111,30 @@ final class IdentityDtos {
 	}
 
 	/**
-	 * Apariencia elegida por el usuario.
+	 * Apariencia elegida por el usuario (Fase 18 y ADR-098 de la Fase 25). Los valores desconocidos o
+	 * ausentes toman el valor por defecto, así que una apariencia guardada antes sigue valiendo.
 	 * @param accent color principal: AZURE, VIOLET, ROSE, GREEN, ORANGE, CYAN, MAGENTA, RED o YELLOW
 	 * @param corners SOFT, ROUNDED o EXTRA
 	 * @param density COMFORTABLE o COMPACT
+	 * @param theme VIVID (por defecto), CALM (sobrio, el aspecto anterior), PASTEL, RETRO o DEEP (oscuro intenso)
+	 * @param buttons ICON_TEXT (por defecto), ICON o TEXT
+	 * @param fontSize SMALL, NORMAL, LARGE o XLARGE
+	 * @param font DEFAULT o READABLE (tipografía más legible)
+	 * @param background GRADIENT (por defecto), PLAIN o PATTERN
+	 * @param listView vista por defecto de las listas: GRID, LIST o COMPACT
+	 * @param cardFields datos de las tarjetas de items: RATING, PRICE, OWNED, TYPE, DATE
+	 * @param contrast NORMAL o HIGH
+	 * @param colorVision NONE, DEUTAN (rojo-verde) o TRITAN (azul-amarillo)
+	 * @param motion SYSTEM (la preferencia del dispositivo), REDUCED o FULL
+	 * @param hobbyColors color propio de cada hobby (slug, #rrggbb; hasta 50)
 	 */
 	record AppearanceView(@Schema(requiredMode = REQUIRED) String accent, @Schema(requiredMode = REQUIRED) String corners,
-			@Schema(requiredMode = REQUIRED) String density) {
+			@Schema(requiredMode = REQUIRED) String density, @Schema(requiredMode = REQUIRED) String theme,
+			@Schema(requiredMode = REQUIRED) String buttons, @Schema(requiredMode = REQUIRED) String fontSize,
+			@Schema(requiredMode = REQUIRED) String font, @Schema(requiredMode = REQUIRED) String background,
+			@Schema(requiredMode = REQUIRED) String listView, @Schema(requiredMode = REQUIRED) List<String> cardFields,
+			@Schema(requiredMode = REQUIRED) String contrast, @Schema(requiredMode = REQUIRED) String colorVision,
+			@Schema(requiredMode = REQUIRED) String motion, @Schema(requiredMode = REQUIRED) Map<String, String> hobbyColors) {
 
 		static final java.util.Set<String> ACCENTS = java.util.Set.of("AZURE", "VIOLET", "ROSE", "GREEN", "ORANGE",
 				"CYAN", "MAGENTA", "RED", "YELLOW");
@@ -124,19 +143,132 @@ final class IdentityDtos {
 
 		static final java.util.Set<String> DENSITIES = java.util.Set.of("COMFORTABLE", "COMPACT");
 
+		static final java.util.Set<String> THEMES = java.util.Set.of("VIVID", "CALM", "PASTEL", "RETRO", "DEEP");
+
+		static final java.util.Set<String> BUTTONS = java.util.Set.of("ICON_TEXT", "ICON", "TEXT");
+
+		static final java.util.Set<String> FONT_SIZES = java.util.Set.of("SMALL", "NORMAL", "LARGE", "XLARGE");
+
+		static final java.util.Set<String> FONTS = java.util.Set.of("DEFAULT", "READABLE");
+
+		static final java.util.Set<String> BACKGROUNDS = java.util.Set.of("GRADIENT", "PLAIN", "PATTERN");
+
+		static final java.util.Set<String> LIST_VIEWS = java.util.Set.of("GRID", "LIST", "COMPACT");
+
+		static final List<String> CARD_FIELDS = List.of("RATING", "PRICE", "OWNED", "TYPE", "DATE");
+
+		static final java.util.Set<String> CONTRASTS = java.util.Set.of("NORMAL", "HIGH");
+
+		static final java.util.Set<String> COLOR_VISIONS = java.util.Set.of("NONE", "DEUTAN", "TRITAN");
+
+		static final java.util.Set<String> MOTIONS = java.util.Set.of("SYSTEM", "REDUCED", "FULL");
+
+		static final java.util.regex.Pattern COLOR = java.util.regex.Pattern.compile("#[0-9a-fA-F]{6}");
+
+		static final java.util.regex.Pattern SLUG = java.util.regex.Pattern.compile("[a-z0-9-]{1,60}");
+
 		static AppearanceView of(Object raw) {
 			Map<?, ?> m = raw instanceof Map<?, ?> map ? map : Map.of();
 			return new AppearanceView(pick(m.get("accent"), ACCENTS, "AZURE"), pick(m.get("corners"), CORNERS, "ROUNDED"),
-					pick(m.get("density"), DENSITIES, "COMFORTABLE"));
+					pick(m.get("density"), DENSITIES, "COMFORTABLE"), pick(m.get("theme"), THEMES, "VIVID"),
+					pick(m.get("buttons"), BUTTONS, "ICON_TEXT"), pick(m.get("fontSize"), FONT_SIZES, "NORMAL"),
+					pick(m.get("font"), FONTS, "DEFAULT"), pick(m.get("background"), BACKGROUNDS, "GRADIENT"),
+					pick(m.get("listView"), LIST_VIEWS, "GRID"), cardFields(m.get("cardFields")),
+					pick(m.get("contrast"), CONTRASTS, "NORMAL"), pick(m.get("colorVision"), COLOR_VISIONS, "NONE"),
+					pick(m.get("motion"), MOTIONS, "SYSTEM"), colors(m.get("hobbyColors")));
 		}
 
 		private static String pick(Object value, java.util.Set<String> allowed, String fallback) {
 			return value instanceof String v && allowed.contains(v) ? v : fallback;
 		}
 
+		private static List<String> cardFields(Object value) {
+			if (!(value instanceof List<?> list)) {
+				return CARD_FIELDS;
+			}
+			return CARD_FIELDS.stream().filter(list::contains).toList();
+		}
+
+		private static Map<String, String> colors(Object value) {
+			Map<String, String> out = new java.util.TreeMap<>();
+			if (value instanceof Map<?, ?> map) {
+				map.forEach((k, v) -> {
+					if (k instanceof String slug && v instanceof String c && SLUG.matcher(slug).matches()
+							&& COLOR.matcher(c).matches() && out.size() < 50) {
+						out.put(slug, c.toLowerCase(java.util.Locale.ROOT));
+					}
+				});
+			}
+			return out;
+		}
+
+		/** Qué valor no es válido (o null si todos lo son); los ausentes valen por defecto. */
+		String invalidField() {
+			Map<String, Object[]> checks = new LinkedHashMap<>();
+			checks.put("accent", new Object[] { accent, ACCENTS });
+			checks.put("corners", new Object[] { corners, CORNERS });
+			checks.put("density", new Object[] { density, DENSITIES });
+			checks.put("theme", new Object[] { theme, THEMES });
+			checks.put("buttons", new Object[] { buttons, BUTTONS });
+			checks.put("fontSize", new Object[] { fontSize, FONT_SIZES });
+			checks.put("font", new Object[] { font, FONTS });
+			checks.put("background", new Object[] { background, BACKGROUNDS });
+			checks.put("listView", new Object[] { listView, LIST_VIEWS });
+			checks.put("contrast", new Object[] { contrast, CONTRASTS });
+			checks.put("colorVision", new Object[] { colorVision, COLOR_VISIONS });
+			checks.put("motion", new Object[] { motion, MOTIONS });
+			for (var e : checks.entrySet()) {
+				Object v = e.getValue()[0];
+				if (v != null && !((java.util.Set<?>) e.getValue()[1]).contains(v)) {
+					return e.getKey();
+				}
+			}
+			if (cardFields != null && !CARD_FIELDS.containsAll(cardFields)) {
+				return "cardFields";
+			}
+			if (hobbyColors != null && (hobbyColors.size() > 50 || hobbyColors.entrySet()
+				.stream()
+				.anyMatch(e -> !SLUG.matcher(e.getKey()).matches() || e.getValue() == null
+						|| !COLOR.matcher(e.getValue()).matches()))) {
+				return "hobbyColors";
+			}
+			return null;
+		}
+
+		/** Para guardar: lo que falte, por defecto. */
 		Map<String, Object> toMap() {
-			return Map.of("accent", pick(accent, ACCENTS, "AZURE"), "corners", pick(corners, CORNERS, "ROUNDED"),
-					"density", pick(density, DENSITIES, "COMFORTABLE"));
+			Map<String, Object> raw = new LinkedHashMap<>();
+			raw.put("accent", accent);
+			raw.put("corners", corners);
+			raw.put("density", density);
+			raw.put("theme", theme);
+			raw.put("buttons", buttons);
+			raw.put("fontSize", fontSize);
+			raw.put("font", font);
+			raw.put("background", background);
+			raw.put("listView", listView);
+			raw.put("cardFields", cardFields);
+			raw.put("contrast", contrast);
+			raw.put("colorVision", colorVision);
+			raw.put("motion", motion);
+			raw.put("hobbyColors", hobbyColors);
+			AppearanceView a = of(raw);
+			Map<String, Object> m = new LinkedHashMap<>();
+			m.put("accent", a.accent);
+			m.put("corners", a.corners);
+			m.put("density", a.density);
+			m.put("theme", a.theme);
+			m.put("buttons", a.buttons);
+			m.put("fontSize", a.fontSize);
+			m.put("font", a.font);
+			m.put("background", a.background);
+			m.put("listView", a.listView);
+			m.put("cardFields", a.cardFields);
+			m.put("contrast", a.contrast);
+			m.put("colorVision", a.colorVision);
+			m.put("motion", a.motion);
+			m.put("hobbyColors", a.hobbyColors);
+			return m;
 		}
 
 	}

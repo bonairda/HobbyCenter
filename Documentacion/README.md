@@ -1,6 +1,6 @@
 # Documentación de HobbyCenter
 
-**Estado:** versión 0.24.0 — Fases 0-23 en `main`; Fase 24 · Cuentas, mensajes y colecciones terminada (PR pendiente de fusionar). La app Android (Fase 16) está en `main`, pendiente de publicar ([guía móvil](guias/04-movil.md)). Staging sin montar ([guía de despliegue](guias/03-despliegue.md)). Siguiente: Fase 25 · Visibilidad y personalización (apuntada). La release pública (Fase 26) está aparcada. Ver [estado actual](guias/estado-actual.md).
+**Estado:** versión 0.25.0 — Fases 0-23 en `main`; Fases 24 (cuentas, mensajes y colecciones) y 25 (visibilidad y personalización) terminadas, con sus PR pendientes de fusionar. La app Android (Fase 16) está en `main`, pendiente de publicar ([guía móvil](guias/04-movil.md)). Staging sin montar ([guía de despliegue](guias/03-despliegue.md)). La release pública (Fase 26) está aparcada. Ver [estado actual](guias/estado-actual.md).
 
 ## Guías
 

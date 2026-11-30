@@ -1062,6 +1062,37 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
   - sin conexión, la app arranca con esa copia y se ve la colección en solo lectura (con el aviso «Sin conexión» de siempre);
   - al **cerrar sesión se borra la copia** (`clearOfflineCopy`).
 
+### ADR-098 · Apariencia a elegir por cada persona y más color <a id="adr-098"></a>
+**Contexto:** Fase 25. El propietario del producto quiere una app con más color y en la que cada persona decida cómo la ve, empezando por botones sin texto. También quiere un foro donde se note a qué mensaje contesta cada respuesta.
+
+**Decisión:**
+- **Una sola apariencia por cuenta** (`user_settings.preferences.appearance`, sin tablas nuevas). Amplía la de la Fase 18:
+  - `theme`: VIVID (por defecto), CALM («Sobrio», el aspecto anterior), PASTEL, RETRO, DEEP;
+  - `buttons`: ICON_TEXT, ICON, TEXT;
+  - `fontSize`: SMALL, NORMAL, LARGE, XLARGE; `font`: DEFAULT, READABLE;
+  - `background`: GRADIENT, PLAIN, PATTERN;
+  - `listView`: GRID, LIST, COMPACT; `cardFields`: RATING, PRICE, OWNED, TYPE, DATE;
+  - `contrast`: NORMAL, HIGH; `colorVision`: NONE, DEUTAN, TRITAN; `motion`: SYSTEM, REDUCED, FULL;
+  - `hobbyColors`: slug → `#rrggbb`, hasta 50.
+  - Un valor ausente toma el de por defecto (la apariencia guardada antes sigue valiendo); uno desconocido es un 400 que dice qué campo falla.
+- **Cómo se aplica:**
+  - `AppearanceService` pone una clase por opción en `<html>` (`theme-*`, `buttons-*`, `font-size-*`, `bg-*`, `list-*`, `cards-no-*`, `contrast-*`, `cv-*`, `motion-*`).
+  - Los estilos globales (`src/styles/appearance.scss`) cambian las variables de Material 3 y unas pocas propias: `--hc-toolbar-bg`, `--hc-body-tint`, `--hc-band`, `--hc-card-stripe`, `--hc-cover-tint`, `--hc-card-min`.
+  - Las pantallas no saben nada de la apariencia: con marcar los datos de las tarjetas con `card-rating`, `card-price`, `card-owned`, `card-type` o `card-date`, se ocultan o se muestran solos.
+- **Botones solo con icono:** se hace con CSS en los botones de Material que tienen icono y texto. El texto queda oculto a la vista, pero sigue siendo el nombre accesible, y sale como etiqueta (`title`) al pasar el ratón o llegar con el teclado. No se toca ninguna pantalla.
+- **Más color por defecto:** el tema Vivo usa una barra superior en degradado, el menú teñido, una banda de hobby más intensa y tarjetas con franja y portada vacía del color del hobby. El tema Sobrio conserva el aspecto anterior.
+- **Color de cada hobby:** el del hobby salvo que la persona elija otro (`AppearanceService.hobbyColor`). Se aplica al menú, a la banda de sus pantallas y a sus tarjetas.
+- **Letra legible:** Atkinson Hyperlegible, que se descarga solo si alguien la elige.
+- **Accesibilidad:**
+  - el contraste alto refuerza los textos, los bordes, el foco y subraya los enlaces;
+  - las paletas para daltonismo cambian el error, el color terciario y los colores de familias según Okabe-Ito;
+  - «Animaciones: como mi dispositivo» respeta `prefers-reduced-motion`.
+  - La prueba axe se pasa con los cinco temas, con contraste normal y alto.
+- **Ajustes → Apariencia:** cada cambio se aplica al momento (la propia página es la vista previa) y se guarda solo en la cuenta, así que el móvil y la web se ven igual. «Lo de siempre» vuelve a los valores por defecto.
+- **Foro en cascada** (`pages/community/thread.ts`): cada respuesta va justo debajo del mensaje al que contesta, sangrada hasta 3 niveles y unida con una línea en «L».
+  - Las respuestas al mensaje inicial no se sangran (son la conversación normal).
+  - Si el mensaje respondido está en otra página o ya no se puede sangrar más, se muestra «en respuesta a @persona».
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

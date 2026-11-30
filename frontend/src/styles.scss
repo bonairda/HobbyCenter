@@ -1,5 +1,7 @@
 // Tema Angular Material 3 (ADR-015). Las variables --mat-sys-* se usan en los componentes.
 @use '@angular/material' as mat;
+@use './styles/appearance';
+@use './styles/forum';
 
 html {
   height: 100%;
@@ -119,7 +121,7 @@ body {
   background-color: var(--mat-sys-surface);
   background-image: linear-gradient(
     180deg,
-    var(--mat-sys-surface-container-low) 0,
+    var(--hc-body-tint, var(--mat-sys-surface-container-low)) 0,
     var(--mat-sys-surface) 360px
   );
   background-repeat: no-repeat;
@@ -318,6 +320,10 @@ h2,
 
 // El color tal cual da poco contraste en algunos hobbies (índigo sobre oscuro, amarillo sobre
 // claro): para texto se aclara en tema oscuro y se oscurece en claro, conservando el tono.
+.shell__main:not(.in-hobby) .page-title {
+  color: var(--hc-title-color, inherit);
+}
+
 .shell__main.in-hobby {
   --hc-hobby-text: light-dark(
     color-mix(in oklab, var(--hc-hobby) 62%, black),

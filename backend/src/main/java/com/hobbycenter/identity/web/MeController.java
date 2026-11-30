@@ -101,10 +101,10 @@ class MeController {
 	@PutMapping("/me/preferences")
 	SettingsView updateMyPreferences(@RequestBody IdentityDtos.UpdatePreferencesRequest request) {
 		IdentityDtos.AppearanceView a = request.appearance();
-		if (a != null && (!IdentityDtos.AppearanceView.ACCENTS.contains(a.accent())
-				|| !IdentityDtos.AppearanceView.CORNERS.contains(a.corners())
-				|| !IdentityDtos.AppearanceView.DENSITIES.contains(a.density()))) {
-			throw com.hobbycenter.shared.web.ApiException.badRequest("validation", "appearance: unknown value");
+		String invalid = a == null ? null : a.invalidField();
+		if (invalid != null) {
+			throw com.hobbycenter.shared.web.ApiException.badRequest("validation",
+					"appearance." + invalid + ": unknown value");
 		}
 		IdentityDtos.HomeView h = request.home();
 		if (h != null && !"PINNED".equals(h.mode()) && !"ROTATE".equals(h.mode())) {

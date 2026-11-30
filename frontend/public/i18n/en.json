@@ -383,7 +383,7 @@
       "theme": "Theme",
       "timezone": "Time zone",
       "personal": "Your style",
-      "personalLead": "Applied instantly and saved to your account.",
+      "personalLead": "Choose how HobbyCenter looks. Every change shows right away (this page is the preview) and is saved to your account, so your phone and the web look the same.",
       "accent": "Main color",
       "accents": {
         "AZURE": "Blue",
@@ -406,6 +406,107 @@
       "densities": {
         "COMFORTABLE": "Comfortable",
         "COMPACT": "Compact"
+      },
+      "reset": "Back to default",
+      "resetConfirm": "Go back to the default look? All your style changes will be removed.",
+      "previewTitle": "Preview",
+      "previewItem": "Epic adventure",
+      "previewType": "Game · 2026",
+      "previewText": "This is how text, cards and buttons will look with your style.",
+      "previewAdd": "Add",
+      "previewWish": "I want it",
+      "colorTheme": "Colour theme",
+      "themes": {
+        "VIVID": "Vivid",
+        "CALM": "Calm",
+        "PASTEL": "Pastel",
+        "RETRO": "Retro",
+        "DEEP": "Deep dark"
+      },
+      "themeHints": {
+        "VIVID": "More colour in bars, backgrounds and cards",
+        "CALM": "Understated, as it used to be",
+        "PASTEL": "Soft, bright tones",
+        "RETRO": "Warm paper and classic titles",
+        "DEEP": "Always dark, almost black"
+      },
+      "hobbyColors": "Your hobby colours",
+      "hobbyColorsLead": "Each hobby has its colour in the menu, its headers and its cards. Change it as you like.",
+      "hobbyColorOf": "{{hobby}} colour",
+      "hobbyColorReset": "Use its own",
+      "buttonsAndText": "Buttons and text",
+      "backgroundAndShape": "Background and shape",
+      "lists": "Lists and cards",
+      "accessibility": "Accessibility",
+      "choices": {
+        "buttons": "Buttons",
+        "fontSize": "Text size",
+        "font": "Font",
+        "background": "Background",
+        "corners": "Corners",
+        "density": "Density",
+        "listView": "List view",
+        "cardFields": "On cards",
+        "contrast": "Contrast",
+        "colorVision": "Colours",
+        "motion": "Animations"
+      },
+      "values": {
+        "buttons": {
+          "ICON_TEXT": "Icon and text",
+          "ICON": "Icon only",
+          "TEXT": "Text only"
+        },
+        "fontSize": {
+          "SMALL": "Small",
+          "NORMAL": "Normal",
+          "LARGE": "Large",
+          "XLARGE": "Extra large"
+        },
+        "font": {
+          "DEFAULT": "Normal",
+          "READABLE": "More readable"
+        },
+        "background": {
+          "GRADIENT": "Gradient",
+          "PLAIN": "Plain",
+          "PATTERN": "Pattern"
+        },
+        "corners": {
+          "SOFT": "Soft",
+          "ROUNDED": "Rounded",
+          "EXTRA": "Extra rounded"
+        },
+        "density": {
+          "COMFORTABLE": "Comfortable",
+          "COMPACT": "Compact"
+        },
+        "listView": {
+          "GRID": "Grid",
+          "LIST": "List",
+          "COMPACT": "Compact"
+        },
+        "cardFields": {
+          "RATING": "Rating",
+          "PRICE": "Price",
+          "OWNED": "In my collection",
+          "TYPE": "Type",
+          "DATE": "Year"
+        },
+        "contrast": {
+          "NORMAL": "Normal",
+          "HIGH": "High"
+        },
+        "colorVision": {
+          "NONE": "Standard",
+          "DEUTAN": "Red and green",
+          "TRITAN": "Blue and yellow"
+        },
+        "motion": {
+          "SYSTEM": "Like my device",
+          "REDUCED": "Reduced",
+          "FULL": "All"
+        }
       }
     },
     "data": {
