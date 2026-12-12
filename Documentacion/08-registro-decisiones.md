@@ -1392,7 +1392,8 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 **Decisión:**
 1. Los cambios de estado de una reserva (`confirm`, `complete`, `cancel`, `markPaid`, `ship`, `received`) leen la fila con `SELECT … FOR UPDATE`: el segundo cambio espera y ve el estado nuevo. La caducidad usa `FOR UPDATE SKIP LOCKED` y deja para la siguiente pasada las que alguien está cambiando.
 2. Aceptar una oferta reserva el anuncio con una actualización condicional (`WHERE status = 'ACTIVE'`) antes de crear la transacción; si no cambia ninguna fila, el anuncio ya no está activo.
-3. Regla para lo nuevo: un cambio de estado que mueve existencias, dinero o plazas se hace con bloqueo de la fila o con una actualización condicional, nunca con «leer, comprobar y escribir» sin más.
+3. **Caché de configuración** (encontrado por el CI): `ConfigCache.evict()` vaciaba la caché dentro de la transacción. Otro hilo (la cola de recálculo, cada segundo) podía volver a llenarla con lo de antes del commit, y un hobby recién activado seguía contando como inactivo (sus items daban 404). Ahora se vacía también después del commit.
+4. Regla para lo nuevo: un cambio de estado que mueve existencias, dinero o plazas se hace con bloqueo de la fila o con una actualización condicional, nunca con «leer, comprobar y escribir» sin más.
 
 **Revisado sin cambios:**
 - SQL dinámico: solo con constantes o listas cerradas; los valores siempre van como parámetros.

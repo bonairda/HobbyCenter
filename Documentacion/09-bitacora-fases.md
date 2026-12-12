@@ -28,6 +28,7 @@ Misma rama `revision-general` (PR #30).
   - conexiones a direcciones internas, HTML sin escapar y cabeceras;
   - cambios de estado concurrentes.
   - Se corrigieron dos carreras: existencias devueltas dos veces al cancelar a la vez una reserva, y dos ventas al aceptar a la vez dos ofertas del mismo anuncio.
+  - El CI encontró una tercera: la caché de configuración podía quedarse con un hobby sin activar si otro hilo la leía antes del commit. Ahora se vacía también tras el commit.
 - **Pruebas nuevas:**
   - `SetupTests`;
   - la concurrencia de las reservas (falla sin el arreglo);

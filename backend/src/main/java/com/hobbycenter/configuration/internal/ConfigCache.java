@@ -2,6 +2,8 @@ package com.hobbycenter.configuration.internal;
 
 import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.hobbycenter.shared.cluster.ClusterEvents;
 
@@ -43,6 +45,17 @@ class ConfigCache {
 	void evict() {
 		evictLocal();
 		cluster.publish(CHANNEL, "evict");
+		// Dentro de una transacción, otro hilo puede volver a llenar la caché con lo de antes del
+		// commit (p. ej., un hobby aún sin activar): se vacía otra vez cuando el cambio ya es visible
+		if (TransactionSynchronizationManager.isSynchronizationActive()) {
+			TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+				@Override
+				public void afterCommit() {
+					evictLocal();
+					cluster.publish(CHANNEL, "evict");
+				}
+			});
+		}
 	}
 
 	private void evictLocal() {
