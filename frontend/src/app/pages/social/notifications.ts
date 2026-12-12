@@ -82,7 +82,7 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
           <li [class.unread]="!n.read">
             <mat-icon class="icon" aria-hidden="true">{{ icon(n.type) }}</mat-icon>
             <div class="text">
-              <a [routerLink]="link(n)">{{ t('notifications.type.' + n.type, params(n)) }}</a>
+              <a [routerLink]="link(n)">{{ t(textKey(n), params(n)) }}</a>
               @if (n.payload['reason']) {
                 <span class="reason">«{{ n.payload['reason'] }}»</span>
               }
@@ -293,6 +293,15 @@ export class Notifications implements OnInit {
     if (!value || typeof value !== 'object') return '';
     const texts = value as Record<string, string>;
     return texts[this.language.current()] ?? texts['es'] ?? '';
+  }
+
+  /** Clave del texto: la del tipo; en las tiendas, la de cada etapa de un pedido (ADR-107). */
+  protected textKey(n: NotificationView): string {
+    const status = String(n.payload?.['status'] ?? '');
+    if (n.type === 'SHOP_RESERVATION' && ['ORDER', 'PAID', 'SHIPPED'].includes(status)) {
+      return 'notifications.shopOrder.' + status;
+    }
+    return 'notifications.type.' + n.type;
   }
 
   protected link(n: NotificationView): unknown[] {

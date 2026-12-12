@@ -1936,7 +1936,9 @@
       "added": "Añadidos recientemente",
       "rating": "Mi puntuación"
     },
-    "import": "Importar"
+    "import": "Importar",
+    "searchcollection": "Buscar en mi colección",
+    "searchwishlist": "Buscar en mi wishlist"
   },
   "tracking": {
     "title": "Seguimiento",
@@ -2213,6 +2215,11 @@
       "SHOP_PRODUCT": "está en {{where}} por {{price}}",
       "SHOP_PRICE_DROP": "ha bajado a {{price}} en {{where}}",
       "RELEASED": "sale hoy"
+    },
+    "shopOrder": {
+      "ORDER": "Pedido nuevo de «{{title}}» en {{shop}}",
+      "PAID": "{{shop}} ha recibido el pago de «{{title}}»",
+      "SHIPPED": "{{shop}} ha enviado «{{title}}»"
     }
   },
   "unsubscribe": {

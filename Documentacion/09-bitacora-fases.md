@@ -13,6 +13,25 @@ Plantilla:
 
 ---
 
+## Revisión general tras la Fase 26 — 2026-12-12
+
+Rama `revision-general`. Lleva también la compra directa en tiendas ([ADR-107](08-registro-decisiones.md#adr-107)): su commit se subió después de fusionar el PR #29 y no llegó a `main`.
+
+**Hecho** ([ADR-108](08-registro-decisiones.md#adr-108)):
+- **Compilación de producción con todos los avisos:** frontend y backend quedan sin ninguno. `npm audit` no encuentra vulnerabilidades.
+- **Recorrido automático de más de 110 pantallas** (persona, sin sesión y administración): ninguna excepción ni error 500.
+  - Se corrigieron el 401 de cada visita anónima y el 403 de las estadísticas de tienda sin Tienda Pro.
+  - Pasó de 36 avisos a solo el primer intento de renovar de cada navegador nuevo.
+- **Revisión del código de la Fase 26.** Se arreglaron:
+  - las ediciones al fusionar items;
+  - la revisión preventiva del diario al editar;
+  - los textos de los avisos de pedidos.
+- **Pruebas:** `mvnw verify` (167), unitarias de frontend (59, con la nueva de la marca de sesión) y E2E (68), todas en verde.
+
+**Desviaciones:** ninguna.
+
+**Deuda:** ninguna nueva.
+
 ## Fase 26 · Coleccionismo a fondo — 2026-11-30
 
 Rama `fase-26-coleccionismo` (sale de la de la Fase 25), PR #29 contra `main`; lleva también la Fase 25, cuyo PR #28 se fusionó en la rama de la Fase 24 cuando esta ya estaba en `main`. Versión **0.26.0** (novedades en V74). ADR-099 a ADR-106.

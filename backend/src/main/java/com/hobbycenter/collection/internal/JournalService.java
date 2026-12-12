@@ -174,6 +174,11 @@ public class JournalService {
 			.param("vis", c.visibility().name())
 			.param("now", Timestamp.from(clock.instant()))
 			.update();
+		// Si ahora es pública (o cambian sus notas siéndolo), pasa por la revisión preventiva como al crearla
+		if (c.visibility() == UserItem.Visibility.PUBLIC && c.notes() != null
+				&& (before.visibility() != UserItem.Visibility.PUBLIC || !c.notes().equals(before.notes()))) {
+			guard.published(userId, ContentGuard.Kind.JOURNAL, id, c.notes());
+		}
 		return new EntryWithItem(find(userId, id), refs.ref(item));
 	}
 

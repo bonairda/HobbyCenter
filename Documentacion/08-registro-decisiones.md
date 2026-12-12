@@ -1311,6 +1311,30 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - No llevan ese margen los que van en barras: los marcados con `subscriptSizing="dynamic"` y los que comparten contenedor con un botón.
 - Se corrigieron además el aviso de Tienda Pro (aplastado por una clase `.small` duplicada), los detalles de mi ejemplar y los botones de subir fichero (ahora botones de verdad).
 
+### ADR-108 · Revisión general tras la Fase 26 <a id="adr-108"></a>
+**Contexto:** el propietario del producto pide revisar la aplicación entera en busca de errores antes de seguir. Se compiló todo con los avisos activados, se recorrieron más de 110 pantallas (persona, sin sesión y administración) anotando errores de consola, excepciones y peticiones fallidas, y se revisó a mano el código de la Fase 26.
+
+**Decisión (lo corregido):**
+- **Sesión sin peticiones inútiles.**
+  - Cada visita sin sesión pedía `/auth/refresh` y recibía un 401.
+  - Ahora el navegador guarda una marca (`hc-session` en `localStorage`): `1` al iniciar sesión, `0` al cerrarla o si la renovación falla. Con `0` no se pide.
+  - Sin marca (sesiones de antes de este cambio) se intenta igual, para no cerrar la sesión a nadie.
+  - La vuelta del login con Google fuerza el intento (`init(true)`), porque es el backend quien deja la cookie.
+- **Estadísticas de tienda:** sin la función `shop.stats` ya no se piden (antes daban un 403); se muestra directamente la invitación a Tienda Pro.
+- **Fusión de items:** las ediciones del item fusionado pasan al que queda, salvo las que ya tenga con el mismo nombre.
+- **Diario:** una entrada que pasa a pública al editarla, o que cambia sus notas siéndolo, pasa por la revisión preventiva, como al crearla.
+- **Avisos de pedidos:**
+  - en la bandeja, un texto propio para un pedido nuevo, pagado o enviado;
+  - la plantilla de email y push pasa a un texto neutro («Novedades de «…» en …»), solo si no se había editado.
+- **Compilación sin avisos:**
+  - Sass: claves de color entre comillas y `list.nth`;
+  - Angular: dependencias CommonJS conocidas declaradas;
+  - Java: `asString()` de Jackson 3 en lugar del obsoleto `asText()`.
+  - `npm audit` sin vulnerabilidades.
+- **Textos y espacios:** el buscador de Mi colección dice «Buscar en mi colección» (decía «en el catálogo»), y hay separación entre el número de resultados y el selector de vista del catálogo.
+
+**Consecuencias:** la primera visita de un navegador nuevo sigue haciendo un intento de renovar, y las siguientes ya no.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

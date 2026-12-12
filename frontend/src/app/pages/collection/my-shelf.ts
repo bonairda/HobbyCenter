@@ -107,7 +107,7 @@ type Shelf = 'collection' | 'wishlist';
 
       <div class="filters">
         <mat-form-field class="hc-search search" subscriptSizing="dynamic">
-          <mat-label>{{ t('catalog.search') }}</mat-label>
+          <mat-label>{{ t('shelf.search' + shelf()) }}</mat-label>
           <mat-icon matPrefix>search</mat-icon>
           <input matInput [value]="q()" (input)="setQuery($any($event.target).value)" />
         </mat-form-field>

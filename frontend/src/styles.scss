@@ -1,3 +1,4 @@
+@use 'sass:list';
 // Tema Angular Material 3 (ADR-015). Las variables --mat-sys-* se usan en los componentes.
 @use '@angular/material' as mat;
 @use './styles/appearance';
@@ -26,51 +27,51 @@ html {
 // --- Apariencia personal (AppearanceService) ---------------------------------
 // Color principal
 $hc-accents: (
-  azure: (
+  'azure': (
     mat.$azure-palette,
     mat.$blue-palette,
   ),
-  violet: (
+  'violet': (
     mat.$violet-palette,
     mat.$magenta-palette,
   ),
-  rose: (
+  'rose': (
     mat.$rose-palette,
     mat.$red-palette,
   ),
-  green: (
+  'green': (
     mat.$green-palette,
     mat.$spring-green-palette,
   ),
-  orange: (
+  'orange': (
     mat.$orange-palette,
     mat.$yellow-palette,
   ),
-  cyan: (
+  'cyan': (
     mat.$cyan-palette,
     mat.$azure-palette,
   ),
-  magenta: (
+  'magenta': (
     mat.$magenta-palette,
     mat.$violet-palette,
   ),
-  red: (
+  'red': (
     mat.$red-palette,
     mat.$orange-palette,
   ),
-  yellow: (
+  'yellow': (
     mat.$yellow-palette,
     mat.$chartreuse-palette,
   ),
 );
 @each $name, $palettes in $hc-accents {
-  @if $name != azure {
+  @if $name != 'azure' {
     html.accent-#{$name} {
       @include mat.theme(
         (
           color: (
-            primary: nth($palettes, 1),
-            tertiary: nth($palettes, 2),
+            primary: list.nth($palettes, 1),
+            tertiary: list.nth($palettes, 2),
           ),
         )
       );

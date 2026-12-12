@@ -80,6 +80,14 @@ class EditionsTests {
 		assertThat(send(null, "GET", "/api/v1/items/" + item + "/editions", null)).bodyJson()
 			.extractingPath("$.length()")
 			.isEqualTo(1);
+
+		// Al fusionar el item con otro, sus ediciones pasan al que queda (y la copia conserva la suya)
+		LoggedIn admin = auth.admin(jdbc);
+		assertThat(send(admin, "POST", "/api/v1/admin/items/" + item + "/merge",
+				"{\"targetId\":\"%s\"}".formatted(other))).hasStatusOk();
+		assertThat(send(null, "GET", "/api/v1/items/" + other + "/editions", null)).bodyJson()
+			.extractingPath("$[0].label")
+			.isEqualTo("Primera edición");
 	}
 
 	private UUID item(String title) {

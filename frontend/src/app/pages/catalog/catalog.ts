@@ -377,6 +377,7 @@ const PAGE_SIZE = 24;
       display: flex;
       align-items: center;
       justify-content: flex-end;
+      gap: 12px;
       margin-bottom: 12px;
       .count {
         color: var(--mat-sys-on-surface-variant);

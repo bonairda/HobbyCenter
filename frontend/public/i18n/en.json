@@ -1936,7 +1936,9 @@
       "added": "Recently added",
       "rating": "My rating"
     },
-    "import": "Import"
+    "import": "Import",
+    "searchcollection": "Search my collection",
+    "searchwishlist": "Search my wishlist"
   },
   "tracking": {
     "title": "Tracking",
@@ -2213,6 +2215,11 @@
       "SHOP_PRODUCT": "is at {{where}} for {{price}}",
       "SHOP_PRICE_DROP": "dropped to {{price}} at {{where}}",
       "RELEASED": "comes out today"
+    },
+    "shopOrder": {
+      "ORDER": "New order of \"{{title}}\" at {{shop}}",
+      "PAID": "{{shop}} received the payment for \"{{title}}\"",
+      "SHIPPED": "{{shop}} shipped \"{{title}}\""
     }
   },
   "unsubscribe": {

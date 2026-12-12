@@ -127,7 +127,7 @@ class FcmSender {
 			throw new IllegalStateException("Google OAuth responded " + response.statusCode());
 		}
 		JsonNode node = json.readTree(response.body());
-		accessToken = node.path("access_token").asText();
+		accessToken = node.path("access_token").asString();
 		accessTokenExpiry = now.plusSeconds(Math.max(60, node.path("expires_in").asLong(3600) - 60));
 		return accessToken;
 	}
@@ -179,14 +179,14 @@ class FcmSender {
 			String text = value.strip().startsWith("{") ? value.strip()
 					: new String(Base64.getDecoder().decode(value.strip()), StandardCharsets.UTF_8);
 			JsonNode node = json.readTree(text);
-			String pem = node.path("private_key").asText()
+			String pem = node.path("private_key").asString()
 				.replace("-----BEGIN PRIVATE KEY-----", "")
 				.replace("-----END PRIVATE KEY-----", "")
 				.replaceAll("\\s", "");
 			PrivateKey key = KeyFactory.getInstance("RSA")
 				.generatePrivate(new PKCS8EncodedKeySpec(Base64.getDecoder().decode(pem)));
-			String tokenUri = node.path("token_uri").asText("");
-			return new ServiceAccount(node.path("project_id").asText(), node.path("client_email").asText(), key,
+			String tokenUri = node.path("token_uri").asString("");
+			return new ServiceAccount(node.path("project_id").asString(), node.path("client_email").asString(), key,
 					tokenUri.isBlank() ? "https://oauth2.googleapis.com/token" : tokenUri);
 		}
 		catch (Exception ex) {

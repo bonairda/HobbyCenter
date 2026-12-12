@@ -10,6 +10,7 @@ import { getShopStats } from '../../api/fn/shop-extras-controller/get-shop-stats
 import { ShopStatsView } from '../../api/models/shop-stats-view';
 import { LanguageService } from '../../core/i18n/language.service';
 import { formatPrice } from './shop-products';
+import { getShopPlan } from '../../api/fn/products-controller/get-shop-plan';
 
 /** Estadísticas de la tienda (/shop/:slug/stats, Tienda Pro). */
 @Component({
@@ -181,12 +182,18 @@ export class ShopStats {
     effect(() => {
       const slug = this.slug();
       untracked(() =>
-        this.api.invoke(getShop, { slug }).then((s) =>
+        this.api.invoke(getShop, { slug }).then(async (s) => {
+          // Sin la función de estadísticas (Tienda Pro) no se piden: se muestra la invitación
+          const plan = await this.api.invoke(getShopPlan, { id: s.id }).catch(() => null);
+          if (plan && !plan.features.includes('shop.stats')) {
+            this.proRequired.set(true);
+            return;
+          }
           this.api
             .invoke(getShopStats, { id: s.id })
             .then((st) => this.stats.set(st))
-            .catch(() => this.proRequired.set(true)),
-        ),
+            .catch(() => this.proRequired.set(true));
+        }),
       );
     });
   }

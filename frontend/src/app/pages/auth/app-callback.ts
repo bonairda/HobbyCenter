@@ -69,7 +69,7 @@ export class AppCallback implements OnInit {
     }
     try {
       const result = await this.api.invoke(exchangeAppLoginCode, { body: { code } });
-      await this.auth.init();
+      await this.auth.init(true);
       const url = result.returnUrl;
       await this.router.navigateByUrl(
         url && url.startsWith('/') && !url.startsWith('//') ? url : '/',

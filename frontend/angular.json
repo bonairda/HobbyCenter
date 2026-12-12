@@ -46,6 +46,11 @@
             ],
             "styles": [
               "src/styles.scss"
+            ],
+            "allowedCommonJsDependencies": [
+              "qrcode-generator",
+              "tesseract.js",
+              "regenerator-runtime/runtime"
             ]
           },
           "configurations": {
