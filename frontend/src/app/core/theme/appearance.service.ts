@@ -75,8 +75,8 @@ const PREFIXES = [
   'list-',
 ];
 
-const READABLE_FONT =
-  'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap';
+/** Servida por la propia app (ADR-112), sin pedir nada a terceros. */
+const READABLE_FONT = 'fonts/atkinson.css';
 
 /**
  * Apariencia personal (Fase 18 y ADR-098): clases en {@code <html>} que cambian las variables de

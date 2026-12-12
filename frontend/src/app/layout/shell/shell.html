@@ -176,8 +176,8 @@
         <span class="shell__spacer"></span>
         @if (!isMobile()) {
           <!-- El buscador (con su autocompletado) se carga aparte cuando el navegador está libre (ADR-109) -->
-          @defer (on idle) {
-            <hc-global-search />
+          @defer (on idle; when searchWanted()) {
+            <hc-global-search [focusOnLoad]="searchWanted()" />
           } @placeholder {
             <span class="shell__search-placeholder" aria-hidden="true"
               ><mat-icon>search</mat-icon></span

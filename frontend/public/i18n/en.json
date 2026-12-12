@@ -1700,7 +1700,10 @@
           "title": "AI assistance",
           "hint": "Enter the provider key in AI (Premium only)."
         }
-      }
+      },
+      "testEmail": "Send test email",
+      "testEmailSent": "Sent to {{to}}. If it doesn't arrive in a few minutes, check the spam folder and the sender.",
+      "testEmailFailed": "It could not be sent: {{error}}"
     }
   },
   "profile": {

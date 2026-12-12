@@ -2,9 +2,7 @@ package com.hobbycenter.integration.internal;
 
 import static com.hobbycenter.integration.internal.ConnectorHttp.encode;
 
-import java.net.InetAddress;
 import java.net.URI;
-import java.net.UnknownHostException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -267,17 +265,11 @@ class GenericRestConnector implements CatalogConnector {
 		if (props.allowPrivateAddresses()) {
 			return;
 		}
-		String host = URI.create(url).getHost();
 		try {
-			for (InetAddress address : InetAddress.getAllByName(host)) {
-				if (address.isLoopbackAddress() || address.isSiteLocalAddress() || address.isLinkLocalAddress()
-						|| address.isAnyLocalAddress() || address.isMulticastAddress()) {
-					throw new ConnectorException("Private addresses are not allowed: " + host, false);
-				}
-			}
+			com.hobbycenter.shared.web.PublicAddresses.requirePublicHost(url);
 		}
-		catch (UnknownHostException ex) {
-			throw new ConnectorException("Unknown host " + host, false);
+		catch (IllegalArgumentException ex) {
+			throw new ConnectorException(ex.getMessage(), false);
 		}
 	}
 

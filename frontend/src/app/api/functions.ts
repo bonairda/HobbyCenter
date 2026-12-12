@@ -853,6 +853,8 @@ export type { UpdateUser$Params as UpdateUser$Params } from './fn/admin-user-con
 export { updateUser as updateUser } from './fn/admin-user-controller/update-user';
 export type { SearchUsers$Params as SearchUsers$Params } from './fn/admin-user-controller/search-users';
 export { searchUsers as searchUsers } from './fn/admin-user-controller/search-users';
+export type { SendTestEmail$Params as SendTestEmail$Params } from './fn/test-email-controller/send-test-email';
+export { sendTestEmail as sendTestEmail } from './fn/test-email-controller/send-test-email';
 export type { LoadInitialCatalog$Params as LoadInitialCatalog$Params } from './fn/catalog-setup-controller/load-initial-catalog';
 export { loadInitialCatalog as loadInitialCatalog } from './fn/catalog-setup-controller/load-initial-catalog';
 export type { ListCatalogSources$Params as ListCatalogSources$Params } from './fn/catalog-setup-controller/list-catalog-sources';

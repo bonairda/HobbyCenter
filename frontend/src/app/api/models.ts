@@ -382,6 +382,7 @@ export type { TagRequest } from './models/tag-request';
 export type { TagView } from './models/tag-view';
 export type { TemplateView } from './models/template-view';
 export type { TemplateVisibilityRequest } from './models/template-visibility-request';
+export type { TestEmailResult } from './models/test-email-result';
 export type { ThemeOptionView } from './models/theme-option-view';
 export type { ThemeRequest } from './models/theme-request';
 export type { TokenRequest } from './models/token-request';

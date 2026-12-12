@@ -12,6 +12,8 @@ import { Api } from '../../api/api';
 import { listCatalogSources } from '../../api/fn/catalog-setup-controller/list-catalog-sources';
 import { loadInitialCatalog } from '../../api/fn/catalog-setup-controller/load-initial-catalog';
 import { listSetupChecks } from '../../api/fn/setup-controller/list-setup-checks';
+import { sendTestEmail } from '../../api/fn/test-email-controller/send-test-email';
+import { TestEmailResult } from '../../api/models/test-email-result';
 import { CatalogSourceView } from '../../api/models/catalog-source-view';
 import { SetupCheck } from '../../api/models/setup-check';
 import { AuthService } from '../../core/auth/auth.service';
@@ -131,9 +133,28 @@ export function pendingRequired(checks: Pick<SetupCheck, 'level' | 'done'>[]): n
                 @if (!c.done) {
                   <p class="muted">{{ t('admin.setup.checks.' + c.key + '.hint') }}</p>
                 }
+                @if (c.key === 'email' && emailResult(); as r) {
+                  <p class="email-result" [class.error]="!r.sent" role="status">
+                    {{
+                      r.sent
+                        ? t('admin.setup.testEmailSent', { to: r.to })
+                        : t('admin.setup.testEmailFailed', { error: r.error })
+                    }}
+                  </p>
+                }
               </div>
               @if (!c.done && c.route) {
                 <a mat-stroked-button [routerLink]="c.route">{{ t('admin.setup.fix') }}</a>
+              }
+              @if (c.key === 'email') {
+                <button
+                  mat-stroked-button
+                  type="button"
+                  (click)="testEmail()"
+                  [disabled]="sending()"
+                >
+                  <mat-icon>send</mat-icon>{{ t('admin.setup.testEmail') }}
+                </button>
               }
               <span class="visually-hidden">{{
                 c.done ? t('admin.setup.isDone') : t('admin.setup.isPending')
@@ -219,6 +240,13 @@ export function pendingRequired(checks: Pick<SetupCheck, 'level' | 'done'>[]): n
         color: var(--mat-sys-on-tertiary-container);
       }
     }
+    .email-result {
+      margin: 6px 0 0;
+      color: var(--mat-sys-primary);
+      &.error {
+        color: var(--mat-sys-error);
+      }
+    }
     .checks {
       list-style: none;
       padding: 0;
@@ -258,6 +286,8 @@ export class AdminSetup {
   protected readonly checks = signal<SetupCheck[]>([]);
   protected readonly sources = signal<CatalogSourceView[]>([]);
   protected readonly busy = signal(false);
+  protected readonly sending = signal(false);
+  protected readonly emailResult = signal<TestEmailResult | null>(null);
   protected readonly canCatalog = computed(() => this.auth.hasPermission('integration.manage'));
   protected readonly importing = computed(() =>
     this.sources().some((s) => s.state === 'IMPORTING'),
@@ -288,6 +318,18 @@ export class AdminSetup {
       this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 });
     } finally {
       this.busy.set(false);
+    }
+  }
+
+  /** Correo de prueba a la propia cuenta: dice si el servidor de correo entrega de verdad. */
+  protected async testEmail(): Promise<void> {
+    this.sending.set(true);
+    try {
+      this.emailResult.set(await this.api.invoke(sendTestEmail, {}));
+    } catch (e) {
+      this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 });
+    } finally {
+      this.sending.set(false);
     }
   }
 

@@ -35,6 +35,8 @@ Módulos del backend hoy: `shared`, `system`, `identity`, `entitlements`, `notif
 
 El E2E `smoke.spec.ts` recorre las pantallas principales y falla si alguna da una excepción o una petición con error ([ADR-109](../08-registro-decisiones.md#adr-109)).
 
+Para probar como en producción (build de producción con la política de contenido del Caddyfile, lo que hace el CI): `npm run e2e:serve-prod` en una terminal y `E2E_BASE_URL=http://localhost:4300 npm run e2e` en otra. Los bloqueos de la política quedan en `frontend/csp-violations.ndjson` ([ADR-112](../08-registro-decisiones.md#adr-112)).
+
 Los E2E dejan cuentas, tiendas e items en la base local. Para retirarlos (solo la base del `docker-compose` y lo que tiene más de una hora): `bash infra/scripts/clean-e2e-data.sh`.
 
 Utilidades de test del backend: anotación `@IntegrationTest` (contexto completo + PostgreSQL + buzón de email y almacenamiento S3 en memoria) y `AuthTestSupport` (registrar, verificar, iniciar sesión, admin de pruebas).

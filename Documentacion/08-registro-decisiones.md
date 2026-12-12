@@ -1403,6 +1403,42 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - Cabeceras de seguridad en Caddy; el único HTML sin escapar es el QR que genera la propia app.
 - Pedidos directos y eventos de tienda: ya descontaban existencias y plazas de forma atómica.
 
+### ADR-112 · Seguridad del navegador, fuentes propias y dependencias vigiladas <a id="adr-112"></a>
+**Contexto:** tras la búsqueda de fallos ([ADR-111](#adr-111)) se aprueban seis mejoras: tres de seguridad, el correo de prueba en la puesta en marcha, una prueba fija para la caché de configuración y servir las fuentes desde la propia app.
+
+**Decisión:**
+1. **Fuentes propias.** Roboto, Plus Jakarta Sans, los iconos Material Symbols (variante con relleno) y Atkinson Hyperlegible se sirven desde la app (`@fontsource`), no desde Google Fonts.
+   - Google deja de recibir la IP de cada visita (RGPD) y la CSP no necesita su dominio.
+   - Atkinson sigue cargándose solo si alguien elige la letra legible (`/fonts/atkinson.css`).
+   - La clase `material-symbols-outlined`, que antes ponía la hoja de Google, está en `styles.scss`.
+2. **Política de contenido (CSP) en Caddy.**
+   - Scripts solo propios, con `wasm-unsafe-eval` para el OCR.
+   - Estilos en línea, que Angular Material necesita.
+   - Imágenes y conexiones por https: catálogos externos y R2, que el service worker descarga con `fetch`.
+   - Nada de marcos, objetos ni formularios ajenos.
+   - La build de producción ya no mete CSS crítico en línea (`inlineCritical: false`): lo hacía con un `<script>` en el HTML que la política bloquearía.
+   - **El job E2E del CI prueba la build de producción con esa misma política** (`e2e/serve-prod.mjs` la lee del Caddyfile) y falla si el navegador informa de algún bloqueo. En local: `npm run e2e:serve-prod` y `E2E_BASE_URL=http://localhost:4300 npm run e2e`.
+3. **Fallo encontrado así: el OCR no funcionaba en producción** (desde la Fase 17).
+   - tesseract.js es CommonJS: en la build de producción, el `import()` diferido deja sus exportaciones dentro de `default`, y `OEM` llegaba vacío. En desarrollo Vite lo aplana, por eso no se veía.
+   - `commonJs()` en `shared/scan/ocr.ts` lo resuelve. El nuevo `e2e/ocr.spec.ts` lee el texto de una imagen.
+   - También apareció que el atajo «/» del buscador se perdía si se pulsaba antes de que el buscador diferido ([ADR-109](#adr-109)) se cargara. Ahora el shell reconoce el atajo (`search-shortcut.ts`), pide cargar el buscador en ese momento (`@defer (on idle; when searchWanted())`) y el buscador se enfoca al aparecer.
+4. **URL del proveedor de IA solo pública.**
+   - El proveedor compatible con OpenAI exige https y un host que resuelva a direcciones públicas, al guardar y al llamar.
+   - Para un modelo propio en la red interna: `AI_ALLOW_PRIVATE_ADDRESSES=true`.
+   - La definición de «dirección privada» pasa a `shared.web.PublicAddresses`, común a fuentes, noticias e IA. La de las fuentes no contaba las IPv6 locales `fc00::/7`.
+5. **Dependencias vigiladas.**
+   - Job `Dependencias del backend (OSV)` en el CI: OSV-Scanner sobre `pom.xml`, con las transitivas.
+   - `npm audit --omit=dev --audit-level=high` en el job del frontend.
+   - Dependabot (`.github/dependabot.yml`) con PR semanales agrupadas para Maven, npm y Actions.
+6. **Correo de prueba** en la puesta en marcha.
+   - `POST /admin/setup/test-email` (`config.read`, 5 por hora) envía un correo a la propia cuenta y devuelve si salió o el error del servidor de correo.
+7. **Caché de configuración:** `ConfigCacheTests` comprueba en todas las ejecuciones que un valor guardado antes del commit no sobrevive al commit.
+
+**Consecuencias:**
+- Un recurso de otro dominio que no sea una imagen o una conexión https necesita cambiar la CSP del Caddyfile; el E2E del CI lo detecta.
+- Un módulo CommonJS importado de forma diferida pasa por `commonJs()`.
+- App Android: Capacitor reenvía el HTML con sus propias cabeceras (`buildDefaultResponseHeaders`), así que la CSP no se aplica a ese documento y su puente nativo en línea sigue funcionando. Los workers sí la reciben, igual que en la web.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

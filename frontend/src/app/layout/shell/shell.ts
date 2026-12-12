@@ -1,7 +1,9 @@
 import { GlobalSearch } from './global-search';
+import { isSearchShortcut } from './search-shortcut';
 import {
   Component,
   computed,
+  DOCUMENT,
   DestroyRef,
   effect,
   ElementRef,
@@ -91,6 +93,7 @@ function rank(list: readonly string[], slug: string): number {
 @Component({
   providers: [PageChrome],
   selector: 'hc-shell',
+  host: { '(document:keydown)': 'searchShortcut($event)' },
   imports: [
     GlobalSearch,
     RouterOutlet,
@@ -210,6 +213,20 @@ export class Shell {
         )
       : null;
   });
+
+  /**
+   * Se pidió el buscador (con «/» o Ctrl+K) antes de que se cargara: se carga ya y se enfoca al
+   * aparecer. Sin esto, la pulsación se perdía mientras el buscador diferido no existía (ADR-112).
+   */
+  protected readonly searchWanted = signal(false);
+  private readonly document = inject(DOCUMENT);
+
+  protected searchShortcut(e: KeyboardEvent): void {
+    if (this.searchWanted() || !isSearchShortcut(e)) return;
+    if (this.document.querySelector('hc-global-search')) return; // ya cargado: lo atiende él
+    e.preventDefault();
+    this.searchWanted.set(true);
+  }
 
   protected readonly isMobile = toSignal(
     inject(BreakpointObserver)

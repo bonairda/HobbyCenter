@@ -13,6 +13,22 @@ Plantilla:
 
 ---
 
+## Seguridad del navegador y dependencias — 2026-12-12
+
+Misma rama `revision-general` (PR #30). Seis mejoras aprobadas ([ADR-112](08-registro-decisiones.md#adr-112)):
+- fuentes e iconos servidos por la propia app (sin Google Fonts);
+- CSP en Caddy, con el E2E del CI sobre la build de producción y esa política;
+- URL del proveedor de IA solo pública (salvo `AI_ALLOW_PRIVATE_ADDRESSES`), con una definición común de dirección privada;
+- dependencias vigiladas: OSV-Scanner para Maven, `npm audit` y Dependabot;
+- correo de prueba en la puesta en marcha;
+- prueba fija de la caché de configuración.
+
+**Hallazgo:** el OCR no funcionaba en las builds de producción desde la Fase 17: tesseract.js llegaba envuelto en `default`. Se corrigió, con su E2E. Apareció al probar la CSP sobre la build de producción. También el atajo «/» del buscador, que se perdía si se pulsaba antes de que el buscador diferido se cargara (fallaba 4 de cada 15 veces en el E2E; corregido, 15 de 15).
+
+**Desviaciones:** ninguna.
+
+**Deuda:** ninguna nueva.
+
 ## Puesta en marcha y búsqueda de fallos — 2026-12-12
 
 Misma rama `revision-general` (PR #30).

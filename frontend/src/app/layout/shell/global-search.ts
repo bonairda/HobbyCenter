@@ -1,4 +1,12 @@
-import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  ElementRef,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import {
   MatAutocompleteModule,
@@ -11,6 +19,7 @@ import { searchEverything } from '../../api/fn/global-search-controller/search-e
 import { SearchGroupView } from '../../api/models/search-group-view';
 import { SearchHit } from '../../api/models/search-hit';
 import { SEARCH_ICONS, SearchType } from '../../shared/search-hit';
+import { isSearchShortcut } from './search-shortcut';
 
 /**
  * Buscador global de la barra superior (ADR-081): mientras se escribe, sugerencias agrupadas por
@@ -141,15 +150,19 @@ export class GlobalSearch {
   private readonly router = inject(Router);
   private readonly box = viewChild<ElementRef<HTMLInputElement>>('box');
 
+  /** Se pidió con el atajo antes de cargarse: se enfoca nada más aparecer. */
+  readonly focusOnLoad = input(false);
+
+  constructor() {
+    afterNextRender(() => {
+      if (this.focusOnLoad()) this.box()?.nativeElement.focus();
+    });
+  }
+
   /** «/» o Ctrl/Cmd+K llevan al buscador desde cualquier página (salvo escribiendo en un campo). */
   protected shortcut(e: KeyboardEvent): void {
-    const target = e.target as HTMLElement | null;
-    const typing =
-      !!target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
-    const isSlash = e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey;
-    const isCtrlK = e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey);
     const input = this.box()?.nativeElement;
-    if (input && (isSlash || isCtrlK)) {
+    if (input && isSearchShortcut(e)) {
       e.preventDefault();
       input.focus();
       input.select();

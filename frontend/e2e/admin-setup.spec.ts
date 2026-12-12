@@ -18,6 +18,9 @@ test('puesta en marcha: lo que falta y las fuentes del catálogo', async ({ page
   await expect(sources).toContainText('IGDB');
   await expect(sources).toContainText('Pide clave');
   await expect(page.getByRole('button', { name: 'Hacer la carga inicial' })).toBeVisible();
+  // El correo de prueba llega a la propia cuenta (en local, a Mailpit)
+  await page.getByRole('button', { name: 'Enviar correo de prueba' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Enviado a ' + ADMIN })).toBeVisible();
   const axe = await new AxeBuilder({ page }).include('main').analyze();
   expect(axe.violations).toEqual([]);
   await page.screenshot({ path: 'test-results/admin-setup.png', fullPage: true });

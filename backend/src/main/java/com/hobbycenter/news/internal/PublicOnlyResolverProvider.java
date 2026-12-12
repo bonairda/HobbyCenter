@@ -56,10 +56,7 @@ public class PublicOnlyResolverProvider extends InetAddressResolverProvider {
 	}
 
 	static boolean isPrivate(InetAddress a) {
-		byte[] b = a.getAddress();
-		boolean uniqueLocal = b.length == 16 && (b[0] & 0xfe) == 0xfc;
-		return a.isLoopbackAddress() || a.isSiteLocalAddress() || a.isLinkLocalAddress() || a.isAnyLocalAddress()
-				|| a.isMulticastAddress() || uniqueLocal;
+		return com.hobbycenter.shared.web.PublicAddresses.isPrivate(a);
 	}
 
 }

@@ -6,6 +6,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -80,6 +81,22 @@ class SetupTests {
 
 	private static String body(MvcTestResult result) {
 		return AuthTestSupport.contentOf(result.getResponse());
+	}
+
+	/** El correo de prueba llega a la propia cuenta; solo para la administración. */
+	@Test
+	void testEmailGoesToTheAdminAccount() {
+		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
+		LoggedIn admin = auth.admin(jdbc);
+		LoggedIn ana = auth.registerVerifyAndLogin();
+		assertThat(send(ana, "POST", "/api/v1/admin/setup/test-email", null)).hasStatus(HttpStatus.FORBIDDEN);
+		int before = mail.sent().size();
+		assertThat(send(admin, "POST", "/api/v1/admin/setup/test-email", null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.sent").isEqualTo(true);
+			assertThat(json).extractingPath("$.to").isEqualTo("admin@test.hobbycenter");
+		});
+		assertThat(mail.sent().subList(before, mail.sent().size()))
+			.anySatisfy(m -> assertThat(m.to()).isEqualTo("admin@test.hobbycenter"));
 	}
 
 	private MvcTestResult send(LoggedIn who, String method, String uri, String json) {

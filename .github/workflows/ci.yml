@@ -44,6 +44,19 @@ jobs:
       - run: npm run check:imports
       - run: npm run build
       - run: npm run test:ci
+      # Vulnerabilidades conocidas en lo que llega al navegador (ADR-112)
+      - run: npm audit --omit=dev --audit-level=high
+
+  dependencies:
+    name: Dependencias del backend (OSV)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # Vulnerabilidades conocidas en las dependencias de Maven, también las transitivas (ADR-112)
+      - uses: google/osv-scanner-action/osv-scanner-action@v2.7.1
+        with:
+          scan-args: |-
+            --lockfile=./backend/pom.xml
 
   android:
     name: App Android (Capacitor · Gradle)
@@ -137,13 +150,22 @@ jobs:
         run: |
           npm ci
           npx playwright install --with-deps chromium
-          nohup npm start > frontend.log 2>&1 &
+          # La build de producción con la política de contenido del Caddyfile (ADR-112): así se
+          # prueba lo que se despliega (el OCR fallaba solo en producción)
+          npx ng build
+          nohup node e2e/serve-prod.mjs 4200 > frontend.log 2>&1 &
           npx --yes wait-on@8.0.1 -t 180000 http://localhost:4200
       - name: Pruebas E2E
         working-directory: frontend
         run: npm run e2e
         env:
           CI: 'true'
+      - name: Sin bloqueos de la política de contenido
+        working-directory: frontend
+        run: |
+          if [ -s csp-violations.ndjson ]; then
+            echo "El navegador bloqueó recursos por la CSP:"; cat csp-violations.ndjson; exit 1
+          fi
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
@@ -153,3 +175,4 @@ jobs:
             frontend/test-results
             backend/backend.log
             frontend/frontend.log
+            frontend/csp-violations.ndjson

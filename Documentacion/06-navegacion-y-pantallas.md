@@ -246,5 +246,5 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 
 - Menú de administración, justo después del resumen («Puesta en marcha», icono `rocket_launch`, permiso `admin.access`).
 - **Carga inicial del catálogo** (con `integration.manage`): campo «Items por fuente», botón «Hacer la carga inicial» y tabla de fuentes (hobby, fuente, estado, importados, última importación). Las que piden clave enlazan a Integraciones. Mientras alguna importa, barra de progreso y actualización cada 3 s.
-- **Lo que falta**: lista de comprobaciones con su nivel, si están hechas y un botón «Ir» a la pantalla donde se arreglan.
+- **Lo que falta**: lista de comprobaciones con su nivel, si están hechas y un botón «Ir» a la pantalla donde se arreglan. La del correo lleva además «Enviar correo de prueba», que dice a quién se envió o el error del servidor de correo (ADR-112).
 - El resumen del panel (`/admin`) muestra un aviso si falta algún paso imprescindible.

@@ -64,7 +64,8 @@ export default async function globalSetup(): Promise<void> {
         hobby: 'gaming',
         type: 'GAME',
         title: expansionTitle,
-        releaseDate: new Date().toISOString().slice(0, 10),
+        // Fecha local, como la del calendario (con toISOString, de 0 a 1-2 h era aún «ayer» en UTC)
+        releaseDate: new Date().toLocaleDateString('sv-SE'),
       },
     });
     const expansionId = (await expansion.json()).id as string;

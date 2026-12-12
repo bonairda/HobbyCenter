@@ -29,8 +29,12 @@ class OpenAiCompatibleProvider implements AiProvider {
 
 	private final JsonMapper json;
 
-	OpenAiCompatibleProvider(JsonMapper json) {
+	private final boolean allowPrivateAddresses;
+
+	OpenAiCompatibleProvider(JsonMapper json,
+			@org.springframework.beans.factory.annotation.Value("${hobbycenter.ai.allow-private-addresses:false}") boolean allowPrivateAddresses) {
 		this.json = json;
+		this.allowPrivateAddresses = allowPrivateAddresses;
 		var factory = new JdkClientHttpRequestFactory(
 				java.net.http.HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build());
 		factory.setReadTimeout(Duration.ofSeconds(60));
@@ -47,6 +51,15 @@ class OpenAiCompatibleProvider implements AiProvider {
 			int maxTokens) {
 		if (connection.baseUrl() == null || connection.baseUrl().isBlank()) {
 			throw new ProviderException("OpenAI-compatible provider needs a base URL", false);
+		}
+		if (!allowPrivateAddresses) {
+			// También al llamar: el DNS puede haber cambiado desde que se guardó (ADR-112)
+			try {
+				com.hobbycenter.shared.web.PublicAddresses.requirePublicHost(connection.baseUrl().strip());
+			}
+			catch (IllegalArgumentException ex) {
+				throw new ProviderException("OpenAI-compatible provider: " + ex.getMessage(), false);
+			}
 		}
 		Map<String, Object> body = new LinkedHashMap<>();
 		body.put("model", connection.model());

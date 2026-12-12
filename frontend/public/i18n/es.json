@@ -1700,7 +1700,10 @@
           "title": "Ayudas de IA",
           "hint": "Introduce la clave del proveedor en IA (solo para Premium)."
         }
-      }
+      },
+      "testEmail": "Enviar correo de prueba",
+      "testEmailSent": "Enviado a {{to}}. Si no llega en unos minutos, revisa la carpeta de spam y el remitente.",
+      "testEmailFailed": "No se pudo enviar: {{error}}"
     }
   },
   "profile": {
