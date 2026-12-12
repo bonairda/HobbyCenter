@@ -148,7 +148,7 @@ import { adminPages, currentAdminPage } from './admin-nav';
       width: 100%;
       padding: 8px 10px;
       margin-bottom: 12px;
-      border-radius: 10px;
+      border-radius: var(--hc-radius-sm);
       cursor: pointer;
       border: 1px solid var(--mat-sys-outline-variant);
       color: var(--mat-sys-on-surface-variant);
@@ -167,7 +167,7 @@ import { adminPages, currentAdminPage } from './admin-nav';
     kbd {
       font: var(--mat-sys-label-small);
       padding: 1px 5px;
-      border-radius: 5px;
+      border-radius: var(--hc-radius-sm);
       border: 1px solid var(--mat-sys-outline-variant);
     }
     .group {
@@ -196,7 +196,7 @@ import { adminPages, currentAdminPage } from './admin-nav';
       align-items: center;
       gap: 8px;
       padding: 7px 10px 7px 36px;
-      border-radius: 999px;
+      border-radius: var(--hc-control-radius);
       color: var(--mat-sys-on-surface);
       text-decoration: none;
       font: var(--mat-sys-body-medium);

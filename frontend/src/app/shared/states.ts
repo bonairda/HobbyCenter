@@ -39,14 +39,14 @@ import { TranslocoDirective } from '@jsverse/transloco';
       .cover {
         width: 56px;
         margin: 8px;
-        border-radius: 8px;
+        border-radius: var(--hc-radius-sm);
       }
       .lines {
         flex: 1;
       }
     }
     .card {
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       border: 1px solid var(--mat-sys-outline-variant);
       overflow: hidden;
     }
@@ -61,7 +61,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
     }
     .line {
       height: 12px;
-      border-radius: 6px;
+      border-radius: var(--hc-radius-sm);
     }
     .line.short {
       width: 60%;

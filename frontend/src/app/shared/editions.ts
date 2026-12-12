@@ -248,7 +248,7 @@ export class EditionSelect {
         display: flex;
         flex-direction: column;
         padding: 8px 12px;
-        border-radius: 12px;
+        border-radius: var(--hc-radius);
         border: 1px solid var(--mat-sys-outline-variant);
         background: var(--mat-sys-surface-container-low);
       }

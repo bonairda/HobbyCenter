@@ -90,8 +90,6 @@ export interface ItemCardData {
     mat-card {
       height: 100%;
       overflow: hidden;
-      /* Franja con el color del hobby (según el tema, ADR-098) */
-      border-top: var(--hc-card-stripe, 0px) solid var(--hc-card-hobby, var(--mat-sys-primary));
       transition:
         box-shadow 160ms ease,
         transform 160ms ease;
@@ -201,7 +199,7 @@ export interface ItemCardData {
       margin-top: 4px;
       align-self: flex-start;
       padding: 2px 8px;
-      border-radius: 999px;
+      border-radius: var(--hc-control-radius);
       background: var(--mat-sys-primary-container);
       color: var(--mat-sys-on-primary-container);
     }
@@ -228,7 +226,7 @@ export interface ItemCardData {
         width: 56px;
         flex: none;
         margin: 8px;
-        border-radius: 8px;
+        border-radius: var(--hc-radius-sm);
         overflow: hidden;
         mat-icon {
           font-size: 28px;

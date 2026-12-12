@@ -3,7 +3,6 @@ import { MyItems } from '../../core/collection/my-items.service';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -44,7 +43,6 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
     WishlistAlert,
     RouterLink,
     MatButtonModule,
-    MatCardModule,
     MatCheckboxModule,
     MatFormFieldModule,
     MatIconModule,
@@ -54,8 +52,9 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
     TranslocoDirective,
   ],
   template: `
-    <mat-card appearance="outlined" class="actions" *transloco="let t">
-      <mat-card-content>
+    <!-- Sin recuadro propio: va dentro de la cabecera de la ficha, que ya es un panel (ADR-113) -->
+    <div class="actions" *transloco="let t">
+      <div>
         @if (!auth.isAuthenticated()) {
           <p class="login">
             <a mat-button routerLink="/login" [queryParams]="{ returnUrl: returnUrl() }">
@@ -298,8 +297,8 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
             }
           }
         }
-      </mat-card-content>
-    </mat-card>
+      </div>
+    </div>
   `,
   styles: `
     .actions {

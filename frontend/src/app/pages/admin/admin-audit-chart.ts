@@ -75,7 +75,7 @@ interface DayBar {
       display: flex;
       flex-direction: column;
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       padding: 16px;
       background: var(--mat-sys-surface-container-low);
     }

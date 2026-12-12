@@ -172,7 +172,7 @@ export function pendingRequired(checks: Pick<SetupCheck, 'level' | 'done'>[]): n
     }
     .card {
       background: var(--mat-sys-surface-container-low);
-      border-radius: 16px;
+      border-radius: var(--hc-radius);
       padding: 16px 20px;
       margin-bottom: 20px;
       h2 {
@@ -227,7 +227,7 @@ export function pendingRequired(checks: Pick<SetupCheck, 'level' | 'done'>[]): n
     .state {
       display: inline-block;
       padding: 2px 8px;
-      border-radius: 999px;
+      border-radius: var(--hc-control-radius);
       font: var(--mat-sys-label-medium);
       background: var(--mat-sys-surface-container-highest);
       margin-right: 6px;

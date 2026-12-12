@@ -36,8 +36,8 @@
 | `/` (inicio) | Dashboard por defecto del usuario (se crea desde la plantilla «Inicio» la primera vez), con accesos a editarlo y a «Mis dashboards»; invitación al onboarding si no sigue hobbies. No hay ruta `/home` aparte | 6 ✅ |
 | `/onboarding` | 3 pasos: hobbies que sigo, privacidad y «Tu colección» (los populares de cada hobby para marcar «Lo tengo» / «Lo quiero», o escanear y buscar; Fase 20). Se ofrece desde el inicio mientras no sigas ningún hobby | 5 · 20 |
 | `/search?q=&type=` | Búsqueda global (Fase 20): pestaña «Todo» con los mejores resultados de items, personas, tiendas, comunidades y temas, y una pestaña por tipo (items en tarjetas con paginación). En la barra superior, sugerencias agrupadas por tipo y «Ver todos los resultados» | 4 · 20 |
-| `/h/:hobby` | Inicio del hobby. Fase 3: cabecera con color/icono, tipos de contenido y módulos. Fase 5: resumen de mi colección | 3 / 5 |
-| `/h/:hobby/catalog` | Catálogo con filtros generados del schema | 4 |
+| `/h/:hobby` | Inicio del hobby. Fase 3: cabecera con color/icono y tipos de contenido, cada uno con enlace a su catálogo (ADR-113). Fase 5: resumen de mi colección | 3 / 5 |
+| `/h/:hobby/catalog` | Catálogo con filtros generados del schema. Buscador y orden en una barra a lo ancho; la columna de filtros solo sale si el hobby tiene filtros (ADR-113) | 4 |
 | `/h/:hobby/catalog/:type` | Catálogo filtrado por content type | 4 |
 | `/h/:hobby/items/:id` | Detalle de item (atributos, relaciones, acciones: colección/wishlist/tracking/lista) | 4 |
 | `/h/:hobby/items/new` | Proponer item (formulario dinámico; con `content.item.write`, crear publicado). `?type=` preselecciona el tipo | 4 |

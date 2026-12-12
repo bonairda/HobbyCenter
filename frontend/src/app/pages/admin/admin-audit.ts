@@ -383,7 +383,7 @@ const PRESETS = [
       align-items: center;
       gap: 6px;
       padding: 2px 4px 2px 12px;
-      border-radius: 999px;
+      border-radius: var(--hc-control-radius);
       background: var(--mat-sys-secondary-container);
       color: var(--mat-sys-on-secondary-container);
       font: var(--mat-sys-label-large);
@@ -444,7 +444,7 @@ const PRESETS = [
     }
     .top {
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       padding: 16px;
       background: var(--mat-sys-surface-container-low);
     }
@@ -466,7 +466,7 @@ const PRESETS = [
       align-items: center;
       gap: 8px;
       padding: 4px 6px;
-      border-radius: 8px;
+      border-radius: var(--hc-radius-sm);
       font: var(--mat-sys-body-medium);
       &:hover,
       &:focus-visible {
@@ -502,7 +502,7 @@ const PRESETS = [
       margin: 0;
       padding: 0;
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       overflow: hidden;
       li + li {
         border-top: 1px solid var(--mat-sys-outline-variant);

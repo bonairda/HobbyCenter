@@ -317,7 +317,7 @@ import { AdminUserDialog } from './admin-user-dialog';
     }
     .chip {
       padding: 2px 8px;
-      border-radius: 8px;
+      border-radius: var(--hc-control-radius);
       font: var(--mat-sys-label-medium);
       background: var(--mat-sys-surface-container-highest);
       &.ACTIVE {
@@ -340,7 +340,7 @@ import { AdminUserDialog } from './admin-user-dialog';
       flex-direction: column;
       gap: 2px;
       padding: 14px;
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       border: 1px solid var(--mat-sys-outline-variant);
       background: var(--mat-sys-surface-container-low);
       color: inherit;

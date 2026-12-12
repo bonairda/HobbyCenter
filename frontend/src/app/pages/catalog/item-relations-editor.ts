@@ -108,7 +108,7 @@ const TYPES: RelationType[] = [
       margin: 8px 0 16px;
       padding: 12px 16px;
       border: 1px dashed var(--mat-sys-outline-variant);
-      border-radius: 16px;
+      border-radius: var(--hc-radius);
       h3 {
         margin: 0 0 8px;
         font: var(--mat-sys-title-small);

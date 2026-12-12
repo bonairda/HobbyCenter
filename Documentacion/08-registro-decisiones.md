@@ -1077,10 +1077,10 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
   - Un valor ausente toma el de por defecto (la apariencia guardada antes sigue valiendo); uno desconocido es un 400 que dice qué campo falla.
 - **Cómo se aplica:**
   - `AppearanceService` pone una clase por opción en `<html>` (`theme-*`, `buttons-*`, `font-size-*`, `bg-*`, `list-*`, `cards-no-*`, `contrast-*`, `cv-*`, `motion-*`).
-  - Los estilos globales (`src/styles/appearance.scss`) cambian las variables de Material 3 y unas pocas propias: `--hc-toolbar-bg`, `--hc-body-tint`, `--hc-band`, `--hc-card-stripe`, `--hc-cover-tint`, `--hc-card-min`.
+  - Los estilos globales (`src/styles/appearance.scss`) cambian las variables de Material 3 y unas pocas propias: `--hc-toolbar-bg`, `--hc-body-tint`, `--hc-band`, `--hc-cover-tint`, `--hc-card-min` (`--hc-card-stripe` se quitó con el [ADR-113](#adr-113)).
   - Las pantallas no saben nada de la apariencia: con marcar los datos de las tarjetas con `card-rating`, `card-price`, `card-owned`, `card-type` o `card-date`, se ocultan o se muestran solos.
 - **Botones solo con icono:** se hace con CSS en los botones de Material que tienen icono y texto. El texto queda oculto a la vista, pero sigue siendo el nombre accesible, y sale como etiqueta (`title`) al pasar el ratón o llegar con el teclado. No se toca ninguna pantalla.
-- **Más color por defecto:** el tema Vivo usa una barra superior en degradado, el menú teñido, una banda de hobby más intensa y tarjetas con franja y portada vacía del color del hobby. El tema Sobrio conserva el aspecto anterior.
+- **Más color por defecto:** el tema Vivo usa el menú teñido, una banda de hobby más intensa y la portada vacía del color del hobby. El tema Sobrio conserva el aspecto anterior. (La barra en degradado y la franja de las tarjetas se quitaron con el [ADR-113](#adr-113).)
 - **Color de cada hobby:** el del hobby salvo que la persona elija otro (`AppearanceService.hobbyColor`). Se aplica al menú, a la banda de sus pantallas y a sus tarjetas.
 - **Letra legible:** Atkinson Hyperlegible, que se descarga solo si alguien la elige.
 - **Accesibilidad:**
@@ -1459,3 +1459,43 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 | P7 | Librería de UI | [ADR-015](#adr-015) · Angular Material + CDK |
 | P1 | Hosting de staging y producción | [ADR-041](#adr-041) · VPS Hetzner + Docker Compose + Caddy |
 | P8 | S3 de producción | [ADR-042](#adr-042) · Cloudflare R2 |
+
+### ADR-113 · Una sola escala de esquinas y una interfaz más sencilla <a id="adr-113"></a>
+
+**Estado:** aceptada · 2026-12-13
+
+**Contexto:** cada pantalla elegía sus esquinas: botones en píldora, campos de 14 px, chips de 8 px, tarjetas de 16 px, paneles de 24 px y etiquetas redondas del todo. Juntos no casaban. Además había piezas que no aportaban:
+- tarjetas con una franja de color arriba que chocaba con sus esquinas;
+- barra superior con degradado;
+- un recuadro dentro de otro en la ficha del item;
+- una columna de filtros vacía en el catálogo;
+- los códigos internos de los módulos en la página del hobby;
+- el nombre del tablero repitiendo el título en el inicio.
+
+**Decisión:**
+1. **Tres medidas de esquina** en `styles.scss`, que cambian juntas con la preferencia «Esquinas» ([ADR-098](#adr-098)):
+
+   | Variable | Para | Suaves | Redondeadas (por defecto) | Muy redondeadas |
+   |---|---|---|---|---|
+   | `--hc-radius` | lo que contiene: tarjetas, paneles, diálogos, avisos, portadas | 8 px | 12 px | 20 px |
+   | `--hc-radius-sm` | lo pequeño dentro de un contenedor: miniaturas, bloques, menús | 4 px | 8 px | 12 px |
+   | `--hc-control-radius` | lo que se pulsa o etiqueta: botones, campos, buscadores, chips, conmutadores, etiquetas de estado | 6 px | 10 px | 20 px |
+
+   - Los componentes de Material las reciben con sus `*-overrides` y las variables `--mat-sys-corner-*`.
+   - Redondo del todo solo lo que es un círculo: avatares, botones de solo icono y puntos.
+   - Ninguna pantalla pone una medida de esquina propia: usa una de las tres variables.
+2. **Marco liso:** la barra superior es de un color liso, el mismo que el menú lateral, en todos los temas. Sin la franja de color en las tarjetas: el color del hobby sigue en el fondo de la portada. La banda de color del hobby en el tema Vivo baja del 38 % al 24 %.
+3. **Pantallas más lógicas:**
+   - Catálogo: buscador y orden en una barra a lo ancho; la columna de filtros solo aparece si el hobby tiene filtros; las acciones del título van juntas a la derecha.
+   - Ficha del item: las acciones van sin recuadro propio dentro de la cabecera.
+   - Página del hobby: «Qué puedes registrar» muestra solo el nombre y lleva a su catálogo (sin número de atributos ni chips desactivados); se quita la lista de módulos.
+   - Inicio: con un solo tablero, su nombre ya no se repite en pantalla (queda para lectores de pantalla).
+   - Apariencia: el tema dice «Sistema / Claro / Oscuro» bajo «Tema».
+   - Las entradas del menú lateral llevan margen y la marca de la activa tiene las esquinas de los botones.
+
+**Consecuencias:**
+- Un estilo nuevo usa `--hc-radius`, `--hc-radius-sm` o `--hc-control-radius`, nunca un número.
+- La preferencia «Esquinas» cambia toda la app de forma coherente.
+- `--hc-card-stripe` desaparece.
+
+---

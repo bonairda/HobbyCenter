@@ -125,7 +125,7 @@ type PrivacyKey = 'showCollection' | 'showWishlist' | 'showLists';
       align-items: center;
       gap: 8px;
       padding: 12px;
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
       border: 1px solid var(--mat-sys-outline-variant);
       background: var(--mat-sys-surface);
       color: var(--mat-sys-on-surface);

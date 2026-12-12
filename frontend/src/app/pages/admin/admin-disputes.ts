@@ -140,7 +140,7 @@ import { EmptyState } from '../../shared/states';
     .tag {
       font: var(--mat-sys-label-medium);
       padding: 2px 10px;
-      border-radius: 999px;
+      border-radius: var(--hc-control-radius);
       background: var(--mat-sys-secondary-container);
       color: var(--mat-sys-on-secondary-container);
     }

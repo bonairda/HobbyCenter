@@ -258,7 +258,7 @@ const CROPS = {
       position: relative;
       max-width: 560px;
       aspect-ratio: 4 / 3;
-      border-radius: 16px;
+      border-radius: var(--hc-radius);
       overflow: hidden;
       background: var(--mat-sys-surface-container-high);
       video {
@@ -290,7 +290,7 @@ const CROPS = {
       top: 30%;
       height: 40%;
       border: 3px solid var(--mat-sys-primary);
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
       box-shadow: 0 0 0 100vmax rgb(0 0 0 / 35%);
       &.text {
         left: 6%;

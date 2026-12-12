@@ -116,7 +116,7 @@ type Filter = '' | 'DIRECT' | 'MARKETPLACE' | 'RESERVATION';
       border-bottom: 1px solid var(--mat-sys-outline-variant);
       color: inherit;
       text-decoration: none;
-      border-radius: 8px;
+      border-radius: var(--hc-radius-sm);
     }
     .threads li a:hover,
     .threads li a:focus-visible {

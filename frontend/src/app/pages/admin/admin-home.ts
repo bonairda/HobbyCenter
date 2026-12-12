@@ -207,7 +207,7 @@ interface TrendCard {
       padding: 0;
       max-width: 860px;
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       overflow: hidden;
       li {
         display: flex;
@@ -230,7 +230,7 @@ interface TrendCard {
       .count {
         min-width: 36px;
         padding: 2px 10px;
-        border-radius: 999px;
+        border-radius: var(--hc-control-radius);
         text-align: center;
         font: var(--mat-sys-title-small);
         background: var(--mat-sys-error-container);
@@ -254,7 +254,7 @@ interface TrendCard {
       gap: 4px;
       padding: 16px;
       min-height: 96px;
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       border: 1px solid var(--mat-sys-outline-variant);
       background: var(--mat-sys-surface-container-low);
       color: inherit;

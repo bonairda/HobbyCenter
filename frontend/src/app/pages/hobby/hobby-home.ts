@@ -2,7 +2,6 @@ import { computed, Component, effect, inject, input, signal, untracked } from '@
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
@@ -21,14 +20,7 @@ import { LanguageService } from '../../core/i18n/language.service';
  */
 @Component({
   selector: 'hc-hobby-home',
-  imports: [
-    RouterLink,
-    MatButtonModule,
-    MatCardModule,
-    MatChipsModule,
-    MatIconModule,
-    TranslocoDirective,
-  ],
+  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule, TranslocoDirective],
   template: `
     <ng-container *transloco="let t">
       @if (notFound()) {
@@ -92,33 +84,17 @@ import { LanguageService } from '../../core/i18n/language.service';
             <a class="tile" [routerLink]="['/h', d.hobby.slug, 'catalog', ct.code]">
               <mat-card appearance="outlined">
                 <mat-card-content>
+                  <!-- Solo lo que importa al usuario: qué es y que lleva a su catálogo (ADR-113) -->
                   <div class="ct">
                     <mat-icon>{{ ct.icon || 'category' }}</mat-icon>
                     <strong>{{ ct.name }}</strong>
+                    <mat-icon class="go" aria-hidden="true">chevron_right</mat-icon>
                   </div>
-                  <p class="meta">{{ t('hobby.attributes', { count: ct.attributeCount }) }}</p>
-                  <mat-chip-set>
-                    @if (ct.collectible) {
-                      <mat-chip disabled>{{ t('hobby.collectible') }}</mat-chip>
-                    }
-                    @if (ct.trackable) {
-                      <mat-chip disabled>{{ t('hobby.trackable') }}</mat-chip>
-                    }
-                  </mat-chip-set>
                 </mat-card-content>
               </mat-card>
             </a>
           }
         </div>
-
-        @if (d.hobby.modules.length) {
-          <h2>{{ t('hobby.modules') }}</h2>
-          <mat-chip-set>
-            @for (m of d.hobby.modules; track m) {
-              <mat-chip>{{ m }}</mat-chip>
-            }
-          </mat-chip-set>
-        }
       }
     </ng-container>
   `,
@@ -141,7 +117,7 @@ import { LanguageService } from '../../core/i18n/language.service';
         width: 100%;
         aspect-ratio: 3 / 4;
         object-fit: cover;
-        border-radius: 8px;
+        border-radius: var(--hc-radius-sm);
         background: var(--mat-sys-surface-container);
         display: grid;
         place-items: center;
@@ -192,6 +168,10 @@ import { LanguageService } from '../../core/i18n/language.service';
       display: flex;
       gap: 8px;
       align-items: center;
+      .go {
+        margin-left: auto;
+        color: var(--mat-sys-on-surface-variant);
+      }
     }
     .actions {
       margin-left: auto;

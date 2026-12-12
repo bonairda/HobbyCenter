@@ -55,7 +55,7 @@ import { WidgetBody } from './widget-body';
       flex-direction: column;
       min-width: 0;
       padding: 12px 16px;
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       background: var(--hc-surface, var(--mat-sys-surface-container-low));
       border: 1px solid var(--mat-sys-outline-variant);
       h2 {
@@ -97,7 +97,7 @@ import { WidgetBody } from './widget-body';
         padding: 8px 16px;
         background: var(--hc-accent, var(--mat-sys-primary));
         color: #fff;
-        border-radius: var(--hc-radius, 16px) var(--hc-radius, 16px) 0 0;
+        border-radius: var(--hc-radius) var(--hc-radius) 0 0;
         &::before {
           background: #fff;
         }

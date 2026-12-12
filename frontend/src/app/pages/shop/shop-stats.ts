@@ -102,7 +102,7 @@ import { getShopPlan } from '../../api/fn/products-controller/get-shop-plan';
       gap: 12px;
       flex-wrap: wrap;
       padding: 14px 16px;
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       background: var(--mat-sys-surface-container-low);
       border: 1px solid var(--mat-sys-outline-variant);
     }
@@ -116,7 +116,7 @@ import { getShopPlan } from '../../api/fn/products-controller/get-shop-plan';
       flex-direction: column;
       gap: 2px;
       padding: 14px;
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       border: 1px solid var(--mat-sys-outline-variant);
       mat-icon {
         color: var(--mat-sys-primary);
@@ -133,7 +133,7 @@ import { getShopPlan } from '../../api/fn/products-controller/get-shop-plan';
     .card {
       margin-top: 16px;
       padding: 16px;
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       border: 1px solid var(--mat-sys-outline-variant);
       h2 {
         font: var(--mat-sys-title-small);

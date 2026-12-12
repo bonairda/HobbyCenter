@@ -79,34 +79,80 @@ $hc-accents: (
   }
 }
 
-// Esquinas: suaves, redondeadas (por defecto) o muy redondeadas
+// Esquinas (ADR-113): una sola escala con tres medidas, que cambia entera con la preferencia.
+//   --hc-radius          lo que contiene: tarjetas, paneles, diálogos, avisos, portadas
+//   --hc-radius-sm       lo pequeño dentro de un contenedor: miniaturas, bloques, filas
+//   --hc-control-radius  lo que se pulsa o etiqueta: botones, campos, chips, conmutadores, etiquetas
+// Redondo del todo solo lo que es un círculo: avatares, botones de solo icono y puntos.
 html,
 html.corners-rounded {
-  --mat-sys-corner-extra-small: 8px;
-  --mat-sys-corner-small: 12px;
-  --mat-sys-corner-medium: 16px;
-  --mat-sys-corner-large: 24px;
-  --mat-sys-corner-extra-large: 32px;
-  --hc-radius: 16px;
-  --hc-field-radius: 14px;
+  --hc-radius: 12px;
+  --hc-radius-sm: 8px;
+  --hc-control-radius: 10px;
 }
 html.corners-soft {
-  --mat-sys-corner-extra-small: 4px;
-  --mat-sys-corner-small: 8px;
-  --mat-sys-corner-medium: 12px;
-  --mat-sys-corner-large: 16px;
-  --mat-sys-corner-extra-large: 28px;
-  --hc-radius: 12px;
-  --hc-field-radius: 8px;
+  --hc-radius: 8px;
+  --hc-radius-sm: 4px;
+  --hc-control-radius: 6px;
 }
 html.corners-extra {
-  --mat-sys-corner-extra-small: 12px;
-  --mat-sys-corner-small: 16px;
-  --mat-sys-corner-medium: 24px;
-  --mat-sys-corner-large: 32px;
-  --mat-sys-corner-extra-large: 40px;
-  --hc-radius: 24px;
-  --hc-field-radius: 22px;
+  --hc-radius: 20px;
+  --hc-radius-sm: 12px;
+  --hc-control-radius: 20px;
+}
+html {
+  --hc-field-radius: var(--hc-control-radius);
+  --mat-sys-corner-extra-small: var(--hc-radius-sm);
+  --mat-sys-corner-small: var(--hc-control-radius);
+  --mat-sys-corner-medium: var(--hc-radius);
+  --mat-sys-corner-large: var(--hc-radius);
+  --mat-sys-corner-extra-large: var(--hc-radius);
+  @include mat.button-overrides(
+    (
+      filled-container-shape: var(--hc-control-radius),
+      outlined-container-shape: var(--hc-control-radius),
+      protected-container-shape: var(--hc-control-radius),
+      text-container-shape: var(--hc-control-radius),
+      tonal-container-shape: var(--hc-control-radius),
+    )
+  );
+  @include mat.chips-overrides(
+    (
+      container-shape-radius: var(--hc-control-radius),
+    )
+  );
+  @include mat.button-toggle-overrides(
+    (
+      shape: var(--hc-control-radius),
+    )
+  );
+  @include mat.card-overrides(
+    (
+      elevated-container-shape: var(--hc-radius),
+      outlined-container-shape: var(--hc-radius),
+      filled-container-shape: var(--hc-radius),
+    )
+  );
+  @include mat.dialog-overrides(
+    (
+      container-shape: var(--hc-radius),
+    )
+  );
+  @include mat.menu-overrides(
+    (
+      container-shape: var(--hc-radius-sm),
+    )
+  );
+  @include mat.sidenav-overrides(
+    (
+      container-shape: 0,
+    )
+  );
+  @include mat.list-overrides(
+    (
+      active-indicator-shape: var(--hc-control-radius),
+    )
+  );
 }
 
 // Densidad compacta
@@ -182,7 +228,7 @@ a {
   gap: 8px;
   align-items: flex-start;
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: var(--hc-radius);
   margin-bottom: 16px;
   font: var(--mat-sys-body-medium);
 
@@ -218,6 +264,17 @@ a {
   width: 100%;
 }
 
+/** Solo para lectores de pantalla. */
+.hc-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 // --- Acabado general -----------------------------------------------------------
 .page-title {
   font: var(--mat-sys-headline-small);
@@ -237,16 +294,12 @@ a.mat-mdc-card:hover {
   transform: translateY(-1px);
 }
 
-.notice {
-  border-radius: var(--hc-radius, 12px);
-}
-
 // --- Campos de formulario --------------------------------------------------------
 // Contorno redondeado con fondo suave y 48 px de alto, a juego con botones y conmutadores
 html {
   @include mat.form-field-overrides(
     (
-      outlined-container-shape: var(--hc-field-radius, 14px),
+      outlined-container-shape: var(--hc-control-radius),
       outlined-outline-color: var(--mat-sys-outline-variant),
       outlined-hover-outline-color: var(--mat-sys-outline),
       container-height: 48px,
@@ -269,30 +322,12 @@ html {
 
 .mat-mdc-form-field.mat-form-field-appearance-outline .mat-mdc-text-field-wrapper {
   background: var(--mat-sys-surface-container-low);
-  border-radius: var(--hc-field-radius, 14px);
-}
-
-// Buscadores en forma de píldora: <mat-form-field class="hc-search">
-.mat-mdc-form-field.hc-search {
-  // 48 px de alto: con 24 px de radio ya es una píldora (más rompería el contorno con etiqueta)
-  --hc-field-radius: 24px;
-  --mat-form-field-outlined-container-shape: 24px;
-}
-
-// Los textarea conservan esquinas normales aunque el campo sea píldora
-.mat-mdc-form-field:has(textarea) {
-  --hc-field-radius: 14px;
-  --mat-form-field-outlined-container-shape: 14px;
+  border-radius: var(--hc-control-radius);
 }
 
 // Los estados vacíos ocupan toda la fila aunque estén dentro de una rejilla
 hc-empty-state {
   grid-column: 1 / -1;
-}
-
-// Conmutadores y botones contorneados a la misma altura que los campos
-.mat-button-toggle-group-appearance-standard {
-  border-radius: 999px !important;
 }
 
 // --- Títulos y color del hobby ---------------------------------------------------------
@@ -380,7 +415,7 @@ h2,
   left: 8px;
   z-index: 1000;
   padding: 10px 16px;
-  border-radius: 8px;
+  border-radius: var(--hc-control-radius);
   background: var(--mat-sys-primary);
   color: var(--mat-sys-on-primary);
   font: var(--mat-sys-label-large);
@@ -429,7 +464,7 @@ li.empty-item {
   padding: 0 16px;
   height: 40px;
   width: min(360px, 40vw);
-  border-radius: 24px;
+  border-radius: var(--hc-control-radius);
   background: var(--mat-sys-surface-container-high);
   color: var(--mat-sys-on-surface-variant);
 }

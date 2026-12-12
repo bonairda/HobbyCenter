@@ -127,7 +127,7 @@ import { LanguageService } from '../core/i18n/language.service';
     .ai-summary {
       margin: 8px 0;
       padding: 8px 12px;
-      border-radius: 8px;
+      border-radius: var(--hc-radius-sm);
       background: var(--mat-sys-surface-container);
       ul {
         margin: 4px 0 0;
@@ -161,7 +161,7 @@ import { LanguageService } from '../core/i18n/language.service';
         width: 160px;
         height: 100px;
         object-fit: cover;
-        border-radius: 12px;
+        border-radius: var(--hc-radius);
         display: block;
         background: var(--mat-sys-surface-container);
       }
@@ -217,7 +217,7 @@ import { LanguageService } from '../core/i18n/language.service';
       align-items: center;
       gap: 4px;
       padding: 2px 10px;
-      border-radius: 8px;
+      border-radius: var(--hc-control-radius);
       background: var(--mat-sys-secondary-container);
       color: var(--mat-sys-on-secondary-container);
       font: var(--mat-sys-label-medium);

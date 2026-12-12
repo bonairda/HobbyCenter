@@ -192,7 +192,7 @@ type Interval = 'month' | 'year';
     }
     .plan {
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 20px;
+      border-radius: var(--hc-radius);
       padding: 20px;
       display: flex;
       flex-direction: column;

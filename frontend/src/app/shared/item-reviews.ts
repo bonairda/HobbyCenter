@@ -278,7 +278,7 @@ const PAGE = 10;
       padding: 16px;
       margin: 16px 0;
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
     }
     .box h3 {
       margin: 0 0 12px;

@@ -86,7 +86,7 @@ import { LanguageService } from '../../core/i18n/language.service';
       max-width: 640px;
       padding: 20px;
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 16px;
+      border-radius: var(--hc-radius);
     }
     .plan {
       display: flex;

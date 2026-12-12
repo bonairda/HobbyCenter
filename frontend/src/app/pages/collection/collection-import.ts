@@ -209,7 +209,7 @@ const TEMPLATE = 'titulo;codigo;cantidad;estado;precio;moneda;fecha_compra;nota;
       gap: 6px;
       padding: 0 20px;
       height: 40px;
-      border-radius: 20px;
+      border-radius: var(--hc-control-radius);
       background: var(--mat-sys-primary);
       color: var(--mat-sys-on-primary);
       cursor: pointer;
@@ -231,7 +231,7 @@ const TEMPLATE = 'titulo;codigo;cantidad;estado;precio;moneda;fecha_compra;nota;
     }
     .chip {
       padding: 2px 10px;
-      border-radius: 12px;
+      border-radius: var(--hc-control-radius);
       background: var(--mat-sys-surface-container-high);
     }
     .chip.ok {

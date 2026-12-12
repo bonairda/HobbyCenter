@@ -184,7 +184,7 @@ export function hasContent(r: YearReviewView): boolean {
   `,
   styles: `
     .hero {
-      border-radius: 24px;
+      border-radius: var(--hc-radius);
       padding: 24px;
       margin-bottom: 16px;
       background: linear-gradient(
@@ -211,7 +211,7 @@ export function hasContent(r: YearReviewView): boolean {
       margin-bottom: 12px;
       a {
         padding: 2px 10px;
-        border-radius: 999px;
+        border-radius: var(--hc-control-radius);
         color: inherit;
         text-decoration: none;
         border: 1px solid currentColor;
@@ -237,7 +237,7 @@ export function hasContent(r: YearReviewView): boolean {
       margin-bottom: 16px;
       div {
         background: var(--mat-sys-surface-container);
-        border-radius: 16px;
+        border-radius: var(--hc-radius);
         padding: 16px;
         display: flex;
         flex-direction: column;
@@ -262,7 +262,7 @@ export function hasContent(r: YearReviewView): boolean {
         grid-template-columns: auto 1fr;
         gap: 0 10px;
         padding: 10px 14px;
-        border-radius: 14px;
+        border-radius: var(--hc-radius);
         border-left: 6px solid var(--hobby, var(--mat-sys-primary));
         background: var(--mat-sys-surface-container-low);
         mat-icon {
@@ -293,7 +293,7 @@ export function hasContent(r: YearReviewView): boolean {
         width: 100%;
         aspect-ratio: 3 / 4;
         object-fit: cover;
-        border-radius: 12px;
+        border-radius: var(--hc-radius);
         background: var(--mat-sys-surface-container-high);
         display: grid;
         place-items: center;
@@ -328,7 +328,7 @@ export function hasContent(r: YearReviewView): boolean {
         align-items: center;
         gap: 6px;
         padding: 6px 12px;
-        border-radius: 999px;
+        border-radius: var(--hc-control-radius);
         background: var(--mat-sys-secondary-container);
         color: var(--mat-sys-on-secondary-container);
       }

@@ -8,7 +8,7 @@
 }
 
 .shell__sidenav {
-  width: 240px;
+  width: 256px;
   border-right: 1px solid var(--mat-sys-outline-variant);
 }
 
@@ -95,12 +95,12 @@
 }
 
 .shell__hobby-child {
-  padding-left: 56px !important;
+  padding-left: 40px !important;
 }
 
 .shell__shop {
   margin: 8px;
-  border-radius: var(--hc-radius, 16px);
+  border-radius: var(--hc-radius);
   background: var(--mat-sys-secondary-container);
   color: var(--mat-sys-on-secondary-container);
   overflow: hidden;
@@ -150,7 +150,7 @@
   width: calc(100% - 16px);
   margin: 2px 8px;
   padding: 8px 16px;
-  border-radius: 999px;
+  border-radius: var(--hc-control-radius);
   color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-label-large);
   &:hover,
@@ -252,4 +252,11 @@
 
 .shell__main:focus {
   outline: none;
+}
+
+// Entradas del menú lateral: con margen a los lados, para que la marca de la activa sea una
+// pieza con las mismas esquinas que los botones y no toque los bordes (ADR-113)
+.shell__sidenav .mat-mdc-list-item {
+  width: auto;
+  margin-inline: 8px;
 }

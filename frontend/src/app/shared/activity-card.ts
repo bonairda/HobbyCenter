@@ -206,7 +206,7 @@ export const REACTIONS: { code: string; emoji: string }[] = [
   styles: `
     .card {
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
       padding: 12px 16px;
       background: var(--mat-sys-surface-container-low);
     }
@@ -285,7 +285,7 @@ export const REACTIONS: { code: string; emoji: string }[] = [
       border: 1px solid var(--mat-sys-outline-variant);
       background: transparent;
       color: inherit;
-      border-radius: 16px;
+      border-radius: var(--hc-radius);
       padding: 2px 8px;
       cursor: pointer;
       font: inherit;

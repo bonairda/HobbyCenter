@@ -82,7 +82,9 @@ type ChoiceKey = keyof typeof CHOICES;
           [attr.aria-label]="t('settings.appearance.theme')"
         >
           @for (mode of modes; track mode) {
-            <mat-button-toggle [value]="mode">{{ t('shell.theme.' + mode) }}</mat-button-toggle>
+            <mat-button-toggle [value]="mode">{{
+              t('settings.appearance.modes.' + mode)
+            }}</mat-button-toggle>
           }
         </mat-button-toggle-group>
         <mat-form-field class="spaced">
@@ -265,7 +267,7 @@ type ChoiceKey = keyof typeof CHOICES;
     }
     .preview {
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       overflow: hidden;
       background: var(--mat-sys-surface);
       max-width: 640px;
@@ -296,8 +298,7 @@ type ChoiceKey = keyof typeof CHOICES;
       flex-direction: column;
       gap: 2px;
       border: 1px solid var(--mat-sys-outline-variant);
-      border-top: var(--hc-card-stripe, 0px) solid var(--mat-sys-primary);
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       padding-bottom: 8px;
       overflow: hidden;
       small,
@@ -342,7 +343,7 @@ type ChoiceKey = keyof typeof CHOICES;
       flex-direction: column;
       gap: 4px;
       padding: 10px;
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       border: 2px solid var(--mat-sys-outline-variant);
       background: var(--mat-sys-surface-container-low);
       color: var(--mat-sys-on-surface);
@@ -357,7 +358,7 @@ type ChoiceKey = keyof typeof CHOICES;
     }
     .tc-swatch {
       height: 36px;
-      border-radius: 10px;
+      border-radius: var(--hc-radius-sm);
     }
     .tc-vivid .tc-swatch {
       background: linear-gradient(100deg, #4f7dff, #c04de0, #ff8a3d);

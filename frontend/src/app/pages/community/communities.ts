@@ -151,7 +151,7 @@ import { problemKey } from '../../core/errors/problem';
       display: block;
       padding: 12px 16px;
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
       color: inherit;
       text-decoration: none;
       background: var(--mat-sys-surface-container-low);
@@ -167,7 +167,7 @@ import { problemKey } from '../../core/errors/problem';
     .avatar {
       width: 28px;
       height: 28px;
-      border-radius: 8px;
+      border-radius: var(--hc-radius-sm);
       object-fit: cover;
     }
     .small-icon {
@@ -192,7 +192,7 @@ import { problemKey } from '../../core/errors/problem';
     }
     .tag {
       padding: 0 8px;
-      border-radius: 8px;
+      border-radius: var(--hc-control-radius);
       background: var(--mat-sys-secondary-container);
       color: var(--mat-sys-on-secondary-container);
     }

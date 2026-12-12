@@ -291,7 +291,7 @@ import { Dialogs } from '../../shared/dialogs';
       display: inline-block;
       padding: 8px;
       background: #fff;
-      border-radius: 8px;
+      border-radius: var(--hc-radius-sm);
       line-height: 0;
     }
     .secret {
@@ -332,7 +332,7 @@ import { Dialogs } from '../../shared/dialogs';
     .chip {
       font-size: 0.75rem;
       padding: 1px 8px;
-      border-radius: 10px;
+      border-radius: var(--hc-control-radius);
       background: var(--mat-sys-secondary-container);
       color: var(--mat-sys-on-secondary-container);
     }

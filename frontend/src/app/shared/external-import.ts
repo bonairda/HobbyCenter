@@ -132,7 +132,7 @@ import { problemKey } from '../core/errors/problem';
       margin-top: 24px;
       padding: 16px;
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
     }
     h2 {
       font: var(--mat-sys-title-medium);

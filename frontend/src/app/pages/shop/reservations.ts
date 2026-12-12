@@ -96,7 +96,7 @@ import { continuesGroup, endsGroup } from '../../shared/chat-groups';
       width: 40px;
       height: 52px;
       flex: none;
-      border-radius: 8px;
+      border-radius: var(--hc-radius-sm);
       overflow: hidden;
       display: grid;
       place-items: center;
@@ -118,7 +118,7 @@ import { continuesGroup, endsGroup } from '../../shared/chat-groups';
     }
     .kind {
       padding: 2px 8px;
-      border-radius: 999px;
+      border-radius: var(--hc-control-radius);
       font: var(--mat-sys-label-small);
       background: var(--mat-sys-tertiary-container);
       color: var(--mat-sys-on-tertiary-container);
@@ -130,7 +130,7 @@ import { continuesGroup, endsGroup } from '../../shared/chat-groups';
       gap: 8px 16px;
       margin: 16px 0;
       padding: 16px;
-      border-radius: 16px;
+      border-radius: var(--hc-radius);
       background: var(--mat-sys-surface-container-low);
       dt {
         font: var(--mat-sys-label-large);
@@ -153,7 +153,7 @@ import { continuesGroup, endsGroup } from '../../shared/chat-groups';
     }
     .status {
       padding: 2px 10px;
-      border-radius: 999px;
+      border-radius: var(--hc-control-radius);
       font: var(--mat-sys-label-medium);
       background: var(--mat-sys-surface-container-high);
       &[data-status='PENDING'] {
@@ -545,7 +545,7 @@ export class ShopReservations {
       width: 72px;
       height: 96px;
       flex: none;
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
       overflow: hidden;
       display: grid;
       place-items: center;
@@ -558,7 +558,7 @@ export class ShopReservations {
     }
     .kind {
       padding: 2px 8px;
-      border-radius: 999px;
+      border-radius: var(--hc-control-radius);
       font: var(--mat-sys-label-small);
       background: var(--mat-sys-tertiary-container);
       color: var(--mat-sys-on-tertiary-container);
@@ -570,7 +570,7 @@ export class ShopReservations {
       gap: 8px 16px;
       margin: 16px 0;
       padding: 16px;
-      border-radius: 16px;
+      border-radius: var(--hc-radius);
       background: var(--mat-sys-surface-container-low);
       dt {
         font: var(--mat-sys-label-large);
@@ -592,7 +592,7 @@ export class ShopReservations {
     .status {
       display: inline-block;
       padding: 2px 10px;
-      border-radius: 999px;
+      border-radius: var(--hc-control-radius);
       font: var(--mat-sys-label-medium);
       background: var(--mat-sys-surface-container-high);
       &[data-status='PENDING'] {
@@ -639,7 +639,7 @@ export class ShopReservations {
       max-width: 720px;
       margin: 12px 0;
       padding: 14px 16px;
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       background: var(--mat-sys-surface-container-low);
       textarea {
         all: unset;
@@ -660,7 +660,7 @@ export class ShopReservations {
       max-width: 80%;
       margin: 6px 0;
       padding: 8px 12px;
-      border-radius: 14px;
+      border-radius: var(--hc-radius);
       background: var(--mat-sys-surface-container);
       small {
         color: var(--mat-sys-on-surface-variant);

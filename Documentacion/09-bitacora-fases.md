@@ -13,6 +13,17 @@ Plantilla:
 
 ---
 
+## Estilo coherente y más sencillo — 2026-12-13
+
+**Hecho** ([ADR-113](08-registro-decisiones.md#adr-113)):
+- Una sola escala de esquinas con tres medidas (contenedores, piezas pequeñas y controles). Se aplica a los componentes de Material y a los estilos de todas las pantallas: unos 190 valores sueltos pasan a las variables.
+- Barra superior lisa, sin franja de color en las tarjetas y banda del hobby más suave.
+- Catálogo con buscador y orden a lo ancho y sin columna vacía; ficha del item sin recuadro dentro de otro; página del hobby sin códigos internos; inicio sin título repetido; tema con etiquetas cortas; menú lateral con margen.
+
+**Pruebas:** 25 ficheros de pruebas unitarias y 71 E2E (con accesibilidad) pasan. Capturas antes y después de las pantallas principales revisadas.
+
+**Deuda:** ninguna.
+
 ## Seguridad del navegador y dependencias — 2026-12-12
 
 Misma rama `revision-general` (PR #30). Seis mejoras aprobadas ([ADR-112](08-registro-decisiones.md#adr-112)):

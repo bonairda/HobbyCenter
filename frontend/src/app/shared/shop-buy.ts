@@ -202,7 +202,7 @@ export interface BuyData {
     }
     .address {
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
       padding: 12px 16px 0;
       margin: 0;
       display: flex;
@@ -219,7 +219,7 @@ export interface BuyData {
       align-items: baseline;
       gap: 4px 12px;
       padding: 12px 16px;
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
       background: var(--mat-sys-surface-container);
       strong {
         font: var(--mat-sys-headline-small);

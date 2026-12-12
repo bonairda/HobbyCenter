@@ -215,7 +215,7 @@ export function calendarWeeks(month: string, items: ItemCardView[]): CalendarDay
       td.today .num {
         background: var(--mat-sys-primary);
         color: var(--mat-sys-on-primary);
-        border-radius: 999px;
+        border-radius: var(--hc-control-radius);
         padding: 0 6px;
       }
     }
@@ -229,7 +229,7 @@ export function calendarWeeks(month: string, items: ItemCardView[]): CalendarDay
       font: var(--mat-sys-body-small);
       padding: 2px 4px;
       margin-top: 2px;
-      border-radius: 6px;
+      border-radius: var(--hc-radius-sm);
       background: var(--mat-sys-secondary-container);
       color: var(--mat-sys-on-secondary-container);
       text-decoration: none;

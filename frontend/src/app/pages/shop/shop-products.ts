@@ -300,7 +300,7 @@ export function formatPrice(cents: number, currency: string, lang: string): stri
     .report {
       margin-bottom: 12px;
       padding: 12px 14px;
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
       background: var(--mat-sys-surface-container-low);
       ul {
         margin: 6px 0 0;
@@ -347,7 +347,7 @@ export function formatPrice(cents: number, currency: string, lang: string): stri
       width: 44px;
       height: 58px;
       flex: none;
-      border-radius: 8px;
+      border-radius: var(--hc-radius-sm);
       overflow: hidden;
       display: grid;
       place-items: center;

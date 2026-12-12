@@ -132,7 +132,7 @@ import { formatPrice } from './shop-products';
       padding: 0;
       margin: 0;
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       overflow: hidden;
     }
     li {
@@ -161,7 +161,7 @@ import { formatPrice } from './shop-products';
       width: 40px;
       height: 40px;
       flex: none;
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
       overflow: hidden;
       display: grid;
       place-items: center;
@@ -199,7 +199,7 @@ import { formatPrice } from './shop-products';
     }
     .badge {
       padding: 2px 8px;
-      border-radius: 999px;
+      border-radius: var(--hc-control-radius);
       font: var(--mat-sys-label-small);
       background: var(--mat-sys-tertiary-container);
       color: var(--mat-sys-on-tertiary-container);
@@ -383,7 +383,7 @@ export class ShopOffers {
     }
     .cover {
       aspect-ratio: 3 / 4;
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
       overflow: hidden;
       display: grid;
       place-items: center;
@@ -526,7 +526,7 @@ export class ShopCatalog {
       flex-direction: column;
       gap: 12px;
       padding: 20px;
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       border: 1px solid var(--mat-sys-outline-variant);
       &.pro {
         border: 2px solid var(--mat-sys-primary);
@@ -670,7 +670,7 @@ export class ShopPro {
     }
     .cover {
       aspect-ratio: 3 / 4;
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
       overflow: hidden;
       display: grid;
       place-items: center;

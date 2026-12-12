@@ -172,7 +172,7 @@ import { ShopContext } from '../../core/shops/shop-context.service';
     .logo-img {
       width: 72px;
       height: 72px;
-      border-radius: 18px;
+      border-radius: var(--hc-radius);
       display: grid;
       place-items: center;
       overflow: hidden;

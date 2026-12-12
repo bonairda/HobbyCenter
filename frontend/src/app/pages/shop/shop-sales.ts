@@ -102,7 +102,7 @@ export const PAYMENT_METHODS = ['IN_STORE', 'CASH_ON_DELIVERY', 'BIZUM', 'TRANSF
     }
     fieldset {
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
       padding: 8px 16px 12px;
       margin: 0;
       display: flex;

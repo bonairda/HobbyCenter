@@ -295,7 +295,7 @@ import { ShopOffers } from '../shop/shop-extras';
       gap: 24px;
       margin: 16px 0;
       padding: 24px;
-      border-radius: calc(var(--hc-radius, 16px) + 8px);
+      border-radius: var(--hc-radius);
       overflow: hidden;
       isolation: isolate;
       background: var(--mat-sys-surface-container-low);
@@ -333,7 +333,7 @@ import { ShopOffers } from '../shop/shop-extras';
     }
     .cover {
       aspect-ratio: 3 / 4;
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       box-shadow: var(--mat-sys-level3);
       overflow: hidden;
       background: var(--mat-sys-surface-container);
@@ -380,7 +380,10 @@ import { ShopOffers } from '../shop/shop-extras';
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
-      margin-top: 16px;
+      margin-top: 8px;
+      &:empty {
+        display: none;
+      }
     }
     .reject {
       display: flex;
@@ -404,7 +407,7 @@ import { ShopOffers } from '../shop/shop-extras';
       cursor: pointer;
       img {
         height: 72px;
-        border-radius: 8px;
+        border-radius: var(--hc-radius-sm);
       }
     }
     .attrs {
@@ -443,7 +446,7 @@ import { ShopOffers } from '../shop/shop-extras';
       align-items: center;
       margin-top: 24px;
       padding: 12px 16px;
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
       background: var(--mat-sys-surface-container);
     }
     .muted-text {

@@ -116,7 +116,7 @@ export type BulkChange = Omit<BulkEditRequest, 'itemIds'>;
       gap: 4px 8px;
       padding: 8px 12px;
       margin: 16px 0;
-      border-radius: 16px;
+      border-radius: var(--hc-radius);
       background: var(--mat-sys-inverse-surface);
       color: var(--mat-sys-inverse-on-surface);
       box-shadow: var(--mat-sys-level3);

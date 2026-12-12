@@ -509,6 +509,11 @@
           "REDUCED": "Reduced",
           "FULL": "All"
         }
+      },
+      "modes": {
+        "SYSTEM": "System",
+        "LIGHT": "Light",
+        "DARK": "Dark"
       }
     },
     "data": {
@@ -1769,10 +1774,8 @@
   },
   "hobby": {
     "contentTypes": "What you can track",
-    "attributes": "{{count}} attributes",
     "collectible": "Collectible",
     "trackable": "Trackable",
-    "modules": "Modules",
     "openCatalog": "Open catalog",
     "follow": "Follow",
     "following": "Following",

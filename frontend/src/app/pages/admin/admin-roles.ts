@@ -176,7 +176,7 @@ interface Draft {
       max-width: 960px;
       padding: 16px;
       margin-bottom: 16px;
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       border: 1px solid var(--mat-sys-outline-variant);
       h2 {
         font: var(--mat-sys-title-medium);
@@ -205,7 +205,7 @@ interface Draft {
       margin: 0;
       padding: 8px 12px;
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
       display: flex;
       flex-direction: column;
       legend {

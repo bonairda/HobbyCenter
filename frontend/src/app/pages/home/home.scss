@@ -64,7 +64,7 @@
   border: 1px solid var(--mat-sys-outline-variant);
   background: var(--mat-sys-surface-container-low);
   color: var(--mat-sys-on-surface);
-  border-radius: 999px;
+  border-radius: var(--hc-control-radius);
   padding: 6px 14px;
   font: var(--mat-sys-label-large);
   cursor: pointer;

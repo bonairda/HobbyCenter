@@ -224,7 +224,7 @@ type ListingType = 'SALE' | 'TRADE' | 'SALE_OR_TRADE';
         width: 96px;
         height: 96px;
         object-fit: cover;
-        border-radius: 8px;
+        border-radius: var(--hc-radius-sm);
       }
       button {
         position: absolute;

@@ -94,7 +94,7 @@ interface Result {
     kbd {
       font: var(--mat-sys-label-small);
       padding: 2px 6px;
-      border-radius: 6px;
+      border-radius: var(--hc-radius-sm);
       border: 1px solid var(--mat-sys-outline-variant);
       color: var(--mat-sys-on-surface-variant);
     }
@@ -110,7 +110,7 @@ interface Result {
       align-items: center;
       gap: 12px;
       padding: 10px 12px;
-      border-radius: 10px;
+      border-radius: var(--hc-radius-sm);
       cursor: pointer;
       &.active {
         background: var(--mat-sys-secondary-container);

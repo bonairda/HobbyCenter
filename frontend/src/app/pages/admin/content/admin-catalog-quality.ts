@@ -231,7 +231,7 @@ type Tab = 'incomplete' | 'duplicates';
       flex: none;
       width: 42px;
       height: 56px;
-      border-radius: 6px;
+      border-radius: var(--hc-radius-sm);
       overflow: hidden;
       display: grid;
       place-items: center;
@@ -265,7 +265,7 @@ type Tab = 'incomplete' | 'duplicates';
     .tag {
       font: var(--mat-sys-label-small);
       padding: 2px 8px;
-      border-radius: 999px;
+      border-radius: var(--hc-control-radius);
       background: var(--mat-sys-error-container);
       color: var(--mat-sys-on-error-container);
     }
@@ -277,7 +277,7 @@ type Tab = 'incomplete' | 'duplicates';
       padding: 16px;
       margin-bottom: 12px;
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
     }
     .side {
       display: flex;

@@ -252,7 +252,7 @@ interface EditTheme extends AdminThemeView {
   styles: `
     .pending {
       padding: 2px 8px;
-      border-radius: 8px;
+      border-radius: var(--hc-radius-sm);
       background: var(--mat-sys-tertiary-container);
       color: var(--mat-sys-on-tertiary-container);
       font: var(--mat-sys-label-medium);

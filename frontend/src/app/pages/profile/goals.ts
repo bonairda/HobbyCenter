@@ -232,7 +232,7 @@ export class UserGoals {
     }
     .new {
       background: var(--mat-sys-surface-container-low);
-      border-radius: 16px;
+      border-radius: var(--hc-radius);
       padding: 12px 16px 4px;
       margin-bottom: 16px;
       h2 {

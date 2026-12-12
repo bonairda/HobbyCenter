@@ -39,7 +39,8 @@
           }
         </nav>
       } @else {
-        <h2 class="section">{{ d.name }}</h2>
+        <!-- Con un solo tablero su nombre repetía el título de la página: solo para lectores (ADR-113) -->
+        <h2 class="hc-sr-only">{{ d.name }}</h2>
       }
       <span class="spacer"></span>
       @if (dashboards().length > 1) {

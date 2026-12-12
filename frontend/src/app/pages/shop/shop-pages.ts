@@ -72,7 +72,7 @@ import { ShopPlanView } from '../../api/models/shop-plan-view';
       width: 72px;
       height: 72px;
       flex: none;
-      border-radius: 18px;
+      border-radius: var(--hc-radius);
       display: grid;
       place-items: center;
       overflow: hidden;
@@ -300,7 +300,7 @@ export class ShopPublic {
       align-items: center;
       gap: 8px;
       padding: 8px 14px;
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-control-radius);
       background: var(--mat-sys-tertiary-container);
       color: var(--mat-sys-on-tertiary-container);
       &.ok {
@@ -315,7 +315,7 @@ export class ShopPublic {
       flex-wrap: wrap;
       margin-top: 12px;
       padding: 14px 16px;
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       border: 1px solid var(--mat-sys-outline-variant);
       div {
         flex: 1;
@@ -340,7 +340,7 @@ export class ShopPublic {
       align-items: center;
       gap: 12px;
       padding: 18px;
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       border: 1px solid var(--mat-sys-outline-variant);
       background: var(--mat-sys-surface-container-low);
       color: inherit;
@@ -537,7 +537,7 @@ export class ShopDashboard {
     }
     .tag {
       padding: 2px 10px;
-      border-radius: 999px;
+      border-radius: var(--hc-control-radius);
       background: var(--mat-sys-secondary-container);
       color: var(--mat-sys-on-secondary-container);
       font: var(--mat-sys-label-medium);

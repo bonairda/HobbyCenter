@@ -281,7 +281,7 @@ type Shelf = 'collection' | 'wishlist';
     }
     .cell {
       position: relative;
-      border-radius: 16px;
+      border-radius: var(--hc-radius);
     }
     .cell.picked {
       outline: 3px solid var(--mat-sys-primary);
@@ -293,7 +293,7 @@ type Shelf = 'collection' | 'wishlist';
       left: 4px;
       z-index: 2;
       background: var(--mat-sys-surface);
-      border-radius: 8px;
+      border-radius: var(--hc-radius-sm);
     }
     .badges {
       display: flex;
@@ -304,7 +304,7 @@ type Shelf = 'collection' | 'wishlist';
     .badge {
       font: var(--mat-sys-label-small);
       padding: 2px 8px;
-      border-radius: 8px;
+      border-radius: var(--hc-control-radius);
       background: var(--mat-sys-secondary-container);
       color: var(--mat-sys-on-secondary-container);
     }

@@ -282,7 +282,7 @@ import { Dialogs } from '../../shared/dialogs';
       width: 100%;
       aspect-ratio: 4 / 3;
       object-fit: contain;
-      border-radius: 16px;
+      border-radius: var(--hc-radius);
       background: var(--mat-sys-surface-container);
       display: grid;
       place-items: center;
@@ -302,7 +302,7 @@ import { Dialogs } from '../../shared/dialogs';
         width: 64px;
         height: 64px;
         object-fit: cover;
-        border-radius: 8px;
+        border-radius: var(--hc-radius-sm);
       }
     }
     .item {
@@ -318,7 +318,7 @@ import { Dialogs } from '../../shared/dialogs';
     .chip {
       font: var(--mat-sys-label-small);
       padding: 2px 8px;
-      border-radius: 8px;
+      border-radius: var(--hc-control-radius);
       margin-right: 4px;
       background: var(--mat-sys-secondary-container);
       color: var(--mat-sys-on-secondary-container);
@@ -349,7 +349,7 @@ import { Dialogs } from '../../shared/dialogs';
       padding: 16px;
       margin: 16px 0;
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 16px;
+      border-radius: var(--hc-radius);
       h2 {
         margin: 0 0 12px;
         font: var(--mat-sys-title-medium);

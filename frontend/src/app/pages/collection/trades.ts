@@ -101,7 +101,7 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
     }
     .match {
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 16px;
+      border-radius: var(--hc-radius);
       padding: 12px 16px;
       margin-bottom: 12px;
     }

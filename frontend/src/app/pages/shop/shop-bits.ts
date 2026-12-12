@@ -132,7 +132,7 @@ export class Stars {
       gap: 14px;
       align-items: flex-start;
       padding: 14px 16px;
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       border: 1px solid var(--mat-sys-outline-variant);
       &.cancelled .main {
         opacity: 0.6;
@@ -142,7 +142,7 @@ export class Stars {
       flex: none;
       width: 52px;
       padding: 6px 0;
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -183,7 +183,7 @@ export class Stars {
     }
     .pill {
       padding: 1px 8px;
-      border-radius: 999px;
+      border-radius: var(--hc-control-radius);
       font: var(--mat-sys-label-medium);
       background: var(--mat-sys-surface-container-high);
       &.full,

@@ -4,21 +4,15 @@
 
 // --- Temas -------------------------------------------------------------------
 // Variables que usan el shell, el fondo y las tarjetas:
-//   --hc-toolbar-bg   fondo de la barra superior
+//   --hc-toolbar-bg   fondo de la barra superior (un color liso, como el menú lateral)
 //   --hc-body-tint    color de arriba del degradado del fondo
 //   --hc-band         intensidad de la banda de color del hobby
-//   --hc-card-stripe  grosor de la franja de color del hobby en las tarjetas
 
 // Vivo (por defecto): más color
 html.theme-vivid {
-  --hc-toolbar-bg: linear-gradient(
-    100deg,
-    color-mix(in srgb, var(--mat-sys-primary) 22%, var(--mat-sys-primary-container)),
-    color-mix(in srgb, var(--mat-sys-tertiary) 22%, var(--mat-sys-tertiary-container))
-  );
+  --hc-toolbar-bg: var(--mat-sidenav-container-background-color);
   --hc-body-tint: color-mix(in srgb, var(--mat-sys-primary-container) 55%, var(--mat-sys-surface));
-  --hc-band: 38%;
-  --hc-card-stripe: 4px;
+  --hc-band: 24%;
   --hc-cover-tint: 22%;
   --mat-sidenav-container-background-color: color-mix(
     in srgb,
@@ -36,7 +30,6 @@ html.theme-calm {
   --hc-toolbar-bg: var(--mat-sys-surface-container);
   --hc-body-tint: var(--mat-sys-surface-container-low);
   --hc-band: 22%;
-  --hc-card-stripe: 0px;
 }
 
 // Pastel: superficies teñidas con el color principal, muy suaves
@@ -58,14 +51,9 @@ html.theme-pastel {
     color-mix(in srgb, var(--mat-sys-primary) 12%, #faf4f7),
     color-mix(in srgb, var(--mat-sys-primary) 16%, #2a2a31)
   );
-  --hc-toolbar-bg: linear-gradient(
-    100deg,
-    color-mix(in srgb, var(--mat-sys-primary-container) 55%, var(--mat-sys-surface)),
-    color-mix(in srgb, var(--mat-sys-tertiary-container) 45%, var(--mat-sys-surface))
-  );
+  --hc-toolbar-bg: var(--mat-sys-surface-container);
   --hc-body-tint: color-mix(in srgb, var(--mat-sys-tertiary-container) 35%, var(--mat-sys-surface));
   --hc-band: 26%;
-  --hc-card-stripe: 3px;
   --hc-cover-tint: 14%;
 }
 
@@ -78,14 +66,9 @@ html.theme-retro {
   --mat-sys-surface-container: light-dark(#ede2cd, #312920);
   --mat-sys-surface-container-high: light-dark(#e7dbc3, #3a3127);
   --mat-sys-surface-container-highest: light-dark(#e1d4b9, #443a2f);
-  --hc-toolbar-bg: linear-gradient(
-    100deg,
-    light-dark(#e8d4ac, #3d3022),
-    light-dark(#e2c79a, #46351f)
-  );
+  --hc-toolbar-bg: var(--mat-sys-surface-container);
   --hc-body-tint: light-dark(#ecdcbd, #2f261b);
   --hc-band: 30%;
-  --hc-card-stripe: 4px;
   --hc-cover-tint: 16%;
 
   .page-title,
@@ -106,14 +89,9 @@ html.theme-deep {
   --mat-sys-surface-container: #15151d;
   --mat-sys-surface-container-high: #1c1c26;
   --mat-sys-surface-container-highest: #252531;
-  --hc-toolbar-bg: linear-gradient(
-    100deg,
-    #0c0c13,
-    color-mix(in srgb, var(--mat-sys-primary) 28%, #0c0c13)
-  );
+  --hc-toolbar-bg: var(--mat-sys-surface-container-low);
   --hc-body-tint: color-mix(in srgb, var(--mat-sys-primary) 16%, #09090d);
   --hc-band: 42%;
-  --hc-card-stripe: 3px;
   --hc-cover-tint: 24%;
 }
 
@@ -203,7 +181,6 @@ html.contrast-high {
   --mat-sys-on-surface-variant: light-dark(#141414, #f0f0f0);
   --mat-sys-outline: light-dark(#000, #fff);
   --mat-sys-outline-variant: light-dark(#404040, #c8c8c8);
-  --hc-card-stripe: 4px;
 
   a:not(.mdc-button, .mdc-icon-button, .mat-mdc-list-item, .mat-mdc-tab-link, .link) {
     text-decoration: underline;

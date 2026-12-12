@@ -118,7 +118,7 @@ import { ShopEventCard } from './shop-bits';
       gap: 12px;
       flex-wrap: wrap;
       padding: 14px 16px;
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       background: var(--mat-sys-surface-container-low);
       border: 1px solid var(--mat-sys-outline-variant);
     }
