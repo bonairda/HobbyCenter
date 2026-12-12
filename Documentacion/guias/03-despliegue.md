@@ -51,8 +51,11 @@ Estos pasos crean cuentas y recursos de pago: los hace la persona responsable de
 
 ## Tras el primer arranque
 
-1. Registrar la cuenta del email de `BOOTSTRAP_ADMIN_EMAILS` (recibe el rol de administración).
-2. En `/admin/integrations`: introducir las credenciales de Twitch, **Probar conexión**, activar y lanzar **Importar populares** (p.ej. 500) para sembrar el catálogo de juegos.
+1. Registrar la cuenta del email de `BOOTSTRAP_ADMIN_EMAILS` (recibe el rol de administración) y activar la verificación en dos pasos (Ajustes › Seguridad).
+2. Abrir **Administración › Puesta en marcha** (`/admin/setup`, [ADR-110](../08-registro-decisiones.md#adr-110)):
+   - pulsar **Hacer la carga inicial**: activa las fuentes que no piden clave e importa lo más popular de cada una (200 por fuente por defecto), en segundo plano;
+   - para IGDB, TMDB y Rebrickable, poner su clave en `/admin/integrations` y volver a pulsar la carga;
+   - revisar **Lo que falta** (correo real, avisos, Google, pagos, IA): cada punto lleva a donde se arregla.
 3. Revisar los textos legales (`/legal/terms`, `/legal/privacy`) antes de invitar a la beta.
 4. Para una beta cerrada: desactivar `registration.open` en *Ajustes del sistema* y crear las cuentas o reabrir el registro solo durante las invitaciones.
 

@@ -1620,6 +1620,87 @@
       "scheduled": "Message scheduled",
       "empty": "No messages yet",
       "deleteConfirm": "Delete this draft?"
+    },
+    "setup": {
+      "title": "Getting started",
+      "lead": "What this installation still needs before opening, and the initial catalog load with a single button.",
+      "banner": "{count, plural, one {# essential getting-started step is missing} other {# essential getting-started steps are missing}}.",
+      "catalogTitle": "Initial catalog load",
+      "catalogLead": "Enables the sources that need no key and imports the most popular items from each, in the background. Sources that need a key (IGDB, TMDB, Rebrickable) load once you add it in Integrations.",
+      "perSource": "Items per source",
+      "load": "Run the initial load",
+      "readyCount": "{count, plural, =0 {No source ready} one {# source ready} other {# sources ready}}",
+      "importing": "Importing",
+      "started": "{count, plural, =0 {No import started} one {Import started in # source} other {Import started in # sources}}",
+      "hobby": "Hobby",
+      "source": "Source",
+      "state": "State",
+      "imported": "Imported",
+      "lastJob": "Last import",
+      "addKey": "Add key",
+      "states": {
+        "READY": "Ready",
+        "NEEDS_CREDENTIALS": "Needs a key",
+        "IMPORTING": "Importing",
+        "UNAVAILABLE": "Unavailable"
+      },
+      "jobStates": {
+        "QUEUED": "Queued",
+        "RUNNING": "Running",
+        "SUCCEEDED": "Done",
+        "FAILED": "Failed"
+      },
+      "checksTitle": "What is missing",
+      "levels": {
+        "REQUIRED": "Essential",
+        "RECOMMENDED": "Recommended",
+        "OPTIONAL": "Optional"
+      },
+      "fix": "Go",
+      "isDone": "Done",
+      "isPending": "Pending",
+      "checks": {
+        "admins": {
+          "title": "Administrator account",
+          "hint": "Put your email in BOOTSTRAP_ADMIN_EMAILS, sign up with it and verify the account."
+        },
+        "adminMfa": {
+          "title": "Two-step verification for administrators",
+          "hint": "Everyone with an administrator role must turn it on in Settings › Security."
+        },
+        "email": {
+          "title": "Real email",
+          "hint": "Set MAIL_HOST and its credentials (e.g. Resend). Without it verification emails don't arrive. Locally it is Mailpit."
+        },
+        "catalog": {
+          "title": "Catalog loaded",
+          "hint": "Run the initial load: each hobby starts with the most popular items of its sources."
+        },
+        "catalogKeys": {
+          "title": "Keys for the sources that need them",
+          "hint": "IGDB, TMDB and Rebrickable need their free key in Integrations."
+        },
+        "webPush": {
+          "title": "Browser notifications",
+          "hint": "Generate the VAPID keys and set VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY."
+        },
+        "google": {
+          "title": "Sign in with Google",
+          "hint": "Create the OAuth client and set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET."
+        },
+        "mobilePush": {
+          "title": "Mobile app notifications",
+          "hint": "Set the Firebase service account in FCM_SERVICE_ACCOUNT."
+        },
+        "payments": {
+          "title": "Premium payments",
+          "hint": "Set up Stripe (keys, prices and webhook). Without them Premium shows as unavailable."
+        },
+        "ai": {
+          "title": "AI assistance",
+          "hint": "Enter the provider key in AI (Premium only)."
+        }
+      }
     }
   },
   "profile": {

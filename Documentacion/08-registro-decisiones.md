@@ -1363,6 +1363,45 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
    - Con sesión, sin sesión y como administración. Falla si una pantalla lanza una excepción, devuelve un 5xx o un 4xx inesperado (solo se admite el primer 401 de renovar la sesión).
    - Corre con el resto de E2E en el CI.
 
+### ADR-110 · Puesta en marcha guiada por la administración <a id="adr-110"></a>
+**Contexto:** tras desplegar, la primera carga del catálogo exigía ir fuente por fuente en `/admin/integrations` (activar, poner la clave, lanzar «Importar populares»), y no había un sitio que dijera qué le falta a la instalación (correo de verdad, verificación en dos pasos de la administración, avisos, pagos…).
+
+**Decisión:**
+1. **Pantalla `/admin/setup` («Puesta en marcha»)**, en el menú de administración justo después del resumen, para quien tenga `admin.access`.
+   - Si falta algo imprescindible, el resumen del panel muestra un aviso con el número de pasos y un enlace.
+2. **Lo que falta, por módulos.** Contrato `shared.admin.SetupChecks`: cada módulo dice qué comprueba sobre sí mismo, con nivel (`REQUIRED`, `RECOMMENDED`, `OPTIONAL`), si está hecho, la pantalla donde se arregla y el permiso para verlo. `System` los junta en `GET /admin/setup/checks` y quita los que la persona no puede ver.
+   - Identidad: administración con cuenta, verificación en dos pasos de la administración, Google.
+   - Notificaciones: correo real (no Mailpit/localhost), avisos web (VAPID), avisos móviles (FCM).
+   - Integraciones: catálogo cargado, claves de las fuentes que las piden.
+   - Pagos (Stripe) e IA (clave del proveedor), opcionales.
+3. **Carga inicial con un botón.** `POST /admin/setup/catalog/load` (permiso `integration.manage`) recorre las fuentes de los hobbies activos:
+   - activa las que no necesitan clave (o ya la tienen);
+   - lanza en cada una una importación `FULL` de lo más popular (`perSource`, 200 por defecto, de 1 a 1000);
+   - no relanza las que ya están importando;
+   - las que piden clave quedan como «Pide clave», con un enlace a Integraciones.
+   - La pantalla muestra cada fuente con su estado, lo importado y la última importación, y se actualiza cada 3 s mientras alguna importa.
+4. La guía de despliegue (`guias/03-despliegue.md`, «Tras el primer arranque») pasa a apoyarse en esta pantalla.
+
+**Consecuencias:** un módulo que necesite configuración para funcionar implementa `SetupChecks`. Los textos de cada comprobación van en `admin.setup.checks.<clave>` (es/en).
+
+### ADR-111 · Cambios de estado concurrentes en reservas y ofertas <a id="adr-111"></a>
+**Contexto:** la búsqueda de fallos tras la puesta en marcha encontró dos carreras que se reproducen con peticiones simultáneas (doble clic, la tienda y el comprador a la vez, la tarea de caducidad):
+- en las reservas y pedidos de tienda se leía la reserva, se comprobaba el estado y luego se actualizaba sin bloquear: dos cancelaciones a la vez devolvían las existencias dos veces (la prueba nueva lo reproducía tres de tres veces);
+- en el mercado, aceptar a la vez dos ofertas del mismo anuncio creaba dos ventas.
+
+**Decisión:**
+1. Los cambios de estado de una reserva (`confirm`, `complete`, `cancel`, `markPaid`, `ship`, `received`) leen la fila con `SELECT … FOR UPDATE`: el segundo cambio espera y ve el estado nuevo. La caducidad usa `FOR UPDATE SKIP LOCKED` y deja para la siguiente pasada las que alguien está cambiando.
+2. Aceptar una oferta reserva el anuncio con una actualización condicional (`WHERE status = 'ACTIVE'`) antes de crear la transacción; si no cambia ninguna fila, el anuncio ya no está activo.
+3. Regla para lo nuevo: un cambio de estado que mueve existencias, dinero o plazas se hace con bloqueo de la fila o con una actualización condicional, nunca con «leer, comprobar y escribir» sin más.
+
+**Revisado sin cambios:**
+- SQL dinámico: solo con constantes o listas cerradas; los valores siempre van como parámetros.
+- Permisos de `/admin/**`: todo exige `admin.access` y cada endpoint su permiso.
+- Redirecciones con `returnUrl`: solo rutas internas.
+- Fuentes y noticias: solo se conectan a direcciones públicas.
+- Cabeceras de seguridad en Caddy; el único HTML sin escapar es el QR que genera la propia app.
+- Pedidos directos y eventos de tienda: ya descontaban existencias y plazas de forma atómica.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

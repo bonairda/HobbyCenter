@@ -553,3 +553,11 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | Fase | Recursos |
 |---|---|
 | Moderation | `/admin/reports`, `/admin/reports/{id}/actions` |
+
+### Puesta en marcha (ADR-110)
+
+| Método | Ruta | Permiso | Qué hace |
+|---|---|---|---|
+| GET | `/api/v1/admin/setup/checks` | `admin.access` (y el permiso de cada comprobación) | Lo que le falta a la instalación: `key`, `level` (`REQUIRED`/`RECOMMENDED`/`OPTIONAL`), `done`, `route`, ordenado por nivel |
+| GET | `/api/v1/admin/setup/catalog` | `integration.manage` | Fuentes del catálogo de los hobbies activos: estado (`READY`, `NEEDS_CREDENTIALS`, `IMPORTING`, `UNAVAILABLE`), importados y última importación |
+| POST | `/api/v1/admin/setup/catalog/load` | `integration.manage` | Carga inicial: `{perSource}` (1–1000, 200 por defecto). Activa las fuentes listas y lanza una importación `FULL` en cada una. 202 con el resultado por fuente (`STARTED`, `ALREADY_RUNNING`, `NEEDS_CREDENTIALS`, `FAILED`) |

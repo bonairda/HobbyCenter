@@ -14,6 +14,11 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('./admin-shops').then((m) => m.AdminShops),
       },
       {
+        path: 'setup',
+        canActivate: [permissionGuard('admin.access')],
+        loadComponent: () => import('./admin-setup').then((m) => m.AdminSetup),
+      },
+      {
         path: 'audit',
         canActivate: [permissionGuard('audit.read')],
         loadComponent: () => import('./admin-audit').then((m) => m.AdminAudit),

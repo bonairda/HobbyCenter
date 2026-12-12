@@ -225,7 +225,7 @@ class ReservationService {
 
 	/** La tienda ha cobrado el pedido: ya no caduca. */
 	Reservation markPaid(UUID id, UUID userId) {
-		Reservation r = find(id);
+		Reservation r = lock(id);
 		shops.requireRole(r.shopId(), userId, false);
 		requireOpenOrder(r);
 		if (r.paidAt() != null) {
@@ -240,7 +240,7 @@ class ReservationService {
 
 	/** La tienda lo ha enviado (con el seguimiento, si lo hay). */
 	Reservation ship(UUID id, UUID userId, String tracking) {
-		Reservation r = find(id);
+		Reservation r = lock(id);
 		shops.requireRole(r.shopId(), userId, false);
 		requireOpenOrder(r);
 		if (!"SHIPPING".equals(r.fulfilment()) || r.shippedAt() != null) {
@@ -256,7 +256,7 @@ class ReservationService {
 
 	/** El comprador confirma que le ha llegado un pedido enviado: queda vendido por su importe. */
 	Reservation received(UUID id, UUID userId) {
-		Reservation r = find(id);
+		Reservation r = lock(id);
 		if (!r.userId().equals(userId)) {
 			throw new ApiException(HttpStatus.NOT_FOUND, "not-found", "Reservation not found");
 		}
@@ -300,7 +300,7 @@ class ReservationService {
 
 	/** La tienda la confirma: aparta las existencias y da 7 días para recogerla. */
 	Reservation confirm(UUID id, UUID userId) {
-		Reservation r = find(id);
+		Reservation r = lock(id);
 		shops.requireRole(r.shopId(), userId, false);
 		requireStatus(r, "PENDING");
 		int taken = jdbc.sql("UPDATE shop_products SET stock = stock - :q, updated_at = now() WHERE id = :p AND stock >= :q")
@@ -321,7 +321,7 @@ class ReservationService {
 
 	/** Vendida: queda registrada la venta con su importe (ADR-075). */
 	Reservation complete(UUID id, UUID userId, Integer amountCents) {
-		Reservation r = find(id);
+		Reservation r = lock(id);
 		shops.requireRole(r.shopId(), userId, false);
 		requireStatus(r, "CONFIRMED");
 		int amount = amountCents != null ? amountCents : r.total();
@@ -335,7 +335,7 @@ class ReservationService {
 
 	/** La cancela el usuario o la tienda; si estaba confirmada, devuelve las existencias. */
 	Reservation cancel(UUID id, UUID userId) {
-		Reservation r = find(id);
+		Reservation r = lock(id);
 		requireParty(r, userId);
 		if (!r.open()) {
 			throw new ApiException(HttpStatus.CONFLICT, "reservation-closed", "This reservation is closed");
@@ -381,7 +381,9 @@ class ReservationService {
 	/** Caducan las pendientes sin respuesta y las confirmadas sin recoger (tarea programada). */
 	int expire() {
 		List<Reservation> due = jdbc.sql("SELECT " + COLUMNS
-				+ " FROM shop_reservations WHERE status IN ('PENDING', 'CONFIRMED') AND expires_at <= :now")
+				+ " FROM shop_reservations WHERE status IN ('PENDING', 'CONFIRMED') AND expires_at <= :now"
+				// Las que alguien está cambiando ahora se saltan: caducarán en la siguiente pasada
+				+ " FOR UPDATE SKIP LOCKED")
 			.param("now", java.sql.Timestamp.from(clock.instant()))
 			.query(Reservation.class)
 			.list();
@@ -480,6 +482,19 @@ class ReservationService {
 
 	private Reservation find(UUID id) {
 		return findOptional(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "not-found", "Reservation not found"));
+	}
+
+	/**
+	 * Lee la reserva bloqueando su fila hasta el final de la transacción: dos cambios a la vez (doble
+	 * clic, la tienda y el usuario, la caducidad) se aplican uno tras otro y el segundo ve el estado
+	 * nuevo, así que las existencias no se apartan ni se devuelven dos veces.
+	 */
+	private Reservation lock(UUID id) {
+		return jdbc.sql("SELECT " + COLUMNS + " FROM shop_reservations WHERE id = :id FOR UPDATE")
+			.param("id", id)
+			.query(Reservation.class)
+			.optional()
+			.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "not-found", "Reservation not found"));
 	}
 
 	private Optional<Reservation> findOptional(UUID id) {

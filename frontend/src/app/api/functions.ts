@@ -853,6 +853,10 @@ export type { UpdateUser$Params as UpdateUser$Params } from './fn/admin-user-con
 export { updateUser as updateUser } from './fn/admin-user-controller/update-user';
 export type { SearchUsers$Params as SearchUsers$Params } from './fn/admin-user-controller/search-users';
 export { searchUsers as searchUsers } from './fn/admin-user-controller/search-users';
+export type { LoadInitialCatalog$Params as LoadInitialCatalog$Params } from './fn/catalog-setup-controller/load-initial-catalog';
+export { loadInitialCatalog as loadInitialCatalog } from './fn/catalog-setup-controller/load-initial-catalog';
+export type { ListCatalogSources$Params as ListCatalogSources$Params } from './fn/catalog-setup-controller/list-catalog-sources';
+export { listCatalogSources as listCatalogSources } from './fn/catalog-setup-controller/list-catalog-sources';
 export type { ListAdminItems$Params as ListAdminItems$Params } from './fn/admin-items-controller/list-admin-items';
 export { listAdminItems as listAdminItems } from './fn/admin-items-controller/list-admin-items';
 export type { CreatePublishedItem$Params as CreatePublishedItem$Params } from './fn/admin-items-controller/create-published-item';
@@ -901,6 +905,8 @@ export type { PreviewMyDigest$Params as PreviewMyDigest$Params } from './fn/dige
 export { previewMyDigest as previewMyDigest } from './fn/digest-controller/preview-my-digest';
 export type { ListHobbyReleases$Params as ListHobbyReleases$Params } from './fn/release-calendar-controller/list-hobby-releases';
 export { listHobbyReleases as listHobbyReleases } from './fn/release-calendar-controller/list-hobby-releases';
+export type { ListSetupChecks$Params as ListSetupChecks$Params } from './fn/setup-controller/list-setup-checks';
+export { listSetupChecks as listSetupChecks } from './fn/setup-controller/list-setup-checks';
 export type { GetAdminOverview$Params as GetAdminOverview$Params } from './fn/admin-overview-controller/get-admin-overview';
 export { getAdminOverview as getAdminOverview } from './fn/admin-overview-controller/get-admin-overview';
 export type { GetAdminTrends$Params as GetAdminTrends$Params } from './fn/admin-overview-controller/get-admin-trends';

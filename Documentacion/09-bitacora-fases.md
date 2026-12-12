@@ -13,6 +13,31 @@ Plantilla:
 
 ---
 
+## Puesta en marcha y búsqueda de fallos — 2026-12-12
+
+Misma rama `revision-general` (PR #30).
+
+**Hecho:**
+- **Puesta en marcha** ([ADR-110](08-registro-decisiones.md#adr-110)):
+  - pantalla `/admin/setup` con lo que le falta a la instalación, por módulos (`SetupChecks`);
+  - carga inicial del catálogo con un botón: activa las fuentes sin clave e importa lo más popular de cada una;
+  - aviso en el resumen del panel si falta algo imprescindible;
+  - la guía de despliegue se apoya en ella.
+- **Búsqueda de vulnerabilidades y fallos** ([ADR-111](08-registro-decisiones.md#adr-111)). Se revisaron:
+  - SQL dinámico, permisos de administración y `returnUrl`;
+  - conexiones a direcciones internas, HTML sin escapar y cabeceras;
+  - cambios de estado concurrentes.
+  - Se corrigieron dos carreras: existencias devueltas dos veces al cancelar a la vez una reserva, y dos ventas al aceptar a la vez dos ofertas del mismo anuncio.
+- **Pruebas nuevas:**
+  - `SetupTests`;
+  - la concurrencia de las reservas (falla sin el arreglo);
+  - `e2e/admin-setup.spec.ts`, con axe;
+  - `/admin/setup` en el recorrido de humo.
+
+**Desviaciones:** ninguna.
+
+**Deuda:** ninguna nueva.
+
 ## Revisión general tras la Fase 26 — 2026-12-12
 
 Rama `revision-general`. Lleva también la compra directa en tiendas ([ADR-107](08-registro-decisiones.md#adr-107)): su commit se subió después de fusionar el PR #29 y no llegó a `main`.

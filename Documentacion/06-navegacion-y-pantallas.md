@@ -241,3 +241,10 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 - **Perfil público**: «Reportar» en el menú.
 - **Administración**: `/admin/reports` con el autor del contenido, «Avisar al autor», «Suspender su cuenta» (con `admin.user.write`) y «Resolver y retirar del catálogo» / «Resolver y hacer privada» para items y listas; `/admin/notifications` con la pestaña «Emails de cuenta»; `/admin/widgets` con superficie, esquinas y cabecera de color en los temas y «Pendiente de revisión · Aprobar» en las plantillas compartidas.
 - **Bandeja**: avisos de moderación (enlazan a las condiciones) y de respuestas a reseñas.
+
+### Puesta en marcha `/admin/setup` (ADR-110)
+
+- Menú de administración, justo después del resumen («Puesta en marcha», icono `rocket_launch`, permiso `admin.access`).
+- **Carga inicial del catálogo** (con `integration.manage`): campo «Items por fuente», botón «Hacer la carga inicial» y tabla de fuentes (hobby, fuente, estado, importados, última importación). Las que piden clave enlazan a Integraciones. Mientras alguna importa, barra de progreso y actualización cada 3 s.
+- **Lo que falta**: lista de comprobaciones con su nivel, si están hechas y un botón «Ir» a la pantalla donde se arreglan.
+- El resumen del panel (`/admin`) muestra un aviso si falta algún paso imprescindible.

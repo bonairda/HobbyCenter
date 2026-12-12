@@ -1620,6 +1620,87 @@
       "scheduled": "Envío programado",
       "empty": "Todavía no hay envíos",
       "deleteConfirm": "¿Borrar este borrador?"
+    },
+    "setup": {
+      "title": "Puesta en marcha",
+      "lead": "Lo que le falta a esta instalación para abrirla y la carga inicial del catálogo, con un solo botón.",
+      "banner": "{count, plural, one {Falta # paso imprescindible} other {Faltan # pasos imprescindibles}} de la puesta en marcha.",
+      "catalogTitle": "Carga inicial del catálogo",
+      "catalogLead": "Activa las fuentes que no piden clave e importa lo más popular de cada una, en segundo plano. Las que piden clave (IGDB, TMDB, Rebrickable) se cargan cuando la introduces en Integraciones.",
+      "perSource": "Items por fuente",
+      "load": "Hacer la carga inicial",
+      "readyCount": "{count, plural, =0 {Ninguna fuente lista} one {# fuente lista} other {# fuentes listas}}",
+      "importing": "Importando",
+      "started": "{count, plural, =0 {No se ha lanzado ninguna importación} one {Importación lanzada en # fuente} other {Importación lanzada en # fuentes}}",
+      "hobby": "Hobby",
+      "source": "Fuente",
+      "state": "Estado",
+      "imported": "Importados",
+      "lastJob": "Última importación",
+      "addKey": "Añadir clave",
+      "states": {
+        "READY": "Lista",
+        "NEEDS_CREDENTIALS": "Pide clave",
+        "IMPORTING": "Importando",
+        "UNAVAILABLE": "No disponible"
+      },
+      "jobStates": {
+        "QUEUED": "En cola",
+        "RUNNING": "En curso",
+        "SUCCEEDED": "Terminada",
+        "FAILED": "Falló"
+      },
+      "checksTitle": "Lo que falta",
+      "levels": {
+        "REQUIRED": "Imprescindible",
+        "RECOMMENDED": "Recomendable",
+        "OPTIONAL": "Opcional"
+      },
+      "fix": "Ir",
+      "isDone": "Hecho",
+      "isPending": "Pendiente",
+      "checks": {
+        "admins": {
+          "title": "Cuenta de administración",
+          "hint": "Pon tu email en BOOTSTRAP_ADMIN_EMAILS, regístrate con él y verifica la cuenta."
+        },
+        "adminMfa": {
+          "title": "Verificación en dos pasos de la administración",
+          "hint": "Cada persona con papel de administración debe activarla en Ajustes › Seguridad."
+        },
+        "email": {
+          "title": "Correo de verdad",
+          "hint": "Configura MAIL_HOST y sus credenciales (p. ej., Resend). Sin él no llegan los emails de verificación. En local es Mailpit."
+        },
+        "catalog": {
+          "title": "Catálogo cargado",
+          "hint": "Haz la carga inicial: cada hobby empieza con lo más popular de sus fuentes."
+        },
+        "catalogKeys": {
+          "title": "Claves de las fuentes que las piden",
+          "hint": "IGDB, TMDB y Rebrickable necesitan su clave gratuita en Integraciones."
+        },
+        "webPush": {
+          "title": "Avisos en el navegador",
+          "hint": "Genera las claves VAPID y ponlas en VAPID_PUBLIC_KEY y VAPID_PRIVATE_KEY."
+        },
+        "google": {
+          "title": "Entrar con Google",
+          "hint": "Crea el cliente OAuth y pon GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET."
+        },
+        "mobilePush": {
+          "title": "Avisos en la app móvil",
+          "hint": "Pon la cuenta de servicio de Firebase en FCM_SERVICE_ACCOUNT."
+        },
+        "payments": {
+          "title": "Pagos de Premium",
+          "hint": "Configura Stripe (claves, precios y webhook). Sin ellos, Premium aparece como no disponible."
+        },
+        "ai": {
+          "title": "Ayudas de IA",
+          "hint": "Introduce la clave del proveedor en IA (solo para Premium)."
+        }
+      }
     }
   },
   "profile": {

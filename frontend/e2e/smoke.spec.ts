@@ -121,6 +121,7 @@ test('recorrido de humo: sin errores en las pantallas principales', async ({
   problems.push(
     ...(await walk(admin, [
       '/admin',
+      '/admin/setup',
       '/admin/items',
       '/admin/reports',
       '/admin/users',

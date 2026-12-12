@@ -536,7 +536,13 @@ class MarketplaceService {
 	OfferView accept(UUID offerId, UUID userId) {
 		Offer o = respondable(offerId, userId);
 		Listing l = findListing(o.listingId());
-		if (!"ACTIVE".equals(l.status())) {
+		// Reserva el anuncio solo si sigue activo, en la misma sentencia: si se aceptan dos ofertas a la vez,
+		// la segunda no encuentra el anuncio activo y no se vende dos veces
+		int reserved = jdbc.sql("UPDATE marketplace_listings SET status = 'RESERVED', updated_at = now(), version = version + 1"
+				+ " WHERE id = :id AND status = 'ACTIVE'")
+			.param("id", l.id())
+			.update();
+		if (reserved == 0) {
 			throw ApiException.unprocessable("listing-closed", "The listing is not active");
 		}
 		setOfferStatus(o.id(), "ACCEPTED");

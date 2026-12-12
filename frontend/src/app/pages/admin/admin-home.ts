@@ -1,3 +1,5 @@
+import { listSetupChecks } from '../../api/fn/setup-controller/list-setup-checks';
+import { pendingRequired } from './admin-setup';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { Router, RouterLink, UrlTree } from '@angular/router';
@@ -44,6 +46,13 @@ interface TrendCard {
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('admin.title') }}</h1>
+      @if (setupPending() > 0) {
+        <div class="notice info setup-banner" role="status">
+          <mat-icon>rocket_launch</mat-icon>
+          <span>{{ t('admin.setup.banner', { count: setupPending() }) }}</span>
+          <a mat-flat-button routerLink="/admin/setup">{{ t('admin.setup.title') }}</a>
+        </div>
+      }
 
       @if (!loaded()) {
         <div class="cards" aria-hidden="true">
@@ -341,6 +350,8 @@ export class AdminHome implements OnInit {
   /** Grupos que se pintan como tarjetas (Actividad va después de las tendencias). */
   protected readonly cardGroups: AdminMetric['group'][] = ['SECURITY', 'SYSTEM'];
   protected readonly metrics = signal<AdminMetric[]>([]);
+  /** Imprescindibles de la puesta en marcha que faltan (ADR-110). */
+  protected readonly setupPending = signal(0);
   private readonly series = signal<AdminTrend[]>([]);
   protected readonly loaded = signal(false);
 
@@ -391,6 +402,10 @@ export class AdminHome implements OnInit {
   ngOnInit(): void {
     Promise.all([
       this.api.invoke(getAdminOverview).then((m) => this.metrics.set(m)),
+      this.api
+        .invoke(listSetupChecks, {})
+        .then((c) => this.setupPending.set(pendingRequired(c)))
+        .catch(() => this.setupPending.set(0)),
       this.api
         .invoke(getAdminTrends, { days: PERIOD * 2 })
         .then((t) => this.series.set(t.series))
