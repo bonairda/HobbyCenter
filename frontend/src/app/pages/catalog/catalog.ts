@@ -1,3 +1,4 @@
+import { NavigationService } from '../../core/navigation/navigation.service';
 import { EmptyState, SkeletonGrid, ViewToggle } from '../../shared/states';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -66,9 +67,11 @@ const PAGE_SIZE = 24;
       } @else if (hobbyDetail(); as d) {
         <header class="head">
           <h1 class="page-title">{{ t('catalog.title', { hobby: d.hobby.name }) }}</h1>
-          <a mat-stroked-button [routerLink]="['/h', hobby(), 'scan']">
-            <mat-icon>qr_code_scanner</mat-icon>{{ t('scan.title') }}
-          </a>
+          @if (navigation.hobbyHas(hobby(), '/scan')) {
+            <a mat-stroked-button [routerLink]="['/h', hobby(), 'scan']">
+              <mat-icon>qr_code_scanner</mat-icon>{{ t('scan.title') }}
+            </a>
+          }
           @if (auth.hasFeature('content.propose')) {
             <a
               mat-stroked-button
@@ -413,6 +416,7 @@ const PAGE_SIZE = 24;
   `,
 })
 export class Catalog {
+  protected readonly navigation = inject(NavigationService);
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);

@@ -13,6 +13,14 @@ Plantilla:
 
 ---
 
+## «Escanear» solo en cartas y dependencias vulnerables — 2026-12-13
+
+**Hecho:**
+- «Escanear» se oculta del menú en todos los hobbies salvo los juegos de cartas (migración V80, sin pisar lo decidido a mano). Los botones «Escanear» del catálogo y de la colección vacía siguen al menú (`NavigationService.hobbyHas`). Se puede volver a mostrar en Administración › Hobbies › (hobby) › Menú. Un hobby nuevo lo trae visible: se oculta allí si no tiene sentido.
+- El primer análisis de OSV en el CI (ADR-112) encontró BouncyCastle 1.80 (dos críticas) y OpenTelemetry API 1.62 (llega con el SDK de Claude). Suben a 1.87 y 1.69.0.
+
+**Deuda:** ninguna.
+
 ## Estilo coherente y más sencillo — 2026-12-13
 
 **Hecho** ([ADR-113](08-registro-decisiones.md#adr-113)):

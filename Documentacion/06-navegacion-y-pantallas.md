@@ -19,7 +19,7 @@
 | `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password` | Autenticación; «Continuar con Google» si está configurado (Fase 9) | 2 / 9 |
 | `/auth/callback` | Vuelta del login con Google: recupera la sesión y va a `returnUrl` | 9 ✅ |
 | `/changelog?v=` | Novedades: cambios de la versión agrupados por tipo (Nuevo, Mejoras, Correcciones, Seguridad); sin `v`, la última; selector de versión | 17 ✅ |
-| `/h/:hobby/scan` | Escanear: código de barras (cámara con lectura continua, foto o escrito) o carta (OCR del recuadro, texto corregible); resultados con «Añadir»; si el código no está, buscar el item y «Es este»; ISBN sin resultado → búsqueda en Open Library. Reconocer cartas y añadir exigen sesión | 17 ✅ |
+| `/h/:hobby/scan` | Escanear: código de barras (cámara con lectura continua, foto o escrito) o carta (OCR del recuadro, texto corregible); resultados con «Añadir»; si el código no está, buscar el item y «Es este»; ISBN sin resultado → búsqueda en Open Library. Reconocer cartas y añadir exigen sesión. En el menú solo sale de serie en los juegos de cartas (V80); la administración lo muestra u oculta por hobby en Hobbies › Menú, y los botones «Escanear» del catálogo y de la colección siguen al menú | 17 ✅ |
 | `/auth/app-callback?code=` | Vuelta a la app móvil del login con Google: canjea el código y va a `returnUrl`; abierta en un navegador, pide volver a la app; con `?error=`, va a `/login` con el error | 16 🟦 |
 | `/unsubscribe?token=` | Baja de un tipo de email desde el enlace del email (sin sesión; pide confirmación) | 9 ✅ |
 | `/explore` | Explorar hobbies (tarjetas con icono y color) | 3 ✅ |

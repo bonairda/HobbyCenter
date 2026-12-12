@@ -17,8 +17,10 @@
 		<java.version>21</java.version>
 		<awssdk.version>2.57.5</awssdk.version>
 		<spring-modulith.version>2.1.1</spring-modulith.version>
-		<bouncycastle.version>1.80</bouncycastle.version>
+		<bouncycastle.version>1.87</bouncycastle.version>
 		<anthropic.version>3.3.0</anthropic.version>
+		<!-- Por encima del de Spring Boot: la 1.62 tiene GHSA-ccrj-gw8r-854m (llega con el SDK de Claude) -->
+		<opentelemetry.version>1.69.0</opentelemetry.version>
 	</properties>
 	<dependencies>
 		<dependency>

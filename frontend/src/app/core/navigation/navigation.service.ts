@@ -1,3 +1,4 @@
+import { NavEntry } from '../../api/models/nav-entry';
 import { Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { Api } from '../../api/api';
 import { myNavigation } from '../../api/fn/navigation-controller/my-navigation';
@@ -27,6 +28,17 @@ export class NavigationService {
       this.language.current();
       untracked(() => void this.reload());
     });
+  }
+
+  /**
+   * El menú de ese hobby tiene una entrada que acaba en `routeEnd` (p. ej. `/scan`). Los accesos
+   * directos de las pantallas siguen al menú: si la administración oculta «Escanear» en un hobby,
+   * tampoco sale el botón.
+   */
+  hobbyHas(slug: string, routeEnd: string): boolean {
+    const has = (entries: NavEntry[]): boolean =>
+      entries.some((e) => e.route.endsWith(routeEnd) || has(e.children ?? []));
+    return has(this.nav().hobbies.find((h) => h.slug === slug)?.items ?? []);
   }
 
   async reload(): Promise<void> {
