@@ -23,6 +23,8 @@ Misma rama `revision-general` (PR #30). Seis mejoras aprobadas ([ADR-112](08-reg
 - correo de prueba en la puesta en marcha;
 - prueba fija de la caché de configuración.
 
+**Pruebas sensibles a la hora:** al pasar la medianoche, el E2E de lanzamientos y tres pruebas del backend fallaban: mezclaban la fecha local con la UTC de la app. Ahora usan la misma que el código (local en el navegador, UTC en el servidor).
+
 **Hallazgo:** el OCR no funcionaba en las builds de producción desde la Fase 17: tesseract.js llegaba envuelto en `default`. Se corrigió, con su E2E. Apareció al probar la CSP sobre la build de producción. También el atajo «/» del buscador, que se perdía si se pulsaba antes de que el buscador diferido se cargara (fallaba 4 de cada 15 veces en el E2E; corregido, 15 de 15).
 
 **Desviaciones:** ninguna.

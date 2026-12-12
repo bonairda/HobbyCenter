@@ -42,7 +42,7 @@ class JournalGoalsTests {
 	void journalEntriesFulfilTheGoal() {
 		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
 		UUID item = item("Juego del diario " + UUID.randomUUID());
-		int year = LocalDate.now().getYear();
+		int year = LocalDate.now(java.time.ZoneOffset.UTC).getYear();
 
 		String goal = JsonPath.read(body(send(ana, "POST", "/api/v1/me/goals",
 				"{\"metric\":\"SESSIONS\",\"target\":2}")), "$.id");
@@ -61,7 +61,7 @@ class JournalGoalsTests {
 		assertThat(send(ana, "POST", "/api/v1/me/journal", "{\"itemId\":\"%s\",\"kind\":\"PLAY\",\"durationMinutes\":30}"
 			.formatted(item))).hasStatus(201);
 		assertThat(send(ana, "POST", "/api/v1/me/journal", "{\"itemId\":\"%s\",\"kind\":\"PLAY\",\"day\":\"%s\"}"
-			.formatted(item, LocalDate.now().plusDays(5)))).hasStatus(422);
+			.formatted(item, LocalDate.now(java.time.ZoneOffset.UTC).plusDays(5)))).hasStatus(422);
 
 		assertThat(send(ana, "GET", "/api/v1/me/journal?itemId=" + item, null)).bodyJson().satisfies(json -> {
 			assertThat(json).extractingPath("$.sessions").isEqualTo(2);
