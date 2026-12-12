@@ -1335,6 +1335,34 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 
 **Consecuencias:** la primera visita de un navegador nuevo sigue haciendo un intento de renovar, y las siguientes ya no.
 
+### ADR-109 · Mejoras técnicas tras la revisión general <a id="adr-109"></a>
+**Contexto:** tras la revisión general ([ADR-108](#adr-108)) el propietario del producto aprueba cinco mejoras técnicas.
+
+**Decisión:**
+1. **Recálculo de logros y retos agrupado.**
+   - Los eventos de la colección (alta, wishlist, seguimiento, diario) ya no recalculan en el momento: apuntan en `EvaluationQueue` qué falta por persona.
+   - Una tarea cada segundo (`hobbycenter.engagement.evaluation-delay`) lo hace una vez por persona. Al apagar se vacía la cola.
+   - Importar 2.000 filas pasa de 2.000 recálculos sobre toda la colección a uno.
+   - Las reseñas y los mensajes de comunidad, que no llegan en ráfagas, siguen calculando en el momento.
+2. **Limpieza de datos de prueba locales.**
+   - `bash infra/scripts/clean-e2e-data.sh` retira lo que acumulan los E2E en la base local, sin borrar filas:
+     - suspende tiendas;
+     - cancela anuncios;
+     - marca como borrados items, comunidades, listas y las cuentas `@example.com`;
+     - descarta revisiones automáticas.
+   - Solo toca lo que tiene más de una hora y solo el Postgres del `docker-compose` local.
+3. **Plurales en los textos.**
+   - `PluralTranspiler` entiende `{count, plural, one {…} other {…}}` (también `=n`), con `#` como número formateado y la regla de plural del idioma (`Intl.PluralRules`).
+   - Solo toca los textos con «, plural,»; los demás no cambian, porque compilar todas las cadenas con ICU trataría los apóstrofos del inglés como escapes.
+   - Se pasan a plural los textos de cifras visibles (seguidores, items, reseñas, veces en el diario…) y se deshace el «Etiqueta: N» que se usó para esquivarlo.
+4. **Paquete inicial.**
+   - El buscador de la cabecera (con su autocompletado) se carga con `@defer (on idle)`, con un hueco del mismo tamaño mientras tanto: de 192 a 188 kB comprimidos.
+   - Se midió que quitar `MAT_FORM_FIELD_DEFAULT_OPTIONS` del arranque ahorraría otros 8 kB, pero sin él los campos pierden el estilo de contorno: se mantiene.
+   - Lo que queda en el arranque es el menú lateral (lista, botones, menús) y el núcleo de Angular.
+5. **Recorrido de humo permanente** (`e2e/smoke.spec.ts`, unos 50 accesos a pantallas).
+   - Con sesión, sin sesión y como administración. Falla si una pantalla lanza una excepción, devuelve un 5xx o un 4xx inesperado (solo se admite el primer 401 de renovar la sesión).
+   - Corre con el resto de E2E en el CI.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>

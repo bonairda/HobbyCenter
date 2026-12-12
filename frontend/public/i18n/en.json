@@ -21,7 +21,7 @@
     "main": "Main",
     "expand": "Expand {{name}}",
     "collapse": "Collapse {{name}}",
-    "allHobbies": "Show all hobbies ({{count}} more)",
+    "allHobbies": "See all hobbies ({count, plural, one {# more} other {# more}})",
     "onlyMyHobbies": "Only my hobbies"
   },
   "shell": {
@@ -583,7 +583,7 @@
       "groupEmailsHint": "Instead of one email per notice, they all come together in the digest. Account notices always arrive.",
       "previewTitle": "Your next digest would look like this",
       "previewEmpty": "No news for now. Follow communities, people or shops to get some.",
-      "previewUnread": "{{count}} unread notices",
+      "previewUnread": "{count, plural, one {# unread notification} other {# unread notifications}}",
       "previewMore": "And {{count}} more"
     },
     "security": {
@@ -604,7 +604,7 @@
       "enabled": "Two-step verification is on",
       "recoveryTitle": "Recovery codes",
       "recoveryLead": "If you lose your phone, you can sign in with one of these codes (each works once). Keep them somewhere safe: you won't see them again.",
-      "recoveryLeft": "You have {{count}} recovery codes left.",
+      "recoveryLeft": "{count, plural, one {You have # recovery code left.} other {You have # recovery codes left.}}",
       "recoveryNew": "Generate new codes",
       "recoveryCopy": "Copy",
       "recoveryDownload": "Download",
@@ -626,7 +626,7 @@
       "close": "Sign out",
       "closeOthers": "Sign out of other sessions",
       "closeOthersConfirm": "Sign out on every other device?",
-      "closedOthers": "{{count}} sessions closed",
+      "closedOthers": "{count, plural, one {# session closed} other {# sessions closed}}",
       "closed": "Session closed",
       "noOtherSessions": "You are not signed in on any other device.",
       "historyTitle": "Security activity",
@@ -1636,9 +1636,9 @@
     "emptyShelf": "Nothing to show yet.",
     "emptyLists": "No public lists.",
     "emptyDashboards": "No public dashboards.",
-    "followers": "{{count}} followers",
+    "followers": "{count, plural, one {# follower} other {# followers}}",
     "following": "{{count}} following",
-    "friends": "{{count}} friends",
+    "friends": "{count, plural, one {# friend} other {# friends}}",
     "follow": "Follow",
     "followBack": "Follow back",
     "followingAction": "Following",
@@ -1749,7 +1749,7 @@
     "min": "From",
     "max": "To",
     "clear": "Clear filters",
-    "count": "{{count}} items",
+    "count": "{count, plural, one {# item} other {# items}}",
     "sort": "Sort",
     "sortRelevance": "Relevance",
     "sortTitle": "Title",
@@ -1951,7 +1951,7 @@
     "private": "Private",
     "create": "Create list",
     "empty": "You have no lists yet.",
-    "count": "{{count}} items",
+    "count": "{count, plural, one {# item} other {# items}}",
     "ranked": "ranking",
     "name": "Name",
     "description": "Description",
@@ -1982,7 +1982,7 @@
     "noPicks": "No items in this hobby yet.",
     "otherWays": "You can also:",
     "scan": "Scan codes",
-    "finishWith": "Finish ({{count}} added)"
+    "finishWith": "Finish ({count, plural, one {# added} other {# added}})"
   },
   "report": {
     "action": "Report",
@@ -2117,7 +2117,7 @@
       "LAUGH": "Funny",
       "WOW": "Wow"
     },
-    "comments": "{{count}} comments",
+    "comments": "{count, plural, one {# comment} other {# comments}}",
     "noComments": "No comments yet.",
     "writeComment": "Write a comment (use @username to mention)",
     "send": "Send",
@@ -2158,7 +2158,7 @@
     "find": "Search people by username or name",
     "noResults": "Nobody found with that name.",
     "suggestions": "People you may know",
-    "mutual": "{{count}} mutual friends",
+    "mutual": "{count, plural, one {# mutual friend} other {# mutual friends}}",
     "addFriend": "Add friend",
     "follow": "Follow",
     "followBack": "Follow back",
@@ -2173,7 +2173,7 @@
     "empty": "You have no notifications.",
     "unread": "Unread",
     "someone": "Someone",
-    "bell": "Notifications ({{count}} unread)",
+    "bell": "Notifications ({count, plural, one {# unread} other {# unread}})",
     "type": {
       "NEW_FOLLOWER": "{{actor}} started following you",
       "FRIEND_REQUEST": "{{actor}} wants to be your friend",
@@ -2246,7 +2246,7 @@
     "visibility": "Visibility",
     "public": "Public",
     "private": "Private",
-    "members": "{{count}} members",
+    "members": "{count, plural, one {# member} other {# members}}",
     "ownedBy": "by {{owner}}",
     "role": {
       "OWNER": "Owner",
@@ -2269,7 +2269,7 @@
     "forumName": "Forum name",
     "privateNotice": "Private community: request to join to see its forums.",
     "forums": "Forums",
-    "topics": "{{count}} topics",
+    "topics": "{count, plural, one {# topic} other {# topics}}",
     "newTopic": "New topic",
     "topicTitle": "Title",
     "message": "Message",
@@ -2277,7 +2277,7 @@
     "publish": "Post",
     "pinned": "Pinned",
     "locked": "Locked",
-    "replies": "{{count}} replies",
+    "replies": "{count, plural, one {# reply} other {# replies}}",
     "noTopics": "No topics yet.",
     "previous": "Previous",
     "next": "Next",
@@ -2313,7 +2313,7 @@
     "avatar": "Image",
     "removeAvatar": "Remove image",
     "searchPosts": "Search the forums",
-    "searchResults": "{{count}} results",
+    "searchResults": "{count, plural, one {# result} other {# results}}",
     "noResults": "No results.",
     "moveUp": "Move up",
     "moveDown": "Move down",
@@ -2326,7 +2326,7 @@
     "bannerHint": "Best wide (e.g. 1600 × 400).",
     "voteUp": "Upvote",
     "voteDown": "Downvote",
-    "score": "{{count}} votes",
+    "score": "{count, plural, one {# vote} other {# votes}}",
     "sortBy": "Sort topics",
     "sort": {
       "ACTIVE": "Active",
@@ -2369,7 +2369,7 @@
   },
   "reviews": {
     "title": "Reviews",
-    "count": "{{count}} reviews",
+    "count": "{count, plural, one {# review} other {# reviews}}",
     "distribution": "Rating distribution",
     "writeMine": "Write your review",
     "editMine": "Edit your review",
@@ -2386,7 +2386,7 @@
     "showSpoilers": "Show (contains spoilers)",
     "ratingOf": "Rated {{rating}} out of 10",
     "helpful": "Helpful ({{count}})",
-    "helpfulCount": "{{count}} found it helpful",
+    "helpfulCount": "{count, plural, one {# person finds it helpful} other {# people find it helpful}}",
     "replies": "Replies ({{count}})",
     "writeReply": "Write a reply",
     "reply": "Reply",
@@ -2623,7 +2623,7 @@
     "noTransactions": "No transactions yet.",
     "noOffers": "No offers.",
     "noListings": "No listings.",
-    "plusItems": "+{{count}} items",
+    "plusItems": "{count, plural, one {+# item} other {+# items}}",
     "yourTurn": "Your turn",
     "with": "with",
     "seeListing": "See listing",
@@ -2647,7 +2647,7 @@
     "send": "Send",
     "you": "You",
     "feedbackTitle": "{{name}}'s marketplace reputation",
-    "averageRating": "average ({{count}} ratings)",
+    "averageRating": "average ({count, plural, one {# rating} other {# ratings}})",
     "sales": "sales",
     "purchases": "purchases",
     "seeListings": "See their listings",
@@ -2656,7 +2656,7 @@
       "BUYER": "From buyer @{{username}}"
     },
     "reputation": "Marketplace reputation",
-    "forSale": "{{count}} for sale or trade",
+    "forSale": "{count, plural, one {# for sale or trade} other {# for sale or trade}}",
     "noneForSale": "Nobody is selling it now",
     "sellYours": "Sell yours",
     "sort": {
@@ -2817,7 +2817,7 @@
       "removeConfirm": "Remove “{{name}}” from your products?",
       "empty": "No products yet",
       "emptyText": "Find a catalog item, set price and stock, and it will show in your shop and on its page.",
-      "stockN": "{{count}} available",
+      "stockN": "{count, plural, one {# available} other {# available}}",
       "forSale": "For sale"
     },
     "offers": {
@@ -2872,7 +2872,7 @@
     "follow": {
       "follow": "Follow",
       "following": "Following",
-      "followers": "{{count}} followers",
+      "followers": "{count, plural, one {# follower} other {# followers}}",
       "followed": "We'll tell you about their events and new products in your email digest."
     }
   },
@@ -2933,7 +2933,7 @@
     "nearMe": "Near me",
     "nearNote": "Shops within 50 km. Your location is only used for this search and isn't stored.",
     "km": "{{km}} km away",
-    "products": "{{count}} products",
+    "products": "{count, plural, one {# product} other {# products}}",
     "none": "No shops match that search.",
     "noneNear": "No shops near you yet.",
     "noGeo": "We couldn't get your location."
@@ -2943,7 +2943,7 @@
     "upcoming": "Upcoming events",
     "free": "Free",
     "spotsLeft": "{{count}} of {{total}} places left",
-    "signups": "{{count}} going",
+    "signups": "{count, plural, one {# signed up} other {# signed up}}",
     "cancelled": "Cancelled",
     "going": "Going",
     "signUp": "Sign up",
@@ -2992,7 +2992,7 @@
   "messages": {
     "title": "Messages",
     "lead": "Your conversations with other people, your marketplace purchases and your reservations, all in one place.",
-    "button": "Messages ({{count}} unread)",
+    "button": "Messages ({count, plural, one {# unread} other {# unread}})",
     "filter": "Show",
     "sources": {
       "ALL": "All",
@@ -3043,9 +3043,9 @@
     "tipMerge": "Nothing is deleted: if you already had an item, it's updated with the file.",
     "choose": "Choose CSV file",
     "template": "Download template",
-    "matched": "{{count}} found",
+    "matched": "{count, plural, one {# found} other {# found}}",
     "doubtful": "{{count}} to confirm",
-    "notFound": "{{count}} not found",
+    "notFound": "{count, plural, one {# not found} other {# not found}}",
     "reviewLead": "Tick what you want to import. “Is it…?” rows look like a catalog item: check them before ticking.",
     "include": "Import row {{line}}",
     "line": "Row {{line}}",
@@ -3054,7 +3054,7 @@
     "propose": "Propose it",
     "other": "Upload another file",
     "import": "Import {{count}}",
-    "done": "{{count}} items imported",
+    "done": "{count, plural, one {# item imported} other {# items imported}}",
     "doneErrors": "{{count}} rows couldn't be saved (for example, because of your plan's limit).",
     "seeCollection": "See my collection",
     "errors": {
@@ -3101,8 +3101,8 @@
   "valuation": {
     "title": "Estimated value",
     "basis": {
-      "SALES": "Based on {{count}} sales in the last 90 days",
-      "ASKING": "Based on {{count}} prices for sale now"
+      "SALES": "{count, plural, one {Based on # sale in the last 90 days} other {Based on # sales in the last 90 days}}",
+      "ASKING": "{count, plural, one {Based on # asking price now} other {Based on # asking prices now}}"
     },
     "chart": "Sale price per week ({{weeks}} weeks)",
     "hint": "Median of what sold on the HobbyCenter marketplace and shops. A guide, not an appraisal.",
@@ -3113,10 +3113,10 @@
     "lead": "The series, sagas and sets you own something from: how far you are and what is missing.",
     "progress": "{{owned}} of {{total}} · {{percent}}%",
     "progressLabel": "Progress of {{title}}",
-    "missing": "Missing: {{count}}",
+    "missing": "{count, plural, one {# missing} other {# missing}}",
     "inWishlist": "In your wishlist",
     "wishlistMissing": "Add the missing ones to the wishlist",
-    "added": "Added to the wishlist: {{count}}",
+    "added": "{count, plural, one {# added to the wishlist} other {# added to the wishlist}}",
     "complete": "Series complete!",
     "emptyTitle": "No series yet",
     "emptyText": "When your collection has something that belongs to a series or a set, you will see here what is left to complete it."
@@ -3150,13 +3150,13 @@
     "shared": "Show it in my activity",
     "isShared": "Shown in your activity",
     "count": {
-      "PLAY": "Times played: {{count}}",
-      "READ": "Times read: {{count}}",
-      "WATCH": "Times watched: {{count}}",
-      "SESSION": "Sessions logged: {{count}}"
+      "PLAY": "{count, plural, one {You have played it # time} other {You have played it # times}}",
+      "READ": "{count, plural, one {You have read it # time} other {You have read it # times}}",
+      "WATCH": "{count, plural, one {You have watched it # time} other {You have watched it # times}}",
+      "SESSION": "{count, plural, one {# session logged} other {# sessions logged}}"
     },
     "total": "{{time}} in total",
-    "sessions": "Entries: {{count}}",
+    "sessions": "{count, plural, one {# entry} other {# entries}}",
     "never": "You haven't logged anything for this item yet.",
     "openAll": "See my journal",
     "emptyTitle": "Nothing logged this year",
@@ -3182,9 +3182,9 @@
       "SESSIONS": "Log in the journal"
     },
     "metric": {
-      "COMPLETED": "Finish: {{count}}",
-      "ADDED": "Add to the collection: {{count}}",
-      "SESSIONS": "Log in the journal: {{count}}"
+      "COMPLETED": "{count, plural, one {Finish #} other {Finish #}}",
+      "ADDED": "{count, plural, one {Add # to the collection} other {Add # to the collection}}",
+      "SESSIONS": "{count, plural, one {Log # time in the journal} other {Log # times in the journal}}"
     },
     "emptyTitle": "No goals yet",
     "emptyText": "For example: finish 30 books, play 50 games or add 20 games to your collection."
@@ -3220,7 +3220,7 @@
     "hobbyLine": "Added: {{added}} · Finished: {{completed}} · Journal: {{sessions}}",
     "finished": "Finished",
     "mostLogged": "Most logged",
-    "times": "Times: {{count}}",
+    "times": "{count, plural, one {# time} other {# times}}",
     "favorites": "Top rated",
     "average": "Average review score: {{avg}}",
     "achievements": "Achievements of the year",
@@ -3244,7 +3244,7 @@
     "pageTitle": "Loans",
     "lead": "What you have lent and what others have lent you. To lend something, open it from your collection.",
     "title": "Loan",
-    "lentTab": "What I lent ({{count}})",
+    "lentTab": "What I lent ({count, plural, one {#} other {#}})",
     "borrowedTab": "Lent to me ({{count}})",
     "lendTitle": "Lend \"{{title}}\"",
     "who": "Who to",
@@ -3278,7 +3278,7 @@
     "start": "Select",
     "stop": "Done",
     "toolbar": "Bulk edit",
-    "selected": "Selected: {{count}}",
+    "selected": "{count, plural, one {# selected} other {# selected}}",
     "all": "All",
     "none": "None",
     "actions": "Change",
@@ -3300,7 +3300,7 @@
     "removeCollection": "Remove from collection",
     "removeWishlist": "Remove from wishlist",
     "remove": "Remove completely",
-    "done": "Done: {{done}}",
+    "done": "{done, plural, one {# done} other {# done}}",
     "partial": "Done: {{done}} · Failed: {{failed}}",
     "confirm": {
       "REMOVE_FROM_COLLECTION": "Remove the selected items ({{count}}) from your collection?",

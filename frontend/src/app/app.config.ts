@@ -12,7 +12,8 @@ import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/
 import { provideRouter, withComponentInputBinding, withViewTransitions } from '@angular/router';
 import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from '@angular/material/form-field';
 import { provideServiceWorker } from '@angular/service-worker';
-import { provideTransloco } from '@jsverse/transloco';
+import { provideTransloco, provideTranslocoTranspiler } from '@jsverse/transloco';
+import { PluralTranspiler } from './core/i18n/plural-transpiler';
 import { routes } from './app.routes';
 import { AVAILABLE_LANGS, DEFAULT_LANG, TranslocoHttpLoader } from './core/i18n/transloco-loader';
 import { LanguageService } from './core/i18n/language.service';
@@ -48,6 +49,8 @@ export const appConfig: ApplicationConfig = {
       },
       loader: TranslocoHttpLoader,
     }),
+    // Plurales «{count, plural, one {…} other {…}}» (ADR-109)
+    provideTranslocoTranspiler(PluralTranspiler),
     // App móvil: enlaces, botón atrás y avisos push (en el navegador no hace nada)
     // (los plugins nativos solo se cargan dentro de la app, no en la web)
     provideAppInitializer(() => {

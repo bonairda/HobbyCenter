@@ -21,7 +21,7 @@
     "main": "Principal",
     "expand": "Desplegar {{name}}",
     "collapse": "Plegar {{name}}",
-    "allHobbies": "Ver todos los hobbies ({{count}} más)",
+    "allHobbies": "Ver todos los hobbies ({count, plural, one {# más} other {# más}})",
     "onlyMyHobbies": "Solo mis hobbies"
   },
   "shell": {
@@ -583,7 +583,7 @@
       "groupEmailsHint": "En lugar de un correo por cada aviso, van todos juntos en el resumen. Los avisos de tu cuenta llegan siempre.",
       "previewTitle": "Así sería tu próximo resumen",
       "previewEmpty": "Por ahora no hay novedades. Sigue comunidades, personas o tiendas para recibirlas.",
-      "previewUnread": "{{count}} avisos sin leer",
+      "previewUnread": "{count, plural, one {# aviso sin leer} other {# avisos sin leer}}",
       "previewMore": "Y {{count}} más"
     },
     "security": {
@@ -604,7 +604,7 @@
       "enabled": "Verificación en dos pasos activada",
       "recoveryTitle": "Códigos de recuperación",
       "recoveryLead": "Si pierdes el móvil, podrás entrar con uno de estos códigos (cada uno vale una vez). Guárdalos en un lugar seguro: no volverás a verlos.",
-      "recoveryLeft": "Te quedan {{count}} códigos de recuperación.",
+      "recoveryLeft": "{count, plural, one {Te queda # código de recuperación.} other {Te quedan # códigos de recuperación.}}",
       "recoveryNew": "Generar códigos nuevos",
       "recoveryCopy": "Copiar",
       "recoveryDownload": "Descargar",
@@ -626,7 +626,7 @@
       "close": "Cerrar sesión",
       "closeOthers": "Cerrar las demás sesiones",
       "closeOthersConfirm": "¿Cerrar la sesión en todos los demás dispositivos?",
-      "closedOthers": "{{count}} sesiones cerradas",
+      "closedOthers": "{count, plural, one {# sesión cerrada} other {# sesiones cerradas}}",
       "closed": "Sesión cerrada",
       "noOtherSessions": "No tienes la sesión abierta en otros dispositivos.",
       "historyTitle": "Actividad de seguridad",
@@ -1636,9 +1636,9 @@
     "emptyShelf": "Nada que mostrar todavía.",
     "emptyLists": "No hay listas públicas.",
     "emptyDashboards": "No hay dashboards públicos.",
-    "followers": "{{count}} seguidores",
+    "followers": "{count, plural, one {# seguidor} other {# seguidores}}",
     "following": "{{count}} siguiendo",
-    "friends": "{{count}} amigos",
+    "friends": "{count, plural, one {# amigo} other {# amigos}}",
     "follow": "Seguir",
     "followBack": "Seguir también",
     "followingAction": "Siguiendo",
@@ -1749,7 +1749,7 @@
     "min": "Desde",
     "max": "Hasta",
     "clear": "Quitar filtros",
-    "count": "{{count}} items",
+    "count": "{count, plural, one {# item} other {# items}}",
     "sort": "Ordenar",
     "sortRelevance": "Relevancia",
     "sortTitle": "Título",
@@ -1951,7 +1951,7 @@
     "private": "Privada",
     "create": "Crear lista",
     "empty": "Aún no tienes listas.",
-    "count": "{{count}} items",
+    "count": "{count, plural, one {# item} other {# items}}",
     "ranked": "ranking",
     "name": "Nombre",
     "description": "Descripción",
@@ -1982,7 +1982,7 @@
     "noPicks": "Aún no hay items en este hobby.",
     "otherWays": "También puedes:",
     "scan": "Escanear códigos",
-    "finishWith": "Terminar ({{count}} añadidos)"
+    "finishWith": "Terminar ({count, plural, one {# añadido} other {# añadidos}})"
   },
   "report": {
     "action": "Reportar",
@@ -2117,7 +2117,7 @@
       "LAUGH": "Me hace gracia",
       "WOW": "Sorprendente"
     },
-    "comments": "{{count}} comentarios",
+    "comments": "{count, plural, one {# comentario} other {# comentarios}}",
     "noComments": "Sin comentarios todavía.",
     "writeComment": "Escribe un comentario (usa @usuario para mencionar)",
     "send": "Enviar",
@@ -2158,7 +2158,7 @@
     "find": "Buscar personas por usuario o nombre",
     "noResults": "No encontramos a nadie con ese nombre.",
     "suggestions": "Personas que quizá conozcas",
-    "mutual": "{{count}} amigos en común",
+    "mutual": "{count, plural, one {# amigo en común} other {# amigos en común}}",
     "addFriend": "Añadir amigo",
     "follow": "Seguir",
     "followBack": "Seguir también",
@@ -2173,7 +2173,7 @@
     "empty": "No tienes notificaciones.",
     "unread": "Sin leer",
     "someone": "Alguien",
-    "bell": "Notificaciones ({{count}} sin leer)",
+    "bell": "Notificaciones ({count, plural, one {# sin leer} other {# sin leer}})",
     "type": {
       "NEW_FOLLOWER": "{{actor}} empezó a seguirte",
       "FRIEND_REQUEST": "{{actor}} quiere ser tu amigo",
@@ -2246,7 +2246,7 @@
     "visibility": "Visibilidad",
     "public": "Pública",
     "private": "Privada",
-    "members": "{{count}} miembros",
+    "members": "{count, plural, one {# miembro} other {# miembros}}",
     "ownedBy": "de {{owner}}",
     "role": {
       "OWNER": "Dueña",
@@ -2269,7 +2269,7 @@
     "forumName": "Nombre del foro",
     "privateNotice": "Comunidad privada: solicita entrar para ver sus foros.",
     "forums": "Foros",
-    "topics": "{{count}} temas",
+    "topics": "{count, plural, one {# tema} other {# temas}}",
     "newTopic": "Nuevo tema",
     "topicTitle": "Título",
     "message": "Mensaje",
@@ -2277,7 +2277,7 @@
     "publish": "Publicar",
     "pinned": "Fijado",
     "locked": "Cerrado",
-    "replies": "{{count}} respuestas",
+    "replies": "{count, plural, one {# respuesta} other {# respuestas}}",
     "noTopics": "Todavía no hay temas.",
     "previous": "Anterior",
     "next": "Siguiente",
@@ -2313,7 +2313,7 @@
     "avatar": "Imagen",
     "removeAvatar": "Quitar imagen",
     "searchPosts": "Buscar en los foros",
-    "searchResults": "{{count}} resultados",
+    "searchResults": "{count, plural, one {# resultado} other {# resultados}}",
     "noResults": "No hay resultados.",
     "moveUp": "Subir",
     "moveDown": "Bajar",
@@ -2326,7 +2326,7 @@
     "bannerHint": "Mejor ancha (p. ej. 1600 × 400).",
     "voteUp": "Votar a favor",
     "voteDown": "Votar en contra",
-    "score": "{{count}} votos",
+    "score": "{count, plural, one {# voto} other {# votos}}",
     "sortBy": "Ordenar temas",
     "sort": {
       "ACTIVE": "Activos",
@@ -2369,7 +2369,7 @@
   },
   "reviews": {
     "title": "Reseñas",
-    "count": "{{count}} reseñas",
+    "count": "{count, plural, one {# reseña} other {# reseñas}}",
     "distribution": "Reparto de notas",
     "writeMine": "Escribe tu reseña",
     "editMine": "Edita tu reseña",
@@ -2386,7 +2386,7 @@
     "showSpoilers": "Mostrar (contiene spoilers)",
     "ratingOf": "Nota {{rating}} de 10",
     "helpful": "Útil ({{count}})",
-    "helpfulCount": "{{count}} la encuentran útil",
+    "helpfulCount": "{count, plural, one {A # persona le resulta útil} other {A # personas les resulta útil}}",
     "replies": "Respuestas ({{count}})",
     "writeReply": "Escribe una respuesta",
     "reply": "Responder",
@@ -2623,7 +2623,7 @@
     "noTransactions": "Aún no tienes transacciones.",
     "noOffers": "No tienes ofertas.",
     "noListings": "No tienes anuncios.",
-    "plusItems": "+{{count}} items",
+    "plusItems": "{count, plural, one {+# item} other {+# items}}",
     "yourTurn": "Te toca responder",
     "with": "con",
     "seeListing": "Ver anuncio",
@@ -2647,7 +2647,7 @@
     "send": "Enviar",
     "you": "Tú",
     "feedbackTitle": "Reputación de {{name}} en el mercado",
-    "averageRating": "media ({{count}} valoraciones)",
+    "averageRating": "media ({count, plural, one {# valoración} other {# valoraciones}})",
     "sales": "ventas",
     "purchases": "compras",
     "seeListings": "Ver sus anuncios",
@@ -2656,7 +2656,7 @@
       "BUYER": "Del comprador @{{username}}"
     },
     "reputation": "Reputación en el mercado",
-    "forSale": "{{count}} en venta o intercambio",
+    "forSale": "{count, plural, one {# en venta o intercambio} other {# en venta o intercambio}}",
     "noneForSale": "Nadie lo vende ahora",
     "sellYours": "Vender el tuyo",
     "sort": {
@@ -2817,7 +2817,7 @@
       "removeConfirm": "¿Quitar «{{name}}» de tus productos?",
       "empty": "Aún no tienes productos",
       "emptyText": "Busca un item del catálogo, ponle precio y existencias y aparecerá en tu tienda y en su ficha.",
-      "stockN": "{{count}} disponibles",
+      "stockN": "{count, plural, one {# disponible} other {# disponibles}}",
       "forSale": "A la venta"
     },
     "offers": {
@@ -2872,7 +2872,7 @@
     "follow": {
       "follow": "Seguir",
       "following": "Siguiendo",
-      "followers": "{{count}} seguidores",
+      "followers": "{count, plural, one {# seguidor} other {# seguidores}}",
       "followed": "Te contaremos sus eventos y productos nuevos en tu resumen por email."
     }
   },
@@ -2933,7 +2933,7 @@
     "nearMe": "Cerca de mí",
     "nearNote": "Tiendas a menos de 50 km. Tu ubicación solo se usa para esta búsqueda y no se guarda.",
     "km": "a {{km}} km",
-    "products": "{{count}} productos",
+    "products": "{count, plural, one {# producto} other {# productos}}",
     "none": "No hay tiendas con esa búsqueda.",
     "noneNear": "No hay tiendas cerca de ti todavía.",
     "noGeo": "No se ha podido obtener tu ubicación."
@@ -2943,7 +2943,7 @@
     "upcoming": "Próximos eventos",
     "free": "Gratis",
     "spotsLeft": "{{count}} de {{total}} plazas libres",
-    "signups": "{{count}} apuntados",
+    "signups": "{count, plural, one {# apuntado} other {# apuntados}}",
     "cancelled": "Cancelado",
     "going": "Apuntado",
     "signUp": "Apuntarme",
@@ -2992,7 +2992,7 @@
   "messages": {
     "title": "Mensajes",
     "lead": "Tus conversaciones con otras personas, tus compras del mercado y tus reservas, todo en un sitio.",
-    "button": "Mensajes ({{count}} sin leer)",
+    "button": "Mensajes ({count, plural, one {# sin leer} other {# sin leer}})",
     "filter": "Mostrar",
     "sources": {
       "ALL": "Todos",
@@ -3043,9 +3043,9 @@
     "tipMerge": "No se borra nada: si ya tenías un item, se actualiza con lo del fichero.",
     "choose": "Elegir archivo CSV",
     "template": "Descargar plantilla",
-    "matched": "{{count}} encontrados",
+    "matched": "{count, plural, one {# encontrado} other {# encontrados}}",
     "doubtful": "{{count}} por confirmar",
-    "notFound": "{{count}} sin encontrar",
+    "notFound": "{count, plural, one {# sin encontrar} other {# sin encontrar}}",
     "reviewLead": "Marca lo que quieres importar. Las filas «¿Es…?» se parecen a un item del catálogo: compruébalas antes de marcarlas.",
     "include": "Importar la fila {{line}}",
     "line": "Fila {{line}}",
@@ -3054,7 +3054,7 @@
     "propose": "Proponerlo",
     "other": "Subir otro archivo",
     "import": "Importar {{count}}",
-    "done": "{{count}} items importados",
+    "done": "{count, plural, one {# item importado} other {# items importados}}",
     "doneErrors": "{{count}} filas no se pudieron guardar (por ejemplo, por el límite de tu plan).",
     "seeCollection": "Ver mi colección",
     "errors": {
@@ -3101,8 +3101,8 @@
   "valuation": {
     "title": "Valor estimado",
     "basis": {
-      "SALES": "Según {{count}} ventas de los últimos 90 días",
-      "ASKING": "Según {{count}} precios a la venta ahora"
+      "SALES": "{count, plural, one {Según # venta de los últimos 90 días} other {Según # ventas de los últimos 90 días}}",
+      "ASKING": "{count, plural, one {Según # precio a la venta ahora} other {Según # precios a la venta ahora}}"
     },
     "chart": "Precio de venta por semana ({{weeks}} semanas)",
     "hint": "Mediana de lo vendido en el mercado y en las tiendas de HobbyCenter. Es una orientación, no una tasación.",
@@ -3113,10 +3113,10 @@
     "lead": "Las series, sagas y sets de los que tienes algo: cuánto llevas y qué te falta.",
     "progress": "{{owned}} de {{total}} · {{percent}} %",
     "progressLabel": "Progreso de {{title}}",
-    "missing": "Te faltan: {{count}}",
+    "missing": "{count, plural, one {Te falta #} other {Te faltan #}}",
     "inWishlist": "En tu wishlist",
     "wishlistMissing": "Añadir lo que falta a la wishlist",
-    "added": "Añadidos a la wishlist: {{count}}",
+    "added": "{count, plural, one {# añadido a la wishlist} other {# añadidos a la wishlist}}",
     "complete": "¡Serie completa!",
     "emptyTitle": "Aún no hay series",
     "emptyText": "Cuando tengas en tu colección algo que forme parte de una serie o un set, verás aquí cuánto te falta para completarlo."
@@ -3150,13 +3150,13 @@
     "shared": "Que salga en mi actividad",
     "isShared": "Sale en tu actividad",
     "count": {
-      "PLAY": "Veces que lo has jugado: {{count}}",
-      "READ": "Veces que lo has leído: {{count}}",
-      "WATCH": "Veces que lo has visto: {{count}}",
-      "SESSION": "Sesiones anotadas: {{count}}"
+      "PLAY": "{count, plural, one {Lo has jugado # vez} other {Lo has jugado # veces}}",
+      "READ": "{count, plural, one {Lo has leído # vez} other {Lo has leído # veces}}",
+      "WATCH": "{count, plural, one {Lo has visto # vez} other {Lo has visto # veces}}",
+      "SESSION": "{count, plural, one {# sesión anotada} other {# sesiones anotadas}}"
     },
     "total": "{{time}} en total",
-    "sessions": "Entradas: {{count}}",
+    "sessions": "{count, plural, one {# entrada} other {# entradas}}",
     "never": "Aún no has anotado nada de este item.",
     "openAll": "Ver mi diario",
     "emptyTitle": "Nada anotado este año",
@@ -3182,9 +3182,9 @@
       "SESSIONS": "Anotar en el diario"
     },
     "metric": {
-      "COMPLETED": "Terminar: {{count}}",
-      "ADDED": "Añadir a la colección: {{count}}",
-      "SESSIONS": "Anotar en el diario: {{count}}"
+      "COMPLETED": "{count, plural, one {Terminar #} other {Terminar #}}",
+      "ADDED": "{count, plural, one {Añadir # a la colección} other {Añadir # a la colección}}",
+      "SESSIONS": "{count, plural, one {Anotar # vez en el diario} other {Anotar # veces en el diario}}"
     },
     "emptyTitle": "Aún no tienes retos",
     "emptyText": "Por ejemplo: terminar 30 libros, jugar 50 partidas o añadir 20 juegos a tu colección."
@@ -3220,7 +3220,7 @@
     "hobbyLine": "Añadidos: {{added}} · Terminados: {{completed}} · Diario: {{sessions}}",
     "finished": "Terminados",
     "mostLogged": "Lo más anotado",
-    "times": "Veces: {{count}}",
+    "times": "{count, plural, one {# vez} other {# veces}}",
     "favorites": "Mejor valorados",
     "average": "Nota media de sus reseñas: {{avg}}",
     "achievements": "Logros del año",
@@ -3244,7 +3244,7 @@
     "pageTitle": "Préstamos",
     "lead": "Lo que has dejado y lo que te han dejado. Para prestar algo, ábrelo desde tu colección.",
     "title": "Préstamo",
-    "lentTab": "Lo que he prestado ({{count}})",
+    "lentTab": "Lo que he prestado ({count, plural, one {#} other {#}})",
     "borrowedTab": "Me han prestado ({{count}})",
     "lendTitle": "Prestar «{{title}}»",
     "who": "A quién",
@@ -3278,7 +3278,7 @@
     "start": "Seleccionar",
     "stop": "Terminar",
     "toolbar": "Edición en bloque",
-    "selected": "Seleccionados: {{count}}",
+    "selected": "{count, plural, one {# seleccionado} other {# seleccionados}}",
     "all": "Todos",
     "none": "Ninguno",
     "actions": "Cambiar",
@@ -3300,7 +3300,7 @@
     "removeCollection": "Quitar de la colección",
     "removeWishlist": "Quitar de la wishlist",
     "remove": "Quitar del todo",
-    "done": "Hecho: {{done}}",
+    "done": "{done, plural, one {# hecho} other {# hechos}}",
     "partial": "Hecho: {{done}} · Con error: {{failed}}",
     "confirm": {
       "REMOVE_FROM_COLLECTION": "¿Quitar de tu colección los seleccionados ({{count}})?",

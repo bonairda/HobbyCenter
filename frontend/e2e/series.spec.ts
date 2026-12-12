@@ -18,7 +18,7 @@ test('series: progreso del set y lo que falta a la wishlist', async ({ page, req
   await expect(serie).toContainText('1 de 2');
   await expect(serie).toContainText(EXPANSION_TITLE);
   await serie.getByRole('button', { name: 'Añadir lo que falta a la wishlist' }).click();
-  await expect(page.getByText('Añadidos a la wishlist: 1')).toBeVisible();
+  await expect(page.getByText('1 añadido a la wishlist')).toBeVisible();
   await expect(
     serie.getByRole('button', { name: 'Añadir lo que falta a la wishlist' }),
   ).toBeHidden();

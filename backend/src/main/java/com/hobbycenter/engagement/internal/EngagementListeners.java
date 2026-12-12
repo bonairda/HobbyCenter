@@ -28,33 +28,37 @@ class EngagementListeners {
 
 	private final GoalService goals;
 
-	EngagementListeners(AchievementService achievements, ReviewService reviews, GoalService goals) {
+	private final EvaluationQueue queue;
+
+	EngagementListeners(AchievementService achievements, ReviewService reviews, GoalService goals,
+			EvaluationQueue queue) {
 		this.achievements = achievements;
 		this.reviews = reviews;
 		this.goals = goals;
+		this.queue = queue;
 	}
+
+	// Los cambios de la colección llegan en ráfagas (importar, editar en bloque): se agrupan (ADR-109)
 
 	@ApplicationModuleListener
 	void on(ItemAddedToCollection e) {
-		achievements.evaluate(e.userId(), Set.of(Metric.COLLECTION_SIZE));
-		goals.evaluate(e.userId());
+		queue.request(e.userId(), Set.of(Metric.COLLECTION_SIZE), true);
 	}
 
 	/** Una entrada del diario cuenta para los retos de sesiones (ADR-102). */
 	@ApplicationModuleListener
 	void on(ActivityLogged e) {
-		goals.evaluate(e.userId());
+		queue.request(e.userId(), Set.of(), true);
 	}
 
 	@ApplicationModuleListener
 	void on(ItemAddedToWishlist e) {
-		achievements.evaluate(e.userId(), Set.of(Metric.WISHLIST_SIZE));
+		queue.request(e.userId(), Set.of(Metric.WISHLIST_SIZE), false);
 	}
 
 	@ApplicationModuleListener
 	void on(TrackingStatusChanged e) {
-		achievements.evaluate(e.userId(), Set.of(Metric.COMPLETED));
-		goals.evaluate(e.userId());
+		queue.request(e.userId(), Set.of(Metric.COMPLETED), true);
 	}
 
 	@ApplicationModuleListener

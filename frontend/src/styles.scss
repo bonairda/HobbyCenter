@@ -421,3 +421,15 @@ li.empty-item {
   padding: 0;
   background: none;
 }
+
+/* Hueco del buscador mientras se carga: mismo tamaño para que no salte la cabecera */
+.shell__search-placeholder {
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  height: 40px;
+  width: min(360px, 40vw);
+  border-radius: 24px;
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface-variant);
+}
