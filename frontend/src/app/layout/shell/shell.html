@@ -134,9 +134,9 @@
         <button mat-icon-button (click)="toggleDrawer(drawer)" [attr.aria-label]="t('shell.menu')">
           <mat-icon>menu</mat-icon>
         </button>
-        <a routerLink="/" class="shell__brand">
-          <mat-icon>hub</mat-icon>
-          <span>HobbyCenter</span>
+        <a routerLink="/" class="shell__brand" aria-label="HobbyCenter">
+          <mat-icon aria-hidden="true">hub</mat-icon>
+          <span class="shell__brand-name">HobbyCenter</span>
         </a>
         <span class="shell__spacer"></span>
         @if (!isMobile()) {
@@ -262,13 +262,30 @@
               <mat-icon>add_business</mat-icon>{{ t('shop.switch.create') }}
             </a>
             <mat-divider />
+            <!-- Las entradas con hijas son un submenú: el menú no pasa de una pantalla (ADR-115) -->
             @for (item of navigation.nav().user; track item.id) {
-              <a mat-menu-item [routerLink]="item.route">
-                @if (item.icon) {
-                  <mat-icon>{{ item.icon }}</mat-icon>
-                }
-                {{ item.label }}
-              </a>
+              @if (item.children.length) {
+                <button mat-menu-item [matMenuTriggerFor]="groupMenu">
+                  <mat-icon>{{ item.icon || 'folder' }}</mat-icon>{{ item.label }}
+                </button>
+                <mat-menu #groupMenu="matMenu">
+                  @for (child of item.children; track child.id) {
+                    <a mat-menu-item [routerLink]="child.route">
+                      @if (child.icon) {
+                        <mat-icon>{{ child.icon }}</mat-icon>
+                      }
+                      {{ child.label }}
+                    </a>
+                  }
+                </mat-menu>
+              } @else {
+                <a mat-menu-item [routerLink]="item.route">
+                  @if (item.icon) {
+                    <mat-icon>{{ item.icon }}</mat-icon>
+                  }
+                  {{ item.label }}
+                </a>
+              }
             }
             <mat-divider />
             <button mat-menu-item [matMenuTriggerFor]="langMenu">

@@ -33,6 +33,14 @@
   color: inherit;
   text-decoration: none;
   font: var(--mat-sys-title-large);
+  min-width: 0;
+}
+
+/* En los móviles más estrechos solo cabe el logo: el nombre empujaba el avatar fuera (ADR-115) */
+@media (max-width: 399.98px) {
+  .shell__brand-name {
+    display: none;
+  }
 }
 
 .shell__spacer {

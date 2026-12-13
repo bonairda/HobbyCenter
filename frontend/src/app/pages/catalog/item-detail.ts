@@ -101,8 +101,12 @@ import { ShopOffers } from '../shop/shop-extras';
           [style.--hc-cover]="i.coverUrl ? 'url(' + i.coverUrl + ')' : null"
         >
           <div class="cover">
-            @if (selectedImage() ?? i.coverUrl; as src) {
-              <img [src]="src" [alt]="i.title" />
+            @if ((selectedImage() ?? i.coverUrl) && !brokenCover(); as _) {
+              <img
+                [src]="selectedImage() ?? i.coverUrl"
+                [alt]="i.title"
+                (error)="brokenCover.set(true)"
+              />
             } @else {
               <hc-cover-placeholder
                 [title]="i.title"
@@ -177,12 +181,12 @@ import { ShopOffers } from '../shop/shop-extras';
         @if (i.images.length) {
           <div class="gallery">
             @if (i.coverUrl) {
-              <button class="thumb" (click)="selectedImage.set(null)">
+              <button class="thumb" (click)="selectedImage.set(null); brokenCover.set(false)">
                 <img [src]="i.coverUrl" alt="" />
               </button>
             }
             @for (img of i.images; track img.fileId) {
-              <button class="thumb" (click)="selectedImage.set(img.url)">
+              <button class="thumb" (click)="selectedImage.set(img.url); brokenCover.set(false)">
                 <img [src]="img.url" alt="" />
               </button>
             }
@@ -494,6 +498,8 @@ export class ItemDetail {
   protected readonly schema = signal<AttributeView[]>([]);
   protected readonly notFound = signal(false);
   protected readonly selectedImage = signal<string | null>(null);
+  /** Si la imagen no carga, se ve el marcador con las iniciales. */
+  protected readonly brokenCover = signal(false);
   protected readonly reason = signal('');
   /** Noticias que mencionan el item (las 5 últimas) y si hay más. */
   protected readonly news = signal<NewsView[]>([]);
@@ -544,6 +550,7 @@ export class ItemDetail {
   protected load(id: string): void {
     this.notFound.set(false);
     this.selectedImage.set(null);
+    this.brokenCover.set(false);
     this.api
       .invoke(getItem, { id })
       .then((item) => {

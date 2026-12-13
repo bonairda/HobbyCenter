@@ -257,6 +257,10 @@ export class EditionSelect {
       color: var(--mat-sys-on-surface-variant);
       font: var(--mat-sys-body-small);
     }
+    /* El aviso de «sin ediciones», con la letra de los demás bloques de la ficha */
+    p.muted {
+      font: var(--mat-sys-body-medium);
+    }
   `,
 })
 export class ItemEditions {

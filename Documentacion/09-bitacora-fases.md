@@ -13,6 +13,23 @@ Plantilla:
 
 ---
 
+## Secciones dentro del hobby, avatar en bloques y móvil a lo ancho — 2026-12-14
+
+**Hecho** ([ADR-115](08-registro-decisiones.md#adr-115)):
+- Pestañas del hobby con las cinco primeras secciones y «Más»; el inicio del hobby lista todas sus secciones y pierde «Ver catálogo».
+- Menú del avatar con los submenús «Mi colección» y «Compras y ventas»; «Buscar» fuera del menú lateral (V81).
+- Inicio: resumen a cero compacto y bienvenida a todo el ancho. Además: selector de tema ajustado, letra de «sin ediciones» igual al resto, marcador si una portada no carga, y «Cerrar las demás sesiones» arriba con las sesiones viejas plegadas.
+- Móvil: catálogo a dos columnas con orden y vista en una fila, accesos del hobby compactos y solo el logo por debajo de 400 px (el avatar se salía de la pantalla a 360 px, lo encontró la prueba nueva).
+- `e2e/mobile.spec.ts`: pantallas principales sin desbordamiento horizontal a 360 px.
+
+**Pruebas:** backend `verify` (176 tests), 25 ficheros de pruebas unitarias, build de producción y 74 E2E (con accesibilidad, estilo y el nuevo de móvil) pasan. Capturas revisadas en escritorio y móvil.
+
+**Desviaciones:**
+- Las dos portadas que se veían como un bloque de color no estaban rotas: son imágenes de prueba de un solo color.
+- Las sesiones «Navegador» sin más datos vienen de los inicios de sesión de los E2E (no envían un navegador conocido), así que no se cambian los nombres de dispositivo.
+
+**Deuda:** ninguna.
+
 ## Pestañas por hobby, ajustes agrupados y esquinas vigiladas — 2026-12-13
 
 **Hecho** ([ADR-114](08-registro-decisiones.md#adr-114)):

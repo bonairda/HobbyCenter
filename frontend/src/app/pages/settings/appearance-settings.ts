@@ -78,6 +78,7 @@ type ChoiceKey = keyof typeof CHOICES;
       <form class="form-grid" [formGroup]="form" (ngSubmit)="save()">
         <label class="label">{{ t('settings.appearance.theme') }}</label>
         <mat-button-toggle-group
+          class="theme-mode"
           formControlName="theme"
           [attr.aria-label]="t('settings.appearance.theme')"
         >
@@ -243,6 +244,11 @@ type ChoiceKey = keyof typeof CHOICES;
     </ng-container>
   `,
   styles: `
+    /* Solo lo que ocupan sus tres opciones, no todo el ancho del formulario */
+    .theme-mode {
+      justify-self: start;
+      width: fit-content;
+    }
     .section {
       font: var(--mat-sys-title-medium);
       margin: 32px 0 4px;

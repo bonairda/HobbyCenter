@@ -132,7 +132,19 @@ import { WidgetBody } from './widget-body';
 export class DashboardView {
   /** El widget no tiene nada que enseñar (listas vacías, sin cifras ni texto). */
   protected isEmpty(d: WidgetDataView | null | undefined): boolean {
-    if (!d || d.state !== 'OK' || d.summary || d.text) return false;
+    if (!d || d.state !== 'OK' || d.text) return false;
+    // Un resumen todo a cero se enseña, pero sin reservar el alto de uno con datos
+    if (d.summary) {
+      const s = d.summary;
+      return (
+        !s.values.length &&
+        !s.collectionCount &&
+        !s.totalQuantity &&
+        !s.trackedCount &&
+        !s.hobbyCount &&
+        !s.wishlistCount
+      );
+    }
     const lists = [
       d.achievements,
       d.activities,

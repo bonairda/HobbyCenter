@@ -1,25 +1,41 @@
-import { Component, input } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Component, computed, inject, input } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { MatTabsModule } from '@angular/material/tabs';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { filter, map } from 'rxjs';
 import { HobbyNav } from '../../api/models/hobby-nav';
+
+/** Secciones que caben en la barra; el resto va en «Más» y en el inicio del hobby (ADR-115). */
+export const MAIN_SECTIONS = 5;
 
 /**
  * Secciones del hobby en el que estás (las entradas de su menú), en pestañas encima de la página.
- * El menú lateral lleva solo el hobby: así no crece con cada hobby abierto (ADR-114). Sin panel de
- * pestañas: son enlaces de navegación y la página va debajo.
+ * El menú lateral lleva solo el hobby (ADR-114). Salen las primeras del orden del menú, que decide
+ * la administración por hobby; las demás, en «Más». Todas están también en el inicio del hobby.
  */
 @Component({
   selector: 'hc-hobby-tabs',
-  imports: [MatTabsModule, RouterLink, RouterLinkActive, TranslocoDirective],
+  imports: [
+    MatTabsModule,
+    MatMenuModule,
+    MatIconModule,
+    RouterLink,
+    RouterLinkActive,
+    TranslocoDirective,
+  ],
   template: `
     <nav
       *transloco="let t"
       mat-tab-nav-bar
+      mat-stretch-tabs="false"
+      mat-align-tabs="start"
       class="tabs"
       [attr.aria-label]="t('nav.hobbySections', { name: hobby().name })"
     >
-      @for (item of hobby().items; track item.id; let first = $first) {
+      @for (item of main(); track item.id; let first = $first) {
         <a
           mat-tab-link
           [routerLink]="item.route"
@@ -31,7 +47,31 @@ import { HobbyNav } from '../../api/models/hobby-nav';
           {{ item.label }}
         </a>
       }
+      @if (more().length) {
+        <a
+          mat-tab-link
+          class="more"
+          [active]="!!activeMore()"
+          [matMenuTriggerFor]="moreMenu"
+          (click)="$event.preventDefault()"
+          href=""
+          aria-haspopup="menu"
+        >
+          {{ activeMore()?.label ?? t('nav.more') }}
+          <mat-icon>arrow_drop_down</mat-icon>
+        </a>
+      }
     </nav>
+    <mat-menu #moreMenu="matMenu">
+      @for (item of more(); track item.id) {
+        <a mat-menu-item [routerLink]="item.route">
+          @if (item.icon) {
+            <mat-icon>{{ item.icon }}</mat-icon>
+          }
+          {{ item.label }}
+        </a>
+      }
+    </mat-menu>
   `,
   styles: `
     :host {
@@ -41,13 +81,33 @@ import { HobbyNav } from '../../api/models/hobby-nav';
     .tabs {
       --mat-tab-divider-color: var(--mat-sys-outline-variant);
     }
-    /* Solo texto, sin iconos: caben más secciones sin desplazar la barra */
     a {
       min-width: 0;
       padding-inline: 14px;
     }
+    .more mat-icon {
+      margin-inline-start: 2px;
+    }
   `,
 })
 export class HobbyTabs {
+  private readonly router = inject(Router);
   readonly hobby = input.required<HobbyNav>();
+
+  protected readonly main = computed(() => this.hobby().items.slice(0, MAIN_SECTIONS));
+  protected readonly more = computed(() => this.hobby().items.slice(MAIN_SECTIONS));
+
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+
+  /** La sección de «Más» en la que estás: la pestaña lleva su nombre y se marca. */
+  protected readonly activeMore = computed(() => {
+    const path = this.url().split(/[?#]/)[0];
+    return this.more().find((i) => path === i.route || path.startsWith(i.route + '/'));
+  });
 }

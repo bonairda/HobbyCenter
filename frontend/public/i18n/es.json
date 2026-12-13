@@ -21,7 +21,8 @@
     "main": "Principal",
     "allHobbies": "Ver todos los hobbies ({count, plural, one {# más} other {# más}})",
     "onlyMyHobbies": "Solo mis hobbies",
-    "hobbySections": "Secciones de {{name}}"
+    "hobbySections": "Secciones de {{name}}",
+    "more": "Más"
   },
   "shell": {
     "menu": "Abrir menú",
@@ -653,7 +654,8 @@
         "SESSIONS_CLOSED_BY_STAFF": "El equipo de HobbyCenter cerró tus sesiones",
         "VIEWED_BY_STAFF": "El equipo de HobbyCenter consultó tu cuenta",
         "IMPERSONATED_BY_STAFF": "El equipo de HobbyCenter vio la app como tú (solo lectura)"
-      }
+      },
+      "showAllSessions": "Ver las {{count}} sesiones"
     }
   },
   "admin": {
@@ -1779,7 +1781,6 @@
     "contentTypes": "Qué puedes registrar",
     "collectible": "Coleccionable",
     "trackable": "Con seguimiento",
-    "openCatalog": "Ver catálogo",
     "follow": "Seguir",
     "following": "Siguiendo",
     "recommendations": "Te puede interesar",

@@ -133,16 +133,17 @@
 
 ```
 MAIN (visitante):     Explorar · Iniciar sesión · Registro
-MAIN (autenticado):   Inicio · Actividad · Explorar · Buscar · Novedades · [Selector de hobby]   (campana de notificaciones en la cabecera)
+MAIN (autenticado):   Inicio · Actividad · Explorar · Novedades (Buscar, en la barra superior y en la inferior del móvil; ADR-115) · [Selector de hobby]   (campana de notificaciones en la cabecera)
 HOBBY (/h/:hobby):    Inicio del hobby · Catálogo · Mi colección[COLLECTION] · Escanear[COLLECTION] · Wishlist[WISHLIST]
                       · Seguimiento[TRACKING] · Comunidad[COMMUNITY]* · Noticias[NEWS]* · Mercado[MARKETPLACE]*
-USER (avatar):        Mi perfil · Amigos · Estadísticas y logros · Mis listas[LISTS] · Notificaciones · Premium · Dashboards · Ajustes · Cerrar sesión
+USER (avatar):        Mi perfil · Amigos · Mensajes · Notificaciones · Mi colección ▸ (Estadísticas y logros · Mi año · Mis listas · Mis retos · Dashboards · Mis propuestas · Préstamos)
+                      · Compras y ventas ▸ (Mis compras y ventas · Mis pedidos y reservas · Intercambios) · Premium · Ajustes · Administración · Idioma · Tema · Cerrar sesión   (V81, ADR-115)
 ADMIN:                según permisos config.* / content.* / admin.*
 ```
 `[MÓDULO]` = visible solo si el hobby tiene el módulo activo. `*` = aparece en la fase correspondiente.
 
 Cómo se ve ([ADR-114](08-registro-decisiones.md#adr-114)):
-- En el menú lateral cada hobby es una sola entrada. Sus secciones (HOBBY) salen como pestañas encima de cada pantalla del hobby.
+- En el menú lateral cada hobby es una sola entrada. Sus secciones (HOBBY) salen como pestañas encima de cada pantalla del hobby. En la barra van las cinco primeras del orden del menú y el resto en «Más»; el inicio del hobby las muestra todas como accesos ([ADR-115](08-registro-decisiones.md#adr-115)).
 - Con sesión iniciada, idioma y tema están en el menú del avatar; sin sesión, en la barra superior.
 - Ajustes: pestañas Perfil · Cuenta y seguridad (Cuenta, Seguridad, Suscripción) · Preferencias (Apariencia, Notificaciones, Privacidad) · Mis datos; dentro de un grupo, una segunda fila elige la página. Las rutas `/settings/*` no cambian.
 - Inicio: los widgets vacíos ocupan una fila; con un solo tablero, editar y ver tableros van junto al saludo.

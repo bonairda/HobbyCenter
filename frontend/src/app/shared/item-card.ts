@@ -1,7 +1,7 @@
 import { CoverPlaceholder } from './cover-placeholder';
 import { AppearanceService } from '../core/theme/appearance.service';
 import { NavigationService } from '../core/navigation/navigation.service';
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
@@ -43,8 +43,13 @@ export interface ItemCardData {
     <a class="link" [routerLink]="['/h', i.hobby, 'items', i.id]" *transloco="let t">
       <mat-card appearance="outlined" [style.--hc-card-hobby]="hobbyColor()">
         <div class="cover">
-          @if (i.coverUrl) {
-            <img [src]="i.coverUrl" [alt]="i.title" loading="lazy" />
+          @if (i.coverUrl && !brokenCover()) {
+            <img
+              [src]="i.coverUrl"
+              [alt]="i.title"
+              loading="lazy"
+              (error)="brokenCover.set(true)"
+            />
           } @else {
             <hc-cover-placeholder [title]="i.title" [icon]="i.contentTypeIcon" [hobby]="i.hobby" />
           }
@@ -262,6 +267,8 @@ export interface ItemCardData {
   `,
 })
 export class ItemCard {
+  /** Si la imagen no carga, se ve el marcador con las iniciales en lugar de un hueco. */
+  protected readonly brokenCover = signal(false);
   private readonly appearance = inject(AppearanceService);
   private readonly navigation = inject(NavigationService);
   /** Color del hobby del item para esta persona (el suyo o el del hobby). */

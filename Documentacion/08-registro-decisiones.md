@@ -1538,3 +1538,41 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - Los datos visibles en las tarjetas siguen marcándose con las clases del [ADR-098](#adr-098).
 
 ---
+
+### ADR-115 · Las secciones del hobby se encuentran dentro del hobby y el menú del avatar va en bloques <a id="adr-115"></a>
+
+**Estado:** aceptada · 2026-12-14
+
+**Contexto:** con el [ADR-114](#adr-114), las secciones de un hobby pasaron a pestañas, pero eran más de diez y había que desplazar la barra (en el móvil solo se veían dos). Había más problemas:
+- el menú del avatar tenía 17 entradas seguidas;
+- «Buscar» del menú lateral repetía el buscador de la barra;
+- «Ver catálogo» repetía la pestaña;
+- en un móvil de 360 px el nombre de la app sacaba el avatar de la pantalla.
+
+**Decisión:**
+1. **Secciones dentro del hobby:**
+   - La barra de pestañas muestra las cinco primeras secciones del menú del hobby (el orden lo decide la administración por hobby). El resto va en «Más», que toma el nombre de la sección abierta y se marca.
+   - El inicio del hobby muestra todas sus secciones como accesos con icono, en lugar del botón «Ver catálogo».
+2. **Menú del avatar en bloques** (migración V81): las entradas pueden tener hijas, igual que en el menú lateral ([ADR-086](#adr-086)), y se muestran como submenú.
+   - «Mi colección»: estadísticas y logros, mi año, listas, retos, tableros, propuestas y préstamos.
+   - «Compras y ventas»: compras y ventas, pedidos y reservas, e intercambios.
+   - Los grupos (`#collection`, `#trading`) solo salen si tienen alguna entrada visible.
+3. **Sin duplicados:** «Buscar» deja de salir en el menú lateral (V81). En el móvil sigue en la barra inferior y en escritorio está el buscador de la barra.
+4. **Pantallas:**
+   - «Resumen de colección» todo a cero no reserva alto.
+   - La tarjeta de bienvenida va a todo el ancho.
+   - El selector de tema ocupa solo sus tres opciones.
+   - El texto de «sin ediciones» tiene la letra de los demás bloques.
+   - Si una portada no carga, sale el marcador con las iniciales.
+5. **Sesiones abiertas:** «Cerrar las demás sesiones» va arriba. Se ordenan con este dispositivo primero y luego las más recientes; solo se ven cinco y el resto sale con «Ver las N sesiones».
+6. **Móvil:**
+   - Catálogo con dos tarjetas por fila, y el orden y la vista en una sola fila.
+   - Accesos del hobby más compactos y descripción del hobby en dos líneas como máximo.
+   - Por debajo de 400 px la barra superior muestra solo el logo.
+   - `e2e/mobile.spec.ts` recorre las pantallas principales a 360 px y falla si algo se sale por los lados.
+
+**Consecuencias:**
+- Para que una sección salga en la barra, la administración la sube entre las cinco primeras del menú del hobby. Ninguna sección queda escondida: todas están en «Más» y en el inicio del hobby.
+- Una entrada nueva del menú del avatar se añade con `parent_id` a su grupo.
+
+---

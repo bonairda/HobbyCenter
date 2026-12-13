@@ -114,6 +114,8 @@ const PAGE_SIZE = 24;
               }
             </mat-select>
           </mat-form-field>
+          <!-- Orden y vista juntos: en el móvil comparten fila bajo el buscador -->
+          <hc-view-toggle storageKey="catalog" [(mode)]="view" />
         </div>
 
         <div class="layout">
@@ -282,7 +284,6 @@ const PAGE_SIZE = 24;
           <section class="results">
             <div class="results-bar">
               <span class="count">{{ t('catalog.count', { count: total() }) }}</span>
-              <hc-view-toggle storageKey="catalog" [(mode)]="view" />
             </div>
             @if (loading() && items().length === 0) {
               <hc-skeleton-grid [count]="8" [layout]="view()" />
@@ -380,6 +381,17 @@ const PAGE_SIZE = 24;
     .sort {
       width: 200px;
     }
+    @media (max-width: 599px) {
+      .bar .sort {
+        flex: 1 1 0;
+        width: auto;
+      }
+      /* Dos tarjetas por fila en el móvil: una sola ocupaba toda la pantalla */
+      .grid:not(.list) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+    }
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(var(--hc-card-min, 180px), 1fr));
@@ -392,7 +404,6 @@ const PAGE_SIZE = 24;
     .results-bar {
       display: flex;
       align-items: center;
-      justify-content: flex-end;
       gap: 12px;
       margin-bottom: 12px;
       .count {
