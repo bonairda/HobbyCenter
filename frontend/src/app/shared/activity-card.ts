@@ -262,7 +262,7 @@ export const REACTIONS: { code: string; emoji: string }[] = [
       .nocover {
         width: 48px;
         height: 64px;
-        border-radius: 4px;
+        border-radius: var(--hc-radius-sm);
         object-fit: cover;
         background: var(--mat-sys-surface-container-high);
         display: grid;

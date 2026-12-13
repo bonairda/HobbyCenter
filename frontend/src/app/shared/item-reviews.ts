@@ -262,7 +262,7 @@ const PAGE = 10;
     }
     .bar {
       height: 6px;
-      border-radius: 3px;
+      border-radius: var(--hc-radius-sm);
       background: var(--mat-sys-surface-container-high);
       overflow: hidden;
       span {

@@ -1,4 +1,5 @@
 import { GlobalSearch } from './global-search';
+import { HobbyTabs } from './hobby-tabs';
 import { isSearchShortcut } from './search-shortcut';
 import {
   Component,
@@ -50,7 +51,6 @@ interface BottomEntry {
 }
 
 const COLLAPSED_KEY = 'hc.nav.collapsed';
-const EXPANDED_KEY = 'hc.nav.expanded';
 
 function readSet(key: string): Set<string> {
   try {
@@ -96,6 +96,7 @@ function rank(list: readonly string[], slug: string): number {
   host: { '(document:keydown)': 'searchShortcut($event)' },
   imports: [
     GlobalSearch,
+    HobbyTabs,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -200,10 +201,13 @@ export class Shell {
   }
   /** Secciones plegadas ('main', 'hobbies', 'drawer' = barra entera en escritorio); se recuerdan en este navegador. */
   protected readonly collapsed = signal(readSet(COLLAPSED_KEY));
-  /** Hobbies desplegados (submenú visible); el del hobby en el que estás se abre solo. */
-  protected readonly expanded = signal(readSet(EXPANDED_KEY));
   /** Hobby de la página actual (/h/:hobby…), para teñir sus pantallas con su color. */
   private readonly currentHobby = signal<string | null>(null);
+  /** El hobby en el que estás, con sus secciones para las pestañas. */
+  protected readonly currentHobbyNav = computed(() => {
+    const slug = this.currentHobby();
+    return slug ? (this.navigation.nav().hobbies.find((h) => h.slug === slug) ?? null) : null;
+  });
   protected readonly currentHobbyColor = computed(() => {
     const slug = this.currentHobby();
     return slug
@@ -277,15 +281,12 @@ export class Shell {
       window.removeEventListener('online', setOnline);
       window.removeEventListener('offline', setOnline);
     });
-    // Al entrar en un hobby, su submenú se despliega
+    // Hobby de la página actual: su color y sus pestañas
     inject(Router)
       .events.pipe(filter((e) => e instanceof NavigationEnd))
       .subscribe((e) => {
         const slug = /^\/h\/([^/?#]+)/.exec((e as NavigationEnd).urlAfterRedirects)?.[1];
         this.currentHobby.set(slug ?? null);
-        if (slug && !this.expanded().has(slug)) {
-          this.setExpanded(slug, true);
-        }
       });
     effect(() => {
       this.language.current();
@@ -305,18 +306,6 @@ export class Shell {
     else next.add(section);
     this.collapsed.set(next);
     writeSet(COLLAPSED_KEY, next);
-  }
-
-  protected toggleHobby(slug: string): void {
-    this.setExpanded(slug, !this.expanded().has(slug));
-  }
-
-  private setExpanded(slug: string, open: boolean): void {
-    const next = new Set(this.expanded());
-    if (open) next.add(slug);
-    else next.delete(slug);
-    this.expanded.set(next);
-    writeSet(EXPANDED_KEY, next);
   }
 
   /** En móvil abre o cierra el panel; en escritorio pliega la barra lateral y lo recuerda. */

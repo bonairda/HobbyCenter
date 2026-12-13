@@ -1500,3 +1500,41 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - `--hc-card-stripe` desaparece.
 
 ---
+
+### ADR-114 · Navegación por hobby en pestañas y pantallas que no enseñan huecos <a id="adr-114"></a>
+
+**Estado:** aceptada · 2026-12-13
+
+**Contexto:** tras el [ADR-113](#adr-113), al revisar la app quedaban cosas que no se entendían o sobraban:
+- El menú lateral desplegaba cada hobby con todas sus secciones: con varios hobbies era muy largo y los nombres largos se cortaban.
+- Idioma y tema ocupaban la barra superior aunque se cambian muy pocas veces.
+- Ajustes tenía ocho pestañas al mismo nivel.
+- El inicio dejaba un hueco por cada widget vacío y los botones del tablero ocupaban una fila para ellos solos.
+- Los items sin imagen se veían como un bloque gris, y en la ficha el selector de «Seguimiento» quedaba pegado a los botones.
+- «Escanear» salía en hobbies nuevos aunque sus productos no tuvieran código de barras.
+- Nada impedía volver a poner esquinas con números sueltos.
+
+**Decisión:**
+1. **Navegación:**
+   - En el menú lateral cada hobby es una sola entrada.
+   - Sus secciones (las de `menu_items`, con lo que cambie la administración por hobby) salen como pestañas encima de cada pantalla del hobby (`hc-hobby-tabs`).
+   - Con sesión iniciada, idioma y tema pasan al menú del avatar; sin sesión siguen en la barra.
+   - Ajustes se agrupa en cuatro pestañas: Perfil · Cuenta y seguridad (Cuenta, Seguridad, Suscripción) · Preferencias (Apariencia, Notificaciones, Privacidad) · Mis datos. Un grupo con varias páginas muestra una segunda fila para elegir. Las rutas no cambian.
+2. **Pantallas:**
+   - Inicio: un widget sin nada que mostrar ocupa una sola fila. Las filas del tablero se ajustan al contenido y un widget con datos mantiene el alto que tenía.
+   - Inicio con un solo tablero: los botones de editar y de ver los tableros van junto al saludo.
+   - Un item sin imagen muestra sus iniciales y el icono del hobby sobre el color del hobby (`hc-cover-placeholder`). Se usa en las tarjetas, las recomendaciones y la ficha; en la ficha la portada es más estrecha.
+   - El seguimiento de la ficha va en su propia fila, separado de los botones.
+   - La cabecera del hobby se reparte en dos líneas en el móvil.
+3. **Escanear al crear un hobby:** el formulario pregunta «Sus productos se pueden escanear» (desmarcado). Sin marcar, se oculta «Escanear» en el menú del hobby nuevo, que se puede volver a mostrar en su pestaña Menú.
+4. **Esquinas vigiladas:**
+   - `npm run check:radius` (también en el CI) falla si un estilo pone un `border-radius` que no sea una de las tres variables, `0` o `50%`.
+   - `e2e/style.spec.ts` comprueba en varias pantallas que botones, campos, chips y tarjetas pintan las esquinas de la escala y que cambian juntas con la preferencia «Esquinas».
+   - Los interruptores y casillas sin texto visible reciben su nombre con `[aria-label]` (la entrada del componente), no con `[attr.aria-label]`, que no llega al control real.
+
+**Consecuencias:**
+- Una sección nueva de un hobby solo necesita su entrada en `menu_items`: sale como pestaña sin tocar el frontend.
+- Un estilo con una esquina suelta no pasa el CI.
+- Los datos visibles en las tarjetas siguen marcándose con las clases del [ADR-098](#adr-098).
+
+---

@@ -1,3 +1,6 @@
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { listHobbyMenu } from '../../../api/fn/hobby-menu-controller/list-hobby-menu';
+import { updateHobbyMenuEntry } from '../../../api/fn/hobby-menu-controller/update-hobby-menu-entry';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -20,6 +23,7 @@ import { EmptyState } from '../../../shared/states';
 @Component({
   selector: 'hc-admin-hobbies',
   imports: [
+    MatCheckboxModule,
     EmptyState,
     FormsModule,
     RouterLink,
@@ -55,6 +59,9 @@ import { EmptyState } from '../../../shared/states';
               <mat-hint>{{ t('admin.common.slugHint') }}</mat-hint>
             </mat-form-field>
             <hc-i18n-input [label]="t('admin.common.name')" [(value)]="name" />
+            <!-- Escanear solo donde los productos llevan código de barras o se reconocen (ADR-114) -->
+            <mat-checkbox [(ngModel)]="scannable">{{ t('admin.hobbies.scannable') }}</mat-checkbox>
+            <p class="hint">{{ t('admin.hobbies.scannableHint') }}</p>
             <div class="actions">
               <button mat-flat-button (click)="create()" [disabled]="!slug || !name['es']">
                 {{ t('admin.common.create') }}
@@ -97,6 +104,8 @@ export class AdminHobbies {
   protected readonly error = signal<string | null>(null);
   protected slug = '';
   protected name: I18nText = {};
+  /** Si no, «Escanear» se oculta en su menú al crearlo (se cambia luego en su pestaña Menú). */
+  protected scannable = false;
 
   constructor() {
     void this.load();
@@ -120,6 +129,17 @@ export class AdminHobbies {
           sortOrder: this.hobbies().length * 10,
         },
       });
+      if (!this.scannable) {
+        const menu = await this.api.invoke(listHobbyMenu, { id: hobby.id });
+        const scan = menu.find((m) => m.route.endsWith('/scan'));
+        if (scan?.visible) {
+          await this.api.invoke(updateHobbyMenuEntry, {
+            id: hobby.id,
+            itemId: scan.id,
+            body: { visible: false },
+          });
+        }
+      }
       await this.router.navigate(['/admin/hobbies', hobby.id]);
     } catch (e) {
       this.error.set(problemCode(e));

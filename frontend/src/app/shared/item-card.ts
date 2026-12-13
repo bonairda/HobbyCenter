@@ -1,3 +1,4 @@
+import { CoverPlaceholder } from './cover-placeholder';
 import { AppearanceService } from '../core/theme/appearance.service';
 import { NavigationService } from '../core/navigation/navigation.service';
 import { Component, computed, inject, input } from '@angular/core';
@@ -28,7 +29,14 @@ export interface ItemCardData {
  */
 @Component({
   selector: 'hc-item-card',
-  imports: [DecimalPipe, RouterLink, MatCardModule, MatIconModule, TranslocoDirective],
+  imports: [
+    CoverPlaceholder,
+    DecimalPipe,
+    RouterLink,
+    MatCardModule,
+    MatIconModule,
+    TranslocoDirective,
+  ],
   host: { '[class.list]': "layout() === 'list'" },
   template: `
     @let i = item();
@@ -38,7 +46,7 @@ export interface ItemCardData {
           @if (i.coverUrl) {
             <img [src]="i.coverUrl" [alt]="i.title" loading="lazy" />
           } @else {
-            <mat-icon>{{ i.contentTypeIcon || 'category' }}</mat-icon>
+            <hc-cover-placeholder [title]="i.title" [icon]="i.contentTypeIcon" [hobby]="i.hobby" />
           }
           @if (owned()) {
             <span class="mark owned card-owned" [attr.aria-label]="t('items.inCollection')"

@@ -311,6 +311,10 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
       align-items: center;
       margin-bottom: 8px;
     }
+    /* El seguimiento, separado de los botones: la etiqueta del campo no se pega a ellos */
+    .row + .row {
+      margin-top: 16px;
+    }
     .on {
       background: var(--mat-sys-tertiary);
       color: var(--mat-sys-on-tertiary);

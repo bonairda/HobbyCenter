@@ -245,7 +245,7 @@ export function formatPrice(cents: number, currency: string, lang: string): stri
                 <mat-slide-toggle
                   [checked]="p.visible"
                   (change)="patch(p, { visible: $event.checked })"
-                  [attr.aria-label]="t('shop.products.visible')"
+                  [aria-label]="t('shop.products.visible')"
                 />
                 <button
                   mat-icon-button

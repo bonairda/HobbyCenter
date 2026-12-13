@@ -1,3 +1,4 @@
+import { CoverPlaceholder } from '../../shared/cover-placeholder';
 import { PriceHistory } from '../../shared/price-history';
 import { ItemEditions } from '../../shared/editions';
 import { ItemJournal } from '../../shared/journal';
@@ -49,6 +50,7 @@ import { ShopOffers } from '../shop/shop-extras';
 @Component({
   selector: 'hc-item-detail',
   imports: [
+    CoverPlaceholder,
     PriceHistory,
     ItemEditions,
     ItemJournal,
@@ -102,7 +104,11 @@ import { ShopOffers } from '../shop/shop-extras';
             @if (selectedImage() ?? i.coverUrl; as src) {
               <img [src]="src" [alt]="i.title" />
             } @else {
-              <mat-icon>{{ i.contentTypeIcon || 'category' }}</mat-icon>
+              <hc-cover-placeholder
+                [title]="i.title"
+                [icon]="i.contentTypeIcon"
+                [hobby]="i.hobby"
+              />
             }
           </div>
           <div class="info">
@@ -331,7 +337,16 @@ import { ShopOffers } from '../shop/shop-extras';
         }
       }
     }
+    /* Sin portada: el hueco es más pequeño y la ficha gana sitio (ADR-114) */
+    .top:not(.has-cover) {
+      grid-template-columns: minmax(140px, 200px) 1fr;
+      .cover {
+        align-self: start;
+        box-shadow: none;
+      }
+    }
     .cover {
+      position: relative;
       aspect-ratio: 3 / 4;
       border-radius: var(--hc-radius);
       box-shadow: var(--mat-sys-level3);

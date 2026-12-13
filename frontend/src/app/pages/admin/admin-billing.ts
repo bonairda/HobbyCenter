@@ -101,7 +101,7 @@ const PAGE = 50;
                             [checked]="v.enabled"
                             [disabled]="!canWrite() || saving()"
                             (change)="save(p, f, $event.checked, v.limit)"
-                            [attr.aria-label]="p.code + ' ' + f.key"
+                            [aria-label]="p.code + ' ' + f.key"
                           />
                           @if (f.type === 'LIMIT' && v.enabled) {
                             <input

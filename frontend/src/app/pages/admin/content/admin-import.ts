@@ -270,7 +270,7 @@ import { EmptyState } from '../../../shared/states';
       width: 42px;
       height: 56px;
       object-fit: cover;
-      border-radius: 4px;
+      border-radius: var(--hc-radius-sm);
       flex: none;
       background: var(--mat-sys-surface-container);
       display: grid;

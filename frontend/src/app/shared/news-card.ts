@@ -196,7 +196,7 @@ import { LanguageService } from '../core/i18n/language.service';
     .lang {
       font: var(--mat-sys-label-small);
       padding: 0 4px;
-      border-radius: 4px;
+      border-radius: var(--hc-radius-sm);
       border: 1px solid var(--mat-sys-outline-variant);
     }
     .summary {

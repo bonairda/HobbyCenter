@@ -13,6 +13,23 @@ Plantilla:
 
 ---
 
+## Pestañas por hobby, ajustes agrupados y esquinas vigiladas — 2026-12-13
+
+**Hecho** ([ADR-114](08-registro-decisiones.md#adr-114)):
+- Menú lateral con una entrada por hobby; las secciones del hobby, en pestañas encima de sus pantallas. Idioma y tema, en el menú del avatar.
+- Ajustes en cuatro pestañas con una segunda fila dentro de cada grupo.
+- Inicio sin huecos por los widgets vacíos y con los botones del tablero junto al saludo.
+- Portadas sin imagen con las iniciales y el icono sobre el color del hobby; ficha con la portada más estrecha y el seguimiento en su fila.
+- Al crear un hobby se pregunta si sus productos se pueden escanear; si no, «Escanear» queda oculto en su menú.
+- `npm run check:radius` en el CI y `e2e/style.spec.ts`. Los últimos 14 valores sueltos (3-4 px) pasan a `--hc-radius-sm`.
+- Seis interruptores y casillas sin texto visible ponían su nombre fuera del control: ahora lo reciben los lectores de pantalla.
+
+**Pruebas:**
+- 25 ficheros de pruebas unitarias, el build de producción y los 73 E2E pasan; entre ellos la accesibilidad, el de estilo y el nuevo de crear un hobby.
+- Capturas revisadas en claro, oscuro, móvil y los temas Pastel, Retro y Oscuro intenso.
+
+**Deuda:** ninguna.
+
 ## «Escanear» solo en cartas y dependencias vulnerables — 2026-12-13
 
 **Hecho:**

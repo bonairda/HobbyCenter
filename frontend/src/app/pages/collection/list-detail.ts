@@ -201,7 +201,7 @@ import { EmptyState } from '../../shared/states';
         width: 40px;
         height: 52px;
         object-fit: cover;
-        border-radius: 4px;
+        border-radius: var(--hc-radius-sm);
       }
     }
     .handle {

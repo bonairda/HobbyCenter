@@ -1,6 +1,11 @@
 .hero {
-  max-width: 720px;
   margin-bottom: 16px;
+
+  .hero__title {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
 
   h1 {
     font: var(--mat-sys-headline-medium);

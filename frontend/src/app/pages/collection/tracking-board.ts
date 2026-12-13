@@ -111,7 +111,7 @@ import { SkeletonGrid } from '../../shared/states';
         width: 32px;
         height: 42px;
         object-fit: cover;
-        border-radius: 4px;
+        border-radius: var(--hc-radius-sm);
       }
     }
     .title {

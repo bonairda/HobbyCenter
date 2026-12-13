@@ -1,3 +1,4 @@
+import { CoverPlaceholder } from '../../shared/cover-placeholder';
 import { computed, Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -20,7 +21,14 @@ import { LanguageService } from '../../core/i18n/language.service';
  */
 @Component({
   selector: 'hc-hobby-home',
-  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule, TranslocoDirective],
+  imports: [
+    CoverPlaceholder,
+    RouterLink,
+    MatButtonModule,
+    MatCardModule,
+    MatIconModule,
+    TranslocoDirective,
+  ],
   template: `
     <ng-container *transloco="let t">
       @if (notFound()) {
@@ -68,8 +76,11 @@ import { LanguageService } from '../../core/i18n/language.service';
                     <img [src]="r.coverUrl" alt="" loading="lazy" />
                   } @else {
                     <span class="nocover"
-                      ><mat-icon>{{ r.contentTypeIcon || 'category' }}</mat-icon></span
-                    >
+                      ><hc-cover-placeholder
+                        [title]="r.title"
+                        [icon]="r.contentTypeIcon"
+                        [hobby]="r.hobby"
+                    /></span>
                   }
                   <span class="rec-title">{{ r.title }}</span>
                 </a>
@@ -114,14 +125,12 @@ import { LanguageService } from '../../core/i18n/language.service';
       color: inherit;
       img,
       .nocover {
+        position: relative;
+        display: block;
         width: 100%;
         aspect-ratio: 3 / 4;
-        object-fit: cover;
         border-radius: var(--hc-radius-sm);
-        background: var(--mat-sys-surface-container);
-        display: grid;
-        place-items: center;
-        color: var(--mat-sys-on-surface-variant);
+        overflow: hidden;
       }
     }
     .rec-title {
@@ -134,13 +143,19 @@ import { LanguageService } from '../../core/i18n/language.service';
     }
     .head {
       display: flex;
-      gap: 16px;
+      flex-wrap: wrap;
+      gap: 12px 16px;
       align-items: center;
       padding-bottom: 16px;
       border-bottom: 4px solid var(--hobby-color, var(--mat-sys-primary));
       margin-bottom: 24px;
+      > div:not(.actions) {
+        flex: 1 1 240px;
+        min-width: 0;
+      }
     }
     .icon {
+      flex: none;
       font-size: 48px;
       width: 48px;
       height: 48px;

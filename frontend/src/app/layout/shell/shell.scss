@@ -94,10 +94,6 @@
   letter-spacing: 0.04em;
 }
 
-.shell__hobby-child {
-  padding-left: 40px !important;
-}
-
 .shell__shop {
   margin: 8px;
   border-radius: var(--hc-radius);
@@ -210,21 +206,6 @@
   mat-icon {
     color: var(--mat-sys-on-surface-variant);
   }
-}
-
-.shell__hobby {
-  display: flex;
-  align-items: center;
-
-  a {
-    flex: 1;
-    min-width: 0;
-  }
-}
-
-.shell__expand {
-  flex: none;
-  margin-right: 4px;
 }
 
 .shell__main {

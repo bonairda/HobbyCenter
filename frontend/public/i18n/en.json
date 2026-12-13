@@ -19,10 +19,9 @@
     "hobbies": "Hobbies",
     "proposals": "My proposals",
     "main": "Main",
-    "expand": "Expand {{name}}",
-    "collapse": "Collapse {{name}}",
     "allHobbies": "See all hobbies ({count, plural, one {# more} other {# more}})",
-    "onlyMyHobbies": "Only my hobbies"
+    "onlyMyHobbies": "Only my hobbies",
+    "hobbySections": "{{name}} sections"
   },
   "shell": {
     "menu": "Open menu",
@@ -336,7 +335,9 @@
       "data": "My data",
       "notifications": "Notifications",
       "subscription": "Subscription",
-      "security": "Security"
+      "security": "Security",
+      "accountGroup": "Account & security",
+      "preferences": "Preferences"
     },
     "profile": {
       "displayName": "Display name",
@@ -738,7 +739,9 @@
         "categories": "Categories",
         "tags": "Tags",
         "menu": "Menu"
-      }
+      },
+      "scannable": "Its products can be scanned",
+      "scannableHint": "With a barcode (games, books, LEGO…) or recognisable with the camera, like cards. Otherwise “Scan” is hidden from its menu; change it later in the Menu tab."
     },
     "types": {
       "new": "New content type",

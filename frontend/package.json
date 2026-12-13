@@ -15,7 +15,8 @@
     "e2e": "playwright test",
     "e2e:serve-prod": "ng build && node e2e/serve-prod.mjs 4300",
     "mobile:sync": "cap sync android",
-    "mobile:icons": "node mobile/render-icons.mjs && capacitor-assets generate --android --assetPath mobile/assets"
+    "mobile:icons": "node mobile/render-icons.mjs && capacitor-assets generate --android --assetPath mobile/assets",
+    "check:radius": "node scripts/check-radius.mjs"
   },
   "private": true,
   "packageManager": "npm@11.19.1",

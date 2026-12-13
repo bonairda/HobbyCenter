@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -33,6 +34,7 @@ const INTERVALS = [15, 30, 60, 300];
   selector: 'hc-home',
   imports: [
     DashboardView,
+    NgTemplateOutlet,
     RouterLink,
     MatButtonModule,
     MatButtonToggleModule,

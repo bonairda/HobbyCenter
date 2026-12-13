@@ -94,59 +94,24 @@
         </button>
         @if (!collapsed().has('hobbies')) {
           <mat-nav-list>
+            <!-- Un hobby, una entrada: sus secciones van en las pestañas de dentro (hc-hobby-tabs, ADR-114) -->
             @for (hobby of visibleHobbies(); track hobby.slug) {
-              @let open = expanded().has(hobby.slug);
-              <div class="shell__hobby">
-                @if (hobby.items[0]; as home) {
-                  <a
-                    mat-list-item
-                    [routerLink]="home.route"
-                    routerLinkActive
-                    #rla="routerLinkActive"
-                    [routerLinkActiveOptions]="{ exact: true }"
-                    [activated]="rla.isActive"
-                    (click)="isMobile() && drawer.close()"
+              @if (hobby.items[0]; as home) {
+                <a
+                  mat-list-item
+                  [routerLink]="home.route"
+                  routerLinkActive
+                  #rla="routerLinkActive"
+                  [activated]="rla.isActive"
+                  (click)="isMobile() && drawer.close()"
+                >
+                  <mat-icon
+                    matListItemIcon
+                    [style.color]="appearance.hobbyColor(hobby.slug, hobby.color)"
+                    >{{ hobby.icon || 'interests' }}</mat-icon
                   >
-                    <mat-icon
-                      matListItemIcon
-                      [style.color]="appearance.hobbyColor(hobby.slug, hobby.color)"
-                      >{{ hobby.icon || 'interests' }}</mat-icon
-                    >
-                    <span matListItemTitle>{{ hobby.name }}</span>
-                  </a>
-                }
-                @if (hobby.items.length > 1) {
-                  <button
-                    mat-icon-button
-                    class="shell__expand"
-                    (click)="toggleHobby(hobby.slug)"
-                    [attr.aria-expanded]="open"
-                    [attr.aria-label]="
-                      t(open ? 'nav.collapse' : 'nav.expand', { name: hobby.name })
-                    "
-                  >
-                    <mat-icon>{{ open ? 'expand_less' : 'expand_more' }}</mat-icon>
-                  </button>
-                }
-              </div>
-              @if (open) {
-                @for (item of hobby.items.slice(1); track item.id) {
-                  <a
-                    mat-list-item
-                    [routerLink]="item.route"
-                    routerLinkActive
-                    #rla="routerLinkActive"
-                    [routerLinkActiveOptions]="{ exact: true }"
-                    [activated]="rla.isActive"
-                    class="shell__hobby-child"
-                    (click)="isMobile() && drawer.close()"
-                  >
-                    @if (item.icon) {
-                      <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
-                    }
-                    <span matListItemTitle>{{ item.label }}</span>
-                  </a>
-                }
+                  <span matListItemTitle>{{ hobby.name }}</span>
+                </a>
               }
             }
             @if (hiddenHobbies() > 0 || showAllHobbies()) {
@@ -186,14 +151,17 @@
           <span class="shell__spacer"></span>
         }
 
-        <button
-          mat-icon-button
-          [matMenuTriggerFor]="langMenu"
-          [matTooltip]="t('shell.language')"
-          [attr.aria-label]="t('shell.language')"
-        >
-          <mat-icon>translate</mat-icon>
-        </button>
+        <!-- Con sesión, idioma y tema van en el menú de la cuenta: la barra queda con lo de cada día (ADR-114) -->
+        @if (!auth.me()) {
+          <button
+            mat-icon-button
+            [matMenuTriggerFor]="langMenu"
+            [matTooltip]="t('shell.language')"
+            [attr.aria-label]="t('shell.language')"
+          >
+            <mat-icon>translate</mat-icon>
+          </button>
+        }
         <mat-menu #langMenu="matMenu">
           @for (lang of language.available; track lang) {
             <button mat-menu-item (click)="setLanguage(lang)">
@@ -205,14 +173,16 @@
           }
         </mat-menu>
 
-        <button
-          mat-icon-button
-          (click)="cycleTheme()"
-          [matTooltip]="t('shell.theme.' + theme.mode())"
-          [attr.aria-label]="t('shell.theme.' + theme.mode())"
-        >
-          <mat-icon>{{ themeIcon() }}</mat-icon>
-        </button>
+        @if (!auth.me()) {
+          <button
+            mat-icon-button
+            (click)="cycleTheme()"
+            [matTooltip]="t('shell.theme.' + theme.mode())"
+            [attr.aria-label]="t('shell.theme.' + theme.mode())"
+          >
+            <mat-icon>{{ themeIcon() }}</mat-icon>
+          </button>
+        }
 
         @if (auth.me(); as me) {
           <a
@@ -301,6 +271,14 @@
               </a>
             }
             <mat-divider />
+            <button mat-menu-item [matMenuTriggerFor]="langMenu">
+              <mat-icon>translate</mat-icon>{{ t('shell.language') }}
+            </button>
+            <!-- No cierra el menú: se ve el cambio y se puede seguir pulsando -->
+            <button mat-menu-item (click)="$event.stopPropagation(); cycleTheme()">
+              <mat-icon>{{ themeIcon() }}</mat-icon>{{ t('shell.theme.' + theme.mode()) }}
+            </button>
+            <mat-divider />
             <button mat-menu-item (click)="auth.logout()">
               <mat-icon>logout</mat-icon>{{ t('nav.logout') }}
             </button>
@@ -345,6 +323,9 @@
       >
         @if (hobbyColor) {
           <div class="shell__hobby-band" aria-hidden="true"></div>
+        }
+        @if (currentHobbyNav(); as h) {
+          <hc-hobby-tabs [hobby]="h" />
         }
         <router-outlet />
       </main>

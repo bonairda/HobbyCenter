@@ -149,7 +149,7 @@ import { getShopPlan } from '../../api/fn/products-controller/get-shop-plan';
     .bar {
       flex: 1;
       min-height: 2px;
-      border-radius: 4px 4px 0 0;
+      border-radius: var(--hc-radius-sm) var(--hc-radius-sm) 0 0;
       background: var(--mat-sys-primary);
     }
     .two {

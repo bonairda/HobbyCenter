@@ -19,10 +19,9 @@
     "hobbies": "Hobbies",
     "proposals": "Mis propuestas",
     "main": "Principal",
-    "expand": "Desplegar {{name}}",
-    "collapse": "Plegar {{name}}",
     "allHobbies": "Ver todos los hobbies ({count, plural, one {# más} other {# más}})",
-    "onlyMyHobbies": "Solo mis hobbies"
+    "onlyMyHobbies": "Solo mis hobbies",
+    "hobbySections": "Secciones de {{name}}"
   },
   "shell": {
     "menu": "Abrir menú",
@@ -336,7 +335,9 @@
       "data": "Mis datos",
       "notifications": "Notificaciones",
       "subscription": "Suscripción",
-      "security": "Seguridad"
+      "security": "Seguridad",
+      "accountGroup": "Cuenta y seguridad",
+      "preferences": "Preferencias"
     },
     "profile": {
       "displayName": "Nombre visible",
@@ -738,7 +739,9 @@
         "categories": "Categorías",
         "tags": "Tags",
         "menu": "Menú"
-      }
+      },
+      "scannable": "Sus productos se pueden escanear",
+      "scannableHint": "Con código de barras (juegos, libros, LEGO…) o reconocibles con la cámara, como las cartas. Si no, «Escanear» no sale en su menú; se cambia luego en la pestaña Menú."
     },
     "types": {
       "new": "Nuevo tipo de contenido",

@@ -19,7 +19,7 @@
 | `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password` | Autenticación; «Continuar con Google» si está configurado (Fase 9) | 2 / 9 |
 | `/auth/callback` | Vuelta del login con Google: recupera la sesión y va a `returnUrl` | 9 ✅ |
 | `/changelog?v=` | Novedades: cambios de la versión agrupados por tipo (Nuevo, Mejoras, Correcciones, Seguridad); sin `v`, la última; selector de versión | 17 ✅ |
-| `/h/:hobby/scan` | Escanear: código de barras (cámara con lectura continua, foto o escrito) o carta (OCR del recuadro, texto corregible); resultados con «Añadir»; si el código no está, buscar el item y «Es este»; ISBN sin resultado → búsqueda en Open Library. Reconocer cartas y añadir exigen sesión. En el menú solo sale de serie en los juegos de cartas (V80); la administración lo muestra u oculta por hobby en Hobbies › Menú, y los botones «Escanear» del catálogo y de la colección siguen al menú | 17 ✅ |
+| `/h/:hobby/scan` | Escanear: código de barras (cámara con lectura continua, foto o escrito) o carta (OCR del recuadro, texto corregible); resultados con «Añadir»; si el código no está, buscar el item y «Es este»; ISBN sin resultado → búsqueda en Open Library. Reconocer cartas y añadir exigen sesión. En el menú solo sale de serie en los juegos de cartas (V80) y en los hobbies nuevos que se marcan como escaneables al crearlos (ADR-114); la administración lo muestra u oculta por hobby en Hobbies › Menú, y los botones «Escanear» del catálogo y de la colección siguen al menú | 17 ✅ |
 | `/auth/app-callback?code=` | Vuelta a la app móvil del login con Google: canjea el código y va a `returnUrl`; abierta en un navegador, pide volver a la app; con `?error=`, va a `/login` con el error | 16 🟦 |
 | `/unsubscribe?token=` | Baja de un tipo de email desde el enlace del email (sin sesión; pide confirmación) | 9 ✅ |
 | `/explore` | Explorar hobbies (tarjetas con icono y color) | 3 ✅ |
@@ -140,6 +140,14 @@ USER (avatar):        Mi perfil · Amigos · Estadísticas y logros · Mis lista
 ADMIN:                según permisos config.* / content.* / admin.*
 ```
 `[MÓDULO]` = visible solo si el hobby tiene el módulo activo. `*` = aparece en la fase correspondiente.
+
+Cómo se ve ([ADR-114](08-registro-decisiones.md#adr-114)):
+- En el menú lateral cada hobby es una sola entrada. Sus secciones (HOBBY) salen como pestañas encima de cada pantalla del hobby.
+- Con sesión iniciada, idioma y tema están en el menú del avatar; sin sesión, en la barra superior.
+- Ajustes: pestañas Perfil · Cuenta y seguridad (Cuenta, Seguridad, Suscripción) · Preferencias (Apariencia, Notificaciones, Privacidad) · Mis datos; dentro de un grupo, una segunda fila elige la página. Las rutas `/settings/*` no cambian.
+- Inicio: los widgets vacíos ocupan una fila; con un solo tablero, editar y ver tableros van junto al saludo.
+- Un item sin imagen muestra sus iniciales y el icono del hobby sobre su color.
+- Al crear un hobby en `/admin/hobbies` se pregunta si sus productos se pueden escanear; si no, «Escanear» sale oculto en su menú.
 
 ## Panel de administración (Fase 23, [ADR-086](08-registro-decisiones.md#adr-086))
 

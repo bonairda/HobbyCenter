@@ -84,7 +84,7 @@ const TEMPLATE = 'titulo;codigo;cantidad;estado;precio;moneda;fecha_compra;nota;
                 [checked]="selected().has(row.line)"
                 [disabled]="!row.candidate || !!row.error"
                 (change)="toggle(row.line, $event.checked)"
-                [attr.aria-label]="t('collectionImport.include', { line: row.line })"
+                [aria-label]="t('collectionImport.include', { line: row.line })"
               />
               <div class="grow">
                 <span class="input">

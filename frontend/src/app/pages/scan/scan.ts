@@ -344,7 +344,7 @@ const CROPS = {
       width: 45px;
       height: 60px;
       object-fit: cover;
-      border-radius: 4px;
+      border-radius: var(--hc-radius-sm);
       flex: none;
       background: var(--mat-sys-surface-container);
       display: grid;
