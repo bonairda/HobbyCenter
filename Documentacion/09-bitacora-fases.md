@@ -17,6 +17,7 @@ Plantilla:
 
 **Hecho:**
 - «Escanear» se oculta del menú en todos los hobbies salvo los juegos de cartas (migración V80, sin pisar lo decidido a mano). Los botones «Escanear» del catálogo y de la colección vacía siguen al menú (`NavigationService.hobbyHas`). Se puede volver a mostrar en Administración › Hobbies › (hobby) › Menú. Un hobby nuevo lo trae visible: se oculta allí si no tiene sentido.
+- El CI volvió a fallar de vez en cuando en `DashboardFlowTests` (404 al usar el item de un hobby recién activado): una lectura de la caché de configuración que cruzaba el commit guardaba lo de antes. Ahora la caché lleva un contador de vaciados y no guarda esas lecturas ([ADR-111](08-registro-decisiones.md#adr-111)).
 - El primer análisis de OSV en el CI (ADR-112) encontró BouncyCastle 1.80 (dos críticas) y OpenTelemetry API 1.62 (llega con el SDK de Claude). Suben a 1.87 y 1.69.0.
 
 **Deuda:** ninguna.

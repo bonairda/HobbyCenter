@@ -1393,6 +1393,7 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 1. Los cambios de estado de una reserva (`confirm`, `complete`, `cancel`, `markPaid`, `ship`, `received`) leen la fila con `SELECT … FOR UPDATE`: el segundo cambio espera y ve el estado nuevo. La caducidad usa `FOR UPDATE SKIP LOCKED` y deja para la siguiente pasada las que alguien está cambiando.
 2. Aceptar una oferta reserva el anuncio con una actualización condicional (`WHERE status = 'ACTIVE'`) antes de crear la transacción; si no cambia ninguna fila, el anuncio ya no está activo.
 3. **Caché de configuración** (encontrado por el CI): `ConfigCache.evict()` vaciaba la caché dentro de la transacción. Otro hilo (la cola de recálculo, cada segundo) podía volver a llenarla con lo de antes del commit, y un hobby recién activado seguía contando como inactivo (sus items daban 404). Ahora se vacía también después del commit.
+   - Aún quedaba un hueco: una lectura que empezaba antes del commit y terminaba después del último vaciado guardaba lo de antes. Ahora las lecturas pasan por `ConfigCache.get(caché, clave, carga)` en vez de `@Cacheable`. Cada vaciado sube un contador, y lo que se empezó a leer antes de un vaciado no se guarda (`ConfigCacheTests.aReadThatSpansAnEvictionIsNotKept`).
 4. Regla para lo nuevo: un cambio de estado que mueve existencias, dinero o plazas se hace con bloqueo de la fila o con una actualización condicional, nunca con «leer, comprobar y escribir» sin más.
 
 **Revisado sin cambios:**

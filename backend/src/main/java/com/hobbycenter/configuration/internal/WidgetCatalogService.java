@@ -5,7 +5,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,18 +43,19 @@ class WidgetCatalogService implements WidgetCatalog {
 
 	@Override
 	@Transactional(readOnly = true)
-	@Cacheable(ConfigCache.WIDGETS)
 	public List<WidgetDefinition> widgets() {
-		return jdbc.sql("""
-				SELECT code, name_i18n::text AS name, module_code, required_feature, config_schema::text AS schema,
-				       default_w, default_h, min_w, min_h, active
-				FROM widget_definitions ORDER BY code
-				""")
-			.query((rs, n) -> new WidgetDefinition(rs.getString("code"), Json.toStringMap(rs.getString("name")),
-					rs.getString("module_code"), rs.getString("required_feature"), toMap(rs.getString("schema")),
-					rs.getInt("default_w"), rs.getInt("default_h"), rs.getInt("min_w"), rs.getInt("min_h"),
-					rs.getBoolean("active")))
-			.list();
+		return cache.get(ConfigCache.WIDGETS, org.springframework.cache.interceptor.SimpleKey.EMPTY, () -> {
+			return jdbc.sql("""
+					SELECT code, name_i18n::text AS name, module_code, required_feature, config_schema::text AS schema,
+					       default_w, default_h, min_w, min_h, active
+					FROM widget_definitions ORDER BY code
+					""")
+				.query((rs, n) -> new WidgetDefinition(rs.getString("code"), Json.toStringMap(rs.getString("name")),
+						rs.getString("module_code"), rs.getString("required_feature"), toMap(rs.getString("schema")),
+						rs.getInt("default_w"), rs.getInt("default_h"), rs.getInt("min_w"), rs.getInt("min_h"),
+						rs.getBoolean("active")))
+				.list();
+		});
 	}
 
 	@Override
@@ -70,15 +70,16 @@ class WidgetCatalogService implements WidgetCatalog {
 
 	@Override
 	@Transactional(readOnly = true)
-	@Cacheable(ConfigCache.THEMES)
 	public List<Theme> themes() {
-		return jdbc.sql("""
-				SELECT code, name_i18n::text AS name, tokens::text AS tokens, required_feature, active
-				FROM themes ORDER BY CASE WHEN code = 'DEFAULT' THEN 0 ELSE 1 END, code
-				""")
-			.query((rs, n) -> new Theme(rs.getString("code"), Json.toStringMap(rs.getString("name")),
-					toMap(rs.getString("tokens")), rs.getString("required_feature"), rs.getBoolean("active")))
-			.list();
+		return cache.get(ConfigCache.THEMES, org.springframework.cache.interceptor.SimpleKey.EMPTY, () -> {
+			return jdbc.sql("""
+					SELECT code, name_i18n::text AS name, tokens::text AS tokens, required_feature, active
+					FROM themes ORDER BY CASE WHEN code = 'DEFAULT' THEN 0 ELSE 1 END, code
+					""")
+				.query((rs, n) -> new Theme(rs.getString("code"), Json.toStringMap(rs.getString("name")),
+						toMap(rs.getString("tokens")), rs.getString("required_feature"), rs.getBoolean("active")))
+				.list();
+		});
 	}
 
 	/** Cambios de admin en una definición de widget. */

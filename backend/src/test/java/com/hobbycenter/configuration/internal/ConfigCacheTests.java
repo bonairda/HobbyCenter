@@ -47,4 +47,23 @@ class ConfigCacheTests {
 		assertThat(activeHobbies.get("stale")).isNull();
 	}
 
+	/**
+	 * Una lectura que empezó antes del vaciado y termina después no se guarda: traería lo de antes del
+	 * commit y se quedaría (así fallaba a veces un test que activaba un hobby y usaba su item al momento).
+	 */
+	@Test
+	void aReadThatSpansAnEvictionIsNotKept() {
+		List<String> loaded = cache.get(ConfigCache.ACTIVE_HOBBIES, "spanning", () -> {
+			cache.evict(); // el commit de otro hilo, mientras esta lectura sigue en curso
+			return List.of("old");
+		});
+		assertThat(loaded).containsExactly("old");
+		assertThat(caches.getCache(ConfigCache.ACTIVE_HOBBIES).get("spanning")).isNull();
+
+		List<String> fresh = cache.get(ConfigCache.ACTIVE_HOBBIES, "spanning", () -> List.of("new"));
+		assertThat(fresh).containsExactly("new");
+		assertThat(cache.<List<String>>get(ConfigCache.ACTIVE_HOBBIES, "spanning", () -> List.of("other")))
+			.containsExactly("new");
+	}
+
 }
