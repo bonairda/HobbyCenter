@@ -45,6 +45,14 @@ class EngagementListeners {
 		queue.request(e.userId(), Set.of(Metric.COLLECTION_SIZE), true);
 	}
 
+	/** Un set completo cuenta para los logros de sets (ADR-116). */
+	@ApplicationModuleListener
+	void on(com.hobbycenter.collection.CollectionEvents.SetCompleted e) {
+		if (e.official()) {
+			queue.request(e.userId(), Set.of(Metric.SETS_COMPLETED), false);
+		}
+	}
+
 	/** Una entrada del diario cuenta para los retos de sesiones (ADR-102). */
 	@ApplicationModuleListener
 	void on(ActivityLogged e) {

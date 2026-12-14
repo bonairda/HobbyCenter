@@ -50,6 +50,10 @@ class UserList {
 	@Column(name = "is_ranked")
 	private boolean ranked;
 
+	/** Se sigue como un set: se marca lo que se tiene (ADR-116). Necesita hobby. */
+	@Column(name = "is_set")
+	private boolean set;
+
 	@CreatedDate
 	private Instant createdAt;
 
@@ -77,6 +81,14 @@ class UserList {
 		this.description = description;
 		this.visibility = visibility;
 		this.ranked = ranked;
+	}
+
+	boolean isSet() {
+		return set;
+	}
+
+	void setSet(boolean set) {
+		this.set = set;
 	}
 
 	void markDeleted(Instant now) {

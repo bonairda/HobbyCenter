@@ -1,6 +1,6 @@
 # Documentación de HobbyCenter
 
-**Estado:** versión 0.26.0 — Fases 0-26 en `main`; la compra directa en tiendas y la revisión general, en la rama `revision-general` pendiente de fusionar. La app Android (Fase 16) está en `main`, pendiente de publicar ([guía móvil](guias/04-movil.md)). Staging sin montar ([guía de despliegue](guias/03-despliegue.md)). El pago protegido del mercado está preparado y desactivado. La release pública (Fase 27) está aparcada. Ver [estado actual](guias/estado-actual.md).
+**Estado:** versión 0.27.0 — Fases 0-26 en `main`; la compra directa en tiendas y la revisión general, en la rama `revision-general` (PR #30) pendiente de fusionar, y la Fase 27 (coleccionar sets) detrás, en `fase-27-sets`. La app Android (Fase 16) está en `main`, pendiente de publicar ([guía móvil](guias/04-movil.md)). Staging sin montar ([guía de despliegue](guias/03-despliegue.md)). El pago protegido del mercado está preparado y desactivado. La release pública (Fase 28) está aparcada. Ver [estado actual](guias/estado-actual.md).
 
 ## Guías
 

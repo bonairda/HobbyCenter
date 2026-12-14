@@ -27,6 +27,11 @@ UPDATE items SET deleted_at = now()
 WHERE deleted_at IS NULL AND created_at < now() - interval '1 hour'
   AND title ~ '^(Juego E2E|Expansión E2E) ';
 
+-- Hobbies en borrador que crea el E2E del escáner (ADR-114) si no llegó a borrarlos
+UPDATE hobbies SET deleted_at = now()
+WHERE deleted_at IS NULL AND status <> 'ACTIVE' AND slug LIKE 'e2e-scan-%'
+  AND created_at < now() - interval '1 hour';
+
 -- Revisiones preventivas automáticas que nadie va a atender
 UPDATE reports SET status = 'DISMISSED', resolution = 'Limpieza de datos de prueba E2E', updated_at = now()
 WHERE status = 'OPEN' AND automatic AND created_at < now() - interval '1 hour';

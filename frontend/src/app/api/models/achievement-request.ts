@@ -9,7 +9,7 @@ export interface AchievementRequest {
 };
   hobby?: string;
   icon?: string;
-  metric?: 'COLLECTION_SIZE' | 'WISHLIST_SIZE' | 'COMPLETED' | 'REVIEWS' | 'COMMUNITY_POSTS' | 'GOALS_REACHED';
+  metric?: 'COLLECTION_SIZE' | 'WISHLIST_SIZE' | 'COMPLETED' | 'REVIEWS' | 'COMMUNITY_POSTS' | 'GOALS_REACHED' | 'SETS_COMPLETED';
   name?: {
 [key: string]: string;
 };

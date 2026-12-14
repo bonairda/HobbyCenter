@@ -351,7 +351,34 @@ Tras comparar HobbyCenter con las apps de referencia (BoardGameGeek, Goodreads, 
 
 **Cierre:** versión 0.26.0, novedades, pruebas E2E y de accesibilidad de las pantallas nuevas, y documentación.
 
-## Fase 27 · Release pública v1.0 (aparcada)
+## Fase 27 · Coleccionar sets ✅
+El propietario del producto pide (2026-12-14) llevar «Mis series» ([ADR-101](08-registro-decisiones.md#adr-101)) a lo que hace quien colecciona sets, sobre todo de cartas. Diseño en el [ADR-116](08-registro-decisiones.md#adr-116).
+
+1. **Sets de cartas a fondo.**
+   - Cada set de cartas se forma solo con las cartas del catálogo que comparten edición (`setCode`). No hay que relacionarlas a mano.
+   - La lista del set va por número de coleccionista y muestra la rareza de cada carta.
+   - Filtros: todas, me faltan, las tengo, repetidas, y por rareza.
+   - Cuenta las repetidas (las copias de más de una carta).
+2. **Marcar rápido.**
+   - Un toque en una carta la pone o la quita de la colección.
+   - «Marcar por números» acepta «1-20, 35, 40» para marcar varias de golpe.
+   - Se puede cambiar cuántas copias tienes sin salir del set.
+3. **Explorar sets enteros.**
+   - Todos los sets de un hobby, no solo en los que ya tienes algo, con buscador y filtro por juego.
+   - Se puede seguir un set para empezar a completarlo.
+4. **Sets propios.**
+   - Una lista se puede marcar como set: eliges las cartas que quieras y vas marcando las que tienes, igual que en un set oficial.
+   - Si es pública, otras personas pueden verla y seguirla para completarla con su propia colección.
+5. **Sets como objetivo.**
+   - Al seguir un set se puede marcar como objetivo (con fecha si se quiere) y pedir aviso cuando alguien venda lo que te falta.
+   - Al completarlo hay aviso y logro.
+6. **«Mis sets»** sustituye a «Mis series»: lo que sigues, tus sets propios y los que has empezado, primero los objetivos.
+
+**Cierre:** versión 0.27.0, novedades, pruebas (backend `SetsTests`, unitarias, E2E `sets.spec.ts`, recorrido de humo, móvil y accesibilidad) y documentación. Hecho el 2026-12-15 (bitácora en [09](09-bitacora-fases.md)).
+
+**Cierre:** versión 0.27.0, novedades, pruebas (backend, E2E, accesibilidad y móvil) y documentación.
+
+## Fase 28 · Release pública v1.0 (aparcada)
 **No se empieza hasta que lo decida el propietario del producto.** Contenido:
 - staging;
 - carga inicial del catálogo;

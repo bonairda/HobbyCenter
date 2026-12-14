@@ -92,6 +92,7 @@ Administración (🛡️ `config.read` para leer, `config.write` para escribir; 
 | GET/POST | `/admin/hobbies/{id}/content-types` | Tipos de contenido |
 | GET/PUT/DELETE | `/admin/content-types/{id}` | Detalle / editar / borrar |
 | GET/POST | `/admin/content-types/{id}/schemas` | Versiones / crear borrador (409 `draft-exists`) |
+| PUT | `/admin/content-types/{id}/set-grouping` | Sets del tipo ([ADR-116](08-registro-decisiones.md#adr-116)): `{key?, name?, number?, rarity?, group?}` con atributos del esquema publicado (rareza y grupo, de lista de opciones); sin `key` ni `name` se quitan. `config.write` |
 | GET/PUT/DELETE | `/admin/schemas/{id}` | Ver / sustituir atributos del borrador / descartar borrador |
 | POST | `/admin/schemas/{id}/publish` | Publicar (422 `empty-schema`, `schema-not-draft`) |
 | POST | `/admin/schemas/{id}/validate` | Valida `{values}` contra el schema → `{valid, errors[{key, code}]}` |
@@ -145,7 +146,7 @@ Otros errores: 400 `hobby-required`, `type-required`, `attribute-not-filterable`
 | GET | `/users/{username}/collection?hobby=` · `/users/{username}/wishlist?hobby=` | 🔓 | Sin precios ni notas; 403 `private-content` si el perfil o la sección son privados ([ADR-038](08-registro-decisiones.md#adr-038)) |
 | GET | `/users/{username}/lists` | 🔓 | Listas públicas (todas si es la propia) |
 | GET | `/me/lists?itemId=` | 🔐 | Mis listas (`containsItem` si se pasa `itemId`) |
-| POST | `/me/lists` | 🔐 ⭐ `lists.max_lists` | `{name, description, visibility, ranked, hobby?}` |
+| POST | `/me/lists` | 🔐 ⭐ `lists.max_lists` | `{name, description, visibility, ranked, hobby?, set?}`. `set`: se sigue como set propio y necesita hobby ([ADR-116](08-registro-decisiones.md#adr-116)). Si es pública, el nombre y la descripción pasan por `ContentGuard`. La respuesta lleva `set` |
 | PATCH/DELETE | `/me/lists/{id}` | 🔐 dueño | Editar / borrar |
 | PUT/DELETE | `/me/lists/{id}/items/{itemId}` | 🔐 dueño ⭐ `lists.max_items_per_list` | Añadir (al final; `{note?}`) / quitar. 422 `wrong-hobby` |
 | PUT | `/me/lists/{id}/order` | 🔐 dueño | `{itemIds}`: esos primero, en ese orden |
@@ -528,8 +529,13 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | PUT · PATCH | `/me/items/{itemId}` | 🔒 | `editionId` (de las del item; 400 si no) y `clearEdition`; la vista añade `editionId` y `editionLabel` |
 | GET | `/items/{itemId}/price-history` | 🔓 | `{estimate: {valueCents, currency, basis: SALES\|ASKING, samples}, currency, weeks: [{week, medianCents, samples}]}` ([ADR-100](08-registro-decisiones.md#adr-100)) |
 | GET | `/me/items/value?hobby=` | 🔒 | `{valueCents, currency, valuedItems, totalItems, purchaseCents, history: [{day, valueCents}]}` (el histórico, solo sin `hobby`) |
-| GET | `/me/series?hobby=` | 🔒 | `[{series, owned, total, missing: [{item, inWishlist}]}]` ([ADR-101](08-registro-decisiones.md#adr-101)) |
-| POST | `/me/series/{seriesId}/wishlist` | 🔒 | Pone en la wishlist lo que falta de la serie → `{added}` |
+| GET | `/hobbies/{hobby}/sets?q=&group=&page=&size=` | 🔓 | Sets del hobby: de cartas, series y sets propios públicos, los más nuevos primero ([ADR-116](08-registro-decisiones.md#adr-116)) → `{content: [SetSummaryView], page, size, totalElements, groups: [{code, label}]}`. Con sesión, cada set lleva `owned`, `duplicates` y `follow` |
+| GET | `/hobbies/{hobby}/sets/{key}` | 🔓 | Un set: `{set, members: [{item, number, rarity, rarityLabel, quantity, inWishlist}], rarities: [{code, label, total, owned}]}`. Un set propio privado, solo para su dueño (404 para el resto) |
+| GET | `/me/sets?hobby=` | 🔐 | Mis sets: los que sigo, los míos y los empezados; primero los objetivos |
+| PUT | `/me/sets/{key}/follow` | 🔐 | `{goal, goalDue?, alertOnSale}` → `SetSummaryView`. Como mucho 200 (422 `too-many-sets`); `goalDue` no puede ser pasada |
+| DELETE | `/me/sets/{key}/follow` | 🔐 | Deja de seguirlo → 204 |
+| POST | `/me/sets/{key}/marks` | 🔐 | `{itemIds (1-500), owned}`: los añade a la colección o los quita (solo items del set, si no 400) → `SetSummaryView` |
+| POST | `/me/sets/{key}/wishlist` | 🔐 | Pone en la wishlist lo que falta del set → `{added}` |
 | GET | `/me/journal?hobby=&itemId=&year=` | 🔒 | Mi diario: `{entries: [{id, item, kind, day, durationMinutes, players, notes, visibility}], sessions, minutes}` (hasta 500, [ADR-102](08-registro-decisiones.md#adr-102)) |
 | POST · PUT · DELETE | `/me/journal` · `/me/journal/{id}` | 🔒 | `{itemId, kind, day?, durationMinutes?, players?: [{name, winner}], notes?, visibility?}`; 422 `day-in-future` |
 | GET | `/me/goals?year=` · `/users/{username}/goals?year=` | 🔒 · 🔓 | Retos con su progreso: `{year, goals: [{id, year, hobby, hobbyName, metric, target, progress, reachedAt}]}` |

@@ -1,0 +1,197 @@
+import { DatePipe } from '@angular/common';
+import { Component, computed, inject, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { SetSummaryView } from '../../api/models/set-summary-view';
+import { LanguageService } from '../../core/i18n/language.service';
+import { CoverPlaceholder } from '../../shared/cover-placeholder';
+
+/** Porcentaje entero de un set (0–100). */
+export function setPercent(s: { owned?: number | null; total: number }): number {
+  return s.total > 0 && s.owned ? Math.round((s.owned / s.total) * 100) : 0;
+}
+
+/** Número de un item del set para «Marcar por números»: el suyo o su posición (desde 1). */
+export function memberNumber(m: { number?: string | null }, index: number): string {
+  return m.number?.trim() || String(index + 1);
+}
+
+/**
+ * Lee «1-20, 35, 10a» y devuelve los números de la lista que encajan: los rangos comparan los dígitos
+ * del principio («10a» entra en 1-20; «TG01», no) y lo demás se compara tal cual (sin mayúsculas).
+ */
+export function pickNumbers(text: string, numbers: string[]): Set<string> {
+  const out = new Set<string>();
+  const lead = (n: string): number | null => {
+    const m = /^(\d+)/.exec(n);
+    return m ? Number(m[1]) : null;
+  };
+  for (const raw of text.split(/[,;\s]+/)) {
+    const part = raw.trim();
+    if (!part) continue;
+    const range = /^(\d+)\s*[-–]\s*(\d+)$/.exec(part);
+    if (range) {
+      const [a, b] = [Number(range[1]), Number(range[2])].sort((x, y) => x - y);
+      for (const n of numbers) {
+        const v = lead(n);
+        if (v !== null && v >= a && v <= b) out.add(n);
+      }
+    } else {
+      for (const n of numbers) if (n.toLowerCase() === part.toLowerCase()) out.add(n);
+    }
+  }
+  return out;
+}
+
+/** Ficha de un set en «Mis sets» y «Explorar»: portada, nombre, progreso y si es un objetivo. */
+@Component({
+  selector: 'hc-set-card',
+  imports: [
+    DatePipe,
+    RouterLink,
+    MatIconModule,
+    MatProgressBarModule,
+    TranslocoDirective,
+    CoverPlaceholder,
+  ],
+  template: `
+    <ng-container *transloco="let t">
+      @let s = set();
+      <a class="card" [routerLink]="['/h', s.hobby, 'sets', s.key]">
+        <div class="cover">
+          @if (s.cover?.coverUrl && !broken()) {
+            <img [src]="s.cover!.coverUrl" alt="" loading="lazy" (error)="broken.set(true)" />
+          } @else {
+            <hc-cover-placeholder [title]="s.name" icon="style" [hobby]="s.hobby" />
+          }
+          @if (complete()) {
+            <span class="badge done"
+              ><mat-icon>emoji_events</mat-icon>{{ t('sets.complete') }}</span
+            >
+          } @else if (s.follow?.goal) {
+            <span class="badge goal"><mat-icon>flag</mat-icon>{{ t('sets.goal') }}</span>
+          }
+        </div>
+        <div class="body">
+          <strong class="name">{{ s.name }}</strong>
+          <span class="meta">
+            {{ t('sets.kind.' + s.kind) }}
+            @if (s.groupLabel) {
+              · {{ s.groupLabel }}
+            }
+            @if (s.owner && !s.mine) {
+              · {{ t('sets.by', { user: s.owner }) }}
+            }
+          </span>
+          @if (s.owned !== undefined && s.owned !== null) {
+            <mat-progress-bar
+              mode="determinate"
+              [value]="percent()"
+              [attr.aria-label]="t('sets.progressLabel', { name: s.name })"
+            />
+            <span class="count">{{
+              t('sets.progress', { owned: s.owned, total: s.total, percent: percent() })
+            }}</span>
+          } @else {
+            <span class="count">{{ t('sets.size', { count: s.total }) }}</span>
+          }
+          @if (s.follow?.goalDue && !complete()) {
+            <span class="due">{{
+              t('sets.due', {
+                date: (s.follow!.goalDue | date: 'mediumDate' : 'UTC' : lang.current()),
+              })
+            }}</span>
+          }
+        </div>
+      </a>
+    </ng-container>
+  `,
+  styles: `
+    :host {
+      display: block;
+      min-width: 0;
+    }
+    .card {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      text-decoration: none;
+      color: inherit;
+      border-radius: var(--hc-radius);
+      background: var(--mat-sys-surface-container-low);
+      overflow: hidden;
+      &:hover,
+      &:focus-visible {
+        background: var(--mat-sys-surface-container);
+      }
+    }
+    .cover {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      background: var(--mat-sys-surface-container-high);
+      img,
+      hc-cover-placeholder {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+    }
+    .badge {
+      z-index: 1;
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: var(--hc-control-radius);
+      font: var(--mat-sys-label-medium);
+      mat-icon {
+        font-size: 16px;
+        width: 16px;
+        height: 16px;
+      }
+      &.done {
+        background: var(--mat-sys-primary);
+        color: var(--mat-sys-on-primary);
+      }
+      &.goal {
+        background: var(--mat-sys-tertiary-container);
+        color: var(--mat-sys-on-tertiary-container);
+      }
+    }
+    .body {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 12px;
+    }
+    .name {
+      font: var(--mat-sys-title-small);
+      overflow-wrap: anywhere;
+    }
+    .meta,
+    .count,
+    .due {
+      color: var(--mat-sys-on-surface-variant);
+      font: var(--mat-sys-body-small);
+    }
+  `,
+})
+export class SetCard {
+  protected readonly lang = inject(LanguageService);
+  readonly set = input.required<SetSummaryView>();
+  protected readonly broken = signal(false);
+  protected readonly percent = computed(() => setPercent(this.set()));
+  protected readonly complete = computed(() => {
+    const s = this.set();
+    return s.total > 0 && s.owned === s.total;
+  });
+}

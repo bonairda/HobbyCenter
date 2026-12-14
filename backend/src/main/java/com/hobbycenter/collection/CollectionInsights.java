@@ -63,6 +63,9 @@ public interface CollectionInsights {
 	record TopItem(Entry item, long sessions) {
 	}
 
+	/** Sets del catálogo que la persona ha completado (ADR-116), de un hobby o de todos (null). */
+	long completedSets(UUID userId, UUID hobbyId);
+
 	/**
 	 * Items de {@code itemIds} que el usuario tiene en su colección (Marketplace, Fase 15),
 	 * por id de item.

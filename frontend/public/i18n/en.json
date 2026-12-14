@@ -563,7 +563,9 @@
         "DIRECT_MESSAGE": "Direct messages",
         "WISHLIST_AVAILABLE": "Something on my wishlist goes on sale",
         "GOAL_REACHED": "Yearly goals reached",
-        "LOAN_DUE": "Due dates of my loans"
+        "LOAN_DUE": "Due dates of my loans",
+        "SET_COMPLETED": "Sets: completed",
+        "SET_ITEM_AVAILABLE": "Sets: something I'm missing for sale"
       },
       "tableCaption": "Alerts by type and channel",
       "channel": {
@@ -1113,7 +1115,8 @@
         "COMPLETED": "Completed items",
         "REVIEWS": "Reviews written",
         "COMMUNITY_POSTS": "Community posts",
-        "GOALS_REACHED": "Yearly goals reached"
+        "GOALS_REACHED": "Yearly goals reached",
+        "SETS_COMPLETED": "Catalog sets completed"
       }
     },
     "billing": {
@@ -1714,6 +1717,17 @@
       "testEmail": "Send test email",
       "testEmailSent": "Sent to {{to}}. If it doesn't arrive in a few minutes, check the spam folder and the sender.",
       "testEmailFailed": "It could not be sent: {{error}}"
+    },
+    "setGrouping": {
+      "title": "Sets",
+      "lead": "If this type forms sets (like cards), choose the attributes that define them. Items with the same code (or name) make a set that can be explored and completed.",
+      "key": "Set code",
+      "name": "Set name",
+      "number": "Number in the set",
+      "rarity": "Rarity",
+      "group": "Group (game or line)",
+      "none": "None",
+      "saved": "Sets saved"
     }
   },
   "profile": {
@@ -2052,7 +2066,8 @@
     "by": "List by",
     "emptyMine": "Add items from their page with the “Lists” button.",
     "emptyOther": "This list is empty.",
-    "emptyText": "Create a list above to group favourites, rankings or backlog."
+    "emptyText": "Create a list above to group favourites, rankings or backlog.",
+    "isSet": "set"
   },
   "onboarding": {
     "title": "Welcome to HobbyCenter",
@@ -2299,7 +2314,9 @@
       "DIRECT_MESSAGE": "{{actor}} sent you a message",
       "WISHLIST_AVAILABLE": "“{{title}}”, from your wishlist, {{wish}}",
       "GOAL_REACHED": "Goal reached! {{goal}} in {{year}}",
-      "LOAN_DUE": "Time to get \"{{title}}\" back from {{borrower}}"
+      "LOAN_DUE": "Time to get \"{{title}}\" back from {{borrower}}",
+      "SET_COMPLETED": "Set complete! {{name}}",
+      "SET_ITEM_AVAILABLE": "\"{{title}}\" is for sale and missing from {{set}}"
     },
     "wishlist": {
       "MARKETPLACE_LISTING": "is on the marketplace {{price}}",
@@ -3199,19 +3216,6 @@
     "hint": "Median of what sold on the HobbyCenter marketplace and shops. A guide, not an appraisal.",
     "estimated": "estimated value ({{count}} priced)"
   },
-  "series": {
-    "title": "My series",
-    "lead": "The series, sagas and sets you own something from: how far you are and what is missing.",
-    "progress": "{{owned}} of {{total}} · {{percent}}%",
-    "progressLabel": "Progress of {{title}}",
-    "missing": "{count, plural, one {# missing} other {# missing}}",
-    "inWishlist": "In your wishlist",
-    "wishlistMissing": "Add the missing ones to the wishlist",
-    "added": "{count, plural, one {# added to the wishlist} other {# added to the wishlist}}",
-    "complete": "Series complete!",
-    "emptyTitle": "No series yet",
-    "emptyText": "When your collection has something that belongs to a series or a set, you will see here what is left to complete it."
-  },
   "journal": {
     "title": "Journal",
     "lead": "Every game, reading, viewing or session you log. Log them from each item's page.",
@@ -3482,5 +3486,89 @@
     "save": "Save",
     "saved": "Saved",
     "codNeedsShipping": "Cash on delivery needs shipping."
+  },
+  "sets": {
+    "title": "My sets",
+    "lead": "Card sets, series and sets the community creates: mark what you own and see what is left.",
+    "create": "Create set",
+    "createTitle": "New set",
+    "createName": "Set name",
+    "mine": "My sets",
+    "explore": "Explore",
+    "goals": "My goals",
+    "others": "The rest",
+    "emptyTitle": "You don't follow any set yet",
+    "emptyText": "Explore the hobby's sets, create your own or add something from a set to your collection and it will show up here.",
+    "search": "Search sets",
+    "group": "Game or line",
+    "allGroups": "All",
+    "noneFound": "No sets match that search",
+    "found": "{count, plural, one {# set} other {# sets}}",
+    "more": "Show more",
+    "kind": {
+      "CARD": "Card set",
+      "SERIES": "Series",
+      "LIST": "Custom set"
+    },
+    "by": "by {{user}}",
+    "progress": "{{owned}} of {{total}} · {{percent}} %",
+    "progressLabel": "Progress of {{name}}",
+    "size": "{count, plural, one {# item} other {# items}}",
+    "due": "By {{date}}",
+    "goal": "Goal",
+    "complete": "Complete",
+    "completeLong": "Set complete!",
+    "duplicates": "{count, plural, one {# duplicate} other {# duplicates}}",
+    "notFound": "This set does not exist or is not public",
+    "private": "Private",
+    "followTitle": "Follow the set",
+    "follow": "Follow this set",
+    "makeGoal": "Make it a goal",
+    "isGoal": "It's a goal",
+    "dueLabel": "Target date",
+    "alertOnSale": "Tell me when something I'm missing is for sale",
+    "unfollow": "Unfollow",
+    "wishlistMissing": "Missing ones to my wishlist",
+    "wishlisted": "{count, plural, =0 {Everything was already on your wishlist} one {# added to your wishlist} other {# added to your wishlist}}",
+    "ownTitle": "Your set",
+    "addCards": "Add to the set",
+    "public": "Public (shown in Explore)",
+    "rename": "Rename",
+    "delete": "Delete set",
+    "deleteConfirm": "Delete the set \"{{name}}\"? Your collection does not change.",
+    "removeCard": "Remove from the set",
+    "removeCardNamed": "Remove {{title}} from the set",
+    "loginToMark": "Sign in to mark what you own and follow the set.",
+    "filterLabel": "What to show",
+    "filter": {
+      "all": "All",
+      "missing": "Missing",
+      "owned": "Owned",
+      "duplicates": "Duplicates"
+    },
+    "rarity": "Rarity",
+    "allRarities": "All rarities",
+    "byNumbers": "Mark by numbers",
+    "byNumbersHint": "1-20, 35, 10a",
+    "markOwned": "I own them",
+    "markMissing": "I don't",
+    "markVisible": "{count, plural, one {Mark the one shown} other {Mark the # shown}}",
+    "shown": "{count, plural, one {# shown} other {# shown}}",
+    "openItem": "Open page",
+    "openItemNamed": "Open the page of {{title}}",
+    "inWishlist": "On your wishlist",
+    "emptySet": "This set is empty",
+    "emptyOwnTitle": "Your set has nothing yet",
+    "emptyOwnText": "Search above for what you want and add it; then mark what you already own.",
+    "noNumbers": "No number matches",
+    "alreadyOwned": "You already had all of them",
+    "alreadyMissing": "You had none of those",
+    "marked": "{count, plural, one {# marked} other {# marked}}",
+    "unmarked": "{count, plural, one {# unmarked} other {# unmarked}}",
+    "completedToast": "Set complete!",
+    "titlePublic": "Sets",
+    "copies": "{count, plural, one {# copy} other {# copies}}",
+    "copyLess": "One copy less of {{title}}",
+    "copyMore": "One more copy of {{title}}"
   }
 }

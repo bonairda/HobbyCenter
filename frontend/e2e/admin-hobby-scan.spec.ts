@@ -25,4 +25,9 @@ test('hobby nuevo: sin escaneo, «Escanear» sale oculto en su menú', async ({ 
   await expect(scan.getByRole('switch', { name: 'Visible en este hobby' })).not.toBeChecked();
   const catalog = page.locator('li', { hasText: '/h/:hobby/catalog ' });
   await expect(catalog.getByRole('switch', { name: 'Visible en este hobby' })).toBeChecked();
+
+  // Es un borrador: se borra para no dejar un hobby por cada ejecución
+  await page.getByRole('button', { name: 'Borrar' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Confirmar' }).click();
+  await expect(page).toHaveURL(/\/admin\/hobbies$/);
 });

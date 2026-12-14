@@ -563,7 +563,9 @@
         "DIRECT_MESSAGE": "Mensajes directos",
         "WISHLIST_AVAILABLE": "Algo de mi lista de deseos sale a la venta",
         "GOAL_REACHED": "Retos del año cumplidos",
-        "LOAN_DUE": "Plazos de mis préstamos"
+        "LOAN_DUE": "Plazos de mis préstamos",
+        "SET_COMPLETED": "Sets: completados",
+        "SET_ITEM_AVAILABLE": "Sets: algo que me falta a la venta"
       },
       "tableCaption": "Avisos por tipo y canal",
       "channel": {
@@ -1113,7 +1115,8 @@
         "COMPLETED": "Items completados",
         "REVIEWS": "Reseñas escritas",
         "COMMUNITY_POSTS": "Mensajes en comunidades",
-        "GOALS_REACHED": "Retos anuales cumplidos"
+        "GOALS_REACHED": "Retos anuales cumplidos",
+        "SETS_COMPLETED": "Sets del catálogo completados"
       }
     },
     "billing": {
@@ -1714,6 +1717,17 @@
       "testEmail": "Enviar correo de prueba",
       "testEmailSent": "Enviado a {{to}}. Si no llega en unos minutos, revisa la carpeta de spam y el remitente.",
       "testEmailFailed": "No se pudo enviar: {{error}}"
+    },
+    "setGrouping": {
+      "title": "Sets",
+      "lead": "Si este tipo forma sets (como las cartas), elige qué atributos los definen. Los items con el mismo código (o nombre) forman un set que se puede explorar y completar.",
+      "key": "Código del set",
+      "name": "Nombre del set",
+      "number": "Número en el set",
+      "rarity": "Rareza",
+      "group": "Grupo (juego o línea)",
+      "none": "Ninguno",
+      "saved": "Sets guardados"
     }
   },
   "profile": {
@@ -2052,7 +2066,8 @@
     "by": "Lista de",
     "emptyMine": "Añade items desde su ficha con el botón «Listas».",
     "emptyOther": "Esta lista está vacía.",
-    "emptyText": "Crea una lista arriba para agrupar tus favoritos, rankings o pendientes."
+    "emptyText": "Crea una lista arriba para agrupar tus favoritos, rankings o pendientes.",
+    "isSet": "set"
   },
   "onboarding": {
     "title": "Te damos la bienvenida a HobbyCenter",
@@ -2299,7 +2314,9 @@
       "DIRECT_MESSAGE": "{{actor}} te ha escrito un mensaje",
       "WISHLIST_AVAILABLE": "«{{title}}», de tu lista de deseos, {{wish}}",
       "GOAL_REACHED": "¡Reto cumplido! {{goal}} en {{year}}",
-      "LOAN_DUE": "Toca recuperar «{{title}}», que se lo prestaste a {{borrower}}"
+      "LOAN_DUE": "Toca recuperar «{{title}}», que se lo prestaste a {{borrower}}",
+      "SET_COMPLETED": "¡Set completo! {{name}}",
+      "SET_ITEM_AVAILABLE": "Se vende «{{title}}», que te falta de {{set}}"
     },
     "wishlist": {
       "MARKETPLACE_LISTING": "está en el mercado {{price}}",
@@ -3199,19 +3216,6 @@
     "hint": "Mediana de lo vendido en el mercado y en las tiendas de HobbyCenter. Es una orientación, no una tasación.",
     "estimated": "valor estimado ({{count}} con precio)"
   },
-  "series": {
-    "title": "Mis series",
-    "lead": "Las series, sagas y sets de los que tienes algo: cuánto llevas y qué te falta.",
-    "progress": "{{owned}} de {{total}} · {{percent}} %",
-    "progressLabel": "Progreso de {{title}}",
-    "missing": "{count, plural, one {Te falta #} other {Te faltan #}}",
-    "inWishlist": "En tu wishlist",
-    "wishlistMissing": "Añadir lo que falta a la wishlist",
-    "added": "{count, plural, one {# añadido a la wishlist} other {# añadidos a la wishlist}}",
-    "complete": "¡Serie completa!",
-    "emptyTitle": "Aún no hay series",
-    "emptyText": "Cuando tengas en tu colección algo que forme parte de una serie o un set, verás aquí cuánto te falta para completarlo."
-  },
   "journal": {
     "title": "Diario",
     "lead": "Cada partida, lectura, visionado o sesión que anotas. Se anota desde la ficha de cada item.",
@@ -3482,5 +3486,89 @@
     "save": "Guardar",
     "saved": "Guardado",
     "codNeedsShipping": "Contra reembolso necesita que hagas envíos."
+  },
+  "sets": {
+    "title": "Mis sets",
+    "lead": "Sets de cartas, series y sets que crea la comunidad: marca lo que tienes y mira cuánto te falta.",
+    "create": "Crear set",
+    "createTitle": "Nuevo set",
+    "createName": "Nombre del set",
+    "mine": "Mis sets",
+    "explore": "Explorar",
+    "goals": "Mis objetivos",
+    "others": "El resto",
+    "emptyTitle": "Aún no sigues ningún set",
+    "emptyText": "Explora los sets del hobby, crea el tuyo o añade algo de un set a tu colección y aparecerá aquí.",
+    "search": "Buscar sets",
+    "group": "Juego o línea",
+    "allGroups": "Todos",
+    "noneFound": "No hay sets con esa búsqueda",
+    "found": "{count, plural, one {# set} other {# sets}}",
+    "more": "Ver más",
+    "kind": {
+      "CARD": "Set de cartas",
+      "SERIES": "Serie",
+      "LIST": "Set propio"
+    },
+    "by": "de {{user}}",
+    "progress": "{{owned}} de {{total}} · {{percent}} %",
+    "progressLabel": "Progreso de {{name}}",
+    "size": "{count, plural, one {# item} other {# items}}",
+    "due": "Para el {{date}}",
+    "goal": "Objetivo",
+    "complete": "Completo",
+    "completeLong": "¡Set completo!",
+    "duplicates": "{count, plural, one {# repetida} other {# repetidas}}",
+    "notFound": "Este set no existe o no es público",
+    "private": "Privado",
+    "followTitle": "Seguir el set",
+    "follow": "Seguir este set",
+    "makeGoal": "Ponerlo como objetivo",
+    "isGoal": "Es un objetivo",
+    "dueLabel": "Fecha objetivo",
+    "alertOnSale": "Avisarme si se vende algo que me falta",
+    "unfollow": "Dejar de seguir",
+    "wishlistMissing": "Lo que falta, a la wishlist",
+    "wishlisted": "{count, plural, =0 {Ya estaba todo en tu wishlist} one {# añadido a la wishlist} other {# añadidos a la wishlist}}",
+    "ownTitle": "Tu set",
+    "addCards": "Añadir al set",
+    "public": "Público (sale en Explorar)",
+    "rename": "Renombrar",
+    "delete": "Borrar set",
+    "deleteConfirm": "¿Borrar el set «{{name}}»? Lo que tienes en tu colección no cambia.",
+    "removeCard": "Quitar del set",
+    "removeCardNamed": "Quitar {{title}} del set",
+    "loginToMark": "Inicia sesión para marcar lo que tienes y seguir el set.",
+    "filterLabel": "Qué mostrar",
+    "filter": {
+      "all": "Todas",
+      "missing": "Me faltan",
+      "owned": "Las tengo",
+      "duplicates": "Repetidas"
+    },
+    "rarity": "Rareza",
+    "allRarities": "Todas las rarezas",
+    "byNumbers": "Marcar por números",
+    "byNumbersHint": "1-20, 35, 10a",
+    "markOwned": "Las tengo",
+    "markMissing": "No las tengo",
+    "markVisible": "{count, plural, one {Marcar la que se ve} other {Marcar las # que se ven}}",
+    "shown": "{count, plural, one {# se muestra} other {# se muestran}}",
+    "openItem": "Abrir ficha",
+    "openItemNamed": "Abrir la ficha de {{title}}",
+    "inWishlist": "En tu wishlist",
+    "emptySet": "Este set está vacío",
+    "emptyOwnTitle": "Tu set aún no tiene nada",
+    "emptyOwnText": "Busca arriba lo que quieras y añádelo; después marca lo que ya tienes.",
+    "noNumbers": "Ningún número coincide",
+    "alreadyOwned": "Ya las tenías todas",
+    "alreadyMissing": "No tenías ninguna de esas",
+    "marked": "{count, plural, one {# marcada} other {# marcadas}}",
+    "unmarked": "{count, plural, one {# desmarcada} other {# desmarcadas}}",
+    "completedToast": "¡Set completo!",
+    "titlePublic": "Sets",
+    "copies": "{count, plural, one {# copia} other {# copias}}",
+    "copyLess": "Una copia menos de {{title}}",
+    "copyMore": "Una copia más de {{title}}"
   }
 }

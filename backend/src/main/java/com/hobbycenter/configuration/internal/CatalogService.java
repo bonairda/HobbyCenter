@@ -1,5 +1,6 @@
 package com.hobbycenter.configuration.internal;
 
+import java.util.Map;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -85,7 +86,8 @@ class CatalogService implements HobbyCatalog, MenuCatalog {
 		return cache.get(ConfigCache.CONTENT_TYPES, org.springframework.cache.interceptor.SimpleKey.EMPTY, () -> {
 			return jdbc.sql("""
 					SELECT ct.id, ct.hobby_id, h.slug, h.status, ct.code, ct.name_i18n::text AS name, ct.icon,
-					       ct.is_collectible, ct.is_trackable, ct.is_sellable, cs.version AS schema_version
+					       ct.is_collectible, ct.is_trackable, ct.is_sellable, cs.version AS schema_version,
+					       ct.set_grouping::text AS set_grouping
 					FROM content_types ct
 					JOIN hobbies h ON h.id = ct.hobby_id AND h.deleted_at IS NULL
 					LEFT JOIN content_schemas cs ON cs.id = ct.current_schema_id
@@ -96,9 +98,29 @@ class CatalogService implements HobbyCatalog, MenuCatalog {
 						rs.getObject("hobby_id", UUID.class), rs.getString("slug"), "ACTIVE".equals(rs.getString("status")),
 						rs.getString("code"), Json.toStringMap(rs.getString("name")), rs.getString("icon"),
 						rs.getBoolean("is_collectible"), rs.getBoolean("is_trackable"),
-						rs.getObject("schema_version", Integer.class), rs.getBoolean("is_sellable")))
+						rs.getObject("schema_version", Integer.class), rs.getBoolean("is_sellable"),
+						setGrouping(rs.getString("set_grouping"))))
 				.list();
 		});
+	}
+
+	/** El JSON de {@code set_grouping}; sin clave (o sin nombre) no hay sets. */
+	static HobbyCatalog.SetGrouping setGrouping(String json) {
+		if (json == null) {
+			return null;
+		}
+		Map<String, String> m = Json.toStringMap(json);
+		String key = blankToNull(m.get("key"));
+		String name = blankToNull(m.get("name"));
+		if (key == null && name == null) {
+			return null;
+		}
+		return new HobbyCatalog.SetGrouping(key == null ? name : key, name == null ? key : name,
+				blankToNull(m.get("number")), blankToNull(m.get("rarity")), blankToNull(m.get("group")));
+	}
+
+	private static String blankToNull(String s) {
+		return s == null || s.isBlank() ? null : s;
 	}
 
 	@Override

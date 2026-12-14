@@ -54,6 +54,10 @@ class ContentType {
 
 	private UUID currentSchemaId;
 
+	/** Qué atributos hacen de set (ADR-116): key, name, number, rarity, group. Null: sin sets. */
+	@JdbcTypeCode(SqlTypes.JSON)
+	private Map<String, String> setGrouping;
+
 	private int sortOrder;
 
 	@CreatedDate
@@ -130,6 +134,14 @@ class ContentType {
 
 	boolean isTrackable() {
 		return trackable;
+	}
+
+	Map<String, String> getSetGrouping() {
+		return setGrouping;
+	}
+
+	void setSetGrouping(Map<String, String> setGrouping) {
+		this.setGrouping = setGrouping;
 	}
 
 	UUID getCurrentSchemaId() {

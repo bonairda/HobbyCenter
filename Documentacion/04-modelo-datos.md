@@ -426,7 +426,7 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 
 **Valor de la colección (V68, Collection, [ADR-100](08-registro-decisiones.md#adr-100)):** `collection_value_snapshots` (`user_id`, `day`, `currency`, `value_cents`, `items`): una foto al día cuando se consulta.
 
-**Series (V69, [ADR-101](08-registro-decisiones.md#adr-101)):** sin tablas nuevas; se usan las relaciones `PART_OF`, `EXPANSION_OF` y `CONTAINS` de `item_relations`. La migración solo añade la entrada «Mis series» a `menu_items`.
+**Series (V69, [ADR-101](08-registro-decisiones.md#adr-101)):** sin tablas nuevas; se usan las relaciones `PART_OF`, `EXPANSION_OF` y `CONTAINS` de `item_relations`. La migración solo añade la entrada «Mis series» a `menu_items` (en la Fase 27 pasa a «Mis sets», ver [más abajo](#fase-27)).
 
 **Diario y retos (V70, [ADR-102](08-registro-decisiones.md#adr-102)):**
 - Collection: `activity_logs` (`user_id`, `item_id`, `hobby_id`, `kind` PLAY|READ|WATCH|SESSION, `day`, `duration_minutes`, `players` texto JSON `[{name, winner}]`, `notes`, `visibility`).
@@ -448,6 +448,16 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 - `shops`: `sale_payment_methods`, `ships`, `shipping_cents` y `payment_instructions`.
 - `shop_reservations`: `kind` RESERVATION|ORDER, `fulfilment` PICKUP|SHIPPING, `payment_method`, `shipping_cents`, `ship_name`, `ship_address`, `ship_phone`, `paid_at`, `shipped_at` y `tracking`.
 - Menú renombrado a «Mis pedidos y reservas» y «Pedidos y reservas».
+
+## Fase 27: coleccionar sets (V82) <a id="fase-27"></a>
+
+[ADR-116](08-registro-decisiones.md#adr-116).
+- **Configuration:** `content_types.set_grouping jsonb`: qué atributos hacen de `key` (código del set), `name`, `number`, `rarity` y `group` (estos dos, de lista de opciones). Lo tiene la carta de TCG: `{"key": "setCode", "name": "set", "number": "collectorNumber", "rarity": "rarity", "group": "game"}`.
+- **Content:** índice `items_card_set_idx` (tipo y valor del set) para las cartas.
+- **Collection:**
+  - `user_lists.is_set`: la lista se sigue como set propio (necesita hobby).
+  - `set_follows` (`user_id`, `set_key` varchar(300), `hobby_id`, `goal`, `goal_due`, `alert_on_sale`, `completed_at`), clave (`user_id`, `set_key`). La clave es `series:<item>`, `card:<tipo>:<valor en base64url>` o `list:<lista>`. Lo que se tiene sale de `user_items`.
+- **Datos iniciales:** plantillas de aviso `SET_COMPLETED` y `SET_ITEM_AVAILABLE`; logros `SET_COMPLETED_1` y `SET_COMPLETED_5` (métrica `SETS_COMPLETED`); el menú «Mis series» pasa a «Mis sets» (`/h/:hobby/sets`), salvo en libros, anime y manga y series y películas, donde sigue llamándose «Mis series»; novedades 0.27.0.
 
 ## Resumen de cambios frente a la lista de v3
 

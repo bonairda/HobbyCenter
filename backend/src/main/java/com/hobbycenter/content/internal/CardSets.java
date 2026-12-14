@@ -1,0 +1,197 @@
+package com.hobbycenter.content.internal;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.hobbycenter.configuration.HobbyCatalog;
+import com.hobbycenter.configuration.HobbyCatalog.ContentTypeSummary;
+import com.hobbycenter.configuration.HobbyCatalog.SetGrouping;
+import com.hobbycenter.content.ItemCatalog.CatalogSet;
+import com.hobbycenter.content.ItemCatalog.CatalogSetRef;
+import com.hobbycenter.content.ItemCatalog.SetMember;
+
+/**
+ * Sets de cartas (ADR-116): los items publicados de un tipo de contenido con el mismo valor en el
+ * atributo de set ({@code set_grouping.key}, o el nombre si la clave está vacía). Los nombres de
+ * los atributos vienen de la configuración del tipo y van siempre como parámetros.
+ */
+@Component
+class CardSets {
+
+	private static final Pattern LEADING_NUMBER = Pattern.compile("^(\\D*?)(\\d+)(.*)$");
+
+	/** Orden natural del número de coleccionista: «2» antes que «10», «10a» después de «10». */
+	static final Comparator<String> NATURAL = (a, b) -> {
+		if (a == null || b == null) {
+			return a == null ? (b == null ? 0 : 1) : -1;
+		}
+		Matcher ma = LEADING_NUMBER.matcher(a);
+		Matcher mb = LEADING_NUMBER.matcher(b);
+		if (ma.matches() && mb.matches()) {
+			int prefix = ma.group(1).compareToIgnoreCase(mb.group(1));
+			if (prefix != 0) {
+				return prefix;
+			}
+			int num = new java.math.BigInteger(ma.group(2)).compareTo(new java.math.BigInteger(mb.group(2)));
+			if (num != 0) {
+				return num;
+			}
+			return ma.group(3).compareToIgnoreCase(mb.group(3));
+		}
+		return a.compareToIgnoreCase(b);
+	};
+
+	private final JdbcClient jdbc;
+
+	private final HobbyCatalog hobbies;
+
+	CardSets(JdbcClient jdbc, HobbyCatalog hobbies) {
+		this.jdbc = jdbc;
+		this.hobbies = hobbies;
+	}
+
+	/** Tipos con sets de un hobby (o de todos si {@code hobbyId} es null). */
+	private List<ContentTypeSummary> typesWithSets(UUID hobbyId) {
+		return hobbies.publicContentTypes()
+			.stream()
+			.filter(t -> t.setGrouping() != null && (hobbyId == null || t.hobbyId().equals(hobbyId)))
+			.toList();
+	}
+
+	@Transactional(readOnly = true)
+	List<CatalogSet> sets(UUID hobbyId) {
+		List<CatalogSet> out = new ArrayList<>();
+		for (ContentTypeSummary type : typesWithSets(hobbyId)) {
+			out.addAll(query(type, null));
+		}
+		return out;
+	}
+
+	@Transactional(readOnly = true)
+	Optional<CatalogSet> set(UUID contentTypeId, String value) {
+		return hobbies.contentType(contentTypeId)
+			.filter(t -> t.isPublic() && t.setGrouping() != null)
+			.flatMap(t -> query(t, value).stream().findFirst());
+	}
+
+	private List<CatalogSet> query(ContentTypeSummary type, String onlyValue) {
+		SetGrouping g = type.setGrouping();
+		return jdbc.sql("""
+				SELECT k, max(nm) AS name, max(grp) AS grp, count(*) AS size, min(release_date) AS released,
+				       (array_agg(id ORDER BY (cover_file_id IS NULL), release_date NULLS LAST, id))[1] AS cover
+				FROM (SELECT id, release_date, cover_file_id,
+				             coalesce(nullif(attributes ->> :key, ''), attributes ->> :name) AS k,
+				             coalesce(nullif(attributes ->> :name, ''), attributes ->> :key) AS nm,
+				             attributes ->> :grp AS grp
+				      FROM items
+				      WHERE content_type_id = :type AND status = 'PUBLISHED' AND deleted_at IS NULL) x
+				WHERE k IS NOT NULL AND k <> '' AND (CAST(:only AS text) IS NULL OR k = :only)
+				GROUP BY k
+				""")
+			.param("key", g.key())
+			.param("name", g.name())
+			.param("grp", g.group() == null ? "" : g.group())
+			.param("type", type.id())
+			.param("only", onlyValue)
+			.query((rs, n) -> new CatalogSet(type.id(), type.hobbyId(), rs.getString("k"), rs.getString("name"),
+					blankToNull(rs.getString("grp")), rs.getInt("size"),
+					rs.getObject("released", LocalDate.class), rs.getObject("cover", UUID.class)))
+			.list();
+	}
+
+	/** Cartas del set por número (las que no tienen número, al final por título). */
+	@Transactional(readOnly = true)
+	List<SetMember> members(UUID contentTypeId, String value) {
+		Optional<ContentTypeSummary> type = hobbies.contentType(contentTypeId)
+			.filter(t -> t.isPublic() && t.setGrouping() != null);
+		if (type.isEmpty() || value == null) {
+			return List.of();
+		}
+		SetGrouping g = type.get().setGrouping();
+		record Row(UUID id, String number, String rarity, String title) {
+		}
+		List<Row> rows = jdbc.sql("""
+				SELECT id, attributes ->> :number AS number, attributes ->> :rarity AS rarity, title
+				FROM items
+				WHERE content_type_id = :type AND status = 'PUBLISHED' AND deleted_at IS NULL
+				  AND coalesce(nullif(attributes ->> :key, ''), attributes ->> :name) = :value
+				""")
+			.param("number", g.number() == null ? "" : g.number())
+			.param("rarity", g.rarity() == null ? "" : g.rarity())
+			.param("type", contentTypeId)
+			.param("key", g.key())
+			.param("name", g.name())
+			.param("value", value)
+			.query((rs, n) -> new Row(rs.getObject(1, UUID.class), blankToNull(rs.getString(2)),
+					blankToNull(rs.getString(3)), rs.getString(4)))
+			.list();
+		return rows.stream()
+			.sorted(Comparator.comparing(Row::number, NATURAL)
+				.thenComparing(Row::title, String.CASE_INSENSITIVE_ORDER)
+				.thenComparing(Row::id))
+			.map(r -> new SetMember(r.id(), r.number(), r.rarity()))
+			.toList();
+	}
+
+	/** Set de cartas de cada item (un item está como mucho en uno). */
+	@Transactional(readOnly = true)
+	Map<UUID, CatalogSetRef> setOf(Collection<UUID> itemIds) {
+		Map<UUID, CatalogSetRef> out = new HashMap<>();
+		if (itemIds.isEmpty()) {
+			return out;
+		}
+		for (ContentTypeSummary type : typesWithSets(null)) {
+			SetGrouping g = type.setGrouping();
+			jdbc.sql("""
+					SELECT id, coalesce(nullif(attributes ->> :key, ''), attributes ->> :name) AS k FROM items
+					WHERE content_type_id = :type AND id IN (:ids) AND status = 'PUBLISHED' AND deleted_at IS NULL
+					""")
+				.param("key", g.key())
+				.param("name", g.name())
+				.param("type", type.id())
+				.param("ids", itemIds)
+				.query((rs, n) -> {
+					String k = rs.getString(2);
+					if (k != null && !k.isBlank()) {
+						out.put(rs.getObject(1, UUID.class), new CatalogSetRef(type.id(), k));
+					}
+					return null;
+				})
+				.list();
+		}
+		return out;
+	}
+
+	/** Items de un hobby que son una serie (tienen algo que forma parte de ellos, ADR-101). */
+	@Transactional(readOnly = true)
+	List<UUID> seriesIn(UUID hobbyId) {
+		return jdbc.sql("""
+				SELECT DISTINCT x.s FROM (
+				  SELECT target_item_id AS s FROM item_relations WHERE relation_type IN ('PART_OF', 'EXPANSION_OF')
+				  UNION
+				  SELECT source_item_id FROM item_relations WHERE relation_type = 'CONTAINS'
+				) x JOIN items i ON i.id = x.s AND i.hobby_id = :h AND i.status = 'PUBLISHED' AND i.deleted_at IS NULL
+				""")
+			.param("h", hobbyId)
+			.query(UUID.class)
+			.list();
+	}
+
+	private static String blankToNull(String s) {
+		return s == null || s.isBlank() ? null : s;
+	}
+
+}

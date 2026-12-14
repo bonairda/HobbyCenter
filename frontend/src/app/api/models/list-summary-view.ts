@@ -9,6 +9,7 @@ export interface ListSummaryView {
   itemCount: number;
   name: string;
   ranked: boolean;
+  set: boolean;
   updatedAt?: string;
   visibility: string;
 }

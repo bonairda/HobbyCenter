@@ -34,11 +34,20 @@ class CollectionInsightsService implements CollectionInsights {
 
 	private final JdbcClient jdbc;
 
-	CollectionInsightsService(UserItemRepository userItems, ItemRefs refs, HobbyRules rules, JdbcClient jdbc) {
+	private final org.springframework.beans.factory.ObjectProvider<SetService> sets;
+
+	CollectionInsightsService(UserItemRepository userItems, ItemRefs refs, HobbyRules rules, JdbcClient jdbc,
+			org.springframework.beans.factory.ObjectProvider<SetService> sets) {
+		this.sets = sets;
 		this.userItems = userItems;
 		this.refs = refs;
 		this.rules = rules;
 		this.jdbc = jdbc;
+	}
+
+	@Override
+	public long completedSets(UUID userId, UUID hobbyId) {
+		return sets.getObject().completedOfficial(userId, hobbyId);
 	}
 
 	@Override

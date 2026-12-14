@@ -25,6 +25,7 @@ import com.hobbycenter.content.ItemCatalog.ItemSummary;
 import com.hobbycenter.entitlements.EntitlementService;
 import com.hobbycenter.identity.UserDirectory;
 import com.hobbycenter.identity.UserDirectory.PublicUser;
+import com.hobbycenter.shared.safety.ContentGuard;
 import com.hobbycenter.shared.web.ApiException;
 
 /** Listas personalizadas: alta, edición, items ordenados y vista pública. */
@@ -52,8 +53,15 @@ class ListService {
 
 	private final Clock clock;
 
+	private final ContentGuard guard;
+
+	private final SetService sets;
+
 	ListService(UserListRepository lists, ItemRefs refs, HobbyRules rules, EntitlementService entitlements,
-			UserDirectory users, ApplicationEventPublisher events, JdbcClient jdbc, Clock clock) {
+			UserDirectory users, ApplicationEventPublisher events, JdbcClient jdbc, Clock clock, ContentGuard guard,
+			SetService sets) {
+		this.guard = guard;
+		this.sets = sets;
 		this.lists = lists;
 		this.refs = refs;
 		this.rules = rules;
@@ -88,6 +96,8 @@ class ListService {
 		UserList list = new UserList(userId);
 		apply(list, r);
 		lists.saveAndFlush(list);
+		published(list);
+		sets.ownListBecameSet(userId, list.getId(), list.getHobbyId(), list.isSet());
 		events.publishEvent(new ListCreated(userId, list.getId(), list.getName(),
 				list.getVisibility() == UserList.Visibility.PUBLIC));
 		return summaries(List.of(list), null).get(0);
@@ -97,11 +107,14 @@ class ListService {
 		UserList list = own(userId, listId);
 		apply(list, r);
 		lists.saveAndFlush(list);
+		published(list);
+		sets.ownListBecameSet(userId, list.getId(), list.getHobbyId(), list.isSet());
 		return summaries(List.of(list), null).get(0);
 	}
 
 	void delete(UUID userId, UUID listId) {
 		own(userId, listId).markDeleted(clock.instant());
+		sets.ownListBecameSet(userId, listId, null, false);
 	}
 
 	/** Vista de una lista: pública, o privada solo para su dueño. */
@@ -226,8 +239,29 @@ class ListService {
 		if (r.hobby() != null && !r.hobby().isBlank()) {
 			hobbyId = rules.activeHobby(r.hobby()).map(HobbySummary::id).orElseThrow(() -> ApiException.notFound("Hobby"));
 		}
-		list.update(hobbyId, name, description, r.visibility() == null ? UserList.Visibility.PUBLIC : r.visibility(),
-				r.ranked());
+		boolean set = r.set() == null ? list.isSet() : r.set();
+		if (set && hobbyId == null) {
+			throw ApiException.badRequest("validation", "hobby: a set needs a hobby");
+		}
+		UserList.Visibility visibility = r.visibility() == null ? UserList.Visibility.PUBLIC : r.visibility();
+		// El nombre y la descripción se ven si es pública (y un set público sale en «Explorar»)
+		if (visibility == UserList.Visibility.PUBLIC) {
+			guard.check(list.getUserId(), ContentGuard.Kind.LIST, guardText(name, description));
+		}
+		list.update(hobbyId, name, description, visibility, r.ranked());
+		list.setSet(set);
+	}
+
+	private static String guardText(String name, String description) {
+		return description == null ? name : name + "\n" + description;
+	}
+
+	/** Tras guardar una lista pública: la revisión preventiva de moderación si toca. */
+	private void published(UserList list) {
+		if (list.getVisibility() == UserList.Visibility.PUBLIC) {
+			guard.published(list.getUserId(), ContentGuard.Kind.LIST, list.getId(),
+					guardText(list.getName(), list.getDescription()));
+		}
 	}
 
 	private String hobbySlug(UUID hobbyId) {
@@ -253,7 +287,7 @@ class ListService {
 		return userLists.stream()
 			.map(l -> new ListSummaryView(l.getId(), l.getName(), l.getDescription(), l.getVisibility().name(),
 					l.isRanked(), hobbySlug(l.getHobbyId()), counts.getOrDefault(l.getId(), 0),
-					containingItem == null ? null : containing.contains(l.getId()), l.getUpdatedAt()))
+					containingItem == null ? null : containing.contains(l.getId()), l.getUpdatedAt(), l.isSet()))
 			.toList();
 	}
 

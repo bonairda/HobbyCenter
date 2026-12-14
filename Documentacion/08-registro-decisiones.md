@@ -1576,3 +1576,50 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - Una entrada nueva del menú del avatar se añade con `parent_id` a su grupo.
 
 ---
+
+### ADR-116 · Coleccionar sets: sets de cartas, sets propios y objetivos <a id="adr-116"></a>
+
+**Estado:** aceptada · 2026-12-14
+
+**Contexto:** «Mis series» ([ADR-101](#adr-101)) solo enseña las series de las que ya tienes algo, y solo las que se montan relacionando items a mano. Quien colecciona cartas necesita más:
+- trabaja por sets de cientos de cartas numeradas;
+- quiere ver qué números le faltan y marcar muchas de golpe;
+- quiere explorar sets que aún no ha empezado;
+- quiere hacer sus propios sets («todas las cartas de Pikachu»);
+- quiere ponerse un set como objetivo y enterarse cuando alguien vende lo que le falta.
+
+**Decisión:**
+1. **Tres clases de set, con una clave cada una** (la clave va en la URL):
+
+   | Clave | Qué es | De dónde salen sus items |
+   |---|---|---|
+   | `series:<item>` | Serie del ADR-101 | Relaciones «forma parte de», «expansión de» y «contiene» |
+   | `card:<tipo>:<valor>` | Set de cartas | Las cartas del tipo de contenido que comparten el valor del atributo de set (en base64url) |
+   | `list:<lista>` | Set propio | Una lista de la persona marcada como set (`user_lists.is_set`) |
+
+2. **Sets de cartas desde los atributos.** Cada tipo de contenido puede declarar en `content_types.set_grouping` qué atributos hacen de clave del set, de nombre, de número, de rareza y de grupo (el juego). Para las cartas:
+   `{"key": "setCode", "name": "set", "number": "collectorNumber", "rarity": "rarity", "group": "game"}`.
+   - La administración lo cambia en el tipo de contenido.
+   - Las cartas del set se ordenan por número (natural: 2 antes que 10).
+   - Content lo expone en `ItemCatalog`: `catalogSets`, `catalogSet`, `catalogSetMembers`, `catalogSetOf` y `seriesIn` (las series de un hobby). Collection no lee `items`.
+   - El grupo y la rareza deben ser atributos de lista de opciones: se enseñan con sus etiquetas.
+3. **Sets propios = listas marcadas como set.** Reutilizan todo lo de las listas: añadir desde la ficha, orden, público o privado, `ContentGuard`, reportes, exportación y fusión de items. Un set propio necesita hobby. Si es público, cualquiera puede verlo y seguirlo con su propia colección.
+   - El nombre y la descripción de una lista pública pasan por `ContentGuard` (nuevo tipo `LIST`, [ADR-084](#adr-084)): un set público sale en «Explorar».
+4. **Seguir un set** (`set_follows`: persona, clave, hobby, objetivo, fecha objetivo, aviso de venta, completado). Como mucho 200 sets seguidos por persona. Los sets propios se siguen solos (al crearlos o marcarlos como set) y dejan de seguirse al borrarlos o desmarcarlos.
+5. **Lo que tienes sale de la colección.** No hay marcas aparte.
+   - Marcar una carta la añade a la colección y desmarcarla la quita, conservando la wishlist y lo demás.
+   - Las copias que tienes son la cantidad del item; las repetidas, las copias de más.
+   - `POST /me/sets/{clave}/marks` marca o desmarca hasta 500 items de una vez. En la pantalla se toca cada carta o se escriben números («1-20, 35, 10a»: los rangos comparan los dígitos del principio).
+6. **«Mis sets»** (`/h/:hobby/sets`) sustituye a «Mis series». Reúne los sets que sigues, tus sets propios y los que has empezado (tienes al menos uno), con los objetivos primero y luego los más cerca de completarse. Pestaña «Explorar»: todos los sets del hobby (de cartas, series y sets propios públicos), con buscador y filtro por juego. `/h/:hobby/series` redirige.
+7. **Completar y avisar:**
+   - Cuando un set seguido o propio se completa, se guarda la fecha y se publica `CollectionEvents.SetCompleted`. Notificaciones avisa (`SET_COMPLETED`) y Engagement lo cuenta en la métrica de logros `SETS_COMPLETED` (logros «Primer set completo» y «Completista»). Para los logros solo cuentan los sets del catálogo: uno propio se puede hacer a medida.
+   - Seguir un set que ya está completo lo anota sin avisar.
+   - `WishlistAlerts.itemAvailable` también avisa a quien sigue con aviso un set al que le falta ese item, con el mismo límite de una vez al día por item (aviso `SET_ITEM_AVAILABLE`; no para «sale hoy»).
+8. Los endpoints de «Mis series» (`/me/series`) se retiran: los sustituye `/me/sets`.
+
+**Consecuencias:**
+- Un hobby nuevo con items numerados solo necesita configurar `set_grouping` en su tipo de contenido para tener sets.
+- Los datos de seguimiento de sets se exportan con los datos personales y se borran al anonimizar.
+- Una carta sin el atributo de set no pertenece a ningún set de cartas.
+
+---

@@ -191,6 +191,20 @@ export type { GetItemReviews$Params as GetItemReviews$Params } from './fn/engage
 export { getItemReviews as getItemReviews } from './fn/engagement-controller/get-item-reviews';
 export type { DeleteReviewReply$Params as DeleteReviewReply$Params } from './fn/engagement-controller/delete-review-reply';
 export { deleteReviewReply as deleteReviewReply } from './fn/engagement-controller/delete-review-reply';
+export type { FollowSet$Params as FollowSet$Params } from './fn/sets-controller/follow-set';
+export { followSet as followSet } from './fn/sets-controller/follow-set';
+export type { UnfollowSet$Params as UnfollowSet$Params } from './fn/sets-controller/unfollow-set';
+export { unfollowSet as unfollowSet } from './fn/sets-controller/unfollow-set';
+export type { WishlistSetMissing$Params as WishlistSetMissing$Params } from './fn/sets-controller/wishlist-set-missing';
+export { wishlistSetMissing as wishlistSetMissing } from './fn/sets-controller/wishlist-set-missing';
+export type { MarkSetItems$Params as MarkSetItems$Params } from './fn/sets-controller/mark-set-items';
+export { markSetItems as markSetItems } from './fn/sets-controller/mark-set-items';
+export type { ListMySets$Params as ListMySets$Params } from './fn/sets-controller/list-my-sets';
+export { listMySets as listMySets } from './fn/sets-controller/list-my-sets';
+export type { ExploreSets$Params as ExploreSets$Params } from './fn/sets-controller/explore-sets';
+export { exploreSets as exploreSets } from './fn/sets-controller/explore-sets';
+export type { GetSet$Params as GetSet$Params } from './fn/sets-controller/get-set';
+export { getSet as getSet } from './fn/sets-controller/get-set';
 export type { UpdateMyPreferences$Params as UpdateMyPreferences$Params } from './fn/me-controller/update-my-preferences';
 export { updateMyPreferences as updateMyPreferences } from './fn/me-controller/update-my-preferences';
 export type { ChangePassword$Params as ChangePassword$Params } from './fn/me-controller/change-password';
@@ -277,8 +291,6 @@ export type { FollowHobby$Params as FollowHobby$Params } from './fn/collection-c
 export { followHobby as followHobby } from './fn/collection-controller/follow-hobby';
 export type { UnfollowHobby$Params as UnfollowHobby$Params } from './fn/collection-controller/unfollow-hobby';
 export { unfollowHobby as unfollowHobby } from './fn/collection-controller/unfollow-hobby';
-export type { WishlistSeriesMissing$Params as WishlistSeriesMissing$Params } from './fn/collection-controller/wishlist-series-missing';
-export { wishlistSeriesMissing as wishlistSeriesMissing } from './fn/collection-controller/wishlist-series-missing';
 export type { ApplyCollectionImport$Params as ApplyCollectionImport$Params } from './fn/collection-controller/apply-collection-import';
 export { applyCollectionImport as applyCollectionImport } from './fn/collection-controller/apply-collection-import';
 export type { PreviewCollectionImport$Params as PreviewCollectionImport$Params } from './fn/collection-controller/preview-collection-import';
@@ -289,8 +301,6 @@ export type { GetUserWishlist$Params as GetUserWishlist$Params } from './fn/coll
 export { getUserWishlist as getUserWishlist } from './fn/collection-controller/get-user-wishlist';
 export type { GetUserCollection$Params as GetUserCollection$Params } from './fn/collection-controller/get-user-collection';
 export { getUserCollection as getUserCollection } from './fn/collection-controller/get-user-collection';
-export type { ListMySeries$Params as ListMySeries$Params } from './fn/collection-controller/list-my-series';
-export { listMySeries as listMySeries } from './fn/collection-controller/list-my-series';
 export type { ListMyRecommendations$Params as ListMyRecommendations$Params } from './fn/collection-controller/list-my-recommendations';
 export { listMyRecommendations as listMyRecommendations } from './fn/collection-controller/list-my-recommendations';
 export type { ListMyItems$Params as ListMyItems$Params } from './fn/collection-controller/list-my-items';
@@ -489,6 +499,8 @@ export type { UpdateContentType$Params as UpdateContentType$Params } from './fn/
 export { updateContentType as updateContentType } from './fn/admin-config-controller/update-content-type';
 export type { DeleteContentType$Params as DeleteContentType$Params } from './fn/admin-config-controller/delete-content-type';
 export { deleteContentType as deleteContentType } from './fn/admin-config-controller/delete-content-type';
+export type { UpdateContentTypeSetGrouping$Params as UpdateContentTypeSetGrouping$Params } from './fn/admin-config-controller/update-content-type-set-grouping';
+export { updateContentTypeSetGrouping as updateContentTypeSetGrouping } from './fn/admin-config-controller/update-content-type-set-grouping';
 export type { ValidateSchemaValues$Params as ValidateSchemaValues$Params } from './fn/admin-config-controller/validate-schema-values';
 export { validateSchemaValues as validateSchemaValues } from './fn/admin-config-controller/validate-schema-values';
 export type { PublishSchema$Params as PublishSchema$Params } from './fn/admin-config-controller/publish-schema';

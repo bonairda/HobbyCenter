@@ -205,6 +205,49 @@ class HobbyAdminService {
 		return type;
 	}
 
+	/**
+	 * Qué atributos del tipo hacen de set (ADR-116). Sin {@code key} se quitan los sets del tipo. Los
+	 * atributos tienen que existir en su esquema publicado; la rareza y el grupo, ser de opciones.
+	 */
+	ContentType updateSetGrouping(UUID id, Map<String, String> grouping) {
+		ContentType type = contentType(id);
+		Map<String, String> clean = new java.util.LinkedHashMap<>();
+		if (grouping != null) {
+			grouping.forEach((k, v) -> {
+				if (v != null && !v.isBlank()) {
+					clean.put(k, v.trim());
+				}
+			});
+		}
+		if (!clean.containsKey("key")) {
+			type.setSetGrouping(null);
+			cache.evict();
+			return type;
+		}
+		for (String k : clean.keySet()) {
+			if (!java.util.Set.of("key", "name", "number", "rarity", "group").contains(k)) {
+				throw ApiException.badRequest("validation", k + ": unknown");
+			}
+		}
+		Map<String, AttributeDef> defs = type.getCurrentSchemaId() == null ? Map.of()
+				: schemas.findById(type.getCurrentSchemaId())
+					.map(s -> s.toDefs().stream().collect(java.util.stream.Collectors.toMap(AttributeDef::key, d -> d)))
+					.orElse(Map.of());
+		clean.forEach((k, attr) -> {
+			AttributeDef def = defs.get(attr);
+			if (def == null) {
+				throw ApiException.badRequest("validation", k + ": no attribute " + attr + " in the published schema");
+			}
+			if (("rarity".equals(k) || "group".equals(k)) && def.type() != AttributeType.ENUM) {
+				throw ApiException.badRequest("validation", k + ": must be an options attribute");
+			}
+		});
+		clean.putIfAbsent("name", clean.get("key"));
+		type.setSetGrouping(clean);
+		cache.evict();
+		return type;
+	}
+
 	void deleteContentType(UUID id) {
 		ContentType type = contentType(id);
 		Hobby hobby = hobby(type.getHobbyId());

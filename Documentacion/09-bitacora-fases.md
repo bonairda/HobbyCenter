@@ -137,6 +137,38 @@ Rama `revision-general`. Lleva también la compra directa en tiendas ([ADR-107](
 - buscador de la cabecera diferido (−4 kB comprimidos en el arranque);
 - recorrido de humo permanente en los E2E.
 
+
+## Fase 27 · Coleccionar sets — 2026-12-15
+
+Rama `fase-27-sets` (sale de `revision-general`, aún sin fusionar). Versión **0.27.0** (novedades en V82). [ADR-116](08-registro-decisiones.md#adr-116).
+
+**Hecho:**
+- **Sets de cartas** a partir de los atributos del tipo de contenido (`set_grouping`): lista numerada en orden natural, rareza, repetidas y filtros. La administración elige los atributos en el editor de schema.
+- **Marcar rápido:** tocar una carta la añade o la quita de la colección; «Marcar por números» («1-20, 35, 10a»); −/+ para las copias; con un filtro de rareza, «Marcar las N que se ven».
+- **Explorar** todos los sets del hobby (de cartas, series y sets propios públicos) con buscador y filtro por juego.
+- **Sets propios:** listas marcadas como set; se crean desde «Mis sets», se les añade desde el propio set y pueden ser públicos.
+- **Sets como objetivo:** seguir, objetivo con fecha, aviso cuando se vende lo que falta y aviso y logro al completar («Primer set completo» y «Completista»).
+- **«Mis sets»** sustituye a «Mis series» (`/h/:hobby/series` redirige; se retiran `/me/series` y `SeriesService`).
+- **Pruebas:**
+  - backend `SetsTests` (sustituye a `SeriesTests`);
+  - unitarias de `pickNumbers` y del progreso;
+  - E2E `sets.spec.ts` (sustituye a `series.spec.ts`);
+  - las pantallas nuevas en el recorrido de humo, en móvil (320 px) y en axe.
+
+**Cambios decididos durante la fase:**
+- Las listas públicas pasan por `ContentGuard` (tipo nuevo `LIST`): con los sets, su nombre sale en «Explorar».
+- Los sets propios se siguen solos. Para los logros solo cuentan los sets del catálogo, porque uno propio se puede hacer a medida.
+- En «Marcar por números», los rangos comparan los dígitos del principio: «10a» entra en 1-20 y «TG01» no.
+- «Marcar las N que se ven» solo sale con un filtro de rareza, para no marcar un set entero por error.
+
+**Arreglado de paso:**
+- Las pestañas del hobby (`hc-hobby-tabs`) daban un error en la consola en cada página del hobby: faltaba el `mat-tab-nav-panel` que exige Material.
+- El E2E del escáner dejaba un hobby `e2e-scan-*` en cada ejecución: ahora lo borra al terminar, y la limpieza local retira los que quedaban.
+
+**Desviaciones:** ninguna.
+
+**Deuda:** ninguna.
+
 ## Fase 26 · Coleccionismo a fondo — 2026-11-30
 
 Rama `fase-26-coleccionismo` (sale de la de la Fase 25), PR #29 contra `main`; lleva también la Fase 25, cuyo PR #28 se fusionó en la rama de la Fase 24 cuando esta ya estaba en `main`. Versión **0.26.0** (novedades en V74). ADR-099 a ADR-106.

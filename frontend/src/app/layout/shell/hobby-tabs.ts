@@ -33,6 +33,7 @@ export const MAIN_SECTIONS = 5;
       mat-stretch-tabs="false"
       mat-align-tabs="start"
       class="tabs"
+      [tabPanel]="panel"
       [attr.aria-label]="t('nav.hobbySections', { name: hobby().name })"
     >
       @for (item of main(); track item.id; let first = $first) {
@@ -62,6 +63,8 @@ export const MAIN_SECTIONS = 5;
         </a>
       }
     </nav>
+    <!-- Material exige el panel; la sección se pinta en el router-outlet de debajo -->
+    <mat-tab-nav-panel #panel />
     <mat-menu #moreMenu="matMenu">
       @for (item of more(); track item.id) {
         <a mat-menu-item [routerLink]="item.route">

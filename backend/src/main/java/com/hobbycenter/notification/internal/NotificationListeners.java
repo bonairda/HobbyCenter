@@ -180,6 +180,30 @@ class NotificationListeners {
 				Map.of("title", e.title(), "borrower", e.borrower(), "loanId", e.loanId().toString()));
 	}
 
+	/** Set completo (ADR-116): enlaza al set. */
+	@ApplicationModuleListener
+	void on(com.hobbycenter.collection.CollectionEvents.SetCompleted e) {
+		notify(e.userId(), NotificationType.SET_COMPLETED, null,
+				Map.of("name", e.name(), "hobby", e.hobby(), "setKey", e.setKey(), "size", e.size()));
+	}
+
+	/** Se vende algo que falta de un set que se sigue con aviso (ADR-116): enlaza a la oferta. */
+	@ApplicationModuleListener
+	void on(com.hobbycenter.collection.CollectionEvents.SetItemAvailable e) {
+		Map<String, Object> payload = new java.util.HashMap<>();
+		payload.put("title", e.title());
+		payload.put("set", e.setName());
+		payload.put("setKey", e.setKey());
+		payload.put("itemId", e.itemId().toString());
+		payload.put("route", e.route());
+		payload.put("where", e.where() == null ? "" : e.where());
+		if (e.priceCents() != null) {
+			payload.put("price", java.math.BigDecimal.valueOf(e.priceCents(), 2).toPlainString());
+			payload.put("currency", e.currency());
+		}
+		notify(e.userId(), NotificationType.SET_ITEM_AVAILABLE, null, payload);
+	}
+
 	// --- Premium (Fase 14): sin actor; enlazan a Ajustes › Suscripción ---------------------
 
 	@ApplicationModuleListener

@@ -59,6 +59,40 @@ public interface ItemCatalog {
 	/** Items publicados de cada serie, por orden (el juego base, si lo es, el primero). Serie → ids. */
 	Map<UUID, List<UUID>> seriesMembers(Collection<UUID> seriesIds);
 
+	/**
+	 * Sets de cartas de un hobby (ADR-116): items de un tipo de contenido con sets que comparten el
+	 * valor del atributo de set.
+	 */
+	List<CatalogSet> catalogSets(UUID hobbyId);
+
+	/** Un set de cartas, si existe y tiene alguna carta publicada. */
+	Optional<CatalogSet> catalogSet(UUID contentTypeId, String value);
+
+	/** Cartas publicadas de un set, por número de coleccionista (orden natural). */
+	List<SetMember> catalogSetMembers(UUID contentTypeId, String value);
+
+	/** Set de cartas de cada item (los que no estén en ninguno no aparecen). */
+	Map<UUID, CatalogSetRef> catalogSetOf(Collection<UUID> itemIds);
+
+	/** Items publicados de un hobby que son una serie (ADR-101): algo forma parte de ellos. */
+	List<UUID> seriesIn(UUID hobbyId);
+
+	/**
+	 * @param value valor del atributo de set (la clave del set dentro del tipo)
+	 * @param group código del grupo (p. ej. el juego) o null
+	 * @param coverItemId una carta con imagen para enseñar el set
+	 */
+	record CatalogSet(UUID contentTypeId, UUID hobbyId, String value, String name, String group, int size,
+			LocalDate releasedOn, UUID coverItemId) {
+	}
+
+	record CatalogSetRef(UUID contentTypeId, String value) {
+	}
+
+	/** @param number número de coleccionista o null; @param rarity código de rareza o null */
+	record SetMember(UUID itemId, String number, String rarity) {
+	}
+
 	/** Items publicados que salen ese día (avisos del calendario de lanzamientos, ADR-103). */
 	List<UUID> releasedOn(java.time.LocalDate day);
 

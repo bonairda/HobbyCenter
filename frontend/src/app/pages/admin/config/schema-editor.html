@@ -306,5 +306,13 @@
         </div>
       }
     }
+    @if (publishedAttributes(); as attrs) {
+      <hc-set-grouping-form
+        [contentType]="ct"
+        [attributes]="attrs"
+        [canWrite]="canWrite"
+        (saved)="contentType.set($event)"
+      />
+    }
   }
 </ng-container>
