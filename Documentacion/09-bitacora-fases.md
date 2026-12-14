@@ -20,7 +20,7 @@ Plantilla:
 - Menú del avatar con los submenús «Mi colección» y «Compras y ventas»; «Buscar» fuera del menú lateral (V81).
 - Inicio: resumen a cero compacto y bienvenida a todo el ancho. Además: selector de tema ajustado, letra de «sin ediciones» igual al resto, marcador si una portada no carga, y «Cerrar las demás sesiones» arriba con las sesiones viejas plegadas.
 - Móvil: catálogo a dos columnas con orden y vista en una fila, accesos del hobby compactos y solo el logo por debajo de 400 px (el avatar se salía de la pantalla a 360 px, lo encontró la prueba nueva).
-- `e2e/mobile.spec.ts`: pantallas principales sin desbordamiento horizontal a 360 px.
+- `e2e/mobile.spec.ts`: pantallas principales sin desbordamiento horizontal a 320 px. En el CI falló el inicio: un saludo con un nombre de usuario largo no se partía y empujaba los botones; ahora se parte.
 
 **Pruebas:** backend `verify` (176 tests), 25 ficheros de pruebas unitarias, build de producción y 74 E2E (con accesibilidad, estilo y el nuevo de móvil) pasan. Capturas revisadas en escritorio y móvil.
 

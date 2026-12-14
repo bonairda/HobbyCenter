@@ -11,6 +11,9 @@
     font: var(--mat-sys-headline-medium);
     font-weight: 500;
     margin: 0 0 4px;
+    /* Un nombre de usuario largo no tiene dónde partirse: que lo haga y no empuje los botones fuera */
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   p {

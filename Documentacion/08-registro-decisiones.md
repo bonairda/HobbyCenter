@@ -1569,7 +1569,7 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
    - Catálogo con dos tarjetas por fila, y el orden y la vista en una sola fila.
    - Accesos del hobby más compactos y descripción del hobby en dos líneas como máximo.
    - Por debajo de 400 px la barra superior muestra solo el logo.
-   - `e2e/mobile.spec.ts` recorre las pantallas principales a 360 px y falla si algo se sale por los lados.
+   - `e2e/mobile.spec.ts` recorre las pantallas principales a 320 px y falla si algo se sale por los lados.
 
 **Consecuencias:**
 - Para que una sección salga en la barra, la administración la sube entre las cinco primeras del menú del hobby. Ninguna sección queda escondida: todas están en «Más» y en el inicio del hobby.

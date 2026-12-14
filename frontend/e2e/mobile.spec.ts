@@ -2,7 +2,7 @@ import { expect, Page, test } from '@playwright/test';
 import { login, registerVerified } from './support';
 
 /**
- * En un móvil nada se sale por los lados (ADR-115): si una pantalla se desplaza en horizontal es que
+ * En un móvil (320 px, el más estrecho habitual) nada se sale por los lados (ADR-115): si una pantalla se desplaza en horizontal es que
  * algo no cabe. Se mira la página y la zona de contenido, que es la que se desplaza.
  */
 const ITEM_ID = process.env['E2E_ITEM_ID']!;
@@ -22,7 +22,7 @@ async function overflow(page: Page): Promise<string[]> {
 
 test('móvil: las pantallas principales caben a lo ancho', async ({ page, request }) => {
   test.setTimeout(120_000);
-  await page.setViewportSize({ width: 360, height: 780 });
+  await page.setViewportSize({ width: 320, height: 780 });
   await login(page, await registerVerified(request));
   for (const url of [
     '/',
