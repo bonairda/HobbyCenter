@@ -148,7 +148,7 @@ ADMIN:                según permisos config.* / content.* / admin.*
 `[MÓDULO]` = visible solo si el hobby tiene el módulo activo. `*` = aparece en la fase correspondiente.
 
 Cómo se ve ([ADR-114](08-registro-decisiones.md#adr-114)):
-- En el menú lateral cada hobby es una sola entrada. Sus secciones (HOBBY) salen como pestañas encima de cada pantalla del hobby. En la barra van las cinco primeras del orden del menú y el resto en «Más»; el inicio del hobby las muestra todas como accesos ([ADR-115](08-registro-decisiones.md#adr-115)).
+- En el menú lateral cada hobby es una sola entrada. Un hobby con secciones (los juegos de cartas) las lleva plegadas; se abren con su flecha y se recuerda en el navegador. Sus secciones (HOBBY) salen como pestañas encima de cada pantalla del hobby. En la barra van las cinco primeras del orden del menú y el resto en «Más»; el inicio del hobby las muestra todas como accesos ([ADR-115](08-registro-decisiones.md#adr-115)).
 - Con sesión iniciada, idioma y tema están en el menú del avatar; sin sesión, en la barra superior.
 - Ajustes: pestañas Perfil · Cuenta y seguridad (Cuenta, Seguridad, Suscripción) · Preferencias (Apariencia, Notificaciones, Privacidad) · Mis datos; dentro de un grupo, una segunda fila elige la página. Las rutas `/settings/*` no cambian.
 - Inicio: los widgets vacíos ocupan una fila; con un solo tablero, editar y ver tableros van junto al saludo.

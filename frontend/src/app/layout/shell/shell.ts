@@ -52,6 +52,8 @@ interface BottomEntry {
 }
 
 const COLLAPSED_KEY = 'hc.nav.collapsed';
+/** Hobbies con sus juegos desplegados en el menú; de serie, ninguno. */
+const OPEN_HOBBIES_KEY = 'hc.nav.openHobbies';
 
 function readSet(key: string): Set<string> {
   try {
@@ -203,6 +205,7 @@ export class Shell {
   }
   /** Secciones plegadas ('main', 'hobbies', 'drawer' = barra entera en escritorio); se recuerdan en este navegador. */
   protected readonly collapsed = signal(readSet(COLLAPSED_KEY));
+  protected readonly openHobbies = signal(readSet(OPEN_HOBBIES_KEY));
   /** Hobby de la página actual (/h/:hobby…), para teñir sus pantallas con su color. */
   protected readonly currentHobby = signal<string | null>(null);
   /** El hobby en el que estás, con sus secciones para las pestañas. */
@@ -315,6 +318,13 @@ export class Shell {
     else next.add(section);
     this.collapsed.set(next);
     writeSet(COLLAPSED_KEY, next);
+  }
+
+  protected toggleHobby(slug: string): void {
+    const next = new Set(this.openHobbies());
+    if (!next.delete(slug)) next.add(slug);
+    this.openHobbies.set(next);
+    writeSet(OPEN_HOBBIES_KEY, next);
   }
 
   /** En móvil abre o cierra el panel; en escritorio pliega la barra lateral y lo recuerda. */

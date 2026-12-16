@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.hobbycenter.collection.CollectionInsights;
+import com.hobbycenter.collection.TrackingStates;
 import com.hobbycenter.collection.internal.CollectionDtos.CollectionItemRef;
 import com.hobbycenter.configuration.HobbyCatalog.HobbySummary;
 import com.hobbycenter.content.ItemCatalog.ItemSummary;
@@ -84,7 +85,7 @@ class CollectionInsightsService implements CollectionInsights {
 			boolean publicView) {
 		Stream<UserItem> rows = rows(userId, hobbyId, publicView).stream();
 		rows = switch (kind) {
-			case TRACKING -> rows.filter(u -> u.getTrackingStatus() != null && u.getTrackingStatus().equals(trackingStatus))
+			case TRACKING -> rows.filter(u -> TrackingStates.same(u.getTrackingStatus(), trackingStatus))
 				.sorted(Comparator.comparing(UserItem::getUpdatedAt, Comparator.reverseOrder()));
 			case WISHLIST -> rows.filter(UserItem::isInWishlist)
 				.sorted(Comparator
@@ -119,7 +120,8 @@ class CollectionInsightsService implements CollectionInsights {
 		Map<String, Long> counts = new LinkedHashMap<>();
 		rows.stream()
 			.filter(u -> u.getTrackingStatus() != null)
-			.forEach(u -> counts.merge(u.getTrackingStatus(), 1L, Long::sum));
+			.forEach(u -> counts.merge(hobbyId == null ? TrackingStates.common(u.getTrackingStatus()) : u.getTrackingStatus(),
+					1L, Long::sum));
 		// Orden y etiquetas: estados del hobby (o de los hobbies con items, en orden)
 		Set<UUID> hobbyIds = new LinkedHashSet<>();
 		if (hobbyId != null) {
@@ -130,7 +132,7 @@ class CollectionInsightsService implements CollectionInsights {
 		for (UUID id : hobbyIds) {
 			rules.activeHobby(id)
 				.filter(h -> h.moduleEnabled(HobbyRules.TRACKING))
-				.ifPresent(h -> rules.trackingStates(h).forEach(s -> states.putIfAbsent(s.code(), s)));
+				.ifPresent(h -> addStates(states, h, hobbyId == null));
 		}
 		List<StatusCount> result = new ArrayList<>();
 		states.values().forEach(s -> result.add(new StatusCount(s.code(), s.label(), counts.getOrDefault(s.code(), 0L))));
@@ -142,6 +144,14 @@ class CollectionInsightsService implements CollectionInsights {
 		return result;
 	}
 
+	/** Con varios hobbies, los estados que significan lo mismo salen una vez (ADR-132). */
+	private void addStates(Map<String, HobbyRules.TrackingState> states, HobbySummary hobby, boolean mixed) {
+		for (HobbyRules.TrackingState s : rules.trackingStates(hobby)) {
+			String code = mixed ? TrackingStates.common(s.code()) : s.code();
+			states.putIfAbsent(code, mixed ? new HobbyRules.TrackingState(code, TrackingStates.label(code, s.label())) : s);
+		}
+	}
+
 	@Override
 	public List<StatusCount> trackingStates(UUID hobbyId) {
 		Map<String, HobbyRules.TrackingState> states = new LinkedHashMap<>();
@@ -149,7 +159,7 @@ class CollectionInsightsService implements CollectionInsights {
 			.stream()
 			.filter(h -> hobbyId == null || h.id().equals(hobbyId))
 			.filter(h -> h.moduleEnabled(HobbyRules.TRACKING))
-			.forEach(h -> rules.trackingStates(h).forEach(s -> states.putIfAbsent(s.code(), s)));
+			.forEach(h -> addStates(states, h, hobbyId == null));
 		if (states.isEmpty() && hobbyId == null) {
 			HobbyRules.DEFAULT_STATES.forEach(s -> states.put(s.code(), s));
 		}

@@ -70,7 +70,7 @@ En la app Android se entra en el navegador y se vuelve a la app. Como Google no 
 
 ## Traer todas las cartas de un juego <a id="importar-todo"></a>
 
-Administración › Integraciones › la fuente (por ejemplo, *Pokémon TCG*) › **Importar todo** (ADR-128). Vale para cualquier hobby. Trae lo que falta y va en segundo plano: se puede detener y, si el ordenador se apaga, al volver a lanzarlo sigue donde estaba.
+Administración › Integraciones › la fuente (por ejemplo, *TCGdex (Pokémon)*) › **Importar todo** (ADR-128). Vale para cualquier hobby. Trae lo que falta y va en segundo plano: se puede detener y, si el ordenador se apaga, al volver a lanzarlo sigue donde estaba.
 
 - Pokémon, unas 20 000 cartas; Yu-Gi-Oh!, unas 15 000; Magic, unas 100 000 impresiones.
 - Disco: unos 2 GB por cada 10 000, y otro tanto en las copias de seguridad si van en el mismo disco. Para Magic, mejor un número de los más populares y el resto según se escanea.

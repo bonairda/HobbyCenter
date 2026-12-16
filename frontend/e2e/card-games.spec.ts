@@ -35,10 +35,14 @@ test('cartas: el menú lateral lleva a cada juego', async ({ page, request }) =>
   await login(page, await registerVerified(request));
   await page.goto('/explore');
   const menu = page.locator('mat-sidenav');
+  // Los juegos salen plegados y lo que se despliega se recuerda
+  await expect(menu.getByRole('link', { name: 'Pokémon' })).toHaveCount(0);
+  await menu.getByRole('button', { name: /Secciones de Juegos de cartas/ }).click();
   await menu.getByRole('link', { name: 'Pokémon' }).click();
   await expect(page.locator('h1')).toHaveText('Pokémon');
   await page.goto('/h/tcg/collection');
   await expect(page.locator('h1')).toContainText('Pokémon');
+  await expect(menu.getByRole('link', { name: 'Pokémon' })).toBeVisible();
   // Un hobby que no se divide no pregunta nada
   await page.goto('/h/gaming/catalog');
   await expect(page).toHaveURL(/\/h\/gaming\/catalog/);

@@ -105,7 +105,7 @@ class WidgetDataService {
 				String status = config.get("status") instanceof String st && !st.isBlank() ? st : "IN_PROGRESS";
 				String label = insights.trackingStates(hobbyId)
 					.stream()
-					.filter(s -> s.code().equals(status))
+					.filter(s -> com.hobbycenter.collection.TrackingStates.same(s.code(), status))
 					.findFirst()
 					.map(s -> I18n.resolve(s.label()))
 					.orElse(null);

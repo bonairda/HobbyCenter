@@ -77,7 +77,7 @@ class ProvidersFlowTests {
 	static void props(DynamicPropertyRegistry registry) {
 		for (String[] p : List.of(new String[] { "anilist", "/anilist" }, new String[] { "scryfall", "/scryfall" },
 				new String[] { "rebrickable", "/rebrickable" }, new String[] { "openlibrary", "/ol" },
-				new String[] { "tmdb", "/tmdb" }, new String[] { "pokemontcg", "/pokemon" },
+				new String[] { "tmdb", "/tmdb" }, new String[] { "tcgdex", "/pokemon" },
 				new String[] { "ygoprodeck", "/ygo" })) {
 			registry.add("hobbycenter.integration." + p[0] + ".api-url", () -> base() + p[1]);
 			registry.add("hobbycenter.integration." + p[0] + ".image-url",
@@ -236,15 +236,45 @@ class ProvidersFlowTests {
 		}
 	}
 
+	/** TCGdex: colecciones, una carta en dos idiomas y la serie digital, que no se importa. */
 	static void pokemon(HttpExchange ex) throws IOException {
-		String card = """
-				{"id":"gym2-2","name":"Blaine's Charizard","supertype":"Pokémon","subtypes":["Stage 2"],"types":["Fire"],
-				 "set":{"id":"gym2","name":"Gym Challenge","ptcgoCode":"G2","releaseDate":"2000/10/16","updatedAt":"2022/10/10 15:12:00"},
-				 "number":"2","artist":"Ken Sugimori","rarity":"Rare Holo","flavorText":"Fuego.",
-				 "images":{"small":"%1$s/img/gym2-2.png","large":"%1$s/img/gym2-2_hires.png"}}
-				""".formatted(base());
-		String query = java.net.URLDecoder.decode(String.valueOf(ex.getRequestURI().getRawQuery()), StandardCharsets.UTF_8);
-		reply(ex, 200, "{\"data\":[" + (query.contains("charizard") || query.contains("gym2-2") ? card : "") + "]}");
+		String uri = java.net.URLDecoder.decode(ex.getRequestURI().toString(), StandardCharsets.UTF_8).replaceFirst("^/pokemon", "");
+		String brief = "{\"id\":\"gym2-002\",\"localId\":\"002\",\"name\":\"Blaine's Charizard\",\"image\":\"" + base() + "/img/gym2-002\"}";
+		String digital = "{\"id\":\"A1-036\",\"localId\":\"036\",\"name\":\"Charizard\",\"image\":\"" + base() + "/img/a1\"}";
+		String noImage = "{\"id\":\"new1-1\",\"localId\":\"1\",\"name\":\"Charizard nuevo\"}";
+		if (uri.startsWith("/en/series/tcgp")) {
+			reply(ex, 200, "{\"sets\":[{\"id\":\"A1\"}]}");
+		}
+		else if (uri.startsWith("/en/sets/gym2")) {
+			reply(ex, 200, "{\"id\":\"gym2\",\"name\":\"Gym Challenge\",\"releaseDate\":\"2000-10-16\",\"abbreviation\":{\"official\":\"G2\"},\"cards\":["
+					+ brief + "]}");
+		}
+		else if (uri.startsWith("/en/sets?abbreviation.official=eq:G2")) {
+			reply(ex, 200, "[{\"id\":\"gym2\"}]");
+		}
+		else if (uri.startsWith("/en/sets?sort")) {
+			reply(ex, 200, "[{\"id\":\"new1\",\"name\":\"Nueva\",\"cardCount\":{\"official\":1}},{\"id\":\"A1\",\"name\":\"Genetic Apex\",\"cardCount\":{\"official\":226}},"
+					+ "{\"id\":\"gym2\",\"name\":\"Gym Challenge\",\"cardCount\":{\"official\":132}}]");
+		}
+		else if (uri.equals("/en/cards/gym2-002")) {
+			reply(ex, 200, """
+					{"id":"gym2-002","localId":"002","name":"Blaine's Charizard","category":"Pokemon","stage":"Stage2","types":["Fire"],
+					 "illustrator":"Ken Sugimori","rarity":"Holo Rare","description":"Fire.","image":"%s/img/gym2-002",
+					 "set":{"id":"gym2","name":"Gym Challenge"},"updated":"2026-08-20T01:44:01+01:00"}
+					""".formatted(base()));
+		}
+		else if (uri.equals("/es/cards/gym2-002")) {
+			reply(ex, 200, "{\"id\":\"gym2-002\",\"name\":\"Charizard de Blaine\"}");
+		}
+		else if (uri.equals("/en/cards") || uri.equals("/en/cards?name=like:charizard")) {
+			reply(ex, 200, "[" + noImage + "," + digital + "," + brief + "]");
+		}
+		else if (uri.contains("?")) {
+			reply(ex, 200, "[]");
+		}
+		else {
+			reply(ex, 404, "{}");
+		}
 	}
 
 	static String ygoCard(int id, String name) {
@@ -263,7 +293,7 @@ class ProvidersFlowTests {
 			reply(ex, 200, "{\"data\":[" + cards + "]}");
 			return;
 		}
-		if (query.startsWith("id=9")) {
+		if (query.startsWith("id=") && query.contains("90000")) {
 			reply(ex, 200, "{\"data\":[" + java.util.Arrays.stream(query.substring(3).split(","))
 				.filter(id -> id.startsWith("90000"))
 				.map(id -> ygoCard(Integer.parseInt(id), "Bulk card " + (Integer.parseInt(id) - 90_000_000)))
@@ -445,22 +475,28 @@ class ProvidersFlowTests {
 		});
 
 		// Pokémon TCG y YGOPRODeck: mismo tipo CARD, sin credenciales
-		for (String code : List.of("POKEMONTCG", "YGOPRODECK")) {
+		for (String code : List.of("TCGDEX", "YGOPRODECK")) {
 			assertThat(send(admin, "PUT", "/api/v1/admin/integrations/" + code, "{\"active\":true}")).as(code).hasStatusOk();
 		}
 		assertThat(send(ana, "GET", "/api/v1/integrations?hobby=tcg", null)).bodyJson()
 			.extractingPath("$[*].code")
 			.asArray()
-			.contains("SCRYFALL", "POKEMONTCG", "YGOPRODECK");
-		assertThat(send(ana, "GET", "/api/v1/integrations/POKEMONTCG/search?q=charizard", null)).bodyJson()
-			.extractingPath("$[0].externalId")
-			.isEqualTo("gym2-2");
-		String pokemon = imported(ana, "POKEMONTCG", "gym2-2");
+			.contains("SCRYFALL", "TCGDEX", "YGOPRODECK");
+		assertThat(send(ana, "GET", "/api/v1/integrations/TCGDEX/search?q=charizard", null)).bodyJson()
+			.extractingPath("$[*].externalId")
+			.asArray()
+			.containsExactly("new1-1", "gym2-002");
+		String pokemon = imported(ana, "TCGDEX", "gym2-002");
+		assertThat(jdbc.sql("SELECT title_i18n ->> 'es' FROM items WHERE id = :id")
+			.param("id", java.util.UUID.fromString(pokemon))
+			.query(String.class)
+			.single()).isEqualTo("Charizard de Blaine");
 		assertThat(send(ana, "GET", "/api/v1/items/" + pokemon, null)).bodyJson().satisfies(json -> {
 			assertThat(json).extractingPath("$.hobby").isEqualTo("tcg");
 			assertThat(json).extractingPath("$.releaseDate").isEqualTo("2000-10-16");
 			assertThat(json).extractingPath("$.attributes.game").isEqualTo("POKEMON");
 			assertThat(json).extractingPath("$.attributes.setCode").isEqualTo("G2");
+			assertThat(json).extractingPath("$.attributes.collectorNumber").isEqualTo("2");
 			assertThat(json).extractingPath("$.attributes.rarity").isEqualTo("RARE");
 			assertThat(json).extractingPath("$.attributes.cardType").isEqualTo("Pokémon — Stage 2 · Fire");
 		});

@@ -1,0 +1,108 @@
+package com.hobbycenter.integration.internal;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import com.hobbycenter.integration.internal.CatalogConnector.ExternalHit;
+import com.hobbycenter.integration.internal.CatalogConnector.PrintRef;
+import com.hobbycenter.integration.internal.IntegrationProperties.Provider;
+import com.sun.net.httpserver.HttpServer;
+
+import tools.jackson.databind.json.JsonMapper;
+
+/** Orden del catálogo, búsqueda por el pie de la carta y fallos pasajeros en TCGdex (ADR-131). */
+class TcgdexConnectorTests {
+
+	private static final Map<String, String> REPLIES = Map.of("/en/series/tcgp", "{'sets':[{'id':'A1'}]}",
+			"/en/sets?sort:field=releaseDate&sort:order=DESC", """
+					[{'id':'new1','name':'Nueva','cardCount':{'official':1}},
+					 {'id':'A1','name':'Genetic Apex','cardCount':{'official':226}},
+					 {'id':'tk-ex','name':'Trainer Kit','cardCount':{'official':10}},
+					 {'id':'gym2','name':'Gym Challenge','cardCount':{'official':132}}]""",
+			"/en/cards", """
+					[{'id':'gym2-002','localId':'002','name':'Charizard','image':'http://img/a'},
+					 {'id':'A1-036','localId':'036','name':'Charizard','image':'http://img/b'},
+					 {'id':'new1-1','localId':'1','name':'Sin imagen'},
+					 {'id':'exu-!','localId':'!','name':'Unown','image':'http://img/c'},
+					 {'id':'tk-ex-1','localId':'1','name':'Bagon','image':'http://img/d'}]""",
+			"/en/sets/gym2", """
+					{'id':'gym2','name':'Gym Challenge','releaseDate':'2000-10-16','abbreviation':{'official':'G2'},
+					 'cards':[{'id':'gym2-002','localId':'002'}]}""",
+			"/en/sets/new1", "{'id':'new1','name':'Nueva','releaseDate':'2026-12-01','cards':[]}",
+			"/en/sets?abbreviation.official=eq:G2", "[{'id':'gym2'}]", "/en/cards/gym2-002",
+			"{'id':'gym2-002','localId':'002','name':'Charizard','image':'http://img/a'}");
+
+	private final AtomicInteger failures = new AtomicInteger();
+
+	private HttpServer server;
+
+	private TcgdexConnector tcgdex;
+
+	@BeforeEach
+	void start() throws IOException {
+		server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+		server.createContext("/", ex -> {
+			String body = REPLIES.get(URLDecoder.decode(ex.getRequestURI().toString(), StandardCharsets.UTF_8));
+			int status = failures.getAndDecrement() > 0 ? 500 : body == null ? 404 : 200;
+			byte[] bytes = (status == 200 ? body.replace('\'', '"') : "{}").getBytes(StandardCharsets.UTF_8);
+			ex.sendResponseHeaders(status, bytes.length);
+			ex.getResponseBody().write(bytes);
+			ex.close();
+		});
+		server.start();
+		Provider none = new Provider(null, null, null, null);
+		Provider fake = new Provider("http://127.0.0.1:" + server.getAddress().getPort(), "http://img/", Duration.ZERO, null);
+		tcgdex = new TcgdexConnector(
+				new IntegrationProperties(null, null, none, none, none, none, none, fake, none, 4, 20, "test", true),
+				JsonMapper.builder().build(), Clock.systemUTC());
+	}
+
+	@AfterEach
+	void stop() {
+		server.stop(0);
+	}
+
+	@Test
+	void listsPaperCardsNewestFirstAndWithoutImageLast() {
+		assertThat(tcgdex.popular(Map.of(), 100)).containsExactly("tk-ex-1", "gym2-002", "new1-1");
+		assertThat(tcgdex.popular(Map.of(), 1)).containsExactly("tk-ex-1");
+	}
+
+	@Test
+	void findsAPrintBySetCodeOrByTotal() {
+		assertThat(tcgdex.searchPrint(Map.of(), new PrintRef(null, "G2", "2", null, null), 5))
+			.extracting(ExternalHit::externalId)
+			.containsExactly("gym2-002");
+		assertThat(tcgdex.searchPrint(Map.of(), new PrintRef(null, null, "2", 132, null), 5))
+			.extracting(ExternalHit::externalId, ExternalHit::year)
+			.containsExactly(org.assertj.core.groups.Tuple.tuple("gym2-002", 2000));
+		assertThat(tcgdex.searchPrint(Map.of(), new PrintRef(null, "G2", "99", null, null), 5)).isEmpty();
+	}
+
+	@Test
+	void onlyRecentSetsAreCheckedForChanges() {
+		assertThat(tcgdex.changedSince(Map.of(), List.of("gym2-002", "new1-1"), Instant.parse("2026-12-16T00:00:00Z")))
+			.containsExactly("new1-1");
+	}
+
+	@Test
+	void aPassingFailureIsRetried() {
+		failures.set(1);
+		assertThat(tcgdex.popular(Map.of(), 100)).hasSize(3);
+	}
+
+}

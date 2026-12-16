@@ -98,25 +98,43 @@
             @for (hobby of visibleHobbies(); track hobby.slug) {
               @if (hobby.items[0]; as home) {
                 @let section = sections.current(hobby.slug)?.code;
-                <a
-                  mat-list-item
-                  [routerLink]="hobby.sections.length ? home.route + '/choose' : home.route"
-                  routerLinkActive
-                  #rla="routerLinkActive"
-                  [activated]="
-                    hobby.sections.length ? currentHobby() === hobby.slug && !section : rla.isActive
-                  "
-                  (click)="isMobile() && drawer.close()"
-                >
-                  <mat-icon
-                    matListItemIcon
-                    [style.color]="appearance.hobbyColor(hobby.slug, hobby.color)"
-                    >{{ hobby.icon || 'interests' }}</mat-icon
+                <div class="shell__hobby">
+                  <a
+                    mat-list-item
+                    [routerLink]="hobby.sections.length ? home.route + '/choose' : home.route"
+                    routerLinkActive
+                    #rla="routerLinkActive"
+                    [activated]="
+                      hobby.sections.length
+                        ? currentHobby() === hobby.slug &&
+                          (!section || !openHobbies().has(hobby.slug))
+                        : rla.isActive
+                    "
+                    (click)="isMobile() && drawer.close()"
                   >
-                  <span matListItemTitle>{{ hobby.name }}</span>
-                </a>
+                    <mat-icon
+                      matListItemIcon
+                      [style.color]="appearance.hobbyColor(hobby.slug, hobby.color)"
+                      >{{ hobby.icon || 'interests' }}</mat-icon
+                    >
+                    <span matListItemTitle>{{ hobby.name }}</span>
+                  </a>
+                  @if (hobby.sections.length) {
+                    <button
+                      mat-icon-button
+                      type="button"
+                      (click)="toggleHobby(hobby.slug)"
+                      [attr.aria-expanded]="openHobbies().has(hobby.slug)"
+                      [attr.aria-label]="t('nav.hobbySections', { name: hobby.name })"
+                    >
+                      <mat-icon>{{
+                        openHobbies().has(hobby.slug) ? 'expand_less' : 'expand_more'
+                      }}</mat-icon>
+                    </button>
+                  }
+                </div>
                 <!-- Un hobby con secciones (los juegos de cartas) se divide en ellas (ADR-124) -->
-                @for (s of hobby.sections; track s.code) {
+                @for (s of openHobbies().has(hobby.slug) ? hobby.sections : []; track s.code) {
                   <a
                     mat-list-item
                     style="padding-left: 56px"

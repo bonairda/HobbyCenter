@@ -193,6 +193,12 @@ class IntegrationFlowTests {
 			.extractingPath("$[*].code")
 			.asArray()
 			.containsExactly("PLAYING", "BACKLOG", "ON_HOLD", "COMPLETED", "DROPPED");
+		// Con todos los hobbies, «Jugando», «Leyendo»… son un solo «En curso» (ADR-132)
+		assertThat(send(ana, "GET", "/api/v1/widgets/tracking-states", null)).bodyJson()
+			.extractingPath("$[*].code")
+			.asArray()
+			.contains("IN_PROGRESS", "PLANNED", "COMPLETED")
+			.doesNotContain("PLAYING", "READING", "WATCHING", "BUILDING", "PAINTING", "BACKLOG", "SEALED");
 
 		// Sin credenciales: inactiva y no se puede activar
 		assertThat(send(admin, "GET", "/api/v1/admin/integrations", null)).bodyJson().satisfies(json -> {

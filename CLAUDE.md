@@ -43,6 +43,8 @@
 - Escaneo/OCR (ADR-059): todo se lee en el dispositivo; Tesseract y su idioma se sirven desde `/ocr` (assets de `angular.json`), nunca desde un CDN.
 - Leer cartas (ADR-127): el pie lo interpreta `CardReading` y la zona de la pantalla se pasa al fotograma con `visibleCrop`, nunca con porcentajes sueltos. Un conector de cartas busca una impresión con `searchPrint`.
 - Solo con cuenta (ADR-130): toda ruta nueva exige sesión (`memberGuard` en el `Shell`); abrir una es una excepción con `data: OPEN`, y en la API, en `SecurityConfig`. Un E2E entra con `login` antes de navegar y pregunta a la API con `memberHeaders`.
+- Una dirección que el navegador visita y contesta el servidor (no la web) se excluye en `navigationUrls` de `ngsw-config.json`, o el service worker enseña «Página no encontrada».
+- Estados de seguimiento al mezclar hobbies: se comparan con `collection.TrackingStates` (ADR-132), nunca por el código.
 - Importar una fuente entera (ADR-128): `popular()` sigue con todo el catálogo cuando el límite lo pide, y su bucle para si una página no trae nada nuevo. Las importaciones largas dan señales con `heartbeat_at`.
 - IA (ADR-061): siempre a través de `ai.AiAssistant` (nunca un SDK desde otro módulo); el proveedor y el modelo son configuración (`/admin/ai`), no código; las ayudas exigen `ai.assist` (solo Premium). Valida siempre lo que devuelve la IA.
 - Menú: no se programa en el frontend; se añaden entradas en `menu_items` (migración de la fase), con `:hobby` para las de cada hobby.

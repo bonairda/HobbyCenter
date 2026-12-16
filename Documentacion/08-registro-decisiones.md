@@ -1843,3 +1843,22 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - «Público» en la privacidad pasa a significar «cualquiera con cuenta».
 - Los buscadores de internet no ven nada, algo a revisar si se prepara la release pública.
 - No necesita un APK nuevo.
+
+### ADR-131 · Las cartas de Pokémon vienen de TCGdex <a id="adr-131"></a>
+**Contexto:** «Probar conexión» decía que iba bien, pero las importaciones de Pokémon fallaban. Pokémon TCG API responde 500 o 502 a cerca de la mitad de las peticiones, y recorrer el catálogo necesita decenas seguidas.
+
+**Decisión:**
+- `TcgdexConnector` sustituye a `PokemonTcgConnector` en la misma integración (V90). TCGdex es gratuita, no pide clave, responde en 0,1-0,2 s y trae los nombres en español.
+- El catálogo va de la colección más reciente a la más antigua, con las cartas que aún no tienen imagen al final. Fuera quedan las de Pokémon TCG Pocket, que solo existen en el juego del móvil.
+- El número se guarda sin ceros delante, como en el resto de cartas.
+- La sincronización revisa solo las colecciones de los últimos 180 días: TCGdex no dice qué ha cambiado.
+- «Probar conexión» pide ahora lo mismo que una importación. En todos los conectores de `ConnectorHttp`, una conexión cortada también se reintenta.
+
+**Descartado:** seguir con la anterior y reintentar más: una importación entera tardaría horas y se podría quedar a medias igualmente.
+
+**Consecuencias:** unas 21 000 cartas en hora y media o dos horas. Los ids cambian; las referencias anteriores se borran y sus items se quedan.
+
+### ADR-132 · «En curso» es uno, aunque cada hobby lo llame a su manera <a id="adr-132"></a>
+**Contexto:** cada hobby nombra sus estados (Jugando, Leyendo, Viendo, Montando…). En los tableros de todos los hobbies salían «En curso» y «Jugando» como si fueran distintos, y el widget «Jugando ahora» buscaba `IN_PROGRESS` y no encontraba los videojuegos, que usan `PLAYING`.
+
+**Decisión:** `collection.TrackingStates` dice qué estados equivalen. Donde se mezclan hobbies salen una vez, con el nombre común, y al filtrar cuentan todos. Dentro de un hobby se sigue viendo su nombre. Los estados guardados no cambian; sí la configuración de los widgets de todos los hobbies (V90).

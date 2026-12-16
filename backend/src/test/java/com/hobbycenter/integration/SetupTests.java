@@ -29,7 +29,7 @@ import com.jayway.jsonpath.JsonPath;
 @TestPropertySource(properties = { "hobbycenter.integration.anilist.api-url=http://127.0.0.1:9",
 		"hobbycenter.integration.scryfall.api-url=http://127.0.0.1:9",
 		"hobbycenter.integration.openlibrary.api-url=http://127.0.0.1:9",
-		"hobbycenter.integration.pokemontcg.api-url=http://127.0.0.1:9",
+		"hobbycenter.integration.tcgdex.api-url=http://127.0.0.1:9",
 		"hobbycenter.integration.ygoprodeck.api-url=http://127.0.0.1:9" })
 class SetupTests {
 

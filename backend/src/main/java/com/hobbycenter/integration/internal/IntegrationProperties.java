@@ -16,7 +16,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 @ConfigurationProperties("hobbycenter.integration")
 record IntegrationProperties(String encryptionKey, @DefaultValue Igdb igdb, @DefaultValue Provider anilist,
 		@DefaultValue Provider scryfall, @DefaultValue Provider rebrickable, @DefaultValue Provider openlibrary,
-		@DefaultValue Provider tmdb, @DefaultValue Provider pokemontcg, @DefaultValue Provider ygoprodeck,
+		@DefaultValue Provider tmdb, @DefaultValue Provider tcgdex, @DefaultValue Provider ygoprodeck,
 		@DefaultValue("4") int maxScreenshots, @DefaultValue("20") int searchesPerMinute,
 		@DefaultValue("HobbyCenter/1.0 (catalog importer)") String userAgent,
 		@DefaultValue("false") boolean allowPrivateAddresses) {
@@ -29,10 +29,7 @@ record IntegrationProperties(String encryptionKey, @DefaultValue Igdb igdb, @Def
 		openlibrary = openlibrary.orDefaults("https://openlibrary.org", "https://covers.openlibrary.org/",
 				Duration.ofMillis(300));
 		tmdb = tmdb.orDefaults("https://api.themoviedb.org/3", "https://image.tmdb.org/t/p", Duration.ofMillis(50));
-		// Sin clave, la API de Pokémon TCG admite unas 30 peticiones por minuto
-		// Las imágenes de las cartas se sirven ahora también desde Scrydex
-		pokemontcg = pokemontcg.orDefaults("https://api.pokemontcg.io/v2", "https://images.pokemontcg.io/,https://images.scrydex.com/",
-				Duration.ofMillis(2100));
+		tcgdex = tcgdex.orDefaults("https://api.tcgdex.net/v2", "https://assets.tcgdex.net/", Duration.ofMillis(50));
 		ygoprodeck = ygoprodeck.orDefaults("https://db.ygoprodeck.com/api/v7", "https://images.ygoprodeck.com/",
 				Duration.ofMillis(100));
 	}
@@ -47,7 +44,7 @@ record IntegrationProperties(String encryptionKey, @DefaultValue Igdb igdb, @Def
 	}
 
 	/**
-	 * Proveedor de la Fase 13 (AniList, Scryfall, Rebrickable, Open Library, TMDB, Pokémon TCG,
+	 * Proveedor de la Fase 13 (AniList, Scryfall, Rebrickable, Open Library, TMDB, TCGdex,
 	 * YGOPRODeck).
 	 * @param apiUrl base de la API
 	 * @param imageUrl prefijo de las imágenes que se pueden descargar
