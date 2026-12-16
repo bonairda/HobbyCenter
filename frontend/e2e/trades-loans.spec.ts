@@ -24,7 +24,10 @@ test('intercambios sugeridos y préstamos', async ({ page, request }) => {
   const beaAuth = { Authorization: await token(request, bea) };
   const expansion = (
     await (
-      await request.get('/api/v1/items', { params: { hobby: 'gaming', q: EXPANSION_TITLE } })
+      await request.get('/api/v1/items', {
+        headers: anaAuth,
+        params: { hobby: 'gaming', q: EXPANSION_TITLE },
+      })
     ).json()
   ).content[0];
 

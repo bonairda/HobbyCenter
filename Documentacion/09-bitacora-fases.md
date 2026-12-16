@@ -4,6 +4,29 @@ Resumen de lo hecho en cada fase y de los cambios decididos. Se añade una entra
 
 Plantilla:
 ```
+## Pokémon con TCGdex, Google y menú plegado (0.27.7) — 2026-12-16
+
+**Hecho:**
+- Las cartas de Pokémon vienen de TCGdex ([ADR-131](08-registro-decisiones.md#adr-131), V90).
+- «En curso» reúne los estados equivalentes de cada hobby ([ADR-132](08-registro-decisiones.md#adr-132), V90).
+- Los juegos de cartas salen plegados en el menú.
+
+**Arreglado:** entrar o vincular con Google acababa en «Página no encontrada»: el service worker contestaba a las visitas a `/api` con la web. Se excluyen en `navigationUrls` (`ngsw-config.json`).
+
+**Comprobado:** tests del backend de los proveedores y tableros, `service-worker.spec.ts` (falla sin el arreglo), E2E del menú y una importación real de 60 cartas de TCGdex sin errores. Falta vincular con un Google real.
+
+---
+
+## Solo con cuenta (0.27.6) — 2026-12-16
+
+**Hecho:** para ver HobbyCenter hay que entrar con una cuenta, en las pantallas y en la API ([ADR-130](08-registro-decisiones.md#adr-130), V89).
+
+**Comprobado:** `LoginRequiredTests` (401 sin cuenta, y entrar y registrarse abiertos), `login-required.spec.ts` en escritorio y móvil, y los E2E que navegaban sin sesión, adaptados para entrar antes.
+
+**Desviación:** las imágenes públicas siguen abiertas para quien tenga su dirección exacta.
+
+---
+
 ## Leer cartas enteras, importar una fuente entera y Google en la app (0.27.5) — 2026-12-16
 
 **Hecho:**

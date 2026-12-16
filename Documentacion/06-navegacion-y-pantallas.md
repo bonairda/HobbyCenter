@@ -8,14 +8,17 @@
 - Layout responsive:
   - **Escritorio**: barra superior (logo, buscador global, selector de hobby, notificaciones, avatar) + menú lateral contextual.
   - **Móvil**: barra superior compacta + **barra inferior** de 5 accesos (Inicio, Buscar, Añadir, Colección, Perfil) + menú lateral en *drawer*.
-- Guards de Angular: `authGuard`, `permissionGuard(code)`, `entitlementGuard(feature)` (redirige a pantalla de *upgrade*), `moduleGuard(module)` (404 si el hobby no tiene el módulo).
+- Guards de Angular: `memberGuard` (todas las rutas exigen cuenta salvo las marcadas con `data: OPEN`, [ADR-130](08-registro-decisiones.md#adr-130)), `authGuard`, `permissionGuard(code)`, `entitlementGuard(feature)` (redirige a pantalla de *upgrade*), `moduleGuard(module)` (404 si el hobby no tiene el módulo).
 
 ## Mapa de rutas
 
 ### Público
+
+Sin sesión solo se ven `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password`, `/auth/*`, `/unsubscribe` y `/legal/:doc`. El resto de esta tabla lo ve cualquiera con cuenta; sin ella lleva a `/login` y, al entrar, a donde se iba (ADR-130).
+
 | Ruta | Pantalla | Fase |
 |---|---|---|
-| `/` | Landing (visitante) / redirección a `/home` (autenticado) | 1 |
+| `/` | Inicio; sin sesión lleva a `/login` | 1 |
 | `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password` | Autenticación; «Continuar con Google» si está configurado (Fase 9) | 2 / 9 |
 | `/auth/callback` | Vuelta del login con Google: recupera la sesión y va a `returnUrl` | 9 ✅ |
 | `/changelog?v=` | Novedades: cambios de la versión agrupados por tipo (Nuevo, Mejoras, Correcciones, Seguridad); sin `v`, la última; selector de versión | 17 ✅ |
@@ -134,7 +137,7 @@
 ## Menú por defecto (seed)
 
 ```
-MAIN (visitante):     Explorar · Iniciar sesión · Registro
+MAIN (visitante):     (no hay menú: solo entrar y crear cuenta, ADR-130)
 MAIN (autenticado):   Inicio · Actividad · Explorar · Novedades (Buscar, en la barra superior y en la inferior del móvil; ADR-115) · [Selector de hobby]   (campana de notificaciones en la cabecera)
 HOBBY (/h/:hobby):    Inicio del hobby · Catálogo · Mi colección[COLLECTION] · Escanear[COLLECTION] · Wishlist[WISHLIST]
                       · Seguimiento[TRACKING] · Comunidad[COMMUNITY]* · Noticias[NEWS]* · Mercado[MARKETPLACE]*
@@ -145,7 +148,7 @@ ADMIN:                según permisos config.* / content.* / admin.*
 `[MÓDULO]` = visible solo si el hobby tiene el módulo activo. `*` = aparece en la fase correspondiente.
 
 Cómo se ve ([ADR-114](08-registro-decisiones.md#adr-114)):
-- En el menú lateral cada hobby es una sola entrada. Sus secciones (HOBBY) salen como pestañas encima de cada pantalla del hobby. En la barra van las cinco primeras del orden del menú y el resto en «Más»; el inicio del hobby las muestra todas como accesos ([ADR-115](08-registro-decisiones.md#adr-115)).
+- En el menú lateral cada hobby es una sola entrada. Un hobby con secciones (los juegos de cartas) las lleva plegadas; se abren con su flecha y se recuerda en el navegador. Sus secciones (HOBBY) salen como pestañas encima de cada pantalla del hobby. En la barra van las cinco primeras del orden del menú y el resto en «Más»; el inicio del hobby las muestra todas como accesos ([ADR-115](08-registro-decisiones.md#adr-115)).
 - Con sesión iniciada, idioma y tema están en el menú del avatar; sin sesión, en la barra superior.
 - Ajustes: pestañas Perfil · Cuenta y seguridad (Cuenta, Seguridad, Suscripción) · Preferencias (Apariencia, Notificaciones, Privacidad) · Mis datos; dentro de un grupo, una segunda fila elige la página. Las rutas `/settings/*` no cambian.
 - Inicio: los widgets vacíos ocupan una fila; con un solo tablero, editar y ver tableros van junto al saludo.

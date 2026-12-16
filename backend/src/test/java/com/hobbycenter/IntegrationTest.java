@@ -16,7 +16,9 @@ import org.springframework.context.annotation.Import;
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @SpringBootTest(properties = { "hobbycenter.identity.auth-rate-limit-per-minute=10000",
-		"hobbycenter.identity.bootstrap-admin-emails=admin@test.hobbycenter", "hobbycenter.security.mfa-required=false" })
+		"hobbycenter.identity.bootstrap-admin-emails=admin@test.hobbycenter", "hobbycenter.security.mfa-required=false",
+		// Las reglas de visibilidad se prueban también sin sesión; la exigencia, en LoginRequiredTests (ADR-130)
+		"hobbycenter.security.login-required=false" })
 @AutoConfigureMockMvc
 @Import({ TestcontainersConfiguration.class, TestMailConfiguration.class, TestStorageConfiguration.class })
 public @interface IntegrationTest {

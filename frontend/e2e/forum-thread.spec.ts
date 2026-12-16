@@ -1,5 +1,5 @@
 import { APIRequestContext, expect, test } from '@playwright/test';
-import { PASSWORD, registerVerified } from './support';
+import { login, PASSWORD, registerVerified } from './support';
 
 async function bearer(request: APIRequestContext, email: string): Promise<Record<string, string>> {
   const res = await request.post('/api/v1/auth/login', {
@@ -41,6 +41,7 @@ test('foro: respuestas en cascada', async ({ page, request }) => {
   await reply(otherAuth, 'De 2 a 5, y hay expansión para 6.', second);
   await reply(ownerAuth, 'También el Dixit.');
 
+  await login(page, owner);
   await page.goto(`/c/${community.slug}/t/${topic.id}`);
   const posts = page.locator('.posts > li');
   await expect(posts).toHaveCount(5);

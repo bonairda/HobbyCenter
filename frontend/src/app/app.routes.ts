@@ -1,13 +1,14 @@
 import { sectionGuard } from './core/navigation/hobby-sections.service';
 import { Routes } from '@angular/router';
 import { Shell } from './layout/shell/shell';
-import { authGuard, guestGuard, permissionGuard } from './core/auth/guards';
+import { authGuard, guestGuard, memberGuard, OPEN, permissionGuard } from './core/auth/guards';
 
 /** Mapa de rutas: ver Documentacion/06-navegacion-y-pantallas.md. */
 export const routes: Routes = [
   {
     path: '',
     component: Shell,
+    canActivateChild: [memberGuard],
     children: [
       { path: '', loadComponent: () => import('./pages/home/home').then((m) => m.Home) },
 
@@ -158,6 +159,7 @@ export const routes: Routes = [
       // Baja de emails desde el enlace del email (sin sesión)
       {
         path: 'unsubscribe',
+        data: OPEN,
         loadComponent: () => import('./pages/settings/unsubscribe').then((m) => m.Unsubscribe),
       },
 
@@ -173,33 +175,40 @@ export const routes: Routes = [
       },
       {
         path: 'auth/app-callback',
+        data: OPEN,
         loadComponent: () => import('./pages/auth/app-callback').then((m) => m.AppCallback),
       },
       {
         path: 'auth/callback',
+        data: OPEN,
         loadComponent: () => import('./pages/auth/oauth-callback').then((m) => m.OAuthCallback),
       },
       {
         path: 'login',
+        data: OPEN,
         canActivate: [guestGuard],
         loadComponent: () => import('./pages/auth/login').then((m) => m.Login),
       },
       {
         path: 'register',
+        data: OPEN,
         canActivate: [guestGuard],
         loadComponent: () => import('./pages/auth/register').then((m) => m.Register),
       },
       {
         path: 'verify-email',
+        data: OPEN,
         loadComponent: () => import('./pages/auth/verify-email').then((m) => m.VerifyEmail),
       },
       {
         path: 'forgot-password',
+        data: OPEN,
         canActivate: [guestGuard],
         loadComponent: () => import('./pages/auth/forgot-password').then((m) => m.ForgotPassword),
       },
       {
         path: 'reset-password',
+        data: OPEN,
         loadComponent: () => import('./pages/auth/reset-password').then((m) => m.ResetPassword),
       },
 
@@ -383,6 +392,7 @@ export const routes: Routes = [
       // Legal
       {
         path: 'legal/:doc',
+        data: OPEN,
         loadComponent: () => import('./pages/legal/legal').then((m) => m.Legal),
       },
 

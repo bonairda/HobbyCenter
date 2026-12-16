@@ -30,7 +30,7 @@ final class ConnectorHttp {
 
 	private static final Logger log = LoggerFactory.getLogger(ConnectorHttp.class);
 
-	/** Intentos por petición (los 429 y 5xx se reintentan). */
+	/** Intentos por petición (los 429, los 5xx y las conexiones cortadas se reintentan). */
 	private static final int ATTEMPTS = 4;
 
 	private static final Pattern TAGS = Pattern.compile("<[^>]*>");
@@ -100,7 +100,18 @@ final class ConnectorHttp {
 				builder.header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body));
 			}
 			pace();
-			HttpResponse<String> response = exchange(builder.build(), HttpResponse.BodyHandlers.ofString());
+			HttpResponse<String> response;
+			try {
+				response = exchange(builder.build(), HttpResponse.BodyHandlers.ofString());
+			}
+			catch (ConnectorException ex) {
+				// Conexión cortada o sin respuesta a tiempo: también es un fallo pasajero
+				if (attempt < ATTEMPTS - 1 && ex.getCause() instanceof IOException) {
+					sleep(Duration.ofSeconds(attempt + 1L));
+					continue;
+				}
+				throw ex;
+			}
 			int status = response.statusCode();
 			if (status == 200) {
 				return json.readTree(response.body());

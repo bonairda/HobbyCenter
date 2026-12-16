@@ -43,7 +43,10 @@ test('edición en bloque de la colección', async ({ page, request }) => {
   const auth = { Authorization: await token(request, account) };
   const expansion = (
     await (
-      await request.get('/api/v1/items', { params: { hobby: 'gaming', q: EXPANSION_TITLE } })
+      await request.get('/api/v1/items', {
+        headers: auth,
+        params: { hobby: 'gaming', q: EXPANSION_TITLE },
+      })
     ).json()
   ).content[0];
   await request.put(`/api/v1/me/items/${ITEM_ID}`, { headers: auth, data: { inCollection: true } });

@@ -91,12 +91,13 @@ test('ideas: se publican al revisarlas y se votan', async ({ browser, request })
   expect(axe.violations.map((x) => x.id)).toEqual([]);
 });
 
-test('tiendas cerca de mí: el navegador puede pedir la ubicación', async ({ browser }) => {
+test('tiendas cerca de mí: el navegador puede pedir la ubicación', async ({ browser, request }) => {
   const context = await browser.newContext({
     permissions: ['geolocation'],
     geolocation: { latitude: 40.42, longitude: -3.7 },
   });
   const page = await context.newPage();
+  await login(page, await registerVerified(request));
   await page.goto('/shops');
   const search = page.waitForRequest((r) => r.url().includes('lat=40.42'));
   await page.getByRole('button', { name: 'Cerca de mí' }).click();

@@ -52,6 +52,8 @@ interface BottomEntry {
 }
 
 const COLLAPSED_KEY = 'hc.nav.collapsed';
+/** Hobbies con sus juegos desplegados en el menú; de serie, ninguno. */
+const OPEN_HOBBIES_KEY = 'hc.nav.openHobbies';
 
 function readSet(key: string): Set<string> {
   try {
@@ -73,7 +75,7 @@ const NEXT_THEME: Record<ThemeMode, ThemeMode> = { SYSTEM: 'LIGHT', LIGHT: 'DARK
 
 /**
  * Layout principal (Documentacion/06). El menú lateral y el de usuario vienen de
- * GET /me/navigation (o /navigation/public): no están en el código.
+ * GET /me/navigation: no están en el código. Sin sesión no hay menú ni buscador (ADR-130).
  */
 const ALL_HOBBIES_KEY = 'hc.nav.allHobbies';
 
@@ -203,6 +205,7 @@ export class Shell {
   }
   /** Secciones plegadas ('main', 'hobbies', 'drawer' = barra entera en escritorio); se recuerdan en este navegador. */
   protected readonly collapsed = signal(readSet(COLLAPSED_KEY));
+  protected readonly openHobbies = signal(readSet(OPEN_HOBBIES_KEY));
   /** Hobby de la página actual (/h/:hobby…), para teñir sus pantallas con su color. */
   protected readonly currentHobby = signal<string | null>(null);
   /** El hobby en el que estás, con sus secciones para las pestañas. */
@@ -231,7 +234,7 @@ export class Shell {
   private readonly document = inject(DOCUMENT);
 
   protected searchShortcut(e: KeyboardEvent): void {
-    if (this.searchWanted() || !isSearchShortcut(e)) return;
+    if (!this.auth.isAuthenticated() || this.searchWanted() || !isSearchShortcut(e)) return;
     if (this.document.querySelector('hc-global-search')) return; // ya cargado: lo atiende él
     e.preventDefault();
     this.searchWanted.set(true);
@@ -298,13 +301,14 @@ export class Shell {
       });
     effect(() => {
       this.language.current();
-      this.auth.me()?.id;
-      untracked(() =>
-        this.api
+      const member = !!this.auth.me()?.id;
+      untracked(() => {
+        if (!member) return this.announcements.set([]);
+        void this.api
           .invoke(listActiveAnnouncements)
           .then((a) => this.announcements.set(a))
-          .catch(() => this.announcements.set([])),
-      );
+          .catch(() => this.announcements.set([]));
+      });
     });
   }
 
@@ -314,6 +318,13 @@ export class Shell {
     else next.add(section);
     this.collapsed.set(next);
     writeSet(COLLAPSED_KEY, next);
+  }
+
+  protected toggleHobby(slug: string): void {
+    const next = new Set(this.openHobbies());
+    if (!next.delete(slug)) next.add(slug);
+    this.openHobbies.set(next);
+    writeSet(OPEN_HOBBIES_KEY, next);
   }
 
   /** En móvil abre o cierra el panel; en escritorio pliega la barra lateral y lo recuerda. */

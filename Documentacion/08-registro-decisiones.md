@@ -1829,3 +1829,36 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 **Decisión:** vincular usa también el navegador del sistema (`client=app`) y vuelve por `/auth/app-callback`. Esa página, en un navegador de Android, ofrece «Abrir la app» con una URL `intent:` dirigida al paquete `app.hobbycenter`, para que ninguna otra app reciba el código. `home-server.sh google` guarda el cliente de OAuth tras comprobar que es de tipo web y que lleva la URI correcta.
 
 **Consecuencias:** no necesita un APK nuevo.
+
+### ADR-130 · HobbyCenter solo se ve con cuenta <a id="adr-130"></a>
+**Contexto:** el catálogo, los perfiles públicos, las listas, las comunidades, el mercado y las tiendas se podían ver sin registrarse. El propietario quiere que para ver la app haya que tener cuenta.
+
+**Decisión:**
+- La API responde 401 a todo lo que no sea entrar o registrarse (`/auth/**`), `/system/**`, la baja de emails, el webhook de pagos y las imágenes. `hobbycenter.security.login-required` vale `true` y no tiene variable de entorno: solo se apaga en los tests, que siguen probando las reglas de visibilidad sin sesión.
+- En la web, `memberGuard` protege todas las rutas desde el `Shell`. Las abiertas se marcan con `data: OPEN`: entrar, registrarse, los enlaces de los correos y los textos legales. Una ruta nueva nace protegida.
+- Un enlace compartido lleva a entrar y después a su sitio (`returnUrl`). Sin sesión no hay menú, buscador ni barra inferior.
+
+**Consecuencias:**
+- Las imágenes públicas (`/files/{id}`) siguen abiertas para quien tenga su dirección exacta: el navegador las pide sin el token. El identificador es aleatorio y solo se conoce con sesión.
+- «Público» en la privacidad pasa a significar «cualquiera con cuenta».
+- Los buscadores de internet no ven nada, algo a revisar si se prepara la release pública.
+- No necesita un APK nuevo.
+
+### ADR-131 · Las cartas de Pokémon vienen de TCGdex <a id="adr-131"></a>
+**Contexto:** «Probar conexión» decía que iba bien, pero las importaciones de Pokémon fallaban. Pokémon TCG API responde 500 o 502 a cerca de la mitad de las peticiones, y recorrer el catálogo necesita decenas seguidas.
+
+**Decisión:**
+- `TcgdexConnector` sustituye a `PokemonTcgConnector` en la misma integración (V90). TCGdex es gratuita, no pide clave, responde en 0,1-0,2 s y trae los nombres en español.
+- El catálogo va de la colección más reciente a la más antigua, con las cartas que aún no tienen imagen al final. Fuera quedan las de Pokémon TCG Pocket, que solo existen en el juego del móvil.
+- El número se guarda sin ceros delante, como en el resto de cartas.
+- La sincronización revisa solo las colecciones de los últimos 180 días: TCGdex no dice qué ha cambiado.
+- «Probar conexión» pide ahora lo mismo que una importación. En todos los conectores de `ConnectorHttp`, una conexión cortada también se reintenta.
+
+**Descartado:** seguir con la anterior y reintentar más: una importación entera tardaría horas y se podría quedar a medias igualmente.
+
+**Consecuencias:** unas 21 000 cartas en hora y media o dos horas. Los ids cambian; las referencias anteriores se borran y sus items se quedan.
+
+### ADR-132 · «En curso» es uno, aunque cada hobby lo llame a su manera <a id="adr-132"></a>
+**Contexto:** cada hobby nombra sus estados (Jugando, Leyendo, Viendo, Montando…). En los tableros de todos los hobbies salían «En curso» y «Jugando» como si fueran distintos, y el widget «Jugando ahora» buscaba `IN_PROGRESS` y no encontraba los videojuegos, que usan `PLAYING`.
+
+**Decisión:** `collection.TrackingStates` dice qué estados equivalen. Donde se mezclan hobbies salen una vez, con el nombre común, y al filtrar cuentan todos. Dentro de un hobby se sigue viendo su nombre. Los estados guardados no cambian; sí la configuración de los widgets de todos los hobbies (V90).

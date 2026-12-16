@@ -26,6 +26,8 @@
 
 Leyenda: 🔓 público · 🔐 autenticado · 🛡️ permiso admin (indicado) · ⭐ requiere entitlement.
 
+> **Desde la 0.27.6 todo exige cuenta** ([ADR-130](08-registro-decisiones.md#adr-130)). Sin sesión solo responden `/auth/**`, `/system/**`, `/notifications/unsubscribe`, `/webhooks/billing` y `GET /files/{id}`; el resto da 401. En las demás rutas, 🔓 significa «cualquiera con cuenta, sin más permiso».
+
 ---
 
 ## Auth e Identity <a id="identity"></a> — Fase 2
@@ -77,7 +79,7 @@ Lectura pública (textos resueltos según `Accept-Language`, fallback `es`):
 | GET | `/hobbies/{slug}/categories` | 🔓 | Categorías (lista plana con `parentId`) |
 | GET | `/hobbies/{slug}/tags?q=` | 🔓 | Tags (máx. 50) |
 | GET | `/system/settings` | 🔓 | `{registrationOpen, announcement}` |
-| GET | `/navigation/public` | 🔓 | Menú de visitante |
+| GET | `/navigation/public` | 🔓 | Menú de visitante (la web ya no lo usa: sin cuenta no hay menú, ADR-130) |
 | GET | `/me/navigation` | 🔐 | Menú compuesto: `{main, hobbies[], user, admin}` |
 
 Administración (🛡️ `config.read` para leer, `config.write` para escribir; ajustes del sistema: `config.settings.write`). Los textos se envían y devuelven como objetos i18n completos:
@@ -319,7 +321,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/admin/integrations` | Integraciones con estado, claves de credenciales (nunca los valores; lista vacía si no pide ninguna, y entonces `hasCredentials` es `true`), mapping, última sincronización y nº de items importados (`integration.manage`). Desde la Fase 13: `IGDB`, `ANILIST`, `SCRYFALL`, `POKEMONTCG`, `YGOPRODECK`, `REBRICKABLE`, `OPENLIBRARY`, `TMDB` ([ADR-050](08-registro-decisiones.md#adr-050)); ids externos según el proveedor (TMDB: `movie:603`, `tv:1396`; Scryfall: UUID; Pokémon: `gym2-2`; YGOPRODeck: `46986414`; Rebrickable: `75192-1`; Open Library: `OL27448W`) |
+| GET | `/admin/integrations` | Integraciones con estado, claves de credenciales (nunca los valores; lista vacía si no pide ninguna, y entonces `hasCredentials` es `true`), mapping, última sincronización y nº de items importados (`integration.manage`). Desde la Fase 13: `IGDB`, `ANILIST`, `SCRYFALL`, `TCGDEX` (Pokémon, ADR-131), `YGOPRODECK`, `REBRICKABLE`, `OPENLIBRARY`, `TMDB` ([ADR-050](08-registro-decisiones.md#adr-050)); ids externos según el proveedor (TMDB: `movie:603`, `tv:1396`; Scryfall: UUID; Pokémon: `swsh3-136`; YGOPRODeck: `46986414`; Rebrickable: `75192-1`; Open Library: `OL27448W`) |
 | PUT | `/admin/integrations/{code}` | Activar, cron, mapping y credenciales (los valores vacíos conservan los guardados); `If-Match` opcional. Activar sin credenciales → 422 `integration-credentials-missing`; cron inválido → 400 `invalid-cron` |
 | POST | `/admin/integrations/{code}/test` | Prueba las credenciales: 204, o 422 `integration-auth-failed` / 502 `integration-unavailable` |
 | GET | `/admin/integrations/{code}/jobs?limit=` | Últimos jobs |

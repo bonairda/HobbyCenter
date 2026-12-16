@@ -2,7 +2,6 @@ import { NavEntry } from '../../api/models/nav-entry';
 import { Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { Api } from '../../api/api';
 import { myNavigation } from '../../api/fn/navigation-controller/my-navigation';
-import { publicNavigation } from '../../api/fn/navigation-controller/public-navigation';
 import { NavigationView } from '../../api/models/navigation-view';
 import { AuthService } from '../auth/auth.service';
 import { LanguageService } from '../i18n/language.service';
@@ -10,7 +9,7 @@ import { LanguageService } from '../i18n/language.service';
 const EMPTY: NavigationView = { main: [], hobbies: [], user: [], admin: [], shop: [] };
 
 /**
- * Menú dinámico (Documentacion/06): lo compone la API según sesión, permisos,
+ * Menú dinámico (Documentacion/06): lo compone la API según permisos,
  * entitlements y hobbies activos. Se recarga al cambiar de usuario o de idioma.
  */
 @Injectable({ providedIn: 'root' })
@@ -45,10 +44,8 @@ export class NavigationService {
 
   async reload(): Promise<void> {
     try {
-      const nav = this.auth.isAuthenticated()
-        ? await this.api.invoke(myNavigation)
-        : await this.api.invoke(publicNavigation);
-      this.nav.set(nav);
+      // Sin cuenta no hay menú: solo se ven las pantallas de entrar (ADR-130)
+      this.nav.set(this.auth.isAuthenticated() ? await this.api.invoke(myNavigation) : EMPTY);
     } catch {
       this.nav.set(EMPTY);
     }

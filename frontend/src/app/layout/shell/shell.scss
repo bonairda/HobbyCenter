@@ -148,6 +148,16 @@
   object-fit: cover;
 }
 
+/* Hobby con juegos: el enlace y, al lado, la flecha que los despliega */
+.shell__hobby {
+  display: flex;
+  align-items: center;
+
+  a {
+    flex: 1;
+    min-width: 0;
+  }
+}
 .shell__more-hobbies {
   all: unset;
   box-sizing: border-box;

@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { login, registerVerified } from './support';
+import { login, memberHeaders, registerVerified } from './support';
 
 /** ADR-124: antes de entrar en las cartas se elige el juego, y dentro solo sale lo suyo. */
-test('cartas: se elige el juego antes de entrar y no se mezclan', async ({ page }) => {
+test('cartas: se elige el juego antes de entrar y no se mezclan', async ({ page, request }) => {
+  await login(page, await registerVerified(request));
   await page.goto('/h/tcg/catalog');
   await expect(page).toHaveURL(/\/h\/tcg\/choose/);
   await expect(page.locator('hc-hobby-tabs')).toHaveCount(0);
@@ -34,10 +35,14 @@ test('cartas: el menú lateral lleva a cada juego', async ({ page, request }) =>
   await login(page, await registerVerified(request));
   await page.goto('/explore');
   const menu = page.locator('mat-sidenav');
+  // Los juegos salen plegados y lo que se despliega se recuerda
+  await expect(menu.getByRole('link', { name: 'Pokémon' })).toHaveCount(0);
+  await menu.getByRole('button', { name: /Secciones de Juegos de cartas/ }).click();
   await menu.getByRole('link', { name: 'Pokémon' }).click();
   await expect(page.locator('h1')).toHaveText('Pokémon');
   await page.goto('/h/tcg/collection');
   await expect(page.locator('h1')).toContainText('Pokémon');
+  await expect(menu.getByRole('link', { name: 'Pokémon' })).toBeVisible();
   // Un hobby que no se divide no pregunta nada
   await page.goto('/h/gaming/catalog');
   await expect(page).toHaveURL(/\/h\/gaming\/catalog/);
@@ -67,7 +72,9 @@ test('cartas: todo el hobby es del juego elegido', async ({ page, request }) => 
   await expect(page.getByText(name)).toHaveCount(0);
 
   // Abrir una carta de otro juego desde fuera pasa a ese juego
-  const found = await request.get('/api/v1/items?hobby=tcg&q=Carta%20POKEMON%20E2E');
+  const found = await request.get('/api/v1/items?hobby=tcg&q=Carta%20POKEMON%20E2E', {
+    headers: await memberHeaders(request),
+  });
   const card = (await found.json()).content[0].id;
   await page.goto('/h/tcg/items/' + card);
   await expect(bar).toContainText('Pokémon');
