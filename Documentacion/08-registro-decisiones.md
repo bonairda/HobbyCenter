@@ -1674,6 +1674,8 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - **Invitar** es compartir solo ese equipo, con una regla que deja a los invitados únicamente el puerto 443. Cada persona tiene su cuenta normal de HobbyCenter.
 - Las imágenes se construyen desde `main`, sin depender de la rama que haya en la carpeta. Los datos van en un proyecto de Docker distinto del de desarrollo.
 - **Copias** en una carpeta elegida: base de datos diaria (14 días) y ficheros cada hora. Se restaura todo o nada, con una copia previa.
+- **Control** con accesos de doble clic (carpeta `Servidor`), que llaman a `home-server.sh`.
+- **Correo** por el buzón interno o, con `home-server.sh mail`, por una cuenta propia (`SMTP_*` en el `.env`).
 - Caddy recibe las opciones de cada despliegue en `CADDY_OPTIONS`. Aquí, confiar en la IP real que pasa Tailscale, para que los límites por IP distingan a cada persona.
 
 **Alternativas descartadas:** Tailscale Funnel o un túnel de Cloudflare (dejan la web abierta a cualquiera).

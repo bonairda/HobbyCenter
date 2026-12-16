@@ -4,3 +4,5 @@ Caddyfile text eol=lf
 Dockerfile text eol=lf
 infra/deploy/* text eol=lf
 mvnw text eol=lf
+# Accesos de doble clic de Windows
+*.cmd text eol=crlf

@@ -41,7 +41,15 @@ Las órdenes son para PowerShell, desde la carpeta del proyecto.
 
 Sin Firebase no llegan avisos con la app cerrada; para tenerlos, instalar también la web desde Chrome y activarlos ahí.
 
-## Invitar a otra persona
+## Que los correos lleguen de verdad
+
+Mientras solo entres tú, basta el buzón de http://localhost:8026. Antes de invitar a alguien conviene que cada persona reciba sus correos (verificar la cuenta, cambiar la contraseña):
+
+1. Crear una [contraseña de aplicación](https://myaccount.google.com/apppasswords) en la cuenta de Gmail que los enviará (pide la verificación en dos pasos de Google). Los demás verán esa dirección como remitente.
+2. Doble clic en `Servidor\Configurar correo` y escribir ahí el email y esa contraseña. Se guarda solo en `hobbycenter-home\.env`.
+3. Comprobarlo: Administración › Puesta en marcha › **Enviar correo de prueba**.
+
+## Invitar a otras personas
 
 1. **Antes de la primera invitación**, limitar lo que ven los invitados. En la consola › *Access controls*, la lista `grants` debe quedar así, **sin** la regla que permite todo a todos (`"src": ["*"]`), porque incluye a los invitados:
 
@@ -53,24 +61,32 @@ Sin Firebase no llegan avisos con la app cerrada; para tenerlos, instalar tambi�
      {"src": ["autogroup:shared"], "dst": ["*"], "ip": ["443"]}
    ]
    ```
-2. En *Machines*, menú del ordenador › **Share** › *Copy invite link*, y mandarle el enlace.
-3. Esa persona crea su cuenta gratuita de Tailscale, instala la app y acepta la invitación.
-4. Se registra en tu dirección de HobbyCenter. El correo de verificación queda en http://localhost:8026: **pásale tú el enlace**. Igual si olvida la contraseña.
+2. En *Machines*, menú del ordenador › **Share** › *Copy invite link*. Un enlace por persona; con *Reusable link*, el mismo sirve para varias, pero también para quien lo reenvíe. No las invites como usuarios de tu red: verían el resto de tus dispositivos.
+3. Cada persona crea su cuenta gratuita de Tailscale, instala la app y acepta la invitación.
+4. Se registra en tu dirección de HobbyCenter. Su cuenta es **normal**: solo el email de administración tiene otro papel. Sin correo configurado, su enlace de verificación está en http://localhost:8026 y hay que pasárselo.
 5. Si usa Android, le vale el mismo APK. En iPhone, desde el navegador.
 
-Para quitarle el acceso: *Machines* › **Share** › *Revoke invite*. Su cuenta de HobbyCenter se suspende en Administración › Usuarios.
+Cuando estén todas, se puede cerrar el registro (Administración › Ajustes del sistema › `registration.open`).
+
+Para quitar el acceso a alguien: *Machines* › **Share** › *Revoke invite*. Su cuenta de HobbyCenter se suspende en Administración › Usuarios.
 
 ## Día a día
 
+La carpeta `Servidor` del proyecto tiene un acceso de doble clic para cada cosa, y `Panel` las reúne en un menú (ver `Servidor\LEEME.txt`). También desde una terminal:
+
 | Qué | Orden (`infra/deploy/home-server.sh …`) |
 |---|---|
-| Actualizar a lo último de `main`, con copia antes | `update` |
-| Ver si funciona y las últimas copias | `status` |
+| Estado, versión, última copia, disco y errores | `status` |
 | Parar o arrancar | `stop` · `start` |
-| Copia ahora mismo | `backup` |
-| Recuperar una copia (pide confirmación) | `restore <copia.sql.gz>` |
+| Registro en directo, errores de 24 horas, consumo | `logs` · `errors` · `usage` |
+| Copia ahora, recuperar una (pide confirmación) | `backup` · `restore` |
+| Guardar las copias en otro disco o en la nube | `backup-dir` |
+| Correo de verdad | `mail` |
+| Actualizar a lo último de `main`, con copia antes | `update` |
 
-**Copias:** en `hobbycenter-home\backups`, dentro de tu carpeta de usuario. Están en el mismo disco: para no perderlo todo si se estropea, cambiar `BACKUP_DIR` en `hobbycenter-home\.env` a otro disco o a una carpeta sincronizada con la nube y ejecutar `start`. Guardar también ese `.env` en un sitio seguro: sin sus claves no se descifran algunos datos. Contiene secretos, no lo compartas.
+**Copias:** automáticas, en `hobbycenter-home\backups` dentro de tu carpeta de usuario. Están en el mismo disco: para no perderlo todo si se estropea, usar `Servidor\Cambiar carpeta de copias`. Guardar también `hobbycenter-home\.env` en un sitio seguro: sin sus claves no se descifran algunos datos. Contiene secretos, no lo compartas.
+
+Quién entra y qué se usa dentro de HobbyCenter está en Administración › Resumen.
 
 ## Si algo falla
 

@@ -5,15 +5,21 @@
 #   infra/deploy/home-server.sh update               lo actualiza a lo último de main (con copia antes)
 #   infra/deploy/home-server.sh app                  compila en GitHub la app Android para esta dirección
 #   infra/deploy/home-server.sh start | stop | status
+#   infra/deploy/home-server.sh logs | errors | usage   registro en directo, errores de 24 h y consumo
 #   infra/deploy/home-server.sh backup               copia ahora la base de datos y los ficheros
-#   infra/deploy/home-server.sh restore <copia.sql.gz>
+#   infra/deploy/home-server.sh restore [copia.sql.gz]  sin copia, deja elegir una
+#   infra/deploy/home-server.sh backup-dir <carpeta>    guarda las copias en otro disco o en la nube
+#   infra/deploy/home-server.sh mail                 envía los correos de verdad (p. ej., con Gmail)
+#   infra/deploy/home-server.sh open | mailbox       abre HobbyCenter o el buzón en el navegador
+# En Windows, la carpeta «Servidor» tiene un acceso de doble clic para cada orden.
 # Claves, configuración y copias: ~/hobbycenter-home (HOBBYCENTER_HOME para otra carpeta).
 # HOBBYCENTER_REF instala otra rama en vez de main.
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 DIR=${HOBBYCENTER_HOME:-$HOME/hobbycenter-home}
 PROJECT=${HOBBYCENTER_PROJECT:-hobbycenter-home}
-PORT=8480
+export WEB_PORT=${WEB_PORT:-8480} MAILBOX_PORT=${MAILBOX_PORT:-8026}   # solo en este equipo
+PORT=$WEB_PORT
 REF=${HOBBYCENTER_REF:-origin/main}   # versión que se instala
 TS=${TAILSCALE:-$(command -v tailscale || echo "/c/Program Files/Tailscale/tailscale.exe")}
 
@@ -25,6 +31,16 @@ compose() {
 }
 need_docker() { docker info >/dev/null 2>&1 || fail "Docker no responde. Abre Docker Desktop y repite."; }
 need_install() { [ -f "$DIR/.env" ] || fail "Aún no está montado: infra/deploy/home-server.sh install <tu email>"; }
+
+# Valor de una clave del .env
+setting() { sed -n "s|^$1=||p" "$DIR/.env" | tail -1; }
+# Cambia o añade una clave del .env (el valor no se enseña ni pasa por sed)
+set_setting() {
+  local tmp="$DIR/.env.new"
+  { grep -v "^$1=" "$DIR/.env" || true; printf '%s=%s\n' "$1" "$2"; } > "$tmp"
+  mv "$tmp" "$DIR/.env"
+}
+open_url() { if command -v explorer.exe >/dev/null; then explorer.exe "$1" || true; else echo "$1"; fi; }
 
 # Nombre de este equipo en tu red: equipo.red.ts.net
 host_name() {
@@ -40,11 +56,22 @@ build() {
   # Siempre lo que hay en main, aunque la carpeta tenga otra rama o cambios a medias
   git -C "$REPO" fetch -q origin main || echo "Sin conexión con GitHub: se usa el último main conocido"
   echo "== Construyendo la versión $(git -C "$REPO" rev-parse --short "$REF") (la primera vez tarda varios minutos)"
+  OLD_IMAGES=$(docker images -q hobbycenter-backend:home; docker images -q hobbycenter-web:home)
   local part
   for part in backend:backend frontend:web; do
     git -C "$REPO" -c core.autocrlf=false archive --format=tar "$REF:${part%%:*}" \
       | docker build -q -t "hobbycenter-${part##*:}:home" - >/dev/null
   done
+}
+
+# Borra las imágenes de la versión anterior, que ya no usa nadie
+clean_images() {
+  local id current
+  current=$(docker images -q hobbycenter-backend:home; docker images -q hobbycenter-web:home)
+  for id in ${OLD_IMAGES:-}; do
+    [[ $current == *"$id"* ]] || docker rmi "$id" >/dev/null 2>&1 || true
+  done
+  git -C "$REPO" rev-parse --short "$REF" > "$DIR/version"
 }
 
 copy_files() {
@@ -76,7 +103,7 @@ serve() {
 backup() {
   compose exec -T backup-db sh /home-backup.sh db-now
   compose exec -T backup-files sh /home-backup.sh files-now
-  echo "Copias en $(sed -n 's/^BACKUP_DIR=//p' "$DIR/.env")"
+  echo "Copias en $(setting BACKUP_DIR)"
 }
 
 case "${1:-}" in
@@ -100,12 +127,13 @@ case "${1:-}" in
     fi
     bash "$DIR/personal-env.sh" --s3 > "$DIR/s3.json"
     up
+    clean_images
     serve
     cat <<FIN
 
 Listo:
   · Web (en cualquier equipo con tu Tailscale): https://$HOST
-  · Correos que envía HobbyCenter:              http://localhost:8026
+  · Correos que envía HobbyCenter:              http://localhost:$MAILBOX_PORT
   · Claves y copias:                            $DIR
 Siguiente paso: Documentacion/guias/07-servidor-en-casa.md, «Primera vez».
 FIN
@@ -116,6 +144,7 @@ FIN
     build
     copy_files
     up
+    clean_images
     echo "Actualizado."
     ;;
   app)
@@ -129,19 +158,110 @@ FIN
   start) need_docker; need_install; up; serve ;;
   stop)
     need_docker; need_install
-    "$TS" serve --https=443 "http://127.0.0.1:$PORT" off || true
+    "$TS" serve --https=443 off || true
     compose stop
     ;;
   status)
     need_docker; need_install
-    compose ps --format 'table {{.Service}}\t{{.Status}}'
-    "$TS" serve status || true
-    ls -1t "$(sed -n 's/^BACKUP_DIR=//p' "$DIR/.env")"/*.sql.gz 2>/dev/null | head -3 || true
+    SITE=$(setting SITE_ADDRESS)
+    COPIES=$(setting BACKUP_DIR)
+    if curl -fs --max-time 15 -o /dev/null "https://$SITE/actuator/health"; then
+      echo "FUNCIONA   https://$SITE"
+    elif curl -fs --max-time 5 -o /dev/null "http://127.0.0.1:$PORT/actuator/health"; then
+      echo "A MEDIAS   HobbyCenter funciona, pero no se llega por Tailscale. Comprueba que está conectado y arranca de nuevo."
+    else
+      echo "PARADO     HobbyCenter no responde"
+    fi
+    echo
+    compose ps -a --format 'table {{.Service}}\t{{.Status}}'
+    echo
+    git -C "$REPO" fetch -q origin main 2>/dev/null || true
+    INSTALLED=$(cat "$DIR/version" 2>/dev/null || echo desconocida)
+    LATEST=$(git -C "$REPO" rev-parse --short "$REF")
+    if [ "$INSTALLED" = "$LATEST" ]; then echo "Versión:       $INSTALLED (la última)"
+    else echo "Versión:       $INSTALLED · hay otra disponible: $LATEST"; fi
+    LAST=$(ls -1t "$COPIES"/*.sql.gz 2>/dev/null | head -1 || true)
+    if [ -z "$LAST" ]; then echo "Última copia:  NINGUNA"
+    else echo "Última copia:  $(basename "$LAST") (hace $(( ($(date +%s) - $(date -r "$LAST" +%s)) / 3600 )) h)"; fi
+    echo "Copias en:     $COPIES ($(du -sh "$COPIES" 2>/dev/null | cut -f1))"
+    echo "Disco libre:   $(df -h "$DIR" | awk 'NR==2 {print $4}') donde están los datos · $(df -h "$COPIES" | awk 'NR==2 {print $4}') donde están las copias"
+    echo "Errores 24 h:  $(compose logs --since 24h --no-log-prefix backend 2>/dev/null | grep -c ' ERROR ' || true)"
+    echo "Correos:       $([ -n "$(setting SMTP_HOST)" ] && echo "se envían con $(setting SMTP_HOST)" || echo "se quedan en el buzón http://localhost:$MAILBOX_PORT")"
+    ;;
+  logs)
+    need_docker; need_install
+    echo "Registro en directo. Para salir: Ctrl+C (el servidor sigue funcionando)."
+    compose logs -f --tail 100 backend web
+    ;;
+  errors)
+    need_docker; need_install
+    echo "Errores y avisos de las últimas 24 horas (los más recientes, al final):"
+    compose logs --since 24h --no-log-prefix backend 2>/dev/null | grep -E ' (ERROR|WARN) ' | cut -c1-400 | tail -60 \
+      || echo "Ninguno."
+    ;;
+  usage)
+    need_docker; need_install
+    echo "Consumo en tiempo real. Para salir: Ctrl+C (el servidor sigue funcionando)."
+    # shellcheck disable=SC2046
+    docker stats --format 'table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.NetIO}}\t{{.BlockIO}}' $(compose ps --format '{{.Name}}')
+    ;;
+  open) need_install; open_url "https://$(setting SITE_ADDRESS)" ;;
+  mailbox) open_url "http://localhost:$MAILBOX_PORT" ;;
+  backup-dir)
+    need_docker; need_install
+    TARGET=${2:-}
+    [ -n "$TARGET" ] || read -r -p "Carpeta para las copias (por ejemplo E:\\Copias HobbyCenter): " TARGET
+    [ -n "$TARGET" ] || fail "Cancelado: no se ha cambiado nada"
+    command -v cygpath >/dev/null && TARGET=$(cygpath -m "$TARGET")
+    mkdir -p "$TARGET" || fail "No se puede crear $TARGET"
+    CURRENT=$(setting BACKUP_DIR)
+    [ "$TARGET" != "$CURRENT" ] || fail "Las copias ya se guardan ahí"
+    echo "Copiando las que ya hay…"
+    cp -rn "$CURRENT/." "$TARGET/"
+    set_setting BACKUP_DIR "$TARGET"
+    up
+    backup
+    echo "Las anteriores siguen también en $CURRENT"
+    ;;
+  mail)
+    need_docker; need_install
+    cat <<FIN
+HobbyCenter enviará sus correos (verificar la cuenta, cambiar la contraseña…) desde una cuenta tuya.
+Con Gmail hace falta una «contraseña de aplicación», no la normal:
+  https://myaccount.google.com/apppasswords  (pide tener la verificación en dos pasos)
+Deja el email vacío para volver al buzón de este ordenador.
+FIN
+    read -r -p "Email desde el que se envía: " MAIL
+    if [ -z "$MAIL" ]; then
+      for k in SMTP_HOST SMTP_PORT SMTP_USERNAME SMTP_PASSWORD SMTP_STARTTLS SMTP_FROM; do set_setting $k ""; done
+    else
+      [[ $MAIL =~ ^[^[:space:]@]+@[^[:space:]@]+$ ]] || fail "Ese email no es válido"
+      read -r -p "Servidor de correo [smtp.gmail.com]: " SERVER
+      read -r -s -p "Contraseña de aplicación (no se ve al escribirla): " SECRET; echo
+      SECRET=${SECRET// /}   # Google la enseña en grupos de cuatro letras
+      [[ $SECRET =~ ^[A-Za-z0-9._~+=/@%^*!-]+$ ]] || fail "Contraseña vacía o con caracteres no admitidos (comillas, \$ o #)"
+      set_setting SMTP_HOST "${SERVER:-smtp.gmail.com}"
+      set_setting SMTP_PORT 587
+      set_setting SMTP_USERNAME "$MAIL"
+      set_setting SMTP_PASSWORD "$SECRET"
+      set_setting SMTP_STARTTLS true
+      set_setting SMTP_FROM "HobbyCenter <$MAIL>"
+    fi
+    up
+    echo "Hecho. Para comprobarlo: Administración › Puesta en marcha › Enviar correo de prueba."
     ;;
   backup) need_docker; need_install; backup ;;
   restore)
     need_docker; need_install
-    FILE=${2:?Falta la copia que quieres recuperar (….sql.gz)}
+    FILE=${2:-}
+    if [ -z "$FILE" ]; then
+      mapfile -t FILES < <(ls -1t "$(setting BACKUP_DIR)"/*.sql.gz 2>/dev/null)
+      [ ${#FILES[@]} -gt 0 ] || fail "No hay ninguna copia"
+      for i in "${!FILES[@]}"; do echo "  $((i + 1))) $(basename "${FILES[$i]}")   $(du -h "${FILES[$i]}" | cut -f1)"; done
+      read -r -p "Número de la copia que quieres recuperar: " N
+      [[ $N =~ ^[0-9]+$ ]] && [ "$N" -ge 1 ] && [ "$N" -le ${#FILES[@]} ] || fail "Cancelado: no se ha cambiado nada"
+      FILE=${FILES[$((N - 1))]}
+    fi
     [ -f "$FILE" ] || fail "No existe $FILE"
     gzip -t "$FILE" || fail "La copia está dañada"
     echo "Se sustituirán TODOS los datos actuales por los de $(basename "$FILE")."
@@ -156,5 +276,5 @@ FIN
     up
     echo "Copia restaurada."
     ;;
-  *) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
