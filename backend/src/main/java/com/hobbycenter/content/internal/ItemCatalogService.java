@@ -242,6 +242,16 @@ class ItemCatalogService implements ItemCatalog {
 	}
 
 	@Override
+	public List<HobbySection> sections(UUID hobbyId) {
+		return cardSets.sections(hobbyId);
+	}
+
+	@Override
+	public java.util.Set<UUID> inSection(Collection<UUID> itemIds, String section) {
+		return cardSets.inSection(itemIds, section);
+	}
+
+	@Override
 	public Optional<CatalogSet> catalogSet(UUID contentTypeId, String value) {
 		return cardSets.set(contentTypeId, value);
 	}

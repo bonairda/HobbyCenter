@@ -40,6 +40,7 @@ test('móvil: las pantallas principales caben a lo ancho', async ({ page, reques
     '/explore',
     '/h/gaming',
     '/h/gaming/catalog',
+    '/h/tcg/choose',
     `/h/gaming/items/${ITEM_ID}`,
     '/h/gaming/collection',
     '/h/gaming/sets?tab=explore',
@@ -81,6 +82,7 @@ test('móvil: la administración cabe a lo ancho', async ({ page }) => {
     '/admin/items',
     '/admin/settings',
     '/h/gaming/catalog',
+    '/h/tcg/choose',
   ]) {
     await page.goto(url);
     await expect(page.locator('main h1').first()).toBeVisible();

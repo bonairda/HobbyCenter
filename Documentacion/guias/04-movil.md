@@ -6,7 +6,7 @@ La app es un contenedor nativo que **carga la web desplegada** (`HOBBYCENTER_APP
 
 ## Compilar
 
-No hace falta el SDK de Android en local: el job `android` del CI genera el **APK de depuración** en cada PR y, en `main`, el **AAB de release** (artefacto `hobbycenter-android`).
+No hace falta el SDK de Android en local: `.github/workflows/android.yml` genera el **APK de depuración** en cada PR y, en `main`, el **AAB de release** (artefacto `hobbycenter-android`). Para tener el APK: doble clic en `Servidor\Generar app Android` (queda en Descargas) o, en GitHub, Actions › *App Android* › *Run workflow* ([ADR-125](../08-registro-decisiones.md#adr-125)).
 
 En local (con Android Studio 2026.1.4 o posterior, o el SDK 37, y JDK 21):
 

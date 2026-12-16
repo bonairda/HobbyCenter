@@ -11,12 +11,14 @@ import { CollectionValueView } from '../../models/collection-value-view';
 
 export interface GetMyCollectionValue$Params {
   hobby?: string;
+  section?: string;
 }
 
 export function getMyCollectionValue(http: HttpClient, rootUrl: string, params?: GetMyCollectionValue$Params, context?: HttpContext): Observable<StrictHttpResponse<CollectionValueView>> {
   const rb = new RequestBuilder(rootUrl, getMyCollectionValue.PATH, 'get');
   if (params) {
     rb.query('hobby', params.hobby, {});
+    rb.query('section', params.section, {});
   }
 
   return http.request(

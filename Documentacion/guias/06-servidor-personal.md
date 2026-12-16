@@ -41,7 +41,7 @@ Tarda unos 10 minutos. Si algo falla a medias, se puede repetir: conserva las cl
 
 ## La app en el móvil
 
-1. En GitHub › Actions › último *CI* de `main`, descargar el artefacto `hobbycenter-android` y descomprimirlo.
+1. En GitHub › Actions › *App Android* › *Run workflow*; al terminar, descargar el artefacto `hobbycenter-android` y descomprimirlo.
 2. Pasar `app-debug.apk` al móvil, abrirlo y permitir la instalación desde esa aplicación. Android 8 o posterior.
 
 La app carga la web del servidor: se actualiza sola. Solo hay que reinstalarla si cambia algo nativo. Sin Firebase no llegan avisos con la app cerrada; para tenerlos, instalar la web desde Chrome (menú › *Añadir a pantalla de inicio*) y activar los avisos, o configurar Firebase ([guía móvil](04-movil.md)).

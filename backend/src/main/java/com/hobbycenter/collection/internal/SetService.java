@@ -311,7 +311,7 @@ public class SetService {
 		HobbyRules.Visibility vis = rules.visibility();
 		Map<UUID, Integer> quantities = new HashMap<>();
 		Set<UUID> wished = new HashSet<>();
-		for (UserItem u : collection.rows(userId, hobbySlug)) {
+		for (UserItem u : collection.rows(userId, hobbySlug, null)) {
 			if (vis.inCollection(u)) {
 				quantities.put(u.getItemId(), Math.max(1, u.getQuantity()));
 			}
@@ -352,7 +352,7 @@ public class SetService {
 	 * objetivos (por fecha), luego los más cerca de completarse; los completos, al final.
 	 */
 	@Transactional(readOnly = true)
-	List<Progress> mySets(UUID userId, String hobbySlug) {
+	List<Progress> mySets(UUID userId, String hobbySlug, String section) {
 		HobbySummary hobby = rules.activeHobby(hobbySlug).orElseThrow(() -> ApiException.notFound("Hobby"));
 		Mine mine = mine(userId, hobbySlug);
 		Map<String, Follow> follows = follows(userId, hobby.id());
@@ -380,10 +380,20 @@ public class SetService {
 				continue;
 			}
 			info(key, userId).filter(s -> s.hobbyId().equals(hobby.id()) && s.total() > 0)
+				.filter(s -> inSection(s, section))
 				.ifPresent(s -> out.add(progress(s, userId, mine, follows)));
 		}
 		out.sort(MY_ORDER);
 		return out;
+	}
+
+	/** Un set de cartas lleva su sección; los demás (propios, series) son de ella si tienen algo suyo. */
+	private boolean inSection(SetInfo set, String section) {
+		if (section == null || section.isBlank()) {
+			return true;
+		}
+		return set.group() != null ? set.group().equals(section)
+				: !catalog.inSection(set.members().stream().map(Member::itemId).toList(), section).isEmpty();
 	}
 
 	private static final Comparator<Progress> MY_ORDER = Comparator

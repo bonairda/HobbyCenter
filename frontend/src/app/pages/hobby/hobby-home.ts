@@ -1,3 +1,4 @@
+import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
 import { CoverPlaceholder } from '../../shared/cover-placeholder';
 import { computed, Component, effect, inject, input, signal, untracked } from '@angular/core';
@@ -39,7 +40,7 @@ import { LanguageService } from '../../core/i18n/language.service';
         <header class="head" [style.--hobby-color]="d.hobby.color">
           <mat-icon class="icon">{{ d.hobby.icon || 'interests' }}</mat-icon>
           <div>
-            <h1>{{ d.hobby.name }}</h1>
+            <h1>{{ section()?.label ?? d.hobby.name }}</h1>
             @if (d.hobby.description) {
               <p class="lead">{{ d.hobby.description }}</p>
             }
@@ -269,6 +270,10 @@ export class HobbyHome {
   protected readonly auth = inject(AuthService);
   private readonly followed = inject(FollowedHobbies);
   private readonly navigation = inject(NavigationService);
+  private readonly hobbySections = inject(HobbySections);
+  /** Sección elegida (p. ej. un juego de cartas, ADR-124). */
+  protected readonly section = computed(() => this.hobbySections.current(this.hobby()));
+  private readonly sectionCode = computed(() => this.section()?.code);
   /** Recomendaciones cuya imagen no cargó: llevan el marcador con las iniciales. */
   protected readonly brokenCovers = signal(new Set<string>());
   protected coverFailed(id: string): void {
@@ -291,6 +296,7 @@ export class HobbyHome {
     effect(() => {
       const slug = this.hobby();
       this.language.current();
+      const section = this.sectionCode();
       untracked(() => {
         this.notFound.set(false);
         this.api
@@ -300,7 +306,7 @@ export class HobbyHome {
         this.recommendations.set([]);
         if (this.auth.isAuthenticated() && this.auth.hasFeature('recommendations')) {
           this.api
-            .invoke(listMyRecommendations, { hobby: slug, limit: 8 })
+            .invoke(listMyRecommendations, { hobby: slug, section, limit: 8 })
             .then((list) => this.recommendations.set(list))
             .catch(() => this.recommendations.set([]));
         }

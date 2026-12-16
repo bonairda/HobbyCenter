@@ -137,7 +137,7 @@ Otros errores: 400 `hobby-required`, `type-required`, `attribute-not-filterable`
 | GET | `/me/hobbies` · PUT/DELETE `/me/hobbies/{slug}` | 🔐 | Hobbies que sigo / seguir / dejar de seguir |
 | GET | `/hobbies/{slug}/tracking-states` | 🔓 | Estados de seguimiento del hobby `[{code, label}]` |
 | GET | `/me/items?hobby=&inCollection=&inWishlist=&status=&q=&sort=&page=&size=` | 🔐 | Mis items. `status`: código o `ANY` (con seguimiento). `sort`: `updated` (defecto), `added`, `title`, `priority`, `rating` |
-| GET | `/me/items/stats?hobby=` | 🔐 | `{collectionCount, totalQuantity, wishlistCount, trackedCount, values[{currency, amountCents}], byStatus}` |
+| GET | `/me/items/stats?hobby=&section=` | 🔐 | `{collectionCount, totalQuantity, wishlistCount, trackedCount, values[{currency, amountCents}], byStatus}` |
 | GET | `/me/items/export?hobby=` | 🔐 ⭐ `collection.export_csv` | CSV UTF-8 con BOM separado por comas; las celdas que empiezan por `= + - @` se neutralizan (inyección de fórmulas) |
 | GET | `/me/items/{itemId}` | 🔐 | Mi relación con el item (`exists: false` si no hay) |
 | PUT | `/me/items/{itemId}` | 🔐 ⭐ `collection.max_items` | Estado completo (upsert). Vacío → se borra. 422 `module-disabled`, `item-not-published`; 400 `invalid-tracking-status`; `If-Match` opcional |
@@ -534,7 +534,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET | `/me/items/value?hobby=` | 🔒 | `{valueCents, currency, valuedItems, totalItems, purchaseCents, history: [{day, valueCents}]}` (el histórico, solo sin `hobby`) |
 | GET | `/hobbies/{hobby}/sets?q=&group=&page=&size=` | 🔓 | Sets del hobby: de cartas, series y sets propios públicos, los más nuevos primero ([ADR-116](08-registro-decisiones.md#adr-116)) → `{content: [SetSummaryView], page, size, totalElements, groups: [{code, label}]}`. Con sesión, cada set lleva `owned`, `duplicates` y `follow` |
 | GET | `/hobbies/{hobby}/sets/{key}` | 🔓 | Un set: `{set, members: [{item, number, rarity, rarityLabel, quantity, inWishlist}], rarities: [{code, label, total, owned}]}`. Un set propio privado, solo para su dueño (404 para el resto) |
-| GET | `/me/sets?hobby=` | 🔐 | Mis sets: los que sigo, los míos y los empezados; primero los objetivos |
+| GET | `/me/sets?hobby=&section=` | 🔐 | Mis sets: los que sigo, los míos y los empezados; primero los objetivos |
 | PUT | `/me/sets/{key}/follow` | 🔐 | `{goal, goalDue?, alertOnSale}` → `SetSummaryView`. Como mucho 200 (422 `too-many-sets`); `goalDue` no puede ser pasada |
 | DELETE | `/me/sets/{key}/follow` | 🔐 | Deja de seguirlo → 204 |
 | POST | `/me/sets/{key}/marks` | 🔐 | `{itemIds (1-500), owned}`: los añade a la colección o los quita (solo items del set, si no 400) → `SetSummaryView` |
@@ -556,6 +556,11 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | POST | `/reservations/{id}/paid` · `/reservations/{id}/ship` · `/reservations/{id}/received` | 🔒 | La tienda marca pagado o enviado (`{tracking?}`); el comprador confirma que llegó |
 | GET · PUT | `/shops/{id}/sales` · `/shops/{id}/sales/settings` | 🔓 · 🔒 | Cómo vende la tienda `{paymentMethods[], ships, shippingCents, paymentInstructions}`; las instrucciones solo en la configuración |
 | POST · PUT | `/marketplace/listings` · `/shops/{id}/products` | 🔒 | `editionId` opcional; las vistas añaden `editionLabel` |
+
+### Secciones de un hobby (ADR-124)
+
+- `/me/navigation` y `/navigation/public`: cada hobby lleva `sections[{code, label, contentType, attribute}]`, vacío si no se divide.
+- `section` (código, p. ej. `MAGIC`) filtra en `/me/items`, `/me/items/stats`, `/me/items/value`, `/me/recommendations`, `/me/sets`, `/hobbies/{slug}/releases`, `/marketplace/listings` y sus facetas. En `/items` se usa `attr=game:MAGIC`; en `/hobbies/{slug}/sets`, `group`.
 
 ### Ayuda y sugerencias (ADR-122) y avisos de prueba (ADR-123)
 

@@ -11,12 +11,14 @@ import { SetSummaryView } from '../../models/set-summary-view';
 
 export interface ListMySets$Params {
   hobby: string;
+  section?: string;
 }
 
 export function listMySets(http: HttpClient, rootUrl: string, params: ListMySets$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<SetSummaryView>>> {
   const rb = new RequestBuilder(rootUrl, listMySets.PATH, 'get');
   if (params) {
     rb.query('hobby', params.hobby, {});
+    rb.query('section', params.section, {});
   }
 
   return http.request(

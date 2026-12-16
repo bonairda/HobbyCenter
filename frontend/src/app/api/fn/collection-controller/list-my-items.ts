@@ -11,6 +11,7 @@ import { PageResponseUserItemView } from '../../models/page-response-user-item-v
 
 export interface ListMyItems$Params {
   hobby?: string;
+  section?: string;
   inCollection?: boolean;
   inWishlist?: boolean;
   status?: string;
@@ -24,6 +25,7 @@ export function listMyItems(http: HttpClient, rootUrl: string, params?: ListMyIt
   const rb = new RequestBuilder(rootUrl, listMyItems.PATH, 'get');
   if (params) {
     rb.query('hobby', params.hobby, {});
+    rb.query('section', params.section, {});
     rb.query('inCollection', params.inCollection, {});
     rb.query('inWishlist', params.inWishlist, {});
     rb.query('status', params.status, {});

@@ -7,6 +7,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { listHobbyReleases } from '../../api/fn/release-calendar-controller/list-hobby-releases';
 import { ItemCardView } from '../../api/models/item-card-view';
+import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { MyItems } from '../../core/collection/my-items.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { ItemCard } from '../../shared/item-card';
@@ -265,7 +266,10 @@ export class Releases {
   private readonly api = inject(Api);
   private readonly language = inject(LanguageService);
   protected readonly mine = inject(MyItems);
+  private readonly sections = inject(HobbySections);
   readonly hobby = input.required<string>();
+  /** Sección elegida del hobby (p. ej. un juego de cartas, ADR-124). */
+  private readonly section = computed(() => this.sections.current(this.hobby())?.code);
   protected readonly today = (() => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -299,7 +303,8 @@ export class Releases {
     effect(() => {
       const hobby = this.hobby();
       const month = this.month();
-      untracked(() => this.load(hobby, month));
+      const section = this.section();
+      untracked(() => this.load(hobby, month, section));
     });
   }
 
@@ -316,10 +321,10 @@ export class Releases {
     }).format(new Date(y, m - 1, d));
   }
 
-  private async load(hobby: string, month: string): Promise<void> {
+  private async load(hobby: string, month: string, section?: string): Promise<void> {
     this.loading.set(true);
     try {
-      this.items.set(await this.api.invoke(listHobbyReleases, { slug: hobby, month }));
+      this.items.set(await this.api.invoke(listHobbyReleases, { slug: hobby, month, section }));
     } catch {
       this.items.set([]);
     } finally {

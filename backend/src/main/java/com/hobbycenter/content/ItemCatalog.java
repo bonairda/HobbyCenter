@@ -71,6 +71,19 @@ public interface ItemCatalog {
 	/** Cartas publicadas de un set, por número de coleccionista (orden natural). */
 	List<SetMember> catalogSetMembers(UUID contentTypeId, String value);
 
+	/**
+	 * Secciones de un hobby (ADR-124): los valores del atributo de grupo de sus sets (p. ej. el juego
+	 * en las cartas) que tiene algún item publicado, en el orden del schema.
+	 */
+	List<HobbySection> sections(UUID hobbyId);
+
+	/** De esos items, los que son de una sección. */
+	java.util.Set<UUID> inSection(Collection<UUID> itemIds, String section);
+
+	/** @param attribute atributo que separa las secciones; @param label nombre por idioma */
+	record HobbySection(UUID contentTypeId, String attribute, String code, Map<String, String> label) {
+	}
+
 	/** Set de cartas de cada item (los que no estén en ninguno no aparecen). */
 	Map<UUID, CatalogSetRef> catalogSetOf(Collection<UUID> itemIds);
 

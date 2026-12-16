@@ -14,9 +14,10 @@ echo   5  Hacer copia ahora
 echo.
 echo   R  Restaurar una copia       C  Configurar correo
 echo   K  Cambiar carpeta copias    A  Actualizar
-echo   M  Avisos del movil          S  Salir
+echo   M  Avisos del movil          G  Generar app Android
+echo   S  Salir
 echo.
-choice /c 123456789RCKAMS /n /m "Elige una opcion: "
+choice /c 123456789RCKAMGS /n /m "Elige una opcion: "
 set "OPCION=%errorlevel%"
 cls
 if "%OPCION%"=="1" call "%~dp0_orden.cmd" status
@@ -33,7 +34,8 @@ if "%OPCION%"=="11" call "%~dp0_orden.cmd" mail
 if "%OPCION%"=="12" call "%~dp0_orden.cmd" backup-dir
 if "%OPCION%"=="13" call "%~dp0_orden.cmd" update
 if "%OPCION%"=="14" call "%~dp0_orden.cmd" push
-if "%OPCION%"=="15" exit /b 0
+if "%OPCION%"=="15" call "%~dp0_orden.cmd" app
+if "%OPCION%"=="16" exit /b 0
 if "%OPCION%"=="0" exit /b 0
 echo.
 pause

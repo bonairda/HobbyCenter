@@ -20,6 +20,7 @@ export interface SearchListingFacets$Params {
   location?: string;
   shipping?: string;
   contentType?: string;
+  section?: string;
 }
 
 export function searchListingFacets(http: HttpClient, rootUrl: string, params?: SearchListingFacets$Params, context?: HttpContext): Observable<StrictHttpResponse<MarketFacetsView>> {
@@ -35,6 +36,7 @@ export function searchListingFacets(http: HttpClient, rootUrl: string, params?: 
     rb.query('location', params.location, {});
     rb.query('shipping', params.shipping, {});
     rb.query('contentType', params.contentType, {});
+    rb.query('section', params.section, {});
   }
 
   return http.request(

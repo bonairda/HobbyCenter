@@ -61,6 +61,7 @@ class MarketplaceController {
 	 * @param shipping IN_PERSON o SHIPPING
 	 * @param sort RECENT (por defecto), PRICE_ASC o PRICE_DESC
 	 * @param contentType código del tipo de contenido (GAME, CARD…)
+	 * @param section sección del hobby (p. ej. un juego de cartas, ADR-124)
 	 */
 	@GetMapping("/marketplace/listings")
 	PageResponse<ListingSummaryView> searchListings(@RequestParam(required = false) String hobby,
@@ -69,10 +70,10 @@ class MarketplaceController {
 			@RequestParam(required = false) Long minPrice, @RequestParam(required = false) Long maxPrice,
 			@RequestParam(required = false) String condition, @RequestParam(required = false) String location,
 			@RequestParam(required = false) String shipping, @RequestParam(required = false) String sort,
-			@RequestParam(required = false) String contentType,
+			@RequestParam(required = false) String contentType, @RequestParam(required = false) String section,
 			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "24") int size) {
 		return search.browse(new BrowseFilter(hobby, item, type, q, seller, minPrice, maxPrice, condition, location,
-				shipping, sort, contentType), viewer(), page, size);
+				shipping, sort, contentType, section), viewer(), page, size);
 	}
 
 	/** Filtros orgánicos: anuncios por hobby, tipo de contenido, estado, modalidad y entrega (mismos parámetros). */
@@ -82,9 +83,9 @@ class MarketplaceController {
 			@RequestParam(required = false) String seller, @RequestParam(required = false) Long minPrice,
 			@RequestParam(required = false) Long maxPrice, @RequestParam(required = false) String condition,
 			@RequestParam(required = false) String location, @RequestParam(required = false) String shipping,
-			@RequestParam(required = false) String contentType) {
+			@RequestParam(required = false) String contentType, @RequestParam(required = false) String section) {
 		return search.facets(new BrowseFilter(hobby, null, type, q, seller, minPrice, maxPrice, condition, location,
-				shipping, null, contentType), viewer());
+				shipping, null, contentType, section), viewer());
 	}
 
 	@GetMapping("/marketplace/listings/{id}")

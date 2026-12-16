@@ -11,12 +11,14 @@ import { CollectionStatsView } from '../../models/collection-stats-view';
 
 export interface GetMyItemStats$Params {
   hobby?: string;
+  section?: string;
 }
 
 export function getMyItemStats(http: HttpClient, rootUrl: string, params?: GetMyItemStats$Params, context?: HttpContext): Observable<StrictHttpResponse<CollectionStatsView>> {
   const rb = new RequestBuilder(rootUrl, getMyItemStats.PATH, 'get');
   if (params) {
     rb.query('hobby', params.hobby, {});
+    rb.query('section', params.section, {});
   }
 
   return http.request(

@@ -1,3 +1,4 @@
+import { sectionGuard } from './core/navigation/hobby-sections.service';
 import { Routes } from '@angular/router';
 import { Shell } from './layout/shell/shell';
 import { authGuard, guestGuard, permissionGuard } from './core/auth/guards';
@@ -15,8 +16,14 @@ export const routes: Routes = [
         path: 'explore',
         loadComponent: () => import('./pages/explore/explore').then((m) => m.Explore),
       },
+      // Elegir el juego (u otra sección) antes de entrar (ADR-124)
+      {
+        path: 'h/:hobby/choose',
+        loadComponent: () => import('./pages/hobby/section-picker').then((m) => m.SectionPicker),
+      },
       {
         path: 'h/:hobby',
+        canActivate: [sectionGuard],
         loadComponent: () => import('./pages/hobby/hobby-home').then((m) => m.HobbyHome),
       },
 
@@ -28,10 +35,12 @@ export const routes: Routes = [
       { path: 'add', redirectTo: 'explore' },
       {
         path: 'h/:hobby/catalog',
+        canActivate: [sectionGuard],
         loadComponent: () => import('./pages/catalog/catalog').then((m) => m.Catalog),
       },
       {
         path: 'h/:hobby/catalog/:type',
+        canActivate: [sectionGuard],
         loadComponent: () => import('./pages/catalog/catalog').then((m) => m.Catalog),
       },
       {
@@ -57,18 +66,19 @@ export const routes: Routes = [
       },
       {
         path: 'h/:hobby/collection',
-        canActivate: [authGuard],
+        canActivate: [authGuard, sectionGuard],
         data: { shelf: 'collection' },
         loadComponent: () => import('./pages/collection/my-shelf').then((m) => m.MyShelf),
       },
       {
         path: 'h/:hobby/wishlist',
-        canActivate: [authGuard],
+        canActivate: [authGuard, sectionGuard],
         data: { shelf: 'wishlist' },
         loadComponent: () => import('./pages/collection/my-shelf').then((m) => m.MyShelf),
       },
       {
         path: 'h/:hobby/sets',
+        canActivate: [sectionGuard],
         loadComponent: () => import('./pages/sets/sets-page').then((m) => m.SetsPage),
       },
       {
@@ -79,6 +89,7 @@ export const routes: Routes = [
       { path: 'h/:hobby/series', redirectTo: 'h/:hobby/sets' },
       {
         path: 'h/:hobby/releases',
+        canActivate: [sectionGuard],
         loadComponent: () => import('./pages/catalog/releases').then((m) => m.Releases),
       },
       {
@@ -379,6 +390,7 @@ export const routes: Routes = [
       },
       {
         path: 'h/:hobby/marketplace',
+        canActivate: [sectionGuard],
         loadComponent: () => import('./pages/marketplace/marketplace').then((m) => m.Marketplace),
       },
       {

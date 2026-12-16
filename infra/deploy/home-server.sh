@@ -3,7 +3,7 @@
 # En Windows, con Git Bash, desde la carpeta del proyecto. Necesita Docker Desktop y Tailscale.
 #   infra/deploy/home-server.sh install <tu email>   monta el servidor
 #   infra/deploy/home-server.sh update               lo actualiza a lo último de main (con copia antes)
-#   infra/deploy/home-server.sh app                  compila en GitHub la app Android para esta dirección
+#   infra/deploy/home-server.sh app                  genera la app Android (APK) y la deja en Descargas
 #   infra/deploy/home-server.sh start | stop | status
 #   infra/deploy/home-server.sh logs | errors | usage   registro en directo, errores de 24 h y consumo
 #   infra/deploy/home-server.sh backup               copia ahora la base de datos y los ficheros
@@ -45,11 +45,46 @@ open_url() { if command -v explorer.exe >/dev/null; then explorer.exe "$1" || tr
 
 find_gh() { GH=$(command -v gh || echo "/c/Program Files/GitHub CLI/gh.exe"); }
 
+last_build() {
+  "$GH" run list --workflow android.yml --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId // 0'
+}
+
+# Compila la app en GitHub para la dirección de este servidor, espera y deja el APK en Descargas (ADR-125)
 build_app() {
-  ( cd "$REPO"
-    "$GH" variable set HOBBYCENTER_APP_URL --body "https://$(setting SITE_ADDRESS)"
-    "$GH" workflow run ci.yml --ref main )
-  echo "En unos 10 minutos: GitHub › Actions › CI › artefacto «hobbycenter-android»"
+  cd "$REPO"
+  "$GH" auth status >/dev/null 2>&1 || fail "Entra en GitHub antes: gh auth login"
+  local before run i tmp apk out="${DOWNLOADS:-$HOME/Downloads}/HobbyCenter.apk"
+  "$GH" variable set HOBBYCENTER_APP_URL --body "https://$(setting SITE_ADDRESS)"
+  before=$(last_build)
+  "$GH" workflow run android.yml --ref main
+  run=$before
+  for i in $(seq 30); do
+    run=$(last_build)
+    [ "$run" = "$before" ] || break
+    sleep 2
+  done
+  [ "$run" != "$before" ] || fail "GitHub no ha empezado a compilar. Míralo en GitHub › Actions › App Android"
+  echo "== Compilando la app en GitHub: tarda unos minutos. No cierres la ventana"
+  "$GH" run watch "$run" --exit-status --interval 15 >/dev/null \
+    || fail "La compilación ha fallado. Míralo con: gh run view $run --log-failed"
+  tmp=$(mktemp -d)
+  "$GH" run download "$run" --name hobbycenter-android --dir "$tmp"
+  apk=$(find "$tmp" -name '*.apk' | head -1)
+  [ -n "$apk" ] || fail "GitHub no ha devuelto ningún APK"
+  mkdir -p "$(dirname "$out")"
+  cp "$apk" "$out"
+  rm -r "$tmp"
+  cat <<FIN
+
+APK listo en Descargas: $(basename "$out")
+  1. Pásalo al móvil: por cable, con Google Drive o enviándotelo por un chat
+  2. Ábrelo en el móvil y acepta instalar desde esa aplicación si lo pregunta
+  Se instala encima de la que tienes: no la desinstales, no se pierde nada.
+FIN
+  # En Windows abre Descargas con el fichero marcado (explorer devuelve siempre error)
+  if command -v cygpath >/dev/null && [ -z "${DOWNLOADS:-}" ]; then
+    explorer.exe "/select,$(cygpath -w "$out")" || true
+  fi
 }
 
 # Busca en Descargas el .json más reciente con ese contenido; si no está, pide la ruta. Queda en FOUND
@@ -212,7 +247,7 @@ FIN
     up
     build_app
     cat <<FIN
-Cuando termine, instala la app nueva encima de la que tienes (no se pierde nada), ábrela y acepta los avisos.
+Ya instalada, ábrela y acepta los avisos.
 Para comprobarlo, en la app: Ajustes > Notificaciones > Enviarme un aviso de prueba.
 La clave ya está guardada en el servidor: puedes borrar $(basename "$ACCOUNT") de Descargas.
 FIN

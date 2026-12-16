@@ -110,12 +110,13 @@ class CollectionController {
 
 	@GetMapping("/me/items")
 	PageResponse<UserItemView> listMyItems(@RequestParam(required = false) String hobby,
+			@RequestParam(required = false) String section,
 			@RequestParam(required = false) Boolean inCollection, @RequestParam(required = false) Boolean inWishlist,
 			@RequestParam(required = false) String status, @RequestParam(required = false) String q,
 			@RequestParam(required = false) String sort, @RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "24") int size) {
 		return service.myItems(CurrentUser.id(),
-				new CollectionService.MyItemsQuery(hobby, inCollection, inWishlist, status, q, sort, page, size));
+				new CollectionService.MyItemsQuery(hobby, section, inCollection, inWishlist, status, q, sort, page, size));
 	}
 
 	/** «Te puede interesar»: items de colecciones parecidas a la tuya (sin IA; ADR-064). */
@@ -129,13 +130,15 @@ class CollectionController {
 	@GetMapping("/me/recommendations")
 	@RequiresFeature("recommendations")
 	java.util.List<CollectionDtos.CollectionItemRef> listMyRecommendations(@RequestParam String hobby,
+			@RequestParam(required = false) String section,
 			@RequestParam(defaultValue = "8") int limit) {
-		return recommendations.forUser(CurrentUser.id(), hobby, limit);
+		return recommendations.forUser(CurrentUser.id(), hobby, section, limit);
 	}
 
 	@GetMapping("/me/items/stats")
-	CollectionStatsView getMyItemStats(@RequestParam(required = false) String hobby) {
-		return service.stats(CurrentUser.id(), hobby);
+	CollectionStatsView getMyItemStats(@RequestParam(required = false) String hobby,
+			@RequestParam(required = false) String section) {
+		return service.stats(CurrentUser.id(), hobby, section);
 	}
 
 	@GetMapping(value = "/me/items/export", produces = "text/csv")
@@ -224,10 +227,11 @@ class CollectionController {
 
 	/** Valor estimado de mi colección (de un hobby o de toda) y cómo ha cambiado. */
 	@GetMapping("/me/items/value")
-	CollectionValueView getMyCollectionValue(@RequestParam(required = false) String hobby) {
+	CollectionValueView getMyCollectionValue(@RequestParam(required = false) String hobby,
+			@RequestParam(required = false) String section) {
 		java.util.UUID me = CurrentUser.id();
 		boolean all = hobby == null || hobby.isBlank();
-		ValuationService.CollectionValue v = valuation.collectionValue(me, service.rows(me, hobby), all);
+		ValuationService.CollectionValue v = valuation.collectionValue(me, service.rows(me, hobby, section), all);
 		return new CollectionValueView(v.valueCents(), v.currency(), v.valuedItems(), v.totalItems(), v.purchaseCents(),
 				all ? v.history().stream().map(d -> new DayValueView(d.day(), d.valueCents())).toList() : List.of());
 	}

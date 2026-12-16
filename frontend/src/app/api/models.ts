@@ -158,6 +158,7 @@ export type { HobbyMenuEntryRequest } from './models/hobby-menu-entry-request';
 export type { HobbyMenuEntryView } from './models/hobby-menu-entry-view';
 export type { HobbyNav } from './models/hobby-nav';
 export type { HobbyRequest } from './models/hobby-request';
+export type { HobbySectionNav } from './models/hobby-section-nav';
 export type { HobbyStatsView } from './models/hobby-stats-view';
 export type { HobbyValueView } from './models/hobby-value-view';
 export type { HobbyView } from './models/hobby-view';

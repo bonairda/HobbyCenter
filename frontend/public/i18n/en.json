@@ -3,6 +3,11 @@
     "es": "Español",
     "en": "English"
   },
+  "sections": {
+    "lead": "Choose what you want to see. Inside, you will only see that.",
+    "count": "{count, plural, one {# in the catalog} other {# in the catalog}}",
+    "change": "Change"
+  },
   "nav": {
     "home": "Home",
     "explore": "Explore",

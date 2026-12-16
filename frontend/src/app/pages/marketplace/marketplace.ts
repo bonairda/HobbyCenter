@@ -11,6 +11,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
+import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { MyItems } from '../../core/collection/my-items.service';
 import { searchListingFacets } from '../../api/fn/marketplace-controller/search-listing-facets';
 import { searchListings } from '../../api/fn/marketplace-controller/search-listings';
@@ -407,7 +408,10 @@ export class Marketplace {
   protected readonly mine = inject(MyItems);
   protected readonly auth = inject(AuthService);
   private readonly language = inject(LanguageService);
+  private readonly sections = inject(HobbySections);
   readonly hobby = input<string>();
+  /** Sección elegida del hobby (p. ej. un juego de cartas, ADR-124). */
+  private readonly section = computed(() => this.sections.current(this.hobby() ?? '')?.code);
   readonly item = input<string>();
   readonly seller = input<string>();
   protected readonly data = signal<PageResponseListingSummaryView | null>(null);
@@ -437,6 +441,7 @@ export class Marketplace {
       this.hobby();
       this.item();
       this.seller();
+      this.section();
       untracked(() => this.load(0));
     });
   }
@@ -459,6 +464,7 @@ export class Marketplace {
       shipping: this.shipping || undefined,
       location: this.location.trim() || undefined,
       contentType: this.contentType || undefined,
+      section: this.section(),
     };
     this.api
       .invoke(searchListingFacets, filters)
@@ -467,6 +473,7 @@ export class Marketplace {
     this.api
       .invoke(searchListings, {
         contentType: this.contentType || undefined,
+        section: this.section(),
         hobby: this.hobby() || this.hobbyFilter || undefined,
         item: this.item() || undefined,
         seller: this.seller() || undefined,

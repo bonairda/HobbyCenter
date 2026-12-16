@@ -1755,3 +1755,30 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 **Consecuencias:** los dos cambios nativos (Firebase y ubicación) necesitan instalar un APK nuevo, una sola vez para ambos. `e2e/serve-prod.mjs` aplica también la `Permissions-Policy` del `Caddyfile`, para que el E2E la compruebe.
 
 ---
+
+### ADR-124 · Hobbies divididos en secciones: las cartas, por juego <a id="adr-124"></a>
+**Contexto:** todos los juegos de cartas son un solo hobby (`tcg`) y el catálogo, la colección y los sets salían mezclados; separarlos con un filtro no bastaba.
+
+**Decisión:**
+- Un hobby se divide por el atributo de grupo de sus sets (`content_types.set_grouping.group`, en las cartas `game`). No hay tabla ni ajuste nuevos: el menú devuelve `sections` con las opciones que tienen algún item publicado, y solo si hay más de una.
+- Antes de entrar se elige: sin sección, `sectionGuard` lleva a `/h/:hobby/choose` y después a la página que se quería abrir. Al entrar al hobby desde fuera se pregunta siempre. El menú lateral lleva también directo a cada juego.
+- La elección (`?section=`) vale para la visita (`sessionStorage`, servicio `HobbySections`). La barra del hobby dice en qué juego se está y permite cambiar. No hay opción «todos».
+- Van por sección el inicio, el catálogo, la colección, la wishlist, los sets, los lanzamientos y el mercado (parámetro `section` en la API). El diario, el seguimiento, la comunidad, las noticias y escanear son de todo el hobby.
+
+**Descartado:** un hobby por juego. Obligaba a migrar items, colecciones, sets, comunidades y seguidores, y a repetir la configuración en cada juego nuevo.
+
+**Consecuencias:** un juego nuevo aparece solo al importar sus cartas. Un item sin juego no sale en ninguna sección, aunque sí en el buscador general.
+
+---
+
+### ADR-125 · Generar el APK con un doble clic <a id="adr-125"></a>
+**Contexto:** para tener la app había que lanzar el CI entero, buscar el artefacto en GitHub y descomprimirlo.
+
+**Decisión:**
+- La compilación de Android tiene su propio flujo, `.github/workflows/android.yml`. El CI lo llama en cada PR y también se lanza solo.
+- `home-server.sh app` (acceso «Generar app Android») lo lanza sobre `main`, espera y deja `HobbyCenter.apk` en Descargas. `push` acaba igual.
+- El número de versión del APK son los minutos desde 1970, para que cualquier compilación nueva se instale encima de la anterior.
+
+**Consecuencias:** sigue sin hacer falta el SDK de Android en el ordenador. Necesita `gh` con la sesión iniciada.
+
+---

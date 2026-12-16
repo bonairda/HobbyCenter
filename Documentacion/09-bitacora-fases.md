@@ -4,6 +4,18 @@ Resumen de lo hecho en cada fase y de los cambios decididos. Se añade una entra
 
 Plantilla:
 ```
+## Cartas por juego y APK con un doble clic (0.27.3) — 2026-12-16
+
+**Hecho:**
+- Las cartas se dividen por juego: se elige antes de entrar y dentro solo sale lo suyo ([ADR-124](08-registro-decisiones.md#adr-124)).
+- «Generar app Android» compila la app y la deja en Descargas ([ADR-125](08-registro-decisiones.md#adr-125)).
+
+**Cambio decidido:** la primera versión filtraba con botones y una opción «Todo»; se cambió por la pantalla previa a petición de la persona responsable.
+
+**Comprobado:** `SetsTests` (menú, colección, sets, lanzamientos y mercado por sección) y E2E `card-games.spec.ts`; `app` ensayado con un doble de GitHub. La suite E2E completa, en el CI.
+
+---
+
 ## Ayuda y sugerencias, avisos del móvil y ubicación (0.27.2) — 2026-12-16
 
 **Hecho:**

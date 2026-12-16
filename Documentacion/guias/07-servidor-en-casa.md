@@ -31,13 +31,8 @@ Las órdenes son para PowerShell, desde la carpeta del proyecto.
 
 ## La app en el móvil
 
-1. Compilarla para tu dirección (unos 10 minutos en GitHub):
-
-   ```powershell
-   & "C:\Program Files\Git\bin\bash.exe" infra/deploy/home-server.sh app
-   ```
-2. En GitHub › Actions › ese *CI*, descargar el artefacto `hobbycenter-android` y descomprimirlo.
-3. Pasar `app-debug.apk` al móvil, abrirlo y permitir la instalación. Android 8 o posterior, con Tailscale conectado.
+1. Doble clic en `Servidor\Generar app Android`. La compila en GitHub para tu dirección y en unos minutos deja `HobbyCenter.apk` en Descargas.
+2. Pasar ese fichero al móvil (cable, Google Drive o un chat), abrirlo y permitir la instalación. Android 8 o posterior, con Tailscale conectado.
 
 Sin Firebase no llegan avisos con la app cerrada; para tenerlos, instalar también la web desde Chrome y activarlos ahí.
 
@@ -56,8 +51,8 @@ Los avisos de la app Android pasan por Firebase, de Google (gratis). Sin él la 
 1. En la [consola de Firebase](https://console.firebase.google.com), **Crear un proyecto** (Google Analytics no hace falta).
 2. En el proyecto, añadir una app **Android** con el paquete `app.hobbycenter` y descargar `google-services.json`. Los pasos siguientes del asistente se pueden saltar.
 3. Rueda dentada › **Configuración del proyecto** › **Cuentas de servicio** › **Generar nueva clave privada**. Descarga otro `.json`: es una clave, no la compartas.
-4. Doble clic en `Servidor\Avisos del movil`. Encuentra los dos ficheros en Descargas, los comprueba, los guarda y compila la app en GitHub.
-5. A los 10 minutos, en GitHub › Actions › último **CI** › artefacto `hobbycenter-android`: instalar el APK encima del que hay (no se pierde nada), abrirlo y aceptar los avisos.
+4. Doble clic en `Servidor\Avisos del movil`. Encuentra los dos ficheros en Descargas, los comprueba, los guarda y genera la app, que queda en Descargas.
+5. Pasar `HobbyCenter.apk` al móvil e instalarlo encima del que hay (no se pierde nada), abrirlo y aceptar los avisos.
 6. Comprobarlo en la app: Ajustes › Notificaciones › **Enviarme un aviso de prueba**. Esa pantalla dice también qué falta si no llegan.
 
 ## Invitar a otras personas

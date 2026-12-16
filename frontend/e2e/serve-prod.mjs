@@ -58,7 +58,13 @@ createServer(async (req, res) => {
   }
   if (/^\/(api|actuator|\.well-known)\//.test(url.pathname)) {
     const upstream = request(
-      { host: backend.hostname, port: backend.port, path: req.url, method: req.method, headers: req.headers },
+      {
+        host: backend.hostname,
+        port: backend.port,
+        path: req.url,
+        method: req.method,
+        headers: req.headers,
+      },
       (r) => {
         res.writeHead(r.statusCode ?? 502, r.headers);
         r.pipe(res);

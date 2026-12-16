@@ -147,6 +147,7 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
   - Al añadir algo a la colección se mira si completa un set seguido y se publica `SetCompleted` (Notificaciones avisa; Engagement lo cuenta en `SETS_COMPLETED` con `CollectionInsights.completedSets`).
   - `WishlistAlerts.itemAvailable` también avisa a quien sigue el set con aviso (`SetItemAvailable`).
 
+- **Secciones de un hobby ([ADR-124](08-registro-decisiones.md#adr-124)):** `ItemCatalog.sections` (valores del atributo de grupo con algún item) e `inSection` (qué items son de una); la colección, los sets y el mercado filtran con ellas.
 - **Progreso por unidades ([ADR-121](08-registro-decisiones.md#adr-121)):** `ProgressRules` recorta y calcula el porcentaje con `HobbySummary.progressUnits`; `saveProgress` mueve el estado.
 - **Diario (Fase 26, [ADR-102](08-registro-decisiones.md#adr-102)):** `JournalService` guarda cada partida, lectura o sesión y publica `ActivityLogged`; `CollectionInsights.yearCounts` da lo hecho en un año para los retos de Engagement.
 

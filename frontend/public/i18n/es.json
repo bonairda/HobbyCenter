@@ -3,6 +3,11 @@
     "es": "Español",
     "en": "English"
   },
+  "sections": {
+    "lead": "Elige qué quieres ver. Dentro solo saldrá lo suyo.",
+    "count": "{count, plural, one {# en el catálogo} other {# en el catálogo}}",
+    "change": "Cambiar"
+  },
   "nav": {
     "home": "Inicio",
     "explore": "Explorar",
