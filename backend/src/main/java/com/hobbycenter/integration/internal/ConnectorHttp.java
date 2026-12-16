@@ -30,8 +30,18 @@ final class ConnectorHttp {
 
 	private static final Logger log = LoggerFactory.getLogger(ConnectorHttp.class);
 
-	/** Intentos por petición (los 429, los 5xx y las conexiones cortadas se reintentan). */
+	/** Intentos por petición ante los 5xx y las conexiones cortadas. */
 	private static final int ATTEMPTS = 4;
+
+	/** Espera máxima por el límite de peticiones cuando hay alguien delante de la pantalla. */
+	private static final Duration MAX_WAIT = Duration.ofSeconds(65);
+
+	/** Y en una importación en segundo plano. */
+	private static final Duration MAX_JOB_WAIT = Duration.ofMinutes(30);
+
+	private static final Duration WAIT_STEP = Duration.ofSeconds(10);
+
+	private static final ThreadLocal<Patience> PATIENCE = new ThreadLocal<>();
 
 	private static final Pattern TAGS = Pattern.compile("<[^>]*>");
 
@@ -48,6 +58,11 @@ final class ConnectorHttp {
 	private final HttpClient http;
 
 	private Instant lastRequest = Instant.EPOCH;
+
+	private boolean minuteLimit;
+
+	/** Separación entre peticiones según el límite que anuncia el proveedor. */
+	private volatile Duration learned = Duration.ZERO;
 
 	ConnectorHttp(String name, IntegrationProperties.Provider props, String userAgent, JsonMapper json, Clock clock) {
 		this.name = name;
@@ -85,13 +100,27 @@ final class ConnectorHttp {
 		return send("POST", path, json.writeValueAsString(body), headers, false);
 	}
 
+	/** Como {@link #get}, pero el cuerpo tal cual (los canales RSS). */
+	String getText(String path, Map<String, String> headers) {
+		return sendText("GET", path, null, headers, false, "application/rss+xml, application/xml, text/xml");
+	}
+
 	private JsonNode send(String method, String path, String body, Map<String, String> headers,
 			boolean badRequestIsEmpty) {
-		for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
+		String text = sendText(method, path, body, headers, badRequestIsEmpty, "application/json");
+		return text == null ? null : json.readTree(text);
+	}
+
+	private String sendText(String method, String path, String body, Map<String, String> headers,
+			boolean badRequestIsEmpty, String accept) {
+		Patience patience = PATIENCE.get();
+		Instant deadline = null;
+		int failures = 0;
+		while (true) {
 			HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(props.apiUrl() + path))
 				.timeout(props.timeout())
 				.header("User-Agent", userAgent)
-				.header("Accept", "application/json");
+				.header("Accept", accept);
 			headers.forEach(builder::header);
 			if (body == null) {
 				builder.GET();
@@ -106,29 +135,97 @@ final class ConnectorHttp {
 			}
 			catch (ConnectorException ex) {
 				// Conexión cortada o sin respuesta a tiempo: también es un fallo pasajero
-				if (attempt < ATTEMPTS - 1 && ex.getCause() instanceof IOException) {
-					sleep(Duration.ofSeconds(attempt + 1L));
+				if (++failures < ATTEMPTS && ex.getCause() instanceof IOException) {
+					sleep(Duration.ofSeconds(failures));
 					continue;
 				}
 				throw ex;
 			}
+			learnPace(response);
 			int status = response.statusCode();
 			if (status == 200) {
-				return json.readTree(response.body());
+				return response.body();
 			}
 			if (status == 404 || (status == 400 && badRequestIsEmpty)) {
 				return null;
 			}
-			// Límite de peticiones o fallo pasajero del proveedor: se reintenta con espera creciente
-			if ((status == 429 || status >= 500) && attempt < ATTEMPTS - 1) {
-				sleep(Duration.ofSeconds(attempt + 1L));
+			// Límite de peticiones: no es un fallo, hay que esperar lo que pida el proveedor (ADR-136)
+			if (status == 429) {
+				Instant now = clock.instant();
+				Instant until = now.plus(retryAfter(response));
+				if (deadline == null) {
+					deadline = now.plus(patience == null ? MAX_WAIT : MAX_JOB_WAIT);
+				}
+				if (!until.isAfter(deadline)) {
+					log.info("{} asked to wait until {}", name, until);
+					waitUntil(until, patience);
+					continue;
+				}
+			}
+			// Fallo pasajero del proveedor: se reintenta con espera creciente
+			else if (status >= 500 && ++failures < ATTEMPTS) {
+				sleep(Duration.ofSeconds(failures));
 				continue;
 			}
 			log.warn("{} {} failed with {}: {}", name, path, status, abbreviate(response.body()));
 			throw new ConnectorException(name + " responded " + status + ": " + abbreviate(response.body()),
-					status == 401 || status == 403);
+					status == 401 || status == 403, status);
 		}
-		throw new ConnectorException(name + " is rate limiting the requests", false);
+	}
+
+	// --- Límite de peticiones (ADR-136) ---------------------------------------------------------
+
+	/** Quien importa en segundo plano: se le avisa mientras se espera, y puede lanzar para dejarlo. */
+	interface Patience {
+
+		void waiting(Instant until);
+
+	}
+
+	/** Lo que haga {@code work} en este hilo espera al proveedor lo que haga falta, hasta media hora. */
+	static void patiently(Patience patience, Runnable work) {
+		PATIENCE.set(patience);
+		try {
+			work.run();
+		}
+		finally {
+			PATIENCE.remove();
+		}
+	}
+
+	/** El proveedor dice en {@code X-RateLimit-Limit} cuántas peticiones por minuto admite: se va a ese ritmo. */
+	ConnectorHttp followingMinuteLimit() {
+		this.minuteLimit = true;
+		return this;
+	}
+
+	private void learnPace(HttpResponse<?> response) {
+		if (minuteLimit) {
+			long limit = number(response, "X-RateLimit-Limit");
+			if (limit > 0) {
+				learned = Duration.ofMillis(60_000 / limit);
+			}
+		}
+	}
+
+	/** Lo que pide esperar el proveedor, o unos segundos si no lo dice. */
+	private static Duration retryAfter(HttpResponse<?> response) {
+		long asked = number(response, "Retry-After");
+		return Duration.ofSeconds(asked > 0 ? asked + 1 : 5);
+	}
+
+	private static long number(HttpResponse<?> response, String header) {
+		return response.headers().firstValue(header).filter(v -> v.matches("\\d{1,9}")).map(Long::parseLong).orElse(0L);
+	}
+
+	private void waitUntil(Instant until, Patience patience) {
+		for (Instant now = clock.instant(); now.isBefore(until); now = clock.instant()) {
+			if (patience != null) {
+				patience.waiting(until);
+			}
+			Duration left = Duration.between(now, until);
+			sleep(left.compareTo(WAIT_STEP) < 0 ? left : WAIT_STEP);
+		}
 	}
 
 	byte[] download(String url) {
@@ -150,7 +247,8 @@ final class ConnectorHttp {
 	}
 
 	private synchronized void pace() {
-		Instant next = lastRequest.plus(props.minInterval());
+		Duration interval = learned.compareTo(props.minInterval()) > 0 ? learned : props.minInterval();
+		Instant next = lastRequest.plus(interval);
 		Instant now = clock.instant();
 		if (next.isAfter(now)) {
 			sleep(Duration.between(now, next));
@@ -234,6 +332,16 @@ final class ConnectorHttp {
 			}
 		}
 		return java.util.List.copyOf(values);
+	}
+
+	/** Día de una fecha ISO (con o sin hora); null si falta o está incompleta («2024-05»). */
+	static java.time.LocalDate day(String s) {
+		try {
+			return s == null || s.length() < 10 ? null : java.time.LocalDate.parse(s.substring(0, 10));
+		}
+		catch (java.time.format.DateTimeParseException ex) {
+			return null;
+		}
 	}
 
 	static String stringOf(Object o) {

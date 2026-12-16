@@ -470,6 +470,10 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 - `support_votes`: clave (`ticket_id`, `user_id`).
 - `files.purpose` admite `SUPPORT`; permiso `support.manage`; plantillas `SUPPORT_NEW`, `SUPPORT_REPLY` y `SUPPORT_STATUS`.
 
+**Listas de otras webs (V93, [ADR-135](08-registro-decisiones.md#adr-135)):** `member_list_keys`: `source` (clave: `MYANIMELIST`, `TRAKT`), `api_key` (cifrada; null = quitada), `updated_at` y `updated_by`. De las listas no se guarda nada.
+
+**Importaciones ([ADR-136](08-registro-decisiones.md#adr-136)):** en `integration_jobs`, `params.resumes` (veces reanudada), `stats.waitingUntil` (esperando a la fuente hasta) y `stats.credentialsRejected`.
+
 **Steam (V91, [ADR-133](08-registro-decisiones.md#adr-133)):**
 - `steam_settings`: una fila con `api_key` (cifrada), `updated_at` y `updated_by`.
 - `steam_accounts`: `user_id` (clave), `steam_id` (único), `name`, `profile_url`, `linked_at`, `auto_add_since` (null = no se añaden solos), `next_sync_at`, `last_sync_at`, `last_error` y la actualización en marcha (`heartbeat_at`, `phase`, `phase_done`, `phase_total`).

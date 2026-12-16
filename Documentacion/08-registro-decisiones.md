@@ -1889,3 +1889,33 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 **Contexto:** tras importar 1 000 cartas de Pokémon, el juego no salía. Las cartas estaban publicadas, pero un juego solo se ofrece cuando tiene cartas y la web pedía el menú una vez, al abrirse. En el móvil, la app puede llevar días abierta.
 
 **Decisión:** `NavigationService.refresh()` vuelve a pedir el menú al regresar a la app (si tiene más de un minuto), al abrir la pantalla de elegir sección y al terminar una importación en Integraciones. Si falla, se queda el que había; si no ha cambiado, no se toca, para no recargar la pantalla en la que se está.
+
+### ADR-135 · Partir de la lista que ya tienes en otra web <a id="adr-135"></a>
+**Contexto:** quien llega a HobbyCenter suele llevar años apuntando lo que ve o lee en otro sitio. El fichero (ADR-105) sirve, pero AniList no lo da y en las demás hay que saber pedirlo.
+
+**Decisión:**
+- Se escribe el nombre de usuario (o la dirección del perfil) y se lee la lista pública. Sin contraseñas ni vincular cuentas. No se guarda ni el nombre ni la lista.
+- Webs: AniList y Letterboxd, sin clave; MyAnimeList y Trakt, con un *Client ID* gratuito que pone el administrador en Integraciones, cifrado y comprobado con la web antes de guardarlo.
+- Es la misma pantalla de la importación: se revisa antes de guardar nada.
+- Lo que no está en el catálogo se añade con su ficha, por el número de AniList o de TMDB, hasta 20 por petición. Hace falta que esa integración esté activa.
+- Estas listas dicen qué se ha visto o leído, no qué se tiene: van al seguimiento, con estado, nota, fechas y episodios. «Ponerlos también en mi colección» es opcional y no afecta a lo pendiente ni a lo que solo se sigue (el anime).
+- Es una puerta de Integration (`MemberLists`); Collection la usa. Otra web es otro `MemberListReader`.
+
+**Descartado:** Goodreads en línea (no tiene API; queda su fichero), Backloggd (no tiene API) y pedir permiso de escritura para sincronizar en los dos sentidos. Quedan para más adelante Kitsu, Hardcover, BoardGameGeek en línea, Rebrickable y las apps de cartas.
+
+**Consecuencias:**
+- Letterboxd solo publica lo último (unas 50); para todo, su fichero.
+- Cualquiera puede escribir el usuario de otra persona: solo copia a su cuenta lo que esa persona ya enseña en público.
+- Un fichero con cosas pendientes ya no las quita de la colección, y el XML de MyAnimeList trae también el anime, que antes se quedaba fuera.
+
+### ADR-136 · El límite de peticiones de una fuente no corta la importación <a id="adr-136"></a>
+**Contexto:** AniList admite ahora 30 peticiones por minuto (antes 90). «Importar todo» hacía cuatro intentos en pocos segundos y acababa en «AniList responded 429».
+
+**Decisión:**
+- Un 429 no es un fallo: se espera lo que pide la fuente (`Retry-After`) y se sigue con la misma petición. En segundo plano, hasta media hora por petición; con alguien delante de la pantalla, algo más de un minuto.
+- Con AniList se va al ritmo que anuncia en cada respuesta (`X-RateLimit-Limit`), así que lo normal es no llegar al límite.
+- Mientras espera, la importación da señales de vida, dice hasta cuándo en su fila y se puede detener.
+- Una importación que falla a medias (fuente caída, reinicio del servidor) se reanuda sola a partir de los 5 minutos, cada vez con más espera, sin repetir lo ya importado. Se deja tras cinco intentos seguidos sin traer nada o si la fuente rechaza las credenciales.
+- Al traer una lista personal, la pantalla espera y repite la tanda; si al final se corta, lo guardado no se repite y se puede seguir.
+
+**Consecuencias:** importar todo AniList tarda más, pero termina. La reanudación vale para todas las fuentes.

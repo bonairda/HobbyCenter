@@ -4,5 +4,6 @@
 import { UserItemRequest } from '../models/user-item-request';
 export interface ImportApplyRowRequest {
   data?: UserItemRequest;
+  externalId?: string;
   itemId?: string;
 }

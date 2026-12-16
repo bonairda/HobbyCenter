@@ -32,6 +32,9 @@ import { SkeletonGrid } from '../../shared/states';
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('tracking.title') }}</h1>
       <p class="lead">{{ t('tracking.lead') }}</p>
+      <a mat-stroked-button class="bring" [routerLink]="['/h', hobby(), 'collection', 'import']">
+        <mat-icon>cloud_download</mat-icon>{{ t('tracking.import') }}
+      </a>
       @if (loading()) {
         <hc-skeleton-grid [count]="4" layout="list" />
       }
@@ -95,6 +98,9 @@ import { SkeletonGrid } from '../../shared/states';
     .lead {
       color: var(--mat-sys-on-surface-variant);
       margin: -8px 0 16px;
+    }
+    .bring {
+      margin-bottom: 16px;
     }
     .board {
       display: flex;

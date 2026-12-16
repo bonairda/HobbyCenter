@@ -4,4 +4,6 @@
 import { ImportApplyRowRequest } from '../models/import-apply-row-request';
 export interface CollectionImportApplyRequest {
   rows?: Array<ImportApplyRowRequest>;
+  source?: string;
+  toCollection?: boolean;
 }

@@ -4,6 +4,20 @@ Resumen de lo hecho en cada fase y de los cambios decididos. Se añade una entra
 
 Plantilla:
 ```
+## Traer tu lista de AniList y otras webs (0.27.9) — 2026-12-16
+
+**Hecho:**
+- Con tu nombre de usuario de AniList, MyAnimeList, Letterboxd o Trakt, traer lo visto y leído como punto de partida ([ADR-135](08-registro-decisiones.md#adr-135), V93).
+- Las importaciones del catálogo esperan cuando la fuente lo pide y se reanudan solas ([ADR-136](08-registro-decisiones.md#adr-136)).
+
+**Arreglado:**
+- La cabecera pasaba de 56/64 a 40 px en las pantallas más largas que la ventana: la columna la encogía.
+- Importar un fichero con cosas pendientes las quitaba de la colección, y el XML de MyAnimeList dejaba fuera el anime.
+
+**Comprobado:** `MemberListsTests`, `RateLimitTests` y `ResumeImportTests` contra servidores falsos; `header.spec.ts`, `list-import.spec.ts` y pruebas unitarias; y en el navegador, con el AniList real, dos listas públicas enteras (27 y unos 1 400 títulos, esta en 11 minutos) y su límite de peticiones provocado a propósito a media importación. Falta probar MyAnimeList y Trakt con un Client ID de verdad.
+
+---
+
 ## Tus juegos de Steam (0.27.8) — 2026-12-16
 
 **Hecho:** vincular la cuenta de Steam y traer juegos, horas, logros y lo jugado cada día, con la lista para revisar antes de pasarlos a la colección ([ADR-133](08-registro-decisiones.md#adr-133), V91).

@@ -15,6 +15,9 @@ interface IntegrationJobRepository extends JpaRepository<IntegrationJob, UUID> {
 
 	List<IntegrationJob> findByIntegrationIdOrderByCreatedAtDesc(UUID integrationId, Pageable page);
 
+	java.util.Optional<IntegrationJob> findFirstByIntegrationIdAndTypeOrderByCreatedAtDesc(UUID integrationId,
+			IntegrationJob.Type type);
+
 	boolean existsByIntegrationIdAndTypeInAndStatusIn(UUID integrationId, Collection<IntegrationJob.Type> types,
 			Collection<IntegrationJob.Status> statuses);
 

@@ -47,6 +47,8 @@
 - Algo que cambia el menú mientras se usa la web llama a `NavigationService.refresh()`, no a `reload()` (ADR-134).
 - Estados de seguimiento al mezclar hobbies: se comparan con `collection.TrackingStates` (ADR-132), nunca por el código.
 - Steam (ADR-133): módulo `steam`. De número de Steam a item, con `integration.SteamCatalog`; un juego entra en la colección solo con `CollectionTransfers.addOwned` y si la persona lo pide. Las direcciones de la API de Steam llevan la clave: nunca se escriben en el registro. En los tests, un Steam falso (`SteamFlowTests`).
+- Listas de otras webs (ADR-135): otra web es otro `MemberListReader` (módulo `integration`); no se guarda nada de la lista ni el usuario, y van al seguimiento, no a la colección. Un código de error nuevo se declara en `core/errors/problem.ts` además de en los textos, o sale el mensaje genérico.
+- Límite de una fuente (ADR-136): `ConnectorHttp` ya espera los 429; no añadir reintentos propios. Lo largo en segundo plano va dentro de `ConnectorHttp.patiently`.
 - Importar una fuente entera (ADR-128): `popular()` sigue con todo el catálogo cuando el límite lo pide, y su bucle para si una página no trae nada nuevo. Las importaciones largas dan señales con `heartbeat_at`.
 - IA (ADR-061): siempre a través de `ai.AiAssistant` (nunca un SDK desde otro módulo); el proveedor y el modelo son configuración (`/admin/ai`), no código; las ayudas exigen `ai.assist` (solo Premium). Valida siempre lo que devuelve la IA.
 - Menú: no se programa en el frontend; se añaden entradas en `menu_items` (migración de la fase), con `:hobby` para las de cada hobby.

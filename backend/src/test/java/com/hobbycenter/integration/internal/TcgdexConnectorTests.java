@@ -67,7 +67,7 @@ class TcgdexConnectorTests {
 		Provider none = new Provider(null, null, null, null);
 		Provider fake = new Provider("http://127.0.0.1:" + server.getAddress().getPort(), "http://img/", Duration.ZERO, null);
 		tcgdex = new TcgdexConnector(
-				new IntegrationProperties(null, null, none, none, none, none, none, fake, none, 4, 20, "test", true),
+				new IntegrationProperties(null, null, none, none, none, none, none, fake, none, none, none, none, 4, 20, "test", true),
 				JsonMapper.builder().build(), Clock.systemUTC());
 	}
 

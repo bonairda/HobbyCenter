@@ -277,7 +277,13 @@
     "steam-link-failed": "Steam no ha confirmado la cuenta. Inténtalo de nuevo.",
     "steam-linked-elsewhere": "Esa cuenta de Steam ya está vinculada a otra persona.",
     "steam-private": "Steam no nos deja ver tus juegos. Pon «Detalles de los juegos» en «Público» en la privacidad de tu perfil y actualiza.",
-    "steam-unavailable": "Steam no responde ahora. Lo volvemos a intentar en unas horas."
+    "steam-unavailable": "Steam no responde ahora. Lo volvemos a intentar en unas horas.",
+    "list-user-not-found": "No encontramos ese usuario, o su lista es privada. Ponla pública en esa web y prueba otra vez.",
+    "list-source-disabled": "Esa web no está disponible ahora mismo.",
+    "list-source-unavailable": "La otra web no responde. Espera un poco y vuelve a intentarlo.",
+    "list-rate-limited": "Has hecho muchas importaciones seguidas. Prueba dentro de un rato.",
+    "list-source-key-invalid": "Esa web no acepta la clave. Revisa que sea el Client ID.",
+    "list-item-unavailable": "La otra web no ha dado los datos de ese título."
   },
   "auth": {
     "fields": {
@@ -1078,7 +1084,9 @@
       "allConfirm": "Se importará todo lo que {{name}} deja listar y aún no tienes. Pueden ser decenas de miles de items: varias horas y, por cada 10 000, unos 2 GB de disco y otro tanto en las copias de seguridad. Va en segundo plano y puedes detenerlo. Si se corta, al lanzarlo otra vez sigue donde estaba.",
       "cancel": "Detener",
       "cancelling": "Deteniendo…",
-      "progress": "{{processed}} de {{requested}}"
+      "progress": "{{processed}} de {{requested}}",
+      "waiting": "{{name}} ha pedido una pausa: sigue sola a las {{time}}.",
+      "resumed": "Reanudada donde se quedó"
     },
     "notifications": {
       "title": "Notificaciones",
@@ -1776,6 +1784,10 @@
         "steam": {
           "title": "Juegos de Steam",
           "hint": "Pega la clave gratuita de Steam en Integraciones para que cada persona traiga sus juegos."
+        },
+        "memberLists": {
+          "title": "Listas de MyAnimeList y Trakt",
+          "hint": "Pega sus Client ID gratuitos en Integraciones. AniList y Letterboxd ya funcionan sin clave."
         }
       },
       "testEmail": "Enviar correo de prueba",
@@ -2118,7 +2130,8 @@
     "title": "Seguimiento",
     "lead": "Arrastra cada item a su estado.",
     "empty": "Nada por aquí",
-    "advance": "{{label}} siguiente de {{title}}"
+    "advance": "{{label}} siguiente de {{title}}",
+    "import": "Traer mi lista de otra web"
   },
   "lists": {
     "title": "Mis listas",
@@ -3271,7 +3284,26 @@
       "MAL": "MyAnimeList (XML)",
       "CSV": "CSV de HobbyCenter"
     },
-    "steam": "¿Juegas en Steam? Trae tus juegos, horas y logros"
+    "steam": "¿Juegas en Steam? Trae tus juegos, horas y logros",
+    "seeTracking": "Ver mi seguimiento",
+    "toAdd": "{count, plural, one {# se añadirá al catálogo} other {# se añadirán al catálogo}}",
+    "willAdd": "Se añadirá al catálogo con su portada.",
+    "more": "Mostrar más (quedan {{count}})",
+    "listRead": "{{app}}: {count, plural, one {# título leído} other {# títulos leídos}}",
+    "toCollection": "Ponerlos también en mi colección",
+    "toCollectionHint": "Irán a tu seguimiento con su estado, nota, fechas y por dónde vas. Marca la casilla solo si además los tienes; lo pendiente y el anime nunca se ponen como tuyos.",
+    "progress": "{{done}} de {{total}}. Deja esta pantalla abierta hasta que termine.",
+    "waiting": "La otra web pide una pausa. Seguimos solos en unos segundos ({{done}} de {{total}}).",
+    "listTitle": "Desde otra web",
+    "listLead": "¿Ya llevas tu lista en otro sitio? Escribe tu nombre de usuario y parte de ella.",
+    "listSource": "Web",
+    "listUser": "Tu usuario",
+    "listButton": "Leer mi lista",
+    "listPublic": "No hace falta contraseña, pero tu lista tiene que ser pública. Podrás revisarla antes de guardar nada.",
+    "listLetterboxd": "Letterboxd solo enseña lo último que has visto (unas 50): para traerlo todo, sube su fichero más abajo.",
+    "reading": "Leyendo… Si tu lista es larga puede tardar un par de minutos.",
+    "fileTitle": "Desde un fichero",
+    "continue": "Seguir con {{count}}"
   },
   "editions": {
     "title": "Ediciones",
@@ -3842,5 +3874,15 @@
       "remove": "Quitar la clave",
       "removeConfirm": "¿Quitar la clave de Steam? Las cuentas vinculadas dejarán de actualizarse hasta que pongas otra."
     }
+  },
+  "memberLists": {
+    "title": "Listas de otras webs",
+    "subtitle": "AniList y Letterboxd funcionan sin clave",
+    "lead": "Con una clave gratuita, cada persona podrá traer también su lista de MyAnimeList o de Trakt con su nombre de usuario.",
+    "key": "Client ID de {{name}}",
+    "saveKey": "Guardar el Client ID de {{name}}",
+    "remove": "Quitar",
+    "removeConfirm": "¿Quitar el Client ID de {{name}}? Sus listas dejarán de poder traerse.",
+    "get": "Conseguirlo en {{name}}"
   }
 }

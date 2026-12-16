@@ -64,6 +64,15 @@ class IntegrationService {
 	/** Lotes seguidos que pueden fallar antes de dar la importación por fallida. */
 	private static final int MAX_FAILED_BATCHES = 5;
 
+	/** Veces seguidas que se reanuda sola una importación cortada que no avanza (ADR-136). */
+	private static final int MAX_RESUMES = 5;
+
+	/** En los parámetros del job: cuántas veces se ha reanudado. */
+	private static final String RESUMES = "resumes";
+
+	/** En las cifras del job: el proveedor rechazó las credenciales. */
+	private static final String REJECTED = "credentialsRejected";
+
 	private static final int IMPORT_BATCH = 50;
 
 	private final IntegrationRepository integrations;
@@ -300,6 +309,39 @@ class IntegrationService {
 	 * INCREMENTAL; se ejecuta en segundo plano.
 	 */
 	IntegrationJob startJob(String code, IntegrationJob.Type type, Integer limit, boolean all, UUID requestedBy) {
+		return startJob(code, type, type != IntegrationJob.Type.FULL ? Map.of() : all ? Map.of("all", true)
+				: Map.of("limit", Math.clamp(limit == null ? 100 : limit, 1, MAX_FULL_LIMIT)), requestedBy);
+	}
+
+	/**
+	 * Vuelve a lanzar una importación que se cortó (el proveedor no respondía, un reinicio…): lo ya
+	 * importado no se repite. Se deja tras {@link #MAX_RESUMES} intentos seguidos sin traer nada, o si
+	 * el proveedor rechazó las credenciales (ADR-136).
+	 * @return si la ha lanzado
+	 */
+	boolean resumeInterrupted(Integration integration) {
+		IntegrationJob last = jobs
+			.findFirstByIntegrationIdAndTypeOrderByCreatedAtDesc(integration.getId(), IntegrationJob.Type.FULL)
+			.orElse(null);
+		if (last == null || last.getStatus() != IntegrationJob.Status.FAILED || last.getFinishedAt() == null
+				|| Boolean.TRUE.equals(last.getStats().get(REJECTED)) || !usable(integration)) {
+			return false;
+		}
+		int before = last.getStats().get("created") instanceof Number n && n.intValue() > 0 ? 0
+				: last.getParams().get(RESUMES) instanceof Number n ? n.intValue() : 0;
+		Instant now = clock.instant();
+		if (before >= MAX_RESUMES || last.getFinishedAt().isBefore(now.minus(Duration.ofDays(1)))
+				|| last.getFinishedAt().isAfter(now.minus(Duration.ofMinutes(5L * (before + 1))))) {
+			return false;
+		}
+		Map<String, Object> params = new LinkedHashMap<>(last.getParams());
+		params.put(RESUMES, before + 1);
+		startJob(integration.getCode(), IntegrationJob.Type.FULL, params, last.getRequestedBy());
+		return true;
+	}
+
+	private IntegrationJob startJob(String code, IntegrationJob.Type type, Map<String, Object> params,
+			UUID requestedBy) {
 		Integration integration = integration(code);
 		requireUsable(integration);
 		if (type == IntegrationJob.Type.SINGLE) {
@@ -310,8 +352,6 @@ class IntegrationService {
 				Set.of(IntegrationJob.Status.QUEUED, IntegrationJob.Status.RUNNING))) {
 			throw ApiException.conflict("job-running", "There is already an import running for this integration");
 		}
-		Map<String, Object> params = type != IntegrationJob.Type.FULL ? Map.of() : all ? Map.of("all", true)
-				: Map.of("limit", Math.clamp(limit == null ? 100 : limit, 1, MAX_FULL_LIMIT));
 		IntegrationJob job = jobs.save(new IntegrationJob(integration.getId(), type, params, requestedBy, clock.instant()));
 		runner.submit(() -> run(job.getId()));
 		return job;
@@ -335,6 +375,25 @@ class IntegrationService {
 		}
 		job.start(started);
 		jobs.save(job);
+		// Si el proveedor pide esperar, se espera y se sigue: mientras, da señales y se puede detener
+		ConnectorHttp.patiently(until -> {
+			if (jobs.cancelRequested(jobId)) {
+				throw new JobCancelled();
+			}
+			Map<String, Object> waiting = new LinkedHashMap<>(job.getStats());
+			waiting.put("waitingUntil", until.toString());
+			job.progress(waiting, clock.instant());
+			jobs.save(job);
+			jobs.keepQueued(clock.instant());
+		}, () -> run(job, integration, started));
+	}
+
+	private static final class JobCancelled extends RuntimeException {
+
+	}
+
+	private void run(IntegrationJob job, Integration integration, Instant started) {
+		UUID jobId = job.getId();
 		ImportEngine.Stats stats = new ImportEngine.Stats();
 		try {
 			CatalogConnector connector = connector(integration);
@@ -390,8 +449,15 @@ class IntegrationService {
 				markSynced(integration.getId(), started);
 			}
 		}
+		catch (JobCancelled ex) {
+			job.cancel(stats.toMap(), clock.instant());
+		}
 		catch (RuntimeException ex) {
-			job.fail(ex.getMessage(), stats.toMap(), clock.instant());
+			Map<String, Object> done = stats.toMap();
+			if (ex instanceof ConnectorException c && c.isAuthentication()) {
+				done.put(REJECTED, true);
+			}
+			job.fail(ex.getMessage(), done, clock.instant());
 		}
 		jobs.save(job);
 	}

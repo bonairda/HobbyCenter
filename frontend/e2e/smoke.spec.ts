@@ -79,6 +79,7 @@ test('recorrido de humo: sin errores en las pantallas principales', async ({
     '/h/gaming/releases',
     '/h/gaming/journal',
     '/h/gaming/tracking',
+    '/h/anime-manga/collection/import',
     '/trades',
     '/loans',
     '/goals',

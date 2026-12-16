@@ -1,6 +1,5 @@
 package com.hobbycenter.collection.internal;
 
-import java.io.StringReader;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -11,17 +10,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilder;
-import javax.xml.parsers.DocumentBuilderFactory;
-
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
-import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
-import org.xml.sax.InputSource;
 
 import com.hobbycenter.shared.web.ApiException;
+import com.hobbycenter.shared.xml.SafeXml;
 
 /**
  * Exportaciones de otras apps (ADR-105): Goodreads, Letterboxd y BoardGameGeek (CSV) y MyAnimeList
@@ -156,19 +150,9 @@ final class ForeignFormats {
 	private static List<List<String>> mal(String xml) {
 		Document doc;
 		try {
-			DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
-			// Sin DTD ni entidades externas (XXE)
-			f.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-			f.setFeature("http://xml.org/sax/features/external-general-entities", false);
-			f.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
-			f.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-			f.setXIncludeAware(false);
-			f.setExpandEntityReferences(false);
-			DocumentBuilder b = f.newDocumentBuilder();
-			b.setErrorHandler(null);
-			doc = b.parse(new InputSource(new StringReader(xml)));
+			doc = SafeXml.parse(xml);
 		}
-		catch (Exception ex) {
+		catch (IllegalArgumentException ex) {
 			throw ApiException.badRequest("import-format", "The file is not a valid MyAnimeList export");
 		}
 		List<List<String>> out = start();
@@ -176,29 +160,20 @@ final class ForeignFormats {
 			NodeList entries = doc.getElementsByTagName(tag);
 			for (int i = 0; i < entries.getLength(); i++) {
 				Element e = (Element) entries.item(i);
-				String title = text(e, tag.equals("anime") ? "series_title" : "manga_title");
-				String status = MAL_STATUS.getOrDefault(text(e, "my_status").toLowerCase(Locale.ROOT), "");
+				String title = SafeXml.text(e, tag.equals("anime") ? "series_title" : "manga_title");
+				String status = MAL_STATUS.getOrDefault(SafeXml.text(e, "my_status").toLowerCase(Locale.ROOT), "");
 				boolean planned = status.equals("PLANNED");
-				String score = text(e, "my_score");
+				String score = SafeXml.text(e, "my_score");
 				out.add(row(title, "", !planned, planned, "", planned ? "" : status,
-						score.equals("0") ? "" : scale(score, 10), date(text(e, "my_start_date")),
-						date(text(e, "my_finish_date")), text(e, "my_comments"), false,
-						planned ? "" : text(e, tag.equals("anime") ? "my_watched_episodes" : "my_read_chapters")));
+						score.equals("0") ? "" : scale(score, 10), date(SafeXml.text(e, "my_start_date")),
+						date(SafeXml.text(e, "my_finish_date")), SafeXml.text(e, "my_comments"), false,
+						planned ? "" : SafeXml.text(e, tag.equals("anime") ? "my_watched_episodes" : "my_read_chapters")));
 			}
 		}
 		if (out.size() == 1 && doc.getElementsByTagName("myanimelist").getLength() == 0) {
 			throw ApiException.badRequest("import-format", "The file is not a valid MyAnimeList export");
 		}
 		return out;
-	}
-
-	private static String text(Element e, String tag) {
-		NodeList l = e.getElementsByTagName(tag);
-		if (l.getLength() == 0) {
-			return "";
-		}
-		Node n = l.item(0);
-		return n.getTextContent() == null ? "" : n.getTextContent().strip();
 	}
 
 	// --- Comunes ------------------------------------------------------------------------------
@@ -218,8 +193,13 @@ final class ForeignFormats {
 	private static List<String> row(String title, String code, boolean inCollection, boolean inWishlist,
 			String priority, String status, String rating, String started, String finished, String notes,
 			boolean forTrade, String progress) {
-		return List.of(title, code, String.valueOf(inCollection), String.valueOf(inWishlist), priority, status, rating,
-				started, finished, notes == null ? "" : notes, String.valueOf(forTrade), progress);
+		return List.of(title, code, yes(inCollection), yes(inWishlist), priority, status, rating, started, finished,
+				notes == null ? "" : notes, yes(forTrade), progress);
+	}
+
+	/** «No» va vacío: lo que otra app no dice no quita nada de lo que ya hay en la colección. */
+	private static String yes(boolean value) {
+		return value ? "true" : "";
 	}
 
 	private static String get(List<String> r, List<String> header, String column) {

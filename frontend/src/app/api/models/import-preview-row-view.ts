@@ -8,6 +8,7 @@ export interface ImportPreviewRowView {
   code?: string;
   data?: UserItemRequest;
   error?: string;
+  externalId?: string;
   line: number;
   match: string;
   title?: string;

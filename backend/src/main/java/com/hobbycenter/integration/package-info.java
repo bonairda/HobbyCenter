@@ -4,7 +4,7 @@
  * externas (ver Documentacion/03-dominios-ddd.md#integration y ADR-043). Depende de
  * Content ({@link com.hobbycenter.content.ItemImporter}), Configuration (hobbies y
  * tipos), Files ({@link com.hobbycenter.files.ImageStore}) y Entitlements. API pública:
- * {@link com.hobbycenter.integration.SteamCatalog}.
+ * {@link com.hobbycenter.integration.SteamCatalog} y {@link com.hobbycenter.integration.MemberLists}.
  */
 @ApplicationModule(displayName = "Integration")
 package com.hobbycenter.integration;

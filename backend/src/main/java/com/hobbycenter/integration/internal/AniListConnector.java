@@ -23,7 +23,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Conector AniList (GraphQL, sin credenciales; 90 peticiones por minuto). Importa anime
+ * Conector AniList (GraphQL, sin credenciales; entre 30 y 90 peticiones por minuto, según avise). Importa anime
  * (tipo de la integración) y manga (tipo {@code mangaType} del mapping); los ids de
  * AniList son únicos entre ambos. Formato y estado se guardan con los códigos de
  * AniList; los géneros se traducen con el mapping. Nunca importa contenido adulto.
@@ -46,7 +46,7 @@ class AniListConnector implements CatalogConnector {
 	private final ConnectorHttp http;
 
 	AniListConnector(IntegrationProperties props, JsonMapper json, Clock clock) {
-		this.http = new ConnectorHttp("AniList", props.anilist(), props.userAgent(), json, clock);
+		this.http = new ConnectorHttp("AniList", props.anilist(), props.userAgent(), json, clock).followingMinuteLimit();
 	}
 
 	@Override
@@ -132,6 +132,49 @@ class AniListConnector implements CatalogConnector {
 		return changed;
 	}
 
+	// --- Listas de personas (ADR-135) --------------------------------------------------------
+
+	/** Una parte de la lista pública de una persona (500 entradas). */
+	JsonNode memberList(String username, String type, int chunk) {
+		JsonNode body = http.post("", Map.of("query", """
+				query ($user: String, $type: MediaType, $chunk: Int) {
+				  MediaListCollection(userName: $user, type: $type, chunk: $chunk, perChunk: 500) { hasNextChunk
+				    lists { entries { status score(format: POINT_10) progress notes
+				      startedAt { year month day } completedAt { year month day }
+				      media { id isAdult title { romaji english } } } } } }
+				""", "variables", Map.of("user", username, "type", type, "chunk", chunk)), Map.of());
+		// AniList responde 404 si la persona no existe o su perfil es privado
+		if (body == null || body.path("data").path("MediaListCollection").isNull()) {
+			throw new MemberListReader.ListNotFound();
+		}
+		return body.path("data").path("MediaListCollection");
+	}
+
+	/** Id de AniList de cada número de MyAnimeList. Van cinco páginas por petición, por su límite. */
+	Map<String, String> byMyAnimeListIds(Collection<String> malIds, boolean manga) {
+		Map<String, String> out = new java.util.HashMap<>();
+		List<List<Integer>> chunks = chunks(ids(malIds));
+		for (int i = 0; i < chunks.size(); i += 5) {
+			StringBuilder pages = new StringBuilder();
+			StringBuilder params = new StringBuilder();
+			Map<String, Object> variables = new LinkedHashMap<>();
+			for (int j = i; j < Math.min(i + 5, chunks.size()); j++) {
+				String v = "p" + (j - i);
+				params.append(" $").append(v).append(": [Int]");
+				pages.append(v)
+					.append(": Page(perPage: " + PAGE + ") { media(idMal_in: $" + v + ", type: " + (manga ? "MANGA" : "ANIME")
+							+ ", isAdult: false) { id idMal } } ");
+				variables.put(v, chunks.get(j));
+			}
+			JsonNode data = query("query (" + params + ") { " + pages + "}", variables);
+			variables.keySet()
+				.forEach(v -> data.path(v)
+					.path("media")
+					.forEach(m -> out.put(text(m.path("idMal")), text(m.path("id")))));
+		}
+		return out;
+	}
+
 	@Override
 	public byte[] download(String url) {
 		return http.download(url);
@@ -188,8 +231,13 @@ class AniListConnector implements CatalogConnector {
 		return story;
 	}
 
-	private static String title(JsonNode m) {
+	static String title(JsonNode m) {
 		return first(text(m.path("title").path("english")), text(m.path("title").path("romaji")));
+	}
+
+	/** Fecha de la lista de una persona: solo si está entera. */
+	static LocalDate fullDate(JsonNode d) {
+		return d.path("month").isInt() && d.path("day").isInt() ? date(d) : null;
 	}
 
 	private static LocalDate date(JsonNode d) {

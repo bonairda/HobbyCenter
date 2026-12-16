@@ -22,7 +22,7 @@ import com.hobbycenter.shared.web.ApiException;
  * (UTC) de las integraciones activas y lanza un job INCREMENTAL cuando toca, contando desde
  * la última sincronización guardada (así da igual qué instancia lo revise, ADR-054). Los jobs
  * que llevan más de {@link #STALE} sin dar señales (la instancia que los ejecutaba se reinició
- * o cayó) se marcan como fallidos para que se puedan volver a lanzar.
+ * o cayó) se marcan como fallidos, y una importación que falló a medias se reanuda sola (ADR-136).
  */
 @Component
 class IntegrationScheduler {
@@ -64,6 +64,14 @@ class IntegrationScheduler {
 			Instant now = clock.instant();
 			jobs.failInterrupted(now, now.minus(STALE));
 			for (Integration integration : integrations.findAll()) {
+				try {
+					if (service.resumeInterrupted(integration)) {
+						log.info("Interrupted import of {} resumed", integration.getCode());
+					}
+				}
+				catch (ApiException ex) {
+					log.info("Import of {} not resumed yet: {}", integration.getCode(), ex.getMessage());
+				}
 				String cron = integration.getScheduleCron();
 				if (cron == null || !integration.isActive() || !service.credentialsReady(integration)
 						|| !CronExpression.isValidExpression(cron)) {
