@@ -1,0 +1,59 @@
+# Tu ordenador como servidor (ADR-119): se suma a docker-compose.personal.yml. Nada se publica en la
+# red local; Tailscale pone el HTTPS y reenvía a 127.0.0.1:8480. Lo maneja home-server.sh.
+services:
+  web:
+    image: hobbycenter-web:home
+    ports: !override
+      - "127.0.0.1:8480:80"
+    environment:
+      SITE_ADDRESS: ":80"
+      # Solo se llega por Tailscale desde este equipo: se acepta la IP y el https que indica
+      CADDY_OPTIONS: |
+        servers {
+          trusted_proxies static private_ranges
+        }
+
+  backend:
+    image: hobbycenter-backend:home
+
+  mailpit:
+    # 8025 es el buzón del entorno de desarrollo
+    ports: !override
+      - "127.0.0.1:8026:8025"
+
+  # Copias diarias mientras el ordenador está encendido (home-backup.sh)
+  backup-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    init: true
+    entrypoint: ["sh", "/home-backup.sh", "db"]
+    environment:
+      PGHOST: postgres
+      PGUSER: hobbycenter
+      PGDATABASE: hobbycenter
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./home-backup.sh:/home-backup.sh:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+    depends_on:
+      # Con las tablas ya creadas: si no, la primera copia saldría vacía
+      backend:
+        condition: service_healthy
+
+  backup-files:
+    image: rclone/rclone:1.76.1
+    restart: unless-stopped
+    init: true
+    entrypoint: ["sh", "/home-backup.sh", "files"]
+    environment:
+      RCLONE_CONFIG: /dev/null
+      RCLONE_CONFIG_HC_TYPE: s3
+      RCLONE_CONFIG_HC_PROVIDER: SeaweedFS
+      RCLONE_CONFIG_HC_ENDPOINT: http://s3:8333
+      RCLONE_CONFIG_HC_ACCESS_KEY_ID: ${S3_ACCESS_KEY}
+      RCLONE_CONFIG_HC_SECRET_ACCESS_KEY: ${S3_SECRET_KEY}
+    volumes:
+      - ./home-backup.sh:/home-backup.sh:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+    depends_on:
+      - s3

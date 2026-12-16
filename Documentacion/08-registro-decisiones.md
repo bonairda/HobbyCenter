@@ -1662,4 +1662,26 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - Los ficheros viven en el VPS y `backup.sh` solo copia la base de datos: hay que activar las copias del proveedor.
 - Los correos no salen del servidor. Para enviarlos de verdad, Resend, como en staging.
 
+### ADR-119 · El ordenador propio como servidor, con Tailscale <a id="adr-119"></a>
+
+**Estado:** aceptada · 2026-12-16 · revisa la alternativa descartada en el [ADR-118](#adr-118)
+
+**Contexto:** el propietario prefiere probar sin pagar un VPS, y quiere que otra persona pueda probar también.
+
+**Decisión:**
+- `home-server.sh` monta el servidor personal en el propio ordenador, con Docker Desktop. Usa los mismos contenedores que el VPS más `docker-compose.home.yml`.
+- **Tailscale** pone la red privada y el HTTPS (`tailscale serve`). Los puertos solo escuchan en `127.0.0.1`: nada queda abierto en la wifi ni en internet.
+- **Invitar** es compartir solo ese equipo, con una regla que deja a los invitados únicamente el puerto 443. Cada persona tiene su cuenta normal de HobbyCenter.
+- Las imágenes se construyen desde `main`, sin depender de la rama que haya en la carpeta. Los datos van en un proyecto de Docker distinto del de desarrollo.
+- **Copias** en una carpeta elegida: base de datos diaria (14 días) y ficheros cada hora. Se restaura todo o nada, con una copia previa.
+- Caddy recibe las opciones de cada despliegue en `CADDY_OPTIONS`. Aquí, confiar en la IP real que pasa Tailscale, para que los límites por IP distingan a cada persona.
+
+**Alternativas descartadas:** Tailscale Funnel o un túnel de Cloudflare (dejan la web abierta a cualquiera).
+
+**Consecuencias:**
+- Solo funciona con el ordenador encendido y con Docker en marcha. Se actualiza a mano.
+- El nombre del equipo en Tailscale se publica en el registro público de certificados.
+- Android no puede verificar los App Links de una dirección privada: los enlaces se abren en el navegador.
+- Para pasar a un VPS: copiar el `.env` (sus claves descifran los datos) y las copias.
+
 ---

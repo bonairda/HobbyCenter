@@ -13,6 +13,14 @@ Plantilla:
 
 ---
 
+## El ordenador como servidor, con Tailscale — 2026-12-16
+
+**Hecho** ([ADR-119](08-registro-decisiones.md#adr-119)): `home-server.sh` monta, actualiza, copia y restaura el servidor en el ordenador del propietario ([guía](guias/07-servidor-en-casa.md)), con invitados limitados a la web.
+
+**Pruebas:** ensayo completo en Windows con Docker y un Tailscale simulado: instalar, actualizar, dos cuentas, imágenes, copia, restaurar tras borrar datos e imágenes, rechazo de una copia dañada, parar y arrancar. Corregido por el camino: la primera copia salía vacía y restaurar sin imágenes copiadas dejaba el backend parado.
+
+**Pendiente:** estrenarlo con el Tailscale real y el APK en el móvil (persona responsable).
+
 ## Servidor personal para el uso diario — 2026-12-16
 
 **Hecho** ([ADR-118](08-registro-decisiones.md#adr-118)):
