@@ -12,6 +12,9 @@ export interface AdminContentTypeView {
 [key: string]: string;
 };
   sellable: boolean;
+  setGrouping?: {
+[key: string]: string;
+};
   sortOrder: number;
   trackable: boolean;
 }

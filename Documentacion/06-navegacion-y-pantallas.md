@@ -73,7 +73,8 @@
 | Temas de un foro (Fase 25) | Respuestas en cascada bajo el mensaje al que contestan (hasta 3 niveles, con línea de unión); mensaje inicial destacado | 25 |
 | Ficha del item: ediciones (Fase 26) | Sección «Ediciones» con «Añadir edición»; en «Detalles de mi ejemplar», qué edición es mi copia (o «Añadir otra edición…»). Al vender en el mercado y al añadir un producto de tienda se elige la edición, y se ve en el anuncio y en la lista ([ADR-099](08-registro-decisiones.md#adr-099)) | 26 |
 | Valor (Fase 26) | Ficha del item: «Valor estimado» con su base y la gráfica de precio por semana; Mi colección: valor estimado junto al de compra ([ADR-100](08-registro-decisiones.md#adr-100)) | 26 |
-| `/h/:hobby/series` | Mis series: progreso de cada serie o set, lo que falta y «Añadir lo que falta a la wishlist» ([ADR-101](08-registro-decisiones.md#adr-101)) | 26 |
+| `/h/:hobby/sets` | Sets del hobby ([ADR-116](08-registro-decisiones.md#adr-116)). Con sesión, pestañas «Mis sets» (objetivos primero, luego los demás; «Crear set») y «Explorar» (`?tab=explore`: buscador, filtro por juego y «Ver más»). Sin sesión, solo «Explorar». Cada set es una ficha con portada, clase, progreso y «Objetivo» o «Completo». `/h/:hobby/series` redirige aquí | 27 |
+| `/h/:hobby/sets/:key` | Un set: progreso y repetidas; «Seguir este set» o «Ponerlo como objetivo» (fecha y aviso de venta); «Lo que falta, a la wishlist»; filtros (todas, me faltan, las tengo, repetidas, rareza); «Marcar por números» («1-20, 35»); la lista en cuadrícula: tocar una carta la marca o desmarca, −/+ cambia las copias. En un set propio: «Añadir al set», público o privado, renombrar, borrar y quitar cartas. Sin sesión, las cartas abren su ficha | 27 |
 | `/h/:hobby/journal` | Diario del hobby: entradas del año por meses, con su total; se corrigen o se borran. En la ficha del item, «Mi diario» y «Anotar» ([ADR-102](08-registro-decisiones.md#adr-102)) | 26 |
 | `/goals` | Mis retos del año: crear, cambiar la meta y borrar; también en las estadísticas del perfil y en el widget «Mis retos del año» | 26 |
 | `/h/:hobby/releases` | Calendario de lanzamientos del mes, en calendario o en lista, con lo tuyo marcado ([ADR-103](08-registro-decisiones.md#adr-103)) | 26 |
@@ -105,7 +106,7 @@
 |---|---|---|
 | `/admin` | Panel resumen | 3 |
 | `/admin/hobbies`, `/admin/hobbies/:id` | Hobbies: datos, módulos (toggle + config), content types | 3 |
-| `/admin/content-types/:id/schema` | **Editor de schema**: atributos (tipo, obligatorio, opciones, validación), vista previa del formulario, publicar versión | 3 |
+| `/admin/content-types/:id/schema` | **Editor de schema**: atributos (tipo, obligatorio, opciones, validación), vista previa del formulario, publicar versión. Debajo, «Sets»: qué atributos del esquema publicado hacen de código, nombre, número, rareza y grupo del set ([ADR-116](08-registro-decisiones.md#adr-116)) | 3 |
 | `/admin/categories`, `/admin/tags` | Taxonomías | 3 |
 | `/admin/navigation` | Editor de menús con condiciones | 3 |
 | `/admin/widgets` | Widgets y temas, en pestañas: catálogo de widgets, temas (alta y edición) y plantillas (ocultar o borrar las compartidas) | 6 ✅ |

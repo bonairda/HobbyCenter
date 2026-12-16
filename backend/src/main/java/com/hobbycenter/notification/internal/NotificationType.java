@@ -39,7 +39,10 @@ enum NotificationType {
 	// Fase 26 · Retos anuales cumplidos
 	GOAL_REACHED(false, true),
 	// Fase 26 · Plazo de un préstamo (lo pide la persona al prestar)
-	LOAN_DUE(true, true);
+	LOAN_DUE(true, true),
+	// Fase 27 · Sets: completado y algo que falta a la venta (ADR-116)
+	SET_COMPLETED(false, true),
+	SET_ITEM_AVAILABLE(true, true);
 
 	final boolean emailDefault;
 

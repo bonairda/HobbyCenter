@@ -7,16 +7,16 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { SeriesWishlistResult } from '../../models/series-wishlist-result';
+import { SetSummaryView } from '../../models/set-summary-view';
 
-export interface WishlistSeriesMissing$Params {
-  seriesId: string;
+export interface ListMySets$Params {
+  hobby: string;
 }
 
-export function wishlistSeriesMissing(http: HttpClient, rootUrl: string, params: WishlistSeriesMissing$Params, context?: HttpContext): Observable<StrictHttpResponse<SeriesWishlistResult>> {
-  const rb = new RequestBuilder(rootUrl, wishlistSeriesMissing.PATH, 'post');
+export function listMySets(http: HttpClient, rootUrl: string, params: ListMySets$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<SetSummaryView>>> {
+  const rb = new RequestBuilder(rootUrl, listMySets.PATH, 'get');
   if (params) {
-    rb.path('seriesId', params.seriesId, {});
+    rb.query('hobby', params.hobby, {});
   }
 
   return http.request(
@@ -24,9 +24,9 @@ export function wishlistSeriesMissing(http: HttpClient, rootUrl: string, params:
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<SeriesWishlistResult>;
+      return r as StrictHttpResponse<Array<SetSummaryView>>;
     })
   );
 }
 
-wishlistSeriesMissing.PATH = '/api/v1/me/series/{seriesId}/wishlist';
+listMySets.PATH = '/api/v1/me/sets';

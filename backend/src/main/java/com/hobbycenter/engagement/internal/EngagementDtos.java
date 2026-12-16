@@ -91,7 +91,9 @@ final class EngagementDtos {
 		/** Mensajes en comunidades (de cualquier hobby). */
 		COMMUNITY_POSTS,
 		/** Retos anuales cumplidos (ADR-102). */
-		GOALS_REACHED
+		GOALS_REACHED,
+		/** Sets del catálogo completados (ADR-116; los propios no cuentan). */
+		SETS_COMPLETED
 
 	}
 

@@ -45,8 +45,11 @@ public class WishlistAlertService implements WishlistAlerts {
 
 	private final Clock clock;
 
+	private final org.springframework.beans.factory.ObjectProvider<SetService> sets;
+
 	WishlistAlertService(JdbcClient jdbc, ItemRefs refs, HobbyRules rules, ApplicationEventPublisher events,
-			Clock clock) {
+			Clock clock, org.springframework.beans.factory.ObjectProvider<SetService> sets) {
+		this.sets = sets;
 		this.jdbc = jdbc;
 		this.refs = refs;
 		this.rules = rules;
@@ -83,6 +86,48 @@ public class WishlistAlertService implements WishlistAlerts {
 			if (claim(w.userId(), itemId, kind, now)) {
 				events.publishEvent(new WishlistItemAvailable(w.userId(), itemId, kind.name(), title, priceCents, currency,
 						where, route));
+				sent++;
+			}
+		}
+		if (kind != Kind.RELEASED) {
+			sent += setFollowers(itemId, kind, title, priceCents, currency, where, route, excludeUserId, now);
+		}
+		return sent;
+	}
+
+	/**
+	 * Quien sigue con aviso un set al que le falta este item (ADR-116). Comparte el límite diario
+	 * con la wishlist: si ya se le avisó hoy por la wishlist, no se repite.
+	 */
+	private int setFollowers(UUID itemId, Kind kind, String title, Long priceCents, String currency, String where,
+			String route, UUID excludeUserId, Instant now) {
+		SetService setService = sets.getObject();
+		java.util.Set<String> keys = setService.keysOf(itemId);
+		if (keys.isEmpty()) {
+			return 0;
+		}
+		record Follower(UUID userId, String key) {
+		}
+		List<Follower> followers = jdbc.sql("""
+				SELECT DISTINCT ON (f.user_id) f.user_id, f.set_key FROM set_follows f
+				WHERE f.set_key IN (:keys) AND f.alert_on_sale
+				  AND NOT EXISTS (SELECT 1 FROM user_items u WHERE u.user_id = f.user_id AND u.item_id = :item
+				                  AND u.in_collection AND u.deleted_at IS NULL)
+				ORDER BY f.user_id, f.goal DESC, f.set_key
+				""")
+			.param("keys", keys)
+			.param("item", itemId)
+			.query((rs, n) -> new Follower(rs.getObject(1, UUID.class), rs.getString(2)))
+			.list();
+		int sent = 0;
+		for (Follower f : followers) {
+			if (f.userId().equals(excludeUserId)) {
+				continue;
+			}
+			java.util.Optional<String> setName = setService.name(f.key(), f.userId());
+			if (setName.isPresent() && claim(f.userId(), itemId, kind, now)) {
+				events.publishEvent(new com.hobbycenter.collection.CollectionEvents.SetItemAvailable(f.userId(), itemId,
+						title, f.key(), setName.get(), priceCents, currency, where, route));
 				sent++;
 			}
 		}

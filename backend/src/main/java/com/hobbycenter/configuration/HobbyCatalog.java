@@ -45,9 +45,13 @@ public interface HobbyCatalog {
 	 * @param hobbyActive el hobby está ACTIVE
 	 * @param sellable se puede anunciar en el mercado
 	 */
+	/**
+	 * @param setGrouping qué atributos hacen de set de este tipo (ADR-116); null si sus items no van en
+	 *     sets
+	 */
 	record ContentTypeSummary(UUID id, UUID hobbyId, String hobbySlug, boolean hobbyActive, String code,
 			Map<String, String> name, String icon, boolean collectible, boolean trackable, Integer schemaVersion,
-			boolean sellable) {
+			boolean sellable, SetGrouping setGrouping) {
 
 		public boolean isPublic() {
 			return hobbyActive && schemaVersion != null;
@@ -73,6 +77,17 @@ public interface HobbyCatalog {
 
 	/** Módulo habilitado en un hobby (y disponible en código). */
 	record EnabledModule(String code, Map<String, Object> config, String requiredFeature) {
+	}
+
+	/**
+	 * Sets de un tipo de contenido (ADR-116): los items con el mismo valor en {@code key} (o, si está
+	 * vacío, en {@code name}) forman un set.
+	 * @param name atributo con el nombre del set
+	 * @param number atributo con el número del item dentro del set (orden natural); puede ser null
+	 * @param rarity atributo de rareza (ENUM); puede ser null
+	 * @param group atributo que agrupa sets (p. ej. el juego, ENUM); puede ser null
+	 */
+	record SetGrouping(String key, String name, String number, String rarity, String group) {
 	}
 
 	record PublishedSchema(UUID schemaId, UUID contentTypeId, int version, List<AttributeDef> attributes) {

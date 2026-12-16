@@ -49,7 +49,7 @@ class CollectionPersonalData implements PersonalDataContributor {
 				FROM user_items WHERE user_id = :u AND deleted_at IS NULL ORDER BY created_at
 				""").param("u", userId).query().listOfRows();
 		List<Map<String, Object>> lists = jdbc.sql("""
-				SELECT id, hobby_id, name, description, visibility, is_ranked, created_at FROM user_lists
+				SELECT id, hobby_id, name, description, visibility, is_ranked, is_set, created_at FROM user_lists
 				WHERE user_id = :u AND deleted_at IS NULL ORDER BY created_at
 				""").param("u", userId).query().listOfRows();
 		List<Map<String, Object>> listItems = jdbc.sql("""
@@ -85,6 +85,13 @@ class CollectionPersonalData implements PersonalDataContributor {
 			.param("u", userId)
 			.query()
 			.listOfRows());
+		data.put("sets", jdbc.sql("""
+				SELECT set_key, hobby_id, goal, goal_due, alert_on_sale, completed_at, created_at FROM set_follows
+				WHERE user_id = :u ORDER BY created_at
+				""")
+			.param("u", userId)
+			.query()
+			.listOfRows());
 		return data;
 	}
 
@@ -96,6 +103,7 @@ class CollectionPersonalData implements PersonalDataContributor {
 	@ApplicationModuleListener
 	void on(UserAnonymized e) {
 		UUID u = e.userId();
+		jdbc.sql("DELETE FROM set_follows WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM user_lists WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM user_items WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM user_hobbies WHERE user_id = :u").param("u", u).update();

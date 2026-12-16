@@ -68,10 +68,15 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/collection/my-shelf').then((m) => m.MyShelf),
       },
       {
-        path: 'h/:hobby/series',
-        canActivate: [authGuard],
-        loadComponent: () => import('./pages/collection/my-series').then((m) => m.MySeries),
+        path: 'h/:hobby/sets',
+        loadComponent: () => import('./pages/sets/sets-page').then((m) => m.SetsPage),
       },
+      {
+        path: 'h/:hobby/sets/:key',
+        loadComponent: () => import('./pages/sets/set-detail').then((m) => m.SetDetail),
+      },
+      // «Mis series» pasó a «Mis sets» (ADR-116)
+      { path: 'h/:hobby/series', redirectTo: 'h/:hobby/sets' },
       {
         path: 'h/:hobby/releases',
         loadComponent: () => import('./pages/catalog/releases').then((m) => m.Releases),

@@ -58,7 +58,7 @@ class ContentGuardService implements ContentGuard {
 	private static final Pattern IPV4 = Pattern.compile("^\\d{1,3}(\\.\\d{1,3}){3}$");
 
 	private static final Map<String, Integer> DEFAULT_LIMITS = Map.of("POST", 10, "COMMENT", 20, "REVIEW", 10,
-			"LISTING", 5, "REPLY", 20, "MESSAGE", 30);
+			"LISTING", 5, "REPLY", 20, "MESSAGE", 30, "LIST", 10);
 
 	private final SystemSettings settings;
 

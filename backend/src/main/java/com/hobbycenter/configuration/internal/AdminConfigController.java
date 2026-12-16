@@ -95,11 +95,13 @@ class AdminConfigController {
 			@Schema(requiredMode = REQUIRED) String code, @Schema(requiredMode = REQUIRED) Map<String, String> name,
 			String icon, @Schema(requiredMode = REQUIRED) boolean collectible,
 			@Schema(requiredMode = REQUIRED) boolean trackable, UUID currentSchemaId,
-			@Schema(requiredMode = REQUIRED) int sortOrder, @Schema(requiredMode = REQUIRED) boolean sellable) {
+			@Schema(requiredMode = REQUIRED) int sortOrder, @Schema(requiredMode = REQUIRED) boolean sellable,
+			Map<String, String> setGrouping) {
 
 		static AdminContentTypeView of(ContentType t) {
 			return new AdminContentTypeView(t.getId(), t.getHobbyId(), t.getCode(), t.getNameI18n(), t.getIcon(),
-					t.isCollectible(), t.isTrackable(), t.getCurrentSchemaId(), t.getSortOrder(), t.isSellable());
+					t.isCollectible(), t.isTrackable(), t.getCurrentSchemaId(), t.getSortOrder(), t.isSellable(),
+					t.getSetGrouping());
 		}
 
 	}
@@ -214,6 +216,16 @@ class AdminConfigController {
 	@PreAuthorize("hasAuthority('config.write')")
 	AdminContentTypeView updateContentType(@PathVariable UUID id, @Valid @RequestBody ContentTypeRequest request) {
 		return AdminContentTypeView.of(service.updateContentType(id, request.data()));
+	}
+
+	/**
+	 * Qué atributos del tipo forman sets (ADR-116): {@code key}, {@code name}, {@code number},
+	 * {@code rarity} y {@code group}. Sin {@code key}, el tipo deja de tener sets.
+	 */
+	@PutMapping("/content-types/{id}/set-grouping")
+	@PreAuthorize("hasAuthority('config.write')")
+	AdminContentTypeView updateContentTypeSetGrouping(@PathVariable UUID id, @RequestBody Map<String, String> grouping) {
+		return AdminContentTypeView.of(service.updateSetGrouping(id, grouping));
 	}
 
 	@DeleteMapping("/content-types/{id}")

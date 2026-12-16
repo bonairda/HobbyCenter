@@ -6,5 +6,6 @@ export interface ListRequest {
   hobby?: string;
   name: string;
   ranked?: boolean;
+  set?: boolean;
   visibility?: 'PUBLIC' | 'PRIVATE';
 }

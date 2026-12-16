@@ -94,8 +94,15 @@ final class CollectionDtos {
 	record TrackingStateView(@Schema(requiredMode = REQUIRED) String code, @Schema(requiredMode = REQUIRED) String label) {
 	}
 
+	/** @param set seguirla como un set propio (ADR-116; necesita hobby). Null: no se cambia. */
 	record ListRequest(@NotBlank String name, String description, UserList.Visibility visibility, boolean ranked,
-			String hobby) {
+			String hobby, Boolean set) {
+
+		/** Sin cambiar si es un set. */
+		ListRequest(String name, String description, UserList.Visibility visibility, boolean ranked, String hobby) {
+			this(name, description, visibility, ranked, hobby, null);
+		}
+
 	}
 
 	record ListItemRequest(String note) {
@@ -108,7 +115,7 @@ final class CollectionDtos {
 	record ListSummaryView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String name,
 			String description, @Schema(requiredMode = REQUIRED) String visibility,
 			@Schema(requiredMode = REQUIRED) boolean ranked, String hobby, @Schema(requiredMode = REQUIRED) int itemCount,
-			Boolean containsItem, Instant updatedAt) {
+			Boolean containsItem, Instant updatedAt, @Schema(requiredMode = REQUIRED) boolean set) {
 	}
 
 	record ListEntryView(@Schema(requiredMode = REQUIRED) int position, String note,

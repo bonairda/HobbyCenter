@@ -54,4 +54,21 @@ public final class CollectionEvents {
 	public record LoanDue(UUID ownerId, UUID loanId, UUID itemId, String title, String borrower) {
 	}
 
+	/**
+	 * Un set que la persona sigue (o uno propio) está completo (ADR-116). Se publica una sola vez.
+	 * @param setKey clave del set ({@code card:…}, {@code series:…} o {@code list:…})
+	 * @param official del catálogo (cuenta para los logros); los propios no
+	 */
+	public record SetCompleted(UUID userId, String setKey, String name, UUID hobbyId, String hobby, int size,
+			boolean official) {
+	}
+
+	/**
+	 * Se vende algo que le falta de un set que sigue con aviso (ADR-116); con el mismo límite que las
+	 * alertas de la wishlist (una al día por item).
+	 */
+	public record SetItemAvailable(UUID userId, UUID itemId, String title, String setKey, String setName, Long priceCents,
+			String currency, String where, String route) {
+	}
+
 }

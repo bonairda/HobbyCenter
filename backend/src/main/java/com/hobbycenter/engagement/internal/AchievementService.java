@@ -181,6 +181,7 @@ class AchievementService {
 				.param("u", userId)
 				.query(Long.class)
 				.single();
+			case SETS_COMPLETED -> collection.completedSets(userId, a.hobbyId());
 		});
 	}
 

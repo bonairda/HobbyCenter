@@ -7,16 +7,18 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { SeriesProgressView } from '../../models/series-progress-view';
+import { SetDetailView } from '../../models/set-detail-view';
 
-export interface ListMySeries$Params {
-  hobby?: string;
+export interface GetSet$Params {
+  hobby: string;
+  key: string;
 }
 
-export function listMySeries(http: HttpClient, rootUrl: string, params?: ListMySeries$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<SeriesProgressView>>> {
-  const rb = new RequestBuilder(rootUrl, listMySeries.PATH, 'get');
+export function getSet(http: HttpClient, rootUrl: string, params: GetSet$Params, context?: HttpContext): Observable<StrictHttpResponse<SetDetailView>> {
+  const rb = new RequestBuilder(rootUrl, getSet.PATH, 'get');
   if (params) {
-    rb.query('hobby', params.hobby, {});
+    rb.path('hobby', params.hobby, {});
+    rb.path('key', params.key, {});
   }
 
   return http.request(
@@ -24,9 +26,9 @@ export function listMySeries(http: HttpClient, rootUrl: string, params?: ListMyS
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<Array<SeriesProgressView>>;
+      return r as StrictHttpResponse<SetDetailView>;
     })
   );
 }
 
-listMySeries.PATH = '/api/v1/me/series';
+getSet.PATH = '/api/v1/hobbies/{hobby}/sets/{key}';

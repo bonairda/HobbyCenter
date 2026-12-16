@@ -1,0 +1,904 @@
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Router, RouterLink } from '@angular/router';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSelectModule } from '@angular/material/select';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { Api } from '../../api/api';
+import { patchMyItem } from '../../api/fn/collection-controller/patch-my-item';
+import { autocompleteItems } from '../../api/fn/items-controller/autocomplete-items';
+import { addListItem } from '../../api/fn/lists-controller/add-list-item';
+import { deleteList } from '../../api/fn/lists-controller/delete-list';
+import { removeListItem } from '../../api/fn/lists-controller/remove-list-item';
+import { updateList } from '../../api/fn/lists-controller/update-list';
+import { followSet } from '../../api/fn/sets-controller/follow-set';
+import { getSet } from '../../api/fn/sets-controller/get-set';
+import { markSetItems } from '../../api/fn/sets-controller/mark-set-items';
+import { unfollowSet } from '../../api/fn/sets-controller/unfollow-set';
+import { wishlistSetMissing } from '../../api/fn/sets-controller/wishlist-set-missing';
+import { ItemSuggestionView } from '../../api/models/item-suggestion-view';
+import { SetDetailView } from '../../api/models/set-detail-view';
+import { SetMemberView } from '../../api/models/set-member-view';
+import { SetRarityView } from '../../api/models/set-rarity-view';
+import { SetSummaryView } from '../../api/models/set-summary-view';
+import { AuthService } from '../../core/auth/auth.service';
+import { problemKey } from '../../core/errors/problem';
+import { CoverPlaceholder } from '../../shared/cover-placeholder';
+import { Dialogs } from '../../shared/dialogs';
+import { EmptyState, SkeletonGrid } from '../../shared/states';
+import { memberNumber, pickNumbers, setPercent } from './set-card';
+
+type Filter = 'all' | 'missing' | 'owned' | 'duplicates';
+
+const MAX_MARKS = 500;
+
+/**
+ * Un set (/h/:hobby/sets/:key, ADR-116): la lista numerada con lo que tengo; tocar una carta la
+ * marca o desmarca en mi colección, y «Marcar por números» marca muchas de una vez. Se sigue como
+ * objetivo con fecha y aviso cuando se vende algo que falta. En un set propio, se añaden cartas.
+ */
+@Component({
+  selector: 'hc-set-detail',
+  imports: [
+    NgTemplateOutlet,
+    RouterLink,
+    MatAutocompleteModule,
+    MatButtonModule,
+    MatButtonToggleModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatProgressBarModule,
+    MatSelectModule,
+    MatSlideToggleModule,
+    MatTooltipModule,
+    TranslocoDirective,
+    CoverPlaceholder,
+    EmptyState,
+    SkeletonGrid,
+  ],
+  template: `
+    <ng-container *transloco="let t">
+      @if (!detail()) {
+        @if (notFound()) {
+          <hc-empty-state icon="style" [title]="t('sets.notFound')" />
+        } @else {
+          <hc-skeleton-grid [count]="8" />
+        }
+      } @else {
+        @let s = summary()!;
+        <a class="back" mat-button [routerLink]="['/h', hobby(), 'sets']">
+          <mat-icon>arrow_back</mat-icon>{{ t('sets.titlePublic') }}
+        </a>
+        <header class="head">
+          <div class="info">
+            <h1 class="page-title">{{ s.name }}</h1>
+            <p class="meta">
+              {{ t('sets.kind.' + s.kind) }}
+              @if (s.groupLabel) {
+                · {{ s.groupLabel }}
+              }
+              @if (s.owner && !s.mine) {
+                ·
+                <a [routerLink]="['/u', s.owner]">{{ t('sets.by', { user: s.owner }) }}</a>
+              }
+              @if (s.kind === 'LIST' && !s.publicSet) {
+                · <mat-icon class="inline">lock</mat-icon>{{ t('sets.private') }}
+              }
+            </p>
+            @if (s.description) {
+              <p class="desc">{{ s.description }}</p>
+            }
+          </div>
+          @if (s.owned !== undefined && s.owned !== null) {
+            <div class="progress">
+              <strong>{{
+                t('sets.progress', { owned: s.owned, total: s.total, percent: percent() })
+              }}</strong>
+              <mat-progress-bar
+                mode="determinate"
+                [value]="percent()"
+                [attr.aria-label]="t('sets.progressLabel', { name: s.name })"
+              />
+              @if (s.owned === s.total && s.total > 0) {
+                <span class="done"
+                  ><mat-icon>emoji_events</mat-icon>{{ t('sets.completeLong') }}</span
+                >
+              } @else if (s.duplicates) {
+                <span class="muted">{{ t('sets.duplicates', { count: s.duplicates }) }}</span>
+              }
+            </div>
+          }
+        </header>
+
+        @if (auth.isAuthenticated()) {
+          <section class="follow" [attr.aria-label]="t('sets.followTitle')">
+            @if (!s.follow) {
+              <button mat-flat-button type="button" (click)="follow(false, null, false)">
+                <mat-icon>bookmark_add</mat-icon>{{ t('sets.follow') }}
+              </button>
+              <button mat-stroked-button type="button" (click)="follow(true, null, true)">
+                <mat-icon>flag</mat-icon>{{ t('sets.makeGoal') }}
+              </button>
+            } @else {
+              <mat-slide-toggle
+                [checked]="s.follow.goal"
+                (change)="follow($event.checked, s.follow.goalDue ?? null, s.follow.alertOnSale)"
+                >{{ t('sets.isGoal') }}</mat-slide-toggle
+              >
+              @if (s.follow.goal) {
+                <mat-form-field subscriptSizing="dynamic" class="due">
+                  <mat-label>{{ t('sets.dueLabel') }}</mat-label>
+                  <input
+                    matInput
+                    type="date"
+                    [min]="today"
+                    [value]="s.follow.goalDue ?? ''"
+                    (change)="follow(true, $any($event.target).value || null, s.follow.alertOnSale)"
+                  />
+                </mat-form-field>
+              }
+              <mat-slide-toggle
+                [checked]="s.follow.alertOnSale"
+                (change)="follow(s.follow.goal, s.follow.goalDue ?? null, $event.checked)"
+                >{{ t('sets.alertOnSale') }}</mat-slide-toggle
+              >
+              @if (!s.mine) {
+                <button mat-button type="button" (click)="unfollow()">
+                  <mat-icon>bookmark_remove</mat-icon>{{ t('sets.unfollow') }}
+                </button>
+              }
+            }
+            @if (missingNotWished() > 0) {
+              <button mat-stroked-button type="button" (click)="wishlistMissing()">
+                <mat-icon>favorite_border</mat-icon>{{ t('sets.wishlistMissing') }}
+              </button>
+            }
+          </section>
+
+          @if (s.mine) {
+            <section class="own" [attr.aria-label]="t('sets.ownTitle')">
+              <mat-form-field subscriptSizing="dynamic" class="add">
+                <mat-label>{{ t('sets.addCards') }}</mat-label>
+                <mat-icon matPrefix>add</mat-icon>
+                <input
+                  matInput
+                  #addInput
+                  [matAutocomplete]="auto"
+                  (input)="suggest(addInput.value)"
+                />
+                <mat-autocomplete
+                  #auto="matAutocomplete"
+                  (optionSelected)="add($event.option.value); addInput.value = ''"
+                >
+                  @for (o of suggestions(); track o.id) {
+                    <mat-option [value]="o">{{ o.title }} · {{ o.contentTypeName }}</mat-option>
+                  }
+                </mat-autocomplete>
+              </mat-form-field>
+              <mat-slide-toggle [checked]="s.publicSet" (change)="setPublic($event.checked)">{{
+                t('sets.public')
+              }}</mat-slide-toggle>
+              <button mat-button type="button" (click)="rename()">
+                <mat-icon>edit</mat-icon>{{ t('sets.rename') }}
+              </button>
+              <button mat-button type="button" class="danger" (click)="remove()">
+                <mat-icon>delete</mat-icon>{{ t('sets.delete') }}
+              </button>
+            </section>
+          }
+        } @else {
+          <p class="muted">{{ t('sets.loginToMark') }}</p>
+        }
+
+        @if (members().length) {
+          <div class="filters">
+            @if (auth.isAuthenticated()) {
+              <mat-button-toggle-group
+                [value]="filter()"
+                (change)="filter.set($event.value)"
+                [attr.aria-label]="t('sets.filterLabel')"
+              >
+                <mat-button-toggle value="all">{{ t('sets.filter.all') }}</mat-button-toggle>
+                <mat-button-toggle value="missing">{{
+                  t('sets.filter.missing')
+                }}</mat-button-toggle>
+                <mat-button-toggle value="owned">{{ t('sets.filter.owned') }}</mat-button-toggle>
+                <mat-button-toggle value="duplicates">{{
+                  t('sets.filter.duplicates')
+                }}</mat-button-toggle>
+              </mat-button-toggle-group>
+            }
+            @if (rarities().length > 1) {
+              <mat-form-field subscriptSizing="dynamic" class="rarity">
+                <mat-label>{{ t('sets.rarity') }}</mat-label>
+                <mat-select [value]="rarity()" (selectionChange)="rarity.set($event.value)">
+                  <mat-option [value]="null">{{ t('sets.allRarities') }}</mat-option>
+                  @for (r of rarities(); track r.code) {
+                    <mat-option [value]="r.code">{{ rarityText(r) }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            }
+          </div>
+
+          @if (auth.isAuthenticated()) {
+            <form class="bulk" (submit)="$event.preventDefault(); markNumbers(nums.value, true)">
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>{{ t('sets.byNumbers') }}</mat-label>
+                <input #nums matInput [placeholder]="t('sets.byNumbersHint')" />
+              </mat-form-field>
+              <button mat-flat-button type="submit" [disabled]="busy()">
+                {{ t('sets.markOwned') }}
+              </button>
+              <button
+                mat-stroked-button
+                type="button"
+                [disabled]="busy()"
+                (click)="markNumbers(nums.value, false)"
+              >
+                {{ t('sets.markMissing') }}
+              </button>
+              @if (rarity() !== null && visibleMissing().length) {
+                <button mat-button type="button" [disabled]="busy()" (click)="markVisible()">
+                  {{ t('sets.markVisible', { count: visibleMissing().length }) }}
+                </button>
+              }
+            </form>
+          }
+
+          <p class="muted shown">{{ t('sets.shown', { count: visible().length }) }}</p>
+          <ul class="checklist" role="list">
+            @for (m of visible(); track m.item.id) {
+              <li class="tile" [class.owned]="m.quantity > 0">
+                @if (auth.isAuthenticated()) {
+                  <button
+                    type="button"
+                    class="toggle"
+                    [attr.aria-pressed]="m.quantity > 0"
+                    [disabled]="busy()"
+                    (click)="toggle(m)"
+                  >
+                    <ng-container
+                      [ngTemplateOutlet]="tileBody"
+                      [ngTemplateOutletContext]="{ $implicit: m }"
+                    />
+                  </button>
+                  <a
+                    class="open"
+                    mat-icon-button
+                    [routerLink]="['/h', hobby(), 'items', m.item.id]"
+                    [matTooltip]="t('sets.openItem')"
+                    [attr.aria-label]="t('sets.openItemNamed', { title: m.item.title })"
+                    ><mat-icon>open_in_new</mat-icon></a
+                  >
+                  @if (m.quantity > 0) {
+                    <div class="copies">
+                      <button
+                        type="button"
+                        mat-icon-button
+                        [disabled]="busy() || m.quantity <= 1"
+                        [attr.aria-label]="t('sets.copyLess', { title: m.item.title })"
+                        (click)="copies(m, -1)"
+                      >
+                        <mat-icon>remove</mat-icon>
+                      </button>
+                      <span>{{ t('sets.copies', { count: m.quantity }) }}</span>
+                      <button
+                        type="button"
+                        mat-icon-button
+                        [disabled]="busy() || m.quantity >= 999"
+                        [attr.aria-label]="t('sets.copyMore', { title: m.item.title })"
+                        (click)="copies(m, 1)"
+                      >
+                        <mat-icon>add</mat-icon>
+                      </button>
+                    </div>
+                  }
+                  @if (summary()?.mine) {
+                    <button
+                      type="button"
+                      class="drop"
+                      mat-icon-button
+                      [matTooltip]="t('sets.removeCard')"
+                      [attr.aria-label]="t('sets.removeCardNamed', { title: m.item.title })"
+                      (click)="removeItem(m)"
+                    >
+                      <mat-icon>close</mat-icon>
+                    </button>
+                  }
+                } @else {
+                  <a class="toggle" [routerLink]="['/h', hobby(), 'items', m.item.id]">
+                    <ng-container
+                      [ngTemplateOutlet]="tileBody"
+                      [ngTemplateOutletContext]="{ $implicit: m }"
+                    />
+                  </a>
+                }
+              </li>
+            }
+          </ul>
+          <ng-template #tileBody let-m>
+            <span class="cover">
+              @if (m.item.coverUrl && !broken().has(m.item.id)) {
+                <img
+                  [src]="m.item.coverUrl"
+                  alt=""
+                  loading="lazy"
+                  (error)="markBroken(m.item.id)"
+                />
+              } @else {
+                <hc-cover-placeholder [title]="m.item.title" icon="style" [hobby]="hobby()" />
+              }
+              @if (m.quantity > 0) {
+                <span class="check card-owned"><mat-icon>check</mat-icon></span>
+              }
+              @if (m.quantity > 1) {
+                <span class="qty">×{{ m.quantity }}</span>
+              }
+            </span>
+            <span class="label">
+              <span class="num">{{ numberOf(m) }}</span>
+              <span class="title">{{ m.item.title }}</span>
+              @if (m.rarityLabel) {
+                <span class="rar">{{ m.rarityLabel }}</span>
+              }
+              @if (m.quantity === 0 && m.inWishlist) {
+                <mat-icon class="wished" [attr.aria-label]="t('sets.inWishlist')"
+                  >favorite</mat-icon
+                >
+              }
+            </span>
+          </ng-template>
+        } @else {
+          <hc-empty-state
+            icon="style"
+            [title]="t(s.mine ? 'sets.emptyOwnTitle' : 'sets.emptySet')"
+            [text]="s.mine ? t('sets.emptyOwnText') : undefined"
+          />
+        }
+      }
+    </ng-container>
+  `,
+  styles: `
+    .back {
+      margin: -8px 0 8px -8px;
+    }
+    .head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      .page-title {
+        margin-bottom: 4px;
+        overflow-wrap: anywhere;
+      }
+    }
+    .info {
+      flex: 1 1 280px;
+      min-width: 0;
+    }
+    .meta,
+    .muted,
+    .desc {
+      color: var(--mat-sys-on-surface-variant);
+      margin: 0;
+    }
+    .desc {
+      margin-top: 8px;
+    }
+    .inline {
+      font-size: 16px;
+      width: 16px;
+      height: 16px;
+      vertical-align: -3px;
+    }
+    .progress {
+      flex: 0 1 280px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 200px;
+    }
+    .done {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--mat-sys-primary);
+    }
+    .follow,
+    .own,
+    .filters,
+    .bulk {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .follow,
+    .own {
+      padding: 12px;
+      border-radius: var(--hc-radius);
+      background: var(--mat-sys-surface-container-low);
+    }
+    .due {
+      width: 180px;
+    }
+    .add {
+      flex: 1 1 260px;
+      max-width: 420px;
+    }
+    .rarity {
+      width: 200px;
+    }
+    .filters mat-button-toggle-group {
+      max-width: 100%;
+      overflow-x: auto;
+    }
+    .bulk mat-form-field {
+      flex: 1 1 220px;
+      max-width: 320px;
+    }
+    .danger {
+      color: var(--mat-sys-error);
+    }
+    .shown {
+      margin-bottom: 8px;
+    }
+    .checklist {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 10px;
+    }
+    .tile {
+      position: relative;
+      min-width: 0;
+    }
+    .toggle {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      padding: 0;
+      border: 2px solid transparent;
+      border-radius: var(--hc-radius);
+      background: var(--mat-sys-surface-container-low);
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      text-decoration: none;
+      cursor: pointer;
+      overflow: hidden;
+      &:focus-visible {
+        outline: 2px solid var(--mat-sys-primary);
+        outline-offset: 2px;
+      }
+      &:disabled {
+        cursor: progress;
+      }
+    }
+    .tile:not(.owned) .cover img,
+    .tile:not(.owned) .cover hc-cover-placeholder {
+      opacity: 0.45;
+      filter: grayscale(0.7);
+    }
+    .tile.owned .toggle {
+      border-color: var(--mat-sys-primary);
+    }
+    .cover {
+      position: relative;
+      display: block;
+      aspect-ratio: 5 / 7;
+      background: var(--mat-sys-surface-container-high);
+      img,
+      hc-cover-placeholder {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+    }
+    .check {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--mat-sys-primary);
+      color: var(--mat-sys-on-primary);
+      mat-icon {
+        font-size: 18px;
+        width: 18px;
+        height: 18px;
+      }
+    }
+    .qty {
+      position: absolute;
+      bottom: 6px;
+      left: 6px;
+      padding: 0 6px;
+      border-radius: var(--hc-control-radius);
+      background: var(--mat-sys-secondary-container);
+      color: var(--mat-sys-on-secondary-container);
+      font: var(--mat-sys-label-medium);
+    }
+    .open {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      background: color-mix(in srgb, var(--mat-sys-surface) 80%, transparent);
+    }
+    .copies {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 2px;
+      font: var(--mat-sys-label-medium);
+      color: var(--mat-sys-on-surface-variant);
+    }
+    .drop {
+      position: absolute;
+      top: 42px;
+      right: 2px;
+      background: color-mix(in srgb, var(--mat-sys-surface) 80%, transparent);
+    }
+    .label {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 2px 6px;
+      padding: 8px;
+    }
+    .num {
+      font: var(--mat-sys-label-large);
+      color: var(--mat-sys-primary);
+    }
+    .title {
+      flex: 1 1 100%;
+      font: var(--mat-sys-body-small);
+      overflow-wrap: anywhere;
+    }
+    .rar {
+      font: var(--mat-sys-label-small);
+      color: var(--mat-sys-on-surface-variant);
+    }
+    .wished {
+      font-size: 16px;
+      width: 16px;
+      height: 16px;
+      color: var(--mat-sys-error);
+    }
+    @media (max-width: 599px) {
+      .checklist {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .label {
+        padding: 6px;
+      }
+      .open {
+        display: none;
+      }
+      .drop {
+        top: 2px;
+      }
+    }
+  `,
+})
+export class SetDetail {
+  private readonly api = inject(Api);
+  private readonly router = inject(Router);
+  private readonly snack = inject(MatSnackBar);
+  private readonly dialogs = inject(Dialogs);
+  private readonly transloco = inject(TranslocoService);
+  protected readonly auth = inject(AuthService);
+  readonly hobby = input.required<string>();
+  readonly key = input.required<string>();
+
+  protected readonly today = new Date().toISOString().slice(0, 10);
+  protected readonly detail = signal<SetDetailView | null>(null);
+  protected readonly notFound = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly filter = signal<Filter>('all');
+  protected readonly rarity = signal<string | null>(null);
+  protected readonly suggestions = signal<ItemSuggestionView[]>([]);
+  protected readonly broken = signal<Set<string>>(new Set());
+
+  protected readonly summary = computed<SetSummaryView | null>(() => this.detail()?.set ?? null);
+  protected readonly members = computed<SetMemberView[]>(() => this.detail()?.members ?? []);
+  protected readonly rarities = computed<SetRarityView[]>(() => this.detail()?.rarities ?? []);
+  protected readonly percent = computed(() => setPercent(this.summary() ?? { total: 0 }));
+  /** Número de cada item (el suyo o su posición), por id. */
+  private readonly numbers = computed(
+    () => new Map(this.members().map((m, i) => [m.item.id, memberNumber(m, i)])),
+  );
+  protected readonly visible = computed(() => {
+    const f = this.filter();
+    const r = this.rarity();
+    return this.members().filter(
+      (m) =>
+        (r === null || m.rarity === r) &&
+        (f === 'all' ||
+          (f === 'missing' && m.quantity === 0) ||
+          (f === 'owned' && m.quantity > 0) ||
+          (f === 'duplicates' && m.quantity > 1)),
+    );
+  });
+  protected readonly visibleMissing = computed(() =>
+    this.visible().filter((m) => m.quantity === 0),
+  );
+  protected readonly missingNotWished = computed(
+    () => this.members().filter((m) => m.quantity === 0 && !m.inWishlist).length,
+  );
+
+  private suggestTimer?: ReturnType<typeof setTimeout>;
+
+  constructor() {
+    effect(() => {
+      const hobby = this.hobby();
+      const key = this.key();
+      this.auth.isAuthenticated();
+      untracked(() => this.load(hobby, key));
+    });
+  }
+
+  protected numberOf(m: SetMemberView): string {
+    return this.numbers().get(m.item.id) ?? '';
+  }
+
+  protected rarityText(r: SetRarityView): string {
+    return this.auth.isAuthenticated()
+      ? `${r.label} (${r.owned}/${r.total})`
+      : `${r.label} (${r.total})`;
+  }
+
+  protected markBroken(id: string): void {
+    this.broken.update((b) => new Set(b).add(id));
+  }
+
+  /** Tocar una carta: la añade a la colección o la quita (al momento; si falla, vuelve atrás). */
+  protected toggle(m: SetMemberView): void {
+    this.mark([m.item.id], m.quantity === 0);
+  }
+
+  protected markNumbers(text: string, owned: boolean): void {
+    const wanted = pickNumbers(text, [...this.numbers().values()]);
+    const ids = this.members()
+      .filter((m) => wanted.has(this.numberOf(m)) && m.quantity > 0 !== owned)
+      .map((m) => m.item.id);
+    if (!wanted.size) {
+      this.toast('sets.noNumbers');
+      return;
+    }
+    if (!ids.length) {
+      this.toast(owned ? 'sets.alreadyOwned' : 'sets.alreadyMissing');
+      return;
+    }
+    this.mark(ids, owned);
+  }
+
+  protected markVisible(): void {
+    this.mark(
+      this.visibleMissing().map((m) => m.item.id),
+      true,
+    );
+  }
+
+  private async mark(ids: string[], owned: boolean): Promise<void> {
+    const d = this.detail();
+    if (!d || !ids.length) return;
+    const batch = ids.slice(0, MAX_MARKS);
+    const chosen = new Set(batch);
+    const before = d;
+    this.patchMembers((m) =>
+      chosen.has(m.item.id) ? { ...m, quantity: owned ? Math.max(1, m.quantity) : 0 } : m,
+    );
+    this.busy.set(true);
+    try {
+      const set = await this.api.invoke(markSetItems, {
+        key: this.key(),
+        body: { itemIds: batch, owned },
+      });
+      this.detail.update((x) => (x ? { ...x, set: { ...x.set, ...set } } : x));
+      if (batch.length > 1) {
+        this.toast(owned ? 'sets.marked' : 'sets.unmarked', { count: batch.length });
+      }
+      if (set.total > 0 && set.owned === set.total && before.set.owned !== set.total) {
+        this.toast('sets.completedToast');
+      }
+    } catch (e) {
+      this.detail.set(before);
+      this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 4000 });
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** Una copia más o menos (las repetidas); para quitarla del todo se toca la carta. */
+  protected async copies(m: SetMemberView, delta: number): Promise<void> {
+    const quantity = Math.min(999, Math.max(1, m.quantity + delta));
+    if (quantity === m.quantity) return;
+    const before = this.detail();
+    this.patchMembers((x) => (x.item.id === m.item.id ? { ...x, quantity } : x));
+    this.busy.set(true);
+    try {
+      await this.api.invoke(patchMyItem, { itemId: m.item.id, body: { quantity } });
+      this.detail.update((x) =>
+        x
+          ? {
+              ...x,
+              set: {
+                ...x.set,
+                duplicates: x.members.reduce((n, y) => n + Math.max(0, y.quantity - 1), 0),
+              },
+            }
+          : x,
+      );
+    } catch (e) {
+      this.detail.set(before);
+      this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 4000 });
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async follow(
+    goal: boolean,
+    goalDue: string | null,
+    alertOnSale: boolean,
+  ): Promise<void> {
+    try {
+      const set = await this.api.invoke(followSet, {
+        key: this.key(),
+        body: { goal, goalDue: goal ? (goalDue ?? undefined) : undefined, alertOnSale },
+      });
+      this.detail.update((x) => (x ? { ...x, set: { ...x.set, ...set } } : x));
+    } catch (e) {
+      this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 4000 });
+    }
+  }
+
+  protected async unfollow(): Promise<void> {
+    try {
+      await this.api.invoke(unfollowSet, { key: this.key() });
+      this.detail.update((x) => (x ? { ...x, set: { ...x.set, follow: undefined } } : x));
+    } catch (e) {
+      this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 4000 });
+    }
+  }
+
+  protected async wishlistMissing(): Promise<void> {
+    try {
+      const r = await this.api.invoke(wishlistSetMissing, { key: this.key() });
+      this.toast('sets.wishlisted', { count: r.added });
+      await this.load(this.hobby(), this.key());
+    } catch (e) {
+      this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 4000 });
+    }
+  }
+
+  // --- Set propio (una lista marcada como set) ------------------------------------------
+
+  private listId(): string {
+    return this.key().slice('list:'.length);
+  }
+
+  protected suggest(q: string): void {
+    clearTimeout(this.suggestTimer);
+    if (q.trim().length < 2) {
+      this.suggestions.set([]);
+      return;
+    }
+    this.suggestTimer = setTimeout(async () => {
+      try {
+        const owned = new Set(this.members().map((m) => m.item.id));
+        const r = await this.api.invoke(autocompleteItems, { q, hobby: this.hobby(), limit: 10 });
+        this.suggestions.set(r.filter((o) => !owned.has(o.id)));
+      } catch {
+        this.suggestions.set([]);
+      }
+    }, 250);
+  }
+
+  protected async add(item: ItemSuggestionView): Promise<void> {
+    try {
+      await this.api.invoke(addListItem, { id: this.listId(), itemId: item.id, body: {} });
+      this.suggestions.set([]);
+      await this.load(this.hobby(), this.key());
+    } catch (e) {
+      this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 4000 });
+    }
+  }
+
+  protected async removeItem(m: SetMemberView): Promise<void> {
+    await this.api.invoke(removeListItem, { id: this.listId(), itemId: m.item.id });
+    await this.load(this.hobby(), this.key());
+  }
+
+  protected async setPublic(value: boolean): Promise<void> {
+    await this.saveList({ visibility: value ? 'PUBLIC' : 'PRIVATE' });
+  }
+
+  protected async rename(): Promise<void> {
+    const s = this.summary();
+    if (!s) return;
+    const name = await this.dialogs.prompt({
+      title: this.transloco.translate('sets.rename'),
+      label: this.transloco.translate('sets.createName'),
+      value: s.name,
+      maxLength: 100,
+    });
+    if (name) await this.saveList({ name });
+  }
+
+  protected async remove(): Promise<void> {
+    const s = this.summary();
+    if (!s) return;
+    const ok = await this.dialogs.confirm(
+      this.transloco.translate('sets.deleteConfirm', { name: s.name }),
+      { danger: true, confirmKey: 'sets.delete' },
+    );
+    if (!ok) return;
+    await this.api.invoke(deleteList, { id: this.listId() });
+    await this.router.navigate(['/h', this.hobby(), 'sets']);
+  }
+
+  private async saveList(change: {
+    name?: string;
+    visibility?: 'PUBLIC' | 'PRIVATE';
+  }): Promise<void> {
+    const s = this.summary();
+    if (!s) return;
+    try {
+      await this.api.invoke(updateList, {
+        id: this.listId(),
+        body: {
+          name: change.name ?? s.name,
+          description: s.description,
+          visibility: change.visibility ?? (s.publicSet ? 'PUBLIC' : 'PRIVATE'),
+          hobby: this.hobby(),
+          ranked: false,
+          set: true,
+        },
+      });
+      await this.load(this.hobby(), this.key());
+    } catch (e) {
+      this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 4000 });
+    }
+  }
+
+  private patchMembers(fn: (m: SetMemberView) => SetMemberView): void {
+    this.detail.update((x) => (x ? { ...x, members: x.members.map(fn) } : x));
+  }
+
+  private toast(key: string, params?: Record<string, unknown>): void {
+    this.snack.open(this.transloco.translate(key, params), undefined, { duration: 3000 });
+  }
+
+  private async load(hobby: string, key: string): Promise<void> {
+    try {
+      this.detail.set(await this.api.invoke(getSet, { hobby, key }));
+      this.notFound.set(false);
+    } catch {
+      this.detail.set(null);
+      this.notFound.set(true);
+    }
+  }
+}

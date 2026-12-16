@@ -33,6 +33,7 @@ import {
   FormAttribute,
 } from '../../../shared/attribute-form';
 import { I18nInput, I18nText, i18nText } from '../../../shared/i18n-input';
+import { SetGroupingForm } from './set-grouping-form';
 import { Dialogs } from '../../../shared/dialogs';
 
 /** Atributo editable (copia local del borrador). */
@@ -89,6 +90,7 @@ const TYPES: AttributeType[] = [
     TranslocoDirective,
     I18nInput,
     AttributeForm,
+    SetGroupingForm,
   ],
   templateUrl: './schema-editor.html',
   styleUrls: ['./admin-config.scss', './schema-editor.scss'],
@@ -107,6 +109,10 @@ export class SchemaEditor implements OnInit {
   protected readonly types = TYPES;
   protected readonly contentType = signal<AdminContentTypeView | null>(null);
   protected readonly schemas = signal<SchemaView[]>([]);
+  /** Atributos del esquema publicado (para elegir los de sets, ADR-116); null si no hay. */
+  protected readonly publishedAttributes = computed(
+    () => this.schemas().find((s) => s.status === 'PUBLISHED')?.attributes ?? null,
+  );
   protected readonly selected = signal<SchemaView | null>(null);
   protected readonly attributes = signal<EditableAttribute[]>([]);
   protected readonly selectedIndex = signal<number | null>(null);

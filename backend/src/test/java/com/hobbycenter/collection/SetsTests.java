@@ -1,0 +1,267 @@
+package com.hobbycenter.collection;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Base64;
+import java.util.List;
+import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+
+import com.hobbycenter.AuthTestSupport;
+import com.hobbycenter.AuthTestSupport.LoggedIn;
+import com.hobbycenter.IntegrationTest;
+import com.hobbycenter.TestMailConfiguration.RecordingEmailSender;
+import com.jayway.jsonpath.JsonPath;
+
+/**
+ * Coleccionar sets (ADR-116): sets de cartas con su lista numerada, marcar rápido, seguirlos como
+ * objetivo con aviso de venta, completarlos (aviso y logro), sets propios y series.
+ */
+@IntegrationTest
+class SetsTests {
+
+	static final String CARD_TYPE = "01900000-0000-7000-8000-000000000902";
+
+	@Autowired
+	MockMvcTester mvc;
+
+	@Autowired
+	RecordingEmailSender mail;
+
+	@Autowired
+	JdbcClient jdbc;
+
+	@Autowired
+	WishlistAlerts alerts;
+
+	@Test
+	void cardSetChecklistMarkingAndCompletion() {
+		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		String tag = UUID.randomUUID().toString().substring(0, 8);
+		String code = "T" + tag;
+		UUID ten = card("Dragón " + tag, code, "Prueba " + tag, "10", "RARE");
+		UUID two = card("Elfo " + tag, code, "Prueba " + tag, "2", "COMMON");
+		UUID tenA = card("Dragón alt " + tag, code, "Prueba " + tag, "10a", "MYTHIC");
+		String key = "card:" + CARD_TYPE + ":"
+				+ Base64.getUrlEncoder().withoutPadding().encodeToString(code.getBytes(StandardCharsets.UTF_8));
+
+		// Explorar sin sesión: el set con su total, sin progreso
+		assertThat(mvc.get().uri("/api/v1/hobbies/tcg/sets?q=" + tag).exchange()).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.totalElements").isEqualTo(1);
+			assertThat(json).extractingPath("$.content[0].key").isEqualTo(key);
+			assertThat(json).extractingPath("$.content[0].name").isEqualTo("Prueba " + tag);
+			assertThat(json).extractingPath("$.content[0].total").isEqualTo(3);
+			assertThat(json).extractingPath("$.content[0].group").isEqualTo("MAGIC");
+			assertThat(json).extractingPath("$.content[0].owned").isNull();
+		});
+
+		// La lista, en orden natural de número y con la rareza traducida
+		assertThat(send(ana, "GET", "/api/v1/hobbies/tcg/sets/" + key, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.members[*].item.id")
+				.isEqualTo(List.of(two.toString(), ten.toString(), tenA.toString()));
+			assertThat(json).extractingPath("$.members[0].rarityLabel").isIn("Común", "Common");
+			assertThat(json).extractingPath("$.set.owned").isEqualTo(0);
+			assertThat(json).extractingPath("$.rarities[*].code").isEqualTo(List.of("COMMON", "RARE", "MYTHIC"));
+		});
+		// Con otro hobby en la URL no existe
+		assertThat(send(ana, "GET", "/api/v1/hobbies/books/sets/" + key, null)).hasStatus(404);
+
+		// Seguirlo como objetivo; marcar dos de una vez
+		assertThat(send(ana, "PUT", "/api/v1/me/sets/" + key + "/follow",
+				"{\"goal\":true,\"goalDue\":\"2099-01-01\",\"alertOnSale\":true}")).bodyJson()
+			.extractingPath("$.follow.goal")
+			.isEqualTo(true);
+		assertThat(send(ana, "POST", "/api/v1/me/sets/" + key + "/marks",
+				"{\"itemIds\":[\"" + two + "\",\"" + ten + "\"],\"owned\":true}")).bodyJson()
+			.extractingPath("$.owned")
+			.isEqualTo(2);
+		assertThat(send(ana, "GET", "/api/v1/me/items/" + two, null)).bodyJson()
+			.extractingPath("$.inCollection")
+			.isEqualTo(true);
+		// Solo items del set
+		assertThat(send(ana, "POST", "/api/v1/me/sets/" + key + "/marks",
+				"{\"itemIds\":[\"" + UUID.randomUUID() + "\"],\"owned\":true}")).hasStatus(400);
+
+		// Se vende la que falta: aviso a quien sigue el set con aviso
+		assertThat(alerts.itemAvailable(tenA, WishlistAlerts.Kind.MARKETPLACE_LISTING, 1250L, "EUR", null,
+				"/marketplace/x", null)).isGreaterThanOrEqualTo(1);
+		await().atMost(Duration.ofSeconds(10))
+			.untilAsserted(() -> assertThat(types(ana)).contains("SET_ITEM_AVAILABLE"));
+
+		// Mis sets: sale como objetivo, con el progreso
+		assertThat(send(ana, "GET", "/api/v1/me/sets?hobby=tcg", null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$[0].key").isEqualTo(key);
+			assertThat(json).extractingPath("$[0].owned").isEqualTo(2);
+		});
+
+		// La última, desde la ficha del item: el set se completa (aviso y logro, una sola vez)
+		send(ana, "PUT", "/api/v1/me/items/" + tenA, "{\"inCollection\":true}");
+		await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+			assertThat(types(ana)).contains("SET_COMPLETED");
+			assertThat(jdbc.sql("""
+					SELECT count(*) FROM user_achievements ua JOIN achievements a ON a.id = ua.achievement_id
+					WHERE ua.user_id = :u AND a.code = 'SET_COMPLETED_1'
+					""").param("u", userId(ana)).query(Long.class).single()).isEqualTo(1L);
+		});
+		assertThat(send(ana, "GET", "/api/v1/hobbies/tcg/sets/" + key, null)).bodyJson()
+			.extractingPath("$.set.follow.completedAt")
+			.isNotNull();
+
+		// Desmarcar la quita de la colección
+		assertThat(send(ana, "POST", "/api/v1/me/sets/" + key + "/marks",
+				"{\"itemIds\":[\"" + two + "\"],\"owned\":false}")).bodyJson()
+			.extractingPath("$.owned")
+			.isEqualTo(2);
+		assertThat(send(ana, "GET", "/api/v1/me/items/" + two, null)).bodyJson()
+			.extractingPath("$.inCollection")
+			.isEqualTo(false);
+
+		// Lo que falta, a la wishlist
+		assertThat(send(ana, "POST", "/api/v1/me/sets/" + key + "/wishlist", null)).bodyJson()
+			.extractingPath("$.added")
+			.isEqualTo(1);
+		assertThat(send(ana, "DELETE", "/api/v1/me/sets/" + key + "/follow", null)).hasStatus(204);
+		assertThat(send(ana, "GET", "/api/v1/hobbies/tcg/sets/card:nada", null)).hasStatus(404);
+	}
+
+	@Test
+	void ownSetsAndSeries() {
+		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
+		LoggedIn ana = auth.registerVerifyAndLogin();
+		LoggedIn bob = auth.registerVerifyAndLogin();
+		String tag = UUID.randomUUID().toString().substring(0, 8);
+		UUID a = card("Uno " + tag, "A" + tag, "Set A " + tag, "1", "COMMON");
+		UUID b = card("Dos " + tag, "B" + tag, "Set B " + tag, "1", "COMMON");
+
+		// Un set propio necesita hobby
+		assertThat(send(ana, "POST", "/api/v1/me/lists", "{\"name\":\"Mis dragones\",\"set\":true}")).hasStatus(400);
+		String listId = JsonPath.read(body(send(ana, "POST", "/api/v1/me/lists",
+				"{\"name\":\"Dragones-" + tag + "\",\"set\":true,\"hobby\":\"tcg\",\"visibility\":\"PRIVATE\"}")), "$.id");
+		send(ana, "PUT", "/api/v1/me/lists/" + listId + "/items/" + a, "{}");
+		send(ana, "PUT", "/api/v1/me/lists/" + listId + "/items/" + b, "{}");
+		String key = "list:" + listId;
+		assertThat(send(ana, "GET", "/api/v1/me/lists", null)).bodyJson()
+			.extractingPath("$[?(@.id=='" + listId + "')].set")
+			.isEqualTo(List.of(true));
+		assertThat(send(ana, "GET", "/api/v1/me/sets?hobby=tcg", null)).bodyJson()
+			.extractingPath("$[?(@.key=='" + key + "')].total")
+			.isEqualTo(List.of(2));
+		// Privado: nadie más lo ve ni sale en Explorar
+		assertThat(send(bob, "GET", "/api/v1/hobbies/tcg/sets/" + key, null)).hasStatus(404);
+		assertThat(send(bob, "GET", "/api/v1/hobbies/tcg/sets?q=dragones-" + tag, null)).bodyJson()
+			.extractingPath("$.totalElements")
+			.isEqualTo(0);
+
+		// Público: lo ve y lo puede seguir; marcar desde él añade a su propia colección
+		send(ana, "PATCH", "/api/v1/me/lists/" + listId,
+				"{\"name\":\"Dragones-" + tag + "\",\"visibility\":\"PUBLIC\",\"hobby\":\"tcg\"}");
+		assertThat(send(bob, "GET", "/api/v1/hobbies/tcg/sets?q=dragones-" + tag, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.content[0].key").isEqualTo(key);
+			assertThat(json).extractingPath("$.content[0].kind").isEqualTo("LIST");
+			assertThat(json).extractingPath("$.content[0].owner").isEqualTo(ana.username());
+		});
+		assertThat(send(bob, "POST", "/api/v1/me/sets/" + key + "/marks",
+				"{\"itemIds\":[\"" + a + "\"],\"owned\":true}")).bodyJson()
+			.extractingPath("$.owned")
+			.isEqualTo(1);
+
+		// Series del catálogo (ADR-101) siguen siendo sets
+		UUID saga = item("Saga " + tag);
+		UUID one = item("Tomo 1 " + tag);
+		UUID two = item("Tomo 2 " + tag);
+		relation(one, saga, "PART_OF", 1);
+		relation(saga, two, "CONTAINS", 2);
+		send(ana, "PUT", "/api/v1/me/items/" + one, "{\"inCollection\":true}");
+		assertThat(send(ana, "GET", "/api/v1/me/sets?hobby=gaming", null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$[?(@.key=='series:" + saga + "')].owned").isEqualTo(List.of(1));
+			assertThat(json).extractingPath("$[?(@.key=='series:" + saga + "')].total").isEqualTo(List.of(2));
+		});
+
+		// Al dejar de ser un set, ya no sale
+		send(ana, "PATCH", "/api/v1/me/lists/" + listId,
+				"{\"name\":\"Dragones-" + tag + "\",\"hobby\":\"tcg\",\"set\":false}");
+		assertThat(send(bob, "GET", "/api/v1/hobbies/tcg/sets/" + key, null)).hasStatus(404);
+	}
+
+	private UUID card(String title, String setCode, String setName, String number, String rarity) {
+		UUID id = UUID.randomUUID();
+		jdbc.sql("""
+				INSERT INTO items (id, hobby_id, content_type_id, schema_version, title, slug, origin, status, attributes)
+				SELECT :id, t.hobby_id, t.id, 1, :title, :slug, 'ADMIN', 'PUBLISHED',
+				       jsonb_build_object('game', 'MAGIC', 'setCode', :code, 'set', :set, 'collectorNumber', :num,
+				                          'rarity', :rarity)
+				FROM content_types t WHERE t.id = CAST(:type AS uuid)
+				""")
+			.param("id", id)
+			.param("title", title)
+			.param("slug", "set-" + id)
+			.param("code", setCode)
+			.param("set", setName)
+			.param("num", number)
+			.param("rarity", rarity)
+			.param("type", CARD_TYPE)
+			.update();
+		return id;
+	}
+
+	private UUID item(String title) {
+		UUID id = UUID.randomUUID();
+		jdbc.sql("""
+				INSERT INTO items (id, hobby_id, content_type_id, schema_version, title, slug, origin, status)
+				SELECT :id, t.hobby_id, t.id, 1, :title, :slug, 'ADMIN', 'PUBLISHED' FROM content_types t
+				WHERE t.id = CAST('01900000-0000-7000-8000-000000000702' AS uuid)
+				""").param("id", id).param("title", title).param("slug", "ser-" + id).update();
+		return id;
+	}
+
+	private void relation(UUID source, UUID target, String type, int order) {
+		jdbc.sql("""
+				INSERT INTO item_relations (id, source_item_id, target_item_id, relation_type, sort_order)
+				VALUES (:id, :s, :t, :type, :o)
+				""").param("id", UUID.randomUUID()).param("s", source).param("t", target).param("type", type)
+			.param("o", order).update();
+	}
+
+	private List<String> types(LoggedIn who) {
+		return JsonPath.read(body(send(who, "GET", "/api/v1/me/notifications", null)), "$.content[*].type");
+	}
+
+	private UUID userId(LoggedIn who) {
+		return jdbc.sql("SELECT id FROM users WHERE email = :e").param("e", who.email()).query(UUID.class).single();
+	}
+
+	private static String body(MvcTestResult r) {
+		try {
+			return r.getResponse().getContentAsString(StandardCharsets.UTF_8);
+		}
+		catch (java.io.UnsupportedEncodingException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	private MvcTestResult send(LoggedIn who, String method, String uri, String json) {
+		var request = switch (method) {
+			case "POST" -> mvc.post().uri(uri);
+			case "PUT" -> mvc.put().uri(uri);
+			case "PATCH" -> mvc.patch().uri(uri);
+			case "DELETE" -> mvc.delete().uri(uri);
+			default -> mvc.get().uri(uri);
+		};
+		request = request.header(HttpHeaders.AUTHORIZATION, who.bearer());
+		if (json != null) {
+			request = request.contentType(MediaType.APPLICATION_JSON).content(json);
+		}
+		return request.exchange();
+	}
+
+}

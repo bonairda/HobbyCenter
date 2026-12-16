@@ -125,6 +125,9 @@ class NotificationMessages {
 				"/settings/subscription";
 			case "GOAL_REACHED" -> "/goals";
 			case "LOAN_DUE" -> "/loans";
+			case "SET_COMPLETED" -> p.get("hobby") != null ? "/h/" + p.get("hobby") + "/sets/" + p.get("setKey")
+					: "/notifications";
+			case "SET_ITEM_AVAILABLE" -> p.get("route") instanceof String r && r.startsWith("/") ? r : "/notifications";
 			case "ACHIEVEMENT_UNLOCKED" -> p.get("username") instanceof String u && !u.isBlank() ? "/u/" + u + "/stats"
 					: "/notifications";
 			default -> actorUsername != null ? "/u/" + actorUsername : "/notifications";

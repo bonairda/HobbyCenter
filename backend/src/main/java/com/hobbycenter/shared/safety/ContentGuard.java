@@ -11,10 +11,12 @@ import java.util.UUID;
  */
 public interface ContentGuard {
 
-	/** Tipo de contenido: los cuatro primeros son públicos y se pueden reportar. */
+	/** Tipo de contenido: los públicos (que se pueden reportar) dicen {@code true}. */
 	enum Kind {
 
-		POST(true), COMMENT(true), REVIEW(true), LISTING(true), REPLY(false), MESSAGE(false), EDITION(false), JOURNAL(false);
+		POST(true), COMMENT(true), REVIEW(true), LISTING(true), REPLY(false), MESSAGE(false), EDITION(false), JOURNAL(false),
+		/** Nombre y descripción de una lista o un set propio públicos (ADR-116). */
+		LIST(true);
 
 		private final boolean reviewable;
 

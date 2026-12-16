@@ -21,7 +21,10 @@ class ItemMergedListener {
 
 	private final Clock clock;
 
-	ItemMergedListener(UserItemRepository userItems, JdbcClient jdbc, Clock clock) {
+	private final SetService sets;
+
+	ItemMergedListener(UserItemRepository userItems, JdbcClient jdbc, Clock clock, SetService sets) {
+		this.sets = sets;
 		this.userItems = userItems;
 		this.jdbc = jdbc;
 		this.clock = clock;
@@ -29,6 +32,7 @@ class ItemMergedListener {
 
 	@ApplicationModuleListener
 	void on(ItemMerged e) {
+		sets.itemMerged(e.itemId(), e.targetItemId());
 		for (UserItem source : userItems.findByItem(e.itemId())) {
 			userItems.find(source.getUserId(), e.targetItemId()).ifPresentOrElse(target -> {
 				target.absorb(source);

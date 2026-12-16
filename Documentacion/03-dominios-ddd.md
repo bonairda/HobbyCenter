@@ -142,7 +142,10 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 
 - **Valor de la colección (Fase 26, [ADR-100](08-registro-decisiones.md#adr-100)):** `ValuationService` estima el valor con los precios de las `PriceSource` (Marketplace y Shops) y guarda una foto diaria.
 
-- **Series (Fase 26, [ADR-101](08-registro-decisiones.md#adr-101)):** `SeriesService` cruza la colección con las series que da `ItemCatalog` (Content) para mostrar el progreso y pasar lo que falta a la wishlist.
+- **Sets (Fase 27, [ADR-116](08-registro-decisiones.md#adr-116)):** `SetService` sustituye al `SeriesService` de la Fase 26 ([ADR-101](08-registro-decisiones.md#adr-101)). Un set es una serie, un set de cartas (los dos, de `ItemCatalog`: Content agrupa las cartas por los atributos de `set_grouping`) o una lista propia marcada como set. Cruza sus items con la colección; marcar pasa por `CollectionService`.
+  - Seguir sets: `set_follows`, con objetivo y aviso de venta.
+  - Al añadir algo a la colección se mira si completa un set seguido y se publica `SetCompleted` (Notificaciones avisa; Engagement lo cuenta en `SETS_COMPLETED` con `CollectionInsights.completedSets`).
+  - `WishlistAlerts.itemAvailable` también avisa a quien sigue el set con aviso (`SetItemAvailable`).
 
 - **Diario (Fase 26, [ADR-102](08-registro-decisiones.md#adr-102)):** `JournalService` guarda cada partida, lectura o sesión y publica `ActivityLogged`; `CollectionInsights.yearCounts` da lo hecho en un año para los retos de Engagement.
 

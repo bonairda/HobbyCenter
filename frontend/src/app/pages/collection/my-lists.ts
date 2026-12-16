@@ -57,11 +57,18 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
       }
       <div class="grid">
         @for (l of lists(); track l.id) {
-          <a class="tile" [routerLink]="['/lists', l.id]">
+          <a
+            class="tile"
+            [routerLink]="
+              l.set && l.hobby ? ['/h', l.hobby, 'sets', 'list:' + l.id] : ['/lists', l.id]
+            "
+          >
             <mat-card appearance="outlined">
               <mat-card-content>
                 <div class="name">
-                  <mat-icon>{{ l.visibility === 'PRIVATE' ? 'lock' : 'list' }}</mat-icon>
+                  <mat-icon>{{
+                    l.set ? 'style' : l.visibility === 'PRIVATE' ? 'lock' : 'list'
+                  }}</mat-icon>
                   <strong>{{ l.name }}</strong>
                 </div>
                 @if (l.description) {
@@ -69,7 +76,8 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
                 }
                 <p class="meta">
                   {{ t('lists.count', { count: l.itemCount })
-                  }}{{ l.ranked ? ' · ' + t('lists.ranked') : '' }}
+                  }}{{ l.ranked ? ' · ' + t('lists.ranked') : ''
+                  }}{{ l.set ? ' · ' + t('lists.isSet') : '' }}
                 </p>
               </mat-card-content>
             </mat-card>

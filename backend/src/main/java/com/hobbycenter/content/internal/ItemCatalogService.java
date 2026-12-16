@@ -20,6 +20,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.hobbycenter.content.ContentEvents.ItemRejected;
 import com.hobbycenter.content.ItemCatalog;
+import com.hobbycenter.content.ItemCatalog.CatalogSet;
+import com.hobbycenter.content.ItemCatalog.CatalogSetRef;
+import com.hobbycenter.content.ItemCatalog.SetMember;
 
 @Service
 @Transactional(readOnly = true)
@@ -35,9 +38,12 @@ class ItemCatalogService implements ItemCatalog {
 
 	private final EditionService editions;
 
+	private final CardSets cardSets;
+
 	ItemCatalogService(ItemRepository items, JdbcClient jdbc, ApplicationEventPublisher events, Clock clock,
-			EditionService editions) {
+			EditionService editions, CardSets cardSets) {
 		this.editions = editions;
+		this.cardSets = cardSets;
 		this.items = items;
 		this.jdbc = jdbc;
 		this.events = events;
@@ -228,6 +234,31 @@ class ItemCatalogService implements ItemCatalog {
 				.add(rs.getObject(2, UUID.class)))
 			.list();
 		return out;
+	}
+
+	@Override
+	public List<CatalogSet> catalogSets(UUID hobbyId) {
+		return cardSets.sets(hobbyId);
+	}
+
+	@Override
+	public Optional<CatalogSet> catalogSet(UUID contentTypeId, String value) {
+		return cardSets.set(contentTypeId, value);
+	}
+
+	@Override
+	public List<SetMember> catalogSetMembers(UUID contentTypeId, String value) {
+		return cardSets.members(contentTypeId, value);
+	}
+
+	@Override
+	public Map<UUID, CatalogSetRef> catalogSetOf(Collection<UUID> itemIds) {
+		return cardSets.setOf(itemIds);
+	}
+
+	@Override
+	public List<UUID> seriesIn(UUID hobbyId) {
+		return cardSets.seriesIn(hobbyId);
 	}
 
 	@Override
