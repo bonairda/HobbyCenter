@@ -135,6 +135,8 @@ hobbycenter:
     # Verificación en dos pasos obligatoria para el equipo y las tiendas (ADR-093). Solo se
     # desactiva en desarrollo, tests y E2E (MFA_REQUIRED=false); en producción siempre activa.
     mfa-required: ${MFA_REQUIRED:true}
+  steam:
+    frontend-url: ${FRONTEND_URL:http://localhost:4200}
   integration:
     # Clave AES-256 (Base64, 32 bytes) para cifrar credenciales de integraciones y los secretos
     # de la verificación en dos pasos:

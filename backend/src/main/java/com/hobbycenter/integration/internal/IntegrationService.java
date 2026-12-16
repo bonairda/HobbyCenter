@@ -587,7 +587,7 @@ class IntegrationService {
 		return integrations.findByCode(code).orElseThrow(() -> ApiException.notFound("Integration"));
 	}
 
-	private boolean usable(Integration i) {
+	boolean usable(Integration i) {
 		return i.isActive() && credentialsReady(i);
 	}
 

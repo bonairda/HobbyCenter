@@ -1,0 +1,91 @@
+package com.hobbycenter.steam.internal;
+
+import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotBlank;
+
+/** Vistas y peticiones de Steam (ADR-133). */
+final class SteamDtos {
+
+	private SteamDtos() {
+	}
+
+	/**
+	 * @param enabled el servidor tiene clave de Steam
+	 * @param syncing se está actualizando o está en cola
+	 * @param phase GAMES, CATALOG o ACHIEVEMENTS mientras se actualiza
+	 * @param error código del último fallo, o null
+	 */
+	record SteamAccountView(@Schema(requiredMode = REQUIRED) boolean enabled,
+			@Schema(requiredMode = REQUIRED) boolean linked, String name, String profileUrl, Instant lastSyncAt,
+			@Schema(requiredMode = REQUIRED) boolean autoAdd, @Schema(requiredMode = REQUIRED) boolean syncing,
+			String phase, @Schema(requiredMode = REQUIRED) int phaseDone,
+			@Schema(requiredMode = REQUIRED) int phaseTotal, String error, SteamStatsView stats) {
+	}
+
+	/**
+	 * @param toAdd items del catálogo que faltan en la colección
+	 * @param notFound juegos que no están en el catálogo
+	 * @param history minutos por día de los últimos 30, desde que se vinculó
+	 */
+	record SteamStatsView(@Schema(requiredMode = REQUIRED) long games, @Schema(requiredMode = REQUIRED) long minutes,
+			@Schema(requiredMode = REQUIRED) long minutes2Weeks, @Schema(requiredMode = REQUIRED) long unplayed,
+			@Schema(requiredMode = REQUIRED) long achievementsUnlocked,
+			@Schema(requiredMode = REQUIRED) long achievementsTotal, @Schema(requiredMode = REQUIRED) long perfectGames,
+			@Schema(requiredMode = REQUIRED) long toAdd, @Schema(requiredMode = REQUIRED) long notFound,
+			@Schema(requiredMode = REQUIRED) List<SteamDayView> history) {
+	}
+
+	record SteamDayView(@Schema(requiredMode = REQUIRED) LocalDate day, @Schema(requiredMode = REQUIRED) int minutes) {
+	}
+
+	/** @param itemId item del catálogo, o null si no está */
+	record SteamGameView(@Schema(requiredMode = REQUIRED) String appId, @Schema(requiredMode = REQUIRED) String name,
+			UUID itemId, String hobby, String coverUrl, @Schema(requiredMode = REQUIRED) boolean inCollection,
+			@Schema(requiredMode = REQUIRED) int minutes, @Schema(requiredMode = REQUIRED) int minutes2Weeks,
+			Instant lastPlayedAt, @Schema(requiredMode = REQUIRED) int unlocked,
+			@Schema(requiredMode = REQUIRED) int achievements) {
+	}
+
+	/** @param unlockedAt null si no se ha conseguido o Steam no guarda cuándo */
+	record SteamAchievementView(@Schema(requiredMode = REQUIRED) String id, @Schema(requiredMode = REQUIRED) String name,
+			String description, @Schema(requiredMode = REQUIRED) boolean unlocked, Instant unlockedAt) {
+	}
+
+	/** @param error código del último fallo (p. ej. el límite de la colección) */
+	record SteamAddResultView(@Schema(requiredMode = REQUIRED) int added, @Schema(requiredMode = REQUIRED) int failed,
+			String error) {
+	}
+
+	record SteamLinkRequest(boolean app) {
+	}
+
+	record SteamLinkView(@Schema(requiredMode = REQUIRED) String url) {
+	}
+
+	record SteamConfirmRequest(@NotBlank String code) {
+	}
+
+	record SteamConfigRequest(boolean autoAdd) {
+	}
+
+	/** @param appIds null = todos los que faltan */
+	record SteamAddRequest(List<String> appIds, boolean withStatus) {
+	}
+
+	/** @param accounts cuentas vinculadas en el servidor */
+	record SteamSettingsView(@Schema(requiredMode = REQUIRED) boolean hasApiKey,
+			@Schema(requiredMode = REQUIRED) long accounts) {
+	}
+
+	/** @param apiKey vacía = quitar la guardada */
+	record SteamSettingsRequest(String apiKey) {
+	}
+
+}

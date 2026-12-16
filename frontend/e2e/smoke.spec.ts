@@ -87,6 +87,7 @@ test('recorrido de humo: sin errores en las pantallas principales', async ({
     `/c/${community.slug}`,
     '/friends',
     '/messages',
+    '/steam',
     '/support',
     '/support/new',
     '/notifications',

@@ -61,6 +61,9 @@ export class AppCallback implements OnInit {
   /** Vuelta de vincular la cuenta: «google», o el código del error. */
   readonly linked = input<string>();
   readonly linkError = input<string>();
+  /** Vuelta de Steam (ADR-133): lo termina su página, con la sesión de la app. */
+  readonly steamCode = input<string>();
+  readonly steamError = input<string>();
 
   async ngOnInit(): Promise<void> {
     if (!this.native) {
@@ -73,6 +76,15 @@ export class AppCallback implements OnInit {
         queryParams: this.linkError()
           ? { oauthError: this.linkError() }
           : { linked: this.linked() },
+        replaceUrl: true,
+      });
+      return;
+    }
+    if (this.steamCode() || this.steamError()) {
+      await this.router.navigate(['/steam'], {
+        queryParams: this.steamError()
+          ? { steamError: this.steamError() }
+          : { steamCode: this.steamCode() },
         replaceUrl: true,
       });
       return;

@@ -44,6 +44,11 @@ const TEMPLATE = 'titulo;codigo;cantidad;estado;precio;moneda;fecha_compra;nota;
         <mat-icon>arrow_back</mat-icon>{{ t('collectionImport.back') }}
       </a>
       <h1 class="page-title">{{ t('collectionImport.title') }}</h1>
+      @if (hobby() === 'gaming') {
+        <p>
+          <a routerLink="/steam">{{ t('collectionImport.steam') }}</a>
+        </p>
+      }
 
       @if (error(); as code) {
         <div class="notice error" role="alert">{{ t('errors.' + code) }}</div>

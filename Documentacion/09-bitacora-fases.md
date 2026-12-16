@@ -4,6 +4,14 @@ Resumen de lo hecho en cada fase y de los cambios decididos. Se añade una entra
 
 Plantilla:
 ```
+## Tus juegos de Steam (0.27.8) — 2026-12-16
+
+**Hecho:** vincular la cuenta de Steam y traer juegos, horas, logros y lo jugado cada día, con la lista para revisar antes de pasarlos a la colección ([ADR-133](08-registro-decisiones.md#adr-133), V91).
+
+**Comprobado:** `SteamFlowTests` contra un Steam y un IGDB falsos (vincular, respuestas manipuladas, perfil privado, IGDB caído, juegos nuevos, desvincular), pruebas unitarias, `steam.spec.ts`, recorrido de humo y móvil, y el recorrido entero en el navegador con el Steam falso. Las direcciones y los errores de Steam se han contrastado con el Steam real, pero sin clave: falta probar con una clave y una cuenta de verdad, y que IGDB reconozca los juegos por su número.
+
+---
+
 ## Pokémon con TCGdex, Google y menú plegado (0.27.7) — 2026-12-16
 
 **Hecho:**

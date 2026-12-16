@@ -4,6 +4,7 @@ import { PriceHistory } from '../../shared/price-history';
 import { ItemEditions } from '../../shared/editions';
 import { ItemParts } from '../../shared/item-parts';
 import { ItemJournal } from '../../shared/journal';
+import { SteamItem } from '../../shared/steam';
 import { ItemLoans } from '../../shared/loans';
 import { ItemCodes } from './item-codes';
 import { ItemRelationsEditor } from './item-relations-editor';
@@ -65,6 +66,7 @@ import { ShopOffers } from '../shop/shop-extras';
     PriceHistory,
     ItemEditions,
     ItemJournal,
+    SteamItem,
     ItemLoans,
     ShopOffers,
     ItemCodes,
@@ -235,6 +237,9 @@ import { ShopOffers } from '../shop/shop-extras';
         @if (i.status === 'PUBLISHED') {
           <hc-price-history [itemId]="i.id" />
           @if (auth.isAuthenticated()) {
+            @if (hobby() === 'gaming') {
+              <hc-steam-item [itemId]="i.id" />
+            }
             <hc-item-journal [itemId]="i.id" [itemTitle]="i.title" [hobby]="hobby()" />
             <hc-item-loans [itemId]="i.id" [itemTitle]="i.title" />
           }

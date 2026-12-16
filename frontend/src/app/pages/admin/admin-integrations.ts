@@ -1,4 +1,5 @@
 import { RestSourceForm } from './rest-source-form';
+import { SteamSettings } from './steam-settings';
 import { Dialogs } from '../../shared/dialogs';
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -47,6 +48,7 @@ interface EditIntegration {
   selector: 'hc-admin-integrations',
   imports: [
     RestSourceForm,
+    SteamSettings,
     DatePipe,
     FormsModule,
     MatButtonModule,
@@ -65,6 +67,7 @@ interface EditIntegration {
       <h1 class="page-title">{{ t('admin.integrations.title') }}</h1>
       <p class="muted">{{ t('admin.integrations.lead') }}</p>
       <hc-rest-source-form (created)="load()" />
+      <hc-steam-settings />
 
       @for (it of integrations(); track it.view.code) {
         <mat-card appearance="outlined" class="card">

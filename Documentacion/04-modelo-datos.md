@@ -470,6 +470,13 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 - `support_votes`: clave (`ticket_id`, `user_id`).
 - `files.purpose` admite `SUPPORT`; permiso `support.manage`; plantillas `SUPPORT_NEW`, `SUPPORT_REPLY` y `SUPPORT_STATUS`.
 
+**Steam (V91, [ADR-133](08-registro-decisiones.md#adr-133)):**
+- `steam_settings`: una fila con `api_key` (cifrada), `updated_at` y `updated_by`.
+- `steam_accounts`: `user_id` (clave), `steam_id` (único), `name`, `profile_url`, `linked_at`, `auto_add_since` (null = no se añaden solos), `next_sync_at`, `last_sync_at`, `last_error` y la actualización en marcha (`heartbeat_at`, `phase`, `phase_done`, `phase_total`).
+- `steam_apps`: juego de Steam, común a todas las cuentas: `app_id` (clave), `item_id`, `checked_at` (última búsqueda) y `achievements` (JSON con sus logros en español e inglés).
+- `steam_games`: clave (`user_id`, `app_id`); `name`, `minutes`, `minutes_2weeks`, `last_played_at`, `first_seen_at`, `auto_added`, `unlocked` (JSON: logro → segundos), `unlocked_count`, `achievement_count` y `achievements_minutes`. Se borra con la cuenta.
+- `steam_playtime`: clave (`user_id`, `day`, `app_id`) y `minutes`. Se borra con la cuenta.
+
 ## Resumen de cambios frente a la lista de v3
 
 | v3 | Ahora |

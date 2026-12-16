@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.hobbycenter.collection.CollectionTransfers;
 import com.hobbycenter.collection.internal.CollectionDtos.UserItemRequest;
+import com.hobbycenter.content.ItemCatalog;
 
 @Service
 @Transactional
@@ -17,7 +18,14 @@ class CollectionTransfersService implements CollectionTransfers {
 
 	private final UserItemRepository userItems;
 
-	CollectionTransfersService(CollectionService collection, UserItemRepository userItems) {
+	private final ItemCatalog items;
+
+	private final HobbyRules rules;
+
+	CollectionTransfersService(CollectionService collection, UserItemRepository userItems, ItemCatalog items,
+			HobbyRules rules) {
+		this.items = items;
+		this.rules = rules;
 		this.collection = collection;
 		this.userItems = userItems;
 	}
@@ -43,6 +51,25 @@ class CollectionTransfersService implements CollectionTransfers {
 				? request(null, current.getQuantity() + n, false, null, null, null)
 				: request(true, n, false, unitPriceCents, unitPriceCents == null ? null : currency, acquiredAt);
 		collection.save(userId, itemId, patch, false, null);
+	}
+
+	@Override
+	public boolean addOwned(UUID userId, UUID itemId, String status) {
+		UserItem current = userItems.find(userId, itemId).orElse(null);
+		if (current != null && current.isInCollection()) {
+			return false;
+		}
+		String state = null;
+		if (status != null && (current == null || current.state().trackingStatus() == null)) {
+			state = items.find(itemId)
+				.flatMap(i -> rules.activeHobby(i.hobbyId()))
+				.map(h -> CollectionImportService.adaptStatus(status,
+						rules.trackingStates(h).stream().map(HobbyRules.TrackingState::code).toList()))
+				.orElse(null);
+		}
+		collection.save(userId, itemId, new UserItemRequest(true, false, null, state, null, null, null, null, null, null,
+				null, null, null, null, null, null), false, null);
+		return true;
 	}
 
 	private static UserItemRequest request(Boolean inCollection, Integer quantity, Boolean inWishlist, Long price,

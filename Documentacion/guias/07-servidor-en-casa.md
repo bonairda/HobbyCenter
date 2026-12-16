@@ -68,6 +68,22 @@ Los ficheros de Firebase no sirven para esto: hace falta un cliente de OAuth, qu
 
 En la app Android se entra en el navegador y se vuelve a la app. Como Google no puede ver tu servidor, Android no abre la app solo: sale un botón **Abrir la app** (ADR-129). No hace falta un APK nuevo.
 
+## Traer los juegos de Steam <a id="steam"></a>
+
+Una vez, en el servidor:
+
+1. En [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey), entrar con tu cuenta de Steam y pedir la clave. Es gratis; como nombre de dominio vale tu dirección de HobbyCenter. Steam solo la da a cuentas que hayan gastado al menos 5 $.
+2. Administración › Integraciones › **Steam**: pegarla y guardar. Es una clave: no se la mandes a nadie.
+3. Comprobar que IGDB está activado en la misma pantalla: es quien reconoce los juegos.
+
+Cada persona, en la suya:
+
+1. En Steam, *Editar perfil* › *Privacidad* › «Detalles de los juegos» en **Público**.
+2. En HobbyCenter, menú del avatar › **Steam** › **Vincular con Steam**. Se entra en la web de Steam; HobbyCenter no ve la contraseña.
+3. Esperar a que termine (la primera vez, varios minutos si hay muchos juegos) y elegir qué juegos se añaden a la colección.
+
+Después se actualiza solo cada día (ADR-133).
+
 ## Traer todas las cartas de un juego <a id="importar-todo"></a>
 
 Administración › Integraciones › la fuente (por ejemplo, *TCGdex (Pokémon)*) › **Importar todo** (ADR-128). Vale para cualquier hobby. Trae lo que falta y va en segundo plano: se puede detener y, si el ordenador se apaga, al volver a lanzarlo sigue donde estaba.

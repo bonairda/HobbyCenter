@@ -267,7 +267,17 @@
     "edition-limit": "Este item ya tiene demasiadas ediciones.",
     "support-limit": "Has enviado muchas solicitudes hoy. Prueba mañana.",
     "support-closed": "Esta solicitud está cerrada.",
-    "support-kind": "Eso no se puede hacer con este tipo de solicitud."
+    "support-kind": "Eso no se puede hacer con este tipo de solicitud.",
+    "steam-already-linked": "Ya tienes vinculada otra cuenta de Steam. Desvincúlala antes.",
+    "steam-cancelled": "No se ha vinculado: cancelaste en Steam.",
+    "steam-catalog-unavailable": "Tus juegos están, pero ahora no podemos buscarlos en el catálogo. Lo volvemos a intentar en unas horas.",
+    "steam-disabled": "Este servidor todavía no tiene Steam configurado.",
+    "steam-key-invalid": "Steam no acepta la clave configurada en el servidor.",
+    "steam-link-expired": "Ha pasado demasiado tiempo. Vuelve a vincular la cuenta.",
+    "steam-link-failed": "Steam no ha confirmado la cuenta. Inténtalo de nuevo.",
+    "steam-linked-elsewhere": "Esa cuenta de Steam ya está vinculada a otra persona.",
+    "steam-private": "Steam no nos deja ver tus juegos. Pon «Detalles de los juegos» en «Público» en la privacidad de tu perfil y actualiza.",
+    "steam-unavailable": "Steam no responde ahora. Lo volvemos a intentar en unas horas."
   },
   "auth": {
     "fields": {
@@ -1762,6 +1772,10 @@
         "ai": {
           "title": "Ayudas de IA",
           "hint": "Introduce la clave del proveedor en IA (solo para Premium)."
+        },
+        "steam": {
+          "title": "Juegos de Steam",
+          "hint": "Pega la clave gratuita de Steam en Integraciones para que cada persona traiga sus juegos."
         }
       },
       "testEmail": "Enviar correo de prueba",
@@ -1827,7 +1841,7 @@
     },
     "privacy": {
       "title": "Política de privacidad",
-      "body": "Tratamos tu email, nombre de usuario y los datos que añadas a tu perfil y colecciones para prestarte el servicio. No vendemos tus datos. Puedes descargarlos o borrar tu cuenta en cualquier momento desde Ajustes → Mis datos. Tras el borrado, tus datos personales se eliminan en 30 días."
+      "body": "Tratamos tu email, nombre de usuario y los datos que añadas a tu perfil y colecciones para prestarte el servicio. Si vinculas Steam, también tus juegos, horas y logros de allí, que solo ves tú y se borran al desvincularlo. No vendemos tus datos. Puedes descargarlos o borrar tu cuenta en cualquier momento desde Ajustes → Mis datos. Tras el borrado, tus datos personales se eliminan en 30 días."
     },
     "cookies": {
       "title": "Política de cookies",
@@ -3256,7 +3270,8 @@
       "BGG": "BoardGameGeek",
       "MAL": "MyAnimeList (XML)",
       "CSV": "CSV de HobbyCenter"
-    }
+    },
+    "steam": "¿Juegas en Steam? Trae tus juegos, horas y logros"
   },
   "editions": {
     "title": "Ediciones",
@@ -3741,6 +3756,91 @@
       "noteHint": "Se ve en lo alto de la solicitud.",
       "noteHintPublic": "Se publica junto a la idea: la ve todo el mundo.",
       "publishHint": "Es nueva y solo la ve quien la mandó. Al cambiar el estado se publica para que la voten."
+    }
+  },
+  "steam": {
+    "title": "Steam",
+    "lead": "Vincula tu cuenta de Steam para traer tus juegos, las horas que llevas y tus logros.",
+    "points": {
+      "games": "Tus juegos y horas. Revisas la lista antes de que nada entre en tu colección.",
+      "achievements": "Tus logros de cada juego, que se actualizan solos cada día.",
+      "password": "Entras en la web de Steam: HobbyCenter no ve tu contraseña ni puede comprar ni cambiar nada. Lo que traemos solo lo ves tú.",
+      "public": "En la privacidad de tu perfil de Steam, «Detalles de los juegos» tiene que estar en «Público»."
+    },
+    "privacy": "Abrir la privacidad de Steam",
+    "link": "Vincular con Steam",
+    "unlink": "Desvincular",
+    "unlinkConfirm": "¿Desvincular Steam? Se borran de HobbyCenter las horas y los logros. Lo que ya está en tu colección se queda.",
+    "retry": "Reintentar",
+    "lastSync": "Actualizado:",
+    "sync": "Actualizar ahora",
+    "syncHint": "Puedes salir de esta página: sigue solo. La primera vez, con muchos juegos, tarda varios minutos.",
+    "phase": {
+      "QUEUED": "En cola…",
+      "GAMES": "Trayendo tus juegos y horas…",
+      "CATALOG": "Buscando tus juegos en el catálogo…",
+      "ACHIEVEMENTS": "Trayendo tus logros…"
+    },
+    "stats": {
+      "games": "Juegos",
+      "hours": "Tiempo jugado",
+      "twoWeeks": "Últimas 2 semanas",
+      "achievements": "Logros",
+      "perfect": "Juegos al 100 %",
+      "unplayed": "Sin estrenar"
+    },
+    "history": "Últimos 30 días",
+    "historyChart": "Has jugado {{hours}} en los últimos 30 días.",
+    "historyEmpty": "Aquí verás lo que juegas cada día, desde que vinculaste la cuenta.",
+    "games": "Tus juegos",
+    "autoAdd": "Añadir a mi colección los juegos que compre a partir de ahora",
+    "toAdd": "{count, plural, one {Hay # juego que no está en tu colección.} other {Hay # juegos que no están en tu colección.}}",
+    "withStatus": "Poner también el estado: «Jugando» si lo has jugado estas dos semanas y «Pendiente» si está sin estrenar",
+    "addSelected": "{count, plural, one {Añadir # marcado} other {Añadir # marcados}}",
+    "addAll": "Añadir todos",
+    "review": "Revisar la lista",
+    "added": "{count, plural, one {# juego añadido a tu colección.} other {# juegos añadidos a tu colección.}}",
+    "addedSome": "{count, plural, one {# juego añadido} other {# juegos añadidos}}; {failed, plural, one {# no se ha podido añadir} other {# no se han podido añadir}}. {{reason}}",
+    "search": "Buscar un juego",
+    "show": "Ver",
+    "sortBy": "Ordenar por",
+    "filter": {
+      "ALL": "Todos",
+      "TO_ADD": "Sin añadir a mi colección",
+      "UNPLAYED": "Sin estrenar",
+      "PERFECT": "Con todos los logros",
+      "NOT_FOUND": "Fuera del catálogo"
+    },
+    "sort": {
+      "PLAYTIME": "Más jugados",
+      "RECENT": "Jugados hace menos",
+      "NAME": "Nombre",
+      "ACHIEVEMENTS": "Logros completados"
+    },
+    "notFoundHint": "No están en nuestro catálogo: suelen ser demos, herramientas o juegos retirados. Los volvemos a buscar cada semana.",
+    "select": "Marcar {{name}}",
+    "never": "Sin estrenar",
+    "inCollection": "En tu colección",
+    "notInCatalog": "No está en el catálogo",
+    "achievements": "Logros",
+    "achievementsOf": "Logros de {{name}}: {{unlocked}} de {{total}}",
+    "achievementsCount": "Logros: {{unlocked}} de {{total}}",
+    "unlocked": "Conseguido",
+    "locked": "Por conseguir",
+    "empty": "Ningún juego con ese filtro.",
+    "more": "Ver más",
+    "inSteam": "En tu Steam",
+    "lastPlayed": "última vez:",
+    "admin": {
+      "title": "Steam",
+      "lead": "Con la clave gratuita de Steam, cada persona puede vincular su cuenta y traer sus juegos, horas y logros. Para reconocer los juegos, activa también IGDB.",
+      "get": "Conseguir la clave",
+      "key": "Clave de la API de Steam",
+      "saved": "Clave guardada",
+      "missing": "Sin clave",
+      "accounts": "{count, plural, one {# cuenta vinculada} other {# cuentas vinculadas}}",
+      "remove": "Quitar la clave",
+      "removeConfirm": "¿Quitar la clave de Steam? Las cuentas vinculadas dejarán de actualizarse hasta que pongas otra."
     }
   }
 }

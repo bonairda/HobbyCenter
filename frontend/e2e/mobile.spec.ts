@@ -55,6 +55,7 @@ test('móvil: las pantallas principales caben a lo ancho', async ({ page, reques
     '/shops',
     '/friends',
     '/messages',
+    '/steam',
     '/support',
     '/support/new?kind=BUG',
     '/settings/notifications',

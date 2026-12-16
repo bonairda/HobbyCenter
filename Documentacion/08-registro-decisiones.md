@@ -1862,3 +1862,25 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 **Contexto:** cada hobby nombra sus estados (Jugando, Leyendo, Viendo, Montando…). En los tableros de todos los hobbies salían «En curso» y «Jugando» como si fueran distintos, y el widget «Jugando ahora» buscaba `IN_PROGRESS` y no encontraba los videojuegos, que usan `PLAYING`.
 
 **Decisión:** `collection.TrackingStates` dice qué estados equivalen. Donde se mezclan hobbies salen una vez, con el nombre común, y al filtrar cuentan todos. Dentro de un hobby se sigue viendo su nombre. Los estados guardados no cambian; sí la configuración de los widgets de todos los hobbies (V90).
+
+### ADR-133 · Traer los juegos, las horas y los logros de Steam <a id="adr-133"></a>
+**Contexto:** quien juega en Steam ya tiene allí su biblioteca, sus horas y sus logros, y apuntarlos a mano no tiene sentido.
+
+**Decisión:**
+- Módulo nuevo `steam`. El servidor usa una clave gratuita de la API de Steam, cifrada, que se pega en Administración › Integraciones. Se comprueba con Steam antes de guardarla y no se devuelve nunca.
+- La cuenta se vincula en la web de Steam (OpenID 2.0). HobbyCenter solo recibe su número de Steam, nunca la contraseña.
+- Vincular tiene dos pasos: Steam confirma quién es y el navegador vuelve con un código cifrado de 10 minutos; la cuenta se vincula cuando la misma persona que lo pidió entrega ese código con su sesión. Así un enlace enviado a otra persona no vincula su Steam a una cuenta ajena, no hacen falta cookies y sirve desde la app.
+- Una cuenta de Steam solo puede estar vinculada a una persona.
+- La actualización va en segundo plano, de una cuenta en una, al vincular, cada 24 horas o al pedirla (6 por hora). Los logros solo se piden de los juegos que han sumado minutos.
+- Cada juego se relaciona con su ficha por el número de Steam, que conoce IGDB; si falta, se importa. Si IGDB no está o no responde, vale el que tenga exactamente el mismo nombre. Los que no aparecen se buscan otra vez cada semana.
+- Nada entra en la colección sin que la persona lo pida: revisa la lista y marca. «Añadir los que compre a partir de ahora» es opcional, y un juego que se quita no vuelve a entrar.
+- El estado que se propone: jugado en las dos últimas semanas, «Jugando»; sin estrenar, «Pendiente»; el resto, ninguno, porque Steam no dice si se ha terminado.
+- Lo jugado cada día se calcula por diferencia entre actualizaciones: Steam solo da totales.
+- Solo lo ve su dueño. Va en la exportación de datos y se borra al desvincular o al borrar la cuenta.
+
+**Descartado:** importar un fichero (Steam no lo da), pedir solo el nombre del perfil (cualquiera podría poner el de otra persona) y las estadísticas internas de cada juego (bajas, partidas…), que son distintas en cada uno.
+
+**Consecuencias:**
+- Hace falta que «Detalles de los juegos» sea público en la privacidad de Steam; si no, la pantalla lo explica.
+- `SteamCatalog` (Integration) y `CollectionTransfers.addOwned` (Collection) son las puertas que usa el módulo. Otra plataforma de juegos seguiría el mismo camino.
+- No necesita un APK nuevo.
