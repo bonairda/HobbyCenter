@@ -1,3 +1,4 @@
+import { saveFile } from '../../shared/files';
 import {
   Component,
   computed,
@@ -829,12 +830,10 @@ export class AdminAudit implements OnInit {
     const csv = [head, ...rows]
       .map((r) => r.map((v) => '"' + String(v).replaceAll('"', '""') + '"').join(','))
       .join('\n');
-    const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `audit-${localDay(new Date())}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    void saveFile(
+      new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }),
+      `audit-${localDay(new Date())}.csv`,
+    );
   }
 
   private navigate(params: Record<string, string | null>): void {

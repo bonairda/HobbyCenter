@@ -52,4 +52,5 @@ Variables (entorno o `-P` de Gradle): `HOBBYCENTER_APP_URL` (web y dominio de lo
 | Login con Google | `shared/google-button.ts` abre el navegador del sistema con `client=app`; vuelta en `pages/auth/app-callback.ts` |
 | Envío push | backend `notification/internal/FcmSender.java` (canal `MOBILE_PUSH`) |
 | Ubicación («Tiendas cerca de mí») | permisos en `AndroidManifest.xml`; la pide el WebView al pulsar el botón ([ADR-123](../08-registro-decisiones.md#adr-123)) |
+| Permisos, guardar ficheros y compartir | `AppToolsPlugin.java`, `core/native/app-tools.ts`, `shared/files.ts` y `/settings/app` ([ADR-126](../08-registro-decisiones.md#adr-126)) |
 | App Links | `AndroidManifest.xml` (host del `HOBBYCENTER_APP_URL`) y `/.well-known/assetlinks.json` del backend |

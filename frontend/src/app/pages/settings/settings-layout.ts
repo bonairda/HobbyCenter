@@ -4,12 +4,17 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { MatTabsModule } from '@angular/material/tabs';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { filter, map } from 'rxjs';
+import { isNativeApp } from '../../core/native/platform';
 
 /** Cuatro grupos en vez de ocho pestañas; cada página conserva su dirección (ADR-114). */
 const GROUPS: { key: string; pages: string[] }[] = [
   { key: 'profile', pages: ['profile'] },
   { key: 'accountGroup', pages: ['account', 'security', 'subscription'] },
-  { key: 'preferences', pages: ['appearance', 'notifications', 'privacy'] },
+  {
+    key: 'preferences',
+    // Los permisos de Android, solo dentro de la app (ADR-126)
+    pages: ['appearance', 'notifications', 'privacy', ...(isNativeApp() ? ['app'] : [])],
+  },
   { key: 'data', pages: ['data'] },
 ];
 

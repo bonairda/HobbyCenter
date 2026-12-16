@@ -1,3 +1,4 @@
+import { saveFile } from '../../shared/files';
 import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -541,12 +542,7 @@ export class SecuritySettings implements OnInit {
 
   downloadCodes(list: string[]): void {
     const text = `HobbyCenter · ${this.i18n.translate('settings.security.recoveryTitle')}\n\n${list.join('\n')}\n`;
-    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'hobbycenter-recovery-codes.txt';
-    a.click();
-    URL.revokeObjectURL(url);
+    void saveFile(new Blob([text], { type: 'text/plain' }), 'hobbycenter-recovery-codes.txt');
   }
 
   protected grouped(secret: string): string {

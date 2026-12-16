@@ -1,3 +1,4 @@
+import { saveFile } from '../../shared/files';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
 import { BulkBar } from '../../shared/bulk-bar';
@@ -458,14 +459,10 @@ export class MyShelf {
     this.api
       .invoke(exportMyItems, { hobby: this.hobby(), section: this.section() })
       .then((csv) => {
-        const url = URL.createObjectURL(
+        void saveFile(
           new Blob([csv as string], { type: 'text/csv;charset=utf-8' }),
+          `hobbycenter-${this.hobby()}.csv`,
         );
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `hobbycenter-${this.hobby()}.csv`;
-        a.click();
-        URL.revokeObjectURL(url);
       })
       .catch((e) =>
         this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }),

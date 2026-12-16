@@ -1785,3 +1785,17 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 **Consecuencias:** sigue sin hacer falta el SDK de Android en el ordenador. Necesita `gh` con la sesión iniciada.
 
 ---
+
+### ADR-126 · Permisos, ficheros y compartir en la app Android <a id="adr-126"></a>
+**Contexto:** el WebView de Android no descarga lo que genera la web (exportar la colección, los datos o los códigos de recuperación no hacía nada) ni tiene menú de compartir, y un permiso denegado solo se arreglaba buscándolo en los ajustes del móvil.
+
+**Decisión:**
+- Un complemento propio, `AppToolsPlugin.java`, guarda ficheros con el selector de documentos de Android (sin permiso de almacenamiento), abre el menú de compartir, y consulta, pide y abre los ajustes de los permisos.
+- La web guarda y comparte siempre con `shared/files.ts` (`saveFile`, `shareLink`): en el navegador se comporta como antes, y con un APK anterior no falla.
+- `/settings/app`, solo dentro de la app, enseña cada permiso, para qué es y cómo está. Los permisos son los que se usan y ninguno más: avisos, cámara y ubicación. Cámara y ubicación se piden al usarlas; los avisos, al entrar.
+
+**Descartado:** los complementos oficiales `filesystem` y `share`: dos dependencias para menos código del que sustituyen, y guardar en Descargas habría pedido permiso de almacenamiento en Android 9 o anterior.
+
+**Consecuencias:** necesita un APK nuevo.
+
+---
