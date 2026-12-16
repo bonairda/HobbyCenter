@@ -422,7 +422,7 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 ### ADR-058 · App móvil: Capacitor con la web desplegada, FCM, App Links y login con Google fuera del WebView <a id="adr-058"></a>
 **Contexto:** la Fase 16 lleva HobbyCenter a Android (iOS después) con avisos push, enlaces que abren la app, cámara y publicación en Google Play, sin duplicar la aplicación web.
 **Decisión:**
-- **Capacitor 8** en `frontend/android` (`appId` `app.hobbycenter`). La app **carga la web desplegada** (`server.url`, `HOBBYCENTER_APP_URL`) en lugar de llevar la SPA dentro: cada despliegue de la web llega a la app sin pasar por Google Play, cookies y API son del mismo origen y no hace falta CORS. Sin conexión se muestra `mobile/www/offline.html` (`server.errorPath`). En el navegador el código nativo no se carga: `isNativeApp()` mira `window.Capacitor` y `NativeApp` se importa de forma diferida solo dentro de la app.
+- **Capacitor 8** (9 desde el [ADR-117](#adr-117)) en `frontend/android` (`appId` `app.hobbycenter`). La app **carga la web desplegada** (`server.url`, `HOBBYCENTER_APP_URL`) en lugar de llevar la SPA dentro: cada despliegue de la web llega a la app sin pasar por Google Play, cookies y API son del mismo origen y no hace falta CORS. Sin conexión se muestra `mobile/www/offline.html` (`server.errorPath`). En el navegador el código nativo no se carga: `isNativeApp()` mira `window.Capacitor` y `NativeApp` se importa de forma diferida solo dentro de la app.
 - **Push con FCM HTTP v1** sin SDK de Google en el backend: `FcmSender` firma un JWT RS256 con la cuenta de servicio (`FCM_SERVICE_ACCOUNT`, JSON o Base64), lo cambia por un token OAuth (en caché) y envía a `messages:send` con `data.path` (ruta a abrir al pulsar). Canal `MOBILE_PUSH` (V37 lo activa; «configurado» solo con cuenta de servicio); la preferencia de push de cada tipo vale para web y móvil. Los tokens de los móviles van en `device_tokens` (`ANDROID`/`IOS`) y se borran cuando FCM responde que ya no valen. La app registra el token al iniciar sesión y lo da de baja al cerrarla.
 - **App Links**: los enlaces `https://<dominio>/...` abren la app y navegan a esa ruta. El backend sirve `/.well-known/assetlinks.json` con el paquete (`ANDROID_PACKAGE`) y las huellas SHA-256 (`ANDROID_CERT_SHA256`, separadas por comas: la de la clave de subida y la de firma de Google Play).
 - **Login con Google**: Google no permite OAuth dentro de un WebView. En la app el botón abre el navegador del sistema (Custom Tab) con `client=app`; al volver, el backend no pone la cookie (sería del navegador, no de la app) sino que redirige a `/auth/app-callback?code=` con un **código de un solo uso** (2 min, guardado como SHA-256 en `app_login_codes`). Ese enlace abre la app (App Link), que canjea el código con `POST /auth/oauth/app-exchange` y recibe su cookie de refresh. Los errores también vuelven a la app (`?error=`) y se muestran en su pantalla de login.
@@ -1621,5 +1621,23 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - Un hobby nuevo con items numerados solo necesita configurar `set_grouping` en su tipo de contenido para tener sets.
 - Los datos de seguimiento de sets se exportan con los datos personales y se borran al anonimizar.
 - Una carta sin el atributo de set no pertenece a ningún set de cartas.
+
+### ADR-117 · Capacitor 9 y sus piezas siempre juntas <a id="adr-117"></a>
+
+**Estado:** aceptada · 2026-12-16
+
+**Contexto:** Dependabot propuso subir a la versión 9 dos plugins de Capacitor, cada uno en su PR. No se pueden instalar por separado: todos los paquetes de Capacitor deben compartir versión mayor.
+
+**Decisión:**
+- **Todo Capacitor a la 9** en un solo cambio, siguiendo su guía de migración: Gradle 9.8.2, Android Gradle Plugin 9.4.1, `compileSdk` y `targetSdk` 37.
+- **Android 8.0 (API 26) como mínimo**; antes, Android 7.0. Lo exige Capacitor 9 y la app aún no está publicada, así que nadie se queda sin ella.
+- Fuera el módulo de plugins de Cordova: no se usa ninguno.
+- La app dibuja de borde a borde (`EdgeToEdge`) y Capacitor reserva el hueco de las barras del sistema.
+- La versión de release sigue **sin reducir el código** (`minifyEnabled false`), aunque la guía propone activarlo: un fallo de R8 solo se ve al usar la app y todavía no se prueba en un móvil real.
+- Dependabot agrupa `@capacitor/*`, también en los cambios de versión mayor.
+
+**Consecuencias:**
+- Para compilar en local hace falta Android Studio 2026.1.4 o posterior.
+- `Camera.getPhoto` funciona, pero está marcado como obsoleto: sus sustitutos no preguntan si cámara o galería, y habrá que añadir esa pregunta antes de que lo retiren.
 
 ---
