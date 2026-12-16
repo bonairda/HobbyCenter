@@ -22,4 +22,13 @@ public interface CollectionTransfers {
 	 */
 	void receive(UUID userId, UUID itemId, int quantity, Long unitPriceCents, String currency, LocalDate acquiredAt);
 
+	/**
+	 * Da de alta en la colección algo que la persona ya tiene en otra plataforma (Steam, ADR-133) y lo
+	 * quita de la wishlist. Si ya lo tenía no cambia nada.
+	 * @param status estado genérico ({@code IN_PROGRESS}, {@code PLANNED}) para quien no lo seguía; null =
+	 * sin estado
+	 * @return si se ha añadido
+	 */
+	boolean addOwned(UUID userId, UUID itemId, String status);
+
 }

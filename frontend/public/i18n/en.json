@@ -267,7 +267,17 @@
     "edition-limit": "This item already has too many editions.",
     "support-limit": "You have sent many requests today. Try again tomorrow.",
     "support-closed": "This request is closed.",
-    "support-kind": "That can't be done with this type of request."
+    "support-kind": "That can't be done with this type of request.",
+    "steam-already-linked": "You already have another Steam account linked. Unlink it first.",
+    "steam-cancelled": "Not linked: you cancelled on Steam.",
+    "steam-catalog-unavailable": "Your games are here, but we cannot look them up in the catalog right now. We will try again in a few hours.",
+    "steam-disabled": "Steam is not set up on this server yet.",
+    "steam-key-invalid": "Steam does not accept the key set on the server.",
+    "steam-link-expired": "It took too long. Link the account again.",
+    "steam-link-failed": "Steam did not confirm the account. Try again.",
+    "steam-linked-elsewhere": "That Steam account is already linked to someone else.",
+    "steam-private": "Steam does not let us see your games. Set “Game details” to “Public” in your profile privacy and update.",
+    "steam-unavailable": "Steam is not responding right now. We will try again in a few hours."
   },
   "auth": {
     "fields": {
@@ -1762,6 +1772,10 @@
         "ai": {
           "title": "AI assistance",
           "hint": "Enter the provider key in AI (Premium only)."
+        },
+        "steam": {
+          "title": "Steam games",
+          "hint": "Paste the free Steam key in Integrations so that people can bring their games."
         }
       },
       "testEmail": "Send test email",
@@ -1827,7 +1841,7 @@
     },
     "privacy": {
       "title": "Privacy policy",
-      "body": "We process your email, username and the data you add to your profile and collections to provide the service. We do not sell your data. You can download it or delete your account at any time from Settings → My data. After deletion, your personal data is erased within 30 days."
+      "body": "We process your email, username and the data you add to your profile and collections to provide the service. If you link Steam, also your games, hours and achievements there, which only you can see and are deleted when you unlink it. We do not sell your data. You can download it or delete your account at any time from Settings → My data. After deletion, your personal data is erased within 30 days."
     },
     "cookies": {
       "title": "Cookie policy",
@@ -3256,7 +3270,8 @@
       "BGG": "BoardGameGeek",
       "MAL": "MyAnimeList (XML)",
       "CSV": "HobbyCenter CSV"
-    }
+    },
+    "steam": "Do you play on Steam? Bring your games, hours and achievements"
   },
   "editions": {
     "title": "Editions",
@@ -3741,6 +3756,91 @@
       "noteHint": "Shown at the top of the request.",
       "noteHintPublic": "Published next to the idea: everyone can see it.",
       "publishHint": "It is new and only its author can see it. Changing the status publishes it so people can vote."
+    }
+  },
+  "steam": {
+    "title": "Steam",
+    "lead": "Link your Steam account to bring your games, the hours you have played and your achievements.",
+    "points": {
+      "games": "Your games and hours. You check the list before anything goes into your collection.",
+      "achievements": "Your achievements for each game, updated daily on their own.",
+      "password": "You sign in on the Steam website: HobbyCenter never sees your password and cannot buy or change anything. Only you can see what we bring.",
+      "public": "In your Steam profile privacy, “Game details” has to be “Public”."
+    },
+    "privacy": "Open Steam privacy settings",
+    "link": "Link with Steam",
+    "unlink": "Unlink",
+    "unlinkConfirm": "Unlink Steam? Hours and achievements are deleted from HobbyCenter. What is already in your collection stays.",
+    "retry": "Retry",
+    "lastSync": "Updated:",
+    "sync": "Update now",
+    "syncHint": "You can leave this page: it carries on by itself. The first time, with many games, it takes several minutes.",
+    "phase": {
+      "QUEUED": "Queued…",
+      "GAMES": "Getting your games and hours…",
+      "CATALOG": "Looking up your games in the catalog…",
+      "ACHIEVEMENTS": "Getting your achievements…"
+    },
+    "stats": {
+      "games": "Games",
+      "hours": "Time played",
+      "twoWeeks": "Last 2 weeks",
+      "achievements": "Achievements",
+      "perfect": "100% games",
+      "unplayed": "Never played"
+    },
+    "history": "Last 30 days",
+    "historyChart": "You have played {{hours}} in the last 30 days.",
+    "historyEmpty": "You will see here what you play each day, from the day you linked the account.",
+    "games": "Your games",
+    "autoAdd": "Add to my collection the games I buy from now on",
+    "toAdd": "{count, plural, one {# game is not in your collection.} other {# games are not in your collection.}}",
+    "withStatus": "Also set the status: “Playing” if you played it in the last two weeks and “Pending” if you have never played it",
+    "addSelected": "{count, plural, one {Add # selected} other {Add # selected}}",
+    "addAll": "Add all",
+    "review": "Check the list",
+    "added": "{count, plural, one {# game added to your collection.} other {# games added to your collection.}}",
+    "addedSome": "{count, plural, one {# game added} other {# games added}}; {failed, plural, one {# could not be added} other {# could not be added}}. {{reason}}",
+    "search": "Find a game",
+    "show": "Show",
+    "sortBy": "Sort by",
+    "filter": {
+      "ALL": "All",
+      "TO_ADD": "Not in my collection",
+      "UNPLAYED": "Never played",
+      "PERFECT": "All achievements",
+      "NOT_FOUND": "Not in the catalog"
+    },
+    "sort": {
+      "PLAYTIME": "Most played",
+      "RECENT": "Recently played",
+      "NAME": "Name",
+      "ACHIEVEMENTS": "Achievements completed"
+    },
+    "notFoundHint": "They are not in our catalog: usually demos, tools or removed games. We look them up again every week.",
+    "select": "Select {{name}}",
+    "never": "Never played",
+    "inCollection": "In your collection",
+    "notInCatalog": "Not in the catalog",
+    "achievements": "Achievements",
+    "achievementsOf": "Achievements of {{name}}: {{unlocked}} of {{total}}",
+    "achievementsCount": "Achievements: {{unlocked}} of {{total}}",
+    "unlocked": "Unlocked",
+    "locked": "Locked",
+    "empty": "No games with that filter.",
+    "more": "Show more",
+    "inSteam": "On your Steam",
+    "lastPlayed": "last time:",
+    "admin": {
+      "title": "Steam",
+      "lead": "With the free Steam key, each person can link their account and bring their games, hours and achievements. To recognise the games, activate IGDB too.",
+      "get": "Get the key",
+      "key": "Steam API key",
+      "saved": "Key saved",
+      "missing": "No key",
+      "accounts": "{count, plural, one {# linked account} other {# linked accounts}}",
+      "remove": "Remove the key",
+      "removeConfirm": "Remove the Steam key? Linked accounts will stop updating until you set another one."
     }
   }
 }

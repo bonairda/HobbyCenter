@@ -122,6 +122,8 @@ export class SectionPicker {
   });
 
   constructor() {
+    // Puede haber una sección nueva desde que se abrió la app (p. ej. al importar un juego, ADR-134)
+    void this.navigation.refresh();
     effect(() => {
       const slug = this.hobby();
       const options = this.sections.of(slug);

@@ -3,8 +3,8 @@
  * mantienen actualizados items del catálogo, con jobs de importación y referencias
  * externas (ver Documentacion/03-dominios-ddd.md#integration y ADR-043). Depende de
  * Content ({@link com.hobbycenter.content.ItemImporter}), Configuration (hobbies y
- * tipos), Files ({@link com.hobbycenter.files.ImageStore}) y Entitlements. No expone
- * API a otros módulos.
+ * tipos), Files ({@link com.hobbycenter.files.ImageStore}) y Entitlements. API pública:
+ * {@link com.hobbycenter.integration.SteamCatalog}.
  */
 @ApplicationModule(displayName = "Integration")
 package com.hobbycenter.integration;

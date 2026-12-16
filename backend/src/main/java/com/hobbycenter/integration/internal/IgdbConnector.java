@@ -166,6 +166,49 @@ class IgdbConnector implements CatalogConnector {
 		return records;
 	}
 
+	/** Id de Steam entre las tiendas de IGDB: no está documentado, se pregunta una vez. */
+	private volatile String steamSource;
+
+	/**
+	 * Fichas de IGDB de cada número de Steam (ADR-133), la del juego antes que las de sus ediciones y
+	 * contenidos. Los que IGDB no conoce no aparecen.
+	 */
+	Map<String, List<String>> steamGames(Map<String, String> credentials, Collection<String> appIds) {
+		if (steamSource == null) {
+			JsonNode sources = query(credentials, "external_game_sources", "fields id; where name = \"Steam\"; limit 1;");
+			if (sources.isEmpty()) {
+				throw new ConnectorException("IGDB does not list Steam among its sources", false);
+			}
+			steamSource = text(sources.path(0).path("id"));
+		}
+		record Link(String game, boolean extra) {
+		}
+		Map<String, List<Link>> links = new LinkedHashMap<>();
+		List<String> ids = numericIds(appIds);
+		for (int i = 0; i < ids.size(); i += STEAM_CHUNK) {
+			String uids = "\"" + String.join("\",\"", ids.subList(i, Math.min(ids.size(), i + STEAM_CHUNK))) + "\"";
+			JsonNode result = query(credentials, "external_games",
+					"fields uid,game.version_parent,game.parent_game; where external_game_source = %s & uid = (%s) & game != null; limit %d;"
+						.formatted(steamSource, uids, MAX_LIMIT));
+			for (JsonNode e : result) {
+				JsonNode game = e.path("game");
+				links.computeIfAbsent(text(e.path("uid")), k -> new ArrayList<>())
+					.add(new Link(text(game.path("id")), game.hasNonNull("version_parent") || game.hasNonNull("parent_game")));
+			}
+		}
+		Map<String, List<String>> out = new LinkedHashMap<>();
+		links.forEach((uid, list) -> out.put(uid,
+				list.stream()
+					.sorted(java.util.Comparator.comparing(Link::extra).thenComparing(l -> Long.parseLong(l.game())))
+					.map(Link::game)
+					.distinct()
+					.toList()));
+		return out;
+	}
+
+	/** Juegos de Steam por consulta: cada uno puede tener varias fichas y la respuesta tiene un tope. */
+	private static final int STEAM_CHUNK = 50;
+
 	@Override
 	public List<String> popular(Map<String, String> credentials, int limit) {
 		List<String> ids = new ArrayList<>();

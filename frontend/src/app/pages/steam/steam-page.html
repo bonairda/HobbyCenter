@@ -1,0 +1,278 @@
+<section *transloco="let t">
+  <h1 class="page-title">{{ t('steam.title') }}</h1>
+  @if (error(); as e) {
+    <p class="notice error" role="alert">{{ t(e) }}</p>
+  }
+  @if (failed()) {
+    <p class="muted">{{ t('errors.generic') }}</p>
+    <button mat-stroked-button type="button" (click)="load()">{{ t('steam.retry') }}</button>
+  }
+  @if (account(); as a) {
+    @if (!a.linked) {
+      <p class="muted">{{ t('steam.lead') }}</p>
+      @if (a.enabled) {
+        <ul class="points">
+          <li>
+            <mat-icon aria-hidden="true">sports_esports</mat-icon>{{ t('steam.points.games') }}
+          </li>
+          <li>
+            <mat-icon aria-hidden="true">emoji_events</mat-icon>{{ t('steam.points.achievements') }}
+          </li>
+          <li><mat-icon aria-hidden="true">lock</mat-icon>{{ t('steam.points.password') }}</li>
+          <li>
+            <mat-icon aria-hidden="true">visibility</mat-icon>
+            <span
+              >{{ t('steam.points.public') }}
+              <a
+                href="https://steamcommunity.com/my/edit/settings"
+                target="_blank"
+                rel="noopener noreferrer"
+                >{{ t('steam.privacy') }}</a
+              ></span
+            >
+          </li>
+        </ul>
+        <button mat-flat-button type="button" (click)="link()" [disabled]="busy()">
+          <mat-icon>link</mat-icon>{{ t('steam.link') }}
+        </button>
+      } @else {
+        <p class="notice">{{ t('errors.steam-disabled') }}</p>
+      }
+    } @else {
+      <div class="head">
+        <p class="who">
+          @if (a.profileUrl) {
+            <a [href]="a.profileUrl" target="_blank" rel="noopener noreferrer">{{ a.name }}</a>
+          } @else {
+            <strong>{{ a.name }}</strong>
+          }
+          @if (a.lastSyncAt) {
+            <small class="muted"
+              >{{ t('steam.lastSync') }}
+              {{ a.lastSyncAt | date: 'short' : undefined : language.current() }}</small
+            >
+          }
+        </p>
+        <button
+          mat-stroked-button
+          type="button"
+          (click)="sync()"
+          [disabled]="busy() || a.syncing || !a.enabled"
+        >
+          <mat-icon>sync</mat-icon>{{ t('steam.sync') }}
+        </button>
+        <button mat-button type="button" (click)="unlink()" [disabled]="busy()">
+          <mat-icon>link_off</mat-icon>{{ t('steam.unlink') }}
+        </button>
+      </div>
+
+      @if (a.syncing) {
+        <div class="syncing" role="status">
+          <span>
+            {{ t('steam.phase.' + (a.phase ?? 'QUEUED')) }}
+            @if (a.phaseTotal > 0) {
+              <span class="muted">{{ a.phaseDone }} / {{ a.phaseTotal }}</span>
+            }
+          </span>
+          <mat-progress-bar
+            [mode]="progress() === null ? 'indeterminate' : 'determinate'"
+            [value]="progress() ?? 0"
+            [attr.aria-label]="t('steam.phase.' + (a.phase ?? 'QUEUED'))"
+          />
+          <small class="muted">{{ t('steam.syncHint') }}</small>
+        </div>
+      } @else if (a.error) {
+        <p class="notice error">
+          {{ t('errors.' + knownCode(a.error)) }}
+          @if (a.error === 'steam-private') {
+            <a
+              href="https://steamcommunity.com/my/edit/settings"
+              target="_blank"
+              rel="noopener noreferrer"
+              >{{ t('steam.privacy') }}</a
+            >
+          }
+        </p>
+      }
+
+      @if (a.stats; as s) {
+        @if (s.games > 0) {
+          <dl class="stats">
+            <div>
+              <dt>{{ t('steam.stats.games') }}</dt>
+              <dd>{{ s.games }}</dd>
+            </div>
+            <div>
+              <dt>{{ t('steam.stats.hours') }}</dt>
+              <dd>{{ hours(s.minutes) }}</dd>
+            </div>
+            <div>
+              <dt>{{ t('steam.stats.twoWeeks') }}</dt>
+              <dd>{{ hours(s.minutes2Weeks) }}</dd>
+            </div>
+            <div>
+              <dt>{{ t('steam.stats.achievements') }}</dt>
+              <dd>
+                {{ s.achievementsUnlocked }}<small> / {{ s.achievementsTotal }}</small>
+              </dd>
+            </div>
+            <div>
+              <dt>{{ t('steam.stats.perfect') }}</dt>
+              <dd>{{ s.perfectGames }}</dd>
+            </div>
+            <div>
+              <dt>{{ t('steam.stats.unplayed') }}</dt>
+              <dd>{{ s.unplayed }}</dd>
+            </div>
+          </dl>
+
+          <h2>{{ t('steam.history') }}</h2>
+          @if (recent() > 0) {
+            <div
+              class="bars"
+              role="img"
+              [attr.aria-label]="t('steam.historyChart', { hours: hours(recent()) })"
+            >
+              @for (d of s.history; track d.day) {
+                <span
+                  [style.height.%]="(100 * d.minutes) / peak()"
+                  [title]="
+                    (d.day | date: 'mediumDate' : undefined : language.current()) +
+                    ' · ' +
+                    hours(d.minutes)
+                  "
+                ></span>
+              }
+            </div>
+            <p class="muted small">{{ t('steam.historyChart', { hours: hours(recent()) }) }}</p>
+          } @else {
+            <p class="muted">{{ t('steam.historyEmpty') }}</p>
+          }
+
+          <h2>{{ t('steam.games') }}</h2>
+          <mat-slide-toggle
+            [checked]="a.autoAdd"
+            [disabled]="busy()"
+            (change)="autoAdd($event.checked)"
+            >{{ t('steam.autoAdd') }}</mat-slide-toggle
+          >
+          @if (s.toAdd > 0) {
+            <div class="pending">
+              <p>{{ t('steam.toAdd', { count: s.toAdd }) }}</p>
+              <mat-checkbox [(ngModel)]="withStatus">{{ t('steam.withStatus') }}</mat-checkbox>
+              <div class="actions">
+                @if (selected().size) {
+                  <button mat-flat-button type="button" (click)="add(false)" [disabled]="busy()">
+                    {{ t('steam.addSelected', { count: selected().size }) }}
+                  </button>
+                }
+                <button mat-stroked-button type="button" (click)="add(true)" [disabled]="busy()">
+                  {{ t('steam.addAll') }}
+                </button>
+                @if (filter() !== 'TO_ADD') {
+                  <button mat-button type="button" (click)="filterBy('TO_ADD')">
+                    {{ t('steam.review') }}
+                  </button>
+                }
+              </div>
+            </div>
+          }
+
+          <div class="filters">
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>{{ t('steam.search') }}</mat-label>
+              <input matInput type="search" [ngModel]="q()" (ngModelChange)="search($event)" />
+            </mat-form-field>
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>{{ t('steam.show') }}</mat-label>
+              <mat-select [value]="filter()" (valueChange)="filterBy($event)">
+                @for (f of filters; track f) {
+                  <mat-option [value]="f">{{ t('steam.filter.' + f) }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>{{ t('steam.sortBy') }}</mat-label>
+              <mat-select [value]="sort()" (valueChange)="sortBy($event)">
+                @for (o of sorts; track o) {
+                  <mat-option [value]="o">{{ t('steam.sort.' + o) }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
+          @if (filter() === 'NOT_FOUND') {
+            <p class="muted small">{{ t('steam.notFoundHint') }}</p>
+          }
+
+          <ul class="games">
+            @for (g of games(); track g.appId) {
+              <li>
+                <div class="game">
+                  <mat-checkbox
+                    [checked]="selected().has(g.appId)"
+                    [disabled]="!canAdd(g)"
+                    (change)="toggle(g.appId, $event.checked)"
+                    [aria-label]="t('steam.select', { name: g.name })"
+                  />
+                  @if (g.coverUrl) {
+                    <img [src]="g.coverUrl" alt="" loading="lazy" />
+                  } @else {
+                    <span class="nocover"
+                      ><mat-icon aria-hidden="true">sports_esports</mat-icon></span
+                    >
+                  }
+                  <div class="grow">
+                    @if (g.itemId && g.hobby) {
+                      <a [routerLink]="['/h', g.hobby, 'items', g.itemId]">{{ g.name }}</a>
+                    } @else {
+                      <span>{{ g.name }}</span>
+                    }
+                    <small class="muted">
+                      {{ g.minutes ? hours(g.minutes) : t('steam.never') }}
+                      @if (g.lastPlayedAt) {
+                        · {{ g.lastPlayedAt | date: 'mediumDate' : undefined : language.current() }}
+                      }
+                    </small>
+                    @if (g.inCollection) {
+                      <small class="mine"
+                        ><mat-icon aria-hidden="true">check_circle</mat-icon
+                        >{{ t('steam.inCollection') }}</small
+                      >
+                    } @else if (!g.itemId) {
+                      <small class="muted">{{ t('steam.notInCatalog') }}</small>
+                    }
+                  </div>
+                  @if (g.achievements) {
+                    <button
+                      mat-button
+                      type="button"
+                      (click)="open.set(open() === g.appId ? null : g.appId)"
+                      [attr.aria-expanded]="open() === g.appId"
+                      [attr.aria-label]="
+                        t('steam.achievementsOf', {
+                          name: g.name,
+                          unlocked: g.unlocked,
+                          total: g.achievements,
+                        })
+                      "
+                    >
+                      <mat-icon>emoji_events</mat-icon>{{ g.unlocked }}/{{ g.achievements }}
+                    </button>
+                  }
+                </div>
+                @if (open() === g.appId) {
+                  <hc-steam-achievements [appId]="g.appId" />
+                }
+              </li>
+            } @empty {
+              <li class="muted">{{ t('steam.empty') }}</li>
+            }
+          </ul>
+          @if (games().length < total()) {
+            <button mat-stroked-button type="button" (click)="more()">{{ t('steam.more') }}</button>
+          }
+        }
+      }
+    }
+  }
+</section>

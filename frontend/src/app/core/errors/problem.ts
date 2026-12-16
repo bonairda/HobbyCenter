@@ -142,6 +142,16 @@ export const KNOWN_PROBLEMS: ReadonlySet<string> = new Set([
   'shop-product-limit',
   'slug-taken',
   'source-exists',
+  'steam-already-linked',
+  'steam-cancelled',
+  'steam-catalog-unavailable',
+  'steam-disabled',
+  'steam-key-invalid',
+  'steam-link-expired',
+  'steam-link-failed',
+  'steam-linked-elsewhere',
+  'steam-private',
+  'steam-unavailable',
   'support-closed',
   'support-kind',
   'support-limit',
@@ -179,12 +189,17 @@ export function problemCode(error: unknown): string {
     if (error.status === 0) return 'network';
     const type = (error.error as { type?: unknown } | null)?.type;
     if (typeof type === 'string') {
-      const code = type.split('/').pop() ?? '';
-      return KNOWN_PROBLEMS.has(code) ? code : 'generic';
+      return knownCode(type);
     }
     if (error.status === 429) return 'rate-limited';
   }
   return 'generic';
+}
+
+/** Un código que no llega como respuesta de error (en un dato o en la dirección), o `generic`. */
+export function knownCode(type: string): string {
+  const code = type.split('/').pop() ?? '';
+  return KNOWN_PROBLEMS.has(code) ? code : 'generic';
 }
 
 /** Clave de traducción para mostrar el error. */

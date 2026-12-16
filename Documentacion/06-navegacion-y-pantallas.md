@@ -271,3 +271,10 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 - `/admin/support` y `/admin/support/:id` (Personas, permiso `support.manage`): cola con lo que espera respuesta primero; estado, tipo, respuesta visible y conversación.
 - `/settings/app`: solo en la app Android; permisos de avisos, cámara y ubicación, con un botón para darlos ([ADR-126](08-registro-decisiones.md#adr-126)).
 - `/settings/notifications`: «Enviarme un aviso de prueba» y, en la app Android, qué falta para recibir avisos ([ADR-123](08-registro-decisiones.md#adr-123)).
+
+### Steam (ADR-133)
+
+- `/steam` (menú del avatar, en «Mi colección»; también desde «Importar» en Videojuegos): vincular la cuenta; después, totales, barras de los últimos 30 días y la lista de juegos con búsqueda, filtro y orden. Los que faltan en la colección se marcan y se añaden. Los logros de cada juego se despliegan en su fila. Mientras se actualiza, enseña por dónde va.
+- Ficha de un videojuego: «En tu Steam», con el tiempo jugado y los logros, solo si se tiene allí.
+- `/admin/integrations`: tarjeta «Steam» con la clave del servidor.
+- `/auth/app-callback` reenvía a `/steam` la vuelta de Steam dentro de la app.

@@ -58,6 +58,11 @@ export const routes: Routes = [
         canActivate: [authGuard],
         loadComponent: () => import('./pages/catalog/item-form').then((m) => m.ItemForm),
       },
+      {
+        path: 'steam',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/steam/steam-page').then((m) => m.SteamPage),
+      },
       // Colección, wishlist, seguimiento y listas (Fase 5)
       {
         path: 'h/:hobby/collection/import',

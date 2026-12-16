@@ -582,6 +582,22 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | POST | `/me/devices/test` | 🔒 | Aviso de prueba a los dispositivos propios (10 por hora): `{devices, sent, error?}` |
 | GET | `/notifications/push-config` | 🔒 | Añade `mobile`: el servidor puede avisar a la app Android |
 
+### Steam (ADR-133)
+
+| Método | Ruta | Auth | Descripción |
+|---|---|---|---|
+| GET | `/me/steam` | 🔒 | `{enabled, linked, name?, profileUrl?, lastSyncAt?, autoAdd, syncing, phase?, phaseDone, phaseTotal, error?, stats?}`; `stats` con los totales y los minutos de los últimos 30 días |
+| POST | `/me/steam/link` | 🔒 | `{app}` → `{url}` de Steam. 422 `steam-disabled` sin clave |
+| GET | `/auth/steam/callback` | 🔓 | Vuelta de Steam: redirige a `/steam` (o `/auth/app-callback`) con `steamCode` o `steamError` |
+| POST | `/me/steam/confirm` | 🔒 | `{code}`; solo quien pidió el enlace. 400 `steam-link-expired`, 409 `steam-already-linked` o `steam-linked-elsewhere` |
+| PUT · DELETE | `/me/steam` | 🔒 | `{autoAdd}` · desvincular (borra horas y logros; la colección se queda) |
+| POST | `/me/steam/sync` | 🔒 | Actualizar ahora (202). 429 a partir de 6 por hora |
+| GET | `/me/steam/games?q=&filter=ALL\|TO_ADD\|UNPLAYED\|PERFECT\|NOT_FOUND&sort=PLAYTIME\|RECENT\|NAME\|ACHIEVEMENTS&page=&size=` | 🔒 | Juegos, con su ficha del catálogo y si están en la colección |
+| POST | `/me/steam/games/add` | 🔒 | `{appIds?, withStatus}` → `{added, failed, error?}`; sin `appIds`, todos los que faltan |
+| GET | `/me/steam/games/{appId}/achievements` | 🔒 | Logros, los conseguidos primero |
+| GET | `/me/steam/items/{itemId}` | 🔒 | Lo jugado a un item; 204 si no lo tengo en Steam |
+| GET · PUT | `/admin/steam` | `integration.manage` | `{hasApiKey, accounts}` · `{apiKey}` (vacía = quitarla). 422 `steam-key-invalid` si Steam no la acepta |
+
 ## Fases posteriores (resumen; se detallan al iniciar cada fase)
 
 | Fase | Recursos |
