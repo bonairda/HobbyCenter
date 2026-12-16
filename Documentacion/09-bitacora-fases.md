@@ -9,6 +9,7 @@ Plantilla:
 **Hecho:**
 - Con tu nombre de usuario de AniList, MyAnimeList, Letterboxd o Trakt, traer lo visto y leído como punto de partida ([ADR-135](08-registro-decisiones.md#adr-135), V93).
 - Las importaciones del catálogo esperan cuando la fuente lo pide y se reanudan solas ([ADR-136](08-registro-decisiones.md#adr-136)).
+- Portadas enteras en todas las pantallas y visor a pantalla completa en la ficha y los anuncios ([ADR-137](08-registro-decisiones.md#adr-137)).
 
 **Arreglado:**
 - La cabecera pasaba de 56/64 a 40 px en las pantallas más largas que la ventana: la columna la encogía.

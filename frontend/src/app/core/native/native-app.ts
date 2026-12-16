@@ -1,4 +1,5 @@
 import { effect, inject, Injectable, NgZone, untracked } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
@@ -41,6 +42,7 @@ const BAR_STYLES: Record<ThemeMode, SystemBarsStyle> = {
 @Injectable({ providedIn: 'root' })
 export class NativeApp {
   private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
   private readonly auth = inject(AuthService);
   private readonly api = inject(Api);
   private readonly zone = inject(NgZone);
@@ -78,7 +80,11 @@ export class NativeApp {
       }
     });
     void App.addListener('backButton', ({ canGoBack }) => {
-      if (canGoBack && this.router.url !== '/') {
+      // Con algo abierto encima (una imagen, un diálogo), atrás lo cierra y no cambia de pantalla
+      const open = this.dialog.openDialogs.at(-1);
+      if (open) {
+        this.zone.run(() => !open.disableClose && open.close());
+      } else if (canGoBack && this.router.url !== '/') {
         window.history.back();
       } else {
         void App.exitApp();

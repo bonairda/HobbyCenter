@@ -126,7 +126,7 @@ h2 {
     width: 40px;
     height: 54px;
     border-radius: var(--hc-radius-sm);
-    object-fit: cover;
+    object-fit: contain;
   }
   .nocover {
     display: grid;

@@ -3884,5 +3884,13 @@
     "remove": "Quitar",
     "removeConfirm": "¿Quitar el Client ID de {{name}}? Sus listas dejarán de poder traerse.",
     "get": "Conseguirlo en {{name}}"
+  },
+  "viewer": {
+    "open": "Ampliar la imagen de {{title}}",
+    "image": "Ver la imagen {{n}}",
+    "zoomIn": "Ampliar",
+    "zoomOut": "Ver entera",
+    "previous": "Imagen anterior",
+    "next": "Imagen siguiente"
   }
 }

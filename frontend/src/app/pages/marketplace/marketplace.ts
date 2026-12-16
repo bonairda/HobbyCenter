@@ -360,7 +360,7 @@ function cents(value: number | null): number | undefined {
       .nophoto {
         width: 100%;
         aspect-ratio: 4 / 3;
-        object-fit: cover;
+        object-fit: contain;
         background: var(--mat-sys-surface-container);
         display: grid;
         place-items: center;

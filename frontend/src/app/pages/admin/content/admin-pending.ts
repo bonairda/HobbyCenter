@@ -136,7 +136,7 @@ import { EmptyState } from '../../../shared/states';
       img {
         width: 48px;
         height: 64px;
-        object-fit: cover;
+        object-fit: contain;
         border-radius: var(--hc-radius-sm);
       }
     }

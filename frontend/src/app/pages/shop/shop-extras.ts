@@ -391,7 +391,7 @@ export class ShopOffers {
       img {
         width: 100%;
         height: 100%;
-        object-fit: cover;
+        object-fit: contain;
       }
     }
     .title {
@@ -678,7 +678,7 @@ export class ShopPro {
       img {
         width: 100%;
         height: 100%;
-        object-fit: cover;
+        object-fit: contain;
       }
     }
     .title {

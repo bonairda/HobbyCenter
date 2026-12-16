@@ -3884,5 +3884,13 @@
     "remove": "Remove",
     "removeConfirm": "Remove the {{name}} Client ID? Its lists can no longer be brought in.",
     "get": "Get it at {{name}}"
+  },
+  "viewer": {
+    "open": "Enlarge the image of {{title}}",
+    "image": "See image {{n}}",
+    "zoomIn": "Zoom in",
+    "zoomOut": "See it whole",
+    "previous": "Previous image",
+    "next": "Next image"
   }
 }

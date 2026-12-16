@@ -138,7 +138,7 @@ export function pickNumbers(text: string, numbers: string[]): Set<string> {
         inset: 0;
         width: 100%;
         height: 100%;
-        object-fit: cover;
+        object-fit: contain;
         display: block;
       }
     }

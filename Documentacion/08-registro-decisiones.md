@@ -1919,3 +1919,13 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - Al traer una lista personal, la pantalla espera y repite la tanda; si al final se corta, lo guardado no se repite y se puede seguir.
 
 **Consecuencias:** importar todo AniList tarda más, pero termina. La reanudación vale para todas las fuentes.
+
+### ADR-137 · Las portadas se ven enteras <a id="adr-137"></a>
+**Contexto:** cada hobby tiene su proporción (pósteres, cajas, cartas, libros). Las tarjetas recortaban la imagen para llenar el hueco y se perdían el título o los bordes; en las recomendaciones de un hobby, se deformaba.
+
+**Decisión:**
+- La imagen de un item se muestra siempre entera (`object-fit: contain`) sobre un fondo neutro. Solo se recortan las caras, los logos y las fotos de las noticias.
+- La portada de una ficha y las fotos de un anuncio se abren a pantalla completa con `ImageViewerService` (`shared/image-viewer.ts`): ampliar al tocar, pasar con las flechas, el teclado o el dedo.
+- En la app, el botón atrás cierra primero el diálogo que haya abierto.
+
+**Descartado:** rellenar el hueco con la misma imagen desenfocada en las tarjetas: son decenas por pantalla y en el móvil se nota.

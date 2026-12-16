@@ -274,7 +274,7 @@ import { EmptyState } from '../../../shared/states';
     .nocover {
       width: 42px;
       height: 56px;
-      object-fit: cover;
+      object-fit: contain;
       border-radius: var(--hc-radius-sm);
       flex: none;
       background: var(--mat-sys-surface-container);

@@ -104,7 +104,7 @@ import { continuesGroup, endsGroup } from '../../shared/chat-groups';
       img {
         width: 100%;
         height: 100%;
-        object-fit: cover;
+        object-fit: contain;
       }
     }
     .main {
@@ -553,7 +553,7 @@ export class ShopReservations {
       img {
         width: 100%;
         height: 100%;
-        object-fit: cover;
+        object-fit: contain;
       }
     }
     .kind {

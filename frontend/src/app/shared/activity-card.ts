@@ -263,7 +263,7 @@ export const REACTIONS: { code: string; emoji: string }[] = [
         width: 48px;
         height: 64px;
         border-radius: var(--hc-radius-sm);
-        object-fit: cover;
+        object-fit: contain;
         background: var(--mat-sys-surface-container-high);
         display: grid;
         place-items: center;

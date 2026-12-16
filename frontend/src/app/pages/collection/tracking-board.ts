@@ -144,7 +144,7 @@ import { SkeletonGrid } from '../../shared/states';
       img {
         width: 32px;
         height: 42px;
-        object-fit: cover;
+        object-fit: contain;
         border-radius: var(--hc-radius-sm);
       }
     }

@@ -200,7 +200,7 @@ import { EmptyState } from '../../shared/states';
       img {
         width: 40px;
         height: 52px;
-        object-fit: cover;
+        object-fit: contain;
         border-radius: var(--hc-radius-sm);
       }
     }

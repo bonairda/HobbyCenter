@@ -397,9 +397,9 @@ import { LanguageService } from '../../core/i18n/language.service';
       img,
       .cover {
         width: 40px;
-        height: 40px;
+        height: 56px;
         border-radius: var(--hc-radius-sm);
-        object-fit: cover;
+        object-fit: contain;
         flex: none;
         display: flex;
         align-items: center;

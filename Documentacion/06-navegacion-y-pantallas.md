@@ -272,6 +272,10 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 - `/settings/app`: solo en la app Android; permisos de avisos, cámara y ubicación, con un botón para darlos ([ADR-126](08-registro-decisiones.md#adr-126)).
 - `/settings/notifications`: «Enviarme un aviso de prueba» y, en la app Android, qué falta para recibir avisos ([ADR-123](08-registro-decisiones.md#adr-123)).
 
+### Imágenes (ADR-137)
+
+- Las portadas se ven enteras en todas las tarjetas y listas. En `/h/:hobby/items/:id` y en un anuncio del mercado, tocar la imagen la abre a pantalla completa, con ampliación y paso de una a otra.
+
 ### Listas de otras webs (ADR-135)
 
 - `/h/:hobby/collection/import`: «Desde otra web», con la web y tu usuario, si ese hobby tiene alguna (anime y manga; cine y series). La revisión dice qué se añadirá al catálogo y ofrece ponerlo también en la colección. Con listas largas, las dudosas primero y «Mostrar más». Se importa por tandas, con avance, y se puede seguir si se corta.
