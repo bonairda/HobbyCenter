@@ -2279,7 +2279,7 @@
     "empty": "No tienes notificaciones.",
     "unread": "Sin leer",
     "someone": "Alguien",
-    "bell": "Notificaciones ({count, plural, one {# sin leer} other {# sin leer}})",
+    "bell": "Notificaciones: {count, plural, one {# sin leer} other {# sin leer}}",
     "type": {
       "NEW_FOLLOWER": "{{actor}} empezó a seguirte",
       "FRIEND_REQUEST": "{{actor}} quiere ser tu amigo",
@@ -3100,7 +3100,7 @@
   "messages": {
     "title": "Mensajes",
     "lead": "Tus conversaciones con otras personas, tus compras del mercado y tus reservas, todo en un sitio.",
-    "button": "Mensajes ({count, plural, one {# sin leer} other {# sin leer}})",
+    "button": "Mensajes: {count, plural, one {# sin leer} other {# sin leer}}",
     "filter": "Mostrar",
     "sources": {
       "ALL": "Todos",

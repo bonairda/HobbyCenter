@@ -23,7 +23,9 @@ Plantilla:
 
 **Corrección:** en la importación guiada, el desplegable «Hobby» espera desactivado a que lleguen los hobbies (vacío no se abría, y el E2E fallaba de forma intermitente).
 
-**Pendiente:** probar el APK en el móvil y el correo con una cuenta real (persona responsable).
+**Corrección tras probar el APK** ([ADR-120](08-registro-decisiones.md#adr-120)): se cerraba al entrar por registrar avisos sin Firebase, quedaba una franja bajo la barra inferior y había iconos y campos aplastados (aviso de Administración, «Ordenar» del catálogo). También la tabla de Puesta en marcha, el formulario de Comunidades y la cabecera de Actividad en el móvil.
+
+**Pendiente:** confirmar en el móvil que ya no se cierra y probar el correo con una cuenta real (persona responsable).
 
 ## Servidor personal para el uso diario — 2026-12-16
 

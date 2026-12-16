@@ -1687,3 +1687,16 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - Para pasar a un VPS: copiar el `.env` (sus claves descifran los datos) y las copias.
 
 ---
+
+### ADR-120 · La app móvil a pantalla completa y sin depender de Firebase <a id="adr-120"></a>
+**Contexto:** primer uso real en un móvil. Al entrar, la app se cerraba: sin `google-services.json`, `PushNotifications.register()` lanza una excepción nativa que la web no puede capturar. Además quedaba una franja bajo la barra inferior y había iconos cortados.
+
+**Decisión:**
+- El complemento propio `PushSupport` dice si el APK lleva Firebase, y la web solo registra los avisos si responde que sí. Un APK anterior no lo tiene: tampoco se registra, así que el arreglo le llega con la web, sin reinstalar.
+- La página ocupa toda la pantalla (`viewport-fit=cover`). `body` se aparta de las barras del sistema por arriba y a los lados; abajo lo hace cada barra inferior con `env(safe-area-inset-bottom)`.
+- Los iconos no se encogen (`flex-shrink: 0`), esperan a su fuente (`icons-ready`) y caben aunque Android agrande la letra (`text-zoomed`).
+- Los iconos de las barras del sistema siguen el tema elegido en HobbyCenter.
+
+**Consecuencias:** `e2e/mobile.spec.ts` simula las barras del sistema y busca iconos cortados y campos aplastados, también en la administración. El cierre solo se puede comprobar en un Android real.
+
+---

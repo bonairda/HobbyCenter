@@ -33,7 +33,7 @@ import { ActivityList } from '../../shared/activity-list';
     }
     .lead {
       color: var(--mat-sys-on-surface-variant);
-      margin: -8px 0 16px;
+      margin: 0 0 16px;
     }
     .column {
       max-width: 720px;
