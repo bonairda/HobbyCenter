@@ -35,6 +35,8 @@ test('escanear: lee el nombre de una carta desde una foto', async ({ page, reque
     mimeType: 'image/png',
     buffer: Buffer.from(png, 'base64'),
   });
-  await expect(page.getByLabel('Texto reconocido')).toHaveValue(/DRAGON/i, { timeout: 75_000 });
+  await expect(page.getByLabel('Nombre', { exact: true })).toHaveValue(/DRAGON/i, {
+    timeout: 75_000,
+  });
   expect(blocked).toEqual([]);
 });
