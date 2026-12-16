@@ -108,6 +108,17 @@
   padding-left: 48px;
 }
 
+// Entrada oculta: se atenúa el icono; el texto conserva el contraste AA
+.row.off {
+  > mat-icon {
+    opacity: 0.5;
+  }
+
+  .info {
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
 .scope-title h2 {
   font: var(--mat-sys-title-medium);
   margin: 16px 0 8px;

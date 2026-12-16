@@ -39,7 +39,7 @@
     "@fontsource/atkinson-hyperlegible": "5.3.1",
     "@fontsource/plus-jakarta-sans": "5.3.1",
     "@fontsource/roboto": "5.3.1",
-    "@jsverse/transloco": "^8.4.0",
+    "@jsverse/transloco": "^8.4.1",
     "@tesseract.js-data/eng": "1.0.0",
     "@zxing/library": "0.23.0",
     "qrcode-generator": "1.4.4",
@@ -51,15 +51,15 @@
     "@angular/build": "^22.3.1",
     "@angular/cli": "^22.3.1",
     "@angular/compiler-cli": "^22.3.3",
-    "@axe-core/playwright": "^4.10.2",
+    "@axe-core/playwright": "^4.14.1",
     "@capacitor/android": "^8.6.2",
     "@capacitor/assets": "^4.0.0",
     "@capacitor/cli": "^8.6.2",
-    "@playwright/test": "^1.56.1",
-    "jsdom": "^31.0.0",
+    "@playwright/test": "^1.66.0",
+    "jsdom": "^31.2.0",
     "ng-openapi-gen": "^1.1.0",
-    "prettier": "^3.8.1",
+    "prettier": "^3.10.2",
     "typescript": "~6.0.2",
-    "vitest": "^5.0.0"
+    "vitest": "^5.1.2"
   }
 }

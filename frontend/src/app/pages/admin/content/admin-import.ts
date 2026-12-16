@@ -262,7 +262,8 @@ import { EmptyState } from '../../../shared/states';
         border-top: 1px solid var(--mat-sys-outline-variant);
       }
     }
-    .hits li.done {
+    .hits li.done img,
+    .hits li.done .nocover {
       opacity: 0.7;
     }
     img,

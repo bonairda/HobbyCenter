@@ -120,7 +120,7 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
         gap: 12px;
         padding: 10px 0;
         border-bottom: 1px solid var(--mat-sys-outline-variant);
-        &.suspended .main {
+        &.suspended .logo {
           opacity: 0.6;
         }
       }
