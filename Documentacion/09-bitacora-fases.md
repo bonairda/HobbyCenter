@@ -19,7 +19,9 @@ Plantilla:
 
 **Pruebas:** ensayo completo en Windows con Docker y un Tailscale simulado: instalar, actualizar, dos cuentas, imágenes, copia, restaurar tras borrar datos e imágenes, rechazo de una copia dañada, parar y arrancar. Corregido por el camino: la primera copia salía vacía y restaurar sin imágenes copiadas dejaba el backend parado.
 
-**Pendiente:** estrenarlo con el Tailscale real y el APK en el móvil (persona responsable).
+**Estrenado** el mismo día en el ordenador del propietario, con Tailscale real. Además, carpeta `Servidor` con accesos de doble clic, panel de estado, registro y consumo en directo, elección de la copia a restaurar, carpeta de copias configurable y correo por una cuenta propia.
+
+**Pendiente:** probar el APK en el móvil y el correo con una cuenta real (persona responsable).
 
 ## Servidor personal para el uso diario — 2026-12-16
 

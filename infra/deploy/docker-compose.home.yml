@@ -4,7 +4,7 @@ services:
   web:
     image: hobbycenter-web:home
     ports: !override
-      - "127.0.0.1:8480:80"
+      - "127.0.0.1:${WEB_PORT:-8480}:80"
     environment:
       SITE_ADDRESS: ":80"
       # Solo se llega por Tailscale desde este equipo: se acepta la IP y el https que indica
@@ -19,7 +19,7 @@ services:
   mailpit:
     # 8025 es el buzón del entorno de desarrollo
     ports: !override
-      - "127.0.0.1:8026:8025"
+      - "127.0.0.1:${MAILBOX_PORT:-8026}:8025"
 
   # Copias diarias mientras el ordenador está encendido (home-backup.sh)
   backup-db:

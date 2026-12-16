@@ -15,11 +15,13 @@ services:
       S3_REGION: us-east-1
       S3_BUCKET: hobbycenter-files
       HOBBYCENTER_FILES_CREATEBUCKET: "true"
-      MAIL_HOST: mailpit
-      MAIL_PORT: "1025"
-      MAIL_USERNAME: hobbycenter
-      MAIL_PASSWORD: interno
-      MAIL_STARTTLS: "false"
+      # Buzón interno, salvo que el .env tenga un correo de verdad (home-server.sh mail)
+      MAIL_HOST: ${SMTP_HOST:-mailpit}
+      MAIL_PORT: ${SMTP_PORT:-1025}
+      MAIL_USERNAME: ${SMTP_USERNAME:-hobbycenter}
+      MAIL_PASSWORD: ${SMTP_PASSWORD:-interno}
+      MAIL_STARTTLS: ${SMTP_STARTTLS:-false}
+      MAIL_FROM: ${SMTP_FROM:-HobbyCenter <no-reply@hobbycenter.app>}
     depends_on:
       - s3
       - mailpit

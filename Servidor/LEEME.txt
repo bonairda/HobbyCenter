@@ -1,0 +1,22 @@
+﻿HOBBYCENTER - CONTROL DE TU SERVIDOR
+
+Doble clic en «Panel» para tenerlo todo en un menú, o en cada acceso suelto:
+
+  Estado                      Si funciona, versión, última copia, disco libre y errores
+  Abrir HobbyCenter           La web, en el navegador
+  Arrancar / Detener          Detenido, nadie puede entrar; los datos se conservan
+  Registro en directo         Lo que va haciendo el servidor (salir: Ctrl+C)
+  Errores recientes           Errores y avisos de las últimas 24 horas
+  Uso en tiempo real          Procesador, memoria, red y disco (salir: Ctrl+C)
+  Hacer copia ahora           Además de las automáticas
+  Restaurar una copia         Eliges una y pide confirmación. Antes guarda lo que hay
+  Cambiar carpeta de copias   Otro disco o una carpeta sincronizada con la nube
+  Configurar correo           Para que los correos lleguen de verdad (por ejemplo, con Gmail)
+  Buzon de correos            Los correos, mientras no configures uno de verdad
+  Actualizar                  Instala la última versión, con una copia antes
+
+Necesita Docker Desktop y Tailscale abiertos. No muevas los accesos fuera de esta carpeta:
+para tenerlos en el escritorio, botón derecho > Mostrar más opciones > Enviar a > Escritorio
+(crear acceso directo).
+
+Guía completa: Documentacion/guias/07-servidor-en-casa.md
