@@ -43,6 +43,11 @@ class ScryfallConnector implements CatalogConnector {
 	}
 
 	@Override
+	public String section() {
+		return "MAGIC";
+	}
+
+	@Override
 	public String code() {
 		return CODE;
 	}
@@ -136,7 +141,7 @@ class ScryfallConnector implements CatalogConnector {
 
 	private ExternalRecord toRecord(JsonNode c) {
 		Map<String, Object> attributes = new LinkedHashMap<>();
-		attributes.put("game", "MAGIC");
+		attributes.put("game", section());
 		attributes.put("set", cut(blankToNull(text(c.path("set_name"))), 200));
 		attributes.put("setCode", blankToNull(text(c.path("set")).toUpperCase(Locale.ROOT)));
 		attributes.put("collectorNumber", cut(blankToNull(text(c.path("collector_number"))), 20));

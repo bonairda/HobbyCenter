@@ -1,3 +1,4 @@
+import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -93,6 +94,8 @@ const PAGE = 20;
 })
 export class News {
   private readonly api = inject(Api);
+  private readonly sections = inject(HobbySections);
+  private readonly section = computed(() => this.sections.current(this.hobby())?.code);
   private readonly auth = inject(AuthService);
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
@@ -110,6 +113,7 @@ export class News {
   constructor() {
     effect(() => {
       this.hobby();
+      this.section();
       untracked(() => this.go(0));
     });
   }
@@ -118,6 +122,7 @@ export class News {
     this.api
       .invoke(listNews, {
         hobby: this.hobby(),
+        section: this.section(),
         page,
         size: PAGE,
         language: this.lang() || undefined,
@@ -133,10 +138,14 @@ export class News {
   protected async link(n: NewsView): Promise<void> {
     const ref = this.dialog.open<
       ItemPickDialog,
-      { title: string; hobby?: string },
+      { title: string; hobby?: string; section?: string },
       ItemSuggestionView | null
     >(ItemPickDialog, {
-      data: { title: this.i18n.translate('news.link'), hobby: this.hobby() },
+      data: {
+        title: this.i18n.translate('news.link'),
+        hobby: this.hobby(),
+        section: this.section(),
+      },
     });
     const item = await firstValueFrom(ref.afterClosed());
     if (!item) return;

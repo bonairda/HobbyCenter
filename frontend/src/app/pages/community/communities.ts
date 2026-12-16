@@ -1,4 +1,5 @@
-import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { HobbySections } from '../../core/navigation/hobby-sections.service';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -213,6 +214,12 @@ import { problemKey } from '../../core/errors/problem';
 })
 export class Communities {
   private readonly api = inject(Api);
+  private readonly sections = inject(HobbySections);
+  /** Juego elegido si el hobby se divide (ADR-124); en /communities salen todas. */
+  private readonly section = computed(() => {
+    const hobby = this.hobby();
+    return hobby ? this.sections.current(hobby)?.code : undefined;
+  });
   private readonly router = inject(Router);
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
@@ -232,16 +239,22 @@ export class Communities {
   constructor() {
     effect(() => {
       this.hobby();
+      this.section();
       untracked(() => {
         this.search();
         if (this.auth.isAuthenticated()) {
           this.api.invoke(listMyCommunities).then((m) => {
             const hobby = this.hobby();
-            this.mine.set(hobby ? m.filter((c) => c.hobby === hobby) : m);
+            this.mine.set(hobby ? m.filter((c) => c.hobby === hobby && this.isHere(c)) : m);
           });
         }
       });
     });
+  }
+
+  private isHere(c: CommunitySummaryView): boolean {
+    const section = this.section();
+    return !section || c.section === section;
   }
 
   protected load(): void {
@@ -251,7 +264,12 @@ export class Communities {
 
   private search(): void {
     this.api
-      .invoke(searchCommunities, { hobby: this.hobby(), q: this.q() || undefined, size: 48 })
+      .invoke(searchCommunities, {
+        hobby: this.hobby(),
+        section: this.section(),
+        q: this.q() || undefined,
+        size: 48,
+      })
       .then((p) => {
         this.results.set(p.content);
         this.total.set(p.totalElements);
@@ -267,6 +285,7 @@ export class Communities {
           description: this.description.trim() || undefined,
           visibility: this.visibility,
           hobby: this.hobby(),
+          section: this.section(),
         },
       })
       .then((c) => this.router.navigate(['/c', c.slug]))

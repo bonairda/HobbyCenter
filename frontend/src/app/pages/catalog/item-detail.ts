@@ -1,3 +1,4 @@
+import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { CoverPlaceholder } from '../../shared/cover-placeholder';
 import { PriceHistory } from '../../shared/price-history';
 import { ItemEditions } from '../../shared/editions';
@@ -510,6 +511,7 @@ import { ShopOffers } from '../shop/shop-extras';
 })
 export class ItemDetail {
   private readonly api = inject(Api);
+  private readonly sections = inject(HobbySections);
   private readonly router = inject(Router);
   private readonly snack = inject(MatSnackBar);
   private readonly transloco = inject(TranslocoService);
@@ -596,6 +598,7 @@ export class ItemDetail {
           return;
         }
         this.item.set(item);
+        this.sections.followItem(item.hobby, item.attributes);
         this.news.set([]);
         this.api
           .invoke(getActiveHobby, { slug: item.hobby })

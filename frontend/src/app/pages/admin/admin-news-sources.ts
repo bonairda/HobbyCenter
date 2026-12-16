@@ -1,3 +1,4 @@
+import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -30,6 +31,8 @@ interface SourceForm {
   name: string;
   url: string;
   hobby: string;
+  /** Juego, si el hobby se divide (ADR-124). */
+  section: string;
   language: string;
   active: boolean;
   fetchIntervalMinutes: number;
@@ -39,6 +42,7 @@ const EMPTY: SourceForm = {
   name: '',
   url: '',
   hobby: '',
+  section: '',
   language: 'es',
   active: true,
   fetchIntervalMinutes: 60,
@@ -83,6 +87,16 @@ const EMPTY: SourceForm = {
               }
             </mat-select>
           </mat-form-field>
+          @if (sections.of(f.hobby).length) {
+            <mat-form-field>
+              <mat-label>{{ t('admin.news.section') }}</mat-label>
+              <mat-select [(ngModel)]="f.section">
+                @for (s of sections.of(f.hobby); track s.code) {
+                  <mat-option [value]="s.code">{{ s.label }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          }
         </div>
         <mat-form-field class="full">
           <mat-label>{{ t('admin.news.url') }}</mat-label>
@@ -133,7 +147,13 @@ const EMPTY: SourceForm = {
             <mat-icon matCardAvatar>rss_feed</mat-icon>
             <mat-card-title>{{ s.name }}</mat-card-title>
             <mat-card-subtitle>
-              <a [routerLink]="['/h', s.hobby, 'news']">{{ hobbyName(s.hobby) }}</a> ·
+              <a [routerLink]="['/h', s.hobby, 'news']" [queryParams]="{ section: s.section }">{{
+                hobbyName(s.hobby)
+              }}</a>
+              @if (sectionName(s); as name) {
+                · {{ name }}
+              }
+              ·
               {{ t('admin.news.count', { count: s.newsCount }) }}
               @if (s.lastFetchedAt) {
                 · {{ t('admin.news.lastFetch') }}
@@ -257,6 +277,7 @@ const EMPTY: SourceForm = {
 })
 export class AdminNewsSources implements OnInit {
   private readonly api = inject(Api);
+  protected readonly sections = inject(HobbySections);
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
   protected readonly language = inject(LanguageService);
@@ -276,6 +297,10 @@ export class AdminNewsSources implements OnInit {
     this.load();
   }
 
+  protected sectionName(s: NewsSourceView): string | undefined {
+    return this.sections.of(s.hobby).find((x) => x.code === s.section)?.label;
+  }
+
   private load(): void {
     this.api.invoke(listNewsSources).then((s) => this.sources.set(s));
   }
@@ -286,8 +311,14 @@ export class AdminNewsSources implements OnInit {
 
   protected valid(f: SourceForm): boolean {
     const n = Number(f.fetchIntervalMinutes);
+    const sections = this.sections.of(f.hobby);
     return (
-      !!f.name.trim() && /^https?:\/\/\S+$/i.test(f.url.trim()) && !!f.hobby && n >= 15 && n <= 1440
+      (!sections.length || sections.some((s) => s.code === f.section)) &&
+      !!f.name.trim() &&
+      /^https?:\/\/\S+$/i.test(f.url.trim()) &&
+      !!f.hobby &&
+      n >= 15 &&
+      n <= 1440
     );
   }
 
@@ -296,6 +327,7 @@ export class AdminNewsSources implements OnInit {
       name: f.name.trim(),
       url: f.url.trim(),
       hobby: f.hobby,
+      section: this.sections.of(f.hobby).length ? f.section : undefined,
       language: f.language,
       active: f.active,
       fetchIntervalMinutes: Number(f.fetchIntervalMinutes),
@@ -306,7 +338,7 @@ export class AdminNewsSources implements OnInit {
     this.api
       .invoke(createNewsSource, { body: this.body(this.draft) })
       .then((s) => {
-        this.draft = { ...EMPTY, hobby: this.draft.hobby };
+        this.draft = { ...EMPTY, hobby: this.draft.hobby, section: this.draft.section };
         this.load();
         this.notify('admin.news.created');
         this.fetch(s);
@@ -319,6 +351,7 @@ export class AdminNewsSources implements OnInit {
       name: s.name,
       url: s.url,
       hobby: s.hobby,
+      section: s.section ?? '',
       language: s.language,
       active: s.active,
       fetchIntervalMinutes: s.fetchIntervalMinutes,

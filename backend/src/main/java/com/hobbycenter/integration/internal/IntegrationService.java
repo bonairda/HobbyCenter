@@ -144,6 +144,12 @@ class IntegrationService {
 			.toList();
 	}
 
+	/** Sección de su hobby (p. ej. el juego de cartas) de lo que trae una integración, o null. */
+	String section(Integration i) {
+		CatalogConnector connector = connectors.get(i.getConnector());
+		return connector == null ? null : connector.section();
+	}
+
 	// --- Configuración -----------------------------------------------------------------
 
 	/**

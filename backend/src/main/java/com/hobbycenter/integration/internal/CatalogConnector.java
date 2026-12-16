@@ -16,6 +16,11 @@ interface CatalogConnector {
 	/** Código de la integración que atiende (columna {@code integrations.code}). */
 	String code();
 
+	/** Sección del hobby a la que pertenece todo lo que trae (ADR-124), p. ej. su juego de cartas; null = ninguna. */
+	default String section() {
+		return null;
+	}
+
 	/** Claves de credenciales que necesita (p.ej. clientId, clientSecret). */
 	List<String> credentialKeys();
 

@@ -456,7 +456,7 @@ export class MyShelf {
 
   protected export(): void {
     this.api
-      .invoke(exportMyItems, { hobby: this.hobby() })
+      .invoke(exportMyItems, { hobby: this.hobby(), section: this.section() })
       .then((csv) => {
         const url = URL.createObjectURL(
           new Blob([csv as string], { type: 'text/csv;charset=utf-8' }),

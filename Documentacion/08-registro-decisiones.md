@@ -1763,11 +1763,14 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - Un hobby se divide por el atributo de grupo de sus sets (`content_types.set_grouping.group`, en las cartas `game`). No hay tabla ni ajuste nuevos: el menú devuelve `sections` con las opciones que tienen algún item publicado, y solo si hay más de una.
 - Antes de entrar se elige: sin sección, `sectionGuard` lleva a `/h/:hobby/choose` y después a la página que se quería abrir. Al entrar al hobby desde fuera se pregunta siempre. El menú lateral lleva también directo a cada juego.
 - La elección (`?section=`) vale para la visita (`sessionStorage`, servicio `HobbySections`). La barra del hobby dice en qué juego se está y permite cambiar. No hay opción «todos».
-- Van por sección el inicio, el catálogo, la colección, la wishlist, los sets, los lanzamientos y el mercado (parámetro `section` en la API). El diario, el seguimiento, la comunidad, las noticias y escanear son de todo el hobby.
+- Va por sección **todo** el hobby (parámetro `section` en la API): inicio, catálogo, colección (también importar y exportar), wishlist, seguimiento, diario, sets, lanzamientos, mercado, comunidades, noticias, escanear y proponer un item (no pregunta el juego).
+- Una comunidad o una fuente de noticias no tiene items de los que sacar la sección: la lleva en su columna `section`, obligatoria al crearla si el hobby se divide (`ItemCatalog.requireSection`). En las pantallas la pone el juego elegido. Las noticias son del juego de su fuente.
+- Una fuente externa dice de qué sección es todo lo que trae (`CatalogConnector.section`): en Magic solo se ofrece Scryfall.
+- Abrir una carta o un set de otro juego desde fuera (un enlace, el buscador general) cambia al juego de esa carta.
 
 **Descartado:** un hobby por juego. Obligaba a migrar items, colecciones, sets, comunidades y seguidores, y a repetir la configuración en cada juego nuevo.
 
-**Consecuencias:** un juego nuevo aparece solo al importar sus cartas. Un item sin juego no sale en ninguna sección, aunque sí en el buscador general.
+**Consecuencias:** un juego nuevo aparece solo al importar sus cartas. Un item, una comunidad o una fuente sin juego no sale en ninguna sección, aunque sí en lo general (buscador, `/communities`). Lo que es de la persona y no de un hobby (inicio, intercambios, préstamos, objetivos, listas) sigue siendo de todo.
 
 ---
 

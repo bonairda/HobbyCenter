@@ -112,14 +112,15 @@ public class CollectionImportService {
 
 	/** Lee el CSV y empareja cada fila con el catálogo del hobby (no guarda nada). */
 	Preview preview(String hobbySlug, String csv) {
-		return preview(hobbySlug, csv, ForeignFormats.Format.AUTO);
+		return preview(hobbySlug, null, csv, ForeignFormats.Format.AUTO);
 	}
 
 	/**
 	 * Como {@link #preview(String, String)}, reconociendo además las exportaciones de otras apps
-	 * (ADR-105), que se traducen a las columnas propias.
+	 * (ADR-105), que se traducen a las columnas propias. Con {@code section}, solo sirven los items
+	 * de esa sección del hobby (ADR-124).
 	 */
-	Preview preview(String hobbySlug, String text, ForeignFormats.Format format) {
+	Preview preview(String hobbySlug, String section, String text, ForeignFormats.Format format) {
 		HobbyCatalog.HobbySummary hobby = rules.activeHobby(hobbySlug).orElseThrow(() -> ApiException.notFound("Hobby"));
 		ForeignFormats.Table translated = ForeignFormats.read(text, format);
 		List<List<String>> table = translated.rows();
@@ -168,6 +169,8 @@ public class CollectionImportService {
 		Map<String, UUID> byCode = items.publishedByCodes(codes);
 		ids.addAll(byCode.values());
 		Map<UUID, ItemSummary> known = new HashMap<>(items.find(ids));
+		Set<UUID> inSection = section == null || section.isBlank() ? known.keySet()
+				: items.inSection(known.keySet(), section);
 		Map<String, ContentTypeSummary> typeByCode = new HashMap<>();
 		types.forEach(t -> typeByCode.put(t.code().toLowerCase(Locale.ROOT), t));
 
@@ -181,7 +184,7 @@ public class CollectionImportService {
 			}
 		}
 		Map<UUID, Map<String, ItemSummary>> similar = new HashMap<>();
-		titlesByType.forEach((typeId, titles) -> similar.put(typeId, items.similarTitles(typeId, titles)));
+		titlesByType.forEach((typeId, titles) -> similar.put(typeId, items.similarTitles(typeId, section, titles)));
 
 		List<PreviewRow> rows = new ArrayList<>();
 		int matched = 0;
@@ -205,6 +208,11 @@ public class CollectionImportService {
 			Match match = item != null ? Match.MATCHED : Match.NOT_FOUND;
 			if (item != null && !item.hobbyId().equals(hobby.id())) {
 				rows.add(new PreviewRow(r.line(), title, code, Match.NOT_FOUND, null, data, "wrong-hobby"));
+				invalid++;
+				continue;
+			}
+			if (item != null && !inSection.contains(item.id())) {
+				rows.add(new PreviewRow(r.line(), title, code, Match.NOT_FOUND, null, data, "wrong-section"));
 				invalid++;
 				continue;
 			}

@@ -12,6 +12,7 @@ import { ItemSuggestionView } from '../../models/item-suggestion-view';
 export interface AutocompleteItems$Params {
   q: string;
   hobby?: string;
+  section?: string;
   limit?: number;
 }
 
@@ -20,6 +21,7 @@ export function autocompleteItems(http: HttpClient, rootUrl: string, params: Aut
   if (params) {
     rb.query('q', params.q, {});
     rb.query('hobby', params.hobby, {});
+    rb.query('section', params.section, {});
     rb.query('limit', params.limit, {});
   }
 

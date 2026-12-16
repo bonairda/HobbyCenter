@@ -382,8 +382,8 @@ class CollectionService {
 	// --- Export CSV -----------------------------------------------------------------
 
 	@Transactional(readOnly = true)
-	String exportCsv(UUID userId, String hobby) {
-		List<UserItem> rows = rowsFor(userId, hobby);
+	String exportCsv(UUID userId, String hobby, String section) {
+		List<UserItem> rows = rowsFor(userId, hobby, section);
 		Map<UUID, ItemSummary> items = refs.summaries(rows.stream().map(UserItem::getItemId).toList());
 		StringBuilder csv = new StringBuilder("﻿");
 		// item_id primero: el mismo fichero se puede volver a importar (ADR-096)

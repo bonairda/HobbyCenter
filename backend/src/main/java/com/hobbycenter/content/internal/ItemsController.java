@@ -78,8 +78,9 @@ class ItemsController {
 
 	@GetMapping("/items/autocomplete")
 	List<ItemSuggestionView> autocompleteItems(@RequestParam String q, @RequestParam(required = false) String hobby,
+			@RequestParam(required = false) String section,
 			@RequestParam(defaultValue = "8") int limit) {
-		return service.autocomplete(q, hobby, limit);
+		return service.autocomplete(q, hobby, section, limit);
 	}
 
 	@GetMapping("/items/{id}")

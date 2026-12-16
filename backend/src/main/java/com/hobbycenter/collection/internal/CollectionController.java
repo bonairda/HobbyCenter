@@ -144,8 +144,9 @@ class CollectionController {
 	@GetMapping(value = "/me/items/export", produces = "text/csv")
 	@RequiresFeature("collection.export_csv")
 	@ApiResponse(responseCode = "200", content = @Content(mediaType = "text/csv", schema = @Schema(type = "string")))
-	ResponseEntity<byte[]> exportMyItems(@RequestParam(required = false) String hobby) {
-		byte[] csv = service.exportCsv(CurrentUser.id(), hobby).getBytes(StandardCharsets.UTF_8);
+	ResponseEntity<byte[]> exportMyItems(@RequestParam(required = false) String hobby,
+			@RequestParam(required = false) String section) {
+		byte[] csv = service.exportCsv(CurrentUser.id(), hobby, section).getBytes(StandardCharsets.UTF_8);
 		String filename = "hobbycenter-" + (hobby == null || hobby.isBlank() ? "coleccion" : hobby) + ".csv";
 		return ResponseEntity.ok()
 			.contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
@@ -272,7 +273,7 @@ class CollectionController {
 	 */
 	record CollectionImportRequest(@jakarta.validation.constraints.NotBlank String hobby,
 			@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 2_000_000) String csv,
-			ForeignFormats.Format format) {
+			ForeignFormats.Format format, String section) {
 	}
 
 	record ImportCandidateView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) UUID itemId,
@@ -315,7 +316,7 @@ class CollectionController {
 	@PostMapping("/me/items/import/preview")
 	ImportPreviewView previewCollectionImport(@jakarta.validation.Valid @RequestBody CollectionImportRequest r) {
 		CurrentUser.id();
-		CollectionImportService.Preview p = importer.preview(r.hobby(), r.csv(), r.format());
+		CollectionImportService.Preview p = importer.preview(r.hobby(), r.section(), r.csv(), r.format());
 		return new ImportPreviewView(p.total(), p.matched(), p.doubtful(), p.notFound(), p.invalid(), p.rows()
 			.stream()
 			.map(x -> new ImportPreviewRowView(x.line(), x.title(), x.code(), x.match().name(),

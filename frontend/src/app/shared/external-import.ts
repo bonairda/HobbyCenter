@@ -1,3 +1,4 @@
+import { HobbySections } from '../core/navigation/hobby-sections.service';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -193,6 +194,7 @@ import { problemKey } from '../core/errors/problem';
 })
 export class ExternalImport {
   private readonly api = inject(Api);
+  private readonly sections = inject(HobbySections);
   private readonly router = inject(Router);
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
@@ -224,12 +226,19 @@ export class ExternalImport {
     effect(() => {
       const hobby = this.hobby();
       const only = this.provider();
+      const section = this.sections.current(hobby)?.code;
       untracked(() => {
         this.hits.set({});
         this.searched.set([]);
         this.api
           .invoke(listIntegrationProviders, { hobby })
-          .then((p) => this.providers.set(only ? p.filter((x) => x.code === only) : p))
+          .then((p) =>
+            this.providers.set(
+              p.filter((x) =>
+                only ? x.code === only : !section || !x.section || x.section === section,
+              ),
+            ),
+          )
           .catch(() => this.providers.set([]));
       });
     });

@@ -41,16 +41,18 @@ final class NewsDtos {
 			@Schema(requiredMode = REQUIRED) String type, @Schema(requiredMode = REQUIRED) String url,
 			@Schema(requiredMode = REQUIRED) String hobby, @Schema(requiredMode = REQUIRED) String language,
 			@Schema(requiredMode = REQUIRED) boolean active, @Schema(requiredMode = REQUIRED) int fetchIntervalMinutes,
-			Instant lastFetchedAt, String lastError, @Schema(requiredMode = REQUIRED) long newsCount) {
+			Instant lastFetchedAt, String lastError, @Schema(requiredMode = REQUIRED) long newsCount,
+			String section) {
 	}
 
 	/**
 	 * @param hobby slug de un hobby activo
 	 * @param language idioma de las noticias ({@code es}, {@code en})
+	 * @param section obligatoria si el hobby se divide (p. ej. el juego de cartas, ADR-124)
 	 * @param fetchIntervalMinutes cada cuánto se importa (15-1440; por defecto 60)
 	 */
 	record NewsSourceRequest(String name, String url, String hobby, String language, Boolean active,
-			Integer fetchIntervalMinutes) {
+			Integer fetchIntervalMinutes, String section) {
 	}
 
 	/**

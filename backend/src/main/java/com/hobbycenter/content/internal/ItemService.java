@@ -214,11 +214,13 @@ class ItemService {
 	}
 
 	@Transactional(readOnly = true)
-	List<ItemSuggestionView> autocomplete(String q, String hobby, int limit) {
+	List<ItemSuggestionView> autocomplete(String q, String hobby, String section, int limit) {
 		UUID hobbyId = has(hobby)
 				? catalog.activeHobby(hobby).orElseThrow(() -> ApiException.notFound("Hobby")).id() : null;
 		List<UUID> types = catalog.publicContentTypes().stream().map(ContentTypeSummary::id).toList();
-		List<UUID> ids = search.autocomplete(types, hobbyId, q, Math.clamp(limit, 1, 20));
+		String attribute = CardSets.sectionAttribute(
+				catalog.publicContentTypes().stream().filter(t -> t.hobbyId().equals(hobbyId)).toList(), section);
+		List<UUID> ids = search.autocomplete(types, hobbyId, attribute, section, q, Math.clamp(limit, 1, 20));
 		return views.inOrder(ids, items.findLive(ids), views::suggestion);
 	}
 

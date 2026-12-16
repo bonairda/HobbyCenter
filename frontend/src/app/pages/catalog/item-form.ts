@@ -1,3 +1,4 @@
+import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { NativePhoto } from '../../shared/native-photo';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
@@ -416,6 +417,7 @@ interface Image {
 })
 export class ItemForm {
   private readonly api = inject(Api);
+  private readonly sections = inject(HobbySections);
   private readonly router = inject(Router);
   private readonly snack = inject(MatSnackBar);
   private readonly transloco = inject(TranslocoService);
@@ -435,15 +437,21 @@ export class ItemForm {
   protected readonly categories = signal<CategoryView[]>([]);
   protected readonly tags = signal<TagView[]>([]);
   protected readonly schema = signal<AttributeView[]>([]);
+  /** Al proponer en un hobby que se divide (ADR-124), el juego ya está elegido: no se pregunta. */
+  private readonly fixedSection = computed(() =>
+    this.id() ? null : this.sections.current(this.hobby()),
+  );
   protected readonly formAttributes = computed<FormAttribute[]>(() =>
-    this.schema().map((a) => ({
-      key: a.key,
-      label: a.label,
-      type: a.type as AttributeType,
-      required: a.required,
-      options: a.options,
-      groupKey: a.groupKey,
-    })),
+    this.schema()
+      .filter((a) => a.key !== this.fixedSection()?.attribute)
+      .map((a) => ({
+        key: a.key,
+        label: a.label,
+        type: a.type as AttributeType,
+        required: a.required,
+        options: a.options,
+        groupKey: a.groupKey,
+      })),
   );
 
   protected readonly typeCode = signal<string | null>(null);
@@ -492,7 +500,12 @@ export class ItemForm {
         }
         this.similarTimer = setTimeout(() => {
           this.api
-            .invoke(autocompleteItems, { q, hobby, limit: 5 })
+            .invoke(autocompleteItems, {
+              q,
+              hobby,
+              section: this.sections.current(hobby)?.code,
+              limit: 5,
+            })
             .then((list) => this.similar.set(list))
             .catch(() => this.similar.set([]));
         }, 400);
@@ -520,7 +533,9 @@ export class ItemForm {
         this.fill(await this.api.invoke(getItem, { id }));
       } else {
         const preselected =
-          this.type() ?? (detail.contentTypes.length === 1 ? detail.contentTypes[0].code : null);
+          this.type() ??
+          this.fixedSection()?.contentType ??
+          (detail.contentTypes.length === 1 ? detail.contentTypes[0].code : null);
         if (preselected) this.selectType(preselected);
       }
     } catch (e) {
@@ -584,6 +599,13 @@ export class ItemForm {
     this.gallery.update((g) => g.filter((i) => i.fileId !== fileId));
   }
 
+  private withSection(values: AttributeValues): AttributeValues {
+    const s = this.fixedSection();
+    return s && this.schema().some((a) => a.key === s.attribute)
+      ? { ...values, [s.attribute]: s.code }
+      : values;
+  }
+
   protected async save(): Promise<void> {
     const type = this.typeCode();
     if (!type) return;
@@ -595,7 +617,7 @@ export class ItemForm {
       titleI18n: this.titleI18n(),
       descriptionI18n: this.descriptionI18n(),
       description: this.description().trim() || undefined,
-      attributes: this.attributes(),
+      attributes: this.withSection(this.attributes()),
       releaseDate: this.releaseDate() || undefined,
       coverFileId: this.cover()?.fileId,
       categoryIds: this.categoryIds(),

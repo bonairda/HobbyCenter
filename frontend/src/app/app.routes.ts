@@ -45,7 +45,7 @@ export const routes: Routes = [
       },
       {
         path: 'h/:hobby/items/new',
-        canActivate: [authGuard],
+        canActivate: [authGuard, sectionGuard],
         loadComponent: () => import('./pages/catalog/item-form').then((m) => m.ItemForm),
       },
       {
@@ -60,7 +60,7 @@ export const routes: Routes = [
       // Colección, wishlist, seguimiento y listas (Fase 5)
       {
         path: 'h/:hobby/collection/import',
-        canActivate: [authGuard],
+        canActivate: [authGuard, sectionGuard],
         loadComponent: () =>
           import('./pages/collection/collection-import').then((m) => m.CollectionImport),
       },
@@ -94,7 +94,7 @@ export const routes: Routes = [
       },
       {
         path: 'h/:hobby/journal',
-        canActivate: [authGuard],
+        canActivate: [authGuard, sectionGuard],
         loadComponent: () => import('./pages/collection/journal-page').then((m) => m.JournalPage),
       },
       {
@@ -114,7 +114,7 @@ export const routes: Routes = [
       },
       {
         path: 'h/:hobby/tracking',
-        canActivate: [authGuard],
+        canActivate: [authGuard, sectionGuard],
         loadComponent: () =>
           import('./pages/collection/tracking-board').then((m) => m.TrackingBoard),
       },
@@ -164,6 +164,7 @@ export const routes: Routes = [
       // Autenticación (visitante)
       {
         path: 'h/:hobby/scan',
+        canActivate: [sectionGuard],
         loadComponent: () => import('./pages/scan/scan').then((m) => m.Scan),
       },
       {
@@ -209,11 +210,13 @@ export const routes: Routes = [
       },
       {
         path: 'h/:hobby/community',
+        canActivate: [sectionGuard],
         loadComponent: () => import('./pages/community/communities').then((m) => m.Communities),
       },
       // Noticias (Fase 11)
       {
         path: 'h/:hobby/news',
+        canActivate: [sectionGuard],
         loadComponent: () => import('./pages/news/news').then((m) => m.News),
       },
       {

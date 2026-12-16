@@ -39,10 +39,30 @@ export class HobbySections {
     return code ? (this.of(slug).find((s) => s.code === code) ?? null) : null;
   }
 
+  /** Al abrir algo de otra sección desde fuera (un enlace, el buscador), el hobby pasa a ella. */
+  follow(slug: string, code: string | null | undefined): void {
+    this.ready.subscribe(() => {
+      if (code && this.of(slug).some((s) => s.code === code)) this.choose(slug, code);
+    });
+  }
+
+  /** Lo mismo con un item: su sección está en uno de sus atributos. */
+  followItem(slug: string, attributes: Record<string, unknown>): void {
+    this.ready.subscribe(() => {
+      const attribute = this.of(slug)[0]?.attribute;
+      if (attribute) this.follow(slug, attributes[attribute] as string | undefined);
+    });
+  }
+
   private readUrl(url: UrlTree): void {
     const slug = url.root.children['primary']?.segments[1]?.path;
     const section = url.queryParamMap.get('section');
     if (url.root.children['primary']?.segments[0]?.path !== 'h' || !slug || !section) return;
+    this.choose(slug, section);
+  }
+
+  private choose(slug: string, section: string): void {
+    if (this.chosen()[slug] === section) return;
     const next = { ...this.chosen(), [slug]: section };
     this.chosen.set(next);
     try {

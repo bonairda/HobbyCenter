@@ -4,4 +4,5 @@
 export interface ProviderView {
   code: string;
   name: string;
+  section?: string;
 }

@@ -40,6 +40,11 @@ class YgoProDeckConnector implements CatalogConnector {
 	}
 
 	@Override
+	public String section() {
+		return "YUGIOH";
+	}
+
+	@Override
 	public String code() {
 		return CODE;
 	}
@@ -113,7 +118,7 @@ class YgoProDeckConnector implements CatalogConnector {
 
 	private ExternalRecord toRecord(JsonNode c) {
 		Map<String, Object> attributes = new LinkedHashMap<>();
-		attributes.put("game", "YUGIOH");
+		attributes.put("game", section());
 		String type = text(c.path("type"));
 		String race = text(c.path("race"));
 		List<String> stats = new ArrayList<>();

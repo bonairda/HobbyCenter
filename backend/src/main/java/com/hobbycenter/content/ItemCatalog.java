@@ -47,7 +47,12 @@ public interface ItemCatalog {
 	 * Para cada título, el item publicado del tipo con el título más parecido (similitud de
 	 * trigramas ≥ 0,6), si lo hay. Avisa de posibles duplicados antes de importar (ADR-082).
 	 */
-	Map<String, ItemSummary> similarTitles(UUID contentTypeId, Collection<String> titles);
+	default Map<String, ItemSummary> similarTitles(UUID contentTypeId, Collection<String> titles) {
+		return similarTitles(contentTypeId, null, titles);
+	}
+
+	/** Lo mismo, solo entre los items de una sección del hobby (null = todas). */
+	Map<String, ItemSummary> similarTitles(UUID contentTypeId, String section, Collection<String> titles);
 
 	/**
 	 * Series a las que pertenece cada item (ADR-101): el item «forma parte de» o es «expansión de»
@@ -76,6 +81,23 @@ public interface ItemCatalog {
 	 * en las cartas) que tiene algún item publicado, en el orden del schema.
 	 */
 	List<HobbySection> sections(UUID hobbyId);
+
+	/**
+	 * Comprueba la sección de algo que se crea en un hobby (una comunidad, una fuente de noticias): si
+	 * el hobby se divide hace falta una de las suyas; con una sola es esa, y sin ninguna, null.
+	 */
+	default String requireSection(UUID hobbyId, String section) {
+		List<HobbySection> sections = sections(hobbyId);
+		if (sections.size() < 2) {
+			return sections.isEmpty() ? null : sections.getFirst().code();
+		}
+		return sections.stream()
+			.map(HobbySection::code)
+			.filter(c -> c.equals(section))
+			.findFirst()
+			.orElseThrow(() -> com.hobbycenter.shared.web.ApiException.badRequest("validation",
+					"section: required, one of the sections of the hobby"));
+	}
 
 	/** De esos items, los que son de una sección. */
 	java.util.Set<UUID> inSection(Collection<UUID> itemIds, String section);

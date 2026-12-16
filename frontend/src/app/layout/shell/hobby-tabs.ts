@@ -12,9 +12,6 @@ import { HobbySections } from '../../core/navigation/hobby-sections.service';
 /** Secciones que caben en la barra; el resto va en «Más» y en el inicio del hobby (ADR-115). */
 export const MAIN_SECTIONS = 5;
 
-/** Apartados que son de todo el hobby: no se filtran por sección. */
-const WHOLE_HOBBY = ['/journal', '/scan', '/tracking', '/community', '/news', '/items/new'];
-
 /**
  * Secciones del hobby en el que estás (las entradas de su menú), en pestañas encima de la página.
  * El menú lateral lleva solo el hobby (ADR-114). Salen las primeras del orden del menú, que decide
@@ -148,12 +145,8 @@ export class HobbyTabs {
       .sort((a, b) => b.route.length - a.route.length)[0]?.route;
   });
 
-  /** El juego elegido (ADR-124), donde manda; la comunidad o las noticias son de todo el hobby. */
-  protected readonly section = computed(() =>
-    WHOLE_HOBBY.some((end) => this.place()?.endsWith(end))
-      ? null
-      : this.sections.current(this.hobby().slug),
-  );
+  /** El juego elegido (ADR-124): manda en todo el hobby. */
+  protected readonly section = computed(() => this.sections.current(this.hobby().slug));
 
   /** La sección de «Más» en la que estás: la pestaña lleva su nombre y se marca. */
   protected readonly activeMore = computed(() => {

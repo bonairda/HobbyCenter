@@ -73,7 +73,7 @@ class ItemScanService {
 	 * tienen como valor de un atributo de texto (p.ej. {@code isbn}). Se prueban también las
 	 * variantes equivalentes (UPC-A ↔ EAN-13, ISBN-10 ↔ ISBN-13).
 	 */
-	List<ItemCardView> byCode(String hobby, String rawCode) {
+	List<ItemCardView> byCode(String hobby, String section, String rawCode) {
 		String code = normalize(rawCode);
 		List<ContentTypeSummary> types = types(hobby);
 		Set<String> variants = variants(code);
@@ -101,10 +101,12 @@ class ItemScanService {
 		var spec = jdbc.sql("""
 				SELECT i.id FROM items i
 				WHERE i.deleted_at IS NULL AND i.status = 'PUBLISHED' AND i.content_type_id IN (:types)
-				  AND (%s)
+				  AND (%s)%s
 				ORDER BY lower(i.title), i.id
 				LIMIT :limit
-				""".formatted(String.join(" OR ", conditions)))
+				""".formatted(String.join(" OR ", conditions), CardSets.IN_SECTION))
+			.param("sectionAttr", CardSets.sectionAttribute(types, section))
+			.param("section", section)
 			.param("types", types.stream().map(ContentTypeSummary::id).toList())
 			.param("codes", variants)
 			.param("limit", MAX_RESULTS);
@@ -120,7 +122,7 @@ class ItemScanService {
 	 * Candidatos para el texto reconocido en una foto: por cada línea, títulos parecidos
 	 * (trigramas) o contenidos en ella; ordenados por la mejor coincidencia.
 	 */
-	List<ItemCardView> byText(String hobby, String text) {
+	List<ItemCardView> byText(String hobby, String section, String text) {
 		List<ContentTypeSummary> types = types(hobby);
 		List<String> lines = lines(text);
 		if (lines.isEmpty()) {
@@ -135,6 +137,7 @@ class ItemScanService {
 				         trim(regexp_replace(hc_unaccent(lower(i.title)), '[^a-z0-9]+', ' ', 'g')) AS words
 				  FROM items i
 				  WHERE i.deleted_at IS NULL AND i.status = 'PUBLISHED' AND i.content_type_id IN (:types)
+				    AND (CAST(:sectionAttr AS text) IS NULL OR i.attributes ->> CAST(:sectionAttr AS text) = :section)
 				) t
 				CROSS JOIN (SELECT unnest(string_to_array(:lines, E'\\n')) AS line) l
 				WHERE t.norm % l.line
@@ -145,6 +148,8 @@ class ItemScanService {
 				LIMIT :limit
 				""")
 			.param("types", types.stream().map(ContentTypeSummary::id).toList())
+			.param("sectionAttr", CardSets.sectionAttribute(types, section))
+			.param("section", section)
 			.param("lines", String.join("\n", lines))
 			.param("limit", MAX_RESULTS)
 			.query(UUID.class)

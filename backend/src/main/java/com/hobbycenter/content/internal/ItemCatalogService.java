@@ -104,21 +104,25 @@ class ItemCatalogService implements ItemCatalog {
 
 	@Override
 	@Transactional(readOnly = true)
-	public Map<String, ItemSummary> similarTitles(UUID contentTypeId, Collection<String> titles) {
+	public Map<String, ItemSummary> similarTitles(UUID contentTypeId, String section, Collection<String> titles) {
+		String attribute = cardSets.sectionAttribute(contentTypeId, section);
 		Map<String, UUID> ids = new java.util.LinkedHashMap<>();
 		for (String title : new java.util.LinkedHashSet<>(titles)) {
 			if (title == null || title.isBlank()) {
 				continue;
 			}
 			jdbc.sql("""
-					SELECT id FROM items
+					SELECT id FROM items i
 					WHERE content_type_id = :type AND status = 'PUBLISHED' AND deleted_at IS NULL
+					  AND (CAST(:sectionAttr AS text) IS NULL OR i.attributes ->> CAST(:sectionAttr AS text) = :section)
 					  AND hc_unaccent(lower(title)) % hc_unaccent(lower(:title))
 					  AND similarity(hc_unaccent(lower(title)), hc_unaccent(lower(:title))) >= :min
 					ORDER BY similarity(hc_unaccent(lower(title)), hc_unaccent(lower(:title))) DESC, id
 					LIMIT 1
 					""")
 				.param("type", contentTypeId)
+				.param("sectionAttr", attribute)
+				.param("section", section)
 				.param("title", title)
 				.param("min", CatalogQualityService.DUPLICATE_SIMILARITY)
 				.query(UUID.class)

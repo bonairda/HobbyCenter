@@ -93,6 +93,26 @@ class CardSets {
 		return out;
 	}
 
+	/** Atributo que separa las secciones entre esos tipos; null si no se pide sección o no se dividen. */
+	static String sectionAttribute(Collection<ContentTypeSummary> types, String section) {
+		if (section == null || section.isBlank()) {
+			return null;
+		}
+		return types.stream()
+			.filter(t -> t.setGrouping() != null && t.setGrouping().group() != null)
+			.map(t -> t.setGrouping().group())
+			.findFirst()
+			.orElse(null);
+	}
+
+	String sectionAttribute(UUID contentTypeId, String section) {
+		return sectionAttribute(hobbies.publicContentTypes().stream().filter(t -> t.id().equals(contentTypeId)).toList(),
+				section);
+	}
+
+	/** Condición SQL de una sección sobre la tabla {@code i}, con los parámetros :sectionAttr y :section. */
+	static final String IN_SECTION = " AND (CAST(:sectionAttr AS text) IS NULL OR i.attributes ->> CAST(:sectionAttr AS text) = :section)";
+
 	/** Con {@code @>}, que usa el índice GIN de los atributos: el menú se pide en cada visita. */
 	private boolean sectionHasItems(UUID type, String attribute, String value) {
 		return jdbc.sql("""

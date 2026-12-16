@@ -62,7 +62,8 @@ class ItemScanController {
 		return service.similar(id);
 	}
 
-	record ScanTextRequest(@NotBlank String hobby, @NotBlank @Size(max = 2000) String text) {
+	record ScanTextRequest(@NotBlank String hobby, @NotBlank @Size(max = 2000) String text,
+			@Size(max = 60) String section) {
 	}
 
 	record ItemCodeRequest(@Schema(requiredMode = REQUIRED) @NotBlank @Size(max = 20) String code) {
@@ -70,14 +71,15 @@ class ItemScanController {
 
 	/** Items publicados del hobby con ese código de barras (EAN, UPC o ISBN). */
 	@GetMapping("/items/scan/code")
-	List<ItemCardView> findItemsByCode(@RequestParam String hobby, @RequestParam String code) {
-		return service.byCode(hobby, code);
+	List<ItemCardView> findItemsByCode(@RequestParam String hobby, @RequestParam String code,
+			@RequestParam(required = false) String section) {
+		return service.byCode(hobby, section, code);
 	}
 
 	/** Candidatos para el texto reconocido en una foto (p.ej. el nombre de una carta). */
 	@PostMapping("/items/scan/text")
 	List<ItemCardView> findItemsByText(@Valid @RequestBody ScanTextRequest request) {
-		return service.byText(request.hobby(), request.text());
+		return service.byText(request.hobby(), request.section(), request.text());
 	}
 
 	/** Recuerda que el código escaneado es de este item (confirmado por el usuario). */

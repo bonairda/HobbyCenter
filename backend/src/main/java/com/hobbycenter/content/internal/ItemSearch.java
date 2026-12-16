@@ -155,7 +155,8 @@ class ItemSearch {
 	}
 
 	/** Sugerencias por título: primero los que empiezan por el texto, luego por parecido. */
-	List<UUID> autocomplete(Collection<UUID> contentTypeIds, UUID hobbyId, String q, int limit) {
+	List<UUID> autocomplete(Collection<UUID> contentTypeIds, UUID hobbyId, String sectionAttribute, String section,
+			String q, int limit) {
 		if (contentTypeIds.isEmpty() || q == null || q.trim().length() < 2) {
 			return List.of();
 		}
@@ -168,6 +169,11 @@ class ItemSearch {
 		if (hobbyId != null) {
 			hobby = " AND i.hobby_id = :hobby";
 			params.put("hobby", hobbyId);
+		}
+		if (sectionAttribute != null) {
+			hobby += CardSets.IN_SECTION;
+			params.put("sectionAttr", sectionAttribute);
+			params.put("section", section);
 		}
 		String sql = """
 				SELECT i.id FROM items i

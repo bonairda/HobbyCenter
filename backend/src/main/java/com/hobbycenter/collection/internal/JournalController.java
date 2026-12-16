@@ -62,9 +62,10 @@ class JournalController {
 
 	/** Mi diario (como mucho 500 entradas), de un hobby, de un item o de un año. */
 	@GetMapping("/me/journal")
-	JournalView listMyJournal(@RequestParam(required = false) String hobby, @RequestParam(required = false) UUID itemId,
+	JournalView listMyJournal(@RequestParam(required = false) String hobby,
+			@RequestParam(required = false) String section, @RequestParam(required = false) UUID itemId,
 			@RequestParam(required = false) Integer year) {
-		List<JournalEntryView> entries = journal.list(CurrentUser.id(), hobby, itemId, year)
+		List<JournalEntryView> entries = journal.list(CurrentUser.id(), hobby, section, itemId, year)
 			.stream()
 			.map(JournalController::view)
 			.toList();

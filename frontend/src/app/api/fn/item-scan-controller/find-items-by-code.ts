@@ -12,6 +12,7 @@ import { ItemCardView } from '../../models/item-card-view';
 export interface FindItemsByCode$Params {
   hobby: string;
   code: string;
+  section?: string;
 }
 
 export function findItemsByCode(http: HttpClient, rootUrl: string, params: FindItemsByCode$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<ItemCardView>>> {
@@ -19,6 +20,7 @@ export function findItemsByCode(http: HttpClient, rootUrl: string, params: FindI
   if (params) {
     rb.query('hobby', params.hobby, {});
     rb.query('code', params.code, {});
+    rb.query('section', params.section, {});
   }
 
   return http.request(

@@ -1,3 +1,4 @@
+import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { Component, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
@@ -140,6 +141,7 @@ const TYPES: RelationType[] = [
 })
 export class ItemRelationsEditor {
   private readonly api = inject(Api);
+  private readonly sections = inject(HobbySections);
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
   private readonly dialogs = inject(Dialogs);
@@ -167,7 +169,12 @@ export class ItemRelationsEditor {
     }
     const seq = ++this.searchSeq;
     this.api
-      .invoke(autocompleteItems, { q: value.trim(), hobby: this.hobby(), limit: 8 })
+      .invoke(autocompleteItems, {
+        q: value.trim(),
+        hobby: this.hobby(),
+        section: this.sections.current(this.hobby() ?? '')?.code,
+        limit: 8,
+      })
       .then((s) => {
         if (seq === this.searchSeq) this.suggestions.set(s.filter((x) => x.id !== this.itemId()));
       })

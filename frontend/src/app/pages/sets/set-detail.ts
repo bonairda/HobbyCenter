@@ -1,3 +1,4 @@
+import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
@@ -604,6 +605,7 @@ const MAX_MARKS = 500;
 })
 export class SetDetail {
   private readonly api = inject(Api);
+  private readonly sections = inject(HobbySections);
   private readonly router = inject(Router);
   private readonly snack = inject(MatSnackBar);
   private readonly dialogs = inject(Dialogs);
@@ -809,7 +811,12 @@ export class SetDetail {
     this.suggestTimer = setTimeout(async () => {
       try {
         const owned = new Set(this.members().map((m) => m.item.id));
-        const r = await this.api.invoke(autocompleteItems, { q, hobby: this.hobby(), limit: 10 });
+        const r = await this.api.invoke(autocompleteItems, {
+          q,
+          hobby: this.hobby(),
+          section: this.sections.current(this.hobby())?.code,
+          limit: 10,
+        });
         this.suggestions.set(r.filter((o) => !owned.has(o.id)));
       } catch {
         this.suggestions.set([]);
@@ -894,7 +901,9 @@ export class SetDetail {
 
   private async load(hobby: string, key: string): Promise<void> {
     try {
-      this.detail.set(await this.api.invoke(getSet, { hobby, key }));
+      const set = await this.api.invoke(getSet, { hobby, key });
+      this.detail.set(set);
+      this.sections.follow(hobby, set.set.group);
       this.notFound.set(false);
     } catch {
       this.detail.set(null);

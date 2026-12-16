@@ -50,14 +50,16 @@ class NewsController {
 	/**
 	 * Noticias visibles, de la más reciente a la más antigua.
 	 * @param hobby slug de un hobby con el módulo NEWS; sin él, de todos
+	 * @param section sección del hobby (p. ej. un juego de cartas, ADR-124)
 	 * @param item solo las relacionadas con ese item
 	 */
 	@GetMapping("/news")
 	PageResponse<NewsView> listNews(@RequestParam(required = false) String hobby,
+			@RequestParam(required = false) String section,
 			@RequestParam(required = false) UUID item,
 			@RequestParam(required = false) String language, @RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "20") int size) {
-		return service.list(hobby, item, language, page, size);
+		return service.list(hobby, section, item, language, page, size);
 	}
 
 	/** Relaciona a mano una noticia con un item publicado de su hobby. */
