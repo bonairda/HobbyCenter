@@ -134,6 +134,146 @@ class SetsTests {
 		assertThat(send(ana, "GET", "/api/v1/hobbies/tcg/sets/card:nada", null)).hasStatus(404);
 	}
 
+	/** Secciones de un hobby (ADR-124): un apartado del menú por juego y todo filtrado por él. */
+	@Test
+	void sectionsSplitTheHobbyByGame() {
+		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		String tag = UUID.randomUUID().toString().substring(0, 8);
+		UUID magic = card("Dragón " + tag, "M" + tag, "Magia " + tag, "1", "RARE");
+		UUID pokemon = card("Ratón " + tag, "P" + tag, "Bolsillo " + tag, "1", "RARE");
+		jdbc.sql("UPDATE items SET attributes = attributes || '{\"game\":\"POKEMON\"}', release_date = DATE '2031-05-02' WHERE id = :id")
+			.param("id", pokemon)
+			.update();
+		jdbc.sql("UPDATE items SET release_date = DATE '2031-05-01' WHERE id = :id").param("id", magic).update();
+
+		assertThat(mvc.get().uri("/api/v1/navigation/public").exchange()).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.hobbies[?(@.slug=='tcg')].sections[*].code")
+				.asArray()
+				.contains("MAGIC", "POKEMON")
+				.doesNotContain("LORCANA");
+			assertThat(json).extractingPath("$.hobbies[?(@.slug=='books')].sections[*]").asArray().isEmpty();
+		});
+
+		send(ana, "PUT", "/api/v1/me/items/" + magic, "{\"inCollection\":true}");
+		send(ana, "PUT", "/api/v1/me/items/" + pokemon, "{\"inCollection\":true}");
+		assertThat(send(ana, "GET", "/api/v1/me/items?hobby=tcg", null)).bodyJson()
+			.extractingPath("$.totalElements")
+			.isEqualTo(2);
+		assertThat(send(ana, "GET", "/api/v1/me/items?hobby=tcg&section=POKEMON", null)).bodyJson()
+			.extractingPath("$.content[*].itemId")
+			.isEqualTo(List.of(pokemon.toString()));
+		assertThat(send(ana, "GET", "/api/v1/me/items/stats?hobby=tcg&section=POKEMON", null)).bodyJson()
+			.extractingPath("$.collectionCount")
+			.isEqualTo(1);
+		assertThat(send(ana, "GET", "/api/v1/me/items/value?hobby=tcg&section=POKEMON", null)).bodyJson()
+			.extractingPath("$.totalItems")
+			.isEqualTo(1);
+		assertThat(send(ana, "GET", "/api/v1/me/sets?hobby=tcg&section=MAGIC", null)).bodyJson()
+			.extractingPath("$[*].name")
+			.isEqualTo(List.of("Magia " + tag));
+		// Un set propio sale en el juego de sus cartas
+		String list = JsonPath.read(body(send(ana, "POST", "/api/v1/me/lists",
+				"{\"name\":\"Mío-" + tag + "\",\"set\":true,\"hobby\":\"tcg\",\"visibility\":\"PRIVATE\"}")), "$.id");
+		send(ana, "PUT", "/api/v1/me/lists/" + list + "/items/" + pokemon, "{}");
+		assertThat(send(ana, "GET", "/api/v1/me/sets?hobby=tcg&section=MAGIC", null)).bodyJson()
+			.extractingPath("$.length()")
+			.isEqualTo(1);
+		assertThat(send(ana, "GET", "/api/v1/me/sets?hobby=tcg&section=POKEMON", null)).bodyJson()
+			.extractingPath("$.length()")
+			.isEqualTo(2);
+		assertThat(mvc.get().uri("/api/v1/hobbies/tcg/releases?month=2031-05&section=MAGIC").exchange()).bodyJson()
+			.extractingPath("$[*].id")
+			.isEqualTo(List.of(magic.toString()));
+		assertThat(mvc.get().uri("/api/v1/marketplace/listings?hobby=tcg&section=LORCANA").exchange()).bodyJson()
+			.extractingPath("$.totalElements")
+			.isEqualTo(0);
+	}
+
+	/** Lo demás del hobby también va por juego: diario, búsqueda, escaneo, import, comunidades y noticias. */
+	@Test
+	void sectionsSplitTheWholeHobby() {
+		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
+		LoggedIn ana = auth.registerVerifyAndLogin();
+		String tag = UUID.randomUUID().toString().substring(0, 8);
+		UUID magic = card("Grifo " + tag, "G" + tag, "Cielo " + tag, "1", "RARE");
+		UUID pokemon = card("Grifo " + tag, "H" + tag, "Nubes " + tag, "1", "RARE");
+		jdbc.sql("UPDATE items SET attributes = attributes || '{\"game\":\"POKEMON\"}' WHERE id = :id")
+			.param("id", pokemon)
+			.update();
+		List<String> only = List.of(pokemon.toString());
+
+		assertThat(mvc.get().uri("/api/v1/items/autocomplete?hobby=tcg&section=POKEMON&q=Grifo " + tag).exchange()).bodyJson()
+			.extractingPath("$[*].id")
+			.isEqualTo(only);
+		jdbc.sql("INSERT INTO item_codes (code, item_id) VALUES ('4006381333931', :m), ('4006381333931', :p)")
+			.param("m", magic)
+			.param("p", pokemon)
+			.update();
+		assertThat(send(ana, "GET", "/api/v1/items/scan/code?hobby=tcg&section=POKEMON&code=4006381333931", null)).bodyJson()
+			.extractingPath("$[*].id")
+			.isEqualTo(only);
+		assertThat(send(ana, "POST", "/api/v1/items/scan/text",
+				"{\"hobby\":\"tcg\",\"section\":\"POKEMON\",\"text\":\"Grifo " + tag + "\"}")).bodyJson()
+			.extractingPath("$[*].id")
+			.isEqualTo(only);
+
+		// Import: por título solo se empareja con lo del juego, y lo de otro juego se rechaza
+		assertThat(send(ana, "POST", "/api/v1/me/items/import/preview", "{\"hobby\":\"tcg\",\"section\":\"POKEMON\",\"csv\":\"title\\nGrifo "
+				+ tag + "\"}")).bodyJson().extractingPath("$.rows[*].candidate.itemId").isEqualTo(only);
+		assertThat(send(ana, "POST", "/api/v1/me/items/import/preview", "{\"hobby\":\"tcg\",\"section\":\"POKEMON\",\"csv\":\"item_id\\n"
+				+ magic + "\"}")).bodyJson().extractingPath("$.rows[0].error").isEqualTo("wrong-section");
+
+		for (UUID id : List.of(magic, pokemon)) {
+			assertThat(send(ana, "POST", "/api/v1/me/journal",
+					"{\"itemId\":\"" + id + "\",\"kind\":\"PLAY\",\"day\":\"2026-05-01\",\"durationMinutes\":30}")).hasStatus(201);
+		}
+		assertThat(send(ana, "GET", "/api/v1/me/journal?hobby=tcg", null)).bodyJson().extractingPath("$.minutes").isEqualTo(60);
+		assertThat(send(ana, "GET", "/api/v1/me/journal?hobby=tcg&section=POKEMON", null)).bodyJson()
+			.extractingPath("$.entries[*].item.id")
+			.isEqualTo(only);
+
+		// Explorar: un set propio público sale en el juego de sus cartas
+		String list = JsonPath.read(body(send(ana, "POST", "/api/v1/me/lists",
+				"{\"name\":\"Público-" + tag + "\",\"set\":true,\"hobby\":\"tcg\",\"visibility\":\"PUBLIC\"}")), "$.id");
+		send(ana, "PUT", "/api/v1/me/lists/" + list + "/items/" + pokemon, "{}");
+		assertThat(send(ana, "GET", "/api/v1/hobbies/tcg/sets?group=POKEMON&q=" + tag, null)).bodyJson()
+			.extractingPath("$.content[*].key")
+			.asArray()
+			.hasSize(2);
+		assertThat(send(ana, "GET", "/api/v1/hobbies/tcg/sets?group=MAGIC&q=" + tag, null)).bodyJson()
+			.extractingPath("$.content[*].name")
+			.isEqualTo(List.of("Cielo " + tag));
+
+		// Una comunidad de cartas es de un juego
+		assertThat(send(ana, "POST", "/api/v1/communities", "{\"name\":\"Sin juego " + tag + "\",\"hobby\":\"tcg\"}")).hasStatus(400);
+		assertThat(send(ana, "POST", "/api/v1/communities",
+				"{\"name\":\"Club " + tag + "\",\"hobby\":\"tcg\",\"section\":\"POKEMON\"}")).hasStatus(201);
+		assertThat(send(ana, "GET", "/api/v1/communities?hobby=tcg&section=POKEMON&q=" + tag, null)).bodyJson()
+			.extractingPath("$.totalElements")
+			.isEqualTo(1);
+		assertThat(send(ana, "GET", "/api/v1/communities?hobby=tcg&section=MAGIC&q=" + tag, null)).bodyJson()
+			.extractingPath("$.totalElements")
+			.isEqualTo(0);
+
+		// Las noticias son del juego de su fuente
+		UUID source = UUID.randomUUID();
+		jdbc.sql("INSERT INTO news_sources (id, name, url, hobby_id, section) SELECT :id, 'Fuente', :url, id, 'POKEMON' FROM hobbies WHERE slug = 'tcg'")
+			.param("id", source)
+			.param("url", "https://example.com/" + tag)
+			.update();
+		jdbc.sql("INSERT INTO news (id, source_id, hobby_id, external_id, title, url, language, published_at) SELECT :id, :s, id, :tag, 'Nueva', 'https://example.com/n', 'es', now() FROM hobbies WHERE slug = 'tcg'")
+			.param("id", UUID.randomUUID())
+			.param("s", source)
+			.param("tag", tag)
+			.update();
+		assertThat(mvc.get().uri("/api/v1/news?hobby=tcg&section=POKEMON").exchange()).bodyJson()
+			.extractingPath("$.totalElements")
+			.isEqualTo(1);
+		assertThat(mvc.get().uri("/api/v1/news?hobby=tcg&section=MAGIC").exchange()).bodyJson()
+			.extractingPath("$.totalElements")
+			.isEqualTo(0);
+	}
+
 	@Test
 	void ownSetsAndSeries() {
 		AuthTestSupport auth = new AuthTestSupport(mvc, mail);

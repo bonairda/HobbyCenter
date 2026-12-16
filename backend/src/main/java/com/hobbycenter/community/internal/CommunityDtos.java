@@ -24,7 +24,7 @@ final class CommunityDtos {
 	record CommunitySummaryView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String slug,
 			@Schema(requiredMode = REQUIRED) String name, String description, String hobby, String hobbyName,
 			@Schema(requiredMode = REQUIRED) String visibility, @Schema(requiredMode = REQUIRED) int memberCount,
-			CommunityMembershipView membership, String avatarUrl) {
+			CommunityMembershipView membership, String avatarUrl, String section) {
 	}
 
 	record ForumView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String name,
@@ -53,9 +53,10 @@ final class CommunityDtos {
 	 * @param removeAvatar quita la imagen actual
 	 * @param bannerFileId imagen de cabecera subida con propósito BANNER por quien edita
 	 * @param removeBanner quita la cabecera actual
+	 * @param section al crearla, obligatoria si el hobby se divide (p. ej. el juego de cartas, ADR-124)
 	 */
 	record CommunityRequest(String name, String slug, String description, String hobby, String visibility,
-			UUID avatarFileId, Boolean removeAvatar, UUID bannerFileId, Boolean removeBanner) {
+			UUID avatarFileId, Boolean removeAvatar, UUID bannerFileId, Boolean removeBanner, String section) {
 	}
 
 	record CommunityMemberView(@Schema(requiredMode = REQUIRED) CommunityUserRef user, @Schema(requiredMode = REQUIRED) String role,

@@ -1,3 +1,4 @@
+import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { Component, inject, input, signal } from '@angular/core';
@@ -294,6 +295,7 @@ const TEMPLATE = 'titulo;codigo;cantidad;estado;precio;moneda;fecha_compra;nota;
 })
 export class CollectionImport {
   private readonly api = inject(Api);
+  private readonly sections = inject(HobbySections);
   private readonly myItems = inject(MyItems);
   readonly hobby = input.required<string>();
 
@@ -326,7 +328,12 @@ export class CollectionImport {
     try {
       const csv = await file.text();
       const p = await this.api.invoke(previewCollectionImport, {
-        body: { hobby: this.hobby(), csv, format: this.format() },
+        body: {
+          hobby: this.hobby(),
+          section: this.sections.current(this.hobby())?.code,
+          csv,
+          format: this.format(),
+        },
       });
       this.preview.set(p);
       // Las seguras van marcadas; las dudosas hay que confirmarlas

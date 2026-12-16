@@ -46,8 +46,21 @@ class ReleaseCalendarController {
 
 	/** Lanzamientos de un mes ({@code yyyy-MM}, por defecto el actual), por fecha (como mucho 300). */
 	@GetMapping("/hobbies/{slug}/releases")
-	List<ItemCardView> listHobbyReleases(@PathVariable String slug, @RequestParam(required = false) String month) {
+	List<ItemCardView> listHobbyReleases(@PathVariable String slug, @RequestParam(required = false) String month,
+			@RequestParam(required = false) String section) {
 		catalog.activeHobby(slug).orElseThrow(() -> ApiException.notFound("Hobby"));
+		// Solo los tipos con esa sección (ADR-124): hoy, un atributo por hobby
+		boolean bySection = section != null && !section.isBlank();
+		String attribute = !bySection ? null
+				: catalog.publicContentTypes()
+					.stream()
+					.filter(t -> t.hobbySlug().equals(slug) && t.setGrouping() != null && t.setGrouping().group() != null)
+					.map(t -> t.setGrouping().group())
+					.findFirst()
+					.orElse(null);
+		if (bySection && attribute == null) {
+			return List.of();
+		}
 		List<UUID> types = catalog.publicContentTypes()
 			.stream()
 			.filter(t -> t.hobbySlug().equals(slug))
@@ -68,11 +81,14 @@ class ReleaseCalendarController {
 				SELECT id FROM items
 				WHERE content_type_id IN (:types) AND status = 'PUBLISHED' AND deleted_at IS NULL
 				  AND release_date >= :from AND release_date < :to
+				  AND (CAST(:attr AS text) IS NULL OR attributes ->> CAST(:attr AS text) = :section)
 				ORDER BY release_date, lower(title) LIMIT :limit
 				""")
 			.param("types", types)
 			.param("from", Date.valueOf(from))
 			.param("to", Date.valueOf(from.plusMonths(1)))
+			.param("attr", attribute)
+			.param("section", section)
 			.param("limit", MAX_PER_MONTH)
 			.query(UUID.class)
 			.list();

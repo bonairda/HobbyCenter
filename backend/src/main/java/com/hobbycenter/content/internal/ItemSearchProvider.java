@@ -24,7 +24,7 @@ class ItemSearchProvider implements SearchProvider {
 
 	@Override
 	public List<SearchHit> search(String query, UUID viewer, int limit) {
-		return items.autocomplete(query, null, limit)
+		return items.autocomplete(query, null, null, limit)
 			.stream()
 			.map((s) -> new SearchHit(s.id().toString(), s.title(), s.contentTypeName(), s.coverUrl(), "category",
 					"/h/" + s.hobby() + "/items/" + s.id()))

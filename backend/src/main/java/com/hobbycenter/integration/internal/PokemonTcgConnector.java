@@ -52,6 +52,11 @@ class PokemonTcgConnector implements CatalogConnector {
 	}
 
 	@Override
+	public String section() {
+		return "POKEMON";
+	}
+
+	@Override
 	public String code() {
 		return CODE;
 	}
@@ -151,7 +156,7 @@ class PokemonTcgConnector implements CatalogConnector {
 	private ExternalRecord toRecord(JsonNode c, Map<String, Object> mapping) {
 		JsonNode set = c.path("set");
 		Map<String, Object> attributes = new LinkedHashMap<>();
-		attributes.put("game", "POKEMON");
+		attributes.put("game", section());
 		attributes.put("set", cut(blankToNull(text(set.path("name"))), 200));
 		String code = blankToNull(text(set.path("ptcgoCode")));
 		attributes.put("setCode", cut((code == null ? text(set.path("id")) : code).toUpperCase(Locale.ROOT), 10));

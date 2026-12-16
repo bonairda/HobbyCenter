@@ -1,3 +1,4 @@
+import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
@@ -168,6 +169,7 @@ import { SkeletonGrid } from '../../shared/states';
 })
 export class TrackingBoard {
   private readonly api = inject(Api);
+  private readonly sections = inject(HobbySections);
   private readonly language = inject(LanguageService);
   private readonly snack = inject(MatSnackBar);
   private readonly transloco = inject(TranslocoService);
@@ -187,6 +189,7 @@ export class TrackingBoard {
     effect(() => {
       const slug = this.hobby();
       this.language.current();
+      this.sections.current(slug);
       untracked(() => {
         this.loading.set(true);
         Promise.all([this.api.invoke(listTrackingStates, { slug }), this.allItems(slug)])
@@ -201,8 +204,10 @@ export class TrackingBoard {
 
   /** Todo lo que está en seguimiento (páginas de 100, hasta 5000 items). */
   private async allItems(slug: string): Promise<UserItemView[]> {
+    const section = this.sections.current(slug)?.code;
     const first = await this.api.invoke(listMyItems, {
       hobby: slug,
+      section,
       status: 'ANY',
       sort: 'updated',
       size: 100,
@@ -212,6 +217,7 @@ export class TrackingBoard {
       Array.from({ length: Math.max(0, pages - 1) }, (_, i) =>
         this.api.invoke(listMyItems, {
           hobby: slug,
+          section,
           status: 'ANY',
           sort: 'updated',
           size: 100,

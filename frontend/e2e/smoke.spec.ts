@@ -69,6 +69,7 @@ test('recorrido de humo: sin errores en las pantallas principales', async ({
     '/search?q=Juego',
     '/h/gaming',
     '/h/gaming/catalog',
+    '/h/tcg/choose',
     `/h/gaming/items/${ITEM_ID}`,
     '/h/gaming/collection',
     '/h/gaming/wishlist',

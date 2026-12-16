@@ -89,7 +89,7 @@ public class JournalService {
 
 	/** Entradas de la persona (las más recientes primero), filtradas por hobby, item o año. */
 	@Transactional(readOnly = true)
-	List<EntryWithItem> list(UUID userId, String hobby, UUID itemId, Integer year) {
+	List<EntryWithItem> list(UUID userId, String hobby, String section, UUID itemId, Integer year) {
 		StringBuilder sql = new StringBuilder("SELECT * FROM activity_logs WHERE user_id = :u");
 		Map<String, Object> params = new java.util.HashMap<>();
 		params.put("u", userId);
@@ -97,6 +97,16 @@ public class JournalService {
 			HobbySummary h = rules.activeHobby(hobby).orElseThrow(() -> ApiException.notFound("Hobby"));
 			sql.append(" AND hobby_id = :h");
 			params.put("h", h.id());
+		}
+		if (section != null && !section.isBlank()) {
+			java.util.Set<UUID> in = items.inSection(
+					jdbc.sql("SELECT DISTINCT item_id FROM activity_logs WHERE user_id = :u").param("u", userId).query(UUID.class).list(),
+					section);
+			if (in.isEmpty()) {
+				return List.of();
+			}
+			sql.append(" AND item_id IN (:sectionItems)");
+			params.put("sectionItems", in);
 		}
 		if (itemId != null) {
 			sql.append(" AND item_id = :i");

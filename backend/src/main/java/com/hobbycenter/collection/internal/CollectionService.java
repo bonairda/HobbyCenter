@@ -271,13 +271,14 @@ class CollectionService {
 	}
 
 	/** Filtros de {@code GET /me/items}. {@code sort}: updated, title, priority, rating, added. */
-	record MyItemsQuery(String hobby, Boolean inCollection, Boolean inWishlist, String status, String q, String sort,
+	/** @param section sección del hobby (p. ej. un juego de cartas, ADR-124); null = todas */
+	record MyItemsQuery(String hobby, String section, Boolean inCollection, Boolean inWishlist, String status, String q, String sort,
 			int page, int size) {
 	}
 
 	@Transactional(readOnly = true)
 	PageResponse<UserItemView> myItems(UUID userId, MyItemsQuery query) {
-		List<UserItem> rows = rowsFor(userId, query.hobby());
+		List<UserItem> rows = rowsFor(userId, query.hobby(), query.section());
 		HobbyRules.Visibility vis = rules.visibility();
 		Predicate<UserItem> filter = u -> (query.inCollection() == null || vis.inCollection(u) == query.inCollection())
 				&& (query.inWishlist() == null || vis.inWishlist(u) == query.inWishlist())
@@ -315,8 +316,8 @@ class CollectionService {
 	}
 
 	@Transactional(readOnly = true)
-	CollectionStatsView stats(UUID userId, String hobby) {
-		List<UserItem> rows = rowsFor(userId, hobby);
+	CollectionStatsView stats(UUID userId, String hobby, String section) {
+		List<UserItem> rows = rowsFor(userId, hobby, section);
 		long collection = 0;
 		long quantity = 0;
 		long wishlist = 0;
@@ -381,8 +382,8 @@ class CollectionService {
 	// --- Export CSV -----------------------------------------------------------------
 
 	@Transactional(readOnly = true)
-	String exportCsv(UUID userId, String hobby) {
-		List<UserItem> rows = rowsFor(userId, hobby);
+	String exportCsv(UUID userId, String hobby, String section) {
+		List<UserItem> rows = rowsFor(userId, hobby, section);
 		Map<UUID, ItemSummary> items = refs.summaries(rows.stream().map(UserItem::getItemId).toList());
 		StringBuilder csv = new StringBuilder("﻿");
 		// item_id primero: el mismo fichero se puede volver a importar (ADR-096)
@@ -438,8 +439,17 @@ class CollectionService {
 
 	/** Filas de la persona (de un hobby o de todos), para el valor de la colección. */
 	@Transactional(readOnly = true)
-	List<UserItem> rows(UUID userId, String hobby) {
-		return rowsFor(userId, hobby);
+	List<UserItem> rows(UUID userId, String hobby, String section) {
+		return rowsFor(userId, hobby, section);
+	}
+
+	private List<UserItem> rowsFor(UUID userId, String hobby, String section) {
+		List<UserItem> rows = rowsFor(userId, hobby);
+		if (section == null || section.isBlank()) {
+			return rows;
+		}
+		Set<UUID> in = itemCatalog.inSection(rows.stream().map(UserItem::getItemId).toList(), section);
+		return rows.stream().filter(u -> in.contains(u.getItemId())).toList();
 	}
 
 	private List<UserItem> rowsFor(UUID userId, String hobby) {

@@ -73,9 +73,12 @@ final class MarketplaceDtos {
 	 * @param photoFileIds hasta 6 fotos subidas con propósito LISTING_PHOTO
 	 */
 	/** Filtros de {@code GET /marketplace/listings} (no es un DTO de la API). */
-	/** @param contentType código del tipo de contenido (p. ej. GAME, CARD) */
+	/**
+	 * @param contentType código del tipo de contenido (p. ej. GAME, CARD)
+	 * @param section sección del hobby (p. ej. un juego de cartas, ADR-124)
+	 */
 	record BrowseFilter(String hobby, UUID item, String type, String q, String seller, Long minPrice, Long maxPrice,
-			String condition, String location, String shipping, String sort, String contentType) {
+			String condition, String location, String shipping, String sort, String contentType, String section) {
 	}
 
 	/**

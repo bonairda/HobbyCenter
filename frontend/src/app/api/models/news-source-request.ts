@@ -7,5 +7,6 @@ export interface NewsSourceRequest {
   hobby?: string;
   language?: string;
   name?: string;
+  section?: string;
   url?: string;
 }

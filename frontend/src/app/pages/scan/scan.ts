@@ -1,3 +1,4 @@
+import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { MyItems } from '../../core/collection/my-items.service';
 import {
   Component,
@@ -76,9 +77,7 @@ const CROPS = {
   ],
   template: `
     <ng-container *transloco="let t">
-      <h1 class="page-title">
-        {{ t('scan.title') }}{{ detail() ? ' · ' + detail()!.hobby.name : '' }}
-      </h1>
+      <h1 class="page-title">{{ t('scan.title') }}{{ placeName() ? ' · ' + placeName() : '' }}</h1>
       <p class="lead">{{ t('scan.lead') }}</p>
 
       <mat-button-toggle-group
@@ -368,6 +367,12 @@ const CROPS = {
 export class Scan implements OnDestroy {
   private readonly myItems = inject(MyItems);
   private readonly api = inject(Api);
+  private readonly sections = inject(HobbySections);
+  private readonly section = computed(() => this.sections.current(this.hobby()));
+  /** El nombre del hobby o, si se divide, el del juego elegido. */
+  protected readonly placeName = computed(
+    () => this.section()?.label ?? this.detail()?.hobby.name ?? '',
+  );
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
   protected readonly auth = inject(AuthService);
@@ -552,19 +557,36 @@ export class Scan implements OnDestroy {
     if (!code) return;
     this.code.set(code);
     this.picks.set([]);
-    await this.run(() => this.api.invoke(findItemsByCode, { hobby: this.hobby(), code }));
+    await this.run(() =>
+      this.api.invoke(findItemsByCode, {
+        hobby: this.hobby(),
+        section: this.section()?.code,
+        code,
+      }),
+    );
   }
 
   protected async lookupText(raw: string): Promise<void> {
     const text = raw.trim();
     this.text.set(text);
     if (!text) return;
-    await this.run(() => this.api.invoke(findItemsByText, { body: { hobby: this.hobby(), text } }));
+    await this.run(() =>
+      this.api.invoke(findItemsByText, {
+        body: { hobby: this.hobby(), section: this.section()?.code, text },
+      }),
+    );
   }
 
   protected async searchCatalog(q: string): Promise<void> {
     if (!q.trim()) return;
-    const page = await this.api.invoke(searchItems, { hobby: this.hobby(), q: q.trim(), size: 10 });
+    const s = this.section();
+    const page = await this.api.invoke(searchItems, {
+      hobby: this.hobby(),
+      type: s?.contentType,
+      attr: s ? [`${s.attribute}:${s.code}`] : undefined,
+      q: q.trim(),
+      size: 10,
+    });
     this.picks.set(page.content);
   }
 

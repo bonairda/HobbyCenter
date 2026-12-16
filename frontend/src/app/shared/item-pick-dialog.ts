@@ -66,7 +66,9 @@ import { ItemSuggestionView } from '../api/models/item-suggestion-view';
 export class ItemPickDialog {
   private readonly api = inject(Api);
   protected readonly ref = inject(MatDialogRef<ItemPickDialog, ItemSuggestionView | null>);
-  protected readonly data = inject<{ title: string; hobby?: string }>(MAT_DIALOG_DATA);
+  protected readonly data = inject<{ title: string; hobby?: string; section?: string }>(
+    MAT_DIALOG_DATA,
+  );
   protected readonly suggestions = signal<ItemSuggestionView[]>([]);
   protected readonly picked = signal<ItemSuggestionView | null>(null);
   protected query: string | ItemSuggestionView = '';
@@ -84,7 +86,12 @@ export class ItemPickDialog {
     }
     const n = ++this.seq;
     this.api
-      .invoke(autocompleteItems, { q: value.trim(), hobby: this.data.hobby, limit: 8 })
+      .invoke(autocompleteItems, {
+        q: value.trim(),
+        hobby: this.data.hobby,
+        section: this.data.section,
+        limit: 8,
+      })
       .then((s) => {
         if (n === this.seq) this.suggestions.set(s);
       })

@@ -9,6 +9,7 @@ export interface CommunityRequest {
   name?: string;
   removeAvatar?: boolean;
   removeBanner?: boolean;
+  section?: string;
   slug?: string;
   visibility?: string;
 }

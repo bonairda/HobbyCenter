@@ -88,6 +88,20 @@ export default async function globalSetup(): Promise<void> {
     });
     if (!anime.ok()) throw new Error(`No se pudo crear el anime: ${await anime.text()}`);
     process.env['E2E_ANIME_ID'] = (await anime.json()).id as string;
+
+    // Una carta de dos juegos: las cartas se dividen por juego (ADR-124)
+    for (const game of ['MAGIC', 'POKEMON']) {
+      const card = await api.post('/api/v1/admin/items', {
+        headers: auth,
+        data: {
+          hobby: 'tcg',
+          type: 'CARD',
+          title: `Carta ${game} E2E`,
+          attributes: { game },
+        },
+      });
+      if (!card.ok()) throw new Error(`No se pudo crear la carta: ${await card.text()}`);
+    }
   } finally {
     await api.dispose();
   }

@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { filter, map } from 'rxjs';
 import { HobbyNav } from '../../api/models/hobby-nav';
+import { HobbySections } from '../../core/navigation/hobby-sections.service';
 
 /** Secciones que caben en la barra; el resto va en «Más» y en el inicio del hobby (ADR-115). */
 export const MAIN_SECTIONS = 5;
@@ -27,6 +28,16 @@ export const MAIN_SECTIONS = 5;
     TranslocoDirective,
   ],
   template: `
+    <ng-container *transloco="let t">
+      @if (section(); as s) {
+        <div class="section">
+          <strong>{{ s.label }}</strong>
+          <a [routerLink]="'/h/' + hobby().slug + '/choose'" [queryParams]="{ next: place() }">
+            <mat-icon aria-hidden="true">swap_horiz</mat-icon>{{ t('sections.change') }}
+          </a>
+        </div>
+      }
+    </ng-container>
     <nav
       *transloco="let t"
       mat-tab-nav-bar
@@ -88,6 +99,22 @@ export const MAIN_SECTIONS = 5;
       min-width: 0;
       padding-inline: 14px;
     }
+    .section {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 12px;
+      margin-bottom: 4px;
+      padding-inline: 14px;
+      a {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 40px;
+        padding: 0;
+        color: var(--mat-sys-primary);
+      }
+    }
     .more mat-icon {
       margin-inline-start: 2px;
     }
@@ -107,6 +134,19 @@ export class HobbyTabs {
     ),
     { initialValue: this.router.url },
   );
+
+  private readonly sections = inject(HobbySections);
+
+  /** Apartado del hobby en el que estás: el de la ruta más larga que encaja. */
+  protected readonly place = computed(() => {
+    const path = this.url().split(/[?#]/)[0];
+    return this.hobby()
+      .items.filter((i) => path === i.route || path.startsWith(i.route + '/'))
+      .sort((a, b) => b.route.length - a.route.length)[0]?.route;
+  });
+
+  /** El juego elegido (ADR-124): manda en todo el hobby. */
+  protected readonly section = computed(() => this.sections.current(this.hobby().slug));
 
   /** La sección de «Más» en la que estás: la pestaña lleva su nombre y se marca. */
   protected readonly activeMore = computed(() => {

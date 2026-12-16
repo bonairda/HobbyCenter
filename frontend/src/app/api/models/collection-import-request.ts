@@ -5,4 +5,5 @@ export interface CollectionImportRequest {
   csv: string;
   format?: 'AUTO' | 'CSV' | 'GOODREADS' | 'LETTERBOXD' | 'LETTERBOXD_WATCHLIST' | 'BGG' | 'MAL';
   hobby: string;
+  section?: string;
 }

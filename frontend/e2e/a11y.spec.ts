@@ -34,6 +34,7 @@ const PUBLIC_PAGES: [string, string][] = [
   ['entrar', '/login'],
   ['registro', '/register'],
   ['catálogo', '/h/gaming/catalog'],
+  ['elegir juego de cartas', '/h/tcg/choose'],
   ['ficha de item', `/h/gaming/items/${ITEM_ID}`],
   ['búsqueda', '/search?q=Juego'],
   ['comunidades', '/communities'],

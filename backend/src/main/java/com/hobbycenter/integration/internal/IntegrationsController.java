@@ -85,7 +85,8 @@ class IntegrationsController {
 	record JobRequest(@NotNull IntegrationJob.Type type, Integer limit) {
 	}
 
-	record ProviderView(@Schema(requiredMode = REQUIRED) String code, @Schema(requiredMode = REQUIRED) String name) {
+	record ProviderView(@Schema(requiredMode = REQUIRED) String code, @Schema(requiredMode = REQUIRED) String name,
+			String section) {
 	}
 
 	/** @param itemId item del catálogo si ya está importado */
@@ -179,7 +180,7 @@ class IntegrationsController {
 	/** Proveedores externos disponibles en un hobby. */
 	@GetMapping("/integrations")
 	List<ProviderView> listIntegrationProviders(@RequestParam String hobby) {
-		return service.providers(hobby).stream().map(i -> new ProviderView(i.getCode(), i.getName())).toList();
+		return service.providers(hobby).stream().map(i -> new ProviderView(i.getCode(), i.getName(), service.section(i))).toList();
 	}
 
 	@GetMapping("/integrations/{code}/search")

@@ -11,6 +11,7 @@ import { JournalView } from '../../models/journal-view';
 
 export interface ListMyJournal$Params {
   hobby?: string;
+  section?: string;
   itemId?: string;
   year?: number;
 }
@@ -19,6 +20,7 @@ export function listMyJournal(http: HttpClient, rootUrl: string, params?: ListMy
   const rb = new RequestBuilder(rootUrl, listMyJournal.PATH, 'get');
   if (params) {
     rb.query('hobby', params.hobby, {});
+    rb.query('section', params.section, {});
     rb.query('itemId', params.itemId, {});
     rb.query('year', params.year, {});
   }

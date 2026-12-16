@@ -3,5 +3,6 @@
 
 export interface ScanTextRequest {
   hobby: string;
+  section?: string;
   text: string;
 }

@@ -3,6 +3,11 @@
     "es": "Español",
     "en": "English"
   },
+  "sections": {
+    "lead": "Elige qué quieres ver. Dentro solo saldrá lo suyo.",
+    "count": "{count, plural, one {# en el catálogo} other {# en el catálogo}}",
+    "change": "Cambiar"
+  },
   "nav": {
     "home": "Inicio",
     "explore": "Explorar",
@@ -1087,6 +1092,7 @@
       "url": "URL del feed",
       "urlHint": "Dirección del RSS o Atom (http o https).",
       "language": "Idioma",
+      "section": "Juego",
       "interval": "Cada (minutos)",
       "intervalHint": "Entre 15 y 1440.",
       "active": "Importación automática",
@@ -3204,7 +3210,8 @@
       "invalid-in_collection": "Valor de «colección» no válido (sí/no)",
       "invalid-in_wishlist": "Valor de «deseos» no válido (sí/no)",
       "invalid-wishlist_priority": "La prioridad no es un número",
-      "wrong-hobby": "Ese item es de otro hobby"
+      "wrong-hobby": "Ese item es de otro hobby",
+      "wrong-section": "Ese item es de otro juego"
     },
     "format": "De dónde viene",
     "formatHint": "Goodreads, Letterboxd, BoardGameGeek y MyAnimeList se reconocen solos.",

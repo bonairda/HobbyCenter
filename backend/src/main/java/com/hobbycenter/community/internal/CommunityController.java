@@ -62,9 +62,10 @@ class CommunityController {
 
 	@GetMapping("/communities")
 	PageResponse<CommunitySummaryView> searchCommunities(@RequestParam(required = false) String hobby,
+			@RequestParam(required = false) String section,
 			@RequestParam(required = false) String q, @RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "24") int size) {
-		return service.search(hobby, q, page, size);
+		return service.search(hobby, section, q, page, size);
 	}
 
 	@GetMapping("/me/communities")

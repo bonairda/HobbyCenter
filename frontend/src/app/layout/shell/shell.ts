@@ -39,6 +39,7 @@ import { ThemeMode, ThemeService } from '../../core/theme/theme.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { Lang } from '../../core/i18n/transloco-loader';
 import { AuthService } from '../../core/auth/auth.service';
+import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { MessagesService } from '../../core/messages/messages.service';
@@ -159,6 +160,7 @@ export class Shell {
     await this.router.navigateByUrl(who ? '/admin/users?q=' + encodeURIComponent(who) : '/admin');
   }
   protected readonly navigation = inject(NavigationService);
+  protected readonly sections = inject(HobbySections);
   protected readonly notifications = inject(NotificationService);
   protected readonly messages = inject(MessagesService);
   protected readonly appearance = inject(AppearanceService);
@@ -202,12 +204,15 @@ export class Shell {
   /** Secciones plegadas ('main', 'hobbies', 'drawer' = barra entera en escritorio); se recuerdan en este navegador. */
   protected readonly collapsed = signal(readSet(COLLAPSED_KEY));
   /** Hobby de la página actual (/h/:hobby…), para teñir sus pantallas con su color. */
-  private readonly currentHobby = signal<string | null>(null);
+  protected readonly currentHobby = signal<string | null>(null);
   /** El hobby en el que estás, con sus secciones para las pestañas. */
   protected readonly currentHobbyNav = computed(() => {
     const slug = this.currentHobby();
     return slug ? (this.navigation.nav().hobbies.find((h) => h.slug === slug) ?? null) : null;
   });
+  private readonly choosing = signal(false);
+  /** Eligiendo el juego aún no se está en ningún apartado: sin pestañas (ADR-124). */
+  protected readonly tabsHobby = computed(() => (this.choosing() ? null : this.currentHobbyNav()));
   protected readonly currentHobbyColor = computed(() => {
     const slug = this.currentHobby();
     return slug
@@ -287,6 +292,9 @@ export class Shell {
       .subscribe((e) => {
         const slug = /^\/h\/([^/?#]+)/.exec((e as NavigationEnd).urlAfterRedirects)?.[1];
         this.currentHobby.set(slug ?? null);
+        this.choosing.set(
+          /^\/h\/[^/?#]+\/choose(?:[?#]|$)/.test((e as NavigationEnd).urlAfterRedirects),
+        );
       });
     effect(() => {
       this.language.current();

@@ -11,6 +11,7 @@ import { PageResponseCommunitySummaryView } from '../../models/page-response-com
 
 export interface SearchCommunities$Params {
   hobby?: string;
+  section?: string;
   q?: string;
   page?: number;
   size?: number;
@@ -20,6 +21,7 @@ export function searchCommunities(http: HttpClient, rootUrl: string, params?: Se
   const rb = new RequestBuilder(rootUrl, searchCommunities.PATH, 'get');
   if (params) {
     rb.query('hobby', params.hobby, {});
+    rb.query('section', params.section, {});
     rb.query('q', params.q, {});
     rb.query('page', params.page, {});
     rb.query('size', params.size, {});

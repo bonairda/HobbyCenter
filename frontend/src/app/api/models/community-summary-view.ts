@@ -11,6 +11,7 @@ export interface CommunitySummaryView {
   memberCount: number;
   membership?: CommunityMembershipView;
   name: string;
+  section?: string;
   slug: string;
   visibility: string;
 }

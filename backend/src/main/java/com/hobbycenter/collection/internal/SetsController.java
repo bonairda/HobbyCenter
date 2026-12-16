@@ -144,8 +144,9 @@ class SetsController {
 
 	/** Mis sets de un hobby: los que sigo, los míos y los que he empezado. */
 	@GetMapping("/me/sets")
-	List<SetSummaryView> listMySets(@RequestParam String hobby) {
-		List<Progress> mine = sets.mySets(CurrentUser.id(), hobby);
+	List<SetSummaryView> listMySets(@RequestParam String hobby,
+			@RequestParam(required = false) String section) {
+		List<Progress> mine = sets.mySets(CurrentUser.id(), hobby, section);
 		Map<UUID, ItemSummary> covers = refs.summaries(
 				mine.stream().map(p -> p.set().coverItemId()).filter(java.util.Objects::nonNull).toList());
 		return mine.stream().map(p -> summary(p, covers)).toList();

@@ -20,6 +20,8 @@ export class NavigationService {
   private readonly language = inject(LanguageService);
 
   readonly nav = signal<NavigationView>(EMPTY);
+  /** Ya hay respuesta del menú (o ha fallado). */
+  readonly loaded = signal(false);
 
   constructor() {
     effect(() => {
@@ -50,5 +52,6 @@ export class NavigationService {
     } catch {
       this.nav.set(EMPTY);
     }
+    this.loaded.set(true);
   }
 }

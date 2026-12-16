@@ -1,3 +1,4 @@
+import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -205,6 +206,7 @@ export function byMonth(
 })
 export class JournalPage {
   private readonly api = inject(Api);
+  private readonly sections = inject(HobbySections);
   private readonly dialog = inject(MatDialog);
   private readonly dialogs = inject(Dialogs);
   private readonly snack = inject(MatSnackBar);
@@ -222,6 +224,7 @@ export class JournalPage {
     effect(() => {
       const hobby = this.hobby();
       const year = this.year();
+      this.sections.current(hobby);
       untracked(() => this.load(hobby, year));
     });
   }
@@ -265,7 +268,13 @@ export class JournalPage {
   private async load(hobby: string, year: number): Promise<void> {
     this.loading.set(true);
     try {
-      this.journal.set(await this.api.invoke(listMyJournal, { hobby, year }));
+      this.journal.set(
+        await this.api.invoke(listMyJournal, {
+          hobby,
+          section: this.sections.current(hobby)?.code,
+          year,
+        }),
+      );
     } catch {
       this.journal.set(null);
     } finally {

@@ -12,6 +12,7 @@ import { Api } from '../../api/api';
 import { createList } from '../../api/fn/lists-controller/create-list';
 import { exploreSets } from '../../api/fn/sets-controller/explore-sets';
 import { listMySets } from '../../api/fn/sets-controller/list-my-sets';
+import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { SetGroupView } from '../../api/models/set-group-view';
 import { SetSummaryView } from '../../api/models/set-summary-view';
 import { AuthService } from '../../core/auth/auth.service';
@@ -106,7 +107,7 @@ const PAGE = 24;
             <mat-icon matPrefix>search</mat-icon>
             <input #q matInput type="search" [value]="query()" (search)="search(q.value)" />
           </mat-form-field>
-          @if (groups().length > 1) {
+          @if (groups().length > 1 && !section()) {
             <mat-form-field subscriptSizing="dynamic">
               <mat-label>{{ t('sets.group') }}</mat-label>
               <mat-select [value]="group()" (selectionChange)="setGroup($event.value)">
@@ -202,7 +203,10 @@ export class SetsPage {
   private readonly dialogs = inject(Dialogs);
   private readonly transloco = inject(TranslocoService);
   protected readonly auth = inject(AuthService);
+  private readonly sections = inject(HobbySections);
   readonly hobby = input.required<string>();
+  /** Sección elegida del hobby (p. ej. un juego de cartas, ADR-124). */
+  protected readonly section = computed(() => this.sections.current(this.hobby())?.code);
   /** Pestaña de la URL (`?tab=explore`); sin sesión, siempre «Explorar». */
   readonly tabParam = input<string | undefined>(undefined, { alias: 'tab' });
 
@@ -229,6 +233,7 @@ export class SetsPage {
     effect(() => {
       const hobby = this.hobby();
       const tab = this.tab();
+      this.section();
       untracked(() => (tab === 'mine' ? this.loadMine(hobby) : this.loadExplore(true)));
     });
   }
@@ -279,7 +284,7 @@ export class SetsPage {
   private async loadMine(hobby: string): Promise<void> {
     this.loading.set(true);
     try {
-      this.mine.set(await this.api.invoke(listMySets, { hobby }));
+      this.mine.set(await this.api.invoke(listMySets, { hobby, section: this.section() }));
     } catch {
       this.mine.set([]);
     } finally {
@@ -297,7 +302,7 @@ export class SetsPage {
       const r = await this.api.invoke(exploreSets, {
         hobby: this.hobby(),
         q: this.query() || undefined,
-        group: this.group() ?? undefined,
+        group: this.section() ?? this.group() ?? undefined,
         page: this.page,
         size: PAGE,
       });

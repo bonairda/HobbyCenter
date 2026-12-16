@@ -97,12 +97,15 @@
             <!-- Un hobby, una entrada: sus secciones van en las pestañas de dentro (hc-hobby-tabs, ADR-114) -->
             @for (hobby of visibleHobbies(); track hobby.slug) {
               @if (hobby.items[0]; as home) {
+                @let section = sections.current(hobby.slug)?.code;
                 <a
                   mat-list-item
-                  [routerLink]="home.route"
+                  [routerLink]="hobby.sections.length ? home.route + '/choose' : home.route"
                   routerLinkActive
                   #rla="routerLinkActive"
-                  [activated]="rla.isActive"
+                  [activated]="
+                    hobby.sections.length ? currentHobby() === hobby.slug && !section : rla.isActive
+                  "
                   (click)="isMobile() && drawer.close()"
                 >
                   <mat-icon
@@ -112,6 +115,22 @@
                   >
                   <span matListItemTitle>{{ hobby.name }}</span>
                 </a>
+                <!-- Un hobby con secciones (los juegos de cartas) se divide en ellas (ADR-124) -->
+                @for (s of hobby.sections; track s.code) {
+                  <a
+                    mat-list-item
+                    style="padding-left: 56px"
+                    [routerLink]="home.route"
+                    [queryParams]="{ section: s.code }"
+                    [activated]="currentHobby() === hobby.slug && section === s.code"
+                    [attr.aria-current]="
+                      currentHobby() === hobby.slug && section === s.code ? 'true' : null
+                    "
+                    (click)="isMobile() && drawer.close()"
+                  >
+                    <span matListItemTitle>{{ s.label }}</span>
+                  </a>
+                }
               }
             }
             @if (hiddenHobbies() > 0 || showAllHobbies()) {
@@ -341,7 +360,7 @@
         @if (hobbyColor) {
           <div class="shell__hobby-band" aria-hidden="true"></div>
         }
-        @if (currentHobbyNav(); as h) {
+        @if (tabsHobby(); as h) {
           <hc-hobby-tabs [hobby]="h" />
         }
         <router-outlet />

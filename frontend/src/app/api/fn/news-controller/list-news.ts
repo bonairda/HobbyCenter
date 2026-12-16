@@ -11,6 +11,7 @@ import { PageResponseNewsView } from '../../models/page-response-news-view';
 
 export interface ListNews$Params {
   hobby?: string;
+  section?: string;
   item?: string;
   language?: string;
   page?: number;
@@ -21,6 +22,7 @@ export function listNews(http: HttpClient, rootUrl: string, params?: ListNews$Pa
   const rb = new RequestBuilder(rootUrl, listNews.PATH, 'get');
   if (params) {
     rb.query('hobby', params.hobby, {});
+    rb.query('section', params.section, {});
     rb.query('item', params.item, {});
     rb.query('language', params.language, {});
     rb.query('page', params.page, {});

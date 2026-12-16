@@ -21,6 +21,7 @@ import com.hobbycenter.configuration.HobbyCatalog;
 import com.hobbycenter.configuration.HobbyCatalog.HobbySummary;
 import com.hobbycenter.configuration.MenuCatalog;
 import com.hobbycenter.configuration.MenuCatalog.MenuItemDef;
+import com.hobbycenter.content.ItemCatalog;
 import com.hobbycenter.entitlements.EntitlementService;
 import com.hobbycenter.entitlements.EntitlementService.EffectiveEntitlements;
 import com.hobbycenter.shared.i18n.I18n;
@@ -42,7 +43,11 @@ class NavigationController {
 
 	private final EntitlementService entitlements;
 
-	NavigationController(MenuCatalog menu, HobbyCatalog hobbies, EntitlementService entitlements) {
+	private final ItemCatalog catalog;
+
+	NavigationController(MenuCatalog menu, HobbyCatalog hobbies, EntitlementService entitlements,
+			ItemCatalog catalog) {
+		this.catalog = catalog;
 		this.menu = menu;
 		this.hobbies = hobbies;
 		this.entitlements = entitlements;
@@ -53,8 +58,15 @@ class NavigationController {
 			@Schema(requiredMode = REQUIRED) List<NavEntry> children) {
 	}
 
+	/** Una sección del hobby (ADR-124): p. ej. un juego de cartas. */
+	record HobbySectionNav(@Schema(requiredMode = REQUIRED) String code, @Schema(requiredMode = REQUIRED) String label,
+			@Schema(requiredMode = REQUIRED) String contentType, @Schema(requiredMode = REQUIRED) String attribute) {
+	}
+
+	/** @param sections vacío si el hobby no se divide o solo hay una */
 	record HobbyNav(@Schema(requiredMode = REQUIRED) String slug, @Schema(requiredMode = REQUIRED) String name,
-			String icon, String color, @Schema(requiredMode = REQUIRED) List<NavEntry> items) {
+			String icon, String color, @Schema(requiredMode = REQUIRED) List<NavEntry> items,
+			@Schema(requiredMode = REQUIRED) List<HobbySectionNav> sections) {
 	}
 
 	record NavigationView(@Schema(requiredMode = REQUIRED) List<NavEntry> main,
@@ -99,7 +111,7 @@ class NavigationController {
 					&& (def.requiredModule() == null || hobby.moduleEnabled(def.requiredModule()));
 			Map<String, String> vars = Map.of(":hobby", hobby.slug());
 			hobbyNavs.add(new HobbyNav(hobby.slug(), I18n.resolve(hobby.name()), hobby.icon(), hobby.color(),
-					tree(forHobby(items, overrides, hobby.id()), inHobby.and(allowed), vars)));
+					tree(forHobby(items, overrides, hobby.id()), inHobby.and(allowed), vars), sections(hobby)));
 		}
 
 		Map<String, String> userVars = viewer == null || viewer.username() == null ? Map.of()
@@ -108,6 +120,16 @@ class NavigationController {
 				tree(items, scope("USER").and(allowed), userVars), tree(items, scope("ADMIN").and(allowed), userVars),
 				// Menú de tienda: ':shop' lo pone el cliente con la tienda activa (ADR-076)
 				viewer == null ? List.of() : tree(items, scope("SHOP").and(allowed), userVars));
+	}
+
+	private List<HobbySectionNav> sections(HobbySummary hobby) {
+		List<HobbySectionNav> out = catalog.sections(hobby.id())
+			.stream()
+			.map(s -> new HobbySectionNav(s.code(), I18n.resolve(s.label()),
+					hobbies.contentType(s.contentTypeId()).map(HobbyCatalog.ContentTypeSummary::code).orElse(""),
+					s.attribute()))
+			.toList();
+		return out.size() > 1 ? out : List.of();
 	}
 
 	/** Menú de un hobby con sus ajustes propios: entradas ocultas fuera, textos y orden propios. */

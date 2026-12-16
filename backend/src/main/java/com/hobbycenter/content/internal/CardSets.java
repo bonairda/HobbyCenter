@@ -5,9 +5,11 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -21,6 +23,7 @@ import com.hobbycenter.configuration.HobbyCatalog.ContentTypeSummary;
 import com.hobbycenter.configuration.HobbyCatalog.SetGrouping;
 import com.hobbycenter.content.ItemCatalog.CatalogSet;
 import com.hobbycenter.content.ItemCatalog.CatalogSetRef;
+import com.hobbycenter.content.ItemCatalog.HobbySection;
 import com.hobbycenter.content.ItemCatalog.SetMember;
 
 /**
@@ -69,6 +72,77 @@ class CardSets {
 			.stream()
 			.filter(t -> t.setGrouping() != null && (hobbyId == null || t.hobbyId().equals(hobbyId)))
 			.toList();
+	}
+
+	@Transactional(readOnly = true)
+	List<HobbySection> sections(UUID hobbyId) {
+		List<HobbySection> out = new ArrayList<>();
+		for (ContentTypeSummary type : typesWithSets(hobbyId)) {
+			String attribute = type.setGrouping().group();
+			if (attribute == null) {
+				continue;
+			}
+			hobbies.publishedSchema(type.id())
+				.flatMap(s -> s.attributes().stream().filter(a -> a.key().equals(attribute)).findFirst())
+				.filter(a -> a.options() != null)
+				.ifPresent(a -> a.options()
+					.stream()
+					.filter(o -> sectionHasItems(type.id(), attribute, o.value()))
+					.forEach(o -> out.add(new HobbySection(type.id(), attribute, o.value(), o.label()))));
+		}
+		return out;
+	}
+
+	/** Atributo que separa las secciones entre esos tipos; null si no se pide sección o no se dividen. */
+	static String sectionAttribute(Collection<ContentTypeSummary> types, String section) {
+		if (section == null || section.isBlank()) {
+			return null;
+		}
+		return types.stream()
+			.filter(t -> t.setGrouping() != null && t.setGrouping().group() != null)
+			.map(t -> t.setGrouping().group())
+			.findFirst()
+			.orElse(null);
+	}
+
+	String sectionAttribute(UUID contentTypeId, String section) {
+		return sectionAttribute(hobbies.publicContentTypes().stream().filter(t -> t.id().equals(contentTypeId)).toList(),
+				section);
+	}
+
+	/** Condición SQL de una sección sobre la tabla {@code i}, con los parámetros :sectionAttr y :section. */
+	static final String IN_SECTION = " AND (CAST(:sectionAttr AS text) IS NULL OR i.attributes ->> CAST(:sectionAttr AS text) = :section)";
+
+	/** Con {@code @>}, que usa el índice GIN de los atributos: el menú se pide en cada visita. */
+	private boolean sectionHasItems(UUID type, String attribute, String value) {
+		return jdbc.sql("""
+				SELECT EXISTS (SELECT 1 FROM items
+				               WHERE content_type_id = :type AND status = 'PUBLISHED' AND deleted_at IS NULL
+				                 AND attributes @> jsonb_build_object(CAST(:attr AS text), CAST(:value AS text)))
+				""").param("type", type).param("attr", attribute).param("value", value).query(Boolean.class).single();
+	}
+
+	@Transactional(readOnly = true)
+	Set<UUID> inSection(Collection<UUID> itemIds, String section) {
+		Set<UUID> out = new HashSet<>();
+		if (itemIds.isEmpty()) {
+			return out;
+		}
+		for (ContentTypeSummary type : typesWithSets(null)) {
+			if (type.setGrouping().group() != null) {
+				out.addAll(jdbc.sql("""
+						SELECT id FROM items
+						WHERE id IN (:ids) AND content_type_id = :type AND attributes ->> :attr = :value
+						""")
+					.param("ids", itemIds)
+					.param("type", type.id())
+					.param("attr", type.setGrouping().group())
+					.param("value", section)
+					.query(UUID.class)
+					.list());
+			}
+		}
+		return out;
 	}
 
 	@Transactional(readOnly = true)

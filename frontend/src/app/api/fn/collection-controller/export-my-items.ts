@@ -10,12 +10,14 @@ import { RequestBuilder } from '../../request-builder';
 
 export interface ExportMyItems$Params {
   hobby?: string;
+  section?: string;
 }
 
 export function exportMyItems(http: HttpClient, rootUrl: string, params?: ExportMyItems$Params, context?: HttpContext): Observable<StrictHttpResponse<string>> {
   const rb = new RequestBuilder(rootUrl, exportMyItems.PATH, 'get');
   if (params) {
     rb.query('hobby', params.hobby, {});
+    rb.query('section', params.section, {});
   }
 
   return http.request(

@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.hobbycenter.collection.internal.CollectionDtos.CollectionItemRef;
 import com.hobbycenter.configuration.HobbyCatalog;
+import com.hobbycenter.content.ItemCatalog;
 import com.hobbycenter.content.ItemCatalog.ItemSummary;
 import com.hobbycenter.shared.web.ApiException;
 
@@ -25,16 +26,21 @@ class RecommendationService {
 
 	private static final int PEERS = 200;
 
+	private static final int SECTION_CANDIDATES = 500;
+
 	private final JdbcClient jdbc;
 
 	private final HobbyCatalog catalog;
 
 	private final ItemRefs refs;
 
-	RecommendationService(JdbcClient jdbc, HobbyCatalog catalog, ItemRefs refs) {
+	private final ItemCatalog items;
+
+	RecommendationService(JdbcClient jdbc, HobbyCatalog catalog, ItemRefs refs, ItemCatalog items) {
 		this.jdbc = jdbc;
 		this.catalog = catalog;
 		this.refs = refs;
+		this.items = items;
 	}
 
 	/**
@@ -62,10 +68,13 @@ class RecommendationService {
 		return ids.stream().map(summaries::get).filter(s -> s != null && s.published()).limit(size).map(refs::ref).toList();
 	}
 
-	List<CollectionItemRef> forUser(UUID userId, String hobby, int limit) {
+	/** @param section sección del hobby (p. ej. un juego de cartas, ADR-124); null = todas */
+	List<CollectionItemRef> forUser(UUID userId, String hobby, String section, int limit) {
 		UUID hobbyId = catalog.activeHobby(hobby).orElseThrow(() -> ApiException.notFound("Hobby")).id();
 		int size = Math.clamp(limit, 1, 24);
-		// Se piden de más: algunos pueden no estar publicados
+		boolean bySection = section != null && !section.isBlank();
+		// Se piden de más: algunos pueden no estar publicados o ser de otra sección
+		int candidates = bySection ? SECTION_CANDIDATES : size * 2;
 		List<UUID> ids = jdbc.sql("""
 				WITH mine AS (
 				  SELECT item_id FROM user_items
@@ -86,7 +95,7 @@ class RecommendationService {
 			.param("user", userId)
 			.param("hobby", hobbyId)
 			.param("peers", PEERS)
-			.param("limit", size * 2)
+			.param("limit", candidates)
 			.query(UUID.class)
 			.list();
 		if (ids.size() < size) {
@@ -101,10 +110,14 @@ class RecommendationService {
 					""")
 				.param("user", userId)
 				.param("hobby", hobbyId)
-				.param("limit", size * 2)
+				.param("limit", candidates)
 				.query(UUID.class)
 				.list();
 			ids = java.util.stream.Stream.concat(ids.stream(), popular.stream()).distinct().toList();
+		}
+		if (bySection) {
+			java.util.Set<UUID> in = items.inSection(ids, section);
+			ids = ids.stream().filter(in::contains).limit(size * 2L).toList();
 		}
 		Map<UUID, ItemSummary> summaries = refs.summaries(ids);
 		return ids.stream()

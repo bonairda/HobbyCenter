@@ -1,3 +1,4 @@
+import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
 import { EmptyState, SkeletonGrid, ViewToggle } from '../../shared/states';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
@@ -66,7 +67,9 @@ const PAGE_SIZE = 24;
         <h1>{{ t('notFound.title') }}</h1>
       } @else if (hobbyDetail(); as d) {
         <header class="head">
-          <h1 class="page-title">{{ t('catalog.title', { hobby: d.hobby.name }) }}</h1>
+          <h1 class="page-title">
+            {{ t('catalog.title', { hobby: section()?.label ?? d.hobby.name }) }}
+          </h1>
           @if (navigation.hobbyHas(hobby(), '/scan')) {
             <a mat-stroked-button [routerLink]="['/h', hobby(), 'scan']">
               <mat-icon>qr_code_scanner</mat-icon>{{ t('scan.title') }}
@@ -83,18 +86,20 @@ const PAGE_SIZE = 24;
           }
         </header>
 
-        <mat-chip-listbox
-          class="types"
-          [attr.aria-label]="t('catalog.typeFilter')"
-          [value]="type() ?? ''"
-          (change)="selectType($event.value)"
-          hideSingleSelectionIndicator
-        >
-          <mat-chip-option value="">{{ t('catalog.allTypes') }}</mat-chip-option>
-          @for (ct of withItems(d.contentTypes); track ct.code) {
-            <mat-chip-option [value]="ct.code">{{ ct.name }}</mat-chip-option>
-          }
-        </mat-chip-listbox>
+        @if (!section() || withItems(d.contentTypes).length > 1) {
+          <mat-chip-listbox
+            class="types"
+            [attr.aria-label]="t('catalog.typeFilter')"
+            [value]="type() ?? ''"
+            (change)="selectType($event.value)"
+            hideSingleSelectionIndicator
+          >
+            <mat-chip-option value="">{{ t('catalog.allTypes') }}</mat-chip-option>
+            @for (ct of withItems(d.contentTypes); track ct.code) {
+              <mat-chip-option [value]="ct.code">{{ ct.name }}</mat-chip-option>
+            }
+          </mat-chip-listbox>
+        }
 
         <div class="bar">
           <mat-form-field class="search" subscriptSizing="dynamic">
@@ -433,6 +438,7 @@ export class Catalog {
   private readonly route = inject(ActivatedRoute);
   private readonly language = inject(LanguageService);
   protected readonly auth = inject(AuthService);
+  private readonly sections = inject(HobbySections);
 
   readonly hobby = input.required<string>();
   /** Código del tipo de contenido (segmento opcional de la ruta). */
@@ -442,8 +448,18 @@ export class Catalog {
   protected readonly notFound = signal(false);
   protected readonly categories = signal<CategoryView[]>([]);
   protected readonly attributes = signal<AttributeView[]>([]);
+  /** Sección elegida del hobby (p. ej. un juego de cartas, ADR-124): manda sobre su filtro. */
+  protected readonly section = computed(() => this.sections.current(this.hobby()));
+  /** Tipo con el que se busca: el de la ruta o el de la sección (así salen ya sus filtros). */
+  private readonly searchType = computed(() => this.type() ?? this.section()?.contentType);
   protected readonly filterable = computed(() =>
-    this.attributes().filter((a) => a.filterable && a.type !== 'URL' && a.type !== 'ITEM_REF'),
+    this.attributes().filter(
+      (a) =>
+        a.filterable &&
+        a.type !== 'URL' &&
+        a.type !== 'ITEM_REF' &&
+        a.key !== this.section()?.attribute,
+    ),
   );
 
   protected readonly q = signal('');
@@ -473,8 +489,9 @@ export class Catalog {
     });
     effect(() => {
       const slug = this.hobby();
-      const type = this.type();
+      const type = this.searchType();
       this.language.current();
+      this.section();
       untracked(() => {
         // El estado inicial sale de la URL (enlace compartido, volver atrás)
         const params = this.route.snapshot.queryParamMap;
@@ -634,6 +651,14 @@ export class Catalog {
     this.fetchFacets();
   }
 
+  /** Los filtros más el de la sección elegida (que no va en la URL: se ve en la barra del hobby). */
+  private apiAttr(): string[] | undefined {
+    const section = this.section();
+    const attr = this.attrParams();
+    if (section) attr.push(`${section.attribute}:${section.code}`);
+    return attr.length ? attr : undefined;
+  }
+
   /** Refleja búsqueda, categoría, orden y filtros en la URL sin añadir entradas al historial. */
   private syncUrl(): void {
     const attr = this.attrParams();
@@ -650,19 +675,18 @@ export class Catalog {
   }
 
   private fetchFacets(): void {
-    const type = this.type();
+    const type = this.searchType();
     if (!type || this.filterable().length === 0) {
       this.facets.set({});
       return;
     }
-    const attr = this.attrParams();
     this.api
       .invoke(searchItemFacets, {
         hobby: this.hobby(),
         type,
         q: this.q().trim() || undefined,
         category: this.category() ?? undefined,
-        attr: attr.length ? attr : undefined,
+        attr: this.apiAttr(),
       })
       .then((list) => {
         const map: Record<string, Record<string, number>> = {};
@@ -682,14 +706,13 @@ export class Catalog {
   private fetch(append: boolean): void {
     const id = ++this.requestId;
     this.loading.set(true);
-    const attr = this.attrParams();
     this.api
       .invoke(searchItems, {
         hobby: this.hobby(),
-        type: this.type() || undefined,
+        type: this.searchType() || undefined,
         q: this.q().trim() || undefined,
         category: this.category() ?? undefined,
-        attr: attr.length ? attr : undefined,
+        attr: this.apiAttr(),
         sort: this.sort() || undefined,
         page: this.page,
         size: PAGE_SIZE,

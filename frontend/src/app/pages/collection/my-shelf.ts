@@ -1,3 +1,4 @@
+import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
 import { BulkBar } from '../../shared/bulk-bar';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -333,12 +334,17 @@ export class MyShelf {
   private readonly transloco = inject(TranslocoService);
   protected readonly auth = inject(AuthService);
 
+  private readonly sections = inject(HobbySections);
   readonly hobby = input.required<string>();
+  /** Sección elegida del hobby (p. ej. un juego de cartas, ADR-124). */
+  private readonly section = computed(() => this.sections.current(this.hobby())?.code);
   /** De la ruta (data.shelf). */
   readonly shelf = input<Shelf>('collection');
 
   protected readonly hobbyDetail = signal<HobbyDetailView | null>(null);
-  protected readonly hobbyName = computed(() => this.hobbyDetail()?.hobby.name ?? '');
+  protected readonly hobbyName = computed(
+    () => this.sections.current(this.hobby())?.label ?? this.hobbyDetail()?.hobby.name ?? '',
+  );
   protected readonly stats = signal<CollectionStatsView | null>(null);
   protected readonly value = signal<CollectionValueView | null>(null);
   protected readonly states = signal<TrackingStateView[]>([]);
@@ -360,16 +366,17 @@ export class MyShelf {
     effect(() => {
       const slug = this.hobby();
       const shelf = this.shelf();
+      const section = this.section();
       this.language.current();
       untracked(() => {
         this.sort.set(shelf === 'wishlist' ? 'priority' : 'updated');
         this.status.set(null);
         this.api.invoke(getActiveHobby, { slug }).then((d) => this.hobbyDetail.set(d));
-        this.api.invoke(getMyItemStats, { hobby: slug }).then((s) => this.stats.set(s));
+        this.api.invoke(getMyItemStats, { hobby: slug, section }).then((s) => this.stats.set(s));
         if (this.shelf() === 'collection') {
           // Valor estimado con los precios del mercado y las tiendas (ADR-100)
           this.api
-            .invoke(getMyCollectionValue, { hobby: slug })
+            .invoke(getMyCollectionValue, { hobby: slug, section })
             .then((v) => this.value.set(v))
             .catch(() => this.value.set(null));
         }
@@ -405,7 +412,9 @@ export class MyShelf {
   protected afterBulk(): void {
     this.picked.set(new Set());
     this.load(0);
-    this.api.invoke(getMyItemStats, { hobby: this.hobby() }).then((s) => this.stats.set(s));
+    this.api
+      .invoke(getMyItemStats, { hobby: this.hobby(), section: this.section() })
+      .then((s) => this.stats.set(s));
   }
 
   protected stateLabel(code: string): string {
@@ -428,6 +437,7 @@ export class MyShelf {
     this.api
       .invoke(listMyItems, {
         hobby: this.hobby(),
+        section: this.section(),
         inCollection: collection ? true : undefined,
         inWishlist: collection ? undefined : true,
         status: this.status() ?? undefined,
@@ -446,7 +456,7 @@ export class MyShelf {
 
   protected export(): void {
     this.api
-      .invoke(exportMyItems, { hobby: this.hobby() })
+      .invoke(exportMyItems, { hobby: this.hobby(), section: this.section() })
       .then((csv) => {
         const url = URL.createObjectURL(
           new Blob([csv as string], { type: 'text/csv;charset=utf-8' }),

@@ -92,6 +92,8 @@ class CommunityService {
 
 	private final HobbyCatalog hobbies;
 
+	private final com.hobbycenter.content.ItemCatalog items;
+
 	private final EntitlementService entitlements;
 
 	private final ApplicationEventPublisher events;
@@ -102,8 +104,9 @@ class CommunityService {
 
 	private final com.hobbycenter.shared.safety.ContentGuard guard;
 
-	CommunityService(JdbcClient jdbc, UserDirectory users, SocialGraph graph, HobbyCatalog hobbies,
+	CommunityService(JdbcClient jdbc, com.hobbycenter.content.ItemCatalog items, UserDirectory users, SocialGraph graph, HobbyCatalog hobbies,
 			EntitlementService entitlements, ApplicationEventPublisher events, Clock clock, FileCatalog files, com.hobbycenter.shared.safety.ContentGuard guard) {
+		this.items = items;
 		this.guard = guard;
 		this.files = files;
 		this.jdbc = jdbc;
@@ -118,7 +121,7 @@ class CommunityService {
 	// --- Modelo interno -----------------------------------------------------------------------
 
 	record Community(UUID id, String slug, String name, String description, UUID hobbyId, String visibility,
-			UUID ownerId, int memberCount, Instant createdAt, int version, UUID avatarFileId, UUID bannerFileId) {
+			UUID ownerId, int memberCount, Instant createdAt, int version, UUID avatarFileId, UUID bannerFileId, String section) {
 
 		boolean isPublic() {
 			return "PUBLIC".equals(visibility);
@@ -170,13 +173,15 @@ class CommunityService {
 	// --- Comunidades -------------------------------------------------------------------------
 
 	@Transactional(readOnly = true)
-	PageResponse<CommunitySummaryView> search(String hobby, String q, int page, int size) {
+	PageResponse<CommunitySummaryView> search(String hobby, String section, String q, int page, int size) {
 		int p = Math.max(0, page);
 		int s = Math.clamp(size, 1, 50);
 		UUID hobbyId = hobby == null || hobby.isBlank() ? null
 				: hobbies.activeHobby(hobby).map(HobbySummary::id).orElse(new UUID(0L, 0L));
+		boolean bySection = section != null && !section.isBlank();
 		String like = SearchText.tsQuery(q);
 		String where = " WHERE deleted_at IS NULL" + (hobbyId != null ? " AND hobby_id = :hobby" : "")
+				+ (bySection ? " AND section = :section" : "")
 				+ (like != null ? " AND search_vector @@ to_tsquery('simple', hc_unaccent(:q))" : "");
 		var countQuery = jdbc.sql("SELECT count(*) FROM communities" + where);
 		var listQuery = jdbc.sql("SELECT * FROM communities" + where
@@ -184,6 +189,10 @@ class CommunityService {
 		if (hobbyId != null) {
 			countQuery = countQuery.param("hobby", hobbyId);
 			listQuery = listQuery.param("hobby", hobbyId);
+		}
+		if (bySection) {
+			countQuery = countQuery.param("section", section);
+			listQuery = listQuery.param("section", section);
 		}
 		if (like != null) {
 			countQuery = countQuery.param("q", like);
@@ -215,26 +224,29 @@ class CommunityService {
 		String description = optional(r.description(), "description", 2000);
 		String visibility = visibility(r.visibility());
 		UUID hobbyId = null;
+		String section = null;
 		if (r.hobby() != null && !r.hobby().isBlank()) {
 			HobbySummary hobby = hobbies.activeHobby(r.hobby()).orElseThrow(() -> ApiException.notFound("Hobby"));
 			if (!hobby.moduleEnabled(MODULE)) {
 				throw ApiException.unprocessable("module-disabled", "Communities are not enabled for this hobby");
 			}
 			hobbyId = hobby.id();
+			section = items.requireSection(hobbyId, r.section());
 		}
 		String slug = uniqueSlug(r.slug() != null && !r.slug().isBlank() ? r.slug() : name);
 		UUID id = Ids.newId();
 		Instant now = clock.instant();
 		jdbc.sql("""
-				INSERT INTO communities (id, slug, name, description, hobby_id, visibility, owner_id, member_count,
+				INSERT INTO communities (id, slug, name, description, hobby_id, section, visibility, owner_id, member_count,
 				  created_at, updated_at, created_by, updated_by)
-				VALUES (:id, :slug, :name, :desc, :hobby, :vis, :u, 1, :now, :now, :u, :u)
+				VALUES (:id, :slug, :name, :desc, :hobby, :section, :vis, :u, 1, :now, :now, :u, :u)
 				""")
 			.param("id", id)
 			.param("slug", slug)
 			.param("name", name)
 			.param("desc", description)
 			.param("hobby", hobbyId)
+			.param("section", section)
 			.param("vis", visibility)
 			.param("u", userId)
 			.param("now", Timestamp.from(now))
@@ -1040,7 +1052,7 @@ class CommunityService {
 			result.add(new CommunitySummaryView(c.id(), c.slug(), c.name(), c.description(),
 					hobby.map(HobbySummary::slug).orElse(null), hobby.map(h -> I18n.resolve(h.name())).orElse(null),
 					c.visibility(), c.memberCount(), viewer == null ? null : membership(member(c.id(), viewer)),
-					FileCatalog.thumbUrl(c.avatarFileId())));
+					FileCatalog.thumbUrl(c.avatarFileId()), c.section()));
 		}
 		return result;
 	}
@@ -1116,7 +1128,8 @@ class CommunityService {
 		return new Community(rs.getObject("id", UUID.class), rs.getString("slug"), rs.getString("name"),
 				rs.getString("description"), rs.getObject("hobby_id", UUID.class), rs.getString("visibility"),
 				rs.getObject("owner_id", UUID.class), rs.getInt("member_count"), rs.getTimestamp("created_at").toInstant(),
-				rs.getInt("version"), rs.getObject("avatar_file_id", UUID.class), rs.getObject("banner_file_id", UUID.class));
+				rs.getInt("version"), rs.getObject("avatar_file_id", UUID.class), rs.getObject("banner_file_id", UUID.class),
+				rs.getString("section"));
 	}
 
 	private Topic mapTopic(ResultSet rs, int n) throws SQLException {

@@ -12,6 +12,7 @@ import { ItemCardView } from '../../models/item-card-view';
 export interface ListHobbyReleases$Params {
   slug: string;
   month?: string;
+  section?: string;
 }
 
 export function listHobbyReleases(http: HttpClient, rootUrl: string, params: ListHobbyReleases$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<ItemCardView>>> {
@@ -19,6 +20,7 @@ export function listHobbyReleases(http: HttpClient, rootUrl: string, params: Lis
   if (params) {
     rb.path('slug', params.slug, {});
     rb.query('month', params.month, {});
+    rb.query('section', params.section, {});
   }
 
   return http.request(

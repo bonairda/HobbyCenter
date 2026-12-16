@@ -77,13 +77,13 @@ class NewsService {
 	}
 
 	record Source(UUID id, String name, String type, String url, UUID hobbyId, String language, boolean active,
-			int fetchIntervalMinutes, Instant lastFetchedAt, String lastError) {
+			int fetchIntervalMinutes, Instant lastFetchedAt, String lastError, String section) {
 
 		static Source map(ResultSet rs, int n) throws SQLException {
 			return new Source(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("type"),
 					rs.getString("url"), rs.getObject("hobby_id", UUID.class), rs.getString("language"),
 					rs.getBoolean("active"), rs.getInt("fetch_interval_minutes"), instant(rs, "last_fetched_at"),
-					rs.getString("last_error"));
+					rs.getString("last_error"), rs.getString("section"));
 		}
 
 	}
@@ -92,13 +92,15 @@ class NewsService {
 
 	/**
 	 * @param hobbySlug hobby con el módulo NEWS; null = todos los que lo tienen
+	 * @param section solo las de esa sección del hobby: las de sus fuentes
 	 * @param itemId solo las relacionadas con ese item
 	 */
-	PageResponse<NewsView> list(String hobbySlug, UUID itemId, String language, int page, int size) {
+	PageResponse<NewsView> list(String hobbySlug, String section, UUID itemId, String language, int page, int size) {
 		if (language != null && !language.isBlank() && !I18n.LANGUAGES.contains(language)) {
 			throw ApiException.badRequest("validation", "language: one of " + I18n.LANGUAGES);
 		}
 		boolean byLanguage = language != null && !language.isBlank();
+		boolean bySection = section != null && !section.isBlank();
 		int p = Math.max(page, 0);
 		int s = Math.clamp(size, 1, 50);
 		List<HobbySummary> scope;
@@ -119,7 +121,7 @@ class NewsService {
 				FROM news n JOIN news_sources s ON s.id = n.source_id
 				WHERE n.hidden_at IS NULL AND n.hobby_id IN (:hobbies)
 				""" + (itemId == null ? "" : " AND EXISTS (SELECT 1 FROM news_items ni WHERE ni.news_id = n.id AND ni.item_id = :item)")
-				+ (byLanguage ? " AND n.language = :lang" : "");
+				+ (byLanguage ? " AND n.language = :lang" : "") + (bySection ? " AND s.section = :section" : "");
 		var count = jdbc.sql("SELECT count(*) " + where).param("hobbies", slugs.keySet());
 		var select = jdbc.sql("""
 				SELECT n.id, n.title, n.summary, n.url, n.image_url, n.hobby_id, n.language, n.published_at,
@@ -135,6 +137,10 @@ class NewsService {
 		if (byLanguage) {
 			count = count.param("lang", language);
 			select = select.param("lang", language);
+		}
+		if (bySection) {
+			count = count.param("section", section);
+			select = select.param("section", section);
 		}
 		long total = count.query(Long.class).single();
 		List<Row> rows = select.query(Row::map).list();
@@ -245,7 +251,8 @@ class NewsService {
 
 	private static NewsSourceView view(Source s, Map<UUID, String> slugs, long count) {
 		return new NewsSourceView(s.id(), s.name(), s.type(), s.url(), slugs.getOrDefault(s.hobbyId(), ""),
-				s.language(), s.active(), s.fetchIntervalMinutes(), s.lastFetchedAt(), s.lastError(), count);
+				s.language(), s.active(), s.fetchIntervalMinutes(), s.lastFetchedAt(), s.lastError(), count,
+				s.section());
 	}
 
 	NewsSourceView create(NewsSourceRequest r, UUID actor) {
@@ -254,8 +261,8 @@ class NewsService {
 		try {
 			jdbc.sql("""
 					INSERT INTO news_sources (id, name, url, hobby_id, language, active, fetch_interval_minutes,
-					                          created_by, updated_by)
-					VALUES (:id, :name, :url, :hobby, :lang, :active, :interval, :actor, :actor)
+					                          section, created_by, updated_by)
+					VALUES (:id, :name, :url, :hobby, :lang, :active, :interval, :section, :actor, :actor)
 					""")
 				.param("id", id)
 				.param("name", v.name())
@@ -264,6 +271,7 @@ class NewsService {
 				.param("lang", v.language())
 				.param("active", r.active() == null || r.active())
 				.param("interval", v.interval())
+				.param("section", v.section())
 				.param("actor", actor)
 				.update();
 		}
@@ -279,7 +287,7 @@ class NewsService {
 		try {
 			jdbc.sql("""
 					UPDATE news_sources SET name = :name, url = :url, hobby_id = :hobby, language = :lang,
-					       active = :active, fetch_interval_minutes = :interval, updated_at = now(),
+					       active = :active, fetch_interval_minutes = :interval, section = :section, updated_at = now(),
 					       updated_by = :actor, version = version + 1
 					WHERE id = :id
 					""")
@@ -290,6 +298,7 @@ class NewsService {
 				.param("lang", v.language())
 				.param("active", r.active() == null ? current.active() : r.active())
 				.param("interval", v.interval())
+				.param("section", v.section())
 				.param("actor", actor)
 				.update();
 		}
@@ -313,7 +322,7 @@ class NewsService {
 			.orElseThrow(() -> ApiException.notFound("News source"));
 	}
 
-	private record Valid(String name, String url, UUID hobbyId, String language, int interval) {
+	private record Valid(String name, String url, UUID hobbyId, String language, int interval, String section) {
 	}
 
 	private Valid validate(NewsSourceRequest r) {
@@ -335,7 +344,7 @@ class NewsService {
 		if (interval < 15 || interval > 1440) {
 			throw ApiException.badRequest("validation", "fetchIntervalMinutes: 15-1440");
 		}
-		return new Valid(name, url, hobby.id(), language, interval);
+		return new Valid(name, url, hobby.id(), language, interval, items.requireSection(hobby.id(), r.section()));
 	}
 
 	// --- Importación ------------------------------------------------------------------------

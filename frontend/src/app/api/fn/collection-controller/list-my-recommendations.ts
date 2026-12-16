@@ -11,6 +11,7 @@ import { CollectionItemRef } from '../../models/collection-item-ref';
 
 export interface ListMyRecommendations$Params {
   hobby: string;
+  section?: string;
   limit?: number;
 }
 
@@ -18,6 +19,7 @@ export function listMyRecommendations(http: HttpClient, rootUrl: string, params:
   const rb = new RequestBuilder(rootUrl, listMyRecommendations.PATH, 'get');
   if (params) {
     rb.query('hobby', params.hobby, {});
+    rb.query('section', params.section, {});
     rb.query('limit', params.limit, {});
   }
 

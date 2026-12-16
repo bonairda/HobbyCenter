@@ -11,6 +11,7 @@ export interface NewsSourceView {
   lastFetchedAt?: string;
   name: string;
   newsCount: number;
+  section?: string;
   type: string;
   url: string;
 }

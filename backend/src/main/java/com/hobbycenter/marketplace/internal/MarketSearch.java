@@ -189,6 +189,18 @@ class MarketSearch {
 			where.append(" AND hobby_id IN (:hobbies)");
 			params.put("hobbies", allowed);
 		}
+		if (f.section() != null && !f.section().isBlank()) {
+			Set<UUID> listed = new java.util.HashSet<>(
+					jdbc.sql("SELECT DISTINCT item_id FROM marketplace_listings WHERE status = 'ACTIVE' AND item_id IS NOT NULL")
+						.query(UUID.class)
+						.list());
+			Set<UUID> inSection = items.inSection(listed, f.section());
+			if (inSection.isEmpty()) {
+				return null;
+			}
+			where.append(" AND item_id IN (:sectionItems)");
+			params.put("sectionItems", inSection);
+		}
 		if (f.item() != null) {
 			where.append(" AND item_id = :item");
 			params.put("item", f.item());

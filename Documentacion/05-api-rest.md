@@ -111,7 +111,7 @@ Widgets y temas: ver [Dashboard](#dashboard) (Fase 6).
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
 | GET | `/items?hobby=&type=&q=&category=&tag=&attr=&sort=&page=&size=` | 🔓 | Búsqueda de items publicados de hobbies activos. `type`, `category` y `tag` (slugs) requieren `hobby`. `q`: texto completo por prefijos + coincidencia parcial del título. `attr` (repetible, requiere `type`, solo atributos `filterable`): `clave:v1\|v2` (cualquiera de los valores) o `clave:min..max` (rango, extremos opcionales; MONEY en céntimos). `sort`: `relevance` (por defecto con `q`), `title` (por defecto sin `q`), `releaseDate`, `createdAt`, con `,desc` opcional. `size` máx. 100 Sin `sort`, por relevancia: mejor coincidencia y popularidad ([ADR-121](08-registro-decisiones.md#adr-121)) |
-| GET | `/items/autocomplete?q=&hobby=&limit=` | 🔓 | Sugerencias por título (mín. 2 caracteres, trigram) |
+| GET | `/items/autocomplete?q=&hobby=&section=&limit=` | 🔓 | Sugerencias por título (mín. 2 caracteres, trigram) |
 | GET | `/items/{id}` | 🔓 / autor / staff | Detalle con categorías, tags, imágenes y relaciones. Los no publicados solo los ven su autor y moderación (404 al resto). Un `MERGED` devuelve `mergedIntoId` |
 | GET | `/items/{id}/relations?type=` | 🔓 | Relacionados (`direction` `OUTGOING`/`INCOMING`) |
 | POST | `/items` | 🔐 ⭐ `content.propose` + límite `content.max_proposals_per_day` | Proponer item → `PENDING_REVIEW`. Errores de atributos: 400 `validation` con `errors[{field: "attributes.<clave>", code}]` |
@@ -137,7 +137,7 @@ Otros errores: 400 `hobby-required`, `type-required`, `attribute-not-filterable`
 | GET | `/me/hobbies` · PUT/DELETE `/me/hobbies/{slug}` | 🔐 | Hobbies que sigo / seguir / dejar de seguir |
 | GET | `/hobbies/{slug}/tracking-states` | 🔓 | Estados de seguimiento del hobby `[{code, label}]` |
 | GET | `/me/items?hobby=&inCollection=&inWishlist=&status=&q=&sort=&page=&size=` | 🔐 | Mis items. `status`: código o `ANY` (con seguimiento). `sort`: `updated` (defecto), `added`, `title`, `priority`, `rating` |
-| GET | `/me/items/stats?hobby=` | 🔐 | `{collectionCount, totalQuantity, wishlistCount, trackedCount, values[{currency, amountCents}], byStatus}` |
+| GET | `/me/items/stats?hobby=&section=` | 🔐 | `{collectionCount, totalQuantity, wishlistCount, trackedCount, values[{currency, amountCents}], byStatus}` |
 | GET | `/me/items/export?hobby=` | 🔐 ⭐ `collection.export_csv` | CSV UTF-8 con BOM separado por comas; las celdas que empiezan por `= + - @` se neutralizan (inyección de fórmulas) |
 | GET | `/me/items/{itemId}` | 🔐 | Mi relación con el item (`exists: false` si no hay) |
 | PUT | `/me/items/{itemId}` | 🔐 ⭐ `collection.max_items` | Estado completo (upsert). Vacío → se borra. 422 `module-disabled`, `item-not-published`; 400 `invalid-tracking-status`; `If-Match` opcional |
@@ -309,9 +309,9 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/news?hobby=&item=&page=&size=` | 🔓 Noticias visibles, más recientes primero (`size` ≤ 50): título, resumen, url original, imagen, fuente, hobby, idioma, fecha e `items` relacionados (`id`, `title`, `hobby`). `hobby` = slug con el módulo `NEWS` (404 si no); sin él, de todos esos hobbies. `item` = solo las relacionadas con ese item |
+| GET | `/news?hobby=&section=&item=&page=&size=` | 🔓 Noticias visibles, más recientes primero (`size` ≤ 50): título, resumen, url original, imagen, fuente, hobby, idioma, fecha e `items` relacionados (`id`, `title`, `hobby`). `hobby` = slug con el módulo `NEWS` (404 si no); sin él, de todos esos hobbies. `item` = solo las relacionadas con ese item |
 | DELETE | `/admin/news/{id}` | Oculta la noticia (204; `news.manage`) |
-| GET · POST | `/admin/news-sources` | Fuentes con hobby, estado, última importación, último error y nº de noticias · alta `{name, url, hobby, language, active, fetchIntervalMinutes}` (201; 400 `validation`; 409 `source-exists` si el hobby ya tiene esa URL) |
+| GET · POST | `/admin/news-sources` | Fuentes con hobby, estado, última importación, último error y nº de noticias · alta `{name, url, hobby, section, language, active, fetchIntervalMinutes}` (201; 400 `validation`; 409 `source-exists` si el hobby ya tiene esa URL) |
 | PUT · DELETE | `/admin/news-sources/{id}` | Editar (mismos campos) · borrar con sus noticias (204) |
 | POST | `/admin/news-sources/{id}/fetch` | Importa ahora (aunque esté en pausa): `{read, created, error}`; un fallo de la fuente no es un error HTTP, se devuelve en `error` y se guarda en la fuente |
 
@@ -324,7 +324,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | POST | `/admin/integrations/{code}/test` | Prueba las credenciales: 204, o 422 `integration-auth-failed` / 502 `integration-unavailable` |
 | GET | `/admin/integrations/{code}/jobs?limit=` | Últimos jobs |
 | POST | `/admin/integrations/{code}/jobs` | `{type: FULL, limit}` (populares, máx. 2000) o `{type: INCREMENTAL}`; 202 y se ejecuta en segundo plano; 409 `job-running` si ya hay uno |
-| GET | `/integrations?hobby=` | Proveedores activos de un hobby |
+| GET | `/integrations?hobby=` | Proveedores activos de un hobby, con su `section` si todo lo que traen es de una |
 | GET | `/integrations/{code}/search?q=&limit=` | Búsqueda en el proveedor (`content.propose` o `integration.manage`; 20/min por usuario): título, año, portada, plataformas (etiquetas del schema) e `itemId` si ya está importado |
 | POST | `/items/import/{code}/{externalId}` | Importa el item (201) o devuelve el ya importado (200, `created: false`); cuenta para `content.max_proposals_per_day`; un DLC importa también su juego base |
 
@@ -355,8 +355,8 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
-| GET | `/items/scan/code?hobby=&code=` | 🔓 | Items publicados del hobby con ese código (EAN-8/13, UPC-A, ITF-14 o ISBN-10; guiones y espacios se ignoran) o un equivalente; `ItemCardView[]` (máx. 10). 400 `invalid-code`, 404 hobby |
-| POST | `/items/scan/text` `{hobby, text}` | 🔒 | Candidatos para el texto reconocido (≤ 2000; hasta 12 líneas útiles), mejor coincidencia primero. 429 `rate-limited` (30/min) |
+| GET | `/items/scan/code?hobby=&section=&code=` | 🔓 | Items publicados del hobby con ese código (EAN-8/13, UPC-A, ITF-14 o ISBN-10; guiones y espacios se ignoran) o un equivalente; `ItemCardView[]` (máx. 10). 400 `invalid-code`, 404 hobby |
+| POST | `/items/scan/text` `{hobby, section, text}` | 🔒 | Candidatos para el texto reconocido (≤ 2000; hasta 12 líneas útiles), mejor coincidencia primero. 429 `rate-limited` (30/min) |
 | POST | `/items/{id}/codes` `{code}` | 🔒 | Asocia el código confirmado al item publicado (idempotente; 404 si no es público; 429 a partir de 60/h) → 204 |
 | GET · DELETE | `/items/{id}/codes` · `/items/{id}/codes/{code}` | 🛡️ `content.item.write` | Códigos aprendidos del item; quitar uno (404 si no está) |
 | GET | `/releases` | 🔓 | Versiones publicadas, la más alta primero: `[{version, releasedOn, title}]` (título según `Accept-Language`) |
@@ -534,12 +534,12 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET | `/me/items/value?hobby=` | 🔒 | `{valueCents, currency, valuedItems, totalItems, purchaseCents, history: [{day, valueCents}]}` (el histórico, solo sin `hobby`) |
 | GET | `/hobbies/{hobby}/sets?q=&group=&page=&size=` | 🔓 | Sets del hobby: de cartas, series y sets propios públicos, los más nuevos primero ([ADR-116](08-registro-decisiones.md#adr-116)) → `{content: [SetSummaryView], page, size, totalElements, groups: [{code, label}]}`. Con sesión, cada set lleva `owned`, `duplicates` y `follow` |
 | GET | `/hobbies/{hobby}/sets/{key}` | 🔓 | Un set: `{set, members: [{item, number, rarity, rarityLabel, quantity, inWishlist}], rarities: [{code, label, total, owned}]}`. Un set propio privado, solo para su dueño (404 para el resto) |
-| GET | `/me/sets?hobby=` | 🔐 | Mis sets: los que sigo, los míos y los empezados; primero los objetivos |
+| GET | `/me/sets?hobby=&section=` | 🔐 | Mis sets: los que sigo, los míos y los empezados; primero los objetivos |
 | PUT | `/me/sets/{key}/follow` | 🔐 | `{goal, goalDue?, alertOnSale}` → `SetSummaryView`. Como mucho 200 (422 `too-many-sets`); `goalDue` no puede ser pasada |
 | DELETE | `/me/sets/{key}/follow` | 🔐 | Deja de seguirlo → 204 |
 | POST | `/me/sets/{key}/marks` | 🔐 | `{itemIds (1-500), owned}`: los añade a la colección o los quita (solo items del set, si no 400) → `SetSummaryView` |
 | POST | `/me/sets/{key}/wishlist` | 🔐 | Pone en la wishlist lo que falta del set → `{added}` |
-| GET | `/me/journal?hobby=&itemId=&year=` | 🔒 | Mi diario: `{entries: [{id, item, kind, day, durationMinutes, players, notes, visibility}], sessions, minutes}` (hasta 500, [ADR-102](08-registro-decisiones.md#adr-102)) |
+| GET | `/me/journal?hobby=&section=&itemId=&year=` | 🔒 | Mi diario: `{entries: [{id, item, kind, day, durationMinutes, players, notes, visibility}], sessions, minutes}` (hasta 500, [ADR-102](08-registro-decisiones.md#adr-102)) |
 | POST · PUT · DELETE | `/me/journal` · `/me/journal/{id}` | 🔒 | `{itemId, kind, day?, durationMinutes?, players?: [{name, winner}], notes?, visibility?}`; 422 `day-in-future` |
 | GET | `/me/goals?year=` · `/users/{username}/goals?year=` | 🔒 · 🔓 | Retos con su progreso: `{year, goals: [{id, year, hobby, hobbyName, metric, target, progress, reachedAt}]}` |
 | POST · PUT · DELETE | `/me/goals` · `/me/goals/{id}` | 🔒 | `{year?, hobby?, metric: COMPLETED\|ADDED\|SESSIONS, target}`; PUT `{target}`; 409 `goal-exists`, 422 `too-many-goals` |
@@ -556,6 +556,12 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | POST | `/reservations/{id}/paid` · `/reservations/{id}/ship` · `/reservations/{id}/received` | 🔒 | La tienda marca pagado o enviado (`{tracking?}`); el comprador confirma que llegó |
 | GET · PUT | `/shops/{id}/sales` · `/shops/{id}/sales/settings` | 🔓 · 🔒 | Cómo vende la tienda `{paymentMethods[], ships, shippingCents, paymentInstructions}`; las instrucciones solo en la configuración |
 | POST · PUT | `/marketplace/listings` · `/shops/{id}/products` | 🔒 | `editionId` opcional; las vistas añaden `editionLabel` |
+
+### Secciones de un hobby (ADR-124)
+
+- `/me/navigation` y `/navigation/public`: cada hobby lleva `sections[{code, label, contentType, attribute}]`, vacío si no se divide.
+- Crear una comunidad (`POST /communities`) o una fuente de noticias en un hobby que se divide exige `section` (400 `validation`).
+- `section` (código, p. ej. `MAGIC`) filtra en `/me/items`, `/me/items/stats`, `/me/items/value`, `/me/recommendations`, `/me/sets`, `/me/journal`, `/me/items/export`, `/me/items/import/preview` (lo de otra sección: error `wrong-section`), `/items/autocomplete`, `/items/scan/*`, `/communities`, `/news`, `/hobbies/{slug}/releases`, `/marketplace/listings` y sus facetas. En `/items` se usa `attr=game:MAGIC`; en `/hobbies/{slug}/sets`, `group`.
 
 ### Ayuda y sugerencias (ADR-122) y avisos de prueba (ADR-123)
 
