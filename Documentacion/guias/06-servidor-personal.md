@@ -1,6 +1,6 @@
 # Guía · Servidor personal (uso diario desde el móvil)
 
-> Decisión: [ADR-118](../08-registro-decisiones.md#adr-118). Para staging o producción con todos los servicios, la [guía de despliegue](03-despliegue.md).
+> Decisión: [ADR-118](../08-registro-decisiones.md#adr-118). ¿Sin pagar nada? [Tu ordenador como servidor](07-servidor-en-casa.md). Para staging o producción con todos los servicios, la [guía de despliegue](03-despliegue.md).
 
 Un VPS solo para ti, con HTTPS, y la app Android apuntando a él. Los ficheros y el correo se quedan dentro del servidor, así que la única cuenta nueva es la del proveedor.
 

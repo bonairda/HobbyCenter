@@ -2,8 +2,8 @@
 # SITE_ADDRESS: dominio público (p.ej. staging.hobbycenter.app); Caddy obtiene el
 # certificado TLS automáticamente. BACKEND: host:puerto del backend en la red de Compose.
 {
-	# «email …» o nada: Caddy no arranca con un email vacío (lo compone el docker-compose.yml)
-	{$ACME_EMAIL_OPTION}
+	# Opciones de cada despliegue, o nada (docker-compose.yml: el email de los certificados)
+	{$CADDY_OPTIONS}
 }
 
 {$SITE_ADDRESS} {
