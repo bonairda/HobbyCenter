@@ -38,7 +38,7 @@ class CatalogSetupController {
 			@Schema(requiredMode = REQUIRED) long imported, IntegrationsController.JobView lastJob) {
 	}
 
-	/** @param perSource items más populares a importar de cada fuente (por defecto 200, hasta 1000) */
+	/** @param perSource items más populares a importar de cada fuente (por defecto 200, hasta 5000) */
 	record CatalogLoadRequest(Integer perSource) {
 	}
 

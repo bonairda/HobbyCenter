@@ -217,7 +217,7 @@ class ImportEngine {
 			return UUID.fromString(known);
 		}
 		try {
-			byte[] content = connector.download(url);
+			byte[] content = CatalogImages.compact(connector.download(url));
 			// Imágenes del catálogo: del sistema (sin cuota ni límite por hora del usuario que importa, ADR-056)
 			UUID id = images.storeImage(null, FilePurpose.ITEM_IMAGE, url.substring(url.lastIndexOf('/') + 1),
 					content);
@@ -259,9 +259,13 @@ class ImportEngine {
 		if (externalIds.isEmpty()) {
 			return;
 		}
-		Map<String, UUID> known = refs.findByIntegrationIdAndExternalIdIn(integration.getId(), Set.copyOf(externalIds))
-			.stream()
-			.collect(Collectors.toMap(ExternalReference::getExternalId, ExternalReference::getItemId, (a, b) -> a));
+		// Por partes: PostgreSQL admite 65 535 parámetros por consulta
+		Map<String, UUID> known = new HashMap<>();
+		for (int i = 0; i < externalIds.size(); i += 5000) {
+			refs.findByIntegrationIdAndExternalIdIn(integration.getId(),
+					new java.util.HashSet<>(externalIds.subList(i, Math.min(externalIds.size(), i + 5000))))
+				.forEach(r -> known.put(r.getExternalId(), r.getItemId()));
+		}
 		importer.rankByPopularity(externalIds.stream().map(known::get).filter(java.util.Objects::nonNull).toList());
 	}
 

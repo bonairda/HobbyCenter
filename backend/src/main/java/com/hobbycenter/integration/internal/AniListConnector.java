@@ -102,7 +102,7 @@ class AniListConnector implements CatalogConnector {
 	public List<String> popular(Map<String, String> credentials, int limit) {
 		List<String> ids = new ArrayList<>();
 		int page = 1;
-		while (ids.size() < limit && page <= 40) {
+		while (ids.size() < limit && page <= 100) {
 			for (String type : List.of("ANIME", "MANGA")) {
 				JsonNode media = query("query ($p: Int) { Page(page: $p, perPage: " + PAGE + ") { media(type: " + type
 						+ ", isAdult: false, sort: POPULARITY_DESC) { id } } }", Map.of("p", page)).path("Page").path("media");

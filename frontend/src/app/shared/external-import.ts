@@ -15,6 +15,7 @@ import { listIntegrationProviders } from '../api/fn/integrations-controller/list
 import { searchExternalCatalog } from '../api/fn/integrations-controller/search-external-catalog';
 import { ExternalHitView } from '../api/models/external-hit-view';
 import { ProviderView } from '../api/models/provider-view';
+import { ScanReadingView } from '../api/models/scan-reading-view';
 import { problemKey } from '../core/errors/problem';
 
 /**
@@ -202,6 +203,8 @@ export class ExternalImport {
   readonly hobby = input.required<string>();
   /** Texto inicial de búsqueda (p.ej. lo buscado en el catálogo). */
   readonly initialQuery = input('');
+  /** Impresión leída en el pie de una carta (ADR-127): se busca sola, esa y no otra. */
+  readonly print = input<ScanReadingView | null>(null);
   /** Solo este proveedor (administración de una integración); null = todos los del hobby. */
   readonly provider = input<string | null>(null);
 
@@ -244,7 +247,13 @@ export class ExternalImport {
     });
     effect(() => {
       this.initialQuery();
+      this.print();
       untracked(() => this.queries.set({}));
+    });
+    effect(() => {
+      const providers = this.shownProviders();
+      if (!this.print() || !this.initialQuery() || providers.length !== 1) return;
+      untracked(() => this.search(providers[0].code));
     });
   }
 
@@ -264,8 +273,18 @@ export class ExternalImport {
     const q = this.queryOf(code).trim();
     if (!q || this.busy() === code) return;
     this.busy.set(code);
+    // Si se escribe otra cosa, manda lo escrito
+    const print = this.queries()[code] === undefined ? this.print() : null;
     this.api
-      .invoke(searchExternalCatalog, { code, q, limit: 10 })
+      .invoke(searchExternalCatalog, {
+        code,
+        q,
+        limit: 10,
+        set: print?.setCode,
+        number: print?.number,
+        total: print?.total,
+        passcode: print?.passcode,
+      })
       .then((h) => this.hits.update((all) => ({ ...all, [code]: h })))
       .catch((e) => this.error(e))
       .finally(() => {

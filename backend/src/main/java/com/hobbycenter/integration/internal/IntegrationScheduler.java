@@ -21,7 +21,7 @@ import com.hobbycenter.shared.web.ApiException;
  * Sincronización incremental programada: cada minuto revisa el {@code schedule_cron}
  * (UTC) de las integraciones activas y lanza un job INCREMENTAL cuando toca, contando desde
  * la última sincronización guardada (así da igual qué instancia lo revise, ADR-054). Los jobs
- * que llevan más de {@link #STALE} sin terminar (la instancia que los ejecutaba se reinició
+ * que llevan más de {@link #STALE} sin dar señales (la instancia que los ejecutaba se reinició
  * o cayó) se marcan como fallidos para que se puedan volver a lanzar.
  */
 @Component
@@ -37,8 +37,8 @@ class IntegrationScheduler {
 
 	private final Clock clock;
 
-	/** Un job sin terminar tras este tiempo se da por interrumpido. */
-	static final java.time.Duration STALE = java.time.Duration.ofHours(2);
+	/** Un job sin dar señales durante este tiempo se da por interrumpido. */
+	static final java.time.Duration STALE = java.time.Duration.ofMinutes(30);
 
 	IntegrationScheduler(IntegrationRepository integrations, IntegrationJobRepository jobs,
 			IntegrationService service, Clock clock) {
@@ -75,7 +75,7 @@ class IntegrationScheduler {
 				ZonedDateTime next = CronExpression.parse(cron).next(previous.atZone(ZoneOffset.UTC));
 				if (next != null && !next.toInstant().isAfter(now)) {
 					try {
-						service.startJob(integration.getCode(), IntegrationJob.Type.INCREMENTAL, null, null);
+						service.startJob(integration.getCode(), IntegrationJob.Type.INCREMENTAL, null, false, null);
 						log.info("Scheduled incremental sync of {} started", integration.getCode());
 					}
 					catch (ApiException ex) {

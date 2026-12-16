@@ -1799,3 +1799,33 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 **Consecuencias:** necesita un APK nuevo.
 
 ---
+
+### ADR-127 · Leer una carta entera: nombre, colección, número y año <a id="adr-127"></a>
+**Contexto:** solo se leía el nombre, que no distingue una edición de otra ni sirve con una carta en otro idioma. Además el recuadro de la pantalla no coincidía con la zona leída: la cámara se ve recortada (`object-fit: cover`) y el recorte se calculaba sobre el fotograma entero.
+
+**Decisión:**
+- Se encuadra la carta entera y se leen dos zonas, arriba el nombre y abajo el pie, ampliadas y con el contraste estirado (el pie suele ser claro sobre oscuro). Sigue leyéndose todo en el dispositivo (ADR-059). De una foto se leen tres franjas finas de la parte baja.
+- El servidor interpreta el pie (`CardReading`): código de colección, número, total, año y, en Yu-Gi-Oh!, el código de 8 cifras. Guarda todos los candidatos y los confirma contra el catálogo, con los atributos que declara `set_grouping`.
+- Colección y número pesan más que el nombre. Solo se marca «Es esta edición» si coinciden los dos, o el número y el nombre cuando la colección no se lee. El año desempata.
+- Si esa edición no está, se busca sola en la fuente externa con `CatalogConnector.searchPrint`.
+- La búsqueda va por índices (trigramas y `hc_title_words`, que de una carta de dos caras toma la primera): con 45 000 cartas pasó de 4,8 s a 0,09 s.
+
+**Consecuencias:** las cartas de Yu-Gi-Oh! se reconocen por el nombre o las 8 cifras: su catálogo no guarda colección ni número.
+
+### ADR-128 · Importar una fuente entera <a id="adr-128"></a>
+**Contexto:** la carga admitía 1000 items por fuente (2000 en Integraciones) y cada conector cortaba antes por su cuenta. No había forma de tener, por ejemplo, todas las cartas de Pokémon.
+
+**Decisión:**
+- `{type: FULL, all: true}` importa todo lo que la fuente deja listar y falta en el catálogo. Al repetirla sigue donde estaba. Los topes normales suben a 5000 en la carga inicial y 50 000 en Integraciones.
+- `popular()` da primero lo más popular y después el resto del catálogo, en los proveedores que dejan recorrerlo.
+- Como dura horas: guarda el avance por lotes de 50, se puede detener (`CANCELLED`), aguanta hasta 4 lotes seguidos fallidos, y se da por interrumpida tras 30 minutos sin señales (`heartbeat_at`) en vez de a las 2 horas de empezar.
+- Las imágenes de más de 300 kB se guardan como JPEG (`CatalogImages`).
+
+**Consecuencias:** unos 2 GB por cada 10 000 items, y otro tanto en las copias.
+
+### ADR-129 · Volver a la app desde Google con un servidor en casa <a id="adr-129"></a>
+**Contexto:** Android solo abre un enlace `https` con la app si pudo verificar el dominio, y Google no ve un servidor que solo está en Tailscale. Además, vincular la cuenta desde la app se quedaba en el navegador.
+
+**Decisión:** vincular usa también el navegador del sistema (`client=app`) y vuelve por `/auth/app-callback`. Esa página, en un navegador de Android, ofrece «Abrir la app» con una URL `intent:` dirigida al paquete `app.hobbycenter`, para que ninguna otra app reciba el código. `home-server.sh google` guarda el cliente de OAuth tras comprobar que es de tipo web y que lleva la URI correcta.
+
+**Consecuencias:** no necesita un APK nuevo.

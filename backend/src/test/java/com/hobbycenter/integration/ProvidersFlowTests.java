@@ -247,8 +247,29 @@ class ProvidersFlowTests {
 		reply(ex, 200, "{\"data\":[" + (query.contains("charizard") || query.contains("gym2-2") ? card : "") + "]}");
 	}
 
+	static String ygoCard(int id, String name) {
+		return "{\"id\":" + id + ",\"name\":\"" + name + "\",\"type\":\"Spell Card\",\"desc\":\"x\",\"race\":\"Normal\","
+				+ "\"card_images\":[{\"image_url\":\"" + base() + "/img/bulk.jpg\"}]}";
+	}
+
 	static void ygo(HttpExchange ex) throws IOException {
 		String query = String.valueOf(ex.getRequestURI().getRawQuery());
+		if (query.contains("offset=") && query.contains("num=500")) {
+			// Catálogo entero: 620 cartas en dos páginas
+			int offset = Integer.parseInt(query.replaceAll(".*offset=(\\d+).*", "$1"));
+			String cards = java.util.stream.IntStream.range(offset, Math.min(620, offset + 500))
+				.mapToObj(i -> ygoCard(90_000_000 + i, "Bulk card " + i))
+				.collect(java.util.stream.Collectors.joining(","));
+			reply(ex, 200, "{\"data\":[" + cards + "]}");
+			return;
+		}
+		if (query.startsWith("id=9")) {
+			reply(ex, 200, "{\"data\":[" + java.util.Arrays.stream(query.substring(3).split(","))
+				.filter(id -> id.startsWith("90000"))
+				.map(id -> ygoCard(Integer.parseInt(id), "Bulk card " + (Integer.parseInt(id) - 90_000_000)))
+				.collect(java.util.stream.Collectors.joining(",")) + "]}");
+			return;
+		}
 		if (query.contains("fname=zzz")) {
 			reply(ex, 400, "{\"error\":\"No card matching your query was found in the database.\"}");
 			return;
@@ -460,6 +481,62 @@ class ProvidersFlowTests {
 			.hasStatusOk();
 		assertThat(send(ana, "PUT", "/api/v1/me/items/" + book, "{\"inCollection\":true,\"trackingStatus\":\"BUILDING\"}"))
 			.hasStatus(HttpStatus.BAD_REQUEST);
+	}
+
+	/** Todo lo que tenga la fuente, no solo lo popular; al repetirla, solo lo que falta (ADR-128). */
+	@Test
+	void importsTheWholeSource() throws InterruptedException {
+		LoggedIn admin = new AuthTestSupport(mvc, mail).admin(jdbc);
+		assertThat(send(admin, "PUT", "/api/v1/admin/integrations/YGOPRODECK", "{\"active\":true}")).hasStatusOk();
+		String stats = finishedJob(admin, "{\"type\":\"FULL\",\"all\":true}");
+		// Las 620 del catálogo y la «staple»
+		assertThat(JsonPath.<Integer>read(stats, "$[0].stats.requested")).isBetween(620, 621);
+		assertThat(JsonPath.<Integer>read(stats, "$[0].stats.processed"))
+			.isEqualTo(JsonPath.<Integer>read(stats, "$[0].stats.requested"));
+		assertThat(JsonPath.<Integer>read(stats, "$[0].stats.failed")).isZero();
+		assertThat(jdbc.sql("SELECT count(*) FROM items WHERE title LIKE 'Bulk card %'").query(Integer.class).single())
+			.isEqualTo(620);
+
+		String again = finishedJob(admin, "{\"type\":\"FULL\",\"all\":true}");
+		assertThat(JsonPath.<Integer>read(again, "$[0].stats.requested")).isZero();
+
+		// El código de 8 cifras del pie encuentra la carta en cualquier idioma
+		assertThat(send(admin, "GET", "/api/v1/integrations/YGOPRODECK/search?q=Mago&passcode=46986414", null)).bodyJson()
+			.extractingPath("$[0].title")
+			.isEqualTo("Dark Magician");
+
+		// Detener: lo que ya terminó no se puede; lo que está en cola, sí
+		String done = JsonPath.read(again, "$[0].id");
+		assertThat(send(admin, "POST", "/api/v1/admin/integrations/YGOPRODECK/jobs/" + done + "/cancel", null))
+			.hasStatus(HttpStatus.NOT_FOUND);
+		jdbc.sql("DELETE FROM external_references WHERE external_id LIKE '90000%'").update();
+		jdbc.sql("DELETE FROM items WHERE title LIKE 'Bulk card %'").update();
+		String job = JsonPath.read(AuthTestSupport.contentOf(send(admin, "POST", "/api/v1/admin/integrations/YGOPRODECK/jobs",
+				"{\"type\":\"FULL\",\"all\":true}").getResponse()), "$.id");
+		assertThat(send(admin, "POST", "/api/v1/admin/integrations/YGOPRODECK/jobs/" + job + "/cancel", null))
+			.hasStatus(HttpStatus.NO_CONTENT);
+		assertThat(JsonPath.<String>read(waitForJob(admin), "$[0].status")).isEqualTo("CANCELLED");
+		assertThat(jdbc.sql("SELECT count(*) FROM items WHERE title LIKE 'Bulk card %'").query(Integer.class).single())
+			.isLessThan(620);
+	}
+
+	private String finishedJob(LoggedIn admin, String body) throws InterruptedException {
+		assertThat(send(admin, "POST", "/api/v1/admin/integrations/YGOPRODECK/jobs", body)).hasStatus(HttpStatus.ACCEPTED);
+		String jobs = waitForJob(admin);
+		assertThat(JsonPath.<String>read(jobs, "$[0].status")).as(jobs).isEqualTo("SUCCEEDED");
+		return jobs;
+	}
+
+	private String waitForJob(LoggedIn admin) throws InterruptedException {
+		for (int i = 0; i < 600; i++) {
+			String jobs = AuthTestSupport
+				.contentOf(send(admin, "GET", "/api/v1/admin/integrations/YGOPRODECK/jobs?limit=1", null).getResponse());
+			if (!List.of("QUEUED", "RUNNING").contains(JsonPath.<String>read(jobs, "$[0].status"))) {
+				return jobs;
+			}
+			Thread.sleep(100);
+		}
+		throw new AssertionError("La importación no termina");
 	}
 
 	private String imported(LoggedIn who, String code, String externalId) {

@@ -34,7 +34,7 @@ class IntegrationJob {
 
 	enum Status {
 
-		QUEUED, RUNNING, SUCCEEDED, FAILED
+		QUEUED, RUNNING, SUCCEEDED, FAILED, CANCELLED
 
 	}
 
@@ -62,6 +62,9 @@ class IntegrationJob {
 
 	private Instant finishedAt;
 
+	/** Última señal de vida: un job que deja de darlas se quedó a medias (ADR-128). */
+	private Instant heartbeatAt;
+
 	@JdbcTypeCode(SqlTypes.JSON)
 	private Map<String, Object> stats = new HashMap<>();
 
@@ -77,11 +80,25 @@ class IntegrationJob {
 		this.params = new HashMap<>(params);
 		this.requestedBy = requestedBy;
 		this.createdAt = now;
+		this.heartbeatAt = now;
 	}
 
 	void start(Instant now) {
 		this.status = Status.RUNNING;
 		this.startedAt = now;
+		this.heartbeatAt = now;
+	}
+
+	/** Cifras de lo que lleva hecho. */
+	void progress(Map<String, Object> stats, Instant now) {
+		this.stats = new HashMap<>(stats);
+		this.heartbeatAt = now;
+	}
+
+	void cancel(Map<String, Object> stats, Instant now) {
+		this.status = Status.CANCELLED;
+		this.stats = new HashMap<>(stats);
+		this.finishedAt = now;
 	}
 
 	void finish(Map<String, Object> stats, Instant now) {

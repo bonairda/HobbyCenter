@@ -14,6 +14,7 @@ Doble clic en «Panel» para tenerlo todo en un menú, o en cada acceso suelto:
   Configurar correo           Para que los correos lleguen de verdad (por ejemplo, con Gmail)
   Generar app Android         Crea el APK con lo último y lo deja en Descargas para pasarlo al móvil
   Avisos del movil            Activa las notificaciones de la app Android (con Firebase, gratis)
+  Entrar con Google           Pone el botón de Google para entrar (con Google Cloud, gratis)
   Buzon de correos            Los correos, mientras no configures uno de verdad
   Actualizar                  Instala la última versión, con una copia antes
 

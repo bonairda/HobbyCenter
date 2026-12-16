@@ -11,6 +11,7 @@
 #   infra/deploy/home-server.sh backup-dir <carpeta>    guarda las copias en otro disco o en la nube
 #   infra/deploy/home-server.sh mail                 envía los correos de verdad (p. ej., con Gmail)
 #   infra/deploy/home-server.sh push                 activa los avisos de la app Android (Firebase)
+#   infra/deploy/home-server.sh google               permite entrar con Google
 #   infra/deploy/home-server.sh open | mailbox       abre HobbyCenter o el buzón en el navegador
 # En Windows, la carpeta «Servidor» tiene un acceso de doble clic para cada orden.
 # Claves, configuración y copias: ~/hobbycenter-home (HOBBYCENTER_HOME para otra carpeta).
@@ -252,6 +253,34 @@ Para comprobarlo, en la app: Ajustes > Notificaciones > Enviarme un aviso de pru
 La clave ya está guardada en el servidor: puedes borrar $(basename "$ACCOUNT") de Descargas.
 FIN
     ;;
+  google)
+    need_docker; need_install
+    CALLBACK="https://$(setting SITE_ADDRESS)/api/v1/auth/oauth/google/callback"
+    cat <<FIN
+Entrar con Google. Hace falta un «cliente de OAuth» (es gratis; vale el proyecto de Firebase):
+  1. https://console.cloud.google.com/auth/overview   Elige tu proyecto y pulsa Comenzar:
+     nombre HobbyCenter, tu email, público «Usuarios externos».
+  2. En «Público», pulsa Publicar la aplicación (si no, solo entran los usuarios de prueba que añadas).
+  3. En «Clientes» > Crear cliente > Aplicación web. En «URIs de redireccionamiento autorizados», esta:
+       $CALLBACK
+  4. Crear, y Descargar JSON. Lleva una clave: no se lo mandes a nadie.
+
+FIN
+    ask_json "Cliente de OAuth" '"client_secret" *: *"'
+    CLIENT=$FOUND
+    grep -qE '^ *\{ *"web" *:|^ *"web" *:' "$CLIENT" || fail "Ese cliente no es del tipo «Aplicación web»: crea otro"
+    grep -qF "\"$CALLBACK\"" "$CLIENT" \
+      || fail "Al cliente le falta esta URI de redireccionamiento. Añádela, guarda y vuelve a descargar el JSON:
+  $CALLBACK"
+    set_setting GOOGLE_CLIENT_ID "$(json_field client_id "$CLIENT")"
+    set_setting GOOGLE_CLIENT_SECRET "$(json_field client_secret "$CLIENT")"
+    up
+    cat <<FIN
+Listo. En la pantalla de entrar sale el botón de Google; para una cuenta que ya tienes:
+Ajustes > Cuenta > Vincular. Google puede tardar unos minutos en aceptar un cliente nuevo.
+Ya está guardado en el servidor: puedes borrar $(basename "$CLIENT") de Descargas.
+FIN
+    ;;
   start) need_docker; need_install; up; serve ;;
   stop)
     need_docker; need_install
@@ -373,5 +402,5 @@ FIN
     up
     echo "Copia restaurada."
     ;;
-  *) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

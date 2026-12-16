@@ -74,6 +74,32 @@ export function isIsbn(code: string): boolean {
   return /^97[89]\d{10}$/.test(code) || /^\d{9}[\dX]$/.test(code);
 }
 
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * Parte del fotograma (en proporción 0-1) que se ve dentro de {@code zone}. El vídeo llena su caja
+ * recortando lo que sobra (object-fit: cover), así que un porcentaje de la pantalla no es el mismo
+ * del fotograma: sin esto se leía otra zona de la que marca el recuadro.
+ */
+export function visibleCrop(frame: { w: number; h: number }, view: Box, zone: Box): Box {
+  const scale = Math.max(view.w / frame.w, view.h / frame.h);
+  const left = (zone.x - view.x + (frame.w * scale - view.w) / 2) / (frame.w * scale);
+  const top = (zone.y - view.y + (frame.h * scale - view.h) / 2) / (frame.h * scale);
+  const x = Math.min(1, Math.max(0, left));
+  const y = Math.min(1, Math.max(0, top));
+  return {
+    x,
+    y,
+    w: Math.min(1 - x, zone.w / (frame.w * scale)),
+    h: Math.min(1 - y, zone.h / (frame.h * scale)),
+  };
+}
+
 /** Dibuja una imagen (o la parte indicada, en proporción 0-1) en un lienzo de como mucho {@code max} px. */
 export function toCanvas(
   source: CanvasImageSource & {

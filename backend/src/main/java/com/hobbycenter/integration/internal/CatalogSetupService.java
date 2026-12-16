@@ -25,7 +25,7 @@ class CatalogSetupService implements SetupChecks {
 
 	static final int DEFAULT_PER_SOURCE = 200;
 
-	static final int MAX_PER_SOURCE = 1000;
+	static final int MAX_PER_SOURCE = 5000;
 
 	/**
 	 * @param state READY (se puede importar), NEEDS_CREDENTIALS, IMPORTING o UNAVAILABLE (sin conector)
@@ -111,7 +111,7 @@ class CatalogSetupService implements SetupChecks {
 						if (!s.active()) {
 							service.activate(s.code());
 						}
-						service.startJob(s.code(), IntegrationJob.Type.FULL, perSource, requestedBy);
+						service.startJob(s.code(), IntegrationJob.Type.FULL, perSource, false, requestedBy);
 						out.add(new LoadResult(s.code(), "STARTED", null));
 					}
 					catch (ApiException ex) {

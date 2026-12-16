@@ -40,7 +40,7 @@ Variables (entorno o `-P` de Gradle): `HOBBYCENTER_APP_URL` (web y dominio de lo
 3. **Google Play Console** (cuenta de desarrollador, pago único): crear la app «HobbyCenter», activar la *firma de apps de Google Play* y subir el primer AAB del CI a la pista de pruebas internas.
    - Ficha: descripción, capturas, icono de 512 px (`frontend/public/icons/icon-512x512.png`), gráfico destacado, política de privacidad (`https://<dominio>/legal/privacy`), clasificación de contenido y formulario de seguridad de los datos (cuenta, email, fotos que sube el usuario, identificador del dispositivo para avisos).
 4. **App Links**: en Play Console › *Integridad de la app* copiar la huella SHA-256 del certificado de firma de apps y la de la clave de subida, y ponerlas en `ANDROID_CERT_SHA256` del servidor (separadas por comas). Comprobar `https://<dominio>/.well-known/assetlinks.json`.
-5. **Google OAuth**: no hace falta otro cliente; la app usa el mismo cliente web en el navegador del sistema.
+5. **Google OAuth**: no hace falta otro cliente; la app usa el mismo cliente web en el navegador del sistema. **Con el servidor en casa**, `Servidor\Entrar con Google` ([guía](07-servidor-en-casa.md#entrar-con-google)).
 6. Probar en un móvil desde la pista interna: entrar (también con Google), recibir un aviso, abrir un enlace de HobbyCenter desde otra app, subir una foto con la cámara y comprobar que las barras del sistema no tapan nada. Después, pasar a producción.
 
 ## Cómo funciona
@@ -49,7 +49,7 @@ Variables (entorno o `-P` de Gradle): `HOBBYCENTER_APP_URL` (web y dominio de lo
 |---|---|
 | Arranque nativo (enlaces, botón atrás, push) | `src/app/core/native/native-app.ts` (solo se carga dentro de la app) |
 | Cámara en las fotos | directiva `hcNativePhoto` (`src/app/shared/native-photo.ts`) |
-| Login con Google | `shared/google-button.ts` abre el navegador del sistema con `client=app`; vuelta en `pages/auth/app-callback.ts` |
+| Login con Google | `shared/google-button.ts` abre el navegador del sistema con `client=app`; vuelta en `pages/auth/app-callback.ts`; si Android no pudo verificar el dominio, su botón «Abrir la app» usa una URL `intent:` (ADR-129) |
 | Envío push | backend `notification/internal/FcmSender.java` (canal `MOBILE_PUSH`) |
 | Ubicación («Tiendas cerca de mí») | permisos en `AndroidManifest.xml`; la pide el WebView al pulsar el botón ([ADR-123](../08-registro-decisiones.md#adr-123)) |
 | Permisos, guardar ficheros y compartir | `AppToolsPlugin.java`, `core/native/app-tools.ts`, `shared/files.ts` y `/settings/app` ([ADR-126](../08-registro-decisiones.md#adr-126)) |

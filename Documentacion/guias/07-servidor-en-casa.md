@@ -55,6 +55,26 @@ Los avisos de la app Android pasan por Firebase, de Google (gratis). Sin él la 
 5. Pasar `HobbyCenter.apk` al móvil e instalarlo encima del que hay (no se pierde nada), abrirlo y aceptar los avisos.
 6. Comprobarlo en la app: Ajustes › Notificaciones › **Enviarme un aviso de prueba**. Esa pantalla dice también qué falta si no llegan.
 
+## Entrar con Google <a id="entrar-con-google"></a>
+
+Los ficheros de Firebase no sirven para esto: hace falta un cliente de OAuth, que se crea en el mismo proyecto (gratis).
+
+1. En [Google Cloud › Google Auth Platform](https://console.cloud.google.com/auth/overview), elegir el proyecto de Firebase y pulsar **Comenzar**: nombre `HobbyCenter`, tu email y público **Usuarios externos**.
+2. **Público** › **Publicar la aplicación**. Solo se piden el nombre y el email, así que Google no exige revisarla. Sin publicar, solo entran los usuarios de prueba que se añadan ahí.
+3. **Clientes** › **Crear cliente** › **Aplicación web**. En *URIs de redireccionamiento autorizados*, la que enseña `Servidor\Entrar con Google`: `https://<tu dirección>/api/v1/auth/oauth/google/callback`.
+4. **Descargar JSON**. Lleva una clave, no lo compartas.
+5. En `Servidor\Entrar con Google`, pulsar Intro: lo encuentra en Descargas, comprueba que es el que toca, lo guarda y reinicia.
+6. Una cuenta que ya existe se vincula en Ajustes › Cuenta › **Vincular**.
+
+En la app Android se entra en el navegador y se vuelve a la app. Como Google no puede ver tu servidor, Android no abre la app solo: sale un botón **Abrir la app** (ADR-129). No hace falta un APK nuevo.
+
+## Traer todas las cartas de un juego <a id="importar-todo"></a>
+
+Administración › Integraciones › la fuente (por ejemplo, *Pokémon TCG*) › **Importar todo** (ADR-128). Vale para cualquier hobby. Trae lo que falta y va en segundo plano: se puede detener y, si el ordenador se apaga, al volver a lanzarlo sigue donde estaba.
+
+- Pokémon, unas 20 000 cartas; Yu-Gi-Oh!, unas 15 000; Magic, unas 100 000 impresiones.
+- Disco: unos 2 GB por cada 10 000, y otro tanto en las copias de seguridad si van en el mismo disco. Para Magic, mejor un número de los más populares y el resto según se escanea.
+
 ## Invitar a otras personas
 
 1. **Antes de la primera invitación**, limitar lo que ven los invitados. En la consola › *Access controls*, la lista `grants` debe quedar así, **sin** la regla que permite todo a todos (`"src": ["*"]`), porque incluye a los invitados:
@@ -89,6 +109,7 @@ La carpeta `Servidor` del proyecto tiene un acceso de doble clic para cada cosa,
 | Guardar las copias en otro disco o en la nube | `backup-dir` |
 | Correo de verdad | `mail` |
 | Avisos en la app Android | `push` |
+| Entrar con Google | `google` |
 | Actualizar a lo último de `main`, con copia antes | `update` |
 
 **Copias:** automáticas, en `hobbycenter-home\backups` dentro de tu carpeta de usuario. Están en el mismo disco: para no perderlo todo si se estropea, usar `Servidor\Cambiar carpeta de copias`. Guardar también `hobbycenter-home\.env` en un sitio seguro: sin sus claves no se descifran algunos datos. Contiene secretos, no lo compartas.

@@ -118,43 +118,120 @@ class ItemScanService {
 
 	// --- Texto reconocido -----------------------------------------------------------------
 
+	/** @param exact el item que es esa misma impresión; null si no está en el catálogo o no se sabe */
+	record TextMatches(List<ItemCardView> items, UUID exact, CardReading reading) {
+	}
+
+	private record TextRow(UUID id, double name, boolean inSet, boolean inNumber, Integer year) {
+
+		/** Colección y número pesan más que el nombre: identifican la carta aunque esté en otro idioma. */
+		double score(CardReading reading) {
+			double score = name + (inSet ? 0.5 : 0) + (inNumber ? 0.5 : 0) + (inSet && inNumber ? 0.5 : 0);
+			if (year != null && reading.year() != null) {
+				// El copyright es del año de salida o del anterior (colecciones de enero)
+				int diff = year - reading.year();
+				score += diff == 0 ? 0.2 : diff == 1 ? 0.1 : 0;
+			}
+			return score;
+		}
+
+	}
+
 	/**
-	 * Candidatos para el texto reconocido en una foto: por cada línea, títulos parecidos
-	 * (trigramas) o contenidos en ella; ordenados por la mejor coincidencia.
+	 * Candidatos para lo leído en una foto: por cada línea, títulos parecidos (trigramas) o contenidos
+	 * en ella (en una carta de dos caras, la primera) y, con el pie de la carta (ADR-127), los de esa colección y número. El tipo dice qué
+	 * atributos son ({@code set_grouping}).
 	 */
-	List<ItemCardView> byText(String hobby, String section, String text) {
+	TextMatches byText(String hobby, String section, String text, String footer) {
 		List<ContentTypeSummary> types = types(hobby);
 		List<String> lines = lines(text);
-		if (lines.isEmpty()) {
-			return List.of();
+		CardReading reading = CardReading.of(footer, java.time.LocalDate.now(clock).getYear());
+		HobbyCatalog.SetGrouping grouping = types.stream()
+			.map(ContentTypeSummary::setGrouping)
+			.filter(g -> g != null && g.number() != null)
+			.findFirst()
+			.orElse(null);
+		if (lines.isEmpty() && (grouping == null || reading.numbers().isEmpty())) {
+			return new TextMatches(List.of(), null, reading);
 		}
 		if (!limiter.tryAcquire("item-scan-text|" + CurrentUser.id(), TEXT_SCANS_PER_MINUTE, Duration.ofMinutes(1))) {
 			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "rate-limited", "Too many scans, try again later");
 		}
-		List<UUID> ids = jdbc.sql("""
-				SELECT t.id FROM (
-				  SELECT i.id, i.title, hc_unaccent(lower(i.title)) AS norm,
-				         trim(regexp_replace(hc_unaccent(lower(i.title)), '[^a-z0-9]+', ' ', 'g')) AS words
-				  FROM items i
+		List<TextRow> rows = jdbc.sql("""
+				WITH candidates AS (
+				  SELECT i.id, similarity(hc_unaccent(lower(i.title)), l.line) AS score
+				  FROM unnest(string_to_array(:lines, E'\\n')) AS l(line)
+				  JOIN items i ON hc_unaccent(lower(i.title)) % l.line
+				  UNION ALL
+				  SELECT i.id, 1.0 FROM items i
+				  WHERE hc_title_words(i.title) = ANY(string_to_array(:phrases, E'\\n')) AND i.deleted_at IS NULL
+				  UNION ALL
+				  SELECT i.id, 0.0 FROM items i
+				  WHERE CAST(:numbers AS text) <> '' AND i.deleted_at IS NULL AND i.content_type_id IN (:types)
+				    AND upper(ltrim(i.attributes ->> CAST(:numberAttr AS text), '0')) = ANY(string_to_array(:numbers, ' '))
+				    AND upper(i.attributes ->> CAST(:setAttr AS text)) = ANY(string_to_array(:codes, ' '))
+				), scored AS (
+				  SELECT id, max(score) AS name_score FROM candidates GROUP BY id
+				)
+				SELECT r.* FROM (
+				  SELECT i.id, i.title, s.name_score, CAST(extract(year FROM i.release_date) AS int) AS year,
+				         COALESCE(upper(i.attributes ->> CAST(:setAttr AS text)) = ANY(string_to_array(:codes, ' ')), false)
+				           AS in_set,
+				         COALESCE(upper(ltrim(i.attributes ->> CAST(:numberAttr AS text), '0'))
+				           = ANY(string_to_array(:numbers, ' ')), false) AS in_number
+				  FROM scored s JOIN items i ON i.id = s.id
 				  WHERE i.deleted_at IS NULL AND i.status = 'PUBLISHED' AND i.content_type_id IN (:types)
 				    AND (CAST(:sectionAttr AS text) IS NULL OR i.attributes ->> CAST(:sectionAttr AS text) = :section)
-				) t
-				CROSS JOIN (SELECT unnest(string_to_array(:lines, E'\\n')) AS line) l
-				WHERE t.norm % l.line
-				   OR (length(t.words) >= 4 AND ' ' || l.line || ' ' LIKE '% ' || t.words || ' %')
-				GROUP BY t.id, t.title
-				ORDER BY max(CASE WHEN ' ' || l.line || ' ' LIKE '% ' || t.words || ' %' THEN 1.0
-				                  ELSE similarity(t.norm, l.line) END) DESC, lower(t.title), t.id
+				) r
+				ORDER BY r.name_score + CASE WHEN r.in_number THEN 1 ELSE 0 END + CASE WHEN r.in_set THEN 1 ELSE 0 END DESC,
+				         lower(r.title), r.id
 				LIMIT :limit
 				""")
 			.param("types", types.stream().map(ContentTypeSummary::id).toList())
 			.param("sectionAttr", CardSets.sectionAttribute(types, section))
 			.param("section", section)
+			.param("setAttr", grouping == null ? null : grouping.key())
+			.param("numberAttr", grouping == null ? null : grouping.number())
+			.param("codes", String.join(" ", reading.tokens()))
+			.param("numbers", String.join(" ", reading.numbers()))
 			.param("lines", String.join("\n", lines))
-			.param("limit", MAX_RESULTS)
-			.query(UUID.class)
+			.param("phrases", String.join("\n", phrases(lines)))
+			.param("limit", MAX_RESULTS * 3)
+			.query((rs, n) -> new TextRow(rs.getObject("id", UUID.class), rs.getDouble("name_score"),
+					rs.getBoolean("in_set"), rs.getBoolean("in_number"), rs.getObject("year", Integer.class)))
 			.list();
-		return cards(ids);
+		List<TextRow> best = rows.stream()
+			.sorted(java.util.Comparator.comparingDouble((TextRow r) -> r.score(reading)).reversed())
+			.limit(MAX_RESULTS)
+			.toList();
+		// La misma impresión: número y colección o, si la colección no se lee, número y nombre
+		UUID exact = best.stream()
+			.filter(r -> r.inNumber() && (r.inSet() || (reading.setCode() == null && r.name() >= 0.5)))
+			.map(TextRow::id)
+			.findFirst()
+			.orElse(null);
+		return new TextMatches(cards(best.stream().map(TextRow::id).toList()), exact, reading);
+	}
+
+	/**
+	 * Trozos de palabras seguidas de cada línea, de 4 caracteres o más: si uno es un título entero, la
+	 * carta es esa aunque el renglón lleve más cosas (el coste, los PS…).
+	 */
+	static Set<String> phrases(List<String> lines) {
+		Set<String> out = new LinkedHashSet<>();
+		for (String line : lines) {
+			String[] words = line.split(" ");
+			for (int from = 0; from < words.length; from++) {
+				StringBuilder phrase = new StringBuilder();
+				for (int to = from; to < words.length; to++) {
+					phrase.append(to == from ? "" : " ").append(words[to]);
+					if (phrase.length() >= 4) {
+						out.add(phrase.toString());
+					}
+				}
+			}
+		}
+		return out;
 	}
 
 	/** Líneas útiles del texto: en minúsculas, sin acentos ni signos, de 3 a 80 caracteres. */

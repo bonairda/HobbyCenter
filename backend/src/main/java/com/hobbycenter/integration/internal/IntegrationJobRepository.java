@@ -24,8 +24,24 @@ interface IntegrationJobRepository extends JpaRepository<IntegrationJob, UUID> {
 	/** Jobs que quedaron a medias por un reinicio. */
 	@Modifying
 	@org.springframework.transaction.annotation.Transactional
-	@Query("update IntegrationJob j set j.status = 'FAILED', j.error = 'Interrupted (server restart or timeout)', j.finishedAt = :now where j.status in ('QUEUED', 'RUNNING') and j.createdAt < :before")
+	@Query("update IntegrationJob j set j.status = 'FAILED', j.error = 'Interrupted (server restart or timeout)', j.finishedAt = :now where j.status in ('QUEUED', 'RUNNING') and j.heartbeatAt < :before")
 	int failInterrupted(@Param("now") Instant now, @Param("before") Instant before);
+
+	/** Señal de vida de lo que espera en la cola: no está a medias, es que hay otra importación en curso. */
+	@Modifying
+	@org.springframework.transaction.annotation.Transactional
+	@Query("update IntegrationJob j set j.heartbeatAt = :now where j.status = 'QUEUED'")
+	int keepQueued(@Param("now") Instant now);
+
+	/** Petición de detenerlo; en su propia columna, que el job en curso no sobrescribe. */
+	@Modifying
+	@org.springframework.transaction.annotation.Transactional
+	@Query(value = "update integration_jobs set cancel_requested = true where id = :id and integration_id = :integration and status in ('QUEUED', 'RUNNING')",
+			nativeQuery = true)
+	int requestCancel(@Param("id") UUID id, @Param("integration") UUID integration);
+
+	@Query(value = "select cancel_requested from integration_jobs where id = :id", nativeQuery = true)
+	boolean cancelRequested(@Param("id") UUID id);
 
 	/** Última sincronización incremental (programada o manual) de una integración. */
 	@Query("select max(j.createdAt) from IntegrationJob j where j.integrationId = :id and j.type = 'INCREMENTAL'")

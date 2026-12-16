@@ -1,11 +1,13 @@
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { MyItems } from '../../core/collection/my-items.service';
 import {
+  afterNextRender,
   Component,
   computed,
   effect,
   ElementRef,
   inject,
+  Injector,
   input,
   OnDestroy,
   signal,
@@ -32,6 +34,7 @@ import { saveMyItem } from '../../api/fn/collection-controller/save-my-item';
 import { searchItems } from '../../api/fn/items-controller/search-items';
 import { HobbyDetailView } from '../../api/models/hobby-detail-view';
 import { ItemCardView } from '../../api/models/item-card-view';
+import { ScanReadingView } from '../../api/models/scan-reading-view';
 import { UserItemRequest } from '../../api/models/user-item-request';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
@@ -39,25 +42,30 @@ import { ExternalImport } from '../../shared/external-import';
 import { NativePhoto } from '../../shared/native-photo';
 import {
   BarcodeReader,
+  Box,
   createBarcodeReader,
   isIsbn,
   loadImage,
   toCanvas,
+  visibleCrop,
 } from '../../shared/scan/barcode';
 
 type Mode = 'code' | 'text';
 
-/** Zona del fotograma donde se busca: franja central (códigos) o franja alta (nombre de la carta). */
-const CROPS = {
-  code: { x: 0.05, y: 0.3, w: 0.9, h: 0.4 },
-  text: { x: 0.06, y: 0.08, w: 0.88, h: 0.2 },
-};
+/** Franja central de una foto, donde suele estar el código de barras. */
+const CODE_STRIP = { x: 0.05, y: 0.3, w: 0.9, h: 0.4 };
+
+/**
+ * Franjas de abajo a arriba donde puede caer el pie de una carta en una foto, según el margen que
+ * quede alrededor. Finas y por separado: cada una con su contraste, sin el dibujo ni el texto.
+ */
+const FOOTER_STRIPS = [0.9, 0.82, 0.74].map((y) => ({ x: 0, y, w: 1, h: 0.1 }));
 
 /**
  * Añadir items escaneando (/h/:hobby/scan, Fase 17, ADR-059). Código de barras: la cámara
  * lee el código continuamente (o se escribe, o se elige una foto) y se buscan los items con
- * ese código. Carta: se reconoce el texto del recuadro (OCR en el dispositivo) y se buscan
- * los títulos parecidos. El usuario confirma siempre; al añadir un item tras escanear un
+ * ese código. Carta: se encuadra entera y se leen (OCR en el dispositivo) el nombre, arriba, y la
+ * colección, el número y el año, abajo, que dicen qué impresión es (ADR-127). El usuario confirma siempre; al añadir un item tras escanear un
  * código, el código queda asociado para los siguientes.
  */
 @Component({
@@ -100,15 +108,26 @@ const CROPS = {
           >
         </p>
       } @else {
-        <section class="camera" [class.on]="cameraOn()">
+        <p class="hint">{{ mode() === 'code' ? t('scan.hintCode') : t('scan.hintText') }}</p>
+        <section #camera class="camera" [class.on]="cameraOn()" [class.card]="mode() === 'text'">
           <video #video playsinline muted [attr.aria-label]="t('scan.camera')"></video>
           @if (cameraOn()) {
-            <div class="frame" [class.text]="mode() === 'text'"></div>
+            @if (mode() === 'code') {
+              <div class="frame" #codeZone></div>
+            } @else {
+              <div class="frame text">
+                <div class="zone name" #nameZone>
+                  <span>{{ t('scan.zoneName') }}</span>
+                </div>
+                <div class="zone footer" #footerZone>
+                  <span>{{ t('scan.zoneFooter') }}</span>
+                </div>
+              </div>
+            }
           } @else {
             <div class="placeholder"><mat-icon>photo_camera</mat-icon></div>
           }
         </section>
-        <p class="hint">{{ mode() === 'code' ? t('scan.hintCode') : t('scan.hintText') }}</p>
 
         <div class="buttons">
           @if (cameraOn()) {
@@ -163,19 +182,32 @@ const CROPS = {
             <button mat-stroked-button type="submit">{{ t('scan.search') }}</button>
           </form>
         } @else {
-          <form class="manual" (submit)="$event.preventDefault(); lookupText(textInput.value)">
+          <form
+            class="manual"
+            (submit)="$event.preventDefault(); lookupText(textInput.value, footerInput.value)"
+          >
             <mat-form-field subscriptSizing="dynamic">
               <mat-label>{{ t('scan.recognized') }}</mat-label>
-              <textarea matInput #textInput rows="3" maxlength="2000" [value]="text()"></textarea>
-              <mat-hint>{{ t('scan.recognizedHint') }}</mat-hint>
+              <textarea matInput #textInput rows="2" maxlength="2000" [value]="text()"></textarea>
             </mat-form-field>
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>{{ t('scan.footer') }}</mat-label>
+              <textarea
+                matInput
+                #footerInput
+                rows="2"
+                maxlength="1000"
+                [value]="footer()"
+              ></textarea>
+            </mat-form-field>
+            <p class="hint full">{{ t('scan.recognizedHint') }}</p>
             <button mat-stroked-button type="submit">{{ t('scan.search') }}</button>
           </form>
         }
       }
 
       @if (searched()) {
-        <section class="results" aria-live="polite">
+        <section #found class="results" aria-live="polite">
           <h2>
             @if (mode() === 'code' && code()) {
               {{ t('scan.resultsCode', { code: code() }) }}
@@ -183,6 +215,12 @@ const CROPS = {
               {{ t('scan.results') }}
             }
           </h2>
+          @if (readSummary(); as read) {
+            <p class="muted">{{ t('scan.readAs', { read }) }}</p>
+          }
+          @if (results().length > 0 && otherPrint()) {
+            <p class="muted">{{ t('scan.otherPrint') }}</p>
+          }
           @if (results().length === 0) {
             <p class="muted">{{ mode() === 'code' ? t('scan.noCode') : t('scan.noText') }}</p>
           }
@@ -210,7 +248,7 @@ const CROPS = {
             </div>
           }
           @if (externalQuery(); as eq) {
-            <hc-external-import [hobby]="hobby()" [initialQuery]="eq" />
+            <hc-external-import [hobby]="hobby()" [initialQuery]="eq" [print]="print()" />
           }
         </section>
       }
@@ -227,9 +265,12 @@ const CROPS = {
           <div class="info">
             <a [routerLink]="['/h', i.hobby, 'items', i.id]">{{ i.title }}</a>
             <small
-              >{{ i.contentTypeName
+              >{{ printOf(i) || i.contentTypeName
               }}{{ i.releaseDate ? ' · ' + i.releaseDate.substring(0, 4) : '' }}</small
             >
+            @if (i.id === exactId()) {
+              <small class="exact"><mat-icon inline>verified</mat-icon>{{ t('scan.exact') }}</small>
+            }
           </div>
           @if (auth.isAuthenticated()) {
             <button mat-flat-button (click)="add(i)" [disabled]="adding() !== null">
@@ -269,6 +310,10 @@ const CROPS = {
       &.on video {
         display: block;
       }
+      &.card.on {
+        max-width: 440px;
+        aspect-ratio: 3 / 4;
+      }
     }
     .placeholder {
       position: absolute;
@@ -292,11 +337,54 @@ const CROPS = {
       border-radius: var(--hc-radius);
       box-shadow: 0 0 0 100vmax rgb(0 0 0 / 35%);
       &.text {
-        left: 6%;
-        right: 6%;
-        top: 8%;
-        height: 20%;
+        /* La carta entera: 63 × 88 mm */
+        left: 50%;
+        right: auto;
+        top: 2%;
+        height: 96%;
+        aspect-ratio: 63 / 88;
+        translate: -50%;
       }
+    }
+    .zone {
+      position: absolute;
+      left: 3%;
+      right: 3%;
+      border: 2px dashed var(--mat-sys-primary);
+      border-radius: var(--hc-radius-sm);
+      span {
+        position: absolute;
+        right: 0;
+        padding: 0 6px;
+        border-radius: var(--hc-radius-sm);
+        background: var(--mat-sys-primary);
+        color: var(--mat-sys-on-primary);
+        font: var(--mat-sys-label-small);
+      }
+      &.name {
+        top: 2.5%;
+        height: 10%;
+        span {
+          top: 100%;
+        }
+      }
+      &.footer {
+        bottom: 1%;
+        height: 10%;
+        span {
+          bottom: 100%;
+        }
+      }
+    }
+    .full {
+      flex-basis: 100%;
+      margin: 0;
+    }
+    .exact {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 600;
     }
     .buttons {
       display: flex;
@@ -307,13 +395,17 @@ const CROPS = {
     .manual {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px 12px;
+      gap: 16px 12px;
       align-items: center;
       max-width: 560px;
       mat-form-field {
         flex: 1;
         min-width: 200px;
       }
+    }
+    .camera,
+    .results {
+      scroll-margin-top: 72px;
     }
     .results {
       margin-top: 24px;
@@ -358,6 +450,9 @@ const CROPS = {
       small {
         color: var(--mat-sys-on-surface-variant);
       }
+      small.exact {
+        color: var(--mat-sys-primary);
+      }
     }
     .notice.error {
       color: var(--mat-sys-error);
@@ -379,7 +474,13 @@ export class Scan implements OnDestroy {
 
   readonly hobby = input.required<string>();
 
+  private readonly injector = inject(Injector);
   private readonly video = viewChild<ElementRef<HTMLVideoElement>>('video');
+  private readonly camera = viewChild<ElementRef<HTMLElement>>('camera');
+  private readonly found = viewChild<ElementRef<HTMLElement>>('found');
+  private readonly codeZone = viewChild<ElementRef<HTMLElement>>('codeZone');
+  private readonly nameZone = viewChild<ElementRef<HTMLElement>>('nameZone');
+  private readonly footerZone = viewChild<ElementRef<HTMLElement>>('footerZone');
   protected readonly detail = signal<HobbyDetailView | null>(null);
   protected readonly mode = signal<Mode>('code');
   protected readonly cameraOn = signal(false);
@@ -388,6 +489,25 @@ export class Scan implements OnDestroy {
   protected readonly progress = signal(0);
   protected readonly code = signal<string | null>(null);
   protected readonly text = signal('');
+  /** Pie de la carta: colección, número y año. */
+  protected readonly footer = signal('');
+  protected readonly reading = signal<ScanReadingView | null>(null);
+  protected readonly exactId = signal<string | null>(null);
+  /** Lo entendido del pie, para ver si se ha leído bien: «FDN · n.º 284/350 · 2024». */
+  protected readonly readSummary = computed(() => {
+    const r = this.mode() === 'text' ? this.reading() : null;
+    if (!r) return '';
+    const number = r.number ? 'n.º ' + r.number + (r.total ? '/' + r.total : '') : r.passcode;
+    return [r.setCode, number, r.year].filter(Boolean).join(' · ');
+  });
+  /** Se ha leído el número pero ninguno de los resultados es esa impresión. */
+  protected readonly otherPrint = computed(
+    () => this.mode() === 'text' && !!this.reading()?.number && !this.exactId(),
+  );
+  protected readonly print = computed(() => {
+    const r = this.mode() === 'text' ? this.reading() : null;
+    return r && (r.number || r.passcode) ? r : null;
+  });
   protected readonly searched = signal(false);
   protected readonly results = signal<ItemCardView[]>([]);
   protected readonly picks = signal<ItemCardView[]>([]);
@@ -395,7 +515,9 @@ export class Scan implements OnDestroy {
   protected readonly returnUrl = computed(() => `/h/${this.hobby()}/scan`);
   /** Búsqueda en los proveedores externos: el ISBN si no está en el catálogo, o la primera línea leída. */
   protected readonly externalQuery = computed(() => {
-    if (!this.auth.isAuthenticated() || this.results().length > 0) return null;
+    if (!this.auth.isAuthenticated() || (this.results().length > 0 && !this.otherPrint())) {
+      return null;
+    }
     if (this.mode() === 'code') {
       const c = this.code();
       return c && isIsbn(c) ? `isbn:${c}` : null;
@@ -404,7 +526,7 @@ export class Scan implements OnDestroy {
       this.text()
         .split('\n')
         .map((l) => l.trim())
-        .find((l) => /[a-zA-Z]{3}/.test(l)) ?? null
+        .find((l) => /[a-zA-Z]{3}/.test(l)) ?? (this.print() ? this.readSummary() : null)
     );
   });
 
@@ -422,6 +544,10 @@ export class Scan implements OnDestroy {
           .then((d) => this.detail.set(d))
           .catch(() => this.detail.set(null));
       });
+    });
+    // Un hobby dividido en juegos es de cartas: no llevan código de barras
+    effect(() => {
+      if (this.section()) untracked(() => this.mode.set('text'));
     });
   }
 
@@ -446,8 +572,9 @@ export class Scan implements OnDestroy {
       this.stream = await navigator.mediaDevices.getUserMedia({
         video: {
           facingMode: { ideal: 'environment' },
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
+          // El pie de una carta es letra de 1 mm: cuanta más resolución, mejor
+          width: { ideal: 2560 },
+          height: { ideal: 1440 },
         },
         audio: false,
       });
@@ -457,6 +584,7 @@ export class Scan implements OnDestroy {
       await video.play();
       this.cameraOn.set(true);
       this.watch();
+      this.show(this.camera);
     } catch {
       this.stopCamera();
       this.cameraError.set(true);
@@ -487,7 +615,7 @@ export class Scan implements OnDestroy {
     if (this.decoding || !video || video.readyState < 2 || !this.reader) return;
     this.decoding = true;
     try {
-      const code = await (await this.reader)(toCanvas(video, CROPS.code, 960));
+      const code = await (await this.reader)(toCanvas(video, this.zone(this.codeZone()), 960));
       if (code && this.cameraOn()) {
         navigator.vibrate?.(80);
         this.stopCamera();
@@ -498,11 +626,30 @@ export class Scan implements OnDestroy {
     }
   }
 
-  /** Modo carta: reconoce el texto del recuadro del fotograma actual. */
+  /** Parte del fotograma que se ve dentro de un recuadro de la pantalla. */
+  private zone(element: ElementRef<HTMLElement> | undefined): Box | undefined {
+    const video = this.video()?.nativeElement;
+    if (!video || !element) return undefined;
+    const box = (e: HTMLElement): Box => {
+      const r = e.getBoundingClientRect();
+      return { x: r.left, y: r.top, w: r.width, h: r.height };
+    };
+    return visibleCrop(
+      { w: video.videoWidth, h: video.videoHeight },
+      box(video),
+      box(element.nativeElement),
+    );
+  }
+
+  /** Modo carta: lee el nombre y el pie en los recuadros del fotograma actual. */
   protected async readText(): Promise<void> {
     const video = this.video()?.nativeElement;
     if (!video) return;
-    await this.recognize(toCanvas(video, CROPS.text, 1600));
+    await this.recognize(
+      toCanvas(video, this.zone(this.nameZone()), 2400),
+      [toCanvas(video, this.zone(this.footerZone()), 2400)],
+      'block',
+    );
   }
 
   protected async fromPhoto(event: Event): Promise<void> {
@@ -519,7 +666,7 @@ export class Scan implements OnDestroy {
         // Toda la foto y, si no, la franja central (fotos con mucho fondo)
         const code =
           (await read(toCanvas(img, undefined, 1600))) ??
-          (await read(toCanvas(img, CROPS.code, 1600)));
+          (await read(toCanvas(img, CODE_STRIP, 1600)));
         this.busy.set(false);
         if (code) {
           await this.lookupCode(code);
@@ -527,7 +674,11 @@ export class Scan implements OnDestroy {
           this.snack.open(this.i18n.translate('scan.noBarcode'), undefined, { duration: 4000 });
         }
       } else {
-        await this.recognize(toCanvas(img, undefined, 2000));
+        await this.recognize(
+          toCanvas(img, undefined, 2000),
+          FOOTER_STRIPS.map((strip) => toCanvas(img, strip, 2400)),
+          'page',
+        );
       }
     } catch {
       this.busy.set(false);
@@ -535,15 +686,32 @@ export class Scan implements OnDestroy {
     }
   }
 
-  private async recognize(canvas: HTMLCanvasElement): Promise<void> {
+  private async recognize(
+    name: HTMLCanvasElement,
+    footers: HTMLCanvasElement[],
+    layout: 'page' | 'block',
+  ): Promise<void> {
     this.busy.set(true);
     this.progress.set(0);
     try {
-      const { recognizeText } = await import('../../shared/scan/ocr');
-      const text = await recognizeText(canvas, (p) => this.progress.set(p));
-      this.text.set(text.trim());
+      const { readable, recognizeText } = await import('../../shared/scan/ocr');
+      const text = await recognizeText(
+        readable(name, 1200),
+        (p) => this.progress.set(p / 2),
+        layout,
+      );
+      const lines: string[] = [];
+      for (const [i, footer] of footers.entries()) {
+        const part = await recognizeText(
+          readable(footer, 2400),
+          (p) => this.progress.set(0.5 + (i + p) / (2 * footers.length)),
+          'block',
+        );
+        lines.push(part.trim());
+      }
+      const bottom = lines.join('\n');
       this.busy.set(false);
-      await this.lookupText(text);
+      await this.lookupText(text, bottom);
     } catch {
       this.busy.set(false);
       this.snack.open(this.i18n.translate('scan.ocrFailed'), undefined, { duration: 5000 });
@@ -566,15 +734,34 @@ export class Scan implements OnDestroy {
     );
   }
 
-  protected async lookupText(raw: string): Promise<void> {
-    const text = raw.trim();
+  protected async lookupText(rawText: string, rawFooter: string): Promise<void> {
+    const text = rawText.trim().substring(0, 2000);
+    const footer = rawFooter
+      .trim()
+      .replace(/\n{2,}/g, '\n')
+      .substring(0, 1000);
     this.text.set(text);
-    if (!text) return;
-    await this.run(() =>
-      this.api.invoke(findItemsByText, {
-        body: { hobby: this.hobby(), section: this.section()?.code, text },
-      }),
-    );
+    this.footer.set(footer);
+    this.reading.set(null);
+    this.exactId.set(null);
+    if (!text && !footer) return;
+    await this.run(async () => {
+      const found = await this.api.invoke(findItemsByText, {
+        body: { hobby: this.hobby(), section: this.section()?.code, text, footer },
+      });
+      this.reading.set(found.reading);
+      this.exactId.set(found.exactItemId ?? null);
+      return found.items;
+    });
+  }
+
+  /** «Foundations · n.º 284», si el item es una carta. */
+  protected printOf(item: ItemCardView): string {
+    const { set, collectorNumber } = item.attributes as {
+      set?: string;
+      collectorNumber?: string;
+    };
+    return set ? set + (collectorNumber ? ' · n.º ' + collectorNumber : '') : '';
   }
 
   protected async searchCatalog(q: string): Promise<void> {
@@ -590,11 +777,20 @@ export class Scan implements OnDestroy {
     this.picks.set(page.content);
   }
 
+  /** Lleva la pantalla a una parte: en un móvil, la carta entera y sus botones casi la llenan. */
+  private show(part: () => ElementRef<HTMLElement> | undefined): void {
+    afterNextRender(
+      () => part()?.nativeElement.scrollIntoView({ block: 'start', behavior: 'smooth' }),
+      { injector: this.injector },
+    );
+  }
+
   private async run(search: () => Promise<ItemCardView[]>): Promise<void> {
     this.busy.set(true);
     try {
       this.results.set(await search());
       this.searched.set(true);
+      this.show(this.found);
     } catch (e) {
       this.results.set([]);
       this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 5000 });

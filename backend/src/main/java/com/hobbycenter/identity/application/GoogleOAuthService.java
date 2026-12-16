@@ -188,7 +188,7 @@ public class GoogleOAuthService {
 			this.app = app;
 		}
 
-		/** El login empezó en la app móvil: el error se devuelve a la app (ADR-058). */
+		/** El login o la vinculación empezó en la app móvil: el error se devuelve a la app (ADR-058). */
 		public boolean app() {
 			return app;
 		}
@@ -251,8 +251,8 @@ public class GoogleOAuthService {
 			return callback(code, state, error, data, client);
 		}
 		catch (OAuthFlowException ex) {
-			if (data != null && data.path("app").asBoolean(false) && !ex.link()) {
-				throw new OAuthFlowException(ex.code(), false, true);
+			if (data != null && data.path("app").asBoolean(false)) {
+				throw new OAuthFlowException(ex.code(), ex.link(), true);
 			}
 			throw ex;
 		}
@@ -286,7 +286,7 @@ public class GoogleOAuthService {
 			if (linkedUser.isEmpty()) {
 				insertAccount(userId, sub, email, now);
 			}
-			return new Outcome(userId, null, true, returnUrl);
+			return new Outcome(userId, null, true, returnUrl, null, null, data.path("app").asBoolean(false));
 		}
 
 		User user;

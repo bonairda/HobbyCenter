@@ -105,17 +105,23 @@ class OpenLibraryConnector implements CatalogConnector {
 	/** Obras más leídas del mes. */
 	@Override
 	public List<String> popular(Map<String, String> credentials, int limit) {
-		JsonNode result = http.get("/trending/monthly.json?limit=" + Math.clamp(limit, 1, 1000), Map.of());
-		List<String> ids = new ArrayList<>();
-		if (result != null) {
-			for (JsonNode w : result.path("works")) {
-				String id = workId(text(w.path("key")));
-				if (id != null && ids.size() < limit) {
-					ids.add(id);
+		java.util.Set<String> ids = new java.util.LinkedHashSet<>();
+		for (int page = 1; ids.size() < limit; page++) {
+			JsonNode result = http.get("/trending/monthly.json?limit=" + Math.clamp(limit, 1, 1000) + "&page=" + page, Map.of());
+			int before = ids.size();
+			if (result != null) {
+				for (JsonNode w : result.path("works")) {
+					String id = workId(text(w.path("key")));
+					if (id != null && ids.size() < limit) {
+						ids.add(id);
+					}
 				}
 			}
+			if (ids.size() == before) {
+				break;
+			}
 		}
-		return ids;
+		return List.copyOf(ids);
 	}
 
 	@Override
