@@ -18,8 +18,11 @@ interface ExternalReferenceRepository extends JpaRepository<ExternalReference, U
 	@Query("select r.externalId from ExternalReference r where r.integrationId = :integrationId order by r.externalId")
 	List<String> externalIds(@Param("integrationId") UUID integrationId);
 
-	/** Los que ya están importados con su imagen: una importación de todo no los vuelve a pedir. */
-	@Query(value = "select external_id from external_references where integration_id = :integrationId and media <> '{}'\\:\\:jsonb",
+	/**
+	 * Los que ya están importados con su imagen: una importación de todo no los vuelve a pedir. Una
+	 * migración que añade un dato borra la huella (checksum) para que se pidan otra vez (ADR-138).
+	 */
+	@Query(value = "select external_id from external_references where integration_id = :integrationId and checksum is not null and media <> '{}'\\:\\:jsonb",
 			nativeQuery = true)
 	List<String> completeExternalIds(@Param("integrationId") UUID integrationId);
 

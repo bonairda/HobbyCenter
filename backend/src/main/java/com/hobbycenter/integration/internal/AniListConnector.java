@@ -14,8 +14,10 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.springframework.stereotype.Component;
 
@@ -35,8 +37,17 @@ class AniListConnector implements CatalogConnector {
 
 	private static final int PAGE = 50;
 
+	/** AniList no pasa de 5 000 resultados por consulta. */
+	private static final int MAX_PAGES = 5000 / PAGE;
+
+	/** Por debajo, el manhwa y el manhua que se añaden aparte son fichas casi vacías. */
+	private static final int MIN_READERS = 50;
+
+	private static final Map<String, String> ORIGINS = Map.of("JP", "MANGA", "KR", "MANHWA", "CN", "MANHUA", "TW",
+			"MANHUA");
+
 	private static final String FIELDS = """
-			id type format status episodes chapters volumes genres averageScore siteUrl updatedAt
+			id type format countryOfOrigin status episodes chapters volumes genres averageScore siteUrl updatedAt
 			title { romaji english native } description(asHtml: false) startDate { year month day }
 			coverImage { extraLarge large } bannerImage
 			studios(isMain: true) { nodes { name } }
@@ -97,24 +108,62 @@ class AniListConnector implements CatalogConnector {
 		return records;
 	}
 
-	/** Alterna anime y manga por popularidad. */
+	/**
+	 * Alterna anime y manga por popularidad. AniList solo deja recorrer 5 000 títulos por consulta: si
+	 * el límite pide más, sigue con el manhwa y el manhua que no entraron entre los mangas (ADR-138).
+	 */
 	@Override
 	public List<String> popular(Map<String, String> credentials, int limit) {
-		List<String> ids = new ArrayList<>();
-		int page = 1;
-		while (ids.size() < limit && page <= 100) {
-			for (String type : List.of("ANIME", "MANGA")) {
+		Set<String> ids = new LinkedHashSet<>();
+		List<String> types = new ArrayList<>(List.of("ANIME", "MANGA"));
+		int lastManga = Integer.MAX_VALUE;
+		for (int page = 1; page <= MAX_PAGES && !types.isEmpty() && ids.size() < limit; page++) {
+			for (String type : List.copyOf(types)) {
 				JsonNode media = query("query ($p: Int) { Page(page: $p, perPage: " + PAGE + ") { media(type: " + type
-						+ ", isAdult: false, sort: POPULARITY_DESC) { id } } }", Map.of("p", page)).path("Page").path("media");
+						+ ", isAdult: false, sort: POPULARITY_DESC) { id popularity } } }", Map.of("p", page))
+					.path("Page")
+					.path("media");
+				boolean news = false;
 				for (JsonNode m : media) {
-					if (ids.size() < limit) {
-						ids.add(text(m.path("id")));
+					news |= ids.add(text(m.path("id")));
+					if ("MANGA".equals(type)) {
+						lastManga = m.path("popularity").asInt(0);
 					}
 				}
+				if (!news) {
+					types.remove(type);
+				}
 			}
-			page++;
 		}
-		return ids;
+		if (ids.size() < limit && types.contains("MANGA")) {
+			ids.addAll(otherOrigins(lastManga));
+		}
+		return ids.stream().limit(limit).toList();
+	}
+
+	/** Manhwa y manhua con menos lectores que {@code below} (incluido), de más a menos populares. */
+	private List<String> otherOrigins(int below) {
+		Map<String, Integer> found = new LinkedHashMap<>();
+		for (String country : List.of("KR", "CN", "TW")) {
+			boolean news = true;
+			for (int page = 1; page <= MAX_PAGES && news; page++) {
+				JsonNode media = query("query ($p: Int, $below: Int) { Page(page: $p, perPage: " + PAGE
+						+ ") { media(type: MANGA, countryOfOrigin: " + country + ", isAdult: false, popularity_lesser: $below, "
+						+ "popularity_greater: " + (MIN_READERS - 1) + ", sort: POPULARITY_DESC) { id popularity } } }",
+						Map.of("p", page, "below", below + 1))
+					.path("Page")
+					.path("media");
+				news = false;
+				for (JsonNode m : media) {
+					news |= found.put(text(m.path("id")), m.path("popularity").asInt(0)) == null;
+				}
+			}
+		}
+		return found.entrySet()
+			.stream()
+			.sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
+			.map(Map.Entry::getKey)
+			.toList();
 	}
 
 	@Override
@@ -196,6 +245,7 @@ class AniListConnector implements CatalogConnector {
 		attributes.put("originalTitle", cut(blankToNull(first(text(m.path("title").path("native")),
 				text(m.path("title").path("romaji")))), 300));
 		if (manga) {
+			attributes.put("origin", ORIGINS.get(text(m.path("countryOfOrigin"))));
 			putInt(attributes, "chapters", m.path("chapters"));
 			putInt(attributes, "volumes", m.path("volumes"));
 			attributes.put("author", cut(author(m), 200));

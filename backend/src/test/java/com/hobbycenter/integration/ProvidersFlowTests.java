@@ -8,7 +8,9 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.List;
+import java.util.UUID;
 
 import javax.imageio.ImageIO;
 
@@ -101,12 +103,24 @@ class ProvidersFlowTests {
 
 	static String manga() {
 		return """
-				{"id":30013,"type":"MANGA","format":"MANGA","status":"RELEASING","chapters":null,"volumes":110,
+				{"id":30013,"type":"MANGA","format":"MANGA","countryOfOrigin":"JP","status":"RELEASING","chapters":null,"volumes":110,
 				 "genres":["Comedy"],"averageScore":92,"siteUrl":"https://anilist.co/manga/30013","updatedAt":1700000000,
 				 "title":{"romaji":"ONE PIECE","english":null,"native":"ワンピース"},"description":"Manga.",
 				 "startDate":{"year":1997,"month":7,"day":22},"coverImage":{"extraLarge":"%1$s/img/opm.jpg"},"bannerImage":null,
 				 "studios":{"nodes":[]},"staff":{"edges":[{"role":"Story & Art","node":{"name":{"full":"Eiichiro Oda"}}}]}}
 				""".formatted(base());
+	}
+
+	/** Como deja la migración V94 lo importado antes: sin origen y sin huella, para pedirlo otra vez (ADR-138). */
+	private void originComesBackWithTheNextSync(LoggedIn admin, LoggedIn user, String manga) {
+		jdbc.sql("UPDATE items SET attributes = attributes - 'origin' WHERE id = :id").param("id", UUID.fromString(manga)).update();
+		jdbc.sql("UPDATE external_references SET checksum = NULL WHERE item_id = :id").param("id", UUID.fromString(manga)).update();
+		jdbc.sql("UPDATE integrations SET last_sync_at = NULL WHERE code = 'ANILIST'").update();
+		assertThat(send(admin, "POST", "/api/v1/admin/integrations/ANILIST/jobs", "{\"type\":\"INCREMENTAL\"}"))
+			.hasStatus2xxSuccessful();
+		org.awaitility.Awaitility.await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> assertThat(
+				send(user, "GET", "/api/v1/items?hobby=anime-manga&type=MANGA&attr=origin:MANGA", null)).bodyJson()
+			.extractingPath("$.content[*].id").asArray().contains(manga));
 	}
 
 	static void anilist(HttpExchange ex) throws IOException {
@@ -401,7 +415,9 @@ class ProvidersFlowTests {
 			assertThat(json).extractingPath("$.title").isEqualTo("ONE PIECE");
 			assertThat(json).extractingPath("$.attributes.author").isEqualTo("Eiichiro Oda");
 			assertThat(json).extractingPath("$.attributes.volumes").isEqualTo(110);
+			assertThat(json).extractingPath("$.attributes.origin").isEqualTo("MANGA");
 		});
+		originComesBackWithTheNextSync(admin, ana, manga);
 
 		// Scryfall: carta de dos caras
 		assertThat(send(ana, "GET", "/api/v1/integrations/SCRYFALL/search?q=zzz", null)).bodyJson()
@@ -534,7 +550,8 @@ class ProvidersFlowTests {
 			.isEqualTo(620);
 
 		String again = finishedJob(admin, "{\"type\":\"FULL\",\"all\":true}");
-		assertThat(JsonPath.<Integer>read(again, "$[0].stats.requested")).isZero();
+		// La «staple» solo está ya si la otra prueba la importó: el servidor falso no la da en este lote
+		assertThat(JsonPath.<Integer>read(again, "$[0].stats.requested")).isBetween(0, 1);
 
 		// El código de 8 cifras del pie encuentra la carta en cualquier idioma
 		assertThat(send(admin, "GET", "/api/v1/integrations/YGOPRODECK/search?q=Mago&passcode=46986414", null)).bodyJson()

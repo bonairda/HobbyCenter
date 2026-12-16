@@ -1929,3 +1929,13 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - En la app, el botón atrás cierra primero el diálogo que haya abierto.
 
 **Descartado:** rellenar el hueco con la misma imagen desenfocada en las tarjetas: son decenas por pantalla y en el móvil se nota.
+
+### ADR-138 · Manga, manhwa y manhua se distinguen por su origen <a id="adr-138"></a>
+**Contexto:** AniList da manhwa y manhua como manga. Salían mezclados y, como no deja pasar de 5 000 resultados por consulta, la mayoría no llegaba al importarlo todo.
+
+**Decisión:**
+- Atributo `origin` (`MANGA`, `MANHWA`, `MANHUA`) en el tipo `MANGA`, filtrable, según el país de la obra (Japón, Corea, China y Taiwán). Otros países, sin origen.
+- «Importar todo» sigue, tras los 5 000 mangas más populares, con los de Corea, China y Taiwán que no entraron (hasta 5 000 por país y con 50 lectores o más: por debajo son fichas casi vacías).
+- Para añadir un dato a lo ya importado, la migración borra su huella (`external_references.checksum`) y `last_sync_at` de la integración: se vuelve a pedir una vez, al sincronizar o al importar todo, sin descargar otra vez las imágenes.
+
+**Descartado:** un tipo de contenido por origen, que obligaría a repetir series, progreso y listas de otras webs; y otra fuente (MangaUpdates), porque habría que emparejar las obras para no duplicarlas.
