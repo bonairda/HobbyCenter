@@ -52,7 +52,11 @@ import { EmptyState } from '../../../shared/states';
           <h2>{{ t('admin.import.step1') }}</h2>
           <mat-form-field subscriptSizing="dynamic">
             <mat-label>{{ t('admin.items.hobby') }}</mat-label>
-            <mat-select [value]="hobby() ?? null" (selectionChange)="pickHobby($event.value)">
+            <mat-select
+              [value]="hobby() ?? null"
+              [disabled]="!hobbies().length"
+              (selectionChange)="pickHobby($event.value)"
+            >
               @for (h of hobbies(); track h.slug) {
                 <mat-option [value]="h.slug">{{ h.name }}</mat-option>
               }
