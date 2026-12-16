@@ -85,6 +85,7 @@ public class CollectionImportService {
 		alias("startedAt", "started_at", "empezado", "inicio");
 		alias("finishedAt", "finished_at", "terminado", "fin");
 		alias("notes", "notes", "notas", "comentarios", "comments");
+		alias("progress", "progress", "progreso", "episodio", "capitulo", "watched_episodes", "read_chapters");
 		alias("forTrade", "for_trade", "para_intercambiar", "intercambio");
 	}
 
@@ -291,8 +292,9 @@ public class CollectionImportService {
 		Integer rating = integer(v.get("personalRating"), "personal_rating");
 		String status = blank(v.get("trackingStatus")) ? null
 				: adaptStatus(v.get("trackingStatus").toUpperCase(Locale.ROOT), states);
+		Integer count = integer(v.get("progress"), "progress");
 		return new UserItemRequest(inCollection, inWishlist, integer(v.get("wishlistPriority"), "wishlist_priority"),
-				status, null, quantity, condition, date(v.get("acquiredAt"), "acquired_at"), price, currency, rating,
+				status, count == null || count <= 0 ? null : Map.of(ProgressRules.COUNT, count), quantity, condition, date(v.get("acquiredAt"), "acquired_at"), price, currency, rating,
 				blank(v.get("notes")) ? null : v.get("notes"), null, null, date(v.get("startedAt"), "started_at"),
 				date(v.get("finishedAt"), "finished_at"), null, null, bool(v.get("forTrade"), "for_trade"));
 	}

@@ -39,13 +39,13 @@
 | `/h/:hobby` | Inicio del hobby. Fase 3: cabecera con color/icono y tipos de contenido, cada uno con enlace a su catálogo (ADR-113). Fase 5: resumen de mi colección | 3 / 5 |
 | `/h/:hobby/catalog` | Catálogo con filtros generados del schema. Buscador y orden en una barra a lo ancho; la columna de filtros solo sale si el hobby tiene filtros (ADR-113) | 4 |
 | `/h/:hobby/catalog/:type` | Catálogo filtrado por content type | 4 |
-| `/h/:hobby/items/:id` | Detalle de item (atributos, relaciones, acciones: colección/wishlist/tracking/lista) | 4 |
+| `/h/:hobby/items/:id` | Detalle de item (atributos, relaciones, acciones: colección/wishlist/tracking/lista; en anime y manga, por dónde vas y votos por episodio) | 4 |
 | `/h/:hobby/items/new` | Proponer item (formulario dinámico; con `content.item.write`, crear publicado). `?type=` preselecciona el tipo | 4 |
 | `/h/:hobby/items/:id/edit` | Editar item (autor si no publicado, moderación, administración) | 4 |
 | `/proposals` | Mis propuestas y su estado de revisión | 4 |
 | `/h/:hobby/collection` | Mi colección: totales (items, unidades, valor, con seguimiento), búsqueda, filtro por estado, orden, export CSV | 5 |
 | `/h/:hobby/wishlist` | Mi wishlist (prioridad) | 5 |
-| `/h/:hobby/tracking` | Mi seguimiento: kanban por estado, se cambia arrastrando | 5 |
+| `/h/:hobby/tracking` | Mi seguimiento: kanban por estado, se cambia arrastrando; «+» suma un episodio o capítulo | 5 |
 | `/lists` | Mis listas (crear; la edición está en `/lists/:id`) | 5 |
 | `/dashboards`, `/dashboards/:id` | Mis dashboards (alta en blanco o desde plantilla) y editor: nombre, hobby, tema, público, por defecto; añadir widgets, ordenar arrastrando, tamaño y opciones de cada uno con vista previa; compartir como plantilla; borrar | 6 ✅ |
 | `/feed` | Feed de actividad (propia, seguidos y amigos): tarjetas con reacciones y comentarios con menciones, «Ver más» por cursor; menú para borrar (autor o moderación) o reportar la actividad y botón para reportar comentarios | 8 ✅ |

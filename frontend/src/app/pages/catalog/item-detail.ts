@@ -1,12 +1,22 @@
 import { CoverPlaceholder } from '../../shared/cover-placeholder';
 import { PriceHistory } from '../../shared/price-history';
 import { ItemEditions } from '../../shared/editions';
+import { ItemParts } from '../../shared/item-parts';
 import { ItemJournal } from '../../shared/journal';
 import { ItemLoans } from '../../shared/loans';
 import { ItemCodes } from './item-codes';
 import { ItemRelationsEditor } from './item-relations-editor';
 import { AuthService } from '../../core/auth/auth.service';
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
@@ -69,6 +79,7 @@ import { ShopOffers } from '../shop/shop-extras';
     ReportButton,
     NewsCard,
     ItemReviews,
+    ItemParts,
     ItemRelationsEditor,
   ],
   template: `
@@ -142,6 +153,7 @@ import { ShopOffers } from '../shop/shop-extras';
                 [modules]="h.hobby.modules"
                 [collectible]="ct?.collectible ?? true"
                 [trackable]="ct?.trackable ?? false"
+                (progressed)="reached.set($event)"
               />
             }
             @if (localizedDescription(i); as desc) {
@@ -177,6 +189,18 @@ import { ShopOffers } from '../shop/shop-extras';
             }
           </div>
         </div>
+
+        @if (
+          i.status === 'PUBLISHED' &&
+          hobbyInfo()?.hobby?.modules?.includes('REVIEWS') &&
+          (reached() !== null || !auth.isAuthenticated())
+        ) {
+          <hc-item-parts
+            [itemId]="i.id"
+            [current]="reached() ?? 0"
+            (reach)="actions()?.reach($event)"
+          />
+        }
 
         @if (i.images.length) {
           <div class="gallery">
@@ -301,7 +325,7 @@ import { ShopOffers } from '../shop/shop-extras';
     .top {
       position: relative;
       display: grid;
-      grid-template-columns: minmax(200px, 320px) 1fr;
+      grid-template-columns: minmax(200px, 320px) minmax(0, 1fr);
       gap: 24px;
       margin: 16px 0;
       padding: 24px;
@@ -333,17 +357,24 @@ import { ShopOffers } from '../shop/shop-extras';
     }
     @media (max-width: 767.98px) {
       .top {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         padding: 16px;
         .cover {
           width: min(240px, 70%);
           justify-self: center;
         }
+        &:not(.has-cover) .cover {
+          width: 140px;
+        }
       }
     }
     /* Sin portada: el hueco es más pequeño y la ficha gana sitio (ADR-114) */
+    @media (min-width: 768px) {
+      .top:not(.has-cover) {
+        grid-template-columns: minmax(140px, 200px) minmax(0, 1fr);
+      }
+    }
     .top:not(.has-cover) {
-      grid-template-columns: minmax(140px, 200px) 1fr;
       .cover {
         align-self: start;
         box-shadow: none;
@@ -500,6 +531,9 @@ export class ItemDetail {
   protected readonly selectedImage = signal<string | null>(null);
   /** Si la imagen no carga, se ve el marcador con las iniciales. */
   protected readonly brokenCover = signal(false);
+  protected readonly actions = viewChild(ItemActions);
+  /** Por qué episodio o capítulo va; null mientras no se sabe o si no se sigue así. */
+  protected readonly reached = signal<number | null>(null);
   protected readonly reason = signal('');
   /** Noticias que mencionan el item (las 5 últimas) y si hay más. */
   protected readonly news = signal<NewsView[]>([]);
@@ -549,6 +583,7 @@ export class ItemDetail {
 
   protected load(id: string): void {
     this.notFound.set(false);
+    if (this.item()?.id !== id) this.reached.set(null);
     this.selectedImage.set(null);
     this.brokenCover.set(false);
     this.api

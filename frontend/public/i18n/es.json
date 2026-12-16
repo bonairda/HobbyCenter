@@ -2014,7 +2014,10 @@
     "customAdd": "Añadir dato",
     "removedFromCollection": "Quitado de tu colección",
     "removedFromWishlist": "Quitado de tu wishlist",
-    "forTrade": "Para intercambiar"
+    "forTrade": "Para intercambiar",
+    "unitLess": "{{label}}: uno menos",
+    "unitMore": "{{label}}: +1",
+    "finished": "¡Terminado! Lo hemos pasado a tus terminados."
   },
   "shelf": {
     "collection": {
@@ -2048,7 +2051,8 @@
   "tracking": {
     "title": "Seguimiento",
     "lead": "Arrastra cada item a su estado.",
-    "empty": "Nada por aquí"
+    "empty": "Nada por aquí",
+    "advance": "{{label}} siguiente de {{title}}"
   },
   "lists": {
     "title": "Mis listas",
@@ -3570,5 +3574,18 @@
     "copies": "{count, plural, one {# copia} other {# copias}}",
     "copyLess": "Una copia menos de {{title}}",
     "copyMore": "Una copia más de {{title}}"
+  },
+  "itemParts": {
+    "range": "Ir a",
+    "lead": "Toca uno para votarlo del 1 al 10 o marcar que vas por ahí.",
+    "login": "La nota media de la comunidad. Inicia sesión para votar.",
+    "unknown": "Aún no se sabe cuántos hay. Apunta por cuál vas y podrás votarlos.",
+    "rateNow": "Votar {{label}} {{number}}",
+    "yourVote": "{{label}} {{number}}: tu nota es {{rating}}",
+    "here": "Voy por aquí",
+    "remove": "Quitar mi voto",
+    "average": "Nota media {{average}} ({count, plural, one {# voto} other {# votos}})",
+    "noVotes": "Sin votos",
+    "mine": "Tu nota: {{rating}}"
   }
 }

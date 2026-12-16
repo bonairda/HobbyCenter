@@ -156,6 +156,13 @@ class CollectionController {
 		return service.myItem(CurrentUser.id(), itemId);
 	}
 
+	/** Apunta por dónde voy (episodio, capítulo, tomo); empieza o termina el seguimiento si toca (ADR-121). */
+	@PutMapping("/me/items/{itemId}/progress")
+	UserItemView saveMyItemProgress(@PathVariable UUID itemId,
+			@jakarta.validation.Valid @RequestBody CollectionDtos.ProgressRequest request) {
+		return service.saveProgress(CurrentUser.id(), itemId, request.unit(), request.value());
+	}
+
 	@PutMapping("/me/items/{itemId}")
 	UserItemView saveMyItem(@PathVariable UUID itemId, @RequestBody UserItemRequest request,
 			@RequestHeader(name = HttpHeaders.IF_MATCH, required = false) String ifMatch) {

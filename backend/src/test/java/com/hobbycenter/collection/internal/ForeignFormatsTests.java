@@ -87,7 +87,7 @@ class ForeignFormatsTests {
 				    <my_finish_date>2020-02-03</my_finish_date></anime>
 				  <anime><series_title>Mushishi</series_title><my_score>0</my_score><my_status>Plan to Watch</my_status>
 				    <my_start_date>0000-00-00</my_start_date></anime>
-				  <manga><manga_title>Berserk</manga_title><my_score>10</my_score><my_status>Reading</my_status></manga>
+				  <manga><manga_title>Berserk</manga_title><my_score>10</my_score><my_status>Reading</my_status><my_read_chapters>364</my_read_chapters></manga>
 				</myanimelist>
 				""", Format.AUTO);
 		assertThat(t.source()).isEqualTo(Format.MAL);
@@ -97,6 +97,7 @@ class ForeignFormatsTests {
 		assertThat(col(t, 2, "in_wishlist")).isEqualTo("true");
 		assertThat(col(t, 2, "personal_rating")).isEmpty();
 		assertThat(col(t, 3, "tracking_status")).isEqualTo("IN_PROGRESS");
+		assertThat(col(t, 3, "progress")).isEqualTo("364");
 	}
 
 	@Test

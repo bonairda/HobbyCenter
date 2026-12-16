@@ -27,12 +27,14 @@ import com.hobbycenter.collection.CollectionEvents.TrackingStatusChanged;
 import com.hobbycenter.collection.internal.CollectionDtos.CollectionStatsView;
 import com.hobbycenter.collection.internal.CollectionDtos.FollowedHobbyView;
 import com.hobbycenter.collection.internal.CollectionDtos.MoneyTotal;
+import com.hobbycenter.collection.internal.CollectionDtos.ProgressUnitView;
 import com.hobbycenter.collection.internal.CollectionDtos.PublicUserItemView;
 import com.hobbycenter.collection.internal.CollectionDtos.TrackingStateView;
 import com.hobbycenter.collection.internal.CollectionDtos.UserItemRequest;
 import com.hobbycenter.collection.internal.CollectionDtos.UserItemView;
 import com.hobbycenter.configuration.HobbyCatalog.ContentTypeSummary;
 import com.hobbycenter.configuration.HobbyCatalog.HobbySummary;
+import com.hobbycenter.configuration.HobbyCatalog.ProgressUnit;
 import com.hobbycenter.content.ItemCatalog;
 import com.hobbycenter.content.ItemCatalog.EditionSummary;
 import com.hobbycenter.content.ItemCatalog.ItemSummary;
@@ -161,7 +163,10 @@ class CollectionService {
 			throw ApiException.conflict("version-conflict", "The resource was modified by someone else");
 		}
 		UserItem.State before = existing.map(UserItem::state).orElse(null);
-		UserItem.State next = merge(before, r, replace);
+		UserItem.State merged = merge(before, r, replace);
+		UserItem.State next = UserItem.withProgress(merged, ProgressRules.normalize(merged.progress(),
+				hobby.progressUnits(type.code()), item.attributes(), "COMPLETED".equals(merged.trackingStatus())
+						&& (before == null || !"COMPLETED".equals(before.trackingStatus()))));
 		validate(next, before, hobby, type, userId);
 
 		UserItem userItem = existing.orElseGet(() -> new UserItem(userId, itemId, item.hobbyId(), item.contentTypeId()));
@@ -190,6 +195,65 @@ class CollectionService {
 		follow(userId, item.hobbyId());
 		publishEvents(userId, item, hobby, before, next);
 		return view(userItem, item, editionLabel(userItem));
+	}
+
+	/**
+	 * Apunta por dónde va (ADR-121). Empieza el seguimiento si no lo había y, al llegar al final, lo da
+	 * por terminado; volver atrás desde «terminado» lo deja otra vez en curso.
+	 */
+	UserItemView saveProgress(UUID userId, UUID itemId, String unitKey, int value) {
+		ItemSummary item = itemCatalog.find(itemId).orElseThrow(() -> ApiException.notFound("Item"));
+		ContentTypeSummary type = rules.contentType(item.contentTypeId()).orElseThrow(() -> ApiException.notFound("Item"));
+		HobbySummary hobby = rules.activeHobby(type.hobbyId()).orElseThrow(() -> ApiException.notFound("Item"));
+		List<ProgressUnit> units = hobby.progressUnits(type.code());
+		ProgressUnit unit = units.stream()
+			.filter(u -> u.key().equals(unitKey))
+			.findFirst()
+			.orElseThrow(() -> ApiException.badRequest("validation", "unit: not a progress unit of this item"));
+		check(value >= 0 && value <= ProgressRules.MAX, "value: 0-" + ProgressRules.MAX);
+		UserItemView now = myItem(userId, itemId);
+		Map<String, Object> progress = new HashMap<>(now.progress());
+		progress.put(unit.key(), value);
+		Integer total = unit.totalOf(item.attributes());
+		List<String> states = rules.trackingStates(hobby).stream().map(HobbyRules.TrackingState::code).toList();
+		boolean finished = unit == units.getFirst() && total != null && value >= total && states.contains("COMPLETED");
+		String status = now.trackingStatus();
+		if (finished) {
+			status = "COMPLETED";
+		}
+		else if (value > 0 || status == null || "COMPLETED".equals(status)) {
+			// Un tomo no reabre algo terminado: solo la unidad principal
+			if (!"COMPLETED".equals(status) || unit == units.getFirst()) {
+				status = CollectionImportService.adaptStatus("IN_PROGRESS", states);
+			}
+		}
+		java.time.LocalDate today = java.time.LocalDate.now(clock);
+		java.time.LocalDate started = now.startedAt() == null && value > 0 ? today : now.startedAt();
+		java.time.LocalDate ended = !"COMPLETED".equals(status) ? null : now.finishedAt() != null ? now.finishedAt() : today;
+		if (started != null && ended != null && ended.isBefore(started)) {
+			ended = started;
+		}
+		return save(userId, itemId, new UserItemRequest(now.inCollection(), now.inWishlist(), now.wishlistPriority(), status,
+				progress, now.quantity(), now.condition() == null ? null : UserItem.Condition.valueOf(now.condition()),
+				now.acquiredAt(), now.purchasePriceCents(), now.currency(), now.personalRating(), now.notes(),
+				now.customAttributes(), now.visibility() == null ? null : UserItem.Visibility.valueOf(now.visibility()),
+				started, ended, now.editionId(), null, now.forTrade()), true, null);
+	}
+
+	private List<ProgressUnitView> units(ItemSummary item) {
+		if (item == null) {
+			return List.of();
+		}
+		return units(item.hobbyId(), item.contentTypeId()).stream()
+			.map(u -> new ProgressUnitView(u.key(), I18n.resolve(u.label()), I18n.resolve(u.plural()),
+					u.totalOf(item.attributes())))
+			.toList();
+	}
+
+	private List<ProgressUnit> units(UUID hobbyId, UUID contentTypeId) {
+		return rules.activeHobby(hobbyId)
+			.flatMap(h -> rules.contentType(contentTypeId).map(t -> h.progressUnits(t.code())))
+			.orElse(List.of());
 	}
 
 	private String editionLabel(UserItem u) {
@@ -324,7 +388,7 @@ class CollectionService {
 		// item_id primero: el mismo fichero se puede volver a importar (ADR-096)
 		csv.append(String.join(",", "item_id", "title", "hobby", "type", "in_collection", "in_wishlist", "wishlist_priority",
 				"tracking_status", "quantity", "condition", "acquired_at", "purchase_price", "currency",
-				"personal_rating", "started_at", "finished_at", "notes"))
+				"personal_rating", "started_at", "finished_at", "notes", "progress"))
 			.append("\r\n");
 		for (UserItem u : rows) {
 			ItemSummary item = items.get(u.getItemId());
@@ -346,6 +410,10 @@ class CollectionService {
 			cells.add(u.getStartedAt());
 			cells.add(u.getFinishedAt());
 			cells.add(u.getNotes());
+			cells.add(units(item.hobbyId(), item.contentTypeId()).stream()
+				.findFirst()
+				.map(unit -> u.getProgress().get(unit.key()))
+				.orElse(null));
 			csv.append(String.join(",", cells.stream().map(CollectionService::csvCell).toList())).append("\r\n");
 		}
 		return csv.toString();
@@ -516,12 +584,13 @@ class CollectionService {
 				u.getQuantity(), u.getCondition() == null ? null : u.getCondition().name(), u.getAcquiredAt(),
 				u.getPurchasePriceCents(), u.getCurrency(), toInt(u.getPersonalRating()), u.getNotes(),
 				u.getVisibility() == null ? null : u.getVisibility().name(), u.getStartedAt(), u.getFinishedAt(),
-				u.getUpdatedAt(), u.getVersion(), u.getCustomAttributes(), u.getEditionId(), editionLabel, u.isForTrade());
+				u.getUpdatedAt(), u.getVersion(), u.getCustomAttributes(), u.getEditionId(), editionLabel, u.isForTrade(),
+				units(item));
 	}
 
 	private UserItemView emptyView(ItemSummary item) {
 		return new UserItemView(item.id(), false, refs.ref(item), false, false, null, null, new HashMap<>(), 1, null,
-				null, null, null, null, null, null, null, null, null, 0, new HashMap<>(), null, null, false);
+				null, null, null, null, null, null, null, null, null, 0, new HashMap<>(), null, null, false, units(item));
 	}
 
 	private static Integer toInt(Short value) {

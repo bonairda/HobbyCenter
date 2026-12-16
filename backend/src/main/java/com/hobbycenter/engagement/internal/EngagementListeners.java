@@ -30,8 +30,11 @@ class EngagementListeners {
 
 	private final EvaluationQueue queue;
 
+	private final PartRatingService partRatings;
+
 	EngagementListeners(AchievementService achievements, ReviewService reviews, GoalService goals,
-			EvaluationQueue queue) {
+			EvaluationQueue queue, PartRatingService partRatings) {
+		this.partRatings = partRatings;
 		this.achievements = achievements;
 		this.reviews = reviews;
 		this.goals = goals;
@@ -89,6 +92,7 @@ class EngagementListeners {
 	@ApplicationModuleListener
 	void on(UserAnonymized e) {
 		reviews.deleteAllOf(e.userId());
+		partRatings.deleteAllOf(e.userId());
 		achievements.deleteAllOf(e.userId());
 		goals.deleteAllOf(e.userId());
 	}

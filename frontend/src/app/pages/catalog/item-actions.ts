@@ -1,6 +1,15 @@
 import { EditionSelect } from '../../shared/editions';
 import { MyItems } from '../../core/collection/my-items.service';
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -19,6 +28,7 @@ import { getMyItem } from '../../api/fn/collection-controller/get-my-item';
 import { listMyLists } from '../../api/fn/lists-controller/list-my-lists';
 import { listTrackingStates } from '../../api/fn/collection-controller/list-tracking-states';
 import { removeListItem } from '../../api/fn/lists-controller/remove-list-item';
+import { saveMyItemProgress } from '../../api/fn/collection-controller/save-my-item-progress';
 import { saveMyItem } from '../../api/fn/collection-controller/save-my-item';
 import { ListSummaryView } from '../../api/models/list-summary-view';
 import { TrackingStateView } from '../../api/models/tracking-state-view';
@@ -115,19 +125,57 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
                   }
                 </mat-select>
               </mat-form-field>
+              @for (u of s.units; track u.key) {
+                @let value = reached(s, u.key);
+                <div class="unit">
+                  <button
+                    mat-icon-button
+                    [disabled]="saving() || value === 0"
+                    (click)="setProgress(u.key, value - 1)"
+                    [attr.aria-label]="t('itemActions.unitLess', { label: u.label })"
+                  >
+                    <mat-icon>remove</mat-icon>
+                  </button>
+                  <mat-form-field subscriptSizing="dynamic" class="count">
+                    <mat-label>{{ u.label }}</mat-label>
+                    <input
+                      matInput
+                      type="number"
+                      inputmode="numeric"
+                      min="0"
+                      [max]="u.total ?? 20000"
+                      [value]="value || ''"
+                      (change)="setProgress(u.key, +$any($event.target).value || 0)"
+                    />
+                    @if (u.total) {
+                      <span matTextSuffix>/ {{ u.total }}</span>
+                    }
+                  </mat-form-field>
+                  <button
+                    mat-stroked-button
+                    [disabled]="saving() || value === (u.total ?? 20000)"
+                    (click)="setProgress(u.key, value + 1)"
+                    [attr.aria-label]="t('itemActions.unitMore', { label: u.label })"
+                  >
+                    +1
+                  </button>
+                </div>
+              }
               @if (s.trackingStatus) {
-                <mat-form-field subscriptSizing="dynamic" class="small">
-                  <mat-label>{{ t('itemActions.progress') }}</mat-label>
-                  <input
-                    matInput
-                    type="number"
-                    min="0"
-                    max="100"
-                    [value]="s.progress['percent'] ?? ''"
-                    (change)="saveProgress($any($event.target).value)"
-                  />
-                  <span matTextSuffix>%</span>
-                </mat-form-field>
+                @if (!s.units.length) {
+                  <mat-form-field subscriptSizing="dynamic" class="small">
+                    <mat-label>{{ t('itemActions.progress') }}</mat-label>
+                    <input
+                      matInput
+                      type="number"
+                      min="0"
+                      max="100"
+                      [value]="s.progress['percent'] ?? ''"
+                      (change)="saveProgress($any($event.target).value)"
+                    />
+                    <span matTextSuffix>%</span>
+                  </mat-form-field>
+                }
                 <mat-form-field subscriptSizing="dynamic" class="date">
                   <mat-label>{{ t('itemActions.startedAt') }}</mat-label>
                   <input
@@ -307,7 +355,7 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
     .row {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 12px 8px;
       align-items: center;
       margin-bottom: 8px;
     }
@@ -341,6 +389,17 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
     }
     .small {
       width: 140px;
+    }
+    .unit {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .count {
+      width: 160px;
+      [matTextSuffix] {
+        white-space: nowrap;
+      }
     }
     .toggle {
       margin-left: -12px;
@@ -382,6 +441,8 @@ export class ItemActions {
   readonly modules = input<string[]>([]);
   readonly collectible = input(true);
   readonly trackable = input(false);
+  /** Por qué episodio o capítulo va; null si este item no se sigue así (ADR-121). */
+  readonly progressed = output<number | null>();
 
   protected readonly conditions = CONDITIONS;
   protected readonly state = signal<UserItemView | null>(null);
@@ -409,8 +470,7 @@ export class ItemActions {
       untracked(() => {
         if (!logged) return;
         this.api.invoke(getMyItem, { itemId }).then((s) => {
-          this.state.set(s);
-          this.syncCustom(s.customAttributes);
+          this.show(s);
         });
         this.api
           .invoke(listTrackingStates, { slug: hobby })
@@ -418,6 +478,47 @@ export class ItemActions {
           .catch(() => this.states.set([]));
       });
     });
+  }
+
+  private show(s: UserItemView): void {
+    this.state.set(s);
+    this.syncCustom(s.customAttributes);
+    this.progressed.emit(
+      this.trackingEnabled() && s.units.length ? this.reached(s, s.units[0].key) : null,
+    );
+  }
+
+  protected reached(s: UserItemView, unit: string): number {
+    return Number(s.progress[unit] ?? 0);
+  }
+
+  /** Voy por este episodio o capítulo (el principal del item). */
+  reach(value: number): void {
+    const unit = this.state()?.units[0];
+    if (unit) this.setProgress(unit.key, value);
+  }
+
+  protected setProgress(unit: string, value: number): void {
+    const before = this.state()?.trackingStatus;
+    this.saving.set(true);
+    this.api
+      .invoke(saveMyItemProgress, {
+        itemId: this.itemId(),
+        body: { unit, value: Math.max(0, Math.min(20000, Math.round(value))) },
+      })
+      .then((next) => {
+        this.show(next);
+        void this.myItems.reload();
+        if (next.trackingStatus === 'COMPLETED' && before !== 'COMPLETED') {
+          this.snack.open(this.transloco.translate('itemActions.finished'), undefined, {
+            duration: 4000,
+          });
+        }
+      })
+      .catch((e) =>
+        this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }),
+      )
+      .finally(() => this.saving.set(false));
   }
 
   protected round(value: number): number {
@@ -499,9 +600,8 @@ export class ItemActions {
     this.api
       .invoke(saveMyItem, { itemId: this.itemId(), body })
       .then((next) => {
-        this.state.set(next);
+        this.show(next);
         void this.myItems.reload();
-        this.syncCustom(next.customAttributes);
         if (removed) {
           this.snack
             .open(

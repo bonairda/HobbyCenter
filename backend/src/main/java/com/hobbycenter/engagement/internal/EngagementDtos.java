@@ -68,6 +68,29 @@ final class EngagementDtos {
 	}
 
 	/**
+	 * Un episodio o capítulo (ADR-121).
+	 * @param average nota media de la comunidad; null sin votos
+	 * @param mine voto de quien mira
+	 */
+	record ItemPartView(@Schema(requiredMode = REQUIRED) int number, Double average,
+			@Schema(requiredMode = REQUIRED) long votes, Integer mine) {
+	}
+
+	/**
+	 * @param label qué se vota («Episodio»); null si este item no se vota por partes
+	 * @param total cuántos tiene; null si no se sabe
+	 * @param count cuántos se enseñan en total
+	 */
+	record ItemPartsView(String label, String plural, Integer total,
+			@Schema(requiredMode = REQUIRED) List<ItemPartView> parts, @Schema(requiredMode = REQUIRED) int page,
+			@Schema(requiredMode = REQUIRED) int size, @Schema(requiredMode = REQUIRED) int count,
+			@Schema(requiredMode = REQUIRED) int totalPages) {
+	}
+
+	record PartRatingRequest(@Schema(requiredMode = REQUIRED) Integer rating) {
+	}
+
+	/**
 	 * @param rating nota de 1 a 10
 	 * @param title opcional, hasta 150 caracteres
 	 * @param body opcional, hasta 10000 caracteres

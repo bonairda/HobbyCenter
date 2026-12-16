@@ -34,7 +34,7 @@ final class ForeignFormats {
 
 	/** Columnas de salida (nombres que entiende el importador). */
 	static final List<String> HEADER = List.of("title", "code", "in_collection", "in_wishlist", "wishlist_priority",
-			"tracking_status", "personal_rating", "started_at", "finished_at", "notes", "for_trade");
+			"tracking_status", "personal_rating", "started_at", "finished_at", "notes", "for_trade", "progress");
 
 	enum Format {
 
@@ -182,7 +182,8 @@ final class ForeignFormats {
 				String score = text(e, "my_score");
 				out.add(row(title, "", !planned, planned, "", planned ? "" : status,
 						score.equals("0") ? "" : scale(score, 10), date(text(e, "my_start_date")),
-						date(text(e, "my_finish_date")), text(e, "my_comments"), false));
+						date(text(e, "my_finish_date")), text(e, "my_comments"), false,
+						planned ? "" : text(e, tag.equals("anime") ? "my_watched_episodes" : "my_read_chapters")));
 			}
 		}
 		if (out.size() == 1 && doc.getElementsByTagName("myanimelist").getLength() == 0) {
@@ -211,8 +212,14 @@ final class ForeignFormats {
 	private static List<String> row(String title, String code, boolean inCollection, boolean inWishlist,
 			String priority, String status, String rating, String started, String finished, String notes,
 			boolean forTrade) {
+		return row(title, code, inCollection, inWishlist, priority, status, rating, started, finished, notes, forTrade, "");
+	}
+
+	private static List<String> row(String title, String code, boolean inCollection, boolean inWishlist,
+			String priority, String status, String rating, String started, String finished, String notes,
+			boolean forTrade, String progress) {
 		return List.of(title, code, String.valueOf(inCollection), String.valueOf(inWishlist), priority, status, rating,
-				started, finished, notes == null ? "" : notes, String.valueOf(forTrade));
+				started, finished, notes == null ? "" : notes, String.valueOf(forTrade), progress);
 	}
 
 	private static String get(List<String> r, List<String> header, String column) {

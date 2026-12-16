@@ -1700,3 +1700,24 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 **Consecuencias:** `e2e/mobile.spec.ts` simula las barras del sistema y busca iconos cortados y campos aplastados, también en la administración. El cierre solo se puede comprobar en un Android real.
 
 ---
+
+### ADR-121 · Progreso por unidades, votos por episodio y relevancia por popularidad <a id="adr-121"></a>
+**Contexto:** en anime y manga solo se podía apuntar un porcentaje. Además, sin texto de búsqueda, «Relevancia» era el mismo orden que «Título»: no había ningún dato de popularidad guardado.
+
+**Decisión:**
+- **Unidades de progreso** por tipo de contenido, en `config.progress` del módulo `TRACKING`: código, atributo con el total y nombres. Anime: episodio. Manga: capítulo y tomo. Otro hobby las activa con configuración, sin código.
+- La primera unidad es la principal: da el porcentaje, se vota y decide cuándo se termina. El servidor recorta cada valor al total en vez de rechazarlo, porque el total del catálogo puede cambiar.
+- Apuntar el primer episodio empieza el seguimiento; llegar al último lo da por terminado; volver atrás lo reabre. Marcar «Completado» a mano rellena lo que se sabe.
+- **Votos** de 1 a 10 en `item_part_ratings` (Engagement), con el módulo `REVIEWS`. Se publica la media, nunca quién votó. Sin total conocido (en emisión), la lista llega hasta donde va quien mira o hasta el último votado.
+- **Relevancia:** `items.popularity_rank` es el puesto en la lista de populares de cada fuente. Se guarda en la carga inicial y se pone al día al sincronizar. Buscando, mandan el título igual, el que empieza así y el que lo contiene; después, la popularidad. Es también el orden por defecto del catálogo.
+
+**Alternativas descartadas:**
+- Ordenar por la nota de la fuente: no todas la dan y sube títulos poco conocidos.
+- Guardar cada episodio visto: más datos y más toques para lo mismo.
+
+**Consecuencias:**
+- Lo importado antes de este cambio toma como puesto su orden de llegada, casi el de popularidad, hasta la siguiente sincronización.
+- Sincronizar hace alguna petición más a cada fuente; si falla, se queda el puesto anterior.
+- Las series de TV siguen con porcentaje: necesitan temporada y episodio.
+
+---

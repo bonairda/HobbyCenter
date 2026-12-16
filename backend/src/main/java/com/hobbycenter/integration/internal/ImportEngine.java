@@ -254,6 +254,17 @@ class ImportEngine {
 		}
 	}
 
+	/** Guarda el puesto de popularidad de los items importados, en el orden que da el proveedor (ADR-121). */
+	void rankByPopularity(Integration integration, List<String> externalIds) {
+		if (externalIds.isEmpty()) {
+			return;
+		}
+		Map<String, UUID> known = refs.findByIntegrationIdAndExternalIdIn(integration.getId(), Set.copyOf(externalIds))
+			.stream()
+			.collect(Collectors.toMap(ExternalReference::getExternalId, ExternalReference::getItemId, (a, b) -> a));
+		importer.rankByPopularity(externalIds.stream().map(known::get).filter(java.util.Objects::nonNull).toList());
+	}
+
 	/** Item importado por id externo (solo los que siguen vivos). */
 	Map<String, UUID> importedItems(Integration integration, Set<String> externalIds) {
 		return refs.findByIntegrationIdAndExternalIdIn(integration.getId(), externalIds)

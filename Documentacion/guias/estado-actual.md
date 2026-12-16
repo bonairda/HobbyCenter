@@ -2,7 +2,7 @@
 
 > Punto de retorno para continuar el trabajo. Actualizar al cerrar cada fase.
 
-**Fecha:** 2026-12-16 · **Última fase implementada: Fase 27 · Coleccionar sets** (0.27.0, en `main` con el PR #31). También están en `main` la compra directa en tiendas y la revisión general (PR #30). La release pública es la Fase 28, aparcada. Staging (Fase 7) sigue sin montar y la app Android no está publicada.
+**Fecha:** 2026-12-16 · **Última fase implementada: Fase 27 · Coleccionar sets** (0.27.0, en `main` con el PR #31). Después, la 0.27.1: episodios, votos y orden por relevancia en anime y manga, y arreglos de la app móvil ([ADR-120](../08-registro-decisiones.md#adr-120), [ADR-121](../08-registro-decisiones.md#adr-121)). También están en `main` la compra directa en tiendas y la revisión general (PR #30). La release pública es la Fase 28, aparcada. Staging (Fase 7) sigue sin montar y la app Android no está publicada.
 
 ## Fases
 
