@@ -70,6 +70,8 @@ test('accesibilidad: pantallas con sesión', async ({ page, request }) => {
     ['ajustes de perfil', '/settings/profile'],
     ['importar colección', '/h/gaming/collection/import'],
     ['mensajes', '/messages'],
+    ['ayuda', '/support'],
+    ['nueva solicitud', '/support/new?kind=BUG'],
     ['ajustes de seguridad', '/settings/security'],
   ] as const) {
     await page.goto(url);
@@ -106,6 +108,7 @@ test('accesibilidad: panel de administración', async ({ page }) => {
     '/admin/integrations',
     '/admin/reports',
     '/admin/disputes',
+    '/admin/support',
     '/admin/shops',
     '/admin/users',
     '/admin/roles',

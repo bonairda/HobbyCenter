@@ -13,7 +13,7 @@ import { NotificationService } from '../../core/notifications/notification.servi
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { EmptyState } from '../../shared/states';
 
-type Filter = '' | 'DIRECT' | 'MARKETPLACE' | 'RESERVATION';
+type Filter = '' | 'DIRECT' | 'MARKETPLACE' | 'RESERVATION' | 'SUPPORT';
 
 /**
  * Bandeja única de mensajes (/messages, ADR-094): conversaciones con otras personas, compras del
@@ -191,7 +191,7 @@ export class Inbox {
   private readonly messages = inject(MessagesService);
   private readonly notifications = inject(NotificationService);
   protected readonly language = inject(LanguageService);
-  protected readonly filters: Filter[] = ['', 'DIRECT', 'MARKETPLACE', 'RESERVATION'];
+  protected readonly filters: Filter[] = ['', 'DIRECT', 'MARKETPLACE', 'RESERVATION', 'SUPPORT'];
   protected readonly filter = signal<Filter>('');
   protected readonly threads = signal<InboxThreadView[] | null>(null);
 

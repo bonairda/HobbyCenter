@@ -12,6 +12,7 @@ Doble clic en «Panel» para tenerlo todo en un menú, o en cada acceso suelto:
   Restaurar una copia         Eliges una y pide confirmación. Antes guarda lo que hay
   Cambiar carpeta de copias   Otro disco o una carpeta sincronizada con la nube
   Configurar correo           Para que los correos lleguen de verdad (por ejemplo, con Gmail)
+  Avisos del movil            Activa las notificaciones de la app Android (con Firebase, gratis)
   Buzon de correos            Los correos, mientras no configures uno de verdad
   Actualizar                  Instala la última versión, con una copia antes
 

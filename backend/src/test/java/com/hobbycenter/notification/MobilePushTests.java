@@ -163,6 +163,13 @@ class MobilePushTests {
 		assertThat(claims).contains("\"iss\":\"push@hc-test.iam.gserviceaccount.com\"")
 			.contains("firebase.messaging");
 
+		// Aviso de prueba (ADR-122): directo a sus dispositivos, con el resultado
+		assertThat(send(ana, "POST", "/api/v1/me/devices/test", null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.devices").isEqualTo(1);
+			assertThat(json).extractingPath("$.sent").isEqualTo(1);
+		});
+		assertThat(SENT.getLast()).contains("live-token").contains("/settings/notifications");
+
 		// Baja del dispositivo al cerrar sesión en la app
 		assertThat(send(ana, "POST", "/api/v1/me/devices/mobile/remove", "{\"platform\":\"ANDROID\",\"token\":\"live-token\"}"))
 			.hasStatus(HttpStatus.NO_CONTENT);

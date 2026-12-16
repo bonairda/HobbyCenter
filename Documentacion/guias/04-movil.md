@@ -30,9 +30,10 @@ Variables (entorno o `-P` de Gradle): `HOBBYCENTER_APP_URL` (web y dominio de lo
 
 ## Puesta en marcha (persona responsable)
 
-1. **Firebase** (push): crear un proyecto en la consola de Firebase y añadir una app Android con el paquete `app.hobbycenter`.
+1. **Firebase** (push): crear un proyecto en la consola de Firebase y añadir una app Android con el paquete `app.hobbycenter`. **Con el servidor en casa**, descargar los dos ficheros y abrir `Servidor\Avisos del movil`: hace lo demás ([guía](07-servidor-en-casa.md#avisos-en-el-movil)). A mano:
    - Descargar `google-services.json` y guardar su contenido como secreto del repositorio `ANDROID_GOOGLE_SERVICES_JSON`. Sin él la app funciona sin push: el complemento `PushSupport` evita registrarlos, porque sin Firebase la app se cerraría ([ADR-120](../08-registro-decisiones.md#adr-120)).
    - En *Configuración del proyecto › Cuentas de servicio*, generar una clave privada (JSON) y ponerla en `FCM_SERVICE_ACCOUNT` del `.env` del servidor (`base64 -w0 fichero.json`). No commitearla.
+   - Comprobarlo en la app: *Ajustes › Notificaciones › Enviarme un aviso de prueba*.
 2. **Almacén de claves de subida**: `keytool -genkeypair -v -keystore upload.jks -alias hobbycenter -keyalg RSA -keysize 2048 -validity 10000`. Guardarlo a buen recaudo (sin él no se pueden publicar actualizaciones, salvo pidiendo a Google un cambio de clave).
    - Secretos del repositorio: `ANDROID_KEYSTORE_BASE64` (`base64 -w0 upload.jks`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` y `ANDROID_KEY_PASSWORD`.
    - Variable del repositorio `HOBBYCENTER_APP_URL` si la web no es `https://hobbycenter.app`.
@@ -50,4 +51,5 @@ Variables (entorno o `-P` de Gradle): `HOBBYCENTER_APP_URL` (web y dominio de lo
 | Cámara en las fotos | directiva `hcNativePhoto` (`src/app/shared/native-photo.ts`) |
 | Login con Google | `shared/google-button.ts` abre el navegador del sistema con `client=app`; vuelta en `pages/auth/app-callback.ts` |
 | Envío push | backend `notification/internal/FcmSender.java` (canal `MOBILE_PUSH`) |
+| Ubicación («Tiendas cerca de mí») | permisos en `AndroidManifest.xml`; la pide el WebView al pulsar el botón ([ADR-123](../08-registro-decisiones.md#adr-123)) |
 | App Links | `AndroidManifest.xml` (host del `HOBBYCENTER_APP_URL`) y `/.well-known/assetlinks.json` del backend |

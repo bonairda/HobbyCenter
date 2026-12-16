@@ -25,7 +25,7 @@ Cada contexto es un módulo Spring Modulith ([02](02-arquitectura.md)). Se indic
 ┌────▼─────┐   ┌──────────────┐   ┌──────────┐   ┌──────────────┐
 │  Social  │──►│ Notification │   │   News   │   │  Dashboard   │
 └──────────┘   └──────────────┘   └──────────┘   └──────────────┘
-  Transversales: Files, Audit, Moderation, Billing (pagos), Messaging (mensajes directos y bandeja única, Fase 24)
+  Transversales: Files, Audit, Moderation, Billing (pagos), Messaging (mensajes directos y bandeja única, Fase 24), Support (ayuda y sugerencias)
 ```
 
 ---
@@ -300,6 +300,7 @@ Resumen por módulo de lo que se añadió al cerrar la deuda pendiente (detalle 
 | `system` | Endpoints técnicos de la plataforma (`/api/v1/system/info`, con la versión del `pom.xml`). Desde la Fase 17, novedades por versión (`releases`, [ADR-060](08-registro-decisiones.md#adr-060)). |
 | `moderation` | Fase 5. Reportes de usuarios sobre items, perfiles, listas, actividades y comentarios (Fase 8), posts (Fase 10), reseñas (Fase 12) y anuncios del mercado (Fase 15), cola para moderación y registro en `moderation_actions`; al resolver puede borrar actividades, comentarios, posts y reseñas y retirar anuncios. Depende de Content, Identity, Configuration, Collection, Social, Community, Engagement y Marketplace (solo sus APIs públicas). |
 | `billing` | Fase 14. Suscripción Premium con Stripe ([ADR-052](08-registro-decisiones.md#adr-052)): Checkout (prueba de 14 días, Stripe Tax), Customer Portal y webhooks firmados e idempotentes que cambian el plan con `EntitlementService.changePlan`; copia del estado en `billing_customers` / `billing_subscriptions`; eventos `PremiumStarted`, `PremiumTrialEnding`, `PremiumPaymentFailed` y `PremiumEnded` (avisos de Notification); listado de suscripciones para administración. Depende de Entitlements e Identity. Connect para el Marketplace v2 ([ADR-011](08-registro-decisiones.md#adr-011)). |
+| `support` | Ideas con votos, errores y peticiones de ayuda, con su conversación y la cola del equipo ([ADR-122](08-registro-decisiones.md#adr-122)). Depende de Identity (`UserDirectory`, `StaffDirectory`) y Files (`SUPPORT`). Publica `SupportEvents` (Notification) e implementa `InboxSource`, `AdminMetrics`, `AdminUserFacts`, `FileReferences` y `PersonalDataContributor`. |
 | `shared` | Tipos comunes (ids, paginación, errores, i18n). Sin lógica de negocio. |
 | `ai` | Fase 18. Ayudas de IA solo para Premium ([ADR-061](08-registro-decisiones.md#adr-061)): API `AiAssistant` (JSON que cumple un schema), proveedor intercambiable por configuración (`ANTHROPIC` con el SDK oficial, `OPENAI_COMPATIBLE`), permiso `ai.assist`, límite diario, presupuesto mensual y registro de uso. La usan Content (autocompletar fichas) y News (resúmenes). Depende de Entitlements e Identity (RGPD). |
 | `shared.crypto` | `SecretCipher`: cifrado AES-256-GCM de secretos guardados en BD (credenciales de integraciones, incluidas las fuentes REST configuradas, y clave de la IA). |

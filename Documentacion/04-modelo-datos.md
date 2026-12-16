@@ -464,6 +464,12 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 - `item_part_ratings` (Engagement): `item_id`, `unit`, `number` (1-20000), `user_id`, `rating` (1-10), `created_at`, `updated_at`; clave (`item_id`, `unit`, `number`, `user_id`).
 - `items.popularity_rank` (null = sin dato; 1 = el más popular de su fuente).
 
+**Ayuda y sugerencias (V84, [ADR-122](08-registro-decisiones.md#adr-122)):**
+- `support_tickets`: `user_id` (null si la cuenta se borró), `kind` (FEATURE, IMPROVEMENT, BUG, HELP), `title`, `body`, `status` (NEW, REVIEWING, PLANNED, IN_PROGRESS, WAITING, DONE, DECLINED), `note` (respuesta visible), `image_ids` y `context` (jsonb), `awaiting_staff`, `created_at`, `updated_at`.
+- `support_messages`: `ticket_id`, `author_id`, `staff`, `body`, `created_at`.
+- `support_votes`: clave (`ticket_id`, `user_id`).
+- `files.purpose` admite `SUPPORT`; permiso `support.manage`; plantillas `SUPPORT_NEW`, `SUPPORT_REPLY` y `SUPPORT_STATUS`.
+
 ## Resumen de cambios frente a la lista de v3
 
 | v3 | Ahora |

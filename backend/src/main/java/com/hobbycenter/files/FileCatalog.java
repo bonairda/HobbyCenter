@@ -27,7 +27,9 @@ public interface FileCatalog {
 
 	enum FilePurpose {
 
-		AVATAR, BANNER, ITEM_IMAGE, POST_ATTACHMENT, LISTING_PHOTO
+		AVATAR, BANNER, ITEM_IMAGE, POST_ATTACHMENT, LISTING_PHOTO,
+		/** Captura adjunta a una solicitud de ayuda (ADR-122). */
+		SUPPORT
 
 	}
 

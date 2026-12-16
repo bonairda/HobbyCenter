@@ -18,6 +18,13 @@ import { isNativeApp } from './platform';
  */
 const PushSupport = registerPlugin<{ available(): Promise<{ value: boolean }> }>('PushSupport');
 
+/**
+ * Avisos en este móvil: {@code on}; {@code denied}, sin permiso de Android; {@code apk}, la app
+ * instalada no lleva Firebase; {@code error}, Google no ha dado el identificador del móvil;
+ * {@code server}, el servidor no tiene Firebase (lo sabe la pantalla de ajustes).
+ */
+export type AppPushState = 'on' | 'denied' | 'apk' | 'error' | 'server';
+
 const BAR_STYLES: Record<ThemeMode, SystemBarsStyle> = {
   SYSTEM: SystemBarsStyle.Default,
   LIGHT: SystemBarsStyle.Light,
@@ -120,6 +127,17 @@ export class NativeApp {
     doc.body.append(probe);
     doc.documentElement.classList.toggle('text-zoomed', probe.offsetHeight > 102);
     probe.remove();
+  }
+
+  /** Cómo están los avisos en este móvil; si hace falta, vuelve a pedirlos y espera el registro. */
+  async pushState(): Promise<AppPushState> {
+    const ready = await PushSupport.available().catch(() => ({ value: false }));
+    if (!ready.value) return 'apk';
+    await this.registerPush();
+    const status = await PushNotifications.checkPermissions().catch(() => null);
+    if (status?.receive !== 'granted') return 'denied';
+    for (let i = 0; i < 20 && !this.pushToken; i++) await new Promise((r) => setTimeout(r, 250));
+    return this.pushToken ? 'on' : 'error';
   }
 
   private async registerPush(): Promise<void> {

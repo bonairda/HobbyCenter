@@ -16,7 +16,7 @@
 		Referrer-Policy "strict-origin-when-cross-origin"
 		X-Frame-Options "DENY"
 		# Cámara solo para la propia web (escanear códigos y cartas, ADR-059)
-		Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+		Permissions-Policy "camera=(self), microphone=(), geolocation=(self)"
 		# Política de contenido (ADR-112): scripts solo propios (OCR con WebAssembly), estilos en línea
 		# por Angular Material, imágenes de los catálogos externos por https y nada de marcos ajenos
 		Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https:; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"

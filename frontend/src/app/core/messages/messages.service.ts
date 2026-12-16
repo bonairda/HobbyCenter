@@ -40,7 +40,7 @@ export class MessagesService {
   }
 
   /** Al abrir un hilo del mercado o de una reserva: queda leído en la bandeja. */
-  read(source: 'MARKETPLACE' | 'RESERVATION', threadId: string): void {
+  read(source: 'MARKETPLACE' | 'RESERVATION' | 'SUPPORT', threadId: string): void {
     if (this.auth.impersonating()) return;
     this.api
       .invoke(markInboxThreadRead, { body: { source, threadId } })

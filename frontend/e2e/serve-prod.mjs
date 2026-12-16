@@ -27,6 +27,8 @@ const policy =
     .replace('img-src ', `img-src ${storage} `)
     .replace('connect-src ', `connect-src ${storage} `) + '; report-uri /csp-report';
 
+const permissions = caddy.match(/Permissions-Policy "([^"]+)"/)[1];
+
 const types = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript',
@@ -73,6 +75,7 @@ createServer(async (req, res) => {
   res.writeHead(200, {
     'Content-Type': types[extname(file)] ?? 'application/octet-stream',
     'Content-Security-Policy': policy,
+    'Permissions-Policy': permissions,
   });
   res.end(await readFile(file));
 }).listen(port, () => console.log(`Build de producción con CSP en http://localhost:${port}`));

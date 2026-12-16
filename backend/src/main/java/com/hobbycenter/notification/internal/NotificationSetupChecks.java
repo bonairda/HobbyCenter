@@ -22,7 +22,11 @@ class NotificationSetupChecks implements SetupChecks {
 
 	private final String mailHost;
 
-	NotificationSetupChecks(NotificationProperties props, @Value("${spring.mail.host:}") String mailHost) {
+	private final FcmSender fcm;
+
+	NotificationSetupChecks(NotificationProperties props, @Value("${spring.mail.host:}") String mailHost,
+			FcmSender fcm) {
+		this.fcm = fcm;
 		this.props = props;
 		this.mailHost = mailHost == null ? "" : mailHost.strip().toLowerCase(java.util.Locale.ROOT);
 	}
@@ -31,9 +35,8 @@ class NotificationSetupChecks implements SetupChecks {
 	public List<SetupCheck> setupChecks() {
 		return List.of(new SetupCheck("email", Level.REQUIRED, !LOCAL_HOSTS.contains(mailHost), null, "config.read", 20),
 				new SetupCheck("webPush", Level.RECOMMENDED, props.vapid().configured(), null, "config.read", 40),
-				new SetupCheck("mobilePush", Level.OPTIONAL,
-						props.fcm().serviceAccount() != null && !props.fcm().serviceAccount().isBlank(), null,
-						"config.read", 61));
+				// Con una cuenta de servicio que no se puede leer sigue pendiente
+				new SetupCheck("mobilePush", Level.OPTIONAL, fcm.enabled(), null, "config.read", 61));
 	}
 
 }
