@@ -114,7 +114,7 @@ class OAuthController {
 						+ URLEncoder.encode(outcome.returnUrl() == null ? "/" : outcome.returnUrl(), StandardCharsets.UTF_8);
 			}
 			else if (outcome.linked()) {
-				location = props.frontendUrl() + "/settings/account?linked=google";
+				location = props.frontendUrl() + (outcome.app() ? "/auth/app-callback" : "/settings/account") + "?linked=google";
 			}
 			else if (outcome.appCode() != null) {
 				// Enlace de la app (Android App Link): la app canjea el código por la sesión
@@ -130,7 +130,7 @@ class OAuthController {
 		catch (OAuthFlowException ex) {
 			// Desde la app, el error vuelve a la app (App Link), que lo muestra en su pantalla de login
 			location = props.frontendUrl() + (ex.app() ? "/auth/app-callback" : ex.link() ? "/settings/account" : "/login")
-					+ (ex.app() ? "?error=" : "?oauthError=") + ex.code();
+					+ (!ex.app() ? "?oauthError=" : ex.link() ? "?linkError=" : "?error=") + ex.code();
 		}
 		response.addHeader(HttpHeaders.SET_COOKIE, stateCookie("", Duration.ZERO));
 		return ResponseEntity.status(HttpStatus.FOUND).header(HttpHeaders.LOCATION, location).build();

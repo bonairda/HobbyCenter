@@ -37,7 +37,10 @@ class PokemonTcgConnector implements CatalogConnector {
 
 	static final String CODE = "POKEMONTCG";
 
-	private static final int BATCH = 20;
+	private static final int BATCH = 50;
+
+	/** Máximo de la API por página. */
+	private static final int PAGE = 250;
 
 	private static final String SELECT = "id,name,supertype,subtypes,types,set,number,artist,rarity,flavorText,images,rules";
 
@@ -77,8 +80,24 @@ class PokemonTcgConnector implements CatalogConnector {
 		if (clean.isEmpty()) {
 			return List.of();
 		}
+		return hits("name:\"" + clean + "*\"", limit);
+	}
+
+	/** Número y código de la colección; si no da nada, el número y cuántas cartas tiene («025/198»). */
+	@Override
+	public List<ExternalHit> searchPrint(Map<String, String> credentials, PrintRef print, int limit) {
+		if (print.number() == null) {
+			return List.of();
+		}
+		List<ExternalHit> found = print.setCode() == null ? List.of()
+				: hits("number:" + print.number() + " set.ptcgoCode:" + print.setCode(), limit);
+		return found.isEmpty() && print.total() != null
+				? hits("number:" + print.number() + " set.printedTotal:" + print.total(), limit) : found;
+	}
+
+	private List<ExternalHit> hits(String query, int limit) {
 		JsonNode result = http.get("/cards?orderBy=-set.releaseDate&pageSize=" + Math.clamp(limit, 1, 50) + "&select=" + SELECT
-				+ "&q=" + encode("name:\"" + clean + "*\""), Map.of());
+				+ "&q=" + encode(query), Map.of());
 		List<ExternalHit> hits = new ArrayList<>();
 		if (result != null) {
 			for (JsonNode c : result.path("data")) {
@@ -104,23 +123,28 @@ class PokemonTcgConnector implements CatalogConnector {
 		return records;
 	}
 
-	/** Pokémon de las ediciones más recientes. */
+	/** Pokémon, de las ediciones más recientes a las más antiguas; después, entrenadores y energías. */
 	@Override
 	public List<String> popular(Map<String, String> credentials, int limit) {
-		List<String> ids = new ArrayList<>();
-		for (int page = 1; ids.size() < limit && page <= 20; page++) {
-			JsonNode result = http.get("/cards?select=id&orderBy=-set.releaseDate&pageSize=" + Math.min(250, limit)
-					+ "&page=" + page + "&q=" + encode("supertype:pokemon"), Map.of());
-			if (result == null || result.path("data").isEmpty()) {
-				break;
-			}
-			for (JsonNode c : result.path("data")) {
-				if (ids.size() < limit) {
-					ids.add(text(c.path("id")));
+		java.util.Set<String> ids = new java.util.LinkedHashSet<>();
+		for (String kind : List.of("supertype:pokemon", "-supertype:pokemon")) {
+			for (int page = 1; ids.size() < limit; page++) {
+				JsonNode result = http.get("/cards?select=id&orderBy=-set.releaseDate&pageSize=" + PAGE + "&page=" + page + "&q="
+						+ encode(kind), Map.of());
+				if (result == null) {
+					break;
+				}
+				for (JsonNode c : result.path("data")) {
+					if (ids.size() < limit) {
+						ids.add(text(c.path("id")));
+					}
+				}
+				if (result.path("data").size() < PAGE) {
+					break;
 				}
 			}
 		}
-		return ids;
+		return List.copyOf(ids);
 	}
 
 	@Override

@@ -323,9 +323,10 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | PUT | `/admin/integrations/{code}` | Activar, cron, mapping y credenciales (los valores vacíos conservan los guardados); `If-Match` opcional. Activar sin credenciales → 422 `integration-credentials-missing`; cron inválido → 400 `invalid-cron` |
 | POST | `/admin/integrations/{code}/test` | Prueba las credenciales: 204, o 422 `integration-auth-failed` / 502 `integration-unavailable` |
 | GET | `/admin/integrations/{code}/jobs?limit=` | Últimos jobs |
-| POST | `/admin/integrations/{code}/jobs` | `{type: FULL, limit}` (populares, máx. 2000) o `{type: INCREMENTAL}`; 202 y se ejecuta en segundo plano; 409 `job-running` si ya hay uno |
+| POST | `/admin/integrations/{code}/jobs` | `{type: FULL, limit}` (populares, máx. 50 000), `{type: FULL, all: true}` (todo lo que falte, ADR-128) o `{type: INCREMENTAL}`; 202 y se ejecuta en segundo plano; 409 `job-running` si ya hay uno |
 | GET | `/integrations?hobby=` | Proveedores activos de un hobby, con su `section` si todo lo que traen es de una |
-| GET | `/integrations/{code}/search?q=&limit=` | Búsqueda en el proveedor (`content.propose` o `integration.manage`; 20/min por usuario): título, año, portada, plataformas (etiquetas del schema) e `itemId` si ya está importado |
+| POST | `/admin/integrations/{code}/jobs/{jobId}/cancel` | Detiene un job en cola o en curso; lo importado se queda. 204; 404 si ya terminó |
+| GET | `/integrations/{code}/search?q=&limit=&set=&number=&total=&passcode=` | Con `number` o `passcode` (lo leído en el pie de una carta, ADR-127), esa impresión; si no la encuentra, por `q`. Búsqueda en el proveedor (`content.propose` o `integration.manage`; 20/min por usuario): título, año, portada, plataformas (etiquetas del schema) e `itemId` si ya está importado |
 | POST | `/items/import/{code}/{externalId}` | Importa el item (201) o devuelve el ya importado (200, `created: false`); cuenta para `content.max_proposals_per_day`; un DLC importa también su juego base |
 
 ## Deuda técnica (tras la Fase 15) <a id="deuda-tecnica"></a>
@@ -356,7 +357,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
 | GET | `/items/scan/code?hobby=&section=&code=` | 🔓 | Items publicados del hobby con ese código (EAN-8/13, UPC-A, ITF-14 o ISBN-10; guiones y espacios se ignoran) o un equivalente; `ItemCardView[]` (máx. 10). 400 `invalid-code`, 404 hobby |
-| POST | `/items/scan/text` `{hobby, section, text}` | 🔒 | Candidatos para el texto reconocido (≤ 2000; hasta 12 líneas útiles), mejor coincidencia primero. 429 `rate-limited` (30/min) |
+| POST | `/items/scan/text` `{hobby, section, text, footer}` | 🔒 | `{items, exactItemId, reading}`: candidatos para el nombre y el pie de la carta (ADR-127); `exactItemId` es esa misma impresión y `reading`, lo entendido del pie (`setCode`, `number`, `total`, `year`, `passcode`). Texto (≤ 2000; hasta 12 líneas útiles), mejor coincidencia primero. 429 `rate-limited` (30/min) |
 | POST | `/items/{id}/codes` `{code}` | 🔒 | Asocia el código confirmado al item publicado (idempotente; 404 si no es público; 429 a partir de 60/h) → 204 |
 | GET · DELETE | `/items/{id}/codes` · `/items/{id}/codes/{code}` | 🛡️ `content.item.write` | Códigos aprendidos del item; quitar uno (404 si no está) |
 | GET | `/releases` | 🔓 | Versiones publicadas, la más alta primero: `[{version, releasedOn, title}]` (título según `Accept-Language`) |

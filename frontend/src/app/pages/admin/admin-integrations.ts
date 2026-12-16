@@ -9,10 +9,12 @@ import { MatExpansionModule } from '@angular/material/expansion';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
+import { cancelIntegrationJob } from '../../api/fn/integrations-controller/cancel-integration-job';
 import { deleteIntegration } from '../../api/fn/integrations-controller/delete-integration';
 import { listIntegrationJobs } from '../../api/fn/integrations-controller/list-integration-jobs';
 import { listIntegrations } from '../../api/fn/integrations-controller/list-integrations';
@@ -53,6 +55,7 @@ interface EditIntegration {
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatProgressBarModule,
     MatSlideToggleModule,
     TranslocoDirective,
     ExternalImport,
@@ -160,10 +163,13 @@ interface EditIntegration {
             <div class="row">
               <mat-form-field class="limit">
                 <mat-label>{{ t('admin.integrations.fullLimit') }}</mat-label>
-                <input matInput type="number" min="1" max="2000" [(ngModel)]="it.fullLimit" />
+                <input matInput type="number" min="1" max="50000" [(ngModel)]="it.fullLimit" />
               </mat-form-field>
               <button mat-stroked-button (click)="start(it, 'FULL')" [disabled]="!it.view.active">
                 <mat-icon>download</mat-icon>{{ t('admin.integrations.runFull') }}
+              </button>
+              <button mat-stroked-button (click)="startAll(it)" [disabled]="!it.view.active">
+                <mat-icon>cloud_download</mat-icon>{{ t('admin.integrations.runAll') }}
               </button>
               <button
                 mat-stroked-button
@@ -191,11 +197,34 @@ interface EditIntegration {
                   >
                     {{ t('admin.integrations.status.' + j.status) }}
                   </span>
-                  <span role="cell">{{ t('admin.integrations.type.' + j.type) }}</span>
+                  <span role="cell">{{
+                    t('admin.integrations.type.' + (j.params['all'] ? 'ALL' : j.type))
+                  }}</span>
                   <span role="cell" class="muted">{{
                     j.createdAt | date: 'short' : undefined : language.current()
                   }}</span>
                   <span role="cell" class="stats">{{ summary(j) }}</span>
+                  @if (j.status === 'QUEUED' || j.status === 'RUNNING') {
+                    <button mat-button (click)="cancel(it, j)" [disabled]="cancelling() === j.id">
+                      <mat-icon>stop_circle</mat-icon
+                      >{{
+                        t(
+                          cancelling() === j.id
+                            ? 'admin.integrations.cancelling'
+                            : 'admin.integrations.cancel'
+                        )
+                      }}
+                    </button>
+                  }
+                  @if (progress(j); as p) {
+                    <div role="cell" class="progress">
+                      <mat-progress-bar
+                        [value]="(100 * p.processed) / p.requested"
+                        [attr.aria-label]="t('admin.integrations.status.RUNNING')"
+                      />
+                      <span class="stats">{{ t('admin.integrations.progress', p) }}</span>
+                    </div>
+                  }
                   @if (j.error) {
                     <span role="cell" class="error">{{ j.error }}</span>
                   }
@@ -277,6 +306,9 @@ interface EditIntegration {
     .stats {
       font: var(--mat-sys-body-small);
     }
+    .progress {
+      flex-basis: 100%;
+    }
     .error {
       flex-basis: 100%;
       color: var(--mat-sys-error);
@@ -292,6 +324,8 @@ export class AdminIntegrations implements OnInit {
   protected readonly language = inject(LanguageService);
   private readonly dialogs = inject(Dialogs);
   protected readonly integrations = signal<EditIntegration[]>([]);
+  /** Importación a la que se le ha pedido parar: termina el lote que tiene a medias. */
+  protected readonly cancelling = signal<string | null>(null);
   private poll: ReturnType<typeof setInterval> | undefined;
 
   constructor() {
@@ -413,6 +447,33 @@ export class AdminIntegrations implements OnInit {
       })
       .then(() => this.loadJobs(it.view.code))
       .catch((e) => this.error(e));
+  }
+
+  protected async startAll(it: EditIntegration): Promise<void> {
+    const ok = await this.dialogs.confirm(
+      this.i18n.translate('admin.integrations.allConfirm', { name: it.view.name }),
+    );
+    if (!ok) return;
+    this.api
+      .invoke(startIntegrationJob, { code: it.view.code, body: { type: 'FULL', all: true } })
+      .then(() => this.loadJobs(it.view.code))
+      .catch((e) => this.error(e));
+  }
+
+  protected cancel(it: EditIntegration, job: JobView): void {
+    this.cancelling.set(job.id);
+    this.api
+      .invoke(cancelIntegrationJob, { code: it.view.code, jobId: job.id })
+      .then(() => this.loadJobs(it.view.code))
+      .catch((e) => {
+        this.cancelling.set(null);
+        this.error(e);
+      });
+  }
+
+  protected progress(j: JobView): { processed: number; requested: number } | null {
+    const { processed, requested } = j.stats as { processed?: number; requested?: number };
+    return j.status === 'RUNNING' && requested ? { processed: processed ?? 0, requested } : null;
   }
 
   protected summary(j: JobView): string {

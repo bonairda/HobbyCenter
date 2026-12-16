@@ -4,6 +4,21 @@ Resumen de lo hecho en cada fase y de los cambios decididos. Se añade una entra
 
 Plantilla:
 ```
+## Leer cartas enteras, importar una fuente entera y Google en la app (0.27.5) — 2026-12-16
+
+**Hecho:**
+- Escanear una carta lee el nombre y el pie y encuentra la edición exacta ([ADR-127](08-registro-decisiones.md#adr-127), V88).
+- «Importar todo» en Integraciones, para cualquier hobby ([ADR-128](08-registro-decisiones.md#adr-128), V88).
+- Entrar y vincular con Google desde la app, y `Servidor\Entrar con Google` ([ADR-129](08-registro-decisiones.md#adr-129)).
+
+**Arreglado:** el recuadro de la cámara no marcaba la zona que se leía.
+
+**Comprobado:** tests del backend (pie de las cartas, importación entera, detener, vuelta de Google), E2E `scan-card.spec.ts` con una cámara simulada, lectura de dos imágenes de cartas reales, importación real de YGOPRODeck detenida a medias y tiempos con 20 000 cartas. Falta probarlo con cartas en la mano y Google con un cliente real.
+
+**Pendiente de la persona responsable:** crear el cliente de OAuth en Google Cloud.
+
+---
+
 ## App Android completa (0.27.4) — 2026-12-16
 
 **Hecho:** permisos de la app en `/settings/app`, guardar ficheros y compartir dentro de la app ([ADR-126](08-registro-decisiones.md#adr-126), V87).

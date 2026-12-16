@@ -9,10 +9,22 @@ import { AuthService } from '../../core/auth/auth.service';
 import { isNativeApp } from '../../core/native/platform';
 
 /**
+ * Esta misma dirección, para que la abra la app. Va con su paquete: ninguna otra app la recibe,
+ * aunque el enlace lleve el código de un solo uso.
+ */
+export function appIntent(
+  location: Pick<Location, 'host' | 'pathname' | 'search'>,
+  userAgent: string,
+): string | null {
+  if (!/Android/i.test(userAgent)) return null;
+  return `intent://${location.host}${location.pathname}${location.search}#Intent;scheme=https;package=app.hobbycenter;end`;
+}
+
+/**
  * Vuelta a la app del login con Google (/auth/app-callback?code=, ADR-058): el login se hizo
  * en el navegador del sistema; la app canjea el código de un solo uso por su sesión. Si este
- * enlace se abre en un navegador (la app no está instalada o Android no verificó el dominio),
- * se explica que hay que volver a la app. Con {@code ?error=} (el login falló) se muestra el
+ * enlace se abre en un navegador, un botón lo pasa a la app: Android solo lo hace solo si pudo verificar el
+ * dominio, y un servidor en casa no se ve desde internet (ADR-129). Con {@code ?error=} (el login falló) se muestra el
  * error en la pantalla de login.
  */
 @Component({
@@ -25,6 +37,9 @@ import { isNativeApp } from '../../core/native/platform';
         <a mat-flat-button routerLink="/login">{{ t('auth.login.title') }}</a>
       } @else if (!native) {
         <p>{{ t('auth.oauth.backToApp') }}</p>
+        @if (appLink) {
+          <a mat-flat-button [href]="appLink">{{ t('auth.oauth.openApp') }}</a>
+        }
       } @else {
         <p>{{ t('auth.oauth.signingIn') }}</p>
         <mat-progress-bar mode="indeterminate" />
@@ -42,8 +57,26 @@ export class AppCallback implements OnInit {
   readonly error$ = input<string>(undefined, { alias: 'error' });
   protected readonly error = signal(false);
   protected readonly native = isNativeApp();
+  protected readonly appLink = this.native ? null : appIntent(window.location, navigator.userAgent);
+  /** Vuelta de vincular la cuenta: «google», o el código del error. */
+  readonly linked = input<string>();
+  readonly linkError = input<string>();
 
   async ngOnInit(): Promise<void> {
+    if (!this.native) {
+      // En el navegador no se hace nada con el código: lo canjea la app
+      if (this.appLink) window.location.href = this.appLink;
+      return;
+    }
+    if (this.linked() || this.linkError()) {
+      await this.router.navigate(['/settings/account'], {
+        queryParams: this.linkError()
+          ? { oauthError: this.linkError() }
+          : { linked: this.linked() },
+        replaceUrl: true,
+      });
+      return;
+    }
     const code = this.code();
     const failure = this.error$();
     const mfa = this.mfa();
@@ -62,7 +95,6 @@ export class AppCallback implements OnInit {
       });
       return;
     }
-    if (!this.native) return;
     if (!code) {
       this.error.set(true);
       return;

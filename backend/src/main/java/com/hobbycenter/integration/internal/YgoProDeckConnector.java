@@ -33,6 +33,9 @@ class YgoProDeckConnector implements CatalogConnector {
 
 	private static final int BATCH = 50;
 
+	/** Cartas por página al recorrer el catálogo. */
+	private static final int PAGE = 500;
+
 	private final ConnectorHttp http;
 
 	YgoProDeckConnector(IntegrationProperties props, JsonMapper json, Clock clock) {
@@ -65,8 +68,11 @@ class YgoProDeckConnector implements CatalogConnector {
 		if (clean.isEmpty()) {
 			return List.of();
 		}
-		JsonNode result = http.getOrEmpty("/cardinfo.php?offset=0&num=" + Math.clamp(limit, 1, 50) + "&fname=" + encode(clean),
-				Map.of());
+		return hits(http.getOrEmpty("/cardinfo.php?offset=0&num=" + Math.clamp(limit, 1, 50) + "&fname=" + encode(clean),
+				Map.of()));
+	}
+
+	private static List<ExternalHit> hits(JsonNode result) {
 		List<ExternalHit> hits = new ArrayList<>();
 		if (result != null) {
 			for (JsonNode c : result.path("data")) {
@@ -75,6 +81,15 @@ class YgoProDeckConnector implements CatalogConnector {
 			}
 		}
 		return hits;
+	}
+
+	/** El código de 8 cifras de la esquina inferior es el id de la carta, en cualquier idioma. */
+	@Override
+	public List<ExternalHit> searchPrint(Map<String, String> credentials, PrintRef print, int limit) {
+		if (print.passcode() == null || !print.passcode().matches("[0-9]{8}")) {
+			return List.of();
+		}
+		return hits(http.getOrEmpty("/cardinfo.php?id=" + Long.parseLong(print.passcode()), Map.of()));
 	}
 
 	@Override
@@ -92,18 +107,31 @@ class YgoProDeckConnector implements CatalogConnector {
 		return records;
 	}
 
+	/** Las «staple» (unas 60) y después todo el catálogo, por páginas. */
 	@Override
 	public List<String> popular(Map<String, String> credentials, int limit) {
-		JsonNode result = http.getOrEmpty("/cardinfo.php?staple=yes", Map.of());
-		List<String> ids = new ArrayList<>();
-		if (result != null) {
-			for (JsonNode c : result.path("data")) {
-				if (ids.size() < limit) {
-					ids.add(text(c.path("id")));
-				}
+		java.util.Set<String> ids = new java.util.LinkedHashSet<>();
+		collect("/cardinfo.php?staple=yes", ids, limit);
+		for (int offset = 0; ids.size() < limit; offset += PAGE) {
+			if (collect("/cardinfo.php?num=" + PAGE + "&offset=" + offset, ids, limit) < PAGE) {
+				break;
 			}
 		}
-		return ids;
+		return List.copyOf(ids);
+	}
+
+	/** @return cartas que traía la respuesta */
+	private int collect(String path, java.util.Set<String> ids, int limit) {
+		JsonNode result = http.getOrEmpty(path, Map.of());
+		if (result == null) {
+			return 0;
+		}
+		for (JsonNode c : result.path("data")) {
+			if (ids.size() < limit) {
+				ids.add(text(c.path("id")));
+			}
+		}
+		return result.path("data").size();
 	}
 
 	@Override

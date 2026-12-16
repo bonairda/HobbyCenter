@@ -86,6 +86,18 @@ class ScryfallConnector implements CatalogConnector {
 		return hits;
 	}
 
+	/** Set y número bastan (valen para la carta en cualquier idioma); sin set, número y nombre. */
+	@Override
+	public List<ExternalHit> searchPrint(Map<String, String> credentials, PrintRef print, int limit) {
+		String name = cleanQuery(print.name());
+		if (print.number() == null || (print.setCode() == null && name.isEmpty())) {
+			return List.of();
+		}
+		return search(credentials, Map.of(), print.setCode() != null
+				? "set:" + print.setCode().toLowerCase(Locale.ROOT) + " cn:" + print.number()
+				: "cn:" + print.number() + " " + name, limit);
+	}
+
 	@Override
 	public List<ExternalRecord> fetch(Map<String, String> credentials, Map<String, Object> mapping,
 			Collection<String> externalIds) {
@@ -107,11 +119,17 @@ class ScryfallConnector implements CatalogConnector {
 		return records;
 	}
 
-	/** Cartas más jugadas (orden EDHREC), solo en papel. */
+	/** Cartas más jugadas (orden EDHREC), solo en papel; después, todas las demás impresiones. */
 	@Override
 	public List<String> popular(Map<String, String> credentials, int limit) {
-		List<String> ids = new ArrayList<>();
-		String next = "/cards/search?unique=cards&order=edhrec&q=" + encode("game:paper");
+		java.util.Set<String> ids = new java.util.LinkedHashSet<>();
+		collect("/cards/search?unique=cards&order=edhrec&q=" + encode("game:paper"), ids, limit);
+		collect("/cards/search?unique=prints&order=released&q=" + encode("game:paper"), ids, limit);
+		return List.copyOf(ids);
+	}
+
+	private void collect(String first, java.util.Set<String> ids, int limit) {
+		String next = first;
 		while (next != null && ids.size() < limit) {
 			JsonNode page = http.get(next, Map.of());
 			if (page == null) {
@@ -126,7 +144,6 @@ class ScryfallConnector implements CatalogConnector {
 			next = page.path("has_more").asBoolean(false) && url.startsWith(http.api()) ? url.substring(http.api().length())
 					: null;
 		}
-		return ids;
 	}
 
 	@Override

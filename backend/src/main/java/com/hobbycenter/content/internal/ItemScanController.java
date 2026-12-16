@@ -62,8 +62,18 @@ class ItemScanController {
 		return service.similar(id);
 	}
 
-	record ScanTextRequest(@NotBlank String hobby, @NotBlank @Size(max = 2000) String text,
-			@Size(max = 60) String section) {
+	/** @param text el nombre (o todo lo leído); @param footer el pie: colección, número y año */
+	record ScanTextRequest(@NotBlank String hobby, @Size(max = 2000) String text, @Size(max = 60) String section,
+			@Size(max = 1000) String footer) {
+	}
+
+	/** Lo entendido del pie de la carta; null lo que no se reconoce. */
+	record ScanReadingView(String setCode, String number, Integer total, Integer year, String passcode) {
+	}
+
+	/** @param exactItemId el item que es esa misma impresión (colección y número); null si no está o no se sabe */
+	record ScanTextView(@Schema(requiredMode = REQUIRED) List<ItemCardView> items, UUID exactItemId,
+			@Schema(requiredMode = REQUIRED) ScanReadingView reading) {
 	}
 
 	record ItemCodeRequest(@Schema(requiredMode = REQUIRED) @NotBlank @Size(max = 20) String code) {
@@ -76,10 +86,13 @@ class ItemScanController {
 		return service.byCode(hobby, section, code);
 	}
 
-	/** Candidatos para el texto reconocido en una foto (p.ej. el nombre de una carta). */
+	/** Candidatos para lo leído en una foto: el nombre de una carta y, si se lee, su colección y número (ADR-127). */
 	@PostMapping("/items/scan/text")
-	List<ItemCardView> findItemsByText(@Valid @RequestBody ScanTextRequest request) {
-		return service.byText(request.hobby(), request.section(), request.text());
+	ScanTextView findItemsByText(@Valid @RequestBody ScanTextRequest request) {
+		ItemScanService.TextMatches m = service.byText(request.hobby(), request.section(), request.text(), request.footer());
+		CardReading r = m.reading();
+		return new ScanTextView(m.items(), m.exact(),
+				new ScanReadingView(r.setCode(), r.number(), r.total(), r.year(), r.passcode()));
 	}
 
 	/** Recuerda que el código escaneado es de este item (confirmado por el usuario). */

@@ -7,14 +7,14 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { ItemCardView } from '../../models/item-card-view';
 import { ScanTextRequest } from '../../models/scan-text-request';
+import { ScanTextView } from '../../models/scan-text-view';
 
 export interface FindItemsByText$Params {
       body: ScanTextRequest
 }
 
-export function findItemsByText(http: HttpClient, rootUrl: string, params: FindItemsByText$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<ItemCardView>>> {
+export function findItemsByText(http: HttpClient, rootUrl: string, params: FindItemsByText$Params, context?: HttpContext): Observable<StrictHttpResponse<ScanTextView>> {
   const rb = new RequestBuilder(rootUrl, findItemsByText.PATH, 'post');
   if (params) {
     rb.body(params.body, 'application/json');
@@ -25,7 +25,7 @@ export function findItemsByText(http: HttpClient, rootUrl: string, params: FindI
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<Array<ItemCardView>>;
+      return r as StrictHttpResponse<ScanTextView>;
     })
   );
 }

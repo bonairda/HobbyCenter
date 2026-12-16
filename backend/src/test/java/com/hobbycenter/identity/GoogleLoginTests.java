@@ -257,6 +257,28 @@ class GoogleLoginTests {
 			.getResponse();
 	}
 
+	/** Vincular desde la app también pasa por el navegador del sistema y vuelve a la app (ADR-129). */
+	@Test
+	void linkingFromTheMobileAppComesBackToTheApp() {
+		LoggedIn eva = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		String token = JsonPath.read(AuthTestSupport.contentOf(mvc.post()
+			.uri("/api/v1/me/oauth/google/link-token")
+			.header(HttpHeaders.AUTHORIZATION, eva.bearer())
+			.exchange()
+			.getResponse()), "$.token");
+		Map<String, Object> claims = Map.of("sub", "g-eva", "email", "eva@gmail.test", "email_verified", true);
+		assertThat(googleFlow("/", token, claims, true).getHeader(HttpHeaders.LOCATION))
+			.endsWith("/auth/app-callback?linked=google");
+		LoggedIn otra = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		String other = JsonPath.read(AuthTestSupport.contentOf(mvc.post()
+			.uri("/api/v1/me/oauth/google/link-token")
+			.header(HttpHeaders.AUTHORIZATION, otra.bearer())
+			.exchange()
+			.getResponse()), "$.token");
+		assertThat(googleFlow("/", other, claims, true).getHeader(HttpHeaders.LOCATION))
+			.endsWith("/auth/app-callback?linkError=oauth-linked-elsewhere");
+	}
+
 	/**
 	 * Fase 16: desde la app el login se hace en el navegador del sistema; la vuelta no deja
 	 * cookie allí, sino un código de un solo uso que la app canjea por la sesión.

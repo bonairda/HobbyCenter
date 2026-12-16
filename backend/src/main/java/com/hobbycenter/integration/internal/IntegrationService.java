@@ -53,7 +53,18 @@ class IntegrationService {
 
 	static final String PROPOSALS_PER_DAY = "content.max_proposals_per_day";
 
-	private static final int MAX_FULL_LIMIT = 2000;
+	private static final int MAX_FULL_LIMIT = 50_000;
+
+	/** Tope de «todo lo que tenga la fuente»: Scryfall, la mayor, ronda las 100 000 cartas. */
+	private static final int ALL_LIMIT = 200_000;
+
+	/** Puestos de popularidad que se ponen al día al sincronizar. */
+	private static final int RANKED_ON_SYNC = 2000;
+
+	/** Lotes seguidos que pueden fallar antes de dar la importación por fallida. */
+	private static final int MAX_FAILED_BATCHES = 5;
+
+	private static final int IMPORT_BATCH = 50;
 
 	private final IntegrationRepository integrations;
 
@@ -284,8 +295,11 @@ class IntegrationService {
 				PageRequest.of(0, Math.clamp(limit, 1, 100)));
 	}
 
-	/** Encola un job FULL (con {@code limit}) o INCREMENTAL; se ejecuta en segundo plano. */
-	IntegrationJob startJob(String code, IntegrationJob.Type type, Integer limit, UUID requestedBy) {
+	/**
+	 * Encola un job FULL (los {@code limit} más populares o, con {@code all}, todo lo que falte) o
+	 * INCREMENTAL; se ejecuta en segundo plano.
+	 */
+	IntegrationJob startJob(String code, IntegrationJob.Type type, Integer limit, boolean all, UUID requestedBy) {
 		Integration integration = integration(code);
 		requireUsable(integration);
 		if (type == IntegrationJob.Type.SINGLE) {
@@ -296,11 +310,17 @@ class IntegrationService {
 				Set.of(IntegrationJob.Status.QUEUED, IntegrationJob.Status.RUNNING))) {
 			throw ApiException.conflict("job-running", "There is already an import running for this integration");
 		}
-		Map<String, Object> params = type == IntegrationJob.Type.FULL
-				? Map.of("limit", Math.clamp(limit == null ? 100 : limit, 1, MAX_FULL_LIMIT)) : Map.of();
+		Map<String, Object> params = type != IntegrationJob.Type.FULL ? Map.of() : all ? Map.of("all", true)
+				: Map.of("limit", Math.clamp(limit == null ? 100 : limit, 1, MAX_FULL_LIMIT));
 		IntegrationJob job = jobs.save(new IntegrationJob(integration.getId(), type, params, requestedBy, clock.instant()));
 		runner.submit(() -> run(job.getId()));
 		return job;
+	}
+
+	void cancelJob(String code, UUID jobId) {
+		if (jobs.requestCancel(jobId, integration(code).getId()) == 0) {
+			throw ApiException.notFound("Job");
+		}
 	}
 
 	/** Ejecución de un job FULL o INCREMENTAL (hilo de {@link JobRunner}). */
@@ -308,6 +328,11 @@ class IntegrationService {
 		IntegrationJob job = jobs.findById(jobId).orElseThrow();
 		Integration integration = integrations.findById(job.getIntegrationId()).orElseThrow();
 		Instant started = clock.instant();
+		if (jobs.cancelRequested(jobId)) {
+			job.cancel(Map.of(), started);
+			jobs.save(job);
+			return;
+		}
 		job.start(started);
 		jobs.save(job);
 		ImportEngine.Stats stats = new ImportEngine.Stats();
@@ -315,6 +340,7 @@ class IntegrationService {
 			CatalogConnector connector = connector(integration);
 			Map<String, String> credentials = credentials(integration);
 			List<String> ids;
+			List<String> ranking = null;
 			boolean incremental = job.getType() == IntegrationJob.Type.INCREMENTAL;
 			if (incremental) {
 				List<String> known = refs.externalIds(integration.getId());
@@ -322,18 +348,44 @@ class IntegrationService {
 						: connector.changedSince(credentials, known, integration.getLastSyncAt());
 			}
 			else {
-				int limit = ((Number) job.getParams().getOrDefault("limit", 100)).intValue();
+				boolean all = Boolean.TRUE.equals(job.getParams().get("all"));
+				int limit = all ? ALL_LIMIT : ((Number) job.getParams().getOrDefault("limit", 100)).intValue();
 				ids = popular(connector, credentials, integration, limit);
+				ranking = ids;
+				if (all) {
+					// Solo lo que falta: si se queda a medias, al relanzarla sigue donde estaba
+					Set<String> known = new java.util.HashSet<>(refs.completeExternalIds(integration.getId()));
+					ids = ids.stream().filter(id -> !known.contains(id)).toList();
+				}
 			}
-			for (int i = 0; i < ids.size(); i += 50) {
-				List<ExternalRecord> records = connector.fetch(credentials, integration.getMapping(),
-						ids.subList(i, Math.min(ids.size(), i + 50)));
-				engine.importRecords(integration, connector, records, false, !incremental, job.getRequestedBy(), stats);
+			int failedBatches = 0;
+			boolean cancelled = false;
+			for (int i = 0; i < ids.size() && !cancelled; i += IMPORT_BATCH) {
+				List<String> batch = ids.subList(i, Math.min(ids.size(), i + IMPORT_BATCH));
+				try {
+					List<ExternalRecord> records = connector.fetch(credentials, integration.getMapping(), batch);
+					engine.importRecords(integration, connector, records, false, !incremental, job.getRequestedBy(), stats);
+					failedBatches = 0;
+				}
+				catch (ConnectorException ex) {
+					// Un corte pasajero del proveedor no tira una importación de horas
+					if (ex.isAuthentication() || ids.size() <= IMPORT_BATCH || ++failedBatches == MAX_FAILED_BATCHES) {
+						throw ex;
+					}
+					stats.error(batch.size() + " items: " + ex.getMessage());
+				}
+				job.progress(result(stats, ids.size(), i + batch.size()), clock.instant());
+				jobs.save(job);
+				jobs.keepQueued(clock.instant());
+				cancelled = jobs.cancelRequested(jobId);
 			}
-			refreshPopularity(integration, connector, credentials, incremental ? null : ids);
-			Map<String, Object> result = new LinkedHashMap<>(stats.toMap());
-			result.put("requested", ids.size());
-			job.finish(result, clock.instant());
+			refreshPopularity(integration, connector, credentials, ranking);
+			if (cancelled) {
+				job.cancel(job.getStats(), clock.instant());
+				jobs.save(job);
+				return;
+			}
+			job.finish(result(stats, ids.size(), ids.size()), clock.instant());
 			if (incremental) {
 				markSynced(integration.getId(), started);
 			}
@@ -342,6 +394,14 @@ class IntegrationService {
 			job.fail(ex.getMessage(), stats.toMap(), clock.instant());
 		}
 		jobs.save(job);
+	}
+
+	/** @param processed cuántos de los {@code requested} se han mirado ya */
+	private static Map<String, Object> result(ImportEngine.Stats stats, int requested, int processed) {
+		Map<String, Object> result = new LinkedHashMap<>(stats.toMap());
+		result.put("requested", requested);
+		result.put("processed", processed);
+		return result;
 	}
 
 	private static List<String> popular(CatalogConnector connector, Map<String, String> credentials,
@@ -362,7 +422,7 @@ class IntegrationService {
 			List<String> ids = ranking;
 			if (ids == null) {
 				int known = refs.externalIds(integration.getId()).size();
-				ids = known == 0 ? List.of() : popular(connector, credentials, integration, Math.min(known, MAX_FULL_LIMIT));
+				ids = known == 0 ? List.of() : popular(connector, credentials, integration, Math.min(known, RANKED_ON_SYNC));
 			}
 			engine.rankByPopularity(integration, ids);
 		}
@@ -389,7 +449,8 @@ class IntegrationService {
 	record Hit(ExternalHit hit, UUID itemId, com.hobbycenter.content.ItemCatalog.ItemSummary similar) {
 	}
 
-	List<Hit> search(String code, String q, int limit) {
+	/** @param print lo leído en el pie de una carta: si el proveedor encuentra esa impresión, solo esa */
+	List<Hit> search(String code, String q, CatalogConnector.PrintRef print, int limit) {
 		Integration integration = integration(code);
 		requireUsable(integration);
 		UUID user = CurrentUser.id();
@@ -399,8 +460,12 @@ class IntegrationService {
 		if (!limiter.tryAcquire("integration-search|" + user, props.searchesPerMinute(), Duration.ofMinutes(1))) {
 			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "rate-limited", "Too many searches, try again later");
 		}
-		List<ExternalHit> hits = call(
-				() -> connector(integration).search(credentials(integration), integration.getMapping(), q, limit));
+		List<ExternalHit> hits = call(() -> {
+			Map<String, String> credentials = credentials(integration);
+			List<ExternalHit> exact = print.isEmpty() ? List.of()
+					: connector(integration).searchPrint(credentials, print, limit);
+			return exact.isEmpty() ? connector(integration).search(credentials, integration.getMapping(), q, limit) : exact;
+		});
 		Map<String, UUID> imported = engine.importedItems(integration,
 				hits.stream().map(ExternalHit::externalId).collect(Collectors.toCollection(LinkedHashSet::new)));
 		Map<String, String> platformLabels = optionLabels(integration, "platforms");

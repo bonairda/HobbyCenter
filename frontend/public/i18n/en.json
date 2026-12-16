@@ -331,7 +331,8 @@
       "signingIn": "Signing in…",
       "terms": "By continuing with Google you accept the terms and the privacy policy.",
       "appFailed": "Signing in to the app could not be completed. Please try again.",
-      "backToApp": "You are signed in. Go back to the HobbyCenter app to continue."
+      "backToApp": "All done. Go back to the HobbyCenter app to continue.",
+      "openApp": "Open the app"
     }
   },
   "settings": {
@@ -1051,16 +1052,23 @@
         "QUEUED": "Queued",
         "RUNNING": "Running",
         "SUCCEEDED": "Succeeded",
-        "FAILED": "Failed"
+        "FAILED": "Failed",
+        "CANCELLED": "Stopped"
       },
       "type": {
         "FULL": "Popular",
         "INCREMENTAL": "Incremental",
-        "SINGLE": "Single item"
+        "SINGLE": "Single item",
+        "ALL": "Everything"
       },
       "summary": "{{created}} new · {{updated}} updated · {{unchanged}} unchanged · {{failed}} failed",
       "invalidJson": "The mapping is not valid JSON.",
-      "noCredentialsNeeded": "No credentials needed"
+      "noCredentialsNeeded": "No credentials needed",
+      "runAll": "Import everything",
+      "allConfirm": "Everything that {{name}} can list and you do not have yet will be imported. It can be tens of thousands of items: several hours and, for every 10,000, about 2 GB of disk and as much again in backups. It runs in the background and you can stop it. If it is cut off, starting it again continues where it was.",
+      "cancel": "Stop",
+      "cancelling": "Stopping…",
+      "progress": "{{processed}} of {{requested}}"
     },
     "notifications": {
       "title": "Notifications",
@@ -1702,7 +1710,8 @@
         "QUEUED": "Queued",
         "RUNNING": "Running",
         "SUCCEEDED": "Done",
-        "FAILED": "Failed"
+        "FAILED": "Failed",
+        "CANCELLED": "Stopped"
       },
       "checksTitle": "What is missing",
       "levels": {
@@ -1757,7 +1766,9 @@
       },
       "testEmail": "Send test email",
       "testEmailSent": "Sent to {{to}}. If it doesn't arrive in a few minutes, check the spam folder and the sender.",
-      "testEmailFailed": "It could not be sent: {{error}}"
+      "testEmailFailed": "It could not be sent: {{error}}",
+      "wholeSource": "To bring everything from one source (for example, every Pokémon card), use “Import everything” in",
+      "wholeSourceLink": "Integrations"
     },
     "setGrouping": {
       "title": "Sets",
@@ -2848,25 +2859,25 @@
   },
   "scan": {
     "title": "Scan",
-    "lead": "Find what you are holding: scan its barcode (games, LEGO, books) or a card name, and add it to your collection.",
+    "lead": "Find what you are holding: a card, from what is printed on it, or the barcode of a game, a LEGO set or a book. Then add it to your collection.",
     "mode": "What to scan",
     "modes": {
       "code": "Barcode",
-      "text": "Card (name)"
+      "text": "Card"
     },
     "camera": "Camera view",
     "start": "Turn on camera",
     "stop": "Stop",
-    "read": "Read the name",
+    "read": "Read the card",
     "photo": "From a photo",
     "hintCode": "Place the barcode inside the frame; it is read automatically.",
-    "hintText": "Fit the card name in the top frame and tap “Read the name”. The photo never leaves your device.",
+    "hintText": "Frame the whole card, in good light and without glare, and press “Read the card”. It reads the name and, at the bottom, the set, number and year. The photo never leaves your device.",
     "cameraError": "The camera could not be used. Check the permission or pick a photo.",
     "reading": "Reading the text… (the first time the reader is downloaded, a few seconds)",
     "searching": "Searching…",
     "manualCode": "Or type the code",
-    "recognized": "Recognized text",
-    "recognizedHint": "You can correct it and search again.",
+    "recognized": "Name",
+    "recognizedHint": "If something was misread, correct it and search again.",
     "search": "Search",
     "resultsCode": "Results for {{code}}",
     "results": "Results",
@@ -2882,7 +2893,13 @@
     "added": "“{{title}}” added to your collection",
     "already": "“{{title}}” is already in your collection",
     "noBarcode": "No barcode was found in the image.",
-    "ocrFailed": "The text could not be read. Try with more light or another photo."
+    "ocrFailed": "The text could not be read. Try with more light or another photo.",
+    "footer": "Footer: set, number and year",
+    "zoneName": "Name",
+    "zoneFooter": "Set and number",
+    "readAs": "Read on the card: {{read}}",
+    "exact": "This is the printing",
+    "otherPrint": "Your printing is not in the catalogue. These are other printings of the same card; you can import yours below."
   },
   "changelog": {
     "title": "What's new",

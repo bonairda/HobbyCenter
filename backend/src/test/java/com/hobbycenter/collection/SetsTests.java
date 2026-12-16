@@ -214,7 +214,7 @@ class SetsTests {
 			.isEqualTo(only);
 		assertThat(send(ana, "POST", "/api/v1/items/scan/text",
 				"{\"hobby\":\"tcg\",\"section\":\"POKEMON\",\"text\":\"Grifo " + tag + "\"}")).bodyJson()
-			.extractingPath("$[*].id")
+			.extractingPath("$.items[*].id")
 			.isEqualTo(only);
 
 		// Import: por título solo se empareja con lo del juego, y lo de otro juego se rechaza

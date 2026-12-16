@@ -81,8 +81,11 @@ class IntegrationsController {
 
 	}
 
-	/** @param type FULL (los más populares, hasta {@code limit}) o INCREMENTAL */
-	record JobRequest(@NotNull IntegrationJob.Type type, Integer limit) {
+	/**
+	 * @param type FULL (los más populares, hasta {@code limit}) o INCREMENTAL
+	 * @param all con FULL, todo lo que tenga la fuente y falte en el catálogo (ADR-128)
+	 */
+	record JobRequest(@NotNull IntegrationJob.Type type, Integer limit, Boolean all) {
 	}
 
 	record ProviderView(@Schema(requiredMode = REQUIRED) String code, @Schema(requiredMode = REQUIRED) String name,
@@ -172,7 +175,15 @@ class IntegrationsController {
 	@ResponseStatus(HttpStatus.ACCEPTED)
 	@PreAuthorize("hasAuthority('integration.manage')")
 	JobView startIntegrationJob(@PathVariable String code, @RequestBody @jakarta.validation.Valid JobRequest r) {
-		return JobView.of(service.startJob(code, r.type(), r.limit(), CurrentUser.id()));
+		return JobView.of(service.startJob(code, r.type(), r.limit(), Boolean.TRUE.equals(r.all()), CurrentUser.id()));
+	}
+
+	/** Detiene una importación en cola o en curso; lo ya importado se queda. */
+	@PostMapping("/admin/integrations/{code}/jobs/{jobId}/cancel")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@PreAuthorize("hasAuthority('integration.manage')")
+	void cancelIntegrationJob(@PathVariable String code, @PathVariable UUID jobId) {
+		service.cancelJob(code, jobId);
 	}
 
 	// --- Usuarios ---------------------------------------------------------------------------
@@ -185,8 +196,10 @@ class IntegrationsController {
 
 	@GetMapping("/integrations/{code}/search")
 	List<ExternalHitView> searchExternalCatalog(@PathVariable String code, @RequestParam String q,
-			@RequestParam(defaultValue = "10") int limit) {
-		return service.search(code, q, limit)
+			@RequestParam(defaultValue = "10") int limit, @RequestParam(required = false) String set,
+			@RequestParam(required = false) String number, @RequestParam(required = false) Integer total,
+			@RequestParam(required = false) String passcode) {
+		return service.search(code, q, new CatalogConnector.PrintRef(q, set, number, total, passcode), limit)
 			.stream()
 			.map(h -> new ExternalHitView(h.hit().externalId(), h.hit().title(), h.hit().year(), h.hit().coverUrl(),
 					h.hit().platforms(), h.itemId(), h.similar() == null ? null : h.similar().id(),

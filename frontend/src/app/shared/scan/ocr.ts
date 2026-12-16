@@ -1,4 +1,4 @@
-import type { Worker } from 'tesseract.js';
+import type { PSM, Worker } from 'tesseract.js';
 
 /**
  * Reconocimiento de texto (OCR) en el navegador con Tesseract (Fase 17, ADR-059): la foto
@@ -37,14 +37,68 @@ function getWorker(): Promise<Worker> {
   return worker;
 }
 
+/**
+ * Prepara los píxeles (RGBA) para leerlos (ADR-127): en gris, con el contraste estirado entre su
+ * 2 % más oscuro y más claro, y siempre letra oscura sobre fondo claro (el pie de muchas cartas es
+ * al revés).
+ */
+export function toReadable(data: Uint8ClampedArray): void {
+  const histogram = new Uint32Array(256);
+  const count = data.length / 4;
+  for (let i = 0; i < data.length; i += 4) {
+    const gray = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+    data[i] = gray;
+    histogram[gray]++;
+  }
+  const percentile = (p: number): number => {
+    let seen = 0;
+    for (let v = 0; v < 256; v++) {
+      seen += histogram[v];
+      if (seen >= count * p) return v;
+    }
+    return 255;
+  };
+  const low = percentile(0.02);
+  const high = Math.max(low + 1, percentile(0.98));
+  const invert = percentile(0.5) < (low + high) / 2;
+  for (let i = 0; i < data.length; i += 4) {
+    const stretched = Math.min(1, Math.max(0, (data[i] - low) / (high - low))) * 255;
+    data[i] = data[i + 1] = data[i + 2] = invert ? 255 - stretched : stretched;
+    data[i + 3] = 255;
+  }
+}
+
+/** Copia ampliada (la letra del pie mide poco más de 1 mm) y preparada para leerla. */
+export function readable(source: HTMLCanvasElement, width: number): HTMLCanvasElement {
+  const scale = Math.min(4, Math.max(1, width / source.width));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(source.width * scale);
+  canvas.height = Math.round(source.height * scale);
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (!context) return source;
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(source, 0, 0, canvas.width, canvas.height);
+  const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+  toReadable(pixels.data);
+  context.putImageData(pixels, 0, 0);
+  return canvas;
+}
+
+/** Cómo está repartido el texto: una foto entera o un bloque de renglones. */
+export type TextLayout = 'page' | 'block';
+
+const PAGE_MODES = { page: '3', block: '6' } as const;
+
 /** Texto reconocido en la imagen, una línea por renglón. */
 export async function recognizeText(
   image: HTMLCanvasElement,
   onProgress?: (progress: number) => void,
+  layout: TextLayout = 'page',
 ): Promise<string> {
   progressListener = onProgress ?? null;
   try {
     const w = await getWorker();
+    await w.setParameters({ tessedit_pageseg_mode: PAGE_MODES[layout] as PSM });
     const result = await w.recognize(image);
     return result.data.text ?? '';
   } finally {

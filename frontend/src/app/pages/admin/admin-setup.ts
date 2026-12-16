@@ -52,7 +52,7 @@ export function pendingRequired(checks: Pick<SetupCheck, 'level' | 'done'>[]): n
           <div class="load">
             <mat-form-field class="per" subscriptSizing="dynamic">
               <mat-label>{{ t('admin.setup.perSource') }}</mat-label>
-              <input matInput type="number" min="1" max="1000" [(ngModel)]="perSource" />
+              <input matInput type="number" min="1" max="5000" [(ngModel)]="perSource" />
             </mat-form-field>
             <button
               mat-flat-button
@@ -64,6 +64,10 @@ export function pendingRequired(checks: Pick<SetupCheck, 'level' | 'done'>[]): n
             </button>
             <span class="muted small">{{ t('admin.setup.readyCount', { count: ready() }) }}</span>
           </div>
+          <p class="muted small">
+            {{ t('admin.setup.wholeSource') }}
+            <a routerLink="/admin/integrations">{{ t('admin.setup.wholeSourceLink') }}</a>
+          </p>
           @if (importing()) {
             <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('admin.setup.importing')" />
           }

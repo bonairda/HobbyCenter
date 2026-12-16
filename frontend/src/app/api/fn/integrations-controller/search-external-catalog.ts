@@ -13,6 +13,10 @@ export interface SearchExternalCatalog$Params {
   code: string;
   q: string;
   limit?: number;
+  set?: string;
+  number?: string;
+  total?: number;
+  passcode?: string;
 }
 
 export function searchExternalCatalog(http: HttpClient, rootUrl: string, params: SearchExternalCatalog$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<ExternalHitView>>> {
@@ -21,6 +25,10 @@ export function searchExternalCatalog(http: HttpClient, rootUrl: string, params:
     rb.path('code', params.code, {});
     rb.query('q', params.q, {});
     rb.query('limit', params.limit, {});
+    rb.query('set', params.set, {});
+    rb.query('number', params.number, {});
+    rb.query('total', params.total, {});
+    rb.query('passcode', params.passcode, {});
   }
 
   return http.request(

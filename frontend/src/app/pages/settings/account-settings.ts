@@ -8,6 +8,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { changePassword } from '../../api/fn/me-controller/change-password';
+import { isNativeApp } from '../../core/native/platform';
 import { createGoogleLinkToken } from '../../api/fn/o-auth-controller/create-google-link-token';
 import { listAuthProviders } from '../../api/fn/o-auth-controller/list-auth-providers';
 import { listMyLinkedAccounts } from '../../api/fn/o-auth-controller/list-my-linked-accounts';
@@ -189,7 +190,14 @@ export class AccountSettings implements OnInit {
   protected async link(): Promise<void> {
     try {
       const { token } = await this.api.invoke(createGoogleLinkToken);
-      window.location.href = '/api/v1/auth/oauth/google/start?link=' + encodeURIComponent(token);
+      const url = '/api/v1/auth/oauth/google/start?link=' + encodeURIComponent(token);
+      if (isNativeApp()) {
+        // Google no admite entrar dentro de la app: se hace en el navegador y vuelve (ADR-129)
+        const { Browser } = await import('@capacitor/browser');
+        await Browser.open({ url: window.location.origin + url + '&client=app' });
+      } else {
+        window.location.href = url;
+      }
     } catch (e) {
       this.linkedNotice.set(problemCode(e));
     }

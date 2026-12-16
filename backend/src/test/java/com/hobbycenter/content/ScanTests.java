@@ -101,20 +101,57 @@ class ScanTests {
 		String text = "{\"hobby\":\"gaming\",\"text\":\"| Delver of Secrets " + suffix + " 1U\\nCreature — Human Wizard\\n@#\"}";
 		MvcTestResult result = send(ana, "POST", "/api/v1/items/scan/text", text);
 		assertThat(result).hasStatusOk();
-		List<String> found = JsonPath.read(body(result), "$[*].title");
+		List<String> found = JsonPath.read(body(result), "$.items[*].title");
 		assertThat(found).first().isEqualTo("Delver of Secrets " + suffix);
 		assertThat(found).doesNotContain("Otro juego " + suffix);
 
 		// Con una letra mal reconocida también aparece (parecido por trigramas)
 		String typo = "{\"hobby\":\"gaming\",\"text\":\"Dclver of Secrets " + suffix + "\"}";
-		assertThat(JsonPath.<List<String>>read(body(send(ana, "POST", "/api/v1/items/scan/text", typo)), "$[*].title"))
+		assertThat(JsonPath.<List<String>>read(body(send(ana, "POST", "/api/v1/items/scan/text", typo)), "$.items[*].title"))
 			.contains("Delver of Secrets " + suffix);
 
 		assertThat(send(null, "POST", "/api/v1/items/scan/text", text)).hasStatus(HttpStatus.UNAUTHORIZED);
 		assertThat(send(ana, "POST", "/api/v1/items/scan/text", "{\"hobby\":\"gaming\",\"text\":\"@@ !!\"}")).bodyJson()
-			.extractingPath("$")
+			.extractingPath("$.items")
 			.asArray()
 			.isEmpty();
+	}
+
+	/** El pie decide entre impresiones del mismo nombre y vale aunque el nombre esté en otro idioma (ADR-127). */
+	@Test
+	void cardFooterFindsTheExactPrint() {
+		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
+		LoggedIn ana = auth.registerVerifyAndLogin();
+		jdbc.sql("UPDATE hobbies SET status = 'ACTIVE' WHERE slug = 'tcg'").update();
+		UUID hobby = jdbc.sql("SELECT id FROM hobbies WHERE slug = 'tcg'").query(UUID.class).single();
+		UUID type = jdbc.sql("SELECT id FROM content_types WHERE hobby_id = :h AND set_grouping IS NOT NULL")
+			.param("h", hobby)
+			.query(UUID.class)
+			.single();
+		String name = "Zorblax " + Long.toString(System.nanoTime(), 36);
+		String card = "{\"game\":\"MAGIC\",\"setCode\":\"%s\",\"collectorNumber\":\"%s\"}";
+		item(hobby.toString(), type.toString(), name, card.formatted("QZA", "12"));
+		UUID second = item(hobby.toString(), type.toString(), name, card.formatted("QZB", "284"));
+
+		assertThat(scanCard(ana, name, "R 0284\\nQZB • EN  Ana Artist\\n™ & © 2024 Wizards")).satisfies(json -> {
+			assertThat(JsonPath.<String>read(json, "$.exactItemId")).isEqualTo(second.toString());
+			assertThat(JsonPath.<String>read(json, "$.items[0].id")).isEqualTo(second.toString());
+			assertThat(JsonPath.<String>read(json, "$.reading.setCode")).isEqualTo("QZB");
+			assertThat(JsonPath.<Integer>read(json, "$.reading.year")).isEqualTo(2024);
+		});
+		// Nombre en otro idioma o ilegible: bastan colección y número
+		assertThat(JsonPath.<String>read(scanCard(ana, "", "R 0284\\nQZB • ES"), "$.exactItemId")).isEqualTo(second.toString());
+		// Otra edición que no está: salen las del nombre, sin darlas por la misma
+		String other = scanCard(ana, name, "R 0099\\nQZC • EN");
+		assertThat(JsonPath.<Object>read(other, "$.exactItemId")).isNull();
+		assertThat(JsonPath.<List<String>>read(other, "$.items[*].title")).contains(name);
+	}
+
+	private String scanCard(LoggedIn who, String text, String footer) {
+		MvcTestResult result = send(who, "POST", "/api/v1/items/scan/text",
+				"{\"hobby\":\"tcg\",\"section\":\"MAGIC\",\"text\":\"" + text + "\",\"footer\":\"" + footer + "\"}");
+		assertThat(result).hasStatusOk();
+		return body(result);
 	}
 
 	private UUID item(String hobby, String type, String title, String attributes) {

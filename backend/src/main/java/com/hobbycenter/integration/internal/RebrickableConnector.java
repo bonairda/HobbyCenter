@@ -92,7 +92,7 @@ class RebrickableConnector implements CatalogConnector {
 	public List<String> popular(Map<String, String> credentials, int limit) {
 		List<String> ids = new ArrayList<>();
 		int page = 1;
-		while (ids.size() < limit && page <= 20) {
+		while (ids.size() < limit && page <= 100) {
 			JsonNode result = http.get("/sets/?ordering=-year,-num_parts&min_parts=50&page_size=" + Math.min(1000, limit)
 					+ "&page=" + page, auth(credentials));
 			if (result == null || result.path("results").isEmpty()) {

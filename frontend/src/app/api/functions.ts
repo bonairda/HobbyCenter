@@ -629,6 +629,8 @@ export type { ListIntegrationJobs$Params as ListIntegrationJobs$Params } from '.
 export { listIntegrationJobs as listIntegrationJobs } from './fn/integrations-controller/list-integration-jobs';
 export type { StartIntegrationJob$Params as StartIntegrationJob$Params } from './fn/integrations-controller/start-integration-job';
 export { startIntegrationJob as startIntegrationJob } from './fn/integrations-controller/start-integration-job';
+export type { CancelIntegrationJob$Params as CancelIntegrationJob$Params } from './fn/integrations-controller/cancel-integration-job';
+export { cancelIntegrationJob as cancelIntegrationJob } from './fn/integrations-controller/cancel-integration-job';
 export type { ImportExternalItems$Params as ImportExternalItems$Params } from './fn/integrations-controller/import-external-items';
 export { importExternalItems as importExternalItems } from './fn/integrations-controller/import-external-items';
 export type { ListIntegrationProviders$Params as ListIntegrationProviders$Params } from './fn/integrations-controller/list-integration-providers';

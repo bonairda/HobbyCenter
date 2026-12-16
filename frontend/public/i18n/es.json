@@ -331,7 +331,8 @@
       "signingIn": "Entrando…",
       "terms": "Al continuar con Google aceptas los términos y la política de privacidad.",
       "appFailed": "No se pudo terminar el inicio de sesión en la app. Vuelve a intentarlo.",
-      "backToApp": "Has iniciado sesión. Vuelve a la app de HobbyCenter para continuar."
+      "backToApp": "Ya está. Vuelve a la app de HobbyCenter para continuar.",
+      "openApp": "Abrir la app"
     }
   },
   "settings": {
@@ -1051,16 +1052,23 @@
         "QUEUED": "En cola",
         "RUNNING": "En curso",
         "SUCCEEDED": "Correcta",
-        "FAILED": "Fallida"
+        "FAILED": "Fallida",
+        "CANCELLED": "Detenida"
       },
       "type": {
         "FULL": "Populares",
         "INCREMENTAL": "Incremental",
-        "SINGLE": "Un item"
+        "SINGLE": "Un item",
+        "ALL": "Todo"
       },
       "summary": "{{created}} nuevos · {{updated}} actualizados · {{unchanged}} sin cambios · {{failed}} fallidos",
       "invalidJson": "El mapping no es JSON válido.",
-      "noCredentialsNeeded": "No necesita credenciales"
+      "noCredentialsNeeded": "No necesita credenciales",
+      "runAll": "Importar todo",
+      "allConfirm": "Se importará todo lo que {{name}} deja listar y aún no tienes. Pueden ser decenas de miles de items: varias horas y, por cada 10 000, unos 2 GB de disco y otro tanto en las copias de seguridad. Va en segundo plano y puedes detenerlo. Si se corta, al lanzarlo otra vez sigue donde estaba.",
+      "cancel": "Detener",
+      "cancelling": "Deteniendo…",
+      "progress": "{{processed}} de {{requested}}"
     },
     "notifications": {
       "title": "Notificaciones",
@@ -1702,7 +1710,8 @@
         "QUEUED": "En cola",
         "RUNNING": "En curso",
         "SUCCEEDED": "Terminada",
-        "FAILED": "Falló"
+        "FAILED": "Falló",
+        "CANCELLED": "Detenida"
       },
       "checksTitle": "Lo que falta",
       "levels": {
@@ -1757,7 +1766,9 @@
       },
       "testEmail": "Enviar correo de prueba",
       "testEmailSent": "Enviado a {{to}}. Si no llega en unos minutos, revisa la carpeta de spam y el remitente.",
-      "testEmailFailed": "No se pudo enviar: {{error}}"
+      "testEmailFailed": "No se pudo enviar: {{error}}",
+      "wholeSource": "Para traer todo lo de una fuente (por ejemplo, todas las cartas de Pokémon), usa «Importar todo» en",
+      "wholeSourceLink": "Integraciones"
     },
     "setGrouping": {
       "title": "Sets",
@@ -2848,25 +2859,25 @@
   },
   "scan": {
     "title": "Escanear",
-    "lead": "Encuentra lo que tienes en las manos: escanea su código de barras (juegos, LEGO, libros) o el nombre de una carta, y añádelo a tu colección.",
+    "lead": "Encuentra lo que tienes en las manos: una carta, por lo que pone en ella, o el código de barras de un juego, un LEGO o un libro. Después, añádelo a tu colección.",
     "mode": "Qué escanear",
     "modes": {
       "code": "Código de barras",
-      "text": "Carta (nombre)"
+      "text": "Carta"
     },
     "camera": "Imagen de la cámara",
     "start": "Activar cámara",
     "stop": "Detener",
-    "read": "Leer el nombre",
+    "read": "Leer la carta",
     "photo": "Desde una foto",
     "hintCode": "Coloca el código de barras dentro del recuadro; se lee solo.",
-    "hintText": "Encuadra el nombre de la carta en el recuadro superior y pulsa «Leer el nombre». La foto no sale de tu dispositivo.",
+    "hintText": "Encuadra la carta entera, con buena luz y sin reflejos, y pulsa «Leer la carta». Se leen el nombre y, abajo, la colección, el número y el año. La foto no sale de tu dispositivo.",
     "cameraError": "No se pudo usar la cámara. Revisa el permiso o elige una foto.",
     "reading": "Leyendo el texto… (la primera vez se descarga el lector, unos segundos)",
     "searching": "Buscando…",
     "manualCode": "O escribe el código",
-    "recognized": "Texto reconocido",
-    "recognizedHint": "Puedes corregirlo y volver a buscar.",
+    "recognized": "Nombre",
+    "recognizedHint": "Si algo se ha leído mal, corrígelo y vuelve a buscar.",
     "search": "Buscar",
     "resultsCode": "Resultados para {{code}}",
     "results": "Resultados",
@@ -2882,7 +2893,13 @@
     "added": "«{{title}}» añadido a tu colección",
     "already": "«{{title}}» ya está en tu colección",
     "noBarcode": "No se encontró ningún código de barras en la imagen.",
-    "ocrFailed": "No se pudo leer el texto. Prueba con más luz o con otra foto."
+    "ocrFailed": "No se pudo leer el texto. Prueba con más luz o con otra foto.",
+    "footer": "Pie: colección, número y año",
+    "zoneName": "Nombre",
+    "zoneFooter": "Colección y número",
+    "readAs": "Leído en la carta: {{read}}",
+    "exact": "Es esta edición",
+    "otherPrint": "Tu edición no está en el catálogo. Estas son otras de la misma carta; abajo puedes importar la tuya."
   },
   "changelog": {
     "title": "Novedades",

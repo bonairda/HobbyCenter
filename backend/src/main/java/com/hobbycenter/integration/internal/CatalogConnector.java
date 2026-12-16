@@ -29,11 +29,45 @@ interface CatalogConnector {
 
 	List<ExternalHit> search(Map<String, String> credentials, Map<String, Object> mapping, String query, int limit);
 
+	/**
+	 * Una impresión concreta de una carta, por lo que pone su pie (ADR-127). Vacío si el proveedor no
+	 * sabe buscar así o no la encuentra: entonces se busca por el nombre.
+	 */
+	default List<ExternalHit> searchPrint(Map<String, String> credentials, PrintRef print, int limit) {
+		return List.of();
+	}
+
+	/**
+	 * @param name nombre leído; @param setCode código de la colección; @param number número en ella
+	 * @param total cartas de la colección; @param passcode código de 8 cifras de Yu-Gi-Oh!
+	 */
+	record PrintRef(String name, String setCode, String number, Integer total, String passcode) {
+
+		/** Solo letras y cifras: los valores van dentro de la consulta del proveedor. */
+		public PrintRef {
+			setCode = clean(setCode);
+			number = clean(number);
+			passcode = clean(passcode);
+		}
+
+		boolean isEmpty() {
+			return number == null && passcode == null;
+		}
+
+		private static String clean(String s) {
+			return s != null && s.matches("[A-Za-z0-9]{1,10}") ? s : null;
+		}
+
+	}
+
 	/** Registros completos; los ids que no existen se omiten. */
 	List<ExternalRecord> fetch(Map<String, String> credentials, Map<String, Object> mapping,
 			Collection<String> externalIds);
 
-	/** Ids de los items más populares (sin DLC), para la importación completa. */
+	/**
+	 * Ids de los items más populares (sin DLC), en orden. Con un {@code limit} mayor que su lista de
+	 * populares sigue con el resto de su catálogo, si el proveedor deja recorrerlo (ADR-128).
+	 */
 	List<String> popular(Map<String, String> credentials, int limit);
 
 	/** Subconjunto de {@code externalIds} modificados en el proveedor después de {@code since}. */

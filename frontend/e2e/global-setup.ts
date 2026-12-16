@@ -97,7 +97,8 @@ export default async function globalSetup(): Promise<void> {
           hobby: 'tcg',
           type: 'CARD',
           title: `Carta ${game} E2E`,
-          attributes: { game },
+          // Con su colección y número: se reconoce al escanearla (ADR-127)
+          attributes: { game, set: 'Edición E2E', setCode: 'EEE', collectorNumber: '284' },
         },
       });
       if (!card.ok()) throw new Error(`No se pudo crear la carta: ${await card.text()}`);
