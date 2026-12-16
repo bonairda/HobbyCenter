@@ -2279,7 +2279,7 @@
     "empty": "You have no notifications.",
     "unread": "Unread",
     "someone": "Someone",
-    "bell": "Notifications ({count, plural, one {# unread} other {# unread}})",
+    "bell": "Notifications: {count, plural, one {# unread} other {# unread}}",
     "type": {
       "NEW_FOLLOWER": "{{actor}} started following you",
       "FRIEND_REQUEST": "{{actor}} wants to be your friend",
@@ -3100,7 +3100,7 @@
   "messages": {
     "title": "Messages",
     "lead": "Your conversations with other people, your marketplace purchases and your reservations, all in one place.",
-    "button": "Messages ({count, plural, one {# unread} other {# unread}})",
+    "button": "Messages: {count, plural, one {# unread} other {# unread}}",
     "filter": "Show",
     "sources": {
       "ALL": "All",

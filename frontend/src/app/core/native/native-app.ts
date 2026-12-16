@@ -2,13 +2,27 @@ import { effect, inject, Injectable, NgZone, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
+import { registerPlugin, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { Api } from '../../api/api';
 import { registerMyMobileDevice } from '../../api/fn/notification-controller/register-my-mobile-device';
 import { removeMyMobileDevice } from '../../api/fn/notification-controller/remove-my-mobile-device';
 import { AuthService } from '../auth/auth.service';
+import { ThemeMode, ThemeService } from '../theme/theme.service';
 
 import { isNativeApp } from './platform';
+
+/**
+ * Complemento propio de la app (PushSupportPlugin.java): dice si el APK lleva Firebase. Sin él,
+ * {@code PushNotifications.register()} no falla con un error: cierra la app.
+ */
+const PushSupport = registerPlugin<{ available(): Promise<{ value: boolean }> }>('PushSupport');
+
+const BAR_STYLES: Record<ThemeMode, SystemBarsStyle> = {
+  SYSTEM: SystemBarsStyle.Default,
+  LIGHT: SystemBarsStyle.Light,
+  DARK: SystemBarsStyle.Dark,
+};
 
 /**
  * Integración con la app Android (ADR-058). La app carga la web desplegada en un WebView;
@@ -23,6 +37,7 @@ export class NativeApp {
   private readonly auth = inject(AuthService);
   private readonly api = inject(Api);
   private readonly zone = inject(NgZone);
+  private readonly theme = inject(ThemeService);
   private pushToken: string | null = null;
   private started = false;
 
@@ -35,6 +50,10 @@ export class NativeApp {
         if (logged) void this.registerPush();
       });
     });
+    // Los iconos de las barras del sistema, legibles sobre el tema elegido en HobbyCenter
+    effect(() => {
+      void SystemBars.setStyle({ style: BAR_STYLES[this.theme.mode()] }).catch(() => undefined);
+    });
     this.auth.onLogout(() => this.unregisterPush());
   }
 
@@ -42,6 +61,7 @@ export class NativeApp {
   start(): void {
     if (!isNativeApp() || this.started) return;
     this.started = true;
+    NativeApp.markTextZoom(document);
     // Enlace de HobbyCenter abierto desde fuera (o vuelta del login con Google): ir a esa ruta
     void App.addListener('appUrlOpen', ({ url }) => {
       const path = NativeApp.pathOf(url);
@@ -92,8 +112,20 @@ export class NativeApp {
     }
   }
 
+  /** Android agranda la letra de la app con la del sistema; los iconos lo necesitan saber. */
+  static markTextZoom(doc: Document): void {
+    const probe = doc.createElement('div');
+    probe.style.cssText = 'position:absolute;visibility:hidden;font-size:100px;line-height:1';
+    probe.textContent = 'x';
+    doc.body.append(probe);
+    doc.documentElement.classList.toggle('text-zoomed', probe.offsetHeight > 102);
+    probe.remove();
+  }
+
   private async registerPush(): Promise<void> {
     try {
+      // Un APK anterior a este complemento responde con un error: tampoco se registra
+      if (!(await PushSupport.available()).value) return;
       let status = await PushNotifications.checkPermissions();
       if (status.receive === 'prompt' || status.receive === 'prompt-with-rationale') {
         status = await PushNotifications.requestPermissions();

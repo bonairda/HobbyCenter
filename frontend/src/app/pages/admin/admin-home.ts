@@ -193,6 +193,16 @@ interface TrendCard {
     </ng-container>
   `,
   styles: `
+    .setup-banner {
+      flex-wrap: wrap;
+      align-items: center;
+      span {
+        flex: 1 1 160px;
+      }
+      a {
+        flex: none;
+      }
+    }
     h2 {
       font: var(--mat-sys-title-medium);
       margin: 24px 0 12px;

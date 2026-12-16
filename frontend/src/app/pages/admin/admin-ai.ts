@@ -158,26 +158,28 @@ const FEATURES = ['AUTOCOMPLETE', 'NEWS_SUMMARY'];
           }}
         </p>
         @if (v.usage.length) {
-          <table class="usage">
-            <thead>
-              <tr>
-                <th>{{ t('admin.ai.featureCol') }}</th>
-                <th>{{ t('admin.ai.requests') }}</th>
-                <th>{{ t('admin.ai.tokens') }}</th>
-                <th>{{ t('admin.ai.cost') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (u of v.usage; track u.feature) {
+          <div class="hc-table-scroll" tabindex="0">
+            <table class="usage">
+              <thead>
                 <tr>
-                  <td>{{ t('admin.ai.feature.' + u.feature) }}</td>
-                  <td>{{ u.requests }}</td>
-                  <td>{{ u.inputTokens + u.outputTokens | number: '1.0-0' : lang.current() }}</td>
-                  <td>{{ u.cost | number: '1.2-4' : lang.current() }} $</td>
+                  <th>{{ t('admin.ai.featureCol') }}</th>
+                  <th>{{ t('admin.ai.requests') }}</th>
+                  <th>{{ t('admin.ai.tokens') }}</th>
+                  <th>{{ t('admin.ai.cost') }}</th>
                 </tr>
-              }
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                @for (u of v.usage; track u.feature) {
+                  <tr>
+                    <td>{{ t('admin.ai.feature.' + u.feature) }}</td>
+                    <td>{{ u.requests }}</td>
+                    <td>{{ u.inputTokens + u.outputTokens | number: '1.0-0' : lang.current() }}</td>
+                    <td>{{ u.cost | number: '1.2-4' : lang.current() }} $</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
         } @else {
           <p class="muted">{{ t('admin.ai.noUsage') }}</p>
         }

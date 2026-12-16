@@ -31,7 +31,7 @@ Variables (entorno o `-P` de Gradle): `HOBBYCENTER_APP_URL` (web y dominio de lo
 ## Puesta en marcha (persona responsable)
 
 1. **Firebase** (push): crear un proyecto en la consola de Firebase y añadir una app Android con el paquete `app.hobbycenter`.
-   - Descargar `google-services.json` y guardar su contenido como secreto del repositorio `ANDROID_GOOGLE_SERVICES_JSON`. Sin él la app funciona sin push.
+   - Descargar `google-services.json` y guardar su contenido como secreto del repositorio `ANDROID_GOOGLE_SERVICES_JSON`. Sin él la app funciona sin push: el complemento `PushSupport` evita registrarlos, porque sin Firebase la app se cerraría ([ADR-120](../08-registro-decisiones.md#adr-120)).
    - En *Configuración del proyecto › Cuentas de servicio*, generar una clave privada (JSON) y ponerla en `FCM_SERVICE_ACCOUNT` del `.env` del servidor (`base64 -w0 fichero.json`). No commitearla.
 2. **Almacén de claves de subida**: `keytool -genkeypair -v -keystore upload.jks -alias hobbycenter -keyalg RSA -keysize 2048 -validity 10000`. Guardarlo a buen recaudo (sin él no se pueden publicar actualizaciones, salvo pidiendo a Google un cambio de clave).
    - Secretos del repositorio: `ANDROID_KEYSTORE_BASE64` (`base64 -w0 upload.jks`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` y `ANDROID_KEY_PASSWORD`.

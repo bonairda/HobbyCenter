@@ -199,8 +199,8 @@ import { problemKey } from '../../core/errors/problem';
     .create {
       display: flex;
       flex-wrap: wrap;
-      gap: 0 12px;
-      align-items: baseline;
+      gap: 12px;
+      align-items: center;
       max-width: 720px;
       mat-form-field {
         width: 240px;

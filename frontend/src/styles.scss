@@ -176,10 +176,33 @@ body {
   font: var(--mat-sys-body-medium);
   margin: 0;
   height: 100%;
+  // La página ocupa toda la pantalla (viewport-fit=cover): arriba y a los lados se aparta de las
+  // barras del sistema y de la cámara; abajo lo hace cada barra inferior, para llegar hasta el borde
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0
+    env(safe-area-inset-left, 0px);
+
+  &::before {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top, 0px);
+    background: var(--hc-toolbar-bg, var(--mat-sys-surface-container));
+    z-index: 3;
+  }
+}
+
+.mat-mdc-snack-bar-container {
+  margin-bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
 a {
   color: var(--mat-sys-primary);
+}
+
+// Una tabla más ancha que su tarjeta se desplaza dentro de ella
+.hc-table-scroll {
+  overflow-x: auto;
 }
 
 // --- Utilidades compartidas -------------------------------------------------
@@ -484,4 +507,22 @@ li.empty-item {
   direction: ltr;
   font-feature-settings: 'liga';
   -webkit-font-smoothing: antialiased;
+}
+
+// En una fila estrecha se encoge el texto de al lado, nunca el icono (se vería cortado)
+.mat-icon {
+  flex-shrink: 0;
+}
+
+// Hasta que llega la fuente de iconos se vería el nombre del icono cortado: mejor el hueco
+html:not(.icons-ready) .material-symbols-outlined {
+  visibility: hidden;
+}
+
+// App Android con la letra del sistema agrandada: el icono crece con ella y no cabría en su caja
+html.text-zoomed .mat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
 }

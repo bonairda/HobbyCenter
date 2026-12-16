@@ -9,6 +9,8 @@
 
 .shell__sidenav {
   width: 256px;
+  box-sizing: border-box;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   border-right: 1px solid var(--mat-sys-outline-variant);
 }
 
@@ -52,7 +54,8 @@
   padding: 24px;
 
   @media (max-width: 767.98px) {
-    padding: 16px 16px 88px; // deja sitio a la barra inferior
+    // deja sitio a la barra inferior
+    padding: 16px 16px calc(88px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -62,8 +65,9 @@
   z-index: 2;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  height: 64px;
-  padding-bottom: env(safe-area-inset-bottom);
+  box-sizing: border-box;
+  height: calc(64px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   background: var(--mat-sys-surface-container);
   border-top: 1px solid var(--mat-sys-outline-variant);
 

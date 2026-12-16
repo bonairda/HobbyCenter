@@ -67,51 +67,53 @@ export function pendingRequired(checks: Pick<SetupCheck, 'level' | 'done'>[]): n
           @if (importing()) {
             <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('admin.setup.importing')" />
           }
-          <table class="sources">
-            <caption class="visually-hidden">
-              {{
-                t('admin.setup.catalogTitle')
-              }}
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">{{ t('admin.setup.hobby') }}</th>
-                <th scope="col">{{ t('admin.setup.source') }}</th>
-                <th scope="col">{{ t('admin.setup.state') }}</th>
-                <th scope="col" class="num">{{ t('admin.setup.imported') }}</th>
-                <th scope="col">{{ t('admin.setup.lastJob') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (s of sources(); track s.code) {
+          <div class="hc-table-scroll" tabindex="0">
+            <table class="sources">
+              <caption class="visually-hidden">
+                {{
+                  t('admin.setup.catalogTitle')
+                }}
+              </caption>
+              <thead>
                 <tr>
-                  <td>{{ s.hobbyName || s.hobby }}</td>
-                  <td>{{ s.name }}</td>
-                  <td>
-                    <span class="state" [attr.data-state]="s.state">{{
-                      t('admin.setup.states.' + s.state)
-                    }}</span>
-                    @if (s.state === 'NEEDS_CREDENTIALS') {
-                      <a class="small" routerLink="/admin/integrations">{{
-                        t('admin.setup.addKey')
-                      }}</a>
-                    }
-                  </td>
-                  <td class="num">{{ s.imported }}</td>
-                  <td class="small muted">
-                    @if (s.lastJob; as j) {
-                      {{ t('admin.setup.jobStates.' + j.status) }}
-                      @if (j.error) {
-                        · {{ j.error }}
-                      }
-                    } @else {
-                      —
-                    }
-                  </td>
+                  <th scope="col">{{ t('admin.setup.hobby') }}</th>
+                  <th scope="col">{{ t('admin.setup.source') }}</th>
+                  <th scope="col">{{ t('admin.setup.state') }}</th>
+                  <th scope="col" class="num">{{ t('admin.setup.imported') }}</th>
+                  <th scope="col">{{ t('admin.setup.lastJob') }}</th>
                 </tr>
-              }
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                @for (s of sources(); track s.code) {
+                  <tr>
+                    <td>{{ s.hobbyName || s.hobby }}</td>
+                    <td>{{ s.name }}</td>
+                    <td>
+                      <span class="state" [attr.data-state]="s.state">{{
+                        t('admin.setup.states.' + s.state)
+                      }}</span>
+                      @if (s.state === 'NEEDS_CREDENTIALS') {
+                        <a class="small" routerLink="/admin/integrations">{{
+                          t('admin.setup.addKey')
+                        }}</a>
+                      }
+                    </td>
+                    <td class="num">{{ s.imported }}</td>
+                    <td class="small muted">
+                      @if (s.lastJob; as j) {
+                        {{ t('admin.setup.jobStates.' + j.status) }}
+                        @if (j.error) {
+                          · {{ j.error }}
+                        }
+                      } @else {
+                        —
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
         </section>
       }
 

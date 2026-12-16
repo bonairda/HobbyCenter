@@ -383,7 +383,7 @@ const PAGE_SIZE = 24;
     }
     @media (max-width: 599px) {
       .bar .sort {
-        flex: 1 1 0;
+        flex: 1 1 160px;
         width: auto;
       }
       /* Dos tarjetas por fila en el móvil: una sola ocupaba toda la pantalla */
