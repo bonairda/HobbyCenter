@@ -42,7 +42,9 @@ enum NotificationType {
 	LOAN_DUE(true, true),
 	// Fase 27 · Sets: completado y algo que falta a la venta (ADR-116)
 	SET_COMPLETED(false, true),
-	SET_ITEM_AVAILABLE(true, true);
+	SET_ITEM_AVAILABLE(true, true),
+	// Ayuda y sugerencias (ADR-122): lo nuevo, para el equipo; respuestas y estado, para quien escribió
+	SUPPORT_NEW(false, true), SUPPORT_REPLY(true, true), SUPPORT_STATUS(false, true);
 
 	final boolean emailDefault;
 

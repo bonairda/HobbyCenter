@@ -4,6 +4,19 @@ Resumen de lo hecho en cada fase y de los cambios decididos. Se añade una entra
 
 Plantilla:
 ```
+## Ayuda y sugerencias, avisos del móvil y ubicación (0.27.2) — 2026-12-16
+
+**Hecho:**
+- Módulo `support`: ideas con votos, errores y ayuda con conversación, cola en administración ([ADR-122](08-registro-decisiones.md#adr-122)).
+- `home-server.sh push` y acceso «Avisos del movil», aviso de prueba y estado de los avisos en la app ([ADR-123](08-registro-decisiones.md#adr-123)).
+- «Tiendas cerca de mí» vuelve a funcionar en la web desplegada y, con un APK nuevo, en la app.
+
+**Comprobado:** `SupportTests`, `MobilePushTests`, E2E de ayuda, ideas y ubicación; `push` ensayado con dobles de Docker y GitHub.
+
+**Pendiente de la persona responsable:** crear el proyecto de Firebase e instalar el APK nuevo. La recepción real en un móvil solo se puede comprobar entonces.
+
+---
+
 ## Episodios, votos y relevancia — 2026-12-16
 
 Rama `anime-progreso`. Versión **0.27.1** (novedades en V83). [ADR-121](08-registro-decisiones.md#adr-121).

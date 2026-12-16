@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, Injector, OnInit, signal } from '@angular/core';
 import { SwPush } from '@angular/service-worker';
 import { firstValueFrom } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
@@ -16,12 +16,15 @@ import { getMyNotificationSettings } from '../../api/fn/notification-controller/
 import { getPushConfig } from '../../api/fn/notification-controller/get-push-config';
 import { registerMyDevice } from '../../api/fn/notification-controller/register-my-device';
 import { removeMyDevice } from '../../api/fn/notification-controller/remove-my-device';
+import { sendTestPush } from '../../api/fn/notification-controller/send-test-push';
 import { updateMyNotificationPreferences } from '../../api/fn/notification-controller/update-my-notification-preferences';
 import { updateMyNotificationSettings } from '../../api/fn/notification-controller/update-my-notification-settings';
 import { previewMyDigest } from '../../api/fn/digest-controller/preview-my-digest';
 import { DigestPreviewView } from '../../api/models/digest-preview-view';
 import { NotificationPreferenceView } from '../../api/models/notification-preference-view';
 import { problemKey } from '../../core/errors/problem';
+import type { AppPushState } from '../../core/native/native-app';
+import { isNativeApp } from '../../core/native/platform';
 
 type Channel = 'inApp' | 'email' | 'push';
 
@@ -143,7 +146,14 @@ type Channel = 'inApp' | 'email' | 'push';
       }
 
       <h2>{{ t('settings.notifications.pushTitle') }}</h2>
-      @if (!pushAvailable()) {
+      @if (native) {
+        <p class="lead" role="status">
+          {{ t('settings.notifications.app.' + (appPush() ?? 'checking')) }}
+        </p>
+        @if (appPush() === 'denied') {
+          <p class="hint">{{ t('settings.notifications.app.deniedHint') }}</p>
+        }
+      } @else if (!pushAvailable()) {
         <p class="lead">
           <mat-icon inline>info</mat-icon> {{ t('settings.notifications.pushUnavailable') }}
         </p>
@@ -161,6 +171,16 @@ type Channel = 'inApp' | 'email' | 'push';
             <mat-icon>notifications_active</mat-icon>{{ t('settings.notifications.pushEnable') }}
           </button>
         </div>
+      }
+      @if (subscribed() || appPush() === 'on') {
+        <div>
+          <button mat-stroked-button type="button" (click)="testPush()" [disabled]="testing()">
+            <mat-icon>send</mat-icon>{{ t('settings.notifications.test') }}
+          </button>
+        </div>
+        @if (testResult(); as r) {
+          <p class="hint" role="status">{{ r }}</p>
+        }
       }
     </div>
   `,
@@ -233,6 +253,7 @@ export class NotificationSettings implements OnInit {
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
   private readonly swPush = inject(SwPush);
+  private readonly injector = inject(Injector);
 
   protected readonly channels: Channel[] = ['inApp', 'email', 'push'];
   protected readonly digests = ['NONE', 'DAILY', 'WEEKLY'];
@@ -246,6 +267,11 @@ export class NotificationSettings implements OnInit {
   /** Web Push configurado en el servidor y service worker activo (build de producción). */
   protected readonly pushAvailable = signal(false);
   protected readonly subscribed = signal(false);
+  /** Dentro de la app Android no hay service worker: los avisos van por Firebase (ADR-058). */
+  protected readonly native = isNativeApp();
+  protected readonly appPush = signal<AppPushState | null>(null);
+  protected readonly testing = signal(false);
+  protected readonly testResult = signal<string | null>(null);
   private publicKey: string | null = null;
 
   ngOnInit(): void {
@@ -258,6 +284,7 @@ export class NotificationSettings implements OnInit {
     this.api.invoke(getPushConfig).then((c) => {
       this.publicKey = c.publicKey ?? null;
       this.pushAvailable.set(c.enabled && !!c.publicKey && this.swPush.isEnabled);
+      if (this.native) void this.checkApp(c.mobile);
     });
     if (this.swPush.isEnabled) {
       this.swPush.subscription.subscribe((s) => this.subscribed.set(!!s));
@@ -330,6 +357,33 @@ export class NotificationSettings implements OnInit {
     }
     await this.swPush.unsubscribe().catch(() => undefined);
     this.subscribed.set(false);
+  }
+
+  /** Envía un aviso a mis dispositivos y dice cómo ha ido. */
+  protected async testPush(): Promise<void> {
+    this.testing.set(true);
+    this.testResult.set(null);
+    try {
+      const r = await this.api.invoke(sendTestPush);
+      this.testResult.set(
+        r.error
+          ? this.i18n.translate('settings.notifications.testFailed', { error: r.error })
+          : this.i18n.translate('settings.notifications.testSent', { count: r.sent }),
+      );
+    } catch (e) {
+      this.error(e);
+    } finally {
+      this.testing.set(false);
+    }
+  }
+
+  private async checkApp(serverReady: boolean): Promise<void> {
+    if (!serverReady) {
+      this.appPush.set('server');
+      return;
+    }
+    const { NativeApp } = await import('../../core/native/native-app');
+    this.appPush.set(await this.injector.get(NativeApp).pushState());
   }
 
   private saved(): void {

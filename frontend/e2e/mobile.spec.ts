@@ -54,6 +54,8 @@ test('móvil: las pantallas principales caben a lo ancho', async ({ page, reques
     '/shops',
     '/friends',
     '/messages',
+    '/support',
+    '/support/new?kind=BUG',
     '/settings/notifications',
   ]) {
     await page.goto(url);
@@ -75,6 +77,7 @@ test('móvil: la administración cabe a lo ancho', async ({ page }) => {
     '/admin/ai',
     '/admin/billing',
     '/admin/users',
+    '/admin/support',
     '/admin/items',
     '/admin/settings',
     '/h/gaming/catalog',

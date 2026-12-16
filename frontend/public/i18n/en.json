@@ -259,7 +259,10 @@
     "messages-friends-only": "This person only accepts messages from friends.",
     "messages-following-only": "This person only accepts messages from people they follow.",
     "edition-exists": "There is already an edition with that name.",
-    "edition-limit": "This item already has too many editions."
+    "edition-limit": "This item already has too many editions.",
+    "support-limit": "You have sent many requests today. Try again tomorrow.",
+    "support-closed": "This request is closed.",
+    "support-kind": "That can't be done with this type of request."
   },
   "auth": {
     "fields": {
@@ -565,7 +568,10 @@
         "GOAL_REACHED": "Yearly goals reached",
         "LOAN_DUE": "Due dates of my loans",
         "SET_COMPLETED": "Sets: completed",
-        "SET_ITEM_AVAILABLE": "Sets: something I'm missing for sale"
+        "SET_ITEM_AVAILABLE": "Sets: something I'm missing for sale",
+        "SUPPORT_NEW": "Help and suggestions: something to look at",
+        "SUPPORT_REPLY": "Team replies to my requests",
+        "SUPPORT_STATUS": "Status changes of my requests and voted ideas"
       },
       "tableCaption": "Alerts by type and channel",
       "channel": {
@@ -593,7 +599,19 @@
       "previewTitle": "Your next digest would look like this",
       "previewEmpty": "No news for now. Follow communities, people or shops to get some.",
       "previewUnread": "{count, plural, one {# unread notification} other {# unread notifications}}",
-      "previewMore": "And {{count}} more"
+      "previewMore": "And {{count}} more",
+      "test": "Send me a test notification",
+      "testSent": "{count, plural, =0 {There is no device to send it to} one {Sent to # device} other {Sent to # devices}}",
+      "testFailed": "It didn't go out: {{error}}",
+      "app": {
+        "checking": "Checking notifications on this phone…",
+        "on": "This phone gets notifications.",
+        "denied": "This phone doesn't allow HobbyCenter to show notifications.",
+        "deniedHint": "Turn it on in Android settings: Apps, HobbyCenter, Notifications.",
+        "apk": "The installed app doesn't include notifications. Install the latest version.",
+        "error": "Google couldn't register this phone. Check the connection and come back here.",
+        "server": "This server doesn't send notifications to the app yet."
+      }
     },
     "security": {
       "mfaTitle": "Two-step verification",
@@ -1298,7 +1316,8 @@
         "stuckDeliveries": "Notices stuck in the queue",
         "failedImports7d": "Failed imports (7 days)",
         "aiBudgetPercent": "AI budget spent this month",
-        "staffWithoutMfa": "Team without two-step verification"
+        "staffWithoutMfa": "Team without two-step verification",
+        "supportTickets": "Requests to look at"
       },
       "todo": "To do",
       "waiting": "Oldest waiting since {{time}}",
@@ -1523,7 +1542,8 @@
         "deals": "Completed deals",
         "shops": "Shops",
         "reportsMade": "Reports made",
-        "reportsAgainst": "Reports received"
+        "reportsAgainst": "Reports received",
+        "supportTickets": "Help requests"
       },
       "securityTitle": "Security",
       "mfaOn": "Two-step verification on",
@@ -1703,7 +1723,7 @@
         },
         "mobilePush": {
           "title": "Mobile app notifications",
-          "hint": "Set the Firebase service account in FCM_SERVICE_ACCOUNT."
+          "hint": "Open “Avisos del movil” in the Servidor folder, or put the Firebase service account in FCM_SERVICE_ACCOUNT."
         },
         "payments": {
           "title": "Premium payments",
@@ -2320,7 +2340,10 @@
       "GOAL_REACHED": "Goal reached! {{goal}} in {{year}}",
       "LOAN_DUE": "Time to get \"{{title}}\" back from {{borrower}}",
       "SET_COMPLETED": "Set complete! {{name}}",
-      "SET_ITEM_AVAILABLE": "\"{{title}}\" is for sale and missing from {{set}}"
+      "SET_ITEM_AVAILABLE": "\"{{title}}\" is for sale and missing from {{set}}",
+      "SUPPORT_NEW": "Help and suggestions: “{{title}}” is waiting for a reply",
+      "SUPPORT_REPLY": "The team has replied to “{{title}}”",
+      "SUPPORT_STATUS": "There is news about “{{title}}”"
     },
     "wishlist": {
       "MARKETPLACE_LISTING": "is on the marketplace {{price}}",
@@ -3110,7 +3133,8 @@
       "ALL": "All",
       "DIRECT": "People",
       "MARKETPLACE": "Marketplace",
-      "RESERVATION": "Reservations"
+      "RESERVATION": "Reservations",
+      "SUPPORT": "Help"
     },
     "you": "You:",
     "deleted": "Message deleted",
@@ -3587,5 +3611,97 @@
     "average": "Average {{average}} ({count, plural, one {# vote} other {# votes}})",
     "noVotes": "No votes",
     "mine": "Your rating: {{rating}}"
+  },
+  "support": {
+    "title": "Help and suggestions",
+    "lead": "Suggest what you miss, vote for other people's ideas, report a bug or ask for help.",
+    "newIdea": "Suggest an idea",
+    "newBug": "Report a bug",
+    "newHelp": "Ask for help",
+    "show": "Show",
+    "ideas": "Ideas",
+    "mine": "My requests",
+    "search": "Search ideas",
+    "sort": "Sort by",
+    "sorts": {
+      "VOTES": "Most voted",
+      "NEWEST": "Newest"
+    },
+    "more": "Show more",
+    "empty": {
+      "ideas": "No ideas to show",
+      "mine": "You haven't sent anything yet"
+    },
+    "emptyText": {
+      "ideas": "Suggest yours: the team reviews it and then everyone can vote for it.",
+      "mine": "Your ideas, the bugs you report and the team's replies will show up here."
+    },
+    "vote": "{count, plural, one {# vote} other {# votes}}",
+    "voteFor": "{count, plural, one {# vote} other {# votes}}: {{title}}",
+    "kind": "Type",
+    "kinds": {
+      "FEATURE": "New feature",
+      "IMPROVEMENT": "Improvement",
+      "BUG": "Bug",
+      "HELP": "Help"
+    },
+    "kindHint": {
+      "FEATURE": "Something HobbyCenter doesn't do. Once the team reviews it, others can see it and vote, without your name.",
+      "IMPROVEMENT": "Something that exists and could be better. Once the team reviews it, others can see it and vote, without your name.",
+      "BUG": "Something that doesn't work. Only you and the team can see it.",
+      "HELP": "A problem with your account, a question or an issue. Only you and the team can see it."
+    },
+    "statuses": {
+      "NEW": "New",
+      "REVIEWING": "Under review",
+      "PLANNED": "Planned",
+      "IN_PROGRESS": "In progress",
+      "WAITING": "Waiting for a reply",
+      "DONE": "Solved",
+      "DECLINED": "Won't do"
+    },
+    "newTitle": "New request",
+    "subject": "Title",
+    "details": "Tell us about it",
+    "detailsHint": {
+      "FEATURE": "What you want to do and why.",
+      "IMPROVEMENT": "What you would change and where.",
+      "BUG": "What you were doing, what you expected and what happened.",
+      "HELP": "What you need."
+    },
+    "addImage": "Add screenshot",
+    "image": "Screenshot {{n}}",
+    "removeImage": "Remove screenshot {{n}}",
+    "privacyHint": "Up to 3 screenshots, only seen by the team. Don't include passwords or payment details.",
+    "context": "Also send where I'm writing from",
+    "fromApp": "Android app",
+    "fromBrowser": "Browser",
+    "sent": "Sent. We'll let you know when there is a reply.",
+    "pendingIdea": "We are reviewing it: once published, others can vote for it.",
+    "pendingPrivate": "Received. We'll let you know when the team replies.",
+    "waiting": "The team needs a reply from you to continue.",
+    "solve": "It's solved now",
+    "reopenHint": "Still happening? Write below and it opens again.",
+    "conversation": "Conversation",
+    "you": "You",
+    "team": "HobbyCenter team",
+    "noMessages": "No replies yet. You can add more details.",
+    "noMessagesStaff": "No messages yet. What you write reaches the person as a notification.",
+    "write": "Write a message",
+    "admin": {
+      "open": "Open",
+      "closed": "Closed",
+      "all": "All",
+      "search": "Search",
+      "awaiting": "Waiting for a reply",
+      "empty": "Nothing here",
+      "emptyText": "What people send will show up in this queue.",
+      "manage": "Manage",
+      "status": "Status",
+      "note": "Visible reply",
+      "noteHint": "Shown at the top of the request.",
+      "noteHintPublic": "Published next to the idea: everyone can see it.",
+      "publishHint": "It is new and only its author can see it. Changing the status publishes it so people can vote."
+    }
   }
 }

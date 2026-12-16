@@ -54,8 +54,12 @@ class NotificationController {
 
 	private final WebPushSender push;
 
+	private final PushTestService test;
+
 	NotificationController(NotificationStore store, UserDirectory users, Clock clock, NotificationStream stream,
-			DeliveryStore deliveries, WebPushSender push) {
+			DeliveryStore deliveries, WebPushSender push,
+			PushTestService test) {
+		this.test = test;
 		this.deliveries = deliveries;
 		this.push = push;
 		this.stream = stream;
@@ -94,8 +98,12 @@ class NotificationController {
 	record NotificationSettingsView(@Schema(requiredMode = REQUIRED) String digest, Boolean groupEmails) {
 	}
 
-	/** @param publicKey clave VAPID para suscribirse (null si Web Push no está configurado) */
-	record PushConfigView(@Schema(requiredMode = REQUIRED) boolean enabled, String publicKey) {
+	/**
+	 * @param publicKey clave VAPID para suscribirse (null si Web Push no está configurado)
+	 * @param mobile el servidor puede enviar avisos a la app móvil (Firebase)
+	 */
+	record PushConfigView(@Schema(requiredMode = REQUIRED) boolean enabled, String publicKey,
+			@Schema(requiredMode = REQUIRED) boolean mobile) {
 	}
 
 	record PushSubscriptionRequest(@jakarta.validation.constraints.NotBlank String endpoint,
@@ -155,6 +163,8 @@ class NotificationController {
 		Map<String, Boolean> saved = store.preferences(CurrentUser.id());
 		return Arrays.stream(NotificationType.values())
 			.filter(t -> !t.mandatory)
+			// El aviso de solicitudes nuevas solo lo recibe quien las atiende
+			.filter(t -> t != NotificationType.SUPPORT_NEW || CurrentUser.hasAuthority("support.manage"))
 			.map(t -> new NotificationPreferenceView(t.name(), value(saved, t, NotificationStore.IN_APP),
 					value(saved, t, NotificationStore.EMAIL), value(saved, t, NotificationStore.WEB_PUSH)))
 			.toList();
@@ -210,7 +220,13 @@ class NotificationController {
 	@GetMapping("/notifications/push-config")
 	PushConfigView getPushConfig() {
 		boolean enabled = push.enabled() && store.channelEnabled(NotificationStore.WEB_PUSH);
-		return new PushConfigView(enabled, enabled ? push.publicKey() : null);
+		return new PushConfigView(enabled, enabled ? push.publicKey() : null, test.mobileEnabled());
+	}
+
+	/** Aviso de prueba a los navegadores y móviles propios, con el motivo si no sale. */
+	@PostMapping("/me/devices/test")
+	PushTestService.PushTestResult sendTestPush() {
+		return test.send(CurrentUser.id());
 	}
 
 	/** Alta de la suscripción Web Push de este navegador (idempotente por endpoint). */

@@ -10,6 +10,7 @@
 #   infra/deploy/home-server.sh restore [copia.sql.gz]  sin copia, deja elegir una
 #   infra/deploy/home-server.sh backup-dir <carpeta>    guarda las copias en otro disco o en la nube
 #   infra/deploy/home-server.sh mail                 envía los correos de verdad (p. ej., con Gmail)
+#   infra/deploy/home-server.sh push                 activa los avisos de la app Android (Firebase)
 #   infra/deploy/home-server.sh open | mailbox       abre HobbyCenter o el buzón en el navegador
 # En Windows, la carpeta «Servidor» tiene un acceso de doble clic para cada orden.
 # Claves, configuración y copias: ~/hobbycenter-home (HOBBYCENTER_HOME para otra carpeta).
@@ -41,6 +42,39 @@ set_setting() {
   mv "$tmp" "$DIR/.env"
 }
 open_url() { if command -v explorer.exe >/dev/null; then explorer.exe "$1" || true; else echo "$1"; fi; }
+
+find_gh() { GH=$(command -v gh || echo "/c/Program Files/GitHub CLI/gh.exe"); }
+
+build_app() {
+  ( cd "$REPO"
+    "$GH" variable set HOBBYCENTER_APP_URL --body "https://$(setting SITE_ADDRESS)"
+    "$GH" workflow run ci.yml --ref main )
+  echo "En unos 10 minutos: GitHub › Actions › CI › artefacto «hobbycenter-android»"
+}
+
+# Busca en Descargas el .json más reciente con ese contenido; si no está, pide la ruta. Queda en FOUND
+ask_json() {
+  local what=$1 pattern=$2 f
+  FOUND=
+  while IFS= read -r f; do
+    if grep -qE "$pattern" "$f" 2>/dev/null; then FOUND=$f; break; fi
+  done < <(ls -1t "${DOWNLOADS:-$HOME/Downloads}"/*.json 2>/dev/null)
+  if [ -n "$FOUND" ]; then
+    echo "$what: $(basename "$FOUND") (en Descargas)"
+    read -r -p "Pulsa Intro para usarlo, o arrastra aquí otro: " f
+  else
+    read -r -p "$what: arrastra aquí el fichero y pulsa Intro: " f
+  fi
+  f=${f//\"/}
+  if [ -n "$f" ]; then
+    command -v cygpath >/dev/null && f=$(cygpath -u "$f")
+    FOUND=$f
+  fi
+  [ -n "$FOUND" ] && [ -f "$FOUND" ] || fail "Cancelado: no se ha cambiado nada"
+  grep -qE "$pattern" "$FOUND" || fail "$(basename "$FOUND") no es el fichero que hace falta ($what)"
+}
+
+json_field() { sed -n "s/.*\"$1\" *: *\"\([^\"]*\)\".*/\1/p" "$2" | head -1; }
 
 # Nombre de este equipo en tu red: equipo.red.ts.net
 host_name() {
@@ -149,11 +183,39 @@ FIN
     ;;
   app)
     need_install
-    GH=$(command -v gh || echo "/c/Program Files/GitHub CLI/gh.exe")
-    cd "$REPO"
-    "$GH" variable set HOBBYCENTER_APP_URL --body "https://$(sed -n 's/^SITE_ADDRESS=//p' "$DIR/.env")"
-    "$GH" workflow run ci.yml --ref main
-    echo "En unos 10 minutos: GitHub › Actions › CI › artefacto «hobbycenter-android»"
+    find_gh
+    build_app
+    ;;
+  push)
+    need_docker; need_install; find_gh
+    "$GH" auth status >/dev/null 2>&1 || fail "Entra en GitHub antes: gh auth login"
+    cat <<FIN
+Avisos de la app Android. Hacen falta dos ficheros de tu proyecto de Firebase (es gratis):
+  https://console.firebase.google.com
+  1. Crea un proyecto y añade una app Android con el paquete  app.hobbycenter
+     Descarga google-services.json
+  2. Configuración del proyecto > Cuentas de servicio > Generar nueva clave privada
+     Descarga otro .json. Es una clave: no se la mandes a nadie.
+
+FIN
+    ask_json "google-services.json" '"mobilesdk_app_id"'
+    SERVICES=$FOUND
+    grep -qE '"package_name" *: *"app\.hobbycenter"' "$SERVICES" \
+      || fail "Ese google-services.json es de otra app: el paquete tiene que ser app.hobbycenter"
+    ask_json "Clave privada" '"type" *: *"service_account"'
+    ACCOUNT=$FOUND
+    grep -q 'BEGIN PRIVATE KEY' "$ACCOUNT" || fail "A ese fichero le falta la clave privada"
+    [ "$(json_field project_id "$SERVICES")" = "$(json_field project_id "$ACCOUNT")" ] \
+      || fail "Los dos ficheros son de proyectos de Firebase distintos"
+    ( cd "$REPO"; "$GH" secret set ANDROID_GOOGLE_SERVICES_JSON < "$SERVICES" )
+    set_setting FCM_SERVICE_ACCOUNT "$(base64 < "$ACCOUNT" | tr -d '\r\n')"
+    up
+    build_app
+    cat <<FIN
+Cuando termine, instala la app nueva encima de la que tienes (no se pierde nada), ábrela y acepta los avisos.
+Para comprobarlo, en la app: Ajustes > Notificaciones > Enviarme un aviso de prueba.
+La clave ya está guardada en el servidor: puedes borrar $(basename "$ACCOUNT") de Descargas.
+FIN
     ;;
   start) need_docker; need_install; up; serve ;;
   stop)
@@ -276,5 +338,5 @@ FIN
     up
     echo "Copia restaurada."
     ;;
-  *) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

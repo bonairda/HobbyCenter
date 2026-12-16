@@ -128,6 +128,8 @@ class NotificationMessages {
 			case "SET_COMPLETED" -> p.get("hobby") != null ? "/h/" + p.get("hobby") + "/sets/" + p.get("setKey")
 					: "/notifications";
 			case "SET_ITEM_AVAILABLE" -> p.get("route") instanceof String r && r.startsWith("/") ? r : "/notifications";
+			case "SUPPORT_NEW" -> "/admin/support/" + p.get("ticketId");
+			case "SUPPORT_REPLY", "SUPPORT_STATUS" -> "/support/" + p.get("ticketId");
 			case "ACHIEVEMENT_UNLOCKED" -> p.get("username") instanceof String u && !u.isBlank() ? "/u/" + u + "/stats"
 					: "/notifications";
 			default -> actorUsername != null ? "/u/" + actorUsername : "/notifications";

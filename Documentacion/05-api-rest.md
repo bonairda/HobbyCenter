@@ -557,6 +557,22 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET · PUT | `/shops/{id}/sales` · `/shops/{id}/sales/settings` | 🔓 · 🔒 | Cómo vende la tienda `{paymentMethods[], ships, shippingCents, paymentInstructions}`; las instrucciones solo en la configuración |
 | POST · PUT | `/marketplace/listings` · `/shops/{id}/products` | 🔒 | `editionId` opcional; las vistas añaden `editionLabel` |
 
+### Ayuda y sugerencias (ADR-122) y avisos de prueba (ADR-123)
+
+| Método | Ruta | Auth | Descripción |
+|---|---|---|---|
+| POST | `/support/tickets` | 🔒 | `{kind, title, body, context?, imageIds[≤3]}` → `{id}`. 429 `support-limit` a partir de 10 al día. Las capturas, con `POST /files?purpose=SUPPORT` |
+| GET | `/me/support/tickets` | 🔒 | Solicitudes propias, las últimas que se movieron primero |
+| GET | `/support/ideas?q=&status=&sort=VOTES\|NEWEST` | 🔒 | Ideas ya revisadas; sin `status`, las cerradas van al final |
+| GET | `/support/tickets/{id}` | 🔒 | La propia, entera; una idea publicada, sin mensajes ni capturas; el resto, 404 |
+| PUT · DELETE | `/support/tickets/{id}/vote` | 🔒 | Votar o quitar el voto (422 `support-closed` si está cerrada) |
+| POST | `/support/tickets/{id}/messages` · `/support/tickets/{id}/solve` | 🔒 | Responde su autor (reabre un error o una ayuda cerrados) · «ya está solucionado» (422 `support-kind` en una idea) |
+| GET | `/admin/support/tickets?kind=&closed=&q=` · `/admin/support/tickets/{id}` | `support.manage` | Cola (lo que espera al equipo, primero) y detalle con autor y contexto |
+| PATCH | `/admin/support/tickets/{id}` | `support.manage` | `{status?, kind?, note?}`; sacar una idea de `NEW` la publica |
+| POST | `/admin/support/tickets/{id}/messages` | `support.manage` | Responder como equipo |
+| POST | `/me/devices/test` | 🔒 | Aviso de prueba a los dispositivos propios (10 por hora): `{devices, sent, error?}` |
+| GET | `/notifications/push-config` | 🔒 | Añade `mobile`: el servidor puede avisar a la app Android |
+
 ## Fases posteriores (resumen; se detallan al iniciar cada fase)
 
 | Fase | Recursos |

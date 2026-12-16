@@ -259,7 +259,10 @@
     "messages-friends-only": "Esta persona solo acepta mensajes de sus amistades.",
     "messages-following-only": "Esta persona solo acepta mensajes de quien sigue.",
     "edition-exists": "Ya hay una edición con ese nombre.",
-    "edition-limit": "Este item ya tiene demasiadas ediciones."
+    "edition-limit": "Este item ya tiene demasiadas ediciones.",
+    "support-limit": "Has enviado muchas solicitudes hoy. Prueba mañana.",
+    "support-closed": "Esta solicitud está cerrada.",
+    "support-kind": "Eso no se puede hacer con este tipo de solicitud."
   },
   "auth": {
     "fields": {
@@ -565,7 +568,10 @@
         "GOAL_REACHED": "Retos del año cumplidos",
         "LOAN_DUE": "Plazos de mis préstamos",
         "SET_COMPLETED": "Sets: completados",
-        "SET_ITEM_AVAILABLE": "Sets: algo que me falta a la venta"
+        "SET_ITEM_AVAILABLE": "Sets: algo que me falta a la venta",
+        "SUPPORT_NEW": "Ayuda y sugerencias: algo por atender",
+        "SUPPORT_REPLY": "Respuestas del equipo a mis solicitudes",
+        "SUPPORT_STATUS": "Cambios de estado de mis solicitudes e ideas votadas"
       },
       "tableCaption": "Avisos por tipo y canal",
       "channel": {
@@ -593,7 +599,19 @@
       "previewTitle": "Así sería tu próximo resumen",
       "previewEmpty": "Por ahora no hay novedades. Sigue comunidades, personas o tiendas para recibirlas.",
       "previewUnread": "{count, plural, one {# aviso sin leer} other {# avisos sin leer}}",
-      "previewMore": "Y {{count}} más"
+      "previewMore": "Y {{count}} más",
+      "test": "Enviarme un aviso de prueba",
+      "testSent": "{count, plural, =0 {No hay ningún dispositivo al que enviarlo} one {Enviado a # dispositivo} other {Enviado a # dispositivos}}",
+      "testFailed": "No ha salido: {{error}}",
+      "app": {
+        "checking": "Comprobando los avisos de este móvil…",
+        "on": "Este móvil recibe avisos.",
+        "denied": "Este móvil no tiene permiso para mostrar avisos de HobbyCenter.",
+        "deniedHint": "Actívalo en los ajustes de Android: Aplicaciones, HobbyCenter, Notificaciones.",
+        "apk": "La app instalada no incluye los avisos. Instala la versión más reciente.",
+        "error": "Google no ha podido registrar este móvil. Comprueba la conexión y vuelve a entrar aquí.",
+        "server": "Este servidor todavía no envía avisos a la app."
+      }
     },
     "security": {
       "mfaTitle": "Verificación en dos pasos",
@@ -1298,7 +1316,8 @@
         "stuckDeliveries": "Avisos atascados en la cola",
         "failedImports7d": "Importaciones fallidas (7 días)",
         "aiBudgetPercent": "Presupuesto de IA gastado este mes",
-        "staffWithoutMfa": "Equipo sin verificación en dos pasos"
+        "staffWithoutMfa": "Equipo sin verificación en dos pasos",
+        "supportTickets": "Solicitudes por atender"
       },
       "todo": "Por hacer",
       "waiting": "Lo más antiguo espera desde {{time}}",
@@ -1523,7 +1542,8 @@
         "deals": "Compraventas cerradas",
         "shops": "Tiendas",
         "reportsMade": "Reportes hechos",
-        "reportsAgainst": "Reportes recibidos"
+        "reportsAgainst": "Reportes recibidos",
+        "supportTickets": "Solicitudes de ayuda"
       },
       "securityTitle": "Seguridad",
       "mfaOn": "Verificación en dos pasos activada",
@@ -1703,7 +1723,7 @@
         },
         "mobilePush": {
           "title": "Avisos en la app móvil",
-          "hint": "Pon la cuenta de servicio de Firebase en FCM_SERVICE_ACCOUNT."
+          "hint": "Abre «Avisos del movil» en la carpeta Servidor, o pon la cuenta de servicio de Firebase en FCM_SERVICE_ACCOUNT."
         },
         "payments": {
           "title": "Pagos de Premium",
@@ -2320,7 +2340,10 @@
       "GOAL_REACHED": "¡Reto cumplido! {{goal}} en {{year}}",
       "LOAN_DUE": "Toca recuperar «{{title}}», que se lo prestaste a {{borrower}}",
       "SET_COMPLETED": "¡Set completo! {{name}}",
-      "SET_ITEM_AVAILABLE": "Se vende «{{title}}», que te falta de {{set}}"
+      "SET_ITEM_AVAILABLE": "Se vende «{{title}}», que te falta de {{set}}",
+      "SUPPORT_NEW": "Ayuda y sugerencias: «{{title}}» espera respuesta",
+      "SUPPORT_REPLY": "El equipo ha respondido a «{{title}}»",
+      "SUPPORT_STATUS": "«{{title}}» tiene novedades"
     },
     "wishlist": {
       "MARKETPLACE_LISTING": "está en el mercado {{price}}",
@@ -3110,7 +3133,8 @@
       "ALL": "Todos",
       "DIRECT": "Personas",
       "MARKETPLACE": "Mercado",
-      "RESERVATION": "Reservas"
+      "RESERVATION": "Reservas",
+      "SUPPORT": "Ayuda"
     },
     "you": "Tú:",
     "deleted": "Mensaje eliminado",
@@ -3587,5 +3611,97 @@
     "average": "Nota media {{average}} ({count, plural, one {# voto} other {# votos}})",
     "noVotes": "Sin votos",
     "mine": "Tu nota: {{rating}}"
+  },
+  "support": {
+    "title": "Ayuda y sugerencias",
+    "lead": "Propón lo que echas en falta, vota las ideas de los demás, avisa de un error o pide ayuda.",
+    "newIdea": "Proponer una idea",
+    "newBug": "Avisar de un error",
+    "newHelp": "Pedir ayuda",
+    "show": "Mostrar",
+    "ideas": "Ideas",
+    "mine": "Mis solicitudes",
+    "search": "Buscar ideas",
+    "sort": "Ordenar por",
+    "sorts": {
+      "VOTES": "Más votadas",
+      "NEWEST": "Más recientes"
+    },
+    "more": "Ver más",
+    "empty": {
+      "ideas": "No hay ideas que mostrar",
+      "mine": "No has enviado nada todavía"
+    },
+    "emptyText": {
+      "ideas": "Propón la tuya: el equipo la revisa y después la podrá votar todo el mundo.",
+      "mine": "Aquí verás lo que propongas, los errores que cuentes y las respuestas del equipo."
+    },
+    "vote": "{count, plural, one {# voto} other {# votos}}",
+    "voteFor": "{count, plural, one {# voto} other {# votos}}: {{title}}",
+    "kind": "Tipo",
+    "kinds": {
+      "FEATURE": "Función nueva",
+      "IMPROVEMENT": "Mejora",
+      "BUG": "Error",
+      "HELP": "Ayuda"
+    },
+    "kindHint": {
+      "FEATURE": "Algo que HobbyCenter no hace. Cuando el equipo la revise, los demás podrán verla y votarla, sin tu nombre.",
+      "IMPROVEMENT": "Algo que ya existe y podría ser mejor. Cuando el equipo la revise, los demás podrán verla y votarla, sin tu nombre.",
+      "BUG": "Algo que falla. Solo lo veis el equipo y tú.",
+      "HELP": "Un problema con tu cuenta, una duda o una incidencia. Solo lo veis el equipo y tú."
+    },
+    "statuses": {
+      "NEW": "Nueva",
+      "REVIEWING": "En revisión",
+      "PLANNED": "Planificada",
+      "IN_PROGRESS": "En marcha",
+      "WAITING": "Esperando respuesta",
+      "DONE": "Resuelta",
+      "DECLINED": "No se hará"
+    },
+    "newTitle": "Nueva solicitud",
+    "subject": "Título",
+    "details": "Cuéntanoslo",
+    "detailsHint": {
+      "FEATURE": "Qué quieres poder hacer y para qué.",
+      "IMPROVEMENT": "Qué cambiarías y dónde.",
+      "BUG": "Qué hacías, qué esperabas y qué pasó.",
+      "HELP": "Qué necesitas."
+    },
+    "addImage": "Añadir captura",
+    "image": "Captura {{n}}",
+    "removeImage": "Quitar la captura {{n}}",
+    "privacyHint": "Hasta 3 capturas, que solo ve el equipo. No incluyas contraseñas ni datos de pago.",
+    "context": "Enviar también desde dónde escribo",
+    "fromApp": "App Android",
+    "fromBrowser": "Navegador",
+    "sent": "Enviado. Te avisaremos cuando haya respuesta.",
+    "pendingIdea": "La estamos revisando: cuando se publique, los demás podrán votarla.",
+    "pendingPrivate": "Recibido. Te avisaremos cuando el equipo responda.",
+    "waiting": "El equipo necesita una respuesta tuya para seguir.",
+    "solve": "Ya está solucionado",
+    "reopenHint": "¿Sigue pasando? Escribe abajo y se vuelve a abrir.",
+    "conversation": "Conversación",
+    "you": "Tú",
+    "team": "Equipo de HobbyCenter",
+    "noMessages": "Aún no hay respuestas. Puedes añadir más detalles.",
+    "noMessagesStaff": "Aún no hay mensajes. Lo que escribas le llega a la persona como un aviso.",
+    "write": "Escribe un mensaje",
+    "admin": {
+      "open": "Abiertas",
+      "closed": "Cerradas",
+      "all": "Todos",
+      "search": "Buscar",
+      "awaiting": "Espera respuesta",
+      "empty": "Nada por aquí",
+      "emptyText": "Lo que mande la gente aparecerá en esta cola.",
+      "manage": "Gestionar",
+      "status": "Estado",
+      "note": "Respuesta visible",
+      "noteHint": "Se ve en lo alto de la solicitud.",
+      "noteHintPublic": "Se publica junto a la idea: la ve todo el mundo.",
+      "publishHint": "Es nueva y solo la ve quien la mandó. Al cambiar el estado se publica para que la voten."
+    }
   }
 }

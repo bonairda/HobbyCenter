@@ -1721,3 +1721,37 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - Las series de TV siguen con porcentaje: necesitan temporada y episodio.
 
 ---
+
+### ADR-122 · Ayuda y sugerencias, dentro de HobbyCenter <a id="adr-122"></a>
+**Contexto:** quien prueba HobbyCenter no tenía dónde proponer algo, avisar de un error o pedir ayuda.
+
+**Decisión:**
+- Módulo nuevo `support`, con cuatro tipos: función nueva y mejora (**ideas**), error y ayuda (**privados**).
+- Una idea solo la ven los demás cuando el equipo cambia su estado «Nueva». Se publica sin el nombre de quien la propuso, y sin sus mensajes ni capturas. Se vota una vez por persona.
+- Algo enviado en privado no se puede convertir en idea pública (422 `support-kind`).
+- Responde «el equipo»: la persona nunca ve qué cuenta la atiende.
+- Los errores y la ayuda pueden adjuntar desde qué pantalla, tamaño, idioma y navegador se escribe. Se enseña antes de enviarlo y se puede quitar.
+- Permiso propio, `support.manage` (ADMIN y SUPER_ADMIN). `StaffDirectory` (Identity) dice a quién avisar.
+- Límites: 10 solicitudes al día y las reglas de `ContentGuard` (`SUPPORT`).
+- Al borrar una cuenta se borra lo privado; las ideas publicadas se quedan sin autor, porque otras personas las votaron.
+
+**Alternativas descartadas:**
+- Incidencias de GitHub o un servicio externo: piden otra cuenta y sacan datos fuera.
+- Usar los mensajes directos: no tienen estado, cola ni votos.
+
+**Consecuencias:** la cola sale en el resumen de administración; las respuestas, en la bandeja de Mensajes y como aviso.
+
+---
+
+### ADR-123 · Activar los avisos del móvil sin tocar ficheros, y permiso de ubicación <a id="adr-123"></a>
+**Contexto:** los avisos de la app estaban programados, pero activarlos pedía codificar una clave, editar el `.env` y crear un secreto en GitHub; y nada decía si funcionaban. Además, «Tiendas cerca de mí» no funcionaba: el `Caddyfile` prohibía la ubicación a la propia web y la app Android no declaraba el permiso.
+
+**Decisión:**
+- `home-server.sh push` (acceso «Avisos del movil») pide los dos ficheros de Firebase, comprueba que son de `app.hobbycenter` y del mismo proyecto, los guarda donde toca y compila la app.
+- `POST /me/devices/test` envía un aviso de prueba a los dispositivos propios y devuelve el motivo si no sale.
+- Los ajustes de notificaciones, dentro de la app, dicen qué falta: permiso de Android, una versión de la app con avisos, conexión con Google o el servidor.
+- `Permissions-Policy: geolocation=(self)`. La app declara la ubicación aproximada y la precisa: hasta Android 11 el navegador interno exige la precisa. Android lo pregunta solo al pulsar «Cerca de mí», se puede dar la aproximada, y la posición se redondea y no se guarda.
+
+**Consecuencias:** los dos cambios nativos (Firebase y ubicación) necesitan instalar un APK nuevo, una sola vez para ambos. `e2e/serve-prod.mjs` aplica también la `Permissions-Policy` del `Caddyfile`, para que el E2E la compruebe.
+
+---

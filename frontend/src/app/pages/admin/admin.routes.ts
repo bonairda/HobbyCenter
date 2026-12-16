@@ -90,6 +90,16 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('./content/admin-reports').then((m) => m.AdminReports),
       },
       {
+        path: 'support',
+        canActivate: [permissionGuard('support.manage')],
+        loadComponent: () => import('./admin-support').then((m) => m.AdminSupport),
+      },
+      {
+        path: 'support/:id',
+        canActivate: [permissionGuard('support.manage')],
+        loadComponent: () => import('./admin-support-ticket').then((m) => m.AdminSupportTicket),
+      },
+      {
         path: 'navigation',
         canActivate: [permissionGuard('config.read')],
         loadComponent: () => import('./config/admin-navigation').then((m) => m.AdminNavigation),

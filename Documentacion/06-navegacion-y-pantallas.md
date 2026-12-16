@@ -258,3 +258,11 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 - **Carga inicial del catálogo** (con `integration.manage`): campo «Items por fuente», botón «Hacer la carga inicial» y tabla de fuentes (hobby, fuente, estado, importados, última importación). Las que piden clave enlazan a Integraciones. Mientras alguna importa, barra de progreso y actualización cada 3 s.
 - **Lo que falta**: lista de comprobaciones con su nivel, si están hechas y un botón «Ir» a la pantalla donde se arreglan. La del correo lleva además «Enviar correo de prueba», que dice a quién se envió o el error del servidor de correo (ADR-112).
 - El resumen del panel (`/admin`) muestra un aviso si falta algún paso imprescindible.
+
+### Ayuda y sugerencias (ADR-122)
+
+- `/support` («Ayuda y sugerencias», menú del avatar): ideas con votos, búsqueda y orden, y «Mis solicitudes» (`?tab=mine`).
+- `/support/new?kind=`: tipo, título, explicación, hasta 3 capturas y, en errores y ayuda, desde dónde se escribe (se puede quitar).
+- `/support/:id`: estado, respuesta del equipo, voto o «Ya está solucionado» y conversación. También se llega desde Mensajes (filtro «Ayuda») y desde los avisos.
+- `/admin/support` y `/admin/support/:id` (Personas, permiso `support.manage`): cola con lo que espera respuesta primero; estado, tipo, respuesta visible y conversación.
+- `/settings/notifications`: «Enviarme un aviso de prueba» y, en la app Android, qué falta para recibir avisos ([ADR-123](08-registro-decisiones.md#adr-123)).

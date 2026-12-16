@@ -3,5 +3,6 @@
 
 export interface PushConfigView {
   enabled: boolean;
+  mobile: boolean;
   publicKey?: string;
 }

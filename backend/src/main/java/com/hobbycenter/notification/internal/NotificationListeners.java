@@ -204,6 +204,27 @@ class NotificationListeners {
 		notify(e.userId(), NotificationType.SET_ITEM_AVAILABLE, null, payload);
 	}
 
+	// --- Ayuda y sugerencias (ADR-122): sin actor, responde «el equipo» ---------------------
+
+	@ApplicationModuleListener
+	void on(com.hobbycenter.support.SupportEvents.SupportNeedsAttention e) {
+		Map<String, Object> payload = Map.of("title", e.title(), "ticketId", e.ticketId().toString(), "reply", e.reply());
+		e.staffIds().forEach(id -> notify(id, NotificationType.SUPPORT_NEW, null, payload));
+	}
+
+	@ApplicationModuleListener
+	void on(com.hobbycenter.support.SupportEvents.SupportReplied e) {
+		notify(e.recipientId(), NotificationType.SUPPORT_REPLY, null,
+				Map.of("title", e.title(), "ticketId", e.ticketId().toString()));
+	}
+
+	@ApplicationModuleListener
+	void on(com.hobbycenter.support.SupportEvents.SupportStatusChanged e) {
+		Map<String, Object> payload = Map.of("title", e.title(), "ticketId", e.ticketId().toString(), "status",
+				e.status());
+		e.recipientIds().forEach(id -> notify(id, NotificationType.SUPPORT_STATUS, null, payload));
+	}
+
 	// --- Premium (Fase 14): sin actor; enlazan a Ajustes › Suscripción ---------------------
 
 	@ApplicationModuleListener

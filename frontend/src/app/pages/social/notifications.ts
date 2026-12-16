@@ -52,6 +52,9 @@ const ICONS: Record<string, string> = {
   LOAN_DUE: 'handshake',
   SET_COMPLETED: 'emoji_events',
   SET_ITEM_AVAILABLE: 'style',
+  SUPPORT_NEW: 'support_agent',
+  SUPPORT_REPLY: 'support_agent',
+  SUPPORT_STATUS: 'support_agent',
   SHOP_EVENT_CANCELLED: 'event_busy',
 };
 
@@ -353,6 +356,11 @@ export class Notifications implements OnInit {
         return ['/messages', p['conversationId']];
       case 'WISHLIST_AVAILABLE':
         return [String(p['route'] ?? '/notifications')];
+      case 'SUPPORT_NEW':
+        return ['/admin/support', p['ticketId']];
+      case 'SUPPORT_REPLY':
+      case 'SUPPORT_STATUS':
+        return ['/support', p['ticketId']];
       case 'GOAL_REACHED':
         return ['/goals'];
       case 'LOAN_DUE':

@@ -245,6 +245,21 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/messages/conversation').then((m) => m.Conversation),
       },
       {
+        path: 'support',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/support/support-home').then((m) => m.SupportHome),
+      },
+      {
+        path: 'support/new',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/support/support-new').then((m) => m.SupportNew),
+      },
+      {
+        path: 'support/:id',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/support/support-ticket').then((m) => m.SupportTicket),
+      },
+      {
         path: 'notifications',
         canActivate: [authGuard],
         loadComponent: () => import('./pages/social/notifications').then((m) => m.Notifications),

@@ -15,6 +15,8 @@ public interface ContentGuard {
 	enum Kind {
 
 		POST(true), COMMENT(true), REVIEW(true), LISTING(true), REPLY(false), MESSAGE(false), EDITION(false), JOURNAL(false),
+		/** Ideas, errores y ayuda: las ideas no se publican hasta que el equipo las revisa (ADR-122). */
+		SUPPORT(false),
 		/** Nombre y descripción de una lista o un set propio públicos (ADR-116). */
 		LIST(true);
 

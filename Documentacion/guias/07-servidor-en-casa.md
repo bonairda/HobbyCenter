@@ -49,6 +49,17 @@ Mientras solo entres tú, basta el buzón de http://localhost:8026. Antes de inv
 2. Doble clic en `Servidor\Configurar correo` y escribir ahí el email y esa contraseña. Se guarda solo en `hobbycenter-home\.env`.
 3. Comprobarlo: Administración › Puesta en marcha › **Enviar correo de prueba**.
 
+## Avisos en el móvil <a id="avisos-en-el-movil"></a>
+
+Los avisos de la app Android pasan por Firebase, de Google (gratis). Sin él la app funciona igual, pero no avisa.
+
+1. En la [consola de Firebase](https://console.firebase.google.com), **Crear un proyecto** (Google Analytics no hace falta).
+2. En el proyecto, añadir una app **Android** con el paquete `app.hobbycenter` y descargar `google-services.json`. Los pasos siguientes del asistente se pueden saltar.
+3. Rueda dentada › **Configuración del proyecto** › **Cuentas de servicio** › **Generar nueva clave privada**. Descarga otro `.json`: es una clave, no la compartas.
+4. Doble clic en `Servidor\Avisos del movil`. Encuentra los dos ficheros en Descargas, los comprueba, los guarda y compila la app en GitHub.
+5. A los 10 minutos, en GitHub › Actions › último **CI** › artefacto `hobbycenter-android`: instalar el APK encima del que hay (no se pierde nada), abrirlo y aceptar los avisos.
+6. Comprobarlo en la app: Ajustes › Notificaciones › **Enviarme un aviso de prueba**. Esa pantalla dice también qué falta si no llegan.
+
 ## Invitar a otras personas
 
 1. **Antes de la primera invitación**, limitar lo que ven los invitados. En la consola › *Access controls*, la lista `grants` debe quedar así, **sin** la regla que permite todo a todos (`"src": ["*"]`), porque incluye a los invitados:
@@ -82,6 +93,7 @@ La carpeta `Servidor` del proyecto tiene un acceso de doble clic para cada cosa,
 | Copia ahora, recuperar una (pide confirmación) | `backup` · `restore` |
 | Guardar las copias en otro disco o en la nube | `backup-dir` |
 | Correo de verdad | `mail` |
+| Avisos en la app Android | `push` |
 | Actualizar a lo último de `main`, con copia antes | `update` |
 
 **Copias:** automáticas, en `hobbycenter-home\backups` dentro de tu carpeta de usuario. Están en el mismo disco: para no perderlo todo si se estropea, usar `Servidor\Cambiar carpeta de copias`. Guardar también `hobbycenter-home\.env` en un sitio seguro: sin sus claves no se descifran algunos datos. Contiene secretos, no lo compartas.
