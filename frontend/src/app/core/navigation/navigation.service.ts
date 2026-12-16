@@ -1,16 +1,20 @@
 import { NavEntry } from '../../api/models/nav-entry';
-import { Injectable, effect, inject, signal, untracked } from '@angular/core';
+import { DestroyRef, Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { Api } from '../../api/api';
 import { myNavigation } from '../../api/fn/navigation-controller/my-navigation';
 import { NavigationView } from '../../api/models/navigation-view';
 import { AuthService } from '../auth/auth.service';
 import { LanguageService } from '../i18n/language.service';
 
+/** Tiempo a partir del cual, al volver a la app, se vuelve a pedir el menú. */
+const STALE_MS = 60_000;
+
 const EMPTY: NavigationView = { main: [], hobbies: [], user: [], admin: [], shop: [] };
 
 /**
  * Menú dinámico (Documentacion/06): lo compone la API según permisos,
- * entitlements y hobbies activos. Se recarga al cambiar de usuario o de idioma.
+ * entitlements y hobbies activos. Se recarga al cambiar de usuario o de idioma, y se pone al día al
+ * volver a la app: en el móvil puede llevar días abierta (ADR-134).
  */
 @Injectable({ providedIn: 'root' })
 export class NavigationService {
@@ -22,7 +26,16 @@ export class NavigationService {
   /** Ya hay respuesta del menú (o ha fallado). */
   readonly loaded = signal(false);
 
+  private loadedAt = 0;
+
   constructor() {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && Date.now() - this.loadedAt > STALE_MS) {
+        void this.refresh();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    inject(DestroyRef).onDestroy(() => document.removeEventListener('visibilitychange', onVisible));
     effect(() => {
       // dependencias: usuario y idioma
       this.auth.me()?.id;
@@ -49,6 +62,25 @@ export class NavigationService {
     } catch {
       this.nav.set(EMPTY);
     }
+    this.loadedAt = Date.now();
     this.loaded.set(true);
+  }
+
+  /**
+   * Pone el menú al día sin molestar: si falla se queda el que hay, y si no ha cambiado no se toca
+   * (las pantallas que dependen de él se volverían a cargar).
+   */
+  async refresh(): Promise<void> {
+    if (!this.auth.isAuthenticated()) return;
+    const user = this.auth.me()?.id;
+    const language = this.language.current();
+    try {
+      const next = await this.api.invoke(myNavigation);
+      if (user !== this.auth.me()?.id || language !== this.language.current()) return;
+      this.loadedAt = Date.now();
+      if (JSON.stringify(next) !== JSON.stringify(this.nav())) this.nav.set(next);
+    } catch {
+      // Sin conexión: vale el que había
+    }
   }
 }

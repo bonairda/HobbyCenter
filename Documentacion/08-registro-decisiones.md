@@ -1884,3 +1884,8 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - Hace falta que «Detalles de los juegos» sea público en la privacidad de Steam; si no, la pantalla lo explica.
 - `SteamCatalog` (Integration) y `CollectionTransfers.addOwned` (Collection) son las puertas que usa el módulo. Otra plataforma de juegos seguiría el mismo camino.
 - No necesita un APK nuevo.
+
+### ADR-134 · El menú se pone al día sin recargar <a id="adr-134"></a>
+**Contexto:** tras importar 1 000 cartas de Pokémon, el juego no salía. Las cartas estaban publicadas, pero un juego solo se ofrece cuando tiene cartas y la web pedía el menú una vez, al abrirse. En el móvil, la app puede llevar días abierta.
+
+**Decisión:** `NavigationService.refresh()` vuelve a pedir el menú al regresar a la app (si tiene más de un minuto), al abrir la pantalla de elegir sección y al terminar una importación en Integraciones. Si falla, se queda el que había; si no ha cambiado, no se toca, para no recargar la pantalla en la que se está.

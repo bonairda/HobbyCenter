@@ -25,6 +25,7 @@ import { updateIntegration } from '../../api/fn/integrations-controller/update-i
 import { IntegrationView } from '../../api/models/integration-view';
 import { JobView } from '../../api/models/job-view';
 import { problemKey } from '../../core/errors/problem';
+import { NavigationService } from '../../core/navigation/navigation.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { ExternalImport } from '../../shared/external-import';
 
@@ -329,6 +330,7 @@ export class AdminIntegrations implements OnInit {
   protected readonly integrations = signal<EditIntegration[]>([]);
   /** Importación a la que se le ha pedido parar: termina el lote que tiene a medias. */
   protected readonly cancelling = signal<string | null>(null);
+  private readonly navigation = inject(NavigationService);
   private poll: ReturnType<typeof setInterval> | undefined;
 
   constructor() {
@@ -380,6 +382,11 @@ export class AdminIntegrations implements OnInit {
 
   private loadJobs(code: string): void {
     this.api.invoke(listIntegrationJobs, { code, limit: 10 }).then((jobs) => {
+      const active = (list: JobView[]) =>
+        list.some((j) => j.status === 'QUEUED' || j.status === 'RUNNING');
+      const before = this.integrations().find((x) => x.view.code === code)?.jobs ?? [];
+      // Lo importado puede estrenar una sección del menú (p. ej. un juego de cartas)
+      if (active(before) && !active(jobs)) void this.navigation.refresh();
       this.replace(code, (x) => ({ ...x, jobs }));
       const running = this.integrations().some((x) =>
         x.jobs.some((j) => j.status === 'QUEUED' || j.status === 'RUNNING'),

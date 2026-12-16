@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { login, memberHeaders, registerVerified } from './support';
 
+// Las respuestas cambiadas a mano no llegan si contesta el service worker
+test.use({ serviceWorkers: 'block' });
+
 /** ADR-124: antes de entrar en las cartas se elige el juego, y dentro solo sale lo suyo. */
 test('cartas: se elige el juego antes de entrar y no se mezclan', async ({ page, request }) => {
   await login(page, await registerVerified(request));
@@ -78,4 +81,30 @@ test('cartas: todo el hobby es del juego elegido', async ({ page, request }) => 
   const card = (await found.json()).content[0].id;
   await page.goto('/h/tcg/items/' + card);
   await expect(bar).toContainText('Pokémon');
+});
+
+test('cartas: un juego importado con la app abierta sale sin recargar', async ({
+  page,
+  request,
+}) => {
+  await login(page, await registerVerified(request));
+  // Al abrir la app, el servidor aún no tenía cartas de Pokémon
+  await page.route('**/api/v1/me/navigation', async (route) => {
+    const response = await route.fetch();
+    const nav = await response.json();
+    for (const h of nav.hobbies) {
+      h.sections = h.sections.filter((s: { code: string }) => s.code !== 'POKEMON');
+    }
+    await route.fulfill({ response, json: nav });
+  });
+  await page.goto('/explore');
+  const menu = page.locator('mat-sidenav');
+  await menu.getByRole('button', { name: /Secciones de Juegos de cartas/ }).click();
+  await expect(menu.getByRole('link', { name: /Magic/ })).toBeVisible();
+  await expect(menu.getByRole('link', { name: 'Pokémon' })).toHaveCount(0);
+
+  await page.unroute('**/api/v1/me/navigation');
+  await menu.getByRole('link', { name: 'Juegos de cartas coleccionables' }).click();
+  await expect(page.locator('hc-section-picker a', { hasText: 'Pokémon' })).toBeVisible();
+  await expect(menu.getByRole('link', { name: 'Pokémon' })).toBeVisible();
 });
