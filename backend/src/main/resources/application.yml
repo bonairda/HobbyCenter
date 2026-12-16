@@ -91,6 +91,8 @@ hobbycenter:
     auth-rate-limit-per-minute: ${AUTH_RATE_LIMIT_PER_MINUTE:10}
   files:
     endpoint: ${S3_ENDPOINT:}
+    # Solo si el navegador llega al almacén por otra dirección que el backend (ADR-118)
+    public-endpoint: ${S3_PUBLIC_ENDPOINT:}
     region: ${S3_REGION:us-east-1}
     bucket: ${S3_BUCKET:hobbycenter}
     access-key: ${S3_ACCESS_KEY:}

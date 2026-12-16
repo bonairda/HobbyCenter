@@ -1640,4 +1640,26 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - Para compilar en local hace falta Android Studio 2026.1.4 o posterior.
 - `Camera.getPhoto` funciona, pero está marcado como obsoleto: sus sustitutos no preguntan si cámara o galería, y habrá que añadir esa pregunta antes de que lo retiren.
 
+### ADR-118 · Servidor personal para el uso diario <a id="adr-118"></a>
+
+**Estado:** aceptada · 2026-12-16
+
+**Contexto:** el propietario quiere usar HobbyCenter a diario desde su móvil antes de la release pública. El despliegue normal ([ADR-041](#adr-041)) pide dominio, Cloudflare R2 y Resend: demasiado para una sola persona.
+
+**Decisión:**
+- **El mismo despliegue en un VPS, con un añadido** (`infra/deploy/docker-compose.personal.yml`): SeaweedFS para los ficheros y Mailpit como buzón, dentro del servidor. Lo activa `COMPOSE_FILE` en el `.env`.
+- **`personal-server.sh` lo monta entero** desde el ordenador: servidor, claves nuevas, variables y secreto de GitHub, despliegue y app.
+- Para GitHub es el entorno `staging`: cada fusión en `main` lo actualiza. El servidor descarga las imágenes privadas con el token del propio trabajo, que caduca al acabar.
+- **Sin dominio** se usa `hobbycenter.<ip>.sslip.io`, con certificado válido.
+- `S3_PUBLIC_ENDPOINT` (opcional): dirección de las URLs firmadas cuando el almacén es interno. Caddy solo deja leer (`GET`/`HEAD`), y sin firma no se entrega nada.
+- El buzón no se publica: contiene enlaces para cambiar la contraseña. Se lee con un túnel SSH.
+- **Clave de depuración fija** en `frontend/android/app/debug.keystore` (contraseña pública, la estándar de Android): un APK nuevo se instala encima del anterior. Nunca firma la versión de Google Play.
+
+**Alternativas descartadas:** el ordenador de casa con Tailscale o solo por wifi (depende de tenerlo encendido; sin HTTPS no funciona la cámara del escáner).
+
+**Consecuencias:**
+- No es la release pública: registro cerrado y una sola persona.
+- Los ficheros viven en el VPS y `backup.sh` solo copia la base de datos: hay que activar las copias del proveedor.
+- Los correos no salen del servidor. Para enviarlos de verdad, Resend, como en staging.
+
 ---

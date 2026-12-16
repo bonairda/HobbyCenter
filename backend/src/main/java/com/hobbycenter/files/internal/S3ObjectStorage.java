@@ -41,8 +41,9 @@ class S3ObjectStorage implements ObjectStorage, AutoCloseable {
 		var presignerBuilder = S3Presigner.builder().region(region).credentialsProvider(credentials);
 		if (hasText(props.endpoint())) {
 			URI endpoint = URI.create(props.endpoint());
+			URI publicEndpoint = hasText(props.publicEndpoint()) ? URI.create(props.publicEndpoint()) : endpoint;
 			clientBuilder.endpointOverride(endpoint).serviceConfiguration(pathStyle);
-			presignerBuilder.endpointOverride(endpoint).serviceConfiguration(pathStyle);
+			presignerBuilder.endpointOverride(publicEndpoint).serviceConfiguration(pathStyle);
 		}
 		this.client = clientBuilder.build();
 		this.presigner = presignerBuilder.build();

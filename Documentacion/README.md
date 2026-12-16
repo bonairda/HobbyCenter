@@ -11,6 +11,7 @@
 | [Despliegue](guias/03-despliegue.md) | Staging y producción: VPS, Compose, Caddy, R2, workflow, copias y operación |
 | [Administración](guias/05-administracion.md) | El panel para quien administra: resumen, tablas y acciones en bloque, personas y roles, ver como, anuncios, envíos a grupos y ajustes |
 | [App móvil](guias/04-movil.md) | App Android con Capacitor: compilar, probar en el emulador, icono, Firebase, firma y Google Play |
+| [Servidor personal](guias/06-servidor-personal.md) | Uso diario desde el móvil: un VPS, un script y la app Android |
 | [Estado actual](guias/estado-actual.md) | Hasta dónde llega lo implementado y cómo retomar |
 
 ## Diseño

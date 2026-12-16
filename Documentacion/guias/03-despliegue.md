@@ -2,6 +2,8 @@
 
 > Decisiones: [ADR-041](../08-registro-decisiones.md#adr-041) (VPS Hetzner + Docker Compose + Caddy) y [ADR-042](../08-registro-decisiones.md#adr-042) (Cloudflare R2).
 
+> ¿Solo para ti y con lo mínimo? [Servidor personal](06-servidor-personal.md): un VPS y un script, sin dominio, R2 ni Resend.
+
 ## Arquitectura
 
 ```
@@ -43,7 +45,7 @@ Estos pasos crean cuentas y recursos de pago: los hace la persona responsable de
    - `openssl rand -base64 48` para `JWT_SECRET` y `openssl rand -base64 32` para `INTEGRATION_ENCRYPTION_KEY`. **No cambiar la clave de cifrado** después: con otra clave, las credenciales guardadas dejan de poder descifrarse y hay que volver a introducirlas.
    - Opcional: `AUTH_RATE_LIMIT_PER_MINUTE` (intentos de inicio de sesión y altas por IP y minuto; por defecto 10). En producción no hace falta subirlo.
    - `BOOTSTRAP_ADMIN_EMAILS` con el email de la primera cuenta de administración.
-12. **GHCR**: si los paquetes son privados, en el servidor `docker login ghcr.io` con un token de GitHub con permiso `read:packages`.
+12. **GHCR**: los paquetes son privados. En staging el workflow ya da acceso al servidor con un token temporal ([ADR-118](../08-registro-decisiones.md#adr-118)); para producción, o para descargar imágenes a mano, `docker login ghcr.io` con un token de GitHub con permiso `read:packages`.
 13. **GitHub**: en *Settings → Environments* crear `staging`, con la variable `STAGING_HOST` (IP o nombre del VPS), opcionalmente `STAGING_USER` (por defecto `deploy`) y el secreto `STAGING_SSH_KEY` (clave privada de un par cuya pública esté en `~deploy/.ssh/authorized_keys`).
 14. **Primer arranque**: lanzar el workflow *Deploy* a mano (o fusionar en `main`). Comprobar `https://staging.<dominio>/actuator/health`.
 15. **Copias**: `chmod +x backup.sh` y añadir al `crontab` de `deploy`:

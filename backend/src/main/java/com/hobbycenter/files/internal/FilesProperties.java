@@ -11,6 +11,9 @@ import org.springframework.util.unit.DataSize;
  *
  * @param endpoint endpoint S3 (vacío = AWS); en local SeaweedFS en
  * {@code http://localhost:8333}
+ * @param publicEndpoint dirección con la que el navegador descarga los ficheros (URLs
+ * firmadas); vacío = la de {@code endpoint}. Hace falta si el almacén solo se ve desde
+ * dentro del servidor (ADR-118)
  * @param bucket bucket único; la clave del objeto lleva el propósito como prefijo
  * @param createBucket crear el bucket si no existe (solo desarrollo)
  * @param maxImageSize tamaño máximo de una imagen
@@ -20,7 +23,7 @@ import org.springframework.util.unit.DataSize;
  * @param orphanAge edad a partir de la cual un fichero que nadie usa se borra
  */
 @ConfigurationProperties("hobbycenter.files")
-record FilesProperties(String endpoint, @DefaultValue("us-east-1") String region,
+record FilesProperties(String endpoint, String publicEndpoint, @DefaultValue("us-east-1") String region,
 		@DefaultValue("hobbycenter") String bucket, String accessKey, String secretKey,
 		@DefaultValue("false") boolean createBucket, @DefaultValue("5MB") DataSize maxImageSize,
 		@DefaultValue("1h") Duration urlValidity, @DefaultValue("60") int maxUploadsPerHour,
