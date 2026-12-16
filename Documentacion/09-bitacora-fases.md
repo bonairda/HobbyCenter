@@ -21,6 +21,8 @@ Plantilla:
 
 **Estrenado** el mismo día en el ordenador del propietario, con Tailscale real. Además, carpeta `Servidor` con accesos de doble clic, panel de estado, registro y consumo en directo, elección de la copia a restaurar, carpeta de copias configurable y correo por una cuenta propia.
 
+**Corrección:** en la importación guiada, el desplegable «Hobby» espera desactivado a que lleguen los hobbies (vacío no se abría, y el E2E fallaba de forma intermitente).
+
 **Pendiente:** probar el APK en el móvil y el correo con una cuenta real (persona responsable).
 
 ## Servidor personal para el uso diario — 2026-12-16
