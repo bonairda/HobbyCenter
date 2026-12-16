@@ -18,7 +18,11 @@ class EngagementPersonalData implements PersonalDataContributor {
 
 	private final GoalService goals;
 
-	EngagementPersonalData(ReviewService reviews, AchievementService achievements, GoalService goals) {
+	private final PartRatingService partRatings;
+
+	EngagementPersonalData(ReviewService reviews, AchievementService achievements, GoalService goals,
+			PartRatingService partRatings) {
+		this.partRatings = partRatings;
 		this.goals = goals;
 		this.reviews = reviews;
 		this.achievements = achievements;
@@ -44,6 +48,7 @@ class EngagementPersonalData implements PersonalDataContributor {
 		}).toList());
 		data.put("reviewReplies", reviews.repliesOf(userId));
 		data.put("helpfulVotes", reviews.votesOf(userId));
+		data.put("episodeRatings", partRatings.export(userId));
 		data.put("achievements", achievements.export(userId));
 		data.put("goals", goals.export(userId));
 		return data;

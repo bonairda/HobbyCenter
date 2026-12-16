@@ -75,6 +75,9 @@ class ItemSearch {
 		}
 		String sql = "SELECT i.id FROM items i WHERE " + where + " ORDER BY " + orderBy(c, tsQuery != null)
 				+ " LIMIT :limit OFFSET :offset";
+		if (tsQuery != null && c.sort() == Sort.RELEVANCE) {
+			params.put("q", c.q().trim());
+		}
 		params.put("limit", c.size());
 		params.put("offset", (long) c.page() * c.size());
 		List<UUID> ids = bind(jdbc.sql(sql), params).query(UUID.class).list();
@@ -177,17 +180,25 @@ class ItemSearch {
 		return bind(jdbc.sql(sql), params).query(UUID.class).list();
 	}
 
+	/** Puesto en su fuente (ADR-121); sin él, los más valorados aquí primero. */
+	private static final String POPULARITY = "i.popularity_rank ASC NULLS LAST, i.rating_count DESC, i.rating_avg DESC NULLS LAST";
+
 	private static String orderBy(Criteria c, boolean hasQuery) {
 		String dir = c.descending() ? " DESC" : " ASC";
 		return switch (c.sort()) {
-			case RELEVANCE -> hasQuery
-					? "ts_rank(i.search_vector, to_tsquery('simple', hc_unaccent(:tsq))) DESC, lower(i.title), i.id"
-					: "lower(i.title), i.id";
+			// Buscando: título igual, que empieza así, que lo contiene y el resto; a igualdad, lo más popular
+			case RELEVANCE -> (hasQuery ? """
+					CASE WHEN hc_unaccent(lower(i.title)) = hc_unaccent(lower(:q)) THEN 0
+					     WHEN hc_unaccent(lower(i.title)) LIKE hc_unaccent(lower(:like)) || '%' ESCAPE '\\' THEN 1
+					     WHEN hc_unaccent(lower(i.title)) LIKE '%' || hc_unaccent(lower(:like)) || '%' ESCAPE '\\' THEN 2
+					     ELSE 3 END, """ : "") + POPULARITY
+					+ (hasQuery ? ", ts_rank(i.search_vector, to_tsquery('simple', hc_unaccent(:tsq))) DESC" : "")
+					+ ", lower(i.title), i.id";
 			case TITLE -> "lower(i.title)" + dir + ", i.id";
 			case RELEASE_DATE -> "i.release_date" + dir + " NULLS LAST, i.id";
 			case CREATED_AT -> "i.created_at" + dir + ", i.id";
 			// Mejor nota primero (o peor con asc); sin reseñas al final, a igualdad más reseñas
-			case RATING -> "i.rating_avg" + (c.descending() ? " DESC" : " ASC") + " NULLS LAST, i.rating_count DESC, lower(i.title), i.id";
+			case RATING -> "i.rating_avg" + (c.descending() ? " DESC" : " ASC") + " NULLS LAST, i.rating_count DESC, i.popularity_rank ASC NULLS LAST, lower(i.title), i.id";
 		};
 	}
 

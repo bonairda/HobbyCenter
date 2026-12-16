@@ -27,7 +27,8 @@ final class CollectionDtos {
 	/**
 	 * Estado deseado de la relación con un item. En PUT, los campos null toman su valor
 	 * por defecto; en PATCH, null = sin cambios y {@code trackingStatus: ""} lo quita.
-	 * @param progress p.ej. {@code {"percent": 80}}
+	 * @param progress p.ej. {@code {"percent": 80}} o, si el tipo tiene unidades (ADR-121),
+	 * {@code {"episode": 12}}: el porcentaje lo calcula el servidor. {@code count} vale por la principal
 	 */
 	record UserItemRequest(Boolean inCollection, Boolean inWishlist, Integer wishlistPriority, String trackingStatus,
 			Map<String, Object> progress, Integer quantity, UserItem.Condition condition, LocalDate acquiredAt,
@@ -69,7 +70,21 @@ final class CollectionDtos {
 			@Schema(requiredMode = REQUIRED) int version,
 			@Schema(requiredMode = REQUIRED, description = "Datos propios: pares nombre-valor") Map<String, Object> customAttributes,
 			UUID editionId, String editionLabel,
-			@Schema(requiredMode = REQUIRED, description = "Para intercambiar (ADR-104)") boolean forTrade) {
+			@Schema(requiredMode = REQUIRED, description = "Para intercambiar (ADR-104)") boolean forTrade,
+			@Schema(requiredMode = REQUIRED, description = "Unidades en las que se apunta el progreso; vacío: solo porcentaje") List<ProgressUnitView> units) {
+	}
+
+	/**
+	 * Unidad de progreso de un item (ADR-121); la primera es la principal.
+	 * @param key clave dentro de {@code progress}
+	 * @param total cuántas tiene; null si no se sabe (p. ej. en emisión)
+	 */
+	record ProgressUnitView(@Schema(requiredMode = REQUIRED) String key, @Schema(requiredMode = REQUIRED) String label,
+			@Schema(requiredMode = REQUIRED) String plural, Integer total) {
+	}
+
+	/** @param value por dónde va (0 = sin empezar) */
+	record ProgressRequest(@NotBlank String unit, @NotNull Integer value) {
 	}
 
 	/** Lo que se muestra de la colección o wishlist de otra persona (sin precios ni notas). */

@@ -110,7 +110,7 @@ Widgets y temas: ver [Dashboard](#dashboard) (Fase 6).
 
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
-| GET | `/items?hobby=&type=&q=&category=&tag=&attr=&sort=&page=&size=` | 🔓 | Búsqueda de items publicados de hobbies activos. `type`, `category` y `tag` (slugs) requieren `hobby`. `q`: texto completo por prefijos + coincidencia parcial del título. `attr` (repetible, requiere `type`, solo atributos `filterable`): `clave:v1\|v2` (cualquiera de los valores) o `clave:min..max` (rango, extremos opcionales; MONEY en céntimos). `sort`: `relevance` (por defecto con `q`), `title` (por defecto sin `q`), `releaseDate`, `createdAt`, con `,desc` opcional. `size` máx. 100 |
+| GET | `/items?hobby=&type=&q=&category=&tag=&attr=&sort=&page=&size=` | 🔓 | Búsqueda de items publicados de hobbies activos. `type`, `category` y `tag` (slugs) requieren `hobby`. `q`: texto completo por prefijos + coincidencia parcial del título. `attr` (repetible, requiere `type`, solo atributos `filterable`): `clave:v1\|v2` (cualquiera de los valores) o `clave:min..max` (rango, extremos opcionales; MONEY en céntimos). `sort`: `relevance` (por defecto con `q`), `title` (por defecto sin `q`), `releaseDate`, `createdAt`, con `,desc` opcional. `size` máx. 100 Sin `sort`, por relevancia: mejor coincidencia y popularidad ([ADR-121](08-registro-decisiones.md#adr-121)) |
 | GET | `/items/autocomplete?q=&hobby=&limit=` | 🔓 | Sugerencias por título (mín. 2 caracteres, trigram) |
 | GET | `/items/{id}` | 🔓 / autor / staff | Detalle con categorías, tags, imágenes y relaciones. Los no publicados solo los ven su autor y moderación (404 al resto). Un `MERGED` devuelve `mergedIntoId` |
 | GET | `/items/{id}/relations?type=` | 🔓 | Relacionados (`direction` `OUTGOING`/`INCOMING`) |
@@ -142,6 +142,7 @@ Otros errores: 400 `hobby-required`, `type-required`, `attribute-not-filterable`
 | GET | `/me/items/{itemId}` | 🔐 | Mi relación con el item (`exists: false` si no hay) |
 | PUT | `/me/items/{itemId}` | 🔐 ⭐ `collection.max_items` | Estado completo (upsert). Vacío → se borra. 422 `module-disabled`, `item-not-published`; 400 `invalid-tracking-status`; `If-Match` opcional |
 | PATCH | `/me/items/{itemId}` | 🔐 | Solo los campos presentes (`trackingStatus: ""` lo quita) |
+| PUT | `/me/items/{itemId}/progress` `{unit, value}` | 🔐 | Por dónde voy (`unit`: `key` de `units` en la vista, p. ej. `episode`). Empieza, termina o reabre el seguimiento ([ADR-121](08-registro-decisiones.md#adr-121)). 400 si la unidad no es del item |
 | DELETE | `/me/items/{itemId}` | 🔐 | Quitar relación |
 | GET | `/users/{username}/collection?hobby=` · `/users/{username}/wishlist?hobby=` | 🔓 | Sin precios ni notas; 403 `private-content` si el perfil o la sección son privados ([ADR-038](08-registro-decisiones.md#adr-038)) |
 | GET | `/users/{username}/lists` | 🔓 | Listas públicas (todas si es la propia) |
@@ -249,6 +250,8 @@ Permisos según [ADR-047](08-registro-decisiones.md#adr-047). Las lecturas de co
 |---|---|---|
 | GET | `/items/{id}/reviews?page=&size=` | 🔓 `summary` (`average` con un decimal, `count`, `distribution` de 10 posiciones), `canReview`, `mine` (la de quien mira) y una página de las demás, más recientes primero (`size` ≤ 50). Oculta las de usuarios bloqueados. 404 si el item no está publicado |
 | PUT · DELETE | `/items/{id}/reviews/me` | `{rating 1-10, title?, body?, containsSpoilers?}` → 201 nueva / 200 editada (400 `validation`; 422 `module-disabled` si el hobby no tiene `REVIEWS`) · borrar la propia (204; 404 si no hay) |
+| GET | `/items/{id}/parts?page=&size=&upTo=` | Episodios o capítulos con nota media, votos y el mío; sin `page`, la página de `upTo` (por dónde voy). `label` null si el item no va por partes ([ADR-121](08-registro-decisiones.md#adr-121)) |
+| PUT · DELETE | `/items/{id}/parts/{number}/rating` | `{rating 1-10}` → cómo queda la parte · quitar mi voto (400 fuera de rango; 422 `module-disabled`) |
 | GET | `/users/{username}/reviews?page=&size=` | 🔓 Reseñas del usuario con el item (`id`, `title`, `hobby`, `coverUrl`); 404 si no se puede ver su perfil |
 | GET | `/users/{username}/stats` | 🔓 `self`, `collection` (null si no la muestra a quien mira: totales, `hobbies` con el módulo `STATISTICS`, `addedPerMonth` de 12 meses, `completedPerYear`, `personalRatings`), `reviews` (resumen de sus notas), `achievements` y `points` |
 | GET | `/users/{username}/achievements` | 🔓 `unlocked`, `total`, `points` y la lista; el propio usuario ve también los pendientes con `progress` (y recibe los que ya cumple); los demás, solo los desbloqueados |

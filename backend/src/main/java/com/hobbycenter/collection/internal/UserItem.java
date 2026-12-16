@@ -136,6 +136,13 @@ class UserItem {
 			Map<String, Object> customAttributes, Visibility visibility, LocalDate startedAt, LocalDate finishedAt) {
 	}
 
+	/** El mismo estado con otro progreso. */
+	static State withProgress(State s, Map<String, Object> progress) {
+		return new State(s.inCollection(), s.inWishlist(), s.wishlistPriority(), s.trackingStatus(), progress, s.quantity(),
+				s.condition(), s.acquiredAt(), s.purchasePriceCents(), s.currency(), s.personalRating(), s.notes(),
+				s.customAttributes(), s.visibility(), s.startedAt(), s.finishedAt());
+	}
+
 	State state() {
 		return new State(inCollection, inWishlist, wishlistPriority, trackingStatus, progress, quantity, condition,
 				acquiredAt, purchasePriceCents, currency, personalRating, notes, customAttributes, visibility,

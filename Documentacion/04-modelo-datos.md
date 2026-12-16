@@ -459,6 +459,11 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
   - `set_follows` (`user_id`, `set_key` varchar(300), `hobby_id`, `goal`, `goal_due`, `alert_on_sale`, `completed_at`), clave (`user_id`, `set_key`). La clave es `series:<item>`, `card:<tipo>:<valor en base64url>` o `list:<lista>`. Lo que se tiene sale de `user_items`.
 - **Datos iniciales:** plantillas de aviso `SET_COMPLETED` y `SET_ITEM_AVAILABLE`; logros `SET_COMPLETED_1` y `SET_COMPLETED_5` (métrica `SETS_COMPLETED`); el menú «Mis series» pasa a «Mis sets» (`/h/:hobby/sets`), salvo en libros, anime y manga y series y películas, donde sigue llamándose «Mis series»; novedades 0.27.0.
 
+**Progreso y popularidad (V83, [ADR-121](08-registro-decisiones.md#adr-121)):**
+- `hobby_modules.config.progress` del módulo `TRACKING`: tipo de contenido → unidades (`code`, `total` = atributo, `label`, `plural`). `user_items.progress` guarda cada unidad en minúsculas (`{"episode": 12, "percent": 54}`); el porcentaje lo calcula el servidor.
+- `item_part_ratings` (Engagement): `item_id`, `unit`, `number` (1-20000), `user_id`, `rating` (1-10), `created_at`, `updated_at`; clave (`item_id`, `unit`, `number`, `user_id`).
+- `items.popularity_rank` (null = sin dato; 1 = el más popular de su fuente).
+
 ## Resumen de cambios frente a la lista de v3
 
 | v3 | Ahora |

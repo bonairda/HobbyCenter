@@ -1,0 +1,52 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { login, registerVerified } from './support';
+
+const ANIME = `/h/anime-manga/items/${process.env['E2E_ANIME_ID']}`;
+
+/** Por qué episodio vas y votarlos, en la ficha y en el tablero de seguimiento (ADR-121). */
+test('episodios: apuntar por dónde vas, votar y terminar', async ({ page, request }) => {
+  await login(page, await registerVerified(request));
+  await page.goto(ANIME);
+  const episode = page.getByRole('spinbutton', { name: 'Episodio' });
+  await page.getByRole('button', { name: 'Episodio: +1' }).click();
+  await expect(episode).toHaveValue('1');
+  await expect(page.getByRole('combobox', { name: 'Seguimiento' })).toContainText('En curso');
+
+  // Votar el episodio por el que voy
+  await page.getByRole('button', { name: 'Votar Episodio 1' }).click();
+  await page.getByRole('menuitem', { name: '8/10' }).click();
+  await expect(page.getByRole('button', { name: 'Episodio 1: tu nota es 8' })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /^Episodio 1\. Nota media.*Tu nota: 8/ }),
+  ).toBeVisible();
+
+  // Marcar desde la lista que voy por el segundo
+  await page.getByRole('button', { name: /^Episodio 2\./ }).click();
+  await page.getByRole('menuitem', { name: 'Voy por aquí' }).click();
+  await expect(episode).toHaveValue('2');
+  await page.screenshot({ path: 'test-results/episodes.png', fullPage: true });
+  const axe = await new AxeBuilder({ page })
+    .include('hc-item-parts')
+    .include('hc-item-actions')
+    .analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+
+  // Un episodio más desde el tablero: es el último y pasa a terminado
+  await page.goto('/h/anime-manga/tracking');
+  await page.getByRole('button', { name: /^Episodio siguiente de/ }).click();
+  await expect(page.locator('section.column', { hasText: 'Completado' })).toContainText('3/3');
+});
+
+test('episodios: sin sesión se ve la lista, sin votar', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto(ANIME);
+  await expect(page.getByRole('heading', { name: 'Episodios' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Episodio 1\./ })).toBeDisabled();
+  // La ficha recorta lo que se sale, así que se mide la propia columna del texto
+  const info = await page.locator('.top .info').boundingBox();
+  expect(info!.x + info!.width).toBeLessThanOrEqual(320);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+});

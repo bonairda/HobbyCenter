@@ -1,12 +1,14 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
+import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { listMyItems } from '../../api/fn/collection-controller/list-my-items';
 import { listTrackingStates } from '../../api/fn/collection-controller/list-tracking-states';
+import { saveMyItemProgress } from '../../api/fn/collection-controller/save-my-item-progress';
 import { patchMyItem } from '../../api/fn/collection-controller/patch-my-item';
 import { TrackingStateView } from '../../api/models/tracking-state-view';
 import { UserItemView } from '../../api/models/user-item-view';
@@ -17,7 +19,14 @@ import { problemKey } from '../../core/errors/problem';
 import { SkeletonGrid } from '../../shared/states';
 @Component({
   selector: 'hc-tracking-board',
-  imports: [SkeletonGrid, RouterLink, DragDropModule, MatIconModule, TranslocoDirective],
+  imports: [
+    SkeletonGrid,
+    RouterLink,
+    MatButtonModule,
+    DragDropModule,
+    MatIconModule,
+    TranslocoDirective,
+  ],
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('tracking.title') }}</h1>
@@ -50,7 +59,25 @@ import { SkeletonGrid } from '../../shared/states';
                     <mat-icon>{{ u.item?.contentTypeIcon || 'category' }}</mat-icon>
                   }
                   <span class="title">{{ u.item?.title }}</span>
-                  @if (u.progress['percent'] != null) {
+                  @if (u.units[0]; as unit) {
+                    @let value = reached(u);
+                    <span class="progress"
+                      >{{ value }}{{ unit.total ? '/' + unit.total : '' }}</span
+                    >
+                    @if (!unit.total || value < unit.total) {
+                      <button
+                        mat-icon-button
+                        class="more"
+                        [disabled]="advancing() === u.itemId"
+                        (click)="advance($event, u)"
+                        [attr.aria-label]="
+                          t('tracking.advance', { label: unit.label, title: u.item?.title })
+                        "
+                      >
+                        <mat-icon>add</mat-icon>
+                      </button>
+                    }
+                  } @else if (u.progress['percent'] != null) {
                     <span class="progress">{{ u.progress['percent'] }}%</span>
                   }
                 </a>
@@ -122,6 +149,9 @@ import { SkeletonGrid } from '../../shared/states';
       font: var(--mat-sys-label-small);
       color: var(--mat-sys-on-surface-variant);
     }
+    .more {
+      margin: -8px -8px -8px -4px;
+    }
     .empty {
       font: var(--mat-sys-body-small);
       color: var(--mat-sys-on-surface-variant);
@@ -190,6 +220,31 @@ export class TrackingBoard {
       ),
     );
     return [...first.content, ...rest.flatMap((p) => p.content)];
+  }
+
+  protected readonly advancing = signal<string | null>(null);
+
+  protected reached(u: UserItemView): number {
+    return Number(u.progress[u.units[0].key] ?? 0);
+  }
+
+  /** Un episodio o capítulo más, sin salir del tablero (la tarjeta es un enlace). */
+  protected advance(event: Event, u: UserItemView): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.advancing.set(u.itemId);
+    this.api
+      .invoke(saveMyItemProgress, {
+        itemId: u.itemId,
+        body: { unit: u.units[0].key, value: this.reached(u) + 1 },
+      })
+      .then((saved) =>
+        this.items.update((all) => all.map((x) => (x.itemId === saved.itemId ? saved : x))),
+      )
+      .catch((e) =>
+        this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }),
+      )
+      .finally(() => this.advancing.set(null));
   }
 
   protected drop(event: CdkDragDrop<string>): void {

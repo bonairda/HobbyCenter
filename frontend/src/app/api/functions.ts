@@ -161,6 +161,10 @@ export type { SaveMyReview$Params as SaveMyReview$Params } from './fn/engagement
 export { saveMyReview as saveMyReview } from './fn/engagement-controller/save-my-review';
 export type { DeleteMyReview$Params as DeleteMyReview$Params } from './fn/engagement-controller/delete-my-review';
 export { deleteMyReview as deleteMyReview } from './fn/engagement-controller/delete-my-review';
+export type { RateItemPart$Params as RateItemPart$Params } from './fn/engagement-controller/rate-item-part';
+export { rateItemPart as rateItemPart } from './fn/engagement-controller/rate-item-part';
+export type { UnrateItemPart$Params as UnrateItemPart$Params } from './fn/engagement-controller/unrate-item-part';
+export { unrateItemPart as unrateItemPart } from './fn/engagement-controller/unrate-item-part';
 export type { UpdateAchievement$Params as UpdateAchievement$Params } from './fn/engagement-controller/update-achievement';
 export { updateAchievement as updateAchievement } from './fn/engagement-controller/update-achievement';
 export type { DeleteAchievement$Params as DeleteAchievement$Params } from './fn/engagement-controller/delete-achievement';
@@ -189,6 +193,8 @@ export type { GetUserAchievements$Params as GetUserAchievements$Params } from '.
 export { getUserAchievements as getUserAchievements } from './fn/engagement-controller/get-user-achievements';
 export type { GetItemReviews$Params as GetItemReviews$Params } from './fn/engagement-controller/get-item-reviews';
 export { getItemReviews as getItemReviews } from './fn/engagement-controller/get-item-reviews';
+export type { GetItemParts$Params as GetItemParts$Params } from './fn/engagement-controller/get-item-parts';
+export { getItemParts as getItemParts } from './fn/engagement-controller/get-item-parts';
 export type { DeleteReviewReply$Params as DeleteReviewReply$Params } from './fn/engagement-controller/delete-review-reply';
 export { deleteReviewReply as deleteReviewReply } from './fn/engagement-controller/delete-review-reply';
 export type { FollowSet$Params as FollowSet$Params } from './fn/sets-controller/follow-set';
@@ -287,6 +293,8 @@ export type { GetMyWishlistAlert$Params as GetMyWishlistAlert$Params } from './f
 export { getMyWishlistAlert as getMyWishlistAlert } from './fn/collection-controller/get-my-wishlist-alert';
 export type { SaveMyWishlistAlert$Params as SaveMyWishlistAlert$Params } from './fn/collection-controller/save-my-wishlist-alert';
 export { saveMyWishlistAlert as saveMyWishlistAlert } from './fn/collection-controller/save-my-wishlist-alert';
+export type { SaveMyItemProgress$Params as SaveMyItemProgress$Params } from './fn/collection-controller/save-my-item-progress';
+export { saveMyItemProgress as saveMyItemProgress } from './fn/collection-controller/save-my-item-progress';
 export type { FollowHobby$Params as FollowHobby$Params } from './fn/collection-controller/follow-hobby';
 export { followHobby as followHobby } from './fn/collection-controller/follow-hobby';
 export type { UnfollowHobby$Params as UnfollowHobby$Params } from './fn/collection-controller/unfollow-hobby';

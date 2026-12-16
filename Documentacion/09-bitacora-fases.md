@@ -4,6 +4,23 @@ Resumen de lo hecho en cada fase y de los cambios decididos. Se añade una entra
 
 Plantilla:
 ```
+## Episodios, votos y relevancia — 2026-12-16
+
+Rama `anime-progreso`. Versión **0.27.1** (novedades en V83). [ADR-121](08-registro-decisiones.md#adr-121).
+
+**Hecho:**
+- Anime y manga: por qué episodio, capítulo o tomo vas, con «+1» en la ficha y en el tablero de seguimiento.
+- Lista de episodios o capítulos con la nota media y el voto propio, por tramos de 50.
+- El orden por relevancia usa la popularidad de cada fuente y, al buscar, la mejor coincidencia.
+- La importación de MyAnimeList conserva el episodio o capítulo, y el CSV propio lleva la columna `progress`.
+- Pruebas: backend `ProgressTests`, unitaria de los tramos y E2E `episodes.spec.ts`.
+
+**Arreglado de paso:**
+- En el móvil, la ficha de un item sin portada se cortaba por la derecha.
+- El contador de avisos y mensajes sin leer se lee bien con lector de pantalla.
+
+**Pendiente:** nada.
+
 ## Fase N · Nombre — AAAA-MM-DD
 **Hecho:** …
 **Cambios de diseño decididos:** … (enlace a ADR / documento)

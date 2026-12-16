@@ -45,6 +45,8 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 class IntegrationService {
 
+	private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(IntegrationService.class);
+
 	static final String MANAGE = "integration.manage";
 
 	static final String PROPOSE = "content.propose";
@@ -315,15 +317,14 @@ class IntegrationService {
 			}
 			else {
 				int limit = ((Number) job.getParams().getOrDefault("limit", 100)).intValue();
-				ids = connector instanceof GenericRestConnector generic
-						? generic.popularWith(credentials, integration.getMapping(), limit)
-						: connector.popular(credentials, limit);
+				ids = popular(connector, credentials, integration, limit);
 			}
 			for (int i = 0; i < ids.size(); i += 50) {
 				List<ExternalRecord> records = connector.fetch(credentials, integration.getMapping(),
 						ids.subList(i, Math.min(ids.size(), i + 50)));
 				engine.importRecords(integration, connector, records, false, !incremental, job.getRequestedBy(), stats);
 			}
+			refreshPopularity(integration, connector, credentials, incremental ? null : ids);
 			Map<String, Object> result = new LinkedHashMap<>(stats.toMap());
 			result.put("requested", ids.size());
 			job.finish(result, clock.instant());
@@ -335,6 +336,33 @@ class IntegrationService {
 			job.fail(ex.getMessage(), stats.toMap(), clock.instant());
 		}
 		jobs.save(job);
+	}
+
+	private static List<String> popular(CatalogConnector connector, Map<String, String> credentials,
+			Integration integration, int limit) {
+		return connector instanceof GenericRestConnector generic
+				? generic.popularWith(credentials, integration.getMapping(), limit)
+				: connector.popular(credentials, limit);
+	}
+
+	/**
+	 * Pone al día el puesto de popularidad (ADR-121). Al sincronizar se vuelve a pedir la lista; si el
+	 * proveedor falla, la sincronización vale igual y se queda el puesto anterior.
+	 * @param ranking lista recién pedida, o null para pedirla
+	 */
+	private void refreshPopularity(Integration integration, CatalogConnector connector, Map<String, String> credentials,
+			List<String> ranking) {
+		try {
+			List<String> ids = ranking;
+			if (ids == null) {
+				int known = refs.externalIds(integration.getId()).size();
+				ids = known == 0 ? List.of() : popular(connector, credentials, integration, Math.min(known, MAX_FULL_LIMIT));
+			}
+			engine.rankByPopularity(integration, ids);
+		}
+		catch (RuntimeException ex) {
+			log.info("Popularity of {} not refreshed: {}", integration.getCode(), ex.getMessage());
+		}
 	}
 
 	@Transactional

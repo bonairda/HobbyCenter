@@ -147,6 +147,7 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
   - Al añadir algo a la colección se mira si completa un set seguido y se publica `SetCompleted` (Notificaciones avisa; Engagement lo cuenta en `SETS_COMPLETED` con `CollectionInsights.completedSets`).
   - `WishlistAlerts.itemAvailable` también avisa a quien sigue el set con aviso (`SetItemAvailable`).
 
+- **Progreso por unidades ([ADR-121](08-registro-decisiones.md#adr-121)):** `ProgressRules` recorta y calcula el porcentaje con `HobbySummary.progressUnits`; `saveProgress` mueve el estado.
 - **Diario (Fase 26, [ADR-102](08-registro-decisiones.md#adr-102)):** `JournalService` guarda cada partida, lectura o sesión y publica `ActivityLogged`; `CollectionInsights.yearCounts` da lo hecho en un año para los retos de Engagement.
 
 - **Lanzamientos (Fase 26, [ADR-103](08-registro-decisiones.md#adr-103)):** `ReleaseDayAlerts` avisa cada mañana a quien tiene en la wishlist algo que sale hoy. `CollectionInsights.yearReview` da el resumen público de un año para «Tu año».
@@ -282,7 +283,7 @@ Resumen por módulo de lo que se añadió al cerrar la deuda pendiente (detalle 
 - **Dashboard**: exportación y borrado RGPD de dashboards (las plantillas compartidas quedan sin autor); las plantillas que comparte un usuario esperan revisión (`reviewed_at`).
 - **Moderation**: avisar o suspender al autor y ocultar items y listas al resolver ([ADR-055](08-registro-decisiones.md#adr-055)); evento `UserWarned`.
 - **Notification**: avisos obligatorios `MODERATION_WARNING` y `ACCOUNT_SUSPENDED` y aviso `REVIEW_REPLY`; contador SSE y cachés entre instancias.
-- **Engagement**: votos «útil» y respuestas en reseñas (orden por útiles, aviso al autor, exportación y borrado RGPD).
+- **Engagement**: votos por episodio (`PartRatingService`, [ADR-121](08-registro-decisiones.md#adr-121)); votos «útil» y respuestas en reseñas (orden por útiles, aviso al autor, exportación y borrado RGPD).
 - **Community**: búsqueda de texto completo (columnas `tsvector` generadas con índice GIN); `FileReferences`.
 - **News**: peticiones condicionales (ETag / Last-Modified), filtro por idioma, relación manual con items y resolución DNS que impide conectar a direcciones internas durante la descarga (`PublicOnlyResolverProvider`).
 - **Files**: cuota del plan, 60 subidas por hora, miniaturas y borrado de ficheros huérfanos ([ADR-056](08-registro-decisiones.md#adr-056)).

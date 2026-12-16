@@ -2014,7 +2014,10 @@
     "customAdd": "Add field",
     "removedFromCollection": "Removed from your collection",
     "removedFromWishlist": "Removed from your wishlist",
-    "forTrade": "For trade"
+    "forTrade": "For trade",
+    "unitLess": "{{label}}: one less",
+    "unitMore": "{{label}}: +1",
+    "finished": "Finished! We moved it to your completed ones."
   },
   "shelf": {
     "collection": {
@@ -2048,7 +2051,8 @@
   "tracking": {
     "title": "Tracking",
     "lead": "Drag each item to its status.",
-    "empty": "Nothing here"
+    "empty": "Nothing here",
+    "advance": "Next {{label}} of {{title}}"
   },
   "lists": {
     "title": "My lists",
@@ -3570,5 +3574,18 @@
     "copies": "{count, plural, one {# copy} other {# copies}}",
     "copyLess": "One copy less of {{title}}",
     "copyMore": "One more copy of {{title}}"
+  },
+  "itemParts": {
+    "range": "Go to",
+    "lead": "Tap one to rate it from 1 to 10 or to mark where you are.",
+    "login": "The community average. Sign in to rate.",
+    "unknown": "We do not know how many there are yet. Note which one you are on and you can rate them.",
+    "rateNow": "Rate {{label}} {{number}}",
+    "yourVote": "{{label}} {{number}}: you rated it {{rating}}",
+    "here": "I am here",
+    "remove": "Remove my rating",
+    "average": "Average {{average}} ({count, plural, one {# vote} other {# votes}})",
+    "noVotes": "No votes",
+    "mine": "Your rating: {{rating}}"
   }
 }

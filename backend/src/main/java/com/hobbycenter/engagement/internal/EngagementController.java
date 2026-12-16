@@ -49,8 +49,12 @@ class EngagementController {
 
 	private final YearReviewService yearReviews;
 
+	private final PartRatingService partRatings;
+
 	EngagementController(ReviewService reviews, AchievementService achievements, StatsService stats,
-			ReviewInteractions interactions, GoalService goals, YearReviewService yearReviews) {
+			ReviewInteractions interactions, GoalService goals, YearReviewService yearReviews,
+			PartRatingService partRatings) {
+		this.partRatings = partRatings;
 		this.yearReviews = yearReviews;
 		this.goals = goals;
 		this.interactions = interactions;
@@ -112,6 +116,27 @@ class EngagementController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void deleteMyReview(@PathVariable UUID id) {
 		reviews.deleteMine(id, CurrentUser.id());
+	}
+
+	// --- Votos por episodio (ADR-121) ------------------------------------------------------------
+
+	/** Episodios o capítulos con su nota media y mi voto; sin {@code page}, la página de {@code upTo}. */
+	@GetMapping("/items/{id}/parts")
+	EngagementDtos.ItemPartsView getItemParts(@PathVariable UUID id, @RequestParam(required = false) Integer page,
+			@RequestParam(defaultValue = "50") int size,
+			@Parameter(description = "Por dónde va quien mira: hasta ahí se enseña si no se sabe cuántos hay") @RequestParam(defaultValue = "0") int upTo) {
+		return partRatings.parts(id, viewer(), page, size, upTo);
+	}
+
+	@PutMapping("/items/{id}/parts/{number}/rating")
+	EngagementDtos.ItemPartView rateItemPart(@PathVariable UUID id, @PathVariable int number,
+			@RequestBody EngagementDtos.PartRatingRequest request) {
+		return partRatings.rate(id, CurrentUser.id(), number, request.rating());
+	}
+
+	@DeleteMapping("/items/{id}/parts/{number}/rating")
+	EngagementDtos.ItemPartView unrateItemPart(@PathVariable UUID id, @PathVariable int number) {
+		return partRatings.unrate(id, CurrentUser.id(), number);
 	}
 
 	@GetMapping("/users/{username}/reviews")

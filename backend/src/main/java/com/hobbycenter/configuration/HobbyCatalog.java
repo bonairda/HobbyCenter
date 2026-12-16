@@ -73,6 +73,69 @@ public interface HobbyCatalog {
 			return modules.stream().anyMatch(m -> m.code().equals(code));
 		}
 
+		/**
+		 * Unidades en las que se apunta por dónde va uno en un tipo de contenido (ADR-121), de
+		 * {@code config.progress} del módulo TRACKING; vacío si el tipo solo lleva porcentaje o el módulo
+		 * está apagado. La primera es la principal: da el porcentaje y es la que se vota.
+		 */
+		public List<ProgressUnit> progressUnits(String typeCode) {
+			return modules.stream()
+				.filter(m -> m.code().equals("TRACKING"))
+				.findFirst()
+				.map(m -> ProgressUnit.parse(m.config(), typeCode))
+				.orElse(List.of());
+		}
+
+	}
+
+	/**
+	 * @param code código en mayúsculas (p. ej. EPISODE)
+	 * @param total atributo del item con cuántas tiene; puede ser null
+	 * @param label nombre en singular; {@code plural}, en plural (i18n)
+	 */
+	record ProgressUnit(String code, String total, Map<String, String> label, Map<String, String> plural) {
+
+		/** Clave dentro de {@code user_items.progress}. */
+		public String key() {
+			return code.toLowerCase(java.util.Locale.ROOT);
+		}
+
+		/** Cuántas tiene el item, o null si no se sabe. */
+		public Integer totalOf(Map<String, Object> attributes) {
+			return total != null && attributes != null && attributes.get(total) instanceof Number n && n.intValue() > 0
+					? n.intValue() : null;
+		}
+
+		static List<ProgressUnit> parse(Map<String, Object> config, String typeCode) {
+			if (config == null || !(config.get("progress") instanceof Map<?, ?> byType)
+					|| !(byType.get(typeCode) instanceof List<?> units)) {
+				return List.of();
+			}
+			return units.stream()
+				.filter(u -> u instanceof Map<?, ?> m && m.get("code") instanceof String c && c.matches("[A-Z][A-Z_]{0,29}")
+						&& !c.equals("PERCENT") && !c.equals("COUNT"))
+				.map(u -> {
+					Map<?, ?> m = (Map<?, ?>) u;
+					String code = (String) m.get("code");
+					Map<String, String> label = text(m.get("label"), Map.of("es", code));
+					return new ProgressUnit(code, m.get("total") instanceof String t ? t : null, label,
+							text(m.get("plural"), label));
+				})
+				.toList();
+		}
+
+		private static Map<String, String> text(Object raw, Map<String, String> fallback) {
+			Map<String, String> out = new java.util.LinkedHashMap<>();
+			if (raw instanceof Map<?, ?> m) {
+				m.forEach((k, v) -> {
+					if (v instanceof String s && !s.isBlank()) {
+						out.put(String.valueOf(k), s);
+					}
+				});
+			}
+			return out.isEmpty() ? fallback : out;
+		}
+
 	}
 
 	/** Módulo habilitado en un hobby (y disponible en código). */

@@ -25,6 +25,12 @@ public interface ItemImporter {
 	/** Relaciona dos items (p.ej. DLC {@code EXPANSION_OF} juego) si no lo estaban ya. */
 	void relate(UUID sourceItemId, UUID targetItemId, String relationType);
 
+	/**
+	 * Guarda el puesto de popularidad de los items (el primero, el más popular), con el que se ordena
+	 * el catálogo por relevancia (ADR-121). Los que no estén en la lista conservan el suyo.
+	 */
+	void rankByPopularity(List<UUID> itemIds);
+
 	/** El item existe y no está borrado. */
 	boolean exists(UUID itemId);
 

@@ -8,7 +8,7 @@ import { mailLink, PASSWORD } from './support';
  * Lo crea una cuenta de administración de pruebas (E2E_ADMIN_EMAIL, por defecto
  * e2e-admin@hobbycenter.test), que el backend tiene que promover: arrancarlo con ese email en
  * BOOTSTRAP_ADMIN_EMAILS. Deja el item en E2E_ITEM_ID y E2E_ITEM_TITLE para las pruebas, y una
- * expansión suya (E2E_EXPANSION_TITLE) para las series.
+ * expansión suya (E2E_EXPANSION_TITLE) para las series, y un anime (E2E_ANIME_ID) para los episodios.
  */
 export default async function globalSetup(): Promise<void> {
   const baseURL = process.env['E2E_BASE_URL'] ?? 'http://localhost:4200';
@@ -75,6 +75,19 @@ export default async function globalSetup(): Promise<void> {
     });
     if (!related.ok()) throw new Error(`No se pudo crear la expansión: ${await related.text()}`);
     process.env['E2E_EXPANSION_TITLE'] = expansionTitle;
+
+    // Un anime de tres episodios, para apuntar por dónde se va y votarlos (ADR-121)
+    const anime = await api.post('/api/v1/admin/items', {
+      headers: auth,
+      data: {
+        hobby: 'anime-manga',
+        type: 'ANIME',
+        title: 'Anime E2E ' + Date.now().toString(36),
+        attributes: { episodes: 3 },
+      },
+    });
+    if (!anime.ok()) throw new Error(`No se pudo crear el anime: ${await anime.text()}`);
+    process.env['E2E_ANIME_ID'] = (await anime.json()).id as string;
   } finally {
     await api.dispose();
   }

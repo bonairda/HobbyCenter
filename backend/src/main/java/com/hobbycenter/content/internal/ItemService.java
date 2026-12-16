@@ -152,7 +152,7 @@ class ItemService {
 		}
 		List<ItemSearch.AttrFilter> filters = parseFilters(query.attr(), schema);
 		ItemSearch.Sort sort = publicSort(query, hobbyId);
-		boolean ratingFallback = sort != sort(query.sort(), has(query.q()));
+		boolean ratingFallback = sort == ItemSearch.Sort.TITLE && has(query.sort()) && sort(query.sort(), false) == ItemSearch.Sort.RATING;
 		ItemSearch.Criteria criteria = new ItemSearch.Criteria(publicTypes.stream().map(ContentTypeSummary::id).toList(),
 				hobbyId, typeId, query.q(), categoryIds, tagId, filters, Set.of(Item.Status.PUBLISHED), null,
 				sort, !ratingFallback && descending(query.sort()), page(query.page()),
@@ -920,7 +920,8 @@ class ItemService {
 
 	/** Ordenar por valoración no tiene sentido en un hobby con las reseñas apagadas: se ordena por título. */
 	private ItemSearch.Sort publicSort(PublicQuery query, UUID hobbyId) {
-		ItemSearch.Sort sort = sort(query.sort(), has(query.q()));
+		// Sin elegir orden, por relevancia: buscando, lo que mejor coincide; si no, lo más popular
+		ItemSearch.Sort sort = has(query.sort()) ? sort(query.sort(), has(query.q())) : ItemSearch.Sort.RELEVANCE;
 		if (sort == ItemSearch.Sort.RATING && hobbyId != null && !views.reviewsEnabled(hobbyId)) {
 			return ItemSearch.Sort.TITLE;
 		}
