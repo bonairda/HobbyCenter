@@ -45,7 +45,8 @@ test('listas: crear y borrar con los diálogos de la app', async ({ page, reques
   await expect(page.getByRole('link', { name: new RegExp(name) })).toHaveCount(0);
 });
 
-test('mercado y catálogo públicos con filtros en la URL', async ({ page }) => {
+test('mercado y catálogo con filtros en la URL', async ({ page, request }) => {
+  await login(page, await registerVerified(request));
   await page.goto('/marketplace');
   await expect(page.getByRole('heading', { name: 'Mercado' })).toBeVisible();
   // El título de la pestaña sigue al de la página
@@ -74,7 +75,9 @@ test('notificaciones y preferencias de un usuario nuevo', async ({ page, request
 
 test('novedades: la última versión por defecto y cualquier otra con el selector @mobile', async ({
   page,
+  request,
 }) => {
+  await login(page, await registerVerified(request));
   await page.goto('/changelog');
   await expect(page.getByText('Última versión').first()).toBeVisible();
   // La última versión publicada (cambia en cada fase)
@@ -92,7 +95,8 @@ test('novedades: la última versión por defecto y cualquier otra con el selecto
   await expect(page.getByRole('heading', { level: 2 })).toContainText(latest);
 });
 
-test('escanear: un código que no está en el catálogo', async ({ page }) => {
+test('escanear: un código que no está en el catálogo', async ({ page, request }) => {
+  await login(page, await registerVerified(request));
   await page.goto('/h/gaming/scan');
   await expect(page.getByRole('heading', { name: /Escanear/ })).toBeVisible();
   await page.getByLabel('O escribe el código').fill('5012345678900');
@@ -337,7 +341,8 @@ test('tienda: valorar tras comprar y encontrarla en el directorio', async ({
   await page.screenshot({ path: 'test-results/shop-public.png', fullPage: true });
 });
 
-test('búsqueda global: sugerencias agrupadas y resultados por tipo', async ({ page }) => {
+test('búsqueda global: sugerencias agrupadas y resultados por tipo', async ({ page, request }) => {
+  await login(page, await registerVerified(request));
   await page.goto('/');
   const box = page.getByRole('search').getByRole('combobox');
   await box.fill(ITEM_TITLE);

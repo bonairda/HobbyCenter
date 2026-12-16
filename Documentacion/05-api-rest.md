@@ -26,6 +26,8 @@
 
 Leyenda: 🔓 público · 🔐 autenticado · 🛡️ permiso admin (indicado) · ⭐ requiere entitlement.
 
+> **Desde la 0.27.6 todo exige cuenta** ([ADR-130](08-registro-decisiones.md#adr-130)). Sin sesión solo responden `/auth/**`, `/system/**`, `/notifications/unsubscribe`, `/webhooks/billing` y `GET /files/{id}`; el resto da 401. En las demás rutas, 🔓 significa «cualquiera con cuenta, sin más permiso».
+
 ---
 
 ## Auth e Identity <a id="identity"></a> — Fase 2
@@ -77,7 +79,7 @@ Lectura pública (textos resueltos según `Accept-Language`, fallback `es`):
 | GET | `/hobbies/{slug}/categories` | 🔓 | Categorías (lista plana con `parentId`) |
 | GET | `/hobbies/{slug}/tags?q=` | 🔓 | Tags (máx. 50) |
 | GET | `/system/settings` | 🔓 | `{registrationOpen, announcement}` |
-| GET | `/navigation/public` | 🔓 | Menú de visitante |
+| GET | `/navigation/public` | 🔓 | Menú de visitante (la web ya no lo usa: sin cuenta no hay menú, ADR-130) |
 | GET | `/me/navigation` | 🔐 | Menú compuesto: `{main, hobbies[], user, admin}` |
 
 Administración (🛡️ `config.read` para leer, `config.write` para escribir; ajustes del sistema: `config.settings.write`). Los textos se envían y devuelven como objetos i18n completos:

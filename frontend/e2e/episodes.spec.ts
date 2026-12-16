@@ -38,11 +38,11 @@ test('episodios: apuntar por dónde vas, votar y terminar', async ({ page, reque
   await expect(page.locator('section.column', { hasText: 'Completado' })).toContainText('3/3');
 });
 
-test('episodios: sin sesión se ve la lista, sin votar', async ({ page }) => {
+test('episodios: sin empezarlo se ve la lista, y cabe en un móvil', async ({ page, request }) => {
+  await login(page, await registerVerified(request));
   await page.setViewportSize({ width: 320, height: 720 });
   await page.goto(ANIME);
   await expect(page.getByRole('heading', { name: 'Episodios' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Episodio 1\./ })).toBeDisabled();
   // La ficha recorta lo que se sale, así que se mide la propia columna del texto
   const info = await page.locator('.top .info').boundingBox();
   expect(info!.x + info!.width).toBeLessThanOrEqual(320);

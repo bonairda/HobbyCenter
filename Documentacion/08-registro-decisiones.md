@@ -1829,3 +1829,17 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 **Decisión:** vincular usa también el navegador del sistema (`client=app`) y vuelve por `/auth/app-callback`. Esa página, en un navegador de Android, ofrece «Abrir la app» con una URL `intent:` dirigida al paquete `app.hobbycenter`, para que ninguna otra app reciba el código. `home-server.sh google` guarda el cliente de OAuth tras comprobar que es de tipo web y que lleva la URI correcta.
 
 **Consecuencias:** no necesita un APK nuevo.
+
+### ADR-130 · HobbyCenter solo se ve con cuenta <a id="adr-130"></a>
+**Contexto:** el catálogo, los perfiles públicos, las listas, las comunidades, el mercado y las tiendas se podían ver sin registrarse. El propietario quiere que para ver la app haya que tener cuenta.
+
+**Decisión:**
+- La API responde 401 a todo lo que no sea entrar o registrarse (`/auth/**`), `/system/**`, la baja de emails, el webhook de pagos y las imágenes. `hobbycenter.security.login-required` vale `true` y no tiene variable de entorno: solo se apaga en los tests, que siguen probando las reglas de visibilidad sin sesión.
+- En la web, `memberGuard` protege todas las rutas desde el `Shell`. Las abiertas se marcan con `data: OPEN`: entrar, registrarse, los enlaces de los correos y los textos legales. Una ruta nueva nace protegida.
+- Un enlace compartido lleva a entrar y después a su sitio (`returnUrl`). Sin sesión no hay menú, buscador ni barra inferior.
+
+**Consecuencias:**
+- Las imágenes públicas (`/files/{id}`) siguen abiertas para quien tenga su dirección exacta: el navegador las pide sin el token. El identificador es aleatorio y solo se conoce con sesión.
+- «Público» en la privacidad pasa a significar «cualquiera con cuenta».
+- Los buscadores de internet no ven nada, algo a revisar si se prepara la release pública.
+- No necesita un APK nuevo.

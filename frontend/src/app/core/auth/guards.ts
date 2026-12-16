@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { CanActivateChildFn, CanActivateFn, Router } from '@angular/router';
 import { AuthService } from './auth.service';
 
 /** Requiere sesión; si no, al login conservando la ruta pedida. */
@@ -10,6 +10,20 @@ export const authGuard: CanActivateFn = (_route, state) => {
     inject(Router).createUrlTree(['/login'], { queryParams: { returnUrl: state.url } })
   );
 };
+
+/**
+ * HobbyCenter solo se ve con cuenta (ADR-130): se aplica a todas las rutas, y solo se salvan las
+ * marcadas con `data: OPEN` (entrar, registrarse, enlaces de los correos y textos legales).
+ */
+export const memberGuard: CanActivateChildFn = (route, state) =>
+  route.data['open'] === true ||
+  inject(AuthService).isAuthenticated() ||
+  inject(Router).createUrlTree(['/login'], {
+    queryParams: state.url === '/' ? {} : { returnUrl: state.url },
+  });
+
+/** Ruta que se ve sin sesión. */
+export const OPEN = { open: true };
 
 /** Pantallas de visitante (login, registro): con sesión se va al inicio. */
 export const guestGuard: CanActivateFn = () =>

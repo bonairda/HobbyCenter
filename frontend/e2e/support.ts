@@ -58,6 +58,17 @@ export async function registerVerified(
   return account;
 }
 
+/** Cabecera con la sesión de una cuenta nueva, para preguntar a la API (todo exige cuenta, ADR-130). */
+export async function memberHeaders(
+  request: APIRequestContext,
+): Promise<{ Authorization: string }> {
+  const account = await registerVerified(request);
+  const res = await request.post('/api/v1/auth/login', {
+    data: { identifier: account.email, password: PASSWORD },
+  });
+  return { Authorization: 'Bearer ' + (await res.json()).accessToken };
+}
+
 export async function login(page: Page, account: Account): Promise<void> {
   await page.goto('/login');
   await page.locator('input[formcontrolname="identifier"]').fill(account.email);

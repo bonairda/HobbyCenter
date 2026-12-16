@@ -4,6 +4,16 @@ Resumen de lo hecho en cada fase y de los cambios decididos. Se añade una entra
 
 Plantilla:
 ```
+## Solo con cuenta (0.27.6) — 2026-12-16
+
+**Hecho:** para ver HobbyCenter hay que entrar con una cuenta, en las pantallas y en la API ([ADR-130](08-registro-decisiones.md#adr-130), V89).
+
+**Comprobado:** `LoginRequiredTests` (401 sin cuenta, y entrar y registrarse abiertos), `login-required.spec.ts` en escritorio y móvil, y los E2E que navegaban sin sesión, adaptados para entrar antes.
+
+**Desviación:** las imágenes públicas siguen abiertas para quien tenga su dirección exacta.
+
+---
+
 ## Leer cartas enteras, importar una fuente entera y Google en la app (0.27.5) — 2026-12-16
 
 **Hecho:**

@@ -29,10 +29,14 @@ async function expectAccessible(page: Page, name: string): Promise<void> {
 }
 
 const PUBLIC_PAGES: [string, string][] = [
-  ['inicio', '/'],
-  ['explorar', '/explore'],
   ['entrar', '/login'],
   ['registro', '/register'],
+  ['contraseña olvidada', '/forgot-password'],
+  ['privacidad', '/legal/privacy'],
+];
+
+const MEMBER_PAGES: [string, string][] = [
+  ['explorar', '/explore'],
   ['catálogo', '/h/gaming/catalog'],
   ['elegir juego de cartas', '/h/tcg/choose'],
   ['ficha de item', `/h/gaming/items/${ITEM_ID}`],
@@ -44,6 +48,15 @@ const PUBLIC_PAGES: [string, string][] = [
 
 for (const [name, url] of PUBLIC_PAGES) {
   test(`accesibilidad: ${name}`, async ({ page }) => {
+    await page.goto(url);
+    await expect(page.locator('main')).toBeVisible();
+    await expectAccessible(page, name);
+  });
+}
+
+for (const [name, url] of MEMBER_PAGES) {
+  test(`accesibilidad: ${name}`, async ({ page, request }) => {
+    await login(page, await registerVerified(request));
     await page.goto(url);
     await expect(page.locator('main')).toBeVisible();
     await expectAccessible(page, name);
@@ -83,7 +96,9 @@ test('accesibilidad: pantallas con sesión', async ({ page, request }) => {
 
 test('accesibilidad: se navega con el teclado y hay enlace para saltar al contenido', async ({
   page,
+  request,
 }) => {
+  await login(page, await registerVerified(request));
   await page.goto('/');
   await expect(page.locator('main')).toBeVisible();
   await page.keyboard.press('Tab');

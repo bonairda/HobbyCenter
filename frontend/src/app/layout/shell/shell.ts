@@ -73,7 +73,7 @@ const NEXT_THEME: Record<ThemeMode, ThemeMode> = { SYSTEM: 'LIGHT', LIGHT: 'DARK
 
 /**
  * Layout principal (Documentacion/06). El menú lateral y el de usuario vienen de
- * GET /me/navigation (o /navigation/public): no están en el código.
+ * GET /me/navigation: no están en el código. Sin sesión no hay menú ni buscador (ADR-130).
  */
 const ALL_HOBBIES_KEY = 'hc.nav.allHobbies';
 
@@ -231,7 +231,7 @@ export class Shell {
   private readonly document = inject(DOCUMENT);
 
   protected searchShortcut(e: KeyboardEvent): void {
-    if (this.searchWanted() || !isSearchShortcut(e)) return;
+    if (!this.auth.isAuthenticated() || this.searchWanted() || !isSearchShortcut(e)) return;
     if (this.document.querySelector('hc-global-search')) return; // ya cargado: lo atiende él
     e.preventDefault();
     this.searchWanted.set(true);
@@ -298,13 +298,14 @@ export class Shell {
       });
     effect(() => {
       this.language.current();
-      this.auth.me()?.id;
-      untracked(() =>
-        this.api
+      const member = !!this.auth.me()?.id;
+      untracked(() => {
+        if (!member) return this.announcements.set([]);
+        void this.api
           .invoke(listActiveAnnouncements)
           .then((a) => this.announcements.set(a))
-          .catch(() => this.announcements.set([])),
-      );
+          .catch(() => this.announcements.set([]));
+      });
     });
   }
 

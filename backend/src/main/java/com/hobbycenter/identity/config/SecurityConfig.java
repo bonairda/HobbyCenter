@@ -8,6 +8,7 @@ import javax.crypto.spec.SecretKeySpec;
 
 import jakarta.servlet.DispatcherType;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -45,13 +46,31 @@ public class SecurityConfig {
 
 	public static final String AUTHORITIES_CLAIM = "authorities";
 
+	/** Lo que se podría leer sin cuenta si {@code hobbycenter.security.login-required} fuera falso (ADR-130). */
+	private static final String[] VISITOR_READS = {
+			"/api/v1/users/*", "/api/v1/hobbies", "/api/v1/hobbies/**", "/api/v1/navigation/public", "/api/v1/items",
+			"/api/v1/items/**", "/api/v1/users/*/collection", "/api/v1/users/*/wishlist", "/api/v1/users/*/lists",
+			"/api/v1/lists/*", "/api/v1/users/*/dashboards", "/api/v1/notifications/push-config", "/api/v1/communities",
+			"/api/v1/communities/*", "/api/v1/communities/*/members", "/api/v1/communities/*/search",
+			"/api/v1/forums/*/topics", "/api/v1/topics/*", "/api/v1/users/*/followers", "/api/v1/users/*/following",
+			"/api/v1/users/*/activity", "/api/v1/activities/*", "/api/v1/activities/*/comments", "/api/v1/dashboards/*",
+			"/api/v1/dashboards/*/widgets/*/data", "/api/v1/news", "/api/v1/users/*/stats", "/api/v1/users/*/goals",
+			"/api/v1/users/*/year/*", "/api/v1/users/*/achievements", "/api/v1/users/*/reviews", "/api/v1/reviews/*/replies",
+			"/api/v1/plans", "/api/v1/marketplace/listings", "/api/v1/marketplace/listings/*",
+			"/api/v1/marketplace/protected-payments", "/api/v1/users/*/feedback", "/api/v1/releases", "/api/v1/releases/*",
+			"/api/v1/ai/status", "/api/v1/shops/*", "/api/v1/shops/*/catalog", "/api/v1/shops/*/sales", "/api/v1/shop-offers",
+			"/api/v1/shops", "/api/v1/shops/*/events", "/api/v1/shops/*/reviews", "/api/v1/shops/*/follow",
+			"/api/v1/shop-events", "/api/v1/shop-events/*", "/api/v1/search", "/api/v1/announcements/active" };
+
 	@ConfigurationProperties("hobbycenter.cors")
 	public record CorsProperties(List<String> allowedOrigins) {
 	}
 
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http, AuthRateLimitFilter rateLimitFilter,
-			com.hobbycenter.shared.security.MfaGuard mfaGuard) throws Exception {
+			com.hobbycenter.shared.security.MfaGuard mfaGuard,
+			@Value("${hobbycenter.security.login-required:true}") boolean loginRequired)
+			throws Exception {
 		http.csrf(csrf -> csrf.disable()) // API stateless con Bearer; la cookie de refresh es SameSite=Strict
 			.cors(Customizer.withDefaults())
 			.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -77,21 +96,16 @@ public class SecurityConfig {
 				.requestMatchers("/api/v1/system/**", "/api/v1/auth/**", "/api/v1/notifications/unsubscribe",
 						"/api/v1/webhooks/billing")
 				.permitAll()
-				.requestMatchers(HttpMethod.GET, "/api/v1/users/*", "/api/v1/hobbies", "/api/v1/hobbies/**",
-						"/api/v1/navigation/public", "/api/v1/items", "/api/v1/items/**", "/api/v1/files/*",
-						"/api/v1/users/*/collection", "/api/v1/users/*/wishlist", "/api/v1/users/*/lists", "/api/v1/lists/*",
-						"/api/v1/users/*/dashboards", "/api/v1/notifications/push-config", "/api/v1/communities", "/api/v1/communities/*",
-						"/api/v1/communities/*/members", "/api/v1/communities/*/search", "/api/v1/forums/*/topics", "/api/v1/topics/*", "/api/v1/users/*/followers", "/api/v1/users/*/following",
-						"/api/v1/users/*/activity", "/api/v1/activities/*", "/api/v1/activities/*/comments", "/api/v1/dashboards/*", "/api/v1/dashboards/*/widgets/*/data",
-						"/api/v1/news", "/api/v1/users/*/stats", "/api/v1/users/*/goals", "/api/v1/users/*/year/*",
-						"/api/v1/users/*/achievements", "/api/v1/users/*/reviews", "/api/v1/reviews/*/replies", "/api/v1/plans",
-						"/api/v1/marketplace/listings", "/api/v1/marketplace/listings/*", "/api/v1/marketplace/protected-payments", "/api/v1/users/*/feedback",
-						"/api/v1/releases", "/api/v1/releases/*", "/api/v1/ai/status", "/api/v1/shops/*", "/api/v1/shops/*/catalog", "/api/v1/shops/*/sales", "/api/v1/shop-offers", "/api/v1/shops", "/api/v1/shops/*/events", "/api/v1/shops/*/reviews", "/api/v1/shops/*/follow", "/api/v1/shop-events", "/api/v1/shop-events/*", "/api/v1/search", "/api/v1/announcements/active")
-				.permitAll()
-				.requestMatchers("/api/v1/admin/**")
-				.hasAuthority("admin.access")
-				.anyRequest()
-				.authenticated());
+				// Imágenes públicas: el navegador las pide sin el token (<img>); su dirección no se puede adivinar
+				.requestMatchers(HttpMethod.GET, "/api/v1/files/*")
+				.permitAll())
+			.authorizeHttpRequests(auth -> {
+				// El resto, solo con cuenta (ADR-130)
+				if (!loginRequired) {
+					auth.requestMatchers(HttpMethod.GET, VISITOR_READS).permitAll();
+				}
+				auth.requestMatchers("/api/v1/admin/**").hasAuthority("admin.access").anyRequest().authenticated();
+			});
 		return http.build();
 	}
 

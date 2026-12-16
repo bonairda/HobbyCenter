@@ -131,6 +131,7 @@ test('moderación: un enlace sospechoso de una cuenta nueva va a revisión y se 
 
   // El mensaje ya no se ve en el foro
   const page = await browser.newPage();
+  await login(page, owner);
   await page.goto(`/c/${community.slug}/t/${topic.id}`);
   await expect(page.getByText('https://bit.ly/oferta-falsa')).toBeHidden();
 });

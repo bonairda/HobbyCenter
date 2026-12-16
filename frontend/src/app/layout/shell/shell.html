@@ -15,7 +15,7 @@
       #drawer
       class="shell__sidenav"
       [mode]="isMobile() ? 'over' : 'side'"
-      [opened]="!isMobile() && !collapsed().has('drawer')"
+      [opened]="auth.isAuthenticated() && !isMobile() && !collapsed().has('drawer')"
     >
       @let nav = navigation.nav();
       @if (shops.active(); as shop) {
@@ -150,15 +150,21 @@
 
     <mat-sidenav-content class="shell__content" #scroller>
       <mat-toolbar class="shell__toolbar">
-        <button mat-icon-button (click)="toggleDrawer(drawer)" [attr.aria-label]="t('shell.menu')">
-          <mat-icon>menu</mat-icon>
-        </button>
+        @if (auth.isAuthenticated()) {
+          <button
+            mat-icon-button
+            (click)="toggleDrawer(drawer)"
+            [attr.aria-label]="t('shell.menu')"
+          >
+            <mat-icon>menu</mat-icon>
+          </button>
+        }
         <a routerLink="/" class="shell__brand" aria-label="HobbyCenter">
           <mat-icon aria-hidden="true">hub</mat-icon>
           <span class="shell__brand-name">HobbyCenter</span>
         </a>
         <span class="shell__spacer"></span>
-        @if (!isMobile()) {
+        @if (!isMobile() && auth.isAuthenticated()) {
           <!-- El buscador (con su autocompletado) se carga aparte cuando el navegador está libre (ADR-109) -->
           @defer (on idle; when searchWanted()) {
             <hc-global-search [focusOnLoad]="searchWanted()" />
@@ -366,7 +372,7 @@
         <router-outlet />
       </main>
 
-      @if (isMobile()) {
+      @if (isMobile() && auth.isAuthenticated()) {
         <nav class="shell__bottom-nav" [attr.aria-label]="t('shell.bottomNav')">
           @for (item of bottomNav(); track item.labelKey) {
             <a

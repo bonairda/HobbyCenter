@@ -163,7 +163,7 @@ export class AuthService {
     }
     this.clear();
     await clearOfflineCopy();
-    await this.router.navigateByUrl('/');
+    await this.router.navigateByUrl('/login');
   }
 
   /** La sesión caducó y no se pudo renovar: volver al login conservando la ruta. */
