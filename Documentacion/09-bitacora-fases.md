@@ -140,7 +140,7 @@ Rama `revision-general`. Lleva también la compra directa en tiendas ([ADR-107](
 
 ## Fase 27 · Coleccionar sets — 2026-12-15
 
-Rama `fase-27-sets` (sale de `revision-general`, aún sin fusionar). Versión **0.27.0** (novedades en V82). [ADR-116](08-registro-decisiones.md#adr-116).
+Rama `fase-27-sets`, en `main` con el PR #31 (2026-12-16). Versión **0.27.0** (novedades en V82). [ADR-116](08-registro-decisiones.md#adr-116).
 
 **Hecho:**
 - **Sets de cartas** a partir de los atributos del tipo de contenido (`set_grouping`): lista numerada en orden natural, rareza, repetidas y filtros. La administración elige los atributos en el editor de schema.
