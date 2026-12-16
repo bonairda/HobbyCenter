@@ -151,7 +151,7 @@ type Channel = 'inApp' | 'email' | 'push';
           {{ t('settings.notifications.app.' + (appPush() ?? 'checking')) }}
         </p>
         @if (appPush() === 'denied') {
-          <p class="hint">{{ t('settings.notifications.app.deniedHint') }}</p>
+          <a mat-stroked-button routerLink="/settings/app">{{ t('settings.app.title') }}</a>
         }
       } @else if (!pushAvailable()) {
         <p class="lead">

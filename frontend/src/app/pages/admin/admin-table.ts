@@ -1,3 +1,4 @@
+import { saveFile } from '../../shared/files';
 import {
   Component,
   computed,
@@ -401,12 +402,7 @@ export class AdminTable<T> {
         ...rows.map((r) => cols.map((c) => cell(c.value(r))).join(',')),
       ];
       const blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${this.name()}-${new Date().toISOString().substring(0, 10)}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
+      void saveFile(blob, `${this.name()}-${new Date().toISOString().substring(0, 10)}.csv`);
       this.snack.open(
         this.i18n.translate('admin.table.exported', { count: rows.length }),
         undefined,

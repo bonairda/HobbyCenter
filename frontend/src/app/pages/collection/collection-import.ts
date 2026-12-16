@@ -1,3 +1,4 @@
+import { saveFile } from '../../shared/files';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
@@ -378,11 +379,6 @@ export class CollectionImport {
   }
 
   protected downloadTemplate(): void {
-    const url = URL.createObjectURL(new Blob(['﻿' + TEMPLATE], { type: 'text/csv' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'hobbycenter-coleccion.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+    void saveFile(new Blob(['﻿' + TEMPLATE], { type: 'text/csv' }), 'hobbycenter-coleccion.csv');
   }
 }

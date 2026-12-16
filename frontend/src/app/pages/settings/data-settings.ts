@@ -1,3 +1,4 @@
+import { saveFile } from '../../shared/files';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -118,12 +119,7 @@ export class DataSettings {
     try {
       const data = await this.api.invoke(exportMyData);
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'hobbycenter-export.json';
-      a.click();
-      URL.revokeObjectURL(url);
+      void saveFile(blob, 'hobbycenter-export.json');
     } finally {
       this.exporting.set(false);
     }

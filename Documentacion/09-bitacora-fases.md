@@ -4,6 +4,16 @@ Resumen de lo hecho en cada fase y de los cambios decididos. Se añade una entra
 
 Plantilla:
 ```
+## App Android completa (0.27.4) — 2026-12-16
+
+**Hecho:** permisos de la app en `/settings/app`, guardar ficheros y compartir dentro de la app ([ADR-126](08-registro-decisiones.md#adr-126), V87).
+
+**Comprobado:** pruebas unitarias con el puente de Capacitor simulado y compilación del APK en el CI. Falta verlo en un móvil.
+
+**Pendiente de la persona responsable:** los dos ficheros de Firebase para «Avisos del movil»; sin ellos no hay avisos.
+
+---
+
 ## Cartas por juego y APK con un doble clic (0.27.3) — 2026-12-16
 
 **Hecho:**

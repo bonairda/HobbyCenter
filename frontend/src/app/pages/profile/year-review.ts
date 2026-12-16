@@ -1,3 +1,4 @@
+import { shareLink } from '../../shared/files';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -365,14 +366,11 @@ export class YearReview {
       name: r.displayName || r.username,
     });
     try {
-      if (navigator.share) {
-        await navigator.share({ title, url });
-        return;
-      }
+      if (await shareLink(title, url)) return;
       await navigator.clipboard.writeText(url);
       this.snack.open(this.i18n.translate('year.copied'), undefined, { duration: 3000 });
     } catch {
-      // Compartir cancelado: nada que hacer
+      // Sin permiso para copiar: nada que hacer
     }
   }
 

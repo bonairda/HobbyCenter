@@ -336,7 +336,23 @@
   },
   "settings": {
     "title": "Settings",
+    "app": {
+      "title": "App permissions",
+      "lead": "HobbyCenter only uses them for this. You can change them any time.",
+      "notifications": "Notifications",
+      "notificationsUse": "Messages, replies, reservations and news about what you follow.",
+      "camera": "Camera",
+      "cameraUse": "Scan cards and codes, and take photos of your items.",
+      "location": "Location",
+      "locationUse": "Only when you look for shops near you.",
+      "granted": "Allowed",
+      "allow": "Allow",
+      "open": "Open settings",
+      "choose": "Choose which notifications I get",
+      "unavailable": "To see the permissions, install the latest version of the Android app."
+    },
     "tabs": {
+      "app": "App",
       "profile": "Profile",
       "account": "Account",
       "privacy": "Privacy",
@@ -612,7 +628,6 @@
         "checking": "Checking notifications on this phone…",
         "on": "This phone gets notifications.",
         "denied": "This phone doesn't allow HobbyCenter to show notifications.",
-        "deniedHint": "Turn it on in Android settings: Apps, HobbyCenter, Notifications.",
         "apk": "The installed app doesn't include notifications. Install the latest version.",
         "error": "Google couldn't register this phone. Check the connection and come back here.",
         "server": "This server doesn't send notifications to the app yet."

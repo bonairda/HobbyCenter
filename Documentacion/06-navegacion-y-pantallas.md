@@ -266,4 +266,5 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 - `/support/new?kind=`: tipo, título, explicación, hasta 3 capturas y, en errores y ayuda, desde dónde se escribe (se puede quitar).
 - `/support/:id`: estado, respuesta del equipo, voto o «Ya está solucionado» y conversación. También se llega desde Mensajes (filtro «Ayuda») y desde los avisos.
 - `/admin/support` y `/admin/support/:id` (Personas, permiso `support.manage`): cola con lo que espera respuesta primero; estado, tipo, respuesta visible y conversación.
+- `/settings/app`: solo en la app Android; permisos de avisos, cámara y ubicación, con un botón para darlos ([ADR-126](08-registro-decisiones.md#adr-126)).
 - `/settings/notifications`: «Enviarme un aviso de prueba» y, en la app Android, qué falta para recibir avisos ([ADR-123](08-registro-decisiones.md#adr-123)).

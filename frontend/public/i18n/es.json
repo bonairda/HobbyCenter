@@ -336,7 +336,23 @@
   },
   "settings": {
     "title": "Ajustes",
+    "app": {
+      "title": "Permisos de la app",
+      "lead": "HobbyCenter solo los usa para esto. Puedes cambiarlos cuando quieras.",
+      "notifications": "Avisos",
+      "notificationsUse": "Mensajes, respuestas, reservas y novedades de lo que sigues.",
+      "camera": "Cámara",
+      "cameraUse": "Escanear cartas y códigos, y hacer fotos de tus items.",
+      "location": "Ubicación",
+      "locationUse": "Solo al buscar tiendas cerca de ti.",
+      "granted": "Permitido",
+      "allow": "Permitir",
+      "open": "Abrir ajustes",
+      "choose": "Elegir qué avisos recibo",
+      "unavailable": "Para ver los permisos, instala la versión más reciente de la app Android."
+    },
     "tabs": {
+      "app": "App",
       "profile": "Perfil",
       "account": "Cuenta",
       "privacy": "Privacidad",
@@ -612,7 +628,6 @@
         "checking": "Comprobando los avisos de este móvil…",
         "on": "Este móvil recibe avisos.",
         "denied": "Este móvil no tiene permiso para mostrar avisos de HobbyCenter.",
-        "deniedHint": "Actívalo en los ajustes de Android: Aplicaciones, HobbyCenter, Notificaciones.",
         "apk": "La app instalada no incluye los avisos. Instala la versión más reciente.",
         "error": "Google no ha podido registrar este móvil. Comprueba la conexión y vuelve a entrar aquí.",
         "server": "Este servidor todavía no envía avisos a la app."
