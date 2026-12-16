@@ -13,6 +13,15 @@ Plantilla:
 
 ---
 
+## Dependencias al día y Capacitor 9 — 2026-12-16
+
+**Hecho** ([ADR-117](08-registro-decisiones.md#adr-117)):
+- Actualizaciones de Dependabot: acciones de GitHub, backend (Spring Boot 4.2, Modulith 2.2), Angular 22.3.3, herramientas del frontend y `qrcode-generator` 2.
+- La versión nueva de axe encontró texto atenuado con opacidad en `/admin/navigation`. Corregido ahí y en las otras pantallas de administración con el mismo defecto (menú del hobby, tiendas, auditoría e importación): se atenúa el icono o la imagen, nunca el texto.
+- Capacitor 9 completo y agrupado en Dependabot.
+
+**Deuda / pendiente:** probar la app en un móvil real, que ya estaba pendiente de publicarla ([guía móvil](guias/04-movil.md)).
+
 ## Secciones dentro del hobby, avatar en bloques y móvil a lo ancho — 2026-12-14
 
 **Hecho** ([ADR-115](08-registro-decisiones.md#adr-115)):

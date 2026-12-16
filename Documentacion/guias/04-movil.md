@@ -1,6 +1,6 @@
 # Guía · App móvil (Android)
 
-> Decisión: [ADR-058](../08-registro-decisiones.md#adr-058). Proyecto en `frontend/android` (Capacitor 8).
+> Decisión: [ADR-058](../08-registro-decisiones.md#adr-058). Proyecto en `frontend/android` (Capacitor 9, Android 8.0 o posterior; [ADR-117](../08-registro-decisiones.md#adr-117)).
 
 La app es un contenedor nativo que **carga la web desplegada** (`HOBBYCENTER_APP_URL`, por defecto `https://hobbycenter.app`) y añade enlaces, push, cámara y el login con Google en el navegador del sistema. Los cambios de la web llegan a la app al desplegar; solo los cambios nativos (plugins, permisos, icono, `capacitor.config.ts`) exigen publicar una versión nueva.
 
@@ -8,7 +8,7 @@ La app es un contenedor nativo que **carga la web desplegada** (`HOBBYCENTER_APP
 
 No hace falta el SDK de Android en local: el job `android` del CI genera el **APK de depuración** en cada PR y, en `main`, el **AAB de release** (artefacto `hobbycenter-android`).
 
-En local (con Android Studio o el SDK y JDK 21):
+En local (con Android Studio 2026.1.4 o posterior, o el SDK 37, y JDK 21):
 
 ```bash
 cd frontend
@@ -40,7 +40,7 @@ Variables (entorno o `-P` de Gradle): `HOBBYCENTER_APP_URL` (web y dominio de lo
    - Ficha: descripción, capturas, icono de 512 px (`frontend/public/icons/icon-512x512.png`), gráfico destacado, política de privacidad (`https://<dominio>/legal/privacy`), clasificación de contenido y formulario de seguridad de los datos (cuenta, email, fotos que sube el usuario, identificador del dispositivo para avisos).
 4. **App Links**: en Play Console › *Integridad de la app* copiar la huella SHA-256 del certificado de firma de apps y la de la clave de subida, y ponerlas en `ANDROID_CERT_SHA256` del servidor (separadas por comas). Comprobar `https://<dominio>/.well-known/assetlinks.json`.
 5. **Google OAuth**: no hace falta otro cliente; la app usa el mismo cliente web en el navegador del sistema.
-6. Probar en un móvil desde la pista interna: entrar (también con Google), recibir un aviso, abrir un enlace de HobbyCenter desde otra app y subir una foto con la cámara. Después, pasar a producción.
+6. Probar en un móvil desde la pista interna: entrar (también con Google), recibir un aviso, abrir un enlace de HobbyCenter desde otra app, subir una foto con la cámara y comprobar que las barras del sistema no tapan nada. Después, pasar a producción.
 
 ## Cómo funciona
 

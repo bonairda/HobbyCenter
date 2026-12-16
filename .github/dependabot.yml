@@ -19,9 +19,12 @@ updates:
     groups:
       angular:
         patterns: ['@angular/*', '@angular-devkit/*', '@schematics/*']
+      # Las piezas de Capacitor van siempre juntas, también al cambiar de versión mayor (ADR-117)
+      capacitor:
+        patterns: ['@capacitor/*']
       npm:
         patterns: ['*']
-        exclude-patterns: ['@angular/*', '@angular-devkit/*', '@schematics/*']
+        exclude-patterns: ['@angular/*', '@angular-devkit/*', '@schematics/*', '@capacitor/*']
         update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
