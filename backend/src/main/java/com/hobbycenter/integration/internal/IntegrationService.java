@@ -184,6 +184,18 @@ class IntegrationService {
 		return info(integration);
 	}
 
+	/** Activa una fuente que ya tiene lo que necesita (carga inicial, ADR-110); no cambia lo demás. */
+	@Transactional
+	void activate(String code) {
+		Integration integration = integration(code);
+		if (!credentialsReady(integration)) {
+			throw ApiException.unprocessable("integration-credentials-missing",
+					"Save the credentials before activating the integration");
+		}
+		integration.configure(true, integration.getScheduleCron(), integration.getMapping());
+		integrations.saveAndFlush(integration);
+	}
+
 	/**
 	 * Fuente nueva configurada desde administración (ADR-065): una API REST con JSON, sin
 	 * código. Se crea inactiva; se activa tras probarla.

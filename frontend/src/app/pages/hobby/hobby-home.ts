@@ -1,8 +1,9 @@
+import { NavigationService } from '../../core/navigation/navigation.service';
+import { CoverPlaceholder } from '../../shared/cover-placeholder';
 import { computed, Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
@@ -22,10 +23,10 @@ import { LanguageService } from '../../core/i18n/language.service';
 @Component({
   selector: 'hc-hobby-home',
   imports: [
+    CoverPlaceholder,
     RouterLink,
     MatButtonModule,
     MatCardModule,
-    MatChipsModule,
     MatIconModule,
     TranslocoDirective,
   ],
@@ -50,11 +51,20 @@ import { LanguageService } from '../../core/i18n/language.service';
                 {{ following() ? t('hobby.following') : t('hobby.follow') }}
               </button>
             }
-            <a mat-flat-button [routerLink]="['/h', d.hobby.slug, 'catalog']">
-              <mat-icon>grid_view</mat-icon>{{ t('hobby.openCatalog') }}
-            </a>
           </div>
         </header>
+
+        <!-- Todas las secciones del hobby: las de la barra y las de «Más» (ADR-115) -->
+        @if (sections().length) {
+          <nav class="sections" [attr.aria-label]="t('nav.hobbySections', { name: d.hobby.name })">
+            @for (s of sections(); track s.id) {
+              <a class="section" [routerLink]="s.route">
+                <mat-icon>{{ s.icon || 'chevron_right' }}</mat-icon>
+                <span>{{ s.label }}</span>
+              </a>
+            }
+          </nav>
+        }
 
         @if (recommendations().length) {
           <section class="recs" aria-labelledby="recs-title">
@@ -72,12 +82,15 @@ import { LanguageService } from '../../core/i18n/language.service';
                       ><mat-icon>favorite</mat-icon></span
                     >
                   }
-                  @if (r.coverUrl) {
-                    <img [src]="r.coverUrl" alt="" loading="lazy" />
+                  @if (r.coverUrl && !brokenCovers().has(r.id)) {
+                    <img [src]="r.coverUrl" alt="" loading="lazy" (error)="coverFailed(r.id)" />
                   } @else {
                     <span class="nocover"
-                      ><mat-icon>{{ r.contentTypeIcon || 'category' }}</mat-icon></span
-                    >
+                      ><hc-cover-placeholder
+                        [title]="r.title"
+                        [icon]="r.contentTypeIcon"
+                        [hobby]="r.hobby"
+                    /></span>
                   }
                   <span class="rec-title">{{ r.title }}</span>
                 </a>
@@ -92,33 +105,17 @@ import { LanguageService } from '../../core/i18n/language.service';
             <a class="tile" [routerLink]="['/h', d.hobby.slug, 'catalog', ct.code]">
               <mat-card appearance="outlined">
                 <mat-card-content>
+                  <!-- Solo lo que importa al usuario: qué es y que lleva a su catálogo (ADR-113) -->
                   <div class="ct">
                     <mat-icon>{{ ct.icon || 'category' }}</mat-icon>
                     <strong>{{ ct.name }}</strong>
+                    <mat-icon class="go" aria-hidden="true">chevron_right</mat-icon>
                   </div>
-                  <p class="meta">{{ t('hobby.attributes', { count: ct.attributeCount }) }}</p>
-                  <mat-chip-set>
-                    @if (ct.collectible) {
-                      <mat-chip disabled>{{ t('hobby.collectible') }}</mat-chip>
-                    }
-                    @if (ct.trackable) {
-                      <mat-chip disabled>{{ t('hobby.trackable') }}</mat-chip>
-                    }
-                  </mat-chip-set>
                 </mat-card-content>
               </mat-card>
             </a>
           }
         </div>
-
-        @if (d.hobby.modules.length) {
-          <h2>{{ t('hobby.modules') }}</h2>
-          <mat-chip-set>
-            @for (m of d.hobby.modules; track m) {
-              <mat-chip>{{ m }}</mat-chip>
-            }
-          </mat-chip-set>
-        }
       }
     </ng-container>
   `,
@@ -138,14 +135,12 @@ import { LanguageService } from '../../core/i18n/language.service';
       color: inherit;
       img,
       .nocover {
+        position: relative;
+        display: block;
         width: 100%;
         aspect-ratio: 3 / 4;
-        object-fit: cover;
-        border-radius: 8px;
-        background: var(--mat-sys-surface-container);
-        display: grid;
-        place-items: center;
-        color: var(--mat-sys-on-surface-variant);
+        border-radius: var(--hc-radius-sm);
+        overflow: hidden;
       }
     }
     .rec-title {
@@ -158,13 +153,19 @@ import { LanguageService } from '../../core/i18n/language.service';
     }
     .head {
       display: flex;
-      gap: 16px;
+      flex-wrap: wrap;
+      gap: 12px 16px;
       align-items: center;
       padding-bottom: 16px;
       border-bottom: 4px solid var(--hobby-color, var(--mat-sys-primary));
       margin-bottom: 24px;
+      > div:not(.actions) {
+        flex: 1 1 240px;
+        min-width: 0;
+      }
     }
     .icon {
+      flex: none;
       font-size: 48px;
       width: 48px;
       height: 48px;
@@ -192,6 +193,10 @@ import { LanguageService } from '../../core/i18n/language.service';
       display: flex;
       gap: 8px;
       align-items: center;
+      .go {
+        margin-left: auto;
+        color: var(--mat-sys-on-surface-variant);
+      }
     }
     .actions {
       margin-left: auto;
@@ -202,6 +207,55 @@ import { LanguageService } from '../../core/i18n/language.service';
     .tile {
       text-decoration: none;
       color: inherit;
+    }
+    .sections {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 8px;
+      margin-bottom: 32px;
+    }
+    .section {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      min-height: 48px;
+      padding: 8px 14px;
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: var(--hc-control-radius);
+      color: inherit;
+      text-decoration: none;
+      font: var(--mat-sys-label-large);
+      mat-icon {
+        flex: none;
+        color: var(--hc-hobby-text, var(--mat-sys-primary));
+      }
+      &:hover,
+      &:focus-visible {
+        background: color-mix(in srgb, var(--mat-sys-primary) 8%, transparent);
+      }
+    }
+    @media (max-width: 599px) {
+      .sections {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        margin-bottom: 24px;
+      }
+      .section {
+        min-height: 44px;
+        padding: 6px 10px;
+        gap: 8px;
+      }
+      .lead {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .icon {
+        font-size: 36px;
+        width: 36px;
+        height: 36px;
+      }
     }
   `,
 })
@@ -214,6 +268,21 @@ export class HobbyHome {
   protected readonly notFound = signal(false);
   protected readonly auth = inject(AuthService);
   private readonly followed = inject(FollowedHobbies);
+  private readonly navigation = inject(NavigationService);
+  /** Recomendaciones cuya imagen no cargó: llevan el marcador con las iniciales. */
+  protected readonly brokenCovers = signal(new Set<string>());
+  protected coverFailed(id: string): void {
+    this.brokenCovers.update((s) => new Set(s).add(id));
+  }
+
+  /** Las secciones del menú de este hobby, menos su inicio (esta misma página). */
+  protected readonly sections = computed(
+    () =>
+      this.navigation
+        .nav()
+        .hobbies.find((h) => h.slug === this.hobby())
+        ?.items.filter((i) => i.route !== '/h/' + this.hobby()) ?? [],
+  );
   protected readonly following = computed(() => this.followed.has(this.hobby()));
   /** «Te puede interesar» (ADR-064): items de colecciones parecidas. */
   protected readonly recommendations = signal<CollectionItemRef[]>([]);

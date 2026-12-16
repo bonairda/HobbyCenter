@@ -359,7 +359,7 @@ import { Dialogs } from '../../shared/dialogs';
     .post {
       padding: 14px 16px 8px;
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       background: var(--mat-sys-surface);
       header {
         display: flex;
@@ -409,7 +409,7 @@ import { Dialogs } from '../../shared/dialogs';
       align-items: center;
       gap: 4px;
       padding: 2px 10px;
-      border-radius: 999px;
+      border-radius: var(--hc-control-radius);
       font: var(--mat-sys-label-medium);
       color: var(--mat-sys-tertiary);
       background: color-mix(in srgb, var(--mat-sys-tertiary) 16%, transparent);
@@ -425,7 +425,7 @@ import { Dialogs } from '../../shared/dialogs';
       gap: 4px;
       margin: 10px 0 6px;
       padding: 12px 14px;
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
       color: inherit;
       text-decoration: none;
       background: color-mix(in srgb, var(--mat-sys-tertiary) 10%, transparent);
@@ -480,7 +480,7 @@ import { Dialogs } from '../../shared/dialogs';
     .edit {
       margin-top: 8px;
       padding: 10px 12px;
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
       border: 1px solid var(--mat-sys-outline);
     }
     .row-actions {
@@ -494,7 +494,7 @@ import { Dialogs } from '../../shared/dialogs';
       max-width: 860px;
       margin-top: 16px;
       padding: 12px 14px;
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       border: 1px solid var(--mat-sys-outline-variant);
       background: var(--mat-sys-surface-container-low);
       box-shadow: var(--mat-sys-level2);

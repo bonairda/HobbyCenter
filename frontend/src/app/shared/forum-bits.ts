@@ -102,7 +102,7 @@ export class Avatar {
       align-items: center;
       gap: 2px;
       padding: 2px;
-      border-radius: 999px;
+      border-radius: var(--hc-control-radius);
       background: var(--mat-sys-surface-container-high);
     }
     button {

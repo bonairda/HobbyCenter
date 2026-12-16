@@ -208,7 +208,7 @@ type Channel = 'inApp' | 'email' | 'push';
       max-width: 640px;
       margin-top: 16px;
       padding: 16px;
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       background: var(--mat-sys-surface-container-low);
       h3 {
         font: var(--mat-sys-title-small);

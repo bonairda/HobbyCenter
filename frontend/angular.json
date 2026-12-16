@@ -42,10 +42,27 @@
                 "glob": "eng.traineddata.gz",
                 "input": "node_modules/@tesseract.js-data/eng/4.0.0_best_int",
                 "output": "ocr/lang"
+              },
+              {
+                "glob": "atkinson-hyperlegible-latin-[47]00-normal.woff2",
+                "input": "node_modules/@fontsource/atkinson-hyperlegible/files",
+                "output": "fonts"
               }
             ],
             "styles": [
+              "node_modules/@fontsource/roboto/latin-300.css",
+              "node_modules/@fontsource/roboto/latin-400.css",
+              "node_modules/@fontsource/roboto/latin-500.css",
+              "node_modules/@fontsource/plus-jakarta-sans/latin-500.css",
+              "node_modules/@fontsource/plus-jakarta-sans/latin-600.css",
+              "node_modules/@fontsource/plus-jakarta-sans/latin-700.css",
+              "node_modules/@fontsource-variable/material-symbols-outlined/fill.css",
               "src/styles.scss"
+            ],
+            "allowedCommonJsDependencies": [
+              "qrcode-generator",
+              "tesseract.js",
+              "regenerator-runtime/runtime"
             ]
           },
           "configurations": {
@@ -63,7 +80,15 @@
                 }
               ],
               "outputHashing": "all",
-              "serviceWorker": "ngsw-config.json"
+              "serviceWorker": "ngsw-config.json",
+              "optimization": {
+                "scripts": true,
+                "styles": {
+                  "minify": true,
+                  "inlineCritical": false
+                },
+                "fonts": true
+              }
             },
             "development": {
               "optimization": false,

@@ -102,6 +102,38 @@ class ShopReservationsTests {
 				+ buyer.username() + "' AND n.type IN ('SHOP_RESERVATION', 'SHOP_MESSAGE')");
 	}
 
+	/** Dos cambios a la vez sobre la misma reserva se aplican uno tras otro (bloqueo de la fila). */
+	@Test
+	void concurrentCancelsReturnTheStockOnce() throws Exception {
+		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
+		LoggedIn owner = auth.registerVerifyAndLogin();
+		LoggedIn buyer = auth.registerVerifyAndLogin();
+		Shop shop = shopWithProduct(owner, 3);
+		String id = JsonPath.read(AuthTestSupport.contentOf(reserve(buyer, shop, 2).getResponse()), "$.id");
+		send(owner, HttpMethod.POST, "/api/v1/reservations/" + id + "/confirm", null);
+		assertThat(stock(shop)).isEqualTo(1);
+
+		java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1);
+		try (var pool = java.util.concurrent.Executors.newFixedThreadPool(4)) {
+			java.util.List<java.util.concurrent.Future<Integer>> results = new java.util.ArrayList<>();
+			for (int i = 0; i < 4; i++) {
+				LoggedIn who = i % 2 == 0 ? buyer : owner;
+				results.add(pool.submit(() -> {
+					start.await();
+					return send(who, HttpMethod.POST, "/api/v1/reservations/" + id + "/cancel", null).getResponse()
+						.getStatus();
+				}));
+			}
+			start.countDown();
+			long ok = 0;
+			for (var r : results) {
+				ok += r.get() == 200 ? 1 : 0;
+			}
+			assertThat(ok).isEqualTo(1);
+		}
+		assertThat(stock(shop)).isEqualTo(3);
+	}
+
 	@Test
 	void cancellingAConfirmedReservationReturnsTheStockAndOldOnesExpire() {
 		AuthTestSupport auth = new AuthTestSupport(mvc, mail);

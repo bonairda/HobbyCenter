@@ -33,6 +33,12 @@ Módulos del backend hoy: `shared`, `system`, `identity`, `entitlements`, `notif
 | Build del frontend | `cd frontend && npm run build` | |
 | E2E (Playwright) | `cd frontend && npm run e2e` | Con la infraestructura, el backend (`./mvnw spring-boot:run`) y el frontend (`npm start`) en marcha; la primera vez `npx playwright install chromium`. Cada prueba crea sus cuentas y lee el email de verificación en Mailpit |
 
+El E2E `smoke.spec.ts` recorre las pantallas principales y falla si alguna da una excepción o una petición con error ([ADR-109](../08-registro-decisiones.md#adr-109)).
+
+Para probar como en producción (build de producción con la política de contenido del Caddyfile, lo que hace el CI): `npm run e2e:serve-prod` en una terminal y `E2E_BASE_URL=http://localhost:4300 npm run e2e` en otra. Los bloqueos de la política quedan en `frontend/csp-violations.ndjson` ([ADR-112](../08-registro-decisiones.md#adr-112)).
+
+Los E2E dejan cuentas, tiendas e items en la base local. Para retirarlos (solo la base del `docker-compose` y lo que tiene más de una hora): `bash infra/scripts/clean-e2e-data.sh`.
+
 Utilidades de test del backend: anotación `@IntegrationTest` (contexto completo + PostgreSQL + buzón de email y almacenamiento S3 en memoria) y `AuthTestSupport` (registrar, verificar, iniciar sesión, admin de pruebas).
 
 ## Cambios en la API
@@ -96,6 +102,8 @@ Para listas de items, `hc-item-card` (con `layout`), `hc-view-toggle`, `hc-skele
 - Un módulo que guarde ids de ficheros **debe** implementar `files.FileReferences` o la limpieza nocturna los borrará ([ADR-056](../08-registro-decisiones.md#adr-056)).
 
 ## Convenciones que conviene recordar
+
+- **Plurales:** en los textos, `{count, plural, one {# vez} other {# veces}}` (también `=0 {…}`). Lo resuelve `PluralTranspiler` con la regla del idioma; nada de «Etiqueta: N» para esquivarlo.
 
 - Textos configurables en BD: campos `*_i18n` `{"es","en"}`; `es` obligatorio. La API pública los resuelve con `Accept-Language`.
 - Gating de funciones solo por entitlements (`@RequiresFeature`, `EntitlementService`), nunca comprobando el plan.

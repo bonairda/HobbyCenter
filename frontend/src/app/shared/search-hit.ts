@@ -43,7 +43,7 @@ export const SEARCH_ICONS: Record<SearchType, string> = {
       align-items: center;
       gap: 12px;
       padding: 8px 10px;
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
       color: inherit;
       text-decoration: none;
       &:hover,
@@ -55,7 +55,7 @@ export const SEARCH_ICONS: Record<SearchType, string> = {
       width: 40px;
       height: 40px;
       flex: none;
-      border-radius: 10px;
+      border-radius: var(--hc-radius-sm);
       overflow: hidden;
       display: grid;
       place-items: center;

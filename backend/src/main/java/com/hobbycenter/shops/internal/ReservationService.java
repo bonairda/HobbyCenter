@@ -44,7 +44,11 @@ class ReservationService {
 
 	private final com.hobbycenter.shared.safety.ContentGuard guard;
 
-	ReservationService(JdbcClient jdbc, ShopService shops, ApplicationEventPublisher events, Clock clock, com.hobbycenter.shared.safety.ContentGuard guard) {
+	private final ShopSalesService sales;
+
+	ReservationService(JdbcClient jdbc, ShopService shops, ApplicationEventPublisher events, Clock clock,
+			com.hobbycenter.shared.safety.ContentGuard guard, ShopSalesService sales) {
+		this.sales = sales;
 		this.guard = guard;
 		this.jdbc = jdbc;
 		this.shops = shops;
@@ -52,22 +56,46 @@ class ReservationService {
 		this.clock = clock;
 	}
 
+	/**
+	 * Reserva o pedido (ADR-107). Un pedido ({@code kind = ORDER}) se paga a la tienda: en la tienda,
+	 * contra reembolso, por Bizum o por transferencia; se recoge o se envía.
+	 */
 	record Reservation(UUID id, UUID shopId, UUID productId, UUID itemId, String itemTitle, UUID userId, int quantity,
 			int priceCents, String currency, String status, String message, Integer soldAmountCents,
-			Instant createdAt, Instant confirmedAt, Instant completedAt, Instant expiresAt) {
+			Instant createdAt, Instant confirmedAt, Instant completedAt, Instant expiresAt, String kind,
+			String fulfilment, String paymentMethod, int shippingCents, String shipName, String shipAddress,
+			String shipPhone, Instant paidAt, Instant shippedAt, String tracking) {
 
 		boolean open() {
 			return "PENDING".equals(status) || "CONFIRMED".equals(status);
 		}
 
+		boolean order() {
+			return "ORDER".equals(kind);
+		}
+
+		/** Lo que se paga: los productos y, si se envía, el envío. */
+		int total() {
+			return priceCents * quantity + shippingCents;
+		}
+
 	}
+
+	/** Datos de un pedido. {@code shipName}, {@code shipAddress} y {@code shipPhone} solo con envío. */
+	record OrderData(int quantity, String fulfilment, String paymentMethod, String shipName, String shipAddress,
+			String shipPhone, String message) {
+	}
+
+	/** Un pedido sin pagar caduca a los 7 días (como una reserva sin recoger). */
+	static final Duration UNPAID_TTL = Duration.ofDays(7);
 
 	record Message(UUID id, UUID authorId, boolean asShop, String body, Instant createdAt) {
 	}
 
 	private static final String COLUMNS = """
 			id, shop_id, product_id, item_id, item_title, user_id, quantity, price_cents, currency, status, message,
-			sold_amount_cents, created_at, confirmed_at, completed_at, expires_at""";
+			sold_amount_cents, created_at, confirmed_at, completed_at, expires_at, kind, fulfilment, payment_method,
+			shipping_cents, ship_name, ship_address, ship_phone, paid_at, shipped_at, tracking""";
 
 	Reservation create(UUID userId, UUID shopId, UUID productId, int quantity, String message) {
 		if (shops.role(shopId, userId).isPresent()) {
@@ -111,6 +139,139 @@ class ReservationService {
 		return r;
 	}
 
+	/**
+	 * Compra directa (ADR-107): aparta las existencias al momento y queda «confirmado» sin esperar a la
+	 * tienda; la tienda marca el pago y el envío. Sin pagar, caduca a los 7 días.
+	 */
+	Reservation order(UUID userId, UUID shopId, UUID productId, OrderData d) {
+		if (shops.role(shopId, userId).isPresent()) {
+			throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "own-shop", "You can't buy in your own shop");
+		}
+		ShopSalesService.Sales sales = salesOf(shopId);
+		boolean shipping = "SHIPPING".equals(d.fulfilment());
+		if (!"PICKUP".equals(d.fulfilment()) && !shipping) {
+			throw ApiException.badRequest("validation", "fulfilment: PICKUP or SHIPPING");
+		}
+		if (shipping && !sales.ships()) {
+			throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "shop-no-shipping", "This shop does not ship");
+		}
+		if (!sales.paymentMethods().contains(d.paymentMethod())
+				|| ("IN_STORE".equals(d.paymentMethod()) && shipping)
+				|| ("CASH_ON_DELIVERY".equals(d.paymentMethod()) && !shipping)) {
+			throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "payment-method",
+					"This payment method is not available for this order");
+		}
+		String name = clean(d.shipName(), 100);
+		String address = clean(d.shipAddress(), 300);
+		String phone = clean(d.shipPhone(), 30);
+		if (shipping && (name == null || address == null)) {
+			throw ApiException.badRequest("validation", "shipName and shipAddress: required to ship");
+		}
+		String message = clean(d.message(), 500);
+		if (message != null) {
+			guard.check(userId, com.hobbycenter.shared.safety.ContentGuard.Kind.MESSAGE, message);
+		}
+		if (d.quantity() < 1 || d.quantity() > 20) {
+			throw ApiException.badRequest("validation", "quantity: 1-20");
+		}
+		record P(UUID itemId, String itemTitle, int priceCents, String currency) {
+		}
+		P product = jdbc.sql("""
+				SELECT p.item_id, p.item_title, p.price_cents, p.currency FROM shop_products p
+				JOIN shops s ON s.id = p.shop_id
+				WHERE p.id = :p AND p.shop_id = :s AND p.visible AND s.status = 'ACTIVE'
+				""").param("p", productId).param("s", shopId).query(P.class).optional()
+			.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "not-found", "Product not found"));
+		long open = jdbc.sql("""
+				SELECT count(*) FROM shop_reservations WHERE shop_id = :s AND user_id = :u AND status IN ('PENDING', 'CONFIRMED')
+				""").param("s", shopId).param("u", userId).query(Long.class).single();
+		if (open >= MAX_OPEN_PER_SHOP) {
+			throw new ApiException(HttpStatus.CONFLICT, "reservation-limit", "Too many open orders in this shop");
+		}
+		int taken = jdbc.sql("UPDATE shop_products SET stock = stock - :q, updated_at = now() WHERE id = :p AND stock >= :q")
+			.param("q", d.quantity())
+			.param("p", productId)
+			.update();
+		if (taken == 0) {
+			throw new ApiException(HttpStatus.CONFLICT, "out-of-stock", "Not enough stock");
+		}
+		UUID id = Ids.newId();
+		Instant now = clock.instant();
+		jdbc.sql("""
+				INSERT INTO shop_reservations (id, shop_id, product_id, item_id, item_title, user_id, quantity, price_cents,
+				                               currency, status, message, created_at, confirmed_at, expires_at, kind,
+				                               fulfilment, payment_method, shipping_cents, ship_name, ship_address, ship_phone)
+				VALUES (:id, :shop, :product, :item, :title, :user, :qty, :price, :currency, 'CONFIRMED', :message, :now,
+				        :now, :expires, 'ORDER', :fulfilment, :method, :shippingCents, :name, :address, :phone)
+				""")
+			.param("id", id).param("shop", shopId).param("product", productId).param("item", product.itemId())
+			.param("title", product.itemTitle()).param("user", userId).param("qty", d.quantity())
+			.param("price", product.priceCents()).param("currency", product.currency())
+			.param("message", message, java.sql.Types.VARCHAR)
+			.param("now", java.sql.Timestamp.from(now)).param("expires", java.sql.Timestamp.from(now.plus(UNPAID_TTL)))
+			.param("fulfilment", d.fulfilment()).param("method", d.paymentMethod())
+			.param("shippingCents", shipping && sales.shippingCents() != null ? sales.shippingCents() : 0)
+			.param("name", shipping ? name : null, java.sql.Types.VARCHAR)
+			.param("address", shipping ? address : null, java.sql.Types.VARCHAR)
+			.param("phone", shipping ? phone : null, java.sql.Types.VARCHAR)
+			.update();
+		Reservation r = find(id);
+		String shopName = shopName(shopId);
+		for (UUID member : members(shopId)) {
+			events.publishEvent(new ReservationUpdated(member, userId, id, r.itemTitle(), shopName, "ORDER"));
+		}
+		return r;
+	}
+
+	/** La tienda ha cobrado el pedido: ya no caduca. */
+	Reservation markPaid(UUID id, UUID userId) {
+		Reservation r = lock(id);
+		shops.requireRole(r.shopId(), userId, false);
+		requireOpenOrder(r);
+		if (r.paidAt() != null) {
+			throw new ApiException(HttpStatus.CONFLICT, "reservation-closed", "Already paid");
+		}
+		jdbc.sql("UPDATE shop_reservations SET paid_at = :now, expires_at = NULL WHERE id = :id")
+			.param("now", java.sql.Timestamp.from(clock.instant()))
+			.param("id", id)
+			.update();
+		return changedAs(id, userId, "PAID");
+	}
+
+	/** La tienda lo ha enviado (con el seguimiento, si lo hay). */
+	Reservation ship(UUID id, UUID userId, String tracking) {
+		Reservation r = lock(id);
+		shops.requireRole(r.shopId(), userId, false);
+		requireOpenOrder(r);
+		if (!"SHIPPING".equals(r.fulfilment()) || r.shippedAt() != null) {
+			throw new ApiException(HttpStatus.CONFLICT, "reservation-closed", "This order can't be shipped");
+		}
+		jdbc.sql("UPDATE shop_reservations SET shipped_at = :now, tracking = :t, expires_at = NULL WHERE id = :id")
+			.param("now", java.sql.Timestamp.from(clock.instant()))
+			.param("t", clean(tracking, 100), java.sql.Types.VARCHAR)
+			.param("id", id)
+			.update();
+		return changedAs(id, userId, "SHIPPED");
+	}
+
+	/** El comprador confirma que le ha llegado un pedido enviado: queda vendido por su importe. */
+	Reservation received(UUID id, UUID userId) {
+		Reservation r = lock(id);
+		if (!r.userId().equals(userId)) {
+			throw new ApiException(HttpStatus.NOT_FOUND, "not-found", "Reservation not found");
+		}
+		requireOpenOrder(r);
+		if (r.shippedAt() == null) {
+			throw new ApiException(HttpStatus.CONFLICT, "reservation-closed", "The order has not been shipped yet");
+		}
+		jdbc.sql("UPDATE shop_reservations SET status = 'COMPLETED', completed_at = :now, sold_amount_cents = :amount WHERE id = :id")
+			.param("now", java.sql.Timestamp.from(clock.instant()))
+			.param("amount", r.total())
+			.param("id", id)
+			.update();
+		return changed(id, userId);
+	}
+
 	@Transactional(readOnly = true)
 	Reservation get(UUID id, UUID viewer) {
 		Reservation r = find(id);
@@ -139,7 +300,7 @@ class ReservationService {
 
 	/** La tienda la confirma: aparta las existencias y da 7 días para recogerla. */
 	Reservation confirm(UUID id, UUID userId) {
-		Reservation r = find(id);
+		Reservation r = lock(id);
 		shops.requireRole(r.shopId(), userId, false);
 		requireStatus(r, "PENDING");
 		int taken = jdbc.sql("UPDATE shop_products SET stock = stock - :q, updated_at = now() WHERE id = :p AND stock >= :q")
@@ -160,10 +321,10 @@ class ReservationService {
 
 	/** Vendida: queda registrada la venta con su importe (ADR-075). */
 	Reservation complete(UUID id, UUID userId, Integer amountCents) {
-		Reservation r = find(id);
+		Reservation r = lock(id);
 		shops.requireRole(r.shopId(), userId, false);
 		requireStatus(r, "CONFIRMED");
-		int amount = amountCents != null ? amountCents : r.priceCents() * r.quantity();
+		int amount = amountCents != null ? amountCents : r.total();
 		jdbc.sql("UPDATE shop_reservations SET status = 'COMPLETED', completed_at = :now, sold_amount_cents = :amount WHERE id = :id")
 			.param("now", java.sql.Timestamp.from(clock.instant()))
 			.param("amount", amount)
@@ -174,10 +335,14 @@ class ReservationService {
 
 	/** La cancela el usuario o la tienda; si estaba confirmada, devuelve las existencias. */
 	Reservation cancel(UUID id, UUID userId) {
-		Reservation r = find(id);
+		Reservation r = lock(id);
 		requireParty(r, userId);
 		if (!r.open()) {
 			throw new ApiException(HttpStatus.CONFLICT, "reservation-closed", "This reservation is closed");
+		}
+		// Un pedido ya enviado solo lo puede cancelar la tienda (p. ej., si se lo devuelven)
+		if (r.shippedAt() != null && r.userId().equals(userId)) {
+			throw new ApiException(HttpStatus.CONFLICT, "order-shipped", "The order has already been shipped");
 		}
 		close(r, "CANCELLED");
 		return changed(id, userId);
@@ -216,7 +381,9 @@ class ReservationService {
 	/** Caducan las pendientes sin respuesta y las confirmadas sin recoger (tarea programada). */
 	int expire() {
 		List<Reservation> due = jdbc.sql("SELECT " + COLUMNS
-				+ " FROM shop_reservations WHERE status IN ('PENDING', 'CONFIRMED') AND expires_at <= :now")
+				+ " FROM shop_reservations WHERE status IN ('PENDING', 'CONFIRMED') AND expires_at <= :now"
+				// Las que alguien está cambiando ahora se saltan: caducarán en la siguiente pasada
+				+ " FOR UPDATE SKIP LOCKED")
 			.param("now", java.sql.Timestamp.from(clock.instant()))
 			.query(Reservation.class)
 			.list();
@@ -249,6 +416,36 @@ class ReservationService {
 			events.publishEvent(new ReservationUpdated(recipient, actor, id, r.itemTitle(), shopName, r.status()));
 		}
 		return r;
+	}
+
+	private Reservation changedAs(UUID id, UUID actor, String status) {
+		Reservation r = find(id);
+		String shopName = shopName(r.shopId());
+		for (UUID recipient : otherSide(r, actor)) {
+			events.publishEvent(new ReservationUpdated(recipient, actor, id, r.itemTitle(), shopName, status));
+		}
+		return r;
+	}
+
+	private static void requireOpenOrder(Reservation r) {
+		if (!r.order() || !"CONFIRMED".equals(r.status())) {
+			throw new ApiException(HttpStatus.CONFLICT, "reservation-closed", "This order can't change like that");
+		}
+	}
+
+	private static String clean(String s, int max) {
+		if (s == null || s.isBlank()) {
+			return null;
+		}
+		String v = s.strip();
+		if (v.length() > max) {
+			throw ApiException.badRequest("validation", "Text too long (max " + max + ")");
+		}
+		return v;
+	}
+
+	private ShopSalesService.Sales salesOf(UUID shopId) {
+		return sales.get(shopId);
 	}
 
 	private void notifyShop(Reservation r, UUID actor) {
@@ -285,6 +482,19 @@ class ReservationService {
 
 	private Reservation find(UUID id) {
 		return findOptional(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "not-found", "Reservation not found"));
+	}
+
+	/**
+	 * Lee la reserva bloqueando su fila hasta el final de la transacción: dos cambios a la vez (doble
+	 * clic, la tienda y el usuario, la caducidad) se aplican uno tras otro y el segundo ve el estado
+	 * nuevo, así que las existencias no se apartan ni se devuelven dos veces.
+	 */
+	private Reservation lock(UUID id) {
+		return jdbc.sql("SELECT " + COLUMNS + " FROM shop_reservations WHERE id = :id FOR UPDATE")
+			.param("id", id)
+			.query(Reservation.class)
+			.optional()
+			.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "not-found", "Reservation not found"));
 	}
 
 	private Optional<Reservation> findOptional(UUID id) {

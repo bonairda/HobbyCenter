@@ -333,7 +333,7 @@ function cents(value: number | null): number | undefined {
       align-items: center;
       padding: 12px;
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 16px;
+      border-radius: var(--hc-radius);
     }
     .more-actions {
       grid-column: 1 / -1;
@@ -351,7 +351,7 @@ function cents(value: number | null): number | undefined {
       display: flex;
       flex-direction: column;
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 16px;
+      border-radius: var(--hc-radius);
       overflow: hidden;
       color: inherit;
       text-decoration: none;
@@ -387,7 +387,7 @@ function cents(value: number | null): number | undefined {
     .chip {
       font: var(--mat-sys-label-small);
       padding: 2px 8px;
-      border-radius: 8px;
+      border-radius: var(--hc-control-radius);
       background: var(--mat-sys-secondary-container);
       color: var(--mat-sys-on-secondary-container);
     }

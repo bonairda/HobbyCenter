@@ -83,7 +83,7 @@ import { problemCode } from '../../core/errors/problem';
     }
     .danger {
       border: 1px solid var(--mat-sys-error);
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
       padding: 16px 20px;
       h2 {
         color: var(--mat-sys-error);

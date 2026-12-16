@@ -243,7 +243,7 @@ function empty(): AchievementForm {
     }
     .tag {
       padding: 2px 8px;
-      border-radius: 8px;
+      border-radius: var(--hc-control-radius);
       margin-right: 8px;
       background: var(--mat-sys-surface-container-high);
       font: var(--mat-sys-label-medium);

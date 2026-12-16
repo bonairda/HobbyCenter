@@ -1077,10 +1077,10 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
   - Un valor ausente toma el de por defecto (la apariencia guardada antes sigue valiendo); uno desconocido es un 400 que dice qué campo falla.
 - **Cómo se aplica:**
   - `AppearanceService` pone una clase por opción en `<html>` (`theme-*`, `buttons-*`, `font-size-*`, `bg-*`, `list-*`, `cards-no-*`, `contrast-*`, `cv-*`, `motion-*`).
-  - Los estilos globales (`src/styles/appearance.scss`) cambian las variables de Material 3 y unas pocas propias: `--hc-toolbar-bg`, `--hc-body-tint`, `--hc-band`, `--hc-card-stripe`, `--hc-cover-tint`, `--hc-card-min`.
+  - Los estilos globales (`src/styles/appearance.scss`) cambian las variables de Material 3 y unas pocas propias: `--hc-toolbar-bg`, `--hc-body-tint`, `--hc-band`, `--hc-cover-tint`, `--hc-card-min` (`--hc-card-stripe` se quitó con el [ADR-113](#adr-113)).
   - Las pantallas no saben nada de la apariencia: con marcar los datos de las tarjetas con `card-rating`, `card-price`, `card-owned`, `card-type` o `card-date`, se ocultan o se muestran solos.
 - **Botones solo con icono:** se hace con CSS en los botones de Material que tienen icono y texto. El texto queda oculto a la vista, pero sigue siendo el nombre accesible, y sale como etiqueta (`title`) al pasar el ratón o llegar con el teclado. No se toca ninguna pantalla.
-- **Más color por defecto:** el tema Vivo usa una barra superior en degradado, el menú teñido, una banda de hobby más intensa y tarjetas con franja y portada vacía del color del hobby. El tema Sobrio conserva el aspecto anterior.
+- **Más color por defecto:** el tema Vivo usa el menú teñido, una banda de hobby más intensa y la portada vacía del color del hobby. El tema Sobrio conserva el aspecto anterior. (La barra en degradado y la franja de las tarjetas se quitaron con el [ADR-113](#adr-113).)
 - **Color de cada hobby:** el del hobby salvo que la persona elija otro (`AppearanceService.hobbyColor`). Se aplica al menú, a la banda de sus pantallas y a sus tarjetas.
 - **Letra legible:** Atkinson Hyperlegible, que se descarga solo si alguien la elige.
 - **Accesibilidad:**
@@ -1283,6 +1283,163 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 5. Revisar los textos legales y fiscales del mercado.
 6. Poner `PROTECTED_PAYMENTS_ENABLED=true`.
 
+### ADR-107 · Compra directa en tiendas, con pago a la tienda <a id="adr-107"></a>
+**Contexto:** revisión final de la Fase 26. En las tiendas solo se podía **reservar** ([ADR-078](#adr-078)) y, desde la página de la tienda, ni eso. El propietario del producto pide poder comprar directamente. HobbyCenter sigue sin cobrar entre personas ([ADR-106](#adr-106)), así que el pago va a la tienda.
+
+**Decisión:**
+- **El pedido es una reserva de tipo `ORDER`** (`shop_reservations.kind`). Reutiliza la conversación, los avisos, el límite de abiertas por tienda y la caducidad.
+  - **Al comprar** se apartan las existencias al momento, sin esperar a que la tienda confirme. El pedido queda `CONFIRMED` («Pendiente de pago»).
+  - La tienda marca **pagado**, y con eso deja de caducar. Si no consta el pago, caduca a los 7 días y devuelve las existencias.
+  - Si se envía, la tienda marca **enviado**, con número de seguimiento opcional.
+  - Se cierra cuando el comprador pulsa **«Lo he recibido»** o cuando la tienda lo marca como vendido. El importe es el de los productos más el envío.
+  - Un pedido enviado solo lo puede cancelar la tienda.
+- **Entrega y pago:**
+  - Recoger en la tienda o envío a casa (si la tienda envía), con nombre, dirección y teléfono.
+  - Formas de pago, siempre a la tienda: en la tienda al recoger, contra reembolso (solo con envío), Bizum o transferencia.
+- **Configuración de cada tienda:** «Venta directa» en Datos de la tienda.
+  - Formas de pago que acepta (por defecto, solo en la tienda), si envía y cuánto cuesta.
+  - Instrucciones de pago (número de Bizum, IBAN…), que solo ve quien compra.
+  - Se guarda en columnas de `shops` y la gestiona `ShopSalesService`. Solo quien puede editar la tienda la cambia.
+- **Datos personales:** la dirección se exporta con los datos de la persona y se borra al anonimizar la cuenta.
+- **En pantalla:**
+  - botón «Comprar» en la ficha del item («En tiendas», junto a «Reservar») y en cada producto de la página de la tienda;
+  - diálogo con cantidad, entrega, pago, dirección y total;
+  - en «Mis pedidos y reservas» (antes «Mis reservas»), y en «Pedidos y reservas» del equipo de la tienda, cada pedido muestra su etapa, la entrega, el pago, la dirección, el seguimiento y las acciones.
+
+**Además, formularios con aire:** los campos no reservaban hueco debajo (`subscriptSizing: 'dynamic'` global), así que en los formularios quedaban pegados.
+- Ahora cada campo deja 12 px debajo.
+- No llevan ese margen los que van en barras: los marcados con `subscriptSizing="dynamic"` y los que comparten contenedor con un botón.
+- Se corrigieron además el aviso de Tienda Pro (aplastado por una clase `.small` duplicada), los detalles de mi ejemplar y los botones de subir fichero (ahora botones de verdad).
+
+### ADR-108 · Revisión general tras la Fase 26 <a id="adr-108"></a>
+**Contexto:** el propietario del producto pide revisar la aplicación entera en busca de errores antes de seguir. Se compiló todo con los avisos activados, se recorrieron más de 110 pantallas (persona, sin sesión y administración) anotando errores de consola, excepciones y peticiones fallidas, y se revisó a mano el código de la Fase 26.
+
+**Decisión (lo corregido):**
+- **Sesión sin peticiones inútiles.**
+  - Cada visita sin sesión pedía `/auth/refresh` y recibía un 401.
+  - Ahora el navegador guarda una marca (`hc-session` en `localStorage`): `1` al iniciar sesión, `0` al cerrarla o si la renovación falla. Con `0` no se pide.
+  - Sin marca (sesiones de antes de este cambio) se intenta igual, para no cerrar la sesión a nadie.
+  - La vuelta del login con Google fuerza el intento (`init(true)`), porque es el backend quien deja la cookie.
+- **Estadísticas de tienda:** sin la función `shop.stats` ya no se piden (antes daban un 403); se muestra directamente la invitación a Tienda Pro.
+- **Fusión de items:** las ediciones del item fusionado pasan al que queda, salvo las que ya tenga con el mismo nombre.
+- **Diario:** una entrada que pasa a pública al editarla, o que cambia sus notas siéndolo, pasa por la revisión preventiva, como al crearla.
+- **Avisos de pedidos:**
+  - en la bandeja, un texto propio para un pedido nuevo, pagado o enviado;
+  - la plantilla de email y push pasa a un texto neutro («Novedades de «…» en …»), solo si no se había editado.
+- **Compilación sin avisos:**
+  - Sass: claves de color entre comillas y `list.nth`;
+  - Angular: dependencias CommonJS conocidas declaradas;
+  - Java: `asString()` de Jackson 3 en lugar del obsoleto `asText()`.
+  - `npm audit` sin vulnerabilidades.
+- **Textos y espacios:** el buscador de Mi colección dice «Buscar en mi colección» (decía «en el catálogo»), y hay separación entre el número de resultados y el selector de vista del catálogo.
+
+**Consecuencias:** la primera visita de un navegador nuevo sigue haciendo un intento de renovar, y las siguientes ya no.
+
+### ADR-109 · Mejoras técnicas tras la revisión general <a id="adr-109"></a>
+**Contexto:** tras la revisión general ([ADR-108](#adr-108)) el propietario del producto aprueba cinco mejoras técnicas.
+
+**Decisión:**
+1. **Recálculo de logros y retos agrupado.**
+   - Los eventos de la colección (alta, wishlist, seguimiento, diario) ya no recalculan en el momento: apuntan en `EvaluationQueue` qué falta por persona.
+   - Una tarea cada segundo (`hobbycenter.engagement.evaluation-delay`) lo hace una vez por persona. Al apagar se vacía la cola.
+   - Importar 2.000 filas pasa de 2.000 recálculos sobre toda la colección a uno.
+   - Las reseñas y los mensajes de comunidad, que no llegan en ráfagas, siguen calculando en el momento.
+2. **Limpieza de datos de prueba locales.**
+   - `bash infra/scripts/clean-e2e-data.sh` retira lo que acumulan los E2E en la base local, sin borrar filas:
+     - suspende tiendas;
+     - cancela anuncios;
+     - marca como borrados items, comunidades, listas y las cuentas `@example.com`;
+     - descarta revisiones automáticas.
+   - Solo toca lo que tiene más de una hora y solo el Postgres del `docker-compose` local.
+3. **Plurales en los textos.**
+   - `PluralTranspiler` entiende `{count, plural, one {…} other {…}}` (también `=n`), con `#` como número formateado y la regla de plural del idioma (`Intl.PluralRules`).
+   - Solo toca los textos con «, plural,»; los demás no cambian, porque compilar todas las cadenas con ICU trataría los apóstrofos del inglés como escapes.
+   - Se pasan a plural los textos de cifras visibles (seguidores, items, reseñas, veces en el diario…) y se deshace el «Etiqueta: N» que se usó para esquivarlo.
+4. **Paquete inicial.**
+   - El buscador de la cabecera (con su autocompletado) se carga con `@defer (on idle)`, con un hueco del mismo tamaño mientras tanto: de 192 a 188 kB comprimidos.
+   - Se midió que quitar `MAT_FORM_FIELD_DEFAULT_OPTIONS` del arranque ahorraría otros 8 kB, pero sin él los campos pierden el estilo de contorno: se mantiene.
+   - Lo que queda en el arranque es el menú lateral (lista, botones, menús) y el núcleo de Angular.
+5. **Recorrido de humo permanente** (`e2e/smoke.spec.ts`, unos 50 accesos a pantallas).
+   - Con sesión, sin sesión y como administración. Falla si una pantalla lanza una excepción, devuelve un 5xx o un 4xx inesperado (solo se admite el primer 401 de renovar la sesión).
+   - Corre con el resto de E2E en el CI.
+
+### ADR-110 · Puesta en marcha guiada por la administración <a id="adr-110"></a>
+**Contexto:** tras desplegar, la primera carga del catálogo exigía ir fuente por fuente en `/admin/integrations` (activar, poner la clave, lanzar «Importar populares»), y no había un sitio que dijera qué le falta a la instalación (correo de verdad, verificación en dos pasos de la administración, avisos, pagos…).
+
+**Decisión:**
+1. **Pantalla `/admin/setup` («Puesta en marcha»)**, en el menú de administración justo después del resumen, para quien tenga `admin.access`.
+   - Si falta algo imprescindible, el resumen del panel muestra un aviso con el número de pasos y un enlace.
+2. **Lo que falta, por módulos.** Contrato `shared.admin.SetupChecks`: cada módulo dice qué comprueba sobre sí mismo, con nivel (`REQUIRED`, `RECOMMENDED`, `OPTIONAL`), si está hecho, la pantalla donde se arregla y el permiso para verlo. `System` los junta en `GET /admin/setup/checks` y quita los que la persona no puede ver.
+   - Identidad: administración con cuenta, verificación en dos pasos de la administración, Google.
+   - Notificaciones: correo real (no Mailpit/localhost), avisos web (VAPID), avisos móviles (FCM).
+   - Integraciones: catálogo cargado, claves de las fuentes que las piden.
+   - Pagos (Stripe) e IA (clave del proveedor), opcionales.
+3. **Carga inicial con un botón.** `POST /admin/setup/catalog/load` (permiso `integration.manage`) recorre las fuentes de los hobbies activos:
+   - activa las que no necesitan clave (o ya la tienen);
+   - lanza en cada una una importación `FULL` de lo más popular (`perSource`, 200 por defecto, de 1 a 1000);
+   - no relanza las que ya están importando;
+   - las que piden clave quedan como «Pide clave», con un enlace a Integraciones.
+   - La pantalla muestra cada fuente con su estado, lo importado y la última importación, y se actualiza cada 3 s mientras alguna importa.
+4. La guía de despliegue (`guias/03-despliegue.md`, «Tras el primer arranque») pasa a apoyarse en esta pantalla.
+
+**Consecuencias:** un módulo que necesite configuración para funcionar implementa `SetupChecks`. Los textos de cada comprobación van en `admin.setup.checks.<clave>` (es/en).
+
+### ADR-111 · Cambios de estado concurrentes en reservas y ofertas <a id="adr-111"></a>
+**Contexto:** la búsqueda de fallos tras la puesta en marcha encontró dos carreras que se reproducen con peticiones simultáneas (doble clic, la tienda y el comprador a la vez, la tarea de caducidad):
+- en las reservas y pedidos de tienda se leía la reserva, se comprobaba el estado y luego se actualizaba sin bloquear: dos cancelaciones a la vez devolvían las existencias dos veces (la prueba nueva lo reproducía tres de tres veces);
+- en el mercado, aceptar a la vez dos ofertas del mismo anuncio creaba dos ventas.
+
+**Decisión:**
+1. Los cambios de estado de una reserva (`confirm`, `complete`, `cancel`, `markPaid`, `ship`, `received`) leen la fila con `SELECT … FOR UPDATE`: el segundo cambio espera y ve el estado nuevo. La caducidad usa `FOR UPDATE SKIP LOCKED` y deja para la siguiente pasada las que alguien está cambiando.
+2. Aceptar una oferta reserva el anuncio con una actualización condicional (`WHERE status = 'ACTIVE'`) antes de crear la transacción; si no cambia ninguna fila, el anuncio ya no está activo.
+3. **Caché de configuración** (encontrado por el CI): `ConfigCache.evict()` vaciaba la caché dentro de la transacción. Otro hilo (la cola de recálculo, cada segundo) podía volver a llenarla con lo de antes del commit, y un hobby recién activado seguía contando como inactivo (sus items daban 404). Ahora se vacía también después del commit.
+   - Aún quedaba un hueco: una lectura que empezaba antes del commit y terminaba después del último vaciado guardaba lo de antes. Ahora las lecturas pasan por `ConfigCache.get(caché, clave, carga)` en vez de `@Cacheable`. Cada vaciado sube un contador, y lo que se empezó a leer antes de un vaciado no se guarda (`ConfigCacheTests.aReadThatSpansAnEvictionIsNotKept`).
+4. Regla para lo nuevo: un cambio de estado que mueve existencias, dinero o plazas se hace con bloqueo de la fila o con una actualización condicional, nunca con «leer, comprobar y escribir» sin más.
+
+**Revisado sin cambios:**
+- SQL dinámico: solo con constantes o listas cerradas; los valores siempre van como parámetros.
+- Permisos de `/admin/**`: todo exige `admin.access` y cada endpoint su permiso.
+- Redirecciones con `returnUrl`: solo rutas internas.
+- Fuentes y noticias: solo se conectan a direcciones públicas.
+- Cabeceras de seguridad en Caddy; el único HTML sin escapar es el QR que genera la propia app.
+- Pedidos directos y eventos de tienda: ya descontaban existencias y plazas de forma atómica.
+
+### ADR-112 · Seguridad del navegador, fuentes propias y dependencias vigiladas <a id="adr-112"></a>
+**Contexto:** tras la búsqueda de fallos ([ADR-111](#adr-111)) se aprueban seis mejoras: tres de seguridad, el correo de prueba en la puesta en marcha, una prueba fija para la caché de configuración y servir las fuentes desde la propia app.
+
+**Decisión:**
+1. **Fuentes propias.** Roboto, Plus Jakarta Sans, los iconos Material Symbols (variante con relleno) y Atkinson Hyperlegible se sirven desde la app (`@fontsource`), no desde Google Fonts.
+   - Google deja de recibir la IP de cada visita (RGPD) y la CSP no necesita su dominio.
+   - Atkinson sigue cargándose solo si alguien elige la letra legible (`/fonts/atkinson.css`).
+   - La clase `material-symbols-outlined`, que antes ponía la hoja de Google, está en `styles.scss`.
+2. **Política de contenido (CSP) en Caddy.**
+   - Scripts solo propios, con `wasm-unsafe-eval` para el OCR.
+   - Estilos en línea, que Angular Material necesita.
+   - Imágenes y conexiones por https: catálogos externos y R2, que el service worker descarga con `fetch`.
+   - Nada de marcos, objetos ni formularios ajenos.
+   - La build de producción ya no mete CSS crítico en línea (`inlineCritical: false`): lo hacía con un `<script>` en el HTML que la política bloquearía.
+   - **El job E2E del CI prueba la build de producción con esa misma política** (`e2e/serve-prod.mjs` la lee del Caddyfile) y falla si el navegador informa de algún bloqueo. En local: `npm run e2e:serve-prod` y `E2E_BASE_URL=http://localhost:4300 npm run e2e`.
+3. **Fallo encontrado así: el OCR no funcionaba en producción** (desde la Fase 17).
+   - tesseract.js es CommonJS: en la build de producción, el `import()` diferido deja sus exportaciones dentro de `default`, y `OEM` llegaba vacío. En desarrollo Vite lo aplana, por eso no se veía.
+   - `commonJs()` en `shared/scan/ocr.ts` lo resuelve. El nuevo `e2e/ocr.spec.ts` lee el texto de una imagen.
+   - También apareció que el atajo «/» del buscador se perdía si se pulsaba antes de que el buscador diferido ([ADR-109](#adr-109)) se cargara. Ahora el shell reconoce el atajo (`search-shortcut.ts`), pide cargar el buscador en ese momento (`@defer (on idle; when searchWanted())`) y el buscador se enfoca al aparecer.
+4. **URL del proveedor de IA solo pública.**
+   - El proveedor compatible con OpenAI exige https y un host que resuelva a direcciones públicas, al guardar y al llamar.
+   - Para un modelo propio en la red interna: `AI_ALLOW_PRIVATE_ADDRESSES=true`.
+   - La definición de «dirección privada» pasa a `shared.web.PublicAddresses`, común a fuentes, noticias e IA. La de las fuentes no contaba las IPv6 locales `fc00::/7`.
+5. **Dependencias vigiladas.**
+   - Job `Dependencias del backend (OSV)` en el CI: OSV-Scanner sobre `pom.xml`, con las transitivas.
+   - `npm audit --omit=dev --audit-level=high` en el job del frontend.
+   - Dependabot (`.github/dependabot.yml`) con PR semanales agrupadas para Maven, npm y Actions.
+6. **Correo de prueba** en la puesta en marcha.
+   - `POST /admin/setup/test-email` (`config.read`, 5 por hora) envía un correo a la propia cuenta y devuelve si salió o el error del servidor de correo.
+7. **Caché de configuración:** `ConfigCacheTests` comprueba en todas las ejecuciones que un valor guardado antes del commit no sobrevive al commit.
+
+**Consecuencias:**
+- Un recurso de otro dominio que no sea una imagen o una conexión https necesita cambiar la CSP del Caddyfile; el E2E del CI lo detecta.
+- Un módulo CommonJS importado de forma diferida pasa por `commonJs()`.
+- App Android: Capacitor reenvía el HTML con sus propias cabeceras (`buildDefaultResponseHeaders`), así que la CSP no se aplica a ese documento y su puente nativo en línea sigue funcionando. Los workers sí la reciben, igual que en la web.
+
 ---
 
 ## Pendientes de decidir <a id="pendientes"></a>
@@ -1303,3 +1460,119 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 | P7 | Librería de UI | [ADR-015](#adr-015) · Angular Material + CDK |
 | P1 | Hosting de staging y producción | [ADR-041](#adr-041) · VPS Hetzner + Docker Compose + Caddy |
 | P8 | S3 de producción | [ADR-042](#adr-042) · Cloudflare R2 |
+
+### ADR-113 · Una sola escala de esquinas y una interfaz más sencilla <a id="adr-113"></a>
+
+**Estado:** aceptada · 2026-12-13
+
+**Contexto:** cada pantalla elegía sus esquinas: botones en píldora, campos de 14 px, chips de 8 px, tarjetas de 16 px, paneles de 24 px y etiquetas redondas del todo. Juntos no casaban. Además había piezas que no aportaban:
+- tarjetas con una franja de color arriba que chocaba con sus esquinas;
+- barra superior con degradado;
+- un recuadro dentro de otro en la ficha del item;
+- una columna de filtros vacía en el catálogo;
+- los códigos internos de los módulos en la página del hobby;
+- el nombre del tablero repitiendo el título en el inicio.
+
+**Decisión:**
+1. **Tres medidas de esquina** en `styles.scss`, que cambian juntas con la preferencia «Esquinas» ([ADR-098](#adr-098)):
+
+   | Variable | Para | Suaves | Redondeadas (por defecto) | Muy redondeadas |
+   |---|---|---|---|---|
+   | `--hc-radius` | lo que contiene: tarjetas, paneles, diálogos, avisos, portadas | 8 px | 12 px | 20 px |
+   | `--hc-radius-sm` | lo pequeño dentro de un contenedor: miniaturas, bloques, menús | 4 px | 8 px | 12 px |
+   | `--hc-control-radius` | lo que se pulsa o etiqueta: botones, campos, buscadores, chips, conmutadores, etiquetas de estado | 6 px | 10 px | 20 px |
+
+   - Los componentes de Material las reciben con sus `*-overrides` y las variables `--mat-sys-corner-*`.
+   - Redondo del todo solo lo que es un círculo: avatares, botones de solo icono y puntos.
+   - Ninguna pantalla pone una medida de esquina propia: usa una de las tres variables.
+2. **Marco liso:** la barra superior es de un color liso, el mismo que el menú lateral, en todos los temas. Sin la franja de color en las tarjetas: el color del hobby sigue en el fondo de la portada. La banda de color del hobby en el tema Vivo baja del 38 % al 24 %.
+3. **Pantallas más lógicas:**
+   - Catálogo: buscador y orden en una barra a lo ancho; la columna de filtros solo aparece si el hobby tiene filtros; las acciones del título van juntas a la derecha.
+   - Ficha del item: las acciones van sin recuadro propio dentro de la cabecera.
+   - Página del hobby: «Qué puedes registrar» muestra solo el nombre y lleva a su catálogo (sin número de atributos ni chips desactivados); se quita la lista de módulos.
+   - Inicio: con un solo tablero, su nombre ya no se repite en pantalla (queda para lectores de pantalla).
+   - Apariencia: el tema dice «Sistema / Claro / Oscuro» bajo «Tema».
+   - Las entradas del menú lateral llevan margen y la marca de la activa tiene las esquinas de los botones.
+
+**Consecuencias:**
+- Un estilo nuevo usa `--hc-radius`, `--hc-radius-sm` o `--hc-control-radius`, nunca un número.
+- La preferencia «Esquinas» cambia toda la app de forma coherente.
+- `--hc-card-stripe` desaparece.
+
+---
+
+### ADR-114 · Navegación por hobby en pestañas y pantallas que no enseñan huecos <a id="adr-114"></a>
+
+**Estado:** aceptada · 2026-12-13
+
+**Contexto:** tras el [ADR-113](#adr-113), al revisar la app quedaban cosas que no se entendían o sobraban:
+- El menú lateral desplegaba cada hobby con todas sus secciones: con varios hobbies era muy largo y los nombres largos se cortaban.
+- Idioma y tema ocupaban la barra superior aunque se cambian muy pocas veces.
+- Ajustes tenía ocho pestañas al mismo nivel.
+- El inicio dejaba un hueco por cada widget vacío y los botones del tablero ocupaban una fila para ellos solos.
+- Los items sin imagen se veían como un bloque gris, y en la ficha el selector de «Seguimiento» quedaba pegado a los botones.
+- «Escanear» salía en hobbies nuevos aunque sus productos no tuvieran código de barras.
+- Nada impedía volver a poner esquinas con números sueltos.
+
+**Decisión:**
+1. **Navegación:**
+   - En el menú lateral cada hobby es una sola entrada.
+   - Sus secciones (las de `menu_items`, con lo que cambie la administración por hobby) salen como pestañas encima de cada pantalla del hobby (`hc-hobby-tabs`).
+   - Con sesión iniciada, idioma y tema pasan al menú del avatar; sin sesión siguen en la barra.
+   - Ajustes se agrupa en cuatro pestañas: Perfil · Cuenta y seguridad (Cuenta, Seguridad, Suscripción) · Preferencias (Apariencia, Notificaciones, Privacidad) · Mis datos. Un grupo con varias páginas muestra una segunda fila para elegir. Las rutas no cambian.
+2. **Pantallas:**
+   - Inicio: un widget sin nada que mostrar ocupa una sola fila. Las filas del tablero se ajustan al contenido y un widget con datos mantiene el alto que tenía.
+   - Inicio con un solo tablero: los botones de editar y de ver los tableros van junto al saludo.
+   - Un item sin imagen muestra sus iniciales y el icono del hobby sobre el color del hobby (`hc-cover-placeholder`). Se usa en las tarjetas, las recomendaciones y la ficha; en la ficha la portada es más estrecha.
+   - El seguimiento de la ficha va en su propia fila, separado de los botones.
+   - La cabecera del hobby se reparte en dos líneas en el móvil.
+3. **Escanear al crear un hobby:** el formulario pregunta «Sus productos se pueden escanear» (desmarcado). Sin marcar, se oculta «Escanear» en el menú del hobby nuevo, que se puede volver a mostrar en su pestaña Menú.
+4. **Esquinas vigiladas:**
+   - `npm run check:radius` (también en el CI) falla si un estilo pone un `border-radius` que no sea una de las tres variables, `0` o `50%`.
+   - `e2e/style.spec.ts` comprueba en varias pantallas que botones, campos, chips y tarjetas pintan las esquinas de la escala y que cambian juntas con la preferencia «Esquinas».
+   - Los interruptores y casillas sin texto visible reciben su nombre con `[aria-label]` (la entrada del componente), no con `[attr.aria-label]`, que no llega al control real.
+
+**Consecuencias:**
+- Una sección nueva de un hobby solo necesita su entrada en `menu_items`: sale como pestaña sin tocar el frontend.
+- Un estilo con una esquina suelta no pasa el CI.
+- Los datos visibles en las tarjetas siguen marcándose con las clases del [ADR-098](#adr-098).
+
+---
+
+### ADR-115 · Las secciones del hobby se encuentran dentro del hobby y el menú del avatar va en bloques <a id="adr-115"></a>
+
+**Estado:** aceptada · 2026-12-14
+
+**Contexto:** con el [ADR-114](#adr-114), las secciones de un hobby pasaron a pestañas, pero eran más de diez y había que desplazar la barra (en el móvil solo se veían dos). Había más problemas:
+- el menú del avatar tenía 17 entradas seguidas;
+- «Buscar» del menú lateral repetía el buscador de la barra;
+- «Ver catálogo» repetía la pestaña;
+- en un móvil de 360 px el nombre de la app sacaba el avatar de la pantalla.
+
+**Decisión:**
+1. **Secciones dentro del hobby:**
+   - La barra de pestañas muestra las cinco primeras secciones del menú del hobby (el orden lo decide la administración por hobby). El resto va en «Más», que toma el nombre de la sección abierta y se marca.
+   - El inicio del hobby muestra todas sus secciones como accesos con icono, en lugar del botón «Ver catálogo».
+2. **Menú del avatar en bloques** (migración V81): las entradas pueden tener hijas, igual que en el menú lateral ([ADR-086](#adr-086)), y se muestran como submenú.
+   - «Mi colección»: estadísticas y logros, mi año, listas, retos, tableros, propuestas y préstamos.
+   - «Compras y ventas»: compras y ventas, pedidos y reservas, e intercambios.
+   - Los grupos (`#collection`, `#trading`) solo salen si tienen alguna entrada visible.
+3. **Sin duplicados:** «Buscar» deja de salir en el menú lateral (V81). En el móvil sigue en la barra inferior y en escritorio está el buscador de la barra.
+4. **Pantallas:**
+   - «Resumen de colección» todo a cero no reserva alto.
+   - La tarjeta de bienvenida va a todo el ancho.
+   - El selector de tema ocupa solo sus tres opciones.
+   - El texto de «sin ediciones» tiene la letra de los demás bloques.
+   - Si una portada no carga, sale el marcador con las iniciales.
+5. **Sesiones abiertas:** «Cerrar las demás sesiones» va arriba. Se ordenan con este dispositivo primero y luego las más recientes; solo se ven cinco y el resto sale con «Ver las N sesiones».
+6. **Móvil:**
+   - Catálogo con dos tarjetas por fila, y el orden y la vista en una sola fila.
+   - Accesos del hobby más compactos y descripción del hobby en dos líneas como máximo.
+   - Por debajo de 400 px la barra superior muestra solo el logo.
+   - `e2e/mobile.spec.ts` recorre las pantallas principales a 320 px y falla si algo se sale por los lados.
+
+**Consecuencias:**
+- Para que una sección salga en la barra, la administración la sube entre las cinco primeras del menú del hobby. Ninguna sección queda escondida: todas están en «Más» y en el inicio del hobby.
+- Una entrada nueva del menú del avatar se añade con `parent_id` a su grupo.
+
+---

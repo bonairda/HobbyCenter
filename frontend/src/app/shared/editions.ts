@@ -248,7 +248,7 @@ export class EditionSelect {
         display: flex;
         flex-direction: column;
         padding: 8px 12px;
-        border-radius: 12px;
+        border-radius: var(--hc-radius);
         border: 1px solid var(--mat-sys-outline-variant);
         background: var(--mat-sys-surface-container-low);
       }
@@ -256,6 +256,10 @@ export class EditionSelect {
     .muted {
       color: var(--mat-sys-on-surface-variant);
       font: var(--mat-sys-body-small);
+    }
+    /* El aviso de «sin ediciones», con la letra de los demás bloques de la ficha */
+    p.muted {
+      font: var(--mat-sys-body-medium);
     }
   `,
 })

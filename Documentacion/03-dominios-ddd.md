@@ -254,6 +254,8 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 - **Tipos y facetas (0.18.1, [ADR-069](08-registro-decisiones.md#adr-069)):** solo se anuncian tipos vendibles; cada anuncio guarda su tipo; facetas por hobby, tipo, estado, modalidad y entrega.
 - **Pago protegido (Fase 26, [ADR-106](08-registro-decisiones.md#adr-106)), preparado y desactivado:** `ProtectedPaymentService` retiene, entrega o devuelve el pago de una transacción siguiendo su estado. La pasarela es el puerto `PaymentGateway`, hoy sin implementación real.
 
+- **Compra directa en tiendas (Fase 26, [ADR-107](08-registro-decisiones.md#adr-107)):** el pedido es una reserva de tipo `ORDER` (`ReservationService.order`, `markPaid`, `ship` y `received`). `ShopSalesService` guarda cómo vende cada tienda. El dinero no pasa por HobbyCenter.
+
 ## Integration <a id="integration"></a>
 **Paquete:** `integration` · **Fase:** 7 (IGDB) y siguientes
 
@@ -298,3 +300,7 @@ Resumen por módulo de lo que se añadió al cerrar la deuda pendiente (detalle 
 | `ai` | Fase 18. Ayudas de IA solo para Premium ([ADR-061](08-registro-decisiones.md#adr-061)): API `AiAssistant` (JSON que cumple un schema), proveedor intercambiable por configuración (`ANTHROPIC` con el SDK oficial, `OPENAI_COMPATIBLE`), permiso `ai.assist`, límite diario, presupuesto mensual y registro de uso. La usan Content (autocompletar fichas) y News (resúmenes). Depende de Entitlements e Identity (RGPD). |
 | `shared.crypto` | `SecretCipher`: cifrado AES-256-GCM de secretos guardados en BD (credenciales de integraciones, incluidas las fuentes REST configuradas, y clave de la IA). |
 | `shared.mobile` | Fase 16. `/.well-known/assetlinks.json` para los App Links de Android (`MobileAppProperties`: paquete y huellas) ([ADR-058](08-registro-decisiones.md#adr-058)). |
+
+### Puesta en marcha (ADR-110)
+
+Contrato `shared.admin.SetupChecks` (como `AdminMetrics`): cada módulo informa de lo que necesita configurado para funcionar (`SetupCheck`: clave, nivel, hecho, pantalla, permiso, orden). Lo implementan Identidad, Notificaciones, Integraciones, Pagos e IA; `System` los junta para `/admin/setup`. La carga inicial del catálogo es de Integraciones (`CatalogSetupService`), que activa las fuentes y lanza sus importaciones con su propio servicio.

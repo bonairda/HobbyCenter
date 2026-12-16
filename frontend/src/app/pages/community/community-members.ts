@@ -133,7 +133,7 @@ import { problemKey } from '../../core/errors/problem';
     }
     .tag {
       padding: 2px 8px;
-      border-radius: 8px;
+      border-radius: var(--hc-control-radius);
       background: var(--mat-sys-secondary-container);
       color: var(--mat-sys-on-secondary-container);
       font: var(--mat-sys-label-small);

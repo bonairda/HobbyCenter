@@ -329,7 +329,7 @@ import { EmptyState } from '../../shared/states';
     }
     .stat {
       padding: 4px 12px;
-      border-radius: 999px;
+      border-radius: var(--hc-control-radius);
       background: var(--mat-sys-surface-container-high);
       font: var(--mat-sys-label-large);
     }

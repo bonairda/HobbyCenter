@@ -210,7 +210,7 @@ const POLL_MS = 10_000;
     }
     .bubble {
       padding: 8px 12px;
-      border-radius: 16px;
+      border-radius: var(--hc-radius);
       background: var(--mat-sys-surface-container-high);
     }
     .mine .bubble {

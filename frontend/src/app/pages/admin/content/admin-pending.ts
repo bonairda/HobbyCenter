@@ -137,7 +137,7 @@ import { EmptyState } from '../../../shared/states';
         width: 48px;
         height: 64px;
         object-fit: cover;
-        border-radius: 4px;
+        border-radius: var(--hc-radius-sm);
       }
     }
     .title {

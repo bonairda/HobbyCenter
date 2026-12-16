@@ -129,7 +129,7 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
       width: 44px;
       height: 44px;
       flex: none;
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
       overflow: hidden;
       display: grid;
       place-items: center;

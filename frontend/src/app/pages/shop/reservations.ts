@@ -28,6 +28,22 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { Dialogs } from '../../shared/dialogs';
 import { EmptyState, SkeletonGrid } from '../../shared/states';
 import { formatPrice } from './shop-products';
+import { markShopOrderPaid } from '../../api/fn/reservations-controller/mark-shop-order-paid';
+import { receiveShopOrder } from '../../api/fn/reservations-controller/receive-shop-order';
+import { shipShopOrder } from '../../api/fn/reservations-controller/ship-shop-order';
+
+/**
+ * Clave de texto del estado: las reservas usan su estado; un pedido abierto (ADR-107) dice si está
+ * pendiente de pago, pagado o enviado.
+ */
+export function stageKey(
+  r: Pick<ReservationView, 'kind' | 'status' | 'paidAt' | 'shippedAt'>,
+): string {
+  if (r.kind === 'ORDER' && r.status === 'CONFIRMED') {
+    return 'shopBuy.stage.' + (r.shippedAt ? 'SHIPPED' : r.paidAt ? 'PAID' : 'UNPAID');
+  }
+  return (r.kind === 'ORDER' ? 'shopBuy.stage.' : 'reservations.status.') + r.status;
+}
 import { Stars } from './shop-bits';
 import { continuesGroup, endsGroup } from '../../shared/chat-groups';
 
@@ -57,9 +73,10 @@ import { continuesGroup, endsGroup } from '../../shared/chat-groups';
           {{ r.createdAt | date: 'short' : undefined : lang.current() }}
         </small>
       </span>
-      <span class="status" [attr.data-status]="r.status">{{
-        t('reservations.status.' + r.status)
-      }}</span>
+      @if (r.kind === 'ORDER') {
+        <span class="kind">{{ t('shopBuy.order') }}</span>
+      }
+      <span class="status" [attr.data-status]="r.status">{{ t(stage(r)) }}</span>
     </a>
   `,
   styles: `
@@ -79,7 +96,7 @@ import { continuesGroup, endsGroup } from '../../shared/chat-groups';
       width: 40px;
       height: 52px;
       flex: none;
-      border-radius: 8px;
+      border-radius: var(--hc-radius-sm);
       overflow: hidden;
       display: grid;
       place-items: center;
@@ -99,9 +116,44 @@ import { continuesGroup, endsGroup } from '../../shared/chat-groups';
         color: var(--mat-sys-on-surface-variant);
       }
     }
+    .kind {
+      padding: 2px 8px;
+      border-radius: var(--hc-control-radius);
+      font: var(--mat-sys-label-small);
+      background: var(--mat-sys-tertiary-container);
+      color: var(--mat-sys-on-tertiary-container);
+      margin-right: 6px;
+    }
+    .order {
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: 8px 16px;
+      margin: 16px 0;
+      padding: 16px;
+      border-radius: var(--hc-radius);
+      background: var(--mat-sys-surface-container-low);
+      dt {
+        font: var(--mat-sys-label-large);
+        color: var(--mat-sys-on-surface-variant);
+      }
+      dd {
+        margin: 0;
+      }
+    }
+    .instructions {
+      flex-direction: column;
+      gap: 4px;
+      margin: 0 0 16px;
+      p {
+        margin: 4px 0 0;
+      }
+    }
+    .pre {
+      white-space: pre-line;
+    }
     .status {
       padding: 2px 10px;
-      border-radius: 999px;
+      border-radius: var(--hc-control-radius);
       font: var(--mat-sys-label-medium);
       background: var(--mat-sys-surface-container-high);
       &[data-status='PENDING'] {
@@ -122,6 +174,8 @@ import { continuesGroup, endsGroup } from '../../shared/chat-groups';
 export class ReservationRow {
   readonly reservation = input.required<ReservationView>();
   protected readonly lang = inject(LanguageService);
+
+  protected readonly stage = stageKey;
 
   protected price(r: ReservationView): string {
     return formatPrice(r.priceCents, r.currency, this.lang.current());
@@ -275,13 +329,54 @@ export class ShopReservations {
               {{ r.quantity }} × {{ price(r.priceCents, r.currency) }} ·
               <a [routerLink]="['/s', r.shop.slug]">{{ r.shop.name }}</a>
             </p>
-            <span class="status" [attr.data-status]="r.status">{{
-              t('reservations.status.' + r.status)
-            }}</span>
+            @if (r.kind === 'ORDER') {
+              <span class="kind">{{ t('shopBuy.order') }}</span>
+            }
+            <span class="status" [attr.data-status]="r.status">{{ t(stage(r)) }}</span>
           </div>
         </header>
 
-        <p class="help">{{ t('reservations.help.' + r.status + (r.asShop ? '_shop' : '')) }}</p>
+        <p class="help">{{ t(helpKey(r)) }}</p>
+        @if (r.kind === 'ORDER') {
+          <dl class="order">
+            <dt>{{ t('shopBuy.how') }}</dt>
+            <dd>{{ t(r.fulfilment === 'SHIPPING' ? 'shopBuy.shipping' : 'shopBuy.pickup') }}</dd>
+            <dt>{{ t('shopBuy.payWith') }}</dt>
+            <dd>{{ t('shopBuy.methods.' + r.paymentMethod) }}</dd>
+            <dt>{{ t('shopBuy.total') }}</dt>
+            <dd>
+              <strong>{{ price(r.totalCents, r.currency) }}</strong>
+              @if (r.shippingCents) {
+                <small class="muted">
+                  ({{
+                    t('shopBuy.withShipping', { cost: price(r.shippingCents, r.currency) })
+                  }})</small
+                >
+              }
+            </dd>
+            @if (r.shipAddress) {
+              <dt>{{ t('shopBuy.address') }}</dt>
+              <dd class="pre">
+                {{
+                  [r.shipName, r.shipAddress, r.shipPhone].filter(ok).join(
+                    '
+'
+                  )
+                }}
+              </dd>
+            }
+            @if (r.tracking) {
+              <dt>{{ t('shopBuy.tracking') }}</dt>
+              <dd>{{ r.tracking }}</dd>
+            }
+          </dl>
+          @if (!r.asShop && r.paymentInstructions && !r.paidAt && r.status === 'CONFIRMED') {
+            <div class="notice info instructions">
+              <strong>{{ t('shopBuy.instructions', { shop: r.shop.name }) }}</strong>
+              <p class="pre">{{ r.paymentInstructions }}</p>
+            </div>
+          }
+        }
         @if (r.expiresAt && (r.status === 'PENDING' || r.status === 'CONFIRMED')) {
           <p class="muted small">
             {{
@@ -296,7 +391,7 @@ export class ShopReservations {
             {{ t('reservations.sold', { amount: price(r.soldAmountCents, r.currency) }) }}
           </p>
         }
-        @if (!r.asShop && r.status === 'CONFIRMED') {
+        @if (!r.asShop && r.status === 'CONFIRMED' && r.fulfilment !== 'SHIPPING') {
           <dl class="pickup">
             @if (r.shop.address || r.shop.city) {
               <dt><mat-icon>place</mat-icon></dt>
@@ -322,6 +417,21 @@ export class ShopReservations {
         }
 
         <div class="actions">
+          @if (r.canMarkPaid) {
+            <button mat-flat-button (click)="order('paid')" [disabled]="busy()">
+              <mat-icon>payments</mat-icon>{{ t('shopBuy.markPaid') }}
+            </button>
+          }
+          @if (r.canShip) {
+            <button mat-flat-button (click)="order('ship')" [disabled]="busy()">
+              <mat-icon>local_shipping</mat-icon>{{ t('shopBuy.markShipped') }}
+            </button>
+          }
+          @if (r.canReceive) {
+            <button mat-flat-button (click)="order('received')" [disabled]="busy()">
+              <mat-icon>inventory</mat-icon>{{ t('shopBuy.received') }}
+            </button>
+          }
           @if (r.canConfirm) {
             <button mat-flat-button (click)="act('confirm')" [disabled]="busy()">
               <mat-icon>check</mat-icon>{{ t('reservations.confirm') }}
@@ -339,7 +449,7 @@ export class ShopReservations {
           }
           @if (r.canCancel) {
             <button mat-button (click)="cancel()" [disabled]="busy()">
-              {{ t('reservations.cancel') }}
+              {{ t(r.kind === 'ORDER' ? 'shopBuy.cancel' : 'reservations.cancel') }}
             </button>
           }
         </div>
@@ -435,7 +545,7 @@ export class ShopReservations {
       width: 72px;
       height: 96px;
       flex: none;
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
       overflow: hidden;
       display: grid;
       place-items: center;
@@ -446,10 +556,43 @@ export class ShopReservations {
         object-fit: cover;
       }
     }
+    .kind {
+      padding: 2px 8px;
+      border-radius: var(--hc-control-radius);
+      font: var(--mat-sys-label-small);
+      background: var(--mat-sys-tertiary-container);
+      color: var(--mat-sys-on-tertiary-container);
+      margin-right: 6px;
+    }
+    .order {
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: 8px 16px;
+      margin: 16px 0;
+      padding: 16px;
+      border-radius: var(--hc-radius);
+      background: var(--mat-sys-surface-container-low);
+      dt {
+        font: var(--mat-sys-label-large);
+        color: var(--mat-sys-on-surface-variant);
+      }
+      dd {
+        margin: 0;
+      }
+    }
+    .instructions {
+      margin: 0 0 16px;
+      p {
+        margin: 4px 0 0;
+      }
+    }
+    .pre {
+      white-space: pre-line;
+    }
     .status {
       display: inline-block;
       padding: 2px 10px;
-      border-radius: 999px;
+      border-radius: var(--hc-control-radius);
       font: var(--mat-sys-label-medium);
       background: var(--mat-sys-surface-container-high);
       &[data-status='PENDING'] {
@@ -496,7 +639,7 @@ export class ShopReservations {
       max-width: 720px;
       margin: 12px 0;
       padding: 14px 16px;
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       background: var(--mat-sys-surface-container-low);
       textarea {
         all: unset;
@@ -517,7 +660,7 @@ export class ShopReservations {
       max-width: 80%;
       margin: 6px 0;
       padding: 8px 12px;
-      border-radius: 14px;
+      border-radius: var(--hc-radius);
       background: var(--mat-sys-surface-container);
       small {
         color: var(--mat-sys-on-surface-variant);
@@ -602,13 +745,53 @@ export class ReservationDetail {
       .invoke(getReservation, { id })
       .then((r) => {
         this.r.set(r);
-        this.amount = (r.priceCents * r.quantity) / 100;
+        this.amount = r.totalCents / 100;
       })
       .catch(() => this.notFound.set(true));
     this.api
       .invoke(listReservationMessages, { id })
       .then((m) => this.messages.set(m))
       .catch(() => this.messages.set([]));
+  }
+
+  protected readonly stage = stageKey;
+
+  protected ok(v: unknown): boolean {
+    return !!v;
+  }
+
+  /** Ayuda del estado: la de los pedidos según la etapa, la de las reservas según el estado. */
+  protected helpKey(r: ReservationView): string {
+    const side = r.asShop ? '_shop' : '';
+    if (r.kind === 'ORDER') {
+      const stage = stageKey(r).replace('shopBuy.stage.', '');
+      return 'shopBuy.help.' + stage + side;
+    }
+    return 'reservations.help.' + r.status + side;
+  }
+
+  protected async order(action: 'paid' | 'ship' | 'received'): Promise<void> {
+    const id = this.id();
+    let tracking: string | null = null;
+    if (action === 'ship') {
+      tracking = await this.dialogs.prompt({
+        title: this.i18n.translate('shopBuy.markShipped'),
+        label: this.i18n.translate('shopBuy.trackingOptional'),
+        maxLength: 100,
+      });
+      if (tracking === null) return;
+    }
+    this.busy.set(true);
+    const call =
+      action === 'paid'
+        ? this.api.invoke(markShopOrderPaid, { id })
+        : action === 'ship'
+          ? this.api.invoke(shipShopOrder, { id, body: { tracking: tracking || undefined } })
+          : this.api.invoke(receiveShopOrder, { id });
+    call
+      .then((r) => this.r.set(r))
+      .catch((e) => this.error(e))
+      .finally(() => this.busy.set(false));
   }
 
   protected act(action: 'confirm' | 'complete'): void {

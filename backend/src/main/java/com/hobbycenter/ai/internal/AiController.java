@@ -37,7 +37,12 @@ class AiController {
 
 	private final Clock clock;
 
-	AiController(AiService service, AiSettingsStore store, SecretCipher cipher, Clock clock) {
+	/** Un proveedor propio en la red interna (p. ej., un modelo en el mismo servidor) solo si se permite expresamente. */
+	private final boolean allowPrivateAddresses;
+
+	AiController(AiService service, AiSettingsStore store, SecretCipher cipher, Clock clock,
+			@org.springframework.beans.factory.annotation.Value("${hobbycenter.ai.allow-private-addresses:false}") boolean allowPrivateAddresses) {
+		this.allowPrivateAddresses = allowPrivateAddresses;
 		this.service = service;
 		this.store = store;
 		this.cipher = cipher;
@@ -94,6 +99,18 @@ class AiController {
 		String baseUrl = r.baseUrl() == null || r.baseUrl().isBlank() ? null : r.baseUrl().strip();
 		if (baseUrl != null && (!baseUrl.matches("https?://\\S+") || baseUrl.length() > 300)) {
 			throw ApiException.badRequest("validation", "baseUrl: http(s) URL");
+		}
+		if (baseUrl != null && !allowPrivateAddresses) {
+			// Que la URL no sirva para llegar a la red interna del servidor (ADR-112)
+			if (!baseUrl.startsWith("https://")) {
+				throw ApiException.badRequest("validation", "baseUrl: https URL");
+			}
+			try {
+				com.hobbycenter.shared.web.PublicAddresses.requirePublicHost(baseUrl);
+			}
+			catch (IllegalArgumentException ex) {
+				throw ApiException.badRequest("validation", "baseUrl: " + ex.getMessage());
+			}
 		}
 		if (OpenAiCompatibleProvider.CODE.equals(r.provider()) && baseUrl == null) {
 			throw ApiException.badRequest("validation", "baseUrl: required for " + OpenAiCompatibleProvider.CODE);

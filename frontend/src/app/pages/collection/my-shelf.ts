@@ -1,3 +1,4 @@
+import { NavigationService } from '../../core/navigation/navigation.service';
 import { BulkBar } from '../../shared/bulk-bar';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { getMyCollectionValue } from '../../api/fn/collection-controller/get-my-collection-value';
@@ -107,7 +108,7 @@ type Shelf = 'collection' | 'wishlist';
 
       <div class="filters">
         <mat-form-field class="hc-search search" subscriptSizing="dynamic">
-          <mat-label>{{ t('catalog.search') }}</mat-label>
+          <mat-label>{{ t('shelf.search' + shelf()) }}</mat-label>
           <mat-icon matPrefix>search</mat-icon>
           <input matInput [value]="q()" (input)="setQuery($any($event.target).value)" />
         </mat-form-field>
@@ -164,9 +165,11 @@ type Shelf = 'collection' | 'wishlist';
           <a mat-flat-button [routerLink]="['/h', hobby(), 'catalog']">{{
             t('shelf.goToCatalog')
           }}</a>
-          <a mat-stroked-button [routerLink]="['/h', hobby(), 'scan']"
-            ><mat-icon>qr_code_scanner</mat-icon>{{ t('scan.title') }}</a
-          >
+          @if (navigation.hobbyHas(hobby(), '/scan')) {
+            <a mat-stroked-button [routerLink]="['/h', hobby(), 'scan']"
+              ><mat-icon>qr_code_scanner</mat-icon>{{ t('scan.title') }}</a
+            >
+          }
         </hc-empty-state>
       }
       <div class="grid" [class.list]="view() === 'list'">
@@ -281,7 +284,7 @@ type Shelf = 'collection' | 'wishlist';
     }
     .cell {
       position: relative;
-      border-radius: 16px;
+      border-radius: var(--hc-radius);
     }
     .cell.picked {
       outline: 3px solid var(--mat-sys-primary);
@@ -293,7 +296,7 @@ type Shelf = 'collection' | 'wishlist';
       left: 4px;
       z-index: 2;
       background: var(--mat-sys-surface);
-      border-radius: 8px;
+      border-radius: var(--hc-radius-sm);
     }
     .badges {
       display: flex;
@@ -304,7 +307,7 @@ type Shelf = 'collection' | 'wishlist';
     .badge {
       font: var(--mat-sys-label-small);
       padding: 2px 8px;
-      border-radius: 8px;
+      border-radius: var(--hc-control-radius);
       background: var(--mat-sys-secondary-container);
       color: var(--mat-sys-on-secondary-container);
     }
@@ -324,6 +327,7 @@ export class MyShelf {
   );
 
   private readonly api = inject(Api);
+  protected readonly navigation = inject(NavigationService);
   private readonly language = inject(LanguageService);
   private readonly snack = inject(MatSnackBar);
   private readonly transloco = inject(TranslocoService);

@@ -28,7 +28,7 @@ test('diario y retos: anotar una partida cumple el reto de sesiones', async ({ p
   await dialog.getByLabel('Notas').fill('Partida reñida');
   await dialog.getByRole('button', { name: 'Guardar' }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.locator('hc-item-journal')).toContainText('Veces que lo has jugado: 1');
+  await expect(page.locator('hc-item-journal')).toContainText('Lo has jugado 1 vez');
   await expect(page.locator('hc-item-journal')).toContainText('1 h 15 min');
 
   // En el diario del hobby

@@ -2,7 +2,7 @@
 
 > Punto de retorno para continuar el trabajo. Actualizar al cerrar cada fase.
 
-**Fecha:** 2026-11-30 · **Última fase implementada: Fase 26 · Coleccionismo a fondo** (0.26.0, rama `fase-26-coleccionismo`, PR #29 contra `main`; lleva también la Fase 25, porque el PR #28 se fusionó en la rama de la Fase 24 cuando esta ya estaba en `main`). La release pública es la Fase 27, aparcada. Staging (Fase 7) sigue sin montar y la app Android no está publicada.
+**Fecha:** 2026-12-12 · **Última fase implementada: Fase 26 · Coleccionismo a fondo** (0.26.0, en `main` con el PR #29, que llevó también la Fase 25). La compra directa en tiendas y la revisión general están en la rama `revision-general`, pendiente de fusionar. La release pública es la Fase 27, aparcada. Staging (Fase 7) sigue sin montar y la app Android no está publicada.
 
 ## Fases
 
@@ -35,8 +35,8 @@
 | 22 · Comunidad segura (0.22.0) | ✅ en `main` | PR #25; ADR-084 y ADR-085 (antispam, revisión preventiva, accesibilidad, E2E de flujos) |
 | 23 · Administración (0.23.0) | ✅ en `main` | PR #26; ADR-086 a ADR-091 (panel por áreas y Ctrl+K, centro de trabajo, tablas y acciones en bloque, ficha de persona, roles, ver como, ajustes tipados, anuncios y envíos a grupos) |
 | 24 · Cuentas, mensajes y colecciones (0.24.0) | ✅ en `main` | PR #27; rama `fase-24-cuentas-y-mensajes`; ADR-092 a ADR-097 (módulos por hobby, verificación en dos pasos y seguridad, mensajes directos y bandeja, alertas de la lista de deseos, importar la colección, solidez y sin conexión) |
-| 25 · Visibilidad y personalización (0.25.0) | ✅ terminada · llega a `main` con el PR #29 | rama `fase-25-personalizacion` (sale de la Fase 24); ADR-098 (temas, color por hobby, botones, letra, fondo, tarjetas, accesibilidad, foro en cascada) |
-| 26 · Coleccionismo a fondo (0.26.0) | ✅ terminada · PR #29 pendiente de fusionar | rama `fase-26-coleccionismo` (sale de la Fase 25); ADR-099 a ADR-106 (ediciones, valor, series, diario y retos, lanzamientos y tu año, intercambios y préstamos, importar de otras apps y en bloque, pago protegido preparado y desactivado) |
+| 25 · Visibilidad y personalización (0.25.0) | ✅ en `main` (PR #29) | rama `fase-25-personalizacion` (sale de la Fase 24); ADR-098 (temas, color por hobby, botones, letra, fondo, tarjetas, accesibilidad, foro en cascada) |
+| 26 · Coleccionismo a fondo (0.26.0) | ✅ en `main` (PR #29); compra en tiendas, revisión general, mejoras técnicas, puesta en marcha (ADR-110) y arreglos de concurrencia (ADR-111), CSP, fuentes propias y dependencias vigiladas (ADR-112) estilo coherente con una sola escala de esquinas (ADR-113) y navegación por hobby en pestañas, ajustes agrupados y esquinas vigiladas (ADR-114) y secciones dentro del hobby, avatar en bloques y móvil a lo ancho (ADR-115) en la rama `revision-general` (PR #30) | rama `fase-26-coleccionismo` (sale de la Fase 25); ADR-099 a ADR-106 (ediciones, valor, series, diario y retos, lanzamientos y tu año, intercambios y préstamos, importar de otras apps y en bloque, pago protegido preparado y desactivado) |
 | 27 · Release pública v1.0 | ⏸️ aparcada hasta que la decida el propietario del producto | — |
 
 Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo en [07](../07-plan-por-fases.md).
@@ -49,7 +49,7 @@ Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo e
 4. **Stripe** (pendiente de la persona responsable): crear la cuenta, el producto y los dos precios, el webhook y el Customer Portal según la [guía de despliegue](03-despliegue.md) (paso 7), y probar el alta real en modo test.
 5. **App Android** (pendiente de la persona responsable): Firebase, almacén de claves, cuenta de Google Play y publicación según la [guía móvil](04-movil.md) (necesita el dominio desplegado para los App Links).
 6. **Tienda Pro en Stripe** (persona responsable): crear sus precios mensual y anual y configurar `STRIPE_SHOP_PRICE_MONTHLY` y `STRIPE_SHOP_PRICE_YEARLY` (como los de Premium).
-7. Fusionar el PR #29, que lleva las fases 25 y 26 a `main`. La **release pública es la Fase 27** y sigue aparcada hasta que la decida el propietario del producto.
+7. Fusionar el PR de la rama `revision-general`: compra directa en tiendas ([ADR-107](../08-registro-decisiones.md#adr-107)) y revisión general ([ADR-108](../08-registro-decisiones.md#adr-108)). La **release pública es la Fase 27** y sigue aparcada hasta que la decida el propietario del producto.
 8. **Pago protegido** (persona responsable, cuando se quiera): está preparado y desactivado. Los pasos para activarlo (Stripe Connect, pasarela, alta de vendedores, webhooks y `PROTECTED_PAYMENTS_ENABLED=true`) están en el [ADR-106](../08-registro-decisiones.md#adr-106).
 9. Cada fase nueva sube la versión (`0.N.0`) y publica sus novedades ([guía de desarrollo](02-desarrollo.md#versión-y-novedades)).
 

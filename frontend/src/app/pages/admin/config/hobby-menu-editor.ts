@@ -90,7 +90,7 @@ import { I18nInput, I18nText } from '../../../shared/i18n-input';
               <mat-slide-toggle
                 [checked]="e.visible"
                 (change)="save(e, { visible: $event.checked })"
-                [attr.aria-label]="t('admin.hobbyMenu.visible')"
+                [aria-label]="t('admin.hobbyMenu.visible')"
               />
             }
           </li>

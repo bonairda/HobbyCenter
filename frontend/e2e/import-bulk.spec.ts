@@ -57,7 +57,7 @@ test('edición en bloque de la colección', async ({ page, request }) => {
   await page.getByRole('button', { name: 'Seleccionar' }).click();
   await page.getByRole('checkbox', { name: `Seleccionar ${ITEM_TITLE}` }).check();
   await page.getByRole('checkbox', { name: `Seleccionar ${EXPANSION_TITLE}` }).check();
-  await expect(page.getByRole('toolbar')).toContainText('Seleccionados: 2');
+  await expect(page.getByRole('toolbar')).toContainText('2 seleccionados');
   // La barra de edición en bloque también tiene que ser accesible (contraste incluido)
   const axe = await new AxeBuilder({ page }).include('hc-bulk-bar').analyze();
   expect(axe.violations).toEqual([]);
@@ -65,10 +65,10 @@ test('edición en bloque de la colección', async ({ page, request }) => {
   await page.getByRole('toolbar').getByRole('button', { name: 'Cambiar' }).click();
   await page.getByRole('menuitem', { name: 'Estado' }).click();
   await page.getByRole('menuitem', { name: 'Completado' }).click();
-  await expect(page.getByText('Hecho: 2')).toBeVisible();
+  await expect(page.getByText('2 hechos')).toBeVisible();
 
   // Sigue en modo selección, sin nada marcado
-  await expect(page.getByRole('toolbar')).toContainText('Seleccionados: 0');
+  await expect(page.getByRole('toolbar')).toContainText('0 seleccionados');
   await page.getByRole('toolbar').getByRole('button', { name: 'Todos' }).click();
   await page.getByRole('toolbar').getByRole('button', { name: 'Cambiar' }).click();
   await page.getByRole('menuitem', { name: /Dato propio/ }).click();
@@ -78,7 +78,7 @@ test('edición en bloque de la colección', async ({ page, request }) => {
     .getByLabel(/Valor de/)
     .fill('Estantería 3');
   await page.getByRole('dialog').getByRole('button', { name: 'Aceptar' }).click();
-  await expect(page.getByText('Hecho: 2')).toBeVisible();
+  await expect(page.getByText('2 hechos')).toBeVisible();
   await page.screenshot({ path: 'test-results/bulk.png', fullPage: true });
 
   await expect

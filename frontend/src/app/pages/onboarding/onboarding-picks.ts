@@ -92,7 +92,7 @@ interface Pick {
       flex-direction: column;
       gap: 6px;
       padding: 8px;
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       border: 1px solid var(--mat-sys-outline-variant);
       &.on {
         border-color: var(--mat-sys-primary);
@@ -102,7 +102,7 @@ interface Pick {
     .cover {
       position: relative;
       aspect-ratio: 3 / 4;
-      border-radius: 10px;
+      border-radius: var(--hc-radius-sm);
       overflow: hidden;
       display: grid;
       place-items: center;

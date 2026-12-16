@@ -19,10 +19,10 @@
     "hobbies": "Hobbies",
     "proposals": "My proposals",
     "main": "Main",
-    "expand": "Expand {{name}}",
-    "collapse": "Collapse {{name}}",
-    "allHobbies": "Show all hobbies ({{count}} more)",
-    "onlyMyHobbies": "Only my hobbies"
+    "allHobbies": "See all hobbies ({count, plural, one {# more} other {# more}})",
+    "onlyMyHobbies": "Only my hobbies",
+    "hobbySections": "{{name}} sections",
+    "more": "More"
   },
   "shell": {
     "menu": "Open menu",
@@ -336,7 +336,9 @@
       "data": "My data",
       "notifications": "Notifications",
       "subscription": "Subscription",
-      "security": "Security"
+      "security": "Security",
+      "accountGroup": "Account & security",
+      "preferences": "Preferences"
     },
     "profile": {
       "displayName": "Display name",
@@ -509,6 +511,11 @@
           "REDUCED": "Reduced",
           "FULL": "All"
         }
+      },
+      "modes": {
+        "SYSTEM": "System",
+        "LIGHT": "Light",
+        "DARK": "Dark"
       }
     },
     "data": {
@@ -583,7 +590,7 @@
       "groupEmailsHint": "Instead of one email per notice, they all come together in the digest. Account notices always arrive.",
       "previewTitle": "Your next digest would look like this",
       "previewEmpty": "No news for now. Follow communities, people or shops to get some.",
-      "previewUnread": "{{count}} unread notices",
+      "previewUnread": "{count, plural, one {# unread notification} other {# unread notifications}}",
       "previewMore": "And {{count}} more"
     },
     "security": {
@@ -604,7 +611,7 @@
       "enabled": "Two-step verification is on",
       "recoveryTitle": "Recovery codes",
       "recoveryLead": "If you lose your phone, you can sign in with one of these codes (each works once). Keep them somewhere safe: you won't see them again.",
-      "recoveryLeft": "You have {{count}} recovery codes left.",
+      "recoveryLeft": "{count, plural, one {You have # recovery code left.} other {You have # recovery codes left.}}",
       "recoveryNew": "Generate new codes",
       "recoveryCopy": "Copy",
       "recoveryDownload": "Download",
@@ -626,7 +633,7 @@
       "close": "Sign out",
       "closeOthers": "Sign out of other sessions",
       "closeOthersConfirm": "Sign out on every other device?",
-      "closedOthers": "{{count}} sessions closed",
+      "closedOthers": "{count, plural, one {# session closed} other {# sessions closed}}",
       "closed": "Session closed",
       "noOtherSessions": "You are not signed in on any other device.",
       "historyTitle": "Security activity",
@@ -647,7 +654,8 @@
         "SESSIONS_CLOSED_BY_STAFF": "The HobbyCenter team closed your sessions",
         "VIEWED_BY_STAFF": "The HobbyCenter team looked up your account",
         "IMPERSONATED_BY_STAFF": "The HobbyCenter team viewed the app as you (read-only)"
-      }
+      },
+      "showAllSessions": "Show all {{count}} sessions"
     }
   },
   "admin": {
@@ -733,7 +741,9 @@
         "categories": "Categories",
         "tags": "Tags",
         "menu": "Menu"
-      }
+      },
+      "scannable": "Its products can be scanned",
+      "scannableHint": "With a barcode (games, books, LEGO…) or recognisable with the camera, like cards. Otherwise “Scan” is hidden from its menu; change it later in the Menu tab."
     },
     "types": {
       "new": "New content type",
@@ -1620,6 +1630,90 @@
       "scheduled": "Message scheduled",
       "empty": "No messages yet",
       "deleteConfirm": "Delete this draft?"
+    },
+    "setup": {
+      "title": "Getting started",
+      "lead": "What this installation still needs before opening, and the initial catalog load with a single button.",
+      "banner": "{count, plural, one {# essential getting-started step is missing} other {# essential getting-started steps are missing}}.",
+      "catalogTitle": "Initial catalog load",
+      "catalogLead": "Enables the sources that need no key and imports the most popular items from each, in the background. Sources that need a key (IGDB, TMDB, Rebrickable) load once you add it in Integrations.",
+      "perSource": "Items per source",
+      "load": "Run the initial load",
+      "readyCount": "{count, plural, =0 {No source ready} one {# source ready} other {# sources ready}}",
+      "importing": "Importing",
+      "started": "{count, plural, =0 {No import started} one {Import started in # source} other {Import started in # sources}}",
+      "hobby": "Hobby",
+      "source": "Source",
+      "state": "State",
+      "imported": "Imported",
+      "lastJob": "Last import",
+      "addKey": "Add key",
+      "states": {
+        "READY": "Ready",
+        "NEEDS_CREDENTIALS": "Needs a key",
+        "IMPORTING": "Importing",
+        "UNAVAILABLE": "Unavailable"
+      },
+      "jobStates": {
+        "QUEUED": "Queued",
+        "RUNNING": "Running",
+        "SUCCEEDED": "Done",
+        "FAILED": "Failed"
+      },
+      "checksTitle": "What is missing",
+      "levels": {
+        "REQUIRED": "Essential",
+        "RECOMMENDED": "Recommended",
+        "OPTIONAL": "Optional"
+      },
+      "fix": "Go",
+      "isDone": "Done",
+      "isPending": "Pending",
+      "checks": {
+        "admins": {
+          "title": "Administrator account",
+          "hint": "Put your email in BOOTSTRAP_ADMIN_EMAILS, sign up with it and verify the account."
+        },
+        "adminMfa": {
+          "title": "Two-step verification for administrators",
+          "hint": "Everyone with an administrator role must turn it on in Settings › Security."
+        },
+        "email": {
+          "title": "Real email",
+          "hint": "Set MAIL_HOST and its credentials (e.g. Resend). Without it verification emails don't arrive. Locally it is Mailpit."
+        },
+        "catalog": {
+          "title": "Catalog loaded",
+          "hint": "Run the initial load: each hobby starts with the most popular items of its sources."
+        },
+        "catalogKeys": {
+          "title": "Keys for the sources that need them",
+          "hint": "IGDB, TMDB and Rebrickable need their free key in Integrations."
+        },
+        "webPush": {
+          "title": "Browser notifications",
+          "hint": "Generate the VAPID keys and set VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY."
+        },
+        "google": {
+          "title": "Sign in with Google",
+          "hint": "Create the OAuth client and set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET."
+        },
+        "mobilePush": {
+          "title": "Mobile app notifications",
+          "hint": "Set the Firebase service account in FCM_SERVICE_ACCOUNT."
+        },
+        "payments": {
+          "title": "Premium payments",
+          "hint": "Set up Stripe (keys, prices and webhook). Without them Premium shows as unavailable."
+        },
+        "ai": {
+          "title": "AI assistance",
+          "hint": "Enter the provider key in AI (Premium only)."
+        }
+      },
+      "testEmail": "Send test email",
+      "testEmailSent": "Sent to {{to}}. If it doesn't arrive in a few minutes, check the spam folder and the sender.",
+      "testEmailFailed": "It could not be sent: {{error}}"
     }
   },
   "profile": {
@@ -1636,9 +1730,9 @@
     "emptyShelf": "Nothing to show yet.",
     "emptyLists": "No public lists.",
     "emptyDashboards": "No public dashboards.",
-    "followers": "{{count}} followers",
+    "followers": "{count, plural, one {# follower} other {# followers}}",
     "following": "{{count}} following",
-    "friends": "{{count}} friends",
+    "friends": "{count, plural, one {# friend} other {# friends}}",
     "follow": "Follow",
     "followBack": "Follow back",
     "followingAction": "Following",
@@ -1685,11 +1779,8 @@
   },
   "hobby": {
     "contentTypes": "What you can track",
-    "attributes": "{{count}} attributes",
     "collectible": "Collectible",
     "trackable": "Trackable",
-    "modules": "Modules",
-    "openCatalog": "Open catalog",
     "follow": "Follow",
     "following": "Following",
     "recommendations": "You might like",
@@ -1749,7 +1840,7 @@
     "min": "From",
     "max": "To",
     "clear": "Clear filters",
-    "count": "{{count}} items",
+    "count": "{count, plural, one {# item} other {# items}}",
     "sort": "Sort",
     "sortRelevance": "Relevance",
     "sortTitle": "Title",
@@ -1936,7 +2027,9 @@
       "added": "Recently added",
       "rating": "My rating"
     },
-    "import": "Import"
+    "import": "Import",
+    "searchcollection": "Search my collection",
+    "searchwishlist": "Search my wishlist"
   },
   "tracking": {
     "title": "Tracking",
@@ -1949,7 +2042,7 @@
     "private": "Private",
     "create": "Create list",
     "empty": "You have no lists yet.",
-    "count": "{{count}} items",
+    "count": "{count, plural, one {# item} other {# items}}",
     "ranked": "ranking",
     "name": "Name",
     "description": "Description",
@@ -1980,7 +2073,7 @@
     "noPicks": "No items in this hobby yet.",
     "otherWays": "You can also:",
     "scan": "Scan codes",
-    "finishWith": "Finish ({{count}} added)"
+    "finishWith": "Finish ({count, plural, one {# added} other {# added}})"
   },
   "report": {
     "action": "Report",
@@ -2115,7 +2208,7 @@
       "LAUGH": "Funny",
       "WOW": "Wow"
     },
-    "comments": "{{count}} comments",
+    "comments": "{count, plural, one {# comment} other {# comments}}",
     "noComments": "No comments yet.",
     "writeComment": "Write a comment (use @username to mention)",
     "send": "Send",
@@ -2156,7 +2249,7 @@
     "find": "Search people by username or name",
     "noResults": "Nobody found with that name.",
     "suggestions": "People you may know",
-    "mutual": "{{count}} mutual friends",
+    "mutual": "{count, plural, one {# mutual friend} other {# mutual friends}}",
     "addFriend": "Add friend",
     "follow": "Follow",
     "followBack": "Follow back",
@@ -2171,7 +2264,7 @@
     "empty": "You have no notifications.",
     "unread": "Unread",
     "someone": "Someone",
-    "bell": "Notifications ({{count}} unread)",
+    "bell": "Notifications ({count, plural, one {# unread} other {# unread}})",
     "type": {
       "NEW_FOLLOWER": "{{actor}} started following you",
       "FRIEND_REQUEST": "{{actor}} wants to be your friend",
@@ -2213,6 +2306,11 @@
       "SHOP_PRODUCT": "is at {{where}} for {{price}}",
       "SHOP_PRICE_DROP": "dropped to {{price}} at {{where}}",
       "RELEASED": "comes out today"
+    },
+    "shopOrder": {
+      "ORDER": "New order of \"{{title}}\" at {{shop}}",
+      "PAID": "{{shop}} received the payment for \"{{title}}\"",
+      "SHIPPED": "{{shop}} shipped \"{{title}}\""
     }
   },
   "unsubscribe": {
@@ -2239,7 +2337,7 @@
     "visibility": "Visibility",
     "public": "Public",
     "private": "Private",
-    "members": "{{count}} members",
+    "members": "{count, plural, one {# member} other {# members}}",
     "ownedBy": "by {{owner}}",
     "role": {
       "OWNER": "Owner",
@@ -2262,7 +2360,7 @@
     "forumName": "Forum name",
     "privateNotice": "Private community: request to join to see its forums.",
     "forums": "Forums",
-    "topics": "{{count}} topics",
+    "topics": "{count, plural, one {# topic} other {# topics}}",
     "newTopic": "New topic",
     "topicTitle": "Title",
     "message": "Message",
@@ -2270,7 +2368,7 @@
     "publish": "Post",
     "pinned": "Pinned",
     "locked": "Locked",
-    "replies": "{{count}} replies",
+    "replies": "{count, plural, one {# reply} other {# replies}}",
     "noTopics": "No topics yet.",
     "previous": "Previous",
     "next": "Next",
@@ -2306,7 +2404,7 @@
     "avatar": "Image",
     "removeAvatar": "Remove image",
     "searchPosts": "Search the forums",
-    "searchResults": "{{count}} results",
+    "searchResults": "{count, plural, one {# result} other {# results}}",
     "noResults": "No results.",
     "moveUp": "Move up",
     "moveDown": "Move down",
@@ -2319,7 +2417,7 @@
     "bannerHint": "Best wide (e.g. 1600 × 400).",
     "voteUp": "Upvote",
     "voteDown": "Downvote",
-    "score": "{{count}} votes",
+    "score": "{count, plural, one {# vote} other {# votes}}",
     "sortBy": "Sort topics",
     "sort": {
       "ACTIVE": "Active",
@@ -2362,7 +2460,7 @@
   },
   "reviews": {
     "title": "Reviews",
-    "count": "{{count}} reviews",
+    "count": "{count, plural, one {# review} other {# reviews}}",
     "distribution": "Rating distribution",
     "writeMine": "Write your review",
     "editMine": "Edit your review",
@@ -2379,7 +2477,7 @@
     "showSpoilers": "Show (contains spoilers)",
     "ratingOf": "Rated {{rating}} out of 10",
     "helpful": "Helpful ({{count}})",
-    "helpfulCount": "{{count}} found it helpful",
+    "helpfulCount": "{count, plural, one {# person finds it helpful} other {# people find it helpful}}",
     "replies": "Replies ({{count}})",
     "writeReply": "Write a reply",
     "reply": "Reply",
@@ -2616,7 +2714,7 @@
     "noTransactions": "No transactions yet.",
     "noOffers": "No offers.",
     "noListings": "No listings.",
-    "plusItems": "+{{count}} items",
+    "plusItems": "{count, plural, one {+# item} other {+# items}}",
     "yourTurn": "Your turn",
     "with": "with",
     "seeListing": "See listing",
@@ -2640,7 +2738,7 @@
     "send": "Send",
     "you": "You",
     "feedbackTitle": "{{name}}'s marketplace reputation",
-    "averageRating": "average ({{count}} ratings)",
+    "averageRating": "average ({count, plural, one {# rating} other {# ratings}})",
     "sales": "sales",
     "purchases": "purchases",
     "seeListings": "See their listings",
@@ -2649,7 +2747,7 @@
       "BUYER": "From buyer @{{username}}"
     },
     "reputation": "Marketplace reputation",
-    "forSale": "{{count}} for sale or trade",
+    "forSale": "{count, plural, one {# for sale or trade} other {# for sale or trade}}",
     "noneForSale": "Nobody is selling it now",
     "sellYours": "Sell yours",
     "sort": {
@@ -2810,7 +2908,7 @@
       "removeConfirm": "Remove “{{name}}” from your products?",
       "empty": "No products yet",
       "emptyText": "Find a catalog item, set price and stock, and it will show in your shop and on its page.",
-      "stockN": "{{count}} available",
+      "stockN": "{count, plural, one {# available} other {# available}}",
       "forSale": "For sale"
     },
     "offers": {
@@ -2865,7 +2963,7 @@
     "follow": {
       "follow": "Follow",
       "following": "Following",
-      "followers": "{{count}} followers",
+      "followers": "{count, plural, one {# follower} other {# followers}}",
       "followed": "We'll tell you about their events and new products in your email digest."
     }
   },
@@ -2877,12 +2975,12 @@
     "reserveHint": "You pay nothing now: the shop confirms, sets it aside and you pay when you pick it up.",
     "sent": "Reservation sent to {{shop}}",
     "view": "View",
-    "mine": "My reservations",
+    "mine": "My orders and reservations",
     "mineLead": "What you've reserved in shops and where it stands.",
     "emptyMine": "You haven't reserved anything yet",
     "emptyMineText": "Look in the marketplace or on an item page for shops selling it.",
     "goMarket": "Go to the marketplace",
-    "shopTitle": "Reservations",
+    "shopTitle": "Orders and reservations",
     "open": "Open",
     "all": "All",
     "emptyShop": "No reservations",
@@ -2926,7 +3024,7 @@
     "nearMe": "Near me",
     "nearNote": "Shops within 50 km. Your location is only used for this search and isn't stored.",
     "km": "{{km}} km away",
-    "products": "{{count}} products",
+    "products": "{count, plural, one {# product} other {# products}}",
     "none": "No shops match that search.",
     "noneNear": "No shops near you yet.",
     "noGeo": "We couldn't get your location."
@@ -2936,7 +3034,7 @@
     "upcoming": "Upcoming events",
     "free": "Free",
     "spotsLeft": "{{count}} of {{total}} places left",
-    "signups": "{{count}} going",
+    "signups": "{count, plural, one {# signed up} other {# signed up}}",
     "cancelled": "Cancelled",
     "going": "Going",
     "signUp": "Sign up",
@@ -2985,7 +3083,7 @@
   "messages": {
     "title": "Messages",
     "lead": "Your conversations with other people, your marketplace purchases and your reservations, all in one place.",
-    "button": "Messages ({{count}} unread)",
+    "button": "Messages ({count, plural, one {# unread} other {# unread}})",
     "filter": "Show",
     "sources": {
       "ALL": "All",
@@ -3036,9 +3134,9 @@
     "tipMerge": "Nothing is deleted: if you already had an item, it's updated with the file.",
     "choose": "Choose CSV file",
     "template": "Download template",
-    "matched": "{{count}} found",
+    "matched": "{count, plural, one {# found} other {# found}}",
     "doubtful": "{{count}} to confirm",
-    "notFound": "{{count}} not found",
+    "notFound": "{count, plural, one {# not found} other {# not found}}",
     "reviewLead": "Tick what you want to import. “Is it…?” rows look like a catalog item: check them before ticking.",
     "include": "Import row {{line}}",
     "line": "Row {{line}}",
@@ -3047,7 +3145,7 @@
     "propose": "Propose it",
     "other": "Upload another file",
     "import": "Import {{count}}",
-    "done": "{{count}} items imported",
+    "done": "{count, plural, one {# item imported} other {# items imported}}",
     "doneErrors": "{{count}} rows couldn't be saved (for example, because of your plan's limit).",
     "seeCollection": "See my collection",
     "errors": {
@@ -3094,8 +3192,8 @@
   "valuation": {
     "title": "Estimated value",
     "basis": {
-      "SALES": "Based on {{count}} sales in the last 90 days",
-      "ASKING": "Based on {{count}} prices for sale now"
+      "SALES": "{count, plural, one {Based on # sale in the last 90 days} other {Based on # sales in the last 90 days}}",
+      "ASKING": "{count, plural, one {Based on # asking price now} other {Based on # asking prices now}}"
     },
     "chart": "Sale price per week ({{weeks}} weeks)",
     "hint": "Median of what sold on the HobbyCenter marketplace and shops. A guide, not an appraisal.",
@@ -3106,10 +3204,10 @@
     "lead": "The series, sagas and sets you own something from: how far you are and what is missing.",
     "progress": "{{owned}} of {{total}} · {{percent}}%",
     "progressLabel": "Progress of {{title}}",
-    "missing": "Missing: {{count}}",
+    "missing": "{count, plural, one {# missing} other {# missing}}",
     "inWishlist": "In your wishlist",
     "wishlistMissing": "Add the missing ones to the wishlist",
-    "added": "Added to the wishlist: {{count}}",
+    "added": "{count, plural, one {# added to the wishlist} other {# added to the wishlist}}",
     "complete": "Series complete!",
     "emptyTitle": "No series yet",
     "emptyText": "When your collection has something that belongs to a series or a set, you will see here what is left to complete it."
@@ -3143,13 +3241,13 @@
     "shared": "Show it in my activity",
     "isShared": "Shown in your activity",
     "count": {
-      "PLAY": "Times played: {{count}}",
-      "READ": "Times read: {{count}}",
-      "WATCH": "Times watched: {{count}}",
-      "SESSION": "Sessions logged: {{count}}"
+      "PLAY": "{count, plural, one {You have played it # time} other {You have played it # times}}",
+      "READ": "{count, plural, one {You have read it # time} other {You have read it # times}}",
+      "WATCH": "{count, plural, one {You have watched it # time} other {You have watched it # times}}",
+      "SESSION": "{count, plural, one {# session logged} other {# sessions logged}}"
     },
     "total": "{{time}} in total",
-    "sessions": "Entries: {{count}}",
+    "sessions": "{count, plural, one {# entry} other {# entries}}",
     "never": "You haven't logged anything for this item yet.",
     "openAll": "See my journal",
     "emptyTitle": "Nothing logged this year",
@@ -3175,9 +3273,9 @@
       "SESSIONS": "Log in the journal"
     },
     "metric": {
-      "COMPLETED": "Finish: {{count}}",
-      "ADDED": "Add to the collection: {{count}}",
-      "SESSIONS": "Log in the journal: {{count}}"
+      "COMPLETED": "{count, plural, one {Finish #} other {Finish #}}",
+      "ADDED": "{count, plural, one {Add # to the collection} other {Add # to the collection}}",
+      "SESSIONS": "{count, plural, one {Log # time in the journal} other {Log # times in the journal}}"
     },
     "emptyTitle": "No goals yet",
     "emptyText": "For example: finish 30 books, play 50 games or add 20 games to your collection."
@@ -3213,7 +3311,7 @@
     "hobbyLine": "Added: {{added}} · Finished: {{completed}} · Journal: {{sessions}}",
     "finished": "Finished",
     "mostLogged": "Most logged",
-    "times": "Times: {{count}}",
+    "times": "{count, plural, one {# time} other {# times}}",
     "favorites": "Top rated",
     "average": "Average review score: {{avg}}",
     "achievements": "Achievements of the year",
@@ -3237,7 +3335,7 @@
     "pageTitle": "Loans",
     "lead": "What you have lent and what others have lent you. To lend something, open it from your collection.",
     "title": "Loan",
-    "lentTab": "What I lent ({{count}})",
+    "lentTab": "What I lent ({count, plural, one {#} other {#}})",
     "borrowedTab": "Lent to me ({{count}})",
     "lendTitle": "Lend \"{{title}}\"",
     "who": "Who to",
@@ -3271,7 +3369,7 @@
     "start": "Select",
     "stop": "Done",
     "toolbar": "Bulk edit",
-    "selected": "Selected: {{count}}",
+    "selected": "{count, plural, one {# selected} other {# selected}}",
     "all": "All",
     "none": "None",
     "actions": "Change",
@@ -3293,7 +3391,7 @@
     "removeCollection": "Remove from collection",
     "removeWishlist": "Remove from wishlist",
     "remove": "Remove completely",
-    "done": "Done: {{done}}",
+    "done": "{done, plural, one {# done} other {# done}}",
     "partial": "Done: {{done}} · Failed: {{failed}}",
     "confirm": {
       "REMOVE_FROM_COLLECTION": "Remove the selected items ({{count}}) from your collection?",
@@ -3314,5 +3412,75 @@
       "CANCELLED": "Payment cancelled.",
       "FAILED": "The payment did not go through."
     }
+  },
+  "shopBuy": {
+    "buy": "Buy",
+    "buyItem": "Buy {{title}}",
+    "title": "Buy \"{{title}}\"",
+    "order": "Order",
+    "how": "Delivery",
+    "pickup": "Pick up at the shop",
+    "shipping": "Home delivery",
+    "payWith": "Payment",
+    "methods": {
+      "IN_STORE": "At the shop on pick-up",
+      "CASH_ON_DELIVERY": "Cash on delivery",
+      "BIZUM": "Bizum to the shop",
+      "TRANSFER": "Bank transfer to the shop"
+    },
+    "noMethod": "The shop accepts no payment method for this delivery.",
+    "address": "Shipping address",
+    "name": "Full name",
+    "street": "Full address",
+    "phone": "Phone (optional)",
+    "total": "Total",
+    "withShipping": "includes {{cost}} shipping",
+    "shippingAgreed": "You agree shipping with the shop.",
+    "hint": "You pay {{shop}}, not HobbyCenter. The product is set aside for you when you confirm.",
+    "confirm": "Place order",
+    "tracking": "Tracking",
+    "trackingOptional": "Tracking number (optional)",
+    "instructions": "How to pay {{shop}}",
+    "markPaid": "Mark as paid",
+    "markShipped": "Mark as shipped",
+    "received": "I received it",
+    "stage": {
+      "UNPAID": "Awaiting payment",
+      "PAID": "Paid",
+      "SHIPPED": "Shipped",
+      "COMPLETED": "Delivered",
+      "CANCELLED": "Cancelled",
+      "EXPIRED": "Expired",
+      "PENDING": "Pending"
+    },
+    "help": {
+      "UNPAID": "Your order is set aside. Pay the shop as you chose; without payment in 7 days it is cancelled.",
+      "UNPAID_shop": "New order with the stock set aside. Mark it paid when you receive the money (or charge at the shop).",
+      "PAID": "The shop received the payment. We'll let you know when it ships or is ready to pick up.",
+      "PAID_shop": "Paid. Ship it or hand it over and mark it.",
+      "SHIPPED": "On its way. When it arrives, press \"I received it\".",
+      "SHIPPED_shop": "Shipped. The order closes when the customer confirms it arrived (or mark it as sold).",
+      "COMPLETED": "Order delivered. Enjoy it!",
+      "COMPLETED_shop": "Sale recorded.",
+      "CANCELLED": "Order cancelled.",
+      "CANCELLED_shop": "Order cancelled; the stock is back.",
+      "EXPIRED": "The order expired without payment.",
+      "EXPIRED_shop": "The order expired without payment; the stock is back.",
+      "PENDING": "",
+      "PENDING_shop": ""
+    },
+    "cancel": "Cancel order"
+  },
+  "shopSales": {
+    "title": "Direct sales",
+    "lead": "How people can buy from you on HobbyCenter. The money goes straight to the shop.",
+    "methods": "Payment methods you accept",
+    "ships": "I ship orders",
+    "shippingCost": "Shipping cost (empty = to agree)",
+    "instructions": "Payment instructions (Bizum number, IBAN…)",
+    "instructionsHint": "Only buyers see them.",
+    "save": "Save",
+    "saved": "Saved",
+    "codNeedsShipping": "Cash on delivery needs shipping."
   }
 }

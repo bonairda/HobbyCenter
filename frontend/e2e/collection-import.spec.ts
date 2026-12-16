@@ -16,12 +16,12 @@ test('colección: importar un CSV con revisión de filas', async ({ page, reques
     mimeType: 'text/csv',
     buffer: Buffer.from(csv, 'utf-8'),
   });
-  await expect(page.getByText('1 encontrados')).toBeVisible();
+  await expect(page.getByText('1 encontrado')).toBeVisible();
   await expect(page.getByText('No está en el catálogo.')).toBeVisible();
   await page.screenshot({ path: 'test-results/collection-import-review.png', fullPage: true });
 
   await page.getByRole('button', { name: 'Importar 1' }).click();
-  await expect(page.getByRole('heading', { name: '1 items importados' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '1 item importado' })).toBeVisible();
   await page.getByRole('link', { name: 'Ver mi colección' }).click();
   await expect(page.getByText(title).first()).toBeVisible();
 });

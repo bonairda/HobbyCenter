@@ -368,7 +368,7 @@ test('onboarding: marcar items populares de un hobby', async ({ page, request })
   // Último paso: los populares (o mejor valorados) de Videojuegos
   const first = page.locator('hc-onboarding-picks .pick').first();
   await first.getByRole('button', { name: 'Lo tengo' }).click();
-  await expect(page.getByRole('button', { name: /Terminar \(1 añadidos\)/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Terminar \(1 añadido\)/ })).toBeVisible();
   await page.screenshot({ path: 'test-results/onboarding-picks.png', fullPage: true });
 });
 
@@ -455,7 +455,7 @@ test('resumen: seguir una tienda y ver sus novedades en la vista previa', async 
   await page.goto(`/s/${shop.slug}`);
   await page.getByRole('button', { name: 'Seguir' }).click();
   await expect(page.getByRole('button', { name: 'Siguiendo' })).toBeVisible();
-  await expect(page.getByText('1 seguidores')).toBeVisible();
+  await expect(page.getByText('1 seguidor')).toBeVisible();
 
   // La tienda publica un producto: sale en la vista previa del resumen
   await request.post(`/api/v1/shops/${shop.id}/products`, {

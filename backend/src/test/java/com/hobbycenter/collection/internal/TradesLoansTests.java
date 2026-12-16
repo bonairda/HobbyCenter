@@ -88,7 +88,7 @@ class TradesLoansTests {
 		UUID game = item("Prestado " + UUID.randomUUID());
 		UUID other = item("No es mío " + UUID.randomUUID());
 		send(ana, "PUT", "/api/v1/me/items/" + game, "{\"inCollection\":true}");
-		LocalDate today = LocalDate.now();
+		LocalDate today = LocalDate.now(java.time.ZoneOffset.UTC);
 
 		assertThat(send(ana, "POST", "/api/v1/me/loans", "{\"itemId\":\"%s\",\"borrowerName\":\"Luis\"}".formatted(other)))
 			.hasStatus(422);

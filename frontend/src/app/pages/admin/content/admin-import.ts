@@ -216,7 +216,7 @@ import { EmptyState } from '../../../shared/states';
         margin-bottom: 16px;
         padding: 16px;
         border: 1px solid var(--mat-sys-outline-variant);
-        border-radius: var(--hc-radius, 16px);
+        border-radius: var(--hc-radius);
       }
       h2 {
         font: var(--mat-sys-title-medium);
@@ -270,7 +270,7 @@ import { EmptyState } from '../../../shared/states';
       width: 42px;
       height: 56px;
       object-fit: cover;
-      border-radius: 4px;
+      border-radius: var(--hc-radius-sm);
       flex: none;
       background: var(--mat-sys-surface-container);
       display: grid;

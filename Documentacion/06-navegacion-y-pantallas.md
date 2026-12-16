@@ -19,7 +19,7 @@
 | `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password` | Autenticación; «Continuar con Google» si está configurado (Fase 9) | 2 / 9 |
 | `/auth/callback` | Vuelta del login con Google: recupera la sesión y va a `returnUrl` | 9 ✅ |
 | `/changelog?v=` | Novedades: cambios de la versión agrupados por tipo (Nuevo, Mejoras, Correcciones, Seguridad); sin `v`, la última; selector de versión | 17 ✅ |
-| `/h/:hobby/scan` | Escanear: código de barras (cámara con lectura continua, foto o escrito) o carta (OCR del recuadro, texto corregible); resultados con «Añadir»; si el código no está, buscar el item y «Es este»; ISBN sin resultado → búsqueda en Open Library. Reconocer cartas y añadir exigen sesión | 17 ✅ |
+| `/h/:hobby/scan` | Escanear: código de barras (cámara con lectura continua, foto o escrito) o carta (OCR del recuadro, texto corregible); resultados con «Añadir»; si el código no está, buscar el item y «Es este»; ISBN sin resultado → búsqueda en Open Library. Reconocer cartas y añadir exigen sesión. En el menú solo sale de serie en los juegos de cartas (V80) y en los hobbies nuevos que se marcan como escaneables al crearlos (ADR-114); la administración lo muestra u oculta por hobby en Hobbies › Menú, y los botones «Escanear» del catálogo y de la colección siguen al menú | 17 ✅ |
 | `/auth/app-callback?code=` | Vuelta a la app móvil del login con Google: canjea el código y va a `returnUrl`; abierta en un navegador, pide volver a la app; con `?error=`, va a `/login` con el error | 16 🟦 |
 | `/unsubscribe?token=` | Baja de un tipo de email desde el enlace del email (sin sesión; pide confirmación) | 9 ✅ |
 | `/explore` | Explorar hobbies (tarjetas con icono y color) | 3 ✅ |
@@ -36,8 +36,8 @@
 | `/` (inicio) | Dashboard por defecto del usuario (se crea desde la plantilla «Inicio» la primera vez), con accesos a editarlo y a «Mis dashboards»; invitación al onboarding si no sigue hobbies. No hay ruta `/home` aparte | 6 ✅ |
 | `/onboarding` | 3 pasos: hobbies que sigo, privacidad y «Tu colección» (los populares de cada hobby para marcar «Lo tengo» / «Lo quiero», o escanear y buscar; Fase 20). Se ofrece desde el inicio mientras no sigas ningún hobby | 5 · 20 |
 | `/search?q=&type=` | Búsqueda global (Fase 20): pestaña «Todo» con los mejores resultados de items, personas, tiendas, comunidades y temas, y una pestaña por tipo (items en tarjetas con paginación). En la barra superior, sugerencias agrupadas por tipo y «Ver todos los resultados» | 4 · 20 |
-| `/h/:hobby` | Inicio del hobby. Fase 3: cabecera con color/icono, tipos de contenido y módulos. Fase 5: resumen de mi colección | 3 / 5 |
-| `/h/:hobby/catalog` | Catálogo con filtros generados del schema | 4 |
+| `/h/:hobby` | Inicio del hobby. Fase 3: cabecera con color/icono y tipos de contenido, cada uno con enlace a su catálogo (ADR-113). Fase 5: resumen de mi colección | 3 / 5 |
+| `/h/:hobby/catalog` | Catálogo con filtros generados del schema. Buscador y orden en una barra a lo ancho; la columna de filtros solo sale si el hobby tiene filtros (ADR-113) | 4 |
 | `/h/:hobby/catalog/:type` | Catálogo filtrado por content type | 4 |
 | `/h/:hobby/items/:id` | Detalle de item (atributos, relaciones, acciones: colección/wishlist/tracking/lista) | 4 |
 | `/h/:hobby/items/new` | Proponer item (formulario dinámico; con `content.item.write`, crear publicado). `?type=` preselecciona el tipo | 4 |
@@ -82,6 +82,7 @@
 | `/loans` | Préstamos: lo que he prestado y lo que me han prestado. En la ficha del item, «Préstamo» y «Prestar»; en «Detalles de mi ejemplar», «Para intercambiar» | 26 |
 | Importar y en bloque (Fase 26) | `/h/:hobby/collection/import` reconoce Goodreads, Letterboxd, BoardGameGeek y MyAnimeList; en Mi colección y la wishlist, «Seleccionar» y la barra «Cambiar» ([ADR-105](08-registro-decisiones.md#adr-105)) | 26 |
 | Pago protegido (Fase 26) | En la transacción, sección «Pago protegido», oculta mientras esté desactivado ([ADR-106](08-registro-decisiones.md#adr-106)) | 26 |
+| Compra en tiendas (Fase 26) | «Comprar» en la ficha del item y en la página de la tienda (diálogo con entrega, pago y total); `/reservations` pasa a ser «Mis pedidos y reservas»; «Venta directa» en Datos de la tienda ([ADR-107](08-registro-decisiones.md#adr-107)) | 26 |
 | `/notifications` | Bandeja: icono y texto por tipo, enlace al destino, aceptar o rechazar amistad en línea; se marcan como leídas al abrir y se recarga sola al llegar un aviso. Campana con contador en tiempo real (SSE) en la cabecera | 8 ✅ |
 | `/communities`, `/h/:hobby/community` | Comunidades (todas o de un hobby): búsqueda, «Mis comunidades» y formulario de alta si se tiene `community.create` | 10 ✅ |
 | `/c/:slug` | Comunidad: imagen de cabecera, imagen, descripción, buscador en los foros, foros, unirse / solicitar / abandonar; para quien modera, editar (con imagen y cabecera), crear, ordenar y borrar foros, y borrar la comunidad | 10 ✅ |
@@ -132,13 +133,22 @@
 
 ```
 MAIN (visitante):     Explorar · Iniciar sesión · Registro
-MAIN (autenticado):   Inicio · Actividad · Explorar · Buscar · Novedades · [Selector de hobby]   (campana de notificaciones en la cabecera)
+MAIN (autenticado):   Inicio · Actividad · Explorar · Novedades (Buscar, en la barra superior y en la inferior del móvil; ADR-115) · [Selector de hobby]   (campana de notificaciones en la cabecera)
 HOBBY (/h/:hobby):    Inicio del hobby · Catálogo · Mi colección[COLLECTION] · Escanear[COLLECTION] · Wishlist[WISHLIST]
                       · Seguimiento[TRACKING] · Comunidad[COMMUNITY]* · Noticias[NEWS]* · Mercado[MARKETPLACE]*
-USER (avatar):        Mi perfil · Amigos · Estadísticas y logros · Mis listas[LISTS] · Notificaciones · Premium · Dashboards · Ajustes · Cerrar sesión
+USER (avatar):        Mi perfil · Amigos · Mensajes · Notificaciones · Mi colección ▸ (Estadísticas y logros · Mi año · Mis listas · Mis retos · Dashboards · Mis propuestas · Préstamos)
+                      · Compras y ventas ▸ (Mis compras y ventas · Mis pedidos y reservas · Intercambios) · Premium · Ajustes · Administración · Idioma · Tema · Cerrar sesión   (V81, ADR-115)
 ADMIN:                según permisos config.* / content.* / admin.*
 ```
 `[MÓDULO]` = visible solo si el hobby tiene el módulo activo. `*` = aparece en la fase correspondiente.
+
+Cómo se ve ([ADR-114](08-registro-decisiones.md#adr-114)):
+- En el menú lateral cada hobby es una sola entrada. Sus secciones (HOBBY) salen como pestañas encima de cada pantalla del hobby. En la barra van las cinco primeras del orden del menú y el resto en «Más»; el inicio del hobby las muestra todas como accesos ([ADR-115](08-registro-decisiones.md#adr-115)).
+- Con sesión iniciada, idioma y tema están en el menú del avatar; sin sesión, en la barra superior.
+- Ajustes: pestañas Perfil · Cuenta y seguridad (Cuenta, Seguridad, Suscripción) · Preferencias (Apariencia, Notificaciones, Privacidad) · Mis datos; dentro de un grupo, una segunda fila elige la página. Las rutas `/settings/*` no cambian.
+- Inicio: los widgets vacíos ocupan una fila; con un solo tablero, editar y ver tableros van junto al saludo.
+- Un item sin imagen muestra sus iniciales y el icono del hobby sobre su color.
+- Al crear un hobby en `/admin/hobbies` se pregunta si sus productos se pueden escanear; si no, «Escanear» sale oculto en su menú.
 
 ## Panel de administración (Fase 23, [ADR-086](08-registro-decisiones.md#adr-086))
 
@@ -240,3 +250,10 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 - **Perfil público**: «Reportar» en el menú.
 - **Administración**: `/admin/reports` con el autor del contenido, «Avisar al autor», «Suspender su cuenta» (con `admin.user.write`) y «Resolver y retirar del catálogo» / «Resolver y hacer privada» para items y listas; `/admin/notifications` con la pestaña «Emails de cuenta»; `/admin/widgets` con superficie, esquinas y cabecera de color en los temas y «Pendiente de revisión · Aprobar» en las plantillas compartidas.
 - **Bandeja**: avisos de moderación (enlazan a las condiciones) y de respuestas a reseñas.
+
+### Puesta en marcha `/admin/setup` (ADR-110)
+
+- Menú de administración, justo después del resumen («Puesta en marcha», icono `rocket_launch`, permiso `admin.access`).
+- **Carga inicial del catálogo** (con `integration.manage`): campo «Items por fuente», botón «Hacer la carga inicial» y tabla de fuentes (hobby, fuente, estado, importados, última importación). Las que piden clave enlazan a Integraciones. Mientras alguna importa, barra de progreso y actualización cada 3 s.
+- **Lo que falta**: lista de comprobaciones con su nivel, si están hechas y un botón «Ir» a la pantalla donde se arreglan. La del correo lleva además «Enviar correo de prueba», que dice a quién se envió o el error del servidor de correo (ADR-112).
+- El resumen del panel (`/admin`) muestra un aviso si falta algún paso imprescindible.

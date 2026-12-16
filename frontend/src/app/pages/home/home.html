@@ -1,9 +1,20 @@
 <ng-container *transloco="let t">
   <section class="hero">
-    @if (auth.me(); as me) {
-      <h1>{{ t('home.welcome', { name: me.profile.displayName }) }}</h1>
-    } @else {
-      <h1>{{ t('home.title') }}</h1>
+    <div class="hero__title">
+      @if (auth.me(); as me) {
+        <h1>{{ t('home.welcome', { name: me.profile.displayName }) }}</h1>
+      } @else {
+        <h1>{{ t('home.title') }}</h1>
+      }
+      <!-- Con un solo tablero, sus acciones van junto al saludo en vez de en una fila suelta (ADR-114) -->
+      @if (dashboard(); as d) {
+        @if (dashboards().length <= 1) {
+          <span class="spacer"></span>
+          <ng-container *ngTemplateOutlet="dashActions; context: { $implicit: d }" />
+        }
+      }
+    </div>
+    @if (!auth.me()) {
       <p>{{ t('home.subtitle') }}</p>
     }
   </section>
@@ -24,69 +35,76 @@
   }
 
   @if (dashboard(); as d) {
-    <div class="dashboard-bar">
-      @if (dashboards().length > 1) {
-        <nav class="tabs" [attr.aria-label]="t('home.dashboards')">
-          @for (x of dashboards(); track x.id) {
-            <button
-              class="tab"
-              [class.active]="x.id === d.id"
-              (click)="show(x.id)"
-              [attr.aria-current]="x.id === d.id"
-            >
-              {{ x.name }}
-            </button>
-          }
-        </nav>
-      } @else {
-        <h2 class="section">{{ d.name }}</h2>
-      }
-      <span class="spacer"></span>
-      @if (dashboards().length > 1) {
-        @if (home().mode === 'ROTATE') {
-          <span class="rotating" [matTooltip]="t('home.rotatingHint')">
-            <mat-icon>autorenew</mat-icon
-            >{{ t('home.rotatingEvery', { seconds: home().intervalSeconds }) }}
-          </span>
+    @if (dashboards().length > 1) {
+      <div class="dashboard-bar">
+        @if (dashboards().length > 1) {
+          <nav class="tabs" [attr.aria-label]="t('home.dashboards')">
+            @for (x of dashboards(); track x.id) {
+              <button
+                class="tab"
+                [class.active]="x.id === d.id"
+                (click)="show(x.id)"
+                [attr.aria-current]="x.id === d.id"
+              >
+                {{ x.name }}
+              </button>
+            }
+          </nav>
         }
-        <button
-          mat-icon-button
-          [matMenuTriggerFor]="mode"
-          [attr.aria-label]="t('home.homeMode')"
-          [matTooltip]="t('home.homeMode')"
-        >
-          <mat-icon>{{ home().mode === 'ROTATE' ? 'autorenew' : 'push_pin' }}</mat-icon>
-        </button>
-        <mat-menu #mode="matMenu">
-          <button mat-menu-item (click)="pin()">
-            <mat-icon>push_pin</mat-icon>{{ t('home.pinThis') }}
-          </button>
-          @for (s of intervals; track s) {
-            <button mat-menu-item (click)="rotate(s)">
-              <mat-icon>autorenew</mat-icon>{{ t('home.rotateEvery', { seconds: s }) }}
-            </button>
+        <span class="spacer"></span>
+        @if (dashboards().length > 1) {
+          @if (home().mode === 'ROTATE') {
+            <span class="rotating" [matTooltip]="t('home.rotatingHint')">
+              <mat-icon>autorenew</mat-icon
+              >{{ t('home.rotatingEvery', { seconds: home().intervalSeconds }) }}
+            </span>
           }
-        </mat-menu>
-      }
-      <a
-        mat-icon-button
-        [routerLink]="['/dashboards', d.id]"
-        [attr.aria-label]="t('home.editDashboard')"
-        [matTooltip]="t('home.editDashboard')"
-      >
-        <mat-icon>edit</mat-icon>
-      </a>
-      <a
-        mat-icon-button
-        routerLink="/dashboards"
-        [attr.aria-label]="t('home.allDashboards')"
-        [matTooltip]="t('home.allDashboards')"
-      >
-        <mat-icon>dashboard_customize</mat-icon>
-      </a>
-    </div>
+          <button
+            mat-icon-button
+            [matMenuTriggerFor]="mode"
+            [attr.aria-label]="t('home.homeMode')"
+            [matTooltip]="t('home.homeMode')"
+          >
+            <mat-icon>{{ home().mode === 'ROTATE' ? 'autorenew' : 'push_pin' }}</mat-icon>
+          </button>
+          <mat-menu #mode="matMenu">
+            <button mat-menu-item (click)="pin()">
+              <mat-icon>push_pin</mat-icon>{{ t('home.pinThis') }}
+            </button>
+            @for (s of intervals; track s) {
+              <button mat-menu-item (click)="rotate(s)">
+                <mat-icon>autorenew</mat-icon>{{ t('home.rotateEvery', { seconds: s }) }}
+              </button>
+            }
+          </mat-menu>
+        }
+        <ng-container *ngTemplateOutlet="dashActions; context: { $implicit: d }" />
+      </div>
+    }
+    @if (dashboards().length <= 1) {
+      <h2 class="hc-sr-only">{{ d.name }}</h2>
+    }
     <div class="dashboard" (mouseenter)="paused.set(true)" (mouseleave)="paused.set(false)">
       <hc-dashboard-view [dashboard]="d" />
     </div>
   }
+
+  <ng-template #dashActions let-dash>
+    <a
+      mat-icon-button
+      [routerLink]="['/dashboards', dash.id]"
+      [attr.aria-label]="t('home.editDashboard')"
+      [matTooltip]="t('home.editDashboard')"
+    >
+      <mat-icon>edit</mat-icon>
+    </a>
+    <a
+      mat-icon-button
+      routerLink="/dashboards"
+      [attr.aria-label]="t('home.allDashboards')"
+      [matTooltip]="t('home.allDashboards')"
+    >
+      <mat-icon>dashboard_customize</mat-icon>
+    </a>
+  </ng-template>
 </ng-container>

@@ -10,6 +10,7 @@ import { getShopStats } from '../../api/fn/shop-extras-controller/get-shop-stats
 import { ShopStatsView } from '../../api/models/shop-stats-view';
 import { LanguageService } from '../../core/i18n/language.service';
 import { formatPrice } from './shop-products';
+import { getShopPlan } from '../../api/fn/products-controller/get-shop-plan';
 
 /** Estadísticas de la tienda (/shop/:slug/stats, Tienda Pro). */
 @Component({
@@ -101,7 +102,7 @@ import { formatPrice } from './shop-products';
       gap: 12px;
       flex-wrap: wrap;
       padding: 14px 16px;
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       background: var(--mat-sys-surface-container-low);
       border: 1px solid var(--mat-sys-outline-variant);
     }
@@ -115,7 +116,7 @@ import { formatPrice } from './shop-products';
       flex-direction: column;
       gap: 2px;
       padding: 14px;
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       border: 1px solid var(--mat-sys-outline-variant);
       mat-icon {
         color: var(--mat-sys-primary);
@@ -132,7 +133,7 @@ import { formatPrice } from './shop-products';
     .card {
       margin-top: 16px;
       padding: 16px;
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       border: 1px solid var(--mat-sys-outline-variant);
       h2 {
         font: var(--mat-sys-title-small);
@@ -148,7 +149,7 @@ import { formatPrice } from './shop-products';
     .bar {
       flex: 1;
       min-height: 2px;
-      border-radius: 4px 4px 0 0;
+      border-radius: var(--hc-radius-sm) var(--hc-radius-sm) 0 0;
       background: var(--mat-sys-primary);
     }
     .two {
@@ -181,12 +182,18 @@ export class ShopStats {
     effect(() => {
       const slug = this.slug();
       untracked(() =>
-        this.api.invoke(getShop, { slug }).then((s) =>
+        this.api.invoke(getShop, { slug }).then(async (s) => {
+          // Sin la función de estadísticas (Tienda Pro) no se piden: se muestra la invitación
+          const plan = await this.api.invoke(getShopPlan, { id: s.id }).catch(() => null);
+          if (plan && !plan.features.includes('shop.stats')) {
+            this.proRequired.set(true);
+            return;
+          }
           this.api
             .invoke(getShopStats, { id: s.id })
             .then((st) => this.stats.set(st))
-            .catch(() => this.proRequired.set(true)),
-        ),
+            .catch(() => this.proRequired.set(true));
+        }),
       );
     });
   }

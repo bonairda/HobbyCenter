@@ -13,6 +13,130 @@ Plantilla:
 
 ---
 
+## Secciones dentro del hobby, avatar en bloques y móvil a lo ancho — 2026-12-14
+
+**Hecho** ([ADR-115](08-registro-decisiones.md#adr-115)):
+- Pestañas del hobby con las cinco primeras secciones y «Más»; el inicio del hobby lista todas sus secciones y pierde «Ver catálogo».
+- Menú del avatar con los submenús «Mi colección» y «Compras y ventas»; «Buscar» fuera del menú lateral (V81).
+- Inicio: resumen a cero compacto y bienvenida a todo el ancho. Además: selector de tema ajustado, letra de «sin ediciones» igual al resto, marcador si una portada no carga, y «Cerrar las demás sesiones» arriba con las sesiones viejas plegadas.
+- Móvil: catálogo a dos columnas con orden y vista en una fila, accesos del hobby compactos y solo el logo por debajo de 400 px (el avatar se salía de la pantalla a 360 px, lo encontró la prueba nueva).
+- `e2e/mobile.spec.ts`: pantallas principales sin desbordamiento horizontal a 320 px. En el CI falló el inicio: un saludo con un nombre de usuario largo no se partía y empujaba los botones; ahora se parte.
+
+**Pruebas:** backend `verify` (176 tests), 25 ficheros de pruebas unitarias, build de producción y 74 E2E (con accesibilidad, estilo y el nuevo de móvil) pasan. Capturas revisadas en escritorio y móvil.
+
+**Desviaciones:**
+- Las dos portadas que se veían como un bloque de color no estaban rotas: son imágenes de prueba de un solo color.
+- Las sesiones «Navegador» sin más datos vienen de los inicios de sesión de los E2E (no envían un navegador conocido), así que no se cambian los nombres de dispositivo.
+
+**Deuda:** ninguna.
+
+## Pestañas por hobby, ajustes agrupados y esquinas vigiladas — 2026-12-13
+
+**Hecho** ([ADR-114](08-registro-decisiones.md#adr-114)):
+- Menú lateral con una entrada por hobby; las secciones del hobby, en pestañas encima de sus pantallas. Idioma y tema, en el menú del avatar.
+- Ajustes en cuatro pestañas con una segunda fila dentro de cada grupo.
+- Inicio sin huecos por los widgets vacíos y con los botones del tablero junto al saludo.
+- Portadas sin imagen con las iniciales y el icono sobre el color del hobby; ficha con la portada más estrecha y el seguimiento en su fila.
+- Al crear un hobby se pregunta si sus productos se pueden escanear; si no, «Escanear» queda oculto en su menú.
+- `npm run check:radius` en el CI y `e2e/style.spec.ts`. Los últimos 14 valores sueltos (3-4 px) pasan a `--hc-radius-sm`.
+- Seis interruptores y casillas sin texto visible ponían su nombre fuera del control: ahora lo reciben los lectores de pantalla.
+
+**Pruebas:**
+- 25 ficheros de pruebas unitarias, el build de producción y los 73 E2E pasan; entre ellos la accesibilidad, el de estilo y el nuevo de crear un hobby.
+- Capturas revisadas en claro, oscuro, móvil y los temas Pastel, Retro y Oscuro intenso.
+
+**Deuda:** ninguna.
+
+## «Escanear» solo en cartas y dependencias vulnerables — 2026-12-13
+
+**Hecho:**
+- «Escanear» se oculta del menú en todos los hobbies salvo los juegos de cartas (migración V80, sin pisar lo decidido a mano). Los botones «Escanear» del catálogo y de la colección vacía siguen al menú (`NavigationService.hobbyHas`). Se puede volver a mostrar en Administración › Hobbies › (hobby) › Menú. Un hobby nuevo lo trae visible: se oculta allí si no tiene sentido.
+- El CI volvió a fallar de vez en cuando en `DashboardFlowTests` (404 al usar el item de un hobby recién activado): una lectura de la caché de configuración que cruzaba el commit guardaba lo de antes. Ahora la caché lleva un contador de vaciados y no guarda esas lecturas ([ADR-111](08-registro-decisiones.md#adr-111)).
+- El primer análisis de OSV en el CI (ADR-112) encontró BouncyCastle 1.80 (dos críticas) y OpenTelemetry API 1.62 (llega con el SDK de Claude). Suben a 1.87 y 1.69.0.
+
+**Deuda:** ninguna.
+
+## Estilo coherente y más sencillo — 2026-12-13
+
+**Hecho** ([ADR-113](08-registro-decisiones.md#adr-113)):
+- Una sola escala de esquinas con tres medidas (contenedores, piezas pequeñas y controles). Se aplica a los componentes de Material y a los estilos de todas las pantallas: unos 190 valores sueltos pasan a las variables.
+- Barra superior lisa, sin franja de color en las tarjetas y banda del hobby más suave.
+- Catálogo con buscador y orden a lo ancho y sin columna vacía; ficha del item sin recuadro dentro de otro; página del hobby sin códigos internos; inicio sin título repetido; tema con etiquetas cortas; menú lateral con margen.
+
+**Pruebas:** 25 ficheros de pruebas unitarias y 71 E2E (con accesibilidad) pasan. Capturas antes y después de las pantallas principales revisadas.
+
+**Deuda:** ninguna.
+
+## Seguridad del navegador y dependencias — 2026-12-12
+
+Misma rama `revision-general` (PR #30). Seis mejoras aprobadas ([ADR-112](08-registro-decisiones.md#adr-112)):
+- fuentes e iconos servidos por la propia app (sin Google Fonts);
+- CSP en Caddy, con el E2E del CI sobre la build de producción y esa política;
+- URL del proveedor de IA solo pública (salvo `AI_ALLOW_PRIVATE_ADDRESSES`), con una definición común de dirección privada;
+- dependencias vigiladas: OSV-Scanner para Maven, `npm audit` y Dependabot;
+- correo de prueba en la puesta en marcha;
+- prueba fija de la caché de configuración.
+
+**Pruebas sensibles a la hora:** al pasar la medianoche, el E2E de lanzamientos y tres pruebas del backend fallaban: mezclaban la fecha local con la UTC de la app. Ahora usan la misma que el código (local en el navegador, UTC en el servidor).
+
+**Hallazgo:** el OCR no funcionaba en las builds de producción desde la Fase 17: tesseract.js llegaba envuelto en `default`. Se corrigió, con su E2E. Apareció al probar la CSP sobre la build de producción. También el atajo «/» del buscador, que se perdía si se pulsaba antes de que el buscador diferido se cargara (fallaba 4 de cada 15 veces en el E2E; corregido, 15 de 15).
+
+**Desviaciones:** ninguna.
+
+**Deuda:** ninguna nueva.
+
+## Puesta en marcha y búsqueda de fallos — 2026-12-12
+
+Misma rama `revision-general` (PR #30).
+
+**Hecho:**
+- **Puesta en marcha** ([ADR-110](08-registro-decisiones.md#adr-110)):
+  - pantalla `/admin/setup` con lo que le falta a la instalación, por módulos (`SetupChecks`);
+  - carga inicial del catálogo con un botón: activa las fuentes sin clave e importa lo más popular de cada una;
+  - aviso en el resumen del panel si falta algo imprescindible;
+  - la guía de despliegue se apoya en ella.
+- **Búsqueda de vulnerabilidades y fallos** ([ADR-111](08-registro-decisiones.md#adr-111)). Se revisaron:
+  - SQL dinámico, permisos de administración y `returnUrl`;
+  - conexiones a direcciones internas, HTML sin escapar y cabeceras;
+  - cambios de estado concurrentes.
+  - Se corrigieron dos carreras: existencias devueltas dos veces al cancelar a la vez una reserva, y dos ventas al aceptar a la vez dos ofertas del mismo anuncio.
+  - El CI encontró una tercera: la caché de configuración podía quedarse con un hobby sin activar si otro hilo la leía antes del commit. Ahora se vacía también tras el commit.
+- **Pruebas nuevas:**
+  - `SetupTests`;
+  - la concurrencia de las reservas (falla sin el arreglo);
+  - `e2e/admin-setup.spec.ts`, con axe;
+  - `/admin/setup` en el recorrido de humo.
+
+**Desviaciones:** ninguna.
+
+**Deuda:** ninguna nueva.
+
+## Revisión general tras la Fase 26 — 2026-12-12
+
+Rama `revision-general`. Lleva también la compra directa en tiendas ([ADR-107](08-registro-decisiones.md#adr-107)): su commit se subió después de fusionar el PR #29 y no llegó a `main`.
+
+**Hecho** ([ADR-108](08-registro-decisiones.md#adr-108)):
+- **Compilación de producción con todos los avisos:** frontend y backend quedan sin ninguno. `npm audit` no encuentra vulnerabilidades.
+- **Recorrido automático de más de 110 pantallas** (persona, sin sesión y administración): ninguna excepción ni error 500.
+  - Se corrigieron el 401 de cada visita anónima y el 403 de las estadísticas de tienda sin Tienda Pro.
+  - Pasó de 36 avisos a solo el primer intento de renovar de cada navegador nuevo.
+- **Revisión del código de la Fase 26.** Se arreglaron:
+  - las ediciones al fusionar items;
+  - la revisión preventiva del diario al editar;
+  - los textos de los avisos de pedidos.
+- **Pruebas:** `mvnw verify` (167), unitarias de frontend (59, con la nueva de la marca de sesión) y E2E (68), todas en verde.
+
+**Desviaciones:** ninguna.
+
+**Deuda:** ninguna nueva.
+
+**Mejoras técnicas aprobadas a continuación** ([ADR-109](08-registro-decisiones.md#adr-109)):
+- recálculo de logros y retos agrupado por persona;
+- script de limpieza de datos de prueba locales;
+- plurales de verdad en los textos;
+- buscador de la cabecera diferido (−4 kB comprimidos en el arranque);
+- recorrido de humo permanente en los E2E.
+
 ## Fase 26 · Coleccionismo a fondo — 2026-11-30
 
 Rama `fase-26-coleccionismo` (sale de la de la Fase 25), PR #29 contra `main`; lleva también la Fase 25, cuyo PR #28 se fusionó en la rama de la Fase 24 cuando esta ya estaba en `main`. Versión **0.26.0** (novedades en V74). ADR-099 a ADR-106.
@@ -26,11 +150,14 @@ Rama `fase-26-coleccionismo` (sale de la de la Fase 25), PR #29 contra `main`; l
 6. **Intercambios sugeridos y préstamos** ([ADR-104](08-registro-decisiones.md#adr-104)).
 7. **Importar desde otras apps y edición en bloque** ([ADR-105](08-registro-decisiones.md#adr-105)): Goodreads, Letterboxd, BoardGameGeek y MyAnimeList.
 8. **Pago protegido preparado y desactivado** ([ADR-106](08-registro-decisiones.md#adr-106)).
+9. **Revisión final pedida por el propietario del producto** ([ADR-107](08-registro-decisiones.md#adr-107)):
+   - compra directa en tiendas, con pago a la tienda (recoger o envío; en tienda, contra reembolso, Bizum o transferencia);
+   - espacios de los formularios en toda la app.
 
 **Pruebas:**
-- backend: `EditionsTests`, `ValuationTests`, `SeriesTests`, `JournalGoalsTests`, `ReleasesAndYearTests`, `TradesLoansTests`, `ForeignFormatsTests`, `ImportBulkTests`, `ProtectedPaymentsTests` y `ProtectedPaymentsFlowTests`;
+- backend: `ShopOrdersTests`, `EditionsTests`, `ValuationTests`, `SeriesTests`, `JournalGoalsTests`, `ReleasesAndYearTests`, `TradesLoansTests`, `ForeignFormatsTests`, `ImportBulkTests`, `ProtectedPaymentsTests` y `ProtectedPaymentsFlowTests`;
 - unitarias de frontend de cada pantalla nueva;
-- E2E: ediciones, precio, series, diario y retos, lanzamientos y año, intercambios y préstamos, importar y en bloque;
+- E2E: compra en tienda (con axe en el diálogo), ediciones, precio, series, diario y retos, lanzamientos y año, intercambios y préstamos, importar y en bloque;
 - axe en las pantallas nuevas y en la barra de edición en bloque.
 
 **Cambios decididos durante la fase:**

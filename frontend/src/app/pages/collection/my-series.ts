@@ -95,7 +95,7 @@ export function seriesPercent(s: { owned: number; total: number }): number {
     }
     .serie {
       background: var(--mat-sys-surface-container-low);
-      border-radius: 16px;
+      border-radius: var(--hc-radius);
       padding: 16px;
       margin-bottom: 16px;
     }

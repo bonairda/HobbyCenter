@@ -262,7 +262,7 @@ const PAGE = 10;
     }
     .bar {
       height: 6px;
-      border-radius: 3px;
+      border-radius: var(--hc-radius-sm);
       background: var(--mat-sys-surface-container-high);
       overflow: hidden;
       span {
@@ -278,7 +278,7 @@ const PAGE = 10;
       padding: 16px;
       margin: 16px 0;
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
     }
     .box h3 {
       margin: 0 0 12px;

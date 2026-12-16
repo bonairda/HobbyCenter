@@ -291,7 +291,7 @@ import { EmptyState } from '../../../shared/states';
     .chip {
       font: var(--mat-sys-label-small);
       padding: 2px 8px;
-      border-radius: 8px;
+      border-radius: var(--hc-control-radius);
       background: var(--mat-sys-tertiary-container);
       color: var(--mat-sys-on-tertiary-container);
     }

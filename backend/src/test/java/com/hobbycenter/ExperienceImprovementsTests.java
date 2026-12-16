@@ -185,32 +185,38 @@ class ExperienceImprovementsTests {
 		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
 		LoggedIn admin = auth.admin(jdbc);
 		LoggedIn ana = auth.registerVerifyAndLogin();
-		String uri = "/api/v1/admin/hobbies/" + GAMING + "/menu";
+		// «Escanear» solo sale de serie en los juegos de cartas (V80); aquí se oculta también en ellos
+		String tcg = jdbc.sql("SELECT CAST(id AS varchar) FROM hobbies WHERE slug = 'tcg'").query(String.class).single();
+		String uri = "/api/v1/admin/hobbies/" + tcg + "/menu";
 		String body = body(send(admin, "GET", uri, null));
 		String scan = JsonPath.<List<String>>read(body, "$[?(@.route == '/h/:hobby/scan')].id").getFirst();
+		assertThat(navRoutes(ana, "tcg")).contains("/h/tcg/scan");
+		assertThat(navRoutes(ana, "gaming")).doesNotContain("/h/gaming/scan");
 
-		// Ocultar «Escanear» solo en Videojuegos y renombrar el catálogo
+		// Ocultar «Escanear» solo en este hobby y renombrar el catálogo
 		String catalog = JsonPath.<List<String>>read(body, "$[?(@.route == '/h/:hobby/catalog')].id").getFirst();
 		assertThat(send(ana, "PUT", uri + "/" + scan, "{\"visible\":false}")).hasStatus(HttpStatus.FORBIDDEN);
 		assertThat(send(admin, "PUT", uri + "/" + scan, "{\"visible\":false}")).hasStatusOk();
 		assertThat(send(admin, "PUT", uri + "/" + catalog,
-				"{\"visible\":true,\"label\":{\"es\":\"Juegos\",\"en\":\"Games\"},\"sortOrder\":5}")).hasStatusOk();
+				"{\"visible\":true,\"label\":{\"es\":\"Cartas\",\"en\":\"Cards\"},\"sortOrder\":5}")).hasStatusOk();
 		try {
 			String nav = body(mvc.get().uri("/api/v1/me/navigation").header(HttpHeaders.AUTHORIZATION, ana.bearer())
 				.header(HttpHeaders.ACCEPT_LANGUAGE, "es").exchange());
-			List<String> gaming = JsonPath.read(nav, "$.hobbies[?(@.slug == 'gaming')].items[*].route");
-			List<String> books = JsonPath.read(nav, "$.hobbies[?(@.slug == 'books')].items[*].route");
-			assertThat(gaming).doesNotContain("/h/gaming/scan");
-			assertThat(books).contains("/h/books/scan");
-			assertThat(JsonPath.<List<String>>read(nav, "$.hobbies[?(@.slug == 'gaming')].items[*].label")).contains("Juegos");
+			assertThat(navRoutes(ana, "tcg")).doesNotContain("/h/tcg/scan");
+			assertThat(JsonPath.<List<String>>read(nav, "$.hobbies[?(@.slug == 'tcg')].items[*].label")).contains("Cartas");
 			assertThat(JsonPath.<List<String>>read(nav, "$.hobbies[?(@.slug == 'books')].items[*].label"))
-				.doesNotContain("Juegos");
+				.doesNotContain("Cartas");
 		}
 		finally {
-			jdbc.sql("DELETE FROM hobby_menu_overrides WHERE hobby_id = CAST(:h AS uuid)").param("h", GAMING).update();
+			jdbc.sql("DELETE FROM hobby_menu_overrides WHERE hobby_id = CAST(:h AS uuid)").param("h", tcg).update();
 			send(admin, "PUT", uri + "/" + scan, "{\"visible\":true}");
-			jdbc.sql("DELETE FROM hobby_menu_overrides WHERE hobby_id = CAST(:h AS uuid)").param("h", GAMING).update();
 		}
+	}
+
+	private List<String> navRoutes(LoggedIn who, String hobby) throws Exception {
+		String nav = body(mvc.get().uri("/api/v1/me/navigation").header(HttpHeaders.AUTHORIZATION, who.bearer())
+			.header(HttpHeaders.ACCEPT_LANGUAGE, "es").exchange());
+		return JsonPath.read(nav, "$.hobbies[?(@.slug == '" + hobby + "')].items[*].route");
 	}
 
 	@Test

@@ -494,6 +494,14 @@ class ItemService {
 		}
 		UUID moderator = CurrentUser.id();
 		item.mergeInto(target.getId(), moderator, clock.instant());
+		// Las ediciones pasan al item que queda, salvo las que ya tenga con el mismo nombre (ADR-099);
+		// las copias que apuntan a esas siguen mostrando su nombre (se buscan por id)
+		jdbc.sql("""
+				UPDATE item_editions e SET item_id = :target
+				WHERE e.item_id = :source AND e.deleted_at IS NULL
+				  AND NOT EXISTS (SELECT 1 FROM item_editions t WHERE t.item_id = :target AND t.deleted_at IS NULL
+				                  AND lower(t.label) = lower(e.label))
+				""").param("target", target.getId()).param("source", item.getId()).update();
 		events.publishEvent(new ItemMerged(item.getId(), target.getId(), moderator));
 		return detailOf(item);
 	}

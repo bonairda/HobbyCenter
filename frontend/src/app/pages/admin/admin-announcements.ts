@@ -178,7 +178,7 @@ function localInput(iso?: string | null): string {
       max-width: 860px;
       padding: 16px;
       margin-bottom: 16px;
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       border: 1px solid var(--mat-sys-outline-variant);
     }
     .row {
@@ -194,7 +194,7 @@ function localInput(iso?: string | null): string {
       gap: 8px;
       margin-top: 12px;
       padding: 10px 14px;
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
       background: var(--mat-sys-secondary-container);
       color: var(--mat-sys-on-secondary-container);
       &.warning {
@@ -229,7 +229,7 @@ function localInput(iso?: string | null): string {
     .state {
       font: var(--mat-sys-label-small);
       padding: 2px 8px;
-      border-radius: 8px;
+      border-radius: var(--hc-control-radius);
       background: var(--mat-sys-surface-container-highest);
       &.on {
         background: var(--mat-sys-primary-container);

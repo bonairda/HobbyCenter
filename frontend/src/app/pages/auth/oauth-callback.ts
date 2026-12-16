@@ -24,7 +24,7 @@ export class OAuthCallback implements OnInit {
   readonly returnUrl = input<string>();
 
   async ngOnInit(): Promise<void> {
-    await this.auth.init();
+    await this.auth.init(true);
     if (!this.auth.isAuthenticated()) {
       await this.router.navigate(['/login'], { queryParams: { oauthError: 'oauth-failed' } });
       return;

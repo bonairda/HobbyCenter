@@ -365,7 +365,7 @@ const HEIGHTS = [1, 2, 3, 4];
       flex-direction: column;
       min-width: 0;
       padding: 4px 8px 12px 8px;
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
       background: var(--mat-sys-surface-container-low);
       border: 1px dashed var(--mat-sys-outline-variant);
       border-top: 3px solid var(--hc-accent, var(--mat-sys-primary));

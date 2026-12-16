@@ -175,7 +175,7 @@ import { money } from './market-utils';
         width: 48px;
         height: 48px;
         object-fit: cover;
-        border-radius: 8px;
+        border-radius: var(--hc-radius-sm);
       }
       div {
         flex: 1;
@@ -186,7 +186,7 @@ import { money } from './market-utils';
     }
     .tag {
       padding: 2px 8px;
-      border-radius: 8px;
+      border-radius: var(--hc-control-radius);
       background: var(--mat-sys-surface-container-high);
       font: var(--mat-sys-label-medium);
       white-space: nowrap;

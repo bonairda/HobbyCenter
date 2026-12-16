@@ -315,7 +315,7 @@ interface Image {
       display: flex;
       gap: 8px;
       padding: 8px 12px;
-      border-radius: 8px;
+      border-radius: var(--hc-radius-sm);
       background: var(--mat-sys-tertiary-container);
       color: var(--mat-sys-on-tertiary-container);
       ul {
@@ -360,7 +360,7 @@ interface Image {
     .cover,
     .thumb {
       position: relative;
-      border-radius: 8px;
+      border-radius: var(--hc-radius-sm);
       overflow: hidden;
       background: var(--mat-sys-surface-container);
     }
@@ -396,7 +396,7 @@ interface Image {
       color: var(--mat-sys-on-surface-variant);
       font: var(--mat-sys-label-medium);
       border: 1px dashed var(--mat-sys-outline);
-      border-radius: 8px;
+      border-radius: var(--hc-radius-sm);
       box-sizing: border-box;
     }
     .hint {

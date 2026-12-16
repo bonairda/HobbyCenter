@@ -1,4 +1,4 @@
-import { Component, inject, input, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -188,8 +188,16 @@ import { Dialogs } from '../../shared/dialogs';
       <section aria-labelledby="sessions-title">
         <h2 id="sessions-title">{{ t('settings.security.sessionsTitle') }}</h2>
         <p class="hint">{{ t('settings.security.sessionsLead') }}</p>
+        <!-- Lo que más se busca aquí va arriba: cerrar todo lo que no sea este dispositivo -->
+        @if (sessions().length > 1) {
+          <button mat-stroked-button type="button" class="close-others" (click)="closeOthers()">
+            <mat-icon>logout</mat-icon>{{ t('settings.security.closeOthers') }}
+          </button>
+        } @else if (sessions().length === 1) {
+          <p class="hint">{{ t('settings.security.noOtherSessions') }}</p>
+        }
         <ul class="list">
-          @for (s of sessions(); track s.id) {
+          @for (s of shownSessions(); track s.id) {
             <li>
               <mat-icon aria-hidden="true">{{ icon(s.device) }}</mat-icon>
               <div class="grow">
@@ -219,12 +227,10 @@ import { Dialogs } from '../../shared/dialogs';
             </li>
           }
         </ul>
-        @if (sessions().length > 1) {
-          <button mat-stroked-button type="button" (click)="closeOthers()">
-            {{ t('settings.security.closeOthers') }}
+        @if (sessions().length > SHOWN_SESSIONS && !allSessions()) {
+          <button mat-button type="button" (click)="allSessions.set(true)">
+            {{ t('settings.security.showAllSessions', { count: sessions().length }) }}
           </button>
-        } @else if (sessions().length === 1) {
-          <p class="hint">{{ t('settings.security.noOtherSessions') }}</p>
         }
       </section>
 
@@ -265,6 +271,9 @@ import { Dialogs } from '../../shared/dialogs';
     </ng-container>
   `,
   styles: `
+    .close-others {
+      margin-bottom: 12px;
+    }
     section {
       margin-bottom: 32px;
     }
@@ -291,7 +300,7 @@ import { Dialogs } from '../../shared/dialogs';
       display: inline-block;
       padding: 8px;
       background: #fff;
-      border-radius: 8px;
+      border-radius: var(--hc-radius-sm);
       line-height: 0;
     }
     .secret {
@@ -332,7 +341,7 @@ import { Dialogs } from '../../shared/dialogs';
     .chip {
       font-size: 0.75rem;
       padding: 1px 8px;
-      border-radius: 10px;
+      border-radius: var(--hc-control-radius);
       background: var(--mat-sys-secondary-container);
       color: var(--mat-sys-on-secondary-container);
     }
@@ -367,6 +376,17 @@ export class SecuritySettings implements OnInit {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly sessions = signal<OpenSessionView[]>([]);
+  protected readonly SHOWN_SESSIONS = 5;
+  protected readonly allSessions = signal(false);
+  /** Este dispositivo primero y luego las más recientes; las viejas, tras «Ver todas». */
+  protected readonly shownSessions = computed(() => {
+    const sorted = [...this.sessions()].sort(
+      (a, b) =>
+        Number(b.current) - Number(a.current) ||
+        (b.lastUsedAt ?? '').localeCompare(a.lastUsedAt ?? ''),
+    );
+    return this.allSessions() ? sorted : sorted.slice(0, this.SHOWN_SESSIONS);
+  });
   protected readonly events = signal<SecurityEventView[]>([]);
   protected readonly page = signal(0);
   protected readonly hasMore = signal(false);

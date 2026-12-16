@@ -78,7 +78,7 @@ import { SkeletonGrid } from '../../shared/states';
     .column {
       flex: 0 0 240px;
       background: var(--mat-sys-surface-container-low);
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
       padding: 8px;
     }
     h2 {
@@ -101,7 +101,7 @@ import { SkeletonGrid } from '../../shared/states';
       align-items: center;
       gap: 8px;
       padding: 8px;
-      border-radius: 8px;
+      border-radius: var(--hc-radius-sm);
       background: var(--mat-sys-surface);
       border: 1px solid var(--mat-sys-outline-variant);
       text-decoration: none;
@@ -111,7 +111,7 @@ import { SkeletonGrid } from '../../shared/states';
         width: 32px;
         height: 42px;
         object-fit: cover;
-        border-radius: 4px;
+        border-radius: var(--hc-radius-sm);
       }
     }
     .title {

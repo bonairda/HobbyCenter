@@ -99,7 +99,7 @@ class JdbcUserDirectory implements UserDirectory {
 				rs.getObject("avatar_file_id", UUID.class), "PUBLIC".equals(rs.getString("visibility")),
 				"FRIENDS".equals(rs.getString("visibility")), flag(p, "showCollection"), flag(p, "showWishlist"),
 				flag(p, "showLists"), flag(p, "showActivity"),
-				p.hasNonNull("messages") ? p.get("messages").asText() : "EVERYONE");
+				p.hasNonNull("messages") ? p.get("messages").asString() : "EVERYONE");
 	}
 
 	private static boolean flag(JsonNode node, String name) {

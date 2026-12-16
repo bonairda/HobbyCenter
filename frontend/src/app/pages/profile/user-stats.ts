@@ -333,7 +333,7 @@ import { LanguageService } from '../../core/i18n/language.service';
       gap: 8px;
       margin: 0 0 12px;
       padding: 8px 16px;
-      border-radius: 999px;
+      border-radius: var(--hc-control-radius);
       background: var(--mat-sys-tertiary-container);
       color: var(--mat-sys-on-tertiary-container);
       text-decoration: none;
@@ -359,7 +359,7 @@ import { LanguageService } from '../../core/i18n/language.service';
       display: flex;
       flex-direction: column;
       padding: 16px;
-      border-radius: 16px;
+      border-radius: var(--hc-radius);
       background: var(--mat-sys-surface-container);
       strong {
         font: var(--mat-sys-headline-medium);
@@ -378,7 +378,7 @@ import { LanguageService } from '../../core/i18n/language.service';
     .panel {
       padding: 16px;
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 16px;
+      border-radius: var(--hc-radius);
       min-width: 0;
       h2 {
         font: var(--mat-sys-title-small);
@@ -403,7 +403,7 @@ import { LanguageService } from '../../core/i18n/language.service';
     .bar {
       width: 100%;
       min-height: 2px;
-      border-radius: 4px 4px 0 0;
+      border-radius: var(--hc-radius-sm) var(--hc-radius-sm) 0 0;
       background: var(--mat-sys-primary);
     }
     .bar.alt {
@@ -457,7 +457,7 @@ import { LanguageService } from '../../core/i18n/language.service';
         display: flex;
         gap: 12px;
         padding: 12px;
-        border-radius: 16px;
+        border-radius: var(--hc-radius);
         border: 1px solid var(--mat-sys-outline-variant);
       }
       div {

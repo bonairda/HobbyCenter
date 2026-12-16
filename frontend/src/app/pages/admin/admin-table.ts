@@ -224,7 +224,7 @@ export interface AdminAction {
       align-items: center;
       gap: 8px;
       padding: 4px 12px;
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
       background: var(--mat-sys-secondary-container);
       color: var(--mat-sys-on-secondary-container);
     }
@@ -256,7 +256,7 @@ export interface AdminAction {
     }
     .chip {
       padding: 2px 8px;
-      border-radius: 8px;
+      border-radius: var(--hc-control-radius);
       font: var(--mat-sys-label-medium);
       background: var(--mat-sys-surface-container-highest);
       &.PUBLISHED,

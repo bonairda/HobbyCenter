@@ -91,7 +91,7 @@
                   [checked]="moduleSetting(m.code)?.enabled ?? false"
                   [disabled]="!canWrite"
                   (change)="toggleModule(m.code, $event.checked)"
-                  [attr.aria-label]="label(m.name)"
+                  [aria-label]="label(m.name)"
                 />
               </div>
             }

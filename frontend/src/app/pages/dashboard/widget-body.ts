@@ -389,7 +389,7 @@ import { LanguageService } from '../../core/i18n/language.service';
         color: inherit;
         text-decoration: none;
         padding: 4px;
-        border-radius: 8px;
+        border-radius: var(--hc-radius-sm);
       }
       a:hover {
         background: var(--mat-sys-surface-container-high);
@@ -398,7 +398,7 @@ import { LanguageService } from '../../core/i18n/language.service';
       .cover {
         width: 40px;
         height: 40px;
-        border-radius: 6px;
+        border-radius: var(--hc-radius-sm);
         object-fit: cover;
         flex: none;
         display: flex;
@@ -438,7 +438,7 @@ import { LanguageService } from '../../core/i18n/language.service';
       }
       .bar {
         height: 10px;
-        border-radius: 5px;
+        border-radius: var(--hc-radius-sm);
         background: var(--mat-sys-surface-container-highest);
         overflow: hidden;
         span {
@@ -465,7 +465,7 @@ import { LanguageService } from '../../core/i18n/language.service';
       padding: 6px 12px;
       border: 1px solid var(--mat-sys-outline-variant);
       border-left-width: 4px;
-      border-radius: 8px;
+      border-radius: var(--hc-control-radius);
       color: inherit;
       text-decoration: none;
     }

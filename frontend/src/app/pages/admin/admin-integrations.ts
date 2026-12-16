@@ -232,7 +232,7 @@ interface EditIntegration {
     }
     .tag {
       padding: 2px 8px;
-      border-radius: 8px;
+      border-radius: var(--hc-control-radius);
       background: var(--mat-sys-surface-container-high);
       font: var(--mat-sys-label-medium);
       white-space: nowrap;

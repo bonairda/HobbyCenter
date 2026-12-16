@@ -28,10 +28,13 @@ import { WidgetBody } from './widget-body';
         "
       >
         @for (w of d.widgets; track w.id) {
+          @let empty = isEmpty(data()[w.id]);
           <section
             class="widget"
+            [class.is-empty]="empty"
             [style.grid-column]="'span ' + w.w"
-            [style.grid-row]="'span ' + w.h"
+            [style.grid-row]="'span ' + (empty ? 1 : w.h)"
+            [style.min-height.px]="empty ? null : w.h * 150 + (w.h - 1) * 16"
           >
             <h2>{{ w.name }}</h2>
             <hc-widget-body [data]="data()[w.id] ?? null" />
@@ -46,7 +49,8 @@ import { WidgetBody } from './widget-body';
     .grid {
       display: grid;
       grid-template-columns: repeat(12, minmax(0, 1fr));
-      grid-auto-rows: 150px;
+      /* Filas a la medida: cada widget con datos guarda su alto (min-height) y uno vacío encoge */
+      grid-auto-rows: auto;
       grid-auto-flow: row dense;
       gap: 16px;
     }
@@ -55,7 +59,7 @@ import { WidgetBody } from './widget-body';
       flex-direction: column;
       min-width: 0;
       padding: 12px 16px;
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       background: var(--hc-surface, var(--mat-sys-surface-container-low));
       border: 1px solid var(--mat-sys-outline-variant);
       h2 {
@@ -97,11 +101,15 @@ import { WidgetBody } from './widget-body';
         padding: 8px 16px;
         background: var(--hc-accent, var(--mat-sys-primary));
         color: #fff;
-        border-radius: var(--hc-radius, 16px) var(--hc-radius, 16px) 0 0;
+        border-radius: var(--hc-radius) var(--hc-radius) 0 0;
         &::before {
           background: #fff;
         }
       }
+    }
+    /* Sin datos: ocupa lo que su texto, no el alto reservado (ADR-114) */
+    .widget.is-empty {
+      align-self: start;
     }
     .empty {
       grid-column: 1 / -1;
@@ -115,12 +123,41 @@ import { WidgetBody } from './widget-body';
       .widget {
         grid-column: 1 / -1 !important;
         grid-row: auto !important;
+        min-height: 0 !important;
         max-height: 420px;
       }
     }
   `,
 })
 export class DashboardView {
+  /** El widget no tiene nada que enseñar (listas vacías, sin cifras ni texto). */
+  protected isEmpty(d: WidgetDataView | null | undefined): boolean {
+    if (!d || d.state !== 'OK' || d.text) return false;
+    // Un resumen todo a cero se enseña, pero sin reservar el alto de uno con datos
+    if (d.summary) {
+      const s = d.summary;
+      return (
+        !s.values.length &&
+        !s.collectionCount &&
+        !s.totalQuantity &&
+        !s.trackedCount &&
+        !s.hobbyCount &&
+        !s.wishlistCount
+      );
+    }
+    const lists = [
+      d.achievements,
+      d.activities,
+      d.communities,
+      d.goals,
+      d.hobbies,
+      d.items,
+      d.news,
+    ];
+    if (lists.some((l) => !!l?.length)) return false;
+    return !d.statuses?.some((s) => s.count > 0);
+  }
+
   private readonly api = inject(Api);
   private readonly language = inject(LanguageService);
   readonly dashboard = input.required<DashboardModel>();

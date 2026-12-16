@@ -13,16 +13,26 @@ function base(): string {
   return new URL('/ocr/', window.location.origin).href;
 }
 
+/** Las exportaciones de un módulo CommonJS importado de forma diferida, estén o no en `default`. */
+export function commonJs<T extends object>(loaded: T): T {
+  const own = Object.keys(loaded).filter((k) => k !== 'default' && k !== '__esModule');
+  const inner = (loaded as { default?: unknown }).default;
+  return own.length === 0 && inner && typeof inner === 'object' ? (inner as T) : loaded;
+}
+
 function getWorker(): Promise<Worker> {
-  worker ??= import('tesseract.js').then(({ createWorker, OEM }) =>
-    createWorker('eng', OEM.LSTM_ONLY, {
+  worker ??= import('tesseract.js').then((loaded) => {
+    // tesseract.js es CommonJS: en la build de producción sus exportaciones llegan dentro de
+    // `default` (en desarrollo, Vite las aplana). Sin esto, OEM llegaba vacío y el OCR fallaba.
+    const { createWorker, OEM } = commonJs(loaded);
+    return createWorker('eng', OEM.LSTM_ONLY, {
       workerPath: base() + 'worker.min.js',
       corePath: base() + 'core',
       langPath: base() + 'lang',
       gzip: true,
       logger: (m: { status: string; progress: number }) => progressListener?.(m.progress),
-    }),
-  );
+    });
+  });
   worker.catch(() => (worker = null));
   return worker;
 }

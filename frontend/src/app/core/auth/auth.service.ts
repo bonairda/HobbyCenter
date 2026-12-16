@@ -39,8 +39,11 @@ export class AuthService {
 
   private refreshing: Promise<boolean> | null = null;
 
-  /** Recupera la sesión si hay cookie de refresh válida. Nunca lanza. */
-  async init(): Promise<void> {
+  /**
+   * Recupera la sesión si hay cookie de refresh válida. Nunca lanza. {@code force}: intentarlo
+   * aunque este navegador no recuerde una sesión (vuelta del login con Google, que deja la cookie).
+   */
+  async init(force = false): Promise<void> {
     // Una suplantación en curso sigue tras recargar la página, hasta que caduca
     const imp = readImpersonation();
     if (imp) {
@@ -53,7 +56,8 @@ export class AuthService {
         this.dropImpersonation();
       }
     }
-    if (await this.refresh()) {
+    // Sin sesión conocida en este navegador no se pide /auth/refresh: evita un 401 en cada visita anónima
+    if ((force || sessionHint() !== '0') && (await this.refresh())) {
       await this.loadMe().catch(() => this.clear());
     } else if (typeof navigator !== 'undefined' && !navigator.onLine) {
       // Sin conexión: la copia guardada por el service worker deja ver la colección (solo lectura)
@@ -207,11 +211,13 @@ export class AuthService {
 
   setSession(token: TokenResponse): void {
     this.accessToken.set(token.accessToken);
+    setSessionHint('1');
   }
 
   clear(): void {
     this.accessToken.set(null);
     this.me.set(null);
+    setSessionHint('0');
   }
 
   hasPermission(code: string): boolean {
@@ -236,6 +242,28 @@ export class AuthService {
 }
 
 const IMPERSONATION_KEY = 'hc-impersonation';
+
+/**
+ * Marca de si este navegador tiene una sesión abierta: '1' tras iniciar sesión, '0' al cerrarla o si
+ * la renovación falla. Sin marca (sesiones de antes de existir), se intenta renovar igual.
+ */
+const SESSION_HINT_KEY = 'hc-session';
+
+export function sessionHint(): string | null {
+  try {
+    return localStorage.getItem(SESSION_HINT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function setSessionHint(value: '0' | '1'): void {
+  try {
+    localStorage.setItem(SESSION_HINT_KEY, value);
+  } catch {
+    // sin almacenamiento: se intentará renovar en cada carga, como antes
+  }
+}
 
 function readImpersonation(): { token: string; username: string; until: number } | null {
   try {

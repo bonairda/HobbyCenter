@@ -23,7 +23,7 @@
 
 .panel {
   border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 12px;
+  border-radius: var(--hc-radius);
   padding: 16px;
   min-width: 0;
 
@@ -57,7 +57,7 @@ fieldset {
   align-items: center;
   gap: 8px;
   padding: 8px;
-  border-radius: 8px;
+  border-radius: var(--hc-radius-sm);
   cursor: pointer;
   background: var(--mat-sys-surface);
 

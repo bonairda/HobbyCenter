@@ -75,7 +75,7 @@ interface DayBar {
       display: flex;
       flex-direction: column;
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       padding: 16px;
       background: var(--mat-sys-surface-container-low);
     }
@@ -104,7 +104,7 @@ interface DayBar {
       height: 100%;
       display: flex;
       align-items: flex-end;
-      border-radius: 4px;
+      border-radius: var(--hc-radius-sm);
       &:hover,
       &:focus-visible {
         background: var(--mat-sys-surface-container-high);
@@ -118,7 +118,7 @@ interface DayBar {
       min-height: 2px;
       display: flex;
       flex-direction: column-reverse;
-      border-radius: 4px 4px 0 0;
+      border-radius: var(--hc-radius-sm) var(--hc-radius-sm) 0 0;
       overflow: hidden;
     }
     .seg {
@@ -148,7 +148,7 @@ interface DayBar {
     .dot {
       width: 10px;
       height: 10px;
-      border-radius: 3px;
+      border-radius: var(--hc-radius-sm);
       background: var(--fam, var(--fam-other));
     }
   `,

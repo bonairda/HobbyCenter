@@ -1,3 +1,4 @@
+import { NavigationService } from '../../core/navigation/navigation.service';
 import { EmptyState, SkeletonGrid, ViewToggle } from '../../shared/states';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -66,9 +67,11 @@ const PAGE_SIZE = 24;
       } @else if (hobbyDetail(); as d) {
         <header class="head">
           <h1 class="page-title">{{ t('catalog.title', { hobby: d.hobby.name }) }}</h1>
-          <a mat-stroked-button [routerLink]="['/h', hobby(), 'scan']">
-            <mat-icon>qr_code_scanner</mat-icon>{{ t('scan.title') }}
-          </a>
+          @if (navigation.hobbyHas(hobby(), '/scan')) {
+            <a mat-stroked-button [routerLink]="['/h', hobby(), 'scan']">
+              <mat-icon>qr_code_scanner</mat-icon>{{ t('scan.title') }}
+            </a>
+          }
           @if (auth.hasFeature('content.propose')) {
             <a
               mat-stroked-button
@@ -93,14 +96,30 @@ const PAGE_SIZE = 24;
           }
         </mat-chip-listbox>
 
+        <div class="bar">
+          <mat-form-field class="search" subscriptSizing="dynamic">
+            <mat-label>{{ t('catalog.search') }}</mat-label>
+            <mat-icon matPrefix>search</mat-icon>
+            <input matInput [value]="q()" (input)="setQuery($any($event.target).value)" />
+          </mat-form-field>
+          <mat-form-field class="sort" subscriptSizing="dynamic">
+            <mat-label>{{ t('catalog.sort') }}</mat-label>
+            <mat-select [value]="sort()" (selectionChange)="sort.set($event.value); reload()">
+              <mat-option value="">{{ t('catalog.sortRelevance') }}</mat-option>
+              <mat-option value="title">{{ t('catalog.sortTitle') }}</mat-option>
+              <mat-option value="releaseDate,desc">{{ t('catalog.sortNewest') }}</mat-option>
+              <mat-option value="createdAt,desc">{{ t('catalog.sortAdded') }}</mat-option>
+              @if (d.hobby.modules.includes('REVIEWS')) {
+                <mat-option value="rating,desc">{{ t('catalog.sortRating') }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <!-- Orden y vista juntos: en el móvil comparten fila bajo el buscador -->
+          <hc-view-toggle storageKey="catalog" [(mode)]="view" />
+        </div>
+
         <div class="layout">
           <aside class="filters">
-            <mat-form-field class="hc-search full">
-              <mat-label>{{ t('catalog.search') }}</mat-label>
-              <mat-icon matPrefix>search</mat-icon>
-              <input matInput [value]="q()" (input)="setQuery($any($event.target).value)" />
-            </mat-form-field>
-
             @if (categories().length) {
               <mat-form-field class="full">
                 <mat-label>{{ t('catalog.category') }}</mat-label>
@@ -263,23 +282,8 @@ const PAGE_SIZE = 24;
           </aside>
 
           <section class="results">
-            <div class="bar">
-              <mat-form-field class="sort" subscriptSizing="dynamic">
-                <mat-label>{{ t('catalog.sort') }}</mat-label>
-                <mat-select [value]="sort()" (selectionChange)="sort.set($event.value); reload()">
-                  <mat-option value="">{{ t('catalog.sortRelevance') }}</mat-option>
-                  <mat-option value="title">{{ t('catalog.sortTitle') }}</mat-option>
-                  <mat-option value="releaseDate,desc">{{ t('catalog.sortNewest') }}</mat-option>
-                  <mat-option value="createdAt,desc">{{ t('catalog.sortAdded') }}</mat-option>
-                  @if (d.hobby.modules.includes('REVIEWS')) {
-                    <mat-option value="rating,desc">{{ t('catalog.sortRating') }}</mat-option>
-                  }
-                </mat-select>
-              </mat-form-field>
-            </div>
             <div class="results-bar">
               <span class="count">{{ t('catalog.count', { count: total() }) }}</span>
-              <hc-view-toggle storageKey="catalog" [(mode)]="view" />
             </div>
             @if (loading() && items().length === 0) {
               <hc-skeleton-grid [count]="8" [layout]="view()" />
@@ -311,12 +315,15 @@ const PAGE_SIZE = 24;
     </ng-container>
   `,
   styles: `
+    /* Título a la izquierda y sus acciones juntas a la derecha */
     .head {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 16px;
+      gap: 8px 12px;
       flex-wrap: wrap;
+      .page-title {
+        margin: 0 auto 0 0;
+      }
     }
     .types {
       margin: 8px 0 16px;
@@ -331,6 +338,13 @@ const PAGE_SIZE = 24;
       .layout {
         grid-template-columns: 1fr;
       }
+    }
+    /* Sin filtros para este hobby: sin columna vacía a la izquierda */
+    .filters:not(:has(*)) {
+      display: none;
+    }
+    .layout:not(:has(.filters *)) {
+      grid-template-columns: 1fr;
     }
     .full {
       width: 100%;
@@ -353,16 +367,30 @@ const PAGE_SIZE = 24;
     }
     .bar {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      margin-bottom: 12px;
+      margin-bottom: 16px;
       gap: 12px;
+      flex-wrap: wrap;
+      .search {
+        flex: 1 1 280px;
+      }
     }
     .count {
       color: var(--mat-sys-on-surface-variant);
     }
     .sort {
       width: 200px;
+    }
+    @media (max-width: 599px) {
+      .bar .sort {
+        flex: 1 1 0;
+        width: auto;
+      }
+      /* Dos tarjetas por fila en el móvil: una sola ocupaba toda la pantalla */
+      .grid:not(.list) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
     }
     .grid {
       display: grid;
@@ -376,7 +404,7 @@ const PAGE_SIZE = 24;
     .results-bar {
       display: flex;
       align-items: center;
-      justify-content: flex-end;
+      gap: 12px;
       margin-bottom: 12px;
       .count {
         color: var(--mat-sys-on-surface-variant);
@@ -399,6 +427,7 @@ const PAGE_SIZE = 24;
   `,
 })
 export class Catalog {
+  protected readonly navigation = inject(NavigationService);
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);

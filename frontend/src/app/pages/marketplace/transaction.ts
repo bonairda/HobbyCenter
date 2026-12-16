@@ -240,7 +240,7 @@ const REFRESH_MS = 15_000;
         width: 72px;
         height: 72px;
         object-fit: cover;
-        border-radius: 12px;
+        border-radius: var(--hc-radius);
       }
       p {
         margin: 4px 0;
@@ -288,7 +288,7 @@ const REFRESH_MS = 15_000;
       max-width: 560px;
       padding: 16px;
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 16px;
+      border-radius: var(--hc-radius);
       h2 {
         margin: 0;
         font: var(--mat-sys-title-medium);
@@ -319,7 +319,7 @@ const REFRESH_MS = 15_000;
     }
     .bubble {
       padding: 8px 12px;
-      border-radius: 16px;
+      border-radius: var(--hc-radius);
       background: var(--mat-sys-surface-container-high);
       white-space: pre-line;
       max-width: 80%;

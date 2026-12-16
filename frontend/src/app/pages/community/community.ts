@@ -358,7 +358,7 @@ import { Dialogs } from '../../shared/dialogs';
     .banner {
       height: clamp(120px, 22vw, 220px);
       margin: -8px 0 16px;
-      border-radius: 16px;
+      border-radius: var(--hc-radius);
       background-size: cover;
       background-position: center;
       background-color: var(--mat-sys-surface-container);
@@ -366,7 +366,7 @@ import { Dialogs } from '../../shared/dialogs';
     .avatar {
       width: 40px;
       height: 40px;
-      border-radius: 10px;
+      border-radius: var(--hc-radius-sm);
       object-fit: cover;
     }
     .avatar.big {
@@ -461,7 +461,7 @@ import { Dialogs } from '../../shared/dialogs';
       padding: 12px;
       margin: 12px 0;
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
       .wide {
         width: 100%;
       }

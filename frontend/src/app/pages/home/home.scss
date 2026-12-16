@@ -1,11 +1,19 @@
 .hero {
-  max-width: 720px;
   margin-bottom: 16px;
+
+  .hero__title {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
 
   h1 {
     font: var(--mat-sys-headline-medium);
     font-weight: 500;
     margin: 0 0 4px;
+    /* Un nombre de usuario largo no tiene dónde partirse: que lo haga y no empuje los botones fuera */
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   p {
@@ -16,7 +24,6 @@
 }
 
 .onboarding {
-  max-width: 720px;
   margin-bottom: 24px;
 
   mat-card-content {
@@ -64,7 +71,7 @@
   border: 1px solid var(--mat-sys-outline-variant);
   background: var(--mat-sys-surface-container-low);
   color: var(--mat-sys-on-surface);
-  border-radius: 999px;
+  border-radius: var(--hc-control-radius);
   padding: 6px 14px;
   font: var(--mat-sys-label-large);
   cursor: pointer;

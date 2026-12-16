@@ -1,6 +1,7 @@
+import { CoverPlaceholder } from './cover-placeholder';
 import { AppearanceService } from '../core/theme/appearance.service';
 import { NavigationService } from '../core/navigation/navigation.service';
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
@@ -28,17 +29,29 @@ export interface ItemCardData {
  */
 @Component({
   selector: 'hc-item-card',
-  imports: [DecimalPipe, RouterLink, MatCardModule, MatIconModule, TranslocoDirective],
+  imports: [
+    CoverPlaceholder,
+    DecimalPipe,
+    RouterLink,
+    MatCardModule,
+    MatIconModule,
+    TranslocoDirective,
+  ],
   host: { '[class.list]': "layout() === 'list'" },
   template: `
     @let i = item();
     <a class="link" [routerLink]="['/h', i.hobby, 'items', i.id]" *transloco="let t">
       <mat-card appearance="outlined" [style.--hc-card-hobby]="hobbyColor()">
         <div class="cover">
-          @if (i.coverUrl) {
-            <img [src]="i.coverUrl" [alt]="i.title" loading="lazy" />
+          @if (i.coverUrl && !brokenCover()) {
+            <img
+              [src]="i.coverUrl"
+              [alt]="i.title"
+              loading="lazy"
+              (error)="brokenCover.set(true)"
+            />
           } @else {
-            <mat-icon>{{ i.contentTypeIcon || 'category' }}</mat-icon>
+            <hc-cover-placeholder [title]="i.title" [icon]="i.contentTypeIcon" [hobby]="i.hobby" />
           }
           @if (owned()) {
             <span class="mark owned card-owned" [attr.aria-label]="t('items.inCollection')"
@@ -90,8 +103,6 @@ export interface ItemCardData {
     mat-card {
       height: 100%;
       overflow: hidden;
-      /* Franja con el color del hobby (según el tema, ADR-098) */
-      border-top: var(--hc-card-stripe, 0px) solid var(--hc-card-hobby, var(--mat-sys-primary));
       transition:
         box-shadow 160ms ease,
         transform 160ms ease;
@@ -201,7 +212,7 @@ export interface ItemCardData {
       margin-top: 4px;
       align-self: flex-start;
       padding: 2px 8px;
-      border-radius: 999px;
+      border-radius: var(--hc-control-radius);
       background: var(--mat-sys-primary-container);
       color: var(--mat-sys-on-primary-container);
     }
@@ -228,7 +239,7 @@ export interface ItemCardData {
         width: 56px;
         flex: none;
         margin: 8px;
-        border-radius: 8px;
+        border-radius: var(--hc-radius-sm);
         overflow: hidden;
         mat-icon {
           font-size: 28px;
@@ -256,6 +267,8 @@ export interface ItemCardData {
   `,
 })
 export class ItemCard {
+  /** Si la imagen no carga, se ve el marcador con las iniciales en lugar de un hueco. */
+  protected readonly brokenCover = signal(false);
   private readonly appearance = inject(AppearanceService);
   private readonly navigation = inject(NavigationService);
   /** Color del hobby del item para esta persona (el suyo o el del hobby). */

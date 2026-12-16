@@ -143,7 +143,7 @@ const TYPES = [
     .badge {
       font: var(--mat-sys-label-medium);
       padding: 2px 10px;
-      border-radius: 999px;
+      border-radius: var(--hc-control-radius);
       background: var(--mat-sys-primary-container);
       color: var(--mat-sys-on-primary-container);
     }

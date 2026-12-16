@@ -280,7 +280,7 @@ interface Form {
       max-width: 860px;
       padding: 16px;
       margin-bottom: 16px;
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       border: 1px solid var(--mat-sys-outline-variant);
       display: flex;
       flex-direction: column;
@@ -291,7 +291,7 @@ interface Form {
     }
     fieldset {
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
       padding: 8px 12px 12px;
       margin: 8px 0 0;
       legend {
@@ -344,7 +344,7 @@ interface Form {
     .state {
       font: var(--mat-sys-label-small);
       padding: 2px 8px;
-      border-radius: 8px;
+      border-radius: var(--hc-control-radius);
       background: var(--mat-sys-surface-container-highest);
       &.SENT {
         background: var(--mat-sys-primary-container);

@@ -312,7 +312,7 @@ class IgdbConnector implements CatalogConnector {
 			}
 			// Modelo nuevo: organization 2 = PEGI; rating_category.rating = "3", "PEGI 7", "Twelve"…
 			if (r.path("organization").asInt(-1) == 2) {
-				String text = r.path("rating_category").path("rating").asText("").toLowerCase(java.util.Locale.ROOT);
+				String text = r.path("rating_category").path("rating").asString("").toLowerCase(java.util.Locale.ROOT);
 				for (String[] age : new String[][] { { "18", "eighteen" }, { "16", "sixteen" }, { "12", "twelve" },
 						{ "7", "seven" }, { "3", "three" } }) {
 					if (text.matches(".*\\b" + age[0] + "\\b.*") || text.contains(age[1])) {
@@ -328,7 +328,7 @@ class IgdbConnector implements CatalogConnector {
 	static String officialWebsite(JsonNode websites) {
 		for (JsonNode w : websites) {
 			if ((w.path("category").asInt(-1) == 1 || w.path("type").asInt(-1) == 1) && w.hasNonNull("url")) {
-				String url = w.path("url").asText();
+				String url = w.path("url").asString();
 				return url.startsWith("http") && url.length() <= 500 ? url : null;
 			}
 		}

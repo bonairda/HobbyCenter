@@ -67,7 +67,7 @@ import { listAuthProviders } from '../api/fn/o-auth-controller/list-auth-provide
       gap: 10px;
       min-height: 40px;
       border: 1px solid var(--mat-sys-outline);
-      border-radius: 20px;
+      border-radius: var(--hc-control-radius);
       color: var(--mat-sys-on-surface);
       text-decoration: none;
       font: var(--mat-sys-label-large);

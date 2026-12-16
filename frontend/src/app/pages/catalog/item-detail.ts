@@ -1,3 +1,4 @@
+import { CoverPlaceholder } from '../../shared/cover-placeholder';
 import { PriceHistory } from '../../shared/price-history';
 import { ItemEditions } from '../../shared/editions';
 import { ItemJournal } from '../../shared/journal';
@@ -49,6 +50,7 @@ import { ShopOffers } from '../shop/shop-extras';
 @Component({
   selector: 'hc-item-detail',
   imports: [
+    CoverPlaceholder,
     PriceHistory,
     ItemEditions,
     ItemJournal,
@@ -99,10 +101,18 @@ import { ShopOffers } from '../shop/shop-extras';
           [style.--hc-cover]="i.coverUrl ? 'url(' + i.coverUrl + ')' : null"
         >
           <div class="cover">
-            @if (selectedImage() ?? i.coverUrl; as src) {
-              <img [src]="src" [alt]="i.title" />
+            @if ((selectedImage() ?? i.coverUrl) && !brokenCover(); as _) {
+              <img
+                [src]="selectedImage() ?? i.coverUrl"
+                [alt]="i.title"
+                (error)="brokenCover.set(true)"
+              />
             } @else {
-              <mat-icon>{{ i.contentTypeIcon || 'category' }}</mat-icon>
+              <hc-cover-placeholder
+                [title]="i.title"
+                [icon]="i.contentTypeIcon"
+                [hobby]="i.hobby"
+              />
             }
           </div>
           <div class="info">
@@ -171,12 +181,12 @@ import { ShopOffers } from '../shop/shop-extras';
         @if (i.images.length) {
           <div class="gallery">
             @if (i.coverUrl) {
-              <button class="thumb" (click)="selectedImage.set(null)">
+              <button class="thumb" (click)="selectedImage.set(null); brokenCover.set(false)">
                 <img [src]="i.coverUrl" alt="" />
               </button>
             }
             @for (img of i.images; track img.fileId) {
-              <button class="thumb" (click)="selectedImage.set(img.url)">
+              <button class="thumb" (click)="selectedImage.set(img.url); brokenCover.set(false)">
                 <img [src]="img.url" alt="" />
               </button>
             }
@@ -247,7 +257,7 @@ import { ShopOffers } from '../shop/shop-extras';
         }
 
         @if (i.status === 'PUBLISHED') {
-          <hc-shop-offers [itemId]="i.id" />
+          <hc-shop-offers [itemId]="i.id" [title]="i.title" />
         }
 
         @if (i.status === 'PUBLISHED' && hobbyInfo()?.hobby?.modules?.includes('REVIEWS')) {
@@ -295,7 +305,7 @@ import { ShopOffers } from '../shop/shop-extras';
       gap: 24px;
       margin: 16px 0;
       padding: 24px;
-      border-radius: calc(var(--hc-radius, 16px) + 8px);
+      border-radius: var(--hc-radius);
       overflow: hidden;
       isolation: isolate;
       background: var(--mat-sys-surface-container-low);
@@ -331,9 +341,18 @@ import { ShopOffers } from '../shop/shop-extras';
         }
       }
     }
+    /* Sin portada: el hueco es más pequeño y la ficha gana sitio (ADR-114) */
+    .top:not(.has-cover) {
+      grid-template-columns: minmax(140px, 200px) 1fr;
+      .cover {
+        align-self: start;
+        box-shadow: none;
+      }
+    }
     .cover {
+      position: relative;
       aspect-ratio: 3 / 4;
-      border-radius: var(--hc-radius, 16px);
+      border-radius: var(--hc-radius);
       box-shadow: var(--mat-sys-level3);
       overflow: hidden;
       background: var(--mat-sys-surface-container);
@@ -380,7 +399,10 @@ import { ShopOffers } from '../shop/shop-extras';
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
-      margin-top: 16px;
+      margin-top: 8px;
+      &:empty {
+        display: none;
+      }
     }
     .reject {
       display: flex;
@@ -404,7 +426,7 @@ import { ShopOffers } from '../shop/shop-extras';
       cursor: pointer;
       img {
         height: 72px;
-        border-radius: 8px;
+        border-radius: var(--hc-radius-sm);
       }
     }
     .attrs {
@@ -443,7 +465,7 @@ import { ShopOffers } from '../shop/shop-extras';
       align-items: center;
       margin-top: 24px;
       padding: 12px 16px;
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
       background: var(--mat-sys-surface-container);
     }
     .muted-text {
@@ -476,6 +498,8 @@ export class ItemDetail {
   protected readonly schema = signal<AttributeView[]>([]);
   protected readonly notFound = signal(false);
   protected readonly selectedImage = signal<string | null>(null);
+  /** Si la imagen no carga, se ve el marcador con las iniciales. */
+  protected readonly brokenCover = signal(false);
   protected readonly reason = signal('');
   /** Noticias que mencionan el item (las 5 últimas) y si hay más. */
   protected readonly news = signal<NewsView[]>([]);
@@ -526,6 +550,7 @@ export class ItemDetail {
   protected load(id: string): void {
     this.notFound.set(false);
     this.selectedImage.set(null);
+    this.brokenCover.set(false);
     this.api
       .invoke(getItem, { id })
       .then((item) => {

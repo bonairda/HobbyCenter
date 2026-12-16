@@ -101,7 +101,7 @@ const PAGE = 50;
                             [checked]="v.enabled"
                             [disabled]="!canWrite() || saving()"
                             (change)="save(p, f, $event.checked, v.limit)"
-                            [attr.aria-label]="p.code + ' ' + f.key"
+                            [aria-label]="p.code + ' ' + f.key"
                           />
                           @if (f.type === 'LIMIT' && v.enabled) {
                             <input
@@ -250,14 +250,14 @@ const PAGE = 50;
     .limit {
       width: 90px;
       padding: 4px 6px;
-      border-radius: 6px;
+      border-radius: var(--hc-radius-sm);
       border: 1px solid var(--mat-sys-outline);
       background: var(--mat-sys-surface);
       color: var(--mat-sys-on-surface);
     }
     .tag {
       padding: 2px 8px;
-      border-radius: 8px;
+      border-radius: var(--hc-control-radius);
       margin-left: 4px;
       background: var(--mat-sys-surface-container-high);
       font: var(--mat-sys-label-medium);

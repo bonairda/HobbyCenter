@@ -76,6 +76,9 @@ springdoc:
     path: /swagger-ui.html
 
 hobbycenter:
+  ai:
+    # Proveedor de IA propio en la red interna (p. ej., un modelo en el mismo servidor): solo si se activa (ADR-112)
+    allow-private-addresses: ${AI_ALLOW_PRIVATE_ADDRESSES:false}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
   mail:
@@ -157,6 +160,9 @@ hobbycenter:
     allow-private-addresses: true
   news:
     # En local se permiten fuentes en localhost (feeds de prueba); nunca en producción
+    allow-private-addresses: true
+  ai:
+    # En local, un modelo propio en localhost (p. ej., Ollama); en producción, AI_ALLOW_PRIVATE_ADDRESSES
     allow-private-addresses: true
   notification:
     # Claves VAPID solo para desarrollo local

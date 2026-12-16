@@ -151,7 +151,7 @@ export interface JournalDialogData {
     }
     .players {
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 12px;
+      border-radius: var(--hc-radius);
       padding: 8px 12px;
       margin: 0 0 16px;
       legend {

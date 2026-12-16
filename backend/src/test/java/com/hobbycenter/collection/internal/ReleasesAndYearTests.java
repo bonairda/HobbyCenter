@@ -47,7 +47,7 @@ class ReleasesAndYearTests {
 	@Test
 	void releaseCalendarAndReleaseDayAlert() {
 		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
-		LocalDate today = LocalDate.now();
+		LocalDate today = LocalDate.now(java.time.ZoneOffset.UTC);
 		UUID item = item("Lanzamiento " + UUID.randomUUID(), today);
 
 		assertThat(JsonPath.<List<String>>read(body(send(null, "GET",
@@ -70,11 +70,11 @@ class ReleasesAndYearTests {
 	@Test
 	void yearReviewCountsOnlyPublicThings() {
 		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
-		int year = LocalDate.now().getYear();
+		int year = LocalDate.now(java.time.ZoneOffset.UTC).getYear();
 		UUID done = item("Terminado " + UUID.randomUUID(), null);
 		UUID secret = item("Secreto " + UUID.randomUUID(), null);
 		send(ana, "PUT", "/api/v1/me/items/" + done,
-				"{\"inCollection\":true,\"trackingStatus\":\"COMPLETED\",\"finishedAt\":\"%s\"}".formatted(LocalDate.now()));
+				"{\"inCollection\":true,\"trackingStatus\":\"COMPLETED\",\"finishedAt\":\"%s\"}".formatted(LocalDate.now(java.time.ZoneOffset.UTC)));
 		send(ana, "PUT", "/api/v1/me/items/" + secret,
 				"{\"inCollection\":true,\"trackingStatus\":\"COMPLETED\",\"visibility\":\"PRIVATE\"}");
 		send(ana, "POST", "/api/v1/me/journal",

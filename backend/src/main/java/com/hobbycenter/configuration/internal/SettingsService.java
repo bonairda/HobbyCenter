@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -60,13 +59,14 @@ class SettingsService implements SystemSettings {
 	}
 
 	@Override
-	@Cacheable(cacheNames = ConfigCache.SETTINGS, key = "#key")
 	public Optional<Object> get(String key) {
-		return jdbc.sql("SELECT value::text FROM system_settings WHERE key = :key")
-			.param("key", key)
-			.query(String.class)
-			.optional()
-			.map(Json::toObject);
+		return cache.get(ConfigCache.SETTINGS, key, () -> {
+			return jdbc.sql("SELECT value::text FROM system_settings WHERE key = :key")
+				.param("key", key)
+				.query(String.class)
+				.optional()
+				.map(Json::toObject);
+		});
 	}
 
 	List<Setting> list() {

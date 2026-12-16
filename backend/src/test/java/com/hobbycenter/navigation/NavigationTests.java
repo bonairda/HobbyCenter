@@ -57,6 +57,14 @@ class NavigationTests {
 				assertThat(json).extractingPath("$.user[*].route").asArray()
 					.contains("/u/" + user.username(), "/settings")
 					.doesNotContain("/admin");
+				// El menú del avatar agrupa colección y compraventa en submenús (ADR-115)
+				assertThat(json).extractingPath("$.user[?(@.route == '#collection')].children[*].route")
+					.asArray()
+					.contains("/lists", "/goals", "/u/" + user.username() + "/stats");
+				assertThat(json).extractingPath("$.user[?(@.route == '#trading')].children[*].route")
+					.asArray()
+					.contains("/marketplace/me", "/reservations", "/trades");
+				assertThat(json).extractingPath("$.user[*].route").asArray().doesNotContain("/lists");
 				assertThat(json).extractingPath("$.admin").asArray().isEmpty();
 			});
 	}

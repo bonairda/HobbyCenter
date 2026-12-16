@@ -29,7 +29,7 @@
   display: flex;
   flex-direction: column;
   border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 12px;
+  border-radius: var(--hc-radius);
   overflow: hidden;
 }
 
@@ -66,7 +66,7 @@
 
 .status {
   padding: 2px 8px;
-  border-radius: 8px;
+  border-radius: var(--hc-control-radius);
   font: var(--mat-sys-label-medium);
   background: var(--mat-sys-surface-container-highest);
 
@@ -111,4 +111,10 @@
 .scope-title h2 {
   font: var(--mat-sys-title-medium);
   margin: 16px 0 8px;
+}
+
+.hint {
+  margin: 0 0 12px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
 }

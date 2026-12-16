@@ -91,7 +91,7 @@ import { rating } from './market-utils';
       display: flex;
       flex-direction: column;
       padding: 16px;
-      border-radius: 16px;
+      border-radius: var(--hc-radius);
       background: var(--mat-sys-surface-container);
       strong {
         font: var(--mat-sys-headline-medium);

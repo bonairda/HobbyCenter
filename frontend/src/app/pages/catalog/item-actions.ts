@@ -3,7 +3,6 @@ import { MyItems } from '../../core/collection/my-items.service';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -44,7 +43,6 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
     WishlistAlert,
     RouterLink,
     MatButtonModule,
-    MatCardModule,
     MatCheckboxModule,
     MatFormFieldModule,
     MatIconModule,
@@ -54,8 +52,9 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
     TranslocoDirective,
   ],
   template: `
-    <mat-card appearance="outlined" class="actions" *transloco="let t">
-      <mat-card-content>
+    <!-- Sin recuadro propio: va dentro de la cabecera de la ficha, que ya es un panel (ADR-113) -->
+    <div class="actions" *transloco="let t">
+      <div>
         @if (!auth.isAuthenticated()) {
           <p class="login">
             <a mat-button routerLink="/login" [queryParams]="{ returnUrl: returnUrl() }">
@@ -298,8 +297,8 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
             }
           }
         }
-      </mat-card-content>
-    </mat-card>
+      </div>
+    </div>
   `,
   styles: `
     .actions {
@@ -311,6 +310,10 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
       gap: 8px;
       align-items: center;
       margin-bottom: 8px;
+    }
+    /* El seguimiento, separado de los botones: la etiqueta del campo no se pega a ellos */
+    .row + .row {
+      margin-top: 16px;
     }
     .on {
       background: var(--mat-sys-tertiary);
@@ -341,6 +344,15 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
     }
     .toggle {
       margin-left: -12px;
+    }
+    /* Detalles de mi ejemplar: cada parte en su línea, con aire */
+    hc-edition-select {
+      display: block;
+      margin: 12px 0 4px;
+    }
+    .trade {
+      display: block;
+      margin: 0 0 16px -8px;
     }
     .details {
       display: grid;
