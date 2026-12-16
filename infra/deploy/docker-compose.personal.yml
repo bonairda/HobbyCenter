@@ -1,0 +1,50 @@
+# Servidor personal (ADR-118): añade al despliegue normal el almacén de ficheros y el buzón de
+# correo, para no depender de cuentas externas (Cloudflare R2, Resend).
+# Lo activa COMPOSE_FILE en el .env que escribe setup-personal.sh.
+services:
+  web:
+    volumes:
+      - ./personal.caddy:/etc/caddy/extra/personal.caddy:ro
+
+  backend:
+    mem_limit: 2g
+    environment:
+      # Guarda los ficheros por la red interna; el navegador los descarga a través de Caddy
+      S3_ENDPOINT: http://s3:8333
+      S3_PUBLIC_ENDPOINT: https://${SITE_ADDRESS}
+      S3_REGION: us-east-1
+      S3_BUCKET: hobbycenter-files
+      HOBBYCENTER_FILES_CREATEBUCKET: "true"
+      MAIL_HOST: mailpit
+      MAIL_PORT: "1025"
+      MAIL_USERNAME: hobbycenter
+      MAIL_PASSWORD: interno
+      MAIL_STARTTLS: "false"
+    depends_on:
+      - s3
+      - mailpit
+
+  s3:
+    image: chrislusf/seaweedfs:4.54
+    restart: unless-stopped
+    command: server -dir=/data -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json -master.volumeSizeLimitMB=1024
+    volumes:
+      - s3-data:/data
+      - ./s3.json:/etc/seaweedfs/s3.json:ro
+
+  # Los correos no salen del servidor: se leen con un túnel SSH (ver la guía)
+  mailpit:
+    image: axllent/mailpit:v1.34.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+      MP_DATABASE: /data/mailpit.db
+    volumes:
+      - mail-data:/data
+
+volumes:
+  s3-data:
+  mail-data:

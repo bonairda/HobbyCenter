@@ -62,14 +62,22 @@ jobs:
     runs-on: ubuntu-latest
     environment: staging
     steps:
+      # Las imágenes son privadas: el servidor usa el token de este trabajo, que caduca al acabar
       - name: Actualizar contenedores por SSH
         uses: appleboy/ssh-action@v1.2.5
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
         with:
+          envs: GHCR_TOKEN,GHCR_USER
           host: ${{ vars.STAGING_HOST }}
           username: ${{ vars.STAGING_USER || 'deploy' }}
           key: ${{ secrets.STAGING_SSH_KEY }}
           script: |
+            set -e
             cd /opt/hobbycenter
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            trap 'docker logout ghcr.io' EXIT
             sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=${{ github.sha }}/" .env
             docker compose pull
             docker compose up -d --remove-orphans

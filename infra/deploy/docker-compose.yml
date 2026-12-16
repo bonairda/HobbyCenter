@@ -14,7 +14,7 @@ services:
       - "443:443/udp"
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS}
-      ACME_EMAIL: ${ACME_EMAIL}
+      ACME_EMAIL_OPTION: ${ACME_EMAIL:+email ${ACME_EMAIL}}
       BACKEND: backend:8080
     volumes:
       - caddy-data:/data

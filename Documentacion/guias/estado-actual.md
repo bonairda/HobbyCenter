@@ -53,6 +53,7 @@ Detalle de cada fase en la [bitácora](../09-bitacora-fases.md); plan completo e
 7. La **release pública es la Fase 28** y sigue aparcada hasta que la decida el propietario del producto.
 8. **Pago protegido** (persona responsable, cuando se quiera): está preparado y desactivado. Los pasos para activarlo (Stripe Connect, pasarela, alta de vendedores, webhooks y `PROTECTED_PAYMENTS_ENABLED=true`) están en el [ADR-106](../08-registro-decisiones.md#adr-106).
 9. Cada fase nueva sube la versión (`0.N.0`) y publica sus novedades ([guía de desarrollo](02-desarrollo.md#versión-y-novedades)).
+10. **Servidor personal** (uso diario del propietario desde su móvil): preparado; falta contratar el VPS y seguir la [guía](06-servidor-personal.md). Lo que vaya encontrando marcará las siguientes mejoras.
 
 ## Decisiones pendientes
 

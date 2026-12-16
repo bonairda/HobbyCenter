@@ -13,6 +13,18 @@ Plantilla:
 
 ---
 
+## Servidor personal para el uso diario — 2026-12-16
+
+**Hecho** ([ADR-118](08-registro-decisiones.md#adr-118)):
+- Montaje de un VPS personal con un script ([guía](guias/06-servidor-personal.md)): ficheros y correo en el servidor, HTTPS sin dominio y despliegue automático desde `main`.
+- `S3_PUBLIC_ENDPOINT` para firmar las descargas con la dirección pública.
+- Clave de depuración fija para que los APK se actualicen sin desinstalar.
+- Caddy no arrancaba con `ACME_EMAIL` vacío (afectaba también a staging): corregido.
+
+**Pruebas:** el despliegue completo en Docker local (alta, correo, sesión, subida y descarga firmada, copia de seguridad) y el script de preparación en un Ubuntu 24.04 con `systemctl`, `ufw` y Docker simulados.
+
+**Pendiente:** contratar el VPS (persona responsable), estrenar `personal-server.sh` contra él y probar el APK en el móvil.
+
 ## Dependencias al día y Capacitor 9 — 2026-12-16
 
 **Hecho** ([ADR-117](08-registro-decisiones.md#adr-117)):

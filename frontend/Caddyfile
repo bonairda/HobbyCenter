@@ -2,7 +2,8 @@
 # SITE_ADDRESS: dominio público (p.ej. staging.hobbycenter.app); Caddy obtiene el
 # certificado TLS automáticamente. BACKEND: host:puerto del backend en la red de Compose.
 {
-	email {$ACME_EMAIL}
+	# «email …» o nada: Caddy no arranca con un email vacío (lo compone el docker-compose.yml)
+	{$ACME_EMAIL_OPTION}
 }
 
 {$SITE_ADDRESS} {
@@ -21,6 +22,9 @@
 		Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https:; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 		-Server
 	}
+
+	# Rutas propias de un despliegue (servidor personal, ADR-118); normalmente no hay ninguna
+	import /etc/caddy/extra/*.caddy
 
 	# API y health checks públicos al backend; el resto de Actuator no se expone
 	handle /api/* {

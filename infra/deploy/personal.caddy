@@ -1,0 +1,9 @@
+# Servidor personal (ADR-118): descarga de ficheros con URL firmada. Solo lectura: subir y
+# borrar lo hace el backend por la red interna.
+@files {
+	method GET HEAD
+	path /hobbycenter-files/*
+}
+handle @files {
+	reverse_proxy s3:8333
+}
