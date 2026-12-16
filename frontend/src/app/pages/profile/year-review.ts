@@ -293,7 +293,7 @@ export function hasContent(r: YearReviewView): boolean {
       .nocover {
         width: 100%;
         aspect-ratio: 3 / 4;
-        object-fit: cover;
+        object-fit: contain;
         border-radius: var(--hc-radius);
         background: var(--mat-sys-surface-container-high);
         display: grid;

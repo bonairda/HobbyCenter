@@ -4,14 +4,17 @@ import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
@@ -21,6 +24,8 @@ import com.hobbycenter.configuration.HobbyCatalog.ContentTypeSummary;
 import com.hobbycenter.content.ItemCatalog;
 import com.hobbycenter.content.ItemCatalog.ItemSummary;
 import com.hobbycenter.files.FileCatalog;
+import com.hobbycenter.integration.MemberLists;
+import com.hobbycenter.integration.MemberLists.ListEntry;
 import com.hobbycenter.shared.web.ApiException;
 
 /**
@@ -35,10 +40,15 @@ public class CollectionImportService {
 
 	static final int MAX_ROWS = 2000;
 
-	/** MATCHED: seguro (id, código o mismo título); DOUBTFUL: título parecido; NOT_FOUND: sin candidato. */
+	private static final int MAX_NOTES = 5000;
+
+	/**
+	 * MATCHED: seguro (id, código o mismo título); DOUBTFUL: título parecido; NEW: no está, pero se
+	 * añade al catálogo al importarlo (listas de otras webs, ADR-135); NOT_FOUND: sin candidato.
+	 */
 	enum Match {
 
-		MATCHED, DOUBTFUL, NOT_FOUND
+		MATCHED, DOUBTFUL, NEW, NOT_FOUND
 
 	}
 
@@ -47,15 +57,26 @@ public class CollectionImportService {
 
 	/** Una fila leída: lo que dice, con qué item se empareja y lo que se guardaría. */
 	record PreviewRow(int line, String title, String code, Match match, Candidate candidate, UserItemRequest data,
-			String error) {
+			String error, String externalId) {
+
+		PreviewRow(int line, String title, String code, Match match, Candidate candidate, UserItemRequest data,
+				String error) {
+			this(line, title, code, match, candidate, data, error, null);
+		}
+
 	}
 
-	/** @param source formato reconocido: CSV, GOODREADS, LETTERBOXD, LETTERBOXD_WATCHLIST, BGG o MAL (ADR-105) */
+	/**
+	 * @param source formato reconocido: CSV, GOODREADS, LETTERBOXD, LETTERBOXD_WATCHLIST, BGG o MAL
+	 * (ADR-105), o la web de la que viene la lista
+	 * @param toAdd filas NEW
+	 */
 	record Preview(int total, int matched, int doubtful, int notFound, int invalid, List<PreviewRow> rows,
-			String source) {
+			String source, int toAdd) {
 	}
 
-	record ApplyRow(UUID itemId, UserItemRequest data) {
+	/** @param externalId en lugar de {@code itemId}, en las filas NEW */
+	record ApplyRow(UUID itemId, UserItemRequest data, String externalId) {
 	}
 
 	record RowError(int index, UUID itemId, String error) {
@@ -103,7 +124,11 @@ public class CollectionImportService {
 
 	private final CollectionService collection;
 
-	CollectionImportService(ItemCatalog items, HobbyCatalog catalog, HobbyRules rules, CollectionService collection) {
+	private final MemberLists lists;
+
+	CollectionImportService(ItemCatalog items, HobbyCatalog catalog, HobbyRules rules, CollectionService collection,
+			MemberLists lists) {
+		this.lists = lists;
 		this.items = items;
 		this.catalog = catalog;
 		this.rules = rules;
@@ -137,7 +162,7 @@ public class CollectionImportService {
 		}
 		List<ContentTypeSummary> types = catalog.publicContentTypes()
 			.stream()
-			.filter(t -> t.hobbyId().equals(hobby.id()) && t.collectible())
+			.filter(t -> t.hobbyId().equals(hobby.id()) && (t.collectible() || t.trackable()))
 			.toList();
 		if (types.isEmpty()) {
 			throw ApiException.unprocessable("module-disabled", "Collections are not enabled for this hobby");
@@ -231,33 +256,126 @@ public class CollectionImportService {
 				case DOUBTFUL -> doubtful++;
 				default -> notFound++;
 			}
-			rows.add(new PreviewRow(r.line(), title, code, match, item == null ? null : candidate(item), data, null));
+			rows.add(new PreviewRow(r.line(), title, code, match, item == null ? null : candidate(item),
+					item == null ? data : fit(data, item), null));
 		}
-		return new Preview(rows.size(), matched, doubtful, notFound, invalid, rows, translated.source().name());
+		return new Preview(rows.size(), matched, doubtful, notFound, invalid, rows, translated.source().name(), 0);
+	}
+
+	/** Webs de las que se puede traer la lista de una persona en ese hobby (ADR-135). */
+	List<MemberLists.ListSource> listSources(String hobbySlug) {
+		return rules.activeHobby(hobbySlug).map(h -> lists.sources(h.id())).orElse(List.of());
+	}
+
+	/** Lee la lista pública de una persona en otra web y la empareja con el catálogo (no guarda nada). */
+	Preview previewList(UUID userId, String hobbySlug, String source, String username) {
+		HobbyCatalog.HobbySummary hobby = rules.activeHobby(hobbySlug).orElseThrow(() -> ApiException.notFound("Hobby"));
+		List<String> states = rules.trackingStates(hobby).stream().map(HobbyRules.TrackingState::code).toList();
+		Map<String, ContentTypeSummary> types = new HashMap<>();
+		catalog.publicContentTypes()
+			.stream()
+			.filter(t -> t.hobbyId().equals(hobby.id()) && (t.collectible() || t.trackable()))
+			.forEach(t -> types.put(t.code(), t));
+		List<ListEntry> entries = lists.read(source, hobby.id(), username, userId)
+			.stream()
+			.filter(e -> types.containsKey(e.type()))
+			.toList();
+		Map<UUID, ItemSummary> known = items
+			.find(entries.stream().map(ListEntry::itemId).filter(Objects::nonNull).collect(Collectors.toSet()));
+		// Sin número que lo identifique en el catálogo, queda el título
+		Map<String, Set<String>> titles = new HashMap<>();
+		entries.stream()
+			.filter(e -> e.itemId() == null && e.externalId() == null && !blank(e.title()))
+			.forEach(e -> titles.computeIfAbsent(e.type(), k -> new HashSet<>()).add(e.title()));
+		Map<String, Map<String, ItemSummary>> similar = new HashMap<>();
+		titles.forEach((type, t) -> similar.put(type, items.similarTitles(types.get(type).id(), t)));
+
+		List<PreviewRow> rows = new ArrayList<>();
+		Map<Match, Integer> counts = new EnumMap<>(Match.class);
+		for (ListEntry e : entries) {
+			ItemSummary item = e.itemId() == null ? null : known.get(e.itemId());
+			item = item != null && item.published() ? item : null;
+			Match match = item != null ? Match.MATCHED : e.externalId() != null ? Match.NEW : Match.NOT_FOUND;
+			if (match == Match.NOT_FOUND && e.itemId() == null) {
+				item = similar.getOrDefault(e.type(), Map.of()).get(e.title());
+				if (item != null) {
+					match = normalize(ItemRefs.title(item)).equals(normalize(e.title())) ? Match.MATCHED : Match.DOUBTFUL;
+				}
+			}
+			counts.merge(match, 1, Integer::sum);
+			rows.add(new PreviewRow(rows.size() + 1, e.title(), "", match, item == null ? null : candidate(item),
+					data(e, states), null, match == Match.NEW ? e.externalId() : null));
+		}
+		return new Preview(rows.size(), counts.getOrDefault(Match.MATCHED, 0), counts.getOrDefault(Match.DOUBTFUL, 0),
+				counts.getOrDefault(Match.NOT_FOUND, 0), 0, rows, source, counts.getOrDefault(Match.NEW, 0));
+	}
+
+	/**
+	 * Esas listas dicen qué has visto o leído, no qué tienes: van al seguimiento. Si el hobby no tiene
+	 * ese estado, a la lista de deseos o a la colección. Nada quita lo que ya hubiera.
+	 */
+	private static UserItemRequest data(ListEntry e, List<String> states) {
+		String notes = e.notes() == null || e.notes().length() <= MAX_NOTES ? e.notes() : e.notes().substring(0, MAX_NOTES);
+		String status = e.status() == null ? null : adaptStatus(e.status(), states);
+		boolean planned = "PLANNED".equals(e.status());
+		return new UserItemRequest(status == null && !planned ? Boolean.TRUE : null,
+				status == null && planned ? Boolean.TRUE : null, null, status,
+				e.progress() == null ? null : Map.of(ProgressRules.COUNT, e.progress()), null, null, null, null, null,
+				e.rating(), notes, null, null, e.startedAt(), e.finishedAt(), null, null, null);
+	}
+
+	/** Lo mismo con otra respuesta a «¿lo tengo?». */
+	private static UserItemRequest owned(UserItemRequest d, Boolean inCollection) {
+		return new UserItemRequest(inCollection, d.inWishlist(), d.wishlistPriority(), d.trackingStatus(), d.progress(),
+				d.quantity(), d.condition(), d.acquiredAt(), d.purchasePriceCents(), d.currency(), d.personalRating(),
+				d.notes(), d.customAttributes(), d.visibility(), d.startedAt(), d.finishedAt(), d.editionId(),
+				d.clearEdition(), d.forTrade());
+	}
+
+	/** Lo que solo se sigue (un anime) no puede estar en la colección: basta con su estado. */
+	private UserItemRequest fit(UserItemRequest d, ItemSummary item) {
+		boolean collectible = catalog.contentType(item.contentTypeId()).map(ContentTypeSummary::collectible).orElse(true);
+		return !collectible && Boolean.TRUE.equals(d.inCollection())
+				&& (d.trackingStatus() != null || Boolean.TRUE.equals(d.inWishlist())) ? owned(d, null) : d;
 	}
 
 	/** Guarda las filas confirmadas (mezclando con lo que ya hubiera); cada error va con su fila. */
-	Result apply(UUID userId, List<ApplyRow> rows) {
+	Result apply(UUID userId, List<ApplyRow> rows, String source, boolean toCollection) {
 		if (rows == null || rows.isEmpty()) {
 			throw ApiException.badRequest("validation", "rows: at least one");
 		}
 		if (rows.size() > MAX_ROWS) {
 			throw ApiException.badRequest("csv-too-long", "At most " + MAX_ROWS + " rows");
 		}
+		Map<String, UUID> added = lists.importMissing(source,
+				rows.stream()
+					.filter(r -> r.itemId() == null && !blank(r.externalId()))
+					.map(ApplyRow::externalId)
+					.toList(),
+				userId);
+		// «Ponerlo también en mi colección»: lo visto o leído que se puede tener, no lo pendiente
+		Map<UUID, ItemSummary> known = !toCollection ? Map.of()
+				: items.find(java.util.stream.Stream
+					.concat(rows.stream().map(ApplyRow::itemId).filter(Objects::nonNull), added.values().stream())
+					.collect(Collectors.toSet()));
 		int saved = 0;
 		List<RowError> errors = new ArrayList<>();
 		for (int i = 0; i < rows.size(); i++) {
 			ApplyRow r = rows.get(i);
-			if (r.itemId() == null || r.data() == null) {
-				errors.add(new RowError(i, r.itemId(), "validation"));
+			UUID itemId = r.itemId() != null ? r.itemId() : r.externalId() == null ? null : added.get(r.externalId());
+			if (itemId == null || r.data() == null) {
+				errors.add(new RowError(i, itemId, r.externalId() == null ? "validation" : "list-item-unavailable"));
 				continue;
 			}
 			try {
-				collection.save(userId, r.itemId(), r.data(), false, null);
+				ItemSummary item = known.get(itemId);
+				UserItemRequest data = item == null || "PLANNED".equals(r.data().trackingStatus())
+						|| Boolean.TRUE.equals(r.data().inWishlist()) ? r.data() : fit(owned(r.data(), true), item);
+				collection.save(userId, itemId, data, false, null);
 				saved++;
 			}
 			catch (ApiException ex) {
-				errors.add(new RowError(i, r.itemId(), ex.type()));
+				errors.add(new RowError(i, itemId, ex.type()));
 			}
 		}
 		return new Result(saved, errors);

@@ -68,6 +68,19 @@ Los ficheros de Firebase no sirven para esto: hace falta un cliente de OAuth, qu
 
 En la app Android se entra en el navegador y se vuelve a la app. Como Google no puede ver tu servidor, Android no abre la app solo: sale un botón **Abrir la app** (ADR-129). No hace falta un APK nuevo.
 
+## Traer listas de otras webs <a id="listas"></a>
+
+Cada persona puede partir de la lista que ya tiene en otra web: **Seguimiento** › **Traer mi lista de otra web**, elegir la web y escribir su nombre de usuario. La lista tiene que ser pública.
+
+| Web | Qué hace falta en el servidor |
+|---|---|
+| AniList | Nada, con la integración de AniList activa |
+| MyAnimeList | Un *Client ID* gratuito: [myanimelist.net/apiconfig](https://myanimelist.net/apiconfig) › *Create ID* (tipo *other*) |
+| Letterboxd (cine) | La integración de TMDB activa, para las fichas |
+| Trakt (cine y series) | TMDB activa y un *Client ID* gratuito: [trakt.tv/oauth/applications](https://trakt.tv/oauth/applications) › *New application* |
+
+Los *Client ID* se pegan en Administración › Integraciones › **Listas de otras webs** (ADR-135).
+
 ## Traer los juegos de Steam <a id="steam"></a>
 
 Una vez, en el servidor:

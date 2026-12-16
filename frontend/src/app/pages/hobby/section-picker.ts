@@ -78,12 +78,16 @@ interface Preview {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px;
+      grid-template-rows: minmax(0, 1fr);
       align-items: center;
       aspect-ratio: 2.2;
       margin-bottom: 8px;
       overflow: hidden;
       img {
         width: 100%;
+        height: 100%;
+        min-height: 0;
+        object-fit: contain;
         border-radius: var(--hc-radius-sm);
       }
       mat-icon {

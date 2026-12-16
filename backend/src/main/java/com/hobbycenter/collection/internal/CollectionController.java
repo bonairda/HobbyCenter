@@ -281,11 +281,11 @@ class CollectionController {
 			String contentType, String coverUrl) {
 	}
 
-	/** @param match MATCHED, DOUBTFUL o NOT_FOUND; {@code error}: la fila no se puede leer (p. ej. invalid-quantity) */
+	/** @param match MATCHED, DOUBTFUL, NEW (se añade al catálogo con {@code externalId}) o NOT_FOUND; {@code error}: la fila no se puede leer (p. ej. invalid-quantity) */
 	record ImportPreviewRowView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int line,
 			String title, String code,
 			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String match,
-			ImportCandidateView candidate, UserItemRequest data, String error) {
+			ImportCandidateView candidate, UserItemRequest data, String error, String externalId) {
 	}
 
 	record ImportPreviewView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int total,
@@ -294,13 +294,29 @@ class CollectionController {
 			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int notFound,
 			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int invalid,
 			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) List<ImportPreviewRowView> rows,
-			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED, description = "Formato reconocido") String source) {
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED, description = "Formato reconocido") String source,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int toAdd) {
 	}
 
-	record ImportApplyRowRequest(UUID itemId, UserItemRequest data) {
+	/** @param externalId en lugar de {@code itemId}, en las filas NEW (hasta 20 por petición) */
+	record ImportApplyRowRequest(UUID itemId, UserItemRequest data, String externalId) {
 	}
 
-	record CollectionImportApplyRequest(List<ImportApplyRowRequest> rows) {
+	/**
+	 * @param source la web de la lista, si hay filas NEW
+	 * @param toCollection poner también en la colección lo visto o leído que se pueda tener
+	 */
+	record CollectionImportApplyRequest(List<ImportApplyRowRequest> rows, String source, Boolean toCollection) {
+	}
+
+	record ImportListSourceView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String code,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String name) {
+	}
+
+	/** @param username nombre de usuario en esa web, o la dirección de su perfil */
+	record ImportListRequest(@jakarta.validation.constraints.NotBlank String hobby,
+			@jakarta.validation.constraints.NotBlank String source,
+			@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 200) String username) {
 	}
 
 	record ImportRowErrorView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int index,
@@ -316,15 +332,31 @@ class CollectionController {
 	@PostMapping("/me/items/import/preview")
 	ImportPreviewView previewCollectionImport(@jakarta.validation.Valid @RequestBody CollectionImportRequest r) {
 		CurrentUser.id();
-		CollectionImportService.Preview p = importer.preview(r.hobby(), r.section(), r.csv(), r.format());
+		return view(importer.preview(r.hobby(), r.section(), r.csv(), r.format()));
+	}
+
+	/** Webs de las que puedo traer mi lista en ese hobby (ADR-135). */
+	@GetMapping("/me/items/import/sources")
+	List<ImportListSourceView> listImportSources(@RequestParam String hobby) {
+		CurrentUser.id();
+		return importer.listSources(hobby).stream().map(s -> new ImportListSourceView(s.code(), s.name())).toList();
+	}
+
+	/** Lee mi lista pública de otra web y la empareja con el catálogo (no guarda nada). */
+	@PostMapping("/me/items/import/list-preview")
+	ImportPreviewView previewListImport(@jakarta.validation.Valid @RequestBody ImportListRequest r) {
+		return view(importer.previewList(CurrentUser.id(), r.hobby(), r.source(), r.username()));
+	}
+
+	private static ImportPreviewView view(CollectionImportService.Preview p) {
 		return new ImportPreviewView(p.total(), p.matched(), p.doubtful(), p.notFound(), p.invalid(), p.rows()
 			.stream()
 			.map(x -> new ImportPreviewRowView(x.line(), x.title(), x.code(), x.match().name(),
 					x.candidate() == null ? null
 							: new ImportCandidateView(x.candidate().itemId(), x.candidate().title(),
 									x.candidate().contentType(), x.candidate().coverUrl()),
-					x.data(), x.error()))
-			.toList(), p.source());
+					x.data(), x.error(), x.externalId()))
+			.toList(), p.source(), p.toAdd());
 	}
 
 	/** Guarda las filas confirmadas (se mezclan con lo que ya tuvieras de cada item). */
@@ -332,7 +364,8 @@ class CollectionController {
 	CollectionImportResultView applyCollectionImport(@RequestBody CollectionImportApplyRequest r) {
 		CollectionImportService.Result result = importer.apply(CurrentUser.id(),
 				r.rows() == null ? List.of()
-						: r.rows().stream().map(x -> new CollectionImportService.ApplyRow(x.itemId(), x.data())).toList());
+						: r.rows().stream().map(x -> new CollectionImportService.ApplyRow(x.itemId(), x.data(), x.externalId())).toList(),
+				r.source(), Boolean.TRUE.equals(r.toCollection()));
 		return new CollectionImportResultView(result.saved(),
 				result.errors().stream().map(e -> new ImportRowErrorView(e.index(), e.itemId(), e.error())).toList());
 	}

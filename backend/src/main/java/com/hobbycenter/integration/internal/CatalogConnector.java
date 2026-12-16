@@ -111,18 +111,31 @@ interface CatalogConnector {
 
 		private final boolean authentication;
 
+		/** Código HTTP de la respuesta; 0 si no la hubo. */
+		private final int status;
+
 		ConnectorException(String message, boolean authentication) {
+			this(message, authentication, 0);
+		}
+
+		ConnectorException(String message, boolean authentication, int status) {
 			super(message);
 			this.authentication = authentication;
+			this.status = status;
 		}
 
 		ConnectorException(String message, Throwable cause) {
 			super(message, cause);
 			this.authentication = false;
+			this.status = 0;
 		}
 
 		boolean isAuthentication() {
 			return authentication;
+		}
+
+		int status() {
+			return status;
 		}
 
 	}

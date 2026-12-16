@@ -171,7 +171,7 @@ import { problemKey } from '../core/errors/problem';
     .nocover {
       width: 45px;
       height: 60px;
-      object-fit: cover;
+      object-fit: contain;
       border-radius: var(--hc-radius-sm);
       flex: none;
       background: var(--mat-sys-surface-container);

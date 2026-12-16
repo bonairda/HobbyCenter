@@ -582,6 +582,16 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | POST | `/me/devices/test` | 🔒 | Aviso de prueba a los dispositivos propios (10 por hora): `{devices, sent, error?}` |
 | GET | `/notifications/push-config` | 🔒 | Añade `mobile`: el servidor puede avisar a la app Android |
 
+### Listas de otras webs (ADR-135)
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| GET | `/me/items/import/sources?hobby=` | 🔒 | Webs de las que se puede traer la lista en ese hobby: `[{code, name}]` |
+| POST | `/me/items/import/list-preview` `{hobby, source, username}` | 🔒 | Lee la lista pública y la empareja; no guarda nada. Como `/me/items/import/preview`, con `toAdd` y filas `NEW` con `externalId`. 404 `list-user-not-found` (no existe o es privada), 422 `list-source-disabled`, 429 `list-rate-limited` (20 por hora), 502 `list-source-unavailable` |
+| POST | `/me/items/import` | 🔒 | Además: `source`, `toCollection` y, en las filas `NEW`, `externalId` en lugar de `itemId` (hasta 20 por petición; error de fila `list-item-unavailable`) |
+| GET | `/admin/member-lists` | `integration.manage` | `[{source, name, hasKey}]` de las webs que piden clave |
+| PUT | `/admin/member-lists/{source}` `{apiKey}` | `integration.manage` | Vacía = quitarla. 422 `list-source-key-invalid` si la web no la acepta |
+
 ### Steam (ADR-133)
 
 | Método | Ruta | Auth | Descripción |

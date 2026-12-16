@@ -25,6 +25,7 @@ import { UserItemView } from '../../api/models/user-item-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
+import { ImageViewerService } from '../../shared/image-viewer';
 import { ReportButton } from '../../shared/report-button';
 import { money, rating } from './market-utils';
 import { Dialogs } from '../../shared/dialogs';
@@ -60,7 +61,14 @@ import { Dialogs } from '../../shared/dialogs';
         <div class="layout">
           <section class="photos">
             @if (selected() ?? l.photoUrls[0] ?? l.item.coverUrl; as main) {
-              <img class="main" [src]="main" [alt]="l.item.title" />
+              <button
+                type="button"
+                class="enlarge"
+                (click)="viewer.open(l.photoUrls.length ? l.photoUrls : [main], main, l.item.title)"
+                [attr.aria-label]="t('viewer.open', { title: l.item.title })"
+              >
+                <img class="main" [src]="main" [alt]="l.item.title" />
+              </button>
             } @else {
               <span class="nophoto"><mat-icon>image</mat-icon></span>
             }
@@ -287,6 +295,14 @@ import { Dialogs } from '../../shared/dialogs';
       display: grid;
       place-items: center;
     }
+    .enlarge {
+      display: block;
+      width: 100%;
+      padding: 0;
+      border: 0;
+      background: none;
+      cursor: zoom-in;
+    }
     .thumbs {
       display: flex;
       gap: 8px;
@@ -301,7 +317,7 @@ import { Dialogs } from '../../shared/dialogs';
       img {
         width: 64px;
         height: 64px;
-        object-fit: cover;
+        object-fit: contain;
         border-radius: var(--hc-radius-sm);
       }
     }
@@ -393,6 +409,7 @@ import { Dialogs } from '../../shared/dialogs';
 })
 export class ListingPage {
   private readonly api = inject(Api);
+  protected readonly viewer = inject(ImageViewerService);
   private readonly router = inject(Router);
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);

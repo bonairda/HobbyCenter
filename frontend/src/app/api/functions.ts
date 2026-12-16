@@ -353,6 +353,8 @@ export type { ApplyCollectionImport$Params as ApplyCollectionImport$Params } fro
 export { applyCollectionImport as applyCollectionImport } from './fn/collection-controller/apply-collection-import';
 export type { PreviewCollectionImport$Params as PreviewCollectionImport$Params } from './fn/collection-controller/preview-collection-import';
 export { previewCollectionImport as previewCollectionImport } from './fn/collection-controller/preview-collection-import';
+export type { PreviewListImport$Params as PreviewListImport$Params } from './fn/collection-controller/preview-list-import';
+export { previewListImport as previewListImport } from './fn/collection-controller/preview-list-import';
 export type { BulkEditMyItems$Params as BulkEditMyItems$Params } from './fn/collection-controller/bulk-edit-my-items';
 export { bulkEditMyItems as bulkEditMyItems } from './fn/collection-controller/bulk-edit-my-items';
 export type { GetUserWishlist$Params as GetUserWishlist$Params } from './fn/collection-controller/get-user-wishlist';
@@ -367,6 +369,8 @@ export type { GetMyCollectionValue$Params as GetMyCollectionValue$Params } from 
 export { getMyCollectionValue as getMyCollectionValue } from './fn/collection-controller/get-my-collection-value';
 export type { GetMyItemStats$Params as GetMyItemStats$Params } from './fn/collection-controller/get-my-item-stats';
 export { getMyItemStats as getMyItemStats } from './fn/collection-controller/get-my-item-stats';
+export type { ListImportSources$Params as ListImportSources$Params } from './fn/collection-controller/list-import-sources';
+export { listImportSources as listImportSources } from './fn/collection-controller/list-import-sources';
 export type { ListMyItemIds$Params as ListMyItemIds$Params } from './fn/collection-controller/list-my-item-ids';
 export { listMyItemIds as listMyItemIds } from './fn/collection-controller/list-my-item-ids';
 export type { ExportMyItems$Params as ExportMyItems$Params } from './fn/collection-controller/export-my-items';
@@ -637,6 +641,10 @@ export type { ListNews$Params as ListNews$Params } from './fn/news-controller/li
 export { listNews as listNews } from './fn/news-controller/list-news';
 export type { HideNews$Params as HideNews$Params } from './fn/news-controller/hide-news';
 export { hideNews as hideNews } from './fn/news-controller/hide-news';
+export type { UpdateMemberListKey$Params as UpdateMemberListKey$Params } from './fn/member-list-controller/update-member-list-key';
+export { updateMemberListKey as updateMemberListKey } from './fn/member-list-controller/update-member-list-key';
+export type { ListMemberListKeys$Params as ListMemberListKeys$Params } from './fn/member-list-controller/list-member-list-keys';
+export { listMemberListKeys as listMemberListKeys } from './fn/member-list-controller/list-member-list-keys';
 export type { UpdateIntegration$Params as UpdateIntegration$Params } from './fn/integrations-controller/update-integration';
 export { updateIntegration as updateIntegration } from './fn/integrations-controller/update-integration';
 export type { DeleteIntegration$Params as DeleteIntegration$Params } from './fn/integrations-controller/delete-integration';

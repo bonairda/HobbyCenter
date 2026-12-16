@@ -17,6 +17,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 record IntegrationProperties(String encryptionKey, @DefaultValue Igdb igdb, @DefaultValue Provider anilist,
 		@DefaultValue Provider scryfall, @DefaultValue Provider rebrickable, @DefaultValue Provider openlibrary,
 		@DefaultValue Provider tmdb, @DefaultValue Provider tcgdex, @DefaultValue Provider ygoprodeck,
+		@DefaultValue Provider myanimelist, @DefaultValue Provider letterboxd, @DefaultValue Provider trakt,
 		@DefaultValue("4") int maxScreenshots, @DefaultValue("20") int searchesPerMinute,
 		@DefaultValue("HobbyCenter/1.0 (catalog importer)") String userAgent,
 		@DefaultValue("false") boolean allowPrivateAddresses) {
@@ -30,6 +31,10 @@ record IntegrationProperties(String encryptionKey, @DefaultValue Igdb igdb, @Def
 				Duration.ofMillis(300));
 		tmdb = tmdb.orDefaults("https://api.themoviedb.org/3", "https://image.tmdb.org/t/p", Duration.ofMillis(50));
 		tcgdex = tcgdex.orDefaults("https://api.tcgdex.net/v2", "https://assets.tcgdex.net/", Duration.ofMillis(50));
+		// Solo se leen listas de personas (ADR-135): de aquí no se descargan imágenes
+		myanimelist = myanimelist.orDefaults("https://api.myanimelist.net/v2", "", Duration.ofMillis(400));
+		letterboxd = letterboxd.orDefaults("https://letterboxd.com", "", Duration.ofMillis(1000));
+		trakt = trakt.orDefaults("https://api.trakt.tv", "", Duration.ofMillis(300));
 		ygoprodeck = ygoprodeck.orDefaults("https://db.ygoprodeck.com/api/v7", "https://images.ygoprodeck.com/",
 				Duration.ofMillis(100));
 	}

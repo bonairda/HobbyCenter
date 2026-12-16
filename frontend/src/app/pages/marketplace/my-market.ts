@@ -174,7 +174,7 @@ import { money } from './market-utils';
       img {
         width: 48px;
         height: 48px;
-        object-fit: cover;
+        object-fit: contain;
         border-radius: var(--hc-radius-sm);
       }
       div {

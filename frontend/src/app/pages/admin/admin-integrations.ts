@@ -1,4 +1,5 @@
 import { RestSourceForm } from './rest-source-form';
+import { MemberListSettings } from './member-list-settings';
 import { SteamSettings } from './steam-settings';
 import { Dialogs } from '../../shared/dialogs';
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
@@ -49,6 +50,7 @@ interface EditIntegration {
   selector: 'hc-admin-integrations',
   imports: [
     RestSourceForm,
+    MemberListSettings,
     SteamSettings,
     DatePipe,
     FormsModule,
@@ -69,6 +71,7 @@ interface EditIntegration {
       <p class="muted">{{ t('admin.integrations.lead') }}</p>
       <hc-rest-source-form (created)="load()" />
       <hc-steam-settings />
+      <hc-member-list-settings />
 
       @for (it of integrations(); track it.view.code) {
         <mat-card appearance="outlined" class="card">
@@ -228,6 +231,17 @@ interface EditIntegration {
                       />
                       <span class="stats">{{ t('admin.integrations.progress', p) }}</span>
                     </div>
+                  }
+                  @if (waiting(j); as until) {
+                    <span role="cell" class="stats">{{
+                      t('admin.integrations.waiting', {
+                        name: it.view.name,
+                        time: until | date: 'mediumTime' : undefined : language.current(),
+                      })
+                    }}</span>
+                  }
+                  @if (j.params['resumes'] && j.status !== 'FAILED') {
+                    <span role="cell" class="stats">{{ t('admin.integrations.resumed') }}</span>
                   }
                   @if (j.error) {
                     <span role="cell" class="error">{{ j.error }}</span>
@@ -484,6 +498,12 @@ export class AdminIntegrations implements OnInit {
   protected progress(j: JobView): { processed: number; requested: number } | null {
     const { processed, requested } = j.stats as { processed?: number; requested?: number };
     return j.status === 'RUNNING' && requested ? { processed: processed ?? 0, requested } : null;
+  }
+
+  /** El proveedor ha pedido esperar: hasta cuándo (ADR-136). */
+  protected waiting(j: JobView): string | null {
+    const until = (j.stats as { waitingUntil?: string }).waitingUntil;
+    return j.status === 'RUNNING' && until ? until : null;
   }
 
   protected summary(j: JobView): string {

@@ -355,7 +355,7 @@ export function formatPrice(cents: number, currency: string, lang: string): stri
       img {
         width: 100%;
         height: 100%;
-        object-fit: cover;
+        object-fit: contain;
       }
     }
     .main {

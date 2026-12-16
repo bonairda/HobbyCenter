@@ -18,6 +18,11 @@
   display: flex;
   flex-direction: column;
   min-height: 100%;
+
+  // Con más contenido que pantalla, la columna encogía la cabecera y los avisos (de 64 a 40 px)
+  > * {
+    flex-shrink: 0;
+  }
 }
 
 .shell__toolbar {

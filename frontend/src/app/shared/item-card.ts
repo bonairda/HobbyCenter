@@ -130,7 +130,7 @@ export interface ItemCardData {
       img {
         width: 100%;
         height: 100%;
-        object-fit: cover;
+        object-fit: contain;
         transition: transform 220ms ease;
       }
       mat-icon {

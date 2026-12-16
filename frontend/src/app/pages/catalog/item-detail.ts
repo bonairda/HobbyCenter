@@ -41,6 +41,7 @@ import { ItemDetailView } from '../../api/models/item-detail-view';
 import { LanguageService } from '../../core/i18n/language.service';
 import { problemKey } from '../../core/errors/problem';
 import { formatAttribute } from '../../shared/attribute-value';
+import { ImageViewerService } from '../../shared/image-viewer';
 import { ItemCard } from '../../shared/item-card';
 import { ReportButton } from '../../shared/report-button';
 import { NewsCard } from '../../shared/news-card';
@@ -116,11 +117,19 @@ import { ShopOffers } from '../shop/shop-extras';
         >
           <div class="cover">
             @if ((selectedImage() ?? i.coverUrl) && !brokenCover(); as _) {
-              <img
-                [src]="selectedImage() ?? i.coverUrl"
-                [alt]="i.title"
-                (error)="brokenCover.set(true)"
-              />
+              <button
+                type="button"
+                class="enlarge"
+                (click)="enlarge(i)"
+                [attr.aria-label]="t('viewer.open', { title: i.title })"
+              >
+                <img
+                  [src]="selectedImage() ?? i.coverUrl"
+                  [alt]="i.title"
+                  (error)="brokenCover.set(true)"
+                />
+                <mat-icon class="hint" aria-hidden="true">zoom_in</mat-icon>
+              </button>
             } @else {
               <hc-cover-placeholder
                 [title]="i.title"
@@ -208,12 +217,22 @@ import { ShopOffers } from '../shop/shop-extras';
         @if (i.images.length) {
           <div class="gallery">
             @if (i.coverUrl) {
-              <button class="thumb" (click)="selectedImage.set(null); brokenCover.set(false)">
+              <button
+                type="button"
+                class="thumb"
+                [attr.aria-label]="t('viewer.image', { n: 1 })"
+                (click)="selectedImage.set(null); brokenCover.set(false)"
+              >
                 <img [src]="i.coverUrl" alt="" />
               </button>
             }
             @for (img of i.images; track img.fileId) {
-              <button class="thumb" (click)="selectedImage.set(img.url); brokenCover.set(false)">
+              <button
+                type="button"
+                class="thumb"
+                [attr.aria-label]="t('viewer.image', { n: $index + (i.coverUrl ? 2 : 1) })"
+                (click)="selectedImage.set(img.url); brokenCover.set(false)"
+              >
                 <img [src]="img.url" alt="" />
               </button>
             }
@@ -380,6 +399,10 @@ import { ShopOffers } from '../shop/shop-extras';
         grid-template-columns: minmax(140px, 200px) minmax(0, 1fr);
       }
     }
+    /* Lo que no llena la portada deja ver el fondo con su color, no una franja blanca */
+    .has-cover .cover {
+      background: transparent;
+    }
     .top:not(.has-cover) {
       .cover {
         align-self: start;
@@ -400,6 +423,30 @@ import { ShopOffers } from '../shop/shop-extras';
         width: 100%;
         height: 100%;
         object-fit: contain;
+      }
+      .enlarge {
+        width: 100%;
+        height: 100%;
+        padding: 0;
+        border: 0;
+        background: none;
+        cursor: zoom-in;
+      }
+      .enlarge:focus-visible {
+        outline: 3px solid var(--mat-sys-primary);
+        outline-offset: -3px;
+      }
+      mat-icon.hint {
+        position: absolute;
+        right: 8px;
+        bottom: 8px;
+        padding: 6px;
+        font-size: 20px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        color: #fff;
+        background: rgb(0 0 0 / 55%);
       }
       mat-icon {
         font-size: 64px;
@@ -536,6 +583,15 @@ export class ItemDetail {
   protected readonly schema = signal<AttributeView[]>([]);
   protected readonly notFound = signal(false);
   protected readonly selectedImage = signal<string | null>(null);
+  private readonly viewer = inject(ImageViewerService);
+
+  /** La portada a pantalla completa, con el resto de imágenes (ADR-137). */
+  protected enlarge(i: ItemDetailView): void {
+    const current = this.selectedImage() ?? i.coverUrl;
+    if (current) {
+      this.viewer.open([i.coverUrl, ...i.images.map((x) => x.url)], current, i.title);
+    }
+  }
   /** Si la imagen no carga, se ve el marcador con las iniciales. */
   protected readonly brokenCover = signal(false);
   protected readonly actions = viewChild(ItemActions);

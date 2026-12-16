@@ -239,7 +239,7 @@ const REFRESH_MS = 15_000;
       img {
         width: 72px;
         height: 72px;
-        object-fit: cover;
+        object-fit: contain;
         border-radius: var(--hc-radius);
       }
       p {

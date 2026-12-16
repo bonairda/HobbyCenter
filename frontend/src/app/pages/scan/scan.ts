@@ -434,7 +434,7 @@ const FOOTER_STRIPS = [0.9, 0.82, 0.74].map((y) => ({ x: 0, y, w: 1, h: 0.1 }));
     .nocover {
       width: 45px;
       height: 60px;
-      object-fit: cover;
+      object-fit: contain;
       border-radius: var(--hc-radius-sm);
       flex: none;
       background: var(--mat-sys-surface-container);

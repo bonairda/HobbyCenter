@@ -526,3 +526,9 @@ html.text-zoomed .mat-icon {
   justify-content: center;
   overflow: visible;
 }
+
+/* Imágenes a pantalla completa (ADR-137) */
+.hc-viewer {
+  --mat-dialog-container-shape: 0;
+  --mat-dialog-container-color: #101014;
+}

@@ -37,7 +37,7 @@ class ForeignFormatsTests {
 		assertThat(col(t, 1, "finished_at")).isEqualTo("2024-03-02");
 		assertThat(col(t, 1, "in_collection")).isEqualTo("true");
 		assertThat(col(t, 2, "in_wishlist")).isEqualTo("true");
-		assertThat(col(t, 2, "in_collection")).isEqualTo("false");
+		assertThat(col(t, 2, "in_collection")).isEmpty();
 		assertThat(col(t, 2, "personal_rating")).isEmpty();
 		assertThat(col(t, 3, "tracking_status")).isEqualTo("IN_PROGRESS");
 	}

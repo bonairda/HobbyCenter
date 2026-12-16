@@ -140,6 +140,8 @@ import { LanguageService } from '../../core/i18n/language.service';
         display: block;
         width: 100%;
         aspect-ratio: 3 / 4;
+        object-fit: contain;
+        background: var(--mat-sys-surface-container);
         border-radius: var(--hc-radius-sm);
         overflow: hidden;
       }

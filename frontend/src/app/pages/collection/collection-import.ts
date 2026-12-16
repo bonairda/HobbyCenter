@@ -2,7 +2,18 @@ import { saveFile } from '../../shared/files';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
-import { Component, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -11,8 +22,11 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { applyCollectionImport } from '../../api/fn/collection-controller/apply-collection-import';
+import { listImportSources } from '../../api/fn/collection-controller/list-import-sources';
+import { previewListImport } from '../../api/fn/collection-controller/preview-list-import';
 import { previewCollectionImport } from '../../api/fn/collection-controller/preview-collection-import';
 import { CollectionImportResultView } from '../../api/models/collection-import-result-view';
+import { ImportListSourceView } from '../../api/models/import-list-source-view';
 import { ImportPreviewRowView } from '../../api/models/import-preview-row-view';
 import { ImportPreviewView } from '../../api/models/import-preview-view';
 import { problemCode } from '../../core/errors/problem';
@@ -21,14 +35,26 @@ import { MyItems } from '../../core/collection/my-items.service';
 /** Cabecera de la plantilla (los mismos nombres que acepta la importación). */
 const TEMPLATE = 'titulo;codigo;cantidad;estado;precio;moneda;fecha_compra;nota;notas\n';
 
+/** Filas por petición; las que se añaden al catálogo, de menos en menos (el servidor baja su portada). */
+const BATCH = 200;
+const BATCH_NEW = 20;
+/** Filas a la vista: hay listas de miles. */
+const PAGE = 200;
+/** Si la otra web deja de responder a media importación, se espera y se sigue por donde iba. */
+const RETRY_MS = 30_000;
+const RETRIES = 10;
+
 /**
- * Traer tu colección (/h/:hobby/collection/import, ADR-096). Tres pasos: subir un CSV (el que
+ * Traer tu colección (/h/:hobby/collection/import, ADR-096), de un fichero o de tu lista pública en
+ * otra web con tu nombre de usuario (AniList, MyAnimeList, Letterboxd o Trakt; ADR-135). Tres pasos: subir un CSV (el que
  * exporta HobbyCenter, una hoja de cálculo propia o la plantilla), revisar cómo se ha emparejado
  * cada fila (las dudosas hay que confirmarlas) e importar lo marcado.
  */
 @Component({
   selector: 'hc-collection-import',
   imports: [
+    FormsModule,
+    MatInputModule,
     RouterLink,
     MatButtonModule,
     MatCheckboxModule,
@@ -63,12 +89,17 @@ const TEMPLATE = 'titulo;codigo;cantidad;estado;precio;moneda;fecha_compra;nota;
               {{ t('collectionImport.doneErrors', { count: r.errors.length }) }}
             </p>
           }
-          <a mat-flat-button [routerLink]="['/h', hobby(), 'collection']">
-            {{ t('collectionImport.seeCollection') }}
+          <a mat-flat-button [routerLink]="['/h', hobby(), fromList() ? 'tracking' : 'collection']">
+            {{ t(fromList() ? 'collectionImport.seeTracking' : 'collectionImport.seeCollection') }}
           </a>
         </section>
       } @else if (preview(); as p) {
-        @if (p.source !== 'CSV') {
+        @if (fromList()) {
+          <p class="source">
+            <mat-icon aria-hidden="true">cloud_done</mat-icon
+            >{{ t('collectionImport.listRead', { app: sourceName(), count: p.total }) }}
+          </p>
+        } @else if (p.source !== 'CSV') {
           <p class="source">
             <mat-icon>auto_fix_high</mat-icon
             >{{
@@ -78,18 +109,27 @@ const TEMPLATE = 'titulo;codigo;cantidad;estado;precio;moneda;fecha_compra;nota;
         }
         <p class="summary">
           <span class="chip ok">{{ t('collectionImport.matched', { count: p.matched }) }}</span>
+          @if (p.toAdd) {
+            <span class="chip ok">{{ t('collectionImport.toAdd', { count: p.toAdd }) }}</span>
+          }
           <span class="chip warn">{{ t('collectionImport.doubtful', { count: p.doubtful }) }}</span>
           <span class="chip">{{
             t('collectionImport.notFound', { count: p.notFound + p.invalid })
           }}</span>
         </p>
         <p class="hint">{{ t('collectionImport.reviewLead') }}</p>
+        @if (fromList()) {
+          <mat-checkbox [checked]="toCollection()" (change)="toCollection.set($event.checked)">
+            {{ t('collectionImport.toCollection') }}
+          </mat-checkbox>
+          <p class="hint">{{ t('collectionImport.toCollectionHint') }}</p>
+        }
         <ul class="rows">
-          @for (row of p.rows; track row.line) {
+          @for (row of rows(); track row.line) {
             <li [class]="row.match.toLowerCase()" [class.invalid]="!!row.error">
               <mat-checkbox
                 [checked]="selected().has(row.line)"
-                [disabled]="!row.candidate || !!row.error"
+                [disabled]="busy() || !importable(row)"
                 (change)="toggle(row.line, $event.checked)"
                 [aria-label]="t('collectionImport.include', { line: row.line })"
               />
@@ -111,6 +151,11 @@ const TEMPLATE = 'titulo;codigo;cantidad;estado;precio;moneda;fecha_compra;nota;
                       c.title
                     }}</a>
                   </span>
+                } @else if (row.match === 'NEW') {
+                  <span class="why">
+                    <mat-icon aria-hidden="true">add_circle</mat-icon
+                    >{{ t('collectionImport.willAdd') }}
+                  </span>
                 } @else {
                   <span class="why">
                     <mat-icon aria-hidden="true">search_off</mat-icon
@@ -127,8 +172,24 @@ const TEMPLATE = 'titulo;codigo;cantidad;estado;precio;moneda;fecha_compra;nota;
             </li>
           }
         </ul>
+        @if (rows().length < p.rows.length) {
+          <button mat-stroked-button type="button" (click)="shown.set(shown() + page)">
+            {{ t('collectionImport.more', { count: p.rows.length - rows().length }) }}
+          </button>
+        }
         <div class="actions sticky">
-          <button mat-button type="button" (click)="reset()">
+          @if (progress(); as pr) {
+            <div class="progress">
+              <mat-progress-bar
+                [value]="(100 * pr.done) / pr.total"
+                [attr.aria-label]="t('collectionImport.progress', pr)"
+              />
+              <span aria-live="polite">{{
+                t(waiting() ? 'collectionImport.waiting' : 'collectionImport.progress', pr)
+              }}</span>
+            </div>
+          }
+          <button mat-button type="button" [disabled]="busy()" (click)="reset()">
             {{ t('collectionImport.other') }}
           </button>
           <button
@@ -137,10 +198,59 @@ const TEMPLATE = 'titulo;codigo;cantidad;estado;precio;moneda;fecha_compra;nota;
             [disabled]="busy() || selected().size === 0"
             (click)="apply(p)"
           >
-            {{ t('collectionImport.import', { count: selected().size }) }}
+            {{
+              t(saved() ? 'collectionImport.continue' : 'collectionImport.import', {
+                count: selected().size,
+              })
+            }}
           </button>
         </div>
       } @else {
+        @if (sources().length) {
+          <section class="start">
+            <h2>{{ t('collectionImport.listTitle') }}</h2>
+            <p>{{ t('collectionImport.listLead') }}</p>
+            <form class="actions" (ngSubmit)="readList()">
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>{{ t('collectionImport.listSource') }}</mat-label>
+                <mat-select name="source" [(ngModel)]="source">
+                  @for (s of sources(); track s.code) {
+                    <mat-option [value]="s.code">{{ s.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>{{ t('collectionImport.listUser') }}</mat-label>
+                <input
+                  matInput
+                  name="username"
+                  maxlength="200"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  [(ngModel)]="username"
+                />
+              </mat-form-field>
+              <button
+                mat-flat-button
+                type="submit"
+                [disabled]="busy() || !source() || !username().trim()"
+              >
+                <mat-icon>cloud_download</mat-icon>{{ t('collectionImport.listButton') }}
+              </button>
+            </form>
+            <p class="hint">
+              {{ t('collectionImport.listPublic') }}
+              @if (source() === 'LETTERBOXD') {
+                {{ t('collectionImport.listLetterboxd') }}
+              }
+            </p>
+            @if (busy()) {
+              <p class="hint" role="status">{{ t('collectionImport.reading') }}</p>
+            }
+            <h2>{{ t('collectionImport.fileTitle') }}</h2>
+          </section>
+        }
         <section class="start">
           <p>{{ t('collectionImport.lead') }}</p>
           <ul class="tips">
@@ -173,7 +283,7 @@ const TEMPLATE = 'titulo;codigo;cantidad;estado;precio;moneda;fecha_compra;nota;
           </div>
         </section>
       }
-      @if (busy()) {
+      @if (busy() && !progress()) {
         <mat-progress-bar mode="indeterminate" />
       }
     </ng-container>
@@ -183,6 +293,12 @@ const TEMPLATE = 'titulo;codigo;cantidad;estado;precio;moneda;fecha_compra;nota;
     .done {
       max-width: 640px;
     }
+    .progress {
+      flex: 1 1 100%;
+      display: grid;
+      gap: 4px;
+    }
+    .hint,
     .tips {
       color: var(--mat-sys-on-surface-variant);
     }
@@ -322,6 +438,84 @@ export class CollectionImport {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
+  /** Webs de las que se puede traer la lista en este hobby (vacío: no se enseña). */
+  protected readonly sources = signal<ImportListSourceView[]>([]);
+  protected readonly source = signal('');
+  protected readonly username = signal('');
+  /** Lo que se revisa viene de otra web, no de un fichero. */
+  protected readonly fromList = signal(false);
+  protected readonly toCollection = signal(false);
+  protected readonly sourceName = computed(
+    () => this.sources().find((s) => s.code === this.preview()?.source)?.name ?? '',
+  );
+  protected readonly page = PAGE;
+  protected readonly shown = signal(PAGE);
+  /** Con listas largas, las dudosas van primero: son las que hay que mirar. */
+  protected readonly rows = computed(() => {
+    const rows = this.preview()?.rows ?? [];
+    if (rows.length <= PAGE) return rows;
+    const doubtful = rows.filter((r) => r.match === 'DOUBTFUL');
+    return [...doubtful, ...rows.filter((r) => r.match !== 'DOUBTFUL')].slice(0, this.shown());
+  });
+  protected readonly progress = signal<{ done: number; total: number } | null>(null);
+  /** La otra web no responde: esperando para seguir. */
+  protected readonly waiting = signal(false);
+  /** Ya guardadas de esta revisión, si se cortó a medias. */
+  protected readonly saved = signal(0);
+  private rowErrors: CollectionImportResultView['errors'] = [];
+  private destroyed = false;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
+    effect(() => {
+      const hobby = this.hobby();
+      untracked(() => {
+        this.sources.set([]);
+        this.api
+          .invoke(listImportSources, { hobby })
+          .then((list) => {
+            if (this.hobby() !== hobby) return;
+            this.sources.set(list);
+            this.source.set(list[0]?.code ?? '');
+          })
+          .catch(() => undefined);
+      });
+    });
+  }
+
+  protected importable(r: ImportPreviewRowView): boolean {
+    return !r.error && !!r.data && (!!r.candidate || (r.match === 'NEW' && !!r.externalId));
+  }
+
+  /** Las seguras van marcadas; las dudosas hay que confirmarlas. */
+  private review(p: ImportPreviewView, fromList: boolean): void {
+    this.fromList.set(fromList);
+    this.preview.set(p);
+    this.selected.set(
+      new Set(
+        p.rows.filter((r) => r.match !== 'DOUBTFUL' && this.importable(r)).map((r) => r.line),
+      ),
+    );
+  }
+
+  protected async readList(): Promise<void> {
+    if (this.busy() || !this.source() || !this.username().trim()) return;
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      const body = {
+        hobby: this.hobby(),
+        source: this.source(),
+        username: this.username().trim(),
+      };
+      this.review(await this.api.invoke(previewListImport, { body }), true);
+    } catch (e) {
+      this.error.set(problemCode(e));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
   protected async pick(event: Event): Promise<void> {
     const file = (event.target as HTMLInputElement).files?.[0];
     if (!file) return;
@@ -341,11 +535,7 @@ export class CollectionImport {
           format: this.format(),
         },
       });
-      this.preview.set(p);
-      // Las seguras van marcadas; las dudosas hay que confirmarlas
-      this.selected.set(
-        new Set(p.rows.filter((r) => r.match === 'MATCHED' && !r.error).map((r) => r.line)),
-      );
+      this.review(p, false);
     } catch (e) {
       this.error.set(problemCode(e));
     } finally {
@@ -362,18 +552,61 @@ export class CollectionImport {
   }
 
   protected async apply(p: ImportPreviewView): Promise<void> {
-    const rows = p.rows
-      .filter((r: ImportPreviewRowView) => this.selected().has(r.line) && r.candidate && r.data)
-      .map((r) => ({ itemId: r.candidate!.itemId, data: r.data! }));
+    const chosen = p.rows.filter((r) => this.selected().has(r.line) && this.importable(r));
+    const known = chosen.filter((r) => r.candidate);
+    const missing = chosen.filter((r) => !r.candidate);
+    const batches = [...chunks(known, BATCH), ...chunks(missing, BATCH_NEW)];
     this.busy.set(true);
     this.error.set(null);
+    let done = 0;
+    if (batches.length > 1) this.progress.set({ done, total: chosen.length });
     try {
-      this.result.set(await this.api.invoke(applyCollectionImport, { body: { rows } }));
-      void this.myItems.reload();
+      for (const batch of batches) {
+        const r = await this.send(p, batch);
+        if (!r) return;
+        this.saved.update((n) => n + r.saved);
+        this.rowErrors = [...this.rowErrors, ...r.errors];
+        // Si se corta más adelante, lo ya guardado no se repite
+        const left = new Set(this.selected());
+        batch.forEach((row) => left.delete(row.line));
+        this.selected.set(left);
+        done += batch.length;
+        if (this.progress()) this.progress.set({ done, total: chosen.length });
+      }
+      this.result.set({ saved: this.saved(), errors: this.rowErrors });
     } catch (e) {
       this.error.set(problemCode(e));
     } finally {
       this.busy.set(false);
+      this.progress.set(null);
+      if (this.saved()) void this.myItems.reload();
+    }
+  }
+
+  /** Una tanda; si la otra web no responde, espera y la repite. Null si la persona se ha ido. */
+  private async send(
+    p: ImportPreviewView,
+    batch: ImportPreviewRowView[],
+  ): Promise<CollectionImportResultView | null> {
+    const rows = batch.map((r) =>
+      r.candidate
+        ? { itemId: r.candidate.itemId, data: r.data! }
+        : { externalId: r.externalId!, data: r.data! },
+    );
+    const body = this.fromList()
+      ? { rows, source: p.source, toCollection: this.toCollection() }
+      : { rows };
+    for (let attempt = 0; ; attempt++) {
+      if (this.destroyed) return null;
+      try {
+        return await this.api.invoke(applyCollectionImport, { body });
+      } catch (e) {
+        if (problemCode(e) !== 'list-source-unavailable' || attempt >= RETRIES) throw e;
+        this.progress.update((pr) => pr ?? { done: 0, total: batch.length });
+        this.waiting.set(true);
+        await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+        this.waiting.set(false);
+      }
     }
   }
 
@@ -381,9 +614,18 @@ export class CollectionImport {
     this.preview.set(null);
     this.selected.set(new Set());
     this.error.set(null);
+    this.shown.set(PAGE);
+    this.saved.set(0);
+    this.rowErrors = [];
   }
 
   protected downloadTemplate(): void {
     void saveFile(new Blob(['﻿' + TEMPLATE], { type: 'text/csv' }), 'hobbycenter-coleccion.csv');
   }
+}
+
+function chunks<T>(list: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out;
 }

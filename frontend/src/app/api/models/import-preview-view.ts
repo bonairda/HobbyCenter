@@ -13,5 +13,6 @@ export interface ImportPreviewView {
    * Formato reconocido
    */
   source: string;
+  toAdd: number;
   total: number;
 }

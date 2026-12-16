@@ -277,7 +277,13 @@
     "steam-link-failed": "Steam did not confirm the account. Try again.",
     "steam-linked-elsewhere": "That Steam account is already linked to someone else.",
     "steam-private": "Steam does not let us see your games. Set “Game details” to “Public” in your profile privacy and update.",
-    "steam-unavailable": "Steam is not responding right now. We will try again in a few hours."
+    "steam-unavailable": "Steam is not responding right now. We will try again in a few hours.",
+    "list-user-not-found": "We could not find that user, or the list is private. Make it public on that site and try again.",
+    "list-source-disabled": "That site is not available right now.",
+    "list-source-unavailable": "The other site is not responding. Wait a moment and try again.",
+    "list-rate-limited": "Too many imports in a row. Try again in a while.",
+    "list-source-key-invalid": "That site does not accept the key. Check that it is the Client ID.",
+    "list-item-unavailable": "The other site did not give the details of that title."
   },
   "auth": {
     "fields": {
@@ -1078,7 +1084,9 @@
       "allConfirm": "Everything that {{name}} can list and you do not have yet will be imported. It can be tens of thousands of items: several hours and, for every 10,000, about 2 GB of disk and as much again in backups. It runs in the background and you can stop it. If it is cut off, starting it again continues where it was.",
       "cancel": "Stop",
       "cancelling": "Stopping…",
-      "progress": "{{processed}} of {{requested}}"
+      "progress": "{{processed}} of {{requested}}",
+      "waiting": "{{name}} asked for a pause: it carries on by itself at {{time}}.",
+      "resumed": "Resumed where it stopped"
     },
     "notifications": {
       "title": "Notifications",
@@ -1776,6 +1784,10 @@
         "steam": {
           "title": "Steam games",
           "hint": "Paste the free Steam key in Integrations so that people can bring their games."
+        },
+        "memberLists": {
+          "title": "MyAnimeList and Trakt lists",
+          "hint": "Paste their free Client IDs in Integrations. AniList and Letterboxd already work without a key."
         }
       },
       "testEmail": "Send test email",
@@ -2118,7 +2130,8 @@
     "title": "Tracking",
     "lead": "Drag each item to its status.",
     "empty": "Nothing here",
-    "advance": "Next {{label}} of {{title}}"
+    "advance": "Next {{label}} of {{title}}",
+    "import": "Bring my list from another site"
   },
   "lists": {
     "title": "My lists",
@@ -3271,7 +3284,26 @@
       "MAL": "MyAnimeList (XML)",
       "CSV": "HobbyCenter CSV"
     },
-    "steam": "Do you play on Steam? Bring your games, hours and achievements"
+    "steam": "Do you play on Steam? Bring your games, hours and achievements",
+    "seeTracking": "See my tracking",
+    "toAdd": "{count, plural, one {# will be added to the catalog} other {# will be added to the catalog}}",
+    "willAdd": "It will be added to the catalog with its cover.",
+    "more": "Show more ({{count}} left)",
+    "listRead": "{{app}}: {count, plural, one {# title read} other {# titles read}}",
+    "toCollection": "Also put them in my collection",
+    "toCollectionHint": "They will go to your tracking with their status, rating, dates and progress. Tick the box only if you own them too; planned titles and anime are never marked as owned.",
+    "progress": "{{done}} of {{total}}. Keep this screen open until it finishes.",
+    "waiting": "The other site asks for a pause. We will carry on in a few seconds ({{done}} of {{total}}).",
+    "listTitle": "From another site",
+    "listLead": "Already keeping your list somewhere else? Type your username and start from it.",
+    "listSource": "Site",
+    "listUser": "Your username",
+    "listButton": "Read my list",
+    "listPublic": "No password needed, but your list has to be public. You can review it before anything is saved.",
+    "listLetterboxd": "Letterboxd only shows the latest you have watched (about 50): to bring everything, upload its file below.",
+    "reading": "Reading… A long list can take a couple of minutes.",
+    "fileTitle": "From a file",
+    "continue": "Continue with {{count}}"
   },
   "editions": {
     "title": "Editions",
@@ -3842,5 +3874,23 @@
       "remove": "Remove the key",
       "removeConfirm": "Remove the Steam key? Linked accounts will stop updating until you set another one."
     }
+  },
+  "memberLists": {
+    "title": "Lists from other sites",
+    "subtitle": "AniList and Letterboxd work without a key",
+    "lead": "With a free key, people can also bring their MyAnimeList or Trakt list with their username.",
+    "key": "{{name}} Client ID",
+    "saveKey": "Save the {{name}} Client ID",
+    "remove": "Remove",
+    "removeConfirm": "Remove the {{name}} Client ID? Its lists can no longer be brought in.",
+    "get": "Get it at {{name}}"
+  },
+  "viewer": {
+    "open": "Enlarge the image of {{title}}",
+    "image": "See image {{n}}",
+    "zoomIn": "Zoom in",
+    "zoomOut": "See it whole",
+    "previous": "Previous image",
+    "next": "Next image"
   }
 }
