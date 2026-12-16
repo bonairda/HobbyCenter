@@ -30,7 +30,7 @@
     "@angular/platform-browser": "^22.3.3",
     "@angular/router": "^22.3.3",
     "@angular/service-worker": "^22.3.3",
-    "@capacitor/app": "^8.1.2",
+    "@capacitor/app": "^9.0.2",
     "@capacitor/browser": "^8.0.5",
     "@capacitor/camera": "^8.2.6",
     "@capacitor/core": "^8.6.2",
