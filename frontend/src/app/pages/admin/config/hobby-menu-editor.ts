@@ -113,7 +113,9 @@ import { I18nInput, I18nText } from '../../../shared/i18n-input';
         gap: 8px;
         padding: 8px 0;
         border-top: 1px solid var(--mat-sys-outline-variant);
-        &.hidden .info,
+        &.hidden .info {
+          color: var(--mat-sys-on-surface-variant);
+        }
         &.hidden .icon {
           opacity: 0.5;
         }

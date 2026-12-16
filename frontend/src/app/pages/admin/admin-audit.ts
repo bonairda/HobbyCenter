@@ -387,9 +387,6 @@ const PRESETS = [
       background: var(--mat-sys-secondary-container);
       color: var(--mat-sys-on-secondary-container);
       font: var(--mat-sys-label-large);
-      .k {
-        opacity: 0.75;
-      }
       .v {
         max-width: 240px;
         overflow: hidden;
