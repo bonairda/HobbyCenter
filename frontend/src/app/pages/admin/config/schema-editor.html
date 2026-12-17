@@ -217,6 +217,9 @@
               }
               @if (hasOptions(a.type)) {
                 <h3>{{ t('admin.schema.options') }}</h3>
+                @if (!a.options.length) {
+                  <p class="hint">{{ t('admin.schema.openOptions') }}</p>
+                }
                 @for (o of a.options; track $index; let oi = $index) {
                   <div class="option">
                     <mat-form-field class="value">

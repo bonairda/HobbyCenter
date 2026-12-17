@@ -80,8 +80,9 @@ class DefaultAttributeValidator implements AttributeValidator {
 			case DECIMAL -> value instanceof Number n ? checkRange(new BigDecimal(n.toString()), rules) : "INVALID_TYPE";
 			case BOOLEAN -> value instanceof Boolean ? null : "INVALID_TYPE";
 			case DATE -> value instanceof String s ? checkDate(s) : "INVALID_TYPE";
-			case ENUM -> value instanceof String s ? (optionValues(def).contains(s) ? null : "INVALID_OPTION")
-					: "INVALID_TYPE";
+			// Sin opciones, la lista es abierta: vale cualquier valor (salen de los datos, ADR-139)
+			case ENUM -> !(value instanceof String s) ? "INVALID_TYPE"
+					: open(def) ? checkText(s, rules, true) : optionValues(def).contains(s) ? null : "INVALID_OPTION";
 			case MULTI_ENUM -> checkMultiEnum(def, value, rules);
 			case ITEM_REF -> value instanceof String s ? checkUuid(s) : "INVALID_TYPE";
 			case MONEY -> checkMoney(value, rules);
@@ -162,6 +163,10 @@ class DefaultAttributeValidator implements AttributeValidator {
 		}
 	}
 
+	private static boolean open(AttributeDef def) {
+		return def.options() == null || def.options().isEmpty();
+	}
+
 	private static Set<String> optionValues(AttributeDef def) {
 		return def.options() == null ? Set.of()
 				: def.options().stream().map(Option::value).collect(Collectors.toSet());
@@ -174,8 +179,12 @@ class DefaultAttributeValidator implements AttributeValidator {
 		Set<String> allowed = optionValues(def);
 		Set<Object> seen = new HashSet<>();
 		for (Object v : values) {
-			if (!(v instanceof String s) || !allowed.contains(s) || !seen.add(s)) {
+			if (!(v instanceof String s) || !(open(def) || allowed.contains(s)) || !seen.add(s)) {
 				return "INVALID_OPTION";
+			}
+			String length = open(def) ? checkLength(s, rules) : null;
+			if (length != null) {
+				return length;
 			}
 		}
 		if (rules.maxItems() != null && values.size() > rules.maxItems()) {

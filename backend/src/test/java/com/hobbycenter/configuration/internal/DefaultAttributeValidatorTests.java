@@ -105,4 +105,16 @@ class DefaultAttributeValidatorTests {
 			.containsExactly(new ValidationError("platforms", "INVALID_TYPE"));
 	}
 
+	/** Sin opciones, la lista es abierta (ADR-139): vale cualquier valor, con su longitud. */
+	@Test
+	void openListsAcceptAnyValueWithinLength() {
+		List<AttributeDef> card = List.of(def("set", AttributeType.ENUM, false, new Rules(null, 10, null, null, null, null)),
+				def("pokemon", AttributeType.MULTI_ENUM, false, new Rules(null, 8, null, null, null, 2)));
+		assertThat(validator.validate(Map.of("set", "Base Set", "pokemon", List.of("Pikachu", "Zekrom")), card)).isEmpty();
+		assertThat(validator.validate(Map.of("set", "Scarlet & Violet", "pokemon", List.of("Pikachu", "Pikachu")), card))
+			.containsExactlyInAnyOrder(new ValidationError("set", "TOO_LONG"), new ValidationError("pokemon", "INVALID_OPTION"));
+		assertThat(validator.validate(Map.of("pokemon", List.of("Charizard!")), card))
+			.containsExactly(new ValidationError("pokemon", "TOO_LONG"));
+	}
+
 }

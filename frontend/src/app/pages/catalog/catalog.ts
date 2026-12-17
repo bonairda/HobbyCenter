@@ -25,6 +25,7 @@ import { ItemCardView } from '../../api/models/item-card-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { ExternalImport } from '../../shared/external-import';
+import { FacetOption, FacetSelect, openOptions } from '../../shared/facet-select';
 import { ItemCard } from '../../shared/item-card';
 
 /** Valor de un filtro: opciones elegidas, texto o rango. */
@@ -60,6 +61,7 @@ const PAGE_SIZE = 24;
     TranslocoDirective,
     ItemCard,
     ExternalImport,
+    FacetSelect,
   ],
   template: `
     <ng-container *transloco="let t">
@@ -121,10 +123,22 @@ const PAGE_SIZE = 24;
           </mat-form-field>
           <!-- Orden y vista juntos: en el móvil comparten fila bajo el buscador -->
           <hc-view-toggle storageKey="catalog" [(mode)]="view" />
+          <!-- En el móvil los filtros se despliegan: si no, las cartas quedaban muy abajo -->
+          @if (filterable().length || categories().length) {
+            <button
+              mat-stroked-button
+              class="filters-toggle"
+              [attr.aria-expanded]="filtersOpen()"
+              (click)="filtersOpen.set(!filtersOpen())"
+            >
+              <mat-icon>tune</mat-icon>
+              {{ t('catalog.filters') }}{{ activeFilters() ? ' (' + activeFilters() + ')' : '' }}
+            </button>
+          }
         </div>
 
         <div class="layout">
-          <aside class="filters">
+          <aside class="filters" [class.open]="filtersOpen()">
             @if (categories().length) {
               <mat-form-field class="full">
                 <mat-label>{{ t('catalog.category') }}</mat-label>
@@ -144,63 +158,40 @@ const PAGE_SIZE = 24;
 
             @for (attr of filterable(); track attr.key) {
               @let f = filters()[attr.key] ?? {};
+              @if (attr.type === 'ENUM' || attr.type === 'MULTI_ENUM') {
+                @let options = optionsOf(attr);
+                @if (options.length > CHIPS) {
+                  <!-- Lista larga (ediciones, ilustradores…): se busca escribiendo (ADR-139) -->
+                  <hc-facet-select
+                    [label]="attr.label"
+                    [options]="options"
+                    [selected]="f.values ?? []"
+                    (selectedChange)="setFilter(attr.key, { values: $event })"
+                  />
+                } @else if (options.length) {
+                  <div class="filter">
+                    <span class="label">{{ attr.label }}</span>
+                    <mat-chip-listbox
+                      multiple
+                      [attr.aria-label]="attr.label"
+                      [value]="f.values ?? []"
+                      (change)="setFilter(attr.key, { values: $event.value })"
+                    >
+                      @for (o of options; track o.value) {
+                        <mat-chip-option [value]="o.value" [class.zero]="o.count === 0">
+                          {{ o.label }}
+                          @if (o.count !== null) {
+                            <span class="facet">{{ o.count }}</span>
+                          }
+                        </mat-chip-option>
+                      }
+                    </mat-chip-listbox>
+                  </div>
+                }
+              }
               @switch (attr.type) {
-                @case ('ENUM') {
-                  @if (visibleOptions(attr.key, attr.options, f.values).length) {
-                    <div class="filter">
-                      <span class="label">{{ attr.label }}</span>
-                      <mat-chip-listbox
-                        multiple
-                        [attr.aria-label]="attr.label"
-                        [value]="f.values ?? []"
-                        (change)="setFilter(attr.key, { values: $event.value })"
-                      >
-                        @for (
-                          o of visibleOptions(attr.key, attr.options, f.values);
-                          track o.value
-                        ) {
-                          <mat-chip-option
-                            [value]="o.value"
-                            [class.zero]="facetCount(attr.key, o.value) === 0"
-                          >
-                            {{ o.label }}
-                            @if (facetCount(attr.key, o.value) !== null) {
-                              <span class="facet">{{ facetCount(attr.key, o.value) }}</span>
-                            }
-                          </mat-chip-option>
-                        }
-                      </mat-chip-listbox>
-                    </div>
-                  }
-                }
-                @case ('MULTI_ENUM') {
-                  @if (visibleOptions(attr.key, attr.options, f.values).length) {
-                    <div class="filter">
-                      <span class="label">{{ attr.label }}</span>
-                      <mat-chip-listbox
-                        multiple
-                        [attr.aria-label]="attr.label"
-                        [value]="f.values ?? []"
-                        (change)="setFilter(attr.key, { values: $event.value })"
-                      >
-                        @for (
-                          o of visibleOptions(attr.key, attr.options, f.values);
-                          track o.value
-                        ) {
-                          <mat-chip-option
-                            [value]="o.value"
-                            [class.zero]="facetCount(attr.key, o.value) === 0"
-                          >
-                            {{ o.label }}
-                            @if (facetCount(attr.key, o.value) !== null) {
-                              <span class="facet">{{ facetCount(attr.key, o.value) }}</span>
-                            }
-                          </mat-chip-option>
-                        }
-                      </mat-chip-listbox>
-                    </div>
-                  }
-                }
+                @case ('ENUM') {}
+                @case ('MULTI_ENUM') {}
                 @case ('BOOLEAN') {
                   <mat-form-field class="full">
                     <mat-label>{{ attr.label }}</mat-label>
@@ -354,6 +345,17 @@ const PAGE_SIZE = 24;
     .full {
       width: 100%;
     }
+    .filters-toggle {
+      display: none;
+    }
+    @media (max-width: 767.98px) {
+      .bar .filters-toggle {
+        display: inline-flex;
+      }
+      .filters:not(.open) {
+        display: none;
+      }
+    }
     .filter {
       margin-bottom: 16px;
     }
@@ -466,6 +468,11 @@ export class Catalog {
   protected readonly category = signal<string | null>(null);
   protected readonly filters = signal<{ [key: string]: FilterValue }>({});
   protected readonly sort = signal('');
+  /** En el móvil, si se ven los filtros. */
+  protected readonly filtersOpen = signal(false);
+  protected readonly activeFilters = computed(
+    () => this.attrParams().length + (this.category() ? 1 : 0),
+  );
   protected readonly hasFilters = computed(
     () => !!this.q() || !!this.category() || Object.keys(this.attrParams()).length > 0,
   );
@@ -593,20 +600,22 @@ export class Catalog {
     return out;
   }
 
+  /** Más opciones que esto y el filtro pasa a ser un campo donde se escribe (ADR-139). */
+  protected readonly CHIPS = 12;
+
   /**
    * Filtros orgánicos: solo las opciones que tiene algún item de la búsqueda actual (y las ya
-   * elegidas, para poder quitarlas). Sin facetas (sin tipo elegido) se muestran todas.
+   * elegidas, para poder quitarlas). Sin facetas (sin tipo elegido) se muestran todas. Una
+   * lista abierta (sin opciones en el schema) toma sus valores de las facetas: los números
+   * (años) de mayor a menor y el resto por orden alfabético.
    */
-  protected visibleOptions<T extends { value: string }>(
-    key: string,
-    options: T[] | undefined,
-    selected?: string[],
-  ): T[] {
-    const list = options ?? [];
-    if (!this.facets()[key]) return list;
-    return list.filter(
-      (o) => (this.facetCount(key, o.value) ?? 0) > 0 || (selected ?? []).includes(o.value),
-    );
+  protected optionsOf(attr: AttributeView): FacetOption[] {
+    const selected = this.filters()[attr.key]?.values ?? [];
+    const facet = this.facets()[attr.key];
+    if (!attr.options.length) return facet ? openOptions(facet, selected) : [];
+    return attr.options
+      .map((o) => ({ value: o.value, label: o.label, count: this.facetCount(attr.key, o.value) }))
+      .filter((o) => !facet || (o.count ?? 0) > 0 || selected.includes(o.value));
   }
 
   /** Items con ese valor según la búsqueda actual (null si no hay facetas). */

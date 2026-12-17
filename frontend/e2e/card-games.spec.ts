@@ -21,6 +21,12 @@ test('cartas: se elige el juego antes de entrar y no se mezclan', async ({ page,
   await expect(page.getByText('Carta MAGIC E2E')).toHaveCount(0);
   await page.screenshot({ path: 'test-results/card-game-catalog.png' });
 
+  // Filtros de la edición sacados de las propias cartas (ADR-139)
+  await page.getByRole('option', { name: /Edición E2E/ }).click();
+  await expect(page).toHaveURL(/attr=set(:|%3A)Edici/);
+  await expect(page.getByText('Carta POKEMON E2E').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Quitar filtros' }).click();
+
   // Se mantiene al recargar y al cambiar de apartado
   await page.reload();
   await expect(page.locator('h1')).toContainText('Pokémon');

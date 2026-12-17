@@ -89,6 +89,9 @@ class ItemSearch {
 	 * filtros de la búsqueda salvo el del propio atributo, para que sus opciones no
 	 * desaparezcan al elegir una.
 	 */
+	/** Valores como mucho por faceta: las listas abiertas (ediciones, ilustradores…) pueden ser largas. */
+	static final int FACET_VALUES = 2000;
+
 	Map<String, Long> facet(Criteria c, String key, AttributeType type) {
 		if (c.contentTypeIds() != null && c.contentTypeIds().isEmpty()) {
 			return Map.of();
@@ -103,7 +106,7 @@ class ItemSearch {
 		};
 		Map<String, Long> counts = new LinkedHashMap<>();
 		bind(jdbc.sql("SELECT v, count(*) FROM (SELECT " + value + " AS v FROM items i WHERE " + where
-				+ ") f WHERE v IS NOT NULL GROUP BY v ORDER BY count(*) DESC, v"), params)
+				+ ") f WHERE v IS NOT NULL GROUP BY v ORDER BY count(*) DESC, v LIMIT " + FACET_VALUES), params)
 			.query((rs, n) -> counts.put(rs.getString(1), rs.getLong(2)))
 			.list();
 		return counts;

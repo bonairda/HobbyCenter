@@ -212,16 +212,19 @@ interface EditIntegration {
                   }}</span>
                   <span role="cell" class="stats">{{ summary(j) }}</span>
                   @if (j.status === 'QUEUED' || j.status === 'RUNNING') {
-                    <button mat-button (click)="cancel(it, j)" [disabled]="cancelling() === j.id">
-                      <mat-icon>stop_circle</mat-icon
-                      >{{
-                        t(
-                          cancelling() === j.id
-                            ? 'admin.integrations.cancelling'
-                            : 'admin.integrations.cancel'
-                        )
-                      }}
-                    </button>
+                    <!-- Dentro de una celda: una fila de tabla solo puede tener celdas (axe) -->
+                    <span role="cell">
+                      <button mat-button (click)="cancel(it, j)" [disabled]="cancelling() === j.id">
+                        <mat-icon>stop_circle</mat-icon
+                        >{{
+                          t(
+                            cancelling() === j.id
+                              ? 'admin.integrations.cancelling'
+                              : 'admin.integrations.cancel'
+                          )
+                        }}
+                      </button>
+                    </span>
                   }
                   @if (progress(j); as p) {
                     <div role="cell" class="progress">

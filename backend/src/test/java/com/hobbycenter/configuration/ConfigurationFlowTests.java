@@ -161,7 +161,8 @@ class ConfigurationFlowTests {
 		String draftId = id(post("/api/v1/admin/content-types/" + typeId + "/schemas", "{}"));
 
 		assertThat(put("/api/v1/admin/schemas/" + draftId, """
-				{"attributes":[{"key":"rarity","label":{"es":"Rareza"},"type":"ENUM"}]}
+				{"attributes":[{"key":"rarity","label":{"es":"Rareza"},"type":"ENUM",
+				  "options":[{"value":"R","label":{"es":"Rara"}},{"value":"R","label":{"es":"Rara"}}]}]}
 				""")).hasStatus(HttpStatus.BAD_REQUEST);
 		assertThat(put("/api/v1/admin/schemas/" + draftId, """
 				{"attributes":[{"key":"a","label":{"es":"A"},"type":"STRING"},{"key":"a","label":{"es":"B"},"type":"STRING"}]}
@@ -177,6 +178,10 @@ class ConfigurationFlowTests {
 			.hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
 		assertThat(post("/api/v1/admin/hobbies/" + hobbyId + "/content-types",
 				"{\"code\":\"CARD\",\"name\":{\"es\":\"Otra\"}}")).hasStatus(HttpStatus.CONFLICT);
+		// Sin opciones es una lista abierta (ADR-139); con opciones repetidas, no (arriba)
+		assertThat(put("/api/v1/admin/schemas/" + draftId, """
+				{"attributes":[{"key":"rarity","label":{"es":"Rareza"},"type":"ENUM"}]}
+				""")).hasStatusOk();
 	}
 
 	@Test

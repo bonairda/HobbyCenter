@@ -4,6 +4,16 @@ Resumen de lo hecho en cada fase y de los cambios decididos. Se añade una entra
 
 Plantilla:
 ```
+## Filtros para las cartas (0.27.11) — 2026-12-17
+
+**Hecho:** las cartas se filtran por año, edición, ilustrador y categoría; Pokémon, también por Pokémon y tipo de energía, y Yu-Gi-Oh!, por atributo ([ADR-139](08-registro-decisiones.md#adr-139), V95). Los atributos de opciones sin opciones son listas abiertas, con un filtro que se busca escribiendo. En el móvil, los filtros del catálogo van tras el botón «Filtros». Arreglada la tabla de importaciones del panel, que no pasaba axe con una importación en marcha (el botón de cancelar no iba en una celda).
+
+**Comprobado:** `CardTraitsTests`, `TcgdexConnectorTests`, `DefaultAttributeValidatorTests`, `ProvidersFlowTests`, `ConfigurationFlowTests` y los flujos del catálogo y de los sets; E2E de cartas, accesibilidad y móvil. Con TCGdex real en desarrollo: las colecciones nuevas no traen número de la Pokédex, así que el Pokémon se saca de las cartas de categoría Pokémon.
+
+**Deuda vista:** la build avisa de que el paquete inicial (965 kB) y `shell.scss` pasan de su presupuesto; ya pasaba antes de este cambio.
+
+---
+
 ## Manga, manhwa y manhua (0.27.10) — 2026-12-17
 
 **Hecho:** filtro por origen en el catálogo de manga y miles de manhwa y manhua más al importar todo AniList ([ADR-138](08-registro-decisiones.md#adr-138), V94). Guía para llevar los datos del servidor en casa a otro disco; los del propietario ya están en D.

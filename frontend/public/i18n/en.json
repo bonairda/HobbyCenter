@@ -855,6 +855,7 @@
       "options": "Options",
       "optionValue": "Value",
       "addOption": "Add option",
+      "openOptions": "With no options the list is open: the value is typed in and catalog filters offer the values items have.",
       "maxItems": "Max selected options",
       "preview": "Preview",
       "validate": "Validate on server",
@@ -1909,6 +1910,7 @@
     "INVALID_CURRENCY": "Invalid currency"
   },
   "attributeForm": {
+    "commaSeparated": "Comma-separated",
     "currency": "Currency"
   },
   "items": {
@@ -1942,7 +1944,9 @@
     "more": "Load more",
     "sortRating": "Top rated",
     "emptyTitle": "Nothing here",
-    "typeFilter": "Content type"
+    "typeFilter": "Content type",
+    "filters": "Filters",
+    "searchValues": "Type to search"
   },
   "item": {
     "backToCatalog": "Catalog",
