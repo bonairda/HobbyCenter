@@ -11,6 +11,9 @@ import { mailLink, PASSWORD } from './support';
  * expansión suya (E2E_EXPANSION_TITLE) para las series, y un anime (E2E_ANIME_ID) para los episodios.
  */
 export default async function globalSetup(): Promise<void> {
+  // Si las pruebas pasan de medianoche, «hoy» sigue siendo este día (releases-year.spec.ts)
+  const releasedAt = new Date(process.env['E2E_RELEASED_AT'] ?? Date.now());
+  process.env['E2E_RELEASED_AT'] = releasedAt.toISOString();
   const baseURL = process.env['E2E_BASE_URL'] ?? 'http://localhost:4200';
   const email = process.env['E2E_ADMIN_EMAIL'] ?? 'e2e-admin@hobbycenter.test';
   const api = await apiRequest.newContext({ baseURL });
@@ -65,7 +68,7 @@ export default async function globalSetup(): Promise<void> {
         type: 'GAME',
         title: expansionTitle,
         // Fecha local, como la del calendario (con toISOString, de 0 a 1-2 h era aún «ayer» en UTC)
-        releaseDate: new Date().toLocaleDateString('sv-SE'),
+        releaseDate: releasedAt.toLocaleDateString('sv-SE'),
       },
     });
     const expansionId = (await expansion.json()).id as string;

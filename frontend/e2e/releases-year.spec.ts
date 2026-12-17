@@ -8,6 +8,8 @@ const EXPANSION_TITLE = process.env['E2E_EXPANSION_TITLE']!;
 /** Fase 26 (ADR-103): lo que sale este mes aparece en el calendario y en la lista. */
 test('lanzamientos: calendario y lista del mes', async ({ page, request }) => {
   await login(page, await registerVerified(request));
+  // El día en que se creó, aunque ya haya pasado la medianoche
+  await page.clock.setFixedTime(new Date(process.env['E2E_RELEASED_AT']!));
   await page.goto('/h/gaming/releases');
   await expect(page.getByRole('heading', { name: 'Lanzamientos', level: 1 })).toBeVisible();
   await page.getByRole('radio', { name: /Calendario/ }).click();
