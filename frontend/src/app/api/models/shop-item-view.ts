@@ -4,6 +4,6 @@
 export interface ShopItemView {
   coverUrl?: string;
   hobby?: string;
-  id: string;
+  id?: string;
   title: string;
 }

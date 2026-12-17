@@ -11,6 +11,7 @@ import { PageResponseMarketShopOfferView } from '../../models/page-response-mark
 
 export interface ListShopOffers$Params {
   hobby?: string;
+  section?: string;
   q?: string;
   page?: number;
   size?: number;
@@ -20,6 +21,7 @@ export function listShopOffers(http: HttpClient, rootUrl: string, params?: ListS
   const rb = new RequestBuilder(rootUrl, listShopOffers.PATH, 'get');
   if (params) {
     rb.query('hobby', params.hobby, {});
+    rb.query('section', params.section, {});
     rb.query('q', params.q, {});
     rb.query('page', params.page, {});
     rb.query('size', params.size, {});

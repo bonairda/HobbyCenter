@@ -215,7 +215,7 @@ class ShopExtrasController {
 	record ShopStatusCountView(@Schema(requiredMode = REQUIRED) String status, @Schema(requiredMode = REQUIRED) int count) {
 	}
 
-	record TopProductView(@Schema(requiredMode = REQUIRED) UUID itemId, @Schema(requiredMode = REQUIRED) String title,
+	record TopProductView(UUID itemId, @Schema(requiredMode = REQUIRED) String title,
 			@Schema(requiredMode = REQUIRED) int sold) {
 	}
 

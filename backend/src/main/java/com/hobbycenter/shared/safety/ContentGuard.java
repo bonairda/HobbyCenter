@@ -18,7 +18,12 @@ public interface ContentGuard {
 		/** Ideas, errores y ayuda: las ideas no se publican hasta que el equipo las revisa (ADR-122). */
 		SUPPORT(false),
 		/** Nombre y descripción de una lista o un set propio públicos (ADR-116). */
-		LIST(true);
+		LIST(true),
+		/**
+		 * Nombre y descripción de un producto propio de una tienda (ADR-140). No entra en la cola de
+		 * reportes: las tiendas las verifica y suspende quien tiene {@code shop.moderate}.
+		 */
+		PRODUCT(false);
 
 		private final boolean reviewable;
 

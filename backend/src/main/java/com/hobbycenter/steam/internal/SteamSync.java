@@ -287,18 +287,34 @@ class SteamSync implements DisposableBean {
 		int done = 0;
 		for (Game g : played) {
 			step(account, "ACHIEVEMENTS", done++, played.size());
-			List<PlayerAchievement> mine = steam.achievements(key, account.steamId(), g.appId(), "spanish");
-			Map<String, Long> unlocked = new LinkedHashMap<>();
-			mine.stream()
-				.filter(a -> a.unlockedAt() != null)
-				.forEach(a -> unlocked.put(a.id(), a.unlockedAt().getEpochSecond()));
-			Set<String> known = new HashSet<>(store.achievementDefs(g.appId()).stream().map(AchievementDef::id).toList());
-			if (!known.equals(new HashSet<>(mine.stream().map(PlayerAchievement::id).toList()))) {
-				store.saveAchievementDefs(g.appId(),
-						defs(mine, steam.achievements(key, account.steamId(), g.appId(), "english")));
+			try {
+				achievements(key, account, g);
 			}
-			store.saveUnlocked(user, g.appId(), unlocked, mine.size(), g.minutes());
+			catch (SteamException ex) {
+				if (!SteamException.UNAVAILABLE.equals(ex.code())) {
+					throw ex;
+				}
+				// Steam falla con algunos juegos (sin logros o retirados): se salta y se vuelve a
+				// preguntar en la siguiente, sin cortar la actualización de lo demás
+				log.warn("Steam sync: achievements of app {} skipped: {}", g.appId(), ex.getMessage());
+			}
 		}
+	}
+
+	/** Logros de un juego: sus nombres (si han cambiado) y los conseguidos. */
+	private void achievements(String key, Account account, Game g) {
+		UUID user = account.userId();
+		List<PlayerAchievement> mine = steam.achievements(key, account.steamId(), g.appId(), "spanish");
+		Map<String, Long> unlocked = new LinkedHashMap<>();
+		mine.stream()
+			.filter(a -> a.unlockedAt() != null)
+			.forEach(a -> unlocked.put(a.id(), a.unlockedAt().getEpochSecond()));
+		Set<String> known = new HashSet<>(store.achievementDefs(g.appId()).stream().map(AchievementDef::id).toList());
+		if (!known.equals(new HashSet<>(mine.stream().map(PlayerAchievement::id).toList()))) {
+			store.saveAchievementDefs(g.appId(),
+					defs(mine, steam.achievements(key, account.steamId(), g.appId(), "english")));
+		}
+		store.saveUnlocked(user, g.appId(), unlocked, mine.size(), g.minutes());
 	}
 
 	private static List<AchievementDef> defs(List<PlayerAchievement> es, List<PlayerAchievement> en) {

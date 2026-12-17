@@ -1871,7 +1871,7 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - La cuenta se vincula en la web de Steam (OpenID 2.0). HobbyCenter solo recibe su número de Steam, nunca la contraseña.
 - Vincular tiene dos pasos: Steam confirma quién es y el navegador vuelve con un código cifrado de 10 minutos; la cuenta se vincula cuando la misma persona que lo pidió entrega ese código con su sesión. Así un enlace enviado a otra persona no vincula su Steam a una cuenta ajena, no hacen falta cookies y sirve desde la app.
 - Una cuenta de Steam solo puede estar vinculada a una persona.
-- La actualización va en segundo plano, de una cuenta en una, al vincular, cada 24 horas o al pedirla (6 por hora). Los logros solo se piden de los juegos que han sumado minutos.
+- La actualización va en segundo plano, de una cuenta en una, al vincular, cada 24 horas o al pedirla (6 por hora). Los logros solo se piden de los juegos que han sumado minutos. Si Steam falla con los de un juego (pasa con algunos sin logros, como Lethal Company), ese juego se salta y se vuelve a pedir en la siguiente: no corta la actualización (0.27.12).
 - Cada juego se relaciona con su ficha por el número de Steam, que conoce IGDB; si falta, se importa. Si IGDB no está o no responde, vale el que tenga exactamente el mismo nombre. Los que no aparecen se buscan otra vez cada semana.
 - Nada entra en la colección sin que la persona lo pida: revisa la lista y marca. «Añadir los que compre a partir de ahora» es opcional, y un juego que se quita no vuelve a entrar.
 - El estado que se propone: jugado en las dos últimas semanas, «Jugando»; sin estrenar, «Pendiente»; el resto, ninguno, porque Steam no dice si se ha terminado.
@@ -1951,3 +1951,16 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - En el móvil, los filtros del catálogo se despliegan con el botón «Filtros» (con cuántos hay puestos): con tantos, las cartas quedaban muy abajo.
 
 **Descartado:** un schema por juego, que obligaría a repetir sets, valoración y lectura de cartas; y la rareza exacta de cada juego, que sigue agrupada en las de siempre para no romper los sets.
+
+### ADR-140 · Productos propios en las tiendas <a id="adr-140"></a>
+**Contexto:** un producto de tienda era siempre un item del catálogo. Las tiendas también venden packs, lotes, cajas sorpresa o mazos montados que no son ninguna ficha, y no tenían cómo ponerlos a la venta.
+
+**Decisión:**
+- Un producto sin `item_id` es **propio**: lleva su nombre (`item_title`), un hobby activo, la sección si el hobby se divide (ADR-124, con `ItemCatalog.requireSection`), una descripción de hasta 2 000 caracteres y hasta 6 fotos (`photo_file_ids`, imágenes públicas subidas por quien edita como `LISTING_PHOTO`, igual que en los anuncios). Al editar, un producto no cambia de tipo.
+- Cuenta en el límite de productos del plan y se reserva o se compra igual que los demás; la reserva copia su nombre y no tiene item. No avisa a listas de deseos ni da precios para el valor de la colección (no hay item al que atribuirlos), y la importación por CSV sigue siendo solo de items.
+- Su texto pasa por `ContentGuard` (tipo `PRODUCT`) al crearlo y cuando cambia el texto, no al tocar el precio o las existencias. No entra en la cola de reportes: las tiendas ya las verifica y suspende quien tiene `shop.moderate`.
+- En la API, `item.id` es null y `custom` es `true`; el nombre, el hobby y la primera foto van en `item` para que las listas existentes los pinten sin cambios. En la página de la tienda, un producto propio abre su ficha (fotos con el visor, descripción y «Comprar»); en el mercado, el enlace lleva a la tienda con `?product=` y la ficha se abre sola.
+- El mercado filtra los productos de tiendas también por sección (`/shop-offers?section=`): los de items por su sección y los propios por la suya. Antes salían los de todos los juegos.
+- Las fotos cuentan como usadas para la limpieza de huérfanos (`ShopsFileReferences`); las ventas más vendidas de las estadísticas agrupan por producto cuando no hay item.
+
+**Descartado:** crear un item del catálogo por cada pack (lo llenaría de fichas de una sola tienda y pasaría por la moderación del catálogo), y que un pack enlace las cartas que trae (la descripción basta por ahora).

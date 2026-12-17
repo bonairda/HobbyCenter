@@ -5,12 +5,17 @@ import { ShopItemView } from '../models/shop-item-view';
 export interface ProductView {
   condition?: string;
   currency: string;
+  custom: boolean;
+  description?: string;
   editionId?: string;
   editionLabel?: string;
   id: string;
   item: ShopItemView;
   note?: string;
+  photoFileIds: Array<string>;
+  photoUrls: Array<string>;
   priceCents: number;
+  section?: string;
   stock: number;
   updatedAt: string;
   visible: boolean;

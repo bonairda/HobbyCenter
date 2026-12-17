@@ -80,7 +80,7 @@ import { getShopPlan } from '../../api/fn/products-controller/get-shop-plan';
           </section>
           <section class="card">
             <h2>{{ t('shopStats.top') }}</h2>
-            @for (p of s.top; track p.itemId) {
+            @for (p of s.top; track $index) {
               <div class="row">
                 <span>{{ p.title }}</span><strong>{{ p.sold }}</strong>
               </div>
