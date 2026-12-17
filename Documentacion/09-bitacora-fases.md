@@ -4,6 +4,14 @@ Resumen de lo hecho en cada fase y de los cambios decididos. Se añade una entra
 
 Plantilla:
 ```
+## Manga, manhwa y manhua (0.27.10) — 2026-12-17
+
+**Hecho:** filtro por origen en el catálogo de manga y miles de manhwa y manhua más al importar todo AniList ([ADR-138](08-registro-decisiones.md#adr-138), V94). Guía para llevar los datos del servidor en casa a otro disco; los del propietario ya están en D.
+
+**Comprobado:** `AniListConnectorTests` y `ProvidersFlowTests` contra servidores falsos; con el AniList real, el origen llegó a los 146 mangas ya importados en desarrollo y el filtro funciona en el móvil. La importación entera por países, solo con servidores falsos y consultas sueltas al real.
+
+---
+
 ## Traer tu lista de AniList y otras webs (0.27.9) — 2026-12-16
 
 **Hecho:**

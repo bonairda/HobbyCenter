@@ -474,6 +474,8 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 
 **Importaciones ([ADR-136](08-registro-decisiones.md#adr-136)):** en `integration_jobs`, `params.resumes` (veces reanudada), `stats.waitingUntil` (esperando a la fuente hasta) y `stats.credentialsRejected`.
 
+**Pedir otra vez lo importado ([ADR-138](08-registro-decisiones.md#adr-138)):** una fila de `external_references` sin `checksum` cuenta como cambiada. El tipo `MANGA` tiene el atributo `origin`.
+
 **Steam (V91, [ADR-133](08-registro-decisiones.md#adr-133)):**
 - `steam_settings`: una fila con `api_key` (cifrada), `updated_at` y `updated_by`.
 - `steam_accounts`: `user_id` (clave), `steam_id` (único), `name`, `profile_url`, `linked_at`, `auto_add_since` (null = no se añaden solos), `next_sync_at`, `last_sync_at`, `last_error` y la actualización en marcha (`heartbeat_at`, `phase`, `phase_done`, `phase_total`).

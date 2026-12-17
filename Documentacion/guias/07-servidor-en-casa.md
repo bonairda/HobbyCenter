@@ -141,7 +141,15 @@ La carpeta `Servidor` del proyecto tiene un acceso de doble clic para cada cosa,
 | Entrar con Google | `google` |
 | Actualizar a lo último de `main`, con copia antes | `update` |
 
-**Copias:** automáticas, en `hobbycenter-home\backups` dentro de tu carpeta de usuario. Están en el mismo disco: para no perderlo todo si se estropea, usar `Servidor\Cambiar carpeta de copias`. Guardar también `hobbycenter-home\.env` en un sitio seguro: sin sus claves no se descifran algunos datos. Contiene secretos, no lo compartas.
+**Copias:** automáticas, en `hobbycenter-home\backups` dentro de tu carpeta de usuario. Si están en el mismo disco que los datos, una avería se lleva las dos cosas: usar `Servidor\Cambiar carpeta de copias` o mover los datos (abajo). Guardar también `hobbycenter-home\.env` en un sitio seguro: sin sus claves no se descifran algunos datos. Contiene secretos, no lo compartas.
+
+**Dónde están los datos:** dentro de Docker, que por defecto los guarda en C. Para llevarlos a otro disco (todo Docker, también otros proyectos):
+
+1. `backup` y después `stop`.
+2. Docker Desktop › engranaje › *Resources* › *Disk image location* › **Browse**, elegir una carpeta del otro disco y **Apply & restart** › *Yes, move it*.
+3. Cuando Docker vuelva a estar en marcha, `start`. Las importaciones que se cortaron siguen solas al cabo de unos 35 minutos (ADR-136).
+
+Dejar las copias en un disco distinto al de los datos. No mover a mano los ficheros `.vhdx`.
 
 Quién entra y qué se usa dentro de HobbyCenter está en Administración › Resumen.
 
