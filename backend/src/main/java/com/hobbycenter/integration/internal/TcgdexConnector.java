@@ -300,6 +300,13 @@ class TcgdexConnector implements CatalogConnector {
 		attributes.put("rarity", rarity(text(c.path("rarity")), mapping));
 		attributes.put("cardType", cut(blankToNull(cardType(c)), 200));
 		attributes.put("artist", cut(blankToNull(text(c.path("illustrator"))), 200));
+		// Para los filtros (ADR-139)
+		attributes.put("year", CardTraits.year(set == null ? null : set.released()));
+		attributes.put("category", CardTraits.pokemonCategory(text(c.path("category"))));
+		attributes.put("pokemon", CardTraits.pokemon(name, "Pokemon".equals(text(c.path("category")))));
+		List<String> types = new ArrayList<>();
+		c.path("types").forEach(t -> types.add(text(t)));
+		attributes.put("pokemonTypes", CardTraits.pokemonTypes(types));
 		String effect = blankToNull(text(c.path("effect")));
 		String image = blankToNull(text(c.path("image")));
 		if (image == null && es != null) {

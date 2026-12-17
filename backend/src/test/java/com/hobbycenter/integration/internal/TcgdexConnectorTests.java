@@ -44,7 +44,8 @@ class TcgdexConnectorTests {
 					 'cards':[{'id':'gym2-002','localId':'002'}]}""",
 			"/en/sets/new1", "{'id':'new1','name':'Nueva','releaseDate':'2026-12-01','cards':[]}",
 			"/en/sets?abbreviation.official=eq:G2", "[{'id':'gym2'}]", "/en/cards/gym2-002",
-			"{'id':'gym2-002','localId':'002','name':'Charizard','image':'http://img/a'}");
+			"{'id':'gym2-002','localId':'002','name':'Dark Charizard','image':'http://img/a','category':'Pokemon',"
+					+ "'types':['Fire'],'set':{'id':'gym2','name':'Gym Challenge'}}");
 
 	private final AtomicInteger failures = new AtomicInteger();
 
@@ -97,6 +98,17 @@ class TcgdexConnectorTests {
 	void onlyRecentSetsAreCheckedForChanges() {
 		assertThat(tcgdex.changedSince(Map.of(), List.of("gym2-002", "new1-1"), Instant.parse("2026-12-16T00:00:00Z")))
 			.containsExactly("new1-1");
+	}
+
+	/** Los datos de los filtros del catálogo (ADR-139). */
+	@Test
+	void bringsTheDataOfTheCatalogFilters() {
+		Map<String, Object> attributes = tcgdex.fetch(Map.of(), Map.of(), List.of("gym2-002")).getFirst().attributes();
+		assertThat(attributes).containsEntry("year", "2000")
+			.containsEntry("set", "Gym Challenge")
+			.containsEntry("category", List.of("POKEMON"))
+			.containsEntry("pokemon", List.of("Charizard"))
+			.containsEntry("pokemonTypes", List.of("FIRE"));
 	}
 
 	@Test

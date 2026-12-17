@@ -86,7 +86,7 @@ Implementado en `V5__configuration.sql`. Las referencias a módulos, permisos y 
 
 **content_schemas** [F3] *[A]* — `content_type_id FK`, `version int`, `status` (`DRAFT, PUBLISHED, DEPRECATED`), `published_at`, `lock_version int` (bloqueo optimista). Único (`content_type_id`, `version`); único parcial: un `DRAFT` por tipo.
 
-**attribute_definitions** [F3] — `schema_id FK` (cascade), `key varchar(60)` (camelCase, único por schema), `label_i18n`, `data_type` (`STRING, TEXT, INTEGER, DECIMAL, BOOLEAN, DATE, ENUM, MULTI_ENUM, URL, ITEM_REF, MONEY`), `required bool`, `options jsonb` (`[{"value": "PS5", "label": {"es": "PS5"}}]`), `validation jsonb` (`{"minLength","maxLength","min","max","pattern","maxItems"}`), `searchable bool`, `filterable bool`, `sort_order int`, `group_key varchar(60)`. Formato de los valores: [03 · Formato de los valores](03-dominios-ddd.md#valores-atributos).
+**attribute_definitions** [F3] — `schema_id FK` (cascade), `key varchar(60)` (camelCase, único por schema), `label_i18n`, `data_type` (`STRING, TEXT, INTEGER, DECIMAL, BOOLEAN, DATE, ENUM, MULTI_ENUM, URL, ITEM_REF, MONEY`), `required bool`, `options jsonb` (`[{"value": "PS5", "label": {"es": "PS5"}}]`; vacío en un `ENUM`/`MULTI_ENUM`, lista abierta: cualquier valor, [ADR-139](08-registro-decisiones.md#adr-139)), `validation jsonb` (`{"minLength","maxLength","min","max","pattern","maxItems"}`), `searchable bool`, `filterable bool`, `sort_order int`, `group_key varchar(60)`. Formato de los valores: [03 · Formato de los valores](03-dominios-ddd.md#valores-atributos).
 
 **categories** [F3] *[A][D]* — `hobby_id FK`, `parent_id FK self null`, `slug`, `name_i18n`, `sort_order`. Único (`hobby_id`, `slug`) entre no borradas.
 
@@ -474,7 +474,7 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 
 **Importaciones ([ADR-136](08-registro-decisiones.md#adr-136)):** en `integration_jobs`, `params.resumes` (veces reanudada), `stats.waitingUntil` (esperando a la fuente hasta) y `stats.credentialsRejected`.
 
-**Pedir otra vez lo importado ([ADR-138](08-registro-decisiones.md#adr-138)):** una fila de `external_references` sin `checksum` cuenta como cambiada. El tipo `MANGA` tiene el atributo `origin`.
+**Pedir otra vez lo importado ([ADR-138](08-registro-decisiones.md#adr-138)):** una fila de `external_references` sin `checksum` cuenta como cambiada. El tipo `MANGA` tiene el atributo `origin`. El tipo `CARD` tiene `year`, `category`, `pokemon`, `pokemonTypes` y `ygoAttribute`, y `set` y `artist` son listas abiertas ([ADR-139](08-registro-decisiones.md#adr-139)).
 
 **Steam (V91, [ADR-133](08-registro-decisiones.md#adr-133)):**
 - `steam_settings`: una fila con `api_key` (cifrada), `updated_at` y `updated_by`.

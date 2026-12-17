@@ -107,8 +107,9 @@ class ItemAiService {
 				case BOOLEAN -> "sí/no";
 				case DATE -> "fecha AAAA-MM-DD";
 				case URL -> "URL https";
-				case ENUM -> "una de: " + d.options().stream().map(AttributeDef.Option::value).collect(Collectors.joining(", "));
-				case MULTI_ENUM -> "varias de: "
+				// Sin opciones, lista abierta (ADR-139): texto
+				case ENUM -> d.options().isEmpty() ? "texto" : "una de: " + d.options().stream().map(AttributeDef.Option::value).collect(Collectors.joining(", "));
+				case MULTI_ENUM -> d.options().isEmpty() ? "lista de textos" : "varias de: "
 						+ d.options().stream().map(AttributeDef.Option::value).collect(Collectors.joining(", "));
 				default -> "texto";
 			});

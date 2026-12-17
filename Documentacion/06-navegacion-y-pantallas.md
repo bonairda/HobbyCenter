@@ -248,7 +248,7 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 ## Cambios de la deuda técnica (tras la Fase 15) <a id="deuda-tecnica"></a>
 
 - **Diálogos**: todas las confirmaciones y peticiones de texto usan diálogos de Material (`shared/dialogs.ts`), nunca `confirm()` / `prompt()` del navegador.
-- **Catálogo** (`/h/:hobby/catalog/:type`): número de items junto a cada opción de los filtros (facetas), orden «Mejor valorados» y búsqueda, categoría, orden y filtros en la URL. En la ficha, editor de relaciones con otros items (con `content.item.write`) y descripción en el idioma del usuario; el formulario tiene «Descripción traducida».
+- **Catálogo** (`/h/:hobby/catalog/:type`): número de items junto a cada opción de los filtros (facetas; una lista abierta larga se busca escribiendo y en el móvil van tras el botón «Filtros», [ADR-139](08-registro-decisiones.md#adr-139)), orden «Mejor valorados» y búsqueda, categoría, orden y filtros en la URL. En la ficha, editor de relaciones con otros items (con `content.item.write`) y descripción en el idioma del usuario; el formulario tiene «Descripción traducida».
 - **Reseñas**: «Útil (n)», respuestas desplegables con formulario y borrado, y orden «Más recientes / Más útiles».
 - **Colección**: en el seguimiento, fechas de inicio y fin; en «Detalles de mi ejemplar», «Datos propios» (pares nombre-valor). El tablero de seguimiento carga todo (antes, 100 items).
 - **Noticias** (`/h/:hobby/news`): filtro por idioma; con `news.manage`, «Relacionar con un item» (diálogo con búsqueda) y quitar relaciones.

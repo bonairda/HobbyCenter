@@ -353,9 +353,7 @@ class HobbyAdminService {
 			}
 			List<AttributeDef.Option> options = def.options() == null ? List.of() : def.options();
 			if (WITH_OPTIONS.contains(def.type())) {
-				if (options.isEmpty()) {
-					throw ApiException.badRequest("validation", "attribute '" + def.key() + "' needs options");
-				}
+				// Sin opciones es una lista abierta: los valores salen de los items (ADR-139)
 				java.util.Set<String> values = new java.util.HashSet<>();
 				options = options.stream().map(o -> {
 					if (o.value() == null || o.value().isBlank() || !values.add(o.value())) {

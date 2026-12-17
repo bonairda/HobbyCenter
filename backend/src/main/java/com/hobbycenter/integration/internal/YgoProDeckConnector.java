@@ -8,6 +8,7 @@ import static com.hobbycenter.integration.internal.ConnectorHttp.text;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -98,8 +99,9 @@ class YgoProDeckConnector implements CatalogConnector {
 		List<String> ids = externalIds.stream().filter(id -> id != null && id.matches("\\d{1,10}")).distinct().toList();
 		List<ExternalRecord> records = new ArrayList<>();
 		for (int i = 0; i < ids.size(); i += BATCH) {
-			JsonNode result = http.getOrEmpty("/cardinfo.php?id=" + String.join(",", ids.subList(i, Math.min(ids.size(), i + BATCH))),
-					Map.of());
+			// misc=yes trae la fecha en que salió en el juego de cartas
+			JsonNode result = http.getOrEmpty("/cardinfo.php?misc=yes&id="
+					+ String.join(",", ids.subList(i, Math.min(ids.size(), i + BATCH))), Map.of());
 			if (result != null) {
 				result.path("data").forEach(c -> records.add(toRecord(c)));
 			}
@@ -164,8 +166,30 @@ class YgoProDeckConnector implements CatalogConnector {
 			cardType += " · " + String.join(" · ", stats);
 		}
 		attributes.put("cardType", cut(blankToNull(cardType), 200));
+		LocalDate released = released(c);
+		attributes.put("year", CardTraits.year(released));
+		attributes.put("category", CardTraits.yugiohCategory(type));
+		attributes.put("ygoAttribute", CardTraits.yugiohAttribute(text(c.path("attribute"))));
 		return new ExternalRecord(text(c.path("id")), blankToNull(text(c.path("ygoprodeck_url"))), null, null, null,
-				text(c.path("name")), blankToNull(text(c.path("desc"))), null, attributes, image(c, "image_url"), List.of());
+				text(c.path("name")), blankToNull(text(c.path("desc"))), released, attributes, image(c, "image_url"),
+				List.of());
+	}
+
+	/** La primera salida en el juego de cartas (TCG) o, si no, en el japonés (OCG). */
+	private static LocalDate released(JsonNode c) {
+		JsonNode misc = c.path("misc_info").path(0);
+		for (String field : List.of("tcg_date", "ocg_date")) {
+			try {
+				String d = text(misc.path(field));
+				if (!d.isBlank()) {
+					return LocalDate.parse(d);
+				}
+			}
+			catch (java.time.format.DateTimeParseException ex) {
+				// fecha rara: se prueba la siguiente
+			}
+		}
+		return null;
 	}
 
 	private static String image(JsonNode c, String field) {

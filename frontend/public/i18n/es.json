@@ -855,6 +855,7 @@
       "options": "Opciones",
       "optionValue": "Valor",
       "addOption": "Añadir opción",
+      "openOptions": "Sin opciones, la lista es abierta: el valor se escribe y los filtros del catálogo ofrecen los que tengan los items.",
       "maxItems": "Máximo de opciones elegidas",
       "preview": "Vista previa",
       "validate": "Validar en el servidor",
@@ -1909,6 +1910,7 @@
     "INVALID_CURRENCY": "Moneda no válida"
   },
   "attributeForm": {
+    "commaSeparated": "Separados por comas",
     "currency": "Moneda"
   },
   "items": {
@@ -1942,7 +1944,9 @@
     "more": "Cargar más",
     "sortRating": "Mejor valorados",
     "emptyTitle": "Nada por aquí",
-    "typeFilter": "Tipo de contenido"
+    "typeFilter": "Tipo de contenido",
+    "filters": "Filtros",
+    "searchValues": "Escribe para buscar"
   },
   "item": {
     "backToCatalog": "Catálogo",

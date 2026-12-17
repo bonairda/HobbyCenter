@@ -297,7 +297,8 @@ class ProvidersFlowTests {
 	}
 
 	static void ygo(HttpExchange ex) throws IOException {
-		String query = String.valueOf(ex.getRequestURI().getRawQuery());
+		// Al traer cartas se pide también su fecha (misc=yes)
+		String query = String.valueOf(ex.getRequestURI().getRawQuery()).replaceFirst("^misc=yes&", "");
 		if (query.contains("offset=") && query.contains("num=500")) {
 			// Catálogo entero: 620 cartas en dos páginas
 			int offset = Integer.parseInt(query.replaceAll(".*offset=(\\d+).*", "$1"));
@@ -321,6 +322,7 @@ class ProvidersFlowTests {
 		reply(ex, 200, """
 				{"data":[{"id":46986414,"name":"Dark Magician","type":"Normal Monster","desc":"The ultimate wizard.","race":"Spellcaster",
 				  "atk":2500,"def":2100,"level":7,"attribute":"DARK","ygoprodeck_url":"https://ygoprodeck.com/card/dark-magician-4003",
+				  "misc_info":[{"tcg_date":"2002-03-08","ocg_date":"1999-02-04"}],
 				  "card_images":[{"image_url":"%1$s/img/46986414.jpg","image_url_small":"%1$s/img/46986414-s.jpg"}]}]}
 				""".formatted(base()));
 	}
@@ -526,6 +528,10 @@ class ProvidersFlowTests {
 			assertThat(json).extractingPath("$.attributes.cardType")
 				.isEqualTo("Normal Monster — Spellcaster · ★7 · DARK · ATK 2500 / DEF 2100");
 			assertThat(json).extractingPath("$.description").isEqualTo("The ultimate wizard.");
+			// Para los filtros (ADR-139)
+			assertThat(json).extractingPath("$.attributes.year").isEqualTo("2002");
+			assertThat(json).extractingPath("$.attributes.category").asArray().containsExactly("MONSTER");
+			assertThat(json).extractingPath("$.attributes.ygoAttribute").isEqualTo("DARK");
 		});
 
 		// Seguimiento con los estados de cada hobby

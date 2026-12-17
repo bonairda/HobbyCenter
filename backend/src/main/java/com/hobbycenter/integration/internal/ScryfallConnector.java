@@ -170,6 +170,8 @@ class ScryfallConnector implements CatalogConnector {
 		attributes.put("manaCost", cut(blankToNull(face(c, "mana_cost")), 100));
 		attributes.put("cardType", cut(blankToNull(text(c.path("type_line"))), 200));
 		attributes.put("artist", cut(blankToNull(text(c.path("artist"))), 200));
+		attributes.put("year", CardTraits.year(date(c)));
+		attributes.put("category", CardTraits.magicCategories(text(c.path("type_line"))));
 		String oracle = face(c, "oracle_text");
 		return new ExternalRecord(text(c.path("id")), blankToNull(text(c.path("scryfall_uri"))), null, null, null,
 				text(c.path("name")), blankToNull(oracle), date(c), attributes, image(c, "large"), List.of());

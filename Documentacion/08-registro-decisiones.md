@@ -1939,3 +1939,15 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - Para añadir un dato a lo ya importado, la migración borra su huella (`external_references.checksum`) y `last_sync_at` de la integración: se vuelve a pedir una vez, al sincronizar o al importar todo, sin descargar otra vez las imágenes.
 
 **Descartado:** un tipo de contenido por origen, que obligaría a repetir series, progreso y listas de otras webs; y otra fuente (MangaUpdates), porque habría que emparejar las obras para no duplicarlas.
+
+### ADR-139 · Filtros de las cartas según el juego <a id="adr-139"></a>
+**Contexto:** el catálogo de cartas solo se podía filtrar por rareza y colores. Quien colecciona quiere buscar por año, edición, el Pokémon que sale o la categoría, y cada juego tiene lo suyo. Las ediciones, los ilustradores o los Pokémon son cientos de valores que no se pueden escribir como opciones.
+
+**Decisión:**
+- **Listas abiertas:** un atributo `ENUM` o `MULTI_ENUM` sin opciones acepta cualquier valor (con su longitud máxima) y el catálogo ofrece como filtro los valores que tienen los items, con su número. Con más de 12, el filtro es un campo donde se escribe para buscar (`hc-facet-select`) y lo elegido queda como fichas; con menos, botones como siempre. Los años van de mayor a menor y el resto por orden alfabético. Las facetas devuelven como mucho 2 000 valores.
+- **Cartas:** todas tienen año (de la fecha de salida), edición, ilustrador y categoría (Pokémon, entrenador, energía; criatura, instantáneo…; monstruo, mágica, trampa). Pokémon añade el Pokémon (sacado del nombre de la carta, solo en las de categoría Pokémon: «Dark Charizard» → Charizard; TCGdex no da el número de la Pokédex en las colecciones nuevas) y el tipo de energía; Yu-Gi-Oh!, el atributo y la fecha de salida en el juego de cartas (`misc=yes`). Todo va en el schema común de `CARD`: lo que un juego no tiene no sale en su sección, porque las facetas sin items no se enseñan.
+- El año de lo ya importado se rellena en la migración; lo demás se vuelve a pedir a la fuente (ADR-138): Pokémon, en su sincronización o al importar todo; Magic y Yu-Gi-Oh!, al pulsar «Sincronizar».
+- En la ficha y el formulario, una lista abierta se escribe a mano (separada por comas si admite varios).
+- En el móvil, los filtros del catálogo se despliegan con el botón «Filtros» (con cuántos hay puestos): con tantos, las cartas quedaban muy abajo.
+
+**Descartado:** un schema por juego, que obligaría a repetir sets, valoración y lectura de cartas; y la rareza exacta de cada juego, que sigue agrupada en las de siempre para no romper los sets.

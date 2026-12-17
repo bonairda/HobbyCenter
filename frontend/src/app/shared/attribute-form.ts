@@ -69,18 +69,28 @@ interface Money {
             @case ('ENUM') {
               <mat-form-field>
                 <mat-label>{{ attr.label }}</mat-label>
-                <mat-select
-                  [value]="values()[attr.key]"
-                  (selectionChange)="set(attr.key, $event.value)"
-                  [required]="attr.required"
-                >
-                  @if (!attr.required) {
-                    <mat-option [value]="null">—</mat-option>
-                  }
-                  @for (o of attr.options; track o.value) {
-                    <mat-option [value]="o.value">{{ o.label }}</mat-option>
-                  }
-                </mat-select>
+                @if (!attr.options.length) {
+                  <!-- Lista abierta: se escribe el valor (ADR-139) -->
+                  <input
+                    matInput
+                    [value]="values()[attr.key] ?? ''"
+                    (input)="set(attr.key, $any($event.target).value.trim() || null)"
+                    [required]="attr.required"
+                  />
+                } @else {
+                  <mat-select
+                    [value]="values()[attr.key]"
+                    (selectionChange)="set(attr.key, $event.value)"
+                    [required]="attr.required"
+                  >
+                    @if (!attr.required) {
+                      <mat-option [value]="null">—</mat-option>
+                    }
+                    @for (o of attr.options; track o.value) {
+                      <mat-option [value]="o.value">{{ o.label }}</mat-option>
+                    }
+                  </mat-select>
+                }
                 @if (error) {
                   <mat-hint class="error">{{ t('attributeErrors.' + error) }}</mat-hint>
                 }
@@ -89,18 +99,29 @@ interface Money {
             @case ('MULTI_ENUM') {
               <mat-form-field>
                 <mat-label>{{ attr.label }}</mat-label>
-                <mat-select
-                  multiple
-                  [value]="values()[attr.key] ?? []"
-                  (selectionChange)="set(attr.key, $event.value)"
-                  [required]="attr.required"
-                >
-                  @for (o of attr.options; track o.value) {
-                    <mat-option [value]="o.value">{{ o.label }}</mat-option>
-                  }
-                </mat-select>
+                @if (!attr.options.length) {
+                  <input
+                    matInput
+                    [value]="asList(values()[attr.key]).join(', ')"
+                    (change)="set(attr.key, splitList($any($event.target).value))"
+                    [required]="attr.required"
+                  />
+                } @else {
+                  <mat-select
+                    multiple
+                    [value]="values()[attr.key] ?? []"
+                    (selectionChange)="set(attr.key, $event.value)"
+                    [required]="attr.required"
+                  >
+                    @for (o of attr.options; track o.value) {
+                      <mat-option [value]="o.value">{{ o.label }}</mat-option>
+                    }
+                  </mat-select>
+                }
                 @if (error) {
                   <mat-hint class="error">{{ t('attributeErrors.' + error) }}</mat-hint>
+                } @else if (!attr.options.length) {
+                  <mat-hint>{{ t('attributeForm.commaSeparated') }}</mat-hint>
                 }
               </mat-form-field>
             }
@@ -230,6 +251,22 @@ export class AttributeForm {
       default:
         return 'text';
     }
+  }
+
+  protected asList(value: unknown): string[] {
+    return Array.isArray(value) ? value.map(String) : [];
+  }
+
+  /** «Pikachu, Zekrom» → ['Pikachu', 'Zekrom'] (sin repetidos ni vacíos). */
+  protected splitList(text: string): string[] {
+    return [
+      ...new Set(
+        text
+          .split(',')
+          .map((v) => v.trim())
+          .filter((v) => v),
+      ),
+    ];
   }
 
   protected asMoney(value: unknown): Money | null {
