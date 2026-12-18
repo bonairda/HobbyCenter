@@ -13,6 +13,18 @@ Plantilla:
 
 ---
 
+## El escáner lee una foto de la carta (0.27.17) — 2026-12-18
+
+**Hecho:** con el vídeo solo se busca la carta; cuando está quieta se le hace una foto, se lee y se borra ([ADR-158](08-registro-decisiones.md#adr-158)). Tras tres fotos sin reconocerla, se enseña lo que se haya podido saber. Más rápido: primero el fotograma a toda resolución y solo si no basta la foto de la cámara; nombre y pie a la vez con dos lectores; la cámara en pausa bajo la ventana del resultado. El nombre se lee según el color de su letra (oscura, blanca o más abajo): con las 30 cartas de prueba, de 14-18 a 22-25 de 30.
+
+**Corregido:** en las cartas con el dibujo hasta el borde, el escáner tomaba el marco de dentro por la carta y no leía el nombre.
+
+**Desviaciones:** el ajuste fino del recorte, buscando la carta otra vez alrededor de lo encontrado, se probó y se descartó: con las imágenes de prueba recortaba peor.
+
+**Deuda:** probar en un móvil real que la foto (`ImageCapture`) llega rápido y no corta la vista previa; medir la lectura del número con fotos reales de cartas, no con imágenes del catálogo.
+
+---
+
 ## Las listas no se pierden al entrar en una ficha (0.27.16) — 2026-12-18
 
 **Hecho:** al volver de una ficha, el catálogo, la colección, la búsqueda, los sets y el escáner siguen con lo que ya estaba cargado y en el mismo sitio ([ADR-154](08-registro-decisiones.md#adr-154)). Lo que entra en la colección sale de la lista de deseos ([ADR-155](08-registro-decisiones.md#adr-155)). Las imágenes de un item se pueden arrastrar y soltar en su ficha y en el formulario ([ADR-156](08-registro-decisiones.md#adr-156)). El escáner termina siempre, con la carta en una ventana o la opción de reintentar o buscarla a mano ([ADR-157](08-registro-decisiones.md#adr-157)).

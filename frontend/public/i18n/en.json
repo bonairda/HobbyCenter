@@ -2936,7 +2936,7 @@
     "read": "Read the card",
     "photo": "From a photo",
     "hintCode": "Place the barcode inside the frame; it is read automatically.",
-    "hintText": "Hold the card in front of the camera: it is found and read by itself, with no need to line it up. The name and, at the bottom, the set, number and year are read. The photo never leaves your device.",
+    "hintText": "Hold the card in front of the camera: it is found and read by itself, with no need to line it up. The name and, at the bottom, the set, number and year are read. Once it is still a photo is taken, read and deleted: it never leaves your device.",
     "blocked": {
       "prompt": "Scanning needs the camera, and it is not allowed yet. Allow it when asked.",
       "settings": "The camera is denied for HobbyCenter. Turn it on in settings: Permissions → Camera → Allow. It will start when you come back.",
@@ -2948,7 +2948,8 @@
       "browser": "Try again"
     },
     "looking": "Looking for the card…",
-    "found": "Card found. Reading, hold still…",
+    "found": "Card found. Hold still…",
+    "readingPhoto": "Photo taken. Reading the card…",
     "closer": "Move a little closer, with light and no glare",
     "again": "Scan another",
     "notYet": "It can't be read well yet. Move closer or fix the text below.",

@@ -50,7 +50,9 @@ import { HobbyDetailView } from '../../api/models/hobby-detail-view';
 import { ItemCardView } from '../../api/models/item-card-view';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ScanTextView } from '../../api/models/scan-text-view';
-import { cardZones, findCardIn, inside } from '../../shared/scan/card-finder';
+import { findCardIn } from '../../shared/scan/card-finder';
+import { CardCuts, cutCard, discard, takePhoto } from '../../shared/scan/card-photo';
+import type { TextTone } from '../../shared/scan/ocr';
 import { ScanReadingView } from '../../api/models/scan-reading-view';
 import { UserItemRequest } from '../../api/models/user-item-request';
 import { AuthService } from '../../core/auth/auth.service';
@@ -83,6 +85,12 @@ const GUIDE: Box = { x: 0.1, y: 0.08, w: 0.8, h: 0.84 };
 
 /** Con una carta delante todo este tiempo sin reconocerla, se ofrece buscarla a mano (ADR-157). */
 const GIVE_UP = 15_000;
+
+/** Fotos que se hacen de una carta antes de decir lo que se ha podido saber (ADR-158). */
+const MAX_SHOTS = 3;
+
+/** Sin encontrar la carta, cada cuánto se hace una foto de todos modos: puede que esté y no se vea el borde. */
+const BLIND_SHOT = 3000;
 
 /** El número escrito a mano, como en el pie de una carta para que el servidor lo entienda. */
 function footerOf(number: string): string {
@@ -169,11 +177,13 @@ function clean(text: string, max: number): string {
                   t(
                     !ready()
                       ? 'scan.preparing'
-                      : card()
-                        ? 'scan.found'
-                        : passes() > 2
-                          ? 'scan.closer'
-                          : 'scan.looking'
+                      : shooting()
+                        ? 'scan.readingPhoto'
+                        : card()
+                          ? 'scan.found'
+                          : passes() > 2
+                            ? 'scan.closer'
+                            : 'scan.looking'
                   )
                 }}
               </p>
@@ -545,8 +555,10 @@ export class Scan implements OnDestroy {
   private readonly codeZone = viewChild<ElementRef<HTMLElement>>('codeZone');
   /** Carta encontrada en la imagen de la cámara, en proporción de lo que se ve (ADR-152). */
   protected readonly card = signal<Box | null>(null);
-  /** Lecturas hechas con esta cámara abierta. */
+  /** Fotos leídas con esta cámara abierta. */
   protected readonly passes = signal(0);
+  /** Se está leyendo una foto de la carta. */
+  protected readonly shooting = signal(false);
   /** Se ha pulsado «Leer la carta»: se enseña lo que salga, aunque no sea seguro. */
   protected readonly forced = signal(false);
   /** El lector de texto está cargado. */
@@ -778,11 +790,11 @@ export class Scan implements OnDestroy {
       this.reader ??= createBarcodeReader();
       this.timer = setInterval(() => void this.tick(), 300);
     } else {
-      this.seen = this.named = this.failures = 0;
+      this.seen = this.named = this.failures = this.shots = 0;
       this.lastLook = Date.now();
       this.heard = { text: '', footer: '' };
       this.best = null;
-      this.timer = setInterval(() => this.look(), 250);
+      this.timer = setInterval(() => this.look(), 150);
       void this.prepare();
     }
   }
@@ -809,10 +821,16 @@ export class Scan implements OnDestroy {
     return this.zone(this.video());
   }
 
+  /**
+   * Varias veces por segundo se busca la carta en el vídeo (barato). En cuanto está quieta, se le
+   * hace una foto y se lee esa foto (ADR-158): el vídeo solo sirve para encontrarla.
+   */
   private look(): void {
     const video = this.video()?.nativeElement;
     const view = this.view();
     if (!video || !view || video.readyState < 2) return;
+    // Mientras se lee una foto el recuadro se queda donde estaba la carta
+    if (this.readingCard) return;
     const before = this.card();
     const card = findCardIn(toCanvas(video, view, 480));
     this.card.set(card);
@@ -821,17 +839,15 @@ export class Scan implements OnDestroy {
     const now = Date.now();
     if (card) this.seen += Math.min(1000, now - this.lastLook);
     this.lastLook = now;
-    // En un móvil lento, al menos tres lecturas
-    if (this.seen > GIVE_UP && (this.passes() >= 3 || this.seen > 3 * GIVE_UP)) {
-      return this.finish(this.best);
-    }
-    if (this.readingCard) return;
-    // Quieta: en dos miradas seguidas está en el mismo sitio. Si no se encuentra, también se prueba
+    // Por si la carta no se llega a ver en ninguna foto: no se sigue sin fin
+    if (this.seen > GIVE_UP && this.passes() >= MAX_SHOTS) return this.finish(this.best);
+    // Quieta: en dos miradas seguidas está en el mismo sitio
     const still =
-      !!card && !!before && Math.abs(card.x - before.x) + Math.abs(card.y - before.y) < 0.06;
-    const rested = now - this.lastPass > 400;
-    if ((still && rested) || this.forced() || now - this.lastPass > 2500)
+      !!card && !!before && Math.abs(card.x - before.x) + Math.abs(card.y - before.y) < 0.04;
+    const rested = now - this.lastPass > 300;
+    if ((still && rested) || this.forced() || now - this.lastPass > BLIND_SHOT) {
       void this.readCard(video, view);
+    }
   }
 
   private lastPass = 0;
@@ -842,31 +858,58 @@ export class Scan implements OnDestroy {
   private heard = { text: '', footer: '' };
   /** Lecturas en las que ya se sabía el nombre. */
   private named = 0;
+  /** Fotos leídas en las que se ha encontrado la carta. */
+  private shots = 0;
   private best: ScanTextView | null = null;
 
-  /** Una lectura del fotograma actual. Termina en cuanto se sabe qué carta es (ADR-157). */
+  /**
+   * Una foto de la carta, leída y borrada (ADR-158). Termina en cuanto se sabe qué carta es
+   * (ADR-157); si no, tras {@link MAX_SHOTS} fotos se enseña lo que se ha podido saber.
+   */
   private async readCard(video: HTMLVideoElement, view: Box): Promise<void> {
     this.readingCard = true;
+    this.shooting.set(true);
     // Una de cada tres, sin fiarse de los bordes: a veces lo encontrado es otra cosa
-    const card = this.passes() % 3 === 2 ? null : this.card();
-    const zones = cardZones(card ?? GUIDE, !!card);
-    const cut = (z: Box) => toCanvas(video, inside(view, z), 2000);
-    const name = cut(zones.name);
-    const footers = zones.footers.map(cut);
+    const trust = this.passes() % 3 !== 2;
+    const guide = (trust && this.card()) || GUIDE;
     const stream = this.stream;
     const stale = () => this.stream !== stream || this.mode() !== 'text';
+    let cuts: CardCuts | null = null;
     try {
+      // La primera, el fotograma (al momento); si con él no basta, la foto de la cámara (ADR-158)
+      const photo = await takePhoto(video, stream, view, this.passes() > 0 || this.forced());
+      try {
+        cuts = cutCard(photo, guide, trust);
+      } finally {
+        discard(photo);
+      }
+      if (stale()) return;
       // Primero el nombre y la franja del número: casi siempre basta, y en un móvil cada una cuesta
-      const number = footers.splice(Math.floor(footers.length / 2), 1);
-      const first = await this.ocr(name, number, 'block');
+      // El nombre, como letra oscura (la mayoría); si no basta, también como letra blanca (ADR-158)
+      const first = await this.ocr(
+        [{ image: cuts.name, tone: 'dark' }],
+        cuts.footers.slice(0, 1),
+        'block',
+      );
       if (stale()) return;
       let found = await this.identify(first);
       if (stale()) return;
       let sure = this.isSure(found);
       if (!sure) {
-        const rest = await this.ocr(null, footers, 'block');
+        // Si no basta: el nombre como letra blanca y en una franja más alta, y el resto del pie
+        const rest = await this.ocr(
+          [
+            { image: cuts.name, tone: 'light' },
+            { image: cuts.title, tone: 'dark' },
+          ],
+          cuts.footers.slice(1),
+          'block',
+        );
         if (stale()) return;
-        const read = { text: first.text, footer: clean(first.footer + '\n' + rest.footer, 1000) };
+        const read = {
+          text: clean(first.text + '\n' + rest.text, 2000),
+          footer: clean(first.footer + '\n' + rest.footer, 1000),
+        };
         found = await this.identify(read);
         if (stale()) return;
         this.heard = read;
@@ -877,12 +920,13 @@ export class Scan implements OnDestroy {
           id: exact,
           times: exact && exact === this.repeated.id ? this.repeated.times + 1 : 1,
         };
-        // Sin el nombre, dos veces la misma. Si solo se sabe el nombre, se intenta leer el número una
-        // vez más y se pregunta cuál es
+        // Sin el nombre, dos fotos con la misma. Si solo se sabe el nombre, se intenta leer el número
+        // en otra foto y se pregunta cuál es
         sure ||= (!!exact && this.repeated.times >= 2) || this.named >= 2;
       }
       if (sure) this.finish(found);
-      else if (this.forced()) this.finish(this.best);
+      // Solo cuentan las fotos en las que estaba la carta: con el móvil aún en el aire no se ha empezado
+      else if (this.forced() || (cuts.exact && ++this.shots >= MAX_SHOTS)) this.finish(this.best);
     } catch (e) {
       if (stale()) return;
       // El lector o la conexión no van: decirlo, en vez de seguir intentándolo sin fin
@@ -890,9 +934,12 @@ export class Scan implements OnDestroy {
         this.finish(null, e instanceof HttpErrorResponse ? problemKey(e) : 'scan.ocrFailed');
       }
     } finally {
+      // La foto no se guarda: se borran también sus recortes
+      if (cuts) discard(cuts.name, cuts.title, ...cuts.footers);
       this.passes.update((n) => n + 1);
       this.lastPass = Date.now();
       this.readingCard = false;
+      this.shooting.set(false);
     }
   }
 
@@ -917,10 +964,15 @@ export class Scan implements OnDestroy {
     return !!found?.exactItemId && found.nameFound;
   }
 
-  /** Se deja de leer y se enseña lo que haya: la carta, las que pueden ser o que no se ha podido. */
+  /**
+   * Se deja de leer y se enseña lo que haya: la carta, las que pueden ser o que no se ha podido. La
+   * cámara se queda abierta, en pausa: volver a abrirla en un móvil cuesta casi un segundo (ADR-158).
+   */
   private finish(found: ScanTextView | null, error: string | null = null): void {
     navigator.vibrate?.(80);
-    this.stopCamera();
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+    this.video()?.nativeElement.pause();
     if (found?.items.length) this.showFound(this.text(), this.footer(), found, false);
     this.openResult(found, error);
   }
@@ -944,7 +996,17 @@ export class Scan implements OnDestroy {
       })
       .afterClosed()
       .subscribe((answer) => {
-        if (answer === 'again' && !this.destroyed) void this.startCamera();
+        if (this.destroyed) return;
+        if (answer !== 'again') return this.stopCamera();
+        // La siguiente carta, con la cámara que ya estaba abierta si sigue en marcha
+        const video = this.video()?.nativeElement;
+        if (video && this.stream?.getVideoTracks().some((t) => t.readyState === 'live')) {
+          void video.play().catch(() => undefined);
+          this.watch();
+        } else {
+          this.stopCamera();
+          void this.startCamera();
+        }
       });
   }
 
@@ -1006,15 +1068,33 @@ export class Scan implements OnDestroy {
           this.snack.open(this.i18n.translate('scan.noBarcode'), undefined, { duration: 4000 });
         }
       } else {
-        // Los bordes de la carta, si se encuentran; y siempre las franjas, por si no son esos
-        const card = findCardIn(toCanvas(img, undefined, 480));
-        await this.recognize(
-          toCanvas(img, undefined, 2000),
-          [...(card ? cardZones(card, true).footers : []), ...FOOTER_STRIPS].map((strip) =>
-            toCanvas(img, strip, 2400),
-          ),
-          'page',
-        );
+        // La carta recortada, como una foto de la cámara (ADR-158); si no se encuentra, la foto
+        // entera y las franjas de abajo
+        const photo = toCanvas(img, undefined, 3200);
+        const cuts = cutCard(photo, GUIDE);
+        discard(photo);
+        if (cuts.exact) {
+          try {
+            await this.recognize(
+              [
+                { image: cuts.name, tone: 'dark' },
+                { image: cuts.name, tone: 'light' },
+                { image: cuts.title, tone: 'dark' },
+              ],
+              cuts.footers,
+              'block',
+            );
+          } finally {
+            discard(cuts.name, cuts.title, ...cuts.footers);
+          }
+        } else {
+          discard(cuts.name, cuts.title, ...cuts.footers);
+          await this.recognize(
+            [{ image: toCanvas(img, undefined, 2000), tone: 'gray' }],
+            FOOTER_STRIPS.map((strip) => toCanvas(img, strip, 2400)),
+            'page',
+          );
+        }
       }
     } catch {
       this.busy.set(false);
@@ -1023,14 +1103,14 @@ export class Scan implements OnDestroy {
   }
 
   private async recognize(
-    name: HTMLCanvasElement,
+    names: { image: HTMLCanvasElement | null; tone: TextTone }[],
     footers: HTMLCanvasElement[],
     layout: 'page' | 'block',
   ): Promise<void> {
     this.busy.set(true);
     this.progress.set(0);
     try {
-      const read = await this.ocr(name, footers, layout, (p) => this.progress.set(p));
+      const read = await this.ocr(names, footers, layout, (p) => this.progress.set(p));
       this.busy.set(false);
       const found = await this.lookupText(read.text, read.footer);
       if (found !== undefined) this.openResult(found);
@@ -1040,27 +1120,51 @@ export class Scan implements OnDestroy {
     }
   }
 
-  /** Texto del nombre y del pie (una línea tras otra), leído en el dispositivo. */
+  /**
+   * Texto del nombre y del pie (una línea tras otra), leído en el dispositivo. Con dos lectores, el
+   * nombre y el pie a la vez (ADR-158). Cada recorte del nombre se lee con su color de letra.
+   */
   private async ocr(
-    name: HTMLCanvasElement | null,
+    names: { image: HTMLCanvasElement | null; tone: TextTone }[],
     footers: HTMLCanvasElement[],
     layout: 'page' | 'block',
     progress?: (p: number) => void,
   ): Promise<{ text: string; footer: string }> {
-    const { readable, recognizeText } = await import('../../shared/scan/ocr');
-    const text = name
-      ? await recognizeText(readable(name, 1200), (p) => progress?.(p / 2), layout)
-      : '';
-    const lines: string[] = [];
-    for (const [i, footer] of footers.entries()) {
-      const part = await recognizeText(
-        readable(footer, 1600),
-        (p) => progress?.(0.5 + (i + p) / (2 * footers.length)),
-        'block',
-      );
-      lines.push(part.trim());
-    }
-    return { text: clean(text, 2000), footer: clean(lines.join('\n'), 1000) };
+    const { ocrSlots, readable, recognizeText } = await import('../../shared/scan/ocr');
+    const slots = ocrSlots();
+    const parts = names.filter((n) => n.image);
+    const readName = async () => {
+      const read: string[] = [];
+      for (const [i, { image, tone }] of parts.entries()) {
+        const part = await recognizeText(
+          readable(image!, 1200, tone),
+          (p) => progress?.((i + p) / (2 * parts.length)),
+          layout,
+          0,
+        );
+        read.push(part.trim());
+      }
+      return read.join('\n');
+    };
+    const readFooters = async () => {
+      const lines: string[] = [];
+      for (const [i, footer] of footers.entries()) {
+        const part = await recognizeText(
+          readable(footer, 1600),
+          (p) => progress?.(0.5 + (i + p) / (2 * footers.length)),
+          'block',
+          slots - 1,
+        );
+        lines.push(part.trim());
+      }
+      return lines.join('\n');
+    };
+    // Con un solo lector, una tras otra: cada lectura cambia su forma de leer
+    const [text, footer] =
+      slots > 1
+        ? await Promise.all([readName(), readFooters()])
+        : [await readName(), await readFooters()];
+    return { text: clean(text, 2000), footer: clean(footer, 1000) };
   }
 
   // --- Búsqueda -------------------------------------------------------------------------
