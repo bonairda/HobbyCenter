@@ -151,9 +151,14 @@ Otros errores: 400 `hobby-required`, `type-required`, `attribute-not-filterable`
 | GET | `/me/lists?itemId=` | 🔐 | Mis listas (`containsItem` si se pasa `itemId`) |
 | POST | `/me/lists` | 🔐 ⭐ `lists.max_lists` | `{name, description, visibility, ranked, hobby?, set?}`. `set`: se sigue como set propio y necesita hobby ([ADR-116](08-registro-decisiones.md#adr-116)). Si es pública, el nombre y la descripción pasan por `ContentGuard`. La respuesta lleva `set` |
 | PATCH/DELETE | `/me/lists/{id}` | 🔐 dueño | Editar / borrar |
-| PUT/DELETE | `/me/lists/{id}/items/{itemId}` | 🔐 dueño ⭐ `lists.max_items_per_list` | Añadir (al final; `{note?}`) / quitar. 422 `wrong-hobby` |
-| PUT | `/me/lists/{id}/order` | 🔐 dueño | `{itemIds}`: esos primero, en ese orden |
-| GET | `/lists/{id}` | 🔓 si pública · dueño | Lista con sus items (404 si privada) |
+| PUT/DELETE | `/me/lists/{id}/items/{itemId}` | 🔐 dueño o con permiso para editar ⭐ `lists.max_items_per_list` | Añadir (al final; `{note?}`) / quitar. 422 `wrong-hobby` |
+| PUT | `/me/lists/{id}/order` | 🔐 dueño o con permiso para editar | `{itemIds}`: esos primero, en ese orden |
+| GET | `/lists/{id}` | 🔓 si pública · dueño · con quien se comparte | Lista con sus items (404 si no se puede ver). `canEdit`, `shared` |
+| GET | `/me/shared-lists?itemId=` | 🔐 | Listas que otras personas comparten conmigo, con `canEdit` y su dueño ([ADR-141](08-registro-decisiones.md#adr-141)) |
+| DELETE | `/me/shared-lists/{id}` | 🔐 | Dejar de tener acceso |
+| GET | `/me/lists/{id}/people` | 🔐 dueño | Con quién está compartida |
+| PUT/DELETE | `/me/lists/{id}/people/{username}` | 🔐 dueño | Compartir o cambiar el permiso (`{canEdit}`) / quitar. 403 `share-not-allowed`, 422 `share-limit`, 422 `cannot-target-self`, 429 |
+| POST | `/lists/{id}/copy` | 🔐 quien la ve ⭐ límites de listas | Copia propia y privada |
 
 ## Moderation <a id="moderation"></a> — Fase 5 ✅
 
@@ -586,7 +591,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
-| GET | `/me/items/import/sources?hobby=` | 🔒 | Webs de las que se puede traer la lista en ese hobby: `[{code, name}]` |
+| GET | `/me/items/import/sources?hobby=` | 🔒 | Webs de las que se puede traer la lista en ese hobby, o en todos sin `hobby`: `[{code, name, hobby}]` |
 | POST | `/me/items/import/list-preview` `{hobby, source, username}` | 🔒 | Lee la lista pública y la empareja; no guarda nada. Como `/me/items/import/preview`, con `toAdd` y filas `NEW` con `externalId`. 404 `list-user-not-found` (no existe o es privada), 422 `list-source-disabled`, 429 `list-rate-limited` (20 por hora), 502 `list-source-unavailable` |
 | POST | `/me/items/import` | 🔒 | Además: `source`, `toCollection` y, en las filas `NEW`, `externalId` en lugar de `itemId` (hasta 20 por petición; error de fila `list-item-unavailable`) |
 | GET | `/admin/member-lists` | `integration.manage` | `[{source, name, hasKey}]` de las webs que piden clave |

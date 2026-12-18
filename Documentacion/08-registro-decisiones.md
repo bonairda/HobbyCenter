@@ -1964,3 +1964,36 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - Las fotos cuentan como usadas para la limpieza de huérfanos (`ShopsFileReferences`); las ventas más vendidas de las estadísticas agrupan por producto cuando no hay item.
 
 **Descartado:** crear un item del catálogo por cada pack (lo llenaría de fichas de una sola tienda y pasaría por la moderación del catálogo), y que un pack enlace las cartas que trae (la descripción basta por ahora).
+
+### ADR-141 · Compartir listas con personas concretas <a id="adr-141"></a>
+**Contexto:** una lista era pública o solo de su dueño. Para hacer una lista entre dos, o enseñar una privada a un amigo, había que publicarla para todo el mundo.
+
+**Decisión:**
+- `user_list_shares`: quién más entra en una lista y si puede editarla. Vale igual para los sets propios, que son listas.
+- **Ver** deja abrirla aunque sea privada. **Editar** deja además añadir, quitar y ordenar items. El nombre, la visibilidad, el borrado y con quién se comparte son siempre de su dueño, y el límite de items por lista es el del plan del dueño.
+- Se respeta la preferencia de mensajes de la otra persona: quien solo los acepta de amigos (o de nadie) solo recibe listas de sus amigos. Un bloqueo, en cualquiera de los dos sentidos, corta el acceso mientras dure, sin borrar lo compartido.
+- Aviso `LIST_SHARED` (dentro de la app y push) la primera vez; cambiar el permiso no avisa otra vez. Máximo 50 personas por lista y 60 invitaciones por hora.
+- **Copia:** cualquiera que vea una lista puede guardarse una copia propia y privada, dentro de los límites de su plan. La copia no sigue los cambios de la original.
+- Una lista privada compartida no pasa por `ContentGuard`, como los mensajes directos: solo la ven las personas elegidas, que pueden reportarla, salir o bloquear.
+
+**Descartado:** un enlace secreto que abra una lista privada (se reenvía sin control y HobbyCenter solo se ve con cuenta), y listas con varios dueños.
+
+### ADR-142 · Inicio del hobby con contenido e importaciones juntas <a id="adr-142"></a>
+**Contexto:** el inicio de un hobby era una rejilla de botones. Y las webs de las que se pueden traer datos estaban dentro de la importación de cada hobby: había que saber que existían.
+
+**Decisión:**
+- El inicio de un hobby enseña, por este orden: cabecera con las portadas más populares de fondo; secciones en una tira compacta; **lo mío** (cifras, «Continúa donde lo dejaste» con un botón para sumar un episodio o capítulo, «¿Qué toca ahora?», que elige al azar algo pendiente, y los sets a medias); y **lo que hay** (popular, sale pronto, recién añadido, noticias, comunidades y lo que se vende), más las recomendaciones de siempre.
+- Todo sale de los endpoints que ya había, sin uno nuevo de resumen: cada bloque carga por su cuenta, solo si el hobby tiene ese módulo, respeta la sección elegida (ADR-124) y no aparece si está vacío o falla. Un hobby nuevo no necesita código.
+- Sin nada apuntado, en lugar de las cifras invita a ir al catálogo o a traer los datos de otra web.
+- `/import` («Traer de otras webs», en el menú del avatar) junta todas las fuentes: las que se leen con el usuario o la cuenta, las de fichero y la hoja propia. Cada una abre la importación de su hobby con todo elegido (`?source=` o `?format=`). Cada hobby tiene además «Importar mis datos» en su menú, y Mi colección, un botón.
+
+**Descartado:** bloques configurables como los del inicio general: antes hay que ver cuáles se usan.
+
+### ADR-143 · La pantalla «Sin conexión» de la app dice qué pasa <a id="adr-143"></a>
+**Contexto:** la app carga la web del servidor. Cuando este no contestaba, la pantalla decía «comprueba la red» aunque hubiera internet, y «Reintentar» volvía atrás sin que se notara nada. Con el servidor en casa, lo normal es que Tailscale esté apagado en el móvil.
+
+**Decisión:**
+- La pantalla distingue tres casos: el móvil no tiene red, el servidor no contesta (y si su dirección es de Tailscale, recuerda abrir su app) y el servidor contesta pero aún está arrancando.
+- «Reintentar» pregunta primero al servidor (8 segundos como mucho), con el botón en «Conectando…», y solo entra si contesta; si no, dice a qué hora lo intentó.
+- Entra sola cuando vuelve la red, al volver a la app y, si no, lo prueba cada 15 segundos.
+- La página va dentro de la app y no sabe a qué servidor pertenece: `scripts/offline-server.mjs` escribe la dirección en la copia de Android al sincronizar (`capacitor:copy:after`). Cambiar esta pantalla exige una APK nueva.

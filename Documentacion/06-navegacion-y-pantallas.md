@@ -28,7 +28,7 @@ Sin sesión solo se ven `/login`, `/register`, `/verify-email`, `/forgot-passwor
 | `/explore` | Explorar hobbies (tarjetas con icono y color) | 3 ✅ |
 | `/u/:username` | Perfil público: cabecera con seguidores, seguidos y amigos; botones seguir, amistad (añadir, solicitud enviada, aceptar, eliminar) y bloquear; enlace «Estadísticas y logros»; pestañas actividad, colección, wishlist, listas y dashboards (cada una respeta la privacidad) | 5 / 6 / 8 / 12 ✅ |
 | `/u/:username/stats` | Estadísticas y logros: tarjetas (colección, wishlist, completados, reseñas, nota media, puntos); pestañas Colección (añadidos por mes, puntuaciones personales, completados por año, tabla por hobby; candado si no la muestra), Logros (desbloqueados y, para el dueño, pendientes con barra de progreso) y Reseñas | 12 ✅ |
-| `/lists/:id` | Lista (pública, o privada para su dueño, que la edita, reordena arrastrando y borra) | 5 |
+| `/lists/:id` | Lista (pública, o privada para su dueño y con quien la comparte). El dueño la edita, comparte y borra; con permiso, los demás añaden, quitan y ordenan. «Guardar una copia» ([ADR-141](08-registro-decisiones.md#adr-141)) | 5 |
 | `/d/:id` | Dashboard público (o propio) en modo vista, con enlace al perfil del dueño | 6 ✅ |
 | `/legal/privacy`, `/legal/terms`, `/legal/cookies` | Textos legales (borradores pendientes de revisión legal) | 2 |
 | `/forbidden`, `/upgrade?feature=` | Sin permiso / función no incluida en el plan (con enlace a `/premium` desde la Fase 14) | 2 / 14 |
@@ -39,7 +39,7 @@ Sin sesión solo se ven `/login`, `/register`, `/verify-email`, `/forgot-passwor
 | `/` (inicio) | Dashboard por defecto del usuario (se crea desde la plantilla «Inicio» la primera vez), con accesos a editarlo y a «Mis dashboards»; invitación al onboarding si no sigue hobbies. No hay ruta `/home` aparte | 6 ✅ |
 | `/onboarding` | 3 pasos: hobbies que sigo, privacidad y «Tu colección» (los populares de cada hobby para marcar «Lo tengo» / «Lo quiero», o escanear y buscar; Fase 20). Se ofrece desde el inicio mientras no sigas ningún hobby | 5 · 20 |
 | `/search?q=&type=` | Búsqueda global (Fase 20): pestaña «Todo» con los mejores resultados de items, personas, tiendas, comunidades y temas, y una pestaña por tipo (items en tarjetas con paginación). En la barra superior, sugerencias agrupadas por tipo y «Ver todos los resultados» | 4 · 20 |
-| `/h/:hobby` | Inicio del hobby. Fase 3: cabecera con color/icono y tipos de contenido, cada uno con enlace a su catálogo (ADR-113). Fase 5: resumen de mi colección | 3 / 5 |
+| `/h/:hobby` | Inicio del hobby. Fase 3: cabecera con color/icono y tipos de contenido, cada uno con enlace a su catálogo (ADR-113). Fase 5: resumen de mi colección. Desde la 0.27.13: lo mío, lo que hay en el hobby y sus secciones ([ADR-142](08-registro-decisiones.md#adr-142)) | 3 / 5 |
 | `/h/:hobby/choose` | Elegir la sección antes de entrar en un hobby que se divide (en las cartas, el juego), con portadas y cuántas hay; `?next=` es la página a la que se iba ([ADR-124](08-registro-decisiones.md#adr-124)) | 27 |
 | `/h/:hobby/catalog` | Catálogo con filtros generados del schema. Buscador y orden en una barra a lo ancho; la columna de filtros solo sale si el hobby tiene filtros (ADR-113) | 4 |
 | `/h/:hobby/catalog/:type` | Catálogo filtrado por content type | 4 |
@@ -50,7 +50,8 @@ Sin sesión solo se ven `/login`, `/register`, `/verify-email`, `/forgot-passwor
 | `/h/:hobby/collection` | Mi colección: totales (items, unidades, valor, con seguimiento), búsqueda, filtro por estado, orden, export CSV | 5 |
 | `/h/:hobby/wishlist` | Mi wishlist (prioridad) | 5 |
 | `/h/:hobby/tracking` | Mi seguimiento: kanban por estado, se cambia arrastrando; «+» suma un episodio o capítulo | 5 |
-| `/lists` | Mis listas (crear; la edición está en `/lists/:id`) | 5 |
+| `/lists` | Mis listas (crear; la edición está en `/lists/:id`) y las compartidas conmigo | 5 |
+| `/import` | Traer de otras webs: todas las fuentes juntas; cada una abre la importación de su hobby con todo elegido ([ADR-142](08-registro-decisiones.md#adr-142)) | — |
 | `/dashboards`, `/dashboards/:id` | Mis dashboards (alta en blanco o desde plantilla) y editor: nombre, hobby, tema, público, por defecto; añadir widgets, ordenar arrastrando, tamaño y opciones de cada uno con vista previa; compartir como plantilla; borrar | 6 ✅ |
 | `/feed` | Feed de actividad (propia, seguidos y amigos): tarjetas con reacciones y comentarios con menciones, «Ver más» por cursor; menú para borrar (autor o moderación) o reportar la actividad y botón para reportar comentarios | 8 ✅ |
 | `/activity/:id` | Una actividad con sus comentarios (destino de las notificaciones y de los reportes; moderación la ve y la borra aunque no sea visible) | 8 ✅ |
@@ -243,7 +244,7 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 - **Avisos push**: al iniciar sesión pide permiso de avisos (Android 13+) y registra el móvil; al pulsar un aviso se abre su enlace; al cerrar sesión se da de baja.
 - **Fotos**: los botones de subir foto (items, anuncios, comunidades) ofrecen cámara o galería.
 - **Login con Google**: se abre en el navegador del sistema y vuelve a la app (`/auth/app-callback`).
-- **Sin conexión**: página propia con «Reintentar».
+- **Sin conexión**: página propia que dice qué falla, reintenta a la vista y entra sola ([ADR-143](08-registro-decisiones.md#adr-143)).
 
 ## Cambios de la deuda técnica (tras la Fase 15) <a id="deuda-tecnica"></a>
 

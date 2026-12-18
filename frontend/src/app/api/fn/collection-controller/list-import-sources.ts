@@ -10,10 +10,10 @@ import { RequestBuilder } from '../../request-builder';
 import { ImportListSourceView } from '../../models/import-list-source-view';
 
 export interface ListImportSources$Params {
-  hobby: string;
+  hobby?: string;
 }
 
-export function listImportSources(http: HttpClient, rootUrl: string, params: ListImportSources$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<ImportListSourceView>>> {
+export function listImportSources(http: HttpClient, rootUrl: string, params?: ListImportSources$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<ImportListSourceView>>> {
   const rb = new RequestBuilder(rootUrl, listImportSources.PATH, 'get');
   if (params) {
     rb.query('hobby', params.hobby, {});

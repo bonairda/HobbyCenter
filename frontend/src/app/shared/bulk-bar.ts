@@ -6,6 +6,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../api/api';
 import { bulkEditMyItems } from '../api/fn/collection-controller/bulk-edit-my-items';
+import { listSharedLists } from '../api/fn/lists-controller/list-shared-lists';
 import { listMyLists } from '../api/fn/lists-controller/list-my-lists';
 import { BulkEditRequest } from '../api/models/bulk-edit-request';
 import { ListSummaryView } from '../api/models/list-summary-view';
@@ -149,9 +150,11 @@ export class BulkBar {
   protected loadLists(): void {
     if (this.listsLoaded) return;
     this.listsLoaded = true;
-    this.api
-      .invoke(listMyLists, {})
-      .then((l) => this.lists.set(l))
+    Promise.all([
+      this.api.invoke(listMyLists, {}),
+      this.api.invoke(listSharedLists, {}).catch(() => []),
+    ])
+      .then(([mine, shared]) => this.lists.set([...mine, ...shared.filter((l) => l.canEdit)]))
       .catch(() => (this.listsLoaded = false));
   }
 

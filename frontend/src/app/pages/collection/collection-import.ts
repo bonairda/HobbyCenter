@@ -14,7 +14,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatInputModule } from '@angular/material/input';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
@@ -70,6 +70,9 @@ const RETRIES = 10;
         <mat-icon>arrow_back</mat-icon>{{ t('collectionImport.back') }}
       </a>
       <h1 class="page-title">{{ t('collectionImport.title') }}</h1>
+      <p>
+        <a routerLink="/import">{{ t('importHub.all') }}</a>
+      </p>
       @if (hobby() === 'gaming') {
         <p>
           <a routerLink="/steam">{{ t('collectionImport.steam') }}</a>
@@ -419,6 +422,7 @@ export class CollectionImport {
   private readonly api = inject(Api);
   private readonly sections = inject(HobbySections);
   private readonly myItems = inject(MyItems);
+  private readonly route = inject(ActivatedRoute);
   readonly hobby = input.required<string>();
 
   protected readonly preview = signal<ImportPreviewView | null>(null);
@@ -466,6 +470,10 @@ export class CollectionImport {
   private destroyed = false;
 
   constructor() {
+    // Desde «Traer de otras webs»: ?source= (por usuario) o ?format= (fichero), ya elegido
+    const asked = this.route.snapshot.queryParamMap;
+    const format = this.formats.find((f) => f === asked.get('format'));
+    if (format) this.format.set(format);
     inject(DestroyRef).onDestroy(() => (this.destroyed = true));
     effect(() => {
       const hobby = this.hobby();
@@ -476,7 +484,9 @@ export class CollectionImport {
           .then((list) => {
             if (this.hobby() !== hobby) return;
             this.sources.set(list);
-            this.source.set(list[0]?.code ?? '');
+            this.source.set(
+              (list.find((s) => s.code === asked.get('source')) ?? list[0])?.code ?? '',
+            );
           })
           .catch(() => undefined);
       });

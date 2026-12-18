@@ -1,0 +1,315 @@
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { Api } from '../../api/api';
+import { getMyItemStats } from '../../api/fn/collection-controller/get-my-item-stats';
+import { listMyItems } from '../../api/fn/collection-controller/list-my-items';
+import { saveMyItemProgress } from '../../api/fn/collection-controller/save-my-item-progress';
+import { listMySets } from '../../api/fn/sets-controller/list-my-sets';
+import { CollectionStatsView } from '../../api/models/collection-stats-view';
+import { SetSummaryView } from '../../api/models/set-summary-view';
+import { UserItemView } from '../../api/models/user-item-view';
+import { problemKey } from '../../core/errors/problem';
+import { LanguageService } from '../../core/i18n/language.service';
+import { NavigationService } from '../../core/navigation/navigation.service';
+import { CoverPlaceholder } from '../../shared/cover-placeholder';
+
+/** Los mismos grupos que TrackingStates en el servidor (ADR-132). */
+const IN_PROGRESS = ['IN_PROGRESS', 'PLAYING', 'READING', 'WATCHING', 'BUILDING', 'PAINTING'];
+const PLANNED = ['PLANNED', 'BACKLOG', 'UNBUILT', 'SEALED'];
+
+/**
+ * Lo mío en el inicio de un hobby (ADR-142): mis cifras, por dónde voy, qué toca ahora y los sets
+ * que tengo a medias. Sin nada apuntado, invita a traerlo de otra web o a empezar por el catálogo.
+ */
+@Component({
+  selector: 'hc-hobby-mine',
+  imports: [
+    CoverPlaceholder,
+    RouterLink,
+    MatButtonModule,
+    MatIconModule,
+    MatProgressBarModule,
+    TranslocoDirective,
+  ],
+  template: `
+    <ng-container *transloco="let t">
+      @if (stats(); as s) {
+        @if (!s.collectionCount && !s.wishlistCount && !s.trackedCount) {
+          <section class="start">
+            <mat-icon class="big" aria-hidden="true">rocket_launch</mat-icon>
+            <div>
+              <h2>{{ t('hobbyHome.startTitle') }}</h2>
+              <p>{{ t('hobbyHome.startText') }}</p>
+            </div>
+            <span class="buttons">
+              <a mat-flat-button [routerLink]="['/h', hobby(), 'catalog']">
+                <mat-icon>grid_view</mat-icon>{{ t('shelf.goToCatalog') }}
+              </a>
+              @if (has('/collection') || has('/tracking')) {
+                <a mat-stroked-button [routerLink]="['/h', hobby(), 'collection', 'import']">
+                  <mat-icon>cloud_download</mat-icon>{{ t('importHub.bring') }}
+                </a>
+              }
+            </span>
+          </section>
+        } @else {
+          <div class="stats">
+            @if (has('/collection')) {
+              <a [routerLink]="['/h', hobby(), 'collection']">
+                <strong>{{ s.collectionCount }}</strong><span>{{
+                  t('hobbyHome.inCollection')
+                }}</span>
+              </a>
+            }
+            @if (has('/tracking')) {
+              <a [routerLink]="['/h', hobby(), 'tracking']">
+                <strong>{{ count(s, inProgress) }}</strong><span>{{
+                  t('hobbyHome.inProgress')
+                }}</span>
+              </a>
+              <a [routerLink]="['/h', hobby(), 'tracking']">
+                <strong>{{ count(s, plannedStates) }}</strong><span>{{
+                  t('hobbyHome.planned')
+                }}</span>
+              </a>
+            }
+            @if (has('/wishlist')) {
+              <a [routerLink]="['/h', hobby(), 'wishlist']">
+                <strong>{{ s.wishlistCount }}</strong><span>{{ t('hobbyHome.inWishlist') }}</span>
+              </a>
+            }
+          </div>
+        }
+      }
+
+      @if (current().length || planned().length) {
+        <section aria-labelledby="continue-title">
+          <div class="title">
+            <h2 id="continue-title">{{ t('hobbyHome.continue') }}</h2>
+            @if (planned().length) {
+              <button mat-stroked-button type="button" (click)="pick()">
+                <mat-icon>casino</mat-icon>{{ t('hobbyHome.next') }}
+              </button>
+            }
+          </div>
+          <div aria-live="polite">
+            @if (picked(); as p) {
+              <a class="picked" [routerLink]="['/h', hobby(), 'items', p.itemId]">
+                <span class="cover">
+                  @if (p.item?.coverUrl) {
+                    <img [src]="p.item!.coverUrl" alt="" />
+                  } @else {
+                    <hc-cover-placeholder [title]="p.item?.title ?? ''" [hobby]="hobby()" />
+                  }
+                </span>
+                <span class="text">
+                  <small>{{ t('hobbyHome.nextIs') }}</small>
+                  <strong>{{ p.item?.title }}</strong>
+                </span>
+                <mat-icon aria-hidden="true">chevron_right</mat-icon>
+              </a>
+            }
+          </div>
+          <div class="continue">
+            @for (u of current(); track u.itemId) {
+              <div class="going">
+                <a class="link" [routerLink]="['/h', hobby(), 'items', u.itemId]">
+                  <span class="cover">
+                    @if (u.item?.coverUrl) {
+                      <img [src]="u.item!.coverUrl" alt="" loading="lazy" />
+                    } @else {
+                      <hc-cover-placeholder [title]="u.item?.title ?? ''" [hobby]="hobby()" />
+                    }
+                  </span>
+                  <span class="text">
+                    <strong>{{ u.item?.title }}</strong>
+                    @if (u.units[0]; as unit) {
+                      <small
+                        >{{ unit.label }} {{ reached(u)
+                        }}{{ unit.total ? ' / ' + unit.total : '' }}</small
+                      >
+                    }
+                    @if (percent(u); as value) {
+                      <mat-progress-bar
+                        [value]="value"
+                        [attr.aria-label]="t('hobbyHome.progress', { title: u.item?.title })"
+                      />
+                    }
+                  </span>
+                </a>
+                @if (u.units[0]; as unit) {
+                  @if (!unit.total || reached(u) < unit.total) {
+                    <button
+                      mat-icon-button
+                      type="button"
+                      [disabled]="advancing() === u.itemId"
+                      (click)="advance(u)"
+                      [attr.aria-label]="
+                        t('hobbyHome.advance', { unit: unit.label, title: u.item?.title })
+                      "
+                    >
+                      <mat-icon>add</mat-icon>
+                    </button>
+                  }
+                }
+              </div>
+            } @empty {
+              <p class="muted">{{ t('hobbyHome.nothingGoing') }}</p>
+            }
+          </div>
+        </section>
+      }
+
+      @if (sets().length) {
+        <section aria-labelledby="sets-title">
+          <div class="title">
+            <h2 id="sets-title">{{ t('hobbyHome.sets') }}</h2>
+            <a mat-button [routerLink]="['/h', hobby(), 'sets']">{{ t('hobbyHome.all') }}</a>
+          </div>
+          <div class="continue">
+            @for (s of sets(); track s.key) {
+              <a class="going link set" [routerLink]="['/h', hobby(), 'sets', s.key]">
+                <span class="text">
+                  <strong>{{ s.name }}</strong>
+                  <small>{{ s.owned }} / {{ s.total }}</small>
+                  <mat-progress-bar
+                    [value]="setPercent(s)"
+                    [attr.aria-label]="t('sets.progressLabel', { name: s.name })"
+                  />
+                </span>
+              </a>
+            }
+          </div>
+        </section>
+      }
+    </ng-container>
+  `,
+  styleUrl: './hobby-mine.scss',
+})
+export class HobbyMine {
+  private readonly api = inject(Api);
+  private readonly navigation = inject(NavigationService);
+  private readonly language = inject(LanguageService);
+  private readonly snack = inject(MatSnackBar);
+  private readonly transloco = inject(TranslocoService);
+
+  readonly hobby = input.required<string>();
+  /** Código de la sección elegida (p. ej. un juego de cartas, ADR-124). */
+  readonly section = input<string>();
+
+  protected readonly inProgress = IN_PROGRESS;
+  protected readonly plannedStates = PLANNED;
+  protected readonly setPercent = setPercent;
+  protected readonly stats = signal<CollectionStatsView | null>(null);
+  private readonly tracked = signal<UserItemView[]>([]);
+  protected readonly sets = signal<SetSummaryView[]>([]);
+  protected readonly picked = signal<UserItemView | null>(null);
+  protected readonly advancing = signal<string | null>(null);
+
+  protected readonly current = computed(() =>
+    this.tracked()
+      .filter((u) => IN_PROGRESS.includes(u.trackingStatus ?? ''))
+      .slice(0, 6),
+  );
+  protected readonly planned = computed(() =>
+    this.tracked().filter((u) => PLANNED.includes(u.trackingStatus ?? '')),
+  );
+
+  constructor() {
+    effect(() => {
+      const hobby = this.hobby();
+      const section = this.section();
+      this.language.current();
+      untracked(() => void this.load(hobby, section));
+    });
+  }
+
+  private async load(hobby: string, section: string | undefined): Promise<void> {
+    this.stats.set(null);
+    this.tracked.set([]);
+    this.sets.set([]);
+    this.picked.set(null);
+    const fresh = () => this.hobby() === hobby && this.section() === section;
+    await Promise.all([
+      this.api
+        .invoke(getMyItemStats, { hobby, section })
+        .then((s) => fresh() && this.stats.set(s))
+        .catch(() => undefined),
+      this.has('/tracking') &&
+        this.api
+          .invoke(listMyItems, { hobby, section, status: 'ANY', sort: 'updated', size: 100 })
+          .then((p) => fresh() && this.tracked.set(p.content))
+          .catch(() => undefined),
+      this.has('/sets') &&
+        this.api
+          .invoke(listMySets, { hobby, section })
+          .then((all) => fresh() && this.sets.set(unfinished(all)))
+          .catch(() => undefined),
+    ]);
+  }
+
+  protected has(end: string): boolean {
+    return this.navigation.hobbyHas(this.hobby(), end);
+  }
+
+  protected count(s: CollectionStatsView, states: string[]): number {
+    const by = s.byStatus as Record<string, number>;
+    return states.reduce((n, code) => n + (by[code] ?? 0), 0);
+  }
+
+  protected reached(u: UserItemView): number {
+    return Number(u.progress[u.units[0]?.key ?? ''] ?? 0);
+  }
+
+  /** Por dónde va, de 0 a 100; 0 si no se sabe cuánto tiene. */
+  protected percent(u: UserItemView): number {
+    const total = u.units[0]?.total;
+    if (total) return Math.min(100, (100 * this.reached(u)) / total);
+    return Number(u.progress['percent'] ?? 0);
+  }
+
+  /** «¿Qué toca ahora?»: algo de lo pendiente, distinto del anterior si se puede. */
+  protected pick(): void {
+    const all = this.planned();
+    const others = all.filter((u) => u.itemId !== this.picked()?.itemId);
+    const from = others.length ? others : all;
+    this.picked.set(from[Math.floor(Math.random() * from.length)] ?? null);
+  }
+
+  protected advance(u: UserItemView): void {
+    this.advancing.set(u.itemId);
+    this.api
+      .invoke(saveMyItemProgress, {
+        itemId: u.itemId,
+        body: { unit: u.units[0].key, value: this.reached(u) + 1 },
+      })
+      .then((saved) =>
+        this.tracked.update((all) => all.map((x) => (x.itemId === saved.itemId ? saved : x))),
+      )
+      .catch((e) =>
+        this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }),
+      )
+      .finally(() => this.advancing.set(null));
+  }
+}
+
+function setPercent(s: SetSummaryView): number {
+  return s.total ? Math.floor((100 * (s.owned ?? 0)) / s.total) : 0;
+}
+
+/** Los sets a medias: primero los que son un objetivo y después los más cerca de acabar. */
+function unfinished(all: SetSummaryView[]): SetSummaryView[] {
+  return all
+    .filter((s) => s.total > 0 && (s.owned ?? 0) < s.total && ((s.owned ?? 0) > 0 || s.follow))
+    .sort(
+      (a, b) =>
+        Number(b.follow?.goal ?? false) - Number(a.follow?.goal ?? false) ||
+        setPercent(b) - setPercent(a),
+    )
+    .slice(0, 4);
+}

@@ -3,5 +3,6 @@
 
 export interface ImportListSourceView {
   code: string;
+  hobby: string;
   name: string;
 }

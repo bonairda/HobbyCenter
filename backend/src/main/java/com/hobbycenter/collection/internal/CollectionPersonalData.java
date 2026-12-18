@@ -69,6 +69,12 @@ class CollectionPersonalData implements PersonalDataContributor {
 				return copy;
 			}).toList());
 		}
+		for (Map<String, Object> list : lists) {
+			list.put("sharedWithPeople", jdbc.sql("SELECT count(*) FROM user_list_shares WHERE list_id = :l")
+				.param("l", list.get("id"))
+				.query(Integer.class)
+				.single());
+		}
 		Map<String, Object> data = new LinkedHashMap<>();
 		data.put("followedHobbies", jdbc.sql("SELECT hobby_id, followed_at FROM user_hobbies WHERE user_id = :u ORDER BY sort_order")
 			.param("u", userId)
@@ -76,6 +82,10 @@ class CollectionPersonalData implements PersonalDataContributor {
 			.listOfRows());
 		data.put("items", items);
 		data.put("lists", lists);
+		data.put("listsSharedWithMe", jdbc.sql("""
+				SELECT s.list_id, l.name, s.can_edit, s.created_at FROM user_list_shares s
+				JOIN user_lists l ON l.id = s.list_id WHERE s.user_id = :u AND l.deleted_at IS NULL ORDER BY s.created_at
+				""").param("u", userId).query().listOfRows());
 		data.put("journal", jdbc.sql("""
 				SELECT item_id, kind, day, duration_minutes, players, notes, visibility, created_at FROM activity_logs
 				WHERE user_id = :u ORDER BY day
@@ -104,6 +114,7 @@ class CollectionPersonalData implements PersonalDataContributor {
 	void on(UserAnonymized e) {
 		UUID u = e.userId();
 		jdbc.sql("DELETE FROM set_follows WHERE user_id = :u").param("u", u).update();
+		jdbc.sql("DELETE FROM user_list_shares WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM user_lists WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM user_items WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM user_hobbies WHERE user_id = :u").param("u", u).update();

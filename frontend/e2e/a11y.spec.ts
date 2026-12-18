@@ -83,6 +83,8 @@ test('accesibilidad: pantallas con sesión', async ({ page, request }) => {
     ['ajustes de notificaciones', '/settings/notifications'],
     ['ajustes de perfil', '/settings/profile'],
     ['importar colección', '/h/gaming/collection/import'],
+    ['traer de otras webs', '/import'],
+    ['inicio de un hobby', '/h/gaming'],
     ['mensajes', '/messages'],
     ['ayuda', '/support'],
     ['nueva solicitud', '/support/new?kind=BUG'],

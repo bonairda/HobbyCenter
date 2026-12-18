@@ -44,6 +44,7 @@ jobs:
       - run: npm run format:check
       - run: npm run check:imports
       - run: npm run check:radius
+      - run: npm run check:i18n
       - run: npm run build
       - run: npm run test:ci
       # Vulnerabilidades conocidas en lo que llega al navegador (ADR-112)

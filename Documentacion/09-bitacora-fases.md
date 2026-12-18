@@ -4,6 +4,28 @@ Resumen de lo hecho en cada fase y de los cambios decididos. Se añade una entra
 
 Plantilla:
 ```
+## Fase N · Nombre — AAAA-MM-DD
+**Hecho:** …
+**Cambios de diseño decididos:** … (enlace a ADR / documento)
+**Desviaciones respecto al plan:** …
+**Deuda / pendiente para siguientes fases:** …
+```
+
+---
+
+## Listas compartidas y hobbies con más vida (0.27.13) — 2026-12-18
+
+**Hecho:**
+- Compartir listas y sets propios con personas concretas, para ver o para editar; aviso, «Compartidas conmigo», salir y guardar una copia ([ADR-141](08-registro-decisiones.md#adr-141), V97).
+- Inicio de cada hobby con lo mío (cifras, continuar, «¿Qué toca ahora?», sets a medias) y lo que hay (popular, próximos, recién añadido, noticias, comunidades, a la venta); las secciones pasan a una tira compacta ([ADR-142](08-registro-decisiones.md#adr-142)).
+- `/import` junta todas las webs y apps de las que se pueden traer datos; entradas en el menú del avatar, en el de cada hobby y en Mi colección.
+- Pantalla «Sin conexión» de la app: dice si falta la red, el servidor o Tailscale, se nota que reintenta y entra sola ([ADR-143](08-registro-decisiones.md#adr-143)). **Necesita una APK nueva.**
+- Arreglado: en inglés, los textos del formulario de productos propios de las tiendas (0.27.12) salían como claves. `npm run check:i18n` (CI) vigila que los dos idiomas tengan los mismos textos y ninguno repetido.
+
+**Origen del fallo del móvil:** Tailscale estaba apagado en el teléfono; el servidor contestaba bien. La pantalla no lo decía.
+
+---
+
 ## Packs y lotes en las tiendas (0.27.12) — 2026-12-17
 
 **Hecho:** las tiendas venden productos propios que no están en el catálogo (packs, lotes, cajas…) con nombre, hobby, juego, descripción y hasta 6 fotos ([ADR-140](08-registro-decisiones.md#adr-140), V96). Se reservan y se compran como los demás, salen en el mercado y abren su ficha en la página de la tienda. Los productos de tiendas del mercado ya se filtran por el juego elegido.
@@ -148,15 +170,6 @@ Rama `anime-progreso`. Versión **0.27.1** (novedades en V83). [ADR-121](08-regi
 - El contador de avisos y mensajes sin leer se lee bien con lector de pantalla.
 
 **Pendiente:** nada.
-
-## Fase N · Nombre — AAAA-MM-DD
-**Hecho:** …
-**Cambios de diseño decididos:** … (enlace a ADR / documento)
-**Desviaciones respecto al plan:** …
-**Deuda / pendiente para siguientes fases:** …
-```
-
----
 
 ## El ordenador como servidor, con Tailscale — 2026-12-16
 
