@@ -79,15 +79,9 @@ export class QuickTrack {
   private readonly i18n = inject(TranslocoService);
   protected readonly busy = signal(false);
 
-  private readonly hobbyTracking = computed(() =>
-    this.auth.isAuthenticated() && this.contentType()
-      ? this.tracking.forHobby(this.hobby())()
-      : null,
-  );
   protected readonly states = computed(() => {
-    const h = this.hobbyTracking();
     const type = this.contentType();
-    return h && type && h.trackable.has(type) ? h.states : null;
+    return this.auth.isAuthenticated() && type ? this.tracking.forType(this.hobby(), type)() : null;
   });
   protected readonly current = computed(() => this.mine.tracking()[this.itemId()] ?? null);
 

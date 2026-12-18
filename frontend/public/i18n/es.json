@@ -1300,7 +1300,9 @@
       "up": "Subir",
       "down": "Bajar",
       "rename": "Cambiar el texto",
-      "visible": "Visible en este hobby"
+      "visible": "Visible en este hobby",
+      "primary": "Sección principal",
+      "primaryHelp": "Principal: va en la barra del hobby y destacada en su inicio. Si no marcas ninguna, van las cinco primeras."
     },
     "rest": {
       "title": "Añadir una fuente desde una API",
@@ -4064,5 +4066,9 @@
     "mark": "{{state}}: {{title}}",
     "done": "Marcado como «{{state}}»",
     "cleared": "Quitado «{{state}}»"
+  },
+  "hobbySearch": {
+    "placeholder": "Buscar en {{name}}",
+    "label": "Buscar solo en {{name}}"
   }
 }

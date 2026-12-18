@@ -15,8 +15,11 @@ public interface MenuCatalog {
 	/**
 	 * @param label texto propio en ese hobby; null = el de la entrada
 	 * @param sortOrder orden propio; null = el de la entrada
+	 * @param primary sección principal de ese hobby: va en su barra y destacada en su inicio (ADR-163);
+	 * null = sin decidir
 	 */
-	record MenuOverride(UUID hobbyId, UUID menuItemId, boolean visible, Map<String, String> label, Integer sortOrder) {
+	record MenuOverride(UUID hobbyId, UUID menuItemId, boolean visible, Map<String, String> label, Integer sortOrder,
+			Boolean primary) {
 	}
 
 	/**

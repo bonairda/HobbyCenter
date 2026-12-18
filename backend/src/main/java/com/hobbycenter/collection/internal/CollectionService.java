@@ -127,9 +127,9 @@ class CollectionService {
 	}
 
 	@Transactional(readOnly = true)
-	List<TrackingStateView> trackingStates(String slug) {
+	List<TrackingStateView> trackingStates(String slug, String type) {
 		HobbySummary hobby = rules.activeHobby(slug).orElseThrow(() -> ApiException.notFound("Hobby"));
-		return rules.trackingStates(hobby)
+		return rules.trackingStates(hobby, type == null || type.isBlank() ? null : type)
 			.stream()
 			.map(s -> new TrackingStateView(s.code(), I18n.resolve(s.label())))
 			.toList();
@@ -526,7 +526,10 @@ class CollectionService {
 			if (!hobby.moduleEnabled(HobbyRules.TRACKING) || !type.trackable()) {
 				throw ApiException.unprocessable("module-disabled", "Tracking is not available for this item");
 			}
-			boolean known = rules.trackingStates(hobby).stream().anyMatch(t -> t.code().equals(s.trackingStatus()));
+			// Solo los estados de su tipo: un anime no se puede estar «jugando» (ADR-162)
+			boolean known = rules.trackingStates(hobby, type.code())
+				.stream()
+				.anyMatch(t -> t.code().equals(s.trackingStatus()));
 			if (!known) {
 				throw ApiException.badRequest("invalid-tracking-status", "Unknown tracking status: " + s.trackingStatus());
 			}
@@ -573,7 +576,8 @@ class CollectionService {
 		}
 		String old = before == null ? null : before.trackingStatus();
 		if (!Objects.equals(old, next.trackingStatus())) {
-			Map<String, String> label = rules.trackingStates(hobby)
+			String typeCode = rules.contentType(item.contentTypeId()).map(ContentTypeSummary::code).orElse(null);
+			Map<String, String> label = rules.trackingStates(hobby, typeCode)
 				.stream()
 				.filter(t -> t.code().equals(next.trackingStatus()))
 				.findFirst()

@@ -167,10 +167,11 @@ class CatalogService implements HobbyCatalog, MenuCatalog {
 	@Override
 	public List<com.hobbycenter.configuration.MenuCatalog.MenuOverride> hobbyOverrides() {
 		return cache.get(ConfigCache.MENU_OVERRIDES, org.springframework.cache.interceptor.SimpleKey.EMPTY, () -> {
-			return jdbc.sql("SELECT hobby_id, menu_item_id, visible, label_i18n::text, sort_order FROM hobby_menu_overrides")
+			return jdbc.sql("SELECT hobby_id, menu_item_id, visible, label_i18n::text, sort_order, is_primary FROM hobby_menu_overrides")
 				.query((rs, n) -> new com.hobbycenter.configuration.MenuCatalog.MenuOverride(rs.getObject(1, UUID.class),
 						rs.getObject(2, UUID.class), rs.getBoolean(3),
-						rs.getString(4) == null ? null : json.readValue(rs.getString(4), LABEL), (Integer) rs.getObject(5)))
+						rs.getString(4) == null ? null : json.readValue(rs.getString(4), LABEL), (Integer) rs.getObject(5),
+						(Boolean) rs.getObject(6)))
 				.list();
 		});
 	}

@@ -1,4 +1,7 @@
--- 0.27.18 (ADR-159, ADR-160, ADR-161): mejoras de la primera prueba con una persona que no conocía la app
+-- 0.27.18 (ADR-159 a ADR-167): mejoras de la primera prueba con una persona que no conocía la app
+
+-- Secciones principales de cada hobby, que elige la administración (ADR-163); null = sin decidir
+ALTER TABLE hobby_menu_overrides ADD COLUMN is_primary boolean;
 
 -- Historias paralelas, OVA y especiales: una relación más entre items
 ALTER TABLE item_relations DROP CONSTRAINT IF EXISTS item_relations_relation_type_check;
@@ -27,6 +30,24 @@ UPDATE external_references
 SET checksum = NULL
 WHERE integration_id IN (SELECT id FROM integrations WHERE code IN ('TCGDEX', 'SCRYFALL', 'YGOPRODECK'));
 UPDATE integrations SET last_sync_at = NULL WHERE code IN ('TCGDEX', 'SCRYFALL', 'YGOPRODECK');
+
+-- Estados de seguimiento según el tipo (ADR-162): en anime y manga, «Viendo»/«Visto» y «Leyendo»/«Leído»
+UPDATE hobby_modules m
+SET config = jsonb_set(m.config, '{states}', (
+    SELECT jsonb_agg(CASE e.s ->> 'code'
+                         WHEN 'IN_PROGRESS' THEN e.s || '{"labels": {"ANIME": {"es": "Viendo", "en": "Watching"}, "MANGA": {"es": "Leyendo", "en": "Reading"}}}'::jsonb
+                         WHEN 'COMPLETED' THEN e.s || '{"labels": {"ANIME": {"es": "Visto", "en": "Watched"}, "MANGA": {"es": "Leído", "en": "Read"}}}'::jsonb
+                         ELSE e.s END ORDER BY e.ord)
+    FROM jsonb_array_elements(m.config -> 'states') WITH ORDINALITY AS e(s, ord)))
+FROM hobbies h
+WHERE h.id = m.hobby_id AND h.slug = 'anime-manga' AND m.module_code = 'TRACKING'
+  AND jsonb_typeof(m.config -> 'states') = 'array';
+
+-- Los juegos traen sus DLC y expansiones y se enlazan en cualquier orden (ADR-165): se vuelve a pedir IGDB
+UPDATE external_references
+SET checksum = NULL
+WHERE integration_id IN (SELECT id FROM integrations WHERE code = 'IGDB');
+UPDATE integrations SET last_sync_at = NULL WHERE code = 'IGDB';
 
 -- Textos sin dar por hecho el género de quien lee (ADR-160)
 UPDATE notification_templates

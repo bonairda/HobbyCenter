@@ -27,8 +27,29 @@ class HobbyRules {
 
 	static final String LISTS = "LISTS";
 
-	/** Estado de seguimiento: código y etiqueta i18n. */
-	record TrackingState(String code, Map<String, String> label) {
+	/**
+	 * Estado de seguimiento: código y etiqueta i18n (ADR-162).
+	 * @param types tipos de contenido a los que vale; vacío = a todos los del hobby
+	 * @param labels etiqueta propia de un tipo («Viendo» para el anime, «Leyendo» para el manga)
+	 */
+	record TrackingState(String code, Map<String, String> label, List<String> types,
+			Map<String, Map<String, String>> labels) {
+
+		TrackingState(String code, Map<String, String> label) {
+			this(code, label, List.of(), Map.of());
+		}
+
+		/** ¿Vale para ese tipo de contenido? Sin tipo, sí. */
+		boolean appliesTo(String type) {
+			return type == null || types.isEmpty() || types.contains(type);
+		}
+
+		/** El nombre para ese tipo: el suyo, si lo tiene, o el del estado. */
+		TrackingState forType(String type) {
+			Map<String, String> own = type == null ? null : labels.get(type);
+			return own == null ? this : new TrackingState(code, own, types, labels);
+		}
+
 	}
 
 	/** Estados por defecto si el hobby no configura los suyos en el módulo TRACKING. */
@@ -101,6 +122,11 @@ class HobbyRules {
 	 * Estados del módulo TRACKING del hobby: {@code config.states = [{code, label}]};
 	 * si no hay, los de {@link #DEFAULT_STATES}.
 	 */
+	/** Los estados que admite un tipo de contenido del hobby, con su nombre para ese tipo (ADR-162). */
+	List<TrackingState> trackingStates(HobbySummary hobby, String type) {
+		return trackingStates(hobby).stream().filter(s -> s.appliesTo(type)).map(s -> s.forType(type)).toList();
+	}
+
 	List<TrackingState> trackingStates(HobbySummary hobby) {
 		return hobby.modules()
 			.stream()
@@ -118,8 +144,21 @@ class HobbyRules {
 			for (Object entry : list) {
 				if (entry instanceof Map<?, ?> map && map.get("code") instanceof String code && !code.isBlank()) {
 					Object label = map.get("label");
+					List<String> types = new ArrayList<>();
+					if (map.get("types") instanceof List<?> t) {
+						t.stream().filter(String.class::isInstance).map(String.class::cast).forEach(types::add);
+					}
+					Map<String, Map<String, String>> labels = new java.util.HashMap<>();
+					if (map.get("labels") instanceof Map<?, ?> byType) {
+						byType.forEach((k, v) -> {
+							if (k instanceof String typeCode && v instanceof Map<?, ?> l) {
+								labels.put(typeCode, (Map<String, String>) l);
+							}
+						});
+					}
 					states.add(new TrackingState(code,
-							label instanceof Map<?, ?> l ? (Map<String, String>) l : Map.of("es", code)));
+							label instanceof Map<?, ?> l ? (Map<String, String>) l : Map.of("es", code), List.copyOf(types),
+							Map.copyOf(labels)));
 				}
 			}
 		}

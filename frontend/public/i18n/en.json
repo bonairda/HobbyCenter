@@ -1300,7 +1300,9 @@
       "up": "Move up",
       "down": "Move down",
       "rename": "Change the label",
-      "visible": "Visible in this hobby"
+      "visible": "Visible in this hobby",
+      "primary": "Main section",
+      "primaryHelp": "Main: shown in the hobby bar and highlighted on its home. If none is marked, the first five are used."
     },
     "rest": {
       "title": "Add a source from an API",
@@ -4064,5 +4066,9 @@
     "mark": "{{state}}: {{title}}",
     "done": "Marked as \"{{state}}\"",
     "cleared": "Removed \"{{state}}\""
+  },
+  "hobbySearch": {
+    "placeholder": "Search {{name}}",
+    "label": "Search only in {{name}}"
   }
 }

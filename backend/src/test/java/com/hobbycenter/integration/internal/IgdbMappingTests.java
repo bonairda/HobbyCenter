@@ -35,4 +35,12 @@ class IgdbMappingTests {
 		assertThat(IgdbConnector.officialWebsite(json.readTree("[{\"type\":1,\"url\":\"javascript:alert(1)\"}]"))).isNull();
 	}
 
+	/** ADR-165: un juego trae sus DLC y expansiones, para importarlos y enlazarlos con él. */
+	@Test
+	void dlcsAndExpansionsComeWithTheirGame() {
+		assertThat(IgdbConnector.contents(json.readTree("{\"dlcs\":[3001,3002],\"expansions\":[4001]}")))
+			.containsExactly("3001", "3002", "4001");
+		assertThat(IgdbConnector.contents(json.readTree("{\"id\":72}"))).isEmpty();
+	}
+
 }

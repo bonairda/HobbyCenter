@@ -442,6 +442,8 @@ export class ItemActions {
   readonly modules = input<string[]>([]);
   readonly collectible = input(true);
   readonly trackable = input(false);
+  /** Código de su tipo: solo sus estados, con sus nombres («Viendo» en un anime, ADR-162). */
+  readonly contentType = input<string | null>(null);
   /** Por qué episodio o capítulo va; null si este item no se sigue así (ADR-121). */
   readonly progressed = output<number | null>();
 
@@ -466,6 +468,7 @@ export class ItemActions {
     effect(() => {
       const itemId = this.itemId();
       const hobby = this.hobby();
+      const type = this.contentType() ?? undefined;
       const logged = this.auth.isAuthenticated();
       this.language.current();
       untracked(() => {
@@ -474,7 +477,7 @@ export class ItemActions {
           this.show(s);
         });
         this.api
-          .invoke(listTrackingStates, { slug: hobby })
+          .invoke(listTrackingStates, { slug: hobby, type })
           .then((s) => this.states.set(s))
           .catch(() => this.states.set([]));
       });

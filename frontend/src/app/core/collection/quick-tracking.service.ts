@@ -30,12 +30,8 @@ export interface QuickState {
   icon: string;
 }
 
-/** Lo que necesita una tarjeta de un hobby para marcar el seguimiento de un toque. */
-export interface HobbyTracking {
-  states: QuickState[];
-  /** Tipos de contenido que se siguen (los demás no llevan botones). */
-  trackable: ReadonlySet<string>;
-}
+/** Los botones de un tipo de contenido de un hobby; null si ese tipo no se sigue. */
+export type TypeTracking = QuickState[] | null;
 
 const ICONS: Record<QuickKind, string> = {
   IN_PROGRESS: 'play_circle',
@@ -44,34 +40,34 @@ const ICONS: Record<QuickKind, string> = {
 };
 
 /**
- * Estados de seguimiento de cada hobby para los botones rápidos de las tarjetas: se piden una vez
- * por hobby y se comparten entre todas las tarjetas de la pantalla.
+ * Estados de seguimiento de cada tipo de contenido para los botones rápidos de las tarjetas: se
+ * piden una vez por hobby y tipo (cada tipo tiene los suyos, ADR-162) y se comparten entre todas
+ * las tarjetas de la pantalla.
  */
 @Injectable({ providedIn: 'root' })
 export class QuickTracking {
   private readonly api = inject(Api);
-  private readonly loaded = new Map<string, WritableSignal<HobbyTracking | null>>();
+  private readonly loaded = new Map<string, WritableSignal<TypeTracking>>();
 
-  /** Null mientras carga o si el hobby no tiene seguimiento. */
-  forHobby(slug: string): Signal<HobbyTracking | null> {
-    let s = this.loaded.get(slug);
+  /** Null mientras carga, si el hobby no tiene seguimiento o si ese tipo no se sigue. */
+  forType(slug: string, type: string): Signal<TypeTracking> {
+    const key = slug + '|' + type;
+    let s = this.loaded.get(key);
     if (!s) {
-      s = signal<HobbyTracking | null>(null);
-      this.loaded.set(slug, s);
+      s = signal<TypeTracking>(null);
+      this.loaded.set(key, s);
       const target = s;
       Promise.all([
         this.api.invoke(getActiveHobby, { slug }),
-        this.api.invoke(listTrackingStates, { slug }),
+        this.api.invoke(listTrackingStates, { slug, type }),
       ])
         .then(([hobby, states]) => {
-          if (!hobby.hobby.modules.includes('TRACKING')) return;
-          const trackable = new Set(
-            hobby.contentTypes.filter((t) => t.trackable).map((t) => t.code),
-          );
+          const trackable = hobby.contentTypes.some((t) => t.code === type && t.trackable);
+          if (!hobby.hobby.modules.includes('TRACKING') || !trackable) return;
           const quick = pick(states);
-          if (trackable.size && quick.length) target.set({ states: quick, trackable });
+          if (quick.length) target.set(quick);
         })
-        .catch(() => this.loaded.delete(slug));
+        .catch(() => this.loaded.delete(key));
     }
     return s.asReadonly();
   }

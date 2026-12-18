@@ -81,6 +81,16 @@ import { I18nInput, I18nText } from '../../../shared/i18n-input';
               </button>
               <button
                 mat-icon-button
+                [class.primary]="e.primary"
+                (click)="save(e, { primary: !e.primary })"
+                [attr.aria-pressed]="e.primary"
+                [attr.aria-label]="t('admin.hobbyMenu.primary')"
+                [matTooltip]="t('admin.hobbyMenu.primaryHelp')"
+              >
+                <mat-icon>{{ e.primary ? 'star' : 'star_border' }}</mat-icon>
+              </button>
+              <button
+                mat-icon-button
                 (click)="edit(e)"
                 [attr.aria-label]="t('admin.hobbyMenu.rename')"
                 [matTooltip]="t('admin.hobbyMenu.rename')"
@@ -133,6 +143,9 @@ import { I18nInput, I18nText } from '../../../shared/i18n-input';
     }
     .warn {
       color: var(--mat-sys-error);
+    }
+    .primary {
+      color: var(--mat-sys-primary);
     }
   `,
 })
@@ -188,7 +201,7 @@ export class HobbyMenuEditor {
 
   protected async save(
     e: HobbyMenuEntryView,
-    changes: { visible?: boolean; label?: I18nText | null; sortOrder?: number },
+    changes: { visible?: boolean; label?: I18nText | null; sortOrder?: number; primary?: boolean },
     refresh = true,
   ): Promise<void> {
     try {
@@ -199,6 +212,7 @@ export class HobbyMenuEditor {
           visible: changes.visible ?? e.visible,
           label: changes.label === undefined ? e.customLabel : (changes.label ?? undefined),
           sortOrder: changes.sortOrder ?? e.sortOrder,
+          primary: changes.primary ?? e.primary,
         },
       });
       if (refresh) {

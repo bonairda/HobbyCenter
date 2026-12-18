@@ -84,10 +84,13 @@ class CollectionController {
 		service.unfollow(CurrentUser.id(), slug);
 	}
 
-	/** Estados de seguimiento del hobby (configurables en su módulo TRACKING). */
+	/**
+	 * Estados de seguimiento del hobby (configurables en su módulo TRACKING).
+	 * @param type código de un tipo de contenido: solo sus estados, con sus nombres (ADR-162)
+	 */
 	@GetMapping("/hobbies/{slug}/tracking-states")
-	List<TrackingStateView> listTrackingStates(@PathVariable String slug) {
-		return service.trackingStates(slug);
+	List<TrackingStateView> listTrackingStates(@PathVariable String slug, @RequestParam(required = false) String type) {
+		return service.trackingStates(slug, type);
 	}
 
 	// --- Mis items --------------------------------------------------------------------

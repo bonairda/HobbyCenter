@@ -74,7 +74,7 @@ import { LanguageService } from '../../core/i18n/language.service';
               [attr.aria-label]="t('nav.hobbySections', { name: d.hobby.name })"
             >
               @for (s of sections(); track s.id) {
-                <a class="section" [routerLink]="s.route">
+                <a class="section" [class.primary]="primary().has(s.id)" [routerLink]="s.route">
                   <mat-icon>{{ s.icon || 'chevron_right' }}</mat-icon>
                   <span>{{ s.label }}</span>
                 </a>
@@ -295,6 +295,14 @@ import { LanguageService } from '../../core/i18n/language.service';
       &:focus-visible {
         background: color-mix(in srgb, var(--mat-sys-primary) 8%, transparent);
       }
+      &.primary {
+        border-color: transparent;
+        background: var(--mat-sys-primary-container);
+        color: var(--mat-sys-on-primary-container);
+        mat-icon {
+          color: inherit;
+        }
+      }
     }
     @media (max-width: 599px) {
       /* En el móvil, una sola tira que se desliza: lo que importa va debajo */
@@ -341,14 +349,17 @@ export class HobbyHome {
     this.brokenCovers.update((s) => new Set(s).add(id));
   }
 
-  /** Las secciones del menú de este hobby, menos su inicio (esta misma página). */
-  protected readonly sections = computed(
-    () =>
-      this.navigation
-        .nav()
-        .hobbies.find((h) => h.slug === this.hobby())
-        ?.items.filter((i) => i.route !== '/h/' + this.hobby()) ?? [],
+  private readonly hobbyNav = computed(() =>
+    this.navigation.nav().hobbies.find((h) => h.slug === this.hobby()),
   );
+  /** Las principales que eligió la administración (ADR-163): primero y destacadas. */
+  protected readonly primary = computed(() => new Set(this.hobbyNav()?.primary ?? []));
+  /** Las secciones del menú de este hobby, menos su inicio (esta misma página). */
+  protected readonly sections = computed(() => {
+    const all = this.hobbyNav()?.items.filter((i) => i.route !== '/h/' + this.hobby()) ?? [];
+    const primary = this.primary();
+    return [...all.filter((i) => primary.has(i.id)), ...all.filter((i) => !primary.has(i.id))];
+  });
   protected readonly following = computed(() => this.followed.has(this.hobby()));
   /** «Te puede interesar» (ADR-064): items de colecciones parecidas. */
   protected readonly recommendations = signal<CollectionItemRef[]>([]);

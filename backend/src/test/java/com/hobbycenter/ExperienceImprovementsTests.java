@@ -198,7 +198,12 @@ class ExperienceImprovementsTests {
 		assertThat(send(ana, "PUT", uri + "/" + scan, "{\"visible\":false}")).hasStatus(HttpStatus.FORBIDDEN);
 		assertThat(send(admin, "PUT", uri + "/" + scan, "{\"visible\":false}")).hasStatusOk();
 		assertThat(send(admin, "PUT", uri + "/" + catalog,
-				"{\"visible\":true,\"label\":{\"es\":\"Cartas\",\"en\":\"Cards\"},\"sortOrder\":5}")).hasStatusOk();
+				"{\"visible\":true,\"label\":{\"es\":\"Cartas\",\"en\":\"Cards\"},\"sortOrder\":5,\"primary\":true}"))
+			.hasStatusOk()
+			.bodyJson()
+			.extractingPath("$[?(@.route == '/h/:hobby/catalog')].primary")
+			.asArray()
+			.containsExactly(true);
 		try {
 			String nav = body(mvc.get().uri("/api/v1/me/navigation").header(HttpHeaders.AUTHORIZATION, ana.bearer())
 				.header(HttpHeaders.ACCEPT_LANGUAGE, "es").exchange());
@@ -206,6 +211,9 @@ class ExperienceImprovementsTests {
 			assertThat(JsonPath.<List<String>>read(nav, "$.hobbies[?(@.slug == 'tcg')].items[*].label")).contains("Cartas");
 			assertThat(JsonPath.<List<String>>read(nav, "$.hobbies[?(@.slug == 'books')].items[*].label"))
 				.doesNotContain("Cartas");
+			// ADR-163: la sección principal que eligió la administración, solo en este hobby
+			assertThat(JsonPath.<List<String>>read(nav, "$.hobbies[?(@.slug == 'tcg')].primary[*]")).containsExactly(catalog);
+			assertThat(JsonPath.<List<String>>read(nav, "$.hobbies[?(@.slug == 'books')].primary[*]")).isEmpty();
 		}
 		finally {
 			jdbc.sql("DELETE FROM hobby_menu_overrides WHERE hobby_id = CAST(:h AS uuid)").param("h", tcg).update();

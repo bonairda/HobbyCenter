@@ -65,12 +65,16 @@ class HobbyMenuController {
 			@Schema(requiredMode = REQUIRED) Map<String, String> label, Map<String, String> customLabel, String icon,
 			@Schema(requiredMode = REQUIRED) String route, String requiredModule,
 			@Schema(requiredMode = REQUIRED) boolean moduleEnabled, @Schema(requiredMode = REQUIRED) int sortOrder,
-			@Schema(requiredMode = REQUIRED) boolean visible) {
+			@Schema(requiredMode = REQUIRED) boolean visible,
+			@Schema(requiredMode = REQUIRED, description = "Sección principal: en la barra y destacada en el inicio (ADR-163)") boolean primary) {
 	}
 
-	/** @param label null = volver al texto común; @param sortOrder null = el orden común */
+	/**
+	 * @param label null = volver al texto común; @param sortOrder null = el orden común
+	 * @param primary sección principal del hobby; null = sin decidir (las primeras del orden)
+	 */
 	record HobbyMenuEntryRequest(@Schema(requiredMode = REQUIRED) boolean visible, Map<String, String> label,
-			Integer sortOrder) {
+			Integer sortOrder, Boolean primary) {
 	}
 
 	@GetMapping("/hobbies/{id}/menu")
@@ -98,7 +102,7 @@ class HobbyMenuController {
 						custom, def.icon(), def.route(), def.requiredModule(),
 						def.requiredModule() == null || enabled.contains(def.requiredModule()),
 						o != null && o.sortOrder() != null ? o.sortOrder() : def.sortOrder(),
-						m.isVisible() && (o == null || o.visible()));
+						m.isVisible() && (o == null || o.visible()), o != null && Boolean.TRUE.equals(o.primary()));
 			})
 			.sorted(Comparator.comparingInt(HobbyMenuEntryView::sortOrder))
 			.toList();
@@ -123,16 +127,18 @@ class HobbyMenuController {
 			throw ApiException.badRequest("validation", "sortOrder: 0-10000");
 		}
 		jdbc.sql("""
-				INSERT INTO hobby_menu_overrides (hobby_id, menu_item_id, visible, label_i18n, sort_order, updated_at, updated_by)
-				VALUES (:hobby, :item, :visible, CAST(:label AS jsonb), :sort, now(), :user)
+				INSERT INTO hobby_menu_overrides (hobby_id, menu_item_id, visible, label_i18n, sort_order, is_primary, updated_at, updated_by)
+				VALUES (:hobby, :item, :visible, CAST(:label AS jsonb), :sort, :primary, now(), :user)
 				ON CONFLICT (hobby_id, menu_item_id) DO UPDATE SET visible = EXCLUDED.visible, label_i18n = EXCLUDED.label_i18n,
-				  sort_order = EXCLUDED.sort_order, updated_at = now(), updated_by = EXCLUDED.updated_by
+				  sort_order = EXCLUDED.sort_order, is_primary = EXCLUDED.is_primary, updated_at = now(),
+				  updated_by = EXCLUDED.updated_by
 				""")
 			.param("hobby", id)
 			.param("item", item.toDef().id())
 			.param("visible", r.visible())
 			.param("label", label == null ? null : json.writeValueAsString(label), java.sql.Types.VARCHAR)
 			.param("sort", r.sortOrder(), java.sql.Types.INTEGER)
+			.param("primary", r.primary(), java.sql.Types.BOOLEAN)
 			.param("user", CurrentUser.id())
 			.update();
 		cache.evict();

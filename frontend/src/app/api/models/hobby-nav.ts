@@ -8,6 +8,11 @@ export interface HobbyNav {
   icon?: string;
   items: Array<NavEntry>;
   name: string;
+
+  /**
+   * Ids de las secciones principales que eligió la administración (ADR-163); vacío = las primeras
+   */
+  primary: Array<string>;
   sections: Array<HobbySectionNav>;
   slug: string;
 }
