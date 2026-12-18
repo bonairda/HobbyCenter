@@ -13,6 +13,15 @@ Plantilla:
 
 ---
 
+## Servidor en casa: menos copias y acceso sin Tailscale — 2026-12-18
+
+**Hecho:**
+- Solo se conservan las copias de la base de datos de los 3 últimos días, la más reciente de cada uno. Se limpia al copiar y al actualizar, nunca al restaurar.
+- `Servidor\Acceso por internet`: entrar sin Tailscale, desactivado hasta que lo active el propietario ([ADR-144](08-registro-decisiones.md#adr-144)).
+- La pantalla sin conexión de la app ya no da por hecho que se usa Tailscale.
+
+---
+
 ## Listas compartidas y hobbies con más vida (0.27.13) — 2026-12-18
 
 **Hecho:**

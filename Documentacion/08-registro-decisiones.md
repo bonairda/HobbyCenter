@@ -1664,7 +1664,7 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 
 ### ADR-119 · El ordenador propio como servidor, con Tailscale <a id="adr-119"></a>
 
-**Estado:** aceptada · 2026-12-16 · revisa la alternativa descartada en el [ADR-118](#adr-118)
+**Estado:** aceptada · 2026-12-16 · revisa la alternativa descartada en el [ADR-118](#adr-118); el acceso desde internet, en el [ADR-144](#adr-144)
 
 **Contexto:** el propietario prefiere probar sin pagar un VPS, y quiere que otra persona pueda probar también.
 
@@ -1673,7 +1673,7 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - **Tailscale** pone la red privada y el HTTPS (`tailscale serve`). Los puertos solo escuchan en `127.0.0.1`: nada queda abierto en la wifi ni en internet.
 - **Invitar** es compartir solo ese equipo, con una regla que deja a los invitados únicamente el puerto 443. Cada persona tiene su cuenta normal de HobbyCenter.
 - Las imágenes se construyen desde `main`, sin depender de la rama que haya en la carpeta. Los datos van en un proyecto de Docker distinto del de desarrollo.
-- **Copias** en una carpeta elegida: base de datos diaria (14 días) y ficheros cada hora. Se restaura todo o nada, con una copia previa.
+- **Copias** en una carpeta elegida: base de datos diaria (los 3 últimos días con copia, la más reciente de cada uno; antes, 14 días) y ficheros cada hora. Se restaura todo o nada, con una copia previa.
 - **Control** con accesos de doble clic (carpeta `Servidor`), que llaman a `home-server.sh`.
 - **Correo** por el buzón interno o, con `home-server.sh mail`, por una cuenta propia (`SMTP_*` en el `.env`).
 - Caddy recibe las opciones de cada despliegue en `CADDY_OPTIONS`. Aquí, confiar en la IP real que pasa Tailscale, para que los límites por IP distingan a cada persona.
@@ -1997,3 +1997,13 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - «Reintentar» pregunta primero al servidor (8 segundos como mucho), con el botón en «Conectando…», y solo entra si contesta; si no, dice a qué hora lo intentó.
 - Entra sola cuando vuelve la red, al volver a la app y, si no, lo prueba cada 15 segundos.
 - La página va dentro de la app y no sabe a qué servidor pertenece: `scripts/offline-server.mjs` escribe la dirección en la copia de Android al sincronizar (`capacitor:copy:after`). Cambiar esta pantalla exige una APK nueva.
+
+### ADR-144 · Entrar al servidor en casa sin Tailscale <a id="adr-144"></a>
+**Contexto:** para probar la app, cada amigo tenía que crear una cuenta de Tailscale, instalarlo y tenerlo encendido. Y al propietario le pasaba que, con Tailscale apagado en el móvil, la app no conectaba. El [ADR-119](#adr-119) descartó Tailscale Funnel porque dejaba la web a la vista de cualquiera; desde el [ADR-130](#adr-130) no se ve nada sin cuenta.
+
+**Decisión:**
+- `home-server.sh public on|off` (y `Servidor\Acceso por internet`) cambia entre `tailscale serve` (solo la red propia) y **Tailscale Funnel** (internet). Viene **desactivado**: lo activa el propietario. Se guarda en `PUBLIC_ACCESS` y se respeta al arrancar.
+- La dirección es la misma, así que sirven la misma APK, los enlaces y el acceso con Google. Solo se publica la web por HTTPS: ni el buzón, ni la base de datos, ni otros equipos.
+- Si se abre, lo protegen la sesión obligatoria, la verificación en dos pasos del equipo, los límites por IP y poder cerrar el registro.
+
+**Descartado:** un túnel de Cloudflare (la dirección gratuita cambia en cada arranque; una fija pide dominio) y abrir puertos en el router.

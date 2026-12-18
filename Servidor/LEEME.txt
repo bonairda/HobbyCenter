@@ -8,13 +8,14 @@ Doble clic en «Panel» para tenerlo todo en un menú, o en cada acceso suelto:
   Registro en directo         Lo que va haciendo el servidor (salir: Ctrl+C)
   Errores recientes           Errores y avisos de las últimas 24 horas
   Uso en tiempo real          Procesador, memoria, red y disco (salir: Ctrl+C)
-  Hacer copia ahora           Además de las automáticas
+  Hacer copia ahora           Además de las automáticas. Se guardan las de los 3 últimos días
   Restaurar una copia         Eliges una y pide confirmación. Antes guarda lo que hay
   Cambiar carpeta de copias   Otro disco o una carpeta sincronizada con la nube
   Configurar correo           Para que los correos lleguen de verdad (por ejemplo, con Gmail)
   Generar app Android         Crea el APK con lo último y lo deja en Descargas para pasarlo al móvil
   Avisos del movil            Activa las notificaciones de la app Android (con Firebase, gratis)
   Entrar con Google           Pone el botón de Google para entrar (con Google Cloud, gratis)
+  Acceso por internet         Para que entren tus amigos sin instalar Tailscale (o cerrarlo)
   Buzon de correos            Los correos, mientras no configures uno de verdad
   Actualizar                  Instala la última versión, con una copia antes
 

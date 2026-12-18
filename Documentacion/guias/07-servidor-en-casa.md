@@ -106,6 +106,24 @@ Administración › Integraciones › la fuente (por ejemplo, *TCGdex (Pokémon)
 
 ## Invitar a otras personas
 
+Hay dos formas. Con cualquiera, conviene tener el correo configurado para que reciban el suyo de verificación.
+
+| | Sin Tailscale (recomendada) | Con Tailscale |
+|---|---|---|
+| Qué instalan | Nada: el navegador, o tu APK | Tailscale y una cuenta suya |
+| Quién llega a la web | Cualquiera con la dirección llega a la pantalla de entrar | Solo los invitados |
+| Coste | Gratis, con el ancho de banda limitado por Tailscale | Gratis |
+
+### Sin Tailscale <a id="sin-tailscale"></a>
+
+1. Doble clic en `Servidor\Acceso por internet` y escribir `si`. La primera vez Tailscale enseña un enlace para activar *Funnel* en tu red: abrirlo, aceptar y repetir.
+2. Pasar a tus amigos la dirección (`Servidor\Abrir HobbyCenter` la enseña) y, si usan Android, el mismo APK. Se registran y entran. Tu móvil tampoco necesita ya Tailscale.
+3. Cuando todos tengan cuenta, cerrar el registro: Administración › Ajustes del sistema › `registration.open`.
+
+La web queda a la vista de internet (ADR-144): dentro solo se ve algo con cuenta, la administración exige la verificación en dos pasos y los intentos de entrar están limitados. Mantenerlo actualizado. Para cerrarlo, la misma orden y `no`.
+
+### Con Tailscale
+
 1. **Antes de la primera invitación**, limitar lo que ven los invitados. En la consola › *Access controls*, la lista `grants` debe quedar así, **sin** la regla que permite todo a todos (`"src": ["*"]`), porque incluye a los invitados:
 
    ```json
@@ -136,12 +154,13 @@ La carpeta `Servidor` del proyecto tiene un acceso de doble clic para cada cosa,
 | Registro en directo, errores de 24 horas, consumo | `logs` · `errors` · `usage` |
 | Copia ahora, recuperar una (pide confirmación) | `backup` · `restore` |
 | Guardar las copias en otro disco o en la nube | `backup-dir` |
+| Entrar desde internet, sin Tailscale | `public on` · `public off` |
 | Correo de verdad | `mail` |
 | Avisos en la app Android | `push` |
 | Entrar con Google | `google` |
 | Actualizar a lo último de `main`, con copia antes | `update` |
 
-**Copias:** automáticas, en `hobbycenter-home\backups` dentro de tu carpeta de usuario. Si están en el mismo disco que los datos, una avería se lleva las dos cosas: usar `Servidor\Cambiar carpeta de copias` o mover los datos (abajo). Guardar también `hobbycenter-home\.env` en un sitio seguro: sin sus claves no se descifran algunos datos. Contiene secretos, no lo compartas.
+**Copias:** automáticas, en `hobbycenter-home\backups` dentro de tu carpeta de usuario. De la base de datos se guardan las de los **3 últimos días** con copia, la más reciente de cada uno; las demás se borran solas. Si hace falta conservar una, moverla a otra carpeta. Si están en el mismo disco que los datos, una avería se lleva las dos cosas: usar `Servidor\Cambiar carpeta de copias` o mover los datos (abajo). Guardar también `hobbycenter-home\.env` en un sitio seguro: sin sus claves no se descifran algunos datos. Contiene secretos, no lo compartas.
 
 **Dónde están los datos:** dentro de Docker, que por defecto los guarda en C. Para llevarlos a otro disco (todo Docker, también otros proyectos):
 
@@ -155,6 +174,6 @@ Quién entra y qué se usa dentro de HobbyCenter está en Administración › Re
 
 ## Si algo falla
 
-- **No carga en el móvil:** comprobar que Tailscale está conectado en los dos y ejecutar `start`.
+- **No carga en el móvil:** comprobar que Tailscale está conectado en los dos (en el móvil no hace falta con el acceso por internet) y ejecutar `start`.
 - **«Docker no responde»:** abrir Docker Desktop y repetir.
 - **No arranca:** el script enseña los últimos mensajes de error.
