@@ -83,7 +83,10 @@ class NavigationTests {
 			.hasStatusOk()
 			.bodyJson()
 			.satisfies(json -> {
-				assertThat(json).extractingPath("$.user[*].route").asArray().contains("/admin");
+				// La administración, en «Más opciones» del avatar (ADR-168)
+				assertThat(json).extractingPath("$.user[?(@.route == '#more')].children[*].route")
+					.asArray()
+					.contains("/admin");
 				// Pantallas dentro de sus áreas (ADR-086)
 				assertThat(json).extractingPath("$.admin[*].children[*].route").asArray()
 					.contains("/admin/hobbies", "/admin/navigation", "/admin/users", "/admin/settings");
