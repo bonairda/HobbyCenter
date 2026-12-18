@@ -27,6 +27,10 @@ public final class CollectionEvents {
 	public record ListCreated(UUID userId, UUID listId, String name, boolean publicList) {
 	}
 
+	/** Una lista compartida con alguien por primera vez (ADR-141). */
+	public record ListShared(UUID ownerId, UUID userId, UUID listId, String name, String route) {
+	}
+
 	/**
 	 * Entrada nueva en el diario de actividad (ADR-102): una partida, lectura, visionado o sesión.
 	 * @param kind PLAY, READ, WATCH o SESSION

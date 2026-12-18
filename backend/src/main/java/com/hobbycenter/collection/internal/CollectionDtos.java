@@ -126,11 +126,27 @@ final class CollectionDtos {
 	record ListOrderRequest(@NotNull List<UUID> itemIds) {
 	}
 
-	/** @param containsItem si se pidió con {@code itemId}: si la lista contiene ese item */
+	/** @param canEdit también puede añadir, quitar y ordenar (ADR-141) */
+	record ListShareRequest(boolean canEdit) {
+	}
+
+	/** Persona con acceso a una lista (ADR-141). */
+	record ListPersonView(@Schema(requiredMode = REQUIRED) String username, String displayName, String avatarUrl,
+			@Schema(requiredMode = REQUIRED) boolean canEdit, @Schema(requiredMode = REQUIRED) Instant sharedAt) {
+	}
+
+	/**
+	 * @param containsItem si se pidió con {@code itemId}: si la lista contiene ese item
+	 * @param canEdit puede añadir y quitar (las suyas, siempre)
+	 * @param sharedWith con cuánta gente la comparte; solo en las suyas
+	 * @param ownerUsername de quién es, en las que le han compartido
+	 */
 	record ListSummaryView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String name,
 			String description, @Schema(requiredMode = REQUIRED) String visibility,
 			@Schema(requiredMode = REQUIRED) boolean ranked, String hobby, @Schema(requiredMode = REQUIRED) int itemCount,
-			Boolean containsItem, Instant updatedAt, @Schema(requiredMode = REQUIRED) boolean set) {
+			Boolean containsItem, Instant updatedAt, @Schema(requiredMode = REQUIRED) boolean set,
+			@Schema(requiredMode = REQUIRED) boolean canEdit, @Schema(requiredMode = REQUIRED) int sharedWith,
+			String ownerUsername, String ownerDisplayName) {
 	}
 
 	record ListEntryView(@Schema(requiredMode = REQUIRED) int position, String note,
@@ -141,7 +157,9 @@ final class CollectionDtos {
 			String description, @Schema(requiredMode = REQUIRED) String visibility,
 			@Schema(requiredMode = REQUIRED) boolean ranked, String hobby,
 			@Schema(requiredMode = REQUIRED) String ownerUsername, String ownerDisplayName,
-			@Schema(requiredMode = REQUIRED) boolean mine, @Schema(requiredMode = REQUIRED) List<ListEntryView> items) {
+			@Schema(requiredMode = REQUIRED) boolean mine, @Schema(requiredMode = REQUIRED) List<ListEntryView> items,
+			@Schema(requiredMode = REQUIRED, description = "Puede añadir, quitar y ordenar") boolean canEdit,
+			@Schema(requiredMode = REQUIRED, description = "Se la han compartido") boolean shared) {
 	}
 
 }

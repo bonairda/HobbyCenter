@@ -169,6 +169,7 @@ Una relación sin colección, sin wishlist y sin seguimiento se borra (lógico).
 
 **user_lists** [F5] *[A][D]* — `user_id`, `hobby_id null` (si se fija, solo admite items de ese hobby), `name` (máx. 100), `description` (máx. 1000), `visibility` (`PUBLIC, PRIVATE`), `is_ranked bool`.
 **user_list_items** [F5] — PK (`list_id` FK cascade, `item_id`), `position int`, `note varchar(500)`, `added_at`.
+**user_list_shares** [0.27.13] — PK (`list_id` FK cascade, `user_id`), `can_edit bool`, `created_at`. Con quién se comparte una lista ([ADR-141](08-registro-decisiones.md#adr-141)).
 
 > Al fusionar un item (`ItemMerged`), sus relaciones y entradas de listas pasan al item canónico (se combinan si el usuario ya lo tenía).
 

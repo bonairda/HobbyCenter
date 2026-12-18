@@ -43,6 +43,8 @@ enum NotificationType {
 	// Fase 27 · Sets: completado y algo que falta a la venta (ADR-116)
 	SET_COMPLETED(false, true),
 	SET_ITEM_AVAILABLE(true, true),
+	// Alguien comparte una lista contigo (ADR-141)
+	LIST_SHARED(false, true),
 	// Ayuda y sugerencias (ADR-122): lo nuevo, para el equipo; respuestas y estado, para quien escribió
 	SUPPORT_NEW(false, true), SUPPORT_REPLY(true, true), SUPPORT_STATUS(false, true);
 

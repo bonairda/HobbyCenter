@@ -16,13 +16,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.hobbycenter.collection.CollectionEvents.ListCreated;
+import com.hobbycenter.collection.CollectionEvents.ListShared;
 import com.hobbycenter.collection.internal.CollectionDtos.ListDetailView;
 import com.hobbycenter.collection.internal.CollectionDtos.ListEntryView;
+import com.hobbycenter.collection.internal.CollectionDtos.ListPersonView;
 import com.hobbycenter.collection.internal.CollectionDtos.ListRequest;
 import com.hobbycenter.collection.internal.CollectionDtos.ListSummaryView;
 import com.hobbycenter.configuration.HobbyCatalog.HobbySummary;
 import com.hobbycenter.content.ItemCatalog.ItemSummary;
 import com.hobbycenter.entitlements.EntitlementService;
+import com.hobbycenter.files.FileCatalog;
 import com.hobbycenter.identity.UserDirectory;
 import com.hobbycenter.identity.UserDirectory.PublicUser;
 import com.hobbycenter.shared.safety.ContentGuard;
@@ -57,9 +60,12 @@ class ListService {
 
 	private final SetService sets;
 
+	private final ListSharing sharing;
+
 	ListService(UserListRepository lists, ItemRefs refs, HobbyRules rules, EntitlementService entitlements,
 			UserDirectory users, ApplicationEventPublisher events, JdbcClient jdbc, Clock clock, ContentGuard guard,
-			SetService sets) {
+			SetService sets, ListSharing sharing) {
+		this.sharing = sharing;
 		this.guard = guard;
 		this.sets = sets;
 		this.lists = lists;
@@ -75,6 +81,95 @@ class ListService {
 	@Transactional(readOnly = true)
 	List<ListSummaryView> myLists(UUID userId, UUID containingItem) {
 		return summaries(lists.findByUser(userId), containingItem);
+	}
+
+	/** Las que otras personas comparten conmigo (ADR-141), con quién es cada una. */
+	@Transactional(readOnly = true)
+	List<ListSummaryView> sharedLists(UUID userId, UUID containingItem) {
+		Map<UUID, ListSharing.Share> shares = sharing.sharedWith(userId);
+		if (shares.isEmpty()) {
+			return List.of();
+		}
+		Set<UUID> blocked = sharing.blocked(userId);
+		List<UserList> visible = lists.findLiveByIds(shares.keySet())
+			.stream()
+			.filter(l -> !blocked.contains(l.getUserId()))
+			.toList();
+		Map<UUID, PublicUser> owners = users.byIds(visible.stream().map(UserList::getUserId).distinct().toList());
+		Map<UUID, UserList> byId = new HashMap<>();
+		visible.forEach(l -> byId.put(l.getId(), l));
+		return summaries(visible.stream().filter(l -> owners.containsKey(l.getUserId())).toList(), containingItem)
+			.stream()
+			.map(v -> {
+				PublicUser owner = owners.get(byId.get(v.id()).getUserId());
+				return new ListSummaryView(v.id(), v.name(), v.description(), v.visibility(), v.ranked(), v.hobby(),
+						v.itemCount(), v.containsItem(), v.updatedAt(), v.set(), shares.get(v.id()).canEdit(), 0,
+						owner.username(), owner.displayName());
+			})
+			.toList();
+	}
+
+	// --- Compartir (ADR-141): solo su dueño -----------------------------------------------------
+
+	@Transactional(readOnly = true)
+	List<ListPersonView> people(UUID userId, UUID listId) {
+		own(userId, listId);
+		List<ListSharing.Share> shares = sharing.people(listId);
+		Map<UUID, PublicUser> found = users.byIds(shares.stream().map(ListSharing.Share::userId).toList());
+		return shares.stream().filter(s -> found.containsKey(s.userId())).map(s -> {
+			PublicUser u = found.get(s.userId());
+			return new ListPersonView(u.username(), u.displayName(),
+					u.avatarFileId() == null ? null : FileCatalog.thumbUrl(u.avatarFileId()), s.canEdit(), s.createdAt());
+		}).toList();
+	}
+
+	List<ListPersonView> share(UUID userId, UUID listId, String username, boolean canEdit) {
+		UserList list = own(userId, listId);
+		sharing.share(userId, listId, username, canEdit)
+			.ifPresent(to -> events.publishEvent(new ListShared(userId, to, listId, list.getName(), route(list))));
+		return people(userId, listId);
+	}
+
+	List<ListPersonView> unshare(UUID userId, UUID listId, String username) {
+		own(userId, listId);
+		users.byUsername(username).ifPresent(u -> sharing.remove(listId, u.id()));
+		return people(userId, listId);
+	}
+
+	/** Quitarse de una lista que le compartieron. */
+	void leave(UUID userId, UUID listId) {
+		sharing.remove(listId, userId);
+	}
+
+	/** Copia propia, privada y sin nadie más, de una lista que se puede ver. */
+	ListSummaryView copy(UUID userId, UUID listId) {
+		ListDetailView source = detail(listId, Optional.of(userId));
+		UserList original = lists.findLive(listId).orElseThrow(() -> ApiException.notFound("List"));
+		entitlements.requireBelowLimit(userId, MAX_LISTS, lists.countByUser(userId));
+		if (!source.items().isEmpty()) {
+			entitlements.requireBelowLimit(userId, MAX_ITEMS_PER_LIST, source.items().size() - 1L);
+		}
+		UserList copy = new UserList(userId);
+		copy.update(original.getHobbyId(), original.getName(), original.getDescription(), UserList.Visibility.PRIVATE,
+				original.isRanked());
+		copy.setSet(original.isSet());
+		lists.saveAndFlush(copy);
+		for (ListEntryView e : source.items()) {
+			jdbc.sql("INSERT INTO user_list_items (list_id, item_id, position, note) VALUES (:l, :i, :p, :n)")
+				.param("l", copy.getId())
+				.param("i", e.item().id())
+				.param("p", e.position())
+				.param("n", e.note())
+				.update();
+		}
+		sets.ownListBecameSet(userId, copy.getId(), copy.getHobbyId(), copy.isSet());
+		events.publishEvent(new ListCreated(userId, copy.getId(), copy.getName(), false));
+		return summaries(List.of(copy), null).get(0);
+	}
+
+	private String route(UserList list) {
+		String hobby = list.isSet() ? hobbySlug(list.getHobbyId()) : null;
+		return hobby == null ? "/lists/" + list.getId() : "/h/" + hobby + "/sets/list:" + list.getId();
 	}
 
 	/** Listas públicas de otra persona (o todas si es la propia). */
@@ -117,13 +212,15 @@ class ListService {
 		sets.ownListBecameSet(userId, listId, null, false);
 	}
 
-	/** Vista de una lista: pública, o privada solo para su dueño. */
+	/** Vista de una lista: pública, o privada para su dueño y para quien la tenga compartida. */
 	@Transactional(readOnly = true)
 	ListDetailView detail(UUID listId, Optional<UUID> viewer) {
 		UserList list = lists.findLive(listId).orElseThrow(() -> ApiException.notFound("List"));
 		PublicUser owner = users.byId(list.getUserId()).orElseThrow(() -> ApiException.notFound("List"));
 		boolean mine = viewer.map(owner.id()::equals).orElse(false);
-		if (!mine && (list.getVisibility() != UserList.Visibility.PUBLIC
+		Optional<ListSharing.Share> share = mine ? Optional.empty()
+				: sharing.access(listId, owner.id(), viewer.orElse(null));
+		if (!mine && share.isEmpty() && (list.getVisibility() != UserList.Visibility.PUBLIC
 				|| !users.canSee(owner, viewer.orElse(null), owner.showLists()))) {
 			throw ApiException.notFound("List");
 		}
@@ -143,11 +240,12 @@ class ListService {
 			}
 		}
 		return new ListDetailView(list.getId(), list.getName(), list.getDescription(), list.getVisibility().name(),
-				list.isRanked(), hobbySlug(list.getHobbyId()), owner.username(), owner.displayName(), mine, entries);
+				list.isRanked(), hobbySlug(list.getHobbyId()), owner.username(), owner.displayName(), mine, entries,
+				mine || share.map(ListSharing.Share::canEdit).orElse(false), share.isPresent());
 	}
 
 	void addItem(UUID userId, UUID listId, UUID itemId, String note) {
-		UserList list = own(userId, listId);
+		UserList list = editable(userId, listId);
 		ItemSummary item = refs.summaries(Set.of(itemId)).get(itemId);
 		if (item == null || !item.published()) {
 			throw ApiException.notFound("Item");
@@ -172,7 +270,7 @@ class ListService {
 				.update();
 		}
 		else {
-			entitlements.requireBelowLimit(userId, MAX_ITEMS_PER_LIST, count(listId));
+			entitlements.requireBelowLimit(list.getUserId(), MAX_ITEMS_PER_LIST, count(listId));
 			jdbc.sql("""
 					INSERT INTO user_list_items (list_id, item_id, position, note)
 					VALUES (:l, :i, (SELECT coalesce(max(position), 0) + 1 FROM user_list_items WHERE list_id = :l), :n)
@@ -182,7 +280,7 @@ class ListService {
 	}
 
 	void removeItem(UUID userId, UUID listId, UUID itemId) {
-		UserList list = own(userId, listId);
+		UserList list = editable(userId, listId);
 		jdbc.sql("DELETE FROM user_list_items WHERE list_id = :l AND item_id = :i")
 			.param("l", listId)
 			.param("i", itemId)
@@ -192,7 +290,7 @@ class ListService {
 
 	/** Nuevo orden: los ids indicados primero, en ese orden; el resto detrás. */
 	void reorder(UUID userId, UUID listId, List<UUID> itemIds) {
-		UserList list = own(userId, listId);
+		UserList list = editable(userId, listId);
 		List<UUID> current = jdbc.sql("SELECT item_id FROM user_list_items WHERE list_id = :l ORDER BY position, added_at")
 			.param("l", listId)
 			.query(UUID.class)
@@ -223,6 +321,14 @@ class ListService {
 	private UserList own(UUID userId, UUID listId) {
 		return lists.findLive(listId)
 			.filter(l -> l.getUserId().equals(userId))
+			.orElseThrow(() -> ApiException.notFound("List"));
+	}
+
+	/** Suya, o compartida con permiso para editar. */
+	private UserList editable(UUID userId, UUID listId) {
+		return lists.findLive(listId)
+			.filter(l -> l.getUserId().equals(userId)
+					|| sharing.access(listId, l.getUserId(), userId).map(ListSharing.Share::canEdit).orElse(false))
 			.orElseThrow(() -> ApiException.notFound("List"));
 	}
 
@@ -284,10 +390,12 @@ class ListService {
 					.param("i", containingItem)
 					.query(UUID.class)
 					.list());
+		Map<UUID, Integer> people = sharing.counts(ids);
 		return userLists.stream()
 			.map(l -> new ListSummaryView(l.getId(), l.getName(), l.getDescription(), l.getVisibility().name(),
 					l.isRanked(), hobbySlug(l.getHobbyId()), counts.getOrDefault(l.getId(), 0),
-					containingItem == null ? null : containing.contains(l.getId()), l.getUpdatedAt(), l.isSet()))
+					containingItem == null ? null : containing.contains(l.getId()), l.getUpdatedAt(), l.isSet(),
+					true, people.getOrDefault(l.getId(), 0), null, null))
 			.toList();
 	}
 

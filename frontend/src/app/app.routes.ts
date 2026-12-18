@@ -59,6 +59,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/catalog/item-form').then((m) => m.ItemForm),
       },
       {
+        path: 'import',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/collection/import-hub').then((m) => m.ImportHub),
+      },
+      {
         path: 'steam',
         canActivate: [authGuard],
         loadComponent: () => import('./pages/steam/steam-page').then((m) => m.SteamPage),

@@ -19,7 +19,9 @@ import org.springframework.web.bind.annotation.RestController;
 import com.hobbycenter.collection.internal.CollectionDtos.ListDetailView;
 import com.hobbycenter.collection.internal.CollectionDtos.ListItemRequest;
 import com.hobbycenter.collection.internal.CollectionDtos.ListOrderRequest;
+import com.hobbycenter.collection.internal.CollectionDtos.ListPersonView;
 import com.hobbycenter.collection.internal.CollectionDtos.ListRequest;
+import com.hobbycenter.collection.internal.CollectionDtos.ListShareRequest;
 import com.hobbycenter.collection.internal.CollectionDtos.ListSummaryView;
 import com.hobbycenter.shared.security.CurrentUser;
 
@@ -78,7 +80,46 @@ class ListsController {
 		service.reorder(CurrentUser.id(), id, request.itemIds());
 	}
 
-	/** Lista pública (o privada para su dueño). */
+	// --- Compartir con personas (ADR-141) ---------------------------------------------------------
+
+	/** Las que otras personas comparten conmigo. */
+	@GetMapping("/me/shared-lists")
+	List<ListSummaryView> listSharedLists(@RequestParam(required = false) UUID itemId) {
+		return service.sharedLists(CurrentUser.id(), itemId);
+	}
+
+	/** Quitarme de una lista que me compartieron. */
+	@DeleteMapping("/me/shared-lists/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void leaveSharedList(@PathVariable UUID id) {
+		service.leave(CurrentUser.id(), id);
+	}
+
+	@GetMapping("/me/lists/{id}/people")
+	List<ListPersonView> listListPeople(@PathVariable UUID id) {
+		return service.people(CurrentUser.id(), id);
+	}
+
+	/** Comparte la lista con alguien, o cambia lo que puede hacer. */
+	@PutMapping("/me/lists/{id}/people/{username}")
+	List<ListPersonView> shareList(@PathVariable UUID id, @PathVariable String username,
+			@Valid @RequestBody ListShareRequest request) {
+		return service.share(CurrentUser.id(), id, username, request.canEdit());
+	}
+
+	@DeleteMapping("/me/lists/{id}/people/{username}")
+	List<ListPersonView> unshareList(@PathVariable UUID id, @PathVariable String username) {
+		return service.unshare(CurrentUser.id(), id, username);
+	}
+
+	/** Guarda una copia propia y privada de una lista que puedo ver. */
+	@PostMapping("/lists/{id}/copy")
+	@ResponseStatus(HttpStatus.CREATED)
+	ListSummaryView copyList(@PathVariable UUID id) {
+		return service.copy(CurrentUser.id(), id);
+	}
+
+	/** Lista pública (o privada, para su dueño y para quien la tenga compartida). */
 	@GetMapping("/lists/{id}")
 	ListDetailView getList(@PathVariable UUID id) {
 		return service.detail(id, CurrentUser.idIfPresent());

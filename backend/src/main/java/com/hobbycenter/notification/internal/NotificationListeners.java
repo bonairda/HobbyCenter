@@ -180,6 +180,12 @@ class NotificationListeners {
 				Map.of("title", e.title(), "borrower", e.borrower(), "loanId", e.loanId().toString()));
 	}
 
+	/** Lista compartida contigo (ADR-141): enlaza a la lista (o al set). */
+	@ApplicationModuleListener
+	void on(com.hobbycenter.collection.CollectionEvents.ListShared e) {
+		notify(e.userId(), NotificationType.LIST_SHARED, e.ownerId(), Map.of("title", e.name(), "route", e.route()));
+	}
+
 	/** Set completo (ADR-116): enlaza al set. */
 	@ApplicationModuleListener
 	void on(com.hobbycenter.collection.CollectionEvents.SetCompleted e) {

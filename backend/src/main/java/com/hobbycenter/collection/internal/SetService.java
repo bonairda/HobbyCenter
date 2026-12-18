@@ -205,13 +205,16 @@ public class SetService {
 
 	private final UserDirectory users;
 
+	private final ListSharing sharing;
+
 	private final ApplicationEventPublisher events;
 
 	private final Clock clock;
 
 	SetService(JdbcClient jdbc, ItemCatalog catalog, HobbyCatalog hobbies, ItemRefs refs, HobbyRules rules,
 			CollectionService collection, UserItemRepository userItems, UserDirectory users,
-			ApplicationEventPublisher events, Clock clock) {
+			ApplicationEventPublisher events, Clock clock, ListSharing sharing) {
+		this.sharing = sharing;
 		this.jdbc = jdbc;
 		this.catalog = catalog;
 		this.hobbies = hobbies;
@@ -265,7 +268,7 @@ public class SetService {
 				members.stream().limit(MAX_MEMBERS).map(m -> new Member(m.itemId(), m.number(), m.rarity())).toList());
 	}
 
-	/** Una lista marcada como set: pública (y su dueño deja ver sus listas) o de quien mira. */
+	/** Una lista marcada como set: pública (y su dueño deja ver sus listas), de quien mira o compartida con él (ADR-141). */
 	private Optional<SetInfo> listSet(UUID listId, UUID viewer) {
 		record Row(UUID userId, UUID hobbyId, String name, String description, boolean isPublic) {
 		}
@@ -284,7 +287,8 @@ public class SetService {
 		boolean own = r.userId().equals(viewer);
 		if (!own) {
 			Optional<PublicUser> owner = users.byId(r.userId());
-			if (!r.isPublic() || owner.isEmpty() || !users.canSee(owner.get(), viewer, owner.get().showLists())) {
+			boolean shared = owner.isPresent() && sharing.access(listId, r.userId(), viewer).isPresent();
+			if (!shared && (!r.isPublic() || owner.isEmpty() || !users.canSee(owner.get(), viewer, owner.get().showLists()))) {
 				return Optional.empty();
 			}
 		}

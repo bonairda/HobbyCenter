@@ -262,9 +262,16 @@ public class CollectionImportService {
 		return new Preview(rows.size(), matched, doubtful, notFound, invalid, rows, translated.source().name(), 0);
 	}
 
-	/** Webs de las que se puede traer la lista de una persona en ese hobby (ADR-135). */
-	List<MemberLists.ListSource> listSources(String hobbySlug) {
-		return rules.activeHobby(hobbySlug).map(h -> lists.sources(h.id())).orElse(List.of());
+	/** Todas las webs que se pueden leer ahora, con el hobby de cada una. */
+	List<HobbyListSource> allListSources() {
+		return rules.activeHobbies()
+			.stream()
+			.filter(h -> h.moduleEnabled(HobbyRules.COLLECTION) || h.moduleEnabled(HobbyRules.TRACKING))
+			.flatMap(h -> lists.sources(h.id()).stream().map(s -> new HobbyListSource(s.code(), s.name(), h.slug())))
+			.toList();
+	}
+
+	record HobbyListSource(String code, String name, String hobby) {
 	}
 
 	/** Lee la lista pública de una persona en otra web y la empareja con el catálogo (no guarda nada). */

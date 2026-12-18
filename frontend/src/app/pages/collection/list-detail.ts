@@ -2,6 +2,7 @@ import { Component, effect, inject, input, signal, untracked } from '@angular/co
 import { Router, RouterLink } from '@angular/router';
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -9,6 +10,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
+import { copyList } from '../../api/fn/lists-controller/copy-list';
+import { leaveSharedList } from '../../api/fn/lists-controller/leave-shared-list';
 import { deleteList } from '../../api/fn/lists-controller/delete-list';
 import { getList } from '../../api/fn/lists-controller/get-list';
 import { removeListItem } from '../../api/fn/lists-controller/remove-list-item';
@@ -19,8 +22,12 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { problemKey } from '../../core/errors/problem';
 import { ReportButton } from '../../shared/report-button';
 import { Dialogs } from '../../shared/dialogs';
+import { openListShare } from '../../shared/list-share-dialog';
 
-/** Lista (/lists/:id): pública para todos; su dueño la edita, reordena y vacía. */
+/**
+ * Lista (/lists/:id): pública para todos, o privada para su dueño y con quien la comparte (ADR-141).
+ * Su dueño la edita y la comparte; con permiso, los demás también añaden, quitan y ordenan.
+ */
 import { EmptyState } from '../../shared/states';
 @Component({
   selector: 'hc-list-detail',
@@ -88,17 +95,36 @@ import { EmptyState } from '../../shared/states';
                   l.ownerDisplayName || '@' + l.ownerUsername
                 }}</a>
               </p>
+              @if (l.shared) {
+                <p class="shared">
+                  <mat-icon>group</mat-icon
+                  >{{ t(l.canEdit ? 'listShare.youCanEdit' : 'listShare.youCanSee') }}
+                </p>
+              }
               @if (l.description) {
                 <p class="desc">{{ l.description }}</p>
               }
             </div>
-            @if (l.mine) {
-              <button mat-stroked-button (click)="editing.set(true)">
-                <mat-icon>edit</mat-icon>{{ t('common.edit') }}
-              </button>
-            } @else {
-              <hc-report-button targetType="LIST" [targetId]="l.id" />
-            }
+            <div class="actions">
+              @if (l.mine) {
+                <button mat-flat-button (click)="share(l)">
+                  <mat-icon>group_add</mat-icon>{{ t('listShare.share') }}
+                </button>
+                <button mat-stroked-button (click)="editing.set(true)">
+                  <mat-icon>edit</mat-icon>{{ t('common.edit') }}
+                </button>
+              } @else {
+                <button mat-stroked-button (click)="copy()" [disabled]="copying()">
+                  <mat-icon>content_copy</mat-icon>{{ t('listShare.copy') }}
+                </button>
+                @if (l.shared) {
+                  <button mat-button (click)="leave()">
+                    <mat-icon>logout</mat-icon>{{ t('listShare.leave') }}
+                  </button>
+                }
+                <hc-report-button targetType="LIST" [targetId]="l.id" />
+              }
+            </div>
           </header>
         }
 
@@ -106,18 +132,18 @@ import { EmptyState } from '../../shared/states';
           <hc-empty-state
             icon="playlist_add"
             [title]="t('lists.emptyOther')"
-            [text]="l.mine ? t('lists.emptyMine') : undefined"
+            [text]="l.canEdit ? t('lists.emptyMine') : undefined"
           />
         }
         <ol
           class="entries"
           cdkDropList
-          [cdkDropListDisabled]="!l.mine"
+          [cdkDropListDisabled]="!l.canEdit"
           (cdkDropListDropped)="drop($event)"
         >
           @for (e of l.items; track e.item.id; let i = $index) {
             <li class="entry" cdkDrag>
-              @if (l.mine) {
+              @if (l.canEdit) {
                 <mat-icon class="handle" cdkDragHandle>drag_indicator</mat-icon>
               }
               @if (l.ranked) {
@@ -133,7 +159,7 @@ import { EmptyState } from '../../shared/states';
                   <span class="note">{{ e.note }}</span>
                 }
               </div>
-              @if (l.mine) {
+              @if (l.canEdit) {
                 <button
                   mat-icon-button
                   (click)="removeItem(e.item.id)"
@@ -152,8 +178,21 @@ import { EmptyState } from '../../shared/states';
     .head {
       display: flex;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 12px;
       align-items: flex-start;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .shared {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0 0 8px;
+      color: var(--mat-sys-primary);
     }
     .page-title {
       display: flex;
@@ -243,11 +282,13 @@ export class ListDetail {
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
   private readonly dialogs = inject(Dialogs);
+  private readonly dialog = inject(MatDialog);
 
   readonly id = input.required<string>();
   protected readonly list = signal<ListDetailView | null>(null);
   protected readonly notFound = signal(false);
   protected readonly editing = signal(false);
+  protected readonly copying = signal(false);
 
   constructor() {
     effect(() => {
@@ -314,6 +355,38 @@ export class ListDetail {
       return;
     this.api
       .invoke(deleteList, { id: this.id() })
+      .then(() => this.router.navigate(['/lists']))
+      .catch((e) => this.error(e));
+  }
+
+  protected share(l: ListDetailView): void {
+    void openListShare(this.dialog, {
+      id: l.id,
+      name: l.name,
+      path: '/lists/' + l.id,
+      isPublic: l.visibility === 'PUBLIC',
+    });
+  }
+
+  /** Copia mía y privada de la lista de otra persona. */
+  protected copy(): void {
+    this.copying.set(true);
+    this.api
+      .invoke(copyList, { id: this.id() })
+      .then((l) => {
+        this.snack.open(this.transloco.translate('listShare.copyDone'), undefined, {
+          duration: 4000,
+        });
+        return this.router.navigate(['/lists', l.id]);
+      })
+      .catch((e) => this.error(e))
+      .finally(() => this.copying.set(false));
+  }
+
+  protected async leave(): Promise<void> {
+    if (!(await this.dialogs.confirm(this.transloco.translate('listShare.leaveConfirm')))) return;
+    this.api
+      .invoke(leaveSharedList, { id: this.id() })
       .then(() => this.router.navigate(['/lists']))
       .catch((e) => this.error(e));
   }

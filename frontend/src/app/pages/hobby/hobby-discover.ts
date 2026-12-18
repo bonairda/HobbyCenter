@@ -1,0 +1,293 @@
+import { DatePipe } from '@angular/common';
+import { Component, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { Api } from '../../api/api';
+import { searchCommunities } from '../../api/fn/community-controller/search-communities';
+import { searchItems } from '../../api/fn/items-controller/search-items';
+import { searchListings } from '../../api/fn/marketplace-controller/search-listings';
+import { listNews } from '../../api/fn/news-controller/list-news';
+import { listHobbyReleases } from '../../api/fn/release-calendar-controller/list-hobby-releases';
+import { CommunitySummaryView } from '../../api/models/community-summary-view';
+import { HobbySectionNav } from '../../api/models/hobby-section-nav';
+import { ItemCardView } from '../../api/models/item-card-view';
+import { ListingSummaryView } from '../../api/models/listing-summary-view';
+import { NewsView } from '../../api/models/news-view';
+import { LanguageService } from '../../core/i18n/language.service';
+import { NavigationService } from '../../core/navigation/navigation.service';
+import { CoverPlaceholder } from '../../shared/cover-placeholder';
+import { ItemCard } from '../../shared/item-card';
+
+const RAIL = 14;
+
+/**
+ * Qué hay en un hobby (ADR-142): lo más popular, lo que sale pronto, lo recién añadido, noticias,
+ * comunidades y lo que se vende. Cada bloque carga por su cuenta y solo sale si tiene algo.
+ */
+@Component({
+  selector: 'hc-hobby-discover',
+  imports: [
+    CoverPlaceholder,
+    DatePipe,
+    ItemCard,
+    RouterLink,
+    MatButtonModule,
+    MatIconModule,
+    TranslocoDirective,
+  ],
+  template: `
+    <ng-container *transloco="let t">
+      @if (popular().length) {
+        <section aria-labelledby="popular-title">
+          <div class="title">
+            <h2 id="popular-title">{{ t('hobbyHome.popular') }}</h2>
+            <a mat-button [routerLink]="['/h', hobby(), 'catalog']">{{ t('hobbyHome.all') }}</a>
+          </div>
+          <div class="rail">
+            @for (i of popular(); track i.id) {
+              <hc-item-card [item]="i" />
+            }
+          </div>
+        </section>
+      }
+
+      @if (upcoming().length) {
+        <section aria-labelledby="upcoming-title">
+          <div class="title">
+            <h2 id="upcoming-title">{{ t('hobbyHome.upcoming') }}</h2>
+            <a mat-button [routerLink]="['/h', hobby(), 'releases']">{{ t('hobbyHome.all') }}</a>
+          </div>
+          <div class="rail">
+            @for (i of upcoming(); track i.id) {
+              <div>
+                <hc-item-card [item]="i" />
+                <span class="when"
+                  ><mat-icon aria-hidden="true">event</mat-icon
+                  >{{ i.releaseDate | date: 'd MMM' : undefined : language.current() }}</span
+                >
+              </div>
+            }
+          </div>
+        </section>
+      }
+
+      @if (newest().length) {
+        <section aria-labelledby="newest-title">
+          <div class="title">
+            <h2 id="newest-title">{{ t('hobbyHome.newest') }}</h2>
+            <a
+              mat-button
+              [routerLink]="['/h', hobby(), 'catalog']"
+              [queryParams]="{ sort: 'createdAt,desc' }"
+              >{{ t('hobbyHome.all') }}</a
+            >
+          </div>
+          <div class="rail">
+            @for (i of newest(); track i.id) {
+              <hc-item-card [item]="i" />
+            }
+          </div>
+        </section>
+      }
+
+      @if (news().length) {
+        <section aria-labelledby="news-title">
+          <div class="title">
+            <h2 id="news-title">{{ t('hobbyHome.news') }}</h2>
+            <a mat-button [routerLink]="['/h', hobby(), 'news']">{{ t('hobbyHome.all') }}</a>
+          </div>
+          <div class="news">
+            @for (n of news(); track n.id) {
+              <a [href]="n.url" target="_blank" rel="noopener noreferrer">
+                @if (n.imageUrl && !broken().has(n.id)) {
+                  <img
+                    [src]="n.imageUrl"
+                    alt=""
+                    loading="lazy"
+                    referrerpolicy="no-referrer"
+                    (error)="fail(n.id)"
+                  />
+                }
+                <span>
+                  <strong>{{ n.title }}</strong>
+                  <small
+                    >{{ n.source }} ·
+                    {{ n.publishedAt | date: 'mediumDate' : undefined : language.current() }}</small
+                  >
+                </span>
+              </a>
+            }
+          </div>
+        </section>
+      }
+
+      <div class="pair">
+        @if (communities().length) {
+          <section aria-labelledby="communities-title">
+            <div class="title">
+              <h2 id="communities-title">{{ t('hobbyHome.communities') }}</h2>
+              <a mat-button [routerLink]="['/h', hobby(), 'community']">{{ t('hobbyHome.all') }}</a>
+            </div>
+            @for (c of communities(); track c.id) {
+              <a class="row" [routerLink]="['/c', c.slug]">
+                @if (c.avatarUrl) {
+                  <img class="round" [src]="c.avatarUrl" alt="" loading="lazy" />
+                } @else {
+                  <mat-icon aria-hidden="true">forum</mat-icon>
+                }
+                <span>
+                  <strong>{{ c.name }}</strong>
+                  <small>{{ t('hobbyHome.members', { count: c.memberCount }) }}</small>
+                </span>
+              </a>
+            }
+          </section>
+        }
+        @if (listings().length) {
+          <section aria-labelledby="market-title">
+            <div class="title">
+              <h2 id="market-title">{{ t('hobbyHome.market') }}</h2>
+              <a mat-button [routerLink]="['/h', hobby(), 'marketplace']">{{
+                t('hobbyHome.all')
+              }}</a>
+            </div>
+            @for (l of listings(); track l.id) {
+              <a class="row" [routerLink]="['/marketplace', l.id]">
+                <span class="thumb">
+                  @if (l.photoUrl || l.item.coverUrl) {
+                    <img [src]="l.photoUrl || l.item.coverUrl" alt="" loading="lazy" />
+                  } @else {
+                    <hc-cover-placeholder [title]="l.item.title" [hobby]="hobby()" />
+                  }
+                </span>
+                <span>
+                  <strong>{{ l.item.title }}</strong>
+                  <small>{{ price(l) || t('market.types.TRADE') }}</small>
+                </span>
+              </a>
+            }
+          </section>
+        }
+      </div>
+    </ng-container>
+  `,
+  styleUrl: './hobby-discover.scss',
+})
+export class HobbyDiscover {
+  private readonly api = inject(Api);
+  private readonly navigation = inject(NavigationService);
+  protected readonly language = inject(LanguageService);
+
+  readonly hobby = input.required<string>();
+  readonly section = input<HobbySectionNav | null>(null);
+  /** Portadas de lo más popular: el fondo de la cabecera. */
+  readonly covers = output<string[]>();
+
+  protected readonly popular = signal<ItemCardView[]>([]);
+  protected readonly upcoming = signal<ItemCardView[]>([]);
+  protected readonly newest = signal<ItemCardView[]>([]);
+  protected readonly news = signal<NewsView[]>([]);
+  protected readonly communities = signal<CommunitySummaryView[]>([]);
+  protected readonly listings = signal<ListingSummaryView[]>([]);
+  protected readonly broken = signal(new Set<string>());
+
+  constructor() {
+    effect(() => {
+      const hobby = this.hobby();
+      const section = this.section();
+      this.language.current();
+      untracked(() => this.load(hobby, section));
+    });
+  }
+
+  private load(hobby: string, section: HobbySectionNav | null): void {
+    const code = section?.code;
+    const items = {
+      hobby,
+      type: section?.contentType,
+      attr: section ? [`${section.attribute}:${section.code}`] : undefined,
+      size: RAIL,
+    };
+    const has = (end: string) => this.navigation.hobbyHas(hobby, end);
+    /** Pinta lo que llega si seguimos en el mismo sitio; un bloque que falla no sale. */
+    const show = <T>(request: Promise<T[]> | false, set: (list: T[]) => void): void => {
+      set([]);
+      if (!request) return;
+      request
+        .then((list) => {
+          if (this.hobby() === hobby && this.section()?.code === code) set(list);
+        })
+        .catch(() => undefined);
+    };
+
+    show(
+      this.api.invoke(searchItems, items).then((p) => p.content),
+      (list) => {
+        this.popular.set(list);
+        this.covers.emit(list.flatMap((i) => (i.coverUrl ? [i.coverUrl] : [])).slice(0, 6));
+      },
+    );
+    show(
+      // Con un catálogo pequeño serían los mismos que arriba
+      this.api
+        .invoke(searchItems, { ...items, sort: 'createdAt,desc' })
+        .then((p) => (p.totalElements > RAIL ? p.content : [])),
+      (list) => this.newest.set(list),
+    );
+    show(has('/releases') && this.coming(hobby, code), (list) => this.upcoming.set(list));
+    show(
+      has('/news') &&
+        this.api.invoke(listNews, { hobby, section: code, size: 4 }).then((p) => p.content),
+      (list) => this.news.set(list),
+    );
+    show(
+      has('/community') &&
+        this.api
+          .invoke(searchCommunities, { hobby, section: code, size: 4 })
+          .then((p) => p.content),
+      (list) => this.communities.set(list),
+    );
+    show(
+      has('/marketplace') &&
+        this.api.invoke(searchListings, { hobby, section: code, size: 4 }).then((p) => p.content),
+      (list) => this.listings.set(list),
+    );
+  }
+
+  /** Lo que sale desde hoy: este mes y, si es poco, el que viene. */
+  private async coming(slug: string, section: string | undefined): Promise<ItemCardView[]> {
+    const now = new Date();
+    const today = day(now);
+    const month = (add: number) =>
+      day(new Date(now.getFullYear(), now.getMonth() + add, 1)).slice(0, 7);
+    const list = (
+      await this.api.invoke(listHobbyReleases, { slug, section, month: month(0) })
+    ).filter((i) => (i.releaseDate ?? '') >= today);
+    if (list.length < 6) {
+      list.push(...(await this.api.invoke(listHobbyReleases, { slug, section, month: month(1) })));
+    }
+    return list
+      .sort((a, b) => (a.releaseDate ?? '').localeCompare(b.releaseDate ?? ''))
+      .slice(0, RAIL);
+  }
+
+  protected price(l: ListingSummaryView): string {
+    if (l.priceCents == null) return '';
+    return new Intl.NumberFormat(this.language.current(), {
+      style: 'currency',
+      currency: l.currency,
+    }).format(l.priceCents / 100);
+  }
+
+  protected fail(id: string): void {
+    this.broken.update((s) => new Set(s).add(id));
+  }
+}
+
+/** Fecha local en formato ISO (yyyy-MM-dd). */
+function day(d: Date): string {
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+}

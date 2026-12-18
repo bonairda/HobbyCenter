@@ -16,6 +16,9 @@ interface UserListRepository extends JpaRepository<UserList, UUID> {
 	@Query("select l from UserList l where l.deletedAt is null and l.userId = :userId order by l.updatedAt desc")
 	List<UserList> findByUser(@Param("userId") UUID userId);
 
+	@Query("select l from UserList l where l.deletedAt is null and l.id in :ids order by l.updatedAt desc")
+	List<UserList> findLiveByIds(@Param("ids") java.util.Collection<UUID> ids);
+
 	@Query("select count(l) from UserList l where l.deletedAt is null and l.userId = :userId")
 	long countByUser(@Param("userId") UUID userId);
 

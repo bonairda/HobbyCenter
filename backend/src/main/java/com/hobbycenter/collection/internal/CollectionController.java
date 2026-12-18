@@ -310,7 +310,8 @@ class CollectionController {
 	}
 
 	record ImportListSourceView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String code,
-			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String name) {
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String name,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String hobby) {
 	}
 
 	/** @param username nombre de usuario en esa web, o la dirección de su perfil */
@@ -335,11 +336,15 @@ class CollectionController {
 		return view(importer.preview(r.hobby(), r.section(), r.csv(), r.format()));
 	}
 
-	/** Webs de las que puedo traer mi lista en ese hobby (ADR-135). */
+	/** Webs de las que puedo traer mi lista en ese hobby (ADR-135); sin hobby, las de todos. */
 	@GetMapping("/me/items/import/sources")
-	List<ImportListSourceView> listImportSources(@RequestParam String hobby) {
+	List<ImportListSourceView> listImportSources(@RequestParam(required = false) String hobby) {
 		CurrentUser.id();
-		return importer.listSources(hobby).stream().map(s -> new ImportListSourceView(s.code(), s.name())).toList();
+		return importer.allListSources()
+			.stream()
+			.filter(s -> hobby == null || s.hobby().equals(hobby))
+			.map(s -> new ImportListSourceView(s.code(), s.name(), s.hobby()))
+			.toList();
 	}
 
 	/** Lee mi lista pública de otra web y la empareja con el catálogo (no guarda nada). */

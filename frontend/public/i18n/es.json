@@ -284,7 +284,9 @@
     "list-source-unavailable": "La otra web no responde. Espera un poco y vuelve a intentarlo.",
     "list-rate-limited": "Has hecho muchas importaciones seguidas. Prueba dentro de un rato.",
     "list-source-key-invalid": "Esa web no acepta la clave. Revisa que sea el Client ID.",
-    "list-item-unavailable": "La otra web no ha dado los datos de ese título."
+    "list-item-unavailable": "La otra web no ha dado los datos de ese título.",
+    "share-not-allowed": "Esta persona no acepta listas de gente que no conoce. Pídele amistad primero.",
+    "share-limit": "Esta lista ya está compartida con el máximo de personas."
   },
   "auth": {
     "fields": {
@@ -610,7 +612,8 @@
         "SET_ITEM_AVAILABLE": "Sets: algo que me falta a la venta",
         "SUPPORT_NEW": "Ayuda y sugerencias: algo por atender",
         "SUPPORT_REPLY": "Respuestas del equipo a mis solicitudes",
-        "SUPPORT_STATUS": "Cambios de estado de mis solicitudes e ideas votadas"
+        "SUPPORT_STATUS": "Cambios de estado de mis solicitudes e ideas votadas",
+        "LIST_SHARED": "Listas: alguien comparte una conmigo"
       },
       "tableCaption": "Avisos por tipo y canal",
       "channel": {
@@ -2407,7 +2410,8 @@
       "SET_ITEM_AVAILABLE": "Se vende «{{title}}», que te falta de {{set}}",
       "SUPPORT_NEW": "Ayuda y sugerencias: «{{title}}» espera respuesta",
       "SUPPORT_REPLY": "El equipo ha respondido a «{{title}}»",
-      "SUPPORT_STATUS": "«{{title}}» tiene novedades"
+      "SUPPORT_STATUS": "«{{title}}» tiene novedades",
+      "LIST_SHARED": "{{actor}} ha compartido contigo la lista «{{title}}»"
     },
     "wishlist": {
       "MARKETPLACE_LISTING": "está en el mercado {{price}}",
@@ -3913,5 +3917,68 @@
     "zoomOut": "Ver entera",
     "previous": "Imagen anterior",
     "next": "Imagen siguiente"
+  },
+  "listShare": {
+    "share": "Compartir",
+    "title": "Compartir «{{name}}»",
+    "public": "Es pública: la puede ver cualquiera con el enlace. Comparte con alguien para avisarle o para que también pueda editarla.",
+    "private": "Es privada: solo la verán las personas que pongas aquí.",
+    "link": "Compartir enlace",
+    "copied": "Enlace copiado",
+    "find": "Buscar a alguien",
+    "add": "Añadir",
+    "addPerson": "Añadir a {{user}}",
+    "people": "Quién tiene acceso",
+    "access": "Qué puede hacer {{user}}",
+    "canSee": "Puede verla",
+    "canEdit": "Puede editarla",
+    "remove": "Quitar el acceso a {{user}}",
+    "nobody": "Todavía nadie.",
+    "sharedWithMe": "Compartidas conmigo",
+    "sharedWith": "{count, plural, one {Compartida con # persona} other {Compartida con # personas}}",
+    "youCanSee": "La han compartido contigo.",
+    "youCanEdit": "La han compartido contigo: puedes añadir, quitar y ordenar.",
+    "copy": "Guardar una copia",
+    "copyDone": "Copia guardada en Mis listas. Solo la ves tú.",
+    "leave": "Quitarme",
+    "leaveConfirm": "¿Dejar de tener acceso a esta lista?"
+  },
+  "importHub": {
+    "title": "Traer de otras webs",
+    "lead": "Todo lo que ya tienes apuntado en otro sitio, aquí sin escribirlo otra vez. Antes de guardar nada puedes revisarlo.",
+    "all": "Ver todas las webs y apps de las que puedes traer tus datos",
+    "bring": "Traer de otra web",
+    "online": "Se leen solas",
+    "onlineLead": "Sin contraseñas: basta con tu nombre de usuario y que tu lista sea pública.",
+    "files": "Con un fichero",
+    "filesLead": "Descarga tus datos en esa web (suele estar en Ajustes › Exportar) y súbelos aquí.",
+    "sheet": "Tu propia hoja de cálculo",
+    "sheetLead": "Guárdala como CSV y elige a qué hobby va. Hay una plantilla por si la necesitas.",
+    "howAccount": "con tu cuenta",
+    "howUser": "con tu nombre de usuario",
+    "howFile": "con el fichero que exporta"
+  },
+  "hobbyHome": {
+    "startTitle": "Empieza por aquí",
+    "startText": "Añade lo que tienes o lo que sigues y esta página se llenará con lo tuyo: por dónde vas, qué te falta y qué sale pronto.",
+    "inCollection": "en mi colección",
+    "inProgress": "en curso",
+    "planned": "pendientes",
+    "inWishlist": "en mi lista de deseos",
+    "continue": "Continúa donde lo dejaste",
+    "next": "¿Qué toca ahora?",
+    "nextIs": "Te toca",
+    "nothingGoing": "No tienes nada en curso. ¿Empiezas algo de lo pendiente?",
+    "progress": "Progreso de {{title}}",
+    "advance": "{{unit}}: uno más de {{title}}",
+    "sets": "Sets a medias",
+    "all": "Ver todo",
+    "popular": "Lo más popular",
+    "upcoming": "Sale pronto",
+    "newest": "Recién añadido",
+    "news": "Noticias",
+    "communities": "Comunidades",
+    "members": "{count, plural, one {# miembro} other {# miembros}}",
+    "market": "A la venta"
   }
 }

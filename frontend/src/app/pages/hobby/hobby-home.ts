@@ -1,6 +1,8 @@
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
 import { CoverPlaceholder } from '../../shared/cover-placeholder';
+import { HobbyDiscover } from './hobby-discover';
+import { HobbyMine } from './hobby-mine';
 import { computed, Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -18,13 +20,15 @@ import { HobbyDetailView } from '../../api/models/hobby-detail-view';
 import { LanguageService } from '../../core/i18n/language.service';
 
 /**
- * Inicio de un hobby (/h/:hobby). Pantalla genérica: se pinta con la configuración
- * del hobby, así que un hobby nuevo no necesita código. La colección llega en la Fase 5.
+ * Inicio de un hobby (/h/:hobby). Pantalla genérica: se pinta con la configuración del hobby, así
+ * que un hobby nuevo no necesita código. Lo mío, lo que hay en el hobby y sus secciones (ADR-142).
  */
 @Component({
   selector: 'hc-hobby-home',
   imports: [
     CoverPlaceholder,
+    HobbyDiscover,
+    HobbyMine,
     RouterLink,
     MatButtonModule,
     MatCardModule,
@@ -37,85 +41,107 @@ import { LanguageService } from '../../core/i18n/language.service';
         <h1>{{ t('notFound.title') }}</h1>
         <p>{{ t('notFound.text') }}</p>
       } @else if (detail(); as d) {
-        <header class="head" [style.--hobby-color]="d.hobby.color">
-          <mat-icon class="icon">{{ d.hobby.icon || 'interests' }}</mat-icon>
-          <div>
-            <h1>{{ section()?.label ?? d.hobby.name }}</h1>
-            @if (d.hobby.description) {
-              <p class="lead">{{ d.hobby.description }}</p>
+        <div [style.--hobby-color]="d.hobby.color">
+          <header class="head">
+            @if (covers().length) {
+              <div class="backdrop" aria-hidden="true">
+                @for (c of covers(); track c) {
+                  <img [src]="c" alt="" />
+                }
+              </div>
             }
-          </div>
-          <div class="actions">
-            @if (auth.isAuthenticated()) {
-              <button mat-stroked-button (click)="toggleFollow()">
-                <mat-icon>{{ following() ? 'check' : 'add' }}</mat-icon>
-                {{ following() ? t('hobby.following') : t('hobby.follow') }}
-              </button>
-            }
-          </div>
-        </header>
-
-        <!-- Todas las secciones del hobby: las de la barra y las de «Más» (ADR-115) -->
-        @if (sections().length) {
-          <nav class="sections" [attr.aria-label]="t('nav.hobbySections', { name: d.hobby.name })">
-            @for (s of sections(); track s.id) {
-              <a class="section" [routerLink]="s.route">
-                <mat-icon>{{ s.icon || 'chevron_right' }}</mat-icon>
-                <span>{{ s.label }}</span>
-              </a>
-            }
-          </nav>
-        }
-
-        @if (recommendations().length) {
-          <section class="recs" aria-labelledby="recs-title">
-            <h2 id="recs-title">{{ t('hobby.recommendations') }}</h2>
-            <p class="meta">{{ t('hobby.recommendationsLead') }}</p>
-            <div class="rec-list">
-              @for (r of recommendations(); track r.id) {
-                <a class="rec" [routerLink]="['/h', r.hobby, 'items', r.id]">
-                  @if (mine.collection().has(r.id)) {
-                    <span class="hc-mark owned" [attr.aria-label]="t('items.inCollection')"
-                      ><mat-icon>check</mat-icon></span
-                    >
-                  } @else if (mine.wishlist().has(r.id)) {
-                    <span class="hc-mark wished" [attr.aria-label]="t('items.inWishlist')"
-                      ><mat-icon>favorite</mat-icon></span
-                    >
-                  }
-                  @if (r.coverUrl && !brokenCovers().has(r.id)) {
-                    <img [src]="r.coverUrl" alt="" loading="lazy" (error)="coverFailed(r.id)" />
-                  } @else {
-                    <span class="nocover"
-                      ><hc-cover-placeholder
-                        [title]="r.title"
-                        [icon]="r.contentTypeIcon"
-                        [hobby]="r.hobby"
-                    /></span>
-                  }
-                  <span class="rec-title">{{ r.title }}</span>
-                </a>
+            <mat-icon class="icon">{{ d.hobby.icon || 'interests' }}</mat-icon>
+            <div>
+              <h1>{{ section()?.label ?? d.hobby.name }}</h1>
+              @if (d.hobby.description) {
+                <p class="lead">{{ d.hobby.description }}</p>
               }
             </div>
-          </section>
-        }
+            <div class="actions">
+              @if (auth.isAuthenticated()) {
+                <button mat-stroked-button (click)="toggleFollow()">
+                  <mat-icon>{{ following() ? 'check' : 'add' }}</mat-icon>
+                  {{ following() ? t('hobby.following') : t('hobby.follow') }}
+                </button>
+              }
+            </div>
+          </header>
 
-        <h2>{{ t('hobby.contentTypes') }}</h2>
-        <div class="grid">
-          @for (ct of d.contentTypes; track ct.code) {
-            <a class="tile" [routerLink]="['/h', d.hobby.slug, 'catalog', ct.code]">
-              <mat-card appearance="outlined">
-                <mat-card-content>
-                  <!-- Solo lo que importa al usuario: qué es y que lleva a su catálogo (ADR-113) -->
-                  <div class="ct">
-                    <mat-icon>{{ ct.icon || 'category' }}</mat-icon>
-                    <strong>{{ ct.name }}</strong>
-                    <mat-icon class="go" aria-hidden="true">chevron_right</mat-icon>
-                  </div>
-                </mat-card-content>
-              </mat-card>
-            </a>
+          <!-- Todas las secciones del hobby: las de la barra y las de «Más» (ADR-115) -->
+          @if (sections().length) {
+            <nav
+              class="sections"
+              [attr.aria-label]="t('nav.hobbySections', { name: d.hobby.name })"
+            >
+              @for (s of sections(); track s.id) {
+                <a class="section" [routerLink]="s.route">
+                  <mat-icon>{{ s.icon || 'chevron_right' }}</mat-icon>
+                  <span>{{ s.label }}</span>
+                </a>
+              }
+            </nav>
           }
+
+          @if (auth.isAuthenticated()) {
+            <hc-hobby-mine [hobby]="d.hobby.slug" [section]="sectionCode()" />
+          }
+
+          <hc-hobby-discover
+            [hobby]="d.hobby.slug"
+            [section]="section()"
+            (covers)="covers.set($event)"
+          />
+
+          @if (recommendations().length) {
+            <section class="recs" aria-labelledby="recs-title">
+              <h2 id="recs-title">{{ t('hobby.recommendations') }}</h2>
+              <p class="meta">{{ t('hobby.recommendationsLead') }}</p>
+              <div class="rec-list">
+                @for (r of recommendations(); track r.id) {
+                  <a class="rec" [routerLink]="['/h', r.hobby, 'items', r.id]">
+                    @if (mine.collection().has(r.id)) {
+                      <span class="hc-mark owned" [attr.aria-label]="t('items.inCollection')"
+                        ><mat-icon>check</mat-icon></span
+                      >
+                    } @else if (mine.wishlist().has(r.id)) {
+                      <span class="hc-mark wished" [attr.aria-label]="t('items.inWishlist')"
+                        ><mat-icon>favorite</mat-icon></span
+                      >
+                    }
+                    @if (r.coverUrl && !brokenCovers().has(r.id)) {
+                      <img [src]="r.coverUrl" alt="" loading="lazy" (error)="coverFailed(r.id)" />
+                    } @else {
+                      <span class="nocover"
+                        ><hc-cover-placeholder
+                          [title]="r.title"
+                          [icon]="r.contentTypeIcon"
+                          [hobby]="r.hobby"
+                      /></span>
+                    }
+                    <span class="rec-title">{{ r.title }}</span>
+                  </a>
+                }
+              </div>
+            </section>
+          }
+
+          <h2>{{ t('hobby.contentTypes') }}</h2>
+          <div class="grid">
+            @for (ct of d.contentTypes; track ct.code) {
+              <a class="tile" [routerLink]="['/h', d.hobby.slug, 'catalog', ct.code]">
+                <mat-card appearance="outlined">
+                  <mat-card-content>
+                    <!-- Solo lo que importa al usuario: qué es y que lleva a su catálogo (ADR-113) -->
+                    <div class="ct">
+                      <mat-icon>{{ ct.icon || 'category' }}</mat-icon>
+                      <strong>{{ ct.name }}</strong>
+                      <mat-icon class="go" aria-hidden="true">chevron_right</mat-icon>
+                    </div>
+                  </mat-card-content>
+                </mat-card>
+              </a>
+            }
+          </div>
         </div>
       }
     </ng-container>
@@ -159,12 +185,40 @@ import { LanguageService } from '../../core/i18n/language.service';
       flex-wrap: wrap;
       gap: 12px 16px;
       align-items: center;
-      padding-bottom: 16px;
-      border-bottom: 4px solid var(--hobby-color, var(--mat-sys-primary));
-      margin-bottom: 24px;
-      > div:not(.actions) {
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+      padding: 20px;
+      margin-bottom: 20px;
+      border-radius: var(--hc-radius);
+      background: linear-gradient(
+        100deg,
+        color-mix(
+          in srgb,
+          var(--hobby-color, var(--mat-sys-primary)) 24%,
+          var(--mat-sys-surface-container-low)
+        ),
+        var(--mat-sys-surface-container-low)
+      );
+      > div:not(.actions, .backdrop) {
         flex: 1 1 240px;
         min-width: 0;
+      }
+    }
+    /* Portadas de lo más popular, detrás y a la derecha, apagadas para que se lea el texto */
+    .backdrop {
+      position: absolute;
+      inset: 0 0 0 auto;
+      z-index: -1;
+      display: flex;
+      justify-content: flex-end;
+      width: 60%;
+      opacity: 0.3;
+      mask-image: linear-gradient(to right, transparent, #000 80%);
+      img {
+        height: 100%;
+        aspect-ratio: 3 / 4;
+        object-fit: cover;
       }
     }
     .icon {
@@ -201,6 +255,10 @@ import { LanguageService } from '../../core/i18n/language.service';
         color: var(--mat-sys-on-surface-variant);
       }
     }
+    /* Sobre las portadas del fondo, el botón lleva el suyo */
+    .actions button {
+      background: var(--mat-sys-surface);
+    }
     .actions {
       margin-left: auto;
       display: flex;
@@ -212,17 +270,18 @@ import { LanguageService } from '../../core/i18n/language.service';
       color: inherit;
     }
     .sections {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      display: flex;
+      flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 32px;
+      margin-bottom: 24px;
     }
     .section {
       display: flex;
-      gap: 10px;
+      flex: none;
+      gap: 8px;
       align-items: center;
-      min-height: 48px;
-      padding: 8px 14px;
+      min-height: 44px;
+      padding: 0 14px 0 10px;
       border: 1px solid var(--mat-sys-outline-variant);
       border-radius: var(--hc-control-radius);
       color: inherit;
@@ -238,15 +297,13 @@ import { LanguageService } from '../../core/i18n/language.service';
       }
     }
     @media (max-width: 599px) {
+      /* En el móvil, una sola tira que se desliza: lo que importa va debajo */
       .sections {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 6px;
-        margin-bottom: 24px;
-      }
-      .section {
-        min-height: 44px;
-        padding: 6px 10px;
-        gap: 8px;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        margin-inline: -16px;
+        padding: 2px 16px 8px;
+        scrollbar-width: none;
       }
       .lead {
         display: -webkit-box;
@@ -269,13 +326,15 @@ export class HobbyHome {
   readonly hobby = input.required<string>();
   protected readonly detail = signal<HobbyDetailView | null>(null);
   protected readonly notFound = signal(false);
+  /** Fondo de la cabecera. */
+  protected readonly covers = signal<string[]>([]);
   protected readonly auth = inject(AuthService);
   private readonly followed = inject(FollowedHobbies);
   private readonly navigation = inject(NavigationService);
   private readonly hobbySections = inject(HobbySections);
   /** Sección elegida (p. ej. un juego de cartas, ADR-124). */
   protected readonly section = computed(() => this.hobbySections.current(this.hobby()));
-  private readonly sectionCode = computed(() => this.section()?.code);
+  protected readonly sectionCode = computed(() => this.section()?.code);
   /** Recomendaciones cuya imagen no cargó: llevan el marcador con las iniciales. */
   protected readonly brokenCovers = signal(new Set<string>());
   protected coverFailed(id: string): void {
@@ -301,6 +360,7 @@ export class HobbyHome {
       const section = this.sectionCode();
       untracked(() => {
         this.notFound.set(false);
+        this.covers.set([]);
         this.api
           .invoke(getActiveHobby, { slug })
           .then((d) => this.detail.set(d))

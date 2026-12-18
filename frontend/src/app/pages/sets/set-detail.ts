@@ -17,6 +17,9 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { patchMyItem } from '../../api/fn/collection-controller/patch-my-item';
 import { autocompleteItems } from '../../api/fn/items-controller/autocomplete-items';
+import { copyList } from '../../api/fn/lists-controller/copy-list';
+import { openListShare } from '../../shared/list-share-dialog';
+import { MatDialog } from '@angular/material/dialog';
 import { addListItem } from '../../api/fn/lists-controller/add-list-item';
 import { deleteList } from '../../api/fn/lists-controller/delete-list';
 import { removeListItem } from '../../api/fn/lists-controller/remove-list-item';
@@ -156,6 +159,17 @@ const MAX_MARKS = 500;
               @if (!s.mine) {
                 <button mat-button type="button" (click)="unfollow()">
                   <mat-icon>bookmark_remove</mat-icon>{{ t('sets.unfollow') }}
+                </button>
+              }
+            }
+            @if (s.kind === 'LIST') {
+              @if (s.mine) {
+                <button mat-stroked-button type="button" (click)="share()">
+                  <mat-icon>group_add</mat-icon>{{ t('listShare.share') }}
+                </button>
+              } @else {
+                <button mat-stroked-button type="button" (click)="copy()">
+                  <mat-icon>content_copy</mat-icon>{{ t('listShare.copy') }}
                 </button>
               }
             }
@@ -609,6 +623,7 @@ export class SetDetail {
   private readonly router = inject(Router);
   private readonly snack = inject(MatSnackBar);
   private readonly dialogs = inject(Dialogs);
+  private readonly dialog = inject(MatDialog);
   private readonly transloco = inject(TranslocoService);
   protected readonly auth = inject(AuthService);
   readonly hobby = input.required<string>();
@@ -797,6 +812,30 @@ export class SetDetail {
   }
 
   // --- Set propio (una lista marcada como set) ------------------------------------------
+
+  /** Compartir un set propio (ADR-141): es una lista. */
+  protected share(): void {
+    const s = this.summary()!;
+    void openListShare(this.dialog, {
+      id: this.listId(),
+      name: s.name,
+      path: `/h/${this.hobby()}/sets/${this.key()}`,
+      isPublic: s.publicSet,
+    });
+  }
+
+  /** Copia mía y privada del set de otra persona. */
+  protected async copy(): Promise<void> {
+    try {
+      const l = await this.api.invoke(copyList, { id: this.listId() });
+      this.snack.open(this.transloco.translate('listShare.copyDone'), undefined, {
+        duration: 4000,
+      });
+      await this.router.navigate(['/h', this.hobby(), 'sets', 'list:' + l.id]);
+    } catch (e) {
+      this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 });
+    }
+  }
 
   private listId(): string {
     return this.key().slice('list:'.length);

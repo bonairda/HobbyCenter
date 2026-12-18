@@ -147,6 +147,8 @@ export const KNOWN_PROBLEMS: ReadonlySet<string> = new Set([
   'list-source-disabled',
   'list-source-unavailable',
   'list-rate-limited',
+  'share-not-allowed',
+  'share-limit',
   'list-source-key-invalid',
   'list-item-unavailable',
   'steam-already-linked',

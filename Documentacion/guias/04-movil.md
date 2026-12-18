@@ -54,3 +54,9 @@ Variables (entorno o `-P` de Gradle): `HOBBYCENTER_APP_URL` (web y dominio de lo
 | Ubicación («Tiendas cerca de mí») | permisos en `AndroidManifest.xml`; la pide el WebView al pulsar el botón ([ADR-123](../08-registro-decisiones.md#adr-123)) |
 | Permisos, guardar ficheros y compartir | `AppToolsPlugin.java`, `core/native/app-tools.ts`, `shared/files.ts` y `/settings/app` ([ADR-126](../08-registro-decisiones.md#adr-126)) |
 | App Links | `AndroidManifest.xml` (host del `HOBBYCENTER_APP_URL`) y `/.well-known/assetlinks.json` del backend |
+
+## Si la app dice que no llega al servidor
+
+La pantalla distingue entre no tener red, que el servidor no conteste y que esté arrancando ([ADR-143](../08-registro-decisiones.md#adr-143)). Con el servidor en casa, casi siempre es **Tailscale apagado en el móvil**: abrir su app y activarla. HobbyCenter entra sola al volver.
+
+La página es `frontend/mobile/www/offline.html`; al sincronizar, `scripts/offline-server.mjs` le pone la dirección del servidor. Un cambio en ella necesita una APK nueva (`home-server.sh app`). Prueba: `e2e/offline.spec.ts`.

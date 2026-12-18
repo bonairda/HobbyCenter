@@ -25,6 +25,7 @@ import { WishlistAlert } from './wishlist-alert';
 import { addListItem } from '../../api/fn/lists-controller/add-list-item';
 import { createList } from '../../api/fn/lists-controller/create-list';
 import { getMyItem } from '../../api/fn/collection-controller/get-my-item';
+import { listSharedLists } from '../../api/fn/lists-controller/list-shared-lists';
 import { listMyLists } from '../../api/fn/lists-controller/list-my-lists';
 import { listTrackingStates } from '../../api/fn/collection-controller/list-tracking-states';
 import { removeListItem } from '../../api/fn/lists-controller/remove-list-item';
@@ -101,7 +102,7 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
                   <button mat-menu-item (click)="$event.stopPropagation(); toggleList(l)">
                     <mat-icon>{{
                       l.containsItem ? 'check_box' : 'check_box_outline_blank'
-                    }}</mat-icon>{{ l.name }}
+                    }}</mat-icon>{{ l.name }}{{ l.ownerUsername ? ' · @' + l.ownerUsername : '' }}
                   </button>
                 }
                 <button mat-menu-item (click)="newList()">
@@ -635,7 +636,12 @@ export class ItemActions {
   }
 
   protected loadLists(): void {
-    this.api.invoke(listMyLists, { itemId: this.itemId() }).then((l) => this.lists.set(l));
+    const itemId = this.itemId();
+    // Las mías y las que otros comparten conmigo para editar (ADR-141)
+    void Promise.all([
+      this.api.invoke(listMyLists, { itemId }),
+      this.api.invoke(listSharedLists, { itemId }).catch(() => []),
+    ]).then(([mine, shared]) => this.lists.set([...mine, ...shared.filter((l) => l.canEdit)]));
   }
 
   protected toggleList(list: ListSummaryView): void {

@@ -167,6 +167,11 @@ type Shelf = 'collection' | 'wishlist';
           <a mat-flat-button [routerLink]="['/h', hobby(), 'catalog']">{{
             t('shelf.goToCatalog')
           }}</a>
+          @if (shelf() === 'collection') {
+            <a mat-stroked-button [routerLink]="['/h', hobby(), 'collection', 'import']"
+              ><mat-icon>cloud_download</mat-icon>{{ t('importHub.bring') }}</a
+            >
+          }
           @if (navigation.hobbyHas(hobby(), '/scan')) {
             <a mat-stroked-button [routerLink]="['/h', hobby(), 'scan']"
               ><mat-icon>qr_code_scanner</mat-icon>{{ t('scan.title') }}</a

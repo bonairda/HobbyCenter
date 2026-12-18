@@ -3,6 +3,11 @@
 
 import { ListEntryView } from '../models/list-entry-view';
 export interface ListDetailView {
+
+  /**
+   * Puede añadir, quitar y ordenar
+   */
+  canEdit: boolean;
   description?: string;
   hobby?: string;
   id: string;
@@ -12,5 +17,10 @@ export interface ListDetailView {
   ownerDisplayName?: string;
   ownerUsername: string;
   ranked: boolean;
+
+  /**
+   * Se la han compartido
+   */
+  shared: boolean;
   visibility: string;
 }
