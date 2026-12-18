@@ -49,17 +49,13 @@ import { isSearchShortcut } from './search-shortcut';
           (click)="everywhere.set(true); box.focus()"
           [attr.aria-label]="t('search.everywhereInstead', { name: hobbyName() })"
         >
-          <span>{{ hobbyName() }}</span
-          ><mat-icon aria-hidden="true">close</mat-icon>
+          <span>{{ hobbyName() }}</span>
+          <mat-icon aria-hidden="true">close</mat-icon>
         </button>
       }
       <input
         #box
-        [placeholder]="
-          scoped()
-            ? t('hobbySearch.placeholder', { name: hobbyName() })
-            : t('search.placeholderShortcut')
-        "
+        [placeholder]="t(placeholderKey(), { name: hobbyName() })"
         aria-keyshortcuts="/ Control+K"
         [attr.aria-label]="t('search.placeholder')"
         [matAutocomplete]="auto"
@@ -208,6 +204,9 @@ export class GlobalSearch {
   /** Se ha quitado la etiqueta del hobby; vuelve a salir al cambiar de hobby. */
   protected readonly everywhere = linkedSignal({ source: this.hobby, computation: () => false });
   protected readonly scoped = computed(() => !!this.hobby() && !this.everywhere());
+  protected readonly placeholderKey = computed(() =>
+    this.scoped() ? 'hobbySearch.placeholder' : 'search.placeholderShortcut',
+  );
 
   constructor() {
     afterNextRender(() => {
@@ -257,9 +256,9 @@ export class GlobalSearch {
             ])
         : this.api.invoke(searchEverything, { q, limit: 3 }).then((r) => r.groups);
       found
-        .then(
-          (groups) => id === this.requestId && this.groups.set(groups.filter((g) => g.hits.length)),
-        )
+        .then((groups) => {
+          if (id === this.requestId) this.groups.set(groups.filter((g) => g.hits.length));
+        })
         .catch(() => this.groups.set([]));
     }, 200);
   }
