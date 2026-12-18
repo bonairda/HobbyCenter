@@ -9,6 +9,7 @@
 #   infra/deploy/home-server.sh backup               copia ahora la base de datos y los ficheros
 #   infra/deploy/home-server.sh restore [copia.sql.gz]  sin copia, deja elegir una
 #   infra/deploy/home-server.sh backup-dir <carpeta>    guarda las copias en otro disco o en la nube
+#   infra/deploy/home-server.sh public [on|off]      deja entrar sin Tailscale, desde internet (o lo quita)
 #   infra/deploy/home-server.sh mail                 envía los correos de verdad (p. ej., con Gmail)
 #   infra/deploy/home-server.sh push                 activa los avisos de la app Android (Firebase)
 #   infra/deploy/home-server.sh google               permite entrar con Google
@@ -165,9 +166,17 @@ up() {
   fail "No ha arrancado en 5 minutos; arriba están los últimos mensajes."
 }
 
+# Abierto a internet (Tailscale Funnel, ADR-144) o solo a tu red, según PUBLIC_ACCESS
 serve() {
-  # La primera vez, Tailscale puede enseñar un enlace para activar HTTPS en tu red
-  "$TS" serve --bg --https=443 "http://127.0.0.1:$PORT"
+  local mode=serve
+  [ "$(setting PUBLIC_ACCESS)" != on ] || mode=funnel
+  # La primera vez, Tailscale puede enseñar un enlace para activarlo en tu red
+  "$TS" "$mode" --bg --https=443 "http://127.0.0.1:$PORT"
+}
+
+unserve() {
+  "$TS" funnel --https=443 off >/dev/null 2>&1 || true
+  "$TS" serve --https=443 off >/dev/null 2>&1 || true
 }
 
 backup() {
@@ -175,6 +184,9 @@ backup() {
   compose exec -T backup-files sh /home-backup.sh files-now
   echo "Copias en $(setting BACKUP_DIR)"
 }
+
+# Quedan las de los últimos 3 días con copia. Nunca al restaurar: borraría la que se ha elegido
+prune_backups() { compose exec -T backup-db sh /home-backup.sh prune; }
 
 case "${1:-}" in
   install)
@@ -214,6 +226,9 @@ FIN
     build
     copy_files
     up
+    # Para que las copias automáticas usen el script nuevo
+    compose restart backup-db backup-files
+    prune_backups
     clean_images
     echo "Actualizado."
     ;;
@@ -284,7 +299,7 @@ FIN
   start) need_docker; need_install; up; serve ;;
   stop)
     need_docker; need_install
-    "$TS" serve --https=443 off || true
+    unserve
     compose stop
     ;;
   status)
@@ -309,6 +324,7 @@ FIN
     LAST=$(ls -1t "$COPIES"/*.sql.gz 2>/dev/null | head -1 || true)
     if [ -z "$LAST" ]; then echo "Última copia:  NINGUNA"
     else echo "Última copia:  $(basename "$LAST") (hace $(( ($(date +%s) - $(date -r "$LAST" +%s)) / 3600 )) h)"; fi
+    echo "Acceso:        $([ "$(setting PUBLIC_ACCESS)" = on ] && echo "desde internet, con cuenta" || echo "solo con Tailscale")"
     echo "Copias en:     $COPIES ($(du -sh "$COPIES" 2>/dev/null | cut -f1))"
     echo "Disco libre:   $(df -h "$DIR" | awk 'NR==2 {print $4}') donde están los datos · $(df -h "$COPIES" | awk 'NR==2 {print $4}') donde están las copias"
     echo "Errores 24 h:  $(compose logs --since 24h --no-log-prefix backend 2>/dev/null | grep -c ' ERROR ' || true)"
@@ -343,7 +359,7 @@ FIN
     CURRENT=$(setting BACKUP_DIR)
     [ "$TARGET" != "$CURRENT" ] || fail "Las copias ya se guardan ahí"
     echo "Copiando las que ya hay…"
-    cp -rn "$CURRENT/." "$TARGET/"
+    cp -rnp "$CURRENT/." "$TARGET/"
     set_setting BACKUP_DIR "$TARGET"
     up
     backup
@@ -376,7 +392,43 @@ FIN
     up
     echo "Hecho. Para comprobarlo: Administración › Puesta en marcha › Enviar correo de prueba."
     ;;
-  backup) need_docker; need_install; backup ;;
+  public)
+    need_docker; need_install
+    MODE=${2:-}
+    if [ -z "$MODE" ]; then
+      cat <<FIN
+Acceso por internet: $([ "$(setting PUBLIC_ACCESS)" = on ] && echo ACTIVADO || echo desactivado)
+
+Activado, cualquiera con la dirección llega a la pantalla de entrar, sin instalar Tailscale:
+  https://$(setting SITE_ADDRESS)
+Dentro solo se ve algo con una cuenta. Cuando tus amigos tengan la suya, cierra el registro en
+Administración > Ajustes del sistema > registration.open.
+
+FIN
+      read -r -p "Escribe «si» para activarlo o «no» para dejarlo solo con Tailscale: " MODE
+    fi
+    case "$MODE" in
+      si|sí|SI|Si|on) MODE=on ;;
+      no|NO|No|off) MODE=off ;;
+      *) fail "Cancelado: no se ha cambiado nada" ;;
+    esac
+    BEFORE=$(setting PUBLIC_ACCESS)
+    set_setting PUBLIC_ACCESS "$MODE"
+    unserve
+    # Si Tailscale no lo permite (falta activarlo en la consola), todo queda como estaba
+    if ! serve; then
+      set_setting PUBLIC_ACCESS "$BEFORE"
+      unserve
+      serve || true
+      fail "Tailscale no lo ha activado. Si arriba hay un enlace, ábrelo, acepta y repite."
+    fi
+    if [ "$MODE" = on ]; then
+      echo "Abierto a internet. La primera vez puede tardar unos 10 minutos en verse desde fuera."
+    else
+      echo "Cerrado: solo se entra con Tailscale."
+    fi
+    ;;
+  backup) need_docker; need_install; backup; prune_backups ;;
   restore)
     need_docker; need_install
     FILE=${2:-}
@@ -402,5 +454,5 @@ FIN
     up
     echo "Copia restaurada."
     ;;
-  *) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
