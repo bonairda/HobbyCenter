@@ -2136,3 +2136,18 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 - Tras unos 15 segundos con una carta delante sin reconocerla (y al menos tres lecturas), o si el lector falla dos veces, se dice y se ofrece reintentar o buscar a mano.
 
 **Consecuencias:** medido en un ordenador con 13 imágenes de cartas del catálogo simulando la cámara, 12 se encuentran en 2-7 segundos. Falta probarlo en un móvil.
+
+### ADR-158 · El escáner lee una foto de la carta, no el vídeo <a id="adr-158"></a>
+**Contexto:** en el móvil el escáner iba lento y leía texto sin sentido. Pasaba el lector de texto (Tesseract) por fotogramas del vídeo de la cámara una y otra vez. El vídeo va comprimido y movido: la letra del pie, de 1 mm, no se distingue en él, y cada lectura en un móvil cuesta segundos. Además, en las cartas con el dibujo hasta el borde (*full art*, EX, GX…) se tomaba el marco de dentro por la carta, y el nombre quedaba fuera del recorte.
+
+**Decisión:**
+- Con el vídeo solo se busca la carta, unas siete veces por segundo (`findCardIn`, 3 ms). Cuando está quieta, se le hace una foto (`shared/scan/card-photo.ts`, `takePhoto`). La primera es el fotograma a su tamaño completo, que está al momento. Si con él no basta, la siguiente es la foto de la cámara, con `ImageCapture.takePhoto()`, que enfoca y da toda su resolución pero en un móvil tarda hasta un segundo (como mucho se espera 1,2 s). Se recorta a lo que se ve en pantalla (`photoArea`: un vídeo 16:9 es la parte central de una foto 4:3; si una sale girada respecto a la otra, se usa el fotograma).
+- En la foto se vuelve a buscar la carta, se recorta a un ancho fijo (`CARD_WIDTH`, 1300 px) y se leen sus zonas (`cutCard`). Una de cada tres fotos no se fía de lo encontrado y lee alrededor del recuadro guía, como antes.
+- La foto y sus recortes se borran al terminar (`discard`): nunca se guardan ni se envían; solo sale el texto leído, como hasta ahora (ADR-059).
+- Tras tres fotos en las que se ve la carta, sin saber cuál es, se enseña lo que se ha podido saber en la ventana del resultado (ADR-157). Las fotos con el móvil aún en el aire no cuentan.
+- `findCard`: de los rectángulos con el borde casi entero (`CLEAR`, 85 %), la carta es el mayor. Así el contorno gana al marco de dentro.
+- Con la ventana del resultado abierta, la cámara se queda en pausa, no se cierra: «Escanear otra» sigue al momento. Volver a abrirla en un móvil cuesta casi un segundo. Se apaga al cerrar la ventana.
+- Con 4 núcleos o más hay dos lectores de texto: el nombre y el pie se leen a la vez. El segundo se carga después del primero, sin hacerlo esperar.
+- Una foto de la galería se lee igual: la carta recortada si se encuentra; si no, la foto entera y las franjas de abajo.
+
+**Consecuencias:** con las 30 imágenes de cartas de Pokémon del propietario, puestas sobre una mesa simulada, la carta se encuentra bien en todas: el peor error del recorte baja del 9,6 % al 2,3 % de la foto. El nombre se lee en 19 de 30, frente a 15 con el vídeo; esas imágenes miden 320 px y el número no se puede medir con ellas. Con la cámara simulada de los E2E, en un ordenador, cada carta con la cámara ya abierta se reconoce en un segundo: 0,3 s en encontrarla quieta, unos 0,2 s en leerla y el resto en cerrar la ventana y abrir la cámara. Una carta que no se reconoce se avisa en 12 s en vez de 36. Falta probar la foto en un móvil real: que `takePhoto` responda rápido y no corte la vista previa.

@@ -2936,7 +2936,7 @@
     "read": "Leer la carta",
     "photo": "Desde una foto",
     "hintCode": "Coloca el código de barras dentro del recuadro; se lee solo.",
-    "hintText": "Pon la carta delante de la cámara: se encuentra y se lee sola, sin encajarla en ningún sitio. Se leen el nombre y, abajo, la colección, el número y el año. La foto no sale de tu dispositivo.",
+    "hintText": "Pon la carta delante de la cámara: se encuentra y se lee sola, sin encajarla en ningún sitio. Se leen el nombre y, abajo, la colección, el número y el año. Cuando está quieta se le hace una foto, se lee y se borra: no sale de tu dispositivo.",
     "blocked": {
       "prompt": "Para escanear hace falta la cámara y no tiene permiso. Dáselo cuando te lo pregunte.",
       "settings": "La cámara está denegada para HobbyCenter. Actívala en los ajustes: Permisos → Cámara → Permitir. Al volver, se encenderá sola.",
@@ -2948,7 +2948,8 @@
       "browser": "Reintentar"
     },
     "looking": "Buscando la carta…",
-    "found": "Carta encontrada. Leyendo, no la muevas…",
+    "found": "Carta encontrada. No la muevas…",
+    "readingPhoto": "Foto hecha. Leyendo la carta…",
     "closer": "Acércate un poco, con luz y sin reflejos",
     "again": "Escanear otra",
     "notYet": "Todavía no se lee bien. Acércate o corrige el texto de abajo.",

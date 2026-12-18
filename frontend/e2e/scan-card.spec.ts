@@ -72,6 +72,8 @@ test('escanear una carta: nombre, colección, número y año @mobile', async ({ 
   await expect(popup).toContainText('Es esta edición');
   await page.screenshot({ path: `test-results/scan-popup-${test.info().project.name}.png` });
   await popup.getByRole('button', { name: 'Cerrar' }).click();
+  // Al cerrar, la cámara se apaga; mientras estaba la ventana, solo en pausa (ADR-158)
+  await expect(page.locator('.camera.on')).toHaveCount(0);
   await expect(page.getByText('Leído en la carta: EEE · n.º 284 · 2026')).toBeVisible({
     timeout: 45_000,
   });
@@ -130,11 +132,11 @@ test('una carta que no se reconoce: volver a intentar o buscar a mano', async ({
   await page.getByRole('button', { name: 'Activar cámara' }).click();
   const popup = page.getByRole('dialog');
   await expect(popup).toContainText('No se ha podido leer la carta', { timeout: 60_000 });
-  await expect(page.locator('.camera.on')).toHaveCount(0);
   await page.screenshot({ path: 'test-results/scan-failed.png' });
 
   // Volver a intentar abre otra vez la cámara
   await popup.getByRole('button', { name: 'Volver a intentar' }).click();
+  await expect(popup).toHaveCount(0);
   await expect(page.locator('.camera.on')).toBeVisible();
   await expect(popup).toContainText('No se ha podido leer la carta', { timeout: 60_000 });
 

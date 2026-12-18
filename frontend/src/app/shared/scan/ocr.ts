@@ -6,8 +6,19 @@ import type { PSM, Worker } from 'tesseract.js';
  * sirven desde /ocr (copiados de node_modules al compilar) y se descargan la primera vez
  * que se usa (unos 7 MB; después quedan en caché).
  */
-let worker: Promise<Worker> | null = null;
-let progressListener: ((progress: number) => void) | null = null;
+/**
+ * Lectores en marcha. Con 4 núcleos o más hay dos, y el nombre y el pie de una carta se leen a la
+ * vez (ADR-158): cada lectura en un móvil cuesta casi un segundo.
+ */
+const workers: (Promise<Worker> | null)[] = [null, null];
+const listeners: (((progress: number) => void) | null)[] = [null, null];
+/** El segundo lector ya está cargado: hasta entonces, todo con el primero. */
+let second = false;
+
+/** Lecturas que se pueden hacer a la vez ahora mismo. */
+export function ocrSlots(): number {
+  return second ? 2 : 1;
+}
 
 function base(): string {
   return new URL('/ocr/', window.location.origin).href;
@@ -20,8 +31,10 @@ export function commonJs<T extends object>(loaded: T): T {
   return own.length === 0 && inner && typeof inner === 'object' ? (inner as T) : loaded;
 }
 
-function getWorker(): Promise<Worker> {
-  worker ??= import('tesseract.js').then((loaded) => {
+function getWorker(slot = 0): Promise<Worker> {
+  const existing = workers[slot];
+  if (existing) return existing;
+  const worker = import('tesseract.js').then((loaded) => {
     // tesseract.js es CommonJS: en la build de producción sus exportaciones llegan dentro de
     // `default` (en desarrollo, Vite las aplana). Sin esto, OEM llegaba vacío y el OCR fallaba.
     const { createWorker, OEM } = commonJs(loaded);
@@ -30,16 +43,24 @@ function getWorker(): Promise<Worker> {
       corePath: base() + 'core',
       langPath: base() + 'lang',
       gzip: true,
-      logger: (m: { status: string; progress: number }) => progressListener?.(m.progress),
+      logger: (m: { status: string; progress: number }) => listeners[slot]?.(m.progress),
     });
   });
-  worker.catch(() => (worker = null));
+  workers[slot] = worker;
+  worker.catch(() => (workers[slot] = null));
   return worker;
 }
 
 /** Carga el motor sin leer nada todavía. */
 export async function warmUpOcr(): Promise<void> {
-  await getWorker();
+  await getWorker(0);
+  // El segundo, después y sin esperarlo: así el primero está listo antes
+  if ((navigator.hardwareConcurrency ?? 2) >= 4 && !workers[1]) {
+    getWorker(1).then(
+      () => (second = true),
+      () => undefined,
+    );
+  }
 }
 
 /**
@@ -99,23 +120,23 @@ export async function recognizeText(
   image: HTMLCanvasElement,
   onProgress?: (progress: number) => void,
   layout: TextLayout = 'page',
+  slot = 0,
 ): Promise<string> {
-  progressListener = onProgress ?? null;
+  slot = Math.min(slot, ocrSlots() - 1);
+  listeners[slot] = onProgress ?? null;
   try {
-    const w = await getWorker();
+    const w = await getWorker(slot);
     await w.setParameters({ tessedit_pageseg_mode: PAGE_MODES[layout] as PSM });
     const result = await w.recognize(image);
     return result.data.text ?? '';
   } finally {
-    progressListener = null;
+    listeners[slot] = null;
   }
 }
 
 /** Libera el motor (al salir de la pantalla de escaneo). */
 export async function releaseOcr(): Promise<void> {
-  const current = worker;
-  worker = null;
-  if (current) {
-    await current.then((w) => w.terminate()).catch(() => undefined);
-  }
+  second = false;
+  const current = workers.splice(0, workers.length, null, null);
+  await Promise.all(current.map((w) => w?.then((x) => x.terminate()).catch(() => undefined)));
 }

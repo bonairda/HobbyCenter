@@ -12,6 +12,11 @@ export const FINDER_WIDTH = 120;
 const STRONG = 40;
 /** Parte del borde que tiene que verse, de media, para darlo por bueno. */
 const ENOUGH = 0.45;
+/**
+ * Borde que se ve casi entero: de los rectángulos así, la carta es el mayor. En las cartas con el
+ * dibujo hasta el borde, el marco de dentro se ve tanto como el contorno (ADR-158).
+ */
+const CLEAR = 0.85;
 
 /** @param gray tonos (0-255) por filas; @returns la carta, en proporción 0-1, o null */
 export function findCard(gray: ArrayLike<number>, w: number, h: number): Box | null {
@@ -36,6 +41,8 @@ export function findCard(gray: ArrayLike<number>, w: number, h: number): Box | n
   }
   let best: Box | null = null;
   let bestScore = 0;
+  let clear: Box | null = null;
+  let clearScore = 0;
   for (let cw = Math.round(w * 0.4); cw < w - 2; cw += 2) {
     for (const stretch of [0.96, 1, 1.04]) {
       const ch = Math.round(cw * RATIO * stretch);
@@ -60,6 +67,11 @@ export function findCard(gray: ArrayLike<number>, w: number, h: number): Box | n
           const r = (vertical[to + x + cw] - vertical[from + x + cw]) / tall;
           const support = ((t + d + l + r) / 4 + Math.min(t, d, l, r)) / 2;
           if (support < ENOUGH) continue;
+          // El mayor de los que se ven claros y, a igual tamaño, el que más
+          if (support >= CLEAR && cw + support > clearScore) {
+            clearScore = cw + support;
+            clear = { x: x / w, y: y / h, w: cw / w, h: ch / h };
+          }
           // A igual borde, el rectángulo mayor: el contorno, no el marco de dentro
           const score = support * (0.75 + (0.25 * cw) / w);
           if (score > bestScore) {
@@ -70,7 +82,7 @@ export function findCard(gray: ArrayLike<number>, w: number, h: number): Box | n
       }
     }
   }
-  return best;
+  return clear ?? best;
 }
 
 /** La carta que se ve en la imagen, en proporción 0-1 de ella. */

@@ -42,6 +42,26 @@ describe('findCard', () => {
     expect(Math.abs(found.w * W - card.w)).toBeLessThan(10);
   });
 
+  it('una carta con el dibujo hasta el borde: el contorno, no el marco de dentro (ADR-158)', () => {
+    const card = { x: 14, y: 12, w: 90 };
+    const gray = new Uint8Array(W * H);
+    const h = (card.w * 88) / 63;
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const u = (x - card.x) / card.w;
+        const t = (y - card.y) / h;
+        let v = 95 + ((x * 7 + y * 13) % 11);
+        // Borde fino y claro y, dentro, el dibujo oscuro: el marco de dentro se ve más que el contorno
+        if (u >= 0 && u < 1 && t >= 0 && t < 1)
+          v = u > 0.05 && u < 0.95 && t > 0.04 && t < 0.92 ? 20 : 138;
+        gray[y * W + x] = v;
+      }
+    }
+    const found = findCard(gray, W, H)!;
+    expect(Math.abs(found.w * W - card.w)).toBeLessThan(5);
+    expect(Math.abs(found.x * W - card.x)).toBeLessThan(4);
+  });
+
   it('no se inventa una en una mesa vacía', () => {
     expect(findCard(scene(null), W, H)).toBeNull();
   });
