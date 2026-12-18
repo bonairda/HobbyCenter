@@ -15,7 +15,7 @@ Plantilla:
 
 ## Las listas no se pierden al entrar en una ficha (0.27.16) — 2026-12-18
 
-**Hecho:** al volver de una ficha, el catálogo, la colección, la búsqueda, los sets y el escáner siguen con lo que ya estaba cargado y en el mismo sitio ([ADR-154](08-registro-decisiones.md#adr-154)). Lo que entra en la colección sale de la lista de deseos ([ADR-155](08-registro-decisiones.md#adr-155)). Las imágenes de un item se pueden arrastrar y soltar en su ficha y en el formulario ([ADR-156](08-registro-decisiones.md#adr-156)).
+**Hecho:** al volver de una ficha, el catálogo, la colección, la búsqueda, los sets y el escáner siguen con lo que ya estaba cargado y en el mismo sitio ([ADR-154](08-registro-decisiones.md#adr-154)). Lo que entra en la colección sale de la lista de deseos ([ADR-155](08-registro-decisiones.md#adr-155)). Las imágenes de un item se pueden arrastrar y soltar en su ficha y en el formulario ([ADR-156](08-registro-decisiones.md#adr-156)). El escáner termina siempre, con la carta en una ventana o la opción de reintentar o buscarla a mano ([ADR-157](08-registro-decisiones.md#adr-157)).
 
 **Corregido:** al entrar en una pantalla sin filtros, la navegación «omitida» de Angular descuadraba el historial de la app y lo guardado se perdía (`BackService`).
 

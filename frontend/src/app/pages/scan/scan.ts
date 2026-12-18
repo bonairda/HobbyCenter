@@ -1,4 +1,5 @@
 import { keepSignals } from '../../core/navigation/back.service';
+import { CardResult, CardResultAnswer, CardResultData } from './card-result';
 import { Dialogs } from '../../shared/dialogs';
 import { MatDialog } from '@angular/material/dialog';
 import {
@@ -80,6 +81,14 @@ const FOOTER_STRIPS = [0.9, 0.82, 0.74].map((y) => ({ x: 0, y, w: 1, h: 0.1 }));
 /** Recuadro guía de la pantalla (el mismo que el de los estilos), en proporción de lo que se ve. */
 const GUIDE: Box = { x: 0.1, y: 0.08, w: 0.8, h: 0.84 };
 
+/** Con una carta delante todo este tiempo sin reconocerla, se ofrece buscarla a mano (ADR-157). */
+const GIVE_UP = 15_000;
+
+/** El número escrito a mano, como en el pie de una carta para que el servidor lo entienda. */
+function footerOf(number: string): string {
+  return /^\d+$/.test(number) ? 'C ' + number : number.toUpperCase();
+}
+
 function clean(text: string, max: number): string {
   return text
     .trim()
@@ -156,7 +165,17 @@ function clean(text: string, max: number): string {
                 <div class="frame text"></div>
               }
               <p class="status" role="status">
-                {{ t(card() ? 'scan.found' : passes() > 2 ? 'scan.closer' : 'scan.looking') }}
+                {{
+                  t(
+                    !ready()
+                      ? 'scan.preparing'
+                      : card()
+                        ? 'scan.found'
+                        : passes() > 2
+                          ? 'scan.closer'
+                          : 'scan.looking'
+                  )
+                }}
               </p>
             }
           } @else {
@@ -530,8 +549,10 @@ export class Scan implements OnDestroy {
   protected readonly passes = signal(0);
   /** Se ha pulsado «Leer la carta»: se enseña lo que salga, aunque no sea seguro. */
   protected readonly forced = signal(false);
+  /** El lector de texto está cargado. */
+  protected readonly ready = signal(false);
   private readingCard = false;
-  /** Veces seguidas que ha salido la misma carta. */
+  /** Veces seguidas que ha salido la misma edición. */
   private repeated = { id: '', times: 0 };
   protected readonly detail = signal<HobbyDetailView | null>(null);
   protected readonly mode = signal<Mode>('code');
@@ -757,7 +778,29 @@ export class Scan implements OnDestroy {
       this.reader ??= createBarcodeReader();
       this.timer = setInterval(() => void this.tick(), 300);
     } else {
+      this.seen = this.named = this.failures = 0;
+      this.lastLook = Date.now();
+      this.heard = { text: '', footer: '' };
+      this.best = null;
       this.timer = setInterval(() => this.look(), 250);
+      void this.prepare();
+    }
+  }
+
+  /** El lector (unos 7 MB la primera vez) se carga al abrir la cámara, no con la primera carta. */
+  private async prepare(): Promise<void> {
+    if (!this.auth.isAuthenticated()) return;
+    const stream = this.stream;
+    try {
+      const { warmUpOcr } = await import('../../shared/scan/ocr');
+      await warmUpOcr();
+      this.lastLook = Date.now();
+      this.ready.set(true);
+    } catch {
+      this.ready.set(false);
+      if (this.stream === stream && this.cameraOn() && this.mode() === 'text') {
+        this.finish(null, 'scan.ocrFailed');
+      }
     }
   }
 
@@ -773,59 +816,136 @@ export class Scan implements OnDestroy {
     const before = this.card();
     const card = findCardIn(toCanvas(video, view, 480));
     this.card.set(card);
-    if (this.readingCard || !this.auth.isAuthenticated()) return;
+    if (!this.auth.isAuthenticated() || !this.ready()) return;
+    // El tiempo cuenta mientras hay una carta delante: con el móvil en la mano aún no se ha empezado
+    const now = Date.now();
+    if (card) this.seen += Math.min(1000, now - this.lastLook);
+    this.lastLook = now;
+    // En un móvil lento, al menos tres lecturas
+    if (this.seen > GIVE_UP && (this.passes() >= 3 || this.seen > 3 * GIVE_UP)) {
+      return this.finish(this.best);
+    }
+    if (this.readingCard) return;
     // Quieta: en dos miradas seguidas está en el mismo sitio. Si no se encuentra, también se prueba
     const still =
       !!card && !!before && Math.abs(card.x - before.x) + Math.abs(card.y - before.y) < 0.06;
-    if (still || this.forced() || Date.now() - this.lastPass > 2500)
+    const rested = now - this.lastPass > 400;
+    if ((still && rested) || this.forced() || now - this.lastPass > 2500)
       void this.readCard(video, view);
   }
 
   private lastPass = 0;
+  private lastLook = 0;
+  /** Cuánto lleva una carta delante de la cámara. */
+  private seen = 0;
+  /** Lo último leído: cada lectura se busca junto con la anterior, que una pilla lo que otra no. */
+  private heard = { text: '', footer: '' };
+  /** Lecturas en las que ya se sabía el nombre. */
+  private named = 0;
+  private best: ScanTextView | null = null;
 
-  /** Una lectura del fotograma actual. Se enseña si se reconoce la carta o si la han pedido. */
+  /** Una lectura del fotograma actual. Termina en cuanto se sabe qué carta es (ADR-157). */
   private async readCard(video: HTMLVideoElement, view: Box): Promise<void> {
     this.readingCard = true;
     // Una de cada tres, sin fiarse de los bordes: a veces lo encontrado es otra cosa
     const card = this.passes() % 3 === 2 ? null : this.card();
     const zones = cardZones(card ?? GUIDE, !!card);
-    const cut = (z: Box) => toCanvas(video, inside(view, z), 2400);
+    const cut = (z: Box) => toCanvas(video, inside(view, z), 2000);
     const name = cut(zones.name);
     const footers = zones.footers.map(cut);
     const stream = this.stream;
+    const stale = () => this.stream !== stream || this.mode() !== 'text';
     try {
-      const read = await this.ocr(name, footers, 'block');
-      if (this.stream !== stream || this.mode() !== 'text') return;
-      const found = await this.findText(read.text, read.footer);
-      if (this.stream !== stream || this.mode() !== 'text') return;
-      const first = found?.items[0]?.id ?? '';
-      const same = !!first && first === this.repeated.id;
-      this.repeated = { id: first, times: same ? this.repeated.times + 1 : 1 };
-      // La edición exacta con su nombre, a la primera; si no, la misma carta dos o tres veces
-      const sure =
-        !!found &&
-        ((!!found.exactItemId && (found.nameFound || this.repeated.times >= 2)) ||
-          (found.nameFound && this.repeated.times >= 3));
-      if (found && (sure || (this.forced() && found.items.length))) {
-        navigator.vibrate?.(80);
-        this.stopCamera();
-        this.showFound(read.text, read.footer, found);
-      } else if (this.forced()) {
-        this.text.set(read.text);
-        this.footer.set(read.footer);
-        this.snack.open(this.i18n.translate('scan.notYet'), undefined, { duration: 4000 });
+      // Primero el nombre y la franja del número: casi siempre basta, y en un móvil cada una cuesta
+      const number = footers.splice(Math.floor(footers.length / 2), 1);
+      const first = await this.ocr(name, number, 'block');
+      if (stale()) return;
+      let found = await this.identify(first);
+      if (stale()) return;
+      let sure = this.isSure(found);
+      if (!sure) {
+        const rest = await this.ocr(null, footers, 'block');
+        if (stale()) return;
+        const read = { text: first.text, footer: clean(first.footer + '\n' + rest.footer, 1000) };
+        found = await this.identify(read);
+        if (stale()) return;
+        this.heard = read;
+        sure = this.isSure(found);
+        if (found?.nameFound) this.named++;
+        const exact = found?.exactItemId ?? '';
+        this.repeated = {
+          id: exact,
+          times: exact && exact === this.repeated.id ? this.repeated.times + 1 : 1,
+        };
+        // Sin el nombre, dos veces la misma. Si solo se sabe el nombre, se intenta leer el número una
+        // vez más y se pregunta cuál es
+        sure ||= (!!exact && this.repeated.times >= 2) || this.named >= 2;
       }
+      if (sure) this.finish(found);
+      else if (this.forced()) this.finish(this.best);
     } catch (e) {
-      if (this.forced()) {
-        const key = e instanceof HttpErrorResponse ? problemKey(e) : 'scan.ocrFailed';
-        this.snack.open(this.i18n.translate(key), undefined, { duration: 5000 });
+      if (stale()) return;
+      // El lector o la conexión no van: decirlo, en vez de seguir intentándolo sin fin
+      if (this.forced() || ++this.failures >= 2) {
+        this.finish(null, e instanceof HttpErrorResponse ? problemKey(e) : 'scan.ocrFailed');
       }
     } finally {
       this.passes.update((n) => n + 1);
-      this.forced.set(false);
       this.lastPass = Date.now();
       this.readingCard = false;
     }
+  }
+
+  private failures = 0;
+
+  /** Busca lo leído, junto con lo de la lectura anterior. */
+  private async identify(read: { text: string; footer: string }): Promise<ScanTextView | null> {
+    // Sin letras ni números no hay nada que buscar (y las búsquedas por minuto tienen límite)
+    if (!/[a-z]{3}/i.test(read.text) && !/\d{2}/.test(read.footer)) return this.best;
+    const found = await this.findText(
+      clean(read.text + '\n' + this.heard.text, 2000),
+      clean(read.footer + '\n' + this.heard.footer, 1000),
+    );
+    this.text.set(read.text);
+    this.footer.set(read.footer);
+    if (found?.items.length && (found.nameFound || !this.best?.nameFound)) this.best = found;
+    return found;
+  }
+
+  /** La edición, y además se llama como lo leído. */
+  private isSure(found: ScanTextView | null): boolean {
+    return !!found?.exactItemId && found.nameFound;
+  }
+
+  /** Se deja de leer y se enseña lo que haya: la carta, las que pueden ser o que no se ha podido. */
+  private finish(found: ScanTextView | null, error: string | null = null): void {
+    navigator.vibrate?.(80);
+    this.stopCamera();
+    if (found?.items.length) this.showFound(this.text(), this.footer(), found, false);
+    this.openResult(found, error);
+  }
+
+  private openResult(found: ScanTextView | null, error: string | null = null): void {
+    if (this.destroyed) return;
+    this.dialog
+      .open<CardResult, CardResultData, CardResultAnswer>(CardResult, {
+        width: '480px',
+        maxWidth: '96vw',
+        autoFocus: 'dialog',
+        data: {
+          items: found?.items ?? [],
+          exactId: found?.exactItemId ?? null,
+          error,
+          signedIn: this.auth.isAuthenticated(),
+          search: async (name, number) =>
+            (await this.findText(name, footerOf(number)))?.items ?? [],
+          add: (item) => this.add(item),
+        },
+      })
+      .afterClosed()
+      .subscribe((answer) => {
+        if (answer === 'again' && !this.destroyed) void this.startCamera();
+      });
   }
 
   private async tick(): Promise<void> {
@@ -912,7 +1032,8 @@ export class Scan implements OnDestroy {
     try {
       const read = await this.ocr(name, footers, layout, (p) => this.progress.set(p));
       this.busy.set(false);
-      await this.lookupText(read.text, read.footer);
+      const found = await this.lookupText(read.text, read.footer);
+      if (found !== undefined) this.openResult(found);
     } catch {
       this.busy.set(false);
       this.snack.open(this.i18n.translate('scan.ocrFailed'), undefined, { duration: 5000 });
@@ -921,17 +1042,19 @@ export class Scan implements OnDestroy {
 
   /** Texto del nombre y del pie (una línea tras otra), leído en el dispositivo. */
   private async ocr(
-    name: HTMLCanvasElement,
+    name: HTMLCanvasElement | null,
     footers: HTMLCanvasElement[],
     layout: 'page' | 'block',
     progress?: (p: number) => void,
   ): Promise<{ text: string; footer: string }> {
     const { readable, recognizeText } = await import('../../shared/scan/ocr');
-    const text = await recognizeText(readable(name, 1200), (p) => progress?.(p / 2), layout);
+    const text = name
+      ? await recognizeText(readable(name, 1200), (p) => progress?.(p / 2), layout)
+      : '';
     const lines: string[] = [];
     for (const [i, footer] of footers.entries()) {
       const part = await recognizeText(
-        readable(footer, 2400),
+        readable(footer, 1600),
         (p) => progress?.(0.5 + (i + p) / (2 * footers.length)),
         'block',
       );
@@ -956,20 +1079,27 @@ export class Scan implements OnDestroy {
     );
   }
 
-  protected async lookupText(rawText: string, rawFooter: string): Promise<void> {
+  /** @returns lo encontrado; null si no había nada que buscar; undefined si ha fallado (ya avisado) */
+  protected async lookupText(
+    rawText: string,
+    rawFooter: string,
+  ): Promise<ScanTextView | null | undefined> {
     const text = clean(rawText, 2000);
     const footer = clean(rawFooter, 1000);
     this.text.set(text);
     this.footer.set(footer);
     this.reading.set(null);
     this.exactId.set(null);
-    if (!text && !footer) return;
+    if (!text && !footer) return null;
+    let result: ScanTextView | undefined;
     await this.run(async () => {
       const found = await this.api.invoke(findItemsByText, this.textQuery(text, footer));
+      result = found;
       this.reading.set(found.reading);
       this.exactId.set(found.exactItemId ?? null);
       return found.items;
     });
+    return result;
   }
 
   private textQuery(text: string, footer: string) {
@@ -980,14 +1110,14 @@ export class Scan implements OnDestroy {
     return text || footer ? this.api.invoke(findItemsByText, this.textQuery(text, footer)) : null;
   }
 
-  private showFound(text: string, footer: string, found: ScanTextView): void {
+  private showFound(text: string, footer: string, found: ScanTextView, scroll = true): void {
     this.text.set(text);
     this.footer.set(footer);
     this.reading.set(found.reading);
     this.exactId.set(found.exactItemId ?? null);
     this.results.set(found.items);
     this.searched.set(true);
-    this.show(this.found);
+    if (scroll) this.show(this.found);
   }
 
   protected readonly printOf = printOf;
@@ -1030,7 +1160,7 @@ export class Scan implements OnDestroy {
   // --- Confirmación ---------------------------------------------------------------------
 
   /** Añade el item a la colección y, si vino de un código, recuerda el código para ese item. */
-  protected async add(item: ItemCardView): Promise<void> {
+  protected async add(item: ItemCardView): Promise<boolean> {
     this.adding.set(item.id);
     try {
       const code = this.mode() === 'code' ? this.code() : null;
@@ -1042,7 +1172,7 @@ export class Scan implements OnDestroy {
         this.snack.open(this.i18n.translate('scan.already', { title: item.title }), undefined, {
           duration: 3000,
         });
-        return;
+        return true;
       }
       const body: UserItemRequest = {
         inCollection: true,
@@ -1071,8 +1201,10 @@ export class Scan implements OnDestroy {
         this.results.update((list) => [item, ...list]);
         this.picks.set([]);
       }
+      return true;
     } catch (e) {
       this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 5000 });
+      return false;
     } finally {
       this.adding.set(null);
     }

@@ -96,6 +96,40 @@ test('el catálogo conserva lo cargado con «Cargar más» y la posición', asyn
   await expect(page.getByText('Carta 68', { exact: true })).toBeInViewport();
 });
 
+/** Catálogo filtrado → ficha → catálogo → otra ficha → volver: siempre al catálogo, no a una ficha. */
+test('de ficha en ficha, volver lleva al catálogo filtrado', async ({ page }) => {
+  await login(page, admin);
+  const catalog = /\/h\/gaming\/catalog\/GAME\?.*sort=/;
+  const open = async (n: number) => {
+    await page.locator('hc-item-card a').nth(n).click();
+    await expect(page).toHaveURL(/\/h\/gaming\/items\//);
+    await expect(page.locator('main h1').first()).toBeVisible();
+  };
+  const link = page.locator('main a.back');
+  for (const back of [() => link.click(), () => page.goBack()]) {
+    await page.goto('/h/gaming');
+    await page.getByRole('tab', { name: 'Catálogo' }).click();
+    await page.locator('mat-chip-option, [role=option]', { hasText: 'Juego' }).first().click();
+    await page.getByRole('combobox', { name: 'Ordenar' }).click();
+    await page.getByRole('option', { name: 'Título' }).click();
+    await expect(page).toHaveURL(catalog);
+    for (const n of [0, 1, 0]) {
+      await open(n);
+      await back();
+      await expect(page).toHaveURL(catalog);
+      await expect(page.locator('hc-item-card').first()).toBeVisible();
+    }
+  }
+  // De una ficha a otra (relacionadas): el enlace de arriba lleva al catálogo, no a la anterior
+  await open(0);
+  await page.evaluate((id) => {
+    const a = document.querySelector<HTMLAnchorElement>('main a.back')!;
+    a.dataset['id'] = id;
+  }, ITEM_ID);
+  await link.click();
+  await expect(page).toHaveURL(catalog);
+});
+
 /** ADR-156: imágenes arrastradas al formulario y a la ficha. */
 test('arrastrar y soltar imágenes en un item', async ({ page }) => {
   await login(page, admin);

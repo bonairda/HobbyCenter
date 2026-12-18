@@ -96,9 +96,10 @@ record CardReading(String setCode, String number, Integer total, Integer year, S
 		m = PASSCODE.matcher(text);
 		String passcode = m.find() ? m.group(1) : null;
 
+		// En mayúsculas, como se imprimen: el texto de la carta («…fires. It is…») no es una colección
 		List<String> codes = new ArrayList<>();
 		for (Pattern p : List.of(BEFORE_LANGUAGE, GLUED_LANGUAGE)) {
-			m = p.matcher(text);
+			m = p.matcher(footer);
 			while (m.find()) {
 				if (m.group(1).chars().anyMatch(Character::isLetter)) {
 					codes.add(m.group(1));
@@ -106,7 +107,7 @@ record CardReading(String setCode, String number, Integer total, Integer year, S
 			}
 		}
 		Set<String> tokens = new LinkedHashSet<>(codes);
-		m = TOKEN.matcher(text);
+		m = TOKEN.matcher(footer);
 		while (m.find() && tokens.size() < 60) {
 			tokens.add(m.group());
 		}

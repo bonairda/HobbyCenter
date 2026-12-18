@@ -42,6 +42,16 @@ class CardReadingTests {
 		assertThat(old.year()).isEqualTo(1999);
 	}
 
+	/** El texto de ambiente y el ilustrador no son la colección (cartas de verdad, ADR-157). */
+	@Test
+	void flavourTextIsNotTheSet() {
+		CardReading r = read("Ilus. Tokumi Wada As it flies around, it shoots lightning\nLCT 035/103 and causes forest fires. It is\n©2026 Pokémon / Nintendo");
+		assertThat(r.setCode()).isNull();
+		assertThat(r.number()).isEqualTo("35");
+		assertThat(r.tokens()).doesNotContain("FIRES", "IT", "AND");
+		assertThat(read("Ilus. Masako Tomii\nIt raises grubs in the holes in its body. It secretes 007/103").setCode()).isNull();
+	}
+
 	@Test
 	void yugioh() {
 		CardReading r = read("46986414   ©1996 KAZUKI TAKAHASHI");

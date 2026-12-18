@@ -2909,6 +2909,20 @@
     "sellSomething": "List something"
   },
   "scan": {
+    "preparing": "Getting the reader ready…",
+    "popup": {
+      "found": "Card found",
+      "choose": "Which one is yours?",
+      "failed": "The card couldn't be read",
+      "byHand": "Search by hand",
+      "failedHint": "Try with more light and no glare, or look it up by name and number.",
+      "others": "It could also be:",
+      "name": "Card name",
+      "number": "Number",
+      "open": "View item",
+      "retry": "Try again",
+      "nothing": "There's no card like that in the catalogue."
+    },
     "title": "Scan",
     "lead": "Find what you are holding: a card, from what is printed on it, or the barcode of a game, a LEGO set or a book. Then add it to your collection.",
     "mode": "What to scan",

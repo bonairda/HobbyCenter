@@ -2125,3 +2125,14 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 **Decisión:** la directiva `hcDropImages` convierte un bloque en una zona donde soltar imágenes. En el formulario se quedan pendientes de guardar. En la ficha, a quien puede editarla, se suben y se guardan al momento. Sin portada, la primera lo es; las demás van a la galería (hasta 20). El botón de la galería también admite varias a la vez.
 
 **Consecuencias:** soltar un fichero fuera de la zona ya no hace que el navegador lo abra y se pierda lo escrito. En el móvil no cambia nada: se usa la cámara o la galería.
+
+### ADR-157 · El escáner termina siempre <a id="adr-157"></a>
+**Contexto:** con cartas reales, el escáner leía el nombre y el número en uno o dos segundos y lo descartaba. Tomaba palabras del texto de ambiente por el código de la colección («…fires. It is…») y exigía tres veces la misma impresión. Si no estaba seguro, o el lector fallaba, seguía sin avisar.
+
+**Decisión:**
+- El código de la colección y sus candidatos solo valen en mayúsculas, como se imprimen. Nombre y número bastan si solo hay una carta así, o una sola de ese año. Con un nombre reconocido, el número suelto de otra carta no la pone por delante.
+- Se lee primero el nombre y la franja del número; el resto, solo si hace falta. Cada lectura se busca junto con la anterior. El lector se carga al abrir la cámara. Hasta 120 búsquedas por minuto.
+- El resultado sale en una ventana (`CardResult`): la carta, las otras que pueden ser, «Escanear otra» y «Buscar a mano» por nombre y número. Al añadirla se abre la cámara para la siguiente.
+- Tras unos 15 segundos con una carta delante sin reconocerla (y al menos tres lecturas), o si el lector falla dos veces, se dice y se ofrece reintentar o buscar a mano.
+
+**Consecuencias:** medido en un ordenador con 13 imágenes de cartas del catálogo simulando la cámara, 12 se encuentran en 2-7 segundos. Falta probarlo en un móvil.

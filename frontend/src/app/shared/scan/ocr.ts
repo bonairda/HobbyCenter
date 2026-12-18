@@ -37,6 +37,11 @@ function getWorker(): Promise<Worker> {
   return worker;
 }
 
+/** Carga el motor sin leer nada todavía. */
+export async function warmUpOcr(): Promise<void> {
+  await getWorker();
+}
+
 /**
  * Prepara los píxeles (RGBA) para leerlos (ADR-127): en gris, con el contraste estirado entre su
  * 2 % más oscuro y más claro, y siempre letra oscura sobre fondo claro (el pie de muchas cartas es

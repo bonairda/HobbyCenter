@@ -2909,6 +2909,20 @@
     "sellSomething": "Anunciar algo"
   },
   "scan": {
+    "preparing": "Preparando el lector…",
+    "popup": {
+      "found": "Carta encontrada",
+      "choose": "¿Cuál es la tuya?",
+      "failed": "No se ha podido leer la carta",
+      "byHand": "Buscar a mano",
+      "failedHint": "Prueba con más luz y sin reflejos, o búscala por su nombre y su número.",
+      "others": "También puede ser:",
+      "name": "Nombre de la carta",
+      "number": "Número",
+      "open": "Ver ficha",
+      "retry": "Volver a intentar",
+      "nothing": "No hay ninguna carta así en el catálogo."
+    },
     "title": "Escanear",
     "lead": "Encuentra lo que tienes en las manos: una carta, por lo que pone en ella, o el código de barras de un juego, un LEGO o un libro. Después, añádelo a tu colección.",
     "mode": "Qué escanear",
