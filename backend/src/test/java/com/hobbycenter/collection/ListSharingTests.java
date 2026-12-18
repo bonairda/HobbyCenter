@@ -144,6 +144,64 @@ class ListSharingTests {
 			.isEqualTo(List.of(two.toString(), one.toString()));
 	}
 
+	/**
+	 * ADR-159: el enlace de una lista pública se abre aunque el perfil sea privado, se puede guardar en
+	 * Mis listas, y las públicas de la gente que sigues salen solas.
+	 */
+	@Test
+	void aPublicListOpensFromItsLinkAndCanBeSaved() {
+		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
+		LoggedIn ana = auth.registerVerifyAndLogin();
+		LoggedIn bob = auth.registerVerifyAndLogin();
+		UUID one = item("Uno");
+		String list = list(ana, "{\"name\":\"Para ver\"}");
+		send(ana, "PUT", "/api/v1/me/lists/" + list + "/items/" + one, "{}");
+		String secret = list(ana, "{\"name\":\"Mía\",\"visibility\":\"PRIVATE\"}");
+		send(ana, "PUT", "/api/v1/me/lists/" + secret + "/items/" + one, "{}");
+		jdbc.sql("UPDATE profiles SET visibility = 'PRIVATE' WHERE user_id = (SELECT id FROM users WHERE email = :e)")
+			.param("e", ana.email())
+			.update();
+
+		// El perfil privado no cierra el enlace de la pública; la privada sigue cerrada
+		assertThat(send(bob, "GET", "/api/v1/lists/" + list, null)).hasStatus(200)
+			.bodyJson()
+			.extractingPath("$.saved")
+			.isEqualTo(false);
+		assertThat(send(bob, "GET", "/api/v1/lists/" + secret, null)).hasStatus(404);
+		assertThat(mvc.get().uri("/api/v1/lists/" + list)).hasStatus(404);
+
+		// Guardarla: sale en Mis listas con quién es, y no da permiso para editarla
+		assertThat(send(bob, "PUT", "/api/v1/lists/" + list + "/save", null)).hasStatus(204);
+		assertThat(send(bob, "PUT", "/api/v1/lists/" + list + "/save", null)).hasStatus(204);
+		assertThat(send(bob, "PUT", "/api/v1/lists/" + secret + "/save", null)).hasStatus(404);
+		assertThat(send(ana, "PUT", "/api/v1/lists/" + list + "/save", null)).hasStatus(422);
+		assertThat(send(bob, "GET", "/api/v1/me/saved-lists", null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.length()").isEqualTo(1);
+			assertThat(json).extractingPath("$[0].ownerUsername").isEqualTo(ana.username());
+			assertThat(json).extractingPath("$[0].canEdit").isEqualTo(false);
+		});
+		assertThat(send(bob, "GET", "/api/v1/lists/" + list, null)).bodyJson().extractingPath("$.saved").isEqualTo(true);
+		assertThat(send(bob, "PUT", "/api/v1/me/lists/" + list + "/items/" + item("Dos"), "{}")).hasStatus(404);
+
+		// Si pasa a privada, deja de salir
+		send(ana, "PATCH", "/api/v1/me/lists/" + list, "{\"name\":\"Para ver\",\"visibility\":\"PRIVATE\"}");
+		assertThat(send(bob, "GET", "/api/v1/me/saved-lists", null)).bodyJson().extractingPath("$.length()").isEqualTo(0);
+		send(ana, "PATCH", "/api/v1/me/lists/" + list, "{\"name\":\"Para ver\",\"visibility\":\"PUBLIC\"}");
+		assertThat(send(bob, "DELETE", "/api/v1/lists/" + list + "/save", null)).hasStatus(204);
+		assertThat(send(bob, "GET", "/api/v1/me/saved-lists", null)).bodyJson().extractingPath("$.length()").isEqualTo(0);
+
+		// De gente que sigues: solo las públicas con algo dentro, y si el perfil las enseña
+		assertThat(send(bob, "GET", "/api/v1/me/following-lists", null)).bodyJson().extractingPath("$.length()").isEqualTo(0);
+		jdbc.sql("UPDATE profiles SET visibility = 'PUBLIC' WHERE user_id = (SELECT id FROM users WHERE email = :e)")
+			.param("e", ana.email())
+			.update();
+		send(bob, "PUT", "/api/v1/me/following/" + ana.username(), null);
+		list(ana, "{\"name\":\"Vacía\"}");
+		assertThat(send(bob, "GET", "/api/v1/me/following-lists", null)).bodyJson()
+			.extractingPath("$[*].id")
+			.isEqualTo(List.of(list));
+	}
+
 	/** ADR-146: crear una lista a partir de otras y volcar una entera en otra. */
 	@Test
 	void listsAreMadeFromOtherLists() {

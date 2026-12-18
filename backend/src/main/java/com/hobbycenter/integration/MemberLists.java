@@ -31,6 +31,27 @@ public interface MemberLists {
 	 */
 	Map<String, UUID> importMissing(String source, Collection<String> externalIds, UUID userId);
 
+	/**
+	 * Lo que dice un fichero exportado de MyAnimeList (ADR-159), relacionado con el catálogo igual que
+	 * su lista por nombre de usuario: el número de MyAnimeList se busca en AniList, así que no hace
+	 * falta la clave de MyAnimeList.
+	 * @return vacío si AniList no está activo para ese hobby (queda emparejar por título)
+	 * @throws com.hobbycenter.shared.web.ApiException 502 {@code list-source-unavailable} si AniList no responde
+	 */
+	java.util.Optional<List<ListEntry>> fromMyAnimeListExport(UUID hobbyId, List<ExportEntry> entries);
+
+	/** Código de la web con el que se piden después las fichas que faltan de un fichero de MyAnimeList. */
+	String MYANIMELIST = "MYANIMELIST";
+
+	/**
+	 * Una obra de un fichero exportado de MyAnimeList.
+	 * @param malId número de la obra en MyAnimeList (puede faltar)
+	 * @param status COMPLETED, IN_PROGRESS, PLANNED, ON_HOLD, DROPPED o null
+	 */
+	record ExportEntry(boolean manga, String malId, String title, String status, Integer rating, Integer progress,
+			LocalDate startedAt, LocalDate finishedAt, String notes) {
+	}
+
 	record ListSource(String code, String name) {
 	}
 

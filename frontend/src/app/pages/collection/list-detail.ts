@@ -11,6 +11,8 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { copyList } from '../../api/fn/lists-controller/copy-list';
+import { saveOthersList } from '../../api/fn/lists-controller/save-others-list';
+import { unsaveOthersList } from '../../api/fn/lists-controller/unsave-others-list';
 import { leaveSharedList } from '../../api/fn/lists-controller/leave-shared-list';
 import { deleteList } from '../../api/fn/lists-controller/delete-list';
 import { getList } from '../../api/fn/lists-controller/get-list';
@@ -115,6 +117,17 @@ import { EmptyState } from '../../shared/states';
                   <mat-icon>edit</mat-icon>{{ t('common.edit') }}
                 </button>
               } @else {
+                @if (!l.shared) {
+                  <button
+                    mat-flat-button
+                    (click)="toggleSaved(l)"
+                    [disabled]="savingList()"
+                    [attr.aria-pressed]="l.saved"
+                  >
+                    <mat-icon>{{ l.saved ? 'bookmark_added' : 'bookmark_add' }}</mat-icon
+                    >{{ t(l.saved ? 'lists.saved' : 'lists.save') }}
+                  </button>
+                }
                 <button mat-stroked-button (click)="copy()" [disabled]="copying()">
                   <mat-icon>content_copy</mat-icon>{{ t('listShare.copy') }}
                 </button>
@@ -300,6 +313,7 @@ export class ListDetail {
   protected readonly notFound = signal(false);
   protected readonly editing = signal(false);
   protected readonly copying = signal(false);
+  protected readonly savingList = signal(false);
 
   constructor() {
     effect(() => {
@@ -383,6 +397,25 @@ export class ListDetail {
       path: '/lists/' + l.id,
       isPublic: l.visibility === 'PUBLIC',
     });
+  }
+
+  /** Guardar (o quitar) en Mis listas la lista de otra persona, sin copiarla (ADR-159). */
+  protected toggleSaved(l: ListDetailView): void {
+    this.savingList.set(true);
+    const call = l.saved
+      ? this.api.invoke(unsaveOthersList, { id: l.id })
+      : this.api.invoke(saveOthersList, { id: l.id });
+    call
+      .then(() => {
+        this.list.set({ ...l, saved: !l.saved });
+        if (!l.saved) {
+          this.snack.open(this.transloco.translate('lists.savedDone'), undefined, {
+            duration: 4000,
+          });
+        }
+      })
+      .catch((e) => this.error(e))
+      .finally(() => this.savingList.set(false));
   }
 
   /** Copia mía y privada de la lista de otra persona. */

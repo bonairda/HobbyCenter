@@ -2173,7 +2173,13 @@
     "emptyMine": "Add items from their page with the “Lists” button.",
     "emptyOther": "This list is empty.",
     "emptyText": "Create a list above to group favourites, rankings or backlog.",
-    "isSet": "set"
+    "isSet": "set",
+    "save": "Save to My lists",
+    "saved": "Saved to My lists",
+    "savedDone": "List saved: find it in My lists",
+    "savedTitle": "Saved",
+    "followingTitle": "From people you follow",
+    "followingLead": "Public lists they have recently created or updated."
   },
   "onboarding": {
     "title": "Welcome to HobbyCenter",
@@ -2194,7 +2200,9 @@
     "noPicks": "No items in this hobby yet.",
     "otherWays": "You can also:",
     "scan": "Scan codes",
-    "finishWith": "Finish ({count, plural, one {# added} other {# added}})"
+    "finishWith": "Finish ({count, plural, one {# added} other {# added}})",
+    "haveItem": "I have it: {{title}}",
+    "wantItem": "I want it: {{title}}"
   },
   "report": {
     "action": "Report",

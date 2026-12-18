@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -155,6 +156,18 @@ public class CollectionImportService {
 	Preview preview(String hobbySlug, String section, String text, ForeignFormats.Format format) {
 		HobbyCatalog.HobbySummary hobby = rules.activeHobby(hobbySlug).orElseThrow(() -> ApiException.notFound("Hobby"));
 		ForeignFormats.Table translated = ForeignFormats.read(text, format);
+		if (translated.source() == ForeignFormats.Format.MAL) {
+			// Con el número de MyAnimeList de cada obra, como su lista en línea: también lo que aún no
+			// está en el catálogo (ADR-159). Si AniList no está activo, queda emparejar por título.
+			List<MemberLists.ExportEntry> exported = ForeignFormats.malEntries(text);
+			if (exported.size() > MAX_ROWS) {
+				throw ApiException.badRequest("csv-too-long", "At most " + MAX_ROWS + " rows");
+			}
+			Optional<List<ListEntry>> related = lists.fromMyAnimeListExport(hobby.id(), exported);
+			if (related.isPresent()) {
+				return entriesPreview(hobby, related.get(), translated.source().name());
+			}
+		}
 		List<List<String>> table = translated.rows();
 		List<String> states = rules.trackingStates(hobby).stream().map(HobbyRules.TrackingState::code).toList();
 		if (table.isEmpty()) {
@@ -297,16 +310,18 @@ public class CollectionImportService {
 	/** Lee la lista pública de una persona en otra web y la empareja con el catálogo (no guarda nada). */
 	Preview previewList(UUID userId, String hobbySlug, String source, String username) {
 		HobbyCatalog.HobbySummary hobby = rules.activeHobby(hobbySlug).orElseThrow(() -> ApiException.notFound("Hobby"));
+		return entriesPreview(hobby, lists.read(source, hobby.id(), username, userId), source);
+	}
+
+	/** Lo leído de otra web (su lista o su fichero), emparejado con el catálogo; lo que falta, para traerlo. */
+	private Preview entriesPreview(HobbyCatalog.HobbySummary hobby, List<ListEntry> read, String source) {
 		List<String> states = rules.trackingStates(hobby).stream().map(HobbyRules.TrackingState::code).toList();
 		Map<String, ContentTypeSummary> types = new HashMap<>();
 		catalog.publicContentTypes()
 			.stream()
 			.filter(t -> t.hobbyId().equals(hobby.id()) && (t.collectible() || t.trackable()))
 			.forEach(t -> types.put(t.code(), t));
-		List<ListEntry> entries = lists.read(source, hobby.id(), username, userId)
-			.stream()
-			.filter(e -> types.containsKey(e.type()))
-			.toList();
+		List<ListEntry> entries = read.stream().filter(e -> types.containsKey(e.type())).toList();
 		Map<UUID, ItemSummary> known = items
 			.find(entries.stream().map(ListEntry::itemId).filter(Objects::nonNull).collect(Collectors.toSet()));
 		// Sin número que lo identifique en el catálogo, queda el título
@@ -375,7 +390,9 @@ public class CollectionImportService {
 		if (rows.size() > MAX_ROWS) {
 			throw ApiException.badRequest("csv-too-long", "At most " + MAX_ROWS + " rows");
 		}
-		Map<String, UUID> added = lists.importMissing(source,
+		// Las fichas que faltan de un fichero de MyAnimeList se traen como las de su lista en línea
+		Map<String, UUID> added = lists.importMissing(
+				ForeignFormats.Format.MAL.name().equals(source) ? MemberLists.MYANIMELIST : source,
 				rows.stream()
 					.filter(r -> r.itemId() == null && !blank(r.externalId()))
 					.map(ApplyRow::externalId)

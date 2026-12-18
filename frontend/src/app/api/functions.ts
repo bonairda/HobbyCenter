@@ -1015,3 +1015,11 @@ export type { GetAuditStats$Params as GetAuditStats$Params } from './fn/audit-co
 export { getAuditStats as getAuditStats } from './fn/audit-controller/get-audit-stats';
 export type { ListAuditActions$Params as ListAuditActions$Params } from './fn/audit-controller/list-audit-actions';
 export { listAuditActions as listAuditActions } from './fn/audit-controller/list-audit-actions';
+export type { ListSavedLists$Params as ListSavedLists$Params } from './fn/lists-controller/list-saved-lists';
+export { listSavedLists as listSavedLists } from './fn/lists-controller/list-saved-lists';
+export type { ListFollowingLists$Params as ListFollowingLists$Params } from './fn/lists-controller/list-following-lists';
+export { listFollowingLists as listFollowingLists } from './fn/lists-controller/list-following-lists';
+export type { SaveOthersList$Params as SaveOthersList$Params } from './fn/lists-controller/save-others-list';
+export { saveOthersList as saveOthersList } from './fn/lists-controller/save-others-list';
+export type { UnsaveOthersList$Params as UnsaveOthersList$Params } from './fn/lists-controller/unsave-others-list';
+export { unsaveOthersList as unsaveOthersList } from './fn/lists-controller/unsave-others-list';

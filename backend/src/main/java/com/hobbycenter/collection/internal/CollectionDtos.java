@@ -164,7 +164,8 @@ final class CollectionDtos {
 			@Schema(requiredMode = REQUIRED) String ownerUsername, String ownerDisplayName,
 			@Schema(requiredMode = REQUIRED) boolean mine, @Schema(requiredMode = REQUIRED) List<ListEntryView> items,
 			@Schema(requiredMode = REQUIRED, description = "Puede añadir, quitar y ordenar") boolean canEdit,
-			@Schema(requiredMode = REQUIRED, description = "Se la han compartido") boolean shared) {
+			@Schema(requiredMode = REQUIRED, description = "Se la han compartido") boolean shared,
+			@Schema(requiredMode = REQUIRED, description = "La tengo guardada en Mis listas") boolean saved) {
 	}
 
 }

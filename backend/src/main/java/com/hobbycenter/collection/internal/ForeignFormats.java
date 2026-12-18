@@ -176,6 +176,42 @@ final class ForeignFormats {
 		return out;
 	}
 
+	/**
+	 * Lo mismo que {@link #mal(String)}, con el número de MyAnimeList de cada obra y si es manga: con
+	 * él se encuentra en AniList aunque no esté aún en el catálogo (ADR-159).
+	 */
+	static List<com.hobbycenter.integration.MemberLists.ExportEntry> malEntries(String xml) {
+		Document doc;
+		try {
+			doc = SafeXml.parse(xml == null ? "" : xml.stripLeading());
+		}
+		catch (IllegalArgumentException ex) {
+			throw ApiException.badRequest("import-format", "The file is not a valid MyAnimeList export");
+		}
+		List<com.hobbycenter.integration.MemberLists.ExportEntry> out = new ArrayList<>();
+		for (String tag : List.of("anime", "manga")) {
+			boolean manga = tag.equals("manga");
+			NodeList entries = doc.getElementsByTagName(tag);
+			for (int i = 0; i < entries.getLength(); i++) {
+				Element e = (Element) entries.item(i);
+				String status = MAL_STATUS.get(SafeXml.text(e, "my_status").toLowerCase(Locale.ROOT));
+				String rating = scale(SafeXml.text(e, "my_score"), 10);
+				String progress = SafeXml.text(e, manga ? "my_read_chapters" : "my_watched_episodes").strip();
+				String started = date(SafeXml.text(e, "my_start_date"));
+				String finished = date(SafeXml.text(e, "my_finish_date"));
+				String notes = SafeXml.text(e, "my_comments").strip();
+				out.add(new com.hobbycenter.integration.MemberLists.ExportEntry(manga,
+						SafeXml.text(e, manga ? "manga_mangadb_id" : "series_animedb_id").strip(),
+						SafeXml.text(e, manga ? "manga_title" : "series_title"), status,
+						rating.isEmpty() ? null : Integer.valueOf(rating),
+						progress.matches("[1-9]\\d{0,5}") ? Integer.valueOf(progress) : null,
+						started.isEmpty() ? null : LocalDate.parse(started),
+						finished.isEmpty() ? null : LocalDate.parse(finished), notes.isEmpty() ? null : notes));
+			}
+		}
+		return out;
+	}
+
 	// --- Comunes ------------------------------------------------------------------------------
 
 	private static List<List<String>> start() {

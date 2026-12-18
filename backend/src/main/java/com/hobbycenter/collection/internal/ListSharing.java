@@ -94,6 +94,43 @@ class ListSharing {
 		return graph.blockedEitherWay(userId);
 	}
 
+	/** A quién sigue {@code userId}: sus listas públicas salen en «De gente que sigues». */
+	Set<UUID> following(UUID userId) {
+		return graph.following(userId);
+	}
+
+	// --- Guardadas: listas de otras personas que alguien se queda en Mis listas -----------------
+
+	/** Las que tiene guardadas {@code userId}, la última guardada primero. */
+	List<UUID> saved(UUID userId) {
+		return jdbc.sql("SELECT list_id FROM user_list_saves WHERE user_id = :u ORDER BY created_at DESC")
+			.param("u", userId)
+			.query(UUID.class)
+			.list();
+	}
+
+	boolean isSaved(UUID listId, UUID userId) {
+		return userId != null && jdbc.sql("SELECT count(*) > 0 FROM user_list_saves WHERE list_id = :l AND user_id = :u")
+			.param("l", listId)
+			.param("u", userId)
+			.query(Boolean.class)
+			.single();
+	}
+
+	void save(UUID listId, UUID userId) {
+		jdbc.sql("""
+				INSERT INTO user_list_saves (list_id, user_id) VALUES (:l, :u)
+				ON CONFLICT (list_id, user_id) DO NOTHING
+				""").param("l", listId).param("u", userId).update();
+	}
+
+	void unsave(UUID listId, UUID userId) {
+		jdbc.sql("DELETE FROM user_list_saves WHERE list_id = :l AND user_id = :u")
+			.param("l", listId)
+			.param("u", userId)
+			.update();
+	}
+
 	/**
 	 * Comparte o cambia el permiso.
 	 * @return la persona, si es nueva en la lista (hay que avisarla)

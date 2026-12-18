@@ -13,11 +13,16 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { createList } from '../../api/fn/lists-controller/create-list';
 import { listMyLists } from '../../api/fn/lists-controller/list-my-lists';
+import { listFollowingLists } from '../../api/fn/lists-controller/list-following-lists';
+import { listSavedLists } from '../../api/fn/lists-controller/list-saved-lists';
 import { listSharedLists } from '../../api/fn/lists-controller/list-shared-lists';
 import { ListSummaryView } from '../../api/models/list-summary-view';
 import { problemKey } from '../../core/errors/problem';
 
-/** Mis listas (/lists): crear y abrir; debajo, las que comparten conmigo (ADR-141). */
+/**
+ * Mis listas (/lists): crear y abrir; debajo, las que comparten conmigo (ADR-141), las que me he
+ * guardado y las públicas de la gente que sigo (ADR-159).
+ */
 import { SkeletonGrid, EmptyState } from '../../shared/states';
 @Component({
   selector: 'hc-my-lists',
@@ -74,6 +79,15 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
         <h2>{{ t('listShare.sharedWithMe') }}</h2>
         <ng-container *ngTemplateOutlet="grid; context: { $implicit: shared() }" />
       }
+      @if (saved().length) {
+        <h2>{{ t('lists.savedTitle') }}</h2>
+        <ng-container *ngTemplateOutlet="grid; context: { $implicit: saved() }" />
+      }
+      @if (following().length) {
+        <h2>{{ t('lists.followingTitle') }}</h2>
+        <p class="lead">{{ t('lists.followingLead') }}</p>
+        <ng-container *ngTemplateOutlet="grid; context: { $implicit: following() }" />
+      }
       <ng-template #grid let-all>
         <div class="grid">
           @for (l of asLists(all); track l.id) {
@@ -93,8 +107,10 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
                   </div>
                   @if (l.ownerUsername) {
                     <p class="meta">
-                      {{ t('lists.by') }} {{ l.ownerDisplayName || '@' + l.ownerUsername }} ·
-                      {{ t(l.canEdit ? 'listShare.canEdit' : 'listShare.canSee') }}
+                      {{ t('lists.by') }} {{ l.ownerDisplayName || '@' + l.ownerUsername }}
+                      @if (shared().includes(l)) {
+                        · {{ t(l.canEdit ? 'listShare.canEdit' : 'listShare.canSee') }}
+                      }
                     </p>
                   }
                   @if (l.description) {
@@ -150,6 +166,10 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
       font: var(--mat-sys-title-large);
       margin: 32px 0 12px;
     }
+    .lead {
+      color: var(--mat-sys-on-surface-variant);
+      margin: -4px 0 12px;
+    }
     .with {
       display: flex;
       align-items: center;
@@ -174,10 +194,14 @@ export class MyLists implements OnInit {
   private readonly transloco = inject(TranslocoService);
   protected readonly lists = signal<ListSummaryView[]>([]);
   protected readonly shared = signal<ListSummaryView[]>([]);
+  /** De otras personas, guardadas desde su enlace o su ficha (ADR-159). */
+  protected readonly saved = signal<ListSummaryView[]>([]);
+  /** Las públicas de la gente que sigo. */
+  protected readonly following = signal<ListSummaryView[]>([]);
   protected readonly loaded = signal(false);
   /** Listas con algo dentro, mías o compartidas, de las que puede partir la nueva (ADR-146). */
   protected readonly sources = computed(() =>
-    [...this.lists(), ...this.shared()].filter((l) => l.itemCount > 0),
+    [...this.lists(), ...this.shared(), ...this.saved()].filter((l) => l.itemCount > 0),
   );
   protected readonly from = signal<string[]>([]);
   /** Tipo de lo que recibe la plantilla de la rejilla. */
@@ -191,6 +215,14 @@ export class MyLists implements OnInit {
     this.api
       .invoke(listSharedLists, {})
       .then((l) => this.shared.set(l))
+      .catch(() => undefined);
+    this.api
+      .invoke(listSavedLists, {})
+      .then((l) => this.saved.set(l))
+      .catch(() => undefined);
+    this.api
+      .invoke(listFollowingLists, {})
+      .then((l) => this.following.set(l))
       .catch(() => undefined);
   }
 

@@ -44,6 +44,9 @@ class ListService {
 
 	private static final int MAX_SOURCES = 20;
 
+	/** Listas de gente que sigues que se enseñan en Mis listas. */
+	static final int FOLLOWING_MAX = 24;
+
 	private final UserListRepository lists;
 
 	private final ItemRefs refs;
@@ -99,18 +102,78 @@ class ListService {
 			.stream()
 			.filter(l -> !blocked.contains(l.getUserId()))
 			.toList();
-		Map<UUID, PublicUser> owners = users.byIds(visible.stream().map(UserList::getUserId).distinct().toList());
+		return withOwners(visible, containingItem, id -> shares.get(id).canEdit());
+	}
+
+	/**
+	 * Las de otras personas que me he guardado desde su enlace o su ficha: siguen saliendo mientras
+	 * sean públicas (o me las compartan) y no haya un bloqueo entre las dos personas.
+	 */
+	@Transactional(readOnly = true)
+	List<ListSummaryView> savedLists(UUID userId, UUID containingItem) {
+		List<UUID> ids = sharing.saved(userId);
+		if (ids.isEmpty()) {
+			return List.of();
+		}
+		Set<UUID> blocked = sharing.blocked(userId);
+		Map<UUID, UserList> found = new HashMap<>();
+		lists.findLiveByIds(ids).forEach(l -> found.put(l.getId(), l));
+		List<UserList> visible = ids.stream()
+			.map(found::get)
+			.filter(l -> l != null && !l.getUserId().equals(userId) && !blocked.contains(l.getUserId()))
+			.filter(l -> l.getVisibility() == UserList.Visibility.PUBLIC
+					|| sharing.access(l.getId(), l.getUserId(), userId).isPresent())
+			.toList();
+		return withOwners(visible, containingItem, id -> false);
+	}
+
+	/** Las públicas de la gente que sigo y que enseña sus listas, las últimas cambiadas primero. */
+	@Transactional(readOnly = true)
+	List<ListSummaryView> followingLists(UUID userId) {
+		Set<UUID> people = new HashSet<>(sharing.following(userId));
+		people.removeAll(sharing.blocked(userId));
+		people.remove(userId);
+		if (people.isEmpty()) {
+			return List.of();
+		}
+		List<UserList> found = lists.findByUsersAndVisibility(people, UserList.Visibility.PUBLIC,
+				org.springframework.data.domain.PageRequest.of(0, FOLLOWING_MAX));
+		Map<UUID, PublicUser> owners = users.byIds(found.stream().map(UserList::getUserId).distinct().toList());
+		List<UserList> shown = found.stream().filter(l -> {
+			PublicUser owner = owners.get(l.getUserId());
+			return owner != null && users.canSee(owner, userId, owner.showLists());
+		}).toList();
+		return withOwners(shown, null, id -> false).stream().filter(v -> v.itemCount() > 0).toList();
+	}
+
+	/** Resúmenes de listas de otras personas, con quién es cada una y si me dejan editarla. */
+	private List<ListSummaryView> withOwners(List<UserList> others, UUID containingItem,
+			java.util.function.Predicate<UUID> canEdit) {
+		Map<UUID, PublicUser> owners = users.byIds(others.stream().map(UserList::getUserId).distinct().toList());
 		Map<UUID, UserList> byId = new HashMap<>();
-		visible.forEach(l -> byId.put(l.getId(), l));
-		return summaries(visible.stream().filter(l -> owners.containsKey(l.getUserId())).toList(), containingItem)
+		others.forEach(l -> byId.put(l.getId(), l));
+		return summaries(others.stream().filter(l -> owners.containsKey(l.getUserId())).toList(), containingItem)
 			.stream()
 			.map(v -> {
 				PublicUser owner = owners.get(byId.get(v.id()).getUserId());
 				return new ListSummaryView(v.id(), v.name(), v.description(), v.visibility(), v.ranked(), v.hobby(),
-						v.itemCount(), v.containsItem(), v.updatedAt(), v.set(), shares.get(v.id()).canEdit(), 0,
+						v.itemCount(), v.containsItem(), v.updatedAt(), v.set(), canEdit.test(v.id()), 0,
 						owner.username(), owner.displayName());
 			})
 			.toList();
+	}
+
+	/** Guardarme en Mis listas la lista de otra persona que puedo ver. */
+	void save(UUID userId, UUID listId) {
+		ListDetailView list = detail(listId, Optional.of(userId));
+		if (list.mine()) {
+			throw ApiException.unprocessable("cannot-target-self", "The list is already yours");
+		}
+		sharing.save(listId, userId);
+	}
+
+	void unsave(UUID userId, UUID listId) {
+		sharing.unsave(listId, userId);
 	}
 
 	// --- Compartir (ADR-141): solo su dueño -----------------------------------------------------
@@ -228,8 +291,7 @@ class ListService {
 		boolean mine = viewer.map(owner.id()::equals).orElse(false);
 		Optional<ListSharing.Share> share = mine ? Optional.empty()
 				: sharing.access(listId, owner.id(), viewer.orElse(null));
-		if (!mine && share.isEmpty() && (list.getVisibility() != UserList.Visibility.PUBLIC
-				|| !users.canSee(owner, viewer.orElse(null), owner.showLists()))) {
+		if (!mine && share.isEmpty() && !reachable(list, owner, viewer)) {
 			throw ApiException.notFound("List");
 		}
 		record Row(UUID itemId, int position, String note) {
@@ -249,7 +311,21 @@ class ListService {
 		}
 		return new ListDetailView(list.getId(), list.getName(), list.getDescription(), list.getVisibility().name(),
 				list.isRanked(), hobbySlug(list.getHobbyId()), owner.username(), owner.displayName(), mine, entries,
-				mine || share.map(ListSharing.Share::canEdit).orElse(false), share.isPresent());
+				mine || share.map(ListSharing.Share::canEdit).orElse(false), share.isPresent(),
+				!mine && sharing.isSaved(listId, viewer.orElse(null)));
+	}
+
+	/**
+	 * Una lista pública se abre con su enlace: quien tiene cuenta la ve aunque el perfil de su dueño
+	 * sea privado o solo de amigos, salvo que haya un bloqueo entre los dos. Sin sesión siguen
+	 * mandando los ajustes del perfil.
+	 */
+	private boolean reachable(UserList list, PublicUser owner, Optional<UUID> viewer) {
+		if (list.getVisibility() != UserList.Visibility.PUBLIC) {
+			return false;
+		}
+		return viewer.map(v -> !sharing.blocked(v).contains(owner.id()))
+			.orElseGet(() -> users.canSee(owner, null, owner.showLists()));
 	}
 
 	void addItem(UUID userId, UUID listId, UUID itemId, String note) {

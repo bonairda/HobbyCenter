@@ -175,8 +175,8 @@
     "channel-required": "La bandeja de la app no se puede desactivar.",
     "community-banned": "Te han expulsado de esta comunidad.",
     "community-members-only": "Únete a la comunidad para participar.",
-    "owner-cannot-leave": "La persona dueña no puede salir de su comunidad.",
-    "cannot-moderate-owner": "No se puede moderar a la persona dueña.",
+    "owner-cannot-leave": "Quien es responsable de la comunidad no puede salir de ella.",
+    "cannot-moderate-owner": "No se puede moderar a quien es responsable de la comunidad.",
     "forum-not-empty": "El foro tiene temas: muévelos o bórralos antes.",
     "topic-locked": "El tema está cerrado.",
     "source-exists": "Ese hobby ya tiene una fuente con esa URL.",
@@ -2173,7 +2173,13 @@
     "emptyMine": "Añade items desde su ficha con el botón «Listas».",
     "emptyOther": "Esta lista está vacía.",
     "emptyText": "Crea una lista arriba para agrupar tus favoritos, rankings o pendientes.",
-    "isSet": "set"
+    "isSet": "set",
+    "save": "Guardar en Mis listas",
+    "saved": "Guardada en Mis listas",
+    "savedDone": "Lista guardada: la tienes en Mis listas",
+    "savedTitle": "Guardadas",
+    "followingTitle": "De gente que sigues",
+    "followingLead": "Las listas públicas que han creado o cambiado hace poco."
   },
   "onboarding": {
     "title": "Te damos la bienvenida a HobbyCenter",
@@ -2194,7 +2200,9 @@
     "noPicks": "Aún no hay items en este hobby.",
     "otherWays": "También puedes:",
     "scan": "Escanear códigos",
-    "finishWith": "Terminar ({count, plural, one {# añadido} other {# añadidos}})"
+    "finishWith": "Terminar ({count, plural, one {# añadido} other {# añadidos}})",
+    "haveItem": "Lo tengo: {{title}}",
+    "wantItem": "Lo quiero: {{title}}"
   },
   "report": {
     "action": "Reportar",
@@ -2400,7 +2408,7 @@
       "COMMUNITY_JOIN_REQUEST": "{{actor}} quiere unirse a {{community}}",
       "COMMUNITY_JOIN_APPROVED": "Ya eres miembro de {{community}}",
       "ACHIEVEMENT_UNLOCKED": "Logro desbloqueado: {{achievement}}",
-      "PREMIUM_STARTED": "¡Bienvenido a Premium!",
+      "PREMIUM_STARTED": "¡Te damos la bienvenida a Premium!",
       "PREMIUM_TRIAL_ENDING": "Tu prueba de Premium termina el {{date}}",
       "PREMIUM_PAYMENT_FAILED": "No hemos podido cobrar Premium: revisa tu método de pago",
       "PREMIUM_ENDED": "Tu suscripción Premium ha terminado",
@@ -2467,11 +2475,11 @@
     "members": "{count, plural, one {# miembro} other {# miembros}}",
     "ownedBy": "de {{owner}}",
     "role": {
-      "OWNER": "Dueña",
+      "OWNER": "Responsable",
       "MODERATOR": "Moderación",
       "MEMBER": "Miembro",
       "PENDING": "Solicitud enviada",
-      "BANNED": "Expulsado"
+      "BANNED": "Sin acceso"
     },
     "join": "Unirme",
     "requestJoin": "Solicitar entrar",
@@ -2520,7 +2528,7 @@
     "tabs": {
       "ACTIVE": "Miembros",
       "PENDING": "Solicitudes",
-      "BANNED": "Expulsados"
+      "BANNED": "Expulsiones"
     },
     "unban": "Readmitir",
     "makeModerator": "Hacer moderador",
@@ -2687,7 +2695,7 @@
   },
   "subscription": {
     "activating": "Estamos activando tu suscripción…",
-    "welcome": "¡Bienvenido a Premium! Ya tienes todas las ventajas.",
+    "welcome": "¡Te damos la bienvenida a Premium! Ya tienes todas las ventajas.",
     "plan": {
       "FREE": "Plan gratuito",
       "PREMIUM": "Premium",
@@ -3008,8 +3016,8 @@
     "unverifiedText": "Pendiente de verificar: ya es visible; moderación revisará sus datos para darle la insignia.",
     "yourRole": "Tu papel: {{role}}",
     "roles": {
-      "OWNER": "Propietario",
-      "MANAGER": "Encargado",
+      "OWNER": "Titular",
+      "MANAGER": "Gerencia",
       "STAFF": "Dependiente"
     },
     "switch": {
