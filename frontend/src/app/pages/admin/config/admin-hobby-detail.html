@@ -96,6 +96,16 @@
               </div>
             }
           </div>
+          <!-- Estados de seguimiento por tipo de contenido (ADR-168) -->
+          @if (moduleSetting('TRACKING')?.enabled) {
+            <hc-tracking-states-editor
+              [hobbyId]="id()"
+              [setting]="moduleSetting('TRACKING')"
+              [types]="types()"
+              [canWrite]="canWrite"
+              (saved)="onStatesSaved($event)"
+            />
+          }
         </div>
       </mat-tab>
 

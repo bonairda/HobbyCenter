@@ -1,4 +1,8 @@
 <ng-container *transloco="let t">
+  <!-- Algo se está guardando: respuesta a cada botón aunque el servidor tarde (ADR-168) -->
+  @if (activity.busy()) {
+    <div class="shell__activity" role="progressbar" [attr.aria-label]="t('shell.saving')"></div>
+  }
   <!-- Primer elemento con el teclado: saltar el menú y la barra superior -->
   <a class="skip-link" href="#contenido" (click)="skipToContent($event)">{{ t('a11y.skip') }}</a>
   @if (auth.impersonating(); as imp) {
@@ -185,7 +189,12 @@
         @if (!isMobile() && auth.isAuthenticated()) {
           <!-- El buscador (con su autocompletado) se carga aparte cuando el navegador está libre (ADR-109) -->
           @defer (on idle; when searchWanted()) {
-            <hc-global-search [focusOnLoad]="searchWanted()" />
+            <hc-global-search
+              [focusOnLoad]="searchWanted()"
+              [hobby]="tabsHobby()?.slug ?? null"
+              [hobbyName]="tabsHobby()?.name ?? null"
+              [section]="tabsHobby() ? sections.current(tabsHobby()!.slug)?.code : undefined"
+            />
           } @placeholder {
             <span class="shell__search-placeholder" aria-hidden="true"
               ><mat-icon>search</mat-icon></span
@@ -279,32 +288,31 @@
               <strong>{{ me.profile.displayName }}</strong>&nbsp;&#64;{{ me.username }}
             </div>
             <mat-divider />
-            <!-- Cambiar de cuenta: tú o una de tus tiendas (ADR-076) -->
-            <div class="shell__switch-label">{{ t('shop.switch.title') }}</div>
-            <button
-              mat-menu-item
-              (click)="shops.switchTo(null)"
-              [class.shell__current]="!shops.active()"
-            >
-              <mat-icon>{{ !shops.active() ? 'radio_button_checked' : 'person' }}</mat-icon>{{
-                t('shop.switch.me')
-              }}
-            </button>
-            @for (s of shops.myShops(); track s.id) {
+            <!-- Cambiar de cuenta: tú o una de tus tiendas (ADR-076); solo si tienes alguna (ADR-168) -->
+            @if (shops.myShops().length) {
+              <div class="shell__switch-label">{{ t('shop.switch.title') }}</div>
               <button
                 mat-menu-item
-                (click)="shops.switchTo(s.slug)"
-                [class.shell__current]="shops.active()?.slug === s.slug"
+                (click)="shops.switchTo(null)"
+                [class.shell__current]="!shops.active()"
               >
-                <mat-icon>{{
-                  shops.active()?.slug === s.slug ? 'radio_button_checked' : 'storefront'
-                }}</mat-icon>{{ s.name }}
+                <mat-icon>{{ !shops.active() ? 'radio_button_checked' : 'person' }}</mat-icon>{{
+                  t('shop.switch.me')
+                }}
               </button>
+              @for (s of shops.myShops(); track s.id) {
+                <button
+                  mat-menu-item
+                  (click)="shops.switchTo(s.slug)"
+                  [class.shell__current]="shops.active()?.slug === s.slug"
+                >
+                  <mat-icon>{{
+                    shops.active()?.slug === s.slug ? 'radio_button_checked' : 'storefront'
+                  }}</mat-icon>{{ s.name }}
+                </button>
+              }
+              <mat-divider />
             }
-            <a mat-menu-item routerLink="/shop/new">
-              <mat-icon>add_business</mat-icon>{{ t('shop.switch.create') }}
-            </a>
-            <mat-divider />
             <!-- Las entradas con hijas son un submenú: el menú no pasa de una pantalla (ADR-115) -->
             @for (item of navigation.nav().user; track item.id) {
               @if (item.children.length) {
@@ -330,14 +338,19 @@
                 </a>
               }
             }
-            <mat-divider />
-            <button mat-menu-item [matMenuTriggerFor]="langMenu">
-              <mat-icon>translate</mat-icon>{{ t('shell.language') }}
+            <!-- Idioma y tema juntos: se tocan poco (ADR-168) -->
+            <button mat-menu-item [matMenuTriggerFor]="prefsMenu">
+              <mat-icon>tune</mat-icon>{{ t('shell.preferences') }}
             </button>
-            <!-- No cierra el menú: se ve el cambio y se puede seguir pulsando -->
-            <button mat-menu-item (click)="$event.stopPropagation(); cycleTheme()">
-              <mat-icon>{{ themeIcon() }}</mat-icon>{{ t('shell.theme.' + theme.mode()) }}
-            </button>
+            <mat-menu #prefsMenu="matMenu">
+              <button mat-menu-item [matMenuTriggerFor]="langMenu">
+                <mat-icon>translate</mat-icon>{{ t('shell.language') }}
+              </button>
+              <!-- No cierra el menú: se ve el cambio y se puede seguir pulsando -->
+              <button mat-menu-item (click)="$event.stopPropagation(); cycleTheme()">
+                <mat-icon>{{ themeIcon() }}</mat-icon>{{ t('shell.theme.' + theme.mode()) }}
+              </button>
+            </mat-menu>
             <mat-divider />
             <button mat-menu-item (click)="auth.logout()">
               <mat-icon>logout</mat-icon>{{ t('nav.logout') }}

@@ -40,7 +40,9 @@
     },
     "userMenu": "User menu",
     "offline": "Can't reach HobbyCenter. You're seeing what was last loaded; changes won't be saved until you're back.",
-    "dismissAnnouncement": "Dismiss the notice"
+    "dismissAnnouncement": "Dismiss the notice",
+    "preferences": "Language and look",
+    "saving": "Saving…"
   },
   "home": {
     "title": "All your hobbies, in one place",
@@ -1309,6 +1311,18 @@
       "primary": "Main section",
       "primaryHelp": "Main: shown in the hobby bar and highlighted on its home. If none is marked, the first five are used."
     },
+    "trackingStates": {
+      "title": "Tracking states",
+      "lead": "What can be marked in this hobby (\"Watching\", \"Read\"…). Choose which types each state applies to and, if needed, a different name per type.",
+      "code": "Code",
+      "types": "Applies to",
+      "allTypes": "All types",
+      "label": "Name",
+      "perType": "Name per type",
+      "nameFor": "Name for {{type}}",
+      "add": "Add state",
+      "remove": "Remove state"
+    },
     "rest": {
       "title": "Add a source from an API",
       "lead": "Any REST API returning JSON, without code. Say where to search, where the detail is and which response field holds each value (dotted paths: data.0.name, images.large). It is created inactive: test it and activate it on its card.",
@@ -2071,7 +2085,8 @@
     "seeAll": "See all",
     "seeAllFor": "See all results for “{{q}}”",
     "emptyTextAll": "Try other words.",
-    "hint": "Type at least two letters: we search all of HobbyCenter."
+    "hint": "Type at least two letters: we search all of HobbyCenter.",
+    "everywhereInstead": "Searching in {{name}}. Remove to search everywhere"
   },
   "proposals": {
     "title": "My proposals",

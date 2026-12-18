@@ -139,11 +139,10 @@ Sin sesión solo se ven `/login`, `/register`, `/verify-email`, `/forgot-passwor
 
 ```
 MAIN (visitante):     (no hay menú: solo entrar y crear cuenta, ADR-130)
-MAIN (autenticado):   Inicio · Actividad · Explorar · Novedades (Buscar, en la barra superior y en la inferior del móvil; ADR-115) · [Selector de hobby]   (campana de notificaciones en la cabecera)
+MAIN (autenticado):   Inicio · Mis listas · Actividad · Explorar · Comunidades · Mercado · Tiendas (Buscar, en la barra superior, que dentro de un hobby busca en él, y en la inferior del móvil; ADR-168) · [Selector de hobby]   (mensajes y notificaciones en la cabecera)
 HOBBY (/h/:hobby):    Inicio del hobby · Catálogo · Mi colección[COLLECTION] · Escanear[COLLECTION] · Wishlist[WISHLIST]
                       · Seguimiento[TRACKING] · Comunidad[COMMUNITY]* · Noticias[NEWS]* · Mercado[MARKETPLACE]*
-USER (avatar):        Mi perfil · Amigos · Mensajes · Notificaciones · Mi colección ▸ (Estadísticas y logros · Mi año · Mis listas · Mis retos · Dashboards · Mis propuestas · Préstamos)
-                      · Compras y ventas ▸ (Mis compras y ventas · Mis pedidos y reservas · Intercambios) · Premium · Ajustes · Administración · Idioma · Tema · Cerrar sesión   (V81, ADR-115)
+USER (avatar):        [Actuar como, solo con tiendas] · Mi perfil · Amigos · Mi colección ▸ (Estadísticas y logros · Mi año · Mis listas · Mis retos · Préstamos · Steam · Traer de otras webs) · Compras y ventas ▸ (… · Crear una tienda) · Premium · Ajustes · Más opciones ▸ (Dashboards · Mis propuestas · Administración · Novedades) · Idioma y aspecto ▸ · Cerrar sesión (ADR-168)
 ADMIN:                según permisos config.* / content.* / admin.*
 ```
 `[MÓDULO]` = visible solo si el hobby tiene el módulo activo. `*` = aparece en la fase correspondiente.

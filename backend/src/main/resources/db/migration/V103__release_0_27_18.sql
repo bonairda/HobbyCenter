@@ -1,4 +1,4 @@
--- 0.27.18 (ADR-159 a ADR-167): mejoras de la primera prueba con una persona que no conocía la app
+-- 0.27.18 (ADR-159 a ADR-168): mejoras de la primera prueba con una persona que no conocía la app
 
 -- Secciones principales de cada hobby, que elige la administración (ADR-163); null = sin decidir
 ALTER TABLE hobby_menu_overrides ADD COLUMN is_primary boolean;
@@ -78,6 +78,38 @@ VALUES ('DONATION_OFFERED', '{"es": "{actor} te da «{title}» para tu lista «{
        ('DONATION_CANCELLED', '{"es": "Se ha cancelado tu donación de «{title}»", "en": "Your donation of \"{title}\" was cancelled"}',
         '{"es": "¿Aún la tienes? Dilo en la lista y vuelve a tu colección.", "en": "Do you still have it? Say so in the list and it goes back into your collection."}');
 
+-- Películas: «En pausa» solo tiene sentido en las series (ADR-168)
+UPDATE hobby_modules m
+SET config = jsonb_set(m.config, '{states}', (
+    SELECT jsonb_agg(CASE WHEN e.s ->> 'code' = 'ON_HOLD' AND NOT e.s ? 'types'
+                          THEN e.s || '{"types": ["SERIES"]}'::jsonb ELSE e.s END ORDER BY e.ord)
+    FROM jsonb_array_elements(m.config -> 'states') WITH ORDINALITY AS e(s, ord)))
+FROM hobbies h
+WHERE h.id = m.hobby_id AND h.slug = 'screen' AND m.module_code = 'TRACKING'
+  AND jsonb_typeof(m.config -> 'states') = 'array'
+  AND EXISTS (SELECT 1 FROM content_types t WHERE t.hobby_id = h.id AND t.code = 'SERIES');
+
+-- Interfaz más sencilla (ADR-168): lo de cada día a mano y lo técnico en «Más opciones»
+-- Mensajes y avisos ya están en la barra de arriba
+UPDATE menu_items SET visible = false, updated_at = now()
+WHERE scope = 'USER' AND route IN ('/messages', '/notifications');
+INSERT INTO menu_items (id, scope, audience, label_i18n, icon, route, sort_order)
+VALUES ('6f1e3c2a-81a1-4d6e-9a51-0c1b2d3e4f53', 'USER', 'AUTHENTICATED',
+        '{"es": "Más opciones", "en": "More options"}', 'more_horiz', '#more', 80);
+UPDATE menu_items SET parent_id = '6f1e3c2a-81a1-4d6e-9a51-0c1b2d3e4f53', updated_at = now()
+WHERE scope = 'USER' AND route IN ('/proposals', '/dashboards', '/admin');
+-- Las novedades de cada versión, también ahí y no en el menú principal
+UPDATE menu_items SET scope = 'USER', parent_id = '6f1e3c2a-81a1-4d6e-9a51-0c1b2d3e4f53', sort_order = 90,
+                      updated_at = now()
+WHERE scope = 'MAIN' AND route = '/changelog';
+-- Crear una tienda, con lo de comprar y vender
+INSERT INTO menu_items (id, parent_id, scope, audience, label_i18n, icon, route, sort_order)
+VALUES (gen_random_uuid(), '6f1e3c2a-81a1-4d6e-9a51-0c1b2d3e4f52', 'USER', 'AUTHENTICATED',
+        '{"es": "Crear una tienda", "en": "Create a shop"}', 'add_business', '/shop/new', 90);
+-- Mis listas, en el menú principal: quien probó la app no las encontraba
+INSERT INTO menu_items (id, scope, audience, label_i18n, icon, route, sort_order)
+VALUES (gen_random_uuid(), 'MAIN', 'AUTHENTICATED', '{"es": "Mis listas", "en": "My lists"}', 'list', '/lists', 12);
+
 -- Textos sin dar por hecho el género de quien lee (ADR-160)
 UPDATE notification_templates
 SET title_i18n = '{"es": "¡Te damos la bienvenida a Premium!", "en": "Welcome to Premium!"}'
@@ -104,6 +136,9 @@ INSERT INTO releases (version, released_on, title_i18n, changes, published) VALU
   {"type": "NEW", "text": {"es": "Cada hobby tiene su buscador siempre a mano, y al entrar te ofrece traer tus datos de las webs que ya usas.", "en": "Each hobby has its own search box always at hand, and offers to bring your data from the sites you already use."}},
   {"type": "IMPROVED", "text": {"es": "Los juegos traen sus DLC y expansiones, enlazados con ellos.", "en": "Games bring their DLC and expansions, linked to them."}},
   {"type": "IMPROVED", "text": {"es": "Cada tipo tiene sus estados: un anime se está «viendo» y un manga se está «leyendo».", "en": "Each type has its own states: an anime is being \"watched\" and a manga \"read\"."}},
+  {"type": "IMPROVED", "text": {"es": "Menús más cortos: lo de cada día a mano y lo demás en «Más opciones». Tus listas, en el menú principal.", "en": "Shorter menus: everyday things at hand and the rest under \"More options\". Your lists, in the main menu."}},
+  {"type": "IMPROVED", "text": {"es": "Un solo buscador: dentro de un hobby busca en él, y con un toque buscas en todo.", "en": "One search box: inside a hobby it searches there, and one tap searches everywhere."}},
+  {"type": "IMPROVED", "text": {"es": "Los botones responden al pulsarlos y una barra arriba avisa mientras se guarda.", "en": "Buttons respond when pressed and a bar at the top shows while something is saving."}},
   {"type": "FIXED", "text": {"es": "El fichero de MyAnimeList ya trae todo tu anime y manga, también lo que aún no estaba en HobbyCenter.", "en": "The MyAnimeList file now brings all your anime and manga, including what was not in HobbyCenter yet."}},
   {"type": "FIXED", "text": {"es": "El enlace de una lista pública se abre aunque el perfil de quien la hizo sea privado.", "en": "A public list link now opens even if its creator has a private profile."}},
   {"type": "IMPROVED", "text": {"es": "Textos que no dan por hecho si eres chico o chica, y los botones de «Lo tengo» y «Lo quiero» del principio, con iconos.", "en": "Texts no longer assume your gender, and the \"I have it\" and \"I want it\" buttons at the start now use icons."}}

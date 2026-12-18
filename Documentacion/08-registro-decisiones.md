@@ -2207,7 +2207,7 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 ### ADR-164 · Buscador de cada hobby siempre a mano <a id="adr-164"></a>
 **Contexto:** buscar algo dentro de un hobby obligaba a entrar en su catálogo; el buscador de arriba busca en todo (anime y videojuego con el mismo título).
 
-**Decisión:** la cabecera de cada hobby (`hc-hobby-tabs`) lleva un buscador que busca solo en él (y en su sección, ADR-124): lleva al catálogo con `?q=`. En el catálogo no se repite, porque ya tiene el suyo.
+**Decisión:** la cabecera de cada hobby (`hc-hobby-tabs`) lleva un buscador que busca solo en él (y en su sección, ADR-124): lleva al catálogo con `?q=`. En el catálogo no se repite, porque ya tiene el suyo. Desde el ADR-168, solo en el móvil: en el ordenador lo hace el buscador de arriba.
 
 ### ADR-165 · Los juegos traen sus DLC y expansiones <a id="adr-165"></a>
 **Contexto:** un DLC se enlazaba con su juego solo si el juego ya estaba en el catálogo al importarlo. La importación de los más populares no trae DLC, y al importar un juego no llegaban los suyos.
@@ -2232,3 +2232,14 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 - No hay mensajes ni direcciones: cómo llega (en mano, por correo) lo acuerdan por los mensajes directos (ADR-094).
 
 **Consecuencias:** cuenta en la exportación de datos y se borra con la cuenta. Falta una pantalla con todas mis donaciones; de momento están en cada lista y en los avisos.
+
+### ADR-168 · Interfaz más sencilla: lo principal a mano, botones que responden y un solo buscador <a id="adr-168"></a>
+**Contexto:** el propietario pidió simplificar: que lo de cada día sea fácil de encontrar y lo técnico quede aparte, botones con más respuesta y menos buscadores. Además, los estados de seguimiento por tipo (ADR-162) no se podían cambiar desde la administración.
+
+**Decisión:**
+- **Menús.** El menú principal suma «Mis listas». En el del avatar salen Mensajes y Notificaciones (ya están en la barra de arriba); Dashboards, Mis propuestas, Administración y Novedades pasan a un grupo «Más opciones»; idioma y tema, a «Idioma y aspecto»; «Crear una tienda», a «Compras y ventas». Cambiar de cuenta solo sale si tienes alguna tienda. En el móvil, «Perfil» abre tu perfil (los ajustes siguen en el avatar) y «Buscar», dentro de un hobby, busca en él. Todo son datos de `menu_items` (migración V103), menos lo fijo del avatar.
+- **Un buscador.** En el ordenador, el buscador de arriba busca en el hobby en el que estás, con una etiqueta que se quita para buscar en todo; sus sugerencias son items de ese hobby y su sección, e Intro lleva a su catálogo. El buscador de la cabecera del hobby (ADR-164) queda solo para el móvil, donde arriba no hay sitio. El catálogo sigue con el suyo (es su filtro).
+- **Botones.** Todos los de Material se hunden un poco al pulsarlos, el foco del teclado tiene un contorno claro y los desactivados no parecen rotos (`styles.scss`; sin animación si se pide menos movimiento). Mientras se guarda algo (POST, PUT, PATCH o DELETE) más de 250 ms, una barra fina arriba lo indica (`core/network/activity.ts`). Las lecturas no cuentan, para no tenerla siempre encendida.
+- **Estados por hobby.** En la administración de cada hobby, con el seguimiento activo, se editan sus estados: código, nombre, a qué tipos valen y un nombre por tipo (`hc-tracking-states-editor`). El servidor comprueba lo que se guarda (`TrackingStatesConfig`: hasta 15, códigos únicos, nombre en español, tipos del hobby). En series y películas, «En pausa» pasa a ser solo de las series.
+
+**Consecuencias:** la barra de guardado es la respuesta general; los botones que ya se desactivan o enseñan su propio progreso siguen igual. Lo que se mueve en el menú se puede volver a cambiar desde la administración de la navegación.

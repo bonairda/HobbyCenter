@@ -175,6 +175,8 @@ Atributos `marketPrice` y `marketPriceLow` (`MONEY`, euros) en el esquema de las
 
 **list_donations** [0.27.18] — `id`, `list_id` FK cascade, `item_id`, `donor_id`, `recipient_id`, `status` (`PENDING`, `RECEIVED`, `CANCELLED`), `cancelled_by`, `still_has` (tras cancelar: vuelve a la colección de quien la daba o no), `created_at`, `resolved_at`. Una pendiente por persona, lista e item ([ADR-167](08-registro-decisiones.md#adr-167)).
 
+Configuración del módulo `TRACKING`: cada estado de `states` admite `types` y `labels` por tipo, y se comprueba al guardarla ([ADR-162](08-registro-decisiones.md#adr-162), [ADR-168](08-registro-decisiones.md#adr-168)).
+
 `hobby_menu_overrides.is_primary` [0.27.18]: sección principal del hobby; null = sin decidir ([ADR-163](08-registro-decisiones.md#adr-163)).
 
 **user_list_saves** [0.27.18] — PK (`list_id` FK cascade, `user_id`), `created_at`. Listas de otras personas que alguien se guarda en «Mis listas»; no da permisos ([ADR-159](08-registro-decisiones.md#adr-159)).

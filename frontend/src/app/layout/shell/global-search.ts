@@ -1,9 +1,11 @@
 import {
   afterNextRender,
   Component,
+  computed,
   ElementRef,
   inject,
   input,
+  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
@@ -16,6 +18,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { searchEverything } from '../../api/fn/global-search-controller/search-everything';
+import { autocompleteItems } from '../../api/fn/items-controller/autocomplete-items';
 import { SearchGroupView } from '../../api/models/search-group-view';
 import { SearchHit } from '../../api/models/search-hit';
 import { SEARCH_ICONS, SearchType } from '../../shared/search-hit';
@@ -24,6 +27,8 @@ import { isSearchShortcut } from './search-shortcut';
 /**
  * Buscador global de la barra superior (ADR-081): mientras se escribe, sugerencias agrupadas por
  * tipo (items, personas, tiendas, comunidades y temas); Intro abre la página de resultados.
+ * Dentro de un hobby busca solo en él, con una etiqueta que se quita para buscar en todo: un solo
+ * buscador en vez de dos (ADR-168).
  */
 @Component({
   selector: 'hc-global-search',
@@ -37,9 +42,24 @@ import { isSearchShortcut } from './search-shortcut';
       *transloco="let t"
     >
       <mat-icon>search</mat-icon>
+      @if (scoped()) {
+        <button
+          type="button"
+          class="scope"
+          (click)="everywhere.set(true); box.focus()"
+          [attr.aria-label]="t('search.everywhereInstead', { name: hobbyName() })"
+        >
+          <span>{{ hobbyName() }}</span
+          ><mat-icon aria-hidden="true">close</mat-icon>
+        </button>
+      }
       <input
         #box
-        [placeholder]="t('search.placeholderShortcut')"
+        [placeholder]="
+          scoped()
+            ? t('hobbySearch.placeholder', { name: hobbyName() })
+            : t('search.placeholderShortcut')
+        "
         aria-keyshortcuts="/ Control+K"
         [attr.aria-label]="t('search.placeholder')"
         [matAutocomplete]="auto"
@@ -91,6 +111,31 @@ import { isSearchShortcut } from './search-shortcut';
       width: min(360px, 40vw);
       mat-icon {
         color: var(--mat-sys-on-surface-variant);
+      }
+      .scope {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        flex: none;
+        max-width: 40%;
+        padding: 2px 4px 2px 10px;
+        border: 0;
+        border-radius: var(--hc-control-radius);
+        background: var(--mat-sys-secondary-container);
+        color: var(--mat-sys-on-secondary-container);
+        font: var(--mat-sys-label-medium);
+        cursor: pointer;
+        span {
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        mat-icon {
+          font-size: 16px;
+          width: 16px;
+          height: 16px;
+          color: inherit;
+        }
       }
       input {
         border: 0;
@@ -155,6 +200,14 @@ export class GlobalSearch {
 
   /** Se pidió con el atajo antes de cargarse: se enfoca nada más aparecer. */
   readonly focusOnLoad = input(false);
+  /** El hobby en el que se está: se busca en él hasta que se quite la etiqueta. */
+  readonly hobby = input<string | null>(null);
+  readonly hobbyName = input<string | null>(null);
+  /** Sección del hobby (el juego de cartas elegido, ADR-124). */
+  readonly section = input<string | undefined>(undefined);
+  /** Se ha quitado la etiqueta del hobby; vuelve a salir al cambiar de hobby. */
+  protected readonly everywhere = linkedSignal({ source: this.hobby, computation: () => false });
+  protected readonly scoped = computed(() => !!this.hobby() && !this.everywhere());
 
   constructor() {
     afterNextRender(() => {
@@ -186,9 +239,27 @@ export class GlobalSearch {
     }
     this.debounce = setTimeout(() => {
       const id = ++this.requestId;
-      this.api
-        .invoke(searchEverything, { q, limit: 3 })
-        .then((r) => id === this.requestId && this.groups.set(r.groups))
+      const hobby = this.scoped() ? this.hobby() : null;
+      const found: Promise<SearchGroupView[]> = hobby
+        ? this.api
+            .invoke(autocompleteItems, { q, hobby, section: this.section(), limit: 6 })
+            .then((items) => [
+              {
+                type: 'ITEM',
+                hits: items.map((i) => ({
+                  id: i.id,
+                  title: i.title,
+                  subtitle: [i.contentTypeName, i.detail].filter(Boolean).join(' · '),
+                  imageUrl: i.coverUrl,
+                  route: `/h/${i.hobby}/items/${i.id}`,
+                })),
+              },
+            ])
+        : this.api.invoke(searchEverything, { q, limit: 3 }).then((r) => r.groups);
+      found
+        .then(
+          (groups) => id === this.requestId && this.groups.set(groups.filter((g) => g.hits.length)),
+        )
         .catch(() => this.groups.set([]));
     }, 200);
   }
@@ -206,6 +277,9 @@ export class GlobalSearch {
 
   protected go(value: string): void {
     this.groups.set([]);
-    this.router.navigate(['/search'], { queryParams: { q: value.trim() || null } });
+    const q = value.trim() || null;
+    const hobby = this.scoped() ? this.hobby() : null;
+    if (hobby) void this.router.navigate(['/h', hobby, 'catalog'], { queryParams: { q } });
+    else void this.router.navigate(['/search'], { queryParams: { q } });
   }
 }

@@ -1,3 +1,4 @@
+import { Activity } from '../../core/network/activity';
 import { AddMenu, canAddAt } from './add-menu';
 import { ConnectionService } from '../../core/network/connection.service';
 import { GlobalSearch } from './global-search';
@@ -167,6 +168,7 @@ export class Shell {
     await this.router.navigateByUrl(who ? '/admin/users?q=' + encodeURIComponent(who) : '/admin');
   }
   protected readonly navigation = inject(NavigationService);
+  protected readonly activity = inject(Activity);
   protected readonly sections = inject(HobbySections);
   protected readonly notifications = inject(NotificationService);
   protected readonly messages = inject(MessagesService);
@@ -276,7 +278,12 @@ export class Shell {
    */
   protected readonly bottomNav = computed<BottomEntry[]>(() => [
     { labelKey: 'nav.home', icon: 'home', route: '/' },
-    { labelKey: 'nav.search', icon: 'search', route: '/search' },
+    // Dentro de un hobby, se busca en él (ADR-168)
+    {
+      labelKey: 'nav.search',
+      icon: 'search',
+      route: this.currentHobby() ? `/h/${this.currentHobby()}/catalog` : '/search',
+    },
     ...(this.scanHobby()
       ? [
           {
@@ -292,7 +299,7 @@ export class Shell {
     {
       labelKey: 'nav.profile',
       icon: 'person',
-      route: this.auth.isAuthenticated() ? '/settings' : '/login',
+      route: this.auth.me() ? `/u/${this.auth.me()!.username}` : '/login',
     },
   ]);
 

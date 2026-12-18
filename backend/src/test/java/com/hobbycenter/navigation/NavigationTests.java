@@ -65,6 +65,13 @@ class NavigationTests {
 					.asArray()
 					.contains("/marketplace/me", "/reservations", "/trades");
 				assertThat(json).extractingPath("$.user[*].route").asArray().doesNotContain("/lists");
+				// ADR-168: lo técnico en «Más opciones», sin repetir lo que ya está en la barra
+				assertThat(json).extractingPath("$.user[?(@.route == '#more')].children[*].route")
+					.asArray()
+					.contains("/proposals", "/dashboards", "/changelog")
+					.doesNotContain("/admin");
+				assertThat(json).extractingPath("$.user[*].route").asArray().doesNotContain("/messages", "/notifications");
+				assertThat(json).extractingPath("$.main[*].route").asArray().contains("/lists").doesNotContain("/changelog");
 				assertThat(json).extractingPath("$.admin").asArray().isEmpty();
 			});
 	}

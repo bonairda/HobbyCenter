@@ -40,7 +40,9 @@
     },
     "userMenu": "Menú de usuario",
     "offline": "Sin conexión con HobbyCenter. Ves lo último que se cargó; los cambios no se guardarán hasta que vuelva.",
-    "dismissAnnouncement": "Cerrar el aviso"
+    "dismissAnnouncement": "Cerrar el aviso",
+    "preferences": "Idioma y aspecto",
+    "saving": "Guardando…"
   },
   "home": {
     "title": "Todos tus hobbies, en un solo sitio",
@@ -1309,6 +1311,18 @@
       "primary": "Sección principal",
       "primaryHelp": "Principal: va en la barra del hobby y destacada en su inicio. Si no marcas ninguna, van las cinco primeras."
     },
+    "trackingStates": {
+      "title": "Estados de seguimiento",
+      "lead": "Lo que se puede marcar en este hobby («Viendo», «Leído»…). Elige a qué tipos vale cada estado y, si hace falta, un nombre distinto para cada tipo.",
+      "code": "Código",
+      "types": "Vale para",
+      "allTypes": "Todos los tipos",
+      "label": "Nombre",
+      "perType": "Nombre según el tipo",
+      "nameFor": "Nombre en {{type}}",
+      "add": "Añadir estado",
+      "remove": "Quitar estado"
+    },
     "rest": {
       "title": "Añadir una fuente desde una API",
       "lead": "Cualquier API REST que devuelva JSON, sin tocar código. Indica dónde buscar, dónde está el detalle y en qué campo de la respuesta va cada dato (rutas con puntos: data.0.name, images.large). Se crea inactiva: pruébala y actívala en su tarjeta.",
@@ -2071,7 +2085,8 @@
     "seeAll": "Ver todos",
     "seeAllFor": "Ver todos los resultados de «{{q}}»",
     "emptyTextAll": "Prueba con otras palabras.",
-    "hint": "Escribe al menos dos letras: buscamos en todo HobbyCenter."
+    "hint": "Escribe al menos dos letras: buscamos en todo HobbyCenter.",
+    "everywhereInstead": "Buscando en {{name}}. Quitar para buscar en todo"
   },
   "proposals": {
     "title": "Mis propuestas",

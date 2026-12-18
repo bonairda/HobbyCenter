@@ -286,3 +286,30 @@
   width: auto;
   margin-inline: 8px;
 }
+
+/* Algo se está guardando (ADR-168): una barra fina arriba que corre de lado a lado */
+.shell__activity {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 3px;
+  z-index: 1100;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--mat-sys-primary) 20%, transparent);
+  pointer-events: none;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 40%;
+    background: var(--mat-sys-primary);
+    animation: hc-activity 1.1s ease-in-out infinite;
+  }
+}
+@keyframes hc-activity {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}

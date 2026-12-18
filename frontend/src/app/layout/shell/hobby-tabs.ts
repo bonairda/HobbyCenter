@@ -42,7 +42,7 @@ export function primarySections<T extends { id: string }>(
   ],
   template: `
     <ng-container *transloco="let t">
-      <!-- Buscador del hobby, siempre a mano (ADR-164); en el catálogo ya está el suyo -->
+      <!-- Buscador del hobby en el móvil (ADR-164); en el ordenador lo hace el de arriba (ADR-168) -->
       @if (!inCatalog()) {
         <form class="find" role="search" (submit)="$event.preventDefault(); find(box.value)">
           <mat-icon aria-hidden="true">search</mat-icon>
@@ -145,6 +145,11 @@ export function primarySections<T extends { id: string }>(
       margin-inline-start: 2px;
     }
     /* Sin el campo de Material: la cabecera va en la carga inicial y debe pesar poco */
+    @media (min-width: 768px) {
+      .find {
+        display: none;
+      }
+    }
     .find {
       position: relative;
       max-width: 480px;
