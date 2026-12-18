@@ -52,6 +52,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ScanTextView } from '../../api/models/scan-text-view';
 import { findCardIn } from '../../shared/scan/card-finder';
 import { CardCuts, cutCard, discard, takePhoto } from '../../shared/scan/card-photo';
+import type { TextTone } from '../../shared/scan/ocr';
 import { ScanReadingView } from '../../api/models/scan-reading-view';
 import { UserItemRequest } from '../../api/models/user-item-request';
 import { AuthService } from '../../core/auth/auth.service';
@@ -884,15 +885,31 @@ export class Scan implements OnDestroy {
       }
       if (stale()) return;
       // Primero el nombre y la franja del número: casi siempre basta, y en un móvil cada una cuesta
-      const first = await this.ocr(cuts.name, cuts.footers.slice(0, 1), 'block');
+      // El nombre, como letra oscura (la mayoría); si no basta, también como letra blanca (ADR-158)
+      const first = await this.ocr(
+        [{ image: cuts.name, tone: 'dark' }],
+        cuts.footers.slice(0, 1),
+        'block',
+      );
       if (stale()) return;
       let found = await this.identify(first);
       if (stale()) return;
       let sure = this.isSure(found);
       if (!sure) {
-        const rest = await this.ocr(null, cuts.footers.slice(1), 'block');
+        // Si no basta: el nombre como letra blanca y en una franja más alta, y el resto del pie
+        const rest = await this.ocr(
+          [
+            { image: cuts.name, tone: 'light' },
+            { image: cuts.title, tone: 'dark' },
+          ],
+          cuts.footers.slice(1),
+          'block',
+        );
         if (stale()) return;
-        const read = { text: first.text, footer: clean(first.footer + '\n' + rest.footer, 1000) };
+        const read = {
+          text: clean(first.text + '\n' + rest.text, 2000),
+          footer: clean(first.footer + '\n' + rest.footer, 1000),
+        };
         found = await this.identify(read);
         if (stale()) return;
         this.heard = read;
@@ -918,7 +935,7 @@ export class Scan implements OnDestroy {
       }
     } finally {
       // La foto no se guarda: se borran también sus recortes
-      if (cuts) discard(cuts.name, ...cuts.footers);
+      if (cuts) discard(cuts.name, cuts.title, ...cuts.footers);
       this.passes.update((n) => n + 1);
       this.lastPass = Date.now();
       this.readingCard = false;
@@ -1058,14 +1075,22 @@ export class Scan implements OnDestroy {
         discard(photo);
         if (cuts.exact) {
           try {
-            await this.recognize(cuts.name, cuts.footers, 'block');
+            await this.recognize(
+              [
+                { image: cuts.name, tone: 'dark' },
+                { image: cuts.name, tone: 'light' },
+                { image: cuts.title, tone: 'dark' },
+              ],
+              cuts.footers,
+              'block',
+            );
           } finally {
-            discard(cuts.name, ...cuts.footers);
+            discard(cuts.name, cuts.title, ...cuts.footers);
           }
         } else {
-          discard(cuts.name, ...cuts.footers);
+          discard(cuts.name, cuts.title, ...cuts.footers);
           await this.recognize(
-            toCanvas(img, undefined, 2000),
+            [{ image: toCanvas(img, undefined, 2000), tone: 'gray' }],
             FOOTER_STRIPS.map((strip) => toCanvas(img, strip, 2400)),
             'page',
           );
@@ -1078,14 +1103,14 @@ export class Scan implements OnDestroy {
   }
 
   private async recognize(
-    name: HTMLCanvasElement,
+    names: { image: HTMLCanvasElement | null; tone: TextTone }[],
     footers: HTMLCanvasElement[],
     layout: 'page' | 'block',
   ): Promise<void> {
     this.busy.set(true);
     this.progress.set(0);
     try {
-      const read = await this.ocr(name, footers, layout, (p) => this.progress.set(p));
+      const read = await this.ocr(names, footers, layout, (p) => this.progress.set(p));
       this.busy.set(false);
       const found = await this.lookupText(read.text, read.footer);
       if (found !== undefined) this.openResult(found);
@@ -1097,18 +1122,30 @@ export class Scan implements OnDestroy {
 
   /**
    * Texto del nombre y del pie (una línea tras otra), leído en el dispositivo. Con dos lectores, el
-   * nombre y el pie a la vez (ADR-158).
+   * nombre y el pie a la vez (ADR-158). Cada recorte del nombre se lee con su color de letra.
    */
   private async ocr(
-    name: HTMLCanvasElement | null,
+    names: { image: HTMLCanvasElement | null; tone: TextTone }[],
     footers: HTMLCanvasElement[],
     layout: 'page' | 'block',
     progress?: (p: number) => void,
   ): Promise<{ text: string; footer: string }> {
     const { ocrSlots, readable, recognizeText } = await import('../../shared/scan/ocr');
     const slots = ocrSlots();
-    const readName = async () =>
-      name ? recognizeText(readable(name, 1200), (p) => progress?.(p / 2), layout, 0) : '';
+    const parts = names.filter((n) => n.image);
+    const readName = async () => {
+      const read: string[] = [];
+      for (const [i, { image, tone }] of parts.entries()) {
+        const part = await recognizeText(
+          readable(image!, 1200, tone),
+          (p) => progress?.((i + p) / (2 * parts.length)),
+          layout,
+          0,
+        );
+        read.push(part.trim());
+      }
+      return read.join('\n');
+    };
     const readFooters = async () => {
       const lines: string[] = [];
       for (const [i, footer] of footers.entries()) {

@@ -15,7 +15,7 @@ Plantilla:
 
 ## El escáner lee una foto de la carta (0.27.17) — 2026-12-18
 
-**Hecho:** con el vídeo solo se busca la carta; cuando está quieta se le hace una foto, se lee y se borra ([ADR-158](08-registro-decisiones.md#adr-158)). Tras tres fotos sin reconocerla, se enseña lo que se haya podido saber. Más rápido: primero el fotograma a toda resolución y solo si no basta la foto de la cámara; nombre y pie a la vez con dos lectores; la cámara en pausa bajo la ventana del resultado.
+**Hecho:** con el vídeo solo se busca la carta; cuando está quieta se le hace una foto, se lee y se borra ([ADR-158](08-registro-decisiones.md#adr-158)). Tras tres fotos sin reconocerla, se enseña lo que se haya podido saber. Más rápido: primero el fotograma a toda resolución y solo si no basta la foto de la cámara; nombre y pie a la vez con dos lectores; la cámara en pausa bajo la ventana del resultado. El nombre se lee según el color de su letra (oscura, blanca o más abajo): con las 30 cartas de prueba, de 14-18 a 22-25 de 30.
 
 **Corregido:** en las cartas con el dibujo hasta el borde, el escáner tomaba el marco de dentro por la carta y no leía el nombre.
 

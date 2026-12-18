@@ -87,11 +87,19 @@ export function locateCard(photo: HTMLCanvasElement): Box | null {
   return findCardIn(toCanvas(photo, undefined, FINDER_WIDTH * 4));
 }
 
+/** Franja alta del nombre, en proporción de la carta. */
+const TITLE: Box = { x: 0, y: 0, w: 1, h: 0.21 };
+
 /** Lo que se lee de una carta: el nombre y, por orden de probabilidad, las franjas del pie. */
 export interface CardCuts {
   /** Se ha encontrado la carta en la foto (si no, se lee alrededor del recuadro guía). */
   exact: boolean;
   name: HTMLCanvasElement;
+  /**
+   * El nombre en una franja más alta, para las cartas que lo tienen más abajo (las de entrenador
+   * antiguas). Solo con la carta encontrada: si no, {@code name} ya es alta.
+   */
+  title: HTMLCanvasElement | null;
   footers: HTMLCanvasElement[];
 }
 
@@ -106,12 +114,16 @@ export function cutCard(photo: HTMLCanvasElement, guide: Box, trust = true): Car
     const width = Math.min(CARD_WIDTH, Math.max(1, Math.round(photo.width * card.w)));
     const sheet = toCanvas(photo, card, (width * 88) / 63);
     try {
-      return { exact: true, ...cuts(sheet, cardZones({ x: 0, y: 0, w: 1, h: 1 }, true)) };
+      return {
+        exact: true,
+        title: toCanvas(sheet, TITLE, 4000),
+        ...cuts(sheet, cardZones({ x: 0, y: 0, w: 1, h: 1 }, true)),
+      };
     } finally {
       discard(sheet);
     }
   }
-  return { exact: false, ...cuts(photo, cardZones(guide, false)) };
+  return { exact: false, title: null, ...cuts(photo, cardZones(guide, false)) };
 }
 
 function cuts(source: HTMLCanvasElement, zones: CardZones) {

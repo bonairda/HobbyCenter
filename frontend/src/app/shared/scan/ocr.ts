@@ -64,6 +64,22 @@ export async function warmUpOcr(): Promise<void> {
 }
 
 /**
+ * De qué color es la letra que se busca (ADR-158). {@code dark}: oscura sobre un fondo de color, que
+ * se aclara (el canal más claro de cada punto). {@code light}: blanca sobre un dibujo, que se
+ * oscurece (el canal más oscuro). {@code gray}: el gris de siempre.
+ */
+export type TextTone = 'gray' | 'dark' | 'light';
+
+/** Cada punto (RGBA) con el gris que mejor separa una letra de ese color de lo que la rodea. */
+export function toTone(data: Uint8ClampedArray, tone: TextTone): void {
+  if (tone === 'gray') return;
+  for (let i = 0; i < data.length; i += 4) {
+    const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+    data[i] = data[i + 1] = data[i + 2] = tone === 'dark' ? Math.max(r, g, b) : Math.min(r, g, b);
+  }
+}
+
+/**
  * Prepara los píxeles (RGBA) para leerlos (ADR-127): en gris, con el contraste estirado entre su
  * 2 % más oscuro y más claro, y siempre letra oscura sobre fondo claro (el pie de muchas cartas es
  * al revés).
@@ -95,7 +111,11 @@ export function toReadable(data: Uint8ClampedArray): void {
 }
 
 /** Copia ampliada (la letra del pie mide poco más de 1 mm) y preparada para leerla. */
-export function readable(source: HTMLCanvasElement, width: number): HTMLCanvasElement {
+export function readable(
+  source: HTMLCanvasElement,
+  width: number,
+  tone: TextTone = 'gray',
+): HTMLCanvasElement {
   const scale = Math.min(4, Math.max(1, width / source.width));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(source.width * scale);
@@ -105,6 +125,7 @@ export function readable(source: HTMLCanvasElement, width: number): HTMLCanvasEl
   context.imageSmoothingQuality = 'high';
   context.drawImage(source, 0, 0, canvas.width, canvas.height);
   const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+  toTone(pixels.data, tone);
   toReadable(pixels.data);
   context.putImageData(pixels, 0, 0);
   return canvas;
