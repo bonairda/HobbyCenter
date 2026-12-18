@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.hobbycenter.collection.internal.CollectionDtos.ListAddedView;
 import com.hobbycenter.collection.internal.CollectionDtos.ListDetailView;
 import com.hobbycenter.collection.internal.CollectionDtos.ListItemRequest;
 import com.hobbycenter.collection.internal.CollectionDtos.ListOrderRequest;
@@ -44,10 +45,18 @@ class ListsController {
 		return service.myLists(CurrentUser.id(), itemId);
 	}
 
+	/** @param from opcional: listas que puedo ver y cuyos items lleva la nueva, en ese orden (ADR-146) */
 	@PostMapping("/me/lists")
 	@ResponseStatus(HttpStatus.CREATED)
-	ListSummaryView createList(@Valid @RequestBody ListRequest request) {
-		return service.create(CurrentUser.id(), request);
+	ListSummaryView createList(@Valid @RequestBody ListRequest request,
+			@RequestParam(required = false) List<UUID> from) {
+		return service.create(CurrentUser.id(), request, from == null ? List.of() : from);
+	}
+
+	/** Añade al final todo lo de otra lista que puedo ver y que aún no estaba. */
+	@PostMapping("/me/lists/{id}/from/{sourceId}")
+	ListAddedView addFromList(@PathVariable UUID id, @PathVariable UUID sourceId) {
+		return service.addFrom(CurrentUser.id(), id, sourceId);
 	}
 
 	@PatchMapping("/me/lists/{id}")

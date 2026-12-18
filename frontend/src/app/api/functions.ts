@@ -319,6 +319,8 @@ export type { ListMyLists$Params as ListMyLists$Params } from './fn/lists-contro
 export { listMyLists as listMyLists } from './fn/lists-controller/list-my-lists';
 export type { CreateList$Params as CreateList$Params } from './fn/lists-controller/create-list';
 export { createList as createList } from './fn/lists-controller/create-list';
+export type { AddFromList$Params as AddFromList$Params } from './fn/lists-controller/add-from-list';
+export { addFromList as addFromList } from './fn/lists-controller/add-from-list';
 export type { CopyList$Params as CopyList$Params } from './fn/lists-controller/copy-list';
 export { copyList as copyList } from './fn/lists-controller/copy-list';
 export type { DeleteList$Params as DeleteList$Params } from './fn/lists-controller/delete-list';

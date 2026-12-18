@@ -22,6 +22,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { problemKey } from '../../core/errors/problem';
 import { ReportButton } from '../../shared/report-button';
 import { Dialogs } from '../../shared/dialogs';
+import { openListFill } from '../../shared/list-fill-dialog';
 import { openListShare } from '../../shared/list-share-dialog';
 
 /**
@@ -123,6 +124,16 @@ import { EmptyState } from '../../shared/states';
                   </button>
                 }
                 <hc-report-button targetType="LIST" [targetId]="l.id" />
+              }
+              @if (l.canEdit) {
+                <button mat-stroked-button (click)="fill(l, 'bring')">
+                  <mat-icon>playlist_add</mat-icon>{{ t('listFill.bring') }}
+                </button>
+              }
+              @if (l.items.length) {
+                <button mat-stroked-button (click)="fill(l, 'use')">
+                  <mat-icon>playlist_add_check</mat-icon>{{ t('listFill.use') }}
+                </button>
               }
             </div>
           </header>
@@ -357,6 +368,12 @@ export class ListDetail {
       .invoke(deleteList, { id: this.id() })
       .then(() => this.router.navigate(['/lists']))
       .catch((e) => this.error(e));
+  }
+
+  /** Traer aquí lo de otra lista, o llevar esta a otra (ADR-146). */
+  protected async fill(l: ListDetailView, mode: 'use' | 'bring'): Promise<void> {
+    const done = await openListFill(this.dialog, { id: l.id, name: l.name, mode });
+    if (done && mode === 'bring') this.load(l.id);
   }
 
   protected share(l: ListDetailView): void {

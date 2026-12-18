@@ -115,7 +115,7 @@
       const TEXTS = es
         ? {
             offTitle: 'Sin conexión a internet',
-            offText: 'El móvil no tiene red. Activa el wifi o los datos.',
+            offText: 'Parece que el móvil no tiene red. Comprueba el wifi o los datos.',
             downTitle: 'No llego al servidor',
             downText: 'Tienes internet, pero HobbyCenter no contesta.',
             vpn: 'Si entras con Tailscale, abre la app Tailscale en este móvil y comprueba que está conectada. Si no, puede que el ordenador del servidor esté apagado.',
@@ -129,7 +129,7 @@
           }
         : {
             offTitle: 'No internet connection',
-            offText: 'Your phone has no network. Turn on Wi-Fi or mobile data.',
+            offText: 'Your phone seems to have no network. Check Wi-Fi or mobile data.',
             downTitle: 'Can’t reach the server',
             downText: 'You are online, but HobbyCenter is not answering.',
             vpn: 'If you use Tailscale, open the Tailscale app on this phone and check it is connected. Otherwise, the server computer may be off.',
@@ -152,11 +152,12 @@
       let state = Date.now() - enteredAt < JUST_ENTERED ? 'busy' : 'down';
       let trying = false;
 
+      // navigator.onLine puede equivocarse con una VPN: cambia el texto, pero nunca impide probar
       function paint() {
         const now = !navigator.onLine ? 'off' : state;
         $('title').textContent = TEXTS[now + 'Title'];
         $('text').textContent = TEXTS[now + 'Text'];
-        const vpn = now === 'down' && /\.ts\.net$/.test(server && new URL(server).hostname);
+        const vpn = now !== 'busy' && /\.ts\.net$/.test(server && new URL(server).hostname);
         $('tip').hidden = !vpn;
         $('tip').textContent = TEXTS.vpn;
       }
@@ -212,8 +213,10 @@
         if (!document.hidden) void connect(false);
       });
       setInterval(() => {
-        if (!document.hidden && navigator.onLine) void connect(false);
+        if (!document.hidden) void connect(false);
       }, EVERY);
+      // Al abrirse, un primer intento enseguida (salvo si el servidor acaba de contestar a medias)
+      if (state !== 'busy') setTimeout(() => void connect(false), 1500);
     </script>
   </body>
 </html>

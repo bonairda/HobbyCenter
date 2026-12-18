@@ -19,6 +19,7 @@ import { AVAILABLE_LANGS, DEFAULT_LANG, TranslocoHttpLoader } from './core/i18n/
 import { LanguageService } from './core/i18n/language.service';
 import { ThemeService } from './core/theme/theme.service';
 import { provideApiConfiguration } from './api/api-configuration';
+import { connectionInterceptor } from './core/network/connection.service';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { acceptLanguageInterceptor } from './core/i18n/accept-language.interceptor';
 import { AuthService } from './core/auth/auth.service';
@@ -37,7 +38,10 @@ export const appConfig: ApplicationConfig = {
       provide: MAT_FORM_FIELD_DEFAULT_OPTIONS,
       useValue: { appearance: 'outline', subscriptSizing: 'dynamic' },
     },
-    provideHttpClient(withFetch(), withInterceptors([acceptLanguageInterceptor, authInterceptor])),
+    provideHttpClient(
+      withFetch(),
+      withInterceptors([acceptLanguageInterceptor, authInterceptor, connectionInterceptor]),
+    ),
     provideApiConfiguration(''),
     provideTransloco({
       config: {

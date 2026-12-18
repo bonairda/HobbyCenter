@@ -11,12 +11,14 @@ import { ListRequest } from '../../models/list-request';
 import { ListSummaryView } from '../../models/list-summary-view';
 
 export interface CreateList$Params {
+  from?: Array<string>;
       body: ListRequest
 }
 
 export function createList(http: HttpClient, rootUrl: string, params: CreateList$Params, context?: HttpContext): Observable<StrictHttpResponse<ListSummaryView>> {
   const rb = new RequestBuilder(rootUrl, createList.PATH, 'post');
   if (params) {
+    rb.query('from', params.from, {});
     rb.body(params.body, 'application/json');
   }
 

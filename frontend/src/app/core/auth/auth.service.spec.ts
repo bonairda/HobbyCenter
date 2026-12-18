@@ -1,7 +1,9 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Api } from '../../api/api';
 import { refresh } from '../../api/fn/auth-controller/refresh';
+import { me } from '../../api/fn/me-controller/me';
 import { FakeApi } from '../../../testing/fakes';
 import { AppearanceService } from '../theme/appearance.service';
 import { LanguageService } from '../i18n/language.service';
@@ -15,7 +17,7 @@ describe('AuthService session hint', () => {
   beforeEach(() => {
     localStorage.clear();
     // Sin cookie de refresh: el servidor responde 401
-    api = new FakeApi().on(refresh, () => Promise.reject(new Error('401')));
+    api = new FakeApi().on(refresh, () => Promise.reject(new HttpErrorResponse({ status: 401 })));
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -38,6 +40,17 @@ describe('AuthService session hint', () => {
     localStorage.setItem('hc-session', '0');
     await auth.init();
     expect(api.callsTo(refresh).length).toBe(0);
+  });
+
+  it('keeps the session when the server cannot be reached', async () => {
+    localStorage.setItem('hc-session', '1');
+    // Sin token, /me contesta 401 aunque la sesión siga siendo buena
+    api.on(me, () => Promise.reject(new HttpErrorResponse({ status: 401 })));
+    for (const status of [0, 503, 504]) {
+      api.on(refresh, () => Promise.reject(new HttpErrorResponse({ status })));
+      await auth.init();
+      expect(sessionHint()).toBe('1');
+    }
   });
 
   it('always tries after a sign-in with Google (forced)', async () => {

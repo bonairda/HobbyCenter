@@ -18,6 +18,7 @@ import { Api } from '../../api/api';
 import { patchMyItem } from '../../api/fn/collection-controller/patch-my-item';
 import { autocompleteItems } from '../../api/fn/items-controller/autocomplete-items';
 import { copyList } from '../../api/fn/lists-controller/copy-list';
+import { openListFill } from '../../shared/list-fill-dialog';
 import { openListShare } from '../../shared/list-share-dialog';
 import { MatDialog } from '@angular/material/dialog';
 import { addListItem } from '../../api/fn/lists-controller/add-list-item';
@@ -172,6 +173,9 @@ const MAX_MARKS = 500;
                   <mat-icon>content_copy</mat-icon>{{ t('listShare.copy') }}
                 </button>
               }
+              <button mat-stroked-button type="button" (click)="useInList()">
+                <mat-icon>playlist_add_check</mat-icon>{{ t('listFill.use') }}
+              </button>
             }
             @if (missingNotWished() > 0) {
               <button mat-stroked-button type="button" (click)="wishlistMissing()">
@@ -821,6 +825,15 @@ export class SetDetail {
       name: s.name,
       path: `/h/${this.hobby()}/sets/${this.key()}`,
       isPublic: s.publicSet,
+    });
+  }
+
+  /** Llevar sus items a otra lista, nueva o mía (ADR-146). */
+  protected useInList(): void {
+    void openListFill(this.dialog, {
+      id: this.listId(),
+      name: this.summary()!.name,
+      mode: 'use',
     });
   }
 

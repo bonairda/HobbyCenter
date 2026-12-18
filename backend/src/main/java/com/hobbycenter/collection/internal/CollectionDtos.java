@@ -109,6 +109,11 @@ final class CollectionDtos {
 	record TrackingStateView(@Schema(requiredMode = REQUIRED) String code, @Schema(requiredMode = REQUIRED) String label) {
 	}
 
+	/** @param skipped los que ya estaban, los de otro hobby y los que ya no se publican */
+	record ListAddedView(@Schema(requiredMode = REQUIRED) int added,
+			@Schema(requiredMode = REQUIRED) int skipped) {
+	}
+
 	/** @param set seguirla como un set propio (ADR-116; necesita hobby). Null: no se cambia. */
 	record ListRequest(@NotBlank String name, String description, UserList.Visibility visibility, boolean ranked,
 			String hobby, Boolean set) {

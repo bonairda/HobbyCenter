@@ -39,7 +39,7 @@
       "DARK": "Tema: oscuro"
     },
     "userMenu": "Menú de usuario",
-    "offline": "Sin conexión. Ves lo último que se cargó; los cambios no se guardarán hasta que vuelva.",
+    "offline": "Sin conexión con HobbyCenter. Ves lo último que se cargó; los cambios no se guardarán hasta que vuelva.",
     "dismissAnnouncement": "Cerrar el aviso"
   },
   "home": {
@@ -3942,6 +3942,29 @@
     "copyDone": "Copia guardada en Mis listas. Solo la ves tú.",
     "leave": "Quitarme",
     "leaveConfirm": "¿Dejar de tener acceso a esta lista?"
+  },
+  "listFill": {
+    "use": "Usar en otra lista",
+    "bring": "Añadir desde otra lista",
+    "useTitle": "Usar «{{name}}» en otra lista",
+    "bringTitle": "Añadir a «{{name}}» lo de otra lista",
+    "lead": "Se añade todo de una vez, sin repetir lo que ya esté.",
+    "where": "¿En cuál?",
+    "which": "¿De qué lista?",
+    "newList": "Crear una lista nueva",
+    "noLists": "No tienes otra lista con items, ni te han compartido ninguna.",
+    "add": "Añadir todo",
+    "startFrom": "Partir de otras listas (opcional)",
+    "added": "{count, plural, =0 {No había nada nuevo que añadir.} one {Se ha añadido # item.} other {Se han añadido # items.}}",
+    "skipped": "{count, plural, one {# ya estaba o no encaja en esta lista.} other {# ya estaban o no encajan en esta lista.}}"
+  },
+  "addMenu": {
+    "fromCatalog": "Buscar en el catálogo",
+    "search": "Buscar algo que tengo",
+    "scan": "Escanear",
+    "import": "Traer de otra web",
+    "list": "Crear una lista",
+    "propose": "Proponer algo que falta"
   },
   "importHub": {
     "title": "Traer de otras webs",

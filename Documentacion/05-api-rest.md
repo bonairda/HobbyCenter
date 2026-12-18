@@ -150,6 +150,8 @@ Otros errores: 400 `hobby-required`, `type-required`, `attribute-not-filterable`
 | GET | `/users/{username}/lists` | 🔓 | Listas públicas (todas si es la propia) |
 | GET | `/me/lists?itemId=` | 🔐 | Mis listas (`containsItem` si se pasa `itemId`) |
 | POST | `/me/lists` | 🔐 ⭐ `lists.max_lists` | `{name, description, visibility, ranked, hobby?, set?}`. `set`: se sigue como set propio y necesita hobby ([ADR-116](08-registro-decisiones.md#adr-116)). Si es pública, el nombre y la descripción pasan por `ContentGuard`. La respuesta lleva `set` |
+| POST | `/me/lists?from=` | 🔐 ⭐ límites de listas | La nueva lleva los items de esas listas (hasta 20, que se puedan ver) ([ADR-146](08-registro-decisiones.md#adr-146)) |
+| POST | `/me/lists/{id}/from/{sourceId}` | 🔐 dueño o con permiso para editar ⭐ `lists.max_items_per_list` | Añade todo lo de otra lista que se pueda ver. `{added, skipped}` |
 | PATCH/DELETE | `/me/lists/{id}` | 🔐 dueño | Editar / borrar |
 | PUT/DELETE | `/me/lists/{id}/items/{itemId}` | 🔐 dueño o con permiso para editar ⭐ `lists.max_items_per_list` | Añadir (al final; `{note?}`) / quitar. 422 `wrong-hobby` |
 | PUT | `/me/lists/{id}/order` | 🔐 dueño o con permiso para editar | `{itemIds}`: esos primero, en ese orden |

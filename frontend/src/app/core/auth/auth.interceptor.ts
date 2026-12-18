@@ -27,7 +27,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         error.status === 401 &&
         isApi &&
         !isAuthEndpoint &&
-        token;
+        // Sin token pero con sesión: se abrió sin conexión con la copia guardada
+        (token || auth.isAuthenticated());
       if (!expired) {
         // Panel o tienda sin la verificación en dos pasos (ADR-093)
         if (error instanceof HttpErrorResponse && error.status === 403 && isApi) {
@@ -39,7 +40,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       return from(auth.refresh()).pipe(
         switchMap((ok) => {
           if (!ok) {
-            void auth.sessionExpired();
+            // Si solo no se llega al servidor, la sesión sigue
+            if (!auth.isAuthenticated()) void auth.sessionExpired();
             return throwError(() => error);
           }
           return next(withToken(auth.accessToken()));

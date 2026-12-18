@@ -393,14 +393,18 @@
       @if (isMobile() && auth.isAuthenticated()) {
         <nav class="shell__bottom-nav" [attr.aria-label]="t('shell.bottomNav')">
           @for (item of bottomNav(); track item.labelKey) {
-            <a
-              [routerLink]="item.route"
-              routerLinkActive="is-active"
-              [routerLinkActiveOptions]="{ exact: item.route === '/' }"
-            >
-              <mat-icon>{{ item.icon }}</mat-icon>
-              <span>{{ t(item.labelKey) }}</span>
-            </a>
+            @if (item.labelKey === 'nav.add') {
+              <hc-add-menu [hobby]="currentHobby()" />
+            } @else {
+              <a
+                [routerLink]="item.route"
+                routerLinkActive="is-active"
+                [routerLinkActiveOptions]="{ exact: item.route === '/' }"
+              >
+                <mat-icon>{{ item.icon }}</mat-icon>
+                <span>{{ t(item.labelKey) }}</span>
+              </a>
+            }
           }
         </nav>
       }
