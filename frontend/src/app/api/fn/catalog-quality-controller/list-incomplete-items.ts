@@ -12,7 +12,8 @@ import { PageResponseIncompleteItemView } from '../../models/page-response-incom
 export interface ListIncompleteItems$Params {
   hobby?: string;
   type?: string;
-  missing?: 'COVER' | 'DESCRIPTION' | 'ATTRIBUTES';
+  missing?: 'COVER' | 'ATTRIBUTES' | 'RELEASE_DATE' | 'DESCRIPTION';
+  priority?: 'HIGH' | 'MEDIUM' | 'LOW';
   page?: number;
   size?: number;
 }
@@ -23,6 +24,7 @@ export function listIncompleteItems(http: HttpClient, rootUrl: string, params?: 
     rb.query('hobby', params.hobby, {});
     rb.query('type', params.type, {});
     rb.query('missing', params.missing, {});
+    rb.query('priority', params.priority, {});
     rb.query('page', params.page, {});
     rb.query('size', params.size, {});
   }

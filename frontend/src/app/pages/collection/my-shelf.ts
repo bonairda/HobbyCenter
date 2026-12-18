@@ -1,3 +1,4 @@
+import { keepOnBack, keepSignals, pagesUpTo } from '../../core/navigation/back.service';
 import { saveFile } from '../../shared/files';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
@@ -369,14 +370,29 @@ export class MyShelf {
   protected readonly pickedIds = computed(() => [...this.picked()]);
 
   constructor() {
+    let restored = keepSignals('shelf', {
+      q: this.q,
+      status: this.status,
+      sort: this.sort,
+      view: this.view,
+    });
+    let restoredPage = 0;
+    keepOnBack(
+      'shelf.page',
+      () => this.page,
+      (p) => (restoredPage = p),
+    );
     effect(() => {
       const slug = this.hobby();
       const shelf = this.shelf();
       const section = this.section();
       this.language.current();
       untracked(() => {
-        this.sort.set(shelf === 'wishlist' ? 'priority' : 'updated');
-        this.status.set(null);
+        if (!restored) {
+          this.sort.set(shelf === 'wishlist' ? 'priority' : 'updated');
+          this.status.set(null);
+        }
+        restored = false;
         this.api.invoke(getActiveHobby, { slug }).then((d) => this.hobbyDetail.set(d));
         this.api.invoke(getMyItemStats, { hobby: slug, section }).then((s) => this.stats.set(s));
         if (this.shelf() === 'collection') {
@@ -390,7 +406,8 @@ export class MyShelf {
           .invoke(listTrackingStates, { slug })
           .then((s) => this.states.set(s))
           .catch(() => this.states.set([]));
-        this.load(0);
+        this.load(restoredPage, true);
+        restoredPage = 0;
       });
     });
   }
@@ -437,11 +454,12 @@ export class MyShelf {
     this.debounce = setTimeout(() => this.load(0), 300);
   }
 
-  protected load(page: number): void {
+  /** @param all también las páginas anteriores (al volver atrás) */
+  protected load(page: number, all = page === 0): void {
     this.loading.set(true);
     const collection = this.shelf() === 'collection';
-    this.api
-      .invoke(listMyItems, {
+    const get = (n: number) =>
+      this.api.invoke(listMyItems, {
         hobby: this.hobby(),
         section: this.section(),
         inCollection: collection ? true : undefined,
@@ -449,12 +467,13 @@ export class MyShelf {
         status: this.status() ?? undefined,
         q: this.q().trim() || undefined,
         sort: this.sort(),
-        page,
+        page: n,
         size: 24,
-      })
+      });
+    (all ? pagesUpTo(page, get) : get(page))
       .then((p) => {
         this.page = page;
-        this.items.set(page === 0 ? p.content : [...this.items(), ...p.content]);
+        this.items.set(all ? p.content : [...this.items(), ...p.content]);
         this.total.set(p.totalElements);
       })
       .finally(() => this.loading.set(false));

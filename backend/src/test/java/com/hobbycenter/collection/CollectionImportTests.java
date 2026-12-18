@@ -100,6 +100,66 @@ class CollectionImportTests {
 			});
 	}
 
+	/** ADR-148: el año y la edición deciden entre dos que se llaman igual; si no se sabe, se pregunta. */
+	@Test
+	void yearAndSetTellApartItemsWithTheSameTitle() {
+		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		String suffix = UUID.randomUUID().toString().substring(0, 8);
+		UUID old = item("Guarida Oscura " + suffix);
+		UUID remake = item("Guarida Oscura " + suffix);
+		jdbc.sql("UPDATE items SET release_date = DATE '2005-01-11' WHERE id = :id").param("id", old).update();
+		jdbc.sql("UPDATE items SET release_date = DATE '2023-03-24' WHERE id = :id").param("id", remake).update();
+		String csv = """
+				titulo;lanzamiento
+				Guarida Oscura %1$s;2005
+				Guarida Oscura %1$s;2023
+				Guarida Oscura %1$s;1999
+				""".formatted(suffix);
+		assertThat(send(ana, "/api/v1/me/items/import/preview",
+				json.writeValueAsString(Map.of("hobby", "gaming", "csv", csv)))).bodyJson().satisfies(j -> {
+					assertThat(j).extractingPath("$.rows[*].match").isEqualTo(List.of("MATCHED", "MATCHED", "DOUBTFUL"));
+					assertThat(j).extractingPath("$.rows[0].candidate.itemId").isEqualTo(old.toString());
+					assertThat(j).extractingPath("$.rows[1].candidate.itemId").isEqualTo(remake.toString());
+					assertThat(j).extractingPath("$.rows[1].candidate.detail").isEqualTo("2023");
+				});
+
+		UUID base = card("Ratón Eléctrico " + suffix, "base1", "Base Set", "58");
+		UUID jungle = card("Ratón Eléctrico " + suffix, "base2", "Jungle", "60");
+		String cards = """
+				titulo;edicion;numero
+				Ratón Eléctrico %1$s;Base Set;058/102
+				Ratón Eléctrico %1$s;base2;
+				Ratón Eléctrico %1$s;Base Set;99
+				Ratón Eléctrico %1$s;;
+				""".formatted(suffix);
+		assertThat(send(ana, "/api/v1/me/items/import/preview",
+				json.writeValueAsString(Map.of("hobby", "tcg", "csv", cards)))).bodyJson().satisfies(j -> {
+					assertThat(j).extractingPath("$.rows[*].match")
+						.isEqualTo(List.of("MATCHED", "MATCHED", "DOUBTFUL", "DOUBTFUL"));
+					assertThat(j).extractingPath("$.rows[0].candidate.itemId").isEqualTo(base.toString());
+					assertThat(j).extractingPath("$.rows[0].candidate.detail").isEqualTo("Base Set #58");
+					assertThat(j).extractingPath("$.rows[1].candidate.itemId").isEqualTo(jungle.toString());
+				});
+	}
+
+	private UUID card(String title, String code, String set, String number) {
+		UUID id = UUID.randomUUID();
+		jdbc.sql("""
+				INSERT INTO items (id, hobby_id, content_type_id, schema_version, title, slug, origin, status, attributes)
+				SELECT :id, t.hobby_id, t.id, 1, :title, :slug, 'ADMIN', 'PUBLISHED',
+				       jsonb_build_object('game', 'POKEMON', 'setCode', :code, 'set', :set, 'collectorNumber', :num)
+				FROM content_types t WHERE t.id = CAST('01900000-0000-7000-8000-000000000902' AS uuid)
+				""")
+			.param("id", id)
+			.param("title", title)
+			.param("slug", "imp-" + id)
+			.param("code", code)
+			.param("set", set)
+			.param("num", number)
+			.update();
+		return id;
+	}
+
 	private UUID item(String title) {
 		UUID id = UUID.randomUUID();
 		jdbc.sql("""

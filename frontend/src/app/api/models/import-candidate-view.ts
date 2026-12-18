@@ -4,6 +4,7 @@
 export interface ImportCandidateView {
   contentType?: string;
   coverUrl?: string;
+  detail?: string;
   itemId: string;
   title: string;
 }

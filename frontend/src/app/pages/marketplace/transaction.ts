@@ -1,3 +1,4 @@
+import { BackLink } from '../../shared/back-link';
 import { ProtectedPayment } from '../../shared/protected-payment';
 import { MessagesService } from '../../core/messages/messages.service';
 import { Component, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
@@ -40,6 +41,7 @@ const REFRESH_MS = 15_000;
 @Component({
   selector: 'hc-transaction',
   imports: [
+    BackLink,
     ProtectedPayment,
     DatePipe,
     FormsModule,
@@ -56,7 +58,7 @@ const REFRESH_MS = 15_000;
       @if (notFound()) {
         <h1>{{ t('notFound.title') }}</h1>
       } @else if (tx(); as x) {
-        <a class="back" routerLink="/marketplace/me"
+        <a class="back" hcBack="/marketplace/me"
           ><mat-icon inline>arrow_back</mat-icon> {{ t('market.mine') }}</a
         >
         <header class="head">

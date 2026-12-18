@@ -61,7 +61,7 @@ const RAIL = 14;
           </div>
           <div class="rail">
             @for (i of upcoming(); track i.id) {
-              <div>
+              <div class="dated">
                 <hc-item-card [item]="i" />
                 <span class="when"
                   ><mat-icon aria-hidden="true">event</mat-icon

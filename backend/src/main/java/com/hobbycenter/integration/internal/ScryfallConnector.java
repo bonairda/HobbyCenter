@@ -81,7 +81,8 @@ class ScryfallConnector implements CatalogConnector {
 			}
 			LocalDate date = date(c);
 			hits.add(new ExternalHit(text(c.path("id")), text(c.path("name")), date == null ? null : date.getYear(),
-					image(c, "normal"), List.of(text(c.path("set_name")) + " #" + text(c.path("collector_number")))));
+					image(c, "normal"), List.of(text(c.path("set_name")) + " #" + text(c.path("collector_number"))),
+					text(c.path("set_name")), text(c.path("collector_number"))));
 		}
 		return hits;
 	}

@@ -51,6 +51,8 @@ interface BottomEntry {
   labelKey: string;
   icon: string;
   route: string;
+  /** El botón grande. */
+  main?: boolean;
 }
 
 const COLLAPSED_KEY = 'hc.nav.collapsed';
@@ -262,12 +264,31 @@ export class Shell {
 
   private readonly canAdd = signal(false);
 
-  /** Barra inferior móvil: accesos fijos, y «Añadir» solo donde hay algo que añadir (ADR-147). */
+  /** En un hobby que se escanea (las cartas), el botón grande de la barra inferior (ADR-151). */
+  private readonly scanHobby = computed(() => {
+    const hobby = this.currentHobby();
+    return hobby && this.navigation.hobbyHas(hobby, '/scan') ? hobby : null;
+  });
+
+  /**
+   * Barra inferior móvil: accesos fijos, y «Añadir» solo donde hay algo que añadir (ADR-147). Donde
+   * se escanea, «Escanear» ocupa el sitio de «Explorar»: caben cinco.
+   */
   protected readonly bottomNav = computed<BottomEntry[]>(() => [
     { labelKey: 'nav.home', icon: 'home', route: '/' },
     { labelKey: 'nav.search', icon: 'search', route: '/search' },
+    ...(this.scanHobby()
+      ? [
+          {
+            labelKey: 'addMenu.scan',
+            icon: 'document_scanner',
+            route: `/h/${this.scanHobby()}/scan`,
+            main: true,
+          },
+        ]
+      : []),
     ...(this.canAdd() ? [{ labelKey: 'nav.add', icon: 'add_circle', route: '' }] : []),
-    { labelKey: 'nav.explore', icon: 'explore', route: '/explore' },
+    ...(this.scanHobby() ? [] : [{ labelKey: 'nav.explore', icon: 'explore', route: '/explore' }]),
     {
       labelKey: 'nav.profile',
       icon: 'person',

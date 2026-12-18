@@ -104,7 +104,7 @@ type ChoiceKey = keyof typeof CHOICES;
             }
           </mat-select>
         </mat-form-field>
-        <div>
+        <div class="save-bar">
           <button mat-flat-button type="submit" [disabled]="saving() || form.pristine">
             {{ t('common.save') }}
           </button>

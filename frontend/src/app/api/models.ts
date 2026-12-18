@@ -178,6 +178,7 @@ export type { ImportRowErrorView } from './models/import-row-error-view';
 export type { InboxReadRequest } from './models/inbox-read-request';
 export type { InboxThreadView } from './models/inbox-thread-view';
 export type { InboxUnreadView } from './models/inbox-unread-view';
+export type { IncompleteCountsView } from './models/incomplete-counts-view';
 export type { IncompleteItemView } from './models/incomplete-item-view';
 export type { IntegrationRequest } from './models/integration-request';
 export type { IntegrationView } from './models/integration-view';

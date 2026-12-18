@@ -78,7 +78,7 @@
         <mat-slide-toggle [(ngModel)]="f.visible">{{
           t('admin.navigation.visible')
         }}</mat-slide-toggle>
-        <div class="actions">
+        <div class="save-bar">
           <button mat-flat-button (click)="save()" [disabled]="!f.label['es'] || !f.route">
             {{ t('common.save') }}
           </button>

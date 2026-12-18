@@ -1,3 +1,4 @@
+import { KeepTab } from '../../../shared/back-link';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -44,6 +45,7 @@ interface EditTheme extends AdminThemeView {
 @Component({
   selector: 'hc-admin-widgets',
   imports: [
+    KeepTab,
     FormsModule,
     MatButtonModule,
     MatFormFieldModule,
@@ -57,7 +59,7 @@ interface EditTheme extends AdminThemeView {
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('admin.widgets.title') }}</h1>
-      <mat-tab-group animationDuration="0ms">
+      <mat-tab-group hcKeepTab animationDuration="0ms">
         <mat-tab [label]="t('admin.widgets.widgets')">
           <p class="muted">{{ t('admin.widgets.widgetsLead') }}</p>
           @for (w of widgets(); track w.code) {

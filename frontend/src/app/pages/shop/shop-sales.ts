@@ -71,7 +71,7 @@ export const PAYMENT_METHODS = ['IN_STORE', 'CASH_ON_DELIVERY', 'BIZUM', 'TRANSF
             ></textarea>
             <mat-hint>{{ t('shopSales.instructionsHint') }}</mat-hint>
           </mat-form-field>
-          <div>
+          <div class="save-bar">
             <button mat-flat-button type="submit" [disabled]="busy() || selected().size === 0">
               {{ t('shopSales.save') }}
             </button>

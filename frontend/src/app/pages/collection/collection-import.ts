@@ -1,3 +1,4 @@
+import { BackLink } from '../../shared/back-link';
 import { saveFile } from '../../shared/files';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -53,6 +54,7 @@ const RETRIES = 10;
 @Component({
   selector: 'hc-collection-import',
   imports: [
+    BackLink,
     FormsModule,
     MatInputModule,
     RouterLink,
@@ -66,7 +68,7 @@ const RETRIES = 10;
   ],
   template: `
     <ng-container *transloco="let t">
-      <a mat-button [routerLink]="['/h', hobby(), 'collection']">
+      <a mat-button [hcBack]="['/h', hobby(), 'collection']">
         <mat-icon>arrow_back</mat-icon>{{ t('collectionImport.back') }}
       </a>
       <h1 class="page-title">{{ t('collectionImport.title') }}</h1>
@@ -153,6 +155,9 @@ const RETRIES = 10;
                     <a [routerLink]="['/h', hobby(), 'items', c.itemId]" target="_blank">{{
                       c.title
                     }}</a>
+                    @if (c.detail) {
+                      <span>{{ c.detail }}</span>
+                    }
                   </span>
                 } @else if (row.match === 'NEW') {
                   <span class="why">

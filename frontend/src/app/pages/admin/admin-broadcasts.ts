@@ -189,7 +189,7 @@ interface Form {
             }
           </fieldset>
 
-          <div class="buttons">
+          <div class="save-bar">
             <button mat-flat-button type="submit" [disabled]="!valid(f)">
               {{ t('admin.broadcasts.saveDraft') }}
             </button>

@@ -1,3 +1,4 @@
+import { keepOnBack } from '../../../core/navigation/back.service';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -345,7 +346,28 @@ export class AdminImport {
       this.importable().every((h) => this.selected().has(h.externalId)),
   );
 
+  /** Búsqueda que había antes de abrir un item (al volver atrás). */
+  private restore?: () => void;
+
   constructor() {
+    keepOnBack(
+      'import',
+      () => ({
+        provider: this.provider(),
+        hits: this.hits(),
+        searched: this.searched(),
+        results: this.results(),
+        titles: [...this.titles],
+      }),
+      (v) =>
+        (this.restore = () => {
+          this.provider.set(v.provider);
+          this.hits.set(v.hits);
+          this.searched.set(v.searched);
+          this.results.set(v.results);
+          v.titles.forEach(([id, title]) => this.titles.set(id, title));
+        }),
+    );
     this.api
       .invoke(listActiveHobbies)
       .then((h) => this.hobbies.set(h))
@@ -371,6 +393,8 @@ export class AdminImport {
       .then((list) => {
         this.providers.set(list);
         if (list.length === 1) this.provider.set(list[0].code);
+        this.restore?.();
+        this.restore = undefined;
       })
       .catch(() => this.providers.set([]))
       .finally(() => this.providersLoaded.set(true));

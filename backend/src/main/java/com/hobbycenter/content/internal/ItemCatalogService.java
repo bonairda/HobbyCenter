@@ -40,8 +40,11 @@ class ItemCatalogService implements ItemCatalog {
 
 	private final CardSets cardSets;
 
+	private final ItemConflicts conflicts;
+
 	ItemCatalogService(ItemRepository items, JdbcClient jdbc, ApplicationEventPublisher events, Clock clock,
-			EditionService editions, CardSets cardSets) {
+			EditionService editions, CardSets cardSets, ItemConflicts conflicts) {
+		this.conflicts = conflicts;
 		this.editions = editions;
 		this.cardSets = cardSets;
 		this.items = items;
@@ -104,39 +107,56 @@ class ItemCatalogService implements ItemCatalog {
 
 	@Override
 	@Transactional(readOnly = true)
-	public Map<String, ItemSummary> similarTitles(UUID contentTypeId, String section, Collection<String> titles) {
+	public Map<Wanted, SimilarItem> similarItems(UUID contentTypeId, String section, Collection<Wanted> wanted) {
 		String attribute = cardSets.sectionAttribute(contentTypeId, section);
-		Map<String, UUID> ids = new java.util.LinkedHashMap<>();
-		for (String title : new java.util.LinkedHashSet<>(titles)) {
-			if (title == null || title.isBlank()) {
+		String groupings = conflicts.groupings(List.of(contentTypeId));
+		boolean cards = conflicts.grouping(contentTypeId) != null;
+		record Found(UUID id, boolean conflict) {
+		}
+		Map<Wanted, Found> best = new java.util.LinkedHashMap<>();
+		for (Wanted w : new java.util.LinkedHashSet<>(wanted)) {
+			if (w.title() == null || w.title().isBlank()) {
 				continue;
 			}
+			// Entre los que no contradicen nada, el más parecido; si no hay, el más parecido de los otros
 			jdbc.sql("""
-					SELECT id FROM items i
-					WHERE content_type_id = :type AND status = 'PUBLISHED' AND deleted_at IS NULL
-					  AND (CAST(:sectionAttr AS text) IS NULL OR i.attributes ->> CAST(:sectionAttr AS text) = :section)
-					  AND hc_unaccent(lower(title)) % hc_unaccent(lower(:title))
-					  AND similarity(hc_unaccent(lower(title)), hc_unaccent(lower(:title))) >= :min
-					ORDER BY similarity(hc_unaccent(lower(title)), hc_unaccent(lower(:title))) DESC, id
+					SELECT id, conflict FROM (
+					  SELECT i.id, similarity(hc_unaccent(lower(i.title)), hc_unaccent(lower(:title))) AS score,
+					         hc_item_conflict(i.release_date, i.attributes, NULL, CAST(:wanted AS jsonb),
+					                          CAST(:groupings AS jsonb) -> i.content_type_id::text) AS conflict
+					  FROM items i
+					  WHERE i.content_type_id = :type AND i.status = 'PUBLISHED' AND i.deleted_at IS NULL
+					    AND (CAST(:sectionAttr AS text) IS NULL OR i.attributes ->> CAST(:sectionAttr AS text) = :section)
+					    AND hc_unaccent(lower(i.title)) % hc_unaccent(lower(:title))) x
+					WHERE score >= :min
+					ORDER BY conflict, score DESC, id
 					LIMIT 1
 					""")
 				.param("type", contentTypeId)
 				.param("sectionAttr", attribute)
 				.param("section", section)
-				.param("title", title)
+				.param("title", w.title())
+				.param("wanted", conflicts.attributes(contentTypeId, w))
+				.param("groupings", groupings)
 				.param("min", CatalogQualityService.DUPLICATE_SIMILARITY)
-				.query(UUID.class)
+				.query((rs, n) -> new Found(rs.getObject("id", UUID.class), rs.getBoolean("conflict")))
 				.optional()
-				.ifPresent(id -> ids.put(title, id));
+				.ifPresent(f -> best.put(w, f));
 		}
-		Map<UUID, ItemSummary> found = find(ids.values());
-		Map<String, ItemSummary> out = new java.util.LinkedHashMap<>();
-		ids.forEach((title, id) -> {
-			if (found.containsKey(id)) {
-				out.put(title, found.get(id));
+		Map<UUID, ItemSummary> found = find(best.values().stream().map(Found::id).toList());
+		Map<Wanted, SimilarItem> out = new java.util.LinkedHashMap<>();
+		best.forEach((w, f) -> {
+			if (found.containsKey(f.id())) {
+				boolean knownPrint = !cards || w.set() != null && !w.set().isBlank();
+				out.put(w, new SimilarItem(found.get(f.id()), f.conflict(), !f.conflict() && knownPrint));
 			}
 		});
 		return out;
+	}
+
+	@Override
+	public String distinction(ItemSummary item) {
+		return ItemViews.distinction(item.releaseDate(), item.attributes(), conflicts.grouping(item.contentTypeId()));
 	}
 
 	@Override

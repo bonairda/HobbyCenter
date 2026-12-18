@@ -1487,9 +1487,17 @@
     "quality": {
       "title": "Catalog quality",
       "lead": "Published items that are missing something, and possible duplicates of the same type.",
+      "priorityFilter": "Priority",
+      "priority": {
+        "HIGH": "High",
+        "MEDIUM": "Medium",
+        "LOW": "Low"
+      },
+      "without": "Missing: {{name}}",
       "missingFilter": "What is missing",
       "missing": {
         "COVER": "No cover",
+        "RELEASE_DATE": "No date",
         "DESCRIPTION": "No description",
         "ATTRIBUTES": "Missing required data"
       },
@@ -2907,7 +2915,22 @@
     "read": "Read the card",
     "photo": "From a photo",
     "hintCode": "Place the barcode inside the frame; it is read automatically.",
-    "hintText": "Frame the whole card, in good light and without glare, and press “Read the card”. It reads the name and, at the bottom, the set, number and year. The photo never leaves your device.",
+    "hintText": "Hold the card in front of the camera: it is found and read by itself, with no need to line it up. The name and, at the bottom, the set, number and year are read. The photo never leaves your device.",
+    "blocked": {
+      "prompt": "Scanning needs the camera, and it is not allowed yet. Allow it when asked.",
+      "settings": "The camera is denied for HobbyCenter. Turn it on in settings: Permissions → Camera → Allow. It will start when you come back.",
+      "browser": "The camera is blocked for this page. Tap the icon next to the address, allow the camera and try again."
+    },
+    "allow": {
+      "prompt": "Allow camera",
+      "settings": "Open settings",
+      "browser": "Try again"
+    },
+    "looking": "Looking for the card…",
+    "found": "Card found. Reading, hold still…",
+    "closer": "Move a little closer, with light and no glare",
+    "again": "Scan another",
+    "notYet": "It can't be read well yet. Move closer or fix the text below.",
     "cameraError": "The camera could not be used. Check the permission or pick a photo.",
     "reading": "Reading the text… (the first time the reader is downloaded, a few seconds)",
     "searching": "Searching…",
@@ -2931,8 +2954,6 @@
     "noBarcode": "No barcode was found in the image.",
     "ocrFailed": "The text could not be read. Try with more light or another photo.",
     "footer": "Footer: set, number and year",
-    "zoneName": "Name",
-    "zoneFooter": "Set and number",
     "readAs": "Read on the card: {{read}}",
     "exact": "This is the printing",
     "otherPrint": "Your printing is not in the catalogue. These are other printings of the same card; you can import yours below."
@@ -3265,7 +3286,7 @@
     "title": "Bring my collection",
     "lead": "Upload a CSV with your collection and we'll match it with the catalog. You'll review every row before anything is saved.",
     "tipExport": "You can use the CSV HobbyCenter exports, your own spreadsheet saved as CSV or our template, or an export from Goodreads, Letterboxd, BoardGameGeek or MyAnimeList.",
-    "tipColumns": "Columns we understand: title, code (barcode or ISBN), quantity, condition, price, currency, purchase date, rating and notes.",
+    "tipColumns": "Columns we understand: title, year, set and number (for cards), code (barcode or ISBN), quantity, condition, price, currency, purchase date, rating and notes.",
     "tipMerge": "Nothing is deleted: if you already had an item, it's updated with the file.",
     "choose": "Choose CSV file",
     "template": "Download template",

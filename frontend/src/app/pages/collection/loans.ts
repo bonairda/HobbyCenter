@@ -1,3 +1,4 @@
+import { KeepTab } from '../../shared/back-link';
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -23,6 +24,7 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
 @Component({
   selector: 'hc-loans',
   imports: [
+    KeepTab,
     RouterLink,
     MatButtonModule,
     MatIconModule,
@@ -36,7 +38,7 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
       <h1 class="page-title">{{ t('loans.pageTitle') }}</h1>
       <p class="lead">{{ t('loans.lead') }}</p>
       @if (loans(); as l) {
-        <mat-tab-group mat-stretch-tabs="false">
+        <mat-tab-group hcKeepTab mat-stretch-tabs="false">
           <mat-tab [label]="t('loans.lentTab', { count: out(l.lent) })">
             @for (x of l.lent; track x.id) {
               <article class="loan" [class.done]="x.returnedOn" [class.late]="isLate(x)">

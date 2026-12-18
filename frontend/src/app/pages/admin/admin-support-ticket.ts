@@ -1,3 +1,4 @@
+import { BackLink } from '../../shared/back-link';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -32,6 +33,7 @@ import {
 @Component({
   selector: 'hc-admin-support-ticket',
   imports: [
+    BackLink,
     DatePipe,
     FormsModule,
     RouterLink,
@@ -48,7 +50,7 @@ import {
   ],
   template: `
     <ng-container *transloco="let t">
-      <a mat-button class="back" routerLink="/admin/support">
+      <a mat-button class="back" hcBack="/admin/support">
         <mat-icon>arrow_back</mat-icon>{{ t('support.title') }}
       </a>
       @if (notFound()) {

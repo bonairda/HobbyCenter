@@ -20,12 +20,21 @@ section {
   grid-auto-columns: 156px;
   gap: 12px;
   padding: 4px 2px 12px;
-  overflow-x: auto;
+  overflow: auto hidden;
   scroll-snap-type: x proximity;
   scrollbar-width: thin;
   > * {
     min-width: 0;
     scroll-snap-align: start;
+  }
+}
+/* La tarjeta se queda con lo que deja la fecha: si no, la fila se sale por abajo */
+.dated {
+  display: flex;
+  flex-direction: column;
+  hc-item-card {
+    flex: 1;
+    min-height: 0;
   }
 }
 .when {

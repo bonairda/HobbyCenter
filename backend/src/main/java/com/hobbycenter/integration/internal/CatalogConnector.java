@@ -76,8 +76,17 @@ interface CatalogConnector {
 	/** Descarga una imagen devuelta por este conector (solo de su CDN). */
 	byte[] download(String url);
 
-	/** Resultado de búsqueda. */
-	record ExternalHit(String externalId, String title, Integer year, String coverUrl, List<String> platforms) {
+	/**
+	 * Resultado de búsqueda.
+	 * @param set edición de una carta, y {@code number} su número (null si no es una carta o no se sabe)
+	 */
+	record ExternalHit(String externalId, String title, Integer year, String coverUrl, List<String> platforms,
+			String set, String number) {
+
+		ExternalHit(String externalId, String title, Integer year, String coverUrl, List<String> platforms) {
+			this(externalId, title, year, coverUrl, platforms, null, null);
+		}
+
 	}
 
 	/**

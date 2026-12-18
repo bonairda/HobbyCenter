@@ -157,7 +157,7 @@ class TcgdexConnector implements CatalogConnector {
 
 	private static ExternalHit hit(JsonNode c, String set, Integer year) {
 		return new ExternalHit(text(c.path("id")), text(c.path("name")), year, image(text(c.path("image")), "low"),
-				List.of(set + " #" + number(text(c.path("localId")))));
+				List.of(set + " #" + number(text(c.path("localId")))), set, number(text(c.path("localId"))));
 	}
 
 	@Override

@@ -135,7 +135,7 @@ import { ShopContext } from '../../core/shops/shop-context.service';
             <mat-icon>my_location</mat-icon>{{ t('shop.form.locationUse') }}
           </button>
         </div>
-        <div class="actions">
+        <div class="save-bar">
           <button mat-flat-button type="submit" [disabled]="saving() || !model.name.trim()">
             {{ slug() ? t('common.save') : t('shop.form.create') }}
           </button>

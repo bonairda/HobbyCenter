@@ -1,3 +1,4 @@
+import { keepOnBack } from '../../core/navigation/back.service';
 import { EmptyState } from '../../shared/states';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -441,12 +442,34 @@ export class Marketplace {
   protected location = '';
 
   constructor() {
+    let page = 0;
+    keepOnBack(
+      'market',
+      () => ({
+        q: this.q,
+        type: this.type,
+        sort: this.sort,
+        minPrice: this.minPrice,
+        maxPrice: this.maxPrice,
+        condition: this.condition,
+        shipping: this.shipping,
+        contentType: this.contentType,
+        hobbyFilter: this.hobbyFilter,
+        location: this.location,
+        page: this.data()?.page ?? 0,
+      }),
+      ({ page: last, ...filters }) => {
+        page = last;
+        Object.assign(this, filters);
+      },
+    );
     effect(() => {
       this.hobby();
       this.item();
       this.seller();
       this.section();
-      untracked(() => this.load(0));
+      untracked(() => this.load(page));
+      page = 0;
     });
   }
 

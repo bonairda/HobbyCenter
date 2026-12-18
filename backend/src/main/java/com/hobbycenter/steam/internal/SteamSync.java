@@ -26,6 +26,8 @@ import org.springframework.stereotype.Component;
 import com.hobbycenter.collection.CollectionTransfers;
 import com.hobbycenter.content.ItemCatalog;
 import com.hobbycenter.content.ItemCatalog.ItemSummary;
+import com.hobbycenter.content.ItemCatalog.SimilarItem;
+import com.hobbycenter.content.ItemCatalog.Wanted;
 import com.hobbycenter.integration.SteamCatalog;
 import com.hobbycenter.integration.SteamCatalog.SteamCatalogUnavailable;
 import com.hobbycenter.shared.crypto.SecretCipher;
@@ -241,10 +243,11 @@ class SteamSync implements DisposableBean {
 		if (games.isEmpty()) {
 			return;
 		}
-		Map<String, ItemSummary> similar = items.similarTitles(gameType,
-				new HashSet<>(games.stream().map(g -> clean(g.name())).toList()));
+		Map<Wanted, SimilarItem> similar = items.similarItems(gameType, null,
+				games.stream().map(g -> Wanted.title(clean(g.name()))).toList());
 		for (Game g : games) {
-			ItemSummary item = similar.get(clean(g.name()));
+			SimilarItem match = similar.get(Wanted.title(clean(g.name())));
+			ItemSummary item = match == null ? null : match.item();
 			if (item != null && clean(item.title()).equalsIgnoreCase(clean(g.name()))) {
 				found.put(g.appId(), item.id());
 			}

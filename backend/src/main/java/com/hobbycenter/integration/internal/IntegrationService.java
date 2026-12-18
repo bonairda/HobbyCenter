@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.hobbycenter.shared.cluster.RateLimiter;
 import com.hobbycenter.configuration.AttributeDef;
 import com.hobbycenter.configuration.HobbyCatalog;
+import com.hobbycenter.content.ItemCatalog;
 import com.hobbycenter.configuration.HobbyCatalog.ContentTypeSummary;
 import com.hobbycenter.entitlements.EntitlementService;
 import com.hobbycenter.integration.internal.CatalogConnector.ConnectorException;
@@ -535,14 +536,19 @@ class IntegrationService {
 		Map<String, UUID> imported = engine.importedItems(integration,
 				hits.stream().map(ExternalHit::externalId).collect(Collectors.toCollection(LinkedHashSet::new)));
 		Map<String, String> platformLabels = optionLabels(integration, "platforms");
-		Map<String, com.hobbycenter.content.ItemCatalog.ItemSummary> similar = items.similarTitles(
-				integration.getTargetContentTypeId(),
-				hits.stream().filter(h -> !imported.containsKey(h.externalId())).map(ExternalHit::title).toList());
+		// Con el mismo título pero de otro año o edición no es un duplicado (ADR-148)
+		Map<ItemCatalog.Wanted, ItemCatalog.SimilarItem> similar = items.similarItems(integration.getTargetContentTypeId(), null,
+				hits.stream().filter(h -> !imported.containsKey(h.externalId())).map(IntegrationService::wanted).toList());
 		return hits.stream()
 			.map(h -> new Hit(new ExternalHit(h.externalId(), h.title(), h.year(), h.coverUrl(),
-					h.platforms().stream().map(p -> platformLabels.getOrDefault(p, p)).toList()),
-					imported.get(h.externalId()), imported.containsKey(h.externalId()) ? null : similar.get(h.title())))
+					h.platforms().stream().map(p -> platformLabels.getOrDefault(p, p)).toList(), h.set(), h.number()),
+					imported.get(h.externalId()),
+					Optional.ofNullable(similar.get(wanted(h))).filter(s -> !s.conflict()).map(ItemCatalog.SimilarItem::item).orElse(null)))
 			.toList();
+	}
+
+	private static ItemCatalog.Wanted wanted(ExternalHit h) {
+		return new ItemCatalog.Wanted(h.title(), h.year(), h.set(), h.number());
 	}
 
 	/** @param created false si ya estaba importado */

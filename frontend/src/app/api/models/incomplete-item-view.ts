@@ -7,4 +7,6 @@ export interface IncompleteItemView {
   missingAttributes: Array<string>;
   missingCover: boolean;
   missingDescription: boolean;
+  missingReleaseDate: boolean;
+  priority: 'HIGH' | 'MEDIUM' | 'LOW';
 }

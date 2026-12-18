@@ -211,7 +211,7 @@ import { Dialogs } from '../../shared/dialogs';
               }
               <span class="muted small">{{ t('community.bannerHint') }}</span>
             </div>
-            <div class="row">
+            <div class="save-bar">
               <button mat-flat-button type="submit">{{ t('common.save') }}</button>
               <button
                 mat-button

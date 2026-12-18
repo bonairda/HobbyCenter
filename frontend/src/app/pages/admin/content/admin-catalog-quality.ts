@@ -1,3 +1,4 @@
+import { keepSignals } from '../../../core/navigation/back.service';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet, PercentPipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
@@ -13,6 +14,8 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../../api/api';
 import { dismissDuplicateItems } from '../../../api/fn/catalog-quality-controller/dismiss-duplicate-items';
 import { listDuplicateItems } from '../../../api/fn/catalog-quality-controller/list-duplicate-items';
+import { countIncompleteItems } from '../../../api/fn/catalog-quality-controller/count-incomplete-items';
+import { IncompleteCountsView } from '../../../api/models/incomplete-counts-view';
 import { listIncompleteItems } from '../../../api/fn/catalog-quality-controller/list-incomplete-items';
 import { mergeItem } from '../../../api/fn/admin-items-controller/merge-item';
 import { listActiveHobbies } from '../../../api/fn/public-config-controller/list-active-hobbies';
@@ -22,9 +25,11 @@ import { IncompleteItemView } from '../../../api/models/incomplete-item-view';
 import { ItemCardView } from '../../../api/models/item-card-view';
 import { problemKey } from '../../../core/errors/problem';
 import { Dialogs } from '../../../shared/dialogs';
+import { distinction } from '../../../shared/distinction';
 import { EmptyState, SkeletonGrid } from '../../../shared/states';
 
-type Missing = 'COVER' | 'DESCRIPTION' | 'ATTRIBUTES';
+type Missing = 'COVER' | 'ATTRIBUTES' | 'RELEASE_DATE' | 'DESCRIPTION';
+type Priority = 'HIGH' | 'MEDIUM' | 'LOW';
 type Tab = 'incomplete' | 'duplicates';
 
 /**
@@ -58,7 +63,7 @@ type Tab = 'incomplete' | 'duplicates';
         <mat-form-field subscriptSizing="dynamic">
           <mat-label>{{ t('admin.items.hobby') }}</mat-label>
           <mat-select [value]="hobby() ?? null" (selectionChange)="go({ hobby: $event.value })">
-            @if (tab() === 'incomplete') {
+            @if (tab() !== 'duplicates') {
               <mat-option [value]="null">{{ t('admin.users.all') }}</mat-option>
             }
             @for (h of hobbies(); track h.slug) {
@@ -66,16 +71,39 @@ type Tab = 'incomplete' | 'duplicates';
             }
           </mat-select>
         </mat-form-field>
-        @if (tab() === 'incomplete') {
-          <mat-chip-listbox
-            [attr.aria-label]="t('admin.quality.missingFilter')"
-            [value]="missing()"
-            (change)="missing.set($event.value ?? null); loadIncomplete(0)"
-          >
-            @for (m of missingKinds; track m) {
-              <mat-chip-option [value]="m">{{ t('admin.quality.missing.' + m) }}</mat-chip-option>
-            }
-          </mat-chip-listbox>
+        @if (tab() !== 'duplicates') {
+          <div class="by">
+            <span>{{ t('admin.quality.priorityFilter') }}</span>
+            <mat-chip-listbox
+              [attr.aria-label]="t('admin.quality.priorityFilter')"
+              [value]="priority()"
+              (change)="priority.set($event.value ?? null); loadIncomplete(0)"
+            >
+              @for (p of priorities; track p.value) {
+                <mat-chip-option [value]="p.value"
+                  >{{ t('admin.quality.priority.' + p.value) }} ({{
+                    counts()?.[p.count] ?? 0
+                  }})</mat-chip-option
+                >
+              }
+            </mat-chip-listbox>
+          </div>
+          <div class="by">
+            <span>{{ t('admin.quality.missingFilter') }}</span>
+            <mat-chip-listbox
+              [attr.aria-label]="t('admin.quality.missingFilter')"
+              [value]="missing()"
+              (change)="missing.set($event.value ?? null); loadIncomplete(0)"
+            >
+              @for (m of missingKinds; track m.value) {
+                <mat-chip-option [value]="m.value"
+                  >{{ t('admin.quality.missing.' + m.value) }} ({{
+                    counts()?.[m.count] ?? 0
+                  }})</mat-chip-option
+                >
+              }
+            </mat-chip-listbox>
+          </div>
         }
       </div>
 
@@ -107,14 +135,20 @@ type Tab = 'incomplete' | 'duplicates';
                     }}</a>
                     <small>{{ r.item.hobby }} · {{ r.item.contentTypeName }}</small>
                     <div class="tags">
+                      <span class="tag" [class]="r.priority.toLowerCase()">{{
+                        t('admin.quality.priority.' + r.priority)
+                      }}</span>
                       @if (r.missingCover) {
                         <span class="tag">{{ t('admin.quality.missing.COVER') }}</span>
                       }
+                      @for (a of r.missingAttributes; track a) {
+                        <span class="tag">{{ t('admin.quality.without', { name: a }) }}</span>
+                      }
+                      @if (r.missingReleaseDate) {
+                        <span class="tag">{{ t('admin.quality.missing.RELEASE_DATE') }}</span>
+                      }
                       @if (r.missingDescription) {
                         <span class="tag">{{ t('admin.quality.missing.DESCRIPTION') }}</span>
-                      }
-                      @for (a of r.missingAttributes; track a) {
-                        <span class="tag">{{ a }}</span>
                       }
                     </div>
                   </div>
@@ -195,7 +229,7 @@ type Tab = 'incomplete' | 'duplicates';
           item.title
         }}</a>
         <small>
-          {{ item.contentTypeName }}{{ item.releaseDate ? ' · ' + item.releaseDate : '' }}
+          {{ item.contentTypeName }}{{ distinction(item) ? ' · ' + distinction(item) : '' }}
         </small>
       </ng-template>
     </ng-container>
@@ -266,8 +300,25 @@ type Tab = 'incomplete' | 'duplicates';
       font: var(--mat-sys-label-small);
       padding: 2px 8px;
       border-radius: var(--hc-control-radius);
+      background: var(--mat-sys-surface-container-highest);
+      color: var(--mat-sys-on-surface-variant);
+    }
+    .tag.high {
       background: var(--mat-sys-error-container);
       color: var(--mat-sys-on-error-container);
+    }
+    .tag.medium {
+      background: var(--mat-sys-tertiary-container);
+      color: var(--mat-sys-on-tertiary-container);
+    }
+    .by {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 8px;
+      span {
+        color: var(--mat-sys-on-surface-variant);
+      }
     }
     .pair {
       display: grid;
@@ -315,6 +366,7 @@ type Tab = 'incomplete' | 'duplicates';
   `,
 })
 export class AdminCatalogQuality {
+  protected readonly distinction = distinction;
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly snack = inject(MatSnackBar);
@@ -324,7 +376,20 @@ export class AdminCatalogQuality {
   readonly tab = input<Tab | undefined>();
   readonly hobby = input<string | undefined>();
 
-  protected readonly missingKinds: Missing[] = ['COVER', 'DESCRIPTION', 'ATTRIBUTES'];
+  protected readonly missingKinds: { value: Missing; count: keyof IncompleteCountsView }[] = [
+    { value: 'COVER', count: 'cover' },
+    { value: 'ATTRIBUTES', count: 'attributes' },
+    { value: 'RELEASE_DATE', count: 'releaseDate' },
+    { value: 'DESCRIPTION', count: 'description' },
+  ];
+  /** Alta: portada o datos obligatorios; media: fecha; baja: solo la descripción (ADR-150). */
+  protected readonly priorities: { value: Priority; count: keyof IncompleteCountsView }[] = [
+    { value: 'HIGH', count: 'high' },
+    { value: 'MEDIUM', count: 'medium' },
+    { value: 'LOW', count: 'low' },
+  ];
+  protected readonly counts = signal<IncompleteCountsView | null>(null);
+  protected readonly priority = signal<Priority | null>(null);
   protected readonly pageSize = 24;
   protected readonly hobbies = signal<HobbyView[]>([]);
   protected readonly missing = signal<Missing | null>(null);
@@ -336,6 +401,8 @@ export class AdminCatalogQuality {
   protected readonly loading = signal(false);
 
   constructor() {
+    keepSignals('quality', { missing: this.missing, priority: this.priority, page: this.page });
+    let restored = this.page();
     this.api
       .invoke(listActiveHobbies)
       .then((h) => this.hobbies.set(h))
@@ -343,7 +410,10 @@ export class AdminCatalogQuality {
     effect(() => {
       const tab = this.tab();
       this.hobby();
-      untracked(() => (tab === 'duplicates' ? this.loadDuplicates(false) : this.loadIncomplete(0)));
+      untracked(() =>
+        tab === 'duplicates' ? this.loadDuplicates(false) : this.loadIncomplete(restored),
+      );
+      restored = 0;
     });
   }
 
@@ -359,9 +429,14 @@ export class AdminCatalogQuality {
     this.loading.set(true);
     this.page.set(page);
     this.api
+      .invoke(countIncompleteItems, { hobby: this.hobby() || undefined })
+      .then((c) => this.counts.set(c))
+      .catch(() => this.counts.set(null));
+    this.api
       .invoke(listIncompleteItems, {
         hobby: this.hobby() || undefined,
         missing: this.missing() ?? undefined,
+        priority: this.priority() ?? undefined,
         page,
         size: this.pageSize,
       })

@@ -1,3 +1,4 @@
+import { KeepTab } from '../../shared/back-link';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -44,6 +45,7 @@ import { EmptyState } from '../../shared/states';
 @Component({
   selector: 'hc-public-profile',
   imports: [
+    KeepTab,
     MessageButton,
     EmptyState,
     DatePipe,
@@ -203,6 +205,7 @@ import { EmptyState } from '../../shared/states';
 
         @if (!p.restricted) {
           <mat-tab-group
+            hcKeepTab
             class="tabs"
             animationDuration="0ms"
             (selectedIndexChange)="loadTab($event)"

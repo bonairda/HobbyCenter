@@ -1,6 +1,7 @@
+import { BackLink } from '../../shared/back-link';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import {} from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -23,8 +24,8 @@ import { isClosed, isIdea, SupportBody, SupportTags, SupportThread } from './sup
 @Component({
   selector: 'hc-support-ticket',
   imports: [
+    BackLink,
     DatePipe,
-    RouterLink,
     MatButtonModule,
     MatIconModule,
     MatProgressBarModule,
@@ -38,8 +39,8 @@ import { isClosed, isIdea, SupportBody, SupportTags, SupportThread } from './sup
       <a
         mat-button
         class="back"
-        routerLink="/support"
-        [queryParams]="{ tab: view()?.ticket?.mine ? 'mine' : null }"
+        hcBack="/support"
+        [hcBackQuery]="{ tab: view()?.ticket?.mine ? 'mine' : null }"
       >
         <mat-icon>arrow_back</mat-icon>{{ t('support.title') }}
       </a>

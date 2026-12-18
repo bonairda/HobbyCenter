@@ -1,3 +1,4 @@
+import { KeepTab } from '../../../shared/back-link';
 import { HobbyMenuEditor } from './hobby-menu-editor';
 import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -66,6 +67,7 @@ interface CategoryForm {
 @Component({
   selector: 'hc-admin-hobby-detail',
   imports: [
+    KeepTab,
     FormsModule,
     RouterLink,
     MatButtonModule,

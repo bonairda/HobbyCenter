@@ -366,7 +366,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
 | GET | `/items/scan/code?hobby=&section=&code=` | 🔓 | Items publicados del hobby con ese código (EAN-8/13, UPC-A, ITF-14 o ISBN-10; guiones y espacios se ignoran) o un equivalente; `ItemCardView[]` (máx. 10). 400 `invalid-code`, 404 hobby |
-| POST | `/items/scan/text` `{hobby, section, text, footer}` | 🔒 | `{items, exactItemId, reading}`: candidatos para el nombre y el pie de la carta (ADR-127); `exactItemId` es esa misma impresión y `reading`, lo entendido del pie (`setCode`, `number`, `total`, `year`, `passcode`). Texto (≤ 2000; hasta 12 líneas útiles), mejor coincidencia primero. 429 `rate-limited` (30/min) |
+| POST | `/items/scan/text` `{hobby, section, text, footer}` | 🔒 | `{items, exactItemId, reading, nameFound}`: candidatos para el nombre y el pie de la carta (ADR-127); `exactItemId` es esa misma impresión y `reading`, lo entendido del pie (`setCode`, `number`, `total`, `year`, `passcode`). Texto (≤ 2000; hasta 12 líneas útiles), mejor coincidencia primero; `nameFound` si se llama como lo leído (ADR-152). 429 `rate-limited` (60/min) |
 | POST | `/items/{id}/codes` `{code}` | 🔒 | Asocia el código confirmado al item publicado (idempotente; 404 si no es público; 429 a partir de 60/h) → 204 |
 | GET · DELETE | `/items/{id}/codes` · `/items/{id}/codes/{code}` | 🛡️ `content.item.write` | Códigos aprendidos del item; quitar uno (404 si no está) |
 | GET | `/releases` | 🔓 | Versiones publicadas, la más alta primero: `[{version, releasedOn, title}]` (título según `Accept-Language`) |
@@ -381,7 +381,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | POST | `/items/ai/suggest` `{hobby, type, title, description?}` | 🔒 `ai.assist` | `{attributes, description}`: valores propuestos y válidos para el schema del tipo. 403 sin Premium, 429 `ai-daily-limit`, 503 `ai-unavailable`, 502 `ai-failed`, 422 `ai-refused` |
 | POST | `/news/{id}/summary` | 🔒 `ai.assist` | `{points: [...]}` en el idioma de `Accept-Language`; guardado por idioma (las siguientes no gastan peticiones) |
 | GET | `/me/recommendations?hobby=&limit=` | 🔒 `recommendations` | «Te puede interesar»: `CollectionItemRef[]` (máx. 24) |
-| GET | `/admin/items/{id}/similar` | 🛡️ `content.item.moderate` o `content.item.write` | Hasta 5 items publicados del mismo tipo con título parecido |
+| GET | `/admin/items/{id}/similar` | 🛡️ `content.item.moderate` o `content.item.write` | Hasta 5 items publicados del mismo tipo con título parecido, sin los de otro año o edición |
 | GET · PUT | `/admin/ai` | 🛡️ `ai.manage` | Configuración (sin la clave: `hasApiKey`), proveedores admitidos y uso del mes por función con coste. PUT `{provider, baseUrl, model, apiKey, priceInputPerMtok, priceOutputPerMtok, monthlyBudgetUsd, features}` (`apiKey` null = mantener, "" = quitar; `baseUrl` obligatoria en `OPENAI_COMPATIBLE`) |
 | POST | `/admin/ai/test` | 🛡️ `ai.manage` | Petición mínima al proveedor; 422 `ai-not-configured`, 502 `ai-failed` |
 
@@ -448,11 +448,12 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
-| GET | `/admin/items/incomplete?hobby=&type=&missing=&page=&size=` | 🛡️ `content.item.moderate` o `content.item.write` | Items publicados incompletos ([ADR-082](08-registro-decisiones.md#adr-082)): `{item, missingCover, missingDescription, missingAttributes}` paginado; `missing` COVER, DESCRIPTION o ATTRIBUTES |
-| GET | `/admin/items/duplicates?hobby=&type=&limit=&offset=` | 🛡️ ídem | Parejas `{item, other, similarity}` del mismo tipo con títulos parecidos (≥ 0,6), sin las descartadas |
+| GET | `/admin/items/incomplete?hobby=&type=&missing=&priority=&page=&size=` | 🛡️ `content.item.moderate` o `content.item.write` | Items publicados incompletos ([ADR-082](08-registro-decisiones.md#adr-082)): `{item, missingCover, missingDescription, missingReleaseDate, missingAttributes, priority}` paginado, lo más urgente primero; `missing` COVER, ATTRIBUTES, RELEASE_DATE o DESCRIPTION; `priority` HIGH, MEDIUM o LOW. Sin ninguno de los dos, alta y media ([ADR-150](08-registro-decisiones.md#adr-150)) |
+| GET | `/admin/items/incomplete/counts?hobby=&type=` | 🛡️ ídem | `{high, medium, low, cover, attributes, releaseDate, description}` |
+| GET | `/admin/items/duplicates?hobby=&type=&limit=&offset=` | 🛡️ ídem | Parejas `{item, other, similarity}` del mismo tipo con títulos parecidos (≥ 0,6), sin las descartadas ni las de otro año o edición ([ADR-148](08-registro-decisiones.md#adr-148)) |
 | POST | `/admin/items/duplicates/dismissals` `{itemId, otherId}` | 🛡️ `content.item.moderate` | «No son el mismo» (204); la fusión es `POST /admin/items/{id}/merge` |
 | POST | `/admin/integrations/{code}/imports` `{externalIds}` | 🛡️ `integration.manage` | Importación guiada (1-50) → `[{externalId, itemId, status: CREATED\|EXISTING\|FAILED, error}]`; 400 si la lista está vacía |
-| GET | `/integrations/{code}/search` | — | Cada resultado lleva además `similarItemId` y `similarItemTitle` si hay un item publicado del tipo con un título muy parecido |
+| GET | `/integrations/{code}/search` | — | Cada resultado lleva además `similarItemId` y `similarItemTitle` si hay un item publicado del tipo con un título muy parecido y sin otro año ni edición |
 | GET · PUT · DELETE | `/shops/{id}/follow` | 🔓 lectura · 🔒 | Seguir una tienda ([ADR-083](08-registro-decisiones.md#adr-083)) → `{following, followers}` |
 | GET · PUT | `/me/notification-settings` | 🔒 | Ahora `{digest, groupEmails}`: con resumen activo, los avisos van en él y no en un email cada uno |
 | GET | `/me/digest/preview` | 🔒 | Lo que llevaría el próximo resumen: `{digest, since, unreadCount, sections: [{key, title, total, entries: [{title, detail, path}]}]}` |
@@ -520,7 +521,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | POST | `/reports` | 🔒 | `targetType: MESSAGE`: solo quien está en la conversación y no un mensaje propio |
 | PATCH | `/me/settings` | 🔒 | `privacy.messages`: quién puede escribirte (opcional; sin él, cualquiera) |
 | GET · PUT | `/me/items/{itemId}/wishlist-alert` `{enabled, maxPriceCents?, currency?}` | 🔒 | Alerta de la lista de deseos del item ([ADR-095](08-registro-decisiones.md#adr-095)); sin ajustes, `{enabled: true}` |
-| POST | `/me/items/import/preview` `{hobby, csv}` | 🔒 | Lee el CSV y empareja cada fila ([ADR-096](08-registro-decisiones.md#adr-096)) → `{total, matched, doubtful, notFound, invalid, rows: [{line, title, code, match, candidate: {itemId, title, contentType, coverUrl}, data, error}]}`; 400 `csv-empty`, `csv-columns`, `csv-too-long` |
+| POST | `/me/items/import/preview` `{hobby, csv}` | 🔒 | Lee el CSV y empareja cada fila ([ADR-096](08-registro-decisiones.md#adr-096)) → `{total, matched, doubtful, notFound, invalid, rows: [{line, title, code, match, candidate: {itemId, title, contentType, coverUrl, detail}, data, error}]}`; 400 `csv-empty`, `csv-columns`, `csv-too-long` |
 | POST | `/me/items/import` `{rows: [{itemId, data}]}` | 🔒 | Guarda las filas confirmadas (se mezclan con lo que hubiera) → `{saved, errors: [{index, itemId, error}]}` |
 | GET | `/me/items/export?hobby=` | 🔒 | El CSV lleva ahora `item_id` como primera columna (se puede volver a importar) |
 | GET | `/items?sort=rating` | 🔓 | En un hobby con las reseñas apagadas ordena por título y las tarjetas no llevan nota media ([ADR-092](08-registro-decisiones.md#adr-092)) |

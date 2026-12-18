@@ -2029,3 +2029,63 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 **Contexto:** el botón «Añadir» de la barra inferior del móvil salía en todas las pantallas y solo redirigía a «Explorar», que ya tiene su propio botón al lado: parecía no hacer nada.
 
 **Decisión:** abre un menú según dónde se esté: buscar (en el catálogo del hobby o en todo), escanear si el hobby lo tiene, traer de otra web, crear una lista y proponer un item si el plan lo permite. Solo sale en inicio, buscar, explorar, las listas y las pantallas de un hobby. No sale en la ficha de un item (tiene sus propios botones), en formularios, escaneo, comunidad, noticias o mercado, ni en ajustes, mensajes, tiendas o administración. La regla es `canAddAt`.
+
+### ADR-148 · El mismo título no basta para ser el mismo item <a id="adr-148"></a>
+**Contexto:** los posibles duplicados ([ADR-064](#adr-064), [ADR-082](#adr-082)) y el emparejamiento al importar la colección ([ADR-096](#adr-096)) solo miraban el título. Un remake se confundía con el original y, en las cartas, todas las que comparten nombre salían como repetidas o se elegía una cualquiera.
+
+**Decisión:**
+- Dos items **no** son el mismo si cambia el año de salida (fecha, o atributo `year`) o, en un tipo con sets, el juego, la edición o el número. Un dato que falta en uno de los dos no los distingue.
+- La edición coincide por código o por nombre: otra fuente puede llamar `BS` a lo que una llama `base1`. «058/102» y «58» son el mismo número.
+- La regla vive en un solo sitio, la función `hc_item_conflict`, con los atributos de `content_types.set_grouping`. La usan los duplicados en bloque, los parecidos de una propuesta y `ItemCatalog.similarItems` (que sustituye a `similarTitles`).
+- En los avisos de duplicado, lo que se contradice no sale. Al importar la colección sale como dudoso, para que lo decida la persona; también una carta de la que el fichero no dice la edición. El fichero admite las columnas año, edición y número, y se usa el año de Letterboxd, Goodreads y BoardGameGeek.
+- Donde hay que decidir se enseña lo que distingue a cada uno: edición, número y año.
+
+**Consecuencia:** si dos fuentes dan años distintos al mismo item, ya no se propone como duplicado; se puede fusionar a mano.
+
+### ADR-149 · Volver atrás deja la pantalla como estaba, y guardar está siempre a la vista <a id="adr-149"></a>
+**Contexto:** al completar items del catálogo uno tras otro, cada vuelta a la lista perdía los filtros: «Catálogo» abría la lista de cero y guardar añadía páginas al historial. En los formularios largos había que bajar hasta el final para guardar.
+
+**Decisión:**
+- `BackService` sigue el historial de la app en memoria. Una pantalla con filtros fuera de la URL los declara con `keepOnBack` o `keepSignals`, y un grupo de pestañas con `hcKeepTab`. Se recuperan solo al volver con atrás o adelante; por un enlace se empieza de cero.
+- «Cargar más» recuerda cuántas páginas había (`pagesUpTo` las pide de nuevo juntas), para que la posición guardada por `PageChrome` exista.
+- Un enlace de «volver a…» es `hcBack`, no `routerLink`: si esa página está en el historial, vuelve a ella tal como estaba.
+- Guardar un item o un anuncio que se edita vuelve a la página anterior; crear uno sustituye el formulario por su ficha.
+- Los botones de guardar de los formularios largos van en `.save-bar` (`styles.scss`), que flota al pie y, en el móvil, encima de la barra inferior.
+
+**Consecuencia:** al recargar la web, ese estado se pierde; lo que se quiera compartir o conservar sigue yendo en la URL.
+
+### ADR-150 · Prioridad de lo que falta en un item <a id="adr-150"></a>
+**Contexto:** «Incompletos» ([ADR-082](#adr-082)) mezclaba todo en rojo. A casi todo lo importado le falta la descripción, así que lo importante no se distinguía. Además, los filtros no salían al abrir la pantalla desde el menú.
+
+**Decisión:** la prioridad de un item es la de lo más importante que le falte:
+
+| Prioridad | Qué falta |
+|---|---|
+| Alta | La portada o un dato obligatorio |
+| Media | La fecha (ni fecha ni año), que distingue a dos con el mismo título |
+| Baja | Solo la descripción |
+
+Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. El aviso del resumen de administración cuenta lo mismo. Se filtra por prioridad y por lo que falta, con sus recuentos, y solo la prioridad alta va en rojo.
+
+### ADR-151 · «Escanear» es el botón principal del móvil en las cartas <a id="adr-151"></a>
+**Contexto:** para escanear desde el móvil había que abrir «Añadir» o bajar hasta un botón del catálogo, y después pulsar «Abrir cámara».
+
+**Decisión:**
+- En un hobby con `/scan` en su menú, la barra inferior lleva un botón grande, «Escanear», en el sitio de «Explorar» (caben cinco).
+- En un dispositivo táctil, la pantalla de escanear abre la cámara al entrar. Sus botones flotan en un `.save-bar`.
+- El vídeo nunca está en `display: none` y la pantalla no espera a `play()`. Al volver a ella (tras el aviso de permiso de Android, los ajustes u otra app) se reanuda el vídeo o se vuelve a abrir la cámara.
+- Sin permiso sale un aviso con un botón que lo arregla (`camera-permission.ts`): pedirlo otra vez; abrir los ajustes de Android, si ya no se puede pedir; o cómo permitirlo en el navegador.
+
+**Consecuencia:** si la administración oculta «Escanear» en un hobby, también desaparece de la barra.
+
+### ADR-152 · La carta se busca en la imagen y se lee sola <a id="adr-152"></a>
+**Contexto:** había que encajar el nombre y el pie de la carta en dos franjas finas de la pantalla y pulsar «Leer». Con la carta algo más pequeña, descentrada o torcida no se leía nada.
+
+**Decisión:**
+- `card-finder.ts` busca la carta cuatro veces por segundo en la imagen reducida a 120 px: el rectángulo de 63 × 88 con más borde en los cuatro lados. Se dibuja su contorno en la pantalla.
+- Cuando está quieta se leen su nombre y su pie. Si no se encuentra, y una de cada tres veces por si el contorno es otra cosa, se leen zonas más altas alrededor del recuadro guía.
+- Se para y enseña el resultado cuando es seguro: edición exacta con su nombre, edición exacta dos veces seguidas, o el mismo nombre tres veces. «Leer la carta» enseña la lectura en curso aunque no sea segura. Nunca añade nada sin confirmar.
+- `POST /items/scan/text` devuelve `nameFound` (el primero se llama como lo leído) y admite 60 búsquedas por minuto.
+- En un hobby dividido en juegos no se elige entre código y carta: siempre es carta.
+
+**Consecuencias:** gasta más batería con la cámara abierta, así que se apaga al encontrar la carta («Escanear otra»). Con una inclinación de más de unos 3° o una funda con reflejos puede no encontrarse el contorno, y se lee por zonas.

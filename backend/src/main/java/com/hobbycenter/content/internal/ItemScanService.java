@@ -37,8 +37,11 @@ class ItemScanService {
 	/** Códigos aprendidos que un usuario puede asociar por hora. */
 	static final int CODES_PER_HOUR = 60;
 
-	/** Búsquedas por texto por usuario y minuto (cada una compara con todo el catálogo del hobby). */
-	static final int TEXT_SCANS_PER_MINUTE = 30;
+	/** Búsquedas por texto por usuario y minuto: la cámara lee sola, una tras otra (ADR-152) (cada una compara con todo el catálogo del hobby). */
+	static final int TEXT_SCANS_PER_MINUTE = 60;
+
+	/** Parecido (trigramas) a partir del que el nombre leído es el del item. */
+	private static final double NAME_FOUND = 0.7;
 
 	private static final int MAX_LINES = 12;
 
@@ -56,8 +59,11 @@ class ItemScanService {
 
 	private final Clock clock;
 
+	private final ItemConflicts conflicts;
+
 	ItemScanService(JdbcClient jdbc, ItemRepository items, ItemViews views, HobbyCatalog catalog, RateLimiter limiter,
-			Clock clock) {
+			Clock clock, ItemConflicts conflicts) {
+		this.conflicts = conflicts;
 		this.jdbc = jdbc;
 		this.items = items;
 		this.views = views;
@@ -118,8 +124,11 @@ class ItemScanService {
 
 	// --- Texto reconocido -----------------------------------------------------------------
 
-	/** @param exact el item que es esa misma impresión; null si no está en el catálogo o no se sabe */
-	record TextMatches(List<ItemCardView> items, UUID exact, CardReading reading) {
+	/**
+	 * @param exact el item que es esa misma impresión; null si no está en el catálogo o no se sabe
+	 * @param nameFound el primero se llama como lo leído, no solo se parece
+	 */
+	record TextMatches(List<ItemCardView> items, UUID exact, CardReading reading, boolean nameFound) {
 	}
 
 	private record TextRow(UUID id, double name, boolean inSet, boolean inNumber, Integer year) {
@@ -152,7 +161,7 @@ class ItemScanService {
 			.findFirst()
 			.orElse(null);
 		if (lines.isEmpty() && (grouping == null || reading.numbers().isEmpty())) {
-			return new TextMatches(List.of(), null, reading);
+			return new TextMatches(List.of(), null, reading, false);
 		}
 		if (!limiter.tryAcquire("item-scan-text|" + CurrentUser.id(), TEXT_SCANS_PER_MINUTE, Duration.ofMinutes(1))) {
 			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "rate-limited", "Too many scans, try again later");
@@ -210,7 +219,8 @@ class ItemScanService {
 			.map(TextRow::id)
 			.findFirst()
 			.orElse(null);
-		return new TextMatches(cards(best.stream().map(TextRow::id).toList()), exact, reading);
+		return new TextMatches(cards(best.stream().map(TextRow::id).toList()), exact, reading,
+				!best.isEmpty() && best.getFirst().name() >= NAME_FOUND);
 	}
 
 	/**
@@ -263,13 +273,15 @@ class ItemScanService {
 
 	/**
 	 * Items publicados del mismo tipo con un título parecido (trigramas, similitud ≥ 0,4) al del
-	 * item dado; para que quien revisa una propuesta vea si ya existe (ADR-062).
+	 * item dado, sin los de otro año ni, en cartas, otra edición (ADR-148); para que quien revisa una propuesta vea si ya existe (ADR-062).
 	 */
 	List<ItemCardView> similar(UUID itemId) {
 		Item item = items.findLive(itemId).orElseThrow(() -> ApiException.notFound("Item"));
 		List<UUID> ids = jdbc.sql("""
-				SELECT i.id FROM items i
+				SELECT i.id FROM items i JOIN items me ON me.id = :id
 				WHERE i.deleted_at IS NULL AND i.status = 'PUBLISHED' AND i.content_type_id = :type AND i.id <> :id
+				  AND NOT hc_item_conflict(i.release_date, i.attributes, me.release_date, me.attributes,
+				                           CAST(:groupings AS jsonb) -> i.content_type_id::text)
 				  AND similarity(hc_unaccent(lower(i.title)), hc_unaccent(lower(:title))) >= 0.4
 				ORDER BY similarity(hc_unaccent(lower(i.title)), hc_unaccent(lower(:title))) DESC, i.id
 				LIMIT 5
@@ -277,6 +289,7 @@ class ItemScanService {
 			.param("type", item.getContentTypeId())
 			.param("id", itemId)
 			.param("title", item.getTitle())
+			.param("groupings", conflicts.groupings(List.of(item.getContentTypeId())))
 			.query(UUID.class)
 			.list();
 		return cards(ids);

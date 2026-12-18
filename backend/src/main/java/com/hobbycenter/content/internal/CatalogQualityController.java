@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.hobbycenter.content.internal.CatalogQualityService.Missing;
+import com.hobbycenter.content.internal.CatalogQualityService.Priority;
 import com.hobbycenter.content.internal.ItemDtos.ItemCardView;
 import com.hobbycenter.shared.web.PageResponse;
 
@@ -36,9 +37,17 @@ class CatalogQualityController {
 	}
 
 	record IncompleteItemView(@Schema(requiredMode = REQUIRED) ItemCardView item,
+			@Schema(requiredMode = REQUIRED) Priority priority,
 			@Schema(requiredMode = REQUIRED) boolean missingCover,
 			@Schema(requiredMode = REQUIRED) boolean missingDescription,
+			@Schema(requiredMode = REQUIRED) boolean missingReleaseDate,
 			@Schema(requiredMode = REQUIRED) List<String> missingAttributes) {
+	}
+
+	record IncompleteCountsView(@Schema(requiredMode = REQUIRED) long high,
+			@Schema(requiredMode = REQUIRED) long medium, @Schema(requiredMode = REQUIRED) long low,
+			@Schema(requiredMode = REQUIRED) long cover, @Schema(requiredMode = REQUIRED) long attributes,
+			@Schema(requiredMode = REQUIRED) long releaseDate, @Schema(requiredMode = REQUIRED) long description) {
 	}
 
 	record DuplicatePairView(@Schema(requiredMode = REQUIRED) ItemCardView item,
@@ -48,17 +57,31 @@ class CatalogQualityController {
 	record DismissDuplicateRequest(@NotNull UUID itemId, @NotNull UUID otherId) {
 	}
 
-	/** Items publicados sin portada, sin descripción o sin algún atributo obligatorio. */
+	/** Cuántos hay por completar, por prioridad y por lo que falta. */
+	@GetMapping("/incomplete/counts")
+	IncompleteCountsView countIncompleteItems(@RequestParam(required = false) String hobby,
+			@RequestParam(required = false) String type) {
+		CatalogQualityService.IncompleteCounts c = service.incompleteCounts(hobby, type);
+		return new IncompleteCountsView(c.high(), c.medium(), c.low(), c.cover(), c.attributes(), c.releaseDate(),
+				c.description());
+	}
+
+	/**
+	 * Items publicados a los que les falta algo, lo más urgente primero (ADR-150). Sin {@code missing}
+	 * ni {@code priority}, los de prioridad alta y media.
+	 */
 	@GetMapping("/incomplete")
 	PageResponse<IncompleteItemView> listIncompleteItems(@RequestParam(required = false) String hobby,
 			@RequestParam(required = false) String type, @RequestParam(required = false) Missing missing,
+			@RequestParam(required = false) Priority priority,
 			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "24") int size) {
-		PageResponse<CatalogQualityService.Incomplete> p = service.incomplete(hobby, type, missing, page, size);
+		PageResponse<CatalogQualityService.Incomplete> p = service.incomplete(hobby, type, missing, priority,
+				page, size);
 		return new PageResponse<>(
 				p.content()
 					.stream()
-					.map(i -> new IncompleteItemView(i.item(), i.missingCover(), i.missingDescription(),
-							i.missingAttributes()))
+					.map(i -> new IncompleteItemView(i.item(), i.priority(), i.missingCover(), i.missingDescription(),
+							i.missingReleaseDate(), i.missingAttributes()))
 					.toList(),
 				p.page(), p.size(), p.totalElements(), p.totalPages());
 	}

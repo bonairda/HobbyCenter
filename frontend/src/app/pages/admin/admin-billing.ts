@@ -1,3 +1,4 @@
+import { KeepTab } from '../../shared/back-link';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -30,6 +31,7 @@ const PAGE = 50;
 @Component({
   selector: 'hc-admin-billing',
   imports: [
+    KeepTab,
     CurrencyPipe,
     DatePipe,
     RouterLink,
@@ -43,7 +45,7 @@ const PAGE = 50;
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('admin.billing.title') }}</h1>
-      <mat-tab-group animationDuration="0ms" (selectedIndexChange)="onTab($event)">
+      <mat-tab-group hcKeepTab animationDuration="0ms" (selectedIndexChange)="onTab($event)">
         <mat-tab [label]="t('admin.billing.plans')">
           <p class="muted">
             {{ t(canWrite() ? 'admin.billing.plansLead' : 'admin.billing.plansReadOnly') }}

@@ -186,7 +186,7 @@ function empty(): AchievementForm {
               <ng-container
                 *ngTemplateOutlet="fields; context: { $implicit: edit, isNew: false }"
               />
-              <div class="actions">
+              <div class="save-bar">
                 <button mat-flat-button (click)="save(a)" [disabled]="!valid(edit, false)">
                   {{ t('common.save') }}
                 </button>

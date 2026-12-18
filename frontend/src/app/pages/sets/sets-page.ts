@@ -1,3 +1,4 @@
+import { keepOnBack, keepSignals, pagesUpTo } from '../../core/navigation/back.service';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -229,7 +230,16 @@ export class SetsPage {
   protected readonly group = signal<string | null>(null);
   private page = 0;
 
+  /** Páginas vistas antes de irse (al volver atrás). */
+  private restorePage = 0;
+
   constructor() {
+    keepSignals('sets', { query: this.query, group: this.group });
+    keepOnBack(
+      'sets.page',
+      () => this.page,
+      (p) => (this.restorePage = p),
+    );
     effect(() => {
       const hobby = this.hobby();
       const tab = this.tab();
@@ -294,18 +304,21 @@ export class SetsPage {
 
   private async loadExplore(reset: boolean): Promise<void> {
     if (reset) {
-      this.page = 0;
+      this.page = this.restorePage;
+      this.restorePage = 0;
       this.found.set([]);
     }
     this.loading.set(true);
     try {
-      const r = await this.api.invoke(exploreSets, {
-        hobby: this.hobby(),
-        q: this.query() || undefined,
-        group: this.section() ?? this.group() ?? undefined,
-        page: this.page,
-        size: PAGE,
-      });
+      const get = (page: number) =>
+        this.api.invoke(exploreSets, {
+          hobby: this.hobby(),
+          q: this.query() || undefined,
+          group: this.section() ?? this.group() ?? undefined,
+          page,
+          size: PAGE,
+        });
+      const r = await (reset ? pagesUpTo(this.page, get) : get(this.page));
       this.found.update((f) => (reset ? r.content : [...f, ...r.content]));
       this.total.set(r.totalElements);
       this.groups.set(r.groups);

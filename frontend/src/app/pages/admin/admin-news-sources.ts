@@ -177,7 +177,7 @@ const EMPTY: SourceForm = {
             }
             @if (editing() === s.id) {
               <ng-container *ngTemplateOutlet="fields; context: { $implicit: edit }" />
-              <div class="actions">
+              <div class="save-bar">
                 <button mat-flat-button (click)="save(s)" [disabled]="!valid(edit)">
                   {{ t('common.save') }}
                 </button>

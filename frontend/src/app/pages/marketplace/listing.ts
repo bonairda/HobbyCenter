@@ -1,3 +1,4 @@
+import { BackLink } from '../../shared/back-link';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -38,6 +39,7 @@ import { Dialogs } from '../../shared/dialogs';
 @Component({
   selector: 'hc-listing',
   imports: [
+    BackLink,
     DatePipe,
     FormsModule,
     RouterLink,
@@ -55,7 +57,7 @@ import { Dialogs } from '../../shared/dialogs';
         <h1>{{ t('notFound.title') }}</h1>
         <p>{{ t('notFound.text') }}</p>
       } @else if (l(); as l) {
-        <a class="back" routerLink="/marketplace"
+        <a class="back" hcBack="/marketplace"
           ><mat-icon inline>arrow_back</mat-icon> {{ t('market.title') }}</a
         >
         <div class="layout">

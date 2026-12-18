@@ -90,6 +90,23 @@
     &.is-active {
       color: var(--mat-sys-primary);
     }
+
+    // «Escanear»: un botón grande que sobresale de la barra
+    &.main {
+      color: var(--mat-sys-primary);
+      font-weight: 600;
+
+      mat-icon {
+        box-sizing: content-box;
+        padding: 14px;
+        margin-top: -30px;
+        border-radius: 50%;
+        border: 4px solid var(--mat-sys-surface-container);
+        background: var(--mat-sys-primary);
+        color: var(--mat-sys-on-primary);
+        box-shadow: var(--mat-sys-level2);
+      }
+    }
   }
 }
 

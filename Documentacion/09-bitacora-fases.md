@@ -13,6 +13,23 @@ Plantilla:
 
 ---
 
+## Duplicados por edición, volver atrás y guardar a la vista (0.27.15) — 2026-12-18
+
+**Hecho:**
+- Los duplicados y la importación de la colección miran el año y, en las cartas, el juego, la edición y el número ([ADR-148](08-registro-decisiones.md#adr-148)).
+- Volver atrás conserva filtros, pestaña y páginas cargadas, y guardar un item vuelve a la lista de la que se venía ([ADR-149](08-registro-decisiones.md#adr-149)).
+- Los botones de guardar de los formularios largos flotan al pie ([ADR-149](08-registro-decisiones.md#adr-149)).
+- En las cartas, «Escanear» es el botón grande de la barra inferior del móvil y abre la cámara ([ADR-151](08-registro-decisiones.md#adr-151)).
+- La carta se encuentra sola en la imagen y se lee sin encajarla ni pulsar nada ([ADR-152](08-registro-decisiones.md#adr-152)). Probado con cartas dibujadas, no con un teléfono y cartas reales.
+- Los items incompletos tienen prioridad y filtros con recuento; la descripción ya no cuenta como pendiente ([ADR-150](08-registro-decisiones.md#adr-150)).
+
+**Arreglado:**
+- «Sale pronto», en el inicio de un hobby, cortaba la fecha y enseñaba una barra vertical.
+- En el móvil, la cámara podía quedarse sin arrancar al escanear una carta hasta cambiar de modo ([ADR-151](08-registro-decisiones.md#adr-151)). Sin comprobar en un teléfono real.
+- Los filtros de «Calidad del catálogo» no salían al abrirla desde el menú.
+
+---
+
 ## Conexión real, «Añadir» y listas a partir de otras (0.27.14) — 2026-12-18
 
 **Hecho:**

@@ -1487,9 +1487,17 @@
     "quality": {
       "title": "Calidad del catálogo",
       "lead": "Items publicados a los que les falta algo y posibles duplicados del mismo tipo.",
+      "priorityFilter": "Prioridad",
+      "priority": {
+        "HIGH": "Alta",
+        "MEDIUM": "Media",
+        "LOW": "Baja"
+      },
+      "without": "Falta: {{name}}",
       "missingFilter": "Qué falta",
       "missing": {
         "COVER": "Sin portada",
+        "RELEASE_DATE": "Sin fecha",
         "DESCRIPTION": "Sin descripción",
         "ATTRIBUTES": "Faltan datos obligatorios"
       },
@@ -2907,7 +2915,22 @@
     "read": "Leer la carta",
     "photo": "Desde una foto",
     "hintCode": "Coloca el código de barras dentro del recuadro; se lee solo.",
-    "hintText": "Encuadra la carta entera, con buena luz y sin reflejos, y pulsa «Leer la carta». Se leen el nombre y, abajo, la colección, el número y el año. La foto no sale de tu dispositivo.",
+    "hintText": "Pon la carta delante de la cámara: se encuentra y se lee sola, sin encajarla en ningún sitio. Se leen el nombre y, abajo, la colección, el número y el año. La foto no sale de tu dispositivo.",
+    "blocked": {
+      "prompt": "Para escanear hace falta la cámara y no tiene permiso. Dáselo cuando te lo pregunte.",
+      "settings": "La cámara está denegada para HobbyCenter. Actívala en los ajustes: Permisos → Cámara → Permitir. Al volver, se encenderá sola.",
+      "browser": "La cámara está bloqueada para esta página. Toca el icono que hay junto a la dirección, permite la cámara y vuelve a intentarlo."
+    },
+    "allow": {
+      "prompt": "Dar permiso",
+      "settings": "Abrir ajustes",
+      "browser": "Reintentar"
+    },
+    "looking": "Buscando la carta…",
+    "found": "Carta encontrada. Leyendo, no la muevas…",
+    "closer": "Acércate un poco, con luz y sin reflejos",
+    "again": "Escanear otra",
+    "notYet": "Todavía no se lee bien. Acércate o corrige el texto de abajo.",
     "cameraError": "No se pudo usar la cámara. Revisa el permiso o elige una foto.",
     "reading": "Leyendo el texto… (la primera vez se descarga el lector, unos segundos)",
     "searching": "Buscando…",
@@ -2931,8 +2954,6 @@
     "noBarcode": "No se encontró ningún código de barras en la imagen.",
     "ocrFailed": "No se pudo leer el texto. Prueba con más luz o con otra foto.",
     "footer": "Pie: colección, número y año",
-    "zoneName": "Nombre",
-    "zoneFooter": "Colección y número",
     "readAs": "Leído en la carta: {{read}}",
     "exact": "Es esta edición",
     "otherPrint": "Tu edición no está en el catálogo. Estas son otras de la misma carta; abajo puedes importar la tuya."
@@ -3265,7 +3286,7 @@
     "title": "Traer mi colección",
     "lead": "Sube un CSV con tu colección y la emparejaremos con el catálogo. Antes de guardar nada, podrás revisar cada fila.",
     "tipExport": "Sirve el CSV que exporta HobbyCenter, una hoja de cálculo tuya guardada como CSV, nuestra plantilla o la exportación de Goodreads, Letterboxd, BoardGameGeek o MyAnimeList.",
-    "tipColumns": "Columnas que entendemos: título, código (barras o ISBN), cantidad, estado, precio, moneda, fecha de compra, nota y notas.",
+    "tipColumns": "Columnas que entendemos: título, año, edición y número (en cartas), código (barras o ISBN), cantidad, estado, precio, moneda, fecha de compra, nota y notas.",
     "tipMerge": "No se borra nada: si ya tenías un item, se actualiza con lo del fichero.",
     "choose": "Elegir archivo CSV",
     "template": "Descargar plantilla",

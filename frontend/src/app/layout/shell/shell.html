@@ -398,6 +398,7 @@
             } @else {
               <a
                 [routerLink]="item.route"
+                [class.main]="item.main"
                 routerLinkActive="is-active"
                 [routerLinkActiveOptions]="{ exact: item.route === '/' }"
               >

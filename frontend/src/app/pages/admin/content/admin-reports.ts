@@ -1,3 +1,4 @@
+import { keepSignals } from '../../../core/navigation/back.service';
 import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -342,8 +343,10 @@ export class AdminReports implements OnInit {
   protected readonly reports = signal<ReportView[]>([]);
   protected readonly loaded = signal(false);
 
+  private readonly restored = keepSignals('reports', { filter: this.filter, origin: this.origin });
+
   ngOnInit(): void {
-    const o = this.originParam();
+    const o = this.restored ? undefined : this.originParam();
     if (o === 'people' || o === 'automatic') this.origin.set(o);
     this.load();
   }

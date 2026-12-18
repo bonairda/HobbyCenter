@@ -84,7 +84,7 @@ type Channel = 'inApp' | 'email' | 'push';
           }
         </tbody>
       </table>
-      <div class="actions">
+      <div class="save-bar">
         <button mat-flat-button (click)="save()" [disabled]="!dirty() || saving()">
           {{ t('common.save') }}
         </button>

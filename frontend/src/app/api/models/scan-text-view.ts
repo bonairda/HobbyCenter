@@ -6,5 +6,6 @@ import { ScanReadingView } from '../models/scan-reading-view';
 export interface ScanTextView {
   exactItemId?: string;
   items: Array<ItemCardView>;
+  nameFound: boolean;
   reading: ScanReadingView;
 }

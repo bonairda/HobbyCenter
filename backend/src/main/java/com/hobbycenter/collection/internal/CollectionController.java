@@ -278,7 +278,7 @@ class CollectionController {
 
 	record ImportCandidateView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) UUID itemId,
 			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String title,
-			String contentType, String coverUrl) {
+			String contentType, String coverUrl, String detail) {
 	}
 
 	/** @param match MATCHED, DOUBTFUL, NEW (se añade al catálogo con {@code externalId}) o NOT_FOUND; {@code error}: la fila no se puede leer (p. ej. invalid-quantity) */
@@ -359,7 +359,7 @@ class CollectionController {
 			.map(x -> new ImportPreviewRowView(x.line(), x.title(), x.code(), x.match().name(),
 					x.candidate() == null ? null
 							: new ImportCandidateView(x.candidate().itemId(), x.candidate().title(),
-									x.candidate().contentType(), x.candidate().coverUrl()),
+									x.candidate().contentType(), x.candidate().coverUrl(), x.candidate().detail()),
 					x.data(), x.error(), x.externalId()))
 			.toList(), p.source(), p.toAdd());
 	}

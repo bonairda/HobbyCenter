@@ -75,7 +75,7 @@ import { PASSWORD_MIN } from '../auth/register';
           <mat-hint>{{ t('validation.passwordMin', { min: passwordMin }) }}</mat-hint>
         </mat-form-field>
         <p class="hint">{{ t('settings.account.passwordHint') }}</p>
-        <div>
+        <div class="save-bar">
           <button mat-flat-button type="submit" [disabled]="saving() || !valid()">
             {{
               t(me.hasPassword ? 'settings.account.changePassword' : 'settings.account.setPassword')

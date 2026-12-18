@@ -5,6 +5,7 @@ export interface ItemSuggestionView {
   contentType: string;
   contentTypeName?: string;
   coverUrl?: string;
+  detail?: string;
   hobby: string;
   id: string;
   title: string;

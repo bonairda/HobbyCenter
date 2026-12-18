@@ -1,3 +1,4 @@
+import { keepOnBack, keepSignals } from '../../core/navigation/back.service';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -128,6 +129,15 @@ export class AdminSupport implements OnInit {
   protected readonly hasMore = signal(false);
   protected q = '';
   private page = 0;
+
+  constructor() {
+    keepSignals('admin.support', { closed: this.closed, kind: this.kind });
+    keepOnBack(
+      'admin.support.q',
+      () => this.q,
+      (q) => (this.q = q),
+    );
+  }
 
   ngOnInit(): void {
     this.reload();

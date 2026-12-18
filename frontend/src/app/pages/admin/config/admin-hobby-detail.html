@@ -35,7 +35,7 @@
       <div class="notice info">{{ t('admin.hobbies.draftHint') }}</div>
     }
 
-    <mat-tab-group animationDuration="0ms">
+    <mat-tab-group hcKeepTab animationDuration="0ms">
       <!-- General -->
       <mat-tab [label]="t('admin.hobbies.tabs.general')">
         <div class="tab">
@@ -64,7 +64,7 @@
           </div>
           <p class="muted">{{ t('admin.common.slug') }}: /h/{{ h.slug }}</p>
           @if (canWrite) {
-            <div class="actions">
+            <div class="save-bar">
               <button mat-flat-button (click)="saveGeneral()">{{ t('common.save') }}</button>
             </div>
           }
@@ -133,7 +133,7 @@
                 <mat-checkbox [(ngModel)]="f.sellable" [disabled]="!f.collectible">{{
                   t('hobby.sellable')
                 }}</mat-checkbox>
-                <div class="actions">
+                <div class="save-bar">
                   <button
                     mat-flat-button
                     (click)="saveType()"
@@ -214,7 +214,7 @@
                   </mat-form-field>
                 </div>
                 <hc-i18n-input [label]="t('admin.common.name')" [(value)]="f.name" />
-                <div class="actions">
+                <div class="save-bar">
                   <button
                     mat-flat-button
                     (click)="saveCategory()"

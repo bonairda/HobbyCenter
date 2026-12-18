@@ -1,3 +1,5 @@
+import { BackService } from '../../core/navigation/back.service';
+import { BackLink } from '../../shared/back-link';
 import { EditionSelect } from '../../shared/editions';
 import { NativePhoto } from '../../shared/native-photo';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
@@ -31,6 +33,7 @@ type ListingType = 'SALE' | 'TRADE' | 'SALE_OR_TRADE';
 @Component({
   selector: 'hc-sell',
   imports: [
+    BackLink,
     EditionSelect,
     NativePhoto,
     FormsModule,
@@ -175,11 +178,11 @@ type ListingType = 'SALE' | 'TRADE' | 'SALE_OR_TRADE';
             }
           </div>
           <p class="muted small"><mat-icon inline>info</mat-icon> {{ t('market.disclaimer') }}</p>
-          <div class="actions">
+          <div class="save-bar">
             <button mat-flat-button type="submit" [disabled]="busy() || (!inPerson && !shipping)">
               {{ t(id() ? 'common.save' : 'market.publish') }}
             </button>
-            <a mat-button [routerLink]="id() ? ['/marketplace', id()] : itemLink()">{{
+            <a mat-button [hcBack]="id() ? ['/marketplace', id()] : itemLink()">{{
               t('common.cancel')
             }}</a>
           </div>
@@ -240,6 +243,7 @@ type ListingType = 'SALE' | 'TRADE' | 'SALE_OR_TRADE';
   `,
 })
 export class Sell {
+  private readonly back = inject(BackService);
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly snack = inject(MatSnackBar);
@@ -363,7 +367,10 @@ export class Sell {
       ? this.api.invoke(updateListing, { id, body })
       : this.api.invoke(createListing, { body });
     call
-      .then((l) => this.router.navigate(['/marketplace', l.id]))
+      .then((l) => {
+        if (this.id()) this.back.leave(['/marketplace', l.id]);
+        else void this.router.navigate(['/marketplace', l.id], { replaceUrl: true });
+      })
       .catch((e) => this.error(e))
       .finally(() => this.busy.set(false));
   }

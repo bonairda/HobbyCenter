@@ -1,3 +1,5 @@
+import { KeepTab } from '../../shared/back-link';
+import { BackLink } from '../../shared/back-link';
 import { UserGoals } from './goals';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
@@ -25,6 +27,8 @@ import { LanguageService } from '../../core/i18n/language.service';
 @Component({
   selector: 'hc-user-stats',
   imports: [
+    KeepTab,
+    BackLink,
     DatePipe,
     DecimalPipe,
     RouterLink,
@@ -41,7 +45,7 @@ import { LanguageService } from '../../core/i18n/language.service';
         <h1>{{ t('notFound.title') }}</h1>
         <p>{{ t('notFound.text') }}</p>
       } @else if (stats(); as s) {
-        <a class="back" [routerLink]="['/u', s.username]"
+        <a class="back" [hcBack]="['/u', s.username]"
           ><mat-icon inline>arrow_back</mat-icon> {{ s.displayName || s.username }}</a
         >
         <h1 class="page-title">
@@ -142,7 +146,7 @@ import { LanguageService } from '../../core/i18n/language.service';
           </a>
         }
 
-        <mat-tab-group animationDuration="0ms" (selectedIndexChange)="tab.set($event)">
+        <mat-tab-group hcKeepTab animationDuration="0ms" (selectedIndexChange)="tab.set($event)">
           <mat-tab [label]="t('stats.tabs.collection')">
             @if (s.collection; as c) {
               <section class="grid">
