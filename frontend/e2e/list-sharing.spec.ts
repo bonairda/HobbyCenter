@@ -87,3 +87,54 @@ test('hobby: el inicio enseña lo que hay y lo mío', async ({ page, request }) 
   await page.getByRole('button', { name: '¿Qué toca ahora?' }).click();
   await expect(page.getByText('Te toca')).toBeVisible();
 });
+
+/** ADR-146 y ADR-147: «Añadir» lleva a algo y solo sale donde toca; una lista sale de otra. */
+test('móvil: «Añadir» abre su menú y una lista se hace a partir de otra', async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const account = await registerVerified(request);
+  const session = await request.post('/api/v1/auth/login', {
+    data: { identifier: account.email, password: PASSWORD },
+  });
+  const headers = { Authorization: 'Bearer ' + (await session.json()).accessToken };
+  const created = await request.post('/api/v1/me/lists', { headers, data: { name: 'Clásicos' } });
+  const { id } = await created.json();
+  await request.put(`/api/v1/me/lists/${id}/items/${ITEM_ID}`, { headers, data: {} });
+
+  await login(page, account);
+  const bar = page.locator('.shell__bottom-nav');
+  const add = bar.getByRole('button', { name: 'Añadir' });
+  await page.goto('/settings');
+  await expect(bar.getByRole('link', { name: 'Buscar' })).toBeVisible();
+  await expect(add).toHaveCount(0);
+  await page.goto('/h/gaming');
+  await add.click();
+  await expect(page.getByRole('menuitem', { name: 'Buscar en el catálogo' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/add-menu.png' });
+  await page.getByRole('menuitem', { name: 'Crear una lista' }).click();
+
+  // Nueva, partiendo de otra
+  await page.getByLabel('Nombre de la lista').fill('Mis favoritos');
+  await page.getByText('Partir de otras listas (opcional)').click();
+  await page.getByRole('option', { name: /Clásicos/ }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Crear lista' }).click();
+  await expect(page.getByRole('heading', { name: 'Mis favoritos' })).toBeVisible();
+  await expect(page.locator('.entry')).toHaveCount(1);
+
+  // Desde la propia lista: a otra nueva, y volcar lo que ya está no repite
+  await page.getByRole('button', { name: 'Usar en otra lista' }).click();
+  const dialog = page.getByRole('dialog');
+  await page.screenshot({ path: 'test-results/list-fill.png' });
+  await dialog.getByLabel('Nombre de la lista').fill('Tercera');
+  await dialog.getByRole('button', { name: 'Crear lista' }).click();
+  await expect(page.getByRole('heading', { name: 'Tercera' })).toBeVisible();
+  await page.getByRole('button', { name: 'Añadir desde otra lista' }).click();
+  await dialog.getByText('¿De qué lista?').click();
+  await page.getByRole('option', { name: /Clásicos/ }).click();
+  await dialog.getByRole('button', { name: 'Añadir todo' }).click();
+  await expect(page.getByText('No había nada nuevo que añadir.')).toBeVisible();
+  await expect(page.locator('.entry')).toHaveCount(1);
+});

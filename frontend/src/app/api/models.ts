@@ -207,6 +207,7 @@ export type { JournalView } from './models/journal-view';
 export type { KeyCount } from './models/key-count';
 export type { LinkedAccountView } from './models/linked-account-view';
 export type { LinkTokenView } from './models/link-token-view';
+export type { ListAddedView } from './models/list-added-view';
 export type { ListDetailView } from './models/list-detail-view';
 export type { ListEntryView } from './models/list-entry-view';
 export type { ListingRequest } from './models/listing-request';

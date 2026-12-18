@@ -2007,3 +2007,25 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - Si se abre, lo protegen la sesión obligatoria, la verificación en dos pasos del equipo, los límites por IP y poder cerrar el registro.
 
 **Descartado:** un túnel de Cloudflare (la dirección gratuita cambia en cada arranque; una fija pide dominio) y abrir puertos en el router.
+
+### ADR-145 · Hay conexión si el servidor contesta <a id="adr-145"></a>
+**Contexto:** el aviso «Sin conexión» salía de `navigator.onLine`. En Android, con una VPN como Tailscale, puede decir que no hay red aunque la haya: el aviso se quedaba puesto mientras todo funcionaba. Además, cualquier fallo al renovar la sesión la cerraba, también un corte o un reinicio del servidor, y había que volver a entrar.
+
+**Decisión:**
+- `ConnectionService` pregunta al servidor (`/actuator/health/liveness`, sin pasar por el service worker) y solo avisa si no contesta. `navigator.onLine`, sus eventos y las llamadas que fallan (sin respuesta, 502, 503 o 504) son solo motivos para preguntar. Sin conexión, repite cada 10 segundos con la app delante.
+- La sesión se cierra únicamente si el servidor la rechaza (400, 401 o 403). Si no se llega a él, sigue, se ve la copia guardada y se renueva al volver.
+- La pantalla sin conexión de la app ([ADR-143](#adr-143)) prueba siempre, diga lo que diga el móvil, y hace un primer intento nada más abrirse.
+
+### ADR-146 · Listas a partir de otras listas <a id="adr-146"></a>
+**Contexto:** solo se podía copiar entera la lista de otra persona. Para aprovechar una lista ya hecha había que añadir sus items uno a uno.
+
+**Decisión:**
+- `POST /me/lists?from=` crea una lista con lo de una o varias (hasta 20) que se puedan ver: propias, compartidas o públicas. `POST /me/lists/{id}/from/{sourceId}` vuelca una entera en otra que se pueda editar.
+- Se añade al final, en su orden y sin repetir. Se salta lo que ya está, lo de otro hobby si la lista es de uno y lo que ya no se publica; la respuesta dice cuánto entra y cuánto no. Es una foto: los cambios posteriores del origen no pasan.
+- Las notas viajan, salvo de una lista privada a una pública.
+- Si no cabe en el límite del plan, no se añade nada.
+
+### ADR-147 · «Añadir» solo donde hay algo que añadir <a id="adr-147"></a>
+**Contexto:** el botón «Añadir» de la barra inferior del móvil salía en todas las pantallas y solo redirigía a «Explorar», que ya tiene su propio botón al lado: parecía no hacer nada.
+
+**Decisión:** abre un menú según dónde se esté: buscar (en el catálogo del hobby o en todo), escanear si el hobby lo tiene, traer de otra web, crear una lista y proponer un item si el plan lo permite. Solo sale en inicio, buscar, explorar, las listas y las pantallas de un hobby. No sale en la ficha de un item (tiene sus propios botones), en formularios, escaneo, comunidad, noticias o mercado, ni en ajustes, mensajes, tiendas o administración. La regla es `canAddAt`.

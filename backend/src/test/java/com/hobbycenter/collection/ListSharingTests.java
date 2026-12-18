@@ -144,6 +144,56 @@ class ListSharingTests {
 			.isEqualTo(List.of(two.toString(), one.toString()));
 	}
 
+	/** ADR-146: crear una lista a partir de otras y volcar una entera en otra. */
+	@Test
+	void listsAreMadeFromOtherLists() {
+		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
+		LoggedIn ana = auth.registerVerifyAndLogin();
+		LoggedIn bob = auth.registerVerifyAndLogin();
+		UUID one = item("Uno");
+		UUID two = item("Dos");
+		UUID three = item("Tres");
+		String publicList = list(ana, "{\"name\":\"Pública\"}");
+		send(ana, "PUT", "/api/v1/me/lists/" + publicList + "/items/" + two, "{\"note\":\"de las buenas\"}");
+		send(ana, "PUT", "/api/v1/me/lists/" + publicList + "/items/" + one, "{}");
+		String secret = list(ana, "{\"name\":\"Secreta\",\"visibility\":\"PRIVATE\"}");
+		send(ana, "PUT", "/api/v1/me/lists/" + secret + "/items/" + three, "{\"note\":\"solo para mí\"}");
+		String mine = list(bob, "{\"name\":\"De Bob\"}");
+		send(bob, "PUT", "/api/v1/me/lists/" + mine + "/items/" + one, "{}");
+
+		// Nueva con lo de dos listas, en orden y sin repetir
+		MvcTestResult created = send(bob, "POST", "/api/v1/me/lists?from=" + mine + "&from=" + publicList,
+				"{\"name\":\"Todo\"}");
+		assertThat(created).hasStatus(201).bodyJson().extractingPath("$.itemCount").isEqualTo(2);
+		assertThat(items(bob, JsonPath.read(body(created), "$.id"))).isEqualTo(List.of(one.toString(), two.toString()));
+
+		// Volcar en una que ya existe: se salta lo que ya estaba, y repetir no añade nada
+		String from = "/api/v1/me/lists/" + mine + "/from/" + publicList;
+		assertThat(send(bob, "POST", from, null)).hasStatus(200).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.added").isEqualTo(1);
+			assertThat(json).extractingPath("$.skipped").isEqualTo(1);
+		});
+		assertThat(send(bob, "POST", from, null)).bodyJson().extractingPath("$.added").isEqualTo(0);
+		assertThat(items(bob, mine)).isEqualTo(List.of(one.toString(), two.toString()));
+
+		// Ni desde una que no puede ver (y no queda la lista a medias) ni en una que no es suya
+		assertThat(send(bob, "POST", "/api/v1/me/lists/" + mine + "/from/" + secret, null)).hasStatus(404);
+		assertThat(send(bob, "POST", "/api/v1/me/lists?from=" + secret, "{\"name\":\"No\"}")).hasStatus(404);
+		assertThat(send(bob, "GET", "/api/v1/me/lists", null)).bodyJson().extractingPath("$.length()").isEqualTo(2);
+		assertThat(send(bob, "POST", "/api/v1/me/lists/" + publicList + "/from/" + mine, null)).hasStatus(404);
+		assertThat(send(ana, "POST", "/api/v1/me/lists/" + publicList + "/from/" + publicList, null)).hasStatus(400);
+
+		// Las notas de una privada no salen en una pública
+		send(ana, "POST", "/api/v1/me/lists/" + publicList + "/from/" + secret, null);
+		assertThat(items(ana, publicList)).hasSize(3);
+		assertThat(body(send(bob, "GET", "/api/v1/lists/" + publicList, null))).contains("de las buenas")
+			.doesNotContain("solo para mí");
+	}
+
+	private List<String> items(LoggedIn who, String list) {
+		return JsonPath.read(body(send(who, "GET", "/api/v1/lists/" + list, null)), "$.items[*].item.id");
+	}
+
 	private String list(LoggedIn who, String json) {
 		return JsonPath.read(body(send(who, "POST", "/api/v1/me/lists", json)), "$.id");
 	}

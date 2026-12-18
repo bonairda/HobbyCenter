@@ -9,7 +9,10 @@ class FakeAuth {
   token: string | null = 'old';
   refreshResult = true;
   expired = false;
+  /** El servidor rechaza la renovación, o no se llega a él. */
+  denied = true;
   accessToken = () => this.token;
+  isAuthenticated = () => this.refreshResult || !this.denied;
   refresh = async () => {
     if (this.refreshResult) this.token = 'new';
     return this.refreshResult;
@@ -68,6 +71,16 @@ describe('authInterceptor', () => {
     const error = await result;
     expect(error.status).toBe(401);
     expect(auth.expired).toBe(true);
+  });
+
+  it('keeps the session when the server cannot be reached to refresh it', async () => {
+    auth.refreshResult = false;
+    auth.denied = false;
+    const result = firstValueFrom(http.get('/api/v1/me')).catch((e) => e);
+    backend.expectOne('/api/v1/me').flush(null, { status: 401, statusText: 'Unauthorized' });
+    const error = await result;
+    expect(error.status).toBe(401);
+    expect(auth.expired).toBe(false);
   });
 
   it('sends people to set up or re-enter two-step verification on 403 mfa-required', async () => {

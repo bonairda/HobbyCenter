@@ -1,3 +1,5 @@
+import { AddMenu, canAddAt } from './add-menu';
+import { ConnectionService } from '../../core/network/connection.service';
 import { GlobalSearch } from './global-search';
 import { HobbyTabs } from './hobby-tabs';
 import { isSearchShortcut } from './search-shortcut';
@@ -98,6 +100,7 @@ function rank(list: readonly string[], slug: string): number {
   selector: 'hc-shell',
   host: { '(document:keydown)': 'searchShortcut($event)' },
   imports: [
+    AddMenu,
     GlobalSearch,
     HobbyTabs,
     RouterOutlet,
@@ -127,7 +130,7 @@ export class Shell {
     this.main()?.nativeElement.focus();
   }
   /** Sin conexión: se avisa y se sigue mostrando lo ya cargado. */
-  protected readonly offline = signal(typeof navigator !== 'undefined' && !navigator.onLine);
+  protected readonly offline = inject(ConnectionService).offline;
   private readonly api = inject(Api);
   protected readonly theme = inject(ThemeService);
   protected readonly language = inject(LanguageService);
@@ -257,11 +260,13 @@ export class Shell {
     return (me?.profile.displayName || me?.username || '?').charAt(0).toUpperCase();
   });
 
-  /** Barra inferior móvil: 5 accesos fijos (Documentacion/06). */
+  private readonly canAdd = signal(false);
+
+  /** Barra inferior móvil: accesos fijos, y «Añadir» solo donde hay algo que añadir (ADR-147). */
   protected readonly bottomNav = computed<BottomEntry[]>(() => [
     { labelKey: 'nav.home', icon: 'home', route: '/' },
     { labelKey: 'nav.search', icon: 'search', route: '/search' },
-    { labelKey: 'nav.add', icon: 'add_circle', route: '/add' },
+    ...(this.canAdd() ? [{ labelKey: 'nav.add', icon: 'add_circle', route: '' }] : []),
     { labelKey: 'nav.explore', icon: 'explore', route: '/explore' },
     {
       labelKey: 'nav.profile',
@@ -282,19 +287,13 @@ export class Shell {
         untracked(() => chrome.start(scroller, main));
       }
     });
-    const setOnline = () => this.offline.set(!navigator.onLine);
-    window.addEventListener('online', setOnline);
-    window.addEventListener('offline', setOnline);
-    inject(DestroyRef).onDestroy(() => {
-      window.removeEventListener('online', setOnline);
-      window.removeEventListener('offline', setOnline);
-    });
     // Hobby de la página actual: su color y sus pestañas
     inject(Router)
       .events.pipe(filter((e) => e instanceof NavigationEnd))
       .subscribe((e) => {
         const slug = /^\/h\/([^/?#]+)/.exec((e as NavigationEnd).urlAfterRedirects)?.[1];
         this.currentHobby.set(slug ?? null);
+        this.canAdd.set(canAddAt((e as NavigationEnd).urlAfterRedirects));
         this.choosing.set(
           /^\/h\/[^/?#]+\/choose(?:[?#]|$)/.test((e as NavigationEnd).urlAfterRedirects),
         );

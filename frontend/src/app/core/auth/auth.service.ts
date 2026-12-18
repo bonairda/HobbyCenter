@@ -57,11 +57,15 @@ export class AuthService {
       }
     }
     // Sin sesión conocida en este navegador no se pide /auth/refresh: evita un 401 en cada visita anónima
-    if ((force || sessionHint() !== '0') && (await this.refresh())) {
-      await this.loadMe().catch(() => this.clear());
-    } else if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      // Sin conexión: la copia guardada por el service worker deja ver la colección (solo lectura)
-      await this.loadMe().catch(() => this.clear());
+    if (!force && sessionHint() === '0') return;
+    const renewed = await this.refresh();
+    if (renewed) {
+      await this.loadMe().catch((e) => this.clearIfDenied(e));
+    } else if (sessionHint() !== '0') {
+      // Sin renovar pero sin que la rechacen: no se llega al servidor. La copia guardada por el
+      // service worker deja ver la colección (solo lectura). Si no la hay, o contesta que falta el
+      // token, la sesión sigue igualmente para la próxima vez
+      await this.loadMe().catch(() => undefined);
     }
   }
 
@@ -118,7 +122,10 @@ export class AuthService {
     this.clear();
   }
 
-  /** Rota el refresh token. Las llamadas concurrentes comparten la misma petición. */
+  /**
+   * Rota el refresh token. Las llamadas concurrentes comparten la misma petición. La sesión solo se
+   * da por cerrada si el servidor la rechaza, no si no se llega a él (ADR-145).
+   */
   refresh(): Promise<boolean> {
     // El token de «ver como» no se renueva: al caducar, se vuelve a la sesión propia
     if (this.impersonating()) this.dropImpersonation();
@@ -128,8 +135,8 @@ export class AuthService {
         this.setSession(token);
         return true;
       })
-      .catch(() => {
-        this.clear();
+      .catch((e) => {
+        this.clearIfDenied(e);
         return false;
       })
       .finally(() => (this.refreshing = null));
@@ -214,6 +221,10 @@ export class AuthService {
     setSessionHint('1');
   }
 
+  private clearIfDenied(e: unknown): void {
+    if (denied(e)) this.clear();
+  }
+
   clear(): void {
     this.accessToken.set(null);
     this.me.set(null);
@@ -239,6 +250,11 @@ export class AuthService {
     });
     this.me.set({ ...me, settings });
   }
+}
+
+/** El servidor ha contestado que no: ni un corte, ni un reinicio, ni demasiadas peticiones. */
+function denied(e: unknown): boolean {
+  return e instanceof HttpErrorResponse && [400, 401, 403].includes(e.status);
 }
 
 const IMPERSONATION_KEY = 'hc-impersonation';

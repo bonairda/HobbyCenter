@@ -3,6 +3,7 @@ package com.hobbycenter.collection.internal;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.hobbycenter.collection.CollectionEvents.ListCreated;
 import com.hobbycenter.collection.CollectionEvents.ListShared;
+import com.hobbycenter.collection.internal.CollectionDtos.ListAddedView;
 import com.hobbycenter.collection.internal.CollectionDtos.ListDetailView;
 import com.hobbycenter.collection.internal.CollectionDtos.ListEntryView;
 import com.hobbycenter.collection.internal.CollectionDtos.ListPersonView;
@@ -39,6 +41,8 @@ class ListService {
 	static final String MAX_LISTS = "lists.max_lists";
 
 	static final String MAX_ITEMS_PER_LIST = "lists.max_items_per_list";
+
+	private static final int MAX_SOURCES = 20;
 
 	private final UserListRepository lists;
 
@@ -186,12 +190,16 @@ class ListService {
 			.toList(), null);
 	}
 
-	ListSummaryView create(UUID userId, ListRequest r) {
+	ListSummaryView create(UUID userId, ListRequest r, List<UUID> from) {
+		if (from.size() > MAX_SOURCES) {
+			throw ApiException.badRequest("validation", "from: maximum " + MAX_SOURCES + " lists");
+		}
 		entitlements.requireBelowLimit(userId, MAX_LISTS, lists.countByUser(userId));
 		UserList list = new UserList(userId);
 		apply(list, r);
 		lists.saveAndFlush(list);
 		published(list);
+		from.stream().distinct().forEach(source -> addAll(userId, list, source));
 		sets.ownListBecameSet(userId, list.getId(), list.getHobbyId(), list.isSet());
 		events.publishEvent(new ListCreated(userId, list.getId(), list.getName(),
 				list.getVisibility() == UserList.Visibility.PUBLIC));
@@ -277,6 +285,51 @@ class ListService {
 					""").param("l", listId).param("i", itemId).param("n", cleanNote).update();
 		}
 		touch(list);
+	}
+
+	/** Todo lo de otra lista que puede ver, al final y sin repetir (ADR-146). */
+	ListAddedView addFrom(UUID userId, UUID listId, UUID sourceId) {
+		UserList list = editable(userId, listId);
+		if (listId.equals(sourceId)) {
+			throw ApiException.badRequest("validation", "sourceId: must be another list");
+		}
+		// Dos a la vez no pueden pasarse del límite ni repetir posiciones
+		jdbc.sql("SELECT id FROM user_lists WHERE id = :id FOR UPDATE").param("id", listId).query(UUID.class).single();
+		return addAll(userId, list, sourceId);
+	}
+
+	private ListAddedView addAll(UUID userId, UserList list, UUID sourceId) {
+		ListDetailView source = detail(sourceId, Optional.of(userId));
+		Map<UUID, ItemSummary> items = refs.summaries(source.items().stream().map(e -> e.item().id()).toList());
+		Set<UUID> present = new HashSet<>(
+				jdbc.sql("SELECT item_id FROM user_list_items WHERE list_id = :l").param("l", list.getId()).query(UUID.class)
+					.list());
+		int before = present.size();
+		List<ListEntryView> added = source.items().stream().filter(e -> {
+			ItemSummary item = items.get(e.item().id());
+			return item != null && item.published()
+					&& (list.getHobbyId() == null || list.getHobbyId().equals(item.hobbyId())) && present.add(item.id());
+		}).toList();
+		if (!added.isEmpty()) {
+			entitlements.requireBelowLimit(list.getUserId(), MAX_ITEMS_PER_LIST, before + added.size() - 1L);
+			// Las notas de una lista privada no acaban en una pública
+			boolean notes = list.getVisibility() == UserList.Visibility.PRIVATE
+					|| UserList.Visibility.PUBLIC.name().equals(source.visibility());
+			int position = jdbc.sql("SELECT coalesce(max(position), 0) FROM user_list_items WHERE list_id = :l")
+				.param("l", list.getId())
+				.query(Integer.class)
+				.single();
+			for (ListEntryView e : added) {
+				jdbc.sql("INSERT INTO user_list_items (list_id, item_id, position, note) VALUES (:l, :i, :p, :n)")
+					.param("l", list.getId())
+					.param("i", e.item().id())
+					.param("p", ++position)
+					.param("n", notes ? e.note() : null)
+					.update();
+			}
+			touch(list);
+		}
+		return new ListAddedView(added.size(), source.items().size() - added.size());
 	}
 
 	void removeItem(UUID userId, UUID listId, UUID itemId) {

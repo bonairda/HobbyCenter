@@ -39,7 +39,7 @@
       "DARK": "Theme: dark"
     },
     "userMenu": "User menu",
-    "offline": "You're offline. You're seeing what was last loaded; changes won't be saved until you're back.",
+    "offline": "Can't reach HobbyCenter. You're seeing what was last loaded; changes won't be saved until you're back.",
     "dismissAnnouncement": "Dismiss the notice"
   },
   "home": {
@@ -3942,6 +3942,29 @@
     "copyDone": "Copy saved in My lists. Only you can see it.",
     "leave": "Leave",
     "leaveConfirm": "Stop having access to this list?"
+  },
+  "listFill": {
+    "use": "Use in another list",
+    "bring": "Add from another list",
+    "useTitle": "Use “{{name}}” in another list",
+    "bringTitle": "Add another list to “{{name}}”",
+    "lead": "Everything is added at once, without repeating what is already there.",
+    "where": "Which one?",
+    "which": "From which list?",
+    "newList": "Create a new list",
+    "noLists": "You have no other list with items, and none is shared with you.",
+    "add": "Add all",
+    "startFrom": "Start from other lists (optional)",
+    "added": "{count, plural, =0 {There was nothing new to add.} one {# item added.} other {# items added.}}",
+    "skipped": "{count, plural, one {# was already there or does not fit this list.} other {# were already there or do not fit this list.}}"
+  },
+  "addMenu": {
+    "fromCatalog": "Search the catalog",
+    "search": "Search for something I own",
+    "scan": "Scan",
+    "import": "Bring from another site",
+    "list": "Create a list",
+    "propose": "Suggest something missing"
   },
   "importHub": {
     "title": "Import from other sites",

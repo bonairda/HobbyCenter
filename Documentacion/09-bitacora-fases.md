@@ -13,6 +13,19 @@ Plantilla:
 
 ---
 
+## Conexión real, «Añadir» y listas a partir de otras (0.27.14) — 2026-12-18
+
+**Hecho:**
+- Crear una lista a partir de otras y volcar una entera en otra ([ADR-146](08-registro-decisiones.md#adr-146)).
+
+**Arreglado:**
+- «Añadir» de la barra inferior no hacía nada útil: ahora abre un menú y solo sale donde hay algo que añadir ([ADR-147](08-registro-decisiones.md#adr-147)).
+- El aviso «Sin conexión» no se quitaba en el móvil con Tailscale aunque todo funcionase: ahora depende de que el servidor conteste ([ADR-145](08-registro-decisiones.md#adr-145)).
+- Un corte o un reinicio del servidor ya no cierra la sesión.
+- La pantalla sin conexión de la app no reintentaba sola si Android decía que no había red. **Necesita una APK nueva.**
+
+---
+
 ## Servidor en casa: menos copias y acceso sin Tailscale — 2026-12-18
 
 **Hecho:**

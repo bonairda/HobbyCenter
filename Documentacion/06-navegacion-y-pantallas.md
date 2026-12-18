@@ -7,7 +7,7 @@
 - **Selector de hobby** global: cambia el contexto (`/h/:hobby`) y el menú lateral.
 - Layout responsive:
   - **Escritorio**: barra superior (logo, buscador global, selector de hobby, notificaciones, avatar) + menú lateral contextual.
-  - **Móvil**: barra superior compacta + **barra inferior** de 5 accesos (Inicio, Buscar, Añadir, Colección, Perfil) + menú lateral en *drawer*.
+  - **Móvil**: barra superior compacta + **barra inferior** (Inicio, Buscar, Añadir, Explorar, Perfil); «Añadir» abre un menú y solo sale donde hay algo que añadir ([ADR-147](08-registro-decisiones.md#adr-147)) + menú lateral en *drawer*.
 - Guards de Angular: `memberGuard` (todas las rutas exigen cuenta salvo las marcadas con `data: OPEN`, [ADR-130](08-registro-decisiones.md#adr-130)), `authGuard`, `permissionGuard(code)`, `entitlementGuard(feature)` (redirige a pantalla de *upgrade*), `moduleGuard(module)` (404 si el hobby no tiene el módulo).
 
 ## Mapa de rutas
@@ -28,7 +28,7 @@ Sin sesión solo se ven `/login`, `/register`, `/verify-email`, `/forgot-passwor
 | `/explore` | Explorar hobbies (tarjetas con icono y color) | 3 ✅ |
 | `/u/:username` | Perfil público: cabecera con seguidores, seguidos y amigos; botones seguir, amistad (añadir, solicitud enviada, aceptar, eliminar) y bloquear; enlace «Estadísticas y logros»; pestañas actividad, colección, wishlist, listas y dashboards (cada una respeta la privacidad) | 5 / 6 / 8 / 12 ✅ |
 | `/u/:username/stats` | Estadísticas y logros: tarjetas (colección, wishlist, completados, reseñas, nota media, puntos); pestañas Colección (añadidos por mes, puntuaciones personales, completados por año, tabla por hobby; candado si no la muestra), Logros (desbloqueados y, para el dueño, pendientes con barra de progreso) y Reseñas | 12 ✅ |
-| `/lists/:id` | Lista (pública, o privada para su dueño y con quien la comparte). El dueño la edita, comparte y borra; con permiso, los demás añaden, quitan y ordenan. «Guardar una copia» ([ADR-141](08-registro-decisiones.md#adr-141)) | 5 |
+| `/lists/:id` | Lista (pública, o privada para su dueño y con quien la comparte). El dueño la edita, comparte y borra; con permiso, los demás añaden, quitan y ordenan. «Guardar una copia» ([ADR-141](08-registro-decisiones.md#adr-141)). «Usar en otra lista» y «Añadir desde otra lista» ([ADR-146](08-registro-decisiones.md#adr-146)) | 5 |
 | `/d/:id` | Dashboard público (o propio) en modo vista, con enlace al perfil del dueño | 6 ✅ |
 | `/legal/privacy`, `/legal/terms`, `/legal/cookies` | Textos legales (borradores pendientes de revisión legal) | 2 |
 | `/forbidden`, `/upgrade?feature=` | Sin permiso / función no incluida en el plan (con enlace a `/premium` desde la Fase 14) | 2 / 14 |
@@ -50,7 +50,7 @@ Sin sesión solo se ven `/login`, `/register`, `/verify-email`, `/forgot-passwor
 | `/h/:hobby/collection` | Mi colección: totales (items, unidades, valor, con seguimiento), búsqueda, filtro por estado, orden, export CSV | 5 |
 | `/h/:hobby/wishlist` | Mi wishlist (prioridad) | 5 |
 | `/h/:hobby/tracking` | Mi seguimiento: kanban por estado, se cambia arrastrando; «+» suma un episodio o capítulo | 5 |
-| `/lists` | Mis listas (crear; la edición está en `/lists/:id`) y las compartidas conmigo | 5 |
+| `/lists` | Mis listas (crear, también a partir de otras; la edición está en `/lists/:id`) y las compartidas conmigo | 5 |
 | `/import` | Traer de otras webs: todas las fuentes juntas; cada una abre la importación de su hobby con todo elegido ([ADR-142](08-registro-decisiones.md#adr-142)) | — |
 | `/dashboards`, `/dashboards/:id` | Mis dashboards (alta en blanco o desde plantilla) y editor: nombre, hobby, tema, público, por defecto; añadir widgets, ordenar arrastrando, tamaño y opciones de cada uno con vista previa; compartir como plantilla; borrar | 6 ✅ |
 | `/feed` | Feed de actividad (propia, seguidos y amigos): tarjetas con reacciones y comentarios con menciones, «Ver más» por cursor; menú para borrar (autor o moderación) o reportar la actividad y botón para reportar comentarios | 8 ✅ |
