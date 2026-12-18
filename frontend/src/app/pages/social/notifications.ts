@@ -52,6 +52,9 @@ const ICONS: Record<string, string> = {
   LOAN_DUE: 'handshake',
   SET_COMPLETED: 'emoji_events',
   LIST_SHARED: 'group_add',
+  DONATION_OFFERED: 'volunteer_activism',
+  DONATION_RECEIVED: 'inventory',
+  DONATION_CANCELLED: 'help',
   SET_ITEM_AVAILABLE: 'style',
   SUPPORT_NEW: 'support_agent',
   SUPPORT_REPLY: 'support_agent',
@@ -370,6 +373,9 @@ export class Notifications implements OnInit {
         return p['hobby'] ? ['/h', p['hobby'], 'sets', p['setKey']] : ['/notifications'];
       case 'SET_ITEM_AVAILABLE':
       case 'LIST_SHARED':
+      case 'DONATION_OFFERED':
+      case 'DONATION_RECEIVED':
+      case 'DONATION_CANCELLED':
         return [String(p['route'] ?? '/notifications')];
       case 'SHOP_RESERVATION':
       case 'SHOP_MESSAGE':

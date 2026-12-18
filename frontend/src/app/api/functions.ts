@@ -1023,3 +1023,15 @@ export type { SaveOthersList$Params as SaveOthersList$Params } from './fn/lists-
 export { saveOthersList as saveOthersList } from './fn/lists-controller/save-others-list';
 export type { UnsaveOthersList$Params as UnsaveOthersList$Params } from './fn/lists-controller/unsave-others-list';
 export { unsaveOthersList as unsaveOthersList } from './fn/lists-controller/unsave-others-list';
+export type { OfferDonation$Params as OfferDonation$Params } from './fn/donations-controller/offer-donation';
+export { offerDonation as offerDonation } from './fn/donations-controller/offer-donation';
+export type { ListListDonations$Params as ListListDonations$Params } from './fn/donations-controller/list-list-donations';
+export { listListDonations as listListDonations } from './fn/donations-controller/list-list-donations';
+export type { ListDonationsWaitingForMe$Params as ListDonationsWaitingForMe$Params } from './fn/donations-controller/list-donations-waiting-for-me';
+export { listDonationsWaitingForMe as listDonationsWaitingForMe } from './fn/donations-controller/list-donations-waiting-for-me';
+export type { ConfirmDonationReceived$Params as ConfirmDonationReceived$Params } from './fn/donations-controller/confirm-donation-received';
+export { confirmDonationReceived as confirmDonationReceived } from './fn/donations-controller/confirm-donation-received';
+export type { CancelDonation$Params as CancelDonation$Params } from './fn/donations-controller/cancel-donation';
+export { cancelDonation as cancelDonation } from './fn/donations-controller/cancel-donation';
+export type { DecideDonation$Params as DecideDonation$Params } from './fn/donations-controller/decide-donation';
+export { decideDonation as decideDonation } from './fn/donations-controller/decide-donation';

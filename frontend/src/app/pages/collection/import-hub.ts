@@ -20,7 +20,7 @@ interface Source {
 }
 
 /** Apps que dan un fichero con tus datos, con los hobbies donde encajan. */
-const FILES = [
+export const FILES = [
   { format: 'GOODREADS', name: 'Goodreads', hobbies: ['books'] },
   { format: 'LETTERBOXD', name: 'Letterboxd', hobbies: ['screen'] },
   { format: 'MAL', name: 'MyAnimeList', hobbies: ['anime-manga'] },

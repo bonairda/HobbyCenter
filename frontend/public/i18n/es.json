@@ -286,7 +286,9 @@
     "list-source-key-invalid": "Esa web no acepta la clave. Revisa que sea el Client ID.",
     "list-item-unavailable": "La otra web no ha dado los datos de ese título.",
     "share-not-allowed": "Esta persona no acepta listas de gente que no conoce. Pídele amistad primero.",
-    "share-limit": "Esta lista ya está compartida con el máximo de personas."
+    "share-limit": "Esta lista ya está compartida con el máximo de personas.",
+    "donation-pending": "Ya la has ofrecido para esta lista.",
+    "donation-closed": "Esa donación ya no está pendiente."
   },
   "auth": {
     "fields": {
@@ -613,7 +615,10 @@
         "SUPPORT_NEW": "Ayuda y sugerencias: algo por atender",
         "SUPPORT_REPLY": "Respuestas del equipo a mis solicitudes",
         "SUPPORT_STATUS": "Cambios de estado de mis solicitudes e ideas votadas",
-        "LIST_SHARED": "Listas: alguien comparte una conmigo"
+        "LIST_SHARED": "Listas: alguien comparte una conmigo",
+        "DONATION_OFFERED": "Donaciones: alguien me da algo para una lista",
+        "DONATION_RECEIVED": "Donaciones: ya tienen lo que di",
+        "DONATION_CANCELLED": "Donaciones: se cancela una mía"
       },
       "tableCaption": "Avisos por tipo y canal",
       "channel": {
@@ -2438,7 +2443,10 @@
       "SUPPORT_NEW": "Ayuda y sugerencias: «{{title}}» espera respuesta",
       "SUPPORT_REPLY": "El equipo ha respondido a «{{title}}»",
       "SUPPORT_STATUS": "«{{title}}» tiene novedades",
-      "LIST_SHARED": "{{actor}} ha compartido contigo la lista «{{title}}»"
+      "LIST_SHARED": "{{actor}} ha compartido contigo la lista «{{title}}»",
+      "DONATION_OFFERED": "{{actor}} te da «{{title}}» para tu lista «{{list}}»",
+      "DONATION_RECEIVED": "{{actor}} ya tiene «{{title}}»: ¡gracias!",
+      "DONATION_CANCELLED": "Se ha cancelado tu donación de «{{title}}». ¿Aún la tienes?"
     },
     "wishlist": {
       "MARKETPLACE_LISTING": "está en el mercado {{price}}",
@@ -4070,5 +4078,34 @@
   "hobbySearch": {
     "placeholder": "Buscar en {{name}}",
     "label": "Buscar solo en {{name}}"
+  },
+  "importPrompt": {
+    "title": "¿Ya llevas tu {{name}} en otra web?",
+    "lead": "Tráelo ahora y empieza con todo: {{sources}}.",
+    "notNow": "Ahora no",
+    "import": "Importar"
+  },
+  "donations": {
+    "title": "Donaciones",
+    "give": "Donar",
+    "giveConfirm": "«{{title}}» saldrá de tu colección y quedará pendiente hasta que {{owner}} confirme que le ha llegado.",
+    "given": "Donación enviada: queda pendiente hasta que la reciban",
+    "byMe": "Tuya",
+    "received": "Me ha llegado",
+    "receivedDone": "Recibida: ya está en tu colección",
+    "cancel": "Cancelar",
+    "cancelKeep": "Cancelar: aún la tengo (vuelve a mi colección)",
+    "cancelGone": "Cancelar: ya no la tengo (dejarla fuera)",
+    "cancelled": "Donación cancelada",
+    "stillHaveQuestion": "Se ha cancelado. ¿Aún la tienes?",
+    "stillHaveYes": "Sí, a mi colección",
+    "stillHaveNo": "No, déjala fuera",
+    "backInCollection": "Ha vuelto a tu colección",
+    "leftOut": "Se queda fuera de tu colección",
+    "status": {
+      "PENDING": "Pendiente",
+      "RECEIVED": "Recibida",
+      "CANCELLED": "Cancelada"
+    }
   }
 }

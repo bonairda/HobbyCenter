@@ -49,6 +49,35 @@ SET checksum = NULL
 WHERE integration_id IN (SELECT id FROM integrations WHERE code = 'IGDB');
 UPDATE integrations SET last_sync_at = NULL WHERE code = 'IGDB';
 
+-- Donar a la lista de otra persona algo de la propia colección (ADR-167): pendiente hasta que se
+-- recibe; si se cancela, quien la daba dice si aún la tiene (still_has)
+CREATE TABLE list_donations
+(
+    id           uuid PRIMARY KEY     DEFAULT gen_random_uuid(),
+    list_id      uuid        NOT NULL REFERENCES user_lists (id) ON DELETE CASCADE,
+    item_id      uuid        NOT NULL,
+    donor_id     uuid        NOT NULL,
+    recipient_id uuid        NOT NULL,
+    status       varchar(20) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'RECEIVED', 'CANCELLED')),
+    cancelled_by uuid,
+    still_has    boolean,
+    created_at   timestamptz NOT NULL DEFAULT now(),
+    resolved_at  timestamptz,
+    CHECK (donor_id <> recipient_id)
+);
+CREATE INDEX list_donations_list_idx ON list_donations (list_id, created_at DESC);
+CREATE INDEX list_donations_people_idx ON list_donations (donor_id, recipient_id);
+-- Una sola pendiente por persona, lista e item
+CREATE UNIQUE INDEX list_donations_open_idx ON list_donations (list_id, item_id, donor_id) WHERE status = 'PENDING';
+
+INSERT INTO notification_templates (code, title_i18n, body_i18n)
+VALUES ('DONATION_OFFERED', '{"es": "{actor} te da «{title}» para tu lista «{list}»", "en": "{actor} is giving you \"{title}\" for your list \"{list}\""}',
+        '{"es": "Cuando te llegue, confírmalo en la lista y entrará en tu colección.", "en": "Once it arrives, confirm it in the list and it will go into your collection."}'),
+       ('DONATION_RECEIVED', '{"es": "{actor} ya tiene «{title}»: ¡gracias!", "en": "{actor} has received \"{title}\": thank you!"}',
+        '{"es": "Ha confirmado que le ha llegado.", "en": "They confirmed it arrived."}'),
+       ('DONATION_CANCELLED', '{"es": "Se ha cancelado tu donación de «{title}»", "en": "Your donation of \"{title}\" was cancelled"}',
+        '{"es": "¿Aún la tienes? Dilo en la lista y vuelve a tu colección.", "en": "Do you still have it? Say so in the list and it goes back into your collection."}');
+
 -- Textos sin dar por hecho el género de quien lee (ADR-160)
 UPDATE notification_templates
 SET title_i18n = '{"es": "¡Te damos la bienvenida a Premium!", "en": "Welcome to Premium!"}'
@@ -71,6 +100,10 @@ INSERT INTO releases (version, released_on, title_i18n, changes, published) VALU
   {"type": "NEW", "text": {"es": "En anime y manga, la ficha enseña precuelas, secuelas, la obra original, adaptaciones y OVA.", "en": "In anime and manga, each page shows prequels, sequels, the original work, adaptations and OVAs."}},
   {"type": "NEW", "text": {"es": "Cada carta enseña su precio en Cardmarket: por cuánto suele venderse y desde cuánto la encuentras.", "en": "Each card shows its Cardmarket price: what it usually sells for and the lowest price you can find it at."}},
   {"type": "IMPROVED", "text": {"es": "En «Lanzamientos», las cartas de un mismo set salen juntas en vez de una a una.", "en": "In \"Releases\", cards from the same set are shown together instead of one by one."}},
+  {"type": "NEW", "text": {"es": "Dona cartas a la lista de otra persona: quedan pendientes hasta que confirma que le han llegado, y si se cancela decides si vuelven a tu colección.", "en": "Give cards to someone else''s list: they stay pending until they confirm they arrived, and if it is cancelled you decide whether they go back into your collection."}},
+  {"type": "NEW", "text": {"es": "Cada hobby tiene su buscador siempre a mano, y al entrar te ofrece traer tus datos de las webs que ya usas.", "en": "Each hobby has its own search box always at hand, and offers to bring your data from the sites you already use."}},
+  {"type": "IMPROVED", "text": {"es": "Los juegos traen sus DLC y expansiones, enlazados con ellos.", "en": "Games bring their DLC and expansions, linked to them."}},
+  {"type": "IMPROVED", "text": {"es": "Cada tipo tiene sus estados: un anime se está «viendo» y un manga se está «leyendo».", "en": "Each type has its own states: an anime is being \"watched\" and a manga \"read\"."}},
   {"type": "FIXED", "text": {"es": "El fichero de MyAnimeList ya trae todo tu anime y manga, también lo que aún no estaba en HobbyCenter.", "en": "The MyAnimeList file now brings all your anime and manga, including what was not in HobbyCenter yet."}},
   {"type": "FIXED", "text": {"es": "El enlace de una lista pública se abre aunque el perfil de quien la hizo sea privado.", "en": "A public list link now opens even if its creator has a private profile."}},
   {"type": "IMPROVED", "text": {"es": "Textos que no dan por hecho si eres chico o chica, y los botones de «Lo tengo» y «Lo quiero» del principio, con iconos.", "en": "Texts no longer assume your gender, and the \"I have it\" and \"I want it\" buttons at the start now use icons."}}

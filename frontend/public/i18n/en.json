@@ -286,7 +286,9 @@
     "list-source-key-invalid": "That site does not accept the key. Check that it is the Client ID.",
     "list-item-unavailable": "The other site did not give the details of that title.",
     "share-not-allowed": "This person does not accept lists from people they do not know. Send a friend request first.",
-    "share-limit": "This list is already shared with the maximum number of people."
+    "share-limit": "This list is already shared with the maximum number of people.",
+    "donation-pending": "You already offered it for this list.",
+    "donation-closed": "That donation is no longer pending."
   },
   "auth": {
     "fields": {
@@ -613,7 +615,10 @@
         "SUPPORT_NEW": "Help and suggestions: something to look at",
         "SUPPORT_REPLY": "Team replies to my requests",
         "SUPPORT_STATUS": "Status changes of my requests and voted ideas",
-        "LIST_SHARED": "Lists: someone shares one with me"
+        "LIST_SHARED": "Lists: someone shares one with me",
+        "DONATION_OFFERED": "Donations: someone gives me something for a list",
+        "DONATION_RECEIVED": "Donations: what I gave has arrived",
+        "DONATION_CANCELLED": "Donations: one of mine is cancelled"
       },
       "tableCaption": "Alerts by type and channel",
       "channel": {
@@ -2438,7 +2443,10 @@
       "SUPPORT_NEW": "Help and suggestions: “{{title}}” is waiting for a reply",
       "SUPPORT_REPLY": "The team has replied to “{{title}}”",
       "SUPPORT_STATUS": "There is news about “{{title}}”",
-      "LIST_SHARED": "{{actor}} shared the list “{{title}}” with you"
+      "LIST_SHARED": "{{actor}} shared the list “{{title}}” with you",
+      "DONATION_OFFERED": "{{actor}} is giving you \"{{title}}\" for your list \"{{list}}\"",
+      "DONATION_RECEIVED": "{{actor}} has received \"{{title}}\": thank you!",
+      "DONATION_CANCELLED": "Your donation of \"{{title}}\" was cancelled. Do you still have it?"
     },
     "wishlist": {
       "MARKETPLACE_LISTING": "is on the marketplace {{price}}",
@@ -4070,5 +4078,34 @@
   "hobbySearch": {
     "placeholder": "Search {{name}}",
     "label": "Search only in {{name}}"
+  },
+  "importPrompt": {
+    "title": "Already tracking your {{name}} somewhere else?",
+    "lead": "Bring it over now and start with everything: {{sources}}.",
+    "notNow": "Not now",
+    "import": "Import"
+  },
+  "donations": {
+    "title": "Donations",
+    "give": "Give",
+    "giveConfirm": "\"{{title}}\" will leave your collection and stay pending until {{owner}} confirms it arrived.",
+    "given": "Donation sent: pending until they receive it",
+    "byMe": "Yours",
+    "received": "It arrived",
+    "receivedDone": "Received: it is now in your collection",
+    "cancel": "Cancel",
+    "cancelKeep": "Cancel: I still have it (back to my collection)",
+    "cancelGone": "Cancel: I no longer have it (leave it out)",
+    "cancelled": "Donation cancelled",
+    "stillHaveQuestion": "It was cancelled. Do you still have it?",
+    "stillHaveYes": "Yes, back to my collection",
+    "stillHaveNo": "No, leave it out",
+    "backInCollection": "It is back in your collection",
+    "leftOut": "It stays out of your collection",
+    "status": {
+      "PENDING": "Pending",
+      "RECEIVED": "Received",
+      "CANCELLED": "Cancelled"
+    }
   }
 }

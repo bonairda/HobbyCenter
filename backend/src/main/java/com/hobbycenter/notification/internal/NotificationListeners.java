@@ -186,6 +186,29 @@ class NotificationListeners {
 		notify(e.userId(), NotificationType.LIST_SHARED, e.ownerId(), Map.of("title", e.name(), "route", e.route()));
 	}
 
+	/** Te ofrecen algo para tu lista (ADR-167): enlaza a la lista para confirmar que te ha llegado. */
+	@ApplicationModuleListener
+	void on(com.hobbycenter.collection.CollectionEvents.DonationOffered e) {
+		notify(e.recipientId(), NotificationType.DONATION_OFFERED, e.donorId(),
+				Map.of("title", e.title(), "list", e.listName(), "route", e.route()));
+	}
+
+	/** Quien recibía tu donación ya la tiene. */
+	@ApplicationModuleListener
+	void on(com.hobbycenter.collection.CollectionEvents.DonationReceived e) {
+		notify(e.donorId(), NotificationType.DONATION_RECEIVED, e.recipientId(),
+				Map.of("title", e.title(), "route", e.route()));
+	}
+
+	/** Se canceló una donación tuya: si no la cancelaste tú, tienes que decir si aún la tienes. */
+	@ApplicationModuleListener
+	void on(com.hobbycenter.collection.CollectionEvents.DonationCancelled e) {
+		if (e.askDonor()) {
+			notify(e.donorId(), NotificationType.DONATION_CANCELLED, e.cancelledBy(),
+					Map.of("title", e.title(), "route", e.route()));
+		}
+	}
+
 	/** Set completo (ADR-116): enlaza al set. */
 	@ApplicationModuleListener
 	void on(com.hobbycenter.collection.CollectionEvents.SetCompleted e) {

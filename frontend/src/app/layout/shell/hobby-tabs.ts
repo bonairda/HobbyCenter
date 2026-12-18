@@ -1,8 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatIconModule } from '@angular/material/icon';
@@ -35,8 +33,6 @@ export function primarySections<T extends { id: string }>(
 @Component({
   selector: 'hc-hobby-tabs',
   imports: [
-    MatFormFieldModule,
-    MatInputModule,
     MatTabsModule,
     MatMenuModule,
     MatIconModule,
@@ -49,19 +45,14 @@ export function primarySections<T extends { id: string }>(
       <!-- Buscador del hobby, siempre a mano (ADR-164); en el catálogo ya está el suyo -->
       @if (!inCatalog()) {
         <form class="find" role="search" (submit)="$event.preventDefault(); find(box.value)">
-          <mat-form-field class="hc-search" subscriptSizing="dynamic">
-            <mat-icon matPrefix>search</mat-icon>
-            <input
-              #box
-              matInput
-              type="search"
-              enterkeyhint="search"
-              [placeholder]="
-                t('hobbySearch.placeholder', { name: section()?.label ?? hobby().name })
-              "
-              [attr.aria-label]="t('hobbySearch.label', { name: hobby().name })"
-            />
-          </mat-form-field>
+          <mat-icon aria-hidden="true">search</mat-icon>
+          <input
+            #box
+            type="search"
+            enterkeyhint="search"
+            [placeholder]="t('hobbySearch.placeholder', { name: section()?.label ?? hobby().name })"
+            [attr.aria-label]="t('hobbySearch.label', { name: hobby().name })"
+          />
         </form>
       }
       @if (section(); as s) {
@@ -153,11 +144,37 @@ export function primarySections<T extends { id: string }>(
     .more mat-icon {
       margin-inline-start: 2px;
     }
+    /* Sin el campo de Material: la cabecera va en la carga inicial y debe pesar poco */
     .find {
+      position: relative;
+      max-width: 480px;
       margin-bottom: 8px;
-      mat-form-field {
+      mat-icon {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--mat-sys-on-surface-variant);
+        pointer-events: none;
+      }
+      input {
+        box-sizing: border-box;
         width: 100%;
-        max-width: 480px;
+        min-height: 44px;
+        padding: 0 14px 0 44px;
+        border: 1px solid var(--mat-sys-outline);
+        border-radius: var(--hc-control-radius);
+        background: var(--mat-sys-surface-container-lowest);
+        color: var(--mat-sys-on-surface);
+        font: var(--mat-sys-body-large);
+        &::placeholder {
+          color: var(--mat-sys-on-surface-variant);
+        }
+        &:focus-visible {
+          outline: 2px solid var(--mat-sys-primary);
+          outline-offset: 1px;
+          border-color: var(--mat-sys-primary);
+        }
       }
     }
   `,

@@ -137,7 +137,7 @@ Otros errores: 400 `hobby-required`, `type-required`, `attribute-not-filterable`
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
 | GET | `/me/hobbies` · PUT/DELETE `/me/hobbies/{slug}` | 🔐 | Hobbies que sigo / seguir / dejar de seguir |
-| GET | `/hobbies/{slug}/tracking-states` | 🔓 | Estados de seguimiento del hobby `[{code, label}]` |
+| GET | `/hobbies/{slug}/tracking-states` | 🔓 | Estados de seguimiento del hobby `[{code, label}]`. Con `?type=`, solo los de ese tipo y con su nombre ([ADR-162](08-registro-decisiones.md#adr-162)) |
 | GET | `/me/items?hobby=&inCollection=&inWishlist=&status=&q=&sort=&page=&size=` | 🔐 | Mis items. `status`: código o `ANY` (con seguimiento). `sort`: `updated` (defecto), `added`, `title`, `priority`, `rating` |
 | GET | `/me/items/stats?hobby=&section=` | 🔐 | `{collectionCount, totalQuantity, wishlistCount, trackedCount, values[{currency, amountCents}], byStatus}` |
 | GET | `/me/items/export?hobby=` | 🔐 ⭐ `collection.export_csv` | CSV UTF-8 con BOM separado por comas; las celdas que empiezan por `= + - @` se neutralizan (inyección de fórmulas) |
@@ -162,6 +162,12 @@ Otros errores: 400 `hobby-required`, `type-required`, `attribute-not-filterable`
 | GET | `/me/following-lists` | 🔐 | Las 24 listas públicas (con algo dentro) cambiadas hace menos de la gente que sigo |
 | PUT | `/lists/{id}/save` | 🔐 quien la ve | Guardarla en Mis listas (204; 422 `cannot-target-self` si es mía) |
 | DELETE | `/lists/{id}/save` | 🔐 | Quitarla de Mis listas |
+| POST | `/lists/{id}/donations` | 🔐 quien la ve | `{itemId}`: donar algo de mi colección que está en la lista; sale de ella y queda pendiente (422 `not-in-collection`, `cannot-target-self`) ([ADR-167](08-registro-decisiones.md#adr-167)) |
+| GET | `/lists/{id}/donations` | 🔐 | Todas para su dueño; las mías para quien dona |
+| POST | `/donations/{id}/received` | 🔐 quien la recibe | Me ha llegado: entra en mi colección |
+| POST | `/donations/{id}/cancel` | 🔐 las dos personas | `{stillHas}` obligatorio si cancela quien la da (409 `donation-closed` si ya no está pendiente) |
+| POST | `/donations/{id}/decision` | 🔐 quien la daba | `{stillHas}` tras cancelarla la otra persona: vuelve a mi colección o no |
+| GET | `/me/donations/waiting` | 🔐 | Las canceladas en las que tengo que decir si aún tengo el item |
 | GET | `/me/lists/{id}/people` | 🔐 dueño | Con quién está compartida |
 | PUT/DELETE | `/me/lists/{id}/people/{username}` | 🔐 dueño | Compartir o cambiar el permiso (`{canEdit}`) / quitar. 403 `share-not-allowed`, 422 `share-limit`, 422 `cannot-target-self`, 429 |
 | POST | `/lists/{id}/copy` | 🔐 quien la ve ⭐ límites de listas | Copia propia y privada |
@@ -393,7 +399,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
-| GET · PUT | `/admin/hobbies/{id}/menu` · `/admin/hobbies/{id}/menu/{itemId}` | 🛡️ `config.read` · `config.write` | Menú del hobby con lo propio de ese hobby; `{visible, label?, sortOrder?}` (label null = texto común) |
+| GET · PUT | `/admin/hobbies/{id}/menu` · `/admin/hobbies/{id}/menu/{itemId}` | 🛡️ `config.read` · `config.write` | Menú del hobby con lo propio de ese hobby; `{visible, label?, sortOrder?, primary?}` (label null = texto común; `primary`: sección principal, [ADR-163](08-registro-decisiones.md#adr-163)) |
 | GET | `/items/type-counts?hobby=` | 🔓 | Items publicados por código de tipo (los vacíos no aparecen) |
 | POST | `/marketplace/transactions/{id}/complete` · `/cancel` | 🔒 | Ahora también cierran una disputa: el comprador (`complete`) o el vendedor (`cancel`) |
 | GET | `/me/shops` | 🔒 | Tiendas de las que eres miembro, con tu papel (ADR-076) |

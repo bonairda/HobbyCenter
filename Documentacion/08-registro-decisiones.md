@@ -2189,3 +2189,46 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 - «Lanzamientos» junta las cartas de un mismo set que salen el mismo día (desde tres): en el calendario, una entrada con el nombre del set y cuántas son; en la lista, las seis primeras y «Ver las N cartas».
 
 **Consecuencias:** el precio es tan reciente como la última actualización del catálogo. Falta usarlo para ordenar: buscando «Charizard», las impresiones más conocidas (y caras) podrían subir.
+
+### ADR-162 · Estados de seguimiento según el tipo de contenido <a id="adr-162"></a>
+**Contexto:** los estados se configuran por hobby (ADR-036). En «Anime y manga» el anime y el manga comparten «En curso» y «Completado», y nada impedía guardar en un anime un estado de otro hobby: un anime no puede estar «Jugando».
+
+**Decisión:** cada estado del módulo `TRACKING` admite `types` (los tipos de contenido a los que vale; sin ellos, a todos) y `labels` (su nombre para un tipo). `HobbyRules.trackingStates(hobby, type)` da los de un tipo con su nombre; `GET /hobbies/{slug}/tracking-states?type=` los devuelve, y al guardar se rechaza (`400 invalid-tracking-status`) un estado que no es de ese tipo. En «Anime y manga», «Viendo»/«Visto» para el anime y «Leyendo»/«Leído» para el manga. La ficha y los botones rápidos piden los estados del tipo del item.
+
+**Consecuencias:** al mezclar hobbies se siguen usando las equivalencias del ADR-132. La configuración del hobby admite los dos campos nuevos; la pantalla de administración aún no los edita (se cambian en la configuración del módulo).
+
+### ADR-163 · Secciones principales de cada hobby, elegidas por la administración <a id="adr-163"></a>
+**Contexto:** la barra de un hobby enseñaba siempre sus cinco primeras secciones (ADR-115). Para cambiarlas había que reordenar el menú, y el inicio del hobby las enseñaba todas iguales.
+
+**Decisión:** en la administración del menú de cada hobby, una estrella marca una sección como principal (`hobby_menu_overrides.is_primary`). La navegación devuelve `HobbyNav.primary` con las elegidas. La barra lleva el inicio y las principales, en el orden del menú, y el resto en «Más»; si no hay ninguna marcada, las cinco primeras, como antes. En el inicio del hobby, las principales van primero y destacadas, como botones.
+
+**Consecuencias:** cada hobby puede tener una barra distinta sin tocar el orden de las demás entradas.
+
+### ADR-164 · Buscador de cada hobby siempre a mano <a id="adr-164"></a>
+**Contexto:** buscar algo dentro de un hobby obligaba a entrar en su catálogo; el buscador de arriba busca en todo (anime y videojuego con el mismo título).
+
+**Decisión:** la cabecera de cada hobby (`hc-hobby-tabs`) lleva un buscador que busca solo en él (y en su sección, ADR-124): lleva al catálogo con `?q=`. En el catálogo no se repite, porque ya tiene el suyo.
+
+### ADR-165 · Los juegos traen sus DLC y expansiones <a id="adr-165"></a>
+**Contexto:** un DLC se enlazaba con su juego solo si el juego ya estaba en el catálogo al importarlo. La importación de los más populares no trae DLC, y al importar un juego no llegaban los suyos.
+
+**Decisión:** IGDB pide `dlcs` y `expansions` de cada juego. Al traer juegos, sus DLC y expansiones vienen detrás en la misma petición (hasta 200), si la integración tiene tipo de DLC. Cada juego lleva sus DLC en `ExternalRecord.related` («<EXPANSION_OF»), así que se enlazan también si el DLC llegó antes. La migración vuelve a pedir todo IGDB (ADR-138).
+
+**Consecuencias:** las importaciones de juegos traen más fichas e imágenes. Lo que IGDB no tenga como DLC de un juego sigue sin llegar.
+
+### ADR-166 · Importar, a la vista al entrar en un hobby <a id="adr-166"></a>
+**Contexto:** traer los datos de otra web estaba en el menú del avatar y en «Traer de otras webs», y quien probó la app no lo encontró.
+
+**Decisión:** el inicio de cada hobby con colección o seguimiento enseña arriba «¿Ya llevas tu … en otra web?» con un botón por cada web conocida de ese hobby (las listas que se leen con el usuario, Steam en videojuegos y los ficheros de `FILES`). «Ahora no» lo oculta en ese hobby (en el navegador). La cabecera del hobby lleva siempre un botón «Importar».
+
+### ADR-167 · Donar a la lista de otra persona <a id="adr-167"></a>
+**Contexto:** se pidió compartir listas (p. ej. las cartas que le faltan a alguien) y que otras personas den lo que tienen.
+
+**Decisión:**
+- Quien puede ver una lista (pública, compartida o por enlace) y tiene en su colección algo que está en ella puede donarlo (`POST /lists/{id}/donations`, tabla `list_donations`). Sale de su colección en ese momento (`CollectionTransfers.giveAway`) y queda pendiente. Solo una pendiente por persona, lista e item.
+- Quien tiene la lista confirma que le ha llegado (`/donations/{id}/received`) y entra en su colección (`receive`), o la cancela.
+- Si la cancela quien la da, dice ya si aún la tiene: vuelve a su colección o se queda fuera. Si la cancela quien la recibe, o se borra la lista, a quien la daba se le avisa y lo decide en la lista (`/donations/{id}/decision`); las que esperan están en `GET /me/donations/waiting`.
+- Los cambios de estado son actualizaciones condicionales (ADR-111) y la fila de la colección se bloquea al ofrecer. Avisos `DONATION_OFFERED`, `DONATION_RECEIVED` y `DONATION_CANCELLED`. Hasta 60 ofertas por hora.
+- No hay mensajes ni direcciones: cómo llega (en mano, por correo) lo acuerdan por los mensajes directos (ADR-094).
+
+**Consecuencias:** cuenta en la exportación de datos y se borra con la cuenta. Falta una pantalla con todas mis donaciones; de momento están en cada lista y en los avisos.

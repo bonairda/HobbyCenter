@@ -1,0 +1,155 @@
+import { Component, computed, inject, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { Api } from '../../api/api';
+import { listImportSources } from '../../api/fn/collection-controller/list-import-sources';
+import { ImportListSourceView } from '../../api/models/import-list-source-view';
+import { FILES } from '../collection/import-hub';
+
+interface PromptSource {
+  name: string;
+  icon: string;
+  link: string[];
+  params: Record<string, string>;
+}
+
+/** Hobbies en los que ya se ha dicho «Ahora no» (en este navegador). */
+const DISMISSED = 'hc.importPrompt.dismissed';
+
+function dismissed(): string[] {
+  try {
+    const raw = localStorage.getItem(DISMISSED);
+    return raw ? (JSON.parse(raw) as string[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * «¿Ya lo llevas en otra web?» al entrar en un hobby (ADR-166): las webs y apps conocidas de las que
+ * se pueden traer los datos de ese hobby, a un toque. Con «Ahora no» deja de salir en ese hobby; la
+ * importación sigue en la cabecera del hobby y en «Traer de otras webs».
+ */
+@Component({
+  selector: 'hc-import-prompt',
+  imports: [RouterLink, MatButtonModule, MatIconModule, TranslocoDirective],
+  template: `
+    @if (visible()) {
+      <section class="prompt" *transloco="let t" aria-labelledby="import-prompt-title">
+        <mat-icon class="big" aria-hidden="true">cloud_download</mat-icon>
+        <div class="body">
+          <h2 id="import-prompt-title">{{ t('importPrompt.title', { name: name() }) }}</h2>
+          <p>{{ t('importPrompt.lead', { sources: names() }) }}</p>
+          <div class="sources">
+            @for (s of sources(); track s.name) {
+              <a mat-flat-button [routerLink]="s.link" [queryParams]="s.params">
+                <mat-icon>{{ s.icon }}</mat-icon>{{ s.name }}
+              </a>
+            }
+            <button mat-button type="button" (click)="dismiss()">
+              {{ t('importPrompt.notNow') }}
+            </button>
+          </div>
+        </div>
+      </section>
+    }
+  `,
+  styles: `
+    .prompt {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      padding: 16px;
+      margin: 0 0 24px;
+      border-radius: var(--hc-radius);
+      background: var(--mat-sys-primary-container);
+      color: var(--mat-sys-on-primary-container);
+    }
+    .big {
+      flex: none;
+      font-size: 36px;
+      width: 36px;
+      height: 36px;
+    }
+    .body {
+      min-width: 0;
+    }
+    h2 {
+      font: var(--mat-sys-title-medium);
+      margin: 0 0 4px;
+    }
+    p {
+      margin: 0 0 12px;
+    }
+    .sources {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    @media (max-width: 599px) {
+      .big {
+        display: none;
+      }
+    }
+  `,
+})
+export class ImportPrompt {
+  readonly hobby = input.required<string>();
+  readonly name = input('');
+  private readonly api = inject(Api);
+  private readonly lists = signal<ImportListSourceView[]>([]);
+  private readonly hidden = signal<string[]>(dismissed());
+
+  protected readonly sources = computed<PromptSource[]>(() => {
+    const slug = this.hobby();
+    const out: PromptSource[] = [];
+    if (slug === 'gaming') {
+      out.push({ name: 'Steam', icon: 'sports_esports', link: ['/steam'], params: {} });
+    }
+    for (const s of this.lists().filter((l) => l.hobby === slug)) {
+      out.push({
+        name: s.name,
+        icon: 'person_search',
+        link: ['/h', slug, 'collection', 'import'],
+        params: { source: s.code },
+      });
+    }
+    for (const f of FILES.filter((f) => f.hobbies.includes(slug))) {
+      if (out.some((o) => o.name === f.name)) continue;
+      out.push({
+        name: f.name,
+        icon: 'upload_file',
+        link: ['/h', slug, 'collection', 'import'],
+        params: { format: f.format },
+      });
+    }
+    return out;
+  });
+  protected readonly names = computed(() =>
+    this.sources()
+      .map((s) => s.name)
+      .join(', '),
+  );
+  protected readonly visible = computed(
+    () => this.sources().length > 0 && !this.hidden().includes(this.hobby()),
+  );
+
+  constructor() {
+    this.api
+      .invoke(listImportSources, {})
+      .then((s) => this.lists.set(s))
+      .catch(() => undefined);
+  }
+
+  protected dismiss(): void {
+    const next = [...new Set([...this.hidden(), this.hobby()])];
+    this.hidden.set(next);
+    try {
+      localStorage.setItem(DISMISSED, JSON.stringify(next));
+    } catch {
+      // Sin almacenamiento: se oculta hasta recargar
+    }
+  }
+}

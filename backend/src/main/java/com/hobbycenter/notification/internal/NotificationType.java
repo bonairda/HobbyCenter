@@ -45,6 +45,8 @@ enum NotificationType {
 	SET_ITEM_AVAILABLE(true, true),
 	// Alguien comparte una lista contigo (ADR-141)
 	LIST_SHARED(false, true),
+	// Donaciones a una lista (ADR-167): ofrecida, recibida y cancelada (hay que decir si aún se tiene)
+	DONATION_OFFERED(true, true), DONATION_RECEIVED(false, true), DONATION_CANCELLED(true, true),
 	// Ayuda y sugerencias (ADR-122): lo nuevo, para el equipo; respuestas y estado, para quien escribió
 	SUPPORT_NEW(false, true), SUPPORT_REPLY(true, true), SUPPORT_STATUS(false, true);
 

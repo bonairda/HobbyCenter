@@ -24,6 +24,7 @@ Plantilla:
 - Textos sin género de quien lee («Responsable», «Titular», «Te damos la bienvenida»…) y «Lo tengo» / «Lo quiero» del principio con iconos.
 - Cartas: precio en Cardmarket en la ficha (tendencia y desde cuánto) y, en «Lanzamientos», las cartas de un set juntas.
 - Búsqueda global: cada resultado lleva el icono de su tipo (mando, televisión, libro…) y el año.
+- Segunda tanda, a petición del propietario ([ADR-162](08-registro-decisiones.md#adr-162) a [ADR-167](08-registro-decisiones.md#adr-167)): estados de seguimiento por tipo (un anime no se «juega»), secciones principales de cada hobby elegidas en la administración, buscador de cada hobby en su cabecera, juegos que traen sus DLC enlazados, aviso de importar al entrar en un hobby y donaciones a listas de otras personas.
 
 **Corregido:** el CI de `main` no fallaba por el código: GitHub no arrancaba los trabajos por el límite de gasto. Con el repositorio público (desde hoy) vuelven a ejecutarse, y `main` pasa.
 
@@ -33,6 +34,7 @@ Plantilla:
 - Cartas: un orden que suba las impresiones más conocidas al buscar («Charizard» del set base), quizá con el precio de mercado. Probar el escáner con fotos de internet (salían marcos raros).
 - Relaciones de juegos (IGDB) y de sagas de películas (TMDB). Los DLC que faltan dependen de lo que trae IGDB.
 - Pronombres opcionales en el perfil, si se quieren (ADR-160).
+- Una pantalla con todas mis donaciones (ahora están en cada lista y en los avisos) y editar `types`/`labels` de los estados desde la administración.
 
 ---
 

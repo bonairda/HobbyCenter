@@ -281,6 +281,23 @@ class ListService {
 	void delete(UUID userId, UUID listId) {
 		own(userId, listId).markDeleted(clock.instant());
 		sets.ownListBecameSet(userId, listId, null, false);
+		// Las donaciones pendientes se cancelan: quien las daba dice si aún las tiene (ADR-167)
+		record Open(UUID id, UUID donorId, UUID itemId) {
+		}
+		jdbc.sql("""
+				UPDATE list_donations SET status = 'CANCELLED', cancelled_by = :u, resolved_at = now()
+				WHERE list_id = :l AND status = 'PENDING' RETURNING id, donor_id, item_id
+				""")
+			.param("u", userId)
+			.param("l", listId)
+			.query((rs, n) -> new Open(rs.getObject("id", UUID.class), rs.getObject("donor_id", UUID.class),
+					rs.getObject("item_id", UUID.class)))
+			.list()
+			.forEach(o -> {
+				ItemSummary item = refs.summaries(Set.of(o.itemId())).get(o.itemId());
+				events.publishEvent(new com.hobbycenter.collection.CollectionEvents.DonationCancelled(o.donorId(), userId,
+						o.id(), item == null ? "" : ItemRefs.title(item), "/lists", true));
+			});
 	}
 
 	/** Vista de una lista: pública, o privada para su dueño y para quien la tenga compartida. */

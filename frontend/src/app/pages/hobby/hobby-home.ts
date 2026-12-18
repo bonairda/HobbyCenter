@@ -18,6 +18,7 @@ import { CollectionItemRef } from '../../api/models/collection-item-ref';
 import { AuthService } from '../../core/auth/auth.service';
 import { HobbyDetailView } from '../../api/models/hobby-detail-view';
 import { LanguageService } from '../../core/i18n/language.service';
+import { ImportPrompt } from './import-prompt';
 
 /**
  * Inicio de un hobby (/h/:hobby). Pantalla genérica: se pinta con la configuración del hobby, así
@@ -29,6 +30,7 @@ import { LanguageService } from '../../core/i18n/language.service';
     CoverPlaceholder,
     HobbyDiscover,
     HobbyMine,
+    ImportPrompt,
     RouterLink,
     MatButtonModule,
     MatCardModule,
@@ -58,6 +60,12 @@ import { LanguageService } from '../../core/i18n/language.service';
               }
             </div>
             <div class="actions">
+              @if (auth.isAuthenticated() && canImport(d.hobby.modules)) {
+                <!-- Traer los datos de otra web, siempre a mano (ADR-166) -->
+                <a mat-stroked-button [routerLink]="['/h', d.hobby.slug, 'collection', 'import']">
+                  <mat-icon>cloud_download</mat-icon>{{ t('importPrompt.import') }}
+                </a>
+              }
               @if (auth.isAuthenticated()) {
                 <button mat-stroked-button (click)="toggleFollow()">
                   <mat-icon>{{ following() ? 'check' : 'add' }}</mat-icon>
@@ -80,6 +88,10 @@ import { LanguageService } from '../../core/i18n/language.service';
                 </a>
               }
             </nav>
+          }
+
+          @if (auth.isAuthenticated() && canImport(d.hobby.modules)) {
+            <hc-import-prompt [hobby]="d.hobby.slug" [name]="d.hobby.name" />
           }
 
           @if (auth.isAuthenticated()) {
@@ -345,6 +357,11 @@ export class HobbyHome {
   protected readonly sectionCode = computed(() => this.section()?.code);
   /** Recomendaciones cuya imagen no cargó: llevan el marcador con las iniciales. */
   protected readonly brokenCovers = signal(new Set<string>());
+  /** Se importa a la colección o al seguimiento: hace falta uno de los dos. */
+  protected canImport(modules: string[]): boolean {
+    return modules.includes('COLLECTION') || modules.includes('TRACKING');
+  }
+
   protected coverFailed(id: string): void {
     this.brokenCovers.update((s) => new Set(s).add(id));
   }
