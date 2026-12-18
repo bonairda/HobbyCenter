@@ -61,7 +61,7 @@
     "jsdom": "^31.2.0",
     "ng-openapi-gen": "^1.1.0",
     "prettier": "^3.10.2",
-    "typescript": "~6.0.2",
+    "typescript": "~7.0.2",
     "vitest": "^5.1.2"
   }
 }
