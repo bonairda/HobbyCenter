@@ -65,6 +65,13 @@ test('escanear una carta: nombre, colección, número y año @mobile', async ({ 
     await page.getByRole('button', { name: 'Activar cámara' }).click();
   }
   // Se lee sola, sin pulsar nada (ADR-152)
+  // y sale en una ventana (ADR-157)
+  const popup = page.getByRole('dialog');
+  await expect(popup).toContainText('Carta encontrada', { timeout: 45_000 });
+  await expect(popup).toContainText('Carta MAGIC E2E');
+  await expect(popup).toContainText('Es esta edición');
+  await page.screenshot({ path: `test-results/scan-popup-${test.info().project.name}.png` });
+  await popup.getByRole('button', { name: 'Cerrar' }).click();
   await expect(page.getByText('Leído en la carta: EEE · n.º 284 · 2026')).toBeVisible({
     timeout: 45_000,
   });
@@ -97,8 +104,50 @@ test('escanear una carta pequeña, torcida y fuera del recuadro', async ({ page,
   await page.getByRole('button', { name: 'Activar cámara' }).click();
   await expect(page.locator('.found-card')).toBeVisible();
   await page.screenshot({ path: 'test-results/scan-found.png' });
-  await expect(page.locator('.results li').first()).toContainText('Es esta edición', {
-    timeout: 45_000,
-  });
+  await expect(page.getByRole('dialog')).toContainText('Es esta edición', { timeout: 45_000 });
+  await page.getByRole('button', { name: 'Cerrar' }).click();
+  await expect(page.locator('.results li').first()).toContainText('Es esta edición');
   await expect(page.getByRole('button', { name: 'Escanear otra' })).toBeVisible();
+
+  // Entrar en la ficha y volver no pierde el resultado (ADR-154)
+  await page.locator('.results li a').first().click();
+  await expect(page).toHaveURL(/\/h\/tcg\/items\//);
+  await page.locator('main a.back', { hasText: 'Volver' }).click();
+  await expect(page).toHaveURL(/\/h\/tcg\/scan/);
+  await expect(page.locator('.results li').first()).toContainText('Es esta edición');
+  await expect(page.locator('.camera.on')).toHaveCount(0);
+});
+
+/** ADR-157: si no se reconoce, se dice, y se puede reintentar o buscar a mano. */
+test('una carta que no se reconoce: volver a intentar o buscar a mano', async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(120_000);
+  await fakeCamera(page, '~ ~ ~', ['- - -']);
+  await login(page, await registerVerified(request));
+  await page.goto('/h/tcg/scan?section=MAGIC');
+  await page.getByRole('button', { name: 'Activar cámara' }).click();
+  const popup = page.getByRole('dialog');
+  await expect(popup).toContainText('No se ha podido leer la carta', { timeout: 60_000 });
+  await expect(page.locator('.camera.on')).toHaveCount(0);
+  await page.screenshot({ path: 'test-results/scan-failed.png' });
+
+  // Volver a intentar abre otra vez la cámara
+  await popup.getByRole('button', { name: 'Volver a intentar' }).click();
+  await expect(page.locator('.camera.on')).toBeVisible();
+  await expect(popup).toContainText('No se ha podido leer la carta', { timeout: 60_000 });
+
+  // A mano, por nombre y número, y se añade
+  await popup.getByLabel('Nombre de la carta').fill('zzzzqqqq');
+  await popup.getByRole('button', { name: 'Buscar', exact: true }).click();
+  await expect(popup).toContainText('No hay ninguna carta así');
+  await popup.getByLabel('Nombre de la carta').fill('Carta MAGIC E2E');
+  await popup.getByLabel('Número').fill('284');
+  await popup.getByRole('button', { name: 'Buscar', exact: true }).click();
+  await expect(popup.locator('.chosen')).toContainText('Carta MAGIC E2E');
+  await popup.getByRole('button', { name: 'Añadir' }).click();
+  await expect(page.getByText('añadido a tu colección')).toBeVisible();
+  // Añadida, sigue con la siguiente
+  await expect(page.locator('.camera.on')).toBeVisible();
 });

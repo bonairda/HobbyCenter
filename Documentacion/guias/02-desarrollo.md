@@ -55,7 +55,7 @@ Nunca se modifica una migración ya fusionada en `main`: se añade una nueva `V<
 
 1. Rama por fase o tarea desde `main`: `fase-N-nombre`.
 2. Commits con mensaje descriptivo en español.
-3. PR a `main`; la CI (GitHub Actions) ejecuta los tests de backend y frontend.
+3. PR a `main`; la CI (GitHub Actions) ejecuta los tests de backend, frontend y E2E. Solo en los PR, y no si únicamente cambia documentación ([ADR-153](../08-registro-decisiones.md#adr-153)).
 4. Fusionar con la CI en verde.
 
 ## Versión y novedades

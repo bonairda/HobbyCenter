@@ -150,7 +150,7 @@ Implementado en `V8__collection.sql` (Fase 5). Usuarios, hobbies e items se refe
 | item_id | uuid | |
 | hobby_id, content_type_id | uuid | denormalizados del item para filtrar sin consultar Content ([ADR-037](08-registro-decisiones.md#adr-037)) |
 | in_collection | bool | requiere módulo `COLLECTION` y tipo coleccionable; cuenta para `collection.max_items` |
-| in_wishlist | bool | requiere módulo `WISHLIST` |
+| in_wishlist | bool | requiere módulo `WISHLIST`; pasa a `false` al entrar en la colección ([ADR-155](08-registro-decisiones.md#adr-155)) |
 | wishlist_priority | smallint | 1–5 |
 | tracking_status | varchar(30) | uno de los estados del módulo `TRACKING` del hobby ([ADR-036](08-registro-decisiones.md#adr-036)); requiere tipo con seguimiento |
 | progress | jsonb | p.ej. `{"percent": 80}` (0–100) |

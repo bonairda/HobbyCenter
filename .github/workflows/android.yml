@@ -4,6 +4,11 @@ name: App Android
 on:
   workflow_call:
   workflow_dispatch:
+    inputs:
+      release:
+        description: 'Generar también el AAB de release para Google Play'
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -45,7 +50,7 @@ jobs:
         run: ./gradlew --no-daemon assembleDebug
       # Release firmado para Google Play (AAB) solo si están los secretos del almacén de claves
       - name: AAB de release
-        if: github.event_name == 'push'
+        if: inputs.release
         working-directory: frontend/android
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}

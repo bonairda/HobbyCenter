@@ -1,11 +1,9 @@
 name: Deploy
 
 # Construye las imágenes en GHCR y despliega en staging (ADR-041) y, a mano, en producción.
-# Se lanza al fusionar en main y a mano. Cada despliegue solo corre si el repositorio tiene
+# Solo a mano mientras no haya staging (ADR-153): el servidor en casa compila las suyas. Cada despliegue solo corre si el repositorio tiene
 # configurada su variable (STAGING_HOST / PRODUCTION_HOST, ver guía de despliegue).
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       target:

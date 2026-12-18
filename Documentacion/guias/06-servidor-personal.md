@@ -50,7 +50,7 @@ La app carga la web del servidor: se actualiza sola. Solo hay que reinstalarla s
 
 | Qué | Cómo |
 |---|---|
-| Actualizar | Fusionar en `main`; GitHub lo despliega |
+| Actualizar | Fusionar en `main` y lanzar Actions › *Deploy* (ADR-153) |
 | Ver errores | `ssh -i $HOME\.ssh\hobbycenter_admin root@<IP>` y `cd /opt/hobbycenter && docker compose logs --tail 200 backend` |
 | Copias | Base de datos, cada noche en `/opt/hobbycenter/backups` (14 días). Ficheros e imágenes, en los *Backups* de Hetzner |
 | Cambiar los ficheros de `infra/deploy` | Repetir el script |

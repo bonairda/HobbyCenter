@@ -617,7 +617,13 @@ export class ItemActions {
             .onAction()
             .subscribe(() => this.save({}, s));
         } else {
-          this.snack.open(this.transloco.translate('common.saved'), undefined, { duration: 2000 });
+          // Al entrar en la colección sale sola de la lista de deseos (ADR-155)
+          const granted = !!changes.inCollection && s.inWishlist && !next.inWishlist;
+          this.snack.open(
+            this.transloco.translate(granted ? 'itemActions.wishGranted' : 'common.saved'),
+            undefined,
+            { duration: granted ? 4000 : 2000 },
+          );
         }
       })
       .catch((e) =>

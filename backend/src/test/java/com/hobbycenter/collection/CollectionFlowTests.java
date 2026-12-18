@@ -229,6 +229,24 @@ class CollectionFlowTests {
 			.isEqualTo(1);
 	}
 
+	/** ADR-155: al conseguirlo deja de desearse, lo mande como lo mande la pantalla. */
+	@Test
+	void whatEntersTheCollectionLeavesTheWishlist() {
+		String url = "/api/v1/me/items/" + azul;
+		assertThat(send(ana, "PUT", url, "{\"inWishlist\":true,\"wishlistPriority\":5}")).hasStatusOk();
+		assertThat(send(ana, "PUT", url, "{\"inCollection\":true,\"inWishlist\":true,\"wishlistPriority\":5}")).hasStatusOk()
+			.bodyJson()
+			.satisfies(json -> {
+				assertThat(json).extractingPath("$.inCollection").isEqualTo(true);
+				assertThat(json).extractingPath("$.inWishlist").isEqualTo(false);
+			});
+		// Ya en la colección se puede desear otra copia, y editarla no la quita
+		assertThat(send(ana, "PATCH", url, "{\"inWishlist\":true}")).hasStatusOk();
+		assertThat(send(ana, "PATCH", url, "{\"quantity\":2}")).hasStatusOk().bodyJson()
+			.extractingPath("$.inWishlist")
+			.isEqualTo(true);
+	}
+
 	@Test
 	void ratingsOnlyShowWhereReviewsAreOn() {
 		jdbc.sql("UPDATE items SET rating_avg = 8.5, rating_count = 2 WHERE id = :id::uuid").param("id", catan).update();

@@ -141,6 +141,14 @@ class ScanTests {
 		});
 		// Nombre en otro idioma o ilegible: bastan colección y número
 		assertThat(JsonPath.<String>read(scanCard(ana, "", "R 0284\\nQZB • ES"), "$.exactItemId")).isEqualTo(second.toString());
+		// Sin la colección, nombre y número: la única así, aunque haya ruido alrededor (ADR-157)
+		assertThat(scanCard(ana, "(- " + name + " 120 4", "and causes forest fires. It is\\n284/350 (c) 2024")).satisfies(json -> {
+			assertThat(JsonPath.<String>read(json, "$.exactItemId")).isEqualTo(second.toString());
+			assertThat(JsonPath.<Boolean>read(json, "$.nameFound")).isTrue();
+		});
+		// Dos con el mismo nombre y número: no se adivina
+		item(hobby.toString(), type.toString(), name, card.formatted("QZD", "284"));
+		assertThat(JsonPath.<Object>read(scanCard(ana, name, "284/350"), "$.exactItemId")).isNull();
 		// Otra edición que no está: salen las del nombre, sin darlas por la misma
 		String other = scanCard(ana, name, "R 0099\\nQZC • EN");
 		assertThat(JsonPath.<Object>read(other, "$.exactItemId")).isNull();

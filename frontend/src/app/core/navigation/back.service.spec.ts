@@ -61,6 +61,20 @@ describe('BackService', () => {
     await settled('/list?page=2');
   });
 
+  it('una navegación omitida (la misma dirección) no descuadra el historial', async () => {
+    await harness.navigateByUrl('/h/tcg/scan');
+    await harness.navigateByUrl('/h/tcg/items/1');
+    await TestBed.inject(Router).navigateByUrl('/h/tcg/items/1');
+    expect(back.origin(/\/items\//)).toBe('/h/tcg/scan');
+  });
+
+  it('sabe de qué pantalla se vino, saltando fichas', async () => {
+    await harness.navigateByUrl('/h/tcg/scan');
+    await harness.navigateByUrl('/h/tcg/items/1');
+    await harness.navigateByUrl('/h/tcg/items/2');
+    expect(back.origin(/\/items\//)).toBe('/h/tcg/scan');
+  });
+
   it('vuelve a una lista que quedó varias páginas atrás', async () => {
     await harness.navigateByUrl('/h/gaming/catalog/GAME?sort=title');
     await harness.navigateByUrl('/item');

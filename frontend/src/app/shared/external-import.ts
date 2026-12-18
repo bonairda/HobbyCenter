@@ -1,3 +1,4 @@
+import { keepSignals } from '../core/navigation/back.service';
 import { HobbySections } from '../core/navigation/hobby-sections.service';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -225,14 +226,33 @@ export class ExternalImport {
   protected readonly searched = signal<string[]>([]);
   protected readonly importing = signal<string | null>(null);
 
+  /** Para qué búsqueda es lo encontrado. */
+  private readonly about = signal('');
+
   constructor() {
+    let restored = keepSignals('external', {
+      providers: this.providers,
+      selected: this.selected,
+      queries: this.queries,
+      hits: this.hits,
+      searched: this.searched,
+      about: this.about,
+    });
+    let restoredQueries = restored;
     effect(() => {
       const hobby = this.hobby();
       const only = this.provider();
       const section = this.sections.current(hobby)?.code;
       untracked(() => {
-        this.hits.set({});
-        this.searched.set([]);
+        // Guardado con otra búsqueda (otra carta escaneada): no sirve
+        const about = JSON.stringify([this.initialQuery(), this.print()]);
+        if (this.about() !== about) restored = restoredQueries = false;
+        this.about.set(about);
+        if (!restored) {
+          this.hits.set({});
+          this.searched.set([]);
+        }
+        restored = false;
         this.api
           .invoke(listIntegrationProviders, { hobby })
           .then((p) =>
@@ -248,12 +268,17 @@ export class ExternalImport {
     effect(() => {
       this.initialQuery();
       this.print();
-      untracked(() => this.queries.set({}));
+      untracked(() => {
+        if (!restoredQueries) this.queries.set({});
+        restoredQueries = false;
+      });
     });
     effect(() => {
       const providers = this.shownProviders();
       if (!this.print() || !this.initialQuery() || providers.length !== 1) return;
-      untracked(() => this.search(providers[0].code));
+      untracked(() => {
+        if (!this.searched().includes(providers[0].code)) this.search(providers[0].code);
+      });
     });
   }
 

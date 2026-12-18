@@ -163,7 +163,7 @@ class CollectionService {
 			throw ApiException.conflict("version-conflict", "The resource was modified by someone else");
 		}
 		UserItem.State before = existing.map(UserItem::state).orElse(null);
-		UserItem.State merged = merge(before, r, replace);
+		UserItem.State merged = granted(before, merge(before, r, replace));
 		UserItem.State next = UserItem.withProgress(merged, ProgressRules.normalize(merged.progress(),
 				hobby.progressUnits(type.code()), item.attributes(), "COMPLETED".equals(merged.trackingStatus())
 						&& (before == null || !"COMPLETED".equals(before.trackingStatus()))));
@@ -478,6 +478,15 @@ class CollectionService {
 				r.notes() == null ? base.notes() : r.notes().isBlank() ? null : r.notes().trim(),
 				pick(r.customAttributes(), base.customAttributes()), pick(r.visibility(), base.visibility()),
 				pick(r.startedAt(), base.startedAt()), pick(r.finishedAt(), base.finishedAt()));
+	}
+
+	/**
+	 * Lo que se deseaba y entra en la colección deja de desearse (ADR-155), venga de donde venga. Con
+	 * el item ya en la colección se puede volver a desear: otra copia u otra edición.
+	 */
+	private static UserItem.State granted(UserItem.State before, UserItem.State next) {
+		boolean arrives = next.inCollection() && before != null && !before.inCollection() && before.inWishlist();
+		return arrives ? UserItem.withoutWish(next) : next;
 	}
 
 	private static <T> T pick(T value, T fallback) {

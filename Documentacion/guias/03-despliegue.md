@@ -15,7 +15,7 @@ Internet ──HTTPS──► Caddy (imagen web: SPA + proxy /api)  ──►  b
 
 - **Un VPS** por entorno (staging primero; producción igual con otro `.env`). Todo corre con `infra/deploy/docker-compose.yml`.
 - **Caddy** permite la cámara solo a la propia web (`Permissions-Policy: camera=(self)`, para escanear, ADR-059) y sirve el frontend compilado, hace de proxy inverso de `/api/*` y `/actuator/health*` hacia el backend, y obtiene el certificado TLS de Let's Encrypt solo con que el DNS apunte al servidor. El resto de `/actuator` no se expone.
-- **Imágenes** `ghcr.io/<owner>/hobbycenter-backend` y `hobbycenter-web`, construidas por el workflow [`deploy.yml`](../../.github/workflows/deploy.yml) al fusionar en `main` (o a mano).
+- **Imágenes** `ghcr.io/<owner>/hobbycenter-backend` y `hobbycenter-web`, construidas por el workflow [`deploy.yml`](../../.github/workflows/deploy.yml) a mano (Actions › *Deploy* › *Run workflow*; [ADR-153](../08-registro-decisiones.md#adr-153)).
 - **Ficheros** de usuarios e imágenes importadas en un bucket de R2; **copias de PostgreSQL** diarias con [`backup.sh`](../../infra/deploy/backup.sh) a otro bucket de R2.
 
 ## Puesta en marcha (una vez por entorno)
@@ -66,7 +66,7 @@ Estos pasos crean cuentas y recursos de pago: los hace la persona responsable de
 
 | Tarea | Cómo |
 |---|---|
-| Desplegar | Fusionar en `main` (workflow *Deploy*) o lanzarlo a mano; fija `IMAGE_TAG` al commit desplegado |
+| Desplegar | Lanzar a mano el workflow *Deploy*; fija `IMAGE_TAG` al commit desplegado |
 | Volver a una versión anterior | En el servidor, `IMAGE_TAG=<sha>` en `.env` y `docker compose up -d` (las migraciones de Flyway no se deshacen: revisar antes) |
 | Logs | `docker compose logs -f backend` (rotación de 5×20 MB) |
 | Restaurar una copia | `gunzip -c backups/<fichero>.sql.gz \| docker compose exec -T postgres psql -U hobbycenter -d hobbycenter` |

@@ -38,10 +38,13 @@ class ItemScanService {
 	static final int CODES_PER_HOUR = 60;
 
 	/** Búsquedas por texto por usuario y minuto: la cámara lee sola, una tras otra (ADR-152) (cada una compara con todo el catálogo del hobby). */
-	static final int TEXT_SCANS_PER_MINUTE = 60;
+	static final int TEXT_SCANS_PER_MINUTE = 120;
 
 	/** Parecido (trigramas) a partir del que el nombre leído es el del item. */
 	private static final double NAME_FOUND = 0.7;
+
+	/** Parecido suficiente cuando además coincide el número. */
+	private static final double SAME_NAME = 0.5;
 
 	private static final int MAX_LINES = 12;
 
@@ -134,8 +137,13 @@ class ItemScanService {
 	private record TextRow(UUID id, double name, boolean inSet, boolean inNumber, Integer year) {
 
 		/** Colección y número pesan más que el nombre: identifican la carta aunque esté en otro idioma. */
-		double score(CardReading reading) {
-			double score = name + (inSet ? 0.5 : 0) + (inNumber ? 0.5 : 0) + (inSet && inNumber ? 0.5 : 0);
+		double score(CardReading reading, boolean named) {
+			// Si hay cartas con ese nombre, un número suelto de otra no la pone por delante
+			boolean print = !named || name >= SAME_NAME;
+			double score = name;
+			if (print) {
+				score += (inSet ? 0.5 : 0) + (inNumber ? 0.5 : 0) + (inSet && inNumber ? 0.5 : 0);
+			}
 			if (year != null && reading.year() != null) {
 				// El copyright es del año de salida o del anterior (colecciones de enero)
 				int diff = year - reading.year();
@@ -172,7 +180,8 @@ class ItemScanService {
 				  FROM unnest(string_to_array(:lines, E'\\n')) AS l(line)
 				  JOIN items i ON hc_unaccent(lower(i.title)) % l.line
 				  UNION ALL
-				  SELECT i.id, 1.0 FROM items i
+				  -- De dos títulos enteros en el renglón, el más largo («Pikachu ex» antes que «Pikachu»)
+				  SELECT i.id, 1.0 + least(length(i.title), 80) * 0.002 FROM items i
 				  WHERE hc_title_words(i.title) = ANY(string_to_array(:phrases, E'\\n')) AND i.deleted_at IS NULL
 				  UNION ALL
 				  SELECT i.id, 0.0 FROM items i
@@ -205,22 +214,38 @@ class ItemScanService {
 			.param("numbers", String.join(" ", reading.numbers()))
 			.param("lines", String.join("\n", lines))
 			.param("phrases", String.join("\n", phrases(lines)))
-			.param("limit", MAX_RESULTS * 3)
+			.param("limit", MAX_RESULTS * 10)
 			.query((rs, n) -> new TextRow(rs.getObject("id", UUID.class), rs.getDouble("name_score"),
 					rs.getBoolean("in_set"), rs.getBoolean("in_number"), rs.getObject("year", Integer.class)))
 			.list();
+		boolean named = rows.stream().anyMatch(r -> r.name() >= NAME_FOUND);
 		List<TextRow> best = rows.stream()
-			.sorted(java.util.Comparator.comparingDouble((TextRow r) -> r.score(reading)).reversed())
+			.sorted(java.util.Comparator.comparingDouble((TextRow r) -> r.score(reading, named)).reversed())
 			.limit(MAX_RESULTS)
 			.toList();
-		// La misma impresión: número y colección o, si la colección no se lee, número y nombre
-		UUID exact = best.stream()
-			.filter(r -> r.inNumber() && (r.inSet() || (reading.setCode() == null && r.name() >= 0.5)))
-			.map(TextRow::id)
-			.findFirst()
-			.orElse(null);
+		UUID exact = exact(best, reading, named);
 		return new TextMatches(cards(best.stream().map(TextRow::id).toList()), exact, reading,
 				!best.isEmpty() && best.getFirst().name() >= NAME_FOUND);
+	}
+
+	/**
+	 * La misma impresión: colección y número o, si la colección no se lee (las cartas de Pokémon de antes
+	 * de 2023 llevan un símbolo), nombre y número cuando solo hay una así, o una sola de ese año.
+	 */
+	private static UUID exact(List<TextRow> best, CardReading reading, boolean named) {
+		List<TextRow> numbered = best.stream()
+			.filter(TextRow::inNumber)
+			.filter(r -> r.name() >= SAME_NAME || (!named && r.inSet()))
+			.toList();
+		for (TextRow r : numbered) {
+			if (r.inSet()) {
+				return r.id();
+			}
+		}
+		if (numbered.size() > 1) {
+			numbered = numbered.stream().filter(r -> r.year() != null && r.year().equals(reading.year())).toList();
+		}
+		return numbered.size() == 1 ? numbered.getFirst().id() : null;
 	}
 
 	/**

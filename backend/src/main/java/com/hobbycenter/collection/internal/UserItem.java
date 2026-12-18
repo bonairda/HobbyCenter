@@ -143,6 +143,13 @@ class UserItem {
 				s.customAttributes(), s.visibility(), s.startedAt(), s.finishedAt());
 	}
 
+	/** El mismo estado fuera de la lista de deseos. */
+	static State withoutWish(State s) {
+		return new State(s.inCollection(), false, null, s.trackingStatus(), s.progress(), s.quantity(), s.condition(),
+				s.acquiredAt(), s.purchasePriceCents(), s.currency(), s.personalRating(), s.notes(), s.customAttributes(),
+				s.visibility(), s.startedAt(), s.finishedAt());
+	}
+
 	State state() {
 		return new State(inCollection, inWishlist, wishlistPriority, trackingStatus, progress, quantity, condition,
 				acquiredAt, purchasePriceCents, currency, personalRating, notes, customAttributes, visibility,

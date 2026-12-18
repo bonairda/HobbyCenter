@@ -2089,3 +2089,50 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 - En un hobby dividido en juegos no se elige entre código y carta: siempre es carta.
 
 **Consecuencias:** gasta más batería con la cámara abierta, así que se apaga al encontrar la carta («Escanear otra»). Con una inclinación de más de unos 3° o una funda con reflejos puede no encontrarse el contorno, y se lee por zonas.
+
+### ADR-153 · El CI no repite trabajo <a id="adr-153"></a>
+**Contexto:** el repositorio es privado y tiene 2000 minutos de GitHub Actions al mes. En diciembre de 2026 se agotaron el día 18: unos 1220 en los PR, 630 en repetir lo mismo al fusionar en `main` y 120 en construir imágenes para un staging que no existe.
+
+**Decisión:**
+- El CI se ejecuta en los PR, no al fusionar. Para probar `main`, a mano.
+- Un PR que solo cambia documentación (`Documentacion/` y ficheros `.md`) no lo lanza.
+- *Deploy* se lanza solo a mano. Al montar staging se puede recuperar el `push` a `main`.
+- El AAB de release se pide a mano en *App Android*, con `release` marcado.
+
+**Consecuencias:** un 38 % menos de minutos con el mismo ritmo. Dos PR que pasan por separado pueden fallar juntos: si se fusionan seguidos y tocan lo mismo, actualizar el segundo con `main` antes. Las cachés que GitHub comparte entre ramas son las de `main`, así que sin ejecuciones allí la primera de cada PR descarga las dependencias y tarda algo más.
+
+### ADR-154 · Al volver, la lista está ya cargada <a id="adr-154"></a>
+**Contexto:** con el [ADR-149](#adr-149) una lista recordaba cuántas páginas se habían cargado, pero las volvía a pedir al volver. Con una conexión lenta se quedaba arriba, como si empezara de cero. El escáner no guardaba nada, y «Catálogo», en la ficha, llevaba al catálogo aunque se viniera de otra pantalla.
+
+**Decisión:**
+- `keepList` guarda en memoria los items ya cargados. Al volver se enseñan al momento y se vuelven a pedir por detrás, por si algo ha cambiado. Si falla la red, se queda lo que había. La usan el catálogo, la colección y los deseos, la búsqueda, los sets y las propuestas.
+- El escáner y la búsqueda en fuentes externas guardan sus resultados. Al volver al escáner con un resultado, la cámara no se enciende.
+- La posición se recupera en cuanto la página tiene altura, hasta 8 segundos.
+- El enlace de la ficha vuelve a la pantalla de la que se vino (`BackService.origin`): «Catálogo» si era el catálogo y «Volver» si era otra.
+
+**Consecuencias:** como en el ADR-149, vive en memoria: al recargar la web o entrar de nuevo por el menú se empieza de cero.
+
+### ADR-155 · Lo que se consigue deja de desearse <a id="adr-155"></a>
+**Contexto:** al añadir a la colección un item de la lista de deseos, se quedaba en las dos y había que quitarlo a mano.
+
+**Decisión:** `CollectionService.save` quita de la wishlist el item que estaba en ella en el momento en que entra en la colección. Vale para todos los caminos (ficha, escáner, sets, importación, compras) y todos los hobbies. Con el item ya en la colección se puede volver a desear, por ejemplo otra copia.
+
+**Consecuencias:** lo que ya estaba en las dos listas no cambia. Si se quita de la colección algo que estaba en las dos y se deshace, vuelve solo a la colección.
+
+### ADR-156 · Soltar imágenes en un item <a id="adr-156"></a>
+**Contexto:** las imágenes de un item se elegían de una en una desde el formulario, lento cuando se está completando el catálogo.
+
+**Decisión:** la directiva `hcDropImages` convierte un bloque en una zona donde soltar imágenes. En el formulario se quedan pendientes de guardar. En la ficha, a quien puede editarla, se suben y se guardan al momento. Sin portada, la primera lo es; las demás van a la galería (hasta 20). El botón de la galería también admite varias a la vez.
+
+**Consecuencias:** soltar un fichero fuera de la zona ya no hace que el navegador lo abra y se pierda lo escrito. En el móvil no cambia nada: se usa la cámara o la galería.
+
+### ADR-157 · El escáner termina siempre <a id="adr-157"></a>
+**Contexto:** con cartas reales, el escáner leía el nombre y el número en uno o dos segundos y lo descartaba. Tomaba palabras del texto de ambiente por el código de la colección («…fires. It is…») y exigía tres veces la misma impresión. Si no estaba seguro, o el lector fallaba, seguía sin avisar.
+
+**Decisión:**
+- El código de la colección y sus candidatos solo valen en mayúsculas, como se imprimen. Nombre y número bastan si solo hay una carta así, o una sola de ese año. Con un nombre reconocido, el número suelto de otra carta no la pone por delante.
+- Se lee primero el nombre y la franja del número; el resto, solo si hace falta. Cada lectura se busca junto con la anterior. El lector se carga al abrir la cámara. Hasta 120 búsquedas por minuto.
+- El resultado sale en una ventana (`CardResult`): la carta, las otras que pueden ser, «Escanear otra» y «Buscar a mano» por nombre y número. Al añadirla se abre la cámara para la siguiente.
+- Tras unos 15 segundos con una carta delante sin reconocerla (y al menos tres lecturas), o si el lector falla dos veces, se dice y se ofrece reintentar o buscar a mano.
+
+**Consecuencias:** medido en un ordenador con 13 imágenes de cartas del catálogo simulando la cámara, 12 se encuentran en 2-7 segundos. Falta probarlo en un móvil.
