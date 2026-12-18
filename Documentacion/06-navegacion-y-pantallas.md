@@ -57,7 +57,7 @@ Sin sesión solo se ven `/login`, `/register`, `/verify-email`, `/forgot-passwor
 | `/shop/new` | Crear una tienda (nombre, logo, descripción, ubicación, contacto, horario); al crearla pasas a ella (ADR-076) | 0.19.0 |
 | `/shop/:slug` | Panel de la tienda: estado de verificación, tu papel y accesos | 0.19.0 |
 | `/shop/:slug/profile` | Datos de la tienda (propietario o encargado) | 0.19.0 |
-| `/shop/:slug/products` | Productos: buscar un item del catálogo, precio, existencias y estado; editar en la lista, ocultar o quitar; uso del plan (ADR-077) | 0.19.0 |
+| `/shop/:slug/products` | Productos: buscar un item del catálogo, precio, existencias y estado; editar en la lista, ocultar o quitar; uso del plan (ADR-077). «Producto propio»: pack o lote fuera del catálogo con nombre, hobby, juego, descripción y fotos, que se edita con el lápiz (ADR-140) | 0.19.0 · 0.27.12 |
 | `/reservations` · `/reservations/:id` | Mis reservas y cada reserva: estado, plazo, datos de recogida, acciones y conversación (ADR-078) | 0.19.0 |
 | `/shop/:slug/reservations` | Reservas de la tienda: abiertas o todas; en cada una, confirmar y apartar, marcar como vendida con su importe o cancelar | 0.19.0 |
 | `/shops` | Tiendas: buscar por nombre o ciudad, «Cerca de mí» (posición del navegador, no se guarda) y próximos eventos con «Apuntarme» (ADR-080) | 0.19.0 |
@@ -66,7 +66,7 @@ Sin sesión solo se ven `/login`, `/register`, `/verify-email`, `/forgot-passwor
 | `/shops/pro` | Tienda Pro: comparativa con Gratis y suscripción mensual o anual | 0.19.0 |
 | `/admin/shops` | Tiendas: por verificar, verificadas o todas; dar o quitar la insignia y suspender o reactivar | 0.19.0 |
 | `/shop/:slug/team` | Equipo: añadir por usuario, cambiar papel, quitar o salir | 0.19.0 |
-| `/s/:slug` | Página pública de la tienda (insignia de verificada, ubicación, horario, contacto; «Seguir» y número de seguidores desde la Fase 21) | 0.19.0 · 21 |
+| `/s/:slug` | Página pública de la tienda (insignia de verificada, ubicación, horario, contacto; «Seguir» y número de seguidores desde la Fase 21). Un producto propio abre su ficha con fotos, descripción y «Comprar»; `?product=` la abre al llegar desde el mercado (ADR-140) | 0.19.0 · 21 · 0.27.12 |
 | `/friends` | Pestañas: amigos, solicitudes (recibidas y enviadas), siguiendo, seguidores y bloqueados | 8 ✅ |
 | `/messages` (Fase 24) | Bandeja única ([ADR-094](08-registro-decisiones.md#adr-094)): conversaciones, compras del mercado y reservas, con filtro (Todos, Personas, Mercado, Reservas), no leídos marcados y el último mensaje. Icono con contador en la cabecera; entrada «Mensajes» en el menú de la persona | 24 |
 | `/messages/:id` (Fase 24) | Conversación: burbujas, «Ver mensajes anteriores», escribir (Intro envía, Mayús + Intro nueva línea), borrar los propios y reportar los de la otra persona; se actualiza sola cada 10 s. Sin poder responder (bloqueo), lo explica. En el perfil público, «Enviar mensaje» (desactivado con el motivo si su privacidad no lo permite) y en Ajustes → Privacidad, «Quién puede escribirme» | 24 |

@@ -72,6 +72,7 @@ export const KNOWN_PROBLEMS: ReadonlySet<string> = new Set([
   'invalid-if-match',
   'invalid-image',
   'invalid-logo',
+  'invalid-photo',
   'invalid-merge',
   'invalid-mfa-code',
   'invalid-refresh-token',

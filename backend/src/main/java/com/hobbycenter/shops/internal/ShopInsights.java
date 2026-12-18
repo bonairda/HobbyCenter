@@ -100,6 +100,7 @@ class ShopInsights {
 	record StatusCount(String status, int count) {
 	}
 
+	/** @param itemId null en un producto propio (ADR-140) */
 	record TopProduct(UUID itemId, String title, int sold) {
 	}
 
@@ -128,9 +129,10 @@ class ShopInsights {
 				WHERE shop_id = :s AND status = 'COMPLETED' AND completed_at >= :since
 				""").param("s", shopId).param("since", java.sql.Timestamp.from(since)).query(Sales.class).single();
 		List<TopProduct> top = jdbc.sql("""
-				SELECT item_id, max(item_title) AS title, sum(quantity)::int AS sold FROM shop_reservations
+				SELECT max(item_id::text)::uuid AS item_id, max(item_title) AS title, sum(quantity)::int AS sold
+				FROM shop_reservations
 				WHERE shop_id = :s AND status = 'COMPLETED' AND completed_at >= :since
-				GROUP BY item_id ORDER BY sold DESC LIMIT 5
+				GROUP BY coalesce(item_id, product_id) ORDER BY sold DESC LIMIT 5
 				""").param("s", shopId).param("since", java.sql.Timestamp.from(since)).query(TopProduct.class).list();
 		int signups = jdbc.sql("""
 				SELECT count(*)::int FROM shop_event_signups g JOIN shop_events e ON e.id = g.event_id

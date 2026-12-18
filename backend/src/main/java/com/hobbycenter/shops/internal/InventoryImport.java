@@ -122,7 +122,7 @@ class InventoryImport {
 			return id != null ? id : byCode.get(r.key().replaceAll("[\\s-]", ""));
 		}).filter(java.util.Objects::nonNull).collect(java.util.stream.Collectors.toSet()));
 		Map<UUID, UUID> existing = new HashMap<>();
-		jdbc.sql("SELECT item_id, id FROM shop_products WHERE shop_id = :s")
+		jdbc.sql("SELECT item_id, id FROM shop_products WHERE shop_id = :s AND item_id IS NOT NULL")
 			.param("s", shopId)
 			.query((rs, n) -> existing.put(rs.getObject("item_id", UUID.class), rs.getObject("id", UUID.class)))
 			.list();

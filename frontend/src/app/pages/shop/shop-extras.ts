@@ -1,6 +1,7 @@
 import { MatDialog } from '@angular/material/dialog';
 import { openBuyDialog } from '../../shared/shop-buy';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -27,6 +28,8 @@ import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
 import { formatPrice } from './shop-products';
+import { openProductDialog } from './shop-product-dialog';
+import { ActivatedRoute } from '@angular/router';
 
 /** «En tiendas»: quién vende el item, en su ficha (ADR-077). */
 @Component({
@@ -316,7 +319,7 @@ export class ShopOffers {
 /** Productos a la venta en la página pública de una tienda. */
 @Component({
   selector: 'hc-shop-catalog',
-  imports: [RouterLink, MatButtonModule, MatIconModule, TranslocoDirective],
+  imports: [RouterLink, NgTemplateOutlet, MatButtonModule, MatIconModule, TranslocoDirective],
   template: `
     <ng-container *transloco="let t">
       @if (products().length) {
@@ -324,15 +327,12 @@ export class ShopOffers {
         <div class="grid">
           @for (p of products(); track p.id) {
             <div class="card">
-              <a
-                class="link"
-                [routerLink]="p.item.hobby ? ['/h', p.item.hobby, 'items', p.item.id] : null"
-              >
+              <ng-template #body>
                 <span class="cover">
                   @if (p.item.coverUrl) {
                     <img [src]="p.item.coverUrl" alt="" loading="lazy" />
                   } @else {
-                    <mat-icon>category</mat-icon>
+                    <mat-icon>{{ p.custom ? 'inventory_2' : 'category' }}</mat-icon>
                   }
                 </span>
                 <strong class="title">{{ p.item.title }}</strong>
@@ -342,7 +342,19 @@ export class ShopOffers {
                     · {{ t('market.conditions.' + p.condition) }}
                   }
                 </span>
-              </a>
+              </ng-template>
+              @if (p.custom) {
+                <button type="button" class="link" (click)="details(p)">
+                  <ng-container [ngTemplateOutlet]="body" />
+                </button>
+              } @else {
+                <a
+                  class="link"
+                  [routerLink]="p.item.hobby ? ['/h', p.item.hobby, 'items', p.item.id] : null"
+                >
+                  <ng-container [ngTemplateOutlet]="body" />
+                </a>
+              }
               @if (auth.isAuthenticated() && p.stock > 0) {
                 <button
                   mat-flat-button
@@ -381,6 +393,14 @@ export class ShopOffers {
       color: inherit;
       text-decoration: none;
     }
+    button.link {
+      padding: 0;
+      border: 0;
+      background: none;
+      font: inherit;
+      text-align: start;
+      cursor: pointer;
+    }
     .cover {
       aspect-ratio: 3 / 4;
       border-radius: var(--hc-radius);
@@ -411,6 +431,13 @@ export class ShopCatalog {
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
 
+  /** Ficha de un producto propio (ADR-140), con su botón de comprar. */
+  protected async details(p: ProductView): Promise<void> {
+    if (await openProductDialog(this.dialog, p, this.auth.isAuthenticated() && p.stock > 0)) {
+      await this.buy(p);
+    }
+  }
+
   protected async buy(p: ProductView): Promise<void> {
     const order = await openBuyDialog(this.dialog, {
       shopId: this.shopId(),
@@ -425,6 +452,7 @@ export class ShopCatalog {
   }
   private readonly api = inject(Api);
   private readonly lang = inject(LanguageService);
+  private readonly route = inject(ActivatedRoute);
   protected readonly products = signal<ProductView[]>([]);
 
   constructor() {
@@ -433,7 +461,13 @@ export class ShopCatalog {
       untracked(() =>
         this.api
           .invoke(listShopCatalog, { slug })
-          .then((p) => this.products.set(p))
+          .then((p) => {
+            this.products.set(p);
+            // Desde el mercado se llega a un producto propio con ?product=
+            const wanted = this.route.snapshot.queryParamMap.get('product');
+            const found = p.find((x) => x.id === wanted && x.custom);
+            if (found) void this.details(found);
+          })
           .catch(() => this.products.set([])),
       );
     });
@@ -618,8 +652,11 @@ export class ShopPro {
             <a
               class="card"
               [routerLink]="
-                o.item.hobby ? ['/h', o.item.hobby, 'items', o.item.id] : ['/s', o.shopSlug]
+                o.item.hobby && o.item.id
+                  ? ['/h', o.item.hobby, 'items', o.item.id]
+                  : ['/s', o.shopSlug]
               "
+              [queryParams]="o.item.id ? null : { product: o.productId }"
             >
               <span class="cover">
                 @if (o.item.coverUrl) {
@@ -709,6 +746,8 @@ export class ShopPro {
 })
 export class ShopMarket {
   readonly hobby = input<string | undefined>();
+  /** Sección del hobby (ADR-124). */
+  readonly section = input<string | undefined>();
   readonly q = input<string | undefined>();
   private readonly api = inject(Api);
   private readonly lang = inject(LanguageService);
@@ -718,13 +757,14 @@ export class ShopMarket {
   constructor() {
     effect(() => {
       const hobby = this.hobby() || undefined;
+      const section = (hobby && this.section()) || undefined;
       const q = this.q()?.trim() || undefined;
       untracked(() => {
         clearTimeout(this.timer);
         this.timer = setTimeout(
           () =>
             this.api
-              .invoke(listShopOffers, { hobby, q, size: 12 })
+              .invoke(listShopOffers, { hobby, section, q, size: 12 })
               .then((p) => this.offers.set(p.content))
               .catch(() => this.offers.set([])),
           250,

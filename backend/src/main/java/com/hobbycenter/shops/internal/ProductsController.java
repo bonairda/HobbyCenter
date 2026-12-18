@@ -46,27 +46,42 @@ class ProductsController {
 		this.shops = shops;
 	}
 
-	record ProductRequest(@NotNull UUID itemId, @Min(0) @Max(10_000_000) int priceCents,
+	/**
+	 * Un item del catálogo ({@code itemId}) o, sin él, un producto propio (ADR-140): {@code title},
+	 * {@code hobby} (slug), {@code section} si el hobby se divide, {@code description} y fotos subidas
+	 * como {@code LISTING_PHOTO}. Al editar, el item no cambia.
+	 */
+	record ProductRequest(UUID itemId, @Min(0) @Max(10_000_000) int priceCents,
 			@Pattern(regexp = "^[A-Za-z]{3}$") String currency,
 			@Pattern(regexp = "^(MINT|NEAR_MINT|GOOD|PLAYED|POOR)$") String condition, @Min(0) @Max(100_000) int stock,
-			@Size(max = 300) String note, Boolean visible, UUID editionId) {
+			@Size(max = 300) String note, Boolean visible, UUID editionId, @Size(max = 120) String title,
+			@Size(max = 2000) String description, @Size(max = 60) String hobby, @Size(max = 60) String section,
+			@Size(max = ProductService.MAX_PHOTOS) List<@NotNull UUID> photoFileIds) {
 
 		ProductService.ProductData data() {
+			ProductService.Custom custom = itemId != null ? null
+					: new ProductService.Custom(title, hobby, section, description, photoFileIds);
 			return new ProductService.ProductData(itemId, priceCents, currency, condition, stock, note,
-					visible == null || visible, editionId);
+					visible == null || visible, editionId, custom);
 		}
 
 	}
 
-	record ShopItemView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String title,
-			String hobby, String coverUrl) {
+	/** @param id null en un producto propio (ADR-140): su nombre, hobby y primera foto van aquí */
+	record ShopItemView(UUID id, @Schema(requiredMode = REQUIRED) String title, String hobby, String coverUrl) {
 	}
 
+	/**
+	 * @param custom producto propio, sin item (ADR-140)
+	 * @param photoUrls sus fotos, en grande
+	 */
 	record ProductView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) ShopItemView item,
 			@Schema(requiredMode = REQUIRED) int priceCents, @Schema(requiredMode = REQUIRED) String currency,
 			String condition, @Schema(requiredMode = REQUIRED) int stock, String note,
 			@Schema(requiredMode = REQUIRED) boolean visible, @Schema(requiredMode = REQUIRED) Instant updatedAt,
-			UUID editionId, String editionLabel) {
+			UUID editionId, String editionLabel, @Schema(requiredMode = REQUIRED) boolean custom, String description,
+			String section, @Schema(requiredMode = REQUIRED) List<UUID> photoFileIds,
+			@Schema(requiredMode = REQUIRED) List<String> photoUrls) {
 	}
 
 	/**
@@ -135,10 +150,15 @@ class ProductsController {
 			@Schema(requiredMode = REQUIRED) String currency, String condition, @Schema(requiredMode = REQUIRED) int stock) {
 	}
 
-	/** Productos de tiendas en el mercado, filtrables por hobby y texto. */
+	/**
+	 * Productos de tiendas en el mercado, filtrables por hobby, sección (ADR-124) y texto.
+	 *
+	 * @param section sección del hobby (p. ej. un juego de cartas)
+	 */
 	@GetMapping("/shop-offers")
 	com.hobbycenter.shared.web.PageResponse<MarketShopOfferView> listShopOffers(
 			@org.springframework.web.bind.annotation.RequestParam(required = false) String hobby,
+			@org.springframework.web.bind.annotation.RequestParam(required = false) String section,
 			@org.springframework.web.bind.annotation.RequestParam(required = false) String q,
 			@org.springframework.web.bind.annotation.RequestParam(defaultValue = "0") int page,
 			@org.springframework.web.bind.annotation.RequestParam(defaultValue = "24") int size) {
@@ -146,15 +166,14 @@ class ProductsController {
 		if (hobby != null && !hobby.isBlank() && hobbyId == null) {
 			return new com.hobbycenter.shared.web.PageResponse<>(List.of(), 0, size, 0, 0);
 		}
-		var result = products.market(hobbyId, q, Math.max(0, page), Math.clamp(size, 1, 60));
+		var result = products.market(hobbyId, section, q, Math.max(0, page), Math.clamp(size, 1, 60));
 		Map<UUID, ItemCatalog.ItemSummary> items = products
 			.itemsOf(result.getContent().stream().map(ProductService.MarketOffer::itemId).toList());
 		return com.hobbycenter.shared.web.PageResponse.of(result, (o) -> {
-			ItemCatalog.ItemSummary i = items.get(o.itemId());
-			ShopItemView item = i == null ? new ShopItemView(o.itemId(), "—", null, null)
-					: new ShopItemView(i.id(), i.titleI18n() == null || i.titleI18n().isEmpty() ? i.title()
-							: I18n.resolve(i.titleI18n()), products.hobbySlug(i.contentTypeId()),
-							FileCatalog.thumbUrl(i.coverFileId()));
+			ShopItemView item = o.itemId() == null
+					? new ShopItemView(null, o.itemTitle(), products.hobbySlugById(o.hobbyId()),
+							FileCatalog.thumbUrl(o.photo()))
+					: itemView(o.itemId(), items.get(o.itemId()));
 			return new MarketShopOfferView(o.productId(), o.shopId(), o.slug(), o.name(),
 					FileCatalog.thumbUrl(o.logoFileId()), o.city(), o.verified(), item, o.priceCents(), o.currency(),
 					o.condition(), o.stock());
@@ -177,14 +196,22 @@ class ProductsController {
 			.itemsOf(list.stream().map(ProductService.Product::itemId).toList());
 		Map<UUID, String> editions = products.editionLabels(list.stream().map(ProductService.Product::editionId).toList());
 		return list.stream().map((p) -> {
-			ItemCatalog.ItemSummary i = items.get(p.itemId());
-			ShopItemView item = i == null ? new ShopItemView(p.itemId(), "—", null, null)
-					: new ShopItemView(i.id(), i.titleI18n() == null || i.titleI18n().isEmpty() ? i.title()
-							: I18n.resolve(i.titleI18n()), products.hobbySlug(i.contentTypeId()),
-							FileCatalog.thumbUrl(i.coverFileId()));
+			List<UUID> photos = p.photos();
+			ShopItemView item = p.custom()
+					? new ShopItemView(null, p.itemTitle(), products.hobbySlugById(p.hobbyId()),
+							FileCatalog.thumbUrl(photos.isEmpty() ? null : photos.getFirst()))
+					: itemView(p.itemId(), items.get(p.itemId()));
 			return new ProductView(p.id(), item, p.priceCents(), p.currency(), p.condition(), p.stock(), p.note(),
-					p.visible(), p.updatedAt(), p.editionId(), editions.get(p.editionId()));
+					p.visible(), p.updatedAt(), p.editionId(), editions.get(p.editionId()), p.custom(), p.description(),
+					p.section(), photos, photos.stream().map(FileCatalog::url).toList());
 		}).toList();
+	}
+
+	private ShopItemView itemView(UUID id, ItemCatalog.ItemSummary i) {
+		return i == null ? new ShopItemView(id, "—", null, null)
+				: new ShopItemView(i.id(), i.titleI18n() == null || i.titleI18n().isEmpty() ? i.title()
+						: I18n.resolve(i.titleI18n()), products.hobbySlug(i.contentTypeId()),
+						FileCatalog.thumbUrl(i.coverFileId()));
 	}
 
 }

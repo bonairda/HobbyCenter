@@ -217,7 +217,11 @@ function cents(value: number | null): number | undefined {
       }
 
       @if (!seller() && !item()) {
-        <hc-shop-market [hobby]="hobby() || hobbyFilter || undefined" [q]="appliedQ()" />
+        <hc-shop-market
+          [hobby]="hobby() || hobbyFilter || undefined"
+          [section]="hobby() ? section() : undefined"
+          [q]="appliedQ()"
+        />
       }
       @if (data(); as d) {
         <div class="grid">
@@ -411,7 +415,7 @@ export class Marketplace {
   private readonly sections = inject(HobbySections);
   readonly hobby = input<string>();
   /** Sección elegida del hobby (p. ej. un juego de cartas, ADR-124). */
-  private readonly section = computed(() => this.sections.current(this.hobby() ?? '')?.code);
+  protected readonly section = computed(() => this.sections.current(this.hobby() ?? '')?.code);
   readonly item = input<string>();
   readonly seller = input<string>();
   protected readonly data = signal<PageResponseListingSummaryView | null>(null);

@@ -64,6 +64,9 @@ class SteamFlowTests {
 
 	static volatile boolean igdbDown;
 
+	/** Un juego jugado con el que Steam falla al pedir sus logros. */
+	static volatile boolean brokenGame;
+
 	@Autowired
 	MockMvcTester mvc;
 
@@ -131,9 +134,14 @@ class SteamFlowTests {
 							+ "{\"appid\":620,\"name\":\"Portal 2\",\"playtime_forever\":" + portalMinutes
 							+ ",\"playtime_2weeks\":30,\"rtime_last_played\":1700000000},"
 							+ "{\"appid\":70,\"name\":\"Half-Life\",\"playtime_forever\":0,\"rtime_last_played\":0},"
+							+ (brokenGame ? "{\"appid\":1966720,\"name\":\"Lethal Company\",\"playtime_forever\":1469,\"rtime_last_played\":1700000200},"
+									: "")
 							+ (newGame ? "{\"appid\":440,\"name\":\"Team Fortress 2\",\"playtime_forever\":5,\"rtime_last_played\":1700000100},"
 									: "")
 							+ "{\"appid\":999,\"name\":\"Herramienta rara\",\"playtime_forever\":10,\"rtime_last_played\":86400}]}}");
+		}
+		else if (uri.contains("appid=1966720")) {
+			reply(ex, 500, "{\"playerstats\":{\"error\":\"Failed to get achievement data\",\"success\":false}}");
 		}
 		else if (uri.contains("appid=620")) {
 			boolean es = uri.contains("l=spanish");
@@ -208,6 +216,7 @@ class SteamFlowTests {
 		portalMinutes = 600;
 		newGame = false;
 		igdbDown = false;
+		brokenGame = false;
 		AuthTestSupport support = new AuthTestSupport(mvc, mail);
 		admin = support.admin(jdbc);
 		ana = support.registerVerifyAndLogin();
@@ -295,6 +304,21 @@ class SteamFlowTests {
 		assertThat(jdbc.sql("SELECT count(*) FROM steam_accounts WHERE steam_id = '76561190000000001'").query(Integer.class).single()).isZero();
 		assertThat(JsonPath.<Boolean>read(body(send(ana, "GET", "/api/v1/me/items/" + item, null)), "$.inCollection"))
 			.isTrue();
+	}
+
+	/** Un juego con el que Steam falla no corta la actualización: se salta y se vuelve a pedir. */
+	@Test
+	void aGameSteamFailsOnDoesNotStopTheUpdate() throws InterruptedException {
+		brokenGame = true;
+		link(ana, "76561190000000007");
+		String view = synced(ana);
+		assertThat(JsonPath.<String>read(view, "$.error")).isNull();
+		assertThat(JsonPath.<String>read(view, "$.lastSyncAt")).isNotNull();
+		assertThat(JsonPath.<Integer>read(view, "$.stats.achievementsTotal")).isEqualTo(2);
+		assertThat(jdbc.sql("""
+				SELECT count(*) FROM steam_games g JOIN steam_accounts a USING (user_id)
+				WHERE a.steam_id = '76561190000000007' AND g.app_id = '1966720' AND g.achievements_minutes IS NULL
+				""").query(Integer.class).single()).isEqualTo(1);
 	}
 
 	@Test

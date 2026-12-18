@@ -1,12 +1,13 @@
 import { EditionSelect } from '../../shared/editions';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, NgForm } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
   MatAutocompleteModule,
   MatAutocompleteSelectedEvent,
 } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -23,6 +24,9 @@ import { getShopPlan } from '../../api/fn/products-controller/get-shop-plan';
 import { importShopInventory } from '../../api/fn/shop-extras-controller/import-shop-inventory';
 import { listShopProducts } from '../../api/fn/products-controller/list-shop-products';
 import { updateShopProduct } from '../../api/fn/products-controller/update-shop-product';
+import { uploadFile } from '../../api/fn/files-controller/upload-file';
+import { ProductRequest } from '../../api/models/product-request';
+import { NavigationService } from '../../core/navigation/navigation.service';
 import { ItemSuggestionView } from '../../api/models/item-suggestion-view';
 import { ProductView } from '../../api/models/product-view';
 import { ShopPlanView } from '../../api/models/shop-plan-view';
@@ -40,9 +44,22 @@ export function formatPrice(cents: number, currency: string, lang: string): stri
   return new Intl.NumberFormat(lang, { style: 'currency', currency }).format(cents / 100);
 }
 
+/** Fotos de un producto propio, como en los anuncios del mercado. */
+const MAX_PHOTOS = 6;
+
+/** Lo propio de un producto que no está en el catálogo (ADR-140). */
+interface CustomDraft {
+  title: string;
+  hobby: string | null;
+  section: string | null;
+  description: string;
+  photos: { id: string; url: string }[];
+}
+
 /**
  * Productos de la tienda (/shop/:slug/products, ADR-077): añadir items del catálogo con precio,
  * estado y existencias, editarlos en la lista, ocultarlos o quitarlos. Muestra el uso del plan.
+ * Un producto propio (pack, lote, caja…; ADR-140) lleva su nombre, hobby, fotos y descripción.
  */
 @Component({
   selector: 'hc-shop-products',
@@ -52,6 +69,7 @@ export function formatPrice(cents: number, currency: string, lang: string): stri
     RouterLink,
     MatAutocompleteModule,
     MatButtonModule,
+    MatButtonToggleModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -120,67 +138,203 @@ export function formatPrice(cents: number, currency: string, lang: string): stri
             }
           </div>
         }
-        <form class="add" (ngSubmit)="add()">
-          <mat-form-field class="grow" subscriptSizing="dynamic">
-            <mat-label>{{ t('shop.products.item') }}</mat-label>
-            <mat-icon matPrefix>search</mat-icon>
-            <input
-              matInput
-              name="item"
-              [ngModel]="query"
-              (ngModelChange)="search($event)"
-              [matAutocomplete]="auto"
-              autocomplete="off"
-            />
-            <mat-autocomplete
-              #auto="matAutocomplete"
-              (optionSelected)="pick($event)"
-              [displayWith]="display"
+        <mat-button-toggle-group
+          class="mode"
+          [value]="mode()"
+          (change)="setMode($event.value)"
+          [attr.aria-label]="t('shop.products.kind')"
+        >
+          <mat-button-toggle value="item">{{ t('shop.products.fromCatalog') }}</mat-button-toggle>
+          <mat-button-toggle value="custom">{{ t('shop.products.custom') }}</mat-button-toggle>
+        </mat-button-toggle-group>
+        @if (mode() === 'custom') {
+          <form class="custom" #customForm="ngForm" (ngSubmit)="saveCustom(customForm)">
+            <p class="muted small">
+              {{ editing() ? t('shop.products.editingCustom') : t('shop.products.customHint') }}
+            </p>
+            <div class="row">
+              <mat-form-field class="grow">
+                <mat-label>{{ t('shop.products.name') }}</mat-label>
+                <input matInput name="title" maxlength="120" [(ngModel)]="draft.title" required />
+              </mat-form-field>
+              <mat-form-field class="hobby">
+                <mat-label>{{ t('shop.products.hobby') }}</mat-label>
+                <mat-select
+                  name="hobby"
+                  [(ngModel)]="draft.hobby"
+                  (ngModelChange)="draft.section = null"
+                  required
+                >
+                  @for (h of hobbies(); track h.slug) {
+                    <mat-option [value]="h.slug">{{ h.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              @if (sectionsOf(draft.hobby); as sections) {
+                @if (sections.length > 1) {
+                  <mat-form-field class="hobby">
+                    <mat-label>{{ t('shop.products.section') }}</mat-label>
+                    <mat-select name="section" [(ngModel)]="draft.section" required>
+                      @for (c of sections; track c.code) {
+                        <mat-option [value]="c.code">{{ c.label }}</mat-option>
+                      }
+                    </mat-select>
+                  </mat-form-field>
+                }
+              }
+            </div>
+            <mat-form-field class="full">
+              <mat-label>{{ t('shop.products.description') }}</mat-label>
+              <textarea
+                matInput
+                name="description"
+                rows="3"
+                maxlength="2000"
+                [(ngModel)]="draft.description"
+              ></textarea>
+            </mat-form-field>
+            <div class="photos">
+              @for (ph of draft.photos; track ph.id; let i = $index) {
+                <span class="photo">
+                  <img [src]="ph.url" alt="" />
+                  <button
+                    mat-icon-button
+                    type="button"
+                    (click)="draft.photos.splice(i, 1)"
+                    [attr.aria-label]="t('shop.products.removePhoto')"
+                  >
+                    <mat-icon>close</mat-icon>
+                  </button>
+                </span>
+              }
+              @if (draft.photos.length < maxPhotos) {
+                <button
+                  mat-stroked-button
+                  type="button"
+                  [disabled]="uploading()"
+                  (click)="photoInput.click()"
+                >
+                  <mat-icon>add_a_photo</mat-icon>{{ t('shop.products.addPhoto') }}
+                </button>
+                <input
+                  #photoInput
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  (change)="uploadPhoto($event)"
+                />
+              }
+            </div>
+            <div class="row">
+              <mat-form-field class="price" subscriptSizing="dynamic">
+                <mat-label>{{ t('shop.products.price') }}</mat-label>
+                <input
+                  matInput
+                  name="price"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  [(ngModel)]="price"
+                  required
+                />
+                <span matTextSuffix>€</span>
+              </mat-form-field>
+              <mat-form-field class="stock" subscriptSizing="dynamic">
+                <mat-label>{{ t('shop.products.stock') }}</mat-label>
+                <input matInput name="stock" type="number" min="0" [(ngModel)]="stock" required />
+              </mat-form-field>
+              <mat-form-field class="cond" subscriptSizing="dynamic">
+                <mat-label>{{ t('shop.products.condition') }}</mat-label>
+                <mat-select name="condition" [(ngModel)]="condition">
+                  <mat-option [value]="null">—</mat-option>
+                  @for (c of conditions; track c) {
+                    <mat-option [value]="c">{{ t('market.conditions.' + c) }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <button mat-flat-button type="submit" [disabled]="!customReady() || saving()">
+                <mat-icon>{{ editing() ? 'save' : 'add' }}</mat-icon>{{
+                  editing() ? t('shop.products.save') : t('shop.products.add')
+                }}
+              </button>
+              @if (editing()) {
+                <button
+                  mat-button
+                  type="button"
+                  (click)="customForm.resetForm(); setMode('custom')"
+                >
+                  {{ t('shop.products.cancelEdit') }}
+                </button>
+              }
+            </div>
+          </form>
+        } @else {
+          <form class="add" (ngSubmit)="add()">
+            <mat-form-field class="grow" subscriptSizing="dynamic">
+              <mat-label>{{ t('shop.products.item') }}</mat-label>
+              <mat-icon matPrefix>search</mat-icon>
+              <input
+                matInput
+                name="item"
+                [ngModel]="query"
+                (ngModelChange)="search($event)"
+                [matAutocomplete]="auto"
+                autocomplete="off"
+              />
+              <mat-autocomplete
+                #auto="matAutocomplete"
+                (optionSelected)="pick($event)"
+                [displayWith]="display"
+              >
+                @for (s of suggestions(); track s.id) {
+                  <mat-option [value]="s">
+                    {{ s.title }} <small class="muted">· {{ s.contentTypeName }}</small>
+                  </mat-option>
+                }
+              </mat-autocomplete>
+            </mat-form-field>
+            <mat-form-field class="price" subscriptSizing="dynamic">
+              <mat-label>{{ t('shop.products.price') }}</mat-label>
+              <input
+                matInput
+                name="price"
+                type="number"
+                min="0"
+                step="0.01"
+                [(ngModel)]="price"
+                required
+              />
+              <span matTextSuffix>€</span>
+            </mat-form-field>
+            <mat-form-field class="stock" subscriptSizing="dynamic">
+              <mat-label>{{ t('shop.products.stock') }}</mat-label>
+              <input matInput name="stock" type="number" min="0" [(ngModel)]="stock" required />
+            </mat-form-field>
+            <mat-form-field class="cond" subscriptSizing="dynamic">
+              <mat-label>{{ t('shop.products.condition') }}</mat-label>
+              <mat-select name="condition" [(ngModel)]="condition">
+                <mat-option [value]="null">—</mat-option>
+                @for (c of conditions; track c) {
+                  <mat-option [value]="c">{{ t('market.conditions.' + c) }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            @if (picked(); as item) {
+              <hc-edition-select
+                [itemId]="item.id"
+                [value]="editionId"
+                (changed)="editionId = $event"
+              />
+            }
+            <button
+              mat-flat-button
+              type="submit"
+              [disabled]="!picked() || price == null || saving()"
             >
-              @for (s of suggestions(); track s.id) {
-                <mat-option [value]="s">
-                  {{ s.title }} <small class="muted">· {{ s.contentTypeName }}</small>
-                </mat-option>
-              }
-            </mat-autocomplete>
-          </mat-form-field>
-          <mat-form-field class="price" subscriptSizing="dynamic">
-            <mat-label>{{ t('shop.products.price') }}</mat-label>
-            <input
-              matInput
-              name="price"
-              type="number"
-              min="0"
-              step="0.01"
-              [(ngModel)]="price"
-              required
-            />
-            <span matTextSuffix>€</span>
-          </mat-form-field>
-          <mat-form-field class="stock" subscriptSizing="dynamic">
-            <mat-label>{{ t('shop.products.stock') }}</mat-label>
-            <input matInput name="stock" type="number" min="0" [(ngModel)]="stock" required />
-          </mat-form-field>
-          <mat-form-field class="cond" subscriptSizing="dynamic">
-            <mat-label>{{ t('shop.products.condition') }}</mat-label>
-            <mat-select name="condition" [(ngModel)]="condition">
-              <mat-option [value]="null">—</mat-option>
-              @for (c of conditions; track c) {
-                <mat-option [value]="c">{{ t('market.conditions.' + c) }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          @if (picked(); as item) {
-            <hc-edition-select
-              [itemId]="item.id"
-              [value]="editionId"
-              (changed)="editionId = $event"
-            />
-          }
-          <button mat-flat-button type="submit" [disabled]="!picked() || price == null || saving()">
-            <mat-icon>add</mat-icon>{{ t('shop.products.add') }}
-          </button>
-        </form>
+              <mat-icon>add</mat-icon>{{ t('shop.products.add') }}
+            </button>
+          </form>
+        }
       }
 
       @if (shop() && !shop()!.myRole) {
@@ -199,25 +353,14 @@ export function formatPrice(cents: number, currency: string, lang: string): stri
                 }
               </span>
               <div class="main">
-                @if (p.item.hobby) {
+                @if (p.item.hobby && p.item.id) {
                   <a [routerLink]="['/h', p.item.hobby, 'items', p.item.id]"
                     ><strong>{{ p.item.title }}</strong></a
                   >
                 } @else {
                   <strong>{{ p.item.title }}</strong>
                 }
-                <span class="muted">
-                  @if (p.editionLabel) {
-                    {{ p.editionLabel }} ·
-                  }
-                  {{ p.condition ? t('market.conditions.' + p.condition) : '' }}
-                  @if (p.stock === 0) {
-                    · {{ t('shop.products.soldOut') }}
-                  }
-                  @if (!p.visible) {
-                    · {{ t('shop.products.hiddenLabel') }}
-                  }
-                </span>
+                <span class="muted">{{ details(p, t) }}</span>
               </div>
               @if (canEdit()) {
                 <mat-form-field class="price" subscriptSizing="dynamic">
@@ -247,6 +390,15 @@ export function formatPrice(cents: number, currency: string, lang: string): stri
                   (change)="patch(p, { visible: $event.checked })"
                   [aria-label]="t('shop.products.visible')"
                 />
+                @if (p.custom) {
+                  <button
+                    mat-icon-button
+                    (click)="edit(p)"
+                    [attr.aria-label]="t('shop.products.edit', { name: p.item.title })"
+                  >
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                }
                 <button
                   mat-icon-button
                   (click)="remove(p)"
@@ -319,6 +471,52 @@ export function formatPrice(cents: number, currency: string, lang: string): stri
         flex: 1 1 280px;
       }
     }
+    .mode {
+      margin-bottom: 12px;
+    }
+    .custom {
+      margin-bottom: 24px;
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+      }
+      .grow {
+        flex: 1 1 260px;
+      }
+      .hobby {
+        flex: 0 1 200px;
+      }
+      .full {
+        width: 100%;
+      }
+    }
+    .photos {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .photo {
+      position: relative;
+      width: 72px;
+      height: 72px;
+      border-radius: var(--hc-radius-sm);
+      overflow: hidden;
+      background: var(--mat-sys-surface-container);
+      img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      button {
+        position: absolute;
+        top: -4px;
+        right: -4px;
+      }
+    }
     .price {
       width: 120px;
     }
@@ -381,6 +579,7 @@ export class ShopProducts {
   private readonly i18n = inject(TranslocoService);
   private readonly dialogs = inject(Dialogs);
   private readonly lang = inject(LanguageService);
+  private readonly navigation = inject(NavigationService);
 
   protected readonly conditions: Condition[] = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'];
   protected readonly shop = signal<ShopView | null>(null);
@@ -400,6 +599,13 @@ export class ShopProducts {
   protected stock = 1;
   protected condition: Condition | null = null;
   protected editionId: string | null = null;
+  protected readonly maxPhotos = MAX_PHOTOS;
+  protected readonly mode = signal<'item' | 'custom'>('item');
+  /** Producto propio que se está editando. */
+  protected readonly editing = signal<ProductView | null>(null);
+  protected readonly uploading = signal(false);
+  protected readonly hobbies = computed(() => this.navigation.nav().hobbies);
+  protected draft: CustomDraft = emptyDraft();
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   protected readonly display = (s: ItemSuggestionView | string | null) =>
@@ -511,7 +717,15 @@ export class ShopProducts {
         id: s.id,
         productId: p.id,
         body: {
-          itemId: p.item.id,
+          ...(p.custom
+            ? this.customBody({
+                title: p.item.title,
+                hobby: p.item.hobby ?? null,
+                section: p.section ?? null,
+                description: p.description ?? '',
+                photos: p.photoFileIds.map((id) => ({ id, url: '' })),
+              })
+            : { itemId: p.item.id }),
           priceCents: change.priceCents ?? p.priceCents,
           currency: p.currency,
           condition: (p.condition ?? undefined) as Condition | undefined,
@@ -546,6 +760,109 @@ export class ShopProducts {
       .catch((e) => this.error(e));
   }
 
+  protected setMode(mode: 'item' | 'custom'): void {
+    this.mode.set(mode);
+    this.editing.set(null);
+    this.draft = emptyDraft();
+    this.price = null;
+    this.stock = 1;
+    this.condition = null;
+  }
+
+  /** Secciones del hobby elegido (ADR-124): si hay más de una, el producto es de una. */
+  protected sectionsOf(hobby: string | null) {
+    return this.hobbies().find((h) => h.slug === hobby)?.sections ?? [];
+  }
+
+  protected customReady(): boolean {
+    const d = this.draft;
+    return (
+      !!d.title.trim() &&
+      !!d.hobby &&
+      this.price != null &&
+      (this.sectionsOf(d.hobby).length < 2 || !!d.section)
+    );
+  }
+
+  protected uploadPhoto(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || this.draft.photos.length >= MAX_PHOTOS) return;
+    this.uploading.set(true);
+    this.api
+      .invoke(uploadFile, { purpose: 'LISTING_PHOTO', body: { file } })
+      .then((f) => this.draft.photos.push({ id: f.id, url: f.url }))
+      .catch((e) => this.error(e))
+      .finally(() => this.uploading.set(false));
+  }
+
+  /** Cargar un producto propio en el formulario para cambiar su texto, fotos o precio. */
+  protected edit(p: ProductView): void {
+    this.mode.set('custom');
+    this.editing.set(p);
+    this.draft = {
+      title: p.item.title,
+      hobby: p.item.hobby ?? null,
+      section: p.section ?? null,
+      description: p.description ?? '',
+      photos: p.photoFileIds.map((id, i) => ({ id, url: p.photoUrls[i] })),
+    };
+    this.price = p.priceCents / 100;
+    this.stock = p.stock;
+    this.condition = (p.condition ?? null) as Condition | null;
+  }
+
+  /** «Producto propio · Edición · Estado · agotado · oculto», solo con lo que haya. */
+  protected details(p: ProductView, t: (key: string) => string): string {
+    return [
+      p.custom ? t('shop.products.customLabel') : null,
+      p.editionLabel,
+      p.condition ? t('market.conditions.' + p.condition) : null,
+      p.stock === 0 ? t('shop.products.soldOut') : null,
+      p.visible ? null : t('shop.products.hiddenLabel'),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  protected saveCustom(form: NgForm): void {
+    const s = this.shop();
+    if (!s || !this.customReady()) return;
+    const editing = this.editing();
+    const body: ProductRequest = {
+      ...this.customBody(this.draft),
+      priceCents: this.toCents(this.price!),
+      stock: Math.max(0, Math.round(this.stock)),
+      condition: this.condition ?? undefined,
+      currency: editing?.currency,
+      note: editing?.note,
+      visible: editing?.visible ?? true,
+    };
+    this.saving.set(true);
+    const call = editing
+      ? this.api.invoke(updateShopProduct, { id: s.id, productId: editing.id, body })
+      : this.api.invoke(createShopProduct, { id: s.id, body });
+    call
+      .then(() => {
+        form.resetForm();
+        this.setMode('custom');
+        this.reload();
+      })
+      .catch((e) => this.error(e))
+      .finally(() => this.saving.set(false));
+  }
+
+  private customBody(d: CustomDraft): Partial<ProductRequest> {
+    return {
+      title: d.title.trim(),
+      hobby: d.hobby ?? undefined,
+      section: d.section ?? undefined,
+      description: d.description.trim() || undefined,
+      photoFileIds: d.photos.map((p) => p.id),
+    };
+  }
+
   protected toCents(value: number | string): number {
     return Math.max(0, Math.round(Number(value) * 100));
   }
@@ -557,4 +874,8 @@ export class ShopProducts {
   private error(e: unknown): void {
     this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 });
   }
+}
+
+function emptyDraft(): CustomDraft {
+  return { title: '', hobby: null, section: null, description: '', photos: [] };
 }

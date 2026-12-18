@@ -4,6 +4,18 @@ Resumen de lo hecho en cada fase y de los cambios decididos. Se añade una entra
 
 Plantilla:
 ```
+## Packs y lotes en las tiendas (0.27.12) — 2026-12-17
+
+**Hecho:** las tiendas venden productos propios que no están en el catálogo (packs, lotes, cajas…) con nombre, hobby, juego, descripción y hasta 6 fotos ([ADR-140](08-registro-decisiones.md#adr-140), V96). Se reservan y se compran como los demás, salen en el mercado y abren su ficha en la página de la tienda. Los productos de tiendas del mercado ya se filtran por el juego elegido.
+
+**Arreglado:** tras la primera importación de Steam, las actualizaciones acababan en «Steam no responde». Steam contesta con un error al pedir los logros de algunos juegos sin logros (en la cuenta del propietario, Lethal Company), y ese juego cortaba toda la actualización; como lo anterior quedaba guardado, cada reintento fallaba en el mismo sitio y la cuenta nunca terminaba. Ahora ese juego se salta y se vuelve a pedir en la siguiente ([ADR-133](08-registro-decisiones.md#adr-133); `SteamFlowTests.aGameSteamFailsOnDoesNotStopTheUpdate`).
+
+**Comprobado:** `ShopCustomProductsTests` (crear, validar fotos y sección, editar, mercado por juego, pedido y fotos en uso), `ShopsTests`, `ShopOrdersTests`, `ShopReservationsTests`, `ShopExtrasTests` y los de valoración, listas de deseos, ficheros, módulos y novedades; E2E de tiendas (con uno nuevo del pack), accesibilidad, móvil y estilo. En el navegador: un pack de Pokémon con foto, su ficha en la tienda y que sale en el mercado de Pokémon y no en el de Magic.
+
+**Deuda vista:** ninguna nueva; siguen los avisos de presupuesto de la build de antes.
+
+---
+
 ## Filtros para las cartas (0.27.11) — 2026-12-17
 
 **Hecho:** las cartas se filtran por año, edición, ilustrador y categoría; Pokémon, también por Pokémon y tipo de energía, y Yu-Gi-Oh!, por atributo ([ADR-139](08-registro-decisiones.md#adr-139), V95). Los atributos de opciones sin opciones son listas abiertas, con un filtro que se busca escribiendo. En el móvil, los filtros del catálogo van tras el botón «Filtros». Arreglada la tabla de importaciones del panel, que no pasaba axe con una importación en marcha (el botón de cancelar no iba en una celda).

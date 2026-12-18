@@ -394,7 +394,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | DELETE | `/shops/{id}/members/{username}` | 🔒 propietario (o uno mismo, para salir) | 409 `last-owner` |
 | GET | `/shops/{id}/plan` | 🔒 miembro | `{pro, products, productLimit, features}` según la suscripción de los propietarios (ADR-077) |
 | GET | `/shops/{id}/products` · `/shops/{slug}/catalog` | 🔒 miembro · — | Productos (todos) · catálogo público (visibles con existencias) |
-| POST · PUT · DELETE | `/shops/{id}/products[/{productId}]` `{itemId, priceCents, currency?, condition?, stock, note?, visible?}` | 🔒 propietario o encargado | 409 `shop-product-limit`, 422 `item-not-found`/`not-sellable` |
+| POST · PUT · DELETE | `/shops/{id}/products[/{productId}]` `{itemId?, priceCents, currency?, condition?, stock, note?, visible?}`; sin `itemId`, producto propio: `{title, hobby, section?, description?, photoFileIds?}` ([ADR-140](08-registro-decisiones.md#adr-140)) | 🔒 propietario o encargado | 409 `shop-product-limit`, 422 `item-not-found`/`not-sellable`/`invalid-photo`, 400 sin nombre, hobby o sección. Las vistas llevan `custom`, `description`, `section`, `photoFileIds` y `photoUrls`; en un producto propio `item.id` es null |
 | GET | `/items/{id}/shop-offers` | — | Tiendas que venden el item (destacadas y verificadas primero) |
 | POST | `/shops/{id}/products/{productId}/reservations` `{quantity, message?}` | 🔒 | Reservar (ADR-078); 409 `out-of-stock`/`reservation-limit`, 422 `own-shop`, 429 |
 | GET | `/me/reservations` · `/shops/{id}/reservations?open=` · `/reservations/{id}` | 🔒 comprador o equipo | Reservas con la tienda, el item, el cliente (solo para el equipo) y qué puede hacer quien mira (`canConfirm`, `canComplete`, `canCancel`) |
@@ -413,7 +413,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | POST | `/reservations/{id}/review` `{rating, body?}` | 🔒 comprador | Valorar la tienda tras una compra completada; 409 `review-not-allowed`/`already-reviewed`. Las reservas llevan `canReview` |
 | GET | `/shops/{slug}/reviews` | — | Reseñas de la tienda; `ShopView` lleva `ratingAvg`, `ratingCount`, `latitude` y `longitude` |
 | GET | `/shops/{id}/stats` | 🔒 equipo · Tienda Pro | Estadísticas de 30 días: visitas por día, reservas por estado, ventas, ingresos, lo más vendido y apuntados |
-| GET | `/shop-offers?hobby=&q=&page=&size=` | — | Productos de tiendas para el mercado (verificadas primero) |
+| GET | `/shop-offers?hobby=&section=&q=&page=&size=` | — | Productos de tiendas para el mercado (verificadas primero); `section`, la del hobby ([ADR-140](08-registro-decisiones.md#adr-140)) |
 | GET | `/admin/shops?verified=&q=` | 🛡️ `shop.moderate` | Tiendas con equipo y productos, sin verificar primero |
 | PUT | `/admin/shops/{id}/verification` `{verified}` · `/admin/shops/{id}/status` `{status: ACTIVE\|SUSPENDED}` | 🛡️ `shop.moderate` | Insignia y suspensión |
 | GET | `/people?q=` | 🔒 | Buscar personas (usuario por prefijo o nombre; mín. 2 caracteres; 60/min). Sin perfiles privados ni bloqueos. `[{user, following, friend, requested, mutualFriends}]` (ADR-073) |

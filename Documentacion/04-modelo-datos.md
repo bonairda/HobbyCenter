@@ -368,6 +368,10 @@ Implementado en `V10__gaming_integration.sql` (Fase 7). Hobby, tipo destino e it
 
 > **V49** ([ADR-079](08-registro-decisiones.md#adr-079)): `post_votes` (`post_id`, `user_id`, `value` ±1), `posts.score`, `topics.score` y `topics.solution_post_id`; novedades.
 
+> **V96** ([ADR-140](08-registro-decisiones.md#adr-140)): productos propios.
+> - `shop_products.item_id` admite null (producto propio); nuevas `description varchar(2000)`, `photo_file_ids jsonb` (hasta 6) y `section varchar(60)`. `CHECK`: sin item, `item_title` y `hobby_id` obligatorios.
+> - `shop_reservations.item_id` admite null.
+
 > **V48** (Fase 19, [ADR-078](08-registro-decisiones.md#adr-078)):
 > - `shop_reservations`: producto, item y título copiados, usuario, cantidad, precio, `status`, mensaje, `sold_amount_cents` y fechas de confirmación, venta y caducidad.
 > - `shop_reservation_messages`.

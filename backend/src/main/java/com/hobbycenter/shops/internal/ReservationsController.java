@@ -259,7 +259,8 @@ class ReservationsController {
 			shopById.computeIfAbsent(r.shopId(), (sid) -> shops.find(sid).orElse(null));
 		}
 		Map<UUID, ItemCatalog.ItemSummary> items = products
-			.itemsOf(Set.copyOf(list.stream().map(ReservationService.Reservation::itemId).toList()));
+			.itemsOf(list.stream().map(ReservationService.Reservation::itemId).toList());
+		Map<UUID, java.util.Optional<ProductService.Product>> custom = new HashMap<>();
 		Map<UUID, UserDirectory.PublicUser> customers = users
 			.byIds(list.stream().map(ReservationService.Reservation::userId).toList());
 		Map<UUID, Boolean> member = new HashMap<>();
@@ -267,10 +268,20 @@ class ReservationsController {
 		return list.stream().map((r) -> {
 			ShopService.Shop s = shopById.get(r.shopId());
 			boolean asShop = member.computeIfAbsent(r.shopId(), (sid) -> shops.role(sid, viewer).isPresent());
-			ItemCatalog.ItemSummary i = items.get(r.itemId());
-			ProductsController.ShopItemView item = new ProductsController.ShopItemView(r.itemId(), r.itemTitle(),
-					i == null ? null : products.hobbySlug(i.contentTypeId()),
-					i == null ? null : FileCatalog.thumbUrl(i.coverFileId()));
+			ItemCatalog.ItemSummary i = r.itemId() == null ? null : items.get(r.itemId());
+			ProductsController.ShopItemView item;
+			if (r.itemId() == null) {
+				// Producto propio (ADR-140): su primera foto, si sigue a la venta
+				var p = custom.computeIfAbsent(r.productId(), products::product);
+				item = new ProductsController.ShopItemView(null, r.itemTitle(),
+						p.map(x -> products.hobbySlugById(x.hobbyId())).orElse(null),
+						p.flatMap(x -> x.photos().stream().findFirst()).map(FileCatalog::thumbUrl).orElse(null));
+			}
+			else {
+				item = new ProductsController.ShopItemView(r.itemId(), r.itemTitle(),
+						i == null ? null : products.hobbySlug(i.contentTypeId()),
+						i == null ? null : FileCatalog.thumbUrl(i.coverFileId()));
+			}
 			ReservationShopView shop = s == null ? new ReservationShopView(r.shopId(), "", "", null, null, null, null, null)
 					: new ReservationShopView(s.id(), s.slug(), s.name(), FileCatalog.thumbUrl(s.logoFileId()), s.address(),
 							s.city(), s.phone(), s.openingHours());

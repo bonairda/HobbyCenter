@@ -156,6 +156,46 @@ test('tienda: un producto aparece en la ficha del item', async ({ page, request 
   await expect(row).toContainText('19,99');
 });
 
+test('tienda: un pack propio, fuera del catálogo, con su ficha', async ({ page, request }) => {
+  const account = await registerVerified(request);
+  await login(page, account);
+  await page.goto('/shop/new');
+  const name = 'Packs E2E ' + account.username;
+  await page.getByLabel('Nombre').fill(name);
+  await page.getByRole('button', { name: 'Crear tienda' }).click();
+  await expect(page).toHaveURL(/\/shop\/packs-e2e-/);
+
+  await page.locator('.shell__shop').getByRole('link', { name: 'Productos' }).click();
+  await page.getByRole('radio', { name: 'Producto propio' }).click();
+  const form = page.locator('form.custom');
+  await form.getByLabel('Nombre').fill('Lote de bienvenida');
+  // El primer hobby que haya (y su juego, si se divide)
+  await form.getByLabel('Hobby').click();
+  await page.getByRole('option').first().click();
+  const game = form.getByLabel('Juego');
+  if (await game.isVisible()) {
+    await game.click();
+    await page.getByRole('option').first().click();
+  }
+  await form.getByLabel('Descripción (qué incluye)').fill('Tres juegos pequeños y fundas.');
+  await form.getByLabel('Precio').fill('25');
+  await form.locator('button[type="submit"]').click();
+  await expect(page.getByText('1 de 20 productos')).toBeVisible();
+  await expect(page.locator('.products')).toContainText('Producto propio');
+
+  // En la página pública se abre su ficha con la descripción
+  const slug = new URL(page.url()).pathname.split('/')[2];
+  await page.goto('/s/' + slug);
+  await page
+    .getByRole('button', { name: /Lote de bienvenida/ })
+    .first()
+    .click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('heading', { name: 'Lote de bienvenida' })).toBeVisible();
+  await expect(dialog).toContainText('Tres juegos pequeños y fundas.');
+  await expect(dialog.getByRole('button', { name: 'Comprar' })).toBeVisible();
+});
+
 test('tienda: reservar desde la ficha y la tienda confirma', async ({ browser, request }) => {
   // Dos personas y dos navegadores: más largo que el resto
   test.setTimeout(90_000);

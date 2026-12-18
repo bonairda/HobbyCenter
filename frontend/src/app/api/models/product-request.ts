@@ -4,10 +4,15 @@
 export interface ProductRequest {
   condition?: string;
   currency?: string;
+  description?: string;
   editionId?: string;
-  itemId: string;
+  hobby?: string;
+  itemId?: string;
   note?: string;
+  photoFileIds?: Array<string>;
   priceCents?: number;
+  section?: string;
   stock?: number;
+  title?: string;
   visible?: boolean;
 }
