@@ -1,4 +1,4 @@
-import { keepOnBack, keepSignals, pagesUpTo } from '../../core/navigation/back.service';
+import { keepList, keepSignals, pagesUpTo } from '../../core/navigation/back.service';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
 import { EmptyState, SkeletonGrid, ViewToggle } from '../../shared/states';
@@ -452,7 +452,10 @@ export class Catalog {
   protected readonly categories = signal<CategoryView[]>([]);
   protected readonly attributes = signal<AttributeView[]>([]);
   /** Sección elegida del hobby (p. ej. un juego de cartas, ADR-124): manda sobre su filtro. */
-  protected readonly section = computed(() => this.sections.current(this.hobby()));
+  protected readonly section = computed(() => this.sections.current(this.hobby()), {
+    // El menú se refresca con objetos nuevos: si es la misma, la lista no empieza de cero
+    equal: (a, b) => a?.code === b?.code,
+  });
   /** Tipo con el que se busca: el de la ruta o el de la sección (así salen ya sus filtros). */
   private readonly searchType = computed(() => this.type() ?? this.section()?.contentType);
   protected readonly filterable = computed(() =>
@@ -491,13 +494,22 @@ export class Catalog {
 
   /** «Cargar más» pulsados antes de irse: al volver se piden de nuevo (los filtros van en la URL). */
   private restorePage = 0;
+  /** Se está poniendo al día una lista recuperada: si falla, se queda como estaba. */
+  private restoring = false;
 
   constructor() {
     keepSignals('catalog', { open: this.filtersOpen });
-    keepOnBack(
-      'catalog.page',
-      () => this.page,
-      (p) => (this.restorePage = p),
+    let restored = keepList(
+      'catalog',
+      {
+        items: this.items,
+        total: this.total,
+        attributes: this.attributes,
+        facets: this.facets,
+        typeCounts: this.typeCounts,
+        hobby: this.hobbyDetail,
+      },
+      { read: () => this.page, restore: (p) => (this.page = this.restorePage = p) },
     );
     effect(() => {
       const slug = this.hobby();
@@ -516,9 +528,13 @@ export class Catalog {
         this.category.set(params.get('category'));
         this.sort.set(params.get('sort') ?? '');
         const attr = params.getAll('attr');
-        this.filters.set({});
-        this.attributes.set([]);
-        this.facets.set({});
+        this.filters.set(restored ? this.parseAttr(attr) : {});
+        if (!restored) {
+          this.attributes.set([]);
+          this.facets.set({});
+        }
+        this.restoring = restored;
+        restored = false;
         if (!type) {
           this.reload();
           return;
@@ -543,8 +559,8 @@ export class Catalog {
   }
 
   private loadHobby(slug: string): void {
+    if (this.hobbyDetail()?.hobby.slug !== slug) this.typeCounts.set(null);
     this.notFound.set(false);
-    this.typeCounts.set(null);
     this.api
       .invoke(countItemsByType, { hobby: slug })
       .then((c) => this.typeCounts.set(c))
@@ -744,13 +760,16 @@ export class Catalog {
         this.total.set(page.totalElements);
       })
       .catch(() => {
-        if (id === this.requestId && !append) {
+        // Al volver sin conexión se queda lo que ya había
+        if (id === this.requestId && !append && !this.restoring) {
           this.items.set([]);
           this.total.set(0);
         }
       })
       .finally(() => {
-        if (id === this.requestId) this.loading.set(false);
+        if (id !== this.requestId) return;
+        this.loading.set(false);
+        this.restoring = false;
       });
   }
 }

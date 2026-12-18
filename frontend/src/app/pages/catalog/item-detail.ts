@@ -1,5 +1,7 @@
+import { BackService } from '../../core/navigation/back.service';
 import { BackLink } from '../../shared/back-link';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
+import { DropImages } from '../../shared/drop-images';
 import { CoverPlaceholder } from '../../shared/cover-placeholder';
 import { PriceHistory } from '../../shared/price-history';
 import { ItemEditions } from '../../shared/editions';
@@ -31,6 +33,8 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { deleteItem } from '../../api/fn/items-controller/delete-item';
 import { getActiveHobby } from '../../api/fn/public-config-controller/get-active-hobby';
+import { updateItem } from '../../api/fn/items-controller/update-item';
+import { uploadFile } from '../../api/fn/files-controller/upload-file';
 import { getItem } from '../../api/fn/items-controller/get-item';
 import { getPublishedSchema } from '../../api/fn/public-config-controller/get-published-schema';
 import { listNews } from '../../api/fn/news-controller/list-news';
@@ -38,6 +42,7 @@ import { searchListings } from '../../api/fn/marketplace-controller/search-listi
 import { publishItem } from '../../api/fn/admin-items-controller/publish-item';
 import { rejectItem } from '../../api/fn/admin-items-controller/reject-item';
 import { AttributeView } from '../../api/models/attribute-view';
+import { ItemImageRequest } from '../../api/models/item-image-request';
 import { ItemDetailView } from '../../api/models/item-detail-view';
 import { LanguageService } from '../../core/i18n/language.service';
 import { problemKey } from '../../core/errors/problem';
@@ -51,6 +56,8 @@ import { NewsView } from '../../api/models/news-view';
 import { ItemActions } from './item-actions';
 import { HobbyDetailView } from '../../api/models/hobby-detail-view';
 import { Dialogs } from '../../shared/dialogs';
+
+type ImageKind = ItemImageRequest['kind'];
 
 interface AttributeRow {
   key: string;
@@ -66,6 +73,7 @@ import { ShopOffers } from '../shop/shop-extras';
   imports: [
     BackLink,
     CoverPlaceholder,
+    DropImages,
     PriceHistory,
     ItemEditions,
     ItemJournal,
@@ -98,9 +106,10 @@ import { ShopOffers } from '../shop/shop-extras';
           class="back"
           mat-button
           [hcBack]="['/h', i.hobby, 'catalog', i.contentType]"
-          [hcBackWithin]="'/h/' + i.hobby + '/catalog'"
+          [hcBackWithin]="origin() ?? '/h/' + i.hobby + '/catalog'"
         >
-          <mat-icon>arrow_back</mat-icon>{{ t('item.backToCatalog') }}
+          <mat-icon>arrow_back</mat-icon
+          >{{ t(!origin()?.includes('/catalog') && origin() ? 'item.back' : 'item.backToCatalog') }}
         </a>
 
         @if (i.status !== 'PUBLISHED') {
@@ -119,6 +128,10 @@ import { ShopOffers } from '../shop/shop-extras';
 
         <div
           class="top"
+          [hcDropImages]="i.canEdit && !uploading()"
+          [dropLabel]="t('itemForm.dropHere')"
+          (dropped)="addImages(i, $event)"
+          (refused)="say('errors.unsupported-file-type')"
           [class.has-cover]="!!i.coverUrl"
           [style.--hc-cover]="i.coverUrl ? 'url(' + i.coverUrl + ')' : null"
         >
@@ -183,6 +196,9 @@ import { ShopOffers } from '../shop/shop-extras';
                 <a mat-stroked-button [routerLink]="['/h', i.hobby, 'items', i.id, 'edit']">
                   <mat-icon>edit</mat-icon>{{ t('common.edit') }}
                 </a>
+                @if (uploading()) {
+                  <span class="muted-text" role="status">{{ t('item.uploadingImages') }}</span>
+                }
               }
               @if (i.canModerate && i.status === 'PENDING_REVIEW') {
                 <button mat-flat-button (click)="publish()">
@@ -569,6 +585,9 @@ import { ShopOffers } from '../shop/shop-extras';
   `,
 })
 export class ItemDetail {
+  /** La pantalla de la que se vino (el escáner, un set, la colección…), para volver a ella. */
+  protected readonly origin = signal<string | null>(null);
+  private readonly back = inject(BackService);
   private readonly api = inject(Api);
   private readonly sections = inject(HobbySections);
   private readonly router = inject(Router);
@@ -589,6 +608,7 @@ export class ItemDetail {
   protected readonly hobbyInfo = signal<HobbyDetailView | null>(null);
   protected readonly schema = signal<AttributeView[]>([]);
   protected readonly notFound = signal(false);
+  protected readonly uploading = signal(false);
   protected readonly selectedImage = signal<string | null>(null);
   private readonly viewer = inject(ImageViewerService);
 
@@ -665,6 +685,7 @@ export class ItemDetail {
           });
           return;
         }
+        this.origin.set(this.back.origin(/\/items\//));
         this.item.set(item);
         this.sections.followItem(item.hobby, item.attributes);
         this.news.set([]);
@@ -734,6 +755,45 @@ export class ItemDetail {
       .catch((e) =>
         this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 4000 }),
       );
+  }
+
+  /** Imágenes soltadas en la ficha: se suben y se guardan al momento (ADR-156). */
+  protected async addImages(i: ItemDetailView, files: File[]): Promise<void> {
+    this.uploading.set(true);
+    try {
+      const ids: string[] = [];
+      for (const file of files) {
+        const f = await this.api.invoke(uploadFile, { purpose: 'ITEM_IMAGE', body: { file } });
+        ids.push(f.id);
+      }
+      // Sin portada, la primera lo es
+      const coverFileId = i.coverUrl ? undefined : ids.shift();
+      const item = await this.api.invoke(updateItem, {
+        id: i.id,
+        'If-Match': `"${i.version}"`,
+        body: {
+          coverFileId,
+          images: ids.length
+            ? [
+                ...i.images.map((x) => ({ fileId: x.fileId, kind: x.kind as ImageKind })),
+                ...ids.map((fileId) => ({ fileId, kind: 'PHOTO' as const })),
+              ]
+            : undefined,
+        },
+      });
+      if (this.id() !== i.id) return;
+      this.item.set(item);
+      this.brokenCover.set(false);
+      this.say('item.imagesAdded');
+    } catch (e) {
+      this.say(problemKey(e));
+    } finally {
+      this.uploading.set(false);
+    }
+  }
+
+  protected say(key: string): void {
+    this.snack.open(this.transloco.translate(key), undefined, { duration: 5000 });
   }
 
   private act(request: Promise<ItemDetailView>, messageKey: string): void {

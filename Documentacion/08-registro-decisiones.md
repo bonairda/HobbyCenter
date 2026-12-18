@@ -2100,3 +2100,28 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 - El AAB de release se pide a mano en *App Android*, con `release` marcado.
 
 **Consecuencias:** un 38 % menos de minutos con el mismo ritmo. Dos PR que pasan por separado pueden fallar juntos: si se fusionan seguidos y tocan lo mismo, actualizar el segundo con `main` antes. Las cachés que GitHub comparte entre ramas son las de `main`, así que sin ejecuciones allí la primera de cada PR descarga las dependencias y tarda algo más.
+
+### ADR-154 · Al volver, la lista está ya cargada <a id="adr-154"></a>
+**Contexto:** con el [ADR-149](#adr-149) una lista recordaba cuántas páginas se habían cargado, pero las volvía a pedir al volver. Con una conexión lenta se quedaba arriba, como si empezara de cero. El escáner no guardaba nada, y «Catálogo», en la ficha, llevaba al catálogo aunque se viniera de otra pantalla.
+
+**Decisión:**
+- `keepList` guarda en memoria los items ya cargados. Al volver se enseñan al momento y se vuelven a pedir por detrás, por si algo ha cambiado. Si falla la red, se queda lo que había. La usan el catálogo, la colección y los deseos, la búsqueda, los sets y las propuestas.
+- El escáner y la búsqueda en fuentes externas guardan sus resultados. Al volver al escáner con un resultado, la cámara no se enciende.
+- La posición se recupera en cuanto la página tiene altura, hasta 8 segundos.
+- El enlace de la ficha vuelve a la pantalla de la que se vino (`BackService.origin`): «Catálogo» si era el catálogo y «Volver» si era otra.
+
+**Consecuencias:** como en el ADR-149, vive en memoria: al recargar la web o entrar de nuevo por el menú se empieza de cero.
+
+### ADR-155 · Lo que se consigue deja de desearse <a id="adr-155"></a>
+**Contexto:** al añadir a la colección un item de la lista de deseos, se quedaba en las dos y había que quitarlo a mano.
+
+**Decisión:** `CollectionService.save` quita de la wishlist el item que estaba en ella en el momento en que entra en la colección. Vale para todos los caminos (ficha, escáner, sets, importación, compras) y todos los hobbies. Con el item ya en la colección se puede volver a desear, por ejemplo otra copia.
+
+**Consecuencias:** lo que ya estaba en las dos listas no cambia. Si se quita de la colección algo que estaba en las dos y se deshace, vuelve solo a la colección.
+
+### ADR-156 · Soltar imágenes en un item <a id="adr-156"></a>
+**Contexto:** las imágenes de un item se elegían de una en una desde el formulario, lento cuando se está completando el catálogo.
+
+**Decisión:** la directiva `hcDropImages` convierte un bloque en una zona donde soltar imágenes. En el formulario se quedan pendientes de guardar. En la ficha, a quien puede editarla, se suben y se guardan al momento. Sin portada, la primera lo es; las demás van a la galería (hasta 20). El botón de la galería también admite varias a la vez.
+
+**Consecuencias:** soltar un fichero fuera de la zona ya no hace que el navegador lo abra y se pierda lo escrito. En el móvil no cambia nada: se usa la cámara o la galería.

@@ -1,4 +1,4 @@
-import { keepOnBack, keepSignals, pagesUpTo } from '../../core/navigation/back.service';
+import { keepList, keepSignals, pagesUpTo } from '../../core/navigation/back.service';
 import { saveFile } from '../../shared/files';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
@@ -377,10 +377,10 @@ export class MyShelf {
       view: this.view,
     });
     let restoredPage = 0;
-    keepOnBack(
-      'shelf.page',
-      () => this.page,
-      (p) => (restoredPage = p),
+    keepList(
+      'shelf',
+      { items: this.items, total: this.total, stats: this.stats },
+      { read: () => this.page, restore: (p) => (restoredPage = p) },
     );
     effect(() => {
       const slug = this.hobby();

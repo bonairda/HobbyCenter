@@ -675,7 +675,7 @@ export class SetDetail {
   private suggestTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
-    keepSignals('set', { filter: this.filter, rarity: this.rarity });
+    keepSignals('set', { filter: this.filter, rarity: this.rarity, detail: this.detail });
     effect(() => {
       const hobby = this.hobby();
       const key = this.key();
@@ -733,7 +733,13 @@ export class SetDetail {
     const chosen = new Set(batch);
     const before = d;
     this.patchMembers((m) =>
-      chosen.has(m.item.id) ? { ...m, quantity: owned ? Math.max(1, m.quantity) : 0 } : m,
+      chosen.has(m.item.id)
+        ? {
+            ...m,
+            quantity: owned ? Math.max(1, m.quantity) : 0,
+            inWishlist: !owned && m.inWishlist,
+          }
+        : m,
     );
     this.busy.set(true);
     try {

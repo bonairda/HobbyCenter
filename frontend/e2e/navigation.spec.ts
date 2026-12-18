@@ -3,6 +3,9 @@ import { login } from './support';
 
 /** Volver atrás deja cada pantalla como estaba, y guardar está siempre a la vista (ADR-149). */
 const ITEM_ID = process.env['E2E_ITEM_ID']!;
+
+// Con el service worker, las respuestas simuladas con page.route no llegarían
+test.use({ serviceWorkers: 'block' });
 const admin = {
   email: process.env['E2E_ADMIN_EMAIL'] ?? 'e2e-admin@hobbycenter.test',
   username: '',
@@ -46,6 +49,102 @@ test('el catálogo conserva búsqueda y orden tras editar un item', async ({ pag
   await page.goBack();
   await expect(page).toHaveURL(/q=Juego/);
   await expect(page.locator('hc-item-card')).toHaveCount(1);
+});
+
+/** ADR-154: lo cargado se enseña al momento al volver, aunque la red vaya lenta. */
+test('el catálogo conserva lo cargado con «Cargar más» y la posición', async ({ page }) => {
+  await login(page, admin);
+  let slow = false;
+  await page.route(/\/api\/v1\/items\?/, async (route) => {
+    const n = Number(new URL(route.request().url()).searchParams.get('page') ?? 0);
+    const response = await route.fetch({
+      url: route
+        .request()
+        .url()
+        .replace(/page=\d+/, 'page=0'),
+    });
+    const body = await response.json();
+    const one = body.content[0];
+    body.content = Array.from({ length: 24 }, (_, i) => ({
+      ...one,
+      id:
+        n === 2 && i === 20
+          ? ITEM_ID
+          : `00000000-0000-7000-8000-${String(n * 24 + i).padStart(12, '0')}`,
+      title: `Carta ${n * 24 + i}`,
+    }));
+    body.totalElements = 200;
+    if (slow) await new Promise((r) => setTimeout(r, 4000));
+    await route.fulfill({ response, json: body });
+  });
+  await page.goto('/h/gaming/catalog/GAME');
+  const cards = page.locator('hc-item-card');
+  await expect(cards).toHaveCount(24);
+  for (const n of [48, 72]) {
+    await page.getByRole('button', { name: 'Cargar más' }).click();
+    await expect(cards).toHaveCount(n);
+  }
+  await page.getByText('Carta 68', { exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/items/${ITEM_ID}`));
+  slow = true;
+  await page.goBack();
+  // Antes de que conteste el servidor: las 72 y la carta en pantalla
+  await expect(cards).toHaveCount(72, { timeout: 2500 });
+  await expect(page.getByText('Carta 68', { exact: true })).toBeInViewport({ timeout: 2500 });
+  await page.waitForTimeout(5000);
+  await expect(cards).toHaveCount(72);
+  await expect(page.getByText('Carta 68', { exact: true })).toBeInViewport();
+});
+
+/** ADR-156: imágenes arrastradas al formulario y a la ficha. */
+test('arrastrar y soltar imágenes en un item', async ({ page }) => {
+  await login(page, admin);
+  let uploads = 0;
+  await page.route(/\/api\/v1\/files/, (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({
+          status: 201,
+          json: {
+            id: `00000000-0000-7000-8000-00000000000${++uploads}`,
+            url: '/icons/icon-192x192.png',
+          },
+        })
+      : route.continue(),
+  );
+  const drop = async (selector: string, types: string[]) => {
+    const data = await page.evaluateHandle((list) => {
+      const dt = new DataTransfer();
+      list.forEach((type, n) => dt.items.add(new File(['x'], `f${n}`, { type })));
+      return dt;
+    }, types);
+    await page.locator(selector).dispatchEvent('dragover', { dataTransfer: data });
+    await expect(page.locator(`${selector}.dropping`)).toBeVisible();
+    await page.locator(selector).dispatchEvent('drop', { dataTransfer: data });
+    await expect(page.locator(`${selector}.dropping`)).toHaveCount(0);
+  };
+
+  await page.goto(`/h/gaming/items/${ITEM_ID}/edit`);
+  await expect(page.locator('.images')).toBeVisible();
+  const before = await page.locator('.images img').count();
+  await drop('.images', ['image/png', 'text/plain', 'image/webp']);
+  await expect(page.locator('.images img')).toHaveCount(before + 2);
+  expect(uploads).toBe(2);
+  await drop('.images', ['text/plain']);
+  expect(uploads).toBe(2);
+
+  // En la ficha se guardan sin pasar por «Editar» (aquí, sin tocar el item de verdad)
+  let saved: { coverFileId?: string; images?: unknown[] } | null = null;
+  await page.route(new RegExp(`/api/v1/items/${ITEM_ID}$`), async (route) => {
+    if (route.request().method() === 'GET') return route.continue();
+    saved = route.request().postDataJSON();
+    const item = await route.fetch({ method: 'GET', postData: undefined });
+    return route.fulfill({ json: await item.json() });
+  });
+  await page.goto(`/h/gaming/items/${ITEM_ID}`);
+  await expect(page.locator('a[href$="/edit"]').first()).toBeVisible();
+  await drop('.top', ['image/png', 'image/jpeg']);
+  await expect(page.getByText('Imágenes añadidas')).toBeVisible();
+  expect((saved!.images?.length ?? 0) + (saved!.coverFileId ? 1 : 0)).toBeGreaterThanOrEqual(2);
 });
 
 test('completar items: al guardar se vuelve a la lista filtrada', async ({ page }) => {

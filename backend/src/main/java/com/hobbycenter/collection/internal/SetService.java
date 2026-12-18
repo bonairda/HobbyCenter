@@ -647,8 +647,8 @@ public class SetService {
 	}
 
 	/**
-	 * Marca o desmarca items del set: los añade a la colección o los quita de ella (lo demás, como la
-	 * wishlist, se conserva). Solo items del set; como mucho {@value #MAX_MARKS} a la vez.
+	 * Marca o desmarca items del set: los añade a la colección o los quita de ella (al añadirlos
+	 * salen de la wishlist, ADR-155). Solo items del set; como mucho {@value #MAX_MARKS} a la vez.
 	 */
 	Progress mark(UUID userId, String rawKey, Collection<UUID> itemIds, boolean owned) {
 		if (itemIds == null || itemIds.isEmpty()) {

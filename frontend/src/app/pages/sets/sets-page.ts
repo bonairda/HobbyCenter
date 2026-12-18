@@ -1,4 +1,4 @@
-import { keepOnBack, keepSignals, pagesUpTo } from '../../core/navigation/back.service';
+import { keepList, keepSignals, pagesUpTo } from '../../core/navigation/back.service';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -235,16 +235,20 @@ export class SetsPage {
 
   constructor() {
     keepSignals('sets', { query: this.query, group: this.group });
-    keepOnBack(
-      'sets.page',
-      () => this.page,
-      (p) => (this.restorePage = p),
+    let restored = keepList(
+      'sets',
+      { found: this.found, total: this.total, groups: this.groups },
+      { read: () => this.page, restore: (p) => (this.restorePage = p) },
     );
     effect(() => {
       const hobby = this.hobby();
       const tab = this.tab();
       this.section();
-      untracked(() => (tab === 'mine' ? this.loadMine(hobby) : this.loadExplore(true)));
+      untracked(() => {
+        if (tab === 'mine') this.loadMine(hobby);
+        else this.loadExplore(true, restored);
+        restored = false;
+      });
     });
   }
 
@@ -302,11 +306,11 @@ export class SetsPage {
     }
   }
 
-  private async loadExplore(reset: boolean): Promise<void> {
+  private async loadExplore(reset: boolean, restored = false): Promise<void> {
     if (reset) {
       this.page = this.restorePage;
       this.restorePage = 0;
-      this.found.set([]);
+      if (!restored) this.found.set([]);
     }
     this.loading.set(true);
     try {
@@ -323,7 +327,7 @@ export class SetsPage {
       this.total.set(r.totalElements);
       this.groups.set(r.groups);
     } catch {
-      if (reset) this.found.set([]);
+      if (reset && !restored) this.found.set([]);
     } finally {
       this.loading.set(false);
     }

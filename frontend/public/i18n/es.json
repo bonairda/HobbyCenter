@@ -1961,6 +1961,9 @@
     "searchValues": "Escribe para buscar"
   },
   "item": {
+    "uploadingImages": "Subiendo imágenes…",
+    "imagesAdded": "Imágenes añadidas",
+    "back": "Volver",
     "backToCatalog": "Catálogo",
     "reviewNote": "Motivo",
     "attributes": "Ficha",
@@ -1987,6 +1990,9 @@
     "tags": "Tags",
     "images": "Imágenes",
     "cover": "Portada",
+    "dropHere": "Suelta aquí las imágenes",
+    "dropHint": "También puedes arrastrarlas hasta aquí.",
+    "tooManyImages": "Como mucho 20 imágenes, además de la portada.",
     "imagesHint": "JPEG, PNG, GIF o WebP, hasta 5 MB.",
     "publishNow": "Publicar directamente (sin revisión)",
     "create": "Crear y publicar",
@@ -2107,6 +2113,7 @@
     "customValue": "Valor",
     "customAdd": "Añadir dato",
     "removedFromCollection": "Quitado de tu colección",
+    "wishGranted": "Añadido a tu colección y quitado de tu wishlist",
     "removedFromWishlist": "Quitado de tu wishlist",
     "forTrade": "Para intercambiar",
     "unitLess": "{{label}}: uno menos",

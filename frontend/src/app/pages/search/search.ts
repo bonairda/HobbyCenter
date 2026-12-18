@@ -1,4 +1,4 @@
-import { keepOnBack, pagesUpTo } from '../../core/navigation/back.service';
+import { keepList, pagesUpTo } from '../../core/navigation/back.service';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -186,12 +186,13 @@ export class Search {
 
   /** Páginas vistas antes de irse (al volver atrás). */
   private restorePage = 0;
+  private restoring = false;
 
   constructor() {
-    keepOnBack(
+    this.restoring = keepList(
       'search',
-      () => this.page,
-      (p) => (this.restorePage = p),
+      { items: this.items, total: this.total, groups: this.groups },
+      { read: () => this.page, restore: (p) => (this.page = this.restorePage = p) },
     );
     effect(() => {
       this.q();
@@ -217,9 +218,13 @@ export class Search {
 
   private load(): void {
     const q = this.q()?.trim();
-    this.groups.set([]);
-    this.items.set([]);
-    this.total.set(0);
+    // Lo recuperado al volver atrás se queda a la vista mientras se pone al día
+    if (!this.restoring) {
+      this.groups.set([]);
+      this.items.set([]);
+      this.total.set(0);
+    }
+    this.restoring = false;
     if (!q) return;
     if (this.type() === 'ITEM') {
       this.fetchItems(false);

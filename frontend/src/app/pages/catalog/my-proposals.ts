@@ -1,4 +1,4 @@
-import { keepOnBack, pagesUpTo } from '../../core/navigation/back.service';
+import { keepList, pagesUpTo } from '../../core/navigation/back.service';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -62,10 +62,10 @@ export class MyProposals implements OnInit {
   protected page = 0;
 
   constructor() {
-    keepOnBack(
+    keepList(
       'proposals',
-      () => this.page,
-      (p) => (this.page = p),
+      { items: this.items, total: this.total, loaded: this.loaded },
+      { read: () => this.page, restore: (p) => (this.page = p) },
     );
   }
 

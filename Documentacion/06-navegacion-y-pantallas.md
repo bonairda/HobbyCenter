@@ -7,7 +7,7 @@
 - **Selector de hobby** global: cambia el contexto (`/h/:hobby`) y el menú lateral.
 - Layout responsive:
   - **Escritorio**: barra superior (logo, buscador global, selector de hobby, notificaciones, avatar) + menú lateral contextual.
-  - **Móvil**: barra superior compacta + **barra inferior** (Inicio, Buscar, Añadir, Explorar, Perfil); «Añadir» abre un menú y solo sale donde hay algo que añadir ([ADR-147](08-registro-decisiones.md#adr-147)); en las cartas, un botón grande de «Escanear» en lugar de «Explorar» ([ADR-151](08-registro-decisiones.md#adr-151)) + menú lateral en *drawer*.
+  - **Móvil**: barra superior compacta + **barra inferior** (Inicio, Buscar, Añadir, Explorar, Perfil); «Añadir» abre un menú y solo sale donde hay algo que añadir ([ADR-147](08-registro-decisiones.md#adr-147)); en las cartas, un botón grande de «Escanear» en lugar de «Explorar» ([ADR-151](08-registro-decisiones.md#adr-151)). El enlace de vuelta de una ficha lleva a la pantalla de la que se vino ([ADR-154](08-registro-decisiones.md#adr-154)). En la ficha (quien puede editarla) y en su formulario se sueltan imágenes arrastradas ([ADR-156](08-registro-decisiones.md#adr-156)) + menú lateral en *drawer*.
 - Guards de Angular: `memberGuard` (todas las rutas exigen cuenta salvo las marcadas con `data: OPEN`, [ADR-130](08-registro-decisiones.md#adr-130)), `authGuard`, `permissionGuard(code)`, `entitlementGuard(feature)` (redirige a pantalla de *upgrade*), `moduleGuard(module)` (404 si el hobby no tiene el módulo).
 
 ## Mapa de rutas

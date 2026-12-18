@@ -560,3 +560,24 @@ html.text-zoomed .mat-icon {
   --mat-dialog-container-shape: 0;
   --mat-dialog-container-color: #101014;
 }
+
+/* Zona donde soltar imágenes (hcDropImages, ADR-156) */
+.hc-drop {
+  position: relative;
+}
+.hc-drop.dropping::after {
+  content: attr(data-drop);
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  text-align: center;
+  font: var(--mat-sys-title-medium);
+  color: var(--mat-sys-on-primary-container);
+  background: color-mix(in srgb, var(--mat-sys-primary-container) 88%, transparent);
+  border: 2px dashed var(--mat-sys-primary);
+  border-radius: var(--hc-radius);
+  pointer-events: none;
+}

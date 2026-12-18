@@ -1,3 +1,4 @@
+import { keepSignals } from '../../core/navigation/back.service';
 import { Dialogs } from '../../shared/dialogs';
 import { MatDialog } from '@angular/material/dialog';
 import {
@@ -593,6 +594,18 @@ export class Scan implements OnDestroy {
   private readonly dialog = inject(MatDialog);
 
   constructor() {
+    // Al volver de una ficha siguen los resultados, sin encender la cámara (ADR-154)
+    const restored = keepSignals('scan', {
+      mode: this.mode,
+      code: this.code,
+      text: this.text,
+      footer: this.footer,
+      reading: this.reading,
+      exactId: this.exactId,
+      searched: this.searched,
+      results: this.results,
+      picks: this.picks,
+    });
     effect(() => {
       const slug = this.hobby();
       untracked(() => {
@@ -603,7 +616,7 @@ export class Scan implements OnDestroy {
       });
     });
     // En un móvil se entra a escanear: la cámara se abre sola (ADR-151)
-    if (matchMedia('(pointer: coarse)').matches) {
+    if (matchMedia('(pointer: coarse)').matches && !(restored && this.searched())) {
       let opened = false;
       effect(() => {
         if (!this.video() || opened) return;
@@ -616,7 +629,11 @@ export class Scan implements OnDestroy {
     inject(DestroyRef).onDestroy(() => document.removeEventListener('visibilitychange', resume));
     // Un hobby dividido en juegos es de cartas: no llevan código de barras
     effect(() => {
-      if (this.section()) untracked(() => this.setMode('text'));
+      if (this.section()) {
+        untracked(() => {
+          if (this.mode() !== 'text') this.setMode('text');
+        });
+      }
     });
   }
 

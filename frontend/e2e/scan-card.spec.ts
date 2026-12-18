@@ -101,4 +101,12 @@ test('escanear una carta pequeña, torcida y fuera del recuadro', async ({ page,
     timeout: 45_000,
   });
   await expect(page.getByRole('button', { name: 'Escanear otra' })).toBeVisible();
+
+  // Entrar en la ficha y volver no pierde el resultado (ADR-154)
+  await page.locator('.results li a').first().click();
+  await expect(page).toHaveURL(/\/h\/tcg\/items\//);
+  await page.locator('main a.back', { hasText: 'Volver' }).click();
+  await expect(page).toHaveURL(/\/h\/tcg\/scan/);
+  await expect(page.locator('.results li').first()).toContainText('Es esta edición');
+  await expect(page.locator('.camera.on')).toHaveCount(0);
 });

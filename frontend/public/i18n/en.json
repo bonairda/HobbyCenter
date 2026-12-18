@@ -1961,6 +1961,9 @@
     "searchValues": "Type to search"
   },
   "item": {
+    "uploadingImages": "Uploading images…",
+    "imagesAdded": "Images added",
+    "back": "Back",
     "backToCatalog": "Catalog",
     "reviewNote": "Reason",
     "attributes": "Details",
@@ -1987,6 +1990,9 @@
     "tags": "Tags",
     "images": "Images",
     "cover": "Cover",
+    "dropHere": "Drop the images here",
+    "dropHint": "You can also drag them here.",
+    "tooManyImages": "Up to 20 images, besides the cover.",
     "imagesHint": "JPEG, PNG, GIF or WebP, up to 5 MB.",
     "publishNow": "Publish directly (no review)",
     "create": "Create and publish",
@@ -2107,6 +2113,7 @@
     "customValue": "Value",
     "customAdd": "Add field",
     "removedFromCollection": "Removed from your collection",
+    "wishGranted": "Added to your collection and removed from your wishlist",
     "removedFromWishlist": "Removed from your wishlist",
     "forTrade": "For trade",
     "unitLess": "{{label}}: one less",

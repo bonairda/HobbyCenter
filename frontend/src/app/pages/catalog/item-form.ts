@@ -1,6 +1,7 @@
 import { BackService } from '../../core/navigation/back.service';
 import { BackLink } from '../../shared/back-link';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
+import { DropImages } from '../../shared/drop-images';
 import { NativePhoto } from '../../shared/native-photo';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
@@ -44,6 +45,9 @@ import {
 } from '../../shared/attribute-form';
 import { I18nInput, I18nText } from '../../shared/i18n-input';
 
+/** Las mismas que admite el servidor, sin contar la portada. */
+const MAX_IMAGES = 20;
+
 interface Image {
   fileId: string;
   url: string;
@@ -58,6 +62,7 @@ interface Image {
   imports: [
     BackLink,
     NativePhoto,
+    DropImages,
     RouterLink,
     MatButtonModule,
     MatCheckboxModule,
@@ -217,7 +222,13 @@ interface Image {
             }
 
             <h2>{{ t('itemForm.images') }}</h2>
-            <div class="images">
+            <div
+              class="images"
+              [hcDropImages]="!uploading()"
+              [dropLabel]="t('itemForm.dropHere')"
+              (dropped)="addImages($event, !cover())"
+              (refused)="say('errors.unsupported-file-type')"
+            >
               <div class="cover">
                 @if (cover(); as c) {
                   <img [src]="c.url" alt="" />
@@ -262,6 +273,7 @@ interface Image {
                 <mat-icon>add</mat-icon>
                 <input
                   type="file"
+                  multiple
                   hcNativePhoto
                   accept="image/jpeg,image/png,image/gif,image/webp"
                   (change)="upload($event, false)"
@@ -272,7 +284,7 @@ interface Image {
             @if (uploading()) {
               <mat-progress-bar mode="indeterminate" />
             }
-            <p class="hint">{{ t('itemForm.imagesHint') }}</p>
+            <p class="hint">{{ t('itemForm.imagesHint') }} {{ t('itemForm.dropHint') }}</p>
 
             @if (formAttributes().length) {
               <h2>{{ t('item.attributes') }}</h2>
@@ -585,21 +597,39 @@ export class ItemForm {
 
   protected upload(event: Event, asCover: boolean): void {
     const inputEl = event.target as HTMLInputElement;
-    const file = inputEl.files?.[0];
+    const files = [...(inputEl.files ?? [])];
     inputEl.value = '';
-    if (!file) return;
+    void this.addImages(files, asCover);
+  }
+
+  /**
+   * Sube las imágenes de una en una. La primera es la portada si se pide o, al soltarlas
+   * (ADR-156), si todavía no hay.
+   */
+  protected async addImages(files: File[], asCover: boolean): Promise<void> {
+    if (!files.length || this.uploading()) return;
     this.uploading.set(true);
-    this.api
-      .invoke(uploadFile, { purpose: 'ITEM_IMAGE', body: { file } })
-      .then((f) => {
+    try {
+      for (const file of files) {
+        if (!asCover && this.gallery().length >= MAX_IMAGES) {
+          this.say('itemForm.tooManyImages');
+          break;
+        }
+        const f = await this.api.invoke(uploadFile, { purpose: 'ITEM_IMAGE', body: { file } });
         const image = { fileId: f.id, url: f.url };
         if (asCover) this.cover.set(image);
         else this.gallery.update((g) => [...g, image]);
-      })
-      .catch((e) =>
-        this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }),
-      )
-      .finally(() => this.uploading.set(false));
+        asCover = false;
+      }
+    } catch (e) {
+      this.say(problemKey(e));
+    } finally {
+      this.uploading.set(false);
+    }
+  }
+
+  protected say(key: string): void {
+    this.snack.open(this.transloco.translate(key), undefined, { duration: 5000 });
   }
 
   protected removeImage(fileId: string): void {

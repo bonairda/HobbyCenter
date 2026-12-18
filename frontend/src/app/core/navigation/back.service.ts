@@ -74,8 +74,9 @@ export class BackService {
           e.code !== NavigationCancellationCode.SupersededByNewNavigation &&
           e.code !== NavigationCancellationCode.Redirect)
       ) {
+        // Ir a la misma dirección se omite sin haber empezado: no se ha movido nada
+        if (navigating) this.index = Math.min(before, this.entries.length - 1);
         navigating = false;
-        this.index = Math.min(before, this.entries.length - 1);
       }
     });
   }
@@ -106,6 +107,18 @@ export class BackService {
       }
     }
     return false;
+  }
+
+  /**
+   * La última página del historial que no encaja en {@code skip}: de dónde se venía antes de ir de
+   * ficha en ficha. Null si se entró directo.
+   */
+  origin(skip: RegExp): string | null {
+    for (let i = this.index - 1; i >= 0; i--) {
+      const p = this.entries[i].path;
+      if (p && !skip.test(p)) return p.startsWith('/login') ? null : p;
+    }
+    return null;
   }
 
   /** Lo guardado con ese nombre, si se ha vuelto a la página. */
@@ -152,6 +165,20 @@ export function keepSignals(name: string, signals: Record<string, WritableSignal
     () => Object.fromEntries(Object.entries(signals).map(([k, s]) => [k, s()])),
     (values) => Object.entries(signals).forEach(([k, s]) => s.set(values[k])),
   );
+}
+
+/**
+ * Guarda una lista ya cargada (con sus páginas de «Cargar más») y la enseña al momento al volver,
+ * sin esperar a la red. La pantalla la vuelve a pedir por detrás, por si algo ha cambiado.
+ */
+export function keepList(
+  name: string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  signals: Record<string, WritableSignal<any>>,
+  page: { read: () => number; restore: (page: number) => void },
+): boolean {
+  keepOnBack(name + '.page', page.read, page.restore);
+  return keepSignals(name + '.list', signals);
 }
 
 interface PageOf<T> {

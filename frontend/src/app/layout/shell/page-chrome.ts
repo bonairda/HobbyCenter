@@ -94,15 +94,19 @@ export class PageChrome {
 
   /**
    * Los datos llegan después de navegar y la transición cambia el contenido: durante un momento
-   * se mantiene la posición mientras la página crece, salvo que la persona se mueva antes.
+   * se mantiene la posición mientras la página crece, salvo que la persona se mueva antes. Con una
+   * conexión lenta se espera más: hasta que la página llega a esa altura.
    */
   private restore(scroller: HTMLElement, top: number): void {
-    const until = performance.now() + 1500;
+    const start = performance.now();
+    let until = start + 1500;
     let userMoved = false;
     const stop = () => (userMoved = true);
     const events = ['wheel', 'touchstart', 'keydown', 'mousedown'] as const;
     events.forEach((name) => scroller.addEventListener(name, stop, { passive: true, once: true }));
     const step = () => {
+      const short = scroller.scrollHeight - scroller.clientHeight < top - 2;
+      if (short && performance.now() < start + 8000) until = performance.now() + 500;
       if (userMoved || performance.now() > until) {
         events.forEach((name) => scroller.removeEventListener(name, stop));
         return;
