@@ -117,15 +117,15 @@ import { EmptyState } from '../../shared/states';
                   <mat-icon>edit</mat-icon>{{ t('common.edit') }}
                 </button>
               } @else {
-                @if (!l.shared) {
-                  <button
-                    mat-flat-button
-                    (click)="toggleSaved(l)"
-                    [disabled]="savingList()"
-                    [attr.aria-pressed]="l.saved"
-                  >
-                    <mat-icon>{{ l.saved ? 'bookmark_added' : 'bookmark_add' }}</mat-icon
-                    >{{ t(l.saved ? 'lists.saved' : 'lists.save') }}
+                @if (l.shared) {
+                  <!-- Ya está en «Compartidas conmigo» -->
+                } @else if (l.saved) {
+                  <button mat-stroked-button (click)="toggleSaved(l)" [disabled]="savingList()">
+                    <mat-icon>bookmark_added</mat-icon>{{ t('lists.saved') }}
+                  </button>
+                } @else {
+                  <button mat-flat-button (click)="toggleSaved(l)" [disabled]="savingList()">
+                    <mat-icon>bookmark_add</mat-icon>{{ t('lists.save') }}
                   </button>
                 }
                 <button mat-stroked-button (click)="copy()" [disabled]="copying()">

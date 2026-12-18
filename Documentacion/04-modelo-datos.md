@@ -131,7 +131,7 @@ Implementado en `V7__content.sql` (Fase 4). Las referencias a tablas de otros m�
 **item_categories** [F4] — PK (`item_id` FK cascade, `category_id`).
 **item_tags** [F4] — PK (`item_id` FK cascade, `tag_id`).
 **item_images** [F4] — `id`, `item_id FK` (cascade), `file_id`, `sort_order`, `kind` (`COVER, SCREENSHOT, ART, PHOTO`). Galería; la portada va en `items.cover_file_id`.
-**item_relations** [F4] — `id`, `source_item_id FK`, `target_item_id FK` (cascade), `relation_type` (`PART_OF, EXPANSION_OF, SEQUEL_OF, VARIANT_OF, CONTAINS, ADAPTATION_OF`; se lee «source es TYPE de target»), `sort_order`, `metadata jsonb`, `created_at`. Único (`source`, `target`, `type`); `source <> target`.
+**item_relations** [F4] — `id`, `source_item_id FK`, `target_item_id FK` (cascade), `relation_type` (`PART_OF, EXPANSION_OF, SEQUEL_OF, VARIANT_OF, CONTAINS, ADAPTATION_OF` y, desde la 0.27.18, `SIDE_STORY_OF` para historias paralelas, OVA y especiales, [ADR-159](08-registro-decisiones.md#adr-159); se lee «source es TYPE de target»), `sort_order`, `metadata jsonb`, `created_at`. Único (`source`, `target`, `type`); `source <> target`.
 
 > **Eliminada** respecto a v3: `item_attributes` (EAV) → sustituida por `items.attributes` JSONB ([ADR-004](08-registro-decisiones.md#adr-004)).
 
@@ -170,6 +170,8 @@ Una relación sin colección, sin wishlist y sin seguimiento se borra (lógico).
 **user_lists** [F5] *[A][D]* — `user_id`, `hobby_id null` (si se fija, solo admite items de ese hobby), `name` (máx. 100), `description` (máx. 1000), `visibility` (`PUBLIC, PRIVATE`), `is_ranked bool`.
 **user_list_items** [F5] — PK (`list_id` FK cascade, `item_id`), `position int`, `note varchar(500)`, `added_at`.
 **user_list_shares** [0.27.13] — PK (`list_id` FK cascade, `user_id`), `can_edit bool`, `created_at`. Con quién se comparte una lista ([ADR-141](08-registro-decisiones.md#adr-141)).
+
+**user_list_saves** [0.27.18] — PK (`list_id` FK cascade, `user_id`), `created_at`. Listas de otras personas que alguien se guarda en «Mis listas»; no da permisos ([ADR-159](08-registro-decisiones.md#adr-159)).
 
 > Al fusionar un item (`ItemMerged`), sus relaciones y entradas de listas pasan al item canónico (se combinan si el usuario ya lo tenía).
 

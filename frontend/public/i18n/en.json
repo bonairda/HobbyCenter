@@ -2011,10 +2011,11 @@
     "OUTGOING": {
       "PART_OF": "Part of",
       "EXPANSION_OF": "Expansion of",
-      "SEQUEL_OF": "Sequel to",
+      "SEQUEL_OF": "Prequel",
       "VARIANT_OF": "Variant of",
       "CONTAINS": "Contains",
-      "ADAPTATION_OF": "Adaptation of"
+      "ADAPTATION_OF": "Original work",
+      "SIDE_STORY_OF": "Main story"
     },
     "INCOMING": {
       "PART_OF": "Includes",
@@ -2022,7 +2023,8 @@
       "SEQUEL_OF": "Sequel",
       "VARIANT_OF": "Variant",
       "CONTAINS": "Included in",
-      "ADAPTATION_OF": "Adaptation"
+      "ADAPTATION_OF": "Adaptation",
+      "SIDE_STORY_OF": "Side story, OVA or special"
     },
     "editor": {
       "title": "Edit relations",
@@ -4054,5 +4056,11 @@
     "communities": "Communities",
     "members": "{count, plural, one {# member} other {# members}}",
     "market": "For sale"
+  },
+  "quickTrack": {
+    "group": "Quick mark",
+    "mark": "{{state}}: {{title}}",
+    "done": "Marked as \"{{state}}\"",
+    "cleared": "Removed \"{{state}}\""
   }
 }

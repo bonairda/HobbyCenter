@@ -13,6 +13,27 @@ Plantilla:
 
 ---
 
+## Lo que echó en falta la primera persona que probó la app (0.27.18) — 2026-12-18
+
+**Hecho** ([ADR-159](08-registro-decisiones.md#adr-159), [ADR-160](08-registro-decisiones.md#adr-160)):
+- Listas: el enlace de una pública se abre aunque el perfil sea privado; las de otras personas se guardan en «Mis listas» («Guardadas»), y ahí salen también las públicas de la gente que sigues.
+- El fichero de MyAnimeList busca cada obra en AniList por su número y trae lo que falta, como la lista en línea.
+- Botones rápidos en las portadas: en curso, completado y pendiente, con los nombres de cada hobby.
+- AniList trae precuelas, secuelas, obra original, adaptaciones y OVA, y se ven en la ficha (relación nueva `SIDE_STORY_OF`). La migración vuelve a pedir todo AniList.
+- «Mis sets» se oculta en videojuegos (se puede volver a enseñar en la administración del menú).
+- Textos sin género de quien lee («Responsable», «Titular», «Te damos la bienvenida»…) y «Lo tengo» / «Lo quiero» del principio con iconos.
+
+**Corregido:** el CI de `main` no fallaba por el código: GitHub no arrancaba los trabajos por el límite de gasto. Con el repositorio público (desde hoy) vuelven a ejecutarse, y `main` pasa.
+
+**Desviaciones:** de lo que pidió, queda para después (ver deuda): buscar por tipo con iconos en la búsqueda global, el precio de mercado de cada carta, agrupar las cartas por set en «Lanzamientos», el orden de una carta muy conocida al buscarla, los marcos raros del escáner con una foto de internet y los DLC que faltan.
+
+**Deuda:**
+- Cartas: precio de mercado por carta (TCGdex, Scryfall y YGOPRODeck lo dan; haría falta guardarlo como atributo del esquema), «Lanzamientos» agrupado por set y un orden que suba las impresiones más conocidas («Charizard» del set base).
+- Relaciones de juegos (IGDB) y de sagas de películas (TMDB).
+- Iconos por tipo de contenido (mando, claqueta) en los resultados de la búsqueda global.
+
+---
+
 ## El escáner lee una foto de la carta (0.27.17) — 2026-12-18
 
 **Hecho:** con el vídeo solo se busca la carta; cuando está quieta se le hace una foto, se lee y se borra ([ADR-158](08-registro-decisiones.md#adr-158)). Tras tres fotos sin reconocerla, se enseña lo que se haya podido saber. Más rápido: primero el fotograma a toda resolución y solo si no basta la foto de la cámara; nombre y pie a la vez con dos lectores; la cámara en pausa bajo la ventana del resultado. El nombre se lee según el color de su letra (oscura, blanca o más abajo): con las 30 cartas de prueba, de 14-18 a 22-25 de 30.

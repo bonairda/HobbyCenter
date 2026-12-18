@@ -315,6 +315,21 @@ class CollectionService {
 		return java.util.Map.of(true, owned, false, wished);
 	}
 
+	/** Estado de seguimiento de cada item que sigo (para los botones rápidos de las tarjetas). */
+	@Transactional(readOnly = true)
+	Map<UUID, String> myTracking(UUID userId) {
+		Map<UUID, String> out = new java.util.HashMap<>();
+		jdbc.sql("""
+				SELECT item_id, tracking_status FROM user_items
+				WHERE user_id = :u AND deleted_at IS NULL AND tracking_status IS NOT NULL
+				ORDER BY updated_at DESC LIMIT 5000
+				""")
+			.param("u", userId)
+			.query((rs, n) -> out.put(rs.getObject("item_id", UUID.class), rs.getString("tracking_status")))
+			.list();
+		return out;
+	}
+
 	@Transactional(readOnly = true)
 	CollectionStatsView stats(UUID userId, String hobby, String section) {
 		List<UserItem> rows = rowsFor(userId, hobby, section);

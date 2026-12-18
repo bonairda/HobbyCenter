@@ -25,7 +25,7 @@ class ItemRelation {
 	/** Se lee como «source es PART_OF target», «source es EXPANSION_OF target»… */
 	enum Type {
 
-		PART_OF, EXPANSION_OF, SEQUEL_OF, VARIANT_OF, CONTAINS, ADAPTATION_OF
+		PART_OF, EXPANSION_OF, SEQUEL_OF, VARIANT_OF, CONTAINS, ADAPTATION_OF, SIDE_STORY_OF
 
 	}
 

@@ -25,6 +25,10 @@ export const SEARCH_ICONS: Record<SearchType, string> = {
       <span class="thumb" [class.round]="type() === 'PERSON'" aria-hidden="true">
         @if (h.imageUrl) {
           <img [src]="h.imageUrl" alt="" loading="lazy" />
+          @if (type() === 'ITEM' && h.icon) {
+            <!-- El tipo (juego, anime, película…) también con portada: mismo título, otra obra -->
+            <mat-icon class="kind">{{ h.icon }}</mat-icon>
+          }
         } @else {
           <mat-icon>{{ h.icon || 'search' }}</mat-icon>
         }
@@ -52,6 +56,7 @@ export const SEARCH_ICONS: Record<SearchType, string> = {
       }
     }
     .thumb {
+      position: relative;
       width: 40px;
       height: 40px;
       flex: none;
@@ -71,6 +76,19 @@ export const SEARCH_ICONS: Record<SearchType, string> = {
       }
       &.round img {
         object-fit: cover;
+      }
+      .kind {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        width: 18px;
+        height: 18px;
+        font-size: 14px;
+        display: grid;
+        place-items: center;
+        border-radius: var(--hc-radius-sm);
+        background: var(--mat-sys-surface);
+        color: var(--mat-sys-on-surface);
       }
     }
     .text {

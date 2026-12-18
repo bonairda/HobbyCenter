@@ -158,6 +158,10 @@ Otros errores: 400 `hobby-required`, `type-required`, `attribute-not-filterable`
 | GET | `/lists/{id}` | 🔓 si pública · dueño · con quien se comparte | Lista con sus items (404 si no se puede ver). `canEdit`, `shared` |
 | GET | `/me/shared-lists?itemId=` | 🔐 | Listas que otras personas comparten conmigo, con `canEdit` y su dueño ([ADR-141](08-registro-decisiones.md#adr-141)) |
 | DELETE | `/me/shared-lists/{id}` | 🔐 | Dejar de tener acceso |
+| GET | `/me/saved-lists?itemId=` | 🔐 | Listas de otras personas que me he guardado, con su dueño ([ADR-159](08-registro-decisiones.md#adr-159)) |
+| GET | `/me/following-lists` | 🔐 | Las 24 listas públicas (con algo dentro) cambiadas hace menos de la gente que sigo |
+| PUT | `/lists/{id}/save` | 🔐 quien la ve | Guardarla en Mis listas (204; 422 `cannot-target-self` si es mía) |
+| DELETE | `/lists/{id}/save` | 🔐 | Quitarla de Mis listas |
 | GET | `/me/lists/{id}/people` | 🔐 dueño | Con quién está compartida |
 | PUT/DELETE | `/me/lists/{id}/people/{username}` | 🔐 dueño | Compartir o cambiar el permiso (`{canEdit}`) / quitar. 403 `share-not-allowed`, 422 `share-limit`, 422 `cannot-target-self`, 429 |
 | POST | `/lists/{id}/copy` | 🔐 quien la ve ⭐ límites de listas | Copia propia y privada |
@@ -434,7 +438,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | POST · DELETE | `/admin/integrations` · `/admin/integrations/{code}` | 🛡️ `integration.manage` | Crear una fuente desde una API REST (`{name, hobby, contentType, rest, apiKey?}`, 400 `invalid-rest-config`) y borrar una fuente propia (422 `integration-builtin` para las del código). `IntegrationView.custom` indica si es propia |
 | GET | `/marketplace/listings?contentType=` · `/marketplace/listings/facets` | 🔓 | Filtro por tipo de contenido; facetas con los mismos parámetros: `{hobbies, contentTypes, conditions, types, shipping}` (solo opciones con anuncios) y sus nombres `hobbyNames`, `contentTypeNames` |
 | POST | `/marketplace/listings` | 🔒 | 422 `not-sellable` si el tipo del item no se puede vender. Los tipos de contenido (públicos y de administración) incluyen `sellable` |
-| GET | `/me/items/ids` | 🔒 | `{collection: [ids], wishlist: [ids]}` (máx. 5000 de cada) para marcar las tarjetas. `ItemCardView` incluye `ratingAvg` y `ratingCount`; `PublicProfileView`, `avatarUrl` y `bannerUrl` |
+| GET | `/me/items/ids` | 🔒 | `{collection: [ids], wishlist: [ids], tracking: {id: estado}}` (máx. 5000 de cada) para marcar las tarjetas y sus botones rápidos ([ADR-159](08-registro-decisiones.md#adr-159)). `ItemCardView` incluye `ratingAvg` y `ratingCount`; `PublicProfileView`, `avatarUrl` y `bannerUrl` |
 | PUT | `/me/preferences` `{appearance?, home?}` | 🔒 | Apariencia (`accent`, `corners`, `density`) e inicio (`mode` PINNED/ROTATE, `dashboardId`, `intervalSeconds` 10-3600); `settings` los devuelve |
 
 ## Descubrir y empezar (Fase 20) <a id="fase-20"></a>

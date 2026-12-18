@@ -2011,10 +2011,11 @@
     "OUTGOING": {
       "PART_OF": "Forma parte de",
       "EXPANSION_OF": "Expansión de",
-      "SEQUEL_OF": "Secuela de",
+      "SEQUEL_OF": "Precuela",
       "VARIANT_OF": "Variante de",
       "CONTAINS": "Contiene",
-      "ADAPTATION_OF": "Adaptación de"
+      "ADAPTATION_OF": "Obra original",
+      "SIDE_STORY_OF": "Historia principal"
     },
     "INCOMING": {
       "PART_OF": "Incluye",
@@ -2022,7 +2023,8 @@
       "SEQUEL_OF": "Secuela",
       "VARIANT_OF": "Variante",
       "CONTAINS": "Incluido en",
-      "ADAPTATION_OF": "Adaptación"
+      "ADAPTATION_OF": "Adaptación",
+      "SIDE_STORY_OF": "Historia paralela, OVA o especial"
     },
     "editor": {
       "title": "Editar relaciones",
@@ -4054,5 +4056,11 @@
     "communities": "Comunidades",
     "members": "{count, plural, one {# miembro} other {# miembros}}",
     "market": "A la venta"
+  },
+  "quickTrack": {
+    "group": "Marcar rápido",
+    "mark": "{{state}}: {{title}}",
+    "done": "Marcado como «{{state}}»",
+    "cleared": "Quitado «{{state}}»"
   }
 }
