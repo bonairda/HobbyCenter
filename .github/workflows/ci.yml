@@ -1,9 +1,10 @@
 name: CI
 
+# Solo en los PR: lo que se fusiona ya se ha probado aquí, y repetirlo en main gastaba un tercio de
+# los minutos (ADR-153). A mano, para probar main: Actions › CI › Run workflow.
 on:
-  push:
-    branches: [main]
   pull_request:
+    paths-ignore: ['Documentacion/**', '**/*.md']
   workflow_dispatch:
 
 concurrency:

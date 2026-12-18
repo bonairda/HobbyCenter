@@ -13,6 +13,11 @@ Plantilla:
 
 ---
 
+## Menos minutos de GitHub Actions — 2026-12-18
+
+**Hecho:** el CI deja de repetirse al fusionar, no se lanza con cambios solo de documentación, y *Deploy* es manual ([ADR-153](08-registro-decisiones.md#adr-153)).
+**Deuda / pendiente:** los minutos de diciembre están agotados. Hasta que se renueven, las pruebas se pasan en local y no se pueden generar APK. Estos cambios de flujo no se han podido ejecutar en GitHub.
+
 ## Duplicados por edición, volver atrás y guardar a la vista (0.27.15) — 2026-12-18
 
 **Hecho:**

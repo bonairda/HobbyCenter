@@ -2089,3 +2089,14 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 - En un hobby dividido en juegos no se elige entre código y carta: siempre es carta.
 
 **Consecuencias:** gasta más batería con la cámara abierta, así que se apaga al encontrar la carta («Escanear otra»). Con una inclinación de más de unos 3° o una funda con reflejos puede no encontrarse el contorno, y se lee por zonas.
+
+### ADR-153 · El CI no repite trabajo <a id="adr-153"></a>
+**Contexto:** el repositorio es privado y tiene 2000 minutos de GitHub Actions al mes. En diciembre de 2026 se agotaron el día 18: unos 1220 en los PR, 630 en repetir lo mismo al fusionar en `main` y 120 en construir imágenes para un staging que no existe.
+
+**Decisión:**
+- El CI se ejecuta en los PR, no al fusionar. Para probar `main`, a mano.
+- Un PR que solo cambia documentación (`Documentacion/` y ficheros `.md`) no lo lanza.
+- *Deploy* se lanza solo a mano. Al montar staging se puede recuperar el `push` a `main`.
+- El AAB de release se pide a mano en *App Android*, con `release` marcado.
+
+**Consecuencias:** un 38 % menos de minutos con el mismo ritmo. Dos PR que pasan por separado pueden fallar juntos: si se fusionan seguidos y tocan lo mismo, actualizar el segundo con `main` antes. Las cachés que GitHub comparte entre ramas son las de `main`, así que sin ejecuciones allí la primera de cada PR descarga las dependencias y tarda algo más.
