@@ -15,22 +15,24 @@ Plantilla:
 
 ## Lo que echó en falta la primera persona que probó la app (0.27.18) — 2026-12-18
 
-**Hecho** ([ADR-159](08-registro-decisiones.md#adr-159), [ADR-160](08-registro-decisiones.md#adr-160)):
+**Hecho** ([ADR-159](08-registro-decisiones.md#adr-159), [ADR-160](08-registro-decisiones.md#adr-160), [ADR-161](08-registro-decisiones.md#adr-161)):
 - Listas: el enlace de una pública se abre aunque el perfil sea privado; las de otras personas se guardan en «Mis listas» («Guardadas»), y ahí salen también las públicas de la gente que sigues.
 - El fichero de MyAnimeList busca cada obra en AniList por su número y trae lo que falta, como la lista en línea.
 - Botones rápidos en las portadas: en curso, completado y pendiente, con los nombres de cada hobby.
 - AniList trae precuelas, secuelas, obra original, adaptaciones y OVA, y se ven en la ficha (relación nueva `SIDE_STORY_OF`). La migración vuelve a pedir todo AniList.
 - «Mis sets» se oculta en videojuegos (se puede volver a enseñar en la administración del menú).
 - Textos sin género de quien lee («Responsable», «Titular», «Te damos la bienvenida»…) y «Lo tengo» / «Lo quiero» del principio con iconos.
+- Cartas: precio en Cardmarket en la ficha (tendencia y desde cuánto) y, en «Lanzamientos», las cartas de un set juntas.
+- Búsqueda global: cada resultado lleva el icono de su tipo (mando, televisión, libro…) y el año.
 
 **Corregido:** el CI de `main` no fallaba por el código: GitHub no arrancaba los trabajos por el límite de gasto. Con el repositorio público (desde hoy) vuelven a ejecutarse, y `main` pasa.
 
-**Desviaciones:** de lo que pidió, queda para después (ver deuda): buscar por tipo con iconos en la búsqueda global, el precio de mercado de cada carta, agrupar las cartas por set en «Lanzamientos», el orden de una carta muy conocida al buscarla, los marcos raros del escáner con una foto de internet y los DLC que faltan.
+**Desviaciones:** de lo que pidió, queda para después (ver deuda): el orden de una carta muy conocida al buscarla, los marcos raros del escáner con una foto de internet y los DLC que faltan.
 
 **Deuda:**
-- Cartas: precio de mercado por carta (TCGdex, Scryfall y YGOPRODeck lo dan; haría falta guardarlo como atributo del esquema), «Lanzamientos» agrupado por set y un orden que suba las impresiones más conocidas («Charizard» del set base).
-- Relaciones de juegos (IGDB) y de sagas de películas (TMDB).
-- Iconos por tipo de contenido (mando, claqueta) en los resultados de la búsqueda global.
+- Cartas: un orden que suba las impresiones más conocidas al buscar («Charizard» del set base), quizá con el precio de mercado. Probar el escáner con fotos de internet (salían marcos raros).
+- Relaciones de juegos (IGDB) y de sagas de películas (TMDB). Los DLC que faltan dependen de lo que trae IGDB.
+- Pronombres opcionales en el perfil, si se quieren (ADR-160).
 
 ---
 

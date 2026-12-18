@@ -18,6 +18,29 @@ final class CardTraits {
 	private CardTraits() {
 	}
 
+	/**
+	 * Precio en Cardmarket en euros («12.5») como atributo de dinero (ADR-161): {amount: 1250, currency: EUR}.
+	 * Nada si falta, es cero o no es un número. Con orden fijo, para que la huella de la ficha no cambie.
+	 */
+	static Map<String, Object> euros(String value) {
+		if (value == null || value.isBlank()) {
+			return null;
+		}
+		try {
+			java.math.BigDecimal v = new java.math.BigDecimal(value.strip());
+			if (v.signum() <= 0 || v.compareTo(java.math.BigDecimal.valueOf(1_000_000)) > 0) {
+				return null;
+			}
+			Map<String, Object> out = new java.util.LinkedHashMap<>();
+			out.put("amount", v.movePointRight(2).setScale(0, java.math.RoundingMode.HALF_UP).longValueExact());
+			out.put("currency", "EUR");
+			return out;
+		}
+		catch (NumberFormatException | ArithmeticException ex) {
+			return null;
+		}
+	}
+
 	/** Año de salida, como texto: es una lista abierta de valores. */
 	static String year(LocalDate released) {
 		return released == null ? null : String.valueOf(released.getYear());

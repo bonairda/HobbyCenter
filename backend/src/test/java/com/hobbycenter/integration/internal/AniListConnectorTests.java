@@ -105,4 +105,24 @@ class AniListConnectorTests {
 					org.assertj.core.groups.Tuple.tuple("TW", "MANHUA"), org.assertj.core.groups.Tuple.tuple("US", null));
 	}
 
+	/** ADR-159: precuela, secuela, obra original, adaptación y OVA, en las relaciones del catálogo. */
+	@Test
+	void relationsBecomeItemRelations() {
+		tools.jackson.databind.JsonNode media = tools.jackson.databind.json.JsonMapper.builder().build().readTree("""
+				{"relations":{"edges":[
+				  {"relationType":"PREQUEL","node":{"id":1}},
+				  {"relationType":"SEQUEL","node":{"id":2}},
+				  {"relationType":"SOURCE","node":{"id":3}},
+				  {"relationType":"ADAPTATION","node":{"id":4}},
+				  {"relationType":"SIDE_STORY","node":{"id":5}},
+				  {"relationType":"CHARACTER","node":{"id":6}},
+				  {"relationType":"PREQUEL","node":{}}]}}
+				""");
+		assertThat(AniListConnector.related(media)).containsExactly(Map.entry("1", "SEQUEL_OF"),
+				Map.entry("2", "<SEQUEL_OF"), Map.entry("3", "ADAPTATION_OF"), Map.entry("4", "<ADAPTATION_OF"),
+				Map.entry("5", "<SIDE_STORY_OF"));
+		assertThat(AniListConnector.related(tools.jackson.databind.json.JsonMapper.builder().build().readTree("{}")))
+			.isNull();
+	}
+
 }

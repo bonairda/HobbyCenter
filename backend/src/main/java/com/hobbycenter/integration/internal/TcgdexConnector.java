@@ -298,6 +298,10 @@ class TcgdexConnector implements CatalogConnector {
 				cut((set == null || set.code() == null ? setOf(id) : set.code()).toUpperCase(Locale.ROOT), 10));
 		attributes.put("collectorNumber", cut(blankToNull(number(text(c.path("localId")))), 20));
 		attributes.put("rarity", rarity(text(c.path("rarity")), mapping));
+		// Precio en Cardmarket: la tendencia y el más bajo (ADR-161)
+		JsonNode cardmarket = c.path("pricing").path("cardmarket");
+		attributes.put("marketPrice", CardTraits.euros(text(cardmarket.path("trend"))));
+		attributes.put("marketPriceLow", CardTraits.euros(text(cardmarket.path("low"))));
 		attributes.put("cardType", cut(blankToNull(cardType(c)), 200));
 		attributes.put("artist", cut(blankToNull(text(c.path("illustrator"))), 200));
 		// Para los filtros (ADR-139)

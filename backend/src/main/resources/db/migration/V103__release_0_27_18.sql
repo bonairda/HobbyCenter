@@ -1,4 +1,4 @@
--- 0.27.18 (ADR-159, ADR-160): mejoras de la primera prueba con una persona que no conocía la app
+-- 0.27.18 (ADR-159, ADR-160, ADR-161): mejoras de la primera prueba con una persona que no conocía la app
 
 -- Historias paralelas, OVA y especiales: una relación más entre items
 ALTER TABLE item_relations DROP CONSTRAINT IF EXISTS item_relations_relation_type_check;
@@ -11,6 +11,22 @@ UPDATE external_references
 SET checksum = NULL
 WHERE integration_id IN (SELECT id FROM integrations WHERE code = 'ANILIST');
 UPDATE integrations SET last_sync_at = NULL WHERE code = 'ANILIST';
+
+-- Cartas: precio en Cardmarket, la tendencia y el más bajo (ADR-161). Se vuelve a pedir todo a las
+-- fuentes de cartas para rellenarlo (ADR-138)
+INSERT INTO attribute_definitions (id, schema_id, key, label_i18n, data_type, options, validation, searchable, filterable, sort_order, group_key)
+SELECT gen_random_uuid(), t.current_schema_id, a.key, a.label::jsonb, 'MONEY', '[]'::jsonb, '{}'::jsonb, false, false, a.sort_order, 'general'
+FROM content_types t JOIN hobbies h ON h.id = t.hobby_id
+CROSS JOIN (VALUES
+  ('marketPrice', '{"es": "Precio en Cardmarket", "en": "Cardmarket price"}', 14),
+  ('marketPriceLow', '{"es": "Desde (Cardmarket)", "en": "From (Cardmarket)"}', 15)
+) AS a(key, label, sort_order)
+WHERE h.slug = 'tcg' AND t.code = 'CARD' AND t.current_schema_id IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM attribute_definitions o WHERE o.schema_id = t.current_schema_id AND o.key = a.key);
+UPDATE external_references
+SET checksum = NULL
+WHERE integration_id IN (SELECT id FROM integrations WHERE code IN ('TCGDEX', 'SCRYFALL', 'YGOPRODECK'));
+UPDATE integrations SET last_sync_at = NULL WHERE code IN ('TCGDEX', 'SCRYFALL', 'YGOPRODECK');
 
 -- Textos sin dar por hecho el género de quien lee (ADR-160)
 UPDATE notification_templates
@@ -32,6 +48,8 @@ INSERT INTO releases (version, released_on, title_i18n, changes, published) VALU
   {"type": "NEW", "text": {"es": "Guarda en Mis listas la lista que te pasan con un enlace, y mira las listas públicas de la gente que sigues.", "en": "Save to My lists a list someone sends you by link, and browse the public lists of the people you follow."}},
   {"type": "NEW", "text": {"es": "Marca de un toque desde la portada si algo lo estás viendo, lo has terminado o lo tienes pendiente.", "en": "Mark from the cover with one tap whether you are watching something, have finished it or have it planned."}},
   {"type": "NEW", "text": {"es": "En anime y manga, la ficha enseña precuelas, secuelas, la obra original, adaptaciones y OVA.", "en": "In anime and manga, each page shows prequels, sequels, the original work, adaptations and OVAs."}},
+  {"type": "NEW", "text": {"es": "Cada carta enseña su precio en Cardmarket: por cuánto suele venderse y desde cuánto la encuentras.", "en": "Each card shows its Cardmarket price: what it usually sells for and the lowest price you can find it at."}},
+  {"type": "IMPROVED", "text": {"es": "En «Lanzamientos», las cartas de un mismo set salen juntas en vez de una a una.", "en": "In \"Releases\", cards from the same set are shown together instead of one by one."}},
   {"type": "FIXED", "text": {"es": "El fichero de MyAnimeList ya trae todo tu anime y manga, también lo que aún no estaba en HobbyCenter.", "en": "The MyAnimeList file now brings all your anime and manga, including what was not in HobbyCenter yet."}},
   {"type": "FIXED", "text": {"es": "El enlace de una lista pública se abre aunque el perfil de quien la hizo sea privado.", "en": "A public list link now opens even if its creator has a private profile."}},
   {"type": "IMPROVED", "text": {"es": "Textos que no dan por hecho si eres chico o chica, y los botones de «Lo tengo» y «Lo quiero» del principio, con iconos.", "en": "Texts no longer assume your gender, and the \"I have it\" and \"I want it\" buttons at the start now use icons."}}

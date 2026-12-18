@@ -170,6 +170,8 @@ class YgoProDeckConnector implements CatalogConnector {
 		attributes.put("year", CardTraits.year(released));
 		attributes.put("category", CardTraits.yugiohCategory(type));
 		attributes.put("ygoAttribute", CardTraits.yugiohAttribute(text(c.path("attribute"))));
+		// Precio en Cardmarket (ADR-161)
+		attributes.put("marketPrice", CardTraits.euros(text(c.path("card_prices").path(0).path("cardmarket_price"))));
 		return new ExternalRecord(text(c.path("id")), blankToNull(text(c.path("ygoprodeck_url"))), null, null, null,
 				text(c.path("name")), blankToNull(text(c.path("desc"))), released, attributes, image(c, "image_url"),
 				List.of());

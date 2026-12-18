@@ -3486,7 +3486,9 @@
     "list": "List",
     "caption": "Releases in {{month}}",
     "emptyTitle": "Nothing this month",
-    "emptyText": "There are no releases with a date in the catalog for this month."
+    "emptyText": "There are no releases with a date in the catalog for this month.",
+    "setOf": "{{set}} · {count, plural, one {# card} other {# cards}}",
+    "showAll": "See {count, plural, one {the card} other {all # cards}}"
   },
   "year": {
     "kicker": "Your year on HobbyCenter",

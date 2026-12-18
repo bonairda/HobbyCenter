@@ -164,6 +164,8 @@ class ScryfallConnector implements CatalogConnector {
 		attributes.put("setCode", blankToNull(text(c.path("set")).toUpperCase(Locale.ROOT)));
 		attributes.put("collectorNumber", cut(blankToNull(text(c.path("collector_number"))), 20));
 		attributes.put("rarity", blankToNull(text(c.path("rarity")).toUpperCase(Locale.ROOT)));
+		// Precio en Cardmarket que da Scryfall (ADR-161)
+		attributes.put("marketPrice", CardTraits.euros(text(c.path("prices").path("eur"))));
 		List<String> colors = new ArrayList<>();
 		JsonNode colorNode = c.has("colors") ? c.path("colors") : c.path("card_faces").path(0).path("colors");
 		colorNode.forEach(x -> colors.add(text(x)));

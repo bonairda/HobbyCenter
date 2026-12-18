@@ -2179,3 +2179,13 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 **Decisión:** los textos en español que nombran a una persona usan formas que valen para cualquiera: el papel o la acción en lugar del adjetivo o el sustantivo con género. Así, «Responsable» en las comunidades, «Titular», «Gerencia» y «Dependiente» en las tiendas, «Sin acceso» y «Expulsiones», «Te damos la bienvenida». No se pregunta el género ni los pronombres: no hacen falta para usar la app.
 
 **Consecuencias:** un texto nuevo sigue esta regla. Si algún día se quieren pronombres en el perfil, sería un dato opcional y público que la persona decide, no algo para adaptar los textos.
+
+### ADR-161 · Precio de mercado de cada carta y lanzamientos por set <a id="adr-161"></a>
+**Contexto:** quien probó la app echaba en falta saber por cuánto se vende una carta, y en «Lanzamientos» un set nuevo llenaba el mes con cientos de cartas, una a una. El precio que ya calculaba HobbyCenter (ADR-100) sale de las ventas y las tiendas de la propia app, que aún son pocas.
+
+**Decisión:**
+- Las tres fuentes de cartas dan el precio de Cardmarket y se guarda en dos atributos del esquema de la carta (tipo `MONEY`, en euros): `marketPrice` (la tendencia en TCGdex; el precio en Scryfall y YGOPRODeck) y `marketPriceLow` (el más bajo, solo TCGdex). Se rellenan en cada actualización del catálogo; la migración vuelve a pedirlas todas (ADR-138). Se ven en la ficha como cualquier atributo.
+- No sustituye al valor de la colección (ADR-100): es una referencia externa, no lo que se ha pagado en HobbyCenter.
+- «Lanzamientos» junta las cartas de un mismo set que salen el mismo día (desde tres): en el calendario, una entrada con el nombre del set y cuántas son; en la lista, las seis primeras y «Ver las N cartas».
+
+**Consecuencias:** el precio es tan reciente como la última actualización del catálogo. Falta usarlo para ordenar: buscando «Charizard», las impresiones más conocidas (y caras) podrían subir.

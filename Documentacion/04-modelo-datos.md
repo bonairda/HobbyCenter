@@ -171,6 +171,8 @@ Una relación sin colección, sin wishlist y sin seguimiento se borra (lógico).
 **user_list_items** [F5] — PK (`list_id` FK cascade, `item_id`), `position int`, `note varchar(500)`, `added_at`.
 **user_list_shares** [0.27.13] — PK (`list_id` FK cascade, `user_id`), `can_edit bool`, `created_at`. Con quién se comparte una lista ([ADR-141](08-registro-decisiones.md#adr-141)).
 
+Atributos `marketPrice` y `marketPriceLow` (`MONEY`, euros) en el esquema de las cartas [0.27.18]: precio en Cardmarket ([ADR-161](08-registro-decisiones.md#adr-161)).
+
 **user_list_saves** [0.27.18] — PK (`list_id` FK cascade, `user_id`), `created_at`. Listas de otras personas que alguien se guarda en «Mis listas»; no da permisos ([ADR-159](08-registro-decisiones.md#adr-159)).
 
 > Al fusionar un item (`ItemMerged`), sus relaciones y entradas de listas pasan al item canónico (se combinan si el usuario ya lo tenía).

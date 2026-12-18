@@ -19,6 +19,55 @@ export interface CalendarDay {
   date: string | null;
   day: number | null;
   items: ItemCardView[];
+  /** Lo mismo, con las cartas de un mismo set juntas. */
+  entries: ReleaseEntry[];
+}
+
+/** Lo que sale un día: un item suelto o, en las cartas, un set entero. */
+export interface ReleaseEntry {
+  key: string;
+  /** Nombre del set si son sus cartas. */
+  set?: string;
+  items: ItemCardView[];
+}
+
+/** A partir de cuántas cartas de un set el mismo día se enseñan juntas. */
+const SET_MIN = 3;
+
+function setOf(i: ItemCardView): string | null {
+  const v = i.attributes?.['set'];
+  return typeof v === 'string' && v.trim() ? v.trim() : null;
+}
+
+/**
+ * Un set de cartas sale entero el mismo día (cientos de cartas): va en una sola entrada, en el
+ * sitio de su primera carta. El resto, uno a uno.
+ */
+export function groupBySet(items: ItemCardView[]): ReleaseEntry[] {
+  const bySet = new Map<string, ItemCardView[]>();
+  for (const i of items) {
+    const set = setOf(i);
+    if (set) {
+      const key = i.contentType + '|' + set;
+      bySet.set(key, [...(bySet.get(key) ?? []), i]);
+    }
+  }
+  const out: ReleaseEntry[] = [];
+  const placed = new Set<string>();
+  for (const i of items) {
+    const set = setOf(i);
+    const key = set ? i.contentType + '|' + set : '';
+    const group = key ? (bySet.get(key) ?? []) : [];
+    if (set && group.length >= SET_MIN) {
+      if (!placed.has(key)) {
+        placed.add(key);
+        out.push({ key: 'set|' + key, set, items: group });
+      }
+    } else {
+      out.push({ key: i.id, items: [i] });
+    }
+  }
+  return out;
 }
 
 /** Mes siguiente o anterior de {@code yyyy-MM}. */
@@ -37,12 +86,14 @@ export function calendarWeeks(month: string, items: ItemCardView[]): CalendarDay
     date: null,
     day: null,
     items: [],
+    entries: [],
   }));
   for (let d = 1; d <= days; d++) {
     const date = `${month}-${String(d).padStart(2, '0')}`;
-    cells.push({ date, day: d, items: items.filter((i) => i.releaseDate === date) });
+    const today = items.filter((i) => i.releaseDate === date);
+    cells.push({ date, day: d, items: today, entries: groupBySet(today) });
   }
-  while (cells.length % 7) cells.push({ date: null, day: null, items: [] });
+  while (cells.length % 7) cells.push({ date: null, day: null, items: [], entries: [] });
   const weeks: CalendarDay[][] = [];
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
   return weeks;
@@ -132,14 +183,21 @@ export function calendarWeeks(month: string, items: ItemCardView[]): CalendarDay
                   <td [class.empty]="!c.date" [class.today]="c.date === today">
                     @if (c.day) {
                       <span class="num">{{ c.day }}</span>
-                      @for (i of c.items; track i.id) {
-                        <a
-                          class="release"
-                          [class.wished]="mine.wishlist().has(i.id)"
-                          [class.owned]="mine.collection().has(i.id)"
-                          [routerLink]="['/h', i.hobby, 'items', i.id]"
-                          >{{ i.title }}</a
-                        >
+                      @for (e of c.entries; track e.key) {
+                        @let i = e.items[0];
+                        @if (e.set) {
+                          <a class="release set" [routerLink]="['/h', i.hobby, 'items', i.id]">{{
+                            t('releases.setOf', { set: e.set, count: e.items.length })
+                          }}</a>
+                        } @else {
+                          <a
+                            class="release"
+                            [class.wished]="mine.wishlist().has(i.id)"
+                            [class.owned]="mine.collection().has(i.id)"
+                            [routerLink]="['/h', i.hobby, 'items', i.id]"
+                            >{{ i.title }}</a
+                          >
+                        }
                       }
                     }
                   </td>
@@ -153,8 +211,22 @@ export function calendarWeeks(month: string, items: ItemCardView[]): CalendarDay
           <section>
             <h3>{{ dayName(d.date!) }}</h3>
             <div class="list">
-              @for (i of d.items; track i.id) {
-                <hc-item-card [item]="i" layout="list" />
+              @for (e of d.entries; track e.key) {
+                @if (e.set) {
+                  <div class="set-group">
+                    <h4>{{ t('releases.setOf', { set: e.set, count: e.items.length }) }}</h4>
+                    @for (i of shown(e); track i.id) {
+                      <hc-item-card [item]="i" layout="list" />
+                    }
+                    @if (shown(e).length < e.items.length) {
+                      <button mat-button type="button" (click)="open(e.key)">
+                        {{ t('releases.showAll', { count: e.items.length }) }}
+                      </button>
+                    }
+                  </div>
+                } @else {
+                  <hc-item-card [item]="e.items[0]" layout="list" />
+                }
               }
             </div>
           </section>
@@ -256,6 +328,22 @@ export function calendarWeeks(month: string, items: ItemCardView[]): CalendarDay
       display: grid;
       gap: 8px;
     }
+    .release.set {
+      font-weight: 600;
+      background: var(--mat-sys-tertiary-container);
+      color: var(--mat-sys-on-tertiary-container);
+    }
+    .set-group {
+      display: grid;
+      gap: 8px;
+      h4 {
+        font: var(--mat-sys-title-small);
+        margin: 4px 0 0;
+      }
+      button {
+        justify-self: start;
+      }
+    }
     @media (max-width: 700px) {
       .calendar td {
         height: 64px;
@@ -308,6 +396,18 @@ export class Releases {
       const section = this.section();
       untracked(() => this.load(hobby, month, section));
     });
+  }
+
+  /** Sets desplegados en la lista. */
+  private readonly opened = signal<ReadonlySet<string>>(new Set());
+
+  /** De un set, las primeras cartas; todas si se ha desplegado. */
+  protected shown(e: ReleaseEntry): ItemCardView[] {
+    return this.opened().has(e.key) ? e.items : e.items.slice(0, 6);
+  }
+
+  protected open(key: string): void {
+    this.opened.update((all) => new Set([...all, key]));
   }
 
   protected move(delta: number): void {

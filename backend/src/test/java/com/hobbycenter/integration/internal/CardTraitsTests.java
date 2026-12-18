@@ -46,4 +46,16 @@ class CardTraitsTests {
 		assertThat(CardTraits.year(null)).isNull();
 	}
 
+	/** ADR-161: el precio de Cardmarket como dinero en céntimos. */
+	@Test
+	void marketPriceIsKeptInCents() {
+		assertThat(CardTraits.euros("12.5")).containsExactly(java.util.Map.entry("amount", 1250L),
+				java.util.Map.entry("currency", "EUR"));
+		assertThat(CardTraits.euros("0.085")).containsEntry("amount", 9L);
+		assertThat(CardTraits.euros("0")).isNull();
+		assertThat(CardTraits.euros("")).isNull();
+		assertThat(CardTraits.euros("N/A")).isNull();
+		assertThat(CardTraits.euros(null)).isNull();
+	}
+
 }
