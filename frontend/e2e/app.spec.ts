@@ -169,8 +169,14 @@ test('tienda: un pack propio, fuera del catálogo, con su ficha', async ({ page,
   await page.getByRole('radio', { name: 'Producto propio' }).click();
   const form = page.locator('form.custom');
   await form.getByLabel('Nombre').fill('Lote de bienvenida');
+  // El primer hobby que haya (y su juego, si se divide)
   await form.getByLabel('Hobby').click();
-  await page.getByRole('option', { name: 'Juegos de mesa' }).click();
+  await page.getByRole('option').first().click();
+  const game = form.getByLabel('Juego');
+  if (await game.isVisible()) {
+    await game.click();
+    await page.getByRole('option').first().click();
+  }
   await form.getByLabel('Descripción (qué incluye)').fill('Tres juegos pequeños y fundas.');
   await form.getByLabel('Precio').fill('25');
   await form.locator('button[type="submit"]').click();
