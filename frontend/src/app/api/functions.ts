@@ -975,6 +975,8 @@ export type { DismissDuplicateItems$Params as DismissDuplicateItems$Params } fro
 export { dismissDuplicateItems as dismissDuplicateItems } from './fn/catalog-quality-controller/dismiss-duplicate-items';
 export type { ListIncompleteItems$Params as ListIncompleteItems$Params } from './fn/catalog-quality-controller/list-incomplete-items';
 export { listIncompleteItems as listIncompleteItems } from './fn/catalog-quality-controller/list-incomplete-items';
+export type { CountIncompleteItems$Params as CountIncompleteItems$Params } from './fn/catalog-quality-controller/count-incomplete-items';
+export { countIncompleteItems as countIncompleteItems } from './fn/catalog-quality-controller/count-incomplete-items';
 export type { ListDuplicateItems$Params as ListDuplicateItems$Params } from './fn/catalog-quality-controller/list-duplicate-items';
 export { listDuplicateItems as listDuplicateItems } from './fn/catalog-quality-controller/list-duplicate-items';
 export type { GetPublicSettings$Params as GetPublicSettings$Params } from './fn/public-config-controller/get-public-settings';

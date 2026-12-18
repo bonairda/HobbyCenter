@@ -44,15 +44,31 @@ public interface ItemCatalog {
 	List<UUID> mentionedIn(UUID hobbyId, String text, int limit);
 
 	/**
-	 * Para cada título, el item publicado del tipo con el título más parecido (similitud de
-	 * trigramas ≥ 0,6), si lo hay. Avisa de posibles duplicados antes de importar (ADR-082).
+	 * Para cada ficha buscada, el item publicado del tipo con el título más parecido (similitud de
+	 * trigramas ≥ 0,6), si lo hay; mejor uno que no contradiga su año ni, en cartas, su edición y su
+	 * número (ADR-148). Avisa de posibles duplicados antes de importar (ADR-082).
+	 * @param section solo entre los items de esa sección del hobby (null = todas)
 	 */
-	default Map<String, ItemSummary> similarTitles(UUID contentTypeId, Collection<String> titles) {
-		return similarTitles(contentTypeId, null, titles);
+	Map<Wanted, SimilarItem> similarItems(UUID contentTypeId, String section, Collection<Wanted> wanted);
+
+	/** Lo que distingue a dos con el mismo título: edición y número de una carta, y el año. Null si no se sabe. */
+	String distinction(ItemSummary item);
+
+	/** Lo que se sabe de lo que se busca; lo que sea null no distingue. {@code set}: código o nombre. */
+	record Wanted(String title, Integer year, String set, String number) {
+
+		public static Wanted title(String title) {
+			return new Wanted(title, null, null, null);
+		}
+
 	}
 
-	/** Lo mismo, solo entre los items de una sección del hobby (null = todas). */
-	Map<String, ItemSummary> similarTitles(UUID contentTypeId, String section, Collection<String> titles);
+	/**
+	 * @param conflict mismo título pero otro año, edición o número: no es el mismo
+	 * @param sure false si contradice algo o si es una carta y no se sabe de qué edición se habla
+	 */
+	record SimilarItem(ItemSummary item, boolean conflict, boolean sure) {
+	}
 
 	/**
 	 * Series a las que pertenece cada item (ADR-101): el item «forma parte de» o es «expansión de»

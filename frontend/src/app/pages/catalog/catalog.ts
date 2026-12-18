@@ -1,3 +1,4 @@
+import { keepOnBack, keepSignals, pagesUpTo } from '../../core/navigation/back.service';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
 import { EmptyState, SkeletonGrid, ViewToggle } from '../../shared/states';
@@ -488,7 +489,16 @@ export class Catalog {
   private debounce: ReturnType<typeof setTimeout> | undefined;
   private requestId = 0;
 
+  /** «Cargar más» pulsados antes de irse: al volver se piden de nuevo (los filtros van en la URL). */
+  private restorePage = 0;
+
   constructor() {
+    keepSignals('catalog', { open: this.filtersOpen });
+    keepOnBack(
+      'catalog.page',
+      () => this.page,
+      (p) => (this.restorePage = p),
+    );
     effect(() => {
       const slug = this.hobby();
       this.language.current();
@@ -654,7 +664,8 @@ export class Catalog {
   }
 
   protected reload(): void {
-    this.page = 0;
+    this.page = this.restorePage;
+    this.restorePage = 0;
     this.syncUrl();
     this.fetch(false);
     this.fetchFacets();
@@ -715,17 +726,18 @@ export class Catalog {
   private fetch(append: boolean): void {
     const id = ++this.requestId;
     this.loading.set(true);
-    this.api
-      .invoke(searchItems, {
+    const get = (page: number) =>
+      this.api.invoke(searchItems, {
         hobby: this.hobby(),
         type: this.searchType() || undefined,
         q: this.q().trim() || undefined,
         category: this.category() ?? undefined,
         attr: this.apiAttr(),
         sort: this.sort() || undefined,
-        page: this.page,
+        page,
         size: PAGE_SIZE,
-      })
+      });
+    (append ? get(this.page) : pagesUpTo(this.page, get))
       .then((page) => {
         if (id !== this.requestId) return;
         this.items.set(append ? [...this.items(), ...page.content] : page.content);

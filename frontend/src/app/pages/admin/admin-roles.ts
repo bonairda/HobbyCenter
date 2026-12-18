@@ -109,7 +109,7 @@ interface Draft {
               </fieldset>
             }
           </div>
-          <div class="buttons">
+          <div class="save-bar">
             <button mat-flat-button type="submit" [disabled]="!d.es.trim() || !d.permissions.size">
               {{ t('common.save') }}
             </button>

@@ -1,3 +1,4 @@
+import { KeepTab } from '../../shared/back-link';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -19,6 +20,7 @@ import { money } from './market-utils';
 @Component({
   selector: 'hc-my-market',
   imports: [
+    KeepTab,
     DatePipe,
     RouterLink,
     MatButtonModule,
@@ -35,7 +37,7 @@ import { money } from './market-utils';
         >
       </header>
       <p class="muted">{{ t('market.sellHint') }}</p>
-      <mat-tab-group animationDuration="0ms">
+      <mat-tab-group hcKeepTab animationDuration="0ms">
         <mat-tab [label]="t('market.tabs.transactions') + ' (' + transactions().length + ')'">
           <ul class="list">
             @for (x of transactions(); track x.id) {

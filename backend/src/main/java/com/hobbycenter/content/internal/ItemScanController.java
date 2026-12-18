@@ -71,9 +71,11 @@ class ItemScanController {
 	record ScanReadingView(String setCode, String number, Integer total, Integer year, String passcode) {
 	}
 
-	/** @param exactItemId el item que es esa misma impresión (colección y número); null si no está o no se sabe */
+	/** @param exactItemId el item que es esa misma impresión (colección y número); null si no está o no se sabe;
+	 * @param nameFound el primer resultado se llama como lo leído */
 	record ScanTextView(@Schema(requiredMode = REQUIRED) List<ItemCardView> items, UUID exactItemId,
-			@Schema(requiredMode = REQUIRED) ScanReadingView reading) {
+			@Schema(requiredMode = REQUIRED) ScanReadingView reading,
+			@Schema(requiredMode = REQUIRED) boolean nameFound) {
 	}
 
 	record ItemCodeRequest(@Schema(requiredMode = REQUIRED) @NotBlank @Size(max = 20) String code) {
@@ -92,7 +94,7 @@ class ItemScanController {
 		ItemScanService.TextMatches m = service.byText(request.hobby(), request.section(), request.text(), request.footer());
 		CardReading r = m.reading();
 		return new ScanTextView(m.items(), m.exact(),
-				new ScanReadingView(r.setCode(), r.number(), r.total(), r.year(), r.passcode()));
+				new ScanReadingView(r.setCode(), r.number(), r.total(), r.year(), r.passcode()), m.nameFound());
 	}
 
 	/** Recuerda que el código escaneado es de este item (confirmado por el usuario). */

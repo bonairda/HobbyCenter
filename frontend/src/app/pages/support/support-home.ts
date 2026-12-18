@@ -1,3 +1,4 @@
+import { keepOnBack, keepSignals } from '../../core/navigation/back.service';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -167,6 +168,12 @@ export class SupportHome {
   private page = 0;
 
   constructor() {
+    keepSignals('support', { sort: this.sort });
+    keepOnBack(
+      'support.q',
+      () => this.q,
+      (q) => (this.q = q),
+    );
     effect(() => {
       const tab = this.tab() === 'mine' ? 'mine' : 'ideas';
       untracked(() => {

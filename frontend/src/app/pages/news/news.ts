@@ -1,3 +1,4 @@
+import { keepOnBack, keepSignals } from '../../core/navigation/back.service';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -111,10 +112,18 @@ export class News {
   );
 
   constructor() {
+    keepSignals('news', { lang: this.lang });
+    let page = 0;
+    keepOnBack(
+      'news.page',
+      () => this.data()?.page ?? 0,
+      (p) => (page = p),
+    );
     effect(() => {
       this.hobby();
       this.section();
-      untracked(() => this.go(0));
+      untracked(() => this.go(page));
+      page = 0;
     });
   }
 

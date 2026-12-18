@@ -137,7 +137,7 @@ const FEATURES = ['AUTOCOMPLETE', 'NEWS_SUMMARY'];
                 {{ t('admin.ai.feature.' + f) }}
               </mat-checkbox>
             }
-            <div class="actions">
+            <div class="save-bar">
               <button mat-stroked-button (click)="test()" [disabled]="busy()">
                 <mat-icon>network_check</mat-icon>{{ t('admin.ai.test') }}
               </button>

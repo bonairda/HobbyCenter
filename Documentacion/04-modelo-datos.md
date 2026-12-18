@@ -126,7 +126,7 @@ Implementado en `V7__content.sql` (Fase 4). Las referencias a tablas de otros m�
 | reviewed_by, reviewed_at | uuid, timestamptz | última revisión |
 | search_vector | tsvector | lo calcula la aplicación al guardar (título A; títulos traducidos y atributos `searchable` con sus etiquetas B; descripción D), configuración `simple` sin acentos; índice GIN ([ADR-034](08-registro-decisiones.md#adr-034)) |
 
-Índices adicionales: trigram (`gin_trgm_ops`) sobre `hc_unaccent(lower(title))` para autocompletado y búsqueda parcial; `(hobby_id, content_type_id, status)`; `(status, created_at)` para la cola; `(created_by, created_at)` para el límite diario de propuestas. Función `hc_unaccent(text)`: envoltorio `IMMUTABLE` de `unaccent` (extensión creada en V7) para poder indexarla.
+Índices adicionales: trigram (`gin_trgm_ops`) sobre `hc_unaccent(lower(title))` para autocompletado y búsqueda parcial; `(hobby_id, content_type_id, status)`; `(status, created_at)` para la cola; `(created_by, created_at)` para el límite diario de propuestas. Función `hc_unaccent(text)`: envoltorio `IMMUTABLE` de `unaccent` (extensión creada en V7) para poder indexarla. Función `hc_item_conflict(fecha, atributos, fecha, atributos, set_grouping)` (V99): si dos items con el mismo título son distintos por año o edición ([ADR-148](08-registro-decisiones.md#adr-148)).
 
 **item_categories** [F4] — PK (`item_id` FK cascade, `category_id`).
 **item_tags** [F4] — PK (`item_id` FK cascade, `tag_id`).

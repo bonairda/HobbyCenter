@@ -1,3 +1,5 @@
+import { BackService } from '../../core/navigation/back.service';
+import { BackLink } from '../../shared/back-link';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { NativePhoto } from '../../shared/native-photo';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -54,6 +56,7 @@ interface Image {
 @Component({
   selector: 'hc-item-form',
   imports: [
+    BackLink,
     NativePhoto,
     RouterLink,
     MatButtonModule,
@@ -114,6 +117,9 @@ interface Image {
                           <a [routerLink]="['/h', hobby(), 'items', s.id]" target="_blank">{{
                             s.title
                           }}</a>
+                          @if (s.detail) {
+                            <small>{{ s.detail }}</small>
+                          }
                         </li>
                       }
                     </ul>
@@ -286,7 +292,7 @@ interface Image {
             @if (error()) {
               <p class="notice error">{{ t(error()!) }}</p>
             }
-            <div class="buttons">
+            <div class="save-bar">
               <button
                 mat-flat-button
                 type="submit"
@@ -302,7 +308,7 @@ interface Image {
               </button>
               <a
                 mat-button
-                [routerLink]="id() ? ['/h', hobby(), 'items', id()] : ['/h', hobby(), 'catalog']"
+                [hcBack]="id() ? ['/h', hobby(), 'items', id()] : ['/h', hobby(), 'catalog']"
                 >{{ t('common.cancel') }}</a
               >
             </div>
@@ -416,6 +422,7 @@ interface Image {
   `,
 })
 export class ItemForm {
+  private readonly back = inject(BackService);
   private readonly api = inject(Api);
   private readonly sections = inject(HobbySections);
   private readonly router = inject(Router);
@@ -645,7 +652,14 @@ export class ItemForm {
           });
         }
       }
-      this.router.navigate(['/h', item.hobby, 'items', item.id]);
+      const page = ['/h', item.hobby, 'items', item.id];
+      if (id) {
+        // De vuelta a donde se estaba (la ficha, o la lista que se iba completando)
+        this.snack.open(this.transloco.translate('common.saved'), undefined, { duration: 2500 });
+        this.back.leave(page);
+      } else {
+        void this.router.navigate(page, { replaceUrl: true });
+      }
     } catch (e) {
       this.handleError(e);
     } finally {

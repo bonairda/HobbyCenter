@@ -1,3 +1,4 @@
+import { keepOnBack } from '../../core/navigation/back.service';
 import { Component, inject, input, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -217,6 +218,11 @@ export class ShopsDirectory {
   protected q = '';
 
   constructor() {
+    keepOnBack(
+      'shops',
+      () => this.q,
+      (q) => (this.q = q),
+    );
     this.byText();
     this.api
       .invoke(listUpcomingShopEvents, { limit: 8 })

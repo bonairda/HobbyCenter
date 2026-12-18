@@ -1,3 +1,4 @@
+import { keepSignals } from '../../core/navigation/back.service';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -300,6 +301,7 @@ export class Releases {
   });
 
   constructor() {
+    keepSignals('releases', { month: this.month, view: this.view });
     effect(() => {
       const hobby = this.hobby();
       const month = this.month();

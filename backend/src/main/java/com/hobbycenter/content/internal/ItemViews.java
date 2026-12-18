@@ -64,7 +64,23 @@ class ItemViews {
 		Optional<ContentTypeSummary> type = type(item);
 		return new ItemSuggestionView(item.getId(), title(item), type.map(ContentTypeSummary::hobbySlug).orElse(""),
 				type.map(ContentTypeSummary::code).orElse(""), type.map(t -> I18n.resolve(t.name())).orElse(null),
-				FileCatalog.thumbUrl(item.getCoverFileId()));
+				FileCatalog.thumbUrl(item.getCoverFileId()),
+				distinction(item.getReleaseDate(), item.getAttributes(),
+						type.map(ContentTypeSummary::setGrouping).orElse(null)));
+	}
+
+	/** Lo que distingue a dos con el mismo título (ADR-148): edición y número de una carta, y el año. */
+	static String distinction(java.time.LocalDate released, Map<String, Object> attributes, HobbyCatalog.SetGrouping g) {
+		java.util.StringJoiner out = new java.util.StringJoiner(" · ");
+		if (g != null && attributes.get(g.name()) instanceof String set && !set.isBlank()) {
+			Object number = g.number() == null ? null : attributes.get(g.number());
+			out.add(number == null ? set : set + " #" + number);
+		}
+		Object year = released != null ? (Object) released.getYear() : attributes.get("year");
+		if (year != null) {
+			out.add(year.toString());
+		}
+		return out.length() == 0 ? null : out.toString();
 	}
 
 	/** Mantiene el orden de {@code ids} (el de la búsqueda). */

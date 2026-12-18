@@ -1,3 +1,5 @@
+import { BackLink } from '../../shared/back-link';
+import { keepOnBack, keepSignals } from '../../core/navigation/back.service';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -27,6 +29,7 @@ type Sort = 'ACTIVE' | 'TOP' | 'NEW' | 'UNANSWERED';
 @Component({
   selector: 'hc-forum',
   imports: [
+    BackLink,
     AgoPipe,
     Avatar,
     FormsModule,
@@ -45,7 +48,7 @@ type Sort = 'ACTIVE' | 'TOP' | 'NEW' | 'UNANSWERED';
       @if (error()) {
         <p class="notice error">{{ t('errors.' + error()) }}</p>
       } @else if (data(); as d) {
-        <a class="back" [routerLink]="['/c', d.community.slug]"
+        <a class="back" [hcBack]="['/c', d.community.slug]"
           ><mat-icon>arrow_back</mat-icon>{{ d.community.name }}</a
         >
         <header class="head">
@@ -415,9 +418,17 @@ export class Forum {
   protected body = '';
 
   constructor() {
+    keepSignals('forum', { sort: this.sort });
+    let page = 0;
+    keepOnBack(
+      'forum.page',
+      () => this.data()?.page ?? 0,
+      (p) => (page = p),
+    );
     effect(() => {
       this.forumId();
-      untracked(() => this.go(0));
+      untracked(() => this.go(page));
+      page = 0;
     });
   }
 

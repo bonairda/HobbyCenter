@@ -1,3 +1,4 @@
+import { keepOnBack, pagesUpTo } from '../../core/navigation/back.service';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -60,14 +61,23 @@ export class MyProposals implements OnInit {
   protected readonly loaded = signal(false);
   protected page = 0;
 
-  ngOnInit(): void {
-    this.load(0);
+  constructor() {
+    keepOnBack(
+      'proposals',
+      () => this.page,
+      (p) => (this.page = p),
+    );
   }
 
-  protected load(page: number): void {
-    this.api.invoke(listMyProposals, { page, size: 24 }).then((p) => {
+  ngOnInit(): void {
+    this.load(this.page, true);
+  }
+
+  protected load(page: number, all = page === 0): void {
+    const get = (n: number) => this.api.invoke(listMyProposals, { page: n, size: 24 });
+    (all ? pagesUpTo(page, get) : get(page)).then((p) => {
       this.page = page;
-      this.items.set(page === 0 ? p.content : [...this.items(), ...p.content]);
+      this.items.set(all ? p.content : [...this.items(), ...p.content]);
       this.total.set(p.totalElements);
       this.loaded.set(true);
     });

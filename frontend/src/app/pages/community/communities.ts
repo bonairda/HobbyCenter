@@ -1,3 +1,4 @@
+import { keepSignals } from '../../core/navigation/back.service';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
@@ -237,6 +238,7 @@ export class Communities {
   private debounce: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
+    keepSignals('communities', { q: this.q });
     effect(() => {
       this.hobby();
       this.section();

@@ -1,6 +1,7 @@
+import { BackLink } from '../../shared/back-link';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -24,8 +25,8 @@ const MAX_IMAGES = 3;
 @Component({
   selector: 'hc-support-new',
   imports: [
+    BackLink,
     FormsModule,
-    RouterLink,
     MatButtonModule,
     MatButtonToggleModule,
     MatCheckboxModule,
@@ -36,7 +37,7 @@ const MAX_IMAGES = 3;
   ],
   template: `
     <form *transloco="let t" (ngSubmit)="send()">
-      <a mat-button routerLink="/support" class="back">
+      <a mat-button hcBack="/support" class="back">
         <mat-icon>arrow_back</mat-icon>{{ t('support.title') }}
       </a>
       <h1 class="page-title">{{ t('support.newTitle') }}</h1>
@@ -104,7 +105,7 @@ const MAX_IMAGES = 3;
           {{ t(context.app ? 'support.fromApp' : 'support.fromBrowser') }}
         </p>
       }
-      <div class="actions">
+      <div class="save-bar">
         <button
           mat-flat-button
           type="submit"

@@ -1,3 +1,5 @@
+import { BackLink } from '../../shared/back-link';
+import { keepSignals } from '../../core/navigation/back.service';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
@@ -54,6 +56,7 @@ const MAX_MARKS = 500;
 @Component({
   selector: 'hc-set-detail',
   imports: [
+    BackLink,
     NgTemplateOutlet,
     RouterLink,
     MatAutocompleteModule,
@@ -81,7 +84,7 @@ const MAX_MARKS = 500;
         }
       } @else {
         @let s = summary()!;
-        <a class="back" mat-button [routerLink]="['/h', hobby(), 'sets']">
+        <a class="back" mat-button [hcBack]="['/h', hobby(), 'sets']">
           <mat-icon>arrow_back</mat-icon>{{ t('sets.titlePublic') }}
         </a>
         <header class="head">
@@ -672,6 +675,7 @@ export class SetDetail {
   private suggestTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
+    keepSignals('set', { filter: this.filter, rarity: this.rarity });
     effect(() => {
       const hobby = this.hobby();
       const key = this.key();

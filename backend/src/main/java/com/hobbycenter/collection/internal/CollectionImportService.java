@@ -23,6 +23,8 @@ import com.hobbycenter.configuration.HobbyCatalog;
 import com.hobbycenter.configuration.HobbyCatalog.ContentTypeSummary;
 import com.hobbycenter.content.ItemCatalog;
 import com.hobbycenter.content.ItemCatalog.ItemSummary;
+import com.hobbycenter.content.ItemCatalog.SimilarItem;
+import com.hobbycenter.content.ItemCatalog.Wanted;
 import com.hobbycenter.files.FileCatalog;
 import com.hobbycenter.integration.MemberLists;
 import com.hobbycenter.integration.MemberLists.ListEntry;
@@ -52,7 +54,8 @@ public class CollectionImportService {
 
 	}
 
-	record Candidate(UUID itemId, String title, String contentType, String coverUrl) {
+	/** @param detail edición y número de una carta, y el año: para saber cuál es */
+	record Candidate(UUID itemId, String title, String contentType, String coverUrl, String detail) {
 	}
 
 	/** Una fila leída: lo que dice, con qué item se empareja y lo que se guardaría. */
@@ -93,6 +96,10 @@ public class CollectionImportService {
 		alias("code", "code", "codigo", "barcode", "ean", "isbn", "upc", "codigo_de_barras");
 		alias("title", "title", "titulo", "name", "nombre");
 		alias("type", "type", "tipo");
+		// Solo para reconocer el item (ADR-148)
+		alias("year", "year", "ano", "anio", "release_year", "ano_lanzamiento", "lanzamiento");
+		alias("set", "set", "set_name", "set_code", "edicion", "edition", "expansion");
+		alias("number", "collector_number", "card_number", "number", "numero", "numero_carta");
 		alias("inCollection", "in_collection", "coleccion", "en_coleccion", "owned", "tengo");
 		alias("inWishlist", "in_wishlist", "wishlist", "deseos", "lista_de_deseos", "quiero");
 		alias("wishlistPriority", "wishlist_priority", "prioridad", "priority");
@@ -200,16 +207,16 @@ public class CollectionImportService {
 		types.forEach(t -> typeByCode.put(t.code().toLowerCase(Locale.ROOT), t));
 
 		// Títulos sin id ni código, por tipo (el de la fila o todos los del hobby)
-		Map<UUID, Set<String>> titlesByType = new LinkedHashMap<>();
+		Map<UUID, Set<Wanted>> titlesByType = new LinkedHashMap<>();
 		for (Raw r : raws) {
 			if (resolved(r.v(), byCode, known) == null && !r.v().getOrDefault("title", "").isEmpty()) {
 				for (ContentTypeSummary t : typesFor(r.v(), types, typeByCode)) {
-					titlesByType.computeIfAbsent(t.id(), k -> new HashSet<>()).add(r.v().get("title"));
+					titlesByType.computeIfAbsent(t.id(), k -> new HashSet<>()).add(wanted(r.v()));
 				}
 			}
 		}
-		Map<UUID, Map<String, ItemSummary>> similar = new HashMap<>();
-		titlesByType.forEach((typeId, titles) -> similar.put(typeId, items.similarTitles(typeId, section, titles)));
+		Map<UUID, Map<Wanted, SimilarItem>> similar = new HashMap<>();
+		titlesByType.forEach((typeId, titles) -> similar.put(typeId, items.similarItems(typeId, section, titles)));
 
 		List<PreviewRow> rows = new ArrayList<>();
 		int matched = 0;
@@ -243,10 +250,10 @@ public class CollectionImportService {
 			}
 			if (item == null && !title.isEmpty()) {
 				for (ContentTypeSummary t : typesFor(v, types, typeByCode)) {
-					ItemSummary found = similar.getOrDefault(t.id(), Map.of()).get(title);
+					SimilarItem found = similar.getOrDefault(t.id(), Map.of()).get(wanted(v));
 					if (found != null) {
-						item = found;
-						match = normalize(ItemRefs.title(found)).equals(normalize(title)) ? Match.MATCHED : Match.DOUBTFUL;
+						item = found.item();
+						match = match(found, title);
 						break;
 					}
 				}
@@ -260,6 +267,19 @@ public class CollectionImportService {
 					item == null ? data : fit(data, item), null));
 		}
 		return new Preview(rows.size(), matched, doubtful, notFound, invalid, rows, translated.source().name(), 0);
+	}
+
+	/** Lo que dice la fila del item que busca; un año que no se entiende no cuenta. */
+	private static Wanted wanted(Map<String, String> v) {
+		String year = v.getOrDefault("year", "").strip();
+		return new Wanted(v.get("title"), year.matches("\\d{4}([-/].*)?") ? Integer.valueOf(year.substring(0, 4)) : null,
+				blank(v.get("set")) ? null : v.get("set"), blank(v.get("number")) ? null : v.get("number"));
+	}
+
+	/** Seguro solo con el mismo título y sin dudas de año o edición (ADR-148); si no, lo confirma la persona. */
+	private static Match match(SimilarItem found, String title) {
+		return found.sure() && normalize(ItemRefs.title(found.item())).equals(normalize(title)) ? Match.MATCHED
+				: Match.DOUBTFUL;
 	}
 
 	/** Todas las webs que se pueden leer ahora, con el hobby de cada una. */
@@ -290,12 +310,12 @@ public class CollectionImportService {
 		Map<UUID, ItemSummary> known = items
 			.find(entries.stream().map(ListEntry::itemId).filter(Objects::nonNull).collect(Collectors.toSet()));
 		// Sin número que lo identifique en el catálogo, queda el título
-		Map<String, Set<String>> titles = new HashMap<>();
+		Map<String, Set<Wanted>> titles = new HashMap<>();
 		entries.stream()
 			.filter(e -> e.itemId() == null && e.externalId() == null && !blank(e.title()))
-			.forEach(e -> titles.computeIfAbsent(e.type(), k -> new HashSet<>()).add(e.title()));
-		Map<String, Map<String, ItemSummary>> similar = new HashMap<>();
-		titles.forEach((type, t) -> similar.put(type, items.similarTitles(types.get(type).id(), t)));
+			.forEach(e -> titles.computeIfAbsent(e.type(), k -> new HashSet<>()).add(Wanted.title(e.title())));
+		Map<String, Map<Wanted, SimilarItem>> similar = new HashMap<>();
+		titles.forEach((type, t) -> similar.put(type, items.similarItems(types.get(type).id(), null, t)));
 
 		List<PreviewRow> rows = new ArrayList<>();
 		Map<Match, Integer> counts = new EnumMap<>(Match.class);
@@ -304,9 +324,10 @@ public class CollectionImportService {
 			item = item != null && item.published() ? item : null;
 			Match match = item != null ? Match.MATCHED : e.externalId() != null ? Match.NEW : Match.NOT_FOUND;
 			if (match == Match.NOT_FOUND && e.itemId() == null) {
-				item = similar.getOrDefault(e.type(), Map.of()).get(e.title());
-				if (item != null) {
-					match = normalize(ItemRefs.title(item)).equals(normalize(e.title())) ? Match.MATCHED : Match.DOUBTFUL;
+				SimilarItem found = similar.getOrDefault(e.type(), Map.of()).get(Wanted.title(e.title()));
+				if (found != null) {
+					item = found.item();
+					match = match(found, e.title());
 				}
 			}
 			counts.merge(match, 1, Integer::sum);
@@ -407,7 +428,8 @@ public class CollectionImportService {
 
 	private Candidate candidate(ItemSummary item) {
 		String type = catalog.contentType(item.contentTypeId()).map(ContentTypeSummary::code).orElse("");
-		return new Candidate(item.id(), ItemRefs.title(item), type, FileCatalog.thumbUrl(item.coverFileId()));
+		return new Candidate(item.id(), ItemRefs.title(item), type, FileCatalog.thumbUrl(item.coverFileId()),
+				items.distinction(item));
 	}
 
 	/** Lo que se guardaría de la fila. Sin columnas de colección ni de deseos, va a la colección. */

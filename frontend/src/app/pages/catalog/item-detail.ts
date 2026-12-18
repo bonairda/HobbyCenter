@@ -1,3 +1,4 @@
+import { BackLink } from '../../shared/back-link';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { CoverPlaceholder } from '../../shared/cover-placeholder';
 import { PriceHistory } from '../../shared/price-history';
@@ -63,6 +64,7 @@ import { ShopOffers } from '../shop/shop-extras';
 @Component({
   selector: 'hc-item-detail',
   imports: [
+    BackLink,
     CoverPlaceholder,
     PriceHistory,
     ItemEditions,
@@ -92,7 +94,12 @@ import { ShopOffers } from '../shop/shop-extras';
         <h1>{{ t('notFound.title') }}</h1>
         <p>{{ t('notFound.text') }}</p>
       } @else if (item(); as i) {
-        <a class="back" mat-button [routerLink]="['/h', i.hobby, 'catalog', i.contentType]">
+        <a
+          class="back"
+          mat-button
+          [hcBack]="['/h', i.hobby, 'catalog', i.contentType]"
+          [hcBackWithin]="'/h/' + i.hobby + '/catalog'"
+        >
           <mat-icon>arrow_back</mat-icon>{{ t('item.backToCatalog') }}
         </a>
 

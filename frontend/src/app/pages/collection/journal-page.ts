@@ -1,3 +1,4 @@
+import { keepSignals } from '../../core/navigation/back.service';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -221,6 +222,7 @@ export class JournalPage {
   protected readonly time = minutesText;
 
   constructor() {
+    keepSignals('journal', { year: this.year });
     effect(() => {
       const hobby = this.hobby();
       const year = this.year();

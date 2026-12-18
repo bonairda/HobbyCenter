@@ -1,3 +1,4 @@
+import { distinction } from '../../../shared/distinction';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -71,6 +72,9 @@ import { EmptyState } from '../../../shared/states';
                         <a [routerLink]="['/h', s.hobby, 'items', s.id]" target="_blank">{{
                           s.title
                         }}</a>
+                        @if (distinction(s); as d) {
+                          <small>{{ d }}</small>
+                        }
                         <button mat-button (click)="mergeInto(item, s)">
                           {{ t('admin.pending.mergeHere') }}
                         </button>
@@ -162,6 +166,7 @@ import { EmptyState } from '../../../shared/states';
   `,
 })
 export class AdminPending implements OnInit {
+  protected readonly distinction = distinction;
   private readonly api = inject(Api);
   private readonly snack = inject(MatSnackBar);
   private readonly transloco = inject(TranslocoService);

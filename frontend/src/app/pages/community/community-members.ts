@@ -1,3 +1,5 @@
+import { KeepTab } from '../../shared/back-link';
+import { BackLink } from '../../shared/back-link';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -19,6 +21,8 @@ import { problemKey } from '../../core/errors/problem';
 @Component({
   selector: 'hc-community-members',
   imports: [
+    KeepTab,
+    BackLink,
     RouterLink,
     MatButtonModule,
     MatIconModule,
@@ -29,11 +33,11 @@ import { problemKey } from '../../core/errors/problem';
   template: `
     <ng-container *transloco="let t">
       @if (c(); as c) {
-        <a class="back" [routerLink]="['/c', c.slug]"
+        <a class="back" [hcBack]="['/c', c.slug]"
           ><mat-icon inline>arrow_back</mat-icon> {{ c.name }}</a
         >
         <h1 class="page-title">{{ t('community.membersTitle') }}</h1>
-        <mat-tab-group animationDuration="0ms" (selectedIndexChange)="select($event)">
+        <mat-tab-group hcKeepTab animationDuration="0ms" (selectedIndexChange)="select($event)">
           <mat-tab [label]="t('community.tabs.ACTIVE')" />
           @if (c.canModerate) {
             <mat-tab [label]="t('community.tabs.PENDING')" />

@@ -1,3 +1,4 @@
+import { BackLink } from '../../shared/back-link';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -13,13 +14,13 @@ import { rating } from './market-utils';
 /** Reputación en el mercado (/u/:username/feedback): media, ventas, compras y valoraciones. */
 @Component({
   selector: 'hc-feedback',
-  imports: [DatePipe, RouterLink, MatButtonModule, MatIconModule, TranslocoDirective],
+  imports: [BackLink, DatePipe, RouterLink, MatButtonModule, MatIconModule, TranslocoDirective],
   template: `
     <ng-container *transloco="let t">
       @if (notFound()) {
         <h1>{{ t('notFound.title') }}</h1>
       } @else if (data(); as d) {
-        <a class="back" [routerLink]="['/u', d.user.username]"
+        <a class="back" [hcBack]="['/u', d.user.username]"
           ><mat-icon inline>arrow_back</mat-icon> {{ d.user.displayName || d.user.username }}</a
         >
         <h1 class="page-title">

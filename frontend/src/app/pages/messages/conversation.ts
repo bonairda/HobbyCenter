@@ -1,3 +1,4 @@
+import { BackLink } from '../../shared/back-link';
 import {
   Component,
   DestroyRef,
@@ -42,6 +43,7 @@ const POLL_MS = 10_000;
 @Component({
   selector: 'hc-conversation',
   imports: [
+    BackLink,
     DatePipe,
     FormsModule,
     RouterLink,
@@ -57,10 +59,10 @@ const POLL_MS = 10_000;
     <ng-container *transloco="let t">
       @if (notFound()) {
         <h1>{{ t('notFound.title') }}</h1>
-        <a mat-button routerLink="/messages">{{ t('messages.back') }}</a>
+        <a mat-button hcBack="/messages">{{ t('messages.back') }}</a>
       } @else if (c(); as conv) {
         <header class="head">
-          <a mat-icon-button routerLink="/messages" [attr.aria-label]="t('messages.back')">
+          <a mat-icon-button hcBack="/messages" [attr.aria-label]="t('messages.back')">
             <mat-icon>arrow_back</mat-icon>
           </a>
           @if (conv.other; as o) {

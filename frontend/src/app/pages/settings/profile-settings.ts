@@ -48,7 +48,7 @@ import { problemKey } from '../../core/errors/problem';
         </mat-select>
         <mat-hint>{{ t('settings.profile.visibilityHint') }}</mat-hint>
       </mat-form-field>
-      <div>
+      <div class="save-bar">
         <button mat-flat-button type="submit" [disabled]="saving() || form.pristine">
           {{ t('common.save') }}
         </button>

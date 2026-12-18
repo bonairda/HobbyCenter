@@ -450,6 +450,34 @@ h2,
   }
 }
 
+// Guardar siempre a la vista (ADR-149): flota al pie de la pantalla mientras no se llega a su sitio.
+// Va como último hijo del formulario; en el móvil queda encima de la barra inferior.
+.save-bar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-top: 16px;
+  border-radius: var(--hc-radius);
+  background: var(--mat-sys-surface-container-high);
+  box-shadow: var(--mat-sys-level3);
+
+  @media (max-width: 767.98px) {
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+// Las pestañas recortan su contenido creando otra zona de scroll, y ahí «sticky» no se pega
+.mat-mdc-tab-body-wrapper:has(.save-bar),
+.mat-mdc-tab-body.mat-mdc-tab-body-active:has(.save-bar),
+.mat-mdc-tab-body-content:has(.save-bar) {
+  overflow: clip visible !important;
+}
+
 // «Ver como esta persona» (ADR-089): siempre a la vista
 .impersonation {
   position: sticky;

@@ -1,3 +1,4 @@
+import { KeepTab } from '../../../shared/back-link';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -29,6 +30,7 @@ import { I18nInput } from '../../../shared/i18n-input';
 @Component({
   selector: 'hc-admin-notifications',
   imports: [
+    KeepTab,
     MatButtonModule,
     MatIconModule,
     MatSlideToggleModule,
@@ -39,7 +41,7 @@ import { I18nInput } from '../../../shared/i18n-input';
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('admin.notifications.title') }}</h1>
-      <mat-tab-group animationDuration="0ms">
+      <mat-tab-group hcKeepTab animationDuration="0ms">
         <mat-tab [label]="t('admin.notifications.channels')">
           <p class="muted">{{ t('admin.notifications.channelsLead') }}</p>
           @for (c of channels(); track c.code) {

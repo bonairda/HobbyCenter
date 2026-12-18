@@ -99,9 +99,10 @@ final class ItemDtos {
 			@Schema(requiredMode = REQUIRED) boolean canEdit, @Schema(requiredMode = REQUIRED) boolean canModerate) {
 	}
 
+	/** @param detail lo que lo distingue de otro con el mismo título: edición y número de una carta, y el año */
 	record ItemSuggestionView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String title,
 			@Schema(requiredMode = REQUIRED) String hobby, @Schema(requiredMode = REQUIRED) String contentType,
-			String contentTypeName, String coverUrl) {
+			String contentTypeName, String coverUrl, String detail) {
 	}
 
 }

@@ -124,7 +124,7 @@ interface ReleaseForm {
             >
               <mat-icon>add</mat-icon>{{ t('admin.releases.addChange') }}
             </button>
-            <div class="actions">
+            <div class="save-bar">
               <button mat-button (click)="form.set(null)">{{ t('common.cancel') }}</button>
               <button mat-flat-button (click)="save(f)" [disabled]="saving()">
                 {{ t('common.save') }}

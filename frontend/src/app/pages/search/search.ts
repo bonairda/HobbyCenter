@@ -1,3 +1,4 @@
+import { keepOnBack, pagesUpTo } from '../../core/navigation/back.service';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -183,7 +184,15 @@ export class Search {
   protected readonly loading = signal(false);
   private page = 0;
 
+  /** Páginas vistas antes de irse (al volver atrás). */
+  private restorePage = 0;
+
   constructor() {
+    keepOnBack(
+      'search',
+      () => this.page,
+      (p) => (this.restorePage = p),
+    );
     effect(() => {
       this.q();
       this.type();
@@ -228,10 +237,11 @@ export class Search {
   protected fetchItems(append: boolean): void {
     const q = this.q()?.trim();
     if (!q) return;
-    this.page = append ? this.page + 1 : 0;
+    this.page = append ? this.page + 1 : this.restorePage;
+    this.restorePage = 0;
     this.loading.set(true);
-    this.api
-      .invoke(searchItems, { q, page: this.page, size: 24 })
+    const get = (page: number) => this.api.invoke(searchItems, { q, page, size: 24 });
+    (append ? get(this.page) : pagesUpTo(this.page, get))
       .then((page) => {
         this.items.set(append ? [...this.items(), ...page.content] : page.content);
         this.total.set(page.totalElements);

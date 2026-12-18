@@ -116,7 +116,7 @@ function localInput(iso?: string | null): string {
               f.message[lang.current()] || f.message['es'] || t('admin.announcements.previewEmpty')
             }}
           </div>
-          <div class="buttons">
+          <div class="save-bar">
             <button mat-flat-button type="submit" [disabled]="!f.message['es']?.trim()">
               {{ t('common.save') }}
             </button>

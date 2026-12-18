@@ -28,7 +28,7 @@ final class ForeignFormats {
 
 	/** Columnas de salida (nombres que entiende el importador). */
 	static final List<String> HEADER = List.of("title", "code", "in_collection", "in_wishlist", "wishlist_priority",
-			"tracking_status", "personal_rating", "started_at", "finished_at", "notes", "for_trade", "progress");
+			"tracking_status", "personal_rating", "started_at", "finished_at", "notes", "for_trade", "progress", "year");
 
 	enum Format {
 
@@ -97,8 +97,8 @@ final class ForeignFormats {
 			if (code.isEmpty()) {
 				code = isbn(get(r, h, "isbn"));
 			}
-			out.add(row(get(r, h, "title"), code, !toRead && (owned || status.isEmpty()), toRead, "", status,
-					scale(get(r, h, "my rating"), 5), "", date(get(r, h, "date read")), "", false));
+			out.add(withYear(row(get(r, h, "title"), code, !toRead && (owned || status.isEmpty()), toRead, "", status,
+					scale(get(r, h, "my rating"), 5), "", date(get(r, h, "date read")), "", false), get(r, h, "original publication year")));
 		}
 		return out;
 	}
@@ -117,8 +117,8 @@ final class ForeignFormats {
 			if (watched.isEmpty() && !watchlist) {
 				watched = date(get(r, h, "date"));
 			}
-			out.add(row(get(r, h, "name"), "", !watchlist, watchlist, "", watchlist ? "" : "COMPLETED",
-					scale(get(r, h, "rating"), 5), "", watched, "", false));
+			out.add(withYear(row(get(r, h, "name"), "", !watchlist, watchlist, "", watchlist ? "" : "COMPLETED",
+					scale(get(r, h, "rating"), 5), "", watched, "", false), get(r, h, "year")));
 		}
 		return out;
 	}
@@ -134,9 +134,9 @@ final class ForeignFormats {
 				continue; // Ni lo tiene ni lo quiere (jugado, tenido antes…)
 			}
 			String priority = get(r, h, "wishlistpriority");
-			out.add(row(get(r, h, "objectname"), "", own, wish && !own,
+			out.add(withYear(row(get(r, h, "objectname"), "", own, wish && !own,
 					wish && !own && priority.matches("[1-5]") ? priority : "", "", scale(get(r, h, "rating"), 10), "",
-					"", get(r, h, "comment"), own && flag(get(r, h, "fortrade"))));
+					"", get(r, h, "comment"), own && flag(get(r, h, "fortrade"))), get(r, h, "yearpublished")));
 		}
 		return out;
 	}
@@ -194,7 +194,14 @@ final class ForeignFormats {
 			String priority, String status, String rating, String started, String finished, String notes,
 			boolean forTrade, String progress) {
 		return List.of(title, code, yes(inCollection), yes(inWishlist), priority, status, rating, started, finished,
-				notes == null ? "" : notes, yes(forTrade), progress);
+				notes == null ? "" : notes, yes(forTrade), progress, "");
+	}
+
+	/** El año de salida, para no confundir dos con el mismo título (ADR-148). */
+	private static List<String> withYear(List<String> row, String year) {
+		List<String> out = new ArrayList<>(row);
+		out.set(HEADER.indexOf("year"), year);
+		return out;
 	}
 
 	/** «No» va vacío: lo que otra app no dice no quita nada de lo que ya hay en la colección. */

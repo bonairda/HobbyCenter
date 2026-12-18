@@ -1,3 +1,4 @@
+import { BackLink } from '../../shared/back-link';
 import { MessagesService } from '../../core/messages/messages.service';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -294,6 +295,7 @@ export class ShopReservations {
 @Component({
   selector: 'hc-reservation-detail',
   imports: [
+    BackLink,
     Stars,
     DatePipe,
     FormsModule,
@@ -310,7 +312,7 @@ export class ShopReservations {
       @if (r(); as r) {
         <a
           class="back"
-          [routerLink]="r.asShop ? ['/shop', r.shop.slug, 'reservations'] : ['/reservations']"
+          [hcBack]="r.asShop ? ['/shop', r.shop.slug, 'reservations'] : ['/reservations']"
         >
           <mat-icon>arrow_back</mat-icon
           >{{ r.asShop ? t('reservations.shopTitle') : t('reservations.mine') }}

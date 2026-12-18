@@ -1,3 +1,4 @@
+import { KeepTab } from '../../shared/back-link';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -37,6 +38,7 @@ import { PersonView } from '../../api/models/person-view';
 @Component({
   selector: 'hc-friends',
   imports: [
+    KeepTab,
     NgTemplateOutlet,
     RouterLink,
     MatButtonModule,
@@ -81,7 +83,7 @@ import { PersonView } from '../../api/models/person-view';
         </section>
       }
 
-      <mat-tab-group animationDuration="0ms">
+      <mat-tab-group hcKeepTab animationDuration="0ms">
         <mat-tab [label]="t('friends.tabs.friends', { count: friends().length })">
           <ul class="people">
             @for (f of friends(); track f.user.username) {
