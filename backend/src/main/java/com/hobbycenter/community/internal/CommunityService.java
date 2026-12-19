@@ -206,10 +206,11 @@ class CommunityService {
 
 	/** Los temas con actividad más reciente de las comunidades que esta persona puede leer (ADR-176). */
 	@Transactional(readOnly = true)
-	List<RecentTopicView> recentTopics(UUID viewer, String hobby, String section, int limit) {
+	List<RecentTopicView> recentTopics(UUID viewer, String hobby, String section, String community, int limit) {
 		UUID hobbyId = hobby == null || hobby.isBlank() ? null
 				: hobbies.activeHobby(hobby).map(HobbySummary::id).orElse(new UUID(0L, 0L));
 		boolean bySection = section != null && !section.isBlank();
+		boolean byCommunity = community != null && !community.isBlank();
 		var query = jdbc.sql("""
 				SELECT t.*, c.slug AS community_slug, c.name AS community_name
 				FROM topics t JOIN communities c ON c.id = t.community_id AND c.deleted_at IS NULL
@@ -218,7 +219,7 @@ class CommunityService {
 				  AND (c.visibility = 'PUBLIC' OR EXISTS (
 				       SELECT 1 FROM community_members m
 				       WHERE m.community_id = c.id AND m.user_id = :viewer AND m.status = 'ACTIVE'))
-				""" + (hobbyId != null ? " AND c.hobby_id = :hobby" : "") + (bySection ? " AND c.section = :section" : "")
+				""" + (hobbyId != null ? " AND c.hobby_id = :hobby" : "") + (bySection ? " AND c.section = :section" : "") + (byCommunity ? " AND c.slug = :community" : "")
 				+ " ORDER BY t.last_post_at DESC LIMIT :limit")
 			.param("viewer", viewer == null ? new UUID(0L, 0L) : viewer)
 			.param("limit", Math.clamp(limit, 1, 20));
@@ -227,6 +228,9 @@ class CommunityService {
 		}
 		if (bySection) {
 			query = query.param("section", section);
+		}
+		if (byCommunity) {
+			query = query.param("community", community);
 		}
 		record Row(Topic topic, String slug, String name) {
 		}

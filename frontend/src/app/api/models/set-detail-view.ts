@@ -5,6 +5,7 @@ import { SetMemberView } from '../models/set-member-view';
 import { SetRarityView } from '../models/set-rarity-view';
 import { SetSummaryView } from '../models/set-summary-view';
 export interface SetDetailView {
+  coverChosen: boolean;
   members: Array<SetMemberView>;
   rarities: Array<SetRarityView>;
   set: SetSummaryView;

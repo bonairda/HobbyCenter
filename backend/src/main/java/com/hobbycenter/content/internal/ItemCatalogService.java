@@ -286,6 +286,11 @@ class ItemCatalogService implements ItemCatalog {
 	}
 
 	@Override
+	public boolean catalogSetCoverChosen(UUID contentTypeId, String value, UUID coverItemId) {
+		return cardSets.coverChosen(contentTypeId, value, coverItemId);
+	}
+
+	@Override
 	public Map<UUID, CatalogSetRef> catalogSetOf(Collection<UUID> itemIds) {
 		return cardSets.setOf(itemIds);
 	}

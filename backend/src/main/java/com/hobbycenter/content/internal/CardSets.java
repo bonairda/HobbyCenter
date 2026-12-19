@@ -25,6 +25,7 @@ import com.hobbycenter.content.ItemCatalog.CatalogSet;
 import com.hobbycenter.content.ItemCatalog.CatalogSetRef;
 import com.hobbycenter.content.ItemCatalog.HobbySection;
 import com.hobbycenter.content.ItemCatalog.SetMember;
+import com.hobbycenter.shared.web.ApiException;
 
 /**
  * Sets de cartas (ADR-116): los items publicados de un tipo de contenido con el mismo valor en el
@@ -162,16 +163,19 @@ class CardSets {
 	}
 
 	/**
-	 * La portada es, entre las cartas con imagen, la que lleva la rareza preferida (las SAR de Pokémon);
-	 * si hay varias o ninguna, la más cara (ADR-173).
+	 * La portada es la que eligió la administración y, si no, la carta con imagen más cara. Si el tipo declara una rareza preferida, la más cara
+	 * de esa rareza, si hay alguna (ADR-173).
 	 */
 	private List<CatalogSet> query(ContentTypeSummary type, String onlyValue) {
 		SetGrouping g = type.setGrouping();
 		return jdbc.sql("""
 				SELECT k, max(nm) AS name, max(grp) AS grp, count(*) AS size, min(release_date) AS released,
-				       (array_agg(id ORDER BY (cover_file_id IS NULL), preferred DESC, price DESC NULLS LAST,
+				       (array_agg(id ORDER BY chosen DESC, (cover_file_id IS NULL), preferred DESC, price DESC NULLS LAST,
 				                  release_date NULLS LAST, id))[1] AS cover
 				FROM (SELECT id, release_date, cover_file_id,
+				             EXISTS (SELECT 1 FROM set_covers c
+				                     WHERE c.content_type_id = :type AND c.item_id = items.id
+				                       AND c.set_value = coalesce(nullif(attributes ->> :key, ''), attributes ->> :name)) AS chosen,
 				             coalesce(attributes ->> :cover = :coverValue, false) AS preferred,
 				             CASE WHEN jsonb_typeof(attributes -> :price -> 'amount') = 'number'
 				                  THEN (attributes -> :price ->> 'amount')::numeric END AS price,
@@ -195,6 +199,48 @@ class CardSets {
 					blankToNull(rs.getString("grp")), rs.getInt("size"),
 					rs.getObject("released", LocalDate.class), rs.getObject("cover", UUID.class)))
 			.list();
+	}
+
+	/** Si la portada del set la eligió la administración (ADR-173). */
+	@Transactional(readOnly = true)
+	boolean coverChosen(UUID contentTypeId, String value, UUID cover) {
+		return jdbc.sql("""
+				SELECT EXISTS (SELECT 1 FROM set_covers
+				               WHERE content_type_id = :type AND set_value = :value AND item_id = :cover)
+				""").param("type", contentTypeId).param("value", value).param("cover", cover).query(Boolean.class).single();
+	}
+
+	/** Pone una carta de portada de su expansión. */
+	@Transactional
+	void chooseCover(UUID itemId) {
+		CatalogSetRef set = setOfCard(itemId);
+		jdbc.sql("""
+				INSERT INTO set_covers (content_type_id, set_value, item_id) VALUES (:type, :value, :item)
+				ON CONFLICT (content_type_id, set_value) DO UPDATE SET item_id = excluded.item_id, chosen_at = now()
+				""").param("type", set.contentTypeId()).param("value", set.value()).param("item", itemId).update();
+	}
+
+	/** La expansión de esa carta vuelve a tener la portada automática. */
+	@Transactional
+	void clearCover(UUID itemId) {
+		CatalogSetRef set = setOfCard(itemId);
+		jdbc.sql("DELETE FROM set_covers WHERE content_type_id = :type AND set_value = :value")
+			.param("type", set.contentTypeId())
+			.param("value", set.value())
+			.update();
+	}
+
+	/** Al unir una carta repetida, la portada pasa a la que queda. */
+	void coverMerged(UUID source, UUID target) {
+		jdbc.sql("UPDATE set_covers SET item_id = :target WHERE item_id = :source")
+			.param("target", target)
+			.param("source", source)
+			.update();
+	}
+
+	private CatalogSetRef setOfCard(UUID itemId) {
+		return Optional.ofNullable(setOf(List.of(itemId)).get(itemId))
+			.orElseThrow(() -> ApiException.unprocessable("not-in-set", "The item is not in any expansion"));
 	}
 
 	/** Cartas del set por número (las que no tienen número, al final por título). */

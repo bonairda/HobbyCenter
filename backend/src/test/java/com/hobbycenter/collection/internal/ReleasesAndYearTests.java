@@ -91,12 +91,20 @@ class ReleasesAndYearTests {
 			assertThat(json).extractingPath("$.inCollection").isEqualTo(true);
 		});
 
+		// Tampoco se puede valorar lo que nadie ha probado (ADR-180)
+		String reviews = "/api/v1/items/" + item + "/reviews";
+		assertThat(send(ana, "GET", reviews, null)).bodyJson().extractingPath("$.canReview").isEqualTo(false);
+		MvcTestResult early = send(ana, "PUT", reviews + "/me", "{\"rating\":10}");
+		assertThat(early).hasStatus(422);
+		assertThat(body(early)).contains("item-not-released-review");
+
 		// El día que sale, ya se puede
 		jdbc.sql("UPDATE items SET release_date = :d WHERE id = :i")
 			.param("d", Date.valueOf(LocalDate.now(java.time.ZoneOffset.UTC)))
 			.param("i", item)
 			.update();
 		assertThat(send(ana, "PUT", mine, "{\"inCollection\":true,\"trackingStatus\":\"COMPLETED\"}")).hasStatusOk();
+		assertThat(send(ana, "PUT", reviews + "/me", "{\"rating\":10}")).hasStatus(201);
 	}
 
 	@Test
@@ -151,6 +159,13 @@ class ReleasesAndYearTests {
 				assertThat(json).extractingPath("$.mostLogged[0].sessions").isEqualTo(1);
 				assertThat(json).extractingPath("$.reviews").isEqualTo(1);
 				assertThat(json).extractingPath("$.favorites[0].rating").isEqualTo(9);
+				assertThat(json).extractingPath("$.privateSessions").isNull();
+			});
+		// A su dueño se le dice cuántas entradas privadas no se cuentan (ADR-180)
+		assertThat(send(ana, "GET", "/api/v1/users/" + ana.username() + "/year/" + year, null)).bodyJson()
+			.satisfies(json -> {
+				assertThat(json).extractingPath("$.sessions").isEqualTo(1);
+				assertThat(json).extractingPath("$.privateSessions").isEqualTo(1);
 			});
 		assertThat(send(null, "GET", "/api/v1/users/" + ana.username() + "/year/" + (year + 1), null)).hasStatus(404);
 	}

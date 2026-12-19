@@ -160,7 +160,6 @@ const POLL_MS = 10_000;
     :host {
       display: flex;
       flex-direction: column;
-      max-width: 760px;
     }
     .head {
       display: flex;
@@ -204,7 +203,7 @@ const POLL_MS = 10_000;
       display: flex;
       align-items: center;
       gap: 2px;
-      max-width: 85%;
+      max-width: min(85%, 640px);
     }
     .msg.mine {
       align-self: flex-end;

@@ -509,6 +509,12 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 - **Integration:** se vuelve a pedir TCGdex entero (`checksum` y `last_sync_at` a null).
 - **Textos:** el widget `NOW_PLAYING` pasa a «Por estado: jugando, viendo…» (en el panel se titula como su estado); el menú «Mis sets», a «Listas» (`/h/:hobby/lists`), y «Mis series», a «Listas y series»; los avisos y logros de sets hablan de expansiones y listas.
 
+## Versión 0.27.21 (V106) <a id="v106"></a>
+
+[ADR-173](08-registro-decisiones.md#adr-173).
+- **Content:** `set_covers` (nueva): clave (`content_type_id`, `set_value`), `item_id` y `chosen_at`. La portada que eligió la administración para una expansión; se borra con la carta.
+- **Configuration:** la carta de TCG pierde `cover` y `coverValue` de su `set_grouping`; la portada sale de `price`.
+
 ## Resumen de cambios frente a la lista de v3
 
 | v3 | Ahora |

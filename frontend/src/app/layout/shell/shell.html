@@ -74,7 +74,7 @@
               routerLinkActive
               #rla="routerLinkActive"
               [routerLinkActiveOptions]="{ exact: item.route === '/' }"
-              [activated]="rla.isActive"
+              [activated]="rla.isActive || (item.route === '/communities' && inCommunity())"
               (click)="isMobile() && drawer.close()"
             >
               @if (item.icon) {

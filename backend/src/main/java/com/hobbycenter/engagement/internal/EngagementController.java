@@ -250,7 +250,8 @@ class EngagementController {
 			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) boolean collectionShown, @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) List<YearHobbyView> hobbies, @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) long added, @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) long completed,
 			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) long sessions, @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) long minutes, @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) List<YearItemView> finished, @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) List<YearItemView> mostLogged,
 			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) long reviews, Double reviewAverage, @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) List<YearItemView> favorites,
-			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) List<YearBadgeView> achievements, @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int goalsReached, @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int goals) {
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) List<YearBadgeView> achievements, @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int goalsReached, @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int goals,
+			@io.swagger.v3.oas.annotations.media.Schema(description = "Entradas privadas del diario que no se cuentan; solo lo ve su dueño") Long privateSessions) {
 	}
 
 	/** «Tu año en HobbyCenter»: lo añadido, terminado, jugado y valorado ese año (sin datos privados). */
@@ -260,7 +261,7 @@ class EngagementController {
 			throw com.hobbycenter.shared.web.ApiException.notFound("Year");
 		}
 		PublicUser owner = reviews.visibleUser(username, viewer());
-		YearReviewService.Review r = yearReviews.of(owner, year);
+		YearReviewService.Review r = yearReviews.of(owner, year, owner.id().equals(viewer()));
 		var c = r.collection();
 		List<YearHobbyView> hobbies = c == null ? List.of()
 				: c.hobbies().stream().map(h -> new YearHobbyView(h.slug(), com.hobbycenter.shared.i18n.I18n.resolve(h.name()),
@@ -280,7 +281,7 @@ class EngagementController {
 				r.favorites().stream().map(f -> new YearItemView(f.itemId(), f.title(), f.hobby(), f.coverUrl(), f.rating(),
 						null)).toList(),
 				r.achievements().stream().map(b -> new YearBadgeView(b.code(), b.name(), b.icon())).toList(),
-				r.goalsReached(), r.goals());
+				r.goalsReached(), r.goals(), r.privateSessions());
 	}
 
 	// --- Administración ----------------------------------------------------------------------

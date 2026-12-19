@@ -2303,15 +2303,17 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 
 **Consecuencias:** `TrackingStates` (estados equivalentes) sigue valiendo para logros, retos e importaciones, donde se suman. Si un hobby cambia el nombre de un estado, pasa a ser otro en el panel.
 
-### ADR-173 · La portada de una expansión es una SAR <a id="adr-173"></a>
-**Contexto:** la portada de una expansión era su primera carta con imagen, casi siempre una común. Se quiere una SAR (*Special Illustration Rare*). `rarity` agrupa rarezas de todos los juegos y no las distingue, y no todas las expansiones tienen: las SAR existen desde Escarlata y Púrpura.
+### ADR-173 · La portada de una expansión es su carta más cara, o la que elija el equipo <a id="adr-173"></a>
+**Contexto:** la portada de una expansión era su primera carta con imagen, casi siempre una común. Primero se pidió una SAR (*Special Illustration Rare*) y, al verlo (0.27.21), la más cara sin más: hay promos e hiper raras que valen más. `rarity` agrupa rarezas de todos los juegos y no las distingue, y no todas las expansiones tienen: las SAR existen desde Escarlata y Púrpura.
 
 **Decisión:**
-- `set_grouping` gana `cover` (atributo), `coverValue` (valor preferido) y `price` (atributo de precio). Entre las cartas con imagen, la portada es la que tiene ese valor; si hay varias o ninguna, la más cara; y si no hay precios, la de antes.
+- La portada es, entre las cartas con imagen, la más cara (`price` en `set_grouping`, el atributo de precio). Si no hay precios, la primera.
+- `cover` (atributo) y `coverValue` (valor preferido) quedan como opción: si se rellenan, gana la más cara con ese valor. De serie van vacíos (V106 quita la preferencia por las SAR).
 - Atributo nuevo `rarityDetail` («Rareza exacta»), la rareza tal cual la da TCGdex. Es una lista abierta ([ADR-139](#adr-139)), así que también se puede filtrar por ella. V105 vuelve a pedir Pokémon para rellenarlo.
 - Se edita en la administración, junto al resto de atributos de las expansiones.
+- Quien tiene `content.item.write` puede elegir otra desde la página de la expansión («Elegir portada» y tocar una carta) o volver a la más cara. Se guarda en `set_covers` y queda en la auditoría. Si la carta elegida deja de estar publicada o cambia de expansión, vuelve la automática; si se une con otra, pasa a la que queda.
 
-**Consecuencias:** otro juego puede elegir su rareza sin tocar código. La portada puede cambiar si cambian los precios. Hasta que se vuelve a pedir una carta no se sabe si es SAR, y su expansión sigue con la portada anterior.
+**Consecuencias:** otro juego puede elegir su rareza sin tocar código. La portada puede cambiar si cambian los precios. Mientras a una expansión le falten precios, su portada es la más cara de las que ya lo tienen.
 
 ### ADR-174 · Lo pendiente se pide ya y el precio, al abrir la carta <a id="adr-174"></a>
 **Contexto:** el precio de Cardmarket ([ADR-162](#adr-162)) no salía en ninguna carta. La migración había dejado todas las fichas listas para volver a pedirse ([ADR-138](#adr-138)), pero eso esperaba a la siguiente sincronización: semanal en TCGdex y ninguna en Scryfall y YGOPRODeck. Además, un precio de hace una semana no sirve de mucho.
@@ -2369,3 +2371,29 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 - El calendario de lanzamientos se dibuja siempre, aunque no salga nada ese mes.
 
 **Consecuencias:** quien juega en acceso anticipado a algo con fecha futura no lo puede marcar hasta que salga o se corrija la fecha. Si la fecha se retrasa, el recordatorio sigue en pie.
+
+### ADR-179 · El precio de Cardmarket cuenta en el valor de la colección <a id="adr-179"></a>
+**Contexto:** el valor de la colección ([ADR-100](#adr-100)) solo conocía lo vendido y lo pedido en HobbyCenter. Una colección de cartas salía a cero aunque cada ficha enseñara su precio de Cardmarket ([ADR-162](#adr-162)).
+
+**Decisión:**
+- `PriceSource` tiene un tercer tipo, `MARKET`: un precio de referencia de fuera. Lo da `CardPriceSource` (módulo `content`) leyendo, en céntimos, el atributo que cada tipo declara en `set_grouping.price`.
+- Manda lo vendido aquí; si no hay ventas, el mercado, y solo en último lugar lo que se pide ahora. `basis` pasa a ser `SALES`, `MARKET` o `ASKING`.
+- La misma estimación orienta el precio al anunciar algo («Vale unos…», con «Usar este precio»).
+
+**Consecuencias:** otro tipo de contenido con precio de referencia solo tiene que declararlo en `set_grouping.price`. El valor de una colección de cartas sube de golpe el día que se actualiza: el histórico no se rehace.
+
+### ADR-180 · Repaso de la aplicación como usuario <a id="adr-180"></a>
+**Contexto:** un recorrido completo con una cuenta nueva sacó fallos pequeños y pantallas que obligaban a dar rodeos o dejaban media pantalla vacía.
+
+**Decisión:**
+- **Reseñas:** lo que aún no ha salido no se puede valorar (422 `item-not-released-review`), con el mismo criterio de fecha de [ADR-178](#adr-178). Quien ya tenía la suya la puede editar y borrar.
+- **En curso:** el widget «Jugando ahora» del inicio, sin hobby y con su opción de serie, enseña todo lo que se tiene en curso en cualquier hobby. Los que ya tenían un estado elegido siguen igual ([ADR-172](#adr-172)).
+- **Vender:** `/marketplace/sell` sin item enseña la colección para elegir qué anunciar (solo lo que se puede vender). «Vender el tuyo» sale en una ficha solo si se tiene.
+- **Listas:** quien puede editar una lista busca y añade desde ella (`hc-list-add`).
+- **Comunidad:** cabecera con su imagen o el color de su hobby, «Nuevo tema» a mano (`?new=1` abre el formulario del foro), los últimos temas y los foros al lado.
+- **Tu año:** cuenta lo público, como antes; al dueño le dice además cuántas entradas privadas del diario se quedan fuera (`privateSessions`).
+- **Ancho:** perfil, actividad, avisos, mensajes, foros y listas usan todo el ancho; lo que se lee en tarjetas va en rejilla.
+- **Escáner:** en un hobby con cartas se abre en «Carta».
+- **Color:** el terciario de Material salía azul puro en oscuro; ahora es un tono suave del propio tema, salvo en las paletas para daltonismo.
+
+**Consecuencias:** una pantalla nueva no limita su ancho salvo en texto largo y formularios.

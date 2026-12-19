@@ -23,6 +23,7 @@ import { CommentView } from '../api/models/comment-view';
 import { AuthService } from '../core/auth/auth.service';
 import { problemKey } from '../core/errors/problem';
 import { LanguageService } from '../core/i18n/language.service';
+import { CoverPlaceholder } from './cover-placeholder';
 import { ReportDialog } from './report-button';
 
 export const REACTIONS: { code: string; emoji: string }[] = [
@@ -37,6 +38,7 @@ export const REACTIONS: { code: string; emoji: string }[] = [
 @Component({
   selector: 'hc-activity-card',
   imports: [
+    CoverPlaceholder,
     DatePipe,
     FormsModule,
     RouterLink,
@@ -121,7 +123,9 @@ export const REACTIONS: { code: string; emoji: string }[] = [
             @if (a.item.coverUrl) {
               <img [src]="a.item.coverUrl" alt="" loading="lazy" />
             } @else {
-              <span class="nocover"><mat-icon>image</mat-icon></span>
+              <span class="nocover"
+                ><hc-cover-placeholder [title]="a.item.title" [hobby]="a.item.hobby"
+              /></span>
             }
             <strong>{{ a.item.title }}</strong>
           </a>
@@ -265,8 +269,8 @@ export const REACTIONS: { code: string; emoji: string }[] = [
         border-radius: var(--hc-radius-sm);
         object-fit: contain;
         background: var(--mat-sys-surface-container-high);
-        display: grid;
-        place-items: center;
+        position: relative;
+        overflow: hidden;
       }
     }
     footer {

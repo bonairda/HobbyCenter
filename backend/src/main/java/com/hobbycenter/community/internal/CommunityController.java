@@ -176,8 +176,9 @@ class CommunityController {
 	/** Temas con actividad reciente en las comunidades que puedes leer (ADR-176). */
 	@GetMapping("/topics/recent")
 	List<RecentTopicView> listRecentTopics(@RequestParam(required = false) String hobby,
-			@RequestParam(required = false) String section, @RequestParam(defaultValue = "8") int limit) {
-		return service.recentTopics(viewer(), hobby, section, limit);
+			@RequestParam(required = false) String section, @RequestParam(required = false) String community,
+			@RequestParam(defaultValue = "8") int limit) {
+		return service.recentTopics(viewer(), hobby, section, community, limit);
 	}
 
 	@GetMapping("/topics/{id}")

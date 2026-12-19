@@ -81,7 +81,8 @@ class TrackingStatesByTypeTests {
 		String states = AuthTestSupport
 			.contentOf(get(ana, "/api/v1/widgets/tracking-states").getResponse());
 		java.util.List<String> names = com.jayway.jsonpath.JsonPath.read(states, "$[*].label");
-		assertThat(names).doesNotHaveDuplicates().contains("Jugando", "Viendo", "Leyendo").doesNotContain("En curso");
+		// «En curso» puede salir: es el de un hobby sin nombres propios (otras pruebas crean alguno)
+		assertThat(names).doesNotHaveDuplicates().contains("Jugando", "Viendo", "Leyendo");
 
 		assertThat(insights.entries(me, null, CollectionInsights.Kind.TRACKING, "PLAYING",
 				10, false)).extracting("title").containsExactly("Un juego");
@@ -91,6 +92,9 @@ class TrackingStatesByTypeTests {
 		// Lo mismo se llame como se llame su código: una serie y un anime se ven
 		assertThat(insights.entries(me, null, CollectionInsights.Kind.TRACKING, watching,
 				10, false)).extracting("title").containsExactlyInAnyOrder("Un anime", "Una serie");
+		// Sin elegir estado, todo lo que está en curso, lo llame como lo llame cada hobby (ADR-180)
+		assertThat(insights.entries(me, null, CollectionInsights.Kind.TRACKING, null, 10, false)).extracting("title")
+			.containsExactlyInAnyOrder("Un juego", "Un anime", "Un manga", "Una serie");
 		assertThat(insights.namedCounts(me, null, false)).extracting(c -> c.label().get("es") + " " + c.count())
 			.containsExactlyInAnyOrder("Jugando 1", "Viendo 2", "Leyendo 1");
 	}

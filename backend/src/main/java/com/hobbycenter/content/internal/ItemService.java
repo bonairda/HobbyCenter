@@ -49,6 +49,7 @@ import com.hobbycenter.content.internal.ItemDtos.UpdateItemRequest;
 import com.hobbycenter.entitlements.EntitlementService;
 import com.hobbycenter.files.FileCatalog;
 import com.hobbycenter.files.FileCatalog.FilePurpose;
+import com.hobbycenter.shared.admin.AdminActionRecorded;
 import com.hobbycenter.shared.i18n.I18n;
 import com.hobbycenter.shared.security.CurrentUser;
 import com.hobbycenter.shared.web.ApiException;
@@ -95,9 +96,11 @@ class ItemService {
 
 	private final Clock clock;
 
+	private final CardSets cardSets;
+
 	ItemService(ItemRepository items, ItemRelationRepository relations, ItemSearch search, ItemViews views,
 			HobbyCatalog catalog, AttributeValidator validator, FileCatalog files, EntitlementService entitlements,
-			ApplicationEventPublisher events, JdbcClient jdbc, Clock clock) {
+			ApplicationEventPublisher events, JdbcClient jdbc, Clock clock, CardSets cardSets) {
 		this.items = items;
 		this.relations = relations;
 		this.search = search;
@@ -109,6 +112,7 @@ class ItemService {
 		this.events = events;
 		this.jdbc = jdbc;
 		this.clock = clock;
+		this.cardSets = cardSets;
 	}
 
 	// --- Lectura pública --------------------------------------------------------
@@ -504,8 +508,25 @@ class ItemService {
 				  AND NOT EXISTS (SELECT 1 FROM item_editions t WHERE t.item_id = :target AND t.deleted_at IS NULL
 				                  AND lower(t.label) = lower(e.label))
 				""").param("target", target.getId()).param("source", item.getId()).update();
+		cardSets.coverMerged(item.getId(), target.getId());
 		events.publishEvent(new ItemMerged(item.getId(), target.getId(), moderator));
 		return detailOf(item);
+	}
+
+	// --- Portada de una expansión (ADR-173) -------------------------------------------
+
+	void chooseSetCover(UUID id) {
+		if (!liveItem(id).isPublished()) {
+			throw ApiException.unprocessable("invalid-status", "Only published items can be a cover");
+		}
+		cardSets.chooseCover(id);
+		events.publishEvent(new AdminActionRecorded(CurrentUser.id(), "admin.set-cover.chosen", "ITEM", id, Map.of()));
+	}
+
+	void clearSetCover(UUID id) {
+		liveItem(id);
+		cardSets.clearCover(id);
+		events.publishEvent(new AdminActionRecorded(CurrentUser.id(), "admin.set-cover.cleared", "ITEM", id, Map.of()));
 	}
 
 	// --- Relaciones ---------------------------------------------------------------

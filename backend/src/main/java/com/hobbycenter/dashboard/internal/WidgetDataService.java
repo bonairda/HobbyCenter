@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 import com.hobbycenter.collection.CollectionInsights;
+import com.hobbycenter.collection.TrackingStates;
 import com.hobbycenter.community.CommunityCatalog;
 import com.hobbycenter.configuration.HobbyCatalog;
 import com.hobbycenter.news.NewsCatalog;
@@ -103,6 +104,11 @@ class WidgetDataService {
 			}
 			case "NOW_PLAYING" -> {
 				String status = config.get("status") instanceof String st && !st.isBlank() ? st : "IN_PROGRESS";
+				if (hobbyId == null && TrackingStates.IN_PROGRESS.equals(status)) {
+					// En un panel de todos los hobbies, sin elegir otro, todo lo que está en curso (ADR-180)
+					yield items(code, insights.entries(owner.id(), null, Kind.TRACKING, null, limit, publicView),
+							I18n.resolve(TrackingStates.label(TrackingStates.IN_PROGRESS, Map.of())));
+				}
 				// El widget se llama como su estado y solo enseña lo que está en él (ADR-172)
 				StatusCount state = insights.trackingState(owner.id(), hobbyId, status).orElse(null);
 				yield state == null ? items(code, List.of(), null)

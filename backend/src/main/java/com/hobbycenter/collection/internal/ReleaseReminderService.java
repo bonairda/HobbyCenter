@@ -3,7 +3,6 @@ package com.hobbycenter.collection.internal;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -54,8 +53,7 @@ class ReleaseReminderService {
 	 * queda sin poder marcarlo por la hora del servidor.
 	 */
 	static boolean upcoming(ItemSummary item, Clock clock) {
-		return item.releaseDate() != null
-				&& item.releaseDate().isAfter(LocalDate.now(clock.withZone(ZoneOffset.ofHours(14))));
+		return item.upcoming(clock);
 	}
 
 	void remind(UUID userId, UUID itemId) {

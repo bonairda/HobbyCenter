@@ -32,11 +32,13 @@ import { money } from './market-utils';
     <ng-container *transloco="let t">
       <header class="head">
         <h1 class="page-title">{{ t('market.mine') }}</h1>
+        <a mat-flat-button routerLink="/marketplace/sell"
+          ><mat-icon>add</mat-icon>{{ t('market.sellSomething') }}</a
+        >
         <a mat-stroked-button routerLink="/marketplace"
           ><mat-icon>storefront</mat-icon>{{ t('market.title') }}</a
         >
       </header>
-      <p class="muted">{{ t('market.sellHint') }}</p>
       <mat-tab-group hcKeepTab animationDuration="0ms">
         <mat-tab [label]="t('market.tabs.transactions') + ' (' + transactions().length + ')'">
           <ul class="list">
@@ -147,6 +149,9 @@ import { money } from './market-utils';
     </ng-container>
   `,
   styles: `
+    .head .page-title {
+      margin-inline-end: auto;
+    }
     .head {
       display: flex;
       justify-content: space-between;

@@ -55,6 +55,7 @@ import { NewsCard } from '../../shared/news-card';
 import { ItemReviews } from '../../shared/item-reviews';
 import { NewsView } from '../../api/models/news-view';
 import { ItemActions } from './item-actions';
+import { MyItems } from '../../core/collection/my-items.service';
 import { HobbyDetailView } from '../../api/models/hobby-detail-view';
 import { Dialogs } from '../../shared/dialogs';
 
@@ -315,12 +316,14 @@ import { ShopOffers } from '../shop/shop-extras';
                 } @else {
                   <span class="muted-text">{{ t('market.noneForSale') }}</span>
                 }
-                <a
-                  mat-stroked-button
-                  routerLink="/marketplace/sell"
-                  [queryParams]="{ item: i.id }"
-                  >{{ t('market.sellYours') }}</a
-                >
+                @if (myItems.collection().has(i.id)) {
+                  <a
+                    mat-stroked-button
+                    routerLink="/marketplace/sell"
+                    [queryParams]="{ item: i.id }"
+                    >{{ t('market.sellYours') }}</a
+                  >
+                }
               </div>
             }
 
@@ -370,7 +373,7 @@ import { ShopOffers } from '../shop/shop-extras';
                 </section>
               }
               @if (i.status === 'PUBLISHED' && hobbyInfo()?.hobby?.modules?.includes('REVIEWS')) {
-                <hc-item-reviews [itemId]="i.id" />
+                <hc-item-reviews [itemId]="i.id" [releaseDate]="i.releaseDate" />
               }
 
               @if (news().length) {
@@ -693,6 +696,7 @@ export class ItemDetail {
   protected readonly origin = signal<string | null>(null);
   private readonly back = inject(BackService);
   private readonly api = inject(Api);
+  protected readonly myItems = inject(MyItems);
   private readonly sections = inject(HobbySections);
   private readonly router = inject(Router);
   private readonly snack = inject(MatSnackBar);

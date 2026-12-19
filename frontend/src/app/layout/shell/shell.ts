@@ -215,6 +215,8 @@ export class Shell {
   protected readonly openHobbies = signal(readSet(OPEN_HOBBIES_KEY));
   /** Hobby de la página actual (/h/:hobby…), para teñir sus pantallas con su color. */
   protected readonly currentHobby = signal<string | null>(null);
+  /** Dentro de una comunidad (/c/…) se está en «Comunidades», aunque su ruta no cuelgue de ahí. */
+  protected readonly inCommunity = signal(location.pathname.startsWith('/c/'));
   /** El hobby en el que estás, con sus secciones para las pestañas. */
   protected readonly currentHobbyNav = computed(() => {
     const slug = this.currentHobby();
@@ -321,6 +323,7 @@ export class Shell {
       .subscribe((e) => {
         const slug = /^\/h\/([^/?#]+)/.exec((e as NavigationEnd).urlAfterRedirects)?.[1];
         this.currentHobby.set(slug ?? null);
+        this.inCommunity.set((e as NavigationEnd).urlAfterRedirects.startsWith('/c/'));
         this.canAdd.set(canAddAt((e as NavigationEnd).urlAfterRedirects));
         this.choosing.set(
           /^\/h\/[^/?#]+\/choose(?:[?#]|$)/.test((e as NavigationEnd).urlAfterRedirects),

@@ -82,6 +82,16 @@ $hc-accents: (
   }
 }
 
+// El fondo de lo secundario (avisos, chips, cabeceras): el tono de apoyo muy suave sobre la
+// superficie. El de Material, en oscuro, es un azul puro que no pega con nada (ADR-180).
+html:not(.cv-deutan, .cv-tritan) {
+  --mat-sys-tertiary-container: light-dark(
+    color-mix(in srgb, var(--mat-sys-tertiary) 14%, var(--mat-sys-surface)),
+    color-mix(in srgb, var(--mat-sys-tertiary) 22%, var(--mat-sys-surface-container))
+  );
+  --mat-sys-on-tertiary-container: var(--mat-sys-on-surface);
+}
+
 // Esquinas (ADR-113): una sola escala con tres medidas, que cambia entera con la preferencia.
 //   --hc-radius          lo que contiene: tarjetas, paneles, diálogos, avisos, portadas
 //   --hc-radius-sm       lo pequeño dentro de un contenedor: miniaturas, bloques, filas

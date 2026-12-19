@@ -74,9 +74,11 @@ class SetsController {
 			@Schema(requiredMode = REQUIRED) int total, @Schema(requiredMode = REQUIRED) int owned) {
 	}
 
+	/** @param coverChosen la portada la eligió la administración (ADR-173) */
 	record SetDetailView(@Schema(requiredMode = REQUIRED) SetSummaryView set,
 			@Schema(requiredMode = REQUIRED) List<SetMemberView> members,
-			@Schema(requiredMode = REQUIRED) List<SetRarityView> rarities) {
+			@Schema(requiredMode = REQUIRED) List<SetRarityView> rarities,
+			@Schema(requiredMode = REQUIRED) boolean coverChosen) {
 	}
 
 	record SetGroupView(@Schema(requiredMode = REQUIRED) String code, @Schema(requiredMode = REQUIRED) String label) {
@@ -140,7 +142,8 @@ class SetsController {
 			.map(m -> member(m, items.get(m.itemId()), d))
 			.toList();
 		return new SetDetailView(summary(d.progress(), items), members,
-				d.rarities().stream().map(r -> new SetRarityView(r.code(), r.label(), r.total(), r.owned())).toList());
+				d.rarities().stream().map(r -> new SetRarityView(r.code(), r.label(), r.total(), r.owned())).toList(),
+				sets.coverChosen(d.progress().set()));
 	}
 
 	/** La sección «Listas» de un hobby: expansiones y series que sigo o he empezado y todas mis listas (ADR-177). */

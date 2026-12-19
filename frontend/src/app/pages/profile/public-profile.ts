@@ -285,9 +285,6 @@ import { EmptyState } from '../../shared/states';
       vertical-align: middle;
     }
     .card {
-      max-width: 640px;
-    }
-    .card {
       overflow: hidden;
     }
     /* Portada: la imagen del usuario o un degradado con su color */
@@ -386,7 +383,6 @@ import { EmptyState } from '../../shared/states';
     }
     .activity {
       padding: 16px 0;
-      max-width: 720px;
     }
     .facts {
       display: flex;

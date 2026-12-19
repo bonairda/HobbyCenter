@@ -138,7 +138,7 @@ class ReviewService {
 			.filter(r -> people.containsKey(r.userId()))
 			.map(r -> view(r, people.get(r.userId()), viewer, null, counts.get(r.id())))
 			.toList();
-		return new ItemReviewsView(summary("item_id", itemId, hidden), viewer != null && enabled(item),
+		return new ItemReviewsView(summary("item_id", itemId, hidden), viewer != null && enabled(item) && (mine != null || !item.upcoming(clock)),
 				mine == null ? null : view(mine, people.get(viewer), viewer, null, counts.get(mine.id())), content, p, s, total,
 				(int) Math.ceil(total / (double) s));
 	}
@@ -229,6 +229,10 @@ class ReviewService {
 		ItemSummary item = reviewable(itemId);
 		if (!enabled(item)) {
 			throw ApiException.unprocessable("module-disabled", "Reviews are not enabled in this hobby");
+		}
+		// Lo que aún no ha salido no lo ha probado nadie (ADR-180); una reseña de antes se puede editar
+		if (item.upcoming(clock) && find(itemId, userId).isEmpty()) {
+			throw ApiException.unprocessable("item-not-released-review", "The item is not out yet: it cannot be reviewed");
 		}
 		if (r.rating() == null || r.rating() < 1 || r.rating() > 10) {
 			throw ApiException.badRequest("validation", "rating: 1-10");

@@ -644,7 +644,13 @@ export class Scan implements OnDestroy {
       untracked(() => {
         this.api
           .invoke(getActiveHobby, { slug })
-          .then((d) => this.detail.set(d))
+          .then((d) => {
+            this.detail.set(d);
+            // Donde hay cartas se viene a leer cartas: no llevan código de barras
+            if (!restored && !this.searched() && d.contentTypes.some((c) => c.code === 'CARD')) {
+              if (this.mode() !== 'text') this.setMode('text');
+            }
+          })
           .catch(() => this.detail.set(null));
       });
     });

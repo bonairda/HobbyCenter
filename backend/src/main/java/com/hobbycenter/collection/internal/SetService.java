@@ -247,6 +247,13 @@ public class SetService {
 		};
 	}
 
+	/** La portada la eligió la administración, en vez de salir por precio (ADR-173). */
+	@Transactional(readOnly = true)
+	boolean coverChosen(SetInfo set) {
+		return set.key().kind() == Kind.CARD && set.coverItemId() != null
+				&& catalog.catalogSetCoverChosen(set.key().id(), set.key().value(), set.coverItemId());
+	}
+
 	SetInfo require(SetKey key, UUID viewer) {
 		SetInfo info = info(key, viewer).orElseThrow(() -> ApiException.notFound("Set"));
 		if (rules.activeHobby(info.hobbyId()).isEmpty()) {

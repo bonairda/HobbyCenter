@@ -28,8 +28,8 @@ import com.hobbycenter.shared.pricing.PriceSource.PricePoint;
 
 /**
  * Valor estimado de los items y de la colección (ADR-100). Para cada item: la mediana de las
- * ventas cerradas de los últimos 90 días en el mercado y en las tiendas; si no hay, la mediana de lo
- * que se pide ahora. Si la copia es de una edición con al menos 2 precios propios, se usa la de esa
+ * ventas cerradas de los últimos 90 días en el mercado y en las tiendas; si no hay, el precio de
+ * Cardmarket en las cartas que lo traen (ADR-179); y si tampoco, la mediana de lo que se pide ahora. Si la copia es de una edición con al menos 2 precios propios, se usa la de esa
  * edición. Solo se suman importes en la moneda más usada (sin conversiones).
  */
 @Service
@@ -41,7 +41,7 @@ public class ValuationService {
 
 	static final int MIN_EDITION_SAMPLES = 2;
 
-	/** Valor estimado de un item. {@code basis}: SALES (ventas) o ASKING (lo que se pide). */
+	/** Valor estimado de un item. {@code basis}: SALES (ventas), MARKET (Cardmarket) o ASKING (lo que se pide). */
 	record Estimate(UUID itemId, UUID editionId, long valueCents, String currency, String basis, int samples) {
 	}
 
@@ -104,7 +104,7 @@ public class ValuationService {
 		Instant now = clock.instant();
 		List<PricePoint> points = prices(List.of(itemId), now.minus(HISTORY));
 		Estimate estimate = estimate(itemId, null,
-				points.stream().filter(p -> !p.at().isBefore(now.minus(WINDOW)) || p.kind() == Kind.ASKING).toList());
+				points.stream().filter(p -> !p.at().isBefore(now.minus(WINDOW)) || p.kind() != Kind.SALE).toList());
 		String currency = estimate != null ? estimate.currency() : mainCurrency(points);
 		Map<LocalDate, List<PricePoint>> byWeek = new TreeMap<>(points.stream()
 			.filter(p -> p.kind() == Kind.SALE && Objects.equals(p.currency(), currency))
@@ -176,17 +176,16 @@ public class ValuationService {
 			return null;
 		}
 		String currency = mainCurrency(points);
-		List<PricePoint> sales = points.stream()
-			.filter(p -> p.kind() == Kind.SALE && Objects.equals(p.currency(), currency))
-			.toList();
-		List<PricePoint> basis = sales.isEmpty() ? points.stream()
-			.filter(p -> p.kind() == Kind.ASKING && Objects.equals(p.currency(), currency))
-			.toList() : sales;
-		if (basis.isEmpty()) {
-			return null;
+		for (Kind kind : List.of(Kind.SALE, Kind.MARKET, Kind.ASKING)) {
+			List<PricePoint> basis = points.stream()
+				.filter(p -> p.kind() == kind && Objects.equals(p.currency(), currency))
+				.toList();
+			if (!basis.isEmpty()) {
+				return new Estimate(itemId, editionId, median(basis), currency,
+						kind == Kind.SALE ? "SALES" : kind.name(), basis.size());
+			}
 		}
-		return new Estimate(itemId, editionId, median(basis), currency, sales.isEmpty() ? "ASKING" : "SALES",
-				basis.size());
+		return null;
 	}
 
 	private static long median(List<PricePoint> points) {

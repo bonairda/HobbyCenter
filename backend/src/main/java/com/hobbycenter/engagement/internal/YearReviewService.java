@@ -44,7 +44,7 @@ class YearReviewService {
 	 * @param reviewAverage null sin reseñas
 	 */
 	record Review(PublicUser user, int year, YearReview collection, long reviews, Double reviewAverage,
-			List<Favorite> favorites, List<Badge> achievements, int goalsReached, int goals) {
+			List<Favorite> favorites, List<Badge> achievements, int goalsReached, int goals, Long privateSessions) {
 	}
 
 	private final JdbcClient jdbc;
@@ -66,7 +66,8 @@ class YearReviewService {
 		this.achievements = achievements;
 	}
 
-	Review of(PublicUser owner, int year) {
+	/** @param self quien mira es esa persona: se le dice cuántas entradas privadas de su diario no salen (ADR-180) */
+	Review of(PublicUser owner, int year, boolean self) {
 		Timestamp from = Timestamp.from(LocalDate.of(year, 1, 1).atStartOfDay(ZoneOffset.UTC).toInstant());
 		Timestamp to = Timestamp.from(LocalDate.of(year + 1, 1, 1).atStartOfDay(ZoneOffset.UTC).toInstant());
 		YearReview coll = owner.showCollection() ? collection.yearReview(owner.id(), year) : null;
@@ -111,7 +112,11 @@ class YearReviewService {
 			.param("y", year)
 			.query((rs, n) -> new int[] { rs.getInt(1), rs.getInt(2) })
 			.single();
-		return new Review(owner, year, coll, rated.size(), average, favorites, badges, goals[1], goals[0]);
+		Long privateSessions = !self || coll == null ? null
+				: Math.max(0, collection.yearCounts(owner.id(), null, year).sessions()
+						- coll.hobbies().stream().mapToLong(CollectionInsights.HobbyYear::sessions).sum());
+		return new Review(owner, year, coll, rated.size(), average, favorites, badges, goals[1], goals[0],
+				privateSessions);
 	}
 
 }

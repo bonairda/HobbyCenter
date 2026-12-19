@@ -86,7 +86,9 @@ class CollectionInsightsService implements CollectionInsights {
 			boolean publicView) {
 		Stream<UserItem> rows = rows(userId, hobbyId, publicView).stream();
 		rows = switch (kind) {
-			case TRACKING -> rows.filter(named(trackingState(userId, hobbyId, trackingStatus).orElse(null)))
+			case TRACKING -> rows
+				.filter(trackingStatus == null ? u -> TrackingStates.same(TrackingStates.IN_PROGRESS, u.getTrackingStatus())
+						: named(trackingState(userId, hobbyId, trackingStatus).orElse(null)))
 				.sorted(Comparator.comparing(UserItem::getUpdatedAt, Comparator.reverseOrder()));
 			case WISHLIST -> rows.filter(UserItem::isInWishlist)
 				.sorted(Comparator

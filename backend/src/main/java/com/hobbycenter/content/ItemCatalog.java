@@ -125,6 +125,9 @@ public interface ItemCatalog {
 	/** Set de cartas de cada item (los que no estén en ninguno no aparecen). */
 	Map<UUID, CatalogSetRef> catalogSetOf(Collection<UUID> itemIds);
 
+	/** Si esa portada de un set de cartas la eligió la administración en vez de salir por precio (ADR-173). */
+	boolean catalogSetCoverChosen(UUID contentTypeId, String value, UUID coverItemId);
+
 	/** Items publicados de un hobby que son una serie (ADR-101): algo forma parte de ellos. */
 	List<UUID> seriesIn(UUID hobbyId);
 
@@ -170,6 +173,12 @@ public interface ItemCatalog {
 
 		public boolean published() {
 			return "PUBLISHED".equals(status);
+		}
+
+		/** Todavía no ha salido en ningún sitio del mundo (ADR-178); sin fecha, cuenta como salido. */
+		public boolean upcoming(java.time.Clock clock) {
+			return releaseDate != null
+					&& releaseDate.isAfter(LocalDate.now(clock.withZone(java.time.ZoneOffset.ofHours(14))));
 		}
 
 	}

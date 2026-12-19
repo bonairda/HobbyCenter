@@ -34,7 +34,6 @@ import { WidgetBody } from './widget-body';
             [class.is-empty]="empty"
             [style.grid-column]="'span ' + w.w"
             [style.grid-row]="'span ' + (empty ? 1 : w.h)"
-            [style.min-height.px]="empty ? null : w.h * 150 + (w.h - 1) * 16"
           >
             <!-- Un widget de estado se llama como el suyo: «Jugando», «Viendo»… (ADR-172) -->
             <h2>{{ data()[w.id]?.statusLabel || w.name }}</h2>
@@ -50,7 +49,7 @@ import { WidgetBody } from './widget-body';
     .grid {
       display: grid;
       grid-template-columns: repeat(12, minmax(0, 1fr));
-      /* Filas a la medida: cada widget con datos guarda su alto (min-height) y uno vacío encoge */
+      /* Filas a la medida: cada widget ocupa lo que su contenido y los de la misma fila se igualan */
       grid-auto-rows: auto;
       grid-auto-flow: row dense;
       gap: 16px;
@@ -119,12 +118,10 @@ import { WidgetBody } from './widget-body';
     @media (max-width: 719px) {
       .grid {
         grid-template-columns: 1fr;
-        grid-auto-rows: minmax(120px, auto);
       }
       .widget {
         grid-column: 1 / -1 !important;
         grid-row: auto !important;
-        min-height: 0 !important;
         max-height: 420px;
       }
     }

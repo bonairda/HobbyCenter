@@ -95,6 +95,7 @@ Administración (🛡️ `config.read` para leer, `config.write` para escribir; 
 | GET/PUT/DELETE | `/admin/content-types/{id}` | Detalle / editar / borrar |
 | GET/POST | `/admin/content-types/{id}/schemas` | Versiones / crear borrador (409 `draft-exists`) |
 | PUT | `/admin/content-types/{id}/set-grouping` | Sets del tipo ([ADR-116](08-registro-decisiones.md#adr-116)): `{key?, name?, number?, rarity?, group?, cover?, coverValue?, price?}` con atributos del esquema publicado (rareza y grupo, de lista de opciones; `cover`, `coverValue` y `price` eligen la portada, [ADR-173](08-registro-decisiones.md#adr-173)); sin `key` ni `name` se quitan. `config.write` |
+| PUT · DELETE | `/admin/items/{id}/set-cover` | `content.item.write` | Poner esa carta de portada de su expansión o volver a la automática ([ADR-173](08-registro-decisiones.md#adr-173)); 422 `not-in-set`. `GET /hobbies/{hobby}/sets/{key}` trae `coverChosen` |
 | GET/PUT/DELETE | `/admin/schemas/{id}` | Ver / sustituir atributos del borrador / descartar borrador |
 | POST | `/admin/schemas/{id}/publish` | Publicar (422 `empty-schema`, `schema-not-draft`) |
 | POST | `/admin/schemas/{id}/validate` | Valida `{values}` contra el schema → `{valid, errors[{key, code}]}` |
@@ -245,7 +246,7 @@ Permisos según [ADR-047](08-registro-decisiones.md#adr-047). Las lecturas de co
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET | `/communities?hobby=&q=&page=&size=` | 🔓 Búsqueda (públicas y privadas, sin su contenido) con `membership` del visitante |
-| GET | `/topics/recent?hobby=&section=&limit=8` | 🔓 Últimos temas con actividad de las comunidades que quien mira puede leer (máx. 20): `[{id, title, communitySlug, communityName, author, replies, lastPostAt, excerpt}]` ([ADR-176](08-registro-decisiones.md#adr-176)) |
+| GET | `/topics/recent?hobby=&section=&community=&limit=8` | 🔓 Últimos temas con actividad de las comunidades que quien mira puede leer (máx. 20); `community` (su slug) deja solo los de una: `[{id, title, communitySlug, communityName, author, replies, lastPostAt, excerpt}]` ([ADR-176](08-registro-decisiones.md#adr-176)) |
 | GET | `/me/communities` | Comunidades del usuario (activas y pendientes) |
 | POST | `/communities` | `{name, description, visibility, hobby}` → 201 `CommunityView`; exige `community.create` y respeta `community.max_owned`; 422 `module-disabled` si el hobby no tiene comunidades |
 | GET · PATCH · DELETE | `/communities/{slug}` | 🔓 Ficha con foros, `avatarUrl` y `canRead/canPost/canModerate/isOwner` · editar (propietario, `If-Match`; `avatarFileId` / `bannerFileId` de una imagen subida por quien edita con `purpose=AVATAR` / `BANNER` —400 `invalid-file` si no— o `removeAvatar` / `removeBanner`; la ficha devuelve `avatarUrl` y `bannerUrl`) · borrar (propietario) |
@@ -270,7 +271,7 @@ Permisos según [ADR-047](08-registro-decisiones.md#adr-047). Las lecturas de co
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET | `/items/{id}/reviews?page=&size=` | 🔓 `summary` (`average` con un decimal, `count`, `distribution` de 10 posiciones), `canReview`, `mine` (la de quien mira) y una página de las demás, más recientes primero (`size` ≤ 50). Oculta las de usuarios bloqueados. 404 si el item no está publicado |
-| PUT · DELETE | `/items/{id}/reviews/me` | `{rating 1-10, title?, body?, containsSpoilers?}` → 201 nueva / 200 editada (400 `validation`; 422 `module-disabled` si el hobby no tiene `REVIEWS`) · borrar la propia (204; 404 si no hay) |
+| PUT · DELETE | `/items/{id}/reviews/me` | `{rating 1-10, title?, body?, containsSpoilers?}` → 201 nueva / 200 editada (400 `validation`; 422 `module-disabled` si el hobby no tiene `REVIEWS`, `item-not-released-review` si aún no ha salido, [ADR-180](08-registro-decisiones.md#adr-180)) · borrar la propia (204; 404 si no hay) |
 | GET | `/items/{id}/parts?page=&size=&upTo=` | Episodios o capítulos con nota media, votos y el mío; sin `page`, la página de `upTo` (por dónde voy). `label` null si el item no va por partes ([ADR-121](08-registro-decisiones.md#adr-121)) |
 | PUT · DELETE | `/items/{id}/parts/{number}/rating` | `{rating 1-10}` → cómo queda la parte · quitar mi voto (400 fuera de rango; 422 `module-disabled`) |
 | GET | `/users/{username}/reviews?page=&size=` | 🔓 Reseñas del usuario con el item (`id`, `title`, `hobby`, `coverUrl`); 404 si no se puede ver su perfil |
@@ -555,7 +556,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | PUT · DELETE | `/editions/{id}` | 🔒 | La cambia o la borra quien la creó o el equipo del catálogo (403 si no) |
 | PUT · PATCH | `/me/items/{itemId}` | 🔒 | `editionId` (de las del item; 400 si no) y `clearEdition`; la vista añade `editionId` y `editionLabel` |
 | GET | `/items/{itemId}/price-history` | 🔓 | `{estimate: {valueCents, currency, basis: SALES\|ASKING, samples}, currency, weeks: [{week, medianCents, samples}]}` ([ADR-100](08-registro-decisiones.md#adr-100)) |
-| GET | `/me/items/value?hobby=` | 🔒 | `{valueCents, currency, valuedItems, totalItems, purchaseCents, history: [{day, valueCents}]}` (el histórico, solo sin `hobby`) |
+| GET | `/me/items/value?hobby=` | 🔒 | `{valueCents, currency, valuedItems, totalItems, purchaseCents, history: [{day, valueCents}]}` (el histórico, solo sin `hobby`); cuenta ventas, Cardmarket y lo que se pide, en ese orden ([ADR-179](08-registro-decisiones.md#adr-179)) |
 | GET | `/hobbies/{hobby}/sets?q=&group=&page=&size=` | 🔓 | Sets del hobby: de cartas, series y sets propios públicos, los más nuevos primero ([ADR-116](08-registro-decisiones.md#adr-116)) → `{content: [SetSummaryView], page, size, totalElements, groups: [{code, label}]}`. Con sesión, cada set lleva `owned`, `duplicates` y `follow` |
 | GET | `/hobbies/{hobby}/sets/{key}` | 🔓 | Un set: `{set, members: [{item, number, rarity, rarityLabel, quantity, inWishlist}], rarities: [{code, label, total, owned}]}`. Un set propio privado, solo para su dueño (404 para el resto) |
 | GET | `/me/sets?hobby=&section=` | 🔐 | La sección «Listas»: expansiones y series que sigo o he empezado y todas mis listas, también las vacías; primero los objetivos. Las normales llevan `plain: true` y cuentan solo lo de ese hobby ([ADR-177](08-registro-decisiones.md#adr-177)) |

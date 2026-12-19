@@ -397,7 +397,7 @@ export class ShopReservations {
           <dl class="pickup">
             @if (r.shop.address || r.shop.city) {
               <dt><mat-icon>place</mat-icon></dt>
-              <dd>{{ [r.shop.address, r.shop.city].join(' · ') }}</dd>
+              <dd>{{ place(r.shop.address, r.shop.city) }}</dd>
             }
             @if (r.shop.openingHours) {
               <dt><mat-icon>schedule</mat-icon></dt>
@@ -850,6 +850,11 @@ export class ReservationDetail {
         this.body = '';
       })
       .catch((e) => this.error(e));
+  }
+
+  /** Dirección y ciudad, o la que haya. */
+  protected place(...parts: (string | null | undefined)[]): string {
+    return parts.filter(Boolean).join(' · ');
   }
 
   protected price(cents: number, currency: string): string {

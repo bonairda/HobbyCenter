@@ -21,6 +21,11 @@ import { getListing } from '../../api/fn/marketplace-controller/get-listing';
 import { getMyItem } from '../../api/fn/collection-controller/get-my-item';
 import { updateListing } from '../../api/fn/marketplace-controller/update-listing';
 import { uploadFile } from '../../api/fn/files-controller/upload-file';
+import { getItemPriceHistory } from '../../api/fn/collection-controller/get-item-price-history';
+import { ValueEstimateView } from '../../api/models/value-estimate-view';
+import { LanguageService } from '../../core/i18n/language.service';
+import { money } from '../../shared/price-history';
+import { SellPick } from './sell-pick';
 import { problemKey } from '../../core/errors/problem';
 
 type ListingType = 'SALE' | 'TRADE' | 'SALE_OR_TRADE';
@@ -33,6 +38,7 @@ type ListingType = 'SALE' | 'TRADE' | 'SALE_OR_TRADE';
 @Component({
   selector: 'hc-sell',
   imports: [
+    SellPick,
     BackLink,
     EditionSelect,
     NativePhoto,
@@ -51,12 +57,22 @@ type ListingType = 'SALE' | 'TRADE' | 'SALE_OR_TRADE';
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t(id() ? 'market.editListing' : 'market.sellTitle') }}</h1>
       @if (!id() && !item()) {
-        <p class="notice info">{{ t('market.pickItem') }}</p>
+        <hc-sell-pick />
       } @else if (notOwned()) {
         <p class="notice info">{{ t('market.notOwned') }}</p>
         <a mat-stroked-button [routerLink]="itemLink()">{{ t('market.seeItem') }}</a>
       } @else if (title()) {
-        <p class="muted">{{ title() }}</p>
+        <div class="what">
+          @if (cover(); as url) {
+            <img [src]="url" alt="" />
+          }
+          <div>
+            <strong>{{ title() }}</strong>
+            @if (!id()) {
+              <a routerLink="/marketplace/sell">{{ t('market.pickOther') }}</a>
+            }
+          </div>
+        </div>
         <form class="form" (submit)="$event.preventDefault(); save()">
           <mat-button-toggle-group
             name="type"
@@ -69,6 +85,18 @@ type ListingType = 'SALE' | 'TRADE' | 'SALE_OR_TRADE';
               t('market.types.SALE_OR_TRADE')
             }}</mat-button-toggle>
           </mat-button-toggle-group>
+          @if (type !== 'TRADE' && estimate(); as e) {
+            <p class="worth">
+              <mat-icon aria-hidden="true">sell</mat-icon>
+              <span
+                >{{ t('market.worth', { price: money(e.valueCents, e.currency) }) }}
+                <small>{{ t('valuation.basis.' + e.basis, { count: e.samples }) }}</small></span
+              >
+              <button mat-stroked-button type="button" (click)="use(e)">
+                {{ t('market.usePrice') }}
+              </button>
+            </p>
+          }
           <div class="row">
             @if (type !== 'TRADE') {
               <mat-form-field>
@@ -191,6 +219,39 @@ type ListingType = 'SALE' | 'TRADE' | 'SALE_OR_TRADE';
     </ng-container>
   `,
   styles: `
+    .what {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 16px;
+      img {
+        width: 72px;
+        height: 96px;
+        object-fit: contain;
+        border-radius: var(--hc-radius-sm);
+      }
+      strong {
+        display: block;
+        font: var(--mat-sys-title-medium);
+      }
+    }
+    .worth {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      margin: 0;
+      padding: 12px 16px;
+      border-radius: var(--hc-radius);
+      background: var(--mat-sys-surface-container);
+      span {
+        flex: 1 1 200px;
+      }
+      small {
+        display: block;
+        color: var(--mat-sys-on-surface-variant);
+      }
+    }
     .form {
       display: flex;
       flex-direction: column;
@@ -255,7 +316,11 @@ export class Sell {
   /** Tipo de anuncio (?as=TRADE desde un intercambio sugerido, ADR-104). */
   readonly as = input<string>();
   protected readonly conditions = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'];
+  private readonly language = inject(LanguageService);
   protected readonly title = signal('');
+  protected readonly cover = signal<string | null>(null);
+  /** Lo que vale ahora, para orientar el precio (ADR-179). */
+  protected readonly estimate = signal<ValueEstimateView | null>(null);
   protected readonly itemLink = signal<unknown[]>(['/explore']);
   protected readonly notOwned = signal(false);
   protected readonly maxQuantity = signal(1);
@@ -283,12 +348,40 @@ export class Sell {
     });
   }
 
+  protected money(cents: number, currency: string): string {
+    return money(cents, currency, this.language.current());
+  }
+
+  protected use(e: ValueEstimateView): void {
+    this.price = e.valueCents / 100;
+    this.currency = e.currency;
+  }
+
+  private loadEstimate(itemId: string): void {
+    this.estimate.set(null);
+    this.api
+      .invoke(getItemPriceHistory, { itemId })
+      .then((h) => {
+        if (this.itemId === itemId) this.estimate.set(h.estimate ?? null);
+      })
+      .catch(() => undefined);
+  }
+
   private loadItem(itemId: string): void {
+    // Se puede llegar desde otro («Elegir otro»): se empieza de cero
+    if (this.itemId !== itemId) {
+      this.title.set('');
+      this.price = null;
+      this.quantity = 1;
+    }
     this.itemId = itemId;
+    this.notOwned.set(false);
+    this.loadEstimate(itemId);
     const as = this.as();
     if (as === 'TRADE' || as === 'SALE_OR_TRADE') this.type = as;
     this.api.invoke(getItem, { id: itemId }).then((i) => {
       this.title.set(i.title);
+      this.cover.set(i.coverUrl ?? null);
       this.itemLink.set(['/h', i.hobby, 'items', i.id]);
     });
     this.api
@@ -309,6 +402,8 @@ export class Sell {
     this.api.invoke(getListing, { id }).then((l) => {
       this.itemId = l.item.id;
       this.title.set(l.item.title);
+      this.cover.set(l.item.coverUrl ?? null);
+      this.loadEstimate(l.item.id);
       this.itemLink.set(['/h', l.item.hobby, 'items', l.item.id]);
       this.type = l.type as ListingType;
       this.price = l.priceCents !== null && l.priceCents !== undefined ? l.priceCents / 100 : null;
