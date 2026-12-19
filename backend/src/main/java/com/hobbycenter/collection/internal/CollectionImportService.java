@@ -113,6 +113,7 @@ public class CollectionImportService {
 		alias("personalRating", "personal_rating", "nota", "rating", "valoracion", "puntuacion");
 		alias("startedAt", "started_at", "empezado", "inicio");
 		alias("finishedAt", "finished_at", "terminado", "fin");
+		alias("languages", "languages", "language", "idiomas", "idioma", "lang");
 		alias("notes", "notes", "notas", "comentarios", "comments");
 		alias("progress", "progress", "progreso", "episodio", "capitulo", "watched_episodes", "read_chapters");
 		alias("forTrade", "for_trade", "para_intercambiar", "intercambio");
@@ -372,7 +373,7 @@ public class CollectionImportService {
 		return new UserItemRequest(inCollection, d.inWishlist(), d.wishlistPriority(), d.trackingStatus(), d.progress(),
 				d.quantity(), d.condition(), d.acquiredAt(), d.purchasePriceCents(), d.currency(), d.personalRating(),
 				d.notes(), d.customAttributes(), d.visibility(), d.startedAt(), d.finishedAt(), d.editionId(),
-				d.clearEdition(), d.forTrade());
+				d.clearEdition(), d.forTrade(), d.languages());
 	}
 
 	/** Lo que solo se sigue (un anime) no puede estar en la colección: basta con su estado. */
@@ -468,7 +469,8 @@ public class CollectionImportService {
 		return new UserItemRequest(inCollection, inWishlist, integer(v.get("wishlistPriority"), "wishlist_priority"),
 				status, count == null || count <= 0 ? null : Map.of(ProgressRules.COUNT, count), quantity, condition, date(v.get("acquiredAt"), "acquired_at"), price, currency, rating,
 				blank(v.get("notes")) ? null : v.get("notes"), null, null, date(v.get("startedAt"), "started_at"),
-				date(v.get("finishedAt"), "finished_at"), null, null, bool(v.get("forTrade"), "for_trade"));
+				date(v.get("finishedAt"), "finished_at"), null, null, bool(v.get("forTrade"), "for_trade"),
+				CardLanguages.parse(v.get("languages"), quantity == null ? 1 : quantity));
 	}
 
 	/** Equivalentes de los estados genéricos en los hobbies que los llaman de otra forma. */

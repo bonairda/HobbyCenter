@@ -14,6 +14,13 @@ export interface UserItemRequest {
   forTrade?: boolean;
   inCollection?: boolean;
   inWishlist?: boolean;
+
+  /**
+   * Copias por idioma ({"ES": 2}); null: no se cambia, vacío: se quitan
+   */
+  languages?: {
+[key: string]: number;
+};
   notes?: string;
   personalRating?: number;
   progress?: {

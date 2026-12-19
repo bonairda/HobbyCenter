@@ -12,6 +12,7 @@ import { LanguageService } from '../core/i18n/language.service';
 import { formatMoney } from './attribute-value';
 import { QuickTrack } from './quick-track';
 import { isUpcoming } from './release';
+import { MarketPrice } from '../api/models/market-price';
 
 /** Lo mínimo para pintar la tarjeta (ItemCardView, CollectionItemRef…). */
 export interface ItemCardData {
@@ -29,6 +30,10 @@ export interface ItemCardData {
   ratingCount?: number;
   /** De aquí sale el precio en Cardmarket de una carta (ADR-174). */
   attributes?: { [key: string]: unknown } | null;
+  /** Edición y número de una carta («Surging Sparks #136»). */
+  detail?: string | null;
+  /** Precio de la carta; si vale muy poco llega solo el enlace a Cardmarket (ADR-187). */
+  market?: MarketPrice | null;
 }
 
 /**
@@ -60,9 +65,16 @@ export interface ItemCardData {
               (error)="brokenCover.set(true)"
             />
           } @else {
-            <hc-cover-placeholder [title]="i.title" [icon]="i.contentTypeIcon" [hobby]="i.hobby" />
+            <hc-cover-placeholder
+              [title]="i.title"
+              [icon]="i.contentTypeIcon"
+              [hobby]="i.hobby"
+              [detail]="i.detail"
+            />
           }
-          @if (owned()) {
+          @if (hideOwned()) {
+            <!-- En mi propia colección todo es mío: la marca solo estorba -->
+          } @else if (owned()) {
             <span class="mark owned card-owned" [attr.aria-label]="t('items.inCollection')"
               ><mat-icon>check</mat-icon></span
             >
@@ -72,12 +84,16 @@ export interface ItemCardData {
             >
           }
         </div>
-        <mat-card-content>
+        <mat-card-content [class.with-link]="marketLink()">
           <strong class="title">{{ i.title }}</strong>
           <span class="meta">
-            <span class="card-type">{{ i.contentTypeName }}</span>
-            @if (i.releaseDate) {
-              <span class="card-date"> · {{ i.releaseDate.substring(0, 4) }}</span>
+            @if (i.detail) {
+              <span class="card-type">{{ i.detail }}</span>
+            } @else {
+              <span class="card-type">{{ i.contentTypeName }}</span>
+              @if (year(); as y) {
+                <span class="card-date"> · {{ y }}</span>
+              }
             }
           </span>
           @if (price(); as p) {
@@ -92,7 +108,7 @@ export interface ItemCardData {
               <small>({{ i.ratingCount }})</small>
             </span>
           }
-          @if (owned() || wished()) {
+          @if (!hideOwned() && (owned() || wished())) {
             <span class="tag card-owned" [class.wished]="!owned()">{{
               owned() ? t('items.inCollection') : t('items.inWishlist')
             }}</span>
@@ -104,6 +120,18 @@ export interface ItemCardData {
         </mat-card-content>
       </mat-card>
     </a>
+    @if (marketLink(); as url) {
+      <!-- Vale muy poco: se mira en Cardmarket en vez de traer su precio (ADR-187) -->
+      <a
+        class="market card-price"
+        *transloco="let t"
+        [href]="url"
+        target="_blank"
+        rel="noopener"
+        [attr.aria-label]="t('items.marketLinkOf', { title: i.title })"
+        >{{ t('items.marketLink') }}<mat-icon aria-hidden="true">open_in_new</mat-icon></a
+      >
+    }
     @if (quickTrack() && (layout() === 'grid' || upcoming())) {
       <!-- Fuera del enlace: un botón dentro de un enlace no se puede pulsar bien ni leer -->
       <hc-quick-track
@@ -226,6 +254,36 @@ export interface ItemCardData {
       font: var(--mat-sys-label-large);
       font-variant-numeric: tabular-nums;
     }
+    /* Va fuera del enlace de la tarjeta (uno dentro de otro no vale): se le guarda el sitio abajo */
+    mat-card-content.with-link {
+      padding-bottom: 40px;
+    }
+    .market {
+      position: absolute;
+      left: 16px;
+      bottom: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 24px;
+      font: var(--mat-sys-label-medium);
+      color: var(--mat-sys-primary);
+      text-decoration: none;
+      &:hover {
+        text-decoration: underline;
+      }
+      mat-icon {
+        font-size: 14px;
+        width: 14px;
+        height: 14px;
+      }
+    }
+    :host-context(html.list-compact) mat-card-content.with-link {
+      padding-bottom: 36px;
+    }
+    :host-context(html.list-compact) .market {
+      left: 10px;
+    }
     .rating {
       display: inline-flex;
       align-items: center;
@@ -306,6 +364,14 @@ export interface ItemCardData {
         min-width: 0;
         padding: 8px 12px 8px 0;
       }
+      mat-card-content.with-link {
+        padding: 8px 150px 8px 0;
+      }
+      .market {
+        left: auto;
+        right: 12px;
+        bottom: calc(50% - 12px);
+      }
     }
   `,
 })
@@ -324,13 +390,27 @@ export class ItemCard {
   });
 
   private readonly language = inject(LanguageService);
-  protected readonly price = computed(() =>
-    formatMoney(this.item().attributes?.['marketPrice'], this.language.current()),
+  protected readonly price = computed(() => {
+    const { market, attributes } = this.item();
+    const lang = this.language.current();
+    return market
+      ? formatMoney({ amount: market.amountCents, currency: market.currency }, lang)
+      : formatMoney(attributes?.['marketPrice'], lang);
+  });
+  /** Sin precio que enseñar: el enlace para mirarlo. */
+  protected readonly marketLink = computed(() =>
+    this.price() ? null : (this.item().market?.url ?? null),
+  );
+  /** De la fecha de salida o, en los libros, de su ficha. */
+  protected readonly year = computed(
+    () => this.item().releaseDate?.substring(0, 4) ?? this.item().attributes?.['year'] ?? null,
   );
 
   private readonly mine = inject(MyItems);
   readonly item = input.required<ItemCardData>();
   readonly showStatus = input(false);
+  /** Sin la marca de «En tu colección» (cuando ya se está en ella). */
+  readonly hideOwned = input(false);
   /** Botones de en curso, completado y pendiente sobre la portada (si el item se sigue). */
   readonly quickTrack = input(true);
   /** En una fila solo se ofrece lo de lo que aún no ha salido: avisar o dejarlo pendiente. */

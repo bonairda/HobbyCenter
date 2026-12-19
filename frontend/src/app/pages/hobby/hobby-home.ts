@@ -57,7 +57,7 @@ import { ImportPrompt } from './import-prompt';
             <mat-icon class="icon">{{ d.hobby.icon || 'interests' }}</mat-icon>
             <div>
               <h1>{{ section()?.label ?? d.hobby.name }}</h1>
-              @if (d.hobby.description) {
+              @if (d.hobby.description && !section()) {
                 <p class="lead">{{ d.hobby.description }}</p>
               }
             </div>
@@ -94,7 +94,7 @@ import { ImportPrompt } from './import-prompt';
           }
 
           @if (auth.isAuthenticated() && canImport(d.hobby.modules)) {
-            <hc-import-prompt [hobby]="d.hobby.slug" [name]="d.hobby.name" />
+            <hc-import-prompt [hobby]="d.hobby.slug" />
           }
 
           @if (auth.isAuthenticated()) {

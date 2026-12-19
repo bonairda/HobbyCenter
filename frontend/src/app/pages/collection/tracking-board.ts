@@ -110,7 +110,9 @@ import { SkeletonGrid } from '../../shared/states';
       padding-bottom: 8px;
     }
     .column {
-      flex: 0 0 240px;
+      /* Caben todos los estados a lo ancho; en el móvil se desplaza de lado */
+      flex: 1 0 190px;
+      min-width: 0;
       background: var(--mat-sys-surface-container-low);
       border-radius: var(--hc-radius);
       padding: 8px;
@@ -150,6 +152,8 @@ import { SkeletonGrid } from '../../shared/states';
     }
     .title {
       flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
       font: var(--mat-sys-body-medium);
     }
     .progress {

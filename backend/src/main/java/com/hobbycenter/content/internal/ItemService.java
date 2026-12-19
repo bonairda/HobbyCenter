@@ -160,8 +160,19 @@ class ItemService {
 		ItemSearch.Criteria criteria = new ItemSearch.Criteria(publicTypes.stream().map(ContentTypeSummary::id).toList(),
 				hobbyId, typeId, query.q(), categoryIds, tagId, filters, Set.of(Item.Status.PUBLISHED), null,
 				sort, !ratingFallback && descending(query.sort()), page(query.page()),
-				size(query.size()));
+				size(query.size()), priceOf(publicTypes, hobbyId, typeId));
 		return new PublicSearch(criteria, schema);
+	}
+
+	/** Atributo de precio de lo que se busca: solo en un hobby o tipo que lo tenga (cartas). */
+	private static String priceOf(List<ContentTypeSummary> types, UUID hobbyId, UUID typeId) {
+		return types.stream()
+			.filter(t -> hobbyId != null && t.hobbyId().equals(hobbyId) && (typeId == null || t.id().equals(typeId)))
+			.map(ContentTypeSummary::setGrouping)
+			.filter(g -> g != null && g.price() != null)
+			.map(HobbyCatalog.SetGrouping::price)
+			.findFirst()
+			.orElse(null);
 	}
 
 	private record PublicSearch(ItemSearch.Criteria criteria, PublishedSchema schema) {
@@ -243,7 +254,7 @@ class ItemService {
 	@Transactional(readOnly = true)
 	PageResponse<ItemCardView> myProposals(UUID userId, int page, int size) {
 		ItemSearch.Criteria criteria = new ItemSearch.Criteria(null, null, null, null, null, null, List.of(), Set.of(),
-				userId, ItemSearch.Sort.CREATED_AT, true, page(page), size(size));
+				userId, ItemSearch.Sort.CREATED_AT, true, page(page), size(size), null);
 		return page(search.search(criteria), criteria, views::card);
 	}
 
@@ -274,7 +285,7 @@ class ItemService {
 		boolean pendingQueue = statuses.equals(Set.of(Item.Status.PENDING_REVIEW)) && !has(sort);
 		ItemSearch.Criteria criteria = new ItemSearch.Criteria(null, hobbyId, typeId, q, null, null, List.of(),
 				statuses, null, pendingQueue ? ItemSearch.Sort.CREATED_AT : sort(sort, has(q)),
-				!pendingQueue && descending(sort), page(page), size(size));
+				!pendingQueue && descending(sort), page(page), size(size), null);
 		return page(search.search(criteria), criteria, views::card);
 	}
 
@@ -959,6 +970,7 @@ class ItemService {
 			case "createdAt" -> ItemSearch.Sort.CREATED_AT;
 			case "rating" -> ItemSearch.Sort.RATING;
 			case "relevance" -> ItemSearch.Sort.RELEVANCE;
+			case "price" -> ItemSearch.Sort.PRICE;
 			case "" -> hasQuery ? ItemSearch.Sort.RELEVANCE : ItemSearch.Sort.TITLE;
 			default -> throw ApiException.badRequest("invalid-sort", "Unknown sort: " + field);
 		};

@@ -60,7 +60,9 @@ final class ItemDtos {
 			String coverUrl, LocalDate releaseDate, @Schema(requiredMode = REQUIRED) String status,
 			@Schema(requiredMode = REQUIRED) Map<String, Object> attributes,
 			@Schema(requiredMode = REQUIRED) Instant createdAt, java.math.BigDecimal ratingAvg,
-			@Schema(requiredMode = REQUIRED) int ratingCount) {
+			@Schema(requiredMode = REQUIRED) int ratingCount,
+			@Schema(description = "Edición y número (cartas)") String detail,
+			com.hobbycenter.content.ItemCatalog.MarketPrice market) {
 	}
 
 	record ItemImageView(@Schema(requiredMode = REQUIRED) UUID fileId, @Schema(requiredMode = REQUIRED) String url,
@@ -96,7 +98,8 @@ final class ItemDtos {
 			@Schema(requiredMode = REQUIRED) String status, @Schema(requiredMode = REQUIRED) String origin,
 			UUID mergedIntoId, String reviewNote, UUID createdBy, @Schema(requiredMode = REQUIRED) Instant createdAt,
 			@Schema(requiredMode = REQUIRED) Instant updatedAt, @Schema(requiredMode = REQUIRED) int version,
-			@Schema(requiredMode = REQUIRED) boolean canEdit, @Schema(requiredMode = REQUIRED) boolean canModerate) {
+			@Schema(requiredMode = REQUIRED) boolean canEdit, @Schema(requiredMode = REQUIRED) boolean canModerate,
+			com.hobbycenter.content.ItemCatalog.MarketPrice market) {
 	}
 
 	/** @param detail lo que lo distingue de otro con el mismo título: edición y número de una carta, y el año */

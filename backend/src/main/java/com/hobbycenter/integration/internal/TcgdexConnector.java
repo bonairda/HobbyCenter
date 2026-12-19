@@ -309,6 +309,7 @@ class TcgdexConnector implements CatalogConnector {
 		JsonNode cardmarket = c.path("pricing").path("cardmarket");
 		attributes.put("marketPrice", CardTraits.euros(text(cardmarket.path("trend"))));
 		attributes.put("marketPriceLow", CardTraits.euros(text(cardmarket.path("low"))));
+		attributes.put("cardmarketId", CardTraits.product(text(cardmarket.path("idProduct"))));
 		attributes.put("cardType", cut(blankToNull(cardType(c)), 200));
 		attributes.put("artist", cut(blankToNull(text(c.path("illustrator"))), 200));
 		// Para los filtros (ADR-139)
@@ -327,7 +328,7 @@ class TcgdexConnector implements CatalogConnector {
 				: Map.of("es", es.name(), "en", name);
 		return new ExternalRecord(id, http.api() + "/en/cards/" + id, instant(text(c.path("updated"))), null, null, name,
 				effect == null ? blankToNull(text(c.path("description"))) : effect, set == null ? null : set.released(),
-				attributes, image(image, "high"), List.of(), titles);
+				attributes, image == null ? PokemonImages.url(id) : image(image, "high"), List.of(), titles);
 	}
 
 	/** «Pokémon — Stage 2 · Fire», «Trainer — Item», «Energy — Special». */

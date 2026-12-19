@@ -40,17 +40,18 @@ class ItemSearch {
 
 	enum Sort {
 
-		RELEVANCE, TITLE, RELEASE_DATE, CREATED_AT, RATING
+		RELEVANCE, TITLE, RELEASE_DATE, CREATED_AT, RATING, PRICE
 
 	}
 
 	/**
 	 * @param contentTypeIds tipos permitidos (null = todos; vacío = ninguno)
 	 * @param statuses estados permitidos (vacío = todos)
+	 * @param price atributo de precio de lo que se busca (cartas); null si no lo hay
 	 */
 	record Criteria(Collection<UUID> contentTypeIds, UUID hobbyId, UUID contentTypeId, String q,
 			Collection<UUID> categoryIds, UUID tagId, List<AttrFilter> attributes, Set<Item.Status> statuses,
-			UUID createdBy, Sort sort, boolean descending, int page, int size) {
+			UUID createdBy, Sort sort, boolean descending, int page, int size, String price) {
 	}
 
 	/** Filtro sobre un atributo: lista de valores (OR) o rango [min, max]. */
@@ -77,6 +78,9 @@ class ItemSearch {
 				+ " LIMIT :limit OFFSET :offset";
 		if (tsQuery != null && c.sort() == Sort.RELEVANCE) {
 			params.put("q", c.q().trim());
+		}
+		else if (c.price() != null && (c.sort() == Sort.RELEVANCE || c.sort() == Sort.PRICE)) {
+			params.put("price", c.price());
 		}
 		params.put("limit", c.size());
 		params.put("offset", (long) c.page() * c.size());
@@ -157,7 +161,10 @@ class ItemSearch {
 		return where;
 	}
 
-	/** Sugerencias por título: primero los que empiezan por el texto, luego por parecido. */
+	/**
+	 * Sugerencias por título, otros nombres, edición y número: primero los que empiezan por el texto,
+	 * luego por parecido. Si no hay ninguna, lo que se escribe parecido (erratas, ADR-186).
+	 */
 	List<UUID> autocomplete(Collection<UUID> contentTypeIds, UUID hobbyId, String sectionAttribute, String section,
 			String q, int limit) {
 		if (contentTypeIds.isEmpty() || q == null || q.trim().length() < 2) {
@@ -178,22 +185,55 @@ class ItemSearch {
 			params.put("sectionAttr", sectionAttribute);
 			params.put("section", section);
 		}
+		String names = nameQuery(q);
+		if (names != null) {
+			params.put("names", names);
+		}
 		String sql = """
 				SELECT i.id FROM items i
 				WHERE i.deleted_at IS NULL AND i.status = 'PUBLISHED' AND i.content_type_id IN (:types)%s
-				  AND hc_unaccent(lower(i.title)) LIKE '%%' || hc_unaccent(lower(:like)) || '%%' ESCAPE '\\'
+				  AND (hc_unaccent(lower(i.title)) LIKE '%%' || hc_unaccent(lower(:like)) || '%%' ESCAPE '\\'%s)
 				ORDER BY (hc_unaccent(lower(i.title)) LIKE hc_unaccent(lower(:like)) || '%%' ESCAPE '\\') DESC,
-				         similarity(hc_unaccent(lower(i.title)), hc_unaccent(lower(:q))) DESC, i.title
+				         similarity(hc_unaccent(lower(i.title)), hc_unaccent(lower(:q))) DESC,
+				         i.popularity_rank NULLS LAST, i.title
 				LIMIT :limit
-				""".formatted(hobby);
-		return bind(jdbc.sql(sql), params).query(UUID.class).list();
+				""".formatted(hobby, names == null ? ""
+				: " OR i.search_vector @@ to_tsquery('simple', hc_unaccent(:names))");
+		List<UUID> found = bind(jdbc.sql(sql), params).query(UUID.class).list();
+		if (!found.isEmpty() || q.trim().length() < 4) {
+			return found;
+		}
+		params.remove("like");
+		params.remove("names");
+		// El umbral solo vale en esta transacción; con <% se usa el índice de trigramas del título
+		jdbc.sql("SELECT set_config('pg_trgm.word_similarity_threshold', '0.45', true)").query(String.class).single();
+		return bind(jdbc.sql("""
+				SELECT i.id FROM items i
+				WHERE i.deleted_at IS NULL AND i.status = 'PUBLISHED' AND i.content_type_id IN (:types)%s
+				  AND hc_unaccent(lower(:q)) <%% hc_unaccent(lower(i.title))
+				ORDER BY word_similarity(hc_unaccent(lower(:q)), hc_unaccent(lower(i.title)))
+				         + similarity(hc_unaccent(lower(:q)), hc_unaccent(lower(i.title))) DESC,
+				         i.popularity_rank NULLS LAST, length(i.title), i.title
+				LIMIT :limit
+				""".formatted(hobby)), params).query(UUID.class).list();
 	}
 
 	/** Puesto en su fuente (ADR-121); sin él, los más valorados aquí primero. */
 	private static final String POPULARITY = "i.popularity_rank ASC NULLS LAST, i.rating_count DESC, i.rating_avg DESC NULLS LAST";
 
+	private static final String PRICE = """
+			CASE WHEN jsonb_typeof(i.attributes -> :price -> 'amount') = 'number'
+			     THEN (i.attributes -> :price ->> 'amount')::numeric END""";
+
+	/** Cuánto dura una novedad en las cartas: las de las últimas expansiones salen antes (ADR-186). */
+	private static final String RECENT = "coalesce(i.release_date >= current_date - 180, false) DESC, ";
+
 	private static String orderBy(Criteria c, boolean hasQuery) {
 		String dir = c.descending() ? " DESC" : " ASC";
+		if (c.price() != null && !hasQuery && c.sort() == Sort.RELEVANCE) {
+			// Sin buscar nada, en las cartas la popularidad es solo el orden de salida: lo más buscado es lo que más vale
+			return RECENT + PRICE + " DESC NULLS LAST, " + POPULARITY + ", lower(i.title), i.id";
+		}
 		return switch (c.sort()) {
 			// Buscando: título igual, que empieza así, que lo contiene y el resto; a igualdad, lo más popular
 			case RELEVANCE -> (hasQuery ? """
@@ -205,6 +245,8 @@ class ItemSearch {
 					+ ", lower(i.title), i.id";
 			case TITLE -> "lower(i.title)" + dir + ", i.id";
 			case RELEASE_DATE -> "i.release_date" + dir + " NULLS LAST, i.id";
+			case PRICE -> c.price() == null ? "lower(i.title), i.id"
+					: PRICE + dir + " NULLS LAST, lower(i.title), i.id";
 			case CREATED_AT -> "i.created_at" + dir + ", i.id";
 			// Mejor nota primero (o peor con asc); sin reseñas al final, a igualdad más reseñas
 			case RATING -> "i.rating_avg" + (c.descending() ? " DESC" : " ASC") + " NULLS LAST, i.rating_count DESC, i.popularity_rank ASC NULLS LAST, lower(i.title), i.id";
@@ -325,13 +367,22 @@ class ItemSearch {
 
 	/** Palabras del texto como prefijos: «zeld bre» → {@code zeld:* & bre:*}. */
 	static String tsQuery(String q) {
+		return tsQuery(q, "");
+	}
+
+	/** Como {@link #tsQuery}, sin mirar la descripción: título, otros nombres, edición, número… */
+	static String nameQuery(String q) {
+		return tsQuery(q, "AB");
+	}
+
+	private static String tsQuery(String q, String weights) {
 		if (q == null) {
 			return null;
 		}
 		List<String> words = new ArrayList<>();
 		Matcher m = WORD.matcher(q.toLowerCase(Locale.ROOT));
 		while (m.find() && words.size() < 8) {
-			words.add(m.group() + ":*");
+			words.add(m.group() + ":*" + weights);
 		}
 		return words.isEmpty() ? null : String.join(" & ", words);
 	}

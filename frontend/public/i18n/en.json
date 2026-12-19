@@ -128,6 +128,7 @@
     "category-has-children": "Delete or move the subcategories first.",
     "menu-has-children": "Delete the child entries first.",
     "last-published-type": "An active hobby needs at least one published content type.",
+    "no-language": "Only cards you own have a language.",
     "not-found": "Not found.",
     "invalid-filter": "A filter is not valid.",
     "attribute-not-filterable": "That attribute cannot be filtered.",
@@ -929,11 +930,13 @@
       "revert": "Go back to this value",
       "revertConfirm": "Go back to the value {{value}}?",
       "groups": {
+        "catalog": "Catalogue",
         "platform": "Platform",
         "moderation": "Anti-spam and moderation",
         "other": "Other"
       },
       "keys": {
+        "catalog.market-price-min-cents": "Lowest price to show, in cents; below it there is a link to Cardmarket",
         "registration.open": "New account sign-up open",
         "moderation.guard_enabled": "Anti-spam and preventive review",
         "moderation.new_account_days": "Days an account counts as new",
@@ -1956,6 +1959,8 @@
     "currency": "Currency"
   },
   "items": {
+    "marketLink": "See on Cardmarket",
+    "marketLinkOf": "See {{title}} on Cardmarket",
     "status": {
       "PENDING_REVIEW": "Pending review",
       "PUBLISHED": "Published",
@@ -1967,6 +1972,9 @@
     "rating": "Rated {{value}} out of 10 ({{count}} reviews)"
   },
   "catalog": {
+    "sortPrice": "Most expensive",
+    "sortPriceAsc": "Cheapest",
+    "didYouMean": "Were you looking for…?",
     "title": "Catalog · {{hobby}}",
     "propose": "Propose item",
     "allTypes": "All",
@@ -1991,6 +1999,9 @@
     "searchValues": "Type to search"
   },
   "item": {
+    "marketPriceCheap": "Worth very little: check it on Cardmarket",
+    "translate": "Translate",
+    "showOriginal": "Show the original",
     "uploadingImages": "Uploading images…",
     "imagesAdded": "Images added",
     "back": "Back",
@@ -2157,6 +2168,15 @@
     "unitMore": "{{label}}: +1",
     "finished": "Finished! We moved it to your completed ones."
   },
+  "cardLanguage": {
+    "label": "Language",
+    "none": "Not set",
+    "copies": "Copies by language",
+    "unset": "{count, plural, one {# not set} other {# not set}}",
+    "add": "Add a language",
+    "less": "One copy fewer in {{name}}",
+    "more": "One copy more in {{name}}"
+  },
   "shelf": {
     "collection": {
       "title": "My collection",
@@ -2191,8 +2211,7 @@
       "repeated": "Duplicates (2 or more)",
       "more": "More than…",
       "less": "Fewer than…",
-      "number": "Number",
-      "none": "Nothing with that many copies"
+      "number": "Number"
     }
   },
   "tracking": {
@@ -4163,8 +4182,7 @@
     "label": "Search only in {{name}}"
   },
   "importPrompt": {
-    "title": "Already tracking your {{name}} somewhere else?",
-    "lead": "Bring it over now and start with everything: {{sources}}.",
+    "title": "Already tracking it somewhere else?",
     "notNow": "Not now",
     "import": "Import"
   },

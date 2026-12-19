@@ -54,6 +54,11 @@ export type BulkChange = Omit<BulkEditRequest, 'itemIds'>;
           <button mat-menu-item [matMenuTriggerFor]="tradeMenu">
             <mat-icon>swap_horiz</mat-icon>{{ t('bulk.trade') }}
           </button>
+          @if (languages().length) {
+            <button mat-menu-item [matMenuTriggerFor]="languageMenu">
+              <mat-icon>translate</mat-icon>{{ t('cardLanguage.label') }}
+            </button>
+          }
           <button mat-menu-item (click)="attribute()">
             <mat-icon>place</mat-icon>{{ t('bulk.attribute') }}
           </button>
@@ -94,6 +99,16 @@ export type BulkChange = Omit<BulkEditRequest, 'itemIds'>;
         </button>
         <button mat-menu-item (click)="run({ action: 'VISIBILITY', visibility: 'PRIVATE' })">
           <mat-icon>lock</mat-icon>{{ t('bulk.private') }}
+        </button>
+      </mat-menu>
+      <mat-menu #languageMenu="matMenu">
+        @for (l of languages(); track l.code) {
+          <button mat-menu-item (click)="run({ action: 'LANGUAGE', language: l.code })">
+            {{ l.name }}
+          </button>
+        }
+        <button mat-menu-item (click)="run({ action: 'LANGUAGE', language: '' })">
+          {{ t('cardLanguage.none') }}
         </button>
       </mat-menu>
       <mat-menu #tradeMenu="matMenu">
@@ -140,6 +155,8 @@ export class BulkBar {
   readonly selected = input.required<string[]>();
   readonly shelf = input<'collection' | 'wishlist'>('collection');
   readonly states = input<TrackingStateView[]>([]);
+  /** Idiomas que se pueden apuntar; vacío si no son cartas (ADR-189). */
+  readonly languages = input<{ code: string; name: string }[]>([]);
   readonly done = output<void>();
   readonly all = output<void>();
   readonly clear = output<void>();

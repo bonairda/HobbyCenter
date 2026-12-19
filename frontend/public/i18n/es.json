@@ -128,6 +128,7 @@
     "category-has-children": "Borra o mueve primero las subcategorías.",
     "menu-has-children": "Borra primero las entradas hijas.",
     "last-published-type": "Un hobby activo necesita al menos un tipo de contenido publicado.",
+    "no-language": "Solo se apunta el idioma de las cartas que tienes.",
     "not-found": "No encontrado.",
     "invalid-filter": "Algún filtro no es válido.",
     "attribute-not-filterable": "Ese atributo no se puede filtrar.",
@@ -929,11 +930,13 @@
       "revert": "Volver a este valor",
       "revertConfirm": "¿Volver al valor {{value}}?",
       "groups": {
+        "catalog": "Catálogo",
         "platform": "Plataforma",
         "moderation": "Antispam y moderación",
         "other": "Otros"
       },
       "keys": {
+        "catalog.market-price-min-cents": "Precio mínimo para enseñarlo, en céntimos; por debajo se enlaza a Cardmarket",
         "registration.open": "Registro de cuentas nuevas abierto",
         "moderation.guard_enabled": "Antispam y revisión preventiva",
         "moderation.new_account_days": "Días que una cuenta se considera nueva",
@@ -1956,6 +1959,8 @@
     "currency": "Moneda"
   },
   "items": {
+    "marketLink": "Ver en Cardmarket",
+    "marketLinkOf": "Ver {{title}} en Cardmarket",
     "status": {
       "PENDING_REVIEW": "Pendiente de revisión",
       "PUBLISHED": "Publicado",
@@ -1967,6 +1972,9 @@
     "rating": "Nota {{value}} de 10 ({{count}} reseñas)"
   },
   "catalog": {
+    "sortPrice": "Más caros",
+    "sortPriceAsc": "Más baratos",
+    "didYouMean": "¿Buscabas…?",
     "title": "Catálogo · {{hobby}}",
     "propose": "Proponer item",
     "allTypes": "Todos",
@@ -1991,6 +1999,9 @@
     "searchValues": "Escribe para buscar"
   },
   "item": {
+    "marketPriceCheap": "Vale muy poco: míralo en Cardmarket",
+    "translate": "Traducir",
+    "showOriginal": "Ver el original",
     "uploadingImages": "Subiendo imágenes…",
     "imagesAdded": "Imágenes añadidas",
     "back": "Volver",
@@ -2157,6 +2168,15 @@
     "unitMore": "{{label}}: +1",
     "finished": "¡Terminado! Lo hemos pasado a tus terminados."
   },
+  "cardLanguage": {
+    "label": "Idioma",
+    "none": "Sin indicar",
+    "copies": "Copias por idioma",
+    "unset": "{count, plural, one {# sin indicar} other {# sin indicar}}",
+    "add": "Añadir idioma",
+    "less": "Una copia menos en {{name}}",
+    "more": "Una copia más en {{name}}"
+  },
   "shelf": {
     "collection": {
       "title": "Mi colección",
@@ -2191,8 +2211,7 @@
       "repeated": "Repetidos (2 o más)",
       "more": "Más de…",
       "less": "Menos de…",
-      "number": "Cantidad",
-      "none": "Nada con esas copias"
+      "number": "Cantidad"
     }
   },
   "tracking": {
@@ -4163,8 +4182,7 @@
     "label": "Buscar solo en {{name}}"
   },
   "importPrompt": {
-    "title": "¿Ya llevas tu {{name}} en otra web?",
-    "lead": "Tráelo ahora y empieza con todo: {{sources}}.",
+    "title": "¿Lo tienes ya apuntado en otra web?",
     "notNow": "Ahora no",
     "import": "Importar"
   },

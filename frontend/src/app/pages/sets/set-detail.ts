@@ -406,7 +406,12 @@ const MAX_MARKS = 500;
                   (error)="markBroken(m.item.id)"
                 />
               } @else {
-                <hc-cover-placeholder [title]="m.item.title" icon="style" [hobby]="hobby()" />
+                <hc-cover-placeholder
+                  [title]="m.item.title"
+                  icon="style"
+                  [hobby]="hobby()"
+                  [detail]="s.name + ' ' + numberOf(m)"
+                />
               }
               @if (choosing() ? m.item.id === s.cover?.id : m.quantity > 0) {
                 <span class="check card-owned"><mat-icon>check</mat-icon></span>

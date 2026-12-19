@@ -28,9 +28,10 @@ import com.hobbycenter.content.ItemCatalog.SetMember;
 import com.hobbycenter.shared.web.ApiException;
 
 /**
- * Sets de cartas (ADR-116): los items publicados de un tipo de contenido con el mismo valor en el
- * atributo de set ({@code set_grouping.key}, o el nombre si la clave está vacía). Los nombres de
- * los atributos vienen de la configuración del tipo y van siempre como parámetros.
+ * Sets de cartas (ADR-116): los items publicados de un tipo de contenido del mismo grupo (el juego),
+ * con el mismo código y el mismo nombre de set ({@code hc_card_set}, ADR-185: el código solo no basta,
+ * dos expansiones pueden compartirlo). Los nombres de los atributos vienen de la configuración del
+ * tipo y van siempre como parámetros.
  */
 @Component
 class CardSets {
@@ -159,7 +160,29 @@ class CardSets {
 	Optional<CatalogSet> set(UUID contentTypeId, String value) {
 		return hobbies.contentType(contentTypeId)
 			.filter(t -> t.isPublic() && t.setGrouping() != null)
-			.flatMap(t -> query(t, value).stream().findFirst());
+			.flatMap(t -> query(t, value).stream().findFirst().or(() -> formerSet(t, value)));
+	}
+
+	/**
+	 * El set de una clave de antes de ADR-185 (solo el código o el nombre), o de uno que ha cambiado de
+	 * nombre: el más grande con ese código. Los enlaces y avisos guardados siguen abriendo algo.
+	 */
+	private Optional<CatalogSet> formerSet(ContentTypeSummary type, String value) {
+		String[] parts = value.split("~", 3);
+		boolean current = parts.length == 3;
+		String code = current ? parts[1] : value;
+		if (code.isBlank()) {
+			return Optional.empty();
+		}
+		return query(type, null).stream().filter(s -> {
+			String[] p = s.value().split("~", 3);
+			return current ? p[0].equals(parts[0]) && p[1].equals(code)
+					: p[1].equals(code) || p[1].isEmpty() && p[2].equals(code);
+		}).max(Comparator.comparingInt(CatalogSet::size));
+	}
+
+	private static String group(SetGrouping g) {
+		return g.group() == null ? "" : g.group();
 	}
 
 	/**
@@ -175,11 +198,11 @@ class CardSets {
 				FROM (SELECT id, release_date, cover_file_id,
 				             EXISTS (SELECT 1 FROM set_covers c
 				                     WHERE c.content_type_id = :type AND c.item_id = items.id
-				                       AND c.set_value = coalesce(nullif(attributes ->> :key, ''), attributes ->> :name)) AS chosen,
+				                       AND c.set_value = hc_card_set(attributes, :key, :name, :grp)) AS chosen,
 				             coalesce(attributes ->> :cover = :coverValue, false) AS preferred,
 				             CASE WHEN jsonb_typeof(attributes -> :price -> 'amount') = 'number'
 				                  THEN (attributes -> :price ->> 'amount')::numeric END AS price,
-				             coalesce(nullif(attributes ->> :key, ''), attributes ->> :name) AS k,
+				             hc_card_set(attributes, :key, :name, :grp) AS k,
 				             coalesce(nullif(attributes ->> :name, ''), attributes ->> :key) AS nm,
 				             attributes ->> :grp AS grp
 				      FROM items
@@ -189,7 +212,7 @@ class CardSets {
 				""")
 			.param("key", g.key())
 			.param("name", g.name())
-			.param("grp", g.group() == null ? "" : g.group())
+			.param("grp", group(g))
 			.param("cover", g.cover() == null ? "" : g.cover())
 			.param("coverValue", g.coverValue() == null ? "" : g.coverValue())
 			.param("price", g.price() == null ? "" : g.price())
@@ -258,13 +281,14 @@ class CardSets {
 				SELECT id, attributes ->> :number AS number, attributes ->> :rarity AS rarity, title
 				FROM items
 				WHERE content_type_id = :type AND status = 'PUBLISHED' AND deleted_at IS NULL
-				  AND coalesce(nullif(attributes ->> :key, ''), attributes ->> :name) = :value
+				  AND hc_card_set(attributes, :key, :name, :grp) = :value
 				""")
 			.param("number", g.number() == null ? "" : g.number())
 			.param("rarity", g.rarity() == null ? "" : g.rarity())
 			.param("type", contentTypeId)
 			.param("key", g.key())
 			.param("name", g.name())
+			.param("grp", group(g))
 			.param("value", value)
 			.query((rs, n) -> new Row(rs.getObject(1, UUID.class), blankToNull(rs.getString(2)),
 					blankToNull(rs.getString(3)), rs.getString(4)))
@@ -287,11 +311,12 @@ class CardSets {
 		for (ContentTypeSummary type : typesWithSets(null)) {
 			SetGrouping g = type.setGrouping();
 			jdbc.sql("""
-					SELECT id, coalesce(nullif(attributes ->> :key, ''), attributes ->> :name) AS k FROM items
+					SELECT id, hc_card_set(attributes, :key, :name, :grp) AS k FROM items
 					WHERE content_type_id = :type AND id IN (:ids) AND status = 'PUBLISHED' AND deleted_at IS NULL
 					""")
 				.param("key", g.key())
 				.param("name", g.name())
+				.param("grp", group(g))
 				.param("type", type.id())
 				.param("ids", itemIds)
 				.query((rs, n) -> {

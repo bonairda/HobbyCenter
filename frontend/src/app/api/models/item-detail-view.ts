@@ -5,6 +5,7 @@ import { ItemCategoryRef } from '../models/item-category-ref';
 import { ItemImageView } from '../models/item-image-view';
 import { ItemRelationView } from '../models/item-relation-view';
 import { ItemTagRef } from '../models/item-tag-ref';
+import { MarketPrice } from '../models/market-price';
 export interface ItemDetailView {
   attributes: {
 [key: string]: any;
@@ -30,6 +31,7 @@ export interface ItemDetailView {
   hobby: string;
   id: string;
   images: Array<ItemImageView>;
+  market?: MarketPrice;
   mergedIntoId?: string;
   origin: string;
   originalTitle: string;

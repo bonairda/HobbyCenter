@@ -12,8 +12,15 @@ import { NavigationService } from '../core/navigation/navigation.service';
   selector: 'hc-cover-placeholder',
   imports: [MatIconModule],
   template: `
-    <span class="initials">{{ initials() }}</span>
-    <mat-icon>{{ icon() || 'category' }}</mat-icon>
+    @if (detail()) {
+      <!-- Una carta sin foto se reconoce por su nombre, edición y número (ADR-188) -->
+      <span class="name">{{ title() }}</span>
+      <mat-icon>{{ icon() || 'style' }}</mat-icon>
+      <span class="detail">{{ detail() }}</span>
+    } @else {
+      <span class="initials">{{ initials() }}</span>
+      <mat-icon>{{ icon() || 'category' }}</mat-icon>
+    }
   `,
   host: { 'aria-hidden': 'true', '[style.--hc-ph]': 'color()' },
   styles: `
@@ -52,6 +59,25 @@ import { NavigationService } from '../core/navigation/navigation.service';
       line-height: 1;
       letter-spacing: -0.02em;
     }
+    .name,
+    .detail {
+      max-width: 86%;
+      text-align: center;
+      overflow-wrap: anywhere;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      overflow: hidden;
+      line-height: 1.2;
+    }
+    .name {
+      font-family: 'Plus Jakarta Sans', Roboto, sans-serif;
+      font-weight: 700;
+      font-size: 11cqi;
+    }
+    .detail {
+      font-size: 8cqi;
+    }
     mat-icon {
       font-size: 14cqi;
       width: 14cqi;
@@ -62,6 +88,8 @@ import { NavigationService } from '../core/navigation/navigation.service';
 })
 export class CoverPlaceholder {
   readonly title = input('');
+  /** Edición y número, si es una carta. */
+  readonly detail = input<string | null | undefined>(null);
   readonly icon = input<string | null | undefined>(null);
   /** Slug del hobby, para su color. */
   readonly hobby = input<string | null | undefined>(null);

@@ -2433,3 +2433,61 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 - El `Caddyfile` contesta 404 a un `.js`, `.css`, `.map` o `.woff2` que no existe, en vez de la página de inicio.
 
 **Consecuencias:** lo que se estuviera escribiendo no se pierde hasta cambiar de pantalla, como siempre.
+
+### ADR-185 · Una expansión es su juego, su código y su nombre <a id="adr-185"></a>
+**Contexto:** una expansión se reconocía por su código. «30th Celebration» y «30th Classic Collection» comparten `30C`, y Magic y Pokémon, `LTR` y `SUM`: salían como una sola, con las cartas mezcladas.
+
+**Decisión:** la clave pasa a ser `juego~código~nombre`, que calcula la función `hc_card_set`. La migración V108 pasa a la clave nueva lo que se seguía y las portadas elegidas, a la más grande de las que compartían código. Un enlace o un objetivo con la clave antigua sigue abriendo la suya.
+
+**Consecuencias:** quien siguiera la expansión mezclada sigue ahora solo la grande. Todo lo que agrupe cartas por expansión usa `hc_card_set`, nunca el código a secas.
+
+### ADR-186 · Un buscador que entiende otros nombres <a id="adr-186"></a>
+**Contexto:** «gta v», «ataque a los titanes» o «charizard ex 199» no encontraban nada, y un error al teclear tampoco.
+
+**Decisión:**
+- **Otros nombres:** atributo `aliases`, que se puede buscar, en juegos, DLC, anime y manga. Sale de los nombres alternativos de IGDB y de los sinónimos de AniList.
+- **Cartas:** el número también se busca. El título, la expansión y el número valen juntos, en el catálogo y en «Mi colección».
+- **Errores al teclear:** si nada coincide, el autocompletado busca por parecido (`pg_trgm`) y el catálogo lo enseña como «¿Buscabas…?».
+- **Orden:** `sort=price`, en el catálogo y en «Mi colección». Sin orden ni texto, un tipo con precio enseña primero lo de los últimos 180 días, de más a menos caro, y después el resto por precio.
+
+**Consecuencias:** los otros nombres llegan al volver a pedir cada fuente, que empieza sola tras actualizar.
+
+### ADR-187 · Las cartas de poco valor enlazan a Cardmarket <a id="adr-187"></a>
+**Contexto:** más de la mitad de las cartas valen menos de un euro. Enseñar y pedir cada noche ese precio no aporta nada. Petición del propietario.
+
+**Decisión:**
+- Cada carta lleva `market`: su enlace a Cardmarket y, si llega al mínimo, su precio. Por debajo, o si no se sabe, solo el enlace.
+- El mínimo es un ajuste, `catalog.market-price-min-cents` (100 de serie; 0 enseña todos).
+- Se enlaza por el número de producto de Cardmarket (`cardmarketId`), que dan TCGdex y Scryfall; sin él, a su búsqueda.
+- Las de poco valor se actualizan una vez por semana en lugar de cada noche ([ADR-181](#adr-181)), por si suben.
+
+**Consecuencias:** el valor de la colección las sigue contando, con un precio de hasta una semana.
+
+### ADR-188 · Imágenes de cartas que TCGdex no tiene <a id="adr-188"></a>
+**Contexto:** 1.187 cartas de Pokémon, casi todas antiguas o promocionales, no tienen imagen en TCGdex.
+
+**Decisión:** `PokemonImages` busca la de `images.pokemontcg.io` en las expansiones en las que se ha comprobado que es la misma carta. Las demás enseñan su nombre, expansión y número en lugar de las iniciales.
+
+**Consecuencias:** unas 600 cartas recuperan su imagen. Una expansión nueva en el mapa exige comprobar antes nombres y direcciones.
+
+### ADR-189 · En qué idioma está cada copia de una carta <a id="adr-189"></a>
+**Contexto:** petición del propietario: guardar las cartas por idioma y filtrar por él. La misma carta se puede tener en varios.
+
+**Decisión:**
+- `user_items.languages` guarda cuántas copias hay de cada idioma (`{"ES": 2, "JA": 1}`). No pueden ser más que las copias: si lo son, sube la cantidad, y al bajar la cantidad se quitan del idioma con más copias.
+- Los idiomas son los nueve en que se imprimen las cartas; solo las cartas los tienen.
+- Se apunta en la ficha, en bloque desde «Mi colección» y por CSV (columna `languages`). El filtro ofrece solo los idiomas que se tienen y «Sin indicar».
+
+**Consecuencias:** el precio es el de Cardmarket para la carta, sin distinguir idioma: las fuentes no lo dan.
+
+### ADR-190 · Fecha de fin y limpieza de eventos <a id="adr-190"></a>
+**Decisión:**
+- Marcar algo como terminado a mano guarda la fecha de hoy si no había, y volver a empezarlo la quita. Al importar una lista no se inventa ninguna. Lo que ya estaba terminado sin fecha se queda igual.
+- Los eventos entregados se borran (`spring.modulith.events.completion-mode: DELETE`). Antes se quedaban para siempre en `event_publication`.
+
+### ADR-191 · Descripciones en otro idioma <a id="adr-191"></a>
+**Contexto:** las fuentes dan las descripciones en inglés. Guardarlas traducidas pide un servicio de pago para decenas de miles de textos.
+
+**Decisión:** si la descripción no está en el idioma de la web, la ficha ofrece «Traducir». Lo hace el propio navegador si sabe (Chrome y Edge de escritorio); si no, se abre el traductor de Google con el texto puesto.
+
+**Consecuencias:** no se guarda nada ni tiene coste. El texto solo sale de HobbyCenter si la persona lo pide.

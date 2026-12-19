@@ -30,7 +30,7 @@ record IntegrationProperties(String encryptionKey, @DefaultValue Igdb igdb, @Def
 		openlibrary = openlibrary.orDefaults("https://openlibrary.org", "https://covers.openlibrary.org/",
 				Duration.ofMillis(300));
 		tmdb = tmdb.orDefaults("https://api.themoviedb.org/3", "https://image.tmdb.org/t/p", Duration.ofMillis(50));
-		tcgdex = tcgdex.orDefaults("https://api.tcgdex.net/v2", "https://assets.tcgdex.net/", Duration.ofMillis(50));
+		tcgdex = tcgdex.orDefaults("https://api.tcgdex.net/v2", "https://assets.tcgdex.net/,https://images.pokemontcg.io/", Duration.ofMillis(50));
 		// Solo se leen listas de personas (ADR-135): de aquí no se descargan imágenes
 		myanimelist = myanimelist.orDefaults("https://api.myanimelist.net/v2", "", Duration.ofMillis(400));
 		letterboxd = letterboxd.orDefaults("https://letterboxd.com", "", Duration.ofMillis(1000));

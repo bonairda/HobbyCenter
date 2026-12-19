@@ -42,8 +42,11 @@ class ItemCatalogService implements ItemCatalog {
 
 	private final ItemConflicts conflicts;
 
+	private final MarketPrices prices;
+
 	ItemCatalogService(ItemRepository items, JdbcClient jdbc, ApplicationEventPublisher events, Clock clock,
-			EditionService editions, CardSets cardSets, ItemConflicts conflicts) {
+			EditionService editions, CardSets cardSets, ItemConflicts conflicts, MarketPrices prices) {
+		this.prices = prices;
 		this.conflicts = conflicts;
 		this.editions = editions;
 		this.cardSets = cardSets;
@@ -160,6 +163,26 @@ class ItemCatalogService implements ItemCatalog {
 	}
 
 	@Override
+	public MarketPrice market(ItemSummary item) {
+		return prices.of(item.contentTypeId(), item.title(), item.attributes());
+	}
+
+	@Override
+	public Optional<Long> marketCents(ItemSummary item) {
+		return prices.cents(item.contentTypeId(), item.attributes());
+	}
+
+	@Override
+	public Set<UUID> cheap(Collection<UUID> itemIds) {
+		int min = prices.minCents();
+		return find(itemIds).values()
+			.stream()
+			.filter(i -> marketCents(i).map(c -> c < min).orElse(false))
+			.map(ItemSummary::id)
+			.collect(java.util.stream.Collectors.toSet());
+	}
+
+	@Override
 	public Set<UUID> matchingTitle(Collection<UUID> ids, String q) {
 		if (ids.isEmpty() || q == null || q.isBlank()) {
 			return Set.copyOf(ids);
@@ -168,8 +191,11 @@ class ItemCatalogService implements ItemCatalog {
 				SELECT id FROM items
 				WHERE id IN (:ids) AND deleted_at IS NULL
 				  AND (hc_unaccent(lower(title)) LIKE '%' || hc_unaccent(lower(:q)) || '%' ESCAPE '\\'
-				       OR hc_unaccent(lower(title_i18n::text)) LIKE '%' || hc_unaccent(lower(:q)) || '%' ESCAPE '\\')
+				       OR hc_unaccent(lower(title_i18n::text)) LIKE '%' || hc_unaccent(lower(:q)) || '%' ESCAPE '\\'
+				       OR search_vector @@ to_tsquery('simple', hc_unaccent(:names)))
 				""")
+			// También por su edición, su número o sus otros nombres (ADR-186), pero no por la descripción
+			.param("names", ItemSearch.nameQuery(q))
 			.param("ids", ids)
 			.param("q", ItemSearch.escapeLike(q.trim()))
 			.query(UUID.class)

@@ -26,6 +26,11 @@ export interface ListMyItems$Params {
  * Con estas copias como mucho
  */
   maxQuantity?: number;
+
+/**
+ * Con copias en ese idioma; NONE, sin idioma apuntado (cartas)
+ */
+  language?: string;
   sort?: string;
   page?: number;
   size?: number;
@@ -42,6 +47,7 @@ export function listMyItems(http: HttpClient, rootUrl: string, params?: ListMyIt
     rb.query('q', params.q, {});
     rb.query('minQuantity', params.minQuantity, {});
     rb.query('maxQuantity', params.maxQuantity, {});
+    rb.query('language', params.language, {});
     rb.query('sort', params.sort, {});
     rb.query('page', params.page, {});
     rb.query('size', params.size, {});

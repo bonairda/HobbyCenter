@@ -42,6 +42,7 @@ import { ReleaseReminders } from '../../core/collection/release-reminders.servic
 import { problemKey } from '../../core/errors/problem';
 import { isUpcoming } from '../../shared/release';
 import { Dialogs } from '../../shared/dialogs';
+import { CardLanguages } from './card-languages';
 
 const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
 
@@ -53,6 +54,7 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
 @Component({
   selector: 'hc-item-actions',
   imports: [
+    CardLanguages,
     EditionSelect,
     WishlistAlert,
     RouterLink,
@@ -261,6 +263,15 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
           </div>
 
           @if (s.inCollection) {
+            @if (s.languageOptions.length) {
+              <hc-card-languages
+                [quantity]="s.quantity"
+                [value]="s.languages"
+                [options]="s.languageOptions"
+                [disabled]="saving()"
+                (changed)="save({ languages: $event })"
+              />
+            }
             <button mat-button class="toggle" (click)="details.set(!details())">
               <mat-icon>{{ details() ? 'expand_less' : 'expand_more' }}</mat-icon>{{
                 t('itemActions.details')

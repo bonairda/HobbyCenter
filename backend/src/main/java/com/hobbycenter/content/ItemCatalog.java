@@ -54,6 +54,22 @@ public interface ItemCatalog {
 	/** Lo que distingue a dos con el mismo título: edición y número de una carta, y el año. Null si no se sabe. */
 	String distinction(ItemSummary item);
 
+	/** Precio de mercado y dónde se compra (ADR-187); null si los items de su tipo no tienen. */
+	MarketPrice market(ItemSummary item);
+
+	/** Céntimos de mercado, también por debajo de lo que se enseña; vacío si no se saben. */
+	Optional<Long> marketCents(ItemSummary item);
+
+	/** De estos, los que valen menos de lo que se enseña: su precio no corre prisa (ADR-187). */
+	Set<UUID> cheap(Collection<UUID> itemIds);
+
+	/**
+	 * @param amountCents null si no se sabe o vale tan poco que no se enseña
+	 * @param url su ficha en Cardmarket (o la búsqueda por su nombre)
+	 */
+	record MarketPrice(Long amountCents, String currency, String url) {
+	}
+
 	/** Lo que se sabe de lo que se busca; lo que sea null no distingue. {@code set}: código o nombre. */
 	record Wanted(String title, Integer year, String set, String number) {
 

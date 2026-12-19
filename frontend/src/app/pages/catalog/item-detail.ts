@@ -1,3 +1,4 @@
+import { textLanguage, translateHere, translatorUrl } from '../../shared/translate';
 import { BackService } from '../../core/navigation/back.service';
 import { BackLink } from '../../shared/back-link';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
@@ -18,6 +19,7 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   signal,
   untracked,
   viewChild,
@@ -60,6 +62,8 @@ import { HobbyDetailView } from '../../api/models/hobby-detail-view';
 import { Dialogs } from '../../shared/dialogs';
 
 const MARKET_PRICES = ['marketPrice', 'marketPriceLow'];
+/** Datos para la máquina, que a la persona no le dicen nada. */
+const INTERNAL = ['cardmarketId'];
 type ImageKind = ItemImageRequest['kind'];
 
 interface AttributeRow {
@@ -67,6 +71,8 @@ interface AttributeRow {
   label: string;
   value: string;
   group: string;
+  /** Dirección web, si el dato lo es. */
+  href?: string;
 }
 
 /** Detalle de item (/h/:hobby/items/:id): atributos, imágenes, relaciones y moderación. */
@@ -158,6 +164,7 @@ import { ShopOffers } from '../shop/shop-extras';
                 [title]="i.title"
                 [icon]="i.contentTypeIcon"
                 [hobby]="i.hobby"
+                [detail]="edition()"
               />
             }
           </div>
@@ -179,6 +186,8 @@ import { ShopOffers } from '../shop/shop-extras';
                   <span class="label">{{ t('item.marketPrice') }}</span>
                   @if (m.price) {
                     <strong>{{ m.price }}</strong>
+                  } @else if (m.cheap) {
+                    <span class="none">{{ t('item.marketPriceCheap') }}</span>
                   } @else {
                     <span class="none">{{
                       t(priceChecked() ? 'item.marketPriceNone' : 'item.marketPriceLoading')
@@ -186,6 +195,12 @@ import { ShopOffers } from '../shop/shop-extras';
                   }
                   @if (m.low) {
                     <span class="low">{{ t('item.marketPriceFrom', { price: m.low }) }}</span>
+                  }
+                  @if (m.url) {
+                    <a mat-button [href]="m.url" target="_blank" rel="noopener"
+                      >{{ t('items.marketLink')
+                      }}<mat-icon iconPositionEnd aria-hidden="true">open_in_new</mat-icon></a
+                    >
                   }
                 </div>
               }
@@ -220,13 +235,33 @@ import { ShopOffers } from '../shop/shop-extras';
                 @for (row of rows(); track row.key) {
                   <div [class.wide]="row.value.length > 48">
                     <dt>{{ row.label }}</dt>
-                    <dd>{{ row.value }}</dd>
+                    <dd>
+                      @if (row.href) {
+                        <a [href]="row.href" target="_blank" rel="noopener nofollow">{{
+                          row.value
+                        }}</a>
+                      } @else {
+                        {{ row.value }}
+                      }
+                    </dd>
                   </div>
                 }
               </dl>
             }
             @if (localizedDescription(i); as desc) {
-              <p class="description">{{ desc }}</p>
+              <p class="description">{{ translated() ?? desc }}</p>
+              @if (foreign(desc)) {
+                <button
+                  mat-button
+                  type="button"
+                  class="translate"
+                  [disabled]="translating()"
+                  (click)="translate(desc)"
+                >
+                  <mat-icon>translate</mat-icon
+                  >{{ t(translated() ? 'item.showOriginal' : 'item.translate') }}
+                </button>
+              }
             }
             <div class="actions">
               @if (i.canEdit) {
@@ -767,12 +802,20 @@ export class ItemDetail {
     for (const attr of this.schema()) {
       known.add(attr.key);
       // El precio va arriba, en grande
-      if (MARKET_PRICES.includes(attr.key)) continue;
+      if (MARKET_PRICES.includes(attr.key) || INTERNAL.includes(attr.key)) continue;
       const value = formatAttribute(attr, item.attributes[attr.key], lang, yes, no);
-      if (value) rows.push({ key: attr.key, label: attr.label, value, group: attr.groupKey ?? '' });
+      if (!value) continue;
+      const url = attr.type === 'URL' && /^https?:\/\//i.test(value);
+      rows.push({
+        key: attr.key,
+        label: attr.label,
+        value: url ? value.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '') : value,
+        group: attr.groupKey ?? '',
+        href: url ? value : undefined,
+      });
     }
     for (const [key, raw] of Object.entries(item.attributes)) {
-      if (!known.has(key) && raw !== null && raw !== undefined) {
+      if (!known.has(key) && !INTERNAL.includes(key) && raw !== null && raw !== undefined) {
         rows.push({
           key,
           label: key,
@@ -794,7 +837,20 @@ export class ItemDetail {
       const attr = schema.find((a) => a.key === key);
       return attr ? formatAttribute(attr, item.attributes[key], lang, '', '') : '';
     };
-    return { price: show(MARKET_PRICES[0]), low: show(MARKET_PRICES[1]) };
+    const price = show(MARKET_PRICES[0]);
+    const url = item.market?.url;
+    // Vale muy poco: se manda a Cardmarket en vez de enseñar su precio (ADR-187)
+    if (item.market && item.market.amountCents == null && price) {
+      return { price: '', low: '', cheap: true, url };
+    }
+    return { price, low: show(MARKET_PRICES[1]), cheap: false, url };
+  });
+  /** Edición y número de una carta, para la portada de la que no tiene imagen. */
+  protected readonly edition = computed(() => {
+    const a = this.item()?.attributes ?? {};
+    const name = a['set'];
+    if (typeof name !== 'string') return null;
+    return a['collectorNumber'] ? `${name} #${a['collectorNumber']}` : name;
   });
   /** Ya se ha preguntado a la fuente: si sigue sin precio, es que no lo tiene. */
   protected readonly priceChecked = signal(false);
@@ -962,6 +1018,34 @@ export class ItemDetail {
       .catch((e) =>
         this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }),
       );
+  }
+
+  protected readonly translated = linkedSignal<string | undefined, string | null>({
+    source: () => this.item()?.id,
+    computation: () => null,
+  });
+  protected readonly translating = signal(false);
+
+  /** La descripción no está en el idioma de la web (las fuentes la dan en inglés). */
+  protected foreign(text: string): boolean {
+    const lang = textLanguage(text);
+    return !!lang && lang !== this.language.current();
+  }
+
+  /** Traduce aquí mismo si el navegador sabe; si no, abre el traductor de Google (ADR-191). */
+  protected async translate(text: string): Promise<void> {
+    if (this.translated()) {
+      this.translated.set(null);
+      return;
+    }
+    const id = this.item()?.id;
+    const from = textLanguage(text) ?? 'en';
+    const to = this.language.current();
+    this.translating.set(true);
+    const result = await translateHere(text, from, to).finally(() => this.translating.set(false));
+    if (this.item()?.id !== id) return;
+    if (result) this.translated.set(result);
+    else window.open(translatorUrl(text, from, to), '_blank', 'noopener');
   }
 
   /** Descripción en el idioma del usuario si la hay; si no, la original. */

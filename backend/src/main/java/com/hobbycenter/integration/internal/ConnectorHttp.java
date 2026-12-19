@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -245,6 +246,28 @@ final class ConnectorHttp {
 		}
 		return response.body();
 	}
+
+	/**
+	 * Otros nombres de una obra en un solo texto, para buscarla por ellos (ADR-186): sin repetir el
+	 * título y solo los escritos con letras latinas (los demás no se teclean aquí). Null si no hay.
+	 */
+	static String aliases(String title, Collection<String> names) {
+		java.util.Map<String, String> out = new java.util.LinkedHashMap<>();
+		int length = 0;
+		for (String name : names) {
+			String n = name.strip().replace(" · ", " - ");
+			String key = n.toLowerCase(java.util.Locale.ROOT);
+			if (n.isEmpty() || n.equalsIgnoreCase(title) || out.containsKey(key) || !n.matches("[\\p{IsLatin}\\p{IsCommon}\\p{M}]+")
+					|| !n.matches(".*[\\p{L}\\p{N}].*") || length + n.length() + 3 > ALIASES) {
+				continue;
+			}
+			out.put(key, n);
+			length += n.length() + 3;
+		}
+		return out.isEmpty() ? null : String.join(" · ", out.values());
+	}
+
+	private static final int ALIASES = 1000;
 
 	private synchronized void pace() {
 		Duration interval = learned.compareTo(props.minInterval()) > 0 ? learned : props.minInterval();

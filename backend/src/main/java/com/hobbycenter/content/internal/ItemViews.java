@@ -28,8 +28,11 @@ class ItemViews {
 
 	private final HobbyCatalog catalog;
 
-	ItemViews(HobbyCatalog catalog) {
+	private final MarketPrices prices;
+
+	ItemViews(HobbyCatalog catalog, MarketPrices prices) {
 		this.catalog = catalog;
+		this.prices = prices;
 	}
 
 	static String title(Item item) {
@@ -49,7 +52,9 @@ class ItemViews {
 				type.map(t -> I18n.resolve(t.name())).orElse(null), type.map(ContentTypeSummary::icon).orElse(null),
 				FileCatalog.thumbUrl(item.getCoverFileId()), item.getReleaseDate(), item.getStatus().name(),
 				item.getAttributes(), item.getCreatedAt(), reviews ? item.getRatingAvg() : null,
-				reviews ? item.getRatingCount() : 0);
+				reviews ? item.getRatingCount() : 0,
+				type.map(ContentTypeSummary::setGrouping).map(g -> edition(item.getAttributes(), g)).orElse(null),
+				prices.of(item.getContentTypeId(), item.getTitle(), item.getAttributes()));
 	}
 
 	/** Módulo de reseñas: si el hobby lo tiene apagado, la nota media no se enseña. */
@@ -72,15 +77,24 @@ class ItemViews {
 	/** Lo que distingue a dos con el mismo título (ADR-148): edición y número de una carta, y el año. */
 	static String distinction(java.time.LocalDate released, Map<String, Object> attributes, HobbyCatalog.SetGrouping g) {
 		java.util.StringJoiner out = new java.util.StringJoiner(" · ");
-		if (g != null && attributes.get(g.name()) instanceof String set && !set.isBlank()) {
-			Object number = g.number() == null ? null : attributes.get(g.number());
-			out.add(number == null ? set : set + " #" + number);
+		String edition = g == null ? null : edition(attributes, g);
+		if (edition != null) {
+			out.add(edition);
 		}
 		Object year = released != null ? (Object) released.getYear() : attributes.get("year");
 		if (year != null) {
 			out.add(year.toString());
 		}
 		return out.length() == 0 ? null : out.toString();
+	}
+
+	/** «Surging Sparks #136»; null si no se sabe la edición. */
+	static String edition(Map<String, Object> attributes, HobbyCatalog.SetGrouping g) {
+		if (!(attributes.get(g.name()) instanceof String set) || set.isBlank()) {
+			return null;
+		}
+		Object number = g.number() == null ? null : attributes.get(g.number());
+		return number == null ? set : set + " #" + number;
 	}
 
 	/** Mantiene el orden de {@code ids} (el de la búsqueda). */
@@ -120,7 +134,8 @@ class ItemViews {
 				item.getReleaseDate(), item.getCoverFileId(), FileCatalog.url(item.getCoverFileId()), images,
 				categoryRefs, tagRefs, relations, item.getStatus().name(), item.getOrigin().name(),
 				item.getMergedIntoId(), item.getReviewNote(), item.getCreatedBy(), item.getCreatedAt(),
-				item.getUpdatedAt(), item.getVersion(), canEdit, canModerate);
+				item.getUpdatedAt(), item.getVersion(), canEdit, canModerate,
+				prices.of(item.getContentTypeId(), item.getTitle(), item.getAttributes()));
 	}
 
 }

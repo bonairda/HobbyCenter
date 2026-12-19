@@ -230,6 +230,7 @@ export type { LoanView } from './models/loan-view';
 export type { LoginRequest } from './models/login-request';
 export type { MarketFacetsView } from './models/market-facets-view';
 export type { MarketItemView } from './models/market-item-view';
+export type { MarketPrice } from './models/market-price';
 export type { MarketShopOfferView } from './models/market-shop-offer-view';
 export type { MarkReadRequest } from './models/mark-read-request';
 export type { MemberListKeyRequest } from './models/member-list-key-request';

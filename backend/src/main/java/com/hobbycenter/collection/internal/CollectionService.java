@@ -150,6 +150,19 @@ class CollectionService {
 	 * seguimiento) se borra.
 	 */
 	UserItemView save(UUID userId, UUID itemId, UserItemRequest r, boolean replace, Integer expectedVersion) {
+		return save(userId, itemId, r, replace, expectedVersion, false);
+	}
+
+	/**
+	 * Lo que cambia la persona en el momento: al darlo por terminado se apunta que fue hoy y, si deja de
+	 * estarlo, se quita la fecha (ADR-190). En lo que viene de otra app no: ahí la fecha no se sabe.
+	 */
+	UserItemView saveByHand(UUID userId, UUID itemId, UserItemRequest r, boolean replace, Integer expectedVersion) {
+		return save(userId, itemId, r, replace, expectedVersion, true);
+	}
+
+	private UserItemView save(UUID userId, UUID itemId, UserItemRequest r, boolean replace, Integer expectedVersion,
+			boolean byHand) {
 		ItemSummary item = itemCatalog.find(itemId).orElseThrow(() -> ApiException.notFound("Item"));
 		if (!item.published()) {
 			throw ApiException.unprocessable("item-not-published", "Only published items can be added");
@@ -165,6 +178,13 @@ class CollectionService {
 		}
 		UserItem.State before = existing.map(UserItem::state).orElse(null);
 		UserItem.State merged = granted(before, merge(before, r, replace));
+		if (byHand) {
+			merged = dated(before, merged);
+		}
+		Map<String, Integer> languages = r.languages() == null ? null : CardLanguages.validate(r.languages());
+		if (languages != null && CardLanguages.copies(languages) > merged.quantity()) {
+			merged = UserItem.withQuantity(merged, CardLanguages.copies(languages));
+		}
 		UserItem.State next = UserItem.withProgress(merged, ProgressRules.normalize(merged.progress(),
 				hobby.progressUnits(type.code()), item.attributes(), "COMPLETED".equals(merged.trackingStatus())
 						&& (before == null || !"COMPLETED".equals(before.trackingStatus()))));
@@ -189,6 +209,8 @@ class CollectionService {
 		if (!userItem.isInCollection()) {
 			userItem.setForTrade(false);
 		}
+		userItem.setLanguages(!hasLanguages(userItem) ? Map.of()
+				: CardLanguages.fit(languages != null ? languages : userItem.getLanguages(), userItem.getQuantity()));
 		if (userItem.isEmpty()) {
 			existing.ifPresent(u -> u.markDeleted(clock.instant()));
 			return emptyView(item);
@@ -197,6 +219,29 @@ class CollectionService {
 		follow(userId, item.hobbyId());
 		publishEvents(userId, item, hobby, before, next);
 		return view(userItem, item, editionLabel(userItem));
+	}
+
+	private UserItem.State dated(UserItem.State before, UserItem.State next) {
+		boolean was = before != null && COMPLETED.equals(before.trackingStatus());
+		boolean is = COMPLETED.equals(next.trackingStatus());
+		if (is && !was && next.finishedAt() == null) {
+			java.time.LocalDate today = java.time.LocalDate.now(clock);
+			return UserItem.withFinish(next, next.startedAt() != null && next.startedAt().isAfter(today) ? next.startedAt()
+					: today);
+		}
+		return was && !is && Objects.equals(before.finishedAt(), next.finishedAt()) ? UserItem.withFinish(next, null)
+				: next;
+	}
+
+	private static final String COMPLETED = "COMPLETED";
+
+	/** Solo las cartas que se tienen llevan idioma: los tipos con expansiones (ADR-116). */
+	boolean hasLanguages(UserItem u) {
+		return u.isInCollection() && isCard(u.getContentTypeId());
+	}
+
+	private boolean isCard(UUID contentTypeId) {
+		return rules.contentType(contentTypeId).map(t -> t.setGrouping() != null).orElse(false);
 	}
 
 	/**
@@ -272,10 +317,10 @@ class CollectionService {
 		userItems.find(userId, itemId).ifPresent(u -> u.markDeleted(clock.instant()));
 	}
 
-	/** Filtros de {@code GET /me/items}. {@code sort}: updated, title, priority, rating, added. */
+	/** Filtros de {@code GET /me/items}. {@code sort}: updated, title, priority, rating, quantity, price, added. */
 	/** @param section sección del hobby (p. ej. un juego de cartas, ADR-124); null = todas */
 	record MyItemsQuery(String hobby, String section, Boolean inCollection, Boolean inWishlist, String status, String q,
-			Integer minQuantity, Integer maxQuantity, String sort, int page, int size) {
+			Integer minQuantity, Integer maxQuantity, String language, String sort, int page, int size) {
 	}
 
 	@Transactional(readOnly = true)
@@ -284,6 +329,7 @@ class CollectionService {
 		HobbyRules.Visibility vis = rules.visibility();
 		Predicate<UserItem> filter = u -> (query.minQuantity() == null || u.getQuantity() >= query.minQuantity())
 				&& (query.maxQuantity() == null || u.getQuantity() <= query.maxQuantity())
+				&& (query.language() == null || query.language().isBlank() || inLanguage(u, query.language()))
 				&& (query.inCollection() == null || vis.inCollection(u) == query.inCollection())
 				&& (query.inWishlist() == null || vis.inWishlist(u) == query.inWishlist())
 				&& (query.status() == null || query.status().isBlank()
@@ -303,6 +349,12 @@ class CollectionService {
 			.forEach(e -> editionLabels.put(e.id(), e.label()));
 		return page(visible, query.page(), query.size(),
 				u -> view(u, items.get(u.getItemId()), editionLabels.get(u.getEditionId())));
+	}
+
+	private boolean inLanguage(UserItem u, String language) {
+		return language.equals(CardLanguages.NONE)
+				? hasLanguages(u) && CardLanguages.copies(u.getLanguages()) < u.getQuantity()
+				: u.getLanguages().containsKey(language);
 	}
 
 	/** true → ids en colección; false → ids en wishlist (máx. 5000 de cada). */
@@ -343,11 +395,16 @@ class CollectionService {
 		long tracked = 0;
 		Map<String, Long> values = new TreeMap<>();
 		Map<String, Long> byStatus = new TreeMap<>();
+		Map<String, Long> byLanguage = new TreeMap<>();
 		HobbyRules.Visibility vis = rules.visibility();
 		for (UserItem u : rows) {
 			if (vis.inCollection(u)) {
 				collection++;
 				quantity += u.getQuantity();
+				u.getLanguages().keySet().forEach(l -> byLanguage.merge(l, 1L, Long::sum));
+				if (inLanguage(u, CardLanguages.NONE)) {
+					byLanguage.merge(CardLanguages.NONE, 1L, Long::sum);
+				}
 				if (u.getPurchasePriceCents() != null) {
 					values.merge(u.getCurrency() == null ? "EUR" : u.getCurrency(),
 							u.getPurchasePriceCents() * u.getQuantity(), Long::sum);
@@ -362,7 +419,7 @@ class CollectionService {
 			}
 		}
 		List<MoneyTotal> totals = values.entrySet().stream().map(e -> new MoneyTotal(e.getKey(), e.getValue())).toList();
-		return new CollectionStatsView(collection, quantity, wishlist, tracked, totals, byStatus);
+		return new CollectionStatsView(collection, quantity, wishlist, tracked, totals, byStatus, byLanguage);
 	}
 
 	// --- Público ----------------------------------------------------------------------
@@ -408,7 +465,7 @@ class CollectionService {
 		// item_id primero: el mismo fichero se puede volver a importar (ADR-096)
 		csv.append(String.join(",", "item_id", "title", "hobby", "type", "in_collection", "in_wishlist", "wishlist_priority",
 				"tracking_status", "quantity", "condition", "acquired_at", "purchase_price", "currency",
-				"personal_rating", "started_at", "finished_at", "notes", "progress"))
+				"personal_rating", "started_at", "finished_at", "notes", "progress", "languages"))
 			.append("\r\n");
 		for (UserItem u : rows) {
 			ItemSummary item = items.get(u.getItemId());
@@ -434,6 +491,7 @@ class CollectionService {
 				.findFirst()
 				.map(unit -> u.getProgress().get(unit.key()))
 				.orElse(null));
+			cells.add(CardLanguages.format(u.getLanguages()));
 			csv.append(String.join(",", cells.stream().map(CollectionService::csvCell).toList())).append("\r\n");
 		}
 		return csv.toString();
@@ -598,7 +656,8 @@ class CollectionService {
 			.orElse(null);
 		return new UserItemRequest(r.inCollection(), r.inWishlist(), r.wishlistPriority(), planned, null, r.quantity(),
 				r.condition(), r.acquiredAt(), r.purchasePriceCents(), r.currency(), r.personalRating(), r.notes(),
-				r.customAttributes(), r.visibility(), null, null, r.editionId(), r.clearEdition(), r.forTrade());
+				r.customAttributes(), r.visibility(), null, null, r.editionId(), r.clearEdition(), r.forTrade(),
+				r.languages());
 	}
 
 	private static void check(boolean condition, String message) {
@@ -630,7 +689,7 @@ class CollectionService {
 		}
 	}
 
-	private static Comparator<UserItem> comparator(String sort, Map<UUID, ItemSummary> items) {
+	private Comparator<UserItem> comparator(String sort, Map<UUID, ItemSummary> items) {
 		Comparator<UserItem> byTitle = Comparator
 			.comparing(u -> ItemRefs.title(items.get(u.getItemId())).toLowerCase(Locale.ROOT));
 		return switch (sort == null ? "updated" : sort) {
@@ -644,6 +703,10 @@ class CollectionService {
 				.reversed()
 				.thenComparing(byTitle);
 			case "quantity" -> Comparator.comparing(UserItem::getQuantity).reversed().thenComparing(byTitle);
+			case "price" -> Comparator
+				.comparing((UserItem u) -> itemCatalog.marketCents(items.get(u.getItemId())).orElse(-1L))
+				.reversed()
+				.thenComparing(byTitle);
 			case "added" -> Comparator.comparing(UserItem::getCreatedAt, Comparator.reverseOrder());
 			case "updated" -> Comparator.comparing(UserItem::getUpdatedAt, Comparator.reverseOrder());
 			default -> throw ApiException.badRequest("invalid-sort", "Unknown sort: " + sort);
@@ -666,12 +729,13 @@ class CollectionService {
 				u.getPurchasePriceCents(), u.getCurrency(), toInt(u.getPersonalRating()), u.getNotes(),
 				u.getVisibility() == null ? null : u.getVisibility().name(), u.getStartedAt(), u.getFinishedAt(),
 				u.getUpdatedAt(), u.getVersion(), u.getCustomAttributes(), u.getEditionId(), editionLabel, u.isForTrade(),
-				units(item));
+				units(item), new TreeMap<>(u.getLanguages()), isCard(u.getContentTypeId()) ? CardLanguages.CODES : List.of());
 	}
 
 	private UserItemView emptyView(ItemSummary item) {
 		return new UserItemView(item.id(), false, refs.ref(item), false, false, null, null, new HashMap<>(), 1, null,
-				null, null, null, null, null, null, null, null, null, 0, new HashMap<>(), null, null, false, units(item));
+				null, null, null, null, null, null, null, null, null, 0, new HashMap<>(), null, null, false, units(item),
+				Map.of(), isCard(item.contentTypeId()) ? CardLanguages.CODES : List.of());
 	}
 
 	private static Integer toInt(Short value) {
