@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { commonJs, toReadable, toTone } from './ocr';
+import { commonJs, confidentLines, toReadable, toTone } from './ocr';
 
 describe('commonJs', () => {
   it('saca las exportaciones de `default` cuando el módulo CommonJS llega envuelto (build de producción)', () => {
@@ -47,5 +47,26 @@ describe('toTone (ADR-158)', () => {
     const data = scene();
     toTone(data, 'light');
     expect(grays(data)).toEqual([10, 250, 30]);
+  });
+});
+
+describe('confidentLines (ADR-159)', () => {
+  const word = (text: string, confidence: number) => ({ text, confidence });
+
+  it('se queda con las palabras leídas con seguridad y quita los renglones de ruido', () => {
+    const blocks = [
+      {
+        paragraphs: [
+          { lines: [{ words: [word('Charizard', 92), word('~»', 80), word('lI', 21)] }] },
+          { lines: [{ words: [word('Wk', 30), word('rrq', 12)] }, { words: [word('120', 70)] }] },
+        ],
+      },
+    ];
+    expect(confidentLines(blocks, 55)).toBe('Charizard\n120');
+  });
+
+  it('sin el detalle de Tesseract, null (vale su texto tal cual)', () => {
+    expect(confidentLines(null, 55)).toBeNull();
+    expect(confidentLines(undefined, 55)).toBeNull();
   });
 });

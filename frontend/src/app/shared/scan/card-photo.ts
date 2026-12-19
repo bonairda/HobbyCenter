@@ -1,5 +1,6 @@
 import { Box, toCanvas } from './barcode';
 import { cardZones, CardZones, FINDER_WIDTH, findCardIn, inside } from './card-finder';
+import { cardPicture } from './card-picture';
 
 /**
  * Leer una carta de una foto, no del vídeo (ADR-158). El vídeo de la cámara va comprimido y movido,
@@ -101,6 +102,11 @@ export interface CardCuts {
    */
   title: HTMLCanvasElement | null;
   footers: HTMLCanvasElement[];
+  /**
+   * Huella del dibujo para reconocer la carta por él (ADR-159); solo con la carta encontrada (si no,
+   * la zona del dibujo no se sabe dónde está). Es lo único de la foto que se manda.
+   */
+  picture: string | null;
 }
 
 /**
@@ -117,13 +123,14 @@ export function cutCard(photo: HTMLCanvasElement, guide: Box, trust = true): Car
       return {
         exact: true,
         title: toCanvas(sheet, TITLE, 4000),
+        picture: cardPicture(sheet),
         ...cuts(sheet, cardZones({ x: 0, y: 0, w: 1, h: 1 }, true)),
       };
     } finally {
       discard(sheet);
     }
   }
-  return { exact: false, title: null, ...cuts(photo, cardZones(guide, false)) };
+  return { exact: false, title: null, picture: null, ...cuts(photo, cardZones(guide, false)) };
 }
 
 function cuts(source: HTMLCanvasElement, zones: CardZones) {

@@ -8,6 +8,12 @@ public interface FileCatalog {
 
 	Optional<StoredFile> find(UUID id);
 
+	/**
+	 * Contenido de la miniatura de una imagen viva (o del original si no tiene), para
+	 * procesarla en el servidor, p.ej. la huella de la portada de una carta (ADR-159).
+	 */
+	Optional<byte[]> previewBytes(UUID id);
+
 	/** Ruta relativa de la API que sirve el fichero (redirección a URL firmada). */
 	static String url(UUID fileId) {
 		return fileId == null ? null : "/api/v1/files/" + fileId;

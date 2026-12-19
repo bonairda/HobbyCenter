@@ -67,6 +67,14 @@ class FileService implements FileCatalog, ImageStore {
 	}
 
 	@Override
+	public Optional<byte[]> previewBytes(UUID id) {
+		return files.findLive(id).map(file -> {
+			String key = file.getThumbKey() != null ? file.getThumbKey() : file.getObjectKey();
+			return storage.get(file.getBucket(), key);
+		});
+	}
+
+	@Override
 	@Transactional
 	public UUID storeImage(UUID ownerId, FilePurpose purpose, String name, byte[] content) {
 		return uploadImage(ownerId == null ? SYSTEM_OWNER : ownerId, purpose, name, content).getId();

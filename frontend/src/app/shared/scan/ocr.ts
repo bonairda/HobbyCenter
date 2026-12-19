@@ -136,20 +136,55 @@ export type TextLayout = 'page' | 'block';
 
 const PAGE_MODES = { page: '3', block: '6' } as const;
 
-/** Texto reconocido en la imagen, una línea por renglón. */
+/**
+ * Seguridad mínima (0-100) de una palabra para quedarse con ella (ADR-159). Lo que Tesseract lee de
+ * un dibujo, un brillo o un símbolo sale con poca: eran las «palabras raras» que confundían la
+ * búsqueda. El pie se lee con letra muy pequeña y se le exige menos.
+ */
+export const NAME_CONFIDENCE = 55;
+export const FOOTER_CONFIDENCE = 35;
+
+/** Lo que interesa de la página que devuelve Tesseract: renglones con sus palabras. */
+export interface OcrBlock {
+  paragraphs?: { lines?: { words?: { text: string; confidence: number }[] }[] }[];
+}
+
+/**
+ * Los renglones con solo las palabras leídas con seguridad; null si Tesseract no da el detalle
+ * (entonces vale su texto tal cual).
+ */
+export function confidentLines(blocks: OcrBlock[] | null | undefined, min: number): string | null {
+  if (!blocks) return null;
+  const lines: string[] = [];
+  for (const block of blocks) {
+    for (const paragraph of block.paragraphs ?? []) {
+      for (const line of paragraph.lines ?? []) {
+        const words = (line.words ?? [])
+          .filter((w) => w.confidence >= min && /[\p{L}\p{N}]/u.test(w.text))
+          .map((w) => w.text.trim());
+        if (words.length) lines.push(words.join(' '));
+      }
+    }
+  }
+  return lines.join('\n');
+}
+
+/** Texto reconocido en la imagen, una línea por renglón, sin lo leído con poca seguridad. */
 export async function recognizeText(
   image: HTMLCanvasElement,
   onProgress?: (progress: number) => void,
   layout: TextLayout = 'page',
   slot = 0,
+  minConfidence = NAME_CONFIDENCE,
 ): Promise<string> {
   slot = Math.min(slot, ocrSlots() - 1);
   listeners[slot] = onProgress ?? null;
   try {
     const w = await getWorker(slot);
     await w.setParameters({ tessedit_pageseg_mode: PAGE_MODES[layout] as PSM });
-    const result = await w.recognize(image);
-    return result.data.text ?? '';
+    const result = await w.recognize(image, {}, { text: true, blocks: true });
+    const blocks = result.data.blocks as unknown as OcrBlock[] | null | undefined;
+    return confidentLines(blocks, minConfidence) ?? result.data.text ?? '';
   } finally {
     listeners[slot] = null;
   }

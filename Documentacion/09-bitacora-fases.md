@@ -13,6 +13,16 @@ Plantilla:
 
 ---
 
+## El escáner reconoce la carta por su dibujo (0.27.18) — 2026-12-19
+
+**Hecho:** el escáner compara el dibujo de la carta con las portadas del catálogo y, si es seguro, la da por reconocida sin leer el texto ([ADR-159](08-registro-decisiones.md#adr-159)). El servidor calcula en segundo plano la huella de cada portada de carta (`item_pictures`); el móvil manda solo la huella de la foto, nunca la foto. La lectura del texto quita las palabras leídas con poca seguridad, que eran las «palabras raras».
+
+**Cambios de diseño decididos:** se descartaron el OCR nativo de Android (exige APK nueva y no vale en la web), la detección de texto del navegador (experimental) y mandar la foto a una IA (rompe ADR-059).
+
+**Deuda:** medir con fotos reales en un móvil y ajustar los umbrales (`CardPictureMatcher`); el primer cálculo de todas las portadas tarda un rato tras actualizar el servidor.
+
+---
+
 ## El escáner lee una foto de la carta (0.27.17) — 2026-12-18
 
 **Hecho:** con el vídeo solo se busca la carta; cuando está quieta se le hace una foto, se lee y se borra ([ADR-158](08-registro-decisiones.md#adr-158)). Tras tres fotos sin reconocerla, se enseña lo que se haya podido saber. Más rápido: primero el fotograma a toda resolución y solo si no basta la foto de la cámara; nombre y pie a la vez con dos lectores; la cámara en pausa bajo la ventana del resultado. El nombre se lee según el color de su letra (oscura, blanca o más abajo): con las 30 cartas de prueba, de 14-18 a 22-25 de 30.

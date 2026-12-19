@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.hobbycenter.content.internal.ItemDtos.ItemCardView;
+import com.hobbycenter.shared.web.ApiException;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
@@ -63,8 +64,9 @@ class ItemScanController {
 	}
 
 	/** @param text el nombre (o todo lo leído); @param footer el pie: colección, número y año */
+	/** @param picture huella del dibujo de la foto en base64 (ADR-159, {@code card-picture.ts}); la foto no se manda */
 	record ScanTextRequest(@NotBlank String hobby, @Size(max = 2000) String text, @Size(max = 60) String section,
-			@Size(max = 1000) String footer) {
+			@Size(max = 1000) String footer, @Size(max = 20000) String picture) {
 	}
 
 	/** Lo entendido del pie de la carta; null lo que no se reconoce. */
@@ -72,10 +74,11 @@ class ItemScanController {
 	}
 
 	/** @param exactItemId el item que es esa misma impresión (colección y número); null si no está o no se sabe;
-	 * @param nameFound el primer resultado se llama como lo leído */
+	 * @param nameFound el primer resultado se llama como lo leído
+	 * @param seen el dibujo de la foto es el de {@code exactItemId} con seguridad (ADR-159) */
 	record ScanTextView(@Schema(requiredMode = REQUIRED) List<ItemCardView> items, UUID exactItemId,
 			@Schema(requiredMode = REQUIRED) ScanReadingView reading,
-			@Schema(requiredMode = REQUIRED) boolean nameFound) {
+			@Schema(requiredMode = REQUIRED) boolean nameFound, @Schema(requiredMode = REQUIRED) boolean seen) {
 	}
 
 	record ItemCodeRequest(@Schema(requiredMode = REQUIRED) @NotBlank @Size(max = 20) String code) {
@@ -91,10 +94,15 @@ class ItemScanController {
 	/** Candidatos para lo leído en una foto: el nombre de una carta y, si se lee, su colección y número (ADR-127). */
 	@PostMapping("/items/scan/text")
 	ScanTextView findItemsByText(@Valid @RequestBody ScanTextRequest request) {
-		ItemScanService.TextMatches m = service.byText(request.hobby(), request.section(), request.text(), request.footer());
+		CardPicture.Query picture = CardPicture.Query.decode(request.picture());
+		if (request.picture() != null && !request.picture().isBlank() && picture == null) {
+			throw ApiException.badRequest("validation", "picture: invalid");
+		}
+		ItemScanService.TextMatches m = service.byText(request.hobby(), request.section(), request.text(), request.footer(),
+				picture);
 		CardReading r = m.reading();
 		return new ScanTextView(m.items(), m.exact(),
-				new ScanReadingView(r.setCode(), r.number(), r.total(), r.year(), r.passcode()), m.nameFound());
+				new ScanReadingView(r.setCode(), r.number(), r.total(), r.year(), r.passcode()), m.nameFound(), m.seen());
 	}
 
 	/** Recuerda que el código escaneado es de este item (confirmado por el usuario). */
