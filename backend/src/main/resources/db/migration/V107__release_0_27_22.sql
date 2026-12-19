@@ -7,5 +7,5 @@ INSERT INTO releases (version, released_on, title_i18n, changes, published) VALU
   {"type": "NEW", "text": {"es": "En tu colección puedes ver solo los repetidos, o lo que tienes más o menos veces.", "en": "In your collection you can see only duplicates, or what you own more or fewer times."}},
   {"type": "IMPROVED", "text": {"es": "Las tarjetas de tus listas y expansiones aprovechan todo el espacio.", "en": "The cards of your lists and expansions make the most of the space."}},
   {"type": "FIXED", "text": {"es": "El buscador de arriba también busca cuando ya estás en el catálogo.", "en": "The search at the top also works when you are already in the catalog."}},
-  {"type": "FIXED", "text": {"es": "Tras una actualización, las pantallas se abren aunque tuvieras la web abierta de antes.", "en": "After an update, pages open even if you already had the site open."}}
+  {"type": "FIXED", "text": {"es": "Tras una actualización, las pantallas se abren y los textos nuevos salen traducidos, aunque tuvieras la web abierta de antes.", "en": "After an update, pages open and new texts show translated, even if you already had the site open."}}
 ]'::jsonb, true);

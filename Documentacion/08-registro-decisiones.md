@@ -2424,11 +2424,12 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 
 **Consecuencias:** un dashboard borrado deja el hobby sin ninguno, sin dar error.
 
-### ADR-184 · Una pantalla de una versión anterior <a id="adr-184"></a>
+### ADR-184 · Pantallas y textos de una versión anterior <a id="adr-184"></a>
 **Contexto:** las pantallas se descargan al abrirlas, en ficheros cuyo nombre cambia con cada versión. Con la web abierta mientras se actualizaba el servidor, abrir una pantalla que aún no se había visitado pedía un fichero que ya no existe. El servidor contestaba con la página de inicio y la web no hacía nada: al pulsar «Listas» no pasaba nada.
 
 **Decisión:**
 - `openWithNewVersion` (`core/updates`), en el manejador de errores de navegación: si falta el fichero de una pantalla, se carga entera su dirección, que ya trae la versión nueva. Como mucho una vez cada 20 segundos, para no entrar en bucle.
+- **Textos:** los ficheros de `/i18n` no llevan la versión en el nombre, y el navegador seguía con los guardados: un texto nuevo, como los del precio de las cartas, salía sin traducir. Ahora van con `no-cache`, se piden comprobando si han cambiado y el service worker los guarda con la versión de la web.
 - El `Caddyfile` contesta 404 a un `.js`, `.css`, `.map` o `.woff2` que no existe, en vez de la página de inicio.
 
 **Consecuencias:** lo que se estuviera escribiendo no se pierde hasta cambiar de pantalla, como siempre.

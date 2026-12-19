@@ -19,7 +19,7 @@ Plantilla:
 - **Precios:** las cartas que alguien tiene se actualizan cada noche, en los tres juegos, y el valor se apunta todos los días ([ADR-181](08-registro-decisiones.md#adr-181)).
 - **Listas:** tarjetas con la portada a un lado, sin franjas vacías ([ADR-182](08-registro-decisiones.md#adr-182)).
 - **Dashboards** por hobby, **copias** en «Mi colección» y el **buscador** de arriba con el catálogo abierto ([ADR-183](08-registro-decisiones.md#adr-183)).
-- **Pantallas que no se abrían** tras actualizar el servidor con la web abierta, como «Listas» ([ADR-184](08-registro-decisiones.md#adr-184)).
+- **Pantallas que no se abrían** tras actualizar el servidor con la web abierta, como «Listas», y textos nuevos sin traducir ([ADR-184](08-registro-decisiones.md#adr-184)).
 - **Accesibilidad:** el punto de «sin leer» de avisos, mensajes y foros ya se anuncia bien.
 
 ---

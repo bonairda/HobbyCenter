@@ -8,7 +8,8 @@ export class TranslocoHttpLoader implements TranslocoLoader {
   private readonly http = inject(HttpClient);
 
   getTranslation(lang: string) {
-    return this.http.get<Translation>(`/i18n/${lang}.json`);
+    // Siempre los de esta versión: con los guardados de otra, lo nuevo saldría sin traducir (ADR-184)
+    return this.http.get<Translation>(`/i18n/${lang}.json`, { cache: 'no-cache' });
   }
 }
 
