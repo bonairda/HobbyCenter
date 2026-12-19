@@ -2303,15 +2303,16 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 
 **Consecuencias:** `TrackingStates` (estados equivalentes) sigue valiendo para logros, retos e importaciones, donde se suman. Si un hobby cambia el nombre de un estado, pasa a ser otro en el panel.
 
-### ADR-173 · La portada de una expansión es una SAR <a id="adr-173"></a>
-**Contexto:** la portada de una expansión era su primera carta con imagen, casi siempre una común. Se quiere una SAR (*Special Illustration Rare*). `rarity` agrupa rarezas de todos los juegos y no las distingue, y no todas las expansiones tienen: las SAR existen desde Escarlata y Púrpura.
+### ADR-173 · La portada de una expansión es su carta más cara <a id="adr-173"></a>
+**Contexto:** la portada de una expansión era su primera carta con imagen, casi siempre una común. Primero se pidió una SAR (*Special Illustration Rare*) y, al verlo (0.27.21), la más cara sin más: hay promos e hiper raras que valen más. `rarity` agrupa rarezas de todos los juegos y no las distingue, y no todas las expansiones tienen: las SAR existen desde Escarlata y Púrpura.
 
 **Decisión:**
-- `set_grouping` gana `cover` (atributo), `coverValue` (valor preferido) y `price` (atributo de precio). Entre las cartas con imagen, la portada es la que tiene ese valor; si hay varias o ninguna, la más cara; y si no hay precios, la de antes.
+- La portada es, entre las cartas con imagen, la más cara (`price` en `set_grouping`, el atributo de precio). Si no hay precios, la primera.
+- `cover` (atributo) y `coverValue` (valor preferido) quedan como opción: si se rellenan, gana la más cara con ese valor. De serie van vacíos (V106 quita la preferencia por las SAR).
 - Atributo nuevo `rarityDetail` («Rareza exacta»), la rareza tal cual la da TCGdex. Es una lista abierta ([ADR-139](#adr-139)), así que también se puede filtrar por ella. V105 vuelve a pedir Pokémon para rellenarlo.
 - Se edita en la administración, junto al resto de atributos de las expansiones.
 
-**Consecuencias:** otro juego puede elegir su rareza sin tocar código. La portada puede cambiar si cambian los precios. Hasta que se vuelve a pedir una carta no se sabe si es SAR, y su expansión sigue con la portada anterior.
+**Consecuencias:** otro juego puede elegir su rareza sin tocar código. La portada puede cambiar si cambian los precios. Mientras a una expansión le falten precios, su portada es la más cara de las que ya lo tienen.
 
 ### ADR-174 · Lo pendiente se pide ya y el precio, al abrir la carta <a id="adr-174"></a>
 **Contexto:** el precio de Cardmarket ([ADR-162](#adr-162)) no salía en ninguna carta. La migración había dejado todas las fichas listas para volver a pedirse ([ADR-138](#adr-138)), pero eso esperaba a la siguiente sincronización: semanal en TCGdex y ninguna en Scryfall y YGOPRODeck. Además, un precio de hace una semana no sirve de mucho.

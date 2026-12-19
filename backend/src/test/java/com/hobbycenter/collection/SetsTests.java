@@ -274,9 +274,9 @@ class SetsTests {
 			.isEqualTo(0);
 	}
 
-	/** La portada de una expansión: una SAR; con varias, la más cara; sin ninguna, la carta más cara (ADR-173). */
+	/** La portada de una expansión es su carta más cara, sea cual sea su rareza (ADR-173). */
 	@Test
-	void theCoverIsASpecialIllustrationRare() {
+	void theCoverIsTheMostExpensiveCard() {
 		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
 		String tag = UUID.randomUUID().toString().substring(0, 8);
 		String set = "Portada " + tag;
@@ -285,11 +285,14 @@ class SetsTests {
 		assertThat(send(ana, "GET", "/api/v1/hobbies/tcg/sets?q=" + tag, null)).bodyJson()
 			.extractingPath("$.content[0].cover.id")
 			.isEqualTo(hyper.toString());
-		price(card("SAR barata " + tag, "P" + tag, set, "3", "RARE"), "Special illustration rare", 500);
-		UUID sar = price(card("SAR cara " + tag, "P" + tag, set, "4", "RARE"), "Special illustration rare", 7000);
+		price(card("SAR " + tag, "P" + tag, set, "3", "RARE"), "Special illustration rare", 7000);
 		assertThat(send(ana, "GET", "/api/v1/hobbies/tcg/sets?q=" + tag, null)).bodyJson()
 			.extractingPath("$.content[0].cover.id")
-			.isEqualTo(sar.toString());
+			.isEqualTo(hyper.toString());
+		UUID promo = price(card("Promo " + tag, "P" + tag, set, "4", "SPECIAL"), "Promo", 95000);
+		assertThat(send(ana, "GET", "/api/v1/hobbies/tcg/sets?q=" + tag, null)).bodyJson()
+			.extractingPath("$.content[0].cover.id")
+			.isEqualTo(promo.toString());
 	}
 
 	private UUID price(UUID card, String rarity, int cents) {

@@ -162,8 +162,8 @@ class CardSets {
 	}
 
 	/**
-	 * La portada es, entre las cartas con imagen, la que lleva la rareza preferida (las SAR de Pokémon);
-	 * si hay varias o ninguna, la más cara (ADR-173).
+	 * La portada es la carta con imagen más cara. Si el tipo declara una rareza preferida, la más cara
+	 * de esa rareza, si hay alguna (ADR-173).
 	 */
 	private List<CatalogSet> query(ContentTypeSummary type, String onlyValue) {
 		SetGrouping g = type.setGrouping();
