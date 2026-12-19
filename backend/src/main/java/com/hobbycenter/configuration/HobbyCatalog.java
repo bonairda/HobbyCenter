@@ -149,8 +149,12 @@ public interface HobbyCatalog {
 	 * @param number atributo con el número del item dentro del set (orden natural); puede ser null
 	 * @param rarity atributo de rareza (ENUM); puede ser null
 	 * @param group atributo que agrupa sets (p. ej. el juego, ENUM); puede ser null
+	 * @param cover atributo que decide la portada (ADR-173); puede ser null
+	 * @param coverValue valor de {@code cover} que tiene preferencia (p. ej. la rareza de las SAR)
+	 * @param price atributo de precio (MONEY): a igualdad, la portada es la más cara; puede ser null
 	 */
-	record SetGrouping(String key, String name, String number, String rarity, String group) {
+	record SetGrouping(String key, String name, String number, String rarity, String group, String cover,
+			String coverValue, String price) {
 	}
 
 	record PublishedSchema(UUID schemaId, UUID contentTypeId, int version, List<AttributeDef> attributes) {

@@ -290,7 +290,9 @@
     "share-not-allowed": "This person does not accept lists from people they do not know. Send a friend request first.",
     "share-limit": "This list is already shared with the maximum number of people.",
     "donation-pending": "You already offered it for this list.",
-    "donation-closed": "That donation is no longer pending."
+    "donation-closed": "That donation is no longer pending.",
+    "item-not-released": "It is not out yet: you can only plan it or ask to be told.",
+    "item-already-released": "It is already out."
   },
   "auth": {
     "fields": {
@@ -612,8 +614,8 @@
         "WISHLIST_AVAILABLE": "Something on my wishlist goes on sale",
         "GOAL_REACHED": "Yearly goals reached",
         "LOAN_DUE": "Due dates of my loans",
-        "SET_COMPLETED": "Sets: completed",
-        "SET_ITEM_AVAILABLE": "Sets: something I'm missing for sale",
+        "SET_COMPLETED": "Lists: expansions and lists completed",
+        "SET_ITEM_AVAILABLE": "Lists: something I'm missing for sale",
         "SUPPORT_NEW": "Help and suggestions: something to look at",
         "SUPPORT_REPLY": "Team replies to my requests",
         "SUPPORT_STATUS": "Status changes of my requests and voted ideas",
@@ -1193,7 +1195,7 @@
         "REVIEWS": "Reviews written",
         "COMMUNITY_POSTS": "Community posts",
         "GOALS_REACHED": "Yearly goals reached",
-        "SETS_COMPLETED": "Catalog sets completed"
+        "SETS_COMPLETED": "Expansions and series completed"
       }
     },
     "billing": {
@@ -1831,15 +1833,18 @@
       "wholeSourceLink": "Integrations"
     },
     "setGrouping": {
-      "title": "Sets",
-      "lead": "If this type forms sets (like cards), choose the attributes that define them. Items with the same code (or name) make a set that can be explored and completed.",
-      "key": "Set code",
-      "name": "Set name",
-      "number": "Number in the set",
+      "title": "Expansions",
+      "lead": "If this type is grouped in expansions (like cards), choose the attributes that define them. Items with the same code (or name) make an expansion that can be explored and completed.",
+      "key": "Expansion code",
+      "name": "Expansion name",
+      "number": "Number in the expansion",
       "rarity": "Rarity",
       "group": "Group (game or line)",
       "none": "None",
-      "saved": "Sets saved"
+      "saved": "Expansions saved",
+      "cover": "Cover attribute",
+      "coverValue": "Value used as cover",
+      "price": "Price"
     }
   },
   "profile": {
@@ -1995,7 +2000,11 @@
       "PENDING_REVIEW": "only you and the moderation team can see it until it is published.",
       "REJECTED": "you can fix it and it will be sent for review again.",
       "MERGED": "it was a duplicate."
-    }
+    },
+    "marketPrice": "Cardmarket price",
+    "marketPriceFrom": "From {{price}}",
+    "marketPriceNone": "Cardmarket has no price for this card yet",
+    "marketPriceLoading": "Looking up the price…"
   },
   "itemForm": {
     "newTitle": "New item",
@@ -2197,7 +2206,7 @@
     "emptyMine": "Add items from their page with the “Lists” button.",
     "emptyOther": "This list is empty.",
     "emptyText": "Create a list above to group favourites, rankings or backlog.",
-    "isSet": "set",
+    "isSet": "to complete",
     "save": "Save to My lists",
     "saved": "Saved to My lists",
     "savedDone": "List saved: find it in My lists",
@@ -2453,7 +2462,7 @@
       "WISHLIST_AVAILABLE": "“{{title}}”, from your wishlist, {{wish}}",
       "GOAL_REACHED": "Goal reached! {{goal}} in {{year}}",
       "LOAN_DUE": "Time to get \"{{title}}\" back from {{borrower}}",
-      "SET_COMPLETED": "Set complete! {{name}}",
+      "SET_COMPLETED": "You have it all! {{name}}",
       "SET_ITEM_AVAILABLE": "\"{{title}}\" is for sale and missing from {{set}}",
       "SUPPORT_NEW": "Help and suggestions: “{{title}}” is waiting for a reply",
       "SUPPORT_REPLY": "The team has replied to “{{title}}”",
@@ -2486,11 +2495,9 @@
   },
   "community": {
     "title": "Communities",
-    "lead": "Groups with forums to talk about your hobbies.",
-    "leadHobby": "Communities for this hobby.",
+    "lead": "Groups with forums to talk about your hobbies with people who share them.",
+    "leadHobby": "Talk about {{hobby}} with people who share it: questions, finds and meetups.",
     "search": "Search communities",
-    "mine": "My communities",
-    "all": "Communities ({{count}})",
     "none": "No communities yet.",
     "create": "Create a community",
     "createAction": "Create",
@@ -2567,7 +2574,7 @@
     "removeAvatar": "Remove image",
     "searchPosts": "Search the forums",
     "searchResults": "{count, plural, one {# result} other {# results}}",
-    "noResults": "No results.",
+    "noResults": "No community with that name.",
     "moveUp": "Move up",
     "moveDown": "Move down",
     "unread": "Unread",
@@ -2600,7 +2607,35 @@
     "topicTitlePlaceholder": "Topic title",
     "bodyPlaceholder": "Give the details: what you're after, what you've tried…",
     "allAnswered": "Every topic has replies",
-    "startOne": "Start the first one with “New topic”."
+    "startOne": "Start the first one with “New topic”.",
+    "about": "What it is about",
+    "anyHobby": "A bit of everything",
+    "missing": "No community yet",
+    "recent": "What people are talking about",
+    "openFirst": "Open the first one",
+    "openOne": "Open one",
+    "ideas": {
+      "hello": {
+        "title": "Say hello",
+        "text": "A place to show what you have and how you started."
+      },
+      "advice": {
+        "title": "Ask for advice",
+        "text": "A place to ask what is worth it and what to try next."
+      },
+      "meet": {
+        "title": "Meet up",
+        "text": "A place to plan meetups, trades and trips to events."
+      },
+      "news": {
+        "title": "What is coming",
+        "text": "A place to talk about what is coming out and being announced."
+      },
+      "other": {
+        "title": "Something else",
+        "text": "A community about several hobbies or anything you like."
+      }
+    }
   },
   "news": {
     "title": "News",
@@ -3503,14 +3538,13 @@
   },
   "releases": {
     "title": "Releases",
-    "lead": "What comes out each month according to the catalog. If something on your wishlist comes out today, we let you know.",
+    "lead": "What comes out each month according to the catalog. We tell you the day something on your wishlist, or that you asked about, is out.",
     "previous": "Previous month",
     "next": "Next month",
     "view": "View",
     "calendar": "Calendar",
     "list": "List",
     "caption": "Releases in {{month}}",
-    "emptyTitle": "Nothing this month",
     "emptyText": "There are no releases with a date in the catalog for this month.",
     "setOf": "{{set}} · {count, plural, one {# card} other {# cards}}",
     "showAll": "See {count, plural, one {the card} other {all # cards}}"
@@ -3707,27 +3741,27 @@
     "codNeedsShipping": "Cash on delivery needs shipping."
   },
   "sets": {
-    "title": "My sets",
-    "lead": "Card sets, series and sets the community creates: mark what you own and see what is left.",
-    "create": "Create set",
-    "createTitle": "New set",
-    "createName": "Set name",
-    "mine": "My sets",
+    "title": "Lists",
+    "lead": "Your lists and the expansions and series you collect: mark what you own and see what is left.",
+    "create": "Create list",
+    "createTitle": "New list",
+    "createName": "List name",
+    "mine": "Mine",
     "explore": "Explore",
     "goals": "My goals",
-    "others": "The rest",
-    "emptyTitle": "You don't follow any set yet",
-    "emptyText": "Explore the hobby's sets, create your own or add something from a set to your collection and it will show up here.",
-    "search": "Search sets",
+    "others": "Expansions and series",
+    "emptyTitle": "You have no lists yet",
+    "emptyText": "Create your own, explore the hobby's expansions or add something from one to your collection and it will show up here.",
+    "search": "Search expansions, series and lists",
     "group": "Game or line",
     "allGroups": "All",
-    "noneFound": "No sets match that search",
-    "found": "{count, plural, one {# set} other {# sets}}",
+    "noneFound": "Nothing matches that search",
+    "found": "{count, plural, one {# result} other {# results}}",
     "more": "Show more",
     "kind": {
-      "CARD": "Card set",
+      "CARD": "Expansion",
       "SERIES": "Series",
-      "LIST": "Custom set"
+      "LIST": "List"
     },
     "by": "by {{user}}",
     "progress": "{{owned}} of {{total}} · {{percent}} %",
@@ -3736,12 +3770,12 @@
     "due": "By {{date}}",
     "goal": "Goal",
     "complete": "Complete",
-    "completeLong": "Set complete!",
+    "completeLong": "Complete!",
     "duplicates": "{count, plural, one {# duplicate} other {# duplicates}}",
-    "notFound": "This set does not exist or is not public",
+    "notFound": "This list does not exist or is not public",
     "private": "Private",
-    "followTitle": "Follow the set",
-    "follow": "Follow this set",
+    "followTitle": "Follow",
+    "follow": "Follow",
     "makeGoal": "Make it a goal",
     "isGoal": "It's a goal",
     "dueLabel": "Target date",
@@ -3749,15 +3783,15 @@
     "unfollow": "Unfollow",
     "wishlistMissing": "Missing ones to my wishlist",
     "wishlisted": "{count, plural, =0 {Everything was already on your wishlist} one {# added to your wishlist} other {# added to your wishlist}}",
-    "ownTitle": "Your set",
-    "addCards": "Add to the set",
+    "ownTitle": "Your list",
+    "addCards": "Add to the list",
     "public": "Public (shown in Explore)",
     "rename": "Rename",
-    "delete": "Delete set",
-    "deleteConfirm": "Delete the set \"{{name}}\"? Your collection does not change.",
-    "removeCard": "Remove from the set",
-    "removeCardNamed": "Remove {{title}} from the set",
-    "loginToMark": "Sign in to mark what you own and follow the set.",
+    "delete": "Delete list",
+    "deleteConfirm": "Delete the list \"{{name}}\"? Your collection does not change.",
+    "removeCard": "Remove from the list",
+    "removeCardNamed": "Remove {{title}} from the list",
+    "loginToMark": "Sign in to mark what you own and follow what is left.",
     "filterLabel": "What to show",
     "filter": {
       "all": "All",
@@ -3776,19 +3810,21 @@
     "openItem": "Open page",
     "openItemNamed": "Open the page of {{title}}",
     "inWishlist": "On your wishlist",
-    "emptySet": "This set is empty",
-    "emptyOwnTitle": "Your set has nothing yet",
+    "emptySet": "This list is empty",
+    "emptyOwnTitle": "Your list has nothing yet",
     "emptyOwnText": "Search above for what you want and add it; then mark what you already own.",
     "noNumbers": "No number matches",
     "alreadyOwned": "You already had all of them",
     "alreadyMissing": "You had none of those",
     "marked": "{count, plural, one {# marked} other {# marked}}",
     "unmarked": "{count, plural, one {# unmarked} other {# unmarked}}",
-    "completedToast": "Set complete!",
-    "titlePublic": "Sets",
+    "completedToast": "You have it all!",
+    "titlePublic": "Lists and expansions",
     "copies": "{count, plural, one {# copy} other {# copies}}",
     "copyLess": "One copy less of {{title}}",
-    "copyMore": "One more copy of {{title}}"
+    "copyMore": "One more copy of {{title}}",
+    "myLists": "My lists",
+    "empty": "Empty"
   },
   "itemParts": {
     "range": "Go to",
@@ -4074,7 +4110,7 @@
     "nothingGoing": "Nothing in progress. Start something from your backlog?",
     "progress": "Progress of {{title}}",
     "advance": "{{unit}}: one more of {{title}}",
-    "sets": "Sets in progress",
+    "sets": "In progress",
     "all": "See all",
     "popular": "Most popular",
     "upcoming": "Coming soon",
@@ -4122,5 +4158,13 @@
       "RECEIVED": "Received",
       "CANCELLED": "Cancelled"
     }
+  },
+  "reminder": {
+    "add": "Tell me when it is out",
+    "active": "We will tell you",
+    "for": "Tell me when \"{{title}}\" is out",
+    "on": "We will tell you the day it is out",
+    "off": "We will not tell you any more",
+    "soon": "Out on {{date}}: until then you can plan it."
   }
 }

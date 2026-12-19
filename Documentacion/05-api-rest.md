@@ -94,7 +94,7 @@ Administración (🛡️ `config.read` para leer, `config.write` para escribir; 
 | GET/POST | `/admin/hobbies/{id}/content-types` | Tipos de contenido |
 | GET/PUT/DELETE | `/admin/content-types/{id}` | Detalle / editar / borrar |
 | GET/POST | `/admin/content-types/{id}/schemas` | Versiones / crear borrador (409 `draft-exists`) |
-| PUT | `/admin/content-types/{id}/set-grouping` | Sets del tipo ([ADR-116](08-registro-decisiones.md#adr-116)): `{key?, name?, number?, rarity?, group?}` con atributos del esquema publicado (rareza y grupo, de lista de opciones); sin `key` ni `name` se quitan. `config.write` |
+| PUT | `/admin/content-types/{id}/set-grouping` | Sets del tipo ([ADR-116](08-registro-decisiones.md#adr-116)): `{key?, name?, number?, rarity?, group?, cover?, coverValue?, price?}` con atributos del esquema publicado (rareza y grupo, de lista de opciones; `cover`, `coverValue` y `price` eligen la portada, [ADR-173](08-registro-decisiones.md#adr-173)); sin `key` ni `name` se quitan. `config.write` |
 | GET/PUT/DELETE | `/admin/schemas/{id}` | Ver / sustituir atributos del borrador / descartar borrador |
 | POST | `/admin/schemas/{id}/publish` | Publicar (422 `empty-schema`, `schema-not-draft`) |
 | POST | `/admin/schemas/{id}/validate` | Valida `{values}` contra el schema → `{valid, errors[{key, code}]}` |
@@ -119,6 +119,7 @@ Widgets y temas: ver [Dashboard](#dashboard) (Fase 6).
 | POST | `/items` | 🔐 ⭐ `content.propose` + límite `content.max_proposals_per_day` | Proponer item → `PENDING_REVIEW`. Errores de atributos: 400 `validation` con `errors[{field: "attributes.<clave>", code}]` |
 | PATCH | `/items/{id}` | 🔐 autor (no publicado) · 🛡️ `content.item.moderate` (no publicado) · 🛡️ `content.item.write` (cualquiera) | Cambios parciales (null = sin cambios). `If-Match: "<version>"` opcional → 409 `version-conflict`. Editar una propuesta rechazada la reenvía a revisión |
 | DELETE | `/items/{id}` | 🔐 autor (no publicado) · 🛡️ `content.item.write` | Borrado lógico (retirar propuesta) |
+| POST | `/items/{id}/price-refresh` | 🔐 | Pide otra vez a su fuente una ficha con precio (cartas) si lleva más de un día sin mirarse → `{updated}`. Si no toca o la fuente falla, `false` ([ADR-174](08-registro-decisiones.md#adr-174)) |
 | GET | `/me/proposals` | 🔐 | Mis propuestas en cualquier estado |
 | GET | `/admin/items?hobby=&type=&q=&status=&sort=` | 🛡️ `content.item.write` o `content.item.moderate` | Catálogo completo (todos los estados, también hobbies no activos) |
 | GET | `/admin/items/pending?hobby=` | 🛡️ `content.item.moderate` | Cola de revisión, las más antiguas primero |
@@ -190,7 +191,7 @@ Otros errores: 400 `hobby-required`, `type-required`, `attribute-not-filterable`
 | POST | `/me/dashboards/{id}/share-as-template` | 🔐 ⭐ `dashboard.share_template` | `{name, description?}`. Las notas no se copian. 422 `empty-dashboard` |
 | POST | `/me/widgets/preview` | 🔐 | `{widget, hobby?, config}` → datos de un widget aún sin guardar (editor) |
 | GET | `/widgets?hobby=` | 🔐 | Widgets activos con `unavailable` (`MODULE_DISABLED`, `ENTITLEMENT_REQUIRED`) si no se pueden añadir |
-| GET | `/widgets/tracking-states?hobby=` | 🔐 | Estados de seguimiento para configurar `NOW_PLAYING` |
+| GET | `/widgets/tracking-states?hobby=` | 🔐 | Estados de seguimiento para configurar `NOW_PLAYING`, uno por nombre y con código `CÓDIGO@hobby:TIPO` ([ADR-172](08-registro-decisiones.md#adr-172)) |
 | GET | `/themes` | 🔐 | Temas activos con `accent` y `available` |
 | GET | `/dashboard-templates?hobby=` | 🔐 | Plantillas públicas (globales o del hobby) y las propias; las del sistema primero |
 | GET | `/dashboards/{id}` | 🔓 si público | Dashboard propio, o público si el perfil del dueño es público ([ADR-038](08-registro-decisiones.md#adr-038)); si no, 404 |
@@ -244,6 +245,7 @@ Permisos según [ADR-047](08-registro-decisiones.md#adr-047). Las lecturas de co
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET | `/communities?hobby=&q=&page=&size=` | 🔓 Búsqueda (públicas y privadas, sin su contenido) con `membership` del visitante |
+| GET | `/topics/recent?hobby=&section=&limit=8` | 🔓 Últimos temas con actividad de las comunidades que quien mira puede leer (máx. 20): `[{id, title, communitySlug, communityName, author, replies, lastPostAt, excerpt}]` ([ADR-176](08-registro-decisiones.md#adr-176)) |
 | GET | `/me/communities` | Comunidades del usuario (activas y pendientes) |
 | POST | `/communities` | `{name, description, visibility, hobby}` → 201 `CommunityView`; exige `community.create` y respeta `community.max_owned`; 422 `module-disabled` si el hobby no tiene comunidades |
 | GET · PATCH · DELETE | `/communities/{slug}` | 🔓 Ficha con foros, `avatarUrl` y `canRead/canPost/canModerate/isOwner` · editar (propietario, `If-Match`; `avatarFileId` / `bannerFileId` de una imagen subida por quien edita con `purpose=AVATAR` / `BANNER` —400 `invalid-file` si no— o `removeAvatar` / `removeBanner`; la ficha devuelve `avatarUrl` y `bannerUrl`) · borrar (propietario) |
@@ -444,7 +446,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | POST · DELETE | `/admin/integrations` · `/admin/integrations/{code}` | 🛡️ `integration.manage` | Crear una fuente desde una API REST (`{name, hobby, contentType, rest, apiKey?}`, 400 `invalid-rest-config`) y borrar una fuente propia (422 `integration-builtin` para las del código). `IntegrationView.custom` indica si es propia |
 | GET | `/marketplace/listings?contentType=` · `/marketplace/listings/facets` | 🔓 | Filtro por tipo de contenido; facetas con los mismos parámetros: `{hobbies, contentTypes, conditions, types, shipping}` (solo opciones con anuncios) y sus nombres `hobbyNames`, `contentTypeNames` |
 | POST | `/marketplace/listings` | 🔒 | 422 `not-sellable` si el tipo del item no se puede vender. Los tipos de contenido (públicos y de administración) incluyen `sellable` |
-| GET | `/me/items/ids` | 🔒 | `{collection: [ids], wishlist: [ids], tracking: {id: estado}}` (máx. 5000 de cada) para marcar las tarjetas y sus botones rápidos ([ADR-160](08-registro-decisiones.md#adr-160)). `ItemCardView` incluye `ratingAvg` y `ratingCount`; `PublicProfileView`, `avatarUrl` y `bannerUrl` |
+| GET | `/me/items/ids` | 🔒 | `{collection: [ids], wishlist: [ids], tracking: {id: estado}, reminders: [ids]}` (máx. 5000 de cada) para marcar las tarjetas y sus botones rápidos ([ADR-160](08-registro-decisiones.md#adr-160)). `ItemCardView` incluye `ratingAvg` y `ratingCount`; `PublicProfileView`, `avatarUrl` y `bannerUrl` |
 | PUT | `/me/preferences` `{appearance?, home?}` | 🔒 | Apariencia (`accent`, `corners`, `density`) e inicio (`mode` PINNED/ROTATE, `dashboardId`, `intervalSeconds` 10-3600); `settings` los devuelve |
 
 ## Descubrir y empezar (Fase 20) <a id="fase-20"></a>
@@ -531,6 +533,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | POST | `/reports` | 🔒 | `targetType: MESSAGE`: solo quien está en la conversación y no un mensaje propio |
 | PATCH | `/me/settings` | 🔒 | `privacy.messages`: quién puede escribirte (opcional; sin él, cualquiera) |
 | GET · PUT | `/me/items/{itemId}/wishlist-alert` `{enabled, maxPriceCents?, currency?}` | 🔒 | Alerta de la lista de deseos del item ([ADR-095](08-registro-decisiones.md#adr-095)); sin ajustes, `{enabled: true}` |
+| PUT · DELETE | `/me/items/{itemId}/release-reminder` | 🔒 | «Avísame cuando salga» ([ADR-178](08-registro-decisiones.md#adr-178)); 422 `item-already-released` si ya ha salido. Con fecha futura, guardar un estado que no sea «pendiente» da 422 `item-not-released` |
 | POST | `/me/items/import/preview` `{hobby, csv}` | 🔒 | Lee el CSV y empareja cada fila ([ADR-096](08-registro-decisiones.md#adr-096)) → `{total, matched, doubtful, notFound, invalid, rows: [{line, title, code, match, candidate: {itemId, title, contentType, coverUrl, detail}, data, error}]}`; 400 `csv-empty`, `csv-columns`, `csv-too-long` |
 | POST | `/me/items/import` `{rows: [{itemId, data}]}` | 🔒 | Guarda las filas confirmadas (se mezclan con lo que hubiera) → `{saved, errors: [{index, itemId, error}]}` |
 | GET | `/me/items/export?hobby=` | 🔒 | El CSV lleva ahora `item_id` como primera columna (se puede volver a importar) |
@@ -555,7 +558,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET | `/me/items/value?hobby=` | 🔒 | `{valueCents, currency, valuedItems, totalItems, purchaseCents, history: [{day, valueCents}]}` (el histórico, solo sin `hobby`) |
 | GET | `/hobbies/{hobby}/sets?q=&group=&page=&size=` | 🔓 | Sets del hobby: de cartas, series y sets propios públicos, los más nuevos primero ([ADR-116](08-registro-decisiones.md#adr-116)) → `{content: [SetSummaryView], page, size, totalElements, groups: [{code, label}]}`. Con sesión, cada set lleva `owned`, `duplicates` y `follow` |
 | GET | `/hobbies/{hobby}/sets/{key}` | 🔓 | Un set: `{set, members: [{item, number, rarity, rarityLabel, quantity, inWishlist}], rarities: [{code, label, total, owned}]}`. Un set propio privado, solo para su dueño (404 para el resto) |
-| GET | `/me/sets?hobby=&section=` | 🔐 | Mis sets: los que sigo, los míos y los empezados; primero los objetivos |
+| GET | `/me/sets?hobby=&section=` | 🔐 | La sección «Listas»: expansiones y series que sigo o he empezado y todas mis listas, también las vacías; primero los objetivos. Las normales llevan `plain: true` y cuentan solo lo de ese hobby ([ADR-177](08-registro-decisiones.md#adr-177)) |
 | PUT | `/me/sets/{key}/follow` | 🔐 | `{goal, goalDue?, alertOnSale}` → `SetSummaryView`. Como mucho 200 (422 `too-many-sets`); `goalDue` no puede ser pasada |
 | DELETE | `/me/sets/{key}/follow` | 🔐 | Deja de seguirlo → 204 |
 | POST | `/me/sets/{key}/marks` | 🔐 | `{itemIds (1-500), owned}`: los añade a la colección o los quita (solo items del set, si no 400) → `SetSummaryView` |

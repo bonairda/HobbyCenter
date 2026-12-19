@@ -2290,3 +2290,82 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
   - «Sigue con…» y los sets van en un carrusel que se desliza de lado, y el «+1» de cada uno es un botón teñido con el color del hobby.
 
 **Consecuencias:** una rejilla nueva de tarjetas propias entra en cascada si sus elementos llevan `.hc-rise`. Una pantalla de hobby no tiene que hacer nada para llevar su color. Las pestañas pegadas ocupan unos 48 px más arriba en el móvil mientras se baja por la página.
+
+### ADR-172 · Cada widget de estado enseña solo el suyo y un solo menú de secciones <a id="adr-172"></a>
+**Contexto:** el widget «Jugando ahora» (`NOW_PLAYING`) enseñaba lo que estaba en curso de cualquier hobby, así que ahí salían animes y mangas. Agrupar los estados equivalentes ([ADR-132](#adr-132)) sirve para sumar, no para titular. Llamarlo «En curso» tampoco valía: quien pide lo que está jugando no quiere ver lo que está viendo. Y el inicio de un hobby enseñaba dos veces sus secciones: en las pestañas y en el lanzador ([ADR-171](#adr-171)).
+
+**Decisión:**
+- En el panel, un estado es su **nombre**, el que le da cada hobby a cada tipo ([ADR-163](#adr-163)): «Jugando», «Viendo», «Leyendo»… Un anime y una serie se ven los dos, aunque su código sea distinto; un juego, no.
+- El widget enseña solo lo que está en su estado y se titula como él. El estado se elige entre los nombres que hay; su código es `CÓDIGO@hobby:TIPO` (`WATCHING@screen:SERIES`). Un código suelto, como los de antes o el de serie, es el primero con ese significado en los hobbies que sigue la persona.
+- V105 deja en «Jugando» los que había en un panel de todos los hobbies, que es lo que decían. Para ver también los animes se añade otro widget.
+- «Estadísticas de seguimiento» cuenta igual, por nombre. Sin hobby, solo los que tienen algo.
+- En el inicio de un hobby hay un solo menú: el lanzador en el móvil y las pestañas desde 768 px. En las demás pantallas del hobby, las pestañas.
+
+**Consecuencias:** `TrackingStates` (estados equivalentes) sigue valiendo para logros, retos e importaciones, donde se suman. Si un hobby cambia el nombre de un estado, pasa a ser otro en el panel.
+
+### ADR-173 · La portada de una expansión es una SAR <a id="adr-173"></a>
+**Contexto:** la portada de una expansión era su primera carta con imagen, casi siempre una común. Se quiere una SAR (*Special Illustration Rare*). `rarity` agrupa rarezas de todos los juegos y no las distingue, y no todas las expansiones tienen: las SAR existen desde Escarlata y Púrpura.
+
+**Decisión:**
+- `set_grouping` gana `cover` (atributo), `coverValue` (valor preferido) y `price` (atributo de precio). Entre las cartas con imagen, la portada es la que tiene ese valor; si hay varias o ninguna, la más cara; y si no hay precios, la de antes.
+- Atributo nuevo `rarityDetail` («Rareza exacta»), la rareza tal cual la da TCGdex. Es una lista abierta ([ADR-139](#adr-139)), así que también se puede filtrar por ella. V105 vuelve a pedir Pokémon para rellenarlo.
+- Se edita en la administración, junto al resto de atributos de las expansiones.
+
+**Consecuencias:** otro juego puede elegir su rareza sin tocar código. La portada puede cambiar si cambian los precios. Hasta que se vuelve a pedir una carta no se sabe si es SAR, y su expansión sigue con la portada anterior.
+
+### ADR-174 · Lo pendiente se pide ya y el precio, al abrir la carta <a id="adr-174"></a>
+**Contexto:** el precio de Cardmarket ([ADR-162](#adr-162)) no salía en ninguna carta. La migración había dejado todas las fichas listas para volver a pedirse ([ADR-138](#adr-138)), pero eso esperaba a la siguiente sincronización: semanal en TCGdex y ninguna en Scryfall y YGOPRODeck. Además, un precio de hace una semana no sirve de mucho.
+
+**Decisión:**
+- `IntegrationScheduler` empieza en el minuto siguiente la sincronización de una fuente activa con fichas pendientes (`checksum` y `last_sync_at` a null), primero la que menos tiene. Si se corta, sigue por lo que falta, como mucho un intento por hora.
+- Al abrir una carta, la ficha pide su precio en segundo plano (`POST /items/{id}/price-refresh`) si lleva más de un día sin mirarse. Como mucho una petición por carta cada 10 minutos y con el límite de búsquedas de cada persona. Solo en fuentes con precios (`CatalogConnector.livePrices()`).
+- El precio va en grande en la cabecera de la ficha y en las tarjetas del catálogo.
+
+**Consecuencias:** una migración que pida volver a traer algo no necesita nada más. Con un catálogo grande, rellenarlo todo lleva horas por el límite de cada fuente; lo que alguien abre se adelanta. Si la fuente falla, la ficha se queda como estaba.
+
+### ADR-175 · La ficha usa el hueco junto a la portada <a id="adr-175"></a>
+**Contexto:** en la ficha, los botones de «Lo tengo» y «Lo quiero» eran iconos sueltos en una fila casi vacía, y los datos del item empezaban debajo de la portada.
+
+**Decisión:**
+- Junto a la portada van el título, el precio, los botones y los datos en columnas.
+- El seguimiento, la prioridad y el aviso de precio van en la misma fila mientras quepan.
+- Debajo, dos columnas desde 1100 px: a la izquierda, relaciones, reseñas y noticias; a la derecha, dónde conseguirlo y lo mío (diario, préstamos, ediciones…). Cada bloque es una tarjeta (`.hc-blocks`, en `styles.scss`) y el que no tiene nada no ocupa sitio.
+- Los botones principales llevan siempre su texto y se reparten el ancho (`hc-labelled`), también con la apariencia de «solo iconos» ([ADR-098](#adr-098)): son la acción de la pantalla. Los secundarios siguen esa preferencia.
+
+**Consecuencias:** un botón que no deba quedarse en icono lleva `hc-labelled`.
+
+### ADR-176 · Comunidades con vida <a id="adr-176"></a>
+**Contexto:** `/communities` era un buscador y una lista de nombres. Con pocas comunidades se quedaba vacía y no decía si había movimiento.
+
+**Decisión:**
+- Una cabecera con color (el del hobby o los iconos de todos los míos) lleva el buscador y «Crear una comunidad».
+- Una sola rejilla a todo lo ancho: primero las mías, luego las demás y, al final, lo que falta por abrir con la misma tarjeta en discontinuo (los hobbies sin comunidad o, dentro de un hobby con menos de cuatro, ideas para abrir una). Así no quedan huecos con pocas comunidades.
+- Cada comunidad es una tarjeta con cabecera, avatar, miembros, temas y última actividad.
+- Al lado, solo si hay conversaciones, «De qué se habla»: los últimos temas de las comunidades que esa persona puede leer (`GET /topics/recent`).
+- De una privada, quien no es miembro no ve cuántos temas tiene ni cuándo fue el último.
+
+**Consecuencias:** `CommunitySummaryView` gana `bannerUrl`, `topicCount` y `lastPostAt`.
+
+### ADR-177 · «Listas» en lugar de «Mis sets» <a id="adr-177"></a>
+**Contexto:** había dos sitios para lo mismo: «Mis listas» (en el menú general) y «Mis sets» (en cada hobby, [ADR-116](#adr-116)). Una lista normal no salía en el hobby, y una recién creada como set tampoco, porque los vacíos se escondían. «Set» tampoco decía nada a quien no colecciona cartas.
+
+**Decisión:**
+- La sección de cada hobby se llama «Listas» («Listas y series» en libros, anime y manga, y series y películas) y va en `/h/:hobby/lists`. Las rutas con `sets` y `series` redirigen.
+- Enseña, en este orden, los objetivos, todas mis listas y las expansiones y series que sigo o he empezado. Entre mis listas están las vacías y las normales: las de ese hobby y las que no son de ninguno pero tienen algo de él, contando solo lo de ese hobby. Una normal (`plain`) se abre en `/lists/:id`.
+- La palabra «set» desaparece de los textos: un set de cartas es una «expansión» y uno propio, una «lista». Se queda en LEGO, donde es el nombre del producto.
+- En el código y en la API siguen llamándose `set`.
+
+**Consecuencias:** «Mis listas» del menú general sigue siendo la vista de todas, de cualquier hobby. En videojuegos la sección sigue oculta de serie (0.27.19). Los enlaces de avisos antiguos siguen funcionando. Un texto nuevo no dice «set».
+
+### ADR-178 · Lo que aún no ha salido: pendiente o «Avísame cuando salga» <a id="adr-178"></a>
+**Contexto:** un juego que sale el mes que viene se podía marcar como jugando o completado desde su tarjeta. Y para enterarse de su salida había que ponerlo en la lista de deseos ([ADR-103](#adr-103)), aunque no se quisiera comprar.
+
+**Decisión:**
+- Un item con fecha de salida futura solo admite «pendiente» (o el equivalente de su hobby). Lo comprueba el servidor al guardar (422 `item-not-released`), también en las acciones en bloque y el tablero. Un estado de antes no impide guardar lo demás.
+- Lo que viene de fuera (ficheros, listas de otras webs, Steam) no se rechaza: entra como pendiente, sin progreso ni fechas.
+- Cuenta como salido en cuanto es su día en algún sitio (UTC+14), para que nadie espere por la hora del servidor. Sin fecha, cuenta como salido.
+- «Avísame cuando salga» es un recordatorio aparte de la lista de deseos (`release_reminders`). `ReleaseDayAlerts` avisa el día que sale, o al siguiente si el servidor estaba apagado, y lo borra. Quien también lo desea recibe un solo aviso.
+- En las tarjetas y en la ficha de lo que no ha salido salen el recordatorio y «pendiente» en lugar de los tres botones.
+- El calendario de lanzamientos se dibuja siempre, aunque no salga nada ese mes.
+
+**Consecuencias:** quien juega en acceso anticipado a algo con fecha futura no lo puede marcar hasta que salga o se corrija la fecha. Si la fecha se retrasa, el recordatorio sigue en pie.

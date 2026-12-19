@@ -231,7 +231,7 @@ class HobbyAdminService {
 			return type;
 		}
 		for (String k : clean.keySet()) {
-			if (!java.util.Set.of("key", "name", "number", "rarity", "group").contains(k)) {
+			if (!java.util.Set.of("key", "name", "number", "rarity", "group", "cover", "coverValue", "price").contains(k)) {
 				throw ApiException.badRequest("validation", k + ": unknown");
 			}
 		}
@@ -240,12 +240,19 @@ class HobbyAdminService {
 					.map(s -> s.toDefs().stream().collect(java.util.stream.Collectors.toMap(AttributeDef::key, d -> d)))
 					.orElse(Map.of());
 		clean.forEach((k, attr) -> {
+			// Es un valor, no un atributo
+			if ("coverValue".equals(k)) {
+				return;
+			}
 			AttributeDef def = defs.get(attr);
 			if (def == null) {
 				throw ApiException.badRequest("validation", k + ": no attribute " + attr + " in the published schema");
 			}
 			if (("rarity".equals(k) || "group".equals(k)) && def.type() != AttributeType.ENUM) {
 				throw ApiException.badRequest("validation", k + ": must be an options attribute");
+			}
+			if ("price".equals(k) && def.type() != AttributeType.MONEY) {
+				throw ApiException.badRequest("validation", k + ": must be a money attribute");
 			}
 		});
 		clean.putIfAbsent("name", clean.get("key"));

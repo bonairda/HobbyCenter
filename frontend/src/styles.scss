@@ -614,3 +614,31 @@ html.motion-reduced .mat-mdc-button-base:active {
     transform: none !important;
   }
 }
+
+/* Bloques de la ficha (ADR-175): cada uno en su tarjeta y con la misma cabecera, vengan del componente
+   que vengan; el que no tiene nada que enseñar no deja hueco */
+.hc-blocks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  > * {
+    display: block;
+    min-width: 0;
+    padding: 16px 20px;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: var(--hc-radius);
+    background: var(--mat-sys-surface-container-low);
+  }
+  > :empty {
+    display: none;
+  }
+  > :not(:empty) h2 {
+    margin: 0 0 8px;
+    font: var(--mat-sys-title-medium);
+  }
+  > :not(:empty) > section {
+    max-width: none;
+    margin: 0;
+  }
+}

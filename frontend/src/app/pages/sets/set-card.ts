@@ -59,7 +59,7 @@ export function pickNumbers(text: string, numbers: string[]): Set<string> {
   template: `
     <ng-container *transloco="let t">
       @let s = set();
-      <a class="card" [routerLink]="['/h', s.hobby, 'sets', s.key]">
+      <a class="card" [routerLink]="link()">
         <div class="cover">
           @if (s.cover?.coverUrl && !broken()) {
             <img [src]="s.cover!.coverUrl" alt="" loading="lazy" (error)="broken.set(true)" />
@@ -85,7 +85,9 @@ export function pickNumbers(text: string, numbers: string[]): Set<string> {
               · {{ t('sets.by', { user: s.owner }) }}
             }
           </span>
-          @if (s.owned !== undefined && s.owned !== null) {
+          @if (!s.total) {
+            <span class="count">{{ t('sets.empty') }}</span>
+          } @else if (s.owned !== undefined && s.owned !== null) {
             <mat-progress-bar
               mode="determinate"
               [value]="percent()"
@@ -139,6 +141,8 @@ export function pickNumbers(text: string, numbers: string[]): Set<string> {
         width: 100%;
         height: 100%;
         object-fit: contain;
+      }
+      img {
         display: block;
       }
     }
@@ -189,6 +193,11 @@ export class SetCard {
   protected readonly lang = inject(LanguageService);
   readonly set = input.required<SetSummaryView>();
   protected readonly broken = signal(false);
+  /** Una lista normal se abre en la suya; lo demás, con lo que falta y lo que se tiene (ADR-177). */
+  protected readonly link = computed(() => {
+    const s = this.set();
+    return s.plain ? ['/lists', s.key.replace(/^list:/, '')] : ['/h', s.hobby, 'lists', s.key];
+  });
   protected readonly percent = computed(() => setPercent(this.set()));
   protected readonly complete = computed(() => {
     const s = this.set();

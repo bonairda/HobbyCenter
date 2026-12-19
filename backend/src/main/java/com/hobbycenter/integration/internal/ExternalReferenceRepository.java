@@ -26,6 +26,14 @@ interface ExternalReferenceRepository extends JpaRepository<ExternalReference, U
 			nativeQuery = true)
 	List<String> completeExternalIds(@Param("integrationId") UUID integrationId);
 
+	/** Los que una migración dejó sin huella para volver a pedirlos (ADR-138) y aún no se han pedido. */
+	@Query("select r.externalId from ExternalReference r where r.integrationId = :integrationId and r.checksum is null order by r.externalId")
+	List<String> pendingExternalIds(@Param("integrationId") UUID integrationId);
+
+	long countByIntegrationIdAndChecksumIsNull(UUID integrationId);
+
+	List<ExternalReference> findByItemId(UUID itemId);
+
 	long countByIntegrationId(UUID integrationId);
 
 }

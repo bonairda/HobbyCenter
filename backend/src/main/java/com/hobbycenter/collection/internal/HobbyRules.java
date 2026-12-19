@@ -78,6 +78,15 @@ class HobbyRules {
 		return catalog.activeHobby(slug);
 	}
 
+	/** Códigos de los tipos de contenido de un hobby que se siguen. */
+	List<String> trackableTypes(UUID hobbyId) {
+		return catalog.publicContentTypes()
+			.stream()
+			.filter(t -> t.hobbyId().equals(hobbyId) && t.trackable())
+			.map(ContentTypeSummary::code)
+			.toList();
+	}
+
 	Optional<ContentTypeSummary> contentType(UUID id) {
 		return catalog.contentType(id);
 	}

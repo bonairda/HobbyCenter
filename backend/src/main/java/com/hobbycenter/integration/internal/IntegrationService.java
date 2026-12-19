@@ -348,9 +348,7 @@ class IntegrationService {
 		if (type == IntegrationJob.Type.SINGLE) {
 			throw ApiException.badRequest("validation", "type: use the import endpoint for single items");
 		}
-		if (jobs.existsByIntegrationIdAndTypeInAndStatusIn(integration.getId(),
-				Set.of(IntegrationJob.Type.FULL, IntegrationJob.Type.INCREMENTAL),
-				Set.of(IntegrationJob.Status.QUEUED, IntegrationJob.Status.RUNNING))) {
+		if (importing(integration)) {
 			throw ApiException.conflict("job-running", "There is already an import running for this integration");
 		}
 		IntegrationJob job = jobs.save(new IntegrationJob(integration.getId(), type, params, requestedBy, clock.instant()));
@@ -404,7 +402,10 @@ class IntegrationService {
 			boolean incremental = job.getType() == IntegrationJob.Type.INCREMENTAL;
 			if (incremental) {
 				List<String> known = refs.externalIds(integration.getId());
-				ids = integration.getLastSyncAt() == null ? known
+				// Sin fecha, todo; si un corte lo dejó a medias, sigue con lo que falta (ADR-174)
+				List<String> pending = integration.getLastSyncAt() == null
+						? refs.pendingExternalIds(integration.getId()) : List.of();
+				ids = !pending.isEmpty() ? pending : integration.getLastSyncAt() == null ? known
 						: connector.changedSince(credentials, known, integration.getLastSyncAt());
 			}
 			else {
@@ -641,6 +642,64 @@ class IntegrationService {
 			jobs.save(job);
 			throw ex;
 		}
+	}
+
+	/** Una ficha con precio se vuelve a pedir como mucho cada {@code PRICE_AGE} (ADR-174). */
+	private static final Duration PRICE_AGE = Duration.ofHours(24);
+
+	/**
+	 * Pone al día una ficha cuyo precio cambia cada día (una carta) si lleva más de un día sin mirarse.
+	 * Lo pide quien la abre; si la fuente falla, se queda como estaba.
+	 * @return si la ficha ha cambiado
+	 */
+	boolean refreshPrices(UUID itemId) {
+		Instant now = clock.instant();
+		for (ExternalReference ref : refs.findByItemId(itemId)) {
+			Integration integration = integrations.findById(ref.getIntegrationId()).orElse(null);
+			if (integration == null || !usable(integration) || !connector(integration).livePrices()) {
+				continue;
+			}
+			boolean fresh = ref.getChecksum() != null && ref.getLastSyncedAt() != null
+					&& ref.getLastSyncedAt().isAfter(now.minus(PRICE_AGE));
+			// Si varias personas la abren a la vez, se pide una; y nadie puede pedir fichas sin parar
+			if (fresh || !limiter.tryAcquire("price-refresh|" + ref.getExternalId() + "|" + integration.getId(), 1,
+					Duration.ofMinutes(10))
+					|| !limiter.tryAcquire("price-refresh|" + CurrentUser.id(), props.searchesPerMinute(),
+							Duration.ofMinutes(1))) {
+				return false;
+			}
+			try {
+				CatalogConnector connector = connector(integration);
+				List<ExternalRecord> records = connector.fetch(credentials(integration), integration.getMapping(),
+						List.of(ref.getExternalId()));
+				ImportEngine.Stats stats = new ImportEngine.Stats();
+				engine.importRecords(integration, connector, records, false, false, null, stats);
+				if (stats.unchanged > 0) {
+					refs.findByIntegrationIdAndExternalId(integration.getId(), ref.getExternalId()).ifPresent(r -> {
+						r.seen(now);
+						refs.save(r);
+					});
+				}
+				return stats.updated > 0;
+			}
+			catch (ConnectorException ex) {
+				log.info("Prices of {} {} not refreshed: {}", integration.getCode(), ref.getExternalId(), ex.getMessage());
+				return false;
+			}
+		}
+		return false;
+	}
+
+	/** Cuántos items quedan por volver a pedir tras una migración (ADR-138). */
+	long pendingRefresh(Integration i) {
+		return refs.countByIntegrationIdAndChecksumIsNull(i.getId());
+	}
+
+	/** Tiene una importación en cola o en curso. */
+	boolean importing(Integration i) {
+		return jobs.existsByIntegrationIdAndTypeInAndStatusIn(i.getId(),
+				Set.of(IntegrationJob.Type.FULL, IntegrationJob.Type.INCREMENTAL),
+				Set.of(IntegrationJob.Status.QUEUED, IntegrationJob.Status.RUNNING));
 	}
 
 	// --- Internos -----------------------------------------------------------------------

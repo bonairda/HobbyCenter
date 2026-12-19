@@ -121,6 +121,7 @@ class DashboardFlowTests {
 			.bodyJson()
 			.satisfies(json -> {
 				assertThat(json).extractingPath("$.items[0].title").isEqualTo("Catan");
+				// El widget se llama como el estado que enseña (ADR-172)
 				assertThat(json).extractingPath("$.statusLabel").isEqualTo("En curso");
 			});
 

@@ -302,6 +302,7 @@ export type { PlanFeatureView } from './models/plan-feature-view';
 export type { PlanView } from './models/plan-view';
 export type { PostRequest } from './models/post-request';
 export type { PriceHistoryView } from './models/price-history-view';
+export type { PriceRefreshView } from './models/price-refresh-view';
 export type { PrivacyView } from './models/privacy-view';
 export type { ProductRequest } from './models/product-request';
 export type { ProductView } from './models/product-view';
@@ -321,6 +322,7 @@ export type { PushSubscriptionRequest } from './models/push-subscription-request
 export type { PushTestResult } from './models/push-test-result';
 export type { RatingSummaryView } from './models/rating-summary-view';
 export type { ReactionRequest } from './models/reaction-request';
+export type { RecentTopicView } from './models/recent-topic-view';
 export type { RecoveryCodesView } from './models/recovery-codes-view';
 export type { RedirectView } from './models/redirect-view';
 export type { RegisterRequest } from './models/register-request';

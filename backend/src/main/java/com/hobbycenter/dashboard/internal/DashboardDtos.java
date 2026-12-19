@@ -115,7 +115,8 @@ final class DashboardDtos {
 
 	record WidgetItemView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String title,
 			@Schema(requiredMode = REQUIRED) String hobby, @Schema(requiredMode = REQUIRED) String contentType,
-			String coverUrl, Integer wishlistPriority, String trackingStatus, Integer progressPercent, Instant since) {
+			String coverUrl, Integer wishlistPriority, String trackingStatus, Integer progressPercent,
+			Instant since) {
 	}
 
 	record StatusCountView(@Schema(requiredMode = REQUIRED) String code, @Schema(requiredMode = REQUIRED) String label,
@@ -131,7 +132,7 @@ final class DashboardDtos {
 	 * (COLLECTION_SUMMARY), {@code items} (NOW_PLAYING, WISHLIST_TOP, RECENTLY_ADDED),
 	 * {@code statuses} (TRACKING_STATS), {@code hobbies} (MY_HOBBIES) o {@code text}
 	 * (NOTE).
-	 * @param statusLabel etiqueta del estado que muestra NOW_PLAYING
+	 * @param statusLabel nombre del estado que muestra NOW_PLAYING («Jugando», «Viendo»…): hace de título (ADR-172)
 	 */
 	/**
 	 * @param activities widget MY_ACTIVITY

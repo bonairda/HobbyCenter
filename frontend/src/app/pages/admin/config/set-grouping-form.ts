@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -11,9 +12,9 @@ import { AttributeDef } from '../../../api/models/attribute-def';
 import { problemKey } from '../../../core/errors/problem';
 import { LanguageService } from '../../../core/i18n/language.service';
 
-type Role = 'key' | 'name' | 'number' | 'rarity' | 'group';
+type Role = 'key' | 'name' | 'number' | 'rarity' | 'group' | 'cover' | 'price';
 
-const ROLES: Role[] = ['key', 'name', 'number', 'rarity', 'group'];
+const ROLES: Role[] = ['key', 'name', 'number', 'rarity', 'group', 'cover', 'price'];
 
 /**
  * Sets de un tipo de contenido (ADR-116): qué atributos del esquema publicado hacen de set (código
@@ -21,7 +22,13 @@ const ROLES: Role[] = ['key', 'name', 'number', 'rarity', 'group'];
  */
 @Component({
   selector: 'hc-set-grouping-form',
-  imports: [MatButtonModule, MatFormFieldModule, MatSelectModule, TranslocoDirective],
+  imports: [
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    TranslocoDirective,
+  ],
   template: `
     <section class="sets" *transloco="let t">
       <h2>{{ t('admin.setGrouping.title') }}</h2>
@@ -40,6 +47,17 @@ const ROLES: Role[] = ['key', 'name', 'number', 'rarity', 'group'];
                 <mat-option [value]="a.key">{{ label(a) }}</mat-option>
               }
             </mat-select>
+          </mat-form-field>
+        }
+        @if (value().cover) {
+          <mat-form-field>
+            <mat-label>{{ t('admin.setGrouping.coverValue') }}</mat-label>
+            <input
+              matInput
+              [value]="value().coverValue ?? ''"
+              [disabled]="!canWrite()"
+              (input)="setCoverValue($any($event.target).value)"
+            />
           </mat-form-field>
         }
       </div>
@@ -81,21 +99,20 @@ export class SetGroupingForm {
   readonly saved = output<AdminContentTypeView>();
 
   protected readonly roles = ROLES;
-  protected readonly value = signal<Partial<Record<Role, string>>>({});
+  protected readonly value = signal<Partial<Record<Role | 'coverValue', string>>>({});
   protected readonly dirty = signal(false);
   private readonly byType = computed(() => this.attributes().filter((a) => !!a.key));
 
   constructor() {
     effect(() => {
-      this.value.set({ ...(this.contentType().setGrouping ?? {}) } as Partial<
-        Record<Role, string>
-      >);
+      this.value.set({ ...(this.contentType().setGrouping ?? {}) });
       this.dirty.set(false);
     });
   }
 
   /** Rareza y grupo solo pueden ser listas de opciones (se muestran sus etiquetas). */
   protected options(role: Role): AttributeDef[] {
+    if (role === 'price') return this.byType().filter((a) => a.type === 'MONEY');
     return role === 'rarity' || role === 'group'
       ? this.byType().filter((a) => a.type === 'ENUM')
       : this.byType().filter(
@@ -109,6 +126,12 @@ export class SetGroupingForm {
 
   protected set(role: Role, key: string | null): void {
     this.value.update((v) => ({ ...v, [role]: key ?? undefined }));
+    this.dirty.set(true);
+  }
+
+  /** El valor de la carta que hace de portada, p. ej. la rareza de las SAR (ADR-173). */
+  protected setCoverValue(text: string): void {
+    this.value.update((v) => ({ ...v, coverValue: text.trim() || undefined }));
     this.dirty.set(true);
   }
 

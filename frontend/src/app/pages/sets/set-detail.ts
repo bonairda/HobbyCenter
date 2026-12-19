@@ -49,7 +49,7 @@ type Filter = 'all' | 'missing' | 'owned' | 'duplicates';
 const MAX_MARKS = 500;
 
 /**
- * Un set (/h/:hobby/sets/:key, ADR-116): la lista numerada con lo que tengo; tocar una carta la
+ * Un set (/h/:hobby/lists/:key, ADR-116): la lista numerada con lo que tengo; tocar una carta la
  * marca o desmarca en mi colección, y «Marcar por números» marca muchas de una vez. Se sigue como
  * objetivo con fecha y aviso cuando se vende algo que falta. En un set propio, se añaden cartas.
  */
@@ -84,7 +84,7 @@ const MAX_MARKS = 500;
         }
       } @else {
         @let s = summary()!;
-        <a class="back" mat-button [hcBack]="['/h', hobby(), 'sets']">
+        <a class="back" mat-button [hcBack]="['/h', hobby(), 'lists']">
           <mat-icon>arrow_back</mat-icon>{{ t('sets.titlePublic') }}
         </a>
         <header class="head">
@@ -833,7 +833,7 @@ export class SetDetail {
     void openListShare(this.dialog, {
       id: this.listId(),
       name: s.name,
-      path: `/h/${this.hobby()}/sets/${this.key()}`,
+      path: `/h/${this.hobby()}/lists/${this.key()}`,
       isPublic: s.publicSet,
     });
   }
@@ -854,7 +854,7 @@ export class SetDetail {
       this.snack.open(this.transloco.translate('listShare.copyDone'), undefined, {
         duration: 4000,
       });
-      await this.router.navigate(['/h', this.hobby(), 'sets', 'list:' + l.id]);
+      await this.router.navigate(['/h', this.hobby(), 'lists', 'list:' + l.id]);
     } catch (e) {
       this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 });
     }
@@ -926,7 +926,7 @@ export class SetDetail {
     );
     if (!ok) return;
     await this.api.invoke(deleteList, { id: this.listId() });
-    await this.router.navigate(['/h', this.hobby(), 'sets']);
+    await this.router.navigate(['/h', this.hobby(), 'lists']);
   }
 
   private async saveList(change: {

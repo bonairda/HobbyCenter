@@ -236,7 +236,7 @@ class ListService {
 
 	private String route(UserList list) {
 		String hobby = list.isSet() ? hobbySlug(list.getHobbyId()) : null;
-		return hobby == null ? "/lists/" + list.getId() : "/h/" + hobby + "/sets/list:" + list.getId();
+		return hobby == null ? "/lists/" + list.getId() : "/h/" + hobby + "/lists/list:" + list.getId();
 	}
 
 	/** Listas públicas de otra persona (o todas si es la propia). */

@@ -1,5 +1,15 @@
 import { AttributeView } from '../api/models/attribute-view';
 
+/** Importe de un atributo de dinero ({amount: céntimos, currency}); vacío si no lo es. */
+export function formatMoney(value: unknown, lang: string): string {
+  const money = value as { amount?: number; currency?: string } | null | undefined;
+  if (typeof money?.amount !== 'number') return '';
+  return (money.amount / 100).toLocaleString(lang, {
+    style: 'currency',
+    currency: money.currency || 'EUR',
+  });
+}
+
 /**
  * Texto legible del valor de un atributo según su definición (etiquetas de las
  * opciones, importes, fechas). Formato de los valores: ADR-030.
@@ -25,14 +35,8 @@ export function formatAttribute(
     case 'INTEGER':
     case 'DECIMAL':
       return typeof value === 'number' ? value.toLocaleString(lang) : String(value);
-    case 'MONEY': {
-      const money = value as { amount?: number; currency?: string };
-      if (typeof money?.amount !== 'number') return '';
-      return (money.amount / 100).toLocaleString(lang, {
-        style: 'currency',
-        currency: money.currency || 'EUR',
-      });
-    }
+    case 'MONEY':
+      return formatMoney(value, lang);
     default:
       return String(value);
   }

@@ -98,7 +98,7 @@ class DashboardsController {
 		return service.widgetOptions(CurrentUser.id(), hobby);
 	}
 
-	/** Estados de seguimiento para configurar NOW_PLAYING (sin hobby: los de todos). */
+	/** Estados de seguimiento, por su nombre, para configurar NOW_PLAYING (sin hobby: los de todos, ADR-172). */
 	@GetMapping("/widgets/tracking-states")
 	List<StatusCountView> listWidgetTrackingStates(@RequestParam(required = false) String hobby) {
 		return service.trackingStates(hobby);

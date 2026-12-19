@@ -274,6 +274,64 @@ class SetsTests {
 			.isEqualTo(0);
 	}
 
+	/** La portada de una expansión: una SAR; con varias, la más cara; sin ninguna, la carta más cara (ADR-173). */
+	@Test
+	void theCoverIsASpecialIllustrationRare() {
+		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		String tag = UUID.randomUUID().toString().substring(0, 8);
+		String set = "Portada " + tag;
+		price(card("Común " + tag, "P" + tag, set, "1", "COMMON"), "Common", 10);
+		UUID hyper = price(card("Hiper " + tag, "P" + tag, set, "2", "RARE"), "Hyper rare", 90000);
+		assertThat(send(ana, "GET", "/api/v1/hobbies/tcg/sets?q=" + tag, null)).bodyJson()
+			.extractingPath("$.content[0].cover.id")
+			.isEqualTo(hyper.toString());
+		price(card("SAR barata " + tag, "P" + tag, set, "3", "RARE"), "Special illustration rare", 500);
+		UUID sar = price(card("SAR cara " + tag, "P" + tag, set, "4", "RARE"), "Special illustration rare", 7000);
+		assertThat(send(ana, "GET", "/api/v1/hobbies/tcg/sets?q=" + tag, null)).bodyJson()
+			.extractingPath("$.content[0].cover.id")
+			.isEqualTo(sar.toString());
+	}
+
+	private UUID price(UUID card, String rarity, int cents) {
+		jdbc.sql("""
+				UPDATE items SET attributes = attributes || jsonb_build_object('rarityDetail', CAST(:r AS text), 'marketPrice',
+				  jsonb_build_object('amount', CAST(:p AS integer), 'currency', 'EUR')) WHERE id = :id
+				""").param("r", rarity).param("p", cents).param("id", card).update();
+		return card;
+	}
+
+	/** «Listas» enseña todas las mías: también las vacías y las normales, con lo de ese hobby (ADR-177). */
+	@Test
+	void myPlainAndEmptyListsAreThereToo() {
+		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		String tag = UUID.randomUUID().toString().substring(0, 8);
+		UUID magic = card("Elfo " + tag, "L" + tag, "Listas " + tag, "1", "COMMON");
+		UUID game = item("Juego " + tag);
+		String empty = list(ana, "{\"name\":\"Vacía\",\"set\":true,\"hobby\":\"tcg\"}");
+		String mixed = list(ana, "{\"name\":\"me falta\"}");
+		String loose = list(ana, "{\"name\":\"Sin hobby ni nada\"}");
+		send(ana, "PUT", "/api/v1/me/lists/" + mixed + "/items/" + magic, "{}");
+		send(ana, "PUT", "/api/v1/me/lists/" + mixed + "/items/" + game, "{}");
+
+		assertThat(send(ana, "GET", "/api/v1/me/sets?hobby=tcg&section=MAGIC", null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$[*].key").asArray()
+				.contains("list:" + empty, "list:" + mixed)
+				.doesNotContain("list:" + loose);
+			assertThat(json).extractingPath("$[?(@.key=='list:" + mixed + "')].total").isEqualTo(List.of(1));
+			assertThat(json).extractingPath("$[?(@.key=='list:" + mixed + "')].plain").isEqualTo(List.of(true));
+			assertThat(json).extractingPath("$[?(@.key=='list:" + empty + "')].plain").isEqualTo(List.of(false));
+		});
+		// En otro juego, lo que no tiene nada de él no sale; la vacía, sí
+		assertThat(send(ana, "GET", "/api/v1/me/sets?hobby=tcg&section=POKEMON", null)).bodyJson()
+			.extractingPath("$[*].key").asArray().containsExactly("list:" + empty);
+		assertThat(send(ana, "GET", "/api/v1/me/sets?hobby=gaming", null)).bodyJson()
+			.extractingPath("$[*].key").asArray().containsExactly("list:" + mixed);
+	}
+
+	private String list(LoggedIn user, String json) {
+		return JsonPath.read(body(send(user, "POST", "/api/v1/me/lists", json)), "$.id");
+	}
+
 	@Test
 	void ownSetsAndSeries() {
 		AuthTestSupport auth = new AuthTestSupport(mvc, mail);

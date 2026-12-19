@@ -59,6 +59,19 @@ class ExternalReference {
 		this.lastSyncedAt = now;
 	}
 
+	/** Se ha mirado y no había cambios. */
+	void seen(Instant now) {
+		this.lastSyncedAt = now;
+	}
+
+	Instant getLastSyncedAt() {
+		return lastSyncedAt;
+	}
+
+	UUID getIntegrationId() {
+		return integrationId;
+	}
+
 	void relink(UUID itemId) {
 		this.itemId = itemId;
 	}

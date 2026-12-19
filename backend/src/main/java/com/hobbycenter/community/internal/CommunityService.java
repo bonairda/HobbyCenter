@@ -42,6 +42,7 @@ import com.hobbycenter.community.internal.CommunityDtos.ForumView;
 import com.hobbycenter.community.internal.CommunityDtos.MemberUpdateRequest;
 import com.hobbycenter.community.internal.CommunityDtos.TopicSummaryView;
 import com.hobbycenter.community.internal.CommunityDtos.TopicUpdateRequest;
+import com.hobbycenter.community.internal.CommunityDtos.RecentTopicView;
 import com.hobbycenter.community.internal.CommunityDtos.TopicView;
 import com.hobbycenter.community.internal.CommunityDtos.SolutionView;
 import com.hobbycenter.community.internal.CommunityDtos.VoteView;
@@ -201,6 +202,44 @@ class CommunityService {
 		long total = countQuery.query(Long.class).single();
 		List<Community> rows = listQuery.param("limit", s).param("offset", p * s).query(this::mapCommunity).list();
 		return new PageResponse<>(summaries(rows), p, s, total, (int) Math.ceil((double) total / s));
+	}
+
+	/** Los temas con actividad más reciente de las comunidades que esta persona puede leer (ADR-176). */
+	@Transactional(readOnly = true)
+	List<RecentTopicView> recentTopics(UUID viewer, String hobby, String section, int limit) {
+		UUID hobbyId = hobby == null || hobby.isBlank() ? null
+				: hobbies.activeHobby(hobby).map(HobbySummary::id).orElse(new UUID(0L, 0L));
+		boolean bySection = section != null && !section.isBlank();
+		var query = jdbc.sql("""
+				SELECT t.*, c.slug AS community_slug, c.name AS community_name
+				FROM topics t JOIN communities c ON c.id = t.community_id AND c.deleted_at IS NULL
+				JOIN forums f ON f.id = t.forum_id AND f.deleted_at IS NULL
+				WHERE t.deleted_at IS NULL
+				  AND (c.visibility = 'PUBLIC' OR EXISTS (
+				       SELECT 1 FROM community_members m
+				       WHERE m.community_id = c.id AND m.user_id = :viewer AND m.status = 'ACTIVE'))
+				""" + (hobbyId != null ? " AND c.hobby_id = :hobby" : "") + (bySection ? " AND c.section = :section" : "")
+				+ " ORDER BY t.last_post_at DESC LIMIT :limit")
+			.param("viewer", viewer == null ? new UUID(0L, 0L) : viewer)
+			.param("limit", Math.clamp(limit, 1, 20));
+		if (hobbyId != null) {
+			query = query.param("hobby", hobbyId);
+		}
+		if (bySection) {
+			query = query.param("section", section);
+		}
+		record Row(Topic topic, String slug, String name) {
+		}
+		List<Row> rows = query
+			.query((rs, n) -> new Row(mapTopic(rs, n), rs.getString("community_slug"), rs.getString("community_name")))
+			.list();
+		Map<UUID, String> excerpts = excerpts(rows.stream().map(r -> r.topic().id()).toList());
+		Map<UUID, PublicUser> authors = users.byIds(rows.stream().map(r -> r.topic().authorId()).toList());
+		return rows.stream()
+			.map(r -> new RecentTopicView(r.topic().id(), r.topic().title(), r.slug(), r.name(),
+					userRef(authors.get(r.topic().authorId())), Math.max(0, r.topic().postCount() - 1),
+					r.topic().lastPostAt(), excerpts.get(r.topic().id())))
+			.toList();
 	}
 
 	@Transactional(readOnly = true)
@@ -1047,14 +1086,39 @@ class CommunityService {
 	private List<CommunitySummaryView> summaries(List<Community> rows) {
 		UUID viewer = CurrentUser.idIfPresent().orElse(null);
 		List<CommunitySummaryView> result = new ArrayList<>();
+		Map<UUID, TopicTotals> totals = topicTotals(rows.stream().map(Community::id).toList());
 		for (Community c : rows) {
 			Optional<HobbySummary> hobby = hobby(c.hobbyId());
+			Member member = viewer == null ? null : member(c.id(), viewer);
+			TopicTotals topics = c.isPublic() || (member != null && member.active())
+					? totals.getOrDefault(c.id(), TopicTotals.NONE) : TopicTotals.NONE;
 			result.add(new CommunitySummaryView(c.id(), c.slug(), c.name(), c.description(),
 					hobby.map(HobbySummary::slug).orElse(null), hobby.map(h -> I18n.resolve(h.name())).orElse(null),
-					c.visibility(), c.memberCount(), viewer == null ? null : membership(member(c.id(), viewer)),
-					FileCatalog.thumbUrl(c.avatarFileId()), c.section()));
+					c.visibility(), c.memberCount(), membership(member), FileCatalog.thumbUrl(c.avatarFileId()), c.section(),
+					FileCatalog.url(c.bannerFileId()), topics.count(), topics.lastPostAt()));
 		}
 		return result;
+	}
+
+	private record TopicTotals(long count, Instant lastPostAt) {
+
+		static final TopicTotals NONE = new TopicTotals(0, null);
+
+	}
+
+	private Map<UUID, TopicTotals> topicTotals(List<UUID> communityIds) {
+		Map<UUID, TopicTotals> out = new java.util.HashMap<>();
+		if (!communityIds.isEmpty()) {
+			jdbc.sql("""
+					SELECT community_id, count(*), max(last_post_at) FROM topics
+					WHERE community_id IN (:ids) AND deleted_at IS NULL GROUP BY community_id
+					""")
+				.param("ids", communityIds)
+				.query((rs, n) -> out.put(rs.getObject(1, UUID.class),
+						new TopicTotals(rs.getLong(2), rs.getTimestamp(3).toInstant())))
+				.list();
+		}
+		return out;
 	}
 
 	private Optional<HobbySummary> hobby(UUID hobbyId) {

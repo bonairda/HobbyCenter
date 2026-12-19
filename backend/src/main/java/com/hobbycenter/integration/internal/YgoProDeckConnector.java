@@ -54,6 +54,11 @@ class YgoProDeckConnector implements CatalogConnector {
 	}
 
 	@Override
+	public boolean livePrices() {
+		return true;
+	}
+
+	@Override
 	public List<String> credentialKeys() {
 		return List.of();
 	}

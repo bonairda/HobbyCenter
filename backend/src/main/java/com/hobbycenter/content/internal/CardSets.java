@@ -161,12 +161,20 @@ class CardSets {
 			.flatMap(t -> query(t, value).stream().findFirst());
 	}
 
+	/**
+	 * La portada es, entre las cartas con imagen, la que lleva la rareza preferida (las SAR de Pokémon);
+	 * si hay varias o ninguna, la más cara (ADR-173).
+	 */
 	private List<CatalogSet> query(ContentTypeSummary type, String onlyValue) {
 		SetGrouping g = type.setGrouping();
 		return jdbc.sql("""
 				SELECT k, max(nm) AS name, max(grp) AS grp, count(*) AS size, min(release_date) AS released,
-				       (array_agg(id ORDER BY (cover_file_id IS NULL), release_date NULLS LAST, id))[1] AS cover
+				       (array_agg(id ORDER BY (cover_file_id IS NULL), preferred DESC, price DESC NULLS LAST,
+				                  release_date NULLS LAST, id))[1] AS cover
 				FROM (SELECT id, release_date, cover_file_id,
+				             coalesce(attributes ->> :cover = :coverValue, false) AS preferred,
+				             CASE WHEN jsonb_typeof(attributes -> :price -> 'amount') = 'number'
+				                  THEN (attributes -> :price ->> 'amount')::numeric END AS price,
 				             coalesce(nullif(attributes ->> :key, ''), attributes ->> :name) AS k,
 				             coalesce(nullif(attributes ->> :name, ''), attributes ->> :key) AS nm,
 				             attributes ->> :grp AS grp
@@ -178,6 +186,9 @@ class CardSets {
 			.param("key", g.key())
 			.param("name", g.name())
 			.param("grp", g.group() == null ? "" : g.group())
+			.param("cover", g.cover() == null ? "" : g.cover())
+			.param("coverValue", g.coverValue() == null ? "" : g.coverValue())
+			.param("price", g.price() == null ? "" : g.price())
 			.param("type", type.id())
 			.param("only", onlyValue)
 			.query((rs, n) -> new CatalogSet(type.id(), type.hobbyId(), rs.getString("k"), rs.getString("name"),

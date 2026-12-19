@@ -98,7 +98,8 @@ html.theme-deep {
 // --- Botones -------------------------------------------------------------------
 // Solo icono: el texto queda oculto a la vista pero lo leen los lectores de pantalla (y sale
 // como etiqueta al pasar el ratón). Solo en botones que tienen icono y texto.
-html.buttons-icon .mdc-button:has(> .mat-icon) {
+// `hc-labelled`: las dos o tres acciones principales de una pantalla conservan el suyo (ADR-175).
+html.buttons-icon .mdc-button:not(.hc-labelled):has(> .mat-icon) {
   min-width: 40px;
   padding-inline: 10px;
 

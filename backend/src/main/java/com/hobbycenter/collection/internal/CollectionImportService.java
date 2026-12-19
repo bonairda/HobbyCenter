@@ -416,7 +416,7 @@ public class CollectionImportService {
 				ItemSummary item = known.get(itemId);
 				UserItemRequest data = item == null || "PLANNED".equals(r.data().trackingStatus())
 						|| Boolean.TRUE.equals(r.data().inWishlist()) ? r.data() : fit(owned(r.data(), true), item);
-				collection.save(userId, itemId, data, false, null);
+				collection.save(userId, itemId, collection.untilRelease(itemId, data), false, null);
 				saved++;
 			}
 			catch (ApiException ex) {

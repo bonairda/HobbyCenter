@@ -68,6 +68,63 @@ class ReleasesAndYearTests {
 	}
 
 	@Test
+	void whatIsNotOutYetCanOnlyBePlanned() {
+		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		LocalDate release = LocalDate.now(java.time.ZoneOffset.UTC).plusDays(20);
+		UUID item = item("Próximo " + UUID.randomUUID(), release);
+		String mine = "/api/v1/me/items/" + item;
+
+		for (String state : List.of("COMPLETED", "PLAYING", "DROPPED")) {
+			MvcTestResult refused = send(ana, "PUT", mine, "{\"trackingStatus\":\"" + state + "\"}");
+			assertThat(refused).hasStatus(422);
+			assertThat(body(refused)).contains("item-not-released");
+		}
+		assertThat(send(ana, "PUT", mine, "{\"inCollection\":true,\"trackingStatus\":\"BACKLOG\"}")).hasStatusOk();
+
+		// De otra app no se pierde la fila: entra como pendiente, sin progreso ni fechas
+		UUID other = item("Próximo " + UUID.randomUUID(), release);
+		assertThat(send(ana, "POST", "/api/v1/me/items/import", """
+				{"rows":[{"itemId":"%s","data":{"inCollection":true,"trackingStatus":"COMPLETED","finishedAt":"2026-01-02"}}]}
+				""".formatted(other))).bodyJson().extractingPath("$.saved").isEqualTo(1);
+		assertThat(send(ana, "GET", "/api/v1/me/items/" + other, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.trackingStatus").isEqualTo("BACKLOG");
+			assertThat(json).extractingPath("$.inCollection").isEqualTo(true);
+		});
+
+		// El día que sale, ya se puede
+		jdbc.sql("UPDATE items SET release_date = :d WHERE id = :i")
+			.param("d", Date.valueOf(LocalDate.now(java.time.ZoneOffset.UTC)))
+			.param("i", item)
+			.update();
+		assertThat(send(ana, "PUT", mine, "{\"inCollection\":true,\"trackingStatus\":\"COMPLETED\"}")).hasStatusOk();
+	}
+
+	@Test
+	void releaseReminderTellsOnceAndIsForgotten() {
+		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		LocalDate release = LocalDate.now(java.time.ZoneOffset.UTC).plusDays(400);
+		UUID item = item("Aviso " + UUID.randomUUID(), release);
+		UUID out = item("Ya fuera " + UUID.randomUUID(), LocalDate.of(2020, 1, 1));
+		String reminder = "/api/v1/me/items/" + item + "/release-reminder";
+
+		assertThat(send(ana, "PUT", "/api/v1/me/items/" + out + "/release-reminder", null)).hasStatus(422);
+		assertThat(send(ana, "PUT", reminder, null)).hasStatus(204);
+		assertThat(send(ana, "PUT", reminder, null)).hasStatus(204);
+		assertThat(JsonPath.<List<String>>read(body(send(ana, "GET", "/api/v1/me/items/ids", null)), "$.reminders"))
+			.containsExactly(item.toString());
+
+		// Antes de salir, nada; aunque el servidor estuviera apagado ese día, avisa al siguiente
+		assertThat(releaseAlerts.run(release.minusDays(1))).isZero();
+		assertThat(releaseAlerts.run(release.plusDays(1))).isEqualTo(1);
+		await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(JsonPath.<List<String>>read(
+				body(send(ana, "GET", "/api/v1/me/notifications", null)),
+				"$.content[?(@.type == 'WISHLIST_AVAILABLE')].payload.kind")).containsExactly("RELEASED"));
+		assertThat(releaseAlerts.run(release.plusDays(1))).isZero();
+		assertThat(JsonPath.<List<String>>read(body(send(ana, "GET", "/api/v1/me/items/ids", null)), "$.reminders"))
+			.isEmpty();
+	}
+
+	@Test
 	void yearReviewCountsOnlyPublicThings() {
 		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
 		int year = LocalDate.now(java.time.ZoneOffset.UTC).getYear();

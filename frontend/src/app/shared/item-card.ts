@@ -8,7 +8,10 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { MyItems } from '../core/collection/my-items.service';
+import { LanguageService } from '../core/i18n/language.service';
+import { formatMoney } from './attribute-value';
 import { QuickTrack } from './quick-track';
+import { isUpcoming } from './release';
 
 /** Lo mínimo para pintar la tarjeta (ItemCardView, CollectionItemRef…). */
 export interface ItemCardData {
@@ -24,6 +27,8 @@ export interface ItemCardData {
   status?: string;
   ratingAvg?: number | null;
   ratingCount?: number;
+  /** De aquí sale el precio en Cardmarket de una carta (ADR-174). */
+  attributes?: { [key: string]: unknown } | null;
 }
 
 /**
@@ -75,6 +80,9 @@ export interface ItemCardData {
               <span class="card-date"> · {{ i.releaseDate.substring(0, 4) }}</span>
             }
           </span>
+          @if (price(); as p) {
+            <span class="price card-price">{{ p }}</span>
+          }
           @if (i.ratingAvg != null && (i.ratingCount ?? 0) > 0) {
             <span
               class="rating card-rating"
@@ -96,7 +104,7 @@ export interface ItemCardData {
         </mat-card-content>
       </mat-card>
     </a>
-    @if (quickTrack() && layout() === 'grid') {
+    @if (quickTrack() && (layout() === 'grid' || upcoming())) {
       <!-- Fuera del enlace: un botón dentro de un enlace no se puede pulsar bien ni leer -->
       <hc-quick-track
         class="quick"
@@ -104,6 +112,7 @@ export interface ItemCardData {
         [hobby]="i.hobby"
         [contentType]="i.contentType"
         [title]="i.title"
+        [releaseDate]="i.releaseDate"
       />
     }
   `,
@@ -213,6 +222,10 @@ export interface ItemCardData {
       font: var(--mat-sys-body-small);
       color: var(--mat-sys-on-surface-variant);
     }
+    .price {
+      font: var(--mat-sys-label-large);
+      font-variant-numeric: tabular-nums;
+    }
     .rating {
       display: inline-flex;
       align-items: center;
@@ -254,6 +267,12 @@ export interface ItemCardData {
     }
     /* Vista de lista: portada pequeña a la izquierda */
     :host(.list) {
+      .quick {
+        top: 50%;
+        right: 12px;
+        left: auto;
+        transform: translateY(-50%);
+      }
       mat-card {
         display: flex;
         flex-direction: row;
@@ -304,11 +323,18 @@ export class ItemCard {
     );
   });
 
+  private readonly language = inject(LanguageService);
+  protected readonly price = computed(() =>
+    formatMoney(this.item().attributes?.['marketPrice'], this.language.current()),
+  );
+
   private readonly mine = inject(MyItems);
   readonly item = input.required<ItemCardData>();
   readonly showStatus = input(false);
   /** Botones de en curso, completado y pendiente sobre la portada (si el item se sigue). */
   readonly quickTrack = input(true);
+  /** En una fila solo se ofrece lo de lo que aún no ha salido: avisar o dejarlo pendiente. */
+  protected readonly upcoming = computed(() => isUpcoming(this.item().releaseDate));
   /** Rejilla (por defecto) o fila de lista. */
   readonly layout = input<'grid' | 'list'>('grid');
   protected readonly owned = computed(() => this.mine.collection().has(this.item().id));

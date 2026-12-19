@@ -28,7 +28,8 @@ export function primarySections<T extends { id: string }>(
 /**
  * Secciones del hobby en el que estás (las entradas de su menú), en pestañas encima de la página.
  * El menú lateral lleva solo el hobby (ADR-114). Salen las primeras del orden del menú, que decide
- * la administración por hobby; las demás, en «Más». Todas están también en el inicio del hobby.
+ * la administración por hobby; las demás, en «Más». En el inicio del hobby, en el móvil, las secciones
+ * van en su lanzador y las pestañas no salen (ADR-172).
  */
 @Component({
   selector: 'hc-hobby-tabs',
@@ -70,6 +71,7 @@ export function primarySections<T extends { id: string }>(
       mat-stretch-tabs="false"
       mat-align-tabs="start"
       class="tabs"
+      [class.at-home]="atHome()"
       [tabPanel]="panel"
       [attr.aria-label]="t('nav.hobbySections', { name: hobby().name })"
     >
@@ -194,6 +196,10 @@ export function primarySections<T extends { id: string }>(
       .tabs {
         --mat-tab-divider-height: 0;
       }
+      /* En el inicio ya están todas las secciones en el lanzador: no se repiten (ADR-172) */
+      .tabs.at-home {
+        display: none;
+      }
       .section {
         margin-bottom: 0;
         font: var(--mat-sys-label-large);
@@ -230,6 +236,11 @@ export class HobbyTabs {
       .items.filter((i) => path === i.route || path.startsWith(i.route + '/'))
       .sort((a, b) => b.route.length - a.route.length)[0]?.route;
   });
+
+  /** En el inicio del hobby. */
+  protected readonly atHome = computed(
+    () => this.url().split(/[?#]/)[0] === '/h/' + this.hobby().slug,
+  );
 
   /** En el catálogo del hobby ya hay un buscador: no se repite arriba. */
   protected readonly inCatalog = computed(() =>

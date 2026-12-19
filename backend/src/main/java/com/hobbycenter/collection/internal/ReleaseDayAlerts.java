@@ -31,9 +31,13 @@ class ReleaseDayAlerts {
 
 	private final WishlistAlerts alerts;
 
+	private final ReleaseReminderService reminders;
+
 	private final Clock clock;
 
-	ReleaseDayAlerts(ItemCatalog items, ItemRefs refs, WishlistAlerts alerts, Clock clock) {
+	ReleaseDayAlerts(ItemCatalog items, ItemRefs refs, WishlistAlerts alerts, ReleaseReminderService reminders,
+			Clock clock) {
+		this.reminders = reminders;
 		this.items = items;
 		this.refs = refs;
 		this.alerts = alerts;
@@ -64,7 +68,7 @@ class ReleaseDayAlerts {
 			String route = "/h/" + refs.ref(item).hobby() + "/items/" + id;
 			sent += alerts.itemAvailable(id, WishlistAlerts.Kind.RELEASED, null, null, null, route, null);
 		}
-		return sent;
+		return sent + reminders.send(day);
 	}
 
 }

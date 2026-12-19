@@ -116,7 +116,8 @@ class CatalogService implements HobbyCatalog, MenuCatalog {
 			return null;
 		}
 		return new HobbyCatalog.SetGrouping(key == null ? name : key, name == null ? key : name,
-				blankToNull(m.get("number")), blankToNull(m.get("rarity")), blankToNull(m.get("group")));
+				blankToNull(m.get("number")), blankToNull(m.get("rarity")), blankToNull(m.get("group")),
+				blankToNull(m.get("cover")), blankToNull(m.get("coverValue")), blankToNull(m.get("price")));
 	}
 
 	private static String blankToNull(String s) {

@@ -51,13 +51,14 @@ class SetsController {
 	 * @param duplicates copias de más (repetidas) de quien mira (null sin sesión)
 	 * @param owner dueño de un set propio
 	 * @param mine es un set propio de quien mira
+	 * @param plain es una lista normal: se abre en {@code /lists/:id} (ADR-177)
 	 */
 	record SetSummaryView(@Schema(requiredMode = REQUIRED) String key, @Schema(requiredMode = REQUIRED) String kind,
 			@Schema(requiredMode = REQUIRED) String name, String description,
 			@Schema(requiredMode = REQUIRED) String hobby, String group, String groupLabel, CollectionItemRef cover,
 			LocalDate releasedOn, @Schema(requiredMode = REQUIRED) int total, Integer owned, Integer duplicates,
 			SetFollowView follow, String owner, @Schema(requiredMode = REQUIRED) boolean mine,
-			@Schema(requiredMode = REQUIRED) boolean publicSet) {
+			@Schema(requiredMode = REQUIRED) boolean publicSet, @Schema(requiredMode = REQUIRED) boolean plain) {
 	}
 
 	/**
@@ -142,11 +143,12 @@ class SetsController {
 				d.rarities().stream().map(r -> new SetRarityView(r.code(), r.label(), r.total(), r.owned())).toList());
 	}
 
-	/** Mis sets de un hobby: los que sigo, los míos y los que he empezado. */
+	/** La sección «Listas» de un hobby: expansiones y series que sigo o he empezado y todas mis listas (ADR-177). */
 	@GetMapping("/me/sets")
 	List<SetSummaryView> listMySets(@RequestParam String hobby,
 			@RequestParam(required = false) String section) {
-		List<Progress> mine = sets.mySets(CurrentUser.id(), hobby, section);
+		List<Progress> mine = new java.util.ArrayList<>(sets.mySets(CurrentUser.id(), hobby, section));
+		mine.addAll(sets.myPlainLists(CurrentUser.id(), hobby, section));
 		Map<UUID, ItemSummary> covers = refs.summaries(
 				mine.stream().map(p -> p.set().coverItemId()).filter(java.util.Objects::nonNull).toList());
 		return mine.stream().map(p -> summary(p, covers)).toList();
@@ -203,7 +205,7 @@ class SetsController {
 				sets.groupLabel(s), cover == null ? null : refs.ref(cover), s.releasedOn(), s.total(), p.owned(),
 				p.duplicates(),
 				f == null ? null : new SetFollowView(f.goal(), f.goalDue(), f.alertOnSale(), f.completedAt()), p.ownerUsername(),
-				p.mine(), s.publicSet());
+				p.mine(), s.publicSet(), p.plain());
 	}
 
 }

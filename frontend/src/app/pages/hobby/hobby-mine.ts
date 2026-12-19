@@ -23,8 +23,8 @@ const IN_PROGRESS = ['IN_PROGRESS', 'PLAYING', 'READING', 'WATCHING', 'BUILDING'
 const PLANNED = ['PLANNED', 'BACKLOG', 'UNBUILT', 'SEALED'];
 
 /**
- * Lo mío en el inicio de un hobby (ADR-142): mis cifras, por dónde voy, qué toca ahora y los sets
- * que tengo a medias. Sin nada apuntado, invita a traerlo de otra web o a empezar por el catálogo.
+ * Lo mío en el inicio de un hobby (ADR-142): mis cifras, por dónde voy, qué toca ahora y lo que
+ * tengo a medias. Sin nada apuntado, invita a traerlo de otra web o a empezar por el catálogo.
  */
 @Component({
   selector: 'hc-hobby-mine',
@@ -169,11 +169,11 @@ const PLANNED = ['PLANNED', 'BACKLOG', 'UNBUILT', 'SEALED'];
         <section aria-labelledby="sets-title">
           <div class="title">
             <h2 id="sets-title">{{ t('hobbyHome.sets') }}</h2>
-            <a mat-button [routerLink]="['/h', hobby(), 'sets']">{{ t('hobbyHome.all') }}</a>
+            <a mat-button [routerLink]="['/h', hobby(), 'lists']">{{ t('hobbyHome.all') }}</a>
           </div>
           <div class="continue">
             @for (s of sets(); track s.key) {
-              <a class="going link set" [routerLink]="['/h', hobby(), 'sets', s.key]">
+              <a class="going link set" [routerLink]="['/h', hobby(), 'lists', s.key]">
                 <span class="text">
                   <strong>{{ s.name }}</strong>
                   <small>{{ s.owned }} / {{ s.total }}</small>
@@ -245,7 +245,7 @@ export class HobbyMine {
           .invoke(listMyItems, { hobby, section, status: 'ANY', sort: 'updated', size: 100 })
           .then((p) => fresh() && this.tracked.set(p.content))
           .catch(() => undefined),
-      this.has('/sets') &&
+      this.has('/lists') &&
         this.api
           .invoke(listMySets, { hobby, section })
           .then((all) => fresh() && this.sets.set(unfinished(all)))
@@ -302,10 +302,13 @@ function setPercent(s: SetSummaryView): number {
   return s.total ? Math.floor((100 * (s.owned ?? 0)) / s.total) : 0;
 }
 
-/** Los sets a medias: primero los que son un objetivo y después los más cerca de acabar. */
+/** Expansiones, series y listas para completar, a medias: primero los que son un objetivo y después los más cerca de acabar. */
 function unfinished(all: SetSummaryView[]): SetSummaryView[] {
   return all
-    .filter((s) => s.total > 0 && (s.owned ?? 0) < s.total && ((s.owned ?? 0) > 0 || s.follow))
+    .filter(
+      (s) =>
+        !s.plain && s.total > 0 && (s.owned ?? 0) < s.total && ((s.owned ?? 0) > 0 || s.follow),
+    )
     .sort(
       (a, b) =>
         Number(b.follow?.goal ?? false) - Number(a.follow?.goal ?? false) ||

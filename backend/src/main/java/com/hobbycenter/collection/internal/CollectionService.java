@@ -21,6 +21,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.hobbycenter.collection.TrackingStates;
 import com.hobbycenter.collection.CollectionEvents.ItemAddedToCollection;
 import com.hobbycenter.collection.CollectionEvents.ItemAddedToWishlist;
 import com.hobbycenter.collection.CollectionEvents.TrackingStatusChanged;
@@ -168,6 +169,7 @@ class CollectionService {
 				hobby.progressUnits(type.code()), item.attributes(), "COMPLETED".equals(merged.trackingStatus())
 						&& (before == null || !"COMPLETED".equals(before.trackingStatus()))));
 		validate(next, before, hobby, type, userId);
+		checkReleased(item, next, before);
 
 		UserItem userItem = existing.orElseGet(() -> new UserItem(userId, itemId, item.hobbyId(), item.contentTypeId()));
 		userItem.apply(next);
@@ -557,6 +559,44 @@ class CollectionService {
 			check(v == null || v instanceof Number || v instanceof Boolean || (v instanceof String str && str.length() <= 500),
 					"customAttributes: values must be text (500 characters), numbers or booleans");
 		}
+	}
+
+	/**
+	 * Lo que todavía no ha salido no se puede estar usando ni haber terminado: solo dejarlo pendiente
+	 * (ADR-178). Un estado que ya tuviera de antes no impide guardar lo demás.
+	 */
+	private void checkReleased(ItemSummary item, UserItem.State next, UserItem.State before) {
+		String status = next.trackingStatus();
+		if (status != null && (before == null || !status.equals(before.trackingStatus()))
+				&& !TrackingStates.same(TrackingStates.PLANNED, status) && ReleaseReminderService.upcoming(item, clock)) {
+			throw ApiException.unprocessable("item-not-released", "The item is not out yet: it can only be planned");
+		}
+	}
+
+	/**
+	 * Lo que viene de otra app o de un fichero, ajustado a un item que todavía no ha salido: pendiente,
+	 * sin progreso ni fechas (ADR-178). Los demás, tal cual.
+	 */
+	UserItemRequest untilRelease(UUID itemId, UserItemRequest r) {
+		if (r.trackingStatus() == null || r.trackingStatus().isBlank()
+				|| TrackingStates.same(TrackingStates.PLANNED, r.trackingStatus())) {
+			return r;
+		}
+		ItemSummary item = itemCatalog.find(itemId).orElse(null);
+		if (item == null || !ReleaseReminderService.upcoming(item, clock)) {
+			return r;
+		}
+		String type = rules.contentType(item.contentTypeId()).map(ContentTypeSummary::code).orElse(null);
+		String planned = rules.activeHobby(item.hobbyId())
+			.flatMap(h -> rules.trackingStates(h, type)
+				.stream()
+				.map(HobbyRules.TrackingState::code)
+				.filter(c -> TrackingStates.same(TrackingStates.PLANNED, c))
+				.findFirst())
+			.orElse(null);
+		return new UserItemRequest(r.inCollection(), r.inWishlist(), r.wishlistPriority(), planned, null, r.quantity(),
+				r.condition(), r.acquiredAt(), r.purchasePriceCents(), r.currency(), r.personalRating(), r.notes(),
+				r.customAttributes(), r.visibility(), null, null, r.editionId(), r.clearEdition(), r.forTrade());
 	}
 
 	private static void check(boolean condition, String message) {

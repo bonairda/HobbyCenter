@@ -15,6 +15,8 @@ export class MyItems {
   readonly wishlist = signal<ReadonlySet<string>>(new Set());
   /** Estado de seguimiento de cada item que sigo (botones rápidos de las tarjetas). */
   readonly tracking = signal<Readonly<Record<string, string>>>({});
+  /** Lo que aún no ha salido y pedí que me avisaran (ADR-178). */
+  readonly reminders = signal<ReadonlySet<string>>(new Set());
 
   constructor() {
     effect(() => {
@@ -26,6 +28,7 @@ export class MyItems {
           this.collection.set(new Set());
           this.wishlist.set(new Set());
           this.tracking.set({});
+          this.reminders.set(new Set());
         }
       });
     });
@@ -37,9 +40,19 @@ export class MyItems {
       this.collection.set(new Set(ids.collection));
       this.wishlist.set(new Set(ids.wishlist));
       this.tracking.set(ids.tracking ?? {});
+      this.reminders.set(new Set(ids.reminders ?? []));
     } catch {
       // Sin marcas si falla
     }
+  }
+
+  setReminder(itemId: string, on: boolean): void {
+    this.reminders.update((all) => {
+      const next = new Set(all);
+      if (on) next.add(itemId);
+      else next.delete(itemId);
+      return next;
+    });
   }
 
   /** Apunta al momento un estado nuevo (o lo quita), sin esperar a recargar. */

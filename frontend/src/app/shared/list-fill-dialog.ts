@@ -32,7 +32,7 @@ export interface ListFillData {
 
 /** Ruta de una lista: los sets propios se abren en su hobby. */
 export function listRoute(l: ListSummaryView): string[] {
-  return l.set && l.hobby ? ['/h', l.hobby, 'sets', 'list:' + l.id] : ['/lists', l.id];
+  return l.set && l.hobby ? ['/h', l.hobby, 'lists', 'list:' + l.id] : ['/lists', l.id];
 }
 
 const NEW = 'new';

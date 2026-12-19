@@ -21,10 +21,22 @@ final class CommunityDtos {
 	record CommunityMembershipView(@Schema(requiredMode = REQUIRED) String role, @Schema(requiredMode = REQUIRED) String status) {
 	}
 
+	/**
+	 * @param topicCount temas abiertos y {@code lastPostAt} última actividad; en una privada, solo para
+	 * sus miembros (0 y null para el resto)
+	 */
 	record CommunitySummaryView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String slug,
 			@Schema(requiredMode = REQUIRED) String name, String description, String hobby, String hobbyName,
 			@Schema(requiredMode = REQUIRED) String visibility, @Schema(requiredMode = REQUIRED) int memberCount,
-			CommunityMembershipView membership, String avatarUrl, String section) {
+			CommunityMembershipView membership, String avatarUrl, String section, String bannerUrl,
+			@Schema(requiredMode = REQUIRED) long topicCount, Instant lastPostAt) {
+	}
+
+	/** Un tema con actividad reciente y la comunidad en la que está (ADR-176). */
+	record RecentTopicView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String title,
+			@Schema(requiredMode = REQUIRED) String communitySlug, @Schema(requiredMode = REQUIRED) String communityName,
+			CommunityUserRef author, @Schema(requiredMode = REQUIRED) int replies,
+			@Schema(requiredMode = REQUIRED) Instant lastPostAt, String excerpt) {
 	}
 
 	record ForumView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String name,

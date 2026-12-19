@@ -83,6 +83,11 @@ class TcgdexConnector implements CatalogConnector {
 	}
 
 	@Override
+	public boolean livePrices() {
+		return true;
+	}
+
+	@Override
 	public List<String> credentialKeys() {
 		return List.of();
 	}
@@ -298,6 +303,8 @@ class TcgdexConnector implements CatalogConnector {
 				cut((set == null || set.code() == null ? setOf(id) : set.code()).toUpperCase(Locale.ROOT), 10));
 		attributes.put("collectorNumber", cut(blankToNull(number(text(c.path("localId")))), 20));
 		attributes.put("rarity", rarity(text(c.path("rarity")), mapping));
+		// La rareza tal cual («Special illustration rare»): distingue las SAR (ADR-173)
+		attributes.put("rarityDetail", rarityDetail(text(c.path("rarity"))));
 		// Precio en Cardmarket: la tendencia y el más bajo (ADR-162)
 		JsonNode cardmarket = c.path("pricing").path("cardmarket");
 		attributes.put("marketPrice", CardTraits.euros(text(cardmarket.path("trend"))));
@@ -337,6 +344,10 @@ class TcgdexConnector implements CatalogConnector {
 		List<String> energies = new ArrayList<>();
 		c.path("types").forEach(t -> energies.add(text(t)));
 		return energies.isEmpty() ? type : type + " · " + String.join(", ", energies);
+	}
+
+	private static String rarityDetail(String raw) {
+		return raw.equalsIgnoreCase("None") ? null : cut(blankToNull(raw), 60);
 	}
 
 	private static String rarity(String raw, Map<String, Object> mapping) {

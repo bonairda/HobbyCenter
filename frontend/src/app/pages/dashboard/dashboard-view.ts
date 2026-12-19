@@ -36,7 +36,8 @@ import { WidgetBody } from './widget-body';
             [style.grid-row]="'span ' + (empty ? 1 : w.h)"
             [style.min-height.px]="empty ? null : w.h * 150 + (w.h - 1) * 16"
           >
-            <h2>{{ w.name }}</h2>
+            <!-- Un widget de estado se llama como el suyo: «Jugando», «Viendo»… (ADR-172) -->
+            <h2>{{ data()[w.id]?.statusLabel || w.name }}</h2>
             <hc-widget-body [data]="data()[w.id] ?? null" />
           </section>
         } @empty {
