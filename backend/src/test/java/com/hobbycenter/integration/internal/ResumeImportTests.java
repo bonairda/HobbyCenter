@@ -24,6 +24,9 @@ class ResumeImportTests {
 	IntegrationRepository integrations;
 
 	@Autowired
+	IntegrationScheduler scheduler;
+
+	@Autowired
 	JdbcClient jdbc;
 
 	@Test
@@ -38,6 +41,38 @@ class ResumeImportTests {
 				SELECT params ->> 'all' || (params ->> 'resumes') FROM integration_jobs
 				WHERE integration_id = :i ORDER BY created_at DESC LIMIT 1
 				""").param("i", anilist.getId()).query(String.class).single()).isEqualTo("true1");
+	}
+
+	/** Lo que una migración pide volver a traer empieza solo, y no en cada vuelta (ADR-174). */
+	@Test
+	void refreshesWhatAMigrationCleared() {
+		jdbc.sql("UPDATE integrations SET active = true, last_sync_at = NULL WHERE code = 'ANILIST'").update();
+		Integration anilist = integrations.findByCode("ANILIST").orElseThrow();
+		jdbc.sql("DELETE FROM integration_jobs WHERE integration_id = :i").param("i", anilist.getId()).update();
+		scheduler.tick();
+		assertThat(incrementals(anilist)).as("nada pendiente").isZero();
+		UUID item = UUID.randomUUID();
+		jdbc.sql("""
+				INSERT INTO items (id, hobby_id, content_type_id, schema_version, title, slug, origin, status)
+				SELECT :id, t.hobby_id, t.id, 1, 'Pendiente', :slug, 'ADMIN', 'PUBLISHED' FROM content_types t
+				WHERE t.id = :type
+				""").param("id", item).param("slug", "pendiente-" + item).param("type", anilist.getTargetContentTypeId()).update();
+		jdbc.sql("INSERT INTO external_references (id, item_id, integration_id, external_id) VALUES (:id, :item, :i, '21')")
+			.param("id", UUID.randomUUID())
+			.param("item", item)
+			.param("i", anilist.getId())
+			.update();
+		scheduler.tick();
+		scheduler.tick();
+		assertThat(incrementals(anilist)).isEqualTo(1);
+		jdbc.sql("DELETE FROM external_references WHERE item_id = :id").param("id", item).update();
+	}
+
+	private int incrementals(Integration integration) {
+		return jdbc.sql("SELECT count(*) FROM integration_jobs WHERE integration_id = :i AND type = 'INCREMENTAL'")
+			.param("i", integration.getId())
+			.query(Integer.class)
+			.single();
 	}
 
 	private boolean resume(Integration integration, String params, String stats, int minutesAgo) {

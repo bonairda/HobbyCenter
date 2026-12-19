@@ -8,6 +8,8 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { MyItems } from '../core/collection/my-items.service';
+import { LanguageService } from '../core/i18n/language.service';
+import { formatMoney } from './attribute-value';
 import { QuickTrack } from './quick-track';
 
 /** Lo mínimo para pintar la tarjeta (ItemCardView, CollectionItemRef…). */
@@ -24,6 +26,8 @@ export interface ItemCardData {
   status?: string;
   ratingAvg?: number | null;
   ratingCount?: number;
+  /** De aquí sale el precio en Cardmarket de una carta (ADR-174). */
+  attributes?: { [key: string]: unknown } | null;
 }
 
 /**
@@ -75,6 +79,9 @@ export interface ItemCardData {
               <span class="card-date"> · {{ i.releaseDate.substring(0, 4) }}</span>
             }
           </span>
+          @if (price(); as p) {
+            <span class="price card-price">{{ p }}</span>
+          }
           @if (i.ratingAvg != null && (i.ratingCount ?? 0) > 0) {
             <span
               class="rating card-rating"
@@ -213,6 +220,10 @@ export interface ItemCardData {
       font: var(--mat-sys-body-small);
       color: var(--mat-sys-on-surface-variant);
     }
+    .price {
+      font: var(--mat-sys-label-large);
+      font-variant-numeric: tabular-nums;
+    }
     .rating {
       display: inline-flex;
       align-items: center;
@@ -303,6 +314,11 @@ export class ItemCard {
       this.navigation.nav().hobbies.find((h) => h.slug === slug)?.color,
     );
   });
+
+  private readonly language = inject(LanguageService);
+  protected readonly price = computed(() =>
+    formatMoney(this.item().attributes?.['marketPrice'], this.language.current()),
+  );
 
   private readonly mine = inject(MyItems);
   readonly item = input.required<ItemCardData>();

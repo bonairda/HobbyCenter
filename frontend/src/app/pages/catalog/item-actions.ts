@@ -77,6 +77,7 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
             @if (collectionEnabled()) {
               <button
                 mat-flat-button
+                class="hc-labelled"
                 [class.on]="s.inCollection"
                 (click)="toggleCollection()"
                 [disabled]="saving()"
@@ -93,7 +94,12 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
               </button>
             }
             @if (wishlistEnabled()) {
-              <button mat-stroked-button (click)="toggleWishlist()" [disabled]="saving()">
+              <button
+                mat-stroked-button
+                class="hc-labelled"
+                (click)="toggleWishlist()"
+                [disabled]="saving()"
+              >
                 @if (s.inWishlist) {
                   <mat-icon animate.enter="hc-heart-in">favorite</mat-icon>
                 } @else {
@@ -103,7 +109,12 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
               </button>
             }
             @if (listsEnabled()) {
-              <button mat-stroked-button [matMenuTriggerFor]="listMenu" (menuOpened)="loadLists()">
+              <button
+                mat-stroked-button
+                class="hc-labelled"
+                [matMenuTriggerFor]="listMenu"
+                (menuOpened)="loadLists()"
+              >
                 <mat-icon>playlist_add</mat-icon>{{ t('itemActions.lists') }}
               </button>
               <mat-menu #listMenu="matMenu">
@@ -369,6 +380,17 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
       align-items: center;
       margin-bottom: 8px;
     }
+    /* Las acciones principales, a todo lo ancho de la ficha y grandes; con su texto aunque se
+       hayan elegido botones de solo icono (hc-labelled, ADR-175) */
+    .row.main {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      > .mat-mdc-button-base {
+        flex: 1 1 auto;
+        height: 52px;
+      }
+    }
     /* El seguimiento, separado de los botones: la etiqueta del campo no se pega a ellos */
     .row + .row {
       margin-top: 16px;
@@ -439,12 +461,12 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
       .row.main {
         gap: 8px;
         > .mat-mdc-button-base {
-          flex: 1 1 calc(50% - 4px);
+          flex-basis: 120px;
           min-width: 0;
+          height: 48px;
         }
         > .mat-mdc-unelevated-button {
           flex-basis: 100%;
-          height: 48px;
         }
       }
       .status {

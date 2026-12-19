@@ -40,6 +40,9 @@ class IntegrationScheduler {
 	/** Un job sin dar señales durante este tiempo se da por interrumpido. */
 	static final java.time.Duration STALE = java.time.Duration.ofMinutes(30);
 
+	/** Entre un intento y otro de volver a traer lo pendiente, si el anterior no acabó. */
+	static final java.time.Duration RETRY_PENDING = java.time.Duration.ofHours(1);
+
 	IntegrationScheduler(IntegrationRepository integrations, IntegrationJobRepository jobs,
 			IntegrationService service, Clock clock) {
 		this.integrations = integrations;
@@ -57,12 +60,42 @@ class IntegrationScheduler {
 		}
 	}
 
+	/**
+	 * Lo que una migración ha pedido volver a traer (ADR-138) se pide ya, sin esperar a la hora de cada
+	 * fuente, que puede ser semanal o no tener (ADR-174). Primero las fuentes con menos por traer.
+	 */
+	private void refreshPending(Instant now) {
+		record Pending(Integration integration, long count) {
+		}
+		integrations.findAll()
+			.stream()
+			.filter(i -> i.isActive() && i.getLastSyncAt() == null && service.credentialsReady(i))
+			.filter(i -> {
+				Instant last = jobs.lastIncremental(i.getId());
+				return last == null || last.isBefore(now.minus(RETRY_PENDING));
+			})
+			.filter(i -> !service.importing(i))
+			.map(i -> new Pending(i, service.pendingRefresh(i)))
+			.filter(p -> p.count() > 0)
+			.sorted(java.util.Comparator.comparingLong(Pending::count))
+			.forEach(p -> {
+				try {
+					service.startJob(p.integration().getCode(), IntegrationJob.Type.INCREMENTAL, null, false, null);
+					log.info("Refresh of {} items of {} started", p.count(), p.integration().getCode());
+				}
+				catch (ApiException ex) {
+					log.info("Refresh of {} skipped: {}", p.integration().getCode(), ex.getMessage());
+				}
+			});
+	}
+
 	@Scheduled(fixedDelayString = "${hobbycenter.integration.scheduler-delay:60s}", initialDelayString = "60s")
 	public void tick() {
 		// Una sola instancia a la vez (ADR-054)
 		ClusterLock.exclusively("integration.scheduler", java.time.Duration.ofMinutes(5), () -> {
 			Instant now = clock.instant();
 			jobs.failInterrupted(now, now.minus(STALE));
+			refreshPending(now);
 			for (Integration integration : integrations.findAll()) {
 				try {
 					if (service.resumeInterrupted(integration)) {

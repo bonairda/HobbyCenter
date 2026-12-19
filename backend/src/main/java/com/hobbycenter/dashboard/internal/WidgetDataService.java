@@ -18,6 +18,7 @@ import com.hobbycenter.collection.CollectionInsights.Entry;
 import com.hobbycenter.collection.CollectionInsights.Kind;
 import com.hobbycenter.collection.CollectionInsights.StatusCount;
 import com.hobbycenter.collection.CollectionInsights.Summary;
+import com.hobbycenter.collection.TrackingStates;
 import com.hobbycenter.configuration.HobbyCatalog.HobbySummary;
 import com.hobbycenter.configuration.WidgetCatalog.WidgetDefinition;
 import com.hobbycenter.dashboard.internal.DashboardDtos.HobbyChipView;
@@ -103,9 +104,10 @@ class WidgetDataService {
 			}
 			case "NOW_PLAYING" -> {
 				String status = config.get("status") instanceof String st && !st.isBlank() ? st : "IN_PROGRESS";
-				String label = insights.trackingStates(hobbyId)
+				// El título del widget ya dice «En curso» (ADR-172): solo se nombra otro estado elegido
+				String label = TrackingStates.same("IN_PROGRESS", status) ? null : insights.trackingStates(hobbyId)
 					.stream()
-					.filter(s -> com.hobbycenter.collection.TrackingStates.same(s.code(), status))
+					.filter(s -> TrackingStates.same(s.code(), status))
 					.findFirst()
 					.map(s -> I18n.resolve(s.label()))
 					.orElse(null);
@@ -191,7 +193,8 @@ class WidgetDataService {
 		return new WidgetDataView(code, WidgetState.OK, null,
 				entries.stream()
 					.map(e -> new WidgetItemView(e.itemId(), e.title(), e.hobby(), e.contentType(), e.coverUrl(),
-							e.wishlistPriority(), e.trackingStatus(), e.progressPercent(), e.since()))
+							e.wishlistPriority(), e.trackingStatus(),
+							e.trackingLabel() == null ? null : I18n.resolve(e.trackingLabel()), e.progressPercent(), e.since()))
 					.toList(),
 				statusLabel, null, null, null);
 	}

@@ -92,8 +92,9 @@ public interface CollectionInsights {
 			Map<String, Long> values, long hobbyCount) {
 	}
 
+	/** @param trackingLabel nombre del estado para su tipo («Viendo», «Leyendo», ADR-163); null sin estado */
 	record Entry(UUID itemId, String title, String hobby, String contentType, String coverUrl, Integer wishlistPriority,
-			String trackingStatus, Integer progressPercent, Instant since) {
+			String trackingStatus, Map<String, String> trackingLabel, Integer progressPercent, Instant since) {
 	}
 
 	record StatusCount(String code, Map<String, String> label, long count) {

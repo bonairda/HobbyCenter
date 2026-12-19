@@ -24,3 +24,6 @@ frontend/.angular/
 
 # Configuración local de previsualización (rutas de la máquina)
 .claude/launch.json
+
+# Grafo del código (Graphify), se genera en cada máquina
+graphify-out/

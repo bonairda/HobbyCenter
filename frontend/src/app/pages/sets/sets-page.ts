@@ -25,8 +25,8 @@ import { SetCard } from './set-card';
 const PAGE = 24;
 
 /**
- * Sets de un hobby (/h/:hobby/sets, ADR-116): «Mis sets» (los que sigo, los míos y los empezados) y
- * «Explorar» (todos: de cartas, series y los que crea la comunidad).
+ * Listas de un hobby (/h/:hobby/lists, ADR-177): «Lo mío» (mis listas, y las expansiones y series que
+ * sigo o he empezado) y «Explorar» (todas las expansiones y series, y las listas de la comunidad).
  */
 @Component({
   selector: 'hc-sets-page',
@@ -79,10 +79,16 @@ const PAGE = 24;
               }
             </div>
           }
+          @if (lists().length) {
+            <h2>{{ t('sets.myLists') }}</h2>
+            <div class="grid">
+              @for (s of lists(); track s.key) {
+                <hc-set-card [set]="s" />
+              }
+            </div>
+          }
           @if (others().length) {
-            @if (goals().length) {
-              <h2>{{ t('sets.others') }}</h2>
-            }
+            <h2>{{ t('sets.others') }}</h2>
             <div class="grid">
               @for (s of others(); track s.key) {
                 <hc-set-card [set]="s" />
@@ -219,7 +225,12 @@ export class SetsPage {
   protected readonly goals = computed(() =>
     this.mine().filter((s) => s.follow?.goal && s.owned !== s.total),
   );
-  protected readonly others = computed(() => {
+  /** Mis listas (las normales y las que se completan) y, aparte, expansiones y series. */
+  protected readonly lists = computed(() => this.rest().filter((s) => s.kind === 'LIST' && s.mine));
+  protected readonly others = computed(() =>
+    this.rest().filter((s) => s.kind !== 'LIST' || !s.mine),
+  );
+  private readonly rest = computed(() => {
     const goals = new Set(this.goals());
     return this.mine().filter((s) => !goals.has(s));
   });
@@ -289,7 +300,7 @@ export class SetsPage {
       const list = await this.api.invoke(createList, {
         body: { name, ranked: false, visibility: 'PRIVATE', hobby: this.hobby(), set: true },
       });
-      await this.router.navigate(['/h', this.hobby(), 'sets', 'list:' + list.id]);
+      await this.router.navigate(['/h', this.hobby(), 'lists', 'list:' + list.id]);
     } catch (e) {
       this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 });
     }

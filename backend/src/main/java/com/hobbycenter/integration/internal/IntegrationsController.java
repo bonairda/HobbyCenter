@@ -220,6 +220,16 @@ class IntegrationsController {
 			.toList();
 	}
 
+	/** @param updated la ficha ha cambiado: hay que volver a leerla */
+	record PriceRefreshView(@Schema(requiredMode = REQUIRED) boolean updated) {
+	}
+
+	/** Pone al día el precio de una carta si lleva más de un día sin mirarse (ADR-174). */
+	@PostMapping("/items/{id}/price-refresh")
+	PriceRefreshView refreshItemPrices(@PathVariable UUID id) {
+		return new PriceRefreshView(service.refreshPrices(id));
+	}
+
 	@PostMapping("/items/import/{code}/{externalId}")
 	ResponseEntity<ImportedItemView> importExternalItem(@PathVariable String code, @PathVariable String externalId) {
 		IntegrationService.Imported imported = service.importOne(code, externalId);

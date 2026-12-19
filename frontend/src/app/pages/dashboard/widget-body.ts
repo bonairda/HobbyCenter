@@ -250,7 +250,17 @@ import { LanguageService } from '../../core/i18n/language.service';
                         <span class="cover"><mat-icon>category</mat-icon></span>
                       }
                       <span class="title">{{ i.title }}</span>
-                      @if (i.progressPercent != null) {
+                      @if (d.widget === 'NOW_PLAYING') {
+                        <!-- Cada cosa con su verbo: un anime se ve, un manga se lee (ADR-172) -->
+                        <span class="meta">
+                          @if (!d.statusLabel && i.trackingLabel) {
+                            <span class="state">{{ i.trackingLabel }}</span>
+                          }
+                          @if (i.progressPercent != null) {
+                            {{ i.progressPercent }}%
+                          }
+                        </span>
+                      } @else if (i.progressPercent != null) {
                         <span class="meta">{{ i.progressPercent }}%</span>
                       } @else if (d.widget === 'WISHLIST_TOP' && i.wishlistPriority) {
                         <span class="meta">{{

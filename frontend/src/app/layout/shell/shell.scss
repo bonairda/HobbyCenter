@@ -317,14 +317,16 @@
 // Móvil (ADR-170): las secciones del hobby se quedan pegadas bajo la barra de arriba, para
 // saltar de «Colección» a «Catálogo» sin subir hasta arriba de la página.
 @media (max-width: 767.98px) {
-  .shell__main > hc-hobby-tabs {
+  // El :not() iguala el peso de la regla de arriba: sin él ganaba su «relative» y las pestañas
+  // bajaban 64 px, encima del título de la página
+  .shell__main > hc-hobby-tabs:not(.shell__hobby-band) {
     position: sticky;
     top: 64px;
     z-index: 3;
   }
 }
 @media (max-width: 599.98px) {
-  .shell__main > hc-hobby-tabs {
+  .shell__main > hc-hobby-tabs:not(.shell__hobby-band) {
     top: 56px;
   }
 }

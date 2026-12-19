@@ -17,6 +17,7 @@ export interface SetSummaryView {
   name: string;
   owned?: number;
   owner?: string;
+  plain: boolean;
   publicSet: boolean;
   releasedOn?: string;
   total: number;

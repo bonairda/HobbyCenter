@@ -172,7 +172,14 @@ public class SetService {
 
 	}
 
-	record Progress(SetInfo set, Integer owned, Integer duplicates, Follow follow, String ownerUsername, boolean mine) {
+	/** @param plain una lista normal, sin convertir en lista para completar (ADR-177) */
+	record Progress(SetInfo set, Integer owned, Integer duplicates, Follow follow, String ownerUsername, boolean mine,
+			boolean plain) {
+
+		Progress(SetInfo set, Integer owned, Integer duplicates, Follow follow, String ownerUsername, boolean mine) {
+			this(set, owned, duplicates, follow, ownerUsername, mine, false);
+		}
+
 	}
 
 	record Explore(List<Progress> page, int pageNumber, int size, long total, List<Group> groups) {
@@ -383,11 +390,66 @@ public class SetService {
 			catch (ApiException ex) {
 				continue;
 			}
-			info(key, userId).filter(s -> s.hobbyId().equals(hobby.id()) && s.total() > 0)
-				.filter(s -> inSection(s, section, userId))
+			// Las mías salen también vacías: si no, una lista recién creada no se encuentra (ADR-177)
+			info(key, userId).filter(s -> s.hobbyId().equals(hobby.id()))
+				.filter(s -> s.total() == 0 ? userId.equals(s.ownerId()) : inSection(s, section, userId))
 				.ifPresent(s -> out.add(progress(s, userId, mine, follows)));
 		}
 		out.sort(MY_ORDER);
+		return out;
+	}
+
+	/**
+	 * Mis listas normales que tocan este hobby (ADR-177): las suyas y las que no son de ninguno pero
+	 * tienen algo de él. Solo cuenta lo de este hobby (y de esa sección); la última tocada, primero.
+	 */
+	@Transactional(readOnly = true)
+	List<Progress> myPlainLists(UUID userId, String hobbySlug, String section) {
+		HobbySummary hobby = rules.activeHobby(hobbySlug).orElseThrow(() -> ApiException.notFound("Hobby"));
+		record Row(UUID id, UUID hobbyId, String name, String description, boolean isPublic) {
+		}
+		List<Row> rows = jdbc.sql("""
+				SELECT id, hobby_id, name, description, visibility = 'PUBLIC' FROM user_lists
+				WHERE user_id = :u AND NOT is_set AND deleted_at IS NULL AND (hobby_id IS NULL OR hobby_id = :h)
+				ORDER BY updated_at DESC
+				""")
+			.param("u", userId)
+			.param("h", hobby.id())
+			.query((rs, n) -> new Row(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3),
+					rs.getString(4), rs.getBoolean(5)))
+			.list();
+		if (rows.isEmpty()) {
+			return List.of();
+		}
+		Map<UUID, List<UUID>> itemsByList = new HashMap<>();
+		jdbc.sql("SELECT list_id, item_id FROM user_list_items WHERE list_id IN (:ids) ORDER BY position, added_at")
+			.param("ids", rows.stream().map(Row::id).toList())
+			.query((rs, n) -> itemsByList.computeIfAbsent(rs.getObject(1, UUID.class), k -> new ArrayList<>())
+				.add(rs.getObject(2, UUID.class)))
+			.list();
+		Map<UUID, ItemSummary> items = refs
+			.summaries(itemsByList.values().stream().flatMap(List::stream).distinct().toList());
+		Set<UUID> here = items.values()
+			.stream()
+			.filter(i -> i.published() && i.hobbyId().equals(hobby.id()))
+			.map(ItemSummary::id)
+			.collect(Collectors.toSet());
+		if (section != null && !section.isBlank()) {
+			here = catalog.inSection(here, section);
+		}
+		Mine mine = mine(userId, hobbySlug);
+		List<Progress> out = new ArrayList<>();
+		for (Row r : rows) {
+			List<UUID> all = itemsByList.getOrDefault(r.id(), List.of());
+			List<Member> members = all.stream().filter(here::contains).map(id -> new Member(id, null, null)).toList();
+			// Vacía, solo si es de este hobby; con cosas, solo si alguna es de aquí
+			if (members.isEmpty() && (r.hobbyId() == null || !all.isEmpty())) {
+				continue;
+			}
+			SetInfo info = new SetInfo(SetKey.list(r.id()), hobby.id(), r.name(), r.description(), null,
+					members.isEmpty() ? null : members.get(0).itemId(), null, userId, r.isPublic(), null, members);
+			out.add(new Progress(info, mine.owned(info), mine.duplicates(info), null, null, true, true));
+		}
 		return out;
 	}
 

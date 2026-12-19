@@ -16,9 +16,9 @@ test('sets: marcar tocando, completar y lo que falta a la wishlist', async ({ pa
   await page.getByRole('button', { name: /Añadir a mi colección/ }).click();
   await expect(page.getByRole('button', { name: /Detalles de mi ejemplar/ })).toBeVisible();
 
-  // «Mis series» lleva ahora a «Mis sets»
+  // «Mis series» y «Mis sets» llevan ahora a «Listas» (ADR-177)
   await page.goto('/h/gaming/series');
-  await expect(page).toHaveURL(/\/h\/gaming\/sets$/);
+  await expect(page).toHaveURL(/\/h\/gaming\/lists$/);
   const card = page.locator('hc-set-card', { hasText: ITEM_TITLE });
   await expect(card).toContainText('1 de 2');
   await card.click();
@@ -27,7 +27,7 @@ test('sets: marcar tocando, completar y lo que falta a la wishlist', async ({ pa
   await expect(expansion).toHaveAttribute('aria-pressed', 'false');
   await expansion.click();
   await expect(expansion).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByText('¡Set completo!').first()).toBeVisible();
+  await expect(page.getByText('¡Completa!').first()).toBeVisible();
 
   // Una copia más: cuenta como repetida
   await page.getByRole('button', { name: `Una copia más de ${EXPANSION_TITLE}` }).click();
@@ -47,23 +47,23 @@ test('sets: marcar tocando, completar y lo que falta a la wishlist', async ({ pa
   await page.getByRole('button', { name: 'Ponerlo como objetivo' }).click();
   await expect(page.getByRole('switch', { name: 'Es un objetivo' })).toBeChecked();
   await page.screenshot({ path: 'test-results/set-detail.png', fullPage: true });
-  await page.goto('/h/gaming/sets');
+  await page.goto('/h/gaming/lists');
   await expect(page.getByRole('heading', { name: 'Mis objetivos' })).toBeVisible();
   await expect(page.locator('hc-set-card', { hasText: ITEM_TITLE })).toContainText('Objetivo');
 });
 
-test('sets: crear un set propio y añadirle algo', async ({ page, request }) => {
+test('listas: crear una para completar y añadirle algo', async ({ page, request }) => {
   await login(page, await registerVerified(request));
-  await page.goto('/h/gaming/sets');
-  await page.getByRole('button', { name: 'Crear set' }).click();
+  await page.goto('/h/gaming/lists');
+  await page.getByRole('button', { name: 'Crear lista' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Nombre del set').fill('Favoritos E2E');
-  await dialog.getByRole('button', { name: 'Crear set' }).click();
-  await expect(page).toHaveURL(/\/h\/gaming\/sets\/list:/);
+  await dialog.getByLabel('Nombre de la lista').fill('Favoritos E2E');
+  await dialog.getByRole('button', { name: 'Crear lista' }).click();
+  await expect(page).toHaveURL(/\/h\/gaming\/lists\/list:/);
   await expect(page.getByRole('heading', { name: 'Favoritos E2E' })).toBeVisible();
-  await expect(page.getByText('Tu set aún no tiene nada')).toBeVisible();
+  await expect(page.getByText('Tu lista aún no tiene nada')).toBeVisible();
 
-  await page.getByLabel('Añadir al set').fill(ITEM_TITLE);
+  await page.getByLabel('Añadir a la lista').fill(ITEM_TITLE);
   await page.getByRole('option', { name: new RegExp(ITEM_TITLE) }).click();
   const tile = page.locator('li.tile', { hasText: ITEM_TITLE });
   await expect(tile).toBeVisible();

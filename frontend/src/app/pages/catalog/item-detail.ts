@@ -36,6 +36,7 @@ import { getActiveHobby } from '../../api/fn/public-config-controller/get-active
 import { updateItem } from '../../api/fn/items-controller/update-item';
 import { uploadFile } from '../../api/fn/files-controller/upload-file';
 import { getItem } from '../../api/fn/items-controller/get-item';
+import { refreshItemPrices } from '../../api/fn/integrations-controller/refresh-item-prices';
 import { getPublishedSchema } from '../../api/fn/public-config-controller/get-published-schema';
 import { listNews } from '../../api/fn/news-controller/list-news';
 import { searchListings } from '../../api/fn/marketplace-controller/search-listings';
@@ -57,6 +58,7 @@ import { ItemActions } from './item-actions';
 import { HobbyDetailView } from '../../api/models/hobby-detail-view';
 import { Dialogs } from '../../shared/dialogs';
 
+const MARKET_PRICES = ['marketPrice', 'marketPriceLow'];
 type ImageKind = ItemImageRequest['kind'];
 
 interface AttributeRow {
@@ -159,14 +161,34 @@ import { ShopOffers } from '../shop/shop-extras';
             }
           </div>
           <div class="info">
-            <span class="type">{{ i.contentTypeName }}</span>
-            <h1>{{ i.title }}</h1>
-            @if (i.title !== i.originalTitle) {
-              <p class="original">{{ i.originalTitle }}</p>
-            }
-            @if (i.releaseDate) {
-              <p class="meta"><mat-icon>event</mat-icon>{{ releaseDate() }}</p>
-            }
+            <div class="heading">
+              <div class="names">
+                <span class="type">{{ i.contentTypeName }}</span>
+                <h1>{{ i.title }}</h1>
+                @if (i.title !== i.originalTitle) {
+                  <p class="original">{{ i.originalTitle }}</p>
+                }
+                @if (i.releaseDate) {
+                  <p class="meta"><mat-icon>event</mat-icon>{{ releaseDate() }}</p>
+                }
+              </div>
+              <!-- Lo que vale en el mercado, a la vista y no perdido en la ficha (ADR-174) -->
+              @if (market(); as m) {
+                <div class="market-price">
+                  <span class="label">{{ t('item.marketPrice') }}</span>
+                  @if (m.price) {
+                    <strong>{{ m.price }}</strong>
+                  } @else {
+                    <span class="none">{{
+                      t(priceChecked() ? 'item.marketPriceNone' : 'item.marketPriceLoading')
+                    }}</span>
+                  }
+                  @if (m.low) {
+                    <span class="low">{{ t('item.marketPriceFrom', { price: m.low }) }}</span>
+                  }
+                </div>
+              }
+            </div>
             @if (i.categories.length || i.tags.length) {
               <mat-chip-set>
                 @for (c of i.categories; track c.id) {
@@ -188,6 +210,18 @@ import { ShopOffers } from '../shop/shop-extras';
                 [contentType]="i.contentType"
                 (progressed)="reached.set($event)"
               />
+            }
+            @if (rows().length) {
+              <!-- La ficha, al lado de la portada: antes ese hueco se quedaba vacío (ADR-175) -->
+              <h2 class="facts-title">{{ t('item.attributes') }}</h2>
+              <dl class="attrs">
+                @for (row of rows(); track row.key) {
+                  <div [class.wide]="row.value.length > 48">
+                    <dt>{{ row.label }}</dt>
+                    <dd>{{ row.value }}</dd>
+                  </div>
+                }
+              </dl>
             }
             @if (localizedDescription(i); as desc) {
               <p class="description">{{ desc }}</p>
@@ -261,16 +295,6 @@ import { ShopOffers } from '../shop/shop-extras';
               </button>
             }
           </div>
-        }
-
-        @if (rows().length) {
-          <h2>{{ t('item.attributes') }}</h2>
-          <dl class="attrs">
-            @for (row of rows(); track row.key) {
-              <dt>{{ row.label }}</dt>
-              <dd>{{ row.value }}</dd>
-            }
-          </dl>
         }
 
         @if (canEditRelations() && i.status === 'PUBLISHED') {
@@ -537,16 +561,62 @@ import { ShopOffers } from '../shop/shop-extras';
         border-radius: var(--hc-radius-sm);
       }
     }
+    .heading {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 12px 24px;
+      .names {
+        flex: 1 1 280px;
+        min-width: 0;
+      }
+    }
+    .market-price {
+      display: grid;
+      gap: 2px;
+      padding: 12px 20px;
+      border-radius: var(--hc-radius);
+      background: color-mix(in srgb, var(--mat-sys-surface) 75%, transparent);
+      border: 1px solid var(--mat-sys-outline-variant);
+      strong {
+        font: var(--mat-sys-headline-medium);
+        font-variant-numeric: tabular-nums;
+      }
+      .label,
+      .low,
+      .none {
+        font: var(--mat-sys-body-small);
+        color: var(--mat-sys-on-surface-variant);
+      }
+    }
+    .facts-title {
+      font: var(--mat-sys-title-medium);
+      margin: 20px 0 8px;
+    }
+    /* Cada dato, su nombre encima: caben varios por fila y el hueco junto a la portada se llena */
     .attrs {
       display: grid;
-      grid-template-columns: max-content 1fr;
-      gap: 8px 24px;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px 20px;
       margin: 0;
       dt {
+        font: var(--mat-sys-body-small);
         color: var(--mat-sys-on-surface-variant);
       }
       dd {
         margin: 0;
+        overflow-wrap: anywhere;
+      }
+      .wide {
+        grid-column: 1 / -1;
+      }
+    }
+    @media (max-width: 599.98px) {
+      .market-price {
+        flex: 1 1 100%;
+      }
+      .attrs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
     .grid {
@@ -648,6 +718,8 @@ export class ItemDetail {
     const known = new Set<string>();
     for (const attr of this.schema()) {
       known.add(attr.key);
+      // El precio va arriba, en grande
+      if (MARKET_PRICES.includes(attr.key)) continue;
       const value = formatAttribute(attr, item.attributes[attr.key], lang, yes, no);
       if (value) rows.push({ key: attr.key, label: attr.label, value, group: attr.groupKey ?? '' });
     }
@@ -663,6 +735,38 @@ export class ItemDetail {
     }
     return rows;
   });
+
+  /** Precio en Cardmarket y desde cuánto; null si este tipo no lo tiene. */
+  protected readonly market = computed(() => {
+    const item = this.item();
+    const schema = this.schema();
+    if (!item || !schema.some((a) => a.key === MARKET_PRICES[0])) return null;
+    const lang = this.language.current();
+    const show = (key: string) => {
+      const attr = schema.find((a) => a.key === key);
+      return attr ? formatAttribute(attr, item.attributes[key], lang, '', '') : '';
+    };
+    return { price: show(MARKET_PRICES[0]), low: show(MARKET_PRICES[1]) };
+  });
+  /** Ya se ha preguntado a la fuente: si sigue sin precio, es que no lo tiene. */
+  protected readonly priceChecked = signal(false);
+
+  /** El servidor decide si toca volver a pedirlo (una vez al día); si cambia, se lee otra vez. */
+  private async refreshPrice(id: string): Promise<void> {
+    this.priceChecked.set(false);
+    try {
+      if (this.auth.isAuthenticated()) {
+        const { updated } = await this.api.invoke(refreshItemPrices, { id });
+        if (updated) {
+          const item = await this.api.invoke(getItem, { id });
+          if (this.item()?.id === id) this.item.set(item);
+        }
+      }
+    } catch {
+      // Se queda el precio que había
+    }
+    if (this.item()?.id === id) this.priceChecked.set(true);
+  }
 
   constructor() {
     effect(() => {
@@ -713,7 +817,11 @@ export class ItemDetail {
           .catch(() => this.hobbyInfo.set(null));
         return this.api
           .invoke(getPublishedSchema, { slug: item.hobby, code: item.contentType })
-          .then((s) => this.schema.set(s.attributes))
+          .then((s) => {
+            this.schema.set(s.attributes);
+            if (item.status === 'PUBLISHED' && s.attributes.some((a) => a.key === MARKET_PRICES[0]))
+              void this.refreshPrice(item.id);
+          })
           .catch(() => this.schema.set([]));
       })
       .catch(() => this.notFound.set(true));

@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.hobbycenter.collection.CollectionInsights;
 import com.hobbycenter.collection.TrackingStates;
 import com.hobbycenter.collection.internal.CollectionDtos.CollectionItemRef;
+import com.hobbycenter.configuration.HobbyCatalog.ContentTypeSummary;
 import com.hobbycenter.configuration.HobbyCatalog.HobbySummary;
 import com.hobbycenter.content.ItemCatalog.ItemSummary;
 
@@ -108,10 +109,22 @@ class CollectionInsightsService implements CollectionInsights {
 			Object percent = u.getProgress().get("percent");
 			result.add(new Entry(ref.id(), ref.title(), ref.hobby(), ref.contentType(), ref.coverUrl(),
 					u.getWishlistPriority() == null ? null : (int) u.getWishlistPriority(), u.getTrackingStatus(),
-					percent instanceof Number n ? n.intValue() : null,
+					trackingLabel(item, u.getTrackingStatus()), percent instanceof Number n ? n.intValue() : null,
 					kind == Kind.RECENT_COLLECTION ? u.getCreatedAt() : u.getUpdatedAt()));
 		}
 		return result;
+	}
+
+	/** El estado con el nombre que le da su hobby para ese tipo de contenido (ADR-163). */
+	private Map<String, String> trackingLabel(ItemSummary item, String status) {
+		if (status == null) {
+			return null;
+		}
+		String type = rules.contentType(item.contentTypeId()).map(ContentTypeSummary::code).orElse(null);
+		return rules.activeHobby(item.hobbyId())
+			.flatMap(h -> rules.trackingStates(h, type).stream().filter(s -> s.code().equals(status)).findFirst())
+			.map(HobbyRules.TrackingState::label)
+			.orElse(null);
 	}
 
 	@Override
@@ -270,7 +283,7 @@ class CollectionInsightsService implements CollectionInsights {
 
 	private Entry entry(ItemSummary item, String status, java.time.Instant since) {
 		CollectionItemRef ref = refs.ref(item);
-		return new Entry(ref.id(), ref.title(), ref.hobby(), ref.contentType(), ref.coverUrl(), null, status, null,
+		return new Entry(ref.id(), ref.title(), ref.hobby(), ref.contentType(), ref.coverUrl(), null, status, null, null,
 				since);
 	}
 

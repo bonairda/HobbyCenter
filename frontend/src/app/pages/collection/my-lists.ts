@@ -94,7 +94,7 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
             <a
               class="tile"
               [routerLink]="
-                l.set && l.hobby ? ['/h', l.hobby, 'sets', 'list:' + l.id] : ['/lists', l.id]
+                l.set && l.hobby ? ['/h', l.hobby, 'lists', 'list:' + l.id] : ['/lists', l.id]
               "
             >
               <mat-card appearance="outlined">

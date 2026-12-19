@@ -62,7 +62,7 @@ test('cartas: todo el hobby es del juego elegido', async ({ page, request }) => 
   const bar = page.locator('hc-hobby-tabs .section');
   await page.goto('/h/tcg/community?section=POKEMON');
   await expect(bar).toContainText('Pokémon');
-  for (const place of ['journal', 'news', 'scan', 'sets', 'wishlist']) {
+  for (const place of ['journal', 'news', 'scan', 'lists', 'wishlist']) {
     await page.goto('/h/tcg/' + place);
     await expect(bar).toContainText('Pokémon');
   }
@@ -70,6 +70,7 @@ test('cartas: todo el hobby es del juego elegido', async ({ page, request }) => 
   // Una comunidad creada en un juego no sale en otro
   const name = 'Club Pokémon ' + Date.now();
   await page.goto('/h/tcg/community');
+  await page.getByRole('button', { name: 'Crear una comunidad' }).click();
   await page.locator('.create').getByLabel('Nombre').fill(name);
   await page.locator('.create').getByRole('button', { name: /Crear/ }).click();
   await expect(page).toHaveURL(/\/c\//);
@@ -77,7 +78,7 @@ test('cartas: todo el hobby es del juego elegido', async ({ page, request }) => 
   await expect(page.getByText(name).first()).toBeVisible();
   await page.goto('/h/tcg/community?section=MAGIC');
   await expect(bar).toContainText('Magic');
-  await expect(page.locator('.create')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Crear una comunidad' })).toBeVisible();
   await expect(page.getByText(name)).toHaveCount(0);
 
   // Abrir una carta de otro juego desde fuera pasa a ese juego

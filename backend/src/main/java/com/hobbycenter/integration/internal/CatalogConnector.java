@@ -21,6 +21,11 @@ interface CatalogConnector {
 		return null;
 	}
 
+	/** Trae precios que cambian cada día: la ficha los pide de nuevo al abrirla (ADR-174). */
+	default boolean livePrices() {
+		return false;
+	}
+
 	/** Claves de credenciales que necesita (p.ej. clientId, clientSecret). */
 	List<String> credentialKeys();
 

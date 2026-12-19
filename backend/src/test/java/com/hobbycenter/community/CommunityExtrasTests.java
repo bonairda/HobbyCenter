@@ -125,6 +125,28 @@ class CommunityExtrasTests {
 			.extractingPath("$.topics[0].unread")
 			.isEqualTo(false);
 
+		// Temas recientes y cifras en la lista de comunidades (ADR-176)
+		assertThat(send(null, "GET", "/api/v1/topics/recent?limit=20", null)).bodyJson()
+			.extractingPath("$[?(@.id=='" + topic + "')].communitySlug")
+			.isEqualTo(List.of(slug));
+		assertThat(send(null, "GET", "/api/v1/communities?q=pixel", null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.content[0].topicCount").isEqualTo(1);
+			assertThat(json).extractingPath("$.content[0].lastPostAt").isNotNull();
+		});
+		// En una privada, ni sus temas ni sus cifras salen fuera
+		String hidden = body(send(ana, "POST", "/api/v1/communities",
+				"{\"name\":\"Secreta " + ana.username() + "\",\"visibility\":\"PRIVATE\"}"));
+		String secret = JsonPath.read(body(send(ana, "POST",
+				"/api/v1/forums/" + JsonPath.<String>read(hidden, "$.forums[0].id") + "/topics",
+				"{\"title\":\"Plan secreto\",\"body\":\"Nadie más lo lee\"}")), "$.id");
+		assertThat(send(ana, "GET", "/api/v1/topics/recent?limit=20", null)).bodyJson()
+			.extractingPath("$[*].id").asArray().contains(secret);
+		assertThat(send(bob, "GET", "/api/v1/topics/recent?limit=20", null)).bodyJson()
+			.extractingPath("$[*].id").asArray().doesNotContain(secret);
+		assertThat(send(bob, "GET", "/api/v1/communities?q=secreta", null)).bodyJson()
+			.extractingPath("$.content[0].topicCount")
+			.isEqualTo(0);
+
 		// Búsqueda: por texto de un post y por título (post inicial)
 		assertThat(send(null, "GET", "/api/v1/communities/" + slug + "/search?q=pico-8", null)).bodyJson().satisfies(json -> {
 			assertThat(json).extractingPath("$[0].postId").isEqualTo(reply);

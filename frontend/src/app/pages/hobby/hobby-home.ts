@@ -75,7 +75,8 @@ import { ImportPrompt } from './import-prompt';
             </div>
           </header>
 
-          <!-- Todas las secciones del hobby: las de la barra y las de «Más» (ADR-115) -->
+          <!-- Móvil: el lanzador con todas las secciones; en pantallas anchas ya están en las
+               pestañas de arriba, así que no se repiten (ADR-172) -->
           @if (sections().length) {
             <nav
               class="sections"
@@ -314,6 +315,11 @@ import { ImportPrompt } from './import-prompt';
         mat-icon {
           color: inherit;
         }
+      }
+    }
+    @media (min-width: 768px) {
+      .sections {
+        display: none;
       }
     }
     @media (max-width: 599px) {

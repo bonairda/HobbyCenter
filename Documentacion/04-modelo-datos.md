@@ -500,6 +500,13 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 - `steam_games`: clave (`user_id`, `app_id`); `name`, `minutes`, `minutes_2weeks`, `last_played_at`, `first_seen_at`, `auto_added`, `unlocked` (JSON: logro → segundos), `unlocked_count`, `achievement_count` y `achievements_minutes`. Se borra con la cuenta.
 - `steam_playtime`: clave (`user_id`, `day`, `app_id`) y `minutes`. Se borra con la cuenta.
 
+## Versión 0.27.20 (V105) <a id="v105"></a>
+
+[ADR-172](08-registro-decisiones.md#adr-172) a [ADR-177](08-registro-decisiones.md#adr-177). Sin tablas nuevas.
+- **Configuration:** la carta de TCG gana el atributo `rarityDetail` («Rareza exacta», lista abierta) y su `set_grouping`, `cover`, `coverValue` y `price` (portada de la expansión).
+- **Integration:** se vuelve a pedir TCGdex entero (`checksum` y `last_sync_at` a null).
+- **Textos:** el widget `NOW_PLAYING` pasa a «En curso»; el menú «Mis sets», a «Listas» (`/h/:hobby/lists`), y «Mis series», a «Listas y series»; los avisos y logros de sets hablan de expansiones y listas.
+
 ## Resumen de cambios frente a la lista de v3
 
 | v3 | Ahora |

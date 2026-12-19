@@ -5,7 +5,7 @@ describe('canAddAt', () => {
     for (const url of ['/', '/?x=1', '/search?q=a', '/explore', '/lists', '/lists/1']) {
       expect(canAddAt(url), url).toBe(true);
     }
-    for (const end of ['', '/catalog', '/catalog/manga', '/collection', '/sets/list:1']) {
+    for (const end of ['', '/catalog', '/catalog/manga', '/collection', '/lists/list:1']) {
       expect(canAddAt('/h/anime' + end), end).toBe(true);
     }
   });

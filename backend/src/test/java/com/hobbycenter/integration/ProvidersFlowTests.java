@@ -250,6 +250,8 @@ class ProvidersFlowTests {
 		}
 	}
 
+	static volatile String cardmarketTrend = "180.5";
+
 	/** TCGdex: colecciones, una carta en dos idiomas y la serie digital, que no se importa. */
 	static void pokemon(HttpExchange ex) throws IOException {
 		String uri = java.net.URLDecoder.decode(ex.getRequestURI().toString(), StandardCharsets.UTF_8).replaceFirst("^/pokemon", "");
@@ -273,9 +275,10 @@ class ProvidersFlowTests {
 		else if (uri.equals("/en/cards/gym2-002")) {
 			reply(ex, 200, """
 					{"id":"gym2-002","localId":"002","name":"Blaine's Charizard","category":"Pokemon","stage":"Stage2","types":["Fire"],
-					 "illustrator":"Ken Sugimori","rarity":"Holo Rare","description":"Fire.","image":"%s/img/gym2-002",
+					 "illustrator":"Ken Sugimori","rarity":"Holo Rare","description":"Fire.",
+					 "pricing":{"cardmarket":{"unit":"EUR","trend":%s,"low":20}},"image":"%s/img/gym2-002",
 					 "set":{"id":"gym2","name":"Gym Challenge"},"updated":"2026-08-20T01:44:01+01:00"}
-					""".formatted(base()));
+					""".formatted(cardmarketTrend, base()));
 		}
 		else if (uri.equals("/es/cards/gym2-002")) {
 			reply(ex, 200, "{\"id\":\"gym2-002\",\"name\":\"Charizard de Blaine\"}");
@@ -517,7 +520,11 @@ class ProvidersFlowTests {
 			assertThat(json).extractingPath("$.attributes.collectorNumber").isEqualTo("2");
 			assertThat(json).extractingPath("$.attributes.rarity").isEqualTo("RARE");
 			assertThat(json).extractingPath("$.attributes.cardType").isEqualTo("Pokémon — Stage 2 · Fire");
+			assertThat(json).extractingPath("$.attributes.rarityDetail").isEqualTo("Holo Rare");
+			assertThat(json).extractingPath("$.attributes.marketPrice.amount").isEqualTo(18050);
+			assertThat(json).extractingPath("$.attributes.marketPriceLow.amount").isEqualTo(2000);
 		});
+		priceIsRefreshedOnceADay(ana, pokemon);
 		assertThat(send(ana, "GET", "/api/v1/integrations/YGOPRODECK/search?q=zzz", null)).bodyJson()
 			.extractingPath("$")
 			.asArray()
@@ -539,6 +546,24 @@ class ProvidersFlowTests {
 			.hasStatusOk();
 		assertThat(send(ana, "PUT", "/api/v1/me/items/" + book, "{\"inCollection\":true,\"trackingStatus\":\"BUILDING\"}"))
 			.hasStatus(HttpStatus.BAD_REQUEST);
+	}
+
+	/** Al abrir una carta, su precio se pide otra vez si lleva más de un día sin mirarse (ADR-174). */
+	private void priceIsRefreshedOnceADay(LoggedIn user, String card) {
+		String uri = "/api/v1/items/" + card + "/price-refresh";
+		cardmarketTrend = "199.99";
+		assertThat(send(user, "POST", uri, null)).bodyJson().extractingPath("$.updated").isEqualTo(false);
+		jdbc.sql("UPDATE external_references SET last_synced_at = now() - interval '2 days' WHERE item_id = :id")
+			.param("id", UUID.fromString(card))
+			.update();
+		assertThat(send(user, "POST", uri, null)).bodyJson().extractingPath("$.updated").isEqualTo(true);
+		assertThat(send(user, "GET", "/api/v1/items/" + card, null)).bodyJson()
+			.extractingPath("$.attributes.marketPrice.amount")
+			.isEqualTo(19999);
+		// Algo que no viene de una fuente con precios no hace nada
+		assertThat(send(user, "POST", "/api/v1/items/" + UUID.randomUUID() + "/price-refresh", null)).bodyJson()
+			.extractingPath("$.updated")
+			.isEqualTo(false);
 	}
 
 	/** Todo lo que tenga la fuente, no solo lo popular; al repetirla, solo lo que falta (ADR-128). */

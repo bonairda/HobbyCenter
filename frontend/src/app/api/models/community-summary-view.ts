@@ -4,14 +4,17 @@
 import { CommunityMembershipView } from '../models/community-membership-view';
 export interface CommunitySummaryView {
   avatarUrl?: string;
+  bannerUrl?: string;
   description?: string;
   hobby?: string;
   hobbyName?: string;
   id: string;
+  lastPostAt?: string;
   memberCount: number;
   membership?: CommunityMembershipView;
   name: string;
   section?: string;
   slug: string;
+  topicCount: number;
   visibility: string;
 }

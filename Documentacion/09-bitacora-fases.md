@@ -13,6 +13,22 @@ Plantilla:
 
 ---
 
+## Listas en cada hobby y cartas con su precio (0.27.20) — 2026-12-19
+
+**Hecho** ([ADR-172](08-registro-decisiones.md#adr-172) a [ADR-177](08-registro-decisiones.md#adr-177)), a petición del propietario:
+- El widget «Jugando ahora» es «En curso» y cada cosa lleva su verbo; el inicio de un hobby ya no repite el menú de secciones.
+- «Mis sets» pasa a «Listas», con todas mis listas dentro; la palabra «set» desaparece de los textos (menos en LEGO).
+- La portada de cada expansión de Pokémon es una SAR o, si no tiene, su carta más cara. Filtro nuevo «Rareza exacta».
+- El precio de Cardmarket sale en las cartas: lo pendiente de volver a pedir empieza solo y cada carta se pone al día al abrirla.
+- La ficha usa el hueco junto a la portada y sus botones principales llevan texto.
+- Comunidades con portada, actividad, últimos temas y hobbies aún sin comunidad.
+
+**Corregido:** las migraciones que pedían volver a traer una fuente (0.27.18 y 0.27.19) no hacían nada hasta la siguiente sincronización, que en Scryfall y YGOPRODeck no existe. En el móvil, las pestañas del hobby tapaban el título de la página: otra regla anulaba su `sticky` (ADR-170).
+
+**Pendiente:** al desplegar, rellenar los precios y las rarezas de todo el catálogo lleva horas; mientras tanto, las portadas cambian poco a poco.
+
+---
+
 ## Lo que echó en falta la primera persona que probó la app (0.27.19) — 2026-12-18
 
 **También en esta versión:** identidad visual propia y un móvil con aire ([ADR-170](08-registro-decisiones.md#adr-170)), y movimiento, botones que rebotan al pulsar y cada hobby con su color ([ADR-171](08-registro-decisiones.md#adr-171)). Estaban sin guardar en la copia del PC y se juntaron con esta versión el 2026-12-19.

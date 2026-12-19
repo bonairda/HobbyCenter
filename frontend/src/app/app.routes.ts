@@ -88,16 +88,18 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/collection/my-shelf').then((m) => m.MyShelf),
       },
       {
-        path: 'h/:hobby/sets',
+        path: 'h/:hobby/lists',
         canActivate: [sectionGuard],
         loadComponent: () => import('./pages/sets/sets-page').then((m) => m.SetsPage),
       },
       {
-        path: 'h/:hobby/sets/:key',
+        path: 'h/:hobby/lists/:key',
         loadComponent: () => import('./pages/sets/set-detail').then((m) => m.SetDetail),
       },
-      // «Mis series» pasó a «Mis sets» (ADR-116)
-      { path: 'h/:hobby/series', redirectTo: 'h/:hobby/sets' },
+      // «Mis series» pasó a «Mis sets» (ADR-116) y esa, a «Listas» (ADR-177): los enlaces viejos valen
+      { path: 'h/:hobby/series', redirectTo: 'h/:hobby/lists' },
+      { path: 'h/:hobby/sets', redirectTo: 'h/:hobby/lists' },
+      { path: 'h/:hobby/sets/:key', redirectTo: 'h/:hobby/lists/:key' },
       {
         path: 'h/:hobby/releases',
         canActivate: [sectionGuard],

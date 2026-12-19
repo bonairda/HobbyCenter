@@ -370,7 +370,7 @@ export class Notifications implements OnInit {
       case 'LOAN_DUE':
         return ['/loans'];
       case 'SET_COMPLETED':
-        return p['hobby'] ? ['/h', p['hobby'], 'sets', p['setKey']] : ['/notifications'];
+        return p['hobby'] ? ['/h', p['hobby'], 'lists', p['setKey']] : ['/notifications'];
       case 'SET_ITEM_AVAILABLE':
       case 'LIST_SHARED':
       case 'DONATION_OFFERED':

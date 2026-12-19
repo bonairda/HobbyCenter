@@ -121,7 +121,9 @@ class DashboardFlowTests {
 			.bodyJson()
 			.satisfies(json -> {
 				assertThat(json).extractingPath("$.items[0].title").isEqualTo("Catan");
-				assertThat(json).extractingPath("$.statusLabel").isEqualTo("En curso");
+				assertThat(json).extractingPath("$.items[0].trackingLabel").isEqualTo("En curso");
+				// El estado de siempre ya lo dice el título del widget
+				assertThat(json).extractingPath("$.statusLabel").isNull();
 			});
 
 		// Otro usuario (y sin sesión) lo ve, sin importes

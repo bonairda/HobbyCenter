@@ -32,6 +32,7 @@ import com.hobbycenter.community.internal.CommunityDtos.MemberUpdateRequest;
 import com.hobbycenter.community.internal.CommunityDtos.PostRequest;
 import com.hobbycenter.community.internal.CommunityDtos.TopicRequest;
 import com.hobbycenter.community.internal.CommunityDtos.TopicUpdateRequest;
+import com.hobbycenter.community.internal.CommunityDtos.RecentTopicView;
 import com.hobbycenter.community.internal.CommunityDtos.TopicView;
 import com.hobbycenter.community.internal.CommunityDtos.SolutionRequest;
 import com.hobbycenter.community.internal.CommunityDtos.SolutionView;
@@ -172,6 +173,13 @@ class CommunityController {
 	}
 
 	/** @param page sin indicar, la última página (respuestas más recientes) */
+	/** Temas con actividad reciente en las comunidades que puedes leer (ADR-176). */
+	@GetMapping("/topics/recent")
+	List<RecentTopicView> listRecentTopics(@RequestParam(required = false) String hobby,
+			@RequestParam(required = false) String section, @RequestParam(defaultValue = "8") int limit) {
+		return service.recentTopics(viewer(), hobby, section, limit);
+	}
+
 	@GetMapping("/topics/{id}")
 	TopicView getTopic(@PathVariable UUID id, @RequestParam(required = false) Integer page) {
 		return service.topicPage(id, viewer(), page);
