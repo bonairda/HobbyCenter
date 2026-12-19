@@ -132,11 +132,9 @@ html {
     var(--mat-sys-primary) 38%,
     var(--mat-sys-outline-variant)
   );
-  background-color: color-mix(in srgb, var(--mat-sys-primary) 6%, transparent);
-
-  &:hover {
-    background-color: color-mix(in srgb, var(--mat-sys-primary) 11%, transparent);
-  }
+  // Poco tinte: Material ya suma su capa de estado al pasar o enfocar, y con más el texto
+  // bajaba del contraste mínimo (4,5:1) al pulsar con el ratón encima.
+  background-color: color-mix(in srgb, var(--mat-sys-primary) 4%, transparent);
 }
 
 // Botones de solo icono: el mismo gesto, algo más marcado

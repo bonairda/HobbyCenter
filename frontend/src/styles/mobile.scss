@@ -92,23 +92,19 @@ html:has(.shell__bottom-nav) {
 
     // --- Chips de tipo o categoría en una sola fila que se desliza ----------------------
     // Antes saltaban a dos o tres filas y empujaban el contenido abajo.
+    // Dentro del ancho de la página: con márgenes negativos hasta el borde, en el catálogo la
+    // fila pasaba 32 px del ancho de la pantalla (e2e/mobile.spec.ts).
     :is(.types, .cats, .hc-scroll-chips).mat-mdc-chip-set {
-      margin-inline: -16px;
+      min-width: 0;
+      max-width: 100%;
 
       .mdc-evolution-chip-set__chips {
         flex-wrap: nowrap;
         overflow-x: auto;
-        padding: 2px 16px 6px;
+        padding: 2px 0 6px;
         margin: 0;
-        scroll-padding-inline: 16px;
         scrollbar-width: none;
-        mask-image: linear-gradient(
-          90deg,
-          transparent 0,
-          #000 12px,
-          #000 calc(100% - 24px),
-          transparent
-        );
+        mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
 
         &::-webkit-scrollbar {
           display: none;
