@@ -581,3 +581,30 @@ html.text-zoomed .mat-icon {
   border-radius: var(--hc-radius);
   pointer-events: none;
 }
+
+/* Botones que responden (ADR-169): se hunden un poco al pulsarlos, el foco del teclado se ve bien y
+   uno desactivado no parece roto */
+.mat-mdc-button-base {
+  transition:
+    transform 90ms ease,
+    box-shadow 150ms ease;
+  &:active:not(:disabled):not(.mat-mdc-button-disabled) {
+    transform: scale(0.96);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+  &:disabled,
+  &.mat-mdc-button-disabled {
+    cursor: not-allowed;
+  }
+}
+html.motion-reduced .mat-mdc-button-base:active {
+  transform: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.motion-system .mat-mdc-button-base:active {
+    transform: none !important;
+  }
+}

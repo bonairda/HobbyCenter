@@ -40,7 +40,9 @@
     },
     "userMenu": "Menú de usuario",
     "offline": "Sin conexión con HobbyCenter. Ves lo último que se cargó; los cambios no se guardarán hasta que vuelva.",
-    "dismissAnnouncement": "Cerrar el aviso"
+    "dismissAnnouncement": "Cerrar el aviso",
+    "preferences": "Idioma y aspecto",
+    "saving": "Guardando…"
   },
   "home": {
     "title": "Todos tus hobbies, en un solo sitio",
@@ -175,8 +177,8 @@
     "channel-required": "La bandeja de la app no se puede desactivar.",
     "community-banned": "Te han expulsado de esta comunidad.",
     "community-members-only": "Únete a la comunidad para participar.",
-    "owner-cannot-leave": "La persona dueña no puede salir de su comunidad.",
-    "cannot-moderate-owner": "No se puede moderar a la persona dueña.",
+    "owner-cannot-leave": "Quien es responsable de la comunidad no puede salir de ella.",
+    "cannot-moderate-owner": "No se puede moderar a quien es responsable de la comunidad.",
     "forum-not-empty": "El foro tiene temas: muévelos o bórralos antes.",
     "topic-locked": "El tema está cerrado.",
     "source-exists": "Ese hobby ya tiene una fuente con esa URL.",
@@ -286,7 +288,9 @@
     "list-source-key-invalid": "Esa web no acepta la clave. Revisa que sea el Client ID.",
     "list-item-unavailable": "La otra web no ha dado los datos de ese título.",
     "share-not-allowed": "Esta persona no acepta listas de gente que no conoce. Pídele amistad primero.",
-    "share-limit": "Esta lista ya está compartida con el máximo de personas."
+    "share-limit": "Esta lista ya está compartida con el máximo de personas.",
+    "donation-pending": "Ya la has ofrecido para esta lista.",
+    "donation-closed": "Esa donación ya no está pendiente."
   },
   "auth": {
     "fields": {
@@ -613,7 +617,10 @@
         "SUPPORT_NEW": "Ayuda y sugerencias: algo por atender",
         "SUPPORT_REPLY": "Respuestas del equipo a mis solicitudes",
         "SUPPORT_STATUS": "Cambios de estado de mis solicitudes e ideas votadas",
-        "LIST_SHARED": "Listas: alguien comparte una conmigo"
+        "LIST_SHARED": "Listas: alguien comparte una conmigo",
+        "DONATION_OFFERED": "Donaciones: alguien me da algo para una lista",
+        "DONATION_RECEIVED": "Donaciones: ya tienen lo que di",
+        "DONATION_CANCELLED": "Donaciones: se cancela una mía"
       },
       "tableCaption": "Avisos por tipo y canal",
       "channel": {
@@ -1300,7 +1307,21 @@
       "up": "Subir",
       "down": "Bajar",
       "rename": "Cambiar el texto",
-      "visible": "Visible en este hobby"
+      "visible": "Visible en este hobby",
+      "primary": "Sección principal",
+      "primaryHelp": "Principal: va en la barra del hobby y destacada en su inicio. Si no marcas ninguna, van las cinco primeras."
+    },
+    "trackingStates": {
+      "title": "Estados de seguimiento",
+      "lead": "Lo que se puede marcar en este hobby («Viendo», «Leído»…). Elige a qué tipos vale cada estado y, si hace falta, un nombre distinto para cada tipo.",
+      "code": "Código",
+      "types": "Vale para",
+      "allTypes": "Todos los tipos",
+      "label": "Nombre",
+      "perType": "Nombre según el tipo",
+      "nameFor": "Nombre en {{type}}",
+      "add": "Añadir estado",
+      "remove": "Quitar estado"
     },
     "rest": {
       "title": "Añadir una fuente desde una API",
@@ -2011,10 +2032,11 @@
     "OUTGOING": {
       "PART_OF": "Forma parte de",
       "EXPANSION_OF": "Expansión de",
-      "SEQUEL_OF": "Secuela de",
+      "SEQUEL_OF": "Precuela",
       "VARIANT_OF": "Variante de",
       "CONTAINS": "Contiene",
-      "ADAPTATION_OF": "Adaptación de"
+      "ADAPTATION_OF": "Obra original",
+      "SIDE_STORY_OF": "Historia principal"
     },
     "INCOMING": {
       "PART_OF": "Incluye",
@@ -2022,7 +2044,8 @@
       "SEQUEL_OF": "Secuela",
       "VARIANT_OF": "Variante",
       "CONTAINS": "Incluido en",
-      "ADAPTATION_OF": "Adaptación"
+      "ADAPTATION_OF": "Adaptación",
+      "SIDE_STORY_OF": "Historia paralela, OVA o especial"
     },
     "editor": {
       "title": "Editar relaciones",
@@ -2062,7 +2085,8 @@
     "seeAll": "Ver todos",
     "seeAllFor": "Ver todos los resultados de «{{q}}»",
     "emptyTextAll": "Prueba con otras palabras.",
-    "hint": "Escribe al menos dos letras: buscamos en todo HobbyCenter."
+    "hint": "Escribe al menos dos letras: buscamos en todo HobbyCenter.",
+    "everywhereInstead": "Buscando en {{name}}. Quitar para buscar en todo"
   },
   "proposals": {
     "title": "Mis propuestas",
@@ -2173,7 +2197,13 @@
     "emptyMine": "Añade items desde su ficha con el botón «Listas».",
     "emptyOther": "Esta lista está vacía.",
     "emptyText": "Crea una lista arriba para agrupar tus favoritos, rankings o pendientes.",
-    "isSet": "set"
+    "isSet": "set",
+    "save": "Guardar en Mis listas",
+    "saved": "Guardada en Mis listas",
+    "savedDone": "Lista guardada: la tienes en Mis listas",
+    "savedTitle": "Guardadas",
+    "followingTitle": "De gente que sigues",
+    "followingLead": "Las listas públicas que han creado o cambiado hace poco."
   },
   "onboarding": {
     "title": "Te damos la bienvenida a HobbyCenter",
@@ -2194,7 +2224,9 @@
     "noPicks": "Aún no hay items en este hobby.",
     "otherWays": "También puedes:",
     "scan": "Escanear códigos",
-    "finishWith": "Terminar ({count, plural, one {# añadido} other {# añadidos}})"
+    "finishWith": "Terminar ({count, plural, one {# añadido} other {# añadidos}})",
+    "haveItem": "Lo tengo: {{title}}",
+    "wantItem": "Lo quiero: {{title}}"
   },
   "report": {
     "action": "Reportar",
@@ -2400,7 +2432,7 @@
       "COMMUNITY_JOIN_REQUEST": "{{actor}} quiere unirse a {{community}}",
       "COMMUNITY_JOIN_APPROVED": "Ya eres miembro de {{community}}",
       "ACHIEVEMENT_UNLOCKED": "Logro desbloqueado: {{achievement}}",
-      "PREMIUM_STARTED": "¡Bienvenido a Premium!",
+      "PREMIUM_STARTED": "¡Te damos la bienvenida a Premium!",
       "PREMIUM_TRIAL_ENDING": "Tu prueba de Premium termina el {{date}}",
       "PREMIUM_PAYMENT_FAILED": "No hemos podido cobrar Premium: revisa tu método de pago",
       "PREMIUM_ENDED": "Tu suscripción Premium ha terminado",
@@ -2426,7 +2458,10 @@
       "SUPPORT_NEW": "Ayuda y sugerencias: «{{title}}» espera respuesta",
       "SUPPORT_REPLY": "El equipo ha respondido a «{{title}}»",
       "SUPPORT_STATUS": "«{{title}}» tiene novedades",
-      "LIST_SHARED": "{{actor}} ha compartido contigo la lista «{{title}}»"
+      "LIST_SHARED": "{{actor}} ha compartido contigo la lista «{{title}}»",
+      "DONATION_OFFERED": "{{actor}} te da «{{title}}» para tu lista «{{list}}»",
+      "DONATION_RECEIVED": "{{actor}} ya tiene «{{title}}»: ¡gracias!",
+      "DONATION_CANCELLED": "Se ha cancelado tu donación de «{{title}}». ¿Aún la tienes?"
     },
     "wishlist": {
       "MARKETPLACE_LISTING": "está en el mercado {{price}}",
@@ -2467,11 +2502,11 @@
     "members": "{count, plural, one {# miembro} other {# miembros}}",
     "ownedBy": "de {{owner}}",
     "role": {
-      "OWNER": "Dueña",
+      "OWNER": "Responsable",
       "MODERATOR": "Moderación",
       "MEMBER": "Miembro",
       "PENDING": "Solicitud enviada",
-      "BANNED": "Expulsado"
+      "BANNED": "Sin acceso"
     },
     "join": "Unirme",
     "requestJoin": "Solicitar entrar",
@@ -2520,7 +2555,7 @@
     "tabs": {
       "ACTIVE": "Miembros",
       "PENDING": "Solicitudes",
-      "BANNED": "Expulsados"
+      "BANNED": "Expulsiones"
     },
     "unban": "Readmitir",
     "makeModerator": "Hacer moderador",
@@ -2687,7 +2722,7 @@
   },
   "subscription": {
     "activating": "Estamos activando tu suscripción…",
-    "welcome": "¡Bienvenido a Premium! Ya tienes todas las ventajas.",
+    "welcome": "¡Te damos la bienvenida a Premium! Ya tienes todas las ventajas.",
     "plan": {
       "FREE": "Plan gratuito",
       "PREMIUM": "Premium",
@@ -3008,8 +3043,8 @@
     "unverifiedText": "Pendiente de verificar: ya es visible; moderación revisará sus datos para darle la insignia.",
     "yourRole": "Tu papel: {{role}}",
     "roles": {
-      "OWNER": "Propietario",
-      "MANAGER": "Encargado",
+      "OWNER": "Titular",
+      "MANAGER": "Gerencia",
       "STAFF": "Dependiente"
     },
     "switch": {
@@ -3476,7 +3511,9 @@
     "list": "Lista",
     "caption": "Lanzamientos de {{month}}",
     "emptyTitle": "Nada este mes",
-    "emptyText": "No hay lanzamientos con fecha en el catálogo para este mes."
+    "emptyText": "No hay lanzamientos con fecha en el catálogo para este mes.",
+    "setOf": "{{set}} · {count, plural, one {# carta} other {# cartas}}",
+    "showAll": "Ver {count, plural, one {la carta} other {las # cartas}}"
   },
   "year": {
     "kicker": "Tu año en HobbyCenter",
@@ -4046,5 +4083,44 @@
     "communities": "Comunidades",
     "members": "{count, plural, one {# miembro} other {# miembros}}",
     "market": "A la venta"
+  },
+  "quickTrack": {
+    "group": "Marcar rápido",
+    "mark": "{{state}}: {{title}}",
+    "done": "Marcado como «{{state}}»",
+    "cleared": "Quitado «{{state}}»"
+  },
+  "hobbySearch": {
+    "placeholder": "Buscar en {{name}}",
+    "label": "Buscar solo en {{name}}"
+  },
+  "importPrompt": {
+    "title": "¿Ya llevas tu {{name}} en otra web?",
+    "lead": "Tráelo ahora y empieza con todo: {{sources}}.",
+    "notNow": "Ahora no",
+    "import": "Importar"
+  },
+  "donations": {
+    "title": "Donaciones",
+    "give": "Donar",
+    "giveConfirm": "«{{title}}» saldrá de tu colección y quedará pendiente hasta que {{owner}} confirme que le ha llegado.",
+    "given": "Donación enviada: queda pendiente hasta que la reciban",
+    "byMe": "Tuya",
+    "received": "Me ha llegado",
+    "receivedDone": "Recibida: ya está en tu colección",
+    "cancel": "Cancelar",
+    "cancelKeep": "Cancelar: aún la tengo (vuelve a mi colección)",
+    "cancelGone": "Cancelar: ya no la tengo (dejarla fuera)",
+    "cancelled": "Donación cancelada",
+    "stillHaveQuestion": "Se ha cancelado. ¿Aún la tienes?",
+    "stillHaveYes": "Sí, a mi colección",
+    "stillHaveNo": "No, déjala fuera",
+    "backInCollection": "Ha vuelto a tu colección",
+    "leftOut": "Se queda fuera de tu colección",
+    "status": {
+      "PENDING": "Pendiente",
+      "RECEIVED": "Recibida",
+      "CANCELLED": "Cancelada"
+    }
   }
 }

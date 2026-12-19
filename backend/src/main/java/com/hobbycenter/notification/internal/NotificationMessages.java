@@ -127,7 +127,7 @@ class NotificationMessages {
 			case "LOAN_DUE" -> "/loans";
 			case "SET_COMPLETED" -> p.get("hobby") != null ? "/h/" + p.get("hobby") + "/sets/" + p.get("setKey")
 					: "/notifications";
-			case "SET_ITEM_AVAILABLE", "LIST_SHARED" -> p.get("route") instanceof String r && r.startsWith("/") ? r : "/notifications";
+			case "SET_ITEM_AVAILABLE", "LIST_SHARED", "DONATION_OFFERED", "DONATION_RECEIVED", "DONATION_CANCELLED" -> p.get("route") instanceof String r && r.startsWith("/") ? r : "/notifications";
 			case "SUPPORT_NEW" -> "/admin/support/" + p.get("ticketId");
 			case "SUPPORT_REPLY", "SUPPORT_STATUS" -> "/support/" + p.get("ticketId");
 			case "ACHIEVEMENT_UNLOCKED" -> p.get("username") instanceof String u && !u.isBlank() ? "/u/" + u + "/stats"

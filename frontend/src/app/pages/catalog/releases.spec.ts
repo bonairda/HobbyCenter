@@ -1,7 +1,7 @@
 import { ItemCardView } from '../../api/models/item-card-view';
 import { hasContent, reviewYears } from '../profile/year-review';
 import { YearReviewView } from '../../api/models/year-review-view';
-import { calendarWeeks, shiftMonth } from './releases';
+import { calendarWeeks, groupBySet, shiftMonth } from './releases';
 
 describe('release calendar', () => {
   it('moves across years', () => {
@@ -19,6 +19,30 @@ describe('release calendar', () => {
     // Diciembre de 2026 empieza en martes: un hueco antes del día 1
     expect(calendarWeeks('2026-12', [])[0][0].date).toBeNull();
     expect(calendarWeeks('2026-12', [])[0][1].day).toBe(1);
+  });
+});
+
+describe('releases by set', () => {
+  const card = (id: string, set?: string) =>
+    ({ id, contentType: 'CARD', attributes: set ? { set } : {} }) as unknown as ItemCardView;
+
+  it('puts the cards of one set together where the first one was', () => {
+    const entries = groupBySet([
+      card('a'),
+      card('b1', 'Base Set'),
+      card('c', 'Jungle'),
+      card('b2', 'Base Set'),
+      card('b3', 'Base Set'),
+    ]);
+    expect(entries.map((e) => e.set ?? e.items[0].id)).toEqual(['a', 'Base Set', 'c']);
+    expect(entries[1].items.map((i) => i.id)).toEqual(['b1', 'b2', 'b3']);
+  });
+
+  it('leaves a couple of cards of a set on their own', () => {
+    expect(groupBySet([card('x', 'Promo'), card('y', 'Promo')]).map((e) => e.key)).toEqual([
+      'x',
+      'y',
+    ]);
   });
 });
 

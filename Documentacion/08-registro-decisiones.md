@@ -2165,3 +2165,94 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 - **OCR más limpio:** Tesseract devuelve cada palabra con su seguridad y se quitan las que bajan de 55 en el nombre o de 35 en el pie, y las que no tienen letras ni números (`confidentLines`).
 
 **Consecuencias:** con 37 cartas reales (35 de una misma colección de Pokémon, con el mismo marco) y fotos simuladas con giro, perspectiva, recorte desplazado, luz, brillos, desenfoque y JPEG, la huella acierta la primera en todas (111 de 111) y da 92 % por seguras sin ningún error. Sin las variantes, fallaba el 1-10 %; con un *pHash* de 64 bits, el 10-50 %. Con todo el catálogo (decenas de miles de cartas) habrá más parecidas: por eso el margen con la segunda, y el texto sigue decidiendo cuando no es seguro. Las cartas recién importadas se reconocen por el dibujo cuando se calcula su huella (unos minutos). Falta medirlo con fotos reales en un móvil y ajustar los umbrales con ellas.
+
+### ADR-160 · Lo que echó en falta la primera persona que probó la app <a id="adr-160"></a>
+**Contexto:** una persona que no conocía HobbyCenter lo probó con sus datos. Encontró cinco cosas que tocan el diseño:
+- No veía la lista que le pasaron con un enlace: la vista de una lista pública seguía los ajustes del perfil de quien la hizo, y su perfil era privado. Además, las listas de otras personas solo aparecían en su perfil, no en «Mis listas».
+- El fichero de MyAnimeList solo encontraba lo que ya estaba en el catálogo, y casi todo su anime quedaba «sin encontrar». Con su lista en línea de MyAnimeList no pasaba: esa busca cada obra en AniList por su número y la trae si falta (ADR-135).
+- Para marcar algo como «viendo», «completado» o «pendiente» había que entrar en su ficha.
+- En videojuegos, «Mis sets» juntaba el juego con mods y extras que poca gente conoce (Terraria). Echaba en falta lo que sí da MyAnimeList: precuela, secuela, OVA y adaptación en la propia ficha.
+- «Lo tengo» y «Lo quiero», al empezar, eran botones de texto.
+
+**Decisión:**
+- **El enlace de una lista pública basta.** Quien tiene cuenta la ve aunque el perfil de su dueño sea privado o solo de amigos, salvo que haya un bloqueo entre los dos. El ajuste «Mostrar mis listas» decide si salen en el perfil, no si se abre el enlace. Sin sesión, siguen mandando los ajustes del perfil.
+- **Guardar una lista de otra persona** (`user_list_saves`, `PUT/DELETE /lists/{id}/save`): sale en «Mis listas», en «Guardadas», mientras sea pública (o te la compartan) y no haya un bloqueo. No da ningún permiso; para cambiarla está «Guardar una copia» (ADR-141). Cuenta en la exportación de datos y se borra con la cuenta.
+- **«De gente que sigues»** en «Mis listas» (`GET /me/following-lists`): las 24 listas públicas con algo dentro que hayan cambiado hace menos, de quien sigues y enseña sus listas.
+- **El fichero de MyAnimeList se trata como su lista en línea.** Se lee el número de cada obra (`series_animedb_id`, `manga_mangadb_id`) y se busca en AniList (`MemberLists.fromMyAnimeListExport`). Lo que falta llega como `NEW` y se trae al guardar, como las listas (la petición lleva `source: "MAL"`). No hace falta la clave de MyAnimeList. Si AniList no está activo para el hobby, queda el emparejado por título de antes.
+- **Botones rápidos en las portadas** (`hc-quick-track`): en curso, completado y pendiente, con el nombre que tenga cada estado en el hobby («Viendo», «Jugando»…; equivalencias del ADR-132). Solo en hobbies con seguimiento y en tipos que se siguen. Pulsar el que ya está lo quita. Van fuera del enlace de la tarjeta (un botón dentro de un enlace no se puede usar bien con el teclado ni con un lector de pantalla). `GET /me/items/ids` devuelve también `tracking` (estado por item) y el cambio es un `PATCH` solo del estado.
+- **Relaciones de AniList.** El conector pide `relations` y las pasa a `item_relations`: precuela y secuela (`SEQUEL_OF`), obra original y adaptación (`ADAPTATION_OF`), historia paralela, OVA, especial o spin-off (`SIDE_STORY_OF`, nueva) y versión alternativa (`VARIANT_OF`). `ExternalRecord.related` lleva cada obra con su relación; con «<» delante va al revés. Se enlazan cuando las dos están en el catálogo, desde cualquiera de las dos. En la ficha se nombra lo que es la otra obra: «Precuela», «Secuela», «Obra original», «Adaptación», «Historia paralela, OVA o especial». La migración vuelve a pedir todo AniList (ADR-138).
+- **«Mis sets» se oculta en videojuegos** con un `hobby_menu_overrides` (se puede volver a enseñar en la administración del menú). Las rutas siguen funcionando.
+- **«Lo tengo» y «Lo quiero»** del principio son botones con icono (caja y corazón), con el texto en la ayuda y en la etiqueta para lectores de pantalla.
+
+**Consecuencias:** las relaciones de juegos (IGDB) y películas (TMDB) siguen sin llegar: IGDB no da precuelas como tal y las sagas de TMDB irían como `PART_OF`. La búsqueda global ya distingue el tipo en cada resultado, pero sin icono propio por tipo de contenido en la vista «Todo».
+
+### ADR-161 · Textos que no dan por hecho el género <a id="adr-161"></a>
+**Contexto:** en una comunidad, a quien la creó se le llamaba «Dueña». La persona que probó la app es un chico y no se le había preguntado. Pasaba lo mismo en otros textos («¡Bienvenido a Premium!», «Expulsado», «Propietario», «Encargado»).
+
+**Decisión:** los textos en español que nombran a una persona usan formas que valen para cualquiera: el papel o la acción en lugar del adjetivo o el sustantivo con género. Así, «Responsable» en las comunidades, «Titular», «Gerencia» y «Dependiente» en las tiendas, «Sin acceso» y «Expulsiones», «Te damos la bienvenida». No se pregunta el género ni los pronombres: no hacen falta para usar la app.
+
+**Consecuencias:** un texto nuevo sigue esta regla. Si algún día se quieren pronombres en el perfil, sería un dato opcional y público que la persona decide, no algo para adaptar los textos.
+
+### ADR-162 · Precio de mercado de cada carta y lanzamientos por set <a id="adr-162"></a>
+**Contexto:** quien probó la app echaba en falta saber por cuánto se vende una carta, y en «Lanzamientos» un set nuevo llenaba el mes con cientos de cartas, una a una. El precio que ya calculaba HobbyCenter (ADR-100) sale de las ventas y las tiendas de la propia app, que aún son pocas.
+
+**Decisión:**
+- Las tres fuentes de cartas dan el precio de Cardmarket y se guarda en dos atributos del esquema de la carta (tipo `MONEY`, en euros): `marketPrice` (la tendencia en TCGdex; el precio en Scryfall y YGOPRODeck) y `marketPriceLow` (el más bajo, solo TCGdex). Se rellenan en cada actualización del catálogo; la migración vuelve a pedirlas todas (ADR-138). Se ven en la ficha como cualquier atributo.
+- No sustituye al valor de la colección (ADR-100): es una referencia externa, no lo que se ha pagado en HobbyCenter.
+- «Lanzamientos» junta las cartas de un mismo set que salen el mismo día (desde tres): en el calendario, una entrada con el nombre del set y cuántas son; en la lista, las seis primeras y «Ver las N cartas».
+
+**Consecuencias:** el precio es tan reciente como la última actualización del catálogo. Falta usarlo para ordenar: buscando «Charizard», las impresiones más conocidas (y caras) podrían subir.
+
+### ADR-163 · Estados de seguimiento según el tipo de contenido <a id="adr-163"></a>
+**Contexto:** los estados se configuran por hobby (ADR-036). En «Anime y manga» el anime y el manga comparten «En curso» y «Completado», y nada impedía guardar en un anime un estado de otro hobby: un anime no puede estar «Jugando».
+
+**Decisión:** cada estado del módulo `TRACKING` admite `types` (los tipos de contenido a los que vale; sin ellos, a todos) y `labels` (su nombre para un tipo). `HobbyRules.trackingStates(hobby, type)` da los de un tipo con su nombre; `GET /hobbies/{slug}/tracking-states?type=` los devuelve, y al guardar se rechaza (`400 invalid-tracking-status`) un estado que no es de ese tipo. En «Anime y manga», «Viendo»/«Visto» para el anime y «Leyendo»/«Leído» para el manga. La ficha y los botones rápidos piden los estados del tipo del item.
+
+**Consecuencias:** al mezclar hobbies se siguen usando las equivalencias del ADR-132. La configuración del hobby admite los dos campos nuevos; la pantalla de administración aún no los edita (se cambian en la configuración del módulo).
+
+### ADR-164 · Secciones principales de cada hobby, elegidas por la administración <a id="adr-164"></a>
+**Contexto:** la barra de un hobby enseñaba siempre sus cinco primeras secciones (ADR-115). Para cambiarlas había que reordenar el menú, y el inicio del hobby las enseñaba todas iguales.
+
+**Decisión:** en la administración del menú de cada hobby, una estrella marca una sección como principal (`hobby_menu_overrides.is_primary`). La navegación devuelve `HobbyNav.primary` con las elegidas. La barra lleva el inicio y las principales, en el orden del menú, y el resto en «Más»; si no hay ninguna marcada, las cinco primeras, como antes. En el inicio del hobby, las principales van primero y destacadas, como botones.
+
+**Consecuencias:** cada hobby puede tener una barra distinta sin tocar el orden de las demás entradas.
+
+### ADR-165 · Buscador de cada hobby siempre a mano <a id="adr-165"></a>
+**Contexto:** buscar algo dentro de un hobby obligaba a entrar en su catálogo; el buscador de arriba busca en todo (anime y videojuego con el mismo título).
+
+**Decisión:** la cabecera de cada hobby (`hc-hobby-tabs`) lleva un buscador que busca solo en él (y en su sección, ADR-124): lleva al catálogo con `?q=`. En el catálogo no se repite, porque ya tiene el suyo. Desde el ADR-169, solo en el móvil: en el ordenador lo hace el buscador de arriba.
+
+### ADR-166 · Los juegos traen sus DLC y expansiones <a id="adr-166"></a>
+**Contexto:** un DLC se enlazaba con su juego solo si el juego ya estaba en el catálogo al importarlo. La importación de los más populares no trae DLC, y al importar un juego no llegaban los suyos.
+
+**Decisión:** IGDB pide `dlcs` y `expansions` de cada juego. Al traer juegos, sus DLC y expansiones vienen detrás en la misma petición (hasta 200), si la integración tiene tipo de DLC. Cada juego lleva sus DLC en `ExternalRecord.related` («<EXPANSION_OF»), así que se enlazan también si el DLC llegó antes. La migración vuelve a pedir todo IGDB (ADR-138).
+
+**Consecuencias:** las importaciones de juegos traen más fichas e imágenes. Lo que IGDB no tenga como DLC de un juego sigue sin llegar.
+
+### ADR-167 · Importar, a la vista al entrar en un hobby <a id="adr-167"></a>
+**Contexto:** traer los datos de otra web estaba en el menú del avatar y en «Traer de otras webs», y quien probó la app no lo encontró.
+
+**Decisión:** el inicio de cada hobby con colección o seguimiento enseña arriba «¿Ya llevas tu … en otra web?» con un botón por cada web conocida de ese hobby (las listas que se leen con el usuario, Steam en videojuegos y los ficheros de `FILES`). «Ahora no» lo oculta en ese hobby (en el navegador). La cabecera del hobby lleva siempre un botón «Importar».
+
+### ADR-168 · Donar a la lista de otra persona <a id="adr-168"></a>
+**Contexto:** se pidió compartir listas (p. ej. las cartas que le faltan a alguien) y que otras personas den lo que tienen.
+
+**Decisión:**
+- Quien puede ver una lista (pública, compartida o por enlace) y tiene en su colección algo que está en ella puede donarlo (`POST /lists/{id}/donations`, tabla `list_donations`). Sale de su colección en ese momento (`CollectionTransfers.giveAway`) y queda pendiente. Solo una pendiente por persona, lista e item.
+- Quien tiene la lista confirma que le ha llegado (`/donations/{id}/received`) y entra en su colección (`receive`), o la cancela.
+- Si la cancela quien la da, dice ya si aún la tiene: vuelve a su colección o se queda fuera. Si la cancela quien la recibe, o se borra la lista, a quien la daba se le avisa y lo decide en la lista (`/donations/{id}/decision`); las que esperan están en `GET /me/donations/waiting`.
+- Los cambios de estado son actualizaciones condicionales (ADR-111) y la fila de la colección se bloquea al ofrecer. Avisos `DONATION_OFFERED`, `DONATION_RECEIVED` y `DONATION_CANCELLED`. Hasta 60 ofertas por hora.
+- No hay mensajes ni direcciones: cómo llega (en mano, por correo) lo acuerdan por los mensajes directos (ADR-094).
+
+**Consecuencias:** cuenta en la exportación de datos y se borra con la cuenta. Falta una pantalla con todas mis donaciones; de momento están en cada lista y en los avisos.
+
+### ADR-169 · Interfaz más sencilla: lo principal a mano, botones que responden y un solo buscador <a id="adr-169"></a>
+**Contexto:** el propietario pidió simplificar: que lo de cada día sea fácil de encontrar y lo técnico quede aparte, botones con más respuesta y menos buscadores. Además, los estados de seguimiento por tipo (ADR-163) no se podían cambiar desde la administración.
+
+**Decisión:**
+- **Menús.** El menú principal suma «Mis listas». En el del avatar salen Mensajes y Notificaciones (ya están en la barra de arriba); Dashboards, Mis propuestas, Administración y Novedades pasan a un grupo «Más opciones»; idioma y tema, a «Idioma y aspecto»; «Crear una tienda», a «Compras y ventas». Cambiar de cuenta solo sale si tienes alguna tienda. En el móvil, «Perfil» abre tu perfil (los ajustes siguen en el avatar) y «Buscar», dentro de un hobby, busca en él. Todo son datos de `menu_items` (migración V104), menos lo fijo del avatar.
+- **Un buscador.** En el ordenador, el buscador de arriba busca en el hobby en el que estás, con una etiqueta que se quita para buscar en todo; sus sugerencias son items de ese hobby y su sección, e Intro lleva a su catálogo. El buscador de la cabecera del hobby (ADR-165) queda solo para el móvil, donde arriba no hay sitio. El catálogo sigue con el suyo (es su filtro).
+- **Botones.** Todos los de Material se hunden un poco al pulsarlos, el foco del teclado tiene un contorno claro y los desactivados no parecen rotos (`styles.scss`; sin animación si se pide menos movimiento). Mientras se guarda algo (POST, PUT, PATCH o DELETE) más de 250 ms, una barra fina arriba lo indica (`core/network/activity.ts`). Las lecturas no cuentan, para no tenerla siempre encendida.
+- **Estados por hobby.** En la administración de cada hobby, con el seguimiento activo, se editan sus estados: código, nombre, a qué tipos valen y un nombre por tipo (`hc-tracking-states-editor`). El servidor comprueba lo que se guarda (`TrackingStatesConfig`: hasta 15, códigos únicos, nombre en español, tipos del hobby). En series y películas, «En pausa» pasa a ser solo de las series.
+
+**Consecuencias:** la barra de guardado es la respuesta general; los botones que ya se desactivan o enseñan su propio progreso siguen igual. Lo que se mueve en el menú se puede volver a cambiar desde la administración de la navegación.

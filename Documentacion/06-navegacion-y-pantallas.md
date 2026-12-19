@@ -28,7 +28,7 @@ Sin sesión solo se ven `/login`, `/register`, `/verify-email`, `/forgot-passwor
 | `/explore` | Explorar hobbies (tarjetas con icono y color) | 3 ✅ |
 | `/u/:username` | Perfil público: cabecera con seguidores, seguidos y amigos; botones seguir, amistad (añadir, solicitud enviada, aceptar, eliminar) y bloquear; enlace «Estadísticas y logros»; pestañas actividad, colección, wishlist, listas y dashboards (cada una respeta la privacidad) | 5 / 6 / 8 / 12 ✅ |
 | `/u/:username/stats` | Estadísticas y logros: tarjetas (colección, wishlist, completados, reseñas, nota media, puntos); pestañas Colección (añadidos por mes, puntuaciones personales, completados por año, tabla por hobby; candado si no la muestra), Logros (desbloqueados y, para el dueño, pendientes con barra de progreso) y Reseñas | 12 ✅ |
-| `/lists/:id` | Lista (pública, o privada para su dueño y con quien la comparte). El dueño la edita, comparte y borra; con permiso, los demás añaden, quitan y ordenan. «Guardar una copia» ([ADR-141](08-registro-decisiones.md#adr-141)). «Usar en otra lista» y «Añadir desde otra lista» ([ADR-146](08-registro-decisiones.md#adr-146)) | 5 |
+| `/lists/:id` | Lista (pública, o privada para su dueño y con quien la comparte). El dueño la edita, comparte y borra; con permiso, los demás añaden, quitan y ordenan. «Guardar una copia» ([ADR-141](08-registro-decisiones.md#adr-141)) y «Guardar en Mis listas»; con cuenta, el enlace de una pública se abre aunque el perfil sea privado ([ADR-160](08-registro-decisiones.md#adr-160)). Quien no es su dueño puede donar lo que tiene en su colección; las donaciones se confirman o cancelan en la propia lista ([ADR-168](08-registro-decisiones.md#adr-168)). «Usar en otra lista» y «Añadir desde otra lista» ([ADR-146](08-registro-decisiones.md#adr-146)) | 5 |
 | `/d/:id` | Dashboard público (o propio) en modo vista, con enlace al perfil del dueño | 6 ✅ |
 | `/legal/privacy`, `/legal/terms`, `/legal/cookies` | Textos legales (borradores pendientes de revisión legal) | 2 |
 | `/forbidden`, `/upgrade?feature=` | Sin permiso / función no incluida en el plan (con enlace a `/premium` desde la Fase 14) | 2 / 14 |
@@ -39,7 +39,7 @@ Sin sesión solo se ven `/login`, `/register`, `/verify-email`, `/forgot-passwor
 | `/` (inicio) | Dashboard por defecto del usuario (se crea desde la plantilla «Inicio» la primera vez), con accesos a editarlo y a «Mis dashboards»; invitación al onboarding si no sigue hobbies. No hay ruta `/home` aparte | 6 ✅ |
 | `/onboarding` | 3 pasos: hobbies que sigo, privacidad y «Tu colección» (los populares de cada hobby para marcar «Lo tengo» / «Lo quiero», o escanear y buscar; Fase 20). Se ofrece desde el inicio mientras no sigas ningún hobby | 5 · 20 |
 | `/search?q=&type=` | Búsqueda global (Fase 20): pestaña «Todo» con los mejores resultados de items, personas, tiendas, comunidades y temas, y una pestaña por tipo (items en tarjetas con paginación). En la barra superior, sugerencias agrupadas por tipo y «Ver todos los resultados» | 4 · 20 |
-| `/h/:hobby` | Inicio del hobby. Fase 3: cabecera con color/icono y tipos de contenido, cada uno con enlace a su catálogo (ADR-113). Fase 5: resumen de mi colección. Desde la 0.27.13: lo mío, lo que hay en el hobby y sus secciones ([ADR-142](08-registro-decisiones.md#adr-142)) | 3 / 5 |
+| `/h/:hobby` | Inicio del hobby. Fase 3: cabecera con color/icono y tipos de contenido, cada uno con enlace a su catálogo (ADR-113). Fase 5: resumen de mi colección. Desde la 0.27.13: lo mío, lo que hay en el hobby y sus secciones ([ADR-142](08-registro-decisiones.md#adr-142)). Desde la 0.27.19: las secciones principales primero y destacadas ([ADR-164](08-registro-decisiones.md#adr-164)), «¿Ya lo llevas en otra web?» y «Importar» ([ADR-167](08-registro-decisiones.md#adr-167)). En la cabecera de todas sus pantallas, un buscador del hobby ([ADR-165](08-registro-decisiones.md#adr-165)) | 3 / 5 |
 | `/h/:hobby/choose` | Elegir la sección antes de entrar en un hobby que se divide (en las cartas, el juego), con portadas y cuántas hay; `?next=` es la página a la que se iba ([ADR-124](08-registro-decisiones.md#adr-124)) | 27 |
 | `/h/:hobby/catalog` | Catálogo con filtros generados del schema. Buscador y orden en una barra a lo ancho; la columna de filtros solo sale si el hobby tiene filtros (ADR-113) | 4 |
 | `/h/:hobby/catalog/:type` | Catálogo filtrado por content type | 4 |
@@ -50,7 +50,7 @@ Sin sesión solo se ven `/login`, `/register`, `/verify-email`, `/forgot-passwor
 | `/h/:hobby/collection` | Mi colección: totales (items, unidades, valor, con seguimiento), búsqueda, filtro por estado, orden, export CSV | 5 |
 | `/h/:hobby/wishlist` | Mi wishlist (prioridad) | 5 |
 | `/h/:hobby/tracking` | Mi seguimiento: kanban por estado, se cambia arrastrando; «+» suma un episodio o capítulo | 5 |
-| `/lists` | Mis listas (crear, también a partir de otras; la edición está en `/lists/:id`) y las compartidas conmigo | 5 |
+| `/lists` | Mis listas (crear, también a partir de otras; la edición está en `/lists/:id`), las compartidas conmigo, las guardadas y las de gente que sigues ([ADR-160](08-registro-decisiones.md#adr-160)) | 5 |
 | `/import` | Traer de otras webs: todas las fuentes juntas; cada una abre la importación de su hobby con todo elegido ([ADR-142](08-registro-decisiones.md#adr-142)) | — |
 | `/dashboards`, `/dashboards/:id` | Mis dashboards (alta en blanco o desde plantilla) y editor: nombre, hobby, tema, público, por defecto; añadir widgets, ordenar arrastrando, tamaño y opciones de cada uno con vista previa; compartir como plantilla; borrar | 6 ✅ |
 | `/feed` | Feed de actividad (propia, seguidos y amigos): tarjetas con reacciones y comentarios con menciones, «Ver más» por cursor; menú para borrar (autor o moderación) o reportar la actividad y botón para reportar comentarios | 8 ✅ |
@@ -139,11 +139,10 @@ Sin sesión solo se ven `/login`, `/register`, `/verify-email`, `/forgot-passwor
 
 ```
 MAIN (visitante):     (no hay menú: solo entrar y crear cuenta, ADR-130)
-MAIN (autenticado):   Inicio · Actividad · Explorar · Novedades (Buscar, en la barra superior y en la inferior del móvil; ADR-115) · [Selector de hobby]   (campana de notificaciones en la cabecera)
+MAIN (autenticado):   Inicio · Mis listas · Actividad · Explorar · Comunidades · Mercado · Tiendas (Buscar, en la barra superior, que dentro de un hobby busca en él, y en la inferior del móvil; ADR-169) · [Selector de hobby]   (mensajes y notificaciones en la cabecera)
 HOBBY (/h/:hobby):    Inicio del hobby · Catálogo · Mi colección[COLLECTION] · Escanear[COLLECTION] · Wishlist[WISHLIST]
                       · Seguimiento[TRACKING] · Comunidad[COMMUNITY]* · Noticias[NEWS]* · Mercado[MARKETPLACE]*
-USER (avatar):        Mi perfil · Amigos · Mensajes · Notificaciones · Mi colección ▸ (Estadísticas y logros · Mi año · Mis listas · Mis retos · Dashboards · Mis propuestas · Préstamos)
-                      · Compras y ventas ▸ (Mis compras y ventas · Mis pedidos y reservas · Intercambios) · Premium · Ajustes · Administración · Idioma · Tema · Cerrar sesión   (V81, ADR-115)
+USER (avatar):        [Actuar como, solo con tiendas] · Mi perfil · Amigos · Mi colección ▸ (Estadísticas y logros · Mi año · Mis listas · Mis retos · Préstamos · Steam · Traer de otras webs) · Compras y ventas ▸ (… · Crear una tienda) · Premium · Ajustes · Más opciones ▸ (Dashboards · Mis propuestas · Administración · Novedades) · Idioma y aspecto ▸ · Cerrar sesión (ADR-169)
 ADMIN:                según permisos config.* / content.* / admin.*
 ```
 `[MÓDULO]` = visible solo si el hobby tiene el módulo activo. `*` = aparece en la fase correspondiente.

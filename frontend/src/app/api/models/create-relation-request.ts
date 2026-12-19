@@ -3,5 +3,5 @@
 
 export interface CreateRelationRequest {
   targetId: string;
-  type: 'PART_OF' | 'EXPANSION_OF' | 'SEQUEL_OF' | 'VARIANT_OF' | 'CONTAINS' | 'ADAPTATION_OF';
+  type: 'PART_OF' | 'EXPANSION_OF' | 'SEQUEL_OF' | 'VARIANT_OF' | 'CONTAINS' | 'ADAPTATION_OF' | 'SIDE_STORY_OF';
 }

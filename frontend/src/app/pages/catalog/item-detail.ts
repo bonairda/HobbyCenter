@@ -185,6 +185,7 @@ import { ShopOffers } from '../shop/shop-extras';
                 [modules]="h.hobby.modules"
                 [collectible]="ct?.collectible ?? true"
                 [trackable]="ct?.trackable ?? false"
+                [contentType]="i.contentType"
                 (progressed)="reached.set($event)"
               />
             }

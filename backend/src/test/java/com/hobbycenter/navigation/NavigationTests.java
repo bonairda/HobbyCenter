@@ -65,6 +65,13 @@ class NavigationTests {
 					.asArray()
 					.contains("/marketplace/me", "/reservations", "/trades");
 				assertThat(json).extractingPath("$.user[*].route").asArray().doesNotContain("/lists");
+				// ADR-169: lo técnico en «Más opciones», sin repetir lo que ya está en la barra
+				assertThat(json).extractingPath("$.user[?(@.route == '#more')].children[*].route")
+					.asArray()
+					.contains("/proposals", "/dashboards", "/changelog")
+					.doesNotContain("/admin");
+				assertThat(json).extractingPath("$.user[*].route").asArray().doesNotContain("/messages", "/notifications");
+				assertThat(json).extractingPath("$.main[*].route").asArray().contains("/lists").doesNotContain("/changelog");
 				assertThat(json).extractingPath("$.admin").asArray().isEmpty();
 			});
 	}
@@ -76,7 +83,10 @@ class NavigationTests {
 			.hasStatusOk()
 			.bodyJson()
 			.satisfies(json -> {
-				assertThat(json).extractingPath("$.user[*].route").asArray().contains("/admin");
+				// La administración, en «Más opciones» del avatar (ADR-169)
+				assertThat(json).extractingPath("$.user[?(@.route == '#more')].children[*].route")
+					.asArray()
+					.contains("/admin");
 				// Pantallas dentro de sus áreas (ADR-086)
 				assertThat(json).extractingPath("$.admin[*].children[*].route").asArray()
 					.contains("/admin/hobbies", "/admin/navigation", "/admin/users", "/admin/settings");

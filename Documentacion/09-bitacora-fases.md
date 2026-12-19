@@ -13,6 +13,32 @@ Plantilla:
 
 ---
 
+## Lo que echó en falta la primera persona que probó la app (0.27.19) — 2026-12-18
+
+**Hecho** ([ADR-160](08-registro-decisiones.md#adr-160), [ADR-161](08-registro-decisiones.md#adr-161), [ADR-162](08-registro-decisiones.md#adr-162)):
+- Listas: el enlace de una pública se abre aunque el perfil sea privado; las de otras personas se guardan en «Mis listas» («Guardadas»), y ahí salen también las públicas de la gente que sigues.
+- El fichero de MyAnimeList busca cada obra en AniList por su número y trae lo que falta, como la lista en línea.
+- Botones rápidos en las portadas: en curso, completado y pendiente, con los nombres de cada hobby.
+- AniList trae precuelas, secuelas, obra original, adaptaciones y OVA, y se ven en la ficha (relación nueva `SIDE_STORY_OF`). La migración vuelve a pedir todo AniList.
+- «Mis sets» se oculta en videojuegos (se puede volver a enseñar en la administración del menú).
+- Textos sin género de quien lee («Responsable», «Titular», «Te damos la bienvenida»…) y «Lo tengo» / «Lo quiero» del principio con iconos.
+- Cartas: precio en Cardmarket en la ficha (tendencia y desde cuánto) y, en «Lanzamientos», las cartas de un set juntas.
+- Búsqueda global: cada resultado lleva el icono de su tipo (mando, televisión, libro…) y el año.
+- Segunda tanda, a petición del propietario ([ADR-163](08-registro-decisiones.md#adr-163) a [ADR-168](08-registro-decisiones.md#adr-168)): estados de seguimiento por tipo (un anime no se «juega»), secciones principales de cada hobby elegidas en la administración, buscador de cada hobby en su cabecera, juegos que traen sus DLC enlazados, aviso de importar al entrar en un hobby y donaciones a listas de otras personas.
+- Tercera tanda ([ADR-169](08-registro-decisiones.md#adr-169)): menús más cortos con lo técnico en «Más opciones», un solo buscador que se adapta al hobby, botones que responden y barra de «guardando», y editor de los estados de cada hobby en la administración.
+
+**Corregido:** el CI de `main` no fallaba por el código: GitHub no arrancaba los trabajos por el límite de gasto. Con el repositorio público (desde hoy) vuelven a ejecutarse, y `main` pasa.
+
+**Desviaciones:** de lo que pidió, queda para después (ver deuda): el orden de una carta muy conocida al buscarla, los marcos raros del escáner con una foto de internet y los DLC que faltan.
+
+**Deuda:**
+- Cartas: un orden que suba las impresiones más conocidas al buscar («Charizard» del set base), quizá con el precio de mercado. Probar el escáner con fotos de internet (salían marcos raros).
+- Relaciones de juegos (IGDB) y de sagas de películas (TMDB). Los DLC que faltan dependen de lo que trae IGDB.
+- Pronombres opcionales en el perfil, si se quieren (ADR-161).
+- Una pantalla con todas mis donaciones (ahora están en cada lista y en los avisos).
+
+---
+
 ## El escáner reconoce la carta por su dibujo (0.27.18) — 2026-12-19
 
 **Hecho:** el escáner compara el dibujo de la carta con las portadas del catálogo y, si es seguro, la da por reconocida sin leer el texto ([ADR-159](08-registro-decisiones.md#adr-159)). El servidor calcula en segundo plano la huella de cada portada de carta (`item_pictures`); el móvil manda solo la huella de la foto, nunca la foto. La lectura del texto quita las palabras leídas con poca seguridad, que eran las «palabras raras».

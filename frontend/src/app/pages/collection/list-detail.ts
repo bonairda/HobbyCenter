@@ -11,6 +11,8 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { copyList } from '../../api/fn/lists-controller/copy-list';
+import { saveOthersList } from '../../api/fn/lists-controller/save-others-list';
+import { unsaveOthersList } from '../../api/fn/lists-controller/unsave-others-list';
 import { leaveSharedList } from '../../api/fn/lists-controller/leave-shared-list';
 import { deleteList } from '../../api/fn/lists-controller/delete-list';
 import { getList } from '../../api/fn/lists-controller/get-list';
@@ -18,6 +20,11 @@ import { removeListItem } from '../../api/fn/lists-controller/remove-list-item';
 import { reorderList } from '../../api/fn/lists-controller/reorder-list';
 import { updateList } from '../../api/fn/lists-controller/update-list';
 import { ListDetailView } from '../../api/models/list-detail-view';
+import { DonationView } from '../../api/models/donation-view';
+import { listListDonations } from '../../api/fn/donations-controller/list-list-donations';
+import { offerDonation } from '../../api/fn/donations-controller/offer-donation';
+import { MyItems } from '../../core/collection/my-items.service';
+import { ListDonations } from '../../shared/list-donations';
 import { LanguageService } from '../../core/i18n/language.service';
 import { problemKey } from '../../core/errors/problem';
 import { ReportButton } from '../../shared/report-button';
@@ -43,6 +50,7 @@ import { EmptyState } from '../../shared/states';
     MatInputModule,
     TranslocoDirective,
     ReportButton,
+    ListDonations,
   ],
   template: `
     <ng-container *transloco="let t">
@@ -115,6 +123,17 @@ import { EmptyState } from '../../shared/states';
                   <mat-icon>edit</mat-icon>{{ t('common.edit') }}
                 </button>
               } @else {
+                @if (l.shared) {
+                  <!-- Ya está en «Compartidas conmigo» -->
+                } @else if (l.saved) {
+                  <button mat-stroked-button (click)="toggleSaved(l)" [disabled]="savingList()">
+                    <mat-icon>bookmark_added</mat-icon>{{ t('lists.saved') }}
+                  </button>
+                } @else {
+                  <button mat-flat-button (click)="toggleSaved(l)" [disabled]="savingList()">
+                    <mat-icon>bookmark_add</mat-icon>{{ t('lists.save') }}
+                  </button>
+                }
                 <button mat-stroked-button (click)="copy()" [disabled]="copying()">
                   <mat-icon>content_copy</mat-icon>{{ t('listShare.copy') }}
                 </button>
@@ -138,6 +157,8 @@ import { EmptyState } from '../../shared/states';
             </div>
           </header>
         }
+
+        <hc-list-donations [donations]="donations()" (changed)="loadDonations(l.id)" />
 
         @if (l.items.length === 0) {
           <hc-empty-state
@@ -170,6 +191,11 @@ import { EmptyState } from '../../shared/states';
                   <span class="note">{{ e.note }}</span>
                 }
               </div>
+              @if (canDonate(l, e.item.id)) {
+                <button mat-stroked-button (click)="donate(l, e.item.id, e.item.title)">
+                  <mat-icon>volunteer_activism</mat-icon>{{ t('donations.give') }}
+                </button>
+              }
               @if (l.canEdit) {
                 <button
                   mat-icon-button
@@ -242,6 +268,7 @@ import { EmptyState } from '../../shared/states';
     }
     .entry {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 12px;
       padding: 8px;
@@ -294,12 +321,14 @@ export class ListDetail {
   private readonly language = inject(LanguageService);
   private readonly dialogs = inject(Dialogs);
   private readonly dialog = inject(MatDialog);
+  private readonly myItems = inject(MyItems);
 
   readonly id = input.required<string>();
   protected readonly list = signal<ListDetailView | null>(null);
   protected readonly notFound = signal(false);
   protected readonly editing = signal(false);
   protected readonly copying = signal(false);
+  protected readonly savingList = signal(false);
 
   constructor() {
     effect(() => {
@@ -313,8 +342,49 @@ export class ListDetail {
     this.notFound.set(false);
     this.api
       .invoke(getList, { id })
-      .then((l) => this.list.set(l))
+      .then((l) => {
+        this.list.set(l);
+        this.loadDonations(l.id);
+      })
       .catch(() => this.notFound.set(true));
+  }
+
+  /** Donaciones a esta lista (ADR-168): todas si es mía, las mías si no. */
+  protected readonly donations = signal<DonationView[]>([]);
+
+  protected loadDonations(id: string): void {
+    this.api
+      .invoke(listListDonations, { id })
+      .then((d) => this.donations.set(d))
+      .catch(() => this.donations.set([]));
+  }
+
+  /** Puedo dar lo que tengo en mi colección, si no lo he ofrecido ya. */
+  protected canDonate(l: ListDetailView, itemId: string): boolean {
+    return (
+      !l.mine &&
+      this.myItems.collection().has(itemId) &&
+      !this.donations().some((d) => d.mine && d.itemId === itemId && d.status === 'PENDING')
+    );
+  }
+
+  protected async donate(l: ListDetailView, itemId: string, title: string): Promise<void> {
+    const ok = await this.dialogs.confirm(
+      this.transloco.translate('donations.giveConfirm', {
+        title,
+        owner: l.ownerDisplayName || '@' + l.ownerUsername,
+      }),
+      { title: this.transloco.translate('donations.give'), confirmKey: 'donations.give' },
+    );
+    if (!ok) return;
+    try {
+      await this.api.invoke(offerDonation, { id: l.id, body: { itemId } });
+      this.snack.open(this.transloco.translate('donations.given'), undefined, { duration: 4000 });
+      void this.myItems.reload();
+      this.loadDonations(l.id);
+    } catch (e) {
+      this.error(e);
+    }
   }
 
   protected drop(event: CdkDragDrop<unknown>): void {
@@ -383,6 +453,25 @@ export class ListDetail {
       path: '/lists/' + l.id,
       isPublic: l.visibility === 'PUBLIC',
     });
+  }
+
+  /** Guardar (o quitar) en Mis listas la lista de otra persona, sin copiarla (ADR-160). */
+  protected toggleSaved(l: ListDetailView): void {
+    this.savingList.set(true);
+    const call = l.saved
+      ? this.api.invoke(unsaveOthersList, { id: l.id })
+      : this.api.invoke(saveOthersList, { id: l.id });
+    call
+      .then(() => {
+        this.list.set({ ...l, saved: !l.saved });
+        if (!l.saved) {
+          this.snack.open(this.transloco.translate('lists.savedDone'), undefined, {
+            duration: 4000,
+          });
+        }
+      })
+      .catch((e) => this.error(e))
+      .finally(() => this.savingList.set(false));
   }
 
   /** Copia mía y privada de la lista de otra persona. */

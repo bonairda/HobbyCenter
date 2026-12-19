@@ -27,7 +27,7 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
       }
       <div class="grid">
         @for (item of items(); track item.id) {
-          <hc-item-card [item]="item" [showStatus]="true" />
+          <hc-item-card [item]="item" [showStatus]="true" [quickTrack]="false" />
         }
       </div>
       @if (items().length < total()) {

@@ -19,6 +19,11 @@ export interface ListDetailView {
   ranked: boolean;
 
   /**
+   * La tengo guardada en Mis listas
+   */
+  saved: boolean;
+
+  /**
    * Se la han compartido
    */
   shared: boolean;

@@ -104,6 +104,31 @@ class ListsController {
 		service.leave(CurrentUser.id(), id);
 	}
 
+	/** Las de otras personas que me he guardado (desde su enlace o su ficha). */
+	@GetMapping("/me/saved-lists")
+	List<ListSummaryView> listSavedLists(@RequestParam(required = false) UUID itemId) {
+		return service.savedLists(CurrentUser.id(), itemId);
+	}
+
+	/** Las públicas de la gente que sigo (las últimas cambiadas, hasta 24). */
+	@GetMapping("/me/following-lists")
+	List<ListSummaryView> listFollowingLists() {
+		return service.followingLists(CurrentUser.id());
+	}
+
+	/** Guardar en Mis listas la lista de otra persona que puedo ver. */
+	@PutMapping("/lists/{id}/save")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void saveOthersList(@PathVariable UUID id) {
+		service.save(CurrentUser.id(), id);
+	}
+
+	@DeleteMapping("/lists/{id}/save")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void unsaveOthersList(@PathVariable UUID id) {
+		service.unsave(CurrentUser.id(), id);
+	}
+
 	@GetMapping("/me/lists/{id}/people")
 	List<ListPersonView> listListPeople(@PathVariable UUID id) {
 		return service.people(CurrentUser.id(), id);

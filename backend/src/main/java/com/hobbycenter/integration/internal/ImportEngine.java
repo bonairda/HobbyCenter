@@ -180,6 +180,7 @@ class ImportEngine {
 				refs.findByIntegrationIdAndExternalId(integration.getId(), record.parentExternalId())
 					.ifPresent(parent -> importer.relate(r.itemId(), parent.getItemId(), "EXPANSION_OF"));
 			}
+			relateAll(integration, r.itemId(), record.related());
 			return r;
 		});
 		if (result.created()) {
@@ -190,6 +191,23 @@ class ImportEngine {
 		}
 		stats.droppedAttributes += result.droppedAttributes().size();
 		return Optional.of(result.itemId());
+	}
+
+	/** Enlaza con las obras relacionadas que ya están en el catálogo (las demás, cuando lleguen). */
+	private void relateAll(Integration integration, UUID itemId, Map<String, String> related) {
+		if (related == null) {
+			return;
+		}
+		related.forEach((externalId, type) -> refs.findByIntegrationIdAndExternalId(integration.getId(), externalId)
+			.filter(other -> !other.getItemId().equals(itemId) && importer.exists(other.getItemId()))
+			.ifPresent(other -> {
+				if (type.startsWith("<")) {
+					importer.relate(other.getItemId(), itemId, type.substring(1));
+				}
+				else {
+					importer.relate(itemId, other.getItemId(), type);
+				}
+			}));
 	}
 
 	/** Tipo destino: el de la integración o, si el registro indica otro código, ese tipo del mismo hobby. */
@@ -244,6 +262,10 @@ class ImportEngine {
 		canonical.put("screenshots", r.screenshotUrls().stream().limit(props.maxScreenshots()).toList());
 		canonical.put("type", r.typeCode());
 		canonical.put("parent", r.parentExternalId());
+		// Solo si las trae: así no cambia la huella de las fuentes que no dan relaciones
+		if (r.related() != null && !r.related().isEmpty()) {
+			canonical.put("related", new TreeMap<>(r.related()));
+		}
 		try {
 			byte[] digest = MessageDigest.getInstance("SHA-256")
 				.digest(json.writeValueAsString(canonical).getBytes(StandardCharsets.UTF_8));

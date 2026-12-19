@@ -1,6 +1,7 @@
 import { Component, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
@@ -24,7 +25,7 @@ interface Pick {
  */
 @Component({
   selector: 'hc-onboarding-picks',
-  imports: [MatButtonModule, MatIconModule, TranslocoDirective, SkeletonGrid],
+  imports: [MatButtonModule, MatIconModule, MatTooltipModule, TranslocoDirective, SkeletonGrid],
   template: `
     <ng-container *transloco="let t">
       <h3>{{ name() }}</h3>
@@ -50,20 +51,24 @@ interface Pick {
               <strong class="title">{{ p.title }}</strong>
               <div class="actions">
                 <button
-                  mat-stroked-button
+                  mat-icon-button
                   [class.active]="state === 'have'"
                   (click)="mark(p, 'have')"
                   [attr.aria-pressed]="state === 'have'"
+                  [attr.aria-label]="t('onboarding.haveItem', { title: p.title })"
+                  [matTooltip]="t('onboarding.have')"
                 >
-                  {{ t('onboarding.have') }}
+                  <mat-icon>inventory_2</mat-icon>
                 </button>
                 <button
-                  mat-button
+                  mat-icon-button
                   [class.active]="state === 'want'"
                   (click)="mark(p, 'want')"
                   [attr.aria-pressed]="state === 'want'"
+                  [attr.aria-label]="t('onboarding.wantItem', { title: p.title })"
+                  [matTooltip]="t('onboarding.want')"
                 >
-                  {{ t('onboarding.want') }}
+                  <mat-icon>{{ state === 'want' ? 'favorite' : 'favorite_border' }}</mat-icon>
                 </button>
               </div>
             </div>
@@ -139,12 +144,8 @@ interface Pick {
     }
     .actions {
       display: flex;
-      gap: 4px;
-      button {
-        flex: 1;
-        min-width: 0;
-        padding: 0 6px;
-      }
+      justify-content: center;
+      gap: 8px;
       .active {
         background: var(--mat-sys-primary-container);
         color: var(--mat-sys-on-primary-container);

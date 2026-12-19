@@ -86,6 +86,14 @@ class CollectionPersonalData implements PersonalDataContributor {
 				SELECT s.list_id, l.name, s.can_edit, s.created_at FROM user_list_shares s
 				JOIN user_lists l ON l.id = s.list_id WHERE s.user_id = :u AND l.deleted_at IS NULL ORDER BY s.created_at
 				""").param("u", userId).query().listOfRows());
+		data.put("savedLists", jdbc.sql("""
+				SELECT s.list_id, l.name, s.created_at FROM user_list_saves s
+				JOIN user_lists l ON l.id = s.list_id WHERE s.user_id = :u AND l.deleted_at IS NULL ORDER BY s.created_at
+				""").param("u", userId).query().listOfRows());
+		data.put("donations", jdbc.sql("""
+				SELECT d.id, d.list_id, d.item_id, d.status, d.donor_id = :u AS given, d.still_has, d.created_at, d.resolved_at
+				FROM list_donations d WHERE d.donor_id = :u OR d.recipient_id = :u ORDER BY d.created_at
+				""").param("u", userId).query().listOfRows());
 		data.put("journal", jdbc.sql("""
 				SELECT item_id, kind, day, duration_minutes, players, notes, visibility, created_at FROM activity_logs
 				WHERE user_id = :u ORDER BY day
@@ -115,6 +123,8 @@ class CollectionPersonalData implements PersonalDataContributor {
 		UUID u = e.userId();
 		jdbc.sql("DELETE FROM set_follows WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM user_list_shares WHERE user_id = :u").param("u", u).update();
+		jdbc.sql("DELETE FROM user_list_saves WHERE user_id = :u").param("u", u).update();
+		jdbc.sql("DELETE FROM list_donations WHERE donor_id = :u OR recipient_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM user_lists WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM user_items WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM user_hobbies WHERE user_id = :u").param("u", u).update();

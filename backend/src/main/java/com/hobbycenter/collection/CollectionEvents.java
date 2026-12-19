@@ -75,4 +75,24 @@ public final class CollectionEvents {
 			String currency, String where, String route) {
 	}
 
+	/**
+	 * Alguien ofrece una carta (o lo que sea) de su colección para la lista de otra persona (ADR-168).
+	 * @param route dirección de la lista
+	 */
+	public record DonationOffered(UUID recipientId, UUID donorId, UUID donationId, String title, String listName,
+			String route) {
+	}
+
+	/** Quien recibe la donación confirma que la tiene: ya está en su colección. */
+	public record DonationReceived(UUID donorId, UUID recipientId, UUID donationId, String title, String route) {
+	}
+
+	/**
+	 * La donación se cancela. Si la cancela quien la recibe (o se borra la lista), quien la daba tiene
+	 * que decir si aún la tiene ({@code askDonor}) para devolverla a su colección o dejarla fuera.
+	 */
+	public record DonationCancelled(UUID donorId, UUID cancelledBy, UUID donationId, String title, String route,
+			boolean askDonor) {
+	}
+
 }

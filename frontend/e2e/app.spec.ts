@@ -117,7 +117,7 @@ test('tienda: crearla, cambiar a ella desde el menú y volver a mi cuenta', asyn
   await page.getByRole('button', { name: 'Crear tienda' }).click();
   // Al crearla se pasa a la tienda: su panel y su menú lateral
   await expect(page).toHaveURL(/\/shop\/tienda-e2e-/);
-  await expect(page.getByText('Tu papel: Propietario')).toBeVisible();
+  await expect(page.getByText('Tu papel: Titular')).toBeVisible();
   await expect(page.locator('.shell__shop').getByRole('link', { name: 'Equipo' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Menú de usuario' }).click();
