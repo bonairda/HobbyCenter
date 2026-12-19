@@ -174,7 +174,8 @@ import { EmptyState } from '../../shared/states';
           (cdkDropListDropped)="drop($event)"
         >
           @for (e of l.items; track e.item.id; let i = $index) {
-            <li class="entry" cdkDrag>
+            <!-- Lo que se quita sale deslizándose (ADR-171) -->
+            <li class="entry" cdkDrag animate.leave="hc-leave-row">
               @if (l.canEdit) {
                 <mat-icon class="handle" cdkDragHandle>drag_indicator</mat-icon>
               }

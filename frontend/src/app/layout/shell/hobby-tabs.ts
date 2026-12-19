@@ -182,6 +182,23 @@ export function primarySections<T extends { id: string }>(
         }
       }
     }
+    /* Móvil (ADR-170): pegadas arriba (shell.scss), de borde a borde y de cristal */
+    @media (max-width: 767.98px) {
+      :host {
+        margin: -16px -16px 16px;
+        padding: 6px 4px 0;
+        background: var(--hc-glass, var(--mat-sys-surface));
+        backdrop-filter: saturate(1.4) blur(14px);
+        border-bottom: 1px solid var(--hc-hairline, var(--mat-sys-outline-variant));
+      }
+      .tabs {
+        --mat-tab-divider-height: 0;
+      }
+      .section {
+        margin-bottom: 0;
+        font: var(--mat-sys-label-large);
+      }
+    }
   `,
 })
 export class HobbyTabs {

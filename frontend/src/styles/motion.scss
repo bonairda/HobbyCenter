@@ -1,0 +1,191 @@
+// Movimiento (ADR-170): la app responde y las cosas llegan, no aparecen de golpe.
+// Todo es corto (menos de 0,4 s) y se apaga con «Movimiento reducido» (appearance.scss ya anula
+// animaciones y transiciones con motion-reduced, y con motion-system si el sistema lo pide).
+
+@keyframes hc-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes hc-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes hc-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
+
+// --- Cambio de pantalla -----------------------------------------------------------------------
+// Solo se mueve el contenido: la barra de arriba, la de abajo y las pestañas del hobby se quedan
+// quietas mientras la pantalla nueva sube un poco y aparece.
+.shell__main {
+  view-transition-name: hc-main;
+}
+
+.shell__main > hc-hobby-tabs {
+  view-transition-name: hc-hobby-tabs;
+}
+
+::view-transition-old(hc-main) {
+  animation: hc-fade-out 110ms ease both;
+}
+
+::view-transition-new(hc-main) {
+  animation: hc-rise-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+// --- Tarjetas que llegan en cascada -------------------------------------------------------------
+// Al cargar una rejilla, las primeras tarjetas entran una detrás de otra. Las que se añaden con
+// «Cargar más» entran a la vez, sin esperar.
+hc-item-card,
+.hc-rise {
+  animation: hc-rise-in 340ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@for $i from 1 through 12 {
+  hc-item-card:nth-child(#{$i}),
+  :nth-child(#{$i}) > hc-item-card,
+  .hc-rise:nth-child(#{$i}) {
+    animation-delay: #{($i - 1) * 30}ms;
+  }
+}
+
+// --- Respuesta al tocar -----------------------------------------------------------------------
+// Una tarjeta que lleva a algún sitio se hunde un poco al pulsarla, como un botón
+a:active > .mat-mdc-card,
+a.mat-mdc-card:active,
+a:active > hc-item-card .mat-mdc-card,
+hc-item-card a:active .mat-mdc-card {
+  transform: scale(0.98);
+  transition-duration: 80ms;
+}
+
+// Las marcas de «En tu colección» / «En tu wishlist» saltan al aparecer
+.hc-mark,
+hc-item-card .mark {
+  animation: hc-pop 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+// --- Estados vacíos -----------------------------------------------------------------------------
+// La burbuja salta al aparecer y su icono flota despacio: invita a hacer algo en vez de parecer
+// un error. Dentro de un hobby, la burbuja lleva su color.
+@keyframes hc-float {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+hc-empty-state .bubble {
+  animation: hc-pop 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  .mat-icon {
+    animation: hc-float 3.2s ease-in-out 600ms infinite;
+  }
+}
+
+.shell__main.in-hobby hc-empty-state .bubble {
+  background: var(--hc-hobby-soft, var(--mat-sys-surface-container-high));
+}
+
+// --- Al pulsar ------------------------------------------------------------------------------------
+// PressFeedback (core/theme) marca con .hc-bump lo que se acaba de pulsar: el botón da un pequeño
+// rebote y su icono se encoge y vuelve con un giro. Solo al pulsar, nunca al cargar la pantalla.
+@keyframes hc-bump {
+  30% {
+    transform: scale(0.92);
+  }
+  65% {
+    transform: scale(1.03);
+  }
+}
+
+@keyframes hc-icon-bump {
+  30% {
+    transform: scale(0.72) rotate(-12deg);
+  }
+  65% {
+    transform: scale(1.18) rotate(5deg);
+  }
+}
+
+.hc-bump {
+  animation: hc-bump 380ms cubic-bezier(0.3, 0.7, 0.4, 1);
+
+  .mat-icon {
+    animation: hc-icon-bump 420ms cubic-bezier(0.3, 0.7, 0.4, 1);
+  }
+}
+
+// En la barra inferior rebota solo el icono: la casilla entera saltando se vería brusca
+.shell__bottom-nav .hc-bump {
+  animation: none;
+}
+
+// --- Añadir y quitar --------------------------------------------------------------------------------
+// Iconos que cambian al añadir o quitar (con animate.enter): el nuevo entra girando.
+@keyframes hc-swap-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-90deg);
+  }
+}
+
+// El corazón de la wishlist late dos veces al llenarse
+@keyframes hc-heart-in {
+  0% {
+    transform: scale(0.4);
+  }
+  30% {
+    transform: scale(1.3);
+  }
+  50% {
+    transform: scale(0.95);
+  }
+  70% {
+    transform: scale(1.15);
+  }
+}
+
+// Lo que se quita de una lista se desliza fuera y se apaga antes de desaparecer
+@keyframes hc-leave-row {
+  to {
+    opacity: 0;
+    transform: translateX(32px) scale(0.97);
+  }
+}
+
+// Lo que aparece al añadir (el contador de copias, una fila nueva) se despliega desde arriba
+@keyframes hc-unfold {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+}
+
+// Con dos clases: ganan al rebote del botón, que puede seguir en marcha cuando cambia el icono
+.mat-icon.hc-swap-in {
+  animation: hc-swap-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.mat-icon.hc-heart-in {
+  animation: hc-heart-in 640ms ease-out both;
+}
+
+.hc-leave-row {
+  animation: hc-leave-row 220ms ease-in both;
+}
+
+.hc-unfold {
+  animation: hc-unfold 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}

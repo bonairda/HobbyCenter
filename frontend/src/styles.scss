@@ -3,6 +3,9 @@
 @use '@angular/material' as mat;
 @use './styles/appearance';
 @use './styles/forum';
+@use './styles/brand';
+@use './styles/mobile';
+@use './styles/motion';
 
 html {
   height: 100%;
@@ -193,7 +196,10 @@ body {
 }
 
 .mat-mdc-snack-bar-container {
-  margin-bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+  margin-bottom: max(
+    calc(8px + env(safe-area-inset-bottom, 0px)),
+    calc(var(--hc-bottom-dock) + 8px)
+  ) !important;
 }
 
 a {
@@ -467,7 +473,7 @@ h2,
   box-shadow: var(--mat-sys-level3);
 
   @media (max-width: 767.98px) {
-    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--hc-bottom-dock) + 8px);
   }
 }
 

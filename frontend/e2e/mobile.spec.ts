@@ -106,10 +106,10 @@ test('móvil: la página llega hasta los bordes y respeta las barras del sistema
   await page.goto('/');
   const nav = page.locator('.shell__bottom-nav');
   await expect(nav).toBeVisible();
-  // La barra inferior llega al fondo y deja libre la franja de los gestos
+  // La barra inferior flota sobre la franja de los gestos, separada 8 px (ADR-170)
   const bar = (await nav.boundingBox())!;
-  expect(Math.round(bar.y + bar.height)).toBe(998);
-  expect(Math.round(bar.height)).toBe(88);
+  expect(Math.round(bar.y + bar.height)).toBe(998 - 24 - 8);
+  expect(Math.round(bar.height)).toBe(66);
   const last = (await nav.locator('a').first().boundingBox())!;
   expect(last.y + last.height).toBeLessThanOrEqual(998 - 24);
   // La barra superior empieza bajo la de estado

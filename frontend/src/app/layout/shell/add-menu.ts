@@ -68,13 +68,18 @@ export function canAddAt(url: string): boolean {
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 2px;
+      gap: 3px;
       padding: 0;
       border: 0;
       background: none;
       color: var(--mat-sys-on-surface-variant);
       font: var(--mat-sys-label-small);
       cursor: pointer;
+    }
+    /* Mismo hueco que los iconos de la barra inferior, que llevan la píldora de la activa */
+    button mat-icon {
+      box-sizing: content-box;
+      padding: 3px 16px;
     }
   `,
 })

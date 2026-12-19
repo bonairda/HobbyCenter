@@ -143,3 +143,66 @@ small,
 .muted {
   margin: 0;
 }
+
+// «+1» (episodio, capítulo…) bien a mano: un botón teñido con el color del hobby (ADR-170)
+.going > button {
+  flex: none;
+  background: color-mix(
+    in srgb,
+    var(--hobby-color, var(--mat-sys-primary)) 20%,
+    var(--mat-sys-surface-container-high)
+  );
+  color: var(--mat-sys-on-surface);
+}
+
+.stats a:active {
+  transform: scale(0.97);
+}
+.stats a {
+  transition:
+    transform 120ms ease,
+    background-color 160ms ease;
+}
+
+// Móvil (ADR-170): lo que estás siguiendo y tus sets, en un carrusel que se desliza de lado.
+// Antes era una columna larga que empujaba hacia abajo todo lo demás del hobby.
+@media (max-width: 599.98px) {
+  .stats {
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    gap: 8px;
+    margin-bottom: 24px;
+    a {
+      padding: 12px;
+    }
+    strong {
+      font: var(--mat-sys-headline-small);
+    }
+    span {
+      font: var(--mat-sys-label-medium);
+    }
+  }
+  .continue {
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    grid-auto-columns: 84%;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 16px;
+    margin-inline: -16px;
+    padding: 2px 16px 8px;
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+      display: none;
+    }
+    > * {
+      scroll-snap-align: start;
+    }
+    // Un solo elemento (o el aviso de «nada en marcha»): a lo ancho, sin carrusel
+    &:has(> :only-child) {
+      grid-auto-columns: 100%;
+    }
+  }
+  section {
+    margin-bottom: 24px;
+  }
+}

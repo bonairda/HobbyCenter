@@ -341,6 +341,16 @@ function cents(value: number | null): number | undefined {
       border: 1px solid var(--mat-sys-outline-variant);
       border-radius: var(--hc-radius);
     }
+    @media (max-width: 599.98px) {
+      .more {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+    }
     .more-actions {
       grid-column: 1 / -1;
       display: flex;

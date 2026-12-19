@@ -329,7 +329,7 @@ const RETRIES = 10;
     }
     .sticky {
       position: sticky;
-      bottom: 0;
+      bottom: var(--hc-bottom-dock, 0px);
       padding: 8px 0;
       background: var(--mat-sys-surface);
     }

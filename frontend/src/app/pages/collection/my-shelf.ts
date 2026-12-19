@@ -270,6 +270,34 @@ type Shelf = 'collection' | 'wishlist';
       flex-wrap: wrap;
       margin-bottom: 16px;
     }
+    /* Móvil (ADR-170): las cifras, en fichas iguales; antes saltaban de línea a trompicones */
+    @media (max-width: 599.98px) {
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        div {
+          min-width: 0;
+          padding: 10px 12px;
+          border-radius: var(--hc-radius-sm);
+          background: var(--mat-sys-surface-container);
+        }
+        strong {
+          font: var(--mat-sys-title-large);
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        span {
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+      }
+      .results-bar {
+        justify-content: space-between;
+      }
+    }
     .search {
       flex: 1;
       min-width: 200px;

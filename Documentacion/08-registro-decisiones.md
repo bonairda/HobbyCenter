@@ -2256,3 +2256,37 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 - **Estados por hobby.** En la administración de cada hobby, con el seguimiento activo, se editan sus estados: código, nombre, a qué tipos valen y un nombre por tipo (`hc-tracking-states-editor`). El servidor comprueba lo que se guarda (`TrackingStatesConfig`: hasta 15, códigos únicos, nombre en español, tipos del hobby). En series y películas, «En pausa» pasa a ser solo de las series.
 
 **Consecuencias:** la barra de guardado es la respuesta general; los botones que ya se desactivan o enseñan su propio progreso siguen igual. Lo que se mueve en el menú se puede volver a cambiar desde la administración de la navegación.
+
+### ADR-170 · Identidad visual propia y un móvil con aire <a id="adr-170"></a>
+**Contexto:** en el móvil seguía habiendo zonas cargadas: filtros pegados que saltaban de línea a trompicones, cabeceras con el título y dos o tres botones apretados en la misma fila, chips de tipo en dos o tres filas y cifras de la colección amontonadas. Las barras pegadas abajo (guardar, selección masiva, responder) quedaban tapadas por la barra inferior. Y el aspecto era el de Material sin más: nada que lo hiciera reconocible.
+
+**Decisión:**
+- `styles/brand.scss` da la identidad, encima del tema y de la apariencia personal (ADR-098), solo con `--mat-sys-*` y la escala de esquinas (ADR-113):
+  - **Chispa** (`--hc-spark`): degradado del color principal a ese mismo color girado unos 45° de tono (o al terciario si el navegador no lo admite). Va en el botón principal, en la barrita bajo cada título (`.page-title::after`) y en «Escanear». Dentro de un hobby, la barrita toma su color; los botones no, porque con algunos colores (amarillo, lima) el texto no se leería.
+  - Botones: el principal con chispa y sombra teñida (pesa dos clases: un fondo propio de una pantalla, como `.on`, manda); el de contorno, teñido y con borde del color; todos se hunden al pulsar. Chips en píldora sin borde, la elegida con el color. Anillo de foco propio.
+  - Barras de cristal: la superior y la inferior, translúcidas y difuminadas (`--hc-glass`). La inferior flota separada de los bordes y marca la sección activa con una píldora.
+  - Con alto contraste no hay degradados ni transparencias; con movimiento reducido, no se hunden.
+- `styles/mobile.scss` ordena en el móvil (< 600 px) las piezas que se repiten: `.head` con más de un botón (título arriba, botones repartidos debajo), barras de filtros `.filters|.bar|.toolbar|.sortbar` (buscador a lo ancho, el resto de dos en dos, conmutadores a toda la fila), `.actions` y `.results-bar`. Los chips `.types`, `.cats` o `.hc-scroll-chips` van en una sola fila que se desliza.
+- `--hc-bottom-dock` es lo que ocupa la barra inferior (0 sin ella). Lo usan el hueco final de la página, `.save-bar`, la barra de selección masiva, la respuesta de un tema, la importación y los avisos (snackbar).
+- Pantallas retocadas: catálogo (filtros desplegados en un panel), estantería (cifras en fichas de tres columnas), ficha de un item («Añadir a la colección» a lo ancho y los demás repartidos debajo) y marketplace (filtros extra y anuncios de dos en dos).
+
+**Consecuencias:** una pantalla nueva que use esas clases ya sale ordenada en el móvil; si necesita otra cosa, la pone en sus estilos con más peso. Una barra nueva pegada abajo suma `var(--hc-bottom-dock)` a su `bottom`. La barra inferior mide 66 px y queda 8 px por encima de la franja de los gestos (`e2e/mobile.spec.ts`).
+
+### ADR-171 · Una app que se mueve y un hobby a mano <a id="adr-171"></a>
+**Contexto:** tras el [ADR-170](#adr-170) el móvil tenía aire, pero la app seguía siendo estática: las pantallas y las tarjetas aparecían de golpe y nada respondía al tocarlo. Dentro de un hobby, lo único de su color era la banda de arriba; para cambiar de sección había que subir hasta las pestañas, y en el inicio del hobby las secciones iban en una tira que se deslizaba y escondía casi todas.
+
+**Decisión:**
+- `styles/motion.scss`:
+  - Al cambiar de pantalla solo se mueve el contenido (`view-transition-name: hc-main`): la pantalla nueva sube un poco y aparece. Las barras y las pestañas del hobby se quedan quietas.
+  - Las tarjetas (`hc-item-card`, o lo que lleve `.hc-rise`) entran en cascada, las doce primeras con 30 ms entre una y otra.
+  - Las tarjetas que son enlaces se hunden al pulsarlas, las marcas de colección y wishlist saltan al aparecer, y la burbuja de los estados vacíos salta y su icono flota despacio.
+  - Al pulsar, todo rebota: `PressFeedback` (`core/theme`) escucha los clics de toda la app y marca lo pulsado con `.hc-bump` mientras dura la animación (botones, chips, conmutadores, botones con `aria-pressed`, la barra inferior, los accesos del hobby, y lo que lleve `data-hc-press`). Solo responde a la persona, nunca al cargar.
+  - Añadir y quitar: en la ficha, el icono nuevo entra girando (`animate.enter="hc-swap-in"`) y el corazón de la wishlist late al llenarse (`hc-heart-in`). En un set, el contador de copias se despliega al marcar una carta (`hc-unfold`). Lo que se quita de una lista sale deslizándose (`animate.leave="hc-leave-row"`).
+  - Todo dura menos de 0,7 s y se apaga con «Movimiento reducido» (ADR-098).
+- Cada hobby con su color (`brand.scss`, en `.shell__main.in-hobby`): pestañas, chips y conmutadores elegidos, el campo en el que se escribe y los progresos. Los fondos mezclan su color con la superficie (`--hc-hobby-soft`) y el texto es el normal, para que se lea con cualquier color. La píldora de la barra inferior y la burbuja de los estados vacíos, también.
+- Móvil:
+  - Las pestañas del hobby se quedan pegadas bajo la barra de arriba, de cristal y de borde a borde.
+  - El inicio del hobby muestra sus secciones como un lanzador de cuatro en fila.
+  - «Sigue con…» y los sets van en un carrusel que se desliza de lado, y el «+1» de cada uno es un botón teñido con el color del hobby.
+
+**Consecuencias:** una rejilla nueva de tarjetas propias entra en cascada si sus elementos llevan `.hc-rise`. Una pantalla de hobby no tiene que hacer nada para llevar su color. Las pestañas pegadas ocupan unos 48 px más arriba en el móvil mientras se baja por la página.

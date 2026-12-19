@@ -317,13 +317,47 @@ import { ImportPrompt } from './import-prompt';
       }
     }
     @media (max-width: 599px) {
-      /* En el móvil, una sola tira que se desliza: lo que importa va debajo */
+      /* En el móvil, un lanzador de cuatro en fila (ADR-170): todas las secciones del hobby a
+         la vista y a un toque, como los accesos de un móvil. Antes iban en una tira escondida. */
       .sections {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        margin-inline: -16px;
-        padding: 2px 16px 8px;
-        scrollbar-width: none;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px 6px;
+        margin-bottom: 20px;
+      }
+      .section {
+        flex-direction: column;
+        justify-content: flex-start;
+        gap: 6px;
+        min-height: 0;
+        padding: 4px 2px;
+        border: 0;
+        text-align: center;
+        font: var(--mat-sys-label-medium);
+        span {
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+        }
+        mat-icon {
+          box-sizing: content-box;
+          padding: 12px;
+          border-radius: var(--hc-radius);
+          background: color-mix(
+            in srgb,
+            var(--hobby-color, var(--mat-sys-primary)) 18%,
+            var(--mat-sys-surface-container)
+          );
+          transition: transform 120ms ease;
+        }
+        &:active mat-icon {
+          transform: scale(0.92);
+        }
+        &:hover,
+        &:focus-visible {
+          background: none;
+        }
       }
       .lead {
         display: -webkit-box;

@@ -304,7 +304,7 @@ const MAX_MARKS = 500;
                     ><mat-icon>open_in_new</mat-icon></a
                   >
                   @if (m.quantity > 0) {
-                    <div class="copies">
+                    <div class="copies" animate.enter="hc-unfold">
                       <button
                         type="button"
                         mat-icon-button

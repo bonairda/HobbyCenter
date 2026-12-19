@@ -404,7 +404,11 @@
       </main>
 
       @if (isMobile() && auth.isAuthenticated()) {
-        <nav class="shell__bottom-nav" [attr.aria-label]="t('shell.bottomNav')">
+        <nav
+          class="shell__bottom-nav"
+          [attr.aria-label]="t('shell.bottomNav')"
+          [style.--hc-hobby]="currentHobbyColor()"
+        >
           @for (item of bottomNav(); track item.labelKey) {
             @if (item.labelKey === 'nav.add') {
               <hc-add-menu [hobby]="currentHobby()" />

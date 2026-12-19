@@ -15,6 +15,8 @@ Plantilla:
 
 ## Lo que echó en falta la primera persona que probó la app (0.27.19) — 2026-12-18
 
+**También en esta versión:** identidad visual propia y un móvil con aire ([ADR-170](08-registro-decisiones.md#adr-170)), y movimiento, botones que rebotan al pulsar y cada hobby con su color ([ADR-171](08-registro-decisiones.md#adr-171)). Estaban sin guardar en la copia del PC y se juntaron con esta versión el 2026-12-19.
+
 **Hecho** ([ADR-160](08-registro-decisiones.md#adr-160), [ADR-161](08-registro-decisiones.md#adr-161), [ADR-162](08-registro-decisiones.md#adr-162)):
 - Listas: el enlace de una pública se abre aunque el perfil sea privado; las de otras personas se guardan en «Mis listas» («Guardadas»), y ahí salen también las públicas de la gente que sigues.
 - El fichero de MyAnimeList busca cada obra en AniList por su número y trae lo que falta, como la lista en línea.

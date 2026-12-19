@@ -109,7 +109,7 @@ export type BulkChange = Omit<BulkEditRequest, 'itemIds'>;
   styles: `
     .bar {
       position: sticky;
-      bottom: 12px;
+      bottom: calc(var(--hc-bottom-dock, 0px) + 12px);
       z-index: 5;
       display: flex;
       flex-wrap: wrap;
