@@ -295,6 +295,42 @@ class SetsTests {
 			.isEqualTo(promo.toString());
 	}
 
+	/** La administración elige otra portada y puede volver a la automática (ADR-173). */
+	@Test
+	void theTeamCanChooseTheCover() {
+		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
+		LoggedIn ana = auth.registerVerifyAndLogin();
+		LoggedIn admin = auth.admin(jdbc);
+		String tag = UUID.randomUUID().toString().substring(0, 8);
+		String code = "E" + tag;
+		UUID cheap = price(card("Barata " + tag, code, "Elegida " + tag, "1", "COMMON"), "Common", 10);
+		UUID dear = price(card("Cara " + tag, code, "Elegida " + tag, "2", "RARE"), "Hyper rare", 90000);
+		String url = "/api/v1/admin/items/" + cheap + "/set-cover";
+		assertThat(send(ana, "PUT", url, null)).hasStatus(403);
+		assertThat(send(admin, "PUT", url, null)).hasStatus(204);
+		assertCover(ana, code, cheap, true);
+
+		// Si la carta elegida deja de estar publicada, vuelve la más cara
+		jdbc.sql("UPDATE items SET status = 'REJECTED' WHERE id = :id").param("id", cheap).update();
+		assertCover(ana, code, dear, false);
+		jdbc.sql("UPDATE items SET status = 'PUBLISHED' WHERE id = :id").param("id", cheap).update();
+
+		assertThat(send(admin, "DELETE", "/api/v1/admin/items/" + dear + "/set-cover", null)).hasStatus(204);
+		assertCover(ana, code, dear, false);
+		// Algo que no es una carta no está en ninguna expansión
+		assertThat(send(admin, "PUT", "/api/v1/admin/items/" + item("Juego " + tag) + "/set-cover", null))
+			.hasStatus(422);
+	}
+
+	private void assertCover(LoggedIn who, String code, UUID cover, boolean chosen) {
+		String key = "card:" + CARD_TYPE + ":"
+				+ Base64.getUrlEncoder().withoutPadding().encodeToString(code.getBytes(StandardCharsets.UTF_8));
+		assertThat(send(who, "GET", "/api/v1/hobbies/tcg/sets/" + key, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.set.cover.id").isEqualTo(cover.toString());
+			assertThat(json).extractingPath("$.coverChosen").isEqualTo(chosen);
+		});
+	}
+
 	private UUID price(UUID card, String rarity, int cents) {
 		jdbc.sql("""
 				UPDATE items SET attributes = attributes || jsonb_build_object('rarityDetail', CAST(:r AS text), 'marketPrice',

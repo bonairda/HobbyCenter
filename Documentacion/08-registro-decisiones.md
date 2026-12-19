@@ -2303,7 +2303,7 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 
 **Consecuencias:** `TrackingStates` (estados equivalentes) sigue valiendo para logros, retos e importaciones, donde se suman. Si un hobby cambia el nombre de un estado, pasa a ser otro en el panel.
 
-### ADR-173 · La portada de una expansión es su carta más cara <a id="adr-173"></a>
+### ADR-173 · La portada de una expansión es su carta más cara, o la que elija el equipo <a id="adr-173"></a>
 **Contexto:** la portada de una expansión era su primera carta con imagen, casi siempre una común. Primero se pidió una SAR (*Special Illustration Rare*) y, al verlo (0.27.21), la más cara sin más: hay promos e hiper raras que valen más. `rarity` agrupa rarezas de todos los juegos y no las distingue, y no todas las expansiones tienen: las SAR existen desde Escarlata y Púrpura.
 
 **Decisión:**
@@ -2311,6 +2311,7 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 - `cover` (atributo) y `coverValue` (valor preferido) quedan como opción: si se rellenan, gana la más cara con ese valor. De serie van vacíos (V106 quita la preferencia por las SAR).
 - Atributo nuevo `rarityDetail` («Rareza exacta»), la rareza tal cual la da TCGdex. Es una lista abierta ([ADR-139](#adr-139)), así que también se puede filtrar por ella. V105 vuelve a pedir Pokémon para rellenarlo.
 - Se edita en la administración, junto al resto de atributos de las expansiones.
+- Quien tiene `content.item.write` puede elegir otra desde la página de la expansión («Elegir portada» y tocar una carta) o volver a la más cara. Se guarda en `set_covers` y queda en la auditoría. Si la carta elegida deja de estar publicada o cambia de expansión, vuelve la automática; si se une con otra, pasa a la que queda.
 
 **Consecuencias:** otro juego puede elegir su rareza sin tocar código. La portada puede cambiar si cambian los precios. Mientras a una expansión le falten precios, su portada es la más cara de las que ya lo tienen.
 

@@ -95,6 +95,7 @@ Administración (🛡️ `config.read` para leer, `config.write` para escribir; 
 | GET/PUT/DELETE | `/admin/content-types/{id}` | Detalle / editar / borrar |
 | GET/POST | `/admin/content-types/{id}/schemas` | Versiones / crear borrador (409 `draft-exists`) |
 | PUT | `/admin/content-types/{id}/set-grouping` | Sets del tipo ([ADR-116](08-registro-decisiones.md#adr-116)): `{key?, name?, number?, rarity?, group?, cover?, coverValue?, price?}` con atributos del esquema publicado (rareza y grupo, de lista de opciones; `cover`, `coverValue` y `price` eligen la portada, [ADR-173](08-registro-decisiones.md#adr-173)); sin `key` ni `name` se quitan. `config.write` |
+| PUT · DELETE | `/admin/items/{id}/set-cover` | `content.item.write` | Poner esa carta de portada de su expansión o volver a la automática ([ADR-173](08-registro-decisiones.md#adr-173)); 422 `not-in-set`. `GET /hobbies/{hobby}/sets/{key}` trae `coverChosen` |
 | GET/PUT/DELETE | `/admin/schemas/{id}` | Ver / sustituir atributos del borrador / descartar borrador |
 | POST | `/admin/schemas/{id}/publish` | Publicar (422 `empty-schema`, `schema-not-draft`) |
 | POST | `/admin/schemas/{id}/validate` | Valida `{values}` contra el schema → `{valid, errors[{key, code}]}` |

@@ -19,6 +19,8 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { patchMyItem } from '../../api/fn/collection-controller/patch-my-item';
 import { autocompleteItems } from '../../api/fn/items-controller/autocomplete-items';
+import { chooseSetCover } from '../../api/fn/admin-items-controller/choose-set-cover';
+import { clearSetCover } from '../../api/fn/admin-items-controller/clear-set-cover';
 import { copyList } from '../../api/fn/lists-controller/copy-list';
 import { openListFill } from '../../shared/list-fill-dialog';
 import { openListShare } from '../../shared/list-share-dialog';
@@ -185,7 +187,34 @@ const MAX_MARKS = 500;
                 <mat-icon>favorite_border</mat-icon>{{ t('sets.wishlistMissing') }}
               </button>
             }
+            @if (canChooseCover() && !choosing()) {
+              <button mat-stroked-button type="button" (click)="startChoosing()">
+                <mat-icon>wallpaper</mat-icon>{{ t('sets.cover.choose') }}
+              </button>
+            }
           </section>
+
+          <!-- La portada de la expansión la puede elegir la administración (ADR-173) -->
+          @if (choosing()) {
+            <section class="choosing" role="status" animate.enter="hc-unfold">
+              <mat-icon aria-hidden="true">wallpaper</mat-icon>
+              <p>
+                {{
+                  detail()?.coverChosen
+                    ? t('sets.cover.leadChosen', { title: s.cover?.title })
+                    : t('sets.cover.lead')
+                }}
+              </p>
+              @if (detail()?.coverChosen) {
+                <button mat-stroked-button type="button" [disabled]="busy()" (click)="clearCover()">
+                  <mat-icon>auto_awesome</mat-icon>{{ t('sets.cover.auto') }}
+                </button>
+              }
+              <button mat-button type="button" class="hc-labelled" (click)="choosing.set(false)">
+                {{ t('common.cancel') }}
+              </button>
+            </section>
+          }
 
           @if (s.mine) {
             <section class="own" [attr.aria-label]="t('sets.ownTitle')">
@@ -253,7 +282,7 @@ const MAX_MARKS = 500;
             }
           </div>
 
-          @if (auth.isAuthenticated()) {
+          @if (auth.isAuthenticated() && !choosing()) {
             <form class="bulk" (submit)="$event.preventDefault(); markNumbers(nums.value, true)">
               <mat-form-field subscriptSizing="dynamic">
                 <mat-label>{{ t('sets.byNumbers') }}</mat-label>
@@ -281,8 +310,26 @@ const MAX_MARKS = 500;
           <p class="muted shown">{{ t('sets.shown', { count: visible().length }) }}</p>
           <ul class="checklist" role="list">
             @for (m of visible(); track m.item.id) {
-              <li class="tile" [class.owned]="m.quantity > 0">
-                @if (auth.isAuthenticated()) {
+              <li
+                class="tile"
+                [class.owned]="!choosing() && m.quantity > 0"
+                [class.pick]="choosing()"
+              >
+                @if (choosing()) {
+                  <button
+                    type="button"
+                    class="toggle"
+                    [attr.aria-pressed]="m.item.id === s.cover?.id"
+                    [class.current]="m.item.id === s.cover?.id"
+                    [disabled]="busy() || !m.item.coverUrl"
+                    (click)="chooseCover(m)"
+                  >
+                    <ng-container
+                      [ngTemplateOutlet]="tileBody"
+                      [ngTemplateOutletContext]="{ $implicit: m }"
+                    />
+                  </button>
+                } @else if (auth.isAuthenticated()) {
                   <button
                     type="button"
                     class="toggle"
@@ -361,7 +408,7 @@ const MAX_MARKS = 500;
               } @else {
                 <hc-cover-placeholder [title]="m.item.title" icon="style" [hobby]="hobby()" />
               }
-              @if (m.quantity > 0) {
+              @if (choosing() ? m.item.id === s.cover?.id : m.quantity > 0) {
                 <span class="check card-owned"><mat-icon>check</mat-icon></span>
               }
               @if (m.quantity > 1) {
@@ -455,6 +502,24 @@ const MAX_MARKS = 500;
       border-radius: var(--hc-radius);
       background: var(--mat-sys-surface-container-low);
     }
+    .choosing {
+      position: sticky;
+      top: 8px;
+      z-index: 2;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: var(--hc-radius);
+      background: var(--mat-sys-secondary-container);
+      color: var(--mat-sys-on-secondary-container);
+      p {
+        flex: 1 1 240px;
+        margin: 0;
+      }
+    }
     .due {
       width: 180px;
     }
@@ -513,12 +578,13 @@ const MAX_MARKS = 500;
         cursor: progress;
       }
     }
-    .tile:not(.owned) .cover img,
-    .tile:not(.owned) .cover hc-cover-placeholder {
+    .tile:not(.owned, .pick) .cover img,
+    .tile:not(.owned, .pick) .cover hc-cover-placeholder {
       opacity: 0.45;
       filter: grayscale(0.7);
     }
-    .tile.owned .toggle {
+    .tile.owned .toggle,
+    .tile .toggle.current {
       border-color: var(--mat-sys-primary);
     }
     .cover {
@@ -682,6 +748,48 @@ export class SetDetail {
       this.auth.isAuthenticated();
       untracked(() => this.load(hobby, key));
     });
+  }
+
+  /** La administración toca una carta y pasa a ser la portada, en vez de marcarla como mía (ADR-173). */
+  protected readonly choosing = signal(false);
+  protected readonly canChooseCover = computed(
+    () => this.summary()?.kind === 'CARD' && this.auth.hasPermission('content.item.write'),
+  );
+
+  protected startChoosing(): void {
+    this.filter.set('all');
+    this.choosing.set(true);
+  }
+
+  protected chooseCover(m: SetMemberView): Promise<void> {
+    return this.saveCover(
+      () => this.api.invoke(chooseSetCover, { id: m.item.id }),
+      'sets.cover.saved',
+    );
+  }
+
+  protected async clearCover(): Promise<void> {
+    const cover = this.summary()?.cover;
+    if (cover) {
+      await this.saveCover(
+        () => this.api.invoke(clearSetCover, { id: cover.id }),
+        'sets.cover.cleared',
+      );
+    }
+  }
+
+  private async saveCover(save: () => Promise<unknown>, message: string): Promise<void> {
+    this.busy.set(true);
+    try {
+      await save();
+      this.choosing.set(false);
+      await this.load(this.hobby(), this.key());
+      this.toast(message);
+    } catch (e) {
+      this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 4000 });
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected numberOf(m: SetMemberView): string {

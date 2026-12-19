@@ -292,7 +292,8 @@
     "donation-pending": "You already offered it for this list.",
     "donation-closed": "That donation is no longer pending.",
     "item-not-released": "It is not out yet: you can only plan it or ask to be told.",
-    "item-already-released": "It is already out."
+    "item-already-released": "It is already out.",
+    "not-in-set": "This card is not in any expansion."
   },
   "auth": {
     "fields": {
@@ -3824,7 +3825,15 @@
     "copyLess": "One copy less of {{title}}",
     "copyMore": "One more copy of {{title}}",
     "myLists": "My lists",
-    "empty": "Empty"
+    "empty": "Empty",
+    "cover": {
+      "choose": "Choose cover",
+      "lead": "Tap the card you want as the cover. Right now it is the most expensive one.",
+      "leadChosen": "The chosen cover is \"{{title}}\". Tap another card or go back to the most expensive one.",
+      "auto": "Use the most expensive",
+      "saved": "Cover changed.",
+      "cleared": "The cover is the most expensive card again."
+    }
   },
   "itemParts": {
     "range": "Go to",

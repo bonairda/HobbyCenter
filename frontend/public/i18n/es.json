@@ -292,7 +292,8 @@
     "donation-pending": "Ya la has ofrecido para esta lista.",
     "donation-closed": "Esa donación ya no está pendiente.",
     "item-not-released": "Aún no ha salido: solo puedes dejarlo pendiente o pedir que te avisemos.",
-    "item-already-released": "Ya ha salido."
+    "item-already-released": "Ya ha salido.",
+    "not-in-set": "Esta carta no está en ninguna expansión."
   },
   "auth": {
     "fields": {
@@ -3824,7 +3825,15 @@
     "copyLess": "Una copia menos de {{title}}",
     "copyMore": "Una copia más de {{title}}",
     "myLists": "Mis listas",
-    "empty": "Vacía"
+    "empty": "Vacía",
+    "cover": {
+      "choose": "Elegir portada",
+      "lead": "Toca la carta que quieras de portada. Ahora sale sola la más cara.",
+      "leadChosen": "La portada elegida es «{{title}}». Toca otra carta o vuelve a la más cara.",
+      "auto": "Usar la más cara",
+      "saved": "Portada cambiada.",
+      "cleared": "La portada vuelve a ser la carta más cara."
+    }
   },
   "itemParts": {
     "range": "Ir a",

@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -114,6 +115,22 @@ class AdminItemsController {
 	@PreAuthorize("hasAuthority('content.item.moderate')")
 	ItemDetailView mergeItem(@PathVariable UUID id, @Valid @RequestBody MergeItemRequest request) {
 		return service.merge(id, request.targetId());
+	}
+
+	/** Esta carta es la portada de su expansión (ADR-173). */
+	@PutMapping("/items/{id}/set-cover")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@PreAuthorize("hasAuthority('content.item.write')")
+	void chooseSetCover(@PathVariable UUID id) {
+		service.chooseSetCover(id);
+	}
+
+	/** La expansión de esta carta vuelve a la portada automática: su carta más cara. */
+	@DeleteMapping("/items/{id}/set-cover")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@PreAuthorize("hasAuthority('content.item.write')")
+	void clearSetCover(@PathVariable UUID id) {
+		service.clearSetCover(id);
 	}
 
 	@PostMapping("/items/{id}/relations")

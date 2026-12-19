@@ -511,7 +511,9 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 
 ## Versión 0.27.21 (V106) <a id="v106"></a>
 
-[ADR-173](08-registro-decisiones.md#adr-173). Sin tablas nuevas. **Configuration:** la carta de TCG pierde `cover` y `coverValue` de su `set_grouping`; la portada sale de `price`.
+[ADR-173](08-registro-decisiones.md#adr-173). 
+- **Content:** `set_covers` (nueva): clave (`content_type_id`, `set_value`), `item_id` y `chosen_at`. La portada que eligió la administración para una expansión; se borra con la carta.
+- **Configuration:** la carta de TCG pierde `cover` y `coverValue` de su `set_grouping`; la portada sale de `price`.
 
 ## Resumen de cambios frente a la lista de v3
 

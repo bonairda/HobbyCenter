@@ -125,6 +125,9 @@ public interface ItemCatalog {
 	/** Set de cartas de cada item (los que no estén en ninguno no aparecen). */
 	Map<UUID, CatalogSetRef> catalogSetOf(Collection<UUID> itemIds);
 
+	/** Si esa portada de un set de cartas la eligió la administración en vez de salir por precio (ADR-173). */
+	boolean catalogSetCoverChosen(UUID contentTypeId, String value, UUID coverItemId);
+
 	/** Items publicados de un hobby que son una serie (ADR-101): algo forma parte de ellos. */
 	List<UUID> seriesIn(UUID hobbyId);
 

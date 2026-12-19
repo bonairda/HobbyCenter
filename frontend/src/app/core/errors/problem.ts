@@ -90,6 +90,7 @@ export const KNOWN_PROBLEMS: ReadonlySet<string> = new Set([
   'invalid-transition',
   'invalid-website',
   'item-already-released',
+  'not-in-set',
   'item-not-found',
   'item-not-in-hobby',
   'item-not-published',

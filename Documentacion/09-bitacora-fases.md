@@ -15,7 +15,7 @@ Plantilla:
 
 ## La carta más cara, en portada (0.27.21) — 2026-12-19
 
-**Hecho** ([ADR-173](08-registro-decisiones.md#adr-173), cambiada), a petición del propietario: la portada de cada expansión es su carta más cara, sin preferir las SAR. La rareza preferida se queda como opción en la administración, vacía de serie.
+**Hecho** ([ADR-173](08-registro-decisiones.md#adr-173), cambiada), a petición del propietario: la portada de cada expansión es su carta más cara, sin preferir las SAR. La rareza preferida se queda como opción en la administración, vacía de serie. Y el equipo puede elegir la portada de cada expansión desde su página.
 
 ---
 
