@@ -99,7 +99,7 @@ test('el catálogo conserva lo cargado con «Cargar más» y la posición', asyn
 /** Catálogo filtrado → ficha → catálogo → otra ficha → volver: siempre al catálogo, no a una ficha. */
 test('de ficha en ficha, volver lleva al catálogo filtrado', async ({ page }) => {
   await login(page, admin);
-  const catalog = /\/h\/gaming\/catalog\/GAME\?.*sort=/;
+  const catalog = /\/h\/gaming\/catalog\?.*sort=/;
   const open = async (n: number) => {
     await page.locator('hc-item-card a').nth(n).click();
     await expect(page).toHaveURL(/\/h\/gaming\/items\//);
@@ -109,7 +109,6 @@ test('de ficha en ficha, volver lleva al catálogo filtrado', async ({ page }) =
   for (const back of [() => link.click(), () => page.goBack()]) {
     await page.goto('/h/gaming');
     await page.getByRole('tab', { name: 'Catálogo' }).click();
-    await page.locator('mat-chip-option, [role=option]', { hasText: 'Juego' }).first().click();
     await page.getByRole('combobox', { name: 'Ordenar' }).click();
     await page.getByRole('option', { name: 'Título' }).click();
     await expect(page).toHaveURL(catalog);

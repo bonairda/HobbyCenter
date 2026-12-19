@@ -40,6 +40,8 @@ test('la colección se filtra por copias', async ({ page, request }) => {
   const copies = async (option: RegExp) => {
     await page.getByRole('combobox', { name: 'Copias' }).click();
     await page.getByRole('option', { name: option }).click();
+    // La lista se cierra con una animación: abrirla otra vez antes la dejaba a medias
+    await expect(page.getByRole('listbox')).toHaveCount(0);
   };
   await expect(cards).toHaveCount(1);
   await copies(/Repetidos/);

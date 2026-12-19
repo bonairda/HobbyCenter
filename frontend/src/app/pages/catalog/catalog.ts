@@ -511,8 +511,14 @@ export class Catalog {
     // El menú se refresca con objetos nuevos: si es la misma, la lista no empieza de cero
     equal: (a, b) => a?.code === b?.code,
   });
-  /** Tipo con el que se busca: el de la ruta o el de la sección (así salen ya sus filtros). */
-  private readonly searchType = computed(() => this.type() ?? this.section()?.contentType);
+  /** Tipo con el que se busca: el de la ruta, el de la sección o el único con items (así salen ya sus filtros). */
+  private readonly searchType = computed(
+    () => this.type() ?? this.section()?.contentType ?? this.onlyType(),
+  );
+  private readonly onlyType = computed(() => {
+    const used = Object.entries(this.typeCounts() ?? {}).filter(([, n]) => n > 0);
+    return used.length === 1 ? used[0][0] : undefined;
+  });
   protected readonly filterable = computed(() =>
     this.attributes().filter(
       (a) =>
@@ -549,6 +555,8 @@ export class Catalog {
   /** Recuento por atributo y valor para la búsqueda actual (solo con un tipo elegido). */
   private readonly facets = signal<Record<string, Record<string, number>>>({});
   private readonly typeCounts = signal<Record<string, number> | null>(null);
+  /** Ya se sabe qué tipos tienen items (o no se ha podido saber). */
+  private readonly countsReady = signal(false);
   private page = 0;
   /** Lo último que puso esta pantalla en la URL: si llega otra cosa, la ha pedido el buscador de arriba. */
   private syncedQuery = '';
@@ -590,9 +598,15 @@ export class Catalog {
     effect(() => {
       const slug = this.hobby();
       const type = this.searchType();
+      const ready = this.countsReady();
       this.language.current();
       this.section();
       untracked(() => {
+        // Sin saber aún si hay un solo tipo, buscar borraría de la URL los filtros de ese tipo
+        if (!type && !ready) {
+          this.loading.set(true);
+          return;
+        }
         // El estado inicial sale de la URL (enlace compartido, volver atrás)
         const params = this.route.snapshot.queryParamMap;
         this.q.set(params.get('q') ?? '');
@@ -632,11 +646,15 @@ export class Catalog {
 
   private loadHobby(slug: string): void {
     if (this.hobbyDetail()?.hobby.slug !== slug) this.typeCounts.set(null);
+    this.countsReady.set(this.typeCounts() !== null);
     this.notFound.set(false);
     this.api
       .invoke(countItemsByType, { hobby: slug })
       .then((c) => this.typeCounts.set(c))
-      .catch(() => this.typeCounts.set(null));
+      .catch(() => this.typeCounts.set(null))
+      .finally(() => {
+        if (this.hobby() === slug) this.countsReady.set(true);
+      });
     this.api
       .invoke(getActiveHobby, { slug })
       .then((d) => this.hobbyDetail.set(d))
