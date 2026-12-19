@@ -8,4 +8,5 @@ export interface ScanTextView {
   items: Array<ItemCardView>;
   nameFound: boolean;
   reading: ScanReadingView;
+  seen: boolean;
 }

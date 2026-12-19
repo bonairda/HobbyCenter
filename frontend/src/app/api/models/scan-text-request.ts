@@ -4,6 +4,7 @@
 export interface ScanTextRequest {
   footer?: string;
   hobby: string;
+  picture?: string;
   section?: string;
   text?: string;
 }

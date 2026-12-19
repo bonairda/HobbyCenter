@@ -318,6 +318,8 @@ Implementado en `V10__gaming_integration.sql` (Fase 7). Hobby, tipo destino e it
 
 **item_codes** (Content) — PK (`code varchar(20)`, `item_id` FK items cascade), `added_by uuid`, `created_at`. Índice por `item_id`. Códigos de barras (EAN/UPC/ISBN, solo dígitos y X) que los usuarios confirmaron al escanear ([ADR-059](08-registro-decisiones.md#adr-059)).
 
+**item_pictures** (Content) — PK `item_id` (FK items cascade), `file_id uuid` (la portada de la que se sacó), `fine bytea` (12 × 12 × 3 bytes con signo), `coarse bytea` (6 × 6 × 3), `computed_at`. Huella del dibujo de la portada de cada carta (tipos con `set_grouping`) para reconocerla por la imagen ([ADR-159](08-registro-decisiones.md#adr-159)); `fine`/`coarse` null si la imagen no se pudo leer. Si `file_id` no es la portada actual, se vuelve a calcular.
+
 **releases** (System) — `version varchar(20)` PK (`MAJOR.MINOR.PATCH`), `released_on date`, `title_i18n jsonb`, `changes jsonb` (`[{type: NEW|IMPROVED|FIXED|SECURITY, text: {es, en}}]`), `published bool`, `created_at`, `updated_at`, `updated_by` ([ADR-060](08-registro-decisiones.md#adr-060)).
 
 > V38 también crea el permiso `system.release.manage` (ADMIN y SUPER_ADMIN), el menú HOBBY «Escanear» (`/h/:hobby/scan`, módulo `COLLECTION`), MAIN «Novedades» (`/changelog`) y ADMIN «Novedades» (`/admin/releases`), y siembra las versiones 0.1.0 a 0.17.0 y 0.15.1.

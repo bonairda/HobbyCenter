@@ -64,9 +64,12 @@ class ItemScanService {
 
 	private final ItemConflicts conflicts;
 
+	private final CardPictureMatcher pictures;
+
 	ItemScanService(JdbcClient jdbc, ItemRepository items, ItemViews views, HobbyCatalog catalog, RateLimiter limiter,
-			Clock clock, ItemConflicts conflicts) {
+			Clock clock, ItemConflicts conflicts, CardPictureMatcher pictures) {
 		this.conflicts = conflicts;
+		this.pictures = pictures;
 		this.jdbc = jdbc;
 		this.items = items;
 		this.views = views;
@@ -130,8 +133,9 @@ class ItemScanService {
 	/**
 	 * @param exact el item que es esa misma impresión; null si no está en el catálogo o no se sabe
 	 * @param nameFound el primero se llama como lo leído, no solo se parece
+	 * @param seen el dibujo de la foto es el de {@code exact} con seguridad (ADR-159)
 	 */
-	record TextMatches(List<ItemCardView> items, UUID exact, CardReading reading, boolean nameFound) {
+	record TextMatches(List<ItemCardView> items, UUID exact, CardReading reading, boolean nameFound, boolean seen) {
 	}
 
 	private record TextRow(UUID id, double name, boolean inSet, boolean inNumber, Integer year) {
@@ -160,6 +164,15 @@ class ItemScanService {
 	 * atributos son ({@code set_grouping}).
 	 */
 	TextMatches byText(String hobby, String section, String text, String footer) {
+		return byText(hobby, section, text, footer, null);
+	}
+
+	/**
+	 * Lo mismo con la huella del dibujo de la foto (ADR-159): los parecidos entran como
+	 * candidatos y suben; si el dibujo es seguro y solo hay una carta con él (o el pie dice
+	 * cuál de sus reimpresiones), es esa aunque el texto no se haya leído.
+	 */
+	TextMatches byText(String hobby, String section, String text, String footer, CardPicture.Query picture) {
 		List<ContentTypeSummary> types = types(hobby);
 		List<String> lines = lines(text);
 		CardReading reading = CardReading.of(footer, java.time.LocalDate.now(clock).getYear());
@@ -168,12 +181,18 @@ class ItemScanService {
 			.filter(g -> g != null && g.number() != null)
 			.findFirst()
 			.orElse(null);
-		if (lines.isEmpty() && (grouping == null || reading.numbers().isEmpty())) {
-			return new TextMatches(List.of(), null, reading, false);
+		boolean drawn = picture != null && grouping != null;
+		if (lines.isEmpty() && (grouping == null || reading.numbers().isEmpty()) && !drawn) {
+			return new TextMatches(List.of(), null, reading, false, false);
 		}
 		if (!limiter.tryAcquire("item-scan-text|" + CurrentUser.id(), TEXT_SCANS_PER_MINUTE, Duration.ofMinutes(1))) {
 			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "rate-limited", "Too many scans, try again later");
 		}
+		String sectionAttr = CardSets.sectionAttribute(types, section);
+		CardPictureMatcher.Result seen = !drawn ? CardPictureMatcher.Result.NONE
+				: pictures.match(types.stream().filter(t -> t.setGrouping() != null).map(ContentTypeSummary::id).toList(),
+						sectionAttr, section, picture);
+		List<UUID> pictured = seen.candidates().stream().map(CardPictureMatcher.Candidate::id).toList();
 		List<TextRow> rows = jdbc.sql("""
 				WITH candidates AS (
 				  SELECT i.id, similarity(hc_unaccent(lower(i.title)), l.line) AS score
@@ -188,6 +207,9 @@ class ItemScanService {
 				  WHERE CAST(:numbers AS text) <> '' AND i.deleted_at IS NULL AND i.content_type_id IN (:types)
 				    AND upper(ltrim(i.attributes ->> CAST(:numberAttr AS text), '0')) = ANY(string_to_array(:numbers, ' '))
 				    AND upper(i.attributes ->> CAST(:setAttr AS text)) = ANY(string_to_array(:codes, ' '))
+				  UNION ALL
+				  -- Los de dibujo parecido (ADR-159)
+				  SELECT i.id, 0.0 FROM items i WHERE i.id IN (:pictured)
 				), scored AS (
 				  SELECT id, max(score) AS name_score FROM candidates GROUP BY id
 				)
@@ -206,8 +228,9 @@ class ItemScanService {
 				LIMIT :limit
 				""")
 			.param("types", types.stream().map(ContentTypeSummary::id).toList())
-			.param("sectionAttr", CardSets.sectionAttribute(types, section))
+			.param("sectionAttr", sectionAttr)
 			.param("section", section)
+			.param("pictured", pictured.isEmpty() ? List.of(NO_ITEM) : pictured)
 			.param("setAttr", grouping == null ? null : grouping.key())
 			.param("numberAttr", grouping == null ? null : grouping.number())
 			.param("codes", String.join(" ", reading.tokens()))
@@ -220,12 +243,36 @@ class ItemScanService {
 			.list();
 		boolean named = rows.stream().anyMatch(r -> r.name() >= NAME_FOUND);
 		List<TextRow> best = rows.stream()
-			.sorted(java.util.Comparator.comparingDouble((TextRow r) -> r.score(reading, named)).reversed())
+			.sorted(java.util.Comparator
+				.comparingDouble((TextRow r) -> r.score(reading, named) + pictureBonus(seen, r.id()))
+				.reversed())
 			.limit(MAX_RESULTS)
 			.toList();
 		UUID exact = exact(best, reading, named);
+		boolean sure = false;
+		if (seen.confident()) {
+			// El pie dice cuál de las reimpresiones con ese dibujo; si no, solo vale si hay una
+			if (exact == null && seen.sameArt().size() == 1) {
+				exact = seen.sameArt().iterator().next();
+			}
+			sure = exact != null && seen.sameArt().contains(exact);
+		}
 		return new TextMatches(cards(best.stream().map(TextRow::id).toList()), exact, reading,
-				!best.isEmpty() && best.getFirst().name() >= NAME_FOUND);
+				!best.isEmpty() && best.getFirst().name() >= NAME_FOUND, sure);
+	}
+
+	/** Id que no existe, para un {@code IN} sin candidatos. */
+	private static final UUID NO_ITEM = new UUID(0, 0);
+
+	/**
+	 * Cuánto sube un candidato por su dibujo: mucho si es el reconocido con seguridad (pesa
+	 * más que un nombre mal leído), algo si solo se parece.
+	 */
+	private static double pictureBonus(CardPictureMatcher.Result seen, UUID id) {
+		if (seen.confident() && seen.sameArt().contains(id)) {
+			return 3;
+		}
+		return Math.max(0, seen.scoreOf(id) - 0.5) * 4;
 	}
 
 	/**

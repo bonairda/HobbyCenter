@@ -861,6 +861,8 @@ export class Scan implements OnDestroy {
   /** Fotos leídas en las que se ha encontrado la carta. */
   private shots = 0;
   private best: ScanTextView | null = null;
+  /** Huella del dibujo de la última foto (ADR-159): se manda con cada búsqueda de esa foto. */
+  private picture: string | null = null;
 
   /**
    * Una foto de la carta, leída y borrada (ADR-158). Termina en cuanto se sabe qué carta es
@@ -884,6 +886,13 @@ export class Scan implements OnDestroy {
         discard(photo);
       }
       if (stale()) return;
+      // Antes de leer nada, el dibujo (ADR-159): si se reconoce con seguridad, no hace falta el texto
+      this.picture = cuts.picture;
+      if (this.picture) {
+        const drawn = await this.identify({ text: '', footer: '' });
+        if (stale()) return;
+        if (this.isSure(drawn)) return this.finish(drawn);
+      }
       // Primero el nombre y la franja del número: casi siempre basta, y en un móvil cada una cuesta
       // El nombre, como letra oscura (la mayoría); si no basta, también como letra blanca (ADR-158)
       const first = await this.ocr(
@@ -947,21 +956,30 @@ export class Scan implements OnDestroy {
 
   /** Busca lo leído, junto con lo de la lectura anterior. */
   private async identify(read: { text: string; footer: string }): Promise<ScanTextView | null> {
-    // Sin letras ni números no hay nada que buscar (y las búsquedas por minuto tienen límite)
-    if (!/[a-z]{3}/i.test(read.text) && !/\d{2}/.test(read.footer)) return this.best;
+    // Sin letras, números ni dibujo no hay nada que buscar (y las búsquedas por minuto tienen límite)
+    const empty = !/[a-z]{3}/i.test(read.text) && !/\d{2}/.test(read.footer);
+    if (empty && !this.picture) return this.best;
     const found = await this.findText(
       clean(read.text + '\n' + this.heard.text, 2000),
       clean(read.footer + '\n' + this.heard.footer, 1000),
+      this.picture,
     );
-    this.text.set(read.text);
-    this.footer.set(read.footer);
-    if (found?.items.length && (found.nameFound || !this.best?.nameFound)) this.best = found;
+    if (read.text || read.footer) {
+      this.text.set(read.text);
+      this.footer.set(read.footer);
+    }
+    if (
+      found?.items.length &&
+      (found.seen || found.nameFound || !(this.best?.nameFound || this.best?.seen))
+    ) {
+      this.best = found;
+    }
     return found;
   }
 
-  /** La edición, y además se llama como lo leído. */
+  /** La edición, y además se llama como lo leído o su dibujo es ese con seguridad (ADR-159). */
   private isSure(found: ScanTextView | null): boolean {
-    return !!found?.exactItemId && found.nameFound;
+    return !!found?.exactItemId && (found.nameFound || found.seen);
   }
 
   /**
@@ -1083,6 +1101,7 @@ export class Scan implements OnDestroy {
               ],
               cuts.footers,
               'block',
+              cuts.picture,
             );
           } finally {
             discard(cuts.name, cuts.title, ...cuts.footers);
@@ -1106,13 +1125,14 @@ export class Scan implements OnDestroy {
     names: { image: HTMLCanvasElement | null; tone: TextTone }[],
     footers: HTMLCanvasElement[],
     layout: 'page' | 'block',
+    picture: string | null = null,
   ): Promise<void> {
     this.busy.set(true);
     this.progress.set(0);
     try {
       const read = await this.ocr(names, footers, layout, (p) => this.progress.set(p));
       this.busy.set(false);
-      const found = await this.lookupText(read.text, read.footer);
+      const found = await this.lookupText(read.text, read.footer, picture);
       if (found !== undefined) this.openResult(found);
     } catch {
       this.busy.set(false);
@@ -1130,7 +1150,8 @@ export class Scan implements OnDestroy {
     layout: 'page' | 'block',
     progress?: (p: number) => void,
   ): Promise<{ text: string; footer: string }> {
-    const { ocrSlots, readable, recognizeText } = await import('../../shared/scan/ocr');
+    const { FOOTER_CONFIDENCE, ocrSlots, readable, recognizeText } =
+      await import('../../shared/scan/ocr');
     const slots = ocrSlots();
     const parts = names.filter((n) => n.image);
     const readName = async () => {
@@ -1154,6 +1175,7 @@ export class Scan implements OnDestroy {
           (p) => progress?.(0.5 + (i + p) / (2 * footers.length)),
           'block',
           slots - 1,
+          FOOTER_CONFIDENCE,
         );
         lines.push(part.trim());
       }
@@ -1187,6 +1209,7 @@ export class Scan implements OnDestroy {
   protected async lookupText(
     rawText: string,
     rawFooter: string,
+    picture: string | null = null,
   ): Promise<ScanTextView | null | undefined> {
     const text = clean(rawText, 2000);
     const footer = clean(rawFooter, 1000);
@@ -1194,10 +1217,10 @@ export class Scan implements OnDestroy {
     this.footer.set(footer);
     this.reading.set(null);
     this.exactId.set(null);
-    if (!text && !footer) return null;
+    if (!text && !footer && !picture) return null;
     let result: ScanTextView | undefined;
     await this.run(async () => {
-      const found = await this.api.invoke(findItemsByText, this.textQuery(text, footer));
+      const found = await this.api.invoke(findItemsByText, this.textQuery(text, footer, picture));
       result = found;
       this.reading.set(found.reading);
       this.exactId.set(found.exactItemId ?? null);
@@ -1206,12 +1229,26 @@ export class Scan implements OnDestroy {
     return result;
   }
 
-  private textQuery(text: string, footer: string) {
-    return { body: { hobby: this.hobby(), section: this.section()?.code, text, footer } };
+  private textQuery(text: string, footer: string, picture: string | null = null) {
+    return {
+      body: {
+        hobby: this.hobby(),
+        section: this.section()?.code,
+        text,
+        footer,
+        ...(picture ? { picture } : {}),
+      },
+    };
   }
 
-  private async findText(text: string, footer: string): Promise<ScanTextView | null> {
-    return text || footer ? this.api.invoke(findItemsByText, this.textQuery(text, footer)) : null;
+  private async findText(
+    text: string,
+    footer: string,
+    picture: string | null = null,
+  ): Promise<ScanTextView | null> {
+    return text || footer || picture
+      ? this.api.invoke(findItemsByText, this.textQuery(text, footer, picture))
+      : null;
   }
 
   private showFound(text: string, footer: string, found: ScanTextView, scroll = true): void {
