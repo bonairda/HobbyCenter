@@ -172,7 +172,7 @@ const PAGE = 24;
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
       gap: 12px;
     }
     .filters {
@@ -193,12 +193,6 @@ const PAGE = 24;
       display: flex;
       justify-content: center;
       margin: 16px 0;
-    }
-    @media (max-width: 599px) {
-      .grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
-      }
     }
   `,
 })

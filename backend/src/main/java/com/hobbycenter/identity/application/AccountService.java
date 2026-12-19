@@ -123,6 +123,30 @@ public class AccountService {
 		return current;
 	}
 
+	private static final int MAX_HOBBY_DASHBOARDS = 100;
+
+	/** El dashboard que se ve en el inicio de un hobby (ADR-183); null = ninguno. Los demás no cambian. */
+	@Transactional
+	public UserSettings chooseHobbyDashboard(UUID userId, String hobby, UUID dashboardId) {
+		activeUser(userId);
+		UserSettings current = settings.findById(userId).orElseThrow();
+		Map<String, Object> chosen = new java.util.TreeMap<>();
+		if (current.getPreferences() != null && current.getPreferences().get("hobbyDashboards") instanceof Map<?, ?> m) {
+			m.forEach((k, v) -> chosen.put(String.valueOf(k), v));
+		}
+		if (dashboardId == null) {
+			chosen.remove(hobby);
+		}
+		else {
+			chosen.put(hobby, dashboardId.toString());
+			if (chosen.size() > MAX_HOBBY_DASHBOARDS) {
+				throw ApiException.badRequest("validation", "hobbyDashboard: too many hobbies");
+			}
+		}
+		current.setPreference("hobbyDashboards", chosen);
+		return current;
+	}
+
 	/** Cambia la contraseña y cierra todas las sesiones; devuelve una sesión nueva. */
 	@Transactional
 	public RefreshTokenService.Opened changePassword(UUID userId, String currentPassword, String newPassword,

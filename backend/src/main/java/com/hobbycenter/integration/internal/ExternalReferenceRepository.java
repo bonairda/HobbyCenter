@@ -1,13 +1,16 @@
 package com.hobbycenter.integration.internal;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 interface ExternalReferenceRepository extends JpaRepository<ExternalReference, UUID> {
 
@@ -29,6 +32,17 @@ interface ExternalReferenceRepository extends JpaRepository<ExternalReference, U
 	/** Los que una migración dejó sin huella para volver a pedirlos (ADR-138) y aún no se han pedido. */
 	@Query("select r.externalId from ExternalReference r where r.integrationId = :integrationId and r.checksum is null order by r.externalId")
 	List<String> pendingExternalIds(@Param("integrationId") UUID integrationId);
+
+	/** De esos items, los de la fuente que no se miran desde {@code before} (ADR-181). */
+	@Query("select r.externalId from ExternalReference r where r.integrationId = :integrationId and r.itemId in :items and (r.lastSyncedAt is null or r.lastSyncedAt < :before) order by r.externalId")
+	List<String> notSeenSince(@Param("integrationId") UUID integrationId, @Param("items") Collection<UUID> items,
+			@Param("before") Instant before);
+
+	@Transactional
+	@Modifying
+	@Query("update ExternalReference r set r.lastSyncedAt = :now where r.integrationId = :integrationId and r.externalId in :externalIds")
+	void seen(@Param("integrationId") UUID integrationId, @Param("externalIds") Collection<String> externalIds,
+			@Param("now") Instant now);
 
 	long countByIntegrationIdAndChecksumIsNull(UUID integrationId);
 

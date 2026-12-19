@@ -274,15 +274,17 @@ class CollectionService {
 
 	/** Filtros de {@code GET /me/items}. {@code sort}: updated, title, priority, rating, added. */
 	/** @param section sección del hobby (p. ej. un juego de cartas, ADR-124); null = todas */
-	record MyItemsQuery(String hobby, String section, Boolean inCollection, Boolean inWishlist, String status, String q, String sort,
-			int page, int size) {
+	record MyItemsQuery(String hobby, String section, Boolean inCollection, Boolean inWishlist, String status, String q,
+			Integer minQuantity, Integer maxQuantity, String sort, int page, int size) {
 	}
 
 	@Transactional(readOnly = true)
 	PageResponse<UserItemView> myItems(UUID userId, MyItemsQuery query) {
 		List<UserItem> rows = rowsFor(userId, query.hobby(), query.section());
 		HobbyRules.Visibility vis = rules.visibility();
-		Predicate<UserItem> filter = u -> (query.inCollection() == null || vis.inCollection(u) == query.inCollection())
+		Predicate<UserItem> filter = u -> (query.minQuantity() == null || u.getQuantity() >= query.minQuantity())
+				&& (query.maxQuantity() == null || u.getQuantity() <= query.maxQuantity())
+				&& (query.inCollection() == null || vis.inCollection(u) == query.inCollection())
 				&& (query.inWishlist() == null || vis.inWishlist(u) == query.inWishlist())
 				&& (query.status() == null || query.status().isBlank()
 						|| (query.status().equals("ANY") ? vis.trackingStatus(u) != null
@@ -641,6 +643,7 @@ class CollectionService {
 				.comparing((UserItem u) -> u.getPersonalRating() == null ? 0 : u.getPersonalRating())
 				.reversed()
 				.thenComparing(byTitle);
+			case "quantity" -> Comparator.comparing(UserItem::getQuantity).reversed().thenComparing(byTitle);
 			case "added" -> Comparator.comparing(UserItem::getCreatedAt, Comparator.reverseOrder());
 			case "updated" -> Comparator.comparing(UserItem::getUpdatedAt, Comparator.reverseOrder());
 			default -> throw ApiException.badRequest("invalid-sort", "Unknown sort: " + sort);

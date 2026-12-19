@@ -9,7 +9,13 @@ import {
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
-import { provideRouter, withComponentInputBinding, withViewTransitions } from '@angular/router';
+import {
+  provideRouter,
+  withComponentInputBinding,
+  withNavigationErrorHandler,
+  withViewTransitions,
+} from '@angular/router';
+import { openWithNewVersion } from './core/updates/stale-page';
 import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from '@angular/material/form-field';
 import { provideServiceWorker } from '@angular/service-worker';
 import { provideTransloco, provideTranslocoTranspiler } from '@jsverse/transloco';
@@ -32,6 +38,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(
       routes,
       withComponentInputBinding(),
+      withNavigationErrorHandler((e) => openWithNewVersion(e)),
       withViewTransitions({ skipInitialTransition: true }),
     ),
     // Campos con contorno redondeado (encajan con los botones), sin hueco fijo para el texto de ayuda

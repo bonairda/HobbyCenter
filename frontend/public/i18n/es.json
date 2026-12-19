@@ -63,7 +63,9 @@
     "pinThis": "Fijar este en el inicio",
     "rotateEvery": "Ir cambiando cada {{seconds}} s",
     "rotatingEvery": "cada {{seconds}} s",
-    "rotatingHint": "Tus dashboards van cambiando solos; se detiene mientras tienes el ratón encima."
+    "rotatingHint": "Tus dashboards van cambiando solos; se detiene mientras tienes el ratón encima.",
+    "byHobby": "Hobby",
+    "everyDashboard": "Todos los dashboards"
   },
   "notFound": {
     "title": "Página no encontrada",
@@ -2178,11 +2180,20 @@
       "priority": "Prioridad",
       "updated": "Últimos cambios",
       "added": "Añadidos recientemente",
-      "rating": "Mi puntuación"
+      "rating": "Mi puntuación",
+      "quantity": "Más copias"
     },
     "import": "Importar",
     "searchcollection": "Buscar en mi colección",
-    "searchwishlist": "Buscar en mi wishlist"
+    "searchwishlist": "Buscar en mi wishlist",
+    "copies": {
+      "label": "Copias",
+      "repeated": "Repetidos (2 o más)",
+      "more": "Más de…",
+      "less": "Menos de…",
+      "number": "Cantidad",
+      "none": "Nada con esas copias"
+    }
   },
   "tracking": {
     "title": "Seguimiento",
@@ -3477,7 +3488,7 @@
       "MARKET": "Según el precio de Cardmarket"
     },
     "chart": "Precio de venta por semana ({{weeks}} semanas)",
-    "hint": "Lo que se ha vendido en HobbyCenter en los últimos 90 días o, si no hay ventas, lo que se pide ahora. Es una orientación, no una tasación.",
+    "hint": "Lo que se ha vendido en HobbyCenter en los últimos 90 días o, si no hay ventas, el precio de Cardmarket en las cartas (se actualiza cada noche) o lo que se pide ahora. Es una orientación, no una tasación.",
     "estimated": "valor estimado ({{count}} con precio)"
   },
   "journal": {
@@ -4187,5 +4198,11 @@
     "on": "Te avisaremos el día que salga",
     "off": "Ya no te avisaremos",
     "soon": "Sale el {{date}}: hasta entonces puedes dejarlo pendiente."
+  },
+  "hobbyDashboard": {
+    "hint": "Pon aquí uno de tus dashboards.",
+    "choose": "Elegir dashboard",
+    "create": "Crear uno para {{name}}",
+    "remove": "No mostrar ninguno"
   }
 }

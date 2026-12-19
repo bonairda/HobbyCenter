@@ -140,7 +140,7 @@ Otros errores: 400 `hobby-required`, `type-required`, `attribute-not-filterable`
 |---|---|---|---|
 | GET | `/me/hobbies` · PUT/DELETE `/me/hobbies/{slug}` | 🔐 | Hobbies que sigo / seguir / dejar de seguir |
 | GET | `/hobbies/{slug}/tracking-states` | 🔓 | Estados de seguimiento del hobby `[{code, label}]`. Con `?type=`, solo los de ese tipo y con su nombre ([ADR-163](08-registro-decisiones.md#adr-163)) |
-| GET | `/me/items?hobby=&inCollection=&inWishlist=&status=&q=&sort=&page=&size=` | 🔐 | Mis items. `status`: código o `ANY` (con seguimiento). `sort`: `updated` (defecto), `added`, `title`, `priority`, `rating` |
+| GET | `/me/items?hobby=&inCollection=&inWishlist=&status=&q=&minQuantity=&maxQuantity=&sort=&page=&size=` | 🔐 | Mis items. `status`: código o `ANY` (con seguimiento). `sort`: `updated` (defecto), `added`, `title`, `priority`, `rating`, `quantity`. `minQuantity`/`maxQuantity`: copias, ambas incluidas ([ADR-183](08-registro-decisiones.md#adr-183)) |
 | GET | `/me/items/stats?hobby=&section=` | 🔐 | `{collectionCount, totalQuantity, wishlistCount, trackedCount, values[{currency, amountCents}], byStatus}` |
 | GET | `/me/items/export?hobby=` | 🔐 ⭐ `collection.export_csv` | CSV UTF-8 con BOM separado por comas; las celdas que empiezan por `= + - @` se neutralizan (inyección de fórmulas) |
 | GET | `/me/items/{itemId}` | 🔐 | Mi relación con el item (`exists: false` si no hay) |
@@ -448,7 +448,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET | `/marketplace/listings?contentType=` · `/marketplace/listings/facets` | 🔓 | Filtro por tipo de contenido; facetas con los mismos parámetros: `{hobbies, contentTypes, conditions, types, shipping}` (solo opciones con anuncios) y sus nombres `hobbyNames`, `contentTypeNames` |
 | POST | `/marketplace/listings` | 🔒 | 422 `not-sellable` si el tipo del item no se puede vender. Los tipos de contenido (públicos y de administración) incluyen `sellable` |
 | GET | `/me/items/ids` | 🔒 | `{collection: [ids], wishlist: [ids], tracking: {id: estado}, reminders: [ids]}` (máx. 5000 de cada) para marcar las tarjetas y sus botones rápidos ([ADR-160](08-registro-decisiones.md#adr-160)). `ItemCardView` incluye `ratingAvg` y `ratingCount`; `PublicProfileView`, `avatarUrl` y `bannerUrl` |
-| PUT | `/me/preferences` `{appearance?, home?}` | 🔒 | Apariencia (`accent`, `corners`, `density`) e inicio (`mode` PINNED/ROTATE, `dashboardId`, `intervalSeconds` 10-3600); `settings` los devuelve |
+| PUT | `/me/preferences` `{appearance?, home?, hobbyDashboard?}` | 🔒 | Apariencia (`accent`, `corners`, `density`) e inicio (`mode` PINNED/ROTATE, `dashboardId`, `intervalSeconds` 10-3600); `hobbyDashboard` `{hobby, dashboardId}`: el dashboard del inicio de ese hobby, sin id para quitarlo ([ADR-183](08-registro-decisiones.md#adr-183)); `settings` los devuelve |
 
 ## Descubrir y empezar (Fase 20) <a id="fase-20"></a>
 
@@ -556,7 +556,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | PUT · DELETE | `/editions/{id}` | 🔒 | La cambia o la borra quien la creó o el equipo del catálogo (403 si no) |
 | PUT · PATCH | `/me/items/{itemId}` | 🔒 | `editionId` (de las del item; 400 si no) y `clearEdition`; la vista añade `editionId` y `editionLabel` |
 | GET | `/items/{itemId}/price-history` | 🔓 | `{estimate: {valueCents, currency, basis: SALES\|ASKING, samples}, currency, weeks: [{week, medianCents, samples}]}` ([ADR-100](08-registro-decisiones.md#adr-100)) |
-| GET | `/me/items/value?hobby=` | 🔒 | `{valueCents, currency, valuedItems, totalItems, purchaseCents, history: [{day, valueCents}]}` (el histórico, solo sin `hobby`); cuenta ventas, Cardmarket y lo que se pide, en ese orden ([ADR-179](08-registro-decisiones.md#adr-179)) |
+| GET | `/me/items/value?hobby=` | 🔒 | `{valueCents, currency, valuedItems, totalItems, purchaseCents, history: [{day, valueCents}]}` (el histórico, solo sin `hobby`); cuenta ventas, Cardmarket y lo que se pide, en ese orden ([ADR-179](08-registro-decisiones.md#adr-179)); se apunta cada día aunque no se consulte ([ADR-181](08-registro-decisiones.md#adr-181)) |
 | GET | `/hobbies/{hobby}/sets?q=&group=&page=&size=` | 🔓 | Sets del hobby: de cartas, series y sets propios públicos, los más nuevos primero ([ADR-116](08-registro-decisiones.md#adr-116)) → `{content: [SetSummaryView], page, size, totalElements, groups: [{code, label}]}`. Con sesión, cada set lleva `owned`, `duplicates` y `follow` |
 | GET | `/hobbies/{hobby}/sets/{key}` | 🔓 | Un set: `{set, members: [{item, number, rarity, rarityLabel, quantity, inWishlist}], rarities: [{code, label, total, owned}]}`. Un set propio privado, solo para su dueño (404 para el resto) |
 | GET | `/me/sets?hobby=&section=` | 🔐 | La sección «Listas»: expansiones y series que sigo o he empezado y todas mis listas, también las vacías; primero los objetivos. Las normales llevan `plain: true` y cuentan solo lo de ese hobby ([ADR-177](08-registro-decisiones.md#adr-177)) |

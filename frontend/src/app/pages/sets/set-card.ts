@@ -60,12 +60,17 @@ export function pickNumbers(text: string, numbers: string[]): Set<string> {
     <ng-container *transloco="let t">
       @let s = set();
       <a class="card" [routerLink]="link()">
+        @if (s.cover?.coverUrl && !broken()) {
+          <img class="glow" [src]="s.cover!.coverUrl" alt="" loading="lazy" />
+        }
         <div class="cover">
           @if (s.cover?.coverUrl && !broken()) {
             <img [src]="s.cover!.coverUrl" alt="" loading="lazy" (error)="broken.set(true)" />
           } @else {
             <hc-cover-placeholder [title]="s.name" icon="style" [hobby]="s.hobby" />
           }
+        </div>
+        <div class="body">
           @if (complete()) {
             <span class="badge done"
               ><mat-icon>emoji_events</mat-icon>{{ t('sets.complete') }}</span
@@ -73,8 +78,6 @@ export function pickNumbers(text: string, numbers: string[]): Set<string> {
           } @else if (s.follow?.goal) {
             <span class="badge goal"><mat-icon>flag</mat-icon>{{ t('sets.goal') }}</span>
           }
-        </div>
-        <div class="body">
           <strong class="name">{{ s.name }}</strong>
           <span class="meta">
             {{ t('sets.kind.' + s.kind) }}
@@ -115,10 +118,17 @@ export function pickNumbers(text: string, numbers: string[]): Set<string> {
       display: block;
       min-width: 0;
     }
+    /* La portada entera a la izquierda y los datos al lado (ADR-182): sin franjas vacías */
     .card {
-      display: flex;
-      flex-direction: column;
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      grid-template-columns: 96px minmax(0, 1fr);
+      align-items: center;
+      gap: 16px;
       height: 100%;
+      box-sizing: border-box;
+      padding: 12px;
       text-decoration: none;
       color: inherit;
       border-radius: var(--hc-radius);
@@ -129,11 +139,23 @@ export function pickNumbers(text: string, numbers: string[]): Set<string> {
         background: var(--mat-sys-surface-container);
       }
     }
+    /* Su ilustración, muy suave, tiñe la tarjeta */
+    .glow {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: blur(28px);
+      opacity: 0.22;
+      pointer-events: none;
+    }
     .cover {
       position: relative;
-      aspect-ratio: 16 / 9;
+      aspect-ratio: 63 / 88;
       overflow: hidden;
-      background: var(--mat-sys-surface-container-high);
+      border-radius: var(--hc-radius-sm);
       img,
       hc-cover-placeholder {
         position: absolute;
@@ -147,10 +169,7 @@ export function pickNumbers(text: string, numbers: string[]): Set<string> {
       }
     }
     .badge {
-      z-index: 1;
-      position: absolute;
-      top: 8px;
-      left: 8px;
+      align-self: flex-start;
       display: inline-flex;
       align-items: center;
       gap: 4px;
@@ -175,10 +194,10 @@ export function pickNumbers(text: string, numbers: string[]): Set<string> {
       display: flex;
       flex-direction: column;
       gap: 6px;
-      padding: 12px;
+      min-width: 0;
     }
     .name {
-      font: var(--mat-sys-title-small);
+      font: var(--mat-sys-title-medium);
       overflow-wrap: anywhere;
     }
     .meta,

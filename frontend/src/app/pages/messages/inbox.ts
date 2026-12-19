@@ -79,7 +79,7 @@ type Filter = '' | 'DIRECT' | 'MARKETPLACE' | 'RESERVATION' | 'SUPPORT';
                   </span>
                 </span>
                 @if (th.unread) {
-                  <span class="dot" [attr.aria-label]="t('messages.unread')"></span>
+                  <span class="dot" role="img" [attr.aria-label]="t('messages.unread')"></span>
                 }
               </a>
             </li>

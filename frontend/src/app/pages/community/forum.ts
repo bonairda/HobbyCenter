@@ -122,7 +122,7 @@ type Sort = 'ACTIVE' | 'TOP' | 'NEW' | 'UNANSWERED';
                 <span class="main">
                   <span class="title">
                     @if (tp.unread) {
-                      <span class="dot" [attr.aria-label]="t('community.unread')"></span>
+                      <span class="dot" role="img" [attr.aria-label]="t('community.unread')"></span>
                     }
                     {{ tp.title }}
                   </span>

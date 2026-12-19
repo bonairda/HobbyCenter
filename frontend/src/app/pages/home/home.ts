@@ -4,6 +4,8 @@ import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -39,6 +41,8 @@ const INTERVALS = [15, 30, 60, 300];
     MatButtonModule,
     MatButtonToggleModule,
     MatCardModule,
+    MatFormFieldModule,
+    MatSelectModule,
     MatIconModule,
     MatMenuModule,
     MatTooltipModule,
@@ -59,6 +63,17 @@ export class Home {
     () => this.auth.me()?.settings.home ?? { mode: 'PINNED', intervalSeconds: 30 },
   );
   protected readonly paused = signal(false);
+  /** Para quedarse con los de un hobby (ADR-183): su slug, '' = los que son de todos, null = sin filtrar. */
+  protected readonly scope = signal<string | null>(null);
+  protected readonly scopes = computed(() => {
+    const bySlug = new Map<string, string | undefined>();
+    for (const d of this.dashboards()) bySlug.set(d.hobby ?? '', d.hobbyName);
+    return [...bySlug].map(([slug, name]) => ({ slug, name }));
+  });
+  protected readonly shown = computed(() => {
+    const scope = this.scope();
+    return this.dashboards().filter((d) => scope === null || (d.hobby ?? '') === scope);
+  });
   private timer: ReturnType<typeof setInterval> | null = null;
 
   constructor() {
@@ -89,6 +104,13 @@ export class Home {
   protected async show(id: string): Promise<void> {
     if (this.dashboard()?.id === id) return;
     this.dashboard.set(await this.api.invoke(getDashboard, { id }));
+  }
+
+  /** Solo los de un hobby; si el que se ve es de otro, se pasa al primero. */
+  protected chooseScope(scope: string | null): void {
+    this.scope.set(scope);
+    const list = this.shown();
+    if (list.length && !list.some((d) => d.id === this.dashboard()?.id)) void this.show(list[0].id);
   }
 
   /** Fija el dashboard actual en el inicio (deja de rotar). */
@@ -128,7 +150,7 @@ export class Home {
     if (h.mode !== 'ROTATE' || count < 2) return;
     this.timer = setInterval(() => {
       if (this.paused() || document.hidden) return;
-      const list = this.dashboards();
+      const list = this.shown();
       const index = list.findIndex((d) => d.id === this.dashboard()?.id);
       void this.show(list[(index + 1) % list.length].id);
     }, h.intervalSeconds * 1000);

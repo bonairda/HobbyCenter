@@ -128,6 +128,29 @@ type Shelf = 'collection' | 'wishlist';
             </mat-select>
           </mat-form-field>
         }
+        @if (shelf() === 'collection') {
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ t('shelf.copies.label') }}</mat-label>
+            <mat-select [value]="copies()" (selectionChange)="setCopies($event.value)">
+              <mat-option value="ANY">{{ t('catalog.any') }}</mat-option>
+              <mat-option value="REPEATED">{{ t('shelf.copies.repeated') }}</mat-option>
+              <mat-option value="MORE">{{ t('shelf.copies.more') }}</mat-option>
+              <mat-option value="LESS">{{ t('shelf.copies.less') }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+          @if (copies() === 'MORE' || copies() === 'LESS') {
+            <mat-form-field subscriptSizing="dynamic" class="copies">
+              <mat-label>{{ t('shelf.copies.number') }}</mat-label>
+              <input
+                matInput
+                type="number"
+                min="1"
+                [value]="copiesNumber()"
+                (input)="setCopiesNumber($any($event.target).valueAsNumber)"
+              />
+            </mat-form-field>
+          }
+        }
         <mat-form-field subscriptSizing="dynamic">
           <mat-label>{{ t('catalog.sort') }}</mat-label>
           <mat-select [value]="sort()" (selectionChange)="sort.set($event.value); load(0)">
@@ -138,6 +161,9 @@ type Shelf = 'collection' | 'wishlist';
             <mat-option value="added">{{ t('shelf.sort.added') }}</mat-option>
             <mat-option value="title">{{ t('catalog.sortTitle') }}</mat-option>
             <mat-option value="rating">{{ t('shelf.sort.rating') }}</mat-option>
+            @if (shelf() === 'collection') {
+              <mat-option value="quantity">{{ t('shelf.sort.quantity') }}</mat-option>
+            }
           </mat-select>
         </mat-form-field>
       </div>
@@ -162,8 +188,8 @@ type Shelf = 'collection' | 'wishlist';
       } @else if (!loading() && items().length === 0) {
         <hc-empty-state
           [icon]="shelf() === 'wishlist' ? 'favorite' : 'inventory_2'"
-          [title]="t('shelf.' + shelf() + '.emptyTitle')"
-          [text]="t('shelf.' + shelf() + '.empty')"
+          [title]="t(copies() === 'ANY' ? 'shelf.' + shelf() + '.emptyTitle' : 'shelf.copies.none')"
+          [text]="copies() === 'ANY' ? t('shelf.' + shelf() + '.empty') : ''"
         >
           <a mat-flat-button [routerLink]="['/h', hobby(), 'catalog']">{{
             t('shelf.goToCatalog')
@@ -298,6 +324,9 @@ type Shelf = 'collection' | 'wishlist';
         justify-content: space-between;
       }
     }
+    .copies {
+      width: 110px;
+    }
     .search {
       flex: 1;
       min-width: 200px;
@@ -390,6 +419,9 @@ export class MyShelf {
   protected readonly q = signal('');
   protected readonly status = signal<string | null>(null);
   protected readonly sort = signal('updated');
+  /** Por copias (ADR-183): repetidas, más de N o menos de N. */
+  protected readonly copies = signal<'ANY' | 'REPEATED' | 'MORE' | 'LESS'>('ANY');
+  protected readonly copiesNumber = signal(2);
   protected page = 0;
   private debounce: ReturnType<typeof setTimeout> | undefined;
   /** Edición en bloque (ADR-105). */
@@ -401,6 +433,8 @@ export class MyShelf {
     let restored = keepSignals('shelf', {
       q: this.q,
       status: this.status,
+      copies: this.copies,
+      copiesNumber: this.copiesNumber,
       sort: this.sort,
       view: this.view,
     });
@@ -419,6 +453,7 @@ export class MyShelf {
         if (!restored) {
           this.sort.set(shelf === 'wishlist' ? 'priority' : 'updated');
           this.status.set(null);
+          this.copies.set('ANY');
         }
         restored = false;
         this.api.invoke(getActiveHobby, { slug }).then((d) => this.hobbyDetail.set(d));
@@ -482,6 +517,32 @@ export class MyShelf {
     this.debounce = setTimeout(() => this.load(0), 300);
   }
 
+  protected setCopies(value: 'ANY' | 'REPEATED' | 'MORE' | 'LESS'): void {
+    this.copies.set(value);
+    this.load(0);
+  }
+
+  protected setCopiesNumber(value: number): void {
+    if (!Number.isInteger(value) || value < 1) return;
+    this.copiesNumber.set(value);
+    clearTimeout(this.debounce);
+    this.debounce = setTimeout(() => this.load(0), 300);
+  }
+
+  /** «Más de 2» son 3 o más, y «menos de 2», 1 como mucho. */
+  private quantityRange(): { minQuantity?: number; maxQuantity?: number } {
+    switch (this.copies()) {
+      case 'REPEATED':
+        return { minQuantity: 2 };
+      case 'MORE':
+        return { minQuantity: this.copiesNumber() + 1 };
+      case 'LESS':
+        return { maxQuantity: this.copiesNumber() - 1 };
+      default:
+        return {};
+    }
+  }
+
   /** @param all también las páginas anteriores (al volver atrás) */
   protected load(page: number, all = page === 0): void {
     this.loading.set(true);
@@ -494,6 +555,7 @@ export class MyShelf {
         inWishlist: collection ? undefined : true,
         status: this.status() ?? undefined,
         q: this.q().trim() || undefined,
+        ...(collection ? this.quantityRange() : {}),
         sort: this.sort(),
         page: n,
         size: 24,

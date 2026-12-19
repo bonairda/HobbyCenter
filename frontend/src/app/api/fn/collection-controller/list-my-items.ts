@@ -16,6 +16,16 @@ export interface ListMyItems$Params {
   inWishlist?: boolean;
   status?: string;
   q?: string;
+
+/**
+ * Con al menos estas copias (2 = repetidos)
+ */
+  minQuantity?: number;
+
+/**
+ * Con estas copias como mucho
+ */
+  maxQuantity?: number;
   sort?: string;
   page?: number;
   size?: number;
@@ -30,6 +40,8 @@ export function listMyItems(http: HttpClient, rootUrl: string, params?: ListMyIt
     rb.query('inWishlist', params.inWishlist, {});
     rb.query('status', params.status, {});
     rb.query('q', params.q, {});
+    rb.query('minQuantity', params.minQuantity, {});
+    rb.query('maxQuantity', params.maxQuantity, {});
     rb.query('sort', params.sort, {});
     rb.query('page', params.page, {});
     rb.query('size', params.size, {});

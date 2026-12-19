@@ -37,9 +37,20 @@
   @if (dashboard(); as d) {
     @if (dashboards().length > 1) {
       <div class="dashboard-bar">
+        @if (scopes().length > 1) {
+          <mat-form-field subscriptSizing="dynamic" class="scope">
+            <mat-label>{{ t('home.byHobby') }}</mat-label>
+            <mat-select [value]="scope()" (selectionChange)="chooseScope($event.value)">
+              <mat-option [value]="null">{{ t('home.everyDashboard') }}</mat-option>
+              @for (s of scopes(); track s.slug) {
+                <mat-option [value]="s.slug">{{ s.name || t('dashboard.allHobbies') }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
         @if (dashboards().length > 1) {
           <nav class="tabs" [attr.aria-label]="t('home.dashboards')">
-            @for (x of dashboards(); track x.id) {
+            @for (x of shown(); track x.id) {
               <button
                 class="tab"
                 [class.active]="x.id === d.id"
