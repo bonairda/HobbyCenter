@@ -27,12 +27,21 @@ import { CommunityView } from '../../api/models/community-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
+import { NavigationService } from '../../core/navigation/navigation.service';
+import { AppearanceService } from '../../core/theme/appearance.service';
+import { listRecentTopics } from '../../api/fn/community-controller/list-recent-topics';
+import { RecentTopicView } from '../../api/models/recent-topic-view';
 import { Dialogs } from '../../shared/dialogs';
+import { AgoPipe, Avatar } from '../../shared/forum-bits';
+import { EmptyState } from '../../shared/states';
 
-/** Una comunidad (/c/:slug): cabecera, unirse o salir, foros y administración. */
+/** Una comunidad (/c/:slug): cabecera, unirse o salir, de qué se habla, foros y administración. */
 @Component({
   selector: 'hc-community',
   imports: [
+    AgoPipe,
+    Avatar,
+    EmptyState,
     NativePhoto,
     DatePipe,
     FormsModule,
@@ -50,93 +59,129 @@ import { Dialogs } from '../../shared/dialogs';
       @if (notFound()) {
         <h1>{{ t('notFound.title') }}</h1>
       } @else if (c(); as c) {
-        @if (bannerPreview(); as url) {
-          <div
-            class="banner"
-            [style.background-image]="'url(' + url + ')'"
-            role="img"
-            [attr.aria-label]="c.name"
-          ></div>
-        }
-        <header class="head">
-          <div>
-            <h1 class="page-title">
+        <header class="hero" [style.--hobby-color]="place()?.color">
+          @if (bannerPreview(); as url) {
+            <div
+              class="banner"
+              [style.background-image]="'url(' + url + ')'"
+              role="img"
+              [attr.aria-label]="c.name"
+            ></div>
+          } @else {
+            <div class="banner plain" aria-hidden="true">
+              <mat-icon>{{ place()?.icon || 'forum' }}</mat-icon>
+            </div>
+          }
+          <div class="identity">
+            <span class="face" aria-hidden="true">
               @if (c.avatarUrl) {
-                <img class="avatar" [src]="c.avatarUrl" alt="" />
+                <img [src]="c.avatarUrl" alt="" />
               } @else {
-                <mat-icon>{{ c.visibility === 'PRIVATE' ? 'lock' : 'forum' }}</mat-icon>
+                {{ c.name.charAt(0).toUpperCase() }}
               }
-              {{ c.name }}
-              @if (c.avatarUrl && c.visibility === 'PRIVATE') {
-                <mat-icon [attr.aria-label]="t('community.private')">lock</mat-icon>
+            </span>
+            <div class="names">
+              <h1>
+                {{ c.name }}
+                @if (c.visibility === 'PRIVATE') {
+                  <mat-icon [attr.aria-label]="t('community.private')">lock</mat-icon>
+                }
+              </h1>
+              <p class="meta">
+                {{ t('community.members', { count: c.memberCount }) }}
+                @if (c.hobbyName) {
+                  · <a [routerLink]="['/h', c.hobby]">{{ c.hobbyName }}</a>
+                }
+                · {{ t(c.visibility === 'PRIVATE' ? 'community.private' : 'community.public') }} ·
+                {{ t('community.ownedBy', { owner: c.owner.displayName || c.owner.username }) }}
+              </p>
+            </div>
+            <div class="actions">
+              @if (c.canPost && c.forums.length) {
+                @if (c.forums.length === 1) {
+                  <a
+                    mat-flat-button
+                    [routerLink]="['/c', c.slug, 'f', c.forums[0].id]"
+                    [queryParams]="{ new: 1 }"
+                    ><mat-icon>edit_square</mat-icon>{{ t('community.newTopic') }}</a
+                  >
+                } @else {
+                  <button mat-flat-button [matMenuTriggerFor]="where">
+                    <mat-icon>edit_square</mat-icon>{{ t('community.newTopic') }}
+                  </button>
+                  <mat-menu #where="matMenu">
+                    @for (f of c.forums; track f.id) {
+                      <a
+                        mat-menu-item
+                        [routerLink]="['/c', c.slug, 'f', f.id]"
+                        [queryParams]="{ new: 1 }"
+                        >{{ f.name }}</a
+                      >
+                    }
+                  </mat-menu>
+                }
               }
-            </h1>
-            <p class="meta">
-              {{ t('community.members', { count: c.memberCount }) }}
-              @if (c.hobbyName) {
-                · <a [routerLink]="['/h', c.hobby]">{{ c.hobbyName }}</a>
-              }
-              · {{ t(c.visibility === 'PRIVATE' ? 'community.private' : 'community.public') }} ·
-              {{ t('community.ownedBy', { owner: c.owner.displayName || c.owner.username }) }}
-            </p>
-          </div>
-          <div class="actions">
-            @if (auth.isAuthenticated()) {
-              @switch (c.membership?.status) {
-                @case ('ACTIVE') {
-                  @if (!c.isOwner) {
-                    <button mat-stroked-button (click)="leave()">{{ t('community.leave') }}</button>
+              @if (auth.isAuthenticated()) {
+                @switch (c.membership?.status) {
+                  @case ('ACTIVE') {
+                    @if (!c.isOwner) {
+                      <button mat-stroked-button (click)="leave()">
+                        {{ t('community.leave') }}
+                      </button>
+                    }
+                  }
+                  @case ('PENDING') {
+                    <button mat-stroked-button (click)="leave()">
+                      {{ t('community.cancelRequest') }}
+                    </button>
+                  }
+                  @case ('BANNED') {
+                    <span class="banned">{{ t('community.banned') }}</span>
+                  }
+                  @default {
+                    <button mat-flat-button (click)="join()">
+                      {{
+                        t(c.visibility === 'PRIVATE' ? 'community.requestJoin' : 'community.join')
+                      }}
+                    </button>
                   }
                 }
-                @case ('PENDING') {
-                  <button mat-stroked-button (click)="leave()">
-                    {{ t('community.cancelRequest') }}
-                  </button>
-                }
-                @case ('BANNED') {
-                  <span class="banned">{{ t('community.banned') }}</span>
-                }
-                @default {
-                  <button mat-flat-button (click)="join()">
-                    {{ t(c.visibility === 'PRIVATE' ? 'community.requestJoin' : 'community.join') }}
-                  </button>
-                }
               }
-            }
-            @if (c.canRead) {
-              <a mat-button [routerLink]="['/c', c.slug, 'members']"
-                ><mat-icon>group</mat-icon>{{ t('community.membersTitle') }}</a
-              >
-            }
-            @if (c.isOwner || c.canModerate) {
-              <button
-                mat-icon-button
-                [matMenuTriggerFor]="admin"
-                [attr.aria-label]="t('community.manage')"
-              >
-                <mat-icon>settings</mat-icon>
-              </button>
-              <mat-menu #admin="matMenu">
-                @if (c.isOwner) {
-                  <button mat-menu-item (click)="editing.set(true)">
-                    <mat-icon>edit</mat-icon>{{ t('community.edit') }}
-                  </button>
-                }
-                <button mat-menu-item (click)="addingForum.set(true)">
-                  <mat-icon>add</mat-icon>{{ t('community.addForum') }}
+              @if (c.canRead) {
+                <a mat-button [routerLink]="['/c', c.slug, 'members']"
+                  ><mat-icon>group</mat-icon>{{ t('community.membersTitle') }}</a
+                >
+              }
+              @if (c.isOwner || c.canModerate) {
+                <button
+                  mat-icon-button
+                  [matMenuTriggerFor]="admin"
+                  [attr.aria-label]="t('community.manage')"
+                >
+                  <mat-icon>settings</mat-icon>
                 </button>
-                @if (c.isOwner) {
-                  <button mat-menu-item (click)="remove()">
-                    <mat-icon>delete</mat-icon>{{ t('community.delete') }}
+                <mat-menu #admin="matMenu">
+                  @if (c.isOwner) {
+                    <button mat-menu-item (click)="editing.set(true)">
+                      <mat-icon>edit</mat-icon>{{ t('community.edit') }}
+                    </button>
+                  }
+                  <button mat-menu-item (click)="addingForum.set(true)">
+                    <mat-icon>add</mat-icon>{{ t('community.addForum') }}
                   </button>
-                }
-              </mat-menu>
-            }
+                  @if (c.isOwner) {
+                    <button mat-menu-item (click)="remove()">
+                      <mat-icon>delete</mat-icon>{{ t('community.delete') }}
+                    </button>
+                  }
+                </mat-menu>
+              }
+            </div>
           </div>
+          @if (c.description) {
+            <p class="about">{{ c.description }}</p>
+          }
         </header>
-        @if (c.description) {
-          <p class="desc">{{ c.description }}</p>
-        }
 
         @if (editing()) {
           <form class="box" (submit)="$event.preventDefault(); save()">
@@ -291,186 +336,100 @@ import { Dialogs } from '../../shared/dialogs';
               }
             </ul>
           }
-          <h2 class="section">{{ t('community.forums') }}</h2>
-          <ul class="forums">
-            @for (f of c.forums; track f.id; let i = $index, last = $last) {
-              <li>
-                <a [routerLink]="['/c', c.slug, 'f', f.id]">
-                  <strong>{{ f.name }}</strong>
-                  @if (f.description) {
-                    <span class="muted">{{ f.description }}</span>
+          <div class="layout">
+            @if (!hits()) {
+              <section aria-labelledby="recent-title">
+                <h2 class="section" id="recent-title">{{ t('community.recent') }}</h2>
+                @if (recent(); as topics) {
+                  <ul class="topics">
+                    @for (topic of topics; track topic.id) {
+                      <li>
+                        <a class="hc-rise" [routerLink]="['/c', c.slug, 't', topic.id]">
+                          <hc-avatar
+                            [url]="topic.author?.avatarUrl"
+                            [name]="topic.author?.displayName || topic.author?.username || '?'"
+                            [size]="36"
+                          />
+                          <span class="text">
+                            <strong>{{ topic.title }}</strong>
+                            @if (topic.excerpt) {
+                              <span class="excerpt">{{ topic.excerpt }}</span>
+                            }
+                            <span class="muted small"
+                              >{{ topic.author?.displayName || topic.author?.username }} ·
+                              {{ t('community.replies', { count: topic.replies }) }} ·
+                              {{ topic.lastPostAt | ago }}</span
+                            >
+                          </span>
+                        </a>
+                      </li>
+                    }
+                  </ul>
+                  @if (!topics.length) {
+                    <hc-empty-state
+                      compact
+                      icon="forum"
+                      [title]="t('community.noTopics')"
+                      [text]="c.canPost ? t('community.startOne') : undefined"
+                    />
                   }
-                </a>
-                <span class="muted count">
-                  {{ t('community.topics', { count: f.topicCount }) }}
-                  @if (f.lastPostAt) {
-                    · {{ f.lastPostAt | date: 'short' : undefined : language.current() }}
-                  }
-                </span>
-                @if (c.canModerate && c.forums.length > 1) {
-                  <button
-                    mat-icon-button
-                    (click)="move(i, -1)"
-                    [disabled]="i === 0"
-                    [attr.aria-label]="t('community.moveUp')"
-                  >
-                    <mat-icon>arrow_upward</mat-icon>
-                  </button>
-                  <button
-                    mat-icon-button
-                    (click)="move(i, 1)"
-                    [disabled]="last"
-                    [attr.aria-label]="t('community.moveDown')"
-                  >
-                    <mat-icon>arrow_downward</mat-icon>
-                  </button>
                 }
-                @if (c.canModerate && f.topicCount === 0 && c.forums.length > 1) {
-                  <button
-                    mat-icon-button
-                    (click)="removeForum(f.id)"
-                    [attr.aria-label]="t('common.delete')"
-                  >
-                    <mat-icon>delete</mat-icon>
-                  </button>
-                }
-              </li>
+              </section>
             }
-          </ul>
+            <section>
+              <h2 class="section">{{ t('community.forums') }}</h2>
+              <ul class="forums">
+                @for (f of c.forums; track f.id; let i = $index, last = $last) {
+                  <li>
+                    <a [routerLink]="['/c', c.slug, 'f', f.id]">
+                      <strong>{{ f.name }}</strong>
+                      @if (f.description) {
+                        <span class="muted">{{ f.description }}</span>
+                      }
+                    </a>
+                    <span class="muted count">
+                      {{ t('community.topics', { count: f.topicCount }) }}
+                      @if (f.lastPostAt) {
+                        · {{ f.lastPostAt | date: 'short' : undefined : language.current() }}
+                      }
+                    </span>
+                    @if (c.canModerate && c.forums.length > 1) {
+                      <button
+                        mat-icon-button
+                        (click)="move(i, -1)"
+                        [disabled]="i === 0"
+                        [attr.aria-label]="t('community.moveUp')"
+                      >
+                        <mat-icon>arrow_upward</mat-icon>
+                      </button>
+                      <button
+                        mat-icon-button
+                        (click)="move(i, 1)"
+                        [disabled]="last"
+                        [attr.aria-label]="t('community.moveDown')"
+                      >
+                        <mat-icon>arrow_downward</mat-icon>
+                      </button>
+                    }
+                    @if (c.canModerate && f.topicCount === 0 && c.forums.length > 1) {
+                      <button
+                        mat-icon-button
+                        (click)="removeForum(f.id)"
+                        [attr.aria-label]="t('common.delete')"
+                      >
+                        <mat-icon>delete</mat-icon>
+                      </button>
+                    }
+                  </li>
+                }
+              </ul>
+            </section>
+          </div>
         }
       }
     </ng-container>
   `,
-  styles: `
-    .head {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      align-items: flex-start;
-    }
-    .page-title {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 4px;
-    }
-    .banner {
-      height: clamp(120px, 22vw, 220px);
-      margin: -8px 0 16px;
-      border-radius: var(--hc-radius);
-      background-size: cover;
-      background-position: center;
-      background-color: var(--mat-sys-surface-container);
-    }
-    .avatar {
-      width: 40px;
-      height: 40px;
-      border-radius: var(--hc-radius-sm);
-      object-fit: cover;
-    }
-    .avatar.big {
-      width: 56px;
-      height: 56px;
-    }
-    .avatar-row {
-      align-items: center;
-      width: 100%;
-      margin-bottom: 12px;
-    }
-    .search {
-      margin-top: 16px;
-      mat-form-field {
-        width: min(420px, 100%);
-      }
-    }
-    .small {
-      font: var(--mat-sys-body-small);
-    }
-    .hits {
-      list-style: none;
-      padding: 0;
-      max-width: 860px;
-      li {
-        padding: 10px 12px;
-        border-bottom: 1px solid var(--mat-sys-outline-variant);
-      }
-      a {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        color: inherit;
-        text-decoration: none;
-      }
-    }
-    .excerpt {
-      overflow-wrap: anywhere;
-    }
-    .meta,
-    .muted {
-      color: var(--mat-sys-on-surface-variant);
-    }
-    .meta {
-      margin: 0;
-    }
-    .actions {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-    .banned {
-      color: var(--mat-sys-error);
-    }
-    .desc {
-      white-space: pre-line;
-      max-width: 760px;
-    }
-    .section {
-      font: var(--mat-sys-title-medium);
-      margin: 24px 0 8px;
-    }
-    .forums {
-      list-style: none;
-      padding: 0;
-      max-width: 860px;
-      li {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 12px;
-        border-bottom: 1px solid var(--mat-sys-outline-variant);
-      }
-      a {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        color: inherit;
-        text-decoration: none;
-      }
-    }
-    .count {
-      font: var(--mat-sys-body-small);
-      white-space: nowrap;
-    }
-    .box {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0 12px;
-      max-width: 760px;
-      padding: 12px;
-      margin: 12px 0;
-      border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: var(--hc-radius);
-      .wide {
-        width: 100%;
-      }
-    }
-    .row {
-      display: flex;
-      gap: 8px;
-    }
-  `,
+  styleUrl: './community.scss',
 })
 export class CommunityPage {
   private readonly api = inject(Api);
@@ -480,10 +439,21 @@ export class CommunityPage {
   protected readonly auth = inject(AuthService);
   protected readonly language = inject(LanguageService);
   private readonly dialogs = inject(Dialogs);
+  private readonly navigation = inject(NavigationService);
+  private readonly appearance = inject(AppearanceService);
   readonly slug = input.required<string>();
 
   protected readonly c = signal<CommunityView | null>(null);
   protected readonly notFound = signal(false);
+  /** De qué se está hablando aquí; null mientras carga. */
+  protected readonly recent = signal<RecentTopicView[] | null>(null);
+  /** Su hobby, con el color de la persona. */
+  protected readonly place = computed(() => {
+    const slug = this.c()?.hobby;
+    if (!slug) return null;
+    const h = this.navigation.nav().hobbies.find((x) => x.slug === slug);
+    return { icon: h?.icon, color: this.appearance.hobbyColor(slug, h?.color) };
+  });
   protected readonly editing = signal(false);
   protected readonly addingForum = signal(false);
   protected editName = '';
@@ -519,6 +489,7 @@ export class CommunityPage {
       .invoke(getCommunity, { slug })
       .then((c) => {
         this.c.set(c);
+        if (c.canRead) this.loadRecent(slug);
         this.editName = c.name;
         this.editDescription = c.description ?? '';
         this.editVisibility = c.visibility;
@@ -526,6 +497,13 @@ export class CommunityPage {
         this.banner.set(null);
       })
       .catch(() => this.notFound.set(true));
+  }
+
+  private loadRecent(slug: string): void {
+    this.api
+      .invoke(listRecentTopics, { community: slug, limit: 12 })
+      .then((r) => this.recent.set(r))
+      .catch(() => this.recent.set([]));
   }
 
   protected join(): void {

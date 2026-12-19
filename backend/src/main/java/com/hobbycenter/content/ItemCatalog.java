@@ -175,6 +175,12 @@ public interface ItemCatalog {
 			return "PUBLISHED".equals(status);
 		}
 
+		/** Todavía no ha salido en ningún sitio del mundo (ADR-178); sin fecha, cuenta como salido. */
+		public boolean upcoming(java.time.Clock clock) {
+			return releaseDate != null
+					&& releaseDate.isAfter(LocalDate.now(clock.withZone(java.time.ZoneOffset.ofHours(14))));
+		}
+
 	}
 
 }

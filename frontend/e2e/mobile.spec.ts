@@ -47,6 +47,7 @@ test('móvil: las pantallas principales caben a lo ancho', async ({ page, reques
     '/h/gaming/lists?tab=explore',
     `/h/gaming/lists/series:${ITEM_ID}`,
     '/marketplace',
+    '/marketplace/sell',
     '/settings/profile',
     '/settings/security',
     '/settings/appearance',

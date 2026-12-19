@@ -107,7 +107,9 @@ type Interval = 'month' | 'year';
                     <span>{{ t('premium.perYear') }}</span>
                   }
                 } @else {
-                  <strong>{{ t('premium.free') }}</strong>
+                  <strong>{{
+                    0 | currency: plan.currency ?? 'EUR' : 'symbol' : '1.0-0' : language.current()
+                  }}</strong>
                 }
               </p>
               <ul>
@@ -115,7 +117,7 @@ type Interval = 'month' | 'year';
                   @let f = feature(plan, key);
                   <li [class.off]="!f.enabled">
                     <mat-icon inline>{{ f.enabled ? 'check' : 'remove' }}</mat-icon>
-                    <span>{{ t('premium.features.' + key, { value: f.label }) }}</span>
+                    <span>{{ line(t('premium.features.' + key, { value: f.label })) }}</span>
                   </li>
                 }
               </ul>
@@ -155,6 +157,10 @@ type Interval = 'month' | 'year';
     .hero {
       text-align: center;
       margin-bottom: 16px;
+    }
+    .hero .page-title::after {
+      inset-inline: 0;
+      margin-inline: auto;
     }
     .crown {
       font-size: 48px;
@@ -273,6 +279,11 @@ export class Premium implements OnInit {
     if (this.auth.isAuthenticated()) {
       this.api.invoke(getMySubscription).then((s) => this.sub.set(s));
     }
+  }
+
+  /** Lo que el plan no incluye va sin cifra: tampoco con los dos puntos. */
+  protected line(text: string): string {
+    return text.replace(/:\s*$/, '');
   }
 
   protected feature(plan: PublicPlanView, key: string): { enabled: boolean; label: string } {

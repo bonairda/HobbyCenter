@@ -18,6 +18,11 @@ export interface YearReviewView {
   hobbies: Array<YearHobbyView>;
   minutes: number;
   mostLogged: Array<YearItemView>;
+
+  /**
+   * Entradas privadas del diario que no se cuentan; solo lo ve su dueño
+   */
+  privateSessions?: number;
   reviewAverage?: number;
   reviews: number;
   sessions: number;

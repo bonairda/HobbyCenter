@@ -21,6 +21,7 @@ import { problemKey } from '../core/errors/problem';
 import { LanguageService } from '../core/i18n/language.service';
 import { ReportButton } from './report-button';
 import { Dialogs } from './dialogs';
+import { isUpcoming } from './release';
 import { ReviewSocial } from './review-social';
 
 const PAGE = 10;
@@ -79,6 +80,9 @@ const PAGE = 10;
             }
           </div>
 
+          @if (!d.canReview && auth.isAuthenticated() && upcoming()) {
+            <p class="notice info">{{ t('reviews.notReleased') }}</p>
+          }
           @if (d.canReview) {
             @if (editing() || !d.mine) {
               <form class="box" (submit)="$event.preventDefault(); save()">
@@ -345,6 +349,9 @@ export class ItemReviews {
   protected readonly language = inject(LanguageService);
   private readonly dialogs = inject(Dialogs);
   readonly itemId = input.required<string>();
+  readonly releaseDate = input<string | null>();
+  /** Lo que aún no ha salido no se puede valorar (ADR-180). */
+  protected readonly upcoming = computed(() => isUpcoming(this.releaseDate()));
   protected readonly data = signal<ItemReviewsView | null>(null);
   protected readonly editing = signal(false);
   protected readonly revealed = signal<string[]>([]);

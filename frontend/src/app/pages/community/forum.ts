@@ -67,7 +67,7 @@ type Sort = 'ACTIVE' | 'TOP' | 'NEW' | 'UNANSWERED';
           }
         </header>
 
-        @if (composing()) {
+        @if (composing() && d.canPost) {
           <form class="composer" (submit)="$event.preventDefault(); create()">
             <input
               class="title-input"
@@ -230,7 +230,6 @@ type Sort = 'ACTIVE' | 'TOP' | 'NEW' | 'UNANSWERED';
       display: flex;
       flex-direction: column;
       gap: 8px;
-      max-width: 860px;
       margin: 16px 0;
       padding: 16px;
       border-radius: var(--hc-radius);
@@ -269,7 +268,6 @@ type Sort = 'ACTIVE' | 'TOP' | 'NEW' | 'UNANSWERED';
       list-style: none;
       padding: 0;
       margin: 0;
-      max-width: 860px;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -408,6 +406,8 @@ export class Forum {
   private readonly i18n = inject(TranslocoService);
   readonly slug = input.required<string>();
   readonly forumId = input.required<string>();
+  /** ?new=1: se llega desde «Nuevo tema», con el formulario abierto. */
+  readonly new = input<string>();
   protected readonly data = signal<ForumPageView | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly composing = signal(false);
@@ -429,6 +429,9 @@ export class Forum {
       this.forumId();
       untracked(() => this.go(page));
       page = 0;
+    });
+    effect(() => {
+      if (this.new()) this.composing.set(true);
     });
   }
 

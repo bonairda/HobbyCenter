@@ -293,7 +293,8 @@
     "donation-closed": "That donation is no longer pending.",
     "item-not-released": "It is not out yet: you can only plan it or ask to be told.",
     "item-already-released": "It is already out.",
-    "not-in-set": "This card is not in any expansion."
+    "not-in-set": "This card is not in any expansion.",
+    "item-not-released-review": "It is not out yet: you can write your review once it is."
   },
   "auth": {
     "fields": {
@@ -2204,7 +2205,7 @@
     "delete": "Delete list",
     "deleteConfirm": "Delete this list? This cannot be undone.",
     "by": "List by",
-    "emptyMine": "Add items from their page with the “Lists” button.",
+    "emptyMine": "Search for it above by name, or add it from its page with the “Lists” button.",
     "emptyOther": "This list is empty.",
     "emptyText": "Create a list above to group favourites, rankings or backlog.",
     "isSet": "to complete",
@@ -2213,7 +2214,10 @@
     "savedDone": "List saved: find it in My lists",
     "savedTitle": "Saved",
     "followingTitle": "From people you follow",
-    "followingLead": "Public lists they have recently created or updated."
+    "followingLead": "Public lists they have recently created or updated.",
+    "addSearch": "Search and add to the list",
+    "alreadyIn": "Already in the list",
+    "addedOne": "“{{title}}” added to the list"
   },
   "onboarding": {
     "title": "Welcome to HobbyCenter",
@@ -2681,7 +2685,8 @@
     "reply": "Reply",
     "deleteReplyConfirm": "Delete this reply?",
     "sortRecent": "Newest",
-    "sortHelpful": "Most helpful"
+    "sortHelpful": "Most helpful",
+    "notReleased": "It is not out yet: you can write your review once it is."
   },
   "stats": {
     "link": "Stats & achievements",
@@ -2895,7 +2900,7 @@
     "counterPrompt": "Amount ({{currency}})",
     "sellTitle": "Sell or trade",
     "editListing": "Edit listing",
-    "pickItem": "Open the page of an item in your collection and press \"Sell yours\".",
+    "pickItem": "Choose what you want to sell or trade from your collection.",
     "notOwned": "An item must be in your collection to list it.",
     "price": "Price",
     "currency": "Currency",
@@ -2903,7 +2908,6 @@
     "addPhoto": "Add photo",
     "removePhoto": "Remove photo",
     "publish": "Publish listing",
-    "sellHint": "To sell something, open its page from your collection and press \"Sell yours\".",
     "tabs": {
       "transactions": "Transactions",
       "offers": "Offers",
@@ -2977,7 +2981,13 @@
     "byCategory": "Category",
     "byHobby": "Hobby",
     "emptyTitle": "No listings yet",
-    "sellSomething": "List something"
+    "sellSomething": "List something",
+    "pickSearch": "Search your collection",
+    "pickEmpty": "There is nothing to list in your collection yet",
+    "pickMore": "There is more in your collection: search for it by name.",
+    "pickOther": "Choose another one",
+    "worth": "Worth about {{price}}",
+    "usePrice": "Use this price"
   },
   "scan": {
     "preparing": "Getting the reader ready…",
@@ -3463,10 +3473,11 @@
     "title": "Estimated value",
     "basis": {
       "SALES": "{count, plural, one {Based on # sale in the last 90 days} other {Based on # sales in the last 90 days}}",
-      "ASKING": "{count, plural, one {Based on # asking price now} other {Based on # asking prices now}}"
+      "ASKING": "{count, plural, one {Based on # asking price now} other {Based on # asking prices now}}",
+      "MARKET": "Based on the Cardmarket price"
     },
     "chart": "Sale price per week ({{weeks}} weeks)",
-    "hint": "Median of what sold on the HobbyCenter marketplace and shops. A guide, not an appraisal.",
+    "hint": "What has sold on HobbyCenter in the last 90 days or, without sales, what is being asked now. It is a guide, not an appraisal.",
     "estimated": "estimated value ({{count}} priced)"
   },
   "journal": {
@@ -3575,7 +3586,8 @@
     "achievements": "Achievements of the year",
     "collectionHidden": "Your collection is not visible on your profile, so only your reviews, achievements and goals show here.",
     "link": "Their {{year}} on HobbyCenter",
-    "linkMine": "Your {{year}} on HobbyCenter"
+    "linkMine": "Your {{year}} on HobbyCenter",
+    "privateSessions": "{count, plural, one {You also have # private journal entry: only you can see it and it does not count here.} other {You also have # private journal entries: only you can see them and they do not count here.}}"
   },
   "trades": {
     "title": "Trades",

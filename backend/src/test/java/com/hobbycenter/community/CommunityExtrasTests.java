@@ -129,6 +129,8 @@ class CommunityExtrasTests {
 		assertThat(send(null, "GET", "/api/v1/topics/recent?limit=20", null)).bodyJson()
 			.extractingPath("$[?(@.id=='" + topic + "')].communitySlug")
 			.isEqualTo(List.of(slug));
+		assertThat(send(null, "GET", "/api/v1/topics/recent?community=" + slug, null)).bodyJson()
+			.extractingPath("$[*].id").asArray().containsExactly(topic);
 		assertThat(send(null, "GET", "/api/v1/communities?q=pixel", null)).bodyJson().satisfies(json -> {
 			assertThat(json).extractingPath("$.content[0].topicCount").isEqualTo(1);
 			assertThat(json).extractingPath("$.content[0].lastPostAt").isNotNull();

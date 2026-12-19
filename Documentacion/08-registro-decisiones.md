@@ -2371,3 +2371,29 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 - El calendario de lanzamientos se dibuja siempre, aunque no salga nada ese mes.
 
 **Consecuencias:** quien juega en acceso anticipado a algo con fecha futura no lo puede marcar hasta que salga o se corrija la fecha. Si la fecha se retrasa, el recordatorio sigue en pie.
+
+### ADR-179 · El precio de Cardmarket cuenta en el valor de la colección <a id="adr-179"></a>
+**Contexto:** el valor de la colección ([ADR-100](#adr-100)) solo conocía lo vendido y lo pedido en HobbyCenter. Una colección de cartas salía a cero aunque cada ficha enseñara su precio de Cardmarket ([ADR-162](#adr-162)).
+
+**Decisión:**
+- `PriceSource` tiene un tercer tipo, `MARKET`: un precio de referencia de fuera. Lo da `CardPriceSource` (módulo `content`) leyendo, en céntimos, el atributo que cada tipo declara en `set_grouping.price`.
+- Manda lo vendido aquí; si no hay ventas, el mercado, y solo en último lugar lo que se pide ahora. `basis` pasa a ser `SALES`, `MARKET` o `ASKING`.
+- La misma estimación orienta el precio al anunciar algo («Vale unos…», con «Usar este precio»).
+
+**Consecuencias:** otro tipo de contenido con precio de referencia solo tiene que declararlo en `set_grouping.price`. El valor de una colección de cartas sube de golpe el día que se actualiza: el histórico no se rehace.
+
+### ADR-180 · Repaso de la aplicación como usuario <a id="adr-180"></a>
+**Contexto:** un recorrido completo con una cuenta nueva sacó fallos pequeños y pantallas que obligaban a dar rodeos o dejaban media pantalla vacía.
+
+**Decisión:**
+- **Reseñas:** lo que aún no ha salido no se puede valorar (422 `item-not-released-review`), con el mismo criterio de fecha de [ADR-178](#adr-178). Quien ya tenía la suya la puede editar y borrar.
+- **En curso:** el widget «Jugando ahora» del inicio, sin hobby y con su opción de serie, enseña todo lo que se tiene en curso en cualquier hobby. Los que ya tenían un estado elegido siguen igual ([ADR-172](#adr-172)).
+- **Vender:** `/marketplace/sell` sin item enseña la colección para elegir qué anunciar (solo lo que se puede vender). «Vender el tuyo» sale en una ficha solo si se tiene.
+- **Listas:** quien puede editar una lista busca y añade desde ella (`hc-list-add`).
+- **Comunidad:** cabecera con su imagen o el color de su hobby, «Nuevo tema» a mano (`?new=1` abre el formulario del foro), los últimos temas y los foros al lado.
+- **Tu año:** cuenta lo público, como antes; al dueño le dice además cuántas entradas privadas del diario se quedan fuera (`privateSessions`).
+- **Ancho:** perfil, actividad, avisos, mensajes, foros y listas usan todo el ancho; lo que se lee en tarjetas va en rejilla.
+- **Escáner:** en un hobby con cartas se abre en «Carta».
+- **Color:** el terciario de Material salía azul puro en oscuro; ahora es un tono suave del propio tema, salvo en las paletas para daltonismo.
+
+**Consecuencias:** una pantalla nueva no limita su ancho salvo en texto largo y formularios.

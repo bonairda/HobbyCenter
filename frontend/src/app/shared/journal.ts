@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -23,6 +24,7 @@ import { updateJournalEntry } from '../api/fn/journal-controller/update-journal-
 import { JournalEntryRequest } from '../api/models/journal-entry-request';
 import { JournalEntryView } from '../api/models/journal-entry-view';
 import { JournalView } from '../api/models/journal-view';
+import { LanguageService } from '../core/i18n/language.service';
 import { problemCode } from '../core/errors/problem';
 
 export type JournalKind = JournalEntryRequest['kind'];
@@ -244,7 +246,7 @@ export function openJournalDialog(
 /** «Mi diario» en la ficha de un item: cuántas veces, cuánto tiempo, las últimas y «Anotar». */
 @Component({
   selector: 'hc-item-journal',
-  imports: [MatButtonModule, MatIconModule, RouterLink, TranslocoDirective],
+  imports: [DatePipe, MatButtonModule, MatIconModule, RouterLink, TranslocoDirective],
   template: `
     <ng-container *transloco="let t">
       <h2>{{ t('journal.mine') }}</h2>
@@ -259,7 +261,9 @@ export function openJournalDialog(
           <ul class="last">
             @for (e of j.entries.slice(0, 3); track e.id) {
               <li>
-                <span class="day">{{ e.day }}</span>
+                <span class="day">{{
+                  e.day | date: 'mediumDate' : undefined : language.current()
+                }}</span>
                 {{ t('journal.kinds.' + e.kind) }}
                 @if (e.durationMinutes) {
                   · {{ time(e.durationMinutes) }}
@@ -315,6 +319,7 @@ export function openJournalDialog(
   `,
 })
 export class ItemJournal {
+  protected readonly language = inject(LanguageService);
   private readonly api = inject(Api);
   private readonly dialog = inject(MatDialog);
   readonly itemId = input.required<string>();

@@ -7,7 +7,8 @@ import java.util.UUID;
 
 /**
  * Precios de items para estimar el valor de una colección (ADR-100): ventas cerradas y precios
- * pedidos en el mercado (Marketplace) y en las tiendas (Shops). Cada módulo da los suyos con sus
+ * pedidos en el mercado (Marketplace) y en las tiendas (Shops), y el precio de Cardmarket que traen
+ * las cartas (Content, ADR-179). Cada módulo da los suyos con sus
  * tablas; Collection los junta.
  */
 public interface PriceSource {
@@ -17,7 +18,9 @@ public interface PriceSource {
 		/** Venta cerrada: lo que de verdad se pagó. */
 		SALE,
 		/** Precio pedido en un anuncio o una tienda (aún sin vender). */
-		ASKING
+		ASKING,
+		/** Precio de mercado que da una fuente de fuera para ese item (Cardmarket en las cartas, ADR-179). */
+		MARKET
 
 	}
 

@@ -18,9 +18,7 @@ import { ActivityList } from '../../shared/activity-list';
         >
       </header>
       <p class="lead">{{ t('activity.lead') }}</p>
-      <div class="column">
-        <hc-activity-list />
-      </div>
+      <hc-activity-list />
     </ng-container>
   `,
   styles: `
@@ -34,9 +32,6 @@ import { ActivityList } from '../../shared/activity-list';
     .lead {
       color: var(--mat-sys-on-surface-variant);
       margin: 0 0 16px;
-    }
-    .column {
-      max-width: 720px;
     }
   `,
 })

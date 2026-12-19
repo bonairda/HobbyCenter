@@ -83,6 +83,30 @@ class ValuationTests {
 		});
 	}
 
+	/** ADR-179: una carta vale lo que dice Cardmarket, hasta que haya ventas de aquí. */
+	@Test
+	void aCardIsWorthItsCardmarketPriceUntilItSells() {
+		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
+		LoggedIn ana = auth.registerVerifyAndLogin();
+		UUID card = item("Carta valorada " + UUID.randomUUID());
+		jdbc.sql("""
+				UPDATE items SET content_type_id = t.id, hobby_id = t.hobby_id,
+				                 attributes = '{"marketPrice": {"amount": 1235, "currency": "EUR"}}'::jsonb
+				FROM content_types t
+				WHERE items.id = :id AND t.id = CAST('01900000-0000-7000-8000-000000000902' AS uuid)
+				""").param("id", card).update();
+		String shop = JsonPath.read(body(send(ana, "POST", "/api/v1/shops", "{\"name\":\"Tienda de cartas\"}")), "$.id");
+		send(ana, "POST", "/api/v1/shops/" + shop + "/products", "{\"itemId\":\"%s\",\"priceCents\":9900,\"stock\":1}".formatted(card));
+
+		assertThat(send(null, "GET", "/api/v1/items/" + card + "/price-history", null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.estimate.valueCents").isEqualTo(1235);
+			assertThat(json).extractingPath("$.estimate.basis").isEqualTo("MARKET");
+		});
+		send(ana, "PUT", "/api/v1/me/items/" + card, "{\"inCollection\":true,\"quantity\":3}");
+		assertThat(send(ana, "GET", "/api/v1/me/items/value", null)).bodyJson()
+			.extractingPath("$.valueCents").isEqualTo(3705);
+	}
+
 	private UUID item(String title) {
 		UUID id = UUID.randomUUID();
 		jdbc.sql("""

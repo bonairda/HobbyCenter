@@ -12,6 +12,7 @@ import { RecentTopicView } from '../../models/recent-topic-view';
 export interface ListRecentTopics$Params {
   hobby?: string;
   section?: string;
+  community?: string;
   limit?: number;
 }
 
@@ -20,6 +21,7 @@ export function listRecentTopics(http: HttpClient, rootUrl: string, params?: Lis
   if (params) {
     rb.query('hobby', params.hobby, {});
     rb.query('section', params.section, {});
+    rb.query('community', params.community, {});
     rb.query('limit', params.limit, {});
   }
 

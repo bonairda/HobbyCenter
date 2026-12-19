@@ -13,9 +13,15 @@ Plantilla:
 
 ---
 
-## La carta más cara, en portada (0.27.21) — 2026-12-19
+## La carta más cara en portada y repaso como usuario (0.27.21) — 2026-12-19
 
 **Hecho** ([ADR-173](08-registro-decisiones.md#adr-173), cambiada), a petición del propietario: la portada de cada expansión es su carta más cara, sin preferir las SAR. La rareza preferida se queda como opción en la administración, vacía de serie. Y el equipo puede elegir la portada de cada expansión desde su página.
+
+**Repaso de la aplicación con una cuenta nueva** ([ADR-179](08-registro-decisiones.md#adr-179), [ADR-180](08-registro-decisiones.md#adr-180)):
+- **Arreglado:** la caja de objetivos vacía en las estadísticas, el azul puro del modo oscuro, la raya de los títulos centrados, la fecha del diario en la ficha, «Vender el tuyo» sin tenerlo, los textos del plan gratis, el campo del precio en rojo tras añadir un producto a una tienda y el punto suelto de una tienda sin dirección.
+- **Mejorado:** el valor de la colección cuenta el precio de Cardmarket; se elige qué vender de la colección, con precio orientativo; se añade a una lista desde ella; la comunidad enseña sus últimos temas y «Nuevo tema»; «En curso» junta todos los hobbies; el escáner se abre en «Carta»; no se valora lo que no ha salido; «Tu año» avisa de las entradas privadas; y perfil, actividad, avisos y mensajes usan todo el ancho.
+
+**Desviación:** los paneles que ya existían conservan el estado que tenía su widget; el nuevo «Todo lo que tengo en curso» se elige al editarlos.
 
 ---
 

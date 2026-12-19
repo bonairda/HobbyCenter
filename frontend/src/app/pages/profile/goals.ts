@@ -125,6 +125,8 @@ export class GoalList {
 /** Retos públicos de una persona en su perfil (solo si tiene alguno este año). */
 @Component({
   selector: 'hc-user-goals',
+  // Sin retos no hay nada que enmarcar
+  host: { '[style.display]': "goals().length ? null : 'none'" },
   imports: [GoalList, TranslocoDirective],
   template: `
     @if (goals().length) {

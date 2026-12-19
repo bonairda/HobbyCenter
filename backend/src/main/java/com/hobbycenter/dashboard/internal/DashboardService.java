@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.hobbycenter.collection.CollectionInsights;
+import com.hobbycenter.collection.TrackingStates;
 import com.hobbycenter.configuration.HobbyCatalog;
 import com.hobbycenter.configuration.HobbyCatalog.HobbySummary;
 import com.hobbycenter.configuration.WidgetCatalog;
@@ -233,10 +234,15 @@ class DashboardService {
 	@Transactional(readOnly = true)
 	List<StatusCountView> trackingStates(String hobbySlug) {
 		HobbySummary hobby = hobby(hobbySlug);
-		return insights.trackingStates(hobby == null ? null : hobby.id())
-			.stream()
-			.map(s -> new StatusCountView(s.code(), I18n.resolve(s.label()), 0))
-			.toList();
+		List<StatusCountView> states = new ArrayList<>();
+		if (hobby == null) {
+			// Lo que enseña si no se elige nada: todo lo que está en curso (ADR-180)
+			states.add(new StatusCountView(TrackingStates.IN_PROGRESS,
+					I18n.resolve(Map.of("es", "Todo lo que tengo en curso", "en", "Everything in progress")), 0));
+		}
+		insights.trackingStates(hobby == null ? null : hobby.id())
+			.forEach(s -> states.add(new StatusCountView(s.code(), I18n.resolve(s.label()), 0)));
+		return states;
 	}
 
 	@Transactional(readOnly = true)

@@ -58,6 +58,12 @@ export function hasContent(r: YearReviewView): boolean {
           </div>
         </header>
 
+        @if (r.collectionShown && r.privateSessions) {
+          <p class="notice info">
+            <mat-icon inline>lock</mat-icon>
+            {{ t('year.privateSessions', { count: r.privateSessions }) }}
+          </p>
+        }
         @if (!hasContent(r)) {
           <p class="nothing">{{ t('year.nothing') }}</p>
         } @else {

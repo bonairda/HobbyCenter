@@ -18,7 +18,8 @@ public interface CollectionInsights {
 	/**
 	 * Items según {@code kind}, como mucho {@code limit}.
 	 * @param trackingStatus con {@code TRACKING}, el {@code code} de {@link #trackingStates}: solo lo que
-	 *     está en un estado que se llama así (con «Jugando» no sale lo que se está viendo, ADR-172)
+	 *     está en un estado que se llama así (con «Jugando» no sale lo que se está viendo, ADR-172);
+	 *     null, todo lo que está en curso, lo llame como lo llame cada hobby (ADR-180)
 	 */
 	List<Entry> entries(UUID userId, UUID hobbyId, Kind kind, String trackingStatus, int limit, boolean publicView);
 

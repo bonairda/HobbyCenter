@@ -138,7 +138,6 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
     .list {
       list-style: none;
       padding: 0;
-      max-width: 720px;
       li.empty {
         display: block;
         border: 0;

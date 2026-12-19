@@ -95,6 +95,7 @@ export const KNOWN_PROBLEMS: ReadonlySet<string> = new Set([
   'item-not-in-hobby',
   'item-not-published',
   'item-not-released',
+  'item-not-released-review',
   'job-running',
   'last-login-method',
   'last-owner',

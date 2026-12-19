@@ -28,14 +28,15 @@ export function money(cents: number, currency: string, lang: string): string {
 
 /**
  * Valor estimado de un item y su histórico de precio (ADR-100): mediana de las ventas de los
- * últimos 90 días en el mercado y las tiendas, o de lo que se pide si aún no hay ventas.
+ * últimos 90 días en el mercado y las tiendas, o de lo que se pide si aún no hay ventas. Si lo que
+ * vale es lo que dice Cardmarket (ADR-179), no se repite: la ficha ya lo enseña arriba.
  */
 @Component({
   selector: 'hc-price-history',
   imports: [MatIconModule, TranslocoDirective],
   template: `
     @if (data(); as d) {
-      @if (d.estimate; as e) {
+      @if (shown(); as e) {
         <section class="price" *transloco="let t">
           <h2>{{ t('valuation.title') }}</h2>
           <div class="row">
@@ -97,6 +98,11 @@ export class PriceHistory {
   private readonly language = inject(LanguageService);
   readonly itemId = input.required<string>();
   protected readonly data = signal<PriceHistoryView | null>(null);
+  /** El precio de Cardmarket ya sale en la ficha de la carta: aquí solo lo que sale de HobbyCenter. */
+  protected readonly shown = computed(() => {
+    const e = this.data()?.estimate;
+    return e && e.basis !== 'MARKET' ? e : null;
+  });
   protected readonly points = computed(() => {
     const weeks = this.data()?.weeks ?? [];
     return weeks.length >= 2 ? sparkline(weeks.map((w) => w.medianCents)) : null;

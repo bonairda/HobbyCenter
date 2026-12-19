@@ -269,7 +269,7 @@ interface CustomDraft {
             </div>
           </form>
         } @else {
-          <form class="add" (ngSubmit)="add()">
+          <form class="add" #addForm="ngForm" (ngSubmit)="add(addForm)">
             <mat-form-field class="grow" subscriptSizing="dynamic">
               <mat-label>{{ t('shop.products.item') }}</mat-label>
               <mat-icon matPrefix>search</mat-icon>
@@ -677,7 +677,7 @@ export class ShopProducts {
     this.picked.set(event.option.value as ItemSuggestionView);
   }
 
-  protected add(): void {
+  protected add(form: NgForm): void {
     const s = this.shop();
     const item = this.picked();
     if (!s || !item || this.price == null) return;
@@ -700,6 +700,8 @@ export class ShopProducts {
         this.price = null;
         this.stock = 1;
         this.suggestions.set([]);
+        // Listo para el siguiente, sin el precio en rojo
+        form.resetForm({ item: '', price: null, stock: 1, condition: this.condition });
         this.reload();
       })
       .catch((e) => this.error(e))

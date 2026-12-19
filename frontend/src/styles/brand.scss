@@ -161,12 +161,18 @@ a:focus-visible {
 
 // --- Títulos: la marca de la casa -------------------------------------------------------------
 // Una barrita con la chispa bajo el título de cada pantalla
+// (colocada aparte del texto: también queda debajo si el título lleva icono o va centrado)
+.shell__main .page-title {
+  position: relative;
+  padding-bottom: 10px;
+}
 .shell__main .page-title::after {
   content: '';
-  display: block;
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: 0;
   width: 32px;
   height: 4px;
-  margin-top: 6px;
   border-radius: var(--hc-control-radius);
   background: var(--hc-spark);
 }

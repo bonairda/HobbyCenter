@@ -6,6 +6,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { goalPercent } from '../profile/goals';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { WidgetDataView } from '../../api/models/widget-data-view';
+import { CoverPlaceholder } from '../../shared/cover-placeholder';
 import { LanguageService } from '../../core/i18n/language.service';
 
 /**
@@ -15,6 +16,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 @Component({
   selector: 'hc-widget-body',
   imports: [
+    CoverPlaceholder,
     RouterLink,
     MatIconModule,
     MatProgressBarModule,
@@ -247,7 +249,9 @@ import { LanguageService } from '../../core/i18n/language.service';
                       @if (i.coverUrl) {
                         <img [src]="i.coverUrl" alt="" />
                       } @else {
-                        <span class="cover"><mat-icon>category</mat-icon></span>
+                        <span class="cover"
+                          ><hc-cover-placeholder [title]="i.title" [hobby]="i.hobby"
+                        /></span>
                       }
                       <span class="title">{{ i.title }}</span>
                       @if (i.progressPercent != null) {
@@ -396,6 +400,8 @@ import { LanguageService } from '../../core/i18n/language.service';
       }
       img,
       .cover {
+        position: relative;
+        overflow: hidden;
         width: 40px;
         height: 56px;
         border-radius: var(--hc-radius-sm);

@@ -39,9 +39,10 @@ import { ActivityCard } from './activity-card';
     </ng-container>
   `,
   styles: `
+    /* En pantallas anchas, en columnas: sin media página vacía a la derecha */
     .list {
-      display: flex;
-      flex-direction: column;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(440px, 100%), 1fr));
       gap: 12px;
     }
     .empty {

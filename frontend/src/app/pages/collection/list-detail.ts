@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { MatButtonModule } from '@angular/material/button';
@@ -24,6 +24,7 @@ import { DonationView } from '../../api/models/donation-view';
 import { listListDonations } from '../../api/fn/donations-controller/list-list-donations';
 import { offerDonation } from '../../api/fn/donations-controller/offer-donation';
 import { MyItems } from '../../core/collection/my-items.service';
+import { ListAdd } from '../../shared/list-add';
 import { ListDonations } from '../../shared/list-donations';
 import { LanguageService } from '../../core/i18n/language.service';
 import { problemKey } from '../../core/errors/problem';
@@ -51,6 +52,7 @@ import { EmptyState } from '../../shared/states';
     TranslocoDirective,
     ReportButton,
     ListDonations,
+    ListAdd,
   ],
   template: `
     <ng-container *transloco="let t">
@@ -160,6 +162,9 @@ import { EmptyState } from '../../shared/states';
 
         <hc-list-donations [donations]="donations()" (changed)="loadDonations(l.id)" />
 
+        @if (l.canEdit) {
+          <hc-list-add [listId]="l.id" [hobby]="l.hobby" [has]="itemIds()" (added)="load(l.id)" />
+        }
         @if (l.items.length === 0) {
           <hc-empty-state
             icon="playlist_add"
@@ -265,7 +270,6 @@ import { EmptyState } from '../../shared/states';
       list-style: none;
       padding: 0;
       margin: 16px 0;
-      max-width: 720px;
     }
     .entry {
       display: flex;
@@ -326,6 +330,7 @@ export class ListDetail {
 
   readonly id = input.required<string>();
   protected readonly list = signal<ListDetailView | null>(null);
+  protected readonly itemIds = computed(() => (this.list()?.items ?? []).map((e) => e.item.id));
   protected readonly notFound = signal(false);
   protected readonly editing = signal(false);
   protected readonly copying = signal(false);
@@ -339,7 +344,7 @@ export class ListDetail {
     });
   }
 
-  private load(id: string): void {
+  protected load(id: string): void {
     this.notFound.set(false);
     this.api
       .invoke(getList, { id })

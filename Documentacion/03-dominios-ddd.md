@@ -140,7 +140,7 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 
 - **Importar la colección (Fase 24, [ADR-096](08-registro-decisiones.md#adr-096)):** `CollectionImportService` lee un CSV, empareja cada fila (id, código, título exacto o parecido, con `ItemCatalog`) y guarda lo confirmado con las reglas de siempre.
 
-- **Valor de la colección (Fase 26, [ADR-100](08-registro-decisiones.md#adr-100)):** `ValuationService` estima el valor con los precios de las `PriceSource` (Marketplace y Shops) y guarda una foto diaria.
+- **Valor de la colección (Fase 26, [ADR-100](08-registro-decisiones.md#adr-100)):** `ValuationService` estima el valor con los precios de las `PriceSource` (Marketplace, Shops y, en las cartas, el precio de Cardmarket que da Content, [ADR-179](08-registro-decisiones.md#adr-179)) y guarda una foto diaria.
 
 - **Sets (Fase 27, [ADR-116](08-registro-decisiones.md#adr-116)):** `SetService` sustituye al `SeriesService` de la Fase 26 ([ADR-101](08-registro-decisiones.md#adr-101)). Un set es una serie, un set de cartas (los dos, de `ItemCatalog`: Content agrupa las cartas por los atributos de `set_grouping`) o una lista propia marcada como set. Cruza sus items con la colección; marcar pasa por `CollectionService`.
   - Seguir sets: `set_follows`, con objetivo y aviso de venta.

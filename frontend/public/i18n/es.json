@@ -293,7 +293,8 @@
     "donation-closed": "Esa donación ya no está pendiente.",
     "item-not-released": "Aún no ha salido: solo puedes dejarlo pendiente o pedir que te avisemos.",
     "item-already-released": "Ya ha salido.",
-    "not-in-set": "Esta carta no está en ninguna expansión."
+    "not-in-set": "Esta carta no está en ninguna expansión.",
+    "item-not-released-review": "Aún no ha salido: podrás escribir tu reseña cuando salga."
   },
   "auth": {
     "fields": {
@@ -2204,7 +2205,7 @@
     "delete": "Borrar lista",
     "deleteConfirm": "¿Borrar esta lista? No se puede deshacer.",
     "by": "Lista de",
-    "emptyMine": "Añade items desde su ficha con el botón «Listas».",
+    "emptyMine": "Búscalo arriba por su nombre, o añádelo desde su ficha con el botón «Listas».",
     "emptyOther": "Esta lista está vacía.",
     "emptyText": "Crea una lista arriba para agrupar tus favoritos, rankings o pendientes.",
     "isSet": "para completar",
@@ -2213,7 +2214,10 @@
     "savedDone": "Lista guardada: la tienes en Mis listas",
     "savedTitle": "Guardadas",
     "followingTitle": "De gente que sigues",
-    "followingLead": "Las listas públicas que han creado o cambiado hace poco."
+    "followingLead": "Las listas públicas que han creado o cambiado hace poco.",
+    "addSearch": "Buscar y añadir a la lista",
+    "alreadyIn": "Ya está en la lista",
+    "addedOne": "«{{title}}» añadido a la lista"
   },
   "onboarding": {
     "title": "Te damos la bienvenida a HobbyCenter",
@@ -2681,7 +2685,8 @@
     "reply": "Responder",
     "deleteReplyConfirm": "¿Borrar esta respuesta?",
     "sortRecent": "Más recientes",
-    "sortHelpful": "Más útiles"
+    "sortHelpful": "Más útiles",
+    "notReleased": "Aún no ha salido: podrás escribir tu reseña cuando salga."
   },
   "stats": {
     "link": "Estadísticas y logros",
@@ -2895,7 +2900,7 @@
     "counterPrompt": "Importe ({{currency}})",
     "sellTitle": "Vender o intercambiar",
     "editListing": "Editar anuncio",
-    "pickItem": "Abre la ficha de un item de tu colección y pulsa «Vender el tuyo».",
+    "pickItem": "Elige qué quieres vender o cambiar de tu colección.",
     "notOwned": "Para anunciar un item tiene que estar en tu colección.",
     "price": "Precio",
     "currency": "Moneda",
@@ -2903,7 +2908,6 @@
     "addPhoto": "Añadir foto",
     "removePhoto": "Quitar foto",
     "publish": "Publicar anuncio",
-    "sellHint": "Para vender algo, abre su ficha desde tu colección y pulsa «Vender el tuyo».",
     "tabs": {
       "transactions": "Transacciones",
       "offers": "Ofertas",
@@ -2977,7 +2981,13 @@
     "byCategory": "Categoría",
     "byHobby": "Hobby",
     "emptyTitle": "Aún no hay anuncios",
-    "sellSomething": "Anunciar algo"
+    "sellSomething": "Anunciar algo",
+    "pickSearch": "Buscar en tu colección",
+    "pickEmpty": "Aún no tienes nada que anunciar en tu colección",
+    "pickMore": "Hay más en tu colección: búscalo por su nombre.",
+    "pickOther": "Elegir otro",
+    "worth": "Vale unos {{price}}",
+    "usePrice": "Usar este precio"
   },
   "scan": {
     "preparing": "Preparando el lector…",
@@ -3463,10 +3473,11 @@
     "title": "Valor estimado",
     "basis": {
       "SALES": "{count, plural, one {Según # venta de los últimos 90 días} other {Según # ventas de los últimos 90 días}}",
-      "ASKING": "{count, plural, one {Según # precio a la venta ahora} other {Según # precios a la venta ahora}}"
+      "ASKING": "{count, plural, one {Según # precio a la venta ahora} other {Según # precios a la venta ahora}}",
+      "MARKET": "Según el precio de Cardmarket"
     },
     "chart": "Precio de venta por semana ({{weeks}} semanas)",
-    "hint": "Mediana de lo vendido en el mercado y en las tiendas de HobbyCenter. Es una orientación, no una tasación.",
+    "hint": "Lo que se ha vendido en HobbyCenter en los últimos 90 días o, si no hay ventas, lo que se pide ahora. Es una orientación, no una tasación.",
     "estimated": "valor estimado ({{count}} con precio)"
   },
   "journal": {
@@ -3575,7 +3586,8 @@
     "achievements": "Logros del año",
     "collectionHidden": "Tu colección no es visible en tu perfil, así que aquí solo salen tus reseñas, logros y retos.",
     "link": "Su {{year}} en HobbyCenter",
-    "linkMine": "Tu {{year}} en HobbyCenter"
+    "linkMine": "Tu {{year}} en HobbyCenter",
+    "privateSessions": "{count, plural, one {Tienes además # entrada privada en el diario: solo la ves tú y no cuenta aquí.} other {Tienes además # entradas privadas en el diario: solo las ves tú y no cuentan aquí.}}"
   },
   "trades": {
     "title": "Intercambios",
