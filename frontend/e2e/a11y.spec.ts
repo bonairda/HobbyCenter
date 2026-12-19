@@ -42,6 +42,7 @@ const MEMBER_PAGES: [string, string][] = [
   ['ficha de item', `/h/gaming/items/${ITEM_ID}`],
   ['búsqueda', '/search?q=Juego'],
   ['comunidades', '/communities'],
+  ['comunidades de un hobby', '/h/gaming/community'],
   ['mercado', '/marketplace'],
   ['tiendas', '/shops'],
 ];

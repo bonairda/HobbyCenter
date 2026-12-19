@@ -143,7 +143,6 @@ const PAGE = 48;
                 class="card starter hc-rise"
                 [style.--hobby-color]="p.color"
                 (click)="open(p.id)"
-                [attr.aria-label]="t('community.startFor', { name: p.label })"
               >
                 <span class="band"
                   ><mat-icon aria-hidden="true">{{ p.icon || 'interests' }}</mat-icon></span
