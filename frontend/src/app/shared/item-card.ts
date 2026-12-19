@@ -11,6 +11,7 @@ import { MyItems } from '../core/collection/my-items.service';
 import { LanguageService } from '../core/i18n/language.service';
 import { formatMoney } from './attribute-value';
 import { QuickTrack } from './quick-track';
+import { isUpcoming } from './release';
 
 /** Lo mínimo para pintar la tarjeta (ItemCardView, CollectionItemRef…). */
 export interface ItemCardData {
@@ -103,7 +104,7 @@ export interface ItemCardData {
         </mat-card-content>
       </mat-card>
     </a>
-    @if (quickTrack() && layout() === 'grid') {
+    @if (quickTrack() && (layout() === 'grid' || upcoming())) {
       <!-- Fuera del enlace: un botón dentro de un enlace no se puede pulsar bien ni leer -->
       <hc-quick-track
         class="quick"
@@ -111,6 +112,7 @@ export interface ItemCardData {
         [hobby]="i.hobby"
         [contentType]="i.contentType"
         [title]="i.title"
+        [releaseDate]="i.releaseDate"
       />
     }
   `,
@@ -265,6 +267,12 @@ export interface ItemCardData {
     }
     /* Vista de lista: portada pequeña a la izquierda */
     :host(.list) {
+      .quick {
+        top: 50%;
+        right: 12px;
+        left: auto;
+        transform: translateY(-50%);
+      }
       mat-card {
         display: flex;
         flex-direction: row;
@@ -325,6 +333,8 @@ export class ItemCard {
   readonly showStatus = input(false);
   /** Botones de en curso, completado y pendiente sobre la portada (si el item se sigue). */
   readonly quickTrack = input(true);
+  /** En una fila solo se ofrece lo de lo que aún no ha salido: avisar o dejarlo pendiente. */
+  protected readonly upcoming = computed(() => isUpcoming(this.item().releaseDate));
   /** Rejilla (por defecto) o fila de lista. */
   readonly layout = input<'grid' | 'list'>('grid');
   protected readonly owned = computed(() => this.mine.collection().has(this.item().id));

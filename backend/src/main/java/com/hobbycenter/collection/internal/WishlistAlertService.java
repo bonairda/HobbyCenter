@@ -192,7 +192,7 @@ public class WishlistAlertService implements WishlistAlerts {
 	}
 
 	/** Reserva el aviso de hoy para la persona, el item y el tipo (false si ya se le avisó). */
-	private boolean claim(UUID userId, UUID itemId, Kind kind, Instant now) {
+	boolean claim(UUID userId, UUID itemId, Kind kind, Instant now) {
 		return jdbc.sql("""
 				INSERT INTO wishlist_alerts_sent (user_id, item_id, kind, sent_at) VALUES (:u, :i, :k, :now)
 				ON CONFLICT (user_id, item_id, kind) DO UPDATE SET sent_at = :now

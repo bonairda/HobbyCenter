@@ -18,6 +18,11 @@ const SAME: Record<string, 'IN_PROGRESS' | 'PLANNED'> = {
   SEALED: 'PLANNED',
 };
 
+/** ¿Es el «pendiente» de algún hobby? Lo único que admite lo que aún no ha salido (ADR-178). */
+export function isPlanned(code: string): boolean {
+  return SAME[code] === 'PLANNED';
+}
+
 /** Los tres botones rápidos, en este orden: en curso, completado y pendiente. */
 export type QuickKind = 'IN_PROGRESS' | 'COMPLETED' | 'PLANNED';
 

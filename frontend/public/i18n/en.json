@@ -290,7 +290,9 @@
     "share-not-allowed": "This person does not accept lists from people they do not know. Send a friend request first.",
     "share-limit": "This list is already shared with the maximum number of people.",
     "donation-pending": "You already offered it for this list.",
-    "donation-closed": "That donation is no longer pending."
+    "donation-closed": "That donation is no longer pending.",
+    "item-not-released": "It is not out yet: you can only plan it or ask to be told.",
+    "item-already-released": "It is already out."
   },
   "auth": {
     "fields": {
@@ -2494,9 +2496,8 @@
   "community": {
     "title": "Communities",
     "lead": "Groups with forums to talk about your hobbies with people who share them.",
-    "leadHobby": "Communities for this hobby.",
+    "leadHobby": "Talk about {{hobby}} with people who share it: questions, finds and meetups.",
     "search": "Search communities",
-    "mine": "My communities",
     "none": "No communities yet.",
     "create": "Create a community",
     "createAction": "Create",
@@ -2609,13 +2610,33 @@
     "startOne": "Start the first one with “New topic”.",
     "about": "What it is about",
     "anyHobby": "A bit of everything",
-    "discover": "Discover",
-    "found": "Results",
     "missing": "No community yet",
-    "missingLead": "These hobbies are waiting for someone to open theirs.",
     "startFor": "Create a community for {{name}}",
     "recent": "What people are talking about",
-    "recentNone": "No conversations yet. Open a community and start the first topic."
+    "openFirst": "Open the first one",
+    "openOne": "Open one",
+    "ideas": {
+      "hello": {
+        "title": "Say hello",
+        "text": "A place to show what you have and how you started."
+      },
+      "advice": {
+        "title": "Ask for advice",
+        "text": "A place to ask what is worth it and what to try next."
+      },
+      "meet": {
+        "title": "Meet up",
+        "text": "A place to plan meetups, trades and trips to events."
+      },
+      "news": {
+        "title": "What is coming",
+        "text": "A place to talk about what is coming out and being announced."
+      },
+      "other": {
+        "title": "Something else",
+        "text": "A community about several hobbies or anything you like."
+      }
+    }
   },
   "news": {
     "title": "News",
@@ -3518,14 +3539,13 @@
   },
   "releases": {
     "title": "Releases",
-    "lead": "What comes out each month according to the catalog. If something on your wishlist comes out today, we let you know.",
+    "lead": "What comes out each month according to the catalog. We tell you the day something on your wishlist, or that you asked about, is out.",
     "previous": "Previous month",
     "next": "Next month",
     "view": "View",
     "calendar": "Calendar",
     "list": "List",
     "caption": "Releases in {{month}}",
-    "emptyTitle": "Nothing this month",
     "emptyText": "There are no releases with a date in the catalog for this month.",
     "setOf": "{{set}} · {count, plural, one {# card} other {# cards}}",
     "showAll": "See {count, plural, one {the card} other {all # cards}}"
@@ -4139,5 +4159,13 @@
       "RECEIVED": "Received",
       "CANCELLED": "Cancelled"
     }
+  },
+  "reminder": {
+    "add": "Tell me when it is out",
+    "active": "We will tell you",
+    "for": "Tell me when \"{{title}}\" is out",
+    "on": "We will tell you the day it is out",
+    "off": "We will not tell you any more",
+    "soon": "Out on {{date}}: until then you can plan it."
   }
 }

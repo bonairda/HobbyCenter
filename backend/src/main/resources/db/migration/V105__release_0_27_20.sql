@@ -1,9 +1,29 @@
--- 0.27.20 (ADR-172 a ADR-177): en curso con su verbo, precios y portadas de las cartas, y listas en vez de sets
+-- 0.27.20 (ADR-172 a ADR-178): widgets por estado, recordatorios de salida, precios y portadas de las cartas, y listas en vez de sets
 
--- «Jugando ahora» mezclaba anime y manga: el widget dice «En curso» y cada cosa lleva su verbo (ADR-172)
+-- «Jugando ahora» mezclaba juegos, anime y manga: cada widget enseña un solo estado y se llama como él
+-- (ADR-172). Los que había en un panel de todos los hobbies se quedan en lo que decían: «Jugando»
 UPDATE widget_definitions
-SET name_i18n = '{"es": "En curso", "en": "In progress"}'
+SET name_i18n = '{"es": "Por estado: jugando, viendo…", "en": "By status: playing, watching…"}'
 WHERE code = 'NOW_PLAYING' AND name_i18n ->> 'es' = 'Jugando ahora';
+UPDATE dashboard_widgets w
+SET config = w.config || '{"status": "PLAYING"}'::jsonb
+FROM dashboards d
+WHERE d.id = w.dashboard_id AND d.hobby_id IS NULL AND w.widget_code = 'NOW_PLAYING'
+  AND coalesce(w.config ->> 'status', 'IN_PROGRESS') = 'IN_PROGRESS';
+
+-- «Avísame cuando salga» (ADR-178): se borra al avisar
+CREATE TABLE release_reminders
+(
+    user_id    uuid        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    item_id    uuid        NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, item_id)
+);
+CREATE INDEX idx_release_reminders_item ON release_reminders (item_id);
+-- El mismo aviso vale para lo que se desea y para lo que se pidió recordar
+UPDATE notification_templates
+SET body_i18n = '{"es": "Lo tienes en tu lista de deseos o pediste que te avisáramos. Ábrelo para verlo.", "en": "It is on your wishlist or you asked us to tell you. Open it to see."}'
+WHERE code = 'WISHLIST_AVAILABLE' AND body_i18n ->> 'es' = 'Algo de tu lista de deseos está a la venta. Ábrelo para verlo.';
 
 -- Cartas: la rareza tal cual la da la fuente («Special illustration rare»), para saber cuáles son SAR (ADR-173).
 -- Es una lista abierta: se puede filtrar por ella (ADR-139)
@@ -66,7 +86,9 @@ INSERT INTO releases (version, released_on, title_i18n, changes, published) VALU
   {"type": "NEW", "text": {"es": "Filtra las cartas de Pokémon por su rareza exacta: SAR, ilustración rara, hiper rara…", "en": "Filter Pokémon cards by their exact rarity: SAR, illustration rare, hyper rare…"}},
   {"type": "IMPROVED", "text": {"es": "La ficha aprovecha el hueco junto a la portada: precio, botones grandes con su texto y todos los datos.", "en": "Item pages use the space next to the cover: price, large labelled buttons and all the details."}},
   {"type": "IMPROVED", "text": {"es": "Comunidades con portada, temas y última actividad, de qué se está hablando y los hobbies que aún no tienen la suya.", "en": "Communities show a cover, topics and latest activity, what people are talking about and the hobbies that do not have one yet."}},
-  {"type": "FIXED", "text": {"es": "El panel ya no dice «Jugando» de un anime o un manga: cada cosa lleva su verbo.", "en": "The dashboard no longer says \"Playing\" for an anime or a manga: each thing has its own verb."}},
+  {"type": "FIXED", "text": {"es": "Los widgets de estado del panel solo enseñan el suyo: en «Jugando» ya no salen animes. Puedes añadir otro para «Viendo» o «Leyendo».", "en": "Status widgets on the dashboard only show their own: no more anime under \"Playing\". You can add another one for \"Watching\" or \"Reading\"."}},
+  {"type": "NEW", "text": {"es": "Lo que todavía no ha salido se puede dejar pendiente o pedir que te avisemos el día que salga, pero ya no marcarse como empezado o terminado.", "en": "Things that are not out yet can be planned, or you can ask to be told the day they come out, but no longer marked as started or finished."}},
+  {"type": "IMPROVED", "text": {"es": "El calendario de lanzamientos se ve siempre, también los meses sin nada.", "en": "The release calendar is always there, even in months with nothing."}},
   {"type": "FIXED", "text": {"es": "El inicio de cada hobby ya no repite el menú de secciones.", "en": "Each hobby home no longer shows the section menu twice."}},
   {"type": "FIXED", "text": {"es": "En el móvil, las pestañas de un hobby ya no tapan el título de la página.", "en": "On phones, a hobby''s tabs no longer cover the page title."}}
 ]'::jsonb, true);

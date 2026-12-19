@@ -12,7 +12,7 @@ import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { MyItems } from '../../core/collection/my-items.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { ItemCard } from '../../shared/item-card';
-import { EmptyState, SkeletonGrid } from '../../shared/states';
+import { SkeletonGrid } from '../../shared/states';
 
 export interface CalendarDay {
   /** yyyy-MM-dd, o null para los huecos antes del día 1 y después del último. */
@@ -113,7 +113,6 @@ export function calendarWeeks(month: string, items: ItemCardView[]): CalendarDay
     MatIconModule,
     TranslocoDirective,
     ItemCard,
-    EmptyState,
     SkeletonGrid,
   ],
   template: `
@@ -154,15 +153,14 @@ export function calendarWeeks(month: string, items: ItemCardView[]): CalendarDay
         </mat-button-toggle-group>
       </div>
 
-      @if (loading()) {
-        <hc-skeleton-grid [count]="4" layout="list" />
-      } @else if (items().length === 0) {
-        <hc-empty-state
-          icon="event"
-          [title]="t('releases.emptyTitle')"
-          [text]="t('releases.emptyText')"
-        />
-      } @else if (view() === 'calendar') {
+      <!-- El calendario se dibuja siempre, aunque no salga nada ese mes (ADR-178) -->
+      @if (!loading() && items().length === 0) {
+        <p class="nothing" role="status">
+          <mat-icon aria-hidden="true">event_busy</mat-icon>
+          <span>{{ t('releases.emptyText') }}</span>
+        </p>
+      }
+      @if (view() === 'calendar' || (!loading() && items().length === 0)) {
         <table class="calendar">
           <caption class="visually-hidden">
             {{
@@ -206,6 +204,8 @@ export function calendarWeeks(month: string, items: ItemCardView[]): CalendarDay
             }
           </tbody>
         </table>
+      } @else if (loading()) {
+        <hc-skeleton-grid [count]="4" layout="list" />
       } @else {
         @for (d of days(); track d.date) {
           <section>
@@ -238,6 +238,13 @@ export function calendarWeeks(month: string, items: ItemCardView[]): CalendarDay
     .lead {
       color: var(--mat-sys-on-surface-variant);
       margin: -8px 0 16px;
+    }
+    .nothing {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 12px;
+      color: var(--mat-sys-on-surface-variant);
     }
     .visually-hidden {
       position: absolute;

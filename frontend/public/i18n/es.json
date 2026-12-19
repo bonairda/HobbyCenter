@@ -290,7 +290,9 @@
     "share-not-allowed": "Esta persona no acepta listas de gente que no conoce. Pídele amistad primero.",
     "share-limit": "Esta lista ya está compartida con el máximo de personas.",
     "donation-pending": "Ya la has ofrecido para esta lista.",
-    "donation-closed": "Esa donación ya no está pendiente."
+    "donation-closed": "Esa donación ya no está pendiente.",
+    "item-not-released": "Aún no ha salido: solo puedes dejarlo pendiente o pedir que te avisemos.",
+    "item-already-released": "Ya ha salido."
   },
   "auth": {
     "fields": {
@@ -2494,9 +2496,8 @@
   "community": {
     "title": "Comunidades",
     "lead": "Grupos con foros para hablar de tus hobbies con quien los comparte.",
-    "leadHobby": "Comunidades de este hobby.",
+    "leadHobby": "Habla de {{hobby}} con quien lo comparte: dudas, hallazgos y quedadas.",
     "search": "Buscar comunidades",
-    "mine": "Mis comunidades",
     "none": "No hay comunidades todavía.",
     "create": "Crear una comunidad",
     "createAction": "Crear",
@@ -2609,13 +2610,33 @@
     "startOne": "Abre el primero con «Nuevo tema».",
     "about": "De qué va",
     "anyHobby": "De todo un poco",
-    "discover": "Descubre",
-    "found": "Resultados",
     "missing": "Aún sin comunidad",
-    "missingLead": "Estos hobbies están esperando a alguien que abra la suya.",
     "startFor": "Crear una comunidad de {{name}}",
     "recent": "De qué se habla",
-    "recentNone": "Aún no hay conversaciones. Abre una comunidad y lanza el primer tema."
+    "openFirst": "Abrir la primera",
+    "openOne": "Abrir una",
+    "ideas": {
+      "hello": {
+        "title": "Preséntate",
+        "text": "Para enseñar lo que tienes y contar por dónde empezaste."
+      },
+      "advice": {
+        "title": "Pide consejo",
+        "text": "Para preguntar qué merece la pena y por dónde seguir."
+      },
+      "meet": {
+        "title": "Quedad",
+        "text": "Para organizar quedadas, cambios y visitas a eventos."
+      },
+      "news": {
+        "title": "Lo que viene",
+        "text": "Para comentar lo que sale y lo que se anuncia."
+      },
+      "other": {
+        "title": "Otro tema",
+        "text": "Una comunidad sobre varios hobbies o sobre lo que quieras."
+      }
+    }
   },
   "news": {
     "title": "Noticias",
@@ -3518,14 +3539,13 @@
   },
   "releases": {
     "title": "Lanzamientos",
-    "lead": "Lo que sale cada mes según el catálogo. Si algo de tu lista de deseos sale hoy, te avisamos.",
+    "lead": "Lo que sale cada mes según el catálogo. Te avisamos el día que sale algo de tu lista de deseos o que pediste recordar.",
     "previous": "Mes anterior",
     "next": "Mes siguiente",
     "view": "Vista",
     "calendar": "Calendario",
     "list": "Lista",
     "caption": "Lanzamientos de {{month}}",
-    "emptyTitle": "Nada este mes",
     "emptyText": "No hay lanzamientos con fecha en el catálogo para este mes.",
     "setOf": "{{set}} · {count, plural, one {# carta} other {# cartas}}",
     "showAll": "Ver {count, plural, one {la carta} other {las # cartas}}"
@@ -4139,5 +4159,13 @@
       "RECEIVED": "Recibida",
       "CANCELLED": "Cancelada"
     }
+  },
+  "reminder": {
+    "add": "Avísame cuando salga",
+    "active": "Te avisaremos",
+    "for": "Avísame cuando salga «{{title}}»",
+    "on": "Te avisaremos el día que salga",
+    "off": "Ya no te avisaremos",
+    "soon": "Sale el {{date}}: hasta entonces puedes dejarlo pendiente."
   }
 }

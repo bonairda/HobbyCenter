@@ -2291,14 +2291,17 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 
 **Consecuencias:** una rejilla nueva de tarjetas propias entra en cascada si sus elementos llevan `.hc-rise`. Una pantalla de hobby no tiene que hacer nada para llevar su color. Las pestañas pegadas ocupan unos 48 px más arriba en el móvil mientras se baja por la página.
 
-### ADR-172 · «En curso» con el verbo de cada cosa y un solo menú de secciones <a id="adr-172"></a>
-**Contexto:** el widget «Jugando ahora» (`NOW_PLAYING`) enseña lo que está en curso de cualquier hobby, así que un anime o un manga salían como «Jugando». Y el inicio de un hobby enseñaba dos veces sus secciones: en las pestañas y en el lanzador ([ADR-171](#adr-171)).
+### ADR-172 · Cada widget de estado enseña solo el suyo y un solo menú de secciones <a id="adr-172"></a>
+**Contexto:** el widget «Jugando ahora» (`NOW_PLAYING`) enseñaba lo que estaba en curso de cualquier hobby, así que ahí salían animes y mangas. Agrupar los estados equivalentes ([ADR-132](#adr-132)) sirve para sumar, no para titular. Llamarlo «En curso» tampoco valía: quien pide lo que está jugando no quiere ver lo que está viendo. Y el inicio de un hobby enseñaba dos veces sus secciones: en las pestañas y en el lanzador ([ADR-171](#adr-171)).
 
 **Decisión:**
-- El widget se llama «En curso» y cada elemento lleva el nombre de su estado según su tipo (`trackingLabel`: «Viendo», «Leyendo», «Jugando»), el mismo de los estados por tipo ([ADR-163](#adr-163)). Un nombre puesto a mano en la administración no se cambia.
+- En el panel, un estado es su **nombre**, el que le da cada hobby a cada tipo ([ADR-163](#adr-163)): «Jugando», «Viendo», «Leyendo»… Un anime y una serie se ven los dos, aunque su código sea distinto; un juego, no.
+- El widget enseña solo lo que está en su estado y se titula como él. El estado se elige entre los nombres que hay; su código es `CÓDIGO@hobby:TIPO` (`WATCHING@screen:SERIES`). Un código suelto, como los de antes o el de serie, es el primero con ese significado en los hobbies que sigue la persona.
+- V105 deja en «Jugando» los que había en un panel de todos los hobbies, que es lo que decían. Para ver también los animes se añade otro widget.
+- «Estadísticas de seguimiento» cuenta igual, por nombre. Sin hobby, solo los que tienen algo.
 - En el inicio de un hobby hay un solo menú: el lanzador en el móvil y las pestañas desde 768 px. En las demás pantallas del hobby, las pestañas.
 
-**Consecuencias:** un widget que junte cosas de varios hobbies no pone un verbo en su título. La vista del widget lleva `trackingLabel` en cada item.
+**Consecuencias:** `TrackingStates` (estados equivalentes) sigue valiendo para logros, retos e importaciones, donde se suman. Si un hobby cambia el nombre de un estado, pasa a ser otro en el panel.
 
 ### ADR-173 · La portada de una expansión es una SAR <a id="adr-173"></a>
 **Contexto:** la portada de una expansión era su primera carta con imagen, casi siempre una común. Se quiere una SAR (*Special Illustration Rare*). `rarity` agrupa rarezas de todos los juegos y no las distingue, y no todas las expansiones tienen: las SAR existen desde Escarlata y Púrpura.
@@ -2325,6 +2328,8 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 
 **Decisión:**
 - Junto a la portada van el título, el precio, los botones y los datos en columnas.
+- El seguimiento, la prioridad y el aviso de precio van en la misma fila mientras quepan.
+- Debajo, dos columnas desde 1100 px: a la izquierda, relaciones, reseñas y noticias; a la derecha, dónde conseguirlo y lo mío (diario, préstamos, ediciones…). Cada bloque es una tarjeta (`.hc-blocks`, en `styles.scss`) y el que no tiene nada no ocupa sitio.
 - Los botones principales llevan siempre su texto y se reparten el ancho (`hc-labelled`), también con la apariencia de «solo iconos» ([ADR-098](#adr-098)): son la acción de la pantalla. Los secundarios siguen esa preferencia.
 
 **Consecuencias:** un botón que no deba quedarse en icono lleva `hc-labelled`.
@@ -2333,9 +2338,10 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 **Contexto:** `/communities` era un buscador y una lista de nombres. Con pocas comunidades se quedaba vacía y no decía si había movimiento.
 
 **Decisión:**
-- Cada comunidad es una tarjeta con cabecera, avatar, miembros, temas y última actividad. Las mías van primero y las demás, en «Descubre».
-- Al lado, «De qué se habla»: los últimos temas de las comunidades que esa persona puede leer (`GET /topics/recent`).
-- «Aún sin comunidad»: los hobbies que no tienen, con un botón para crearla, si se puede.
+- Una cabecera con color (el del hobby o los iconos de todos los míos) lleva el buscador y «Crear una comunidad».
+- Una sola rejilla a todo lo ancho: primero las mías, luego las demás y, al final, lo que falta por abrir con la misma tarjeta en discontinuo (los hobbies sin comunidad o, dentro de un hobby con menos de cuatro, ideas para abrir una). Así no quedan huecos con pocas comunidades.
+- Cada comunidad es una tarjeta con cabecera, avatar, miembros, temas y última actividad.
+- Al lado, solo si hay conversaciones, «De qué se habla»: los últimos temas de las comunidades que esa persona puede leer (`GET /topics/recent`).
 - De una privada, quien no es miembro no ve cuántos temas tiene ni cuándo fue el último.
 
 **Consecuencias:** `CommunitySummaryView` gana `bannerUrl`, `topicCount` y `lastPostAt`.
@@ -2350,3 +2356,16 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 - En el código y en la API siguen llamándose `set`.
 
 **Consecuencias:** «Mis listas» del menú general sigue siendo la vista de todas, de cualquier hobby. En videojuegos la sección sigue oculta de serie (0.27.19). Los enlaces de avisos antiguos siguen funcionando. Un texto nuevo no dice «set».
+
+### ADR-178 · Lo que aún no ha salido: pendiente o «Avísame cuando salga» <a id="adr-178"></a>
+**Contexto:** un juego que sale el mes que viene se podía marcar como jugando o completado desde su tarjeta. Y para enterarse de su salida había que ponerlo en la lista de deseos ([ADR-103](#adr-103)), aunque no se quisiera comprar.
+
+**Decisión:**
+- Un item con fecha de salida futura solo admite «pendiente» (o el equivalente de su hobby). Lo comprueba el servidor al guardar (422 `item-not-released`), también en las acciones en bloque y el tablero. Un estado de antes no impide guardar lo demás.
+- Lo que viene de fuera (ficheros, listas de otras webs, Steam) no se rechaza: entra como pendiente, sin progreso ni fechas.
+- Cuenta como salido en cuanto es su día en algún sitio (UTC+14), para que nadie espere por la hora del servidor. Sin fecha, cuenta como salido.
+- «Avísame cuando salga» es un recordatorio aparte de la lista de deseos (`release_reminders`). `ReleaseDayAlerts` avisa el día que sale, o al siguiente si el servidor estaba apagado, y lo borra. Quien también lo desea recibe un solo aviso.
+- En las tarjetas y en la ficha de lo que no ha salido salen el recordatorio y «pendiente» en lugar de los tres botones.
+- El calendario de lanzamientos se dibuja siempre, aunque no salga nada ese mes.
+
+**Consecuencias:** quien juega en acceso anticipado a algo con fecha futura no lo puede marcar hasta que salga o se corrija la fecha. Si la fecha se retrasa, el recordatorio sigue en pie.

@@ -47,16 +47,37 @@ const PAGE = 48;
   ],
   template: `
     <ng-container *transloco="let t">
-      <header class="top">
+      <!-- Cabecera con color: el del hobby o, en todas, los de mis hobbies (ADR-176) -->
+      <header class="hero" [style.--hobby-color]="here()?.color">
         <div class="titles">
-          <h1 class="page-title">{{ t('community.title') }}</h1>
-          <p class="lead">{{ t(hobby() ? 'community.leadHobby' : 'community.lead') }}</p>
+          <h1>{{ t('community.title') }}</h1>
+          <p class="lead">
+            {{ hobby() ? t('community.leadHobby', { hobby: hereName() }) : t('community.lead') }}
+          </p>
+          <div class="tools">
+            <mat-form-field subscriptSizing="dynamic" class="hc-search search">
+              <mat-label>{{ t('community.search') }}</mat-label>
+              <mat-icon matPrefix>search</mat-icon>
+              <input matInput [ngModel]="q()" (ngModelChange)="q.set($event); load()" />
+            </mat-form-field>
+            @if (auth.hasFeature('community.create') && !creating()) {
+              <button mat-flat-button type="button" class="hc-labelled" (click)="open()">
+                <mat-icon>add</mat-icon>{{ t('community.create') }}
+              </button>
+            }
+          </div>
         </div>
-        @if (auth.hasFeature('community.create') && !creating()) {
-          <button mat-flat-button type="button" class="hc-labelled" (click)="open()">
-            <mat-icon>add</mat-icon>{{ t('community.create') }}
-          </button>
-        }
+        <div class="art" aria-hidden="true">
+          @if (hobby()) {
+            <mat-icon class="giant">{{ here()?.icon || 'forum' }}</mat-icon>
+          } @else {
+            @for (h of art(); track h.slug) {
+              <span class="sticker" [style.--hobby-color]="h.color"
+                ><mat-icon>{{ h.icon || 'interests' }}</mat-icon></span
+              >
+            }
+          }
+        </div>
       </header>
 
       @if (creating()) {
@@ -109,87 +130,103 @@ const PAGE = 48;
         </form>
       }
 
-      <div class="layout">
+      <div class="layout" [class.with-talk]="recent().length && !q()">
         <div class="main">
-          <mat-form-field subscriptSizing="dynamic" class="hc-search search">
-            <mat-label>{{ t('community.search') }}</mat-label>
-            <mat-icon matPrefix>search</mat-icon>
-            <input matInput [ngModel]="q()" (ngModelChange)="q.set($event); load()" />
-          </mat-form-field>
-
-          @if (mine().length && !q()) {
-            <h2 class="section">{{ t('community.mine') }}</h2>
-            <div class="grid">
-              @for (c of mine(); track c.id) {
-                <ng-container *ngTemplateOutlet="card; context: { $implicit: c }" />
-              }
-            </div>
-          }
-
-          @if (others().length) {
-            <h2 class="section">{{ t(q() ? 'community.found' : 'community.discover') }}</h2>
-            <div class="grid">
-              @for (c of others(); track c.id) {
-                <ng-container *ngTemplateOutlet="card; context: { $implicit: c }" />
-              }
-            </div>
-          } @else if (loaded() && q()) {
-            <p class="muted">{{ t('community.noResults') }}</p>
-          } @else if (loaded() && !mine().length) {
-            <div class="empty">
-              <mat-icon>forum</mat-icon>
-              <p>{{ t('community.none') }}</p>
-            </div>
-          }
-
-          @if (missing().length) {
-            <h2 class="section">{{ t('community.missing') }}</h2>
-            <p class="muted small">{{ t('community.missingLead') }}</p>
-            <div class="starters">
-              @for (p of missing(); track p.id) {
+          <!-- Todo en una rejilla: las mías, el resto y lo que falta por abrir, sin huecos -->
+          <div class="grid">
+            @for (c of shown(); track c.id) {
+              <ng-container *ngTemplateOutlet="card; context: { $implicit: c }" />
+            }
+            @for (p of missing(); track p.id) {
+              <button
+                type="button"
+                class="card starter hc-rise"
+                [style.--hobby-color]="p.color"
+                (click)="open(p.id)"
+                [attr.aria-label]="t('community.startFor', { name: p.label })"
+              >
+                <span class="band"
+                  ><mat-icon aria-hidden="true">{{ p.icon || 'interests' }}</mat-icon></span
+                >
+                <span class="face"><mat-icon aria-hidden="true">add</mat-icon></span>
+                <span class="body">
+                  <strong class="name">{{ p.label }}</strong>
+                  <span class="desc">{{ t('community.missing') }}</span>
+                  <span class="go">{{ t('community.openFirst') }}</span>
+                </span>
+              </button>
+            }
+            @if (missing().length) {
+              <button type="button" class="card starter hc-rise" (click)="open()">
+                <span class="band"><mat-icon aria-hidden="true">interests</mat-icon></span>
+                <span class="face"><mat-icon aria-hidden="true">add</mat-icon></span>
+                <span class="body">
+                  <strong class="name">{{ t('community.ideas.other.title') }}</strong>
+                  <span class="desc">{{ t('community.ideas.other.text') }}</span>
+                  <span class="go">{{ t('community.openOne') }}</span>
+                </span>
+              </button>
+            }
+            @if (hobby() && loaded() && !q() && shown().length < 4) {
+              @for (idea of ideas.slice(shown().length); track idea.key) {
                 <button
                   type="button"
-                  class="starter"
-                  [style.--hobby-color]="p.color"
-                  (click)="open(p.id)"
-                  [attr.aria-label]="t('community.startFor', { name: p.label })"
+                  class="card starter hc-rise"
+                  [style.--hobby-color]="here()?.color"
+                  (click)="start(t('community.ideas.' + idea.key + '.text'))"
+                  [disabled]="!auth.hasFeature('community.create')"
                 >
-                  <mat-icon>{{ p.icon || 'interests' }}</mat-icon>
-                  <span>{{ p.label }}</span>
-                  <mat-icon class="plus" aria-hidden="true">add</mat-icon>
+                  <span class="band"
+                    ><mat-icon aria-hidden="true">{{ idea.icon }}</mat-icon></span
+                  >
+                  <span class="face"><mat-icon aria-hidden="true">add</mat-icon></span>
+                  <span class="body">
+                    <strong class="name">{{ t('community.ideas.' + idea.key + '.title') }}</strong>
+                    <span class="desc">{{ t('community.ideas.' + idea.key + '.text') }}</span>
+                    @if (auth.hasFeature('community.create')) {
+                      <span class="go">{{
+                        t(shown().length ? 'community.openOne' : 'community.openFirst')
+                      }}</span>
+                    }
+                  </span>
                 </button>
               }
-            </div>
+            }
+          </div>
+          @if (loaded() && !shown().length) {
+            @if (q()) {
+              <p class="muted">{{ t('community.noResults') }}</p>
+            } @else if (!hobby() && !missing().length) {
+              <p class="muted">{{ t('community.none') }}</p>
+            }
           }
         </div>
 
-        <section class="talk" aria-labelledby="talk-title">
-          <h2 id="talk-title">{{ t('community.recent') }}</h2>
-          @for (topic of recent(); track topic.id) {
-            <a class="topic" [routerLink]="['/c', topic.communitySlug, 't', topic.id]">
-              <hc-avatar
-                [url]="topic.author?.avatarUrl"
-                [name]="topic.author?.displayName || topic.author?.username || '?'"
-                [size]="32"
-              />
-              <span class="text">
-                <strong>{{ topic.title }}</strong>
-                @if (topic.excerpt) {
-                  <span class="excerpt">{{ topic.excerpt }}</span>
-                }
-                <span class="meta"
-                  >{{ topic.communityName }} ·
-                  {{ t('community.replies', { count: topic.replies }) }} ·
-                  {{ topic.lastPostAt | ago }}</span
-                >
-              </span>
-            </a>
-          } @empty {
-            @if (loaded()) {
-              <p class="muted">{{ t('community.recentNone') }}</p>
+        @if (recent().length && !q()) {
+          <section class="talk" aria-labelledby="talk-title">
+            <h2 id="talk-title">{{ t('community.recent') }}</h2>
+            @for (topic of recent(); track topic.id) {
+              <a class="topic" [routerLink]="['/c', topic.communitySlug, 't', topic.id]">
+                <hc-avatar
+                  [url]="topic.author?.avatarUrl"
+                  [name]="topic.author?.displayName || topic.author?.username || '?'"
+                  [size]="32"
+                />
+                <span class="text">
+                  <strong>{{ topic.title }}</strong>
+                  @if (topic.excerpt) {
+                    <span class="excerpt">{{ topic.excerpt }}</span>
+                  }
+                  <span class="meta"
+                    >{{ topic.communityName }} ·
+                    {{ t('community.replies', { count: topic.replies }) }} ·
+                    {{ topic.lastPostAt | ago }}</span
+                  >
+                </span>
+              </a>
             }
-          }
-        </section>
+          </section>
+        }
       </div>
 
       <ng-template #card let-c>
@@ -285,12 +322,41 @@ export class Communities {
   protected readonly place = signal<string | null>(null);
   private debounce: ReturnType<typeof setTimeout> | undefined;
 
-  /** Las que no son mías: las mías ya van arriba. Al buscar salen todas. */
-  protected readonly others = computed(() => {
+  /** Las mías primero y luego las demás; al buscar, solo lo encontrado. */
+  protected readonly shown = computed(() => {
     if (this.q()) return this.results();
     const mine = new Set(this.mine().map((c) => c.id));
-    return this.results().filter((c) => !mine.has(c.id));
+    return [...this.mine(), ...this.results().filter((c) => !mine.has(c.id))];
   });
+
+  /** De qué puede ir la primera, para quien entra en un hobby sin (casi) ninguna. */
+  protected readonly ideas = [
+    { key: 'hello', icon: 'emoji_people' },
+    { key: 'advice', icon: 'contact_support' },
+    { key: 'meet', icon: 'event' },
+    { key: 'news', icon: 'campaign' },
+  ] as const;
+
+  /** El hobby en el que se está, con su icono y el color de la persona. */
+  protected readonly here = computed(() => {
+    const h = this.navigation.nav().hobbies.find((x) => x.slug === this.hobby());
+    return h ? { ...h, color: this.appearance.hobbyColor(h.slug, h.color) } : null;
+  });
+  protected readonly hereName = computed(() => {
+    const hobby = this.hobby();
+    return (hobby && this.sections.current(hobby)?.label) || this.here()?.name || '';
+  });
+  /** Los iconos de mis hobbies, en la cabecera de todas. */
+  protected readonly art = computed(() =>
+    this.navigation
+      .nav()
+      .hobbies.slice(0, 7)
+      .map((h) => ({
+        slug: h.slug,
+        icon: h.icon,
+        color: this.appearance.hobbyColor(h.slug, h.color),
+      })),
+  );
 
   /** Mis hobbies con comunidades (y cada juego, en los que se dividen). */
   protected readonly places = computed(() =>
@@ -391,6 +457,12 @@ export class Communities {
     this.place.set(place);
     this.creating.set(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /** Desde una idea: el alta, ya con de qué va. */
+  protected start(about: string): void {
+    this.description = about;
+    this.open();
   }
 
   protected create(): void {

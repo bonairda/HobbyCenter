@@ -219,3 +219,9 @@ html.contrast-high {
     background: var(--hc-hobby-text, var(--mat-sys-primary));
   }
 }
+
+// Las pestañas recortan lo que sobresale: el marco del foco, por dentro (si no, solo se ven dos barras
+// a los lados)
+.mat-mdc-tab-link:focus-visible {
+  outline-offset: -3px;
+}

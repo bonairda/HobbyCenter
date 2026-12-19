@@ -9,20 +9,37 @@ import { patchMyItem } from '../api/fn/collection-controller/patch-my-item';
 import { AuthService } from '../core/auth/auth.service';
 import { MyItems } from '../core/collection/my-items.service';
 import { QuickState, QuickTracking } from '../core/collection/quick-tracking.service';
+import { ReleaseReminders } from '../core/collection/release-reminders.service';
 import { problemKey } from '../core/errors/problem';
+import { isUpcoming } from './release';
 
 /**
  * Botones rápidos sobre la portada de una tarjeta: en curso, completado y pendiente, con los nombres
  * de cada hobby («Viendo», «Jugando»…). Solo en hobbies con seguimiento y en lo que se sigue.
- * Pulsar el estado que ya tiene lo quita.
+ * Pulsar el estado que ya tiene lo quita. Lo que aún no ha salido no se puede empezar ni terminar:
+ * ahí salen «Avísame cuando salga» y pendiente (ADR-178).
  */
 @Component({
   selector: 'hc-quick-track',
   imports: [MatButtonModule, MatIconModule, MatTooltipModule, TranslocoDirective],
   template: `
-    @if (states(); as all) {
+    @if (upcoming() || states()) {
       <div class="quick" role="group" *transloco="let t" [attr.aria-label]="t('quickTrack.group')">
-        @for (s of all; track s.code) {
+        @if (upcoming()) {
+          @let on = reminders.has(itemId());
+          <button
+            mat-icon-button
+            type="button"
+            [class.on]="on"
+            [attr.aria-pressed]="on"
+            [attr.aria-label]="t('reminder.for', { title: title() })"
+            [matTooltip]="t(on ? 'reminder.active' : 'reminder.add')"
+            (click)="reminders.toggle(itemId())"
+          >
+            <mat-icon>{{ on ? 'notifications_active' : 'notification_add' }}</mat-icon>
+          </button>
+        }
+        @for (s of states() ?? []; track s.code) {
           <button
             mat-icon-button
             type="button"
@@ -71,6 +88,8 @@ export class QuickTrack {
   readonly hobby = input.required<string>();
   readonly contentType = input<string | null | undefined>(null);
   readonly title = input('');
+  readonly releaseDate = input<string | null | undefined>(null);
+  protected readonly reminders = inject(ReleaseReminders);
   private readonly api = inject(Api);
   private readonly auth = inject(AuthService);
   private readonly mine = inject(MyItems);
@@ -79,9 +98,14 @@ export class QuickTrack {
   private readonly i18n = inject(TranslocoService);
   protected readonly busy = signal(false);
 
+  protected readonly upcoming = computed(
+    () => this.auth.isAuthenticated() && isUpcoming(this.releaseDate()),
+  );
   protected readonly states = computed(() => {
     const type = this.contentType();
-    return this.auth.isAuthenticated() && type ? this.tracking.forType(this.hobby(), type)() : null;
+    const all =
+      this.auth.isAuthenticated() && type ? this.tracking.forType(this.hobby(), type)() : null;
+    return this.upcoming() ? (all?.filter((s) => s.kind === 'PLANNED') ?? null) : all;
   });
   protected readonly current = computed(() => this.mine.tracking()[this.itemId()] ?? null);
 

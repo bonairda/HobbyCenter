@@ -234,7 +234,7 @@ import { LanguageService } from '../../core/i18n/language.service';
             }
           }
           @default {
-            @if (d.statusLabel) {
+            @if (showStatus() && d.statusLabel) {
               <p class="subtitle">{{ d.statusLabel }}</p>
             }
             @if ((d.items ?? []).length === 0) {
@@ -250,17 +250,7 @@ import { LanguageService } from '../../core/i18n/language.service';
                         <span class="cover"><mat-icon>category</mat-icon></span>
                       }
                       <span class="title">{{ i.title }}</span>
-                      @if (d.widget === 'NOW_PLAYING') {
-                        <!-- Cada cosa con su verbo: un anime se ve, un manga se lee (ADR-172) -->
-                        <span class="meta">
-                          @if (!d.statusLabel && i.trackingLabel) {
-                            <span class="state">{{ i.trackingLabel }}</span>
-                          }
-                          @if (i.progressPercent != null) {
-                            {{ i.progressPercent }}%
-                          }
-                        </span>
-                      } @else if (i.progressPercent != null) {
+                      @if (i.progressPercent != null) {
                         <span class="meta">{{ i.progressPercent }}%</span>
                       } @else if (d.widget === 'WISHLIST_TOP' && i.wishlistPriority) {
                         <span class="meta">{{
@@ -488,6 +478,8 @@ import { LanguageService } from '../../core/i18n/language.service';
 export class WidgetBody {
   private readonly language = inject(LanguageService);
   readonly data = input<WidgetDataView | null>(null);
+  /** Nombra el estado que enseña: en el editor, donde el título es el del tipo de widget. */
+  readonly showStatus = input(false);
   protected readonly goalPercent = goalPercent;
 
   protected readonly statusMax = computed(() =>

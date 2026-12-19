@@ -54,9 +54,12 @@ class CollectionController {
 
 	private final BulkEditService bulk;
 
+	private final ReleaseReminderService reminders;
+
 	CollectionController(CollectionService service, RecommendationService recommendations, WishlistAlertService alerts,
 			CollectionImportService importer, ValuationService valuation,
-			BulkEditService bulk) {
+			BulkEditService bulk, ReleaseReminderService reminders) {
+		this.reminders = reminders;
 		this.bulk = bulk;
 		this.valuation = valuation;
 		this.importer = importer;
@@ -103,13 +106,15 @@ class CollectionController {
 	/** Ids de mis items en colección y en wishlist (para marcar las tarjetas del catálogo). */
 	record MyItemIdsView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) java.util.List<UUID> collection,
 			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) java.util.List<UUID> wishlist,
-			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED, description = "Estado de seguimiento por item") java.util.Map<UUID, String> tracking) {
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED, description = "Estado de seguimiento por item") java.util.Map<UUID, String> tracking,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED, description = "Con recordatorio para cuando salgan (ADR-178)") java.util.List<UUID> reminders) {
 	}
 
 	@GetMapping("/me/items/ids")
 	MyItemIdsView listMyItemIds() {
 		var rows = service.myItemIds(CurrentUser.id());
-		return new MyItemIdsView(rows.get(true), rows.get(false), service.myTracking(CurrentUser.id()));
+		return new MyItemIdsView(rows.get(true), rows.get(false), service.myTracking(CurrentUser.id()),
+				reminders.of(CurrentUser.id()));
 	}
 
 	@GetMapping("/me/items")
@@ -400,6 +405,19 @@ class CollectionController {
 		WishlistAlertService.Settings s = alerts.save(CurrentUser.id(), itemId, r.enabled(), r.maxPriceCents(),
 				r.currency());
 		return new WishlistAlertView(s.enabled(), s.maxPriceCents(), s.currency());
+	}
+
+	/** «Avísame cuando salga» un item que todavía no ha salido (ADR-178). */
+	@PutMapping("/me/items/{itemId}/release-reminder")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void addReleaseReminder(@PathVariable UUID itemId) {
+		reminders.remind(CurrentUser.id(), itemId);
+	}
+
+	@DeleteMapping("/me/items/{itemId}/release-reminder")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void removeReleaseReminder(@PathVariable UUID itemId) {
+		reminders.forget(CurrentUser.id(), itemId);
 	}
 
 	// --- Público ------------------------------------------------------------------------

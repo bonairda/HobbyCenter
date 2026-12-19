@@ -502,10 +502,12 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 
 ## Versión 0.27.20 (V105) <a id="v105"></a>
 
-[ADR-172](08-registro-decisiones.md#adr-172) a [ADR-177](08-registro-decisiones.md#adr-177). Sin tablas nuevas.
+[ADR-172](08-registro-decisiones.md#adr-172) a [ADR-178](08-registro-decisiones.md#adr-178).
+- **Collection:** `release_reminders` (nueva): clave (`user_id`, `item_id`) y `created_at`. Quien pidió que le avisaran cuando salga; se borra al avisar y con la cuenta.
+- **Dashboard:** los `NOW_PLAYING` de un panel de todos los hobbies quedan con `status: PLAYING`.
 - **Configuration:** la carta de TCG gana el atributo `rarityDetail` («Rareza exacta», lista abierta) y su `set_grouping`, `cover`, `coverValue` y `price` (portada de la expansión).
 - **Integration:** se vuelve a pedir TCGdex entero (`checksum` y `last_sync_at` a null).
-- **Textos:** el widget `NOW_PLAYING` pasa a «En curso»; el menú «Mis sets», a «Listas» (`/h/:hobby/lists`), y «Mis series», a «Listas y series»; los avisos y logros de sets hablan de expansiones y listas.
+- **Textos:** el widget `NOW_PLAYING` pasa a «Por estado: jugando, viendo…» (en el panel se titula como su estado); el menú «Mis sets», a «Listas» (`/h/:hobby/lists`), y «Mis series», a «Listas y series»; los avisos y logros de sets hablan de expansiones y listas.
 
 ## Resumen de cambios frente a la lista de v3
 

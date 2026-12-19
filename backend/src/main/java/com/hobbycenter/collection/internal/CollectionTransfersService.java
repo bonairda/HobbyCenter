@@ -67,8 +67,9 @@ class CollectionTransfersService implements CollectionTransfers {
 						rules.trackingStates(h).stream().map(HobbyRules.TrackingState::code).toList()))
 				.orElse(null);
 		}
-		collection.save(userId, itemId, new UserItemRequest(true, false, null, state, null, null, null, null, null, null,
-				null, null, null, null, null, null), false, null);
+		UserItemRequest owned = new UserItemRequest(true, false, null, state, null, null, null, null, null, null, null, null,
+				null, null, null, null);
+		collection.save(userId, itemId, collection.untilRelease(itemId, owned), false, null);
 		return true;
 	}
 

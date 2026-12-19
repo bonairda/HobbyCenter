@@ -86,7 +86,7 @@ class CollectionInsightsService implements CollectionInsights {
 			boolean publicView) {
 		Stream<UserItem> rows = rows(userId, hobbyId, publicView).stream();
 		rows = switch (kind) {
-			case TRACKING -> rows.filter(u -> TrackingStates.same(u.getTrackingStatus(), trackingStatus))
+			case TRACKING -> rows.filter(named(trackingState(userId, hobbyId, trackingStatus).orElse(null)))
 				.sorted(Comparator.comparing(UserItem::getUpdatedAt, Comparator.reverseOrder()));
 			case WISHLIST -> rows.filter(UserItem::isInWishlist)
 				.sorted(Comparator
@@ -109,19 +109,19 @@ class CollectionInsightsService implements CollectionInsights {
 			Object percent = u.getProgress().get("percent");
 			result.add(new Entry(ref.id(), ref.title(), ref.hobby(), ref.contentType(), ref.coverUrl(),
 					u.getWishlistPriority() == null ? null : (int) u.getWishlistPriority(), u.getTrackingStatus(),
-					trackingLabel(item, u.getTrackingStatus()), percent instanceof Number n ? n.intValue() : null,
+					percent instanceof Number n ? n.intValue() : null,
 					kind == Kind.RECENT_COLLECTION ? u.getCreatedAt() : u.getUpdatedAt()));
 		}
 		return result;
 	}
 
 	/** El estado con el nombre que le da su hobby para ese tipo de contenido (ADR-163). */
-	private Map<String, String> trackingLabel(ItemSummary item, String status) {
+	private Map<String, String> trackingLabel(UUID hobbyId, UUID contentTypeId, String status) {
 		if (status == null) {
 			return null;
 		}
-		String type = rules.contentType(item.contentTypeId()).map(ContentTypeSummary::code).orElse(null);
-		return rules.activeHobby(item.hobbyId())
+		String type = rules.contentType(contentTypeId).map(ContentTypeSummary::code).orElse(null);
+		return rules.activeHobby(hobbyId)
 			.flatMap(h -> rules.trackingStates(h, type).stream().filter(s -> s.code().equals(status)).findFirst())
 			.map(HobbyRules.TrackingState::label)
 			.orElse(null);
@@ -165,18 +165,89 @@ class CollectionInsightsService implements CollectionInsights {
 		}
 	}
 
+	/** Un estado se reconoce por su nombre: «Viendo» es el mismo en las series y en el anime. */
+	private static String nameOf(Map<String, String> label) {
+		if (label == null || label.isEmpty()) {
+			return "";
+		}
+		return label.getOrDefault("es", label.values().iterator().next()).strip().toLowerCase(java.util.Locale.ROOT);
+	}
+
+	/** Los estados de cada tipo con seguimiento de esos hobbies, con el nombre que les da, en orden. */
+	private List<StatusCount> statesOf(List<HobbySummary> hobbies) {
+		List<StatusCount> out = new ArrayList<>();
+		for (HobbySummary h : hobbies) {
+			if (!h.moduleEnabled(HobbyRules.TRACKING)) {
+				continue;
+			}
+			List<String> types = rules.trackableTypes(h.id());
+			// Primero por estado y luego por tipo: «Viendo» y «Leyendo» seguidos, antes que «Pendiente»
+			for (HobbyRules.TrackingState s : rules.trackingStates(h)) {
+				types.stream()
+					.filter(s::appliesTo)
+					.forEach(t -> out.add(new StatusCount(s.code() + "@" + h.slug() + ":" + t, s.forType(t).label(), 0)));
+			}
+		}
+		return out;
+	}
+
+	private List<HobbySummary> scope(UUID hobbyId) {
+		return rules.activeHobbies().stream().filter(h -> hobbyId == null || h.id().equals(hobbyId)).toList();
+	}
+
 	@Override
 	public List<StatusCount> trackingStates(UUID hobbyId) {
-		Map<String, HobbyRules.TrackingState> states = new LinkedHashMap<>();
-		rules.activeHobbies()
-			.stream()
-			.filter(h -> hobbyId == null || h.id().equals(hobbyId))
-			.filter(h -> h.moduleEnabled(HobbyRules.TRACKING))
-			.forEach(h -> addStates(states, h, hobbyId == null));
-		if (states.isEmpty() && hobbyId == null) {
-			HobbyRules.DEFAULT_STATES.forEach(s -> states.put(s.code(), s));
+		Map<String, StatusCount> byName = new LinkedHashMap<>();
+		statesOf(scope(hobbyId)).forEach(s -> byName.putIfAbsent(nameOf(s.label()), s));
+		return List.copyOf(byName.values());
+	}
+
+	@Override
+	public java.util.Optional<StatusCount> trackingState(UUID userId, UUID hobbyId, String chosen) {
+		List<HobbySummary> hobbies = new ArrayList<>(scope(hobbyId));
+		if (hobbyId == null) {
+			List<String> followed = followedHobbies(userId).stream().map(FollowedHobby::slug).toList();
+			hobbies.sort(Comparator.comparingInt((HobbySummary h) -> {
+				int at = followed.indexOf(h.slug());
+				return at < 0 ? Integer.MAX_VALUE : at;
+			}));
 		}
-		return states.values().stream().map(s -> new StatusCount(s.code(), s.label(), 0)).toList();
+		List<StatusCount> states = statesOf(hobbies);
+		String code = chosen == null || chosen.isBlank() ? TrackingStates.IN_PROGRESS : chosen;
+		java.util.Optional<StatusCount> exact = states.stream().filter(s -> s.code().equals(code)).findFirst();
+		if (exact.isPresent() || code.contains("@")) {
+			return exact;
+		}
+		return states.stream()
+			.filter(s -> bare(s).equals(code))
+			.findFirst()
+			.filter(s -> !TrackingStates.IN_PROGRESS.equals(code))
+			.or(() -> states.stream().filter(s -> TrackingStates.same(bare(s), code)).findFirst());
+	}
+
+	private static String bare(StatusCount s) {
+		return s.code().substring(0, s.code().indexOf('@'));
+	}
+
+	private java.util.function.Predicate<UserItem> named(StatusCount state) {
+		if (state == null) {
+			return u -> false;
+		}
+		String name = nameOf(state.label());
+		return u -> name.equals(nameOf(trackingLabel(u.getHobbyId(), u.getContentTypeId(), u.getTrackingStatus())));
+	}
+
+	@Override
+	public List<StatusCount> namedCounts(UUID userId, UUID hobbyId, boolean publicView) {
+		Map<String, Long> counts = new LinkedHashMap<>();
+		rows(userId, hobbyId, publicView).stream()
+			.map(u -> nameOf(trackingLabel(u.getHobbyId(), u.getContentTypeId(), u.getTrackingStatus())))
+			.filter(n -> !n.isEmpty())
+			.forEach(n -> counts.merge(n, 1L, Long::sum));
+		return trackingStates(hobbyId).stream()
+			.map(s -> new StatusCount(s.code(), s.label(), counts.getOrDefault(nameOf(s.label()), 0L)))
+			.filter(s -> hobbyId != null || s.count() > 0)
+			.toList();
 	}
 
 	@Override
@@ -283,7 +354,7 @@ class CollectionInsightsService implements CollectionInsights {
 
 	private Entry entry(ItemSummary item, String status, java.time.Instant since) {
 		CollectionItemRef ref = refs.ref(item);
-		return new Entry(ref.id(), ref.title(), ref.hobby(), ref.contentType(), ref.coverUrl(), null, status, null, null,
+		return new Entry(ref.id(), ref.title(), ref.hobby(), ref.contentType(), ref.coverUrl(), null, status, null,
 				since);
 	}
 

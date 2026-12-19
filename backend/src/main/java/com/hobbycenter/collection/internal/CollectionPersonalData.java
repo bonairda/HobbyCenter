@@ -103,6 +103,10 @@ class CollectionPersonalData implements PersonalDataContributor {
 			.param("u", userId)
 			.query()
 			.listOfRows());
+		data.put("releaseReminders", jdbc.sql("SELECT item_id, created_at FROM release_reminders WHERE user_id = :u")
+			.param("u", userId)
+			.query()
+			.listOfRows());
 		data.put("sets", jdbc.sql("""
 				SELECT set_key, hobby_id, goal, goal_due, alert_on_sale, completed_at, created_at FROM set_follows
 				WHERE user_id = :u ORDER BY created_at
@@ -122,6 +126,7 @@ class CollectionPersonalData implements PersonalDataContributor {
 	void on(UserAnonymized e) {
 		UUID u = e.userId();
 		jdbc.sql("DELETE FROM set_follows WHERE user_id = :u").param("u", u).update();
+		jdbc.sql("DELETE FROM release_reminders WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM user_list_shares WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM user_list_saves WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM list_donations WHERE donor_id = :u OR recipient_id = :u").param("u", u).update();

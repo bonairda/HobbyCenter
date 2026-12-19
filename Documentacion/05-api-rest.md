@@ -191,7 +191,7 @@ Otros errores: 400 `hobby-required`, `type-required`, `attribute-not-filterable`
 | POST | `/me/dashboards/{id}/share-as-template` | 🔐 ⭐ `dashboard.share_template` | `{name, description?}`. Las notas no se copian. 422 `empty-dashboard` |
 | POST | `/me/widgets/preview` | 🔐 | `{widget, hobby?, config}` → datos de un widget aún sin guardar (editor) |
 | GET | `/widgets?hobby=` | 🔐 | Widgets activos con `unavailable` (`MODULE_DISABLED`, `ENTITLEMENT_REQUIRED`) si no se pueden añadir |
-| GET | `/widgets/tracking-states?hobby=` | 🔐 | Estados de seguimiento para configurar `NOW_PLAYING` |
+| GET | `/widgets/tracking-states?hobby=` | 🔐 | Estados de seguimiento para configurar `NOW_PLAYING`, uno por nombre y con código `CÓDIGO@hobby:TIPO` ([ADR-172](08-registro-decisiones.md#adr-172)) |
 | GET | `/themes` | 🔐 | Temas activos con `accent` y `available` |
 | GET | `/dashboard-templates?hobby=` | 🔐 | Plantillas públicas (globales o del hobby) y las propias; las del sistema primero |
 | GET | `/dashboards/{id}` | 🔓 si público | Dashboard propio, o público si el perfil del dueño es público ([ADR-038](08-registro-decisiones.md#adr-038)); si no, 404 |
@@ -446,7 +446,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | POST · DELETE | `/admin/integrations` · `/admin/integrations/{code}` | 🛡️ `integration.manage` | Crear una fuente desde una API REST (`{name, hobby, contentType, rest, apiKey?}`, 400 `invalid-rest-config`) y borrar una fuente propia (422 `integration-builtin` para las del código). `IntegrationView.custom` indica si es propia |
 | GET | `/marketplace/listings?contentType=` · `/marketplace/listings/facets` | 🔓 | Filtro por tipo de contenido; facetas con los mismos parámetros: `{hobbies, contentTypes, conditions, types, shipping}` (solo opciones con anuncios) y sus nombres `hobbyNames`, `contentTypeNames` |
 | POST | `/marketplace/listings` | 🔒 | 422 `not-sellable` si el tipo del item no se puede vender. Los tipos de contenido (públicos y de administración) incluyen `sellable` |
-| GET | `/me/items/ids` | 🔒 | `{collection: [ids], wishlist: [ids], tracking: {id: estado}}` (máx. 5000 de cada) para marcar las tarjetas y sus botones rápidos ([ADR-160](08-registro-decisiones.md#adr-160)). `ItemCardView` incluye `ratingAvg` y `ratingCount`; `PublicProfileView`, `avatarUrl` y `bannerUrl` |
+| GET | `/me/items/ids` | 🔒 | `{collection: [ids], wishlist: [ids], tracking: {id: estado}, reminders: [ids]}` (máx. 5000 de cada) para marcar las tarjetas y sus botones rápidos ([ADR-160](08-registro-decisiones.md#adr-160)). `ItemCardView` incluye `ratingAvg` y `ratingCount`; `PublicProfileView`, `avatarUrl` y `bannerUrl` |
 | PUT | `/me/preferences` `{appearance?, home?}` | 🔒 | Apariencia (`accent`, `corners`, `density`) e inicio (`mode` PINNED/ROTATE, `dashboardId`, `intervalSeconds` 10-3600); `settings` los devuelve |
 
 ## Descubrir y empezar (Fase 20) <a id="fase-20"></a>
@@ -533,6 +533,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | POST | `/reports` | 🔒 | `targetType: MESSAGE`: solo quien está en la conversación y no un mensaje propio |
 | PATCH | `/me/settings` | 🔒 | `privacy.messages`: quién puede escribirte (opcional; sin él, cualquiera) |
 | GET · PUT | `/me/items/{itemId}/wishlist-alert` `{enabled, maxPriceCents?, currency?}` | 🔒 | Alerta de la lista de deseos del item ([ADR-095](08-registro-decisiones.md#adr-095)); sin ajustes, `{enabled: true}` |
+| PUT · DELETE | `/me/items/{itemId}/release-reminder` | 🔒 | «Avísame cuando salga» ([ADR-178](08-registro-decisiones.md#adr-178)); 422 `item-already-released` si ya ha salido. Con fecha futura, guardar un estado que no sea «pendiente» da 422 `item-not-released` |
 | POST | `/me/items/import/preview` `{hobby, csv}` | 🔒 | Lee el CSV y empareja cada fila ([ADR-096](08-registro-decisiones.md#adr-096)) → `{total, matched, doubtful, notFound, invalid, rows: [{line, title, code, match, candidate: {itemId, title, contentType, coverUrl, detail}, data, error}]}`; 400 `csv-empty`, `csv-columns`, `csv-too-long` |
 | POST | `/me/items/import` `{rows: [{itemId, data}]}` | 🔒 | Guarda las filas confirmadas (se mezclan con lo que hubiera) → `{saved, errors: [{index, itemId, error}]}` |
 | GET | `/me/items/export?hobby=` | 🔒 | El CSV lleva ahora `item_id` como primera columna (se puede volver a importar) |

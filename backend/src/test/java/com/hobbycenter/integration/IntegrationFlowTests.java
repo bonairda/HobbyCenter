@@ -193,11 +193,12 @@ class IntegrationFlowTests {
 			.extractingPath("$[*].code")
 			.asArray()
 			.containsExactly("PLAYING", "BACKLOG", "ON_HOLD", "COMPLETED", "DROPPED");
-		// Con todos los hobbies, «Jugando», «Leyendo»… son un solo «En curso» (ADR-132)
+		// Con todos los hobbies, un estado por nombre: «Jugando», «Leyendo»… van aparte (ADR-172)
 		assertThat(send(ana, "GET", "/api/v1/widgets/tracking-states", null)).bodyJson()
 			.extractingPath("$[*].code")
 			.asArray()
-			.contains("IN_PROGRESS", "PLANNED", "COMPLETED")
+			.doesNotHaveDuplicates()
+			.contains("PLAYING@gaming:GAME", "COMPLETED@gaming:GAME", "BUILDING@lego:SET")
 			.doesNotContain("PLAYING", "READING", "WATCHING", "BUILDING", "PAINTING", "BACKLOG", "SEALED");
 
 		// Sin credenciales: inactiva y no se puede activar

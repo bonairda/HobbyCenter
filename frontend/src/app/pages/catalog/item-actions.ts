@@ -37,7 +37,10 @@ import { UserItemRequest } from '../../api/models/user-item-request';
 import { UserItemView } from '../../api/models/user-item-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
+import { isPlanned } from '../../core/collection/quick-tracking.service';
+import { ReleaseReminders } from '../../core/collection/release-reminders.service';
 import { problemKey } from '../../core/errors/problem';
+import { isUpcoming } from '../../shared/release';
 import { Dialogs } from '../../shared/dialogs';
 
 const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
@@ -108,6 +111,20 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
                 {{ s.inWishlist ? t('itemActions.inWishlist') : t('itemActions.addToWishlist') }}
               </button>
             }
+            @if (upcoming()) {
+              @let on = reminders.has(itemId());
+              <button
+                mat-stroked-button
+                class="hc-labelled remind"
+                [class.reminding]="on"
+                [attr.aria-pressed]="on"
+                (click)="reminders.toggle(itemId())"
+              >
+                <mat-icon>{{ on ? 'notifications_active' : 'notification_add' }}</mat-icon>{{
+                  t(on ? 'reminder.active' : 'reminder.add')
+                }}
+              </button>
+            }
             @if (listsEnabled()) {
               <button
                 mat-stroked-button
@@ -132,110 +149,116 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
             }
           </div>
 
-          @if (trackingEnabled() && states().length) {
-            <div class="row">
-              <mat-form-field subscriptSizing="dynamic" class="status">
-                <mat-label>{{ t('itemActions.tracking') }}</mat-label>
-                <mat-select
-                  [value]="s.trackingStatus ?? ''"
-                  (selectionChange)="save({ trackingStatus: $event.value || null })"
-                >
-                  <mat-option value="">{{ t('itemActions.noTracking') }}</mat-option>
-                  @for (st of states(); track st.code) {
-                    <mat-option [value]="st.code">{{ st.label }}</mat-option>
-                  }
-                </mat-select>
-              </mat-form-field>
-              @for (u of s.units; track u.key) {
-                @let value = reached(s, u.key);
-                <div class="unit">
-                  <button
-                    mat-icon-button
-                    [disabled]="saving() || value === 0"
-                    (click)="setProgress(u.key, value - 1)"
-                    [attr.aria-label]="t('itemActions.unitLess', { label: u.label })"
+          <!-- Seguimiento, prioridad y aviso, uno al lado de otro mientras quepan (ADR-175) -->
+          <div class="fields">
+            @if (trackingEnabled() && states().length) {
+              <div class="row">
+                <mat-form-field subscriptSizing="dynamic" class="status">
+                  <mat-label>{{ t('itemActions.tracking') }}</mat-label>
+                  <mat-select
+                    [value]="s.trackingStatus ?? ''"
+                    (selectionChange)="save({ trackingStatus: $event.value || null })"
                   >
-                    <mat-icon>remove</mat-icon>
-                  </button>
-                  <mat-form-field subscriptSizing="dynamic" class="count">
-                    <mat-label>{{ u.label }}</mat-label>
-                    <input
-                      matInput
-                      type="number"
-                      inputmode="numeric"
-                      min="0"
-                      [max]="u.total ?? 20000"
-                      [value]="value || ''"
-                      (change)="setProgress(u.key, +$any($event.target).value || 0)"
-                    />
-                    @if (u.total) {
-                      <span matTextSuffix>/ {{ u.total }}</span>
+                    <mat-option value="">{{ t('itemActions.noTracking') }}</mat-option>
+                    @for (st of choices(); track st.code) {
+                      <mat-option [value]="st.code">{{ st.label }}</mat-option>
                     }
-                  </mat-form-field>
-                  <button
-                    mat-stroked-button
-                    [disabled]="saving() || value === (u.total ?? 20000)"
-                    (click)="setProgress(u.key, value + 1)"
-                    [attr.aria-label]="t('itemActions.unitMore', { label: u.label })"
-                  >
-                    +1
-                  </button>
-                </div>
-              }
-              @if (s.trackingStatus) {
-                @if (!s.units.length) {
-                  <mat-form-field subscriptSizing="dynamic" class="small">
-                    <mat-label>{{ t('itemActions.progress') }}</mat-label>
+                  </mat-select>
+                </mat-form-field>
+                @if (upcoming()) {
+                  <p class="soon">{{ t('reminder.soon', { date: releaseDay() }) }}</p>
+                }
+                @for (u of upcoming() ? [] : s.units; track u.key) {
+                  @let value = reached(s, u.key);
+                  <div class="unit">
+                    <button
+                      mat-icon-button
+                      [disabled]="saving() || value === 0"
+                      (click)="setProgress(u.key, value - 1)"
+                      [attr.aria-label]="t('itemActions.unitLess', { label: u.label })"
+                    >
+                      <mat-icon>remove</mat-icon>
+                    </button>
+                    <mat-form-field subscriptSizing="dynamic" class="count">
+                      <mat-label>{{ u.label }}</mat-label>
+                      <input
+                        matInput
+                        type="number"
+                        inputmode="numeric"
+                        min="0"
+                        [max]="u.total ?? 20000"
+                        [value]="value || ''"
+                        (change)="setProgress(u.key, +$any($event.target).value || 0)"
+                      />
+                      @if (u.total) {
+                        <span matTextSuffix>/ {{ u.total }}</span>
+                      }
+                    </mat-form-field>
+                    <button
+                      mat-stroked-button
+                      [disabled]="saving() || value === (u.total ?? 20000)"
+                      (click)="setProgress(u.key, value + 1)"
+                      [attr.aria-label]="t('itemActions.unitMore', { label: u.label })"
+                    >
+                      +1
+                    </button>
+                  </div>
+                }
+                @if (s.trackingStatus && !upcoming()) {
+                  @if (!s.units.length) {
+                    <mat-form-field subscriptSizing="dynamic" class="small">
+                      <mat-label>{{ t('itemActions.progress') }}</mat-label>
+                      <input
+                        matInput
+                        type="number"
+                        min="0"
+                        max="100"
+                        [value]="s.progress['percent'] ?? ''"
+                        (change)="saveProgress($any($event.target).value)"
+                      />
+                      <span matTextSuffix>%</span>
+                    </mat-form-field>
+                  }
+                  <mat-form-field subscriptSizing="dynamic" class="date">
+                    <mat-label>{{ t('itemActions.startedAt') }}</mat-label>
                     <input
                       matInput
-                      type="number"
-                      min="0"
-                      max="100"
-                      [value]="s.progress['percent'] ?? ''"
-                      (change)="saveProgress($any($event.target).value)"
+                      type="date"
+                      [value]="s.startedAt ?? ''"
+                      (change)="save({ startedAt: $any($event.target).value || null })"
                     />
-                    <span matTextSuffix>%</span>
+                  </mat-form-field>
+                  <mat-form-field subscriptSizing="dynamic" class="date">
+                    <mat-label>{{ t('itemActions.finishedAt') }}</mat-label>
+                    <input
+                      matInput
+                      type="date"
+                      [value]="s.finishedAt ?? ''"
+                      (change)="save({ finishedAt: $any($event.target).value || null })"
+                    />
                   </mat-form-field>
                 }
-                <mat-form-field subscriptSizing="dynamic" class="date">
-                  <mat-label>{{ t('itemActions.startedAt') }}</mat-label>
-                  <input
-                    matInput
-                    type="date"
-                    [value]="s.startedAt ?? ''"
-                    (change)="save({ startedAt: $any($event.target).value || null })"
-                  />
-                </mat-form-field>
-                <mat-form-field subscriptSizing="dynamic" class="date">
-                  <mat-label>{{ t('itemActions.finishedAt') }}</mat-label>
-                  <input
-                    matInput
-                    type="date"
-                    [value]="s.finishedAt ?? ''"
-                    (change)="save({ finishedAt: $any($event.target).value || null })"
-                  />
-                </mat-form-field>
-              }
-            </div>
-          }
+              </div>
+            }
 
-          @if (s.inWishlist) {
-            <div class="row">
-              <mat-form-field subscriptSizing="dynamic" class="small">
-                <mat-label>{{ t('itemActions.priority') }}</mat-label>
-                <mat-select
-                  [value]="s.wishlistPriority ?? null"
-                  (selectionChange)="save({ wishlistPriority: $event.value })"
-                >
-                  <mat-option [value]="null">—</mat-option>
-                  @for (p of [5, 4, 3, 2, 1]; track p) {
-                    <mat-option [value]="p">{{ t('itemActions.priorities.' + p) }}</mat-option>
-                  }
-                </mat-select>
-              </mat-form-field>
-            </div>
-            <hc-wishlist-alert [itemId]="itemId()" />
-          }
+            @if (s.inWishlist) {
+              <div class="row">
+                <mat-form-field subscriptSizing="dynamic" class="small">
+                  <mat-label>{{ t('itemActions.priority') }}</mat-label>
+                  <mat-select
+                    [value]="s.wishlistPriority ?? null"
+                    (selectionChange)="save({ wishlistPriority: $event.value })"
+                  >
+                    <mat-option [value]="null">—</mat-option>
+                    @for (p of [5, 4, 3, 2, 1]; track p) {
+                      <mat-option [value]="p">{{ t('itemActions.priorities.' + p) }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+              </div>
+              <hc-wishlist-alert [itemId]="itemId()" />
+            }
+          </div>
 
           @if (s.inCollection) {
             <button mat-button class="toggle" (click)="details.set(!details())">
@@ -392,8 +415,19 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
       }
     }
     /* El seguimiento, separado de los botones: la etiqueta del campo no se pega a ellos */
-    .row + .row {
-      margin-top: 16px;
+    .fields {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 16px;
+      margin-top: 20px;
+      .row {
+        flex: 0 1 auto;
+        margin: 0;
+      }
+      hc-wishlist-alert {
+        flex: 1 1 340px;
+      }
     }
     .on {
       background: var(--mat-sys-tertiary);
@@ -404,6 +438,16 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
     }
     .date {
       width: 160px;
+    }
+    .soon {
+      flex: 1 1 220px;
+      margin: 0;
+      color: var(--mat-sys-on-surface-variant);
+    }
+    .reminding {
+      background: var(--mat-sys-secondary-container);
+      --mdc-outlined-button-label-text-color: var(--mat-sys-on-secondary-container);
+      color: var(--mat-sys-on-secondary-container);
     }
     .custom {
       display: flex;
@@ -465,7 +509,8 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
           min-width: 0;
           height: 48px;
         }
-        > .mat-mdc-unelevated-button {
+        > .mat-mdc-unelevated-button,
+        > .remind {
           flex-basis: 100%;
         }
       }
@@ -496,6 +541,23 @@ export class ItemActions {
   readonly trackable = input(false);
   /** Código de su tipo: solo sus estados, con sus nombres («Viendo» en un anime, ADR-163). */
   readonly contentType = input<string | null>(null);
+  readonly releaseDate = input<string | null | undefined>(null);
+  protected readonly reminders = inject(ReleaseReminders);
+  /** Aún no ha salido: se puede dejar pendiente o pedir que avise, no empezarlo ni terminarlo (ADR-178). */
+  protected readonly upcoming = computed(() => isUpcoming(this.releaseDate()));
+  protected readonly choices = computed(() => {
+    const now = this.state()?.trackingStatus;
+    return this.upcoming()
+      ? this.states().filter((s) => isPlanned(s.code) || s.code === now)
+      : this.states();
+  });
+  protected readonly releaseDay = computed(() =>
+    new Date(`${this.releaseDate()}T00:00:00`).toLocaleDateString(this.language.current(), {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }),
+  );
   /** Por qué episodio o capítulo va; null si este item no se sigue así (ADR-121). */
   readonly progressed = output<number | null>();
 

@@ -18,7 +18,6 @@ import com.hobbycenter.collection.CollectionInsights.Entry;
 import com.hobbycenter.collection.CollectionInsights.Kind;
 import com.hobbycenter.collection.CollectionInsights.StatusCount;
 import com.hobbycenter.collection.CollectionInsights.Summary;
-import com.hobbycenter.collection.TrackingStates;
 import com.hobbycenter.configuration.HobbyCatalog.HobbySummary;
 import com.hobbycenter.configuration.WidgetCatalog.WidgetDefinition;
 import com.hobbycenter.dashboard.internal.DashboardDtos.HobbyChipView;
@@ -104,21 +103,18 @@ class WidgetDataService {
 			}
 			case "NOW_PLAYING" -> {
 				String status = config.get("status") instanceof String st && !st.isBlank() ? st : "IN_PROGRESS";
-				// El título del widget ya dice «En curso» (ADR-172): solo se nombra otro estado elegido
-				String label = TrackingStates.same("IN_PROGRESS", status) ? null : insights.trackingStates(hobbyId)
-					.stream()
-					.filter(s -> TrackingStates.same(s.code(), status))
-					.findFirst()
-					.map(s -> I18n.resolve(s.label()))
-					.orElse(null);
-				yield items(code, insights.entries(owner.id(), hobbyId, Kind.TRACKING, status, limit, publicView), label);
+				// El widget se llama como su estado y solo enseña lo que está en él (ADR-172)
+				StatusCount state = insights.trackingState(owner.id(), hobbyId, status).orElse(null);
+				yield state == null ? items(code, List.of(), null)
+						: items(code, insights.entries(owner.id(), hobbyId, Kind.TRACKING, state.code(), limit, publicView),
+								I18n.resolve(state.label()));
 			}
 			case "WISHLIST_TOP" ->
 				items(code, insights.entries(owner.id(), hobbyId, Kind.WISHLIST, null, limit, publicView), null);
 			case "RECENTLY_ADDED" -> items(code,
 					insights.entries(owner.id(), hobbyId, Kind.RECENT_COLLECTION, null, limit, publicView), null);
 			case "TRACKING_STATS" -> {
-				List<StatusCount> counts = insights.statusCounts(owner.id(), hobbyId, publicView);
+				List<StatusCount> counts = insights.namedCounts(owner.id(), hobbyId, publicView);
 				yield new WidgetDataView(code, WidgetState.OK, null, null, null,
 						counts.stream().map(c -> new StatusCountView(c.code(), I18n.resolve(c.label()), c.count())).toList(),
 						null, null);
@@ -193,8 +189,7 @@ class WidgetDataService {
 		return new WidgetDataView(code, WidgetState.OK, null,
 				entries.stream()
 					.map(e -> new WidgetItemView(e.itemId(), e.title(), e.hobby(), e.contentType(), e.coverUrl(),
-							e.wishlistPriority(), e.trackingStatus(),
-							e.trackingLabel() == null ? null : I18n.resolve(e.trackingLabel()), e.progressPercent(), e.since()))
+							e.wishlistPriority(), e.trackingStatus(), e.progressPercent(), e.since()))
 					.toList(),
 				statusLabel, null, null, null);
 	}

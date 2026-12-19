@@ -235,7 +235,7 @@ const HEIGHTS = [1, 2, 3, 4];
                     <mat-form-field subscriptSizing="dynamic">
                       <mat-label>{{ t('dashboard.config.status') }}</mat-label>
                       <mat-select
-                        [ngModel]="w.config['status']"
+                        [ngModel]="statusOf(w)"
                         (ngModelChange)="configure(w, 'status', $event)"
                       >
                         @for (s of states(); track s.code) {
@@ -258,7 +258,7 @@ const HEIGHTS = [1, 2, 3, 4];
                   }
                 </div>
               } @else {
-                <hc-widget-body [data]="w.data" />
+                <hc-widget-body [data]="w.data" [showStatus]="true" />
               }
             </section>
           } @empty {
@@ -563,6 +563,15 @@ export class DashboardEditor {
     this.hobby.set(slug);
     this.loadCatalog();
     this.widgets().forEach((w) => this.preview(w.key));
+  }
+
+  /** El estado elegido en la lista; un código suelto de antes es el que está enseñando (ADR-172). */
+  protected statusOf(w: EditWidget): string | undefined {
+    const states = this.states();
+    const chosen = w.config['status'];
+    return (
+      states.find((s) => s.code === chosen) ?? states.find((s) => s.label === w.data?.statusLabel)
+    )?.code;
   }
 
   protected schema(w: EditWidget): Record<string, unknown> {

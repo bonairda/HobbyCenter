@@ -208,6 +208,7 @@ import { ShopOffers } from '../shop/shop-extras';
                 [collectible]="ct?.collectible ?? true"
                 [trackable]="ct?.trackable ?? false"
                 [contentType]="i.contentType"
+                [releaseDate]="i.releaseDate"
                 (progressed)="reached.set($event)"
               />
             }
@@ -297,81 +298,97 @@ import { ShopOffers } from '../shop/shop-extras';
           </div>
         }
 
-        @if (canEditRelations() && i.status === 'PUBLISHED') {
-          <hc-item-codes [itemId]="i.id" />
-        }
-
-        @if (i.status === 'PUBLISHED') {
-          <hc-price-history [itemId]="i.id" />
-          @if (auth.isAuthenticated()) {
-            @if (hobby() === 'gaming') {
-              <hc-steam-item [itemId]="i.id" />
-            }
-            <hc-item-journal [itemId]="i.id" [itemTitle]="i.title" [hobby]="hobby()" />
-            <hc-item-loans [itemId]="i.id" [itemTitle]="i.title" />
-          }
-          <hc-item-editions [itemId]="i.id" [canAdd]="auth.isAuthenticated()" />
-        }
-
-        @if (i.relations.length || canEditRelations()) {
-          <h2>{{ t('item.relations') }}</h2>
-          @if (canEditRelations()) {
-            <hc-item-relations-editor
-              [itemId]="i.id"
-              [hobby]="hobby()"
-              [relations]="i.relations"
-              (changed)="load(i.id)"
-            />
-          }
-          <div class="grid">
-            @for (r of i.relations; track r.id) {
-              <div>
-                <span class="relation">{{ t('relations.' + r.direction + '.' + r.type) }}</span>
-                <hc-item-card [item]="r.item" />
+        <!-- Debajo, dos columnas: lo mío y dónde conseguirlo a un lado, lo demás al otro (ADR-175) -->
+        <div class="below" [class.alone]="!hasMain()">
+          <div class="side hc-blocks">
+            @if (
+              i.status === 'PUBLISHED' &&
+              hobbyInfo()?.hobby?.modules?.includes('MARKETPLACE') &&
+              sellable(i.contentType)
+            ) {
+              <div class="market">
+                <mat-icon>storefront</mat-icon>
+                @if (forSale() > 0) {
+                  <a mat-button routerLink="/marketplace" [queryParams]="{ item: i.id }">{{
+                    t('market.forSale', { count: forSale() })
+                  }}</a>
+                } @else {
+                  <span class="muted-text">{{ t('market.noneForSale') }}</span>
+                }
+                <a
+                  mat-stroked-button
+                  routerLink="/marketplace/sell"
+                  [queryParams]="{ item: i.id }"
+                  >{{ t('market.sellYours') }}</a
+                >
               </div>
             }
-          </div>
-        }
 
-        @if (
-          i.status === 'PUBLISHED' &&
-          hobbyInfo()?.hobby?.modules?.includes('MARKETPLACE') &&
-          sellable(i.contentType)
-        ) {
-          <div class="market">
-            <mat-icon>storefront</mat-icon>
-            @if (forSale() > 0) {
-              <a mat-button routerLink="/marketplace" [queryParams]="{ item: i.id }">{{
-                t('market.forSale', { count: forSale() })
-              }}</a>
-            } @else {
-              <span class="muted-text">{{ t('market.noneForSale') }}</span>
+            @if (i.status === 'PUBLISHED') {
+              <hc-shop-offers [itemId]="i.id" [title]="i.title" />
             }
-            <a mat-stroked-button routerLink="/marketplace/sell" [queryParams]="{ item: i.id }">{{
-              t('market.sellYours')
-            }}</a>
-          </div>
-        }
 
-        @if (i.status === 'PUBLISHED') {
-          <hc-shop-offers [itemId]="i.id" [title]="i.title" />
-        }
+            @if (i.status === 'PUBLISHED') {
+              <hc-price-history [itemId]="i.id" />
+              @if (auth.isAuthenticated()) {
+                @if (hobby() === 'gaming') {
+                  <hc-steam-item [itemId]="i.id" />
+                }
+                <hc-item-journal [itemId]="i.id" [itemTitle]="i.title" [hobby]="hobby()" />
+                <hc-item-loans [itemId]="i.id" [itemTitle]="i.title" />
+              }
+              <hc-item-editions [itemId]="i.id" [canAdd]="auth.isAuthenticated()" />
+            }
 
-        @if (i.status === 'PUBLISHED' && hobbyInfo()?.hobby?.modules?.includes('REVIEWS')) {
-          <hc-item-reviews [itemId]="i.id" />
-        }
-
-        @if (news().length) {
-          <h2>{{ t('news.related') }}</h2>
-          <div class="news">
-            @for (n of news(); track n.id) {
-              <hc-news-card [news]="n" [compact]="true" />
+            @if (canEditRelations() && i.status === 'PUBLISHED') {
+              <hc-item-codes [itemId]="i.id" />
             }
           </div>
-          @if (newsMore()) {
-            <a mat-button [routerLink]="['/h', i.hobby, 'news']">{{ t('news.more') }}</a>
+          @if (hasMain()) {
+            <div class="more hc-blocks">
+              @if (i.relations.length || canEditRelations()) {
+                <section>
+                  <h2>{{ t('item.relations') }}</h2>
+                  @if (canEditRelations()) {
+                    <hc-item-relations-editor
+                      [itemId]="i.id"
+                      [hobby]="hobby()"
+                      [relations]="i.relations"
+                      (changed)="load(i.id)"
+                    />
+                  }
+                  <div class="grid">
+                    @for (r of i.relations; track r.id) {
+                      <div>
+                        <span class="relation">{{
+                          t('relations.' + r.direction + '.' + r.type)
+                        }}</span>
+                        <hc-item-card [item]="r.item" />
+                      </div>
+                    }
+                  </div>
+                </section>
+              }
+              @if (i.status === 'PUBLISHED' && hobbyInfo()?.hobby?.modules?.includes('REVIEWS')) {
+                <hc-item-reviews [itemId]="i.id" />
+              }
+
+              @if (news().length) {
+                <section>
+                  <h2>{{ t('news.related') }}</h2>
+                  <div class="news">
+                    @for (n of news(); track n.id) {
+                      <hc-news-card [news]="n" [compact]="true" />
+                    }
+                  </div>
+                  @if (newsMore()) {
+                    <a mat-button [routerLink]="['/h', i.hobby, 'news']">{{ t('news.more') }}</a>
+                  }
+                </section>
+              }
+            </div>
           }
-        }
+        </div>
 
         @if (i.status === 'PUBLISHED') {
           <div class="report"><hc-report-button targetType="ITEM" [targetId]="i.id" /></div>
@@ -633,18 +650,34 @@ import { ShopOffers } from '../shop/shop-extras';
     .report {
       margin-top: 32px;
     }
-    .news {
-      max-width: 760px;
-    }
     .market {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       align-items: center;
+    }
+    .below {
+      display: grid;
+      gap: 16px;
       margin-top: 24px;
-      padding: 12px 16px;
-      border-radius: var(--hc-radius);
-      background: var(--mat-sys-surface-container);
+      align-items: start;
+    }
+    @media (min-width: 1100px) {
+      .below:not(.alone) {
+        grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+        .side {
+          grid-column: 2;
+          grid-row: 1;
+        }
+        .more {
+          grid-column: 1;
+          grid-row: 1;
+        }
+      }
+    }
+    /* Sin reseñas ni relaciones, los bloques se reparten el ancho */
+    .below.alone .side {
+      grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
     }
     .muted-text {
       color: var(--mat-sys-on-surface-variant);
@@ -699,6 +732,17 @@ export class ItemDetail {
   /** Noticias que mencionan el item (las 5 últimas) y si hay más. */
   protected readonly news = signal<NewsView[]>([]);
   protected readonly newsMore = signal(false);
+  /** Hay algo para la columna ancha: relaciones, reseñas o noticias. */
+  protected readonly hasMain = computed(() => {
+    const i = this.item();
+    return (
+      !!i &&
+      (i.relations.length > 0 ||
+        this.canEditRelations() ||
+        this.news().length > 0 ||
+        (i.status === 'PUBLISHED' && !!this.hobbyInfo()?.hobby.modules.includes('REVIEWS')))
+    );
+  });
   /** Anuncios activos de este item en el mercado. */
   protected readonly forSale = signal(0);
 

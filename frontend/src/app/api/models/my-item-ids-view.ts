@@ -5,6 +5,11 @@ export interface MyItemIdsView {
   collection: Array<string>;
 
   /**
+   * Con recordatorio para cuando salgan (ADR-178)
+   */
+  reminders: Array<string>;
+
+  /**
    * Estado de seguimiento por item
    */
   tracking: {

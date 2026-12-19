@@ -367,6 +367,10 @@ export type { GetMyWishlistAlert$Params as GetMyWishlistAlert$Params } from './f
 export { getMyWishlistAlert as getMyWishlistAlert } from './fn/collection-controller/get-my-wishlist-alert';
 export type { SaveMyWishlistAlert$Params as SaveMyWishlistAlert$Params } from './fn/collection-controller/save-my-wishlist-alert';
 export { saveMyWishlistAlert as saveMyWishlistAlert } from './fn/collection-controller/save-my-wishlist-alert';
+export type { AddReleaseReminder$Params as AddReleaseReminder$Params } from './fn/collection-controller/add-release-reminder';
+export { addReleaseReminder as addReleaseReminder } from './fn/collection-controller/add-release-reminder';
+export type { RemoveReleaseReminder$Params as RemoveReleaseReminder$Params } from './fn/collection-controller/remove-release-reminder';
+export { removeReleaseReminder as removeReleaseReminder } from './fn/collection-controller/remove-release-reminder';
 export type { SaveMyItemProgress$Params as SaveMyItemProgress$Params } from './fn/collection-controller/save-my-item-progress';
 export { saveMyItemProgress as saveMyItemProgress } from './fn/collection-controller/save-my-item-progress';
 export type { FollowHobby$Params as FollowHobby$Params } from './fn/collection-controller/follow-hobby';

@@ -9,7 +9,6 @@ export interface WidgetItemView {
   progressPercent?: number;
   since?: string;
   title: string;
-  trackingLabel?: string;
   trackingStatus?: string;
   wishlistPriority?: number;
 }

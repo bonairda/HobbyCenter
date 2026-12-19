@@ -15,17 +15,31 @@ public interface CollectionInsights {
 	/** @param hobbyId null = todos los hobbies */
 	Summary summary(UUID userId, UUID hobbyId, boolean publicView);
 
-	/** Items según {@code kind}, como mucho {@code limit}. */
+	/**
+	 * Items según {@code kind}, como mucho {@code limit}.
+	 * @param trackingStatus con {@code TRACKING}, el {@code code} de {@link #trackingStates}: solo lo que
+	 *     está en un estado que se llama así (con «Jugando» no sale lo que se está viendo, ADR-172)
+	 */
 	List<Entry> entries(UUID userId, UUID hobbyId, Kind kind, String trackingStatus, int limit, boolean publicView);
 
 	/** Recuento por estado de seguimiento, en el orden de estados del hobby. */
 	List<StatusCount> statusCounts(UUID userId, UUID hobbyId, boolean publicView);
 
 	/**
-	 * Estados de seguimiento del hobby; con {@code hobbyId} null, los de todos los hobbies
-	 * activos con seguimiento (sin repetir códigos). {@code count} es 0.
+	 * Estados de seguimiento por su nombre («Jugando», «Viendo», «Leyendo»…, ADR-172), del hobby o, con
+	 * {@code hobbyId} null, de todos los activos con seguimiento, sin repetir nombres. {@code code} es
+	 * {@code CÓDIGO@hobby:TIPO}; {@code count}, 0.
 	 */
 	List<StatusCount> trackingStates(UUID hobbyId);
+
+	/**
+	 * El estado elegido. Un código suelto ({@code PLAYING}, {@code IN_PROGRESS}) es el primero que
+	 * significa eso en los hobbies que sigue la persona; vacío si ya no existe.
+	 */
+	java.util.Optional<StatusCount> trackingState(UUID userId, UUID hobbyId, String chosen);
+
+	/** Cuántos hay en cada estado, por su nombre; sin hobby, solo los que tienen algo. */
+	List<StatusCount> namedCounts(UUID userId, UUID hobbyId, boolean publicView);
 
 	/** Hobbies activos que sigue el usuario. */
 	List<FollowedHobby> followedHobbies(UUID userId);
@@ -92,9 +106,8 @@ public interface CollectionInsights {
 			Map<String, Long> values, long hobbyCount) {
 	}
 
-	/** @param trackingLabel nombre del estado para su tipo («Viendo», «Leyendo», ADR-163); null sin estado */
 	record Entry(UUID itemId, String title, String hobby, String contentType, String coverUrl, Integer wishlistPriority,
-			String trackingStatus, Map<String, String> trackingLabel, Integer progressPercent, Instant since) {
+			String trackingStatus, Integer progressPercent, Instant since) {
 	}
 
 	record StatusCount(String code, Map<String, String> label, long count) {
