@@ -1,6 +1,7 @@
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
 import { CoverPlaceholder } from '../../shared/cover-placeholder';
+import { HobbyDashboard } from './hobby-dashboard';
 import { HobbyDiscover } from './hobby-discover';
 import { HobbyMine } from './hobby-mine';
 import { computed, Component, effect, inject, input, signal, untracked } from '@angular/core';
@@ -28,6 +29,7 @@ import { ImportPrompt } from './import-prompt';
   selector: 'hc-hobby-home',
   imports: [
     CoverPlaceholder,
+    HobbyDashboard,
     HobbyDiscover,
     HobbyMine,
     ImportPrompt,
@@ -96,6 +98,7 @@ import { ImportPrompt } from './import-prompt';
           }
 
           @if (auth.isAuthenticated()) {
+            <hc-hobby-dashboard [hobby]="d.hobby.slug" [name]="d.hobby.name" />
             <hc-hobby-mine [hobby]="d.hobby.slug" [section]="sectionCode()" />
           }
 

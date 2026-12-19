@@ -2397,3 +2397,38 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 - **Color:** el terciario de Material salía azul puro en oscuro; ahora es un tono suave del propio tema, salvo en las paletas para daltonismo.
 
 **Consecuencias:** una pantalla nueva no limita su ancho salvo en texto largo y formularios.
+
+### ADR-181 · Precios de las colecciones, cada noche <a id="adr-181"></a>
+**Contexto:** el valor de la colección cuenta el precio de Cardmarket ([ADR-179](#adr-179)), pero ese precio solo cambiaba en la sincronización de cada fuente (semanal en TCGdex, ninguna en Scryfall y YGOPRODeck) o al abrir la carta ([ADR-174](#adr-174)). Y la gráfica solo apuntaba los días en que se entraba.
+
+**Decisión:**
+- `DailyValues` (Collection) pide cada noche los precios de lo que alguien tiene en su colección y después apunta el valor del día de cada persona. Los precios los trae Integration por su API pública, `LivePrices`, en tandas de 50 y respetando el límite de cada fuente.
+- Se mira cada hora y se hace lo que falte desde las últimas 3:00 UTC. Un servidor que estaba apagado a esa hora lo hace al encenderse, y lo que falló se repite a la hora siguiente.
+- Va en su propio hilo, con `ClusterLock`: con miles de cartas tarda, y no puede parar las demás tareas programadas.
+- Una fuente con una importación en marcha se salta esa hora.
+
+**Consecuencias:** una fuente nueva con precios (`CatalogConnector.livePrices()`) entra sola. El catálogo entero no se actualiza cada noche: solo lo que alguien tiene.
+
+### ADR-182 · La tarjeta de una lista, en horizontal <a id="adr-182"></a>
+**Contexto:** la tarjeta de una expansión o lista ponía la portada, vertical y entera ([ADR-137](#adr-137)), en una caja apaisada: dos tercios eran franjas vacías.
+
+**Decisión:** la portada va a la izquierda y el nombre, el progreso y la etiqueta «Objetivo», a su derecha. Su ilustración, difuminada y muy suave, tiñe la tarjeta. En el móvil, una por fila.
+
+**Consecuencias:** la etiqueta ya no tapa la portada.
+
+### ADR-183 · Dashboard por hobby, copias y buscador del catálogo <a id="adr-183"></a>
+**Decisión:**
+- **Dashboards:** en el inicio de cada hobby se elige uno de los propios (los de ese hobby o los de todos) o se crea. Se guarda en las preferencias (`hobbyDashboards`, hobby → id). En el inicio, con dashboards de varios hobbies, un desplegable deja solo los de uno.
+- **Copias:** «Mi colección» filtra por repetidos, más de N o menos de N (`minQuantity` y `maxQuantity` en `GET /me/items`) y ordena por número de copias.
+- **Buscador:** con el catálogo ya abierto, el buscador de arriba cambiaba la URL y la lista no se enteraba. El catálogo atiende ahora a los cambios de `q` que no ha hecho él.
+
+**Consecuencias:** un dashboard borrado deja el hobby sin ninguno, sin dar error.
+
+### ADR-184 · Una pantalla de una versión anterior <a id="adr-184"></a>
+**Contexto:** las pantallas se descargan al abrirlas, en ficheros cuyo nombre cambia con cada versión. Con la web abierta mientras se actualizaba el servidor, abrir una pantalla que aún no se había visitado pedía un fichero que ya no existe. El servidor contestaba con la página de inicio y la web no hacía nada: al pulsar «Listas» no pasaba nada.
+
+**Decisión:**
+- `openWithNewVersion` (`core/updates`), en el manejador de errores de navegación: si falta el fichero de una pantalla, se carga entera su dirección, que ya trae la versión nueva. Como mucho una vez cada 20 segundos, para no entrar en bucle.
+- El `Caddyfile` contesta 404 a un `.js`, `.css`, `.map` o `.woff2` que no existe, en vez de la página de inicio.
+
+**Consecuencias:** lo que se estuviera escribiendo no se pierde hasta cambiar de pantalla, como siempre.

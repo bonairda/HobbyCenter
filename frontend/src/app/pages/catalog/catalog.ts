@@ -1,3 +1,5 @@
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { skip } from 'rxjs';
 import { keepList, keepSignals, pagesUpTo } from '../../core/navigation/back.service';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
@@ -512,6 +514,8 @@ export class Catalog {
   private readonly facets = signal<Record<string, Record<string, number>>>({});
   private readonly typeCounts = signal<Record<string, number> | null>(null);
   private page = 0;
+  /** Lo último que puso esta pantalla en la URL: si llega otra cosa, la ha pedido el buscador de arriba. */
+  private syncedQuery = '';
   private debounce: ReturnType<typeof setTimeout> | undefined;
   private requestId = 0;
 
@@ -534,6 +538,14 @@ export class Catalog {
       },
       { read: () => this.page, restore: (p) => (this.page = this.restorePage = p) },
     );
+    // El buscador de arriba, con el catálogo ya abierto, solo cambia `q` en la URL (ADR-183)
+    this.route.queryParamMap.pipe(skip(1), takeUntilDestroyed()).subscribe((params) => {
+      const q = params.get('q') ?? '';
+      if (q === this.syncedQuery) return;
+      this.syncedQuery = q;
+      this.q.set(q);
+      this.reload();
+    });
     effect(() => {
       const slug = this.hobby();
       this.language.current();
@@ -548,6 +560,7 @@ export class Catalog {
         // El estado inicial sale de la URL (enlace compartido, volver atrás)
         const params = this.route.snapshot.queryParamMap;
         this.q.set(params.get('q') ?? '');
+        this.syncedQuery = this.q();
         this.category.set(params.get('category'));
         this.sort.set(params.get('sort') ?? '');
         const attr = params.getAll('attr');
@@ -721,6 +734,7 @@ export class Catalog {
   /** Refleja búsqueda, categoría, orden y filtros en la URL sin añadir entradas al historial. */
   private syncUrl(): void {
     const attr = this.attrParams();
+    this.syncedQuery = this.q().trim();
     this.router.navigate([], {
       relativeTo: this.route,
       replaceUrl: true,

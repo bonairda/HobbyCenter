@@ -50,7 +50,13 @@
 		header @html Cache-Control "no-cache"
 		header /ngsw.json Cache-Control "no-cache"
 		header /ngsw-worker.js Cache-Control "no-cache"
-		try_files {path} /index.html
+		# Una pantalla es la web; un trozo de una versión anterior ya no existe y se dice (404). Contestar
+		# con la página de inicio dejaba la web sin reaccionar tras actualizarla (ADR-184)
+		@page {
+			not path *.js *.css *.map *.woff2
+			not file
+		}
+		rewrite @page /index.html
 		file_server
 	}
 }

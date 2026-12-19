@@ -42,6 +42,9 @@ import com.sun.net.httpserver.HttpServer;
 @IntegrationTest
 class ProvidersFlowTests {
 
+	@Autowired
+	LivePrices livePrices;
+
 	static HttpServer server;
 
 	static byte[] png;
@@ -525,6 +528,7 @@ class ProvidersFlowTests {
 			assertThat(json).extractingPath("$.attributes.marketPriceLow.amount").isEqualTo(2000);
 		});
 		priceIsRefreshedOnceADay(ana, pokemon);
+		ownedCardsAreRefreshedEveryNight(ana, pokemon);
 		assertThat(send(ana, "GET", "/api/v1/integrations/YGOPRODECK/search?q=zzz", null)).bodyJson()
 			.extractingPath("$")
 			.asArray()
@@ -564,6 +568,23 @@ class ProvidersFlowTests {
 		assertThat(send(user, "POST", "/api/v1/items/" + UUID.randomUUID() + "/price-refresh", null)).bodyJson()
 			.extractingPath("$.updated")
 			.isEqualTo(false);
+	}
+
+	/** De noche se miran las cartas de las colecciones, una vez, y queda apuntado el valor del día (ADR-181). */
+	private void ownedCardsAreRefreshedEveryNight(LoggedIn user, String card) {
+		UUID id = UUID.fromString(card);
+		cardmarketTrend = "250.00";
+		assertThat(livePrices.refresh(List.of(id), java.time.Instant.now().minus(Duration.ofHours(1)))).isZero();
+		assertThat(livePrices.refresh(List.of(id, UUID.randomUUID()), java.time.Instant.now())).isEqualTo(1);
+		assertThat(send(user, "GET", "/api/v1/items/" + card, null)).bodyJson()
+			.extractingPath("$.attributes.marketPrice.amount")
+			.isEqualTo(25000);
+		// Sin cambios en la fuente también queda mirada
+		assertThat(livePrices.refresh(List.of(id), java.time.Instant.now())).isZero();
+		assertThat(jdbc.sql("SELECT last_synced_at > now() - interval '1 minute' FROM external_references WHERE item_id = :id")
+			.param("id", id)
+			.query(Boolean.class)
+			.single()).isTrue();
 	}
 
 	/** Todo lo que tenga la fuente, no solo lo popular; al repetirla, solo lo que falta (ADR-128). */

@@ -105,6 +105,16 @@ class ValuationTests {
 		send(ana, "PUT", "/api/v1/me/items/" + card, "{\"inCollection\":true,\"quantity\":3}");
 		assertThat(send(ana, "GET", "/api/v1/me/items/value", null)).bodyJson()
 			.extractingPath("$.valueCents").isEqualTo(3705);
+
+		// Repetidas, o con más o menos copias (ADR-183)
+		send(ana, "PUT", "/api/v1/me/items/" + item("Suelta " + UUID.randomUUID()), "{\"inCollection\":true,\"quantity\":1}");
+		for (var expected : java.util.Map.of("minQuantity=2", 1, "minQuantity=4", 0, "maxQuantity=1", 1, "maxQuantity=3", 2,
+				"minQuantity=3&maxQuantity=3", 1)
+			.entrySet()) {
+			assertThat(send(ana, "GET", "/api/v1/me/items?inCollection=true&sort=quantity&" + expected.getKey(), null)).bodyJson()
+				.extractingPath("$.totalElements")
+				.isEqualTo(expected.getValue());
+		}
 	}
 
 	private UUID item(String title) {

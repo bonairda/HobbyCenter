@@ -736,7 +736,7 @@ class IntegrationService {
 		}
 	}
 
-	private CatalogConnector connector(Integration i) {
+	CatalogConnector connector(Integration i) {
 		CatalogConnector connector = connectors.get(i.getConnector());
 		if (connector == null) {
 			throw ApiException.unprocessable("integration-inactive", "No connector for " + i.getCode());

@@ -303,6 +303,20 @@ class ExperienceImprovementsTests {
 				"{\"appearance\":{\"accent\":\"PINK\",\"corners\":\"EXTRA\",\"density\":\"COMPACT\"}}"))
 			.hasStatus(HttpStatus.BAD_REQUEST);
 
+		// Un dashboard para cada hobby (ADR-183): elegir el de uno no toca los demás
+		UUID one = UUID.randomUUID();
+		for (String hobby : java.util.List.of("gaming", "tcg")) {
+			assertThat(send(ana, "PUT", "/api/v1/me/preferences",
+					"{\"hobbyDashboard\":{\"hobby\":\"%s\",\"dashboardId\":\"%s\"}}".formatted(hobby, one))).hasStatusOk();
+		}
+		assertThat(send(ana, "PUT", "/api/v1/me/preferences", "{\"hobbyDashboard\":{\"hobby\":\"gaming\"}}")).bodyJson()
+			.satisfies(json -> {
+				assertThat(json).extractingPath("$.hobbyDashboards").asMap().containsOnlyKeys("tcg");
+				assertThat(json).extractingPath("$.home.mode").isEqualTo("ROTATE");
+			});
+		assertThat(send(ana, "PUT", "/api/v1/me/preferences", "{\"hobbyDashboard\":{\"hobby\":\"../x\"}}"))
+			.hasStatus(HttpStatus.BAD_REQUEST);
+
 		// Recuento por tipo para ocultar los tipos vacíos del catálogo
 		assertThat(send(null, "GET", "/api/v1/items/type-counts?hobby=gaming", null)).bodyJson()
 			.extractingPath("$.GAME")

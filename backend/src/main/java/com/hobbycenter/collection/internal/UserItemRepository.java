@@ -1,5 +1,6 @@
 package com.hobbycenter.collection.internal;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,5 +25,21 @@ interface UserItemRepository extends JpaRepository<UserItem, UUID> {
 
 	@Query("select u from UserItem u where u.deletedAt is null and u.itemId = :itemId")
 	List<UserItem> findByItem(@Param("itemId") UUID itemId);
+
+	/** Lo que alguien tiene en su colección. */
+	@Query("select distinct u.itemId from UserItem u where u.deletedAt is null and u.inCollection = true")
+	List<UUID> collectedItems();
+
+	/** Quien tiene algo en su colección. */
+	@Query("select distinct u.userId from UserItem u where u.deletedAt is null and u.inCollection = true")
+	List<UUID> collectors();
+
+	/** Los de {@link #collectors()} sin el valor de ese día apuntado. */
+	@Query(value = """
+			SELECT DISTINCT u.user_id FROM user_items u
+			WHERE u.deleted_at IS NULL AND u.in_collection
+			  AND NOT EXISTS (SELECT 1 FROM collection_value_snapshots s WHERE s.user_id = u.user_id AND s.day = :day)
+			""", nativeQuery = true)
+	List<UUID> collectorsWithoutValue(@Param("day") LocalDate day);
 
 }

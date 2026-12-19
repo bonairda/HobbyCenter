@@ -6,6 +6,13 @@ import { HomeView } from '../models/home-view';
 import { PrivacyView } from '../models/privacy-view';
 export interface SettingsView {
   appearance: AppearanceView;
+
+  /**
+   * Dashboard que se ve en el inicio de cada hobby (slug → id)
+   */
+  hobbyDashboards: {
+[key: string]: string;
+};
   home: HomeView;
   language: string;
   privacy: PrivacyView;

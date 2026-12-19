@@ -33,6 +33,7 @@ import com.hobbycenter.shared.security.CurrentUser;
 import com.hobbycenter.shared.web.ApiException;
 import com.hobbycenter.shared.web.PageResponse;
 
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -122,10 +123,13 @@ class CollectionController {
 			@RequestParam(required = false) String section,
 			@RequestParam(required = false) Boolean inCollection, @RequestParam(required = false) Boolean inWishlist,
 			@RequestParam(required = false) String status, @RequestParam(required = false) String q,
+			@Parameter(description = "Con al menos estas copias (2 = repetidos)") @RequestParam(required = false) Integer minQuantity,
+			@Parameter(description = "Con estas copias como mucho") @RequestParam(required = false) Integer maxQuantity,
 			@RequestParam(required = false) String sort, @RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "24") int size) {
 		return service.myItems(CurrentUser.id(),
-				new CollectionService.MyItemsQuery(hobby, section, inCollection, inWishlist, status, q, sort, page, size));
+				new CollectionService.MyItemsQuery(hobby, section, inCollection, inWishlist, status, q, minQuantity,
+						maxQuantity, sort, page, size));
 	}
 
 	/** «Te puede interesar»: items de colecciones parecidas a la tuya (sin IA; ADR-064). */

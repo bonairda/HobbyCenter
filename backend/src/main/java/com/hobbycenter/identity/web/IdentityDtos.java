@@ -100,12 +100,29 @@ final class IdentityDtos {
 	record SettingsView(@Schema(requiredMode = REQUIRED) String language,
 			@Schema(requiredMode = REQUIRED) ThemeMode theme, @Schema(requiredMode = REQUIRED) String timezone,
 			@Schema(requiredMode = REQUIRED) PrivacyView privacy, @Schema(requiredMode = REQUIRED) AppearanceView appearance,
-			@Schema(requiredMode = REQUIRED) HomeView home) {
+			@Schema(requiredMode = REQUIRED) HomeView home,
+			@Schema(requiredMode = REQUIRED, description = "Dashboard que se ve en el inicio de cada hobby (slug → id)") Map<String, UUID> hobbyDashboards) {
 
 		static SettingsView of(UserSettings s) {
 			Map<String, Object> prefs = s.getPreferences() == null ? Map.of() : s.getPreferences();
 			return new SettingsView(s.getLanguage(), s.getTheme(), s.getTimezone(), PrivacyView.of(s.getPrivacy()),
-					AppearanceView.of(prefs.get("appearance")), HomeView.of(prefs.get("home")));
+					AppearanceView.of(prefs.get("appearance")), HomeView.of(prefs.get("home")),
+					hobbyDashboards(prefs.get("hobbyDashboards")));
+		}
+
+		private static Map<String, UUID> hobbyDashboards(Object raw) {
+			Map<String, UUID> out = new java.util.TreeMap<>();
+			if (raw instanceof Map<?, ?> map) {
+				map.forEach((hobby, id) -> {
+					try {
+						out.put(hobby.toString(), UUID.fromString(String.valueOf(id)));
+					}
+					catch (IllegalArgumentException ex) {
+						// Un valor estropeado no impide entrar: ese hobby se queda sin dashboard
+					}
+				});
+			}
+			return out;
 		}
 
 	}
@@ -308,8 +325,15 @@ final class IdentityDtos {
 
 	}
 
-	/** Preferencias de la interfaz; las que no se envían no cambian. */
-	record UpdatePreferencesRequest(AppearanceView appearance, HomeView home) {
+	/**
+	 * Preferencias de la interfaz; las que no se envían no cambian.
+	 * @param hobbyDashboard el dashboard del inicio de un hobby (ADR-183); solo cambia el de ese hobby
+	 */
+	record UpdatePreferencesRequest(AppearanceView appearance, HomeView home, HobbyDashboardChoice hobbyDashboard) {
+	}
+
+	/** @param dashboardId null = ninguno */
+	record HobbyDashboardChoice(@Schema(requiredMode = REQUIRED) String hobby, UUID dashboardId) {
 	}
 
 	record MeView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String email,

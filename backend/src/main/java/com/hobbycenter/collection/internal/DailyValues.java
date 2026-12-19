@@ -1,0 +1,88 @@
+package com.hobbycenter.collection.internal;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.util.List;
+import java.util.UUID;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+import com.hobbycenter.integration.LivePrices;
+import com.hobbycenter.shared.cluster.ClusterLock;
+
+/**
+ * Cada noche, los precios de lo que alguien tiene en su colección y el valor del día de cada persona,
+ * aunque nadie entre (ADR-181). Se mira cada hora y solo se hace lo que falta desde las 3:00 UTC: si el
+ * servidor estaba apagado a esa hora, se hace al encenderlo.
+ */
+@Component
+class DailyValues {
+
+	private static final Logger log = LoggerFactory.getLogger(DailyValues.class);
+
+	private static final LocalTime HOUR = LocalTime.of(3, 0);
+
+	private final UserItemRepository userItems;
+
+	private final ValuationService valuation;
+
+	private final LivePrices prices;
+
+	private final Clock clock;
+
+	DailyValues(UserItemRepository userItems, ValuationService valuation, LivePrices prices, Clock clock) {
+		this.userItems = userItems;
+		this.valuation = valuation;
+		this.prices = prices;
+		this.clock = clock;
+	}
+
+	/** En su propio hilo: pedir miles de cartas tarda y no puede parar las demás tareas programadas. */
+	@Scheduled(cron = "${hobbycenter.collection.daily-values-cron:0 10 * * * *}", zone = "UTC")
+	void tick() {
+		Thread.ofVirtual().name("daily-values").start(() -> {
+			try {
+				ClusterLock.exclusively("collection.daily-values", Duration.ofHours(6), this::run);
+			}
+			catch (RuntimeException ex) {
+				log.warn("Daily collection values failed", ex);
+			}
+		});
+	}
+
+	void run() {
+		int changed = prices.refresh(userItems.collectedItems(), lastNight());
+		// Con precios nuevos se repite la foto de hoy de todos; si no, solo la de quien aún no la tiene
+		List<UUID> people = changed > 0 ? userItems.collectors()
+				: userItems.collectorsWithoutValue(LocalDate.now(clock));
+		int failed = 0;
+		for (UUID user : people) {
+			try {
+				valuation.collectionValue(user, userItems.findByUser(user), true);
+			}
+			catch (RuntimeException ex) {
+				failed++;
+				log.warn("Collection value of {} not recorded", user, ex);
+			}
+		}
+		if (changed > 0 || failed > 0) {
+			log.info("Daily collection values: {} prices changed, {} people, {} failed", changed, people.size(), failed);
+		}
+	}
+
+	/** Las últimas 3:00 UTC que han pasado. */
+	private Instant lastNight() {
+		ZonedDateTime now = clock.instant().atZone(ZoneOffset.UTC);
+		ZonedDateTime today = now.with(HOUR);
+		return (today.isAfter(now) ? today.minusDays(1) : today).toInstant();
+	}
+
+}

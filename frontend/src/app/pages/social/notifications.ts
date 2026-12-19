@@ -108,7 +108,7 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
               }
             </div>
             @if (!n.read) {
-              <span class="dot" [attr.aria-label]="t('notifications.unread')"></span>
+              <span class="dot" role="img" [attr.aria-label]="t('notifications.unread')"></span>
             }
           </li>
         } @empty {

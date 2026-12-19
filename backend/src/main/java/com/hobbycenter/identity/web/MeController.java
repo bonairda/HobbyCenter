@@ -110,6 +110,13 @@ class MeController {
 		if (h != null && !"PINNED".equals(h.mode()) && !"ROTATE".equals(h.mode())) {
 			throw com.hobbycenter.shared.web.ApiException.badRequest("validation", "home.mode: PINNED or ROTATE");
 		}
+		IdentityDtos.HobbyDashboardChoice d = request.hobbyDashboard();
+		if (d != null) {
+			if (d.hobby() == null || !d.hobby().matches("[a-z0-9-]{1,80}")) {
+				throw com.hobbycenter.shared.web.ApiException.badRequest("validation", "hobbyDashboard.hobby: invalid");
+			}
+			accounts.chooseHobbyDashboard(CurrentUser.id(), d.hobby(), d.dashboardId());
+		}
 		return SettingsView.of(accounts.updatePreferences(CurrentUser.id(), a == null ? null : a.toMap(),
 				h == null ? null : h.toMap()));
 	}

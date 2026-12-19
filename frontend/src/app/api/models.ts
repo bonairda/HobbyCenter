@@ -156,6 +156,7 @@ export type { GoalView } from './models/goal-view';
 export type { Grant } from './models/grant';
 export type { GrantRequest } from './models/grant-request';
 export type { HobbyChipView } from './models/hobby-chip-view';
+export type { HobbyDashboardChoice } from './models/hobby-dashboard-choice';
 export type { HobbyDetailView } from './models/hobby-detail-view';
 export type { HobbyMenuEntryRequest } from './models/hobby-menu-entry-request';
 export type { HobbyMenuEntryView } from './models/hobby-menu-entry-view';
