@@ -81,7 +81,8 @@ class TrackingStatesByTypeTests {
 		String states = AuthTestSupport
 			.contentOf(get(ana, "/api/v1/widgets/tracking-states").getResponse());
 		java.util.List<String> names = com.jayway.jsonpath.JsonPath.read(states, "$[*].label");
-		assertThat(names).doesNotHaveDuplicates().contains("Jugando", "Viendo", "Leyendo").doesNotContain("En curso");
+		// «En curso» puede salir: es el de un hobby sin nombres propios (otras pruebas crean alguno)
+		assertThat(names).doesNotHaveDuplicates().contains("Jugando", "Viendo", "Leyendo");
 
 		assertThat(insights.entries(me, null, CollectionInsights.Kind.TRACKING, "PLAYING",
 				10, false)).extracting("title").containsExactly("Un juego");
