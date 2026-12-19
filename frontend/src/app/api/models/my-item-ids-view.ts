@@ -3,5 +3,12 @@
 
 export interface MyItemIdsView {
   collection: Array<string>;
+
+  /**
+   * Estado de seguimiento por item
+   */
+  tracking: {
+[key: string]: string;
+};
   wishlist: Array<string>;
 }

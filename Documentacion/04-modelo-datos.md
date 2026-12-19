@@ -131,7 +131,7 @@ Implementado en `V7__content.sql` (Fase 4). Las referencias a tablas de otros m�
 **item_categories** [F4] — PK (`item_id` FK cascade, `category_id`).
 **item_tags** [F4] — PK (`item_id` FK cascade, `tag_id`).
 **item_images** [F4] — `id`, `item_id FK` (cascade), `file_id`, `sort_order`, `kind` (`COVER, SCREENSHOT, ART, PHOTO`). Galería; la portada va en `items.cover_file_id`.
-**item_relations** [F4] — `id`, `source_item_id FK`, `target_item_id FK` (cascade), `relation_type` (`PART_OF, EXPANSION_OF, SEQUEL_OF, VARIANT_OF, CONTAINS, ADAPTATION_OF`; se lee «source es TYPE de target»), `sort_order`, `metadata jsonb`, `created_at`. Único (`source`, `target`, `type`); `source <> target`.
+**item_relations** [F4] — `id`, `source_item_id FK`, `target_item_id FK` (cascade), `relation_type` (`PART_OF, EXPANSION_OF, SEQUEL_OF, VARIANT_OF, CONTAINS, ADAPTATION_OF` y, desde la 0.27.19, `SIDE_STORY_OF` para historias paralelas, OVA y especiales, [ADR-160](08-registro-decisiones.md#adr-160); se lee «source es TYPE de target»), `sort_order`, `metadata jsonb`, `created_at`. Único (`source`, `target`, `type`); `source <> target`.
 
 > **Eliminada** respecto a v3: `item_attributes` (EAV) → sustituida por `items.attributes` JSONB ([ADR-004](08-registro-decisiones.md#adr-004)).
 
@@ -170,6 +170,16 @@ Una relación sin colección, sin wishlist y sin seguimiento se borra (lógico).
 **user_lists** [F5] *[A][D]* — `user_id`, `hobby_id null` (si se fija, solo admite items de ese hobby), `name` (máx. 100), `description` (máx. 1000), `visibility` (`PUBLIC, PRIVATE`), `is_ranked bool`.
 **user_list_items** [F5] — PK (`list_id` FK cascade, `item_id`), `position int`, `note varchar(500)`, `added_at`.
 **user_list_shares** [0.27.13] — PK (`list_id` FK cascade, `user_id`), `can_edit bool`, `created_at`. Con quién se comparte una lista ([ADR-141](08-registro-decisiones.md#adr-141)).
+
+Atributos `marketPrice` y `marketPriceLow` (`MONEY`, euros) en el esquema de las cartas [0.27.19]: precio en Cardmarket ([ADR-162](08-registro-decisiones.md#adr-162)).
+
+**list_donations** [0.27.19] — `id`, `list_id` FK cascade, `item_id`, `donor_id`, `recipient_id`, `status` (`PENDING`, `RECEIVED`, `CANCELLED`), `cancelled_by`, `still_has` (tras cancelar: vuelve a la colección de quien la daba o no), `created_at`, `resolved_at`. Una pendiente por persona, lista e item ([ADR-168](08-registro-decisiones.md#adr-168)).
+
+Configuración del módulo `TRACKING`: cada estado de `states` admite `types` y `labels` por tipo, y se comprueba al guardarla ([ADR-163](08-registro-decisiones.md#adr-163), [ADR-169](08-registro-decisiones.md#adr-169)).
+
+`hobby_menu_overrides.is_primary` [0.27.19]: sección principal del hobby; null = sin decidir ([ADR-164](08-registro-decisiones.md#adr-164)).
+
+**user_list_saves** [0.27.19] — PK (`list_id` FK cascade, `user_id`), `created_at`. Listas de otras personas que alguien se guarda en «Mis listas»; no da permisos ([ADR-160](08-registro-decisiones.md#adr-160)).
 
 > Al fusionar un item (`ItemMerged`), sus relaciones y entradas de listas pasan al item canónico (se combinan si el usuario ya lo tenía).
 

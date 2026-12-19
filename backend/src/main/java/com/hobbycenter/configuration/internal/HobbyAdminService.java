@@ -159,6 +159,12 @@ class HobbyAdminService {
 			throw ApiException.notFound("Module " + code);
 		}
 		Hobby hobby = hobby(hobbyId);
+		if ("TRACKING".equals(code)) {
+			TrackingStatesConfig.check(config, types.findByHobby(hobbyId)
+				.stream()
+				.map(ContentType::getCode)
+				.collect(java.util.stream.Collectors.toSet()));
+		}
 		hobby.setModule(code, enabled, config, blankToNull(requiredFeature));
 		cache.evict();
 		return hobby;

@@ -11,6 +11,11 @@ export interface HobbyMenuEntryView {
 [key: string]: string;
 };
   moduleEnabled: boolean;
+
+  /**
+   * Sección principal: en la barra y destacada en el inicio (ADR-164)
+   */
+  primary: boolean;
   requiredModule?: string;
   route: string;
   shared: boolean;

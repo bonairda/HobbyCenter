@@ -73,7 +73,7 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
             </a>
           </p>
         } @else if (state(); as s) {
-          <div class="row">
+          <div class="row main">
             @if (collectionEnabled()) {
               <button
                 mat-flat-button
@@ -81,7 +81,12 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
                 (click)="toggleCollection()"
                 [disabled]="saving()"
               >
-                <mat-icon>{{ s.inCollection ? 'check' : 'add' }}</mat-icon>
+                <!-- Al añadir o quitar, el icono nuevo entra girando (ADR-171) -->
+                @if (s.inCollection) {
+                  <mat-icon animate.enter="hc-swap-in">check</mat-icon>
+                } @else {
+                  <mat-icon animate.enter="hc-swap-in">add</mat-icon>
+                }
                 {{
                   s.inCollection ? t('itemActions.inCollection') : t('itemActions.addToCollection')
                 }}
@@ -89,7 +94,11 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
             }
             @if (wishlistEnabled()) {
               <button mat-stroked-button (click)="toggleWishlist()" [disabled]="saving()">
-                <mat-icon>{{ s.inWishlist ? 'favorite' : 'favorite_border' }}</mat-icon>
+                @if (s.inWishlist) {
+                  <mat-icon animate.enter="hc-heart-in">favorite</mat-icon>
+                } @else {
+                  <mat-icon animate.enter="hc-swap-in">favorite_border</mat-icon>
+                }
                 {{ s.inWishlist ? t('itemActions.inWishlist') : t('itemActions.addToWishlist') }}
               </button>
             }
@@ -425,6 +434,27 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
     .login {
       margin: 0;
     }
+    /* Móvil (ADR-170): «Añadir a la colección» a lo ancho y los demás repartidos debajo */
+    @media (max-width: 599.98px) {
+      .row.main {
+        gap: 8px;
+        > .mat-mdc-button-base {
+          flex: 1 1 calc(50% - 4px);
+          min-width: 0;
+        }
+        > .mat-mdc-unelevated-button {
+          flex-basis: 100%;
+          height: 48px;
+        }
+      }
+      .status {
+        flex: 1 1 100%;
+        width: auto;
+      }
+      .details {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
   `,
 })
 export class ItemActions {
@@ -442,6 +472,8 @@ export class ItemActions {
   readonly modules = input<string[]>([]);
   readonly collectible = input(true);
   readonly trackable = input(false);
+  /** Código de su tipo: solo sus estados, con sus nombres («Viendo» en un anime, ADR-163). */
+  readonly contentType = input<string | null>(null);
   /** Por qué episodio o capítulo va; null si este item no se sigue así (ADR-121). */
   readonly progressed = output<number | null>();
 
@@ -466,6 +498,7 @@ export class ItemActions {
     effect(() => {
       const itemId = this.itemId();
       const hobby = this.hobby();
+      const type = this.contentType() ?? undefined;
       const logged = this.auth.isAuthenticated();
       this.language.current();
       untracked(() => {
@@ -474,7 +507,7 @@ export class ItemActions {
           this.show(s);
         });
         this.api
-          .invoke(listTrackingStates, { slug: hobby })
+          .invoke(listTrackingStates, { slug: hobby, type })
           .then((s) => this.states.set(s))
           .catch(() => this.states.set([]));
       });

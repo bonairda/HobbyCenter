@@ -27,6 +27,7 @@ const TYPES: RelationType[] = [
   'VARIANT_OF',
   'CONTAINS',
   'ADAPTATION_OF',
+  'SIDE_STORY_OF',
 ];
 
 /**

@@ -84,10 +84,13 @@ class CollectionController {
 		service.unfollow(CurrentUser.id(), slug);
 	}
 
-	/** Estados de seguimiento del hobby (configurables en su módulo TRACKING). */
+	/**
+	 * Estados de seguimiento del hobby (configurables en su módulo TRACKING).
+	 * @param type código de un tipo de contenido: solo sus estados, con sus nombres (ADR-163)
+	 */
 	@GetMapping("/hobbies/{slug}/tracking-states")
-	List<TrackingStateView> listTrackingStates(@PathVariable String slug) {
-		return service.trackingStates(slug);
+	List<TrackingStateView> listTrackingStates(@PathVariable String slug, @RequestParam(required = false) String type) {
+		return service.trackingStates(slug, type);
 	}
 
 	// --- Mis items --------------------------------------------------------------------
@@ -99,13 +102,14 @@ class CollectionController {
 	 */
 	/** Ids de mis items en colección y en wishlist (para marcar las tarjetas del catálogo). */
 	record MyItemIdsView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) java.util.List<UUID> collection,
-			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) java.util.List<UUID> wishlist) {
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) java.util.List<UUID> wishlist,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED, description = "Estado de seguimiento por item") java.util.Map<UUID, String> tracking) {
 	}
 
 	@GetMapping("/me/items/ids")
 	MyItemIdsView listMyItemIds() {
 		var rows = service.myItemIds(CurrentUser.id());
-		return new MyItemIdsView(rows.get(true), rows.get(false));
+		return new MyItemIdsView(rows.get(true), rows.get(false), service.myTracking(CurrentUser.id()));
 	}
 
 	@GetMapping("/me/items")

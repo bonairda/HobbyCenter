@@ -14,6 +14,7 @@ import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from '@angular/material/form-field';
 import { provideServiceWorker } from '@angular/service-worker';
 import { provideTransloco, provideTranslocoTranspiler } from '@jsverse/transloco';
 import { PluralTranspiler } from './core/i18n/plural-transpiler';
+import { activityInterceptor } from './core/network/activity';
 import { routes } from './app.routes';
 import { AVAILABLE_LANGS, DEFAULT_LANG, TranslocoHttpLoader } from './core/i18n/transloco-loader';
 import { LanguageService } from './core/i18n/language.service';
@@ -40,7 +41,12 @@ export const appConfig: ApplicationConfig = {
     },
     provideHttpClient(
       withFetch(),
-      withInterceptors([acceptLanguageInterceptor, authInterceptor, connectionInterceptor]),
+      withInterceptors([
+        acceptLanguageInterceptor,
+        authInterceptor,
+        connectionInterceptor,
+        activityInterceptor,
+      ]),
     ),
     provideApiConfiguration(''),
     provideTransloco({

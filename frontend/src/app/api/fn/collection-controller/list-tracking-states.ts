@@ -11,12 +11,14 @@ import { TrackingStateView } from '../../models/tracking-state-view';
 
 export interface ListTrackingStates$Params {
   slug: string;
+  type?: string;
 }
 
 export function listTrackingStates(http: HttpClient, rootUrl: string, params: ListTrackingStates$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<TrackingStateView>>> {
   const rb = new RequestBuilder(rootUrl, listTrackingStates.PATH, 'get');
   if (params) {
     rb.path('slug', params.slug, {});
+    rb.query('type', params.type, {});
   }
 
   return http.request(

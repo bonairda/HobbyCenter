@@ -1,4 +1,5 @@
 import { KeepTab } from '../../../shared/back-link';
+import { TrackingStatesEditor } from './tracking-states-editor';
 import { HobbyMenuEditor } from './hobby-menu-editor';
 import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -83,6 +84,7 @@ interface CategoryForm {
     TranslocoDirective,
     I18nInput,
     HobbyMenuEditor,
+    TrackingStatesEditor,
   ],
   templateUrl: './admin-hobby-detail.html',
   styleUrl: './admin-config.scss',
@@ -162,6 +164,11 @@ export class AdminHobbyDetail implements OnInit {
 
   private async loadHobby(): Promise<void> {
     const h = await this.api.invoke(getHobby, { id: this.id() });
+    this.setHobby(h);
+  }
+
+  /** Tras guardar los estados de seguimiento (ADR-169). */
+  protected onStatesSaved(h: AdminHobbyView): void {
     this.setHobby(h);
   }
 

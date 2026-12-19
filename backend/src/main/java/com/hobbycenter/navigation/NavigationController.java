@@ -66,7 +66,8 @@ class NavigationController {
 	/** @param sections vacío si el hobby no se divide o solo hay una */
 	record HobbyNav(@Schema(requiredMode = REQUIRED) String slug, @Schema(requiredMode = REQUIRED) String name,
 			String icon, String color, @Schema(requiredMode = REQUIRED) List<NavEntry> items,
-			@Schema(requiredMode = REQUIRED) List<HobbySectionNav> sections) {
+			@Schema(requiredMode = REQUIRED) List<HobbySectionNav> sections,
+			@Schema(requiredMode = REQUIRED, description = "Ids de las secciones principales que eligió la administración (ADR-164); vacío = las primeras") List<String> primary) {
 	}
 
 	record NavigationView(@Schema(requiredMode = REQUIRED) List<NavEntry> main,
@@ -110,8 +111,9 @@ class NavigationController {
 					&& (def.hobbyId() == null || def.hobbyId().equals(hobby.id()))
 					&& (def.requiredModule() == null || hobby.moduleEnabled(def.requiredModule()));
 			Map<String, String> vars = Map.of(":hobby", hobby.slug());
-			hobbyNavs.add(new HobbyNav(hobby.slug(), I18n.resolve(hobby.name()), hobby.icon(), hobby.color(),
-					tree(forHobby(items, overrides, hobby.id()), inHobby.and(allowed), vars), sections(hobby)));
+			List<NavEntry> entries = tree(forHobby(items, overrides, hobby.id()), inHobby.and(allowed), vars);
+			hobbyNavs.add(new HobbyNav(hobby.slug(), I18n.resolve(hobby.name()), hobby.icon(), hobby.color(), entries,
+					sections(hobby), primary(entries, overrides, hobby.id())));
 		}
 
 		Map<String, String> userVars = viewer == null || viewer.username() == null ? Map.of()
@@ -120,6 +122,17 @@ class NavigationController {
 				tree(items, scope("USER").and(allowed), userVars), tree(items, scope("ADMIN").and(allowed), userVars),
 				// Menú de tienda: ':shop' lo pone el cliente con la tienda activa (ADR-076)
 				viewer == null ? List.of() : tree(items, scope("SHOP").and(allowed), userVars));
+	}
+
+	/** Las secciones principales que se ven (en su orden); las ocultas o sin permiso no cuentan. */
+	private static List<String> primary(List<NavEntry> entries, List<MenuCatalog.MenuOverride> overrides, UUID hobbyId) {
+		java.util.Set<String> chosen = new java.util.HashSet<>();
+		for (MenuCatalog.MenuOverride o : overrides) {
+			if (o.hobbyId().equals(hobbyId) && o.visible() && Boolean.TRUE.equals(o.primary())) {
+				chosen.add(o.menuItemId().toString());
+			}
+		}
+		return entries.stream().map(NavEntry::id).filter(chosen::contains).toList();
 	}
 
 	private List<HobbySectionNav> sections(HobbySummary hobby) {

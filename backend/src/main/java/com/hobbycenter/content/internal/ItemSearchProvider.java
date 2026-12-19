@@ -1,9 +1,13 @@
 package com.hobbycenter.content.internal;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.stereotype.Component;
+
+import com.hobbycenter.configuration.HobbyCatalog;
 
 import com.hobbycenter.shared.search.SearchProvider;
 
@@ -13,8 +17,11 @@ class ItemSearchProvider implements SearchProvider {
 
 	private final ItemService items;
 
-	ItemSearchProvider(ItemService items) {
+	private final HobbyCatalog catalog;
+
+	ItemSearchProvider(ItemService items, HobbyCatalog catalog) {
 		this.items = items;
+		this.catalog = catalog;
 	}
 
 	@Override
@@ -24,9 +31,17 @@ class ItemSearchProvider implements SearchProvider {
 
 	@Override
 	public List<SearchHit> search(String query, UUID viewer, int limit) {
+		// El icono de su tipo (mando, claqueta, libro…) y el año: con el mismo título, el juego y el
+		// anime se distinguen de un vistazo (ADR-160)
+		Map<String, String> icons = new HashMap<>();
+		catalog.publicContentTypes()
+			.forEach(t -> icons.put(t.hobbySlug() + "/" + t.code(), t.icon() == null ? "category" : t.icon()));
 		return items.autocomplete(query, null, null, limit)
 			.stream()
-			.map((s) -> new SearchHit(s.id().toString(), s.title(), s.contentTypeName(), s.coverUrl(), "category",
+			.map((s) -> new SearchHit(s.id().toString(), s.title(),
+					s.detail() == null || s.contentTypeName() == null ? s.contentTypeName()
+							: s.contentTypeName() + " · " + s.detail(),
+					s.coverUrl(), icons.getOrDefault(s.hobby() + "/" + s.contentType(), "category"),
 					"/h/" + s.hobby() + "/items/" + s.id()))
 			.toList();
 	}

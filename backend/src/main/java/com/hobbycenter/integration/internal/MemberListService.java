@@ -116,6 +116,44 @@ class MemberListService implements MemberLists, SetupChecks {
 		catch (ConnectorException ex) {
 			throw unavailable(reader, ex);
 		}
+		return relate(reader, integration, entries);
+	}
+
+	@Override
+	public Optional<List<ListEntry>> fromMyAnimeListExport(UUID hobbyId, List<ExportEntry> entries) {
+		MemberListReader reader = readers.get(MYANIMELIST);
+		Optional<Integration> integration = reader == null ? Optional.empty()
+				: integration(reader).filter(i -> hobbyId.equals(i.getHobbyId()) && i.isActive());
+		if (integration.isEmpty() || !(connectors.get(reader.catalog()) instanceof AniListConnector anilist)) {
+			return Optional.empty();
+		}
+		Map<String, String> anime;
+		Map<String, String> manga;
+		try {
+			anime = anilist.byMyAnimeListIds(malIds(entries, false), false);
+			manga = anilist.byMyAnimeListIds(malIds(entries, true), true);
+		}
+		catch (ConnectorException ex) {
+			throw unavailable(reader, ex);
+		}
+		List<MemberListReader.Entry> found = entries.stream()
+			.map(e -> new MemberListReader.Entry(e.manga(), (e.manga() ? manga : anime).get(e.malId()), e.title(),
+					e.status(), e.rating(), e.progress(), e.startedAt(), e.finishedAt(), e.notes()))
+			.toList();
+		return Optional.of(relate(reader, integration.get(), found));
+	}
+
+	private static List<String> malIds(List<ExportEntry> entries, boolean manga) {
+		return entries.stream()
+			.filter(e -> e.manga() == manga && e.malId() != null && e.malId().matches("\\d{1,9}"))
+			.map(ExportEntry::malId)
+			.distinct()
+			.toList();
+	}
+
+	/** Cada obra con su item del catálogo si ya está, o con su número en la fuente si se puede traer. */
+	private List<ListEntry> relate(MemberListReader reader, Integration integration,
+			List<MemberListReader.Entry> entries) {
 		Map<String, UUID> known = engine.importedItems(integration,
 				entries.stream()
 					.map(MemberListReader.Entry::externalId)

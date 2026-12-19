@@ -8,12 +8,15 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { MyItems } from '../core/collection/my-items.service';
+import { QuickTrack } from './quick-track';
 
 /** Lo mínimo para pintar la tarjeta (ItemCardView, CollectionItemRef…). */
 export interface ItemCardData {
   id: string;
   title: string;
   hobby: string;
+  /** Código del tipo de contenido: con él salen los botones rápidos de seguimiento. */
+  contentType?: string | null;
   contentTypeName?: string | null;
   contentTypeIcon?: string | null;
   coverUrl?: string | null;
@@ -31,6 +34,7 @@ export interface ItemCardData {
   selector: 'hc-item-card',
   imports: [
     CoverPlaceholder,
+    QuickTrack,
     DecimalPipe,
     RouterLink,
     MatCardModule,
@@ -92,8 +96,28 @@ export interface ItemCardData {
         </mat-card-content>
       </mat-card>
     </a>
+    @if (quickTrack() && layout() === 'grid') {
+      <!-- Fuera del enlace: un botón dentro de un enlace no se puede pulsar bien ni leer -->
+      <hc-quick-track
+        class="quick"
+        [itemId]="i.id"
+        [hobby]="i.hobby"
+        [contentType]="i.contentType"
+        [title]="i.title"
+      />
+    }
   `,
   styles: `
+    :host {
+      position: relative;
+      display: block;
+    }
+    /* Arriba a la izquierda de la portada (la marca de «En tu colección» va a la derecha) */
+    .quick {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+    }
     .link {
       text-decoration: none;
       color: inherit;
@@ -283,6 +307,8 @@ export class ItemCard {
   private readonly mine = inject(MyItems);
   readonly item = input.required<ItemCardData>();
   readonly showStatus = input(false);
+  /** Botones de en curso, completado y pendiente sobre la portada (si el item se sigue). */
+  readonly quickTrack = input(true);
   /** Rejilla (por defecto) o fila de lista. */
   readonly layout = input<'grid' | 'list'>('grid');
   protected readonly owned = computed(() => this.mine.collection().has(this.item().id));

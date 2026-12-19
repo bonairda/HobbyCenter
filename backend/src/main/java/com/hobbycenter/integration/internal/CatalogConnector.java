@@ -94,10 +94,21 @@ interface CatalogConnector {
 	 * @param parentExternalId item padre (juego base de un DLC)
 	 * @param attributes ya traducidos a valores del schema
 	 * @param titleI18n títulos localizados ({@code es}, {@code en}); null si el proveedor no los da
+	 * @param related otras obras de la misma fuente y cómo se relacionan (ADR-160): id externo → tipo de
+	 * {@code item_relations} desde este item (SEQUEL_OF: este es secuela de aquel), o con «<» delante si
+	 * va al revés (<SEQUEL_OF: aquel es secuela de este). Se enlazan cuando las dos están en el catálogo.
 	 */
 	record ExternalRecord(String externalId, String url, Instant updatedAt, String typeCode, String parentExternalId,
 			String title, String description, LocalDate releaseDate, Map<String, Object> attributes, String coverUrl,
-			List<String> screenshotUrls, Map<String, String> titleI18n, Map<String, String> descriptionI18n) {
+			List<String> screenshotUrls, Map<String, String> titleI18n, Map<String, String> descriptionI18n,
+			Map<String, String> related) {
+
+		ExternalRecord(String externalId, String url, Instant updatedAt, String typeCode, String parentExternalId,
+				String title, String description, LocalDate releaseDate, Map<String, Object> attributes, String coverUrl,
+				List<String> screenshotUrls, Map<String, String> titleI18n, Map<String, String> descriptionI18n) {
+			this(externalId, url, updatedAt, typeCode, parentExternalId, title, description, releaseDate, attributes,
+					coverUrl, screenshotUrls, titleI18n, descriptionI18n, null);
+		}
 
 		ExternalRecord(String externalId, String url, Instant updatedAt, String typeCode, String parentExternalId,
 				String title, String description, LocalDate releaseDate, Map<String, Object> attributes, String coverUrl,

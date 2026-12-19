@@ -490,7 +490,7 @@ import { Dialogs } from '../../shared/dialogs';
     }
     .reply {
       position: sticky;
-      bottom: 8px;
+      bottom: calc(var(--hc-bottom-dock, 0px) + 8px);
       max-width: 860px;
       margin-top: 16px;
       padding: 12px 14px;

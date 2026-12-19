@@ -11,7 +11,7 @@ import { ItemRelationView } from '../../models/item-relation-view';
 
 export interface ListItemRelations$Params {
   id: string;
-  type?: 'PART_OF' | 'EXPANSION_OF' | 'SEQUEL_OF' | 'VARIANT_OF' | 'CONTAINS' | 'ADAPTATION_OF';
+  type?: 'PART_OF' | 'EXPANSION_OF' | 'SEQUEL_OF' | 'VARIANT_OF' | 'CONTAINS' | 'ADAPTATION_OF' | 'SIDE_STORY_OF';
 }
 
 export function listItemRelations(http: HttpClient, rootUrl: string, params: ListItemRelations$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<ItemRelationView>>> {

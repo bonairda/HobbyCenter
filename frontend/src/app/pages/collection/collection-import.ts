@@ -329,7 +329,7 @@ const RETRIES = 10;
     }
     .sticky {
       position: sticky;
-      bottom: 0;
+      bottom: var(--hc-bottom-dock, 0px);
       padding: 8px 0;
       background: var(--mat-sys-surface);
     }
@@ -608,9 +608,12 @@ export class CollectionImport {
         ? { itemId: r.candidate.itemId, data: r.data! }
         : { externalId: r.externalId!, data: r.data! },
     );
+    // Un fichero de MyAnimeList también trae fichas nuevas: van con su web, como las listas (ADR-160)
     const body = this.fromList()
       ? { rows, source: p.source, toCollection: this.toCollection() }
-      : { rows };
+      : p.toAdd
+        ? { rows, source: p.source }
+        : { rows };
     for (let attempt = 0; ; attempt++) {
       if (this.destroyed) return null;
       try {

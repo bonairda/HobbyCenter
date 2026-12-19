@@ -295,6 +295,53 @@ class MemberListsTests {
 			.bodyJson().extractingPath("$.saved").isEqualTo(1);
 	}
 
+	/**
+	 * ADR-160: el fichero de MyAnimeList se empareja por el número de cada obra, como su lista en línea,
+	 * y trae lo que aún no está en el catálogo (antes solo encontraba lo que ya estaba).
+	 */
+	@Test
+	void myAnimeListFileBringsWhatIsNotInTheCatalogYet() {
+		jdbc.sql("UPDATE integrations SET active = true WHERE code = 'ANILIST'").update();
+		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		String unknown = "Nadie la conoce " + UUID.randomUUID().toString().substring(0, 8);
+		MvcTestResult preview = post(ana, "/api/v1/me/items/import/preview", Map.of("hobby", "anime-manga", "csv", """
+				<?xml version="1.0" encoding="UTF-8" ?>
+				<myanimelist>
+				  <anime><series_animedb_id>555</series_animedb_id><series_title>En MyAnimeList</series_title>
+				    <my_watched_episodes>3</my_watched_episodes><my_start_date>0000-00-00</my_start_date>
+				    <my_score>7</my_score><my_status>Watching</my_status></anime>
+				  <anime><series_animedb_id>777</series_animedb_id><series_title>%s</series_title>
+				    <my_score>0</my_score><my_status>Completed</my_status></anime>
+				</myanimelist>
+				""".formatted(unknown)));
+		assertThat(preview).hasStatusOk().bodyJson().satisfies(j -> {
+			assertThat(j).extractingPath("$.source").isEqualTo("MAL");
+			assertThat(j).extractingPath("$.total").isEqualTo(2);
+			assertThat(j).extractingPath("$.rows[0].match").asString().isIn("NEW", "MATCHED");
+			assertThat(j).extractingPath("$.rows[0].data.trackingStatus").isEqualTo("IN_PROGRESS");
+			assertThat(j).extractingPath("$.rows[0].data.personalRating").isEqualTo(7);
+			assertThat(j).extractingPath("$.rows[0].data.startedAt").isNull();
+			assertThat(j).extractingPath("$.rows[1].match").isEqualTo("NOT_FOUND");
+		});
+		String body = AuthTestSupport.contentOf(preview.getResponse());
+		Object data = JsonPath.read(body, "$.rows[0].data");
+		Map<String, Object> row = "NEW".equals(JsonPath.read(body, "$.rows[0].match"))
+				? Map.of("externalId", JsonPath.read(body, "$.rows[0].externalId"), "data", data)
+				: Map.of("itemId", JsonPath.read(body, "$.rows[0].candidate.itemId"), "data", data);
+		assertThat(post(ana, "/api/v1/me/items/import", Map.of("source", "MAL", "rows", List.of(row)))).hasStatusOk()
+			.bodyJson()
+			.satisfies(j -> {
+				assertThat(j).extractingPath("$.saved").isEqualTo(1);
+				assertThat(j).extractingPath("$.errors.length()").isEqualTo(0);
+			});
+		UUID series = jdbc.sql("SELECT item_id FROM external_references WHERE external_id = '930021'")
+			.query(UUID.class)
+			.single();
+		assertThat(mvc.get().uri("/api/v1/me/items/" + series).header(HttpHeaders.AUTHORIZATION, ana.bearer())).bodyJson()
+			.extractingPath("$.trackingStatus")
+			.isEqualTo("IN_PROGRESS");
+	}
+
 	@Test
 	void letterboxdDiary() {
 		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();

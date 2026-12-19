@@ -48,7 +48,7 @@ class IgdbConnector implements CatalogConnector {
 
 	private static final int MAX_LIMIT = 500;
 
-	private static final String GAME_FIELDS = "name,summary,url,first_release_date,updated_at,parent_game,"
+	private static final String GAME_FIELDS = "name,summary,url,first_release_date,updated_at,parent_game,dlcs,expansions,"
 			+ "cover.image_id,screenshots.image_id,platforms,genres,game_modes,total_rating,"
 			+ "involved_companies.developer,involved_companies.publisher,involved_companies.company.name";
 
@@ -138,8 +138,48 @@ class IgdbConnector implements CatalogConnector {
 	public List<ExternalRecord> fetch(Map<String, String> credentials, Map<String, Object> mapping,
 			Collection<String> externalIds) {
 		List<ExternalRecord> records = new ArrayList<>(fetchPlatforms(credentials, mapping, externalIds));
-		for (List<String> chunk : chunks(numericIds(externalIds))) {
-			String typeField = typeField(mapping);
+		String typeField = typeField(mapping);
+		List<String> asked = numericIds(externalIds);
+		List<JsonNode> games = games(credentials, typeField, asked);
+		// Cada juego trae sus DLC y expansiones, detrás de él: entran juntos y enlazados (ADR-166)
+		java.util.Set<String> seen = new java.util.HashSet<>(asked);
+		List<String> companions = new ArrayList<>();
+		for (JsonNode g : games) {
+			records.add(toRecord(g, mapping, typeField));
+			if (stringOf(mapping.get("dlcType")) != null) {
+				for (String id : contents(g)) {
+					if (companions.size() < MAX_COMPANIONS && seen.add(id)) {
+						companions.add(id);
+					}
+				}
+			}
+		}
+		for (JsonNode g : games(credentials, typeField, companions)) {
+			records.add(toRecord(g, mapping, typeField));
+		}
+		return records;
+	}
+
+	/** DLC y expansiones que se traen con los juegos de una misma petición, como mucho. */
+	static final int MAX_COMPANIONS = 200;
+
+	/** Ids de los DLC y las expansiones de un juego. */
+	static List<String> contents(JsonNode g) {
+		List<String> ids = new ArrayList<>();
+		for (String field : List.of("dlcs", "expansions")) {
+			g.path(field).forEach(id -> {
+				String value = text(id);
+				if (value.matches("\\d+")) {
+					ids.add(value);
+				}
+			});
+		}
+		return ids;
+	}
+
+	private List<JsonNode> games(Map<String, String> credentials, String typeField, List<String> ids) {
+		List<JsonNode> games = new ArrayList<>();
+		for (List<String> chunk : chunks(ids)) {
 			String fields = typeField == null ? GAME_FIELDS : GAME_FIELDS + "," + typeField;
 			String where = "where id = (%s); limit %d;".formatted(String.join(",", chunk), MAX_LIMIT);
 			JsonNode result;
@@ -159,11 +199,9 @@ class IgdbConnector implements CatalogConnector {
 			else {
 				result = query(credentials, "games", "fields %s; %s".formatted(fields, where));
 			}
-			for (JsonNode g : result) {
-				records.add(toRecord(g, mapping, typeField));
-			}
+			result.forEach(games::add);
 		}
-		return records;
+		return games;
 	}
 
 	/** Id de Steam entre las tiendas de IGDB: no está documentado, se pregunta una vez. */
@@ -408,9 +446,15 @@ class IgdbConnector implements CatalogConnector {
 			}
 		});
 		Instant updated = g.hasNonNull("updated_at") ? Instant.ofEpochSecond(g.path("updated_at").asLong()) : null;
+		// Sus DLC y expansiones, para enlazarlos aunque hayan llegado antes que el juego
+		Map<String, String> related = new java.util.TreeMap<>();
+		if (stringOf(mapping.get("dlcType")) != null) {
+			contents(g).forEach(id -> related.put(id, "<EXPANSION_OF"));
+		}
 		return new ExternalRecord(text(g.path("id")), blankToNull(text(g.path("url"))), updated, typeCode,
 				typeCode == null ? null : parent, text(g.path("name")), blankToNull(text(g.path("summary"))),
-				date(g.path("first_release_date")), attributes, image(g.path("cover"), "t_cover_big"), screenshots);
+				date(g.path("first_release_date")), attributes, image(g.path("cover"), "t_cover_big"), screenshots, null,
+				null, related.isEmpty() ? null : related);
 	}
 
 	/**

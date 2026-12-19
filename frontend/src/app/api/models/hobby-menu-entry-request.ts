@@ -5,6 +5,7 @@ export interface HobbyMenuEntryRequest {
   label?: {
 [key: string]: string;
 };
+  primary?: boolean;
   sortOrder?: number;
   visible: boolean;
 }

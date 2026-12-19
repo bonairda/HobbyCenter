@@ -52,7 +52,16 @@ class AniListConnector implements CatalogConnector {
 			coverImage { extraLarge large } bannerImage
 			studios(isMain: true) { nodes { name } }
 			staff(perPage: 6, sort: RELEVANCE) { edges { role node { name { full } } } }
+			relations { edges { relationType(version: 2) node { id } } }
 			""";
+
+	/**
+	 * Relaciones de AniList (lo que es la otra obra para esta) en las de {@code item_relations}
+	 * (ADR-160). Con «<», la relación va de la otra obra a esta.
+	 */
+	private static final Map<String, String> RELATIONS = Map.of("PREQUEL", "SEQUEL_OF", "SEQUEL", "<SEQUEL_OF",
+			"SOURCE", "ADAPTATION_OF", "ADAPTATION", "<ADAPTATION_OF", "PARENT", "SIDE_STORY_OF", "SIDE_STORY",
+			"<SIDE_STORY_OF", "SPIN_OFF", "<SIDE_STORY_OF", "ALTERNATIVE", "VARIANT_OF");
 
 	private final ConnectorHttp http;
 
@@ -262,7 +271,21 @@ class AniListConnector implements CatalogConnector {
 				manga ? stringOf(mapping.get("mangaType")) : null, null, title(m), plain(text(m.path("description"))),
 				date(m.path("startDate")), attributes, cover, banner == null ? List.of() : List.of(banner),
 				blankToNull(text(m.path("title").path("english"))) == null ? null
-						: Map.of("en", cut(text(m.path("title").path("english")), 300)));
+						: Map.of("en", cut(text(m.path("title").path("english")), 300)),
+				null, related(m));
+	}
+
+	/** Precuelas, secuelas, obra original, adaptaciones e historias paralelas (OVA, especiales…). */
+	static Map<String, String> related(JsonNode m) {
+		Map<String, String> out = new java.util.TreeMap<>();
+		m.path("relations").path("edges").forEach(e -> {
+			String type = RELATIONS.get(text(e.path("relationType")));
+			String id = text(e.path("node").path("id"));
+			if (type != null && !id.isEmpty()) {
+				out.putIfAbsent(id, type);
+			}
+		});
+		return out.isEmpty() ? null : out;
 	}
 
 	/** Autor del manga: «Story & Art» o, si no, «Story». */

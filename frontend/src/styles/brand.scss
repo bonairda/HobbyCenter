@@ -1,0 +1,221 @@
+// Identidad visual de HobbyCenter (ADR-170). Va encima del tema de Material y de la apariencia
+// personal (ADR-098): todo sale de --mat-sys-* y de la escala de esquinas (ADR-113), así que
+// funciona con cualquier color principal, tema, contraste y esquinas que elija cada persona.
+//
+// Las piezas que la hacen reconocible:
+//   · «Chispa»: degradado del color principal a ese mismo color con el tono girado. Va en el
+//     botón principal, en la barrita bajo los títulos y en «Escanear».
+//   · Botones con cuerpo: el principal con chispa y sombra teñida; el secundario, teñido y con
+//     borde del color; todos se hunden un poco al pulsarlos.
+//   · Chips de filtro en «píldora» sin borde: apagados sobre la superficie, encendidos con el color.
+//   · Barras de cristal: la superior y la inferior dejan ver el contenido difuminado debajo.
+@use '@angular/material' as mat;
+
+html {
+  --hc-spark-from: var(--mat-sys-primary);
+  --hc-spark-to: color-mix(in oklab, var(--mat-sys-primary) 45%, var(--mat-sys-tertiary));
+  --hc-spark: linear-gradient(120deg, var(--hc-spark-from), var(--hc-spark-to));
+  --hc-spark-shadow: 0 2px 10px -2px color-mix(in srgb, var(--mat-sys-primary) 55%, transparent);
+  --hc-glass: color-mix(
+    in srgb,
+    var(--hc-toolbar-bg, var(--mat-sys-surface-container)) 78%,
+    transparent
+  );
+  --hc-hairline: color-mix(in srgb, var(--mat-sys-outline-variant) 70%, transparent);
+
+  // Chips: píldora sin borde, más alta y legible
+  @include mat.chips-overrides(
+    (
+      outline-color: transparent,
+      elevated-container-color: var(--mat-sys-surface-container-high),
+      elevated-selected-container-color: var(--mat-sys-primary-container),
+      selected-label-text-color: var(--mat-sys-on-primary-container),
+      label-text-weight: 500,
+      container-height: 34px,
+    )
+  );
+
+  // Conmutadores (Todo / Venta / Intercambio…): la opción elegida, con el color
+  @include mat.button-toggle-overrides(
+    (
+      selected-state-background-color: var(--mat-sys-primary-container),
+      selected-state-text-color: var(--mat-sys-on-primary-container),
+      divider-color: var(--hc-hairline),
+      label-text-weight: 500,
+    )
+  );
+}
+
+// Donde se puede, la chispa gira el tono del color principal unos 45°: así tiene su punto
+// propio con cualquier acento (con azul, hacia el violeta), aunque el terciario se le parezca.
+@supports (color: oklch(from red l c h)) {
+  html {
+    --hc-spark-to: oklch(from var(--mat-sys-primary) l calc(c * 1.1) calc(h + 45));
+  }
+}
+
+// Dentro de un hobby, la barrita del título toma su color. Los botones siguen con la chispa
+// del color principal: con algunos colores de hobby (amarillo, lima) el texto no se leería.
+.shell__main.in-hobby .page-title::after {
+  background: linear-gradient(
+    120deg,
+    var(--hc-hobby-text, var(--mat-sys-primary)),
+    var(--hc-hobby, var(--mat-sys-tertiary))
+  );
+}
+
+// --- Cada hobby, con su color -----------------------------------------------------------------
+// Dentro de un hobby, lo que marca «elegido» o «aquí estoy» toma su color: pestañas, chips y
+// conmutadores elegidos, el campo en el que se escribe, y los progresos. Los
+// fondos son su color mezclado con la superficie y el texto el normal, así se lee con cualquier
+// color de hobby (también amarillo o lima). Los botones principales siguen con la chispa.
+.shell__main.in-hobby {
+  --hc-hobby-soft: color-mix(in srgb, var(--hc-hobby) 26%, var(--mat-sys-surface-container-high));
+  --hc-hobby-accent: var(--hc-hobby-text, var(--mat-sys-primary));
+
+  --mat-tab-active-indicator-color: var(--hc-hobby-accent);
+  --mat-tab-active-hover-indicator-color: var(--hc-hobby-accent);
+  --mat-tab-active-focus-indicator-color: var(--hc-hobby-accent);
+  --mat-tab-active-label-text-color: var(--hc-hobby-accent);
+  --mat-tab-active-hover-label-text-color: var(--hc-hobby-accent);
+  --mat-tab-active-focus-label-text-color: var(--hc-hobby-accent);
+  --mat-chip-elevated-selected-container-color: var(--hc-hobby-soft);
+  --mat-chip-selected-label-text-color: var(--mat-sys-on-surface);
+  --mat-chip-with-icon-selected-icon-color: var(--mat-sys-on-surface);
+  --mat-button-toggle-selected-state-background-color: var(--hc-hobby-soft);
+  --mat-button-toggle-selected-state-text-color: var(--mat-sys-on-surface);
+  --mat-form-field-outlined-focus-outline-color: var(--hc-hobby-accent);
+  --mat-form-field-outlined-focus-label-text-color: var(--hc-hobby-accent);
+  --mat-progress-bar-active-indicator-color: var(--hc-hobby-accent);
+  --mat-progress-spinner-active-indicator-color: var(--hc-hobby-accent);
+}
+
+// --- Botones ---------------------------------------------------------------------------------
+.mat-mdc-button-base.mdc-button {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition:
+    transform 120ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease,
+    filter 160ms ease;
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}
+
+// Principal: con chispa. Pesa lo justo (dos clases) para ganar al fondo de Material y perder
+// ante el de una pantalla: si le da su propio fondo (un botón «activado»), ese manda.
+.mat-mdc-button-base.mat-mdc-unelevated-button:where(.mat-primary, :not([color])):where(
+    :not(:disabled)
+  ) {
+  background-image: var(--hc-spark);
+  box-shadow: var(--hc-spark-shadow);
+
+  &:hover {
+    filter: brightness(1.06) saturate(1.05);
+  }
+}
+
+// Donde el botón lleva su propio color de fondo (barras invertidas), sin chispa
+.impersonation .mat-mdc-unelevated-button,
+.hc-plain-buttons .mat-mdc-unelevated-button {
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+// Secundario (contorno): teñido, con el borde del color, no un hilo gris
+.mat-mdc-outlined-button:not(:disabled) {
+  --mat-button-outlined-outline-color: color-mix(
+    in srgb,
+    var(--mat-sys-primary) 38%,
+    var(--mat-sys-outline-variant)
+  );
+  // Poco tinte: Material ya suma su capa de estado al pasar o enfocar, y con más el texto
+  // bajaba del contraste mínimo (4,5:1) al pulsar con el ratón encima.
+  background-color: color-mix(in srgb, var(--mat-sys-primary) 4%, transparent);
+}
+
+// Botones de solo icono: el mismo gesto, algo más marcado
+.mat-mdc-icon-button:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+// Anillo de foco propio, visible en cualquier tema
+.mat-mdc-button-base:focus-visible,
+.mat-mdc-chip:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 2px;
+}
+
+// --- Chips ------------------------------------------------------------------------------------
+.mat-mdc-chip-option.mat-mdc-chip-selected .mdc-evolution-chip__text-label {
+  font-weight: 600;
+}
+
+.mat-mdc-chip {
+  transition: background-color 160ms ease;
+}
+
+// --- Títulos: la marca de la casa -------------------------------------------------------------
+// Una barrita con la chispa bajo el título de cada pantalla
+.shell__main .page-title::after {
+  content: '';
+  display: block;
+  width: 32px;
+  height: 4px;
+  margin-top: 6px;
+  border-radius: var(--hc-control-radius);
+  background: var(--hc-spark);
+}
+
+.shell__main h2 {
+  letter-spacing: -0.01em;
+}
+
+// --- Tarjetas ---------------------------------------------------------------------------------
+.mat-mdc-card-outlined {
+  --mat-card-outlined-outline-color: var(--hc-hairline);
+}
+
+.mat-mdc-card {
+  background-clip: padding-box;
+}
+
+// --- Campos -----------------------------------------------------------------------------------
+// Al escribir, el borde toma el color y el fondo se ilumina un poco
+.mat-mdc-form-field.mat-focused.mat-form-field-appearance-outline .mat-mdc-text-field-wrapper {
+  background: var(--mat-sys-surface-container-lowest, var(--mat-sys-surface));
+}
+
+// --- Movimiento -------------------------------------------------------------------------------
+html.motion-reduced {
+  .mat-mdc-button-base,
+  .mat-mdc-chip {
+    transition: none;
+    transform: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.motion-system {
+    .mat-mdc-button-base,
+    .mat-mdc-chip {
+      transition: none;
+      transform: none !important;
+    }
+  }
+}
+
+// Alto contraste: sin degradados ni transparencias
+html.contrast-high {
+  --hc-spark: var(--mat-sys-primary);
+  --hc-spark-shadow: none;
+  --hc-glass: var(--hc-toolbar-bg, var(--mat-sys-surface-container));
+
+  .shell__main.in-hobby .page-title::after {
+    background: var(--hc-hobby-text, var(--mat-sys-primary));
+  }
+}

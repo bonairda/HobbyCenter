@@ -18,6 +18,7 @@ import { CollectionItemRef } from '../../api/models/collection-item-ref';
 import { AuthService } from '../../core/auth/auth.service';
 import { HobbyDetailView } from '../../api/models/hobby-detail-view';
 import { LanguageService } from '../../core/i18n/language.service';
+import { ImportPrompt } from './import-prompt';
 
 /**
  * Inicio de un hobby (/h/:hobby). Pantalla genérica: se pinta con la configuración del hobby, así
@@ -29,6 +30,7 @@ import { LanguageService } from '../../core/i18n/language.service';
     CoverPlaceholder,
     HobbyDiscover,
     HobbyMine,
+    ImportPrompt,
     RouterLink,
     MatButtonModule,
     MatCardModule,
@@ -58,6 +60,12 @@ import { LanguageService } from '../../core/i18n/language.service';
               }
             </div>
             <div class="actions">
+              @if (auth.isAuthenticated() && canImport(d.hobby.modules)) {
+                <!-- Traer los datos de otra web, siempre a mano (ADR-167) -->
+                <a mat-stroked-button [routerLink]="['/h', d.hobby.slug, 'collection', 'import']">
+                  <mat-icon>cloud_download</mat-icon>{{ t('importPrompt.import') }}
+                </a>
+              }
               @if (auth.isAuthenticated()) {
                 <button mat-stroked-button (click)="toggleFollow()">
                   <mat-icon>{{ following() ? 'check' : 'add' }}</mat-icon>
@@ -74,12 +82,16 @@ import { LanguageService } from '../../core/i18n/language.service';
               [attr.aria-label]="t('nav.hobbySections', { name: d.hobby.name })"
             >
               @for (s of sections(); track s.id) {
-                <a class="section" [routerLink]="s.route">
+                <a class="section" [class.primary]="primary().has(s.id)" [routerLink]="s.route">
                   <mat-icon>{{ s.icon || 'chevron_right' }}</mat-icon>
                   <span>{{ s.label }}</span>
                 </a>
               }
             </nav>
+          }
+
+          @if (auth.isAuthenticated() && canImport(d.hobby.modules)) {
+            <hc-import-prompt [hobby]="d.hobby.slug" [name]="d.hobby.name" />
           }
 
           @if (auth.isAuthenticated()) {
@@ -295,15 +307,57 @@ import { LanguageService } from '../../core/i18n/language.service';
       &:focus-visible {
         background: color-mix(in srgb, var(--mat-sys-primary) 8%, transparent);
       }
+      &.primary {
+        border-color: transparent;
+        background: var(--mat-sys-primary-container);
+        color: var(--mat-sys-on-primary-container);
+        mat-icon {
+          color: inherit;
+        }
+      }
     }
     @media (max-width: 599px) {
-      /* En el móvil, una sola tira que se desliza: lo que importa va debajo */
+      /* En el móvil, un lanzador de cuatro en fila (ADR-170): todas las secciones del hobby a
+         la vista y a un toque, como los accesos de un móvil. Antes iban en una tira escondida. */
       .sections {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        margin-inline: -16px;
-        padding: 2px 16px 8px;
-        scrollbar-width: none;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px 6px;
+        margin-bottom: 20px;
+      }
+      .section {
+        flex-direction: column;
+        justify-content: flex-start;
+        gap: 6px;
+        min-height: 0;
+        padding: 4px 2px;
+        border: 0;
+        text-align: center;
+        font: var(--mat-sys-label-medium);
+        span {
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+        }
+        mat-icon {
+          box-sizing: content-box;
+          padding: 12px;
+          border-radius: var(--hc-radius);
+          background: color-mix(
+            in srgb,
+            var(--hobby-color, var(--mat-sys-primary)) 18%,
+            var(--mat-sys-surface-container)
+          );
+          transition: transform 120ms ease;
+        }
+        &:active mat-icon {
+          transform: scale(0.92);
+        }
+        &:hover,
+        &:focus-visible {
+          background: none;
+        }
       }
       .lead {
         display: -webkit-box;
@@ -337,18 +391,26 @@ export class HobbyHome {
   protected readonly sectionCode = computed(() => this.section()?.code);
   /** Recomendaciones cuya imagen no cargó: llevan el marcador con las iniciales. */
   protected readonly brokenCovers = signal(new Set<string>());
+  /** Se importa a la colección o al seguimiento: hace falta uno de los dos. */
+  protected canImport(modules: string[]): boolean {
+    return modules.includes('COLLECTION') || modules.includes('TRACKING');
+  }
+
   protected coverFailed(id: string): void {
     this.brokenCovers.update((s) => new Set(s).add(id));
   }
 
-  /** Las secciones del menú de este hobby, menos su inicio (esta misma página). */
-  protected readonly sections = computed(
-    () =>
-      this.navigation
-        .nav()
-        .hobbies.find((h) => h.slug === this.hobby())
-        ?.items.filter((i) => i.route !== '/h/' + this.hobby()) ?? [],
+  private readonly hobbyNav = computed(() =>
+    this.navigation.nav().hobbies.find((h) => h.slug === this.hobby()),
   );
+  /** Las principales que eligió la administración (ADR-164): primero y destacadas. */
+  protected readonly primary = computed(() => new Set(this.hobbyNav()?.primary ?? []));
+  /** Las secciones del menú de este hobby, menos su inicio (esta misma página). */
+  protected readonly sections = computed(() => {
+    const all = this.hobbyNav()?.items.filter((i) => i.route !== '/h/' + this.hobby()) ?? [];
+    const primary = this.primary();
+    return [...all.filter((i) => primary.has(i.id)), ...all.filter((i) => !primary.has(i.id))];
+  });
   protected readonly following = computed(() => this.followed.has(this.hobby()));
   /** «Te puede interesar» (ADR-064): items de colecciones parecidas. */
   protected readonly recommendations = signal<CollectionItemRef[]>([]);

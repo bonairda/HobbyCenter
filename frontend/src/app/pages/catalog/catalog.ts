@@ -325,6 +325,18 @@ const PAGE_SIZE = 24;
     .types {
       margin: 8px 0 16px;
     }
+    @media (max-width: 599.98px) {
+      .head {
+        margin-bottom: 8px;
+      }
+      .types {
+        margin: 4px 0 12px;
+      }
+      .bar {
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+    }
     .layout {
       display: grid;
       grid-template-columns: 260px 1fr;
@@ -352,9 +364,20 @@ const PAGE_SIZE = 24;
     @media (max-width: 767.98px) {
       .bar .filters-toggle {
         display: inline-flex;
+        flex: 1 1 auto;
       }
       .filters:not(.open) {
         display: none;
+      }
+      /* Desplegados, en un panel propio: antes se mezclaban con las tarjetas (ADR-170) */
+      .filters.open {
+        padding: 16px 16px 8px;
+        border-radius: var(--hc-radius);
+        background: var(--mat-sys-surface-container-low);
+        border: 1px solid var(--mat-sys-outline-variant);
+      }
+      .filter mat-chip-listbox {
+        --mat-chip-container-height: 32px;
       }
     }
     .filter {
