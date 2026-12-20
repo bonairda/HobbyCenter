@@ -311,19 +311,26 @@ class ListService {
 		if (!mine && share.isEmpty() && !reachable(list, owner, viewer)) {
 			throw ApiException.notFound("List");
 		}
-		record Row(UUID itemId, int position, String note) {
+		record Row(UUID itemId, int position, String note, UUID addedBy) {
 		}
-		List<Row> rows = jdbc.sql("SELECT item_id, position, note FROM user_list_items WHERE list_id = :l ORDER BY position, added_at")
+		List<Row> rows = jdbc.sql("SELECT item_id, position, note, added_by FROM user_list_items WHERE list_id = :l ORDER BY position, added_at")
 			.param("l", listId)
-			.query((rs, n) -> new Row(rs.getObject("item_id", UUID.class), rs.getInt("position"), rs.getString("note")))
+			.query((rs, n) -> new Row(rs.getObject("item_id", UUID.class), rs.getInt("position"), rs.getString("note"),
+					rs.getObject("added_by", UUID.class)))
 			.list();
 		Map<UUID, ItemSummary> items = refs.summaries(rows.stream().map(Row::itemId).toList());
+		// Solo lo ve quien participa en la lista: en una pública no se dice quién más la edita
+		Map<UUID, PublicUser> authors = mine || share.isPresent()
+				? users.byIds(rows.stream().map(Row::addedBy).filter(java.util.Objects::nonNull).distinct().toList())
+				: Map.of();
 		List<ListEntryView> entries = new ArrayList<>();
 		int position = 1;
 		for (Row row : rows) {
 			ItemSummary item = items.get(row.itemId());
 			if (item != null && (item.published() || mine)) {
-				entries.add(new ListEntryView(position++, row.note(), refs.ref(item)));
+				entries.add(new ListEntryView(position++, row.note(), refs.ref(item),
+						row.addedBy() == null || !authors.containsKey(row.addedBy()) ? null
+								: authors.get(row.addedBy()).username()));
 			}
 		}
 		return new ListDetailView(list.getId(), list.getName(), list.getDescription(), list.getVisibility().name(),
@@ -373,9 +380,9 @@ class ListService {
 		else {
 			entitlements.requireBelowLimit(list.getUserId(), MAX_ITEMS_PER_LIST, count(listId));
 			jdbc.sql("""
-					INSERT INTO user_list_items (list_id, item_id, position, note)
-					VALUES (:l, :i, (SELECT coalesce(max(position), 0) + 1 FROM user_list_items WHERE list_id = :l), :n)
-					""").param("l", listId).param("i", itemId).param("n", cleanNote).update();
+					INSERT INTO user_list_items (list_id, item_id, position, note, added_by)
+					VALUES (:l, :i, (SELECT coalesce(max(position), 0) + 1 FROM user_list_items WHERE list_id = :l), :n, :u)
+					""").param("l", listId).param("u", userId).param("i", itemId).param("n", cleanNote).update();
 		}
 		touch(list);
 	}
@@ -413,7 +420,8 @@ class ListService {
 				.query(Integer.class)
 				.single();
 			for (ListEntryView e : added) {
-				jdbc.sql("INSERT INTO user_list_items (list_id, item_id, position, note) VALUES (:l, :i, :p, :n)")
+				jdbc.sql("INSERT INTO user_list_items (list_id, item_id, position, note, added_by) VALUES (:l, :i, :p, :n, :u)")
+					.param("u", userId)
 					.param("l", list.getId())
 					.param("i", e.item().id())
 					.param("p", ++position)

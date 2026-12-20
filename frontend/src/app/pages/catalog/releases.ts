@@ -1,5 +1,16 @@
 import { keepSignals } from '../../core/navigation/back.service';
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -208,7 +219,7 @@ export function calendarWeeks(month: string, items: ItemCardView[]): CalendarDay
         <hc-skeleton-grid [count]="4" layout="list" />
       } @else {
         @for (d of days(); track d.date) {
-          <section>
+          <section [attr.data-day]="d.date">
             <h3>{{ dayName(d.date!) }}</h3>
             <div class="list">
               @for (e of d.entries; track e.key) {
@@ -235,6 +246,10 @@ export function calendarWeeks(month: string, items: ItemCardView[]): CalendarDay
     </ng-container>
   `,
   styles: `
+    section {
+      /* Lo que ocupan la barra y las pestañas pegadas arriba */
+      scroll-margin-top: 130px;
+    }
     .lead {
       color: var(--mat-sys-on-surface-variant);
       margin: -8px 0 16px;
@@ -405,6 +420,25 @@ export class Releases {
     });
   }
 
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  private readonly injector = inject(Injector);
+  private shownToday = false;
+
+  /** La lista del mes en curso se abre por hoy (o lo siguiente que sale), no por el día 1. */
+  private goToToday(month: string): void {
+    if (this.shownToday || month !== this.today.slice(0, 7) || this.view() !== 'list') return;
+    this.shownToday = true;
+    const next = this.days().find((d) => d.date! >= this.today)?.date;
+    if (!next || next === this.days()[0].date) return;
+    afterNextRender(
+      () =>
+        this.host.nativeElement
+          .querySelector(`[data-day="${next}"]`)
+          ?.scrollIntoView({ block: 'start' }),
+      { injector: this.injector },
+    );
+  }
+
   /** Sets desplegados en la lista. */
   private readonly opened = signal<ReadonlySet<string>>(new Set());
 
@@ -438,6 +472,7 @@ export class Releases {
       this.items.set([]);
     } finally {
       this.loading.set(false);
+      this.goToToday(month);
     }
   }
 }

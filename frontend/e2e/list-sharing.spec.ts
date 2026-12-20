@@ -45,7 +45,7 @@ test('listas: compartir con otra persona', async ({ page, browser, request }) =>
     dialog.getByRole('combobox', { name: 'Qué puede hacer ' + bob.username }),
   ).toContainText('editarla');
   await other.reload();
-  await expect(other.getByText('puedes añadir, quitar y ordenar')).toBeVisible();
+  await expect(other.getByText('Puedes editarla')).toBeVisible();
   await other.goto('/lists');
   await expect(other.getByRole('heading', { name: 'Compartidas conmigo' })).toBeVisible();
   await other.getByRole('link', { name: /Para jugar juntos/ }).click();

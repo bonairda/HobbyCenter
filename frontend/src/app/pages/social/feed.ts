@@ -1,4 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, effect, inject, signal, untracked } from '@angular/core';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -15,6 +16,7 @@ import { ActivityList } from '../../shared/activity-list';
   imports: [
     RouterLink,
     MatButtonModule,
+    MatButtonToggleModule,
     MatIconModule,
     TranslocoDirective,
     ActivityList,
@@ -29,9 +31,19 @@ import { ActivityList } from '../../shared/activity-list';
         >
       </header>
       <p class="lead">{{ t('activity.lead') }}</p>
+      <mat-button-toggle-group
+        class="scope"
+        [value]="scope()"
+        (change)="scope.set($event.value)"
+        [attr.aria-label]="t('activity.scope.label')"
+        hideSingleSelectionIndicator
+      >
+        <mat-button-toggle value="FRIENDS">{{ t('activity.scope.FRIENDS') }}</mat-button-toggle>
+        <mat-button-toggle value="MINE">{{ t('activity.scope.MINE') }}</mat-button-toggle>
+      </mat-button-toggle-group>
       <hc-hobby-chips [filter]="filter" />
       @if (filter.ready()) {
-        <hc-activity-list [hobby]="filter.hobby() ?? undefined" />
+        <hc-activity-list [hobby]="filter.hobby() ?? undefined" [scope]="scope()" />
       }
     </ng-container>
   `,
@@ -43,6 +55,9 @@ import { ActivityList } from '../../shared/activity-list';
       gap: 12px;
       flex-wrap: wrap;
     }
+    .scope {
+      margin-bottom: 12px;
+    }
     .lead {
       color: var(--mat-sys-on-surface-variant);
       margin: 0 0 16px;
@@ -50,6 +65,8 @@ import { ActivityList } from '../../shared/activity-list';
   `,
 })
 export class Feed {
+  /** Lo de los demás o lo mío: mezclado, lo propio tapaba a las amistades (ADR-193). */
+  protected readonly scope = signal<'FRIENDS' | 'MINE'>('FRIENDS');
   private readonly counts = signal<HobbyCount[] | null>(null);
   /** Lo de un hobby cada vez; amistades y listas de varios, en «General» (ADR-192). */
   protected readonly filter = hobbyFilter({

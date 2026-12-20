@@ -235,6 +235,36 @@ class MarketplaceFlowTests {
 			.isEqualTo(2);
 	}
 
+	/** ADR-193: se oferta por unas cuantas unidades; el anuncio sigue con las que quedan. */
+	@Test
+	void anOfferTakesOnlyTheUnitsItAsksFor() {
+		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
+		LoggedIn ana = auth.registerVerifyAndLogin();
+		LoggedIn bob = auth.registerVerifyAndLogin();
+		LoggedIn carol = auth.registerVerifyAndLogin();
+		UUID item = gameItem("Repetido " + UUID.randomUUID());
+		assertThat(send(ana, "PUT", "/api/v1/me/items/" + item, "{\"inCollection\":true,\"quantity\":3}")).hasStatusOk();
+		String listing = JsonPath.read(body(send(ana, "POST", "/api/v1/marketplace/listings",
+				"{\"itemId\":\"%s\",\"type\":\"SALE\",\"priceCents\":500,\"quantity\":3}".formatted(item))), "$.id");
+		String offers = "/api/v1/marketplace/listings/" + listing + "/offers";
+
+		String two = JsonPath.read(body(send(bob, "POST", offers, "{\"amountCents\":900,\"quantity\":2}")), "$.id");
+		assertThat(send(carol, "POST", offers, "{\"amountCents\":2000,\"quantity\":4}"))
+			.hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+		assertThat(send(ana, "POST", "/api/v1/marketplace/offers/" + two + "/accept", null)).hasStatusOk();
+		assertThat(send(carol, "GET", "/api/v1/marketplace/listings/" + listing, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.status").isEqualTo("ACTIVE");
+			assertThat(json).extractingPath("$.quantity").isEqualTo(1);
+		});
+		assertThat(send(carol, "POST", offers, "{\"amountCents\":900,\"quantity\":2}"))
+			.hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+		String last = JsonPath.read(body(send(carol, "POST", offers, "{\"amountCents\":500,\"quantity\":1}")), "$.id");
+		assertThat(send(ana, "POST", "/api/v1/marketplace/offers/" + last + "/accept", null)).hasStatusOk();
+		assertThat(send(bob, "GET", "/api/v1/marketplace/listings/" + listing, null)).bodyJson()
+			.extractingPath("$.status")
+			.isEqualTo("RESERVED");
+	}
+
 	private UUID gameItem(String title) {
 		UUID id = UUID.randomUUID();
 		jdbc.sql("""

@@ -142,7 +142,20 @@ final class DashboardDtos {
 			@Schema(requiredMode = REQUIRED) WidgetState state, SummaryData summary, List<WidgetItemView> items,
 			String statusLabel, List<StatusCountView> statuses, List<HobbyChipView> hobbies, String text,
 			List<WidgetActivityView> activities, List<WidgetCommunityView> communities, List<WidgetNewsView> news,
-			List<WidgetAchievementView> achievements, List<WidgetGoalView> goals) {
+			List<WidgetAchievementView> achievements, List<WidgetGoalView> goals, WidgetMoneyView money) {
+
+		WidgetDataView(String widget, WidgetState state, SummaryData summary, List<WidgetItemView> items,
+				String statusLabel, List<StatusCountView> statuses, List<HobbyChipView> hobbies, String text,
+				List<WidgetActivityView> activities, List<WidgetCommunityView> communities, List<WidgetNewsView> news,
+				List<WidgetAchievementView> achievements, List<WidgetGoalView> goals) {
+			this(widget, state, summary, items, statusLabel, statuses, hobbies, text, activities, communities, news,
+					achievements, goals, null);
+		}
+
+		static WidgetDataView money(String widget, WidgetMoneyView money) {
+			return new WidgetDataView(widget, WidgetState.OK, null, null, null, null, null, null, null, null, null, null,
+					null, money);
+		}
 
 		WidgetDataView(String widget, WidgetState state, SummaryData summary, List<WidgetItemView> items,
 				String statusLabel, List<StatusCountView> statuses, List<HobbyChipView> hobbies, String text,
@@ -194,6 +207,18 @@ final class DashboardDtos {
 	record WidgetActivityView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String verb,
 			String objectTitle, String statusLabel, UUID itemId, String hobby, String coverUrl,
 			@Schema(requiredMode = REQUIRED) Instant createdAt) {
+	}
+
+	/** Widgets SPENDING y COLLECTION_VALUE (ADR-194). @param previousCents el mismo tramo del periodo anterior */
+	record WidgetMoneyView(@Schema(requiredMode = REQUIRED) String currency,
+			@Schema(requiredMode = REQUIRED) String period, @Schema(requiredMode = REQUIRED) long spentCents,
+			@Schema(requiredMode = REQUIRED) long previousCents, @Schema(requiredMode = REQUIRED) long valueCents,
+			Long valueChangeCents, @Schema(requiredMode = REQUIRED) long paidCents,
+			@Schema(requiredMode = REQUIRED) List<WidgetMoneyPointView> points) {
+	}
+
+	record WidgetMoneyPointView(@Schema(requiredMode = REQUIRED) java.time.LocalDate start,
+			@Schema(requiredMode = REQUIRED) long spentCents, Long valueCents) {
 	}
 
 	/** Reto anual (widget «Mis retos», ADR-102). @param hobbyName null si es de todos los hobbies */

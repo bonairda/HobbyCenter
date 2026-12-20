@@ -137,32 +137,32 @@ import { EmptyState } from '../../../shared/states';
                   <a [routerLink]="['/lists', r.targetId]">{{ r.targetLabel || r.targetId }}</a>
                 }
                 @case ('POST') {
-                  @if (r.targetPath) {
+                  @if (r.targetPath && !r.targetGone) {
                     <a
                       [routerLink]="r.targetPath.split('#')[0]"
                       [fragment]="r.targetPath.split('#')[1]"
                       >«{{ r.targetLabel }}»</a
                     >
                   } @else {
-                    <span>{{ r.targetId }}</span>
+                    <span>{{ r.targetLabel ? '«' + r.targetLabel + '»' : r.targetId }}</span>
                   }
                 }
                 @case ('LISTING') {
-                  @if (r.targetPath) {
+                  @if (r.targetPath && !r.targetGone) {
                     <a [routerLink]="r.targetPath">«{{ r.targetLabel }}»</a>
                   } @else {
-                    <span>{{ r.targetId }}</span>
+                    <span>{{ r.targetLabel ? '«' + r.targetLabel + '»' : r.targetId }}</span>
                   }
                 }
                 @case ('REVIEW') {
-                  @if (r.targetPath) {
+                  @if (r.targetPath && !r.targetGone) {
                     <a
                       [routerLink]="r.targetPath.split('#')[0]"
                       [fragment]="r.targetPath.split('#')[1]"
                       >«{{ r.targetLabel }}»</a
                     >
                   } @else {
-                    <span>{{ r.targetId }}</span>
+                    <span>{{ r.targetLabel ? '«' + r.targetLabel + '»' : r.targetId }}</span>
                   }
                 }
                 @case ('MESSAGE') {
@@ -172,12 +172,15 @@ import { EmptyState } from '../../../shared/states';
                   <a [routerLink]="['/activity', r.targetId]">{{ r.targetLabel || r.targetId }}</a>
                 }
                 @case ('COMMENT') {
-                  @if (r.targetParentId) {
+                  @if (r.targetParentId && !r.targetGone) {
                     <a [routerLink]="['/activity', r.targetParentId]">«{{ r.targetLabel }}»</a>
                   } @else {
-                    <span>{{ r.targetId }}</span>
+                    <span>{{ r.targetLabel ? '«' + r.targetLabel + '»' : r.targetId }}</span>
                   }
                 }
+              }
+              @if (r.targetGone) {
+                <span class="chip gone">{{ t('admin.reports.gone') }}</span>
               }
               <span class="spacer"></span>
               <span class="meta">{{
@@ -194,6 +197,9 @@ import { EmptyState } from '../../../shared/states';
                 <a [routerLink]="['/u', r.targetAuthor]">&#64;{{ r.targetAuthor }}</a>
               }
             </p>
+            @if (r.automatic && filter() === 'open') {
+              <p class="meta">{{ t('admin.reports.preventiveHint') }}</p>
+            }
             @if (r.details) {
               <p class="details">{{ r.details }}</p>
             }
@@ -205,11 +211,12 @@ import { EmptyState } from '../../../shared/states';
                 </mat-form-field>
                 <button
                   mat-flat-button
-                  (click)="close(r, true, note.value, false, warn.checked, suspend.checked)"
+                  (click)="close(r, !r.automatic, note.value, false, warn.checked, suspend.checked)"
                 >
-                  <mat-icon>check</mat-icon>{{ t('admin.reports.resolve') }}
+                  <mat-icon>check</mat-icon
+                  >{{ t(r.automatic ? 'admin.reports.keep' : 'admin.reports.resolve') }}
                 </button>
-                @if (removable.includes(r.targetType) && r.targetLabel) {
+                @if (removable.includes(r.targetType) && r.targetLabel && !r.targetGone) {
                   <button
                     mat-stroked-button
                     class="danger"
@@ -222,14 +229,18 @@ import { EmptyState } from '../../../shared/states';
                       t(
                         hides.includes(r.targetType)
                           ? 'admin.reports.resolveAndHide.' + r.targetType
-                          : 'admin.reports.resolveAndRemove'
+                          : r.automatic
+                            ? 'admin.reports.remove'
+                            : 'admin.reports.resolveAndRemove'
                       )
                     }}
                   </button>
                 }
-                <button mat-button (click)="close(r, false, note.value)">
-                  <mat-icon>close</mat-icon>{{ t('admin.reports.dismiss') }}
-                </button>
+                @if (!r.automatic) {
+                  <button mat-button (click)="close(r, false, note.value)">
+                    <mat-icon>close</mat-icon>{{ t('admin.reports.dismiss') }}
+                  </button>
+                }
               </div>
               <div class="author-actions">
                 <mat-checkbox #warn [disabled]="!r.targetAuthor">{{
@@ -289,6 +300,10 @@ import { EmptyState } from '../../../shared/states';
     .chip.auto {
       background: var(--mat-sys-secondary-container);
       color: var(--mat-sys-on-secondary-container);
+    }
+    .chip.gone {
+      background: var(--mat-sys-surface-container-highest);
+      color: var(--mat-sys-on-surface-variant);
     }
     .report {
       margin-bottom: 12px;

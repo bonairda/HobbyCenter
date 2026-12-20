@@ -37,8 +37,15 @@ class ShopService {
 
 	private final com.hobbycenter.shared.security.MfaGuard mfaGuard;
 
+	private final com.hobbycenter.identity.SocialGraph graph;
+
+	private final org.springframework.context.ApplicationEventPublisher events;
+
 	ShopService(JdbcClient jdbc, UserDirectory users, FileCatalog files, EntitlementService entitlements,
-			com.hobbycenter.shared.security.MfaGuard mfaGuard) {
+			com.hobbycenter.shared.security.MfaGuard mfaGuard, com.hobbycenter.identity.SocialGraph graph,
+			org.springframework.context.ApplicationEventPublisher events) {
+		this.graph = graph;
+		this.events = events;
 		this.mfaGuard = mfaGuard;
 		this.jdbc = jdbc;
 		this.users = users;
@@ -105,6 +112,7 @@ class ShopService {
 		if (n == 0) {
 			throw new ApiException(HttpStatus.NOT_FOUND, "not-found", "Shop not found");
 		}
+		audit(verified ? "admin.shop.verified" : "admin.shop.unverified", shopId);
 	}
 
 	void setStatus(UUID shopId, String status) {
@@ -115,6 +123,7 @@ class ShopService {
 		if (n == 0) {
 			throw new ApiException(HttpStatus.NOT_FOUND, "not-found", "Shop not found");
 		}
+		audit("SUSPENDED".equals(status) ? "admin.shop.suspended" : "admin.shop.reactivated", shopId);
 	}
 
 	record AdminShop(UUID id, String slug, String name, String city, UUID logoFileId, boolean verified, String status,
@@ -173,6 +182,7 @@ class ShopService {
 			.param("s", id)
 			.param("u", userId)
 			.update();
+		events.publishEvent(new com.hobbycenter.shops.ShopEvents.ShopCreated(id, userId, data.name()));
 		return find(id).orElseThrow();
 	}
 
@@ -234,7 +244,11 @@ class ShopService {
 			.list();
 	}
 
-	/** El propietario añade a alguien (o le cambia el papel) por su usuario. */
+	/**
+	 * El propietario invita a alguien por su usuario; quien ya es del equipo cambia de papel en el acto.
+	 * Estar en un equipo obliga a la verificación en dos pasos y da acceso a pedidos: no se mete a nadie
+	 * sin que lo acepte (ADR-193).
+	 */
 	void setMember(UUID shopId, UUID ownerId, String username, ShopRole role) {
 		requireOwner(shopId, ownerId);
 		UUID target = users.byUsername(username.strip().replaceFirst("^@", ""))
@@ -243,10 +257,61 @@ class ShopService {
 		if (role != ShopRole.OWNER && target.equals(ownerId) && owners(shopId) <= 1) {
 			throw new ApiException(HttpStatus.CONFLICT, "last-owner", "A shop needs at least one owner");
 		}
-		jdbc.sql("""
-				INSERT INTO shop_members (shop_id, user_id, role) VALUES (:s, :u, :r)
-				ON CONFLICT (shop_id, user_id) DO UPDATE SET role = EXCLUDED.role
-				""").param("s", shopId).param("u", target).param("r", role.name()).update();
+		if (role(shopId, target).isPresent()) {
+			jdbc.sql("UPDATE shop_members SET role = :r WHERE shop_id = :s AND user_id = :u")
+				.param("s", shopId).param("u", target).param("r", role.name()).update();
+			return;
+		}
+		if (graph.blocked(ownerId, target)) {
+			throw new ApiException(HttpStatus.NOT_FOUND, "user-not-found", "User not found");
+		}
+		int invited = jdbc.sql("""
+				INSERT INTO shop_invitations (shop_id, user_id, role, invited_by) VALUES (:s, :u, :r, :by)
+				ON CONFLICT (shop_id, user_id) DO UPDATE SET role = EXCLUDED.role, invited_by = EXCLUDED.invited_by
+				WHERE shop_invitations.role <> EXCLUDED.role
+				""").param("s", shopId).param("u", target).param("r", role.name()).param("by", ownerId).update();
+		if (invited > 0) {
+			events.publishEvent(new com.hobbycenter.shops.ShopEvents.ShopTeamInvited(shopId, target, ownerId,
+					find(shopId).map(Shop::name).orElse(""), role.name()));
+		}
+	}
+
+	record Invitation(UUID shopId, String slug, String name, UUID logoFileId, ShopRole role, UUID invitedBy,
+			Instant createdAt) {
+	}
+
+	/** Equipos de tienda a los que me han invitado. */
+	@Transactional(readOnly = true)
+	List<Invitation> invitations(UUID userId) {
+		return jdbc.sql("""
+				SELECT i.shop_id, s.slug, s.name, s.logo_file_id, i.role, i.invited_by, i.created_at
+				FROM shop_invitations i JOIN shops s ON s.id = i.shop_id
+				WHERE i.user_id = :u AND s.status = 'ACTIVE' ORDER BY i.created_at DESC
+				""").param("u", userId).query(Invitation.class).list();
+	}
+
+	/** Invitaciones de una tienda sin responder (las ve su equipo). */
+	@Transactional(readOnly = true)
+	List<Member> invited(UUID shopId, UUID userId) {
+		requireRole(shopId, userId, false);
+		return jdbc.sql("SELECT user_id, role, created_at AS since FROM shop_invitations WHERE shop_id = :s ORDER BY created_at")
+			.param("s", shopId)
+			.query(Member.class)
+			.list();
+	}
+
+	void answerInvitation(UUID shopId, UUID userId, boolean accept) {
+		// Borrarla es lo que decide: dos respuestas a la vez no entran dos veces
+		ShopRole role = jdbc.sql("DELETE FROM shop_invitations WHERE shop_id = :s AND user_id = :u RETURNING role")
+			.param("s", shopId)
+			.param("u", userId)
+			.query((rs, n) -> ShopRole.valueOf(rs.getString(1)))
+			.optional()
+			.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "not-found", "Invitation not found"));
+		if (accept) {
+			jdbc.sql("INSERT INTO shop_members (shop_id, user_id, role) VALUES (:s, :u, :r) ON CONFLICT DO NOTHING")
+				.param("s", shopId).param("u", userId).param("r", role.name()).update();
+		}
 	}
 
 	/** Quita a un miembro: el propietario a cualquiera y cada uno a sí mismo (salir). */
@@ -258,6 +323,8 @@ class ShopService {
 		if (!target.equals(actorId) && actorRole != ShopRole.OWNER) {
 			throw new ApiException(HttpStatus.FORBIDDEN, "shop-forbidden", "Only owners manage the team");
 		}
+		jdbc.sql("DELETE FROM shop_invitations WHERE shop_id = :s AND user_id = :u")
+			.param("s", shopId).param("u", target).update();
 		Optional<ShopRole> targetRole = role(shopId, target);
 		if (targetRole.isEmpty()) {
 			return;
@@ -269,6 +336,13 @@ class ShopService {
 			.param("s", shopId)
 			.param("u", target)
 			.update();
+	}
+
+	/** Lo que decide la administración queda en la auditoría. */
+	private void audit(String action, UUID shopId) {
+		events.publishEvent(new com.hobbycenter.shared.admin.AdminActionRecorded(
+				com.hobbycenter.shared.security.CurrentUser.id(), action, "SHOP", shopId,
+				find(shopId).map(s -> Map.<String, Object>of("name", s.name())).orElse(Map.of())));
 	}
 
 	private void requireOwner(UUID shopId, UUID userId) {

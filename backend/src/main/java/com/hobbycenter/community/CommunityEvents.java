@@ -14,9 +14,9 @@ public final class CommunityEvents {
 			String title, UUID authorId, boolean publicCommunity) {
 	}
 
-	/** Respuesta en un topic: avisa al autor del topic y al del post citado. */
+	/** Respuesta en un topic: avisa al autor del topic y al del post citado (salvo si ya se les menciona). */
 	public record PostReplied(UUID postId, UUID topicId, String title, String communitySlug, UUID authorId,
-			UUID topicAuthorId, UUID quotedAuthorId) {
+			UUID topicAuthorId, UUID quotedAuthorId, java.util.Set<UUID> mentionedIds) {
 	}
 
 	public record UserMentionedInPost(UUID mentionedUserId, UUID authorId, UUID postId, UUID topicId, String title,

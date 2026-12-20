@@ -11,6 +11,11 @@ export interface ReportView {
   resolution?: string;
   status: string;
   targetAuthor?: string;
+
+  /**
+   * Ya no está: la etiqueta es la que tenía
+   */
+  targetGone: boolean;
   targetHobby?: string;
   targetId: string;
   targetLabel?: string;

@@ -84,7 +84,8 @@ class CommunitySearch {
 	}
 
 	/** Fragmento del texto alrededor de la primera coincidencia. */
-	static String excerpt(String body, String q) {
+	static String excerpt(String text, String q) {
+		String body = Spoilers.hide(text);
 		int at = body.toLowerCase(Locale.ROOT).indexOf(q.toLowerCase(Locale.ROOT));
 		int from = at < 0 ? 0 : Math.max(0, at - 60);
 		int to = Math.min(body.length(), from + 160);

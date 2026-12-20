@@ -155,7 +155,7 @@ class MarketplaceService {
 	}
 
 	record Offer(UUID id, UUID listingId, UUID buyerId, UUID authorId, Long amountCents, List<UUID> offeredItems,
-			String message, String status, UUID parentOfferId, Instant createdAt) {
+			String message, String status, UUID parentOfferId, Instant createdAt, int quantity) {
 	}
 
 	private Offer offer(ResultSet rs, int n) throws SQLException {
@@ -165,12 +165,19 @@ class MarketplaceService {
 						new TypeReference<List<UUID>>() {
 						}),
 				rs.getString("message"), rs.getString("status"), rs.getObject("parent_offer_id", UUID.class),
-				instant(rs, "created_at"));
+				instant(rs, "created_at"), rs.getInt("quantity"));
 	}
 
 	record Tx(UUID id, UUID listingId, UUID offerId, UUID sellerId, UUID buyerId, Long amountCents, String currency,
 			List<UUID> offeredItems, String status, Instant createdAt, Instant shippedAt, Instant completedAt,
-			Instant cancelledAt, Instant disputedAt, Instant sellerCollectionAt, Instant buyerCollectionAt) {
+			Instant cancelledAt, Instant disputedAt, Instant sellerCollectionAt, Instant buyerCollectionAt, int quantity,
+			Instant buyerShippedAt) {
+
+		/** Intercambio: el comprador también tiene algo que mandar. */
+		boolean trade() {
+			return !offeredItems.isEmpty();
+		}
+
 	}
 
 	private Tx tx(ResultSet rs, int n) throws SQLException {
@@ -180,7 +187,34 @@ class MarketplaceService {
 				readList(rs.getString("offered_item_ids"), new TypeReference<List<UUID>>() {
 				}), rs.getString("status"), instant(rs, "created_at"), instant(rs, "shipped_at"),
 				instant(rs, "completed_at"), instant(rs, "cancelled_at"), instant(rs, "disputed_at"),
-				instant(rs, "seller_collection_at"), instant(rs, "buyer_collection_at"));
+				instant(rs, "seller_collection_at"), instant(rs, "buyer_collection_at"), rs.getInt("quantity"),
+				instant(rs, "buyer_shipped_at"));
+	}
+
+	/** Unidades de cada anuncio ya acordadas con alguien (lo cancelado no cuenta). */
+	private Map<UUID, Integer> taken(Collection<UUID> listingIds) {
+		Map<UUID, Integer> out = new HashMap<>();
+		if (!listingIds.isEmpty()) {
+			jdbc.sql("""
+					SELECT listing_id, sum(quantity) FROM marketplace_transactions
+					WHERE listing_id IN (:ids) AND status <> 'CANCELLED' GROUP BY listing_id
+					""")
+				.param("ids", listingIds)
+				.query((rs, n) -> out.put(rs.getObject(1, UUID.class), rs.getInt(2)))
+				.list();
+		}
+		return out;
+	}
+
+	/** Unidades que quedan por acordar. */
+	private int left(Listing l) {
+		return l.quantity() - taken(List.of(l.id())).getOrDefault(l.id(), 0);
+	}
+
+	/** Las que quedan; en un anuncio ya cerrado, las que tenía. */
+	private static int shown(Listing l, Map<UUID, Integer> taken) {
+		int left = l.quantity() - taken.getOrDefault(l.id(), 0);
+		return left > 0 ? left : l.quantity();
 	}
 
 	// --- Anuncios ------------------------------------------------------------------------------
@@ -222,7 +256,7 @@ class MarketplaceService {
 						""").param("l", id).param("v", viewer).query(Boolean.class).single();
 		Map<UUID, MarketItemView> item = itemViews(List.of(l.itemId()));
 		return new ListingView(l.id(), item.getOrDefault(l.itemId(), missingItem(l.itemId())), l.type(), l.priceCents(),
-				l.currency(), l.condition(), l.description(), l.quantity(), l.shipping(), l.location(),
+				l.currency(), l.condition(), l.description(), shown(l, taken(List.of(l.id()))), l.shipping(), l.location(),
 				l.photos().stream().map(FileCatalog::url).toList(), l.photos(), effectiveStatus(l),
 				traders(List.of(l.sellerId())).get(l.sellerId()), l.createdAt(), l.expiresAt(), mine, pending, canOffer,
 				l.editionId(), editionLabels(List.of(l)).get(l.editionId()));
@@ -332,6 +366,8 @@ class MarketplaceService {
 			throw ApiException.unprocessable("not-in-collection", "The item is no longer in your collection");
 		}
 		Valid v = validate(sellerId, r, owned, l);
+		// Se pide cuántas quedan a la venta; las ya acordadas siguen contando
+		int quantity = v.quantity() + taken(List.of(id)).getOrDefault(id, 0);
 		jdbc.sql("""
 				UPDATE marketplace_listings SET type = :type, price_cents = :price, currency = :currency,
 				       condition = :condition, description = :description, quantity = :quantity,
@@ -347,7 +383,7 @@ class MarketplaceService {
 			.param("currency", v.currency())
 			.param("condition", v.condition())
 			.param("description", v.description())
-			.param("quantity", v.quantity())
+			.param("quantity", quantity)
 			.param("shipping", write(v.shipping()))
 			.param("location", v.location())
 			.param("photos", write(v.photos()))
@@ -502,10 +538,11 @@ class MarketplaceService {
 		if (!offered.isEmpty() && !collection.owned(buyerId, offered).keySet().containsAll(offered)) {
 			throw ApiException.unprocessable("not-in-collection", "You can only offer items from your collection");
 		}
+		int quantity = units(r.quantity(), 1, l);
 		String message = message(r.message());
 		UUID id = Ids.newId();
 		try {
-			insertOffer(id, listingId, buyerId, buyerId, r.amountCents(), offered, message, null);
+			insertOffer(id, listingId, buyerId, buyerId, r.amountCents(), offered, message, null, quantity);
 		}
 		catch (org.springframework.dao.DuplicateKeyException ex) {
 			throw ApiException.conflict("offer-exists", "You already have an open offer on this listing");
@@ -514,13 +551,24 @@ class MarketplaceService {
 		return offerViews(List.of(findOffer(id)), buyerId).getFirst();
 	}
 
+	/** Unidades que se piden: entre 1 y las que quedan. */
+	private int units(Integer wanted, int byDefault, Listing l) {
+		int quantity = wanted == null ? byDefault : wanted;
+		int left = left(l);
+		if (quantity < 1 || quantity > left) {
+			throw ApiException.unprocessable("not-enough-units", "Only " + left + " left");
+		}
+		return quantity;
+	}
+
 	private void insertOffer(UUID id, UUID listingId, UUID buyerId, UUID authorId, Long amount, List<UUID> offered,
-			String message, UUID parent) {
+			String message, UUID parent, int quantity) {
 		jdbc.sql("""
 				INSERT INTO marketplace_offers (id, listing_id, buyer_id, author_id, amount_cents, offered_item_ids,
-				                                message, parent_offer_id)
-				VALUES (:id, :l, :b, :a, :amount, CAST(:items AS jsonb), :msg, :parent)
+				                                message, parent_offer_id, quantity)
+				VALUES (:id, :l, :b, :a, :amount, CAST(:items AS jsonb), :msg, :parent, :quantity)
 				""")
+			.param("quantity", quantity)
 			.param("id", id)
 			.param("l", listingId)
 			.param("b", buyerId)
@@ -532,26 +580,24 @@ class MarketplaceService {
 			.update();
 	}
 
-	/** Acepta una oferta: crea la transacción y reserva el anuncio. */
+	/** Acepta una oferta: crea la transacción y, si no quedan más unidades, reserva el anuncio. */
 	OfferView accept(UUID offerId, UUID userId) {
+		// El anuncio se bloquea antes de mirar nada: si se aceptan dos ofertas a la vez, la segunda espera y
+		// ve lo que queda de verdad
+		Listing l = lockListing(findOffer(offerId).listingId());
 		Offer o = respondable(offerId, userId);
-		Listing l = findListing(o.listingId());
-		// Reserva el anuncio solo si sigue activo, en la misma sentencia: si se aceptan dos ofertas a la vez,
-		// la segunda no encuentra el anuncio activo y no se vende dos veces
-		int reserved = jdbc.sql("UPDATE marketplace_listings SET status = 'RESERVED', updated_at = now(), version = version + 1"
-				+ " WHERE id = :id AND status = 'ACTIVE'")
-			.param("id", l.id())
-			.update();
-		if (reserved == 0) {
+		if (!"ACTIVE".equals(l.status())) {
 			throw ApiException.unprocessable("listing-closed", "The listing is not active");
 		}
+		int left = left(l) - units(o.quantity(), 1, l);
 		setOfferStatus(o.id(), "ACCEPTED");
 		UUID txId = Ids.newId();
 		jdbc.sql("""
 				INSERT INTO marketplace_transactions (id, listing_id, offer_id, seller_id, buyer_id, amount_cents, currency,
-				                                      offered_item_ids)
-				VALUES (:id, :l, :o, :s, :b, :amount, :currency, CAST(:items AS jsonb))
+				                                      offered_item_ids, quantity)
+				VALUES (:id, :l, :o, :s, :b, :amount, :currency, CAST(:items AS jsonb), :quantity)
 				""")
+			.param("quantity", o.quantity())
 			.param("id", txId)
 			.param("l", l.id())
 			.param("o", o.id())
@@ -561,9 +607,23 @@ class MarketplaceService {
 			.param("currency", l.currency())
 			.param("items", write(o.offeredItems()))
 			.update();
-		close(l.id(), "RESERVED");
+		if (left == 0) {
+			close(l.id(), "RESERVED");
+		}
+		else {
+			// Siguen a la venta las demás; las ofertas que piden más de las que quedan ya no valen
+			jdbc.sql("""
+					UPDATE marketplace_offers SET status = 'EXPIRED', responded_at = now()
+					WHERE listing_id = :id AND status = 'PENDING' AND quantity > :left
+					""").param("id", l.id()).param("left", left).update();
+		}
 		events.publishEvent(new OfferAccepted(o.authorId(), userId, txId, title(l.itemId())));
 		return offerViews(List.of(findOffer(o.id())), userId).getFirst();
+	}
+
+	private Listing lockListing(UUID id) {
+		jdbc.sql("SELECT id FROM marketplace_listings WHERE id = :id FOR UPDATE").param("id", id).query(UUID.class).single();
+		return findListing(id);
 	}
 
 	OfferView reject(UUID offerId, UUID userId) {
@@ -584,9 +644,11 @@ class MarketplaceService {
 		if (r.amountCents() == null || r.amountCents() < 0 || r.amountCents() > 100_000_000L) {
 			throw ApiException.badRequest("validation", "amountCents: required (0-100000000)");
 		}
+		int quantity = units(r.quantity(), o.quantity(), l);
 		setOfferStatus(o.id(), "COUNTERED");
 		UUID id = Ids.newId();
-		insertOffer(id, l.id(), o.buyerId(), userId, r.amountCents(), o.offeredItems(), message(r.message()), o.id());
+		insertOffer(id, l.id(), o.buyerId(), userId, r.amountCents(), o.offeredItems(), message(r.message()), o.id(),
+				quantity);
 		events.publishEvent(new OfferReceived(o.authorId(), userId, l.id(), id, title(l.itemId())));
 		return offerViews(List.of(findOffer(id)), userId).getFirst();
 	}
@@ -638,6 +700,9 @@ class MarketplaceService {
 	TransactionView act(UUID id, UUID userId, String action) {
 		Tx t = partyTx(id, userId);
 		boolean seller = t.sellerId().equals(userId);
+		if ("ship-mine".equals(action)) {
+			return shipMine(t, userId);
+		}
 		String next;
 		String column;
 		switch (action) {
@@ -686,13 +751,33 @@ class MarketplaceService {
 		return transaction(id, userId);
 	}
 
-	/** Al completar, el anuncio queda vendido; al cancelar, vuelve a estar activo (si no ha caducado). */
+	/** En un intercambio, el comprador dice que ha mandado lo suyo (el vendedor, con {@code ship}). */
+	private TransactionView shipMine(Tx t, UUID userId) {
+		require(t.trade() && t.buyerId().equals(userId), "Only the buyer of a trade sends something back");
+		int marked = jdbc.sql("""
+				UPDATE marketplace_transactions SET buyer_shipped_at = now(), updated_at = now(), version = version + 1
+				WHERE id = :id AND buyer_shipped_at IS NULL AND status IN ('AGREED', 'SHIPPED')
+				""").param("id", t.id()).update();
+		require(marked == 1, "Already marked as sent");
+		events.publishEvent(new TransactionUpdated(t.sellerId(), userId, t.id(), title(findListing(t.listingId()).itemId()),
+				"TRADE_SENT"));
+		return transaction(t.id(), userId);
+	}
+
+	/**
+	 * Al completar lo último que quedaba, el anuncio pasa a vendido; al cancelar, vuelve a estar activo (si
+	 * no ha caducado).
+	 */
 	private void closeListing(Tx t, String next) {
-		Listing l = findListing(t.listingId());
+		Listing l = lockListing(t.listingId());
 		if ("COMPLETED".equals(next)) {
-			jdbc.sql("UPDATE marketplace_listings SET status = 'SOLD', updated_at = now() WHERE id = :id")
-				.param("id", l.id())
-				.update();
+			// Solo está reservado cuando no quedan unidades: vendido si tampoco queda ningún acuerdo abierto
+			jdbc.sql("""
+					UPDATE marketplace_listings l SET status = 'SOLD', updated_at = now()
+					WHERE id = :id AND status = 'RESERVED' AND NOT EXISTS (
+					  SELECT 1 FROM marketplace_transactions t
+					  WHERE t.listing_id = l.id AND t.status IN ('AGREED', 'SHIPPED', 'DISPUTED'))
+					""").param("id", l.id()).update();
 		}
 		else if ("CANCELLED".equals(next)) {
 			// El anuncio vuelve a estar activo si no ha caducado
@@ -841,12 +926,12 @@ class MarketplaceService {
 		}
 		Listing l = findListing(t.listingId());
 		if (seller) {
-			transfers.giveAway(userId, l.itemId(), l.quantity());
+			transfers.giveAway(userId, l.itemId(), t.quantity());
 			t.offeredItems().forEach(i -> transfers.receive(userId, i, 1, null, null, today()));
 		}
 		else {
-			Long unit = t.amountCents() == null ? null : Math.round(t.amountCents() / (double) l.quantity());
-			transfers.receive(userId, l.itemId(), l.quantity(), unit, t.currency(), today());
+			Long unit = t.amountCents() == null ? null : Math.round(t.amountCents() / (double) t.quantity());
+			transfers.receive(userId, l.itemId(), t.quantity(), unit, t.currency(), today());
 			t.offeredItems().forEach(i -> transfers.giveAway(userId, i, 1));
 		}
 		return transaction(id, userId);
@@ -854,15 +939,6 @@ class MarketplaceService {
 
 	private java.time.LocalDate today() {
 		return java.time.LocalDate.ofInstant(clock.instant(), java.time.ZoneOffset.UTC);
-	}
-
-	private Map<UUID, Integer> listingQuantities(Collection<UUID> listingIds) {
-		Map<UUID, Integer> out = new HashMap<>();
-		jdbc.sql("SELECT id, quantity FROM marketplace_listings WHERE id IN (:ids)")
-			.param("ids", listingIds)
-			.query((rs, n) -> out.put(rs.getObject(1, UUID.class), rs.getInt(2)))
-			.list();
-		return out;
 	}
 
 	TransactionView feedback(UUID id, UUID userId, FeedbackRequest r) {
@@ -1010,12 +1086,13 @@ class MarketplaceService {
 		Map<UUID, MarketItemView> itemViews = itemViews(rows.stream().map(Listing::itemId).toList());
 		Map<UUID, TraderView> people = traders(rows.stream().map(Listing::sellerId).collect(Collectors.toSet()));
 		Map<UUID, String> editions = editionLabels(rows);
+		Map<UUID, Integer> taken = taken(rows.stream().map(Listing::id).toList());
 		return rows.stream().map(l -> {
 			MarketItemView item = itemViews.getOrDefault(l.itemId(), missingItem(l.itemId()));
 			String photo = l.photos().isEmpty() ? item.coverUrl() : FileCatalog.thumbUrl(l.photos().getFirst());
 			return new ListingSummaryView(l.id(), item, l.type(), l.priceCents(), l.currency(), l.condition(),
 					l.location(), photo, effectiveStatus(l), people.getOrDefault(l.sellerId(), ghost()), l.createdAt(),
-					editions.get(l.editionId()));
+					editions.get(l.editionId()), shown(l, taken));
 		}).toList();
 	}
 
@@ -1053,7 +1130,7 @@ class MarketplaceService {
 					traders.getOrDefault(o.buyerId(), ghost()), traders.getOrDefault(o.authorId(), ghost()), o.amountCents(),
 					l.currency(), o.offeredItems().stream().map(i -> itemViews.getOrDefault(i, missingItem(i))).toList(),
 					o.message(), o.status(), o.parentOfferId(), o.createdAt(), party && pending && !o.authorId().equals(viewer),
-					pending && o.authorId().equals(viewer), txByOffer.get(o.id())));
+					pending && o.authorId().equals(viewer), txByOffer.get(o.id()), o.quantity()));
 		}
 		return out;
 	}
@@ -1063,7 +1140,6 @@ class MarketplaceService {
 			return List.of();
 		}
 		Map<UUID, UUID> listingItems = listingItems(rows.stream().map(Tx::listingId).toList());
-		Map<UUID, Integer> quantities = listingQuantities(rows.stream().map(Tx::listingId).toList());
 		Set<UUID> itemIds = new HashSet<>(listingItems.values());
 		rows.forEach(t -> itemIds.addAll(t.offeredItems()));
 		Map<UUID, MarketItemView> itemViews = itemViews(itemIds);
@@ -1106,11 +1182,20 @@ class MarketplaceService {
 					seller ? "SELLER" : "BUYER", t.createdAt(), t.shippedAt(), t.completedAt(), t.cancelledAt(),
 					t.disputedAt(), seller && "AGREED".equals(s),
 					!seller && ("AGREED".equals(s) || "SHIPPED".equals(s) || "DISPUTED".equals(s)),
-					"AGREED".equals(s) || (seller && "DISPUTED".equals(s)), "SHIPPED".equals(s), "COMPLETED".equals(s) && mine == null, mine, theirs,
-					quantities.getOrDefault(t.listingId(), 1),
-					"COMPLETED".equals(s) && (seller ? t.sellerCollectionAt() : t.buyerCollectionAt()) == null));
+					"AGREED".equals(s) || (seller && "DISPUTED".equals(s)), "SHIPPED".equals(s), "COMPLETED".equals(s) && mine == null, mine,
+					// La valoración del otro se ve al dar la propia (o a los 14 días), para que no condicione
+					hidden(mine, theirs) ? null : theirs, t.quantity(),
+					"COMPLETED".equals(s) && (seller ? t.sellerCollectionAt() : t.buyerCollectionAt()) == null,
+					t.buyerShippedAt(), !seller && t.trade() && t.buyerShippedAt() == null
+							&& ("AGREED".equals(s) || "SHIPPED".equals(s)),
+					hidden(mine, theirs)));
 		}
 		return out;
+	}
+
+	private boolean hidden(FeedbackView mine, FeedbackView theirs) {
+		return mine == null && theirs != null
+				&& theirs.createdAt().isAfter(clock.instant().minus(java.time.Duration.ofDays(14)));
 	}
 
 	/** Usuarios con su reputación (media y número de valoraciones recibidas). */
@@ -1144,13 +1229,17 @@ class MarketplaceService {
 			.stream()
 			.collect(Collectors.toMap(HobbySummary::id, HobbySummary::slug));
 		Map<UUID, MarketItemView> out = new HashMap<>();
-		items.find(ids).forEach((id, i) -> out.put(id, new MarketItemView(id, localizedTitle(i),
-				slugs.getOrDefault(i.hobbyId(), ""), FileCatalog.thumbUrl(i.coverFileId()))));
+		items.find(ids).forEach((id, i) -> {
+			ItemCatalog.MarketPrice price = items.market(i);
+			out.put(id, new MarketItemView(id, localizedTitle(i), slugs.getOrDefault(i.hobbyId(), ""),
+					FileCatalog.thumbUrl(i.coverFileId()), items.distinction(i), items.marketCents(i).orElse(null),
+					price == null ? null : price.currency()));
+		});
 		return out;
 	}
 
 	private static MarketItemView missingItem(UUID id) {
-		return new MarketItemView(id, "—", "", null);
+		return new MarketItemView(id, "—", "", null, null, null, null);
 	}
 
 	private Map<UUID, UUID> listingItems(Collection<UUID> listingIds) {

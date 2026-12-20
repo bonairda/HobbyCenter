@@ -213,9 +213,11 @@ class CollectionController {
 			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) int samples) {
 	}
 
+	/** @param days lo que ha valido, cada vez que ha cambiado (ADR-194) */
 	record PriceHistoryView(ValueEstimateView estimate,
 			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String currency,
-			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) List<WeekPriceView> weeks) {
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) List<WeekPriceView> weeks,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<DayValueView> days) {
 	}
 
 	record DayValueView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) java.time.LocalDate day,
@@ -237,7 +239,12 @@ class CollectionController {
 		ValuationService.History h = valuation.history(itemId);
 		ValuationService.Estimate e = h.estimate();
 		return new PriceHistoryView(e == null ? null : new ValueEstimateView(e.valueCents(), e.currency(), e.basis(), e.samples()),
-				h.currency(), h.weeks().stream().map(w -> new WeekPriceView(w.week(), w.medianCents(), w.samples())).toList());
+				h.currency(), h.weeks().stream().map(w -> new WeekPriceView(w.week(), w.medianCents(), w.samples())).toList(),
+				valuation.priceDays(List.of(itemId)).getOrDefault(itemId, List.of())
+					.stream()
+					.filter(p -> p.currency().equals(h.currency()))
+					.map(p -> new DayValueView(p.day(), p.cents()))
+					.toList());
 	}
 
 	/** Valor estimado de mi colección (de un hobby o de toda) y cómo ha cambiado. */

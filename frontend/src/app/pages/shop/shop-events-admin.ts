@@ -1,5 +1,5 @@
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, NgForm } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -48,14 +48,21 @@ import { ShopEventCard } from './shop-bits';
           <a mat-flat-button routerLink="/shops/pro">{{ t('shop.pro.cta') }}</a>
         </div>
       } @else if (allowed()) {
-        <form class="form" (ngSubmit)="create()">
+        <form class="form" #f="ngForm" (ngSubmit)="create(f)">
           <mat-form-field class="grow">
             <mat-label>{{ t('shopEvents.name') }}</mat-label>
             <input matInput name="title" [(ngModel)]="title" maxlength="120" required />
           </mat-form-field>
           <mat-form-field>
             <mat-label>{{ t('shopEvents.when') }}</mat-label>
-            <input matInput type="datetime-local" name="starts" [(ngModel)]="startsAt" required />
+            <input
+              matInput
+              type="datetime-local"
+              name="starts"
+              [(ngModel)]="startsAt"
+              [attr.min]="now"
+              required
+            />
           </mat-form-field>
           <mat-form-field class="small">
             <mat-label>{{ t('shopEvents.capacity') }}</mat-label>
@@ -98,7 +105,8 @@ import { ShopEventCard } from './shop-bits';
               @for (a of attendees(); track a.username) {
                 <li>
                   <hc-avatar [url]="a.avatarUrl" [name]="a.displayName || a.username" [size]="24" />
-                  &#64;{{ a.username }}
+                  <a [routerLink]="['/u', a.username]">{{ a.displayName || a.username }}</a>
+                  <span class="muted">&#64;{{ a.username }}</span>
                 </li>
               } @empty {
                 <li class="muted">{{ t('shopEvents.noSignups') }}</li>
@@ -176,6 +184,9 @@ export class ShopEventsAdmin {
   protected readonly open = signal<string | null>(null);
   protected readonly attendees = signal<AttendeeView[]>([]);
   private shop: ShopView | null = null;
+  protected readonly now = new Date(Date.now() - new Date().getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 16);
   protected title = '';
   protected startsAt = '';
   protected capacity: number | null = null;
@@ -203,7 +214,7 @@ export class ShopEventsAdmin {
       .then((e) => this.events.set(e));
   }
 
-  protected create(): void {
+  protected create(form: NgForm): void {
     if (!this.shop) return;
     this.api
       .invoke(createShopEvent, {
@@ -217,11 +228,8 @@ export class ShopEventsAdmin {
         },
       })
       .then(() => {
-        this.title = '';
-        this.startsAt = '';
-        this.capacity = null;
-        this.price = null;
-        this.description = '';
+        // resetForm deja los campos sin tocar: si no, salían en rojo nada más crear
+        form.resetForm({ title: '', startsAt: '', capacity: null, price: null, description: '' });
         this.load();
       })
       .catch((e) =>

@@ -37,6 +37,7 @@ import com.hobbycenter.content.ItemCatalog;
 import com.hobbycenter.identity.SocialGraph;
 import com.hobbycenter.identity.events.IdentityEvents.FriendRequestAccepted;
 import com.hobbycenter.identity.events.IdentityEvents.FriendRequestSent;
+import com.hobbycenter.identity.StaffDirectory;
 import com.hobbycenter.identity.events.IdentityEvents.UserFollowed;
 import com.hobbycenter.social.SocialEvents.ActivityCommented;
 import com.hobbycenter.social.SocialEvents.ActivityReacted;
@@ -68,8 +69,12 @@ class NotificationListeners {
 
 	private final FcmSender fcm;
 
+	private final StaffDirectory staff;
+
 	NotificationListeners(NotificationStore store, SocialGraph graph, ItemCatalog items, HobbyCatalog catalog,
-			Clock clock, NotificationStream stream, DeliveryStore deliveries, WebPushSender push, FcmSender fcm) {
+			Clock clock, NotificationStream stream, DeliveryStore deliveries, WebPushSender push, FcmSender fcm,
+			StaffDirectory staff) {
+		this.staff = staff;
 		this.fcm = fcm;
 		this.deliveries = deliveries;
 		this.push = push;
@@ -128,8 +133,12 @@ class NotificationListeners {
 	@ApplicationModuleListener
 	void on(PostReplied e) {
 		Map<String, Object> payload = community(e.communitySlug(), e.topicId(), e.postId(), e.title());
-		notify(e.topicAuthorId(), NotificationType.COMMUNITY_REPLY, e.authorId(), payload);
-		if (e.quotedAuthorId() != null && !e.quotedAuthorId().equals(e.topicAuthorId())) {
+		// A quien se menciona en la respuesta ya le llega ese aviso: uno por mensaje, no dos
+		if (!e.mentionedIds().contains(e.topicAuthorId())) {
+			notify(e.topicAuthorId(), NotificationType.COMMUNITY_REPLY, e.authorId(), payload);
+		}
+		if (e.quotedAuthorId() != null && !e.quotedAuthorId().equals(e.topicAuthorId())
+				&& !e.mentionedIds().contains(e.quotedAuthorId())) {
 			notify(e.quotedAuthorId(), NotificationType.COMMUNITY_REPLY, e.authorId(), payload);
 		}
 	}
@@ -178,6 +187,51 @@ class NotificationListeners {
 	void on(LoanDue e) {
 		notify(e.ownerId(), NotificationType.LOAN_DUE, null,
 				Map.of("title", e.title(), "borrower", e.borrower(), "loanId", e.loanId().toString()));
+	}
+
+	/** Alguien apunta que te ha prestado algo: lo ves en «Me han prestado». */
+	@ApplicationModuleListener
+	void on(com.hobbycenter.collection.CollectionEvents.LoanRecorded e) {
+		notify(e.borrowerId(), NotificationType.LOAN_RECEIVED, e.ownerId(),
+				Map.of("title", e.title(), "loanId", e.loanId().toString()));
+	}
+
+	/** Te invitan al equipo de una tienda: no entras hasta que aceptas. */
+	@ApplicationModuleListener
+	void on(com.hobbycenter.shops.ShopEvents.ShopTeamInvited e) {
+		notify(e.userId(), NotificationType.SHOP_INVITATION, e.ownerId(),
+				Map.of("shop", e.shopName(), "shopId", e.shopId().toString(), "role", e.role()));
+	}
+
+	/** Se ha revisado algo que reportaste (sin decir qué se hizo con la otra persona). */
+	@ApplicationModuleListener
+	void on(com.hobbycenter.moderation.ModerationEvents.ReportClosed e) {
+		notify(e.reporterId(), NotificationType.REPORT_CLOSED, null,
+				Map.of("targetType", e.targetType(), "status", e.resolved() ? "RESOLVED" : "DISMISSED"));
+	}
+
+	// --- Trabajo pendiente del equipo (ADR-193) ------------------------------------------------
+
+	@ApplicationModuleListener
+	void on(com.hobbycenter.moderation.ModerationEvents.ReportCreated e) {
+		staffReview("moderation.report.manage", "REPORT", e.reporterId(), "/admin/reports");
+	}
+
+	@ApplicationModuleListener
+	void on(com.hobbycenter.content.ContentEvents.ItemProposed e) {
+		staffReview("content.item.moderate", "PROPOSAL", e.authorId(), "/admin/items/pending");
+	}
+
+	@ApplicationModuleListener
+	void on(com.hobbycenter.shops.ShopEvents.ShopCreated e) {
+		staffReview("shop.moderate", "SHOP", e.ownerId(), "/admin/shops?verified=false");
+	}
+
+	private void staffReview(String permission, String kind, UUID author, String route) {
+		staff.withPermission(permission)
+			.stream()
+			.filter(id -> !id.equals(author) && !store.hasUnreadStaffReview(id, kind))
+			.forEach(id -> notify(id, NotificationType.STAFF_REVIEW, null, Map.of("kind", kind, "route", route)));
 	}
 
 	/** Lista compartida contigo (ADR-141): enlaza a la lista (o al set). */
@@ -313,7 +367,8 @@ class NotificationListeners {
 	@ApplicationModuleListener
 	void on(ReservationUpdated e) {
 		notify(e.recipientId(), NotificationType.SHOP_RESERVATION, e.actorId(), Map.of("title", e.title(), "shop",
-				e.shopName(), "reservationId", e.reservationId().toString(), "status", e.status()));
+				e.shopName(), "reservationId", e.reservationId().toString(), "status", e.status(), "reason",
+				e.reason() == null ? "" : e.reason()));
 	}
 
 	@ApplicationModuleListener

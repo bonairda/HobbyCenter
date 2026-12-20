@@ -26,7 +26,7 @@ test('tu año: cuenta lo anotado y lo ven los demás', async ({ page, request, b
   await page.goto(`/h/gaming/items/${ITEM_ID}`);
   await page.locator('hc-item-journal').getByRole('button', { name: 'Anotar' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Duración (minutos)').fill('50');
+  await dialog.getByLabel('Minutos').fill('50');
   await dialog.getByRole('switch', { name: 'Que salga en mi actividad' }).click();
   await dialog.getByRole('button', { name: 'Guardar' }).click();
   await expect(dialog).toBeHidden();

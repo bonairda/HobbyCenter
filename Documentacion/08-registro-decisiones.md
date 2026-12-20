@@ -2504,3 +2504,31 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 - **Subir arriba:** un botón que aparece al bajar más de dos pantallas.
 
 **Consecuencias:** la primera comparación tarda unos 6 minutos en segundo plano, una sola vez; mientras, la pantalla dice cuántos items faltan. `/communities` se queda como está: es donde se descubren, y cada una enseña su hobby.
+
+### ADR-193 · Lo que sale al usarla entre varios <a id="adr-193"></a>
+**Contexto:** cuatro personas simuladas, con hobbies distintos, usaron a la vez una copia de la aplicación: se hicieron amigas, comerciaron, hablaron y moderaron. Salieron fallos que no se ven con una sola cuenta.
+
+**Decisión:**
+- **Mercado por unidades.** Oferta y acuerdo guardan cuántas unidades son, y el anuncio sigue activo con las que quedan. Pedir más de las que hay da `not-enough-units`. El precio del anuncio es por unidad; el de la oferta, el total. En un intercambio, quien compra también marca su envío.
+- **Valor:** una sola venta ya no sustituye al precio de Cardmarket; hacen falta tres. Un intercambio no cuenta como venta.
+- **Actividad agrupada.** Lo que alguien añade en una hora (mismo hobby, misma acción) es una novedad con varios items (`activities.group_id`). Se elige entre «Amigos» y «Lo mío».
+- **Avisos:** quien reporta sabe cómo acabó, quien recibe un préstamo se entera y el equipo recibe aviso de lo que espera. Una respuesta que además te menciona es un aviso, no dos. Los de tiendas dicen la tienda y el estado.
+- **Equipo de una tienda, por invitación:** nadie entra sin aceptarla.
+- **Mensajes y foro:** enlaces que se pulsan, `@` con sugerencias y `||destripe||` tapado, también en los extractos (`Spoilers`).
+- **Reportes** con copia de lo reportado y su autor, para saber de qué iban aunque se borre. En los de la revisión automática se elige entre «Está bien» y «Borrar».
+- **Administración:** los recuentos de calidad son por hobby y sección; quién propuso cada item lo dice Moderación, no Contenido.
+- **Listas compartidas:** cada item recuerda quién lo puso (`added_by`); solo lo ven quienes participan en la lista.
+
+**Consecuencias:** lo añadido antes a una lista no tiene autor. Los idiomas de una copia no viajan con ella en un intercambio: quien la recibe los apunta.
+
+### ADR-194 · Gastos y valor por semanas, meses y años <a id="adr-194"></a>
+**Contexto:** petición del propietario: «mejores dashboards para tema de precios/gasto, semanas, mensuales, anuales, diferencia».
+
+**Decisión:**
+- **El gasto sale del precio de compra** de cada item por sus unidades, en su fecha de compra (o el día que se añadió). No hay un apunte de gastos aparte: lo que se borra de la colección deja de contar.
+- **Se compara lo comparable.** El periodo en curso, con los mismos días del anterior; uno acabado, entero. También con las mismas fechas de hace un año y con la media de los periodos acabados.
+- **Una moneda:** la más usada. Lo comprado en otra no se suma y la pantalla lo avisa, porque no hay cambio de divisas.
+- **Se apunta cada noche** el valor por hobby (`collection_value_by_hobby`) y el precio de cada item que alguien tiene (`item_price_days`). Con eso se sabe qué ha subido y qué ha bajado, y el historial de precios de una ficha tiene línea.
+- **Para verlo:** la página `/money` y dos widgets, `SPENDING` y `COLLECTION_VALUE`, con su periodo. Pide `stats.advanced`. En un panel público salen como privados.
+
+**Consecuencias:** los precios empiezan a apuntarse al instalar esta versión: las subidas y bajadas aparecen a partir del segundo día, y no se pueden reconstruir las de antes.

@@ -10,11 +10,13 @@ import { RequestBuilder } from '../../request-builder';
 import { HobbyCount } from '../../models/hobby-count';
 
 export interface CountMyFeedByHobby$Params {
+  scope?: 'FRIENDS' | 'MINE' | 'ALL';
 }
 
 export function countMyFeedByHobby(http: HttpClient, rootUrl: string, params?: CountMyFeedByHobby$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<HobbyCount>>> {
   const rb = new RequestBuilder(rootUrl, countMyFeedByHobby.PATH, 'get');
   if (params) {
+    rb.query('scope', params.scope, {});
   }
 
   return http.request(

@@ -165,7 +165,12 @@ public class LoanService {
 			.param("notes", notes)
 			.param("now", Timestamp.from(clock.instant()))
 			.update();
-		return withRefs(List.of(find(id))).getFirst();
+		LoanWithRefs created = withRefs(List.of(find(id))).getFirst();
+		if (borrowerId != null) {
+			events.publishEvent(new com.hobbycenter.collection.CollectionEvents.LoanRecorded(ownerId, borrowerId, id,
+					created.item() == null ? "" : created.item().title()));
+		}
+		return created;
 	}
 
 	/** Lo marca como devuelto (lo puede hacer quien lo prestó o quien lo tiene). */

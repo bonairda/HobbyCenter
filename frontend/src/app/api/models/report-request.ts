@@ -3,7 +3,7 @@
 
 export interface ReportRequest {
   details?: string;
-  reason: 'SPAM' | 'ABUSE' | 'WRONG_DATA' | 'DUPLICATE' | 'ILLEGAL' | 'OTHER';
+  reason: 'SPAM' | 'ABUSE' | 'SPOILER' | 'WRONG_DATA' | 'DUPLICATE' | 'ILLEGAL' | 'OTHER';
   targetId: string;
   targetType: 'ITEM' | 'USER' | 'LIST' | 'ACTIVITY' | 'COMMENT' | 'POST' | 'REVIEW' | 'LISTING' | 'MESSAGE';
 }

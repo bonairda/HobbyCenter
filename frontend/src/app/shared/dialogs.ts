@@ -18,6 +18,8 @@ export interface ConfirmOptions {
   title?: string;
   /** Clave i18n del botón de confirmar (por defecto `common.confirm`). */
   confirmKey?: string;
+  /** Clave i18n del botón de no seguir: «Cancelar» confunde cuando lo que se hace es cancelar. */
+  cancelKey?: string;
   /** Botón en color de error (borrados, bloqueos). */
   danger?: boolean;
 }
@@ -29,9 +31,15 @@ export interface PromptOptions {
   value?: string;
   type?: 'text' | 'number';
   maxLength?: number;
+  /** Se puede dejar vacío: resuelve ''. */
+  optional?: boolean;
+  /** Explicación encima del campo, ya traducida. */
+  message?: string;
+  danger?: boolean;
   /** Texto pequeño a la derecha del campo (p. ej. la moneda). */
   suffix?: string;
   confirmKey?: string;
+  cancelKey?: string;
 }
 
 @Component({
@@ -44,7 +52,9 @@ export interface PromptOptions {
       }
       <mat-dialog-content class="message">{{ data.message }}</mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button mat-button [mat-dialog-close]="false">{{ t('common.cancel') }}</button>
+        <button mat-button [mat-dialog-close]="false">
+          {{ t(data.cancelKey ?? 'common.cancel') }}
+        </button>
         <button
           mat-flat-button
           cdkFocusInitial
@@ -88,6 +98,9 @@ export class ConfirmDialog {
       }
       <form (submit)="$event.preventDefault(); accept()">
         <mat-dialog-content class="content">
+          @if (data.message) {
+            <p class="lead">{{ data.message }}</p>
+          }
           <mat-form-field>
             <mat-label>{{ data.label }}</mat-label>
             <input
@@ -106,9 +119,9 @@ export class ConfirmDialog {
         </mat-dialog-content>
         <mat-dialog-actions align="end">
           <button mat-button type="button" [mat-dialog-close]="null">
-            {{ t('common.cancel') }}
+            {{ t(data.cancelKey ?? 'common.cancel') }}
           </button>
-          <button mat-flat-button type="submit" [disabled]="!valid()">
+          <button mat-flat-button type="submit" [class.danger]="data.danger" [disabled]="!valid()">
             {{ t(data.confirmKey ?? 'common.accept') }}
           </button>
         </mat-dialog-actions>
@@ -121,6 +134,14 @@ export class ConfirmDialog {
       flex-direction: column;
       min-width: min(380px, 75vw);
     }
+    .lead {
+      margin: 0 0 12px;
+      max-width: 440px;
+    }
+    .danger:not(:disabled) {
+      background: var(--mat-sys-error);
+      color: var(--mat-sys-on-error);
+    }
   `,
 })
 export class PromptDialog {
@@ -129,11 +150,11 @@ export class PromptDialog {
   protected value: string | number | null = this.data.value ?? '';
 
   protected valid(): boolean {
-    return this.value !== null && String(this.value).trim() !== '';
+    return !!this.data.optional || (this.value !== null && String(this.value).trim() !== '');
   }
 
   protected accept(): void {
-    if (this.valid()) this.ref.close(String(this.value).trim());
+    if (this.valid()) this.ref.close(String(this.value ?? '').trim());
   }
 }
 

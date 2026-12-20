@@ -3,6 +3,7 @@
 
 import { CollectionItemRef } from '../models/collection-item-ref';
 export interface ListEntryView {
+  addedBy?: string;
   item: CollectionItemRef;
   note?: string;
   position: number;

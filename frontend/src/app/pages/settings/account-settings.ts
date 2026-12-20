@@ -38,7 +38,7 @@ import { PASSWORD_MIN } from '../auth/register';
         <dt>{{ t('auth.fields.username') }}</dt>
         <dd>&#64;{{ me.username }}</dd>
         <dt>{{ t('settings.account.plan') }}</dt>
-        <dd>{{ me.entitlements.plan }}</dd>
+        <dd>{{ planName(me.entitlements.plan) }}</dd>
         <dt>{{ t('settings.account.memberSince') }}</dt>
         <dd>{{ me.createdAt | date: 'longDate' : undefined : language.current() }}</dd>
       </dl>
@@ -147,6 +147,13 @@ export class AccountSettings implements OnInit {
   protected readonly language = inject(LanguageService);
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
+
+  /** El nombre del plan, no su código; uno creado por el equipo sale tal cual. */
+  protected planName(code = ''): string {
+    const key = 'subscription.plan.' + code;
+    const name = this.i18n.translate(key);
+    return name === key ? code : name;
+  }
 
   protected readonly passwordMin = PASSWORD_MIN;
   protected readonly form = inject(FormBuilder).nonNullable.group({

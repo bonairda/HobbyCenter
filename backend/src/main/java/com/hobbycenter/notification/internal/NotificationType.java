@@ -48,7 +48,11 @@ enum NotificationType {
 	// Donaciones a una lista (ADR-168): ofrecida, recibida y cancelada (hay que decir si aún se tiene)
 	DONATION_OFFERED(true, true), DONATION_RECEIVED(false, true), DONATION_CANCELLED(true, true),
 	// Ayuda y sugerencias (ADR-122): lo nuevo, para el equipo; respuestas y estado, para quien escribió
-	SUPPORT_NEW(false, true), SUPPORT_REPLY(true, true), SUPPORT_STATUS(false, true);
+	SUPPORT_NEW(false, true), SUPPORT_REPLY(true, true), SUPPORT_STATUS(false, true),
+	// ADR-193: te apuntan un préstamo, te invitan al equipo de una tienda, se cierra lo que reportaste
+	LOAN_RECEIVED(false, true), SHOP_INVITATION(true, true), REPORT_CLOSED(false, true),
+	// Para el equipo: un reporte, una propuesta o una tienda por revisar (uno por tipo sin leer)
+	STAFF_REVIEW(false, true);
 
 	final boolean emailDefault;
 

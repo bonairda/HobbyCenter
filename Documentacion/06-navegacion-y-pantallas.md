@@ -296,3 +296,14 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 - **Subir arriba:** botón en las pantallas largas.
 - **Pantallas vacías** con un botón para el siguiente paso (explorar, ver el mercado, proponer algo).
 - **Móvil:** resultados de búsqueda y propuestas en dos columnas, entradas del menú de administración sin pisarse y conmutadores que no cortan el texto. Los formularios de noticias y logros se abren con un botón.
+
+## 0.28.2 · Entre varios y gastos ([ADR-193](08-registro-decisiones.md#adr-193), [ADR-194](08-registro-decisiones.md#adr-194))
+
+- **`/money` «Gastos y valor»** (menú del avatar, «Mi colección»; también desde las estadísticas): semana, mes o año, con flechas para ir atrás y filtro por hobby. Lo gastado frente a antes, valor, barras, línea, compras más caras y lo que sube y baja, con los números en una tabla. Dos widgets con lo mismo en pequeño.
+- **Expansiones:** precio de cada carta, valor de lo que se tiene y coste de acabarla. En la ficha de una carta, la expansión es un enlace.
+- **Mercado:** elegir unidades; las ofertas enseñan imagen, edición y valor de cada cosa.
+- **Actividad:** «Amigos» o «Lo mío», con lo añadido de golpe en una sola tarjeta.
+- **Perfil y ficha:** lo que se tiene en común, y qué amistades tienen ese item. Se puede recomendar algo a una amistad.
+- **Primera visita:** `/login` explica qué es HobbyCenter; en la bienvenida, tres portadas por fila en el móvil y el botón de terminar siempre a la vista.
+- **Administración:** el número de tareas pendientes junto a su entrada del menú; las propuestas con autor y descripción; los recuentos de calidad por hobby.
+- **Móvil:** las pestañas se arrastran con el dedo, sin flechas. En el tablero de seguimiento hay que mantener pulsada una tarjeta para moverla, y se puede deshacer. La lista de lanzamientos se abre por hoy.

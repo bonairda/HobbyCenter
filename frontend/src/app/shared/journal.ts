@@ -97,8 +97,12 @@ export interface JournalDialogData {
             <input matInput type="date" formControlName="day" [max]="today" required />
           </mat-form-field>
           <mat-form-field>
+            <mat-label>{{ t('journal.hours') }}</mat-label>
+            <input matInput type="number" formControlName="hours" min="0" max="166" step="any" />
+          </mat-form-field>
+          <mat-form-field>
             <mat-label>{{ t('journal.minutes') }}</mat-label>
-            <input matInput type="number" formControlName="durationMinutes" min="1" max="10000" />
+            <input matInput type="number" formControlName="minutes" min="0" max="10000" />
           </mat-form-field>
           <fieldset class="full players" formArrayName="players">
             <legend>{{ t('journal.players') }}</legend>
@@ -184,7 +188,14 @@ export class JournalDialog {
   protected readonly form = this.fb.nonNullable.group({
     kind: [this.data.entry?.kind ?? defaultKind(this.data.hobby), Validators.required],
     day: [this.data.entry?.day ?? this.today, Validators.required],
-    durationMinutes: [this.data.entry?.durationMinutes ?? (null as number | null)],
+    hours: [
+      this.data.entry?.durationMinutes
+        ? Math.floor(this.data.entry.durationMinutes / 60) || null
+        : null,
+    ],
+    minutes: [
+      this.data.entry?.durationMinutes ? this.data.entry.durationMinutes % 60 || null : null,
+    ],
     players: this.fb.array(
       (this.data.entry?.players ?? []).map((p) =>
         this.fb.nonNullable.group({ name: [p.name], winner: [p.winner] }),
@@ -212,7 +223,7 @@ export class JournalDialog {
       itemId: this.data.itemId,
       kind: v.kind as JournalKind,
       day: v.day,
-      durationMinutes: v.durationMinutes || undefined,
+      durationMinutes: Math.round((v.hours ?? 0) * 60 + (v.minutes ?? 0)) || undefined,
       players: v.players.filter((p) => p.name.trim()),
       notes: v.notes.trim() || undefined,
       visibility: v.shared ? 'PUBLIC' : 'PRIVATE',

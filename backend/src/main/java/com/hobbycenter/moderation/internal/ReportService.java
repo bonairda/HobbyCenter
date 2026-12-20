@@ -48,7 +48,7 @@ class ReportService {
 
 	enum Reason {
 
-		SPAM, ABUSE, WRONG_DATA, DUPLICATE, ILLEGAL, OTHER
+		SPAM, ABUSE, SPOILER, WRONG_DATA, DUPLICATE, ILLEGAL, OTHER
 
 	}
 
@@ -88,7 +88,8 @@ class ReportService {
 			String targetPath, String targetAuthor,
 			@Schema(requiredMode = REQUIRED) String reason, String details,
 			@Schema(requiredMode = REQUIRED) String status, String resolution, String reporter,
-			@Schema(requiredMode = REQUIRED) Instant createdAt, @Schema(requiredMode = REQUIRED) boolean automatic) {
+			@Schema(requiredMode = REQUIRED) Instant createdAt, @Schema(requiredMode = REQUIRED) boolean automatic,
+			@Schema(requiredMode = REQUIRED, description = "Ya no está: la etiqueta es la que tenía") boolean targetGone) {
 	}
 
 	private final JdbcClient jdbc;
@@ -190,7 +191,39 @@ class ReportService {
 		catch (DuplicateKeyException ex) {
 			throw ApiException.conflict("already-reported", "You already reported this");
 		}
+		remember(id, r.targetType().name(), r.targetId(), reporterId);
+		events.publishEvent(new com.hobbycenter.moderation.ModerationEvents.ReportCreated(id, reporterId,
+				r.targetType().name()));
 		return id;
+	}
+
+	/** Guarda cómo era lo reportado y de quién: si luego se borra, el reporte sigue diciendo de qué iba. */
+	private void remember(UUID reportId, String type, UUID target, UUID viewer) {
+		String label = label(type, target, viewer).orElse(null);
+		UUID author = author(type, target, viewer).orElse(null);
+		jdbc.sql("""
+				UPDATE reports SET target_label = coalesce(:label, target_label), target_author_id = coalesce(CAST(:author AS uuid), target_author_id)
+				WHERE id = :id
+				""")
+			.param("label", label == null || label.length() <= 300 ? label : label.substring(0, 300))
+			.param("author", author)
+			.param("id", reportId)
+			.update();
+	}
+
+	private java.util.Optional<String> label(String type, UUID id, UUID viewer) {
+		return switch (type) {
+			case "ITEM" -> items.find(id).map(ItemSummary::title);
+			case "USER" -> users.byId(id).map(PublicUser::username);
+			case "LIST" -> java.util.Optional.ofNullable(lists.names(Set.of(id)).get(id));
+			case "ACTIVITY" -> activities.activity(id, viewer).map(ActivityCatalog.ActivityRef::label);
+			case "COMMENT" -> activities.comment(id, viewer).map(ActivityCatalog.CommentRef::excerpt);
+			case "POST" -> communities.post(id, viewer).map(CommunityCatalog.PostRef::excerpt);
+			case "LISTING" -> marketplace.listing(id).map(com.hobbycenter.marketplace.MarketplaceCatalog.ListingRef::title);
+			case "MESSAGE" -> messaging.message(id).map(com.hobbycenter.messaging.MessagingCatalog.MessageRef::excerpt);
+			case "REVIEW" -> engagement.review(id).map(com.hobbycenter.engagement.EngagementCatalog.ReviewRef::excerpt);
+			default -> java.util.Optional.empty();
+		};
 	}
 
 	private static String only(Boolean automatic) {
@@ -278,10 +311,11 @@ class ReportService {
 			.query(Long.class)
 			.single();
 		record Row(UUID id, String type, UUID target, String reason, String details, String status, String resolution,
-				UUID reporter, Instant createdAt, boolean automatic) {
+				UUID reporter, Instant createdAt, boolean automatic, String savedLabel, UUID savedAuthor) {
 		}
 		List<Row> rows = jdbc.sql("""
-				SELECT id, target_type, target_id, reason, details, status, resolution, reporter_id, created_at, automatic
+				SELECT id, target_type, target_id, reason, details, status, resolution, reporter_id, created_at, automatic,
+				       target_label, target_author_id
 				FROM reports WHERE status IN (:st)""" + only
 					+ " ORDER BY " + (closed ? "updated_at DESC" : "created_at") + ", id LIMIT :limit OFFSET :offset")
 			.param("st", codes)
@@ -291,12 +325,14 @@ class ReportService {
 			.query((rs, n) -> new Row(rs.getObject("id", UUID.class), rs.getString("target_type"),
 					rs.getObject("target_id", UUID.class), rs.getString("reason"), rs.getString("details"),
 					rs.getString("status"), rs.getString("resolution"), rs.getObject("reporter_id", UUID.class),
-					rs.getTimestamp("created_at").toInstant(), rs.getBoolean("automatic")))
+					rs.getTimestamp("created_at").toInstant(), rs.getBoolean("automatic"), rs.getString("target_label"),
+					rs.getObject("target_author_id", UUID.class)))
 			.list();
 
 		UUID viewer = CurrentUser.idIfPresent().orElse(null);
 		Map<UUID, UUID> authors = new java.util.HashMap<>();
-		rows.forEach(r -> author(r.type(), r.target(), viewer).ifPresent(a -> authors.put(r.id(), a)));
+		rows.forEach(r -> author(r.type(), r.target(), viewer).or(() -> java.util.Optional.ofNullable(r.savedAuthor()))
+			.ifPresent(a -> authors.put(r.id(), a)));
 		Set<UUID> userIds = rows.stream().map(Row::reporter).collect(Collectors.toSet());
 		userIds.addAll(authors.values());
 		rows.stream().filter(r -> r.type().equals("USER")).forEach(r -> userIds.add(r.target()));
@@ -355,11 +391,16 @@ class ReportService {
 				default -> {
 				}
 			}
+			// Ya no está: lo que se guardó al reportarlo
+			boolean gone = label == null;
+			if (gone) {
+				label = r.savedLabel();
+			}
 			PublicUser reporter = people.get(r.reporter());
 			PublicUser author = authors.containsKey(r.id()) ? people.get(authors.get(r.id())) : null;
 			content.add(new ReportView(r.id(), r.type(), r.target(), label, hobby, parent, path,
 					author == null ? null : author.username(), r.reason(), r.details(), r.status(),
-					r.resolution(), reporter == null ? null : reporter.username(), r.createdAt(), r.automatic()));
+					r.resolution(), reporter == null ? null : reporter.username(), r.createdAt(), r.automatic(), gone));
 		}
 		return new PageResponse<>(content, p, s, total, (int) ((total + s - 1) / s));
 	}
@@ -380,17 +421,18 @@ class ReportService {
 		if (note != null && note.length() > 1000) {
 			throw ApiException.badRequest("validation", "resolution: maximum 1000 characters");
 		}
-		record Target(String type, UUID id, String status) {
+		record Target(String type, UUID id, String status, UUID reporter) {
 		}
-		Target target = jdbc.sql("SELECT target_type, target_id, status FROM reports WHERE id = :id FOR UPDATE")
+		Target target = jdbc.sql("SELECT target_type, target_id, status, reporter_id FROM reports WHERE id = :id FOR UPDATE")
 			.param("id", reportId)
 			.query((rs, n) -> new Target(rs.getString("target_type"), rs.getObject("target_id", UUID.class),
-					rs.getString("status")))
+					rs.getString("status"), rs.getObject("reporter_id", UUID.class)))
 			.optional()
 			.orElseThrow(() -> ApiException.notFound("Report"));
 		if (!target.status().equals("OPEN") && !target.status().equals("IN_REVIEW")) {
 			throw ApiException.unprocessable("report-closed", "The report is already closed");
 		}
+		remember(reportId, target.type(), target.id(), moderatorId);
 		// El autor se busca antes de retirar el contenido (después puede que ya no se encuentre)
 		UUID author = warn || suspend ? author(target.type(), target.id(), moderatorId)
 			.orElseThrow(() -> ApiException.unprocessable("author-unknown", "The author of this content is unknown")) : null;
@@ -428,6 +470,27 @@ class ReportService {
 			events.publishEvent(new UserWarned(author, moderatorId, target.type(), note, suspended));
 		}
 		action(reportId, moderatorId, resolved ? "RESOLVE" : "DISMISS", target.type(), target.id(), note);
+		events.publishEvent(new com.hobbycenter.shared.admin.AdminActionRecorded(moderatorId,
+				resolved ? "admin.report.resolved" : "admin.report.dismissed", target.type(), target.id(),
+				java.util.Map.of("removed", removeContent, "warned", warn, "suspended", suspended)));
+		if (target.reporter() != null) {
+			events.publishEvent(new com.hobbycenter.moderation.ModerationEvents.ReportClosed(reportId, target.reporter(),
+					target.type(), resolved));
+		}
+	}
+
+	/** Quién propuso cada item (cola de propuestas); Content no conoce a las personas. */
+	java.util.Map<UUID, String> proposers(java.util.Collection<UUID> itemIds) {
+		java.util.Map<UUID, UUID> by = new java.util.HashMap<>();
+		itemIds.forEach(id -> items.proposer(id).ifPresent(u -> by.put(id, u)));
+		Map<UUID, PublicUser> people = users.byIds(Set.copyOf(by.values()));
+		java.util.Map<UUID, String> out = new java.util.HashMap<>();
+		by.forEach((item, user) -> {
+			if (people.containsKey(user)) {
+				out.put(item, people.get(user).username());
+			}
+		});
+		return out;
 	}
 
 	/** Autor del contenido reportado (el propio usuario si se reporta un perfil). */

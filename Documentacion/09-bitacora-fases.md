@@ -13,6 +13,18 @@ Plantilla:
 
 ---
 
+## Entre varios, y gastos y valor (0.28.2) — 2026-12-20
+
+**Hecho**, a petición del propietario:
+- **Prueba con cuatro personas** (cartas, videojuegos, libros y una tienda) en una copia de la aplicación, y arreglo de lo que encontraron: mercado por unidades, avisos, foro, actividad, expansiones con precio, tiendas, administración, primera visita y móvil ([ADR-193](08-registro-decisiones.md#adr-193)).
+- **Gastos y valor** por semanas, meses y años, con su página y dos widgets ([ADR-194](08-registro-decisiones.md#adr-194)).
+
+**Decidido:** los idiomas de una carta no viajan con ella en un intercambio. «Tiendas» sigue fuera del menú, como lo dejó el propietario en su servidor.
+
+**Pendiente:** las subidas y bajadas de precio necesitan al menos dos noches de datos en el servidor.
+
+---
+
 ## Todo por hobby y volver atrás (0.28.1) — 2026-12-20
 
 **Hecho**, a petición del propietario:

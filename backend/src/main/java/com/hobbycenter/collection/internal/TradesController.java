@@ -49,17 +49,19 @@ class TradesController {
 
 	/** @param offering copias que ofrezco para intercambiar; {@code wishing}: items de mi lista de deseos */
 	record TradeSuggestionsView(@Schema(requiredMode = REQUIRED) int offering,
-			@Schema(requiredMode = REQUIRED) int wishing, @Schema(requiredMode = REQUIRED) List<TradeMatchView> matches) {
+			@Schema(requiredMode = REQUIRED) int wishing, @Schema(requiredMode = REQUIRED) List<TradeMatchView> matches,
+			@Schema(requiredMode = REQUIRED, description = "En un solo sentido") List<TradeMatchView> oneWay) {
 	}
 
 	/** Personas con las que hay un intercambio posible en los dos sentidos (hasta 50). */
 	@GetMapping("/me/trades/suggestions")
 	TradeSuggestionsView listTradeSuggestions(@RequestParam(required = false) String hobby) {
 		TradeService.Suggestions s = trades.suggestions(CurrentUser.id(), hobby);
-		return new TradeSuggestionsView(s.offering(), s.wishing(), s.matches()
-			.stream()
-			.map(m -> new TradeMatchView(person(m.user()), m.theyHave(), m.theyWant()))
-			.toList());
+		return new TradeSuggestionsView(s.offering(), s.wishing(), views(s.matches()), views(s.oneWay()));
+	}
+
+	private static List<TradeMatchView> views(List<TradeService.Match> matches) {
+		return matches.stream().map(m -> new TradeMatchView(person(m.user()), m.theyHave(), m.theyWant())).toList();
 	}
 
 	// --- Préstamos -------------------------------------------------------------------------

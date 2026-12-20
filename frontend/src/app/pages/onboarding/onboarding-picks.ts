@@ -21,7 +21,7 @@ interface Pick {
 
 /**
  * «¿Tienes alguno de estos?» (onboarding, ADR-081): los items más coleccionados de un hobby
- * (o, si aún no hay datos, los mejor valorados del catálogo) para marcarlos de un toque.
+ * (o, si aún no hay datos, los más populares del catálogo) para marcarlos de un toque.
  */
 @Component({
   selector: 'hc-onboarding-picks',
@@ -92,6 +92,12 @@ interface Pick {
       grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
       gap: 12px;
     }
+    @media (max-width: 599px) {
+      .grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+    }
     .pick {
       display: flex;
       flex-direction: column;
@@ -146,6 +152,9 @@ interface Pick {
       display: flex;
       justify-content: center;
       gap: 8px;
+      @media (max-width: 599px) {
+        gap: 0;
+      }
       .active {
         background: var(--mat-sys-primary-container);
         color: var(--mat-sys-on-primary-container);
@@ -182,9 +191,9 @@ export class OnboardingPicks {
       picks = [];
     }
     if (picks.length < 6) {
-      // Aún sin datos de uso: se completa con lo mejor valorado del catálogo
+      // Aún sin datos de uso: se completa con lo más popular del catálogo
       try {
-        const page = await this.api.invoke(searchItems, { hobby, sort: 'rating', size: 12 });
+        const page = await this.api.invoke(searchItems, { hobby, size: 12 });
         const seen = new Set(picks.map((p) => p.id));
         picks = [...picks, ...page.content.filter((i) => !seen.has(i.id))].slice(0, 12);
       } catch {

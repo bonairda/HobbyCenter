@@ -107,6 +107,9 @@ class CollectionPersonalData implements PersonalDataContributor {
 			.param("u", userId)
 			.query()
 			.listOfRows());
+		data.put("collectionValue", jdbc.sql("""
+				SELECT day, currency, value_cents, items FROM collection_value_snapshots WHERE user_id = :u ORDER BY day
+				""").param("u", userId).query().listOfRows());
 		data.put("sets", jdbc.sql("""
 				SELECT set_key, hobby_id, goal, goal_due, alert_on_sale, completed_at, created_at FROM set_follows
 				WHERE user_id = :u ORDER BY created_at
@@ -125,11 +128,14 @@ class CollectionPersonalData implements PersonalDataContributor {
 	@ApplicationModuleListener
 	void on(UserAnonymized e) {
 		UUID u = e.userId();
+		jdbc.sql("DELETE FROM collection_value_snapshots WHERE user_id = :u").param("u", u).update();
+		jdbc.sql("DELETE FROM collection_value_by_hobby WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM set_follows WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM release_reminders WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM user_list_shares WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM user_list_saves WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM list_donations WHERE donor_id = :u OR recipient_id = :u").param("u", u).update();
+		jdbc.sql("UPDATE user_list_items SET added_by = NULL WHERE added_by = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM user_lists WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM user_items WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM user_hobbies WHERE user_id = :u").param("u", u).update();

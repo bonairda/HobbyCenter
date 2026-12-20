@@ -12,6 +12,12 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { listShops } from '../../api/fn/shop-extras-controller/list-shops';
 import { listUpcomingShopEvents } from '../../api/fn/shop-extras-controller/list-upcoming-shop-events';
+import { acceptShopInvitation } from '../../api/fn/shops-controller/accept-shop-invitation';
+import { declineShopInvitation } from '../../api/fn/shops-controller/decline-shop-invitation';
+import { listMyShopInvitations } from '../../api/fn/shops-controller/list-my-shop-invitations';
+import { ShopInvitationView } from '../../api/models/shop-invitation-view';
+import { problemKey } from '../../core/errors/problem';
+import { ShopContext } from '../../core/shops/shop-context.service';
 import { ShopCardView } from '../../api/models/shop-card-view';
 import { ShopEventView } from '../../api/models/shop-event-view';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -39,6 +45,28 @@ import { Stars, ShopEventCard, signupToggle } from './shop-bits';
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('shopsDir.title') }}</h1>
       <p class="muted">{{ t('shopsDir.lead') }}</p>
+      @for (i of invitations(); track i.shopId) {
+        <section class="invite" role="status">
+          <mat-icon aria-hidden="true">badge</mat-icon>
+          <p>
+            <strong>{{
+              t(i.invitedBy ? 'shopsDir.invited' : 'shopsDir.invitedNoName', {
+                user: i.invitedBy,
+                shop: i.name,
+              })
+            }}</strong>
+            <span class="muted small">{{
+              t('shopsDir.invitedAs', { role: t('shop.roles.' + i.role) })
+            }}</span>
+          </p>
+          <button mat-button type="button" [disabled]="answering()" (click)="answer(i, false)">
+            {{ t('shopsDir.decline') }}
+          </button>
+          <button mat-flat-button type="button" [disabled]="answering()" (click)="answer(i, true)">
+            {{ t('shopsDir.accept') }}
+          </button>
+        </section>
+      }
       <div class="search">
         <mat-form-field class="hc-search grow">
           <mat-label>{{ t('shopsDir.search') }}</mat-label>
@@ -120,6 +148,24 @@ import { Stars, ShopEventCard, signupToggle } from './shop-bits';
     }
     .small {
       font: var(--mat-sys-body-small);
+    }
+    .invite {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      max-width: 760px;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: var(--hc-radius);
+      background: var(--mat-sys-secondary-container);
+      color: var(--mat-sys-on-secondary-container);
+      p {
+        flex: 1 1 220px;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+      }
     }
     .search {
       display: flex;
@@ -216,6 +262,28 @@ export class ShopsDirectory {
   protected readonly locating = signal(false);
   protected readonly near = signal(false);
   protected q = '';
+  protected readonly invitations = signal<ShopInvitationView[]>([]);
+  protected readonly answering = signal(false);
+  private readonly context = inject(ShopContext);
+
+  /** Nadie entra en el equipo de una tienda sin decir que sí (ADR-193). */
+  protected async answer(i: ShopInvitationView, accept: boolean): Promise<void> {
+    this.answering.set(true);
+    try {
+      await this.api.invoke(accept ? acceptShopInvitation : declineShopInvitation, {
+        shopId: i.shopId,
+      });
+      this.invitations.update((all) => all.filter((x) => x.shopId !== i.shopId));
+      if (accept) {
+        await this.context.reload();
+        this.context.switchTo(i.slug);
+      }
+    } catch (e) {
+      this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 });
+    } finally {
+      this.answering.set(false);
+    }
+  }
 
   constructor() {
     keepOnBack(
@@ -224,6 +292,10 @@ export class ShopsDirectory {
       (q) => (this.q = q),
     );
     this.byText();
+    this.api
+      .invoke(listMyShopInvitations, {})
+      .then((l) => this.invitations.set(l))
+      .catch(() => undefined);
     this.api
       .invoke(listUpcomingShopEvents, { limit: 8 })
       .then((e) => this.events.set(e))

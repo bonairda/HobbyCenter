@@ -659,3 +659,17 @@ Los recuentos por hobby devuelven `[{hobby?, count}]`; sin `hobby`, lo que no es
 | GET | `/me/proposals?hobby=` · `/me/proposals/hobbies` | 🔐 | Propuestas de un hobby y cuántas hay de cada uno |
 | GET | `/items/search-hobbies?q=` | 🔐 | En qué hobbies hay resultados, primero el del mejor |
 | GET | `/search?hobby=` | 🔐 | Los items, solo de ese hobby; personas, tiendas, comunidades y temas no cambian |
+
+## 0.28.2 · Entre varios y gastos ([ADR-193](08-registro-decisiones.md#adr-193), [ADR-194](08-registro-decisiones.md#adr-194))
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| GET | `/me/money?hobby=&period=WEEK\|MONTH\|YEAR&at=` | 🔐 `stats.advanced` | Gasto del periodo y su comparación, valor, barras, gasto por hobby, compras y lo que sube y baja |
+| POST | `/marketplace/listings/{id}/offers` y `/marketplace/offers/{id}/counter` | 🔐 | Admiten `quantity`; 422 `not-enough-units` si no quedan tantas |
+| POST | `/marketplace/transactions/{id}/ship-mine` | 🔐 comprador | En un intercambio, lo mío ya va de camino |
+| GET · POST · DELETE | `/me/shop-invitations`, `/{shopId}/accept`, `/{shopId}` | 🔐 | Invitaciones a equipos de tiendas: verlas, aceptar, rechazar |
+| GET | `/items/{itemId}/sets` | 🔐 | Expansiones y series del catálogo en las que está un item (`key`, `name`) |
+| GET | `/admin/item-proposers?ids=` | 🛡️ | Quién propuso cada item |
+| GET | `/admin/items/incomplete/by-hobby` · `/admin/items/duplicates/by-hobby` | 🛡️ | Cuántos hay de cada hobby y sección |
+
+La gente con gustos parecidos, lo que se tiene en común con alguien y las amistades que tienen un item están en `PeopleController` (Collection). Cancelar una reserva admite un motivo, que recibe el cliente.

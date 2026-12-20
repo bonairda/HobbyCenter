@@ -5,4 +5,5 @@ export interface OfferRequest {
   amountCents?: number;
   message?: string;
   offeredItemIds?: Array<string>;
+  quantity?: number;
 }

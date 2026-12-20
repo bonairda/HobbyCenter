@@ -53,13 +53,24 @@ import { getShopPlan } from '../../api/fn/products-controller/get-shop-plan';
           <h2>{{ t('shopStats.viewsPerDay') }}</h2>
           @if (s.views.length) {
             <div class="bars">
-              @for (v of s.views; track v.day) {
+              @for (v of days(); track v.day) {
                 <span
                   class="bar"
                   [style.height.%]="(v.views / maxViews()) * 100"
-                  [title]="(v.day | date: 'd MMM' : 'UTC') + ': ' + v.views"
+                  [title]="
+                    (v.day + 'T00:00:00Z' | date: 'd MMM' : 'UTC' : lang.current()) + ': ' + v.views
+                  "
                 ></span>
               }
+            </div>
+            <div class="axis muted">
+              <span>{{
+                days()[0].day + 'T00:00:00Z' | date: 'd MMM' : 'UTC' : lang.current()
+              }}</span>
+              <span>{{
+                days()[days().length - 1].day + 'T00:00:00Z'
+                  | date: 'd MMM' : 'UTC' : lang.current()
+              }}</span>
             </div>
           } @else {
             <p class="muted">{{ t('shopStats.noViews') }}</p>
@@ -146,6 +157,11 @@ import { getShopPlan } from '../../api/fn/products-controller/get-shop-plan';
       gap: 3px;
       height: 120px;
     }
+    .axis {
+      display: flex;
+      justify-content: space-between;
+      font: var(--mat-sys-body-small);
+    }
     .bar {
       flex: 1;
       min-height: 2px;
@@ -168,9 +184,18 @@ import { getShopPlan } from '../../api/fn/products-controller/get-shop-plan';
 export class ShopStats {
   readonly slug = input.required<string>();
   private readonly api = inject(Api);
-  private readonly lang = inject(LanguageService);
+  protected readonly lang = inject(LanguageService);
   protected readonly stats = signal<ShopStatsView | null>(null);
   protected readonly proRequired = signal(false);
+  /** Los últimos 30 días, también los que no tuvieron visitas: con un solo día salía una barra enorme. */
+  protected readonly days = computed(() => {
+    const views = new Map(this.stats()?.views.map((v) => [v.day.slice(0, 10), v.views]));
+    const today = Date.now();
+    return Array.from({ length: 30 }, (_, i) => {
+      const day = new Date(today - (29 - i) * 86_400_000).toISOString().slice(0, 10);
+      return { day, views: views.get(day) ?? 0 };
+    });
+  });
   protected readonly maxViews = computed(() =>
     Math.max(1, ...(this.stats()?.views.map((v) => v.views) ?? [])),
   );

@@ -1,4 +1,4 @@
-import { memberNumber, pickNumbers, setPercent } from './set-card';
+import { memberNumber, pickNumbers, readNumbers, setPercent } from './set-card';
 
 describe('setPercent', () => {
   it('rounds the share of the set that is owned', () => {
@@ -23,6 +23,27 @@ describe('pickNumbers', () => {
   it('accepts reversed ranges and ignores what does not exist', () => {
     expect([...pickNumbers('2–1 99', numbers)].sort()).toEqual(['1', '2']);
     expect(pickNumbers('', numbers).size).toBe(0);
+  });
+});
+
+describe('readNumbers', () => {
+  const numbers = ['007', '14', '15', 'TG01'];
+
+  it('reads copies written as 14x3 and numbers with or without zeros', () => {
+    const r = readNumbers('14x3, 15 x 2 #7 tg01x2', numbers);
+    expect([...r.picks]).toEqual([
+      ['14', 3],
+      ['15', 2],
+      ['007', 1],
+      ['TG01', 2],
+    ]);
+    expect(r.unknown).toEqual([]);
+  });
+
+  it('says which bits match nothing', () => {
+    const r = readNumbers('14, 99, abc, 200 - 210', numbers);
+    expect([...r.picks.keys()]).toEqual(['14']);
+    expect(r.unknown).toEqual(['99', 'abc', '200-210']);
   });
 });
 

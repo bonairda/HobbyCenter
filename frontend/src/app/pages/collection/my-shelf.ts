@@ -239,6 +239,14 @@ type Shelf = 'collection' | 'wishlist';
                   (change)="toggle(u.itemId)"
                   [aria-label]="t('bulk.pick', { title: u.item.title })"
                 />
+                <!-- Seleccionando, tocar la carta la marca: no abre su ficha -->
+                <button
+                  type="button"
+                  class="pick-all-over"
+                  tabindex="-1"
+                  aria-hidden="true"
+                  (click)="toggle(u.itemId)"
+                ></button>
               }
               <hc-item-card
                 [item]="u.item"
@@ -395,6 +403,15 @@ type Shelf = 'collection' | 'wishlist';
       z-index: 2;
       background: var(--mat-sys-surface);
       border-radius: var(--hc-radius-sm);
+    }
+    .pick-all-over {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      border: 0;
+      padding: 0;
+      background: none;
+      cursor: pointer;
     }
     .badges {
       display: flex;

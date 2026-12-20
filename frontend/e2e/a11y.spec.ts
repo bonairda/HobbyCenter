@@ -78,6 +78,7 @@ test('accesibilidad: pantallas con sesión', async ({ page, request }) => {
     ['una expansión', `/h/gaming/lists/series:${ITEM_ID}`],
     ['diario', '/h/gaming/journal'],
     ['mis retos', '/goals'],
+    ['gastos y valor', '/money'],
     ['lanzamientos', '/h/gaming/releases'],
     ['intercambios', '/trades'],
     ['préstamos', '/loans'],

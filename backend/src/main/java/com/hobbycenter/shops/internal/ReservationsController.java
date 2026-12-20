@@ -70,6 +70,10 @@ class ReservationsController {
 	record ReservationCompleteRequest(@Min(0) @Max(100_000_000) Integer amountCents) {
 	}
 
+	/** @param reason por qué se cancela: la otra parte lo lee en el aviso y en la conversación */
+	record ReservationCancelRequest(@Size(max = 500) String reason) {
+	}
+
 	record ReservationMessageRequest(@NotBlank @Size(max = 2000) String body) {
 	}
 
@@ -223,9 +227,10 @@ class ReservationsController {
 	}
 
 	@PostMapping("/reservations/{id}/cancel")
-	ReservationView cancelReservation(@PathVariable UUID id) {
+	ReservationView cancelReservation(@PathVariable UUID id,
+			@Valid @RequestBody(required = false) ReservationCancelRequest request) {
 		UUID me = CurrentUser.id();
-		return views(List.of(reservations.cancel(id, me)), me).get(0);
+		return views(List.of(reservations.cancel(id, me, request == null ? null : request.reason())), me).get(0);
 	}
 
 	@GetMapping("/reservations/{id}/messages")

@@ -64,6 +64,15 @@ class ShopsTests {
 		// Equipo: un dependiente no edita ni gestiona el equipo; un extraño ni ve la tienda por id
 		assertThat(send(owner, HttpMethod.PUT, "/api/v1/shops/" + id + "/members",
 				"{\"username\":\"" + staff.username() + "\",\"role\":\"STAFF\"}")).hasStatus(HttpStatus.NO_CONTENT);
+		// Hasta que acepta la invitación no es del equipo (ADR-193)
+		assertThat(send(staff, HttpMethod.GET, "/api/v1/shops/" + id + "/members", null)).hasStatus(HttpStatus.NOT_FOUND);
+		assertThat(send(staff, HttpMethod.GET, "/api/v1/me/shop-invitations", null)).bodyJson()
+			.extractingPath("$.length()")
+			.isEqualTo(1);
+		assertThat(send(stranger, HttpMethod.POST, "/api/v1/me/shop-invitations/" + id + "/accept", null))
+			.hasStatus(HttpStatus.NOT_FOUND);
+		assertThat(send(staff, HttpMethod.POST, "/api/v1/me/shop-invitations/" + id + "/accept", null))
+			.hasStatus(HttpStatus.NO_CONTENT);
 		assertThat(send(staff, HttpMethod.PUT, "/api/v1/shops/" + id, "{\"name\":\"Otra\"}"))
 			.hasStatus(HttpStatus.FORBIDDEN);
 		assertThat(send(staff, HttpMethod.PUT, "/api/v1/shops/" + id + "/members",

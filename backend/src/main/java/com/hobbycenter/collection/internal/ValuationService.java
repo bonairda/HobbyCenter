@@ -6,7 +6,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -28,7 +27,7 @@ import com.hobbycenter.shared.pricing.PriceSource.PricePoint;
 
 /**
  * Valor estimado de los items y de la colección (ADR-100). Para cada item: la mediana de las
- * ventas cerradas de los últimos 90 días en el mercado y en las tiendas; si no hay, el precio de
+ * ventas cerradas de los últimos 90 días en el mercado y en las tiendas; si no hay (o son menos de 3), el precio de
  * Cardmarket en las cartas que lo traen (ADR-179); y si tampoco, la mediana de lo que se pide ahora. Si la copia es de una edición con al menos 2 precios propios, se usa la de esa
  * edición. Solo se suman importes en la moneda más usada (sin conversiones).
  */
@@ -40,6 +39,9 @@ public class ValuationService {
 	static final Duration HISTORY = Duration.ofDays(365);
 
 	static final int MIN_EDITION_SAMPLES = 2;
+
+	/** Con menos ventas propias que estas, manda el precio de mercado si lo hay (ADR-193). */
+	static final int MIN_SALES = 3;
 
 	/** Valor estimado de un item. {@code basis}: SALES (ventas), MARKET (Cardmarket) o ASKING (lo que se pide). */
 	record Estimate(UUID itemId, UUID editionId, long valueCents, String currency, String basis, int samples) {
@@ -58,6 +60,10 @@ public class ValuationService {
 	}
 
 	record DayValue(LocalDate day, long valueCents) {
+	}
+
+	/** Precio de un item desde ese día (solo se guarda cuando cambia). */
+	record ItemPrice(UUID itemId, LocalDate day, String currency, long cents) {
 	}
 
 	private final List<PriceSource> sources;
@@ -130,11 +136,15 @@ public class ValuationService {
 		long value = 0;
 		int valued = 0;
 		long purchase = 0;
+		Map<UUID, long[]> byHobby = new HashMap<>();
 		for (UserItem u : owned) {
 			Estimate e = estimates.get(u.getItemId());
 			if (e != null && e.currency().equals(currency)) {
 				value += e.valueCents() * u.getQuantity();
 				valued++;
+				long[] sum = byHobby.computeIfAbsent(u.getHobbyId(), k -> new long[2]);
+				sum[0] += e.valueCents() * u.getQuantity();
+				sum[1]++;
 			}
 			if (u.getPurchasePriceCents() != null && Objects.equals(u.getCurrency() == null ? "EUR" : u.getCurrency(), currency)) {
 				purchase += u.getPurchasePriceCents() * u.getQuantity();
@@ -152,17 +162,79 @@ public class ValuationService {
 				.param("v", value)
 				.param("n", valued)
 				.update();
+			byHobby.forEach((hobby, sum) -> jdbc.sql("""
+					INSERT INTO collection_value_by_hobby (user_id, hobby_id, day, currency, value_cents, items)
+					VALUES (:u, :h, :d, :c, :v, :n)
+					ON CONFLICT (user_id, hobby_id, day, currency) DO UPDATE SET value_cents = :v, items = :n
+					""")
+				.param("u", userId)
+				.param("h", hobby)
+				.param("d", Date.valueOf(LocalDate.now(clock)))
+				.param("c", currency)
+				.param("v", sum[0])
+				.param("n", sum[1])
+				.update());
 		}
-		List<DayValue> history = jdbc.sql("""
+		List<DayValue> history = valueDays(userId, null, currency, LocalDate.now(clock).minusDays(365));
+		return new CollectionValue(value, currency, valued, owned.size(), purchase, history);
+	}
+
+	/** Valor noche a noche, de todo (hobby null) o de un hobby. */
+	@Transactional(readOnly = true)
+	List<DayValue> valueDays(UUID userId, UUID hobbyId, String currency, LocalDate since) {
+		var query = hobbyId == null ? jdbc.sql("""
 				SELECT day, value_cents FROM collection_value_snapshots
 				WHERE user_id = :u AND currency = :c AND day >= :since ORDER BY day
-				""")
-			.param("u", userId)
+				""") : jdbc.sql("""
+				SELECT day, value_cents FROM collection_value_by_hobby
+				WHERE user_id = :u AND hobby_id = :h AND currency = :c AND day >= :since ORDER BY day
+				""").param("h", hobbyId);
+		return query.param("u", userId)
 			.param("c", currency)
-			.param("since", Date.valueOf(LocalDate.now(clock).minus(365, ChronoUnit.DAYS)))
+			.param("since", Date.valueOf(since))
 			.query((rs, n) -> new DayValue(rs.getDate(1).toLocalDate(), rs.getLong(2)))
 			.list();
-		return new CollectionValue(value, currency, valued, owned.size(), purchase, history);
+	}
+
+	/** Apunta lo que valen hoy estos items, si ha cambiado desde la última vez (ADR-194). */
+	@Transactional
+	int recordPrices(Collection<UUID> itemIds) {
+		Map<UUID, UUID> plain = new HashMap<>();
+		itemIds.forEach(i -> plain.put(i, null));
+		Date today = Date.valueOf(LocalDate.now(clock));
+		int saved = 0;
+		for (Estimate e : estimates(plain).values()) {
+			saved += jdbc.sql("""
+					INSERT INTO item_price_days (item_id, day, currency, price_cents)
+					SELECT :i, :d, :c, :p
+					WHERE NOT EXISTS (
+					  SELECT 1 FROM (SELECT currency, price_cents FROM item_price_days
+					                 WHERE item_id = :i AND day <= :d ORDER BY day DESC LIMIT 1) last
+					  WHERE last.currency = :c AND last.price_cents = :p)
+					ON CONFLICT (item_id, day) DO UPDATE SET currency = :c, price_cents = :p
+					""")
+				.param("i", e.itemId())
+				.param("d", today)
+				.param("c", e.currency())
+				.param("p", e.valueCents())
+				.update();
+		}
+		return saved;
+	}
+
+	/** Cambios de precio apuntados de estos items, del más antiguo al más nuevo. */
+	@Transactional(readOnly = true)
+	Map<UUID, List<ItemPrice>> priceDays(Collection<UUID> itemIds) {
+		if (itemIds.isEmpty()) {
+			return Map.of();
+		}
+		return jdbc.sql("SELECT item_id, day, currency, price_cents FROM item_price_days WHERE item_id IN (:ids) ORDER BY day")
+			.param("ids", itemIds)
+			.query((rs, n) -> new ItemPrice(rs.getObject(1, UUID.class), rs.getDate(2).toLocalDate(), rs.getString(3),
+					rs.getLong(4)))
+			.list()
+			.stream()
+			.collect(Collectors.groupingBy(ItemPrice::itemId));
 	}
 
 	// --- Internos -----------------------------------------------------------------------
@@ -180,7 +252,10 @@ public class ValuationService {
 			List<PricePoint> basis = points.stream()
 				.filter(p -> p.kind() == kind && Objects.equals(p.currency(), currency))
 				.toList();
-			if (!basis.isEmpty()) {
+			// Una venta suelta entre dos personas no cambia lo que vale una carta
+			boolean few = kind == Kind.SALE && basis.size() < MIN_SALES
+					&& points.stream().anyMatch(p -> p.kind() == Kind.MARKET);
+			if (!basis.isEmpty() && !few) {
 				return new Estimate(itemId, editionId, median(basis), currency,
 						kind == Kind.SALE ? "SALES" : kind.name(), basis.size());
 			}
@@ -194,7 +269,7 @@ public class ValuationService {
 		return n % 2 == 1 ? values[n / 2] : (values[n / 2 - 1] + values[n / 2]) / 2;
 	}
 
-	private static String mainCurrency(Collection<? extends Object> things) {
+	static String mainCurrency(Collection<? extends Object> things) {
 		Map<String, Long> counts = things.stream()
 			.map(t -> t instanceof PricePoint p ? p.currency() : t instanceof Estimate e ? e.currency() : null)
 			.filter(Objects::nonNull)

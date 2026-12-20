@@ -24,6 +24,8 @@ import { AuthService } from '../core/auth/auth.service';
 import { problemKey } from '../core/errors/problem';
 import { LanguageService } from '../core/i18n/language.service';
 import { CoverPlaceholder } from './cover-placeholder';
+import { Mentions } from './mentions';
+import { RichText } from './rich-text';
 import { ReportDialog } from './report-button';
 
 export const REACTIONS: { code: string; emoji: string }[] = [
@@ -39,6 +41,8 @@ export const REACTIONS: { code: string; emoji: string }[] = [
   selector: 'hc-activity-card',
   imports: [
     CoverPlaceholder,
+    Mentions,
+    RichText,
     DatePipe,
     FormsModule,
     RouterLink,
@@ -72,6 +76,9 @@ export const REACTIONS: { code: string; emoji: string }[] = [
               a.actor.displayName || a.actor.username
             }}</a>
             {{ t('activity.verb.' + a.verb, { status: a.statusLabel }) }}
+            @if (a.groupCount > 1) {
+              {{ t('activity.things', { count: a.groupCount }) }}
+            }
             @if (a.user) {
               <a class="who" [routerLink]="['/u', a.user.username]">{{
                 a.user.displayName || a.user.username
@@ -118,7 +125,24 @@ export const REACTIONS: { code: string; emoji: string }[] = [
           }
         </header>
 
-        @if (a.item) {
+        @if (a.groupItems.length > 1) {
+          <div class="group">
+            @for (i of a.groupItems; track i.id) {
+              <a [routerLink]="['/h', i.hobby, 'items', i.id]" [title]="i.title">
+                @if (i.coverUrl) {
+                  <img [src]="i.coverUrl" [alt]="i.title" loading="lazy" />
+                } @else {
+                  <span class="nocover"
+                    ><hc-cover-placeholder [title]="i.title" [hobby]="i.hobby"
+                  /></span>
+                }
+              </a>
+            }
+            @if (a.groupCount > a.groupItems.length) {
+              <span class="rest">+{{ a.groupCount - a.groupItems.length }}</span>
+            }
+          </div>
+        } @else if (a.item) {
           <a class="item" [routerLink]="['/h', a.item.hobby, 'items', a.item.id]">
             @if (a.item.coverUrl) {
               <img [src]="a.item.coverUrl" alt="" loading="lazy" />
@@ -164,7 +188,7 @@ export const REACTIONS: { code: string; emoji: string }[] = [
                 <a class="who" [routerLink]="['/u', c.author.username]">{{
                   c.author.displayName || c.author.username
                 }}</a>
-                <span class="body">{{ c.body }}</span>
+                <span class="body"><hc-rich-text [text]="c.body" /></span>
                 <span class="when">{{
                   c.createdAt | date: 'short' : undefined : language.current()
                 }}</span>
@@ -197,7 +221,14 @@ export const REACTIONS: { code: string; emoji: string }[] = [
               <form class="new" (submit)="$event.preventDefault(); send()">
                 <mat-form-field subscriptSizing="dynamic">
                   <mat-label>{{ t('activity.writeComment') }}</mat-label>
-                  <input matInput name="body" [(ngModel)]="draft" maxlength="2000" />
+                  <input
+                    matInput
+                    hcMentions
+                    autocomplete="off"
+                    name="body"
+                    [(ngModel)]="draft"
+                    maxlength="2000"
+                  />
                 </mat-form-field>
                 <button mat-flat-button type="submit">{{ t('activity.send') }}</button>
               </form>
@@ -272,6 +303,28 @@ export const REACTIONS: { code: string; emoji: string }[] = [
         position: relative;
         overflow: hidden;
       }
+    }
+    .group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 12px 0 0 52px;
+      img,
+      .nocover {
+        display: block;
+        width: 48px;
+        height: 66px;
+        border-radius: var(--hc-radius-sm);
+        object-fit: contain;
+        background: var(--mat-sys-surface-container-high);
+        position: relative;
+        overflow: hidden;
+      }
+    }
+    .rest {
+      font: var(--mat-sys-title-medium);
+      color: var(--mat-sys-on-surface-variant);
     }
     footer {
       display: flex;

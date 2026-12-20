@@ -1,3 +1,4 @@
+import { RichText } from './rich-text';
 import { Component, inject, input, model, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -25,6 +26,7 @@ import { Dialogs } from './dialogs';
 @Component({
   selector: 'hc-review-social',
   imports: [
+    RichText,
     DatePipe,
     FormsModule,
     RouterLink,
@@ -67,7 +69,7 @@ import { Dialogs } from './dialogs';
               }}</a>
               · {{ r.createdAt | date: 'short' : undefined : language.current() }}
             </span>
-            <span class="body">{{ r.body }}</span>
+            <span class="body"><hc-rich-text [text]="r.body" /></span>
             @if (r.canDelete) {
               <button mat-icon-button (click)="remove(r)" [attr.aria-label]="t('common.delete')">
                 <mat-icon>delete</mat-icon>

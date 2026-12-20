@@ -15,6 +15,8 @@ import { createTopic } from '../../api/fn/community-controller/create-topic';
 import { getForumTopics } from '../../api/fn/community-controller/get-forum-topics';
 import { ForumPageView } from '../../api/models/forum-page-view';
 import { problemKey } from '../../core/errors/problem';
+import { Mentions } from '../../shared/mentions';
+import { SpoilerButton } from '../../shared/rich-text';
 import { AgoPipe, Avatar } from '../../shared/forum-bits';
 import { EmptyState, SkeletonGrid } from '../../shared/states';
 
@@ -32,6 +34,8 @@ type Sort = 'ACTIVE' | 'TOP' | 'NEW' | 'UNANSWERED';
     BackLink,
     AgoPipe,
     Avatar,
+    Mentions,
+    SpoilerButton,
     FormsModule,
     RouterLink,
     MatButtonModule,
@@ -59,11 +63,15 @@ type Sort = 'ACTIVE' | 'TOP' | 'NEW' | 'UNANSWERED';
             }
           </div>
           @if (d.canPost) {
-            <button mat-flat-button (click)="composing.set(!composing())">
-              <mat-icon>{{ composing() ? 'close' : 'edit_square' }}</mat-icon>{{
-                composing() ? t('common.cancel') : t('community.newTopic')
-              }}
-            </button>
+            @if (composing()) {
+              <button mat-button (click)="composing.set(false)">
+                <mat-icon>close</mat-icon>{{ t('common.cancel') }}
+              </button>
+            } @else {
+              <button mat-flat-button (click)="composing.set(true)">
+                <mat-icon>edit_square</mat-icon>{{ t('community.newTopic') }}
+              </button>
+            }
           }
         </header>
 
@@ -78,6 +86,8 @@ type Sort = 'ACTIVE' | 'TOP' | 'NEW' | 'UNANSWERED';
               [attr.aria-label]="t('community.topicTitle')"
             />
             <textarea
+              #field
+              hcMentions
               name="body"
               [(ngModel)]="body"
               rows="5"
@@ -86,7 +96,8 @@ type Sort = 'ACTIVE' | 'TOP' | 'NEW' | 'UNANSWERED';
               [attr.aria-label]="t('community.message')"
             ></textarea>
             <div class="composer-foot">
-              <span class="muted small">{{ t('community.mentionHint') }}</span>
+              <hc-spoiler-button [field]="field" />
+              <span class="muted small grow">{{ t('community.mentionHint') }}</span>
               <button mat-flat-button type="submit" [disabled]="!title.trim() || !body.trim()">
                 <mat-icon>send</mat-icon>{{ t('community.publish') }}
               </button>
@@ -259,6 +270,9 @@ type Sort = 'ACTIVE' | 'TOP' | 'NEW' | 'UNANSWERED';
       flex-wrap: wrap;
       padding-top: 8px;
       border-top: 1px solid var(--mat-sys-outline-variant);
+    }
+    .grow {
+      flex: 1;
     }
     .sorts {
       display: block;

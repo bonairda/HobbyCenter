@@ -37,7 +37,7 @@ import { WidgetBody } from './widget-body';
           >
             <!-- Un widget de estado se llama como el suyo: «Jugando», «Viendo»… (ADR-172) -->
             <h2>{{ data()[w.id]?.statusLabel || w.name }}</h2>
-            <hc-widget-body [data]="data()[w.id] ?? null" />
+            <hc-widget-body [data]="data()[w.id] ?? null" [hobby]="d.hobby" />
           </section>
         } @empty {
           <p class="empty">{{ t('dashboard.emptyDashboard') }}</p>
@@ -151,6 +151,7 @@ export class DashboardView {
       d.hobbies,
       d.items,
       d.news,
+      d.money?.points,
     ];
     if (lists.some((l) => !!l?.length)) return false;
     return !d.statuses?.some((s) => s.count > 0);

@@ -147,6 +147,20 @@ class SetsController {
 	}
 
 	/** La sección «Listas» de un hobby: expansiones y series que sigo o he empezado y todas mis listas (ADR-177). */
+	record ItemSetView(@Schema(requiredMode = REQUIRED) String key, @Schema(requiredMode = REQUIRED) String name) {
+	}
+
+	/** Las expansiones o series del catálogo en las que está un item, para ir a ellas desde su ficha. */
+	@GetMapping("/items/{itemId}/sets")
+	List<ItemSetView> listItemSets(@PathVariable UUID itemId) {
+		UUID viewer = CurrentUser.idIfPresent().orElse(null);
+		return sets.keysOf(itemId)
+			.stream()
+			.filter(k -> !k.startsWith("list:"))
+			.flatMap(k -> sets.name(k, viewer).map(n -> new ItemSetView(k, n)).stream())
+			.toList();
+	}
+
 	@GetMapping("/me/sets")
 	List<SetSummaryView> listMySets(@RequestParam String hobby,
 			@RequestParam(required = false) String section) {

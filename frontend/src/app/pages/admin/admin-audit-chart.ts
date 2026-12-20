@@ -49,8 +49,10 @@ interface DayBar {
           }
         </div>
         <div class="axis muted">
-          <span>{{ bars()[0].day | date: 'd MMM' : 'UTC' : lang.current() }}</span>
-          <span>{{ bars()[bars().length - 1].day | date: 'd MMM' : 'UTC' : lang.current() }}</span>
+          <span>{{ bars()[0].day + 'T00:00:00Z' | date: 'd MMM' : 'UTC' : lang.current() }}</span>
+          <span>{{
+            bars()[bars().length - 1].day + 'T00:00:00Z' | date: 'd MMM' : 'UTC' : lang.current()
+          }}</span>
         </div>
         <ul class="legend">
           @for (f of families(); track f) {
@@ -101,6 +103,7 @@ interface DayBar {
       cursor: pointer;
       flex: 1;
       min-width: 4px;
+      max-width: 48px;
       height: 100%;
       display: flex;
       align-items: flex-end;

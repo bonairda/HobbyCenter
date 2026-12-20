@@ -84,6 +84,7 @@ test('recorrido de humo: sin errores en las pantallas principales', async ({
     '/trades',
     '/loans',
     '/goals',
+    '/money',
     '/lists',
     '/communities',
     `/c/${community.slug}`,

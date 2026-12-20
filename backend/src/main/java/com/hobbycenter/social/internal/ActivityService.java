@@ -61,6 +61,9 @@ class ActivityService {
 
 	private static final int MAX_ROUNDS = 5;
 
+	/** Portadas que se enseñan de una actividad que junta varias. */
+	private static final int GROUP_PREVIEW = 5;
+
 	private final ActivityStore store;
 
 	private final UserDirectory users;
@@ -98,26 +101,38 @@ class ActivityService {
 
 	// --- Lectura ------------------------------------------------------------------------------
 
+	/** Qué parte del feed: lo de los demás, lo mío o todo junto. */
+	enum Scope {
+
+		FRIENDS, MINE, ALL
+
+	}
+
 	/** Feed: actividad propia, de seguidos y de amigos. */
 	@Transactional(readOnly = true)
-	ActivityPage feed(UUID viewer, String hobby, UUID cursor, int size) {
+	ActivityPage feed(UUID viewer, Scope scope, String hobby, UUID cursor, int size) {
 		UUID hobbyId = hobby == null || hobby.isBlank() ? null
 				: com.hobbycenter.shared.web.HobbyCount.GENERAL.equals(hobby) ? ActivityStore.NONE : catalog.activeHobby(hobby).orElseThrow(() -> ApiException.notFound("Hobby")).id();
-		return page(feedActors(viewer), hobbyId, viewer, cursor, size);
+		return page(feedActors(viewer, scope), hobbyId, viewer, cursor, size);
 	}
 
 	/** Cuánto hay de cada hobby en el feed (ADR-192). */
 	@Transactional(readOnly = true)
-	List<com.hobbycenter.shared.web.HobbyCount> feedHobbies(UUID viewer) {
-		return com.hobbycenter.shared.web.HobbyCount.of(store.countByHobby(feedActors(viewer), viewer),
+	List<com.hobbycenter.shared.web.HobbyCount> feedHobbies(UUID viewer, Scope scope) {
+		return com.hobbycenter.shared.web.HobbyCount.of(store.countByHobby(feedActors(viewer, scope), viewer),
 				catalog.hobbySlugs());
 	}
 
-	private Set<UUID> feedActors(UUID viewer) {
+	private Set<UUID> feedActors(UUID viewer, Scope scope) {
+		if (scope == Scope.MINE) {
+			return Set.of(viewer);
+		}
 		Set<UUID> actors = new HashSet<>(graph.following(viewer));
 		actors.addAll(graph.friends(viewer));
 		actors.removeAll(graph.blockedEitherWay(viewer));
-		actors.add(viewer);
+		if (scope == Scope.ALL) {
+			actors.add(viewer);
+		}
 		return actors;
 	}
 
@@ -234,6 +249,8 @@ class ActivityService {
 					}
 				}
 			}
+			Map<UUID, List<UUID>> grouped = store.grouped(batch.stream().map(Activity::id).toList());
+			grouped.values().forEach(list -> itemIds.addAll(list.subList(0, Math.min(list.size(), GROUP_PREVIEW))));
 			Map<UUID, CommunityCatalog.TopicRef> topics = topicIds.isEmpty() ? Map.of() : communities.publicTopics(topicIds);
 			Map<UUID, PublicUser> people = users.byIds(userIds);
 			Map<UUID, ItemSummary> found = itemIds.isEmpty() ? Map.of() : items.find(itemIds);
@@ -276,7 +293,15 @@ class ActivityService {
 						? I18n.resolve(toStrings(label)) : null;
 				views.add(new ActivityView(a.id(), UserRef.of(people.get(a.actorId())), a.verb().name(), a.createdAt(),
 						item, user, list, topic, statusLabel, reactions.getOrDefault(a.id(), Map.of()), mine.get(a.id()),
-						comments.getOrDefault(a.id(), 0), a.actorId().equals(viewer) || moderator));
+						comments.getOrDefault(a.id(), 0), a.actorId().equals(viewer) || moderator,
+						1 + grouped.getOrDefault(a.id(), List.of()).size(),
+						grouped.getOrDefault(a.id(), List.of())
+							.stream()
+							.limit(GROUP_PREVIEW)
+							.map(found::get)
+							.filter(i -> i != null && i.published())
+							.map(ActivityService.this::itemRef)
+							.toList()));
 			}
 			return views;
 		}
@@ -369,6 +394,10 @@ class ActivityService {
 			events.publishEvent(new ActivityCommented(activityId, a.actorId(), id, viewer));
 		}
 		for (PublicUser mentioned : mentions(text, viewer)) {
+			// Avisar a quien no puede ver la actividad lo llevaría a «Página no encontrada»
+			if (new Context(mentioned.id()).views(List.of(a)).isEmpty()) {
+				continue;
+			}
 			store.mention(mentioned.id(), viewer, id, clock.instant());
 			events.publishEvent(new UserMentioned(mentioned.id(), viewer, activityId, id));
 		}

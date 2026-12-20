@@ -28,9 +28,11 @@ class MarketplacePriceSource implements PriceSource {
 			return List.of();
 		}
 		List<PricePoint> out = new ArrayList<>(jdbc.sql("""
-				SELECT l.item_id, l.edition_id, t.amount_cents, t.currency, l.condition, t.completed_at
+				SELECT l.item_id, l.edition_id, t.amount_cents / t.quantity, t.currency, l.condition, t.completed_at
 				FROM marketplace_transactions t JOIN marketplace_listings l ON l.id = t.listing_id
-				WHERE l.item_id IN (:items) AND t.status = 'COMPLETED' AND t.amount_cents > 0 AND t.completed_at >= :since
+				WHERE l.item_id IN (:items) AND t.status = 'COMPLETED' AND t.amount_cents > 0
+				  -- Con algo a cambio, el dinero no es lo que vale
+				  AND t.offered_item_ids = '[]'::jsonb AND t.completed_at >= :since
 				""")
 			.param("items", itemIds)
 			.param("since", Timestamp.from(since))

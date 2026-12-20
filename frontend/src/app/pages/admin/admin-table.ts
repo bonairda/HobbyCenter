@@ -15,12 +15,13 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSortModule, Sort } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { PaginatorIntl } from '../../core/i18n/paginator-intl';
 import { LanguageService } from '../../core/i18n/language.service';
 
 /** Una columna de la tabla del panel (ADR-088). */
@@ -69,6 +70,7 @@ export interface AdminAction {
     MatTableModule,
     TranslocoDirective,
   ],
+  providers: [{ provide: MatPaginatorIntl, useClass: PaginatorIntl }],
   template: `
     <ng-container *transloco="let t">
       <div class="toolbar">

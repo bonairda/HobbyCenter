@@ -1,4 +1,5 @@
 import { shareLink } from '../../shared/files';
+import { DecimalPipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -9,6 +10,7 @@ import { Api } from '../../api/api';
 import { getUserYearReview } from '../../api/fn/engagement-controller/get-user-year-review';
 import { YearReviewView } from '../../api/models/year-review-view';
 import { AuthService } from '../../core/auth/auth.service';
+import { LanguageService } from '../../core/i18n/language.service';
 import { minutesText } from '../../shared/journal';
 import { SkeletonGrid } from '../../shared/states';
 
@@ -30,7 +32,14 @@ export function hasContent(r: YearReviewView): boolean {
  */
 @Component({
   selector: 'hc-year-review',
-  imports: [RouterLink, MatButtonModule, MatIconModule, TranslocoDirective, SkeletonGrid],
+  imports: [
+    DecimalPipe,
+    RouterLink,
+    MatButtonModule,
+    MatIconModule,
+    TranslocoDirective,
+    SkeletonGrid,
+  ],
   template: `
     <ng-container *transloco="let t">
       @if (notFound()) {
@@ -162,7 +171,13 @@ export function hasContent(r: YearReviewView): boolean {
                   }
                 </ol>
                 @if (r.reviewAverage != null) {
-                  <p class="muted">{{ t('year.average', { avg: r.reviewAverage }) }}</p>
+                  <p class="muted">
+                    {{
+                      t(isSelf() ? 'year.myAverage' : 'year.average', {
+                        avg: (r.reviewAverage | number: '1.0-1' : language.current()),
+                      })
+                    }}
+                  </p>
                 }
               </section>
             }
@@ -343,6 +358,7 @@ export function hasContent(r: YearReviewView): boolean {
   `,
 })
 export class YearReview {
+  protected readonly language = inject(LanguageService);
   private readonly api = inject(Api);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);

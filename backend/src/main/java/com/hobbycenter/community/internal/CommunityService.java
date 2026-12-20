@@ -809,7 +809,7 @@ class CommunityService {
 			.param("p", p.id())
 			.query(Long.class)
 			.single();
-		String body = p.body();
+		String body = Spoilers.hide(p.body());
 		return new SolutionView(p.id(), userRef(users.byIds(List.of(p.authorId())).get(p.authorId())),
 				body.length() > 280 ? body.substring(0, 280) + "…" : body, (int) ((before - 1) / POSTS_PER_PAGE));
 	}
@@ -825,7 +825,7 @@ class CommunityService {
 				ORDER BY topic_id, id
 				""").param("ids", topicIds).query((rs, n) -> {
 			if (rs.getTimestamp("deleted_at") == null) {
-				String body = rs.getString("body").replaceAll("\\s+", " ").strip();
+				String body = Spoilers.hide(rs.getString("body")).replaceAll("\\s+", " ").strip();
 				out.put(rs.getObject("topic_id", UUID.class), body.length() > 160 ? body.substring(0, 160) + "…" : body);
 			}
 			return null;
@@ -896,8 +896,9 @@ class CommunityService {
 		UUID postId = insertPost(topicId, viewer, text, replyToId, clock.instant());
 		guard.published(viewer, com.hobbycenter.shared.safety.ContentGuard.Kind.POST, postId, text);
 		Community c = access.community();
-		events.publishEvent(new PostReplied(postId, topicId, t.title(), c.slug(), viewer, t.authorId(), quotedAuthor));
-		mentions(text, viewer, postId, topicId, t.title(), c);
+		Set<UUID> mentioned = mentions(text, viewer, postId, topicId, t.title(), c);
+		events.publishEvent(new PostReplied(postId, topicId, t.title(), c.slug(), viewer, t.authorId(), quotedAuthor,
+				mentioned));
 		return postId;
 	}
 
@@ -1013,19 +1014,24 @@ class CommunityService {
 	}
 
 	/** Menciones @usuario: avisan a quien puede leer la comunidad y no tiene bloqueo con el autor. */
-	private void mentions(String text, UUID author, UUID postId, UUID topicId, String title, Community c) {
+	private Set<UUID> mentions(String text, UUID author, UUID postId, UUID topicId, String title, Community c) {
 		Set<String> names = new LinkedHashSet<>();
 		Matcher m = MENTION.matcher(text);
 		while (m.find() && names.size() < 10) {
 			names.add(m.group(1).replaceAll("\\.+$", "").toLowerCase(Locale.ROOT));
 		}
 		Set<UUID> blocked = graph.blockedEitherWay(author);
+		Set<UUID> mentioned = new LinkedHashSet<>();
 		for (String name : names) {
 			users.byUsername(name)
 				.filter(u -> !u.id().equals(author) && !blocked.contains(u.id()))
 				.filter(u -> c.isPublic() || Optional.ofNullable(member(c.id(), u.id())).map(Member::active).orElse(false))
-				.ifPresent(u -> events.publishEvent(new UserMentionedInPost(u.id(), author, postId, topicId, title, c.slug())));
+				.ifPresent(u -> {
+					mentioned.add(u.id());
+					events.publishEvent(new UserMentionedInPost(u.id(), author, postId, topicId, title, c.slug()));
+				});
 		}
+		return mentioned;
 	}
 
 	private UUID insertPost(UUID topicId, UUID author, String body, UUID replyTo, Instant now) {

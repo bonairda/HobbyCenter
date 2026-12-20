@@ -1,3 +1,4 @@
+import { RichText } from '../../shared/rich-text';
 import { Component, inject, input, model, output } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -203,6 +204,7 @@ export class SupportCard {
 @Component({
   selector: 'hc-support-thread',
   imports: [
+    RichText,
     DatePipe,
     FormsModule,
     MatButtonModule,
@@ -220,7 +222,7 @@ export class SupportCard {
             <strong>{{
               m.mine ? t('support.you') : m.staff ? t('support.team') : '@' + (m.author ?? '')
             }}</strong>
-            <p>{{ m.body }}</p>
+            <p><hc-rich-text [text]="m.body" /></p>
             <time [attr.datetime]="m.createdAt">{{
               m.createdAt | date: 'short' : undefined : language.current()
             }}</time>

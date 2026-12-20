@@ -1,9 +1,9 @@
-import { Component, computed, input, model } from '@angular/core';
+import { Component, computed, inject, input, model } from '@angular/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 
 export type AttributeType =
   | 'STRING'
@@ -52,7 +52,7 @@ interface Money {
     <div class="form" *transloco="let t">
       @for (group of groups(); track group.name) {
         @if (group.name) {
-          <h4 class="group">{{ group.name }}</h4>
+          <h4 class="group">{{ groupName(group.name) }}</h4>
         }
         @for (attr of group.attributes; track attr.key) {
           @let error = errors()[attr.key];
@@ -220,6 +220,7 @@ interface Money {
   `,
 })
 export class AttributeForm {
+  private readonly transloco = inject(TranslocoService);
   readonly attributes = input.required<FormAttribute[]>();
   /** Código de error por atributo (AttributeValidator del backend). */
   readonly errors = input<{ [key: string]: string }>({});
@@ -238,6 +239,13 @@ export class AttributeForm {
     }
     return groups;
   });
+
+  /** Los grupos de fábrica tienen su texto; los que escribe el equipo salen tal cual. */
+  protected groupName(code: string): string {
+    const key = 'attributeForm.groups.' + code;
+    const text = this.transloco.translate(key);
+    return text === key ? code : text;
+  }
 
   protected inputType(type: AttributeType): string {
     switch (type) {

@@ -87,7 +87,13 @@ class ShopsController {
 	}
 
 	record ShopMemberView(@Schema(requiredMode = REQUIRED) String username, String displayName, String avatarUrl,
-			@Schema(requiredMode = REQUIRED) String role, @Schema(requiredMode = REQUIRED) Instant since) {
+			@Schema(requiredMode = REQUIRED) String role, @Schema(requiredMode = REQUIRED) Instant since,
+			@Schema(requiredMode = REQUIRED, description = "Invitación sin aceptar todavía") boolean pending) {
+	}
+
+	record ShopInvitationView(@Schema(requiredMode = REQUIRED) UUID shopId, @Schema(requiredMode = REQUIRED) String slug,
+			@Schema(requiredMode = REQUIRED) String name, String logoUrl, @Schema(requiredMode = REQUIRED) String role,
+			String invitedBy, @Schema(requiredMode = REQUIRED) Instant createdAt) {
 	}
 
 	record ShopMemberRequest(@NotBlank String username, @NotNull ShopRole role) {
@@ -134,12 +140,41 @@ class ShopsController {
 	@GetMapping("/shops/{id}/members")
 	List<ShopMemberView> listShopMembers(@PathVariable UUID id) {
 		List<ShopService.Member> members = shops.members(id, CurrentUser.id());
+		List<ShopMemberView> views = new java.util.ArrayList<>(memberViews(members, false));
+		views.addAll(memberViews(shops.invited(id, CurrentUser.id()), true));
+		return views;
+	}
+
+	private List<ShopMemberView> memberViews(List<ShopService.Member> members, boolean pending) {
 		Map<UUID, UserDirectory.PublicUser> known = users.byIds(members.stream().map(ShopService.Member::userId).toList());
 		return members.stream().filter((m) -> known.containsKey(m.userId())).map((m) -> {
 			UserDirectory.PublicUser u = known.get(m.userId());
 			return new ShopMemberView(u.username(), u.displayName(), FileCatalog.thumbUrl(u.avatarFileId()),
-					m.role().name(), m.since());
+					m.role().name(), m.since(), pending);
 		}).toList();
+	}
+
+	@GetMapping("/me/shop-invitations")
+	List<ShopInvitationView> listMyShopInvitations() {
+		List<ShopService.Invitation> all = shops.invitations(CurrentUser.id());
+		Map<UUID, UserDirectory.PublicUser> known = users.byIds(all.stream().map(ShopService.Invitation::invitedBy).toList());
+		return all.stream()
+			.map((i) -> new ShopInvitationView(i.shopId(), i.slug(), i.name(), FileCatalog.thumbUrl(i.logoFileId()),
+					i.role().name(), known.containsKey(i.invitedBy()) ? known.get(i.invitedBy()).username() : null,
+					i.createdAt()))
+			.toList();
+	}
+
+	@PostMapping("/me/shop-invitations/{shopId}/accept")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void acceptShopInvitation(@PathVariable UUID shopId) {
+		shops.answerInvitation(shopId, CurrentUser.id(), true);
+	}
+
+	@DeleteMapping("/me/shop-invitations/{shopId}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void declineShopInvitation(@PathVariable UUID shopId) {
+		shops.answerInvitation(shopId, CurrentUser.id(), false);
 	}
 
 	@PutMapping("/shops/{id}/members")

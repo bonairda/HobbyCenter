@@ -3,7 +3,10 @@
 
 export interface MarketItemView {
   coverUrl?: string;
+  detail?: string;
   hobby: string;
   id: string;
   title: string;
+  valueCents?: number;
+  valueCurrency?: string;
 }

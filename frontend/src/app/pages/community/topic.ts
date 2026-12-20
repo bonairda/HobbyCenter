@@ -18,6 +18,7 @@ import { editPost } from '../../api/fn/community-controller/edit-post';
 import { getCommunity } from '../../api/fn/community-controller/get-community';
 import { getTopic } from '../../api/fn/community-controller/get-topic';
 import { replyToTopic } from '../../api/fn/community-controller/reply-to-topic';
+import { joinCommunity } from '../../api/fn/community-controller/join-community';
 import { threadPosts } from './thread';
 import { setTopicSolution } from '../../api/fn/community-controller/set-topic-solution';
 import { updateTopic } from '../../api/fn/community-controller/update-topic';
@@ -29,6 +30,8 @@ import { TopicView } from '../../api/models/topic-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
+import { Mentions } from '../../shared/mentions';
+import { RichText, SpoilerButton } from '../../shared/rich-text';
 import { ReportDialog } from '../../shared/report-button';
 import { Dialogs } from '../../shared/dialogs';
 
@@ -42,6 +45,9 @@ import { Dialogs } from '../../shared/dialogs';
     AgoPipe,
     Avatar,
     VoteControl,
+    Mentions,
+    RichText,
+    SpoilerButton,
     NgTemplateOutlet,
     DatePipe,
     FormsModule,
@@ -177,6 +183,8 @@ import { Dialogs } from '../../shared/dialogs';
                 @if (editingId() === p.id) {
                   <form class="edit" (submit)="$event.preventDefault(); saveEdit(p)">
                     <textarea
+                      #editField
+                      hcMentions
                       name="edit"
                       [(ngModel)]="editBody"
                       rows="5"
@@ -184,6 +192,7 @@ import { Dialogs } from '../../shared/dialogs';
                       [attr.aria-label]="t('community.editPost')"
                     ></textarea>
                     <div class="row-actions">
+                      <hc-spoiler-button [field]="editField" />
                       <button mat-button type="button" (click)="editingId.set(null)">
                         {{ t('common.cancel') }}
                       </button>
@@ -191,7 +200,7 @@ import { Dialogs } from '../../shared/dialogs';
                     </div>
                   </form>
                 } @else {
-                  <p class="body">{{ p.body }}</p>
+                  <p class="body"><hc-rich-text [text]="p.body" /></p>
                 }
                 <footer>
                   <hc-vote
@@ -225,7 +234,7 @@ import { Dialogs } from '../../shared/dialogs';
                     <button
                       mat-icon-button
                       [matMenuTriggerFor]="pm"
-                      [attr.aria-label]="t('activity.more')"
+                      [attr.aria-label]="t('community.postOptions')"
                     >
                       <mat-icon>more_horiz</mat-icon>
                     </button>
@@ -274,7 +283,7 @@ import { Dialogs } from '../../shared/dialogs';
         }
 
         @if (tp.canReply) {
-          <form class="reply" (submit)="$event.preventDefault(); send()">
+          <form class="answer" (submit)="$event.preventDefault(); send()">
             @if (replyTo(); as r) {
               <p class="quoted small">
                 <mat-icon inline>reply</mat-icon>
@@ -285,15 +294,17 @@ import { Dialogs } from '../../shared/dialogs';
               </p>
             }
             <textarea
+              #replyField
+              hcMentions
               name="reply"
               [(ngModel)]="draft"
-              rows="3"
+              rows="2"
               maxlength="10000"
               [placeholder]="t('community.replyPlaceholder')"
               [attr.aria-label]="t('community.reply')"
             ></textarea>
             <div class="reply-foot">
-              <span class="muted small">{{ t('community.mentionHint') }}</span>
+              <hc-spoiler-button [field]="replyField" />
               <button mat-flat-button type="submit" [disabled]="!draft.trim()">
                 <mat-icon>send</mat-icon>{{ t('community.publish') }}
               </button>
@@ -304,9 +315,11 @@ import { Dialogs } from '../../shared/dialogs';
             <mat-icon inline>lock</mat-icon> {{ t('community.lockedNotice') }}
           </p>
         } @else if (auth.isAuthenticated()) {
-          <p class="muted">
+          <p class="join">
             {{ t('community.joinToReply') }}
-            <a [routerLink]="['/c', tp.community.slug]">{{ tp.community.name }}</a>
+            <button mat-flat-button type="button" (click)="join(tp.community.slug)">
+              {{ t('community.joinNamed', { name: tp.community.name }) }}
+            </button>
           </p>
         }
 
@@ -463,7 +476,7 @@ import { Dialogs } from '../../shared/dialogs';
       color: var(--mat-sys-on-surface-variant);
     }
     .edit,
-    .reply {
+    .answer {
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -471,7 +484,7 @@ import { Dialogs } from '../../shared/dialogs';
         all: unset;
         box-sizing: border-box;
         width: 100%;
-        min-height: 72px;
+        min-height: 48px;
         white-space: pre-wrap;
         font: var(--mat-sys-body-large);
         color: var(--mat-sys-on-surface);
@@ -488,15 +501,28 @@ import { Dialogs } from '../../shared/dialogs';
       justify-content: flex-end;
       gap: 8px;
     }
-    .reply {
+    /* Una respuesta, sangrada bajo lo que contesta; en el móvil, lo justo */
+    .post.reply {
+      margin-left: calc(var(--depth) * clamp(10px, 3vw, 28px));
+      border-left: 3px solid var(--mat-sys-outline-variant);
+    }
+    .join {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      margin-top: 16px;
+    }
+    .answer {
       position: sticky;
+      z-index: 2;
       bottom: calc(var(--hc-bottom-dock, 0px) + 8px);
       max-width: 860px;
       margin-top: 16px;
-      padding: 12px 14px;
+      padding: 8px 14px;
       border-radius: var(--hc-radius);
       border: 1px solid var(--mat-sys-outline-variant);
-      background: var(--mat-sys-surface-container-low);
+      background: var(--mat-sys-surface-container-high);
       box-shadow: var(--mat-sys-level2);
     }
     .reply-foot {
@@ -638,6 +664,14 @@ export class TopicPage {
         this.replyTo.set(null);
         this.go(undefined);
       })
+      .catch((e) => this.toast(e));
+  }
+
+  /** Unirse sin salir del tema. */
+  protected join(slug: string): void {
+    this.api
+      .invoke(joinCommunity, { slug })
+      .then(() => this.go(this.topic()!.page))
       .catch((e) => this.toast(e));
   }
 

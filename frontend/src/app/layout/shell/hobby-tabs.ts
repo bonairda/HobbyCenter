@@ -1,4 +1,4 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { afterRenderEffect, Component, computed, ElementRef, inject, input } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { MatTabsModule } from '@angular/material/tabs';
@@ -218,6 +218,20 @@ export class HobbyTabs {
     const main = new Set(this.main());
     return this.hobby().items.filter((i) => !main.has(i));
   });
+
+  private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  constructor() {
+    // La barra se desplaza con el dedo: la pestaña en la que estás, siempre entera a la vista
+    afterRenderEffect(() => {
+      this.url();
+      this.main();
+      const strip = this.el.nativeElement.querySelector('.mat-mdc-tab-link-container');
+      const tab = strip?.querySelector<HTMLElement>('.mdc-tab--active');
+      if (strip && tab)
+        strip.scrollLeft = tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2;
+    });
+  }
 
   private readonly url = toSignal(
     this.router.events.pipe(

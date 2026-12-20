@@ -174,8 +174,9 @@ final class CollectionDtos {
 			String ownerUsername, String ownerDisplayName) {
 	}
 
+	/** @param addedBy quién lo puso; solo para quien participa en la lista */
 	record ListEntryView(@Schema(requiredMode = REQUIRED) int position, String note,
-			@Schema(requiredMode = REQUIRED) CollectionItemRef item) {
+			@Schema(requiredMode = REQUIRED) CollectionItemRef item, String addedBy) {
 	}
 
 	record ListDetailView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String name,

@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.hobbycenter.content.internal.CatalogQualityService.Missing;
 import com.hobbycenter.content.internal.CatalogQualityService.Priority;
 import com.hobbycenter.content.internal.ItemDtos.ItemCardView;
+import com.hobbycenter.content.internal.ItemDtos.PendingCountView;
 import com.hobbycenter.shared.web.PageResponse;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -63,6 +64,18 @@ class CatalogQualityController {
 	}
 
 	record DismissDuplicateRequest(@NotNull UUID itemId, @NotNull UUID otherId) {
+	}
+
+	/** Cuántos hay por completar de cada hobby y sección, para elegir uno con algo pendiente. */
+	@GetMapping("/incomplete/by-hobby")
+	List<PendingCountView> countIncompleteByHobby() {
+		return service.incompleteByHobby();
+	}
+
+	/** Cuántas parejas de posibles duplicados hay de cada hobby y sección. */
+	@GetMapping("/duplicates/by-hobby")
+	List<PendingCountView> countDuplicatesByHobby() {
+		return service.duplicatesByHobby();
 	}
 
 	/** Cuántos hay por completar, por prioridad y por lo que falta. */

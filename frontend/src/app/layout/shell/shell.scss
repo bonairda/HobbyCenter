@@ -204,6 +204,15 @@
   letter-spacing: 0.06em;
 }
 
+.shell__count {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: var(--hc-control-radius);
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+  font: var(--mat-sys-label-medium);
+}
+
 .shell__current {
   color: var(--mat-sys-primary);
   font-weight: 600;

@@ -50,6 +50,7 @@ test('mercado: oferta, acuerdo, envío y recepción', async ({ browser, request 
   await sellerPage.goto(`/marketplace/${listing.id}`);
   // Aceptar lleva directamente a la transacción
   await sellerPage.getByRole('button', { name: 'Aceptar' }).click();
+  await confirmDialog(sellerPage);
   await expect(sellerPage).toHaveURL(/\/marketplace\/transactions\//);
   const txUrl = new URL(sellerPage.url()).pathname;
   await sellerPage.getByRole('button', { name: 'Marcar como enviado' }).click();
@@ -126,7 +127,7 @@ test('moderación: un enlace sospechoso de una cuenta nueva va a revisión y se 
   await expect(card).toBeVisible();
   await expect(card).toContainText('bit.ly');
   await admin.screenshot({ path: 'test-results/moderation-preventive.png' });
-  await card.getByRole('button', { name: 'Resolver y borrar' }).click();
+  await card.getByRole('button', { name: 'Borrar' }).click();
   await confirmDialog(admin);
   await expect(card).toBeHidden();
 

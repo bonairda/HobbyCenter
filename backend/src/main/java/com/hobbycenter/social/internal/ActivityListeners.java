@@ -30,6 +30,9 @@ class ActivityListeners {
 
 	private static final Duration DEDUP_WINDOW = Duration.ofHours(12);
 
+	/** Lo mismo en el mismo hobby dentro de este rato es una sola novedad. */
+	private static final Duration GROUP_WINDOW = Duration.ofHours(1);
+
 	private final ActivityStore store;
 
 	private final Clock clock;
@@ -127,7 +130,7 @@ class ActivityListeners {
 		if (store.recentDuplicate(actor, verb, itemId, status, clock.instant().minus(DEDUP_WINDOW))) {
 			return;
 		}
-		store.insert(actor, verb, "ITEM", itemId, hobbyId, payload, publicActivity, clock.instant());
+		store.insertGrouped(actor, verb, itemId, hobbyId, payload, status, publicActivity, clock.instant(), GROUP_WINDOW);
 	}
 
 }

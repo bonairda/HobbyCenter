@@ -1,3 +1,4 @@
+import { MAT_TABS_CONFIG } from '@angular/material/tabs';
 import { AppearanceService } from './core/theme/appearance.service';
 import { isNativeApp } from './core/native/platform';
 import {
@@ -35,6 +36,8 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     // Transiciones suaves entre páginas (View Transitions del navegador)
+    // Las pestañas se desplazan con el dedo, sin flechas (styles.scss, ADR-193)
+    { provide: MAT_TABS_CONFIG, useValue: { disablePagination: true } },
     provideRouter(
       routes,
       withComponentInputBinding(),

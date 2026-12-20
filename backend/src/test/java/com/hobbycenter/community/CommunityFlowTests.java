@@ -71,13 +71,14 @@ class CommunityFlowTests {
 				"{\"title\":\"¿Mejor plataformas de los 90?\",\"body\":\"Yo voto por Super Metroid.\"}")), "$.id");
 		String firstPost = JsonPath.read(body(send(null, "GET", "/api/v1/topics/" + topic, null)), "$.posts[0].id");
 
-		// ana responde citando y mencionando a bob: le llegan los avisos
+		// ana responde citando y mencionando a bob: un solo aviso, el de la mención (ADR-193)
 		assertThat(send(ana, "POST", "/api/v1/topics/" + topic + "/posts",
 				"{\"body\":\"Buena elección @" + bob.username() + "\",\"replyToId\":\"" + firstPost + "\"}"))
 			.hasStatus(HttpStatus.CREATED);
 		String notifications = await(bob, "/api/v1/me/notifications",
-				b -> JsonPath.<List<String>>read(b, "$.content[*].type").containsAll(List.of("COMMUNITY_REPLY", "COMMUNITY_MENTION")));
-		assertThat(JsonPath.<List<String>>read(notifications, "$.content[?(@.type == 'COMMUNITY_REPLY')].payload.communitySlug"))
+				b -> JsonPath.<List<String>>read(b, "$.content[*].type").contains("COMMUNITY_MENTION"));
+		assertThat(JsonPath.<List<String>>read(notifications, "$.content[*].type")).doesNotContain("COMMUNITY_REPLY");
+		assertThat(JsonPath.<List<String>>read(notifications, "$.content[?(@.type == 'COMMUNITY_MENTION')].payload.communitySlug"))
 			.containsExactly(slug);
 		// El topic de una comunidad pública sale en la actividad de quien sigue a bob
 		await(ana, "/api/v1/me/feed", b -> JsonPath.<List<String>>read(b, "$.content[*].verb").contains("POSTED_TOPIC"));

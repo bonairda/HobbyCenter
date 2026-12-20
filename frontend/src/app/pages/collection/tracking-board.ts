@@ -54,6 +54,7 @@ import { SkeletonGrid } from '../../shared/states';
                 <a
                   class="card"
                   cdkDrag
+                  [cdkDragStartDelay]="{ touch: 300, mouse: 0 }"
                   [cdkDragData]="u"
                   [routerLink]="['/h', hobby(), 'items', u.itemId]"
                 >
@@ -264,8 +265,11 @@ export class TrackingBoard {
   }
 
   protected drop(event: CdkDragDrop<string>): void {
-    const moved = event.item.data as UserItemView;
-    const status = event.container.data;
+    this.move(event.item.data as UserItemView, event.container.data);
+  }
+
+  /** @param undone se está deshaciendo: no se vuelve a ofrecer */
+  private move(moved: UserItemView, status: string, undone = false): void {
     if (moved.trackingStatus === status) return;
     const previous = this.items();
     this.items.set(
@@ -273,9 +277,19 @@ export class TrackingBoard {
     );
     this.api
       .invoke(patchMyItem, { itemId: moved.itemId, body: { trackingStatus: status } })
-      .then((saved) =>
-        this.items.update((all) => all.map((u) => (u.itemId === saved.itemId ? saved : u))),
-      )
+      .then((saved) => {
+        this.items.update((all) => all.map((u) => (u.itemId === saved.itemId ? saved : u)));
+        if (undone) return;
+        const label = this.states().find((s) => s.code === status)?.label ?? status;
+        this.snack
+          .open(
+            this.transloco.translate('tracking.moved', { title: moved.item?.title, status: label }),
+            this.transloco.translate('common.undo'),
+            { duration: 6000 },
+          )
+          .onAction()
+          .subscribe(() => this.move(saved, moved.trackingStatus!, true));
+      })
       .catch((e) => {
         this.items.set(previous);
         this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 });
