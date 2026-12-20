@@ -7,6 +7,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import com.hobbycenter.shared.Ids;
+import com.hobbycenter.shared.web.ClientInfo;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -34,7 +35,8 @@ class AuditLogWriter {
 			.param("action", action)
 			.param("targetType", targetType)
 			.param("targetId", targetId)
-			.param("ip", ip)
+			// Un evento pendiente de antes puede traerla entre corchetes
+			.param("ip", ClientInfo.cleanIp(ip))
 			.param("userAgent", userAgent)
 			.param("details", json.writeValueAsString(details == null ? Map.of() : details))
 			.update();

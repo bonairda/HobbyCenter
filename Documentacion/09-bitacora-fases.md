@@ -19,6 +19,8 @@ Plantilla:
 - **Prueba con cuatro personas** (cartas, videojuegos, libros y una tienda) en una copia de la aplicación, y arreglo de lo que encontraron: mercado por unidades, avisos, foro, actividad, expansiones con precio, tiendas, administración, primera visita y móvil ([ADR-193](08-registro-decisiones.md#adr-193)).
 - **Gastos y valor** por semanas, meses y años, con su página y dos widgets ([ADR-194](08-registro-decisiones.md#adr-194)).
 
+**Después:** las entradas desde una IPv6 no quedaban en la auditoría, porque el proxy manda la dirección entre corchetes y la columna `inet` no los admite. `ClientInfo.cleanIp` los quita; lo que no es una IP se guarda sin ella, pero se guarda. La sesión también enseña ahora esa IP.
+
 **Decidido:** los idiomas de una carta no viajan con ella en un intercambio. «Tiendas» sigue fuera del menú, como lo dejó el propietario en su servidor.
 
 **Pendiente:** las subidas y bajadas de precio necesitan al menos dos noches de datos en el servidor.
