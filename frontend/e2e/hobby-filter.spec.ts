@@ -48,7 +48,8 @@ test('subir arriba en una lista larga', async ({ page }) => {
   const content = page.locator('mat-sidenav-content.shell__content');
   await content.evaluate((e) => {
     const filler = document.createElement('div');
-    filler.style.height = '5000px';
+    // Sin esto, la columna flex lo encoge a 0 cuando el catálogo es corto
+    filler.style.flex = '0 0 5000px';
     e.append(filler);
   });
   // Al terminar de entrar, la página vuelve arriba: se baja hasta que se queda
