@@ -8,11 +8,10 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { HobbyChips, hobbyFilter } from '../../../shared/hobby-filter';
 import { Api } from '../../../api/api';
 import { bulkUpdateItems } from '../../../api/fn/admin-items-controller/bulk-update-items';
 import { listAdminItems } from '../../../api/fn/admin-items-controller/list-admin-items';
-import { listActiveHobbies } from '../../../api/fn/public-config-controller/list-active-hobbies';
-import { HobbyView } from '../../../api/models/hobby-view';
 import { ItemCardView } from '../../../api/models/item-card-view';
 import { AuthService } from '../../../core/auth/auth.service';
 import { problemCode } from '../../../core/errors/problem';
@@ -24,7 +23,7 @@ type Status = 'PENDING_REVIEW' | 'PUBLISHED' | 'REJECTED' | 'MERGED';
 const SIZE = 25;
 
 /**
- * Catálogo completo para administración (/admin/items?q=&hobby=&status=&sort=&page=): todos los
+ * Catálogo completo para administración (/admin/items?hobby=&section=&q=&status=&sort=&page=): todos los
  * estados, con orden, columnas a elegir, exportar y acciones en bloque (ADR-088).
  */
 @Component({
@@ -38,12 +37,13 @@ const SIZE = 25;
     MatSelectModule,
     TranslocoDirective,
     AdminTable,
+    HobbyChips,
   ],
   template: `
     <ng-container *transloco="let t">
       <div class="head">
         <h1 class="page-title">{{ t('admin.items.title') }}</h1>
-        @if (hobby()) {
+        @if (filter.hobby()) {
           <button mat-flat-button (click)="create()">
             <mat-icon>add</mat-icon>{{ t('admin.items.new') }}
           </button>
@@ -52,6 +52,7 @@ const SIZE = 25;
       @if (error(); as code) {
         <div class="notice error" role="alert">{{ t('errors.' + code) }}</div>
       }
+      <hc-hobby-chips [filter]="filter" />
       <div class="filters">
         <mat-form-field class="hc-search search" subscriptSizing="dynamic">
           <mat-label>{{ t('catalog.search') }}</mat-label>
@@ -61,15 +62,6 @@ const SIZE = 25;
             [ngModel]="q() ?? ''"
             (keyup.enter)="go({ q: $any($event.target).value || null })"
           />
-        </mat-form-field>
-        <mat-form-field subscriptSizing="dynamic">
-          <mat-label>{{ t('admin.items.hobby') }}</mat-label>
-          <mat-select [value]="hobby() ?? null" (selectionChange)="go({ hobby: $event.value })">
-            <mat-option [value]="null">{{ t('admin.users.all') }}</mat-option>
-            @for (h of hobbies(); track h.slug) {
-              <mat-option [value]="h.slug">{{ h.name }}</mat-option>
-            }
-          </mat-select>
         </mat-form-field>
         <mat-form-field subscriptSizing="dynamic">
           <mat-label>{{ t('admin.users.status') }}</mat-label>
@@ -132,14 +124,14 @@ export class AdminItems {
   private readonly canModerate = inject(AuthService).hasPermission('content.item.moderate');
 
   readonly q = input<string | undefined>();
-  readonly hobby = input<string | undefined>();
   readonly status = input<Status | undefined>();
   readonly sort = input<string | undefined>();
   readonly page = input<string | undefined>();
 
+  /** Hobby (y juego, en las cartas): siempre uno (ADR-192). */
+  protected readonly filter = hobbyFilter({ remember: 'admin', all: true, sections: true });
   protected readonly size = SIZE;
   protected readonly statuses: Status[] = ['PENDING_REVIEW', 'PUBLISHED', 'REJECTED', 'MERGED'];
-  protected readonly hobbies = signal<HobbyView[]>([]);
   protected readonly rows = signal<ItemCardView[]>([]);
   protected readonly total = signal(0);
   protected readonly pageIndex = signal(0);
@@ -149,7 +141,6 @@ export class AdminItems {
 
   protected readonly columns: AdminColumn<ItemCardView>[] = [
     { key: 'title', label: 'itemForm.title', sortable: true, value: (i) => i.title, fixed: true },
-    { key: 'hobby', label: 'admin.items.hobby', value: (i) => i.hobby },
     { key: 'type', label: 'itemForm.type', value: (i) => i.contentTypeName },
     {
       key: 'status',
@@ -181,13 +172,10 @@ export class AdminItems {
     allPages((page) => this.api.invoke(listAdminItems, { ...this.filters(), page, size: 100 }));
 
   constructor() {
-    this.api
-      .invoke(listActiveHobbies)
-      .then((h) => this.hobbies.set(h))
-      .catch(() => this.hobbies.set([]));
     effect(() => {
       this.q();
-      this.hobby();
+      this.filter.section();
+      if (!this.filter.hobby()) return;
       this.status();
       this.sort();
       const page = Number(this.page() ?? 0) || 0;
@@ -198,7 +186,8 @@ export class AdminItems {
   private filters() {
     return {
       q: this.q()?.trim() || undefined,
-      hobby: this.hobby() || undefined,
+      hobby: this.filter.hobby() ?? undefined,
+      section: this.filter.section(),
       status: this.status() ? [this.status()!] : undefined,
       sort: this.sort() || 'createdAt,desc',
     };
@@ -268,6 +257,6 @@ export class AdminItems {
   }
 
   protected create(): void {
-    void this.router.navigate(['/h', this.hobby(), 'items', 'new']);
+    void this.router.navigate(['/h', this.filter.hobby(), 'items', 'new']);
   }
 }

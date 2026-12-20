@@ -38,6 +38,11 @@ final class ItemDtos {
 			List<UUID> categoryIds, List<String> tags, List<ItemImageRequest> images, Map<String, String> descriptionI18n) {
 	}
 
+	/** @param section sección del hobby, si se divide (ADR-124) */
+	record PendingCountView(@Schema(requiredMode = REQUIRED) String hobby, String section,
+			@Schema(requiredMode = REQUIRED) long count) {
+	}
+
 	record RejectItemRequest(String reason) {
 	}
 

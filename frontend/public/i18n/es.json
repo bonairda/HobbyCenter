@@ -42,7 +42,8 @@
     "offline": "Sin conexión con HobbyCenter. Ves lo último que se cargó; los cambios no se guardarán hasta que vuelva.",
     "dismissAnnouncement": "Cerrar el aviso",
     "preferences": "Idioma y aspecto",
-    "saving": "Guardando…"
+    "saving": "Guardando…",
+    "back": "Atrás"
   },
   "home": {
     "title": "Todos tus hobbies, en un solo sitio",
@@ -87,7 +88,9 @@
     "view": "Vista",
     "viewGrid": "Cuadrícula",
     "viewList": "Lista",
-    "undo": "Deshacer"
+    "undo": "Deshacer",
+    "refresh": "Actualizar",
+    "toTop": "Subir arriba"
   },
   "status": {
     "PENDING_VERIFICATION": "Pendiente de verificar",
@@ -1029,7 +1032,8 @@
       "bulkRemove": "Resolver y retirar",
       "bulkResolveConfirm": "¿Resolver {{count}} reportes?",
       "bulkRemoveConfirm": "¿Resolver {{count}} reportes y retirar su contenido? No se puede deshacer.",
-      "bulkDismissConfirm": "¿Descartar {{count}} reportes?"
+      "bulkDismissConfirm": "¿Descartar {{count}} reportes?",
+      "noHobby": "Perfiles y mensajes"
     },
     "widgets": {
       "title": "Widgets y temas",
@@ -1107,7 +1111,9 @@
       "cancelling": "Deteniendo…",
       "progress": "{{processed}} de {{requested}}",
       "waiting": "{{name}} ha pedido una pausa: sigue sola a las {{time}}.",
-      "resumed": "Reanudada donde se quedó"
+      "resumed": "Reanudada donde se quedó",
+      "accounts": "Cuentas y listas",
+      "none": "Este hobby no tiene ninguna fuente. Añade una aquí abajo."
     },
     "notifications": {
       "title": "Notificaciones",
@@ -1203,7 +1209,8 @@
         "COMMUNITY_POSTS": "Mensajes en comunidades",
         "GOALS_REACHED": "Retos anuales cumplidos",
         "SETS_COMPLETED": "Expansiones y series completadas"
-      }
+      },
+      "none": "No hay logros aquí todavía."
     },
     "billing": {
       "title": "Planes y suscripciones",
@@ -1536,11 +1543,13 @@
       "noIncomplete": "No hay items incompletos",
       "incompleteCount": "{{count}} items por completar",
       "complete": "Completar",
-      "pickHobby": "Elige un hobby para buscar duplicados.",
       "noDuplicates": "No hay posibles duplicados",
       "duplicatesLead": "Parejas del mismo tipo con títulos muy parecidos. Quédate con uno (el otro se fusiona en él) o márcalas como distintas.",
       "keepThis": "Quedarme con este",
-      "notSame": "No son el mismo"
+      "notSame": "No son el mismo",
+      "duplicatesCount": "{count, plural, one {# pareja.} other {# parejas.}}",
+      "comparing": "Aún se está comparando el catálogo",
+      "pending": "{count, plural, one {Falta # item por comparar. Se hace solo, en segundo plano.} other {Faltan # items por comparar. Se hace solo, en segundo plano.}}"
     },
     "import": {
       "title": "Importar al catálogo",
@@ -1555,8 +1564,7 @@
       "importN": "Importar {{count}}",
       "alreadyImported": "Ya importado",
       "summary": "{{created}} importados · {{existing}} ya estaban · {{failed}} con error",
-      "checkQuality": "Revisar la calidad del catálogo",
-      "pickHobby": "Elige un hobby para empezar"
+      "checkQuality": "Revisar la calidad del catálogo"
     },
     "nav": {
       "title": "Administración",
@@ -2116,7 +2124,8 @@
     "title": "Mis propuestas",
     "lead": "Items que has propuesto al catálogo y su estado de revisión.",
     "empty": "Aún no has propuesto ningún item.",
-    "emptyText": "Si echas en falta algo en el catálogo, propónlo desde el catálogo del hobby."
+    "emptyText": "Si echas en falta algo en el catálogo, propónlo desde el catálogo del hobby.",
+    "new": "Proponer algo nuevo"
   },
   "itemActions": {
     "login": "Inicia sesión para añadirlo a tu colección",
@@ -2309,7 +2318,6 @@
     "widgetCount": "{{count}} widgets",
     "view": "Ver",
     "edit": "Editar",
-    "back": "Volver",
     "editTitle": "Editar dashboard",
     "save": "Guardar",
     "saved": "Dashboard guardado",
@@ -2415,7 +2423,8 @@
     "emptyUser": "No hay actividad visible.",
     "notFound": "La actividad no existe o no es visible.",
     "reportComment": "Reportar comentario",
-    "inCommunity": "en"
+    "inCommunity": "en",
+    "findPeople": "Descubrir comunidades"
   },
   "friends": {
     "title": "Amigos",
@@ -3017,7 +3026,8 @@
     "pickMore": "Hay más en tu colección: búscalo por su nombre.",
     "pickOther": "Elegir otro",
     "worth": "Vale unos {{price}}",
-    "usePrice": "Usar este precio"
+    "usePrice": "Usar este precio",
+    "browse": "Ver el mercado"
   },
   "scan": {
     "preparing": "Preparando el lector…",
@@ -3629,7 +3639,8 @@
     "offerItem": "Publicar en el mercado un intercambio de {{title}}",
     "emptyTitle": "Aún no hay intercambios posibles",
     "emptyText": "Cuando alguien tenga algo de tu lista de deseos y quiera algo que ofreces, aparecerá aquí.",
-    "emptyNoOffer": "Marca «Para intercambiar» en los detalles de tus copias (en la ficha de cada item) para que podamos buscarte intercambios."
+    "emptyNoOffer": "Marca «Para intercambiar» en los detalles de tus copias (en la ficha de cada item) para que podamos buscarte intercambios.",
+    "explore": "Explorar hobbies"
   },
   "loans": {
     "pageTitle": "Préstamos",
@@ -3663,7 +3674,8 @@
     "confirmHide": "¿Quitar «{{title}}» de lo que te han prestado?",
     "emptyLent": "No tienes nada prestado",
     "emptyLentText": "Abre algo de tu colección y pulsa «Prestar» para apuntar a quién se lo dejas.",
-    "emptyBorrowed": "Nadie te ha prestado nada"
+    "emptyBorrowed": "Nadie te ha prestado nada",
+    "explore": "Explorar hobbies"
   },
   "bulk": {
     "start": "Seleccionar",
@@ -4222,5 +4234,12 @@
     "choose": "Elegir dashboard",
     "create": "Crear uno para {{name}}",
     "remove": "No mostrar ninguno"
+  },
+  "hobbyFilter": {
+    "hobby": "Hobby",
+    "section": "Juego",
+    "general": "General",
+    "several": "De varios hobbies",
+    "noSection": "Sin juego"
   }
 }

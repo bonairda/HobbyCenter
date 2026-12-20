@@ -288,3 +288,11 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 - Ficha de un videojuego: «En tu Steam», con el tiempo jugado y los logros, solo si se tiene allí.
 - `/admin/integrations`: tarjeta «Steam» con la clave del servidor.
 - `/auth/app-callback` reenvía a `/steam` la vuelta de Steam dentro de la app.
+
+## 0.28.1 · Todo por hobby y volver atrás ([ADR-192](08-registro-decisiones.md#adr-192))
+
+- **Filtro por hobby** (`hc-hobby-chips`), siempre con uno elegido y en la dirección (`?hobby=&section=`): `/admin/items`, `/admin/items/pending`, `/admin/catalog-quality`, `/admin/import`, `/admin/integrations`, `/admin/news-sources`, `/admin/achievements`, `/admin/reports`, `/admin/disputes`, `/lists`, `/trades`, `/loans`, `/marketplace`, `/marketplace/me`, `/proposals`, `/feed`, `/search` (solo los items) y las pestañas de listas, colección y lista de deseos de `/u/:username`.
+- **Barra superior:** flecha «Atrás» en todas las pantallas menos el inicio. En el móvil ocupa el sitio del logo.
+- **Subir arriba:** botón en las pantallas largas.
+- **Pantallas vacías** con un botón para el siguiente paso (explorar, ver el mercado, proponer algo).
+- **Móvil:** resultados de búsqueda y propuestas en dos columnas, entradas del menú de administración sin pisarse y conmutadores que no cortan el texto. Los formularios de noticias y logros se abren con un botón.

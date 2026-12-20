@@ -51,10 +51,12 @@ class GlobalSearchController {
 
 	/**
 	 * @param types tipos a buscar (por defecto todos)
+	 * @param hobby solo los items de ese hobby
 	 * @param limit resultados por tipo (5 en las sugerencias, más en la página de resultados)
 	 */
 	@GetMapping("/search")
 	GlobalSearchView searchEverything(@RequestParam String q, @RequestParam(required = false) List<String> types,
+			@RequestParam(required = false) String hobby,
 			@RequestParam(defaultValue = "5") int limit, HttpServletRequest request) {
 		UUID viewer = CurrentUser.idIfPresent().orElse(null);
 		String key = "global-search|" + (viewer != null ? viewer.toString() : request.getRemoteAddr());
@@ -67,7 +69,7 @@ class GlobalSearchController {
 			int n = Math.clamp(limit, 1, 30);
 			for (SearchProvider p : providers) {
 				if (types == null || types.isEmpty() || types.contains(p.type())) {
-					List<SearchHit> hits = p.search(query, viewer, n);
+					List<SearchHit> hits = p.search(query, hobby, viewer, n);
 					if (!hits.isEmpty()) {
 						groups.add(new SearchGroupView(p.type(), hits));
 					}

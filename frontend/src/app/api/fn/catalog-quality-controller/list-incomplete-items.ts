@@ -11,6 +11,7 @@ import { PageResponseIncompleteItemView } from '../../models/page-response-incom
 
 export interface ListIncompleteItems$Params {
   hobby?: string;
+  section?: string;
   type?: string;
   missing?: 'COVER' | 'ATTRIBUTES' | 'RELEASE_DATE' | 'DESCRIPTION';
   priority?: 'HIGH' | 'MEDIUM' | 'LOW';
@@ -22,6 +23,7 @@ export function listIncompleteItems(http: HttpClient, rootUrl: string, params?: 
   const rb = new RequestBuilder(rootUrl, listIncompleteItems.PATH, 'get');
   if (params) {
     rb.query('hobby', params.hobby, {});
+    rb.query('section', params.section, {});
     rb.query('type', params.type, {});
     rb.query('missing', params.missing, {});
     rb.query('priority', params.priority, {});

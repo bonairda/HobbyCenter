@@ -2,7 +2,7 @@ import { RestSourceForm } from './rest-source-form';
 import { MemberListSettings } from './member-list-settings';
 import { SteamSettings } from './steam-settings';
 import { Dialogs } from '../../shared/dialogs';
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { computed, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -15,6 +15,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { GENERAL, HobbyChips, hobbyFilter, tallyBy } from '../../shared/hobby-filter';
 import { Api } from '../../api/api';
 import { cancelIntegrationJob } from '../../api/fn/integrations-controller/cancel-integration-job';
 import { deleteIntegration } from '../../api/fn/integrations-controller/delete-integration';
@@ -53,6 +54,7 @@ interface EditIntegration {
     MemberListSettings,
     SteamSettings,
     DatePipe,
+    HobbyChips,
     FormsModule,
     MatButtonModule,
     MatCardModule,
@@ -69,17 +71,20 @@ interface EditIntegration {
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('admin.integrations.title') }}</h1>
       <p class="muted">{{ t('admin.integrations.lead') }}</p>
-      <hc-rest-source-form (created)="load()" />
-      <hc-steam-settings />
-      <hc-member-list-settings />
+      <hc-hobby-chips [filter]="filter" general="admin.integrations.accounts" />
+      @if (filter.hobby() === general) {
+        <!-- Cuentas y listas de otras webs: sirven para varios hobbies -->
+        <hc-steam-settings />
+        <hc-member-list-settings />
+      }
 
-      @for (it of integrations(); track it.view.code) {
+      @for (it of shown(); track it.view.code) {
         <mat-card appearance="outlined" class="card">
           <mat-card-header>
             <mat-icon matCardAvatar>sync</mat-icon>
             <mat-card-title>{{ it.view.name }}</mat-card-title>
             <mat-card-subtitle>
-              {{ it.view.hobby }} · {{ it.view.targetType }} ·
+              {{ it.view.targetType }} ·
               {{ t('admin.integrations.references', { count: it.view.references }) }}
               @if (it.view.lastSyncAt) {
                 · {{ t('admin.integrations.lastSync') }}
@@ -258,6 +263,13 @@ interface EditIntegration {
             }
           </mat-card-content>
         </mat-card>
+      } @empty {
+        @if (filter.hobby() && filter.hobby() !== general) {
+          <p class="muted">{{ t('admin.integrations.none') }}</p>
+        }
+      }
+      @if (filter.hobby() && filter.hobby() !== general) {
+        <hc-rest-source-form [forHobby]="filter.hobby()" (created)="load()" />
       }
     </ng-container>
   `,
@@ -345,6 +357,22 @@ export class AdminIntegrations implements OnInit {
   protected readonly language = inject(LanguageService);
   private readonly dialogs = inject(Dialogs);
   protected readonly integrations = signal<EditIntegration[]>([]);
+  private readonly loaded = signal(false);
+  protected readonly general = GENERAL;
+  /** Las fuentes de un hobby; lo que sirve para varios (Steam, listas de otras webs), aparte. */
+  protected readonly filter = hobbyFilter({
+    remember: 'admin',
+    counts: computed(
+      () => (this.loaded() ? tallyBy(this.integrations(), (i) => i.view.hobby) : null),
+      // Las importaciones en marcha refrescan la lista cada 3 s: solo importan los números
+      { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
+    ),
+    all: true,
+    general: 'always',
+  });
+  protected readonly shown = computed(() =>
+    this.filter.only(this.integrations(), (i) => i.view.hobby),
+  );
   /** Importación a la que se le ha pedido parar: termina el lote que tiene a medias. */
   protected readonly cancelling = signal<string | null>(null);
   private readonly navigation = inject(NavigationService);
@@ -377,6 +405,7 @@ export class AdminIntegrations implements OnInit {
   protected load(): void {
     this.api.invoke(listIntegrations).then((list) => {
       this.integrations.set(list.map((v) => this.edit(v)));
+      this.loaded.set(true);
       list.forEach((v) => this.loadJobs(v.code));
     });
   }

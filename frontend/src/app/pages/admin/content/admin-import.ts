@@ -8,20 +8,17 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { HobbyChips, hobbyFilter } from '../../../shared/hobby-filter';
 import { Api } from '../../../api/api';
 import { importExternalItems } from '../../../api/fn/integrations-controller/import-external-items';
 import { listIntegrationProviders } from '../../../api/fn/integrations-controller/list-integration-providers';
 import { searchExternalCatalog } from '../../../api/fn/integrations-controller/search-external-catalog';
-import { listActiveHobbies } from '../../../api/fn/public-config-controller/list-active-hobbies';
 import { ExternalHitView } from '../../../api/models/external-hit-view';
-import { HobbyView } from '../../../api/models/hobby-view';
 import { ImportBatchResultView } from '../../../api/models/import-batch-result-view';
 import { ProviderView } from '../../../api/models/provider-view';
 import { problemKey } from '../../../core/errors/problem';
-import { EmptyState } from '../../../shared/states';
 
 /**
  * Importación guiada (/admin/import?hobby=, ADR-082): se elige el hobby y una de sus fuentes,
@@ -39,9 +36,8 @@ import { EmptyState } from '../../../shared/states';
     MatIconModule,
     MatInputModule,
     MatProgressBarModule,
-    MatSelectModule,
     TranslocoDirective,
-    EmptyState,
+    HobbyChips,
   ],
   template: `
     <ng-container *transloco="let t">
@@ -51,22 +47,13 @@ import { EmptyState } from '../../../shared/states';
       <ol class="steps">
         <li>
           <h2>{{ t('admin.import.step1') }}</h2>
-          <mat-form-field subscriptSizing="dynamic">
-            <mat-label>{{ t('admin.items.hobby') }}</mat-label>
-            <mat-select
-              [value]="hobby() ?? null"
-              [disabled]="!hobbies().length"
-              (selectionChange)="pickHobby($event.value)"
-            >
-              @for (h of hobbies(); track h.slug) {
-                <mat-option [value]="h.slug">{{ h.name }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+          <hc-hobby-chips [filter]="filter" />
           @if (hobby() && providersLoaded() && !providers().length) {
             <p class="muted">
               {{ t('admin.import.noProviders') }}
-              <a routerLink="/admin/integrations">{{ t('admin.import.configure') }}</a>
+              <a routerLink="/admin/integrations" [queryParams]="{ hobby: hobby() }">{{
+                t('admin.import.configure')
+              }}</a>
             </p>
           }
           @if (providers().length) {
@@ -199,10 +186,6 @@ import { EmptyState } from '../../../shared/states';
           </li>
         }
       </ol>
-
-      @if (!hobby()) {
-        <hc-empty-state icon="download_for_offline" [title]="t('admin.import.pickHobby')" />
-      }
     </ng-container>
   `,
   styles: `
@@ -316,18 +299,17 @@ import { EmptyState } from '../../../shared/states';
 })
 export class AdminImport {
   private readonly api = inject(Api);
-  private readonly router = inject(Router);
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
 
-  readonly hobby = input<string | undefined>();
+  protected readonly filter = hobbyFilter({ remember: 'admin', all: true });
+  protected readonly hobby = this.filter.hobby;
 
   protected readonly icons: Record<string, string> = {
     CREATED: 'add_circle',
     EXISTING: 'check_circle',
     FAILED: 'error',
   };
-  protected readonly hobbies = signal<HobbyView[]>([]);
   protected readonly providers = signal<ProviderView[]>([]);
   protected readonly providersLoaded = signal(false);
   protected readonly provider = signal<string | null>(null);
@@ -368,21 +350,13 @@ export class AdminImport {
           v.titles.forEach(([id, title]) => this.titles.set(id, title));
         }),
     );
-    this.api
-      .invoke(listActiveHobbies)
-      .then((h) => this.hobbies.set(h))
-      .catch(() => this.hobbies.set([]));
     effect(() => {
       const hobby = this.hobby();
       untracked(() => this.loadProviders(hobby));
     });
   }
 
-  protected pickHobby(slug: string): void {
-    void this.router.navigate([], { queryParams: { hobby: slug } });
-  }
-
-  private loadProviders(hobby: string | undefined): void {
+  private loadProviders(hobby: string | null): void {
     this.providers.set([]);
     this.providersLoaded.set(false);
     this.provider.set(null);

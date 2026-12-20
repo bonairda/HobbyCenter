@@ -11,6 +11,7 @@ import { PageResponseReportView } from '../../models/page-response-report-view';
 
 export interface ListReports$Params {
   status?: Array<'OPEN' | 'IN_REVIEW' | 'RESOLVED' | 'DISMISSED'>;
+  hobby?: string;
   automatic?: boolean;
   page?: number;
   size?: number;
@@ -20,6 +21,7 @@ export function listReports(http: HttpClient, rootUrl: string, params?: ListRepo
   const rb = new RequestBuilder(rootUrl, listReports.PATH, 'get');
   if (params) {
     rb.query('status', params.status, {});
+    rb.query('hobby', params.hobby, {});
     rb.query('automatic', params.automatic, {});
     rb.query('page', params.page, {});
     rb.query('size', params.size, {});

@@ -1,5 +1,5 @@
 import { keepList, pagesUpTo } from '../../core/navigation/back.service';
-import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
@@ -7,8 +7,11 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { HobbyChips, hobbyFilter } from '../../shared/hobby-filter';
 import { Api } from '../../api/api';
 import { searchEverything } from '../../api/fn/global-search-controller/search-everything';
+import { countItemsByHobby } from '../../api/fn/items-controller/count-items-by-hobby';
+import { HobbyCount } from '../../api/models/hobby-count';
 import { searchItems } from '../../api/fn/items-controller/search-items';
 import { ItemCardView } from '../../api/models/item-card-view';
 import { SearchGroupView } from '../../api/models/search-group-view';
@@ -18,13 +21,14 @@ import { SEARCH_ICONS, SEARCH_TYPES, SearchHitRow, SearchType } from '../../shar
 import { EmptyState, SkeletonGrid } from '../../shared/states';
 
 /**
- * Búsqueda global (/search?q=&type=, ADR-081): en «Todo», los mejores resultados de cada tipo
+ * Búsqueda global (/search?q=&type=&hobby=, ADR-081): en «Todo», los mejores resultados de cada tipo
  * (items, personas, tiendas, comunidades y temas del foro); cada pestaña muestra más de ese tipo.
  * Los items se ven en tarjetas, con paginación.
  */
 @Component({
   selector: 'hc-search',
   imports: [
+    HobbyChips,
     MatButtonModule,
     MatChipsModule,
     MatFormFieldModule,
@@ -48,7 +52,7 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
       </form>
 
       @if (q()) {
-        <mat-chip-listbox class="tabs" [attr.aria-label]="t('search.filter')">
+        <mat-chip-listbox class="tabs hc-scroll-chips" [attr.aria-label]="t('search.filter')">
           <mat-chip-option
             [selected]="!type()"
             (selectionChange)="$event.selected && setType(null)"
@@ -63,6 +67,10 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
             </mat-chip-option>
           }
         </mat-chip-listbox>
+      }
+
+      @if (q() && withItems()) {
+        <hc-hobby-chips [filter]="filter" />
       }
 
       @if (loading() && !groups().length && !items().length) {
@@ -138,6 +146,12 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
       grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
       gap: 16px;
     }
+    @media (max-width: 599.98px) {
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+    }
     .more {
       display: flex;
       justify-content: center;
@@ -183,6 +197,11 @@ export class Search {
   protected readonly total = signal(0);
   protected readonly loading = signal(false);
   private page = 0;
+  private readonly counts = signal<HobbyCount[] | null>(null);
+  /** Los items, de un hobby cada vez: el del mejor resultado, si no se elige otro (ADR-192). */
+  protected readonly filter = hobbyFilter({ remember: null, counts: this.counts });
+  /** Las personas, tiendas, comunidades y temas no se reparten por hobby. */
+  protected readonly withItems = computed(() => !this.type() || this.type() === 'ITEM');
 
   /** Páginas vistas antes de irse (al volver atrás). */
   private restorePage = 0;
@@ -195,10 +214,22 @@ export class Search {
       { read: () => this.page, restore: (p) => (this.page = this.restorePage = p) },
     );
     effect(() => {
-      this.q();
+      const q = this.q()?.trim();
+      this.counts.set(null);
+      if (!q) return;
+      this.api
+        .invoke(countItemsByHobby, { q })
+        .catch(() => [])
+        .then((c) => q === this.q()?.trim() && this.counts.set(c));
+    });
+    effect(() => {
+      const q = this.q()?.trim();
       this.type();
+      this.filter.hobby();
       this.language.current();
-      untracked(() => this.load());
+      // Con items hay que saber antes de qué hobby
+      if (q && this.withItems() && !this.filter.ready()) this.loading.set(true);
+      else untracked(() => this.load());
     });
   }
 
@@ -213,7 +244,9 @@ export class Search {
   }
 
   protected setType(type: string | null): void {
-    this.router.navigate(['/search'], { queryParams: { q: this.q(), type } });
+    this.router.navigate(['/search'], {
+      queryParams: { q: this.q(), type, hobby: this.filter.hobby() },
+    });
   }
 
   private load(): void {
@@ -233,7 +266,12 @@ export class Search {
     this.loading.set(true);
     const type = this.type();
     this.api
-      .invoke(searchEverything, { q, types: type ? [type] : undefined, limit: type ? 30 : 6 })
+      .invoke(searchEverything, {
+        q,
+        types: type ? [type] : undefined,
+        hobby: this.filter.hobby() ?? undefined,
+        limit: type ? 30 : 6,
+      })
       .then((r) => this.groups.set(r.groups))
       .catch(() => this.groups.set([]))
       .finally(() => this.loading.set(false));
@@ -245,7 +283,8 @@ export class Search {
     this.page = append ? this.page + 1 : this.restorePage;
     this.restorePage = 0;
     this.loading.set(true);
-    const get = (page: number) => this.api.invoke(searchItems, { q, page, size: 24 });
+    const hobby = this.filter.hobby() ?? undefined;
+    const get = (page: number) => this.api.invoke(searchItems, { q, hobby, page, size: 24 });
     (append ? get(this.page) : pagesUpTo(this.page, get))
       .then((page) => {
         this.items.set(append ? [...this.items(), ...page.content] : page.content);

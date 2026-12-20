@@ -1,4 +1,5 @@
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -8,6 +9,7 @@ import { getUserActivity } from '../api/fn/activity-controller/get-user-activity
 import { ActivityPage } from '../api/models/activity-page';
 import { ActivityView } from '../api/models/activity-view';
 import { ActivityCard } from './activity-card';
+import { EmptyState } from './states';
 
 /**
  * Lista paginada por cursor: el feed propio (sin {@code username}) o la actividad de
@@ -15,7 +17,14 @@ import { ActivityCard } from './activity-card';
  */
 @Component({
   selector: 'hc-activity-list',
-  imports: [MatButtonModule, MatProgressBarModule, TranslocoDirective, ActivityCard],
+  imports: [
+    MatButtonModule,
+    MatProgressBarModule,
+    RouterLink,
+    TranslocoDirective,
+    ActivityCard,
+    EmptyState,
+  ],
   template: `
     <ng-container *transloco="let t">
       <div class="list">
@@ -27,7 +36,13 @@ import { ActivityCard } from './activity-card';
         <mat-progress-bar mode="indeterminate" />
       }
       @if (!loading() && activities().length === 0) {
-        <p class="empty">{{ t(username() ? 'activity.emptyUser' : 'activity.emptyFeed') }}</p>
+        @if (username()) {
+          <p class="empty">{{ t('activity.emptyUser') }}</p>
+        } @else {
+          <hc-empty-state icon="dynamic_feed" [title]="t('activity.emptyFeed')">
+            <a mat-flat-button routerLink="/communities">{{ t('activity.findPeople') }}</a>
+          </hc-empty-state>
+        }
       }
       @if (cursor()) {
         <div class="more">
@@ -59,6 +74,10 @@ import { ActivityCard } from './activity-card';
 export class ActivityList {
   private readonly api = inject(Api);
   readonly username = input<string | undefined>();
+  /** En el feed propio, solo lo de un hobby (o `general`; ADR-192). */
+  readonly hobby = input<string | undefined>();
+  /** Lo que se está pidiendo: si cambia, lo que llegue de antes no cuenta. */
+  private turn = 0;
 
   protected readonly activities = signal<ActivityView[]>([]);
   protected readonly cursor = signal<string | null>(null);
@@ -67,7 +86,9 @@ export class ActivityList {
   constructor() {
     effect(() => {
       this.username();
+      this.hobby();
       untracked(() => {
+        this.turn++;
         this.activities.set([]);
         this.cursor.set(null);
         this.load();
@@ -77,18 +98,21 @@ export class ActivityList {
 
   protected load(): void {
     const username = this.username();
+    const hobby = this.hobby();
+    const turn = this.turn;
     const cursor = this.cursor() ?? undefined;
     this.loading.set(true);
     const call: Promise<ActivityPage> = username
       ? this.api.invoke(getUserActivity, { username, cursor, size: 20 })
-      : this.api.invoke(getMyFeed, { cursor, size: 20 });
+      : this.api.invoke(getMyFeed, { hobby, cursor, size: 20 });
     call
       .then((p) => {
+        if (turn !== this.turn) return;
         this.activities.update((list) => [...list, ...p.content]);
         this.cursor.set(p.nextCursor ?? null);
       })
-      .catch(() => this.cursor.set(null))
-      .finally(() => this.loading.set(false));
+      .catch(() => turn === this.turn && this.cursor.set(null))
+      .finally(() => turn === this.turn && this.loading.set(false));
   }
 
   protected replace(a: ActivityView): void {

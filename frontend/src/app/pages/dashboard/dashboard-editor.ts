@@ -1,4 +1,3 @@
-import { BackLink } from '../../shared/back-link';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -62,7 +61,6 @@ const HEIGHTS = [1, 2, 3, 4];
 @Component({
   selector: 'hc-dashboard-editor',
   imports: [
-    BackLink,
     FormsModule,
     RouterLink,
     DragDropModule,
@@ -86,9 +84,6 @@ const HEIGHTS = [1, 2, 3, 4];
       }
       @if (dashboard(); as d) {
         <header class="head">
-          <a mat-icon-button hcBack="/dashboards" [attr.aria-label]="t('dashboard.back')"
-            ><mat-icon>arrow_back</mat-icon></a
-          >
           <h1 class="page-title">{{ t('dashboard.editTitle') }}</h1>
           <span class="spacer"></span>
           <a mat-button [routerLink]="['/d', d.id]"

@@ -111,6 +111,30 @@ class ContentGuardTests {
 				assertThat(json).extractingPath("$.content[*].automatic").asArray().containsOnly(true);
 				assertThat(json).extractingPath("$.content[*].targetAuthor").asArray().contains(ana.username());
 			});
+		// Cada hobby, los suyos (ADR-192): una comunidad sin hobby queda en «general» y, con él, en el suyo
+		String queue = "/api/v1/admin/reports?automatic=true&size=100&hobby=";
+		assertThat(send(admin, "GET", queue + "general", null)).bodyJson()
+			.extractingPath("$.content[*].targetId")
+			.asArray()
+			.contains(reply);
+		jdbc.sql("""
+				UPDATE communities SET hobby_id = (SELECT id FROM hobbies WHERE slug = 'gaming')
+				WHERE id = (SELECT f.community_id FROM posts p JOIN topics t ON t.id = p.topic_id
+				            JOIN forums f ON f.id = t.forum_id WHERE p.id = CAST(:id AS uuid))
+				""").param("id", reply).update();
+		jdbc.sql("UPDATE reports SET hobby_known = false WHERE target_id = CAST(:id AS uuid)").param("id", reply).update();
+		assertThat(send(admin, "GET", "/api/v1/admin/reports/counts?automatic=true", null)).bodyJson()
+			.extractingPath("$[*].hobby")
+			.asArray()
+			.contains("gaming");
+		assertThat(send(admin, "GET", queue + "gaming", null)).bodyJson()
+			.extractingPath("$.content[*].targetId")
+			.asArray()
+			.contains(reply);
+		assertThat(send(admin, "GET", queue + "general", null)).bodyJson()
+			.extractingPath("$.content[*].targetId")
+			.asArray()
+			.doesNotContain(reply);
 		String reportId = jdbc.sql("SELECT id::text FROM reports WHERE automatic AND target_id = CAST(:id AS uuid)")
 			.param("id", reply)
 			.query(String.class)

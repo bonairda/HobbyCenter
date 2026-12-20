@@ -4,13 +4,12 @@ import { NgTemplateOutlet, PercentPipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
-import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { HobbyChips, hobbyFilter } from '../../../shared/hobby-filter';
 import { Api } from '../../../api/api';
 import { dismissDuplicateItems } from '../../../api/fn/catalog-quality-controller/dismiss-duplicate-items';
 import { listDuplicateItems } from '../../../api/fn/catalog-quality-controller/list-duplicate-items';
@@ -18,9 +17,7 @@ import { countIncompleteItems } from '../../../api/fn/catalog-quality-controller
 import { IncompleteCountsView } from '../../../api/models/incomplete-counts-view';
 import { listIncompleteItems } from '../../../api/fn/catalog-quality-controller/list-incomplete-items';
 import { mergeItem } from '../../../api/fn/admin-items-controller/merge-item';
-import { listActiveHobbies } from '../../../api/fn/public-config-controller/list-active-hobbies';
 import { DuplicatePairView } from '../../../api/models/duplicate-pair-view';
-import { HobbyView } from '../../../api/models/hobby-view';
 import { IncompleteItemView } from '../../../api/models/incomplete-item-view';
 import { ItemCardView } from '../../../api/models/item-card-view';
 import { problemKey } from '../../../core/errors/problem';
@@ -33,22 +30,21 @@ type Priority = 'HIGH' | 'MEDIUM' | 'LOW';
 type Tab = 'incomplete' | 'duplicates';
 
 /**
- * Calidad del catálogo (/admin/catalog-quality?tab=&hobby=, ADR-082): items publicados a los
+ * Calidad del catálogo (/admin/catalog-quality?tab=&hobby=&section=, ADR-082): items publicados a los
  * que les falta portada, descripción o atributos obligatorios, y posibles duplicados del mismo
  * tipo para fusionarlos o marcarlos como distintos. El hobby y la pestaña viven en la URL.
  */
 @Component({
   selector: 'hc-admin-catalog-quality',
   imports: [
+    HobbyChips,
     NgTemplateOutlet,
     PercentPipe,
     RouterLink,
     MatButtonModule,
     MatChipsModule,
-    MatFormFieldModule,
     MatIconModule,
     MatPaginatorModule,
-    MatSelectModule,
     MatTabsModule,
     TranslocoDirective,
     EmptyState,
@@ -59,18 +55,9 @@ type Tab = 'incomplete' | 'duplicates';
       <h1 class="page-title">{{ t('admin.quality.title') }}</h1>
       <p class="lead">{{ t('admin.quality.lead') }}</p>
 
+      <hc-hobby-chips [filter]="filter" />
+
       <div class="filters">
-        <mat-form-field subscriptSizing="dynamic">
-          <mat-label>{{ t('admin.items.hobby') }}</mat-label>
-          <mat-select [value]="hobby() ?? null" (selectionChange)="go({ hobby: $event.value })">
-            @if (tab() !== 'duplicates') {
-              <mat-option [value]="null">{{ t('admin.users.all') }}</mat-option>
-            }
-            @for (h of hobbies(); track h.slug) {
-              <mat-option [value]="h.slug">{{ h.name }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
         @if (tab() !== 'duplicates') {
           <div class="by">
             <span>{{ t('admin.quality.priorityFilter') }}</span>
@@ -133,7 +120,7 @@ type Tab = 'incomplete' | 'duplicates';
                     <a [routerLink]="['/h', r.item.hobby, 'items', r.item.id]">{{
                       r.item.title
                     }}</a>
-                    <small>{{ r.item.hobby }} · {{ r.item.contentTypeName }}</small>
+                    <small>{{ r.item.contentTypeName }}</small>
                     <div class="tags">
                       <span class="tag" [class]="r.priority.toLowerCase()">{{
                         t('admin.quality.priority.' + r.priority)
@@ -172,14 +159,20 @@ type Tab = 'incomplete' | 'duplicates';
         </mat-tab>
 
         <mat-tab [label]="t('admin.quality.duplicatesTab')">
-          @if (!hobby()) {
-            <p class="count">{{ t('admin.quality.pickHobby') }}</p>
-          } @else if (loading() && !pairs().length) {
+          @if (loading() && !pairs().length) {
             <hc-skeleton-grid [count]="3" layout="list" />
           } @else if (!pairs().length) {
-            <hc-empty-state icon="task_alt" [title]="t('admin.quality.noDuplicates')" />
+            <hc-empty-state
+              [icon]="pending() ? 'hourglass_top' : 'task_alt'"
+              [title]="t(pending() ? 'admin.quality.comparing' : 'admin.quality.noDuplicates')"
+            />
+            <ng-container *ngTemplateOutlet="comparing"></ng-container>
           } @else {
-            <p class="count">{{ t('admin.quality.duplicatesLead') }}</p>
+            <p class="count">
+              <strong>{{ t('admin.quality.duplicatesCount', { count: pairsTotal() }) }}</strong>
+              {{ t('admin.quality.duplicatesLead') }}
+            </p>
+            <ng-container *ngTemplateOutlet="comparing"></ng-container>
             @for (p of pairs(); track p.item.id + p.other.id) {
               <section class="pair" [attr.aria-label]="p.item.title + ' / ' + p.other.title">
                 <div class="side">
@@ -206,16 +199,28 @@ type Tab = 'incomplete' | 'duplicates';
                 </div>
               </section>
             }
-            @if (morePairs()) {
+            @if (pairs().length < pairsTotal()) {
               <div class="more">
                 <button mat-stroked-button (click)="loadDuplicates(true)" [disabled]="loading()">
-                  {{ t('catalog.more') }}
+                  {{ t('catalog.more') }} ({{ pairs().length }}/{{ pairsTotal() }})
                 </button>
               </div>
             }
           }
         </mat-tab>
       </mat-tab-group>
+
+      <ng-template #comparing>
+        @if (pending()) {
+          <p class="comparing" role="status">
+            <mat-icon inline>hourglass_top</mat-icon>
+            {{ t('admin.quality.pending', { count: pending() }) }}
+            <button mat-button type="button" (click)="loadDuplicates(false)" [disabled]="loading()">
+              {{ t('common.refresh') }}
+            </button>
+          </p>
+        }
+      </ng-template>
 
       <ng-template #side let-item>
         <span class="cover big">
@@ -248,6 +253,13 @@ type Tab = 'incomplete' | 'duplicates';
     }
     .count {
       margin: 16px 0 8px;
+    }
+    .comparing {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 8px;
+      color: var(--mat-sys-on-surface-variant);
     }
     .rows {
       list-style: none;
@@ -374,7 +386,8 @@ export class AdminCatalogQuality {
   private readonly dialogs = inject(Dialogs);
 
   readonly tab = input<Tab | undefined>();
-  readonly hobby = input<string | undefined>();
+  /** Hobby (y juego, en las cartas): siempre uno (ADR-192). */
+  protected readonly filter = hobbyFilter({ remember: 'admin', all: true, sections: true });
 
   protected readonly missingKinds: { value: Missing; count: keyof IncompleteCountsView }[] = [
     { value: 'COVER', count: 'cover' },
@@ -391,25 +404,23 @@ export class AdminCatalogQuality {
   protected readonly counts = signal<IncompleteCountsView | null>(null);
   protected readonly priority = signal<Priority | null>(null);
   protected readonly pageSize = 24;
-  protected readonly hobbies = signal<HobbyView[]>([]);
   protected readonly missing = signal<Missing | null>(null);
   protected readonly incomplete = signal<IncompleteItemView[]>([]);
   protected readonly total = signal(0);
   protected readonly page = signal(0);
   protected readonly pairs = signal<DuplicatePairView[]>([]);
-  protected readonly morePairs = signal(false);
+  protected readonly pairsTotal = signal(0);
+  /** Items que aún no se han comparado con los demás (se hace en segundo plano). */
+  protected readonly pending = signal(0);
   protected readonly loading = signal(false);
 
   constructor() {
     keepSignals('quality', { missing: this.missing, priority: this.priority, page: this.page });
     let restored = this.page();
-    this.api
-      .invoke(listActiveHobbies)
-      .then((h) => this.hobbies.set(h))
-      .catch(() => this.hobbies.set([]));
     effect(() => {
       const tab = this.tab();
-      this.hobby();
+      this.filter.section();
+      if (!this.filter.hobby()) return;
       untracked(() =>
         tab === 'duplicates' ? this.loadDuplicates(false) : this.loadIncomplete(restored),
       );
@@ -417,7 +428,7 @@ export class AdminCatalogQuality {
     });
   }
 
-  protected go(params: { tab?: Tab | null; hobby?: string | null }): void {
+  protected go(params: { tab?: Tab | null }): void {
     void this.router.navigate([], { queryParams: params, queryParamsHandling: 'merge' });
   }
 
@@ -425,16 +436,21 @@ export class AdminCatalogQuality {
     this.loadIncomplete(e.pageIndex);
   }
 
+  private scope(): { hobby: string; section?: string } {
+    return { hobby: this.filter.hobby() ?? '', section: this.filter.section() };
+  }
+
   loadIncomplete(page: number): void {
+    const scope = this.scope();
     this.loading.set(true);
     this.page.set(page);
     this.api
-      .invoke(countIncompleteItems, { hobby: this.hobby() || undefined })
+      .invoke(countIncompleteItems, scope)
       .then((c) => this.counts.set(c))
       .catch(() => this.counts.set(null));
     this.api
       .invoke(listIncompleteItems, {
-        hobby: this.hobby() || undefined,
+        ...scope,
         missing: this.missing() ?? undefined,
         priority: this.priority() ?? undefined,
         page,
@@ -449,19 +465,32 @@ export class AdminCatalogQuality {
   }
 
   loadDuplicates(append: boolean): void {
-    const hobby = this.hobby();
+    const scope = this.scope();
     if (!append) this.pairs.set([]);
-    if (!hobby) return;
-    const limit = 20;
     this.loading.set(true);
     this.api
-      .invoke(listDuplicateItems, { hobby, limit, offset: append ? this.pairs().length : 0 })
-      .then((list) => {
-        this.pairs.set(append ? [...this.pairs(), ...list] : list);
-        this.morePairs.set(list.length === limit);
+      .invoke(listDuplicateItems, {
+        ...scope,
+        limit: 20,
+        offset: append ? this.pairs().length : 0,
+      })
+      .then((d) => {
+        // Se ha elegido otro hobby mientras llegaba
+        if (scope.hobby !== this.filter.hobby() || scope.section !== this.filter.section()) return;
+        this.pairs.set(append ? [...this.pairs(), ...d.pairs] : d.pairs);
+        this.pairsTotal.set(append && !d.pairs.length ? this.pairs().length : d.total);
+        this.pending.set(d.pending);
       })
       .catch((e) => this.error(e))
       .finally(() => this.loading.set(false));
+  }
+
+  /** Quita parejas ya resueltas sin volver a pedir la lista. */
+  private drop(solved: (p: DuplicatePairView) => boolean): void {
+    const left = this.pairs().filter((p) => !solved(p));
+    this.pairsTotal.update((n) => n - (this.pairs().length - left.length));
+    this.pairs.set(left);
+    if (!left.length && this.pairsTotal() > 0) this.loadDuplicates(false);
   }
 
   /** Fusiona {@code from} en {@code into}: se queda {@code into}. */
@@ -474,9 +503,7 @@ export class AdminCatalogQuality {
       .invoke(mergeItem, { id: from.id, body: { targetId: into.id } })
       .then(() => {
         this.snack.open(this.i18n.translate('moderation.merged'), undefined, { duration: 3000 });
-        this.pairs.update((list) =>
-          list.filter((p) => p.item.id !== from.id && p.other.id !== from.id),
-        );
+        this.drop((p) => p.item.id === from.id || p.other.id === from.id);
       })
       .catch((e) => this.error(e));
   }
@@ -484,7 +511,7 @@ export class AdminCatalogQuality {
   protected dismiss(pair: DuplicatePairView): void {
     this.api
       .invoke(dismissDuplicateItems, { body: { itemId: pair.item.id, otherId: pair.other.id } })
-      .then(() => this.pairs.update((list) => list.filter((p) => p !== pair)))
+      .then(() => this.drop((p) => p === pair))
       .catch((e) => this.error(e));
   }
 

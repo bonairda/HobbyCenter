@@ -19,6 +19,12 @@ public interface HobbyCatalog {
 	/** Tipos de contenido no borrados de todos los hobbies no borrados (cacheado). */
 	List<ContentTypeSummary> contentTypes();
 
+	/** Slug de cada hobby, por id. */
+	default Map<UUID, String> hobbySlugs() {
+		return contentTypes().stream()
+			.collect(java.util.stream.Collectors.toMap(ContentTypeSummary::hobbyId, ContentTypeSummary::hobbySlug, (a, b) -> a));
+	}
+
 	/** Tipos visibles al público: hobby ACTIVE y schema publicado. */
 	default List<ContentTypeSummary> publicContentTypes() {
 		return contentTypes().stream().filter(ContentTypeSummary::isPublic).toList();

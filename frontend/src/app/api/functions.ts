@@ -693,6 +693,8 @@ export type { BulkUpdateItems$Params as BulkUpdateItems$Params } from './fn/admi
 export { bulkUpdateItems as bulkUpdateItems } from './fn/admin-items-controller/bulk-update-items';
 export type { ListPendingItems$Params as ListPendingItems$Params } from './fn/admin-items-controller/list-pending-items';
 export { listPendingItems as listPendingItems } from './fn/admin-items-controller/list-pending-items';
+export type { CountPendingItems$Params as CountPendingItems$Params } from './fn/admin-items-controller/count-pending-items';
+export { countPendingItems as countPendingItems } from './fn/admin-items-controller/count-pending-items';
 export type { DeleteItemRelation$Params as DeleteItemRelation$Params } from './fn/admin-items-controller/delete-item-relation';
 export { deleteItemRelation as deleteItemRelation } from './fn/admin-items-controller/delete-item-relation';
 export type { UpdateIntegration$Params as UpdateIntegration$Params } from './fn/integrations-controller/update-integration';
@@ -777,6 +779,8 @@ export type { GetUserActivity$Params as GetUserActivity$Params } from './fn/acti
 export { getUserActivity as getUserActivity } from './fn/activity-controller/get-user-activity';
 export type { GetMyFeed$Params as GetMyFeed$Params } from './fn/activity-controller/get-my-feed';
 export { getMyFeed as getMyFeed } from './fn/activity-controller/get-my-feed';
+export type { CountMyFeedByHobby$Params as CountMyFeedByHobby$Params } from './fn/activity-controller/count-my-feed-by-hobby';
+export { countMyFeedByHobby as countMyFeedByHobby } from './fn/activity-controller/count-my-feed-by-hobby';
 export type { GetActivity$Params as GetActivity$Params } from './fn/activity-controller/get-activity';
 export { getActivity as getActivity } from './fn/activity-controller/get-activity';
 export type { DeleteActivity$Params as DeleteActivity$Params } from './fn/activity-controller/delete-activity';
@@ -803,6 +807,8 @@ export type { BulkCloseReports$Params as BulkCloseReports$Params } from './fn/re
 export { bulkCloseReports as bulkCloseReports } from './fn/reports-controller/bulk-close-reports';
 export type { ListReports$Params as ListReports$Params } from './fn/reports-controller/list-reports';
 export { listReports as listReports } from './fn/reports-controller/list-reports';
+export type { CountReports$Params as CountReports$Params } from './fn/reports-controller/count-reports';
+export { countReports as countReports } from './fn/reports-controller/count-reports';
 export type { StartMfaSetup$Params as StartMfaSetup$Params } from './fn/security-controller/start-mfa-setup';
 export { startMfaSetup as startMfaSetup } from './fn/security-controller/start-mfa-setup';
 export type { RegenerateRecoveryCodes$Params as RegenerateRecoveryCodes$Params } from './fn/security-controller/regenerate-recovery-codes';
@@ -925,10 +931,14 @@ export type { UpdateItem$Params as UpdateItem$Params } from './fn/items-controll
 export { updateItem as updateItem } from './fn/items-controller/update-item';
 export type { ListMyProposals$Params as ListMyProposals$Params } from './fn/items-controller/list-my-proposals';
 export { listMyProposals as listMyProposals } from './fn/items-controller/list-my-proposals';
+export type { CountMyProposalsByHobby$Params as CountMyProposalsByHobby$Params } from './fn/items-controller/count-my-proposals-by-hobby';
+export { countMyProposalsByHobby as countMyProposalsByHobby } from './fn/items-controller/count-my-proposals-by-hobby';
 export type { ListItemRelations$Params as ListItemRelations$Params } from './fn/items-controller/list-item-relations';
 export { listItemRelations as listItemRelations } from './fn/items-controller/list-item-relations';
 export type { CountItemsByType$Params as CountItemsByType$Params } from './fn/items-controller/count-items-by-type';
 export { countItemsByType as countItemsByType } from './fn/items-controller/count-items-by-type';
+export type { CountItemsByHobby$Params as CountItemsByHobby$Params } from './fn/items-controller/count-items-by-hobby';
+export { countItemsByHobby as countItemsByHobby } from './fn/items-controller/count-items-by-hobby';
 export type { SearchItemFacets$Params as SearchItemFacets$Params } from './fn/items-controller/search-item-facets';
 export { searchItemFacets as searchItemFacets } from './fn/items-controller/search-item-facets';
 export type { AutocompleteItems$Params as AutocompleteItems$Params } from './fn/items-controller/autocomplete-items';

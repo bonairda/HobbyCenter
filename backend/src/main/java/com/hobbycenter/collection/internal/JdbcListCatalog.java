@@ -49,6 +49,14 @@ class JdbcListCatalog implements ListCatalog {
 	}
 
 	@Override
+	public java.util.Optional<UUID> hobby(UUID listId) {
+		return jdbc.sql("SELECT hobby_id FROM user_lists WHERE id = :id AND hobby_id IS NOT NULL AND deleted_at IS NULL")
+			.param("id", listId)
+			.query(UUID.class)
+			.optional();
+	}
+
+	@Override
 	public boolean hide(UUID listId) {
 		return jdbc.sql("UPDATE user_lists SET visibility = 'PRIVATE', updated_at = now() WHERE id = :id AND deleted_at IS NULL AND visibility = 'PUBLIC'")
 			.param("id", listId)

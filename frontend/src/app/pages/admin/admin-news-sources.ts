@@ -1,5 +1,5 @@
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { computed, Component, inject, OnInit, signal } from '@angular/core';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -12,6 +12,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { HobbyChips, hobbyFilter, NO_SECTION } from '../../shared/hobby-filter';
 import { Api } from '../../api/api';
 import { createNewsSource } from '../../api/fn/news-controller/create-news-source';
 import { deleteNewsSource } from '../../api/fn/news-controller/delete-news-source';
@@ -56,6 +57,7 @@ const EMPTY: SourceForm = {
   selector: 'hc-admin-news-sources',
   imports: [
     DatePipe,
+    HobbyChips,
     NgTemplateOutlet,
     FormsModule,
     RouterLink,
@@ -126,22 +128,31 @@ const EMPTY: SourceForm = {
         </div>
       </ng-template>
 
-      <mat-card appearance="outlined" class="card">
-        <mat-card-header>
-          <mat-icon matCardAvatar>add</mat-icon>
-          <mat-card-title>{{ t('admin.news.new') }}</mat-card-title>
-        </mat-card-header>
-        <mat-card-content>
-          <ng-container *ngTemplateOutlet="fields; context: { $implicit: draft }" />
-          <div class="actions">
-            <button mat-flat-button (click)="create()" [disabled]="!valid(draft)">
-              {{ t('admin.news.add') }}
-            </button>
-          </div>
-        </mat-card-content>
-      </mat-card>
+      <hc-hobby-chips [filter]="filter" />
 
-      @for (s of sources(); track s.id) {
+      @if (adding()) {
+        <mat-card appearance="outlined" class="card">
+          <mat-card-header>
+            <mat-icon matCardAvatar>add</mat-icon>
+            <mat-card-title>{{ t('admin.news.new') }}</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <ng-container *ngTemplateOutlet="fields; context: { $implicit: draft }" />
+            <div class="actions">
+              <button mat-flat-button (click)="create()" [disabled]="!valid(draft)">
+                {{ t('admin.news.add') }}
+              </button>
+              <button mat-button (click)="adding.set(false)">{{ t('common.cancel') }}</button>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      } @else {
+        <button mat-stroked-button class="new" (click)="add()">
+          <mat-icon>add</mat-icon>{{ t('admin.news.new') }}
+        </button>
+      }
+
+      @for (s of shown(); track s.id) {
         <mat-card appearance="outlined" class="card">
           <mat-card-header>
             <mat-icon matCardAvatar>rss_feed</mat-icon>
@@ -204,7 +215,9 @@ const EMPTY: SourceForm = {
           </mat-card-content>
         </mat-card>
       } @empty {
-        <p class="muted">{{ t('admin.news.none') }}</p>
+        @if (sources()) {
+          <p class="muted">{{ t('admin.news.none') }}</p>
+        }
       }
     </ng-container>
   `,
@@ -214,6 +227,9 @@ const EMPTY: SourceForm = {
     }
     .small {
       font: var(--mat-sys-body-small);
+    }
+    .new {
+      margin-bottom: 16px;
     }
     .card {
       margin-bottom: 16px;
@@ -282,9 +298,25 @@ export class AdminNewsSources implements OnInit {
   private readonly i18n = inject(TranslocoService);
   protected readonly language = inject(LanguageService);
   private readonly dialogs = inject(Dialogs);
-  protected readonly sources = signal<NewsSourceView[]>([]);
+  protected readonly sources = signal<NewsSourceView[] | null>(null);
+  /** Hobby y juego de las fuentes (ADR-192). */
+  protected readonly filter = hobbyFilter({
+    remember: 'admin',
+    counts: computed(
+      () => this.sources()?.map((s) => ({ hobby: s.hobby, section: s.section, count: 1 })) ?? null,
+    ),
+    all: true,
+    sections: true,
+  });
+  protected readonly shown = computed(() =>
+    this.filter
+      .only(this.sources() ?? [], (s) => s.hobby)
+      .filter((s) => !this.filter.section() || (s.section ?? NO_SECTION) === this.filter.section()),
+  );
   protected readonly hobbies = signal<HobbyView[]>([]);
   protected readonly editing = signal<string | null>(null);
+  /** El formulario de alta, abierto. */
+  protected readonly adding = signal(false);
   protected readonly busy = signal<string | null>(null);
   protected draft: SourceForm = { ...EMPTY };
   protected edit: SourceForm = { ...EMPTY };
@@ -292,7 +324,6 @@ export class AdminNewsSources implements OnInit {
   ngOnInit(): void {
     this.api.invoke(listActiveHobbies).then((h) => {
       this.hobbies.set(h);
-      if (!this.draft.hobby && h.length) this.draft.hobby = h[0].slug;
     });
     this.load();
   }
@@ -334,11 +365,23 @@ export class AdminNewsSources implements OnInit {
     };
   }
 
+  /** Abre el alta con el hobby (y el juego) que se está mirando. */
+  protected add(): void {
+    const section = this.filter.section();
+    this.draft = {
+      ...EMPTY,
+      hobby: this.filter.hobby() ?? '',
+      section: section && section !== NO_SECTION ? section : '',
+    };
+    this.adding.set(true);
+  }
+
   protected create(): void {
     this.api
       .invoke(createNewsSource, { body: this.body(this.draft) })
       .then((s) => {
-        this.draft = { ...EMPTY, hobby: this.draft.hobby, section: this.draft.section };
+        this.adding.set(false);
+        this.filter.pick(s.hobby);
         this.load();
         this.notify('admin.news.created');
         this.fetch(s);

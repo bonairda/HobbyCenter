@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { computed, Component, inject, OnInit, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -10,6 +10,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { GENERAL, HobbyChips, hobbyFilter, tallyBy } from '../../shared/hobby-filter';
 import { Api } from '../../api/api';
 import { createAchievement } from '../../api/fn/engagement-controller/create-achievement';
 import { deleteAchievement } from '../../api/fn/engagement-controller/delete-achievement';
@@ -71,6 +72,7 @@ function empty(): AchievementForm {
 @Component({
   selector: 'hc-admin-achievements',
   imports: [
+    HobbyChips,
     NgTemplateOutlet,
     FormsModule,
     MatButtonModule,
@@ -155,29 +157,37 @@ function empty(): AchievementForm {
         </div>
       </ng-template>
 
-      <mat-card appearance="outlined" class="card">
-        <mat-card-header>
-          <mat-icon matCardAvatar>add</mat-icon>
-          <mat-card-title>{{ t('admin.achievements.new') }}</mat-card-title>
-        </mat-card-header>
-        <mat-card-content>
-          <ng-container *ngTemplateOutlet="fields; context: { $implicit: draft, isNew: true }" />
-          <div class="actions">
-            <button mat-flat-button (click)="create()" [disabled]="!valid(draft, true)">
-              {{ t('admin.achievements.add') }}
-            </button>
-          </div>
-        </mat-card-content>
-      </mat-card>
+      <hc-hobby-chips [filter]="filter" general="admin.achievements.allHobbies" />
 
-      @for (a of list(); track a.id) {
+      @if (adding()) {
+        <mat-card appearance="outlined" class="card">
+          <mat-card-header>
+            <mat-icon matCardAvatar>add</mat-icon>
+            <mat-card-title>{{ t('admin.achievements.new') }}</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <ng-container *ngTemplateOutlet="fields; context: { $implicit: draft, isNew: true }" />
+            <div class="actions">
+              <button mat-flat-button (click)="create()" [disabled]="!valid(draft, true)">
+                {{ t('admin.achievements.add') }}
+              </button>
+              <button mat-button (click)="adding.set(false)">{{ t('common.cancel') }}</button>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      } @else {
+        <button mat-stroked-button class="new" (click)="add()">
+          <mat-icon>add</mat-icon>{{ t('admin.achievements.new') }}
+        </button>
+      }
+
+      @for (a of shown(); track a.id) {
         <mat-card appearance="outlined" class="card">
           <mat-card-header>
             <mat-icon matCardAvatar>{{ a.icon }}</mat-icon>
             <mat-card-title>{{ a.name['es'] || a.code }}</mat-card-title>
             <mat-card-subtitle>
               {{ a.code }} ·
-              {{ a.hobby ? hobbyName(a.hobby) : t('admin.achievements.allHobbies') }} ·
               {{ t('admin.achievements.unlockedBy', { count: a.unlockedCount }) }}
             </mat-card-subtitle>
           </mat-card-header>
@@ -216,12 +226,19 @@ function empty(): AchievementForm {
             }
           </mat-card-content>
         </mat-card>
+      } @empty {
+        @if (list()) {
+          <p class="muted">{{ t('admin.achievements.none') }}</p>
+        }
       }
     </ng-container>
   `,
   styles: `
     .muted {
       color: var(--mat-sys-on-surface-variant);
+    }
+    .new {
+      margin-bottom: 16px;
     }
     .card {
       margin-bottom: 16px;
@@ -263,9 +280,22 @@ export class AdminAchievements implements OnInit {
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
   private readonly dialogs = inject(Dialogs);
-  protected readonly list = signal<AchievementAdminView[]>([]);
+  protected readonly list = signal<AchievementAdminView[] | null>(null);
+  /** Los de un hobby, o los que valen para todos (ADR-192). */
+  protected readonly filter = hobbyFilter({
+    remember: 'admin',
+    counts: computed(() => {
+      const all = this.list();
+      return all && tallyBy(all, (a) => a.hobby);
+    }),
+    all: true,
+    general: 'always',
+  });
+  protected readonly shown = computed(() => this.filter.only(this.list() ?? [], (a) => a.hobby));
   protected readonly hobbies = signal<HobbyView[]>([]);
   protected readonly editing = signal<string | null>(null);
+  /** El formulario de alta, abierto. */
+  protected readonly adding = signal(false);
   protected readonly metrics = METRICS;
   protected draft: AchievementForm = empty();
   protected edit: AchievementForm = empty();
@@ -277,10 +307,6 @@ export class AdminAchievements implements OnInit {
 
   private load(): void {
     this.api.invoke(listAchievements).then((l) => this.list.set(l));
-  }
-
-  protected hobbyName(slug: string): string {
-    return this.hobbies().find((h) => h.slug === slug)?.name ?? slug;
   }
 
   protected valid(f: AchievementForm, isNew: boolean): boolean {
@@ -310,11 +336,19 @@ export class AdminAchievements implements OnInit {
     };
   }
 
+  /** Abre el alta para el hobby que se está mirando. */
+  protected add(): void {
+    const hobby = this.filter.hobby();
+    this.draft = { ...empty(), hobby: hobby && hobby !== GENERAL ? hobby : '' };
+    this.adding.set(true);
+  }
+
   protected create(): void {
     this.api
       .invoke(createAchievement, { body: this.body(this.draft, true) })
       .then(() => {
-        this.draft = empty();
+        this.adding.set(false);
+        this.filter.pick(this.draft.hobby || GENERAL);
         this.load();
         this.snack.open(this.i18n.translate('admin.achievements.created'), undefined, {
           duration: 2500,

@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { computed, Component, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -9,6 +9,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { HobbyChips, hobbyFilter, tallyBy } from '../../shared/hobby-filter';
 import { Api } from '../../api/api';
 import { listDisputeMessages } from '../../api/fn/marketplace-controller/list-dispute-messages';
 import { listDisputes } from '../../api/fn/marketplace-controller/list-disputes';
@@ -29,6 +30,7 @@ import { EmptyState } from '../../shared/states';
   selector: 'hc-admin-disputes',
   imports: [
     EmptyState,
+    HobbyChips,
     DatePipe,
     RouterLink,
     MatButtonModule,
@@ -43,12 +45,13 @@ import { EmptyState } from '../../shared/states';
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('admin.disputes.title') }}</h1>
       <p class="muted">{{ t('admin.disputes.lead') }}</p>
+      <hc-hobby-chips [filter]="filter" />
       <mat-button-toggle-group [value]="all()" (change)="all.set($event.value); load()">
         <mat-button-toggle [value]="false">{{ t('admin.disputes.open') }}</mat-button-toggle>
         <mat-button-toggle [value]="true">{{ t('admin.disputes.withResolved') }}</mat-button-toggle>
       </mat-button-toggle-group>
 
-      @for (d of disputes(); track d.id) {
+      @for (d of shown(); track d.id) {
         <mat-card appearance="outlined" class="card">
           <mat-card-content>
             <div class="head">
@@ -117,7 +120,9 @@ import { EmptyState } from '../../shared/states';
           </mat-card-content>
         </mat-card>
       } @empty {
-        <hc-empty-state icon="gavel" [title]="t('admin.disputes.empty')" />
+        @if (disputes()) {
+          <hc-empty-state icon="gavel" [title]="t('admin.disputes.empty')" />
+        }
       }
     </ng-container>
   `,
@@ -175,7 +180,18 @@ export class AdminDisputes implements OnInit {
   private readonly dialogs = inject(Dialogs);
   protected readonly lang = inject(LanguageService);
 
-  protected readonly disputes = signal<DisputeView[]>([]);
+  protected readonly disputes = signal<DisputeView[] | null>(null);
+  protected readonly filter = hobbyFilter({
+    remember: 'admin',
+    counts: computed(() => {
+      const all = this.disputes();
+      return all && tallyBy(all, (d) => d.item.hobby);
+    }),
+    all: true,
+  });
+  protected readonly shown = computed(() =>
+    this.filter.only(this.disputes() ?? [], (d) => d.item.hobby),
+  );
   protected readonly all = signal(false);
   protected readonly open = signal<string | null>(null);
   protected readonly messages = signal<MessageView[]>([]);

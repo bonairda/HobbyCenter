@@ -1,6 +1,13 @@
 import { Component, computed, HostListener, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  IsActiveMatchOptions,
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -84,6 +91,7 @@ import { adminPages, currentAdminPage } from './admin-nav';
                     <a
                       [routerLink]="c.route"
                       routerLinkActive="active"
+                      [routerLinkActiveOptions]="activeOn(c.route)"
                       ariaCurrentWhenActive="page"
                       (click)="menuOpen.set(false)"
                       >{{ c.label }}</a
@@ -289,6 +297,20 @@ export class AdminLayout {
   protected readonly navigation = inject(NavigationService);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
+  private readonly routes = computed(() =>
+    this.navigation.nav().admin.flatMap((e) => e.children.map((c) => c.route)),
+  );
+
+  /** Se marca también en sus fichas, salvo si otra entrada cuelga de ella (catálogo y revisión). */
+  protected activeOn(route: string): IsActiveMatchOptions {
+    const parent = this.routes().some((r) => r.startsWith(route + '/'));
+    return {
+      paths: parent ? 'exact' : 'subset',
+      queryParams: 'ignored',
+      matrixParams: 'ignored',
+      fragment: 'ignored',
+    };
+  }
   protected readonly menuOpen = signal(false);
 
   private readonly url = toSignal(

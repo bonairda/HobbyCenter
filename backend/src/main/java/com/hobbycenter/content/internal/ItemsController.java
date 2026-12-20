@@ -116,9 +116,21 @@ class ItemsController {
 
 	/** Items propuestos por el usuario, en cualquier estado. */
 	@GetMapping("/me/proposals")
-	PageResponse<ItemCardView> listMyProposals(@RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "24") int size) {
-		return service.myProposals(CurrentUser.id(), page, size);
+	PageResponse<ItemCardView> listMyProposals(@RequestParam(required = false) String hobby,
+			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "24") int size) {
+		return service.myProposals(CurrentUser.id(), hobby, page, size);
+	}
+
+	/** Cuántas propuestas mías hay en cada hobby (ADR-192). */
+	@GetMapping("/me/proposals/hobbies")
+	List<com.hobbycenter.shared.web.HobbyCount> countMyProposalsByHobby() {
+		return service.myProposalsByHobby(CurrentUser.id());
+	}
+
+	/** En qué hobbies hay items con ese texto, el del que más se parece primero (ADR-192). */
+	@GetMapping("/items/search-hobbies")
+	List<com.hobbycenter.shared.web.HobbyCount> countItemsByHobby(@RequestParam String q) {
+		return service.hobbiesMatching(q);
 	}
 
 	static Integer version(String ifMatch) {

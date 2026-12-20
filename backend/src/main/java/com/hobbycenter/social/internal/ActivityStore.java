@@ -99,7 +99,8 @@ class ActivityStore {
 	 * Actividades de {@code actors} anteriores a {@code before} (por id: UUID v7), las
 	 * más recientes primero. Las privadas solo si su actor es {@code viewer}.
 	 */
-	List<Activity> page(Collection<UUID> actors, UUID viewer, UUID before, int limit) {
+	/** @param hobbyId null, todas; {@link #NONE}, las que no son de ningún hobby */
+	List<Activity> page(Collection<UUID> actors, UUID hobbyId, UUID viewer, UUID before, int limit) {
 		if (actors.isEmpty()) {
 			return List.of();
 		}
@@ -107,15 +108,43 @@ class ActivityStore {
 				 FROM activities
 				WHERE actor_id IN (:actors) AND deleted_at IS NULL
 				  AND (visibility = 'PUBLIC' OR actor_id = :viewer)
+				  AND (CAST(:hobby AS uuid) IS NULL OR hobby_id IS NOT DISTINCT FROM NULLIF(CAST(:hobby AS uuid), :none))
 				  AND (CAST(:before AS uuid) IS NULL OR id < CAST(:before AS uuid))
 				ORDER BY id DESC LIMIT :limit
 				""")
 			.param("actors", actors)
+			.param("hobby", hobbyId)
+			.param("none", NONE)
 			.param("viewer", viewer)
 			.param("before", before)
 			.param("limit", limit)
 			.query(this::activity)
 			.list();
+	}
+
+	/** Para pedir lo que no es de ningún hobby. */
+	static final UUID NONE = new UUID(0, 0);
+
+	/** Actividades visibles de esas personas, por hobby. */
+	List<Map.Entry<UUID, Long>> countByHobby(Collection<UUID> actors, UUID viewer) {
+		return jdbc.sql("""
+				SELECT hobby_id, count(*) FROM activities
+				WHERE actor_id IN (:actors) AND deleted_at IS NULL AND (visibility = 'PUBLIC' OR actor_id = :viewer)
+				GROUP BY hobby_id
+				""")
+			.param("actors", actors)
+			.param("viewer", viewer)
+			.query((rs, n) -> (Map.Entry<UUID, Long>) new java.util.AbstractMap.SimpleEntry<>(
+					rs.getObject(1, UUID.class), rs.getLong(2)))
+			.list();
+	}
+
+	/** Hobby de una actividad, si es de uno. */
+	java.util.Optional<UUID> hobby(UUID id) {
+		return jdbc.sql("SELECT hobby_id FROM activities WHERE id = :id AND hobby_id IS NOT NULL")
+			.param("id", id)
+			.query(UUID.class)
+			.optional();
 	}
 
 	void delete(UUID id, Instant now) {

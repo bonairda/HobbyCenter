@@ -72,6 +72,17 @@ html:has(.shell__bottom-nav) {
           flex: 1 1 0;
           min-width: 0;
         }
+
+        // Un texto largo pasa a dos líneas en vez de cortarse
+        .mat-button-toggle-label-content {
+          padding: 6px 8px;
+          line-height: 1.25;
+          white-space: normal;
+        }
+
+        .mat-button-toggle-button {
+          height: 100%;
+        }
       }
 
       > .mat-mdc-button-base {

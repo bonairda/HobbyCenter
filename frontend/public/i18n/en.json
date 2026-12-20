@@ -42,7 +42,8 @@
     "offline": "Can't reach HobbyCenter. You're seeing what was last loaded; changes won't be saved until you're back.",
     "dismissAnnouncement": "Dismiss the notice",
     "preferences": "Language and look",
-    "saving": "Saving…"
+    "saving": "Saving…",
+    "back": "Back"
   },
   "home": {
     "title": "All your hobbies, in one place",
@@ -87,7 +88,9 @@
     "view": "View",
     "viewGrid": "Grid",
     "viewList": "List",
-    "undo": "Undo"
+    "undo": "Undo",
+    "refresh": "Refresh",
+    "toTop": "Back to top"
   },
   "status": {
     "PENDING_VERIFICATION": "Pending verification",
@@ -1029,7 +1032,8 @@
       "bulkRemove": "Resolve and remove",
       "bulkResolveConfirm": "Resolve {{count}} reports?",
       "bulkRemoveConfirm": "Resolve {{count}} reports and remove their content? This cannot be undone.",
-      "bulkDismissConfirm": "Dismiss {{count}} reports?"
+      "bulkDismissConfirm": "Dismiss {{count}} reports?",
+      "noHobby": "Profiles and messages"
     },
     "widgets": {
       "title": "Widgets and themes",
@@ -1107,7 +1111,9 @@
       "cancelling": "Stopping…",
       "progress": "{{processed}} of {{requested}}",
       "waiting": "{{name}} asked for a pause: it carries on by itself at {{time}}.",
-      "resumed": "Resumed where it stopped"
+      "resumed": "Resumed where it stopped",
+      "accounts": "Accounts and lists",
+      "none": "This hobby has no sources yet. Add one below."
     },
     "notifications": {
       "title": "Notifications",
@@ -1203,7 +1209,8 @@
         "COMMUNITY_POSTS": "Community posts",
         "GOALS_REACHED": "Yearly goals reached",
         "SETS_COMPLETED": "Expansions and series completed"
-      }
+      },
+      "none": "No achievements here yet."
     },
     "billing": {
       "title": "Plans & subscriptions",
@@ -1536,11 +1543,13 @@
       "noIncomplete": "No incomplete items",
       "incompleteCount": "{{count}} items to complete",
       "complete": "Complete",
-      "pickHobby": "Pick a hobby to look for duplicates.",
       "noDuplicates": "No possible duplicates",
       "duplicatesLead": "Pairs of the same type with very similar titles. Keep one (the other is merged into it) or mark them as different.",
       "keepThis": "Keep this one",
-      "notSame": "Not the same"
+      "notSame": "Not the same",
+      "duplicatesCount": "{count, plural, one {# pair.} other {# pairs.}}",
+      "comparing": "The catalogue is still being compared",
+      "pending": "{count, plural, one {# item left to compare. It happens on its own, in the background.} other {# items left to compare. It happens on its own, in the background.}}"
     },
     "import": {
       "title": "Import to catalog",
@@ -1555,8 +1564,7 @@
       "importN": "Import {{count}}",
       "alreadyImported": "Already imported",
       "summary": "{{created}} imported · {{existing}} already there · {{failed}} failed",
-      "checkQuality": "Review catalog quality",
-      "pickHobby": "Pick a hobby to start"
+      "checkQuality": "Review catalog quality"
     },
     "nav": {
       "title": "Administration",
@@ -2116,7 +2124,8 @@
     "title": "My proposals",
     "lead": "Items you have proposed to the catalog and their review status.",
     "empty": "You have not proposed any items yet.",
-    "emptyText": "If something is missing from the catalog, propose it from the hobby catalog."
+    "emptyText": "If something is missing from the catalog, propose it from the hobby catalog.",
+    "new": "Suggest something new"
   },
   "itemActions": {
     "login": "Sign in to add it to your collection",
@@ -2309,7 +2318,6 @@
     "widgetCount": "{{count}} widgets",
     "view": "View",
     "edit": "Edit",
-    "back": "Back",
     "editTitle": "Edit dashboard",
     "save": "Save",
     "saved": "Dashboard saved",
@@ -2415,7 +2423,8 @@
     "emptyUser": "No visible activity.",
     "notFound": "The activity does not exist or is not visible.",
     "reportComment": "Report comment",
-    "inCommunity": "in"
+    "inCommunity": "in",
+    "findPeople": "Discover communities"
   },
   "friends": {
     "title": "Friends",
@@ -3017,7 +3026,8 @@
     "pickMore": "There is more in your collection: search for it by name.",
     "pickOther": "Choose another one",
     "worth": "Worth about {{price}}",
-    "usePrice": "Use this price"
+    "usePrice": "Use this price",
+    "browse": "Browse the market"
   },
   "scan": {
     "preparing": "Getting the reader ready…",
@@ -3629,7 +3639,8 @@
     "offerItem": "Post a trade of {{title}} on the marketplace",
     "emptyTitle": "No possible trades yet",
     "emptyText": "When someone has something on your wishlist and wants something you offer, they will show up here.",
-    "emptyNoOffer": "Tick \"For trade\" in the details of your copies (on each item's page) so we can find trades for you."
+    "emptyNoOffer": "Tick \"For trade\" in the details of your copies (on each item's page) so we can find trades for you.",
+    "explore": "Explore hobbies"
   },
   "loans": {
     "pageTitle": "Loans",
@@ -3663,7 +3674,8 @@
     "confirmHide": "Remove \"{{title}}\" from what was lent to you?",
     "emptyLent": "You haven't lent anything",
     "emptyLentText": "Open something in your collection and press \"Lend\" to note who you lent it to.",
-    "emptyBorrowed": "Nobody has lent you anything"
+    "emptyBorrowed": "Nobody has lent you anything",
+    "explore": "Explore hobbies"
   },
   "bulk": {
     "start": "Select",
@@ -4222,5 +4234,12 @@
     "choose": "Choose dashboard",
     "create": "Create one for {{name}}",
     "remove": "Show none"
+  },
+  "hobbyFilter": {
+    "hobby": "Hobby",
+    "section": "Game",
+    "general": "General",
+    "several": "Several hobbies",
+    "noSection": "No game"
   }
 }

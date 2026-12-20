@@ -13,7 +13,7 @@ public interface MarketplaceCatalog {
 	boolean removeListing(UUID listingId);
 
 	/** @param path ruta de la web al anuncio */
-	record ListingRef(UUID id, UUID sellerId, String title, String path) {
+	record ListingRef(UUID id, UUID sellerId, String title, String path, UUID hobbyId) {
 	}
 
 }

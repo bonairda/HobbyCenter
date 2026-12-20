@@ -801,7 +801,9 @@ export class Catalog {
     });
   }
 
+  private facetsTurn = 0;
   private fetchFacets(): void {
+    const turn = ++this.facetsTurn;
     const type = this.searchType();
     if (!type || this.filterable().length === 0) {
       this.facets.set({});
@@ -820,9 +822,10 @@ export class Catalog {
         for (const f of list) {
           map[f.key] = Object.fromEntries(f.values.map((v) => [v.value, v.count]));
         }
-        this.facets.set(map);
+        // Los de la búsqueda anterior pueden tardar más que los de esta
+        if (turn === this.facetsTurn) this.facets.set(map);
       })
-      .catch(() => this.facets.set({}));
+      .catch(() => turn === this.facetsTurn && this.facets.set({}));
   }
 
   protected loadMore(): void {

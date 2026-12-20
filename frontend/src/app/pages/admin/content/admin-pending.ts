@@ -1,5 +1,5 @@
 import { distinction } from '../../../shared/distinction';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import {
@@ -13,8 +13,11 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { HobbyChips, hobbyFilter } from '../../../shared/hobby-filter';
 import { Api } from '../../../api/api';
 import { autocompleteItems } from '../../../api/fn/items-controller/autocomplete-items';
+import { countPendingItems } from '../../../api/fn/admin-items-controller/count-pending-items';
+import { PendingCountView } from '../../../api/models/pending-count-view';
 import { listPendingItems } from '../../../api/fn/admin-items-controller/list-pending-items';
 import { listSimilarItems } from '../../../api/fn/item-scan-controller/list-similar-items';
 import { mergeItem } from '../../../api/fn/admin-items-controller/merge-item';
@@ -25,13 +28,19 @@ import { ItemSuggestionView } from '../../../api/models/item-suggestion-view';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { problemKey } from '../../../core/errors/problem';
 import { Dialogs } from '../../../shared/dialogs';
-
-/** Cola de revisión de propuestas (/admin/items/pending), las más antiguas primero. */
 import { EmptyState } from '../../../shared/states';
+
+const SIZE = 20;
+
+/**
+ * Cola de revisión de propuestas (/admin/items/pending?hobby=&section=), de un hobby cada vez y las
+ * más antiguas primero.
+ */
 @Component({
   selector: 'hc-admin-pending',
   imports: [
     EmptyState,
+    HobbyChips,
     DatePipe,
     RouterLink,
     MatAutocompleteModule,
@@ -45,7 +54,8 @@ import { EmptyState } from '../../../shared/states';
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('admin.pending.title') }}</h1>
-      <p class="lead">{{ t('admin.pending.lead', { count: total() }) }}</p>
+      <p class="lead">{{ t('admin.pending.lead', { count: everything() }) }}</p>
+      <hc-hobby-chips [filter]="filter" />
       @if (loaded() && items().length === 0) {
         <hc-empty-state icon="task_alt" [title]="t('admin.pending.empty')" />
       }
@@ -61,7 +71,7 @@ import { EmptyState } from '../../../shared/states';
                   item.title
                 }}</a>
                 <div class="meta">
-                  {{ item.hobby }} · {{ item.contentTypeName }} ·
+                  {{ item.contentTypeName }} ·
                   {{ item.createdAt | date: 'short' : undefined : language.current() }}
                 </div>
                 @if (similar()[item.id]?.length) {
@@ -114,9 +124,21 @@ import { EmptyState } from '../../../shared/states';
           </mat-card-content>
         </mat-card>
       }
+      @if (items().length < total()) {
+        <div class="more">
+          <button mat-stroked-button (click)="more()" [disabled]="loading()">
+            {{ t('catalog.more') }} ({{ items().length }}/{{ total() }})
+          </button>
+        </div>
+      }
     </ng-container>
   `,
   styles: `
+    .more {
+      display: flex;
+      justify-content: center;
+      margin: 16px 0;
+    }
     .similar {
       margin-top: 4px;
       font: var(--mat-sys-body-small);
@@ -165,7 +187,7 @@ import { EmptyState } from '../../../shared/states';
     }
   `,
 })
-export class AdminPending implements OnInit {
+export class AdminPending {
   protected readonly distinction = distinction;
   private readonly api = inject(Api);
   private readonly snack = inject(MatSnackBar);
@@ -173,20 +195,54 @@ export class AdminPending implements OnInit {
   protected readonly language = inject(LanguageService);
   private readonly dialogs = inject(Dialogs);
 
+  private readonly counts = signal<PendingCountView[] | null>(null);
+  protected readonly everything = computed(() =>
+    (this.counts() ?? []).reduce((n, c) => n + c.count, 0),
+  );
+  /** Hobby (y juego, en las cartas), con sus propuestas por revisar (ADR-192). */
+  protected readonly filter = hobbyFilter({
+    remember: 'admin',
+    counts: this.counts,
+    all: true,
+    sections: true,
+  });
   protected readonly items = signal<ItemCardView[]>([]);
   protected readonly total = signal(0);
   protected readonly loaded = signal(false);
+  protected readonly loading = signal(false);
+  private page = 0;
   protected readonly suggestions = signal<ItemSuggestionView[]>([]);
   protected readonly similar = signal<Record<string, ItemCardView[]>>({});
   private debounce: ReturnType<typeof setTimeout> | undefined;
 
-  ngOnInit(): void {
-    this.load();
+  constructor() {
+    this.recount();
+    effect(() => {
+      this.filter.section();
+      if (this.filter.hobby()) untracked(() => this.load(0));
+    });
   }
 
-  private load(): void {
-    this.api.invoke(listPendingItems, { size: 50 }).then((p) => {
-      this.items.set(p.content);
+  private recount(): void {
+    this.api
+      .invoke(countPendingItems)
+      .then((c) => this.counts.set(c))
+      .catch(() => this.counts.set(this.counts() ?? []));
+  }
+
+  protected more(): void {
+    this.load(this.page + 1);
+  }
+
+  private load(page: number): void {
+    const scope = { hobby: this.filter.hobby() ?? '', section: this.filter.section() };
+    this.loading.set(true);
+    const request = this.api.invoke(listPendingItems, { ...scope, page, size: SIZE }).then((p) => {
+      // Se ha elegido otro mientras llegaba
+      if (scope.hobby !== this.filter.hobby() || scope.section !== this.filter.section()) return;
+      const before = page ? this.items() : [];
+      this.page = page;
+      this.items.set([...before, ...p.content.filter((i) => !before.some((b) => b.id === i.id))]);
       this.total.set(p.totalElements);
       this.loaded.set(true);
       // Posibles duplicados de cada propuesta (mismo tipo, título parecido; ADR-064)
@@ -197,6 +253,11 @@ export class AdminPending implements OnInit {
           .catch(() => undefined);
       }
     });
+    request
+      .catch((e) =>
+        this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }),
+      )
+      .finally(() => this.loading.set(false));
   }
 
   protected publish(item: ItemCardView): void {
@@ -250,7 +311,8 @@ export class AdminPending implements OnInit {
     request
       .then(() => {
         this.snack.open(this.transloco.translate(key), undefined, { duration: 3000 });
-        this.load();
+        this.recount();
+        this.load(0);
       })
       .catch((e) =>
         this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }),

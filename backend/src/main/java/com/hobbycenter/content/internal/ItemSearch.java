@@ -61,6 +61,21 @@ class ItemSearch {
 	record Result(List<UUID> ids, long total) {
 	}
 
+	/** Propuestas pendientes de un tipo por valor de su atributo de sección («» si no tiene). */
+	Map<String, Long> pending(UUID contentTypeId, String sectionAttribute) {
+		Map<String, Long> out = new java.util.LinkedHashMap<>();
+		jdbc.sql("""
+				SELECT coalesce(attributes ->> CAST(:attr AS text), ''), count(*) FROM items
+				WHERE content_type_id = :type AND status = 'PENDING_REVIEW' AND deleted_at IS NULL
+				GROUP BY 1 ORDER BY 1
+				""")
+			.param("attr", sectionAttribute)
+			.param("type", contentTypeId)
+			.query((rs, n) -> out.put(rs.getString(1), rs.getLong(2)))
+			.list();
+		return out;
+	}
+
 	Result search(Criteria c) {
 		if (c.contentTypeIds() != null && c.contentTypeIds().isEmpty()) {
 			return new Result(List.of(), 0);
@@ -95,6 +110,24 @@ class ItemSearch {
 	 */
 	/** Valores como mucho por faceta: las listas abiertas (ediciones, ilustradores…) pueden ser largas. */
 	static final int FACET_VALUES = 2000;
+
+	/** Como valores de un {@link AttrFilter}: los items que no tienen ese dato. */
+	static final List<String> MISSING = java.util.Collections.unmodifiableList(new ArrayList<>());
+
+	/** Lo que cumple la búsqueda, por hobby. */
+	Map<UUID, Long> countByHobby(Criteria c) {
+		if (c.contentTypeIds() != null && c.contentTypeIds().isEmpty()) {
+			return Map.of();
+		}
+		Map<String, Object> params = new LinkedHashMap<>();
+		StringBuilder where = where(c, c.attributes(), params);
+		Map<UUID, Long> out = new LinkedHashMap<>();
+		bind(jdbc.sql("SELECT i.hobby_id, count(*) FROM items i WHERE " + where + " GROUP BY i.hobby_id ORDER BY 2 DESC"),
+				params)
+			.query((rs, n) -> out.put(rs.getObject(1, UUID.class), rs.getLong(2)))
+			.list();
+		return out;
+	}
 
 	Map<String, Long> facet(Criteria c, String key, AttributeType type) {
 		if (c.contentTypeIds() != null && c.contentTypeIds().isEmpty()) {
@@ -282,7 +315,14 @@ class ItemSearch {
 				}
 				yield "(" + String.join(" OR ", parts) + ")";
 			}
-			case ENUM, URL, ITEM_REF -> anyContains(f, p, params, false);
+			case ENUM, URL, ITEM_REF -> {
+				if (f.values() == MISSING) {
+					// Sin ese dato: solo lo pide la administración (ADR-192)
+					params.put(p + "k", f.key());
+					yield "COALESCE(i.attributes ->> :" + p + "k, '') = ''";
+				}
+				yield anyContains(f, p, params, false);
+			}
 		};
 	}
 

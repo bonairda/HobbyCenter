@@ -24,6 +24,7 @@ import com.hobbycenter.content.internal.ItemDtos.ItemCardView;
 import com.hobbycenter.content.internal.ItemDtos.ItemDetailView;
 import com.hobbycenter.content.internal.ItemDtos.ItemRelationView;
 import com.hobbycenter.content.internal.ItemDtos.MergeItemRequest;
+import com.hobbycenter.content.internal.ItemDtos.PendingCountView;
 import com.hobbycenter.content.internal.ItemDtos.RejectItemRequest;
 import com.hobbycenter.shared.web.ApiException;
 import com.hobbycenter.shared.web.PageResponse;
@@ -47,19 +48,26 @@ class AdminItemsController {
 	@GetMapping("/items")
 	@PreAuthorize("hasAuthority('content.item.write') or hasAuthority('content.item.moderate')")
 	PageResponse<ItemCardView> listAdminItems(@RequestParam(required = false) String hobby,
-			@RequestParam(required = false) String type, @RequestParam(required = false) String q,
-			@RequestParam(required = false) List<Item.Status> status, @RequestParam(required = false) String sort,
+			@RequestParam(required = false) String section, @RequestParam(required = false) String type,
+			@RequestParam(required = false) String q, @RequestParam(required = false) List<Item.Status> status, @RequestParam(required = false) String sort,
 			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "24") int size) {
 		Set<Item.Status> statuses = status == null || status.isEmpty() ? Set.of() : EnumSet.copyOf(status);
-		return service.adminSearch(hobby, type, q, statuses, sort == null ? "createdAt,desc" : sort, page, size);
+		return service.adminSearch(hobby, section, type, q, statuses, sort == null ? "createdAt,desc" : sort, page, size);
 	}
 
 	/** Propuestas pendientes, las más antiguas primero. */
 	@GetMapping("/items/pending")
 	@PreAuthorize("hasAuthority('content.item.moderate')")
 	PageResponse<ItemCardView> listPendingItems(@RequestParam(required = false) String hobby,
-			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "24") int size) {
-		return service.adminSearch(hobby, null, null, Set.of(Item.Status.PENDING_REVIEW), null, page, size);
+			@RequestParam(required = false) String section, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "24") int size) {
+		return service.adminSearch(hobby, section, null, null, Set.of(Item.Status.PENDING_REVIEW), null, page, size);
+	}
+
+	/** Cuántas propuestas esperan en cada hobby y, si se divide, en cada sección (ADR-192). */
+	@GetMapping("/items/pending/counts")
+	@PreAuthorize("hasAuthority('content.item.moderate')")
+	List<PendingCountView> countPendingItems() {
+		return service.pendingCounts();
 	}
 
 	@PostMapping("/items")

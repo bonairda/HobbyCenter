@@ -31,6 +31,7 @@ test('cartas: se elige el juego antes de entrar y no se mezclan', async ({ page,
   await page.reload();
   await expect(page.locator('h1')).toContainText('Pokémon');
   await page.getByRole('tab', { name: 'Lanzamientos' }).click();
+  await expect(page).toHaveURL(/\/h\/tcg\/releases/);
   await expect(page.locator('hc-hobby-tabs .section')).toContainText('Pokémon');
 
   // Cambiar de juego vuelve al mismo apartado

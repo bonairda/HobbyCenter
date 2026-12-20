@@ -11,6 +11,7 @@ import { PageResponseItemCardView } from '../../models/page-response-item-card-v
 
 export interface ListAdminItems$Params {
   hobby?: string;
+  section?: string;
   type?: string;
   q?: string;
   status?: Array<'PENDING_REVIEW' | 'PUBLISHED' | 'REJECTED' | 'MERGED'>;
@@ -23,6 +24,7 @@ export function listAdminItems(http: HttpClient, rootUrl: string, params?: ListA
   const rb = new RequestBuilder(rootUrl, listAdminItems.PATH, 'get');
   if (params) {
     rb.query('hobby', params.hobby, {});
+    rb.query('section', params.section, {});
     rb.query('type', params.type, {});
     rb.query('q', params.q, {});
     rb.query('status', params.status, {});

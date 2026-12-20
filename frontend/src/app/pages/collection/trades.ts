@@ -1,8 +1,9 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { HobbyChips, hobbyFilter, tallyBy } from '../../shared/hobby-filter';
 import { Api } from '../../api/api';
 import { listTradeSuggestions } from '../../api/fn/trades-controller/list-trade-suggestions';
 import { TradeSuggestionsView } from '../../api/models/trade-suggestions-view';
@@ -17,6 +18,7 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
 @Component({
   selector: 'hc-trades',
   imports: [
+    HobbyChips,
     RouterLink,
     MatButtonModule,
     MatIconModule,
@@ -31,7 +33,8 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
       <p class="lead">{{ t('trades.lead') }}</p>
       @if (data(); as d) {
         <p class="counts">{{ t('trades.counts', { offering: d.offering, wishing: d.wishing }) }}</p>
-        @for (m of d.matches; track m.user.username) {
+        <hc-hobby-chips [filter]="filter" />
+        @for (m of shown(); track m.user.username) {
           <article class="match">
             <header>
               <a class="who" [routerLink]="['/u', m.user.username]">
@@ -49,7 +52,7 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
               <section>
                 <h2>{{ t('trades.theyHave') }}</h2>
                 <ul>
-                  @for (i of m.theyHave; track i.id) {
+                  @for (i of filter.only(m.theyHave, hobbyOf); track i.id) {
                     <li>
                       <a [routerLink]="['/h', i.hobby, 'items', i.id]">{{ i.title }}</a>
                     </li>
@@ -82,7 +85,9 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
             icon="swap_horiz"
             [title]="t('trades.emptyTitle')"
             [text]="t(d.offering ? 'trades.emptyText' : 'trades.emptyNoOffer')"
-          />
+          >
+            <a mat-flat-button routerLink="/explore">{{ t('trades.explore') }}</a>
+          </hc-empty-state>
         }
       } @else {
         <hc-skeleton-grid [count]="2" layout="list" />
@@ -166,6 +171,22 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
 export class Trades {
   private readonly api = inject(Api);
   protected readonly data = signal<TradeSuggestionsView | null>(null);
+  protected readonly hobbyOf = (i: { hobby: string }) => i.hobby;
+  /** Por el hobby de lo que podrías conseguir; a cambio pueden querer algo de otro (ADR-192). */
+  protected readonly filter = hobbyFilter({
+    remember: 'mine',
+    counts: computed(() => {
+      const matches = this.data()?.matches;
+      if (!matches) return null;
+      const people = matches.flatMap((m) => [...new Set(m.theyHave.map(this.hobbyOf))]);
+      return tallyBy(people, (hobby) => hobby);
+    }),
+  });
+  protected readonly shown = computed(() =>
+    (this.data()?.matches ?? []).filter(
+      (m) => this.filter.only(m.theyHave, this.hobbyOf).length > 0,
+    ),
+  );
 
   constructor() {
     this.api

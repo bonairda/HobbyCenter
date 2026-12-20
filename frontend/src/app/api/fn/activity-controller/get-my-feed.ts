@@ -10,6 +10,7 @@ import { RequestBuilder } from '../../request-builder';
 import { ActivityPage } from '../../models/activity-page';
 
 export interface GetMyFeed$Params {
+  hobby?: string;
   cursor?: string;
   size?: number;
 }
@@ -17,6 +18,7 @@ export interface GetMyFeed$Params {
 export function getMyFeed(http: HttpClient, rootUrl: string, params?: GetMyFeed$Params, context?: HttpContext): Observable<StrictHttpResponse<ActivityPage>> {
   const rb = new RequestBuilder(rootUrl, getMyFeed.PATH, 'get');
   if (params) {
+    rb.query('hobby', params.hobby, {});
     rb.query('cursor', params.cursor, {});
     rb.query('size', params.size, {});
   }

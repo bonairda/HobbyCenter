@@ -67,6 +67,17 @@ class GlobalSearchTests {
 				.containsExactly("Hilo " + word);
 		});
 
+		// Por hobby (ADR-192): en cuáles hay algo, y solo los items del elegido
+		assertThat(mvc.get().uri("/api/v1/items/search-hobbies?q=" + word).exchange()).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$[*].hobby").asArray().containsExactly("gaming");
+			assertThat(json).extractingPath("$[0].count").isEqualTo(1);
+		});
+		jdbc.sql("UPDATE hobbies SET status = 'ACTIVE' WHERE slug = 'books'").update();
+		assertThat(mvc.get().uri("/api/v1/search?q=" + word + "&hobby=books").exchange()).bodyJson()
+			.extractingPath("$.groups[*].type")
+			.asArray()
+			.containsExactly("PERSON", "SHOP", "COMMUNITY", "TOPIC");
+
 		// La autora de la comunidad privada sí ve su tema; otra persona, no
 		assertThat(send(ana, HttpMethod.GET, "/api/v1/search?q=" + word + "&types=TOPIC", null)).bodyJson()
 			.extractingPath("$.groups[0].hits[*].title")

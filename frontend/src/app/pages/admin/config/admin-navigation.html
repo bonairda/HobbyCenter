@@ -99,7 +99,7 @@
     </div>
     <div class="list section">
       @for (item of byScope()[scope]; track item.id) {
-        <div class="row" [class.child]="item.parentId" [class.off]="!item.visible">
+        <div class="row entry" [class.child]="item.parentId" [class.off]="!item.visible">
           <mat-icon>{{ item.icon || 'link' }}</mat-icon>
           <div class="info">
             <strong>{{ label(item.label) }}</strong>

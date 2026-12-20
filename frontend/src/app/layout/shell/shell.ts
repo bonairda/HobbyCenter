@@ -3,6 +3,8 @@ import { AddMenu, canAddAt } from './add-menu';
 import { ConnectionService } from '../../core/network/connection.service';
 import { GlobalSearch } from './global-search';
 import { HobbyTabs } from './hobby-tabs';
+import { ToTop } from './to-top';
+import { BackService } from '../../core/navigation/back.service';
 import { isSearchShortcut } from './search-shortcut';
 import {
   Component,
@@ -106,6 +108,7 @@ function rank(list: readonly string[], slug: string): number {
     AddMenu,
     GlobalSearch,
     HobbyTabs,
+    ToTop,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -166,6 +169,14 @@ export class Shell {
     const who = this.auth.impersonating()?.username;
     await this.auth.endImpersonation();
     await this.router.navigateByUrl(who ? '/admin/users?q=' + encodeURIComponent(who) : '/admin');
+  }
+  private readonly back = inject(BackService);
+  /** En el inicio no hay a dónde volver. */
+  protected readonly canGoBack = signal(false);
+
+  /** La pantalla anterior; si se entró directo, la de encima (el hobby, la administración…). */
+  protected goBack(): void {
+    this.back.leave(parentOf(this.router.url));
   }
   protected readonly navigation = inject(NavigationService);
   protected readonly activity = inject(Activity);
@@ -323,6 +334,7 @@ export class Shell {
       .subscribe((e) => {
         const slug = /^\/h\/([^/?#]+)/.exec((e as NavigationEnd).urlAfterRedirects)?.[1];
         this.currentHobby.set(slug ?? null);
+        this.canGoBack.set(!/^\/(?:[?#]|$)/.test((e as NavigationEnd).urlAfterRedirects));
         this.inCommunity.set((e as NavigationEnd).urlAfterRedirects.startsWith('/c/'));
         this.canAdd.set(canAddAt((e as NavigationEnd).urlAfterRedirects));
         this.choosing.set(
@@ -373,6 +385,36 @@ export class Shell {
     void this.auth.savePreferences({ language: lang });
   }
 }
+
+/** La pantalla de la que cuelga una dirección: `/h/cartas/lists/3` → `/h/cartas/lists`. */
+export function parentOf(url: string): string {
+  const path = url.split(/[?#]/)[0].split('/').filter(Boolean);
+  const [root, first, second] = path;
+  if (root === 'h')
+    return path.length < 3
+      ? '/'
+      : path.length > 3 && LISTS.has(second)
+        ? `/h/${first}/${second}`
+        : `/h/${first}`;
+  if (root === 'c') return path.length > 2 ? `/c/${first}` : '/communities';
+  // Las pantallas de una persona o de una tienda, a su página
+  if ((root === 'u' || root === 'shop') && path.length > 2) return `/${root}/${first}`;
+  return PARENTS.has(root) && path.length > 1 ? '/' + root : '/';
+}
+
+/** Apartados de un hobby con fichas debajo. */
+const LISTS = new Set(['lists', 'sets', 'catalog']);
+/** Pantallas con otras debajo. */
+const PARENTS = new Set([
+  'admin',
+  'dashboards',
+  'lists',
+  'marketplace',
+  'messages',
+  'reservations',
+  'settings',
+  'support',
+]);
 
 const DISMISSED_KEY = 'hc-dismissed-announcements';
 

@@ -17,6 +17,9 @@ public interface ListCatalog {
 	/** Dueño de una lista no borrada. */
 	Optional<UUID> owner(UUID listId);
 
+	/** Hobby de una lista no borrada; vacío si es de varios. */
+	Optional<UUID> hobby(UUID listId);
+
 	/**
 	 * Moderación: hace privada una lista pública (deja de verla nadie más que su dueño).
 	 * @return {@code false} si ya era privada o no existe

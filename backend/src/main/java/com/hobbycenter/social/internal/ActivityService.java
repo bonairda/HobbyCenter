@@ -100,12 +100,25 @@ class ActivityService {
 
 	/** Feed: actividad propia, de seguidos y de amigos. */
 	@Transactional(readOnly = true)
-	ActivityPage feed(UUID viewer, UUID cursor, int size) {
+	ActivityPage feed(UUID viewer, String hobby, UUID cursor, int size) {
+		UUID hobbyId = hobby == null || hobby.isBlank() ? null
+				: com.hobbycenter.shared.web.HobbyCount.GENERAL.equals(hobby) ? ActivityStore.NONE : catalog.activeHobby(hobby).orElseThrow(() -> ApiException.notFound("Hobby")).id();
+		return page(feedActors(viewer), hobbyId, viewer, cursor, size);
+	}
+
+	/** Cuánto hay de cada hobby en el feed (ADR-192). */
+	@Transactional(readOnly = true)
+	List<com.hobbycenter.shared.web.HobbyCount> feedHobbies(UUID viewer) {
+		return com.hobbycenter.shared.web.HobbyCount.of(store.countByHobby(feedActors(viewer), viewer),
+				catalog.hobbySlugs());
+	}
+
+	private Set<UUID> feedActors(UUID viewer) {
 		Set<UUID> actors = new HashSet<>(graph.following(viewer));
 		actors.addAll(graph.friends(viewer));
 		actors.removeAll(graph.blockedEitherWay(viewer));
 		actors.add(viewer);
-		return page(actors, viewer, cursor, size);
+		return actors;
 	}
 
 	@Transactional(readOnly = true)
@@ -114,7 +127,7 @@ class ActivityService {
 		if (!users.canSee(owner, viewer, owner.showActivity())) {
 			throw ApiException.forbidden("private-content", "This section is private");
 		}
-		return page(Set.of(owner.id()), viewer, cursor, size);
+		return page(Set.of(owner.id()), null, viewer, cursor, size);
 	}
 
 	@Transactional(readOnly = true)
@@ -126,17 +139,17 @@ class ActivityService {
 	/** Actividad reciente de un usuario vista por {@code viewer} (widget del dashboard). */
 	@Transactional(readOnly = true)
 	List<ActivityView> recent(UUID actorId, UUID viewer, int limit) {
-		return page(Set.of(actorId), viewer, null, limit).content();
+		return page(Set.of(actorId), null, viewer, null, limit).content();
 	}
 
-	private ActivityPage page(Set<UUID> actors, UUID viewer, UUID cursor, int size) {
+	private ActivityPage page(Set<UUID> actors, UUID hobbyId, UUID viewer, UUID cursor, int size) {
 		int limit = Math.clamp(size, 1, 50);
 		Context ctx = new Context(viewer);
 		List<ActivityView> result = new ArrayList<>();
 		UUID before = cursor;
 		boolean more = true;
 		for (int round = 0; round < MAX_ROUNDS && result.size() < limit && more; round++) {
-			List<Activity> batch = store.page(actors, viewer, before, limit * 2);
+			List<Activity> batch = store.page(actors, hobbyId, viewer, before, limit * 2);
 			more = batch.size() == limit * 2;
 			if (batch.isEmpty()) {
 				break;

@@ -10,6 +10,7 @@ import { RequestBuilder } from '../../request-builder';
 import { PageResponseItemCardView } from '../../models/page-response-item-card-view';
 
 export interface ListMyProposals$Params {
+  hobby?: string;
   page?: number;
   size?: number;
 }
@@ -17,6 +18,7 @@ export interface ListMyProposals$Params {
 export function listMyProposals(http: HttpClient, rootUrl: string, params?: ListMyProposals$Params, context?: HttpContext): Observable<StrictHttpResponse<PageResponseItemCardView>> {
   const rb = new RequestBuilder(rootUrl, listMyProposals.PATH, 'get');
   if (params) {
+    rb.query('hobby', params.hobby, {});
     rb.query('page', params.page, {});
     rb.query('size', params.size, {});
   }

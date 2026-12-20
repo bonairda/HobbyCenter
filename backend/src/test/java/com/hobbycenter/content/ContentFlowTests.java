@@ -119,6 +119,9 @@ class ContentFlowTests {
 		assertThat(send(other, "GET", "/api/v1/items/" + itemId, null)).hasStatus(HttpStatus.NOT_FOUND);
 		assertThat(send(ana, "GET", "/api/v1/items/" + itemId, null)).hasStatusOk();
 		search("q=dominion").extractingPath("$.totalElements").isEqualTo(0);
+		assertThat(send(ana, "GET", "/api/v1/me/proposals/hobbies", null)).bodyJson()
+			.extractingPath("$[0].count")
+			.isEqualTo(1);
 		assertThat(send(ana, "GET", "/api/v1/me/proposals", null)).hasStatusOk()
 			.bodyJson()
 			.extractingPath("$.content[0].id")

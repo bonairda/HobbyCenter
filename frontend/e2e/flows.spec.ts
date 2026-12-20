@@ -119,7 +119,8 @@ test('moderación: un enlace sospechoso de una cuenta nueva va a revisión y se 
   // Moderación lo ve en la revisión preventiva y lo retira
   const admin = await browser.newPage();
   await login(admin, { email: ADMIN_EMAIL, username: '' });
-  await admin.goto('/admin/reports');
+  // La comunidad no es de ningún hobby: sus reportes salen en «General» (ADR-192)
+  await admin.goto('/admin/reports?hobby=general');
   await admin.getByRole('radio', { name: 'Revisión preventiva' }).click();
   const card = admin.locator('mat-card', { hasText: '@' + newbie.username });
   await expect(card).toBeVisible();
