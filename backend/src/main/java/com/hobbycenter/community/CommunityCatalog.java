@@ -34,7 +34,7 @@ public interface CommunityCatalog {
 	/**
 	 * @param path ruta de la web al post (topic con ancla)
 	 */
-	record PostRef(UUID id, UUID topicId, UUID authorId, String excerpt, String path) {
+	record PostRef(UUID id, UUID topicId, UUID authorId, String excerpt, String path, UUID hobbyId) {
 	}
 
 	record TopicRef(UUID id, String title, String communitySlug, String communityName) {

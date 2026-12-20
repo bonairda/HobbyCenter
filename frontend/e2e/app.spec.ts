@@ -458,15 +458,13 @@ test('calidad del catálogo: el item de pruebas sale como incompleto', async ({ 
 test('importación guiada: elegir hobby y ver sus fuentes', async ({ page }) => {
   const email = process.env['E2E_ADMIN_EMAIL'] ?? 'e2e-admin@hobbycenter.test';
   await login(page, { email, username: '' });
-  // Con la lista de hobbies lenta, el desplegable espera desactivado (vacío no se abriría)
-  await page.route('**/api/v1/hobbies', async (route) => {
-    await new Promise((r) => setTimeout(r, 1000));
-    await route.continue();
-  });
   await page.goto('/admin/import');
-  await expect(page.getByText('Elige un hobby para empezar')).toBeVisible();
-  await page.getByRole('combobox', { name: 'Hobby' }).click();
-  await page.getByRole('option', { name: 'Videojuegos' }).click();
+  const hobbies = page.getByRole('listbox', { name: 'Hobby' });
+  // Siempre hay uno elegido (ADR-192)
+  await expect(hobbies.getByRole('option', { selected: true })).toHaveCount(1);
+  await hobbies.getByRole('option', { name: 'Libros' }).click();
+  await expect(page).toHaveURL(/hobby=books/);
+  await hobbies.getByRole('option', { name: 'Videojuegos' }).click();
   await expect(page).toHaveURL(/hobby=gaming/);
   // Con fuentes activas, se eligen; sin ninguna, se enlaza a configurarlas
   await expect(

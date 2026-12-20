@@ -39,7 +39,7 @@ class CommunityCatalogService implements CommunityCatalog {
 			Community c = (Community) row[2];
 			String body = p.body();
 			return new PostRef(p.id(), t.id(), p.authorId(), body.length() > 120 ? body.substring(0, 117) + "…" : body,
-					"/c/" + c.slug() + "/t/" + t.id() + "#post-" + p.id());
+					"/c/" + c.slug() + "/t/" + t.id() + "#post-" + p.id(), c.hobbyId());
 		});
 	}
 

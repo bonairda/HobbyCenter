@@ -10,6 +10,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { HobbyChips, hobbyFilter, tallyBy } from '../../shared/hobby-filter';
 import { Api } from '../../api/api';
 import { createList } from '../../api/fn/lists-controller/create-list';
 import { listMyLists } from '../../api/fn/lists-controller/list-my-lists';
@@ -27,6 +28,7 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
 @Component({
   selector: 'hc-my-lists',
   imports: [
+    HobbyChips,
     SkeletonGrid,
     EmptyState,
     NgTemplateOutlet,
@@ -65,28 +67,35 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
           <mat-icon>add</mat-icon>{{ t('lists.create') }}
         </button>
       </form>
+      <hc-hobby-chips [filter]="filter" general="hobbyFilter.several" />
       @if (!loaded()) {
         <hc-skeleton-grid [count]="4" layout="list" />
-      } @else if (lists().length === 0) {
+      } @else if (mineHere().length === 0) {
         <hc-empty-state
           icon="format_list_bulleted"
           [title]="t('lists.empty')"
           [text]="t('lists.emptyText')"
         />
       }
-      <ng-container *ngTemplateOutlet="grid; context: { $implicit: lists() }" />
-      @if (shared().length) {
-        <h2>{{ t('listShare.sharedWithMe') }}</h2>
-        <ng-container *ngTemplateOutlet="grid; context: { $implicit: shared() }" />
+      <ng-container *ngTemplateOutlet="grid; context: { $implicit: mineHere() }" />
+      @if (filter.only(shared(), hobbyOf); as list) {
+        @if (list.length) {
+          <h2>{{ t('listShare.sharedWithMe') }}</h2>
+          <ng-container *ngTemplateOutlet="grid; context: { $implicit: list }" />
+        }
       }
-      @if (saved().length) {
-        <h2>{{ t('lists.savedTitle') }}</h2>
-        <ng-container *ngTemplateOutlet="grid; context: { $implicit: saved() }" />
+      @if (filter.only(saved(), hobbyOf); as list) {
+        @if (list.length) {
+          <h2>{{ t('lists.savedTitle') }}</h2>
+          <ng-container *ngTemplateOutlet="grid; context: { $implicit: list }" />
+        }
       }
-      @if (following().length) {
-        <h2>{{ t('lists.followingTitle') }}</h2>
-        <p class="lead">{{ t('lists.followingLead') }}</p>
-        <ng-container *ngTemplateOutlet="grid; context: { $implicit: following() }" />
+      @if (filter.only(following(), hobbyOf); as list) {
+        @if (list.length) {
+          <h2>{{ t('lists.followingTitle') }}</h2>
+          <p class="lead">{{ t('lists.followingLead') }}</p>
+          <ng-container *ngTemplateOutlet="grid; context: { $implicit: list }" />
+        }
       }
       <ng-template #grid let-all>
         <div class="grid">
@@ -199,6 +208,21 @@ export class MyLists implements OnInit {
   /** Las públicas de la gente que sigo. */
   protected readonly following = signal<ListSummaryView[]>([]);
   protected readonly loaded = signal(false);
+  protected readonly hobbyOf = (l: ListSummaryView) => l.hobby;
+  /** Las de un hobby, o las que mezclan varios (ADR-192). */
+  protected readonly filter = hobbyFilter({
+    remember: 'mine',
+    counts: computed(() =>
+      this.loaded()
+        ? tallyBy(
+            [...this.lists(), ...this.shared(), ...this.saved(), ...this.following()],
+            this.hobbyOf,
+          )
+        : null,
+    ),
+    general: 'if-any',
+  });
+  protected readonly mineHere = computed(() => this.filter.only(this.lists(), this.hobbyOf));
   /** Listas con algo dentro, mías o compartidas, de las que puede partir la nueva (ADR-146). */
   protected readonly sources = computed(() =>
     [...this.lists(), ...this.shared(), ...this.saved()].filter((l) => l.itemCount > 0),

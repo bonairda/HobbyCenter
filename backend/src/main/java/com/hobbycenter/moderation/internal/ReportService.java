@@ -29,6 +29,7 @@ import com.hobbycenter.identity.UserModeration;
 import com.hobbycenter.moderation.ModerationEvents.UserWarned;
 import com.hobbycenter.shared.Ids;
 import com.hobbycenter.shared.web.ApiException;
+import com.hobbycenter.shared.web.HobbyCount;
 import com.hobbycenter.shared.web.PageResponse;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -192,22 +193,88 @@ class ReportService {
 		return id;
 	}
 
-	@Transactional(readOnly = true)
-	PageResponse<ReportView> list(Set<Status> statuses, int page, int size) {
-		return list(statuses, null, page, size);
+	private static String only(Boolean automatic) {
+		return automatic == null ? "" : automatic ? " AND automatic" : " AND NOT automatic";
 	}
 
-	/** @param automatic solo los de la revisión preventiva (true), solo los de personas (false) o todos */
-	@Transactional(readOnly = true)
-	PageResponse<ReportView> list(Set<Status> statuses, Boolean automatic, int page, int size) {
-		String only = automatic == null ? "" : automatic ? " AND automatic" : " AND NOT automatic";
+	private static List<String> codes(Set<Status> statuses) {
+		return (statuses.isEmpty() ? Set.of(Status.OPEN, Status.IN_REVIEW) : statuses).stream().map(Enum::name).toList();
+	}
+
+	/** Cuántos hay en cada hobby (ADR-192); sin hobby, los de perfiles, mensajes o listas de varios. */
+	List<HobbyCount> counts(Set<Status> statuses, Boolean automatic) {
+		findHobbies();
+		return HobbyCount.of(jdbc.sql("SELECT hobby_id, count(*) FROM reports WHERE status IN (:st)" + only(automatic) + " GROUP BY hobby_id")
+			.param("st", codes(statuses))
+			.query((rs, n) -> (Map.Entry<UUID, Long>) new java.util.AbstractMap.SimpleEntry<>(
+					rs.getObject(1, UUID.class), rs.getLong(2)))
+			.list(), catalog.hobbySlugs());
+	}
+
+	/**
+	 * Apunta de qué hobby es lo reportado. Se mira al leer la cola y no al reportar: la revisión
+	 * preventiva reporta contenido que aún se está guardando.
+	 */
+	private void findHobbies() {
+		UUID viewer = CurrentUser.idIfPresent().orElse(null);
+		record Unknown(UUID id, String type, UUID target) {
+		}
+		jdbc.sql("SELECT id, target_type, target_id FROM reports WHERE NOT hobby_known ORDER BY created_at DESC LIMIT 500")
+			.query((rs, n) -> new Unknown(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class)))
+			.list()
+			.forEach(r -> jdbc.sql("UPDATE reports SET hobby_id = :h, hobby_known = true WHERE id = :id")
+				.param("h", hobby(r.type(), r.target(), viewer).orElse(null))
+				.param("id", r.id())
+				.update());
+	}
+
+	private java.util.Optional<UUID> hobby(String type, UUID id, UUID viewer) {
+		return switch (type) {
+			case "ITEM" -> items.find(id).map(ItemSummary::hobbyId);
+			case "LIST" -> lists.hobby(id);
+			case "ACTIVITY" -> activities.activity(id, viewer).map(ActivityCatalog.ActivityRef::hobbyId);
+			case "COMMENT" -> activities.comment(id, viewer)
+				.flatMap(c -> activities.activity(c.activityId(), viewer))
+				.map(ActivityCatalog.ActivityRef::hobbyId);
+			case "POST" -> communities.post(id, viewer).map(CommunityCatalog.PostRef::hobbyId);
+			case "REVIEW" -> engagement.review(id)
+				.flatMap(v -> items.find(v.itemId()))
+				.map(ItemSummary::hobbyId);
+			case "LISTING" -> marketplace.listing(id)
+				.map(com.hobbycenter.marketplace.MarketplaceCatalog.ListingRef::hobbyId);
+			default -> java.util.Optional.empty();
+		};
+	}
+
+	/**
+	 * Los abiertos, del más antiguo al más nuevo; los cerrados, al revés.
+	 * @param of slug; {@link HobbyCount#GENERAL}, lo que no es de ninguno; null, todos
+	 * @param automatic solo los de la revisión preventiva (true), solo los de personas (false) o todos
+	 */
+	PageResponse<ReportView> list(Set<Status> statuses, String of, Boolean automatic, int page, int size) {
+		findHobbies();
+		UUID hobbyId = null;
+		String only = only(automatic);
+		if (HobbyCount.GENERAL.equals(of)) {
+			only += " AND hobby_id IS NULL";
+		}
+		else if (of != null && !of.isBlank()) {
+			hobbyId = catalog.hobbySlugs().entrySet()
+				.stream()
+				.filter(e -> e.getValue().equals(of))
+				.findFirst()
+				.map(Map.Entry::getKey)
+				.orElseThrow(() -> ApiException.notFound("Hobby"));
+			only += " AND hobby_id = :hobby";
+		}
+		boolean closed = !statuses.isEmpty() && !statuses.contains(Status.OPEN) && !statuses.contains(Status.IN_REVIEW);
+		Map<String, UUID> byHobby = hobbyId == null ? Map.of() : Map.of("hobby", hobbyId);
 		int s = size <= 0 ? 24 : Math.min(size, 100);
 		int p = Math.max(0, page);
-		List<String> codes = (statuses.isEmpty() ? Set.of(Status.OPEN, Status.IN_REVIEW) : statuses).stream()
-			.map(Enum::name)
-			.toList();
+		List<String> codes = codes(statuses);
 		long total = jdbc.sql("SELECT count(*) FROM reports WHERE status IN (:st)" + only)
 			.param("st", codes)
+			.params(byHobby)
 			.query(Long.class)
 			.single();
 		record Row(UUID id, String type, UUID target, String reason, String details, String status, String resolution,
@@ -215,8 +282,10 @@ class ReportService {
 		}
 		List<Row> rows = jdbc.sql("""
 				SELECT id, target_type, target_id, reason, details, status, resolution, reporter_id, created_at, automatic
-				FROM reports WHERE status IN (:st)""" + only + " ORDER BY created_at LIMIT :limit OFFSET :offset")
+				FROM reports WHERE status IN (:st)""" + only
+					+ " ORDER BY " + (closed ? "updated_at DESC" : "created_at") + ", id LIMIT :limit OFFSET :offset")
 			.param("st", codes)
+			.params(byHobby)
 			.param("limit", s)
 			.param("offset", (long) p * s)
 			.query((rs, n) -> new Row(rs.getObject("id", UUID.class), rs.getString("target_type"),

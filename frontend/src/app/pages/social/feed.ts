@@ -1,14 +1,25 @@
-import { Component } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { Api } from '../../api/api';
+import { countMyFeedByHobby } from '../../api/fn/activity-controller/count-my-feed-by-hobby';
+import { HobbyCount } from '../../api/models/hobby-count';
+import { HobbyChips, hobbyFilter } from '../../shared/hobby-filter';
 import { ActivityList } from '../../shared/activity-list';
 
 /** Feed de actividad (/feed): lo propio, seguidos y amigos. */
 @Component({
   selector: 'hc-feed',
-  imports: [RouterLink, MatButtonModule, MatIconModule, TranslocoDirective, ActivityList],
+  imports: [
+    RouterLink,
+    MatButtonModule,
+    MatIconModule,
+    TranslocoDirective,
+    ActivityList,
+    HobbyChips,
+  ],
   template: `
     <ng-container *transloco="let t">
       <header class="head">
@@ -18,7 +29,10 @@ import { ActivityList } from '../../shared/activity-list';
         >
       </header>
       <p class="lead">{{ t('activity.lead') }}</p>
-      <hc-activity-list />
+      <hc-hobby-chips [filter]="filter" />
+      @if (filter.ready()) {
+        <hc-activity-list [hobby]="filter.hobby() ?? undefined" />
+      }
     </ng-container>
   `,
   styles: `
@@ -35,4 +49,19 @@ import { ActivityList } from '../../shared/activity-list';
     }
   `,
 })
-export class Feed {}
+export class Feed {
+  private readonly counts = signal<HobbyCount[] | null>(null);
+  /** Lo de un hobby cada vez; amistades y listas de varios, en «General» (ADR-192). */
+  protected readonly filter = hobbyFilter({
+    remember: 'mine',
+    counts: this.counts,
+    general: 'if-any',
+  });
+
+  constructor() {
+    inject(Api)
+      .invoke(countMyFeedByHobby)
+      .then((c) => this.counts.set(c))
+      .catch(() => this.counts.set([]));
+  }
+}

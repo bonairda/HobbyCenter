@@ -12,6 +12,7 @@ import { GlobalSearchView } from '../../models/global-search-view';
 export interface SearchEverything$Params {
   q: string;
   types?: Array<string>;
+  hobby?: string;
   limit?: number;
 }
 
@@ -20,6 +21,7 @@ export function searchEverything(http: HttpClient, rootUrl: string, params: Sear
   if (params) {
     rb.query('q', params.q, {});
     rb.query('types', params.types, {});
+    rb.query('hobby', params.hobby, {});
     rb.query('limit', params.limit, {});
   }
 

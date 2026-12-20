@@ -97,9 +97,12 @@ export function pendingRequired(checks: Pick<SetupCheck, 'level' | 'done'>[]): n
                         t('admin.setup.states.' + s.state)
                       }}</span>
                       @if (s.state === 'NEEDS_CREDENTIALS') {
-                        <a class="small" routerLink="/admin/integrations">{{
-                          t('admin.setup.addKey')
-                        }}</a>
+                        <a
+                          class="small"
+                          routerLink="/admin/integrations"
+                          [queryParams]="{ hobby: s.hobby }"
+                          >{{ t('admin.setup.addKey') }}</a
+                        >
                       }
                     </td>
                     <td class="num">{{ s.imported }}</td>

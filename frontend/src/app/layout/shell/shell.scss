@@ -53,6 +53,13 @@
   }
 }
 
+// En el móvil, al lado de la flecha de volver, el inicio ya está en la barra de abajo
+.shell__brand--tucked {
+  @media (max-width: 767.98px) {
+    display: none;
+  }
+}
+
 .shell__spacer {
   flex: 1;
 }

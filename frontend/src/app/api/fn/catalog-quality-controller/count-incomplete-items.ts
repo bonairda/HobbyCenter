@@ -11,6 +11,7 @@ import { IncompleteCountsView } from '../../models/incomplete-counts-view';
 
 export interface CountIncompleteItems$Params {
   hobby?: string;
+  section?: string;
   type?: string;
 }
 
@@ -18,6 +19,7 @@ export function countIncompleteItems(http: HttpClient, rootUrl: string, params?:
   const rb = new RequestBuilder(rootUrl, countIncompleteItems.PATH, 'get');
   if (params) {
     rb.query('hobby', params.hobby, {});
+    rb.query('section', params.section, {});
     rb.query('type', params.type, {});
   }
 

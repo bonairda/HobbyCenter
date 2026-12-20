@@ -86,6 +86,13 @@ class SocialExtrasTests {
 		assertThat(send(ana, "PUT", "/api/v1/me/items/" + game, "{\"inCollection\":true}")).hasStatusOk();
 		String feed = await(bob, "/api/v1/me/feed", body -> verbs(body).contains("ADDED_TO_COLLECTION"));
 		String activity = JsonPath.<List<String>>read(feed, "$.content[?(@.verb == 'ADDED_TO_COLLECTION')].id").getFirst();
+		// Por hobby (ADR-192): la lista, sin hobby, no sale
+		String gameHobby = JsonPath.<List<String>>read(feed, "$.content[?(@.verb == 'ADDED_TO_COLLECTION')].item.hobby").getFirst();
+		assertThat(verbs(body(ana, "/api/v1/me/feed?hobby=" + gameHobby))).contains("ADDED_TO_COLLECTION")
+			.doesNotContain("CREATED_LIST");
+		assertThat(verbs(body(ana, "/api/v1/me/feed?hobby=general"))).contains("CREATED_LIST")
+			.doesNotContain("ADDED_TO_COLLECTION");
+		assertThat(JsonPath.<List<String>>read(body(ana, "/api/v1/me/feed/hobbies"), "$[*].hobby")).contains(gameHobby);
 		String comment = id(send(ana, "POST", "/api/v1/activities/" + activity + "/comments", "{\"body\":\"Spam spam\"}"));
 		assertThat(send(ana, "POST", "/api/v1/reports",
 				"{\"targetType\":\"ACTIVITY\",\"targetId\":\"%s\",\"reason\":\"SPAM\"}".formatted(activity)))

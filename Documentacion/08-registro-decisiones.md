@@ -2491,3 +2491,16 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 **Decisión:** si la descripción no está en el idioma de la web, la ficha ofrece «Traducir». Lo hace el propio navegador si sabe (Chrome y Edge de escritorio); si no, se abre el traductor de Google con el texto puesto.
 
 **Consecuencias:** no se guarda nada ni tiene coste. El texto solo sale de HobbyCenter si la persona lo pide.
+
+### ADR-192 · Todo filtrado por hobby, también la administración <a id="adr-192"></a>
+**Contexto:** «Posibles duplicados» comparaba todo el catálogo (78.600 items) cada vez que se abría, y tardaba más de medio minuto. Varias pantallas mezclaban hobbies. Petición del propietario: «todo debe estar siempre filtrado por hobbies, hasta para la administración».
+
+**Decisión:**
+- **Un filtro común**, `hobbyFilter` con `hc-hobby-chips`: siempre hay un hobby elegido, sin opción «todos» ([ADR-124](#adr-124)). Va en la dirección (`?hobby=&section=`), se recuerda entre pantallas y enseña cuántos hay de cada uno. En las cartas se elige además el juego, en el catálogo, la revisión y la calidad.
+- **Lo que no es de ningún hobby** (perfiles, mensajes, listas de varios) va aparte, en `general`. En la administración, las cartas sin juego salen en «Sin juego» (`section=none`).
+- **Pantallas:** en la administración, catálogo, revisión, calidad, importar, integraciones, noticias, logros, reportes y disputas. Para todos, listas, intercambios, préstamos, mercado, compras y ventas, propuestas, actividad, buscador y perfiles.
+- **Duplicados en segundo plano:** `DuplicateIndex` guarda las parejas en `item_duplicates` y solo vuelve a comparar lo que cambia.
+- **Volver atrás:** una flecha fija en la barra de arriba, en todas las pantallas menos el inicio. Va a la pantalla anterior; si se entró directo, a la que está por encima. Los enlaces con nombre («Volver al catálogo») se mantienen, porque llevan a un sitio concreto.
+- **Subir arriba:** un botón que aparece al bajar más de dos pantallas.
+
+**Consecuencias:** la primera comparación tarda unos 6 minutos en segundo plano, una sola vez; mientras, la pantalla dice cuántos items faltan. `/communities` se queda como está: es donde se descubren, y cada una enseña su hobby.

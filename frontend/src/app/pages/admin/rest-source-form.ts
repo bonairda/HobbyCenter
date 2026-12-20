@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, output, signal } from '@angular/core';
+import { Component, effect, inject, input, OnInit, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -196,6 +196,8 @@ export class RestSourceForm implements OnInit {
   private readonly i18n = inject(TranslocoService);
 
   readonly created = output<string>();
+  /** Hobby que se está mirando: es el que se propone. */
+  readonly forHobby = input<string | null>(null);
 
   protected readonly hobbies = signal<HobbyView[]>([]);
   protected readonly types = signal<{ code: string; name: string }[]>([]);
@@ -242,6 +244,17 @@ export class RestSourceForm implements OnInit {
     authPrefix: '',
   };
   protected attributes: AttrRow[] = [];
+
+  constructor() {
+    effect(() => {
+      const hobby = this.forHobby();
+      untracked(() => {
+        if (!hobby || hobby === this.hobby) return;
+        this.hobby = hobby;
+        this.loadTypes();
+      });
+    });
+  }
 
   ngOnInit(): void {
     void this.api.invoke(listActiveHobbies, {}).then((h) => this.hobbies.set(h));

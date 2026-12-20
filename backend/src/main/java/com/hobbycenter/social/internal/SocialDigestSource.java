@@ -45,7 +45,7 @@ class SocialDigestSource implements DigestSource {
 		int scanned = 0;
 		String self = users.byId(userId).map(com.hobbycenter.identity.UserDirectory.PublicUser::username).orElse(null);
 		outer: while (scanned < MAX_SCAN) {
-			SocialDtos.ActivityPage page = activities.feed(userId, cursor, 50);
+			SocialDtos.ActivityPage page = activities.feed(userId, null, cursor, 50);
 			for (ActivityView a : page.content()) {
 				scanned++;
 				if (!a.createdAt().isAfter(since)) {

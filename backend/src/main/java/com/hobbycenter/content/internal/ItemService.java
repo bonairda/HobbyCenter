@@ -45,6 +45,7 @@ import com.hobbycenter.content.internal.ItemDtos.ItemDetailView;
 import com.hobbycenter.content.internal.ItemDtos.ItemImageRequest;
 import com.hobbycenter.content.internal.ItemDtos.ItemRelationView;
 import com.hobbycenter.content.internal.ItemDtos.ItemSuggestionView;
+import com.hobbycenter.content.internal.ItemDtos.PendingCountView;
 import com.hobbycenter.content.internal.ItemDtos.UpdateItemRequest;
 import com.hobbycenter.entitlements.EntitlementService;
 import com.hobbycenter.files.FileCatalog;
@@ -53,6 +54,7 @@ import com.hobbycenter.shared.admin.AdminActionRecorded;
 import com.hobbycenter.shared.i18n.I18n;
 import com.hobbycenter.shared.security.CurrentUser;
 import com.hobbycenter.shared.web.ApiException;
+import com.hobbycenter.shared.web.HobbyCount;
 import com.hobbycenter.shared.web.GlobalExceptionHandler.FieldErrorItem;
 import com.hobbycenter.shared.web.PageResponse;
 
@@ -252,17 +254,41 @@ class ItemService {
 	}
 
 	@Transactional(readOnly = true)
-	PageResponse<ItemCardView> myProposals(UUID userId, int page, int size) {
-		ItemSearch.Criteria criteria = new ItemSearch.Criteria(null, null, null, null, null, null, List.of(), Set.of(),
+	PageResponse<ItemCardView> myProposals(UUID userId, String hobby, int page, int size) {
+		UUID hobbyId = has(hobby)
+				? catalog.activeHobby(hobby).orElseThrow(() -> ApiException.notFound("Hobby")).id() : null;
+		ItemSearch.Criteria criteria = new ItemSearch.Criteria(null, hobbyId, null, null, null, null, List.of(), Set.of(),
 				userId, ItemSearch.Sort.CREATED_AT, true, page(page), size(size), null);
 		return page(search.search(criteria), criteria, views::card);
+	}
+
+	@Transactional(readOnly = true)
+	List<HobbyCount> myProposalsByHobby(UUID userId) {
+		return HobbyCount.of(search.countByHobby(new ItemSearch.Criteria(null, null, null, null, null, null, List.of(),
+				Set.of(), userId, ItemSearch.Sort.CREATED_AT, true, 0, 1, null)).entrySet(), catalog.hobbySlugs());
+	}
+
+	@Transactional(readOnly = true)
+	List<HobbyCount> hobbiesMatching(String q) {
+		if (!has(q) || q.strip().length() < 2) {
+			return List.of();
+		}
+		List<HobbyCount> counts = HobbyCount.of(
+				search.countByHobby(publicSearch(new PublicQuery(null, null, q, null, null, null, null, 0, 1)).criteria())
+					.entrySet(),
+				catalog.hobbySlugs());
+		String best = autocomplete(q, null, null, 1).stream().map(ItemSuggestionView::hobby).findFirst().orElse(null);
+		return counts.stream()
+			.sorted(java.util.Comparator.comparing((HobbyCount c) -> !Objects.equals(c.hobby(), best))
+				.thenComparing(HobbyCount::count, java.util.Comparator.reverseOrder()))
+			.toList();
 	}
 
 	// --- Administración: listados -------------------------------------------------
 
 	@Transactional(readOnly = true)
-	PageResponse<ItemCardView> adminSearch(String hobby, String type, String q, Set<Item.Status> statuses,
-			String sort, int page, int size) {
+	PageResponse<ItemCardView> adminSearch(String hobby, String section, String type, String q,
+			Set<Item.Status> statuses, String sort, int page, int size) {
 		UUID hobbyId = null;
 		UUID typeId = null;
 		if (has(hobby)) {
@@ -282,12 +308,35 @@ class ItemService {
 				.map(ContentTypeSummary::id)
 				.orElse(Ids.NONE);
 		}
+		List<ItemSearch.AttrFilter> inSection = List.of();
+		String attribute = has(hobby) ? CardSets.sectionAttribute(
+				catalog.contentTypes().stream().filter(t -> t.hobbySlug().equals(hobby)).toList(), section) : null;
+		if (attribute != null) {
+			inSection = List.of(new ItemSearch.AttrFilter(attribute, AttributeType.ENUM,
+					CardSets.NO_SECTION.equals(section) ? ItemSearch.MISSING : List.of(section), null, null));
+		}
 		boolean pendingQueue = statuses.equals(Set.of(Item.Status.PENDING_REVIEW)) && !has(sort);
-		ItemSearch.Criteria criteria = new ItemSearch.Criteria(null, hobbyId, typeId, q, null, null, List.of(),
+		ItemSearch.Criteria criteria = new ItemSearch.Criteria(null, hobbyId, typeId, q, null, null, inSection,
 				statuses, null, pendingQueue ? ItemSearch.Sort.CREATED_AT : sort(sort, has(q)),
 				!pendingQueue && descending(sort), page(page), size(size), null);
 		return page(search.search(criteria), criteria, views::card);
 	}
+	/** Propuestas pendientes de cada hobby y sección. */
+	@Transactional(readOnly = true)
+	List<PendingCountView> pendingCounts() {
+		List<PendingCountView> out = new ArrayList<>();
+		catalog.contentTypes().stream().collect(Collectors.groupingBy(ContentTypeSummary::hobbySlug,
+				LinkedHashMap::new, Collectors.toList())).forEach((hobby, types) -> {
+					Map<String, Long> bySection = new LinkedHashMap<>();
+					for (ContentTypeSummary t : types) {
+						String group = t.setGrouping() == null ? null : t.setGrouping().group();
+						search.pending(t.id(), group).forEach((s, n) -> bySection.merge(s, n, Long::sum));
+					}
+					bySection.forEach((s, n) -> out.add(new PendingCountView(hobby, s.isEmpty() ? null : s, n)));
+				});
+		return out;
+	}
+
 
 	// --- Escritura ----------------------------------------------------------------
 

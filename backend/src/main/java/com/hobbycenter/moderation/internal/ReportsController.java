@@ -47,13 +47,26 @@ class ReportsController {
 		return new ReportCreatedView(service.report(CurrentUser.id(), request));
 	}
 
-	/** Por defecto, los abiertos (OPEN, IN_REVIEW), los más antiguos primero. */
+	/** Por defecto, los abiertos (OPEN, IN_REVIEW), los más antiguos primero. {@code hobby}: slug o «general». */
 	@GetMapping("/admin/reports")
 	@PreAuthorize("hasAuthority('moderation.report.manage')")
 	PageResponse<ReportView> listReports(@RequestParam(required = false) List<ReportService.Status> status,
-			@RequestParam(required = false) Boolean automatic, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "24") int size) {
-		Set<ReportService.Status> statuses = status == null || status.isEmpty() ? Set.of() : EnumSet.copyOf(status);
-		return service.list(statuses, automatic, page, size);
+			@RequestParam(required = false) String hobby, @RequestParam(required = false) Boolean automatic,
+			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "24") int size) {
+		return service.list(statuses(status), hobby, automatic, page, size);
+	}
+
+	/** Cuántos hay en cada hobby, con los mismos filtros. */
+	@GetMapping("/admin/reports/counts")
+	@PreAuthorize("hasAuthority('moderation.report.manage')")
+	List<com.hobbycenter.shared.web.HobbyCount> countReports(
+			@RequestParam(required = false) List<ReportService.Status> status,
+			@RequestParam(required = false) Boolean automatic) {
+		return service.counts(statuses(status), automatic);
+	}
+
+	private static Set<ReportService.Status> statuses(List<ReportService.Status> status) {
+		return status == null || status.isEmpty() ? Set.of() : EnumSet.copyOf(status);
 	}
 
 	@PostMapping("/admin/reports/{id}/resolve")

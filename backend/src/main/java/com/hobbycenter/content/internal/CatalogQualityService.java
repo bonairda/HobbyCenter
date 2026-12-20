@@ -32,9 +32,6 @@ import com.hobbycenter.shared.web.PageResponse;
 @Service
 class CatalogQualityService {
 
-	/** Similitud de trigramas a partir de la que dos títulos se consideran posible duplicado. */
-	static final double DUPLICATE_SIMILARITY = 0.6;
-
 	enum Missing {
 		COVER, ATTRIBUTES, RELEASE_DATE, DESCRIPTION
 	}
@@ -59,6 +56,10 @@ class CatalogQualityService {
 	record DuplicatePair(ItemCardView item, ItemCardView other, double similarity) {
 	}
 
+	/** @param pending items del hobby que faltan por comparar: puede haber más parejas */
+	record Duplicates(List<DuplicatePair> pairs, long total, long pending) {
+	}
+
 	private final JdbcClient jdbc;
 
 	private final ItemRepository items;
@@ -71,8 +72,11 @@ class CatalogQualityService {
 
 	private final ItemConflicts conflicts;
 
+	private final DuplicateIndex index;
+
 	CatalogQualityService(JdbcClient jdbc, ItemRepository items, ItemViews views, HobbyCatalog catalog, Clock clock,
-			ItemConflicts conflicts) {
+			ItemConflicts conflicts, DuplicateIndex index) {
+		this.index = index;
 		this.conflicts = conflicts;
 		this.jdbc = jdbc;
 		this.items = items;
@@ -113,6 +117,8 @@ class CatalogQualityService {
 			  FROM items i
 			  WHERE i.deleted_at IS NULL AND i.status = 'PUBLISHED'
 			    AND i.content_type_id IN (SELECT type_id FROM req)
+			    """ + CardSets.IN_ADMIN_SECTION + """
+
 			), q AS (
 			  SELECT *, CASE WHEN no_cover OR cardinality(no_attributes) > 0 THEN 'HIGH'
 			                 WHEN no_date THEN 'MEDIUM'
@@ -164,17 +170,21 @@ class CatalogQualityService {
 	}
 
 	@Transactional(readOnly = true)
-	PageResponse<Incomplete> incomplete(String hobby, String type, Missing missing, Priority priority, int page,
-			int size) {
+	PageResponse<Incomplete> incomplete(String hobby, String section, String type, Missing missing, Priority priority,
+			int page, int size) {
 		int pageSize = Math.clamp(size, 1, 100);
 		int pageNumber = Math.max(page, 0);
-		Map<UUID, Map<String, Map<String, String>>> required = requiredAttributes(types(hobby, type));
+		List<ContentTypeSummary> types = types(hobby, type);
+		String sectionAttr = CardSets.sectionAttribute(types, section);
+		Map<UUID, Map<String, Map<String, String>>> required = requiredAttributes(types);
 		if (required.isEmpty()) {
 			return new PageResponse<>(List.of(), pageNumber, pageSize, 0, 0);
 		}
 		String filter = incompleteFilter(missing, priority);
 		long total = jdbc.sql(INCOMPLETE + "SELECT count(*) FROM q WHERE " + filter)
 			.param("types", typeIds(required))
+			.param("sectionAttr", sectionAttr)
+			.param("section", section)
 			.param("keys", typeKeys(required))
 			.query(Long.class)
 			.single();
@@ -185,6 +195,8 @@ class CatalogQualityService {
 			.sql(INCOMPLETE + "SELECT id, priority, no_cover, no_description, no_date, no_attributes FROM q WHERE " + filter
 					+ " ORDER BY CASE priority WHEN 'HIGH' THEN 0 WHEN 'MEDIUM' THEN 1 ELSE 2 END, updated_at DESC, id LIMIT :limit OFFSET :offset")
 			.param("types", typeIds(required))
+			.param("sectionAttr", sectionAttr)
+			.param("section", section)
 			.param("keys", typeKeys(required))
 			.param("limit", pageSize)
 			.param("offset", (long) pageNumber * pageSize)
@@ -214,8 +226,10 @@ class CatalogQualityService {
 
 	/** Cuántos hay de cada prioridad y sin cada cosa. */
 	@Transactional(readOnly = true)
-	IncompleteCounts incompleteCounts(String hobby, String type) {
-		Map<UUID, Map<String, Map<String, String>>> required = requiredAttributes(types(hobby, type));
+	IncompleteCounts incompleteCounts(String hobby, String section, String type) {
+		List<ContentTypeSummary> types = types(hobby, type);
+		String sectionAttr = CardSets.sectionAttribute(types, section);
+		Map<UUID, Map<String, Map<String, String>>> required = requiredAttributes(types);
 		if (required.isEmpty()) {
 			return new IncompleteCounts(0, 0, 0, 0, 0, 0, 0);
 		}
@@ -230,6 +244,8 @@ class CatalogQualityService {
 				FROM q
 				""")
 			.param("types", typeIds(required))
+			.param("sectionAttr", sectionAttr)
+			.param("section", section)
 			.param("keys", typeKeys(required))
 			.query(IncompleteCounts.class)
 			.single();
@@ -239,11 +255,15 @@ class CatalogQualityService {
 	@Transactional(readOnly = true)
 	long countIncomplete() {
 		Map<UUID, Map<String, Map<String, String>>> required = requiredAttributes(types(null, null));
+		String section = null;
+		String sectionAttr = null;
 		if (required.isEmpty()) {
 			return 0;
 		}
 		return jdbc.sql(INCOMPLETE + "SELECT count(*) FROM q WHERE " + incompleteFilter(null, null))
 			.param("types", typeIds(required))
+			.param("sectionAttr", sectionAttr)
+			.param("section", section)
 			.param("keys", typeKeys(required))
 			.query(Long.class)
 			.single();
@@ -252,48 +272,39 @@ class CatalogQualityService {
 	// --- Posibles duplicados ----------------------------------------------------------------
 
 	/**
-	 * Parejas de items publicados del mismo tipo con títulos parecidos (similitud ≥ 0,6), las
-	 * más parecidas primero, sin las descartadas ni las que son de otro año o, en cartas, de otra
-	 * edición (ADR-148). Se busca hobby a hobby: el índice de
-	 * trigramas del título hace la comparación.
+	 * Parejas de items publicados de un hobby (y de su sección, si se divide) con títulos parecidos,
+	 * las más parecidas primero, sin las descartadas ni las que son de otro año o, en cartas, de otra
+	 * edición (ADR-148). Las prepara {@link DuplicateIndex} en segundo plano (ADR-192).
 	 */
 	@Transactional(readOnly = true)
-	List<DuplicatePair> duplicates(String hobby, String type, int limit, int offset) {
-		UUID hobbyId = catalog.activeHobby(hobby).orElseThrow(() -> ApiException.notFound("Hobby")).id();
-		UUID typeId = type == null ? null
-				: catalog.contentType(hobby, type).orElseThrow(() -> ApiException.notFound("Content type")).id();
-		List<UUID> typeIds = catalog.publicContentTypes()
-			.stream()
-			.filter(t -> t.hobbyId().equals(hobbyId))
-			.map(ContentTypeSummary::id)
-			.toList();
-		record Pair(UUID a, UUID b, double score) {
+	Duplicates duplicates(String hobby, String section, String type, int limit, int offset) {
+		List<ContentTypeSummary> types = types(hobby, type);
+		List<UUID> typeIds = types.stream().map(ContentTypeSummary::id).toList();
+		record Pair(UUID a, UUID b, double score, long total) {
 		}
+		// Se vuelve a mirar si son distintos: pueden haber cambiado después de compararlos
 		List<Pair> pairs = jdbc.sql("""
-				SELECT a.id AS a, b.id AS b,
-				       similarity(hc_unaccent(lower(a.title)), hc_unaccent(lower(b.title))) AS score
-				FROM items a
-				JOIN items b ON b.content_type_id = a.content_type_id AND b.id > a.id
-				 AND hc_unaccent(lower(b.title)) % hc_unaccent(lower(a.title))
-				WHERE a.hobby_id = :hobby AND a.deleted_at IS NULL AND a.status = 'PUBLISHED'
+				SELECT i.id AS a, b.id AS b, d.similarity AS score, count(*) OVER () AS total
+				FROM item_duplicates d JOIN items i ON i.id = d.item_id JOIN items b ON b.id = d.other_id
+				WHERE i.content_type_id IN (:types) AND b.content_type_id = i.content_type_id
+				  AND i.deleted_at IS NULL AND i.status = 'PUBLISHED'
 				  AND b.deleted_at IS NULL AND b.status = 'PUBLISHED'
-				""" + (typeId == null ? "" : " AND a.content_type_id = :type") + """
+				""" + CardSets.IN_ADMIN_SECTION + """
 
-				  AND similarity(hc_unaccent(lower(a.title)), hc_unaccent(lower(b.title))) >= :min
-				  AND NOT hc_item_conflict(a.release_date, a.attributes, b.release_date, b.attributes,
-				                           CAST(:groupings AS jsonb) -> a.content_type_id::text)
-				  AND NOT EXISTS (SELECT 1 FROM item_duplicate_dismissals d WHERE d.item_id = a.id AND d.other_id = b.id)
-				ORDER BY score DESC, a.id, b.id
+				  AND NOT hc_item_conflict(i.release_date, i.attributes, b.release_date, b.attributes,
+				                           CAST(:groupings AS jsonb) -> i.content_type_id::text)
+				  AND NOT EXISTS (SELECT 1 FROM item_duplicate_dismissals x WHERE x.item_id = i.id AND x.other_id = b.id)
+				ORDER BY score DESC, i.id, b.id
 				LIMIT :limit OFFSET :offset
 				""")
-			.param("hobby", hobbyId)
-			.params(typeId == null ? Map.of() : Map.of("type", typeId))
-			.param("min", DUPLICATE_SIMILARITY)
+			.param("types", typeIds)
+			.param("sectionAttr", CardSets.sectionAttribute(types, section))
+			.param("section", section)
 			.param("groupings", conflicts.groupings(typeIds))
 			.param("limit", Math.clamp(limit, 1, 100))
 			.param("offset", Math.max(offset, 0))
 			.query((rs, n) -> new Pair(rs.getObject("a", UUID.class), rs.getObject("b", UUID.class),
-					rs.getDouble("score")))
+					rs.getDouble("score"), rs.getLong("total")))
 			.list();
 		LinkedHashSet<UUID> ids = new LinkedHashSet<>();
 		pairs.forEach(p -> {
@@ -303,10 +314,10 @@ class CatalogQualityService {
 		Map<UUID, ItemCardView> cards = items.findLive(List.copyOf(ids))
 			.stream()
 			.collect(Collectors.toMap(Item::getId, views::card));
-		return pairs.stream()
+		return new Duplicates(pairs.stream()
 			.filter(p -> cards.containsKey(p.a()) && cards.containsKey(p.b()))
 			.map(p -> new DuplicatePair(cards.get(p.a()), cards.get(p.b()), Math.round(p.score() * 100) / 100.0))
-			.toList();
+			.toList(), pairs.isEmpty() ? 0 : pairs.getFirst().total(), index.countPending(typeIds));
 	}
 
 	/** «No son el mismo»: la pareja deja de proponerse. */

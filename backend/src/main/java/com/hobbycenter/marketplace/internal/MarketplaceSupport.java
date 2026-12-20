@@ -35,7 +35,8 @@ class MarketplaceSupport implements MarketplaceCatalog, PersonalDataContributor 
 	@Transactional(readOnly = true)
 	public Optional<ListingRef> listing(UUID listingId) {
 		return service.listingById(listingId)
-			.map(l -> new ListingRef(l.id(), l.sellerId(), service.title(l.itemId()), "/marketplace/" + l.id()));
+			.map(l -> new ListingRef(l.id(), l.sellerId(), service.title(l.itemId()), "/marketplace/" + l.id(),
+					l.hobbyId()));
 	}
 
 	@Override

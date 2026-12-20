@@ -1,11 +1,12 @@
 import { KeepTab } from '../../shared/back-link';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { HobbyChips, hobbyFilter, tallyBy } from '../../shared/hobby-filter';
 import { Api } from '../../api/api';
 import { deleteLoan } from '../../api/fn/trades-controller/delete-loan';
 import { listMyLoans } from '../../api/fn/trades-controller/list-my-loans';
@@ -24,6 +25,7 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
 @Component({
   selector: 'hc-loans',
   imports: [
+    HobbyChips,
     KeepTab,
     RouterLink,
     MatButtonModule,
@@ -37,7 +39,8 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('loans.pageTitle') }}</h1>
       <p class="lead">{{ t('loans.lead') }}</p>
-      @if (loans(); as l) {
+      @if (here(); as l) {
+        <hc-hobby-chips [filter]="filter" />
         <mat-tab-group hcKeepTab mat-stretch-tabs="false">
           <mat-tab [label]="t('loans.lentTab', { count: out(l.lent) })">
             @for (x of l.lent; track x.id) {
@@ -80,7 +83,9 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
                 icon="handshake"
                 [title]="t('loans.emptyLent')"
                 [text]="t('loans.emptyLentText')"
-              />
+              >
+                <a mat-flat-button routerLink="/explore">{{ t('loans.explore') }}</a>
+              </hc-empty-state>
             }
           </mat-tab>
           <mat-tab [label]="t('loans.borrowedTab', { count: l.borrowed.length })">
@@ -163,6 +168,25 @@ export class Loans {
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
   protected readonly loans = signal<LoansView | null>(null);
+  private readonly hobbyOf = (l: LoanView) => l.item?.hobby;
+  /** Los de un hobby cada vez (ADR-192). */
+  protected readonly filter = hobbyFilter({
+    remember: 'mine',
+    counts: computed(() => {
+      const all = this.loans();
+      return all && tallyBy([...all.lent, ...all.borrowed], this.hobbyOf);
+    }),
+    general: 'if-any',
+  });
+  protected readonly here = computed<LoansView | null>(() => {
+    const all = this.loans();
+    return (
+      all && {
+        lent: this.filter.only(all.lent, this.hobbyOf),
+        borrowed: this.filter.only(all.borrowed, this.hobbyOf),
+      }
+    );
+  });
   protected readonly who = borrowerOf;
 
   constructor() {

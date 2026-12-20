@@ -141,7 +141,7 @@ class ItemCatalogService implements ItemCatalog {
 				.param("title", w.title())
 				.param("wanted", conflicts.attributes(contentTypeId, w))
 				.param("groupings", groupings)
-				.param("min", CatalogQualityService.DUPLICATE_SIMILARITY)
+				.param("min", DuplicateIndex.SIMILARITY)
 				.query((rs, n) -> new Found(rs.getObject("id", UUID.class), rs.getBoolean("conflict")))
 				.optional()
 				.ifPresent(f -> best.put(w, f));

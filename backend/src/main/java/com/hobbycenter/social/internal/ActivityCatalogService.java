@@ -28,7 +28,8 @@ class ActivityCatalogService implements ActivityCatalog {
 	@Override
 	public Optional<ActivityRef> activity(UUID activityId, UUID viewer) {
 		return service.find(activityId, viewer)
-			.map(v -> new ActivityRef(v.view().id(), v.actorId(), label(v.view())));
+			.map(v -> new ActivityRef(v.view().id(), v.actorId(), label(v.view()),
+					store.hobby(activityId).orElse(null)));
 	}
 
 	@Override

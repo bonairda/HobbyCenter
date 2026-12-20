@@ -28,7 +28,7 @@ public interface ActivityCatalog {
 	void removeComment(UUID commentId);
 
 	/** @param label texto breve para listados (p.ej. «ana · Portal 2») */
-	record ActivityRef(UUID id, UUID actorId, String label) {
+	record ActivityRef(UUID id, UUID actorId, String label, UUID hobbyId) {
 	}
 
 	record CommentRef(UUID id, UUID activityId, UUID authorId, String excerpt) {

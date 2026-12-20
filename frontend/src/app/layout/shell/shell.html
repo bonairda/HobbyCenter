@@ -181,7 +181,23 @@
             <mat-icon>menu</mat-icon>
           </button>
         }
-        <a routerLink="/" class="shell__brand" aria-label="HobbyCenter">
+        <!-- Siempre en el mismo sitio y en todas las pantallas menos el inicio (ADR-192) -->
+        @if (canGoBack()) {
+          <button
+            mat-icon-button
+            (click)="goBack()"
+            [matTooltip]="t('shell.back')"
+            [attr.aria-label]="t('shell.back')"
+          >
+            <mat-icon>arrow_back</mat-icon>
+          </button>
+        }
+        <a
+          routerLink="/"
+          class="shell__brand"
+          [class.shell__brand--tucked]="canGoBack() && auth.isAuthenticated()"
+          aria-label="HobbyCenter"
+        >
           <mat-icon aria-hidden="true">hub</mat-icon>
           <span class="shell__brand-name">HobbyCenter</span>
         </a>
@@ -406,6 +422,8 @@
         }
         <router-outlet />
       </main>
+
+      <hc-to-top [scroller]="scroller.getElementRef().nativeElement" />
 
       @if (isMobile() && auth.isAuthenticated()) {
         <nav

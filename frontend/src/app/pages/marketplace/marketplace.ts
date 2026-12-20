@@ -11,6 +11,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { HobbyChips, hobbyFilter } from '../../shared/hobby-filter';
 import { Api } from '../../api/api';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { MyItems } from '../../core/collection/my-items.service';
@@ -40,6 +41,7 @@ function cents(value: number | null): number | undefined {
 @Component({
   selector: 'hc-marketplace',
   imports: [
+    HobbyChips,
     ShopMarket,
     EmptyState,
     MatChipsModule,
@@ -79,27 +81,32 @@ function cents(value: number | null): number | undefined {
           {{ t('market.byItem') }} · <a routerLink="/marketplace">{{ t('market.clearFilter') }}</a>
         </p>
       }
+      @if (!hobby() && !item()) {
+        <hc-hobby-chips [filter]="filter" />
+      }
       <form class="filters" (submit)="$event.preventDefault(); load(0)">
         <mat-form-field subscriptSizing="dynamic" class="hc-search grow">
           <mat-label>{{ t('market.search') }}</mat-label>
           <input matInput name="q" [(ngModel)]="q" />
           <mat-icon matSuffix>search</mat-icon>
         </mat-form-field>
-        <mat-button-toggle-group
-          name="type"
-          [(ngModel)]="type"
-          (change)="load(0)"
-          [attr.aria-label]="t('market.type')"
-        >
-          <mat-button-toggle value="">{{ t('market.all') }}</mat-button-toggle>
-          @for (k of ['SALE', 'TRADE']; track k) {
-            @if (count('types', k) > 0 || type === k) {
-              <mat-button-toggle [value]="k"
-                >{{ t('market.types.' + k) }} ({{ count('types', k) }})</mat-button-toggle
-              >
+        @if (type || (count('types', 'SALE') && count('types', 'TRADE'))) {
+          <mat-button-toggle-group
+            name="type"
+            [(ngModel)]="type"
+            (change)="load(0)"
+            [attr.aria-label]="t('market.type')"
+          >
+            <mat-button-toggle value="">{{ t('market.all') }}</mat-button-toggle>
+            @for (k of ['SALE', 'TRADE']; track k) {
+              @if (count('types', k) > 0 || type === k) {
+                <mat-button-toggle [value]="k"
+                  >{{ t('market.types.' + k) }} ({{ count('types', k) }})</mat-button-toggle
+                >
+              }
             }
-          }
-        </mat-button-toggle-group>
+          </mat-button-toggle-group>
+        }
         <mat-form-field subscriptSizing="dynamic" class="sort">
           <mat-label>{{ t('market.sort.label') }}</mat-label>
           <mat-select name="sort" [(ngModel)]="sort" (selectionChange)="load(0)">
@@ -187,20 +194,6 @@ function cents(value: number | null): number | undefined {
 
       <!-- Filtros orgánicos: solo las categorías (y hobbies) con anuncios, con su número -->
       @if (facets(); as fc) {
-        @if (!hobby() && hobbyKeys().length > 1) {
-          <mat-chip-listbox
-            class="cats"
-            [value]="hobbyFilter"
-            (change)="hobbyFilter = $event.value ?? ''; contentType = ''; load(0)"
-            [attr.aria-label]="t('market.byHobby')"
-          >
-            @for (h of hobbyKeys(); track h) {
-              <mat-chip-option [value]="h"
-                >{{ fc.hobbyNames[h] || h }} · {{ fc.hobbies[h] }}</mat-chip-option
-              >
-            }
-          </mat-chip-listbox>
-        }
         @if (typeKeys().length > 1 || contentType) {
           <mat-chip-listbox
             class="cats"
@@ -218,11 +211,7 @@ function cents(value: number | null): number | undefined {
       }
 
       @if (!seller() && !item()) {
-        <hc-shop-market
-          [hobby]="hobby() || hobbyFilter || undefined"
-          [section]="hobby() ? section() : undefined"
-          [q]="appliedQ()"
-        />
+        <hc-shop-market [hobby]="here()" [section]="section()" [q]="appliedQ()" />
       }
       @if (data(); as d) {
         <div class="grid">
@@ -443,12 +432,24 @@ export class Marketplace {
   protected maxPrice: number | null = null;
   protected condition = '';
   protected shipping = '';
-  /** Categoría (tipo de contenido) y hobby elegidos en los chips. */
+  /** Categoría (tipo de contenido) elegida en los chips. */
   protected contentType = '';
-  protected hobbyFilter = '';
   protected readonly facets = signal<MarketFacetsView | null>(null);
   protected readonly typeKeys = computed(() => Object.keys(this.facets()?.contentTypes ?? {}));
-  protected readonly hobbyKeys = computed(() => Object.keys(this.facets()?.hobbies ?? {}));
+  private readonly facetsFailed = signal(false);
+  /** Fuera de un hobby se elige cuál mirar (ADR-192); los anuncios de un item ya son de uno. */
+  protected readonly filter = hobbyFilter({
+    remember: 'mine',
+    counts: computed(() => {
+      const hobbies = this.facets()?.hobbies;
+      if (!hobbies) return this.facetsFailed() ? [] : null;
+      return Object.entries(hobbies).map(([hobby, count]) => ({ hobby, count }));
+    }),
+    all: true,
+  });
+  protected readonly here = computed(
+    () => this.hobby() || (this.item() ? undefined : this.filter.hobby()) || undefined,
+  );
   protected location = '';
 
   constructor() {
@@ -464,7 +465,6 @@ export class Marketplace {
         condition: this.condition,
         shipping: this.shipping,
         contentType: this.contentType,
-        hobbyFilter: this.hobbyFilter,
         location: this.location,
         page: this.data()?.page ?? 0,
       }),
@@ -473,13 +473,20 @@ export class Marketplace {
         Object.assign(this, filters);
       },
     );
+    let before: string | undefined;
     effect(() => {
-      this.hobby();
+      const here = this.here();
       this.item();
       this.seller();
       this.section();
-      untracked(() => this.load(page));
-      page = 0;
+      untracked(() => {
+        // Aún no se sabe qué hobby: primero, en cuáles hay anuncios
+        if (!here && !this.item()) return this.loadFacets();
+        if (before && before !== here) this.contentType = '';
+        before = here;
+        this.load(page);
+        page = 0;
+      });
     });
   }
 
@@ -490,28 +497,12 @@ export class Marketplace {
       ).length,
     );
     this.appliedQ.set(this.q.trim() || undefined);
-    const filters = {
-      hobby: this.hobby() || this.hobbyFilter || undefined,
-      seller: this.seller() || undefined,
-      type: this.type || undefined,
-      q: this.q.trim() || undefined,
-      minPrice: cents(this.minPrice),
-      maxPrice: cents(this.maxPrice),
-      condition: this.condition || undefined,
-      shipping: this.shipping || undefined,
-      location: this.location.trim() || undefined,
-      contentType: this.contentType || undefined,
-      section: this.section(),
-    };
-    this.api
-      .invoke(searchListingFacets, filters)
-      .then((f) => this.facets.set(f))
-      .catch(() => this.facets.set(null));
+    this.loadFacets();
     this.api
       .invoke(searchListings, {
         contentType: this.contentType || undefined,
         section: this.section(),
-        hobby: this.hobby() || this.hobbyFilter || undefined,
+        hobby: this.here(),
         item: this.item() || undefined,
         seller: this.seller() || undefined,
         type: this.type || undefined,
@@ -531,6 +522,29 @@ export class Marketplace {
       );
   }
 
+  private loadFacets(): void {
+    const filters = {
+      hobby: this.here(),
+      seller: this.seller() || undefined,
+      type: this.type || undefined,
+      q: this.q.trim() || undefined,
+      minPrice: cents(this.minPrice),
+      maxPrice: cents(this.maxPrice),
+      condition: this.condition || undefined,
+      shipping: this.shipping || undefined,
+      location: this.location.trim() || undefined,
+      contentType: this.contentType || undefined,
+      section: this.section(),
+    };
+    this.api
+      .invoke(searchListingFacets, filters)
+      .then((f) => this.facets.set(f))
+      .catch(() => {
+        this.facets.set(null);
+        this.facetsFailed.set(true);
+      });
+  }
+
   /** Anuncios con esa opción según la búsqueda actual. */
   protected count(dim: 'types' | 'conditions' | 'shipping', key: string): number {
     return this.facets()?.[dim]?.[key] ?? 0;
@@ -538,7 +552,6 @@ export class Marketplace {
 
   protected clearFilters(): void {
     this.contentType = '';
-    this.hobbyFilter = '';
     this.minPrice = null;
     this.maxPrice = null;
     this.condition = '';

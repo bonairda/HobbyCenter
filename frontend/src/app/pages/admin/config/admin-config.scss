@@ -129,3 +129,24 @@
   color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-body-small);
 }
+
+// Entrada del menú en el móvil: el texto arriba y los botones debajo, sin pisarse
+@media (max-width: 599.98px) {
+  .row.entry {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+
+    .info {
+      flex-basis: calc(100% - 40px);
+      overflow-wrap: anywhere;
+    }
+
+    > mat-slide-toggle {
+      margin-right: auto;
+    }
+  }
+
+  .row.child {
+    padding-left: 32px;
+  }
+}

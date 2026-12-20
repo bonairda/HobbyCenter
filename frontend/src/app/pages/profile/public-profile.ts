@@ -1,5 +1,5 @@
 import { KeepTab } from '../../shared/back-link';
-import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -17,6 +17,7 @@ import { ListSummaryView } from '../../api/models/list-summary-view';
 import { PublicUserItemView } from '../../api/models/public-user-item-view';
 import { ItemCard } from '../../shared/item-card';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { HobbyChips, hobbyFilter, tallyBy } from '../../shared/hobby-filter';
 import { Api } from '../../api/api';
 import { MessageButton } from '../../shared/message-button';
 import { acceptFriendRequest } from '../../api/fn/social-controller/accept-friend-request';
@@ -45,6 +46,7 @@ import { EmptyState } from '../../shared/states';
 @Component({
   selector: 'hc-public-profile',
   imports: [
+    HobbyChips,
     KeepTab,
     MessageButton,
     EmptyState,
@@ -235,6 +237,7 @@ import { EmptyState } from '../../shared/states';
                     }
                   </ul>
                 } @else if (tab === 'lists') {
+                  <hc-hobby-chips [filter]="filter" general="hobbyFilter.several" />
                   @if (lists().length === 0) {
                     <hc-empty-state
                       compact
@@ -243,7 +246,7 @@ import { EmptyState } from '../../shared/states';
                     />
                   }
                   <ul class="lists">
-                    @for (l of lists(); track l.id) {
+                    @for (l of filter.only(lists(), listHobby); track l.id) {
                       <li>
                         <a [routerLink]="['/lists', l.id]">{{ l.name }}</a>
                         <span class="meta">{{ t('lists.count', { count: l.itemCount }) }}</span>
@@ -252,11 +255,12 @@ import { EmptyState } from '../../shared/states';
                   </ul>
                 } @else {
                   @let shelf = tab === 'collection' ? collection() : wishlist();
+                  <hc-hobby-chips [filter]="filter" />
                   @if (shelf.length === 0) {
                     <hc-empty-state compact icon="inventory_2" [title]="t('profile.emptyShelf')" />
                   }
                   <div class="grid">
-                    @for (u of shelf; track u.item.id) {
+                    @for (u of filter.only(shelf, itemHobby).slice(0, limit()); track u.item.id) {
                       <hc-item-card [item]="u.item">
                         @if (u.personalRating) {
                           <span class="badge">★ {{ u.personalRating }}</span>
@@ -264,6 +268,13 @@ import { EmptyState } from '../../shared/states';
                       </hc-item-card>
                     }
                   </div>
+                  @if (filter.only(shelf, itemHobby).length > limit()) {
+                    <p class="more-items">
+                      <button mat-stroked-button (click)="limit.set(limit() + 48)">
+                        {{ t('catalog.more') }}
+                      </button>
+                    </p>
+                  }
                 }
               </mat-tab>
             }
@@ -273,6 +284,10 @@ import { EmptyState } from '../../shared/states';
     </ng-container>
   `,
   styles: `
+    .more-items {
+      text-align: center;
+      margin: 16px 0;
+    }
     .profile-links {
       display: flex;
       flex-wrap: wrap;
@@ -409,6 +424,28 @@ export class PublicProfile {
   protected readonly lists = signal<ListSummaryView[]>([]);
   protected readonly dashboards = signal<DashboardSummaryView[]>([]);
   protected readonly privateTabs = signal<string[]>([]);
+  private readonly tab = signal(0);
+  /** Cuántas tarjetas se pintan: las colecciones pueden ser largas. */
+  protected readonly limit = signal(48);
+  protected readonly listHobby = (l: ListSummaryView) => l.hobby;
+  protected readonly itemHobby = (u: PublicUserItemView) => u.item.hobby;
+  /** Estanterías y listas, de un hobby cada vez (ADR-192). */
+  protected readonly filter = hobbyFilter({
+    remember: 'profile',
+    counts: computed(() => {
+      switch (this.tabs[this.tab()]) {
+        case 'lists':
+          return tallyBy(this.lists(), this.listHobby);
+        case 'collection':
+          return tallyBy(this.collection(), this.itemHobby);
+        case 'wishlist':
+          return tallyBy(this.wishlist(), this.itemHobby);
+        default:
+          return null;
+      }
+    }),
+    general: 'if-any',
+  });
 
   constructor() {
     effect(() => {
@@ -472,6 +509,8 @@ export class PublicProfile {
   protected loadTab(index: number): void {
     const username = this.username();
     const tab = this.tabs[index];
+    this.tab.set(index);
+    this.limit.set(48);
     const hide = () => this.privateTabs.update((t) => (t.includes(tab) ? t : [...t, tab]));
     if (tab === 'activity') {
       return;
@@ -489,7 +528,16 @@ export class PublicProfile {
       const fn = tab === 'collection' ? getUserCollection : getUserWishlist;
       this.api
         .invoke(fn, { username, size: 100 })
-        .then((p) => (tab === 'collection' ? this.collection : this.wishlist).set(p.content))
+        .then(async (p) => {
+          const shelf = tab === 'collection' ? this.collection : this.wishlist;
+          shelf.set(p.content);
+          // El resto, para saber de qué hobbies es (hasta 1.000)
+          const last = Math.min(Math.ceil(p.totalElements / 100), 10);
+          for (let page = 1; page < last && username === this.username(); page++) {
+            const next = await this.api.invoke(fn, { username, page, size: 100 });
+            shelf.update((list) => [...list, ...next.content]);
+          }
+        })
         .catch(hide);
     }
   }

@@ -1,11 +1,12 @@
 import { KeepTab } from '../../shared/back-link';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTabsModule } from '@angular/material/tabs';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { HobbyChips, hobbyFilter, tallyBy } from '../../shared/hobby-filter';
 import { Api } from '../../api/api';
 import { listMyListings } from '../../api/fn/marketplace-controller/list-my-listings';
 import { listMyOffers } from '../../api/fn/marketplace-controller/list-my-offers';
@@ -20,6 +21,7 @@ import { money } from './market-utils';
 @Component({
   selector: 'hc-my-market',
   imports: [
+    HobbyChips,
     KeepTab,
     DatePipe,
     RouterLink,
@@ -39,10 +41,11 @@ import { money } from './market-utils';
           ><mat-icon>storefront</mat-icon>{{ t('market.title') }}</a
         >
       </header>
+      <hc-hobby-chips [filter]="filter" />
       <mat-tab-group hcKeepTab animationDuration="0ms">
-        <mat-tab [label]="t('market.tabs.transactions') + ' (' + transactions().length + ')'">
+        <mat-tab [label]="t('market.tabs.transactions') + ' (' + deals().length + ')'">
           <ul class="list">
-            @for (x of transactions(); track x.id) {
+            @for (x of deals(); track x.id) {
               <li>
                 <a [routerLink]="['/marketplace/transactions', x.id]">
                   @if (x.item.coverUrl) {
@@ -69,13 +72,14 @@ import { money } from './market-utils';
             } @empty {
               <li class="empty-item">
                 <p class="muted">{{ t('market.noTransactions') }}</p>
+                <a mat-stroked-button routerLink="/marketplace">{{ t('market.browse') }}</a>
               </li>
             }
           </ul>
         </mat-tab>
         <mat-tab [label]="t('market.tabs.offers') + ' (' + pendingOffers() + ')'">
           <ul class="list">
-            @for (o of offers(); track o.id) {
+            @for (o of bids(); track o.id) {
               <li>
                 <a
                   [routerLink]="
@@ -112,13 +116,14 @@ import { money } from './market-utils';
             } @empty {
               <li class="empty-item">
                 <p class="muted">{{ t('market.noOffers') }}</p>
+                <a mat-stroked-button routerLink="/marketplace">{{ t('market.browse') }}</a>
               </li>
             }
           </ul>
         </mat-tab>
-        <mat-tab [label]="t('market.tabs.listings') + ' (' + listings().length + ')'">
+        <mat-tab [label]="t('market.tabs.listings') + ' (' + ads().length + ')'">
           <ul class="list">
-            @for (l of listings(); track l.id) {
+            @for (l of ads(); track l.id) {
               <li>
                 <a [routerLink]="['/marketplace', l.id]">
                   @if (l.photoUrl) {
@@ -141,6 +146,9 @@ import { money } from './market-utils';
             } @empty {
               <li class="empty-item">
                 <p class="muted">{{ t('market.noListings') }}</p>
+                <a mat-stroked-button routerLink="/marketplace/sell">{{
+                  t('market.sellSomething')
+                }}</a>
               </li>
             }
           </ul>
@@ -149,6 +157,12 @@ import { money } from './market-utils';
     </ng-container>
   `,
   styles: `
+    .empty-item {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+    }
     .head .page-title {
       margin-inline-end: auto;
     }
@@ -169,7 +183,7 @@ import { money } from './market-utils';
       list-style: none;
       padding: 0;
       max-width: 860px;
-      a {
+      a:not(.mat-mdc-button-base) {
         display: flex;
         gap: 12px;
         align-items: center;
@@ -214,15 +228,33 @@ export class MyMarket implements OnInit {
   protected readonly listings = signal<ListingSummaryView[]>([]);
   protected readonly offers = signal<OfferView[]>([]);
   protected readonly transactions = signal<TransactionView[]>([]);
-  protected readonly pendingOffers = signal(0);
+  private readonly loaded = signal(false);
+  private readonly hobbyOf = (x: { item: { hobby: string } }) => x.item.hobby;
+  /** Lo de un hobby cada vez (ADR-192). */
+  protected readonly filter = hobbyFilter({
+    remember: 'mine',
+    counts: computed(() =>
+      this.loaded()
+        ? tallyBy<{ item: { hobby: string } }>(
+            [...this.transactions(), ...this.offers(), ...this.listings()],
+            this.hobbyOf,
+          )
+        : null,
+    ),
+  });
+  protected readonly deals = computed(() => this.filter.only(this.transactions(), this.hobbyOf));
+  protected readonly bids = computed(() => this.filter.only(this.offers(), this.hobbyOf));
+  protected readonly ads = computed(() => this.filter.only(this.listings(), this.hobbyOf));
+  protected readonly pendingOffers = computed(
+    () => this.bids().filter((x) => x.status === 'PENDING').length,
+  );
 
   ngOnInit(): void {
-    this.api.invoke(listMyTransactions).then((t) => this.transactions.set(t));
-    this.api.invoke(listMyOffers).then((o) => {
-      this.offers.set(o);
-      this.pendingOffers.set(o.filter((x) => x.status === 'PENDING').length);
-    });
-    this.api.invoke(listMyListings).then((l) => this.listings.set(l));
+    void Promise.allSettled([
+      this.api.invoke(listMyTransactions).then((t) => this.transactions.set(t)),
+      this.api.invoke(listMyOffers).then((o) => this.offers.set(o)),
+      this.api.invoke(listMyListings).then((l) => this.listings.set(l)),
+    ]).then(() => this.loaded.set(true));
   }
 
   protected price(cents: number, currency: string): string {

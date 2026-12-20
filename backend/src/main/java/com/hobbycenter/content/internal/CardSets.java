@@ -112,6 +112,13 @@ class CardSets {
 				section);
 	}
 
+	/** Para pedir en la administración lo que no tiene sección: un producto sin juego (ADR-192). */
+	static final String NO_SECTION = "none";
+
+	/** Como {@link #IN_SECTION}, admitiendo {@link #NO_SECTION}. */
+	static final String IN_ADMIN_SECTION = " AND (CAST(:sectionAttr AS text) IS NULL"
+			+ " OR COALESCE(NULLIF(i.attributes ->> CAST(:sectionAttr AS text), ''), '" + NO_SECTION + "') = :section)";
+
 	/** Condición SQL de una sección sobre la tabla {@code i}, con los parámetros :sectionAttr y :section. */
 	static final String IN_SECTION = " AND (CAST(:sectionAttr AS text) IS NULL OR i.attributes ->> CAST(:sectionAttr AS text) = :section)";
 

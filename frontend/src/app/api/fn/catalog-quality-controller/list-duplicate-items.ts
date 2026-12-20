@@ -7,19 +7,21 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { DuplicatePairView } from '../../models/duplicate-pair-view';
+import { DuplicatesView } from '../../models/duplicates-view';
 
 export interface ListDuplicateItems$Params {
   hobby: string;
+  section?: string;
   type?: string;
   limit?: number;
   offset?: number;
 }
 
-export function listDuplicateItems(http: HttpClient, rootUrl: string, params: ListDuplicateItems$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<DuplicatePairView>>> {
+export function listDuplicateItems(http: HttpClient, rootUrl: string, params: ListDuplicateItems$Params, context?: HttpContext): Observable<StrictHttpResponse<DuplicatesView>> {
   const rb = new RequestBuilder(rootUrl, listDuplicateItems.PATH, 'get');
   if (params) {
     rb.query('hobby', params.hobby, {});
+    rb.query('section', params.section, {});
     rb.query('type', params.type, {});
     rb.query('limit', params.limit, {});
     rb.query('offset', params.offset, {});
@@ -30,7 +32,7 @@ export function listDuplicateItems(http: HttpClient, rootUrl: string, params: Li
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<Array<DuplicatePairView>>;
+      return r as StrictHttpResponse<DuplicatesView>;
     })
   );
 }

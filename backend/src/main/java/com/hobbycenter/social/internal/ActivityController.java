@@ -35,8 +35,14 @@ class ActivityController {
 	}
 
 	@GetMapping("/me/feed")
-	ActivityPage getMyFeed(@RequestParam(required = false) String cursor, @RequestParam(defaultValue = "20") int size) {
-		return service.feed(CurrentUser.id(), cursor(cursor), size);
+	ActivityPage getMyFeed(@RequestParam(required = false) String hobby, @RequestParam(required = false) String cursor,
+			@RequestParam(defaultValue = "20") int size) {
+		return service.feed(CurrentUser.id(), hobby, cursor(cursor), size);
+	}
+
+	@GetMapping("/me/feed/hobbies")
+	List<com.hobbycenter.shared.web.HobbyCount> countMyFeedByHobby() {
+		return service.feedHobbies(CurrentUser.id());
 	}
 
 	@GetMapping("/users/{username}/activity")

@@ -62,9 +62,6 @@ const POLL_MS = 10_000;
         <a mat-button hcBack="/messages">{{ t('messages.back') }}</a>
       } @else if (c(); as conv) {
         <header class="head">
-          <a mat-icon-button hcBack="/messages" [attr.aria-label]="t('messages.back')">
-            <mat-icon>arrow_back</mat-icon>
-          </a>
           @if (conv.other; as o) {
             <a class="who" [routerLink]="['/u', o.username]">
               @if (o.avatarUrl) {

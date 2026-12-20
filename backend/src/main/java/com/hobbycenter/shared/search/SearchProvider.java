@@ -23,6 +23,11 @@ public interface SearchProvider {
 	 */
 	List<SearchHit> search(String query, UUID viewer, int limit);
 
+	/** Solo lo de un hobby (slug), en lo que es de un hobby; lo demás no cambia (ADR-192). */
+	default List<SearchHit> search(String query, String hobby, UUID viewer, int limit) {
+		return search(query, viewer, limit);
+	}
+
 	/**
 	 * @param route ruta de la app a la que lleva
 	 * @param icon icono si no hay imagen

@@ -13,6 +13,17 @@ Plantilla:
 
 ---
 
+## Todo por hobby y volver atrás (0.28.1) — 2026-12-20
+
+**Hecho**, a petición del propietario:
+- **Filtro por hobby** en toda la administración y en las pantallas que mezclaban varios ([ADR-192](08-registro-decisiones.md#adr-192)).
+- **«Posibles duplicados»** se prepara en segundo plano: la pantalla abre al momento.
+- **Comodidades:** flecha para volver en todas las pantallas, botón de subir arriba, pantallas vacías con el siguiente paso y arreglos del móvil en la administración, el buscador y las propuestas.
+
+**Decidido:** `/communities` no se filtra. Es donde se descubren, y cada una enseña su hobby.
+
+---
+
 ## Fase 28 · Cartas por idioma, Cardmarket y buscador (0.28.0) — 2026-12-20
 
 **Hecho**, tras un segundo repaso como usuario en los hobbies con datos y a petición del propietario:

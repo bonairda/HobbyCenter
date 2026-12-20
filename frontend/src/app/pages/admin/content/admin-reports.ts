@@ -1,7 +1,7 @@
 import { keepSignals } from '../../../core/navigation/back.service';
-import { Component, OnInit, inject, input, signal } from '@angular/core';
+import { Component, effect, inject, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
@@ -10,9 +10,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { HobbyChips, hobbyFilter } from '../../../shared/hobby-filter';
 import { Api } from '../../../api/api';
 import { dismissReport } from '../../../api/fn/reports-controller/dismiss-report';
 import { bulkCloseReports } from '../../../api/fn/reports-controller/bulk-close-reports';
+import { countReports } from '../../../api/fn/reports-controller/count-reports';
+import { HobbyCount } from '../../../api/models/hobby-count';
 import { listReports } from '../../../api/fn/reports-controller/list-reports';
 import { bulkSummary } from '../bulk-summary';
 import { resolveReport } from '../../../api/fn/reports-controller/resolve-report';
@@ -25,11 +28,12 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 
 type Filter = 'open' | 'closed';
 
-/** Reportes de usuarios (/admin/reports): revisar el contenido y resolver o descartar. */
+/** Reportes de usuarios (/admin/reports?hobby=&origin=): revisar el contenido y resolver o descartar. */
 import { EmptyState } from '../../../shared/states';
 @Component({
   selector: 'hc-admin-reports',
   imports: [
+    HobbyChips,
     EmptyState,
     DatePipe,
     RouterLink,
@@ -45,11 +49,12 @@ import { EmptyState } from '../../../shared/states';
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('admin.reports.title') }}</h1>
+      <hc-hobby-chips [filter]="scope" general="admin.reports.noHobby" />
       <div class="filters">
         <mat-button-toggle-group
           [attr.aria-label]="t('admin.reports.statusFilter')"
           [value]="filter()"
-          (change)="filter.set($event.value); load()"
+          (change)="filter.set($event.value); recount()"
         >
           <mat-button-toggle value="open">{{ t('admin.reports.open') }}</mat-button-toggle>
           <mat-button-toggle value="closed">{{ t('admin.reports.closed') }}</mat-button-toggle>
@@ -57,7 +62,7 @@ import { EmptyState } from '../../../shared/states';
         <mat-button-toggle-group
           [attr.aria-label]="t('admin.reports.originFilter')"
           [value]="origin()"
-          (change)="origin.set($event.value); load()"
+          (change)="origin.set($event.value); recount()"
         >
           <mat-button-toggle value="all">{{ t('admin.reports.origin.all') }}</mat-button-toggle>
           <mat-button-toggle value="people">{{
@@ -160,6 +165,9 @@ import { EmptyState } from '../../../shared/states';
                     <span>{{ r.targetId }}</span>
                   }
                 }
+                @case ('MESSAGE') {
+                  <span>{{ r.targetLabel ? '«' + r.targetLabel + '»' : r.targetId }}</span>
+                }
                 @case ('ACTIVITY') {
                   <a [routerLink]="['/activity', r.targetId]">{{ r.targetLabel || r.targetId }}</a>
                 }
@@ -246,9 +254,21 @@ import { EmptyState } from '../../../shared/states';
           </mat-card-content>
         </mat-card>
       }
+      @if (reports().length < total()) {
+        <div class="more">
+          <button mat-stroked-button (click)="load(page + 1)" [disabled]="loading()">
+            {{ t('catalog.more') }} ({{ reports().length }}/{{ total() }})
+          </button>
+        </div>
+      }
     </ng-container>
   `,
   styles: `
+    .more {
+      display: flex;
+      justify-content: center;
+      margin: 16px 0;
+    }
     .bulk-bar {
       display: flex;
       flex-wrap: wrap;
@@ -321,7 +341,7 @@ import { EmptyState } from '../../../shared/states';
     }
   `,
 })
-export class AdminReports implements OnInit {
+export class AdminReports {
   private readonly api = inject(Api);
   private readonly snack = inject(MatSnackBar);
   private readonly transloco = inject(TranslocoService);
@@ -336,31 +356,75 @@ export class AdminReports implements OnInit {
   /** Reportes marcados para una acción en bloque (ADR-088). */
   protected readonly marked = signal<Set<string>>(new Set());
   protected readonly busy = signal(false);
-  /** Origen inicial desde la URL (?origin=, p. ej. desde «Por hacer» del resumen). */
-  readonly originParam = input<'all' | 'people' | 'automatic' | undefined>(undefined, {
-    alias: 'origin',
-  });
   protected readonly reports = signal<ReportView[]>([]);
+  protected readonly total = signal(0);
   protected readonly loaded = signal(false);
+  protected readonly loading = signal(false);
+  protected page = 0;
+  private turn = 0;
+  private readonly counts = signal<HobbyCount[] | null>(null);
+  /** Hobby de lo reportado; perfiles, mensajes y listas de varios, aparte (ADR-192). */
+  protected readonly scope = hobbyFilter({
+    remember: 'admin',
+    counts: this.counts,
+    all: true,
+    general: 'always',
+  });
 
   private readonly restored = keepSignals('reports', { filter: this.filter, origin: this.origin });
 
-  ngOnInit(): void {
-    const o = this.restored ? undefined : this.originParam();
+  constructor() {
+    const o = this.restored
+      ? undefined
+      : inject(ActivatedRoute).snapshot.queryParamMap.get('origin');
     if (o === 'people' || o === 'automatic') this.origin.set(o);
-    this.load();
+    this.recount();
+    effect(() => {
+      if (this.scope.hobby()) untracked(() => this.load(0));
+    });
   }
 
-  protected load(): void {
+  private query() {
     const status: ('OPEN' | 'IN_REVIEW' | 'RESOLVED' | 'DISMISSED')[] =
       this.filter() === 'open' ? ['OPEN', 'IN_REVIEW'] : ['RESOLVED', 'DISMISSED'];
     const origin = this.origin();
-    const automatic = origin === 'all' ? undefined : origin === 'automatic';
+    return { status, automatic: origin === 'all' ? undefined : origin === 'automatic' };
+  }
+
+  /** Cuenta de nuevo los de cada hobby y recarga los del elegido. */
+  protected recount(): void {
+    this.api
+      .invoke(countReports, this.query())
+      .then((c) => this.counts.set(c))
+      .catch(() => this.counts.set(this.counts() ?? []));
+    // Aunque la primera carga no haya llegado: la suya ya no sirve
+    if (this.loading() || this.loaded()) this.load(0);
+  }
+
+  protected load(page: number): void {
+    const turn = ++this.turn;
+    const hobby = this.scope.hobby() ?? undefined;
+    const query = this.query();
     this.marked.set(new Set());
-    this.api.invoke(listReports, { status, automatic, size: 50 }).then((p) => {
-      this.reports.set(p.content);
-      this.loaded.set(true);
-    });
+    this.loading.set(true);
+    this.api
+      .invoke(listReports, { ...query, hobby, page, size: 20 })
+      .then((p) => {
+        // Se ha elegido otra cosa mientras llegaba
+        if (turn !== this.turn) return;
+        const before = page ? this.reports() : [];
+        this.page = page;
+        this.reports.set([
+          ...before,
+          ...p.content.filter((r) => !before.some((b) => b.id === r.id)),
+        ]);
+        this.total.set(p.totalElements);
+        this.loaded.set(true);
+      })
+      .catch((e) =>
+        this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }),
+      )
+      .finally(() => turn === this.turn && this.loading.set(false));
   }
 
   /** Tipos cuyo contenido se puede retirar al resolver el reporte. */
@@ -421,7 +485,7 @@ export class AdminReports implements OnInit {
             duration: 3000,
           },
         );
-        this.load();
+        this.recount();
       })
       .catch((e) =>
         this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }),
@@ -462,7 +526,7 @@ export class AdminReports implements OnInit {
         body: { ids, action, removeContent },
       });
       this.snack.open(bulkSummary(this.transloco, results), undefined, { duration: 5000 });
-      this.load();
+      this.recount();
     } catch (e) {
       this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 });
     } finally {

@@ -31,12 +31,17 @@ class ItemSearchProvider implements SearchProvider {
 
 	@Override
 	public List<SearchHit> search(String query, UUID viewer, int limit) {
+		return search(query, null, viewer, limit);
+	}
+
+	@Override
+	public List<SearchHit> search(String query, String hobby, UUID viewer, int limit) {
 		// El icono de su tipo (mando, claqueta, libro…) y el año: con el mismo título, el juego y el
 		// anime se distinguen de un vistazo (ADR-160)
 		Map<String, String> icons = new HashMap<>();
 		catalog.publicContentTypes()
 			.forEach(t -> icons.put(t.hobbySlug() + "/" + t.code(), t.icon() == null ? "category" : t.icon()));
-		return items.autocomplete(query, null, null, limit)
+		return items.autocomplete(query, hobby, null, limit)
 			.stream()
 			.map((s) -> new SearchHit(s.id().toString(), s.title(),
 					s.detail() == null || s.contentTypeName() == null ? s.contentTypeName()

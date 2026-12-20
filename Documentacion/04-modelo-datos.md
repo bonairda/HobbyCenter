@@ -537,3 +537,8 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 - **Configuration:** atributos `aliases` (juegos, DLC, anime y manga; se puede buscar) y `cardmarketId` (cartas); el número de una carta se puede buscar. Ajuste `catalog.market-price-min-cents` ([ADR-187](08-registro-decisiones.md#adr-187)).
 - **Collection:** `user_items.languages jsonb`: copias por idioma ([ADR-189](08-registro-decisiones.md#adr-189)).
 - `event_publication` se vacía de lo ya entregado, y desde ahora cada evento se borra al entregarse ([ADR-190](08-registro-decisiones.md#adr-190)).
+
+## 0.28.1 (V109)
+
+- **Content:** `item_duplicates` (parejas parecidas y cuánto) e `item_duplicate_checks` (huella con la que se comparó cada item), que rellena `DuplicateIndex` en segundo plano ([ADR-192](08-registro-decisiones.md#adr-192)).
+- **Moderation:** `reports.hobby_id` y `hobby_known`: de qué hobby es lo reportado; null si no es de ninguno.

@@ -54,14 +54,22 @@ class CatalogQualityController {
 			@Schema(requiredMode = REQUIRED) ItemCardView other, @Schema(requiredMode = REQUIRED) double similarity) {
 	}
 
+	/**
+	 * @param total parejas encontradas hasta ahora
+	 * @param pending items que faltan por comparar (se hace en segundo plano)
+	 */
+	record DuplicatesView(@Schema(requiredMode = REQUIRED) List<DuplicatePairView> pairs,
+			@Schema(requiredMode = REQUIRED) long total, @Schema(requiredMode = REQUIRED) long pending) {
+	}
+
 	record DismissDuplicateRequest(@NotNull UUID itemId, @NotNull UUID otherId) {
 	}
 
 	/** Cuántos hay por completar, por prioridad y por lo que falta. */
 	@GetMapping("/incomplete/counts")
 	IncompleteCountsView countIncompleteItems(@RequestParam(required = false) String hobby,
-			@RequestParam(required = false) String type) {
-		CatalogQualityService.IncompleteCounts c = service.incompleteCounts(hobby, type);
+			@RequestParam(required = false) String section, @RequestParam(required = false) String type) {
+		CatalogQualityService.IncompleteCounts c = service.incompleteCounts(hobby, section, type);
 		return new IncompleteCountsView(c.high(), c.medium(), c.low(), c.cover(), c.attributes(), c.releaseDate(),
 				c.description());
 	}
@@ -72,10 +80,10 @@ class CatalogQualityController {
 	 */
 	@GetMapping("/incomplete")
 	PageResponse<IncompleteItemView> listIncompleteItems(@RequestParam(required = false) String hobby,
-			@RequestParam(required = false) String type, @RequestParam(required = false) Missing missing,
+			@RequestParam(required = false) String section, @RequestParam(required = false) String type, @RequestParam(required = false) Missing missing,
 			@RequestParam(required = false) Priority priority,
 			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "24") int size) {
-		PageResponse<CatalogQualityService.Incomplete> p = service.incomplete(hobby, type, missing, priority,
+		PageResponse<CatalogQualityService.Incomplete> p = service.incomplete(hobby, section, type, missing, priority,
 				page, size);
 		return new PageResponse<>(
 				p.content()
@@ -86,14 +94,15 @@ class CatalogQualityController {
 				p.page(), p.size(), p.totalElements(), p.totalPages());
 	}
 
-	/** Parejas del mismo tipo con títulos muy parecidos, las más parecidas primero. */
+	/** Parejas del mismo tipo de un hobby con títulos muy parecidos, las más parecidas primero (ADR-192). */
 	@GetMapping("/duplicates")
-	List<DuplicatePairView> listDuplicateItems(@RequestParam String hobby, @RequestParam(required = false) String type,
+	DuplicatesView listDuplicateItems(@RequestParam String hobby, @RequestParam(required = false) String section,
+			@RequestParam(required = false) String type,
 			@RequestParam(defaultValue = "30") int limit, @RequestParam(defaultValue = "0") int offset) {
-		return service.duplicates(hobby, type, limit, offset)
-			.stream()
-			.map(d -> new DuplicatePairView(d.item(), d.other(), d.similarity()))
-			.toList();
+		CatalogQualityService.Duplicates d = service.duplicates(hobby, section, type, limit, offset);
+		return new DuplicatesView(
+				d.pairs().stream().map(p -> new DuplicatePairView(p.item(), p.other(), p.similarity())).toList(),
+				d.total(), d.pending());
 	}
 
 	/** «No son el mismo»: la pareja deja de proponerse. */

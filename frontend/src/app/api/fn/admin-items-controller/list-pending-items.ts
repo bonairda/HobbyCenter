@@ -11,6 +11,7 @@ import { PageResponseItemCardView } from '../../models/page-response-item-card-v
 
 export interface ListPendingItems$Params {
   hobby?: string;
+  section?: string;
   page?: number;
   size?: number;
 }
@@ -19,6 +20,7 @@ export function listPendingItems(http: HttpClient, rootUrl: string, params?: Lis
   const rb = new RequestBuilder(rootUrl, listPendingItems.PATH, 'get');
   if (params) {
     rb.query('hobby', params.hobby, {});
+    rb.query('section', params.section, {});
     rb.query('page', params.page, {});
     rb.query('size', params.size, {});
   }

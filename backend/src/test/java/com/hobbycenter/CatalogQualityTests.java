@@ -73,6 +73,9 @@ class CatalogQualityTests {
 	@Autowired
 	JdbcClient jdbc;
 
+	@Autowired
+	org.springframework.context.ApplicationContext context;
+
 	LoggedIn admin;
 
 	String slug;
@@ -147,16 +150,22 @@ class CatalogQualityTests {
 
 		// Duplicados: la pareja de castillos, una sola vez
 		String dup = "/api/v1/admin/items/duplicates?hobby=" + slug;
+		assertThat(send(admin, "GET", "/api/v1/admin/items/duplicates", null)).hasStatus(HttpStatus.BAD_REQUEST);
+		// Se comparan en segundo plano (ADR-192): mientras, dice cuántos faltan
+		assertThat(send(admin, "GET", dup, null)).bodyJson().extractingPath("$.pending").asNumber().isNotEqualTo(0);
+		compare();
 		assertThat(send(admin, "GET", dup, null)).bodyJson().satisfies(json -> {
-			assertThat(json).extractingPath("$").asArray().hasSize(1);
-			assertThat(json).extractingPath("$[0].similarity").asNumber().satisfies(n -> assertThat(n.doubleValue()).isGreaterThanOrEqualTo(0.6));
-			assertThat(json).extractingPath("$[*].item.id").asArray().containsAnyOf(first.toString(), second.toString());
+			assertThat(json).extractingPath("$.pending").isEqualTo(0);
+			assertThat(json).extractingPath("$.total").isEqualTo(1);
+			assertThat(json).extractingPath("$.pairs").asArray().hasSize(1);
+			assertThat(json).extractingPath("$.pairs[0].similarity").asNumber().satisfies(n -> assertThat(n.doubleValue()).isGreaterThanOrEqualTo(0.6));
+			assertThat(json).extractingPath("$.pairs[*].item.id").asArray().containsAnyOf(first.toString(), second.toString());
 		});
 		assertThat(send(admin, "POST", "/api/v1/admin/items/duplicates/dismissals",
 				"{\"itemId\":\"%s\",\"otherId\":\"%s\"}".formatted(second, first))).hasStatus(HttpStatus.NO_CONTENT);
 		assertThat(send(admin, "POST", "/api/v1/admin/items/duplicates/dismissals",
 				"{\"itemId\":\"%s\",\"otherId\":\"%s\"}".formatted(first, second))).hasStatus(HttpStatus.NO_CONTENT);
-		assertThat(send(admin, "GET", dup, null)).bodyJson().extractingPath("$").asArray().isEmpty();
+		assertThat(send(admin, "GET", dup, null)).bodyJson().extractingPath("$.pairs").asArray().isEmpty();
 
 		// Sin permisos de catálogo: prohibido
 		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
@@ -174,12 +183,18 @@ class CatalogQualityTests {
 		UUID remake = item("Castillo Negro", "Dos", "{\"pieces\": 1}");
 		jdbc.sql("UPDATE items SET release_date = DATE '2022-08-01' WHERE id = :id").param("id", remake).update();
 		String dup = "/api/v1/admin/items/duplicates?hobby=" + slug;
-		assertThat(send(admin, "GET", dup, null)).bodyJson().extractingPath("$").asArray().isEmpty();
+		compare();
+		assertThat(send(admin, "GET", dup, null)).bodyJson().extractingPath("$.pairs").asArray().isEmpty();
 		assertThat(send(admin, "GET", "/api/v1/admin/items/" + old + "/similar", null)).bodyJson()
 			.extractingPath("$").asArray().isEmpty();
 		// Sin año en uno de los dos, sí puede ser el mismo
 		UUID undated = item("Castillo Negro", "Tres", "{\"pieces\": 1}");
-		assertThat(send(admin, "GET", dup, null)).bodyJson().extractingPath("$").asArray().hasSize(2);
+		compare();
+		assertThat(send(admin, "GET", dup, null)).bodyJson().extractingPath("$.pairs").asArray().hasSize(2);
+		// Al cambiar el título se vuelve a comparar
+		jdbc.sql("UPDATE items SET title = 'Faro' WHERE id = :id").param("id", undated).update();
+		compare();
+		assertThat(send(admin, "GET", dup, null)).bodyJson().extractingPath("$.pairs").asArray().isEmpty();
 		jdbc.sql("DELETE FROM items WHERE id IN (:ids)").param("ids", java.util.List.of(old, remake, undated)).update();
 
 		// Cartas: cambia la edición, el número o el juego
@@ -194,6 +209,48 @@ class CatalogQualityTests {
 		assertThat(conflict(card("base1", "Base Set", "58"), card("BS", "base set", "58"))).isFalse();
 		assertThat(conflict(card("base1", "Base Set", "58"), "{}")).isFalse();
 		assertThat(conflict("{\"game\":\"POKEMON\"}", "{\"game\":\"MAGIC\"}")).isTrue();
+	}
+
+	/** ADR-192: en un hobby con secciones (las cartas, por juego), cada una por separado. */
+	@Test
+	void adminListsOfACardHobbySplitByGame() {
+		jdbc.sql("UPDATE content_types SET set_grouping = CAST(:g AS jsonb) WHERE id = CAST(:t AS uuid)")
+			.param("g", "{\"key\":\"setCode\",\"name\":\"set\",\"number\":\"collectorNumber\",\"rarity\":\"rarity\",\"group\":\"game\"}")
+			.param("t", typeId)
+			.update();
+		context.getBeansOfType(org.springframework.cache.CacheManager.class)
+			.values()
+			.forEach(m -> m.getCacheNames().forEach(n -> m.getCache(n).clear()));
+		item("Pikachu brillante", "x", "{\"pieces\":1,\"game\":\"POKEMON\"}");
+		item("Pikachu brillante", "x", "{\"pieces\":1,\"game\":\"POKEMON\"}");
+		UUID magic = item("Loto Negro", "x", "{\"pieces\":1,\"game\":\"MAGIC\"}");
+		item("Dados sueltos", "x", "{\"pieces\":1}");
+		compare();
+		total("/items?", "none", 1);
+		total("/items/incomplete?missing=COVER&", "none", 1);
+		total("/items?", "POKEMON", 2);
+		total("/items?", "MAGIC", 1);
+		total("/items/incomplete?missing=COVER&", "POKEMON", 2);
+		total("/items/duplicates?", "POKEMON", 1);
+		total("/items/duplicates?", "MAGIC", 0);
+
+		jdbc.sql("UPDATE items SET status = 'PENDING_REVIEW' WHERE id = :id").param("id", magic).update();
+		total("/items/pending?", "MAGIC", 1);
+		total("/items/pending?", "POKEMON", 0);
+		java.util.List<String> sections = JsonPath.read(
+				body(send(admin, "GET", "/api/v1/admin/items/pending/counts", null)),
+				"$[?(@.hobby == '" + slug + "' && @.count == 1)].section");
+		assertThat(sections).containsExactly("MAGIC");
+	}
+
+	private void total(String path, String section, int expected) {
+		String json = body(send(admin, "GET", "/api/v1/admin" + path + "hobby=" + slug + "&section=" + section, null));
+		Number total = JsonPath.read(json, path.contains("duplicates") ? "$.total" : "$.totalElements");
+		assertThat(total.intValue()).as(path + section).isEqualTo(expected);
+	}
+
+	private void compare() {
+		org.springframework.test.util.ReflectionTestUtils.invokeMethod(context.getBean("duplicateIndex"), "indexPending");
 	}
 
 	private static String card(String code, String set, String number) {
