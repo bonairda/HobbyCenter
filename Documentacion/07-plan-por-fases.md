@@ -378,7 +378,17 @@ El propietario del producto pide (2026-12-14) llevar «Mis series» ([ADR-101](0
 
 **Cierre:** versión 0.27.0, novedades, pruebas (backend, E2E, accesibilidad y móvil) y documentación.
 
-## Fase 28 · Release pública v1.0 (aparcada)
+## Fase 28 · Cartas por idioma, Cardmarket y buscador ✅
+Segundo repaso como usuario de los hobbies con datos, más lo que pidió el propietario del producto (2026-12-19). Diseño en los [ADR-185](08-registro-decisiones.md#adr-185) a [ADR-191](08-registro-decisiones.md#adr-191).
+
+1. **Cartas por idioma**, con filtro en «Mi colección» y cambio en bloque.
+2. **Enlace a Cardmarket** en lugar del precio en las cartas de poco valor.
+3. **Buscador** con otros nombres, expansión, número, errores al teclear y orden por precio.
+4. **Arreglos del repaso:** expansiones mezcladas, imágenes que faltaban, fecha de fin, traducción de descripciones y detalles visuales.
+
+**Cierre:** versión 0.28.0, novedades, pruebas y documentación. Hecho el 2026-12-20 (bitácora en [09](09-bitacora-fases.md)).
+
+## Fase 29 · Release pública v1.0 (aparcada)
 **No se empieza hasta que lo decida el propietario del producto.** Contenido:
 - staging;
 - carga inicial del catálogo;

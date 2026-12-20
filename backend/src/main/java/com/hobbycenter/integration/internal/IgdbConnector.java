@@ -48,7 +48,7 @@ class IgdbConnector implements CatalogConnector {
 
 	private static final int MAX_LIMIT = 500;
 
-	private static final String GAME_FIELDS = "name,summary,url,first_release_date,updated_at,parent_game,dlcs,expansions,"
+	private static final String GAME_FIELDS = "name,alternative_names.name,summary,url,first_release_date,updated_at,parent_game,dlcs,expansions,"
 			+ "cover.image_id,screenshots.image_id,platforms,genres,game_modes,total_rating,"
 			+ "involved_companies.developer,involved_companies.publisher,involved_companies.company.name";
 
@@ -421,6 +421,10 @@ class IgdbConnector implements CatalogConnector {
 		attributes.put("platforms", mapIds(g.path("platforms"), mapping, "platforms"));
 		attributes.put("genres", mapIds(g.path("genres"), mapping, "genres"));
 		attributes.put("gameModes", mapIds(g.path("game_modes"), mapping, "gameModes"));
+		// «GTA V», «Zelda BOTW»… (ADR-186)
+		List<String> names = new ArrayList<>();
+		g.path("alternative_names").forEach(n -> names.add(text(n.path("name"))));
+		attributes.put("aliases", ConnectorHttp.aliases(text(g.path("name")), names));
 		attributes.put("developer", company(g, "developer"));
 		attributes.put("publisher", company(g, "publisher"));
 		String pegi = pegi(g.path("age_ratings"));

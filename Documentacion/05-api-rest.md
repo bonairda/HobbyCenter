@@ -113,8 +113,8 @@ Widgets y temas: ver [Dashboard](#dashboard) (Fase 6).
 
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
-| GET | `/items?hobby=&type=&q=&category=&tag=&attr=&sort=&page=&size=` | 🔓 | Búsqueda de items publicados de hobbies activos. `type`, `category` y `tag` (slugs) requieren `hobby`. `q`: texto completo por prefijos + coincidencia parcial del título. `attr` (repetible, requiere `type`, solo atributos `filterable`): `clave:v1\|v2` (cualquiera de los valores) o `clave:min..max` (rango, extremos opcionales; MONEY en céntimos). `sort`: `relevance` (por defecto con `q`), `title` (por defecto sin `q`), `releaseDate`, `createdAt`, con `,desc` opcional. `size` máx. 100 Sin `sort`, por relevancia: mejor coincidencia y popularidad ([ADR-121](08-registro-decisiones.md#adr-121)) |
-| GET | `/items/autocomplete?q=&hobby=&section=&limit=` | 🔓 | Sugerencias por título (mín. 2 caracteres, trigram) |
+| GET | `/items?hobby=&type=&q=&category=&tag=&attr=&sort=&page=&size=` | 🔓 | Búsqueda de items publicados de hobbies activos. `type`, `category` y `tag` (slugs) requieren `hobby`. `q`: texto completo por prefijos (título, otros nombres, expansión y número) + coincidencia parcial del título ([ADR-186](08-registro-decisiones.md#adr-186)). `sort=price` en los tipos con precio. Cada tarjeta lleva `detail` (expansión y número) y `market` `{amountCents?, currency?, url}` ([ADR-187](08-registro-decisiones.md#adr-187)). `attr` (repetible, requiere `type`, solo atributos `filterable`): `clave:v1\|v2` (cualquiera de los valores) o `clave:min..max` (rango, extremos opcionales; MONEY en céntimos). `sort`: `relevance` (por defecto con `q`), `title` (por defecto sin `q`), `releaseDate`, `createdAt`, con `,desc` opcional. `size` máx. 100 Sin `sort`, por relevancia: mejor coincidencia y popularidad ([ADR-121](08-registro-decisiones.md#adr-121)) |
+| GET | `/items/autocomplete?q=&hobby=&section=&limit=` | 🔓 | Sugerencias por título (mín. 2 caracteres) y otros nombres; si nada coincide, por parecido |
 | GET | `/items/{id}` | 🔓 / autor / staff | Detalle con categorías, tags, imágenes y relaciones. Los no publicados solo los ven su autor y moderación (404 al resto). Un `MERGED` devuelve `mergedIntoId` |
 | GET | `/items/{id}/relations?type=` | 🔓 | Relacionados (`direction` `OUTGOING`/`INCOMING`) |
 | POST | `/items` | 🔐 ⭐ `content.propose` + límite `content.max_proposals_per_day` | Proponer item → `PENDING_REVIEW`. Errores de atributos: 400 `validation` con `errors[{field: "attributes.<clave>", code}]` |
@@ -140,8 +140,8 @@ Otros errores: 400 `hobby-required`, `type-required`, `attribute-not-filterable`
 |---|---|---|---|
 | GET | `/me/hobbies` · PUT/DELETE `/me/hobbies/{slug}` | 🔐 | Hobbies que sigo / seguir / dejar de seguir |
 | GET | `/hobbies/{slug}/tracking-states` | 🔓 | Estados de seguimiento del hobby `[{code, label}]`. Con `?type=`, solo los de ese tipo y con su nombre ([ADR-163](08-registro-decisiones.md#adr-163)) |
-| GET | `/me/items?hobby=&inCollection=&inWishlist=&status=&q=&minQuantity=&maxQuantity=&sort=&page=&size=` | 🔐 | Mis items. `status`: código o `ANY` (con seguimiento). `sort`: `updated` (defecto), `added`, `title`, `priority`, `rating`, `quantity`. `minQuantity`/`maxQuantity`: copias, ambas incluidas ([ADR-183](08-registro-decisiones.md#adr-183)) |
-| GET | `/me/items/stats?hobby=&section=` | 🔐 | `{collectionCount, totalQuantity, wishlistCount, trackedCount, values[{currency, amountCents}], byStatus}` |
+| GET | `/me/items?hobby=&inCollection=&inWishlist=&status=&q=&minQuantity=&maxQuantity=&language=&sort=&page=&size=` | 🔐 | Mis items. `status`: código o `ANY` (con seguimiento). `sort`: `updated` (defecto), `added`, `title`, `priority`, `rating`, `quantity`, `price`. `language`: idioma de la carta o `NONE`, sin indicar ([ADR-189](08-registro-decisiones.md#adr-189)). `minQuantity`/`maxQuantity`: copias, ambas incluidas ([ADR-183](08-registro-decisiones.md#adr-183)) |
+| GET | `/me/items/stats?hobby=&section=` | 🔐 | `{collectionCount, totalQuantity, wishlistCount, trackedCount, values[{currency, amountCents}], byStatus, byLanguage}` |
 | GET | `/me/items/export?hobby=` | 🔐 ⭐ `collection.export_csv` | CSV UTF-8 con BOM separado por comas; las celdas que empiezan por `= + - @` se neutralizan (inyección de fórmulas) |
 | GET | `/me/items/{itemId}` | 🔐 | Mi relación con el item (`exists: false` si no hay) |
 | PUT | `/me/items/{itemId}` | 🔐 ⭐ `collection.max_items` | Estado completo (upsert). Vacío → se borra. 422 `module-disabled`, `item-not-published`; 400 `invalid-tracking-status`; `If-Match` opcional |
@@ -367,7 +367,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET | `/news?language=es\|en` | 🔓 | Filtro por idioma (400 con otro valor) |
 | PUT · DELETE | `/admin/news/{id}/items/{itemId}` | 🛡️ `news.manage` | Relacionar a mano una noticia con un item publicado de su hobby (422 `item-not-in-hobby`) o quitar la relación |
 | GET | `/files/{id}?size=thumb` | 🔓 | Miniatura (480 px) si existe; si no, el original. `POST /files` responde 403 `entitlement-required` al superar `files.max_storage_mb` y 429 `rate-limited` con más de 60 subidas por hora |
-| PUT | `/me/items/{itemId}` | 🔐 | `customAttributes` validado (20 pares) y devuelto en `UserItemView` |
+| PUT | `/me/items/{itemId}` | 🔐 | `customAttributes` validado (20 pares) y devuelto en `UserItemView`. `languages` (`{"ES": 2}`; sin enviar no cambia, vacío los quita); la vista añade `languageOptions`, vacío si no es una carta |
 | GET | `/users/{username}` | 🔓 | Incluye `id` (para reportar el perfil) |
 | GET | `/me/notification-preferences` | 🔐 | Sin los avisos obligatorios (`MODERATION_WARNING`, `ACCOUNT_SUSPENDED`) |
 | GET | `/dashboard-templates` · `PATCH /admin/dashboard-templates/{id}` | | `pendingReview` en cada plantilla; las compartidas por usuarios no se ven (ni se pueden usar) hasta que administración las aprueba con `{isPublic: true}` |
@@ -574,7 +574,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET · POST | `/me/loans?itemId=` · `/me/loans` | 🔒 | `{lent[], borrowed[]}`; alta `{itemId, borrowerUsername \| borrowerName, lentOn?, dueOn?, remind?, notes?}` (422 `not-in-collection`) |
 | POST · DELETE | `/me/loans/{id}/return` · `/me/loans/{id}` | 🔒 | Devuelto (quien prestó o quien lo tiene); borrar (quien prestó) u ocultar (quien lo tiene) |
 | POST | `/me/items/import/preview` | 🔒 | Ahora con `format` (AUTO, CSV, GOODREADS, LETTERBOXD, LETTERBOXD_WATCHLIST, BGG, MAL) y `source` en la respuesta ([ADR-105](08-registro-decisiones.md#adr-105)) |
-| POST | `/me/items/bulk` | 🔒 | `{itemIds[], action: STATUS\|ADD_TO_LIST\|VISIBILITY\|FOR_TRADE\|ATTRIBUTE\|REMOVE_FROM_COLLECTION\|REMOVE_FROM_WISHLIST\|REMOVE, …}` → `{done, failures: [{itemId, error}]}` |
+| POST | `/me/items/bulk` | 🔒 | `{itemIds[], action: STATUS\|ADD_TO_LIST\|VISIBILITY\|FOR_TRADE\|ATTRIBUTE\|LANGUAGE\|REMOVE_FROM_COLLECTION\|REMOVE_FROM_WISHLIST\|REMOVE, …}` → `{done, failures: [{itemId, error}]}`. `LANGUAGE` lleva `language` (vacío lo quita) y pone todas las copias en ese idioma; `no-language` si no es una carta |
 | GET | `/marketplace/protected-payments` | 🔓 | `{enabled, feePercent, holdDays}`: ahora `enabled: false` ([ADR-106](08-registro-decisiones.md#adr-106)) |
 | POST · GET | `/marketplace/transactions/{id}/protected-payment` | 🔒 | Empezar a pagar (409 `protected-payments-disabled` mientras esté desactivado) o ver el pago (204 si no hay) |
 | POST | `/shops/{id}/products/{productId}/orders` | 🔒 | Comprar: `{quantity, fulfilment: PICKUP\|SHIPPING, paymentMethod, shipName?, shipAddress?, shipPhone?, message?}`. 422 `shop-no-shipping` o `payment-method`; 409 `out-of-stock` ([ADR-107](08-registro-decisiones.md#adr-107)) |

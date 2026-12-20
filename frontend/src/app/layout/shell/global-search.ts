@@ -113,7 +113,7 @@ import { isSearchShortcut } from './search-shortcut';
         align-items: center;
         gap: 2px;
         flex: none;
-        max-width: 40%;
+        max-width: 45%;
         padding: 2px 4px 2px 10px;
         border: 0;
         border-radius: var(--hc-control-radius);

@@ -125,11 +125,12 @@ class CollectionController {
 			@RequestParam(required = false) String status, @RequestParam(required = false) String q,
 			@Parameter(description = "Con al menos estas copias (2 = repetidos)") @RequestParam(required = false) Integer minQuantity,
 			@Parameter(description = "Con estas copias como mucho") @RequestParam(required = false) Integer maxQuantity,
+			@Parameter(description = "Con copias en ese idioma; NONE, sin idioma apuntado (cartas)") @RequestParam(required = false) String language,
 			@RequestParam(required = false) String sort, @RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "24") int size) {
 		return service.myItems(CurrentUser.id(),
 				new CollectionService.MyItemsQuery(hobby, section, inCollection, inWishlist, status, q, minQuantity,
-						maxQuantity, sort, page, size));
+						maxQuantity, language, sort, page, size));
 	}
 
 	/** «Te puede interesar»: items de colecciones parecidas a la tuya (sin IA; ADR-064). */
@@ -183,13 +184,13 @@ class CollectionController {
 	@PutMapping("/me/items/{itemId}")
 	UserItemView saveMyItem(@PathVariable UUID itemId, @RequestBody UserItemRequest request,
 			@RequestHeader(name = HttpHeaders.IF_MATCH, required = false) String ifMatch) {
-		return service.save(CurrentUser.id(), itemId, request, true, version(ifMatch));
+		return service.saveByHand(CurrentUser.id(), itemId, request, true, version(ifMatch));
 	}
 
 	@PatchMapping("/me/items/{itemId}")
 	UserItemView patchMyItem(@PathVariable UUID itemId, @RequestBody UserItemRequest request,
 			@RequestHeader(name = HttpHeaders.IF_MATCH, required = false) String ifMatch) {
-		return service.save(CurrentUser.id(), itemId, request, false, version(ifMatch));
+		return service.saveByHand(CurrentUser.id(), itemId, request, false, version(ifMatch));
 	}
 
 	@DeleteMapping("/me/items/{itemId}")
@@ -253,12 +254,13 @@ class CollectionController {
 	// --- Edición en bloque (ADR-105) ------------------------------------------------------
 
 	/**
-	 * @param action STATUS, ADD_TO_LIST, VISIBILITY, FOR_TRADE, ATTRIBUTE, REMOVE_FROM_COLLECTION,
+	 * @param action STATUS, ADD_TO_LIST, VISIBILITY, FOR_TRADE, ATTRIBUTE, LANGUAGE, REMOVE_FROM_COLLECTION,
 	 * REMOVE_FROM_WISHLIST o REMOVE; los demás campos según la acción
 	 */
 	record BulkEditRequest(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<UUID> itemIds,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) BulkEditService.Action action, String trackingStatus,
-			UUID listId, String visibility, Boolean forTrade, String attributeName, String attributeValue) {
+			UUID listId, String visibility, Boolean forTrade, String attributeName, String attributeValue,
+			String language) {
 	}
 
 	record BulkFailureView(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID itemId,
@@ -273,7 +275,8 @@ class CollectionController {
 	@PostMapping("/me/items/bulk")
 	BulkOutcomeView bulkEditMyItems(@RequestBody BulkEditRequest r) {
 		BulkEditService.Outcome o = bulk.apply(CurrentUser.id(), new BulkEditService.Request(r.itemIds(), r.action(),
-				r.trackingStatus(), r.listId(), r.visibility(), r.forTrade(), r.attributeName(), r.attributeValue()));
+				r.trackingStatus(), r.listId(), r.visibility(), r.forTrade(), r.attributeName(), r.attributeValue(),
+				r.language()));
 		return new BulkOutcomeView(o.done(),
 				o.failures().stream().map(f -> new BulkFailureView(f.itemId(), f.error())).toList());
 	}

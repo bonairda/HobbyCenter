@@ -192,7 +192,11 @@
             <hc-global-search
               [focusOnLoad]="searchWanted()"
               [hobby]="tabsHobby()?.slug ?? null"
-              [hobbyName]="tabsHobby()?.name ?? null"
+              [hobbyName]="
+                (tabsHobby() ? sections.current(tabsHobby()!.slug)?.label : null) ??
+                tabsHobby()?.name ??
+                null
+              "
               [section]="tabsHobby() ? sections.current(tabsHobby()!.slug)?.code : undefined"
             />
           } @placeholder {

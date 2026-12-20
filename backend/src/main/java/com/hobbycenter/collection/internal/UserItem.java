@@ -63,6 +63,10 @@ class UserItem {
 	/** La persona lo ofrece para intercambiar (ADR-104); solo con el item en la colección. */
 	private boolean forTrade;
 
+	/** Copias por idioma (ADR-189); solo en las cartas. */
+	@JdbcTypeCode(SqlTypes.JSON)
+	private Map<String, Integer> languages = new HashMap<>();
+
 	private UUID contentTypeId;
 
 	private boolean inCollection;
@@ -143,6 +147,20 @@ class UserItem {
 				s.customAttributes(), s.visibility(), s.startedAt(), s.finishedAt());
 	}
 
+	/** El mismo estado con otra cantidad. */
+	static State withQuantity(State s, int quantity) {
+		return new State(s.inCollection(), s.inWishlist(), s.wishlistPriority(), s.trackingStatus(), s.progress(), quantity,
+				s.condition(), s.acquiredAt(), s.purchasePriceCents(), s.currency(), s.personalRating(), s.notes(),
+				s.customAttributes(), s.visibility(), s.startedAt(), s.finishedAt());
+	}
+
+	/** El mismo estado con otra fecha de fin. */
+	static State withFinish(State s, LocalDate finishedAt) {
+		return new State(s.inCollection(), s.inWishlist(), s.wishlistPriority(), s.trackingStatus(), s.progress(), s.quantity(),
+				s.condition(), s.acquiredAt(), s.purchasePriceCents(), s.currency(), s.personalRating(), s.notes(),
+				s.customAttributes(), s.visibility(), s.startedAt(), finishedAt);
+	}
+
 	/** El mismo estado fuera de la lista de deseos. */
 	static State withoutWish(State s) {
 		return new State(s.inCollection(), false, null, s.trackingStatus(), s.progress(), s.quantity(), s.condition(),
@@ -182,6 +200,9 @@ class UserItem {
 	/** Une la relación de un item fusionado en esta (la del item canónico). */
 	void absorb(UserItem other) {
 		this.inCollection |= other.inCollection;
+		if (this.languages.isEmpty()) {
+			this.languages = CardLanguages.fit(other.languages, quantity);
+		}
 		this.forTrade |= other.forTrade;
 		this.inWishlist |= other.inWishlist;
 		if (this.trackingStatus == null) {
@@ -232,6 +253,14 @@ class UserItem {
 
 	void setForTrade(boolean forTrade) {
 		this.forTrade = forTrade;
+	}
+
+	Map<String, Integer> getLanguages() {
+		return languages;
+	}
+
+	void setLanguages(Map<String, Integer> languages) {
+		this.languages = new HashMap<>(languages);
 	}
 
 	UUID getHobbyId() {

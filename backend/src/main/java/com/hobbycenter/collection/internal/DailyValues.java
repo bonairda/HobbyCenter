@@ -7,7 +7,9 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -15,6 +17,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import com.hobbycenter.content.ItemCatalog;
 import com.hobbycenter.integration.LivePrices;
 import com.hobbycenter.shared.cluster.ClusterLock;
 
@@ -36,9 +39,13 @@ class DailyValues {
 
 	private final LivePrices prices;
 
+	private final ItemCatalog catalog;
+
 	private final Clock clock;
 
-	DailyValues(UserItemRepository userItems, ValuationService valuation, LivePrices prices, Clock clock) {
+	DailyValues(UserItemRepository userItems, ValuationService valuation, LivePrices prices, ItemCatalog catalog,
+			Clock clock) {
+		this.catalog = catalog;
 		this.userItems = userItems;
 		this.valuation = valuation;
 		this.prices = prices;
@@ -59,7 +66,11 @@ class DailyValues {
 	}
 
 	void run() {
-		int changed = prices.refresh(userItems.collectedItems(), lastNight());
+		Collection<UUID> items = userItems.collectedItems();
+		// Lo que vale céntimos no se enseña (ADR-187): basta con mirarlo una vez por semana
+		Set<UUID> cheap = catalog.cheap(items);
+		int changed = prices.refresh(items.stream().filter(i -> !cheap.contains(i)).toList(), lastNight())
+				+ (cheap.isEmpty() ? 0 : prices.refresh(cheap, lastNight().minus(Duration.ofDays(6))));
 		// Con precios nuevos se repite la foto de hoy de todos; si no, solo la de quien aún no la tiene
 		List<UUID> people = changed > 0 ? userItems.collectors()
 				: userItems.collectorsWithoutValue(LocalDate.now(clock));

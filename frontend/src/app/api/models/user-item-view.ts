@@ -27,6 +27,18 @@ export interface UserItemView {
   inWishlist: boolean;
   item?: CollectionItemRef;
   itemId: string;
+
+  /**
+   * Idiomas que se pueden apuntar; vacío si no es una carta
+   */
+  languageOptions: Array<string>;
+
+  /**
+   * Copias por idioma (ADR-189)
+   */
+  languages: {
+[key: string]: number;
+};
   notes?: string;
   personalRating?: number;
   progress: {

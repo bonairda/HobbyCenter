@@ -38,7 +38,9 @@ class ItemRefs {
 		return new CollectionItemRef(item.id(), localized != null ? localized : item.title(),
 				type.map(ContentTypeSummary::hobbySlug).orElse(""), type.map(ContentTypeSummary::code).orElse(""),
 				type.map(t -> I18n.resolve(t.name())).orElse(null), type.map(ContentTypeSummary::icon).orElse(null),
-				FileCatalog.thumbUrl(item.coverFileId()), item.releaseDate());
+				FileCatalog.thumbUrl(item.coverFileId()), item.releaseDate(),
+				type.filter(t -> t.setGrouping() != null).map(t -> items.distinction(item)).orElse(null),
+				items.market(item));
 	}
 
 	/** Título para ordenar y para el CSV. */

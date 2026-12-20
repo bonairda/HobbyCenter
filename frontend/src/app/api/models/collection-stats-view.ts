@@ -3,6 +3,13 @@
 
 import { MoneyTotal } from '../models/money-total';
 export interface CollectionStatsView {
+
+  /**
+   * Cartas de la colección por idioma; NONE, con copias sin apuntar
+   */
+  byLanguage: {
+[key: string]: number;
+};
   byStatus: {
 [key: string]: number;
 };

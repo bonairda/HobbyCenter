@@ -52,8 +52,7 @@ class SetsTests {
 		UUID ten = card("Dragón " + tag, code, "Prueba " + tag, "10", "RARE");
 		UUID two = card("Elfo " + tag, code, "Prueba " + tag, "2", "COMMON");
 		UUID tenA = card("Dragón alt " + tag, code, "Prueba " + tag, "10a", "MYTHIC");
-		String key = "card:" + CARD_TYPE + ":"
-				+ Base64.getUrlEncoder().withoutPadding().encodeToString(code.getBytes(StandardCharsets.UTF_8));
+		String key = key("MAGIC~" + code + "~Prueba " + tag);
 
 		// Explorar sin sesión: el set con su total, sin progreso
 		assertThat(mvc.get().uri("/api/v1/hobbies/tcg/sets?q=" + tag).exchange()).bodyJson().satisfies(json -> {
@@ -322,9 +321,59 @@ class SetsTests {
 			.hasStatus(422);
 	}
 
+	/** El código no basta (ADR-185): la misma clave de antes abre la más grande, y cada una cuenta lo suyo. */
+	@Test
+	void expansionsSharingACodeAreNotMixed() {
+		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		String tag = UUID.randomUUID().toString().substring(0, 8);
+		String code = "S" + tag;
+		UUID a = card("Uno " + tag, code, "Celebración " + tag, "1", "COMMON");
+		card("Dos " + tag, code, "Celebración " + tag, "2", "COMMON");
+		UUID classic = card("Tres " + tag, code, "Clásica " + tag, "1", "COMMON");
+		UUID other = card("Cuatro " + tag, code, "Celebración " + tag, "3", "COMMON");
+		jdbc.sql("UPDATE items SET attributes = attributes || '{\"game\": \"POKEMON\"}' WHERE id = :id")
+			.param("id", other)
+			.update();
+
+		assertThat(send(ana, "GET", "/api/v1/hobbies/tcg/sets?q=" + tag, null)).bodyJson()
+			.extractingPath("$.content[*].total")
+			.asArray()
+			.containsExactlyInAnyOrder(2, 1, 1);
+		String classicKey = key("MAGIC~" + code + "~Clásica " + tag);
+		assertThat(send(ana, "POST", "/api/v1/me/sets/" + classicKey + "/marks",
+				"{\"itemIds\":[\"" + classic + "\"],\"owned\":true}")).bodyJson().satisfies(json -> {
+					assertThat(json).extractingPath("$.owned").isEqualTo(1);
+					assertThat(json).extractingPath("$.total").isEqualTo(1);
+				});
+		// Un enlace de antes: se sigue la de ahora, y con él también se deja de seguir
+		String former = key(code);
+		String now = key("MAGIC~" + code + "~Celebración " + tag);
+		assertThat(send(ana, "GET", "/api/v1/hobbies/tcg/sets/" + former, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.set.key").isEqualTo(now);
+			assertThat(json).extractingPath("$.members[0].item.id").isEqualTo(a.toString());
+		});
+		assertThat(send(ana, "PUT", "/api/v1/me/sets/" + former + "/follow", "{\"goal\":true}")).bodyJson()
+			.extractingPath("$.follow.goal")
+			.isEqualTo(true);
+		assertThat(follows(ana)).containsExactly(now);
+		send(ana, "DELETE", "/api/v1/me/sets/" + former + "/follow", null);
+		assertThat(follows(ana)).isEmpty();
+	}
+
+	private List<String> follows(LoggedIn user) {
+		return jdbc.sql("SELECT set_key FROM set_follows WHERE user_id = :u AND set_key LIKE 'card:%'")
+			.param("u", userId(user))
+			.query(String.class)
+			.list();
+	}
+
+	private static String key(String value) {
+		return "card:" + CARD_TYPE + ":"
+				+ Base64.getUrlEncoder().withoutPadding().encodeToString(value.getBytes(StandardCharsets.UTF_8));
+	}
+
 	private void assertCover(LoggedIn who, String code, UUID cover, boolean chosen) {
-		String key = "card:" + CARD_TYPE + ":"
-				+ Base64.getUrlEncoder().withoutPadding().encodeToString(code.getBytes(StandardCharsets.UTF_8));
+		String key = key(code);
 		assertThat(send(who, "GET", "/api/v1/hobbies/tcg/sets/" + key, null)).bodyJson().satisfies(json -> {
 			assertThat(json).extractingPath("$.set.cover.id").isEqualTo(cover.toString());
 			assertThat(json).extractingPath("$.coverChosen").isEqualTo(chosen);

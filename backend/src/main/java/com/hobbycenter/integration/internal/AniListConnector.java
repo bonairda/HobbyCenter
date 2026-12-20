@@ -48,7 +48,7 @@ class AniListConnector implements CatalogConnector {
 
 	private static final String FIELDS = """
 			id type format countryOfOrigin status episodes chapters volumes genres averageScore siteUrl updatedAt
-			title { romaji english native } description(asHtml: false) startDate { year month day }
+			title { romaji english native } synonyms description(asHtml: false) startDate { year month day }
 			coverImage { extraLarge large } bannerImage
 			studios(isMain: true) { nodes { name } }
 			staff(perPage: 6, sort: RELEVANCE) { edges { role node { name { full } } } }
@@ -253,6 +253,10 @@ class AniListConnector implements CatalogConnector {
 		}
 		attributes.put("originalTitle", cut(blankToNull(first(text(m.path("title").path("native")),
 				text(m.path("title").path("romaji")))), 300));
+		// Cómo se llama en otros sitios («Ataque a los titanes»), para encontrarlo (ADR-186)
+		List<String> names = new ArrayList<>(List.of(text(m.path("title").path("romaji"))));
+		m.path("synonyms").forEach(s -> names.add(text(s)));
+		attributes.put("aliases", ConnectorHttp.aliases(title(m), names));
 		if (manga) {
 			attributes.put("origin", ORIGINS.get(text(m.path("countryOfOrigin"))));
 			putInt(attributes, "chapters", m.path("chapters"));

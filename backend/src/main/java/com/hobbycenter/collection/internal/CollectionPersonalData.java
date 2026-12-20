@@ -45,7 +45,7 @@ class CollectionPersonalData implements PersonalDataContributor {
 		List<Map<String, Object>> items = jdbc.sql("""
 				SELECT item_id, in_collection, in_wishlist, wishlist_priority, tracking_status, progress, quantity,
 				       condition, acquired_at, purchase_price_cents, currency, personal_rating, notes, custom_attributes,
-				       visibility, started_at, finished_at, created_at, updated_at
+				       visibility, started_at, finished_at, languages, created_at, updated_at
 				FROM user_items WHERE user_id = :u AND deleted_at IS NULL ORDER BY created_at
 				""").param("u", userId).query().listOfRows();
 		List<Map<String, Object>> lists = jdbc.sql("""

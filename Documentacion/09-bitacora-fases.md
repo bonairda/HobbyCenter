@@ -13,6 +13,21 @@ Plantilla:
 
 ---
 
+## Fase 28 · Cartas por idioma, Cardmarket y buscador (0.28.0) — 2026-12-20
+
+**Hecho**, tras un segundo repaso como usuario en los hobbies con datos y a petición del propietario:
+- **Cartas por idioma**, con filtro y cambio en bloque ([ADR-189](08-registro-decisiones.md#adr-189)), y **enlace a Cardmarket** en lugar del precio en las de poco valor ([ADR-187](08-registro-decisiones.md#adr-187)).
+- **Expansiones** que se mezclaban por compartir código ([ADR-185](08-registro-decisiones.md#adr-185)).
+- **Buscador:** otros nombres, expansión y número, errores al teclear y orden por precio ([ADR-186](08-registro-decisiones.md#adr-186)).
+- **Imágenes** de unas 600 cartas más ([ADR-188](08-registro-decisiones.md#adr-188)), **fecha de fin** y limpieza de eventos ([ADR-190](08-registro-decisiones.md#adr-190)) y botón **«Traducir»** ([ADR-191](08-registro-decisiones.md#adr-191)).
+- **Detalles:** expansión y número en cada tarjeta, año en los libros, el bloque de importar en una línea, el tablero de seguimiento entero en pantalla, el valor de la colección sin cortar en el móvil, la web oficial de un juego se puede abrir y el buscador de arriba dice «Pokémon» y no el hobby.
+
+**Cambio decidido:** el propietario pide que esta versión sea la 0.28.0. Pasa a ser la Fase 28, y la release pública, que sigue aparcada, la Fase 29.
+
+**Pendiente:** los catálogos de Magic y Yu-Gi-Oh! siguen casi vacíos. Solo hay que importarlos enteros desde la administración; el de Magic ocupa unos 20 GB en imágenes y lo decide el propietario.
+
+---
+
 ## Precios cada noche, dashboards por hobby y copias (0.27.22) — 2026-12-19
 
 **Hecho**, a petición del propietario:

@@ -122,6 +122,7 @@ export const KNOWN_PROBLEMS: ReadonlySet<string> = new Set([
   'module-disabled',
   'network',
   'new-account-limit',
+  'no-language',
   'not-found',
   'not-in-collection',
   'not-sellable',

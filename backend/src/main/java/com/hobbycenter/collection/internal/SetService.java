@@ -652,6 +652,8 @@ public class SetService {
 	Progress follow(UUID userId, String rawKey, boolean goal, LocalDate goalDue, boolean alertOnSale) {
 		SetKey key = SetKey.parse(rawKey);
 		SetInfo set = require(key, userId);
+		// La clave del enlace puede ser de antes (ADR-185): se guarda siempre la de ahora
+		key = set.key();
 		if (goalDue != null && goalDue.isBefore(LocalDate.now(clock))) {
 			throw ApiException.badRequest("validation", "goalDue: not in the past");
 		}
@@ -689,9 +691,9 @@ public class SetService {
 
 	void unfollow(UUID userId, String rawKey) {
 		SetKey key = SetKey.parse(rawKey);
-		jdbc.sql("DELETE FROM set_follows WHERE user_id = :u AND set_key = :k")
+		jdbc.sql("DELETE FROM set_follows WHERE user_id = :u AND set_key IN (:k)")
 			.param("u", userId)
-			.param("k", key.format())
+			.param("k", List.of(key.format(), info(key, userId).map(SetInfo::key).orElse(key).format()))
 			.update();
 	}
 

@@ -117,4 +117,25 @@ class TcgdexConnectorTests {
 		assertThat(tcgdex.popular(Map.of(), 100)).hasSize(3);
 	}
 
+	/** Las imágenes que TCGdex no tiene, en la otra web, con sus nombres (ADR-188). */
+	@Test
+	void missingPicturesComeFromTheOtherSource() {
+		String host = "https://images.pokemontcg.io/";
+		assertThat(PokemonImages.url("ecard3-H01")).isEqualTo(host + "ecard3/H1_hires.png");
+		assertThat(PokemonImages.url("swsh4.5sv-SV001")).isEqualTo(host + "swsh45sv/SV001_hires.png");
+		assertThat(PokemonImages.url("cel25cc-CC003")).isEqualTo(host + "cel25c/15_A_hires.png");
+		assertThat(PokemonImages.url("tk-ex-latia-1")).isEqualTo(host + "tk1a/1_hires.png");
+		assertThat(PokemonImages.url("svp-085")).isEqualTo(host + "svp/85_hires.png");
+		assertThat(PokemonImages.url("ecard2-103a")).isNull();
+		assertThat(PokemonImages.url("sv01-1")).isNull();
+	}
+
+	@Test
+	void otherNamesLeaveOutTheTitleAndOtherAlphabets() {
+		assertThat(ConnectorHttp.aliases("Attack on Titan",
+				List.of("Shingeki no Kyojin", "attack on titan", "Ataque a los titanes", "進撃の巨人", "AoT", "AOT", "")))
+			.isEqualTo("Shingeki no Kyojin · Ataque a los titanes · AoT");
+		assertThat(ConnectorHttp.aliases("X", List.of("x"))).isNull();
+	}
+
 }

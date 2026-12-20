@@ -529,3 +529,11 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 | `comments` | eliminada |
 | `reviews` | `item_reviews` + `marketplace_feedback` |
 | — | añadidas: `role_permissions`, `refresh_tokens`, `email_tokens`, `oauth_accounts`, `plan_features`, `user_entitlements`, `menu_items`, `themes`, `system_settings`, `item_categories`, `item_tags`, `item_images`, `user_hobbies`, `user_blocks`, `mentions`, `notification_preferences`, `device_tokens`, `notification_deliveries`, `community_members`, `news_items`, `achievements`, `user_achievements`, `external_references`, `reports`, `moderation_actions` |
+
+## 0.28.0 (V108)
+
+- **Content:** función `hc_card_set(atributos, clave, nombre, grupo)`: la expansión de una carta, `juego~código~nombre` ([ADR-185](08-registro-decisiones.md#adr-185)); la usa el índice `items_card_set_idx`.
+- **Content / Collection:** `set_covers.set_value` y `set_follows.set_key` (ahora varchar(700)) pasan a esa clave.
+- **Configuration:** atributos `aliases` (juegos, DLC, anime y manga; se puede buscar) y `cardmarketId` (cartas); el número de una carta se puede buscar. Ajuste `catalog.market-price-min-cents` ([ADR-187](08-registro-decisiones.md#adr-187)).
+- **Collection:** `user_items.languages jsonb`: copias por idioma ([ADR-189](08-registro-decisiones.md#adr-189)).
+- `event_publication` se vacía de lo ya entregado, y desde ahora cada evento se borra al entregarse ([ADR-190](08-registro-decisiones.md#adr-190)).

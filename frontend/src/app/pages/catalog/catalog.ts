@@ -1,3 +1,5 @@
+import { autocompleteItems } from '../../api/fn/items-controller/autocomplete-items';
+import { ItemSuggestionView } from '../../api/models/item-suggestion-view';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { skip } from 'rxjs';
 import { keepList, keepSignals, pagesUpTo } from '../../core/navigation/back.service';
@@ -91,7 +93,7 @@ const PAGE_SIZE = 24;
           }
         </header>
 
-        @if (!section() || withItems(d.contentTypes).length > 1) {
+        @if (withItems(d.contentTypes).length > 1) {
           <mat-chip-listbox
             class="types"
             [attr.aria-label]="t('catalog.typeFilter')"
@@ -118,6 +120,10 @@ const PAGE_SIZE = 24;
               <mat-option value="">{{ t('catalog.sortRelevance') }}</mat-option>
               <mat-option value="title">{{ t('catalog.sortTitle') }}</mat-option>
               <mat-option value="releaseDate,desc">{{ t('catalog.sortNewest') }}</mat-option>
+              @if (hasPrices()) {
+                <mat-option value="price,desc">{{ t('catalog.sortPrice') }}</mat-option>
+                <mat-option value="price,asc">{{ t('catalog.sortPriceAsc') }}</mat-option>
+              }
               <mat-option value="createdAt,desc">{{ t('catalog.sortAdded') }}</mat-option>
               @if (d.hobby.modules.includes('REVIEWS')) {
                 <mat-option value="rating,desc">{{ t('catalog.sortRating') }}</mat-option>
@@ -292,6 +298,16 @@ const PAGE_SIZE = 24;
                 [title]="t('catalog.emptyTitle')"
                 [text]="t('catalog.empty')"
               />
+              @if (suggestions().length) {
+                <div class="suggestions">
+                  <h2>{{ t('catalog.didYouMean') }}</h2>
+                  @for (s of suggestions(); track s.id) {
+                    <a mat-stroked-button [routerLink]="['/h', s.hobby, 'items', s.id]"
+                      >{{ s.title }}{{ s.detail ? ' · ' + s.detail : '' }}</a
+                    >
+                  }
+                </div>
+              }
             }
             <div class="grid" [class.list]="view() === 'list'">
               @for (item of items(); track item.id) {
@@ -320,19 +336,20 @@ const PAGE_SIZE = 24;
       align-items: center;
       gap: 8px 12px;
       flex-wrap: wrap;
+      margin-bottom: 16px;
       .page-title {
         margin: 0 auto 0 0;
       }
     }
     .types {
-      margin: 8px 0 16px;
+      margin: -8px 0 16px;
     }
     @media (max-width: 599.98px) {
       .head {
         margin-bottom: 8px;
       }
       .types {
-        margin: 4px 0 12px;
+        margin: 0 0 12px;
       }
       .bar {
         gap: 10px;
@@ -452,6 +469,19 @@ const PAGE_SIZE = 24;
     .zero {
       opacity: 0.55;
     }
+    .suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 24px;
+      h2 {
+        flex: 1 0 100%;
+        text-align: center;
+        font: var(--mat-sys-title-medium);
+        margin: 0 0 4px;
+      }
+    }
     .more {
       display: flex;
       justify-content: center;
@@ -481,8 +511,14 @@ export class Catalog {
     // El menú se refresca con objetos nuevos: si es la misma, la lista no empieza de cero
     equal: (a, b) => a?.code === b?.code,
   });
-  /** Tipo con el que se busca: el de la ruta o el de la sección (así salen ya sus filtros). */
-  private readonly searchType = computed(() => this.type() ?? this.section()?.contentType);
+  /** Tipo con el que se busca: el de la ruta, el de la sección o el único con items (así salen ya sus filtros). */
+  private readonly searchType = computed(
+    () => this.type() ?? this.section()?.contentType ?? this.onlyType(),
+  );
+  private readonly onlyType = computed(() => {
+    const used = Object.entries(this.typeCounts() ?? {}).filter(([, n]) => n > 0);
+    return used.length === 1 ? used[0][0] : undefined;
+  });
   protected readonly filterable = computed(() =>
     this.attributes().filter(
       (a) =>
@@ -507,12 +543,20 @@ export class Catalog {
   );
 
   protected readonly items = signal<ItemCardView[]>([]);
+  /** Parecidos a lo escrito, cuando no sale nada (ADR-186). */
+  protected readonly suggestions = signal<ItemSuggestionView[]>([]);
+  /** Este tipo tiene precio de mercado: se puede ordenar por él. */
+  protected readonly hasPrices = computed(() =>
+    this.attributes().some((a) => a.key === 'marketPrice'),
+  );
   protected readonly total = signal(0);
   protected readonly loading = signal(false);
   protected readonly view = signal<'grid' | 'list'>('grid');
   /** Recuento por atributo y valor para la búsqueda actual (solo con un tipo elegido). */
   private readonly facets = signal<Record<string, Record<string, number>>>({});
   private readonly typeCounts = signal<Record<string, number> | null>(null);
+  /** Ya se sabe qué tipos tienen items (o no se ha podido saber). */
+  private readonly countsReady = signal(false);
   private page = 0;
   /** Lo último que puso esta pantalla en la URL: si llega otra cosa, la ha pedido el buscador de arriba. */
   private syncedQuery = '';
@@ -554,9 +598,15 @@ export class Catalog {
     effect(() => {
       const slug = this.hobby();
       const type = this.searchType();
+      const ready = this.countsReady();
       this.language.current();
       this.section();
       untracked(() => {
+        // Sin saber aún si hay un solo tipo, buscar borraría de la URL los filtros de ese tipo
+        if (!type && !ready) {
+          this.loading.set(true);
+          return;
+        }
         // El estado inicial sale de la URL (enlace compartido, volver atrás)
         const params = this.route.snapshot.queryParamMap;
         this.q.set(params.get('q') ?? '');
@@ -596,11 +646,15 @@ export class Catalog {
 
   private loadHobby(slug: string): void {
     if (this.hobbyDetail()?.hobby.slug !== slug) this.typeCounts.set(null);
+    this.countsReady.set(this.typeCounts() !== null);
     this.notFound.set(false);
     this.api
       .invoke(countItemsByType, { hobby: slug })
       .then((c) => this.typeCounts.set(c))
-      .catch(() => this.typeCounts.set(null));
+      .catch(() => this.typeCounts.set(null))
+      .finally(() => {
+        if (this.hobby() === slug) this.countsReady.set(true);
+      });
     this.api
       .invoke(getActiveHobby, { slug })
       .then((d) => this.hobbyDetail.set(d))
@@ -776,6 +830,24 @@ export class Catalog {
     this.fetch(true);
   }
 
+  /** Sin resultados: lo que más se parece a lo que se ha escrito. */
+  private suggest(request: number): void {
+    this.suggestions.set([]);
+    const q = this.q().trim();
+    if (this.total() > 0 || q.length < 3) return;
+    this.api
+      .invoke(autocompleteItems, {
+        q,
+        hobby: this.hobby(),
+        section: this.section()?.code,
+        limit: 6,
+      })
+      .then((list) => {
+        if (request === this.requestId) this.suggestions.set(list);
+      })
+      .catch(() => undefined);
+  }
+
   private fetch(append: boolean): void {
     const id = ++this.requestId;
     this.loading.set(true);
@@ -795,6 +867,7 @@ export class Catalog {
         if (id !== this.requestId) return;
         this.items.set(append ? [...this.items(), ...page.content] : page.content);
         this.total.set(page.totalElements);
+        this.suggest(id);
       })
       .catch(() => {
         // Al volver sin conexión se queda lo que ya había

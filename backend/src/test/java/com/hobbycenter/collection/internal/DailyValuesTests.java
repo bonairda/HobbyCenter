@@ -7,7 +7,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -19,6 +21,7 @@ import com.hobbycenter.AuthTestSupport;
 import com.hobbycenter.AuthTestSupport.LoggedIn;
 import com.hobbycenter.IntegrationTest;
 import com.hobbycenter.TestMailConfiguration.RecordingEmailSender;
+import com.hobbycenter.content.ItemCatalog;
 
 /** El valor de cada colección queda apuntado todos los días, aunque nadie entre (ADR-181). */
 @IntegrationTest
@@ -42,6 +45,9 @@ class DailyValuesTests {
 	@Autowired
 	Clock clock;
 
+	@Autowired
+	ItemCatalog catalog;
+
 	@Test
 	void recordsTheDayAndRepeatsItWhenPricesChange() {
 		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
@@ -49,17 +55,27 @@ class DailyValuesTests {
 		assertThat(mvc.put().uri("/api/v1/me/items/" + card).header("Authorization", ana.bearer())
 			.contentType("application/json").content("{\"inCollection\":true,\"quantity\":2}")).hasStatusOk();
 
+		UUID cents = card(20);
+		assertThat(mvc.put().uri("/api/v1/me/items/" + cents).header("Authorization", ana.bearer())
+			.contentType("application/json").content("{\"inWishlist\":true}")).hasStatusOk();
+		jdbc.sql("UPDATE user_items SET in_collection = true, quantity = 1 WHERE item_id = :c").param("c", cents).update();
+		Map<UUID, Instant> asked = new HashMap<>();
 		new DailyValues(userItems, valuation, (items, before) -> {
-			assertThat(items).contains(card);
+			items.forEach(i -> asked.put(i, before));
 			return 0;
-		}, clock).run();
+		}, catalog, clock).run();
+		// Lo que vale céntimos se mira cada semana, no cada noche (ADR-187)
+		assertThat(asked).containsKey(card);
+		assertThat(asked.get(cents)).isEqualTo(asked.get(card).minus(java.time.Duration.ofDays(6)));
+		jdbc.sql("DELETE FROM user_items WHERE item_id = :c").param("c", cents).update();
+		new DailyValues(userItems, valuation, (items, before) -> 1, catalog, clock).run();
 		assertThat(today(card)).isEqualTo(2000);
 
 		// Ya apuntado y sin precios nuevos no se repite; con precios nuevos, sí
 		price(card, 1500);
-		new DailyValues(userItems, valuation, (items, before) -> 0, clock).run();
+		new DailyValues(userItems, valuation, (items, before) -> 0, catalog, clock).run();
 		assertThat(today(card)).isEqualTo(2000);
-		new DailyValues(userItems, valuation, (items, before) -> 1, clock).run();
+		new DailyValues(userItems, valuation, (items, before) -> 1, catalog, clock).run();
 		assertThat(today(card)).isEqualTo(3000);
 	}
 
@@ -68,10 +84,12 @@ class DailyValuesTests {
 	void asksForWhatWasNotSeenSinceLastNight() {
 		List<Instant> asked = new ArrayList<>();
 		for (String now : List.of("2026-12-20T02:10:00Z", "2026-12-20T03:10:00Z", "2026-12-20T22:10:00Z")) {
+			List<Instant> run = new ArrayList<>();
 			new DailyValues(userItems, valuation, (items, before) -> {
-				asked.add(before);
+				run.add(before);
 				return 0;
-			}, Clock.fixed(Instant.parse(now), ZoneOffset.UTC)).run();
+			}, catalog, Clock.fixed(Instant.parse(now), ZoneOffset.UTC)).run();
+			asked.add(run.getFirst());
 		}
 		assertThat(asked).containsExactly(Instant.parse("2026-12-19T03:00:00Z"), Instant.parse("2026-12-20T03:00:00Z"),
 				Instant.parse("2026-12-20T03:00:00Z"));

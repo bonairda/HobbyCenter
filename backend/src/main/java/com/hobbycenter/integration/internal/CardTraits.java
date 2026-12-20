@@ -41,6 +41,11 @@ final class CardTraits {
 		}
 	}
 
+	/** Número de producto en Cardmarket, para enlazar su ficha (ADR-187). */
+	static String product(String id) {
+		return id != null && id.matches("[1-9]\\d{0,11}") ? id : null;
+	}
+
 	/** Año de salida, como texto: es una lista abierta de valores. */
 	static String year(LocalDate released) {
 		return released == null ? null : String.valueOf(released.getYear());

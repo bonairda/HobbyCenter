@@ -34,6 +34,8 @@ class BulkEditService {
 		FOR_TRADE,
 		/** Un dato propio, p. ej. la ubicación ({@code attributeName}, {@code attributeValue}; vacío lo quita). */
 		ATTRIBUTE,
+		/** Idioma de todas las copias de cada carta ({@code language}; vacío lo quita, ADR-189). */
+		LANGUAGE,
 		/** Quitar de la colección (se conserva la wishlist y el seguimiento). */
 		REMOVE_FROM_COLLECTION,
 		/** Quitar de la wishlist. */
@@ -44,7 +46,7 @@ class BulkEditService {
 	}
 
 	record Request(List<UUID> itemIds, Action action, String trackingStatus, UUID listId, String visibility,
-			Boolean forTrade, String attributeName, String attributeValue) {
+			Boolean forTrade, String attributeName, String attributeValue, String language) {
 	}
 
 	record Failure(UUID itemId, String error) {
@@ -150,6 +152,14 @@ class BulkEditService {
 				patch(userId, itemId, new UserItemRequest(null, null, null, null, null, null, null, null, null, null,
 						null, null, attrs, null, null, null));
 			}
+			case LANGUAGE -> {
+				if (!collection.hasLanguages(current)) {
+					throw ApiException.unprocessable("no-language", "Only cards in the collection have a language");
+				}
+				patch(userId, itemId, new UserItemRequest(null, null, null, null, null, null, null, null, null, null, null,
+						null, null, null, null, null, null, null, null, r.language() == null || r.language().isBlank()
+								? Map.of() : Map.of(r.language(), current.getQuantity())));
+			}
 			case REMOVE_FROM_COLLECTION -> patch(userId, itemId, new UserItemRequest(false, null, null, null, null, null,
 					null, null, null, null, null, null, null, null, null, null));
 			case REMOVE_FROM_WISHLIST -> patch(userId, itemId, new UserItemRequest(null, false, null, null, null, null,
@@ -159,7 +169,7 @@ class BulkEditService {
 	}
 
 	private void patch(UUID userId, UUID itemId, UserItemRequest r) {
-		collection.save(userId, itemId, r, false, null);
+		collection.saveByHand(userId, itemId, r, false, null);
 	}
 
 }

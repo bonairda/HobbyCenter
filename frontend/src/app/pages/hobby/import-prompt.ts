@@ -38,13 +38,12 @@ function dismissed(): string[] {
   template: `
     @if (visible()) {
       <section class="prompt" *transloco="let t" aria-labelledby="import-prompt-title">
-        <mat-icon class="big" aria-hidden="true">cloud_download</mat-icon>
+        <mat-icon aria-hidden="true">cloud_download</mat-icon>
         <div class="body">
-          <h2 id="import-prompt-title">{{ t('importPrompt.title', { name: name() }) }}</h2>
-          <p>{{ t('importPrompt.lead', { sources: names() }) }}</p>
+          <h2 id="import-prompt-title">{{ t('importPrompt.title') }}</h2>
           <div class="sources">
             @for (s of sources(); track s.name) {
-              <a mat-flat-button [routerLink]="s.link" [queryParams]="s.params">
+              <a mat-button [routerLink]="s.link" [queryParams]="s.params">
                 <mat-icon>{{ s.icon }}</mat-icon>{{ s.name }}
               </a>
             }
@@ -59,45 +58,55 @@ function dismissed(): string[] {
   styles: `
     .prompt {
       display: flex;
-      gap: 16px;
-      align-items: flex-start;
-      padding: 16px;
-      margin: 0 0 24px;
+      gap: 12px;
+      align-items: center;
+      padding: 6px 8px 6px 16px;
+      margin: 0 0 20px;
       border-radius: var(--hc-radius);
-      background: var(--mat-sys-primary-container);
-      color: var(--mat-sys-on-primary-container);
-    }
-    .big {
-      flex: none;
-      font-size: 36px;
-      width: 36px;
-      height: 36px;
+      border: 1px solid var(--mat-sys-outline-variant);
+      background: var(--mat-sys-surface-container-low);
+      > mat-icon {
+        flex: none;
+        color: var(--mat-sys-primary);
+      }
     }
     .body {
+      flex: 1;
       min-width: 0;
-    }
-    h2 {
-      font: var(--mat-sys-title-medium);
-      margin: 0 0 4px;
-    }
-    p {
-      margin: 0 0 12px;
-    }
-    .sources {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      align-items: center;
+      gap: 0 12px;
+    }
+    h2 {
+      font: var(--mat-sys-title-small);
+      margin: 0;
+    }
+    .sources {
+      flex: 1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      button {
+        margin-left: auto;
+        color: var(--mat-sys-on-surface-variant);
+      }
     }
     @media (max-width: 599px) {
-      .big {
+      .prompt {
+        padding: 10px 8px 4px 12px;
+      }
+      .prompt > mat-icon {
         display: none;
+      }
+      .sources {
+        flex: 1 0 100%;
       }
     }
   `,
 })
 export class ImportPrompt {
   readonly hobby = input.required<string>();
-  readonly name = input('');
   private readonly api = inject(Api);
   private readonly lists = signal<ImportListSourceView[]>([]);
   private readonly hidden = signal<string[]>(dismissed());
@@ -127,11 +136,6 @@ export class ImportPrompt {
     }
     return out;
   });
-  protected readonly names = computed(() =>
-    this.sources()
-      .map((s) => s.name)
-      .join(', '),
-  );
   protected readonly visible = computed(
     () => this.sources().length > 0 && !this.hidden().includes(this.hobby()),
   );

@@ -1,3 +1,4 @@
+import { NO_LANGUAGE, cardLanguageName } from '../../shared/card-language';
 import { keepList, keepSignals, pagesUpTo } from '../../core/navigation/back.service';
 import { saveFile } from '../../shared/files';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
@@ -98,9 +99,11 @@ type Shelf = 'collection' | 'wishlist';
                 </div>
               }
             }
-            <div>
-              <strong>{{ st.trackedCount }}</strong><span>{{ t('shelf.stats.tracked') }}</span>
-            </div>
+            @if (st.trackedCount > 0) {
+              <div>
+                <strong>{{ st.trackedCount }}</strong><span>{{ t('shelf.stats.tracked') }}</span>
+              </div>
+            }
           } @else {
             <div>
               <strong>{{ st.wishlistCount }}</strong><span>{{ t('shelf.stats.items') }}</span>
@@ -151,6 +154,22 @@ type Shelf = 'collection' | 'wishlist';
             </mat-form-field>
           }
         }
+        @if (languageFilter().length) {
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ t('cardLanguage.label') }}</mat-label>
+            <mat-select
+              [value]="cardLanguage()"
+              (selectionChange)="cardLanguage.set($event.value); load(0)"
+            >
+              <mat-option [value]="null">{{ t('catalog.any') }}</mat-option>
+              @for (l of languageFilter(); track l.code) {
+                <mat-option [value]="l.code"
+                  >{{ l.name ?? t('cardLanguage.none') }} ({{ l.count }})</mat-option
+                >
+              }
+            </mat-select>
+          </mat-form-field>
+        }
         <mat-form-field subscriptSizing="dynamic">
           <mat-label>{{ t('catalog.sort') }}</mat-label>
           <mat-select [value]="sort()" (selectionChange)="sort.set($event.value); load(0)">
@@ -163,6 +182,9 @@ type Shelf = 'collection' | 'wishlist';
             <mat-option value="rating">{{ t('shelf.sort.rating') }}</mat-option>
             @if (shelf() === 'collection') {
               <mat-option value="quantity">{{ t('shelf.sort.quantity') }}</mat-option>
+            }
+            @if (cards()) {
+              <mat-option value="price">{{ t('catalog.sortPrice') }}</mat-option>
             }
           </mat-select>
         </mat-form-field>
@@ -188,8 +210,8 @@ type Shelf = 'collection' | 'wishlist';
       } @else if (!loading() && items().length === 0) {
         <hc-empty-state
           [icon]="shelf() === 'wishlist' ? 'favorite' : 'inventory_2'"
-          [title]="t(copies() === 'ANY' ? 'shelf.' + shelf() + '.emptyTitle' : 'shelf.copies.none')"
-          [text]="copies() === 'ANY' ? t('shelf.' + shelf() + '.empty') : ''"
+          [title]="t(filtered() ? 'catalog.emptyTitle' : 'shelf.' + shelf() + '.emptyTitle')"
+          [text]="t(filtered() ? 'catalog.empty' : 'shelf.' + shelf() + '.empty')"
         >
           <a mat-flat-button [routerLink]="['/h', hobby(), 'catalog']">{{
             t('shelf.goToCatalog')
@@ -218,10 +240,17 @@ type Shelf = 'collection' | 'wishlist';
                   [aria-label]="t('bulk.pick', { title: u.item.title })"
                 />
               }
-              <hc-item-card [item]="u.item" [layout]="view()">
+              <hc-item-card
+                [item]="u.item"
+                [layout]="view()"
+                [hideOwned]="shelf() === 'collection'"
+              >
                 <span class="badges">
                   @if (shelf() === 'collection' && u.quantity > 1) {
                     <span class="badge">×{{ u.quantity }}</span>
+                  }
+                  @for (l of languagesOf(u); track l.code) {
+                    <span class="badge" [title]="l.name">{{ l.label }}</span>
                   }
                   @if (shelf() === 'wishlist' && u.wishlistPriority) {
                     <span class="badge">{{
@@ -248,6 +277,7 @@ type Shelf = 'collection' | 'wishlist';
           [selected]="pickedIds()"
           [shelf]="shelf()"
           [states]="states()"
+          [languages]="bulkLanguages()"
           (all)="pickAll()"
           (clear)="clearPicked()"
           (done)="afterBulk()"
@@ -300,13 +330,16 @@ type Shelf = 'collection' | 'wishlist';
     @media (max-width: 599.98px) {
       .stats {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 8px;
         div {
           min-width: 0;
           padding: 10px 12px;
           border-radius: var(--hc-radius-sm);
           background: var(--mat-sys-surface-container);
+        }
+        div:last-child:nth-child(odd) {
+          grid-column: 1 / -1;
         }
         strong {
           font: var(--mat-sys-title-large);
@@ -422,6 +455,31 @@ export class MyShelf {
   /** Por copias (ADR-183): repetidas, más de N o menos de N. */
   protected readonly copies = signal<'ANY' | 'REPEATED' | 'MORE' | 'LESS'>('ANY');
   protected readonly copiesNumber = signal(2);
+  /** Idioma de la carta (ADR-189). */
+  protected readonly cardLanguage = signal<string | null>(null);
+  /** Solo las cartas traen cuentas por idioma. */
+  protected readonly cards = computed(() => Object.keys(this.stats()?.byLanguage ?? {}).length > 0);
+  /** Los idiomas que tengo (y el elegido), y al final las que no lo tienen apuntado. */
+  protected readonly languageFilter = computed(() => {
+    const counts = this.stats()?.byLanguage ?? {};
+    const chosen = this.cardLanguage();
+    return [...new Set([...Object.keys(counts), ...(chosen ? [chosen] : [])])]
+      .map((code) => ({
+        code,
+        name: code === NO_LANGUAGE ? null : cardLanguageName(code, this.language.current()),
+        count: counts[code] ?? 0,
+      }))
+      .sort((a, b) => Number(!a.name) - Number(!b.name) || b.count - a.count);
+  });
+  protected readonly bulkLanguages = computed(() =>
+    (this.items().find((u) => u.languageOptions.length)?.languageOptions ?? []).map((code) => ({
+      code,
+      name: cardLanguageName(code, this.language.current()),
+    })),
+  );
+  protected readonly filtered = computed(
+    () => !!this.q().trim() || !!this.status() || this.copies() !== 'ANY' || !!this.cardLanguage(),
+  );
   protected page = 0;
   private debounce: ReturnType<typeof setTimeout> | undefined;
   /** Edición en bloque (ADR-105). */
@@ -433,6 +491,7 @@ export class MyShelf {
     let restored = keepSignals('shelf', {
       q: this.q,
       status: this.status,
+      cardLanguage: this.cardLanguage,
       copies: this.copies,
       copiesNumber: this.copiesNumber,
       sort: this.sort,
@@ -454,6 +513,7 @@ export class MyShelf {
           this.sort.set(shelf === 'wishlist' ? 'priority' : 'updated');
           this.status.set(null);
           this.copies.set('ANY');
+          this.cardLanguage.set(null);
         }
         restored = false;
         this.api.invoke(getActiveHobby, { slug }).then((d) => this.hobbyDetail.set(d));
@@ -507,6 +567,15 @@ export class MyShelf {
     return this.states().find((s) => s.code === code)?.label ?? code;
   }
 
+  /** «ES» o, con varias copias, «ES ×2». */
+  protected languagesOf(u: UserItemView): { code: string; name: string; label: string }[] {
+    return Object.entries(u.languages).map(([code, n]) => ({
+      code,
+      name: cardLanguageName(code, this.language.current()),
+      label: u.quantity > 1 ? `${code} ×${n}` : code,
+    }));
+  }
+
   protected money(cents: number, currency: string): string {
     return (cents / 100).toLocaleString(this.language.current(), { style: 'currency', currency });
   }
@@ -556,6 +625,7 @@ export class MyShelf {
         status: this.status() ?? undefined,
         q: this.q().trim() || undefined,
         ...(collection ? this.quantityRange() : {}),
+        language: collection ? (this.cardLanguage() ?? undefined) : undefined,
         sort: this.sort(),
         page: n,
         size: 24,

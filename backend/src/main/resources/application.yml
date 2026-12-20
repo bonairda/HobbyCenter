@@ -36,6 +36,8 @@ spring:
     password: ${MAIL_PASSWORD:}
   modulith:
     events:
+      # Lo que ya se ha entregado se borra: guardarlo llenaba la base de datos sin que nadie lo leyera (ADR-190)
+      completion-mode: DELETE
       jdbc:
         schema-initialization:
           enabled: false # el esquema lo crea Flyway (V1)
