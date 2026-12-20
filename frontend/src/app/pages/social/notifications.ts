@@ -1,6 +1,6 @@
 import { Component, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink, UrlTree } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -8,6 +8,7 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { acceptFriendRequest } from '../../api/fn/social-controller/accept-friend-request';
 import { declineFriendRequest } from '../../api/fn/social-controller/decline-friend-request';
+import { listFriendRequests } from '../../api/fn/social-controller/list-friend-requests';
 import { listMyNotifications } from '../../api/fn/notification-controller/list-my-notifications';
 import { markNotificationsRead } from '../../api/fn/notification-controller/mark-notifications-read';
 import { NotificationView } from '../../api/models/notification-view';
@@ -60,7 +61,22 @@ const ICONS: Record<string, string> = {
   SUPPORT_REPLY: 'support_agent',
   SUPPORT_STATUS: 'support_agent',
   SHOP_EVENT_CANCELLED: 'event_busy',
+  LOAN_RECEIVED: 'handshake',
+  SHOP_INVITATION: 'storefront',
+  REPORT_CLOSED: 'gavel',
+  STAFF_REVIEW: 'rule',
 };
+
+const SHOP_STEPS = [
+  'ORDER',
+  'PAID',
+  'SHIPPED',
+  'PENDING',
+  'CONFIRMED',
+  'COMPLETED',
+  'CANCELLED',
+  'EXPIRED',
+];
 
 /** Bandeja de notificaciones (/notifications). Al abrirla se marcan como leídas. */
 import { SkeletonGrid, EmptyState } from '../../shared/states';
@@ -92,13 +108,13 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
             <mat-icon class="icon" aria-hidden="true">{{ icon(n.type) }}</mat-icon>
             <div class="text">
               <a [routerLink]="link(n)">{{ t(textKey(n), params(n)) }}</a>
-              @if (n.payload['reason']) {
+              @if (n.payload['reason'] && !inText(n)) {
                 <span class="reason">«{{ n.payload['reason'] }}»</span>
               }
               <span class="when">{{
                 n.createdAt | date: 'medium' : undefined : language.current()
               }}</span>
-              @if (n.type === 'FRIEND_REQUEST' && !handled().includes(n.id)) {
+              @if (n.type === 'FRIEND_REQUEST' && waiting().has(requestId(n))) {
                 <div class="actions">
                   <button mat-flat-button (click)="respond(n, true)">
                     {{ t('friends.accept') }}
@@ -205,7 +221,9 @@ export class Notifications implements OnInit {
   protected readonly items = signal<NotificationView[]>([]);
   protected readonly cursor = signal<string | null>(null);
   protected readonly loading = signal(false);
-  protected readonly handled = signal<string[]>([]);
+  /** Solicitudes de amistad que aún esperan respuesta: solo esas enseñan los botones. */
+  protected readonly waiting = signal<ReadonlySet<string>>(new Set());
+  private readonly router = inject(Router);
 
   constructor() {
     // Aviso en tiempo real con la bandeja abierta: se recarga desde el principio
@@ -228,6 +246,24 @@ export class Notifications implements OnInit {
     this.load();
   }
 
+  protected requestId(n: NotificationView): string {
+    return String(n.payload['requestId'] ?? '');
+  }
+
+  /** El motivo ya sale dentro de la frase. */
+  protected inText(n: NotificationView): boolean {
+    return ['MODERATION_WARNING', 'ACCOUNT_SUSPENDED', 'ACCOUNT_VIEWED_BY_SUPPORT'].includes(
+      n.type,
+    );
+  }
+
+  private loadRequests(): void {
+    this.api
+      .invoke(listFriendRequests)
+      .then((r) => this.waiting.set(new Set(r.incoming.map((x) => x.id))))
+      .catch(() => this.waiting.set(new Set()));
+  }
+
   protected load(): void {
     this.loading.set(true);
     const first = this.items().length === 0;
@@ -236,10 +272,13 @@ export class Notifications implements OnInit {
       .then((p) => {
         this.items.update((list) => [...list, ...p.content]);
         this.cursor.set(p.nextCursor ?? null);
+        if (first && p.content.some((n) => n.type === 'FRIEND_REQUEST')) this.loadRequests();
         if (first && p.unreadCount > 0) {
           this.api
             .invoke(markNotificationsRead, { body: {} })
-            .then(() => this.counter.unread.set(0));
+            .then(() => this.counter.unread.set(0))
+            // En «Ver como» no se puede: se quedan sin leer, que es lo que ve esa persona
+            .catch(() => undefined);
         }
       })
       .finally(() => this.loading.set(false));
@@ -280,6 +319,11 @@ export class Notifications implements OnInit {
           : '',
       year: n.payload['year'] ?? '',
       borrower: n.payload['borrower'] ?? '',
+      shop: n.payload['shop'] ?? '',
+      name: n.payload['name'] ?? '',
+      set: n.payload['set'] ?? '',
+      list: n.payload['list'] ?? '',
+      role: n.payload['role'] ? this.i18n.translate('shop.roles.' + n.payload['role']) : '',
       // Alertas de la lista de deseos: dónde y a qué precio (ADR-095)
       wish:
         n.type === 'WISHLIST_AVAILABLE'
@@ -306,15 +350,26 @@ export class Notifications implements OnInit {
   /** Clave del texto: la del tipo; en las tiendas, la de cada etapa de un pedido (ADR-107). */
   protected textKey(n: NotificationView): string {
     const status = String(n.payload?.['status'] ?? '');
-    if (n.type === 'SHOP_RESERVATION' && ['ORDER', 'PAID', 'SHIPPED'].includes(status)) {
+    if (n.type === 'SHOP_RESERVATION' && SHOP_STEPS.includes(status)) {
       return 'notifications.shopOrder.' + status;
+    }
+    if (n.type === 'REPORT_CLOSED' || n.type === 'STAFF_REVIEW') {
+      return `notifications.${n.type}.` + (n.payload['kind'] ?? status);
     }
     return 'notifications.type.' + n.type;
   }
 
-  protected link(n: NotificationView): unknown[] {
+  protected link(n: NotificationView): unknown[] | UrlTree {
     const p = n.payload;
     switch (n.type) {
+      case 'LOAN_RECEIVED':
+        return this.router.parseUrl('/loans?tab=borrowed');
+      case 'SHOP_INVITATION':
+        return ['/shops'];
+      case 'STAFF_REVIEW':
+        return this.router.parseUrl(String(p['route'] ?? '/admin'));
+      case 'REPORT_CLOSED':
+        return ['/notifications'];
       case 'ANNOUNCEMENT':
         return typeof p['link'] === 'string' && p['link'].startsWith('/')
           ? [p['link']]
@@ -387,13 +442,13 @@ export class Notifications implements OnInit {
   }
 
   protected respond(n: NotificationView, accept: boolean): void {
-    const id = String(n.payload['requestId']);
+    const id = this.requestId(n);
     const call = accept
       ? this.api.invoke(acceptFriendRequest, { id })
       : this.api.invoke(declineFriendRequest, { id });
     call
       .then(() => {
-        this.handled.update((h) => [...h, n.id]);
+        this.loadRequests();
         this.snack.open(
           this.i18n.translate(accept ? 'friends.accepted' : 'friends.declined'),
           undefined,
@@ -402,8 +457,9 @@ export class Notifications implements OnInit {
           },
         );
       })
-      .catch((e) =>
-        this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 }),
-      );
+      .catch((e) => {
+        this.loadRequests();
+        this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 });
+      });
   }
 }

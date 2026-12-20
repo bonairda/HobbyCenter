@@ -288,7 +288,17 @@ interface CustomDraft {
               >
                 @for (s of suggestions(); track s.id) {
                   <mat-option [value]="s">
-                    {{ s.title }} <small class="muted">· {{ s.contentTypeName }}</small>
+                    <span class="found">
+                      @if (s.coverUrl) {
+                        <img [src]="s.coverUrl" alt="" />
+                      } @else {
+                        <mat-icon>category</mat-icon>
+                      }
+                      <span>
+                        {{ s.title }}
+                        <small class="muted">{{ s.detail || s.contentTypeName }}</small>
+                      </span>
+                    </span>
                   </mat-option>
                 }
               </mat-autocomplete>
@@ -469,6 +479,21 @@ interface CustomDraft {
       margin-bottom: 24px;
       .grow {
         flex: 1 1 280px;
+      }
+    }
+    .found {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 0;
+      line-height: 1.3;
+      img {
+        width: 32px;
+        height: 44px;
+        object-fit: contain;
+      }
+      small {
+        display: block;
       }
     }
     .mode {

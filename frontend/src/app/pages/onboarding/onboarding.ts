@@ -97,7 +97,7 @@ type PrivacyKey = 'showCollection' | 'showWishlist' | 'showLists';
             >
             <a mat-button routerLink="/search">{{ t('onboarding.search') }}</a>
           </div>
-          <div class="buttons">
+          <div class="buttons finish">
             <button mat-flat-button (click)="finish()">
               @if (addedCount()) {
                 {{ t('onboarding.finishWith', { count: addedCount() }) }}
@@ -152,6 +152,11 @@ type PrivacyKey = 'showCollection' | 'showWishlist' | 'showLists';
       gap: 8px;
       margin-top: 20px;
       color: var(--mat-sys-on-surface-variant);
+    }
+    .finish {
+      position: sticky;
+      bottom: calc(8px + var(--hc-bottom-dock, 0px));
+      z-index: 2;
     }
     .buttons {
       display: flex;

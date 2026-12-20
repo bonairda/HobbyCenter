@@ -75,18 +75,20 @@ class CommunityCatalogService implements CommunityCatalog {
 	}
 
 	@Override
-	public List<CommunityEntry> memberships(UUID userId, boolean includePrivate, int limit) {
+	public List<CommunityEntry> memberships(UUID userId, UUID hobbyId, boolean includePrivate, int limit) {
 		return jdbc.sql("""
 				SELECT c.slug, c.name, c.visibility, c.member_count, m.role, c.avatar_file_id,
 				  (SELECT max(t.last_post_at) FROM topics t WHERE t.community_id = c.id AND t.deleted_at IS NULL) AS last_post
 				FROM communities c JOIN community_members m ON m.community_id = c.id
 				WHERE m.user_id = :u AND m.status = 'ACTIVE' AND c.deleted_at IS NULL
 				  AND (:all OR c.visibility = 'PUBLIC')
+				  AND (CAST(:hobby AS uuid) IS NULL OR c.hobby_id = CAST(:hobby AS uuid))
 				ORDER BY last_post DESC NULLS LAST, c.name
 				LIMIT :limit
 				""")
 			.param("u", userId)
 			.param("all", includePrivate)
+			.param("hobby", hobbyId)
 			.param("limit", Math.clamp(limit, 1, 20))
 			.query((rs, n) -> new CommunityEntry(rs.getString("slug"), rs.getString("name"), rs.getString("visibility"),
 					rs.getInt("member_count"), rs.getString("role"),

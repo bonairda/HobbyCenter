@@ -17,6 +17,7 @@ import { AchievementsView } from '../../api/models/achievements-view';
 import { CountView } from '../../api/models/count-view';
 import { PageResponseReviewView } from '../../api/models/page-response-review-view';
 import { UserStatsView } from '../../api/models/user-stats-view';
+import { AuthService } from '../../core/auth/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
 
 /**
@@ -73,7 +74,7 @@ import { LanguageService } from '../../core/i18n/language.service';
                 ? (s.reviews.average | number: '1.1-1' : language.current())
                 : '—'
             }}</strong>
-            <span>{{ t('stats.averageRating') }}</span>
+            <span>{{ t('stats.' + (own() ? 'myAverage' : 'averageRating')) }}</span>
           </div>
           <div class="tile">
             <strong>{{ s.points }}</strong><span>{{
@@ -94,6 +95,11 @@ import { LanguageService } from '../../core/i18n/language.service';
               <mat-icon inline class="gold">workspace_premium</mat-icon>
               {{ t('stats.advanced.title') }}
             </h2>
+            @if (s.self) {
+              <a class="year-link" routerLink="/money"
+                ><mat-icon>payments</mat-icon>{{ t('money.open') }}</a
+              >
+            }
             <p class="totals">
               {{ t('stats.advanced.total') }}:
               @for (m of adv.total; track m.currency) {
@@ -553,6 +559,8 @@ export class UserStats {
   private readonly api = inject(Api);
   protected readonly language = inject(LanguageService);
   readonly username = input.required<string>();
+  private readonly auth = inject(AuthService);
+  protected readonly own = computed(() => this.auth.me()?.username === this.username());
   protected readonly currentYear = new Date().getFullYear();
   protected readonly stats = signal<UserStatsView | null>(null);
   protected readonly achievements = signal<AchievementsView | null>(null);

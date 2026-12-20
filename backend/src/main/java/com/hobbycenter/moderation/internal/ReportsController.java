@@ -56,6 +56,20 @@ class ReportsController {
 		return service.list(statuses(status), hobby, automatic, page, size);
 	}
 
+	record ItemProposerView(@Schema(requiredMode = REQUIRED) UUID itemId, @Schema(requiredMode = REQUIRED) String username) {
+	}
+
+	/** Quién ha propuesto estos items (hasta 100). */
+	@GetMapping("/admin/item-proposers")
+	@PreAuthorize("hasAuthority('content.item.moderate')")
+	List<ItemProposerView> listItemProposers(@RequestParam List<UUID> ids) {
+		return service.proposers(ids.stream().distinct().limit(100).toList())
+			.entrySet()
+			.stream()
+			.map(e -> new ItemProposerView(e.getKey(), e.getValue()))
+			.toList();
+	}
+
 	/** Cuántos hay en cada hobby, con los mismos filtros. */
 	@GetMapping("/admin/reports/counts")
 	@PreAuthorize("hasAuthority('moderation.report.manage')")

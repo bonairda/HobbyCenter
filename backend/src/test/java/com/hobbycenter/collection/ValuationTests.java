@@ -117,6 +117,41 @@ class ValuationTests {
 		}
 	}
 
+	/** ADR-194: lo gastado por periodos, comparado con antes, y solo con la función de estadísticas. */
+	@Test
+	void spendingIsComparedWithThePreviousPeriod() {
+		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
+		LoggedIn ana = auth.registerVerifyAndLogin();
+		assertThat(send(ana, "GET", "/api/v1/me/money", null)).hasStatus(403);
+		jdbc.sql("UPDATE user_subscriptions SET plan_id = (SELECT id FROM plans WHERE code = 'PREMIUM') WHERE user_id = (SELECT id FROM users WHERE username = :u)")
+			.param("u", ana.username())
+			.update();
+		java.time.LocalDate thisYear = java.time.LocalDate.now().withDayOfYear(1);
+		buy(ana, 1000, 2, thisYear);
+		buy(ana, 500, 1, thisYear.minusYears(1));
+		send(ana, "PUT", "/api/v1/me/items/" + item("Sin precio " + UUID.randomUUID()), "{\"inCollection\":true}");
+
+		assertThat(send(ana, "GET", "/api/v1/me/money?period=YEAR", null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.spentCents").isEqualTo(2000);
+			assertThat(json).extractingPath("$.previousCents").isEqualTo(500);
+			assertThat(json).extractingPath("$.totalPaidCents").isEqualTo(2500);
+			assertThat(json).extractingPath("$.unpriced").isEqualTo(1);
+			assertThat(json).extractingPath("$.owned").asArray().containsExactly("gaming");
+			assertThat(json).extractingPath("$.purchases.length()").isEqualTo(1);
+		});
+		// Un periodo ya pasado se compara entero, y otro hobby no cuenta lo de este
+		assertThat(send(ana, "GET", "/api/v1/me/money?period=YEAR&at=" + thisYear.minusDays(1), null)).bodyJson()
+			.extractingPath("$.spentCents").isEqualTo(500);
+		assertThat(send(ana, "GET", "/api/v1/me/money?period=YEAR&hobby=books", null)).bodyJson()
+			.extractingPath("$.spentCents").isEqualTo(0);
+	}
+
+	private void buy(LoggedIn who, int cents, int quantity, java.time.LocalDate day) {
+		assertThat(send(who, "PUT", "/api/v1/me/items/" + item("Comprado " + UUID.randomUUID()),
+				"{\"inCollection\":true,\"quantity\":%d,\"purchasePriceCents\":%d,\"currency\":\"EUR\",\"acquiredAt\":\"%s\"}"
+					.formatted(quantity, cents, day))).hasStatusOk();
+	}
+
 	private UUID item(String title) {
 		UUID id = UUID.randomUUID();
 		jdbc.sql("""

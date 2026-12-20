@@ -121,6 +121,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/collection/loans').then((m) => m.Loans),
       },
       {
+        path: 'money',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/collection/my-money').then((m) => m.MyMoney),
+      },
+      {
         path: 'goals',
         canActivate: [authGuard],
         loadComponent: () => import('./pages/profile/goals').then((m) => m.Goals),

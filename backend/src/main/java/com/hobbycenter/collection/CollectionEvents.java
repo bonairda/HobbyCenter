@@ -51,6 +51,10 @@ public final class CollectionEvents {
 			String currency, String where, String route) {
 	}
 
+	/** Alguien apunta que le ha prestado algo a otra persona de la aplicación. */
+	public record LoanRecorded(UUID ownerId, UUID borrowerId, UUID loanId, String title) {
+	}
+
 	/**
 	 * Hoy acaba el plazo de un préstamo con recordatorio (ADR-104): aviso a quien lo prestó.
 	 * @param borrower nombre de quien lo tiene

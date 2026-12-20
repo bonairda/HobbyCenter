@@ -31,6 +31,7 @@ import { WidgetDataView } from '../../api/models/widget-data-view';
 import { WidgetOptionView } from '../../api/models/widget-option-view';
 import { problemKey } from '../../core/errors/problem';
 import { WidgetBody } from './widget-body';
+import { MONEY_PERIODS } from '../../shared/money-period';
 import { Dialogs } from '../../shared/dialogs';
 
 /** Widget en edición. {@code key} identifica la tarjeta aunque aún no tenga id. */
@@ -235,6 +236,19 @@ const HEIGHTS = [1, 2, 3, 4];
                       >
                         @for (s of states(); track s.code) {
                           <mat-option [value]="s.code">{{ s.label }}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+                  }
+                  @if ('period' in schema(w)) {
+                    <mat-form-field subscriptSizing="dynamic">
+                      <mat-label>{{ t('money.period') }}</mat-label>
+                      <mat-select
+                        [ngModel]="w.config['period'] ?? 'MONTH'"
+                        (ngModelChange)="configure(w, 'period', $event)"
+                      >
+                        @for (p of moneyPeriods; track p) {
+                          <mat-option [value]="p">{{ t('money.periods.' + p) }}</mat-option>
                         }
                       </mat-select>
                     </mat-form-field>
@@ -568,6 +582,8 @@ export class DashboardEditor {
       states.find((s) => s.code === chosen) ?? states.find((s) => s.label === w.data?.statusLabel)
     )?.code;
   }
+
+  protected readonly moneyPeriods = MONEY_PERIODS;
 
   protected schema(w: EditWidget): Record<string, unknown> {
     return this.options().find((o) => o.code === w.widget)?.configSchema ?? {};

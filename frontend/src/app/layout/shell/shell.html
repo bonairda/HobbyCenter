@@ -291,6 +291,7 @@
             mat-icon-button
             class="shell__avatar"
             [matMenuTriggerFor]="userMenu"
+            (menuOpened)="countAdminWork()"
             [attr.aria-label]="t('shell.userMenu')"
           >
             @if (shops.active(); as s) {
@@ -355,6 +356,13 @@
                     <mat-icon>{{ item.icon }}</mat-icon>
                   }
                   {{ item.label }}
+                  @if (item.route === '/admin' && adminWork()) {
+                    <span
+                      class="shell__count"
+                      [attr.aria-label]="t('admin.overview.pending', { count: adminWork() })"
+                      >{{ adminWork() }}</span
+                    >
+                  }
                 </a>
               }
             }

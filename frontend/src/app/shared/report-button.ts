@@ -24,6 +24,7 @@ const REASONS: ReportRequest['reason'][] = [
   'DUPLICATE',
   'SPAM',
   'ABUSE',
+  'SPOILER',
   'ILLEGAL',
   'OTHER',
 ];
@@ -73,6 +74,7 @@ const REASONS: ReportRequest['reason'][] = [
       display: flex;
       flex-direction: column;
       min-width: min(420px, 80vw);
+      padding-top: 8px;
     }
   `,
 })

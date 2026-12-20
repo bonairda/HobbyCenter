@@ -11,6 +11,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { MessagesService } from '../../core/messages/messages.service';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatButtonModule } from '@angular/material/button';
 import { EmptyState } from '../../shared/states';
 
 type Filter = '' | 'DIRECT' | 'MARKETPLACE' | 'RESERVATION' | 'SUPPORT';
@@ -24,6 +25,7 @@ type Filter = '' | 'DIRECT' | 'MARKETPLACE' | 'RESERVATION' | 'SUPPORT';
   imports: [
     DatePipe,
     RouterLink,
+    MatButtonModule,
     MatButtonToggleModule,
     MatIconModule,
     TranslocoDirective,
@@ -32,7 +34,14 @@ type Filter = '' | 'DIRECT' | 'MARKETPLACE' | 'RESERVATION' | 'SUPPORT';
   ],
   template: `
     <ng-container *transloco="let t">
-      <h1 class="page-title">{{ t('messages.title') }}</h1>
+      <header class="head">
+        <h1 class="page-title">{{ t('messages.title') }}</h1>
+        <div class="actions">
+          <a mat-flat-button routerLink="/friends"
+            ><mat-icon>edit_square</mat-icon>{{ t('messages.new') }}</a
+          >
+        </div>
+      </header>
       <p class="hint">{{ t('messages.lead') }}</p>
       <mat-button-toggle-group
         [value]="filter()"
@@ -66,7 +75,7 @@ type Filter = '' | 'DIRECT' | 'MARKETPLACE' | 'RESERVATION' | 'SUPPORT';
                       th.lastAt | date: 'short' : undefined : language.current()
                     }}</time>
                   </span>
-                  @if (th.source !== 'DIRECT' && th.title) {
+                  @if (th.source !== 'DIRECT' && th.title && th.title !== name(th)) {
                     <span class="about">
                       <mat-icon aria-hidden="true">{{ th.icon }}</mat-icon>{{ th.title }}
                     </span>
@@ -99,9 +108,19 @@ type Filter = '' | 'DIRECT' | 'MARKETPLACE' | 'RESERVATION' | 'SUPPORT';
     </ng-container>
   `,
   styles: `
+    .head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    /* Si no caben, se desplazan: partidos en dos filas el último parecía suelto */
     mat-button-toggle-group {
       margin: 8px 0 16px;
-      flex-wrap: wrap;
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
     }
     .threads {
       list-style: none;

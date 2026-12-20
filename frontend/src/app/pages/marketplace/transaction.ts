@@ -26,6 +26,8 @@ import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { money } from './market-utils';
+import { RichText } from '../../shared/rich-text';
+import { OfferItems } from './offer-items';
 import { Dialogs } from '../../shared/dialogs';
 
 const STEPS = ['AGREED', 'SHIPPED', 'COMPLETED'];
@@ -43,6 +45,8 @@ const REFRESH_MS = 15_000;
   imports: [
     BackLink,
     ProtectedPayment,
+    OfferItems,
+    RichText,
     DatePipe,
     FormsModule,
     RouterLink,
@@ -68,18 +72,41 @@ const REFRESH_MS = 15_000;
           <div>
             <h1 class="page-title">{{ x.item.title }}</h1>
             <p class="muted">
-              {{ t('market.roles.' + x.role) }} · {{ t('market.with') }}
+              {{ t(x.offeredItems.length ? 'market.roles.TRADE' : 'market.roles.' + x.role) }}
+              @if (x.quantity > 1) {
+                {{ t('market.unitsN', { count: x.quantity }) }}
+              }
+              {{ t('market.with') }}
               <a [routerLink]="['/u', other(x).username]">&#64;{{ other(x).username }}</a>
               @if (x.amountCents !== null && x.amountCents !== undefined) {
                 · <strong>{{ price(x.amountCents, x.currency) }}</strong>
               }
-              @for (i of x.offeredItems; track i.id) {
-                · <mat-icon inline>swap_horiz</mat-icon> {{ i.title }}
-              }
             </p>
+            @if (x.item.detail) {
+              <p class="muted small">{{ x.item.detail }}</p>
+            }
             <a [routerLink]="['/marketplace', x.listingId]">{{ t('market.seeListing') }}</a>
           </div>
         </header>
+
+        @if (x.offeredItems.length) {
+          <section class="exchange">
+            <h2>{{ t(x.role === 'SELLER' ? 'market.youGet' : 'market.youGive') }}</h2>
+            <hc-offer-items [items]="x.offeredItems" />
+            @if (x.buyerShippedAt) {
+              <p class="muted small">
+                <mat-icon inline>local_shipping</mat-icon>
+                {{
+                  t(x.role === 'SELLER' ? 'market.theirsSent' : 'market.mineSent', {
+                    date:
+                      (x.buyerShippedAt | date: 'mediumDate' : undefined : language.current()) ??
+                      '',
+                  })
+                }}
+              </p>
+            }
+          </section>
+        }
 
         @if (x.status === 'CANCELLED' || x.status === 'DISPUTED') {
           <p class="notice" [class.error]="x.status === 'DISPUTED'">
@@ -97,7 +124,18 @@ const REFRESH_MS = 15_000;
             }
           </ol>
           @if (!(x.status === 'COMPLETED' && x.myFeedback)) {
-            <p class="muted">{{ t('market.txStatusHelp.' + x.status + '_' + x.role) }}</p>
+            <p class="muted">
+              {{
+                t(
+                  (x.offeredItems.length && x.status !== 'SHIPPED'
+                    ? 'market.tradeHelp.'
+                    : 'market.txStatusHelp.') +
+                    x.status +
+                    '_' +
+                    x.role
+                )
+              }}
+            </p>
           }
         }
 
@@ -105,6 +143,11 @@ const REFRESH_MS = 15_000;
           @if (x.canShip) {
             <button mat-flat-button (click)="act('ship')">
               <mat-icon>local_shipping</mat-icon>{{ t('market.ship') }}
+            </button>
+          }
+          @if (x.canShipMine) {
+            <button mat-stroked-button (click)="act('ship-mine')">
+              <mat-icon>local_shipping</mat-icon>{{ t('market.shipMine') }}
             </button>
           }
           @if (x.canComplete) {
@@ -177,6 +220,11 @@ const REFRESH_MS = 15_000;
             </div>
           </form>
         }
+        @if (x.feedbackWaiting) {
+          <p class="notice info">
+            {{ t('market.feedbackWaiting', { username: other(x).username }) }}
+          </p>
+        }
         @if (x.theirFeedback; as f) {
           <p class="feedback">
             <strong>{{ f.rating }} ★</strong>
@@ -200,8 +248,8 @@ const REFRESH_MS = 15_000;
                 <span
                   class="bubble"
                   [title]="m.createdAt | date: 'medium' : undefined : language.current()"
-                  >{{ m.body }}</span
-                >
+                  ><hc-rich-text [text]="m.body"
+                /></span>
                 @if (ends(i)) {
                   <span class="muted small"
                     >{{ m.mine ? t('market.you') : '@' + m.author.username }} ·
@@ -253,6 +301,13 @@ const REFRESH_MS = 15_000;
     }
     .small {
       font: var(--mat-sys-body-small);
+    }
+    .exchange {
+      margin: 0 0 16px;
+      h2 {
+        margin: 0 0 8px;
+        font: var(--mat-sys-title-small);
+      }
     }
     .steps {
       list-style: none;
@@ -445,12 +500,17 @@ export class TransactionPage {
     return money(cents, currency, this.language.current());
   }
 
-  protected async act(action: 'ship' | 'complete' | 'cancel' | 'dispute'): Promise<void> {
+  protected async act(
+    action: 'ship' | 'ship-mine' | 'complete' | 'cancel' | 'dispute',
+  ): Promise<void> {
+    // Recibir también se confirma: cierra el trato y no tiene vuelta atrás
+    const asks = action === 'cancel' || action === 'dispute' || action === 'complete';
     if (
-      (action === 'cancel' || action === 'dispute') &&
-      !(await this.dialogs.confirm(this.i18n.translate('market.confirm.' + action), {
-        danger: true,
-      }))
+      asks &&
+      !(await this.dialogs.confirm(
+        this.i18n.translate('market.confirm.' + action, { title: this.tx()?.item.title }),
+        action === 'complete' ? { confirmKey: 'market.complete' } : { danger: true },
+      ))
     )
       return;
     this.api

@@ -17,6 +17,11 @@ export interface OfferView {
   message?: string;
   offeredItems: Array<MarketItemView>;
   parentOfferId?: string;
+
+  /**
+   * Unidades del anuncio que se piden
+   */
+  quantity: number;
   status: string;
   transactionId?: string;
 }

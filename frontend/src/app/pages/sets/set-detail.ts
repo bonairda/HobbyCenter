@@ -42,9 +42,11 @@ import { SetSummaryView } from '../../api/models/set-summary-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
 import { CoverPlaceholder } from '../../shared/cover-placeholder';
+import { LanguageService } from '../../core/i18n/language.service';
+import { money as formatMoney } from '../../shared/money';
 import { Dialogs } from '../../shared/dialogs';
 import { EmptyState, SkeletonGrid } from '../../shared/states';
-import { memberNumber, pickNumbers, setPercent } from './set-card';
+import { memberNumber, readNumbers, setPercent } from './set-card';
 
 type Filter = 'all' | 'missing' | 'owned' | 'duplicates';
 
@@ -129,6 +131,34 @@ const MAX_MARKS = 500;
             </div>
           }
         </header>
+
+        <!-- Lo que vale y lo que costaría acabarla, con el precio de cada carta (ADR-193) -->
+        @if (prices(); as p) {
+          <section class="money" [attr.aria-label]="t('sets.money.title')">
+            <div>
+              <strong>{{ money(p.total, p.currency) }}</strong><span>{{
+                t('sets.money.total')
+              }}</span>
+            </div>
+            @if (auth.isAuthenticated()) {
+              <div>
+                <strong>{{ money(p.mine, p.currency) }}</strong><span>{{
+                  t('sets.money.mine')
+                }}</span>
+              </div>
+              @if (p.missing > 0) {
+                <div>
+                  <strong>{{ money(p.missing, p.currency) }}</strong><span>{{
+                    t('sets.money.missing')
+                  }}</span>
+                </div>
+              }
+            }
+            @if (p.unpriced) {
+              <p class="muted">{{ t('sets.money.unpriced', { count: p.unpriced }) }}</p>
+            }
+          </section>
+        }
 
         @if (auth.isAuthenticated()) {
           <section class="follow" [attr.aria-label]="t('sets.followTitle')">
@@ -426,6 +456,11 @@ const MAX_MARKS = 500;
               @if (m.rarityLabel) {
                 <span class="rar">{{ m.rarityLabel }}</span>
               }
+              @if (m.item.market?.amountCents) {
+                <span class="cost card-price">{{
+                  money(m.item.market.amountCents, m.item.market.currency ?? 'EUR')
+                }}</span>
+              }
               @if (m.quantity === 0 && m.inWishlist) {
                 <mat-icon class="wished" [attr.aria-label]="t('sets.inWishlist')"
                   >favorite</mat-icon
@@ -500,6 +535,31 @@ const MAX_MARKS = 500;
       align-items: center;
       gap: 12px;
       margin-bottom: 16px;
+    }
+    .money {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 28px;
+      align-items: baseline;
+      margin-bottom: 16px;
+      div {
+        display: flex;
+        flex-direction: column;
+      }
+      strong {
+        font: var(--mat-sys-title-large);
+        font-variant-numeric: tabular-nums;
+      }
+      span,
+      p {
+        font: var(--mat-sys-body-small);
+        color: var(--mat-sys-on-surface-variant);
+      }
+    }
+    .cost {
+      margin-left: auto;
+      font: var(--mat-sys-label-medium);
+      font-variant-numeric: tabular-nums;
     }
     .follow,
     .own {
@@ -743,6 +803,30 @@ export class SetDetail {
     () => this.members().filter((m) => m.quantity === 0 && !m.inWishlist).length,
   );
 
+  private readonly language = inject(LanguageService);
+  /** Lo que vale entera, lo mío y lo que falta; null si sus items no tienen precio. */
+  protected readonly prices = computed(() => {
+    const members = this.members();
+    const priced = members.filter((m) => m.item.market?.amountCents);
+    if (!priced.length) return null;
+    const currency = priced[0].item.market!.currency ?? 'EUR';
+    const sum = (times: (m: SetMemberView) => number) =>
+      priced
+        .filter((m) => (m.item.market!.currency ?? 'EUR') === currency)
+        .reduce((n, m) => n + m.item.market!.amountCents! * times(m), 0);
+    return {
+      currency,
+      total: sum(() => 1),
+      mine: sum((m) => m.quantity),
+      missing: sum((m) => (m.quantity ? 0 : 1)),
+      unpriced: members.length - priced.length,
+    };
+  });
+
+  protected money(cents: number, currency: string): string {
+    return formatMoney(cents, currency, this.language.current());
+  }
+
   private suggestTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
@@ -816,8 +900,15 @@ export class SetDetail {
     this.mark([m.item.id], m.quantity === 0);
   }
 
-  protected markNumbers(text: string, owned: boolean): void {
-    const wanted = pickNumbers(text, [...this.numbers().values()]);
+  protected async markNumbers(text: string, owned: boolean): Promise<void> {
+    const { picks: wanted, unknown } = readNumbers(text, [...this.numbers().values()]);
+    // Lo que no encaja se dice siempre, aunque el resto valga
+    const missed = unknown.length
+      ? this.transloco.translate('sets.notUnderstood', { what: unknown.slice(0, 6).join(', ') })
+      : '';
+    const extra = owned
+      ? this.members().filter((m) => (wanted.get(this.numberOf(m)) ?? 0) > 1)
+      : [];
     const ids = this.members()
       .filter((m) => wanted.has(this.numberOf(m)) && m.quantity > 0 !== owned)
       .map((m) => m.item.id);
@@ -825,11 +916,22 @@ export class SetDetail {
       this.toast('sets.noNumbers');
       return;
     }
-    if (!ids.length) {
-      this.toast(owned ? 'sets.alreadyOwned' : 'sets.alreadyMissing');
+    if (!ids.length && !extra.length) {
+      this.say(
+        this.transloco.translate(owned ? 'sets.alreadyOwned' : 'sets.alreadyMissing'),
+        missed,
+      );
       return;
     }
-    this.mark(ids, owned);
+    if (ids.length) await this.mark(ids, owned, missed);
+    for (const m of extra) await this.setCopies(m.item.id, wanted.get(this.numberOf(m))!);
+    if (!ids.length) {
+      this.say(this.transloco.translate('sets.marked', { count: extra.length }), missed);
+    }
+  }
+
+  private say(...texts: string[]): void {
+    this.snack.open(texts.filter(Boolean).join(' · '), undefined, { duration: 5000 });
   }
 
   protected markVisible(): void {
@@ -839,7 +941,7 @@ export class SetDetail {
     );
   }
 
-  private async mark(ids: string[], owned: boolean): Promise<void> {
+  private async mark(ids: string[], owned: boolean, note = ''): Promise<void> {
     const d = this.detail();
     if (!d || !ids.length) return;
     const batch = ids.slice(0, MAX_MARKS);
@@ -861,8 +963,13 @@ export class SetDetail {
         body: { itemIds: batch, owned },
       });
       this.detail.update((x) => (x ? { ...x, set: { ...x.set, ...set } } : x));
-      if (batch.length > 1) {
-        this.toast(owned ? 'sets.marked' : 'sets.unmarked', { count: batch.length });
+      if (batch.length > 1 || note) {
+        this.say(
+          this.transloco.translate(owned ? 'sets.marked' : 'sets.unmarked', {
+            count: batch.length,
+          }),
+          note,
+        );
       }
       if (set.total > 0 && set.owned === set.total && before.set.owned !== set.total) {
         this.toast('sets.completedToast');
@@ -878,12 +985,15 @@ export class SetDetail {
   /** Una copia más o menos (las repetidas); para quitarla del todo se toca la carta. */
   protected async copies(m: SetMemberView, delta: number): Promise<void> {
     const quantity = Math.min(999, Math.max(1, m.quantity + delta));
-    if (quantity === m.quantity) return;
+    if (quantity !== m.quantity) await this.setCopies(m.item.id, quantity);
+  }
+
+  private async setCopies(itemId: string, quantity: number): Promise<void> {
     const before = this.detail();
-    this.patchMembers((x) => (x.item.id === m.item.id ? { ...x, quantity } : x));
+    this.patchMembers((x) => (x.item.id === itemId ? { ...x, quantity } : x));
     this.busy.set(true);
     try {
-      await this.api.invoke(patchMyItem, { itemId: m.item.id, body: { quantity } });
+      await this.api.invoke(patchMyItem, { itemId, body: { quantity } });
       this.detail.update((x) =>
         x
           ? {
@@ -929,6 +1039,11 @@ export class SetDetail {
   }
 
   protected async wishlistMissing(): Promise<void> {
+    const count = this.missingNotWished();
+    const ok = await this.dialogs.confirm(
+      this.transloco.translate('sets.wishlistConfirm', { count }),
+    );
+    if (!ok) return;
     try {
       const r = await this.api.invoke(wishlistSetMissing, { key: this.key() });
       this.toast('sets.wishlisted', { count: r.added });

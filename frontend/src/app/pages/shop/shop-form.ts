@@ -267,6 +267,9 @@ export class ShopForm {
   }
 
   protected save(): void {
+    // «mitienda.es» vale: el https:// lo ponemos nosotros
+    const web = this.model.website?.trim();
+    if (web && !/^https?:\/\//i.test(web)) this.model.website = 'https://' + web;
     this.saving.set(true);
     const call = this.shopId()
       ? this.api.invoke(updateShop, { id: this.shopId()!, body: this.model })

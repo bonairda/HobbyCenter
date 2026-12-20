@@ -4,6 +4,11 @@
 export interface ShopMemberView {
   avatarUrl?: string;
   displayName?: string;
+
+  /**
+   * Invitación sin aceptar todavía
+   */
+  pending: boolean;
   role: string;
   since: string;
   username: string;

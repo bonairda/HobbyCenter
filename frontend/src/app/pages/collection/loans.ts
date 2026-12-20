@@ -1,5 +1,5 @@
 import { KeepTab } from '../../shared/back-link';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -15,6 +15,7 @@ import { LoanView } from '../../api/models/loan-view';
 import { LoansView } from '../../api/models/loans-view';
 import { problemKey } from '../../core/errors/problem';
 import { Dialogs } from '../../shared/dialogs';
+import { LanguageService } from '../../core/i18n/language.service';
 import { borrowerOf, overdue } from '../../shared/loans';
 import { EmptyState, SkeletonGrid } from '../../shared/states';
 
@@ -41,7 +42,7 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
       <p class="lead">{{ t('loans.lead') }}</p>
       @if (here(); as l) {
         <hc-hobby-chips [filter]="filter" />
-        <mat-tab-group hcKeepTab mat-stretch-tabs="false">
+        <mat-tab-group hcKeepTab mat-stretch-tabs="false" [(selectedIndex)]="open">
           <mat-tab [label]="t('loans.lentTab', { count: out(l.lent) })">
             @for (x of l.lent; track x.id) {
               <article class="loan" [class.done]="x.returnedOn" [class.late]="isLate(x)">
@@ -50,12 +51,12 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
                     x.item?.title
                   }}</a>
                   <span class="meta">
-                    {{ t('loans.lentTo', { who: who(x), since: x.lentOn }) }}
+                    {{ t('loans.lentTo', { who: who(x), since: day(x.lentOn) }) }}
                     @if (x.dueOn) {
-                      · {{ t('loans.until', { day: x.dueOn }) }}
+                      · {{ t('loans.until', { day: day(x.dueOn) }) }}
                     }
                     @if (x.returnedOn) {
-                      · {{ t('loans.returnedOn', { day: x.returnedOn }) }}
+                      · {{ t('loans.returnedOn', { day: day(x.returnedOn) }) }}
                     } @else if (isLate(x)) {
                       · <strong>{{ t('loans.late') }}</strong>
                     }
@@ -99,11 +100,11 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
                     {{
                       t('loans.borrowedFrom', {
                         who: x.owner.displayName || '@' + x.owner.username,
-                        since: x.lentOn,
+                        since: day(x.lentOn),
                       })
                     }}
                     @if (x.dueOn) {
-                      · {{ t('loans.until', { day: x.dueOn }) }}
+                      · {{ t('loans.until', { day: day(x.dueOn) }) }}
                     }
                   </span>
                 </div>
@@ -188,6 +189,21 @@ export class Loans {
     );
   });
   protected readonly who = borrowerOf;
+  /** ?tab=borrowed: la que pide un aviso. */
+  readonly tab = input<string>();
+  /** Sin pedir ninguna: si solo me han prestado a mí, se abre esa. */
+  protected readonly open = linkedSignal<number>(() => {
+    if (this.tab()) return this.tab() === 'borrowed' ? 1 : 0;
+    const l = this.here();
+    return l && !l.lent.length && l.borrowed.length ? 1 : 0;
+  });
+  private readonly language = inject(LanguageService);
+
+  protected day(iso: string): string {
+    return new Date(iso + 'T00:00:00').toLocaleDateString(this.language.current(), {
+      dateStyle: 'medium',
+    });
+  }
 
   constructor() {
     void this.load();

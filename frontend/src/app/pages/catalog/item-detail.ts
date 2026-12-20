@@ -46,12 +46,16 @@ import { publishItem } from '../../api/fn/admin-items-controller/publish-item';
 import { rejectItem } from '../../api/fn/admin-items-controller/reject-item';
 import { AttributeView } from '../../api/models/attribute-view';
 import { ItemImageRequest } from '../../api/models/item-image-request';
+import { listItemSets } from '../../api/fn/sets-controller/list-item-sets';
 import { ItemDetailView } from '../../api/models/item-detail-view';
 import { LanguageService } from '../../core/i18n/language.service';
 import { problemKey } from '../../core/errors/problem';
 import { formatAttribute } from '../../shared/attribute-value';
 import { ImageViewerService } from '../../shared/image-viewer';
 import { ItemCard } from '../../shared/item-card';
+import { ItemFriends } from '../../shared/item-friends';
+import { RecommendData, RecommendDialog } from '../../shared/recommend';
+import { MatDialog } from '@angular/material/dialog';
 import { ReportButton } from '../../shared/report-button';
 import { NewsCard } from '../../shared/news-card';
 import { ItemReviews } from '../../shared/item-reviews';
@@ -103,6 +107,7 @@ import { ShopOffers } from '../shop/shop-extras';
     NewsCard,
     ItemReviews,
     ItemParts,
+    ItemFriends,
     ItemRelationsEditor,
   ],
   template: `
@@ -240,6 +245,8 @@ import { ShopOffers } from '../shop/shop-extras';
                         <a [href]="row.href" target="_blank" rel="noopener nofollow">{{
                           row.value
                         }}</a>
+                      } @else if (setKeys()[row.value]; as key) {
+                        <a [routerLink]="['/h', i.hobby, 'lists', key]">{{ row.value }}</a>
                       } @else {
                         {{ row.value }}
                       }
@@ -264,6 +271,11 @@ import { ShopOffers } from '../shop/shop-extras';
               }
             }
             <div class="actions">
+              @if (i.status === 'PUBLISHED' && auth.isAuthenticated()) {
+                <button mat-stroked-button type="button" (click)="recommend(i)">
+                  <mat-icon>send</mat-icon>{{ t('recommend.action') }}
+                </button>
+              }
               @if (i.canEdit) {
                 <a mat-stroked-button [routerLink]="['/h', i.hobby, 'items', i.id, 'edit']">
                   <mat-icon>edit</mat-icon>{{ t('common.edit') }}
@@ -337,6 +349,9 @@ import { ShopOffers } from '../shop/shop-extras';
         <!-- Debajo, dos columnas: lo mío y dónde conseguirlo a un lado, lo demás al otro (ADR-175) -->
         <div class="below" [class.alone]="!hasMain()">
           <div class="side hc-blocks">
+            @if (i.status === 'PUBLISHED' && auth.isAuthenticated()) {
+              <hc-item-friends [itemId]="i.id" />
+            }
             @if (
               i.status === 'PUBLISHED' &&
               hobbyInfo()?.hobby?.modules?.includes('MARKETPLACE') &&
@@ -754,6 +769,7 @@ export class ItemDetail {
   protected readonly uploading = signal(false);
   protected readonly selectedImage = signal<string | null>(null);
   private readonly viewer = inject(ImageViewerService);
+  private readonly dialog = inject(MatDialog);
 
   /** La portada a pantalla completa, con el resto de imágenes (ADR-137). */
   protected enlarge(i: ItemDetailView): void {
@@ -827,6 +843,9 @@ export class ItemDetail {
     return rows;
   });
 
+  /** Nombre de la expansión o serie → su clave: en la ficha, enlaza con ella. */
+  protected readonly setKeys = signal<Record<string, string>>({});
+
   /** Precio en Cardmarket y desde cuánto; null si este tipo no lo tiene. */
   protected readonly market = computed(() => {
     const item = this.item();
@@ -897,6 +916,14 @@ export class ItemDetail {
         this.origin.set(this.back.origin(/\/items\//));
         this.item.set(item);
         this.sections.followItem(item.hobby, item.attributes);
+        this.setKeys.set({});
+        this.api
+          .invoke(listItemSets, { itemId: item.id })
+          .then((list) => {
+            if (this.item()?.id === item.id)
+              this.setKeys.set(Object.fromEntries(list.map((s) => [s.name, s.key])));
+          })
+          .catch(() => undefined);
         this.news.set([]);
         this.api
           .invoke(getActiveHobby, { slug: item.hobby })
@@ -1003,6 +1030,12 @@ export class ItemDetail {
     } finally {
       this.uploading.set(false);
     }
+  }
+
+  protected recommend(i: ItemDetailView): void {
+    this.dialog.open<RecommendDialog, RecommendData>(RecommendDialog, {
+      data: { title: i.title, url: `${location.origin}/h/${i.hobby}/items/${i.id}` },
+    });
   }
 
   protected say(key: string): void {

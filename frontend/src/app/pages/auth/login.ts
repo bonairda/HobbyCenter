@@ -70,7 +70,12 @@ import { problemCode } from '../../core/errors/problem';
         </div>
       } @else {
         <h1>{{ t('auth.login.title') }}</h1>
-        <p class="lead">{{ t('auth.login.subtitle') }}</p>
+        <p class="lead">{{ t('auth.login.about') }}</p>
+        <ul class="points">
+          <li><mat-icon>inventory_2</mat-icon>{{ t('auth.login.points.collect') }}</li>
+          <li><mat-icon>trending_up</mat-icon>{{ t('auth.login.points.follow') }}</li>
+          <li><mat-icon>groups</mat-icon>{{ t('auth.login.points.share') }}</li>
+        </ul>
 
         @if (reauth()) {
           <div class="notice info">{{ t('auth.login.mfaReauth') }}</div>

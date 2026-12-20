@@ -23,6 +23,7 @@ import { ListDetailView } from '../../api/models/list-detail-view';
 import { DonationView } from '../../api/models/donation-view';
 import { listListDonations } from '../../api/fn/donations-controller/list-list-donations';
 import { offerDonation } from '../../api/fn/donations-controller/offer-donation';
+import { AuthService } from '../../core/auth/auth.service';
 import { MyItems } from '../../core/collection/my-items.service';
 import { ListAdd } from '../../shared/list-add';
 import { ListDonations } from '../../shared/list-donations';
@@ -192,7 +193,15 @@ import { EmptyState } from '../../shared/states';
               }
               <div class="text">
                 <a [routerLink]="['/h', e.item.hobby, 'items', e.item.id]">{{ e.item.title }}</a>
-                <span class="meta">{{ e.item.contentTypeName }}</span>
+                <span class="meta">
+                  {{ e.item.contentTypeName }}
+                  @if (e.item.detail) {
+                    · {{ e.item.detail }}
+                  }
+                  @if (e.addedBy && e.addedBy !== me()) {
+                    · {{ t('lists.addedBy', { user: e.addedBy }) }}
+                  }
+                </span>
                 @if (e.note) {
                   <span class="note">{{ e.note }}</span>
                 }
@@ -320,6 +329,8 @@ import { EmptyState } from '../../shared/states';
 })
 export class ListDetail {
   private readonly api = inject(Api);
+  private readonly auth = inject(AuthService);
+  protected readonly me = computed(() => this.auth.me()?.username);
   private readonly router = inject(Router);
   private readonly snack = inject(MatSnackBar);
   private readonly transloco = inject(TranslocoService);

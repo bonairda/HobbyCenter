@@ -1,4 +1,5 @@
-import { money, sparkline } from './price-history';
+import { money } from './money';
+import { sparkline } from './price-history';
 
 describe('sparkline', () => {
   it('scales the values to the canvas, highest at the top', () => {

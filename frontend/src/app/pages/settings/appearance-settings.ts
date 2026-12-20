@@ -8,6 +8,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { firstValueFrom } from 'rxjs';
 import { Api } from '../../api/api';
 import { updateMyPreferences } from '../../api/fn/me-controller/update-my-preferences';
 import { updateMySettings } from '../../api/fn/me-controller/update-my-settings';
@@ -426,6 +427,11 @@ type ChoiceKey = keyof typeof CHOICES;
       gap: 8px 16px;
       margin-bottom: 12px;
     }
+    /* Con letra grande o pantalla estrecha los valores pasan a otra línea, no se cortan */
+    .choice mat-button-toggle-group {
+      flex-wrap: wrap;
+      max-width: 100%;
+    }
     .choice-name {
       min-width: 170px;
       color: var(--mat-sys-on-surface-variant);
@@ -519,7 +525,9 @@ export class AppearanceSettings {
       this.theme.set(settings.theme);
       this.language.set(settings.language as Lang);
       this.form.markAsPristine();
-      this.snack.open(this.i18n.translate('common.saved'), undefined, { duration: 2500 });
+      // Con otro idioma recién elegido sus textos aún pueden estar llegando
+      const saved = await firstValueFrom(this.i18n.selectTranslate<string>('common.saved'));
+      this.snack.open(saved, undefined, { duration: 2500 });
     } catch (e) {
       this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 });
     } finally {

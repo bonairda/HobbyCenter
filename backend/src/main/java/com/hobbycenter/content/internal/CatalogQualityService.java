@@ -19,6 +19,7 @@ import com.hobbycenter.configuration.AttributeDef;
 import com.hobbycenter.configuration.HobbyCatalog;
 import com.hobbycenter.configuration.HobbyCatalog.ContentTypeSummary;
 import com.hobbycenter.content.internal.ItemDtos.ItemCardView;
+import com.hobbycenter.content.internal.ItemDtos.PendingCountView;
 import com.hobbycenter.shared.i18n.I18n;
 import com.hobbycenter.shared.security.CurrentUser;
 import com.hobbycenter.shared.web.ApiException;
@@ -249,6 +250,73 @@ class CatalogQualityService {
 			.param("keys", typeKeys(required))
 			.query(IncompleteCounts.class)
 			.single();
+	}
+
+	/** Cuántos hay por completar de cada hobby y sección: lo que sale sin elegir nada (ADR-193). */
+	@Transactional(readOnly = true)
+	List<PendingCountView> incompleteByHobby() {
+		List<ContentTypeSummary> types = types(null, null);
+		Map<UUID, Map<String, Map<String, String>>> required = requiredAttributes(types);
+		if (required.isEmpty()) {
+			return List.of();
+		}
+		return byHobby(types, jdbc.sql(INCOMPLETE + """
+				SELECT x.content_type_id AS type, coalesce(x.attributes ->> (CAST(:groups AS jsonb) ->> x.content_type_id::text), '') AS section,
+				       count(*) AS n
+				FROM q JOIN items x ON x.id = q.id WHERE\s""" + incompleteFilter(null, null) + " GROUP BY 1, 2")
+			.param("types", typeIds(required))
+			.param("sectionAttr", (String) null)
+			.param("section", (String) null)
+			.param("keys", typeKeys(required))
+			.param("groups", sectionAttributes(types)));
+	}
+
+	/** Cuántas parejas de posibles duplicados hay de cada hobby y sección (ADR-193). */
+	@Transactional(readOnly = true)
+	List<PendingCountView> duplicatesByHobby() {
+		List<ContentTypeSummary> types = types(null, null);
+		if (types.isEmpty()) {
+			return List.of();
+		}
+		List<UUID> typeIds = types.stream().map(ContentTypeSummary::id).toList();
+		return byHobby(types, jdbc.sql("""
+				SELECT i.content_type_id AS type, coalesce(i.attributes ->> (CAST(:groups AS jsonb) ->> i.content_type_id::text), '') AS section,
+				       count(*) AS n
+				FROM item_duplicates d JOIN items i ON i.id = d.item_id JOIN items b ON b.id = d.other_id
+				WHERE i.content_type_id IN (:types) AND b.content_type_id = i.content_type_id
+				  AND i.deleted_at IS NULL AND i.status = 'PUBLISHED'
+				  AND b.deleted_at IS NULL AND b.status = 'PUBLISHED'
+				  AND NOT hc_item_conflict(i.release_date, i.attributes, b.release_date, b.attributes,
+				                           CAST(:groupings AS jsonb) -> i.content_type_id::text)
+				  AND NOT EXISTS (SELECT 1 FROM item_duplicate_dismissals x WHERE x.item_id = i.id AND x.other_id = b.id)
+				GROUP BY 1, 2
+				""")
+			.param("types", typeIds)
+			.param("groupings", conflicts.groupings(typeIds))
+			.param("groups", sectionAttributes(types)));
+	}
+
+	/** {@code {"<tipo>": "<atributo que lo divide en secciones>"}}. */
+	private static String sectionAttributes(List<ContentTypeSummary> types) {
+		return types.stream()
+			.filter(t -> t.setGrouping() != null && t.setGrouping().group() != null)
+			.map(t -> "\"" + t.id() + "\":\"" + t.setGrouping().group() + "\"")
+			.collect(Collectors.joining(",", "{", "}"));
+	}
+
+	private static List<PendingCountView> byHobby(List<ContentTypeSummary> types, JdbcClient.StatementSpec query) {
+		Map<UUID, String> hobbies = types.stream()
+			.collect(Collectors.toMap(ContentTypeSummary::id, ContentTypeSummary::hobbySlug));
+		record Row(String hobby, String section, long n) {
+		}
+		Map<String, Map<String, Long>> sums = new LinkedHashMap<>();
+		query.query((rs, n) -> new Row(hobbies.get(rs.getObject("type", UUID.class)), rs.getString("section"), rs.getLong("n")))
+			.list()
+			.forEach(r -> sums.computeIfAbsent(r.hobby(), h -> new LinkedHashMap<>()).merge(r.section(), r.n(), Long::sum));
+		List<PendingCountView> out = new ArrayList<>();
+		sums.forEach((hobby, sections) -> sections
+			.forEach((s, n) -> out.add(new PendingCountView(hobby, s.isEmpty() ? null : s, n))));
+		return out;
 	}
 
 	/** Cuántos items publicados hay por completar (para el resumen de administración). */

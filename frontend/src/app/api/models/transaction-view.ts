@@ -7,11 +7,21 @@ import { TraderView } from '../models/trader-view';
 export interface TransactionView {
   amountCents?: number;
   buyer: TraderView;
+
+  /**
+   * Cuándo envió el comprador lo que da a cambio
+   */
+  buyerShippedAt?: string;
   canCancel: boolean;
   canComplete: boolean;
   canDispute: boolean;
   canReview: boolean;
   canShip: boolean;
+
+  /**
+   * Puede decir que ha enviado lo que da a cambio
+   */
+  canShipMine: boolean;
 
   /**
    * Completada y sin traspasar aún a mi colección
@@ -22,6 +32,11 @@ export interface TransactionView {
   createdAt: string;
   currency: string;
   disputedAt?: string;
+
+  /**
+   * La otra parte ya valoró; se ve al valorar
+   */
+  feedbackWaiting: boolean;
   id: string;
   item: MarketItemView;
   listingId: string;
@@ -29,7 +44,7 @@ export interface TransactionView {
   offeredItems: Array<MarketItemView>;
 
   /**
-   * Unidades del anuncio
+   * Unidades del acuerdo
    */
   quantity: number;
   role: string;

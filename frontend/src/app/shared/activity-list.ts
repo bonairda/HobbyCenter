@@ -39,8 +39,14 @@ import { EmptyState } from './states';
         @if (username()) {
           <p class="empty">{{ t('activity.emptyUser') }}</p>
         } @else {
-          <hc-empty-state icon="dynamic_feed" [title]="t('activity.emptyFeed')">
-            <a mat-flat-button routerLink="/communities">{{ t('activity.findPeople') }}</a>
+          <hc-empty-state
+            icon="dynamic_feed"
+            [title]="t(scope() === 'MINE' ? 'activity.emptyMine' : 'activity.emptyFeed')"
+          >
+            @if (scope() !== 'MINE') {
+              <a mat-flat-button routerLink="/friends">{{ t('friends.find') }}</a>
+              <a mat-button routerLink="/communities">{{ t('activity.findPeople') }}</a>
+            }
           </hc-empty-state>
         }
       }
@@ -76,6 +82,8 @@ export class ActivityList {
   readonly username = input<string | undefined>();
   /** En el feed propio, solo lo de un hobby (o `general`; ADR-192). */
   readonly hobby = input<string | undefined>();
+  /** En el feed propio: lo de los demás o lo mío. */
+  readonly scope = input<'FRIENDS' | 'MINE' | undefined>();
   /** Lo que se está pidiendo: si cambia, lo que llegue de antes no cuenta. */
   private turn = 0;
 
@@ -87,6 +95,7 @@ export class ActivityList {
     effect(() => {
       this.username();
       this.hobby();
+      this.scope();
       untracked(() => {
         this.turn++;
         this.activities.set([]);
@@ -104,7 +113,7 @@ export class ActivityList {
     this.loading.set(true);
     const call: Promise<ActivityPage> = username
       ? this.api.invoke(getUserActivity, { username, cursor, size: 20 })
-      : this.api.invoke(getMyFeed, { hobby, cursor, size: 20 });
+      : this.api.invoke(getMyFeed, { hobby, scope: this.scope(), cursor, size: 20 });
     call
       .then((p) => {
         if (turn !== this.turn) return;

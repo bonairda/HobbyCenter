@@ -142,6 +142,11 @@ export type BulkChange = Omit<BulkEditRequest, 'itemIds'>;
       --mat-button-text-label-text-color: var(--mat-sys-inverse-on-surface);
       color: var(--mat-sys-inverse-on-surface);
     }
+    /* Sin nada elegido, que se lea sobre el fondo oscuro */
+    .bar .mat-mdc-unelevated-button[disabled] {
+      background: color-mix(in srgb, var(--mat-sys-inverse-on-surface) 16%, transparent);
+      color: color-mix(in srgb, var(--mat-sys-inverse-on-surface) 75%, transparent);
+    }
     .spacer {
       flex: 1;
     }

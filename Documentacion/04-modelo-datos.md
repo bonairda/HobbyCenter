@@ -542,3 +542,12 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 
 - **Content:** `item_duplicates` (parejas parecidas y cuánto) e `item_duplicate_checks` (huella con la que se comparó cada item), que rellena `DuplicateIndex` en segundo plano ([ADR-192](08-registro-decisiones.md#adr-192)).
 - **Moderation:** `reports.hobby_id` y `hobby_known`: de qué hobby es lo reportado; null si no es de ninguno.
+
+## 0.28.2 (V110 a V112)
+
+- **Marketplace:** `quantity` en `marketplace_offers` y `marketplace_transactions`, y `buyer_shipped_at` en la segunda ([ADR-193](08-registro-decisiones.md#adr-193)).
+- **Shops:** `shop_invitations (shop_id, user_id, role, invited_by)`; al aceptarla se pasa a `shop_members`.
+- **Social:** `activities.group_id`, la novedad que encabeza el grupo.
+- **Moderation:** `target_label` y `target_author_id` en `reports`; motivo `SPOILER`.
+- **Notification:** plantillas `LOAN_RECEIVED`, `SHOP_INVITATION`, `REPORT_CLOSED` y `STAFF_REVIEW`.
+- **Collection:** `collection_value_by_hobby` (valor de cada día por hobby), `item_price_days` (precio de cada item por día; [ADR-194](08-registro-decisiones.md#adr-194)) y `user_list_items.added_by` (null en lo anterior).

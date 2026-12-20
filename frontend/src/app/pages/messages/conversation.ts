@@ -32,6 +32,7 @@ import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
 import { MessagesService } from '../../core/messages/messages.service';
 import { Dialogs } from '../../shared/dialogs';
+import { RichText } from '../../shared/rich-text';
 import { ReportDialog } from '../../shared/report-button';
 
 const POLL_MS = 10_000;
@@ -44,6 +45,7 @@ const POLL_MS = 10_000;
   selector: 'hc-conversation',
   imports: [
     BackLink,
+    RichText,
     DatePipe,
     FormsModule,
     RouterLink,
@@ -89,7 +91,7 @@ const POLL_MS = 10_000;
                 @if (m.deleted) {
                   <em>{{ t('messages.deleted') }}</em>
                 } @else {
-                  <p>{{ m.body }}</p>
+                  <p><hc-rich-text [text]="m.body" /></p>
                 }
                 <time [attr.datetime]="m.createdAt">{{
                   m.createdAt | date: 'short' : undefined : language.current()
@@ -142,7 +144,7 @@ const POLL_MS = 10_000;
               <mat-icon>send</mat-icon>
             </button>
           </form>
-          <p class="hint small">{{ t('messages.enterHint') }}</p>
+          <p class="hint small keys">{{ t('messages.enterHint') }}</p>
         } @else {
           <p class="notice info">
             {{ t('messages.cannotReply.' + (conv.blockedReason ?? 'user-blocked')) }}
@@ -243,6 +245,12 @@ const POLL_MS = 10_000;
     }
     .small {
       font-size: 0.8rem;
+    }
+    /* En el móvil no hay «Mayús + Intro» */
+    @media (pointer: coarse) {
+      .keys {
+        display: none;
+      }
     }
   `,
 })

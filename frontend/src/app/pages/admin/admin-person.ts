@@ -103,13 +103,13 @@ import { AdminUserDialog } from './admin-user-dialog';
               @if (f.route) {
                 <a class="fact" [routerLink]="route(f, u)">
                   <mat-icon aria-hidden="true">{{ f.icon || 'insights' }}</mat-icon>
-                  <span class="value">{{ f.value | number }}</span>
+                  <span class="value">{{ f.value | number: undefined : lang.current() }}</span>
                   <span class="label">{{ t('admin.person.facts.' + f.key) }}</span>
                 </a>
               } @else {
                 <div class="fact">
                   <mat-icon aria-hidden="true">{{ f.icon || 'insights' }}</mat-icon>
-                  <span class="value">{{ f.value | number }}</span>
+                  <span class="value">{{ f.value | number: undefined : lang.current() }}</span>
                   <span class="label">{{ t('admin.person.facts.' + f.key) }}</span>
                 </div>
               }

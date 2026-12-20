@@ -272,7 +272,7 @@ import { ImportPrompt } from './import-prompt';
       }
     }
     /* Sobre las portadas del fondo, el botón lleva el suyo */
-    .actions button {
+    .actions :is(a, button) {
       background: var(--mat-sys-surface);
     }
     .actions {

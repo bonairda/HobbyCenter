@@ -72,6 +72,49 @@ class ActivityStore {
 		return id;
 	}
 
+	/**
+	 * Añade algo a la lista o a la colección: si la misma persona acaba de hacer lo mismo en el mismo
+	 * hobby, se suma a aquella actividad («añadió 12 cartas») en vez de llenar el feed (ADR-193).
+	 */
+	void insertGrouped(UUID actorId, Verb verb, UUID itemId, UUID hobbyId, Map<String, Object> payload, String status,
+			boolean publicActivity, Instant now, java.time.Duration window) {
+		// Los eventos llegan a la vez: sin este bloqueo, dos se creerían el primero del grupo
+		jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
+			.param("key", "activity|" + actorId + "|" + verb)
+			.query((rs, n) -> 1)
+			.list();
+		Optional<UUID> head = jdbc.sql("""
+				SELECT id FROM activities
+				WHERE actor_id = :actor AND verb = :verb AND hobby_id IS NOT DISTINCT FROM CAST(:hobby AS uuid)
+				  AND visibility = :visibility AND group_id IS NULL AND deleted_at IS NULL AND created_at > :since
+				  AND payload ->> 'status' IS NOT DISTINCT FROM CAST(:status AS text)
+				ORDER BY id DESC LIMIT 1
+				""")
+			.param("actor", actorId)
+			.param("verb", verb.name())
+			.param("hobby", hobbyId)
+			.param("visibility", publicActivity ? "PUBLIC" : "PRIVATE")
+			.param("since", Timestamp.from(now.minus(window)))
+			.param("status", status)
+			.query(UUID.class)
+			.optional();
+		UUID id = insert(actorId, verb, "ITEM", itemId, hobbyId, payload, publicActivity, now);
+		head.ifPresent(h -> jdbc.sql("UPDATE activities SET group_id = :h WHERE id = :id").param("h", h).param("id", id).update());
+	}
+
+	/** Items que se sumaron a cada actividad, los primeros antes. */
+	Map<UUID, List<UUID>> grouped(Collection<UUID> headIds) {
+		Map<UUID, List<UUID>> out = new HashMap<>();
+		if (!headIds.isEmpty()) {
+			jdbc.sql("SELECT group_id, object_id FROM activities WHERE group_id IN (:ids) AND deleted_at IS NULL ORDER BY id")
+				.param("ids", headIds)
+				.query((rs, n) -> out.computeIfAbsent(rs.getObject(1, UUID.class), k -> new java.util.ArrayList<>())
+					.add(rs.getObject(2, UUID.class)))
+				.list();
+		}
+		return out;
+	}
+
 	/** ¿Hay ya una actividad igual reciente? Evita repetir la misma acción en el feed. */
 	boolean recentDuplicate(UUID actorId, Verb verb, UUID objectId, String status, Instant since) {
 		return jdbc.sql("""
@@ -106,7 +149,7 @@ class ActivityStore {
 		}
 		return jdbc.sql("SELECT " + ACTIVITY_COLUMNS + """
 				 FROM activities
-				WHERE actor_id IN (:actors) AND deleted_at IS NULL
+				WHERE actor_id IN (:actors) AND deleted_at IS NULL AND group_id IS NULL
 				  AND (visibility = 'PUBLIC' OR actor_id = :viewer)
 				  AND (CAST(:hobby AS uuid) IS NULL OR hobby_id IS NOT DISTINCT FROM NULLIF(CAST(:hobby AS uuid), :none))
 				  AND (CAST(:before AS uuid) IS NULL OR id < CAST(:before AS uuid))
@@ -129,7 +172,7 @@ class ActivityStore {
 	List<Map.Entry<UUID, Long>> countByHobby(Collection<UUID> actors, UUID viewer) {
 		return jdbc.sql("""
 				SELECT hobby_id, count(*) FROM activities
-				WHERE actor_id IN (:actors) AND deleted_at IS NULL AND (visibility = 'PUBLIC' OR actor_id = :viewer)
+				WHERE actor_id IN (:actors) AND deleted_at IS NULL AND group_id IS NULL AND (visibility = 'PUBLIC' OR actor_id = :viewer)
 				GROUP BY hobby_id
 				""")
 			.param("actors", actors)
@@ -148,7 +191,7 @@ class ActivityStore {
 	}
 
 	void delete(UUID id, Instant now) {
-		jdbc.sql("UPDATE activities SET deleted_at = :now WHERE id = :id")
+		jdbc.sql("UPDATE activities SET deleted_at = :now WHERE (id = :id OR group_id = :id) AND deleted_at IS NULL")
 			.param("id", id)
 			.param("now", Timestamp.from(now))
 			.update();

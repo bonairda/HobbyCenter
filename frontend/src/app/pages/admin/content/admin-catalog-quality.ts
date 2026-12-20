@@ -1,11 +1,13 @@
 import { keepSignals } from '../../../core/navigation/back.service';
-import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet, PercentPipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
-import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { LanguageService } from '../../../core/i18n/language.service';
+import { PaginatorIntl } from '../../../core/i18n/paginator-intl';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -16,6 +18,10 @@ import { listDuplicateItems } from '../../../api/fn/catalog-quality-controller/l
 import { countIncompleteItems } from '../../../api/fn/catalog-quality-controller/count-incomplete-items';
 import { IncompleteCountsView } from '../../../api/models/incomplete-counts-view';
 import { listIncompleteItems } from '../../../api/fn/catalog-quality-controller/list-incomplete-items';
+import { countDuplicatesByHobby } from '../../../api/fn/catalog-quality-controller/count-duplicates-by-hobby';
+import { countIncompleteByHobby } from '../../../api/fn/catalog-quality-controller/count-incomplete-by-hobby';
+import { listItemProposers } from '../../../api/fn/reports-controller/list-item-proposers';
+import { PendingCountView } from '../../../api/models/pending-count-view';
 import { mergeItem } from '../../../api/fn/admin-items-controller/merge-item';
 import { DuplicatePairView } from '../../../api/models/duplicate-pair-view';
 import { IncompleteItemView } from '../../../api/models/incomplete-item-view';
@@ -50,6 +56,7 @@ type Tab = 'incomplete' | 'duplicates';
     EmptyState,
     SkeletonGrid,
   ],
+  providers: [{ provide: MatPaginatorIntl, useClass: PaginatorIntl }],
   template: `
     <ng-container *transloco="let t">
       <h1 class="page-title">{{ t('admin.quality.title') }}</h1>
@@ -184,7 +191,9 @@ type Tab = 'incomplete' | 'duplicates';
                   </button>
                 </div>
                 <div class="middle">
-                  <span class="score">{{ p.similarity | percent }}</span>
+                  <span class="score">{{
+                    p.similarity | percent: undefined : language.current()
+                  }}</span>
                   <button mat-stroked-button (click)="dismiss(p)">
                     {{ t('admin.quality.notSame') }}
                   </button>
@@ -235,6 +244,9 @@ type Tab = 'incomplete' | 'duplicates';
         }}</a>
         <small>
           {{ item.contentTypeName }}{{ distinction(item) ? ' · ' + distinction(item) : '' }}
+          @if (authors()[item.id]; as who) {
+            · {{ t('admin.pending.by') }} &#64;{{ who }}
+          }
         </small>
       </ng-template>
     </ng-container>
@@ -387,7 +399,15 @@ export class AdminCatalogQuality {
 
   readonly tab = input<Tab | undefined>();
   /** Hobby (y juego, en las cartas): siempre uno (ADR-192). */
-  protected readonly filter = hobbyFilter({ remember: 'admin', all: true, sections: true });
+  protected readonly language = inject(LanguageService);
+  private readonly tallies = signal<Partial<Record<Tab, PendingCountView[]>>>({});
+  protected readonly filter = hobbyFilter({
+    remember: 'admin',
+    counts: computed(() => this.tallies()[this.tab() ?? 'incomplete'] ?? null),
+    all: true,
+    sections: true,
+  });
+  protected readonly authors = signal<Record<string, string>>({});
 
   protected readonly missingKinds: { value: Missing; count: keyof IncompleteCountsView }[] = [
     { value: 'COVER', count: 'cover' },
@@ -415,6 +435,10 @@ export class AdminCatalogQuality {
   protected readonly loading = signal(false);
 
   constructor() {
+    effect(() => {
+      const tab = this.tab() ?? 'incomplete';
+      if (!untracked(this.tallies)[tab]) untracked(() => this.recount(tab));
+    });
     keepSignals('quality', { missing: this.missing, priority: this.priority, page: this.page });
     let restored = this.page();
     effect(() => {
@@ -426,6 +450,14 @@ export class AdminCatalogQuality {
       );
       restored = 0;
     });
+  }
+
+  private recount(tab: Tab): void {
+    const set = (list: PendingCountView[]) => this.tallies.update((m) => ({ ...m, [tab]: list }));
+    this.api
+      .invoke(tab === 'duplicates' ? countDuplicatesByHobby : countIncompleteByHobby)
+      .then(set)
+      .catch(() => set([]));
   }
 
   protected go(params: { tab?: Tab | null }): void {
@@ -480,6 +512,17 @@ export class AdminCatalogQuality {
         this.pairs.set(append ? [...this.pairs(), ...d.pairs] : d.pairs);
         this.pairsTotal.set(append && !d.pairs.length ? this.pairs().length : d.total);
         this.pending.set(d.pending);
+        const ids = d.pairs.flatMap((p) => [p.item.id, p.other.id]);
+        if (ids.length)
+          this.api
+            .invoke(listItemProposers, { ids })
+            .then((list) =>
+              this.authors.update((m) => ({
+                ...m,
+                ...Object.fromEntries(list.map((a) => [a.itemId, a.username])),
+              })),
+            )
+            .catch(() => undefined);
       })
       .catch((e) => this.error(e))
       .finally(() => this.loading.set(false));
@@ -490,6 +533,7 @@ export class AdminCatalogQuality {
     const left = this.pairs().filter((p) => !solved(p));
     this.pairsTotal.update((n) => n - (this.pairs().length - left.length));
     this.pairs.set(left);
+    this.recount('duplicates');
     if (!left.length && this.pairsTotal() > 0) this.loadDuplicates(false);
   }
 

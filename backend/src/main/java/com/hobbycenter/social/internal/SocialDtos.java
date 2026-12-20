@@ -44,12 +44,15 @@ final class SocialDtos {
 	 * @param item / user / list objeto de la actividad según el verbo
 	 * @param reactions recuento por tipo (LIKE, LOVE, FIRE, LAUGH, WOW)
 	 * @param canDelete el visitante es el autor
+	 * @param groupCount cuántos items junta («añadió 12 cartas»); 1 si es uno solo
+	 * @param groupItems algunos de los demás, para enseñar sus portadas
 	 */
 	record ActivityView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) UserRef actor,
 			@Schema(requiredMode = REQUIRED) String verb, @Schema(requiredMode = REQUIRED) Instant createdAt,
 			ActivityItemRef item, UserRef user, ActivityListRef list, ActivityTopicRef topic, String statusLabel,
 			@Schema(requiredMode = REQUIRED) Map<String, Integer> reactions, String myReaction,
-			@Schema(requiredMode = REQUIRED) int commentCount, @Schema(requiredMode = REQUIRED) boolean canDelete) {
+			@Schema(requiredMode = REQUIRED) int commentCount, @Schema(requiredMode = REQUIRED) boolean canDelete,
+			@Schema(requiredMode = REQUIRED) int groupCount, @Schema(requiredMode = REQUIRED) List<ActivityItemRef> groupItems) {
 	}
 
 	/** @param nextCursor null si no hay más */

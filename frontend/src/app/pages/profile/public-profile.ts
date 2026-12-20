@@ -31,6 +31,7 @@ import { unblockUser } from '../../api/fn/social-controller/unblock-user';
 import { unfollowUser } from '../../api/fn/social-controller/unfollow-user';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
+import { InCommon } from '../../shared/in-common';
 import { ActivityList } from '../../shared/activity-list';
 import { PublicProfileView } from '../../api/models/public-profile-view';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -59,6 +60,7 @@ import { EmptyState } from '../../shared/states';
     MatTabsModule,
     TranslocoDirective,
     ItemCard,
+    InCommon,
     ActivityList,
   ],
   template: `
@@ -172,6 +174,13 @@ import { EmptyState } from '../../shared/states';
                 }
               </div>
             }
+            @if (auth.isAuthenticated() && p.relation.self) {
+              <div class="social">
+                <a mat-flat-button routerLink="/settings/profile"
+                  ><mat-icon>edit</mat-icon>{{ t('profile.editMine') }}</a
+                >
+              </div>
+            }
             @if (p.restricted) {
               <p class="notice info"><mat-icon>lock</mat-icon> {{ t('profile.restricted') }}</p>
             } @else {
@@ -193,6 +202,9 @@ import { EmptyState } from '../../shared/states';
                   </span>
                 }
               </p>
+              @if (auth.isAuthenticated() && !p.relation.self) {
+                <hc-in-common [username]="p.username" />
+              }
               <div class="profile-links">
                 <a mat-stroked-button [routerLink]="['/u', p.username, 'stats']">
                   <mat-icon>insights</mat-icon>{{ t('stats.link') }}

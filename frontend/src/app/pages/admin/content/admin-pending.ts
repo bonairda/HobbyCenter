@@ -20,6 +20,8 @@ import { countPendingItems } from '../../../api/fn/admin-items-controller/count-
 import { PendingCountView } from '../../../api/models/pending-count-view';
 import { listPendingItems } from '../../../api/fn/admin-items-controller/list-pending-items';
 import { listSimilarItems } from '../../../api/fn/item-scan-controller/list-similar-items';
+import { getItem } from '../../../api/fn/items-controller/get-item';
+import { listItemProposers } from '../../../api/fn/reports-controller/list-item-proposers';
 import { mergeItem } from '../../../api/fn/admin-items-controller/merge-item';
 import { publishItem } from '../../../api/fn/admin-items-controller/publish-item';
 import { rejectItem } from '../../../api/fn/admin-items-controller/reject-item';
@@ -73,7 +75,13 @@ const SIZE = 20;
                 <div class="meta">
                   {{ item.contentTypeName }} ·
                   {{ item.createdAt | date: 'short' : undefined : language.current() }}
+                  @if (authors()[item.id]; as who) {
+                    · {{ t('admin.pending.by') }} <a [routerLink]="['/u', who]">&#64;{{ who }}</a>
+                  }
                 </div>
+                @if (about()[item.id]; as text) {
+                  <p class="about">{{ text }}</p>
+                }
                 @if (similar()[item.id]?.length) {
                   <div class="similar">
                     <mat-icon inline>content_copy</mat-icon> {{ t('admin.pending.similar') }}
@@ -83,7 +91,7 @@ const SIZE = 20;
                           s.title
                         }}</a>
                         @if (distinction(s); as d) {
-                          <small>{{ d }}</small>
+                          <small>({{ d }})</small>
                         }
                         <button mat-button (click)="mergeInto(item, s)">
                           {{ t('admin.pending.mergeHere') }}
@@ -174,6 +182,15 @@ const SIZE = 20;
       font: var(--mat-sys-body-small);
       color: var(--mat-sys-on-surface-variant);
     }
+    .about {
+      margin: 4px 0 0;
+      max-width: 70ch;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      white-space: pre-line;
+    }
     .actions {
       display: flex;
       flex-wrap: wrap;
@@ -213,6 +230,9 @@ export class AdminPending {
   private page = 0;
   protected readonly suggestions = signal<ItemSuggestionView[]>([]);
   protected readonly similar = signal<Record<string, ItemCardView[]>>({});
+  /** Quién propuso cada una y lo que escribió. */
+  protected readonly authors = signal<Record<string, string>>({});
+  protected readonly about = signal<Record<string, string>>({});
   private debounce: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
@@ -245,11 +265,16 @@ export class AdminPending {
       this.items.set([...before, ...p.content.filter((i) => !before.some((b) => b.id === i.id))]);
       this.total.set(p.totalElements);
       this.loaded.set(true);
+      this.authorsOf(p.content);
       // Posibles duplicados de cada propuesta (mismo tipo, título parecido; ADR-064)
       for (const item of p.content) {
         this.api
           .invoke(listSimilarItems, { id: item.id })
           .then((list) => this.similar.update((m) => ({ ...m, [item.id]: list })))
+          .catch(() => undefined);
+        this.api
+          .invoke(getItem, { id: item.id })
+          .then((d) => this.about.update((m) => ({ ...m, [item.id]: d.description ?? '' })))
           .catch(() => undefined);
       }
     });
@@ -258,6 +283,19 @@ export class AdminPending {
         this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }),
       )
       .finally(() => this.loading.set(false));
+  }
+
+  private authorsOf(items: ItemCardView[]): void {
+    if (!items.length) return;
+    this.api
+      .invoke(listItemProposers, { ids: items.map((i) => i.id) })
+      .then((list) =>
+        this.authors.update((m) => ({
+          ...m,
+          ...Object.fromEntries(list.map((a) => [a.itemId, a.username])),
+        })),
+      )
+      .catch(() => undefined);
   }
 
   protected publish(item: ItemCardView): void {

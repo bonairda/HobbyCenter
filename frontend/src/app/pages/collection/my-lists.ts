@@ -118,7 +118,7 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
                     <p class="meta">
                       {{ t('lists.by') }} {{ l.ownerDisplayName || '@' + l.ownerUsername }}
                       @if (shared().includes(l)) {
-                        · {{ t(l.canEdit ? 'listShare.canEdit' : 'listShare.canSee') }}
+                        · {{ t(l.canEdit ? 'listShare.youCanEdit' : 'listShare.canSee') }}
                       }
                     </p>
                   }

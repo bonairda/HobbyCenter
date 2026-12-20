@@ -78,6 +78,21 @@ public interface CollectionInsights {
 	record TopItem(Entry item, long sessions) {
 	}
 
+	/**
+	 * Gasto y valor por periodos, para los widgets (ADR-194). Solo para su dueño.
+	 * @param hobbyId null = todos; {@code period}: WEEK, MONTH o YEAR (otro valor, MONTH)
+	 */
+	MoneyTrend money(UUID userId, UUID hobbyId, String period);
+
+	/** @param previousCents lo gastado en el mismo tramo del anterior; {@code valueChangeCents} null si no se sabe */
+	record MoneyTrend(String currency, String period, long spentCents, long previousCents, long valueCents,
+			Long valueChangeCents, long paidCents, List<MoneyPoint> points) {
+	}
+
+	/** @param valueCents null si esos días no se apuntó */
+	record MoneyPoint(java.time.LocalDate start, long spentCents, Long valueCents) {
+	}
+
 	/** Sets del catálogo que la persona ha completado (ADR-116), de un hobby o de todos (null). */
 	long completedSets(UUID userId, UUID hobbyId);
 

@@ -21,7 +21,8 @@ test('diario y retos: anotar una partida cumple el reto de sesiones', async ({ p
   await page.goto(`/h/gaming/items/${ITEM_ID}`);
   await page.locator('hc-item-journal').getByRole('button', { name: 'Anotar' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Duración (minutos)').fill('75');
+  await dialog.getByLabel('Horas').fill('1');
+  await dialog.getByLabel('Minutos').fill('15');
   await dialog.getByRole('button', { name: 'Añadir persona' }).click();
   await dialog.getByRole('textbox', { name: 'Persona 1' }).fill('Luis');
   await dialog.getByRole('checkbox', { name: 'Ganó' }).check();

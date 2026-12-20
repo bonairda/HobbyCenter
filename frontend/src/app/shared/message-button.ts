@@ -1,4 +1,12 @@
-import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  booleanAttribute,
+  Component,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -67,8 +75,8 @@ import { problemCode } from '../core/errors/problem';
 export class NewMessageDialog {
   private readonly api = inject(Api);
   private readonly ref = inject(MatDialogRef<NewMessageDialog, string>);
-  protected readonly data = inject<{ username: string }>(MAT_DIALOG_DATA);
-  protected body = '';
+  protected readonly data = inject<{ username: string; text?: string }>(MAT_DIALOG_DATA);
+  protected body = this.data.text ?? '';
   protected readonly sending = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -99,9 +107,21 @@ export class NewMessageDialog {
     @if (availability(); as a) {
       <ng-container *transloco="let t">
         <span [matTooltip]="a.allowed ? '' : t('messages.notAllowed.' + a.reason)">
-          <button mat-stroked-button type="button" [disabled]="!a.allowed" (click)="open(a)">
-            <mat-icon>chat_bubble_outline</mat-icon>{{ t('messages.sendMessage') }}
-          </button>
+          @if (compact()) {
+            <button
+              mat-icon-button
+              type="button"
+              [disabled]="!a.allowed"
+              (click)="open(a)"
+              [attr.aria-label]="t('messages.sendMessage')"
+            >
+              <mat-icon>chat_bubble_outline</mat-icon>
+            </button>
+          } @else {
+            <button mat-stroked-button type="button" [disabled]="!a.allowed" (click)="open(a)">
+              <mat-icon>chat_bubble_outline</mat-icon>{{ t('messages.sendMessage') }}
+            </button>
+          }
         </span>
       </ng-container>
     }
@@ -112,6 +132,10 @@ export class MessageButton {
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
   readonly username = input.required<string>();
+  /** Texto del que partir en el primer mensaje. */
+  readonly text = input<string>();
+  /** Solo el icono (en una lista). */
+  readonly compact = input(false, { transform: booleanAttribute });
   protected readonly availability = signal<MessagingAvailabilityView | null>(null);
 
   constructor() {
@@ -132,8 +156,8 @@ export class MessageButton {
       return;
     }
     this.dialog
-      .open<NewMessageDialog, { username: string }, string>(NewMessageDialog, {
-        data: { username: this.username() },
+      .open<NewMessageDialog, { username: string; text?: string }, string>(NewMessageDialog, {
+        data: { username: this.username(), text: this.text() },
       })
       .afterClosed()
       .subscribe((id) => id && void this.router.navigate(['/messages', id]));

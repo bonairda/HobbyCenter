@@ -23,26 +23,54 @@ export function memberNumber(m: { number?: string | null }, index: number): stri
  * del principio («10a» entra en 1-20; «TG01», no) y lo demás se compara tal cual (sin mayúsculas).
  */
 export function pickNumbers(text: string, numbers: string[]): Set<string> {
-  const out = new Set<string>();
+  return new Set(readNumbers(text, numbers).picks.keys());
+}
+
+/**
+ * Lo mismo, con cuántas copias se han escrito («14x3») y los trozos que no encajan con ninguna, para
+ * decirlos en vez de callarlos (ADR-193). Sin copias escritas, 1.
+ */
+export function readNumbers(
+  text: string,
+  numbers: string[],
+): { picks: Map<string, number>; unknown: string[] } {
+  const out = new Map<string, number>();
+  const unknown: string[] = [];
   const lead = (n: string): number | null => {
     const m = /^(\d+)/.exec(n);
     return m ? Number(m[1]) : null;
   };
-  for (const raw of text.split(/[,;\s]+/)) {
-    const part = raw.trim();
-    if (!part) continue;
-    const range = /^(\d+)\s*[-–]\s*(\d+)$/.exec(part);
+  // «1 - 20» y «14 x 3» son un solo trozo; «#12» es el 12
+  const clean = text
+    .replace(/(\d)\s*[-–]\s*(?=\d)/g, '$1-')
+    .replace(/(\w)\s+[x×*]\s*(?=\d)/gi, '$1x')
+    .replace(/#/g, '');
+  for (const raw of clean.split(/[,;\s]+/)) {
+    if (!raw) continue;
+    const times = /^(.*\d.*?)[x×*](\d{1,3})$/i.exec(raw);
+    const part = times ? times[1] : raw;
+    const copies = times ? Math.max(1, Number(times[2])) : 1;
+    let found = false;
+    const add = (n: string) => {
+      out.set(n, copies);
+      found = true;
+    };
+    const range = /^(\d+)[-–](\d+)$/.exec(part);
     if (range) {
       const [a, b] = [Number(range[1]), Number(range[2])].sort((x, y) => x - y);
       for (const n of numbers) {
         const v = lead(n);
-        if (v !== null && v >= a && v <= b) out.add(n);
+        if (v !== null && v >= a && v <= b) add(n);
       }
     } else {
-      for (const n of numbers) if (n.toLowerCase() === part.toLowerCase()) out.add(n);
+      const same = (n: string) =>
+        n.toLowerCase() === part.toLowerCase() ||
+        (/^\d+$/.test(part) && /^\d+$/.test(n) && Number(n) === Number(part));
+      for (const n of numbers) if (same(n)) add(n);
     }
+    if (!found) unknown.push(raw);
   }
-  return out;
+  return { picks: out, unknown };
 }
 
 /** Ficha de un set en «Mis sets» y «Explorar»: portada, nombre, progreso y si es un objetivo. */

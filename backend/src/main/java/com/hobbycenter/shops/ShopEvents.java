@@ -8,9 +8,20 @@ public final class ShopEvents {
 	private ShopEvents() {
 	}
 
-	/** Reserva nueva o con otro estado; {@code status} PENDING, CONFIRMED, COMPLETED, CANCELLED o EXPIRED. */
+	/** Tienda nueva: queda por verificar. */
+	public record ShopCreated(UUID shopId, UUID ownerId, String name) {
+	}
+
+	/** Invitación al equipo de una tienda (hay que aceptarla). */
+	public record ShopTeamInvited(UUID shopId, UUID userId, UUID ownerId, String shopName, String role) {
+	}
+
+	/**
+	 * Reserva nueva o con otro estado; {@code status} PENDING, CONFIRMED, COMPLETED, CANCELLED o EXPIRED.
+	 * @param reason por qué se cancela, si se ha dicho
+	 */
 	public record ReservationUpdated(UUID recipientId, UUID actorId, UUID reservationId, String title, String shopName,
-			String status) {
+			String status, String reason) {
 	}
 
 	/** Evento de una tienda cancelado: aviso a quien se apuntó. */

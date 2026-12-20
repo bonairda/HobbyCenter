@@ -10,6 +10,8 @@ export interface ActivityView {
   canDelete: boolean;
   commentCount: number;
   createdAt: string;
+  groupCount: number;
+  groupItems: Array<ActivityItemRef>;
   id: string;
   item?: ActivityItemRef;
   list?: ActivityListRef;

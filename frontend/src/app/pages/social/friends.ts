@@ -31,6 +31,7 @@ import { UserSummaryView } from '../../api/models/user-summary-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
 import { Dialogs } from '../../shared/dialogs';
+import { MessageButton } from '../../shared/message-button';
 import { EmptyState } from '../../shared/states';
 import { PersonView } from '../../api/models/person-view';
 
@@ -48,6 +49,7 @@ import { PersonView } from '../../api/models/person-view';
     MatTabsModule,
     TranslocoDirective,
     EmptyState,
+    MessageButton,
   ],
   template: `
     <ng-container *transloco="let t">
@@ -89,6 +91,7 @@ import { PersonView } from '../../api/models/person-view';
             @for (f of friends(); track f.user.username) {
               <li>
                 <ng-container *ngTemplateOutlet="person; context: { $implicit: f.user }" />
+                <hc-message-button compact [username]="f.user.username" />
                 <button mat-button (click)="unfriend(f.user)">{{ t('friends.remove') }}</button>
               </li>
             } @empty {

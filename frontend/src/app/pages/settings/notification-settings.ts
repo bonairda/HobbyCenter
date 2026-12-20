@@ -1,4 +1,4 @@
-import { Component, inject, Injector, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, Injector, OnInit, signal } from '@angular/core';
 import { SwPush } from '@angular/service-worker';
 import { firstValueFrom } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
@@ -19,6 +19,7 @@ import { removeMyDevice } from '../../api/fn/notification-controller/remove-my-d
 import { sendTestPush } from '../../api/fn/notification-controller/send-test-push';
 import { updateMyNotificationPreferences } from '../../api/fn/notification-controller/update-my-notification-preferences';
 import { updateMyNotificationSettings } from '../../api/fn/notification-controller/update-my-notification-settings';
+import { AuthService } from '../../core/auth/auth.service';
 import { previewMyDigest } from '../../api/fn/digest-controller/preview-my-digest';
 import { DigestPreviewView } from '../../api/models/digest-preview-view';
 import { NotificationPreferenceView } from '../../api/models/notification-preference-view';
@@ -64,7 +65,7 @@ type Channel = 'inApp' | 'email' | 'push';
           </tr>
         </thead>
         <tbody>
-          @for (p of prefs(); track p.type) {
+          @for (p of shown(); track p.type) {
             <tr>
               <th scope="row">{{ t('settings.notifications.type.' + p.type) }}</th>
               @for (c of channels; track c) {
@@ -250,6 +251,7 @@ type Channel = 'inApp' | 'email' | 'push';
 })
 export class NotificationSettings implements OnInit {
   private readonly api = inject(Api);
+  private readonly auth = inject(AuthService);
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
   private readonly swPush = inject(SwPush);
@@ -258,6 +260,12 @@ export class NotificationSettings implements OnInit {
   protected readonly channels: Channel[] = ['inApp', 'email', 'push'];
   protected readonly digests = ['NONE', 'DAILY', 'WEEKLY'];
   protected readonly prefs = signal<NotificationPreferenceView[]>([]);
+  /** El aviso del trabajo pendiente solo le sirve al equipo. */
+  protected readonly shown = computed(() =>
+    this.prefs().filter(
+      (p) => p.type !== 'STAFF_REVIEW' || this.auth.hasPermission('admin.access'),
+    ),
+  );
   protected readonly dirty = signal(false);
   protected readonly saving = signal(false);
   protected readonly digest = signal('NONE');

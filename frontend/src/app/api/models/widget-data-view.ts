@@ -9,6 +9,7 @@ import { WidgetActivityView } from '../models/widget-activity-view';
 import { WidgetCommunityView } from '../models/widget-community-view';
 import { WidgetGoalView } from '../models/widget-goal-view';
 import { WidgetItemView } from '../models/widget-item-view';
+import { WidgetMoneyView } from '../models/widget-money-view';
 import { WidgetNewsView } from '../models/widget-news-view';
 export interface WidgetDataView {
   achievements?: Array<WidgetAchievementView>;
@@ -17,6 +18,7 @@ export interface WidgetDataView {
   goals?: Array<WidgetGoalView>;
   hobbies?: Array<HobbyChipView>;
   items?: Array<WidgetItemView>;
+  money?: WidgetMoneyView;
   news?: Array<WidgetNewsView>;
   state: 'OK' | 'PRIVATE' | 'UNAVAILABLE';
   statusLabel?: string;

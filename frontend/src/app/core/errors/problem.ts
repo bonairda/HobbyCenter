@@ -123,6 +123,7 @@ export const KNOWN_PROBLEMS: ReadonlySet<string> = new Set([
   'network',
   'new-account-limit',
   'no-language',
+  'not-enough-units',
   'not-found',
   'not-in-collection',
   'not-sellable',

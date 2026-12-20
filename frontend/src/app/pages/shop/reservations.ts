@@ -1,3 +1,4 @@
+import { RichText } from '../../shared/rich-text';
 import { BackLink } from '../../shared/back-link';
 import { MessagesService } from '../../core/messages/messages.service';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
@@ -21,6 +22,8 @@ import { listMyReservations } from '../../api/fn/reservations-controller/list-my
 import { listReservationMessages } from '../../api/fn/reservations-controller/list-reservation-messages';
 import { listShopReservations } from '../../api/fn/reservations-controller/list-shop-reservations';
 import { postReservationMessage } from '../../api/fn/reservations-controller/post-reservation-message';
+import { getMyItem } from '../../api/fn/collection-controller/get-my-item';
+import { patchMyItem } from '../../api/fn/collection-controller/patch-my-item';
 import { reviewReservation } from '../../api/fn/shop-extras-controller/review-reservation';
 import { ReservationMessageView } from '../../api/models/reservation-message-view';
 import { ReservationView } from '../../api/models/reservation-view';
@@ -295,6 +298,7 @@ export class ShopReservations {
 @Component({
   selector: 'hc-reservation-detail',
   imports: [
+    RichText,
     BackLink,
     Stars,
     DatePipe,
@@ -390,7 +394,11 @@ export class ShopReservations {
         }
         @if (r.status === 'COMPLETED' && r.soldAmountCents != null) {
           <p class="muted">
-            {{ t('reservations.sold', { amount: price(r.soldAmountCents, r.currency) }) }}
+            {{
+              t(r.asShop ? 'reservations.sold' : 'reservations.bought', {
+                amount: price(r.soldAmountCents, r.currency),
+              })
+            }}
           </p>
         }
         @if (!r.asShop && r.status === 'CONFIRMED' && r.fulfilment !== 'SHIPPING') {
@@ -456,6 +464,15 @@ export class ShopReservations {
           }
         </div>
 
+        <!-- Comprado y en casa: a la colección con lo pagado, sin buscarlo otra vez (ADR-193) -->
+        @if (!r.asShop && r.status === 'COMPLETED' && r.item.id && !added()) {
+          <div class="notice info got">
+            <span>{{ t('reservations.addIt') }}</span>
+            <button mat-flat-button type="button" [disabled]="busy()" (click)="addToCollection()">
+              <mat-icon>add</mat-icon>{{ t('reservations.addToCollection') }}
+            </button>
+          </div>
+        }
         @if (r.canReview) {
           <form class="review" (ngSubmit)="sendReview()">
             <strong>{{ t('shopReviews.ask', { shop: r.shop.name }) }}</strong>
@@ -489,7 +506,7 @@ export class ShopReservations {
               [class.cont]="continues(i)"
               [title]="m.createdAt | date: 'medium' : undefined : lang.current()"
             >
-              <p>{{ m.body }}</p>
+              <p><hc-rich-text [text]="m.body" /></p>
               @if (ends(i)) {
                 <small>
                   {{ m.asShop ? r.shop.name : m.author ? '@' + m.author.username : '' }} ·
@@ -580,6 +597,15 @@ export class ShopReservations {
       }
       dd {
         margin: 0;
+      }
+    }
+    .got {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 16px;
+      span {
+        flex: 1 1 220px;
       }
     }
     .instructions {
@@ -796,8 +822,20 @@ export class ReservationDetail {
       .finally(() => this.busy.set(false));
   }
 
-  protected act(action: 'confirm' | 'complete'): void {
+  protected async act(action: 'confirm' | 'complete'): Promise<void> {
     const id = this.id();
+    if (
+      action === 'complete' &&
+      !(await this.dialogs.confirm(
+        this.i18n.translate('reservations.completeConfirm', {
+          title: this.r()?.item.title,
+          amount: this.price(Math.round((this.amount ?? 0) * 100), this.r()?.currency ?? 'EUR'),
+        }),
+        { confirmKey: 'reservations.complete' },
+      ))
+    ) {
+      return;
+    }
     this.busy.set(true);
     const call =
       action === 'confirm'
@@ -813,18 +851,56 @@ export class ReservationDetail {
   }
 
   protected async cancel(): Promise<void> {
-    if (
-      !(await this.dialogs.confirm(this.i18n.translate('reservations.cancelConfirm'), {
-        danger: true,
-      }))
-    )
-      return;
+    const order = this.r()?.kind === 'ORDER';
+    const reason = await this.dialogs.prompt({
+      title: this.i18n.translate(order ? 'shopBuy.cancel' : 'reservations.cancel'),
+      message: this.i18n.translate('reservations.cancelConfirm'),
+      label: this.i18n.translate('reservations.cancelReason'),
+      maxLength: 500,
+      optional: true,
+      danger: true,
+      confirmKey: order ? 'shopBuy.cancel' : 'reservations.cancel',
+      cancelKey: 'reservations.keep',
+    });
+    if (reason === null) return;
     this.busy.set(true);
     this.api
-      .invoke(cancelReservation, { id: this.id() })
+      .invoke(cancelReservation, { id: this.id(), body: { reason: reason || undefined } })
       .then((r) => this.r.set(r))
       .catch((e) => this.error(e))
       .finally(() => this.busy.set(false));
+  }
+
+  protected readonly added = signal(false);
+
+  /** Lo comprado, a mi colección con su precio de compra; si lo deseaba, deja la lista de deseos. */
+  protected async addToCollection(): Promise<void> {
+    const r = this.r();
+    if (!r?.item.id) return;
+    this.busy.set(true);
+    try {
+      const itemId = r.item.id;
+      const mine = await this.api.invoke(getMyItem, { itemId }).catch(() => null);
+      await this.api.invoke(patchMyItem, {
+        itemId,
+        body: {
+          inCollection: true,
+          inWishlist: false,
+          quantity: (mine?.inCollection ? mine.quantity : 0) + r.quantity,
+          ...(mine?.purchasePriceCents
+            ? {}
+            : { purchasePriceCents: r.priceCents, purchaseCurrency: r.currency }),
+        },
+      });
+      this.added.set(true);
+      this.snack.open(this.i18n.translate('reservations.addedToCollection'), undefined, {
+        duration: 3500,
+      });
+    } catch (e) {
+      this.error(e);
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected sendReview(): void {

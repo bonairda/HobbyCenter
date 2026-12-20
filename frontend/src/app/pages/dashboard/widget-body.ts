@@ -7,6 +7,9 @@ import { goalPercent } from '../profile/goals';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { WidgetDataView } from '../../api/models/widget-data-view';
 import { CoverPlaceholder } from '../../shared/cover-placeholder';
+import { MoneyChart, MoneyPoint } from '../../shared/money-chart';
+import { MoneyDelta } from '../../shared/money-delta';
+import { MoneyPeriod, periodLabel, periodShort } from '../../shared/money-period';
 import { LanguageService } from '../../core/i18n/language.service';
 
 /**
@@ -17,6 +20,8 @@ import { LanguageService } from '../../core/i18n/language.service';
   selector: 'hc-widget-body',
   imports: [
     CoverPlaceholder,
+    MoneyChart,
+    MoneyDelta,
     RouterLink,
     MatIconModule,
     MatProgressBarModule,
@@ -36,6 +41,52 @@ import { LanguageService } from '../../core/i18n/language.service';
         </div>
       } @else {
         @switch (d.widget) {
+          @case ('SPENDING') {
+            @if (d.money; as m) {
+              <a class="money" routerLink="/money" [queryParams]="{ period: m.period }">
+                <strong>{{ money(m.spentCents, m.currency) }}</strong>
+                <span class="muted">{{ t('money.now.' + m.period) }}</span>
+                <hc-money-delta
+                  [now]="m.spentCents"
+                  [before]="m.previousCents"
+                  [currency]="m.currency"
+                  >{{ t('money.vs.' + m.period + '.same') }}</hc-money-delta
+                >
+              </a>
+              <hc-money-chart
+                [compact]="true"
+                [points]="moneyPoints()"
+                [selected]="lastPoint()"
+                [currency]="m.currency"
+              />
+            }
+          }
+          @case ('COLLECTION_VALUE') {
+            @if (d.money; as m) {
+              <a class="money" routerLink="/money" [queryParams]="{ period: m.period }">
+                <strong>{{ m.valueCents ? money(m.valueCents, m.currency) : '—' }}</strong>
+                @if (m.valueChangeCents !== undefined && m.valueChangeCents !== null) {
+                  <hc-money-delta
+                    gain
+                    [now]="m.valueCents"
+                    [before]="m.valueCents - m.valueChangeCents"
+                    [currency]="m.currency"
+                    >{{ t('money.now.' + m.period) }}</hc-money-delta
+                  >
+                } @else {
+                  <span class="muted">{{ t('money.noChange') }}</span>
+                }
+              </a>
+              @if (knownPoints() > 1) {
+                <hc-money-chart
+                  kind="line"
+                  [compact]="true"
+                  [points]="moneyPoints()"
+                  [currency]="m.currency"
+                />
+              }
+            }
+          }
           @case ('COLLECTION_SUMMARY') {
             @if (d.summary; as s) {
               <div class="stats">
@@ -205,7 +256,9 @@ import { LanguageService } from '../../core/i18n/language.service';
           @case ('GOALS') {
             @if ((d.goals ?? []).length === 0) {
               <p class="muted">{{ t('dashboard.widget.noGoals') }}</p>
-              <a class="more" routerLink="/goals">{{ t('dashboard.widget.setGoals') }}</a>
+              <a class="more" routerLink="/goals" [queryParams]="{ hobby: hobby() }">{{
+                t('dashboard.widget.setGoals')
+              }}</a>
             } @else {
               <ul class="goals">
                 @for (g of d.goals; track $index) {
@@ -225,7 +278,9 @@ import { LanguageService } from '../../core/i18n/language.service';
                   </li>
                 }
               </ul>
-              <a class="more" routerLink="/goals">{{ t('dashboard.widget.moreGoals') }}</a>
+              <a class="more" routerLink="/goals" [queryParams]="{ hobby: hobby() }">{{
+                t('dashboard.widget.moreGoals')
+              }}</a>
             }
           }
           @case ('NOTE') {
@@ -297,6 +352,17 @@ import { LanguageService } from '../../core/i18n/language.service';
       align-items: center;
       justify-content: center;
       gap: 8px;
+    }
+    .money {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0 8px;
+      color: inherit;
+      text-decoration: none;
+      strong {
+        font: var(--mat-sys-headline-small);
+      }
     }
     .goals {
       list-style: none;
@@ -486,10 +552,28 @@ export class WidgetBody {
   readonly data = input<WidgetDataView | null>(null);
   /** Nombra el estado que enseña: en el editor, donde el título es el del tipo de widget. */
   readonly showStatus = input(false);
+  /** Hobby del tablero, si es de uno. */
+  readonly hobby = input<string>();
   protected readonly goalPercent = goalPercent;
 
   protected readonly statusMax = computed(() =>
     Math.max(0, ...(this.data()?.statuses ?? []).map((s) => s.count)),
+  );
+
+  protected readonly moneyPoints = computed<MoneyPoint[]>(() => {
+    const m = this.data()?.money;
+    const lang = this.language.current();
+    const worth = this.data()?.widget === 'COLLECTION_VALUE';
+    return (m?.points ?? []).map((p) => ({
+      key: p.start,
+      short: periodShort(p.start, m!.period as MoneyPeriod, lang),
+      label: periodLabel(p.start, m!.period as MoneyPeriod, lang),
+      cents: worth ? (p.valueCents ?? null) : p.spentCents,
+    }));
+  });
+  protected readonly lastPoint = computed(() => this.moneyPoints().at(-1)?.key ?? null);
+  protected readonly knownPoints = computed(
+    () => this.moneyPoints().filter((p) => p.cents !== null).length,
   );
 
   protected money(cents: number, currency: string): string {

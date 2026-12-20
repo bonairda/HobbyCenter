@@ -238,6 +238,27 @@ a {
     margin: 0 0 24px;
   }
 
+  // Qué es esto, para quien llega sin cuenta (ADR-193)
+  .points {
+    list-style: none;
+    margin: -12px 0 24px;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+    font: var(--mat-sys-body-medium);
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    mat-icon {
+      flex: none;
+      color: var(--mat-sys-primary);
+    }
+  }
+
   form {
     display: flex;
     flex-direction: column;
@@ -554,8 +575,30 @@ li.empty-item {
 }
 
 // En una fila estrecha se encoge el texto de al lado, nunca el icono (se vería cortado)
+// Un icono dentro de una línea de texto, a la altura de las letras (sin esto sube hacia arriba)
 .mat-icon {
   flex-shrink: 0;
+}
+
+:where(p, a, span, small, strong, li, dd, h2, h3) > .mat-icon:not(.mat-mdc-button-base .mat-icon) {
+  vertical-align: middle;
+}
+
+// Las tiras de pestañas se arrastran con el dedo: sin flechas, la activa siempre a la vista
+.mat-mdc-tab-label-container,
+.mat-mdc-tab-link-container {
+  overflow-x: auto !important;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+// El título de un diálogo no tapa la etiqueta del primer campo, que sobresale por arriba
+.mat-mdc-dialog-container .mat-mdc-dialog-title + .mat-mdc-dialog-content {
+  padding-top: 8px !important;
 }
 
 // Hasta que llega la fuente de iconos se vería el nombre del icono cortado: mejor el hueco

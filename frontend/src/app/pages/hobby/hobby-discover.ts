@@ -7,6 +7,9 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { searchCommunities } from '../../api/fn/community-controller/search-communities';
 import { searchItems } from '../../api/fn/items-controller/search-items';
+import { listPeopleLikeMe } from '../../api/fn/people-controller/list-people-like-me';
+import { AlikePersonView } from '../../api/models/alike-person-view';
+import { Avatar } from '../../shared/forum-bits';
 import { searchListings } from '../../api/fn/marketplace-controller/search-listings';
 import { listNews } from '../../api/fn/news-controller/list-news';
 import { listHobbyReleases } from '../../api/fn/release-calendar-controller/list-hobby-releases';
@@ -29,6 +32,7 @@ const RAIL = 14;
 @Component({
   selector: 'hc-hobby-discover',
   imports: [
+    Avatar,
     CoverPlaceholder,
     DatePipe,
     ItemCard,
@@ -145,6 +149,23 @@ const RAIL = 14;
             }
           </section>
         }
+        @if (people().length) {
+          <section aria-labelledby="people-title">
+            <div class="title">
+              <h2 id="people-title">{{ t('people.likeYou') }}</h2>
+              <a mat-button routerLink="/friends">{{ t('hobbyHome.all') }}</a>
+            </div>
+            @for (p of people(); track p.username) {
+              <a class="row" [routerLink]="['/u', p.username]">
+                <hc-avatar [url]="p.avatarUrl" [name]="p.displayName || p.username" [size]="44" />
+                <span>
+                  <strong>{{ p.displayName || p.username }}</strong>
+                  <small>{{ t('people.shared', { count: p.shared }) }} · {{ titles(p) }}</small>
+                </span>
+              </a>
+            }
+          </section>
+        }
         @if (listings().length) {
           <section aria-labelledby="market-title">
             <div class="title">
@@ -191,6 +212,7 @@ export class HobbyDiscover {
   protected readonly news = signal<NewsView[]>([]);
   protected readonly communities = signal<CommunitySummaryView[]>([]);
   protected readonly listings = signal<ListingSummaryView[]>([]);
+  protected readonly people = signal<AlikePersonView[]>([]);
   protected readonly broken = signal(new Set<string>());
 
   constructor() {
@@ -250,6 +272,10 @@ export class HobbyDiscover {
       (list) => this.communities.set(list),
     );
     show(
+      this.api.invoke(listPeopleLikeMe, { hobby, section: code }).then((list) => list.slice(0, 4)),
+      (list) => this.people.set(list),
+    );
+    show(
       has('/marketplace') &&
         this.api.invoke(searchListings, { hobby, section: code, size: 4 }).then((p) => p.content),
       (list) => this.listings.set(list),
@@ -271,6 +297,10 @@ export class HobbyDiscover {
     return list
       .sort((a, b) => (a.releaseDate ?? '').localeCompare(b.releaseDate ?? ''))
       .slice(0, RAIL);
+  }
+
+  protected titles(p: AlikePersonView): string {
+    return p.items.map((i) => i.title).join(', ');
   }
 
   protected price(l: ListingSummaryView): string {

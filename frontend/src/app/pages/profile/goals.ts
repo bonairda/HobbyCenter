@@ -258,6 +258,8 @@ export class UserGoals {
 })
 export class Goals {
   private readonly api = inject(Api);
+  /** Hobby desde el que se llega. */
+  readonly hobby = input<string>();
   private readonly fb = inject(FormBuilder);
   private readonly dialogs = inject(Dialogs);
   private readonly snack = inject(MatSnackBar);
@@ -279,7 +281,12 @@ export class Goals {
     void this.load();
     this.api
       .invoke(listFollowedHobbies)
-      .then((h) => this.hobbies.set(h))
+      .then((h) => {
+        this.hobbies.set(h);
+        // Desde el inicio de un hobby (?hobby=), el reto nuevo ya es de ese hobby
+        const from = this.hobby();
+        if (from && h.some((x) => x.slug === from)) this.form.controls.hobby.setValue(from);
+      })
       .catch(() => this.hobbies.set([]));
   }
 

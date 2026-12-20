@@ -106,6 +106,14 @@ class NotificationStore {
 			.list();
 	}
 
+	/** ¿Tiene ya sin leer un aviso de trabajo pendiente de ese tipo? */
+	boolean hasUnreadStaffReview(UUID recipient, String kind) {
+		return jdbc.sql("""
+				SELECT count(*) > 0 FROM notifications
+				WHERE recipient_id = :u AND type = 'STAFF_REVIEW' AND read_at IS NULL AND payload ->> 'kind' = :kind
+				""").param("u", recipient).param("kind", kind).query(Boolean.class).single();
+	}
+
 	long unreadCount(UUID recipient) {
 		return jdbc.sql("SELECT count(*) FROM notifications WHERE recipient_id = :r AND read_at IS NULL")
 			.param("r", recipient)

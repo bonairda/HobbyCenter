@@ -13,6 +13,11 @@ export interface ListingSummaryView {
   location?: string;
   photoUrl?: string;
   priceCents?: number;
+
+  /**
+   * Unidades que quedan
+   */
+  quantity: number;
   seller: TraderView;
   status: string;
   type: string;

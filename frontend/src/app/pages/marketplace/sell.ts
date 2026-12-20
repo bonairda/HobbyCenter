@@ -24,7 +24,7 @@ import { uploadFile } from '../../api/fn/files-controller/upload-file';
 import { getItemPriceHistory } from '../../api/fn/collection-controller/get-item-price-history';
 import { ValueEstimateView } from '../../api/models/value-estimate-view';
 import { LanguageService } from '../../core/i18n/language.service';
-import { money } from '../../shared/price-history';
+import { money } from '../../shared/money';
 import { SellPick } from './sell-pick';
 import { problemKey } from '../../core/errors/problem';
 
@@ -100,7 +100,7 @@ type ListingType = 'SALE' | 'TRADE' | 'SALE_OR_TRADE';
           <div class="row">
             @if (type !== 'TRADE') {
               <mat-form-field>
-                <mat-label>{{ t('market.price') }}</mat-label>
+                <mat-label>{{ t(quantity > 1 ? 'market.priceEach' : 'market.price') }}</mat-label>
                 <input
                   matInput
                   type="number"
@@ -142,6 +142,9 @@ type ListingType = 'SALE' | 'TRADE' | 'SALE_OR_TRADE';
                 name="quantity"
                 [(ngModel)]="quantity"
               />
+              <mat-hint [class.bad]="tooMany()">{{
+                t('market.youOwn', { count: maxQuantity() })
+              }}</mat-hint>
             </mat-form-field>
           </div>
           <div class="row">
@@ -207,7 +210,11 @@ type ListingType = 'SALE' | 'TRADE' | 'SALE_OR_TRADE';
           </div>
           <p class="muted small"><mat-icon inline>info</mat-icon> {{ t('market.disclaimer') }}</p>
           <div class="save-bar">
-            <button mat-flat-button type="submit" [disabled]="busy() || (!inPerson && !shipping)">
+            <button
+              mat-flat-button
+              type="submit"
+              [disabled]="busy() || tooMany() || (!inPerson && !shipping)"
+            >
               {{ t(id() ? 'common.save' : 'market.publish') }}
             </button>
             <a mat-button [hcBack]="id() ? ['/marketplace', id()] : itemLink()">{{
@@ -262,13 +269,16 @@ type ListingType = 'SALE' | 'TRADE' | 'SALE_OR_TRADE';
       display: flex;
       flex-wrap: wrap;
       gap: 8px 16px;
-      align-items: center;
+      align-items: flex-start;
     }
     .currency {
       width: 100px;
     }
     .qty {
-      width: 120px;
+      width: 150px;
+    }
+    .bad {
+      color: var(--mat-sys-error);
     }
     .muted {
       color: var(--mat-sys-on-surface-variant);
@@ -350,6 +360,12 @@ export class Sell {
 
   protected money(cents: number, currency: string): string {
     return money(cents, currency, this.language.current());
+  }
+
+  /** Más copias de las que se tienen (o ninguna). */
+  protected tooMany(): boolean {
+    const n = Number(this.quantity);
+    return !(n >= 1 && n <= this.maxQuantity());
   }
 
   protected use(e: ValueEstimateView): void {

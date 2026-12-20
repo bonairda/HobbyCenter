@@ -37,8 +37,13 @@ final class MarketplaceDtos {
 			Double rating, @Schema(requiredMode = REQUIRED) long ratingCount) {
 	}
 
+	/**
+	 * @param detail lo que lo distingue de otros con su título: edición y número de una carta, o el año
+	 * @param valueCents precio de mercado, si se sabe
+	 */
 	record MarketItemView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String title,
-			@Schema(requiredMode = REQUIRED) String hobby, String coverUrl) {
+			@Schema(requiredMode = REQUIRED) String hobby, String coverUrl, String detail, Long valueCents,
+			String valueCurrency) {
 	}
 
 	/** Anuncio en listados. */
@@ -46,7 +51,7 @@ final class MarketplaceDtos {
 			@Schema(requiredMode = REQUIRED) String type, Long priceCents, @Schema(requiredMode = REQUIRED) String currency,
 			String condition, String location, String photoUrl, @Schema(requiredMode = REQUIRED) String status,
 			@Schema(requiredMode = REQUIRED) TraderView seller, @Schema(requiredMode = REQUIRED) Instant createdAt,
-			String editionLabel) {
+			String editionLabel, @Schema(requiredMode = REQUIRED, description = "Unidades que quedan") int quantity) {
 	}
 
 	/**
@@ -115,14 +120,20 @@ final class MarketplaceDtos {
 			@Schema(requiredMode = REQUIRED) List<MarketItemView> offeredItems, String message,
 			@Schema(requiredMode = REQUIRED) String status, UUID parentOfferId,
 			@Schema(requiredMode = REQUIRED) Instant createdAt, @Schema(requiredMode = REQUIRED) boolean canRespond,
-			@Schema(requiredMode = REQUIRED) boolean canWithdraw, UUID transactionId) {
+			@Schema(requiredMode = REQUIRED) boolean canWithdraw, UUID transactionId,
+			@Schema(requiredMode = REQUIRED, description = "Unidades del anuncio que se piden") int quantity) {
 	}
 
-	/** @param offeredItemIds items de la colección del comprador para intercambio */
-	record OfferRequest(Long amountCents, List<UUID> offeredItemIds, String message) {
+	/**
+	 * @param amountCents dinero por todas las unidades que se piden
+	 * @param offeredItemIds items de la colección del comprador para intercambio
+	 * @param quantity unidades que se piden del anuncio (1 si no se dice)
+	 */
+	record OfferRequest(Long amountCents, List<UUID> offeredItemIds, String message, Integer quantity) {
 	}
 
-	record CounterRequest(Long amountCents, String message) {
+	/** @param quantity unidades de la contraoferta (las mismas si no se dice) */
+	record CounterRequest(Long amountCents, String message, Integer quantity) {
 	}
 
 	/**
@@ -140,8 +151,11 @@ final class MarketplaceDtos {
 			@Schema(requiredMode = REQUIRED) boolean canComplete, @Schema(requiredMode = REQUIRED) boolean canCancel,
 			@Schema(requiredMode = REQUIRED) boolean canDispute, @Schema(requiredMode = REQUIRED) boolean canReview,
 			FeedbackView myFeedback, FeedbackView theirFeedback,
-			@Schema(requiredMode = REQUIRED, description = "Unidades del anuncio") int quantity,
-			@Schema(requiredMode = REQUIRED, description = "Completada y sin traspasar aún a mi colección") boolean canUpdateCollection) {
+			@Schema(requiredMode = REQUIRED, description = "Unidades del acuerdo") int quantity,
+			@Schema(requiredMode = REQUIRED, description = "Completada y sin traspasar aún a mi colección") boolean canUpdateCollection,
+			@Schema(description = "Cuándo envió el comprador lo que da a cambio") Instant buyerShippedAt,
+			@Schema(requiredMode = REQUIRED, description = "Puede decir que ha enviado lo que da a cambio") boolean canShipMine,
+			@Schema(requiredMode = REQUIRED, description = "La otra parte ya valoró; se ve al valorar") boolean feedbackWaiting) {
 	}
 
 	record MessageView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) TraderView author,

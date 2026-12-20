@@ -193,7 +193,8 @@ test('tienda: un pack propio, fuera del catálogo, con su ficha', async ({ page,
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading', { name: 'Lote de bienvenida' })).toBeVisible();
   await expect(dialog).toContainText('Tres juegos pequeños y fundas.');
-  await expect(dialog.getByRole('button', { name: 'Comprar' })).toBeVisible();
+  // Quien lleva la tienda no se compra a sí mismo
+  await expect(dialog.getByRole('button', { name: 'Comprar' })).toBeHidden();
 });
 
 test('tienda: reservar desde la ficha y la tienda confirma', async ({ browser, request }) => {

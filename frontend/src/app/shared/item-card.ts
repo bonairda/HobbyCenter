@@ -51,7 +51,10 @@ export interface ItemCardData {
     MatIconModule,
     TranslocoDirective,
   ],
-  host: { '[class.list]': "layout() === 'list'" },
+  host: {
+    '[class.list]': "layout() === 'list'",
+    '[class.with-quick]': "layout() === 'list' && quickTrack() && upcoming()",
+  },
   template: `
     @let i = item();
     <a class="link" [routerLink]="['/h', i.hobby, 'items', i.id]" *transloco="let t">
@@ -104,7 +107,7 @@ export interface ItemCardData {
               class="rating card-rating"
               [attr.aria-label]="t('items.rating', { value: i.ratingAvg, count: i.ratingCount })"
             >
-              <mat-icon>star</mat-icon>{{ i.ratingAvg | number: '1.1-1' }}
+              <mat-icon>star</mat-icon>{{ i.ratingAvg | number: '1.1-1' : language.current() }}
               <small>({{ i.ratingCount }})</small>
             </span>
           }
@@ -367,6 +370,10 @@ export interface ItemCardData {
       mat-card-content.with-link {
         padding: 8px 150px 8px 0;
       }
+      /* Sitio para los botones, que van encima a la derecha */
+      &.with-quick mat-card-content {
+        padding-right: 96px;
+      }
       .market {
         left: auto;
         right: 12px;
@@ -389,7 +396,7 @@ export class ItemCard {
     );
   });
 
-  private readonly language = inject(LanguageService);
+  protected readonly language = inject(LanguageService);
   protected readonly price = computed(() => {
     const { market, attributes } = this.item();
     const lang = this.language.current();

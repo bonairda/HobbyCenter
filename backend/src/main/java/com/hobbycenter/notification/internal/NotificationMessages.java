@@ -41,17 +41,46 @@ class NotificationMessages {
 			String body = n.payload().get("body") instanceof Map<?, ?> b ? localized(b, language) : "";
 			return new Message(title, body, props.frontendUrl() + path(n, actorUsername));
 		}
-		Map<String, String> values = Map.of("actor", actorName != null ? actorName : en ? "Someone" : "Alguien",
-				"title", String.valueOf(n.payload().getOrDefault("title", "")), "reason",
-				n.payload().get("reason") instanceof String r && !r.isBlank() ? r : "—", "community",
-				String.valueOf(n.payload().getOrDefault("communityName", "")), "achievement",
-				n.payload().get("achievement") instanceof Map<?, ?> name ? localized(name, language) : "", "date",
-				n.payload().get("date") instanceof String d ? date(d, language) : "");
+		Map<String, String> values = new java.util.HashMap<>();
+		// Todo dato del aviso se puede usar en la plantilla con su nombre ({shop}, {list}, {borrower}…)
+		n.payload().forEach((key, value) -> {
+			if (value instanceof String || value instanceof Number) {
+				values.put(key, String.valueOf(value));
+			}
+		});
+		values.put("actor", actorName != null ? actorName : en ? "Someone" : "Alguien");
+		values.put("title", String.valueOf(n.payload().getOrDefault("title", "")));
+		values.put("reason", n.payload().get("reason") instanceof String r && !r.isBlank() ? r : "—");
+		values.put("community", String.valueOf(n.payload().getOrDefault("communityName", "")));
+		values.put("achievement",
+				n.payload().get("achievement") instanceof Map<?, ?> name ? localized(name, language) : "");
+		values.put("date", n.payload().get("date") instanceof String d ? date(d, language) : "");
+		values.put("status", status(n, en));
 		String url = props.frontendUrl() + path(n, actorUsername);
 		return templates.find(n.type())
 			.map(t -> new Message(t.title(language, values), t.body(language, values), url))
 			.orElseGet(() -> new Message(en ? "You have a new notification" : "Tienes una notificación nueva",
 					en ? "Open HobbyCenter to see it." : "Abre HobbyCenter para verlo.", url));
+	}
+
+	/** Qué ha pasado con el pedido, el acuerdo o el reporte, para que el asunto lo diga sin abrirlo. */
+	private static String status(Notification n, boolean en) {
+		String reason = n.payload().get("reason") instanceof String r && !r.isBlank() ? ": «" + r + "»" : "";
+		return switch (String.valueOf(n.payload().getOrDefault("status", ""))) {
+			case "PENDING" -> en ? "new reservation" : "reserva nueva";
+			case "ORDER" -> en ? "new order" : "pedido nuevo";
+			case "CONFIRMED" -> en ? "confirmed" : "confirmado";
+			case "PAID" -> en ? "payment received" : "pago recibido";
+			case "SHIPPED" -> en ? "on its way" : "enviado";
+			case "TRADE_SENT" -> en ? "the other part of the trade is on its way" : "la otra parte del intercambio va de camino";
+			case "COMPLETED" -> en ? "completed" : "completado";
+			case "CANCELLED" -> (en ? "cancelled" : "cancelado") + reason;
+			case "EXPIRED" -> en ? "expired" : "caducado";
+			case "DISPUTED" -> en ? "a problem was reported" : "se ha avisado de un problema";
+			case "RESOLVED" -> en ? "we took action" : "hemos tomado medidas";
+			case "DISMISSED" -> en ? "we found nothing against the rules" : "no hemos visto nada contra las normas";
+			default -> en ? "there is news" : "hay novedades";
+		};
 	}
 
 	/** Fecha ISO ({@code yyyy-MM-dd}) en el formato del idioma. */
@@ -125,6 +154,10 @@ class NotificationMessages {
 				"/settings/subscription";
 			case "GOAL_REACHED" -> "/goals";
 			case "LOAN_DUE" -> "/loans";
+			case "LOAN_RECEIVED" -> "/loans?tab=borrowed";
+			case "SHOP_INVITATION" -> "/shops";
+			case "REPORT_CLOSED" -> "/notifications";
+			case "STAFF_REVIEW" -> p.get("route") instanceof String r && r.startsWith("/admin") ? r : "/admin";
 			case "SET_COMPLETED" -> p.get("hobby") != null ? "/h/" + p.get("hobby") + "/lists/" + p.get("setKey")
 					: "/notifications";
 			case "SET_ITEM_AVAILABLE", "LIST_SHARED", "DONATION_OFFERED", "DONATION_RECEIVED", "DONATION_CANCELLED" -> p.get("route") instanceof String r && r.startsWith("/") ? r : "/notifications";

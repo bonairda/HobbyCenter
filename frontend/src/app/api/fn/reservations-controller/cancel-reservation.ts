@@ -7,16 +7,19 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
+import { ReservationCancelRequest } from '../../models/reservation-cancel-request';
 import { ReservationView } from '../../models/reservation-view';
 
 export interface CancelReservation$Params {
   id: string;
+      body?: ReservationCancelRequest
 }
 
 export function cancelReservation(http: HttpClient, rootUrl: string, params: CancelReservation$Params, context?: HttpContext): Observable<StrictHttpResponse<ReservationView>> {
   const rb = new RequestBuilder(rootUrl, cancelReservation.PATH, 'post');
   if (params) {
     rb.path('id', params.id, {});
+    rb.body(params.body, 'application/json');
   }
 
   return http.request(

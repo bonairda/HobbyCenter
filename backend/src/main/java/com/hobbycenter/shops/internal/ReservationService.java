@@ -218,7 +218,7 @@ class ReservationService {
 		Reservation r = find(id);
 		String shopName = shopName(shopId);
 		for (UUID member : members(shopId)) {
-			events.publishEvent(new ReservationUpdated(member, userId, id, r.itemTitle(), shopName, "ORDER"));
+			events.publishEvent(new ReservationUpdated(member, userId, id, r.itemTitle(), shopName, "ORDER", null));
 		}
 		return r;
 	}
@@ -333,8 +333,11 @@ class ReservationService {
 		return changed(id, userId);
 	}
 
-	/** La cancela el usuario o la tienda; si estaba confirmada, devuelve las existencias. */
-	Reservation cancel(UUID id, UUID userId) {
+	/**
+	 * La cancela el usuario o la tienda; si estaba confirmada, devuelve las existencias.
+	 * @param reason por qué (opcional): queda en la conversación y va en el aviso
+	 */
+	Reservation cancel(UUID id, UUID userId, String reason) {
 		Reservation r = lock(id);
 		requireParty(r, userId);
 		if (!r.open()) {
@@ -345,7 +348,11 @@ class ReservationService {
 			throw new ApiException(HttpStatus.CONFLICT, "order-shipped", "The order has already been shipped");
 		}
 		close(r, "CANCELLED");
-		return changed(id, userId);
+		String why = clean(reason, 500);
+		if (why != null) {
+			insertMessage(r, userId, why);
+		}
+		return changed(id, userId, why);
 	}
 
 	@Transactional(readOnly = true)
@@ -360,14 +367,7 @@ class ReservationService {
 	Message post(UUID id, UUID userId, String body) {
 		Reservation r = find(id);
 		requireParty(r, userId);
-		boolean asShop = !r.userId().equals(userId);
-		guard.check(userId, com.hobbycenter.shared.safety.ContentGuard.Kind.MESSAGE, body);
-		UUID msgId = Ids.newId();
-		jdbc.sql("""
-				INSERT INTO shop_reservation_messages (id, reservation_id, author_id, as_shop, body, created_at)
-				VALUES (:id, :r, :a, :s, :b, :now)
-				""").param("id", msgId).param("r", id).param("a", userId).param("s", asShop).param("b", body.strip())
-			.param("now", java.sql.Timestamp.from(clock.instant())).update();
+		UUID msgId = insertMessage(r, userId, body);
 		String shopName = shopName(r.shopId());
 		for (UUID recipient : otherSide(r, userId)) {
 			events.publishEvent(new ReservationMessagePosted(recipient, userId, id, r.itemTitle(), shopName));
@@ -376,6 +376,17 @@ class ReservationService {
 			.param("id", msgId)
 			.query(Message.class)
 			.single();
+	}
+
+	private UUID insertMessage(Reservation r, UUID userId, String body) {
+		guard.check(userId, com.hobbycenter.shared.safety.ContentGuard.Kind.MESSAGE, body);
+		UUID id = Ids.newId();
+		jdbc.sql("""
+				INSERT INTO shop_reservation_messages (id, reservation_id, author_id, as_shop, body, created_at)
+				VALUES (:id, :r, :a, :s, :b, :now)
+				""").param("id", id).param("r", r.id()).param("a", userId).param("s", !r.userId().equals(userId))
+			.param("b", body.strip()).param("now", java.sql.Timestamp.from(clock.instant())).update();
+		return id;
 	}
 
 	/** Caducan las pendientes sin respuesta y las confirmadas sin recoger (tarea programada). */
@@ -390,7 +401,7 @@ class ReservationService {
 		for (Reservation r : due) {
 			close(r, "EXPIRED");
 			events.publishEvent(new ReservationUpdated(r.userId(), null, r.id(), r.itemTitle(), shopName(r.shopId()),
-					"EXPIRED"));
+					"EXPIRED", null));
 		}
 		return due.size();
 	}
@@ -410,10 +421,14 @@ class ReservationService {
 	}
 
 	private Reservation changed(UUID id, UUID actor) {
+		return changed(id, actor, null);
+	}
+
+	private Reservation changed(UUID id, UUID actor, String reason) {
 		Reservation r = find(id);
 		String shopName = shopName(r.shopId());
 		for (UUID recipient : otherSide(r, actor)) {
-			events.publishEvent(new ReservationUpdated(recipient, actor, id, r.itemTitle(), shopName, r.status()));
+			events.publishEvent(new ReservationUpdated(recipient, actor, id, r.itemTitle(), shopName, r.status(), reason));
 		}
 		return r;
 	}
@@ -422,7 +437,7 @@ class ReservationService {
 		Reservation r = find(id);
 		String shopName = shopName(r.shopId());
 		for (UUID recipient : otherSide(r, actor)) {
-			events.publishEvent(new ReservationUpdated(recipient, actor, id, r.itemTitle(), shopName, status));
+			events.publishEvent(new ReservationUpdated(recipient, actor, id, r.itemTitle(), shopName, status, null));
 		}
 		return r;
 	}
@@ -451,7 +466,7 @@ class ReservationService {
 	private void notifyShop(Reservation r, UUID actor) {
 		String shopName = shopName(r.shopId());
 		for (UUID member : members(r.shopId())) {
-			events.publishEvent(new ReservationUpdated(member, actor, r.id(), r.itemTitle(), shopName, "PENDING"));
+			events.publishEvent(new ReservationUpdated(member, actor, r.id(), r.itemTitle(), shopName, "PENDING", null));
 		}
 	}
 

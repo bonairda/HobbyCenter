@@ -181,8 +181,8 @@ interface Form {
                 <mat-icon aria-hidden="true">groups</mat-icon>
                 {{
                   t('admin.broadcasts.recipients', {
-                    count: (a.recipients | number),
-                    email: (a.email | number),
+                    count: (a.recipients | number: undefined : lang.current()),
+                    email: (a.email | number: undefined : lang.current()),
                   })
                 }}
               </p>

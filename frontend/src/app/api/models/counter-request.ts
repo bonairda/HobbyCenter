@@ -4,4 +4,5 @@
 export interface CounterRequest {
   amountCents?: number;
   message?: string;
+  quantity?: number;
 }

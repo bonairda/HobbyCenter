@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { ShopFollow } from './shop-follow';
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -26,13 +26,14 @@ import { EmptyState } from '../../shared/states';
 import { ShopCatalog } from './shop-extras';
 import { Stars } from './shop-bits';
 import { ShopCommunity } from './shop-community';
+import { listShopReservations } from '../../api/fn/reservations-controller/list-shop-reservations';
 import { getShopPlan } from '../../api/fn/products-controller/get-shop-plan';
 import { ShopPlanView } from '../../api/models/shop-plan-view';
 
 /** Cabecera común: logo, nombre, insignia y ciudad. */
 @Component({
   selector: 'hc-shop-header',
-  imports: [MatIconModule, TranslocoDirective, Stars],
+  imports: [DecimalPipe, MatIconModule, TranslocoDirective, Stars],
   template: `
     @let s = shop();
     <header class="head" *transloco="let t">
@@ -52,7 +53,8 @@ import { ShopPlanView } from '../../api/models/shop-plan-view';
         </h1>
         @if (s.ratingCount) {
           <p class="rating">
-            <hc-stars [value]="s.ratingAvg" /> {{ s.ratingAvg }} <span>({{ s.ratingCount }})</span>
+            <hc-stars [value]="s.ratingAvg" /> {{ s.ratingAvg | number: '1.1-1' : lang.current() }}
+            <span>({{ s.ratingCount }})</span>
           </p>
         }
         @if (s.city || s.address) {
@@ -66,6 +68,10 @@ import { ShopPlanView } from '../../api/models/shop-plan-view';
       display: flex;
       align-items: center;
       gap: 16px;
+      > div {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
       margin-bottom: 16px;
     }
     .logo {
@@ -115,6 +121,7 @@ import { ShopPlanView } from '../../api/models/shop-plan-view';
   `,
 })
 export class ShopHeader {
+  protected readonly lang = inject(LanguageService);
   readonly shop = input.required<ShopView>();
   protected readonly place = computed(() =>
     [this.shop().address, this.shop().city].filter((v) => !!v).join(', '),
@@ -158,7 +165,7 @@ function loadShop(slug: () => string, api: Api, language: LanguageService) {
       @if (shop(); as s) {
         <hc-shop-header [shop]="s" />
         <div class="shop-actions">
-          <hc-shop-follow [shopId]="s.id" />
+          <hc-shop-follow [shopId]="s.id" [own]="!!s.myRole" />
           @if (s.myRole) {
             <a
               mat-stroked-button
@@ -196,7 +203,7 @@ function loadShop(slug: () => string, api: Api, language: LanguageService) {
             </dd>
           }
         </dl>
-        <hc-shop-catalog [slug]="s.slug" [shopId]="s.id" [shopName]="s.name" />
+        <hc-shop-catalog [slug]="s.slug" [shopId]="s.id" [shopName]="s.name" [own]="!!s.myRole" />
         <hc-shop-community [slug]="s.slug" />
       } @else if (notFound()) {
         <hc-empty-state icon="storefront" [title]="t('shop.notFound')" />
@@ -282,6 +289,9 @@ export class ShopPublic {
               <a class="card" [routerLink]="c.route">
                 <mat-icon>{{ c.icon }}</mat-icon>
                 <span>{{ c.label }}</span>
+                @if (c.route.endsWith('/reservations') && waiting()) {
+                  <span class="count">{{ t('shop.waiting', { count: waiting() }) }}</span>
+                }
               </a>
             }
           </div>
@@ -353,6 +363,14 @@ export class ShopPublic {
         color: var(--mat-sys-primary);
       }
     }
+    .count {
+      margin-left: auto;
+      padding: 2px 8px;
+      border-radius: var(--hc-control-radius);
+      background: var(--mat-sys-tertiary-container);
+      color: var(--mat-sys-on-tertiary-container);
+      font: var(--mat-sys-label-medium);
+    }
   `,
 })
 export class ShopDashboard {
@@ -363,6 +381,8 @@ export class ShopDashboard {
   protected readonly notFound = this.loaded.notFound;
   private readonly api = inject(Api);
   protected readonly plan = signal<ShopPlanView | null>(null);
+  /** Pedidos y reservas sin contestar o sin enviar. */
+  protected readonly waiting = signal(0);
   /** Accesos: las entradas del menú de tienda salvo el propio panel. */
   protected readonly cards = computed(() =>
     this.context.menu().filter((m) => m.route !== '/shop/' + this.slug()),
@@ -379,6 +399,10 @@ export class ShopDashboard {
             .invoke(getShopPlan, { id: s.id })
             .then((p) => this.plan.set(p))
             .catch(() => this.plan.set(null));
+          this.api
+            .invoke(listShopReservations, { id: s.id, open: true })
+            .then((r) => this.waiting.set(r.length))
+            .catch(() => this.waiting.set(0));
         });
     });
   }
@@ -441,12 +465,16 @@ export class ShopDashboard {
                 <strong>{{ m.displayName || m.username }}</strong>
                 <small
                   >&#64;{{ m.username }} ·
-                  {{
-                    t('shop.team.since', {
-                      date: (m.since | date: 'mediumDate' : undefined : lang.current()),
-                    })
-                  }}</small
-                >
+                  @if (m.pending) {
+                    {{ t('shop.team.pending') }}
+                  } @else {
+                    {{
+                      t('shop.team.since', {
+                        date: (m.since | date: 'mediumDate' : undefined : lang.current()),
+                      })
+                    }}
+                  }
+                </small>
               </span>
             </a>
             @if (isOwner()) {
@@ -466,7 +494,13 @@ export class ShopDashboard {
             }
             @if (isOwner() || m.username === me()) {
               <button mat-button (click)="remove(m)">
-                {{ m.username === me() ? t('shop.team.leave') : t('shop.team.remove') }}
+                {{
+                  m.pending
+                    ? t('shop.team.uninvite')
+                    : m.username === me()
+                      ? t('shop.team.leave')
+                      : t('shop.team.remove')
+                }}
               </button>
             }
           </li>
@@ -598,6 +632,11 @@ export class ShopTeam {
       .then(() => {
         done?.();
         this.load();
+        if (done) {
+          this.snack.open(this.i18n.translate('shop.team.invited', { name: username }), undefined, {
+            duration: 4000,
+          });
+        }
       })
       .catch((e) => {
         this.error(e);

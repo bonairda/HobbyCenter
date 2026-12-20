@@ -37,6 +37,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatBadgeModule } from '@angular/material/badge';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { getAdminOverview } from '../../api/fn/admin-overview-controller/get-admin-overview';
 import { Api } from '../../api/api';
 import { listActiveAnnouncements } from '../../api/fn/announcements-controller/list-active-announcements';
 import { ActiveAnnouncementView } from '../../api/models/active-announcement-view';
@@ -163,6 +164,27 @@ export class Shell {
     } catch {
       // sin almacenamiento: solo hasta recargar
     }
+  }
+
+  /** Lo que espera al equipo, junto a «Administración»; se mira al abrir el menú, como mucho cada 5 min. */
+  protected readonly adminWork = signal(0);
+  private adminWorkAt = 0;
+
+  protected countAdminWork(): void {
+    if (!this.navigation.nav().user.some((i) => i.route === '/admin')) return;
+    if (Date.now() - this.adminWorkAt < 300_000) return;
+    this.adminWorkAt = Date.now();
+    this.api
+      .invoke(getAdminOverview)
+      .then((list) =>
+        // Los items incompletos son miles y no corren prisa: no cuentan como trabajo pendiente
+        this.adminWork.set(
+          list
+            .filter((m) => m.group === 'ATTENTION' && m.key !== 'incompleteItems')
+            .reduce((n, m) => n + m.value, 0),
+        ),
+      )
+      .catch(() => this.adminWork.set(0));
   }
 
   protected async stopImpersonation(): Promise<void> {

@@ -64,6 +64,9 @@ function cents(value: number | null): number | undefined {
         </div>
         @if (auth.isAuthenticated()) {
           <div class="actions">
+            <a mat-flat-button routerLink="/marketplace/sell"
+              ><mat-icon>add_business</mat-icon>{{ t('market.sellCta') }}</a
+            >
             <a mat-stroked-button routerLink="/marketplace/me"
               ><mat-icon>sell</mat-icon>{{ t('market.mine') }}</a
             >
@@ -210,7 +213,7 @@ function cents(value: number | null): number | undefined {
         }
       }
 
-      @if (!seller() && !item()) {
+      @if (!seller() && !item() && type !== 'TRADE') {
         <hc-shop-market [hobby]="here()" [section]="section()" [q]="appliedQ()" />
       }
       @if (data(); as d) {
@@ -233,6 +236,9 @@ function cents(value: number | null): number | undefined {
               }
               <div class="body">
                 <strong class="title">{{ l.item.title }}</strong>
+                @if (l.item.detail && !l.editionLabel) {
+                  <span class="muted small">{{ l.item.detail }}</span>
+                }
                 <span class="price card-price">
                   @if (l.priceCents !== null && l.priceCents !== undefined) {
                     {{ price(l.priceCents, l.currency) }}
@@ -249,6 +255,9 @@ function cents(value: number | null): number | undefined {
                   }
                   @if (l.condition) {
                     {{ t('market.conditions.' + l.condition) }} ·
+                  }
+                  @if (l.quantity > 1) {
+                    {{ t('market.unitsN', { count: l.quantity }) }} ·
                   }
                   {{ l.location || t('market.noLocation') }}
                 </span>

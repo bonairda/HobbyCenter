@@ -90,7 +90,9 @@
     "viewList": "Lista",
     "undo": "Deshacer",
     "refresh": "Actualizar",
-    "toTop": "Subir arriba"
+    "toTop": "Subir arriba",
+    "spoiler": "Spoiler: toca para verlo",
+    "spoilerAdd": "Spoiler"
   },
   "status": {
     "PENDING_VERIFICATION": "Pendiente de verificar",
@@ -300,7 +302,8 @@
     "item-not-released": "Aún no ha salido: solo puedes dejarlo pendiente o pedir que te avisemos.",
     "item-already-released": "Ya ha salido.",
     "not-in-set": "Esta carta no está en ninguna expansión.",
-    "item-not-released-review": "Aún no ha salido: podrás escribir tu reseña cuando salga."
+    "item-not-released-review": "Aún no ha salido: podrás escribir tu reseña cuando salga.",
+    "not-enough-units": "No quedan tantas unidades. Elige menos."
   },
   "auth": {
     "fields": {
@@ -327,7 +330,13 @@
       "mfaUseRecovery": "No tengo el móvil: usar un código de recuperación",
       "mfaUseApp": "Usar el código de la app",
       "mfaBack": "Volver",
-      "mfaReauth": "Esta sección necesita una sesión con verificación en dos pasos. Inicia sesión de nuevo."
+      "mfaReauth": "Esta sección necesita una sesión con verificación en dos pasos. Inicia sesión de nuevo.",
+      "about": "Tu colección de cartas, juegos, libros, series y más en un solo sitio: qué tienes, qué te falta, cuánto vale y gente con la que compartirlo.",
+      "points": {
+        "collect": "Apunta lo que tienes y lo que quieres, también con la cámara",
+        "follow": "Sigue tus series, partidas y lecturas, y entérate de lo que sale",
+        "share": "Intercambia, vende y habla con gente de tus mismos hobbies"
+      }
     },
     "register": {
       "title": "Crear cuenta",
@@ -630,7 +639,11 @@
         "LIST_SHARED": "Listas: alguien comparte una conmigo",
         "DONATION_OFFERED": "Donaciones: alguien me da algo para una lista",
         "DONATION_RECEIVED": "Donaciones: ya tienen lo que di",
-        "DONATION_CANCELLED": "Donaciones: se cancela una mía"
+        "DONATION_CANCELLED": "Donaciones: se cancela una mía",
+        "LOAN_RECEIVED": "Algo que me han prestado",
+        "SHOP_INVITATION": "Invitaciones al equipo de una tienda",
+        "REPORT_CLOSED": "Respuesta a mis reportes",
+        "STAFF_REVIEW": "Equipo: algo por revisar"
       },
       "tableCaption": "Avisos por tipo y canal",
       "channel": {
@@ -976,10 +989,11 @@
     },
     "pending": {
       "title": "Revisión de items",
-      "lead": "{{count}} propuestas pendientes, las más antiguas primero.",
+      "lead": "{count, plural, one {# propuesta pendiente} other {# propuestas pendientes, las más antiguas primero}}.",
       "empty": "No hay propuestas pendientes.",
       "similar": "Posibles duplicados:",
-      "mergeHere": "Fusionar aquí"
+      "mergeHere": "Fusionar aquí",
+      "by": "Propuesto por"
     },
     "reports": {
       "title": "Reportes",
@@ -1033,7 +1047,11 @@
       "bulkResolveConfirm": "¿Resolver {{count}} reportes?",
       "bulkRemoveConfirm": "¿Resolver {{count}} reportes y retirar su contenido? No se puede deshacer.",
       "bulkDismissConfirm": "¿Descartar {{count}} reportes?",
-      "noHobby": "Perfiles y mensajes"
+      "noHobby": "Perfiles y mensajes",
+      "gone": "Ya no existe",
+      "keep": "Está bien",
+      "remove": "Borrar",
+      "preventiveHint": "La revisión automática lo ha marcado por si acaso: nadie lo ha reportado. Si está bien, no pasa nada y sigue publicado."
     },
     "widgets": {
       "title": "Widgets y temas",
@@ -1500,7 +1518,24 @@
         "item_published": "Item publicado",
         "item_rejected": "Item rechazado",
         "item_merged": "Items fusionados",
-        "item_deleted": "Item borrado"
+        "item_deleted": "Item borrado",
+        "admin_announcement_created": "Anuncio creado",
+        "admin_announcement_updated": "Anuncio cambiado",
+        "admin_broadcast_scheduled": "Envío programado",
+        "admin_broadcast_sent": "Envío hecho",
+        "admin_report_resolved": "Reporte resuelto",
+        "admin_report_dismissed": "Reporte descartado",
+        "admin_shop_verified": "Tienda verificada",
+        "admin_shop_unverified": "Verificación de tienda retirada",
+        "admin_shop_suspended": "Tienda suspendida",
+        "admin_shop_reactivated": "Tienda reactivada",
+        "admin_support_updated": "Petición de ayuda atendida",
+        "admin_user_impersonated": "Entró como otra persona",
+        "admin_user_impersonation_ended": "Dejó de actuar como otra persona",
+        "admin_user_sessions_revoked": "Sesiones cerradas",
+        "admin_role_created": "Rol creado",
+        "admin_role_updated": "Rol cambiado",
+        "admin_role_deleted": "Rol borrado"
       }
     },
     "shops": {
@@ -1888,7 +1923,8 @@
     "friendsAction": "Amigos",
     "block": "Bloquear",
     "blockConfirm": "¿Bloquear a {{name}}? Dejaréis de seguiros, se eliminará la amistad y no veréis vuestra actividad.",
-    "supporter": "Apoya HobbyCenter con Premium"
+    "supporter": "Apoya HobbyCenter con Premium",
+    "editMine": "Editar perfil"
   },
   "forbidden": {
     "title": "Acceso denegado",
@@ -1964,7 +2000,11 @@
   },
   "attributeForm": {
     "commaSeparated": "Separados por comas",
-    "currency": "Moneda"
+    "currency": "Moneda",
+    "groups": {
+      "general": "Datos",
+      "credits": "Quién lo hizo"
+    }
   },
   "items": {
     "marketLink": "Ver en Cardmarket",
@@ -2228,7 +2268,8 @@
     "lead": "Arrastra cada item a su estado.",
     "empty": "Nada por aquí",
     "advance": "{{label}} siguiente de {{title}}",
-    "import": "Traer mi lista de otra web"
+    "import": "Traer mi lista de otra web",
+    "moved": "«{{title}}» pasa a {{status}}"
   },
   "lists": {
     "title": "Mis listas",
@@ -2256,7 +2297,8 @@
     "followingLead": "Las listas públicas que han creado o cambiado hace poco.",
     "addSearch": "Buscar y añadir a la lista",
     "alreadyIn": "Ya está en la lista",
-    "addedOne": "«{{title}}» añadido a la lista"
+    "addedOne": "«{{title}}» añadido a la lista",
+    "addedBy": "la puso @{{user}}"
   },
   "onboarding": {
     "title": "Te damos la bienvenida a HobbyCenter",
@@ -2294,7 +2336,8 @@
       "SPAM": "Spam",
       "ABUSE": "Ofensivo o abusivo",
       "ILLEGAL": "Ilegal",
-      "OTHER": "Otro"
+      "OTHER": "Otro",
+      "SPOILER": "Destripa el final (spoiler)"
     }
   },
   "dashboard": {
@@ -2394,7 +2437,7 @@
   },
   "activity": {
     "title": "Actividad",
-    "lead": "Lo que hacen las personas que sigues y tus amigos.",
+    "lead": "Lo que hacen tus amistades y las personas que sigues.",
     "verb": {
       "ADDED_TO_COLLECTION": "añadió a su colección",
       "ADDED_TO_WISHLIST": "añadió a su wishlist",
@@ -2419,12 +2462,19 @@
     "send": "Enviar",
     "more": "Ver más",
     "delete": "Borrar actividad",
-    "emptyFeed": "Aún no hay actividad. Sigue a otras personas o añade algo a tu colección.",
+    "emptyFeed": "Aún no hay actividad: sigue a otras personas y verás aquí lo que hacen.",
     "emptyUser": "No hay actividad visible.",
     "notFound": "La actividad no existe o no es visible.",
     "reportComment": "Reportar comentario",
     "inCommunity": "en",
-    "findPeople": "Descubrir comunidades"
+    "findPeople": "Descubrir comunidades",
+    "scope": {
+      "label": "De quién",
+      "FRIENDS": "Amistades",
+      "MINE": "Lo mío"
+    },
+    "things": "{count, plural, one {# cosa} other {# cosas}}",
+    "emptyMine": "Aún no has hecho nada en este hobby."
   },
   "friends": {
     "title": "Amigos",
@@ -2514,7 +2564,9 @@
       "LIST_SHARED": "{{actor}} ha compartido contigo la lista «{{title}}»",
       "DONATION_OFFERED": "{{actor}} te da «{{title}}» para tu lista «{{list}}»",
       "DONATION_RECEIVED": "{{actor}} ya tiene «{{title}}»: ¡gracias!",
-      "DONATION_CANCELLED": "Se ha cancelado tu donación de «{{title}}». ¿Aún la tienes?"
+      "DONATION_CANCELLED": "Se ha cancelado tu donación de «{{title}}». ¿Aún la tienes?",
+      "LOAN_RECEIVED": "{{actor}} te ha prestado «{{title}}»",
+      "SHOP_INVITATION": "{{actor}} te invita al equipo de {{shop}} ({{role}}). Responde en Tiendas."
     },
     "wishlist": {
       "MARKETPLACE_LISTING": "está en el mercado {{price}}",
@@ -2525,7 +2577,21 @@
     "shopOrder": {
       "ORDER": "Pedido nuevo de «{{title}}» en {{shop}}",
       "PAID": "{{shop}} ha recibido el pago de «{{title}}»",
-      "SHIPPED": "{{shop}} ha enviado «{{title}}»"
+      "SHIPPED": "{{shop}} ha enviado «{{title}}»",
+      "PENDING": "Reserva nueva de «{{title}}» en {{shop}}",
+      "CONFIRMED": "{{shop}} te ha apartado «{{title}}»",
+      "COMPLETED": "Compra de «{{title}}» en {{shop}} terminada",
+      "CANCELLED": "Se ha cancelado «{{title}}» en {{shop}}",
+      "EXPIRED": "Ha caducado la reserva de «{{title}}» en {{shop}}"
+    },
+    "REPORT_CLOSED": {
+      "RESOLVED": "Hemos revisado tu reporte y hemos tomado medidas. ¡Gracias!",
+      "DISMISSED": "Hemos revisado tu reporte y el contenido cumple las normas. Gracias por avisar."
+    },
+    "STAFF_REVIEW": {
+      "REPORT": "Hay reportes por revisar",
+      "PROPOSAL": "Hay propuestas por revisar",
+      "SHOP": "Hay tiendas por verificar"
     }
   },
   "unsubscribe": {
@@ -2602,7 +2668,7 @@
     "replyingTo": "Respondiendo a @{{user}}",
     "reply": "Tu respuesta",
     "lockedNotice": "El tema está cerrado: no admite respuestas.",
-    "joinToReply": "Únete para responder:",
+    "joinToReply": "Para responder tienes que ser miembro.",
     "tabs": {
       "ACTIVE": "Miembros",
       "PENDING": "Solicitudes",
@@ -2679,7 +2745,9 @@
         "title": "Otro tema",
         "text": "Una comunidad sobre varios hobbies o sobre lo que quieras."
       }
-    }
+    },
+    "postOptions": "Opciones del mensaje",
+    "joinNamed": "Unirme a {{name}}"
   },
   "news": {
     "title": "Noticias",
@@ -2760,7 +2828,8 @@
       "spentPerMonth": "Gasto por mes",
       "byHobby": "Por hobby",
       "locked": "Con Premium verás cuánto has gastado cada mes y el valor de tu colección por hobby."
-    }
+    },
+    "myAverage": "Nota media de tus reseñas"
   },
   "premium": {
     "title": "HobbyCenter Premium",
@@ -2885,7 +2954,8 @@
       "SHIPPED": "Enviada",
       "COMPLETED": "Recibida",
       "DISPUTED": "En disputa",
-      "CANCELLED": "Cancelada"
+      "CANCELLED": "Cancelada",
+      "TRADE_SENT": "de camino por la otra parte"
     },
     "txStatusHelp": {
       "AGREED_SELLER": "Acordad el pago y el envío por mensajes. Cuando lo envíes o lo entregues, márcalo como enviado.",
@@ -2899,7 +2969,8 @@
     },
     "roles": {
       "SELLER": "Vendes",
-      "BUYER": "Compras"
+      "BUYER": "Compras",
+      "TRADE": "Intercambias"
     },
     "empty": "No hay anuncios con esos filtros.",
     "noLocation": "Sin ubicación",
@@ -2965,7 +3036,8 @@
     "dispute": "Abrir disputa",
     "confirm": {
       "cancel": "¿Cancelar el acuerdo? El anuncio volverá a estar activo.",
-      "dispute": "¿Abrir una disputa? La otra parte recibirá un aviso."
+      "dispute": "¿Abrir una disputa? La otra parte recibirá un aviso.",
+      "complete": "¿Ya tienes «{{title}}»? Al confirmarlo se cierra el trato y no se puede deshacer."
     },
     "rateTitle": "Valora a @{{username}}",
     "rating": "Valoración",
@@ -3027,7 +3099,32 @@
     "pickOther": "Elegir otro",
     "worth": "Vale unos {{price}}",
     "usePrice": "Usar este precio",
-    "browse": "Ver el mercado"
+    "browse": "Ver el mercado",
+    "itemWorth": "Vale unos {{price}}",
+    "counterPrevious": "Te ofrecen: {{offer}}",
+    "units": "Unidades",
+    "unitsLeft": "{count, plural, one {Queda # disponible} other {Quedan # disponibles}}",
+    "unitsN": "{count, plural, one {# unidad} other {# unidades}}",
+    "eachPrice": "{{price}} cada una",
+    "priceEach": "Precio por unidad",
+    "amountForAll": "Tu oferta por las {{count}}",
+    "marketValue": "Precio de mercado",
+    "inExchange": "A cambio de",
+    "acceptConfirm": "¿Aceptar el trato con @{{username}} por «{{title}}»?\n\n{{offer}}",
+    "youGet": "A cambio recibes",
+    "youGive": "A cambio das",
+    "shipMine": "He enviado lo mío",
+    "mineSent": "Enviaste lo tuyo el {{date}}",
+    "theirsSent": "Lo suyo va de camino desde el {{date}}",
+    "tradeHelp": {
+      "AGREED_SELLER": "Acordad cómo os lo mandáis. Cuando envíes lo tuyo, márcalo como enviado.",
+      "AGREED_BUYER": "Acordad cómo os lo mandáis. Avisa cuando envíes lo tuyo y confirma cuando recibas lo suyo.",
+      "COMPLETED_SELLER": "Intercambio terminado. ¡Valora a la otra persona!",
+      "COMPLETED_BUYER": "Intercambio terminado. ¡Valora a la otra persona!"
+    },
+    "feedbackWaiting": "@{{username}} ya te ha valorado. Lo verás cuando dejes tu valoración.",
+    "youOwn": "{count, plural, one {Tienes # copia} other {Tienes # copias}}",
+    "sellCta": "Vender"
   },
   "scan": {
     "preparing": "Preparando el lector…",
@@ -3172,7 +3269,10 @@
       "remove": "Quitar",
       "empty": "Sin miembros.",
       "leaveConfirm": "¿Salir del equipo de {{shop}}?",
-      "removeConfirm": "¿Quitar a {{name}} del equipo de {{shop}}?"
+      "removeConfirm": "¿Quitar a {{name}} del equipo de {{shop}}?",
+      "pending": "invitación sin contestar",
+      "uninvite": "Retirar invitación",
+      "invited": "Invitación enviada a @{{name}}: entrará en el equipo cuando la acepte"
     },
     "products": {
       "title": "Productos",
@@ -3262,8 +3362,10 @@
       "follow": "Seguir",
       "following": "Siguiendo",
       "followers": "{count, plural, one {# seguidor} other {# seguidores}}",
-      "followed": "Te contaremos sus eventos y productos nuevos en tu resumen por email."
-    }
+      "followed": "Te contaremos sus eventos y productos nuevos en tu resumen por email.",
+      "followedNoDigest": "Sigues esta tienda. Tienes apagado el resumen por correo: sus novedades se ven en su página."
+    },
+    "waiting": "{count, plural, one {# por atender} other {# por atender}}"
   },
   "reservations": {
     "reserve": "Reservar",
@@ -3313,7 +3415,14 @@
     "initialMessage": "Mensaje al reservar",
     "noMessages": "Sin mensajes todavía",
     "write": "Escribe un mensaje",
-    "notFound": "No encontramos esta reserva."
+    "notFound": "No encontramos esta reserva.",
+    "cancelReason": "Motivo (opcional): se le enseña a la otra parte",
+    "keep": "No, dejarlo",
+    "completeConfirm": "¿«{{title}}» vendida por {{amount}}? Se apunta en tus ventas y no se puede deshacer.",
+    "addIt": "Ya es tuyo. ¿Lo pones en tu colección con lo que has pagado?",
+    "addToCollection": "A mi colección",
+    "addedToCollection": "En tu colección",
+    "bought": "Comprada por {{amount}}"
   },
   "shopsDir": {
     "title": "Tiendas",
@@ -3325,7 +3434,12 @@
     "products": "{count, plural, one {# producto} other {# productos}}",
     "none": "No hay tiendas con esa búsqueda.",
     "noneNear": "No hay tiendas cerca de ti todavía.",
-    "noGeo": "No se ha podido obtener tu ubicación."
+    "noGeo": "No se ha podido obtener tu ubicación.",
+    "invited": "@{{user}} te invita al equipo de {{shop}}",
+    "invitedNoName": "Te invitan al equipo de {{shop}}",
+    "invitedAs": "Como {{role}}",
+    "accept": "Aceptar",
+    "decline": "Rechazar"
   },
   "shopEvents": {
     "title": "Eventos",
@@ -3417,7 +3531,8 @@
       "messages-closed": "No acepta mensajes",
       "messages-friends-only": "Solo acepta mensajes de sus amistades",
       "messages-following-only": "Solo acepta mensajes de quien sigue"
-    }
+    },
+    "new": "Nuevo mensaje"
   },
   "wishlistAlert": {
     "notify": "Avisarme cuando esté a la venta",
@@ -3516,9 +3631,10 @@
       "ASKING": "{count, plural, one {Según # precio a la venta ahora} other {Según # precios a la venta ahora}}",
       "MARKET": "Según el precio de Cardmarket"
     },
-    "chart": "Precio de venta por semana ({{weeks}} semanas)",
     "hint": "Lo que se ha vendido en HobbyCenter en los últimos 90 días o, si no hay ventas, el precio de Cardmarket en las cartas (se actualiza cada noche) o lo que se pide ahora. Es una orientación, no una tasación.",
-    "estimated": "valor estimado ({{count}} con precio)"
+    "estimated": "valor estimado ({{count}} con precio)",
+    "line": "Cómo ha cambiado su precio",
+    "since": "desde el {{day}}"
   },
   "journal": {
     "title": "Diario",
@@ -3539,7 +3655,7 @@
       "SESSION": "Sesión"
     },
     "day": "Fecha",
-    "minutes": "Duración (minutos)",
+    "minutes": "Minutos",
     "players": "Con quién (opcional)",
     "playerName": "Persona {{n}}",
     "winner": "Ganó",
@@ -3560,7 +3676,8 @@
     "openAll": "Ver mi diario",
     "emptyTitle": "Nada anotado este año",
     "emptyText": "Abre algo de tu colección y pulsa «Anotar» para apuntar una partida, una lectura o una sesión.",
-    "toCollection": "Ir a mi colección"
+    "toCollection": "Ir a mi colección",
+    "hours": "Horas"
   },
   "goals": {
     "title": "Mis retos de {{year}}",
@@ -3627,7 +3744,8 @@
     "collectionHidden": "Tu colección no es visible en tu perfil, así que aquí solo salen tus reseñas, logros y retos.",
     "link": "Su {{year}} en HobbyCenter",
     "linkMine": "Tu {{year}} en HobbyCenter",
-    "privateSessions": "{count, plural, one {Tienes además # entrada privada en el diario: solo la ves tú y no cuenta aquí.} other {Tienes además # entradas privadas en el diario: solo las ves tú y no cuentan aquí.}}"
+    "privateSessions": "{count, plural, one {Tienes además # entrada privada en el diario: solo la ves tú y no cuenta aquí.} other {Tienes además # entradas privadas en el diario: solo las ves tú y no cuentan aquí.}}",
+    "myAverage": "Nota media de tus reseñas: {{avg}}"
   },
   "trades": {
     "title": "Intercambios",
@@ -3640,7 +3758,14 @@
     "emptyTitle": "Aún no hay intercambios posibles",
     "emptyText": "Cuando alguien tenga algo de tu lista de deseos y quiera algo que ofreces, aparecerá aquí.",
     "emptyNoOffer": "Marca «Para intercambiar» en los detalles de tus copias (en la ficha de cada item) para que podamos buscarte intercambios.",
-    "explore": "Explorar hobbies"
+    "explore": "Explorar hobbies",
+    "oneWay": "Solo en un sentido",
+    "oneWayText": "Una de las dos partes tiene algo que la otra quiere. Escribid y quizá encontréis con qué equilibrarlo.",
+    "proposal": {
+      "both": "¡Hola! Te propongo un intercambio: te doy {{want}} y me das {{have}}. ¿Te interesa?",
+      "have": "¡Hola! He visto que tienes {{have}} y lo estoy buscando. ¿Lo cambiarías por algo mío?",
+      "want": "¡Hola! He visto que buscas {{want}} y yo lo tengo para intercambiar. ¿Te interesa?"
+    }
   },
   "loans": {
     "pageTitle": "Préstamos",
@@ -3857,7 +3982,7 @@
     "rarity": "Rareza",
     "allRarities": "Todas las rarezas",
     "byNumbers": "Marcar por números",
-    "byNumbersHint": "1-20, 35, 10a",
+    "byNumbersHint": "1-20, 35, 14x3",
     "markOwned": "Las tengo",
     "markMissing": "No las tengo",
     "markVisible": "{count, plural, one {Marcar la que se ve} other {Marcar las # que se ven}}",
@@ -3887,7 +4012,16 @@
       "auto": "Usar la más cara",
       "saved": "Portada cambiada.",
       "cleared": "La portada vuelve a ser la carta más cara."
-    }
+    },
+    "money": {
+      "title": "Lo que vale",
+      "total": "entera",
+      "mine": "lo que tienes",
+      "missing": "para acabarla",
+      "unpriced": "{count, plural, one {# sin precio o de muy poco valor: no se cuenta.} other {# sin precio o de muy poco valor: no se cuentan.}}"
+    },
+    "notUnderstood": "No hay ninguna con: {{what}}",
+    "wishlistConfirm": "{count, plural, one {¿Añadir # a tu lista de deseos?} other {¿Añadir # a tu lista de deseos?}}"
   },
   "itemParts": {
     "range": "Ir a",
@@ -4100,7 +4234,7 @@
   "listShare": {
     "share": "Compartir",
     "title": "Compartir «{{name}}»",
-    "public": "Es pública: la puede ver cualquiera con el enlace. Comparte con alguien para avisarle o para que también pueda editarla.",
+    "public": "Es pública: la ve cualquiera que tenga el enlace y una cuenta aquí. Comparte con alguien para avisarle o para que también pueda editarla.",
     "private": "Es privada: solo la verán las personas que pongas aquí.",
     "link": "Compartir enlace",
     "copied": "Enlace copiado",
@@ -4116,7 +4250,7 @@
     "sharedWithMe": "Compartidas conmigo",
     "sharedWith": "{count, plural, one {Compartida con # persona} other {Compartida con # personas}}",
     "youCanSee": "La han compartido contigo.",
-    "youCanEdit": "La han compartido contigo: puedes añadir, quitar y ordenar.",
+    "youCanEdit": "Puedes editarla",
     "copy": "Guardar una copia",
     "copyDone": "Copia guardada en Mis listas. Solo la ves tú.",
     "leave": "Quitarme",
@@ -4241,5 +4375,105 @@
     "general": "General",
     "several": "De varios hobbies",
     "noSection": "Sin juego"
+  },
+  "recommend": {
+    "action": "Recomendar",
+    "title": "Recomendar «{{title}}»",
+    "who": "A quién",
+    "why": "Mensaje",
+    "text": "Creo que «{{title}}» te puede gustar.",
+    "sent": "Recomendación enviada",
+    "noFriends": "Aún no tienes amistades a las que recomendárselo.",
+    "findFriends": "Buscar personas"
+  },
+  "people": {
+    "friendsHere": "Tus amistades",
+    "owns": "Lo tiene",
+    "wants": "Lo quiere",
+    "inCommon": "{count, plural, =0 {Tenéis en común:} one {Tenéis # cosa en común:} other {Tenéis # cosas en común:}}",
+    "likeYou": "Gente con tus gustos",
+    "shared": "{count, plural, one {# cosa en común} other {# cosas en común}}"
+  },
+  "money": {
+    "title": "Gastos y valor",
+    "lead": "Lo que gastas en tu colección, comparado con antes, y lo que vale ahora.",
+    "open": "Ver por semanas, meses y años",
+    "locked": "Ver lo que gastas y lo que vale tu colección por semanas, meses y años está en Premium.",
+    "everything": "Todo junto",
+    "period": "Ver por",
+    "periods": {
+      "WEEK": "Semana",
+      "MONTH": "Mes",
+      "YEAR": "Año"
+    },
+    "before": "Anterior",
+    "after": "Siguiente",
+    "unknown": "Sin datos",
+    "spent": "Gastado",
+    "now": {
+      "WEEK": "esta semana",
+      "MONTH": "este mes",
+      "YEAR": "este año"
+    },
+    "vs": {
+      "WEEK": {
+        "same": "frente a los mismos días de la semana pasada",
+        "whole": "frente a la semana anterior"
+      },
+      "MONTH": {
+        "same": "frente a los mismos días del mes pasado",
+        "whole": "frente al mes anterior"
+      },
+      "YEAR": {
+        "same": "frente a las mismas fechas del año pasado",
+        "whole": "frente al año anterior"
+      }
+    },
+    "yearAgo": "Hace un año, mismas fechas",
+    "sinceThen": "desde entonces",
+    "average": {
+      "WEEK": "Media por semana",
+      "MONTH": "Media por mes",
+      "YEAR": "Media por año"
+    },
+    "averageShort": "Media",
+    "paidTotal": "{{total}} en total",
+    "worth": "Vale ahora",
+    "worthThen": "Valor al acabar",
+    "inPeriod": "en este periodo",
+    "noChange": "Aún no hay con qué compararlo",
+    "gain": "Lo que compraste vale hoy",
+    "gainHint": "· pagaste {{paid}}",
+    "spentBy": {
+      "WEEK": "Gasto por semana",
+      "MONTH": "Gasto por mes",
+      "YEAR": "Gasto por año"
+    },
+    "worthBy": "Lo que vale tu colección",
+    "worthSoon": "El valor se apunta cada noche: aquí saldrá su línea en cuanto haya con qué compararlo.",
+    "noWorth": "Nada de lo que tienes aquí tiene todavía un valor conocido.",
+    "byHobby": "Por hobby",
+    "purchases": "Las compras más caras",
+    "noPurchases": "No hay compras con precio en estas fechas.",
+    "up": "Han subido de precio",
+    "down": "Han bajado de precio",
+    "changes": "Cambios de precio",
+    "noMovers": "Nada ha cambiado de precio en estas fechas. Se apuntan desde el {{since}}.",
+    "noPricesYet": "Los precios se apuntan cada noche: aquí saldrá lo que suba o baje.",
+    "table": "Ver los números en una tabla",
+    "difference": "Diferencia",
+    "units": "Unidades",
+    "unitsBought": "{count, plural, one {# unidad} other {# unidades}}",
+    "how": "El gasto sale del precio de compra que pones en cada cosa, en su fecha de compra (o el día que la añadiste).",
+    "unpriced": "{count, plural, one {Hay # cosa sin precio de compra.} other {Hay # cosas sin precio de compra.}}",
+    "otherCurrencies": "{count, plural, one {# compra en otra moneda no se suma a los {{currency}}.} other {# compras en otra moneda no se suman a los {{currency}}.}}"
+  },
+  "paginator": {
+    "items": "Por página:",
+    "next": "Página siguiente",
+    "previous": "Página anterior",
+    "first": "Primera página",
+    "last": "Última página",
+    "range": "{{from}} – {{to}} de {{total}}"
   }
 }

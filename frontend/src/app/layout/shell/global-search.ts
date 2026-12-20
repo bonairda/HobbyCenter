@@ -64,6 +64,7 @@ import { isSearchShortcut } from './search-shortcut';
       <mat-autocomplete
         #auto="matAutocomplete"
         class="hc-global-search-panel"
+        panelWidth="min(440px, 94vw)"
         (optionSelected)="open($event); box.value = ''"
       >
         @for (g of groups(); track g.type) {
@@ -78,10 +79,12 @@ import { isSearchShortcut } from './search-shortcut';
                       <mat-icon>{{ icon(g.type) }}</mat-icon>
                     }
                   </span>
-                  <span class="title">{{ h.title }}</span>
-                  @if (h.subtitle) {
-                    <span class="meta">{{ h.subtitle }}</span>
-                  }
+                  <span class="text">
+                    <span class="title">{{ h.title }}</span>
+                    @if (h.subtitle) {
+                      <span class="meta">{{ h.subtitle }}</span>
+                    }
+                  </span>
                 </span>
               </mat-option>
             }
@@ -150,8 +153,8 @@ import { isSearchShortcut } from './search-shortcut';
       min-width: 0;
     }
     .thumb {
-      width: 28px;
-      height: 28px;
+      width: 32px;
+      height: 40px;
       flex: none;
       border-radius: var(--hc-radius-sm);
       overflow: hidden;
@@ -159,6 +162,7 @@ import { isSearchShortcut } from './search-shortcut';
       place-items: center;
       background: var(--mat-sys-surface-container);
       &.round {
+        height: 32px;
         border-radius: 50%;
       }
       img {
@@ -176,16 +180,23 @@ import { isSearchShortcut } from './search-shortcut';
         margin: 0;
       }
     }
-    .title {
+    /* Una línea para el nombre y otra para la edición: en una sola no se leía ninguna */
+    .text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      padding: 4px 0;
+      line-height: 1.3;
+    }
+    .title,
+    .meta {
       overflow: hidden;
       text-overflow: ellipsis;
+      white-space: nowrap;
     }
     .meta {
-      margin-left: auto;
-      padding-left: 8px;
       font: var(--mat-sys-body-small);
       color: var(--mat-sys-on-surface-variant);
-      white-space: nowrap;
     }
   `,
 })

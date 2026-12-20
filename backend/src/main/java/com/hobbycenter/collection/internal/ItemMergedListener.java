@@ -40,8 +40,8 @@ class ItemMergedListener {
 			}, () -> source.moveTo(e.targetItemId()));
 		}
 		jdbc.sql("""
-				INSERT INTO user_list_items (list_id, item_id, position, note, added_at)
-				SELECT list_id, :target, position, note, added_at FROM user_list_items WHERE item_id = :source
+				INSERT INTO user_list_items (list_id, item_id, position, note, added_at, added_by)
+				SELECT list_id, :target, position, note, added_at, added_by FROM user_list_items WHERE item_id = :source
 				ON CONFLICT DO NOTHING
 				""").param("target", e.targetItemId()).param("source", e.itemId()).update();
 		jdbc.sql("DELETE FROM user_list_items WHERE item_id = :source").param("source", e.itemId()).update();

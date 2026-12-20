@@ -52,6 +52,7 @@ class ShopsPersonalData implements PersonalDataContributor {
 	@ApplicationModuleListener
 	void on(UserAnonymized e) {
 		jdbc.sql("DELETE FROM shop_members WHERE user_id = :u").param("u", e.userId()).update();
+		jdbc.sql("DELETE FROM shop_invitations WHERE user_id = :u").param("u", e.userId()).update();
 		jdbc.sql("DELETE FROM shop_followers WHERE user_id = :u").param("u", e.userId()).update();
 		jdbc.sql("DELETE FROM shop_reservation_messages WHERE author_id = :u").param("u", e.userId()).update();
 		jdbc.sql("UPDATE shop_reservations SET ship_name = NULL, ship_address = NULL, ship_phone = NULL WHERE user_id = :u")

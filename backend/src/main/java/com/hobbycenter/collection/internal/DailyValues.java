@@ -71,6 +71,7 @@ class DailyValues {
 		Set<UUID> cheap = catalog.cheap(items);
 		int changed = prices.refresh(items.stream().filter(i -> !cheap.contains(i)).toList(), lastNight())
 				+ (cheap.isEmpty() ? 0 : prices.refresh(cheap, lastNight().minus(Duration.ofDays(6))));
+		recordPrices(items);
 		// Con precios nuevos se repite la foto de hoy de todos; si no, solo la de quien aún no la tiene
 		List<UUID> people = changed > 0 ? userItems.collectors()
 				: userItems.collectorsWithoutValue(LocalDate.now(clock));
@@ -86,6 +87,19 @@ class DailyValues {
 		}
 		if (changed > 0 || failed > 0) {
 			log.info("Daily collection values: {} prices changed, {} people, {} failed", changed, people.size(), failed);
+		}
+	}
+
+	/** Lo que vale cada item, para saber cuánto sube o baja (ADR-194); a trozos: son miles. */
+	private void recordPrices(Collection<UUID> items) {
+		List<UUID> all = List.copyOf(items);
+		for (int from = 0; from < all.size(); from += 500) {
+			try {
+				valuation.recordPrices(all.subList(from, Math.min(all.size(), from + 500)));
+			}
+			catch (RuntimeException ex) {
+				log.warn("Item prices not recorded", ex);
+			}
 		}
 	}
 

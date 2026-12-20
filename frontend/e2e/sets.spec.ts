@@ -40,6 +40,10 @@ test('sets: marcar tocando, completar y lo que falta a la wishlist', async ({ pa
   await expansion.click();
   await expect(page.locator('.progress')).toContainText('1 de 2');
   await page.getByRole('button', { name: 'Lo que falta, a la wishlist' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /Confirmar|Aceptar|Añadir|Sí/ })
+    .click();
   await expect(page.getByText('1 añadido a la wishlist')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Lo que falta, a la wishlist' })).toBeHidden();
 

@@ -5,5 +5,10 @@ import { TradeMatchView } from '../models/trade-match-view';
 export interface TradeSuggestionsView {
   matches: Array<TradeMatchView>;
   offering: number;
+
+  /**
+   * En un solo sentido
+   */
+  oneWay: Array<TradeMatchView>;
   wishing: number;
 }

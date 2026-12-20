@@ -38,13 +38,28 @@ class CollectionInsightsService implements CollectionInsights {
 
 	private final org.springframework.beans.factory.ObjectProvider<SetService> sets;
 
+	private final MoneyService money;
+
 	CollectionInsightsService(UserItemRepository userItems, ItemRefs refs, HobbyRules rules, JdbcClient jdbc,
-			org.springframework.beans.factory.ObjectProvider<SetService> sets) {
+			org.springframework.beans.factory.ObjectProvider<SetService> sets, MoneyService money) {
+		this.money = money;
 		this.sets = sets;
 		this.userItems = userItems;
 		this.refs = refs;
 		this.rules = rules;
 		this.jdbc = jdbc;
+	}
+
+	@Override
+	public MoneyTrend money(UUID userId, UUID hobbyId, String period) {
+		MoneyService.Period p = java.util.Arrays.stream(MoneyService.Period.values())
+			.filter(v -> v.name().equals(period))
+			.findFirst()
+			.orElse(MoneyService.Period.MONTH);
+		MoneyService.CollectionMoneyView v = money.of(userId, hobbyId, p, null);
+		return new MoneyTrend(v.currency(), p.name(), v.spentCents(), v.previousCents(), v.valueCents(),
+				v.valueChangeCents(), v.totalPaidCents(),
+				v.periods().stream().map(b -> new MoneyPoint(b.start(), b.spentCents(), b.valueCents())).toList());
 	}
 
 	@Override

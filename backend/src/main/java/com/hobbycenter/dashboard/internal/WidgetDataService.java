@@ -31,6 +31,8 @@ import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetAchievementView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetCommunityView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetItemView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetGoalView;
+import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetMoneyPointView;
+import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetMoneyView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetNewsView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetState;
 import com.hobbycenter.identity.UserDirectory.PublicUser;
@@ -47,6 +49,8 @@ class WidgetDataService {
 	/** Widgets que muestran la colección (o el seguimiento, que va con ella). */
 	private static final Set<String> COLLECTION_WIDGETS = Set.of("COLLECTION_SUMMARY", "NOW_PLAYING",
 			"RECENTLY_ADDED", "TRACKING_STATS");
+
+	private static final Set<String> MONEY_WIDGETS = Set.of("SPENDING", "COLLECTION_VALUE");
 
 	private final CollectionInsights insights;
 
@@ -88,6 +92,10 @@ class WidgetDataService {
 		if (publicView && ((COLLECTION_WIDGETS.contains(code) && !owner.showCollection())
 				|| (code.equals("WISHLIST_TOP") && !owner.showWishlist())
 				|| (code.equals("MY_ACTIVITY") && !owner.showActivity()))) {
+			return WidgetDataView.empty(code, WidgetState.PRIVATE);
+		}
+		// El dinero es solo de su dueño, aunque el panel sea público
+		if (publicView && MONEY_WIDGETS.contains(code)) {
 			return WidgetDataView.empty(code, WidgetState.PRIVATE);
 		}
 		var hobbyId = hobby == null ? null : hobby.id();
@@ -140,9 +148,9 @@ class WidgetDataService {
 						.map(a -> new WidgetActivityView(a.id(), a.verb(), a.objectTitle(), a.statusLabel(), a.itemId(),
 								a.hobby(), a.coverUrl(), a.createdAt()))
 						.toList(), null, null);
-			// Comunidades del dueño; en vista pública, solo las públicas
+			// Comunidades del dueño (en el panel de un hobby, las suyas); en vista pública, solo las públicas
 			case "MY_COMMUNITIES" -> new WidgetDataView(code, WidgetState.OK, null,
-					communities.memberships(owner.id(), !publicView, limit)
+					communities.memberships(owner.id(), hobbyId, !publicView, limit)
 						.stream()
 						.map(c -> new WidgetCommunityView(c.slug(), c.name(), c.visibility(), c.memberCount(), c.role(),
 								c.avatarUrl(), c.lastPostAt()))
@@ -160,10 +168,23 @@ class WidgetDataService {
 			case "GOALS" -> new WidgetDataView(code, WidgetState.OK, null, null, null, null, null, null, null, null,
 					null, null, engagement.currentGoals(owner.id())
 						.stream()
+						// El panel de un hobby enseña sus retos, no los de todos
+						.filter(g -> hobby == null || hobby.slug().equals(g.hobby()))
 						.map(g -> new WidgetGoalView(g.metric(), g.hobby(),
 								g.hobbyName() == null ? null : I18n.resolve(g.hobbyName()), g.target(), g.progress(),
 								g.reachedAt()))
 						.toList());
+			// Gasto y valor por semanas, meses o años (ADR-194)
+			case "SPENDING", "COLLECTION_VALUE" -> {
+				var m = insights.money(owner.id(), hobbyId, config.get("period") instanceof String p ? p : "MONTH");
+				yield WidgetDataView.money(code,
+						new WidgetMoneyView(m.currency(), m.period(), m.spentCents(), m.previousCents(), m.valueCents(),
+								m.valueChangeCents(), m.paidCents(),
+								m.points()
+									.stream()
+									.map(p -> new WidgetMoneyPointView(p.start(), p.spentCents(), p.valueCents()))
+									.toList()));
+			}
 			// Definición nueva sin código que la pinte todavía
 			default -> WidgetDataView.empty(code, WidgetState.UNAVAILABLE);
 		};

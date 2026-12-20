@@ -30,6 +30,16 @@ import { ImageViewerService } from '../../shared/image-viewer';
 import { ReportButton } from '../../shared/report-button';
 import { money, rating } from './market-utils';
 import { Dialogs } from '../../shared/dialogs';
+import { MatDialog } from '@angular/material/dialog';
+import { firstValueFrom } from 'rxjs';
+import { CounterRequest } from '../../api/models/counter-request';
+import { CounterData, CounterDialog } from './counter-dialog';
+import { OfferItems } from './offer-items';
+
+/** Importe por todas las unidades, a céntimos. */
+function round(price: number | null, units: number): number | null {
+  return price === null ? null : Math.round(price * units * 100) / 100;
+}
 
 /**
  * Anuncio (/marketplace/:id): fotos y datos, vendedor con su reputación, hacer una oferta
@@ -50,6 +60,7 @@ import { Dialogs } from '../../shared/dialogs';
     MatInputModule,
     TranslocoDirective,
     ReportButton,
+    OfferItems,
   ],
   template: `
     <ng-container *transloco="let t">
@@ -93,6 +104,9 @@ import { Dialogs } from '../../shared/dialogs';
               t('market.seeItem')
             }}</a>
             <h1 class="page-title">{{ l.item.title }}</h1>
+            @if (l.item.detail) {
+              <p class="muted detail">{{ l.item.detail }}</p>
+            }
             @if (l.status !== 'ACTIVE') {
               <p class="notice info">{{ t('market.status.' + l.status) }}</p>
             }
@@ -112,7 +126,16 @@ import { Dialogs } from '../../shared/dialogs';
                 <dd>{{ t('market.conditions.' + l.condition) }}</dd>
               }
               <dt>{{ t('market.quantity') }}</dt>
-              <dd>{{ l.quantity }}</dd>
+              <dd>
+                {{ l.quantity }}
+                @if (l.quantity > 1 && l.priceCents) {
+                  · {{ t('market.eachPrice', { price: price(l.priceCents, l.currency) }) }}
+                }
+              </dd>
+              @if (l.item.valueCents) {
+                <dt>{{ t('market.marketValue') }}</dt>
+                <dd>{{ price(l.item.valueCents, l.item.valueCurrency ?? 'EUR') }}</dd>
+              }
               <dt>{{ t('market.shipping') }}</dt>
               <dd>{{ shippingText(l.shipping) }}</dd>
               @if (l.location) {
@@ -154,11 +177,34 @@ import { Dialogs } from '../../shared/dialogs';
             } @else if (l.canOffer) {
               <form class="box" (submit)="$event.preventDefault(); offer()">
                 <h2>{{ t('market.makeOffer') }}</h2>
+                @if (l.quantity > 1) {
+                  <mat-form-field>
+                    <mat-label>{{ t('market.units') }}</mat-label>
+                    <input
+                      matInput
+                      type="number"
+                      min="1"
+                      [max]="l.quantity"
+                      name="units"
+                      [ngModel]="units()"
+                      (ngModelChange)="setUnits($event)"
+                    />
+                    <mat-hint>{{ t('market.unitsLeft', { count: l.quantity }) }}</mat-hint>
+                  </mat-form-field>
+                }
                 <mat-form-field>
                   <mat-label
-                    >{{ t(l.type === 'TRADE' ? 'market.extraMoney' : 'market.amount') }} ({{
-                      l.currency
-                    }})</mat-label
+                    >{{
+                      t(
+                        l.type === 'TRADE'
+                          ? 'market.extraMoney'
+                          : units() > 1
+                            ? 'market.amountForAll'
+                            : 'market.amount',
+                        { count: units() }
+                      )
+                    }}
+                    ({{ l.currency }})</mat-label
                   >
                   <input
                     matInput
@@ -168,6 +214,13 @@ import { Dialogs } from '../../shared/dialogs';
                     name="amount"
                     [(ngModel)]="amount"
                   />
+                  @if (units() > 1 && amount) {
+                    <mat-hint>{{
+                      t('market.eachPrice', {
+                        price: price((amount * 100) / units(), l.currency),
+                      })
+                    }}</mat-hint>
+                  }
                 </mat-form-field>
                 @if (l.type !== 'SALE') {
                   <p class="muted small">{{ t('market.offerItems') }}</p>
@@ -176,7 +229,14 @@ import { Dialogs } from '../../shared/dialogs';
                       <mat-checkbox
                         [checked]="offered().includes(u.item!.id)"
                         (change)="toggleItem(u.item!.id)"
-                        >{{ u.item!.title }}</mat-checkbox
+                        ><span class="pick">
+                          @if (u.item!.coverUrl) {
+                            <img [src]="u.item!.coverUrl" alt="" loading="lazy" />
+                          }
+                          <span
+                            >{{ u.item!.title }} <small>{{ pickDetail(u) }}</small></span
+                          ></span
+                        ></mat-checkbox
                       >
                     } @empty {
                       <span class="muted small">{{ t('market.noItemsToOffer') }}</span>
@@ -194,7 +254,11 @@ import { Dialogs } from '../../shared/dialogs';
                   ></textarea>
                 </mat-form-field>
                 <div>
-                  <button mat-flat-button type="submit" [disabled]="busy()">
+                  <button
+                    mat-flat-button
+                    type="submit"
+                    [disabled]="busy() || units() < 1 || units() > l.quantity"
+                  >
                     {{ t('market.sendOffer') }}
                   </button>
                 </div>
@@ -216,10 +280,14 @@ import { Dialogs } from '../../shared/dialogs';
                           ? price(o.amountCents, o.currency)
                           : ''
                       }}</strong>
-                      @for (i of o.offeredItems; track i.id) {
+                      @if (o.quantity > 1) {
+                        <span class="chip">{{ t('market.unitsN', { count: o.quantity }) }}</span>
+                      }
+                      @if (o.offeredItems.length) {
                         <span class="chip"
-                          ><mat-icon inline>swap_horiz</mat-icon>{{ i.title }}</span
+                          ><mat-icon inline>swap_horiz</mat-icon>{{ t('market.inExchange') }}</span
                         >
+                        <hc-offer-items class="full" [items]="o.offeredItems" />
                       }
                       <span class="muted small">
                         {{
@@ -236,7 +304,7 @@ import { Dialogs } from '../../shared/dialogs';
                     </div>
                     <div class="actions">
                       @if (o.canRespond) {
-                        <button mat-flat-button (click)="respond(o, 'accept')">
+                        <button mat-flat-button (click)="accept(o)">
                           {{ t('market.accept') }}
                         </button>
                         <button mat-stroked-button (click)="counter(o)">
@@ -323,6 +391,27 @@ import { Dialogs } from '../../shared/dialogs';
         border-radius: var(--hc-radius-sm);
       }
     }
+    .detail {
+      margin: -8px 0 8px;
+    }
+    .pick {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 0;
+      img {
+        width: 32px;
+        height: 44px;
+        object-fit: contain;
+      }
+      small {
+        display: block;
+        color: var(--mat-sys-on-surface-variant);
+      }
+    }
+    .full {
+      flex-basis: 100%;
+    }
     .item {
       font: var(--mat-sys-label-large);
     }
@@ -376,7 +465,7 @@ import { Dialogs } from '../../shared/dialogs';
     .mine-items {
       display: flex;
       flex-direction: column;
-      max-height: 200px;
+      max-height: 280px;
       overflow: auto;
       margin-bottom: 12px;
     }
@@ -427,6 +516,9 @@ export class ListingPage {
   protected readonly notFound = signal(false);
   protected readonly busy = signal(false);
   protected amount: number | null = null;
+  /** Unidades que se piden; el importe de la oferta es por todas. */
+  protected readonly units = signal(1);
+  private readonly dialog = inject(MatDialog);
   protected message = '';
 
   constructor() {
@@ -441,7 +533,10 @@ export class ListingPage {
     this.api
       .invoke(getListing, { id })
       .then((l) => {
+        const first = this.l()?.id !== l.id;
         this.l.set(l);
+        // La oferta parte del precio pedido
+        if (first) this.setUnits(1);
         if (this.auth.isAuthenticated()) {
           this.api
             .invoke(listListingOffers, { id })
@@ -471,6 +566,27 @@ export class ListingPage {
     return options.map((o) => this.i18n.translate('market.shippingOptions.' + o)).join(', ');
   }
 
+  protected setUnits(value: number | null): void {
+    const l = this.l();
+    const before = this.units();
+    const units = Math.trunc(Number(value) || 0);
+    const asked = l?.type !== 'TRADE' && l?.priceCents ? l.priceCents / 100 : null;
+    // Si no ha cambiado el importe, sigue al precio pedido
+    const untouched = this.amount === null || this.amount === round(asked, before);
+    this.units.set(units);
+    if (l?.canOffer && asked !== null && untouched) this.amount = round(asked, Math.max(1, units));
+  }
+
+  protected pickDetail(u: UserItemView): string {
+    const m = u.item?.market;
+    return [
+      u.item?.detail,
+      m?.amountCents ? money(m.amountCents, m.currency ?? 'EUR', this.language.current()) : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
   protected toggleItem(id: string): void {
     this.offered.update((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
   }
@@ -489,6 +605,7 @@ export class ListingPage {
               : undefined,
           offeredItemIds: this.offered().length ? this.offered() : undefined,
           message: this.message.trim() || undefined,
+          quantity: this.units(),
         },
       })
       .then(() => {
@@ -496,10 +613,36 @@ export class ListingPage {
         this.amount = null;
         this.message = '';
         this.offered.set([]);
+        this.units.set(1);
         this.load(l.id);
       })
       .catch((e) => this.error(e))
       .finally(() => this.busy.set(false));
+  }
+
+  /** Lo que se ofrece, en una línea: «2 unidades · 5,00 € · Sol Ring». */
+  private summary(o: OfferView): string {
+    return [
+      o.quantity > 1 ? this.i18n.translate('market.unitsN', { count: o.quantity }) : null,
+      o.amountCents !== null && o.amountCents !== undefined
+        ? this.price(o.amountCents, o.currency)
+        : null,
+      ...o.offeredItems.map((i) => (i.detail ? `${i.title} (${i.detail})` : i.title)),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  protected async accept(o: OfferView): Promise<void> {
+    const ok = await this.dialogs.confirm(
+      this.i18n.translate('market.acceptConfirm', {
+        username: this.l()?.mine ? o.buyer.username : this.l()?.seller.username,
+        offer: this.summary(o),
+        title: this.l()?.item.title,
+      }),
+      { confirmKey: 'market.accept' },
+    );
+    if (ok) this.respond(o, 'accept');
   }
 
   protected respond(o: OfferView, action: 'accept' | 'reject'): void {
@@ -519,18 +662,13 @@ export class ListingPage {
   }
 
   protected async counter(o: OfferView): Promise<void> {
-    const value = await this.dialogs.prompt({
-      title: this.i18n.translate('market.counter'),
-      label: this.i18n.translate('market.counterPrompt', { currency: o.currency }),
-      type: 'number',
-      suffix: o.currency,
-      confirmKey: 'market.sendCounter',
+    const ref = this.dialog.open<CounterDialog, CounterData, CounterRequest | null>(CounterDialog, {
+      data: { offer: o, available: this.l()?.quantity ?? 1, previous: this.summary(o) },
     });
-    if (value === null) return;
-    const amount = Math.round(Number(value.replace(',', '.')) * 100);
-    if (!Number.isFinite(amount) || amount < 0) return;
+    const body = await firstValueFrom(ref.afterClosed());
+    if (!body) return;
     this.api
-      .invoke(counterOffer, { id: o.id, body: { amountCents: amount } })
+      .invoke(counterOffer, { id: o.id, body })
       .then(() => this.load(this.id()))
       .catch((e) => this.error(e));
   }

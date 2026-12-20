@@ -79,7 +79,7 @@ interface TrendCard {
                   <span
                     class="count"
                     [attr.aria-label]="t('admin.overview.pending', { count: m.value })"
-                    >{{ m.value | number }}</span
+                    >{{ m.value | number: undefined : language.current() }}</span
                   >
                   <a
                     mat-flat-button
@@ -113,7 +113,8 @@ interface TrendCard {
                   >
                     <mat-icon aria-hidden="true">{{ m.icon || 'insights' }}</mat-icon>
                     <span class="value"
-                      >{{ m.value | number }}{{ m.key === 'aiBudgetPercent' ? ' %' : '' }}</span
+                      >{{ m.value | number: undefined : language.current()
+                      }}{{ m.key === 'aiBudgetPercent' ? ' %' : '' }}</span
                     >
                     <span class="label">{{ t('admin.overview.metrics.' + m.key) }}</span>
                   </a>
@@ -134,7 +135,7 @@ interface TrendCard {
                       t('admin.overview.trends.' + c.key)
                     }}
                   </span>
-                  <span class="value">{{ c.total | number }}</span>
+                  <span class="value">{{ c.total | number: undefined : language.current() }}</span>
                   <svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
                     <polyline [attr.points]="c.points" />
                   </svg>
@@ -163,7 +164,7 @@ interface TrendCard {
               @for (m of byGroup()['ACTIVITY']; track m.key) {
                 <a class="card" [routerLink]="link(m)">
                   <mat-icon aria-hidden="true">{{ m.icon || 'insights' }}</mat-icon>
-                  <span class="value">{{ m.value | number }}</span>
+                  <span class="value">{{ m.value | number: undefined : language.current() }}</span>
                   <span class="label">{{ t('admin.overview.metrics.' + m.key) }}</span>
                 </a>
               }
@@ -354,7 +355,7 @@ export class AdminHome implements OnInit {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly navigation = inject(NavigationService);
-  private readonly language = inject(LanguageService);
+  protected readonly language = inject(LanguageService);
 
   protected readonly period = PERIOD;
   /** Grupos que se pintan como tarjetas (Actividad va después de las tendencias). */
@@ -436,8 +437,10 @@ export class AdminHome implements OnInit {
     const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
     const rtf = new Intl.RelativeTimeFormat(this.language.current(), { numeric: 'auto' });
     if (days >= 1) return rtf.format(-days, 'day');
-    const hours = Math.max(1, Math.floor((Date.now() - new Date(iso).getTime()) / 3_600_000));
-    return rtf.format(-hours, 'hour');
+    const minutes = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60_000));
+    return minutes >= 60
+      ? rtf.format(-Math.floor(minutes / 60), 'hour')
+      : rtf.format(-minutes, 'minute');
   }
 
   /** Las rutas pueden llevar filtros (?origin=…). */

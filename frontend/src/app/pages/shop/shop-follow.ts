@@ -9,6 +9,7 @@ import { followShop } from '../../api/fn/shop-follows-controller/follow-shop';
 import { getShopFollow } from '../../api/fn/shop-follows-controller/get-shop-follow';
 import { unfollowShop } from '../../api/fn/shop-follows-controller/unfollow-shop';
 import { ShopFollowView } from '../../api/models/shop-follow-view';
+import { getMyNotificationSettings } from '../../api/fn/notification-controller/get-my-notification-settings';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
 
@@ -22,7 +23,9 @@ import { problemKey } from '../../core/errors/problem';
   template: `
     <ng-container *transloco="let t">
       @if (state(); as s) {
-        @if (s.following) {
+        @if (own()) {
+          <!-- La tienda es tuya: solo cuánta gente la sigue -->
+        } @else if (s.following) {
           <button
             mat-stroked-button
             (click)="toggle()"
@@ -59,6 +62,8 @@ import { problemKey } from '../../core/errors/problem';
 })
 export class ShopFollow {
   readonly shopId = input.required<string>();
+  /** Quien mira es de la tienda: no se sigue a sí misma. */
+  readonly own = input(false);
   private readonly api = inject(Api);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
@@ -80,6 +85,16 @@ export class ShopFollow {
     });
   }
 
+  /** Las novedades de las tiendas llegan en el resumen por correo: si está apagado, se dice. */
+  private async hasDigest(): Promise<boolean> {
+    try {
+      const p = await this.api.invoke(getMyNotificationSettings, {});
+      return p.digest !== 'NONE';
+    } catch {
+      return true;
+    }
+  }
+
   protected toggle(): void {
     if (!this.auth.isAuthenticated()) {
       void this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
@@ -90,12 +105,17 @@ export class ShopFollow {
     this.busy.set(true);
     this.api
       .invoke(following ? unfollowShop : followShop, { id })
-      .then((s) => {
+      .then(async (s) => {
         this.state.set(s);
         if (s.following) {
-          this.snack.open(this.i18n.translate('shop.follow.followed'), undefined, {
-            duration: 3500,
-          });
+          const digest = await this.hasDigest();
+          this.snack.open(
+            this.i18n.translate(digest ? 'shop.follow.followed' : 'shop.follow.followedNoDigest'),
+            undefined,
+            {
+              duration: 3500,
+            },
+          );
         }
       })
       .catch((e) =>

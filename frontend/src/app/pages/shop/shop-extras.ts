@@ -341,6 +341,12 @@ export class ShopOffers {
                   @if (p.condition) {
                     · {{ t('market.conditions.' + p.condition) }}
                   }
+                  ·
+                  {{
+                    p.stock > 0
+                      ? t('shop.products.stockN', { count: p.stock })
+                      : t('shop.products.soldOut')
+                  }}
                 </span>
               </ng-template>
               @if (p.custom) {
@@ -355,7 +361,7 @@ export class ShopOffers {
                   <ng-container [ngTemplateOutlet]="body" />
                 </a>
               }
-              @if (auth.isAuthenticated() && p.stock > 0) {
+              @if (auth.isAuthenticated() && !own() && p.stock > 0) {
                 <button
                   mat-flat-button
                   type="button"
@@ -393,6 +399,10 @@ export class ShopOffers {
       color: inherit;
       text-decoration: none;
     }
+    /* El botón, siempre al pie: los nombres largos no lo descolocan */
+    .card > button {
+      margin-top: auto;
+    }
     button.link {
       padding: 0;
       border: 0;
@@ -427,13 +437,21 @@ export class ShopCatalog {
   readonly slug = input.required<string>();
   readonly shopId = input.required<string>();
   readonly shopName = input.required<string>();
+  /** Quien mira es de la tienda: no se compra a sí misma. */
+  readonly own = input(false);
   protected readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
 
   /** Ficha de un producto propio (ADR-140), con su botón de comprar. */
   protected async details(p: ProductView): Promise<void> {
-    if (await openProductDialog(this.dialog, p, this.auth.isAuthenticated() && p.stock > 0)) {
+    if (
+      await openProductDialog(
+        this.dialog,
+        p,
+        this.auth.isAuthenticated() && !this.own() && p.stock > 0,
+      )
+    ) {
       await this.buy(p);
     }
   }
