@@ -1,4 +1,4 @@
--- 0.27.23 (ADR-185 a ADR-191)
+-- 0.28.0 (ADR-185 a ADR-191)
 
 -- Expansiones (ADR-185): el código no basta para distinguirlas. «30th Celebration» y «30th Classic
 -- Collection» comparten 30C, y Magic y Pokémon, LTR y SUM. El set pasa a ser «juego~código~nombre».
@@ -88,7 +88,7 @@ DROP TABLE pending_events;
 
 -- Novedades de la versión (ADR-060)
 INSERT INTO releases (version, released_on, title_i18n, changes, published) VALUES
-('0.27.23', DATE '2026-12-20', '{"es": "Tus cartas por idioma y un buscador que encuentra más", "en": "Your cards by language and a search that finds more"}', '[
+('0.28.0', DATE '2026-12-20', '{"es": "Tus cartas por idioma y un buscador que encuentra más", "en": "Your cards by language and a search that finds more"}', '[
   {"type": "NEW", "text": {"es": "Apunta en qué idioma tienes cada carta, una a una o muchas a la vez, y filtra tu colección por idioma.", "en": "Note which language each card is in, one by one or many at once, and filter your collection by language."}},
   {"type": "NEW", "text": {"es": "Ordena las cartas por precio, en el catálogo y en tu colección. Sin ordenar, salen primero las más valiosas de las últimas expansiones.", "en": "Sort cards by price, in the catalogue and in your collection. By default, the most valuable ones from the latest expansions come first."}},
   {"type": "NEW", "text": {"es": "Cada carta enlaza con su ficha en Cardmarket; las que valen céntimos llevan el enlace en vez del precio.", "en": "Every card links to its Cardmarket page; the ones worth cents show the link instead of a price."}},
