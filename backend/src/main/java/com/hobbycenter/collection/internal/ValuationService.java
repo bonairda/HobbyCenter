@@ -78,7 +78,11 @@ public class ValuationService {
 
 	private final ExchangeRates rates;
 
-	ValuationService(List<PriceSource> sources, JdbcClient jdbc, HobbyRules rules, Clock clock, ExchangeRates rates) {
+	private final LanguagePriceBook book;
+
+	ValuationService(List<PriceSource> sources, JdbcClient jdbc, HobbyRules rules, Clock clock, ExchangeRates rates,
+			LanguagePriceBook book) {
+		this.book = book;
 		this.rates = rates;
 		this.sources = sources;
 		this.jdbc = jdbc;
@@ -139,10 +143,8 @@ public class ValuationService {
 		Map<UUID, Estimate> estimates = estimates(editions);
 		String currency = mainCurrency(estimates.values());
 		Map<UUID, List<LanguagePrice>> noted = owned.stream().allMatch(u -> u.getLanguages().isEmpty()) ? Map.of()
-				: jdbc.sql("SELECT * FROM card_language_prices WHERE user_id = :u")
-					.param("u", userId)
-					.query(ItemPricesService::noted)
-					.list()
+				: book.prices(userId, owned.stream().filter(u -> !u.getLanguages().isEmpty()).map(UserItem::getItemId).toList(),
+						estimates)
 					.stream()
 					.collect(Collectors.groupingBy(LanguagePrice::itemId));
 		Map<String, Double> rate = new HashMap<>();
@@ -153,7 +155,7 @@ public class ValuationService {
 		for (UserItem u : owned) {
 			Estimate e = estimates.get(u.getItemId());
 			boolean known = e != null && e.currency().equals(currency);
-			// Las copias en un idioma con precio apuntado valen eso (ADR-205); las demás, lo de la carta
+			// Las copias en un idioma con precio, apuntado o estimado, valen eso (ADR-205, ADR-223); las demás, lo de la carta
 			long worth = 0;
 			int left = u.getQuantity();
 			for (LanguagePrice p : noted.getOrDefault(u.getItemId(), List.of())) {

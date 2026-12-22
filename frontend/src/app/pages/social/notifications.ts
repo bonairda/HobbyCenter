@@ -59,6 +59,7 @@ const ICONS: Record<string, string> = {
   DONATION_CANCELLED: 'help',
   SET_ITEM_AVAILABLE: 'style',
   SUPPORT_NEW: 'support_agent',
+  SUPPORT_CLOSED: 'task_alt',
   SUPPORT_REPLY: 'support_agent',
   SUPPORT_STATUS: 'support_agent',
   SHOP_EVENT_CANCELLED: 'event_busy',
@@ -225,6 +226,7 @@ export class Notifications implements OnInit {
   /** Solicitudes de amistad que aún esperan respuesta: solo esas enseñan los botones. */
   protected readonly waiting = signal<ReadonlySet<string>>(new Set());
   private readonly router = inject(Router);
+  private turn = 0;
 
   constructor() {
     // Aviso en tiempo real con la bandeja abierta: se recarga desde el principio
@@ -268,9 +270,12 @@ export class Notifications implements OnInit {
   protected load(): void {
     this.loading.set(true);
     const first = this.items().length === 0;
+    const turn = ++this.turn;
     this.api
       .invoke(listMyNotifications, { cursor: this.cursor() ?? undefined, size: 30 })
       .then((p) => {
+        // Llegó un aviso mientras cargaba: manda la última petición, o saldría todo repetido
+        if (turn !== this.turn) return;
         this.items.update((list) => [...list, ...p.content]);
         this.cursor.set(p.nextCursor ?? null);
         if (first && p.content.some((n) => n.type === 'FRIEND_REQUEST')) this.loadRequests();
@@ -282,7 +287,9 @@ export class Notifications implements OnInit {
             .catch(() => undefined);
         }
       })
-      .finally(() => this.loading.set(false));
+      .finally(() => {
+        if (turn === this.turn) this.loading.set(false);
+      });
   }
 
   protected icon(type: string): string {
@@ -417,6 +424,7 @@ export class Notifications implements OnInit {
       case 'WISHLIST_AVAILABLE':
         return [String(p['route'] ?? '/notifications')];
       case 'SUPPORT_NEW':
+      case 'SUPPORT_CLOSED':
         return ['/admin/support', p['ticketId']];
       case 'SUPPORT_REPLY':
       case 'SUPPORT_STATUS':

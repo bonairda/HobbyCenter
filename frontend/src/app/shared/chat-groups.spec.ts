@@ -6,7 +6,7 @@ const msgs = [
   { who: 'ana', createdAt: at(1) },
   { who: 'ana', createdAt: at(2) },
   { who: 'bob', createdAt: at(3) },
-  { who: 'bob', createdAt: at(20) },
+  { who: 'bob', createdAt: at(70) },
 ];
 const author = (m: { who: string }) => m.who;
 

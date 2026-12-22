@@ -658,6 +658,7 @@
         "SET_COMPLETED": "Lists: expansions and lists completed",
         "SET_ITEM_AVAILABLE": "Lists: something I'm missing for sale",
         "SUPPORT_NEW": "Help and suggestions: something to look at",
+        "SUPPORT_CLOSED": "Help and suggestions: requests their author marks as solved",
         "SUPPORT_REPLY": "Team replies to my requests",
         "SUPPORT_STATUS": "Status changes of my requests and voted ideas",
         "LIST_SHARED": "Lists: someone shares one with me",
@@ -2302,6 +2303,8 @@
     "more": "One copy more in {{name}}"
   },
   "shelf": {
+    "options": "Collection options",
+    "filters": "{count, plural, =0 {Filters and order} one {Filters and order: # set} other {Filters and order: # set}}",
     "collection": {
       "title": "My collection",
       "empty": "Your collection is empty.",
@@ -2639,6 +2642,7 @@
       "SET_COMPLETED": "You have it all! {{name}}",
       "SET_ITEM_AVAILABLE": "\"{{title}}\" is for sale and missing from {{set}}",
       "SUPPORT_NEW": "Help and suggestions: “{{title}}” is waiting for a reply",
+      "SUPPORT_CLOSED": "“{{title}}” is solved: its author closed it",
       "SUPPORT_REPLY": "The team has replied to “{{title}}”",
       "SUPPORT_STATUS": "There is news about “{{title}}”",
       "LIST_SHARED": "{{actor}} shared the list “{{title}}” with you",
@@ -4076,6 +4080,7 @@
     "codNeedsShipping": "Cash on delivery needs shipping."
   },
   "sets": {
+    "options": "Options",
     "title": "Lists",
     "lead": "Your lists and the expansions and series you collect: mark what you own and see what is left.",
     "create": "Create list",
@@ -4261,7 +4266,9 @@
     "pendingPrivate": "Received. We'll let you know when the team replies.",
     "waiting": "The team needs a reply from you to continue.",
     "solve": "It's solved now",
-    "reopenHint": "Still happening? Write below and it opens again.",
+    "closed": "This request is closed and takes no more messages. Still happening, or something else? Open a new one.",
+    "closedStaff": "It is closed and takes no more messages. To keep talking, change its status.",
+    "openAnother": "Open another",
     "conversation": "Conversation",
     "you": "You",
     "team": "HobbyCenter team",
@@ -4883,6 +4890,8 @@
     "look": "See on Cardmarket",
     "price": "Price ({{currency}})",
     "note": "Save",
-    "how": "Note what it is worth in that language: your copies will count at that price, which goes up and down with the card's."
+    "estimated": "{count, plural, one {estimated from # similar card} other {estimated from # similar cards}}",
+    "shared": "{count, plural, one {noted by someone else} other {noted by # people}}",
+    "how": "It fills in by itself: from what others noted, or estimated from similar cards. If it looks wrong, note your own and your copies will use it. Your note helps others, without your name."
   }
 }

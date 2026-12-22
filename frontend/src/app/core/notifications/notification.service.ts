@@ -6,7 +6,8 @@ import { AuthService } from '../auth/auth.service';
 /** Respaldo si el stream no está conectado. */
 const POLL_MS = 5 * 60_000;
 const MAX_BACKOFF_MS = 60_000;
-const STREAM_URL = '/api/v1/me/notifications/stream';
+// Sin pasar por el service worker: se queda esperando a que la respuesta acabe, y esta no acaba (ADR-225)
+const STREAM_URL = '/api/v1/me/notifications/stream?ngsw-bypass=true';
 
 /**
  * Contador de notificaciones sin leer (campana). Llega en tiempo real por Server-Sent
@@ -21,6 +22,8 @@ export class NotificationService {
   readonly unread = signal(0);
   /** Se incrementa con cada aviso recibido (la bandeja lo usa para recargarse). */
   readonly pushes = signal(0);
+  /** Hay algo nuevo en los chats, tenga o no los avisos activados (ADR-225). */
+  readonly chats = signal(0);
   private timer: ReturnType<typeof setInterval> | undefined;
   private controller: AbortController | null = null;
   private backoff = 1000;
@@ -76,6 +79,8 @@ export class NotificationService {
       if (!response.ok || !response.body) throw new Error(`stream ${response.status}`);
       this.connected = true;
       this.backoff = 1000;
+      // Lo que haya llegado mientras no había conexión
+      this.chats.update((n) => n + 1);
       const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
       let buffer = '';
       for (;;) {
@@ -112,6 +117,7 @@ export class NotificationService {
       if (line.startsWith('event:')) event = line.slice(6).trim();
       else if (line.startsWith('data:')) data += line.slice(5).trim();
     }
+    if (event === 'chat') this.chats.update((n) => n + 1);
     if (event !== 'unread' || !data) return;
     try {
       const count = Number(JSON.parse(data).count);

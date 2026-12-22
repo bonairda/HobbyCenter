@@ -115,14 +115,43 @@ class SupportTests {
 
 		assertThat(send(ana, "POST", "/api/v1/support/tickets/" + id + "/solve", null)).hasStatus(HttpStatus.NO_CONTENT);
 		assertThat(status(id)).isEqualTo("DONE");
-		// Si vuelve a pasar, responder la reabre y vuelve a la cola
-		assertThat(send(ana, "POST", "/api/v1/support/tickets/" + id + "/messages", "{\"body\":\"Ha vuelto a pasar\"}"))
+		awaitNotification(admin, "SUPPORT_CLOSED");
+		assertThat(thread(admin, id)).contains("\"unread\":true").contains("/admin/support/" + id).contains("Solved");
+		// Cerrada ya no se escribe, ni su autora ni el equipo; si el equipo la reabre, sí
+		String again = "{\"body\":\"Ha vuelto a pasar\"}";
+		assertThat(send(ana, "POST", "/api/v1/support/tickets/" + id + "/messages", again))
+			.hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+		assertThat(send(admin, "POST", "/api/v1/admin/support/tickets/" + id + "/messages", again))
+			.hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+		assertThat(send(admin, "PATCH", "/api/v1/admin/support/tickets/" + id, "{\"status\":\"REVIEWING\"}"))
 			.hasStatus(HttpStatus.NO_CONTENT);
-		assertThat(status(id)).isEqualTo("REVIEWING");
+		assertThat(send(ana, "POST", "/api/v1/support/tickets/" + id + "/messages", again)).hasStatus(HttpStatus.NO_CONTENT);
 		assertThat(send(admin, "GET", "/api/v1/admin/support/tickets?kind=BUG&q=se cierra", null)).bodyJson()
 			.extractingPath("$.content[?(@.ticket.id == '" + id + "')].awaitingStaff")
 			.asArray()
 			.containsExactly(true);
+	}
+
+	@Test
+	void theChatBubbleShowsEvenWithNotificationsOff() {
+		assertThat(send(ana, "PUT", "/api/v1/me/notification-preferences", """
+				[{"type":"SUPPORT_STATUS","inApp":false,"email":false,"push":false},
+				 {"type":"SUPPORT_REPLY","inApp":false,"email":false,"push":false}]
+				""")).hasStatusOk();
+		String id = create(ana, "HELP", "No me llega el correo");
+		// Lo que se abre, para el equipo; a su autora aún no le ha contestado nadie
+		assertThat(thread(admin, id)).contains("\"unread\":true").contains("Lo explico aquí");
+		assertThat(thread(ana, id)).isEmpty();
+		send(admin, "POST", "/api/v1/admin/support/tickets/" + id + "/messages", "{\"body\":\"Lo miro\"}");
+		assertThat(thread(ana, id)).contains("\"unread\":true").contains("Lo miro");
+		assertThat(thread(admin, id)).contains("\"unread\":false");
+		assertThat(send(ana, "PUT", "/api/v1/me/inbox/read", "{\"source\":\"SUPPORT\",\"threadId\":\"" + id + "\"}"))
+			.hasStatus2xxSuccessful();
+		assertThat(thread(ana, id)).contains("\"unread\":false");
+		// Al cerrarla vuelve a salir, con el motivo
+		send(admin, "PATCH", "/api/v1/admin/support/tickets/" + id, "{\"status\":\"DONE\",\"note\":\"Era el filtro\"}");
+		assertThat(thread(ana, id)).contains("\"unread\":true").contains("Solved: Era el filtro");
+		assertThat(thread(bob, id)).isEmpty();
 	}
 
 	@Test
@@ -146,7 +175,8 @@ class SupportTests {
 	void onlyTheTeamSeesItsNotificationPreference() {
 		assertThat(send(ana, "GET", "/api/v1/me/notification-preferences", null)).bodyText()
 			.contains("SUPPORT_REPLY")
-			.doesNotContain("SUPPORT_NEW");
+			.doesNotContain("SUPPORT_NEW")
+			.doesNotContain("SUPPORT_CLOSED");
 		assertThat(send(admin, "GET", "/api/v1/me/notification-preferences", null)).bodyText().contains("SUPPORT_NEW");
 		// Sin dispositivos, la prueba no envía nada ni falla
 		assertThat(send(ana, "POST", "/api/v1/me/devices/test", null)).bodyJson()
@@ -166,6 +196,12 @@ class SupportTests {
 		String body = AuthTestSupport
 			.contentOf(send(who, "GET", "/api/v1/support/ideas?sort=NEWEST&size=100", null).getResponse());
 		java.util.List<Object> found = JsonPath.read(body, "$.content[?(@.id == '" + id + "')]");
+		return found.isEmpty() ? "" : com.jayway.jsonpath.Configuration.defaultConfiguration().jsonProvider().toJson(found);
+	}
+
+	private String thread(LoggedIn who, String id) {
+		String body = AuthTestSupport.contentOf(send(who, "GET", "/api/v1/me/inbox?source=SUPPORT", null).getResponse());
+		java.util.List<Object> found = JsonPath.read(body, "$[?(@.id == '" + id + "')]");
 		return found.isEmpty() ? "" : com.jayway.jsonpath.Configuration.defaultConfiguration().jsonProvider().toJson(found);
 	}
 

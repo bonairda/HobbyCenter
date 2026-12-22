@@ -78,6 +78,12 @@ class NotificationMessages {
 			case "EXPIRED" -> en ? "expired" : "caducado";
 			case "DISPUTED" -> en ? "a problem was reported" : "se ha avisado de un problema";
 			case "RESOLVED" -> en ? "we took action" : "hemos tomado medidas";
+			case "REVIEWING" -> en ? "under review" : "en revisión";
+			case "PLANNED" -> en ? "planned" : "planificada";
+			case "IN_PROGRESS" -> en ? "in progress" : "en marcha";
+			case "WAITING" -> en ? "waiting for your reply" : "esperando tu respuesta";
+			case "DONE" -> en ? "solved and closed" : "resuelta y cerrada";
+			case "DECLINED" -> en ? "closed, we won't do it" : "cerrada, no se hará";
 			case "DISMISSED" -> en ? "we found nothing against the rules" : "no hemos visto nada contra las normas";
 			default -> en ? "there is news" : "hay novedades";
 		};
@@ -161,7 +167,7 @@ class NotificationMessages {
 			case "SET_COMPLETED" -> p.get("hobby") != null ? "/h/" + p.get("hobby") + "/lists/" + p.get("setKey")
 					: "/notifications";
 			case "SET_ITEM_AVAILABLE", "LIST_SHARED", "DONATION_OFFERED", "DONATION_RECEIVED", "DONATION_CANCELLED" -> p.get("route") instanceof String r && r.startsWith("/") ? r : "/notifications";
-			case "SUPPORT_NEW" -> "/admin/support/" + p.get("ticketId");
+			case "SUPPORT_NEW", "SUPPORT_CLOSED" -> "/admin/support/" + p.get("ticketId");
 			case "SUPPORT_REPLY", "SUPPORT_STATUS" -> "/support/" + p.get("ticketId");
 			case "ACHIEVEMENT_UNLOCKED" -> p.get("username") instanceof String u && !u.isBlank() ? "/u/" + u + "/stats"
 					: "/notifications";

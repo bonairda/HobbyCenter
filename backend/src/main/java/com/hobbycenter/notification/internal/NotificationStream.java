@@ -33,6 +33,8 @@ class NotificationStream {
 
 	static final String CHANNEL = "hc_unread";
 
+	private static final String CHAT = "chat";
+
 	private final ClusterEvents cluster;
 
 	NotificationStream(ClusterEvents cluster, io.micrometer.core.instrument.MeterRegistry meters) {
@@ -41,7 +43,14 @@ class NotificationStream {
 		cluster.subscribe(CHANNEL, payload -> {
 			int sep = payload.indexOf(':');
 			if (sep > 0) {
-				deliver(UUID.fromString(payload.substring(0, sep)), Long.parseLong(payload.substring(sep + 1)));
+				UUID userId = UUID.fromString(payload.substring(0, sep));
+				String what = payload.substring(sep + 1);
+				if (CHAT.equals(what)) {
+					deliverChat(userId);
+				}
+				else {
+					deliver(userId, Long.parseLong(what));
+				}
 			}
 		});
 	}
@@ -66,6 +75,21 @@ class NotificationStream {
 	/** Publica el nuevo contador para todas las instancias (al confirmar la transacción). */
 	void push(UUID userId, long unread) {
 		cluster.publish(CHANNEL, userId + ":" + unread);
+	}
+
+	/**
+	 * Algo nuevo en su bandeja de mensajes: la web vuelve a contar los chats sin leer. Va aparte de los
+	 * avisos, así la burbuja sale aunque la persona los tenga desactivados (ADR-225).
+	 */
+	void chat(UUID userId) {
+		cluster.publish(CHANNEL, userId + ":" + CHAT);
+	}
+
+	private void deliverChat(UUID userId) {
+		Set<SseEmitter> mine = emitters.get(userId);
+		if (mine != null) {
+			mine.forEach(e -> send(userId, e, SseEmitter.event().name("chat").data("{}")));
+		}
 	}
 
 	/** Envía el contador a las pestañas del usuario conectadas a esta instancia. */
@@ -93,8 +117,12 @@ class NotificationStream {
 	}
 
 	private void send(UUID userId, SseEmitter emitter, long unread) {
+		send(userId, emitter, SseEmitter.event().name("unread").data("{\"count\":" + unread + "}"));
+	}
+
+	private void send(UUID userId, SseEmitter emitter, SseEmitter.SseEventBuilder event) {
 		try {
-			emitter.send(SseEmitter.event().name("unread").data("{\"count\":" + unread + "}"));
+			emitter.send(event);
 		}
 		catch (IOException | IllegalStateException ex) {
 			remove(userId, emitter);

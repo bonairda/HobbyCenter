@@ -34,6 +34,9 @@ import { AuthService } from '../../core/auth/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { problemKey } from '../../core/errors/problem';
 import { ItemCard } from '../../shared/item-card';
+import { onPhone } from '../../shared/screen';
+import { MatBadgeModule } from '@angular/material/badge';
+import { MatMenuModule } from '@angular/material/menu';
 
 type Shelf = 'collection' | 'wishlist';
 
@@ -47,7 +50,9 @@ type Shelf = 'collection' | 'wishlist';
     SkeletonGrid,
     ViewToggle,
     RouterLink,
+    MatBadgeModule,
     MatButtonModule,
+    MatMenuModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -62,7 +67,26 @@ type Shelf = 'collection' | 'wishlist';
         <h1 class="page-title">
           {{ t('shelf.' + shelf() + '.title') }}{{ hobbyName() ? ' · ' + hobbyName() : '' }}
         </h1>
-        @if (shelf() === 'collection') {
+        @if (shelf() === 'collection' && phone()) {
+          <button
+            mat-icon-button
+            type="button"
+            [matMenuTriggerFor]="shelfMenu"
+            [attr.aria-label]="t('shelf.options')"
+          >
+            <mat-icon>more_vert</mat-icon>
+          </button>
+          <mat-menu #shelfMenu="matMenu">
+            <a mat-menu-item [routerLink]="['/h', hobby(), 'collection', 'import']">
+              <mat-icon>upload_file</mat-icon>{{ t('shelf.import') }}
+            </a>
+            @if (auth.hasFeature('collection.export_csv')) {
+              <button mat-menu-item type="button" (click)="export()">
+                <mat-icon>download</mat-icon>{{ t('shelf.export') }}
+              </button>
+            }
+          </mat-menu>
+        } @else if (shelf() === 'collection') {
           <span class="head-actions">
             <a mat-stroked-button [routerLink]="['/h', hobby(), 'collection', 'import']">
               <mat-icon>upload_file</mat-icon>{{ t('shelf.import') }}
@@ -123,12 +147,30 @@ type Shelf = 'collection' | 'wishlist';
           }}</a>
         </p>
       }
-      <div class="filters">
+      <div class="filters" [class.open]="filtersOpen()">
         <mat-form-field class="hc-search search" subscriptSizing="dynamic">
           <mat-label>{{ t('shelf.search' + shelf()) }}</mat-label>
           <mat-icon matPrefix>search</mat-icon>
           <input matInput [value]="q()" (input)="setQuery($any($event.target).value)" />
         </mat-form-field>
+        @if (phone()) {
+          <button
+            mat-icon-button
+            type="button"
+            class="filters-toggle"
+            [attr.aria-expanded]="filtersOpen()"
+            [attr.aria-label]="t('shelf.filters', { count: activeFilters() })"
+            (click)="filtersOpen.set(!filtersOpen())"
+          >
+            <mat-icon
+              aria-hidden="true"
+              [matBadge]="activeFilters()"
+              [matBadgeHidden]="!activeFilters()"
+              matBadgeSize="small"
+              >tune</mat-icon
+            >
+          </button>
+        }
         @if (usedStates().length) {
           <mat-form-field subscriptSizing="dynamic">
             <mat-label>{{ t('itemActions.tracking') }}</mat-label>
@@ -356,32 +398,29 @@ type Shelf = 'collection' | 'wishlist';
       flex-wrap: wrap;
       margin-bottom: 16px;
     }
-    /* Móvil (ADR-170): las cifras, en fichas iguales; antes saltaban de línea a trompicones */
+    /* Móvil (ADR-222): cifras en una línea y filtros recogidos, para ver lo tuyo al entrar */
     @media (max-width: 599.98px) {
+      .head {
+        flex-wrap: nowrap;
+      }
       .stats {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
+        gap: 2px 14px;
+        margin-bottom: 12px;
         div {
-          min-width: 0;
-          padding: 10px 12px;
-          border-radius: var(--hc-radius-sm);
-          background: var(--mat-sys-surface-container);
-        }
-        div:last-child:nth-child(odd) {
-          grid-column: 1 / -1;
+          flex-direction: row;
+          align-items: baseline;
+          gap: 4px;
         }
         strong {
-          font: var(--mat-sys-title-large);
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
+          font: var(--mat-sys-title-small);
         }
-        span {
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
+      }
+      .filters {
+        align-items: center;
+        margin-bottom: 8px;
+      }
+      .filters:not(.open) > mat-form-field:not(.search) {
+        display: none;
       }
       .results-bar {
         justify-content: space-between;
@@ -518,6 +557,12 @@ export class MyShelf {
       code,
       name: cardLanguageName(code, this.language.current()),
     })),
+  );
+  /** En el móvil los filtros van recogidos tras un botón (ADR-222). */
+  protected readonly phone = onPhone();
+  protected readonly filtersOpen = signal(false);
+  protected readonly activeFilters = computed(
+    () => [this.status(), this.copies() !== 'ANY', this.cardLanguage()].filter(Boolean).length,
   );
   protected readonly filtered = computed(
     () => !!this.q().trim() || !!this.status() || this.copies() !== 'ANY' || !!this.cardLanguage(),

@@ -566,6 +566,10 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 - **Identity:** `user_settings.appearance` lleva además `cardSize`, `width`, `hiddenBlocks` y `hobbyTabs` ([ADR-201](08-registro-decisiones.md#adr-201)).
 - **Audit:** acciones `admin.request`, `auth.new_device`, `auth.mfa_enabled`, `auth.mfa_disabled` y `auth.mfa_recovery_used` ([ADR-202](08-registro-decisiones.md#adr-202)).
 
+## 0.28.9 (V119)
+
+Sin tablas nuevas. `support_tickets` gana `moved_at` y `moved_by`: el último cambio de estado o de la respuesta visible y quién lo hizo ([ADR-225](08-registro-decisiones.md#adr-225)). `card_language_prices` se usa también, sin decir de quién es, para calcular el precio de los demás ([ADR-223](08-registro-decisiones.md#adr-223)). En `menu_items`, `/ledger` pasa a `MAIN` ([ADR-224](08-registro-decisiones.md#adr-224)).
+
 ## 0.28.8 (V118)
 
 Sin tablas nuevas: solo las novedades de la versión.

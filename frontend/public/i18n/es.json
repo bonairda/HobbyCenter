@@ -658,6 +658,7 @@
         "SET_COMPLETED": "Listas: expansiones y listas completadas",
         "SET_ITEM_AVAILABLE": "Listas: algo que me falta a la venta",
         "SUPPORT_NEW": "Ayuda y sugerencias: algo por atender",
+        "SUPPORT_CLOSED": "Ayuda y sugerencias: solicitudes que su autor da por solucionadas",
         "SUPPORT_REPLY": "Respuestas del equipo a mis solicitudes",
         "SUPPORT_STATUS": "Cambios de estado de mis solicitudes e ideas votadas",
         "LIST_SHARED": "Listas: alguien comparte una conmigo",
@@ -2302,6 +2303,8 @@
     "more": "Una copia más en {{name}}"
   },
   "shelf": {
+    "options": "Opciones de la colección",
+    "filters": "{count, plural, =0 {Filtros y orden} one {Filtros y orden: # puesto} other {Filtros y orden: # puestos}}",
     "collection": {
       "title": "Mi colección",
       "empty": "Aún no tienes items en tu colección.",
@@ -2639,6 +2642,7 @@
       "SET_COMPLETED": "¡Lo tienes todo! {{name}}",
       "SET_ITEM_AVAILABLE": "Se vende «{{title}}», que te falta de {{set}}",
       "SUPPORT_NEW": "Ayuda y sugerencias: «{{title}}» espera respuesta",
+      "SUPPORT_CLOSED": "«{{title}}» está solucionada: la ha cerrado quien la abrió",
       "SUPPORT_REPLY": "El equipo ha respondido a «{{title}}»",
       "SUPPORT_STATUS": "«{{title}}» tiene novedades",
       "LIST_SHARED": "{{actor}} ha compartido contigo la lista «{{title}}»",
@@ -4076,6 +4080,7 @@
     "codNeedsShipping": "Contra reembolso necesita que hagas envíos."
   },
   "sets": {
+    "options": "Opciones",
     "title": "Listas",
     "lead": "Tus listas y las expansiones y series que coleccionas: marca lo que tienes y mira cuánto te falta.",
     "create": "Crear lista",
@@ -4261,7 +4266,9 @@
     "pendingPrivate": "Recibido. Te avisaremos cuando el equipo responda.",
     "waiting": "El equipo necesita una respuesta tuya para seguir.",
     "solve": "Ya está solucionado",
-    "reopenHint": "¿Sigue pasando? Escribe abajo y se vuelve a abrir.",
+    "closed": "Esta solicitud está cerrada: ya no admite mensajes. ¿Sigue pasando o tienes otra cosa? Abre una nueva.",
+    "closedStaff": "Está cerrada: ya no admite mensajes. Para seguir hablando, cambia el estado.",
+    "openAnother": "Abrir otra",
     "conversation": "Conversación",
     "you": "Tú",
     "team": "Equipo de HobbyCenter",
@@ -4883,6 +4890,8 @@
     "look": "Ver en Cardmarket",
     "price": "Precio ({{currency}})",
     "note": "Apuntar",
-    "how": "Apunta lo que vale en ese idioma: tus copias contarán con ese precio, que irá subiendo y bajando con el de la carta."
+    "estimated": "{count, plural, one {estimado con # carta parecida} other {estimado con # cartas parecidas}}",
+    "shared": "{count, plural, one {apuntado por otra persona} other {apuntado por # personas}}",
+    "how": "Sale solo: con lo que apuntan otros o estimado con cartas parecidas. Si no te cuadra, apunta el tuyo y tus copias contarán con ese. Tu apunte ayuda a los demás, sin tu nombre."
   }
 }

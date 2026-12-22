@@ -217,7 +217,7 @@ export class Inbox {
   constructor() {
     effect(() => {
       // Recarga al llegar un aviso nuevo
-      this.notifications.pushes();
+      this.notifications.chats();
       untracked(() => this.load());
     });
   }

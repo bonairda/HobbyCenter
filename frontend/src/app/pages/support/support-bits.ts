@@ -11,6 +11,9 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { SupportMessageView } from '../../api/models/support-message-view';
 import { SupportTicketRow } from '../../api/models/support-ticket-row';
 import { LanguageService } from '../../core/i18n/language.service';
+import { continuesGroup, endsGroup } from '../../shared/chat-groups';
+
+const author = (m: SupportMessageView) => `${m.staff}:${m.mine}:${m.author ?? ''}`;
 
 export type SupportKind = SupportTicketRow['kind'];
 export type SupportStatus = SupportTicketRow['status'];
@@ -217,15 +220,27 @@ export class SupportCard {
     <ng-container *transloco="let t">
       <h2>{{ t('support.conversation') }}</h2>
       <ol>
-        @for (m of messages(); track m.id) {
-          <li [class.right]="m.staff === forStaff()">
-            <strong>{{
-              m.mine ? t('support.you') : m.staff ? t('support.team') : '@' + (m.author ?? '')
-            }}</strong>
+        @for (m of messages(); track m.id; let i = $index) {
+          <li
+            [class.right]="m.staff === forStaff()"
+            [class.cont]="continues(i)"
+            [title]="m.createdAt | date: 'medium' : undefined : language.current()"
+          >
+            @if (!continues(i)) {
+              <strong [class.cdk-visually-hidden]="m.mine">{{
+                m.mine
+                  ? t('support.you')
+                  : m.staff && !forStaff()
+                    ? t('support.team')
+                    : '@' + (m.author ?? '')
+              }}</strong>
+            }
             <p><hc-rich-text [text]="m.body" /></p>
-            <time [attr.datetime]="m.createdAt">{{
-              m.createdAt | date: 'short' : undefined : language.current()
-            }}</time>
+            @if (ends(i)) {
+              <time [attr.datetime]="m.createdAt">{{
+                m.createdAt | date: 'short' : undefined : language.current()
+              }}</time>
+            }
           </li>
         } @empty {
           <li class="none">
@@ -233,15 +248,23 @@ export class SupportCard {
           </li>
         }
       </ol>
-      <form (ngSubmit)="submit()">
-        <mat-form-field subscriptSizing="dynamic">
-          <mat-label>{{ t('support.write') }}</mat-label>
-          <textarea matInput name="body" rows="3" maxlength="2000" [(ngModel)]="draft"></textarea>
-        </mat-form-field>
-        <button mat-flat-button type="submit" [disabled]="busy() || !draft().trim()">
-          <mat-icon>send</mat-icon>{{ t('messages.send') }}
-        </button>
-      </form>
+      @if (closed()) {
+        <p class="closed">
+          <mat-icon aria-hidden="true">lock</mat-icon
+          >{{ t(forStaff() ? 'support.closedStaff' : 'support.closed') }}
+        </p>
+        <ng-content />
+      } @else {
+        <form (ngSubmit)="submit()">
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ t('support.write') }}</mat-label>
+            <textarea matInput name="body" rows="3" maxlength="2000" [(ngModel)]="draft"></textarea>
+          </mat-form-field>
+          <button mat-flat-button type="submit" [disabled]="busy() || !draft().trim()">
+            <mat-icon>send</mat-icon>{{ t('messages.send') }}
+          </button>
+        </form>
+      }
     </ng-container>
   `,
   styles: `
@@ -278,6 +301,18 @@ export class SupportCard {
       background: var(--mat-sys-primary-container);
       color: var(--mat-sys-on-primary-container);
     }
+    li.cont {
+      margin-top: -6px;
+    }
+    .closed {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--mat-sys-on-surface-variant);
+      mat-icon {
+        flex: none;
+      }
+    }
     li.none {
       background: none;
       padding: 0;
@@ -298,11 +333,21 @@ export class SupportCard {
 export class SupportThread {
   readonly messages = input.required<SupportMessageView[]>();
   readonly forStaff = input(false);
+  /** Cerrada: se lee, pero ya no se escribe (ADR-225). */
+  readonly closed = input(false);
   readonly busy = input(false);
   /** La pantalla lo vacía cuando se ha enviado: si falla, no se pierde lo escrito. */
   readonly draft = model('');
   readonly send = output<string>();
   protected readonly language = inject(LanguageService);
+
+  protected continues(i: number): boolean {
+    return continuesGroup(this.messages(), i, author);
+  }
+
+  protected ends(i: number): boolean {
+    return endsGroup(this.messages(), i, author);
+  }
 
   protected submit(): void {
     const text = this.draft().trim();

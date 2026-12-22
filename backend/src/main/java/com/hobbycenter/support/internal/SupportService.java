@@ -30,6 +30,7 @@ import com.hobbycenter.shared.cluster.RateLimiter;
 import com.hobbycenter.shared.safety.ContentGuard;
 import com.hobbycenter.shared.web.ApiException;
 import com.hobbycenter.shared.web.PageResponse;
+import com.hobbycenter.support.SupportEvents.StaffNews;
 import com.hobbycenter.support.SupportEvents.SupportNeedsAttention;
 import com.hobbycenter.support.SupportEvents.SupportReplied;
 import com.hobbycenter.support.SupportEvents.SupportStatusChanged;
@@ -138,7 +139,7 @@ class SupportService {
 			.param("context", r.context() == null ? null : json.writeValueAsString(r.context()))
 			.param("now", now())
 			.update();
-		needsAttention(me, id, title, false);
+		needsAttention(me, id, title, StaffNews.OPENED, false);
 		return id;
 	}
 
@@ -187,22 +188,19 @@ class SupportService {
 			.update();
 	}
 
-	/** Responde su autor; si estaba resuelta o esperándole, vuelve a la cola del equipo. */
+	/** Responde su autor; si le estaban esperando, vuelve a la cola del equipo. Cerrada, ya no se escribe. */
 	void reply(UUID id, UUID me, String body) {
-		Ticket t = own(id, me);
+		Ticket t = open(own(id, me));
 		String text = body.strip();
 		guard.check(me, ContentGuard.Kind.SUPPORT, text);
 		addMessage(id, me, false, text);
-		boolean reopen = t.status() == SupportStatus.WAITING || (t.status().closed() && !t.kind().idea());
 		jdbc.sql("UPDATE support_tickets SET awaiting_staff = true, status = :s, updated_at = :now WHERE id = :id")
-			.param("s", (reopen ? SupportStatus.REVIEWING : t.status()).name())
+			.param("s", (t.status() == SupportStatus.WAITING ? SupportStatus.REVIEWING : t.status()).name())
 			.param("now", now())
 			.param("id", id)
 			.update();
 		// Un aviso por tanda: si el equipo ya la tenía pendiente, no se repite
-		if (!t.awaitingStaff()) {
-			needsAttention(me, id, t.title(), true);
-		}
+		needsAttention(me, id, t.title(), StaffNews.REPLIED, t.awaitingStaff());
 	}
 
 	/** «Ya está solucionado»: la cierra su autor. */
@@ -211,10 +209,14 @@ class SupportService {
 		if (t.kind().idea()) {
 			throw ApiException.unprocessable("support-kind", "Only bugs and help requests can be solved by their author");
 		}
-		jdbc.sql("UPDATE support_tickets SET status = 'DONE', awaiting_staff = false, updated_at = :now WHERE id = :id")
-			.param("now", now())
-			.param("id", id)
-			.update();
+		if (t.status().closed()) {
+			return;
+		}
+		jdbc.sql("""
+				UPDATE support_tickets SET status = 'DONE', awaiting_staff = false, updated_at = :now, moved_at = :now,
+				       moved_by = :me WHERE id = :id
+				""").param("now", now()).param("me", me).param("id", id).update();
+		needsAttention(me, id, t.title(), StaffNews.CLOSED, false);
 	}
 
 	// --- Equipo ---------------------------------------------------------------------------------
@@ -248,7 +250,7 @@ class SupportService {
 	}
 
 	void answer(UUID id, UUID me, String body) {
-		Ticket t = locked(id, me);
+		Ticket t = open(locked(id, me));
 		addMessage(id, me, true, body.strip());
 		// Una idea nueva sigue sin publicarse hasta que se cambie su estado a propósito
 		SupportStatus status = t.status() == SupportStatus.NEW && !t.kind().idea() ? SupportStatus.REVIEWING : t.status();
@@ -271,10 +273,16 @@ class SupportService {
 		}
 		SupportStatus status = r.status() == null ? t.status() : r.status();
 		String note = r.note() == null ? t.note() : r.note().isBlank() ? null : r.note().strip();
+		boolean noted = note != null && !note.equals(t.note());
+		boolean moved = status != t.status() || noted;
 		jdbc.sql("""
-				UPDATE support_tickets SET kind = :kind, status = :s, note = :note, awaiting_staff = :await, updated_at = :now
+				UPDATE support_tickets SET kind = :kind, status = :s, note = :note, awaiting_staff = :await, updated_at = :now,
+				       moved_at = CASE WHEN :moved THEN :now ELSE moved_at END,
+				       moved_by = CASE WHEN :moved THEN :me ELSE moved_by END
 				WHERE id = :id
 				""")
+			.param("moved", moved)
+			.param("me", me)
 			.param("kind", kind.name())
 			.param("s", status.name())
 			.param("note", note)
@@ -298,17 +306,21 @@ class SupportService {
 				events.publishEvent(new SupportStatusChanged(recipients, id, t.title(), status.name()));
 			}
 		}
+		else if (noted && t.userId() != null && !t.userId().equals(me)) {
+			// La respuesta visible también es una respuesta
+			events.publishEvent(new SupportReplied(t.userId(), id, t.title()));
+		}
 		events.publishEvent(new AdminActionRecorded(me, "admin.support.updated", "SUPPORT_TICKET", id,
 				Map.of("kind", kind.name(), "from", t.status().name(), "to", status.name())));
 	}
 
 	// --- Internos -------------------------------------------------------------------------------
 
-	private void needsAttention(UUID author, UUID id, String title, boolean reply) {
+	private void needsAttention(UUID author, UUID id, String title, StaffNews news, boolean repeated) {
 		Set<UUID> team = new HashSet<>(staff.withPermission(MANAGE));
 		team.remove(author);
 		if (!team.isEmpty()) {
-			events.publishEvent(new SupportNeedsAttention(team, id, title, reply));
+			events.publishEvent(new SupportNeedsAttention(team, id, title, news, repeated));
 		}
 	}
 
@@ -348,6 +360,14 @@ class SupportService {
 		Ticket t = locked(id, me);
 		if (!me.equals(t.userId())) {
 			throw ApiException.notFound("Support request");
+		}
+		return t;
+	}
+
+	/** Cerrada no admite más mensajes: si sigue pasando, se abre otra (ADR-225). */
+	private static Ticket open(Ticket t) {
+		if (t.status().closed()) {
+			throw ApiException.unprocessable("support-closed", "This request is closed");
 		}
 		return t;
 	}

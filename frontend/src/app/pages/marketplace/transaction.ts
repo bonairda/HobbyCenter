@@ -251,9 +251,12 @@ const REFRESH_MS = 15_000;
                   ><hc-rich-text [text]="m.body"
                 /></span>
                 @if (ends(i)) {
-                  <span class="muted small"
-                    >{{ m.mine ? t('market.you') : '@' + m.author.username }} ·
-                    {{ m.createdAt | date: 'short' : undefined : language.current() }}</span
+                  <span class="muted small">
+                    @if (m.mine) {
+                      <span class="cdk-visually-hidden">{{ t('market.you') }} </span>
+                    }
+                    {{ m.mine ? '' : '@' + m.author.username + ' · '
+                    }}{{ m.createdAt | date: 'short' : undefined : language.current() }}</span
                   >
                 }
               </li>
@@ -432,6 +435,7 @@ export class TransactionPage {
     let first = true;
     effect(() => {
       this.notifications.pushes();
+      this.notifications.chats();
       if (first) {
         first = false;
         return;

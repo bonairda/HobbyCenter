@@ -1,9 +1,9 @@
 /**
- * Agrupar mensajes seguidos en los chats entre usuarios (mercado y reservas): los de la misma
+ * Agrupar mensajes seguidos en todos los chats (ADR-225): los de la misma
  * persona con menos de {@link GAP_MS} entre uno y otro forman un bloque; quién y la hora se
  * muestran una sola vez, en el último mensaje del bloque.
  */
-const GAP_MS = 5 * 60 * 1000;
+const GAP_MS = 60 * 60 * 1000;
 
 export interface ChatMessageLike {
   createdAt: string;

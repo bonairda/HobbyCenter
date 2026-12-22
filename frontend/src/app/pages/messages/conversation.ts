@@ -31,11 +31,13 @@ import { DirectMessageView } from '../../api/models/direct-message-view';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
 import { MessagesService } from '../../core/messages/messages.service';
+import { continuesGroup, endsGroup } from '../../shared/chat-groups';
 import { Dialogs } from '../../shared/dialogs';
 import { RichText } from '../../shared/rich-text';
 import { ReportDialog } from '../../shared/report-button';
 
 const POLL_MS = 10_000;
+const side = (m: DirectMessageView) => String(m.mine);
 
 /**
  * Conversación con otra persona (/messages/:id, ADR-094). Los mensajes nuevos llegan cada 10 s
@@ -85,17 +87,23 @@ const POLL_MS = 10_000;
               {{ t('messages.older') }}
             </button>
           }
-          @for (m of conv.messages; track m.id) {
-            <div class="msg" [class.mine]="m.mine">
-              <div class="bubble" [class.deleted]="m.deleted">
+          @for (m of conv.messages; track m.id; let i = $index) {
+            <div class="msg" [class.mine]="m.mine" [class.cont]="continues(conv.messages, i)">
+              <div
+                class="bubble"
+                [class.deleted]="m.deleted"
+                [title]="m.createdAt | date: 'medium' : undefined : language.current()"
+              >
                 @if (m.deleted) {
                   <em>{{ t('messages.deleted') }}</em>
                 } @else {
                   <p><hc-rich-text [text]="m.body" /></p>
                 }
-                <time [attr.datetime]="m.createdAt">{{
-                  m.createdAt | date: 'short' : undefined : language.current()
-                }}</time>
+                @if (ends(conv.messages, i)) {
+                  <time [attr.datetime]="m.createdAt">{{
+                    m.createdAt | date: 'short' : undefined : language.current()
+                  }}</time>
+                }
               </div>
               @if (!m.deleted) {
                 <button
@@ -189,7 +197,7 @@ const POLL_MS = 10_000;
     .log {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
       padding: 8px 0;
       min-height: 200px;
       max-height: 60vh;
@@ -203,6 +211,9 @@ const POLL_MS = 10_000;
       align-items: center;
       gap: 2px;
       max-width: min(85%, 640px);
+    }
+    .msg.cont {
+      margin-top: -6px;
     }
     .msg.mine {
       align-self: flex-end;
@@ -283,6 +294,14 @@ export class Conversation {
       if (document.visibilityState === 'visible' && this.c()) void this.load(this.id(), false);
     }, POLL_MS);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+
+  protected continues(list: DirectMessageView[], i: number): boolean {
+    return continuesGroup(list, i, side);
+  }
+
+  protected ends(list: DirectMessageView[], i: number): boolean {
+    return endsGroup(list, i, side);
   }
 
   /** Carga los últimos mensajes; al refrescar conserva los antiguos ya cargados. */

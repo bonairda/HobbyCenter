@@ -163,8 +163,9 @@ class NotificationController {
 		Map<String, Boolean> saved = store.preferences(CurrentUser.id());
 		return Arrays.stream(NotificationType.values())
 			.filter(t -> !t.mandatory)
-			// El aviso de solicitudes nuevas solo lo recibe quien las atiende
-			.filter(t -> t != NotificationType.SUPPORT_NEW || CurrentUser.hasAuthority("support.manage"))
+			// Los avisos de solicitudes nuevas y cerradas solo los recibe quien las atiende
+			.filter(t -> (t != NotificationType.SUPPORT_NEW && t != NotificationType.SUPPORT_CLOSED)
+					|| CurrentUser.hasAuthority("support.manage"))
 			.map(t -> new NotificationPreferenceView(t.name(), value(saved, t, NotificationStore.IN_APP),
 					value(saved, t, NotificationStore.EMAIL), value(saved, t, NotificationStore.WEB_PUSH)))
 			.toList();

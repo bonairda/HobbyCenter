@@ -597,10 +597,10 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET | `/support/ideas?q=&status=&sort=VOTES\|NEWEST` | 🔒 | Ideas ya revisadas; sin `status`, las cerradas van al final |
 | GET | `/support/tickets/{id}` | 🔒 | La propia, entera; una idea publicada, sin mensajes ni capturas; el resto, 404 |
 | PUT · DELETE | `/support/tickets/{id}/vote` | 🔒 | Votar o quitar el voto (422 `support-closed` si está cerrada) |
-| POST | `/support/tickets/{id}/messages` · `/support/tickets/{id}/solve` | 🔒 | Responde su autor (reabre un error o una ayuda cerrados) · «ya está solucionado» (422 `support-kind` en una idea) |
+| POST | `/support/tickets/{id}/messages` · `/support/tickets/{id}/solve` | 🔒 | Responde su autor (422 `support-closed` si está cerrada, [ADR-225](08-registro-decisiones.md#adr-225)) · «ya está solucionado» (422 `support-kind` en una idea) |
 | GET | `/admin/support/tickets?kind=&closed=&q=` · `/admin/support/tickets/{id}` | `support.manage` | Cola (lo que espera al equipo, primero) y detalle con autor y contexto |
 | PATCH | `/admin/support/tickets/{id}` | `support.manage` | `{status?, kind?, note?}`; sacar una idea de `NEW` la publica |
-| POST | `/admin/support/tickets/{id}/messages` | `support.manage` | Responder como equipo |
+| POST | `/admin/support/tickets/{id}/messages` | `support.manage` | Responder como equipo (422 `support-closed` si está cerrada) |
 | POST | `/me/devices/test` | 🔒 | Aviso de prueba a los dispositivos propios (10 por hora): `{devices, sent, error?}` |
 | GET | `/notifications/push-config` | 🔒 | Añade `mobile`: el servidor puede avisar a la app Android |
 
@@ -727,7 +727,7 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 | POST | `/me/ledger/purchases` | 🔐 | Varias cosas compradas de una vez, ya repartidas |
 | GET | `/me/ledger/quotes` | 🔐 | Lo que vale hoy cada carta, en mi moneda y en su idioma |
 | — | `/shops/{shopId}/ledger/trades…`, `/purchases` | 🔐 equipo | Lo mismo para una tienda |
-| GET · PUT | `/me/items/{itemId}/language-prices[/{language}]` | 🔐 | Precio de una carta por idioma; sin importe, se quita |
+| GET · PUT | `/me/items/{itemId}/language-prices[/{language}]` | 🔐 | Precio de una carta por idioma, con `origin` (`MINE`, `SHARED`, `ESTIMATED`) y `basedOn` ([ADR-223](08-registro-decisiones.md#adr-223)); sin importe, se quita el propio |
 | GET · PUT | `/me/record-preferences` | 🔐 | Lo que sale ya puesto al apuntar |
 
 `GET /me/ledger/lots` admite `purchase`. Errores nuevos: 429 `login-locked` y `rate-limited` (con `Retry-After`) en cualquier dirección, y 413 `image-too-large` al subir una imagen.

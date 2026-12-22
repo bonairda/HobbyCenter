@@ -22,8 +22,9 @@ export class MessagesService {
   constructor() {
     effect(() => {
       const logged = this.auth.isAuthenticated();
-      // Cada aviso nuevo (p. ej. un mensaje) vuelve a contar
+      // Cada aviso o mensaje nuevo vuelve a contar
       this.notifications.pushes();
+      this.notifications.chats();
       untracked(() => {
         clearInterval(this.timer);
         if (!logged || this.auth.impersonating()) {
@@ -39,7 +40,7 @@ export class MessagesService {
     inject(DestroyRef).onDestroy(() => clearInterval(this.timer));
   }
 
-  /** Al abrir un hilo del mercado o de una reserva: queda leído en la bandeja. */
+  /** Al abrir un hilo del mercado, de una reserva o de ayuda: queda leído en la bandeja. */
   read(source: 'MARKETPLACE' | 'RESERVATION' | 'SUPPORT', threadId: string): void {
     if (this.auth.impersonating()) return;
     this.api
