@@ -57,9 +57,12 @@ class CollectionController {
 
 	private final ReleaseReminderService reminders;
 
+	private final CardScanService scans;
+
 	CollectionController(CollectionService service, RecommendationService recommendations, WishlistAlertService alerts,
 			CollectionImportService importer, ValuationService valuation,
-			BulkEditService bulk, ReleaseReminderService reminders) {
+			BulkEditService bulk, ReleaseReminderService reminders, CardScanService scans) {
+		this.scans = scans;
 		this.reminders = reminders;
 		this.bulk = bulk;
 		this.valuation = valuation;
@@ -109,14 +112,16 @@ class CollectionController {
 			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) java.util.List<UUID> wishlist,
 			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED, description = "Estado de seguimiento por item") java.util.Map<UUID, String> tracking,
 			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED, description = "Con recordatorio para cuando salgan (ADR-178)") java.util.List<UUID> reminders,
-			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED, description = "Copias de lo que está repetido") java.util.Map<UUID, Integer> quantities) {
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED, description = "Copias de lo que está repetido") java.util.Map<UUID, Integer> quantities,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED, description = "Leídas con el escáner, por revisar (ADR-214)") java.util.List<UUID> toReview) {
 	}
 
 	@GetMapping("/me/items/ids")
 	MyItemIdsView listMyItemIds() {
 		var rows = service.myItemIds(CurrentUser.id());
 		return new MyItemIdsView(rows.get(true), rows.get(false), service.myTracking(CurrentUser.id()),
-				reminders.of(CurrentUser.id()), service.myQuantities(CurrentUser.id()));
+				reminders.of(CurrentUser.id()), service.myQuantities(CurrentUser.id()),
+				scans.itemsToReview(CurrentUser.id()));
 	}
 
 	@GetMapping("/me/items")

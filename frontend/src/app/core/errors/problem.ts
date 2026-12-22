@@ -184,6 +184,7 @@ export const KNOWN_PROBLEMS: ReadonlySet<string> = new Set([
   'system-template',
   'theme-unavailable',
   'too-many-links',
+  'too-many-scans',
   'topic-locked',
   'transaction-open',
   'type-not-available',

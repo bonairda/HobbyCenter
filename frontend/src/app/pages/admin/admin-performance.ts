@@ -42,7 +42,7 @@ export const SLOW_MS = 500;
       @if (failed(); as key) {
         <p class="notice error"><mat-icon>error</mat-icon> {{ t(key) }}</p>
       } @else if (!data()) {
-        <mat-progress-bar mode="indeterminate" />
+        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
       }
       @if (data(); as d) {
         <p class="muted">

@@ -69,6 +69,10 @@ export type { BulkOutcome } from './models/bulk-outcome';
 export type { BulkOutcomeView } from './models/bulk-outcome-view';
 export type { BulkReportsRequest } from './models/bulk-reports-request';
 export type { BulkUsersRequest } from './models/bulk-users-request';
+export type { CardScanChange } from './models/card-scan-change';
+export type { CardScanRequest } from './models/card-scan-request';
+export type { CardScanReview } from './models/card-scan-review';
+export type { CardScanView } from './models/card-scan-view';
 export type { CatalogLoadRequest } from './models/catalog-load-request';
 export type { CatalogLoadResult } from './models/catalog-load-result';
 export type { CatalogSourceView } from './models/catalog-source-view';
@@ -332,6 +336,7 @@ export type { PageResponseUserItemView } from './models/page-response-user-item-
 export type { PageResponseUserSummaryView } from './models/page-response-user-summary-view';
 export type { PartRatingRequest } from './models/part-rating-request';
 export type { PendingCountView } from './models/pending-count-view';
+export type { PendingScansView } from './models/pending-scans-view';
 export type { PerformanceView } from './models/performance-view';
 export type { PermissionView } from './models/permission-view';
 export type { PersonView } from './models/person-view';

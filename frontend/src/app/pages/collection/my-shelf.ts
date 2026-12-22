@@ -23,6 +23,7 @@ import { Api } from '../../api/api';
 import { exportMyItems } from '../../api/fn/collection-controller/export-my-items';
 import { getActiveHobby } from '../../api/fn/public-config-controller/get-active-hobby';
 import { getMyItemStats } from '../../api/fn/collection-controller/get-my-item-stats';
+import { countCardScans } from '../../api/fn/card-scans-controller/count-card-scans';
 import { listMyItems } from '../../api/fn/collection-controller/list-my-items';
 import { listTrackingStates } from '../../api/fn/collection-controller/list-tracking-states';
 import { CollectionStatsView } from '../../api/models/collection-stats-view';
@@ -113,6 +114,15 @@ type Shelf = 'collection' | 'wishlist';
         </div>
       }
 
+      @if (shelf() === 'collection' && toReview(); as pending) {
+        <p class="scanned">
+          <mat-icon>document_scanner</mat-icon>
+          <span>{{ t('scan.pending', { count: pending }) }}</span>
+          <a mat-stroked-button [routerLink]="['/h', hobby(), 'scan', 'review']">{{
+            t('scan.reviewThem')
+          }}</a>
+        </p>
+      }
       <div class="filters">
         <mat-form-field class="hc-search search" subscriptSizing="dynamic">
           <mat-label>{{ t('shelf.search' + shelf()) }}</mat-label>
@@ -297,6 +307,20 @@ type Shelf = 'collection' | 'wishlist';
     </ng-container>
   `,
   styles: `
+    .scanned {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 16px;
+      padding: 8px 12px;
+      border-radius: var(--hc-radius);
+      background: var(--mat-sys-tertiary-container);
+      color: var(--mat-sys-on-tertiary-container);
+      span {
+        flex: 1 1 200px;
+      }
+    }
     .head-actions {
       display: flex;
       flex-wrap: wrap;
@@ -448,6 +472,8 @@ export class MyShelf {
 
   private readonly sections = inject(HobbySections);
   protected readonly mine = inject(MyItems);
+  /** Cartas escaneadas por revisar (ADR-214). */
+  protected readonly toReview = signal(0);
   readonly hobby = input.required<string>();
   /** Sección elegida del hobby (p. ej. un juego de cartas, ADR-124). */
   private readonly section = computed(() => this.sections.current(this.hobby())?.code);
@@ -540,6 +566,10 @@ export class MyShelf {
             .invoke(getMyCollectionValue, { hobby: slug, section })
             .then((v) => this.value.set(v))
             .catch(() => this.value.set(null));
+          this.api
+            .invoke(countCardScans, { hobby: slug, section })
+            .then((c) => this.toReview.set(c.count))
+            .catch(() => this.toReview.set(0));
         }
         this.api
           .invoke(listTrackingStates, { slug })

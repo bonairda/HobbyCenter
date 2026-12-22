@@ -74,6 +74,7 @@
     "back": "Back to home"
   },
   "common": {
+    "loading": "Loading",
     "save": "Save",
     "saved": "Changes saved",
     "cancel": "Cancel",
@@ -122,6 +123,7 @@
     "forbidden": "You are not allowed to do this.",
     "entitlement-required": "Your plan does not include this feature.",
     "cannot-modify-self": "You cannot change your own account here.",
+    "too-many-scans": "You have too many cards to review. Review some before scanning more.",
     "version-conflict": "Someone else changed this data. Reload the page.",
     "registration-closed": "Registration is temporarily closed.",
     "slug-taken": "That identifier is already in use.",
@@ -3233,7 +3235,7 @@
     "read": "Read the card",
     "photo": "From a photo",
     "hintCode": "Place the barcode inside the frame; it is read automatically.",
-    "hintText": "Hold the card in front of the camera: it is found and read by itself, with no need to line it up. The name and, at the bottom, the set, number and year are read. Once it is still a photo is taken, read and deleted: it never leaves your device.",
+    "hintText": "Take a photo of the cover or box and it is looked up by the name printed on it. The photo is read on your device and deleted.",
     "blocked": {
       "prompt": "Scanning needs the camera, and it is not allowed yet. Allow it when asked.",
       "settings": "The camera is denied for HobbyCenter. Turn it on in settings: Permissions → Camera → Allow. It will start when you come back.",
@@ -3275,7 +3277,66 @@
     "footer": "Footer: set, number and year",
     "readAs": "Read on the card: {{read}}",
     "exact": "This is the printing",
-    "otherPrint": "Your printing is not in the catalogue. These are other printings of the same card; you can import yours below."
+    "otherPrint": "Your printing is not in the catalogue. These are other printings of the same card; you can import yours below.",
+    "torch": "Torch",
+    "mark": "Scanned, to review",
+    "markLong": "Added with the scanner. Check its language and printing.",
+    "pending": "{count, plural, one {1 scanned card to review} other {# scanned cards to review}}",
+    "reviewThem": "Review",
+    "cards": {
+      "hint": "Put a card in the frame and take the photo; move on to the next one without waiting. Each card is added to your collection by itself and marked for review. Photos never leave your device and are deleted once read.",
+      "anyLanguage": "Read it on the card",
+      "looking": "Put the card in the frame",
+      "far": "Move a little closer",
+      "ready": "Looking good",
+      "wait": "One moment, reading the previous ones",
+      "shoot": "Take photo",
+      "auto": "Automatic",
+      "photos": "Several photos",
+      "photosLeft": "{count, plural, one {1 photo left to read} other {# photos left to read}}",
+      "badPhotos": "{count, plural, one {1 photo could not be opened} other {# photos could not be opened}}",
+      "added": "{count, plural, =0 {None added yet} one {1 card added} other {# cards added}}",
+      "review": "Review ({{count}})",
+      "tray": "Scanned cards",
+      "noLanguage": "No language",
+      "copies": "{count, plural, one {1 copy} other {# copies}}",
+      "reprint": "Several identical printings: check which one it is",
+      "another": "Add another copy of {{title}}",
+      "other": "It is another card",
+      "undo": "Remove it from the collection",
+      "dismiss": "Dismiss",
+      "undone": "“{{title}}” removed from the collection",
+      "notSaved": "It could not be saved. Try again.",
+      "state": {
+        "waiting": "Waiting",
+        "reading": "Recognising…",
+        "repeated": "Same as the previous one. Press +1 if it is another copy.",
+        "choose": "Which one is it? Tap it",
+        "unknown": "Not recognised. Look it up by hand or take the photo again.",
+        "failed": "It could not be saved",
+        "added": "Added"
+      }
+    },
+    "review": {
+      "title": "Review your scans",
+      "lead": "They are already in your collection. Check their language and printing, fix what you need and approve them.",
+      "empty": "There are no cards left to review.",
+      "goOn": "Keep scanning",
+      "show": "Which cards to show",
+      "filters": {
+        "all": "All",
+        "choose": "To choose",
+        "language": "No language",
+        "reprint": "Several printings"
+      },
+      "pickAll": "Select all {{count}}",
+      "approve": "Approve",
+      "approveAll": "Approve all",
+      "ok": "It is right",
+      "remove": "Remove it from the collection",
+      "chooseFirst": "Choose which card it is first",
+      "done": "{count, plural, one {1 card reviewed} other {# cards reviewed}}"
+    }
   },
   "changelog": {
     "title": "What's new",

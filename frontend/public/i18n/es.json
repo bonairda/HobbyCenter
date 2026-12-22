@@ -74,6 +74,7 @@
     "back": "Volver al inicio"
   },
   "common": {
+    "loading": "Cargando",
     "save": "Guardar",
     "saved": "Cambios guardados",
     "cancel": "Cancelar",
@@ -122,6 +123,7 @@
     "forbidden": "No tienes permiso para hacer esto.",
     "entitlement-required": "Tu plan no incluye esta función.",
     "cannot-modify-self": "No puedes modificar tu propia cuenta desde aquí.",
+    "too-many-scans": "Tienes demasiadas cartas por revisar. Revisa algunas antes de seguir escaneando.",
     "version-conflict": "Otra persona ha modificado estos datos. Recarga la página.",
     "registration-closed": "El registro está cerrado temporalmente.",
     "slug-taken": "Ese identificador ya está en uso.",
@@ -3233,7 +3235,7 @@
     "read": "Leer la carta",
     "photo": "Desde una foto",
     "hintCode": "Coloca el código de barras dentro del recuadro; se lee solo.",
-    "hintText": "Pon la carta delante de la cámara: se encuentra y se lee sola, sin encajarla en ningún sitio. Se leen el nombre y, abajo, la colección, el número y el año. Cuando está quieta se le hace una foto, se lee y se borra: no sale de tu dispositivo.",
+    "hintText": "Haz una foto de la carátula o la caja y se busca por el nombre que lleva escrito. La foto se lee en tu dispositivo y se borra.",
     "blocked": {
       "prompt": "Para escanear hace falta la cámara y no tiene permiso. Dáselo cuando te lo pregunte.",
       "settings": "La cámara está denegada para HobbyCenter. Actívala en los ajustes: Permisos → Cámara → Permitir. Al volver, se encenderá sola.",
@@ -3275,7 +3277,66 @@
     "footer": "Pie: colección, número y año",
     "readAs": "Leído en la carta: {{read}}",
     "exact": "Es esta edición",
-    "otherPrint": "Tu edición no está en el catálogo. Estas son otras de la misma carta; abajo puedes importar la tuya."
+    "otherPrint": "Tu edición no está en el catálogo. Estas son otras de la misma carta; abajo puedes importar la tuya.",
+    "torch": "Linterna",
+    "mark": "Escaneada, por revisar",
+    "markLong": "Añadida con el escáner. Comprueba el idioma y la edición.",
+    "pending": "{count, plural, one {Hay 1 carta escaneada por revisar} other {Hay # cartas escaneadas por revisar}}",
+    "reviewThem": "Revisar",
+    "cards": {
+      "hint": "Pon una carta en el marco y haz la foto; sigue con la siguiente sin esperar. Cada carta se añade sola a tu colección y queda marcada para revisar. Las fotos no salen del móvil y se borran al leerlas.",
+      "anyLanguage": "Leerlo en la carta",
+      "looking": "Pon la carta en el marco",
+      "far": "Acércala un poco",
+      "ready": "Bien colocada",
+      "wait": "Un momento, leyendo las anteriores",
+      "shoot": "Hacer foto",
+      "auto": "Automático",
+      "photos": "Varias fotos",
+      "photosLeft": "{count, plural, one {Falta 1 foto por leer} other {Faltan # fotos por leer}}",
+      "badPhotos": "{count, plural, one {1 foto no se ha podido abrir} other {# fotos no se han podido abrir}}",
+      "added": "{count, plural, =0 {Aún no has añadido ninguna} one {1 carta añadida} other {# cartas añadidas}}",
+      "review": "Revisar ({{count}})",
+      "tray": "Cartas escaneadas",
+      "noLanguage": "Sin idioma",
+      "copies": "{count, plural, one {1 copia} other {# copias}}",
+      "reprint": "Hay varias ediciones iguales: comprueba cuál es",
+      "another": "Añadir otra copia de {{title}}",
+      "other": "Es otra carta",
+      "undo": "Quitarla de la colección",
+      "dismiss": "Descartar",
+      "undone": "«{{title}}» fuera de la colección",
+      "notSaved": "No se ha podido guardar. Inténtalo de nuevo.",
+      "state": {
+        "waiting": "En cola",
+        "reading": "Reconociendo…",
+        "repeated": "La misma que la anterior. Pulsa +1 si es otra copia.",
+        "choose": "¿Cuál es? Tócala",
+        "unknown": "No se ha reconocido. Búscala a mano o repite la foto.",
+        "failed": "No se ha podido guardar",
+        "added": "Añadida"
+      }
+    },
+    "review": {
+      "title": "Revisar lo escaneado",
+      "lead": "Ya están en tu colección. Comprueba el idioma y la edición, corrige lo que haga falta y dalas por buenas.",
+      "empty": "No queda ninguna carta por revisar.",
+      "goOn": "Seguir escaneando",
+      "show": "Qué cartas ver",
+      "filters": {
+        "all": "Todas",
+        "choose": "Por elegir",
+        "language": "Sin idioma",
+        "reprint": "Varias ediciones"
+      },
+      "pickAll": "Seleccionar las {{count}}",
+      "approve": "Están bien",
+      "approveAll": "Todas están bien",
+      "ok": "Está bien",
+      "remove": "Quitarla de la colección",
+      "chooseFirst": "Primero elige qué carta es",
+      "done": "{count, plural, one {1 carta revisada} other {# cartas revisadas}}"
+    }
   },
   "changelog": {
     "title": "Novedades",

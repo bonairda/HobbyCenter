@@ -915,6 +915,18 @@ export type { CloseMySession$Params as CloseMySession$Params } from './fn/securi
 export { closeMySession as closeMySession } from './fn/security-controller/close-my-session';
 export type { ResetUserMfa$Params as ResetUserMfa$Params } from './fn/security-controller/reset-user-mfa';
 export { resetUserMfa as resetUserMfa } from './fn/security-controller/reset-user-mfa';
+export type { ListCardScans$Params as ListCardScans$Params } from './fn/card-scans-controller/list-card-scans';
+export { listCardScans as listCardScans } from './fn/card-scans-controller/list-card-scans';
+export type { AddCardScan$Params as AddCardScan$Params } from './fn/card-scans-controller/add-card-scan';
+export { addCardScan as addCardScan } from './fn/card-scans-controller/add-card-scan';
+export type { ChangeCardScans$Params as ChangeCardScans$Params } from './fn/card-scans-controller/change-card-scans';
+export { changeCardScans as changeCardScans } from './fn/card-scans-controller/change-card-scans';
+export type { ReviewCardScans$Params as ReviewCardScans$Params } from './fn/card-scans-controller/review-card-scans';
+export { reviewCardScans as reviewCardScans } from './fn/card-scans-controller/review-card-scans';
+export type { CountCardScans$Params as CountCardScans$Params } from './fn/card-scans-controller/count-card-scans';
+export { countCardScans as countCardScans } from './fn/card-scans-controller/count-card-scans';
+export type { UndoCardScan$Params as UndoCardScan$Params } from './fn/card-scans-controller/undo-card-scan';
+export { undoCardScan as undoCardScan } from './fn/card-scans-controller/undo-card-scan';
 export type { CreateGoogleLinkToken$Params as CreateGoogleLinkToken$Params } from './fn/o-auth-controller/create-google-link-token';
 export { createGoogleLinkToken as createGoogleLinkToken } from './fn/o-auth-controller/create-google-link-token';
 export type { ExchangeAppLoginCode$Params as ExchangeAppLoginCode$Params } from './fn/o-auth-controller/exchange-app-login-code';

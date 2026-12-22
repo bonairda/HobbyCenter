@@ -129,6 +129,9 @@ export interface ItemCardData {
               owned() ? t('items.inCollection') : t('items.inWishlist')
             }}</span>
           }
+          @if (toReview()) {
+            <span class="tag review">{{ t('scan.mark') }}</span>
+          }
           @if (showStatus() && i.status && i.status !== 'PUBLISHED') {
             <span class="status" [class]="i.status">{{ t('items.status.' + i.status) }}</span>
           }
@@ -356,6 +359,10 @@ export interface ItemCardData {
       background: var(--mat-sys-tertiary-container);
       color: var(--mat-sys-on-tertiary-container);
     }
+    .tag.review {
+      background: var(--mat-sys-tertiary-container);
+      color: var(--mat-sys-on-tertiary-container);
+    }
     .status {
       background: var(--mat-sys-secondary-container);
       color: var(--mat-sys-on-secondary-container);
@@ -489,5 +496,6 @@ export class ItemCard {
   /** Rejilla (por defecto) o fila de lista. */
   readonly layout = input<'grid' | 'list'>('grid');
   protected readonly owned = computed(() => this.mine.collection().has(this.item().id));
+  protected readonly toReview = computed(() => this.mine.toReview().has(this.item().id));
   protected readonly wished = computed(() => this.mine.wishlist().has(this.item().id));
 }

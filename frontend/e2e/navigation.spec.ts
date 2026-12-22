@@ -268,6 +268,6 @@ test.describe('escanear en el móvil (ADR-151)', () => {
     await page.screenshot({ path: 'test-results/scan-denied.png' });
     await dialog.getByRole('button', { name: 'Dar permiso' }).click();
     await expect(page.locator('.camera.on')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Leer la carta' })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: 'Hacer foto' })).toBeInViewport({ ratio: 1 });
   });
 });

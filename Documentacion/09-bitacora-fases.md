@@ -13,6 +13,20 @@ Plantilla:
 
 ---
 
+## Escanear muchas cartas seguidas (0.28.7) — 2026-12-22
+
+**Hecho**, a petición del propietario, porque el escáner fallaba y era lento:
+- **Cámara que guía y foto enderezada**, con botón o automática ([ADR-213](08-registro-decisiones.md#adr-213)).
+- **Las cartas entran solas** y quedan por revisar, con su pantalla ([ADR-214](08-registro-decisiones.md#adr-214)).
+- **Cola en segundo plano** y lectura del idioma ([ADR-215](08-registro-decisiones.md#adr-215)).
+- **Arreglo:** al recargar la pantalla de escanear, el navegador podía dejar la cámara en negro.
+
+**Limitaciones:** las cartas que no están en el catálogo no se reconocen por el dibujo (de Magic y Yu-Gi-Oh! hay pocas). El japonés, el coreano y el chino no se detectan. Un brillo fuerte sigue siendo lo que peor va.
+
+**Sin probar:** en un móvil de verdad; las medidas son con fotos simuladas.
+
+---
+
 ## Series, anime, manga y videojuegos; hobbies nuevos (0.28.6) — 2026-12-22
 
 **Hecho**, a petición del propietario y mirando las pantallas con 100 fichas reales:

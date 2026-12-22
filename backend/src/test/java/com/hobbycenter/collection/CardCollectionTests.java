@@ -41,6 +41,88 @@ class CardCollectionTests {
 	private final String tag = UUID.randomUUID().toString().substring(0, 8);
 
 	@Test
+	void scannedCardsEnterTheCollectionAndWaitForReview() throws Exception {
+		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		LoggedIn eva = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		UUID a = card("Escaneada", "11", 100);
+		UUID b = card("Parecida", "12", 100);
+		UUID first = UUID.randomUUID();
+		UUID second = UUID.randomUUID();
+		UUID doubt = UUID.randomUUID();
+		String body = "{\"id\":\"%s\",\"itemId\":\"%s\",\"alternatives\":[\"%s\"],\"language\":%s,\"condition\":\"NEAR_MINT\",\"sure\":true}";
+
+		// El mismo envío repetido no añade otra copia; otra carta igual, sí
+		for (int i = 0; i < 2; i++) {
+			assertThat(send(ana, "POST", "/me/scans", body.formatted(first, a, b, "\"ES\""))).hasStatusOk().bodyJson().satisfies(json -> {
+				assertThat(json).extractingPath("$.item.id").isEqualTo(a.toString());
+				assertThat(json).extractingPath("$.language").isEqualTo("ES");
+				assertThat(json).extractingPath("$.copies").isEqualTo(1);
+			});
+		}
+		assertThat(send(ana, "POST", "/me/scans", body.formatted(second, a, b, "null"))).bodyJson().extractingPath("$.copies").isEqualTo(2);
+		assertThat(send(ana, "GET", "/me/items/" + a, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.quantity").isEqualTo(2);
+			assertThat(json).extractingPath("$.languages.ES").isEqualTo(1);
+			assertThat(json).extractingPath("$.condition").isEqualTo("NEAR_MINT");
+			assertThat(json).extractingPath("$.acquiredAt").isEqualTo(LocalDate.now(clock).toString());
+		});
+		assertThat(send(ana, "GET", "/me/items/ids", null)).bodyJson().extractingPath("$.toReview").asArray().containsExactly(a.toString());
+
+		// Con dudas no entra en la colección hasta elegirla
+		assertThat(send(ana, "POST", "/me/scans",
+				"{\"id\":\"%s\",\"alternatives\":[\"%s\",\"%s\"],\"sure\":false}".formatted(doubt, b, a))).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.item").isNull();
+			assertThat(json).extractingPath("$.alternatives[0].id").isEqualTo(b.toString());
+		});
+		assertThat(send(ana, "GET", "/me/items/" + b, null)).bodyJson().extractingPath("$.inCollection").isEqualTo(false);
+		send(ana, "POST", "/me/scans/reviewed", "{\"ids\":[\"%s\"]}".formatted(doubt));
+		assertThat(send(ana, "GET", "/me/scans?hobby=tcg", null)).bodyJson().extractingPath("$").asArray().hasSize(3);
+		assertThat(send(ana, "GET", "/me/scans/count?hobby=tcg&section=POKEMON", null)).bodyJson().extractingPath("$.count").isEqualTo(3);
+		assertThat(send(ana, "GET", "/me/scans/count?hobby=tcg&section=MAGIC", null)).bodyJson().extractingPath("$.count").isEqualTo(0);
+		assertThat(send(ana, "PATCH", "/me/scans", "{\"ids\":[\"%s\"],\"itemId\":\"%s\",\"language\":\"JA\"}".formatted(doubt, b)))
+			.bodyJson().extractingPath("$[0].copies").isEqualTo(1);
+		assertThat(send(ana, "GET", "/me/items/" + b, null)).bodyJson().extractingPath("$.languages.JA").isEqualTo(1);
+
+		// El idioma se corrige solo en las copias escaneadas
+		send(ana, "PATCH", "/me/scans", "{\"ids\":[\"%s\",\"%s\"],\"language\":\"EN\"}".formatted(first, second));
+		assertThat(send(ana, "GET", "/me/items/" + a, null)).bodyJson().extractingPath("$.languages").asMap()
+			.containsOnly(org.assertj.core.api.Assertions.entry("EN", 2));
+
+		// Era la otra: sale una copia de una y entra en la otra
+		send(ana, "PATCH", "/me/scans", "{\"ids\":[\"%s\"],\"itemId\":\"%s\"}".formatted(second, b));
+		assertThat(send(ana, "GET", "/me/items/" + a, null)).bodyJson().extractingPath("$.quantity").isEqualTo(1);
+		assertThat(send(ana, "GET", "/me/items/" + b, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.quantity").isEqualTo(2);
+			assertThat(json).extractingPath("$.languages.EN").isEqualTo(1);
+		});
+
+		// Nadie más las ve ni las toca
+		assertThat(send(eva, "GET", "/me/scans?hobby=tcg", null)).bodyJson().extractingPath("$").asArray().isEmpty();
+		send(eva, "DELETE", "/me/scans/" + first, null);
+		assertThat(send(eva, "POST", "/me/scans", body.formatted(first, a, b, "null"))).hasStatus(409);
+		assertThat(send(eva, "GET", "/me/items/" + a, null)).bodyJson().extractingPath("$.inCollection").isEqualTo(false);
+
+		// Deshacer dos veces quita una; revisada, se queda y pierde la marca
+		send(ana, "DELETE", "/me/scans/" + second, null);
+		send(ana, "DELETE", "/me/scans/" + second, null);
+		assertThat(send(ana, "GET", "/me/items/" + b, null)).bodyJson().extractingPath("$.quantity").isEqualTo(1);
+		send(ana, "POST", "/me/scans/reviewed", "{\"itemId\":\"%s\"}".formatted(a));
+		assertThat(send(ana, "GET", "/me/items/ids", null)).bodyJson().extractingPath("$.toReview").asArray().containsExactly(b.toString());
+		send(ana, "DELETE", "/me/scans/" + doubt, null);
+		assertThat(send(ana, "GET", "/me/items/" + b, null)).bodyJson().extractingPath("$.inCollection").isEqualTo(false);
+
+		// Dos cartas iguales leídas a la vez son dos copias
+		var threads = new java.util.ArrayList<Thread>();
+		for (int i = 0; i < 4; i++) {
+			threads.add(Thread.ofVirtual().start(() -> send(ana, "POST", "/me/scans", body.formatted(UUID.randomUUID(), b, a, "\"ES\""))));
+		}
+		for (Thread t : threads) {
+			t.join();
+		}
+		assertThat(send(ana, "GET", "/me/items/" + b, null)).bodyJson().extractingPath("$.quantity").isEqualTo(4);
+	}
+
+	@Test
 	void cardsKeepTheirLanguageAndAreFilteredByIt() {
 		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
 		UUID a = card("Uno", "1", 2500);

@@ -379,7 +379,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
 | GET | `/items/scan/code?hobby=&section=&code=` | 🔓 | Items publicados del hobby con ese código (EAN-8/13, UPC-A, ITF-14 o ISBN-10; guiones y espacios se ignoran) o un equivalente; `ItemCardView[]` (máx. 10). 400 `invalid-code`, 404 hobby |
-| POST | `/items/scan/text` `{hobby, section, text, footer, picture}` | 🔒 | `{items, exactItemId, reading, nameFound, seen}`: candidatos para el nombre y el pie de la carta (ADR-127); `exactItemId` es esa misma impresión y `reading`, lo entendido del pie (`setCode`, `number`, `total`, `year`, `passcode`). Texto (≤ 2000; hasta 12 líneas útiles), mejor coincidencia primero; `nameFound` si se llama como lo leído (ADR-152). `picture`: huella del dibujo de la foto (base64, 27 variantes; nunca la foto), que añade y sube las cartas de dibujo parecido; `seen` si el dibujo es el de `exactItemId` con seguridad (ADR-159); 400 si `picture` no tiene la forma esperada. 429 `rate-limited` (60/min) |
+| POST | `/items/scan/text` `{hobby, section, text, footer, picture}` | 🔒 | `{items, exactItemId, reading, nameFound, seen, sameArt}`: candidatos para el nombre y el pie de la carta (ADR-127); `exactItemId` es esa misma impresión y `reading`, lo entendido del pie (`setCode`, `number`, `total`, `year`, `passcode`). Texto (≤ 2000; hasta 12 líneas útiles), mejor coincidencia primero; `nameFound` si se llama como lo leído (ADR-152). `picture`: huella del dibujo de la foto (base64, 27 variantes; nunca la foto), que añade y sube las cartas de dibujo parecido; `seen` si el dibujo es el de `exactItemId` con seguridad (ADR-159); 400 si `picture` no tiene la forma esperada. `sameArt`: el dibujo es seguro pero lo llevan varias y no se sabe cuál (ADR-213). 429 `rate-limited` (300/min) |
 | POST | `/items/{id}/codes` `{code}` | 🔒 | Asocia el código confirmado al item publicado (idempotente; 404 si no es público; 429 a partir de 60/h) → 204 |
 | GET · DELETE | `/items/{id}/codes` · `/items/{id}/codes/{code}` | 🛡️ `content.item.write` | Códigos aprendidos del item; quitar uno (404 si no está) |
 | GET | `/releases` | 🔓 | Versiones publicadas, la más alta primero: `[{version, releasedOn, title}]` (título según `Accept-Language`) |
@@ -697,6 +697,18 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 | GET | `/admin/performance` | `audit.read` | Tiempos de cada dirección, conexiones y avisos internos sin entregar |
 
 `POST /me/dashboards` admite `copyOf`, el id de un panel público.
+
+## 0.28.7 · Cartas escaneadas ([ADR-214](08-registro-decisiones.md#adr-214))
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| POST | `/me/scans` `{id, itemId, alternatives, language, condition, sure}` | 🔐 | Añade una copia a la colección y la deja por revisar. Sin `itemId`, solo guarda las alternativas. Repetir el `id` no añade otra. 422 `too-many-scans` a partir de 3.000 |
+| GET | `/me/scans?hobby=&section=` · `/me/scans/count` | 🔐 | Las que faltan por revisar, o cuántas |
+| PATCH | `/me/scans` `{ids, itemId, language, condition}` | 🔐 | Corrige esas copias; `itemId`, de una en una |
+| POST | `/me/scans/reviewed` `{ids}` o `{itemId}` | 🔐 | Ya están bien. Las que faltan por elegir se quedan |
+| DELETE | `/me/scans/{id}` | 🔐 | Quita esa copia de la colección |
+
+`GET /me/items/ids` lleva además `toReview`.
 
 ## 0.28.6 · Sin rutas nuevas
 
