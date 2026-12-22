@@ -61,6 +61,7 @@ test('móvil: las pantallas principales caben a lo ancho', async ({ page, reques
     '/import',
     '/lists',
     '/money',
+    '/ledger',
     '/money?period=WEEK',
     '/support',
     '/support/new?kind=BUG',

@@ -55,7 +55,7 @@ class ActivityCatalogService implements ActivityCatalog {
 
 	@Override
 	public List<ActivityEntry> recent(UUID actorId, UUID viewer, int limit) {
-		return service.recent(actorId, viewer, Math.clamp(limit, 1, 20))
+		return service.recent(actorId, viewer, Math.clamp(limit, 1, 50))
 			.stream()
 			.map(a -> new ActivityEntry(a.id(), a.verb(), title(a), a.statusLabel(),
 					a.item() == null ? null : a.item().id(), a.item() == null ? null : a.item().hobby(),

@@ -2532,3 +2532,46 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 - **Para verlo:** la página `/money` y dos widgets, `SPENDING` y `COLLECTION_VALUE`, con su periodo. Pide `stats.advanced`. En un panel público salen como privados.
 
 **Consecuencias:** los precios empiezan a apuntarse al instalar esta versión: las subidas y bajadas aparecen a partir del segundo día, y no se pueden reconstruir las de antes.
+
+### ADR-195 · Anime, manga, manhwa, manhua y novelas por separado <a id="adr-195"></a>
+**Contexto:** petición del propietario: separar anime y manga como las cartas se separan por juego. Las secciones ([ADR-124](#adr-124)) solo valían para un hobby con un único tipo de contenido.
+
+**Decisión:**
+- El atributo que hace de sección lo dice cada tipo de contenido, en `content_types.section_attribute`. Dos tipos de un hobby pueden compartirlo: en anime y manga es `origin`, con «Anime» en uno y «Manga», «Manhwa», «Manhua» y «Novelas ligeras» en el otro.
+- Se elige al entrar y vale para todo el hobby, igual que en las cartas. El tipo de contenido sale de la sección.
+- Un manga sin origen conocido, o de un país sin nombre propio, es «Manga».
+- Las comunidades, las fuentes de noticias y los productos propios de tienda que había sin sección pasan a «Anime».
+
+**Consecuencias:** «Manhwa» sigue siendo del tipo de contenido Manga: sus estados y su progreso no cambian.
+
+### ADR-196 · Paneles con tamaño fijo y sin límite de items <a id="adr-196"></a>
+**Contexto:** petición del propietario: un bloque sin contenido encogía y descuadraba el panel (así lo pedía el [ADR-114](#adr-114)), y no se podían ver más de 12 items.
+
+**Decisión:**
+- Cada bloque ocupa siempre lo que se eligió en el editor, tenga o no contenido. Lo que no cabe se desplaza dentro. En el móvil, a una columna, crece con lo que tiene, sin bajar de su alto.
+- El número de items se puede quitar («Sin límite», que se guarda como 0) en los bloques de items, logros y comunidades. Noticias y actividad llegan a 50.
+
+**Consecuencias:** «Sin límite» enseña como mucho 1.000, para que el panel no se quede parado con una colección muy grande.
+
+### ADR-197 · Compras y ventas, para personas y tiendas <a id="adr-197"></a>
+**Contexto:** petición del propietario: seguir de forma sencilla lo que se compra y se vende, y saber cuánto se ha ganado o perdido. «Gastos y valor» ([ADR-194](#adr-194)) sale de la colección, así que lo vendido desaparece de sus cuentas.
+
+**Decisión:**
+- **Módulo propio, `ledger`**, con una tabla de lotes: qué, cuántos, por cuánto se compró y, si se vendió, por cuánto y con qué gastos. Los importes son del lote entero. Vender parte de un lote lo divide.
+- **Vale para una persona o para una tienda**, con las mismas reglas y la misma pantalla. En una tienda lo ve todo el equipo y lo cambian el dueño y los encargados.
+- **Ganancia** = cobrado − gastos − lo que costó. Sin precio de compra no se cuenta como ganancia: se avisa aparte. Las monedas no se mezclan.
+- **Lo que ya sabe la aplicación se apunta solo:** un acuerdo del mercado completado (venta para uno, compra para el otro) y un pedido de tienda entregado. Los intercambios sin dinero, no.
+- **Desde la colección:** «Traer de mi colección» apunta lo que tiene precio de compra, sin repetir. «Lo he vendido», en el menú de una tarjeta, abre la venta ya rellena. Tocar además la colección se elige en cada apunte.
+- **Fecha de compra:** al añadir algo a mano sin fecha, es la de hoy. Al importar no se inventa.
+
+**Consecuencias:** es gratis para todos. Borrar algo de la colección no borra su apunte, y borrar un apunte no toca la colección.
+
+### ADR-198 · Añadir y cambiar de estado sin entrar en la ficha <a id="adr-198"></a>
+**Contexto:** petición del propietario: añadir cartas desde el catálogo obligaba a abrir cada una.
+
+**Decisión:**
+- `hc-quick-add` va en todas las tarjetas de item: añadir, sumar o quitar copias, lista de deseos y un menú con todos los estados. En filas estrechas (paneles, inicio del hobby), solo el menú.
+- Cada botón sale si el tipo de contenido lo admite, y un item que aún no ha salido no se puede añadir ni completar ([ADR-178](#adr-178)).
+- Responde al momento y, si el servidor falla, vuelve atrás. Varias pulsaciones seguidas de «+» se guardan juntas.
+- Quitar la última copia se puede deshacer, con su precio, notas e idiomas.
+- `/me/items/ids` dice también las copias de cada item, y `MyItems` las tiene al día en todas las pantallas.

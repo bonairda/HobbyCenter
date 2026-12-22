@@ -89,7 +89,7 @@ class CommunityCatalogService implements CommunityCatalog {
 			.param("u", userId)
 			.param("all", includePrivate)
 			.param("hobby", hobbyId)
-			.param("limit", Math.clamp(limit, 1, 20))
+			.param("limit", Math.clamp(limit, 1, 1000))
 			.query((rs, n) -> new CommunityEntry(rs.getString("slug"), rs.getString("name"), rs.getString("visibility"),
 					rs.getInt("member_count"), rs.getString("role"),
 					FileCatalog.thumbUrl(rs.getObject("avatar_file_id", UUID.class)),

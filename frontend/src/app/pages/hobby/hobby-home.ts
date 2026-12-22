@@ -1,6 +1,5 @@
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
-import { CoverPlaceholder } from '../../shared/cover-placeholder';
 import { HobbyDashboard } from './hobby-dashboard';
 import { HobbyDiscover } from './hobby-discover';
 import { HobbyMine } from './hobby-mine';
@@ -12,7 +11,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { FollowedHobbies } from '../../core/collection/followed-hobbies.service';
-import { MyItems } from '../../core/collection/my-items.service';
+import { ItemCard } from '../../shared/item-card';
 import { getActiveHobby } from '../../api/fn/public-config-controller/get-active-hobby';
 import { listMyRecommendations } from '../../api/fn/collection-controller/list-my-recommendations';
 import { CollectionItemRef } from '../../api/models/collection-item-ref';
@@ -28,7 +27,7 @@ import { ImportPrompt } from './import-prompt';
 @Component({
   selector: 'hc-hobby-home',
   imports: [
-    CoverPlaceholder,
+    ItemCard,
     HobbyDashboard,
     HobbyDiscover,
     HobbyMine,
@@ -114,28 +113,7 @@ import { ImportPrompt } from './import-prompt';
               <p class="meta">{{ t('hobby.recommendationsLead') }}</p>
               <div class="rec-list">
                 @for (r of recommendations(); track r.id) {
-                  <a class="rec" [routerLink]="['/h', r.hobby, 'items', r.id]">
-                    @if (mine.collection().has(r.id)) {
-                      <span class="hc-mark owned" [attr.aria-label]="t('items.inCollection')"
-                        ><mat-icon>check</mat-icon></span
-                      >
-                    } @else if (mine.wishlist().has(r.id)) {
-                      <span class="hc-mark wished" [attr.aria-label]="t('items.inWishlist')"
-                        ><mat-icon>favorite</mat-icon></span
-                      >
-                    }
-                    @if (r.coverUrl && !brokenCovers().has(r.id)) {
-                      <img [src]="r.coverUrl" alt="" loading="lazy" (error)="coverFailed(r.id)" />
-                    } @else {
-                      <span class="nocover"
-                        ><hc-cover-placeholder
-                          [title]="r.title"
-                          [icon]="r.contentTypeIcon"
-                          [hobby]="r.hobby"
-                      /></span>
-                    }
-                    <span class="rec-title">{{ r.title }}</span>
-                  </a>
+                  <hc-item-card [item]="r" />
                 }
               </div>
             </section>
@@ -143,7 +121,7 @@ import { ImportPrompt } from './import-prompt';
 
           <h2>{{ t('hobby.contentTypes') }}</h2>
           <div class="grid">
-            @for (ct of d.contentTypes; track ct.code) {
+            @for (ct of typesOf(d.contentTypes); track ct.code) {
               <a class="tile" [routerLink]="['/h', d.hobby.slug, 'catalog', ct.code]">
                 <mat-card appearance="outlined">
                   <mat-card-content>
@@ -165,36 +143,9 @@ import { ImportPrompt } from './import-prompt';
   styles: `
     .rec-list {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
       gap: 12px;
       margin-bottom: 24px;
-    }
-    .rec {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      text-decoration: none;
-      color: inherit;
-      img,
-      .nocover {
-        position: relative;
-        display: block;
-        width: 100%;
-        aspect-ratio: 3 / 4;
-        object-fit: contain;
-        background: var(--mat-sys-surface-container);
-        border-radius: var(--hc-radius-sm);
-        overflow: hidden;
-      }
-    }
-    .rec-title {
-      font: var(--mat-sys-body-medium);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
     }
     .head {
       display: flex;
@@ -384,7 +335,6 @@ import { ImportPrompt } from './import-prompt';
 })
 export class HobbyHome {
   private readonly api = inject(Api);
-  protected readonly mine = inject(MyItems);
   private readonly language = inject(LanguageService);
   readonly hobby = input.required<string>();
   protected readonly detail = signal<HobbyDetailView | null>(null);
@@ -397,16 +347,16 @@ export class HobbyHome {
   private readonly hobbySections = inject(HobbySections);
   /** Sección elegida (p. ej. un juego de cartas, ADR-124). */
   protected readonly section = computed(() => this.hobbySections.current(this.hobby()));
+  /** Con sección, solo su tipo: en Anime no hace falta llevar a Manga (ADR-195). */
+  protected typesOf<T extends { code: string }>(types: T[]): T[] {
+    const only = this.section()?.contentType;
+    return only ? types.filter((t) => t.code === only) : types;
+  }
   protected readonly sectionCode = computed(() => this.section()?.code);
   /** Recomendaciones cuya imagen no cargó: llevan el marcador con las iniciales. */
-  protected readonly brokenCovers = signal(new Set<string>());
   /** Se importa a la colección o al seguimiento: hace falta uno de los dos. */
   protected canImport(modules: string[]): boolean {
     return modules.includes('COLLECTION') || modules.includes('TRACKING');
-  }
-
-  protected coverFailed(id: string): void {
-    this.brokenCovers.update((s) => new Set(s).add(id));
   }
 
   private readonly hobbyNav = computed(() =>

@@ -1,4 +1,4 @@
-import { inject, Injectable, Signal, signal, WritableSignal } from '@angular/core';
+import { computed, inject, Injectable, Signal, signal, WritableSignal } from '@angular/core';
 import { Api } from '../../api/api';
 import { listTrackingStates } from '../../api/fn/collection-controller/list-tracking-states';
 import { getActiveHobby } from '../../api/fn/public-config-controller/get-active-hobby';
@@ -35,6 +35,14 @@ export interface QuickState {
   icon: string;
 }
 
+/** Lo que se puede hacer con un tipo de contenido sin entrar en la ficha. */
+export interface QuickOffer {
+  collect: boolean;
+  wish: boolean;
+  /** Todos sus estados de seguimiento; vacío si no se sigue. */
+  states: TrackingStateView[];
+}
+
 /** Los botones de un tipo de contenido de un hobby; null si ese tipo no se sigue. */
 export type TypeTracking = QuickState[] | null;
 
@@ -52,14 +60,30 @@ const ICONS: Record<QuickKind, string> = {
 @Injectable({ providedIn: 'root' })
 export class QuickTracking {
   private readonly api = inject(Api);
-  private readonly loaded = new Map<string, WritableSignal<TypeTracking>>();
+  private readonly loaded = new Map<string, WritableSignal<QuickOffer | null>>();
+  private readonly tracking = new Map<string, Signal<TypeTracking>>();
 
   /** Null mientras carga, si el hobby no tiene seguimiento o si ese tipo no se sigue. */
   forType(slug: string, type: string): Signal<TypeTracking> {
     const key = slug + '|' + type;
+    let s = this.tracking.get(key);
+    if (!s) {
+      const offer = this.offer(slug, type);
+      s = computed(() => {
+        const quick = pick(offer()?.states ?? []);
+        return quick.length ? quick : null;
+      });
+      this.tracking.set(key, s);
+    }
+    return s;
+  }
+
+  /** Qué ofrece un tipo; null mientras carga. */
+  offer(slug: string, type: string): Signal<QuickOffer | null> {
+    const key = slug + '|' + type;
     let s = this.loaded.get(key);
     if (!s) {
-      s = signal<TypeTracking>(null);
+      s = signal<QuickOffer | null>(null);
       this.loaded.set(key, s);
       const target = s;
       Promise.all([
@@ -67,10 +91,13 @@ export class QuickTracking {
         this.api.invoke(listTrackingStates, { slug, type }),
       ])
         .then(([hobby, states]) => {
-          const trackable = hobby.contentTypes.some((t) => t.code === type && t.trackable);
-          if (!hobby.hobby.modules.includes('TRACKING') || !trackable) return;
-          const quick = pick(states);
-          if (quick.length) target.set(quick);
+          const found = hobby.contentTypes.find((t) => t.code === type);
+          const modules = hobby.hobby.modules;
+          target.set({
+            collect: !!found?.collectible && modules.includes('COLLECTION'),
+            wish: !!found && modules.includes('WISHLIST'),
+            states: found?.trackable && modules.includes('TRACKING') ? states : [],
+          });
         })
         .catch(() => this.loaded.delete(key));
     }

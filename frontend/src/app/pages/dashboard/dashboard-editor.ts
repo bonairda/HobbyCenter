@@ -215,17 +215,26 @@ const HEIGHTS = [1, 2, 3, 4];
               @if (configuring() === w.key) {
                 <div class="config">
                   @if ('limit' in schema(w)) {
-                    <mat-form-field subscriptSizing="dynamic">
-                      <mat-label>{{ t('dashboard.config.limit') }}</mat-label>
-                      <input
-                        matInput
-                        type="number"
-                        [min]="1"
-                        [max]="12"
-                        [ngModel]="w.config['limit']"
-                        (ngModelChange)="configure(w, 'limit', $event)"
-                      />
-                    </mat-form-field>
+                    @if (w.config['limit'] !== 0) {
+                      <mat-form-field subscriptSizing="dynamic">
+                        <mat-label>{{ t('dashboard.config.limit') }}</mat-label>
+                        <input
+                          matInput
+                          type="number"
+                          [min]="1"
+                          [max]="limits(w).max"
+                          [ngModel]="w.config['limit']"
+                          (ngModelChange)="configure(w, 'limit', $event)"
+                        />
+                      </mat-form-field>
+                    }
+                    @if (limits(w).free) {
+                      <mat-slide-toggle
+                        [checked]="w.config['limit'] === 0"
+                        (change)="patchLimit(w, $event.checked ? 0 : 6)"
+                        >{{ t('dashboard.config.unlimited') }}</mat-slide-toggle
+                      >
+                    }
                   }
                   @if ('status' in schema(w)) {
                     <mat-form-field subscriptSizing="dynamic">
@@ -634,8 +643,19 @@ export class DashboardEditor {
   }
 
   protected configure(w: EditWidget, field: string, value: unknown): void {
-    const v = field === 'limit' ? Math.max(1, Math.min(12, Number(value) || 1)) : value;
+    const v =
+      field === 'limit' ? Math.max(1, Math.min(this.limits(w).max, Number(value) || 1)) : value;
     this.patch(w.key, { config: { ...w.config, [field]: v } });
+  }
+
+  /** Hasta cuántos se pueden pedir y si se puede quitar el límite (0, ADR-196). */
+  protected limits(w: EditWidget): { max: number; free: boolean } {
+    const spec = this.schema(w)['limit'] as { min?: number; max?: number } | undefined;
+    return { max: spec?.max ?? 12, free: spec?.min === 0 };
+  }
+
+  protected patchLimit(w: EditWidget, limit: number): void {
+    this.patch(w.key, { config: { ...w.config, limit } });
   }
 
   protected remove(key: number): void {

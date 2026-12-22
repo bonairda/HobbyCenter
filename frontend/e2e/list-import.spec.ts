@@ -46,7 +46,7 @@ test('seguimiento: traer mi lista de otra web', async ({ page, request }) => {
   });
 
   await login(page, account);
-  await page.goto('/h/anime-manga/tracking');
+  await page.goto('/h/anime-manga/tracking?section=ANIME');
   await page.getByRole('link', { name: 'Traer mi lista de otra web' }).click();
   await page.getByLabel('Tu usuario').fill('nadie');
   await page.getByRole('button', { name: 'Leer mi lista' }).click();

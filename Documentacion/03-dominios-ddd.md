@@ -245,6 +245,15 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 
 - **Tu año (Fase 26, [ADR-103](08-registro-decisiones.md#adr-103)):** `YearReviewService` junta lo público de Collection con las reseñas, los logros y los retos de un año.
 
+## Ledger <a id="ledger"></a>
+**Paquete:** `ledger` · **Versión:** 0.28.3 ([ADR-197](08-registro-decisiones.md#adr-197))
+
+- **Agregado:** lote (`ledger_lots`): lo comprado y, si se vendió, su venta. Es de una persona o de una tienda, nunca de las dos.
+- **Invariantes:** un lote vendido no se vuelve a vender (se deshace antes); no se venden más unidades de las que tiene; la venta no es anterior a la compra ni futura; lo que se apunta solo no se repite.
+- **API pública:** `LedgerBooks` (cuentas de una persona o de una tienda), que usan Shops (pantalla y pedidos entregados) y Marketplace (acuerdos completados).
+- **Datos personales:** exporta los lotes de la persona y los borra al anonimizarla. Los de una tienda son de la tienda.
+- **Depende de:** Content (`ItemCatalog`), Configuration (hobbies) y Collection (`CollectionInsights`, `CollectionTransfers`) y Files (portadas).
+
 ## Marketplace <a id="marketplace"></a>
 **Paquete:** `marketplace` · **Fase:** 15
 

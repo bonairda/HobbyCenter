@@ -108,14 +108,15 @@ class CollectionController {
 	record MyItemIdsView(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) java.util.List<UUID> collection,
 			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) java.util.List<UUID> wishlist,
 			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED, description = "Estado de seguimiento por item") java.util.Map<UUID, String> tracking,
-			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED, description = "Con recordatorio para cuando salgan (ADR-178)") java.util.List<UUID> reminders) {
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED, description = "Con recordatorio para cuando salgan (ADR-178)") java.util.List<UUID> reminders,
+			@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED, description = "Copias de lo que está repetido") java.util.Map<UUID, Integer> quantities) {
 	}
 
 	@GetMapping("/me/items/ids")
 	MyItemIdsView listMyItemIds() {
 		var rows = service.myItemIds(CurrentUser.id());
 		return new MyItemIdsView(rows.get(true), rows.get(false), service.myTracking(CurrentUser.id()),
-				reminders.of(CurrentUser.id()));
+				reminders.of(CurrentUser.id()), service.myQuantities(CurrentUser.id()));
 	}
 
 	@GetMapping("/me/items")

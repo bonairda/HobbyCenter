@@ -17,6 +17,7 @@ import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
 import { CoverPlaceholder } from '../../shared/cover-placeholder';
+import { QuickAdd } from '../../shared/quick-add';
 
 /** Los mismos grupos que TrackingStates en el servidor (ADR-132). */
 const IN_PROGRESS = ['IN_PROGRESS', 'PLAYING', 'READING', 'WATCHING', 'BUILDING', 'PAINTING'];
@@ -29,6 +30,7 @@ const PLANNED = ['PLANNED', 'BACKLOG', 'UNBUILT', 'SEALED'];
 @Component({
   selector: 'hc-hobby-mine',
   imports: [
+    QuickAdd,
     CoverPlaceholder,
     RouterLink,
     MatButtonModule,
@@ -157,6 +159,13 @@ const PLANNED = ['PLANNED', 'BACKLOG', 'UNBUILT', 'SEALED'];
                     </button>
                   }
                 }
+                <hc-quick-add
+                  menuOnly
+                  [itemId]="u.itemId"
+                  [hobby]="hobby()"
+                  [contentType]="u.item?.contentType"
+                  [title]="u.item?.title ?? ''"
+                />
               </div>
             } @empty {
               <p class="muted">{{ t('hobbyHome.nothingGoing') }}</p>

@@ -126,6 +126,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/collection/my-money').then((m) => m.MyMoney),
       },
       {
+        path: 'ledger',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/ledger/ledger').then((m) => m.Ledger),
+      },
+      {
         path: 'goals',
         canActivate: [authGuard],
         loadComponent: () => import('./pages/profile/goals').then((m) => m.Goals),
@@ -356,6 +361,11 @@ export const routes: Routes = [
         path: 'shop/:slug/stats',
         canActivate: [authGuard],
         loadComponent: () => import('./pages/shop/shop-stats').then((m) => m.ShopStats),
+      },
+      {
+        path: 'shop/:slug/ledger',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/ledger/ledger').then((m) => m.Ledger),
       },
       {
         path: 'reservations',

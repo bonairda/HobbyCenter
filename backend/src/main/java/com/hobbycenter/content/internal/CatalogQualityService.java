@@ -299,8 +299,8 @@ class CatalogQualityService {
 	/** {@code {"<tipo>": "<atributo que lo divide en secciones>"}}. */
 	private static String sectionAttributes(List<ContentTypeSummary> types) {
 		return types.stream()
-			.filter(t -> t.setGrouping() != null && t.setGrouping().group() != null)
-			.map(t -> "\"" + t.id() + "\":\"" + t.setGrouping().group() + "\"")
+			.filter(t -> t.sectionAttribute() != null)
+			.map(t -> "\"" + t.id() + "\":\"" + t.sectionAttribute() + "\"")
 			.collect(Collectors.joining(",", "{", "}"));
 	}
 

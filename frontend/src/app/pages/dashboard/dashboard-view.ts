@@ -28,12 +28,11 @@ import { WidgetBody } from './widget-body';
         "
       >
         @for (w of d.widgets; track w.id) {
-          @let empty = isEmpty(data()[w.id]);
           <section
             class="widget"
-            [class.is-empty]="empty"
             [style.grid-column]="'span ' + w.w"
-            [style.grid-row]="'span ' + (empty ? 1 : w.h)"
+            [style.--h]="w.h"
+            [style.grid-row]="'span ' + w.h"
           >
             <!-- Un widget de estado se llama como el suyo: «Jugando», «Viendo»… (ADR-172) -->
             <h2>{{ data()[w.id]?.statusLabel || w.name }}</h2>
@@ -49,8 +48,9 @@ import { WidgetBody } from './widget-body';
     .grid {
       display: grid;
       grid-template-columns: repeat(12, minmax(0, 1fr));
-      /* Filas a la medida: cada widget ocupa lo que su contenido y los de la misma fila se igualan */
-      grid-auto-rows: auto;
+      /* El tamaño lo decide quien monta el panel, tenga o no contenido (ADR-196): lo que no cabe se
+         desplaza dentro. Las mismas filas que el editor */
+      grid-auto-rows: 150px;
       grid-auto-flow: row dense;
       gap: 16px;
     }
@@ -107,10 +107,6 @@ import { WidgetBody } from './widget-body';
         }
       }
     }
-    /* Sin datos: ocupa lo que su texto, no el alto reservado (ADR-114) */
-    .widget.is-empty {
-      align-self: start;
-    }
     .empty {
       grid-column: 1 / -1;
       color: var(--mat-sys-on-surface-variant);
@@ -118,45 +114,19 @@ import { WidgetBody } from './widget-body';
     @media (max-width: 719px) {
       .grid {
         grid-template-columns: 1fr;
+        grid-auto-rows: auto;
       }
+      /* En una columna crece con lo que tiene, sin bajar de su alto ni ocupar toda la pantalla */
       .widget {
         grid-column: 1 / -1 !important;
         grid-row: auto !important;
+        min-height: min(420px, calc(var(--h) * 150px));
         max-height: 420px;
       }
     }
   `,
 })
 export class DashboardView {
-  /** El widget no tiene nada que enseñar (listas vacías, sin cifras ni texto). */
-  protected isEmpty(d: WidgetDataView | null | undefined): boolean {
-    if (!d || d.state !== 'OK' || d.text) return false;
-    // Un resumen todo a cero se enseña, pero sin reservar el alto de uno con datos
-    if (d.summary) {
-      const s = d.summary;
-      return (
-        !s.values.length &&
-        !s.collectionCount &&
-        !s.totalQuantity &&
-        !s.trackedCount &&
-        !s.hobbyCount &&
-        !s.wishlistCount
-      );
-    }
-    const lists = [
-      d.achievements,
-      d.activities,
-      d.communities,
-      d.goals,
-      d.hobbies,
-      d.items,
-      d.news,
-      d.money?.points,
-    ];
-    if (lists.some((l) => !!l?.length)) return false;
-    return !d.statuses?.some((s) => s.count > 0);
-  }
-
   private readonly api = inject(Api);
   private readonly language = inject(LanguageService);
   readonly dashboard = input.required<DashboardModel>();

@@ -1,0 +1,431 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import {
+  MAT_DIALOG_DATA,
+  MatDialog,
+  MatDialogModule,
+  MatDialogRef,
+} from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { firstValueFrom } from 'rxjs';
+import { Api } from '../../api/api';
+import { autocompleteItems } from '../../api/fn/items-controller/autocomplete-items';
+import { ItemSuggestionView } from '../../api/models/item-suggestion-view';
+import { LedgerLotRequest } from '../../api/models/ledger-lot-request';
+import { LedgerLotView } from '../../api/models/ledger-lot-view';
+import { LedgerSaleRequest } from '../../api/models/ledger-sale-request';
+import { problemKey } from '../../core/errors/problem';
+import { LanguageService } from '../../core/i18n/language.service';
+import { NavigationService } from '../../core/navigation/navigation.service';
+import { money } from '../../shared/money';
+
+export interface LedgerDialogData {
+  /** Apuntar o corregir un lote entero, o vender uno que ya está. */
+  mode: 'add' | 'edit' | 'sell';
+  lot?: Partial<LedgerLotView>;
+  /** Se abre ya como vendido. */
+  sold?: boolean;
+  /** Las cuentas de una persona: se puede tocar también su colección. */
+  personal: boolean;
+  hobby?: string;
+  save: (body: LedgerLotRequest) => Promise<LedgerLotView>;
+  sell: (body: LedgerSaleRequest) => Promise<LedgerLotView>;
+}
+
+const CURRENCIES = ['EUR', 'USD', 'GBP', 'JPY'];
+
+/** Hoy en la hora de quien mira, como lo quiere un campo de fecha. */
+export function today(now = new Date()): string {
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+}
+
+/** Euros escritos → céntimos; vacío, null. */
+export function cents(value: number | string | null | undefined): number | null {
+  if (value === null || value === undefined || value === '') return null;
+  const n = Math.round(Number(value) * 100);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+/** Apuntar una compra (y su venta), corregirla o vender algo ya apuntado (ADR-197). */
+@Component({
+  selector: 'hc-ledger-dialog',
+  imports: [
+    FormsModule,
+    MatAutocompleteModule,
+    MatButtonModule,
+    MatCheckboxModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatSelectModule,
+    MatSlideToggleModule,
+    TranslocoDirective,
+  ],
+  template: `
+    <form *transloco="let t" (ngSubmit)="save()">
+      <h2 mat-dialog-title>
+        {{ t('ledger.dialog.' + data.mode, { title: lot.title ?? '' }) }}
+      </h2>
+      <mat-dialog-content class="content">
+        @if (data.mode !== 'sell') {
+          <mat-form-field class="wide">
+            <mat-label>{{ t('ledger.what') }}</mat-label>
+            <input
+              matInput
+              name="what"
+              maxlength="300"
+              [ngModel]="what()"
+              (ngModelChange)="typed($event)"
+              [matAutocomplete]="auto"
+              [attr.cdkFocusInitial]="what() ? null : ''"
+              autocomplete="off"
+            />
+            <mat-autocomplete
+              #auto="matAutocomplete"
+              [displayWith]="display"
+              (optionSelected)="pick($event.option.value)"
+            >
+              @for (s of suggestions(); track s.id) {
+                <mat-option [value]="s">
+                  {{ s.title }}
+                  @if (s.detail) {
+                    <small>{{ s.detail }}</small>
+                  }
+                </mat-option>
+              }
+            </mat-autocomplete>
+            <mat-hint>{{ t(itemId() ? 'ledger.linked' : 'ledger.whatHint') }}</mat-hint>
+          </mat-form-field>
+          @if (!itemId() && hobbies().length) {
+            <mat-form-field>
+              <mat-label>{{ t('hobbyFilter.hobby') }}</mat-label>
+              <mat-select name="hobby" [(ngModel)]="hobby">
+                <mat-option value="">{{ t('ledger.noHobby') }}</mat-option>
+                @for (h of hobbies(); track h.slug) {
+                  <mat-option [value]="h.slug">{{ h.name }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          }
+        }
+        <mat-form-field>
+          <mat-label>{{ t('ledger.quantity') }}</mat-label>
+          <input
+            matInput
+            type="number"
+            name="quantity"
+            min="1"
+            step="1"
+            [max]="data.mode === 'sell' ? (lot.quantity ?? 1) : 100000"
+            [ngModel]="quantity()"
+            (ngModelChange)="quantity.set($event)"
+          />
+          @if (data.mode === 'sell' && (lot.quantity ?? 1) > 1) {
+            <mat-hint>{{ t('ledger.ofYours', { count: lot.quantity }) }}</mat-hint>
+          }
+        </mat-form-field>
+        @if (data.mode !== 'sell') {
+          <mat-form-field>
+            <mat-label>{{ t('attributeForm.currency') }}</mat-label>
+            <mat-select
+              name="currency"
+              [ngModel]="currency()"
+              (ngModelChange)="currency.set($event)"
+            >
+              @for (c of currencies; track c) {
+                <mat-option [value]="c">{{ c }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ t('ledger.buyPrice') }}</mat-label>
+            <input
+              matInput
+              type="number"
+              name="buy"
+              min="0"
+              step="0.01"
+              [ngModel]="buy()"
+              (ngModelChange)="buy.set($event)"
+            />
+            <mat-hint>{{ unit(buy()) || t('ledger.buyHint') }}</mat-hint>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ t('ledger.boughtOn') }}</mat-label>
+            <input matInput type="date" name="bought" [max]="now" [(ngModel)]="boughtOn" />
+            <mat-hint>{{ t('ledger.dayHint') }}</mat-hint>
+          </mat-form-field>
+          <mat-slide-toggle
+            class="wide"
+            name="sold"
+            [ngModel]="sold()"
+            (ngModelChange)="sold.set($event)"
+            >{{ t('ledger.alreadySold') }}</mat-slide-toggle
+          >
+        }
+        @if (sold()) {
+          <mat-form-field>
+            <mat-label>{{ t('ledger.sellPrice') }}</mat-label>
+            <input
+              matInput
+              type="number"
+              name="sell"
+              min="0"
+              step="0.01"
+              [ngModel]="sell()"
+              (ngModelChange)="sell.set($event)"
+              [attr.cdkFocusInitial]="data.mode === 'sell' || what() ? '' : null"
+            />
+            <mat-hint>{{ unit(sell()) }}</mat-hint>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ t('ledger.costs') }}</mat-label>
+            <input
+              matInput
+              type="number"
+              name="costs"
+              min="0"
+              step="0.01"
+              [ngModel]="costs()"
+              (ngModelChange)="costs.set($event)"
+            />
+            <mat-hint>{{ t('ledger.costsHint') }}</mat-hint>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ t('ledger.soldOn') }}</mat-label>
+            <input matInput type="date" name="soldOn" [max]="now" [(ngModel)]="soldOn" />
+          </mat-form-field>
+          @if (profit() !== null) {
+            <p class="profit" [class.up]="profit()! > 0" [class.down]="profit()! < 0" role="status">
+              <mat-icon aria-hidden="true">{{
+                profit()! < 0 ? 'trending_down' : 'trending_up'
+              }}</mat-icon>
+              {{
+                t(profit()! < 0 ? 'ledger.youLose' : 'ledger.youWin', {
+                  amount: fmt(abs(profit()!)),
+                })
+              }}
+            </p>
+          }
+        }
+        @if (data.mode !== 'sell') {
+          <mat-form-field class="wide">
+            <mat-label>{{ t('ledger.note') }}</mat-label>
+            <input matInput name="note" maxlength="500" [(ngModel)]="note" />
+          </mat-form-field>
+        }
+        @if (data.personal && data.mode !== 'edit' && itemId()) {
+          <mat-checkbox
+            class="wide"
+            name="collection"
+            [ngModel]="collection()"
+            (ngModelChange)="collection.set($event)"
+            >{{ t(sold() ? 'ledger.takeOut' : 'ledger.putIn') }}</mat-checkbox
+          >
+        }
+        @if (error(); as e) {
+          <p class="error wide" role="alert">{{ t(e) }}</p>
+        }
+      </mat-dialog-content>
+      <mat-dialog-actions align="end">
+        <button mat-button type="button" mat-dialog-close>{{ t('common.cancel') }}</button>
+        <button mat-flat-button type="submit" [disabled]="!ready() || busy()">
+          {{ t('common.save') }}
+        </button>
+      </mat-dialog-actions>
+    </form>
+  `,
+  styles: `
+    .content {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 12px;
+      padding-top: 8px !important;
+    }
+    .wide,
+    .profit {
+      grid-column: 1 / -1;
+    }
+    mat-form-field {
+      min-width: 0;
+    }
+    mat-slide-toggle {
+      margin: 4px 0 12px;
+    }
+    .profit {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 12px;
+      font: var(--mat-sys-title-medium);
+    }
+    .up {
+      color: light-dark(#0b6b2b, #7ddc95);
+    }
+    .down,
+    .error {
+      color: light-dark(#b3261e, #ffb4ab);
+    }
+    small {
+      color: var(--mat-sys-on-surface-variant);
+      margin-left: 6px;
+    }
+    @media (max-width: 419px) {
+      .content {
+        grid-template-columns: 1fr;
+      }
+    }
+  `,
+})
+export class LedgerDialog {
+  protected readonly data = inject<LedgerDialogData>(MAT_DIALOG_DATA);
+  private readonly ref = inject(MatDialogRef<LedgerDialog, LedgerLotView>);
+  private readonly api = inject(Api);
+  private readonly language = inject(LanguageService);
+  private readonly navigation = inject(NavigationService);
+  protected readonly lot = this.data.lot ?? {};
+  protected readonly now = today();
+  protected readonly currencies = [...new Set([this.lot.currency ?? 'EUR', ...CURRENCIES])];
+
+  protected readonly what = signal<string>(this.lot.title ?? '');
+  protected readonly itemId = signal<string | undefined>(this.lot.itemId);
+  protected readonly suggestions = signal<ItemSuggestionView[]>([]);
+  protected readonly quantity = signal<number | null>(this.lot.quantity ?? 1);
+  protected readonly currency = signal(this.lot.currency ?? 'EUR');
+  protected readonly buy = signal(euros(this.lot.buyCents));
+  protected readonly sell = signal(euros(this.lot.sellCents));
+  protected readonly costs = signal(euros(this.lot.costsCents || null));
+  protected readonly sold = signal(
+    this.data.mode === 'sell' || !!this.data.sold || !!this.lot.soldOn,
+  );
+  protected hobby = this.lot.hobby ?? this.data.hobby ?? '';
+  protected boughtOn = this.lot.boughtOn ?? (this.data.mode === 'edit' ? '' : this.now);
+  protected soldOn = this.lot.soldOn ?? this.now;
+  protected note = this.lot.note ?? '';
+  protected readonly collection = signal(this.data.mode === 'sell' || !!this.data.sold);
+  protected readonly busy = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly hobbies = computed(() => this.navigation.nav().hobbies);
+  private asked = 0;
+
+  protected readonly ready = computed(
+    () =>
+      (this.data.mode === 'sell' || !!this.what().trim()) &&
+      Number(this.quantity()) >= 1 &&
+      (!this.sold() || cents(this.sell()) !== null),
+  );
+
+  /** Lo que se gana, según se escribe. */
+  protected readonly profit = computed(() => {
+    const sell = cents(this.sell());
+    let buy = cents(this.buy());
+    if (this.data.mode === 'sell') {
+      const { buyCents, quantity } = this.lot;
+      buy =
+        buyCents === undefined || buyCents === null
+          ? null
+          : Math.floor((buyCents * Number(this.quantity())) / (quantity || 1));
+    }
+    return sell === null || buy === null ? null : sell - (cents(this.costs()) ?? 0) - buy;
+  });
+
+  protected readonly display = (s: ItemSuggestionView | string | null): string =>
+    typeof s === 'string' ? s : (s?.title ?? '');
+  protected readonly abs = Math.abs;
+
+  protected fmt(amount: number): string {
+    return money(amount, this.currency(), this.language.current());
+  }
+
+  /** «12,50 € cada una», si son varias. */
+  protected unit(value: number | null): string {
+    const n = Number(this.quantity());
+    const total = cents(value);
+    return n > 1 && total ? `${n} × ${this.fmt(total / n)}` : '';
+  }
+
+  protected typed(value: string | ItemSuggestionView): void {
+    if (typeof value !== 'string') return;
+    this.what.set(value);
+    this.itemId.set(undefined);
+    const q = value.trim();
+    const n = ++this.asked;
+    if (q.length < 2) {
+      this.suggestions.set([]);
+      return;
+    }
+    this.api
+      .invoke(autocompleteItems, { q, hobby: this.hobby || undefined, limit: 8 })
+      .then((s) => {
+        if (n === this.asked) this.suggestions.set(s);
+      })
+      .catch(() => undefined);
+  }
+
+  protected pick(s: ItemSuggestionView): void {
+    this.what.set(s.title);
+    this.itemId.set(s.id);
+  }
+
+  protected async save(): Promise<void> {
+    if (!this.ready() || this.busy()) return;
+    this.busy.set(true);
+    this.error.set(null);
+    const quantity = Math.max(1, Math.floor(Number(this.quantity())));
+    const sale = {
+      sellCents: cents(this.sell()) ?? 0,
+      costsCents: cents(this.costs()) ?? undefined,
+      soldOn: this.soldOn || undefined,
+    };
+    const updateCollection = this.data.personal && !!this.itemId() && this.collection();
+    try {
+      const lot =
+        this.data.mode === 'sell'
+          ? await this.data.sell({ ...sale, quantity, updateCollection })
+          : await this.data.save({
+              itemId: this.itemId(),
+              title: this.what().trim(),
+              hobby: this.hobby || undefined,
+              quantity,
+              currency: this.currency(),
+              buyCents: cents(this.buy()) ?? undefined,
+              boughtOn: this.boughtOn || undefined,
+              ...(this.sold() ? sale : {}),
+              note: this.note.trim() || undefined,
+              updateCollection,
+            });
+      this.ref.close(lot);
+    } catch (e) {
+      this.error.set(problemKey(e));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}
+
+function euros(value: number | null | undefined): number | null {
+  return value === undefined || value === null ? null : value / 100;
+}
+
+/** El lote guardado, o undefined si se cierra sin guardar. */
+export function openLedgerDialog(
+  dialog: MatDialog,
+  data: LedgerDialogData,
+): Promise<LedgerLotView | undefined> {
+  const ref = dialog.open<LedgerDialog, LedgerDialogData, LedgerLotView>(LedgerDialog, {
+    data,
+    width: '560px',
+    maxWidth: '95vw',
+  });
+  return firstValueFrom(ref.afterClosed());
+}

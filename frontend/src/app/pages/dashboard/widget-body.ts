@@ -11,6 +11,7 @@ import { MoneyChart, MoneyPoint } from '../../shared/money-chart';
 import { MoneyDelta } from '../../shared/money-delta';
 import { MoneyPeriod, periodLabel, periodShort } from '../../shared/money-period';
 import { LanguageService } from '../../core/i18n/language.service';
+import { QuickAdd } from '../../shared/quick-add';
 
 /**
  * Contenido de un widget a partir de sus datos (WidgetDataView). Solo pinta: quien lo
@@ -19,6 +20,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 @Component({
   selector: 'hc-widget-body',
   imports: [
+    QuickAdd,
     CoverPlaceholder,
     MoneyChart,
     MoneyDelta,
@@ -302,7 +304,7 @@ import { LanguageService } from '../../core/i18n/language.service';
                   <li>
                     <a [routerLink]="['/h', i.hobby, 'items', i.id]">
                       @if (i.coverUrl) {
-                        <img [src]="i.coverUrl" alt="" />
+                        <img [src]="i.coverUrl" alt="" loading="lazy" />
                       } @else {
                         <span class="cover"
                           ><hc-cover-placeholder [title]="i.title" [hobby]="i.hobby"
@@ -317,6 +319,13 @@ import { LanguageService } from '../../core/i18n/language.service';
                         }}</span>
                       }
                     </a>
+                    <hc-quick-add
+                      menuOnly
+                      [itemId]="i.id"
+                      [hobby]="i.hobby"
+                      [contentType]="i.contentType"
+                      [title]="i.title"
+                    />
                   </li>
                 }
               </ul>
@@ -452,7 +461,14 @@ import { LanguageService } from '../../core/i18n/language.service';
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
       gap: 6px 12px;
+      li {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+      }
       a {
+        flex: 1;
+        min-width: 0;
         display: flex;
         align-items: center;
         gap: 10px;

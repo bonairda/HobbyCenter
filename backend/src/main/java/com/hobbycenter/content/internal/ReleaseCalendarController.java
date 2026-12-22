@@ -52,12 +52,8 @@ class ReleaseCalendarController {
 		// Solo los tipos con esa sección (ADR-124): hoy, un atributo por hobby
 		boolean bySection = section != null && !section.isBlank();
 		String attribute = !bySection ? null
-				: catalog.publicContentTypes()
-					.stream()
-					.filter(t -> t.hobbySlug().equals(slug) && t.setGrouping() != null && t.setGrouping().group() != null)
-					.map(t -> t.setGrouping().group())
-					.findFirst()
-					.orElse(null);
+				: CardSets.sectionAttribute(
+						catalog.publicContentTypes().stream().filter(t -> t.hobbySlug().equals(slug)).toList(), section);
 		if (bySection && attribute == null) {
 			return List.of();
 		}

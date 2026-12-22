@@ -307,3 +307,10 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 - **Primera visita:** `/login` explica qué es HobbyCenter; en la bienvenida, tres portadas por fila en el móvil y el botón de terminar siempre a la vista.
 - **Administración:** el número de tareas pendientes junto a su entrada del menú; las propuestas con autor y descripción; los recuentos de calidad por hobby.
 - **Móvil:** las pestañas se arrastran con el dedo, sin flechas. En el tablero de seguimiento hay que mantener pulsada una tarjeta para moverla, y se puede deshacer. La lista de lanzamientos se abre por hoy.
+
+## 0.28.3 · Compras y ventas, y botones rápidos ([ADR-195](08-registro-decisiones.md#adr-195) a [ADR-198](08-registro-decisiones.md#adr-198))
+
+- **`/ledger` «Compras y ventas»** (menú del avatar, «Mi colección») y **`/shop/:slug/ledger`** (menú de la tienda): ganado o perdido, comprado, vendido y sin vender; barras por mes; lo que más y lo que menos ha dejado; y la lista, con «Vender» en cada fila. Filtros por hobby, año y moneda, en la dirección. `?sell=<item>` abre la venta de ese item.
+- **Tarjetas de item:** añadir, copias, deseos y todos los estados sin entrar en la ficha, en cuadrícula y en lista. También en las listas, los paneles y el inicio del hobby.
+- **Anime y manga** se abre eligiendo Anime, Manga, Manhwa, Manhua o Novelas ligeras (`/h/anime-manga/choose`).
+- **Paneles:** los bloques conservan su tamaño aunque estén vacíos, y el editor tiene «Sin límite».

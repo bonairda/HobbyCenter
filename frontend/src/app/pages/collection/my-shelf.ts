@@ -2,6 +2,7 @@ import { NO_LANGUAGE, cardLanguageName } from '../../shared/card-language';
 import { keepList, keepSignals, pagesUpTo } from '../../core/navigation/back.service';
 import { saveFile } from '../../shared/files';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
+import { MyItems } from '../../core/collection/my-items.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
 import { BulkBar } from '../../shared/bulk-bar';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -254,9 +255,6 @@ type Shelf = 'collection' | 'wishlist';
                 [hideOwned]="shelf() === 'collection'"
               >
                 <span class="badges">
-                  @if (shelf() === 'collection' && u.quantity > 1) {
-                    <span class="badge">×{{ u.quantity }}</span>
-                  }
                   @for (l of languagesOf(u); track l.code) {
                     <span class="badge" [title]="l.name">{{ l.label }}</span>
                   }
@@ -265,8 +263,8 @@ type Shelf = 'collection' | 'wishlist';
                       t('itemActions.priorities.' + u.wishlistPriority)
                     }}</span>
                   }
-                  @if (u.trackingStatus) {
-                    <span class="badge">{{ stateLabel(u.trackingStatus) }}</span>
+                  @if (mine.tracking()[u.itemId]; as status) {
+                    <span class="badge">{{ stateLabel(status) }}</span>
                   }
                   @if (u.personalRating) {
                     <span class="badge">★ {{ u.personalRating }}</span>
@@ -449,6 +447,7 @@ export class MyShelf {
   protected readonly auth = inject(AuthService);
 
   private readonly sections = inject(HobbySections);
+  protected readonly mine = inject(MyItems);
   readonly hobby = input.required<string>();
   /** Sección elegida del hobby (p. ej. un juego de cartas, ADR-124). */
   private readonly section = computed(() => this.sections.current(this.hobby())?.code);

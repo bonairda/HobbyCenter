@@ -54,10 +54,19 @@ public interface HobbyCatalog {
 	/**
 	 * @param setGrouping qué atributos hacen de set de este tipo (ADR-116); null si sus items no van en
 	 *     sets
+	 * @param ownSection {@code content_types.section_attribute}; usar {@link #sectionAttribute()}
 	 */
 	record ContentTypeSummary(UUID id, UUID hobbyId, String hobbySlug, boolean hobbyActive, String code,
 			Map<String, String> name, String icon, boolean collectible, boolean trackable, Integer schemaVersion,
-			boolean sellable, SetGrouping setGrouping) {
+			boolean sellable, SetGrouping setGrouping, String ownSection) {
+
+		/**
+		 * Atributo que divide el hobby en secciones (ADR-124, ADR-195): el propio del tipo o, si no lo
+		 * tiene, el que agrupa sus sets (en las cartas, el juego). Null: no se divide.
+		 */
+		public String sectionAttribute() {
+			return ownSection != null ? ownSection : setGrouping == null ? null : setGrouping.group();
+		}
 
 		public boolean isPublic() {
 			return hobbyActive && schemaVersion != null;

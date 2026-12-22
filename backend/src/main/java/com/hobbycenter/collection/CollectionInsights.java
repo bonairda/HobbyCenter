@@ -106,6 +106,22 @@ public interface CollectionInsights {
 	record Owned(UUID userItemId, UUID itemId, UUID hobbyId, int quantity, String condition) {
 	}
 
+	/**
+	 * Lo que la persona tiene en la colección con su precio de compra (ADR-197).
+	 * @param itemId null = todo
+	 */
+	List<Purchase> purchases(UUID userId, UUID itemId);
+
+	/** @param unitCents por copia; {@code day}, el de compra o, si no lo dijo, el de alta */
+	record Purchase(UUID itemId, int quantity, long unitCents, String currency, java.time.LocalDate day) {
+	}
+
+	/** Lo que vale ahora cada item, de los que se sabe (ADR-100). */
+	Map<UUID, ItemValue> values(java.util.Collection<UUID> itemIds);
+
+	record ItemValue(long unitCents, String currency) {
+	}
+
 	enum Kind {
 
 		/** Con el estado de seguimiento indicado, los cambiados más recientemente primero. */

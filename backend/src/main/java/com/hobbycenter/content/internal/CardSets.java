@@ -76,14 +76,19 @@ class CardSets {
 			.toList();
 	}
 
+	/** Tipos que van por secciones, de un hobby (o de todos si {@code hobbyId} es null). */
+	private List<ContentTypeSummary> typesWithSections(UUID hobbyId) {
+		return hobbies.publicContentTypes()
+			.stream()
+			.filter(t -> t.sectionAttribute() != null && (hobbyId == null || t.hobbyId().equals(hobbyId)))
+			.toList();
+	}
+
 	@Transactional(readOnly = true)
 	List<HobbySection> sections(UUID hobbyId) {
 		List<HobbySection> out = new ArrayList<>();
-		for (ContentTypeSummary type : typesWithSets(hobbyId)) {
-			String attribute = type.setGrouping().group();
-			if (attribute == null) {
-				continue;
-			}
+		for (ContentTypeSummary type : typesWithSections(hobbyId)) {
+			String attribute = type.sectionAttribute();
 			hobbies.publishedSchema(type.id())
 				.flatMap(s -> s.attributes().stream().filter(a -> a.key().equals(attribute)).findFirst())
 				.filter(a -> a.options() != null)
@@ -101,8 +106,8 @@ class CardSets {
 			return null;
 		}
 		return types.stream()
-			.filter(t -> t.setGrouping() != null && t.setGrouping().group() != null)
-			.map(t -> t.setGrouping().group())
+			.map(ContentTypeSummary::sectionAttribute)
+			.filter(java.util.Objects::nonNull)
 			.findFirst()
 			.orElse(null);
 	}
@@ -137,19 +142,17 @@ class CardSets {
 		if (itemIds.isEmpty()) {
 			return out;
 		}
-		for (ContentTypeSummary type : typesWithSets(null)) {
-			if (type.setGrouping().group() != null) {
-				out.addAll(jdbc.sql("""
-						SELECT id FROM items
-						WHERE id IN (:ids) AND content_type_id = :type AND attributes ->> :attr = :value
-						""")
-					.param("ids", itemIds)
-					.param("type", type.id())
-					.param("attr", type.setGrouping().group())
-					.param("value", section)
-					.query(UUID.class)
-					.list());
-			}
+		for (ContentTypeSummary type : typesWithSections(null)) {
+			out.addAll(jdbc.sql("""
+					SELECT id FROM items
+					WHERE id IN (:ids) AND content_type_id = :type AND attributes ->> :attr = :value
+					""")
+				.param("ids", itemIds)
+				.param("type", type.id())
+				.param("attr", type.sectionAttribute())
+				.param("value", section)
+				.query(UUID.class)
+				.list());
 		}
 		return out;
 	}

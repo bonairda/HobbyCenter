@@ -265,7 +265,7 @@ class AchievementService {
 			.list()
 			.stream()
 			.filter(e -> live.containsKey(e.getKey()))
-			.limit(Math.clamp(limit, 1, 20))
+			.limit(Math.clamp(limit, 1, 1000))
 			.map(e -> {
 				Achievement a = live.get(e.getKey());
 				return new UnlockedAchievement(a.code(), a.name(), a.icon(), a.points(), e.getValue());

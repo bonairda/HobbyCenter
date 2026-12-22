@@ -39,9 +39,11 @@ import { openListShare } from '../../shared/list-share-dialog';
  * Su dueño la edita y la comparte; con permiso, los demás también añaden, quitan y ordenan.
  */
 import { EmptyState } from '../../shared/states';
+import { QuickAdd } from '../../shared/quick-add';
 @Component({
   selector: 'hc-list-detail',
   imports: [
+    QuickAdd,
     EmptyState,
     RouterLink,
     DragDropModule,
@@ -206,6 +208,13 @@ import { EmptyState } from '../../shared/states';
                   <span class="note">{{ e.note }}</span>
                 }
               </div>
+              <hc-quick-add
+                [itemId]="e.item.id"
+                [hobby]="e.item.hobby"
+                [contentType]="e.item.contentType"
+                [title]="e.item.title"
+                [releaseDate]="e.item.releaseDate"
+              />
               @if (canDonate(l, e.item.id)) {
                 <button mat-stroked-button (click)="donate(l, e.item.id, e.item.title)">
                   <mat-icon>volunteer_activism</mat-icon>{{ t('donations.give') }}

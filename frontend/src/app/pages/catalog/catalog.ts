@@ -86,14 +86,15 @@ const PAGE_SIZE = 24;
             <a
               mat-stroked-button
               [routerLink]="['/h', hobby(), 'items', 'new']"
-              [queryParams]="{ type: type() }"
+              [queryParams]="{ type: type() ?? section()?.contentType }"
             >
               <mat-icon>add</mat-icon>{{ t('catalog.propose') }}
             </a>
           }
         </header>
 
-        @if (withItems(d.contentTypes).length > 1) {
+        <!-- Con sección, el tipo ya está elegido (ADR-195) -->
+        @if (!section() && withItems(d.contentTypes).length > 1) {
           <mat-chip-listbox
             class="types"
             [attr.aria-label]="t('catalog.typeFilter')"
@@ -513,7 +514,7 @@ export class Catalog {
   });
   /** Tipo con el que se busca: el de la ruta, el de la sección o el único con items (así salen ya sus filtros). */
   private readonly searchType = computed(
-    () => this.type() ?? this.section()?.contentType ?? this.onlyType(),
+    () => this.section()?.contentType ?? this.type() ?? this.onlyType(),
   );
   private readonly onlyType = computed(() => {
     const used = Object.entries(this.typeCounts() ?? {}).filter(([, n]) => n > 0);

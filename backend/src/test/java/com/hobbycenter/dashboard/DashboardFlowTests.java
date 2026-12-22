@@ -97,7 +97,7 @@ class DashboardFlowTests {
 				{"name":"Mi mesa","hobby":"%s","visibility":"PUBLIC","isDefault":false,"theme":"OCEAN","version":0,
 				 "widgets":[
 				   {"widget":"COLLECTION_SUMMARY","w":12,"h":1},
-				   {"widget":"NOW_PLAYING","w":8,"h":2,"config":{"limit":3,"ignored":true}},
+				   {"widget":"NOW_PLAYING","w":8,"h":2,"config":{"limit":0,"ignored":true}},
 				   {"widget":"NOTE","w":4,"h":1,"config":{"text":"Hola"}},
 				   {"widget":"WISHLIST_TOP","w":4,"h":2}]}
 				""".formatted(slug));
@@ -105,7 +105,7 @@ class DashboardFlowTests {
 			assertThat(json).extractingPath("$.themeAccent").isEqualTo("#0277bd");
 			assertThat(json).extractingPath("$.widgets[*].x").asArray().containsExactly(0, 0, 8, 8);
 			assertThat(json).extractingPath("$.widgets[*].y").asArray().containsExactly(0, 1, 1, 2);
-			assertThat(json).extractingPath("$.widgets[1].config").isEqualTo(java.util.Map.of("status", "IN_PROGRESS", "limit", 3));
+			assertThat(json).extractingPath("$.widgets[1].config").isEqualTo(java.util.Map.of("status", "IN_PROGRESS", "limit", 0));
 		});
 		List<String> widgetIds = JsonPath.read(AuthTestSupport.contentOf(saved.getResponse()), "$.widgets[*].id");
 

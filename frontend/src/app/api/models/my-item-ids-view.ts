@@ -5,6 +5,13 @@ export interface MyItemIdsView {
   collection: Array<string>;
 
   /**
+   * Copias de lo que está repetido
+   */
+  quantities: {
+[key: string]: number;
+};
+
+  /**
    * Con recordatorio para cuando salgan (ADR-178)
    */
   reminders: Array<string>;
