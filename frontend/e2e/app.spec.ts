@@ -452,11 +452,16 @@ test('calidad del catálogo: el item de pruebas sale como incompleto', async ({ 
     `/h/gaming/items/${ITEM_ID}/edit`,
   );
   await page.screenshot({ path: 'test-results/catalog-quality.png' });
-  // Pestaña de duplicados: carga (lista o estado vacío)
+  // Pestaña de duplicados: carga (lista, estado vacío o aún comparando)
   await page.getByRole('tab', { name: 'Posibles duplicados' }).click();
   await expect(page).toHaveURL(/tab=duplicates/);
   await expect(
-    page.locator('.pair').first().or(page.getByText('No hay posibles duplicados')),
+    page
+      .locator('.pair')
+      .or(page.getByText('No hay posibles duplicados'))
+      // Recién importados, primero se comparan en segundo plano
+      .or(page.getByText(/por comparar/))
+      .first(),
   ).toBeVisible();
   // Fin de la animación de las pestañas antes de la captura
   await page.waitForTimeout(600);

@@ -90,11 +90,16 @@ export function hobbyFilter(options: Options): HobbyFilter {
     const counted = !!options.counts && !!tally();
     const sum = (code: string) =>
       rows.filter((r) => (r.hobby ?? GENERAL) === code).reduce((n, r) => n + r.count, 0);
-    // Uno oculto solo si tiene algo que enseñar aquí o se llega con su enlace (ADR-237)
+    // Uno oculto solo si tiene algo que enseñar aquí o se llega con su enlace; en la administración,
+    // siempre: hay que poder llenarlo (ADR-237)
     const offered = navigation
       .nav()
       .hobbies.filter(
-        (h) => !h.hidden || (counted && sum(h.slug)) || params().get('hobby') === h.slug,
+        (h) =>
+          !h.hidden ||
+          options.remember === 'admin' ||
+          (counted && sum(h.slug)) ||
+          params().get('hobby') === h.slug,
       );
     const list = offered.map<HobbyChoice>((h) => ({
       code: h.slug,

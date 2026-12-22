@@ -2948,7 +2948,7 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 ### ADR-237 · Hobbies que no se ofrecen <a id="adr-237"></a>
 **Contexto:** Warhammer, o cualquiera sin importar, salía en el menú y llevaba a pantallas vacías.
 
-**Decisión:** `hobbies.visibility`: `AUTO` (de serie; se ofrece solo si tiene algo publicado), `VISIBLE` y `HIDDEN`. Se elige en Administración → Hobbies → General. Un hobby que no se ofrece sigue en `/me/navigation` con `hidden: true`: no sale en menús, filtros, Explorar ni primeros pasos, pero sus enlaces y lo que alguien ya tuviera siguen funcionando. Archivar es otra cosa: lo apaga.
+**Decisión:** `hobbies.visibility`: `AUTO` (de serie; se ofrece solo si tiene algo publicado), `VISIBLE` y `HIDDEN`. Se elige en Administración → Hobbies → General. Un hobby que no se ofrece sigue en `/me/navigation` con `hidden: true`: no sale en menús, filtros, Explorar ni primeros pasos, pero sus enlaces y lo que alguien ya tuviera siguen funcionando. En la administración salen todos: hay que poder importar lo primero de uno vacío. Archivar es otra cosa: lo apaga.
 
 **Consecuencias:** una lista de hobbies para elegir usa `NavigationService.hobbies`; para buscar el nombre o el color de uno, `nav().hobbies`.
 
