@@ -2,15 +2,22 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationStart, Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import {
+  MAT_DIALOG_DATA,
+  MatDialog,
+  MatDialogModule,
+  MatDialogRef,
+} from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { Api } from '../../api/api';
+import { findItemsByText } from '../../api/fn/item-scan-controller/find-items-by-text';
 import { problemKey } from '../../core/errors/problem';
 import { ExternalImport } from '../../shared/external-import';
-import { ScanCard } from '../../shared/scan/card-scans.service';
+import { ScanCard, ScanEntry } from '../../shared/scan/card-scans.service';
 
 export interface CardResultData {
   /** Las que pueden ser, la más probable primero; vacío si no se ha leído nada que sirva. */
@@ -276,4 +283,33 @@ export class CardResult {
     this.ref.close();
     void this.router.navigate(['/h', item.hobby, 'items', item.id]);
   }
+}
+
+/** Buscar una carta por nombre y número: para decir cuál es {@code e} o, sin ella, para añadir otra. */
+export function openCardSearch(
+  dialog: MatDialog,
+  api: Api,
+  place: { hobby: string; section?: string },
+  e: ScanEntry | null,
+  add: (card: ScanCard) => Promise<boolean>,
+): void {
+  dialog.open<CardResult, CardResultData, CardResultAnswer>(CardResult, {
+    width: '480px',
+    maxWidth: '96vw',
+    autoFocus: 'dialog',
+    data: {
+      items: e ? [...(e.card ? [e.card] : []), ...e.alternatives] : [],
+      exactId: e?.sure ? (e.card?.id ?? null) : null,
+      byHand: true,
+      error: null,
+      hobby: place.hobby,
+      search: async (name, number) =>
+        (
+          await api.invoke(findItemsByText, {
+            body: { ...place, text: name, footer: footerOf(number) },
+          })
+        ).items,
+      add,
+    },
+  });
 }

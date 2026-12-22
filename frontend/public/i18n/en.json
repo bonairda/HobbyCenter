@@ -4893,5 +4893,43 @@
     "estimated": "{count, plural, one {estimated from # similar card} other {estimated from # similar cards}}",
     "shared": "{count, plural, one {noted by someone else} other {noted by # people}}",
     "how": "It fills in by itself: from what others noted, or estimated from similar cards. If it looks wrong, note your own and your copies will use it. Your note helps others, without your name."
+  },
+  "updates": {
+    "ready": "A new version is available",
+    "open": "Update"
+  },
+  "fair": {
+    "title": "Fair mode",
+    "lead": "For trading cards face to face: scan what you give and what you get, and see at once who comes out ahead. Your collection stays as it is until you save.",
+    "fromScan": "Trading cards? Fair mode",
+    "side": "What you are scanning now",
+    "today": "{count, plural, one {Today: 1 trade} other {Today: # trades}}",
+    "scan": "Scan cards",
+    "see": "View",
+    "start": "Scan what you give, then switch to I get",
+    "oneSide": "The other side is missing",
+    "save": "Save trade",
+    "clear": "Clear",
+    "clearConfirm": "Clear the table? Nothing will be saved.",
+    "pending": "{count, plural, one {1 card to sort out} other {# cards to sort out}}",
+    "pendingConfirm": "{count, plural, one {1 card is not sorted out and will not be saved. Continue?} other {# cards are not sorted out and will not be saved. Continue?}}",
+    "wished": "You want this one! It is on your wishlist",
+    "owned": "{count, plural, one {You already have 1} other {You already have #}}",
+    "last": "You will have none left",
+    "notMine": "Not in your collection",
+    "state": {
+      "waiting": "Queued",
+      "reading": "Recognising…",
+      "repeated": "Same as the previous one. Tap if it is another copy.",
+      "choose": "Which one is it? Tap it",
+      "unknown": "Not recognised. Tap to search for it.",
+      "failed": "No connection. Tap to retry."
+    },
+    "solve": {
+      "repeated": "Another copy",
+      "choose": "Choose",
+      "unknown": "Search",
+      "failed": "Retry"
+    }
   }
 }

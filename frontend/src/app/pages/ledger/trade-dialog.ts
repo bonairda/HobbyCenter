@@ -279,11 +279,9 @@ export class TradeDialog {
   protected readonly abs = Math.abs;
 
   protected readonly sums = computed(() => {
-    const of = (lines: DraftLine[], cash: number | null) =>
-      lines.reduce((sum, l) => sum + (unit(l) ?? 0) * l.quantity, cents(cash) ?? 0);
     return {
-      given: of(this.given(), this.cashGiven()),
-      received: of(this.received(), this.cashReceived()),
+      given: sideTotal(this.given(), this.cashGiven()),
+      received: sideTotal(this.received(), this.cashReceived()),
     };
   });
   protected readonly diff = computed(() => this.sums().received - this.sums().given);
@@ -303,18 +301,6 @@ export class TradeDialog {
     if (!this.given().length || !this.received().length || this.busy()) return;
     this.busy.set(true);
     this.error.set(null);
-    const line =
-      (side: 'GIVEN' | 'RECEIVED') =>
-      (l: DraftLine): LedgerTradeLineRequest => ({
-        side,
-        id: l.id,
-        itemId: l.itemId,
-        title: l.title,
-        hobby: l.itemId ? undefined : this.data.hobby || undefined,
-        quantity: l.quantity,
-        language: l.language ?? undefined,
-        unitCents: unit(l) ?? undefined,
-      });
     try {
       this.ref.close(
         await this.data.save({
@@ -327,7 +313,7 @@ export class TradeDialog {
           receivedCashCents: cents(this.cashReceived()) ?? 0,
           inAccounts: this.accounts() && this.priced(),
           updateCollection: this.data.personal && !this.was && this.collection(),
-          lines: [...this.given().map(line('GIVEN')), ...this.received().map(line('RECEIVED'))],
+          lines: tradeLines(this.given(), this.received(), this.data.hobby),
         }),
       );
     } catch (e) {
@@ -339,8 +325,33 @@ export class TradeDialog {
 }
 
 /** Lo que vale una: lo escrito o, sin nada, su precio de ese día. */
-function unit(l: DraftLine): number | null {
+export function unit(l: DraftLine): number | null {
   return cents(l.price) ?? worth(l);
+}
+
+/** Lo que suma un lado, con el dinero que se pone. */
+export function sideTotal(lines: DraftLine[], cash: number | null): number {
+  return lines.reduce((sum, l) => sum + (unit(l) ?? 0) * l.quantity, cents(cash) ?? 0);
+}
+
+export function tradeLines(
+  given: DraftLine[],
+  received: DraftLine[],
+  hobby?: string,
+): LedgerTradeLineRequest[] {
+  const line =
+    (side: 'GIVEN' | 'RECEIVED') =>
+    (l: DraftLine): LedgerTradeLineRequest => ({
+      side,
+      id: l.id,
+      itemId: l.itemId,
+      title: l.title,
+      hobby: l.itemId ? undefined : hobby || undefined,
+      quantity: l.quantity,
+      language: l.language ?? undefined,
+      unitCents: unit(l) ?? undefined,
+    });
+  return [...given.map(line('GIVEN')), ...received.map(line('RECEIVED'))];
 }
 
 function euros(value: number | undefined): number | null {

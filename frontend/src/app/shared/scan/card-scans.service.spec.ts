@@ -222,4 +222,22 @@ describe('CardScans (ADR-215)', () => {
     await done();
     expect(states()).toHaveLength(MAX_WAITING);
   });
+
+  it('en un intercambio se reconoce sin tocar la colección (ADR-227)', async () => {
+    language = 'EN';
+    scans.push(shot(), { ...options, side: 'RECEIVED' });
+    await done();
+    await vi.waitFor(() => expect(scans.entries()[0].language).toBe('EN'));
+    const [e] = scans.entries();
+    expect(e.state).toBe('found');
+    expect(e.card?.id).toBe('a');
+    expect(e.side).toBe('RECEIVED');
+    await scans.choose(e.id, card('b'));
+    expect(scans.entries()[0].card?.id).toBe('b');
+    await scans.remove(e.id);
+    expect(scans.entries()).toEqual([]);
+    for (const fn of [addCardScan, changeCardScans, undoCardScan]) {
+      expect(api.callsTo(fn)).toEqual([]);
+    }
+  });
 });

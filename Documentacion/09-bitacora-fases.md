@@ -13,6 +13,18 @@ Plantilla:
 
 ---
 
+## Modo feria y escáner a pantalla completa (0.28.10) — 2026-12-22
+
+**Hecho:**
+- **Modo feria** ([ADR-227](08-registro-decisiones.md#adr-227)): `/h/:hobby/fair`, con acceso desde «Añadir», «Intercambios» y el escáner.
+- **Escáner** ([ADR-226](08-registro-decisiones.md#adr-226)): en el móvil solo se ve el escáner desde que se entra, también sin permiso; cerrado, no deja un hueco.
+- **Versión nueva** ([ADR-226](08-registro-decisiones.md#adr-226)): se avisa y entra al cambiar de pantalla.
+- La cámara de cartas sale de `card-scan.ts` a `shared/scan/card-camera.ts`, que usan las dos pantallas.
+
+**Pendiente:** probarlo en un móvil de verdad; medido con una cámara simulada.
+
+---
+
 ## Lo tuyo, arriba (0.28.9) — 2026-12-22
 
 **Hecho** ([ADR-222](08-registro-decisiones.md#adr-222)), en el móvil:

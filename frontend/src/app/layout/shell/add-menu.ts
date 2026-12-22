@@ -26,6 +26,11 @@ import { NavigationService } from '../../core/navigation/navigation.service';
               <mat-icon>qr_code_scanner</mat-icon>{{ t('addMenu.scan') }}
             </a>
           }
+          @if (cards()) {
+            <a mat-menu-item [routerLink]="['/h', h, 'fair']">
+              <mat-icon>handshake</mat-icon>{{ t('fair.title') }}
+            </a>
+          }
         } @else {
           <a mat-menu-item routerLink="/search">
             <mat-icon>search</mat-icon>{{ t('addMenu.search') }}
@@ -81,6 +86,10 @@ export class AddMenu {
   /** Hobby de la página actual, si hay. */
   readonly hobby = input<string | null>(null);
   protected readonly canPropose = computed(() => this.auth.hasFeature('content.propose'));
+  /** Dividido en juegos: es de cartas. */
+  protected readonly cards = computed(
+    () => !!this.navigation.nav().hobbies.find((h) => h.slug === this.hobby())?.sections?.length,
+  );
   protected readonly canScan = computed(
     () => !!this.hobby() && this.navigation.hobbyHas(this.hobby()!, '/scan'),
   );

@@ -1,0 +1,8 @@
+-- 0.28.10: modo feria (ADR-227) y el escáner, solo el escáner (ADR-226)
+INSERT INTO releases (version, released_on, title_i18n, changes, published) VALUES
+('0.28.10', DATE '2026-12-22', '{"es": "Modo feria", "en": "Fair mode"}', '[
+  {"type": "NEW", "text": {"es": "Modo feria, para cambiar cartas cara a cara: escanea lo que das y lo que recibes y mira al momento quién sale ganando. Te avisa si buscas la carta que te ofrecen, si ya la tienes o si te quedas sin copias. Está en «Añadir», dentro de un juego de cartas, y en «Intercambios».", "en": "Fair mode, for trading cards face to face: scan what you give and what you get, and see at once who comes out ahead. It tells you if you want the card you are offered, if you already have it, or if you will have no copies left. Find it under Add, inside a card game, and in Trades."}},
+  {"type": "NEW", "text": {"es": "Un intercambio a medias se queda guardado en el móvil, aunque cierres la app o te quedes sin conexión.", "en": "An unfinished trade stays saved on your phone, even if you close the app or lose your connection."}},
+  {"type": "IMPROVED", "text": {"es": "Al escanear en el móvil solo se ve el escáner desde que entras, también mientras se enciende la cámara o si falta el permiso.", "en": "When you scan on a phone you only see the scanner from the start, even while the camera turns on or if permission is missing."}},
+  {"type": "IMPROVED", "text": {"es": "Cuando hay una versión nueva, la app te avisa y pasa a ella sola al cambiar de pantalla. Ya no hace falta cerrarla y volver a abrirla.", "en": "When there is a new version, the app tells you and moves to it when you change screens. You no longer need to close and reopen it."}}
+]'::jsonb, true);

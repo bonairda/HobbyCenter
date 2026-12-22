@@ -7,7 +7,6 @@ import {
   input,
   signal,
   untracked,
-  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -22,23 +21,12 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { countCardScans } from '../../api/fn/card-scans-controller/count-card-scans';
-import { findItemsByText } from '../../api/fn/item-scan-controller/find-items-by-text';
 import { RecordPreferences } from '../../core/collection/record-preferences.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { cardLanguageName } from '../../shared/card-language';
 import { NativePhoto } from '../../shared/native-photo';
 import { loadImage } from '../../shared/scan/barcode';
-import { findCardIn } from '../../shared/scan/card-finder';
-import {
-  boxQuad,
-  FoundQuad,
-  findQuads,
-  Pixels,
-  Quad,
-  quadBox,
-  quadPixels,
-} from '../../shared/scan/card-quad';
-import { CardReader } from '../../shared/scan/card-reader';
+import { CardCamera, TakeCard } from '../../shared/scan/card-camera';
 import {
   CardCondition,
   CardScans,
@@ -46,11 +34,9 @@ import {
   ScanCard,
   ScanEntry,
 } from '../../shared/scan/card-scans.service';
-import { discard, frameShot, glance, GUIDE, photoShot } from '../../shared/scan/card-shot';
-import { framing, LiveCard } from '../../shared/scan/live-card';
-import { ScanCamera } from '../../shared/scan/scan-camera';
+import { photoShot } from '../../shared/scan/card-shot';
 import { CardConfirm, CardConfirmData } from './card-confirm';
-import { CardResult, CardResultAnswer, CardResultData, footerOf } from './card-result';
+import { openCardSearch } from './card-result';
 
 export const CARD_CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
 const STORED = 'hc.scan.cards';
@@ -72,6 +58,7 @@ interface Choices {
 @Component({
   selector: 'hc-card-scan',
   imports: [
+    CardCamera,
     RouterLink,
     MatButtonModule,
     MatFormFieldModule,
@@ -81,7 +68,6 @@ interface Choices {
     MatSelectModule,
     MatSlideToggleModule,
     NativePhoto,
-    ScanCamera,
     TranslocoDirective,
   ],
   template: `
@@ -111,32 +97,15 @@ interface Choices {
       </div>
 
       <!-- En un móvil, con la cámara abierta, solo se ve esto (styles/mobile, ADR-217) -->
-      <div class="hc-scan-stage" [class.on]="camera.on()">
-        <hc-scan-camera #camera [portrait]="true" (opened)="watch()">
-          @if (outline(); as points) {
-            <svg
-              class="outline"
-              viewBox="0 0 100 100"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <polygon [attr.points]="points" [class.good]="good()" />
-            </svg>
-          } @else {
-            <div class="frame"></div>
-          }
-          @if (flash()) {
-            <div class="flash" (animationend)="flash.set(false)"></div>
-          }
-          <p class="status">
-            @if (scans.full()) {
-              {{ t('scan.cards.wait') }}
-            } @else if (seen(); as title) {
-              {{ title }}
-            } @else {
-              {{ t('scan.cards.' + (far() ? 'far' : good() ? 'ready' : 'looking')) }}
-            }
-          </p>
+      <div class="hc-scan-stage" [class.full]="camera.full()">
+        <hc-card-camera
+          #camera
+          [hobby]="hobby()"
+          [section]="section()"
+          [auto]="auto()"
+          [paused]="!!asking()"
+          [take]="push"
+        >
           @if (entries()[0]; as last) {
             <button
               type="button"
@@ -156,14 +125,19 @@ interface Choices {
               }
             </button>
           }
-        </hc-scan-camera>
+        </hc-card-camera>
 
         <div [class]="camera.on() ? 'save-bar' : 'buttons'">
           @if (camera.on()) {
             <button mat-icon-button (click)="camera.stop()" [attr.aria-label]="t('scan.stop')">
               <mat-icon>videocam_off</mat-icon>
             </button>
-            <button mat-flat-button class="shoot" (click)="shoot(false)" [disabled]="scans.full()">
+            <button
+              mat-flat-button
+              class="shoot"
+              (click)="camera.shoot()"
+              [disabled]="scans.full()"
+            >
               <mat-icon>photo_camera</mat-icon>{{ t('scan.cards.shoot') }}
             </button>
             <button
@@ -348,71 +322,12 @@ interface Choices {
         min-width: 0;
       }
     }
-    .frame,
-    .outline {
-      position: absolute;
-    }
-    .frame {
-      /* La carta entera: 63 × 88 mm */
-      left: 50%;
-      top: 8%;
-      height: 84%;
-      aspect-ratio: 63 / 88;
-      translate: -50%;
-      border: 3px dashed rgb(255 255 255 / 85%);
-      border-radius: var(--hc-radius-sm);
-      box-shadow: 0 0 0 100vmax rgb(0 0 0 / 30%);
-    }
-    .outline {
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      polygon {
-        fill: none;
-        stroke: #fff;
-        stroke-width: 3px;
-        stroke-linejoin: round;
-        vector-effect: non-scaling-stroke;
-        filter: drop-shadow(0 0 2px rgb(0 0 0 / 80%));
-        &.good {
-          stroke: #45e07f;
-          stroke-width: 5px;
-          fill: rgb(69 224 127 / 12%);
-        }
-      }
-    }
-    .flash {
-      position: absolute;
-      inset: 0;
-      background: #fff;
-      animation: flash 180ms ease-out forwards;
-    }
-    @keyframes flash {
-      from {
-        opacity: 0.7;
-      }
-      to {
-        opacity: 0;
-      }
-    }
-    .status,
     .last {
       position: absolute;
-      padding: 4px 12px;
       border-radius: var(--hc-control-radius);
       background: rgb(0 0 0 / 70%);
       color: #fff;
       font: var(--mat-sys-label-large);
-    }
-    .status {
-      left: 56px;
-      right: 56px;
-      top: 8px;
-      margin: 0 auto;
-      width: fit-content;
-      text-align: center;
-    }
-    .last {
       left: 8px;
       right: 8px;
       bottom: 8px;
@@ -596,7 +511,6 @@ export class CardScan {
   private readonly ui = inject(LanguageService);
   private readonly preferences = inject(RecordPreferences);
   protected readonly scans = inject(CardScans);
-  private readonly camera = viewChild.required(ScanCamera);
 
   readonly hobby = input.required<string>();
   /** El juego, en un hobby dividido en ellos (ADR-124). */
@@ -615,7 +529,9 @@ export class CardScan {
   protected readonly entries = computed(() =>
     this.scans
       .entries()
-      .filter((e) => e.hobby === this.hobby() && (e.section ?? '') === (this.section() ?? '')),
+      .filter(
+        (e) => !e.side && e.hobby === this.hobby() && (e.section ?? '') === (this.section() ?? ''),
+      ),
   );
   protected readonly added = computed(
     () => this.entries().filter((e) => e.state === 'added').length,
@@ -623,34 +539,16 @@ export class CardScan {
   /** De esta visita y de antes; lo cuenta el servidor. */
   protected readonly toReview = signal(0);
 
-  private readonly found = signal<FoundQuad | null>(null);
-  protected readonly outline = computed(() =>
-    this.found()
-      ?.corners.map((p) => `${(p.x * 100).toFixed(2)},${(p.y * 100).toFixed(2)}`)
-      .join(' '),
-  );
-  protected readonly good = computed(() => framing(this.found()) === 'good');
-  protected readonly far = computed(() => framing(this.found()) === 'far');
-  protected readonly flash = signal(false);
   protected readonly pendingPhotos = signal(0);
 
   /** Las que faltan por enseñar en la ventana, la más antigua la primera. */
   private readonly toAsk = signal<string[]>([]);
-  private readonly asking = signal<MatDialogRef<CardConfirm> | null>(null);
-
-  /** La carta reconocida que hay delante, aún sin coger. */
-  protected readonly seen = signal<string | null>(null);
-
-  private readonly reader = inject(CardReader);
-  private readonly live = new LiveCard();
-  private pixels: Pixels | null = null;
-  private timer: ReturnType<typeof setTimeout> | undefined;
+  protected readonly asking = signal<MatDialogRef<CardConfirm> | null>(null);
 
   constructor() {
     void this.preferences.load();
     let counting: ReturnType<typeof setTimeout> | undefined;
     inject(DestroyRef).onDestroy(() => {
-      clearTimeout(this.timer);
       clearTimeout(counting);
       this.asking()?.close();
     });
@@ -711,80 +609,8 @@ export class CardScan {
     }
   }
 
-  // --- Cámara ---------------------------------------------------------------------------
-
-  protected watch(): void {
-    // El lector de texto se prepara ya: la primera carta dudosa no espera a que se descargue
-    void this.reader.warmUp().catch(() => undefined);
-    clearTimeout(this.timer);
-    this.found.set(null);
-    const step = () => {
-      if (!this.camera().on()) return this.found.set(null);
-      const started = performance.now();
-      this.look(started);
-      // En un móvil lento se mira menos veces: la cámara tiene que ir fluida
-      const cost = performance.now() - started;
-      this.timer = setTimeout(step, Math.max(70, cost * 2));
-    };
-    step();
-  }
-
-  /** Dónde está la carta ahora y, varias veces por segundo, cuál es. */
-  private look(now: number): void {
-    const video = this.camera().video;
-    if (!video || document.hidden || this.asking()) return;
-    const view = this.camera().crop();
-    this.pixels = quadPixels(video, view);
-    if (!this.pixels) return;
-    const before = this.found();
-    let found = before ? this.quadNear(quadBox(before.corners)) : null;
-    found ??= this.quadNear(GUIDE);
-    if (!found) {
-      const box = findCardIn(asCanvas(this.pixels));
-      if (box) found = this.quadNear(box);
-    }
-    this.found.set(found);
-    const pixels = this.pixels;
-    const quad = found?.corners ?? boxQuad(GUIDE);
-    const looks = glance(pixels, quad);
-    const step = this.live.look(found, looks, now);
-    this.seen.set(this.live.known?.items[0]?.title ?? null);
-    if (step === 'ask') void this.recognise(pixels, quad, looks);
-    else if (step !== 'idle' && this.auto() && !this.scans.full()) this.shoot(true);
-  }
-
-  /** Pregunta por el dibujo de esta imagen; solo sale del móvil su huella (ADR-159). */
-  private async recognise(pixels: Pixels, quad: Quad, seen: Float32Array): Promise<void> {
-    const photo = asCanvas(pixels);
-    const picture = this.reader.picture({ photo, quads: [quad] }, 0);
-    discard(photo);
-    const place = { hobby: this.hobby(), section: this.section() };
-    const view = picture ? await this.scans.see(place, picture).catch(() => null) : null;
-    this.live.answer(view, seen, performance.now());
-  }
-
-  private quadNear(place: { x: number; y: number; w: number; h: number }): FoundQuad | null {
-    const [best] = findQuads(this.pixels!, place, 1);
-    return best && framing(best) !== 'none' ? best : null;
-  }
-
-  protected shoot(auto: boolean): void {
-    const video = this.camera().video;
-    if (!video) return;
-    const seen = this.found();
-    const shot = frameShot(video, this.camera().crop(), seen && quadBox(seen.corners));
-    if (!this.push(shot, auto, this.live.known)) return;
-    if (this.pixels) this.live.take(glance(this.pixels, seen?.corners ?? boxQuad(GUIDE)));
-    this.seen.set(null);
-    this.flash.set(true);
-    navigator.vibrate?.(40);
-  }
-
-  private push(
-    shot: Parameters<CardScans['push']>[0],
-    auto: boolean,
-    known: LiveCard['known'] = null,
-  ): boolean {
+  /** Una foto, de la cámara o de la galería. @returns false si hay demasiadas esperando */
+  protected readonly push: TakeCard = (shot, auto, known) => {
     const id = this.scans.push(
       shot,
       {
@@ -798,7 +624,7 @@ export class CardScan {
     );
     if (id && this.confirm()) this.toAsk.update((all) => [...all, id]);
     return !!id;
-  }
+  };
 
   private settled(e: ScanEntry): boolean {
     return e.state !== 'waiting' && e.state !== 'reading';
@@ -841,7 +667,7 @@ export class CardScan {
     for (const file of files) {
       while (this.scans.waiting() >= MAX_WAITING - 1) await new Promise((r) => setTimeout(r, 150));
       try {
-        this.push(photoShot(await loadImage(file)), false);
+        this.push(photoShot(await loadImage(file)), false, null);
       } catch {
         wrong++;
       }
@@ -875,31 +701,13 @@ export class CardScan {
 
   /** Buscarla por nombre y número: para corregir una o, sin {@code e}, para añadir otra. */
   protected byHand(e: ScanEntry | null): void {
-    const items = e ? [...(e.card ? [e.card] : []), ...e.alternatives] : [];
-    this.dialog.open<CardResult, CardResultData, CardResultAnswer>(CardResult, {
-      width: '480px',
-      maxWidth: '96vw',
-      autoFocus: 'dialog',
-      data: {
-        items,
-        exactId: e?.sure ? (e.card?.id ?? null) : null,
-        byHand: true,
-        error: null,
-        hobby: this.hobby(),
-        search: async (name, number) =>
-          (
-            await this.api.invoke(findItemsByText, {
-              body: {
-                hobby: this.hobby(),
-                section: this.section(),
-                text: name,
-                footer: footerOf(number),
-              },
-            })
-          ).items,
-        add: (card) => this.pick(e, card),
-      },
-    });
+    openCardSearch(
+      this.dialog,
+      this.api,
+      { hobby: this.hobby(), section: this.section() },
+      e,
+      (c) => this.pick(e, c),
+    );
   }
 
   private async pick(e: ScanEntry | null, card: ScanCard): Promise<boolean> {
@@ -928,18 +736,4 @@ function restore(): Choices {
   } catch {
     return none;
   }
-}
-
-function asCanvas(pixels: Pixels): HTMLCanvasElement {
-  const canvas = document.createElement('canvas');
-  canvas.width = pixels.width;
-  canvas.height = pixels.height;
-  canvas
-    .getContext('2d')
-    ?.putImageData(
-      new ImageData(new Uint8ClampedArray(pixels.data), pixels.width, pixels.height),
-      0,
-      0,
-    );
-  return canvas;
 }

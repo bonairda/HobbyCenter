@@ -2826,3 +2826,26 @@ Un apunte por debajo del 5 % o por encima de diez veces el precio de la carta se
 - **Chats:** en todos (directos, mercado, reservas y ayuda), los mensajes seguidos de una persona con menos de una hora entre ellos forman un bloque, con la hora solo en el último. Los propios no llevan «Tú»: ya se ve por el lado y el color, y el lector de pantalla lo dice.
 
 **Consecuencias:** una respuesta larga del servidor que no termina (SSE) lleva siempre `ngsw-bypass`.
+
+### ADR-226 · Escaneando, solo el escáner; y la versión nueva, sin cerrar la app <a id="adr-226"></a>
+**Contexto:** el propietario seguía viendo la cabecera, el menú y la descripción al escanear, y preguntó si le faltaba instalar una APK. No: la app carga la web. Se encontraron dos causas:
+- La pantalla completa de [ADR-217](#adr-217) solo empezaba con la cámara ya encendida. Mientras arrancaba, o sin permiso, se veía la página entera. Además dependía del ancho y de `:has()`, que los navegadores de hace unos años no conocen.
+- El service worker abre la versión guardada y descarga la nueva por detrás. Sin avisar, la nueva no entraba hasta cerrar la app y volver a abrirla.
+
+**Decisión:**
+- `ScanCamera.full` dice si ocupa la pantalla: en un móvil o tableta, desde que se entra hasta que se cierra. Pone la clase `hc-scanning` en `<html>` y la pantalla marca su `.hc-scan-stage` con `full`. Sin cámara, el aviso del permiso y un botón de cerrar salen ahí mismo. Al cerrarla no queda un hueco vacío.
+- `NewVersion` escucha al service worker: avisa con «Actualizar» y, si no se pulsa, recarga al ir a **otra** pantalla. No lo hace al cambiar un filtro, mientras se guarda algo ni con trabajo en segundo plano (`waitFor`, que usan las cartas por reconocer). Al volver a la app mira si hay versión nueva, como mucho cada 5 minutos.
+
+**Consecuencias:** el aviso vale desde esta versión: para llegar a ella hay que cerrar la app y abrirla una última vez.
+
+### ADR-227 · Modo feria <a id="adr-227"></a>
+**Contexto:** en un evento se cambian cartas con prisa y de pie. «Apuntar intercambio» ([ADR-203](#adr-203)) obliga a buscarlas una a una por su nombre.
+
+**Decisión:** `/h/:hobby/fair`, para los hobbies divididos en juegos de cartas.
+- Se elige el lado («Doy» o «Recibo») y se escanea con la misma cámara que la colección (`hc-card-camera`). Las cartas van por la cola de `CardScans` con `side`: se reconocen igual, pero **no entran en la colección** (estado `found`).
+- Cada carta sale con su precio en su idioma y un aviso: la busco, ya la tengo, no me quedarán más o no está en mi colección. La diferencia se ve siempre.
+- Lo dudoso queda «por aclarar». Si se guarda sin aclararlo, se pregunta.
+- Se guarda como un intercambio normal, con sus mismas opciones de colección y cuentas. No hay tablas ni endpoints nuevos.
+- Lo que hay en la mesa se guarda en el dispositivo, por persona, hobby y juego. El sitio se mantiene de un intercambio a otro durante ese día.
+
+**Consecuencias:** reconocer una carta y ver su precio necesita conexión. Sin ella, la foto se puede reintentar mientras no se cierre la app, y lo ya puesto en la mesa no se pierde.

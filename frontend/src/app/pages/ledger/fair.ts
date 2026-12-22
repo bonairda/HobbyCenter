@@ -1,0 +1,783 @@
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+  untracked,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { RouterLink } from '@angular/router';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { Api } from '../../api/api';
+import { AuthService } from '../../core/auth/auth.service';
+import { MyItems } from '../../core/collection/my-items.service';
+import { RecordPreferences } from '../../core/collection/record-preferences.service';
+import { problemKey } from '../../core/errors/problem';
+import { LanguageService } from '../../core/i18n/language.service';
+import { HobbySections } from '../../core/navigation/hobby-sections.service';
+import { Dialogs } from '../../shared/dialogs';
+import { money } from '../../shared/money';
+import { CardCamera, TakeCard } from '../../shared/scan/card-camera';
+import { CardScans, ScanEntry, TradeSide } from '../../shared/scan/card-scans.service';
+import { openCardSearch } from '../scan/card-result';
+import { emptyDraft, keepDraft, lineOf, restoreDraft } from './fair-draft';
+import { cents, today } from './ledger-dialog';
+import { DraftLine, LedgerLines, LineNote } from './ledger-lines';
+import { LedgerStore } from './ledger-store';
+import { sideTotal, tradeLines, unit } from './trade-dialog';
+
+/**
+ * Modo feria (/h/:hobby/fair, ADR-227): un intercambio cara a cara. Se escanea lo que doy y lo que
+ * recibo, se ve al momento quién sale ganando y si lo que me ofrecen ya lo tengo o lo busco, y se
+ * apunta como cualquier otro intercambio (ADR-203). Escanear aquí no toca la colección.
+ */
+@Component({
+  selector: 'hc-fair',
+  imports: [
+    CardCamera,
+    FormsModule,
+    LedgerLines,
+    MatButtonModule,
+    MatButtonToggleModule,
+    MatCheckboxModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatProgressSpinnerModule,
+    MatSlideToggleModule,
+    RouterLink,
+    TranslocoDirective,
+  ],
+  template: `
+    <ng-container *transloco="let t">
+      <h1 class="page-title">
+        {{ t('fair.title') }}{{ place()?.label ? ' · ' + place()?.label : '' }}
+      </h1>
+      @if (day(); as d) {
+        <a class="day" routerLink="/ledger/trades">
+          <mat-icon aria-hidden="true">today</mat-icon>
+          {{ t('fair.today', { count: d.count }) }}
+          @if (d.cents !== null) {
+            <strong [class.up]="d.cents > 0" [class.down]="d.cents < 0">{{
+              signed(d.cents)
+            }}</strong>
+          }
+        </a>
+      } @else {
+        <p class="lead">{{ t('fair.lead') }}</p>
+      }
+
+      <div class="hc-scan-stage" [class.full]="camera.full()">
+        <mat-button-toggle-group
+          class="side"
+          hideSingleSelectionIndicator
+          [value]="side()"
+          (change)="side.set($event.value)"
+          [attr.aria-label]="t('fair.side')"
+        >
+          <mat-button-toggle value="GIVEN"
+            >{{ t('ledger.trades.give') }} <b>{{ fmt(sums().given) }}</b></mat-button-toggle
+          >
+          <mat-button-toggle value="RECEIVED"
+            >{{ t('ledger.trades.get') }} <b>{{ fmt(sums().received) }}</b></mat-button-toggle
+          >
+        </mat-button-toggle-group>
+
+        <hc-card-camera
+          #camera
+          [hobby]="hobby()"
+          [section]="place()?.code"
+          [auto]="auto()"
+          [take]="take"
+        >
+          @if (entries()[0]; as last) {
+            <button
+              type="button"
+              class="last"
+              [class.ok]="last.state === 'found'"
+              [disabled]="last.state === 'waiting' || last.state === 'reading'"
+              (click)="which(last)"
+            >
+              @if (last.state === 'waiting' || last.state === 'reading') {
+                <mat-spinner diameter="20" />
+              } @else {
+                <mat-icon>{{ last.state === 'found' ? 'check_circle' : 'help' }}</mat-icon>
+              }
+              <span class="name">{{ last.card?.title ?? t('fair.state.' + last.state) }}</span>
+              @if (lastLine(); as l) {
+                <strong>{{ priceOf(l) ?? t('ledger.lines.noPrice') }}</strong>
+                @if (tagOf(last.side!)(l); as n) {
+                  <small [class.good]="n.good"
+                    ><mat-icon inline>{{ n.icon }}</mat-icon
+                    >{{ t(n.key, n.params) }}</small
+                  >
+                }
+              } @else if (last.state === 'repeated') {
+                <small>{{ t('fair.state.repeated') }}</small>
+              }
+            </button>
+          }
+        </hc-card-camera>
+
+        <p class="verdict" role="status">
+          @if (verdict(); as v) {
+            <strong [class.up]="v.cents > 0" [class.down]="v.cents < 0">{{
+              t(v.key, { amount: v.amount })
+            }}</strong>
+          } @else {
+            {{ t(given().length || received().length ? 'fair.oneSide' : 'fair.start') }}
+          }
+        </p>
+
+        <div [class]="camera.on() ? 'save-bar' : 'buttons'">
+          @if (camera.on()) {
+            <button mat-button (click)="camera.stop()">
+              <mat-icon>receipt_long</mat-icon>{{ t('fair.see') }}
+            </button>
+            <button
+              mat-flat-button
+              class="shoot"
+              (click)="camera.shoot()"
+              [disabled]="scans.full()"
+            >
+              <mat-icon>photo_camera</mat-icon>{{ t('scan.cards.shoot') }}
+            </button>
+            <button mat-icon-button (click)="byHand()" [attr.aria-label]="t('scan.popup.byHand')">
+              <mat-icon>search</mat-icon>
+            </button>
+          } @else {
+            <button mat-flat-button (click)="camera.start()">
+              <mat-icon>photo_camera</mat-icon>{{ t('fair.scan') }}
+            </button>
+            @if (given().length || received().length || pending().length) {
+              <button mat-button (click)="clear()">
+                <mat-icon>delete_sweep</mat-icon>{{ t('fair.clear') }}
+              </button>
+            }
+          }
+        </div>
+        @if (camera.on()) {
+          <div class="modes">
+            <mat-slide-toggle [checked]="auto()" (change)="auto.set($event.checked)">{{
+              t('scan.cards.auto')
+            }}</mat-slide-toggle>
+          </div>
+        }
+      </div>
+
+      @if (pending().length) {
+        <section class="box pending" aria-live="polite">
+          <h2>{{ t('fair.pending', { count: pending().length }) }}</h2>
+          <ul>
+            @for (e of pending(); track e.id) {
+              <li animate.leave="hc-leave-row">
+                <span
+                  >{{ t(e.side === 'GIVEN' ? 'ledger.trades.give' : 'ledger.trades.get') }} ·
+                  {{ e.card?.title ?? t('fair.state.' + e.state) }}</span
+                >
+                @if (e.state === 'waiting' || e.state === 'reading') {
+                  <mat-spinner diameter="20" />
+                } @else {
+                  <button mat-stroked-button (click)="which(e)">
+                    {{ t('fair.solve.' + e.state) }}
+                  </button>
+                }
+                <button
+                  mat-icon-button
+                  (click)="scans.remove(e.id)"
+                  [attr.aria-label]="t('scan.cards.dismiss')"
+                >
+                  <mat-icon>close</mat-icon>
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <form (ngSubmit)="save()">
+        <div class="table">
+          <section class="box">
+            <h2>
+              {{ t('ledger.trades.give') }} <span>{{ fmt(sums().given) }}</span>
+            </h2>
+            <hc-ledger-lines
+              [label]="t('ledger.trades.addGiven')"
+              [(lines)]="given"
+              [currency]="currency()"
+              [hobby]="hobby()"
+              [tag]="tagGiven"
+            />
+            <mat-form-field class="cash" subscriptSizing="dynamic">
+              <mat-label>{{ t('ledger.trades.cashGiven') }}</mat-label>
+              <input
+                matInput
+                type="number"
+                name="cashGiven"
+                min="0"
+                step="0.01"
+                inputmode="decimal"
+                [ngModel]="cashGiven()"
+                (ngModelChange)="cashGiven.set($event)"
+              />
+            </mat-form-field>
+          </section>
+          <section class="box">
+            <h2>
+              {{ t('ledger.trades.get') }} <span>{{ fmt(sums().received) }}</span>
+            </h2>
+            <hc-ledger-lines
+              [label]="t('ledger.trades.addReceived')"
+              [(lines)]="received"
+              [currency]="currency()"
+              [hobby]="hobby()"
+              [tag]="tagReceived"
+            />
+            <mat-form-field class="cash" subscriptSizing="dynamic">
+              <mat-label>{{ t('ledger.trades.cashReceived') }}</mat-label>
+              <input
+                matInput
+                type="number"
+                name="cashReceived"
+                min="0"
+                step="0.01"
+                inputmode="decimal"
+                [ngModel]="cashReceived()"
+                (ngModelChange)="cashReceived.set($event)"
+              />
+            </mat-form-field>
+          </section>
+        </div>
+
+        <div class="grid">
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ t('ledger.trades.place') }}</mat-label>
+            <input
+              matInput
+              name="place"
+              maxlength="120"
+              [ngModel]="where()"
+              (ngModelChange)="where.set($event)"
+            />
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ t('ledger.trades.person') }}</mat-label>
+            <input
+              matInput
+              name="person"
+              maxlength="120"
+              [ngModel]="person()"
+              (ngModelChange)="person.set($event)"
+            />
+          </mat-form-field>
+        </div>
+        <mat-checkbox
+          name="collection"
+          [ngModel]="collection()"
+          (ngModelChange)="collection.set($event)"
+          >{{ t('ledger.trades.updateCollection') }}</mat-checkbox
+        >
+        <mat-checkbox
+          name="accounts"
+          [disabled]="!priced()"
+          [ngModel]="accounts() && priced()"
+          (ngModelChange)="accounts.set($event)"
+          >{{ t('ledger.trades.inAccounts') }}</mat-checkbox
+        >
+        @if (error(); as e) {
+          <p class="down" role="alert">{{ t(e) }}</p>
+        }
+        <div class="save-bar">
+          @if (verdict(); as v) {
+            <strong class="verdict" [class.up]="v.cents > 0" [class.down]="v.cents < 0">{{
+              t(v.key, { amount: v.amount })
+            }}</strong>
+          }
+          <button
+            mat-flat-button
+            type="submit"
+            [disabled]="!given().length || !received().length || busy() || !!reading()"
+          >
+            <mat-icon>handshake</mat-icon>{{ t('fair.save') }}
+          </button>
+        </div>
+      </form>
+    </ng-container>
+  `,
+  styles: `
+    :host {
+      --hc-scan-rest: 270px;
+    }
+    .lead {
+      color: var(--mat-sys-on-surface-variant);
+    }
+    .day {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      margin: 4px 0 12px;
+      color: inherit;
+    }
+    .up {
+      color: light-dark(#0b6b2b, #7ddc95);
+    }
+    .down {
+      color: light-dark(#b3261e, #ffb4ab);
+    }
+    .side {
+      display: flex;
+      flex: none;
+      box-sizing: border-box;
+      width: min(440px, 100%);
+      margin: 0 auto 8px 0;
+      mat-button-toggle {
+        flex: 1 1 0;
+      }
+      b {
+        margin-left: 4px;
+        font-variant-numeric: tabular-nums;
+      }
+    }
+    .side .mat-button-toggle-checked {
+      background: var(--mat-sys-primary);
+      color: var(--mat-sys-on-primary);
+      font-weight: 700;
+    }
+    .full .side {
+      width: min(440px, 100% - 32px);
+      margin: 8px auto 0;
+    }
+    .last {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 2px 8px;
+      padding: 8px 12px;
+      border: 0;
+      border-radius: var(--hc-control-radius);
+      background: rgb(0 0 0 / 76%);
+      color: #fff;
+      font: var(--mat-sys-label-large);
+      text-align: start;
+      cursor: pointer;
+      &:disabled {
+        cursor: default;
+      }
+      .name {
+        flex: 1 1 0;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      small {
+        flex: 1 0 100%;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        &.good {
+          color: #ffd666;
+          font-weight: 700;
+        }
+      }
+      &.ok > mat-icon {
+        color: #45e07f;
+      }
+      mat-spinner {
+        --mat-progress-spinner-active-indicator-color: #fff;
+      }
+    }
+    .hc-scan-stage .verdict {
+      flex: none;
+      min-height: 24px;
+      margin: 8px 0;
+    }
+    .full .verdict {
+      margin: 0 16px;
+      text-align: center;
+    }
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 16px;
+    }
+    .hc-scan-stage .save-bar {
+      max-width: 440px;
+      justify-content: space-between;
+      flex-wrap: nowrap;
+      .shoot {
+        flex: 1 1 0;
+        min-width: 0;
+        max-width: 200px;
+        height: 48px;
+      }
+    }
+    .box {
+      min-width: 0;
+      padding: 12px 16px 16px;
+      border-radius: var(--hc-radius);
+      background: var(--mat-sys-surface-container-low);
+      h2 {
+        display: flex;
+        justify-content: space-between;
+        margin: 0 0 8px;
+        font: var(--mat-sys-title-medium);
+        span {
+          font-variant-numeric: tabular-nums;
+        }
+      }
+    }
+    .pending {
+      margin-bottom: 12px;
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 48px;
+        > span {
+          flex: 1;
+          min-width: 0;
+          overflow-wrap: anywhere;
+        }
+      }
+    }
+    .table {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+      gap: 12px;
+    }
+    .cash {
+      width: 180px;
+      margin-top: 12px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin: 16px 0 8px;
+    }
+    mat-checkbox {
+      display: block;
+    }
+    form .save-bar .verdict {
+      flex: 1 1 auto;
+    }
+  `,
+})
+export class Fair {
+  private readonly api = inject(Api);
+  private readonly auth = inject(AuthService);
+  private readonly mine = inject(MyItems);
+  private readonly preferences = inject(RecordPreferences);
+  private readonly sections = inject(HobbySections);
+  private readonly language = inject(LanguageService);
+  private readonly dialog = inject(MatDialog);
+  private readonly dialogs = inject(Dialogs);
+  private readonly snack = inject(MatSnackBar);
+  private readonly i18n = inject(TranslocoService);
+  private readonly store = new LedgerStore(this.api, null);
+  protected readonly scans = inject(CardScans);
+
+  readonly hobby = input.required<string>();
+  protected readonly place = computed(() => this.sections.current(this.hobby()));
+  private readonly key = computed(
+    () => `hc.fair.${this.auth.me()?.id}.${this.hobby()}.${this.place()?.code ?? ''}`,
+  );
+
+  // Cada hobby y cada juego, con lo suyo
+  private readonly start = computed(() => restoreDraft(this.key(), today()));
+  protected readonly given = linkedSignal(() => this.start().given);
+  protected readonly received = linkedSignal(() => this.start().received);
+  protected readonly cashGiven = linkedSignal(() => this.start().cashGiven);
+  protected readonly cashReceived = linkedSignal(() => this.start().cashReceived);
+  protected readonly where = linkedSignal(() => this.start().place);
+  protected readonly person = linkedSignal(() => this.start().person);
+  protected readonly side = linkedSignal<TradeSide>(() => this.start().side);
+  protected readonly auto = linkedSignal(() => this.start().auto);
+
+  protected readonly currency = computed(() => this.preferences.value().currency);
+  protected readonly collection = linkedSignal(() => this.preferences.value().updateCollection);
+  protected readonly accounts = linkedSignal(() => this.preferences.value().tradesInAccounts);
+  protected readonly busy = signal(false);
+  protected readonly error = signal<string | null>(null);
+  /** Los intercambios de hoy de este hobby; null si aún no hay. */
+  protected readonly day = signal<{ count: number; cents: number | null } | null>(null);
+
+  protected readonly entries = computed(() =>
+    this.scans
+      .entries()
+      .filter(
+        (e) =>
+          e.side && e.hobby === this.hobby() && (e.section ?? '') === (this.place()?.code ?? ''),
+      ),
+  );
+  /** Las que aún no están en ningún lado: leyéndose o por decir cuáles son. */
+  protected readonly pending = computed(() => this.entries().filter((e) => e.state !== 'found'));
+  protected readonly reading = computed(
+    () => this.pending().filter((e) => e.state === 'waiting' || e.state === 'reading').length,
+  );
+  protected readonly lastLine = computed(() => {
+    const last = this.entries()[0];
+    return last && [...this.given(), ...this.received()].find((l) => l.scan === last.id);
+  });
+
+  protected readonly sums = computed(() => ({
+    given: sideTotal(this.given(), this.cashGiven()),
+    received: sideTotal(this.received(), this.cashReceived()),
+  }));
+  /** Se sabe lo que vale todo. */
+  protected readonly priced = computed(
+    () =>
+      this.given().length > 0 &&
+      this.received().length > 0 &&
+      [...this.given(), ...this.received()].every((l) => unit(l) !== null),
+  );
+  protected readonly verdict = computed(() => {
+    if (!this.given().length || !this.received().length) return null;
+    if (!this.priced()) return { key: 'ledger.trades.missing', cents: 0, amount: '' };
+    const diff = this.sums().received - this.sums().given;
+    const key = diff > 0 ? 'ahead' : diff < 0 ? 'behind' : 'even';
+    return { key: 'ledger.trades.' + key, cents: diff, amount: this.fmt(Math.abs(diff)) };
+  });
+
+  /** Idioma que se le puso a cada foto: si la persona lo cambia, el leído después ya no manda. */
+  private readonly put = new Map<string, string | null>();
+
+  constructor() {
+    void this.preferences.load();
+    effect(() => {
+      keepDraft(this.key(), {
+        ...emptyDraft(today()),
+        given: this.given(),
+        received: this.received(),
+        cashGiven: this.cashGiven(),
+        cashReceived: this.cashReceived(),
+        person: this.person(),
+        place: this.where(),
+        side: this.side(),
+        auto: this.auto(),
+      });
+    });
+    effect(() => {
+      const entries = this.entries();
+      untracked(() => entries.filter((e) => e.state === 'found').forEach((e) => this.lay(e)));
+    });
+    // Quitar la línea quita también su foto
+    effect(() => {
+      const lines = new Set([...this.given(), ...this.received()].map((l) => l.scan));
+      untracked(() => {
+        for (const id of [...this.put.keys()]) {
+          if (lines.has(id)) continue;
+          this.put.delete(id);
+          void this.scans.remove(id);
+        }
+      });
+    });
+    effect(() => {
+      const hobby = this.hobby();
+      const currency = this.currency();
+      untracked(() => void this.countDay(hobby, currency));
+    });
+  }
+
+  /** Una carta reconocida, encima de la mesa; o su idioma, que se lee después. */
+  private lay(e: ScanEntry): void {
+    const lines = e.side === 'GIVEN' ? this.given : this.received;
+    const line = lines().find((l) => l.scan === e.id);
+    if (!line) {
+      const added = lineOf(e, this.preferences.value().cardLanguage ?? null);
+      if (!added) return;
+      this.put.set(e.id, added.language);
+      lines.update((all) => [...all, added]);
+      return;
+    }
+    const before = this.put.has(e.id) ? this.put.get(e.id) : line.language;
+    if (!e.language) this.put.set(e.id, before ?? null);
+    else {
+      this.put.set(e.id, e.language);
+      if (line.language === before && line.language !== e.language) {
+        lines.update((all) => all.map((l) => (l === line ? { ...l, language: e.language } : l)));
+      }
+    }
+  }
+
+  protected readonly take: TakeCard = (shot, auto, known) =>
+    !!this.scans.push(shot, { ...this.options(), auto, language: null }, known);
+
+  private options() {
+    return { hobby: this.hobby(), section: this.place()?.code, side: this.side() };
+  }
+
+  /** Cuál es, o qué hacer con ella. */
+  protected which(e: ScanEntry): void {
+    if (e.state === 'failed') return this.scans.retry(e.id);
+    if (e.state === 'repeated') return void this.scans.another(e);
+    this.search(e);
+  }
+
+  protected byHand(): void {
+    this.search(null);
+  }
+
+  private search(e: ScanEntry | null): void {
+    const options = { ...this.options(), auto: false, language: null };
+    openCardSearch(
+      this.dialog,
+      this.api,
+      { hobby: options.hobby, section: options.section },
+      e,
+      (c) => {
+        if (!e) return this.scans.add(c, options);
+        // Ya estaba en la mesa: se cambia por la buena
+        const change = (l: DraftLine): DraftLine =>
+          l.scan === e.id
+            ? {
+                ...l,
+                itemId: c.id,
+                title: c.title,
+                detail: c.detail,
+                coverUrl: c.coverUrl,
+                price: null,
+                quote: null,
+                languages: {},
+              }
+            : l;
+        this.given.update((all) => all.map(change));
+        this.received.update((all) => all.map(change));
+        return this.scans.choose(e.id, c);
+      },
+    );
+  }
+
+  protected fmt(amount: number): string {
+    return money(amount, this.currency(), this.language.current());
+  }
+
+  protected signed(amount: number): string {
+    return (amount > 0 ? '+' : '') + this.fmt(amount);
+  }
+
+  protected priceOf(l: DraftLine): string | null {
+    const value = unit(l);
+    return value === null ? null : this.fmt(value);
+  }
+
+  protected readonly tagGiven = (l: DraftLine): LineNote | null => {
+    if (!l.itemId) return null;
+    const copies = this.mine.quantity(l.itemId);
+    if (!copies) return { key: 'fair.notMine', icon: 'info' };
+    return copies <= l.quantity ? { key: 'fair.last', icon: 'priority_high' } : null;
+  };
+
+  protected readonly tagReceived = (l: DraftLine): LineNote | null => {
+    if (!l.itemId) return null;
+    if (this.mine.wishlist().has(l.itemId)) {
+      return { key: 'fair.wished', icon: 'favorite', good: true };
+    }
+    const count = this.mine.quantity(l.itemId);
+    return count ? { key: 'fair.owned', params: { count }, icon: 'inventory_2' } : null;
+  };
+
+  protected tagOf(side: TradeSide): (l: DraftLine) => LineNote | null {
+    return side === 'GIVEN' ? this.tagGiven : this.tagReceived;
+  }
+
+  protected async clear(): Promise<void> {
+    if (
+      await this.dialogs.confirm(this.i18n.translate('fair.clearConfirm'), {
+        confirmKey: 'fair.clear',
+      })
+    ) {
+      this.empty();
+    }
+  }
+
+  /** Mesa limpia para el siguiente; el sitio se queda. */
+  private empty(): void {
+    this.entries().forEach((e) => void this.scans.remove(e.id));
+    this.put.clear();
+    this.given.set([]);
+    this.received.set([]);
+    this.cashGiven.set(null);
+    this.cashReceived.set(null);
+    this.person.set('');
+    this.side.set('GIVEN');
+  }
+
+  protected async save(): Promise<void> {
+    if (!this.given().length || !this.received().length || this.busy() || this.reading()) return;
+    if (this.pending().length) {
+      const sure = await this.dialogs.confirm(
+        this.i18n.translate('fair.pendingConfirm', { count: this.pending().length }),
+        { confirmKey: 'fair.save' },
+      );
+      if (!sure) return;
+    }
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await this.store.saveTrade(null, {
+        tradedOn: today(),
+        currency: this.currency(),
+        place: this.where().trim() || undefined,
+        person: this.person().trim() || undefined,
+        givenCashCents: cents(this.cashGiven()) ?? 0,
+        receivedCashCents: cents(this.cashReceived()) ?? 0,
+        inAccounts: this.accounts() && this.priced(),
+        updateCollection: this.collection(),
+        lines: tradeLines(this.given(), this.received(), this.hobby()),
+      });
+      this.empty();
+      this.snack.open(this.i18n.translate('ledger.trades.saved'), undefined, { duration: 3500 });
+      scrollTo({ top: 0 });
+      void this.mine.reload();
+      void this.countDay(this.hobby(), this.currency());
+    } catch (e) {
+      this.error.set(problemKey(e));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private async countDay(hobby: string, currency: string): Promise<void> {
+    try {
+      const { content } = await this.store.trades({ hobby, page: 0, size: 50 });
+      const now = content.filter((x) => x.tradedOn === today());
+      const known = now.filter((x) => x.currency === currency && x.differenceCents != null);
+      this.day.set(
+        now.length
+          ? {
+              count: now.length,
+              cents: known.length ? known.reduce((sum, x) => sum + x.differenceCents!, 0) : null,
+            }
+          : null,
+      );
+    } catch {
+      // Sin el resumen del día se puede cambiar igual
+    }
+  }
+}

@@ -4893,5 +4893,43 @@
     "estimated": "{count, plural, one {estimado con # carta parecida} other {estimado con # cartas parecidas}}",
     "shared": "{count, plural, one {apuntado por otra persona} other {apuntado por # personas}}",
     "how": "Sale solo: con lo que apuntan otros o estimado con cartas parecidas. Si no te cuadra, apunta el tuyo y tus copias contarán con ese. Tu apunte ayuda a los demás, sin tu nombre."
+  },
+  "updates": {
+    "ready": "Hay una versión nueva",
+    "open": "Actualizar"
+  },
+  "fair": {
+    "title": "Modo feria",
+    "lead": "Para cambiar cartas cara a cara: escanea lo que das y lo que recibes, y mira al momento quién sale ganando. No toca tu colección hasta que lo apuntas.",
+    "fromScan": "¿Vas a cambiar cartas? Modo feria",
+    "side": "Lo que escaneas ahora",
+    "today": "{count, plural, one {Hoy: 1 intercambio} other {Hoy: # intercambios}}",
+    "scan": "Escanear cartas",
+    "see": "Ver",
+    "start": "Escanea lo que das y cambia a «Recibo»",
+    "oneSide": "Falta el otro lado",
+    "save": "Apuntar intercambio",
+    "clear": "Vaciar",
+    "clearConfirm": "¿Vaciar la mesa? No se apunta nada.",
+    "pending": "{count, plural, one {Falta 1 carta por aclarar} other {Faltan # cartas por aclarar}}",
+    "pendingConfirm": "{count, plural, one {Hay 1 carta sin aclarar: no se apuntará. ¿Seguir?} other {Hay # cartas sin aclarar: no se apuntarán. ¿Seguir?}}",
+    "wished": "¡La buscas! Está en tu lista de deseos",
+    "owned": "{count, plural, one {Ya tienes 1} other {Ya tienes #}}",
+    "last": "No te quedarán más",
+    "notMine": "No está en tu colección",
+    "state": {
+      "waiting": "En cola",
+      "reading": "Reconociendo…",
+      "repeated": "La misma que la anterior. Toca si es otra copia.",
+      "choose": "¿Cuál es? Tócala",
+      "unknown": "No se ha reconocido. Tócala para buscarla.",
+      "failed": "Sin conexión. Toca para repetir."
+    },
+    "solve": {
+      "repeated": "Es otra copia",
+      "choose": "Elegir",
+      "unknown": "Buscar",
+      "failed": "Reintentar"
+    }
   }
 }

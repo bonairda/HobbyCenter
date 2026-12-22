@@ -67,6 +67,11 @@ const SIZE = 20;
           <button mat-flat-button (click)="open()">
             <mat-icon>swap_horiz</mat-icon>{{ t('ledger.trades.new') }}
           </button>
+          @if (!slug() && fair(); as h) {
+            <a mat-stroked-button [routerLink]="['/h', h, 'fair']">
+              <mat-icon>handshake</mat-icon>{{ t('fair.title') }}
+            </a>
+          }
         </div>
       </div>
       <hc-ledger-nav [slug]="slug()" />
@@ -470,6 +475,11 @@ export class TradesBook {
   });
   protected readonly hobby = computed(() => this.params().get('hobby') ?? '');
   protected readonly hobbies = computed(() => this.navigation.nav().hobbies);
+  /** El hobby de cartas (el elegido, si lo es) para el modo feria (ADR-227). */
+  protected readonly fair = computed(() => {
+    const cards = this.hobbies().filter((h) => h.sections?.length);
+    return (cards.find((h) => h.slug === this.hobby()) ?? cards[0])?.slug;
+  });
   protected readonly stats = signal<LedgerTradeStatsView | null>(null);
   protected readonly trades = signal<LedgerTradeView[]>([]);
   protected readonly total = signal(0);
