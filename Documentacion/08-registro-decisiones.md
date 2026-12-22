@@ -2575,3 +2575,34 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 - Responde al momento y, si el servidor falla, vuelve atrás. Varias pulsaciones seguidas de «+» se guardan juntas.
 - Quitar la última copia se puede deshacer, con su precio, notas e idiomas.
 - `/me/items/ids` dice también las copias de cada item, y `MyItems` las tiene al día en todas las pantallas.
+
+### ADR-199 · Balance de los días, producto precintado y avisar a quien se queda sin <a id="adr-199"></a>
+**Contexto:** se probó la web como varias personas y una tienda: una tienda no podía sacar las cuentas del día ni decir que un producto está precintado, y quien había hecho una oferta no se enteraba de que se lo llevaba otra persona.
+
+**Decisión:**
+- **Balance** en «Compras y ventas», para personas y tiendas: hoy, ayer, esta semana, este mes o los días que se elijan. El balance es lo vendido menos los gastos de venta y lo comprado esos días; la ganancia de lo vendido va aparte, porque lo vendido hoy se pudo comprar hace meses. Se descarga en CSV, que se hace en el navegador; una celda que parece una fórmula lleva un apóstrofo delante.
+- **`SEALED` (precintado)** es un estado más, solo de los productos de tienda.
+- **`MARKETPLACE_OFFER_CLOSED`** avisa a quien tenía una oferta sin contestar cuando el anuncio se cierra o ya no quedan bastantes unidades. No dice quién se lo llevó.
+
+### ADR-200 · Paneles públicos para que los usen otras personas <a id="adr-200"></a>
+**Contexto:** un panel público solo se veía con su enlace, y la única forma de usar el de otra persona era que la administración aprobara una plantilla.
+
+**Decisión:**
+- «Mis dashboards» enseña los públicos de otras personas (los que cada una puede ver según la privacidad y los bloqueos), y «Usar este panel» crea una copia privada con los datos de quien la usa.
+- Se copia el diseño, nunca el texto de las notas, igual que en las plantillas. Los bloques que la persona no puede tener se quedan fuera.
+- Las plantillas siguen como estaban: son las que recomienda la administración y salen al crear uno.
+
+### ADR-201 · Más personalización: tarjetas, ancho, bloques y pestañas <a id="adr-201"></a>
+**Decisión:** amplía el [ADR-098](#adr-098), en el mismo sitio (`appearance`), así que va con la cuenta a todos los dispositivos:
+- **Tamaño de las tarjetas** (`cardSize`) con `--hc-card-min`, y **ancho** (`width`): todo o centrada, solo en pantallas anchas.
+- **Bloques del inicio** (`hiddenBlocks`): vale para todos los hobbies. Se guardan los que se quitan, para que uno nuevo salga solo.
+- **Pestañas de cada hobby** (`hobbyTabs`): las elige cada persona con «Personalizar», y el resto queda en «Más». Si son las de siempre no se guardan, para que sigan a las que pone la administración ([ADR-164](#adr-164)).
+
+### ADR-202 · Qué se audita, y cuánto tarda cada petición <a id="adr-202"></a>
+**Contexto:** en el servidor real, la auditoría tenía 78.626 publicaciones de items hechas por importaciones y una docena de acciones de personas; la mayoría de los cambios de administración no se apuntaban, y las métricas dejaban de medir a partir de 100 direcciones.
+
+**Decisión:**
+- **Todo cambio desde `/admin/**`** que sale bien queda en la auditoría como `admin.request`, con quién, desde dónde, la operación y la dirección. No se guarda lo enviado, que puede llevar claves. Las acciones con evento propio siguen teniendo además el suyo, con más detalle.
+- **También** la verificación en dos pasos (activar, desactivar, código de recuperación) y la entrada desde un dispositivo nuevo.
+- **Lo que publica sola una importación no se audita.** Las filas que ya había no se borran.
+- **Tiempos:** se miden todas las direcciones (`max-uri-tags`), una petición de más de un segundo deja un aviso en el registro (`hobbycenter.slow-request-ms`) sin sus parámetros, y `/admin/performance` enseña tiempos, fallos, conexiones y avisos internos sin entregar. Son los de esa instancia desde que arrancó: sin guardar nada ni otro servicio.

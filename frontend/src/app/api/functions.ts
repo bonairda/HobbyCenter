@@ -93,6 +93,8 @@ export type { ReopenShopLedgerLot$Params as ReopenShopLedgerLot$Params } from '.
 export { reopenShopLedgerLot as reopenShopLedgerLot } from './fn/shop-ledger-controller/reopen-shop-ledger-lot';
 export type { GetShopLedgerStats$Params as GetShopLedgerStats$Params } from './fn/shop-ledger-controller/get-shop-ledger-stats';
 export { getShopLedgerStats as getShopLedgerStats } from './fn/shop-ledger-controller/get-shop-ledger-stats';
+export type { GetShopLedgerReport$Params as GetShopLedgerReport$Params } from './fn/shop-ledger-controller/get-shop-ledger-report';
+export { getShopLedgerReport as getShopLedgerReport } from './fn/shop-ledger-controller/get-shop-ledger-report';
 export type { UpdateShop$Params as UpdateShop$Params } from './fn/shops-controller/update-shop';
 export { updateShop as updateShop } from './fn/shops-controller/update-shop';
 export type { ListShopMembers$Params as ListShopMembers$Params } from './fn/shops-controller/list-shop-members';
@@ -385,6 +387,8 @@ export type { FillMyLedgerFromCollection$Params as FillMyLedgerFromCollection$Pa
 export { fillMyLedgerFromCollection as fillMyLedgerFromCollection } from './fn/ledger-controller/fill-my-ledger-from-collection';
 export type { GetMyLedgerStats$Params as GetMyLedgerStats$Params } from './fn/ledger-controller/get-my-ledger-stats';
 export { getMyLedgerStats as getMyLedgerStats } from './fn/ledger-controller/get-my-ledger-stats';
+export type { GetMyLedgerReport$Params as GetMyLedgerReport$Params } from './fn/ledger-controller/get-my-ledger-report';
+export { getMyLedgerReport as getMyLedgerReport } from './fn/ledger-controller/get-my-ledger-report';
 export type { UpdateJournalEntry$Params as UpdateJournalEntry$Params } from './fn/journal-controller/update-journal-entry';
 export { updateJournalEntry as updateJournalEntry } from './fn/journal-controller/update-journal-entry';
 export type { DeleteJournalEntry$Params as DeleteJournalEntry$Params } from './fn/journal-controller/delete-journal-entry';
@@ -523,6 +527,8 @@ export type { ListUserDashboards$Params as ListUserDashboards$Params } from './f
 export { listUserDashboards as listUserDashboards } from './fn/dashboards-controller/list-user-dashboards';
 export type { ListThemes$Params as ListThemes$Params } from './fn/dashboards-controller/list-themes';
 export { listThemes as listThemes } from './fn/dashboards-controller/list-themes';
+export type { ListSharedDashboards$Params as ListSharedDashboards$Params } from './fn/dashboards-controller/list-shared-dashboards';
+export { listSharedDashboards as listSharedDashboards } from './fn/dashboards-controller/list-shared-dashboards';
 export type { GetDefaultDashboard$Params as GetDefaultDashboard$Params } from './fn/dashboards-controller/get-default-dashboard';
 export { getDefaultDashboard as getDefaultDashboard } from './fn/dashboards-controller/get-default-dashboard';
 export type { GetDashboard$Params as GetDashboard$Params } from './fn/dashboards-controller/get-dashboard';
@@ -1099,6 +1105,8 @@ export type { ListHobbyReleases$Params as ListHobbyReleases$Params } from './fn/
 export { listHobbyReleases as listHobbyReleases } from './fn/release-calendar-controller/list-hobby-releases';
 export type { ListSetupChecks$Params as ListSetupChecks$Params } from './fn/setup-controller/list-setup-checks';
 export { listSetupChecks as listSetupChecks } from './fn/setup-controller/list-setup-checks';
+export type { GetPerformance$Params as GetPerformance$Params } from './fn/performance-controller/get-performance';
+export { getPerformance as getPerformance } from './fn/performance-controller/get-performance';
 export type { GetAdminOverview$Params as GetAdminOverview$Params } from './fn/admin-overview-controller/get-admin-overview';
 export { getAdminOverview as getAdminOverview } from './fn/admin-overview-controller/get-admin-overview';
 export type { GetAdminTrends$Params as GetAdminTrends$Params } from './fn/admin-overview-controller/get-admin-trends';

@@ -1,5 +1,6 @@
 package com.hobbycenter.shops.internal;
 
+import java.time.LocalDate;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.hobbycenter.ledger.LedgerBooks;
 import com.hobbycenter.ledger.LedgerBooks.LedgerLotRequest;
 import com.hobbycenter.ledger.LedgerBooks.LedgerLotView;
+import com.hobbycenter.ledger.LedgerBooks.LedgerReportView;
 import com.hobbycenter.ledger.LedgerBooks.LedgerSaleRequest;
 import com.hobbycenter.ledger.LedgerBooks.LedgerStatsView;
 import com.hobbycenter.ledger.LedgerBooks.Owner;
@@ -55,6 +57,14 @@ class ShopLedgerController {
 	LedgerStatsView getShopLedgerStats(@PathVariable UUID shopId, @RequestParam(required = false) String hobby,
 			@RequestParam(required = false) Integer year, @RequestParam(required = false) String currency) {
 		return ledger.stats(shop(shopId, false), hobby, year, currency);
+	}
+
+	/** El balance de un día o de varios (sin fechas, hoy) con todo lo comprado y vendido. */
+	@GetMapping("/report")
+	LedgerReportView getShopLedgerReport(@PathVariable UUID shopId, @RequestParam(required = false) LocalDate from,
+			@RequestParam(required = false) LocalDate to, @RequestParam(required = false) String hobby,
+			@RequestParam(required = false) String currency) {
+		return ledger.report(shop(shopId, false), from, to, hobby, currency);
 	}
 
 	@PostMapping("/lots")

@@ -168,6 +168,18 @@ html.bg-pattern body {
 html.list-compact {
   --hc-card-min: 132px;
 }
+html.card-size-small {
+  --hc-card-min: 124px;
+}
+html.card-size-large {
+  --hc-card-min: 250px;
+}
+// Centrada: en pantallas anchas, lo de siempre en el medio en vez de a todo lo ancho (ADR-201)
+@media (min-width: 1300px) {
+  html.width-centered .shell__main {
+    padding-inline: max(24px, calc((100% - 1200px) / 2));
+  }
+}
 html.cards-no-rating .card-rating,
 html.cards-no-price .card-price,
 html.cards-no-owned .card-owned,

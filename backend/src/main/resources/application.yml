@@ -53,6 +53,14 @@ management:
     web:
       exposure:
         include: health,info,prometheus,modulith
+  metrics:
+    # Hay más de 300 direcciones: con el límite de fábrica (100) no se medían las demás (ADR-202)
+    web:
+      server:
+        max-uri-tags: 1000
+    distribution:
+      percentiles:
+        "[http.server.requests]": 0.95
   endpoint:
     health:
       probes:

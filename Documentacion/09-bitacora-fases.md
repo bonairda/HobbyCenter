@@ -13,6 +13,20 @@ Plantilla:
 
 ---
 
+## Probada como varias personas y una tienda (0.28.4) — 2026-12-22
+
+**Hecho**, a petición del propietario, después de usar una copia de la web como siete personas y una tienda:
+- **Compras y ventas:** balance del día o de los que se elijan, con descarga; productos precintados; y aviso a quien se queda sin algo por lo que había ofertado ([ADR-199](08-registro-decisiones.md#adr-199)).
+- **Paneles** públicos de otras personas, para verlos y copiarlos ([ADR-200](08-registro-decisiones.md#adr-200)).
+- **Personalización:** tamaño de las tarjetas, ancho, bloques del inicio y pestañas de cada hobby ([ADR-201](08-registro-decisiones.md#adr-201)).
+- **Auditoría, registro y tiempos de respuesta** ([ADR-202](08-registro-decisiones.md#adr-202)).
+
+**Comprobado sin cambios:** tres personas piden a la vez la última unidad de una tienda y solo una se la lleva; las ventas se apuntan solas en las dos partes; comentarios con spoilers, comunidades y conversaciones.
+
+**Sin probar:** enlazar una cuenta real de Steam en la copia, porque hace falta su clave (lo cubre `SteamFlowTests`).
+
+---
+
 ## Botones rápidos, y compras y ventas (0.28.3) — 2026-12-22
 
 **Hecho**, a petición del propietario:

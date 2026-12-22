@@ -6,16 +6,22 @@ export interface AppearanceView {
   background: string;
   buttons: string;
   cardFields: Array<string>;
+  cardSize: string;
   colorVision: string;
   contrast: string;
   corners: string;
   density: string;
   font: string;
   fontSize: string;
+  hiddenBlocks: Array<string>;
   hobbyColors: {
 [key: string]: string;
+};
+  hobbyTabs: {
+[key: string]: Array<string>;
 };
   listView: string;
   motion: string;
   theme: string;
+  width: string;
 }

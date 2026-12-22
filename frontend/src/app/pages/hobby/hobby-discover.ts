@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { AppearanceService } from '../../core/theme/appearance.service';
 import { Api } from '../../api/api';
 import { searchCommunities } from '../../api/fn/community-controller/search-communities';
 import { searchItems } from '../../api/fn/items-controller/search-items';
@@ -43,7 +44,7 @@ const RAIL = 14;
   ],
   template: `
     <ng-container *transloco="let t">
-      @if (popular().length) {
+      @if (popular().length && look.shows('POPULAR')) {
         <section aria-labelledby="popular-title">
           <div class="title">
             <h2 id="popular-title">{{ t('hobbyHome.popular') }}</h2>
@@ -57,7 +58,7 @@ const RAIL = 14;
         </section>
       }
 
-      @if (upcoming().length) {
+      @if (upcoming().length && look.shows('UPCOMING')) {
         <section aria-labelledby="upcoming-title">
           <div class="title">
             <h2 id="upcoming-title">{{ t('hobbyHome.upcoming') }}</h2>
@@ -77,7 +78,7 @@ const RAIL = 14;
         </section>
       }
 
-      @if (newest().length) {
+      @if (newest().length && look.shows('NEWEST')) {
         <section aria-labelledby="newest-title">
           <div class="title">
             <h2 id="newest-title">{{ t('hobbyHome.newest') }}</h2>
@@ -96,7 +97,7 @@ const RAIL = 14;
         </section>
       }
 
-      @if (news().length) {
+      @if (news().length && look.shows('NEWS')) {
         <section aria-labelledby="news-title">
           <div class="title">
             <h2 id="news-title">{{ t('hobbyHome.news') }}</h2>
@@ -128,7 +129,7 @@ const RAIL = 14;
       }
 
       <div class="pair">
-        @if (communities().length) {
+        @if (communities().length && look.shows('COMMUNITIES')) {
           <section aria-labelledby="communities-title">
             <div class="title">
               <h2 id="communities-title">{{ t('hobbyHome.communities') }}</h2>
@@ -149,7 +150,7 @@ const RAIL = 14;
             }
           </section>
         }
-        @if (people().length) {
+        @if (people().length && look.shows('PEOPLE')) {
           <section aria-labelledby="people-title">
             <div class="title">
               <h2 id="people-title">{{ t('people.likeYou') }}</h2>
@@ -166,7 +167,7 @@ const RAIL = 14;
             }
           </section>
         }
-        @if (listings().length) {
+        @if (listings().length && look.shows('MARKET')) {
           <section aria-labelledby="market-title">
             <div class="title">
               <h2 id="market-title">{{ t('hobbyHome.market') }}</h2>
@@ -197,6 +198,7 @@ const RAIL = 14;
   styleUrl: './hobby-discover.scss',
 })
 export class HobbyDiscover {
+  protected readonly look = inject(AppearanceService);
   private readonly api = inject(Api);
   private readonly navigation = inject(NavigationService);
   protected readonly language = inject(LanguageService);

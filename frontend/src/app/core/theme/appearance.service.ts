@@ -25,6 +25,24 @@ export const LIST_VIEWS = ['GRID', 'LIST', 'COMPACT'] as const;
 export const CARD_FIELDS = ['RATING', 'PRICE', 'OWNED', 'TYPE', 'DATE'] as const;
 export const CONTRASTS = ['NORMAL', 'HIGH'] as const;
 export const COLOR_VISIONS = ['NONE', 'DEUTAN', 'TRITAN'] as const;
+export const CARD_SIZES = ['SMALL', 'NORMAL', 'LARGE'] as const;
+export const SCREEN_WIDTHS = ['FULL', 'CENTERED'] as const;
+/** Bloques del inicio de un hobby que cada persona puede quitar (ADR-201), en su orden. */
+export const HOME_BLOCKS = [
+  'DASHBOARD',
+  'MINE',
+  'CONTINUE',
+  'SETS',
+  'POPULAR',
+  'UPCOMING',
+  'NEWEST',
+  'NEWS',
+  'COMMUNITIES',
+  'PEOPLE',
+  'MARKET',
+  'RECOMMENDATIONS',
+] as const;
+export type HomeBlock = (typeof HOME_BLOCKS)[number];
 export const MOTIONS = ['SYSTEM', 'REDUCED', 'FULL'] as const;
 
 /** Color de muestra de cada acento (para los selectores). */
@@ -56,6 +74,10 @@ export const DEFAULT_APPEARANCE: AppearanceView = {
   colorVision: 'NONE',
   motion: 'SYSTEM',
   hobbyColors: {},
+  cardSize: 'NORMAL',
+  width: 'FULL',
+  hiddenBlocks: [],
+  hobbyTabs: {},
 };
 
 /** Prefijos de las clases que pone este servicio en {@code <html>} (se quitan al cambiar). */
@@ -72,6 +94,8 @@ const PREFIXES = [
   'cv-',
   'motion-',
   'cards-no-',
+  'card-size-',
+  'width-',
   'list-',
 ];
 
@@ -111,6 +135,11 @@ export class AppearanceService {
     return this.current().hobbyColors?.[slug] ?? fallback ?? null;
   }
 
+  /** ¿Sale este bloque en el inicio de los hobbies? */
+  shows(block: HomeBlock): boolean {
+    return !this.current().hiddenBlocks.includes(block);
+  }
+
   apply(appearance: Partial<AppearanceView> | null | undefined): void {
     const a = normalize(appearance);
     this.current.set(a);
@@ -132,6 +161,8 @@ export class AppearanceService {
       `cv-${lower(a.colorVision)}`,
       `motion-${lower(a.motion)}`,
       `list-${lower(a.listView)}`,
+      `card-size-${lower(a.cardSize)}`,
+      `width-${lower(a.width)}`,
       ...CARD_FIELDS.filter((f) => !a.cardFields.includes(f)).map((f) => `cards-no-${lower(f)}`),
     );
     if (a.font === 'READABLE') this.loadReadableFont();
@@ -195,5 +226,11 @@ export function normalize(appearance: Partial<AppearanceView> | null | undefined
     colorVision: pick(a.colorVision, COLOR_VISIONS, 'NONE'),
     motion: pick(a.motion, MOTIONS, 'SYSTEM'),
     hobbyColors: a.hobbyColors && typeof a.hobbyColors === 'object' ? { ...a.hobbyColors } : {},
+    cardSize: pick(a.cardSize, CARD_SIZES, 'NORMAL'),
+    width: pick(a.width, SCREEN_WIDTHS, 'FULL'),
+    hiddenBlocks: Array.isArray(a.hiddenBlocks)
+      ? HOME_BLOCKS.filter((b) => a.hiddenBlocks.includes(b))
+      : [],
+    hobbyTabs: a.hobbyTabs && typeof a.hobbyTabs === 'object' ? { ...a.hobbyTabs } : {},
   };
 }

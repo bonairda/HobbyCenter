@@ -24,6 +24,11 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('./admin-audit').then((m) => m.AdminAudit),
       },
       {
+        path: 'performance',
+        canActivate: [permissionGuard('audit.read')],
+        loadComponent: () => import('./admin-performance').then((m) => m.AdminPerformance),
+      },
+      {
         path: 'announcements',
         canActivate: [permissionGuard('notification.broadcast')],
         loadComponent: () => import('./admin-announcements').then((m) => m.AdminAnnouncements),

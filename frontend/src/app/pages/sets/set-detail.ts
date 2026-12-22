@@ -614,7 +614,7 @@ const MAX_MARKS = 500;
       margin: 0;
       padding: 0;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(var(--hc-card-min, 140px), 1fr));
       gap: 10px;
     }
     .tile {

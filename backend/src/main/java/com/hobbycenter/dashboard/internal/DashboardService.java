@@ -26,6 +26,7 @@ import com.hobbycenter.dashboard.internal.DashboardDtos.DashboardRequest;
 import com.hobbycenter.dashboard.internal.DashboardDtos.DashboardSummaryView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.DashboardView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.DashboardWidgetView;
+import com.hobbycenter.dashboard.internal.DashboardDtos.SharedDashboardView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.StatusCountView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.ThemeOptionView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.WidgetDataView;
@@ -98,6 +99,19 @@ class DashboardService {
 					.filter(t -> t.isPublic() || userId.equals(t.getAuthorUserId()))
 					.orElseThrow(() -> ApiException.notFound("Template"));
 		HobbySummary hobby = hobby(r.hobby());
+		if (r.copyOf() != null) {
+			Dashboard source = visible(r.copyOf(), Optional.of(userId));
+			if (hobby == null && source.getHobbyId() != null) {
+				hobby = activeHobby(source.getHobbyId()).orElse(null);
+			}
+			Dashboard copy = new Dashboard(userId, r.name().trim(), hobby == null ? null : hobby.id(), null);
+			copySlots(userId, copy, hobby, TemplateService.slots(source));
+			if (dashboards.countByUser(userId) == 0) {
+				copy.setDefault(true);
+			}
+			dashboards.saveAndFlush(copy);
+			return view(copy, owner(userId), true);
+		}
 		if (hobby == null && template != null && template.getHobbyId() != null) {
 			hobby = activeHobby(template.getHobbyId()).orElse(null);
 		}
@@ -175,6 +189,32 @@ class DashboardService {
 		Dashboard dashboard = visible(id, viewer);
 		PublicUser owner = owner(dashboard.getUserId());
 		return view(dashboard, owner, owner.id().equals(viewer.orElse(null)));
+	}
+
+	/** Los de otras personas que se pueden ver y copiar (ADR-200); con {@code hobbySlug}, solo los de ese hobby. */
+	@Transactional(readOnly = true)
+	List<SharedDashboardView> sharedDashboards(UUID userId, String hobbySlug) {
+		HobbySummary only = hobby(hobbySlug);
+		List<Dashboard> found = dashboards.findShared(userId, org.springframework.data.domain.PageRequest.of(0, 200))
+			.stream()
+			.filter(d -> only == null || only.id().equals(d.getHobbyId()))
+			.toList();
+		Map<UUID, PublicUser> owners = users.byIds(found.stream().map(Dashboard::getUserId).distinct().toList());
+		return found.stream()
+			.filter(d -> owners.get(d.getUserId()) != null && users.canSee(owners.get(d.getUserId()), userId, true))
+			.limit(30)
+			.map(d -> {
+				PublicUser owner = owners.get(d.getUserId());
+				DashboardSummaryView s = summary(d);
+				return new SharedDashboardView(d.getId(), d.getName(), s.hobby(), s.hobbyName(), owner.username(),
+						owner.displayName() == null ? owner.username() : owner.displayName(),
+						d.getWidgets().stream().map(w -> widgetName(w.getWidgetCode())).distinct().toList());
+			})
+			.toList();
+	}
+
+	private String widgetName(String code) {
+		return rules.definition(code).map(def -> I18n.resolve(def.name())).filter(Objects::nonNull).orElse(code);
 	}
 
 	@Transactional(readOnly = true)
@@ -266,15 +306,19 @@ class DashboardService {
 		Dashboard dashboard = new Dashboard(userId, name, hobby == null ? null : hobby.id(),
 				template == null ? null : template.getId());
 		if (template != null) {
-			List<WidgetPlacement> slots = new ArrayList<>();
-			for (Slot slot : template.layout()) {
-				rules.definition(slot.widget())
-					.filter(def -> rules.check(userId, def, hobby) == null)
-					.ifPresent(def -> slots.add(new WidgetPlacement(null, def.code(), slot.w(), slot.h(), slot.config())));
-			}
-			placeWidgets(userId, dashboard, hobby, slots);
+			copySlots(userId, dashboard, hobby, template.layout());
 		}
 		return dashboard;
+	}
+
+	private void copySlots(UUID userId, Dashboard dashboard, HobbySummary hobby, List<Slot> layout) {
+		List<WidgetPlacement> slots = new ArrayList<>();
+		for (Slot slot : layout) {
+			rules.definition(slot.widget())
+				.filter(def -> rules.check(userId, def, hobby) == null)
+				.ifPresent(def -> slots.add(new WidgetPlacement(null, def.code(), slot.w(), slot.h(), slot.config())));
+		}
+		placeWidgets(userId, dashboard, hobby, slots);
 	}
 
 	/**

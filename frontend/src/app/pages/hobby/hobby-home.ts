@@ -7,6 +7,7 @@ import { computed, Component, effect, inject, input, signal, untracked } from '@
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
@@ -17,6 +18,7 @@ import { listMyRecommendations } from '../../api/fn/collection-controller/list-m
 import { CollectionItemRef } from '../../api/models/collection-item-ref';
 import { AuthService } from '../../core/auth/auth.service';
 import { HobbyDetailView } from '../../api/models/hobby-detail-view';
+import { AppearanceService } from '../../core/theme/appearance.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { ImportPrompt } from './import-prompt';
 
@@ -68,6 +70,9 @@ import { ImportPrompt } from './import-prompt';
                 </a>
               }
               @if (auth.isAuthenticated()) {
+                <button mat-stroked-button (click)="customize()">
+                  <mat-icon>tune</mat-icon>{{ t('customize.action') }}
+                </button>
                 <button mat-stroked-button (click)="toggleFollow()">
                   <mat-icon>{{ following() ? 'check' : 'add' }}</mat-icon>
                   {{ following() ? t('hobby.following') : t('hobby.follow') }}
@@ -97,7 +102,9 @@ import { ImportPrompt } from './import-prompt';
           }
 
           @if (auth.isAuthenticated()) {
-            <hc-hobby-dashboard [hobby]="d.hobby.slug" [name]="d.hobby.name" />
+            @if (look.shows('DASHBOARD')) {
+              <hc-hobby-dashboard [hobby]="d.hobby.slug" [name]="d.hobby.name" />
+            }
             <hc-hobby-mine [hobby]="d.hobby.slug" [section]="sectionCode()" />
           }
 
@@ -107,7 +114,7 @@ import { ImportPrompt } from './import-prompt';
             (covers)="covers.set($event)"
           />
 
-          @if (recommendations().length) {
+          @if (recommendations().length && look.shows('RECOMMENDATIONS')) {
             <section class="recs" aria-labelledby="recs-title">
               <h2 id="recs-title">{{ t('hobby.recommendations') }}</h2>
               <p class="meta">{{ t('hobby.recommendationsLead') }}</p>
@@ -143,7 +150,7 @@ import { ImportPrompt } from './import-prompt';
   styles: `
     .rec-list {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(var(--hc-card-min, 150px), 1fr));
       gap: 12px;
       margin-bottom: 24px;
     }
@@ -342,6 +349,8 @@ export class HobbyHome {
   /** Fondo de la cabecera. */
   protected readonly covers = signal<string[]>([]);
   protected readonly auth = inject(AuthService);
+  protected readonly look = inject(AppearanceService);
+  private readonly dialog = inject(MatDialog);
   private readonly followed = inject(FollowedHobbies);
   private readonly navigation = inject(NavigationService);
   private readonly hobbySections = inject(HobbySections);
@@ -395,6 +404,12 @@ export class HobbyHome {
         }
       });
     });
+  }
+
+  /** Qué bloques y qué pestañas quiere cada persona (ADR-201). */
+  protected async customize(): Promise<void> {
+    const { HobbyCustomize } = await import('./hobby-customize');
+    this.dialog.open(HobbyCustomize, { data: this.hobby(), width: '560px', maxWidth: '95vw' });
   }
 
   protected toggleFollow(): void {

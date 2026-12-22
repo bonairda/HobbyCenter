@@ -38,6 +38,7 @@ import com.hobbycenter.identity.UserDirectory;
 import com.hobbycenter.identity.UserDirectory.PublicUser;
 import com.hobbycenter.marketplace.MarketplaceEvents.MessagePosted;
 import com.hobbycenter.marketplace.MarketplaceEvents.OfferAccepted;
+import com.hobbycenter.marketplace.MarketplaceEvents.OfferClosed;
 import com.hobbycenter.marketplace.MarketplaceEvents.OfferReceived;
 import com.hobbycenter.marketplace.MarketplaceEvents.OfferRejected;
 import com.hobbycenter.marketplace.MarketplaceEvents.TransactionUpdated;
@@ -413,10 +414,23 @@ class MarketplaceService {
 			.param("s", status)
 			.param("id", listingId)
 			.update();
+		expireOffers(findListing(listingId), 0);
+	}
+
+	/** Las ofertas sin contestar que piden más de lo que queda ya no valen: se avisa a quien iba a comprar. */
+	private void expireOffers(Listing l, int left) {
 		jdbc.sql("""
 				UPDATE marketplace_offers SET status = 'EXPIRED', responded_at = now()
-				WHERE listing_id = :id AND status = 'PENDING'
-				""").param("id", listingId).update();
+				WHERE listing_id = :id AND status = 'PENDING' AND quantity > :left
+				RETURNING buyer_id
+				""")
+			.param("id", l.id())
+			.param("left", left)
+			.query(UUID.class)
+			.list()
+			.stream()
+			.distinct()
+			.forEach(buyer -> events.publishEvent(new OfferClosed(buyer, l.sellerId(), l.id(), title(l.itemId()))));
 	}
 
 	/** Caduca los anuncios activos vencidos (tarea diaria). */
@@ -616,11 +630,8 @@ class MarketplaceService {
 			close(l.id(), "RESERVED");
 		}
 		else {
-			// Siguen a la venta las demás; las ofertas que piden más de las que quedan ya no valen
-			jdbc.sql("""
-					UPDATE marketplace_offers SET status = 'EXPIRED', responded_at = now()
-					WHERE listing_id = :id AND status = 'PENDING' AND quantity > :left
-					""").param("id", l.id()).param("left", left).update();
+			// Siguen a la venta las demás
+			expireOffers(l, left);
 		}
 		events.publishEvent(new OfferAccepted(o.authorId(), userId, txId, title(l.itemId())));
 		return offerViews(List.of(findOffer(o.id())), userId).getFirst();

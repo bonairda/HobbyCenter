@@ -525,7 +525,9 @@
         "cardFields": "On cards",
         "contrast": "Contrast",
         "colorVision": "Colours",
-        "motion": "Animations"
+        "motion": "Animations",
+        "cardSize": "Card size",
+        "width": "Screen width"
       },
       "values": {
         "buttons": {
@@ -582,6 +584,15 @@
           "SYSTEM": "Like my device",
           "REDUCED": "Reduced",
           "FULL": "All"
+        },
+        "cardSize": {
+          "SMALL": "Small",
+          "NORMAL": "Normal",
+          "LARGE": "Large"
+        },
+        "width": {
+          "FULL": "Full width",
+          "CENTERED": "Centred"
         }
       },
       "modes": {
@@ -648,7 +659,8 @@
         "LOAN_RECEIVED": "Something lent to me",
         "SHOP_INVITATION": "Invitations to a shop team",
         "REPORT_CLOSED": "Outcome of my reports",
-        "STAFF_REVIEW": "Team: something to review"
+        "STAFF_REVIEW": "Team: something to review",
+        "MARKETPLACE_OFFER_CLOSED": "Offers that missed out"
       },
       "tableCaption": "Alerts by type and channel",
       "channel": {
@@ -1540,7 +1552,12 @@
         "admin_user_sessions_revoked": "Sessions closed",
         "admin_role_created": "Role created",
         "admin_role_updated": "Role updated",
-        "admin_role_deleted": "Role deleted"
+        "admin_role_deleted": "Role deleted",
+        "admin_request": "Change from the admin panel",
+        "auth_new_device": "New device",
+        "auth_mfa_enabled": "Two-step verification on",
+        "auth_mfa_disabled": "Two-step verification off",
+        "auth_mfa_recovery_used": "Recovery code used"
       }
     },
     "shops": {
@@ -1900,6 +1917,32 @@
       "cover": "Cover attribute",
       "coverValue": "Value used as cover",
       "price": "Price"
+    },
+    "performance": {
+      "title": "Performance",
+      "refresh": "Refresh",
+      "lead": "Measured by this server since it started ({{since}}). In red, anything averaging half a second or more.",
+      "requests": "Requests",
+      "average": "Average",
+      "errors": "Server errors",
+      "live": "Live connections",
+      "database": "Database in use",
+      "waiting": "{count, plural, one {{{count}} waiting} other {{{count}} waiting}}",
+      "pending": "Undelivered events",
+      "pendingHint": "Audit and notifications pending for over a minute",
+      "sort": "Sort by",
+      "sorts": {
+        "averageMs": "Slowest on average",
+        "p95Ms": "Slowest (95%)",
+        "maxMs": "Worst case",
+        "count": "Most used",
+        "errors": "Most errors"
+      },
+      "path": "Path",
+      "times": "Times",
+      "p95": "95%",
+      "max": "Recent max",
+      "rejected": "Rejected"
     }
   },
   "profile": {
@@ -2425,7 +2468,11 @@
       "setGoals": "Set a goal",
       "moreGoals": "See my goals"
     },
-    "templateSharedPending": "Template submitted: it will be published once reviewed."
+    "templateSharedPending": "Template submitted: it will be published once reviewed.",
+    "use": "Use this dashboard",
+    "copied": "It is yours now, with your data. Change it as you like.",
+    "shared": "From other people",
+    "sharedLead": "Public dashboards: using one copies its layout, with your data."
   },
   "externalImport": {
     "title": "Can't find it? Search {{provider}}",
@@ -2572,7 +2619,8 @@
       "DONATION_RECEIVED": "{{actor}} has received \"{{title}}\": thank you!",
       "DONATION_CANCELLED": "Your donation of \"{{title}}\" was cancelled. Do you still have it?",
       "LOAN_RECEIVED": "{{actor}} has lent you \"{{title}}\"",
-      "SHOP_INVITATION": "{{actor}} invites you to the {{shop}} team ({{role}}). Reply in Shops."
+      "SHOP_INVITATION": "{{actor}} invites you to the {{shop}} team ({{role}}). Reply in Shops.",
+      "MARKETPLACE_OFFER_CLOSED": "\"{{title}}\" is no longer available: the listing closed"
     },
     "wishlist": {
       "MARKETPLACE_LISTING": "is on the marketplace {{price}}",
@@ -2934,7 +2982,8 @@
       "NEAR_MINT": "Like new",
       "GOOD": "Good",
       "PLAYED": "Used",
-      "POOR": "Worn"
+      "POOR": "Worn",
+      "SEALED": "Sealed"
     },
     "shippingOptions": {
       "IN_PERSON": "In person",
@@ -4582,6 +4631,65 @@
     "note": "Note",
     "takeOut": "Also remove it from my collection",
     "putIn": "Also add it to my collection",
-    "noSales": "No sales added for these dates yet."
+    "noSales": "No sales added for these dates yet.",
+    "report": {
+      "title": "Balance",
+      "download": "Download",
+      "days": "Which days",
+      "spans": {
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "week": "This week",
+        "month": "This month"
+      },
+      "from": "From",
+      "to": "To",
+      "sold": "Sold",
+      "bought": "Bought",
+      "costs": "Selling costs",
+      "balance": "Balance",
+      "units": "{count, plural, one {{{count}} unit} other {{{count}} units}}",
+      "profit": "Profit on what was sold: {{amount}}",
+      "kinds": {
+        "BUY": "Purchase",
+        "SELL": "Sale"
+      },
+      "nothing": "Nothing bought or sold on these days.",
+      "showAll": "Show all {{count}} entries",
+      "columns": {
+        "day": "Day",
+        "kind": "Type",
+        "what": "What",
+        "quantity": "Quantity",
+        "amount": "Amount",
+        "costs": "Costs",
+        "gain": "Profit",
+        "currency": "Currency"
+      }
+    }
+  },
+  "customize": {
+    "block": {
+      "DASHBOARD": "My dashboard",
+      "MINE": "My numbers",
+      "CONTINUE": "Continue",
+      "SETS": "My sets",
+      "POPULAR": "Most popular",
+      "UPCOMING": "Upcoming",
+      "NEWEST": "Just added",
+      "NEWS": "News",
+      "COMMUNITIES": "Communities",
+      "PEOPLE": "People like you",
+      "MARKET": "For sale",
+      "RECOMMENDATIONS": "You may like"
+    },
+    "action": "Customise",
+    "title": "Your way",
+    "tabs": "{{name}} tabs",
+    "tabsHint": "Any you leave out stay under “More”.",
+    "blocks": "What the home shows",
+    "blocksHint": "Applies to all your hobbies.",
+    "reset": "Back to default",
+    "more": "Colours, sizes and more in Appearance"
   }
 }

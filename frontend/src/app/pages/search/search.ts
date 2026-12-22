@@ -143,7 +143,7 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(var(--hc-card-min, 180px), 1fr));
       gap: 16px;
     }
     @media (max-width: 599.98px) {

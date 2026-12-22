@@ -525,7 +525,9 @@
         "cardFields": "En las tarjetas",
         "contrast": "Contraste",
         "colorVision": "Colores",
-        "motion": "Animaciones"
+        "motion": "Animaciones",
+        "cardSize": "Tamaño de las tarjetas",
+        "width": "Ancho de la pantalla"
       },
       "values": {
         "buttons": {
@@ -582,6 +584,15 @@
           "SYSTEM": "Como mi dispositivo",
           "REDUCED": "Reducidas",
           "FULL": "Todas"
+        },
+        "cardSize": {
+          "SMALL": "Pequeñas",
+          "NORMAL": "Normales",
+          "LARGE": "Grandes"
+        },
+        "width": {
+          "FULL": "Todo el ancho",
+          "CENTERED": "Centrada"
         }
       },
       "modes": {
@@ -648,7 +659,8 @@
         "LOAN_RECEIVED": "Algo que me han prestado",
         "SHOP_INVITATION": "Invitaciones al equipo de una tienda",
         "REPORT_CLOSED": "Respuesta a mis reportes",
-        "STAFF_REVIEW": "Equipo: algo por revisar"
+        "STAFF_REVIEW": "Equipo: algo por revisar",
+        "MARKETPLACE_OFFER_CLOSED": "Ofertas que se quedan sin el artículo"
       },
       "tableCaption": "Avisos por tipo y canal",
       "channel": {
@@ -1540,7 +1552,12 @@
         "admin_user_sessions_revoked": "Sesiones cerradas",
         "admin_role_created": "Rol creado",
         "admin_role_updated": "Rol cambiado",
-        "admin_role_deleted": "Rol borrado"
+        "admin_role_deleted": "Rol borrado",
+        "admin_request": "Cambio desde administración",
+        "auth_new_device": "Dispositivo nuevo",
+        "auth_mfa_enabled": "Verificación en dos pasos activada",
+        "auth_mfa_disabled": "Verificación en dos pasos desactivada",
+        "auth_mfa_recovery_used": "Código de recuperación usado"
       }
     },
     "shops": {
@@ -1900,6 +1917,32 @@
       "cover": "Atributo de la portada",
       "coverValue": "Valor que va de portada",
       "price": "Precio"
+    },
+    "performance": {
+      "title": "Rendimiento",
+      "refresh": "Actualizar",
+      "lead": "Lo medido por este servidor desde que arrancó ({{since}}). En rojo, lo que tarda medio segundo o más de media.",
+      "requests": "Peticiones",
+      "average": "Media",
+      "errors": "Fallos del servidor",
+      "live": "Conexiones en directo",
+      "database": "Base de datos en uso",
+      "waiting": "{count, plural, one {{{count}} esperando} other {{{count}} esperando}}",
+      "pending": "Avisos sin entregar",
+      "pendingHint": "Auditoría y notificaciones pendientes desde hace más de un minuto",
+      "sort": "Ordenar por",
+      "sorts": {
+        "averageMs": "Más lentas de media",
+        "p95Ms": "Más lentas (95 %)",
+        "maxMs": "Peor caso",
+        "count": "Más usadas",
+        "errors": "Con más fallos"
+      },
+      "path": "Dirección",
+      "times": "Veces",
+      "p95": "95 %",
+      "max": "Máximo reciente",
+      "rejected": "Rechazadas"
     }
   },
   "profile": {
@@ -2425,7 +2468,11 @@
       "setGoals": "Ponerme un reto",
       "moreGoals": "Ver mis retos"
     },
-    "templateSharedPending": "Plantilla enviada: se publicará cuando la revise administración."
+    "templateSharedPending": "Plantilla enviada: se publicará cuando la revise administración.",
+    "use": "Usar este panel",
+    "copied": "Ya es tuyo, con tus datos. Cámbialo como quieras.",
+    "shared": "De otras personas",
+    "sharedLead": "Paneles públicos: al usarlos se copia el diseño, con tus datos."
   },
   "externalImport": {
     "title": "¿No lo encuentras? Búscalo en {{provider}}",
@@ -2572,7 +2619,8 @@
       "DONATION_RECEIVED": "{{actor}} ya tiene «{{title}}»: ¡gracias!",
       "DONATION_CANCELLED": "Se ha cancelado tu donación de «{{title}}». ¿Aún la tienes?",
       "LOAN_RECEIVED": "{{actor}} te ha prestado «{{title}}»",
-      "SHOP_INVITATION": "{{actor}} te invita al equipo de {{shop}} ({{role}}). Responde en Tiendas."
+      "SHOP_INVITATION": "{{actor}} te invita al equipo de {{shop}} ({{role}}). Responde en Tiendas.",
+      "MARKETPLACE_OFFER_CLOSED": "«{{title}}» ya no está disponible: el anuncio se cerró"
     },
     "wishlist": {
       "MARKETPLACE_LISTING": "está en el mercado {{price}}",
@@ -2934,7 +2982,8 @@
       "NEAR_MINT": "Como nuevo",
       "GOOD": "Buen estado",
       "PLAYED": "Usado",
-      "POOR": "Desgastado"
+      "POOR": "Desgastado",
+      "SEALED": "Precintado"
     },
     "shippingOptions": {
       "IN_PERSON": "En mano",
@@ -4582,6 +4631,65 @@
     "note": "Nota",
     "takeOut": "Quitarlo también de mi colección",
     "putIn": "Añadirlo también a mi colección",
-    "noSales": "Aún no has apuntado ninguna venta en estas fechas."
+    "noSales": "Aún no has apuntado ninguna venta en estas fechas.",
+    "report": {
+      "title": "Balance",
+      "download": "Descargar",
+      "days": "Qué días",
+      "spans": {
+        "today": "Hoy",
+        "yesterday": "Ayer",
+        "week": "Esta semana",
+        "month": "Este mes"
+      },
+      "from": "Desde",
+      "to": "Hasta",
+      "sold": "Vendido",
+      "bought": "Comprado",
+      "costs": "Gastos de venta",
+      "balance": "Balance",
+      "units": "{count, plural, one {{{count}} unidad} other {{{count}} unidades}}",
+      "profit": "Ganancia de lo vendido: {{amount}}",
+      "kinds": {
+        "BUY": "Compra",
+        "SELL": "Venta"
+      },
+      "nothing": "Nada comprado ni vendido en estos días.",
+      "showAll": "Ver los {{count}} movimientos",
+      "columns": {
+        "day": "Día",
+        "kind": "Tipo",
+        "what": "Qué",
+        "quantity": "Cantidad",
+        "amount": "Importe",
+        "costs": "Gastos",
+        "gain": "Ganancia",
+        "currency": "Moneda"
+      }
+    }
+  },
+  "customize": {
+    "block": {
+      "DASHBOARD": "Mi panel",
+      "MINE": "Mis números",
+      "CONTINUE": "Continúa",
+      "SETS": "Mis sets",
+      "POPULAR": "Lo más popular",
+      "UPCOMING": "Próximos lanzamientos",
+      "NEWEST": "Recién añadido",
+      "NEWS": "Noticias",
+      "COMMUNITIES": "Comunidades",
+      "PEOPLE": "Personas como tú",
+      "MARKET": "A la venta",
+      "RECOMMENDATIONS": "Te puede interesar"
+    },
+    "action": "Personalizar",
+    "title": "A tu manera",
+    "tabs": "Pestañas de {{name}}",
+    "tabsHint": "Las que no marques quedan en «Más».",
+    "blocks": "Qué sale en el inicio",
+    "blocksHint": "Vale para todos tus hobbies.",
+    "reset": "Como al principio",
+    "more": "Colores, tamaños y más en Apariencia"
   }
 }

@@ -72,6 +72,26 @@ class AuditListeners {
 	}
 
 	@ApplicationModuleListener
+	void on(com.hobbycenter.identity.events.IdentityEvents.NewDeviceSignIn e) {
+		writer.write(e.userId(), "auth.new_device", USER, e.userId(), e.ip(), e.userAgent(), Map.of());
+	}
+
+	@ApplicationModuleListener
+	void on(com.hobbycenter.identity.events.IdentityEvents.MfaEnabled e) {
+		writer.write(e.userId(), "auth.mfa_enabled", USER, e.userId(), null, null, Map.of());
+	}
+
+	@ApplicationModuleListener
+	void on(com.hobbycenter.identity.events.IdentityEvents.MfaDisabled e) {
+		writer.write(e.actorId(), "auth.mfa_disabled", USER, e.userId(), null, null, Map.of());
+	}
+
+	@ApplicationModuleListener
+	void on(com.hobbycenter.identity.events.IdentityEvents.MfaRecoveryCodeUsed e) {
+		writer.write(e.userId(), "auth.mfa_recovery_used", USER, e.userId(), null, null, Map.of());
+	}
+
+	@ApplicationModuleListener
 	void on(UserStatusChanged e) {
 		writer.write(e.changedBy(), "admin.user.status_changed", USER, e.userId(), null, null,
 				Map.of("from", e.oldStatus(), "to", e.newStatus()));
@@ -141,6 +161,10 @@ class AuditListeners {
 
 	@ApplicationModuleListener
 	void on(ItemPublished e) {
+		if (e.actorId() == null) {
+			// Lo que publica solo una importación son miles de filas que tapan lo que hacen las personas (ADR-202)
+			return;
+		}
 		writer.write(e.actorId(), "item.published", ITEM, e.itemId(), null, null,
 				Map.of("contentTypeId", e.contentTypeId().toString()));
 	}

@@ -53,7 +53,7 @@ class ProductsController {
 	 */
 	record ProductRequest(UUID itemId, @Min(0) @Max(10_000_000) int priceCents,
 			@Pattern(regexp = "^[A-Za-z]{3}$") String currency,
-			@Pattern(regexp = "^(MINT|NEAR_MINT|GOOD|PLAYED|POOR)$") String condition, @Min(0) @Max(100_000) int stock,
+			@Pattern(regexp = "^(SEALED|MINT|NEAR_MINT|GOOD|PLAYED|POOR)$") String condition, @Min(0) @Max(100_000) int stock,
 			@Size(max = 300) String note, Boolean visible, UUID editionId, @Size(max = 120) String title,
 			@Size(max = 2000) String description, @Size(max = 60) String hobby, @Size(max = 60) String section,
 			@Size(max = ProductService.MAX_PHOTOS) List<@NotNull UUID> photoFileIds) {

@@ -1,0 +1,74 @@
+import { expect, test } from '@playwright/test';
+import { login, memberHeaders, registerVerified } from './support';
+
+/** Pestañas y bloques a gusto de cada persona (ADR-201). */
+test('elegir las pestañas y los bloques del inicio de un hobby', async ({ page, request }) => {
+  const me = await registerVerified(request);
+  await login(page, me);
+  await page.goto('/h/gaming');
+  const tabs = page.locator('hc-hobby-tabs');
+  await expect(tabs.locator('a', { hasText: 'Catálogo' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lo más popular' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Personalizar' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('checkbox', { name: 'Catálogo' }).uncheck();
+  await dialog.getByRole('checkbox', { name: 'Lo más popular' }).uncheck();
+  await dialog.getByRole('button', { name: 'Guardar' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(tabs.locator('a', { hasText: 'Catálogo' })).toBeHidden();
+
+  // Va con la cuenta
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Recién añadido' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lo más popular' })).toBeHidden();
+  await expect(tabs.locator('a', { hasText: 'Catálogo' })).toBeHidden();
+});
+
+/** Un panel público lo puede usar otra persona (ADR-200). */
+test('copiar el panel público de otra persona', async ({ page, request }) => {
+  const name = 'Panel ' + Date.now().toString(36);
+  const headers = await memberHeaders(request);
+  const created = await request.post('/api/v1/me/dashboards', { headers, data: { name } });
+  const { id } = await created.json();
+  const saved = await request.put('/api/v1/me/dashboards/' + id, {
+    headers,
+    data: {
+      name,
+      visibility: 'PUBLIC',
+      widgets: [{ widget: 'NOW_PLAYING', w: 6, h: 2, config: {} }],
+    },
+  });
+  expect(saved.ok()).toBeTruthy();
+
+  await login(page, await registerVerified(request));
+  await page.goto('/dashboards');
+  await page
+    .locator('mat-card')
+    .filter({ hasText: name })
+    .getByRole('button', { name: 'Usar este panel' })
+    .click();
+  await page.waitForURL(/\/dashboards\/(?!.*shared)[0-9a-f-]{36}/);
+  expect(page.url()).not.toContain(id);
+});
+
+/** El balance del día se ve y se descarga (ADR-199). */
+test('balance del día en compras y ventas', async ({ page, request }) => {
+  const me = await registerVerified(request);
+  await login(page, me);
+  await page.goto('/ledger');
+  await page.getByRole('button', { name: 'Apuntar compra' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Qué es').fill('Caja del día');
+  await dialog.getByLabel('Pagado en total').fill('30');
+  await dialog.getByRole('button', { name: 'Guardar' }).click();
+  const report = page.locator('hc-ledger-report');
+  await expect(report).toContainText('-30,00');
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    report.getByRole('button', { name: 'Descargar' }).click(),
+  ]);
+  expect(file.suggestedFilename()).toMatch(/^balance-.*\.csv$/);
+  await report.getByRole('option', { name: 'Ayer' }).click();
+  await expect(report).toContainText('Nada comprado ni vendido');
+});

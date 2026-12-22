@@ -147,6 +147,7 @@ test('accesibilidad: panel de administración', async ({ page }) => {
     '/admin/billing',
     '/admin/settings',
     '/admin/audit',
+    '/admin/performance',
   ];
   const failures: string[] = [];
   for (const url of pages) {

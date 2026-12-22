@@ -21,6 +21,10 @@ public final class MarketplaceEvents {
 	public record OfferRejected(UUID recipientId, UUID actorId, UUID listingId, String title) {
 	}
 
+	/** El anuncio se cerró (o ya no quedan bastantes) con la oferta de {@code recipientId} sin contestar. */
+	public record OfferClosed(UUID recipientId, UUID actorId, UUID listingId, String title) {
+	}
+
 	/** @param status nuevo estado: SHIPPED, COMPLETED, CANCELLED o DISPUTED */
 	public record TransactionUpdated(UUID recipientId, UUID actorId, UUID transactionId, String title, String status) {
 	}

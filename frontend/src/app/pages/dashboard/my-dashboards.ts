@@ -14,7 +14,10 @@ import { Api } from '../../api/api';
 import { createDashboard } from '../../api/fn/dashboards-controller/create-dashboard';
 import { listActiveHobbies } from '../../api/fn/public-config-controller/list-active-hobbies';
 import { listDashboardTemplates } from '../../api/fn/dashboards-controller/list-dashboard-templates';
+import { listSharedDashboards } from '../../api/fn/dashboards-controller/list-shared-dashboards';
 import { listMyDashboards } from '../../api/fn/dashboards-controller/list-my-dashboards';
+import { CreateDashboardRequest } from '../../api/models/create-dashboard-request';
+import { SharedDashboardView } from '../../api/models/shared-dashboard-view';
 import { DashboardSummaryView } from '../../api/models/dashboard-summary-view';
 import { TemplateView } from '../../api/models/template-view';
 import { problemKey } from '../../core/errors/problem';
@@ -73,6 +76,31 @@ import { LanguageService } from '../../core/i18n/language.service';
         }
       </div>
 
+      @if (shared().length) {
+        <h2 class="section">{{ t('dashboard.shared') }}</h2>
+        <p class="lead under">{{ t('dashboard.sharedLead') }}</p>
+        <div class="list">
+          @for (d of shared(); track d.id) {
+            <mat-card appearance="outlined">
+              <mat-card-content>
+                <a class="name" [routerLink]="['/d', d.id]">
+                  <mat-icon>dashboard_customize</mat-icon>{{ d.name }}
+                </a>
+                <div class="meta">
+                  <a [routerLink]="['/u', d.ownerUsername]">{{ d.ownerDisplayName }}</a>
+                  <span>· {{ d.hobbyName || t('dashboard.allHobbies') }}</span>
+                </div>
+                <div class="date">{{ d.widgets.join(' · ') }}</div>
+              </mat-card-content>
+              <mat-card-actions>
+                <a mat-button [routerLink]="['/d', d.id]">{{ t('dashboard.view') }}</a>
+                <button mat-button (click)="use(d)">{{ t('dashboard.use') }}</button>
+              </mat-card-actions>
+            </mat-card>
+          }
+        </div>
+      }
+
       <h2 class="section">{{ t('dashboard.create') }}</h2>
       <form class="create" (ngSubmit)="create()">
         <mat-form-field>
@@ -115,6 +143,9 @@ import { LanguageService } from '../../core/i18n/language.service';
     .lead {
       color: var(--mat-sys-on-surface-variant);
       margin: -8px 0 16px;
+    }
+    .under {
+      margin-top: 0;
     }
     .list {
       display: grid;
@@ -173,6 +204,8 @@ export class MyDashboards {
   protected readonly language = inject(LanguageService);
 
   protected readonly dashboards = signal<DashboardSummaryView[]>([]);
+  /** Los públicos de otras personas (ADR-200). */
+  protected readonly shared = signal<SharedDashboardView[]>([]);
   protected readonly templates = signal<TemplateView[]>([]);
   protected readonly hobbies = signal<{ slug: string; name: string }[]>([]);
   protected readonly name = signal('');
@@ -181,6 +214,10 @@ export class MyDashboards {
 
   ngOnInit(): void {
     this.api.invoke(listMyDashboards).then((d) => this.dashboards.set(d));
+    this.api
+      .invoke(listSharedDashboards, {})
+      .then((d) => this.shared.set(d))
+      .catch(() => undefined);
     this.api
       .invoke(listActiveHobbies)
       .then((hs) => this.hobbies.set(hs.map((h) => ({ slug: h.slug, name: h.name }))));
@@ -199,14 +236,20 @@ export class MyDashboards {
   }
 
   protected create(): void {
+    this.make({
+      name: this.name().trim(),
+      hobby: this.hobby() || undefined,
+      templateId: this.templateId() || undefined,
+    });
+  }
+
+  protected use(d: SharedDashboardView): void {
+    this.make({ name: d.name, copyOf: d.id });
+  }
+
+  private make(body: CreateDashboardRequest): void {
     this.api
-      .invoke(createDashboard, {
-        body: {
-          name: this.name().trim(),
-          hobby: this.hobby() || undefined,
-          templateId: this.templateId() || undefined,
-        },
-      })
+      .invoke(createDashboard, { body })
       .then((d) => this.router.navigate(['/dashboards', d.id]))
       .catch((e) =>
         this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 4000 }),

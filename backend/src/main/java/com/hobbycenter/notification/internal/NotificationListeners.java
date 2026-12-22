@@ -27,6 +27,7 @@ import com.hobbycenter.engagement.EngagementEvents.GoalReached;
 import com.hobbycenter.collection.CollectionEvents.LoanDue;
 import com.hobbycenter.marketplace.MarketplaceEvents.MessagePosted;
 import com.hobbycenter.marketplace.MarketplaceEvents.OfferAccepted;
+import com.hobbycenter.marketplace.MarketplaceEvents.OfferClosed;
 import com.hobbycenter.marketplace.MarketplaceEvents.OfferReceived;
 import com.hobbycenter.marketplace.MarketplaceEvents.OfferRejected;
 import com.hobbycenter.marketplace.MarketplaceEvents.TransactionUpdated;
@@ -349,6 +350,12 @@ class NotificationListeners {
 	@ApplicationModuleListener
 	void on(OfferRejected e) {
 		notify(e.recipientId(), NotificationType.MARKETPLACE_OFFER_REJECTED, e.actorId(),
+				Map.of("title", e.title(), "listingId", e.listingId().toString()));
+	}
+
+	@ApplicationModuleListener
+	void on(OfferClosed e) {
+		notify(e.recipientId(), NotificationType.MARKETPLACE_OFFER_CLOSED, e.actorId(),
 				Map.of("title", e.title(), "listingId", e.listingId().toString()));
 	}
 

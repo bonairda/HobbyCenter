@@ -29,6 +29,7 @@ import { money } from '../../shared/money';
 import { MoneyChart, MoneyPoint } from '../../shared/money-chart';
 import { MoneyDelta } from '../../shared/money-delta';
 import { periodLabel, periodShort } from '../../shared/money-period';
+import { LedgerReport } from './ledger-report';
 import { openLedgerDialog } from './ledger-dialog';
 import { LedgerStore } from './ledger-store';
 
@@ -52,6 +53,7 @@ type Show = 'all' | 'open' | 'sold';
     MatInputModule,
     MatMenuModule,
     MatProgressBarModule,
+    LedgerReport,
     MoneyChart,
     MoneyDelta,
     RouterLink,
@@ -206,6 +208,15 @@ type Show = 'all' | 'open' | 'sold';
               </div>
             }
           </section>
+
+          @if (book(); as b) {
+            <hc-ledger-report
+              [store]="b"
+              [hobby]="hobby()"
+              [currency]="s.currency"
+              [version]="version()"
+            />
+          }
 
           <section class="panel">
             <h2>{{ t('ledger.byMonth') }}</h2>
@@ -622,6 +633,9 @@ export class Ledger {
   protected readonly loading = signal(false);
   protected readonly failed = signal<string | null>(null);
   private store: LedgerStore | null = null;
+  /** El mismo cuaderno, para el balance; {@code version} sube cuando cambia algo. */
+  protected readonly book = signal<LedgerStore | null>(null);
+  protected readonly version = signal(0);
   private asked = 0;
   private typing: ReturnType<typeof setTimeout> | null = null;
 
@@ -721,6 +735,8 @@ export class Ledger {
       ]);
       if (n !== this.asked) return;
       this.stats.set(stats);
+      this.book.set(store);
+      this.version.update((v) => v + 1);
       this.lots.set(page.content);
       this.total.set(page.totalElements);
     } catch (e) {

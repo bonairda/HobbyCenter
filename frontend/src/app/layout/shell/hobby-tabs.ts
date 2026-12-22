@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { filter, map } from 'rxjs';
 import { HobbyNav } from '../../api/models/hobby-nav';
+import { AppearanceService } from '../../core/theme/appearance.service';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 
 /** Secciones que caben en la barra; el resto va en «Más» y en el inicio del hobby (ADR-115). */
@@ -211,8 +212,18 @@ export class HobbyTabs {
   private readonly router = inject(Router);
   readonly hobby = input.required<HobbyNav>();
 
+  private readonly appearance = inject(AppearanceService);
+  /** Las pestañas que esta persona eligió para este hobby (ADR-201). */
+  private readonly chosen = computed(() => {
+    const routes = this.appearance.current().hobbyTabs[this.hobby().slug];
+    const ids = this.hobby()
+      .items.filter((i) => routes?.includes(i.route))
+      .map((i) => i.id);
+    return ids.length ? ids : null;
+  });
+
   protected readonly main = computed(() =>
-    primarySections(this.hobby().items, this.hobby().primary),
+    primarySections(this.hobby().items, this.chosen() ?? this.hobby().primary),
   );
   protected readonly more = computed(() => {
     const main = new Set(this.main());

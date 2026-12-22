@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { AppearanceService } from '../../core/theme/appearance.service';
 import { Api } from '../../api/api';
 import { getMyItemStats } from '../../api/fn/collection-controller/get-my-item-stats';
 import { listMyItems } from '../../api/fn/collection-controller/list-my-items';
@@ -59,7 +60,7 @@ const PLANNED = ['PLANNED', 'BACKLOG', 'UNBUILT', 'SEALED'];
               }
             </span>
           </section>
-        } @else {
+        } @else if (look.shows('MINE')) {
           <div class="stats">
             @if (has('/collection')) {
               <a [routerLink]="['/h', hobby(), 'collection']">
@@ -89,7 +90,7 @@ const PLANNED = ['PLANNED', 'BACKLOG', 'UNBUILT', 'SEALED'];
         }
       }
 
-      @if (current().length || planned().length) {
+      @if ((current().length || planned().length) && look.shows('CONTINUE')) {
         <section aria-labelledby="continue-title">
           <div class="title">
             <h2 id="continue-title">{{ t('hobbyHome.continue') }}</h2>
@@ -174,7 +175,7 @@ const PLANNED = ['PLANNED', 'BACKLOG', 'UNBUILT', 'SEALED'];
         </section>
       }
 
-      @if (sets().length) {
+      @if (sets().length && look.shows('SETS')) {
         <section aria-labelledby="sets-title">
           <div class="title">
             <h2 id="sets-title">{{ t('hobbyHome.sets') }}</h2>
@@ -201,6 +202,7 @@ const PLANNED = ['PLANNED', 'BACKLOG', 'UNBUILT', 'SEALED'];
   styleUrl: './hobby-mine.scss',
 })
 export class HobbyMine {
+  protected readonly look = inject(AppearanceService);
   private readonly api = inject(Api);
   private readonly navigation = inject(NavigationService);
   private readonly language = inject(LanguageService);

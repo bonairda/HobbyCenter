@@ -34,6 +34,8 @@ import {
   FONT_SIZES,
   FONTS,
   LIST_VIEWS,
+  CARD_SIZES,
+  SCREEN_WIDTHS,
   MOTIONS,
   normalize,
   THEMES,
@@ -48,6 +50,8 @@ const CHOICES = {
   font: FONTS,
   background: BACKGROUNDS,
   listView: LIST_VIEWS,
+  cardSize: CARD_SIZES,
+  width: SCREEN_WIDTHS,
   contrast: CONTRASTS,
   colorVision: COLOR_VISIONS,
   motion: MOTIONS,
@@ -466,8 +470,8 @@ export class AppearanceSettings {
   protected readonly choices = CHOICES;
   protected readonly groups: { title: string; keys: ChoiceKey[] }[] = [
     { title: 'buttonsAndText', keys: ['buttons', 'fontSize', 'font'] },
-    { title: 'backgroundAndShape', keys: ['background', 'corners', 'density'] },
-    { title: 'lists', keys: ['listView'] },
+    { title: 'backgroundAndShape', keys: ['background', 'corners', 'density', 'width'] },
+    { title: 'lists', keys: ['listView', 'cardSize'] },
     { title: 'accessibility', keys: ['contrast', 'colorVision', 'motion'] },
   ];
   protected readonly hobbies = computed(() => this.navigation.nav().hobbies);
