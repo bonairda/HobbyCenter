@@ -83,7 +83,7 @@ import { problemKey } from '../../../core/errors/problem';
               </button>
             </form>
             @if (searching()) {
-              <mat-progress-bar mode="indeterminate" />
+              <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
             }
             @if (searched() && !searching() && !hits().length) {
               <p class="muted">{{ t('externalImport.noResults') }}</p>

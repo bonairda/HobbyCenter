@@ -87,6 +87,8 @@ class CardPictureScanTests {
 		String dragonJson = scan(ana, CardPictureFixtures.photo(dragon, 0.8f, 0, 0.01), "");
 		assertThat(JsonPath.<Object>read(dragonJson, "$.exactItemId")).isNull();
 		assertThat(JsonPath.<Boolean>read(dragonJson, "$.seen")).isFalse();
+		assertThat(JsonPath.<Boolean>read(dragonJson, "$.sameArt")).isTrue();
+		assertThat(JsonPath.<Boolean>read(knightJson, "$.sameArt")).isFalse();
 		assertThat(JsonPath.<List<String>>read(dragonJson, "$.items[0:2].id"))
 			.containsExactlyInAnyOrder(dragonFirst.toString(), dragonReprint.toString());
 		// …hasta que el pie dice cuál

@@ -43,10 +43,10 @@ class CardPictureMatcher {
 	static final double MIN_SCORE = 0.55;
 
 	/** Parecido para darlo por reconocido (si además ninguno de otro dibujo se acerca). */
-	static final double CONFIDENT = 0.75;
+	static final double CONFIDENT = 0.80;
 
 	/** Distancia mínima con el primero de otro dibujo para darlo por reconocido. */
-	static final double MARGIN = 0.10;
+	static final double MARGIN = 0.06;
 
 	/** Dentro de esta distancia del mejor, es el mismo dibujo (reimpresiones). */
 	static final double SAME_ART = 0.03;

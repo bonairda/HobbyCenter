@@ -2691,3 +2691,44 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 **Decisión:** la renovación pide un turno común a todas las pestañas (`navigator.locks`). El servidor no afloja: una cookie usada dos veces sigue cerrando la sesión.
 
 También: dos peticiones a la vez que crean lo mismo (un doble toque) acababan en error 500; ahora la segunda recibe un 409.
+
+### ADR-213 · La cámara guía, la foto se endereza y la hace quien escanea <a id="adr-213"></a>
+**Contexto:** el escáner leía solo desde el vídeo, con hasta tres fotos y seis lecturas de texto por carta: lento y con errores. Se midió con 120 cartas del catálogo real en nueve situaciones (torcida, con brillo, movida, sobre un mantel…) contra 20.969 dibujos. El fallo principal era el recorte: con la carta girada 10° solo acertaba el 43 %.
+
+**Decisión:** sustituye, en las cartas, la lectura del vídeo de [ADR-152](#adr-152), los tres intentos y la ventana de [ADR-157](#adr-157) y la foto de alta resolución de [ADR-158](#adr-158).
+- **El vídeo solo guía.** `findQuads` busca los cuatro lados de la carta y se dibuja su contorno: verde cuando está entera, cerca y clara.
+- **Una foto por carta**, con el botón, que funciona siempre, o sola si se activa «Automático» (`AutoShot`: medio segundo quieta y que no sea la de antes). Va apagado de serie y se recuerda.
+- **Se endereza** con esas cuatro esquinas antes de sacar la huella del dibujo ([ADR-159](#adr-159)). Se prueban hasta tres sitios.
+- **Cuándo se da por segura:** parecido ≥ 0,80 y 0,06 más que otro dibujo. Entre 0,62 y 0,80 hace falta además haber leído el nombre. El texto solo se lee si el dibujo no basta o si lo llevan varias ediciones (`sameArt`).
+
+| | Antes | Ahora |
+|---|---|---|
+| Dibujo reconocido | 87 % | 94 % con el primer sitio, 96 % con tres |
+| Girada 10° | 43 % | 100 % |
+| Segura sin leer texto | 60 % | 84 % |
+| Segura y equivocada | 0 | 0 |
+
+Con cartas que **no** están en el catálogo, 3 de 1.080 fotos dieron otra de nombre distinto. Son fotos simuladas: falta medirlo con un móvil de verdad.
+
+En los hobbies que no son de cartas siguen el código de barras y leer el nombre de una foto.
+
+### ADR-214 · Lo escaneado entra solo y queda por revisar <a id="adr-214"></a>
+**Contexto:** confirmar cada carta en una ventana hacía pesado escanear muchas.
+
+**Decisión:**
+- La carta reconocida se añade sola: una copia más, con la fecha de hoy, su idioma y el estado elegido para todas.
+- Cada copia escaneada es una fila de `card_scans` mientras falte revisarla. Así se puede deshacer, corregir el idioma o decir que era otra carta sin tocar las demás copias. Al revisarla, la fila se borra.
+- Si hay varias ediciones con el mismo dibujo y no se lee el número, entra la más probable, señalada. Si no se sabe cuál es, no entra: se guarda con sus alternativas hasta que alguien elija.
+- El id lo pone el móvil: repetir un envío no añade otra copia. Los envíos de una persona van de uno en uno (`pg_advisory_xact_lock`).
+- La marca sale en la tarjeta, en la ficha y en la colección, y todo se revisa junto en `/h/:hobby/scan/review`.
+
+### ADR-215 · Escanear en cola, sin esperar <a id="adr-215"></a>
+**Contexto:** quien pasa una caja de cartas no puede esperar a cada una.
+
+**Decisión:** `CardScans` es una cola fuera de la pantalla. La cámara deja la foto y sigue; en segundo plano se reconoce, se añade y, al final, se lee el idioma.
+- **Idioma:** se lee la mitad de abajo de la carta y se decide por las palabras propias de cada idioma o por el código impreso («SVI ES»). El lector solo sabe letras latinas: japonés, coreano y chino no se reconocen. Ante la duda se deja el habitual de la persona. Si se elige un idioma para todas, no se lee nada.
+- **La misma carta seguida:** en automático no se suma sola; se ofrece «+1». Con el botón, sí.
+- **Límites:** seis fotos esperando, porque ocupan memoria; 300 búsquedas por minuto. Las fotos se borran en cuanto se reconoce la carta y nunca salen del dispositivo ([ADR-059](#adr-059)).
+- **De la galería** se pueden elegir varias fotos a la vez, por la misma cola.
+
+En la prueba, con la cámara simulada en un ordenador, 16 cartas distintas en 13,5 segundos.

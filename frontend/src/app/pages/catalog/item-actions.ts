@@ -31,6 +31,7 @@ import { listMyLists } from '../../api/fn/lists-controller/list-my-lists';
 import { listTrackingStates } from '../../api/fn/collection-controller/list-tracking-states';
 import { removeListItem } from '../../api/fn/lists-controller/remove-list-item';
 import { saveMyItemProgress } from '../../api/fn/collection-controller/save-my-item-progress';
+import { reviewCardScans } from '../../api/fn/card-scans-controller/review-card-scans';
 import { saveMyItem } from '../../api/fn/collection-controller/save-my-item';
 import { ListSummaryView } from '../../api/models/list-summary-view';
 import { TrackingStateView } from '../../api/models/tracking-state-view';
@@ -264,6 +265,15 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
           </div>
 
           @if (s.inCollection) {
+            @if (myItems.toReview().has(itemId())) {
+              <p class="scanned">
+                <mat-icon>document_scanner</mat-icon>
+                <span>{{ t('scan.markLong') }}</span>
+                <button mat-stroked-button (click)="reviewed()" [disabled]="saving()">
+                  <mat-icon>check</mat-icon>{{ t('scan.review.ok') }}
+                </button>
+              </p>
+            }
             @if (s.languageOptions.length) {
               <hc-card-languages
                 [quantity]="s.quantity"
@@ -410,6 +420,20 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
     </div>
   `,
   styles: `
+    .scanned {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 8px 0;
+      padding: 8px 12px;
+      border-radius: var(--hc-radius-sm);
+      background: var(--mat-sys-tertiary-container);
+      color: var(--mat-sys-on-tertiary-container);
+      span {
+        flex: 1 1 180px;
+      }
+    }
     .actions {
       margin: 16px 0;
     }
@@ -542,7 +566,7 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
   `,
 })
 export class ItemActions {
-  private readonly myItems = inject(MyItems);
+  protected readonly myItems = inject(MyItems);
   protected readonly preferences = inject(RecordPreferences);
   private readonly api = inject(Api);
   private readonly snack = inject(MatSnackBar);
@@ -660,6 +684,17 @@ export class ItemActions {
 
   protected round(value: number): number {
     return Math.round(value);
+  }
+
+  /** Añadida con el escáner y ya comprobada (ADR-214). */
+  protected async reviewed(): Promise<void> {
+    const itemId = this.itemId();
+    try {
+      await this.api.invoke(reviewCardScans, { body: { itemId } });
+      this.myItems.setToReview(itemId, false);
+    } catch (e) {
+      this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 });
+    }
   }
 
   protected toggleCollection(): void {

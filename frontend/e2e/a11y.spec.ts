@@ -73,6 +73,8 @@ test('accesibilidad: pantallas con sesión', async ({ page, request }) => {
     ['inicio con sesión', '/'],
     ['onboarding', '/onboarding'],
     ['mi colección', '/h/gaming/collection'],
+    ['escanear cartas', '/h/tcg/scan?section=MAGIC'],
+    ['revisar lo escaneado', '/h/tcg/scan/review?section=MAGIC'],
     ['listas', '/h/gaming/lists'],
     ['explorar listas', '/h/gaming/lists?tab=explore'],
     ['una expansión', `/h/gaming/lists/series:${ITEM_ID}`],

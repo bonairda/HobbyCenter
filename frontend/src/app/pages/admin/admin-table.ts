@@ -115,7 +115,7 @@ export interface AdminAction {
         }
       </div>
       @if (loading() || exporting()) {
-        <mat-progress-bar mode="indeterminate" />
+        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
       }
       <div class="wrap">
         <table

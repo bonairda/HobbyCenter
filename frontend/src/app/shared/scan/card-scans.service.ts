@@ -1,0 +1,459 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { Api } from '../../api/api';
+import { addCardScan } from '../../api/fn/card-scans-controller/add-card-scan';
+import { changeCardScans } from '../../api/fn/card-scans-controller/change-card-scans';
+import { undoCardScan } from '../../api/fn/card-scans-controller/undo-card-scan';
+import { findItemsByText } from '../../api/fn/item-scan-controller/find-items-by-text';
+import { CardScanRequest } from '../../api/models/card-scan-request';
+import { CardScanView } from '../../api/models/card-scan-view';
+import { ScanTextView } from '../../api/models/scan-text-view';
+import { AuthService } from '../../core/auth/auth.service';
+import { MyItems } from '../../core/collection/my-items.service';
+import { problemKey } from '../../core/errors/problem';
+import { CardReader } from './card-reader';
+import { discard, Shot } from './card-shot';
+
+export type CardCondition = NonNullable<CardScanRequest['condition']>;
+
+/** Lo que hace falta de una carta para enseñarla. */
+export interface ScanCard {
+  id: string;
+  title: string;
+  hobby: string;
+  coverUrl?: string;
+  detail?: string;
+}
+
+/**
+ * waiting/reading: en cola; added: en la colección; repeated: la misma que la anterior, sin añadir;
+ * choose: hay varias posibles; unknown: no se ha reconocido; failed: la conexión o el servidor.
+ */
+export type ScanState =
+  'waiting' | 'reading' | 'added' | 'repeated' | 'choose' | 'unknown' | 'failed';
+
+export interface ScanEntry {
+  id: string;
+  hobby: string;
+  section?: string;
+  /** La hizo sola la cámara: si es la misma carta que la anterior, se pregunta antes de sumar otra. */
+  auto: boolean;
+  state: ScanState;
+  card: ScanCard | null;
+  alternatives: ScanCard[];
+  language: string | null;
+  condition?: CardCondition;
+  sure: boolean;
+  copies: number;
+  error: string | null;
+}
+
+export interface ScanOptions {
+  hobby: string;
+  section?: string;
+  auto: boolean;
+  /** Idioma de todas; null: se lee en cada carta. */
+  language: string | null;
+  condition?: CardCondition;
+}
+
+/** Fotos sin reconocer a la vez: más no caben en la memoria de un móvil. */
+export const MAX_WAITING = 6;
+/** Textos pendientes de los que sacar el idioma; si se acumulan, los más viejos se quedan sin leer. */
+const MAX_TEXTS = 14;
+const MAX_SHOWN = 100;
+
+/**
+ * Cartas escaneadas una detrás de otra (ADR-215). La cámara deja aquí cada foto y sigue: se
+ * reconocen en segundo plano, se añaden a la colección por revisar y luego se lee su idioma. Vive
+ * fuera de la pantalla, así que salir de ella no pierde las que faltan.
+ */
+@Injectable({ providedIn: 'root' })
+export class CardScans {
+  private readonly api = inject(Api);
+  private readonly mine = inject(MyItems);
+  private readonly reader = inject(CardReader);
+
+  /** Las de esta visita, la última la primera. */
+  readonly entries = signal<ScanEntry[]>([]);
+  readonly waiting = computed(
+    () => this.entries().filter((e) => e.state === 'waiting' || e.state === 'reading').length,
+  );
+  readonly full = computed(() => this.waiting() >= MAX_WAITING);
+
+  private readonly shots = new Map<string, Shot>();
+  /** Con el idioma ya decidido: elegido para todas o cambiado a mano. */
+  private readonly fixed = new Set<string>();
+  /** Peticiones que se repiten tal cual si fallan: el servidor reconoce el id y no añade otra copia. */
+  private readonly bodies = new Map<string, CardScanRequest>();
+  private texts: { id: string; image: HTMLCanvasElement }[] = [];
+  private working = false;
+  private readingTexts = false;
+
+  constructor() {
+    const auth = inject(AuthService);
+    effect(() => {
+      if (!auth.isAuthenticated()) untracked(() => this.forget());
+    });
+  }
+
+  /** Una foto nueva. @returns su id; null si hay demasiadas esperando */
+  push(shot: Shot, options: ScanOptions): string | null {
+    if (this.full()) {
+      discard(shot.photo);
+      return null;
+    }
+    const entry = this.entry(options);
+    this.shots.set(entry.id, shot);
+    if (options.language) this.fixed.add(entry.id);
+    this.show(entry);
+    void this.work();
+    return entry.id;
+  }
+
+  /** Una buscada a mano, sin foto. */
+  add(card: ScanCard, options: ScanOptions): Promise<boolean> {
+    const entry = { ...this.entry(options), card, sure: true, state: 'reading' as const };
+    this.fixed.add(entry.id);
+    this.show(entry);
+    return this.save(entry.id, card, [], true);
+  }
+
+  /** Otra copia de la misma. */
+  async another(from: ScanEntry): Promise<void> {
+    if (!from.card) return;
+    if (from.state === 'repeated') {
+      await this.save(from.id, from.card, from.alternatives, from.sure);
+      return;
+    }
+    const entry = {
+      ...this.entry({ ...from, auto: false }),
+      card: from.card,
+      sure: from.sure,
+      state: 'reading' as const,
+    };
+    this.fixed.add(entry.id);
+    this.show(entry);
+    await this.save(entry.id, from.card, from.alternatives, from.sure);
+  }
+
+  /** Es esta: la persona ha elegido o corregido la carta. @returns false si no se ha podido */
+  async choose(id: string, card: ScanCard): Promise<boolean> {
+    const entry = this.find(id);
+    if (!entry) return false;
+    if (!this.bodies.has(id) || entry.state === 'failed') {
+      const others = [entry.card, ...entry.alternatives].filter((c) => c !== null);
+      return this.save(id, card, others, true);
+    }
+    return this.change(id, { itemId: card.id }, entry.card);
+  }
+
+  async setLanguage(id: string, language: string): Promise<boolean> {
+    this.fixed.add(id);
+    return this.change(id, { language });
+  }
+
+  /** Fuera: si había entrado en la colección, sale esa copia. */
+  async remove(id: string): Promise<boolean> {
+    const entry = this.find(id);
+    if (!entry) return true;
+    try {
+      if (this.bodies.has(id)) await this.api.invoke(undoCardScan, { id });
+    } catch (e) {
+      this.patch(id, { error: problemKey(e) });
+      return false;
+    }
+    if (entry.state === 'added' && entry.card) this.less(entry.card.id);
+    this.release(id);
+    this.entries.update((all) => all.filter((e) => e.id !== id));
+    return true;
+  }
+
+  retry(id: string): void {
+    const entry = this.find(id);
+    if (!entry) return;
+    const body = this.bodies.get(id);
+    this.patch(id, { state: body ? 'reading' : 'waiting', error: null });
+    if (body) void this.send(id, body);
+    else void this.work();
+  }
+
+  // --- Reconocer ------------------------------------------------------------------------
+
+  private async work(): Promise<void> {
+    if (this.working) return;
+    this.working = true;
+    try {
+      for (let next = this.next(); next; next = this.next()) await this.read(next);
+    } finally {
+      this.working = false;
+    }
+  }
+
+  /** La que más lleva esperando. */
+  private next(): ScanEntry | undefined {
+    return this.entries()
+      .filter((e) => e.state === 'waiting')
+      .at(-1);
+  }
+
+  private async read(entry: ScanEntry): Promise<void> {
+    const shot = this.shots.get(entry.id);
+    if (!shot) return this.patch(entry.id, { state: 'unknown' });
+    this.patch(entry.id, { state: 'reading' });
+    let found: { view: ScanTextView; quad: number } | null;
+    try {
+      found = await this.recognise(entry, shot);
+    } catch (e) {
+      // La foto se queda para volver a intentarlo
+      const error = e instanceof HttpErrorResponse ? problemKey(e) : 'scan.ocrFailed';
+      return this.patch(entry.id, { state: 'failed', error });
+    }
+    if (!this.find(entry.id)) return this.release(entry.id);
+    const items = found?.view.items ?? [];
+    if (!found || !items.length) {
+      this.release(entry.id);
+      return this.patch(entry.id, { state: 'unknown' });
+    }
+    if (!this.fixed.has(entry.id)) this.keepText(entry.id, shot, found.quad);
+    this.release(entry.id);
+
+    const { view } = found;
+    const known = view.seen || view.nameFound ? view.exactItemId : undefined;
+    const card = known ? items.find((i) => i.id === known) : view.sameArt ? items[0] : undefined;
+    const others = items.filter((i) => i !== card);
+    if (card && entry.auto && this.previous(entry.id)?.card?.id === card.id) {
+      return this.patch(entry.id, {
+        state: 'repeated',
+        card,
+        alternatives: others,
+        sure: !!known,
+      });
+    }
+    await this.save(entry.id, card ?? null, others, !!known);
+  }
+
+  /**
+   * Primero el dibujo, con cada sitio donde puede estar la carta; casi siempre basta con el primero.
+   * El texto (lento) solo si lo llevan varias cartas, o si no se ha reconocido.
+   */
+  private async recognise(
+    entry: ScanEntry,
+    shot: Shot,
+  ): Promise<{ view: ScanTextView; quad: number } | null> {
+    let best: { view: ScanTextView; quad: number } | null = null;
+    let picture: string | null = null;
+    for (let quad = 0; quad < shot.quads.length; quad++) {
+      const drawn = this.reader.picture(shot, quad);
+      if (!drawn) continue;
+      const view = await this.search(entry, '', '', drawn);
+      if (!best || view.exactItemId || view.sameArt) {
+        best = { view, quad };
+        picture = drawn;
+      }
+      if (view.exactItemId || view.sameArt) break;
+    }
+    if (best?.view.exactItemId) return best;
+    const quad = best?.quad ?? 0;
+    const read = await this.reader.texts(shot, quad, !best?.view.sameArt);
+    if (!/[a-z]{3}/i.test(read.text) && !/\d{2}/.test(read.footer)) return best;
+    const view = await this.search(entry, read.text, read.footer, picture);
+    return view.items.length ? { view, quad } : best;
+  }
+
+  private search(
+    entry: ScanEntry,
+    text: string,
+    footer: string,
+    picture: string | null,
+  ): Promise<ScanTextView> {
+    return this.api.invoke(findItemsByText, {
+      body: {
+        hobby: entry.hobby,
+        section: entry.section,
+        text,
+        footer,
+        ...(picture ? { picture } : {}),
+      },
+    });
+  }
+
+  // --- Guardar --------------------------------------------------------------------------
+
+  private save(
+    id: string,
+    card: ScanCard | null,
+    others: ScanCard[],
+    sure: boolean,
+  ): Promise<boolean> {
+    const entry = this.find(id);
+    if (!entry) return Promise.resolve(false);
+    const alternatives = others.filter((c) => c.id !== card?.id).slice(0, 10);
+    const body: CardScanRequest = {
+      id,
+      itemId: card?.id,
+      alternatives: alternatives.map((c) => c.id),
+      language: entry.language ?? undefined,
+      condition: entry.condition,
+      sure,
+    };
+    this.bodies.set(id, body);
+    this.patch(id, { state: 'reading', card, alternatives, sure });
+    return this.send(id, body);
+  }
+
+  private async send(id: string, body: CardScanRequest): Promise<boolean> {
+    try {
+      const saved = await this.api.invoke(addCardScan, { body });
+      if (!this.find(id)) {
+        // La quitaron mientras se enviaba
+        await this.api.invoke(undoCardScan, { id }).catch(() => undefined);
+        void this.mine.reload();
+        return false;
+      }
+      this.saved(id, saved);
+      void this.readTexts();
+      return true;
+    } catch (e) {
+      this.patch(id, { state: 'failed', error: problemKey(e) });
+      return false;
+    }
+  }
+
+  private async change(
+    id: string,
+    change: { itemId?: string; language?: string },
+    before: ScanCard | null = null,
+  ): Promise<boolean> {
+    try {
+      const [saved] = await this.api.invoke(changeCardScans, { body: { ids: [id], ...change } });
+      if (!saved) return false;
+      if (before && before.id !== saved.item?.id) {
+        this.less(before.id);
+      }
+      // La quitaron mientras tanto
+      if (this.find(id)) this.saved(id, saved);
+      return true;
+    } catch (e) {
+      this.patch(id, { error: problemKey(e) });
+      return false;
+    }
+  }
+
+  private saved(id: string, view: CardScanView): void {
+    this.patch(id, {
+      state: view.item ? 'added' : 'choose',
+      card: view.item ?? null,
+      alternatives: view.alternatives,
+      language: view.language ?? null,
+      sure: view.sure,
+      copies: view.copies,
+      error: null,
+    });
+    if (!view.item) return;
+    this.mine.setQuantity(view.item.id, view.copies);
+    this.mine.setToReview(view.item.id, true);
+  }
+
+  private less(itemId: string): void {
+    const copies = this.mine.quantity(itemId) - 1;
+    this.mine.setQuantity(itemId, copies);
+    if (copies <= 0) this.mine.setToReview(itemId, false);
+  }
+
+  // --- Idioma ---------------------------------------------------------------------------
+
+  private keepText(id: string, shot: Shot, quad: number): void {
+    this.texts.push({ id, image: this.reader.rules(shot, quad) });
+    while (this.texts.length > MAX_TEXTS) discard(this.texts.shift()?.image);
+  }
+
+  /** Uno a uno y sin prisa: la carta ya está añadida. */
+  private async readTexts(): Promise<void> {
+    if (this.readingTexts) return;
+    this.readingTexts = true;
+    try {
+      for (let next = this.texts.shift(); next; next = this.texts.shift()) {
+        const { id, image } = next;
+        try {
+          const state = this.find(id)?.state;
+          if (this.fixed.has(id) || !state || state === 'unknown') continue;
+          const language = await this.reader.language(image);
+          const entry = this.find(id);
+          if (!language || !entry || this.fixed.has(id) || entry.language === language) continue;
+          if (entry.state === 'added' || entry.state === 'choose') {
+            await this.change(id, { language });
+          } else {
+            this.patch(id, { language });
+          }
+        } catch {
+          // Sin idioma: se pone al revisarla
+        } finally {
+          discard(image);
+        }
+      }
+    } finally {
+      this.readingTexts = false;
+    }
+  }
+
+  // --- Lista ----------------------------------------------------------------------------
+
+  private entry(o: ScanOptions): ScanEntry {
+    return {
+      id: uuid(),
+      hobby: o.hobby,
+      section: o.section,
+      auto: o.auto,
+      state: 'waiting',
+      card: null,
+      alternatives: [],
+      language: o.language,
+      condition: o.condition,
+      sure: false,
+      copies: 0,
+      error: null,
+    };
+  }
+
+  private show(entry: ScanEntry): void {
+    this.entries.update((all) => [entry, ...all].slice(0, MAX_SHOWN));
+  }
+
+  private find(id: string): ScanEntry | undefined {
+    return this.entries().find((e) => e.id === id);
+  }
+
+  /** La de justo antes, sin contar las que no se reconocieron. */
+  private previous(id: string): ScanEntry | undefined {
+    const all = this.entries();
+    return all.slice(all.findIndex((e) => e.id === id) + 1).find((e) => e.card);
+  }
+
+  private patch(id: string, change: Partial<ScanEntry>): void {
+    this.entries.update((all) => all.map((e) => (e.id === id ? { ...e, ...change } : e)));
+  }
+
+  /** La foto se borra en cuanto deja de hacer falta. */
+  private release(id: string): void {
+    discard(this.shots.get(id)?.photo);
+    this.shots.delete(id);
+  }
+
+  private forget(): void {
+    for (const id of [...this.shots.keys()]) this.release(id);
+    this.texts.splice(0).forEach((t) => discard(t.image));
+    this.bodies.clear();
+    this.fixed.clear();
+    this.entries.set([]);
+  }
+}
+
+/** `crypto.randomUUID` solo existe con HTTPS; en casa se puede entrar sin él. */
+function uuid(): string {
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const hex = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+  return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+}

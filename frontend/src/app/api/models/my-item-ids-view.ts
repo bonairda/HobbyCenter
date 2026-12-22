@@ -17,6 +17,11 @@ export interface MyItemIdsView {
   reminders: Array<string>;
 
   /**
+   * Leídas con el escáner, por revisar (ADR-214)
+   */
+  toReview: Array<string>;
+
+  /**
    * Estado de seguimiento por item
    */
   tracking: {

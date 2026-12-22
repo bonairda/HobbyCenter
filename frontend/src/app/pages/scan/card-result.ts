@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationStart, Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -7,21 +8,28 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { ItemCardView } from '../../api/models/item-card-view';
 import { problemKey } from '../../core/errors/problem';
-import { printOf } from '../../shared/distinction';
+import { ExternalImport } from '../../shared/external-import';
+import { ScanCard } from '../../shared/scan/card-scans.service';
 
 export interface CardResultData {
   /** Las que pueden ser, la más probable primero; vacío si no se ha leído nada que sirva. */
-  items: ItemCardView[];
+  items: ScanCard[];
   /** La que es esa misma impresión, si se sabe. */
   exactId: string | null;
   /** Error del lector (clave de texto), si no es que no se haya reconocido. */
   error: string | null;
-  signedIn: boolean;
-  search: (name: string, number: string) => Promise<ItemCardView[]>;
+  hobby: string;
+  /** Se abre para buscarla, no porque se acabe de leer: cerrar no vuelve a la cámara. */
+  byHand?: boolean;
+  search: (name: string, number: string) => Promise<ScanCard[]>;
   /** @returns false si no se ha podido añadir */
-  add: (item: ItemCardView) => Promise<boolean>;
+  add: (item: ScanCard) => Promise<boolean>;
+}
+
+/** El número escrito a mano, como en el pie de una carta para que el servidor lo entienda. */
+export function footerOf(number: string): string {
+  return /^\d+$/.test(number) ? 'C ' + number : number.toUpperCase();
 }
 
 /** `again`: volver a abrir la cámara. */
@@ -34,6 +42,7 @@ export type CardResultAnswer = 'again' | undefined;
 @Component({
   selector: 'hc-card-result',
   imports: [
+    ExternalImport,
     MatButtonModule,
     MatDialogModule,
     MatFormFieldModule,
@@ -51,15 +60,10 @@ export type CardResultAnswer = 'again' | undefined;
             @if (c.coverUrl) {
               <img [src]="c.coverUrl" [alt]="c.title" />
             } @else {
-              <span class="nocover"
-                ><mat-icon>{{ c.contentTypeIcon || 'style' }}</mat-icon></span
-              >
+              <span class="nocover"><mat-icon>style</mat-icon></span>
             }
             <strong>{{ c.title }}</strong>
-            <small
-              >{{ printOf(c) || c.contentTypeName
-              }}{{ c.releaseDate ? ' · ' + c.releaseDate.substring(0, 4) : '' }}</small
-            >
+            <small>{{ c.detail }}</small>
             @if (c.id === data.exactId) {
               <small class="exact"><mat-icon inline>verified</mat-icon>{{ t('scan.exact') }}</small>
             }
@@ -72,7 +76,7 @@ export type CardResultAnswer = 'again' | undefined;
                   type="button"
                   [class.on]="i.id === c.id"
                   [attr.aria-pressed]="i.id === c.id"
-                  [attr.aria-label]="i.title + ' ' + printOf(i)"
+                  [attr.aria-label]="i.title + ' ' + (i.detail ?? '')"
                   (click)="chosen.set(i)"
                 >
                   @if (i.coverUrl) {
@@ -80,12 +84,12 @@ export type CardResultAnswer = 'again' | undefined;
                   } @else {
                     <span class="nocover small">{{ i.title }}</span>
                   }
-                  <small>{{ printOf(i) }}</small>
+                  <small>{{ i.detail }}</small>
                 </button>
               }
             </div>
           }
-        } @else if (!searched()) {
+        } @else if (!searched() && !data.byHand) {
           <p>{{ t(data.error ?? 'scan.popup.failedHint') }}</p>
         }
 
@@ -107,6 +111,8 @@ export type CardResultAnswer = 'again' | undefined;
             <p class="muted" role="status">{{ t(p) }}</p>
           } @else if (searched() && !busy() && !items().length) {
             <p class="muted" role="status">{{ t('scan.popup.nothing') }}</p>
+            <!-- Puede estar en el catálogo de fuera, y aquí no todavía -->
+            <hc-external-import [hobby]="data.hobby" [initialQuery]="asked()" />
           }
         }
         @if (busy()) {
@@ -115,17 +121,17 @@ export type CardResultAnswer = 'again' | undefined;
       </mat-dialog-content>
       <mat-dialog-actions>
         @if (chosen(); as c) {
-          @if (data.signedIn) {
-            <button mat-flat-button [disabled]="busy()" (click)="add(c)">
-              <mat-icon>library_add</mat-icon>{{ t('scan.add') }}
-            </button>
-          }
+          <button mat-flat-button [disabled]="busy()" (click)="add(c)">
+            <mat-icon>library_add</mat-icon>{{ t(data.byHand ? 'scan.thisOne' : 'scan.add') }}
+          </button>
           <button mat-button (click)="open(c)">{{ t('scan.popup.open') }}</button>
         }
         @if (!manual()) {
           <button mat-button (click)="manual.set(true)">{{ t('scan.popup.byHand') }}</button>
         }
-        @if (chosen()) {
+        @if (data.byHand) {
+          <!-- La cámara sigue detrás -->
+        } @else if (chosen()) {
           <button mat-button (click)="ref.close('again')">{{ t('scan.again') }}</button>
         } @else {
           <button mat-flat-button (click)="ref.close('again')">
@@ -220,22 +226,32 @@ export class CardResult {
   private readonly router = inject(Router);
 
   protected readonly items = signal(this.data.items);
-  protected readonly chosen = signal<ItemCardView | null>(this.data.items[0] ?? null);
+  protected readonly chosen = signal<ScanCard | null>(this.data.items[0] ?? null);
   /** Sin nada que enseñar, buscar a mano ya sale abierto. */
   protected readonly manual = signal(this.data.items.length === 0);
   protected readonly searched = signal(false);
   protected readonly busy = signal(false);
   protected readonly problem = signal<string | null>(null);
+  /** Lo que se ha buscado a mano. */
+  protected readonly asked = signal('');
   protected readonly kind = computed(() => {
+    if (this.data.byHand) return 'byHand';
     if (!this.chosen()) return this.searched() ? 'byHand' : 'failed';
     return this.data.exactId || this.items().length === 1 ? 'found' : 'choose';
   });
-  protected readonly printOf = printOf;
+
+  constructor() {
+    // Ir a la ficha de una recién importada
+    this.router.events.pipe(takeUntilDestroyed()).subscribe((e) => {
+      if (e instanceof NavigationStart) this.ref.close();
+    });
+  }
 
   protected async find(name: string, number: string): Promise<void> {
     if (!name.trim() && !number.trim()) return;
     this.busy.set(true);
     this.problem.set(null);
+    this.asked.set(name.trim());
     try {
       const items = await this.data.search(name.trim(), number.trim());
       this.items.set(items);
@@ -249,14 +265,14 @@ export class CardResult {
   }
 
   /** Añadida, a por la siguiente. */
-  protected async add(item: ItemCardView): Promise<void> {
+  protected async add(item: ScanCard): Promise<void> {
     this.busy.set(true);
     const ok = await this.data.add(item);
     this.busy.set(false);
     if (ok) this.ref.close('again');
   }
 
-  protected open(item: ItemCardView): void {
+  protected open(item: ScanCard): void {
     this.ref.close();
     void this.router.navigate(['/h', item.hobby, 'items', item.id]);
   }

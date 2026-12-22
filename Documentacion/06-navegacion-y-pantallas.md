@@ -22,7 +22,7 @@ Sin sesión solo se ven `/login`, `/register`, `/verify-email`, `/forgot-passwor
 | `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password` | Autenticación; «Continuar con Google» si está configurado (Fase 9) | 2 / 9 |
 | `/auth/callback` | Vuelta del login con Google: recupera la sesión y va a `returnUrl` | 9 ✅ |
 | `/changelog?v=` | Novedades: cambios de la versión agrupados por tipo (Nuevo, Mejoras, Correcciones, Seguridad); sin `v`, la última; selector de versión | 17 ✅ |
-| `/h/:hobby/scan` | Escanear (en un hobby con cartas se abre en «Carta», ADR-180; en un móvil la cámara se abre sola, y sin permiso avisa y lo vuelve a pedir, ADR-151): código de barras (cámara con lectura continua, foto o escrito) o carta (se encuentra sola en la imagen, ADR-152; quieta, se le hace una foto que se lee y se borra, ADR-158; OCR del nombre y del pie: colección, número y año, corregibles; marca la edición exacta y, si no está, la busca fuera; ADR-127); resultados con «Añadir»; si el código no está, buscar el item y «Es este»; ISBN sin resultado → búsqueda en Open Library. Reconocer cartas y añadir exigen sesión. En el menú solo sale de serie en los juegos de cartas (V80) y en los hobbies nuevos que se marcan como escaneables al crearlos (ADR-114); la administración lo muestra u oculta por hobby en Hobbies › Menú, y los botones «Escanear» del catálogo y de la colección siguen al menú | 17 ✅ |
+| `/h/:hobby/scan` | Escanear (en un hobby con cartas se abre en «Carta», ADR-180; en un móvil la cámara se abre sola, y sin permiso avisa y lo vuelve a pedir, ADR-151): código de barras (cámara con lectura continua, foto o escrito) o cartas, una detrás de otra (contorno en vivo, botón o «Automático», y lo escaneado debajo; ADR-213 a ADR-215); resultados con «Añadir»; si el código no está, buscar el item y «Es este»; ISBN sin resultado → búsqueda en Open Library. Reconocer cartas y añadir exigen sesión. En el menú solo sale de serie en los juegos de cartas (V80) y en los hobbies nuevos que se marcan como escaneables al crearlos (ADR-114); la administración lo muestra u oculta por hobby en Hobbies › Menú, y los botones «Escanear» del catálogo y de la colección siguen al menú | 17 ✅ |
 | `/auth/app-callback?code=` | Vuelta a la app móvil del login con Google: canjea el código y va a `returnUrl`; también la de vincular la cuenta (`?linked=`, `?linkError=`); abierta en un navegador, botón «Abrir la app» (ADR-129); con `?error=`, va a `/login` con el error | 16 🟦 |
 | `/unsubscribe?token=` | Baja de un tipo de email desde el enlace del email (sin sesión; pide confirmación) | 9 ✅ |
 | `/explore` | Explorar hobbies (tarjetas con icono y color) | 3 ✅ |
@@ -233,7 +233,7 @@ Los wireframes se añadirán en `Documentacion/pantallas/` al iniciar la fase de
 ## Escanear (Fase 17) <a id="escanear"></a>
 
 - El catálogo de cada hobby tiene el botón «Escanear». En la ficha de un item, quien edita el catálogo ve sus «Códigos de barras» aprendidos y puede quitarlos.
-- La cámara solo se enciende al pulsar «Activar cámara» y se apaga al leer un código o salir; en el modo carta, la lectura se hace al pulsar «Leer el nombre». La primera vez se descarga el lector de texto (unos segundos).
+- La cámara se apaga al leer un código o salir. La primera vez que hace falta leer texto se descarga el lector (unos segundos).
 
 ## App móvil (Fase 16) <a id="app-movil"></a>
 
@@ -321,6 +321,12 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 - **`/dashboards`:** «De otras personas», con «Usar este panel», que también está en `/d/:id`.
 - **Inicio de un hobby:** «Personalizar» elige sus pestañas y qué bloques salen. En Ajustes → Apariencia, el tamaño de las tarjetas y el ancho de la pantalla.
 - **`/admin/performance` «Rendimiento»**, en Sistema, junto a la auditoría.
+
+## 0.28.7 · Escanear muchas cartas ([ADR-213](08-registro-decisiones.md#adr-213) a [ADR-215](08-registro-decisiones.md#adr-215))
+
+- **`/h/:hobby/scan`:** idioma y estado para todas; el contorno de la carta, verde cuando está bien; «Hacer foto» y «Automático»; linterna si el móvil la deja usar. Debajo, cada carta con su idioma, «+1», cambiarla o quitarla, y las dudosas con sus opciones para tocar la buena. «Varias fotos» lee las de la galería.
+- **`/h/:hobby/scan/review` «Revisar lo escaneado»:** por elegir, sin idioma o con varias ediciones; idioma y estado de una o de muchas; «Todas están bien».
+- **Tarjetas:** «Escaneada, por revisar». **Ficha:** el aviso con «Está bien». **Mi colección:** cuántas faltan.
 
 ## 0.28.6 · Series, anime, manga y videojuegos ([ADR-209](08-registro-decisiones.md#adr-209))
 

@@ -20,6 +20,9 @@ export class MyItems {
   /** Lo que aún no ha salido y pedí que me avisaran (ADR-178). */
   readonly reminders = signal<ReadonlySet<string>>(new Set());
 
+  /** Añadidos con el escáner, por revisar (ADR-214). */
+  readonly toReview = signal<ReadonlySet<string>>(new Set());
+
   constructor() {
     effect(() => {
       const logged = this.auth.isAuthenticated();
@@ -32,6 +35,7 @@ export class MyItems {
           this.quantities.set({});
           this.tracking.set({});
           this.reminders.set(new Set());
+          this.toReview.set(new Set());
         }
       });
     });
@@ -45,6 +49,7 @@ export class MyItems {
       this.quantities.set(ids.quantities ?? {});
       this.tracking.set(ids.tracking ?? {});
       this.reminders.set(new Set(ids.reminders ?? []));
+      this.toReview.set(new Set(ids.toReview ?? []));
     } catch {
       // Sin marcas si falla
     }
@@ -68,6 +73,10 @@ export class MyItems {
 
   setWished(itemId: string, on: boolean): void {
     this.wishlist.update((all) => withItem(all, itemId, on));
+  }
+
+  setToReview(itemId: string, on: boolean): void {
+    this.toReview.update((all) => withItem(all, itemId, on));
   }
 
   setReminder(itemId: string, on: boolean): void {

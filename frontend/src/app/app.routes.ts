@@ -192,6 +192,11 @@ export const routes: Routes = [
 
       // Autenticación (visitante)
       {
+        path: 'h/:hobby/scan/review',
+        canActivate: [sectionGuard],
+        loadComponent: () => import('./pages/scan/card-review').then((m) => m.CardReview),
+      },
+      {
         path: 'h/:hobby/scan',
         canActivate: [sectionGuard],
         loadComponent: () => import('./pages/scan/scan').then((m) => m.Scan),

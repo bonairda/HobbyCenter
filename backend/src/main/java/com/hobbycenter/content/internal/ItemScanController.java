@@ -75,10 +75,13 @@ class ItemScanController {
 
 	/** @param exactItemId el item que es esa misma impresión (colección y número); null si no está o no se sabe;
 	 * @param nameFound el primer resultado se llama como lo leído
-	 * @param seen el dibujo de la foto es el de {@code exactItemId} con seguridad (ADR-159) */
+	 * @param seen el dibujo de la foto es el de {@code exactItemId} con seguridad (ADR-159)
+	 * @param sameArt el dibujo se conoce con seguridad pero lo llevan varias cartas (reediciones) y no se sabe cuál:
+	 * la primera es una de ellas (ADR-214) */
 	record ScanTextView(@Schema(requiredMode = REQUIRED) List<ItemCardView> items, UUID exactItemId,
 			@Schema(requiredMode = REQUIRED) ScanReadingView reading,
-			@Schema(requiredMode = REQUIRED) boolean nameFound, @Schema(requiredMode = REQUIRED) boolean seen) {
+			@Schema(requiredMode = REQUIRED) boolean nameFound, @Schema(requiredMode = REQUIRED) boolean seen,
+			@Schema(requiredMode = REQUIRED) boolean sameArt) {
 	}
 
 	record ItemCodeRequest(@Schema(requiredMode = REQUIRED) @NotBlank @Size(max = 20) String code) {
@@ -102,7 +105,8 @@ class ItemScanController {
 				picture);
 		CardReading r = m.reading();
 		return new ScanTextView(m.items(), m.exact(),
-				new ScanReadingView(r.setCode(), r.number(), r.total(), r.year(), r.passcode()), m.nameFound(), m.seen());
+				new ScanReadingView(r.setCode(), r.number(), r.total(), r.year(), r.passcode()), m.nameFound(), m.seen(),
+				m.sameArt());
 	}
 
 	/** Recuerda que el código escaneado es de este item (confirmado por el usuario). */

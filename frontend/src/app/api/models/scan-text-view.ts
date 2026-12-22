@@ -8,5 +8,6 @@ export interface ScanTextView {
   items: Array<ItemCardView>;
   nameFound: boolean;
   reading: ScanReadingView;
+  sameArt: boolean;
   seen: boolean;
 }
