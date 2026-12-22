@@ -1,6 +1,7 @@
 package com.hobbycenter.shops.internal;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -21,6 +22,12 @@ import com.hobbycenter.ledger.LedgerBooks.LedgerLotView;
 import com.hobbycenter.ledger.LedgerBooks.LedgerReportView;
 import com.hobbycenter.ledger.LedgerBooks.LedgerSaleRequest;
 import com.hobbycenter.ledger.LedgerBooks.LedgerStatsView;
+import com.hobbycenter.ledger.LedgerBooks.LedgerPurchaseRequest;
+import com.hobbycenter.ledger.TradeBooks;
+import com.hobbycenter.ledger.TradeBooks.LedgerTradePointView;
+import com.hobbycenter.ledger.TradeBooks.LedgerTradeRequest;
+import com.hobbycenter.ledger.TradeBooks.LedgerTradeStatsView;
+import com.hobbycenter.ledger.TradeBooks.LedgerTradeView;
 import com.hobbycenter.ledger.LedgerBooks.Owner;
 import com.hobbycenter.ledger.LedgerBooks.Query;
 import com.hobbycenter.shared.security.CurrentUser;
@@ -40,7 +47,10 @@ class ShopLedgerController {
 
 	private final ShopService shops;
 
-	ShopLedgerController(LedgerBooks ledger, ShopService shops) {
+	private final TradeBooks trades;
+
+	ShopLedgerController(LedgerBooks ledger, ShopService shops, TradeBooks trades) {
+		this.trades = trades;
 		this.ledger = ledger;
 		this.shops = shops;
 	}
@@ -48,9 +58,10 @@ class ShopLedgerController {
 	@GetMapping("/lots")
 	PageResponse<LedgerLotView> listShopLedger(@PathVariable UUID shopId, @RequestParam(required = false) Boolean sold,
 			@RequestParam(required = false) String hobby, @RequestParam(required = false) String q,
-			@RequestParam(required = false) Integer year, @RequestParam(defaultValue = "0") int page,
+			@RequestParam(required = false) Integer year, @RequestParam(required = false) UUID purchase,
+			@RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "30") int size) {
-		return ledger.lots(shop(shopId, false), new Query(sold, hobby, q, year, page, size));
+		return ledger.lots(shop(shopId, false), new Query(sold, hobby, q, year, purchase, page, size));
 	}
 
 	@GetMapping("/stats")
@@ -94,6 +105,49 @@ class ShopLedgerController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void deleteShopLedgerLot(@PathVariable UUID shopId, @PathVariable UUID id) {
 		ledger.delete(shop(shopId, true), id);
+	}
+
+	/** Los intercambios, lo más reciente primero (ADR-203). */
+	@GetMapping("/trades")
+	PageResponse<LedgerTradeView> listShopLedgerTrades(@PathVariable UUID shopId, @RequestParam(required = false) String hobby,
+			@RequestParam(required = false) String q, @RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "20") int size) {
+		return trades.trades(shop(shopId, false), hobby, q, page, size);
+	}
+
+	@GetMapping("/trades/stats")
+	LedgerTradeStatsView getShopLedgerTradeStats(@PathVariable UUID shopId, @RequestParam(required = false) String hobby) {
+		return trades.tradeStats(shop(shopId, false), hobby);
+	}
+
+	/** Lo que ha ido valiendo cada parte desde el día del intercambio. */
+	@GetMapping("/trades/{id}/history")
+	List<LedgerTradePointView> getShopLedgerTradeHistory(@PathVariable UUID shopId, @PathVariable UUID id) {
+		return trades.tradeHistory(shop(shopId, false), id);
+	}
+
+	@PostMapping("/trades")
+	@ResponseStatus(HttpStatus.CREATED)
+	LedgerTradeView addShopLedgerTrade(@PathVariable UUID shopId, @Valid @RequestBody LedgerTradeRequest request) {
+		return trades.addTrade(shop(shopId, true), request);
+	}
+
+	@PutMapping("/trades/{id}")
+	LedgerTradeView updateShopLedgerTrade(@PathVariable UUID shopId, @PathVariable UUID id, @Valid @RequestBody LedgerTradeRequest request) {
+		return trades.updateTrade(shop(shopId, true), id, request);
+	}
+
+	@DeleteMapping("/trades/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void deleteShopLedgerTrade(@PathVariable UUID shopId, @PathVariable UUID id) {
+		trades.deleteTrade(shop(shopId, true), id);
+	}
+
+	/** Una compra conjunta: varias cosas pagadas de una vez (ADR-204). */
+	@PostMapping("/purchases")
+	@ResponseStatus(HttpStatus.CREATED)
+	List<LedgerLotView> addShopLedgerPurchase(@PathVariable UUID shopId, @Valid @RequestBody LedgerPurchaseRequest request) {
+		return ledger.addPurchase(shop(shopId, true), request);
 	}
 
 	private Owner shop(UUID shopId, boolean edit) {

@@ -9,8 +9,11 @@ import java.util.UUID;
 import com.hobbycenter.shared.web.PageResponse;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /**
@@ -32,8 +35,8 @@ public interface LedgerBooks {
 
 	}
 
-	/** @param sold null = todo; {@code hobby}, slug; {@code year}, comprado o vendido ese año */
-	record Query(Boolean sold, String hobby, String q, Integer year, int page, int size) {
+	/** @param sold null = todo; {@code hobby}, slug; {@code year}, comprado o vendido ese año; {@code purchase}, una compra conjunta */
+	record Query(Boolean sold, String hobby, String q, Integer year, UUID purchase, int page, int size) {
 	}
 
 	/**
@@ -44,12 +47,21 @@ public interface LedgerBooks {
 	 * @param costsCents envío, comisiones… de la venta
 	 * @param soldOn sin fecha, hoy
 	 * @param updateCollection solo personas y al crear: suma lo comprado a la colección o le resta lo vendido
+	 * @param language idioma de la carta, para la colección
 	 */
 	record LedgerLotRequest(UUID itemId, @Size(max = 300) String title, @Size(max = 80) String hobby,
 			@Min(1) @Max(100_000) Integer quantity, @Size(min = 3, max = 3) String currency,
 			@Min(0) @Max(100_000_000_000L) Long buyCents, LocalDate boughtOn,
 			@Min(0) @Max(100_000_000_000L) Long sellCents, @Min(0) @Max(100_000_000_000L) Long costsCents,
-			LocalDate soldOn, @Size(max = 500) String note, Boolean updateCollection) {
+			LocalDate soldOn, @Size(max = 500) String note, Boolean updateCollection, @Size(max = 2) String language) {
+	}
+
+	/**
+	 * Varias cosas compradas de una vez (ADR-204), cada una con su parte de lo pagado.
+	 * @param boughtOn sin fecha, hoy; vale para todas, como la moneda y la nota
+	 */
+	record LedgerPurchaseRequest(@NotEmpty @Size(max = 100) List<@Valid @NotNull LedgerLotRequest> lines, LocalDate boughtOn,
+			@Size(max = 3) String currency, @Size(max = 500) String note, Boolean updateCollection) {
 	}
 
 	/** @param quantity cuántas se venden; si no son todas, el resto sigue sin vender */
@@ -61,12 +73,13 @@ public interface LedgerBooks {
 	 * @param profitCents lo ganado (negativo, perdido); null si no se ha vendido o no se sabe lo que costó
 	 * @param valueCents lo que vale ahora, si no se ha vendido y se sabe
 	 * @param automatic lo apuntó la web al cerrarse una venta en el mercado o en una tienda
+	 * @param purchaseId se compró a la vez que otras cosas; null si iba solo
 	 */
 	record LedgerLotView(@Schema(requiredMode = REQUIRED) UUID id, UUID itemId, @Schema(requiredMode = REQUIRED) String title,
 			String detail, String hobby, String coverUrl, @Schema(requiredMode = REQUIRED) int quantity,
 			@Schema(requiredMode = REQUIRED) String currency, Long buyCents, LocalDate boughtOn, Long sellCents,
 			@Schema(requiredMode = REQUIRED) long costsCents, LocalDate soldOn, String note, Long profitCents,
-			Long valueCents, @Schema(requiredMode = REQUIRED) boolean automatic) {
+			Long valueCents, @Schema(requiredMode = REQUIRED) boolean automatic, UUID purchaseId) {
 	}
 
 	/** Un mes. {@code incomeCents}, lo vendido menos sus gastos. */
@@ -124,6 +137,9 @@ public interface LedgerBooks {
 	LedgerStatsView stats(Owner owner, String hobby, Integer year, String currency);
 
 	LedgerLotView add(Owner owner, LedgerLotRequest request);
+
+	/** Una compra conjunta: un lote por cosa, unidos. */
+	List<LedgerLotView> addPurchase(Owner owner, LedgerPurchaseRequest request);
 
 	LedgerLotView update(Owner owner, UUID id, LedgerLotRequest request);
 

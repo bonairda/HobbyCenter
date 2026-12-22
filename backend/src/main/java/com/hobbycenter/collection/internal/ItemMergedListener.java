@@ -45,6 +45,12 @@ class ItemMergedListener {
 				ON CONFLICT DO NOTHING
 				""").param("target", e.targetItemId()).param("source", e.itemId()).update();
 		jdbc.sql("DELETE FROM user_list_items WHERE item_id = :source").param("source", e.itemId()).update();
+		jdbc.sql("""
+				UPDATE card_language_prices p SET item_id = :target WHERE item_id = :source AND NOT EXISTS (
+				  SELECT 1 FROM card_language_prices o
+				  WHERE o.user_id = p.user_id AND o.language = p.language AND o.item_id = :target)
+				""").param("target", e.targetItemId()).param("source", e.itemId()).update();
+		jdbc.sql("DELETE FROM card_language_prices WHERE item_id = :source").param("source", e.itemId()).update();
 		jdbc.sql("UPDATE activity_logs SET item_id = :target WHERE item_id = :source")
 			.param("target", e.targetItemId())
 			.param("source", e.itemId())

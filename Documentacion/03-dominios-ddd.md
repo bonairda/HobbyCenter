@@ -246,11 +246,12 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 - **Tu año (Fase 26, [ADR-103](08-registro-decisiones.md#adr-103)):** `YearReviewService` junta lo público de Collection con las reseñas, los logros y los retos de un año.
 
 ## Ledger <a id="ledger"></a>
-**Paquete:** `ledger` · **Versión:** 0.28.3 ([ADR-197](08-registro-decisiones.md#adr-197))
+**Paquete:** `ledger` · **Versión:** 0.28.3 ([ADR-197](08-registro-decisiones.md#adr-197)); intercambios y compras conjuntas, 0.28.5 ([ADR-203](08-registro-decisiones.md#adr-203), [ADR-204](08-registro-decisiones.md#adr-204))
 
 - **Agregado:** lote (`ledger_lots`): lo comprado y, si se vendió, su venta. Es de una persona o de una tienda, nunca de las dos.
+- **Agregado:** intercambio (`ledger_trades` y sus líneas): lo dado y lo recibido, con lo que valía ese día. Tiene al menos una cosa o dinero por cada lado, y lo que valía no cambia solo.
 - **Invariantes:** un lote vendido no se vuelve a vender (se deshace antes); no se venden más unidades de las que tiene; la venta no es anterior a la compra ni futura; lo que se apunta solo no se repite.
-- **API pública:** `LedgerBooks` (cuentas de una persona o de una tienda), que usan Shops (pantalla y pedidos entregados) y Marketplace (acuerdos completados).
+- **API pública:** `LedgerBooks` (cuentas de una persona o de una tienda) y `TradeBooks` (sus intercambios), que usan Shops (pantalla y pedidos entregados) y Marketplace (acuerdos completados).
 - **Datos personales:** exporta los lotes de la persona y los borra al anonimizarla. Los de una tienda son de la tienda.
 - **Depende de:** Content (`ItemCatalog`), Configuration (hobbies) y Collection (`CollectionInsights`, `CollectionTransfers`) y Files (portadas).
 

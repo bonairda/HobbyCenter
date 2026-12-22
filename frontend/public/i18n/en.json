@@ -308,7 +308,11 @@
     "ledger-date": "The date can't be in the future.",
     "ledger-date-order": "The sale can't be earlier than the purchase.",
     "ledger-sold": "That has already been sold.",
-    "limit-reached": "You have reached the maximum that can be stored."
+    "limit-reached": "You have reached the maximum that can be stored.",
+    "ledger-trade-sides": "A trade needs something you give and something you get.",
+    "ledger-trade-prices": "Everything needs a price to count it in your accounts.",
+    "login-locked": "Too many failed attempts on this account. Wait a while or reset your password.",
+    "image-too-large": "The image is too large. Try a smaller one."
   },
   "auth": {
     "fields": {
@@ -410,7 +414,8 @@
       "subscription": "Subscription",
       "security": "Security",
       "accountGroup": "Account & security",
-      "preferences": "Preferences"
+      "preferences": "Preferences",
+      "record": "When recording"
     },
     "profile": {
       "displayName": "Display name",
@@ -764,6 +769,15 @@
         "IMPERSONATED_BY_STAFF": "The HobbyCenter team viewed the app as you (read-only)"
       },
       "showAllSessions": "Show all {{count}} sessions"
+    },
+    "record": {
+      "lead": "What is already filled in when you record purchases, sales, trades and cards, so it takes less time. You can always change it on each one.",
+      "currencyHint": "Prices in other currencies are converted at the day's rate",
+      "cardLanguage": "Language of my cards",
+      "cardLanguageHint": "Cards you add are in this language",
+      "splitHint": "How the total is divided when you buy several things together",
+      "updateCollection": "Update my collection too when recording",
+      "tradesInAccounts": "Count trades in purchases and sales"
     }
   },
   "admin": {
@@ -4332,7 +4346,9 @@
     "scan": "Scan",
     "import": "Bring from another site",
     "list": "Create a list",
-    "propose": "Suggest something missing"
+    "propose": "Suggest something missing",
+    "purchase": "Joint purchase",
+    "trade": "Record a trade"
   },
   "importHub": {
     "title": "Import from other sites",
@@ -4553,7 +4569,8 @@
     "added": "Added to your collection",
     "removed": "Removed from your collection",
     "wished": "Added to your wishlist",
-    "unwished": "Removed from your wishlist"
+    "unwished": "Removed from your wishlist",
+    "traded": "I traded it"
   },
   "ledger": {
     "title": "Buying & selling",
@@ -4666,6 +4683,78 @@
         "gain": "Profit",
         "currency": "Currency"
       }
+    },
+    "lines": {
+      "free": "Add “{{title}}” without linking",
+      "units": "Qty",
+      "unitsOf": "Quantity of {{title}}",
+      "languageOf": "Language of {{title}}",
+      "amount": "Amount",
+      "each": "Each",
+      "priceOf": "Price of {{title}}",
+      "remove": "Remove {{title}}",
+      "noPrice": "No price",
+      "worth": "Worth {{value}}",
+      "worthPaid": "Worth {{value}} · you pay {{percent}}%"
+    },
+    "purchase": {
+      "title": "Joint purchase",
+      "new": "Joint purchase",
+      "total": "Total paid",
+      "totalHint": "Split across everything you add",
+      "add": "Add a card or product",
+      "by": "Split",
+      "byValue": "By what it is worth",
+      "byEqual": "Equally",
+      "over": "The amounts you typed add up to more than the total paid.",
+      "extra": "{{amount}} of the total is left over (shipping?): it is shared in proportion.",
+      "less": "The total is {{amount}} less than the sum (a discount?): it is shared in proportion.",
+      "compare": "You pay {{paid}} for something worth {{value}}.",
+      "putIn": "Add it to my collection too",
+      "saved": "Purchase recorded and split",
+      "see": "See the joint purchase",
+      "only": "Only one joint purchase.",
+      "all": "See all"
+    },
+    "trades": {
+      "title": "Trades",
+      "lead": "What you trade at events or with other people: the price at that moment is kept and compared with what each side is worth now.",
+      "new": "Record a trade",
+      "edit": "Edit trade",
+      "saved": "Trade recorded",
+      "give": "I give",
+      "get": "I get",
+      "addGiven": "Add what I give",
+      "addReceived": "Add what I get",
+      "cashGiven": "Cash I add",
+      "cashReceived": "Cash I am given",
+      "cash": "Cash",
+      "ahead": "You come out {{amount}} ahead",
+      "behind": "You come out {{amount}} behind",
+      "even": "Even trade",
+      "missing": "Something has no price",
+      "day": "Day",
+      "place": "Event or place",
+      "person": "With whom",
+      "updateCollection": "Update my collection too",
+      "inAccounts": "Count it in purchases and sales",
+      "count": "Trades",
+      "unpriced": "{count, plural, one {# is missing prices: not counted} other {# are missing prices: not counted}}",
+      "then": "Difference when traded",
+      "thenHint": "What you got minus what you gave, at that day's prices",
+      "today": "Difference now",
+      "todayHint": "At what each thing is worth today",
+      "search": "Search by card, person or place",
+      "emptyTitle": "No trades yet",
+      "empty": "Record what you give and what you get; each card's price is filled in. Trades you close in the marketplace are recorded for you.",
+      "with": "with {{person}}",
+      "more": "More trade options",
+      "nowWorth": "now {{amount}}",
+      "counted": "In purchases and sales",
+      "evolution": "How it has gone",
+      "chart": "What each side of the trade has been worth",
+      "tooSoon": "Not enough days yet to see how it goes: prices are noted every night.",
+      "deleteConfirm": "Delete this trade, also from your accounts? Your collection stays as it is. This cannot be undone."
     }
   },
   "customize": {
@@ -4691,5 +4780,14 @@
     "blocksHint": "Applies to all your hobbies.",
     "reset": "Back to default",
     "more": "Colours, sizes and more in Appearance"
+  },
+  "languagePrices": {
+    "title": "Price by language",
+    "was": "noted at {{amount}}",
+    "remove": "Remove the price in {{name}}",
+    "look": "See on Cardmarket",
+    "price": "Price ({{currency}})",
+    "note": "Save",
+    "how": "Note what it is worth in that language: your copies will count at that price, which goes up and down with the card's."
   }
 }

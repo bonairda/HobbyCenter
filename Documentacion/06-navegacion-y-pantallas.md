@@ -321,3 +321,11 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 - **`/dashboards`:** «De otras personas», con «Usar este panel», que también está en `/d/:id`.
 - **Inicio de un hobby:** «Personalizar» elige sus pestañas y qué bloques salen. En Ajustes → Apariencia, el tamaño de las tarjetas y el ancho de la pantalla.
 - **`/admin/performance` «Rendimiento»**, en Sistema, junto a la auditoría.
+
+## 0.28.5 · Intercambios, compras conjuntas y precio por idioma ([ADR-203](08-registro-decisiones.md#adr-203) a [ADR-206](08-registro-decisiones.md#adr-206))
+
+- **`/ledger/trades` y `/shop/:slug/ledger/trades` «Intercambios»**, pestaña de «Compras y ventas»: cada uno con lo dado y lo recibido, la diferencia de ese día y la de hoy, y su gráfica. `?new=1` abre la ventana y `?give=` la abre con esa carta.
+- **`/ledger`:** «Compra conjunta», que reparte el total según se escribe. `?buy=1` la abre.
+- **«Añadir»** y el menú de cada carta («Lo he cambiado») llevan a las dos.
+- **Ficha de una carta:** precio por idioma, con su enlace a Cardmarket.
+- **`/settings/record` «Al apuntar»:** moneda, idioma, colección, cuentas y reparto.

@@ -36,6 +36,10 @@ import com.hobbycenter.files.FileCatalog.FilePurpose;
 import com.hobbycenter.identity.SocialGraph;
 import com.hobbycenter.identity.UserDirectory;
 import com.hobbycenter.identity.UserDirectory.PublicUser;
+import com.hobbycenter.ledger.LedgerBooks.Owner;
+import com.hobbycenter.ledger.TradeBooks;
+import com.hobbycenter.ledger.TradeBooks.TradeSide;
+import com.hobbycenter.ledger.TradeBooks.TradedThing;
 import com.hobbycenter.marketplace.MarketplaceEvents.MessagePosted;
 import com.hobbycenter.marketplace.MarketplaceEvents.OfferAccepted;
 import com.hobbycenter.marketplace.MarketplaceEvents.OfferClosed;
@@ -119,11 +123,14 @@ class MarketplaceService {
 	/** Lo que se cierra queda apuntado en las compras y ventas de cada parte (ADR-197). */
 	private final com.hobbycenter.ledger.LedgerBooks ledger;
 
+	private final TradeBooks trades;
+
 	MarketplaceService(JdbcClient jdbc, JsonMapper json, ItemCatalog items, HobbyCatalog hobbies,
 			CollectionInsights collection, CollectionTransfers transfers, EntitlementService entitlements,
 			FileCatalog files, UserDirectory users, SocialGraph graph, ApplicationEventPublisher events, Clock clock, com.hobbycenter.shared.safety.ContentGuard guard,
 			com.hobbycenter.collection.WishlistAlerts wishlistAlerts, ProtectedPaymentService payments,
-			com.hobbycenter.ledger.LedgerBooks ledger) {
+			com.hobbycenter.ledger.LedgerBooks ledger, TradeBooks trades) {
+		this.trades = trades;
 		this.ledger = ledger;
 		this.payments = payments;
 		this.wishlistAlerts = wishlistAlerts;
@@ -671,7 +678,10 @@ class MarketplaceService {
 
 	void withdraw(UUID offerId, UUID userId) {
 		Offer o = findOffer(offerId);
-		if (!o.authorId().equals(userId) || !"PENDING".equals(o.status())) {
+		if (!o.authorId().equals(userId)) {
+			throw ApiException.notFound("Offer");
+		}
+		if (!"PENDING".equals(o.status())) {
 			throw ApiException.unprocessable("offer-closed", "Only your own pending offers can be withdrawn");
 		}
 		setOfferStatus(o.id(), "WITHDRAWN");
@@ -770,18 +780,44 @@ class MarketplaceService {
 		return transaction(id, userId);
 	}
 
-	/** Con dinero de por medio, la venta y la compra van a las cuentas de cada uno; un intercambio, no. */
+	/**
+	 * Al cerrarse, a las cuentas de cada uno: un intercambio, con lo que vale cada cosa ese día (ADR-203); una
+	 * venta, como venta y compra.
+	 */
 	private void record(Tx t) {
+		// Un intercambio sin precio de todo no cuenta en las cuentas, pero el dinero que hubo sí
+		boolean seller = t.trade() && recordTrade(t, true);
+		boolean buyer = t.trade() && recordTrade(t, false);
 		if (t.amountCents() == null || t.amountCents() <= 0) {
 			return;
 		}
 		Listing l = findListing(t.listingId());
 		String title = title(l.itemId());
 		String source = "market:" + t.id();
-		ledger.recordSale(com.hobbycenter.ledger.LedgerBooks.Owner.user(t.sellerId()), l.itemId(), l.hobbyId(), title,
-				t.quantity(), t.amountCents(), t.currency(), today(), source);
-		ledger.recordPurchase(com.hobbycenter.ledger.LedgerBooks.Owner.user(t.buyerId()), l.itemId(), l.hobbyId(), title,
-				t.quantity(), t.amountCents(), t.currency(), today(), source);
+		if (!seller) {
+			ledger.recordSale(Owner.user(t.sellerId()), l.itemId(), l.hobbyId(), title, t.quantity(), t.amountCents(),
+					t.currency(), today(), source);
+		}
+		if (!buyer) {
+			ledger.recordPurchase(Owner.user(t.buyerId()), l.itemId(), l.hobbyId(), title, t.quantity(), t.amountCents(),
+					t.currency(), today(), source);
+		}
+	}
+
+	private boolean recordTrade(Tx t, boolean seller) {
+		Listing l = findListing(t.listingId());
+		List<TradedThing> things = new ArrayList<>();
+		things.add(new TradedThing(seller ? TradeSide.GIVEN : TradeSide.RECEIVED, l.itemId(), l.hobbyId(), title(l.itemId()),
+				t.quantity()));
+		t.offeredItems()
+			.forEach(i -> things.add(new TradedThing(seller ? TradeSide.RECEIVED : TradeSide.GIVEN, i,
+					items.find(i).map(ItemSummary::hobbyId).orElse(null), title(i), 1)));
+		long cash = t.amountCents() == null ? 0 : t.amountCents();
+		UUID other = seller ? t.buyerId() : t.sellerId();
+		PublicUser person = users.byId(other).orElse(null);
+		return trades.recordTrade(Owner.user(seller ? t.sellerId() : t.buyerId()), things,
+				person == null ? null : "@" + person.username(), seller ? 0 : cash, seller ? cash : 0, t.currency() == null ? "EUR" : t.currency(), today(),
+				"market:" + t.id());
 	}
 
 	/** En un intercambio, el comprador dice que ha mandado lo suyo (el vendedor, con {@code ship}). */

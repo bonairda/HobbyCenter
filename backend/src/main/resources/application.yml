@@ -7,6 +7,9 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/hobbycenter}
     username: ${DB_USERNAME:hobbycenter}
     password: ${DB_PASSWORD:hobbycenter}
+    hikari:
+      # Con 10 (lo de fábrica), 60 peticiones a la vez hacían cola; con 20 se atiende un 50 % más (ADR-208)
+      maximum-pool-size: ${DB_POOL_SIZE:20}
   jpa:
     open-in-view: false
     hibernate:
@@ -145,6 +148,11 @@ hobbycenter:
     # Verificación en dos pasos obligatoria para el equipo y las tiendas (ADR-093). Solo se
     # desactiva en desarrollo, tests y E2E (MFA_REQUIRED=false); en producción siempre activa.
     mfa-required: ${MFA_REQUIRED:true}
+    # Peticiones por minuto de una persona (o de una IP sin sesión) en cada instancia; 0, sin tope (ADR-207)
+    requests-per-minute: ${REQUESTS_PER_MINUTE:1200}
+  catalog:
+    # Cuánto se recuerdan las secciones y las expansiones del catálogo, iguales para todos (ADR-208)
+    memory: ${CATALOG_MEMORY:1m}
   steam:
     frontend-url: ${FRONTEND_URL:http://localhost:4200}
   integration:
@@ -165,6 +173,12 @@ hobbycenter:
     cookie-secure: false
     # Desarrollo y E2E: muchas altas e inicios de sesión seguidos desde la misma IP
     auth-rate-limit-per-minute: ${AUTH_RATE_LIMIT_PER_MINUTE:120}
+  security:
+    # Los E2E hacen en un minuto lo de muchas personas
+    requests-per-minute: ${REQUESTS_PER_MINUTE:0}
+  catalog:
+    # Al desarrollar y en los E2E, lo recién creado se ve al momento
+    memory: ${CATALOG_MEMORY:0s}
   files:
     endpoint: ${S3_ENDPOINT:http://localhost:8333}
     create-bucket: true

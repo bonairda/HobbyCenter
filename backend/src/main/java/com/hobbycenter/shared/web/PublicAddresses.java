@@ -18,7 +18,12 @@ public final class PublicAddresses {
 	public static boolean isPrivate(InetAddress a) {
 		byte[] b = a.getAddress();
 		boolean uniqueLocal = b.length == 16 && (b[0] & 0xfe) == 0xfc;
-		return a.isLoopbackAddress() || a.isSiteLocalAddress() || a.isLinkLocalAddress() || a.isAnyLocalAddress()
+		// Red compartida (100.64.0.0/10): la de Tailscale, donde vive el servidor de casa (ADR-207)
+		boolean shared = b.length == 4 && (b[0] & 0xff) == 100 && (b[1] & 0xc0) == 64;
+		// 0.0.0.0/8, y las IPv4 metidas en una IPv6 (64:ff9b::/96)
+		boolean zero = b.length == 4 && b[0] == 0;
+		boolean nat64 = b.length == 16 && b[0] == 0 && b[1] == 0x64 && (b[2] & 0xff) == 0xff && (b[3] & 0xff) == 0x9b;
+		return shared || zero || nat64 || a.isLoopbackAddress() || a.isSiteLocalAddress() || a.isLinkLocalAddress() || a.isAnyLocalAddress()
 				|| a.isMulticastAddress() || uniqueLocal;
 	}
 

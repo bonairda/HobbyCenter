@@ -131,12 +131,15 @@ class AchievementService {
 
 	/** Concede los logros de esas métricas que el usuario ya cumple. */
 	void evaluate(UUID userId, Set<Metric> metrics) {
+		evaluate(userId, metrics, new HashMap<>());
+	}
+
+	private void evaluate(UUID userId, Set<Metric> metrics, Map<String, Long> values) {
 		List<Achievement> candidates = live().stream().filter(a -> metrics.contains(a.metric())).toList();
 		if (candidates.isEmpty()) {
 			return;
 		}
 		Set<UUID> unlocked = unlockedIds(userId);
-		Map<String, Long> values = new HashMap<>();
 		for (Achievement a : candidates) {
 			if (unlocked.contains(a.id())) {
 				continue;
@@ -208,15 +211,15 @@ class AchievementService {
 	 * le conceden los que ya cumple); los demás, solo los desbloqueados.
 	 */
 	AchievementsView of(PublicUser owner, boolean self) {
+		Map<String, Long> cache = new HashMap<>();
 		if (self) {
-			evaluate(owner.id(), EnumSet.allOf(Metric.class));
+			evaluate(owner.id(), EnumSet.allOf(Metric.class), cache);
 		}
 		List<Achievement> live = live();
 		Map<UUID, Instant> unlocked = unlockedAt(owner.id());
 		Map<UUID, String> slugs = hobbies.activeHobbies()
 			.stream()
 			.collect(Collectors.toMap(HobbySummary::id, HobbySummary::slug));
-		Map<String, Long> cache = new HashMap<>();
 		List<AchievementView> views = new ArrayList<>();
 		int points = 0;
 		int count = 0;

@@ -21,6 +21,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.hobbycenter.collection.ItemPrices.LanguagePrice;
+import com.hobbycenter.shared.pricing.ExchangeRates;
 import com.hobbycenter.shared.pricing.PriceSource;
 import com.hobbycenter.shared.pricing.PriceSource.Kind;
 import com.hobbycenter.shared.pricing.PriceSource.PricePoint;
@@ -74,7 +76,10 @@ public class ValuationService {
 
 	private final Clock clock;
 
-	ValuationService(List<PriceSource> sources, JdbcClient jdbc, HobbyRules rules, Clock clock) {
+	private final ExchangeRates rates;
+
+	ValuationService(List<PriceSource> sources, JdbcClient jdbc, HobbyRules rules, Clock clock, ExchangeRates rates) {
+		this.rates = rates;
 		this.sources = sources;
 		this.jdbc = jdbc;
 		this.rules = rules;
@@ -133,17 +138,38 @@ public class ValuationService {
 		owned.forEach(u -> editions.put(u.getItemId(), u.getEditionId()));
 		Map<UUID, Estimate> estimates = estimates(editions);
 		String currency = mainCurrency(estimates.values());
+		Map<UUID, List<LanguagePrice>> noted = owned.stream().allMatch(u -> u.getLanguages().isEmpty()) ? Map.of()
+				: jdbc.sql("SELECT * FROM card_language_prices WHERE user_id = :u")
+					.param("u", userId)
+					.query(ItemPricesService::noted)
+					.list()
+					.stream()
+					.collect(Collectors.groupingBy(LanguagePrice::itemId));
+		Map<String, Double> rate = new HashMap<>();
 		long value = 0;
 		int valued = 0;
 		long purchase = 0;
 		Map<UUID, long[]> byHobby = new HashMap<>();
 		for (UserItem u : owned) {
 			Estimate e = estimates.get(u.getItemId());
-			if (e != null && e.currency().equals(currency)) {
-				value += e.valueCents() * u.getQuantity();
+			boolean known = e != null && e.currency().equals(currency);
+			// Las copias en un idioma con precio apuntado valen eso (ADR-205); las demás, lo de la carta
+			long worth = 0;
+			int left = u.getQuantity();
+			for (LanguagePrice p : noted.getOrDefault(u.getItemId(), List.of())) {
+				int copies = Math.min(left, u.getLanguages().getOrDefault(p.language(), 0));
+				Double r = copies == 0 ? null : rate.computeIfAbsent(p.currency(), c -> rates.rate(c, currency));
+				if (r != null) {
+					worth += Math.round(p.follow(e == null ? null : e.valueCents(), e == null ? null : e.currency()) * r) * copies;
+					left -= copies;
+				}
+			}
+			if (known || left < u.getQuantity()) {
+				worth += known ? e.valueCents() * left : 0;
+				value += worth;
 				valued++;
 				long[] sum = byHobby.computeIfAbsent(u.getHobbyId(), k -> new long[2]);
-				sum[0] += e.valueCents() * u.getQuantity();
+				sum[0] += worth;
 				sum[1]++;
 			}
 			if (u.getPurchasePriceCents() != null && Objects.equals(u.getCurrency() == null ? "EUR" : u.getCurrency(), currency)) {

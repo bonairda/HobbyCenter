@@ -2606,3 +2606,61 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 - **También** la verificación en dos pasos (activar, desactivar, código de recuperación) y la entrada desde un dispositivo nuevo.
 - **Lo que publica sola una importación no se audita.** Las filas que ya había no se borran.
 - **Tiempos:** se miden todas las direcciones (`max-uri-tags`), una petición de más de un segundo deja un aviso en el registro (`hobbycenter.slow-request-ms`) sin sus parámetros, y `/admin/performance` enseña tiempos, fallos, conexiones y avisos internos sin entregar. Son los de esa instancia desde que arrancó: sin guardar nada ni otro servicio.
+
+### ADR-203 · Intercambios con el precio del día y su evolución <a id="adr-203"></a>
+**Contexto:** petición del propietario: en los eventos se cambian cartas y no había dónde apuntarlo ni cómo saber si el cambio salió a cuenta.
+
+**Decisión:**
+- «Compras y ventas» tiene la pestaña **Intercambios** (personas y tiendas): lo que doy, lo que recibo, dinero por cualquiera de los dos lados, día, sitio y persona. Todo es opcional menos las cartas.
+- Cada línea guarda **lo que valía ese día** (`unit_cents`, que se puede corregir) y el precio de mercado de entonces (`market_cents`). No se vuelven a tocar solos.
+- Se enseñan dos diferencias: la del momento y la de hoy, y una gráfica con cómo han ido los dos lados. Lo que vale hoy sale de lo apuntado y de cuánto ha subido o bajado el mercado desde entonces, así que un precio corregido a mano o de otro idioma también evoluciona. Lo que no tiene precio de mercado se queda como estaba, y se dice.
+- Si la persona quiere, el intercambio entra también en las cuentas: lo dado, como vendido, y lo recibido, como comprado, a ese precio.
+- Un intercambio cerrado en el mercado se apunta solo en las dos partes, una vez.
+
+### ADR-204 · Compras conjuntas <a id="adr-204"></a>
+**Contexto:** se compran varias cartas o productos de una vez y se paga un solo importe.
+
+**Decisión:** «Compra conjunta» crea un lote por cosa, todos con el mismo `purchase_id`, para verlos juntos. El reparto lo hace el navegador (`split.ts`) mientras se escribe:
+- El precio que se sabe se pone y no se toca. Lo que falta hasta el total se reparte entre el resto **según lo que vale cada cosa hoy**, o a partes iguales si se prefiere o no hay precios. Lo que no tiene precio cuenta como la media de lo demás.
+- Los céntimos sueltos se reparten para que la suma sea siempre exacta. Si lo puesto a mano pasa del total, se avisa y no se guarda.
+
+### ADR-205 · Precio por idioma, sin pedir nada más fuera <a id="adr-205"></a>
+**Contexto:** el propietario quería ver el precio según el idioma de la carta, sin gastar mucho. Ninguna de las fuentes que se usan da el precio por idioma, y Cardmarket no deja consultarlo a programas.
+
+**Decisión:** en la ficha de una carta, cada idioma lleva su enlace a Cardmarket ya filtrado y un precio que apunta cada persona. Desde ese día se mueve con el mercado de la carta: se guarda lo que valía entonces y se aplica la misma subida o bajada. Se usa en el valor de la colección, en los intercambios y en las compras conjuntas. Coste: ninguna petición más.
+
+**Consecuencias:** es una aproximación, y la web lo dice con la fecha del apunte. Si una fuente llega a dar precios por idioma, sustituye a esto.
+
+### ADR-206 · Lo que sale ya puesto al apuntar, y el cambio de moneda <a id="adr-206"></a>
+**Decisión:** Ajustes → «Al apuntar» guarda en la cuenta la moneda, el idioma de las cartas, si se toca también la colección, si los intercambios cuentan en las cuentas y cómo se reparte una compra conjunta. Lo usan todas las ventanas donde se apunta algo, que siempre dejan cambiarlo.
+- El cambio de moneda es el oficial del Banco Central Europeo, una petición al día para toda la web (`ExchangeRates`). Si falla, se sigue con el último guardado, y sin ninguno no se convierte: nunca se suman monedas distintas.
+- El valor de la colección sigue en la moneda del mercado.
+
+### ADR-207 · Repaso de seguridad <a id="adr-207"></a>
+**Contexto:** petición del propietario. Se leyó el código de acceso, ficheros y conexiones salientes, y se probaron con una cuenta ajena las direcciones que llevan un identificador. No se encontró ninguna que enseñara o cambiara datos de otra persona. Sí esto, ya corregido:
+- **Direcciones escritas de otra forma.** El límite de intentos, la verificación en dos pasos del panel y el «solo lectura» de «Ver como esta persona» comparaban la dirección tal como llega: `/auth/%6Cogin` no contaba para el límite y `/%61dmin/…` no pedía el segundo paso (los permisos sí se comprobaban). Ahora comparan la descodificada (`RequestPath`).
+- **Intentos por cuenta.** Además del límite por IP, 20 contraseñas falladas en 15 minutos paran esa cuenta un rato (429 `login-locked`), y 20 códigos fallados en una hora, la verificación en dos pasos. Acertar no gasta. Entrar con una cuenta que no existe tarda lo mismo que con una que sí.
+- **Imágenes.** Se miran las medidas antes de abrirla: más de 50 millones de puntos, 413 `image-too-large`.
+- **Red interna.** `PublicAddresses` rechaza también la red de Tailscale (100.64.0.0/10), 0.0.0.0/8 y las IPv4 metidas en una IPv6; y una API configurada por la administración ya no puede redirigir a otra dirección.
+- **Tope general:** 1.200 peticiones por minuto y persona (`REQUESTS_PER_MINUTE`), en memoria de cada instancia. Las imágenes no cuentan.
+
+**Consecuencias:** quien conozca el correo de otra persona puede pararle la entrada con contraseña unos minutos; no afecta a las sesiones abiertas ni a Google.
+
+### ADR-208 · Preparada para más gente <a id="adr-208"></a>
+**Contexto:** se midió una copia con 38.000 items, 5.000 personas, 300.000 actividades y una colección de 10.000 cosas.
+
+**Decisión:** se arregló lo que crecía mal:
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Logros de una persona | 1.150 ms | 22 ms |
+| Resumen semanal | 272 ms, 437 consultas | 76 ms |
+| Menú | 24 consultas | 4 |
+| 60 peticiones a la vez | 341 por segundo | 607 por segundo |
+
+- Las cifras de la colección (`CollectionInsights.summary` y `statusCounts`) se suman en la base de datos, y los logros no las piden dos veces.
+- El feed ya sabe a quién bloquea quien mira: no lo pregunta por cada persona.
+- `ShortMemory` recuerda un minuto lo que es igual para todos y caro: las secciones y las expansiones de cada hobby. Al caducar lo pide uno solo y el resto sigue con lo anterior, sin esperar.
+- 20 conexiones con la base de datos (`DB_POOL_SIZE`), en vez de 10.
+
+**Pendiente si hace falta:** las pantallas de una colección cargan todas sus filas para ordenarlas (170 ms con 10.000 cosas). Con las de hoy no se nota.

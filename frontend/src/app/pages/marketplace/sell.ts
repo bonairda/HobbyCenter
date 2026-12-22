@@ -26,6 +26,7 @@ import { ValueEstimateView } from '../../api/models/value-estimate-view';
 import { LanguageService } from '../../core/i18n/language.service';
 import { money } from '../../shared/money';
 import { SellPick } from './sell-pick';
+import { RecordPreferences } from '../../core/collection/record-preferences.service';
 import { problemKey } from '../../core/errors/problem';
 
 type ListingType = 'SALE' | 'TRADE' | 'SALE_OR_TRADE';
@@ -316,6 +317,7 @@ type ListingType = 'SALE' | 'TRADE' | 'SALE_OR_TRADE';
 export class Sell {
   private readonly back = inject(BackService);
   private readonly api = inject(Api);
+  private readonly preferences = inject(RecordPreferences);
   private readonly router = inject(Router);
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
@@ -392,6 +394,7 @@ export class Sell {
     }
     this.itemId = itemId;
     this.notOwned.set(false);
+    void this.preferences.load().then((p) => (this.currency = p.currency));
     this.loadEstimate(itemId);
     const as = this.as();
     if (as === 'TRADE' || as === 'SALE_OR_TRADE') this.type = as;

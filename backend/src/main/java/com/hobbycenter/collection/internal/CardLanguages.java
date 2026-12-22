@@ -19,7 +19,7 @@ import com.hobbycenter.shared.web.ApiException;
 final class CardLanguages {
 
 	/** Los idiomas en que se imprimen las cartas, los más habituales primero. */
-	static final List<String> CODES = List.of("ES", "EN", "JA", "FR", "DE", "IT", "PT", "KO", "ZH");
+	static final List<String> CODES = com.hobbycenter.collection.RecordPreferences.CARD_LANGUAGES;
 
 	/** Filtro: cartas con alguna copia sin idioma apuntado. */
 	static final String NONE = "NONE";

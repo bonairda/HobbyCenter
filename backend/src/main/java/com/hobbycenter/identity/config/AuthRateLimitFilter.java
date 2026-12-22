@@ -25,7 +25,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
 
 	static final String[] LIMITED_PATHS = { "/api/v1/auth/login", "/api/v1/auth/register",
 			"/api/v1/auth/password/forgot", "/api/v1/auth/password/reset", "/api/v1/auth/verify-email/resend",
-			"/api/v1/auth/oauth/app-exchange" };
+			"/api/v1/auth/oauth/app-exchange", "/api/v1/auth/login/mfa", "/api/v1/auth/verify-email" };
 
 	private final RateLimiter limiter;
 
@@ -42,7 +42,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
 		if (!"POST".equals(request.getMethod())) {
 			return true;
 		}
-		String path = request.getRequestURI();
+		String path = RequestPath.of(request);
 		for (String limited : LIMITED_PATHS) {
 			if (limited.equals(path)) {
 				return false;
@@ -54,7 +54,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
 	@Override
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
 			throws ServletException, IOException {
-		String key = "auth|" + request.getRemoteAddr() + "|" + request.getRequestURI();
+		String key = "auth|" + request.getRemoteAddr() + "|" + RequestPath.of(request);
 		if (limiter.tryAcquire(key, capacity, Duration.ofMinutes(1))) {
 			chain.doFilter(request, response);
 			return;

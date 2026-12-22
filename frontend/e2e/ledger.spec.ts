@@ -8,7 +8,10 @@ test('apuntar una compra, venderla y ver lo ganado', async ({ page, request }) =
   await page.goto('/ledger');
   await page.getByRole('button', { name: 'Apuntar compra' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Qué es').fill('Lote de prueba');
+  // La ventana pone el cursor al terminar de abrirse: antes, lo escrito iría a parar a otro campo
+  const what = dialog.getByRole('combobox', { name: 'Qué es' });
+  await expect(what).toBeFocused();
+  await what.fill('Lote de prueba');
   await dialog.getByLabel('Pagado en total').fill('10');
   // Sin tocar el día, la compra es de hoy
   await expect(dialog.getByLabel('Día de la compra')).not.toHaveValue('');
@@ -16,7 +19,9 @@ test('apuntar una compra, venderla y ver lo ganado', async ({ page, request }) =
   await expect(dialog).toBeHidden();
 
   await page.getByRole('button', { name: 'Vender', exact: true }).click();
-  await dialog.getByLabel('Cobrado en total').fill('25.5');
+  const sold = dialog.getByLabel('Cobrado en total');
+  await expect(sold).toBeFocused();
+  await sold.fill('25.5');
   await dialog.getByLabel('Gastos de la venta').fill('0.5');
   await expect(dialog.getByRole('status')).toContainText('Ganas 15,00');
   await dialog.getByRole('button', { name: 'Guardar' }).click();
@@ -41,4 +46,44 @@ test('añadir y cambiar el estado desde el catálogo', async ({ page, request })
     'aria-pressed',
     'true',
   );
+});
+
+/** Compra conjunta (ADR-204) e intercambio con su diferencia (ADR-203). */
+test('repartir una compra conjunta y apuntar un intercambio', async ({ page, request }) => {
+  const me = await registerVerified(request);
+  await login(page, me);
+  await page.goto('/ledger');
+  const dialog = page.getByRole('dialog');
+  const add = async (label: string, name: string) => {
+    const box = dialog.getByRole('combobox', { name: label });
+    await box.fill(name);
+    await page.getByRole('option', { name: `Añadir «${name}» sin enlazar` }).click();
+  };
+
+  await page.getByRole('button', { name: 'Compra conjunta' }).click();
+  await expect(dialog.locator(':focus')).toBeVisible();
+  await dialog.getByRole('spinbutton', { name: 'Pagado en total' }).fill('30');
+  await add('Añadir carta o producto', 'Lote e2e uno');
+  await add('Añadir carta o producto', 'Lote e2e dos');
+  await dialog.getByRole('spinbutton', { name: 'Precio de Lote e2e uno' }).fill('10');
+  // Lo que falta hasta el total va al otro
+  await expect(dialog.getByRole('spinbutton', { name: 'Precio de Lote e2e dos' })).toHaveAttribute(
+    'placeholder',
+    '20.00',
+  );
+  await dialog.getByRole('button', { name: 'Guardar' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('.lots')).toContainText('comprado por 20,00');
+
+  await page.getByRole('tab', { name: 'Intercambios' }).click();
+  await page.getByRole('button', { name: 'Apuntar intercambio' }).click();
+  await expect(dialog.locator(':focus')).toBeVisible();
+  await add('Añadir lo que doy', 'Lote e2e uno');
+  await add('Añadir lo que recibo', 'Lote e2e tres');
+  await dialog.getByRole('spinbutton', { name: 'Precio de Lote e2e uno' }).fill('10');
+  await dialog.getByRole('spinbutton', { name: 'Precio de Lote e2e tres' }).fill('14.5');
+  await expect(dialog.getByRole('status')).toContainText('Sales ganando 4,50');
+  await dialog.getByRole('button', { name: 'Guardar' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('.trade')).toContainText('+4,50');
 });

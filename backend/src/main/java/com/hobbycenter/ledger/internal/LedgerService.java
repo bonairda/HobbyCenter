@@ -27,6 +27,7 @@ import com.hobbycenter.collection.CollectionInsights;
 import com.hobbycenter.collection.CollectionInsights.ItemValue;
 import com.hobbycenter.collection.CollectionInsights.Purchase;
 import com.hobbycenter.collection.CollectionTransfers;
+import com.hobbycenter.collection.RecordPreferences;
 import com.hobbycenter.configuration.HobbyCatalog;
 import com.hobbycenter.configuration.HobbyCatalog.ContentTypeSummary;
 import com.hobbycenter.content.ItemCatalog;
@@ -51,7 +52,8 @@ class LedgerService implements LedgerBooks {
 	private static final int RANKING = 3;
 
 	record Lot(UUID id, UUID itemId, UUID hobbyId, String title, int quantity, String currency, Long buyCents,
-			LocalDate boughtOn, Long sellCents, long costsCents, LocalDate soldOn, String note, String source) {
+			LocalDate boughtOn, Long sellCents, long costsCents, LocalDate soldOn, String note, String source,
+			UUID purchaseId) {
 
 		Long profit() {
 			return sellCents == null || buyCents == null ? null : sellCents - costsCents - buyCents;
@@ -60,7 +62,7 @@ class LedgerService implements LedgerBooks {
 	}
 
 	private static final String COLUMNS = "id, item_id, hobby_id, title, quantity, currency, buy_cents, bought_on, "
-			+ "sell_cents, costs_cents, sold_on, note, source";
+			+ "sell_cents, costs_cents, sold_on, note, source, purchase_id";
 
 	private final JdbcClient jdbc;
 
@@ -74,8 +76,11 @@ class LedgerService implements LedgerBooks {
 
 	private final Clock clock;
 
+	private final RecordPreferences preferences;
+
 	LedgerService(JdbcClient jdbc, ItemCatalog items, HobbyCatalog hobbies, CollectionInsights collection,
-			CollectionTransfers transfers, Clock clock) {
+			CollectionTransfers transfers, Clock clock, RecordPreferences preferences) {
+		this.preferences = preferences;
 		this.jdbc = jdbc;
 		this.items = items;
 		this.hobbies = hobbies;
@@ -103,6 +108,9 @@ class LedgerService implements LedgerBooks {
 			f.and("(sold_on BETWEEN :from AND :to OR (sold_on IS NULL AND bought_on BETWEEN :from AND :to))");
 			f.params.put("from", LocalDate.of(q.year(), 1, 1));
 			f.params.put("to", LocalDate.of(q.year(), 12, 31));
+		}
+		if (q.purchase() != null) {
+			f.and("purchase_id = :purchase", "purchase", q.purchase());
 		}
 		long total = f.query("SELECT count(*)", "").query(Long.class).single();
 		List<Lot> lots = f.query("SELECT " + COLUMNS,
@@ -250,17 +258,49 @@ class LedgerService implements LedgerBooks {
 		}
 		Lot lot = fromRequest(owner, Ids.newId(), r, null);
 		insert(owner, lot);
-		if (Boolean.TRUE.equals(r.updateCollection()) && owner.userId() != null && lot.itemId() != null) {
-			if (lot.soldOn() != null) {
-				transfers.giveAway(owner.userId(), lot.itemId(), lot.quantity());
-			}
-			else {
-				transfers.receive(owner.userId(), lot.itemId(), lot.quantity(),
-						lot.buyCents() == null ? null : Math.round(lot.buyCents() / (double) lot.quantity()), lot.currency(),
-						lot.boughtOn());
-			}
+		if (Boolean.TRUE.equals(r.updateCollection())) {
+			updateCollection(owner, lot, r.language());
 		}
 		return view(lot);
+	}
+
+	@Override
+	public List<LedgerLotView> addPurchase(Owner owner, LedgerPurchaseRequest r) {
+		if (count(owner) + r.lines().size() > MAX_LOTS) {
+			throw ApiException.unprocessable("limit-reached", "Too many entries");
+		}
+		UUID purchase = r.lines().size() > 1 ? Ids.newId() : null;
+		List<Lot> lots = new ArrayList<>();
+		for (LedgerLotRequest l : r.lines()) {
+			Lot x = fromRequest(owner, Ids.newId(), new LedgerLotRequest(l.itemId(), l.title(), l.hobby(), l.quantity(),
+					r.currency(), l.buyCents(), r.boughtOn(), null, null, null, r.note(), null, null), null);
+			Lot lot = new Lot(x.id(), x.itemId(), x.hobbyId(), x.title(), x.quantity(), x.currency(), x.buyCents(), x.boughtOn(),
+					null, 0, null, x.note(), null, purchase);
+			insert(owner, lot);
+			lots.add(lot);
+			if (Boolean.TRUE.equals(r.updateCollection())) {
+				updateCollection(owner, lot, l.language());
+			}
+		}
+		return views(lots);
+	}
+
+	private void updateCollection(Owner owner, Lot lot, String language) {
+		if (owner.userId() == null || lot.itemId() == null) {
+			return;
+		}
+		String lang = language == null || language.isBlank() ? null : language.toUpperCase(Locale.ROOT);
+		if (lang != null && !RecordPreferences.CARD_LANGUAGES.contains(lang)) {
+			throw ApiException.badRequest("validation", "language: one of " + RecordPreferences.CARD_LANGUAGES);
+		}
+		if (lot.soldOn() != null) {
+			transfers.giveAway(owner.userId(), lot.itemId(), lot.quantity(), lang);
+		}
+		else {
+			transfers.receive(owner.userId(), lot.itemId(), lot.quantity(), lang,
+					lot.buyCents() == null ? null : Math.round(lot.buyCents() / (double) lot.quantity()), lot.currency(),
+					lot.boughtOn());
+		}
 	}
 
 	@Override
@@ -293,7 +333,7 @@ class LedgerService implements LedgerBooks {
 	public LedgerLotView reopen(Owner owner, UUID id) {
 		Lot l = lock(owner, id);
 		Lot open = new Lot(l.id(), l.itemId(), l.hobbyId(), l.title(), l.quantity(), l.currency(), l.buyCents(),
-				l.boughtOn(), null, 0, null, l.note(), l.source());
+				l.boughtOn(), null, 0, null, l.note(), l.source(), l.purchaseId());
 		save(open);
 		return view(open);
 	}
@@ -322,7 +362,7 @@ class LedgerService implements LedgerBooks {
 				continue;
 			}
 			insert(owner, new Lot(Ids.newId(), item.id(), item.hobbyId(), title(item), p.quantity(), p.currency(),
-					p.unitCents() * p.quantity(), p.day(), null, 0, null, null, null));
+					p.unitCents() * p.quantity(), p.day(), null, 0, null, null, null, null));
 			added++;
 		}
 		return added;
@@ -364,7 +404,8 @@ class LedgerService implements LedgerBooks {
 					.findFirst()
 					.orElse(null);
 		insert(owner, new Lot(Ids.newId(), itemId, hobbyOf(hobbyId, itemId), cut(title), left, currency,
-				paid == null ? null : paid.unitCents() * left, paid == null ? null : paid.day(), money, 0, day, null, source));
+				paid == null ? null : paid.unitCents() * left, paid == null ? null : paid.day(), money, 0, day, null, source,
+				null));
 	}
 
 	@Override
@@ -372,7 +413,7 @@ class LedgerService implements LedgerBooks {
 			String currency, LocalDate day, String source) {
 		if (!recorded(owner, source)) {
 			insert(owner, new Lot(Ids.newId(), itemId, hobbyOf(hobbyId, itemId), cut(title), quantity, currency, totalCents, day, null, 0, null,
-					null, source));
+					null, source, null));
 		}
 	}
 
@@ -391,15 +432,15 @@ class LedgerService implements LedgerBooks {
 	private Lot split(Owner owner, Lot l, int n, long sellCents, long costs, LocalDate day, String source) {
 		if (n == l.quantity()) {
 			Lot sold = new Lot(l.id(), l.itemId(), l.hobbyId(), l.title(), n, l.currency(), l.buyCents(), l.boughtOn(),
-					sellCents, costs, day, l.note(), source);
+					sellCents, costs, day, l.note(), source, l.purchaseId());
 			save(sold);
 			return sold;
 		}
 		Long cost = l.buyCents() == null ? null : share(l.buyCents(), n, l.quantity());
 		save(new Lot(l.id(), l.itemId(), l.hobbyId(), l.title(), l.quantity() - n, l.currency(),
-				cost == null ? null : l.buyCents() - cost, l.boughtOn(), null, 0, null, l.note(), l.source()));
+				cost == null ? null : l.buyCents() - cost, l.boughtOn(), null, 0, null, l.note(), l.source(), l.purchaseId()));
 		Lot sold = new Lot(Ids.newId(), l.itemId(), l.hobbyId(), l.title(), n, l.currency(), cost, l.boughtOn(), sellCents,
-				costs, day, l.note(), source);
+				costs, day, l.note(), source, l.purchaseId());
 		insert(owner, sold);
 		return sold;
 	}
@@ -420,7 +461,9 @@ class LedgerService implements LedgerBooks {
 		if (title == null) {
 			throw ApiException.badRequest("validation", "title: required");
 		}
-		String currency = r.currency() == null || r.currency().isBlank() ? "EUR" : r.currency().strip().toUpperCase(Locale.ROOT);
+		String currency = r.currency() == null || r.currency().isBlank()
+				? before != null ? before.currency() : owner.userId() == null ? "EUR" : preferences.of(owner.userId()).currency()
+				: r.currency().strip().toUpperCase(Locale.ROOT);
 		if (!CURRENCY.matcher(currency).matches()) {
 			throw ApiException.badRequest("validation", "currency: ISO 4217 code");
 		}
@@ -433,10 +476,11 @@ class LedgerService implements LedgerBooks {
 		return new Lot(id, r.itemId(), item != null ? item.hobbyId() : hobbyId(r.hobby()), cut(title),
 				r.quantity() == null ? 1 : r.quantity(), currency, r.buyCents(), bought, r.sellCents(),
 				r.sellCents() == null || r.costsCents() == null ? 0 : r.costsCents(), sold,
-				r.note() == null || r.note().isBlank() ? null : r.note().strip(), before == null ? null : before.source());
+				r.note() == null || r.note().isBlank() ? null : r.note().strip(), before == null ? null : before.source(),
+				before == null ? null : before.purchaseId());
 	}
 
-	private void checkDays(LocalDate bought, LocalDate sold) {
+	void checkDays(LocalDate bought, LocalDate sold) {
 		// Un día de margen: la persona puede ir por delante de la hora del servidor
 		LocalDate limit = LocalDate.now(clock).plusDays(1);
 		if ((bought != null && (bought.isAfter(limit) || bought.getYear() < 1950)) || (sold != null && sold.isAfter(limit))) {
@@ -447,7 +491,7 @@ class LedgerService implements LedgerBooks {
 		}
 	}
 
-	private UUID hobbyId(String slug) {
+	UUID hobbyId(String slug) {
 		if (slug == null || slug.isBlank()) {
 			return null;
 		}
@@ -469,10 +513,10 @@ class LedgerService implements LedgerBooks {
 	private void insert(Owner owner, Lot l) {
 		bind(jdbc.sql("""
 				INSERT INTO ledger_lots (id, user_id, shop_id, item_id, hobby_id, title, quantity, currency, buy_cents,
-				                         bought_on, sell_cents, costs_cents, sold_on, note, source)
+				                         bought_on, sell_cents, costs_cents, sold_on, note, source, purchase_id)
 				VALUES (:id, :user, :shop, :item, :hobby, :title, :quantity, :currency, :buy, :bought, :sell, :costs, :sold,
-				        :note, :source)
-				"""), l).param("user", owner.userId(), Types.OTHER).param("shop", owner.shopId(), Types.OTHER).update();
+				        :note, :source, :purchase)
+				"""), l).param("purchase", l.purchaseId(), Types.OTHER).param("user", owner.userId(), Types.OTHER).param("shop", owner.shopId(), Types.OTHER).update();
 	}
 
 	private void save(Lot l) {
@@ -505,7 +549,7 @@ class LedgerService implements LedgerBooks {
 				rs.getObject("hobby_id", UUID.class), rs.getString("title"), rs.getInt("quantity"), rs.getString("currency"),
 				rs.getObject("buy_cents", Long.class), rs.getObject("bought_on", LocalDate.class),
 				rs.getObject("sell_cents", Long.class), rs.getLong("costs_cents"), rs.getObject("sold_on", LocalDate.class),
-				rs.getString("note"), rs.getString("source"));
+				rs.getString("note"), rs.getString("source"), rs.getObject("purchase_id", UUID.class));
 	}
 
 	private LedgerLotView view(Lot lot) {
@@ -516,21 +560,30 @@ class LedgerService implements LedgerBooks {
 		Map<UUID, ItemSummary> summaries = items
 			.find(lots.stream().map(Lot::itemId).filter(Objects::nonNull).collect(Collectors.toSet()));
 		Map<UUID, ItemValue> values = values(lots.stream().filter(l -> l.soldOn() == null).toList());
-		Map<UUID, ContentTypeSummary> types = hobbies.contentTypes()
-			.stream()
-			.collect(Collectors.toMap(ContentTypeSummary::id, Function.identity()));
-		Map<UUID, String> slugs = hobbies.hobbySlugs();
+		Function<ItemSummary, String> details = details();
+		Map<UUID, String> slugs = slugs();
 		return lots.stream().map(l -> {
 			Optional<ItemSummary> item = Optional.ofNullable(l.itemId()).map(summaries::get);
 			return new LedgerLotView(l.id(), l.itemId(), l.title(),
-					item.filter(i -> types.containsKey(i.contentTypeId()) && types.get(i.contentTypeId()).setGrouping() != null)
-						.map(items::distinction)
-						.orElse(null),
+					item.map(details).orElse(null),
 					l.hobbyId() == null ? null : slugs.get(l.hobbyId()),
 					item.map(i -> FileCatalog.thumbUrl(i.coverFileId())).orElse(null), l.quantity(), l.currency(), l.buyCents(),
 					l.boughtOn(), l.sellCents(), l.costsCents(), l.soldOn(), l.note(), l.profit(),
-					l.soldOn() == null ? valueOf(l, values) : null, l.source() != null);
+					l.soldOn() == null ? valueOf(l, values) : null, l.source() != null, l.purchaseId());
 		}).toList();
+	}
+
+	/** Qué edición es, si es una carta. */
+	Function<ItemSummary, String> details() {
+		Map<UUID, ContentTypeSummary> types = hobbies.contentTypes()
+			.stream()
+			.collect(Collectors.toMap(ContentTypeSummary::id, Function.identity()));
+		return i -> types.containsKey(i.contentTypeId()) && types.get(i.contentTypeId()).setGrouping() != null
+				? items.distinction(i) : null;
+	}
+
+	Map<UUID, String> slugs() {
+		return hobbies.hobbySlugs();
 	}
 
 	private Map<UUID, ItemValue> values(List<Lot> open) {
@@ -542,12 +595,12 @@ class LedgerService implements LedgerBooks {
 		return v == null || !v.currency().equals(l.currency()) ? null : v.unitCents() * l.quantity();
 	}
 
-	private static String title(ItemSummary item) {
+	static String title(ItemSummary item) {
 		String localized = I18n.resolve(item.titleI18n());
 		return cut(localized != null ? localized : item.title());
 	}
 
-	private static String cut(String title) {
+	static String cut(String title) {
 		return title.length() > 300 ? title.substring(0, 300) : title;
 	}
 

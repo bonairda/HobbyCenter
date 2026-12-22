@@ -218,7 +218,8 @@ class ActivityService {
 
 		private final Set<UUID> blocked;
 
-		private final Map<UUID, Boolean> profileVisible = new HashMap<>();
+		/** Amigos de quien mira; se piden una vez y solo si hace falta (ADR-208). */
+		private Set<UUID> friends;
 
 		/** Moderación revisando una actividad concreta: la ve aunque no sea visible. */
 		private final boolean moderator;
@@ -306,6 +307,17 @@ class ActivityService {
 			return views;
 		}
 
+		/** Como {@link UserDirectory#canViewProfile}, con lo que ya se sabe del lote: los bloqueos se miraron antes. */
+		private boolean canViewProfile(PublicUser actor) {
+			if (actor.profilePublic() || !actor.friendsOnly() || viewer == null) {
+				return actor.profilePublic();
+			}
+			if (friends == null) {
+				friends = Set.copyOf(graph.friends(viewer));
+			}
+			return friends.contains(actor.id());
+		}
+
 		boolean canSee(Activity a, PublicUser actor) {
 			if (actor.id().equals(viewer) || moderator) {
 				return true;
@@ -319,7 +331,7 @@ class ActivityService {
 				case CREATED_LIST -> actor.showLists();
 				case FOLLOWED, POSTED_TOPIC, REVIEWED -> true;
 			};
-			return shown && actor.showActivity() && profileVisible.computeIfAbsent(actor.id(), id -> users.canViewProfile(actor, viewer));
+			return shown && actor.showActivity() && canViewProfile(actor);
 		}
 
 	}

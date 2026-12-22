@@ -565,3 +565,9 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 - **Notification:** plantilla `MARKETPLACE_OFFER_CLOSED`.
 - **Identity:** `user_settings.appearance` lleva además `cardSize`, `width`, `hiddenBlocks` y `hobbyTabs` ([ADR-201](08-registro-decisiones.md#adr-201)).
 - **Audit:** acciones `admin.request`, `auth.new_device`, `auth.mfa_enabled`, `auth.mfa_disabled` y `auth.mfa_recovery_used` ([ADR-202](08-registro-decisiones.md#adr-202)).
+
+## 0.28.5 (V115)
+
+- **Ledger:** `ledger_trades` (dueño, día, sitio, persona, dinero dado y recibido, `in_accounts`, `source`) y `ledger_trade_lines` (lado, item o nombre, unidades, idioma, `unit_cents` y `market_cents` de ese día) ([ADR-203](08-registro-decisiones.md#adr-203)). `ledger_lots.purchase_id` une lo comprado de una vez ([ADR-204](08-registro-decisiones.md#adr-204)).
+- **Collection:** `card_language_prices`, el precio que apunta cada persona para un idioma, con lo que valía la carta entonces ([ADR-205](08-registro-decisiones.md#adr-205)); `record_preferences`, lo que sale ya puesto al apuntar ([ADR-206](08-registro-decisiones.md#adr-206)). Las dos son datos personales: se exportan y se borran con la cuenta.
+- **Shared:** `exchange_rates`, el último cambio del Banco Central Europeo.

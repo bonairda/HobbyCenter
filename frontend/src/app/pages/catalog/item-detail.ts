@@ -61,6 +61,7 @@ import { NewsCard } from '../../shared/news-card';
 import { ItemReviews } from '../../shared/item-reviews';
 import { NewsView } from '../../api/models/news-view';
 import { ItemActions } from './item-actions';
+import { LanguagePrices } from './language-prices';
 import { MyItems } from '../../core/collection/my-items.service';
 import { HobbyDetailView } from '../../api/models/hobby-detail-view';
 import { Dialogs } from '../../shared/dialogs';
@@ -103,6 +104,7 @@ import { ShopOffers } from '../shop/shop-extras';
     TranslocoDirective,
     ItemCard,
     ItemActions,
+    LanguagePrices,
     ReportButton,
     NewsCard,
     ItemReviews,
@@ -232,6 +234,9 @@ import { ShopOffers } from '../shop/shop-extras';
                 [releaseDate]="i.releaseDate"
                 (progressed)="reached.set($event)"
               />
+            }
+            @if (market() && i.status === 'PUBLISHED') {
+              <hc-language-prices [itemId]="i.id" [url]="market()!.url" />
             }
             @if (rows().length) {
               <!-- La ficha, al lado de la portada: antes ese hueco se quedaba vacío (ADR-175) -->

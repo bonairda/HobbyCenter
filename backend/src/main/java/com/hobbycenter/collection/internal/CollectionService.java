@@ -36,6 +36,7 @@ import com.hobbycenter.collection.internal.CollectionDtos.UserItemView;
 import com.hobbycenter.configuration.HobbyCatalog.ContentTypeSummary;
 import com.hobbycenter.configuration.HobbyCatalog.HobbySummary;
 import com.hobbycenter.configuration.HobbyCatalog.ProgressUnit;
+import com.hobbycenter.collection.RecordPreferences;
 import com.hobbycenter.content.ItemCatalog;
 import com.hobbycenter.content.ItemCatalog.EditionSummary;
 import com.hobbycenter.content.ItemCatalog.ItemSummary;
@@ -77,9 +78,12 @@ class CollectionService {
 
 	private final Clock clock;
 
+	private final RecordPreferences preferences;
+
 	CollectionService(UserItemRepository userItems, ItemRefs refs, ItemCatalog itemCatalog, HobbyRules rules,
 			EntitlementService entitlements, UserDirectory users, ApplicationEventPublisher events, JdbcClient jdbc,
-			Clock clock) {
+			Clock clock, RecordPreferences preferences) {
+		this.preferences = preferences;
 		this.userItems = userItems;
 		this.refs = refs;
 		this.itemCatalog = itemCatalog;
@@ -181,7 +185,8 @@ class CollectionService {
 		if (byHand) {
 			merged = bought(before, dated(before, merged));
 		}
-		Map<String, Integer> languages = r.languages() == null ? null : CardLanguages.validate(r.languages());
+		Map<String, Integer> languages = r.languages() != null ? CardLanguages.validate(r.languages())
+				: byHand && !replace ? usual(userId, item, existing.orElse(null), merged) : null;
 		if (languages != null && CardLanguages.copies(languages) > merged.quantity()) {
 			merged = UserItem.withQuantity(merged, CardLanguages.copies(languages));
 		}
@@ -239,6 +244,22 @@ class CollectionService {
 		boolean priced = next.purchasePriceCents() != null && (before == null || before.purchasePriceCents() == null);
 		return next.inCollection() && next.acquiredAt() == null && (arrives || priced)
 				? UserItem.withPurchaseDay(next, java.time.LocalDate.now(clock)) : next;
+	}
+
+	/** Las copias de más van en el idioma que la persona tiene elegido para sus cartas (ADR-206). */
+	private Map<String, Integer> usual(UUID userId, ItemSummary item, UserItem now, UserItem.State next) {
+		int more = !next.inCollection() ? 0
+				: next.quantity() - (now != null && now.isInCollection() ? now.getQuantity() : 0);
+		if (more <= 0 || !isCard(item.contentTypeId())) {
+			return null;
+		}
+		String language = preferences.of(userId).cardLanguage();
+		if (language == null) {
+			return null;
+		}
+		Map<String, Integer> out = new java.util.TreeMap<>(now == null ? Map.of() : now.getLanguages());
+		out.merge(language, more, Integer::sum);
+		return out;
 	}
 
 	private static final String COMPLETED = "COMPLETED";

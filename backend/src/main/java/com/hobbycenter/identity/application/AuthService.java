@@ -81,6 +81,9 @@ public class AuthService {
 
 	private final AccountSecurityService security;
 
+	/** Contraseña de nadie, para comparar cuando la cuenta no existe. */
+	private final String noOne;
+
 	AuthService(MfaService mfa, AccountSecurityService security, UserRepository users, ProfileRepository profiles, UserSettingsRepository settings, RoleRepository roles,
 			EmailTokenRepository emailTokens, RefreshTokenService refreshTokens, PasswordEncoder passwordEncoder,
 			EntitlementService entitlements, IdentityMails mails, SystemSettings systemSettings,
@@ -93,6 +96,7 @@ public class AuthService {
 		this.emailTokens = emailTokens;
 		this.refreshTokens = refreshTokens;
 		this.passwordEncoder = passwordEncoder;
+		this.noOne = passwordEncoder.encode(TokenHasher.newToken());
 		this.entitlements = entitlements;
 		this.mails = mails;
 		this.systemSettings = systemSettings;
@@ -157,6 +161,10 @@ public class AuthService {
 	public LoginResult login(String identifier, String password, ClientInfo client) {
 		String id = identifier.trim().toLowerCase(java.util.Locale.ROOT);
 		Optional<User> found = id.contains("@") ? users.findActiveByEmail(id) : users.findActiveByUsername(id);
+		if (found.filter(u -> u.getPasswordHash() != null).isEmpty()) {
+			// Se tarda lo mismo que con una cuenta que existe: el tiempo tampoco dice si la hay (ADR-207)
+			passwordEncoder.matches(password, noOne);
+		}
 		User user = found.filter(u -> u.getPasswordHash() != null)
 			.filter(u -> passwordEncoder.matches(password, u.getPasswordHash()))
 			.orElseThrow(() -> {

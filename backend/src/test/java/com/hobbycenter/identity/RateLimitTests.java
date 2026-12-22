@@ -33,9 +33,23 @@ class RateLimitTests {
 			.isEqualTo("https://hobbycenter.app/problems/rate-limited");
 	}
 
+	/** Una letra codificada llega al mismo sitio: cuenta para el mismo límite (ADR-207). */
+	@Test
+	void anEncodedPathDoesNotSkipTheLimit() {
+		int limited = 0;
+		for (int i = 0; i < 5; i++) {
+			limited += login(java.net.URI.create("/api/v1/auth/%6Cogin")).getResponse().getStatus() == 429 ? 1 : 0;
+		}
+		assertThat(limited).isGreaterThanOrEqualTo(2);
+	}
+
 	private org.springframework.test.web.servlet.assertj.MvcTestResult login() {
+		return login(java.net.URI.create("/api/v1/auth/login"));
+	}
+
+	private org.springframework.test.web.servlet.assertj.MvcTestResult login(java.net.URI uri) {
 		return mvc.post()
-			.uri("/api/v1/auth/login")
+			.uri(uri)
 			.contentType(MediaType.APPLICATION_JSON)
 			.content("{\"identifier\":\"ghost@test.hobbycenter\",\"password\":\"whatever-123\"}")
 			.exchange();
