@@ -32,10 +32,16 @@ test('episodios: apuntar por dónde vas, votar y terminar', async ({ page, reque
     .analyze();
   expect(axe.violations.map((v) => v.id)).toEqual([]);
 
+  // Los episodios se apuntan también desde el inicio, sin abrir la ficha
+  await page.goto('/h/anime-manga');
+  const going = page.locator('article.going');
+  await expect(going).toContainText('Te queda 1');
+  await expect(going.getByRole('button', { name: /^Episodio: uno más de/ })).toBeVisible();
+
   // Un episodio más desde el tablero: es el último y pasa a terminado
   await page.goto('/h/anime-manga/tracking');
   await page.getByRole('button', { name: /^Episodio siguiente de/ }).click();
-  await expect(page.locator('section.column', { hasText: 'Completado' })).toContainText('3/3');
+  await expect(page.locator('section.column', { hasText: 'Completado' })).toContainText('3 / 3');
 });
 
 test('episodios: sin empezarlo se ve la lista, y cabe en un móvil', async ({ page, request }) => {

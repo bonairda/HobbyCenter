@@ -13,6 +13,17 @@ Plantilla:
 
 ---
 
+## Series, anime, manga y videojuegos; hobbies nuevos (0.28.6) — 2026-12-22
+
+**Hecho**, a petición del propietario y mirando las pantallas con 100 fichas reales:
+- **Mejoras visuales** en el inicio, el catálogo, la ficha y el tablero ([ADR-209](08-registro-decisiones.md#adr-209)). **Episodios en las series** ([ADR-210](08-registro-decisiones.md#adr-210)).
+- **Hobbies nuevos sin programar:** música, plantas, coctelería y podcasts, creados desde la administración con 20 fichas cada uno, y One Piece dentro de las cartas ([ADR-211](08-registro-decisiones.md#adr-211); [guía](guias/08-hobbies-nuevos.md)). Se probaron en una copia: no se han añadido a la aplicación.
+- **Arreglos:** varias pestañas a la vez cerraban la sesión y un doble toque podía dar un error 500 ([ADR-212](08-registro-decisiones.md#adr-212)).
+
+**Limitación:** los juegos no tienen una unidad de progreso propia; siguen con porcentaje.
+
+---
+
 ## Intercambios, compras conjuntas y repaso de seguridad (0.28.5) — 2026-12-22
 
 **Hecho**, a petición del propietario:

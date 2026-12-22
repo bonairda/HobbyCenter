@@ -10,6 +10,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { MyItems } from '../core/collection/my-items.service';
 import { LanguageService } from '../core/i18n/language.service';
 import { formatMoney } from './attribute-value';
+import { itemFact, sourceScore } from './item-facts';
 import { QuickAdd } from './quick-add';
 import { QuickTrack } from './quick-track';
 import { MarketPrice } from '../api/models/market-price';
@@ -98,6 +99,9 @@ export interface ItemCardData {
               @if (year(); as y) {
                 <span class="card-date"> · {{ y }}</span>
               }
+              @if (fact(); as f) {
+                <span class="card-type"> · {{ t(f.key, { count: f.count }) }}</span>
+              }
             }
           </span>
           @if (price(); as p) {
@@ -110,6 +114,14 @@ export interface ItemCardData {
             >
               <mat-icon>star</mat-icon>{{ i.ratingAvg | number: '1.1-1' : language.current() }}
               <small>({{ i.ratingCount }})</small>
+            </span>
+          } @else if (score(); as s) {
+            <!-- Sin votos aquí todavía: la nota de la fuente, sobre 100 para no confundirlas -->
+            <span
+              class="rating source card-rating"
+              [attr.aria-label]="t('items.sourceScore', { value: s.value })"
+            >
+              <mat-icon>star_half</mat-icon>{{ s.value }}<small>/100</small>
             </span>
           }
           @if (!hideOwned() && (owned() || wished())) {
@@ -327,6 +339,9 @@ export interface ItemCardData {
         margin-left: 2px;
       }
     }
+    .rating.source mat-icon {
+      color: var(--mat-sys-on-surface-variant);
+    }
     .tag,
     .status {
       font: var(--mat-sys-label-small);
@@ -457,6 +472,9 @@ export class ItemCard {
     this.price() ? null : (this.item().market?.url ?? null),
   );
   /** De la fecha de salida o, en los libros, de su ficha. */
+  /** Episodios, tomos, temporadas… y la nota de la fuente (ADR-209). */
+  protected readonly fact = computed(() => itemFact(this.item().attributes));
+  protected readonly score = computed(() => sourceScore(this.item().attributes));
   protected readonly year = computed(
     () => this.item().releaseDate?.substring(0, 4) ?? this.item().attributes?.['year'] ?? null,
   );

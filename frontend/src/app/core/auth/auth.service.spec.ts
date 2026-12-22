@@ -53,6 +53,22 @@ describe('AuthService session hint', () => {
     }
   });
 
+  it('waits for its turn when another tab is renewing the session', async () => {
+    let done = () => {};
+    const other = new Promise<void>((resolve) => (done = resolve));
+    // El navegador de las pruebas no tiene turnos: aquí el de la otra pestaña es `other`
+    vi.stubGlobal('navigator', {
+      locks: { request: (_: string, run: () => Promise<unknown>) => other.then(run) },
+    });
+    const renewed = auth.refresh();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(api.callsTo(refresh).length).toBe(0);
+    done();
+    await renewed;
+    vi.unstubAllGlobals();
+    expect(api.callsTo(refresh).length).toBe(1);
+  });
+
   it('always tries after a sign-in with Google (forced)', async () => {
     localStorage.setItem('hc-session', '0');
     await auth.init(true);

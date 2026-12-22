@@ -107,8 +107,11 @@ public interface HobbyCatalog {
 	 * @param code código en mayúsculas (p. ej. EPISODE)
 	 * @param total atributo del item con cuántas tiene; puede ser null
 	 * @param label nombre en singular; {@code plural}, en plural (i18n)
+	 * @param ongoing valores del atributo {@code status} con los que saldrán más: llegar al último no es
+	 * terminar, es ir al día (una serie en emisión, ADR-210)
 	 */
-	record ProgressUnit(String code, String total, Map<String, String> label, Map<String, String> plural) {
+	record ProgressUnit(String code, String total, Map<String, String> label, Map<String, String> plural,
+			List<String> ongoing) {
 
 		/** Clave dentro de {@code user_items.progress}. */
 		public String key() {
@@ -119,6 +122,13 @@ public interface HobbyCatalog {
 		public Integer totalOf(Map<String, Object> attributes) {
 			return total != null && attributes != null && attributes.get(total) instanceof Number n && n.intValue() > 0
 					? n.intValue() : null;
+		}
+
+		/** Ha llegado al final y no van a salir más. */
+		public boolean finished(Map<String, Object> attributes, int value) {
+			Integer all = totalOf(attributes);
+			return all != null && value >= all
+					&& !(attributes.get("status") instanceof String s && ongoing.contains(s));
 		}
 
 		static List<ProgressUnit> parse(Map<String, Object> config, String typeCode) {
@@ -134,7 +144,8 @@ public interface HobbyCatalog {
 					String code = (String) m.get("code");
 					Map<String, String> label = text(m.get("label"), Map.of("es", code));
 					return new ProgressUnit(code, m.get("total") instanceof String t ? t : null, label,
-							text(m.get("plural"), label));
+							text(m.get("plural"), label), m.get("ongoing") instanceof List<?> o
+									? o.stream().map(String::valueOf).toList() : List.of());
 				})
 				.toList();
 		}

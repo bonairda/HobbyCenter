@@ -1402,7 +1402,7 @@
       "detailHint": "With {id} where the identifier goes",
       "detailResultPath": "Detail item at",
       "fields": "Fields",
-      "fieldsHint": "Which field of each result holds each value.",
+      "fieldsHint": "Which field of each result holds each value. In attributes, a leading “=” is a fixed value: =ONE_PIECE.",
       "field": {
         "idPath": "Identifier",
         "titlePath": "Title",
@@ -2079,7 +2079,17 @@
     },
     "inCollection": "In your collection",
     "inWishlist": "In your wishlist",
-    "rating": "Rated {{value}} out of 10 ({{count}} reviews)"
+    "rating": "Rated {{value}} out of 10 ({{count}} reviews)",
+    "facts": {
+      "episodes": "{count, plural, one {# episode} other {# episodes}}",
+      "volumes": "{count, plural, one {# volume} other {# volumes}}",
+      "chapters": "{count, plural, one {# chapter} other {# chapters}}",
+      "seasons": "{count, plural, one {# season} other {# seasons}}",
+      "runtime": "{count, plural, other {# min}}",
+      "pages": "{count, plural, one {# page} other {# pages}}",
+      "pieces": "{count, plural, one {# piece} other {# pieces}}"
+    },
+    "sourceScore": "Score on its data source: {{value}} out of 100"
   },
   "catalog": {
     "sortPrice": "Most expensive",
@@ -4386,7 +4396,13 @@
     "news": "News",
     "communities": "Communities",
     "members": "{count, plural, one {# member} other {# members}}",
-    "market": "For sale"
+    "market": "For sale",
+    "left": "{count, plural, one {# left} other {# left}}",
+    "upToDate": "You are up to date",
+    "finish": "Mark {{title}} as “{{state}}”",
+    "queue": "Your queue",
+    "genres": "Explore by genre",
+    "titles": "{count, plural, one {# title} other {# titles}}"
   },
   "quickTrack": {
     "group": "Quick mark",
@@ -4770,7 +4786,9 @@
       "COMMUNITIES": "Communities",
       "PEOPLE": "People like you",
       "MARKET": "For sale",
-      "RECOMMENDATIONS": "You may like"
+      "RECOMMENDATIONS": "You may like",
+      "QUEUE": "Your queue",
+      "GENRES": "Explore by genre"
     },
     "action": "Customise",
     "title": "Your way",

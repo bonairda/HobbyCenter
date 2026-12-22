@@ -235,7 +235,7 @@ class ExperienceImprovementsTests {
 		String rest = """
 				{"baseUrl": "%s", "searchPath": "/cards?name={query}", "resultsPath": "data", "detailPath": "/cards/{id}",
 				 "detailResultPath": "card", "idPath": "code", "titlePath": "name", "imagePath": "img",
-				 "descriptionPath": "text", "releaseDatePath": "released", "attributes": {"rating": "rating"}}
+				 "descriptionPath": "text", "releaseDatePath": "released", "attributes": {"rating": "rating", "developer": "=Bandai"}}
 				""".formatted(base);
 		String name = "One Piece " + Long.toString(System.nanoTime(), 36);
 		MvcTestResult created = send(admin, "POST", "/api/v1/admin/integrations",
@@ -269,6 +269,7 @@ class ExperienceImprovementsTests {
 			assertThat(json).extractingPath("$.title").isEqualTo("Roronoa Zoro");
 			assertThat(json).extractingPath("$.coverUrl").isNotNull();
 			assertThat(json).extractingPath("$.attributes.rating").isEqualTo(9);
+			assertThat(json).extractingPath("$.attributes.developer").isEqualTo("Bandai");
 		});
 		// La imagen importada es del sistema: no cuenta en la cuota ni en el límite por hora de quien importa
 		assertThat(jdbc.sql("""

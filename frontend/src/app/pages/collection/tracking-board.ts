@@ -14,7 +14,10 @@ import { patchMyItem } from '../../api/fn/collection-controller/patch-my-item';
 import { TrackingStateView } from '../../api/models/tracking-state-view';
 import { UserItemView } from '../../api/models/user-item-view';
 import { LanguageService } from '../../core/i18n/language.service';
+import { percentOf, reached, remaining } from '../../shared/item-progress';
 import { problemKey } from '../../core/errors/problem';
+
+const IN_PROGRESS = ['IN_PROGRESS', 'PLAYING', 'READING', 'WATCHING', 'BUILDING', 'PAINTING'];
 
 /** Seguimiento (/h/:hobby/tracking): una columna por estado; se cambia arrastrando. */
 import { SkeletonGrid } from '../../shared/states';
@@ -40,7 +43,7 @@ import { SkeletonGrid } from '../../shared/states';
       }
       <div class="board" cdkDropListGroup>
         @for (col of columns(); track col.state.code) {
-          <section class="column">
+          <section class="column" [style.--hc-column]="color(col.state.code)">
             <h2>
               {{ col.state.label }} <span class="count">{{ col.items.length }}</span>
             </h2>
@@ -63,27 +66,37 @@ import { SkeletonGrid } from '../../shared/states';
                   } @else {
                     <mat-icon>{{ u.item?.contentTypeIcon || 'category' }}</mat-icon>
                   }
-                  <span class="title">{{ u.item?.title }}</span>
-                  @if (u.units[0]; as unit) {
-                    @let value = reached(u);
-                    <span class="progress"
-                      >{{ value }}{{ unit.total ? '/' + unit.total : '' }}</span
-                    >
-                    @if (!unit.total || value < unit.total) {
-                      <button
-                        mat-icon-button
-                        class="more"
-                        [disabled]="advancing() === u.itemId"
-                        (click)="advance($event, u)"
-                        [attr.aria-label]="
-                          t('tracking.advance', { label: unit.label, title: u.item?.title })
-                        "
-                      >
-                        <mat-icon>add</mat-icon>
-                      </button>
+                  <span class="text">
+                    <span class="title">{{ u.item?.title }}</span>
+                    @if (u.units[0]; as unit) {
+                      @if (reached(u) || (unit.total && col.state.code !== 'COMPLETED')) {
+                        <span class="progress"
+                          >{{ unit.label }} {{ reached(u)
+                          }}{{ unit.total ? ' / ' + unit.total : '' }}</span
+                        >
+                      }
+                    } @else if (percent(u); as value) {
+                      <span class="progress">{{ value }}%</span>
                     }
-                  } @else if (u.progress['percent'] != null) {
-                    <span class="progress">{{ u.progress['percent'] }}%</span>
+                    @if (percent(u); as value) {
+                      <span class="bar" aria-hidden="true"><i [style.width.%]="value"></i></span>
+                    }
+                  </span>
+                  @if (u.units[0] && remaining(u) !== 0 && col.state.code !== 'COMPLETED') {
+                    <button
+                      mat-icon-button
+                      class="more"
+                      [disabled]="advancing() === u.itemId"
+                      (click)="advance($event, u)"
+                      [attr.aria-label]="
+                        t('tracking.advance', {
+                          label: u.units[0].label,
+                          title: u.item?.title,
+                        })
+                      "
+                    >
+                      <mat-icon>add</mat-icon>
+                    </button>
                   }
                 </a>
               } @empty {
@@ -112,8 +125,9 @@ import { SkeletonGrid } from '../../shared/states';
     }
     .column {
       /* Caben todos los estados a lo ancho; en el móvil se desplaza de lado */
-      flex: 1 0 190px;
+      flex: 1 0 200px;
       min-width: 0;
+      border-top: 3px solid var(--hc-column, var(--mat-sys-outline-variant));
       background: var(--mat-sys-surface-container-low);
       border-radius: var(--hc-radius);
       padding: 8px;
@@ -145,17 +159,43 @@ import { SkeletonGrid } from '../../shared/states';
       color: inherit;
       cursor: grab;
       img {
-        width: 32px;
-        height: 42px;
+        flex: none;
+        width: 54px;
+        height: 72px;
         object-fit: contain;
         border-radius: var(--hc-radius-sm);
       }
     }
-    .title {
+    .text {
       flex: 1;
       min-width: 0;
-      overflow-wrap: anywhere;
-      font: var(--mat-sys-body-medium);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .title {
+      overflow-wrap: break-word;
+      font: var(--mat-sys-title-small);
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .bar {
+      height: 4px;
+      overflow: hidden;
+      border-radius: var(--hc-control-radius);
+      background: var(--mat-sys-surface-container-highest);
+      i {
+        display: block;
+        height: 100%;
+        background: var(--hc-column, var(--mat-sys-primary));
+      }
+    }
+    @media (max-width: 599.98px) {
+      .column {
+        flex-basis: 78%;
+      }
     }
     .progress {
       font: var(--mat-sys-label-small);
@@ -241,9 +281,17 @@ export class TrackingBoard {
 
   protected readonly advancing = signal<string | null>(null);
 
-  protected reached(u: UserItemView): number {
-    return Number(u.progress[u.units[0].key] ?? 0);
+  /** Color de la columna: en marcha, el del hobby; terminado, verde; parado o dejado, apagado. */
+  protected color(state: string): string | null {
+    if (state === 'COMPLETED' || state === 'PAINTED') return 'var(--hc-done, #4caf7d)';
+    if (state === 'ON_HOLD') return '#d9a441';
+    if (state === 'DROPPED') return 'var(--mat-sys-outline)';
+    return IN_PROGRESS.includes(state) ? 'var(--hc-hobby-text, var(--mat-sys-primary))' : null;
   }
+
+  protected readonly reached = reached;
+  protected readonly percent = percentOf;
+  protected readonly remaining = remaining;
 
   /** Un episodio o capítulo más, sin salir del tablero (la tarjeta es un enlace). */
   protected advance(event: Event, u: UserItemView): void {
@@ -253,7 +301,7 @@ export class TrackingBoard {
     this.api
       .invoke(saveMyItemProgress, {
         itemId: u.itemId,
-        body: { unit: u.units[0].key, value: this.reached(u) + 1 },
+        body: { unit: u.units[0].key, value: reached(u) + 1 },
       })
       .then((saved) =>
         this.items.update((all) => all.map((x) => (x.itemId === saved.itemId ? saved : x))),

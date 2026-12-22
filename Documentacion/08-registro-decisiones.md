@@ -2664,3 +2664,30 @@ Al entrar salen la alta y la media, primero la alta; la baja, solo si se pide. E
 - 20 conexiones con la base de datos (`DB_POOL_SIZE`), en vez de 10.
 
 **Pendiente si hace falta:** las pantallas de una colección cargan todas sus filas para ordenarlas (170 ms con 10.000 cosas). Con las de hoy no se nota.
+
+### ADR-209 · Los hobbies de ver, leer y jugar enseñan portadas <a id="adr-209"></a>
+**Contexto:** con anime, manga, series y videojuegos de verdad, el inicio del hobby abría con invitaciones (importar, poner un panel) y lo que uno sigue eran filas con miniaturas.
+
+**Decisión:** primero lo de cada uno, y con sus portadas.
+- **«Continúa donde lo dejaste»:** tarjeta con la portada grande y de fondo la misma difuminada, por dónde va, cuánto queda y un botón con el nombre de la unidad («Episodio», «Capítulo»). Sin unidades (juegos, películas), el botón lo da por terminado y se puede deshacer.
+- **«Tu cola»:** lo pendiente. **«Explora por género»:** los géneros más llenos del catálogo. Sale en cualquier hobby cuyo tipo tenga el atributo `genres`. Los dos se pueden quitar (`QUEUE`, `GENRES`).
+- **Tarjetas del catálogo:** cuántos episodios, tomos, temporadas o páginas (`item-facts.ts`, por el nombre del atributo) y la nota de la fuente sobre 100, solo mientras nadie la haya votado aquí.
+- **Ficha:** géneros y plataformas como etiquetas que llevan al catálogo filtrado, y la nota en un anillo.
+- **Tablero de seguimiento:** portadas más grandes, barra de progreso y color por estado.
+
+### ADR-210 · Episodios en las series <a id="adr-210"></a>
+**Contexto:** las series solo tenían un porcentaje a mano; el anime, episodios.
+
+**Decisión:** `SERIES` lleva la unidad `EPISODE`, contando todos los de la serie. Con eso también se votan. `ongoing`, en la misma configuración, dice con qué valores de `status` van a salir más: ahí, llegar al último es ir al día y no la da por vista. Los porcentajes ya apuntados siguen valiendo.
+
+### ADR-211 · Un valor fijo en las fuentes configurables <a id="adr-211"></a>
+**Contexto:** se probó a añadir hobbies solo desde la administración ([guía](guias/08-hobbies-nuevos.md)). Todo funcionó menos una fuente de un solo juego de cartas: no había forma de decir de qué juego son, y sin eso sus cartas no salen en ninguna sección.
+
+**Decisión:** en los atributos de una fuente, lo que empieza por `=` es un valor fijo (`=ONE_PIECE`). Si es el atributo que separa las secciones, la fuente solo se ofrece en la suya.
+
+### ADR-212 · Las pestañas renuevan la sesión por turnos <a id="adr-212"></a>
+**Contexto:** al abrir ocho pestañas a la vez, tres acabaron en «Iniciar sesión». Cada renovación cambia la cookie; si dos pestañas usan la misma, la segunda parece un robo y el servidor cierra la sesión entera, como debe.
+
+**Decisión:** la renovación pide un turno común a todas las pestañas (`navigator.locks`). El servidor no afloja: una cookie usada dos veces sigue cerrando la sesión.
+
+También: dos peticiones a la vez que crean lo mismo (un doble toque) acababan en error 500; ahora la segunda recibe un 409.

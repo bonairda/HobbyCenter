@@ -290,9 +290,8 @@ class CollectionService {
 		UserItemView now = myItem(userId, itemId);
 		Map<String, Object> progress = new HashMap<>(now.progress());
 		progress.put(unit.key(), value);
-		Integer total = unit.totalOf(item.attributes());
 		List<String> states = rules.trackingStates(hobby).stream().map(HobbyRules.TrackingState::code).toList();
-		boolean finished = unit == units.getFirst() && total != null && value >= total && states.contains("COMPLETED");
+		boolean finished = unit == units.getFirst() && unit.finished(item.attributes(), value) && states.contains("COMPLETED");
 		String status = now.trackingStatus();
 		if (finished) {
 			status = "COMPLETED";

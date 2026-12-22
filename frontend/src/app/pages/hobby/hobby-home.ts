@@ -97,20 +97,24 @@ import { ImportPrompt } from './import-prompt';
             </nav>
           }
 
-          @if (auth.isAuthenticated() && canImport(d.hobby.modules)) {
-            <hc-import-prompt [hobby]="d.hobby.slug" />
-          }
-
           @if (auth.isAuthenticated()) {
-            @if (look.shows('DASHBOARD')) {
+            <!-- Primero lo mío; las invitaciones a importar o a poner un panel, después (ADR-209) -->
+            @if (look.shows('DASHBOARD') && hasDashboard()) {
               <hc-hobby-dashboard [hobby]="d.hobby.slug" [name]="d.hobby.name" />
             }
             <hc-hobby-mine [hobby]="d.hobby.slug" [section]="sectionCode()" />
+            @if (canImport(d.hobby.modules)) {
+              <hc-import-prompt [hobby]="d.hobby.slug" />
+            }
+            @if (look.shows('DASHBOARD') && !hasDashboard()) {
+              <hc-hobby-dashboard [hobby]="d.hobby.slug" [name]="d.hobby.name" />
+            }
           }
 
           <hc-hobby-discover
             [hobby]="d.hobby.slug"
             [section]="section()"
+            [types]="typesOf(d.contentTypes)"
             (covers)="covers.set($event)"
           />
 
@@ -361,6 +365,10 @@ export class HobbyHome {
     const only = this.section()?.contentType;
     return only ? types.filter((t) => t.code === only) : types;
   }
+  /** Ya eligió un panel para este hobby. */
+  protected readonly hasDashboard = computed(
+    () => !!this.auth.me()?.settings.hobbyDashboards[this.hobby()],
+  );
   protected readonly sectionCode = computed(() => this.section()?.code);
   /** Recomendaciones cuya imagen no cargó: llevan el marcador con las iniciales. */
   /** Se importa a la colección o al seguimiento: hace falta uno de los dos. */
