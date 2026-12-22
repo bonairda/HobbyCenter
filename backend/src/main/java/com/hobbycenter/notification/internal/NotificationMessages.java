@@ -166,7 +166,7 @@ class NotificationMessages {
 			case "STAFF_REVIEW" -> p.get("route") instanceof String r && r.startsWith("/admin") ? r : "/admin";
 			case "SET_COMPLETED" -> p.get("hobby") != null ? "/h/" + p.get("hobby") + "/lists/" + p.get("setKey")
 					: "/notifications";
-			case "SET_ITEM_AVAILABLE", "LIST_SHARED", "DONATION_OFFERED", "DONATION_RECEIVED", "DONATION_CANCELLED" -> p.get("route") instanceof String r && r.startsWith("/") ? r : "/notifications";
+			case "CALENDAR_NOTE", "SET_ITEM_AVAILABLE", "LIST_SHARED", "DONATION_OFFERED", "DONATION_RECEIVED", "DONATION_CANCELLED" -> p.get("route") instanceof String r && r.startsWith("/") ? r : "/notifications";
 			case "SUPPORT_NEW", "SUPPORT_CLOSED" -> "/admin/support/" + p.get("ticketId");
 			case "SUPPORT_REPLY", "SUPPORT_STATUS" -> "/support/" + p.get("ticketId");
 			case "ACHIEVEMENT_UNLOCKED" -> p.get("username") instanceof String u && !u.isBlank() ? "/u/" + u + "/stats"

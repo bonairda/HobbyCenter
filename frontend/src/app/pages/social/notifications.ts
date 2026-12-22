@@ -52,6 +52,7 @@ const ICONS: Record<string, string> = {
   WISHLIST_AVAILABLE: 'sell',
   GOAL_REACHED: 'flag',
   LOAN_DUE: 'handshake',
+  CALENDAR_NOTE: 'event_note',
   SET_COMPLETED: 'emoji_events',
   LIST_SHARED: 'group_add',
   DONATION_OFFERED: 'volunteer_activism',
@@ -109,7 +110,7 @@ import { SkeletonGrid, EmptyState } from '../../shared/states';
           <li [class.unread]="!n.read">
             <mat-icon class="icon" aria-hidden="true">{{ icon(n.type) }}</mat-icon>
             <div class="text">
-              <a [routerLink]="link(n)">{{ t(textKey(n), params(n)) }}</a>
+              <a [routerLink]="link(n)" [queryParams]="query(n)">{{ t(textKey(n), params(n)) }}</a>
               @if (n.payload['reason'] && !inText(n)) {
                 <span class="reason">«{{ n.payload['reason'] }}»</span>
               }
@@ -367,6 +368,14 @@ export class Notifications implements OnInit {
     return 'notifications.type.' + n.type;
   }
 
+  /** Un apunte del calendario abre el mes en el que está. */
+  protected query(n: NotificationView): Record<string, string> | null {
+    const day = n.payload['day'];
+    return n.type === 'CALENDAR_NOTE' && typeof day === 'string'
+      ? { month: day.slice(0, 7) }
+      : null;
+  }
+
   protected link(n: NotificationView): unknown[] | UrlTree {
     const p = n.payload;
     switch (n.type) {
@@ -431,6 +440,8 @@ export class Notifications implements OnInit {
         return ['/support', p['ticketId']];
       case 'GOAL_REACHED':
         return ['/goals'];
+      case 'CALENDAR_NOTE':
+        return ['/h', String(p['route'] ?? '').split('/')[2] ?? '', 'releases'];
       case 'LOAN_DUE':
         return ['/loans'];
       case 'SET_COMPLETED':

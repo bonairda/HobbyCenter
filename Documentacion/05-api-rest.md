@@ -733,3 +733,30 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 | GET · PUT | `/me/record-preferences` | 🔐 | Lo que sale ya puesto al apuntar |
 
 `GET /me/ledger/lots` admite `purchase`. Errores nuevos: 429 `login-locked` y `rate-limited` (con `Retry-After`) en cualquier dirección, y 413 `image-too-large` al subir una imagen.
+
+## 0.28.12
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| PUT | `/admin/hobbies/{id}/visibility` `{visibility}` | 🛡️ `config.write` | Si se ofrece en los menús ([ADR-237](08-registro-decisiones.md#adr-237)) |
+| GET | `/me/navigation` · `/hobbies` | — | Cada hobby lleva `hidden` |
+| GET | `/admin/items/duplicates` | 🛡️ | Cada pareja lleva `same` y `different`, ya traducidos ([ADR-235](08-registro-decisiones.md#adr-235)) |
+
+## 0.28.12 a 0.28.15
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| GET | `/items?releasedFrom=&releasedTo=` | 🔐 | Por fecha de salida ([ADR-242](08-registro-decisiones.md#adr-242)) |
+| GET · POST | `/me/hobbies/{hobby}/calendar` (`month=yyyy-MM`, `section`) | 🔐 | Mis apuntes del calendario ([ADR-244](08-registro-decisiones.md#adr-244)) |
+| PUT · DELETE | `/me/hobbies/{hobby}/calendar/{id}` | 🔐 | Cambiar o borrar un apunte |
+| GET · POST | `/me/items/{itemId}/copies` | 🔐 | Fichas de mis copias ([ADR-248](08-registro-decisiones.md#adr-248)). 422 `not-in-collection`, `all-copies-detailed`, `invalid-photo` |
+| PUT · DELETE | `/me/items/{itemId}/copies/{id}` | 🔐 | Cambiar o borrar una ficha |
+| GET | `/me/items?location=` | 🔐 | Lo guardado en un sitio; `NONE`, sin sitio ([ADR-249](08-registro-decisiones.md#adr-249)) |
+| PUT | `/me/items/locations` `{from, to}` | 🔐 | Cambiar el nombre de un sitio |
+| GET · POST | `/me/decks?hobby=&section=` | 🔐 | Mis mazos ([ADR-250](08-registro-decisiones.md#adr-250)). `too-many-decks`, `not-a-card-game` |
+| GET · PUT · DELETE | `/me/decks/{id}` | 🔐 | Un mazo, con lo que tengo, lo que falta y lo que cuesta |
+| PUT | `/me/decks/{id}/cards` `{itemId, zone, quantity}` | 🔐 | Pone una carta; 0 la quita. `deck-too-big`, `other-game` |
+| POST | `/me/decks/{id}/import` `{text}` | 🔐 | Pega una lista; devuelve lo que no se encuentra |
+| POST | `/me/decks/{id}/wish` | 🔐 | Lo que falta, a la wishlist |
+
+`UserItemRequest.location`: ausente no cambia nada y vacío lo quita. La edición en bloque admite `LOCATION`. Los paneles llevan `part` ([ADR-245](08-registro-decisiones.md#adr-245)).

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { login, registerVerified } from './support';
+import { login, memberHeaders, registerVerified } from './support';
 
 /**
  * Pantalla «Sin conexión» de la app (ADR-143): dice qué pasa, se nota que reintenta y entra sola.
@@ -87,4 +87,26 @@ test('web: «Sin conexión» depende de si el servidor contesta, y la sesión si
   await page.unroute('**/api/v1/auth/refresh');
   await page.goto('/lists');
   await expect(page.getByRole('heading', { name: 'Mis listas' })).toBeVisible();
+});
+
+/** ADR-251: lo que se cambia sin conexión se guarda en el dispositivo y se envía al volver. */
+test('lo cambiado sin conexión se envía solo al volver', async ({ page, request, context }) => {
+  const me = await registerVerified(request);
+  const headers = await memberHeaders(request, me);
+  const found = await request.get('/api/v1/items?hobby=tcg&q=Carta%20MAGIC%20E2E', { headers });
+  const card = (await found.json()).content[0].id;
+  await login(page, me);
+  await page.goto('/h/tcg/items/' + card);
+  const add = page.getByRole('button', { name: 'Añadir a mi colección' });
+  await expect(add).toBeVisible();
+  await context.setOffline(true);
+  await add.click();
+  await expect(page.getByText(/1 cambio por enviar/)).toBeVisible();
+  await page.screenshot({ path: 'test-results/offline-change.png' });
+  await context.setOffline(false);
+  await expect(page.getByText('Enviado 1 cambio hecho sin conexión')).toBeVisible({
+    timeout: 30_000,
+  });
+  const mine = await (await request.get('/api/v1/me/items/' + card, { headers })).json();
+  expect(mine.inCollection).toBe(true);
 });

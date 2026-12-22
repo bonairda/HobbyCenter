@@ -56,7 +56,7 @@ import { NavigationService } from '../core/navigation/navigation.service';
     .covers {
       display: flex;
       gap: 8px;
-      overflow-x: auto;
+      flex-wrap: wrap;
       a {
         flex: none;
       }

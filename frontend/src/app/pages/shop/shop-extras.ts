@@ -710,10 +710,10 @@ export class ShopPro {
     }
     .row {
       display: grid;
-      grid-auto-flow: column;
-      grid-auto-columns: minmax(140px, 160px);
+      grid-template-columns: repeat(auto-fill, minmax(min(140px, 45%), 1fr));
       gap: 12px;
-      overflow-x: auto;
+      max-height: 560px;
+      overflow: hidden auto;
       padding-bottom: 4px;
     }
     .card {

@@ -114,6 +114,7 @@ public class CollectionImportService {
 		alias("startedAt", "started_at", "empezado", "inicio");
 		alias("finishedAt", "finished_at", "terminado", "fin");
 		alias("languages", "languages", "language", "idiomas", "idioma", "lang");
+		alias("location", "location", "ubicacion", "ubicación", "storage", "binder");
 		alias("notes", "notes", "notas", "comentarios", "comments");
 		alias("progress", "progress", "progreso", "episodio", "capitulo", "watched_episodes", "read_chapters");
 		alias("forTrade", "for_trade", "para_intercambiar", "intercambio");
@@ -470,7 +471,8 @@ public class CollectionImportService {
 				status, count == null || count <= 0 ? null : Map.of(ProgressRules.COUNT, count), quantity, condition, date(v.get("acquiredAt"), "acquired_at"), price, currency, rating,
 				blank(v.get("notes")) ? null : v.get("notes"), null, null, date(v.get("startedAt"), "started_at"),
 				date(v.get("finishedAt"), "finished_at"), null, null, bool(v.get("forTrade"), "for_trade"),
-				CardLanguages.parse(v.get("languages"), quantity == null ? 1 : quantity));
+				CardLanguages.parse(v.get("languages"), quantity == null ? 1 : quantity),
+				blank(v.get("location")) ? null : v.get("location"));
 	}
 
 	/** Equivalentes de los estados genéricos en los hobbies que los llaman de otra forma. */

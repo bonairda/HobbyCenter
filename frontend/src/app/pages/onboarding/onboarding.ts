@@ -183,7 +183,7 @@ export class Onboarding implements OnInit {
   protected readonly privacy = signal({ ...this.auth.me()!.settings.privacy });
 
   ngOnInit(): void {
-    this.api.invoke(listActiveHobbies).then((h) => this.hobbies.set(h));
+    this.api.invoke(listActiveHobbies).then((h) => this.hobbies.set(h.filter((x) => !x.hidden)));
     this.api.invoke(listFollowedHobbies).then((f) => this.followed.set(f.map((h) => h.slug)));
   }
 

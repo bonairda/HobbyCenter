@@ -6,6 +6,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
+import com.hobbycenter.content.ItemImporter.ImportedEdition;
+
 /**
  * Conector con un catálogo externo. Traduce los datos del proveedor a valores del
  * schema del hobby usando el {@code mapping} de la integración; el motor de
@@ -51,7 +53,7 @@ interface CatalogConnector {
 		/** Solo letras y cifras (y el guion de «OP01-077»): los valores van dentro de la consulta del proveedor. */
 		public PrintRef {
 			setCode = clean(setCode);
-			number = number != null && number.matches("[A-Za-z]{1,4}[0-9]{0,3}-[0-9]{3}") ? number : clean(number);
+			number = number != null && number.matches("[A-Za-z]{1,4}[0-9]{0,3}-[0-9]{2,3}") ? number : clean(number);
 			passcode = clean(passcode);
 		}
 
@@ -105,11 +107,21 @@ interface CatalogConnector {
 	 * @param related otras obras de la misma fuente y cómo se relacionan (ADR-160): id externo → tipo de
 	 * {@code item_relations} desde este item (SEQUEL_OF: este es secuela de aquel), o con «<» delante si
 	 * va al revés (<SEQUEL_OF: aquel es secuela de este). Se enlazan cuando las dos están en el catálogo.
+	 * @param codes códigos de barras de todas sus ediciones, para encontrarlo al escanear (ADR-233)
+	 * @param editions ediciones que se pueden elegir al añadirlo a la colección (ADR-234)
 	 */
 	record ExternalRecord(String externalId, String url, Instant updatedAt, String typeCode, String parentExternalId,
 			String title, String description, LocalDate releaseDate, Map<String, Object> attributes, String coverUrl,
 			List<String> screenshotUrls, Map<String, String> titleI18n, Map<String, String> descriptionI18n,
-			Map<String, String> related) {
+			Map<String, String> related, List<String> codes, List<ImportedEdition> editions) {
+
+		ExternalRecord(String externalId, String url, Instant updatedAt, String typeCode, String parentExternalId,
+				String title, String description, LocalDate releaseDate, Map<String, Object> attributes, String coverUrl,
+				List<String> screenshotUrls, Map<String, String> titleI18n, Map<String, String> descriptionI18n,
+				Map<String, String> related) {
+			this(externalId, url, updatedAt, typeCode, parentExternalId, title, description, releaseDate, attributes,
+					coverUrl, screenshotUrls, titleI18n, descriptionI18n, related, List.of(), List.of());
+		}
 
 		ExternalRecord(String externalId, String url, Instant updatedAt, String typeCode, String parentExternalId,
 				String title, String description, LocalDate releaseDate, Map<String, Object> attributes, String coverUrl,

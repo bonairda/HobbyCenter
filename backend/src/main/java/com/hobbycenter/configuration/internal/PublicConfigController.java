@@ -53,11 +53,12 @@ class PublicConfigController {
 	}
 
 	record HobbyView(@Schema(requiredMode = REQUIRED) String slug, @Schema(requiredMode = REQUIRED) String name,
-			String description, String icon, String color, @Schema(requiredMode = REQUIRED) List<String> modules) {
+			String description, String icon, String color, @Schema(requiredMode = REQUIRED) List<String> modules,
+			@Schema(requiredMode = REQUIRED, description = "No se ofrece en menús ni Explorar (ADR-237)") boolean hidden) {
 
-		static HobbyView of(HobbySummary h) {
+		static HobbyView of(HobbySummary h, java.util.Set<UUID> hidden) {
 			return new HobbyView(h.slug(), I18n.resolve(h.name()), I18n.resolve(h.description()), h.icon(), h.color(),
-					h.modules().stream().map(HobbyCatalog.EnabledModule::code).toList());
+					h.modules().stream().map(HobbyCatalog.EnabledModule::code).toList(), hidden.contains(h.id()));
 		}
 
 	}
@@ -106,7 +107,8 @@ class PublicConfigController {
 
 	@GetMapping("/hobbies")
 	List<HobbyView> listActiveHobbies() {
-		return catalog.activeHobbies().stream().map(HobbyView::of).toList();
+		java.util.Set<UUID> hidden = catalog.hiddenHobbies();
+		return catalog.activeHobbies().stream().map(h -> HobbyView.of(h, hidden)).toList();
 	}
 
 	@GetMapping("/hobbies/{slug}")
@@ -119,7 +121,7 @@ class PublicConfigController {
 					t.isTrackable(), catalog.publishedSchema(t.getId()).map(s -> s.attributes().size()).orElse(0),
 					t.isSellable()))
 			.toList();
-		return new HobbyDetailView(HobbyView.of(hobby), contentTypes);
+		return new HobbyDetailView(HobbyView.of(hobby, catalog.hiddenHobbies()), contentTypes);
 	}
 
 	@GetMapping("/hobbies/{slug}/content-types/{code}/schema")

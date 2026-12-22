@@ -62,6 +62,21 @@
               <input matInput type="number" [(ngModel)]="sortOrder" />
             </mat-form-field>
           </div>
+          <mat-form-field class="full-width">
+            <mat-label>{{ t('admin.hobbies.visibility') }}</mat-label>
+            <mat-select
+              [value]="h.visibility"
+              [disabled]="!canWrite"
+              (selectionChange)="changeVisibility($event.value)"
+            >
+              @for (v of visibilities; track v) {
+                <mat-option [value]="v">{{ t('admin.hobbies.visibilities.' + v) }}</mat-option>
+              }
+            </mat-select>
+            <mat-hint>{{
+              t(h.hidden ? 'admin.hobbies.hiddenHint' : 'admin.hobbies.shownHint')
+            }}</mat-hint>
+          </mat-form-field>
           <p class="muted">{{ t('admin.common.slug') }}: /h/{{ h.slug }}</p>
           @if (canWrite) {
             <div class="save-bar">

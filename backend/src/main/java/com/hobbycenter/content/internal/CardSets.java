@@ -24,6 +24,7 @@ import com.hobbycenter.configuration.HobbyCatalog.ContentTypeSummary;
 import com.hobbycenter.configuration.HobbyCatalog.SetGrouping;
 import com.hobbycenter.content.ItemCatalog.CatalogSet;
 import com.hobbycenter.content.ItemCatalog.CatalogSetRef;
+import com.hobbycenter.content.ItemCatalog.HobbyPart;
 import com.hobbycenter.content.ItemCatalog.HobbySection;
 import com.hobbycenter.content.ItemCatalog.SetMember;
 import com.hobbycenter.shared.web.ApiException;
@@ -103,12 +104,13 @@ class CardSets {
 		List<HobbySection> out = new ArrayList<>();
 		for (ContentTypeSummary type : types) {
 			String attribute = type.sectionAttribute();
+			Set<String> used = sectionsWithItems(type.id(), attribute);
 			hobbies.publishedSchema(type.id())
 				.flatMap(s -> s.attributes().stream().filter(a -> a.key().equals(attribute)).findFirst())
 				.filter(a -> a.options() != null)
 				.ifPresent(a -> a.options()
 					.stream()
-					.filter(o -> sectionHasItems(type.id(), attribute, o.value()))
+					.filter(o -> used.contains(o.value()))
 					.forEach(o -> out.add(new HobbySection(type.id(), attribute, o.value(), o.label()))));
 		}
 		return out;
@@ -141,13 +143,13 @@ class CardSets {
 	/** Condición SQL de una sección sobre la tabla {@code i}, con los parámetros :sectionAttr y :section. */
 	static final String IN_SECTION = " AND (CAST(:sectionAttr AS text) IS NULL OR i.attributes ->> CAST(:sectionAttr AS text) = :section)";
 
-	/** Con {@code @>}, que usa el índice GIN de los atributos: el menú se pide en cada visita. */
-	private boolean sectionHasItems(UUID type, String attribute, String value) {
-		return jdbc.sql("""
-				SELECT EXISTS (SELECT 1 FROM items
-				               WHERE content_type_id = :type AND status = 'PUBLISHED' AND deleted_at IS NULL
-				                 AND attributes @> jsonb_build_object(CAST(:attr AS text), CAST(:value AS text)))
-				""").param("type", type).param("attr", attribute).param("value", value).query(Boolean.class).single();
+	/** De una vez para todo el tipo: preguntando por cada opción, las que no tienen nada recorrían el catálogo entero. */
+	private Set<String> sectionsWithItems(UUID type, String attribute) {
+		return new HashSet<>(jdbc.sql("""
+				SELECT DISTINCT attributes ->> CAST(:attr AS text) FROM items
+				WHERE content_type_id = :type AND status = 'PUBLISHED' AND deleted_at IS NULL
+				  AND attributes ->> CAST(:attr AS text) IS NOT NULL
+				""").param("type", type).param("attr", attribute).query(String.class).list());
 	}
 
 	@Transactional(readOnly = true)
@@ -169,6 +171,43 @@ class CardSets {
 				.list());
 		}
 		return out;
+	}
+
+	/** Secciones o, sin ellas, tipos de contenido (ADR-245). */
+	@Transactional(readOnly = true)
+	List<HobbyPart> parts(UUID hobbyId) {
+		List<HobbyPart> out = sections(hobbyId).stream()
+			.map(s -> new HobbyPart(s.code(), s.label(), true,
+					hobbies.contentType(s.contentTypeId()).map(ContentTypeSummary::code).orElse(null)))
+			.toList();
+		if (out.isEmpty()) {
+			out = hobbies.publicContentTypes()
+				.stream()
+				.filter(t -> t.hobbyId().equals(hobbyId))
+				.map(t -> new HobbyPart(t.code(), t.name(), false, t.code()))
+				.toList();
+		}
+		return out.size() > 1 ? out : List.of();
+	}
+
+	@Transactional(readOnly = true)
+	Set<UUID> inPart(Collection<UUID> itemIds, UUID hobbyId, String part) {
+		if (itemIds.isEmpty()) {
+			return Set.of();
+		}
+		if (parts(hobbyId).stream().anyMatch(p -> p.section() && p.code().equals(part))) {
+			return inSection(itemIds, part);
+		}
+		return hobbies.publicContentTypes()
+			.stream()
+			.filter(t -> t.hobbyId().equals(hobbyId) && t.code().equals(part))
+			.findFirst()
+			.<Set<UUID>>map(t -> new HashSet<>(jdbc.sql("SELECT id FROM items WHERE id IN (:ids) AND content_type_id = :type")
+				.param("ids", itemIds)
+				.param("type", t.id())
+				.query(UUID.class)
+				.list()))
+			.orElse(Set.of());
 	}
 
 	@Transactional(readOnly = true)

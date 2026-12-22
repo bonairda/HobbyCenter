@@ -18,7 +18,8 @@ record IntegrationProperties(String encryptionKey, @DefaultValue Igdb igdb, @Def
 		@DefaultValue Provider scryfall, @DefaultValue Provider rebrickable, @DefaultValue Provider openlibrary,
 		@DefaultValue Provider tmdb, @DefaultValue Provider tcgdex, @DefaultValue Provider ygoprodeck,
 		@DefaultValue Provider myanimelist, @DefaultValue Provider letterboxd, @DefaultValue Provider trakt,
-		@DefaultValue Provider optcg,
+		@DefaultValue Provider optcg, @DefaultValue Provider musicbrainz, @DefaultValue Provider listenbrainz,
+		@DefaultValue Provider tcgcsv, @DefaultValue Provider boardgamegeek, @DefaultValue Provider wikidata,
 		@DefaultValue("4") int maxScreenshots, @DefaultValue("20") int searchesPerMinute,
 		@DefaultValue("HobbyCenter/1.0 (catalog importer)") String userAgent,
 		@DefaultValue("false") boolean allowPrivateAddresses) {
@@ -37,6 +38,15 @@ record IntegrationProperties(String encryptionKey, @DefaultValue Igdb igdb, @Def
 		letterboxd = letterboxd.orDefaults("https://letterboxd.com", "", Duration.ofMillis(1000));
 		trakt = trakt.orDefaults("https://api.trakt.tv", "", Duration.ofMillis(300));
 		optcg = optcg.orDefaults("https://optcgapi.com/api", "https://optcgapi.com/media/", Duration.ofMillis(200));
+		// MusicBrainz admite una petición por segundo; las portadas son de Cover Art Archive (ADR-234)
+		musicbrainz = musicbrainz.orDefaults("https://musicbrainz.org/ws/2", "https://coverartarchive.org/",
+				Duration.ofMillis(1100));
+		listenbrainz = listenbrainz.orDefaults("https://api.listenbrainz.org/1", "", Duration.ofMillis(350));
+		// Datos de TCGplayer, sin clave; piden no pasar de unas diez peticiones por segundo (ADR-246)
+		tcgcsv = tcgcsv.orDefaults("https://tcgcsv.com/tcgplayer", "https://tcgplayer-cdn.tcgplayer.com/", Duration.ofMillis(150));
+		boardgamegeek = boardgamegeek.orDefaults("https://boardgamegeek.com/xmlapi2", "https://cf.geekdo-images.com/",
+				Duration.ofMillis(2000));
+		wikidata = wikidata.orDefaults("https://query.wikidata.org", "", Duration.ofMillis(1000));
 		ygoprodeck = ygoprodeck.orDefaults("https://db.ygoprodeck.com/api/v7", "https://images.ygoprodeck.com/",
 				Duration.ofMillis(100));
 	}
@@ -52,7 +62,7 @@ record IntegrationProperties(String encryptionKey, @DefaultValue Igdb igdb, @Def
 
 	/**
 	 * Proveedor de la Fase 13 (AniList, Scryfall, Rebrickable, Open Library, TMDB, TCGdex,
-	 * YGOPRODeck, OPTCG).
+	 * YGOPRODeck, OPTCG, MusicBrainz, ListenBrainz, TCGCSV, BoardGameGeek, Wikidata).
 	 * @param apiUrl base de la API
 	 * @param imageUrl prefijo de las imágenes que se pueden descargar
 	 * @param minInterval separación mínima entre peticiones (límites de cada proveedor)

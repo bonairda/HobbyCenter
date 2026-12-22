@@ -33,10 +33,13 @@ class ReleaseDayAlerts {
 
 	private final ReleaseReminderService reminders;
 
+	private final CalendarService calendar;
+
 	private final Clock clock;
 
 	ReleaseDayAlerts(ItemCatalog items, ItemRefs refs, WishlistAlerts alerts, ReleaseReminderService reminders,
-			Clock clock) {
+			CalendarService calendar, Clock clock) {
+		this.calendar = calendar;
 		this.reminders = reminders;
 		this.items = items;
 		this.refs = refs;
@@ -50,6 +53,7 @@ class ReleaseDayAlerts {
 			ClusterLock.exclusively("collection.release-alerts", Duration.ofMinutes(30), () -> {
 				int sent = run(LocalDate.now(clock));
 				log.info("Release-day alerts: {} sent", sent);
+				log.info("Calendar notes: {} reminders sent", calendar.send(LocalDate.now(clock)));
 			});
 		}
 		catch (RuntimeException ex) {

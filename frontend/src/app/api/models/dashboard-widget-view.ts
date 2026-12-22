@@ -6,8 +6,13 @@ export interface DashboardWidgetView {
 [key: string]: any;
 };
   h: number;
+  hobby?: string;
+  hobbyColor?: string;
+  hobbyName?: string;
   id: string;
   name: string;
+  part?: string;
+  partName?: string;
   w: number;
   widget: string;
   x: number;

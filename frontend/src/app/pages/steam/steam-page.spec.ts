@@ -24,7 +24,7 @@ const game = (appId: string, change: Partial<SteamGameView> = {}): SteamGameView
   appId,
   name: 'Juego ' + appId,
   itemId: 'item-' + appId,
-  inCollection: false,
+  tracked: false,
   minutes: 0,
   minutes2Weeks: 0,
   unlocked: 0,
@@ -93,13 +93,13 @@ describe('SteamPage', () => {
     const page = create(fake);
     await page.ngOnInit();
     expect(page.canAdd(game('1'))).toBe(true);
-    expect(page.canAdd(game('1', { inCollection: true }))).toBe(false);
+    expect(page.canAdd(game('1', { tracked: true }))).toBe(false);
     expect(page.canAdd(game('1', { itemId: undefined }))).toBe(false);
     page.toggle('1', true);
     page.toggle('2', true);
     page.toggle('2', false);
     await page.add(false);
-    expect(fake.callsTo(addSteamGames)).toEqual([{ body: { appIds: ['1'], withStatus: true } }]);
+    expect(fake.callsTo(addSteamGames)).toEqual([{ body: { appIds: ['1'] } }]);
     expect(messages).toEqual(['steam.addedSome']);
   });
 

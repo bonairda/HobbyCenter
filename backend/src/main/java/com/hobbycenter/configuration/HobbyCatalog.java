@@ -13,6 +13,12 @@ public interface HobbyCatalog {
 
 	Optional<HobbySummary> activeHobby(String slug);
 
+	/**
+	 * Hobbies activos que no se ofrecen en menús, filtros ni Explorar (ADR-237): los que oculta la
+	 * administración y los que aún no tienen nada publicado. Con un enlace se siguen abriendo.
+	 */
+	java.util.Set<UUID> hiddenHobbies();
+
 	/** Atributos del schema publicado actual de un tipo de contenido. */
 	Optional<PublishedSchema> publishedSchema(UUID contentTypeId);
 

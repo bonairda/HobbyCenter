@@ -170,7 +170,7 @@ class ImportEngine {
 		ImportResult result = tx.execute(status -> {
 			ImportResult r = importer.upsert(new ImportedItem(existingItem, typeId, record.title(), record.description(),
 					record.attributes(), record.releaseDate(), cover, screenshots, actorId, record.titleI18n(),
-					record.descriptionI18n()));
+					record.descriptionI18n(), record.codes(), record.editions()));
 			ExternalReference ref = existingRef
 				.orElseGet(() -> new ExternalReference(integration.getId(), record.externalId(), r.itemId()));
 			ref.relink(r.itemId());
@@ -265,6 +265,12 @@ class ImportEngine {
 		// Solo si las trae: así no cambia la huella de las fuentes que no dan relaciones
 		if (r.related() != null && !r.related().isEmpty()) {
 			canonical.put("related", new TreeMap<>(r.related()));
+		}
+		if (!r.codes().isEmpty()) {
+			canonical.put("codes", r.codes().stream().sorted().toList());
+		}
+		if (!r.editions().isEmpty()) {
+			canonical.put("editions", r.editions().stream().map(Object::toString).sorted().toList());
 		}
 		try {
 			byte[] digest = MessageDigest.getInstance("SHA-256")

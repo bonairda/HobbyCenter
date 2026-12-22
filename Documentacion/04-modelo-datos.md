@@ -595,3 +595,26 @@ Sin tablas nuevas. En `hobby_modules.config.progress` de «Series y películas»
 ## 0.28.11 (V121)
 
 Sin tablas nuevas. `user_items.for_sale boolean`: lo que se lleva a vender, solo visible para su dueño ([ADR-232](08-registro-decisiones.md#adr-232)). Atributos y mappings de los tipos importados ([ADR-231](08-registro-decisiones.md#adr-231)): listas abiertas en lugar de texto, `year` como texto, `authors` como lista, y los datos nuevos de cada tipo. Integración `OPTCG` con su primera importación pendiente ([ADR-230](08-registro-decisiones.md#adr-230)). `external_references.checksum` e `integrations.last_sync_at` a null, menos en `TCGDEX`, para volver a pedir lo importado.
+
+## 0.28.12 (V122)
+
+- `hobbies.visibility` (`AUTO`, `VISIBLE`, `HIDDEN`): si se ofrece en los menús ([ADR-237](08-registro-decisiones.md#adr-237)).
+- `item_duplicates.same` y `.different` (`text[]`): en qué coinciden y en qué no; claves de atributos o señales con `@` ([ADR-235](08-registro-decisiones.md#adr-235)).
+- Hobby `music`, tipo `ALBUM`, integración `MUSICBRAINZ` ([ADR-234](08-registro-decisiones.md#adr-234)). Las importaciones llenan también `item_codes` e `item_editions`.
+- Ajuste `integration.sources-reviewed` ([ADR-238](08-registro-decisiones.md#adr-238)).
+
+## 0.28.13 (V123)
+
+- `calendar_notes` (`user_id`, `hobby_id`, `section`, `day`, `at_time`, `title`, `notes`, `remind_before` 0, 1 o 7, `reminded_at`) ([ADR-244](08-registro-decisiones.md#adr-244)).
+- `dashboards.part` y widget `SECTION` ([ADR-245](08-registro-decisiones.md#adr-245)).
+
+## 0.28.14 (V124)
+
+- Hobbies `comics` y `board-games` con sus tipos, e integraciones `OPENLIBRARY_COMICS` y `BOARDGAMEGEEK` ([ADR-247](08-registro-decisiones.md#adr-247)).
+- Ocho opciones más en el juego de las cartas e integraciones `TCGCSV_*` ([ADR-246](08-registro-decisiones.md#adr-246)).
+
+## 0.28.15 (V125)
+
+- `user_items.location` varchar(60) ([ADR-249](08-registro-decisiones.md#adr-249)).
+- `item_copies` (`user_id`, `item_id`, `company`, `grade`, `certificate`, `value_cents`, `currency`, `location`, `notes`, `photo_file_ids` jsonb) ([ADR-248](08-registro-decisiones.md#adr-248)). `files.purpose` admite `COPY_PHOTO`.
+- `decks` y `deck_cards` (`zone` `MAIN`, `EXTRA` o `SIDE`; `quantity` 1 a 99) ([ADR-250](08-registro-decisiones.md#adr-250)).

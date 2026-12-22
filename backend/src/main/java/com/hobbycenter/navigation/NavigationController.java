@@ -63,11 +63,17 @@ class NavigationController {
 			@Schema(requiredMode = REQUIRED) String contentType, @Schema(requiredMode = REQUIRED) String attribute) {
 	}
 
-	/** @param sections vacío si el hobby no se divide o solo hay una */
+	/** Una categoría del hobby (ADR-245): una sección o un tipo de contenido. */
+	record HobbyPartNav(@Schema(requiredMode = REQUIRED) String code, @Schema(requiredMode = REQUIRED) String label) {
+	}
+
+	/** @param sections vacío si el hobby no se divide o solo hay una; {@code parts}, igual con las categorías */
 	record HobbyNav(@Schema(requiredMode = REQUIRED) String slug, @Schema(requiredMode = REQUIRED) String name,
 			String icon, String color, @Schema(requiredMode = REQUIRED) List<NavEntry> items,
 			@Schema(requiredMode = REQUIRED) List<HobbySectionNav> sections,
-			@Schema(requiredMode = REQUIRED, description = "Ids de las secciones principales que eligió la administración (ADR-164); vacío = las primeras") List<String> primary) {
+			@Schema(requiredMode = REQUIRED) List<HobbyPartNav> parts,
+			@Schema(requiredMode = REQUIRED, description = "Ids de las secciones principales que eligió la administración (ADR-164); vacío = las primeras") List<String> primary,
+			@Schema(requiredMode = REQUIRED, description = "No se ofrece en los menús: lo oculta la administración o aún no tiene nada (ADR-237)") boolean hidden) {
 	}
 
 	record NavigationView(@Schema(requiredMode = REQUIRED) List<NavEntry> main,
@@ -106,6 +112,7 @@ class NavigationController {
 
 		List<HobbyNav> hobbyNavs = new ArrayList<>();
 		List<MenuCatalog.MenuOverride> overrides = menu.hobbyOverrides();
+		java.util.Set<UUID> hidden = hobbies.hiddenHobbies();
 		for (HobbySummary hobby : hobbies.activeHobbies()) {
 			Predicate<MenuItemDef> inHobby = def -> "HOBBY".equals(def.scope())
 					&& (def.hobbyId() == null || def.hobbyId().equals(hobby.id()))
@@ -113,7 +120,9 @@ class NavigationController {
 			Map<String, String> vars = Map.of(":hobby", hobby.slug());
 			List<NavEntry> entries = tree(forHobby(items, overrides, hobby.id()), inHobby.and(allowed), vars);
 			hobbyNavs.add(new HobbyNav(hobby.slug(), I18n.resolve(hobby.name()), hobby.icon(), hobby.color(), entries,
-					sections(hobby), primary(entries, overrides, hobby.id())));
+					sections(hobby),
+					catalog.parts(hobby.id()).stream().map(p -> new HobbyPartNav(p.code(), I18n.resolve(p.label()))).toList(),
+					primary(entries, overrides, hobby.id()), hidden.contains(hobby.id())));
 		}
 
 		Map<String, String> userVars = viewer == null || viewer.username() == null ? Map.of()

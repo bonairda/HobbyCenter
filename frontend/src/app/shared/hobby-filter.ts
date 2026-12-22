@@ -90,7 +90,13 @@ export function hobbyFilter(options: Options): HobbyFilter {
     const counted = !!options.counts && !!tally();
     const sum = (code: string) =>
       rows.filter((r) => (r.hobby ?? GENERAL) === code).reduce((n, r) => n + r.count, 0);
-    const list = navigation.nav().hobbies.map<HobbyChoice>((h) => ({
+    // Uno oculto solo si tiene algo que enseñar aquí o se llega con su enlace (ADR-237)
+    const offered = navigation
+      .nav()
+      .hobbies.filter(
+        (h) => !h.hidden || (counted && sum(h.slug)) || params().get('hobby') === h.slug,
+      );
+    const list = offered.map<HobbyChoice>((h) => ({
       code: h.slug,
       label: h.name,
       icon: h.icon ?? 'interests',
@@ -309,7 +315,7 @@ export class HobbyChips {
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const injector = inject(Injector);
-    // En el móvil los chips van en una fila que se desliza: el elegido, a la vista
+    // Con muchos hobbies la caja de chips se desplaza hacia abajo: el elegido, a la vista
     effect(() => {
       this.filter().hobby();
       this.filter().section();
@@ -318,9 +324,9 @@ export class HobbyChips {
         () =>
           host.querySelectorAll<HTMLElement>('.mat-mdc-chip-selected').forEach((chip) => {
             const row = chip.parentElement!;
-            const x = chip.offsetLeft - row.offsetLeft;
-            if (x < row.scrollLeft || x + chip.offsetWidth > row.scrollLeft + row.clientWidth)
-              row.scrollLeft = x - 16;
+            const y = chip.offsetTop - row.offsetTop;
+            if (y < row.scrollTop || y + chip.offsetHeight > row.scrollTop + row.clientHeight)
+              row.scrollTop = y - 8;
           }),
         { injector },
       );

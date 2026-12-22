@@ -78,6 +78,73 @@ class DashboardFlowTests {
 				""")).hasStatusOk();
 	}
 
+	/** ADR-245: secciones con su hobby y categoría dentro de un panel global, y paneles de una categoría. */
+	@Test
+	void sectionsAndCategoriesKeepThingsApart() {
+		String extra = id(send(admin, "POST", "/api/v1/admin/hobbies/" + hobbyId + "/content-types",
+				"{\"code\":\"EXTRA\",\"name\":{\"es\":\"Extra\"},\"collectible\":true,\"trackable\":true}"));
+		String draft = id(send(admin, "POST", "/api/v1/admin/content-types/" + extra + "/schemas", "{}"));
+		send(admin, "PUT", "/api/v1/admin/schemas/" + draft,
+				"{\"attributes\":[{\"key\":\"players\",\"label\":{\"es\":\"Jugadores\"},\"type\":\"INTEGER\"}]}");
+		assertThat(send(admin, "POST", "/api/v1/admin/schemas/" + draft + "/publish", "{}")).hasStatusOk();
+		String sleeves = id(send(admin, "POST", "/api/v1/admin/items",
+				"{\"hobby\":\"%s\",\"type\":\"EXTRA\",\"title\":\"Fundas\",\"attributes\":{}}".formatted(slug)));
+		assertThat(send(ana, "PUT", "/api/v1/me/items/" + sleeves,
+				"{\"inCollection\":true,\"purchasePriceCents\":500,\"currency\":\"EUR\"}")).hasStatusOk();
+
+		String dash = id(send(ana, "POST", "/api/v1/me/dashboards", "{\"name\":\"Todo\"}"));
+		MvcTestResult saved = send(ana, "PUT", "/api/v1/me/dashboards/" + dash, """
+				{"name":"Todo","visibility":"PRIVATE","isDefault":false,"version":0,"widgets":[
+				  {"widget":"COLLECTION_SUMMARY","w":6,"h":1},
+				  {"widget":"SECTION","w":12,"h":1,"config":{"title":"Mesa","hobby":"%s"}},
+				  {"widget":"RECENTLY_ADDED","w":4,"h":2},
+				  {"widget":"SECTION","w":12,"h":1,"config":{"title":"Extras","part":"EXTRA","level":2}},
+				  {"widget":"RECENTLY_ADDED","w":4,"h":2},
+				  {"widget":"COLLECTION_SUMMARY","w":6,"h":1},
+				  {"widget":"SECTION","w":12,"h":1,"config":{"title":"Aparte"}},
+				  {"widget":"NOTE","w":4,"h":1}]}
+				""".formatted(slug));
+		assertThat(saved).hasStatusOk();
+		String body = AuthTestSupport.contentOf(saved.getResponse());
+		// Nada de después de una sección pasa por encima de ella
+		assertThat(JsonPath.<List<Integer>>read(body, "$.widgets[*].y")).containsExactly(0, 1, 2, 4, 5, 5, 7, 8);
+		assertThat(JsonPath.<List<String>>read(body, "$.widgets[*].hobby")).containsExactly(null, slug, slug, slug, slug,
+				slug, null, null);
+		assertThat(JsonPath.<List<String>>read(body, "$.widgets[*].part")).containsExactly(null, null, null, "EXTRA",
+				"EXTRA", "EXTRA", null, null);
+		List<String> ids = JsonPath.read(body, "$.widgets[*].id");
+		assertThat(titles(dash, ids.get(2))).containsExactlyInAnyOrder("Catan", "Fundas");
+		assertThat(titles(dash, ids.get(4))).containsExactly("Fundas");
+		assertThat(send(ana, "GET", "/api/v1/dashboards/" + dash + "/widgets/" + ids.get(5) + "/data", null)).bodyJson()
+			.extractingPath("$.summary.collectionCount")
+			.isEqualTo(1);
+
+		// Un panel de una categoría: todo lo suyo y nada más
+		String only = id(send(ana, "POST", "/api/v1/me/dashboards",
+				"{\"name\":\"Juegos\",\"hobby\":\"%s\",\"part\":\"GAME\"}".formatted(slug)));
+		assertThat(send(ana, "GET", "/api/v1/me/dashboards/" + only, null)).bodyJson()
+			.extractingPath("$.partName")
+			.isEqualTo("Juego");
+		assertThat(send(ana, "POST", "/api/v1/me/widgets/preview",
+				"{\"widget\":\"COLLECTION_SUMMARY\",\"hobby\":\"%s\",\"part\":\"GAME\"}".formatted(slug)))
+			.bodyJson()
+			.extractingPath("$.summary.collectionCount")
+			.isEqualTo(1);
+		assertThat(send(ana, "POST", "/api/v1/me/dashboards",
+				"{\"name\":\"Mal\",\"hobby\":\"%s\",\"part\":\"NOPE\"}".formatted(slug)))
+			.hasStatus(HttpStatus.BAD_REQUEST);
+		// El de una categoría se elige aparte del de todo el hobby
+		assertThat(send(ana, "PUT", "/api/v1/me/preferences",
+				"{\"hobbyDashboard\":{\"hobby\":\"%s:GAME\",\"dashboardId\":\"%s\"}}".formatted(slug, only)))
+			.hasStatusOk();
+	}
+
+	private List<String> titles(String dashboard, String widget) {
+		return JsonPath.read(AuthTestSupport.contentOf(
+				send(ana, "GET", "/api/v1/dashboards/" + dashboard + "/widgets/" + widget + "/data", null).getResponse()),
+				"$.items[*].title");
+	}
+
 	@Test
 	void userComposesSavesAndSharesDashboard() {
 		// Dashboard por defecto creado desde la plantilla HOME

@@ -13,7 +13,12 @@ import java.util.UUID;
 public interface CollectionInsights {
 
 	/** @param hobbyId null = todos los hobbies */
-	Summary summary(UUID userId, UUID hobbyId, boolean publicView);
+	default Summary summary(UUID userId, UUID hobbyId, boolean publicView) {
+		return summary(userId, hobbyId, null, publicView);
+	}
+
+	/** @param part categoría del hobby ({@code ItemCatalog.parts}, ADR-245); null = todo el hobby */
+	Summary summary(UUID userId, UUID hobbyId, String part, boolean publicView);
 
 	/**
 	 * Items según {@code kind}, como mucho {@code limit}.
@@ -21,7 +26,13 @@ public interface CollectionInsights {
 	 *     está en un estado que se llama así (con «Jugando» no sale lo que se está viendo, ADR-172);
 	 *     null, todo lo que está en curso, lo llame como lo llame cada hobby (ADR-180)
 	 */
-	List<Entry> entries(UUID userId, UUID hobbyId, Kind kind, String trackingStatus, int limit, boolean publicView);
+	default List<Entry> entries(UUID userId, UUID hobbyId, Kind kind, String trackingStatus, int limit,
+			boolean publicView) {
+		return entries(userId, hobbyId, null, kind, trackingStatus, limit, publicView);
+	}
+
+	List<Entry> entries(UUID userId, UUID hobbyId, String part, Kind kind, String trackingStatus, int limit,
+			boolean publicView);
 
 	/** Recuento por estado de seguimiento, en el orden de estados del hobby. */
 	List<StatusCount> statusCounts(UUID userId, UUID hobbyId, boolean publicView);
@@ -31,16 +42,20 @@ public interface CollectionInsights {
 	 * {@code hobbyId} null, de todos los activos con seguimiento, sin repetir nombres. {@code code} es
 	 * {@code CÓDIGO@hobby:TIPO}; {@code count}, 0.
 	 */
-	List<StatusCount> trackingStates(UUID hobbyId);
+	default List<StatusCount> trackingStates(UUID hobbyId) {
+		return trackingStates(hobbyId, null);
+	}
+
+	List<StatusCount> trackingStates(UUID hobbyId, String part);
 
 	/**
 	 * El estado elegido. Un código suelto ({@code PLAYING}, {@code IN_PROGRESS}) es el primero que
 	 * significa eso en los hobbies que sigue la persona; vacío si ya no existe.
 	 */
-	java.util.Optional<StatusCount> trackingState(UUID userId, UUID hobbyId, String chosen);
+	java.util.Optional<StatusCount> trackingState(UUID userId, UUID hobbyId, String part, String chosen);
 
 	/** Cuántos hay en cada estado, por su nombre; sin hobby, solo los que tienen algo. */
-	List<StatusCount> namedCounts(UUID userId, UUID hobbyId, boolean publicView);
+	List<StatusCount> namedCounts(UUID userId, UUID hobbyId, String part, boolean publicView);
 
 	/** Hobbies activos que sigue el usuario. */
 	List<FollowedHobby> followedHobbies(UUID userId);
@@ -82,7 +97,7 @@ public interface CollectionInsights {
 	 * Gasto y valor por periodos, para los widgets (ADR-194). Solo para su dueño.
 	 * @param hobbyId null = todos; {@code period}: WEEK, MONTH o YEAR (otro valor, MONTH)
 	 */
-	MoneyTrend money(UUID userId, UUID hobbyId, String period);
+	MoneyTrend money(UUID userId, UUID hobbyId, String part, String period);
 
 	/** @param previousCents lo gastado en el mismo tramo del anterior; {@code valueChangeCents} null si no se sabe */
 	record MoneyTrend(String currency, String period, long spentCents, long previousCents, long valueCents,
@@ -101,6 +116,9 @@ public interface CollectionInsights {
 	 * por id de item.
 	 */
 	Map<UUID, Owned> owned(UUID userId, java.util.Collection<UUID> itemIds);
+
+	/** De {@code itemIds}, los que esa persona sigue: tienen estado. */
+	java.util.Set<UUID> tracked(UUID userId, java.util.Collection<UUID> itemIds);
 
 	/** @param condition estado físico ({@code MINT}, {@code GOOD}…); null si no lo indicó */
 	record Owned(UUID userItemId, UUID itemId, UUID hobbyId, int quantity, String condition) {

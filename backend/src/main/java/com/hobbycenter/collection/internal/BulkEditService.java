@@ -34,10 +34,12 @@ class BulkEditService {
 		FOR_TRADE,
 		/** Llevar o dejar de llevar a vender ({@code forSale}, ADR-232). */
 		FOR_SALE,
-		/** Un dato propio, p. ej. la ubicación ({@code attributeName}, {@code attributeValue}; vacío lo quita). */
+		/** Un dato propio, p. ej. el número de serie ({@code attributeName}, {@code attributeValue}; vacío lo quita). */
 		ATTRIBUTE,
 		/** Idioma de todas las copias de cada carta ({@code language}; vacío lo quita, ADR-189). */
 		LANGUAGE,
+		/** Dónde se guarda ({@code location}; vacío lo quita, ADR-249). */
+		LOCATION,
 		/** Quitar de la colección (se conserva la wishlist y el seguimiento). */
 		REMOVE_FROM_COLLECTION,
 		/** Quitar de la wishlist. */
@@ -48,7 +50,7 @@ class BulkEditService {
 	}
 
 	record Request(List<UUID> itemIds, Action action, String trackingStatus, UUID listId, String visibility,
-			Boolean forTrade, String attributeName, String attributeValue, String language, Boolean forSale) {
+			Boolean forTrade, String attributeName, String attributeValue, String language, Boolean forSale, String location) {
 	}
 
 	record Failure(UUID itemId, String error) {
@@ -173,6 +175,13 @@ class BulkEditService {
 				patch(userId, itemId, new UserItemRequest(null, null, null, null, null, null, null, null, null, null, null,
 						null, null, null, null, null, null, null, null, r.language() == null || r.language().isBlank()
 								? Map.of() : Map.of(r.language(), current.getQuantity())));
+			}
+			case LOCATION -> {
+				if (!current.isInCollection()) {
+					throw ApiException.unprocessable("not-in-collection", "Only items in the collection have a location");
+				}
+				patch(userId, itemId, new UserItemRequest(null, null, null, null, null, null, null, null, null, null, null,
+						null, null, null, null, null, null, null, null, null, r.location() == null ? "" : r.location()));
 			}
 			case REMOVE_FROM_COLLECTION -> patch(userId, itemId, new UserItemRequest(false, null, null, null, null, null,
 					null, null, null, null, null, null, null, null, null, null));

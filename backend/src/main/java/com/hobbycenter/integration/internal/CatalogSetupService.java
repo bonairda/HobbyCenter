@@ -51,8 +51,12 @@ class CatalogSetupService implements SetupChecks {
 
 	private final HobbyCatalog hobbies;
 
+	private final com.hobbycenter.configuration.SystemSettings settings;
+
 	CatalogSetupService(IntegrationRepository integrations, IntegrationJobRepository jobs, ExternalReferenceRepository refs,
-			List<CatalogConnector> connectors, IntegrationService service, HobbyCatalog hobbies) {
+			List<CatalogConnector> connectors, IntegrationService service, HobbyCatalog hobbies,
+			com.hobbycenter.configuration.SystemSettings settings) {
+		this.settings = settings;
 		this.integrations = integrations;
 		this.jobs = jobs;
 		this.refs = refs;
@@ -132,7 +136,10 @@ class CatalogSetupService implements SetupChecks {
 					.allMatch(s -> s.imported() > 0);
 		boolean keys = sources.stream().filter(Source::needsCredentials).noneMatch(s -> "NEEDS_CREDENTIALS".equals(s.state()));
 		return List.of(new SetupCheck("catalog", Level.REQUIRED, seeded, "/admin/setup", "integration.manage", 30),
-				new SetupCheck("catalogKeys", Level.RECOMMENDED, keys, "/admin/integrations", "integration.manage", 31));
+				new SetupCheck("catalogKeys", Level.RECOMMENDED, keys, "/admin/integrations", "integration.manage", 31),
+				new SetupCheck("dataSources", Level.REQUIRED,
+						settings.getBoolean(IntegrationSettingDefinitions.SOURCES_REVIEWED, false), "/admin/settings",
+						"config.settings.write", 32));
 	}
 
 }

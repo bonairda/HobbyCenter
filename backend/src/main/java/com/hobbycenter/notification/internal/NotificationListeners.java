@@ -190,6 +190,13 @@ class NotificationListeners {
 				Map.of("title", e.title(), "borrower", e.borrower(), "loanId", e.loanId().toString()));
 	}
 
+	/** Un apunte del calendario de la persona (ADR-244): enlaza al mes en el que está. */
+	@ApplicationModuleListener
+	void on(com.hobbycenter.collection.CollectionEvents.CalendarNoteDue e) {
+		notify(e.userId(), NotificationType.CALENDAR_NOTE, null, Map.of("title", e.title(), "day",
+				e.day().toString(), "route", "/h/" + e.hobby() + "/releases?month=" + e.day().toString().substring(0, 7)));
+	}
+
 	/** Alguien apunta que te ha prestado algo: lo ves en «Me han prestado». */
 	@ApplicationModuleListener
 	void on(com.hobbycenter.collection.CollectionEvents.LoanRecorded e) {

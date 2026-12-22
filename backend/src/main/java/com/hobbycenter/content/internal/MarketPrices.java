@@ -3,6 +3,7 @@ package com.hobbycenter.content.internal;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.Set;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -30,10 +31,11 @@ class MarketPrices {
 	private static final String PRODUCT = "cardmarketId";
 
 	private static final Map<String, String> GAMES = Map.of("MAGIC", "Magic", "POKEMON", "Pokemon", "YUGIOH", "YuGiOh",
-			"ONE_PIECE", "OnePiece");
+			"ONE_PIECE", "OnePiece", "LORCANA", "Lorcana", "DIGIMON", "Digimon", "STAR_WARS_UNLIMITED", "StarWarsUnlimited",
+			"DRAGON_BALL", "DragonBallSuper", "FLESH_AND_BLOOD", "FleshAndBlood");
 
-	/** La fuente de One Piece da el precio de TCGplayer, no el de Cardmarket (ADR-230). */
-	private static final String FROM_TCGPLAYER = "ONE_PIECE";
+	/** Las fuentes de estos dan el precio de Cardmarket; las de los demás, el de TCGplayer (ADR-230, ADR-246). */
+	private static final Set<String> FROM_CARDMARKET = Set.of("MAGIC", "POKEMON", "YUGIOH");
 
 	private final HobbyCatalog catalog;
 
@@ -57,7 +59,7 @@ class MarketPrices {
 		}
 		boolean shown = cents != null && cents >= minCents();
 		return new MarketPrice(shown ? cents : null, shown ? currency(attributes, g) : null, url,
-				g.group() != null && FROM_TCGPLAYER.equals(attributes.get(g.group())) ? "TCGPLAYER" : "CARDMARKET");
+				g.group() == null || FROM_CARDMARKET.contains(String.valueOf(attributes.get(g.group()))) ? "CARDMARKET" : "TCGPLAYER");
 	}
 
 	/** Céntimos de mercado; vacío si no los hay. */

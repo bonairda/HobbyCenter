@@ -8,8 +8,8 @@ import java.util.UUID;
 /** Lectura de noticias para otros módulos (widget de noticias del dashboard). */
 public interface NewsCatalog {
 
-	/** Últimas noticias visibles de esos hobbies, de la más reciente a la más antigua. */
-	List<NewsEntry> latest(Collection<UUID> hobbyIds, int limit);
+	/** Últimas noticias visibles de esos hobbies, de la más reciente a la más antigua; con {@code section}, solo las de esa sección. */
+	List<NewsEntry> latest(Collection<UUID> hobbyIds, String section, int limit);
 
 	/**
 	 * @param url enlace a la noticia original (fuera de la plataforma)

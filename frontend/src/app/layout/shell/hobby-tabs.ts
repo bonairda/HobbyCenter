@@ -30,11 +30,13 @@ export function primarySections<T extends { id: string }>(
 /**
  * Secciones del hobby en el que estás (las entradas de su menú), en pestañas encima de la página.
  * El menú lateral lleva solo el hobby (ADR-114). Salen las primeras del orden del menú, que decide
- * la administración por hobby; las demás, en «Más». En el móvil, una fila con la sección en la que
- * estás, que abre las demás en cuadrícula (ADR-221); en el inicio van en su lanzador (ADR-172).
+ * la administración por hobby; las demás, en «Más». En el móvil no hay
+ * pestañas: las secciones van en el botón del centro (ADR-236, ADR-239), y aquí solo queda, en el inicio
+ * del hobby, el buscador con el juego elegido.
  */
 @Component({
   selector: 'hc-hobby-tabs',
+  host: { '[class.empty]': 'mobile() && !atHome()' },
   imports: [
     MatTabsModule,
     MatMenuModule,
@@ -46,29 +48,20 @@ export function primarySections<T extends { id: string }>(
   template: `
     <ng-container *transloco="let t">
       @if (mobile()) {
-        <!-- Móvil: una sola fila, y las secciones en una cuadrícula (ADR-221) -->
+        <!-- Móvil: el buscador y el juego, solo en el inicio; las secciones, en el botón del centro (ADR-239) -->
         <div class="strip">
-          @if (atHome()) {
-            <!-- En el inicio las secciones ya están en su lanzador (ADR-172): aquí, el buscador -->
-            <form class="find" role="search" (submit)="$event.preventDefault(); find(box.value)">
-              <mat-icon aria-hidden="true">search</mat-icon>
-              <input
-                #box
-                type="search"
-                enterkeyhint="search"
-                [placeholder]="
-                  t('hobbySearch.placeholder', { name: section()?.label ?? hobby().name })
-                "
-                [attr.aria-label]="t('hobbySearch.label', { name: hobby().name })"
-              />
-            </form>
-          } @else {
-            <button type="button" class="where" [matMenuTriggerFor]="placesMenu">
-              <mat-icon aria-hidden="true">{{ here()?.icon || 'apps' }}</mat-icon>
-              <span>{{ here()?.label ?? t('nav.sections') }}</span>
-              <mat-icon aria-hidden="true">arrow_drop_down</mat-icon>
-            </button>
-          }
+          <form class="find" role="search" (submit)="$event.preventDefault(); find(box.value)">
+            <mat-icon aria-hidden="true">search</mat-icon>
+            <input
+              #box
+              type="search"
+              enterkeyhint="search"
+              [placeholder]="
+                t('hobbySearch.placeholder', { name: section()?.label ?? hobby().name })
+              "
+              [attr.aria-label]="t('hobbySearch.label', { name: hobby().name })"
+            />
+          </form>
           @if (section(); as s) {
             <a
               class="section"
@@ -81,19 +74,6 @@ export function primarySections<T extends { id: string }>(
             </a>
           }
         </div>
-        <mat-menu #placesMenu="matMenu" class="hc-grid-menu">
-          @for (item of hobby().items; track item.id) {
-            <a
-              mat-menu-item
-              [routerLink]="item.route"
-              [class.is-active]="item === here()"
-              [attr.aria-current]="item === here() ? 'page' : null"
-            >
-              <mat-icon>{{ item.icon || 'chevron_right' }}</mat-icon>
-              {{ item.label }}
-            </a>
-          }
-        </mat-menu>
       } @else {
         @if (section(); as s) {
           <div class="section">
@@ -158,6 +138,9 @@ export function primarySections<T extends { id: string }>(
       display: block;
       margin: -8px 0 20px;
     }
+    :host(.empty) {
+      display: none;
+    }
     .tabs {
       --mat-tab-divider-color: var(--mat-sys-outline-variant);
     }
@@ -200,7 +183,6 @@ export function primarySections<T extends { id: string }>(
       justify-content: space-between;
       gap: 8px;
     }
-    .where,
     .strip .section {
       display: inline-flex;
       flex-wrap: nowrap;
@@ -330,13 +312,6 @@ export class HobbyTabs {
   protected readonly atHome = computed(
     () => this.url().split(/[?#]/)[0] === '/h/' + this.hobby().slug,
   );
-
-  /** La sección en la que estás; en una ficha o una pantalla suelta, ninguna. */
-  protected readonly here = computed(() => {
-    const route = this.place();
-    const home = this.hobby().items[0]?.route;
-    return this.hobby().items.find((i) => i.route === route && i.route !== home);
-  });
 
   protected readonly mobile = toSignal(
     inject(BreakpointObserver)

@@ -28,7 +28,7 @@ Campos de cada una:
 - **TheCocktailDB:** identificador `idDrink`, título `strDrink`, descripción `strInstructions`, imagen `strDrinkThumb`; `strCategory`, `strGlass`.
 - **Apple:** identificador `collectionId`, título `collectionName`, imagen `artworkUrl600`, enlace `collectionViewUrl`; `artistName`, `primaryGenreName`, `trackCount`.
 
-One Piece ya no hace falta: tiene su propio conector desde la 0.28.11 ([ADR-230](../08-registro-decisiones.md#adr-230)).
+Música ya no hace falta: tiene su propio conector, con ediciones, desde la 0.28.12 ([ADR-234](../08-registro-decisiones.md#adr-234)). One Piece tampoco: tiene su propio conector desde la 0.28.11 ([ADR-230](../08-registro-decisiones.md#adr-230)).
 
 ## Las que responden pero no se han importado
 

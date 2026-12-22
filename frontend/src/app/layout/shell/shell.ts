@@ -1,5 +1,6 @@
 import { Activity } from '../../core/network/activity';
 import { BottomBar } from './bottom-bar';
+import { OutboxStatus } from '../../core/network/outbox';
 import { ConnectionService } from '../../core/network/connection.service';
 import { GlobalSearch } from './global-search';
 import { HobbyTabs } from './hobby-tabs';
@@ -134,6 +135,8 @@ export class Shell {
   }
   /** Sin conexión: se avisa y se sigue mostrando lo ya cargado. */
   protected readonly offline = inject(ConnectionService).offline;
+  /** Cambios guardados en el dispositivo que faltan por enviar (ADR-251). */
+  protected readonly waiting = inject(OutboxStatus).waiting;
   private readonly api = inject(Api);
   protected readonly theme = inject(ThemeService);
   protected readonly language = inject(LanguageService);
@@ -218,16 +221,16 @@ export class Shell {
    * visitando; el resto, con «Ver todos».
    */
   protected readonly visibleHobbies = computed(() => {
-    const all = this.navigation.nav().hobbies;
+    const current = this.currentHobby();
+    const all = this.navigation.nav().hobbies.filter((h) => !h.hidden || h.slug === current);
     const mine = this.followed.slugs();
     if (!this.auth.isAuthenticated() || mine.length === 0 || this.showAllHobbies()) return all;
-    const current = this.currentHobby();
     return all
       .filter((h) => mine.includes(h.slug) || h.slug === current)
       .sort((a, b) => rank(mine, a.slug) - rank(mine, b.slug));
   });
   protected readonly hiddenHobbies = computed(
-    () => this.navigation.nav().hobbies.length - this.visibleHobbies().length,
+    () => this.navigation.hobbies().length - this.visibleHobbies().length,
   );
 
   protected toggleAllHobbies(): void {

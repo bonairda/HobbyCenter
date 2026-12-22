@@ -134,7 +134,11 @@ class MoneyService {
 
 	private final Clock clock;
 
-	MoneyService(UserItemRepository userItems, ValuationService valuation, HobbyRules rules, ItemRefs refs, Clock clock) {
+	private final com.hobbycenter.content.ItemCatalog catalog;
+
+	MoneyService(UserItemRepository userItems, ValuationService valuation, HobbyRules rules, ItemRefs refs, Clock clock,
+			com.hobbycenter.content.ItemCatalog catalog) {
+		this.catalog = catalog;
 		this.userItems = userItems;
 		this.valuation = valuation;
 		this.rules = rules;
@@ -144,14 +148,19 @@ class MoneyService {
 
 	/**
 	 * @param hobbyId null = todos los hobbies
+	 * @param part categoría del hobby (ADR-245); null = todo el hobby
 	 * @param at un día del periodo que se mira (null = el de ahora)
 	 */
 	@Transactional(readOnly = true)
-	CollectionMoneyView of(UUID userId, UUID hobbyId, Period period, LocalDate at) {
+	CollectionMoneyView of(UUID userId, UUID hobbyId, String part, Period period, LocalDate at) {
 		LocalDate today = LocalDate.now(clock);
 		HobbyRules.Visibility vis = rules.visibility();
 		List<UserItem> all = userItems.findByUser(userId).stream().filter(vis::inCollection).toList();
-		List<UserItem> owned = all.stream().filter(u -> hobbyId == null || u.getHobbyId().equals(hobbyId)).toList();
+		List<UserItem> inHobby = all.stream().filter(u -> hobbyId == null || u.getHobbyId().equals(hobbyId)).toList();
+		java.util.Set<UUID> inPart = part == null || hobbyId == null ? null
+				: catalog.inPart(inHobby.stream().map(UserItem::getItemId).toList(), hobbyId, part);
+		List<UserItem> owned = inPart == null ? inHobby
+				: inHobby.stream().filter(u -> inPart.contains(u.getItemId())).toList();
 
 		Map<UUID, UUID> editions = new HashMap<>();
 		owned.forEach(u -> editions.put(u.getItemId(), u.getEditionId()));
@@ -181,19 +190,25 @@ class MoneyService {
 		long value = 0;
 		long comparedPaid = 0;
 		long comparedValue = 0;
+		Map<UUID, List<Long>> copies = valuation.copyValues(userId, currency);
 		for (UserItem u : owned) {
 			Estimate e = estimates.get(u.getItemId());
-			if (e == null || !e.currency().equals(currency)) {
+			boolean known = e != null && e.currency().equals(currency);
+			List<Long> own = copies.getOrDefault(u.getItemId(), List.of()).stream().limit(u.getQuantity()).toList();
+			if (!known && own.isEmpty()) {
 				continue;
 			}
-			value += e.valueCents() * u.getQuantity();
+			long worth = sumOf(own) + (known ? e.valueCents() * (u.getQuantity() - own.size()) : 0);
+			value += worth;
 			if (u.getPurchasePriceCents() != null && currency(u).equals(currency)) {
 				comparedPaid += u.getPurchasePriceCents() * u.getQuantity();
-				comparedValue += e.valueCents() * u.getQuantity();
+				comparedValue += worth;
 			}
 		}
 
-		List<DayValue> days = valuation.valueDays(userId, hobbyId, currency, period.plus(first, -1));
+		Map<UUID, List<ItemPrice>> prices = valuation.priceDays(editions.keySet());
+		List<DayValue> days = inPart == null ? valuation.valueDays(userId, hobbyId, currency, period.plus(first, -1))
+				: rebuilt(owned, prices, currency, period, first, now);
 		List<MoneyPeriodView> periods = new ArrayList<>();
 		for (LocalDate s = first; !s.isAfter(now); s = period.plus(s, 1)) {
 			LocalDate until = period.plus(s, 1);
@@ -216,7 +231,6 @@ class MoneyService {
 
 		Long worthNow = worth(periods, chosen);
 		Long worthBefore = last(days, previous, chosen);
-		Map<UUID, List<ItemPrice>> prices = valuation.priceDays(editions.keySet());
 		List<Moved> moved = movers(owned, estimates, prices, currency, chosen, end, current);
 		List<Moved> up = moved.stream()
 			.filter(m -> m.diff() > 0)
@@ -255,6 +269,37 @@ class MoneyService {
 					.filter(h -> all.stream().anyMatch(u -> u.getHobbyId().equals(h.id())))
 					.map(h -> h.slug())
 					.toList());
+	}
+
+	private static long sumOf(List<Long> cents) {
+		return cents.stream().mapToLong(Long::longValue).sum();
+	}
+
+	/**
+	 * Lo que valía al acabar cada periodo. De una categoría no se apunta cada noche: se saca de los precios
+	 * guardados de lo que ya se tenía ese día.
+	 */
+	private static List<DayValue> rebuilt(List<UserItem> owned, Map<UUID, List<ItemPrice>> prices, String currency,
+			Period period, LocalDate first, LocalDate now) {
+		List<DayValue> out = new ArrayList<>();
+		for (LocalDate s = first; !s.isAfter(now); s = period.plus(s, 1)) {
+			LocalDate end = s;
+			long sum = 0;
+			for (UserItem u : owned) {
+				if (day(u).isBefore(end)) {
+					sum += u.getQuantity() * prices.getOrDefault(u.getItemId(), List.of())
+						.stream()
+						.filter(p -> p.currency().equals(currency) && p.day().isBefore(end))
+						.reduce((a, b) -> b)
+						.map(ItemPrice::cents)
+						.orElse(0L);
+				}
+			}
+			if (sum > 0) {
+				out.add(new DayValue(end.minusDays(1), sum));
+			}
+		}
+		return out;
 	}
 
 	private static List<Moved> movers(List<UserItem> owned, Map<UUID, Estimate> estimates,

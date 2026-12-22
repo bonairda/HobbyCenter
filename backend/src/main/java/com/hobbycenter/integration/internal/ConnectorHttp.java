@@ -62,6 +62,8 @@ final class ConnectorHttp {
 
 	private boolean minuteLimit;
 
+	private boolean busyIsLimit;
+
 	/** Separación entre peticiones según el límite que anuncia el proveedor. */
 	private volatile Duration learned = Duration.ZERO;
 
@@ -157,7 +159,7 @@ final class ConnectorHttp {
 				return null;
 			}
 			// Límite de peticiones: no es un fallo, hay que esperar lo que pida el proveedor (ADR-136)
-			if (status == 429) {
+			if (status == 429 || (status == 503 && busyIsLimit)) {
 				Instant now = clock.instant();
 				Instant until = now.plus(retryAfter(response));
 				if (deadline == null) {
@@ -203,6 +205,12 @@ final class ConnectorHttp {
 	/** El proveedor dice en {@code X-RateLimit-Limit} cuántas peticiones por minuto admite: se va a ese ritmo. */
 	ConnectorHttp followingMinuteLimit() {
 		this.minuteLimit = true;
+		return this;
+	}
+
+	/** El proveedor contesta 503 cuando está ocupado y pide volver luego (MusicBrainz): se espera como en un 429. */
+	ConnectorHttp waitingWhenBusy() {
+		this.busyIsLimit = true;
 		return this;
 	}
 

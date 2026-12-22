@@ -13,6 +13,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
+import { takeSteamGamesOut } from '../../api/fn/steam-controller/take-steam-games-out';
 import { addSteamGames } from '../../api/fn/steam-controller/add-steam-games';
 import { confirmSteamLink } from '../../api/fn/steam-controller/confirm-steam-link';
 import { getMySteam } from '../../api/fn/steam-controller/get-my-steam';
@@ -36,7 +37,7 @@ const PAGE_SIZE = 50;
 
 /**
  * Steam (/steam, ADR-133): vincular la cuenta, ver juegos, horas y logros, y revisar qué juegos se
- * añaden a la colección. Mientras se actualiza, la página se refresca sola.
+ * les pone estado. Mientras se actualiza, la página se refresca sola.
  */
 @Component({
   selector: 'hc-steam-page',
@@ -84,7 +85,6 @@ export class SteamPage implements OnInit {
   protected readonly q = signal('');
   protected readonly selected = signal<ReadonlySet<string>>(new Set());
   protected readonly open = signal<string | null>(null);
-  protected withStatus = true;
 
   protected readonly peak = computed(() =>
     Math.max(1, ...(this.account()?.stats?.history ?? []).map((d) => d.minutes)),
@@ -253,7 +253,7 @@ export class SteamPage implements OnInit {
   }
 
   protected canAdd(g: SteamGameView): boolean {
-    return !!g.itemId && !g.inCollection;
+    return !!g.itemId && !g.tracked;
   }
 
   protected toggle(appId: string, on: boolean): void {
@@ -265,12 +265,23 @@ export class SteamPage implements OnInit {
     });
   }
 
+  /** Lo que entró en la colección cuando iba allí: fuera, con su estado (ADR-243). */
+  protected async takeOut(): Promise<void> {
+    if (!(await this.dialogs.confirm(this.i18n.translate('steam.takeOutConfirm')))) return;
+    await this.run(async () => {
+      const r = await this.api.invoke(takeSteamGamesOut);
+      this.notify('steam.takenOut', { count: r.added });
+      this.account.set(await this.api.invoke(getMySteam));
+      await this.reload();
+    });
+  }
+
   /** @param all todos los que faltan, o solo los marcados */
   protected add(all: boolean): Promise<void> {
     const appIds = all ? undefined : [...this.selected()];
     return this.run(async () => {
       const r = await this.api.invoke(addSteamGames, {
-        body: { appIds, withStatus: this.withStatus },
+        body: { appIds },
       });
       this.selected.set(new Set());
       this.notify(

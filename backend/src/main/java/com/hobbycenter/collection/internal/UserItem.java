@@ -70,6 +70,10 @@ class UserItem {
 	@JdbcTypeCode(SqlTypes.JSON)
 	private Map<String, Integer> languages = new HashMap<>();
 
+	/** Dónde la guarda (ADR-249). */
+	@Column(length = 60)
+	private String location;
+
 	private UUID contentTypeId;
 
 	private boolean inCollection;
@@ -216,6 +220,9 @@ class UserItem {
 		this.forTrade |= other.forTrade;
 		this.forSale |= other.forSale;
 		this.inWishlist |= other.inWishlist;
+		if (this.location == null) {
+			this.location = other.location;
+		}
 		if (this.trackingStatus == null) {
 			this.trackingStatus = other.trackingStatus;
 		}
@@ -276,6 +283,14 @@ class UserItem {
 
 	Map<String, Integer> getLanguages() {
 		return languages;
+	}
+
+	String getLocation() {
+		return location;
+	}
+
+	void setLocation(String location) {
+		this.location = location;
 	}
 
 	void setLanguages(Map<String, Integer> languages) {

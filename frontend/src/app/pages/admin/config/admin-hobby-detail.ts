@@ -18,6 +18,7 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../../api/api';
 import { activateHobby } from '../../../api/fn/admin-config-controller/activate-hobby';
+import { changeHobbyVisibility } from '../../../api/fn/admin-config-controller/change-hobby-visibility';
 import { archiveHobby } from '../../../api/fn/admin-config-controller/archive-hobby';
 import { createCategory } from '../../../api/fn/admin-taxonomy-menu-controller/create-category';
 import { createContentType } from '../../../api/fn/admin-config-controller/create-content-type';
@@ -204,6 +205,17 @@ export class AdminHobbyDetail implements OnInit {
     await this.run(async () =>
       this.setHobby(await this.api.invoke(activateHobby, { id: this.id() })),
     );
+  }
+
+  protected readonly visibilities = ['AUTO', 'VISIBLE', 'HIDDEN'] as const;
+
+  async changeVisibility(visibility: AdminHobbyView['visibility']): Promise<void> {
+    await this.run(async () => {
+      this.setHobby(
+        await this.api.invoke(changeHobbyVisibility, { id: this.id(), body: { visibility } }),
+      );
+      await this.navigation.refresh();
+    });
   }
 
   async archive(): Promise<void> {

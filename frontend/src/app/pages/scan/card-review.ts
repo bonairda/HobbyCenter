@@ -320,7 +320,9 @@ const PAGE = 60;
     .options {
       display: flex;
       gap: 8px;
-      overflow-x: auto;
+      flex-wrap: wrap;
+      max-height: 260px;
+      overflow: hidden auto;
       padding: 6px 0;
       button {
         flex: 0 0 76px;

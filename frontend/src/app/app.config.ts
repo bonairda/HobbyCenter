@@ -28,6 +28,7 @@ import { LanguageService } from './core/i18n/language.service';
 import { ThemeService } from './core/theme/theme.service';
 import { provideApiConfiguration } from './api/api-configuration';
 import { connectionInterceptor } from './core/network/connection.service';
+import { outboxInterceptor } from './core/network/outbox';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { acceptLanguageInterceptor } from './core/i18n/accept-language.interceptor';
 import { AuthService } from './core/auth/auth.service';
@@ -53,6 +54,8 @@ export const appConfig: ApplicationConfig = {
       withFetch(),
       withInterceptors([
         acceptLanguageInterceptor,
+        // Antes que la sesión: si al renovarla tampoco se llega, el cambio se guarda igual (ADR-251)
+        outboxInterceptor,
         authInterceptor,
         connectionInterceptor,
         activityInterceptor,
@@ -83,7 +86,15 @@ export const appConfig: ApplicationConfig = {
       inject(AppearanceService).init();
       inject(LanguageService).init();
       // Recupera la sesión (cookie de refresh) antes de resolver las rutas protegidas.
-      return inject(AuthService).init();
+      const session = inject(AuthService).init();
+      // Lo cambiado sin conexión (ADR-251) se carga aparte y envía lo que quedase. Después de la
+      // sesión: si no, el menú se da por cargado estando vacío y se pierde la sección elegida
+      const injector = inject(Injector);
+      void session
+        .then(() => import('./core/network/outbox.service'))
+        .then((m) => injector.get(m.Outbox))
+        .catch(() => undefined);
+      return session;
     }),
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),

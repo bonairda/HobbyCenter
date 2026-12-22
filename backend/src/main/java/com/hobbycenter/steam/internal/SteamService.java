@@ -51,8 +51,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Cuenta de Steam de una persona (ADR-133): vincularla, ver sus juegos y logros y pasarlos a su
- * colección.
+ * Cuenta de Steam de una persona (ADR-133): vincularla, ver sus juegos y logros y apuntar el
+ * estado de cada uno en su seguimiento.
  *
  * <p>
  * Se vincula en dos pasos. Steam confirma quién es (OpenID 2.0) y el navegador vuelve con un código
@@ -229,7 +229,7 @@ class SteamService {
 
 	private SteamStatsView stats(UUID userId) {
 		List<Game> games = store.games(userId);
-		Set<UUID> owned = owned(userId, games);
+		Set<UUID> tracked = tracked(userId, games);
 		LocalDate today = LocalDate.now(clock);
 		LocalDate since = today.minusDays(HISTORY_DAYS - 1L);
 		Map<LocalDate, Integer> played = store.playtime(userId, since);
@@ -238,14 +238,15 @@ class SteamService {
 			.toList();
 		long toAdd = games.stream()
 			.map(Game::itemId)
-			.filter(id -> id != null && !owned.contains(id))
+			.filter(id -> id != null && !tracked.contains(id))
 			.distinct()
 			.count();
 		return new SteamStatsView(games.size(), games.stream().mapToLong(Game::minutes).sum(),
 				games.stream().mapToLong(Game::minutes2Weeks).sum(), games.stream().filter(g -> g.minutes() == 0).count(),
 				games.stream().mapToLong(Game::unlocked).sum(), games.stream().mapToLong(Game::achievements).sum(),
 				games.stream().filter(SteamService::perfect).count(), toAdd,
-				games.stream().filter(g -> g.itemId() == null).count(), history);
+				games.stream().filter(g -> g.itemId() == null).count(),
+				collection.bare(userId, itemIds(games)).size(), history);
 	}
 
 	enum Filter {
@@ -263,13 +264,13 @@ class SteamService {
 	PageResponse<SteamGameView> games(UUID userId, String q, Filter filter, Sort sort, int page, int size) {
 		account(userId);
 		List<Game> all = store.games(userId);
-		Set<UUID> owned = owned(userId, all);
+		Set<UUID> tracked = tracked(userId, all);
 		String text = plain(q);
 		List<Game> rows = all.stream()
 			.filter(g -> text.isEmpty() || plain(g.name()).contains(text))
 			.filter(g -> switch (filter) {
 				case ALL -> true;
-				case TO_ADD -> g.itemId() != null && !owned.contains(g.itemId());
+				case TO_ADD -> g.itemId() != null && !tracked.contains(g.itemId());
 				case UNPLAYED -> g.minutes() == 0;
 				case PERFECT -> perfect(g);
 				case NOT_FOUND -> g.itemId() == null;
@@ -279,7 +280,7 @@ class SteamService {
 		int length = Math.clamp(size, 1, 100);
 		int index = Math.clamp(page, 0, 100_000);
 		List<Game> slice = rows.stream().skip((long) index * length).limit(length).toList();
-		return new PageResponse<>(views(slice, owned), index, length, rows.size(), (rows.size() + length - 1) / length);
+		return new PageResponse<>(views(slice, tracked), index, length, rows.size(), (rows.size() + length - 1) / length);
 	}
 
 	private static Comparator<Game> comparator(Sort sort) {
@@ -299,7 +300,7 @@ class SteamService {
 	/** Lo que se ha jugado en Steam a un item, si la persona lo tiene allí. */
 	Optional<SteamGameView> gameOfItem(UUID userId, UUID itemId) {
 		List<Game> games = store.gamesOfItem(userId, itemId).stream().limit(1).toList();
-		return views(games, owned(userId, games)).stream().findFirst();
+		return views(games, tracked(userId, games)).stream().findFirst();
 	}
 
 	/** Logros de un juego: primero los conseguidos, del más reciente al más antiguo. */
@@ -319,29 +320,45 @@ class SteamService {
 			.toList();
 	}
 
-	// --- Colección ----------------------------------------------------------------------------------
+	// --- Seguimiento --------------------------------------------------------------------------------
 
 	/**
-	 * Añade juegos a la colección.
-	 * @param appIds null = todos los que faltan
-	 * @param withStatus los pone además en «jugando» o «pendiente» según lo jugado
+	 * Pone el estado de los juegos. Nunca entran en la colección, que es para lo físico (ADR-243).
+	 * @param appIds null = todos los que no tienen
 	 */
-	SteamAddResultView add(UUID userId, List<String> appIds, boolean withStatus) {
+	SteamAddResultView add(UUID userId, List<String> appIds) {
 		account(userId);
 		if (appIds != null && appIds.size() > MAX_ADD) {
 			throw ApiException.badRequest("validation", "appIds: at most " + MAX_ADD);
 		}
 		Set<String> wanted = appIds == null ? null : new HashSet<>(appIds);
-		int added = 0;
+		return each(store.games(userId)
+			.stream()
+			.filter(g -> g.itemId() != null && (wanted == null || wanted.contains(g.appId())))
+			.toList(), g -> collection.track(userId, g.itemId(), suggestedStatus(g), false));
+	}
+
+	/** Lo que entró de Steam en la colección cuando iba allí: sale y se queda con su estado. */
+	SteamAddResultView takeOut(UUID userId) {
+		account(userId);
+		List<Game> games = store.games(userId);
+		Set<UUID> bare = collection.bare(userId, itemIds(games));
+		return each(games.stream().filter(g -> g.itemId() != null && bare.contains(g.itemId())).toList(), g -> {
+			// Primero el estado: sin él ni colección, no quedaría nada suyo
+			collection.track(userId, g.itemId(), suggestedStatus(g), false);
+			collection.takeOut(userId, g.itemId());
+			return true;
+		});
+	}
+
+	private static SteamAddResultView each(List<Game> games, java.util.function.Predicate<Game> action) {
+		int changed = 0;
 		int failed = 0;
 		String error = null;
-		for (Game g : store.games(userId)) {
-			if (g.itemId() == null || (wanted != null && !wanted.contains(g.appId()))) {
-				continue;
-			}
+		for (Game g : games) {
 			try {
-				if (collection.addOwned(userId, g.itemId(), withStatus ? suggestedStatus(g) : null)) {
-					added++;
+				if (action.test(g)) {
+					changed++;
 				}
 			}
 			catch (ApiException ex) {
@@ -349,12 +366,12 @@ class SteamService {
 				error = ex.type();
 			}
 		}
-		return new SteamAddResultView(added, failed, error);
+		return new SteamAddResultView(changed, failed, error);
 	}
 
-	/** Jugado estas dos semanas: en curso; sin estrenar: pendiente; si no, no se sabe si lo terminó. */
+	/** Con todos los logros, terminado; jugado estas dos semanas, en curso; sin estrenar, pendiente; el resto, en pausa. */
 	static String suggestedStatus(Game g) {
-		return g.minutes2Weeks() > 0 ? "IN_PROGRESS" : g.minutes() == 0 ? "PLANNED" : null;
+		return perfect(g) ? "COMPLETED" : g.minutes2Weeks() > 0 ? "IN_PROGRESS" : g.minutes() == 0 ? "PLANNED" : "ON_HOLD";
 	}
 
 	// --- Administración ---------------------------------------------------------------------------------
@@ -404,12 +421,15 @@ class SteamService {
 		return g.achievements() > 0 && g.unlocked() >= g.achievements();
 	}
 
-	private Set<UUID> owned(UUID userId, List<Game> games) {
-		List<UUID> ids = games.stream().map(Game::itemId).filter(Objects::nonNull).distinct().toList();
-		return ids.isEmpty() ? Set.of() : new HashSet<>(insights.owned(userId, ids).keySet());
+	private Set<UUID> tracked(UUID userId, List<Game> games) {
+		return insights.tracked(userId, itemIds(games));
 	}
 
-	private List<SteamGameView> views(List<Game> games, Set<UUID> owned) {
+	private static List<UUID> itemIds(List<Game> games) {
+		return games.stream().map(Game::itemId).filter(Objects::nonNull).distinct().toList();
+	}
+
+	private List<SteamGameView> views(List<Game> games, Set<UUID> tracked) {
 		Map<UUID, ItemSummary> found = items.find(games.stream().map(Game::itemId).filter(Objects::nonNull).toList());
 		return games.stream().map(g -> {
 			ItemSummary item = g.itemId() == null ? null : found.get(g.itemId());
@@ -419,7 +439,7 @@ class SteamService {
 						.orElse(null);
 			return new SteamGameView(g.appId(), g.name(), item == null ? null : item.id(), hobby,
 					item == null ? null : FileCatalog.thumbUrl(item.coverFileId()),
-					item != null && owned.contains(item.id()), g.minutes(), g.minutes2Weeks(), g.lastPlayedAt(),
+					item != null && tracked.contains(item.id()), g.minutes(), g.minutes2Weeks(), g.lastPlayedAt(),
 					g.unlocked(), g.achievements());
 		}).toList();
 	}

@@ -21,6 +21,11 @@ export interface UserItemRequest {
   languages?: {
 [key: string]: number;
 };
+
+  /**
+   * Dónde la guarda; null: no se cambia, vacío: se quita (ADR-249)
+   */
+  location?: string;
   notes?: string;
   personalRating?: number;
   progress?: {

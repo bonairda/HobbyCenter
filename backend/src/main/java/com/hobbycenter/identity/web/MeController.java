@@ -112,7 +112,7 @@ class MeController {
 		}
 		IdentityDtos.HobbyDashboardChoice d = request.hobbyDashboard();
 		if (d != null) {
-			if (d.hobby() == null || !d.hobby().matches("[a-z0-9-]{1,80}")) {
+			if (d.hobby() == null || !d.hobby().matches("[a-z0-9-]{1,80}(:[A-Z0-9_]{1,60})?")) {
 				throw com.hobbycenter.shared.web.ApiException.badRequest("validation", "hobbyDashboard.hobby: invalid");
 			}
 			accounts.chooseHobbyDashboard(CurrentUser.id(), d.hobby(), d.dashboardId());

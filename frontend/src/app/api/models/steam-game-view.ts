@@ -6,11 +6,11 @@ export interface SteamGameView {
   appId: string;
   coverUrl?: string;
   hobby?: string;
-  inCollection: boolean;
   itemId?: string;
   lastPlayedAt?: string;
   minutes: number;
   minutes2Weeks: number;
   name: string;
+  tracked: boolean;
   unlocked: number;
 }

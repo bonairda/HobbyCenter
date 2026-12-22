@@ -353,7 +353,7 @@ import { QuickAdd } from '../../shared/quick-add';
     :host {
       display: block;
       height: 100%;
-      overflow: auto;
+      overflow: hidden auto;
     }
     .center {
       height: 100%;
@@ -459,7 +459,7 @@ import { QuickAdd } from '../../shared/quick-add';
       margin: 0;
       padding: 0;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
       gap: 6px 12px;
       li {
         display: flex;

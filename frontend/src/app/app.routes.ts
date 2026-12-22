@@ -100,6 +100,17 @@ export const routes: Routes = [
       { path: 'h/:hobby/series', redirectTo: 'h/:hobby/lists' },
       { path: 'h/:hobby/sets', redirectTo: 'h/:hobby/lists' },
       { path: 'h/:hobby/sets/:key', redirectTo: 'h/:hobby/lists/:key' },
+      // Mazos de los juegos de cartas (ADR-250)
+      {
+        path: 'h/:hobby/decks',
+        canActivate: [authGuard, sectionGuard],
+        loadComponent: () => import('./pages/decks/decks').then((m) => m.Decks),
+      },
+      {
+        path: 'h/:hobby/decks/:id',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/decks/deck-detail').then((m) => m.DeckDetail),
+      },
       {
         path: 'h/:hobby/releases',
         canActivate: [sectionGuard],

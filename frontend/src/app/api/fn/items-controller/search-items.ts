@@ -20,6 +20,16 @@ export interface SearchItems$Params {
  * clave:v1|v2 o clave:min..max
  */
   attr?: Array<string>;
+
+/**
+ * Salió desde este día
+ */
+  releasedFrom?: string;
+
+/**
+ * Salió hasta este día
+ */
+  releasedTo?: string;
   sort?: string;
   page?: number;
   size?: number;
@@ -34,6 +44,8 @@ export function searchItems(http: HttpClient, rootUrl: string, params?: SearchIt
     rb.query('category', params.category, {});
     rb.query('tag', params.tag, {});
     rb.query('attr', params.attr, {});
+    rb.query('releasedFrom', params.releasedFrom, {});
+    rb.query('releasedTo', params.releasedTo, {});
     rb.query('sort', params.sort, {});
     rb.query('page', params.page, {});
     rb.query('size', params.size, {});

@@ -122,6 +122,13 @@ class HobbyAdminService {
 		return hobby;
 	}
 
+	Hobby changeVisibility(UUID id, Hobby.Visibility visibility) {
+		Hobby hobby = hobby(id);
+		hobby.changeVisibility(visibility);
+		cache.evict();
+		return hobby;
+	}
+
 	/** Borrado lógico; solo para hobbies que nunca se activaron (en Fase 4: sin items). */
 	void deleteHobby(UUID id) {
 		Hobby hobby = hobby(id);

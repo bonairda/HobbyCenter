@@ -169,7 +169,7 @@ class NewsService {
 
 	}
 
-	List<Row> latest(Collection<UUID> hobbyIds, int limit) {
+	List<Row> latest(Collection<UUID> hobbyIds, String section, int limit) {
 		Set<UUID> allowed = newsHobbies().stream().map(HobbySummary::id).collect(Collectors.toSet());
 		List<UUID> ids = hobbyIds.stream().filter(allowed::contains).toList();
 		if (ids.isEmpty()) {
@@ -180,8 +180,9 @@ class NewsService {
 				       s.name AS source_name
 				FROM news n JOIN news_sources s ON s.id = n.source_id
 				WHERE n.hidden_at IS NULL AND n.hobby_id IN (:hobbies)
+				  AND (CAST(:section AS text) IS NULL OR s.section = :section)
 				ORDER BY n.published_at DESC, n.id DESC LIMIT :limit
-				""").param("hobbies", ids).param("limit", Math.clamp(limit, 1, 50)).query(Row::map).list();
+				""").param("hobbies", ids).param("section", section).param("limit", Math.clamp(limit, 1, 50)).query(Row::map).list();
 	}
 
 	/** Items publicados relacionados con cada noticia. */

@@ -32,6 +32,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { ExternalImport } from '../../shared/external-import';
 import { FacetOption, FacetSelect, openOptions } from '../../shared/facet-select';
 import { ItemCard } from '../../shared/item-card';
+import { ReleaseWhen, validWhen, whenRange } from '../../shared/release-when';
 
 /** Valor de un filtro: opciones elegidas, texto o rango. */
 interface FilterValue {
@@ -47,7 +48,7 @@ const PAGE_SIZE = 24;
  * Catálogo de un hobby (/h/:hobby/catalog[/:type]). Los filtros laterales se generan
  * de los atributos `filterable` del schema publicado del tipo elegido, con el número de
  * items de cada opción (facetas). Búsqueda, categoría, orden y filtros van en la URL
- * (`?q=&category=&sort=&attr=clave:v1|v2`), así que se pueden compartir y volver atrás.
+ * (`?q=&category=&sort=&when=&attr=clave:v1|v2`), así que se pueden compartir y volver atrás.
  */
 @Component({
   selector: 'hc-catalog',
@@ -67,6 +68,7 @@ const PAGE_SIZE = 24;
     ItemCard,
     ExternalImport,
     FacetSelect,
+    ReleaseWhen,
   ],
   template: `
     <ng-container *transloco="let t">
@@ -118,7 +120,9 @@ const PAGE_SIZE = 24;
           <mat-form-field class="sort" subscriptSizing="dynamic">
             <mat-label>{{ t('catalog.sort') }}</mat-label>
             <mat-select [value]="sort()" (selectionChange)="sort.set($event.value); reload()">
-              <mat-option value="">{{ t('catalog.sortRelevance') }}</mat-option>
+              <mat-option value="">{{
+                t(q() ? 'catalog.sortRelevance' : 'catalog.sortPopular')
+              }}</mat-option>
               <mat-option value="title">{{ t('catalog.sortTitle') }}</mat-option>
               <mat-option value="releaseDate,desc">{{ t('catalog.sortNewest') }}</mat-option>
               @if (hasPrices()) {
@@ -131,6 +135,9 @@ const PAGE_SIZE = 24;
               }
             </mat-select>
           </mat-form-field>
+          @if (dated()) {
+            <hc-release-when [when]="when()" (changed)="when.set($event); reload()" />
+          }
           <!-- Orden y vista juntos: en el móvil comparten fila bajo el buscador -->
           <hc-view-toggle storageKey="catalog" [(mode)]="view" />
           <!-- En el móvil los filtros se despliegan: si no, las cartas quedaban muy abajo -->
@@ -603,13 +610,23 @@ export class Catalog {
   protected readonly category = signal<string | null>(null);
   protected readonly filters = signal<{ [key: string]: FilterValue }>({});
   protected readonly sort = signal('');
+  /** Cuándo salió: con «Más populares», lo más popular de ese año o mes (ADR-242). */
+  protected readonly when = signal('');
+  /** Se ofrece si aquí hay fechas o años (One Piece, por ejemplo, no tiene). */
+  protected readonly dated = computed(
+    () =>
+      !!this.when() ||
+      this.items().some((i) => !!i.releaseDate) ||
+      this.attributes().some((a) => a.key === 'year'),
+  );
   /** En el móvil, si se ven los filtros. */
   protected readonly filtersOpen = signal(false);
   protected readonly activeFilters = computed(
     () => this.attrParams().length + (this.category() ? 1 : 0),
   );
   protected readonly hasFilters = computed(
-    () => !!this.q() || !!this.category() || Object.keys(this.attrParams()).length > 0,
+    () =>
+      !!this.q() || !!this.category() || !!this.when() || Object.keys(this.attrParams()).length > 0,
   );
 
   protected readonly items = signal<ItemCardView[]>([]);
@@ -686,6 +703,7 @@ export class Catalog {
         this.syncedQuery = this.q();
         this.category.set(params.get('category'));
         this.sort.set(params.get('sort') ?? '');
+        this.when.set(validWhen(params.get('when')));
         const attr = params.getAll('attr');
         this.filters.set(restored ? this.parseAttr(attr) : {});
         if (!restored) {
@@ -771,6 +789,7 @@ export class Catalog {
   protected clearFilters(): void {
     this.q.set('');
     this.category.set(null);
+    this.when.set('');
     this.filters.set({});
     this.reload();
   }
@@ -884,6 +903,7 @@ export class Catalog {
       q: this.q().trim() || null,
       category: this.category() || null,
       sort: this.sort() || null,
+      when: this.when() || null,
     };
   }
 
@@ -911,6 +931,7 @@ export class Catalog {
         q: this.q().trim() || undefined,
         category: this.category() ?? undefined,
         attr: this.apiAttr(),
+        ...whenRange(this.when()),
       })
       .then((list) => {
         const map: Record<string, Record<string, number>> = {};
@@ -964,6 +985,7 @@ export class Catalog {
         category: this.category() ?? undefined,
         attr: this.apiAttr(),
         sort: this.sort() || undefined,
+        ...whenRange(this.when()),
         page,
         size: PAGE_SIZE,
       });

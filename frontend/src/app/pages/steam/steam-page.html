@@ -156,10 +156,20 @@
             (change)="autoAdd($event.checked)"
             >{{ t('steam.autoAdd') }}</mat-slide-toggle
           >
+          @if (s.inCollection > 0) {
+            <div class="pending">
+              <p>{{ t('steam.inCollection', { count: s.inCollection }) }}</p>
+              <div class="actions">
+                <button mat-stroked-button type="button" (click)="takeOut()" [disabled]="busy()">
+                  {{ t('steam.takeOut') }}
+                </button>
+              </div>
+            </div>
+          }
           @if (s.toAdd > 0) {
             <div class="pending">
               <p>{{ t('steam.toAdd', { count: s.toAdd }) }}</p>
-              <mat-checkbox [(ngModel)]="withStatus">{{ t('steam.withStatus') }}</mat-checkbox>
+              <p class="muted small">{{ t('steam.statusHint') }}</p>
               <div class="actions">
                 @if (selected().size) {
                   <button mat-flat-button type="button" (click)="add(false)" [disabled]="busy()">
@@ -233,10 +243,10 @@
                         · {{ g.lastPlayedAt | date: 'mediumDate' : undefined : language.current() }}
                       }
                     </small>
-                    @if (g.inCollection) {
+                    @if (g.tracked) {
                       <small class="mine"
                         ><mat-icon aria-hidden="true">check_circle</mat-icon
-                        >{{ t('steam.inCollection') }}</small
+                        >{{ t('steam.tracked') }}</small
                       >
                     } @else if (!g.itemId) {
                       <small class="muted">{{ t('steam.notInCatalog') }}</small>

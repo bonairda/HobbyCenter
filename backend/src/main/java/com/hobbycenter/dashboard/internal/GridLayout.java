@@ -25,13 +25,23 @@ final class GridLayout {
 	}
 
 	static List<Cell> place(List<Size> sizes) {
+		return place(sizes, java.util.Collections.nCopies(sizes.size(), false));
+	}
+
+	/** @param sections cuáles son cabeceras de sección (ADR-245): fila entera, y nada de después pasa por encima */
+	static List<Cell> place(List<Size> sizes, List<Boolean> sections) {
 		List<boolean[]> rows = new ArrayList<>();
 		List<Cell> cells = new ArrayList<>();
-		for (Size size : sizes) {
+		int top = 0;
+		for (int i = 0; i < sizes.size(); i++) {
+			Size size = sections.get(i) ? new Size(COLUMNS, 1) : sizes.get(i);
+			if (sections.get(i)) {
+				top = rows.size();
+			}
 			int w = Math.clamp(size.w(), 1, COLUMNS);
 			int h = Math.clamp(size.h(), 1, MAX_HEIGHT);
 			Cell cell = null;
-			for (int y = 0; cell == null; y++) {
+			for (int y = top; cell == null; y++) {
 				for (int x = 0; x + w <= COLUMNS; x++) {
 					if (free(rows, x, y, w, h)) {
 						cell = new Cell(x, y, w, h);

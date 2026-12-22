@@ -23,7 +23,8 @@ final class DashboardDtos {
 	 * @param templateId opcional: copia los widgets de la plantilla (los no disponibles se omiten)
 	 * @param copyOf opcional: lo mismo, de un panel público de otra persona (ADR-200)
 	 */
-	record CreateDashboardRequest(@NotBlank @Size(max = 80) String name, String hobby, UUID templateId, UUID copyOf) {
+	record CreateDashboardRequest(@NotBlank @Size(max = 80) String name, String hobby, String part, UUID templateId,
+			UUID copyOf) {
 	}
 
 	/**
@@ -33,22 +34,30 @@ final class DashboardDtos {
 	record WidgetPlacement(UUID id, @NotBlank String widget, int w, int h, Map<String, Object> config) {
 	}
 
-	/** Guarda el dashboard entero. {@code version}: la leída (409 si alguien lo cambió). */
-	record DashboardRequest(@NotBlank @Size(max = 80) String name, String hobby, Dashboard.Visibility visibility,
+	/**
+	 * Guarda el dashboard entero. {@code version}: la leída (409 si alguien lo cambió).
+	 * @param part categoría del hobby (un juego de cartas, el manga…; ADR-245)
+	 */
+	record DashboardRequest(@NotBlank @Size(max = 80) String name, String hobby, String part, Dashboard.Visibility visibility,
 			boolean isDefault, String theme, Integer version,
-			@NotNull @Size(max = 30) List<@Valid WidgetPlacement> widgets) {
+			@NotNull @Size(max = 60) List<@Valid WidgetPlacement> widgets) {
 	}
 
 	record ShareTemplateRequest(@NotBlank @Size(max = 80) String name, @Size(max = 300) String description) {
 	}
 
-	record WidgetPreviewRequest(@NotBlank String widget, String hobby, Map<String, Object> config) {
+	record WidgetPreviewRequest(@NotBlank String widget, String hobby, String part, Map<String, Object> config) {
 	}
 
+	/**
+	 * @param hobby lo que mira este widget: lo del panel o lo de la sección en la que está (ADR-245), con su
+	 * categoría ({@code part}); null = todos los hobbies
+	 */
 	record DashboardWidgetView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String widget,
 			@Schema(requiredMode = REQUIRED) String name, @Schema(requiredMode = REQUIRED) int x,
 			@Schema(requiredMode = REQUIRED) int y, @Schema(requiredMode = REQUIRED) int w,
-			@Schema(requiredMode = REQUIRED) int h, @Schema(requiredMode = REQUIRED) Map<String, Object> config) {
+			@Schema(requiredMode = REQUIRED) int h, @Schema(requiredMode = REQUIRED) Map<String, Object> config,
+			String hobby, String hobbyName, String hobbyColor, String part, String partName) {
 	}
 
 	/**
@@ -57,7 +66,8 @@ final class DashboardDtos {
 	 * @param mine lo está viendo su dueño
 	 */
 	record DashboardView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String name,
-			String hobby, String hobbyName, String hobbyColor, @Schema(requiredMode = REQUIRED) String visibility,
+			String hobby, String hobbyName, String hobbyColor, String part, String partName,
+			@Schema(requiredMode = REQUIRED) String visibility,
 			@Schema(requiredMode = REQUIRED) boolean isDefault, String theme, String themeAccent,
 			@Schema(requiredMode = REQUIRED) Map<String, Object> themeTokens,
 			@Schema(requiredMode = REQUIRED) boolean mine, @Schema(requiredMode = REQUIRED) String ownerUsername,
@@ -72,7 +82,7 @@ final class DashboardDtos {
 	}
 
 	record DashboardSummaryView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String name,
-			String hobby, String hobbyName, @Schema(requiredMode = REQUIRED) String visibility,
+			String hobby, String hobbyName, String part, String partName, @Schema(requiredMode = REQUIRED) String visibility,
 			@Schema(requiredMode = REQUIRED) boolean isDefault, @Schema(requiredMode = REQUIRED) int widgetCount,
 			Instant updatedAt) {
 	}

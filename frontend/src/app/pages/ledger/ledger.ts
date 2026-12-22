@@ -681,7 +681,7 @@ export class Ledger {
   protected readonly hobby = computed(() => this.params().get('hobby') ?? '');
   protected readonly year = computed(() => Number(this.params().get('year')) || null);
   private readonly currency = computed(() => this.params().get('currency') ?? undefined);
-  protected readonly hobbies = computed(() => this.navigation.nav().hobbies);
+  protected readonly hobbies = this.navigation.hobbies;
   /** Vender en modo feria (ADR-232): sigue puesto en este dispositivo hasta que se quita. */
   protected readonly fair = signal(localStorage.getItem(FAIR) === '1');
 

@@ -15,6 +15,19 @@ interface BottomEntry {
   route: string;
 }
 
+interface QuickEntry {
+  label?: string;
+  labelKey?: string;
+  icon: string;
+  route: string;
+  exact: boolean;
+}
+
+/** En el menú rápido de un hobby, lo que va primero; el resto, en el orden de su menú. */
+const FIRST = ['/scan', '/fair', '/collection', '/tracking', '/wishlist', '/lists', '/releases'];
+/** Y lo que ya está en «Añadir». */
+const ELSEWHERE = new Set(['/collection/import', '/items/new']);
+
 /** Del menú principal, lo que sale en el menú rápido de la barra inferior (ADR-228). */
 const QUICK = new Set(['/explore', '/lists', '/ledger']);
 /** Y los hobbies que caben sin desplazarse. */
@@ -40,16 +53,17 @@ const QUICK_HOBBIES = 6;
       >
         @for (item of links(); track item.labelKey) {
           @if (item.labelKey === 'nav.profile') {
-            <!-- El del centro, siempre grande: lo del hobby o, fuera de ellos, el menú rápido (ADR-228) -->
-            @if (scanRoute(); as scan) {
-              <a class="main" [routerLink]="scan">
-                <mat-icon>document_scanner</mat-icon>
-                <span>{{ t('addMenu.scan') }}</span>
-              </a>
-            } @else if (hobby(); as h) {
-              <button type="button" class="main" [matMenuTriggerFor]="hobbyMenu">
+            <!-- El del centro, siempre grande: lo rápido del hobby en el que se está o, fuera de ellos,
+                 el menú rápido (ADR-228, ADR-236) -->
+            @if (hobby() ?? choosing(); as h) {
+              <button
+                type="button"
+                class="main"
+                [matMenuTriggerFor]="hobbyMenu"
+                [attr.aria-label]="t('nav.quickOf', { name: h.name })"
+              >
                 <mat-icon>{{ h.icon || 'interests' }}</mat-icon>
-                <span>{{ t('nav.sections') }}</span>
+                <span>{{ t('nav.quick') }}</span>
               </button>
             } @else {
               <button
@@ -76,16 +90,33 @@ const QUICK_HOBBIES = 6;
       </nav>
       <!-- Fuera de la barra: dentro contarían como un botón más -->
       <mat-menu #hobbyMenu="matMenu" class="hc-grid-menu" yPosition="above">
-        @for (item of hobby()?.items; track item.id; let first = $first) {
+        @for (s of choosing()?.sections; track s.code) {
+          <a
+            mat-menu-item
+            [routerLink]="['/h', choosing()!.slug]"
+            [queryParams]="{ section: s.code }"
+          >
+            <mat-icon>{{ choosing()!.icon || 'interests' }}</mat-icon>
+            {{ s.label }}
+          </a>
+        }
+        @for (item of quickHere(); track item.route) {
           <a
             mat-menu-item
             [routerLink]="item.route"
             routerLinkActive="is-active"
             ariaCurrentWhenActive="page"
-            [routerLinkActiveOptions]="{ exact: first }"
+            [routerLinkActiveOptions]="{ exact: item.exact }"
           >
-            <mat-icon>{{ item.icon || 'chevron_right' }}</mat-icon>
-            {{ item.label }}
+            <mat-icon>{{ item.icon }}</mat-icon>
+            {{ item.label ?? t(item.labelKey!) }}
+          </a>
+        }
+        @if (hobby()?.sections?.length) {
+          <!-- Arriba ya no hay menú (ADR-239): el juego también se cambia desde aquí -->
+          <a mat-menu-item [routerLink]="['/h', hobby()!.slug, 'choose']">
+            <mat-icon>swap_horiz</mat-icon>
+            {{ t('sections.change') }}
           </a>
         }
       </mat-menu>
@@ -207,13 +238,39 @@ export class BottomBar {
   /** Los hobbies de quien mira, en su orden. */
   readonly hobbies = input<MenuTile[]>([]);
 
+  /** Eligiendo el juego: el hobby que se divide. El botón del centro ofrece sus juegos. */
+  readonly choosing = input<HobbyNav | null>(null);
+
   /**
-   * El botón grande del centro (ADR-228): escanear si el hobby se escanea, las secciones del hobby
-   * si no, y el menú rápido fuera de los hobbies (también mientras se elige el juego).
+   * Lo rápido del hobby en el que se está (ADR-236): primero lo que se hace (escanear, el modo feria),
+   * luego sus secciones empezando por las de uno. Nunca otros hobbies.
    */
-  protected readonly scanRoute = computed(() => {
-    const hobby = this.hobby()?.slug;
-    return hobby && this.navigation.hobbyHas(hobby, '/scan') ? `/h/${hobby}/scan` : null;
+  protected readonly quickHere = computed<QuickEntry[]>(() => {
+    const hobby = this.hobby();
+    if (!hobby) return [];
+    const base = `/h/${hobby.slug}`;
+    const rank = (route: string) => {
+      const i = FIRST.findIndex((end) => route === base + end);
+      return i < 0 ? FIRST.length : i;
+    };
+    const entries = hobby.items
+      .filter((i) => !ELSEWHERE.has(i.route.slice(base.length)))
+      .map<QuickEntry>((i) => ({
+        label: i.label,
+        icon: i.icon || 'chevron_right',
+        route: i.route,
+        exact: i.route === base || i.route === base + '/collection',
+      }));
+    // Las ferias son de las cartas: los hobbies que se dividen en juegos
+    if (hobby.sections.length) {
+      entries.push({
+        labelKey: 'fair.title',
+        icon: 'handshake',
+        route: base + '/fair',
+        exact: true,
+      });
+    }
+    return entries.sort((a, b) => rank(a.route) - rank(b.route));
   });
   protected readonly quickHobbies = computed(() => this.hobbies().slice(0, QUICK_HOBBIES));
   protected readonly quickPlaces = computed(() =>

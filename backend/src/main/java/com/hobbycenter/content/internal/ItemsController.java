@@ -1,8 +1,10 @@
 package com.hobbycenter.content.internal;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -63,9 +65,12 @@ class ItemsController {
 			@RequestParam(required = false) String type, @RequestParam(required = false) String q,
 			@RequestParam(required = false) String category, @RequestParam(required = false) String tag,
 			@Parameter(description = "clave:v1|v2 o clave:min..max") @RequestParam(required = false) List<String> attr,
+			@Parameter(description = "Salió desde este día") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate releasedFrom,
+			@Parameter(description = "Salió hasta este día") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate releasedTo,
 			@RequestParam(required = false) String sort, @RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "24") int size) {
-		return service.searchPublic(new ItemService.PublicQuery(hobby, type, q, category, tag, attr, sort, page, size));
+		return service.searchPublic(
+				new ItemService.PublicQuery(hobby, type, q, category, tag, attr, sort, page, size, new ItemSearch.Released(releasedFrom, releasedTo)));
 	}
 
 	/** Items publicados por tipo de contenido de un hobby (para ocultar los tipos vacíos). */
@@ -80,8 +85,11 @@ class ItemsController {
 			@RequestParam(required = false) String q, @RequestParam(required = false) String category,
 			@RequestParam(required = false) String tag,
 			@Parameter(description = "clave:v1|v2 o clave:min..max") @RequestParam(required = false) List<String> attr,
+			@Parameter(description = "Salió desde este día") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate releasedFrom,
+			@Parameter(description = "Salió hasta este día") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate releasedTo,
 			@Parameter(description = "Solo estos atributos; sin él, todos") @RequestParam(required = false) List<String> keys) {
-		return service.facets(new ItemService.PublicQuery(hobby, type, q, category, tag, attr, null, 0, 1), keys);
+		return service.facets(new ItemService.PublicQuery(hobby, type, q, category, tag, attr, null, 0, 1,
+				new ItemSearch.Released(releasedFrom, releasedTo)), keys);
 	}
 
 	@GetMapping("/items/autocomplete")

@@ -34,6 +34,7 @@ const LINKED = {
     perfectGames: 0,
     toAdd: 1,
     notFound: 1,
+    inCollection: 0,
     history,
   },
 };
@@ -44,7 +45,7 @@ const GAMES = [
     name: 'Portal 2',
     itemId: '01900000-0000-7000-8000-0000000000aa',
     hobby: 'gaming',
-    inCollection: false,
+    tracked: false,
     minutes: 600,
     minutes2Weeks: 90,
     lastPlayedAt: '2026-11-20T10:00:00Z',
@@ -54,7 +55,7 @@ const GAMES = [
   {
     appId: '999',
     name: 'Una herramienta con un nombre larguísimo que no cabe en la pantalla de un móvil',
-    inCollection: false,
+    tracked: false,
     minutes: 0,
     minutes2Weeks: 0,
     unlocked: 0,
@@ -91,15 +92,12 @@ async function mock(page: Page): Promise<{ added: unknown[] }> {
   return calls;
 }
 
-test('Steam: estadísticas, logros y añadir a la colección lo que se marca', async ({
-  page,
-  request,
-}) => {
+test('Steam: estadísticas, logros y poner estado a lo que se marca', async ({ page, request }) => {
   await login(page, await registerVerified(request));
   const calls = await mock(page);
   await page.goto('/steam');
   await expect(page.getByRole('link', { name: 'JugadorDePrueba' })).toBeVisible();
-  await expect(page.getByText('Hay 1 juego que no está en tu colección.')).toBeVisible();
+  await expect(page.getByText('Hay 1 juego sin estado en tu seguimiento.')).toBeVisible();
   // Lo que no está en el catálogo no se puede marcar
   await expect(page.getByRole('checkbox', { name: /Una herramienta/ })).toBeDisabled();
 
@@ -117,9 +115,9 @@ test('Steam: estadísticas, logros y añadir a la colección lo que se marca', a
   expect(overflow).toBeLessThanOrEqual(0);
 
   await page.getByRole('checkbox', { name: 'Marcar Portal 2' }).check();
-  await page.getByRole('button', { name: 'Añadir 1 marcado' }).click();
-  await expect(page.getByText('1 juego añadido a tu colección.')).toBeVisible();
-  expect(calls.added).toEqual([{ appIds: ['620'], withStatus: true }]);
+  await page.getByRole('button', { name: 'Poner estado a 1 marcado' }).click();
+  await expect(page.getByText('1 juego con su estado.')).toBeVisible();
+  expect(calls.added).toEqual([{ appIds: ['620'] }]);
 });
 
 test('Steam: la vuelta con error lo explica y no deja el código en la dirección', async ({

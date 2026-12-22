@@ -13,19 +13,17 @@ section {
   gap: 8px;
   margin-bottom: 8px;
 }
-/* Una fila que se desliza a lo ancho */
+/* Portadas en rejilla */
 .rail {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 156px;
+  grid-template-columns: repeat(auto-fill, minmax(min(140px, 45%), 1fr));
   gap: 12px;
+  /* Unas dos filas; el resto, bajando dentro del bloque: nunca de lado (ADR-241) */
+  max-height: 640px;
   padding: 4px 2px 12px;
-  overflow: auto hidden;
-  scroll-snap-type: x proximity;
-  scrollbar-width: thin;
+  overflow: hidden auto;
   > * {
     min-width: 0;
-    scroll-snap-align: start;
   }
 }
 /* La tarjeta se queda con lo que deja la fecha: si no, la fila se sale por abajo */

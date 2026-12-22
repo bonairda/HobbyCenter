@@ -38,6 +38,31 @@ class CatalogExtrasTests {
 	@Autowired
 	JdbcClient jdbc;
 
+	/** Cuándo salió (ADR-242): por días y, si el periodo son años enteros, también lo que solo tiene año. */
+	@Test
+	void filtersByWhenItCameOut() {
+		String suffix = Long.toString(System.nanoTime(), 36);
+		UUID june = game("Junio " + suffix, "[\"PC\"]");
+		UUID december = game("Diciembre " + suffix, "[\"PC\"]");
+		UUID yearOnly = game("Solo Año " + suffix, "[\"PC\"]");
+		game("Sin Fecha " + suffix, "[\"PC\"]");
+		jdbc.sql("UPDATE items SET release_date = '2024-06-30' WHERE id = :id").param("id", june).update();
+		jdbc.sql("UPDATE items SET release_date = '2024-12-31' WHERE id = :id").param("id", december).update();
+		jdbc.sql("UPDATE items SET attributes = attributes || '{\"year\": \"2024\"}' WHERE id = :id").param("id", yearOnly).update();
+		String search = "/api/v1/items?hobby=gaming&sort=title&q=" + suffix;
+		assertThat(titles(search + "&releasedFrom=2024-01-01&releasedTo=2024-12-31"))
+			.containsExactly("Diciembre " + suffix, "Junio " + suffix, "Solo Año " + suffix);
+		assertThat(titles(search + "&releasedFrom=2024-06-01&releasedTo=2024-06-30")).containsExactly("Junio " + suffix);
+		assertThat(titles(search + "&releasedFrom=2025-01-01")).isEmpty();
+		assertThat(send(null, "GET", search + "&releasedFrom=ayer", null)).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(send(null, "GET", "/api/v1/items/facets?hobby=gaming&type=GAME&q=" + suffix
+				+ "&releasedFrom=2024-06-01&releasedTo=2024-06-30", null))
+			.bodyJson()
+			.extractingPath("$[?(@.key == 'platforms')].values[?(@.value == 'PC')].count")
+			.asArray()
+			.containsExactly(1);
+	}
+
 	@Test
 	void facetsRatingSortAndReindex() throws InterruptedException {
 		AuthTestSupport auth = new AuthTestSupport(mvc, mail);

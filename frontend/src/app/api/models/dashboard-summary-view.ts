@@ -7,6 +7,8 @@ export interface DashboardSummaryView {
   id: string;
   isDefault: boolean;
   name: string;
+  part?: string;
+  partName?: string;
   updatedAt?: string;
   visibility: string;
   widgetCount: number;

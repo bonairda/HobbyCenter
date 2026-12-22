@@ -70,9 +70,13 @@ class DashboardService {
 
 	private final Clock clock;
 
+	private final WidgetScopes scopes;
+
 	DashboardService(DashboardRepository dashboards, DashboardTemplateRepository templates, WidgetRules rules,
 			WidgetCatalog catalog, WidgetDataService data, HobbyCatalog hobbies, EntitlementService entitlements,
-			UserDirectory users, CollectionInsights insights, Clock clock) {
+			UserDirectory users, CollectionInsights insights, Clock clock,
+			WidgetScopes scopes) {
+		this.scopes = scopes;
 		this.dashboards = dashboards;
 		this.templates = templates;
 		this.rules = rules;
@@ -98,13 +102,16 @@ class DashboardService {
 				: templates.findById(r.templateId())
 					.filter(t -> t.isPublic() || userId.equals(t.getAuthorUserId()))
 					.orElseThrow(() -> ApiException.notFound("Template"));
+		String part = scopes.require(r.hobby(), r.part()).partCode();
 		HobbySummary hobby = hobby(r.hobby());
 		if (r.copyOf() != null) {
 			Dashboard source = visible(r.copyOf(), Optional.of(userId));
 			if (hobby == null && source.getHobbyId() != null) {
 				hobby = activeHobby(source.getHobbyId()).orElse(null);
+				part = hobby == null ? null : source.getPart();
 			}
 			Dashboard copy = new Dashboard(userId, r.name().trim(), hobby == null ? null : hobby.id(), null);
+			copy.setPart(part);
 			copySlots(userId, copy, hobby, TemplateService.slots(source));
 			if (dashboards.countByUser(userId) == 0) {
 				copy.setDefault(true);
@@ -116,6 +123,7 @@ class DashboardService {
 			hobby = activeHobby(template.getHobbyId()).orElse(null);
 		}
 		Dashboard dashboard = instantiate(userId, r.name().trim(), hobby, template);
+		dashboard.setPart(part);
 		if (dashboards.countByUser(userId) == 0) {
 			dashboard.setDefault(true);
 		}
@@ -162,9 +170,10 @@ class DashboardService {
 		if (r.version() != null && r.version() != dashboard.getVersion()) {
 			throw ApiException.conflict("version-conflict", "The resource was modified by someone else");
 		}
-		HobbySummary hobby = hobby(r.hobby());
+		WidgetScopes.Scope scope = scopes.require(r.hobby(), r.part());
+		HobbySummary hobby = scope.hobby();
 		String theme = rules.requireTheme(userId, r.theme());
-		dashboard.update(r.name().trim(), hobby == null ? null : hobby.id(),
+		dashboard.update(r.name().trim(), hobby == null ? null : hobby.id(), scope.partCode(),
 				r.visibility() == null ? Dashboard.Visibility.PRIVATE : r.visibility(), theme);
 		placeWidgets(userId, dashboard, hobby, r.widgets());
 		if (r.isDefault() && !dashboard.isDefault()) {
@@ -244,20 +253,18 @@ class DashboardService {
 		if (def.isEmpty()) {
 			return WidgetDataView.empty(widget.getWidgetCode(), WidgetState.UNAVAILABLE);
 		}
-		HobbySummary hobby = dashboard.getHobbyId() == null ? null : activeHobby(dashboard.getHobbyId()).orElse(null);
-		if (dashboard.getHobbyId() != null && hobby == null) {
-			return WidgetDataView.empty(widget.getWidgetCode(), WidgetState.UNAVAILABLE);
-		}
+		WidgetScopes.Scope scope = scopes.of(dashboard, dashboard.getWidgets()).get(dashboard.getWidgets().indexOf(widget));
 		return data.data(def.get(), widget.getConfig(), owner, viewer.orElse(null), !owner.id().equals(viewer.orElse(null)),
-				hobby);
+				scope);
 	}
 
 	/** Datos de un widget aún sin guardar (editor), siempre con los datos del propio usuario. */
 	@Transactional(readOnly = true)
 	WidgetDataView preview(UUID userId, WidgetPreviewRequest r) {
-		HobbySummary hobby = hobby(r.hobby());
-		WidgetDefinition def = rules.requireUsable(userId, r.widget(), hobby);
-		return data.data(def, WidgetRules.cleanConfig(def, r.config()), owner(userId), userId, false, hobby);
+		WidgetScopes.Scope scope = scopes.require(r.hobby(), r.part());
+		WidgetDefinition def = rules.definition(r.widget())
+			.orElseThrow(() -> ApiException.badRequest("validation", "Unknown widget: " + r.widget()));
+		return data.data(def, WidgetRules.cleanConfig(def, r.config()), owner(userId), userId, false, scope);
 	}
 
 	// --- Catálogo para el editor ----------------------------------------------------
@@ -277,15 +284,16 @@ class DashboardService {
 	}
 
 	@Transactional(readOnly = true)
-	List<StatusCountView> trackingStates(String hobbySlug) {
-		HobbySummary hobby = hobby(hobbySlug);
+	List<StatusCountView> trackingStates(String hobbySlug, String part) {
+		WidgetScopes.Scope scope = scopes.require(hobbySlug, part);
+		HobbySummary hobby = scope.hobby();
 		List<StatusCountView> states = new ArrayList<>();
 		if (hobby == null) {
 			// Lo que enseña si no se elige nada: todo lo que está en curso (ADR-180)
 			states.add(new StatusCountView(TrackingStates.IN_PROGRESS,
 					I18n.resolve(Map.of("es", "Todo lo que tengo en curso", "en", "Everything in progress")), 0));
 		}
-		insights.trackingStates(hobby == null ? null : hobby.id())
+		insights.trackingStates(hobby == null ? null : hobby.id(), scope.partCode())
 			.forEach(s -> states.add(new StatusCountView(s.code(), I18n.resolve(s.label()), 0)));
 		return states;
 	}
@@ -352,7 +360,7 @@ class DashboardService {
 			sizes.add(new GridLayout.Size(p.w(), p.h()));
 			configs.add(WidgetRules.cleanConfig(def, p.config()));
 		}
-		List<GridLayout.Cell> cells = GridLayout.place(sizes);
+		List<GridLayout.Cell> cells = GridLayout.place(sizes, next.stream().map(w -> WidgetScopes.SECTION.equals(w.getWidgetCode())).toList());
 		for (int i = 0; i < next.size(); i++) {
 			next.get(i).place(i, cells.get(i), configs.get(i));
 		}
@@ -395,32 +403,42 @@ class DashboardService {
 	}
 
 	private DashboardSummaryView summary(Dashboard d) {
-		Optional<HobbySummary> hobby = d.getHobbyId() == null ? Optional.empty() : activeHobby(d.getHobbyId());
+		WidgetScopes.Scope scope = scopes.of(d);
+		Optional<HobbySummary> hobby = Optional.ofNullable(scope.hobby());
 		return new DashboardSummaryView(d.getId(), d.getName(), hobby.map(HobbySummary::slug).orElse(null),
-				hobby.map(h -> I18n.resolve(h.name())).orElse(null), d.getVisibility().name(), d.isDefault(),
+				hobby.map(h -> I18n.resolve(h.name())).orElse(null), scope.partCode(), partName(scope), d.getVisibility().name(), d.isDefault(),
 				d.getWidgets().size(), d.getUpdatedAt());
 	}
 
+	private static String partName(WidgetScopes.Scope scope) {
+		return scope.part() == null ? null : I18n.resolve(scope.part().label());
+	}
+
+	private DashboardWidgetView widget(DashboardWidget w, WidgetScopes.Scope scope) {
+		Optional<HobbySummary> hobby = Optional.ofNullable(scope.hobby());
+		return new DashboardWidgetView(w.getId(), w.getWidgetCode(), widgetName(w.getWidgetCode()), w.getX(), w.getY(),
+				w.getW(), w.getH(), w.getConfig(), hobby.map(HobbySummary::slug).orElse(null),
+				hobby.map(h -> I18n.resolve(h.name())).orElse(null), hobby.map(HobbySummary::color).orElse(null),
+				scope.partCode(), partName(scope));
+	}
+
 	private DashboardView view(Dashboard d, PublicUser owner, boolean mine) {
-		Optional<HobbySummary> hobby = d.getHobbyId() == null ? Optional.empty() : activeHobby(d.getHobbyId());
+		WidgetScopes.Scope scope = scopes.of(d);
+		Optional<HobbySummary> hobby = Optional.ofNullable(scope.hobby());
 		Optional<Theme> theme = d.getThemeCode() == null ? Optional.empty()
 				: catalog.theme(d.getThemeCode()).filter(Theme::active);
 		String accent = theme.map(DashboardService::accent).orElse(null);
 		Map<String, Object> tokens = theme.map(t -> (Map<String, Object>) new java.util.HashMap<>(t.tokens()))
 			.orElseGet(java.util.HashMap::new);
 		tokens.remove("accent");
-		List<DashboardWidgetView> widgets = d.getWidgets()
-			.stream()
-			.map(w -> new DashboardWidgetView(w.getId(), w.getWidgetCode(),
-					rules.definition(w.getWidgetCode())
-						.map(def -> I18n.resolve(def.name()))
-						.filter(Objects::nonNull)
-						.orElse(w.getWidgetCode()),
-					w.getX(), w.getY(), w.getW(), w.getH(), w.getConfig()))
-			.toList();
+		List<WidgetScopes.Scope> each = scopes.of(d, d.getWidgets());
+		List<DashboardWidgetView> widgets = new ArrayList<>();
+		for (int i = 0; i < each.size(); i++) {
+			widgets.add(widget(d.getWidgets().get(i), each.get(i)));
+		}
 		return new DashboardView(d.getId(), d.getName(), hobby.map(HobbySummary::slug).orElse(null),
 				hobby.map(h -> I18n.resolve(h.name())).orElse(null), hobby.map(HobbySummary::color).orElse(null),
-				d.getVisibility().name(), d.isDefault(), d.getThemeCode() == null ? "DEFAULT" : d.getThemeCode(), accent,
+				scope.partCode(), partName(scope), d.getVisibility().name(), d.isDefault(), d.getThemeCode() == null ? "DEFAULT" : d.getThemeCode(), accent,
 				tokens, mine, owner.username(), owner.displayName(), d.getVersion(), widgets, d.getUpdatedAt());
 	}
 

@@ -7,6 +7,11 @@ export interface AdminHobbyView {
   description: {
 [key: string]: string;
 };
+
+  /**
+   * No se ofrece ahora: oculto a mano o sin nada publicado
+   */
+  hidden: boolean;
   icon?: string;
   id: string;
   modules: Array<ModuleSettingView>;
@@ -17,4 +22,5 @@ export interface AdminHobbyView {
   sortOrder: number;
   status: string;
   version: number;
+  visibility: 'AUTO' | 'VISIBLE' | 'HIDDEN';
 }

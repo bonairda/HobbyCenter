@@ -322,6 +322,13 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 - **Inicio de un hobby:** «Personalizar» elige sus pestañas y qué bloques salen. En Ajustes → Apariencia, el tamaño de las tarjetas y el ancho de la pantalla.
 - **`/admin/performance` «Rendimiento»**, en Sistema, junto a la auditoría.
 
+## 0.28.12
+
+- **Barra de abajo** ([ADR-236](08-registro-decisiones.md#adr-236)): dentro de un hobby, el botón del centro abre lo rápido de ese hobby; al elegir juego, los juegos.
+- **Hobbies vacíos u ocultos** ([ADR-237](08-registro-decisiones.md#adr-237)): no salen en menús, filtros, Explorar ni primeros pasos. Se cambia en `/admin/hobbies/:id`, General.
+- **Posibles duplicados** ([ADR-235](08-registro-decisiones.md#adr-235)): cada pareja dice en qué coincide y en qué no.
+- **Puesta en marcha** ([ADR-238](08-registro-decisiones.md#adr-238)): paso «Revisar las fuentes de datos antes de abrir».
+
 ## 0.28.11 · Filtros completos ([ADR-231](08-registro-decisiones.md#adr-231))
 - **Catálogo:** solo salen los filtros que sirven, con «N filtros más» si son muchos y el mínimo y el máximo en las cifras. En «Todos», los del tipo con más items: al usar uno se pasa a ese tipo.
 - **`/ledger`, «Modo feria»** ([ADR-232](08-registro-decisiones.md#adr-232)): «Elegir de mi colección» y «Las que llevo»; al tocar una carta se suma a la venta, y abajo quedan el total y «Cobrar». `?fair=1` lo activa (enlace desde `/h/:hobby/fair`). También se elige desde la colección, en «Cambiar».
@@ -369,3 +376,14 @@ Solo en el móvil:
 - **«Añadir»** y el menú de cada carta («Lo he cambiado») llevan a las dos.
 - **Ficha de una carta:** precio por idioma, con su enlace a Cardmarket.
 - **`/settings/record` «Al apuntar»:** moneda, idioma, colección, cuentas y reparto.
+
+## 0.28.13 a 0.28.15
+
+- **Móvil** ([ADR-239](08-registro-decisiones.md#adr-239)): sin menú de secciones arriba; todo está en el botón central.
+- **Catálogo** ([ADR-242](08-registro-decisiones.md#adr-242)): filtro «Cuándo salió».
+- **`/h/:hobby/releases`** ([ADR-244](08-registro-decisiones.md#adr-244)): se llama «Calendario»; al tocar un día se apunta algo.
+- **Paneles** ([ADR-245](08-registro-decisiones.md#adr-245)): uno por categoría del hobby y secciones de dos niveles.
+- **Ficha del item**: fichas de las copias ([ADR-248](08-registro-decisiones.md#adr-248)) y «Dónde está» en los detalles ([ADR-249](08-registro-decisiones.md#adr-249)).
+- **`/h/:hobby/collection`** ([ADR-249](08-registro-decisiones.md#adr-249)): filtro por sitio, y cambiarlo en bloque.
+- **`/h/:hobby/decks`** y **`/h/:hobby/decks/:id`** ([ADR-250](08-registro-decisiones.md#adr-250)): mis mazos y cada uno, solo en juegos de cartas.
+- **Sin conexión** ([ADR-251](08-registro-decisiones.md#adr-251)): la barra de aviso dice cuántos cambios faltan por enviar.

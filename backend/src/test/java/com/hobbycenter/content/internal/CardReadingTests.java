@@ -75,6 +75,17 @@ class CardReadingTests {
 	}
 
 	@Test
+	void otherGamesWithTheWholeCode() {
+		assertThat(read("BT12-O34 SR").fullNumbers()).containsExactly("BT12-034");
+		assertThat(read("8T5-086").fullNumbers()).containsExactly("BT5-086");
+		assertThat(read("ST1-01 C").fullNumbers()).containsExactly("ST1-01");
+		assertThat(read("GD05-002 LR").fullNumbers()).containsExactly("GD05-002");
+		assertThat(read("FB05-025").fullNumbers()).containsExactly("FB05-025");
+		assertThat(read("WTR001 EN").fullNumbers()).containsExactly("WTR001");
+		assertThat(read("74/207 • EN • 13").fullNumbers()).isEmpty();
+	}
+
+	@Test
 	void noise() {
 		assertThat(read(null)).isEqualTo(CardReading.EMPTY);
 		assertThat(read("~~ .. 2/2")).extracting(CardReading::number, CardReading::total).containsOnlyNulls();

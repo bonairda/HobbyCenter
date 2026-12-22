@@ -10,6 +10,13 @@ export interface CollectionStatsView {
   byLanguage: {
 [key: string]: number;
 };
+
+  /**
+   * Items de la colección por ubicación (ADR-249)
+   */
+  byLocation: {
+[key: string]: number;
+};
   byStatus: {
 [key: string]: number;
 };

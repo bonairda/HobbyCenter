@@ -3,5 +3,4 @@
 
 export interface SteamAddRequest {
   appIds?: Array<string>;
-  withStatus?: boolean;
 }

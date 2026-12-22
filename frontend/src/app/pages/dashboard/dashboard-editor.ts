@@ -25,11 +25,14 @@ import { previewWidget } from '../../api/fn/dashboards-controller/preview-widget
 import { saveDashboard } from '../../api/fn/dashboards-controller/save-dashboard';
 import { shareDashboardAsTemplate } from '../../api/fn/dashboards-controller/share-dashboard-as-template';
 import { DashboardView as DashboardModel } from '../../api/models/dashboard-view';
+import { HobbyPartNav } from '../../api/models/hobby-part-nav';
 import { StatusCountView } from '../../api/models/status-count-view';
 import { ThemeOptionView } from '../../api/models/theme-option-view';
 import { WidgetDataView } from '../../api/models/widget-data-view';
 import { WidgetOptionView } from '../../api/models/widget-option-view';
 import { problemKey } from '../../core/errors/problem';
+import { NavigationService } from '../../core/navigation/navigation.service';
+import { SECTION, Scope, isNested, scopesOf } from './sections';
 import { WidgetBody } from './widget-body';
 import { MONEY_PERIODS } from '../../shared/money-period';
 import { Dialogs } from '../../shared/dialogs';
@@ -106,6 +109,17 @@ const HEIGHTS = [1, 2, 3, 4];
               }
             </mat-select>
           </mat-form-field>
+          @if (partsOf(hobby()).length) {
+            <mat-form-field>
+              <mat-label>{{ t('dashboard.category') }}</mat-label>
+              <mat-select [ngModel]="part()" (ngModelChange)="changePart($event)">
+                <mat-option value="">{{ t('dashboard.allCategories') }}</mat-option>
+                @for (p of partsOf(hobby()); track p.code) {
+                  <mat-option [value]="p.code">{{ p.label }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          }
           <mat-form-field>
             <mat-label>{{ t('dashboard.theme') }}</mat-label>
             <mat-select [(ngModel)]="theme">
@@ -133,11 +147,11 @@ const HEIGHTS = [1, 2, 3, 4];
         }
 
         <div class="toolbar">
-          <button mat-stroked-button [matMenuTriggerFor]="add">
+          <button mat-stroked-button [matMenuTriggerFor]="add" (click)="target.set(null)">
             <mat-icon>add</mat-icon>{{ t('dashboard.addWidget') }}
           </button>
           <mat-menu #add="matMenu">
-            @for (o of options(); track o.code) {
+            @for (o of plainOptions(); track o.code) {
               <button mat-menu-item (click)="addWidget(o)" [disabled]="!!o.unavailable">
                 <span>{{ o.name }}</span>
                 @if (o.unavailable) {
@@ -146,139 +160,234 @@ const HEIGHTS = [1, 2, 3, 4];
               </button>
             }
           </mat-menu>
-          <span class="lead">{{ t('dashboard.dragHint') }}</span>
+          <button mat-stroked-button [matMenuTriggerFor]="addSectionMenu">
+            <mat-icon>splitscreen</mat-icon>{{ t('dashboard.section.add') }}
+          </button>
+          <mat-menu #addSectionMenu="matMenu">
+            <button mat-menu-item (click)="addSection()">
+              <mat-icon>horizontal_rule</mat-icon>{{ t('dashboard.section.empty') }}
+            </button>
+            @for (h of splittable(); track h.slug) {
+              <button mat-menu-item (click)="addSection(h.slug)">
+                <mat-icon>category</mat-icon
+                >{{
+                  t(partsOf(h.slug).length ? 'dashboard.section.of' : 'dashboard.section.plain', h)
+                }}
+              </button>
+            }
+          </mat-menu>
+          <span class="lead">{{
+            t(hasSections() ? 'dashboard.section.hint' : 'dashboard.dragHint')
+          }}</span>
         </div>
 
         <div
           class="grid"
+          [class.sectioned]="hasSections()"
           cdkDropList
           cdkDropListOrientation="mixed"
           (cdkDropListDropped)="drop($event)"
           [style.--hc-accent]="accent()"
         >
-          @for (w of widgets(); track w.key) {
-            <section
-              class="widget"
-              cdkDrag
-              [style.grid-column]="'span ' + w.w"
-              [style.grid-row]="'span ' + w.h"
-            >
-              <div class="bar">
-                <mat-icon cdkDragHandle class="handle" [matTooltip]="t('dashboard.drag')"
-                  >drag_indicator</mat-icon
-                >
-                <h2>{{ w.name }}</h2>
-                <button
-                  mat-icon-button
-                  [matMenuTriggerFor]="size"
-                  [attr.aria-label]="t('dashboard.size')"
-                >
-                  <mat-icon>aspect_ratio</mat-icon>
-                </button>
-                <mat-menu #size="matMenu">
-                  <div class="size-menu" (click)="$event.stopPropagation()">
-                    <span>{{ t('dashboard.width') }}</span>
-                    <div>
-                      @for (v of widths(w); track v) {
-                        <button mat-button [class.on]="v === w.w" (click)="resize(w, v, w.h)">
-                          {{ v }}
-                        </button>
-                      }
-                    </div>
-                    <span>{{ t('dashboard.height') }}</span>
-                    <div>
-                      @for (v of heights(w); track v) {
-                        <button mat-button [class.on]="v === w.h" (click)="resize(w, w.w, v)">
-                          {{ v }}
-                        </button>
-                      }
-                    </div>
-                  </div>
-                </mat-menu>
-                @if (hasConfig(w)) {
+          @for (w of widgets(); track w.key; let i = $index) {
+            @if (w.widget === sectionCode) {
+              @let scope = scopes()[i];
+              <section class="widget heading" cdkDrag [class.nested]="nested(w)">
+                <div class="bar">
+                  <mat-icon cdkDragHandle class="handle" [matTooltip]="t('dashboard.drag')"
+                    >drag_indicator</mat-icon
+                  >
+                  <h2>
+                    {{ w.config['title'] || scopeName(scope) || t('dashboard.section.untitled') }}
+                  </h2>
                   <button
                     mat-icon-button
-                    (click)="toggleConfig(w.key)"
-                    [attr.aria-label]="t('dashboard.configure')"
+                    [matMenuTriggerFor]="add"
+                    (click)="target.set(w.key)"
+                    [attr.aria-label]="t('dashboard.section.addHere')"
+                    [matTooltip]="t('dashboard.section.addHere')"
                   >
-                    <mat-icon>tune</mat-icon>
+                    <mat-icon>add</mat-icon>
                   </button>
-                }
-                <button
-                  mat-icon-button
-                  (click)="remove(w.key)"
-                  [attr.aria-label]="t('dashboard.remove')"
-                >
-                  <mat-icon>close</mat-icon>
-                </button>
-              </div>
-              @if (configuring() === w.key) {
+                  <button
+                    mat-icon-button
+                    (click)="remove(w.key)"
+                    [attr.aria-label]="t('dashboard.remove')"
+                  >
+                    <mat-icon>close</mat-icon>
+                  </button>
+                </div>
                 <div class="config">
-                  @if ('limit' in schema(w)) {
-                    @if (w.config['limit'] !== 0) {
-                      <mat-form-field subscriptSizing="dynamic">
-                        <mat-label>{{ t('dashboard.config.limit') }}</mat-label>
-                        <input
-                          matInput
-                          type="number"
-                          [min]="1"
-                          [max]="limits(w).max"
-                          [ngModel]="w.config['limit']"
-                          (ngModelChange)="configure(w, 'limit', $event)"
-                        />
-                      </mat-form-field>
-                    }
-                    @if (limits(w).free) {
-                      <mat-slide-toggle
-                        [checked]="w.config['limit'] === 0"
-                        (change)="patchLimit(w, $event.checked ? 0 : 6)"
-                        >{{ t('dashboard.config.unlimited') }}</mat-slide-toggle
-                      >
-                    }
-                  }
-                  @if ('status' in schema(w)) {
+                  <mat-form-field subscriptSizing="dynamic">
+                    <mat-label>{{ t('dashboard.section.title') }}</mat-label>
+                    <input
+                      matInput
+                      maxlength="60"
+                      [ngModel]="w.config['title']"
+                      (ngModelChange)="configure(w, 'title', $event)"
+                    />
+                  </mat-form-field>
+                  @if (!parentHobby(i)) {
                     <mat-form-field subscriptSizing="dynamic">
-                      <mat-label>{{ t('dashboard.config.status') }}</mat-label>
+                      <mat-label>{{ t('dashboard.hobby') }}</mat-label>
                       <mat-select
-                        [ngModel]="statusOf(w)"
-                        (ngModelChange)="configure(w, 'status', $event)"
+                        [ngModel]="w.config['hobby'] ?? ''"
+                        (ngModelChange)="scopeSection(w, { hobby: $event, part: '' })"
                       >
-                        @for (s of states(); track s.code) {
-                          <mat-option [value]="s.code">{{ s.label }}</mat-option>
+                        <mat-option value="">{{ t('dashboard.allHobbies') }}</mat-option>
+                        @for (h of hobbies(); track h.slug) {
+                          <mat-option [value]="h.slug">{{ h.name }}</mat-option>
                         }
                       </mat-select>
                     </mat-form-field>
                   }
-                  @if ('period' in schema(w)) {
+                  @if (partsOf(scope.hobby).length) {
                     <mat-form-field subscriptSizing="dynamic">
-                      <mat-label>{{ t('money.period') }}</mat-label>
+                      <mat-label>{{ t('dashboard.category') }}</mat-label>
                       <mat-select
-                        [ngModel]="w.config['period'] ?? 'MONTH'"
-                        (ngModelChange)="configure(w, 'period', $event)"
+                        [ngModel]="w.config['part'] ?? ''"
+                        (ngModelChange)="scopeSection(w, { part: $event })"
                       >
-                        @for (p of moneyPeriods; track p) {
-                          <mat-option [value]="p">{{ t('money.periods.' + p) }}</mat-option>
+                        <mat-option value="">{{ t('dashboard.allCategories') }}</mat-option>
+                        @for (p of partsOf(scope.hobby); track p.code) {
+                          <mat-option [value]="p.code">{{ p.label }}</mat-option>
                         }
                       </mat-select>
                     </mat-form-field>
                   }
-                  @if ('text' in schema(w)) {
-                    <mat-form-field subscriptSizing="dynamic" class="wide">
-                      <mat-label>{{ t('dashboard.config.text') }}</mat-label>
-                      <textarea
-                        matInput
-                        rows="3"
-                        maxlength="2000"
-                        [ngModel]="w.config['text']"
-                        (ngModelChange)="configure(w, 'text', $event)"
-                      ></textarea>
-                    </mat-form-field>
+                  @if (canNest(i)) {
+                    <mat-slide-toggle
+                      [checked]="nested(w)"
+                      (change)="scopeSection(w, { level: $event.checked ? 2 : 1 })"
+                      >{{ t('dashboard.section.nested') }}</mat-slide-toggle
+                    >
                   }
                 </div>
-              } @else {
-                <hc-widget-body [data]="w.data" [showStatus]="true" />
-              }
-            </section>
+              </section>
+            } @else {
+              <section
+                class="widget"
+                cdkDrag
+                [style.grid-column]="'span ' + w.w"
+                [style.grid-row]="'span ' + w.h"
+              >
+                <div class="bar">
+                  <mat-icon cdkDragHandle class="handle" [matTooltip]="t('dashboard.drag')"
+                    >drag_indicator</mat-icon
+                  >
+                  <h2>{{ w.name }}</h2>
+                  <button
+                    mat-icon-button
+                    [matMenuTriggerFor]="size"
+                    [attr.aria-label]="t('dashboard.size')"
+                  >
+                    <mat-icon>aspect_ratio</mat-icon>
+                  </button>
+                  <mat-menu #size="matMenu">
+                    <div class="size-menu" (click)="$event.stopPropagation()">
+                      <span>{{ t('dashboard.width') }}</span>
+                      <div>
+                        @for (v of widths(w); track v) {
+                          <button mat-button [class.on]="v === w.w" (click)="resize(w, v, w.h)">
+                            {{ v }}
+                          </button>
+                        }
+                      </div>
+                      <span>{{ t('dashboard.height') }}</span>
+                      <div>
+                        @for (v of heights(w); track v) {
+                          <button mat-button [class.on]="v === w.h" (click)="resize(w, w.w, v)">
+                            {{ v }}
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  </mat-menu>
+                  @if (hasConfig(w)) {
+                    <button
+                      mat-icon-button
+                      (click)="toggleConfig(w.key)"
+                      [attr.aria-label]="t('dashboard.configure')"
+                    >
+                      <mat-icon>tune</mat-icon>
+                    </button>
+                  }
+                  <button
+                    mat-icon-button
+                    (click)="remove(w.key)"
+                    [attr.aria-label]="t('dashboard.remove')"
+                  >
+                    <mat-icon>close</mat-icon>
+                  </button>
+                </div>
+                @if (configuring() === w.key) {
+                  <div class="config">
+                    @if ('limit' in schema(w)) {
+                      @if (w.config['limit'] !== 0) {
+                        <mat-form-field subscriptSizing="dynamic">
+                          <mat-label>{{ t('dashboard.config.limit') }}</mat-label>
+                          <input
+                            matInput
+                            type="number"
+                            [min]="1"
+                            [max]="limits(w).max"
+                            [ngModel]="w.config['limit']"
+                            (ngModelChange)="configure(w, 'limit', $event)"
+                          />
+                        </mat-form-field>
+                      }
+                      @if (limits(w).free) {
+                        <mat-slide-toggle
+                          [checked]="w.config['limit'] === 0"
+                          (change)="patchLimit(w, $event.checked ? 0 : 6)"
+                          >{{ t('dashboard.config.unlimited') }}</mat-slide-toggle
+                        >
+                      }
+                    }
+                    @if ('status' in schema(w)) {
+                      <mat-form-field subscriptSizing="dynamic">
+                        <mat-label>{{ t('dashboard.config.status') }}</mat-label>
+                        <mat-select
+                          [ngModel]="statusOf(w)"
+                          (ngModelChange)="configure(w, 'status', $event)"
+                        >
+                          @for (s of statesFor(w); track s.code) {
+                            <mat-option [value]="s.code">{{ s.label }}</mat-option>
+                          }
+                        </mat-select>
+                      </mat-form-field>
+                    }
+                    @if ('period' in schema(w)) {
+                      <mat-form-field subscriptSizing="dynamic">
+                        <mat-label>{{ t('money.period') }}</mat-label>
+                        <mat-select
+                          [ngModel]="w.config['period'] ?? 'MONTH'"
+                          (ngModelChange)="configure(w, 'period', $event)"
+                        >
+                          @for (p of moneyPeriods; track p) {
+                            <mat-option [value]="p">{{ t('money.periods.' + p) }}</mat-option>
+                          }
+                        </mat-select>
+                      </mat-form-field>
+                    }
+                    @if ('text' in schema(w)) {
+                      <mat-form-field subscriptSizing="dynamic" class="wide">
+                        <mat-label>{{ t('dashboard.config.text') }}</mat-label>
+                        <textarea
+                          matInput
+                          rows="3"
+                          maxlength="2000"
+                          [ngModel]="w.config['text']"
+                          (ngModelChange)="configure(w, 'text', $event)"
+                        ></textarea>
+                      </mat-form-field>
+                    }
+                  </div>
+                } @else {
+                  <hc-widget-body [data]="w.data" [showStatus]="true" />
+                }
+              </section>
+            }
           } @empty {
             <p class="empty">{{ t('dashboard.emptyEditor') }}</p>
           }
@@ -379,7 +488,7 @@ const HEIGHTS = [1, 2, 3, 4];
     .grid {
       display: grid;
       grid-template-columns: repeat(12, minmax(0, 1fr));
-      grid-auto-rows: 150px;
+      grid-auto-rows: minmax(150px, auto);
       grid-auto-flow: row dense;
       gap: 12px;
     }
@@ -396,6 +505,33 @@ const HEIGHTS = [1, 2, 3, 4];
         flex: 1;
         min-height: 0;
         padding: 0 8px;
+      }
+    }
+    /* La cabecera de una sección ocupa la fila entera: sin rellenar huecos por encima de ella */
+    .grid.sectioned {
+      grid-auto-flow: row;
+    }
+    .heading {
+      grid-column: 1 / -1;
+      align-self: end;
+      background: var(--mat-sys-secondary-container);
+      color: var(--mat-sys-on-secondary-container);
+      border-style: solid;
+      h2 {
+        font: var(--mat-sys-title-medium);
+      }
+      .config {
+        align-items: center;
+        overflow: visible;
+        mat-form-field {
+          flex: 1 1 160px;
+          max-width: 260px;
+        }
+      }
+      &.nested {
+        margin-left: 24px;
+        background: var(--mat-sys-surface-container-high);
+        color: inherit;
       }
     }
     .bar {
@@ -500,6 +636,7 @@ const HEIGHTS = [1, 2, 3, 4];
 export class DashboardEditor {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
+  private readonly navigation = inject(NavigationService);
   private readonly snack = inject(MatSnackBar);
   private readonly transloco = inject(TranslocoService);
   private readonly dialogs = inject(Dialogs);
@@ -513,13 +650,34 @@ export class DashboardEditor {
   protected readonly options = signal<WidgetOptionView[]>([]);
   protected readonly themes = signal<ThemeOptionView[]>([]);
   protected readonly hobbies = signal<HobbyOption[]>([]);
-  protected readonly states = signal<StatusCountView[]>([]);
+  /** Estados para elegir, por hobby y categoría. */
+  private readonly states = signal<Record<string, StatusCountView[]>>({});
   protected readonly configuring = signal<number | null>(null);
 
   protected readonly name = signal('');
   /** '' = todos los hobbies (mat-select no muestra la opción con valor null). */
   protected readonly hobby = signal('');
+  /** Categoría del hobby (ADR-245); '' = todas. */
+  protected readonly part = signal('');
   protected readonly theme = signal('DEFAULT');
+  /** Sección a la que va lo que se añada; null = al final. */
+  protected readonly target = signal<number | null>(null);
+  protected readonly sectionCode = SECTION;
+  protected readonly plainOptions = computed(() =>
+    this.options().filter((o) => o.code !== SECTION),
+  );
+  protected readonly hasSections = computed(() => this.widgets().some((w) => w.widget === SECTION));
+  protected readonly scopes = computed(() =>
+    scopesOf(this.widgets(), { hobby: this.hobby(), part: this.part() }),
+  );
+  /** Hobbies de los que se puede añadir una sección: en el panel de uno, solo ese y si tiene categorías. */
+  protected readonly splittable = computed(() =>
+    this.hobby()
+      ? this.hobbies().filter(
+          (h) => h.slug === this.hobby() && !this.part() && this.partsOf(h.slug).length,
+        )
+      : this.hobbies(),
+  );
   protected readonly isPublic = signal(false);
   protected readonly isDefault = signal(false);
   protected readonly shareName = signal('');
@@ -538,7 +696,9 @@ export class DashboardEditor {
     this.api.invoke(listThemes).then((t) => this.themes.set(t));
     this.api
       .invoke(listActiveHobbies)
-      .then((hs) => this.hobbies.set(hs.map((h) => ({ slug: h.slug, name: h.name }))));
+      .then((hs) =>
+        this.hobbies.set(hs.filter((h) => !h.hidden).map((h) => ({ slug: h.slug, name: h.name }))),
+      );
     this.api
       .invoke(getMyDashboard, { id: this.id() })
       .then((d) => this.load(d))
@@ -550,6 +710,7 @@ export class DashboardEditor {
     this.dashboard.set(d);
     this.name.set(d.name);
     this.hobby.set(d.hobby ?? '');
+    this.part.set(d.part ?? '');
     this.theme.set(d.theme ?? 'DEFAULT');
     this.isPublic.set(d.visibility === 'PUBLIC');
     this.isDefault.set(d.isDefault);
@@ -574,18 +735,135 @@ export class DashboardEditor {
   private loadCatalog(): void {
     const hobby = this.hobby() || undefined;
     this.api.invoke(listWidgets, { hobby }).then((o) => this.options.set(o));
-    this.api.invoke(listWidgetTrackingStates, { hobby }).then((s) => this.states.set(s));
+  }
+
+  protected partsOf(slug: string): HobbyPartNav[] {
+    return this.navigation.nav().hobbies.find((h) => h.slug === slug)?.parts ?? [];
+  }
+
+  protected nested = isNested;
+
+  /** Una subsección va dentro de otra: hace falta una de primer nivel antes. */
+  protected canNest(i: number): boolean {
+    return this.widgets()
+      .slice(0, i)
+      .some((w) => w.widget === SECTION && !isNested(w));
+  }
+
+  /** El hobby que ya impone lo de fuera (el panel o la sección de encima), si lo hay. */
+  protected parentHobby(i: number): string {
+    if (this.hobby() || !isNested(this.widgets()[i])) return this.hobby();
+    const above = this.widgets()
+      .slice(0, i)
+      .map((w) => w.widget === SECTION && !isNested(w))
+      .lastIndexOf(true);
+    return above < 0 ? '' : this.scopes()[above].hobby;
+  }
+
+  protected scopeName(scope: Scope): string {
+    return (
+      this.partsOf(scope.hobby).find((p) => p.code === scope.part)?.label ??
+      this.hobbies().find((h) => h.slug === scope.hobby)?.name ??
+      ''
+    );
+  }
+
+  /** Cambia de qué es una sección: lo que hay debajo pasa a enseñar eso. */
+  protected scopeSection(w: EditWidget, change: Record<string, unknown>): void {
+    this.rescoped(() => this.patch(w.key, { config: { ...w.config, ...change } }));
+  }
+
+  /** Vuelve a pedir solo los widgets a los que el cambio les ha movido el hobby o la categoría. */
+  private rescoped(change: () => void): void {
+    const of = () =>
+      new Map(
+        this.widgets().map((w, i) => {
+          const s = this.scopes()[i];
+          return [w.key, `${s.hobby}|${s.part}`];
+        }),
+      );
+    const before = of();
+    change();
+    of().forEach((scope, key) => {
+      if (before.get(key) !== scope) this.preview(key);
+    });
+  }
+
+  private scopeOf(key: number): Scope {
+    return (
+      this.scopes()[this.widgets().findIndex((w) => w.key === key)] ?? {
+        hobby: this.hobby(),
+        part: this.part(),
+      }
+    );
+  }
+
+  /**
+   * Una sección vacía o la de un hobby, con una subsección por cada categoría suya (un juego de cartas,
+   * el anime y el manga…) para que nada se mezcle.
+   */
+  protected addSection(slug?: string): void {
+    const own = this.hobby();
+    const parts = slug ? this.partsOf(slug) : [];
+    if (!own || !slug) this.push(this.section({ hobby: own ? '' : (slug ?? ''), level: 1 }));
+    const summary = this.options().find((o) => o.code === 'RECENTLY_ADDED' && !o.unavailable);
+    for (const p of parts) {
+      this.push(this.section({ part: p.code, level: own ? 1 : 2 }));
+      if (summary) this.addWidget(summary, null);
+    }
+    if (slug && !parts.length && summary) this.addWidget(summary, null);
+  }
+
+  private section(config: Record<string, unknown>): EditWidget {
+    return {
+      key: this.nextKey++,
+      widget: SECTION,
+      name: this.transloco.translate('dashboard.section.untitled'),
+      w: 12,
+      h: 1,
+      config: { title: '', hobby: '', part: '', ...config },
+      data: null,
+    };
+  }
+
+  /** Al final o, si se indica, al final de esa sección. */
+  private push(w: EditWidget, into: number | null = null): void {
+    this.widgets.update((ws) => {
+      const at = into === null ? -1 : ws.findIndex((x) => x.key === into);
+      if (at < 0) return [...ws, w];
+      const next = ws.findIndex((x, i) => i > at && x.widget === SECTION);
+      return next < 0 ? [...ws, w] : [...ws.slice(0, next), w, ...ws.slice(next)];
+    });
   }
 
   protected changeHobby(slug: string): void {
     this.hobby.set(slug);
+    this.part.set('');
     this.loadCatalog();
     this.widgets().forEach((w) => this.preview(w.key));
   }
 
+  protected changePart(part: string): void {
+    this.rescoped(() => this.part.set(part));
+  }
+
+  protected statesFor(w: EditWidget): StatusCountView[] {
+    const s = this.scopeOf(w.key);
+    return this.states()[`${s.hobby}|${s.part}`] ?? [];
+  }
+
+  private loadStates(key: number): void {
+    const { hobby, part } = this.scopeOf(key);
+    const id = `${hobby}|${part}`;
+    if (this.states()[id]) return;
+    this.api
+      .invoke(listWidgetTrackingStates, { hobby: hobby || undefined, part: part || undefined })
+      .then((s) => this.states.update((all) => ({ ...all, [id]: s })));
+  }
+
   /** El estado elegido en la lista; un código suelto de antes es el que está enseñando (ADR-172). */
   protected statusOf(w: EditWidget): string | undefined {
-    const states = this.states();
+    const states = this.statesFor(w);
     const chosen = w.config['status'];
     return (
       states.find((s) => s.code === chosen) ?? states.find((s) => s.label === w.data?.statusLabel)
@@ -612,24 +890,24 @@ export class DashboardEditor {
     return HEIGHTS.filter((v) => v >= min);
   }
 
-  protected addWidget(o: WidgetOptionView): void {
+  protected addWidget(o: WidgetOptionView, into = this.target()): void {
     const config: Record<string, unknown> = {};
     Object.entries(o.configSchema).forEach(([k, spec]) => {
       const d = (spec as { default?: unknown }).default;
       if (d !== undefined) config[k] = d;
     });
     const key = this.nextKey++;
-    this.widgets.update((ws) => [
-      ...ws,
+    this.push(
       { key, widget: o.code, name: o.name, w: o.defaultW, h: o.defaultH, config, data: null },
-    ]);
+      into,
+    );
     this.preview(key);
   }
 
   protected drop(e: CdkDragDrop<unknown>): void {
     const ws = [...this.widgets()];
     moveItemInArray(ws, e.previousIndex, e.currentIndex);
-    this.widgets.set(ws);
+    this.rescoped(() => this.widgets.set(ws));
   }
 
   protected resize(w: EditWidget, width: number, height: number): void {
@@ -639,6 +917,7 @@ export class DashboardEditor {
   protected toggleConfig(key: number): void {
     const closing = this.configuring() === key;
     this.configuring.set(closing ? null : key);
+    if (!closing) this.loadStates(key);
     if (closing) this.preview(key);
   }
 
@@ -659,7 +938,7 @@ export class DashboardEditor {
   }
 
   protected remove(key: number): void {
-    this.widgets.update((ws) => ws.filter((w) => w.key !== key));
+    this.rescoped(() => this.widgets.update((ws) => ws.filter((w) => w.key !== key)));
   }
 
   private patch(key: number, change: Partial<EditWidget>): void {
@@ -668,11 +947,17 @@ export class DashboardEditor {
 
   private preview(key: number): void {
     const w = this.widgets().find((x) => x.key === key);
-    if (!w) return;
+    if (!w || w.widget === SECTION) return;
+    const { hobby, part } = this.scopeOf(key);
     this.patch(key, { data: null });
     this.api
       .invoke(previewWidget, {
-        body: { widget: w.widget, hobby: this.hobby() || undefined, config: w.config },
+        body: {
+          widget: w.widget,
+          hobby: hobby || undefined,
+          part: part || undefined,
+          config: w.config,
+        },
       })
       .then((data) => this.patch(key, { data }))
       .catch(() =>
@@ -691,6 +976,7 @@ export class DashboardEditor {
         body: {
           name: this.name().trim(),
           hobby: this.hobby() || undefined,
+          part: this.part() || undefined,
           visibility: this.isPublic() ? 'PUBLIC' : 'PRIVATE',
           isDefault: this.isDefault(),
           theme: this.theme(),

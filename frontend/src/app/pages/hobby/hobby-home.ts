@@ -85,33 +85,25 @@ import { ImportPrompt } from './import-prompt';
             </div>
           </header>
 
-          <!-- Móvil: el lanzador con todas las secciones; en pantallas anchas ya están en las
-               pestañas de arriba, así que no se repiten (ADR-172) -->
-          @if (sections().length) {
-            <nav
-              class="sections"
-              [attr.aria-label]="t('nav.hobbySections', { name: d.hobby.name })"
-            >
-              @for (s of sections(); track s.id) {
-                <a class="section" [class.primary]="primary().has(s.id)" [routerLink]="s.route">
-                  <mat-icon>{{ s.icon || 'chevron_right' }}</mat-icon>
-                  <span>{{ s.label }}</span>
-                </a>
-              }
-            </nav>
-          }
-
           @if (auth.isAuthenticated()) {
             <!-- Primero lo mío; las invitaciones a importar o a poner un panel, después (ADR-209) -->
             @if (look.shows('DASHBOARD') && hasDashboard()) {
-              <hc-hobby-dashboard [hobby]="d.hobby.slug" [name]="d.hobby.name" />
+              <hc-hobby-dashboard
+                [hobby]="d.hobby.slug"
+                [name]="d.hobby.name"
+                [section]="section()"
+              />
             }
             <hc-hobby-mine [hobby]="d.hobby.slug" [section]="sectionCode()" />
             @if (canImport(d.hobby.modules)) {
               <hc-import-prompt [hobby]="d.hobby.slug" />
             }
             @if (look.shows('DASHBOARD') && !hasDashboard()) {
-              <hc-hobby-dashboard [hobby]="d.hobby.slug" [name]="d.hobby.name" />
+              <hc-hobby-dashboard
+                [hobby]="d.hobby.slug"
+                [name]="d.hobby.name"
+                [section]="section()"
+              />
             }
           }
 
@@ -251,46 +243,6 @@ import { ImportPrompt } from './import-prompt';
       text-decoration: none;
       color: inherit;
     }
-    .sections {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 24px;
-    }
-    .section {
-      display: flex;
-      flex: none;
-      gap: 8px;
-      align-items: center;
-      min-height: 44px;
-      padding: 0 14px 0 10px;
-      border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: var(--hc-control-radius);
-      color: inherit;
-      text-decoration: none;
-      font: var(--mat-sys-label-large);
-      mat-icon {
-        flex: none;
-        color: var(--hc-hobby-text, var(--mat-sys-primary));
-      }
-      &:hover,
-      &:focus-visible {
-        background: color-mix(in srgb, var(--mat-sys-primary) 8%, transparent);
-      }
-      &.primary {
-        border-color: transparent;
-        background: var(--mat-sys-primary-container);
-        color: var(--mat-sys-on-primary-container);
-        mat-icon {
-          color: inherit;
-        }
-      }
-    }
-    @media (min-width: 768px) {
-      .sections {
-        display: none;
-      }
-    }
     @media (max-width: 599px) {
       /* En una fila (ADR-222): los dos que se usan poco, solo con su icono */
       .head {
@@ -316,48 +268,6 @@ import { ImportPrompt } from './import-prompt';
           overflow: hidden;
           clip-path: inset(50%);
           white-space: nowrap;
-        }
-      }
-      /* En el móvil, un lanzador de cuatro en fila (ADR-170): todas las secciones del hobby a
-         la vista y a un toque, como los accesos de un móvil. Antes iban en una tira escondida. */
-      .sections {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 12px 6px;
-        margin-bottom: 20px;
-      }
-      .section {
-        flex-direction: column;
-        justify-content: flex-start;
-        gap: 6px;
-        min-height: 0;
-        padding: 4px 2px;
-        border: 0;
-        text-align: center;
-        font: var(--mat-sys-label-medium);
-        span {
-          display: -webkit-box;
-          -webkit-line-clamp: 2;
-          -webkit-box-orient: vertical;
-          overflow: hidden;
-        }
-        mat-icon {
-          box-sizing: content-box;
-          padding: 12px;
-          border-radius: var(--hc-radius);
-          background: color-mix(
-            in srgb,
-            var(--hobby-color, var(--mat-sys-primary)) 18%,
-            var(--mat-sys-surface-container)
-          );
-          transition: transform 120ms ease;
-        }
-        &:active mat-icon {
-          transform: scale(0.92);
-        }
-        &:hover,
-        &:focus-visible {
-          background: none;
         }
       }
       .lead {
@@ -396,9 +306,10 @@ export class HobbyHome {
     return only ? types.filter((t) => t.code === only) : types;
   }
   /** Ya eligió un panel para este hobby. */
-  protected readonly hasDashboard = computed(
-    () => !!this.auth.me()?.settings.hobbyDashboards[this.hobby()],
-  );
+  protected readonly hasDashboard = computed(() => {
+    const all = this.auth.me()?.settings.hobbyDashboards;
+    return !!(all?.[`${this.hobby()}:${this.sectionCode()}`] ?? all?.[this.hobby()]);
+  });
   protected readonly sectionCode = computed(() => this.section()?.code);
   /** Recomendaciones cuya imagen no cargó: llevan el marcador con las iniciales. */
   /** Se importa a la colección o al seguimiento: hace falta uno de los dos. */
@@ -406,17 +317,6 @@ export class HobbyHome {
     return modules.includes('COLLECTION') || modules.includes('TRACKING');
   }
 
-  private readonly hobbyNav = computed(() =>
-    this.navigation.nav().hobbies.find((h) => h.slug === this.hobby()),
-  );
-  /** Las principales que eligió la administración (ADR-164): primero y destacadas. */
-  protected readonly primary = computed(() => new Set(this.hobbyNav()?.primary ?? []));
-  /** Las secciones del menú de este hobby, menos su inicio (esta misma página). */
-  protected readonly sections = computed(() => {
-    const all = this.hobbyNav()?.items.filter((i) => i.route !== '/h/' + this.hobby()) ?? [];
-    const primary = this.primary();
-    return [...all.filter((i) => primary.has(i.id)), ...all.filter((i) => !primary.has(i.id))];
-  });
   protected readonly following = computed(() => this.followed.has(this.hobby()));
   /** «Te puede interesar» (ADR-064): items de colecciones parecidas. */
   protected readonly recommendations = signal<CollectionItemRef[]>([]);

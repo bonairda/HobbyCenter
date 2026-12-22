@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -21,6 +21,7 @@ import { SharedDashboardView } from '../../api/models/shared-dashboard-view';
 import { DashboardSummaryView } from '../../api/models/dashboard-summary-view';
 import { TemplateView } from '../../api/models/template-view';
 import { problemKey } from '../../core/errors/problem';
+import { NavigationService } from '../../core/navigation/navigation.service';
 import { LanguageService } from '../../core/i18n/language.service';
 
 /** Mis dashboards (/dashboards): listado y alta, vacío o desde una plantilla. */
@@ -57,7 +58,10 @@ import { LanguageService } from '../../core/i18n/language.service';
                 <span class="tag">{{
                   t(d.visibility === 'PUBLIC' ? 'dashboard.publicTag' : 'dashboard.privateTag')
                 }}</span>
-                <span>{{ d.hobbyName || t('dashboard.allHobbies') }}</span>
+                <span
+                  >{{ d.hobbyName || t('dashboard.allHobbies')
+                  }}{{ d.partName ? ' · ' + d.partName : '' }}</span
+                >
                 <span>· {{ t('dashboard.widgetCount', { count: d.widgetCount }) }}</span>
               </div>
               @if (d.updatedAt) {
@@ -109,13 +113,28 @@ import { LanguageService } from '../../core/i18n/language.service';
         </mat-form-field>
         <mat-form-field>
           <mat-label>{{ t('dashboard.hobby') }}</mat-label>
-          <mat-select name="hobby" [(ngModel)]="hobby" (ngModelChange)="loadTemplates()">
+          <mat-select
+            name="hobby"
+            [(ngModel)]="hobby"
+            (ngModelChange)="part.set(''); loadTemplates()"
+          >
             <mat-option value="">{{ t('dashboard.allHobbies') }}</mat-option>
             @for (h of hobbies(); track h.slug) {
               <mat-option [value]="h.slug">{{ h.name }}</mat-option>
             }
           </mat-select>
         </mat-form-field>
+        @if (parts().length) {
+          <mat-form-field>
+            <mat-label>{{ t('dashboard.category') }}</mat-label>
+            <mat-select name="part" [(ngModel)]="part">
+              <mat-option value="">{{ t('dashboard.allCategories') }}</mat-option>
+              @for (p of parts(); track p.code) {
+                <mat-option [value]="p.code">{{ p.label }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
         <mat-form-field>
           <mat-label>{{ t('dashboard.template') }}</mat-label>
           <mat-select name="template" [(ngModel)]="templateId">
@@ -199,6 +218,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 export class MyDashboards {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
+  private readonly navigation = inject(NavigationService);
   private readonly snack = inject(MatSnackBar);
   private readonly transloco = inject(TranslocoService);
   protected readonly language = inject(LanguageService);
@@ -211,6 +231,11 @@ export class MyDashboards {
   protected readonly name = signal('');
   protected readonly hobby = signal('');
   protected readonly templateId = signal('');
+  /** Categoría del hobby (ADR-245); '' = todas. */
+  protected readonly part = signal('');
+  protected readonly parts = computed(
+    () => this.navigation.nav().hobbies.find((h) => h.slug === this.hobby())?.parts ?? [],
+  );
 
   ngOnInit(): void {
     this.api.invoke(listMyDashboards).then((d) => this.dashboards.set(d));
@@ -220,7 +245,9 @@ export class MyDashboards {
       .catch(() => undefined);
     this.api
       .invoke(listActiveHobbies)
-      .then((hs) => this.hobbies.set(hs.map((h) => ({ slug: h.slug, name: h.name }))));
+      .then((hs) =>
+        this.hobbies.set(hs.filter((h) => !h.hidden).map((h) => ({ slug: h.slug, name: h.name }))),
+      );
     this.loadTemplates();
   }
 
@@ -239,6 +266,7 @@ export class MyDashboards {
     this.make({
       name: this.name().trim(),
       hobby: this.hobby() || undefined,
+      part: this.part() || undefined,
       templateId: this.templateId() || undefined,
     });
   }

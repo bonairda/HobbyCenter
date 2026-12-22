@@ -43,9 +43,12 @@ class CollectionInsightsService implements CollectionInsights {
 
 	private final ValuationService valuations;
 
+	private final com.hobbycenter.content.ItemCatalog items;
+
 	CollectionInsightsService(UserItemRepository userItems, ItemRefs refs, HobbyRules rules, JdbcClient jdbc,
 			org.springframework.beans.factory.ObjectProvider<SetService> sets, MoneyService money,
-			ValuationService valuations) {
+			ValuationService valuations, com.hobbycenter.content.ItemCatalog items) {
+		this.items = items;
 		this.valuations = valuations;
 		this.money = money;
 		this.sets = sets;
@@ -56,12 +59,12 @@ class CollectionInsightsService implements CollectionInsights {
 	}
 
 	@Override
-	public MoneyTrend money(UUID userId, UUID hobbyId, String period) {
+	public MoneyTrend money(UUID userId, UUID hobbyId, String part, String period) {
 		MoneyService.Period p = java.util.Arrays.stream(MoneyService.Period.values())
 			.filter(v -> v.name().equals(period))
 			.findFirst()
 			.orElse(MoneyService.Period.MONTH);
-		MoneyService.CollectionMoneyView v = money.of(userId, hobbyId, p, null);
+		MoneyService.CollectionMoneyView v = money.of(userId, hobbyId, part, p, null);
 		return new MoneyTrend(v.currency(), p.name(), v.spentCents(), v.previousCents(), v.valueCents(),
 				v.valueChangeCents(), v.totalPaidCents(),
 				v.periods().stream().map(b -> new MoneyPoint(b.start(), b.spentCents(), b.valueCents())).toList());
@@ -73,7 +76,10 @@ class CollectionInsightsService implements CollectionInsights {
 	}
 
 	@Override
-	public Summary summary(UUID userId, UUID hobbyId, boolean publicView) {
+	public Summary summary(UUID userId, UUID hobbyId, String part, boolean publicView) {
+		if (part != null) {
+			return summary(rows(userId, hobbyId, part, publicView), publicView);
+		}
 		// Se suma en la base de datos: los logros lo piden por cada hobby y tras cada cambio (ADR-208)
 		long collection = 0;
 		long quantity = 0;
@@ -107,6 +113,21 @@ class CollectionInsightsService implements CollectionInsights {
 		return new Summary(collection, quantity, wishlist, tracked, values, hobbies.size());
 	}
 
+	/** Lo mismo, de unas filas ya filtradas por categoría. */
+	private static Summary summary(List<UserItem> rows, boolean publicView) {
+		List<UserItem> owned = rows.stream().filter(UserItem::isInCollection).toList();
+		Map<String, Long> values = new TreeMap<>();
+		if (!publicView) {
+			owned.stream()
+				.filter(u -> u.getPurchasePriceCents() != null)
+				.forEach(u -> values.merge(u.getCurrency() == null ? "EUR" : u.getCurrency(),
+						u.getPurchasePriceCents() * u.getQuantity(), Long::sum));
+		}
+		return new Summary(owned.size(), owned.stream().mapToLong(UserItem::getQuantity).sum(),
+				rows.stream().filter(UserItem::isInWishlist).count(),
+				rows.stream().filter(u -> u.getTrackingStatus() != null).count(), values, rows.isEmpty() ? 0 : 1);
+	}
+
 	/** Una consulta sobre lo que alguien tiene en un hobby (o en todos), sin traerse las filas. */
 	private JdbcClient.StatementSpec counted(String select, String tail, UUID userId, UUID hobbyId, boolean publicView) {
 		JdbcClient.StatementSpec q = jdbc
@@ -117,13 +138,13 @@ class CollectionInsightsService implements CollectionInsights {
 	}
 
 	@Override
-	public List<Entry> entries(UUID userId, UUID hobbyId, Kind kind, String trackingStatus, int limit,
+	public List<Entry> entries(UUID userId, UUID hobbyId, String part, Kind kind, String trackingStatus, int limit,
 			boolean publicView) {
-		Stream<UserItem> rows = rows(userId, hobbyId, publicView).stream();
+		Stream<UserItem> rows = rows(userId, hobbyId, part, publicView).stream();
 		rows = switch (kind) {
 			case TRACKING -> rows
 				.filter(trackingStatus == null ? u -> TrackingStates.same(TrackingStates.IN_PROGRESS, u.getTrackingStatus())
-						: named(trackingState(userId, hobbyId, trackingStatus).orElse(null)))
+						: named(trackingState(userId, hobbyId, part, trackingStatus).orElse(null)))
 				.sorted(Comparator.comparing(UserItem::getUpdatedAt, Comparator.reverseOrder()));
 			case WISHLIST -> rows.filter(UserItem::isInWishlist)
 				.sorted(Comparator
@@ -218,13 +239,19 @@ class CollectionInsightsService implements CollectionInsights {
 	}
 
 	/** Los estados de cada tipo con seguimiento de esos hobbies, con el nombre que les da, en orden. */
-	private List<StatusCount> statesOf(List<HobbySummary> hobbies) {
+	private List<StatusCount> statesOf(List<HobbySummary> hobbies, String part) {
 		List<StatusCount> out = new ArrayList<>();
 		for (HobbySummary h : hobbies) {
 			if (!h.moduleEnabled(HobbyRules.TRACKING)) {
 				continue;
 			}
-			List<String> types = rules.trackableTypes(h.id());
+			// Una categoría solo tiene los estados de su tipo: en el manga, «Leyendo» y no «Viendo»
+			String only = part == null ? null
+					: items.parts(h.id()).stream().filter(p -> p.code().equals(part)).map(p -> p.type()).findFirst().orElse(null);
+			List<String> types = rules.trackableTypes(h.id())
+				.stream()
+				.filter(t -> only == null || t.equals(only))
+				.toList();
 			// Primero por estado y luego por tipo: «Viendo» y «Leyendo» seguidos, antes que «Pendiente»
 			for (HobbyRules.TrackingState s : rules.trackingStates(h)) {
 				types.stream()
@@ -240,14 +267,14 @@ class CollectionInsightsService implements CollectionInsights {
 	}
 
 	@Override
-	public List<StatusCount> trackingStates(UUID hobbyId) {
+	public List<StatusCount> trackingStates(UUID hobbyId, String part) {
 		Map<String, StatusCount> byName = new LinkedHashMap<>();
-		statesOf(scope(hobbyId)).forEach(s -> byName.putIfAbsent(nameOf(s.label()), s));
+		statesOf(scope(hobbyId), part).forEach(s -> byName.putIfAbsent(nameOf(s.label()), s));
 		return List.copyOf(byName.values());
 	}
 
 	@Override
-	public java.util.Optional<StatusCount> trackingState(UUID userId, UUID hobbyId, String chosen) {
+	public java.util.Optional<StatusCount> trackingState(UUID userId, UUID hobbyId, String part, String chosen) {
 		List<HobbySummary> hobbies = new ArrayList<>(scope(hobbyId));
 		if (hobbyId == null) {
 			List<String> followed = followedHobbies(userId).stream().map(FollowedHobby::slug).toList();
@@ -256,7 +283,7 @@ class CollectionInsightsService implements CollectionInsights {
 				return at < 0 ? Integer.MAX_VALUE : at;
 			}));
 		}
-		List<StatusCount> states = statesOf(hobbies);
+		List<StatusCount> states = statesOf(hobbies, part);
 		String code = chosen == null || chosen.isBlank() ? TrackingStates.IN_PROGRESS : chosen;
 		java.util.Optional<StatusCount> exact = states.stream().filter(s -> s.code().equals(code)).findFirst();
 		if (exact.isPresent() || code.contains("@")) {
@@ -282,13 +309,13 @@ class CollectionInsightsService implements CollectionInsights {
 	}
 
 	@Override
-	public List<StatusCount> namedCounts(UUID userId, UUID hobbyId, boolean publicView) {
+	public List<StatusCount> namedCounts(UUID userId, UUID hobbyId, String part, boolean publicView) {
 		Map<String, Long> counts = new LinkedHashMap<>();
-		rows(userId, hobbyId, publicView).stream()
+		rows(userId, hobbyId, part, publicView).stream()
 			.map(u -> nameOf(trackingLabel(u.getHobbyId(), u.getContentTypeId(), u.getTrackingStatus())))
 			.filter(n -> !n.isEmpty())
 			.forEach(n -> counts.merge(n, 1L, Long::sum));
-		return trackingStates(hobbyId).stream()
+		return trackingStates(hobbyId, part).stream()
 			.map(s -> new StatusCount(s.code(), s.label(), counts.getOrDefault(nameOf(s.label()), 0L)))
 			.filter(s -> hobbyId != null || s.count() > 0)
 			.toList();
@@ -499,6 +526,14 @@ class CollectionInsightsService implements CollectionInsights {
 	}
 
 	@Override
+	public java.util.Set<UUID> tracked(UUID userId, java.util.Collection<UUID> itemIds) {
+		return itemIds.isEmpty() ? java.util.Set.of() : new java.util.HashSet<>(jdbc.sql("""
+				SELECT item_id FROM user_items
+				WHERE user_id = :u AND item_id IN (:items) AND tracking_status IS NOT NULL AND deleted_at IS NULL
+				""").param("u", userId).param("items", itemIds).query(UUID.class).list());
+	}
+
+	@Override
 	public List<Purchase> purchases(UUID userId, UUID itemId) {
 		return jdbc.sql("""
 				SELECT item_id, quantity, purchase_price_cents, coalesce(currency, 'EUR') AS currency,
@@ -527,6 +562,15 @@ class CollectionInsightsService implements CollectionInsights {
 
 	/** Código de estado de seguimiento «terminado» (común a los hobbies con seguimiento). */
 	private static final String COMPLETED = "COMPLETED";
+
+	private List<UserItem> rows(UUID userId, UUID hobbyId, String part, boolean publicView) {
+		List<UserItem> rows = rows(userId, hobbyId, publicView);
+		if (part == null || hobbyId == null) {
+			return rows;
+		}
+		Set<UUID> in = items.inPart(rows.stream().map(UserItem::getItemId).toList(), hobbyId, part);
+		return rows.stream().filter(u -> in.contains(u.getItemId())).toList();
+	}
 
 	private List<UserItem> rows(UUID userId, UUID hobbyId, boolean publicView) {
 		List<UserItem> rows = hobbyId == null ? userItems.findByUser(userId)

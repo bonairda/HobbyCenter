@@ -259,20 +259,23 @@ class SteamSync implements DisposableBean {
 		return name.replaceAll("[™®©]", "").replaceAll("\\s+", " ").strip();
 	}
 
-	// --- Colección --------------------------------------------------------------------------------
+	// --- Seguimiento --------------------------------------------------------------------------------
 
-	/** Los juegos que han aparecido desde que se activó; cada uno solo una vez. */
+	/** El estado de los juegos que han aparecido desde que se activó, y el de los pendientes que se empiezan. */
 	private void addNew(UUID user, Instant since) {
 		for (Game g : store.games(user)) {
-			if (g.itemId() == null || g.autoAdded() || g.firstSeenAt().isBefore(since)) {
+			boolean known = g.autoAdded() || g.firstSeenAt().isBefore(since);
+			if (g.itemId() == null || (known && g.minutes2Weeks() == 0)) {
 				continue;
 			}
 			try {
-				collection.addOwned(user, g.itemId(), SteamService.suggestedStatus(g));
-				store.markAutoAdded(user, g.appId());
+				collection.track(user, g.itemId(), SteamService.suggestedStatus(g), known);
+				if (!known) {
+					store.markAutoAdded(user, g.appId());
+				}
 			}
 			catch (ApiException ex) {
-				log.info("Steam game {} not added to the collection: {}", g.appId(), ex.type());
+				log.info("Steam game {} status not saved: {}", g.appId(), ex.type());
 			}
 		}
 	}

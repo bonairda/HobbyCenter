@@ -194,6 +194,21 @@ type Tab = 'incomplete' | 'duplicates';
                   <span class="score">{{
                     p.similarity | percent: undefined : language.current()
                   }}</span>
+                  <!-- Por qué se proponen (ADR-235) -->
+                  <p class="why">
+                    @if (p.same.length) {
+                      <span
+                        ><mat-icon inline>check</mat-icon
+                        >{{ t('admin.quality.same', { what: p.same.join(', ') }) }}</span
+                      >
+                    }
+                    @if (p.different.length) {
+                      <span
+                        ><mat-icon inline>close</mat-icon
+                        >{{ t('admin.quality.different', { what: p.different.join(', ') }) }}</span
+                      >
+                    }
+                  </p>
                   <button mat-stroked-button (click)="dismiss(p)">
                     {{ t('admin.quality.notSame') }}
                   </button>
@@ -376,6 +391,13 @@ type Tab = 'incomplete' | 'duplicates';
     .score {
       font: var(--mat-sys-headline-small);
       color: var(--mat-sys-tertiary);
+    }
+    .why {
+      display: grid;
+      gap: 4px;
+      margin: 0;
+      font: var(--mat-sys-body-small);
+      color: var(--mat-sys-on-surface-variant);
     }
     .more {
       display: flex;

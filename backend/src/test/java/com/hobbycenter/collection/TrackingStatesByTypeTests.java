@@ -95,7 +95,7 @@ class TrackingStatesByTypeTests {
 		// Sin elegir estado, todo lo que está en curso, lo llame como lo llame cada hobby (ADR-180)
 		assertThat(insights.entries(me, null, CollectionInsights.Kind.TRACKING, null, 10, false)).extracting("title")
 			.containsExactlyInAnyOrder("Un juego", "Un anime", "Un manga", "Una serie");
-		assertThat(insights.namedCounts(me, null, false)).extracting(c -> c.label().get("es") + " " + c.count())
+		assertThat(insights.namedCounts(me, null, null, false)).extracting(c -> c.label().get("es") + " " + c.count())
 			.containsExactlyInAnyOrder("Jugando 1", "Viendo 2", "Leyendo 1");
 	}
 

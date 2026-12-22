@@ -317,7 +317,7 @@ export class LedgerDialog {
   protected readonly collection = signal(this.preferences.updateCollection);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly hobbies = computed(() => this.navigation.nav().hobbies);
+  protected readonly hobbies = this.navigation.hobbies;
   private asked = 0;
 
   protected readonly ready = computed(

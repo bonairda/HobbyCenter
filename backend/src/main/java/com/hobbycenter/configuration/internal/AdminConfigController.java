@@ -33,7 +33,10 @@ class AdminConfigController {
 
 	private final HobbyAdminService service;
 
-	AdminConfigController(HobbyAdminService service) {
+	private final com.hobbycenter.configuration.HobbyCatalog catalog;
+
+	AdminConfigController(HobbyAdminService service, com.hobbycenter.configuration.HobbyCatalog catalog) {
+		this.catalog = catalog;
 		this.service = service;
 	}
 
@@ -58,16 +61,19 @@ class AdminConfigController {
 			@Schema(requiredMode = REQUIRED) Map<String, String> description, String icon, String color,
 			@Schema(requiredMode = REQUIRED) String status, @Schema(requiredMode = REQUIRED) int sortOrder,
 			@Schema(requiredMode = REQUIRED) List<ModuleSettingView> modules,
-			@Schema(requiredMode = REQUIRED) int version) {
+			@Schema(requiredMode = REQUIRED) int version,
+			@Schema(requiredMode = REQUIRED) Hobby.Visibility visibility,
+			@Schema(requiredMode = REQUIRED, description = "No se ofrece ahora: oculto a mano o sin nada publicado") boolean hidden) {
 
-		static AdminHobbyView of(Hobby h) {
+		static AdminHobbyView of(Hobby h, java.util.Set<UUID> hidden) {
 			List<ModuleSettingView> modules = h.getModules()
 				.stream()
 				.map(m -> new ModuleSettingView(m.moduleCode(), m.enabled(), m.config(), m.requiredFeature()))
 				.sorted(java.util.Comparator.comparing(ModuleSettingView::code))
 				.toList();
 			return new AdminHobbyView(h.getId(), h.getSlug(), h.getNameI18n(), h.getDescriptionI18n(), h.getIcon(),
-					h.getColor(), h.getStatus().name(), h.getSortOrder(), modules, h.getVersion());
+					h.getColor(), h.getStatus().name(), h.getSortOrder(), modules, h.getVersion(),
+					h.getVisibility(), hidden.contains(h.getId()));
 		}
 
 	}
@@ -133,26 +139,27 @@ class AdminConfigController {
 	@GetMapping("/hobbies")
 	@PreAuthorize("hasAuthority('config.read')")
 	List<AdminHobbyView> listHobbies() {
-		return service.listHobbies().stream().map(AdminHobbyView::of).toList();
+		java.util.Set<UUID> hidden = catalog.hiddenHobbies();
+		return service.listHobbies().stream().map(h -> AdminHobbyView.of(h, hidden)).toList();
 	}
 
 	@PostMapping("/hobbies")
 	@ResponseStatus(HttpStatus.CREATED)
 	@PreAuthorize("hasAuthority('config.write')")
 	AdminHobbyView createHobby(@Valid @RequestBody HobbyRequest request) {
-		return AdminHobbyView.of(service.createHobby(request.slug(), request.data()));
+		return view(service.createHobby(request.slug(), request.data()));
 	}
 
 	@GetMapping("/hobbies/{id}")
 	@PreAuthorize("hasAuthority('config.read')")
 	AdminHobbyView getHobby(@PathVariable UUID id) {
-		return AdminHobbyView.of(service.hobby(id));
+		return view(service.hobby(id));
 	}
 
 	@PutMapping("/hobbies/{id}")
 	@PreAuthorize("hasAuthority('config.write')")
 	AdminHobbyView updateHobby(@PathVariable UUID id, @Valid @RequestBody HobbyRequest request) {
-		return AdminHobbyView.of(service.updateHobby(id, request.data()));
+		return view(service.updateHobby(id, request.data()));
 	}
 
 	@DeleteMapping("/hobbies/{id}")
@@ -165,13 +172,27 @@ class AdminConfigController {
 	@PostMapping("/hobbies/{id}/activate")
 	@PreAuthorize("hasAuthority('config.write')")
 	AdminHobbyView activateHobby(@PathVariable UUID id) {
-		return AdminHobbyView.of(service.activate(id));
+		return view(service.activate(id));
+	}
+
+	record HobbyVisibilityRequest(@NotNull Hobby.Visibility visibility) {
+	}
+
+	/** Si se ofrece en menús, filtros y Explorar (ADR-237). */
+	@PutMapping("/hobbies/{id}/visibility")
+	@PreAuthorize("hasAuthority('config.write')")
+	AdminHobbyView changeHobbyVisibility(@PathVariable UUID id, @Valid @RequestBody HobbyVisibilityRequest request) {
+		return view(service.changeVisibility(id, request.visibility()));
+	}
+
+	private AdminHobbyView view(Hobby hobby) {
+		return AdminHobbyView.of(hobby, catalog.hiddenHobbies());
 	}
 
 	@PostMapping("/hobbies/{id}/archive")
 	@PreAuthorize("hasAuthority('config.write')")
 	AdminHobbyView archiveHobby(@PathVariable UUID id) {
-		return AdminHobbyView.of(service.archive(id));
+		return view(service.archive(id));
 	}
 
 	@GetMapping("/modules")
@@ -187,7 +208,7 @@ class AdminConfigController {
 	@PreAuthorize("hasAuthority('config.write')")
 	AdminHobbyView setHobbyModule(@PathVariable UUID id, @PathVariable String code,
 			@RequestBody ModuleRequest request) {
-		return AdminHobbyView.of(service.setModule(id, code, request.enabled(), request.config(),
+		return view(service.setModule(id, code, request.enabled(), request.config(),
 				request.requiredFeature()));
 	}
 

@@ -2907,3 +2907,163 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 **Alternativas:** usar una lista de la persona; obligaba a crearla y a recordar cuál es. Reutilizar `for_trade`; es público y significa otra cosa.
 
 **Consecuencias:** necesita conexión. «No se ha vendido» devuelve la venta al cuaderno, pero no a la colección, como con cualquier otra venta.
+
+### ADR-233 · Muchos más libros, con su título en español <a id="adr-233"></a>
+**Contexto:** el catálogo de libros se quedaba en mil, los más vistos de la semana, casi todos en inglés.
+
+**Decisión:** Open Library se recorre por lo que la gente ha apuntado para leer: todo lo que tienen al menos 50 personas y, si está publicado en español, al menos 20. Son unos 26.000. De cada libro se guarda su título en español (sale con la web en español) y hasta 40 ISBN, los de España y Latinoamérica primero, para que el escáner encuentre su edición. Cada mes entra lo que se ha puesto de moda.
+
+**Consecuencias:** la primera importación tarda varias horas en segundo plano y se reanuda sola. `JobRunner` tiene tres hilos para que una fuente larga no pare a las demás. Las tareas programadas pasan de uno a cuatro: una larga (comparar duplicados) paraba el resto.
+
+### ADR-234 · Música, con MusicBrainz y ListenBrainz <a id="adr-234"></a>
+**Contexto:** el propietario pidió un hobby de música. Una fuente configurable ([ADR-212](#adr-212)) no distingue la edición, que es justo lo que se colecciona: el vinilo, el CD, la reedición.
+
+**Decisión:**
+- Hobby `music` con el tipo `ALBUM` y el conector `MUSICBRAINZ`, sin clave. Una petición por disco trae géneros, estilos, sello, país, canciones y sus ediciones. Las ediciones van a `item_editions` (hasta 30, vinilos y casetes primero) y sus códigos de barras a `item_codes`.
+- Qué discos traer lo dicen las escuchas de ListenBrainz: los mil más escuchados, los de los artistas más escuchados y los de los artistas de España y Latinoamérica más escuchados.
+- MusicBrainz solo enseña los primeros 500 resultados de una búsqueda: los artistas de cada país se piden por la época en que empezaron.
+- Solo álbumes y EP. Sin singles, directos sueltos no oficiales ni recopilaciones piratas.
+
+**Consecuencias:** a una petición por segundo, la primera importación dura varias horas. El servidor de MusicBrainz contesta a menudo «ocupado» (503): se espera igual que con un límite. `ImportedItem` acepta `codes` y `editions`, y cualquier conector puede darlos.
+
+### ADR-235 · Posibles duplicados: se compara todo <a id="adr-235"></a>
+**Contexto:** los duplicados se buscaban por parecido del título. Salían miles de parejas falsas («Pack 14» y «Pack 10», temporadas, un manga y su novela) y el propietario pidió comparar todo lo posible.
+
+**Decisión:**
+- Candidatos: los que se llaman parecido, también en español, o comparten código de barras. `DuplicateEvidence` les pone nota con lo que se sabe de los dos: nombres (título, original, alias), códigos, fecha, cada atributo del tipo, ediciones y etiquetas.
+- El mismo nombre admite signos, artículos y una errata. Una palabra o un número de más es otra cosa.
+- Vale para cualquier hobby, porque mira de qué clase es cada atributo. Uno de lista abierta (autor, estudio, editorial) distingue más que uno de opciones fijas (géneros). Con consolas que no se cruzan son juegos aparte.
+- La portada es el último recurso: solo se comparan las dos imágenes cuando lo demás deja la duda.
+- La pantalla dice en qué coinciden y en qué no.
+
+**Consecuencias:** en la copia con 84.000 items, los juegos y DLC pasan de miles de parejas a unas decenas, casi todas reales. Al actualizar se vuelve a comparar todo, menos de media hora en segundo plano. Cambiar el precio o la nota de un item no obliga a compararlo otra vez.
+
+### ADR-236 · El botón central, solo con lo del hobby <a id="adr-236"></a>
+**Contexto:** el botón del centro ([ADR-228](#adr-228)) hacía tres cosas según dónde se estuviera, y al elegir juego llevaba a los demás hobbies.
+
+**Decisión:** dentro de un hobby abre siempre su menú rápido: escanear y modo feria si los tiene, luego mi colección, seguimiento, deseos, listas y lanzamientos, y después el resto de sus secciones. Mientras se elige el juego ofrece esos juegos. Los demás hobbies solo salen fuera de los hobbies.
+
+**Consecuencias:** en las cartas, escanear pasa a estar a dos toques; a cambio el botón hace siempre lo mismo.
+
+### ADR-237 · Hobbies que no se ofrecen <a id="adr-237"></a>
+**Contexto:** Warhammer, o cualquiera sin importar, salía en el menú y llevaba a pantallas vacías.
+
+**Decisión:** `hobbies.visibility`: `AUTO` (de serie; se ofrece solo si tiene algo publicado), `VISIBLE` y `HIDDEN`. Se elige en Administración → Hobbies → General. Un hobby que no se ofrece sigue en `/me/navigation` con `hidden: true`: no sale en menús, filtros, Explorar ni primeros pasos, pero sus enlaces y lo que alguien ya tuviera siguen funcionando. Archivar es otra cosa: lo apaga.
+
+**Consecuencias:** una lista de hobbies para elegir usa `NavigationService.hobbies`; para buscar el nombre o el color de uno, `nav().hobbies`.
+
+### ADR-238 · Aviso: revisar las fuentes antes de abrir <a id="adr-238"></a>
+**Contexto:** varias fuentes son gratis solo sin ánimo de lucro o piden citarlas. Con el servidor en casa no es problema; al abrir la web al público sí.
+
+**Decisión:** la puesta en marcha (`/admin/setup`) lleva un paso imprescindible, «Revisar las fuentes de datos antes de abrir». Queda pendiente hasta que se activa el ajuste `integration.sources-reviewed`. Qué mirar de cada una está en la [guía 09](guias/09-fuentes-de-datos.md).
+
+**Consecuencias:** un conector nuevo se añade a esa guía.
+
+### ADR-239 · Móvil: sin menú de secciones arriba <a id="adr-239"></a>
+**Contexto:** dentro de un hobby había dos menús en el móvil: las secciones arriba y el botón central ([ADR-236](#adr-236)) abajo, con lo mismo.
+
+**Decisión:** en el móvil las secciones del hobby solo están en el botón central. Arriba quedan el nombre del hobby y, si lo tiene, el juego con «Cambiar». En el ordenador siguen las pestañas.
+
+**Consecuencias:** una sección nueva del hobby (`menu_items`) sale sola en los dos sitios.
+
+### ADR-240 · El tema claro, siempre que se pida <a id="adr-240"></a>
+**Contexto:** con la apariencia «Oscuro intenso», elegir el modo claro no hacía nada.
+
+**Decisión:** `ThemeService` pone la clase `mode-light` al elegir el claro, y «Oscuro intenso» no se aplica con ella.
+
+**Consecuencias:** la apariencia intensa vale para el oscuro y para «Como el sistema».
+
+### ADR-241 · Solo desplazamiento vertical <a id="adr-241"></a>
+**Contexto:** varias filas (chips, bloques, tablas) se movían de lado, con una barra a la vista.
+
+**Decisión:** las filas pasan de línea en lugar de desplazarse. Las barras son finas, sin fondo y del color del texto de su tarjeta. Los campos de números no llevan flechas.
+
+**Consecuencias:** una pantalla nueva no lleva desplazamiento horizontal. La excepción son las tablas anchas de administración (`.hc-table-scroll`).
+
+### ADR-242 · Catálogo por fecha de salida <a id="adr-242"></a>
+**Contexto:** ordenar por popularidad o valoración enseñaba siempre lo mismo; se quería ver lo mejor de un año o de un mes.
+
+**Decisión:** `GET /items` admite `releasedFrom` y `releasedTo`. En pantalla, `hc-release-when`: siempre, este mes, este año, un año o un mes concretos.
+
+**Consecuencias:** se combina con cualquier orden y filtro.
+
+### ADR-243 · Steam solo cambia el estado <a id="adr-243"></a>
+**Contexto:** los juegos de Steam entraban en la colección, que es para lo físico.
+
+**Decisión:** un juego de Steam se apunta con `CollectionTransfers.track`: estado, horas y logros, nunca colección. Sustituye en eso a [ADR-133](#adr-133).
+
+**Consecuencias:** lo que ya estaba en la colección no se toca. Al traerlo, sale de la wishlist.
+
+### ADR-244 · Apuntes en el calendario de cada hobby <a id="adr-244"></a>
+**Contexto:** el calendario solo enseñaba lanzamientos.
+
+**Decisión:** `calendar_notes`: título, día, hora, notas y aviso (el mismo día, el anterior o una semana antes). Son de un hobby y, si se está en uno, de su juego. Solo los ve su dueño.
+
+**Consecuencias:** «Lanzamientos» pasa a llamarse «Calendario». Entran en la exportación y el borrado de los datos de la persona.
+
+### ADR-245 · Paneles por categoría y secciones dentro de secciones <a id="adr-245"></a>
+**Contexto:** en cartas y en anime y manga, un panel del hobby mezclaba todo.
+
+**Decisión:** 
+- `dashboards.part`: un panel puede ser de una categoría del hobby (un juego, solo manga). Las categorías las da `ItemCatalog.parts`, y el filtro de los datos, `WidgetScopes`.
+- El widget `SECTION` abre una sección; los que van detrás son suyos hasta la siguiente de su nivel o superior. Hay dos niveles. Una sección con hobby o categoría se los da a los widgets que lleva dentro.
+- En un panel global se pueden reservar así secciones para cada hobby.
+
+**Consecuencias:** un widget nuevo que lee datos pide su alcance a `WidgetScopes`, no solo el hobby.
+
+### ADR-246 · Ocho juegos de cartas más, con TCGCSV <a id="adr-246"></a>
+**Contexto:** faltaban juegos muy jugados, y cada uno tiene su propia web de datos o ninguna.
+
+**Decisión:** 
+- Lorcana, Digimon, Star Wars: Unlimited, Riftbound, Dragon Ball Super, Flesh and Blood, Gundam y Union Arena salen de TCGCSV, que publica cada día el catálogo y los precios de TCGplayer, sin clave.
+- Un solo conector, `TcgCsvConnector`, y una integración por juego. Lo que cambia de uno a otro está en `TcgCsvGames`.
+- Lo que no lleva número (sobres, cajas) no es una carta y no entra.
+
+**Consecuencias:** los precios son de Estados Unidos, en dólares, y se convierten. Con las imágenes copiadas al servidor, unas 43.000 cartas ocupan cerca de 2 GB. El escáner no se ha probado con cartas reales de estos juegos.
+
+### ADR-247 · Cómics y juegos de mesa <a id="adr-247"></a>
+**Contexto:** el propietario pidió los dos hobbies.
+
+**Decisión:** 
+- Cómics (`OPENLIBRARY_COMICS`): los de Open Library publicados por editoriales de cómics, sin clave.
+- Juegos de mesa (`BOARDGAMEGEEK`): BoardGameGeek exige registrar la aplicación y una clave. El orden de los más conocidos sale de Wikidata.
+
+**Consecuencias:** Juegos de mesa no se ofrece ([ADR-237](#adr-237)) hasta que se pegue la clave en Integraciones. La conexión real está sin probar. Obliga a enseñar «Powered by BGG».
+
+### ADR-248 · Ficha de cada copia <a id="adr-248"></a>
+**Contexto:** dos copias de la misma carta pueden valer cosas muy distintas: una graduada, otra suelta.
+
+**Decisión:** 
+- `item_copies`: empresa, nota, certificado, valor, sitio, notas y hasta seis fotos (`COPY_PHOTO`). Solo la ve su dueño. Es opcional, y no puede haber más fichas que copias.
+- El valor de una copia sustituye al precio de mercado en el valor de la colección (`ValuationService.copyValues`).
+
+**Consecuencias:** al quitar el item, o al bajar la cantidad, las fichas que sobran se borran en la tarea diaria (`CopyService.forgetGone`). Al fusionar items, las fichas pasan al que queda.
+
+### ADR-249 · Dónde se guarda <a id="adr-249"></a>
+**Contexto:** se apuntaba como dato propio «Ubicación», que no se podía filtrar.
+
+**Decisión:** `user_items.location`, texto libre de hasta 60 caracteres, con sugerencias de los sitios ya usados. Se filtra, se cambia en bloque, se renombra un sitio entero y va en el CSV.
+
+**Consecuencias:** la migración pasa la «Ubicación» que hubiera a la columna nueva.
+
+### ADR-250 · Mazos <a id="adr-250"></a>
+**Contexto:** los juegos de cartas no tenían dónde montar un mazo ni ver qué falta.
+
+**Decisión:** 
+- `decks` y `deck_cards`, con zonas: mazo, aparte (líder, comandante, Extra Deck…) y banquillo. Es privado.
+- Se monta carta a carta o pegando una lista. Las cartas se buscan por número y, si no, por nombre.
+- Se tiene una carta si se tiene cualquier impresión suya. De lo que falta se da el coste y se pasa a la wishlist.
+- Las reglas de cada juego (mínimo, máximo, copias) avisan, no impiden: `DeckService.RULES`.
+
+**Consecuencias:** un juego nuevo añade su línea en `RULES`. No se comprueba la legalidad de cada formato.
+
+### ADR-251 · Cambios sin conexión <a id="adr-251"></a>
+**Contexto:** en una feria sin cobertura, lo que se apuntaba se perdía con un error.
+
+**Decisión:** 
+- Un interceptor guarda en el dispositivo los cambios de colección, progreso y listas que no llegan al servidor (sin red, 502, 503 o 504), y `Outbox` los envía en orden al volver.
+- Solo lo que da igual repetir. Sobre lo mismo manda el último cambio.
+- Cada persona tiene su cola. Con «ver como» no se guarda nada.
+- Lo que el servidor rechace se descarta y se dice.
+
+**Consecuencias:** el error que llega a la pantalla es `saved-for-later`: quien cambia algo al momento no lo deshace si `isSavedForLater`. Si dos dispositivos cambian lo mismo, gana el último que se envía. Crear fichas de copias, mazos o subir fotos sigue necesitando conexión.

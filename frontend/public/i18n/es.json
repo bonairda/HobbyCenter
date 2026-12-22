@@ -30,7 +30,8 @@
     "sections": "Secciones",
     "quick": "Rápido",
     "quickMenu": "Menú rápido",
-    "more": "Más"
+    "more": "Más",
+    "quickOf": "Rápido de {{name}}"
   },
   "shell": {
     "menu": "Abrir menú",
@@ -42,7 +43,7 @@
       "DARK": "Tema: oscuro"
     },
     "userMenu": "Menú de usuario",
-    "offline": "Sin conexión con HobbyCenter. Ves lo último que se cargó; los cambios no se guardarán hasta que vuelva.",
+    "offline": "Sin conexión con HobbyCenter. Ves lo último que se cargó; lo que cambies en tu colección se guarda aquí y se envía al volver.",
     "dismissAnnouncement": "Cerrar el aviso",
     "preferences": "Idioma y aspecto",
     "saving": "Guardando…",
@@ -127,6 +128,7 @@
     "forbidden": "No tienes permiso para hacer esto.",
     "entitlement-required": "Tu plan no incluye esta función.",
     "cannot-modify-self": "No puedes modificar tu propia cuenta desde aquí.",
+    "too-many-notes": "Ya tienes demasiados apuntes en tus calendarios. Borra alguno que ya no te haga falta.",
     "too-many-scans": "Tienes demasiadas cartas por revisar. Revisa algunas antes de seguir escaneando.",
     "version-conflict": "Otra persona ha modificado estos datos. Recarga la página.",
     "registration-closed": "El registro está cerrado temporalmente.",
@@ -318,7 +320,13 @@
     "ledger-trade-sides": "Un intercambio necesita algo que das y algo que recibes.",
     "ledger-trade-prices": "Para llevarlo a tus cuentas, todo tiene que tener precio.",
     "login-locked": "Demasiados intentos fallidos en esta cuenta. Espera un rato o cambia la contraseña.",
-    "image-too-large": "La imagen es demasiado grande. Prueba con una más pequeña."
+    "image-too-large": "La imagen es demasiado grande. Prueba con una más pequeña.",
+    "saved-for-later": "Sin conexión: guardado en el dispositivo. Se enviará solo al volver.",
+    "all-copies-detailed": "Todas tus copias tienen ya su ficha. Sube la cantidad para añadir otra.",
+    "deck-too-big": "Un mazo puede llevar hasta 300 cartas distintas.",
+    "other-game": "Esa carta es de otro juego.",
+    "too-many-decks": "Has llegado al máximo de mazos.",
+    "not-a-card-game": "Este hobby no tiene mazos."
   },
   "auth": {
     "fields": {
@@ -659,6 +667,7 @@
         "WISHLIST_AVAILABLE": "Algo de mi lista de deseos sale a la venta",
         "GOAL_REACHED": "Retos del año cumplidos",
         "LOAN_DUE": "Plazos de mis préstamos",
+        "CALENDAR_NOTE": "Lo que apunto en mi calendario",
         "SET_COMPLETED": "Listas: expansiones y listas completadas",
         "SET_ITEM_AVAILABLE": "Listas: algo que me falta a la venta",
         "SUPPORT_NEW": "Ayuda y sugerencias: algo por atender",
@@ -873,7 +882,17 @@
         "menu": "Menú"
       },
       "scannable": "Sus productos se pueden escanear",
-      "scannableHint": "Con código de barras (juegos, libros, LEGO…) o reconocibles con la cámara, como las cartas. Si no, «Escanear» no sale en su menú; se cambia luego en la pestaña Menú."
+      "scannableHint": "Con código de barras (juegos, libros, LEGO…) o reconocibles con la cámara, como las cartas. Si no, «Escanear» no sale en su menú; se cambia luego en la pestaña Menú.",
+      "hiddenNow": "Oculto",
+      "emptyNow": "Vacío: no se ofrece",
+      "visibility": "Se ofrece a la gente",
+      "visibilities": {
+        "AUTO": "Solo si tiene algo en el catálogo",
+        "VISIBLE": "Siempre",
+        "HIDDEN": "Nunca (oculto)"
+      },
+      "hiddenHint": "Ahora no sale en menús, filtros ni Explorar; con un enlace se sigue abriendo.",
+      "shownHint": "Ahora sale en menús, filtros y Explorar."
     },
     "types": {
       "new": "Nuevo tipo de contenido",
@@ -998,7 +1017,8 @@
         "moderation.first_contributions_review": "Primeras aportaciones que se revisan",
         "moderation.new_account_hourly_limits": "Límites por hora de las cuentas nuevas",
         "moderation.blocked_domains": "Dominios bloqueados",
-        "moderation.suspicious_domains": "Dominios sospechosos (van a revisión)"
+        "moderation.suspicious_domains": "Dominios sospechosos (van a revisión)",
+        "integration.sources-reviewed": "Fuentes de datos revisadas para abrir al público"
       },
       "mapKeys": {
         "POST": "Mensajes",
@@ -1623,12 +1643,14 @@
       "incompleteCount": "{{count}} items por completar",
       "complete": "Completar",
       "noDuplicates": "No hay posibles duplicados",
-      "duplicatesLead": "Parejas del mismo tipo con títulos muy parecidos. Quédate con uno (el otro se fusiona en él) o márcalas como distintas.",
+      "duplicatesLead": "Parejas del mismo tipo que coinciden en casi todo lo que se sabe de ellas: nombre, fecha, consolas, autores, ediciones, etiquetas… Quédate con una (la otra se fusiona en ella) o márcalas como distintas.",
       "keepThis": "Quedarme con este",
       "notSame": "No son el mismo",
       "duplicatesCount": "{count, plural, one {# pareja.} other {# parejas.}}",
       "comparing": "Aún se está comparando el catálogo",
-      "pending": "{count, plural, one {Falta # item por comparar. Se hace solo, en segundo plano.} other {Faltan # items por comparar. Se hace solo, en segundo plano.}}"
+      "pending": "{count, plural, one {Falta # item por comparar. Se hace solo, en segundo plano.} other {Faltan # items por comparar. Se hace solo, en segundo plano.}}",
+      "same": "Coinciden: {{what}}",
+      "different": "No coinciden: {{what}}"
     },
     "import": {
       "title": "Importar al catálogo",
@@ -1918,6 +1940,10 @@
         "memberLists": {
           "title": "Listas de MyAnimeList y Trakt",
           "hint": "Pega sus Client ID gratuitos en Integraciones. AniList y Letterboxd ya funcionan sin clave."
+        },
+        "dataSources": {
+          "title": "Revisar las fuentes de datos antes de abrir",
+          "hint": "Varias (IGDB, TMDB, AniList, Comic Vine…) son gratis solo sin ánimo de lucro o piden citarlas. Mira la guía «Fuentes de datos» y, al terminar, activa «Fuentes de datos revisadas» en Ajustes."
         }
       },
       "testEmail": "Enviar correo de prueba",
@@ -2127,7 +2153,18 @@
     "searchValues": "Escribe para buscar",
     "filtersOf": "Filtros de «{{type}}»: al usar uno se ve solo ese tipo.",
     "moreFilters": "{count, plural, one {# filtro más} other {# filtros más}}",
-    "fewerFilters": "Menos filtros"
+    "fewerFilters": "Menos filtros",
+    "when": {
+      "label": "Salió",
+      "always": "Siempre",
+      "d30": "Últimos 30 días",
+      "d90": "Últimos 3 meses",
+      "d365": "Último año",
+      "old": "Antes de {{year}}",
+      "month": "Mes",
+      "wholeYear": "Todo el año"
+    },
+    "sortPopular": "Más populares"
   },
   "item": {
     "marketPriceCheap": "Vale muy poco: míralo en Cardmarket",
@@ -2435,6 +2472,8 @@
     "name": "Nombre",
     "hobby": "Hobby",
     "allHobbies": "Todos los hobbies",
+    "category": "Categoría",
+    "allCategories": "Todas",
     "template": "Plantilla",
     "blank": "En blanco",
     "theme": "Tema",
@@ -2510,7 +2549,18 @@
     "use": "Usar este panel",
     "copied": "Ya es tuyo, con tus datos. Cámbialo como quieras.",
     "shared": "De otras personas",
-    "sharedLead": "Paneles públicos: al usarlos se copia el diseño, con tus datos."
+    "sharedLead": "Paneles públicos: al usarlos se copia el diseño, con tus datos.",
+    "section": {
+      "add": "Añadir sección",
+      "empty": "Sección vacía",
+      "plain": "Solo {{name}}",
+      "of": "{{name}}, con sus categorías",
+      "title": "Título de la sección",
+      "nested": "Dentro de la anterior",
+      "addHere": "Añadir widget en esta sección",
+      "untitled": "Sección",
+      "hint": "Una sección separa lo que hay debajo: elige de qué hobby y categoría es, y sus widgets solo enseñan eso."
+    }
   },
   "externalImport": {
     "title": "¿No lo encuentras? Búscalo en {{provider}}",
@@ -2647,6 +2697,7 @@
       "WISHLIST_AVAILABLE": "«{{title}}», de tu lista de deseos, {{wish}}",
       "GOAL_REACHED": "¡Reto cumplido! {{goal}} en {{year}}",
       "LOAN_DUE": "Toca recuperar «{{title}}», que se lo prestaste a {{borrower}}",
+      "CALENDAR_NOTE": "«{{title}}», en tu calendario",
       "SET_COMPLETED": "¡Lo tienes todo! {{name}}",
       "SET_ITEM_AVAILABLE": "Se vende «{{title}}», que te falta de {{set}}",
       "SUPPORT_NEW": "Ayuda y sugerencias: «{{title}}» espera respuesta",
@@ -3873,8 +3924,8 @@
     "emptyText": "Por ejemplo: terminar 30 libros, jugar 50 partidas o añadir 20 juegos a tu colección."
   },
   "releases": {
-    "title": "Lanzamientos",
-    "lead": "Lo que sale cada mes según el catálogo. Te avisamos el día que sale algo de tu lista de deseos o que pediste recordar.",
+    "title": "Calendario",
+    "lead": "Lo que sale cada mes y lo que te apuntas tú: un torneo, una feria, un pedido que llega. Te avisamos de lo que está en tu lista de deseos.",
     "previous": "Mes anterior",
     "next": "Mes siguiente",
     "view": "Vista",
@@ -3883,7 +3934,24 @@
     "caption": "Lanzamientos de {{month}}",
     "emptyText": "No hay lanzamientos con fecha en el catálogo para este mes.",
     "setOf": "{{set}} · {count, plural, one {# carta} other {# cartas}}",
-    "showAll": "Ver {count, plural, one {la carta} other {las # cartas}}"
+    "showAll": "Ver {count, plural, one {la carta} other {las # cartas}}",
+    "note": {
+      "action": "Apuntar",
+      "add": "Apuntar en el calendario",
+      "edit": "Cambiar apunte",
+      "addOn": "Apuntar algo el {{day}}",
+      "title": "Qué es",
+      "day": "Día",
+      "time": "Hora (opcional)",
+      "remind": "Aviso",
+      "noRemind": "Sin aviso",
+      "before": {
+        "0": "El mismo día",
+        "1": "El día antes",
+        "7": "Una semana antes"
+      },
+      "notes": "Notas (opcional)"
+    }
   },
   "year": {
     "kicker": "Tu año en HobbyCenter",
@@ -3990,10 +4058,9 @@
     "tradeOff": "Quitar de intercambiar",
     "saleOn": "Llevar a vender",
     "saleOff": "Dejar de llevar a vender",
-    "attribute": "Dato propio (ubicación…)",
+    "attribute": "Dato propio…",
     "attributeName": "Nombre del dato",
     "attributeValue": "Valor de «{{name}}» (vacío para quitarlo)",
-    "locationDefault": "Ubicación",
     "removeCollection": "Quitar de la colección",
     "removeWishlist": "Quitar de la wishlist",
     "remove": "Quitar del todo",
@@ -4305,7 +4372,7 @@
     "title": "Steam",
     "lead": "Vincula tu cuenta de Steam para traer tus juegos, las horas que llevas y tus logros.",
     "points": {
-      "games": "Tus juegos y horas. Revisas la lista antes de que nada entre en tu colección.",
+      "games": "Tus juegos y horas. Revisas la lista antes de ponerles estado.",
       "achievements": "Tus logros de cada juego, que se actualizan solos cada día.",
       "password": "Entras en la web de Steam: HobbyCenter no ve tu contraseña ni puede comprar ni cambiar nada. Lo que traemos solo lo ves tú.",
       "public": "En la privacidad de tu perfil de Steam, «Detalles de los juegos» tiene que estar en «Público»."
@@ -4313,7 +4380,7 @@
     "privacy": "Abrir la privacidad de Steam",
     "link": "Vincular con Steam",
     "unlink": "Desvincular",
-    "unlinkConfirm": "¿Desvincular Steam? Se borran de HobbyCenter las horas y los logros. Lo que ya está en tu colección se queda.",
+    "unlinkConfirm": "¿Desvincular Steam? Se borran de HobbyCenter las horas y los logros. El estado de tus juegos se queda.",
     "retry": "Reintentar",
     "lastSync": "Actualizado:",
     "sync": "Actualizar ahora",
@@ -4336,20 +4403,19 @@
     "historyChart": "Has jugado {{hours}} en los últimos 30 días.",
     "historyEmpty": "Aquí verás lo que juegas cada día, desde que vinculaste la cuenta.",
     "games": "Tus juegos",
-    "autoAdd": "Añadir a mi colección los juegos que compre a partir de ahora",
-    "toAdd": "{count, plural, one {Hay # juego que no está en tu colección.} other {Hay # juegos que no están en tu colección.}}",
-    "withStatus": "Poner también el estado: «Jugando» si lo has jugado estas dos semanas y «Pendiente» si está sin estrenar",
-    "addSelected": "{count, plural, one {Añadir # marcado} other {Añadir # marcados}}",
-    "addAll": "Añadir todos",
+    "autoAdd": "Poner solo el estado de los juegos que compre o empiece a partir de ahora",
+    "toAdd": "{count, plural, one {Hay # juego sin estado en tu seguimiento.} other {Hay # juegos sin estado en tu seguimiento.}}",
+    "addSelected": "{count, plural, one {Poner estado a # marcado} other {Poner estado a # marcados}}",
+    "addAll": "Poner estado a todos",
     "review": "Revisar la lista",
-    "added": "{count, plural, one {# juego añadido a tu colección.} other {# juegos añadidos a tu colección.}}",
-    "addedSome": "{count, plural, one {# juego añadido} other {# juegos añadidos}}; {failed, plural, one {# no se ha podido añadir} other {# no se han podido añadir}}. {{reason}}",
+    "added": "{count, plural, one {# juego con su estado.} other {# juegos con su estado.}}",
+    "addedSome": "{count, plural, one {# juego con su estado} other {# juegos con su estado}}; {failed, plural, one {# no se ha podido} other {# no se han podido}}. {{reason}}",
     "search": "Buscar un juego",
     "show": "Ver",
     "sortBy": "Ordenar por",
     "filter": {
       "ALL": "Todos",
-      "TO_ADD": "Sin añadir a mi colección",
+      "TO_ADD": "Sin estado",
       "UNPLAYED": "Sin estrenar",
       "PERFECT": "Con todos los logros",
       "NOT_FOUND": "Fuera del catálogo"
@@ -4363,7 +4429,7 @@
     "notFoundHint": "No están en nuestro catálogo: suelen ser demos, herramientas o juegos retirados. Los volvemos a buscar cada semana.",
     "select": "Marcar {{name}}",
     "never": "Sin estrenar",
-    "inCollection": "En tu colección",
+    "inCollection": "{count, plural, one {# juego entró desde Steam en tu colección, que es para lo físico.} other {# juegos entraron desde Steam en tu colección, que es para lo físico.}}",
     "notInCatalog": "No está en el catálogo",
     "achievements": "Logros",
     "achievementsOf": "Logros de {{name}}: {{unlocked}} de {{total}}",
@@ -4384,7 +4450,12 @@
       "accounts": "{count, plural, one {# cuenta vinculada} other {# cuentas vinculadas}}",
       "remove": "Quitar la clave",
       "removeConfirm": "¿Quitar la clave de Steam? Las cuentas vinculadas dejarán de actualizarse hasta que pongas otra."
-    }
+    },
+    "statusHint": "«Completado» si tienes todos los logros, «Jugando» si lo has jugado estas dos semanas, «Pendiente» si está sin estrenar y «En pausa» el resto. No entran en tu colección: es para lo físico.",
+    "tracked": "En tu seguimiento",
+    "takeOut": "Sacarlos y dejar su estado",
+    "takeOutConfirm": "¿Sacarlos de tu colección? Conservan su estado, su nota y sus horas. Los que tengan precio, fecha de compra u otros datos de tu copia se quedan.",
+    "takenOut": "{count, plural, one {# juego fuera de la colección.} other {# juegos fuera de la colección.}}"
   },
   "memberLists": {
     "title": "Listas de otras webs",
@@ -4965,6 +5036,84 @@
       "choose": "Elegir",
       "unknown": "Buscar",
       "failed": "Reintentar"
+    }
+  },
+  "outbox": {
+    "waiting": "{count, plural, one {# cambio por enviar.} other {# cambios por enviar.}}",
+    "sent": "{count, plural, one {Enviado # cambio hecho sin conexión} other {Enviados # cambios hechos sin conexión}}",
+    "partial": "Cambios hechos sin conexión: {{count}} enviados y {{failed}} que ya no se podían aplicar"
+  },
+  "location": {
+    "label": "Dónde está",
+    "none": "Sin sitio apuntado",
+    "new": "Otro sitio…",
+    "rename": "Cambiar el nombre de «{{name}}»"
+  },
+  "copies": {
+    "add": "Ficha de una copia",
+    "addLong": "Graduada, con fotos o con su valor",
+    "edit": "Editar la ficha de la copia",
+    "remove": "Borrar ficha",
+    "company": "Graduada por",
+    "ungraded": "Sin graduar",
+    "graded": "Graduada",
+    "other": "Otra empresa",
+    "grade": "Nota",
+    "certificate": "N.º de certificado",
+    "value": "Lo que vale",
+    "private": "Solo la ves tú. Lo que vale cuenta en el valor de tu colección en lugar del precio de mercado.",
+    "look": "{count, plural, one {Ver la foto} other {Ver las # fotos}}"
+  },
+  "decks": {
+    "title": "Mazos",
+    "new": "Nuevo mazo",
+    "name": "Nombre del mazo",
+    "cards": "{count, plural, one {# carta} other {# cartas}}",
+    "missing": "{count, plural, one {Te falta #} other {Te faltan #}}",
+    "complete": "Lo tienes entero",
+    "empty": "Vacío",
+    "emptyTitle": "Aún no tienes mazos",
+    "emptyText": "Monta uno carta a carta o pega una lista: verás qué cartas tienes, cuáles faltan y cuánto cuestan.",
+    "addCard": "Añadir carta",
+    "paste": "Pegar una lista",
+    "pasteText": "Una carta por línea, con cuántas lleva: «4 Nombre», «4 OP01-016» o «3 Nombre OBF 125». Vale lo que exportan las webs y apps de cartas.",
+    "list": "Lista",
+    "addAll": "Añadir al mazo",
+    "pasted": "{count, plural, one {# carta añadida.} other {# cartas añadidas.}}",
+    "unknown": "No se han encontrado:",
+    "copy": "Copiar la lista",
+    "copied": "Lista copiada",
+    "download": "Guardar en un fichero",
+    "rename": "Cambiar el nombre",
+    "confirmDelete": "¿Borrar el mazo «{{name}}»? Tus cartas no se tocan.",
+    "inMain": "en el mazo",
+    "toGet": "por conseguir",
+    "cost": "cuesta lo que falta",
+    "costPartly": "cuesta lo que falta ({count, plural, one {# sin precio} other {# sin precio}})",
+    "wish": "Pasar a la wishlist",
+    "wished": "{count, plural, =0 {Ya estaban todas en tu wishlist} one {# carta añadida a tu wishlist} other {# cartas añadidas a tu wishlist}}",
+    "noCards": "Sin cartas todavía",
+    "noCardsText": "Añade la primera o pega una lista entera.",
+    "have": "Tienes {{owned}} de {{quantity}}",
+    "haveAll": "Las tienes",
+    "moveOf": "Mover {{title}}",
+    "moveTo": "Pasar a: {{zone}}",
+    "tooBig": "El mazo pasa de {{max}} cartas.",
+    "tooMany": "Más de {{max}} copias de: {{names}}.",
+    "notFound": "Ese mazo no existe",
+    "zones": {
+      "MAIN": "Mazo",
+      "EXTRA": "Aparte",
+      "SIDE": "Banquillo",
+      "EXTRA_MAGIC": "Comandante",
+      "EXTRA_YUGIOH": "Extra Deck",
+      "EXTRA_ONE_PIECE": "Líder",
+      "EXTRA_DIGIMON": "Digihuevos",
+      "EXTRA_STAR_WARS_UNLIMITED": "Líder y base",
+      "EXTRA_RIFTBOUND": "Leyenda y runas",
+      "EXTRA_DRAGON_BALL": "Líder",
+      "EXTRA_FLESH_AND_BLOOD": "Héroe y equipo",
+      "EXTRA_GUNDAM": "Recursos"
     }
   }
 }

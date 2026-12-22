@@ -636,7 +636,7 @@ export class ShopProducts {
   /** Producto propio que se está editando. */
   protected readonly editing = signal<ProductView | null>(null);
   protected readonly uploading = signal(false);
-  protected readonly hobbies = computed(() => this.navigation.nav().hobbies);
+  protected readonly hobbies = this.navigation.hobbies;
   protected draft: CustomDraft = emptyDraft();
   private timer: ReturnType<typeof setTimeout> | undefined;
 

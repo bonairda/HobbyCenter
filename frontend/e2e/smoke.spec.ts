@@ -78,6 +78,7 @@ test('recorrido de humo: sin errores en las pantallas principales', async ({
     '/h/gaming/lists?tab=explore',
     `/h/gaming/lists/series:${ITEM_ID}`,
     '/h/gaming/releases',
+    '/h/tcg/decks?section=MAGIC',
     '/h/gaming/journal',
     '/h/gaming/tracking',
     '/h/anime-manga/collection/import',

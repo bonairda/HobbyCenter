@@ -85,6 +85,7 @@ type ChoiceKey = keyof typeof CHOICES;
         <mat-button-toggle-group
           class="theme-mode"
           formControlName="theme"
+          (change)="setMode($event.value)"
           [attr.aria-label]="t('settings.appearance.theme')"
         >
           @for (mode of modes; track mode) {
@@ -163,7 +164,7 @@ type ChoiceKey = keyof typeof CHOICES;
             [class]="'tc-' + th.toLowerCase()"
             [class.selected]="look().theme === th"
             [attr.aria-checked]="look().theme === th"
-            (click)="setLook({ theme: th })"
+            (click)="setColorTheme(th)"
           >
             <span class="tc-swatch" aria-hidden="true"></span>
             <strong>{{ t('settings.appearance.themes.' + th) }}</strong>
@@ -474,7 +475,7 @@ export class AppearanceSettings {
     { title: 'lists', keys: ['listView', 'cardSize'] },
     { title: 'accessibility', keys: ['contrast', 'colorVision', 'motion'] },
   ];
-  protected readonly hobbies = computed(() => this.navigation.nav().hobbies);
+  protected readonly hobbies = this.navigation.hobbies;
 
   /** Apariencia personal: se aplica al momento y se guarda sola. */
   protected readonly look = signal<AppearanceView>(normalize(this.settings.appearance));
@@ -493,6 +494,22 @@ export class AppearanceSettings {
     } catch (e) {
       this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 });
     }
+  }
+
+  /** Claro, oscuro o el del sistema: al momento, como el resto de la apariencia (ADR-240). */
+  protected async setMode(theme: SettingsView['theme']): Promise<void> {
+    this.form.controls.theme.reset(theme);
+    try {
+      await this.auth.savePreferences({ theme });
+    } catch (e) {
+      this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 });
+    }
+  }
+
+  /** «Oscuro intenso» no se ve en claro: al elegirlo se pasa a oscuro. */
+  protected async setColorTheme(theme: string): Promise<void> {
+    await this.setLook({ theme } as Partial<AppearanceView>);
+    if (theme === 'DEEP' && this.theme.mode() === 'LIGHT') await this.setMode('DARK');
   }
 
   protected setChoice(key: ChoiceKey, value: string): void {

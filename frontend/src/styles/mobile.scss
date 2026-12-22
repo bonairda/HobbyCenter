@@ -106,8 +106,8 @@ html:has(.shell__bottom-nav) {
       margin-bottom: 12px;
     }
 
-    // --- Chips de tipo o categoría en una sola fila que se desliza ----------------------
-    // Antes saltaban a dos o tres filas y empujaban el contenido abajo.
+    // --- Chips de tipo o categoría: hasta tres filas, y el resto bajando (ADR-241) -------
+    // Nada se desplaza de lado; con tope de alto para no empujar el contenido abajo.
     // Dentro del ancho de la página: con márgenes negativos hasta el borde, en el catálogo la
     // fila pasaba 32 px del ancho de la pantalla (e2e/mobile.spec.ts).
     :is(.types, .cats, .hc-scroll-chips).mat-mdc-chip-set {
@@ -115,16 +115,12 @@ html:has(.shell__bottom-nav) {
       max-width: 100%;
 
       .mdc-evolution-chip-set__chips {
-        flex-wrap: nowrap;
-        overflow-x: auto;
+        flex-wrap: wrap;
+        gap: 6px 0;
+        max-height: 128px;
+        overflow: hidden auto;
         padding: 2px 0 6px;
         margin: 0;
-        scrollbar-width: none;
-        mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
-
-        &::-webkit-scrollbar {
-          display: none;
-        }
       }
 
       .mat-mdc-chip {
