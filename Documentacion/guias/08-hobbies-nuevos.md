@@ -12,7 +12,7 @@ En los atributos, `=VALOR` es un valor fijo. `episodes`, `volumes`, `seasons`, `
 
 ## Fuentes probadas (2026-12-22)
 
-Las cinco importaron 20 fichas con imagen, sin errores y sin clave. **Antes de usarlas en abierto, lee sus condiciones:** varias son solo para uso no comercial.
+Las cuatro importaron 20 fichas con imagen, sin errores y sin clave. **Antes de usarlas en abierto, lee sus condiciones:** varias son solo para uso no comercial.
 
 | Hobby | Dirección base | Búsqueda · resultados | Detalle · resultado | Populares |
 |---|---|---|---|---|
@@ -20,7 +20,6 @@ Las cinco importaron 20 fichas con imagen, sin errores y sin clave. **Antes de u
 | Plantas (iNaturalist) | `https://api.inaturalist.org/v1` | `/taxa?q={query}&rank=species&taxon_id=47126&locale=es` · `results` | `/taxa/{id}?locale=es` · `results` | `/taxa?rank=species&taxon_id=47126&locale=es&per_page=50` |
 | Coctelería (TheCocktailDB) | `https://www.thecocktaildb.com/api/json/v1/1` | `/search.php?s={query}` · `drinks` | `/lookup.php?i={id}` · `drinks` | `/filter.php?c=Cocktail` |
 | Podcasts (Apple) | `https://itunes.apple.com` | `/search?term={query}&entity=podcast&country=ES` · `results` | `/lookup?id={id}` · `results` | `/search?term=historia&entity=podcast&country=ES&limit=50` |
-| One Piece, en Juegos de cartas (OPTCG API) | `https://optcgapi.com/api` | `/sets/filtered/?card_name={query}` | `/sets/card/{id}/` | `/sets/OP-01/` |
 
 Campos de cada una:
 
@@ -28,7 +27,8 @@ Campos de cada una:
 - **iNaturalist:** título `preferred_common_name`, descripción `wikipedia_summary`, imagen `default_photo.medium_url`; nombre científico `name`. `taxon_id=47126` son las plantas; `3`, las aves.
 - **TheCocktailDB:** identificador `idDrink`, título `strDrink`, descripción `strInstructions`, imagen `strDrinkThumb`; `strCategory`, `strGlass`.
 - **Apple:** identificador `collectionId`, título `collectionName`, imagen `artworkUrl600`, enlace `collectionViewUrl`; `artistName`, `primaryGenreName`, `trackCount`.
-- **One Piece:** identificador `card_set_id`, título `card_name`, imagen `card_image`; `game` = `=ONE_PIECE`, `set` = `set_name`, `setCode` = `set_id`, `collectorNumber` = `card_set_id`.
+
+One Piece ya no hace falta: tiene su propio conector desde la 0.28.11 ([ADR-230](../08-registro-decisiones.md#adr-230)).
 
 ## Las que responden pero no se han importado
 

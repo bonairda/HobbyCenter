@@ -189,22 +189,42 @@ class ItemService {
 	/**
 	 * Facetas del catálogo de un tipo: por cada atributo {@code filterable} de opciones
 	 * (ENUM, MULTI_ENUM) o BOOLEAN, cuántos items publicados hay con cada valor según la
-	 * búsqueda actual. Requiere {@code type}.
+	 * búsqueda actual, y de cada cifra, entre qué valores están. Requiere {@code type}.
+	 * @param keys solo estos atributos; null = todos
 	 */
 	@Transactional(readOnly = true)
-	List<FacetView> facets(PublicQuery query) {
+	List<FacetView> facets(PublicQuery query, List<String> keys) {
 		if (!has(query.type())) {
 			throw ApiException.badRequest("validation", "type: required for facets");
 		}
 		PublicSearch ps = publicSearch(query);
+		List<String> counted = new ArrayList<>();
+		List<String> numeric = new ArrayList<>();
+		for (AttributeDef def : ps.schema().attributes()) {
+			if (def.filterable() && (keys == null || keys.isEmpty() || keys.contains(def.key()))) {
+				switch (def.type()) {
+					case ENUM, MULTI_ENUM, BOOLEAN -> counted.add(def.key());
+					case INTEGER, DECIMAL, MONEY -> numeric.add(def.key());
+					default -> {
+					}
+				}
+			}
+		}
+		Map<String, Map<String, Long>> counts = search.facets(ps.criteria(), counted);
+		Map<String, ItemSearch.Bounds> bounds = search.bounds(ps.criteria(), numeric);
 		List<FacetView> out = new ArrayList<>();
 		for (AttributeDef def : ps.schema().attributes()) {
-			if (!def.filterable() || !(def.type() == AttributeType.ENUM || def.type() == AttributeType.MULTI_ENUM
-					|| def.type() == AttributeType.BOOLEAN)) {
-				continue;
+			if (counted.contains(def.key())) {
+				out.add(new FacetView(def.key(), counts.getOrDefault(def.key(), Map.of())
+					.entrySet()
+					.stream()
+					.map(e -> new FacetValueView(e.getKey(), e.getValue()))
+					.toList(), null, null));
 			}
-			Map<String, Long> counts = search.facet(ps.criteria(), def.key(), def.type());
-			out.add(new FacetView(def.key(), counts.entrySet().stream().map(e -> new FacetValueView(e.getKey(), e.getValue())).toList()));
+			else if (bounds.containsKey(def.key())) {
+				ItemSearch.Bounds b = bounds.get(def.key());
+				out.add(new FacetView(def.key(), List.of(), b.min(), b.max()));
+			}
 		}
 		return out;
 	}
@@ -440,6 +460,7 @@ class ItemService {
 		}
 		List<String> dropped = new ArrayList<>();
 		defaultSection(attributes, type, schema);
+		releaseYear(attributes, r.releaseDate(), schema);
 		for (FieldErrorItem e : attributeErrors(attributes, schema)) {
 			String key = e.field().substring("attributes.".length());
 			attributes.remove(key);
@@ -750,6 +771,7 @@ class ItemService {
 			});
 		}
 		defaultSection(attributes, type, schema);
+		releaseYear(attributes, r.releaseDate(), schema);
 		List<FieldErrorItem> errors = attributeErrors(attributes, schema);
 		if (!errors.isEmpty()) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "validation", "Invalid attributes", Map.of("errors", errors));
@@ -799,6 +821,16 @@ class ItemService {
 			.filter(o -> o.value().equals(type.code()))
 			.findFirst()
 			.ifPresent(o -> attributes.put(key, o.value()));
+	}
+
+	/** El año, para filtrar por él, sale de la fecha de salida: no hay que apuntarlo dos veces (ADR-231). */
+	private static void releaseYear(Map<String, Object> attributes, java.time.LocalDate released, PublishedSchema schema) {
+		if (released != null && schema.attributes()
+			.stream()
+			.anyMatch(a -> a.key().equals("year") && a.type() == AttributeType.ENUM
+					&& (a.options() == null || a.options().isEmpty()))) {
+			attributes.put("year", String.valueOf(released.getYear()));
+		}
 	}
 
 	/** Errores del validador más referencias ITEM_REF a items inexistentes. */

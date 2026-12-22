@@ -4,5 +4,6 @@
 export interface MarketPrice {
   amountCents?: number;
   currency?: string;
+  source?: string;
   url?: string;
 }

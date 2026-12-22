@@ -32,6 +32,8 @@ class BulkEditService {
 		VISIBILITY,
 		/** Marcar o desmarcar «Para intercambiar» ({@code forTrade}). */
 		FOR_TRADE,
+		/** Llevar o dejar de llevar a vender ({@code forSale}, ADR-232). */
+		FOR_SALE,
 		/** Un dato propio, p. ej. la ubicación ({@code attributeName}, {@code attributeValue}; vacío lo quita). */
 		ATTRIBUTE,
 		/** Idioma de todas las copias de cada carta ({@code language}; vacío lo quita, ADR-189). */
@@ -46,7 +48,7 @@ class BulkEditService {
 	}
 
 	record Request(List<UUID> itemIds, Action action, String trackingStatus, UUID listId, String visibility,
-			Boolean forTrade, String attributeName, String attributeValue, String language) {
+			Boolean forTrade, String attributeName, String attributeValue, String language, Boolean forSale) {
 	}
 
 	record Failure(UUID itemId, String error) {
@@ -110,6 +112,11 @@ class BulkEditService {
 					throw ApiException.badRequest("validation", "forTrade: required");
 				}
 			}
+			case FOR_SALE -> {
+				if (r.forSale() == null) {
+					throw ApiException.badRequest("validation", "forSale: required");
+				}
+			}
 			case ATTRIBUTE -> {
 				if (r.attributeName() == null || r.attributeName().isBlank() || r.attributeName().length() > 60) {
 					throw ApiException.badRequest("validation", "attributeName: 1-60 characters");
@@ -139,6 +146,13 @@ class BulkEditService {
 				}
 				patch(userId, itemId, new UserItemRequest(null, null, null, null, null, null, null, null, null, null,
 						null, null, null, null, null, null, null, null, r.forTrade()));
+			}
+			case FOR_SALE -> {
+				if (r.forSale() && !current.isInCollection()) {
+					throw ApiException.unprocessable("not-in-collection", "Only items in the collection can be sold");
+				}
+				current.setForSale(r.forSale());
+				userItems.save(current);
 			}
 			case ATTRIBUTE -> {
 				Map<String, Object> attrs = new LinkedHashMap<>(current.getCustomAttributes());

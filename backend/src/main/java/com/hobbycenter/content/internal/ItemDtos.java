@@ -52,8 +52,13 @@ final class ItemDtos {
 	record CreateRelationRequest(@NotNull UUID targetId, @NotNull ItemRelation.Type type) {
 	}
 
-	/** Faceta del catálogo: recuento por valor de un atributo filtrable. */
-	record FacetView(@Schema(requiredMode = REQUIRED) String key, @Schema(requiredMode = REQUIRED) List<FacetValueView> values) {
+	/**
+	 * Faceta del catálogo de un atributo filtrable: recuento por valor o, si es una cifra, el menor y el
+	 * mayor (el dinero, en céntimos; ADR-231).
+	 */
+	record FacetView(@Schema(requiredMode = REQUIRED) String key,
+			@Schema(requiredMode = REQUIRED) List<FacetValueView> values, java.math.BigDecimal min,
+			java.math.BigDecimal max) {
 	}
 
 	record FacetValueView(@Schema(requiredMode = REQUIRED) String value, @Schema(requiredMode = REQUIRED) long count) {

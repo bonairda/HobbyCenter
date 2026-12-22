@@ -118,6 +118,12 @@ export type BulkChange = Omit<BulkEditRequest, 'itemIds'>;
         <button mat-menu-item (click)="run({ action: 'FOR_TRADE', forTrade: false })">
           {{ t('bulk.tradeOff') }}
         </button>
+        <button mat-menu-item (click)="run({ action: 'FOR_SALE', forSale: true })">
+          {{ t('bulk.saleOn') }}
+        </button>
+        <button mat-menu-item (click)="run({ action: 'FOR_SALE', forSale: false })">
+          {{ t('bulk.saleOff') }}
+        </button>
       </mat-menu>
     </div>
   `,

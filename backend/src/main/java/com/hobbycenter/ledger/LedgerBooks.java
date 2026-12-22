@@ -64,6 +64,16 @@ public interface LedgerBooks {
 			@Size(max = 3) String currency, @Size(max = 500) String note, Boolean updateCollection) {
 	}
 
+	/** @param sellCents lo cobrado por todas sus unidades; {@code language}, de qué copia, en las cartas */
+	record LedgerSaleLine(@NotNull UUID itemId, @Min(1) @Max(100_000) Integer quantity,
+			@NotNull @Min(0) @Max(100_000_000_000L) Long sellCents, @Size(max = 2) String language) {
+	}
+
+	/** Varias cosas de la colección vendidas a la vez (ADR-232). @param currency sin ella, euros; {@code soldOn}, hoy */
+	record LedgerSalesRequest(@NotEmpty @Size(max = 100) List<@Valid @NotNull LedgerSaleLine> lines, LocalDate soldOn,
+			@Size(min = 3, max = 3) String currency) {
+	}
+
 	/** @param quantity cuántas se venden; si no son todas, el resto sigue sin vender */
 	record LedgerSaleRequest(@Min(1) Integer quantity, @Min(0) @Max(100_000_000_000L) long sellCents,
 			@Min(0) @Max(100_000_000_000L) Long costsCents, LocalDate soldOn, Boolean updateCollection) {

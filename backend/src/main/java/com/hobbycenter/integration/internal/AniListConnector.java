@@ -46,8 +46,14 @@ class AniListConnector implements CatalogConnector {
 	private static final Map<String, String> ORIGINS = Map.of("JP", "MANGA", "KR", "MANHWA", "CN", "MANHUA", "TW",
 			"MANHUA");
 
+	private static final java.util.Set<String> DEMOGRAPHICS = java.util.Set.of("Shounen", "Seinen", "Shoujo", "Josei", "Kids");
+
+	/** Cuánto tiene que pegarle una etiqueta a la obra, según los votos de AniList (0-100). */
+	private static final int MIN_TAG_RANK = 50;
+
 	private static final String FIELDS = """
 			id type format countryOfOrigin status episodes chapters volumes genres averageScore siteUrl updatedAt
+			season source tags { name rank isAdult isMediaSpoiler }
 			title { romaji english native } synonyms description(asHtml: false) startDate { year month day }
 			coverImage { extraLarge large } bannerImage
 			studios(isMain: true) { nodes { name } }
@@ -248,6 +254,23 @@ class AniListConnector implements CatalogConnector {
 		List<String> genres = new ArrayList<>();
 		m.path("genres").forEach(g -> genres.add(text(g)));
 		attributes.put("genres", mapValues(genres, mapping, "genres"));
+		// Para los filtros (ADR-231)
+		attributes.put("source", blankToNull(text(m.path("source"))));
+		List<String> tags = new ArrayList<>();
+		List<String> demographic = new ArrayList<>();
+		for (JsonNode tag : m.path("tags")) {
+			String name = text(tag.path("name"));
+			if (DEMOGRAPHICS.contains(name)) {
+				demographic.add(name.toUpperCase(java.util.Locale.ROOT));
+			}
+			// Lo que destripa la historia no se enseña, y lo que casi nadie ha votado no dice nada
+			else if (tag.path("rank").asInt(0) >= MIN_TAG_RANK && !tag.path("isAdult").asBoolean(false)
+					&& !tag.path("isMediaSpoiler").asBoolean(false)) {
+				tags.add(name);
+			}
+		}
+		attributes.put("demographic", demographic);
+		attributes.put("tags", mapValues(tags, mapping, "tags"));
 		if (m.path("averageScore").isInt()) {
 			attributes.put("score", m.path("averageScore").asInt());
 		}
@@ -268,6 +291,7 @@ class AniListConnector implements CatalogConnector {
 		else {
 			attributes.put("origin", "ANIME");
 			putInt(attributes, "episodes", m.path("episodes"));
+			attributes.put("season", blankToNull(text(m.path("season"))));
 			JsonNode studio = m.path("studios").path("nodes").path(0);
 			attributes.put("studio", cut(blankToNull(text(studio.path("name"))), 200));
 		}

@@ -13,6 +13,18 @@ Plantilla:
 
 ---
 
+## One Piece, filtros completos y vender en ferias (0.28.11) — 2026-12-22
+
+**Hecho:**
+- **One Piece** ([ADR-230](08-registro-decisiones.md#adr-230)): conector `OPTCG`, unas 5.600 cartas con precio. Se importa solo al actualizar.
+- **Escáner** ([ADR-230](08-registro-decisiones.md#adr-230)): lee el código de las cartas de One Piece. Con 20 cartas reales ante una cámara simulada acertó 12 a la primera, entre ellas todas las normales; las otras 8 son reimpresiones o versiones que comparten dibujo, y quedan por revisar.
+- **Vender en modo feria** ([ADR-232](08-registro-decisiones.md#adr-232)): se eligen cartas de la colección y salen lo primero en Compras y ventas; se tocan, se cobra y quedan apuntadas y fuera de la colección.
+- **Filtros** ([ADR-231](08-registro-decisiones.md#adr-231)): datos nuevos en todos los hobbies, mínimo y máximo en las cifras, y filtros también en «Todos».
+
+**Pendiente:** probar el escáner de One Piece con cartas y un móvil de verdad.
+
+---
+
 ## Modo feria y escáner a pantalla completa (0.28.10) — 2026-12-22
 
 **Hecho:**

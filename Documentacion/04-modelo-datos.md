@@ -591,3 +591,7 @@ Sin tablas nuevas. En `hobby_modules.config.progress` de «Series y películas»
 ## 0.28.10 (V120)
 
 **app_returns** (módulo Shared): `state_hash` PK (SHA-256 del `state`), `path` cifrada y `expires_at` (2 minutos). Cómo acabó lo que la app empezó en el navegador del sistema ([ADR-229](08-registro-decisiones.md#adr-229)). Lo caducado se borra al guardar otra.
+
+## 0.28.11 (V121)
+
+Sin tablas nuevas. `user_items.for_sale boolean`: lo que se lleva a vender, solo visible para su dueño ([ADR-232](08-registro-decisiones.md#adr-232)). Atributos y mappings de los tipos importados ([ADR-231](08-registro-decisiones.md#adr-231)): listas abiertas en lugar de texto, `year` como texto, `authors` como lista, y los datos nuevos de cada tipo. Integración `OPTCG` con su primera importación pendiente ([ADR-230](08-registro-decisiones.md#adr-230)). `external_references.checksum` e `integrations.last_sync_at` a null, menos en `TCGDEX`, para volver a pedir lo importado.

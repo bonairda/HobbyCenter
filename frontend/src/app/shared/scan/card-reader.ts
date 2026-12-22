@@ -2,6 +2,10 @@ import { Injectable } from '@angular/core';
 import { discard, Shot, shotPicture, shotRules, shotTexts } from './card-shot';
 import { cardTextLanguage } from './card-text-language';
 
+/** Con el número («25/198») o el código entero de One Piece («OP01-024») basta (ADR-230). */
+const PRINT_NUMBER =
+  /\d{1,3}\s?\/\s?\d{2,3}|\b(?:[O0]P|ST|E[B8]|PR[B8])\s?[0-9OILSB]{2}\s?[-–—]\s?[0-9OILSB]{3}/;
+
 /** Lo que se saca de la foto de una carta, todo en el dispositivo (ADR-059). */
 @Injectable({ providedIn: 'root' })
 export class CardReader {
@@ -40,8 +44,7 @@ export class CardReader {
         for (const footer of cuts.footers) {
           const image = readable(footer, 1600);
           read += (await recognizeText(image, undefined, 'block', 1, FOOTER_CONFIDENCE)) + '\n';
-          // Con el número («25/198») basta
-          if (/\d{1,3}\s?\/\s?\d{2,3}/.test(read)) break;
+          if (PRINT_NUMBER.test(read)) break;
         }
         return read;
       };

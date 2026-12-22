@@ -18,6 +18,7 @@ record IntegrationProperties(String encryptionKey, @DefaultValue Igdb igdb, @Def
 		@DefaultValue Provider scryfall, @DefaultValue Provider rebrickable, @DefaultValue Provider openlibrary,
 		@DefaultValue Provider tmdb, @DefaultValue Provider tcgdex, @DefaultValue Provider ygoprodeck,
 		@DefaultValue Provider myanimelist, @DefaultValue Provider letterboxd, @DefaultValue Provider trakt,
+		@DefaultValue Provider optcg,
 		@DefaultValue("4") int maxScreenshots, @DefaultValue("20") int searchesPerMinute,
 		@DefaultValue("HobbyCenter/1.0 (catalog importer)") String userAgent,
 		@DefaultValue("false") boolean allowPrivateAddresses) {
@@ -35,6 +36,7 @@ record IntegrationProperties(String encryptionKey, @DefaultValue Igdb igdb, @Def
 		myanimelist = myanimelist.orDefaults("https://api.myanimelist.net/v2", "", Duration.ofMillis(400));
 		letterboxd = letterboxd.orDefaults("https://letterboxd.com", "", Duration.ofMillis(1000));
 		trakt = trakt.orDefaults("https://api.trakt.tv", "", Duration.ofMillis(300));
+		optcg = optcg.orDefaults("https://optcgapi.com/api", "https://optcgapi.com/media/", Duration.ofMillis(200));
 		ygoprodeck = ygoprodeck.orDefaults("https://db.ygoprodeck.com/api/v7", "https://images.ygoprodeck.com/",
 				Duration.ofMillis(100));
 	}
@@ -50,7 +52,7 @@ record IntegrationProperties(String encryptionKey, @DefaultValue Igdb igdb, @Def
 
 	/**
 	 * Proveedor de la Fase 13 (AniList, Scryfall, Rebrickable, Open Library, TMDB, TCGdex,
-	 * YGOPRODeck).
+	 * YGOPRODeck, OPTCG).
 	 * @param apiUrl base de la API
 	 * @param imageUrl prefijo de las imágenes que se pueden descargar
 	 * @param minInterval separación mínima entre peticiones (límites de cada proveedor)

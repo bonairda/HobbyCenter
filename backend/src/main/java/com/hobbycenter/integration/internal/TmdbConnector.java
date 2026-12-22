@@ -144,6 +144,20 @@ class TmdbConnector implements CatalogConnector {
 				.setScale(0, RoundingMode.HALF_UP)
 				.intValue());
 		}
+		// Para los filtros (ADR-231)
+		List<String> cast = new ArrayList<>();
+		r.path("credits").path("cast").forEach(a -> cast.add(text(a.path("name"))));
+		attributes.put("cast", CardTraits.values(cast, 120, 8));
+		List<String> countries = new ArrayList<>();
+		r.path("origin_country").forEach(x -> countries.add(text(x)));
+		if (countries.isEmpty()) {
+			r.path("production_countries").forEach(x -> countries.add(text(x.path("iso_3166_1"))));
+		}
+		attributes.put("countries", mapValues(countries, mapping, "countries"));
+		attributes.put("language", mapValues(List.of(text(r.path("original_language"))), mapping, "languages")
+			.stream()
+			.findFirst()
+			.orElse(null));
 		if (tv) {
 			putInt(attributes, "seasons", r.path("number_of_seasons"));
 			putInt(attributes, "episodes", r.path("number_of_episodes"));
@@ -157,6 +171,7 @@ class TmdbConnector implements CatalogConnector {
 		else {
 			putInt(attributes, "runtime", r.path("runtime"));
 			attributes.put("director", cut(director(r), 200));
+			attributes.put("saga", cut(blankToNull(text(r.path("belongs_to_collection").path("name"))), 200));
 		}
 		String backdrop = image(r.path("backdrop_path"), "w1280");
 		String homepage = blankToNull(text(r.path("homepage")));

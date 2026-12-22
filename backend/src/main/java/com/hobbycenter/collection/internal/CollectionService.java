@@ -213,6 +213,7 @@ class CollectionService {
 		}
 		if (!userItem.isInCollection()) {
 			userItem.setForTrade(false);
+			userItem.setForSale(false);
 		}
 		userItem.setLanguages(!hasLanguages(userItem) ? Map.of()
 				: CardLanguages.fit(languages != null ? languages : userItem.getLanguages(), userItem.getQuantity()));
@@ -345,10 +346,13 @@ class CollectionService {
 		userItems.find(userId, itemId).ifPresent(u -> u.markDeleted(clock.instant()));
 	}
 
-	/** Filtros de {@code GET /me/items}. {@code sort}: updated, title, priority, rating, quantity, price, added. */
-	/** @param section sección del hobby (p. ej. un juego de cartas, ADR-124); null = todas */
+	/** Filtros de {@code GET /me/items}. {@code sort}: updated, title, priority, rating, quantity, price, added, sale. */
+	/**
+	 * @param section sección del hobby (p. ej. un juego de cartas, ADR-124); null = todas
+	 * @param forSale solo lo que se lleva a vender, o solo lo que no (ADR-232)
+	 */
 	record MyItemsQuery(String hobby, String section, Boolean inCollection, Boolean inWishlist, String status, String q,
-			Integer minQuantity, Integer maxQuantity, String language, String sort, int page, int size) {
+			Integer minQuantity, Integer maxQuantity, String language, Boolean forSale, String sort, int page, int size) {
 	}
 
 	@Transactional(readOnly = true)
@@ -357,6 +361,7 @@ class CollectionService {
 		HobbyRules.Visibility vis = rules.visibility();
 		Predicate<UserItem> filter = u -> (query.minQuantity() == null || u.getQuantity() >= query.minQuantity())
 				&& (query.maxQuantity() == null || u.getQuantity() <= query.maxQuantity())
+				&& (query.forSale() == null || u.isForSale() == query.forSale())
 				&& (query.language() == null || query.language().isBlank() || inLanguage(u, query.language()))
 				&& (query.inCollection() == null || vis.inCollection(u) == query.inCollection())
 				&& (query.inWishlist() == null || vis.inWishlist(u) == query.inWishlist())
@@ -749,6 +754,8 @@ class CollectionService {
 				.comparing((UserItem u) -> itemCatalog.marketCents(items.get(u.getItemId())).orElse(-1L))
 				.reversed()
 				.thenComparing(byTitle);
+			// Lo que se lleva a vender, lo primero
+			case "sale" -> Comparator.comparing(UserItem::isForSale).reversed().thenComparing(byTitle);
 			case "added" -> Comparator.comparing(UserItem::getCreatedAt, Comparator.reverseOrder());
 			case "updated" -> Comparator.comparing(UserItem::getUpdatedAt, Comparator.reverseOrder());
 			default -> throw ApiException.badRequest("invalid-sort", "Unknown sort: " + sort);
@@ -770,13 +777,13 @@ class CollectionService {
 				u.getQuantity(), u.getCondition() == null ? null : u.getCondition().name(), u.getAcquiredAt(),
 				u.getPurchasePriceCents(), u.getCurrency(), toInt(u.getPersonalRating()), u.getNotes(),
 				u.getVisibility() == null ? null : u.getVisibility().name(), u.getStartedAt(), u.getFinishedAt(),
-				u.getUpdatedAt(), u.getVersion(), u.getCustomAttributes(), u.getEditionId(), editionLabel, u.isForTrade(),
+				u.getUpdatedAt(), u.getVersion(), u.getCustomAttributes(), u.getEditionId(), editionLabel, u.isForTrade(), u.isForSale(),
 				units(item), new TreeMap<>(u.getLanguages()), isCard(u.getContentTypeId()) ? CardLanguages.CODES : List.of());
 	}
 
 	private UserItemView emptyView(ItemSummary item) {
 		return new UserItemView(item.id(), false, refs.ref(item), false, false, null, null, new HashMap<>(), 1, null,
-				null, null, null, null, null, null, null, null, null, 0, new HashMap<>(), null, null, false, units(item),
+				null, null, null, null, null, null, null, null, null, 0, new HashMap<>(), null, null, false, false, units(item),
 				Map.of(), isCard(item.contentTypeId()) ? CardLanguages.CODES : List.of());
 	}
 

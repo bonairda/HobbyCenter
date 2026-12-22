@@ -59,6 +59,21 @@ class CardReadingTests {
 		assertThat(r.number()).isNull();
 	}
 
+	/** El código de One Piece dice la colección y el número (ADR-230), aunque el OCR confunda O y 0. */
+	@Test
+	void onePiece() {
+		CardReading r = read("SR 0P01-O24 ★ ©Eiichiro Oda/Shueisha");
+		assertThat(r.number()).isEqualTo("OP01-024");
+		assertThat(r.fullNumbers()).containsExactly("OP01-024");
+		assertThat(read("ST0I-012 C").fullNumbers()).containsExactly("ST01-012");
+		assertThat(read("Ray OP0S-090 BT").fullNumbers()).containsExactly("OP05-090");
+		// Con el símbolo de al lado leído como más cifras
+		assertThat(read("Baroque Works 0P05-07313").fullNumbers()).containsExactly("OP05-073");
+		assertThat(read("P-001").fullNumbers()).containsExactly("P-001");
+		assertThat(read("PRB01-001 EB02-061").fullNumbers()).containsExactlyInAnyOrder("PRB01-001", "EB02-061");
+		assertThat(read("025/198 LOB-EN001").fullNumbers()).isEmpty();
+	}
+
 	@Test
 	void noise() {
 		assertThat(read(null)).isEqualTo(CardReading.EMPTY);

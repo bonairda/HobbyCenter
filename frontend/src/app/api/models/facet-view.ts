@@ -4,5 +4,7 @@
 import { FacetValueView } from '../models/facet-value-view';
 export interface FacetView {
   key: string;
+  max?: number;
+  min?: number;
   values: Array<FacetValueView>;
 }

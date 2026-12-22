@@ -48,10 +48,10 @@ interface CatalogConnector {
 	 */
 	record PrintRef(String name, String setCode, String number, Integer total, String passcode) {
 
-		/** Solo letras y cifras: los valores van dentro de la consulta del proveedor. */
+		/** Solo letras y cifras (y el guion de «OP01-077»): los valores van dentro de la consulta del proveedor. */
 		public PrintRef {
 			setCode = clean(setCode);
-			number = clean(number);
+			number = number != null && number.matches("[A-Za-z]{1,4}[0-9]{0,3}-[0-9]{3}") ? number : clean(number);
 			passcode = clean(passcode);
 		}
 
@@ -75,7 +75,10 @@ interface CatalogConnector {
 	 */
 	List<String> popular(Map<String, String> credentials, int limit);
 
-	/** Subconjunto de {@code externalIds} modificados en el proveedor después de {@code since}. */
+	/**
+	 * Subconjunto de {@code externalIds} modificados en el proveedor después de {@code since}. Una fuente
+	 * cuyo catálogo se tiene entero puede añadir lo nuevo (ADR-230).
+	 */
 	List<String> changedSince(Map<String, String> credentials, Collection<String> externalIds, Instant since);
 
 	/** Descarga una imagen devuelta por este conector (solo de su CDN). */

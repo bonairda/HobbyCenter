@@ -158,6 +158,50 @@ class LedgerFlowTests {
 		});
 	}
 
+	/** Vender en el modo feria lo que se lleva de la colección (ADR-232). */
+	@Test
+	void sellsWhatIsTakenToTheFair() {
+		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
+		String one = item();
+		String two = item();
+		send(ana, HttpMethod.PATCH, "/api/v1/me/items/" + one,
+				"{\"inCollection\":true,\"quantity\":2,\"purchasePriceCents\":1500,\"currency\":\"EUR\"}");
+		send(ana, HttpMethod.PATCH, "/api/v1/me/items/" + two, "{\"inCollection\":true}");
+		assertThat(send(ana, HttpMethod.POST, "/api/v1/me/items/bulk",
+				"{\"itemIds\":[\"" + two + "\"],\"action\":\"FOR_SALE\",\"forSale\":true}"))
+			.bodyJson()
+			.extractingPath("$.done")
+			.isEqualTo(1);
+		assertThat(send(ana, HttpMethod.GET, "/api/v1/me/items?inCollection=true&sort=sale", null)).bodyJson()
+			.satisfies(json -> {
+				assertThat(json).extractingPath("$.content[0].itemId").isEqualTo(two);
+				assertThat(json).extractingPath("$.content[0].forSale").isEqualTo(true);
+				assertThat(json).extractingPath("$.totalElements").isEqualTo(2);
+			});
+		assertThat(send(ana, HttpMethod.GET, "/api/v1/me/items?forSale=true", null)).bodyJson()
+			.extractingPath("$.totalElements")
+			.isEqualTo(1);
+
+		// Más de las que hay: no se vende nada, tampoco lo demás
+		String sale = "{\"currency\":\"EUR\",\"lines\":[{\"itemId\":\"" + two + "\",\"sellCents\":700},{\"itemId\":\"" + one
+				+ "\",\"quantity\":%d,\"sellCents\":2000}]}";
+		assertThat(send(ana, HttpMethod.POST, MINE + "/sales", sale.formatted(3))).hasStatus(422);
+		assertThat(send(ana, HttpMethod.GET, MINE + "/lots", null)).bodyJson().extractingPath("$.totalElements").isEqualTo(0);
+
+		assertThat(send(ana, HttpMethod.POST, MINE + "/sales", sale.formatted(1))).hasStatus(HttpStatus.NO_CONTENT);
+		assertThat(send(ana, HttpMethod.GET, MINE + "/stats", null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.incomeCents").isEqualTo(2700);
+			assertThat(json).extractingPath("$.soldUnits").isEqualTo(2);
+			assertThat(json).extractingPath("$.profitCents").isEqualTo(500);
+			assertThat(json).extractingPath("$.unknownCost").isEqualTo(1);
+		});
+		assertThat(send(ana, HttpMethod.GET, "/api/v1/me/items/" + one, null)).bodyJson().extractingPath("$.quantity").isEqualTo(1);
+		assertThat(send(ana, HttpMethod.GET, "/api/v1/me/items/" + two, null)).bodyJson()
+			.extractingPath("$.inCollection")
+			.isEqualTo(false);
+		assertThat(send(ana, HttpMethod.POST, MINE + "/sales", sale.formatted(1))).hasStatus(422);
+	}
+
 	@Test
 	void shopsKeepTheirOwnAndSalesAreWrittenDown() {
 		AuthTestSupport auth = new AuthTestSupport(mvc, mail);

@@ -20,6 +20,11 @@ export interface SearchItemFacets$Params {
  * clave:v1|v2 o clave:min..max
  */
   attr?: Array<string>;
+
+/**
+ * Solo estos atributos; sin él, todos
+ */
+  keys?: Array<string>;
 }
 
 export function searchItemFacets(http: HttpClient, rootUrl: string, params: SearchItemFacets$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<FacetView>>> {
@@ -31,6 +36,7 @@ export function searchItemFacets(http: HttpClient, rootUrl: string, params: Sear
     rb.query('category', params.category, {});
     rb.query('tag', params.tag, {});
     rb.query('attr', params.attr, {});
+    rb.query('keys', params.keys, {});
   }
 
   return http.request(

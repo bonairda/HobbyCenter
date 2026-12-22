@@ -43,6 +43,13 @@ class ItemsController {
 		this.service = service;
 	}
 
+	/** Un solo «attr» no se parte por sus comas: hay valores que las llevan («Bandai Co., Ltd.»). */
+	@org.springframework.web.bind.annotation.InitBinder
+	void keepCommas(org.springframework.web.bind.WebDataBinder binder) {
+		binder.registerCustomEditor(List.class,
+				new org.springframework.beans.propertyeditors.CustomCollectionEditor(List.class));
+	}
+
 	/**
 	 * Búsqueda y filtrado de items publicados.
 	 * @param attr filtros de atributos {@code filterable} (requieren {@code type}):
@@ -61,19 +68,20 @@ class ItemsController {
 		return service.searchPublic(new ItemService.PublicQuery(hobby, type, q, category, tag, attr, sort, page, size));
 	}
 
-	/** Facetas del catálogo de un tipo con los mismos filtros que la búsqueda (requiere {@code type}). */
 	/** Items publicados por tipo de contenido de un hobby (para ocultar los tipos vacíos). */
 	@GetMapping("/items/type-counts")
 	java.util.Map<String, Long> countItemsByType(@RequestParam String hobby) {
 		return service.countByType(hobby);
 	}
 
+	/** Facetas del catálogo de un tipo con los mismos filtros que la búsqueda (requiere {@code type}). */
 	@GetMapping("/items/facets")
 	List<FacetView> searchItemFacets(@RequestParam(required = false) String hobby, @RequestParam String type,
 			@RequestParam(required = false) String q, @RequestParam(required = false) String category,
 			@RequestParam(required = false) String tag,
-			@Parameter(description = "clave:v1|v2 o clave:min..max") @RequestParam(required = false) List<String> attr) {
-		return service.facets(new ItemService.PublicQuery(hobby, type, q, category, tag, attr, null, 0, 1));
+			@Parameter(description = "clave:v1|v2 o clave:min..max") @RequestParam(required = false) List<String> attr,
+			@Parameter(description = "Solo estos atributos; sin él, todos") @RequestParam(required = false) List<String> keys) {
+		return service.facets(new ItemService.PublicQuery(hobby, type, q, category, tag, attr, null, 0, 1), keys);
 	}
 
 	@GetMapping("/items/autocomplete")

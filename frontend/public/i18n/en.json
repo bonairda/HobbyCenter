@@ -2124,7 +2124,10 @@
     "emptyTitle": "Nothing here",
     "typeFilter": "Content type",
     "filters": "Filters",
-    "searchValues": "Type to search"
+    "searchValues": "Type to search",
+    "filtersOf": "Filters for “{{type}}”: using one shows only that type.",
+    "moreFilters": "{count, plural, one {# more filter} other {# more filters}}",
+    "fewerFilters": "Fewer filters"
   },
   "item": {
     "marketPriceCheap": "Worth very little: check it on Cardmarket",
@@ -2145,6 +2148,7 @@
       "MERGED": "it was a duplicate."
     },
     "marketPrice": "Cardmarket price",
+    "marketPriceTcg": "Market price (TCGplayer)",
     "marketPriceFrom": "From {{price}}",
     "marketPriceNone": "Cardmarket has no price for this card yet",
     "marketPriceLoading": "Looking up the price…"
@@ -3792,7 +3796,7 @@
     "basis": {
       "SALES": "{count, plural, one {Based on # sale in the last 90 days} other {Based on # sales in the last 90 days}}",
       "ASKING": "{count, plural, one {Based on # asking price now} other {Based on # asking prices now}}",
-      "MARKET": "Based on the Cardmarket price"
+      "MARKET": "Based on the card's market price"
     },
     "hint": "What has sold on HobbyCenter in the last 90 days or, without sales, the Cardmarket price for cards (updated every night) or what is being asked now. It is a guide, not an appraisal.",
     "estimated": "estimated value ({{count}} priced)",
@@ -3984,6 +3988,8 @@
     "trade": "For trade",
     "tradeOn": "Mark for trade",
     "tradeOff": "Unmark for trade",
+    "saleOn": "Take to sell",
+    "saleOff": "Stop taking to sell",
     "attribute": "Own field (location…)",
     "attributeName": "Field name",
     "attributeValue": "Value of \"{{name}}\" (empty to remove it)",
@@ -4901,6 +4907,31 @@
   "updates": {
     "ready": "A new version is available",
     "open": "Update"
+  },
+  "fairSale": {
+    "title": "Fair mode: sell",
+    "turnOn": "Fair mode",
+    "turnOff": "Leave fair mode",
+    "badge": "For sale",
+    "today": "{count, plural, one {Today: 1 sold} other {Today: # sold}} · {{amount}}",
+    "lead": "Tap the cards people buy and get paid. They are recorded as sold and leave your collection.",
+    "pickLead": "Tap the cards in your collection you are taking to sell.",
+    "which": "Which cards to see",
+    "taken": "The ones I'm taking",
+    "pick": "Pick from my collection",
+    "search": "Search your collection",
+    "takeOne": "Take {{title}}",
+    "sellOne": "Sell {{title}}",
+    "nothing": "None with that name.",
+    "empty": "There is nothing in your collection yet.",
+    "noneTaken": "First pick the cards you are taking to sell.",
+    "selling": "You are selling",
+    "less": "Remove {{title}}",
+    "total": "You charge",
+    "charge": "Charge",
+    "noMore": "You have no more copies",
+    "saved": "Sale recorded: {{amount}}",
+    "fromFair": "Only selling? Fair mode with your cards"
   },
   "fair": {
     "title": "Fair mode",

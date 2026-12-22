@@ -104,7 +104,10 @@ export class FacetSelect {
   }
 }
 
-/** Las opciones que coinciden con lo escrito (sin tildes ni mayúsculas) y aún no elegidas. */
+/**
+ * Las opciones que coinciden con lo escrito (sin tildes ni mayúsculas) y aún no elegidas. Si no caben
+ * todas, primero las que empiezan por lo escrito y, sin escribir nada, las que más items tienen.
+ */
 export function matchingOptions(
   options: FacetOption[],
   selected: string[],
@@ -112,19 +115,28 @@ export function matchingOptions(
 ): FacetOption[] {
   const q = normalize(query);
   const chosen = new Set(selected);
-  return options
-    .filter((o) => !chosen.has(o.value) && (!q || normalize(o.label).includes(q)))
-    .slice(0, SHOWN);
+  const found = options.filter(
+    (o) => !chosen.has(o.value) && (!q || normalize(o.label).includes(q)),
+  );
+  if (found.length <= SHOWN) return found;
+  const place = (o: FacetOption) =>
+    q ? (normalize(o.label).startsWith(q) ? 0 : 1) : -(o.count ?? 0);
+  return found.sort((a, b) => place(a) - place(b)).slice(0, SHOWN);
 }
 
 /**
  * Opciones de una lista abierta a partir de sus facetas (y lo ya elegido, aunque ya no
- * tenga items): los números (años) de mayor a menor y el resto por orden alfabético.
+ * tenga items): los años de mayor a menor, las demás cifras de menor a mayor y el resto por orden alfabético.
  */
-export function openOptions(facet: Record<string, number>, selected: string[]): FacetOption[] {
+export function openOptions(
+  facet: Record<string, number>,
+  selected: string[],
+  newestFirst = false,
+): FacetOption[] {
   const values = [...new Set([...Object.keys(facet), ...selected])];
-  const numeric = values.every((v) => /^\d+$/.test(v));
-  values.sort((a, b) => (numeric ? Number(b) - Number(a) : a.localeCompare(b)));
+  const numeric = values.every((v) => /^-?\d+$/.test(v));
+  const way = newestFirst ? -1 : 1;
+  values.sort((a, b) => (numeric ? way * (Number(a) - Number(b)) : a.localeCompare(b)));
   return values.map((v) => ({ value: v, label: v, count: facet[v] ?? 0 }));
 }
 

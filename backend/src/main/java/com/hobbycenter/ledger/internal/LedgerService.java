@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.hobbycenter.collection.CollectionInsights;
 import com.hobbycenter.collection.CollectionInsights.ItemValue;
+import com.hobbycenter.collection.CollectionInsights.Owned;
 import com.hobbycenter.collection.CollectionInsights.Purchase;
 import com.hobbycenter.collection.CollectionTransfers;
 import com.hobbycenter.collection.RecordPreferences;
@@ -368,6 +369,40 @@ class LedgerService implements LedgerBooks {
 		return added;
 	}
 
+	/** Lo vendido sale de la colección; lo que costó, de lo ya apuntado o de la propia colección (ADR-232). */
+	void sellFromCollection(UUID userId, LedgerSalesRequest r) {
+		Owner owner = Owner.user(userId);
+		if (count(owner) + r.lines().size() > MAX_LOTS) {
+			throw ApiException.unprocessable("limit-reached", "Too many entries");
+		}
+		String currency = r.currency() == null ? preferences.of(userId).currency() : r.currency().toUpperCase(Locale.ROOT);
+		if (!CURRENCY.matcher(currency).matches()) {
+			throw ApiException.badRequest("validation", "currency: ISO 4217 code");
+		}
+		LocalDate day = r.soldOn() == null ? LocalDate.now(clock) : r.soldOn();
+		checkDays(null, day);
+		Map<UUID, Integer> units = r.lines()
+			.stream()
+			.collect(Collectors.toMap(LedgerSaleLine::itemId, LedgerService::units, Integer::sum));
+		Map<UUID, Owned> owned = collection.owned(userId, units.keySet());
+		units.forEach((id, n) -> {
+			if (!owned.containsKey(id) || owned.get(id).quantity() < n) {
+				throw ApiException.unprocessable("not-in-collection", "Not that many in the collection");
+			}
+		});
+		Map<UUID, ItemSummary> summaries = items.find(units.keySet());
+		for (LedgerSaleLine l : r.lines()) {
+			ItemSummary item = summaries.get(l.itemId());
+			recordSale(owner, l.itemId(), item.hobbyId(), title(item), units(l), l.sellCents(), currency, day, null);
+			String lang = l.language() == null || l.language().isBlank() ? null : l.language().toUpperCase(Locale.ROOT);
+			transfers.giveAway(userId, l.itemId(), units(l), lang);
+		}
+	}
+
+	private static int units(LedgerSaleLine l) {
+		return l.quantity() == null ? 1 : l.quantity();
+	}
+
 	// --- Lo que se cierra en HobbyCenter ------------------------------------------------------------
 
 	@Override
@@ -422,7 +457,7 @@ class LedgerService implements LedgerBooks {
 	}
 
 	private boolean recorded(Owner owner, String source) {
-		return new Filter(owner).with("source = :source", "source", source)
+		return source != null && new Filter(owner).with("source = :source", "source", source)
 			.query("SELECT count(*)", "")
 			.query(Long.class)
 			.single() > 0;

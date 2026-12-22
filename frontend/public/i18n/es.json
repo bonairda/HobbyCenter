@@ -2124,7 +2124,10 @@
     "emptyTitle": "Nada por aquí",
     "typeFilter": "Tipo de contenido",
     "filters": "Filtros",
-    "searchValues": "Escribe para buscar"
+    "searchValues": "Escribe para buscar",
+    "filtersOf": "Filtros de «{{type}}»: al usar uno se ve solo ese tipo.",
+    "moreFilters": "{count, plural, one {# filtro más} other {# filtros más}}",
+    "fewerFilters": "Menos filtros"
   },
   "item": {
     "marketPriceCheap": "Vale muy poco: míralo en Cardmarket",
@@ -2145,6 +2148,7 @@
       "MERGED": "era un duplicado."
     },
     "marketPrice": "Precio en Cardmarket",
+    "marketPriceTcg": "Precio de mercado (TCGplayer)",
     "marketPriceFrom": "Desde {{price}}",
     "marketPriceNone": "Cardmarket aún no tiene precio para esta carta",
     "marketPriceLoading": "Buscando el precio…"
@@ -3792,7 +3796,7 @@
     "basis": {
       "SALES": "{count, plural, one {Según # venta de los últimos 90 días} other {Según # ventas de los últimos 90 días}}",
       "ASKING": "{count, plural, one {Según # precio a la venta ahora} other {Según # precios a la venta ahora}}",
-      "MARKET": "Según el precio de Cardmarket"
+      "MARKET": "Según el precio de mercado de la carta"
     },
     "hint": "Lo que se ha vendido en HobbyCenter en los últimos 90 días o, si no hay ventas, el precio de Cardmarket en las cartas (se actualiza cada noche) o lo que se pide ahora. Es una orientación, no una tasación.",
     "estimated": "valor estimado ({{count}} con precio)",
@@ -3984,6 +3988,8 @@
     "trade": "Para intercambiar",
     "tradeOn": "Marcar para intercambiar",
     "tradeOff": "Quitar de intercambiar",
+    "saleOn": "Llevar a vender",
+    "saleOff": "Dejar de llevar a vender",
     "attribute": "Dato propio (ubicación…)",
     "attributeName": "Nombre del dato",
     "attributeValue": "Valor de «{{name}}» (vacío para quitarlo)",
@@ -4901,6 +4907,31 @@
   "updates": {
     "ready": "Hay una versión nueva",
     "open": "Actualizar"
+  },
+  "fairSale": {
+    "title": "Modo feria: vender",
+    "turnOn": "Modo feria",
+    "turnOff": "Salir del modo feria",
+    "badge": "Para vender",
+    "today": "{count, plural, one {Hoy: 1 vendida} other {Hoy: # vendidas}} · {{amount}}",
+    "lead": "Toca las cartas que te compran y cobra. Quedan apuntadas como vendidas y salen de tu colección.",
+    "pickLead": "Toca las cartas de tu colección que llevas para vender.",
+    "which": "Qué cartas ver",
+    "taken": "Las que llevo",
+    "pick": "Elegir de mi colección",
+    "search": "Buscar en tu colección",
+    "takeOne": "Llevar {{title}}",
+    "sellOne": "Vender {{title}}",
+    "nothing": "No hay ninguna con ese nombre.",
+    "empty": "Todavía no tienes nada en tu colección.",
+    "noneTaken": "Elige primero qué cartas llevas para vender.",
+    "selling": "Estás vendiendo",
+    "less": "Quitar {{title}}",
+    "total": "Cobras",
+    "charge": "Cobrar",
+    "noMore": "No tienes más copias",
+    "saved": "Venta apuntada: {{amount}}",
+    "fromFair": "¿Solo vendes? Modo feria de tus cartas"
   },
   "fair": {
     "title": "Modo feria",

@@ -58,6 +58,14 @@ class CatalogExtrasTests {
 			.extractingPath("$[?(@.key == 'platforms')].values[?(@.value == 'PC')].count")
 			.asArray()
 			.containsExactly(2);
+		// De las cifras, entre qué valores están (ADR-231)
+		jdbc.sql("UPDATE items SET attributes = attributes || '{\"rating\": 80}' WHERE id = :id").param("id", good).update();
+		jdbc.sql("UPDATE items SET attributes = attributes || '{\"rating\": 35}' WHERE id = :id").param("id", bad).update();
+		assertThat(send(null, "GET", facets + "&keys=rating", null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$[*].key").asArray().containsExactly("rating");
+			assertThat(json).extractingPath("$[0].min").isEqualTo(35);
+			assertThat(json).extractingPath("$[0].max").isEqualTo(80);
+		});
 		assertThat(send(null, "GET", "/api/v1/items/facets?hobby=gaming", null)).hasStatus(HttpStatus.BAD_REQUEST);
 
 		// Orden por nota: la copia en Content sigue a las reseñas (alta, edición y borrado)

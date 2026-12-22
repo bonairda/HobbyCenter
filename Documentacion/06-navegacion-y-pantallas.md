@@ -322,6 +322,11 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 - **Inicio de un hobby:** «Personalizar» elige sus pestañas y qué bloques salen. En Ajustes → Apariencia, el tamaño de las tarjetas y el ancho de la pantalla.
 - **`/admin/performance` «Rendimiento»**, en Sistema, junto a la auditoría.
 
+## 0.28.11 · Filtros completos ([ADR-231](08-registro-decisiones.md#adr-231))
+- **Catálogo:** solo salen los filtros que sirven, con «N filtros más» si son muchos y el mínimo y el máximo en las cifras. En «Todos», los del tipo con más items: al usar uno se pasa a ese tipo.
+- **`/ledger`, «Modo feria»** ([ADR-232](08-registro-decisiones.md#adr-232)): «Elegir de mi colección» y «Las que llevo»; al tocar una carta se suma a la venta, y abajo quedan el total y «Cobrar». `?fair=1` lo activa (enlace desde `/h/:hobby/fair`). También se elige desde la colección, en «Cambiar».
+- **Ficha de una carta de One Piece:** «Precio de mercado (TCGplayer)».
+
 ## 0.28.10 · Modo feria ([ADR-227](08-registro-decisiones.md#adr-227))
 - **`/h/:hobby/fair` «Modo feria»** (juegos de cartas): cámara con «Doy» y «Recibo», la última carta con su precio y su aviso, y la diferencia. «Ver» cierra la cámara y enseña la mesa: lo que queda por aclarar, los dos lados, el dinero, el sitio, la persona y «Apuntar intercambio». Arriba, los intercambios de hoy.
 - **Escanear** en un móvil o tableta ocupa toda la pantalla desde que se entra ([ADR-226](08-registro-decisiones.md#adr-226)).

@@ -324,6 +324,9 @@ type Shelf = 'collection' | 'wishlist';
                   @if (u.forTrade) {
                     <span class="badge">{{ t('itemActions.forTrade') }}</span>
                   }
+                  @if (u.forSale) {
+                    <span class="badge">{{ t('fairSale.badge') }}</span>
+                  }
                 </span>
               </hc-item-card>
             </div>

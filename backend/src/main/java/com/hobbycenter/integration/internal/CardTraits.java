@@ -96,6 +96,66 @@ final class CardTraits {
 		return t.contains("Trap") ? List.of("TRAP") : List.of();
 	}
 
+	/** «Synchro Pendulum Effect Monster» → SYNCHRO, PENDULUM, EFFECT; nada si no es un monstruo. */
+	static List<String> yugiohFrames(String type, String frame) {
+		String t = ((type == null ? "" : type) + " " + (frame == null ? "" : frame)).toUpperCase(Locale.ROOT);
+		if (t.contains("SKILL")) {
+			return List.of("SKILL");
+		}
+		if (t.contains("TOKEN")) {
+			return List.of("TOKEN");
+		}
+		if (!t.contains("MONSTER")) {
+			return List.of();
+		}
+		List<String> out = new ArrayList<>();
+		for (String kind : List.of("FUSION", "SYNCHRO", "XYZ", "LINK", "RITUAL", "PENDULUM", "EFFECT", "NORMAL")) {
+			if (t.contains(kind)) {
+				out.add(kind);
+			}
+		}
+		return List.copyOf(out);
+	}
+
+	/** «Legendary Creature — Human Wizard // …» → Legendary, Human, Wizard. */
+	static List<String> magicSubtypes(String typeLine) {
+		List<String> out = new ArrayList<>();
+		for (String face : (typeLine == null ? "" : typeLine).split("//")) {
+			String[] parts = face.split("—", 2);
+			for (String word : parts[0].trim().split("\\s+")) {
+				if (Set.of("Legendary", "Basic", "Snow", "World").contains(word)) {
+					out.add(word);
+				}
+			}
+			if (parts.length > 1) {
+				out.addAll(List.of(parts[1].trim().split("\\s+")));
+			}
+		}
+		return values(out, 60, 12);
+	}
+
+	/** Lista abierta de valores: sin vacíos, repetidos ni los que no caben. */
+	static List<String> values(List<String> raw, int maxLength, int maxItems) {
+		return raw.stream()
+			.filter(java.util.Objects::nonNull)
+			// YGOPRODeck escribe algunos nombres con entidades («Legendary 5D&apos;s Decks»)
+			.map(v -> v.replace("&apos;", "'").replace("&#039;", "'").replace("&amp;", "&").strip())
+			.filter(v -> !v.isEmpty() && v.length() <= maxLength)
+			.distinct()
+			.limit(maxItems)
+			.toList();
+	}
+
+	/** Coste «3.0» → «3»; nada si no es una cifra. */
+	static String whole(String value) {
+		return value != null && value.matches("\\d{1,7}(\\.\\d+)?") ? value.replaceFirst("\\..*$", "") : null;
+	}
+
+	/** Ataque o defensa; nada si depende de la partida («*», «X», «-1»). */
+	static Integer stat(String value) {
+		return value != null && value.matches("\\d{1,6}") ? Integer.valueOf(value) : null;
+	}
+
 	private static final Set<String> YUGIOH_ATTRIBUTES = Set.of("DARK", "LIGHT", "EARTH", "WATER", "FIRE", "WIND",
 			"DIVINE");
 

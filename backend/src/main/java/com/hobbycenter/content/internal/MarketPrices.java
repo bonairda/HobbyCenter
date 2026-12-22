@@ -29,7 +29,11 @@ class MarketPrices {
 	/** Ficha del producto en Cardmarket, si la fuente de la carta la da. */
 	private static final String PRODUCT = "cardmarketId";
 
-	private static final Map<String, String> GAMES = Map.of("MAGIC", "Magic", "POKEMON", "Pokemon", "YUGIOH", "YuGiOh");
+	private static final Map<String, String> GAMES = Map.of("MAGIC", "Magic", "POKEMON", "Pokemon", "YUGIOH", "YuGiOh",
+			"ONE_PIECE", "OnePiece");
+
+	/** La fuente de One Piece da el precio de TCGplayer, no el de Cardmarket (ADR-230). */
+	private static final String FROM_TCGPLAYER = "ONE_PIECE";
 
 	private final HobbyCatalog catalog;
 
@@ -52,7 +56,8 @@ class MarketPrices {
 			return null;
 		}
 		boolean shown = cents != null && cents >= minCents();
-		return new MarketPrice(shown ? cents : null, shown ? currency(attributes, g) : null, url);
+		return new MarketPrice(shown ? cents : null, shown ? currency(attributes, g) : null, url,
+				g.group() != null && FROM_TCGPLAYER.equals(attributes.get(g.group())) ? "TCGPLAYER" : "CARDMARKET");
 	}
 
 	/** Céntimos de mercado; vacío si no los hay. */

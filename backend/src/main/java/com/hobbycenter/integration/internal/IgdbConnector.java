@@ -50,6 +50,7 @@ class IgdbConnector implements CatalogConnector {
 
 	private static final String GAME_FIELDS = "name,alternative_names.name,summary,url,first_release_date,updated_at,parent_game,dlcs,expansions,"
 			+ "cover.image_id,screenshots.image_id,platforms,genres,game_modes,total_rating,"
+			+ "themes,player_perspectives,game_engines.name,franchises.name,collections.name,"
 			+ "involved_companies.developer,involved_companies.publisher,involved_companies.company.name";
 
 	/**
@@ -421,6 +422,11 @@ class IgdbConnector implements CatalogConnector {
 		attributes.put("platforms", mapIds(g.path("platforms"), mapping, "platforms"));
 		attributes.put("genres", mapIds(g.path("genres"), mapping, "genres"));
 		attributes.put("gameModes", mapIds(g.path("game_modes"), mapping, "gameModes"));
+		// Para los filtros (ADR-231)
+		attributes.put("themes", mapIds(g.path("themes"), mapping, "themes"));
+		attributes.put("perspectives", mapIds(g.path("player_perspectives"), mapping, "perspectives"));
+		attributes.put("engine", names(g, 5, "game_engines"));
+		attributes.put("saga", names(g, 10, "franchises", "collections"));
 		// «GTA V», «Zelda BOTW»… (ADR-186)
 		List<String> names = new ArrayList<>();
 		g.path("alternative_names").forEach(n -> names.add(text(n.path("name"))));
@@ -481,6 +487,14 @@ class IgdbConnector implements CatalogConnector {
 	private static String typeField(Map<String, Object> mapping) {
 		String field = stringOf(mapping.get("typeField"));
 		return field != null && field.matches("[a-z_]{1,40}") ? field : null;
+	}
+
+	private static List<String> names(JsonNode g, int max, String... fields) {
+		List<String> names = new ArrayList<>();
+		for (String field : fields) {
+			g.path(field).forEach(n -> names.add(text(n.path("name"))));
+		}
+		return CardTraits.values(names, 120, max);
 	}
 
 	private static String company(JsonNode g, String role) {
