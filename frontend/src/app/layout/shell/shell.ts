@@ -3,6 +3,7 @@ import { AddMenu } from './add-menu';
 import { ConnectionService } from '../../core/network/connection.service';
 import { GlobalSearch } from './global-search';
 import { HobbyTabs } from './hobby-tabs';
+import { MenuTile, MenuTiles } from './menu-tiles';
 import { ToTop } from './to-top';
 import { BackService } from '../../core/navigation/back.service';
 import { isSearchShortcut } from './search-shortcut';
@@ -22,6 +23,7 @@ import { PageChrome } from './page-chrome';
 import { ShopContext } from '../../core/shops/shop-context.service';
 import { FollowedHobbies } from '../../core/collection/followed-hobbies.service';
 
+import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -109,6 +111,8 @@ function rank(list: readonly string[], slug: string): number {
     AddMenu,
     GlobalSearch,
     HobbyTabs,
+    MenuTiles,
+    NgTemplateOutlet,
     ToTop,
     RouterOutlet,
     RouterLink,
@@ -332,6 +336,42 @@ export class Shell {
       route: this.auth.me() ? `/u/${this.auth.me()!.username}` : '/login',
     },
   ]);
+
+  /** El menú del móvil (ADR-220). «Inicio» no sale: está siempre en la barra de abajo. */
+  protected readonly mainTiles = computed<MenuTile[]>(() =>
+    this.navigation
+      .nav()
+      .main.filter((i) => i.route !== '/')
+      .map((i) => ({
+        id: i.id,
+        label: i.label,
+        icon: i.icon || 'chevron_right',
+        route: i.route,
+        active: i.route === '/communities' && this.inCommunity(),
+      })),
+  );
+  /** Un hobby con juegos lleva a elegir el juego: aquí no se despliegan. */
+  protected readonly hobbyTiles = computed<MenuTile[]>(() =>
+    this.visibleHobbies()
+      .filter((h) => h.items.length)
+      .map((h) => ({
+        id: h.slug,
+        label: h.name,
+        icon: h.icon || 'interests',
+        route: h.sections.length ? h.items[0].route + '/choose' : h.items[0].route,
+        color: this.appearance.hobbyColor(h.slug, h.color),
+        active: this.currentHobby() === h.slug,
+      })),
+  );
+  protected readonly shopTiles = computed<MenuTile[]>(() =>
+    this.shops.menu().map((i) => ({
+      id: i.id,
+      label: i.label,
+      icon: i.icon || 'chevron_right',
+      route: i.route,
+      exact: true,
+    })),
+  );
 
   constructor() {
     const chrome = inject(PageChrome);

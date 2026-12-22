@@ -7,7 +7,7 @@
 - **Selector de hobby** global: cambia el contexto (`/h/:hobby`) y el menú lateral.
 - Layout responsive:
   - **Escritorio**: barra superior (logo, buscador global, selector de hobby, notificaciones, avatar) + menú lateral contextual.
-  - **Móvil**: barra superior compacta + **barra inferior** (Inicio, Buscar, Añadir, Explorar, Perfil); siempre cinco botones en el mismo sitio ([ADR-217](08-registro-decisiones.md#adr-217)); «Añadir» abre un menú ([ADR-147](08-registro-decisiones.md#adr-147)); en las cartas, un botón grande de «Escanear» en lugar de «Explorar» ([ADR-151](08-registro-decisiones.md#adr-151)). El enlace de vuelta de una ficha lleva a la pantalla de la que se vino ([ADR-154](08-registro-decisiones.md#adr-154)). En la ficha (quien puede editarla) y en su formulario se sueltan imágenes arrastradas ([ADR-156](08-registro-decisiones.md#adr-156)) + menú lateral en *drawer*.
+  - **Móvil**: barra superior compacta + **barra inferior** (Inicio, Buscar, Añadir, Explorar, Perfil); siempre cinco botones en el mismo sitio ([ADR-217](08-registro-decisiones.md#adr-217)); «Añadir» abre un menú ([ADR-147](08-registro-decisiones.md#adr-147)); en las cartas, un botón grande de «Escanear» en lugar de «Explorar» ([ADR-151](08-registro-decisiones.md#adr-151)). El enlace de vuelta de una ficha lleva a la pantalla de la que se vino ([ADR-154](08-registro-decisiones.md#adr-154)). En la ficha (quien puede editarla) y en su formulario se sueltan imágenes arrastradas ([ADR-156](08-registro-decisiones.md#adr-156)) + menú lateral en *drawer*. El menú de las tres rayas es una cuadrícula de iconos que cabe en la pantalla, sin nada plegado ([ADR-220](08-registro-decisiones.md#adr-220)). Dentro de un hobby, una fila con la sección actual, que abre las demás en cuadrícula, y el juego ([ADR-221](08-registro-decisiones.md#adr-221)).
 - Guards de Angular: `memberGuard` (todas las rutas exigen cuenta salvo las marcadas con `data: OPEN`, [ADR-130](08-registro-decisiones.md#adr-130)), `authGuard`, `permissionGuard(code)`, `entitlementGuard(feature)` (redirige a pantalla de *upgrade*), `moduleGuard(module)` (404 si el hobby no tiene el módulo).
 
 ## Mapa de rutas
@@ -198,7 +198,7 @@ Los wireframes se añadirán en `Documentacion/pantallas/` al iniciar la fase de
 
 ## Mejoras 0.18.1 <a id="mejoras-0181"></a>
 
-- **Menú lateral plegable**: «Principal», «Hobbies», cada hobby (se despliega al entrar en él) y la barra entera con el botón de menú; se recuerda.
+- **Menú lateral plegable** (en el ordenador): «Principal», «Hobbies», cada hobby (se despliega al entrar en él) y la barra entera con el botón de menú; se recuerda.
 - **Ficha del hobby en administración**: pestaña «Menú» para ocultar, renombrar y ordenar las entradas solo en ese hobby.
 - **Catálogo y colección**: filtros orgánicos (sin opciones ni tipos vacíos; solo los estados que tienes).
 - **Búsqueda externa**: con varias fuentes, «Elige la fuente» primero. En `/admin/integrations`, «Añadir una fuente desde una API» y borrar las propias.

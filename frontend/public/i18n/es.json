@@ -27,6 +27,7 @@
     "allHobbies": "Ver todos los hobbies ({count, plural, one {# más} other {# más}})",
     "onlyMyHobbies": "Solo mis hobbies",
     "hobbySections": "Secciones de {{name}}",
+    "sections": "Secciones",
     "more": "Más"
   },
   "shell": {

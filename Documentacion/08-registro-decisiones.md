@@ -2777,3 +2777,13 @@ Falta medirlo en un móvil de verdad.
 **Contexto:** desde [ADR-116](#adr-116), tocar una carta de una expansión, serie o lista la añadía a la colección o la quitaba. La ficha se abría con un icono pequeño que en el móvil ni siquiera salía: no había forma de verla.
 
 **Decisión:** tocar la carta abre su ficha, como en el resto de la aplicación. Debajo hay un botón: «Añadir» si no se tiene, o las copias con − y +. Con una sola copia, el primero la quita. Marcar sigue siendo un toque, y «Marcar por números» no cambia.
+
+### ADR-220 · El menú del móvil, en cuadrícula <a id="adr-220"></a>
+**Contexto:** el menú lateral en el móvil era el del ordenador: una fila por entrada, 16 filas que llenaban la pantalla, y al desplegar los juegos de cartas se añadía una por juego.
+
+**Decisión:** en el móvil, `hc-menu-tiles` pinta cada grupo (lo principal, los hobbies y, si se actúa como tienda, su panel) en iconos de tres columnas. No se pliega ni se despliega nada: un hobby con juegos lleva a elegir el juego. «Inicio» no sale, porque está siempre en la barra de abajo. Las entradas siguen viniendo de `menu_items`. En el ordenador no cambia.
+
+### ADR-221 · Dentro de un hobby, en el móvil, una sola fila <a id="adr-221"></a>
+**Contexto:** en el móvil quedaban pegados arriba el buscador del hobby, el juego y las pestañas: unos 146 px además de la barra. Las pestañas había que desplazarlas y «Más» abría una lista larga.
+
+**Decisión:** en el móvil `hc-hobby-tabs` es una fila de 57 px: un botón con la sección en la que se está y, en las cartas, el juego para cambiarlo. El botón abre todas las secciones en una cuadrícula (clase `hc-grid-menu` de `mobile.scss`). En el inicio del hobby, donde las secciones ya están en el lanzador ([ADR-172](#adr-172)), ese sitio es del buscador; en el resto se busca con «Buscar» de la barra de abajo. En el ordenador siguen las pestañas. Las pestañas principales que elige cada uno ([ADR-201](#adr-201)) o la administración ([ADR-164](#adr-164)) solo cuentan ahí: en el móvil salen todas.
