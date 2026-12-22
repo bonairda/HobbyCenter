@@ -32,9 +32,13 @@ class OpenLibraryConnector implements CatalogConnector {
 
 	static final String CODE = "OPENLIBRARY";
 
-	private static final String FIELDS = "key,title,author_name,first_publish_year,cover_i,number_of_pages_median,isbn,publisher";
+	private static final String FIELDS = "key,title,author_name,first_publish_year,cover_i,number_of_pages_median,isbn,publisher,"
+			+ "subject,language,series_name,ratings_average,ratings_count";
 
 	private static final int BATCH = 20;
+
+	/** Con menos votos, la nota media no dice nada. */
+	private static final int MIN_RATINGS = 5;
 
 	private final ConnectorHttp http;
 
@@ -95,7 +99,7 @@ class OpenLibraryConnector implements CatalogConnector {
 				String id = workId(text(d.path("key")));
 				if (id != null) {
 					JsonNode work = http.get("/works/" + id + ".json", Map.of());
-					records.add(toRecord(id, d, work));
+					records.add(toRecord(id, d, work, mapping));
 				}
 			}
 		}
@@ -134,13 +138,26 @@ class OpenLibraryConnector implements CatalogConnector {
 		return http.download(url);
 	}
 
-	private ExternalRecord toRecord(String id, JsonNode d, JsonNode work) {
+	private ExternalRecord toRecord(String id, JsonNode d, JsonNode work, Map<String, Object> mapping) {
 		Map<String, Object> attributes = new LinkedHashMap<>();
 		List<String> authors = new ArrayList<>();
 		d.path("author_name").forEach(a -> authors.add(text(a)));
-		attributes.put("authors", cut(blankToNull(String.join(", ", authors)), 300));
+		attributes.put("authors", CardTraits.values(authors, 150, 20));
+		// Para los filtros (ADR-231)
+		List<String> subjects = new ArrayList<>();
+		d.path("subject").forEach(s -> subjects.add(text(s)));
+		attributes.put("genres", BookGenres.of(subjects));
+		List<String> languages = new ArrayList<>();
+		d.path("language").forEach(l -> languages.add(text(l)));
+		attributes.put("languages", ConnectorHttp.mapValues(languages, mapping, "languages"));
+		List<String> series = new ArrayList<>();
+		d.path("series_name").forEach(s -> series.add(text(s)));
+		attributes.put("saga", CardTraits.values(series, 150, 5));
+		if (d.path("ratings_count").asInt(0) >= MIN_RATINGS && d.path("ratings_average").isNumber()) {
+			attributes.put("rating", (int) Math.round(d.path("ratings_average").asDouble() * 20));
+		}
 		if (d.path("first_publish_year").isInt()) {
-			attributes.put("year", d.path("first_publish_year").asInt());
+			attributes.put("year", String.valueOf(d.path("first_publish_year").asInt()));
 		}
 		if (d.path("number_of_pages_median").isInt()) {
 			attributes.put("pages", d.path("number_of_pages_median").asInt());

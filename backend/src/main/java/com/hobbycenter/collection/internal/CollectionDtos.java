@@ -88,6 +88,7 @@ final class CollectionDtos {
 			@Schema(requiredMode = REQUIRED, description = "Datos propios: pares nombre-valor") Map<String, Object> customAttributes,
 			UUID editionId, String editionLabel,
 			@Schema(requiredMode = REQUIRED, description = "Para intercambiar (ADR-104)") boolean forTrade,
+			@Schema(requiredMode = REQUIRED, description = "La llevo a vender (ADR-232)") boolean forSale,
 			@Schema(requiredMode = REQUIRED, description = "Unidades en las que se apunta el progreso; vacío: solo porcentaje") List<ProgressUnitView> units,
 			@Schema(requiredMode = REQUIRED, description = "Copias por idioma (ADR-189)") Map<String, Integer> languages,
 			@Schema(requiredMode = REQUIRED, description = "Idiomas que se pueden apuntar; vacío si no es una carta") List<String> languageOptions) {

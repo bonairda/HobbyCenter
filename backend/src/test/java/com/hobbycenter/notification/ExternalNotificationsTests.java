@@ -203,6 +203,8 @@ class ExternalNotificationsTests {
 		assertThat(send(ana, "PUT", "/api/v1/me/following/" + bob.username(), null)).hasStatus(HttpStatus.NO_CONTENT);
 		await(() -> count("SELECT count(*) FROM notification_deliveries WHERE recipient_id = CAST(:u AS uuid)", bobId) == 1);
 		dispatch();
+		// La tarea programada puede haberla cogido antes: se espera a que acabe el envío
+		await(() -> count("SELECT attempts FROM notification_deliveries WHERE recipient_id = CAST(:u AS uuid)", bobId) == 1);
 		Map<String, Object> retry = jdbc.sql("SELECT status, attempts, last_error, next_attempt_at > now() AS later FROM notification_deliveries WHERE recipient_id = CAST(:u AS uuid)")
 			.param("u", bobId)
 			.query()

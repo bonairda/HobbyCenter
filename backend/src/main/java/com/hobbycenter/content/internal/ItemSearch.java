@@ -129,24 +129,67 @@ class ItemSearch {
 		return out;
 	}
 
-	Map<String, Long> facet(Criteria c, String key, AttributeType type) {
-		if (c.contentTypeIds() != null && c.contentTypeIds().isEmpty()) {
-			return Map.of();
+	/**
+	 * Recuento por valor de cada atributo según la búsqueda. El filtro de un atributo no cuenta en su
+	 * propia faceta (dentro de un atributo los valores se suman, OR). Los que no tienen filtro comparten
+	 * búsqueda: se cuentan todos en una pasada (ADR-231).
+	 */
+	Map<String, Map<String, Long>> facets(Criteria c, List<String> keys) {
+		Map<String, Map<String, Long>> out = new LinkedHashMap<>();
+		perSearch(c, keys, (where, params) -> bind(jdbc.sql("""
+				SELECT k, v, n FROM (
+				  SELECT k, v, count(*) AS n, row_number() OVER (PARTITION BY k ORDER BY count(*) DESC, v) AS place
+				  FROM (SELECT e.key AS k, x.v FROM items i CROSS JOIN LATERAL jsonb_each(i.attributes) e
+				        CROSS JOIN LATERAL jsonb_array_elements_text(
+				          CASE WHEN jsonb_typeof(e.value) = 'array' THEN e.value ELSE jsonb_build_array(e.value) END) AS x(v)
+				        WHERE %s AND e.key IN (:facetKeys)) f
+				  WHERE v IS NOT NULL GROUP BY k, v) r
+				WHERE place <= %d ORDER BY k, place
+				""".formatted(where, FACET_VALUES)), params)
+			.query((rs, n) -> out.computeIfAbsent(rs.getString(1), k -> new LinkedHashMap<>())
+				.put(rs.getString(2), rs.getLong(3)))
+			.list());
+		return out;
+	}
+
+	/** Entre qué valores están; el dinero, en céntimos. */
+	record Bounds(java.math.BigDecimal min, java.math.BigDecimal max) {
+	}
+
+	/** El menor y el mayor de cada cifra según la búsqueda; las que no tiene ningún item no salen. */
+	Map<String, Bounds> bounds(Criteria c, List<String> keys) {
+		Map<String, Bounds> out = new LinkedHashMap<>();
+		perSearch(c, keys, (where, params) -> bind(jdbc.sql("""
+				SELECT k, min(v), max(v) FROM (
+				  SELECT e.key AS k, CASE WHEN jsonb_typeof(e.value) = 'number' THEN (e.value #>> '{}')::numeric
+				                          WHEN jsonb_typeof(e.value -> 'amount') = 'number'
+				                          THEN (e.value ->> 'amount')::numeric END AS v
+				  FROM items i CROSS JOIN LATERAL jsonb_each(i.attributes) e
+				  WHERE %s AND e.key IN (:facetKeys)) f
+				WHERE v IS NOT NULL GROUP BY k
+				""".formatted(where)), params)
+			.query((rs, n) -> out.put(rs.getString(1), new Bounds(rs.getBigDecimal(2), rs.getBigDecimal(3))))
+			.list());
+		return out;
+	}
+
+	private void perSearch(Criteria c, List<String> keys,
+			java.util.function.BiConsumer<StringBuilder, Map<String, Object>> query) {
+		if (keys.isEmpty() || (c.contentTypeIds() != null && c.contentTypeIds().isEmpty())) {
+			return;
 		}
-		Map<String, Object> params = new LinkedHashMap<>();
-		List<AttrFilter> others = c.attributes().stream().filter(f -> !f.key().equals(key)).toList();
-		StringBuilder where = where(c, others, params);
-		params.put("fk", key);
-		String value = switch (type) {
-			case MULTI_ENUM -> "jsonb_array_elements_text(CASE WHEN jsonb_typeof(i.attributes->:fk) = 'array' THEN i.attributes->:fk ELSE '[]'::jsonb END)";
-			default -> "i.attributes->>:fk";
-		};
-		Map<String, Long> counts = new LinkedHashMap<>();
-		bind(jdbc.sql("SELECT v, count(*) FROM (SELECT " + value + " AS v FROM items i WHERE " + where
-				+ ") f WHERE v IS NOT NULL GROUP BY v ORDER BY count(*) DESC, v LIMIT " + FACET_VALUES), params)
-			.query((rs, n) -> counts.put(rs.getString(1), rs.getLong(2)))
-			.list();
-		return counts;
+		List<String> filtered = keys.stream().filter(k -> c.attributes().stream().anyMatch(f -> f.key().equals(k))).toList();
+		List<List<String>> groups = new ArrayList<>();
+		groups.add(keys.stream().filter(k -> !filtered.contains(k)).toList());
+		filtered.forEach(k -> groups.add(List.of(k)));
+		for (List<String> group : groups) {
+			if (!group.isEmpty()) {
+				Map<String, Object> params = new LinkedHashMap<>();
+				StringBuilder where = where(c, c.attributes().stream().filter(f -> !group.contains(f.key())).toList(), params);
+				params.put("facetKeys", group);
+				query.accept(where, params);
+			}
+		}
 	}
 
 	private StringBuilder where(Criteria c, List<AttrFilter> attributes, Map<String, Object> params) {

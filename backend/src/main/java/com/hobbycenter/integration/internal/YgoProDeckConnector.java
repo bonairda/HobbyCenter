@@ -175,6 +175,18 @@ class YgoProDeckConnector implements CatalogConnector {
 		attributes.put("year", CardTraits.year(released));
 		attributes.put("category", CardTraits.yugiohCategory(type));
 		attributes.put("ygoAttribute", CardTraits.yugiohAttribute(text(c.path("attribute"))));
+		// Para los filtros (ADR-231)
+		boolean monster = type.contains("Monster") || type.equals("Token");
+		attributes.put("ygoFrame", CardTraits.yugiohFrames(type, text(c.path("frameType"))));
+		attributes.put("subtypes", CardTraits.values(List.of(race), 60, 1));
+		JsonNode level = c.path("level").isInt() ? c.path("level") : c.path("linkval");
+		attributes.put("level", monster && level.isInt() ? String.valueOf(level.asInt()) : null);
+		attributes.put("archetype", cut(blankToNull(text(c.path("archetype"))), 100));
+		attributes.put("power", monster ? CardTraits.stat(text(c.path("atk"))) : null);
+		attributes.put("defense", monster ? CardTraits.stat(text(c.path("def"))) : null);
+		List<String> sets = new ArrayList<>();
+		c.path("card_sets").forEach(s -> sets.add(text(s.path("set_name"))));
+		attributes.put("printedIn", CardTraits.values(sets, 200, 150));
 		// Precio en Cardmarket (ADR-162)
 		attributes.put("marketPrice", CardTraits.euros(text(c.path("card_prices").path(0).path("cardmarket_price"))));
 		return new ExternalRecord(text(c.path("id")), blankToNull(text(c.path("ygoprodeck_url"))), null, null, null,

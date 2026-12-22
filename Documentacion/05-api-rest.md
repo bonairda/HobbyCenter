@@ -141,7 +141,7 @@ Otros errores: 400 `hobby-required`, `type-required`, `attribute-not-filterable`
 |---|---|---|---|
 | GET | `/me/hobbies` · PUT/DELETE `/me/hobbies/{slug}` | 🔐 | Hobbies que sigo / seguir / dejar de seguir |
 | GET | `/hobbies/{slug}/tracking-states` | 🔓 | Estados de seguimiento del hobby `[{code, label}]`. Con `?type=`, solo los de ese tipo y con su nombre ([ADR-163](08-registro-decisiones.md#adr-163)) |
-| GET | `/me/items?hobby=&inCollection=&inWishlist=&status=&q=&minQuantity=&maxQuantity=&language=&sort=&page=&size=` | 🔐 | Mis items. `status`: código o `ANY` (con seguimiento). `sort`: `updated` (defecto), `added`, `title`, `priority`, `rating`, `quantity`, `price`. `language`: idioma de la carta o `NONE`, sin indicar ([ADR-189](08-registro-decisiones.md#adr-189)). `minQuantity`/`maxQuantity`: copias, ambas incluidas ([ADR-183](08-registro-decisiones.md#adr-183)) |
+| GET | `/me/items?hobby=&inCollection=&inWishlist=&status=&q=&minQuantity=&maxQuantity=&language=&forSale=&sort=&page=&size=` | 🔐 | Mis items. `forSale`: lo que llevo a vender, que con `sort=sale` va primero. `status`: código o `ANY` (con seguimiento). `sort`: `updated` (defecto), `added`, `title`, `priority`, `rating`, `quantity`, `price`. `language`: idioma de la carta o `NONE`, sin indicar ([ADR-189](08-registro-decisiones.md#adr-189)). `minQuantity`/`maxQuantity`: copias, ambas incluidas ([ADR-183](08-registro-decisiones.md#adr-183)) |
 | GET | `/me/items/stats?hobby=&section=` | 🔐 | `{collectionCount, totalQuantity, wishlistCount, trackedCount, values[{currency, amountCents}], byStatus, byLanguage}` |
 | GET | `/me/items/export?hobby=` | 🔐 ⭐ `collection.export_csv` | CSV UTF-8 con BOM separado por comas; las celdas que empiezan por `= + - @` se neutralizan (inyección de fórmulas) |
 | GET | `/me/items/{itemId}` | 🔐 | Mi relación con el item (`exists: false` si no hay) |
@@ -358,7 +358,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 |---|---|---|---|
 | POST | `/admin/reports/{id}/resolve` | 🛡️ `moderation.report.manage` | Además de `{resolution, removeContent}`: `removeContent` oculta items (rechazados) y listas (privadas); `warnAuthor` avisa al autor; `suspendAuthor` (con `admin.user.write`) suspende su cuenta. 422 `author-unknown`, `cannot-modify-self`; 403 al suspender administradores. `GET /admin/reports` devuelve `targetAuthor` |
 | GET · PUT | `/admin/account-emails` · `/admin/account-emails/{code}` | 🛡️ `config.read` · `config.write` | Textos de los emails de verificación y de recuperación `{subject, intro, button, outro}` (cada uno `{es, en}`, español obligatorio; marcador `{username}`) |
-| GET | `/items/facets?hobby=&type=&q=&category=&tag=&attr=` | 🔓 | Facetas del tipo: `[{key, values: [{value, count}]}]` para los atributos filtrables ENUM, MULTI_ENUM y BOOLEAN (400 sin `type`) |
+| GET | `/items/facets?hobby=&type=&q=&category=&tag=&attr=&keys=` | 🔓 | Facetas del tipo: `[{key, values: [{value, count}]}]` para los atributos filtrables ENUM, MULTI_ENUM y BOOLEAN; en las cifras y el dinero (céntimos), `min` y `max`. `keys`: solo esos atributos (400 sin `type`) |
 | GET | `/items?sort=rating,desc` | 🔓 | Orden por nota media (sin reseñas al final) |
 | POST · PATCH | `/items`, `/items/{id}` (y admin) | | Aceptan `descriptionI18n` (`{es, en}`); la ficha la devuelve junto a `description` (original) |
 | PUT · DELETE | `/reviews/{id}/vote` | 🔐 | Marcar o quitar «útil» (422 `own-review` en la propia); devuelve la reseña con `helpfulCount`, `votedByMe` y `replyCount` |
@@ -575,7 +575,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | GET · POST | `/me/loans?itemId=` · `/me/loans` | 🔒 | `{lent[], borrowed[]}`; alta `{itemId, borrowerUsername \| borrowerName, lentOn?, dueOn?, remind?, notes?}` (422 `not-in-collection`) |
 | POST · DELETE | `/me/loans/{id}/return` · `/me/loans/{id}` | 🔒 | Devuelto (quien prestó o quien lo tiene); borrar (quien prestó) u ocultar (quien lo tiene) |
 | POST | `/me/items/import/preview` | 🔒 | Ahora con `format` (AUTO, CSV, GOODREADS, LETTERBOXD, LETTERBOXD_WATCHLIST, BGG, MAL) y `source` en la respuesta ([ADR-105](08-registro-decisiones.md#adr-105)) |
-| POST | `/me/items/bulk` | 🔒 | `{itemIds[], action: STATUS\|ADD_TO_LIST\|VISIBILITY\|FOR_TRADE\|ATTRIBUTE\|LANGUAGE\|REMOVE_FROM_COLLECTION\|REMOVE_FROM_WISHLIST\|REMOVE, …}` → `{done, failures: [{itemId, error}]}`. `LANGUAGE` lleva `language` (vacío lo quita) y pone todas las copias en ese idioma; `no-language` si no es una carta |
+| POST | `/me/items/bulk` | 🔒 | `{itemIds[], action: STATUS\|ADD_TO_LIST\|VISIBILITY\|FOR_TRADE\|FOR_SALE\|ATTRIBUTE\|LANGUAGE\|REMOVE_FROM_COLLECTION\|REMOVE_FROM_WISHLIST\|REMOVE, …}` → `{done, failures: [{itemId, error}]}`. `LANGUAGE` lleva `language` (vacío lo quita) y pone todas las copias en ese idioma; `no-language` si no es una carta |
 | GET | `/marketplace/protected-payments` | 🔓 | `{enabled, feePercent, holdDays}`: ahora `enabled: false` ([ADR-106](08-registro-decisiones.md#adr-106)) |
 | POST · GET | `/marketplace/transactions/{id}/protected-payment` | 🔒 | Empezar a pagar (409 `protected-payments-disabled` mientras esté desactivado) o ver el pago (204 si no hay) |
 | POST | `/shops/{id}/products/{productId}/orders` | 🔒 | Comprar: `{quantity, fulfilment: PICKUP\|SHIPPING, paymentMethod, shipName?, shipAddress?, shipPhone?, message?}`. 422 `shop-no-shipping` o `payment-method`; 409 `out-of-stock` ([ADR-107](08-registro-decisiones.md#adr-107)) |
@@ -726,6 +726,7 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 | GET | `/me/ledger/trades/stats` | 🔐 | Totales de los intercambios |
 | GET | `/me/ledger/trades/{id}/history` | 🔐 | Lo que ha valido cada lado, por días |
 | POST | `/me/ledger/purchases` | 🔐 | Varias cosas compradas de una vez, ya repartidas |
+| POST | `/me/ledger/sales` | 🔐 | Vende a la vez varias cosas de mi colección, que salen de ella (ADR-232): `{lines: [{itemId, quantity, sellCents, language}], soldOn, currency}`. Todo o nada; 422 `not-in-collection` si no tengo tantas |
 | GET | `/me/ledger/quotes` | 🔐 | Lo que vale hoy cada carta, en mi moneda y en su idioma |
 | — | `/shops/{shopId}/ledger/trades…`, `/purchases` | 🔐 equipo | Lo mismo para una tienda |
 | GET · PUT | `/me/items/{itemId}/language-prices[/{language}]` | 🔐 | Precio de una carta por idioma, con `origin` (`MINE`, `SHARED`, `ESTIMATED`) y `basedOn` ([ADR-223](08-registro-decisiones.md#adr-223)); sin importe, se quita el propio |

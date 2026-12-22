@@ -141,7 +141,11 @@ export class HobbyGenres {
     const schema = await this.api.invoke(getPublishedSchema, { slug: hobby, code: type.code });
     const options = schema.attributes.find((a) => a.key === GENRES)?.options;
     if (!options?.length) return null;
-    const facets = await this.api.invoke(searchItemFacets, { hobby, type: type.code });
+    const facets = await this.api.invoke(searchItemFacets, {
+      hobby,
+      type: type.code,
+      keys: [GENRES],
+    });
     const values = facets.find((f) => f.key === GENRES)?.values ?? [];
     return {
       type: type.code,

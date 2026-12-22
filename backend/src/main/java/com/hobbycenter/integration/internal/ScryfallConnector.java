@@ -175,7 +175,20 @@ class ScryfallConnector implements CatalogConnector {
 		List<String> colors = new ArrayList<>();
 		JsonNode colorNode = c.has("colors") ? c.path("colors") : c.path("card_faces").path(0).path("colors");
 		colorNode.forEach(x -> colors.add(text(x)));
+		if (colors.isEmpty()) {
+			colors.add("C");
+		}
 		attributes.put("colors", colors);
+		// Para los filtros (ADR-231)
+		attributes.put("cost", CardTraits.whole(text(c.path("cmc"))));
+		JsonNode front = c.has("power") || c.has("toughness") ? c : c.path("card_faces").path(0);
+		attributes.put("power", CardTraits.stat(text(front.path("power"))));
+		attributes.put("defense", CardTraits.stat(text(front.path("toughness"))));
+		attributes.put("subtypes", CardTraits.magicSubtypes(text(c.path("type_line"))));
+		List<String> keywords = new ArrayList<>();
+		c.path("keywords").forEach(k -> keywords.add(text(k)));
+		attributes.put("keywords", CardTraits.values(keywords, 60, 30));
+		attributes.put("treatment", treatment(c));
 		attributes.put("manaCost", cut(blankToNull(face(c, "mana_cost")), 100));
 		attributes.put("cardType", cut(blankToNull(text(c.path("type_line"))), 200));
 		attributes.put("artist", cut(blankToNull(text(c.path("artist"))), 200));
@@ -184,6 +197,34 @@ class ScryfallConnector implements CatalogConnector {
 		String oracle = face(c, "oracle_text");
 		return new ExternalRecord(text(c.path("id")), blankToNull(text(c.path("scryfall_uri"))), null, null, null,
 				text(c.path("name")), blankToNull(oracle), date(c), attributes, image(c, "large"), List.of());
+	}
+
+	/** Versión de la impresión: sin borde, showcase, arte completo… */
+	private static List<String> treatment(JsonNode c) {
+		java.util.Set<String> out = new java.util.LinkedHashSet<>();
+		if ("borderless".equals(text(c.path("border_color")))) {
+			out.add("BORDERLESS");
+		}
+		if (c.path("full_art").asBoolean(false)) {
+			out.add("FULL_ART");
+		}
+		c.path("frame_effects").forEach(e -> {
+			switch (text(e)) {
+				case "showcase" -> out.add("SHOWCASE");
+				case "extendedart" -> out.add("EXTENDED_ART");
+				default -> {
+				}
+			}
+		});
+		LocalDate released = date(c);
+		// El marco de 1993 y 1997 en una carta de ahora
+		if (released != null && released.getYear() >= 2010 && text(c.path("frame")).matches("199[37]")) {
+			out.add("RETRO");
+		}
+		if (c.path("promo").asBoolean(false)) {
+			out.add("EVENT");
+		}
+		return List.copyOf(out);
 	}
 
 	/** Campo de la carta o, en cartas de dos caras, de las caras unidas. */

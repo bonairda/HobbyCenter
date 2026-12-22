@@ -63,6 +63,9 @@ class UserItem {
 	/** La persona lo ofrece para intercambiar (ADR-104); solo con el item en la colección. */
 	private boolean forTrade;
 
+	/** La llevo a vender (ADR-232). Solo lo ve su dueño. */
+	private boolean forSale;
+
 	/** Copias por idioma (ADR-189); solo en las cartas. */
 	@JdbcTypeCode(SqlTypes.JSON)
 	private Map<String, Integer> languages = new HashMap<>();
@@ -211,6 +214,7 @@ class UserItem {
 			this.languages = CardLanguages.fit(other.languages, quantity);
 		}
 		this.forTrade |= other.forTrade;
+		this.forSale |= other.forSale;
 		this.inWishlist |= other.inWishlist;
 		if (this.trackingStatus == null) {
 			this.trackingStatus = other.trackingStatus;
@@ -252,6 +256,14 @@ class UserItem {
 
 	void setEditionId(UUID editionId) {
 		this.editionId = editionId;
+	}
+
+	boolean isForSale() {
+		return forSale;
+	}
+
+	void setForSale(boolean forSale) {
+		this.forSale = forSale;
 	}
 
 	boolean isForTrade() {

@@ -46,6 +46,15 @@ class CardTraitsTests {
 		assertThat(CardTraits.year(null)).isNull();
 	}
 
+	/** ADR-231: lo que filtra cada juego. */
+	@Test
+	void readsWhatEachGameFiltersBy() {
+		assertThat(CardTraits.magicSubtypes("Legendary Creature — Elf Druid // Land")).containsExactly("Legendary", "Elf", "Druid");
+		assertThat(CardTraits.magicSubtypes("Instant")).isEmpty();
+		assertThat(CardTraits.yugiohFrames("Synchro Tuner Effect Monster", "synchro")).contains("SYNCHRO");
+		assertThat(CardTraits.yugiohFrames("Spell Card", "spell")).isEmpty();
+	}
+
 	/** ADR-162: el precio de Cardmarket como dinero en céntimos. */
 	@Test
 	void marketPriceIsKeptInCents() {

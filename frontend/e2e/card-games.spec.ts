@@ -116,3 +116,38 @@ test('cartas: un juego importado con la app abierta sale sin recargar', async ({
   await expect(page.locator('hc-section-picker a', { hasText: 'Pokémon' })).toBeVisible();
   await expect(menu.getByRole('link', { name: 'Pokémon' })).toBeVisible();
 });
+
+/** ADR-231: en «Todos» también se filtra: se pasa al tipo del que son los filtros. */
+test('catálogo: los filtros salen también en «Todos» y llevan a su tipo', async ({
+  page,
+  request,
+}) => {
+  const range = (key: string, min: number | null, max: number | null) => ({
+    key,
+    values: [],
+    min,
+    max,
+  });
+  await page.route('**/api/v1/items/type-counts?*', (r) =>
+    r.fulfill({ json: { GAME: 5, DLC: 2 } }),
+  );
+  await page.route('**/api/v1/items/facets?*', (r) =>
+    r.fulfill({
+      json: [
+        { key: 'platforms', values: [{ value: 'PC', count: 5 }], min: null, max: null },
+        { key: 'gameModes', values: [{ value: 'COOP', count: 3 }], min: null, max: null },
+        range('rating', 41, 97),
+      ],
+    }),
+  );
+  await login(page, await registerVerified(request));
+  await page.goto('/h/gaming/catalog');
+  const filters = page.locator('aside').filter({ hasText: 'Filtros de «Juego»' });
+  await expect(filters).toBeVisible();
+  // Entre qué valores están, y nada de lo que no hay
+  await expect(filters.getByLabel('Desde')).toHaveAttribute('placeholder', '41');
+  await expect(filters).not.toContainText('Un jugador');
+  await filters.getByRole('option', { name: /Cooperativo/ }).click();
+  await expect(page).toHaveURL(/\/h\/gaming\/catalog\/GAME\?attr=gameModes(:|%3A)COOP/);
+  await expect(page.getByText('Filtros de «Juego»')).toHaveCount(0);
+});

@@ -80,6 +80,10 @@ import { sideTotal, tradeLines, unit } from './trade-dialog';
         <p class="lead">{{ t('fair.lead') }}</p>
       }
 
+      <a class="day" routerLink="/ledger" [queryParams]="{ fair: 1, hobby: hobby() }">
+        <mat-icon aria-hidden="true">sell</mat-icon>{{ t('fairSale.fromFair') }}
+      </a>
+
       <div class="hc-scan-stage" [class.full]="camera.full()">
         <mat-button-toggle-group
           class="side"

@@ -66,8 +66,9 @@ public interface ItemCatalog {
 	/**
 	 * @param amountCents null si no se sabe o vale tan poco que no se enseña
 	 * @param url su ficha en Cardmarket (o la búsqueda por su nombre)
+	 * @param source de dónde sale el precio: CARDMARKET o TCGPLAYER
 	 */
-	record MarketPrice(Long amountCents, String currency, String url) {
+	record MarketPrice(Long amountCents, String currency, String url, String source) {
 	}
 
 	/** Lo que se sabe de lo que se busca; lo que sea null no distingue. {@code set}: código o nombre. */

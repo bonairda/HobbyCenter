@@ -405,6 +405,8 @@ export type { ListMyLedgerTrades$Params as ListMyLedgerTrades$Params } from './f
 export { listMyLedgerTrades as listMyLedgerTrades } from './fn/ledger-controller/list-my-ledger-trades';
 export type { AddMyLedgerTrade$Params as AddMyLedgerTrade$Params } from './fn/ledger-controller/add-my-ledger-trade';
 export { addMyLedgerTrade as addMyLedgerTrade } from './fn/ledger-controller/add-my-ledger-trade';
+export type { SellFromMyCollection$Params as SellFromMyCollection$Params } from './fn/ledger-controller/sell-from-my-collection';
+export { sellFromMyCollection as sellFromMyCollection } from './fn/ledger-controller/sell-from-my-collection';
 export type { AddMyLedgerPurchase$Params as AddMyLedgerPurchase$Params } from './fn/ledger-controller/add-my-ledger-purchase';
 export { addMyLedgerPurchase as addMyLedgerPurchase } from './fn/ledger-controller/add-my-ledger-purchase';
 export type { ListMyLedger$Params as ListMyLedger$Params } from './fn/ledger-controller/list-my-ledger';

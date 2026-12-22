@@ -36,6 +36,11 @@ record CardReading(String setCode, String number, Integer total, Integer year, S
 	/** Magic desde 2015: la rareza y el número («R 0284», «0284 R»). */
 	private static final Pattern RARITY_FIRST = Pattern.compile("\\b[CURMSLTP]\\s(\\d{1,4})\\b");
 
+	/** One Piece: el código entero, que ya dice la colección y el número («OP01-077», «P-001»; ADR-230). */
+	private static final Pattern FULL_CODE = Pattern
+		.compile("(?<![A-Z0-9])(?:([O0]P|[S5]T|E[B8]|PR[B8])\\s?([0-9OILSB|]{2})\\s?[-–—]\\s?([0-9OILSB|]{3})"
+				+ "|P\\s?[-–—]\\s?([0-9OIL|]{3})(?![A-Z0-9]))");
+
 	private static final Pattern RARITY_LAST = Pattern.compile("\\b(\\d{1,4})\\s[CURMSLTP]\\b");
 
 	private static final Pattern PADDED = Pattern.compile("\\b(0\\d{2,3})\\b");
@@ -70,6 +75,12 @@ record CardReading(String setCode, String number, Integer total, Integer year, S
 
 		Set<String> numbers = new LinkedHashSet<>();
 		Integer total = null;
+		m = FULL_CODE.matcher(text);
+		while (m.find()) {
+			String set = m.group(1) == null ? "P"
+					: m.group(1).replace('0', 'O').replace('5', 'S').replace('8', 'B') + codigo(m.group(2));
+			numbers.add(set + "-" + codigo(m.group(1) == null ? m.group(4) : m.group(3)));
+		}
 		m = LETTERED.matcher(text);
 		while (m.find()) {
 			numbers.add(m.group(1));
@@ -115,9 +126,23 @@ record CardReading(String setCode, String number, Integer total, Integer year, S
 				numbers.isEmpty() ? null : numbers.iterator().next(), total, year, passcode, tokens, numbers);
 	}
 
+	/** Los números que son un código entero: con ellos basta, sin saber la colección. */
+	Set<String> fullNumbers() {
+		return numbers.stream().filter(n -> n.indexOf('-') > 0).collect(java.util.stream.Collectors.toUnmodifiableSet());
+	}
+
+	/** Dentro del código solo puede haber cifras: «OP0S-0B1» es OP05-081. */
+	private static String codigo(String raw) {
+		return cifras(raw).replace('S', '5').replace('B', '8');
+	}
+
+	private static String cifras(String raw) {
+		return raw.replace('O', '0').replaceAll("[IL|]", "1");
+	}
+
 	/** Cifras sin ceros delante, con las letras que el OCR confunde ya cambiadas; vacío si es cero. */
 	private static String digits(String raw) {
-		return raw.replace('O', '0').replaceAll("[IL|]", "1").replaceFirst("^0+", "");
+		return cifras(raw).replaceFirst("^0+", "");
 	}
 
 }

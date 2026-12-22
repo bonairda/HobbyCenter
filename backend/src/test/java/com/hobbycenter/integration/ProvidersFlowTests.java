@@ -66,6 +66,7 @@ class ProvidersFlowTests {
 		server.createContext("/tmdb/", ProvidersFlowTests::tmdb);
 		server.createContext("/pokemon/", ProvidersFlowTests::pokemon);
 		server.createContext("/ygo/", ProvidersFlowTests::ygo);
+		server.createContext("/optcg/", ProvidersFlowTests::optcg);
 		server.start();
 	}
 
@@ -83,7 +84,7 @@ class ProvidersFlowTests {
 		for (String[] p : List.of(new String[] { "anilist", "/anilist" }, new String[] { "scryfall", "/scryfall" },
 				new String[] { "rebrickable", "/rebrickable" }, new String[] { "openlibrary", "/ol" },
 				new String[] { "tmdb", "/tmdb" }, new String[] { "tcgdex", "/pokemon" },
-				new String[] { "ygoprodeck", "/ygo" })) {
+				new String[] { "ygoprodeck", "/ygo" }, new String[] { "optcg", "/optcg" })) {
 			registry.add("hobbycenter.integration." + p[0] + ".api-url", () -> base() + p[1]);
 			registry.add("hobbycenter.integration." + p[0] + ".image-url",
 					() -> base() + (p[0].equals("tmdb") ? "/img" : "/img/"));
@@ -297,6 +298,20 @@ class ProvidersFlowTests {
 		}
 	}
 
+	/** OPTCG API da el catálogo entero en tres respuestas. */
+	static void optcg(HttpExchange ex) throws IOException {
+		String card = """
+				{"card_set_id":"OP01-024","card_name":"%s","set_name":"Romance Dawn","set_id":"OP-01","rarity":"SR",
+				 "card_color":"Red","card_type":"Character","card_cost":"2","card_power":"3000","counter_amount":%s,
+				 "attribute":"Strike","sub_types":"Supernovas %sStraw Hat Crew","card_text":"[DON!! x2]","life":"NULL",
+				 "market_price":%s,"card_image_id":"%s","card_image":"%s/img/op.jpg"}""";
+		String uri = ex.getRequestURI().getPath();
+		reply(ex, 200, uri.endsWith("/allSetCards/")
+				? "[" + card.formatted("Monkey.D.Luffy (024)", "1000", "", "2.5", "OP01-024", base()) + ","
+						+ card.formatted("Monkey.D.Luffy (024) (Parallel)", "1000", "/ ", "40", "OP01-024_p1", base()) + "]"
+				: "[]");
+	}
+
 	static String ygoCard(int id, String name) {
 		return "{\"id\":" + id + ",\"name\":\"" + name + "\",\"type\":\"Spell Card\",\"desc\":\"x\",\"race\":\"Normal\","
 				+ "\"card_images\":[{\"image_url\":\"" + base() + "/img/bulk.jpg\"}]}";
@@ -447,16 +462,17 @@ class ProvidersFlowTests {
 		String set = imported(ana, "REBRICKABLE", "75192-1");
 		assertThat(send(ana, "GET", "/api/v1/items/" + set, null)).bodyJson().satisfies(json -> {
 			assertThat(json).extractingPath("$.hobby").isEqualTo("lego");
-			assertThat(json).extractingPath("$.attributes.theme").isEqualTo("Star Wars · Ultimate Collector Series");
+			assertThat(json).extractingPath("$.attributes.theme").isEqualTo("Star Wars");
+			assertThat(json).extractingPath("$.attributes.subtheme").isEqualTo("Ultimate Collector Series");
 			assertThat(json).extractingPath("$.attributes.pieces").isEqualTo(7541);
-			assertThat(json).extractingPath("$.attributes.year").isEqualTo(2017);
+			assertThat(json).extractingPath("$.attributes.year").isEqualTo("2017");
 		});
 
 		// Open Library: obra con autores, ISBN-13 y sinopsis
 		String book = imported(ana, "OPENLIBRARY", "OL27448W");
 		assertThat(send(ana, "GET", "/api/v1/items/" + book, null)).bodyJson().satisfies(json -> {
 			assertThat(json).extractingPath("$.hobby").isEqualTo("books");
-			assertThat(json).extractingPath("$.attributes.authors").isEqualTo("J.R.R. Tolkien");
+			assertThat(json).extractingPath("$.attributes.authors").asArray().containsExactly("J.R.R. Tolkien");
 			assertThat(json).extractingPath("$.attributes.isbn").isEqualTo("9780618640157");
 			assertThat(json).extractingPath("$.attributes.pages").isEqualTo(1193);
 			assertThat(json).extractingPath("$.description").isEqualTo("One Ring to rule them all.");
@@ -543,7 +559,10 @@ class ProvidersFlowTests {
 			assertThat(json).extractingPath("$.attributes.year").isEqualTo("2002");
 			assertThat(json).extractingPath("$.attributes.category").asArray().containsExactly("MONSTER");
 			assertThat(json).extractingPath("$.attributes.ygoAttribute").isEqualTo("DARK");
+			assertThat(json).extractingPath("$.attributes.level").isEqualTo("7");
+			assertThat(json).extractingPath("$.attributes.power").isEqualTo(2500);
 		});
+		onePieceCards(ana);
 
 		// Seguimiento con los estados de cada hobby
 		assertThat(send(ana, "PUT", "/api/v1/me/items/" + set, "{\"inCollection\":true,\"trackingStatus\":\"BUILDING\"}"))
@@ -642,6 +661,38 @@ class ProvidersFlowTests {
 			Thread.sleep(100);
 		}
 		throw new AssertionError("La importación no termina");
+	}
+
+	/** ADR-230: cada impresión es una carta, y el código del pie lleva a todas sus versiones. */
+	private void onePieceCards(LoggedIn user) {
+		LoggedIn admin = new AuthTestSupport(mvc, mail).admin(jdbc);
+		assertThat(send(admin, "PUT", "/api/v1/admin/integrations/OPTCG", "{\"active\":true}")).hasStatusOk();
+		String hits = body(send(user, "GET", "/api/v1/integrations/OPTCG/search?q=luffy", null));
+		assertThat(JsonPath.<List<String>>read(hits, "$[*].title")).containsExactly("Monkey.D.Luffy",
+				"Monkey.D.Luffy (Parallel)");
+		List<String> ids = JsonPath.read(hits, "$[*].externalId");
+		String plain = imported(user, "OPTCG", ids.getFirst());
+		assertThat(send(user, "GET", "/api/v1/items/" + plain, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.attributes.game").isEqualTo("ONE_PIECE");
+			assertThat(json).extractingPath("$.attributes.set").isEqualTo("Romance Dawn");
+			assertThat(json).extractingPath("$.attributes.setCode").isEqualTo("OP01");
+			assertThat(json).extractingPath("$.attributes.collectorNumber").isEqualTo("OP01-024");
+			assertThat(json).extractingPath("$.attributes.rarityDetail").isEqualTo("Super Rare");
+			assertThat(json).extractingPath("$.attributes.crew").asArray().containsExactly("Supernovas", "Straw Hat Crew");
+			assertThat(json).extractingPath("$.attributes.counter").isEqualTo("1000");
+			assertThat(json).extractingPath("$.attributes.power").isEqualTo(3000);
+		});
+		String scan = "{\"hobby\":\"tcg\",\"section\":\"ONE_PIECE\",\"text\":\"ruido\",\"footer\":\"SR 0P01-O24\"}";
+		String one = body(send(user, "POST", "/api/v1/items/scan/text", scan));
+		assertThat(JsonPath.<String>read(one, "$.exactItemId")).as(one).isEqualTo(plain);
+		String parallel = imported(user, "OPTCG", ids.getLast());
+		String both = body(send(user, "POST", "/api/v1/items/scan/text", scan));
+		assertThat(JsonPath.<List<String>>read(both, "$.items[*].id")).as(both).contains(plain, parallel);
+		assertThat(JsonPath.<String>read(both, "$.exactItemId")).as("sin dibujo no se sabe cuál es").isNull();
+	}
+
+	private static String body(MvcTestResult result) {
+		return AuthTestSupport.contentOf(result.getResponse());
 	}
 
 	private String imported(LoggedIn who, String code, String externalId) {

@@ -133,12 +133,15 @@ class RebrickableConnector implements CatalogConnector {
 		Map<String, Object> attributes = new LinkedHashMap<>();
 		attributes.put("setNumber", text(s.path("set_num")));
 		if (s.path("year").isInt()) {
-			attributes.put("year", s.path("year").asInt());
+			attributes.put("year", String.valueOf(s.path("year").asInt()));
 		}
 		if (s.path("num_parts").isInt()) {
 			attributes.put("pieces", s.path("num_parts").asInt());
 		}
-		attributes.put("theme", cut(theme(s.path("theme_id").asInt(0), credentials), 200));
+		// El tema principal y, aparte, el subtema: así se puede pedir todo Star Wars (ADR-231)
+		String[] theme = String.valueOf(theme(s.path("theme_id").asInt(0), credentials)).split(" · ", 2);
+		attributes.put("theme", theme[0].equals("null") ? null : cut(theme[0], 200));
+		attributes.put("subtheme", theme.length > 1 ? cut(theme[1], 200) : null);
 		return new ExternalRecord(text(s.path("set_num")), blankToNull(text(s.path("set_url"))),
 				instant(text(s.path("last_modified_dt"))), null, null, text(s.path("name")), null, null, attributes,
 				blankToNull(text(s.path("set_img_url"))), List.of());

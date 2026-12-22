@@ -14,6 +14,14 @@ export function formatMoney(value: unknown, lang: string): string {
  * Texto legible del valor de un atributo según su definición (etiquetas de las
  * opciones, importes, fechas). Formato de los valores: ADR-030.
  */
+/** Más de esto y la lista se corta: una carta de Yu-Gi-Oh! puede estar en cien ediciones. */
+const LISTED = 15;
+
+function listed(values: string[]): string {
+  const rest = values.length - LISTED;
+  return rest > 0 ? `${values.slice(0, LISTED).join(', ')}… (+${rest})` : values.join(', ');
+}
+
 export function formatAttribute(
   attr: AttributeView,
   value: unknown,
@@ -27,7 +35,7 @@ export function formatAttribute(
     case 'ENUM':
       return option(value);
     case 'MULTI_ENUM':
-      return Array.isArray(value) ? value.map(option).join(', ') : String(value);
+      return Array.isArray(value) ? listed(value.map(option)) : String(value);
     case 'BOOLEAN':
       return value === true ? yes : no;
     case 'DATE':

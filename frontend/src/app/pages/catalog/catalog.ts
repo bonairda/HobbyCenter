@@ -166,7 +166,11 @@ const PAGE_SIZE = 24;
               </mat-form-field>
             }
 
-            @for (attr of filterable(); track attr.key) {
+            <!-- En «Todos», los del tipo que más hay: al usar uno se pasa a él (ADR-231) -->
+            @if (borrowedType(); as other) {
+              <p class="hint">{{ t('catalog.filtersOf', { type: other }) }}</p>
+            }
+            @for (attr of shownFilters(); track attr.key) {
               @let f = filters()[attr.key] ?? {};
               @if (attr.type === 'ENUM' || attr.type === 'MULTI_ENUM') {
                 @let options = optionsOf(attr);
@@ -259,6 +263,7 @@ const PAGE_SIZE = 24;
                           matInput
                           [type]="attr.type === 'DATE' ? 'date' : 'number'"
                           [value]="f.min ?? ''"
+                          [placeholder]="boundOf(attr, 'min')"
                           (change)="
                             setFilter(attr.key, { min: $any($event.target).value, max: f.max })
                           "
@@ -270,6 +275,7 @@ const PAGE_SIZE = 24;
                           matInput
                           [type]="attr.type === 'DATE' ? 'date' : 'number'"
                           [value]="f.max ?? ''"
+                          [placeholder]="boundOf(attr, 'max')"
                           (change)="
                             setFilter(attr.key, { min: f.min, max: $any($event.target).value })
                           "
@@ -279,6 +285,20 @@ const PAGE_SIZE = 24;
                   </div>
                 }
               }
+            }
+            @if (collapsible()) {
+              <button
+                mat-button
+                class="more-filters"
+                [attr.aria-expanded]="allFilters()"
+                (click)="allFilters.set(!allFilters())"
+              >
+                <mat-icon>{{ allFilters() ? 'expand_less' : 'expand_more' }}</mat-icon>{{
+                  allFilters()
+                    ? t('catalog.fewerFilters')
+                    : t('catalog.moreFilters', { count: hiddenFilters() })
+                }}
+              </button>
             }
             @if (hasFilters()) {
               <button mat-button (click)="clearFilters()">
@@ -377,6 +397,11 @@ const PAGE_SIZE = 24;
     }
     .full {
       width: 100%;
+    }
+    .hint {
+      margin: 0 0 12px;
+      font: var(--mat-sys-body-small);
+      color: var(--mat-sys-on-surface-variant);
     }
     .filters-toggle {
       display: none;
@@ -530,6 +555,50 @@ export class Catalog {
     ),
   );
 
+  /** Tipo del que salen los filtros: con varios y sin elegir, el que más items tiene. */
+  private readonly filterType = computed(() => {
+    const chosen = this.searchType();
+    if (chosen) return chosen;
+    const used = Object.entries(this.typeCounts() ?? {}).filter(([, n]) => n > 0);
+    return used.sort((a, b) => b[1] - a[1])[0]?.[0];
+  });
+  /** Nombre del tipo al que se pasa al filtrar desde «Todos»; null si ya se está en él. */
+  protected readonly borrowedType = computed(() =>
+    this.searchType() || !this.usable().length
+      ? null
+      : (this.hobbyDetail()?.contentTypes.find((t) => t.code === this.filterType())?.name ?? null),
+  );
+  /** Los que sirven con lo que se está viendo: sin ningún valor, el filtro no se enseña. */
+  protected readonly usable = computed(() => {
+    const facets = this.facets();
+    const filters = this.filters();
+    return this.filterable().filter((a) => {
+      const f = filters[a.key];
+      if (f?.values?.length || f?.text || f?.min || f?.max) return true;
+      if (a.type === 'ENUM' || a.type === 'MULTI_ENUM') return this.optionsOf(a).length > 0;
+      if (a.type === 'INTEGER' || a.type === 'DECIMAL' || a.type === 'MONEY') {
+        const b = this.bounds()[a.key];
+        // Con un solo valor posible no hay nada que elegir; sin facetas todavía no se sabe
+        return !Object.keys(facets).length || (!!b && b.min !== b.max);
+      }
+      return true;
+    });
+  });
+  /** Filtros que se ven sin desplegar el resto (y los que estén puestos). */
+  private readonly FIRST = 7;
+  /** Por uno o dos no compensa plegar. */
+  protected readonly collapsible = computed(() => this.usable().length > this.FIRST + 2);
+  protected readonly allFilters = signal(false);
+  protected readonly shownFilters = computed(() => {
+    const all = this.usable();
+    if (this.allFilters() || !this.collapsible()) return all;
+    const used = new Set(this.attrParams().map((p) => p.slice(0, p.indexOf(':'))));
+    return all.filter((a, i) => i < this.FIRST || used.has(a.key));
+  });
+  protected readonly hiddenFilters = computed(
+    () => this.usable().length - this.shownFilters().length,
+  );
+
   protected readonly q = signal('');
   protected readonly category = signal<string | null>(null);
   protected readonly filters = signal<{ [key: string]: FilterValue }>({});
@@ -555,6 +624,8 @@ export class Catalog {
   protected readonly view = signal<'grid' | 'list'>('grid');
   /** Recuento por atributo y valor para la búsqueda actual (solo con un tipo elegido). */
   private readonly facets = signal<Record<string, Record<string, number>>>({});
+  /** Entre qué valores están las cifras de la búsqueda actual. */
+  private readonly bounds = signal<Record<string, { min: number; max: number }>>({});
   private readonly typeCounts = signal<Record<string, number> | null>(null);
   /** Ya se sabe qué tipos tienen items (o no se ha podido saber). */
   private readonly countsReady = signal(false);
@@ -570,7 +641,7 @@ export class Catalog {
   private restoring = false;
 
   constructor() {
-    keepSignals('catalog', { open: this.filtersOpen });
+    keepSignals('catalog', { open: this.filtersOpen, all: this.allFilters });
     let restored = keepList(
       'catalog',
       {
@@ -578,6 +649,7 @@ export class Catalog {
         total: this.total,
         attributes: this.attributes,
         facets: this.facets,
+        bounds: this.bounds,
         typeCounts: this.typeCounts,
         hobby: this.hobbyDetail,
       },
@@ -619,18 +691,20 @@ export class Catalog {
         if (!restored) {
           this.attributes.set([]);
           this.facets.set({});
+          this.bounds.set({});
         }
         this.restoring = restored;
         restored = false;
-        if (!type) {
+        const from = this.filterType();
+        if (!from) {
           this.reload();
           return;
         }
         this.api
-          .invoke(getPublishedSchema, { slug, code: type })
+          .invoke(getPublishedSchema, { slug, code: from })
           .then((s) => {
             this.attributes.set(s.attributes);
-            this.filters.set(this.parseAttr(attr));
+            this.filters.set(type ? this.parseAttr(attr) : {});
           })
           .catch(() => this.attributes.set([]))
           .finally(() => this.reload());
@@ -679,6 +753,14 @@ export class Catalog {
 
   protected setFilter(key: string, value: FilterValue, debounced = false): void {
     this.filters.update((f) => ({ ...f, [key]: value }));
+    const type = this.filterType();
+    if (!this.searchType() && type) {
+      // Los filtros son de un tipo: se pasa a él con lo que se acaba de elegir
+      this.router.navigate(['/h', this.hobby(), 'catalog', type], {
+        queryParams: { ...this.urlParams(), attr: this.attrParams() },
+      });
+      return;
+    }
     if (debounced) {
       this.reloadSoon();
     } else {
@@ -723,13 +805,13 @@ export class Catalog {
   /**
    * Filtros orgánicos: solo las opciones que tiene algún item de la búsqueda actual (y las ya
    * elegidas, para poder quitarlas). Sin facetas (sin tipo elegido) se muestran todas. Una
-   * lista abierta (sin opciones en el schema) toma sus valores de las facetas: los números
-   * (años) de mayor a menor y el resto por orden alfabético.
+   * lista abierta (sin opciones en el schema) toma sus valores de las facetas: los años
+   * de mayor a menor, las demás cifras de menor a mayor y el resto por orden alfabético.
    */
   protected optionsOf(attr: AttributeView): FacetOption[] {
     const selected = this.filters()[attr.key]?.values ?? [];
     const facet = this.facets()[attr.key];
-    if (!attr.options.length) return facet ? openOptions(facet, selected) : [];
+    if (!attr.options.length) return facet ? openOptions(facet, selected, attr.key === 'year') : [];
     return attr.options
       .map((o) => ({ value: o.value, label: o.label, count: this.facetCount(attr.key, o.value) }))
       .filter((o) => !facet || (o.count ?? 0) > 0 || selected.includes(o.value));
@@ -788,26 +870,38 @@ export class Catalog {
 
   /** Refleja búsqueda, categoría, orden y filtros en la URL sin añadir entradas al historial. */
   private syncUrl(): void {
-    const attr = this.attrParams();
+    const attr = this.searchType() ? this.attrParams() : [];
     this.syncedQuery = this.q().trim();
     this.router.navigate([], {
       relativeTo: this.route,
       replaceUrl: true,
-      queryParams: {
-        q: this.q().trim() || null,
-        category: this.category() || null,
-        sort: this.sort() || null,
-        attr: attr.length ? attr : null,
-      },
+      queryParams: { ...this.urlParams(), attr: attr.length ? attr : null },
     });
+  }
+
+  private urlParams() {
+    return {
+      q: this.q().trim() || null,
+      category: this.category() || null,
+      sort: this.sort() || null,
+    };
+  }
+
+  /** Lo menor o mayor que hay, como pista en el campo vacío. */
+  protected boundOf(attr: AttributeView, side: 'min' | 'max'): string {
+    const b = this.bounds()[attr.key]?.[side];
+    if (b === undefined) return '';
+    const value = attr.type === 'MONEY' ? b / 100 : b;
+    return String(side === 'min' ? Math.floor(value) : Math.ceil(value));
   }
 
   private facetsTurn = 0;
   private fetchFacets(): void {
     const turn = ++this.facetsTurn;
-    const type = this.searchType();
+    const type = this.filterType();
     if (!type || this.filterable().length === 0) {
       this.facets.set({});
+      this.bounds.set({});
       return;
     }
     this.api
@@ -820,11 +914,18 @@ export class Catalog {
       })
       .then((list) => {
         const map: Record<string, Record<string, number>> = {};
+        const bounds: Record<string, { min: number; max: number }> = {};
         for (const f of list) {
+          if (typeof f.min === 'number' && typeof f.max === 'number') {
+            bounds[f.key] = { min: f.min, max: f.max };
+            continue;
+          }
           map[f.key] = Object.fromEntries(f.values.map((v) => [v.value, v.count]));
         }
         // Los de la búsqueda anterior pueden tardar más que los de esta
-        if (turn === this.facetsTurn) this.facets.set(map);
+        if (turn !== this.facetsTurn) return;
+        this.facets.set(map);
+        this.bounds.set(bounds);
       })
       .catch(() => turn === this.facetsTurn && this.facets.set({}));
   }

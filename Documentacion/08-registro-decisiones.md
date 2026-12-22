@@ -2871,3 +2871,39 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 **Alternativas:** quitar `/api/` de los App Links exige otra APK, y Android solo permite excluir direcciones desde la versión 15.
 
 **Consecuencias:** quien conozca el `state` puede recoger el resultado durante 2 minutos. Es el mismo riesgo que ya tenía el código de la dirección final: es aleatorio, de un solo uso, y el intento tiene que terminarse en el navegador que lo empezó.
+
+### ADR-230 · Cartas de One Piece, con OPTCG API <a id="adr-230"></a>
+**Contexto:** una persona va a probar el servidor del propietario con One Piece, y él preguntó si el escáner sirve para cualquier juego de cartas. Por el dibujo, sí: basta con que sus cartas estén en el catálogo. Leer el pie dependía de cada juego (Magic, Pokémon y Yu-Gi-Oh!).
+
+**Decisión:**
+- Conector `OPTCG` (sin clave). La fuente no busca ni da varias cartas a la vez, pero entrega su catálogo entero en tres respuestas: se guarda 6 horas en memoria y de ahí salen la búsqueda, la importación y los precios.
+- Cada impresión es un item: normal, arte alternativo, reimpresión, promo. El id junta su imagen, su colección y su nombre, porque la fuente repite ids. El número lleva el sufijo de la versión (`OP01-077_p1`).
+- El precio es el de TCGplayer en dólares, pasado a euros con el cambio del BCE. La ficha lo dice (`MarketPrice.source`).
+- La migración deja una importación completa «cortada», y la tarea que las reanuda la lanza a los pocos minutos de arrancar. No hay que hacer nada a mano.
+- El pie de One Piece trae el código entero («OP01-077»): dice colección y número. Lo comparten todas las versiones, así que entre ellas decide el dibujo. Si llevan el mismo, se propone una y queda por revisar.
+
+**Consecuencias:** la fuente no da fechas de salida: estas cartas no llevan año ni salen en Lanzamientos. Unas 140 no tienen imagen y solo se encuentran por su código. Otro juego nuevo necesita su conector; si imprime un código entero, se añade a `CardReading.FULL_CODE`.
+
+### ADR-231 · Filtros completos en todos los hobbies <a id="adr-231"></a>
+**Contexto:** pide el propietario que los demás hobbies se filtren tan bien como Pokémon. Muchos datos eran texto libre o ni se pedían a la fuente, y en «Todos» no había filtros.
+
+**Decisión:**
+- Lo que era texto y se repite (estudio, autor, desarrolladora, editorial, tema, director…) pasa a lista abierta ([ADR-139](#adr-139)). El año es texto en todos los tipos y sale de la fecha de salida (`ItemService.releaseYear`).
+- Se piden datos nuevos a cada fuente: temática, perspectiva, saga y motor en los juegos; temporada, demografía, origen y etiquetas en anime y manga; géneros, saga e idiomas en los libros; reparto, país e idioma en películas y series; y tratamiento, subtipos, coste, poder, nivel, arquetipo o banda en las cartas. Lo ya importado se vuelve a pedir solo ([ADR-138](#adr-138)).
+- `/items/facets` da también el menor y el mayor de cada cifra, y admite `keys`. Cuenta todos los atributos sin filtro en una consulta: unos 0,2 s con 26.000 juegos.
+- La pantalla no enseña un filtro sin valores. Con más de nueve, los últimos se despliegan. En «Todos» salen los del tipo con más items, y usar uno lleva a ese tipo.
+
+**Consecuencias:** hasta que cada fuente se vuelva a consultar, los filtros nuevos no aparecen. Un `attr` con comas ya no se parte: hay estudios y editoriales que las llevan.
+
+### ADR-232 · Vender en modo feria, con lo que llevo de mi colección <a id="adr-232"></a>
+**Contexto:** el modo feria ([ADR-227](#adr-227)) sirve para intercambiar escaneando. El propietario también vende en las ferias y pide poder elegir cartas de su colección y tenerlas delante en Compras y ventas, para apuntar rápido.
+
+**Decisión:**
+- `user_items.for_sale` dice lo que se lleva a vender. Es privado (no aparece en el perfil ni en los intercambios, al contrario que `for_trade`) y se guarda en el servidor: se elige en el ordenador y se vende con el móvil. Se marca con la acción en bloque `FOR_SALE` y se quita al salir de la colección.
+- El modo se activa en `/ledger` y sigue puesto en ese dispositivo hasta que se quita. Con él, las cartas van lo primero y se esconde lo demás de la cabecera.
+- `POST /me/ledger/sales` apunta toda la venta o nada. Exige tener esas copias, usa lo ya apuntado en el cuaderno para saber lo que costaron (o el precio de compra de la colección) y las saca de ella.
+- Se puede cobrar un precio por todo: se reparte según lo que vale cada carta, como en una compra conjunta ([ADR-204](#adr-204)).
+
+**Alternativas:** usar una lista de la persona; obligaba a crearla y a recordar cuál es. Reutilizar `for_trade`; es público y significa otra cosa.
+
+**Consecuencias:** necesita conexión. «No se ha vendido» devuelve la venta al cuaderno, pero no a la colección, como con cualquier otra venta.

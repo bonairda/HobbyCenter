@@ -71,7 +71,7 @@ const MARKET_PRICES = ['marketPrice', 'marketPriceLow'];
 /** Datos para la máquina, que a la persona no le dicen nada. */
 const INTERNAL = ['cardmarketId'];
 /** Atributos de opciones que salen como etiquetas y llevan al catálogo filtrado. */
-const CHIPS = ['genres', 'platforms'];
+const CHIPS = ['genres', 'platforms', 'themes', 'tags'];
 type ImageKind = ItemImageRequest['kind'];
 
 interface AttributeRow {
@@ -203,7 +203,9 @@ import { ShopOffers } from '../shop/shop-extras';
               <!-- Lo que vale en el mercado, a la vista y no perdido en la ficha (ADR-174) -->
               @if (market(); as m) {
                 <div class="market-price">
-                  <span class="label">{{ t('item.marketPrice') }}</span>
+                  <span class="label">{{
+                    t(i.market?.source === 'TCGPLAYER' ? 'item.marketPriceTcg' : 'item.marketPrice')
+                  }}</span>
                   @if (m.price) {
                     <strong>{{ m.price }}</strong>
                   } @else if (m.cheap) {

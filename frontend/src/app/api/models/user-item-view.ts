@@ -20,6 +20,11 @@ export interface UserItemView {
   finishedAt?: string;
 
   /**
+   * La llevo a vender (ADR-232)
+   */
+  forSale: boolean;
+
+  /**
    * Para intercambiar (ADR-104)
    */
   forTrade: boolean;

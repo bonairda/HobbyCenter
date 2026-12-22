@@ -22,6 +22,7 @@ import com.hobbycenter.ledger.LedgerBooks.LedgerLotRequest;
 import com.hobbycenter.ledger.LedgerBooks.LedgerLotView;
 import com.hobbycenter.ledger.LedgerBooks.LedgerReportView;
 import com.hobbycenter.ledger.LedgerBooks.LedgerSaleRequest;
+import com.hobbycenter.ledger.LedgerBooks.LedgerSalesRequest;
 import com.hobbycenter.ledger.LedgerBooks.LedgerStatsView;
 import com.hobbycenter.ledger.LedgerBooks.LedgerPurchaseRequest;
 import com.hobbycenter.ledger.TradeBooks;
@@ -89,6 +90,13 @@ class LedgerController {
 	@PostMapping("/from-collection")
 	LedgerImportView fillMyLedgerFromCollection() {
 		return new LedgerImportView(ledger.fromCollection(CurrentUser.id()));
+	}
+
+	/** Vende a la vez varias cosas de la colección, que salen de ella (ADR-232). */
+	@PostMapping("/sales")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void sellFromMyCollection(@Valid @RequestBody LedgerSalesRequest request) {
+		ledger.sellFromCollection(CurrentUser.id(), request);
 	}
 
 	@PutMapping("/lots/{id}")

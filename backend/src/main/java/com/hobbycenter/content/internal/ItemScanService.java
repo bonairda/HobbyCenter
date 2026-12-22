@@ -140,12 +140,13 @@ class ItemScanService {
 			boolean sameArt) {
 	}
 
-	private record TextRow(UUID id, double name, boolean inSet, boolean inNumber, Integer year) {
+	/** @param full el pie lleva su código entero («OP01-077»): es esa carta, en cualquiera de sus versiones */
+	private record TextRow(UUID id, double name, boolean inSet, boolean inNumber, Integer year, boolean full) {
 
 		/** Colección y número pesan más que el nombre: identifican la carta aunque esté en otro idioma. */
 		double score(CardReading reading, boolean named) {
 			// Si hay cartas con ese nombre, un número suelto de otra no la pone por delante
-			boolean print = !named || name >= SAME_NAME;
+			boolean print = full || !named || name >= SAME_NAME;
 			double score = name;
 			if (print) {
 				score += (inSet ? 0.5 : 0) + (inNumber ? 0.5 : 0) + (inSet && inNumber ? 0.5 : 0);
@@ -207,8 +208,9 @@ class ItemScanService {
 				  UNION ALL
 				  SELECT i.id, 0.0 FROM items i
 				  WHERE CAST(:numbers AS text) <> '' AND i.deleted_at IS NULL AND i.content_type_id IN (:types)
-				    AND upper(ltrim(i.attributes ->> CAST(:numberAttr AS text), '0')) = ANY(string_to_array(:numbers, ' '))
-				    AND upper(i.attributes ->> CAST(:setAttr AS text)) = ANY(string_to_array(:codes, ' '))
+				    AND upper(split_part(ltrim(i.attributes ->> CAST(:numberAttr AS text), '0'), '_', 1)) = ANY(string_to_array(:numbers, ' '))
+				    AND (upper(i.attributes ->> CAST(:setAttr AS text)) = ANY(string_to_array(:codes, ' '))
+				         OR upper(split_part(ltrim(i.attributes ->> CAST(:numberAttr AS text), '0'), '_', 1)) = ANY(string_to_array(:fullNumbers, ' ')))
 				  UNION ALL
 				  -- Los de dibujo parecido (ADR-159)
 				  SELECT i.id, 0.0 FROM items i WHERE i.id IN (:pictured)
@@ -219,8 +221,8 @@ class ItemScanService {
 				  SELECT i.id, i.title, s.name_score, CAST(extract(year FROM i.release_date) AS int) AS year,
 				         COALESCE(upper(i.attributes ->> CAST(:setAttr AS text)) = ANY(string_to_array(:codes, ' ')), false)
 				           AS in_set,
-				         COALESCE(upper(ltrim(i.attributes ->> CAST(:numberAttr AS text), '0'))
-				           = ANY(string_to_array(:numbers, ' ')), false) AS in_number
+				         COALESCE(upper(split_part(ltrim(i.attributes ->> CAST(:numberAttr AS text), '0'), '_', 1)) = ANY(string_to_array(:numbers, ' ')), false) AS in_number,
+				         COALESCE(upper(split_part(ltrim(i.attributes ->> CAST(:numberAttr AS text), '0'), '_', 1)) = ANY(string_to_array(:fullNumbers, ' ')), false) AS full_code
 				  FROM scored s JOIN items i ON i.id = s.id
 				  WHERE i.deleted_at IS NULL AND i.status = 'PUBLISHED' AND i.content_type_id IN (:types)
 				    AND (CAST(:sectionAttr AS text) IS NULL OR i.attributes ->> CAST(:sectionAttr AS text) = :section)
@@ -237,11 +239,13 @@ class ItemScanService {
 			.param("numberAttr", grouping == null ? null : grouping.number())
 			.param("codes", String.join(" ", reading.tokens()))
 			.param("numbers", String.join(" ", reading.numbers()))
+			.param("fullNumbers", String.join(" ", reading.fullNumbers()))
 			.param("lines", String.join("\n", lines))
 			.param("phrases", String.join("\n", phrases(lines)))
 			.param("limit", MAX_RESULTS * 10)
 			.query((rs, n) -> new TextRow(rs.getObject("id", UUID.class), rs.getDouble("name_score"),
-					rs.getBoolean("in_set"), rs.getBoolean("in_number"), rs.getObject("year", Integer.class)))
+					rs.getBoolean("in_set") || rs.getBoolean("full_code"), rs.getBoolean("in_number"),
+					rs.getObject("year", Integer.class), rs.getBoolean("full_code")))
 			.list();
 		boolean named = rows.stream().anyMatch(r -> r.name() >= NAME_FOUND);
 		List<TextRow> best = rows.stream()
@@ -253,6 +257,20 @@ class ItemScanService {
 		UUID exact = exact(best, reading, named);
 		boolean sure = false;
 		UUID first = null;
+		// El código entero lo comparten todas las versiones de la carta: cuál es la dice el dibujo (ADR-230)
+		Set<UUID> versions = new LinkedHashSet<>(rows.stream().filter(TextRow::full).map(TextRow::id).toList());
+		if (versions.size() > 1) {
+			List<CardPictureMatcher.Candidate> alike = seen.candidates()
+				.stream()
+				.filter(c -> versions.contains(c.id()) && c.score() >= DRAWN_AND_NAMED)
+				.toList();
+			UUID likely = alike.isEmpty() ? null : alike.getFirst().id();
+			// Las reimpresiones llevan el mismo dibujo: se propone una, sin darla por segura
+			boolean only = likely != null
+					&& (alike.size() == 1 || alike.get(1).score() <= alike.getFirst().score() - CardPictureMatcher.MARGIN);
+			return new TextMatches(cards(firstOf(likely, best)), only ? likely : null, reading,
+					!best.isEmpty() && best.getFirst().name() >= NAME_FOUND, only, likely != null && !only);
+		}
 		if (seen.confident()) {
 			// El pie dice cuál de las reimpresiones con ese dibujo; si no, solo vale si hay una
 			if (exact == null && seen.sameArt().size() == 1) {
@@ -265,13 +283,17 @@ class ItemScanService {
 			sure = exact != null;
 			first = exact;
 		}
+		return new TextMatches(cards(firstOf(first, best)), exact, reading, !best.isEmpty() && best.getFirst().name() >= NAME_FOUND, sure,
+				seen.confident() && !sure);
+	}
+
+	private static List<UUID> firstOf(UUID first, List<TextRow> best) {
 		List<UUID> ids = new ArrayList<>(best.stream().map(TextRow::id).toList());
 		if (first != null) {
 			ids.remove(first);
 			ids.addFirst(first);
 		}
-		return new TextMatches(cards(ids), exact, reading, !best.isEmpty() && best.getFirst().name() >= NAME_FOUND, sure,
-				seen.confident() && !sure);
+		return ids;
 	}
 
 	/** Parecido del dibujo que basta si además se ha leído el nombre de esa carta. */
@@ -313,7 +335,7 @@ class ItemScanService {
 	private static UUID exact(List<TextRow> best, CardReading reading, boolean named) {
 		List<TextRow> numbered = best.stream()
 			.filter(TextRow::inNumber)
-			.filter(r -> r.name() >= SAME_NAME || (!named && r.inSet()))
+			.filter(r -> r.full() || r.name() >= SAME_NAME || (!named && r.inSet()))
 			.toList();
 		for (TextRow r : numbered) {
 			if (r.inSet()) {
