@@ -8,6 +8,7 @@ export interface LedgerLotRequest {
   currency?: string;
   hobby?: string;
   itemId?: string;
+  language?: string;
   note?: string;
   quantity?: number;
   sellCents?: number;

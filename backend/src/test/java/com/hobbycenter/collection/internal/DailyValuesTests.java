@@ -63,19 +63,19 @@ class DailyValuesTests {
 		new DailyValues(userItems, valuation, (items, before) -> {
 			items.forEach(i -> asked.put(i, before));
 			return 0;
-		}, catalog, clock).run();
+		}, catalog, clock, java.util.List.of()).run();
 		// Lo que vale céntimos se mira cada semana, no cada noche (ADR-187)
 		assertThat(asked).containsKey(card);
 		assertThat(asked.get(cents)).isEqualTo(asked.get(card).minus(java.time.Duration.ofDays(6)));
 		jdbc.sql("DELETE FROM user_items WHERE item_id = :c").param("c", cents).update();
-		new DailyValues(userItems, valuation, (items, before) -> 1, catalog, clock).run();
+		new DailyValues(userItems, valuation, (items, before) -> 1, catalog, clock, java.util.List.of()).run();
 		assertThat(today(card)).isEqualTo(2000);
 
 		// Ya apuntado y sin precios nuevos no se repite; con precios nuevos, sí
 		price(card, 1500);
-		new DailyValues(userItems, valuation, (items, before) -> 0, catalog, clock).run();
+		new DailyValues(userItems, valuation, (items, before) -> 0, catalog, clock, java.util.List.of()).run();
 		assertThat(today(card)).isEqualTo(2000);
-		new DailyValues(userItems, valuation, (items, before) -> 1, catalog, clock).run();
+		new DailyValues(userItems, valuation, (items, before) -> 1, catalog, clock, java.util.List.of()).run();
 		assertThat(today(card)).isEqualTo(3000);
 	}
 
@@ -88,7 +88,7 @@ class DailyValuesTests {
 			new DailyValues(userItems, valuation, (items, before) -> {
 				run.add(before);
 				return 0;
-			}, catalog, Clock.fixed(Instant.parse(now), ZoneOffset.UTC)).run();
+			}, catalog, Clock.fixed(Instant.parse(now), ZoneOffset.UTC), List.of()).run();
 			asked.add(run.getFirst());
 		}
 		assertThat(asked).containsExactly(Instant.parse("2026-12-19T03:00:00Z"), Instant.parse("2026-12-20T03:00:00Z"),

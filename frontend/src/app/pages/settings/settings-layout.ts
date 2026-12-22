@@ -13,7 +13,7 @@ const GROUPS: { key: string; pages: string[] }[] = [
   {
     key: 'preferences',
     // Los permisos de Android, solo dentro de la app (ADR-126)
-    pages: ['appearance', 'notifications', 'privacy', ...(isNativeApp() ? ['app'] : [])],
+    pages: ['appearance', 'record', 'notifications', 'privacy', ...(isNativeApp() ? ['app'] : [])],
   },
   { key: 'data', pages: ['data'] },
 ];

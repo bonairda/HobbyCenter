@@ -248,7 +248,7 @@ class GenericRestConnector implements CatalogConnector {
 			}
 			return new ConnectorHttp("API " + URI.create(api).getHost(),
 					new IntegrationProperties.Provider(api, images, Duration.ofMillis(200), Duration.ofSeconds(20)),
-					props.userAgent(), json, clock);
+					props.userAgent(), json, clock, java.net.http.HttpClient.Redirect.NEVER);
 		});
 	}
 

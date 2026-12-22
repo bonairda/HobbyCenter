@@ -1,0 +1,700 @@
+import { DatePipe } from '@angular/common';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { Api } from '../../api/api';
+import { getMyItem } from '../../api/fn/collection-controller/get-my-item';
+import { getShop } from '../../api/fn/shops-controller/get-shop';
+import { LedgerTradeLineView } from '../../api/models/ledger-trade-line-view';
+import { LedgerTradePointView } from '../../api/models/ledger-trade-point-view';
+import { LedgerTradeStatsView } from '../../api/models/ledger-trade-stats-view';
+import { LedgerTradeView } from '../../api/models/ledger-trade-view';
+import { MyItems } from '../../core/collection/my-items.service';
+import { RecordPreferences } from '../../core/collection/record-preferences.service';
+import { problemKey } from '../../core/errors/problem';
+import { LanguageService } from '../../core/i18n/language.service';
+import { keepSignals } from '../../core/navigation/back.service';
+import { NavigationService } from '../../core/navigation/navigation.service';
+import { cardLanguageName } from '../../shared/card-language';
+import { CoverPlaceholder } from '../../shared/cover-placeholder';
+import { Dialogs } from '../../shared/dialogs';
+import { money } from '../../shared/money';
+import { today } from './ledger-dialog';
+import { draft, DraftLine } from './ledger-lines';
+import { LedgerNav } from './ledger-nav';
+import { LedgerStore } from './ledger-store';
+import { TradeChart } from './trade-chart';
+import { openTradeDialog } from './trade-dialog';
+
+const SIZE = 20;
+
+/**
+ * Intercambios (/ledger/trades y /shop/:slug/ledger/trades, ADR-203): lo dado y lo recibido con el precio
+ * de aquel día, que no cambia, y al lado cuánto vale ahora cada parte y cómo ha ido.
+ */
+@Component({
+  selector: 'hc-trades-book',
+  imports: [
+    CoverPlaceholder,
+    DatePipe,
+    LedgerNav,
+    MatButtonModule,
+    MatChipsModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatMenuModule,
+    MatProgressBarModule,
+    RouterLink,
+    TradeChart,
+    TranslocoDirective,
+  ],
+  template: `
+    <ng-container *transloco="let t">
+      <div class="head">
+        <h1 class="page-title">{{ t('ledger.trades.title') }}</h1>
+        <div class="actions">
+          <button mat-flat-button (click)="open()">
+            <mat-icon>swap_horiz</mat-icon>{{ t('ledger.trades.new') }}
+          </button>
+        </div>
+      </div>
+      <hc-ledger-nav [slug]="slug()" />
+      <p class="lead">{{ t('ledger.trades.lead') }}</p>
+
+      @if (hobbies().length > 1) {
+        <mat-chip-listbox
+          class="hc-scroll-chips"
+          [attr.aria-label]="t('hobbyFilter.hobby')"
+          [value]="hobby()"
+          hideSingleSelectionIndicator
+        >
+          <mat-chip-option value="" [selectable]="!!hobby()" (click)="go(null)">{{
+            t('money.everything')
+          }}</mat-chip-option>
+          @for (h of hobbies(); track h.slug) {
+            <mat-chip-option
+              [value]="h.slug"
+              [selectable]="hobby() !== h.slug"
+              (click)="go(h.slug)"
+              >{{ h.name }}</mat-chip-option
+            >
+          }
+        </mat-chip-listbox>
+      }
+
+      @if (failed(); as key) {
+        <p class="notice error">
+          <mat-icon>error</mat-icon> {{ t(key) }}
+          <button mat-button (click)="load()">{{ t('common.retry') }}</button>
+        </p>
+      } @else if (!stats()) {
+        <mat-progress-bar mode="indeterminate" />
+      }
+
+      @if (stats(); as s) {
+        @if (s.trades) {
+          <section class="tiles">
+            <div class="tile">
+              <span>{{ t('ledger.trades.count') }}</span>
+              <strong>{{ s.trades }}</strong>
+              @if (s.trades > s.priced) {
+                <small>{{ t('ledger.trades.unpriced', { count: s.trades - s.priced }) }}</small>
+              }
+            </div>
+            <div class="tile">
+              <span>{{ t('ledger.trades.then') }}</span>
+              <strong [class.up]="s.differenceCents > 0" [class.down]="s.differenceCents < 0">{{
+                signed(s.differenceCents, s.currency)
+              }}</strong>
+              <small>{{ t('ledger.trades.thenHint') }}</small>
+            </div>
+            <div class="tile">
+              <span>{{ t('ledger.trades.today') }}</span>
+              <strong
+                [class.up]="s.differenceNowCents > 0"
+                [class.down]="s.differenceNowCents < 0"
+                >{{ signed(s.differenceNowCents, s.currency) }}</strong
+              >
+              <small>{{ t('ledger.trades.todayHint') }}</small>
+            </div>
+          </section>
+          <mat-form-field class="search" subscriptSizing="dynamic">
+            <mat-label>{{ t('ledger.trades.search') }}</mat-label>
+            <mat-icon matPrefix>search</mat-icon>
+            <input matInput type="search" #box [value]="q()" (input)="search(box.value)" />
+          </mat-form-field>
+        } @else {
+          <section class="start">
+            <mat-icon aria-hidden="true">swap_horiz</mat-icon>
+            <h2>{{ t('ledger.trades.emptyTitle') }}</h2>
+            <p>{{ t('ledger.trades.empty') }}</p>
+          </section>
+        }
+
+        @for (x of trades(); track x.id) {
+          <article class="trade" animate.leave="hc-leave-row">
+            <header>
+              <h2>
+                {{ x.tradedOn | date: 'mediumDate' : undefined : language.current() }}
+                @if (x.place) {
+                  <span>· {{ x.place }}</span>
+                }
+                @if (x.person) {
+                  <span>· {{ t('ledger.trades.with', { person: x.person }) }}</span>
+                }
+              </h2>
+              <button
+                mat-icon-button
+                [matMenuTriggerFor]="menu"
+                [attr.aria-label]="t('ledger.trades.more')"
+              >
+                <mat-icon>more_vert</mat-icon>
+              </button>
+              <mat-menu #menu="matMenu">
+                <button mat-menu-item (click)="open(x)">
+                  <mat-icon>edit</mat-icon>{{ t('common.edit') }}
+                </button>
+                <button mat-menu-item (click)="remove(x)">
+                  <mat-icon>delete</mat-icon>{{ t('common.delete') }}
+                </button>
+              </mat-menu>
+            </header>
+            <div class="sides">
+              @for (side of sides(x); track side.key) {
+                <section>
+                  <h3>{{ t('ledger.trades.' + side.key) }}</h3>
+                  <ul>
+                    @for (l of side.lines; track l.id) {
+                      <li>
+                        <span class="cover">
+                          @if (l.coverUrl) {
+                            <img [src]="l.coverUrl" alt="" loading="lazy" />
+                          } @else {
+                            <hc-cover-placeholder icon="swap_horiz" />
+                          }
+                        </span>
+                        <div class="what">
+                          @if (l.itemId && l.hobby) {
+                            <a [routerLink]="['/h', l.hobby, 'items', l.itemId]">{{ l.title }}</a>
+                          } @else {
+                            <span>{{ l.title }}</span>
+                          }
+                          <small>{{ about(l) }}</small>
+                        </div>
+                        <div class="price">
+                          @if (known(l.unitCents)) {
+                            <span>{{ fmt(l.unitCents! * l.quantity, x.currency) }}</span>
+                            @if (known(l.unitNowCents) && l.unitNowCents !== l.unitCents) {
+                              <small>{{
+                                t('ledger.trades.nowWorth', {
+                                  amount: fmt(l.unitNowCents! * l.quantity, x.currency),
+                                })
+                              }}</small>
+                            }
+                          } @else {
+                            <small>{{ t('ledger.lines.noPrice') }}</small>
+                          }
+                        </div>
+                      </li>
+                    }
+                    @if (side.cash) {
+                      <li>
+                        <span class="cover"><mat-icon aria-hidden="true">payments</mat-icon></span>
+                        <div class="what">{{ t('ledger.trades.cash') }}</div>
+                        <div class="price">{{ fmt(side.cash, x.currency) }}</div>
+                      </li>
+                    }
+                  </ul>
+                  <p class="total">
+                    <span>{{ fmt(side.then, x.currency) }}</span>
+                    @if (side.now !== side.then) {
+                      <small>{{
+                        t('ledger.trades.nowWorth', { amount: fmt(side.now, x.currency) })
+                      }}</small>
+                    }
+                  </p>
+                </section>
+              }
+            </div>
+            @if (x.note) {
+              <p class="note">{{ x.note }}</p>
+            }
+            <footer>
+              @if (known(x.differenceCents)) {
+                <span
+                  >{{ t('ledger.trades.then') }}
+                  <strong
+                    [class.up]="x.differenceCents! > 0"
+                    [class.down]="x.differenceCents! < 0"
+                    >{{ signed(x.differenceCents!, x.currency) }}</strong
+                  ></span
+                >
+                <span
+                  >{{ t('ledger.trades.today') }}
+                  <strong
+                    [class.up]="x.differenceNowCents! > 0"
+                    [class.down]="x.differenceNowCents! < 0"
+                    >{{ signed(x.differenceNowCents!, x.currency) }}</strong
+                  ></span
+                >
+              } @else {
+                <span>{{ t('ledger.trades.missing') }}</span>
+              }
+              @if (x.inAccounts) {
+                <small>{{ t('ledger.trades.counted') }}</small>
+              }
+              @if (followed(x)) {
+                <button
+                  mat-button
+                  class="evolution"
+                  [attr.aria-expanded]="shown() === x.id"
+                  (click)="toggle(x)"
+                >
+                  <mat-icon>show_chart</mat-icon>{{ t('ledger.trades.evolution') }}
+                </button>
+              }
+            </footer>
+            @if (shown() === x.id) {
+              @if (history(); as h) {
+                @if (h.length > 1) {
+                  <hc-trade-chart [points]="h" [currency]="x.currency" />
+                } @else {
+                  <p class="muted">{{ t('ledger.trades.tooSoon') }}</p>
+                }
+              } @else {
+                <mat-progress-bar mode="indeterminate" />
+              }
+            }
+          </article>
+        } @empty {
+          @if (s.trades && !loading()) {
+            <p class="muted">{{ t('ledger.nothing') }}</p>
+          }
+        }
+        @if (trades().length < total()) {
+          <button mat-stroked-button class="more" [disabled]="loading()" (click)="more()">
+            {{ t('catalog.more') }}
+          </button>
+        }
+      }
+    </ng-container>
+  `,
+  styles: `
+    .head,
+    .actions,
+    header,
+    footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .head,
+    header {
+      justify-content: space-between;
+    }
+    header {
+      flex-wrap: nowrap;
+    }
+    .lead,
+    .muted,
+    small {
+      color: var(--mat-sys-on-surface-variant);
+    }
+    .up {
+      color: light-dark(#0b6b2b, #7ddc95);
+    }
+    .down {
+      color: light-dark(#b3261e, #ffb4ab);
+    }
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin: 16px 0;
+    }
+    .tile {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      padding: 16px;
+      border-radius: var(--hc-radius);
+      background: var(--mat-sys-surface-container);
+      strong {
+        font: var(--mat-sys-headline-small);
+      }
+    }
+    .search {
+      width: 100%;
+      max-width: 420px;
+      margin-bottom: 16px;
+    }
+    .start {
+      padding: 32px 16px;
+      margin-top: 16px;
+      text-align: center;
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: var(--hc-radius);
+      mat-icon {
+        font-size: 48px;
+        width: 48px;
+        height: 48px;
+        color: var(--mat-sys-primary);
+      }
+      p {
+        max-width: 56ch;
+        margin: 0 auto;
+      }
+    }
+    .trade {
+      margin-bottom: 16px;
+      padding: 12px 16px 16px;
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: var(--hc-radius);
+      h2 {
+        margin: 0;
+        font: var(--mat-sys-title-medium);
+        overflow-wrap: anywhere;
+      }
+      h3 {
+        margin: 0;
+        font: var(--mat-sys-label-large);
+        color: var(--mat-sys-on-surface-variant);
+      }
+    }
+    .sides {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+      gap: 12px 32px;
+    }
+    ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 0;
+    }
+    .cover {
+      position: relative;
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 48px;
+      overflow: hidden;
+      border-radius: var(--hc-radius-sm);
+      img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+    }
+    .what {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      overflow-wrap: anywhere;
+      a {
+        color: inherit;
+        text-decoration: none;
+        &:hover {
+          text-decoration: underline;
+        }
+      }
+    }
+    .price,
+    .total {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      font-variant-numeric: tabular-nums;
+    }
+    .total {
+      margin: 4px 0 0;
+      padding-top: 6px;
+      border-top: 1px solid var(--mat-sys-outline-variant);
+      font: var(--mat-sys-title-medium);
+    }
+    .note {
+      margin: 8px 0 0;
+      font-style: italic;
+      overflow-wrap: anywhere;
+    }
+    footer {
+      gap: 4px 20px;
+      margin-top: 12px;
+    }
+    .evolution {
+      margin-left: auto;
+    }
+    .more {
+      display: block;
+      margin: 16px auto;
+    }
+  `,
+})
+export class TradesBook {
+  /** Tienda de la que son; sin ella, los míos. */
+  readonly slug = input<string>();
+  private readonly api = inject(Api);
+  private readonly dialog = inject(MatDialog);
+  private readonly dialogs = inject(Dialogs);
+  private readonly snack = inject(MatSnackBar);
+  private readonly i18n = inject(TranslocoService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly navigation = inject(NavigationService);
+  private readonly mine = inject(MyItems);
+  private readonly preferences = inject(RecordPreferences);
+  protected readonly language = inject(LanguageService);
+
+  private readonly params = toSignal(this.route.queryParamMap, {
+    initialValue: this.route.snapshot.queryParamMap,
+  });
+  protected readonly hobby = computed(() => this.params().get('hobby') ?? '');
+  protected readonly hobbies = computed(() => this.navigation.nav().hobbies);
+  protected readonly stats = signal<LedgerTradeStatsView | null>(null);
+  protected readonly trades = signal<LedgerTradeView[]>([]);
+  protected readonly total = signal(0);
+  protected readonly q = signal('');
+  protected readonly loading = signal(false);
+  protected readonly failed = signal<string | null>(null);
+  /** Aquel cuya evolución se está viendo. */
+  protected readonly shown = signal<string | null>(null);
+  protected readonly history = signal<LedgerTradePointView[] | null>(null);
+  private store: LedgerStore | null = null;
+  private asked = 0;
+  private typing: ReturnType<typeof setTimeout> | null = null;
+
+  constructor() {
+    keepSignals('ledger-trades', { q: this.q });
+    effect(() => {
+      this.slug();
+      this.hobby();
+      untracked(() => void this.load());
+    });
+    // Desde «Añadir» o desde una tarjeta: directo a apuntarlo
+    const params = this.route.snapshot.queryParamMap;
+    const give = params.get('give');
+    if (give || params.has('new')) {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { give: null, new: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+      void this.start(give);
+    }
+  }
+
+  protected known(cents: number | null | undefined): boolean {
+    return cents !== null && cents !== undefined;
+  }
+
+  protected fmt(cents: number, currency: string): string {
+    return money(cents, currency, this.language.current());
+  }
+
+  protected signed(cents: number, currency: string): string {
+    return (cents > 0 ? '+' : '') + this.fmt(cents, currency);
+  }
+
+  protected about(l: LedgerTradeLineView): string {
+    const lang = this.language.current();
+    return [
+      l.detail,
+      l.language ? cardLanguageName(l.language, lang) : null,
+      l.quantity > 1 ? `×${l.quantity}` : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  protected sides(x: LedgerTradeView) {
+    return [
+      {
+        key: 'give',
+        lines: x.given,
+        cash: x.givenCashCents,
+        then: x.givenCents,
+        now: x.givenNowCents,
+      },
+      {
+        key: 'get',
+        lines: x.received,
+        cash: x.receivedCashCents,
+        then: x.receivedCents,
+        now: x.receivedNowCents,
+      },
+    ];
+  }
+
+  /** Alguna de sus cosas tiene precio que seguir. */
+  protected followed(x: LedgerTradeView): boolean {
+    return [...x.given, ...x.received].some((l) => l.followed);
+  }
+
+  protected go(hobby: string | null): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { hobby },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  private async book(): Promise<LedgerStore> {
+    const slug = this.slug();
+    if (!slug) return (this.store ??= new LedgerStore(this.api, null));
+    const shop = await this.api.invoke(getShop, { slug });
+    return (this.store = new LedgerStore(this.api, shop.id));
+  }
+
+  protected async load(): Promise<void> {
+    const n = ++this.asked;
+    this.loading.set(true);
+    this.failed.set(null);
+    try {
+      const store = await this.book();
+      const [stats, page] = await Promise.all([
+        store.tradeStats(this.hobby() || undefined),
+        store.trades(this.query(0)),
+      ]);
+      if (n !== this.asked) return;
+      this.stats.set(stats);
+      this.trades.set(page.content);
+      this.total.set(page.totalElements);
+      this.shown.set(null);
+    } catch (e) {
+      if (n === this.asked) this.failed.set(problemKey(e));
+    } finally {
+      if (n === this.asked) this.loading.set(false);
+    }
+  }
+
+  private query(page: number) {
+    return {
+      hobby: this.hobby() || undefined,
+      q: this.q().trim() || undefined,
+      page,
+      size: SIZE,
+    };
+  }
+
+  private async read(page: number): Promise<void> {
+    if (!this.store) return;
+    const n = ++this.asked;
+    this.loading.set(true);
+    try {
+      const r = await this.store.trades(this.query(page));
+      if (n !== this.asked) return;
+      this.trades.update((all) => (page ? [...all, ...r.content] : r.content));
+      this.total.set(r.totalElements);
+    } catch (e) {
+      this.say(problemKey(e));
+    } finally {
+      if (n === this.asked) this.loading.set(false);
+    }
+  }
+
+  protected more(): void {
+    void this.read(Math.floor(this.trades().length / SIZE));
+  }
+
+  protected search(value: string): void {
+    this.q.set(value);
+    if (this.typing) clearTimeout(this.typing);
+    this.typing = setTimeout(() => void this.read(0), 300);
+  }
+
+  protected async toggle(x: LedgerTradeView): Promise<void> {
+    if (this.shown() === x.id) {
+      this.shown.set(null);
+      return;
+    }
+    this.shown.set(x.id);
+    this.history.set(null);
+    try {
+      const points = await this.store!.tradeHistory(x.id);
+      if (this.shown() === x.id) this.history.set(points);
+    } catch (e) {
+      this.shown.set(null);
+      this.say(problemKey(e));
+    }
+  }
+
+  /** Con una de mis cartas ya puesta en lo que doy. */
+  private async start(itemId: string | null): Promise<void> {
+    if (!itemId) return this.open();
+    try {
+      const was = await this.api.invoke(getMyItem, { itemId });
+      const languages = Object.keys(was.languages ?? {});
+      await this.open(
+        undefined,
+        draft({
+          itemId,
+          title: was.item?.title ?? '',
+          coverUrl: was.item?.coverUrl,
+          card: was.item?.contentType === 'CARD',
+          language: languages.length === 1 ? languages[0] : null,
+        }),
+      );
+    } catch (e) {
+      this.say(problemKey(e));
+    }
+  }
+
+  protected async open(trade?: LedgerTradeView, give?: DraftLine): Promise<void> {
+    const store = this.store ?? (await this.book());
+    await this.preferences.load();
+    const last = this.trades()[0];
+    const saved = await openTradeDialog(this.dialog, {
+      personal: !store.shopId,
+      trade,
+      give,
+      place: last?.tradedOn === today() ? last.place : undefined,
+      hobby: this.hobby(),
+      save: (body) => store.saveTrade(trade?.id ?? null, body),
+    });
+    if (!saved) return;
+    this.say(trade ? 'common.saved' : 'ledger.trades.saved');
+    if (!store.shopId) void this.mine.reload();
+    await this.load();
+  }
+
+  protected async remove(x: LedgerTradeView): Promise<void> {
+    const sure = await this.dialogs.confirm(this.i18n.translate('ledger.trades.deleteConfirm'), {
+      confirmKey: 'common.delete',
+      danger: true,
+    });
+    if (!sure) return;
+    try {
+      await this.store!.deleteTrade(x.id);
+      this.trades.update((all) => all.filter((y) => y.id !== x.id));
+      await this.load();
+    } catch (e) {
+      this.say(problemKey(e));
+    }
+  }
+
+  private say(key: string): void {
+    this.snack.open(this.i18n.translate(key), undefined, { duration: 4000 });
+  }
+}

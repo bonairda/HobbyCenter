@@ -22,6 +22,13 @@ public interface CollectionTransfers {
 	 */
 	void receive(UUID userId, UUID itemId, int quantity, Long unitPriceCents, String currency, LocalDate acquiredAt);
 
+	/** Como {@link #giveAway(UUID, UUID, int)}, de las copias en ese idioma. */
+	void giveAway(UUID userId, UUID itemId, int quantity, String language);
+
+	/** Como {@link #receive(UUID, UUID, int, Long, String, LocalDate)}, copias en ese idioma. */
+	void receive(UUID userId, UUID itemId, int quantity, String language, Long unitPriceCents, String currency,
+			LocalDate acquiredAt);
+
 	/**
 	 * Da de alta en la colección algo que la persona ya tiene en otra plataforma (Steam, ADR-133) y lo
 	 * quita de la wishlist. Si ya lo tenía no cambia nada.

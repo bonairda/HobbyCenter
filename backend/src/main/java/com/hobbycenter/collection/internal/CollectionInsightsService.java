@@ -74,31 +74,46 @@ class CollectionInsightsService implements CollectionInsights {
 
 	@Override
 	public Summary summary(UUID userId, UUID hobbyId, boolean publicView) {
-		List<UserItem> rows = rows(userId, hobbyId, publicView);
+		// Se suma en la base de datos: los logros lo piden por cada hobby y tras cada cambio (ADR-208)
 		long collection = 0;
 		long quantity = 0;
 		long wishlist = 0;
 		long tracked = 0;
 		Map<String, Long> values = new TreeMap<>();
 		Set<UUID> hobbies = new HashSet<>();
-		for (UserItem u : rows) {
-			hobbies.add(u.getHobbyId());
-			if (u.isInCollection()) {
-				collection++;
-				quantity += u.getQuantity();
-				if (!publicView && u.getPurchasePriceCents() != null) {
-					values.merge(u.getCurrency() == null ? "EUR" : u.getCurrency(),
-							u.getPurchasePriceCents() * u.getQuantity(), Long::sum);
-				}
+		record Row(UUID hobby, String currency, long collection, long quantity, long wishlist, long tracked, Long paid) {
+		}
+		for (Row r : counted("""
+				SELECT hobby_id, coalesce(currency, 'EUR') AS currency, count(*) FILTER (WHERE in_collection) AS collection,
+				       coalesce(sum(quantity) FILTER (WHERE in_collection), 0) AS quantity,
+				       count(*) FILTER (WHERE in_wishlist) AS wishlist, count(tracking_status) AS tracked,
+				       sum(purchase_price_cents * quantity) FILTER (WHERE in_collection) AS paid
+				FROM user_items""", "GROUP BY 1, 2", userId, hobbyId, publicView)
+			.query((rs, n) -> new Row(rs.getObject(1, UUID.class), rs.getString(2), rs.getLong(3), rs.getLong(4),
+					rs.getLong(5), rs.getLong(6), rs.getObject(7) == null ? null : rs.getLong(7)))
+			.list()) {
+			if (rules.activeHobby(r.hobby()).isEmpty()) {
+				continue;
 			}
-			if (u.isInWishlist()) {
-				wishlist++;
-			}
-			if (u.getTrackingStatus() != null) {
-				tracked++;
+			hobbies.add(r.hobby());
+			collection += r.collection();
+			quantity += r.quantity();
+			wishlist += r.wishlist();
+			tracked += r.tracked();
+			if (!publicView && r.paid() != null) {
+				values.merge(r.currency(), r.paid(), Long::sum);
 			}
 		}
 		return new Summary(collection, quantity, wishlist, tracked, values, hobbies.size());
+	}
+
+	/** Una consulta sobre lo que alguien tiene en un hobby (o en todos), sin traerse las filas. */
+	private JdbcClient.StatementSpec counted(String select, String tail, UUID userId, UUID hobbyId, boolean publicView) {
+		JdbcClient.StatementSpec q = jdbc
+			.sql(select + " WHERE user_id = :u AND deleted_at IS NULL" + (hobbyId == null ? "" : " AND hobby_id = :h")
+					+ (publicView ? " AND visibility IS DISTINCT FROM 'PRIVATE'" : "") + " " + tail)
+			.param("u", userId);
+		return hobbyId == null ? q : q.param("h", hobbyId);
 	}
 
 	@Override
@@ -151,18 +166,25 @@ class CollectionInsightsService implements CollectionInsights {
 
 	@Override
 	public List<StatusCount> statusCounts(UUID userId, UUID hobbyId, boolean publicView) {
-		List<UserItem> rows = rows(userId, hobbyId, publicView);
+		record Row(UUID hobby, String status, long count) {
+		}
+		// En el orden de lo último que se tocó, que es el que decide qué hobby va primero
+		List<Row> rows = counted("SELECT hobby_id, tracking_status, count(*) FROM user_items",
+				"AND tracking_status IS NOT NULL GROUP BY 1, 2 ORDER BY max(updated_at) DESC", userId, hobbyId, publicView)
+			.query((rs, n) -> new Row(rs.getObject(1, UUID.class), rs.getString(2), rs.getLong(3)))
+			.list()
+			.stream()
+			.filter(r -> rules.activeHobby(r.hobby()).isPresent())
+			.toList();
 		Map<String, Long> counts = new LinkedHashMap<>();
-		rows.stream()
-			.filter(u -> u.getTrackingStatus() != null)
-			.forEach(u -> counts.merge(hobbyId == null ? TrackingStates.common(u.getTrackingStatus()) : u.getTrackingStatus(),
-					1L, Long::sum));
+		rows.forEach(r -> counts.merge(hobbyId == null ? TrackingStates.common(r.status()) : r.status(), r.count(),
+				Long::sum));
 		// Orden y etiquetas: estados del hobby (o de los hobbies con items, en orden)
 		Set<UUID> hobbyIds = new LinkedHashSet<>();
 		if (hobbyId != null) {
 			hobbyIds.add(hobbyId);
 		}
-		rows.stream().filter(u -> u.getTrackingStatus() != null).forEach(u -> hobbyIds.add(u.getHobbyId()));
+		rows.forEach(r -> hobbyIds.add(r.hobby()));
 		Map<String, HobbyRules.TrackingState> states = new LinkedHashMap<>();
 		for (UUID id : hobbyIds) {
 			rules.activeHobby(id)

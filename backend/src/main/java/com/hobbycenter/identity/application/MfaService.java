@@ -45,6 +45,8 @@ public class MfaService {
 
 	static final int RECOVERY_CODES = 10;
 
+	static final int FAILURES = 20;
+
 	/** Estado para la pantalla de seguridad. */
 	public record Status(boolean enabled, Instant enabledAt, int recoveryCodesLeft, boolean required) {
 	}
@@ -56,6 +58,8 @@ public class MfaService {
 	/** Reto completado: la persona y adónde volver. */
 	public record Passed(UUID userId, String returnUrl, boolean app, boolean recoveryCodeUsed) {
 	}
+
+	private final com.hobbycenter.shared.cluster.RateLimiter limiter;
 
 	private final JdbcClient jdbc;
 
@@ -74,7 +78,9 @@ public class MfaService {
 	private final List<MfaRequirement> requirements;
 
 	MfaService(JdbcClient jdbc, SecretCipher cipher, UserRepository users, PasswordEncoder passwordEncoder,
-			MfaGuard guard, Clock clock, ApplicationEventPublisher events, List<MfaRequirement> requirements) {
+			MfaGuard guard, Clock clock, ApplicationEventPublisher events, List<MfaRequirement> requirements,
+			com.hobbycenter.shared.cluster.RateLimiter limiter) {
+		this.limiter = limiter;
 		this.requirements = requirements;
 		this.jdbc = jdbc;
 		this.cipher = cipher;
@@ -264,6 +270,7 @@ public class MfaService {
 			accept(userId, secret, clean);
 			return false;
 		}
+		requireAttempts(userId);
 		int used = jdbc.sql("""
 				UPDATE user_mfa_recovery_codes SET used_at = :now
 				WHERE id = (SELECT id FROM user_mfa_recovery_codes
@@ -274,20 +281,21 @@ public class MfaService {
 			.param("now", Timestamp.from(clock.instant()))
 			.update();
 		if (used == 0) {
-			throw invalidCode();
+			throw invalidCode(userId);
 		}
 		events.publishEvent(new MfaRecoveryCodeUsed(userId));
 		return true;
 	}
 
 	private void accept(UUID userId, String secret, String code) {
+		requireAttempts(userId);
 		long last = jdbc.sql("SELECT last_used_step FROM user_mfa WHERE user_id = :u FOR UPDATE")
 			.param("u", userId)
 			.query(Long.class)
 			.single();
 		OptionalLong step = Totp.verify(secret, code, clock.instant().getEpochSecond(), last);
 		if (step.isEmpty()) {
-			throw invalidCode();
+			throw invalidCode(userId);
 		}
 		jdbc.sql("UPDATE user_mfa SET last_used_step = :s WHERE user_id = :u")
 			.param("u", userId)
@@ -334,7 +342,15 @@ public class MfaService {
 		return users.findById(userId).orElseThrow(() -> ApiException.notFound("User"));
 	}
 
-	private static ApiException invalidCode() {
+	/** Códigos fallados de una persona en una hora, en todos los sitios donde se piden (ADR-207). */
+	private void requireAttempts(UUID userId) {
+		if (limiter.exhausted("mfa|" + userId, FAILURES, Duration.ofHours(1))) {
+			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "login-locked", "Too many wrong codes, try again later");
+		}
+	}
+
+	private ApiException invalidCode(UUID userId) {
+		limiter.tryAcquire("mfa|" + userId, FAILURES, Duration.ofHours(1));
 		return new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "invalid-mfa-code", "The code is not valid",
 				Map.of());
 	}

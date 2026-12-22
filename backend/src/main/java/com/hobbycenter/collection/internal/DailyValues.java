@@ -17,6 +17,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import com.hobbycenter.collection.PriceWatch;
 import com.hobbycenter.content.ItemCatalog;
 import com.hobbycenter.integration.LivePrices;
 import com.hobbycenter.shared.cluster.ClusterLock;
@@ -43,8 +44,11 @@ class DailyValues {
 
 	private final Clock clock;
 
+	private final List<PriceWatch> watches;
+
 	DailyValues(UserItemRepository userItems, ValuationService valuation, LivePrices prices, ItemCatalog catalog,
-			Clock clock) {
+			Clock clock, List<PriceWatch> watches) {
+		this.watches = watches;
 		this.catalog = catalog;
 		this.userItems = userItems;
 		this.valuation = valuation;
@@ -66,7 +70,9 @@ class DailyValues {
 	}
 
 	void run() {
-		Collection<UUID> items = userItems.collectedItems();
+		Set<UUID> items = new java.util.LinkedHashSet<>(userItems.collectedItems());
+		// Lo que se cambió y ya no se tiene: hay que saber cómo va su precio (ADR-203)
+		watches.forEach(w -> items.addAll(w.watchedItems()));
 		// Lo que vale céntimos no se enseña (ADR-187): basta con mirarlo una vez por semana
 		Set<UUID> cheap = catalog.cheap(items);
 		int changed = prices.refresh(items.stream().filter(i -> !cheap.contains(i)).toList(), lastNight())

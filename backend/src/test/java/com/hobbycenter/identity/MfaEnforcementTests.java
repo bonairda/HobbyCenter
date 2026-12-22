@@ -50,6 +50,10 @@ class MfaEnforcementTests {
 				assertThat(json).extractingPath("$.type").isEqualTo("https://hobbycenter.app/problems/mfa-required");
 				assertThat(json).extractingPath("$.enrolled").isEqualTo(false);
 			});
+		// Ni escribiendo la dirección de otra forma (ADR-207)
+		assertThat(mvc.get()
+			.uri(java.net.URI.create("/api/v1/%61dmin/users"))
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + admin.accessToken())).hasStatus(HttpStatus.FORBIDDEN);
 		assertThat(get(admin.accessToken(), "/api/v1/me/security/mfa")).bodyJson()
 			.extractingPath("$.required")
 			.isEqualTo(true);

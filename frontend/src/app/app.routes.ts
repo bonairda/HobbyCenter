@@ -131,6 +131,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/ledger/ledger').then((m) => m.Ledger),
       },
       {
+        path: 'ledger/trades',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/ledger/trades-book').then((m) => m.TradesBook),
+      },
+      {
         path: 'goals',
         canActivate: [authGuard],
         loadComponent: () => import('./pages/profile/goals').then((m) => m.Goals),
@@ -366,6 +371,11 @@ export const routes: Routes = [
         path: 'shop/:slug/ledger',
         canActivate: [authGuard],
         loadComponent: () => import('./pages/ledger/ledger').then((m) => m.Ledger),
+      },
+      {
+        path: 'shop/:slug/ledger/trades',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/ledger/trades-book').then((m) => m.TradesBook),
       },
       {
         path: 'reservations',

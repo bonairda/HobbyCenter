@@ -31,7 +31,7 @@ public class AdminMfaFilter extends OncePerRequestFilter {
 
 	@Override
 	protected boolean shouldNotFilter(HttpServletRequest request) {
-		return !guard.required() || !request.getRequestURI().startsWith("/api/v1/admin/");
+		return !guard.required() || !RequestPath.of(request).startsWith("/api/v1/admin/");
 	}
 
 	@Override

@@ -3,6 +3,7 @@ package com.hobbycenter.ledger.internal;
 import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,13 @@ import com.hobbycenter.ledger.LedgerBooks.LedgerLotView;
 import com.hobbycenter.ledger.LedgerBooks.LedgerReportView;
 import com.hobbycenter.ledger.LedgerBooks.LedgerSaleRequest;
 import com.hobbycenter.ledger.LedgerBooks.LedgerStatsView;
+import com.hobbycenter.ledger.LedgerBooks.LedgerPurchaseRequest;
+import com.hobbycenter.ledger.TradeBooks;
+import com.hobbycenter.ledger.TradeBooks.LedgerTradePointView;
+import com.hobbycenter.ledger.TradeBooks.LedgerTradeRequest;
+import com.hobbycenter.ledger.TradeBooks.LedgerTradeStatsView;
+import com.hobbycenter.ledger.TradeBooks.LedgerTradeView;
+import com.hobbycenter.ledger.TradeBooks.LedgerQuoteView;
 import com.hobbycenter.ledger.LedgerBooks.Owner;
 import com.hobbycenter.ledger.LedgerBooks.Query;
 import com.hobbycenter.shared.security.CurrentUser;
@@ -37,7 +45,10 @@ class LedgerController {
 
 	private final LedgerService ledger;
 
-	LedgerController(LedgerService ledger) {
+	private final TradeBooks trades;
+
+	LedgerController(LedgerService ledger, TradeBooks trades) {
+		this.trades = trades;
 		this.ledger = ledger;
 	}
 
@@ -45,9 +56,10 @@ class LedgerController {
 	@GetMapping("/lots")
 	PageResponse<LedgerLotView> listMyLedger(@RequestParam(required = false) Boolean sold,
 			@RequestParam(required = false) String hobby, @RequestParam(required = false) String q,
-			@RequestParam(required = false) Integer year, @RequestParam(defaultValue = "0") int page,
+			@RequestParam(required = false) Integer year, @RequestParam(required = false) UUID purchase,
+			@RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "30") int size) {
-		return ledger.lots(me(), new Query(sold, hobby, q, year, page, size));
+		return ledger.lots(me(), new Query(sold, hobby, q, year, purchase, page, size));
 	}
 
 	@GetMapping("/stats")
@@ -98,6 +110,56 @@ class LedgerController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void deleteMyLedgerLot(@PathVariable UUID id) {
 		ledger.delete(me(), id);
+	}
+
+	/** Los intercambios, lo más reciente primero (ADR-203). */
+	@GetMapping("/trades")
+	PageResponse<LedgerTradeView> listMyLedgerTrades(@RequestParam(required = false) String hobby,
+			@RequestParam(required = false) String q, @RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "20") int size) {
+		return trades.trades(me(), hobby, q, page, size);
+	}
+
+	@GetMapping("/trades/stats")
+	LedgerTradeStatsView getMyLedgerTradeStats(@RequestParam(required = false) String hobby) {
+		return trades.tradeStats(me(), hobby);
+	}
+
+	/** Lo que ha ido valiendo cada parte desde el día del intercambio. */
+	@GetMapping("/trades/{id}/history")
+	List<LedgerTradePointView> getMyLedgerTradeHistory(@PathVariable UUID id) {
+		return trades.tradeHistory(me(), id);
+	}
+
+	@PostMapping("/trades")
+	@ResponseStatus(HttpStatus.CREATED)
+	LedgerTradeView addMyLedgerTrade(@Valid @RequestBody LedgerTradeRequest request) {
+		return trades.addTrade(me(), request);
+	}
+
+	@PutMapping("/trades/{id}")
+	LedgerTradeView updateMyLedgerTrade(@PathVariable UUID id, @Valid @RequestBody LedgerTradeRequest request) {
+		return trades.updateTrade(me(), id, request);
+	}
+
+	@DeleteMapping("/trades/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void deleteMyLedgerTrade(@PathVariable UUID id) {
+		trades.deleteTrade(me(), id);
+	}
+
+	/** Una compra conjunta: varias cosas pagadas de una vez (ADR-204). */
+	@PostMapping("/purchases")
+	@ResponseStatus(HttpStatus.CREATED)
+	List<LedgerLotView> addMyLedgerPurchase(@Valid @RequestBody LedgerPurchaseRequest request) {
+		return ledger.addPurchase(me(), request);
+	}
+
+	/** Lo que valen ese día unas cuantas cosas: rellena los precios al apuntar. */
+	@GetMapping("/quotes")
+	List<LedgerQuoteView> quoteItems(@RequestParam List<UUID> itemIds, @RequestParam(required = false) LocalDate day,
+			@RequestParam(required = false) String currency) {
+		return trades.quotes(CurrentUser.id(), itemIds, day, currency);
 	}
 
 	private static Owner me() {

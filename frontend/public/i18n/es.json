@@ -308,7 +308,11 @@
     "ledger-date": "La fecha no puede ser de un día que aún no ha llegado.",
     "ledger-date-order": "La venta no puede ser anterior a la compra.",
     "ledger-sold": "Eso ya está vendido.",
-    "limit-reached": "Has llegado al máximo que se puede guardar."
+    "limit-reached": "Has llegado al máximo que se puede guardar.",
+    "ledger-trade-sides": "Un intercambio necesita algo que das y algo que recibes.",
+    "ledger-trade-prices": "Para llevarlo a tus cuentas, todo tiene que tener precio.",
+    "login-locked": "Demasiados intentos fallidos en esta cuenta. Espera un rato o cambia la contraseña.",
+    "image-too-large": "La imagen es demasiado grande. Prueba con una más pequeña."
   },
   "auth": {
     "fields": {
@@ -410,7 +414,8 @@
       "subscription": "Suscripción",
       "security": "Seguridad",
       "accountGroup": "Cuenta y seguridad",
-      "preferences": "Preferencias"
+      "preferences": "Preferencias",
+      "record": "Al apuntar"
     },
     "profile": {
       "displayName": "Nombre visible",
@@ -764,6 +769,15 @@
         "IMPERSONATED_BY_STAFF": "El equipo de HobbyCenter vio la app como tú (solo lectura)"
       },
       "showAllSessions": "Ver las {{count}} sesiones"
+    },
+    "record": {
+      "lead": "Lo que sale ya puesto al apuntar compras, ventas, intercambios y cartas, para que tardes menos. Siempre puedes cambiarlo en cada uno.",
+      "currencyHint": "Los precios en otra moneda se pasan a esta con el cambio del día",
+      "cardLanguage": "Idioma de mis cartas",
+      "cardLanguageHint": "Las cartas que añadas van en este idioma",
+      "splitHint": "Cómo se divide lo pagado cuando compras varias cosas juntas",
+      "updateCollection": "Cambiar también mi colección al apuntar",
+      "tradesInAccounts": "Contar los intercambios en compras y ventas"
     }
   },
   "admin": {
@@ -4332,7 +4346,9 @@
     "scan": "Escanear",
     "import": "Traer de otra web",
     "list": "Crear una lista",
-    "propose": "Proponer algo que falta"
+    "propose": "Proponer algo que falta",
+    "purchase": "Compra conjunta",
+    "trade": "Apuntar un intercambio"
   },
   "importHub": {
     "title": "Traer de otras webs",
@@ -4553,7 +4569,8 @@
     "added": "Añadido a tu colección",
     "removed": "Quitado de tu colección",
     "wished": "Apuntado en tus deseos",
-    "unwished": "Quitado de tus deseos"
+    "unwished": "Quitado de tus deseos",
+    "traded": "Lo he cambiado"
   },
   "ledger": {
     "title": "Compras y ventas",
@@ -4666,6 +4683,78 @@
         "gain": "Ganancia",
         "currency": "Moneda"
       }
+    },
+    "lines": {
+      "free": "Añadir «{{title}}» sin enlazar",
+      "units": "Cant.",
+      "unitsOf": "Cantidad de {{title}}",
+      "languageOf": "Idioma de {{title}}",
+      "amount": "Importe",
+      "each": "Cada una",
+      "priceOf": "Precio de {{title}}",
+      "remove": "Quitar {{title}}",
+      "noPrice": "Sin precio",
+      "worth": "Vale {{value}}",
+      "worthPaid": "Vale {{value}} · pagas el {{percent}} %"
+    },
+    "purchase": {
+      "title": "Compra conjunta",
+      "new": "Compra conjunta",
+      "total": "Pagado en total",
+      "totalHint": "Se reparte entre todo lo que añadas",
+      "add": "Añadir carta o producto",
+      "by": "Repartir",
+      "byValue": "Según lo que vale",
+      "byEqual": "A partes iguales",
+      "over": "Los importes que has escrito pasan del total pagado.",
+      "extra": "Sobran {{amount}} del total (¿el envío?): se reparten en proporción.",
+      "less": "El total es {{amount}} menos que la suma (¿un descuento?): se reparte en proporción.",
+      "compare": "Pagas {{paid}} por algo que vale {{value}}.",
+      "putIn": "Añadirlo también a mi colección",
+      "saved": "Compra apuntada y repartida",
+      "see": "Ver la compra conjunta",
+      "only": "Solo lo de una compra conjunta.",
+      "all": "Ver todo"
+    },
+    "trades": {
+      "title": "Intercambios",
+      "lead": "Lo que cambias en eventos o con otra gente: se guarda el precio de ese momento y se compara con lo que vale cada parte ahora.",
+      "new": "Apuntar intercambio",
+      "edit": "Corregir intercambio",
+      "saved": "Intercambio apuntado",
+      "give": "Doy",
+      "get": "Recibo",
+      "addGiven": "Añadir lo que doy",
+      "addReceived": "Añadir lo que recibo",
+      "cashGiven": "Dinero que pongo",
+      "cashReceived": "Dinero que me dan",
+      "cash": "Dinero",
+      "ahead": "Sales ganando {{amount}}",
+      "behind": "Sales perdiendo {{amount}}",
+      "even": "Vale lo mismo",
+      "missing": "Falta el precio de algo",
+      "day": "Día",
+      "place": "Evento o lugar",
+      "person": "Con quién",
+      "updateCollection": "Cambiarlo también en mi colección",
+      "inAccounts": "Contarlo en compras y ventas",
+      "count": "Intercambios",
+      "unpriced": "{count, plural, one {# sin todos los precios: no se cuenta} other {# sin todos los precios: no se cuentan}}",
+      "then": "Diferencia al cambiarlo",
+      "thenHint": "Lo recibido menos lo dado, con los precios de ese día",
+      "today": "Diferencia ahora",
+      "todayHint": "Con lo que vale hoy cada cosa",
+      "search": "Buscar por carta, persona o lugar",
+      "emptyTitle": "Todavía no hay intercambios",
+      "empty": "Apunta lo que das y lo que recibes; el precio de cada carta sale solo. Los que cierres en el mercado se apuntan solos.",
+      "with": "con {{person}}",
+      "more": "Más opciones del intercambio",
+      "nowWorth": "ahora {{amount}}",
+      "counted": "En compras y ventas",
+      "evolution": "Cómo ha ido",
+      "chart": "Lo que ha ido valiendo cada parte del intercambio",
+      "tooSoon": "Aún no hay días suficientes para ver cómo va: el precio se apunta cada noche.",
+      "deleteConfirm": "¿Borrar este intercambio, también de tus cuentas? Tu colección no cambia. No se puede deshacer."
     }
   },
   "customize": {
@@ -4691,5 +4780,14 @@
     "blocksHint": "Vale para todos tus hobbies.",
     "reset": "Como al principio",
     "more": "Colores, tamaños y más en Apariencia"
+  },
+  "languagePrices": {
+    "title": "Precio por idioma",
+    "was": "apuntado a {{amount}}",
+    "remove": "Quitar el precio en {{name}}",
+    "look": "Ver en Cardmarket",
+    "price": "Precio ({{currency}})",
+    "note": "Apuntar",
+    "how": "Apunta lo que vale en ese idioma: tus copias contarán con ese precio, que irá subiendo y bajando con el de la carta."
   }
 }

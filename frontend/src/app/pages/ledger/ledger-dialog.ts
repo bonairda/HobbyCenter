@@ -22,6 +22,7 @@ import { ItemSuggestionView } from '../../api/models/item-suggestion-view';
 import { LedgerLotRequest } from '../../api/models/ledger-lot-request';
 import { LedgerLotView } from '../../api/models/ledger-lot-view';
 import { LedgerSaleRequest } from '../../api/models/ledger-sale-request';
+import { RecordPreferences } from '../../core/collection/record-preferences.service';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
@@ -39,8 +40,6 @@ export interface LedgerDialogData {
   save: (body: LedgerLotRequest) => Promise<LedgerLotView>;
   sell: (body: LedgerSaleRequest) => Promise<LedgerLotView>;
 }
-
-const CURRENCIES = ['EUR', 'USD', 'GBP', 'JPY'];
 
 /** Hoy en la hora de quien mira, como lo quiere un campo de fecha. */
 export function today(now = new Date()): string {
@@ -293,15 +292,18 @@ export class LedgerDialog {
   private readonly api = inject(Api);
   private readonly language = inject(LanguageService);
   private readonly navigation = inject(NavigationService);
+  private readonly preferences = inject(RecordPreferences).value();
   protected readonly lot = this.data.lot ?? {};
   protected readonly now = today();
-  protected readonly currencies = [...new Set([this.lot.currency ?? 'EUR', ...CURRENCIES])];
+  protected readonly currencies = [
+    ...new Set([this.lot.currency ?? this.preferences.currency, ...this.preferences.currencies]),
+  ];
 
   protected readonly what = signal<string>(this.lot.title ?? '');
   protected readonly itemId = signal<string | undefined>(this.lot.itemId);
   protected readonly suggestions = signal<ItemSuggestionView[]>([]);
   protected readonly quantity = signal<number | null>(this.lot.quantity ?? 1);
-  protected readonly currency = signal(this.lot.currency ?? 'EUR');
+  protected readonly currency = signal(this.lot.currency ?? this.preferences.currency);
   protected readonly buy = signal(euros(this.lot.buyCents));
   protected readonly sell = signal(euros(this.lot.sellCents));
   protected readonly costs = signal(euros(this.lot.costsCents || null));
@@ -312,7 +314,7 @@ export class LedgerDialog {
   protected boughtOn = this.lot.boughtOn ?? (this.data.mode === 'edit' ? '' : this.now);
   protected soldOn = this.lot.soldOn ?? this.now;
   protected note = this.lot.note ?? '';
-  protected readonly collection = signal(this.data.mode === 'sell' || !!this.data.sold);
+  protected readonly collection = signal(this.preferences.updateCollection);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly hobbies = computed(() => this.navigation.nav().hobbies);

@@ -14,6 +14,7 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -63,7 +64,15 @@ class CardSets {
 
 	private final HobbyCatalog hobbies;
 
-	CardSets(JdbcClient jdbc, HobbyCatalog hobbies) {
+	/** Iguales para todos y pedidos en cada visita: el menú, las secciones; «Explorar», las expansiones (ADR-208). */
+	private final ShortMemory<List<ContentTypeSummary>, List<HobbySection>> sectionMemory;
+
+	private final ShortMemory<ContentTypeSummary, List<CatalogSet>> setMemory;
+
+	CardSets(JdbcClient jdbc, HobbyCatalog hobbies,
+			@Value("${hobbycenter.catalog.memory:1m}") java.time.Duration memory) {
+		this.sectionMemory = new ShortMemory<>(memory);
+		this.setMemory = new ShortMemory<>(memory);
 		this.jdbc = jdbc;
 		this.hobbies = hobbies;
 	}
@@ -86,8 +95,13 @@ class CardSets {
 
 	@Transactional(readOnly = true)
 	List<HobbySection> sections(UUID hobbyId) {
+		List<ContentTypeSummary> types = typesWithSections(hobbyId);
+		return sectionMemory.get(types, () -> readSections(types));
+	}
+
+	private List<HobbySection> readSections(List<ContentTypeSummary> types) {
 		List<HobbySection> out = new ArrayList<>();
-		for (ContentTypeSummary type : typesWithSections(hobbyId)) {
+		for (ContentTypeSummary type : types) {
 			String attribute = type.sectionAttribute();
 			hobbies.publishedSchema(type.id())
 				.flatMap(s -> s.attributes().stream().filter(a -> a.key().equals(attribute)).findFirst())
@@ -161,7 +175,7 @@ class CardSets {
 	List<CatalogSet> sets(UUID hobbyId) {
 		List<CatalogSet> out = new ArrayList<>();
 		for (ContentTypeSummary type : typesWithSets(hobbyId)) {
-			out.addAll(query(type, null));
+			out.addAll(setMemory.get(type, () -> query(type, null)));
 		}
 		return out;
 	}
@@ -251,6 +265,7 @@ class CardSets {
 				INSERT INTO set_covers (content_type_id, set_value, item_id) VALUES (:type, :value, :item)
 				ON CONFLICT (content_type_id, set_value) DO UPDATE SET item_id = excluded.item_id, chosen_at = now()
 				""").param("type", set.contentTypeId()).param("value", set.value()).param("item", itemId).update();
+		setMemory.clear();
 	}
 
 	/** La expansión de esa carta vuelve a tener la portada automática. */
@@ -261,6 +276,7 @@ class CardSets {
 			.param("type", set.contentTypeId())
 			.param("value", set.value())
 			.update();
+		setMemory.clear();
 	}
 
 	/** Al unir una carta repetida, la portada pasa a la que queda. */

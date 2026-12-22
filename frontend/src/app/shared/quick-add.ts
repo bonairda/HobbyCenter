@@ -144,6 +144,9 @@ const SETTLE_MS = 500;
               <a mat-menu-item routerLink="/ledger" [queryParams]="{ sell: itemId() }">
                 <mat-icon>sell</mat-icon>{{ t('quickAdd.sold') }}
               </a>
+              <a mat-menu-item routerLink="/ledger/trades" [queryParams]="{ give: itemId() }">
+                <mat-icon>swap_horiz</mat-icon>{{ t('quickAdd.traded') }}
+              </a>
             }
             <a mat-menu-item [routerLink]="['/h', hobby(), 'items', itemId()]">
               <mat-icon>open_in_full</mat-icon>{{ t('quickAdd.open') }}

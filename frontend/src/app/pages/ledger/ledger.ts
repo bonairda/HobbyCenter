@@ -19,6 +19,7 @@ import { getShop } from '../../api/fn/shops-controller/get-shop';
 import { LedgerLotView } from '../../api/models/ledger-lot-view';
 import { LedgerStatsView } from '../../api/models/ledger-stats-view';
 import { MyItems } from '../../core/collection/my-items.service';
+import { RecordPreferences } from '../../core/collection/record-preferences.service';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
 import { keepSignals } from '../../core/navigation/back.service';
@@ -29,9 +30,11 @@ import { money } from '../../shared/money';
 import { MoneyChart, MoneyPoint } from '../../shared/money-chart';
 import { MoneyDelta } from '../../shared/money-delta';
 import { periodLabel, periodShort } from '../../shared/money-period';
+import { LedgerNav } from './ledger-nav';
 import { LedgerReport } from './ledger-report';
 import { openLedgerDialog } from './ledger-dialog';
 import { LedgerStore } from './ledger-store';
+import { openPurchaseDialog } from './purchase-dialog';
 
 const SIZE = 30;
 
@@ -53,6 +56,7 @@ type Show = 'all' | 'open' | 'sold';
     MatInputModule,
     MatMenuModule,
     MatProgressBarModule,
+    LedgerNav,
     LedgerReport,
     MoneyChart,
     MoneyDelta,
@@ -69,6 +73,9 @@ type Show = 'all' | 'open' | 'sold';
               <mat-icon>inventory_2</mat-icon>{{ t('ledger.bring') }}
             </button>
           }
+          <button mat-stroked-button (click)="buyMany()">
+            <mat-icon>shopping_bag</mat-icon>{{ t('ledger.purchase.new') }}
+          </button>
           <button mat-stroked-button (click)="add(true)">
             <mat-icon>sell</mat-icon>{{ t('ledger.addSale') }}
           </button>
@@ -77,6 +84,7 @@ type Show = 'all' | 'open' | 'sold';
           </button>
         </div>
       </div>
+      <hc-ledger-nav [slug]="slug()" />
       <p class="lead">{{ t(slug() ? 'ledger.leadShop' : 'ledger.lead') }}</p>
 
       @if (failed(); as key) {
@@ -298,6 +306,14 @@ type Show = 'all' | 'open' | 'sold';
               <input matInput type="search" #box [value]="q()" (input)="search(box.value)" />
             </mat-form-field>
           </div>
+          @if (purchase()) {
+            <p class="only">
+              {{ t('ledger.purchase.only') }}
+              <button mat-button (click)="purchase.set(null); reloadLots()">
+                {{ t('ledger.purchase.all') }}
+              </button>
+            </p>
+          }
           <ul class="lots">
             @for (l of lots(); track l.id) {
               <li animate.leave="hc-leave-row">
@@ -365,6 +381,11 @@ type Show = 'all' | 'open' | 'sold';
                   <mat-icon>more_vert</mat-icon>
                 </button>
                 <mat-menu #menu="matMenu">
+                  @if (l.purchaseId && purchase() !== l.purchaseId) {
+                    <button mat-menu-item (click)="purchase.set(l.purchaseId); reloadLots()">
+                      <mat-icon>shopping_bag</mat-icon>{{ t('ledger.purchase.see') }}
+                    </button>
+                  }
                   <button mat-menu-item (click)="edit(l)">
                     <mat-icon>edit</mat-icon>{{ t('common.edit') }}
                   </button>
@@ -500,6 +521,12 @@ type Show = 'all' | 'open' | 'sold';
       gap: 12px;
       padding: 4px 0;
     }
+    .only {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+    }
     .filters {
       display: flex;
       flex-wrap: wrap;
@@ -614,6 +641,7 @@ export class Ledger {
   private readonly route = inject(ActivatedRoute);
   private readonly navigation = inject(NavigationService);
   private readonly mine = inject(MyItems);
+  private readonly preferences = inject(RecordPreferences);
   protected readonly language = inject(LanguageService);
   protected readonly shows: Show[] = ['all', 'open', 'sold'];
 
@@ -630,6 +658,8 @@ export class Ledger {
   protected readonly total = signal(0);
   protected readonly show = signal<Show>('all');
   protected readonly q = signal('');
+  /** La compra conjunta que se está mirando. */
+  protected readonly purchase = signal<string | null>(null);
   protected readonly loading = signal(false);
   protected readonly failed = signal<string | null>(null);
   private store: LedgerStore | null = null;
@@ -680,6 +710,11 @@ export class Ledger {
     });
     const sell = this.route.snapshot.queryParamMap.get('sell');
     if (sell) void this.sellMine(sell);
+    // Desde «Añadir»: directo a la compra conjunta
+    if (this.route.snapshot.queryParamMap.has('buy')) {
+      this.go({ buy: null });
+      void this.buyMany();
+    }
   }
 
   protected fmt(cents: number, currency = this.stats()?.currency ?? 'EUR'): string {
@@ -753,6 +788,7 @@ export class Ledger {
       hobby: this.hobby() || undefined,
       year: this.year() ?? undefined,
       q: this.q().trim() || undefined,
+      purchase: this.purchase() ?? undefined,
       page,
       size: SIZE,
     };
@@ -803,6 +839,7 @@ export class Ledger {
   ): Promise<void> {
     const store = this.store ?? (await this.open());
     const id = lot?.id ?? null;
+    await this.preferences.load();
     const saved = await openLedgerDialog(this.dialog, {
       mode,
       lot,
@@ -816,6 +853,21 @@ export class Ledger {
     this.say(
       mode === 'edit' ? 'common.saved' : saved.soldOn ? 'ledger.saleSaved' : 'ledger.buySaved',
     );
+    if (!store.shopId) void this.mine.reload();
+    await this.load();
+  }
+
+  /** Una compra conjunta (ADR-204). */
+  protected async buyMany(): Promise<void> {
+    const store = this.store ?? (await this.open());
+    await this.preferences.load();
+    const saved = await openPurchaseDialog(this.dialog, {
+      personal: !store.shopId,
+      hobby: this.hobby(),
+      save: (body) => store.purchase(body),
+    });
+    if (!saved) return;
+    this.say('ledger.purchase.saved');
     if (!store.shopId) void this.mine.reload();
     await this.load();
   }
@@ -836,7 +888,7 @@ export class Ledger {
         title,
         hobby: was.item?.hobby,
         quantity: 1,
-        currency: was.currency ?? 'EUR',
+        currency: was.currency ?? (await this.preferences.load()).currency,
         buyCents: paid ?? undefined,
         boughtOn: was.acquiredAt,
       });

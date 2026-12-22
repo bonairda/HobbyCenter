@@ -1,4 +1,5 @@
 import { EditionSelect } from '../../shared/editions';
+import { RecordPreferences } from '../../core/collection/record-preferences.service';
 import { MyItems } from '../../core/collection/my-items.service';
 import {
   Component,
@@ -316,7 +317,12 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
                 </mat-form-field>
                 <mat-form-field class="currency">
                   <mat-label>{{ t('attributeForm.currency') }}</mat-label>
-                  <input matInput maxlength="3" [value]="s.currency ?? 'EUR'" #currency />
+                  <input
+                    matInput
+                    maxlength="3"
+                    [value]="s.currency ?? preferences.value().currency"
+                    #currency
+                  />
                 </mat-form-field>
                 <mat-form-field>
                   <mat-label>{{ t('itemActions.acquiredAt') }}</mat-label>
@@ -537,6 +543,7 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
 })
 export class ItemActions {
   private readonly myItems = inject(MyItems);
+  protected readonly preferences = inject(RecordPreferences);
   private readonly api = inject(Api);
   private readonly snack = inject(MatSnackBar);
   private readonly transloco = inject(TranslocoService);
@@ -590,6 +597,7 @@ export class ItemActions {
   protected readonly returnUrl = computed(() => `/h/${this.hobby()}/items/${this.itemId()}`);
 
   constructor() {
+    void this.preferences.load();
     effect(() => {
       const itemId = this.itemId();
       const hobby = this.hobby();

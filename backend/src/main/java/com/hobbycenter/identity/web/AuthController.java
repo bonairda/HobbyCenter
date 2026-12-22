@@ -1,5 +1,9 @@
 package com.hobbycenter.identity.web;
 
+import java.time.Duration;
+import java.util.Locale;
+
+import com.hobbycenter.shared.cluster.RateLimiter;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -37,7 +41,15 @@ class AuthController {
 
 	private final RefreshCookie cookie;
 
-	AuthController(AuthService auth, SessionTokens sessions, RefreshCookie cookie) {
+	private final RateLimiter limiter;
+
+	/** Contraseñas falladas de una cuenta, vengan de donde vengan: el tope por IP no para a muchas a la vez (ADR-207). */
+	private static final int FAILURES = 20;
+
+	private static final Duration FAILURES_WINDOW = Duration.ofMinutes(15);
+
+	AuthController(AuthService auth, SessionTokens sessions, RefreshCookie cookie, RateLimiter limiter) {
+		this.limiter = limiter;
 		this.auth = auth;
 		this.sessions = sessions;
 		this.cookie = cookie;
@@ -66,8 +78,21 @@ class AuthController {
 	@PostMapping("/login")
 	TokenResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest http,
 			HttpServletResponse response) {
-		AuthService.LoginResult result = auth.login(request.identifier(), request.password(),
-				sessions.client(http, response));
+		String key = "login|" + request.identifier().trim().toLowerCase(Locale.ROOT);
+		if (limiter.exhausted(key, FAILURES, FAILURES_WINDOW)) {
+			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "login-locked",
+					"Too many failed attempts on this account, try again later");
+		}
+		AuthService.LoginResult result;
+		try {
+			result = auth.login(request.identifier(), request.password(), sessions.client(http, response));
+		}
+		catch (ApiException ex) {
+			if (ex.status() == HttpStatus.UNAUTHORIZED) {
+				limiter.tryAcquire(key, FAILURES, FAILURES_WINDOW);
+			}
+			throw ex;
+		}
 		if (result.mfaToken() != null) {
 			throw mfaStep(result.mfaToken());
 		}

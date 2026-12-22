@@ -66,6 +66,12 @@ final class ConnectorHttp {
 	private volatile Duration learned = Duration.ZERO;
 
 	ConnectorHttp(String name, IntegrationProperties.Provider props, String userAgent, JsonMapper json, Clock clock) {
+		this(name, props, userAgent, json, clock, HttpClient.Redirect.NORMAL);
+	}
+
+	/** Con {@code NEVER}, una dirección que configura alguien no puede llevar a otra sin comprobar (ADR-207). */
+	ConnectorHttp(String name, IntegrationProperties.Provider props, String userAgent, JsonMapper json, Clock clock,
+			HttpClient.Redirect redirects) {
 		this.name = name;
 		this.props = props;
 		this.userAgent = userAgent;
@@ -73,7 +79,7 @@ final class ConnectorHttp {
 		this.clock = clock;
 		this.http = HttpClient.newBuilder()
 			.connectTimeout(props.timeout())
-			.followRedirects(HttpClient.Redirect.NORMAL)
+			.followRedirects(redirects)
 			.build();
 	}
 

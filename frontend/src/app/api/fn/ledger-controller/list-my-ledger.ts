@@ -14,6 +14,7 @@ export interface ListMyLedger$Params {
   hobby?: string;
   q?: string;
   year?: number;
+  purchase?: string;
   page?: number;
   size?: number;
 }
@@ -25,6 +26,7 @@ export function listMyLedger(http: HttpClient, rootUrl: string, params?: ListMyL
     rb.query('hobby', params.hobby, {});
     rb.query('q', params.q, {});
     rb.query('year', params.year, {});
+    rb.query('purchase', params.purchase, {});
     rb.query('page', params.page, {});
     rb.query('size', params.size, {});
   }

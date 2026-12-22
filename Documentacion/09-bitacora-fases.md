@@ -13,6 +13,20 @@ Plantilla:
 
 ---
 
+## Intercambios, compras conjuntas y repaso de seguridad (0.28.5) — 2026-12-22
+
+**Hecho**, a petición del propietario:
+- **Intercambios** con el precio de ese día, la diferencia y cómo evoluciona ([ADR-203](08-registro-decisiones.md#adr-203)).
+- **Compras conjuntas** que reparten lo pagado ([ADR-204](08-registro-decisiones.md#adr-204)).
+- **Precio por idioma** de las cartas ([ADR-205](08-registro-decisiones.md#adr-205)) y **lo que sale ya puesto al apuntar**, con cambio de moneda oficial ([ADR-206](08-registro-decisiones.md#adr-206)).
+- **Seguridad:** revisión y arreglos ([ADR-207](08-registro-decisiones.md#adr-207)). **Rendimiento** medido con muchos datos ([ADR-208](08-registro-decisiones.md#adr-208)).
+
+**Limitación:** ninguna fuente da el precio por idioma; lo apunta cada persona y se mueve con el mercado.
+
+**Sin probar:** que Cardmarket aplique el idioma de los enlaces. No deja entrar a programas.
+
+---
+
 ## Probada como varias personas y una tienda (0.28.4) — 2026-12-22
 
 **Hecho**, a petición del propietario, después de usar una copia de la web como siete personas y una tienda:

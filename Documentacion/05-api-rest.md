@@ -697,3 +697,19 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 | GET | `/admin/performance` | `audit.read` | Tiempos de cada dirección, conexiones y avisos internos sin entregar |
 
 `POST /me/dashboards` admite `copyOf`, el id de un panel público.
+
+## 0.28.5 · Intercambios, compras conjuntas y precio por idioma ([ADR-203](08-registro-decisiones.md#adr-203) a [ADR-208](08-registro-decisiones.md#adr-208))
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| GET | `/me/ledger/trades` | 🔐 | Mis intercambios, con la diferencia de ese día y la de hoy |
+| POST · PUT · DELETE | `/me/ledger/trades`, `/me/ledger/trades/{id}` | 🔐 | Apuntar, corregir o borrar. 400 `ledger-trade-sides` |
+| GET | `/me/ledger/trades/stats` | 🔐 | Totales de los intercambios |
+| GET | `/me/ledger/trades/{id}/history` | 🔐 | Lo que ha valido cada lado, por días |
+| POST | `/me/ledger/purchases` | 🔐 | Varias cosas compradas de una vez, ya repartidas |
+| GET | `/me/ledger/quotes` | 🔐 | Lo que vale hoy cada carta, en mi moneda y en su idioma |
+| — | `/shops/{shopId}/ledger/trades…`, `/purchases` | 🔐 equipo | Lo mismo para una tienda |
+| GET · PUT | `/me/items/{itemId}/language-prices[/{language}]` | 🔐 | Precio de una carta por idioma; sin importe, se quita |
+| GET · PUT | `/me/record-preferences` | 🔐 | Lo que sale ya puesto al apuntar |
+
+`GET /me/ledger/lots` admite `purchase`. Errores nuevos: 429 `login-locked` y `rate-limited` (con `Retry-After`) en cualquier dirección, y 413 `image-too-large` al subir una imagen.

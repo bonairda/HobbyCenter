@@ -12,11 +12,14 @@ import java.net.URI;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.Iterator;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -186,8 +189,29 @@ class FileService implements FileCatalog, ImageStore {
 		return props.urlValidity().toSeconds();
 	}
 
-	private static BufferedImage read(byte[] content) {
-		try {
+	/** Más que cualquier foto de móvil; abrir una imagen gasta 4 bytes por punto. */
+	static final long MAX_PIXELS = 50_000_000;
+
+	/**
+	 * Abre la imagen, mirando antes sus medidas: un fichero de pocos KB puede decir que mide 30.000 ×
+	 * 30.000 y agotar la memoria del servidor al abrirlo (ADR-207).
+	 */
+	static BufferedImage read(byte[] content) {
+		try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(content))) {
+			Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
+			if (readers.hasNext()) {
+				ImageReader reader = readers.next();
+				try {
+					reader.setInput(in, true, true);
+					if ((long) reader.getWidth(0) * reader.getHeight(0) > MAX_PIXELS) {
+						throw new ApiException(HttpStatus.CONTENT_TOO_LARGE, "image-too-large",
+								"The image has too many pixels");
+					}
+				}
+				finally {
+					reader.dispose();
+				}
+			}
 			BufferedImage image = ImageIO.read(new ByteArrayInputStream(content));
 			if (image == null) {
 				throw ApiException.badRequest("invalid-image", "The image could not be read");

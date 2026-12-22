@@ -14,6 +14,7 @@ export interface LedgerLotView {
   itemId?: string;
   note?: string;
   profitCents?: number;
+  purchaseId?: string;
   quantity: number;
   sellCents?: number;
   soldOn?: string;

@@ -15,14 +15,39 @@ import { listShopLedger } from '../../api/fn/shop-ledger-controller/list-shop-le
 import { reopenShopLedgerLot } from '../../api/fn/shop-ledger-controller/reopen-shop-ledger-lot';
 import { sellShopLedgerLot } from '../../api/fn/shop-ledger-controller/sell-shop-ledger-lot';
 import { updateShopLedgerLot } from '../../api/fn/shop-ledger-controller/update-shop-ledger-lot';
+import { addMyLedgerPurchase } from '../../api/fn/ledger-controller/add-my-ledger-purchase';
+import { addMyLedgerTrade } from '../../api/fn/ledger-controller/add-my-ledger-trade';
+import { updateMyLedgerTrade } from '../../api/fn/ledger-controller/update-my-ledger-trade';
+import { deleteMyLedgerTrade } from '../../api/fn/ledger-controller/delete-my-ledger-trade';
+import { getMyLedgerTradeStats } from '../../api/fn/ledger-controller/get-my-ledger-trade-stats';
+import { getMyLedgerTradeHistory } from '../../api/fn/ledger-controller/get-my-ledger-trade-history';
+import { listMyLedgerTrades } from '../../api/fn/ledger-controller/list-my-ledger-trades';
+import { addShopLedgerPurchase } from '../../api/fn/shop-ledger-controller/add-shop-ledger-purchase';
+import { addShopLedgerTrade } from '../../api/fn/shop-ledger-controller/add-shop-ledger-trade';
+import { updateShopLedgerTrade } from '../../api/fn/shop-ledger-controller/update-shop-ledger-trade';
+import { deleteShopLedgerTrade } from '../../api/fn/shop-ledger-controller/delete-shop-ledger-trade';
+import { getShopLedgerTradeStats } from '../../api/fn/shop-ledger-controller/get-shop-ledger-trade-stats';
+import { getShopLedgerTradeHistory } from '../../api/fn/shop-ledger-controller/get-shop-ledger-trade-history';
+import { listShopLedgerTrades } from '../../api/fn/shop-ledger-controller/list-shop-ledger-trades';
 import { LedgerLotRequest } from '../../api/models/ledger-lot-request';
+import { LedgerPurchaseRequest } from '../../api/models/ledger-purchase-request';
 import { LedgerSaleRequest } from '../../api/models/ledger-sale-request';
+import { LedgerTradeRequest } from '../../api/models/ledger-trade-request';
 
 export interface LotsQuery {
   sold?: boolean;
   hobby?: string;
   q?: string;
   year?: number;
+  /** Solo lo de una compra conjunta. */
+  purchase?: string;
+  page: number;
+  size: number;
+}
+
+export interface TradesQuery {
+  hobby?: string;
+  q?: string;
   page: number;
   size: number;
 }
@@ -93,5 +118,54 @@ export class LedgerStore {
     return shopId
       ? this.api.invoke(deleteShopLedgerLot, { shopId, id })
       : this.api.invoke(deleteMyLedgerLot, { id });
+  }
+
+  /** Una compra conjunta, ya repartida (ADR-204). */
+  purchase(body: LedgerPurchaseRequest) {
+    const shopId = this.shopId;
+    return shopId
+      ? this.api.invoke(addShopLedgerPurchase, { shopId, body })
+      : this.api.invoke(addMyLedgerPurchase, { body });
+  }
+
+  /** Los intercambios (ADR-203). */
+  trades(q: TradesQuery) {
+    const shopId = this.shopId;
+    return shopId
+      ? this.api.invoke(listShopLedgerTrades, { ...q, shopId })
+      : this.api.invoke(listMyLedgerTrades, q);
+  }
+
+  tradeStats(hobby?: string) {
+    const shopId = this.shopId;
+    return shopId
+      ? this.api.invoke(getShopLedgerTradeStats, { shopId, hobby })
+      : this.api.invoke(getMyLedgerTradeStats, { hobby });
+  }
+
+  tradeHistory(id: string) {
+    const shopId = this.shopId;
+    return shopId
+      ? this.api.invoke(getShopLedgerTradeHistory, { shopId, id })
+      : this.api.invoke(getMyLedgerTradeHistory, { id });
+  }
+
+  deleteTrade(id: string) {
+    const shopId = this.shopId;
+    return shopId
+      ? this.api.invoke(deleteShopLedgerTrade, { shopId, id })
+      : this.api.invoke(deleteMyLedgerTrade, { id });
+  }
+
+  saveTrade(id: string | null, body: LedgerTradeRequest) {
+    const shopId = this.shopId;
+    if (id) {
+      return shopId
+        ? this.api.invoke(updateShopLedgerTrade, { shopId, id, body })
+        : this.api.invoke(updateMyLedgerTrade, { id, body });
+    }
+    return shopId
+      ? this.api.invoke(addShopLedgerTrade, { shopId, body })
+      : this.api.invoke(addMyLedgerTrade, { body });
   }
 }

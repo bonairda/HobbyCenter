@@ -69,7 +69,8 @@ public class SecurityConfig {
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http, AuthRateLimitFilter rateLimitFilter,
 			com.hobbycenter.shared.security.MfaGuard mfaGuard,
-			@Value("${hobbycenter.security.login-required:true}") boolean loginRequired)
+			@Value("${hobbycenter.security.login-required:true}") boolean loginRequired,
+			@Value("${hobbycenter.security.requests-per-minute:1200}") int requestsPerMinute)
 			throws Exception {
 		http.csrf(csrf -> csrf.disable()) // API stateless con Bearer; la cookie de refresh es SameSite=Strict
 			.cors(Customizer.withDefaults())
@@ -81,9 +82,11 @@ public class SecurityConfig {
 				.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
 			.addFilterBefore(rateLimitFilter,
 					org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter.class)
-			// «Ver como esta persona»: solo lectura (ADR-089)
-			.addFilterAfter(new ImpersonationReadOnlyFilter(),
+			// Tope general por persona (ADR-207)
+			.addFilterAfter(new RequestLimitFilter(requestsPerMinute),
 					org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter.class)
+			// «Ver como esta persona»: solo lectura (ADR-089)
+			.addFilterAfter(new ImpersonationReadOnlyFilter(), RequestLimitFilter.class)
 			// El panel exige la verificación en dos pasos (ADR-093)
 			.addFilterAfter(new AdminMfaFilter(mfaGuard), ImpersonationReadOnlyFilter.class)
 			.authorizeHttpRequests(auth -> auth

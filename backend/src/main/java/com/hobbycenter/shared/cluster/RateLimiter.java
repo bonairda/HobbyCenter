@@ -50,6 +50,17 @@ public class RateLimiter {
 		return count != null && count <= limit;
 	}
 
+	/** La clave ya llegó al límite en esta ventana, sin contar nada: para topes que solo cuentan los fallos. */
+	public boolean exhausted(String key, int limit, Duration window) {
+		long size = window.toMillis();
+		return jdbc.sql("SELECT count(*) > 0 FROM rate_limits WHERE key = :k AND window_start = :w AND count >= :l")
+			.param("k", key.length() > 200 ? key.substring(0, 200) : key)
+			.param("w", Timestamp.from(Instant.ofEpochMilli(clock.millis() / size * size)))
+			.param("l", limit)
+			.query(Boolean.class)
+			.single();
+	}
+
 	/** Borra las ventanas pasadas (cualquier instancia; es idempotente). */
 	@Scheduled(fixedDelay = 10, timeUnit = java.util.concurrent.TimeUnit.MINUTES)
 	void purge() {
