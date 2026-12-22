@@ -59,7 +59,7 @@ const TYPES = [
       </header>
 
       @if (loading()) {
-        <mat-progress-bar mode="indeterminate" />
+        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
       } @else if (notFound()) {
         <p class="muted">{{ t('changelog.empty') }}</p>
       } @else if (current(); as r) {

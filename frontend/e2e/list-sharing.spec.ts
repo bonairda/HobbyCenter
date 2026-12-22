@@ -88,7 +88,7 @@ test('hobby: el inicio enseña lo que hay y lo mío', async ({ page, request }) 
   await expect(page.getByText('Te toca')).toBeVisible();
 });
 
-/** ADR-146 y ADR-147: «Añadir» lleva a algo y solo sale donde toca; una lista sale de otra. */
+/** ADR-146 y ADR-147: «Añadir» lleva a algo; una lista sale de otra. La barra, siempre igual (ADR-217). */
 test('móvil: «Añadir» abre su menú y una lista se hace a partir de otra', async ({
   page,
   request,
@@ -106,9 +106,16 @@ test('móvil: «Añadir» abre su menú y una lista se hace a partir de otra', a
   await login(page, account);
   const bar = page.locator('.shell__bottom-nav');
   const add = bar.getByRole('button', { name: 'Añadir' });
-  await page.goto('/settings');
-  await expect(bar.getByRole('link', { name: 'Buscar' })).toBeVisible();
-  await expect(add).toHaveCount(0);
+  for (const url of ['/settings', '/messages', `/h/gaming/items/${ITEM_ID}`]) {
+    await page.goto(url);
+    await expect(bar.locator('> *')).toHaveText([
+      /Inicio/,
+      /Buscar/,
+      /Explorar/,
+      /Añadir/,
+      /Perfil/,
+    ]);
+  }
   await page.goto('/h/gaming');
   await add.click();
   await expect(page.getByRole('menuitem', { name: 'Buscar en el catálogo' })).toBeVisible();

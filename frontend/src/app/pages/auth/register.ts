@@ -86,7 +86,7 @@ export const USERNAME_PATTERN = /^[A-Za-z0-9_.]{3,30}$/;
             <div class="notice error">{{ t('validation.acceptTerms') }}</div>
           }
           @if (loading()) {
-            <mat-progress-bar mode="indeterminate" />
+            <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
           }
           <div class="actions">
             <button mat-flat-button type="submit" [disabled]="loading()">

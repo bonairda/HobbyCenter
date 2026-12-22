@@ -7,7 +7,7 @@
 - **Selector de hobby** global: cambia el contexto (`/h/:hobby`) y el menú lateral.
 - Layout responsive:
   - **Escritorio**: barra superior (logo, buscador global, selector de hobby, notificaciones, avatar) + menú lateral contextual.
-  - **Móvil**: barra superior compacta + **barra inferior** (Inicio, Buscar, Añadir, Explorar, Perfil); «Añadir» abre un menú y solo sale donde hay algo que añadir ([ADR-147](08-registro-decisiones.md#adr-147)); en las cartas, un botón grande de «Escanear» en lugar de «Explorar» ([ADR-151](08-registro-decisiones.md#adr-151)). El enlace de vuelta de una ficha lleva a la pantalla de la que se vino ([ADR-154](08-registro-decisiones.md#adr-154)). En la ficha (quien puede editarla) y en su formulario se sueltan imágenes arrastradas ([ADR-156](08-registro-decisiones.md#adr-156)) + menú lateral en *drawer*.
+  - **Móvil**: barra superior compacta + **barra inferior** (Inicio, Buscar, Añadir, Explorar, Perfil); siempre cinco botones en el mismo sitio ([ADR-217](08-registro-decisiones.md#adr-217)); «Añadir» abre un menú ([ADR-147](08-registro-decisiones.md#adr-147)); en las cartas, un botón grande de «Escanear» en lugar de «Explorar» ([ADR-151](08-registro-decisiones.md#adr-151)). El enlace de vuelta de una ficha lleva a la pantalla de la que se vino ([ADR-154](08-registro-decisiones.md#adr-154)). En la ficha (quien puede editarla) y en su formulario se sueltan imágenes arrastradas ([ADR-156](08-registro-decisiones.md#adr-156)) + menú lateral en *drawer*.
 - Guards de Angular: `memberGuard` (todas las rutas exigen cuenta salvo las marcadas con `data: OPEN`, [ADR-130](08-registro-decisiones.md#adr-130)), `authGuard`, `permissionGuard(code)`, `entitlementGuard(feature)` (redirige a pantalla de *upgrade*), `moduleGuard(module)` (404 si el hobby no tiene el módulo).
 
 ## Mapa de rutas
@@ -321,6 +321,11 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 - **`/dashboards`:** «De otras personas», con «Usar este panel», que también está en `/d/:id`.
 - **Inicio de un hobby:** «Personalizar» elige sus pestañas y qué bloques salen. En Ajustes → Apariencia, el tamaño de las tarjetas y el ancho de la pantalla.
 - **`/admin/performance` «Rendimiento»**, en Sistema, junto a la auditoría.
+
+## 0.28.8 · Escáner en directo ([ADR-216](08-registro-decisiones.md#adr-216) a [ADR-218](08-registro-decisiones.md#adr-218))
+
+- **`/h/:hobby/scan`:** reconoce la carta mientras se enseña y pone su nombre encima de la imagen. Al cogerla sale una ventana en el centro para elegir cuál es, su idioma y su estado, y confirmarla; «Confirmar cada carta» la quita.
+- **En el móvil, con la cámara abierta**, solo se ve el escáner.
 
 ## 0.28.7 · Escanear muchas cartas ([ADR-213](08-registro-decisiones.md#adr-213) a [ADR-215](08-registro-decisiones.md#adr-215))
 

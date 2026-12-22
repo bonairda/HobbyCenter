@@ -103,7 +103,7 @@ type Filter = '' | 'DIRECT' | 'MARKETPLACE' | 'RESERVATION' | 'SUPPORT';
           }
         </ul>
       } @else {
-        <mat-progress-bar mode="indeterminate" />
+        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
       }
     </ng-container>
   `,

@@ -52,13 +52,60 @@ async function fakeCamera(
   );
 }
 
+/** Sin la ventana de cada carta: muchas seguidas. */
+const inARow = (page: Page) =>
+  page.addInitScript(() => {
+    if (!localStorage.getItem('hc.scan.cards'))
+      localStorage.setItem('hc.scan.cards', JSON.stringify({ confirm: false }));
+  });
+
 const CARD = ['R 0284', 'EEE • EN   © 2026 Wizards of the Coast'];
+
+test('cada carta se confirma en medio de la pantalla @mobile', async ({ page, request }) => {
+  await fakeCamera(page, 'Carta MAGIC E2E', CARD, true);
+  await login(page, await registerVerified(request));
+  await page.goto('/h/tcg/scan?section=MAGIC');
+  if (test.info().project.name !== 'mobile') {
+    await page.getByRole('button', { name: 'Activar cámara' }).click();
+  }
+  await expect(page.locator('.outline .good')).toBeVisible();
+  await page.getByRole('button', { name: 'Hacer foto' }).click();
+  const popup = page.getByRole('dialog');
+  await expect(popup).toContainText('¿Es esta carta?', { timeout: 45_000 });
+  await expect(popup).toContainText('Carta MAGIC E2E');
+  await popup.getByRole('combobox', { name: 'Estado' }).click();
+  await page.getByRole('option', { name: 'Casi nuevo' }).click();
+  await popup.getByRole('combobox', { name: 'Idioma' }).click();
+  await page.getByRole('option', { name: 'Inglés' }).click();
+  await expect(popup.getByRole('combobox', { name: 'Idioma' })).toContainText('Inglés');
+  await page.screenshot({ path: `test-results/scan-confirm-${test.info().project.name}.png` });
+  const reviewed = page.waitForResponse((r) => r.url().endsWith('/me/scans/reviewed') && r.ok());
+  await popup.getByRole('button', { name: 'Confirmar' }).click();
+  await reviewed;
+  await expect(popup).toHaveCount(0);
+  await expect(page.locator('.camera.on')).toBeVisible();
+  await page.goto('/h/tcg/scan/review?section=MAGIC');
+  await expect(page.getByText('No queda ninguna carta por revisar')).toBeVisible();
+
+  // «Quitar» la saca de la colección
+  await page.goto('/h/tcg/scan?section=MAGIC');
+  if (test.info().project.name !== 'mobile') {
+    await page.getByRole('button', { name: 'Activar cámara' }).click();
+  }
+  await expect(page.locator('.outline .good')).toBeVisible();
+  await page.getByRole('button', { name: 'Hacer foto' }).click();
+  await expect(popup).toContainText('2 copias', { timeout: 45_000 });
+  await popup.getByRole('button', { name: 'Quitar' }).click();
+  await expect(popup).toHaveCount(0);
+  await expect(page.locator('.tray > li')).toHaveCount(0);
+});
 
 test('escanear y revisar: entra sola, con su idioma, y se da por buena @mobile', async ({
   page,
   request,
 }) => {
   await fakeCamera(page, 'Carta MAGIC E2E', CARD, true);
+  await inARow(page);
   await login(page, await registerVerified(request));
   await page.goto('/h/tcg/scan?section=MAGIC');
   // En un móvil se abre sola (ADR-151)
@@ -74,6 +121,9 @@ test('escanear y revisar: entra sola, con su idioma, y se da por buena @mobile',
   await expect(tray.first()).toContainText('Carta MAGIC E2E', { timeout: 45_000 });
   await expect(tray.first()).toContainText('Español', { timeout: 30_000 });
   await page.screenshot({ path: `test-results/scan-tray-${test.info().project.name}.png` });
+
+  // En un móvil la cámara tapa la lista: se cierra (ADR-217)
+  await page.getByRole('button', { name: 'Detener' }).click();
 
   // Otra copia, y deshacerla
   await tray.first().getByRole('button', { name: 'Añadir otra copia' }).click();
@@ -108,6 +158,7 @@ test('sola y torcida: hace la foto cuando está quieta y no repite la misma', as
   request,
 }) => {
   await fakeCamera(page, 'Carta MAGIC E2E', CARD, true, { x: 190, y: 560, scale: 0.85, tilt: -4 });
+  await inARow(page);
   await login(page, await registerVerified(request));
   await page.goto('/h/tcg/scan?section=MAGIC');
   await page.getByRole('switch', { name: 'Automático' }).waitFor({ state: 'detached' });
@@ -128,6 +179,7 @@ test('sola y torcida: hace la foto cuando está quieta y no repite la misma', as
 
 test('una que no se reconoce no se añade: se busca a mano', async ({ page, request }) => {
   await fakeCamera(page, '~ ~ ~', ['- - -']);
+  await inARow(page);
   await login(page, await registerVerified(request));
   await page.goto('/h/tcg/scan?section=MAGIC');
   await page.getByRole('button', { name: 'Activar cámara' }).click();
@@ -157,6 +209,7 @@ test('varias fotos de la galería a la vez, y descartar deja la colección como 
   request,
 }) => {
   await fakeCamera(page, 'Carta MAGIC E2E', CARD, true);
+  await inARow(page);
   await login(page, await registerVerified(request));
   await page.goto('/h/tcg/scan?section=MAGIC');
   const photo = await page.evaluate(async () => {

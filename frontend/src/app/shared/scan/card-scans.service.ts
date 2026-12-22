@@ -3,6 +3,7 @@ import { computed, effect, inject, Injectable, signal, untracked } from '@angula
 import { Api } from '../../api/api';
 import { addCardScan } from '../../api/fn/card-scans-controller/add-card-scan';
 import { changeCardScans } from '../../api/fn/card-scans-controller/change-card-scans';
+import { reviewCardScans } from '../../api/fn/card-scans-controller/review-card-scans';
 import { undoCardScan } from '../../api/fn/card-scans-controller/undo-card-scan';
 import { findItemsByText } from '../../api/fn/item-scan-controller/find-items-by-text';
 import { CardScanRequest } from '../../api/models/card-scan-request';
@@ -45,6 +46,8 @@ export interface ScanEntry {
   condition?: CardCondition;
   sure: boolean;
   copies: number;
+  /** Dada por buena en la ventana: ya no queda por revisar. */
+  confirmed: boolean;
   error: string | null;
 }
 
@@ -82,6 +85,8 @@ export class CardScans {
   readonly full = computed(() => this.waiting() >= MAX_WAITING);
 
   private readonly shots = new Map<string, Shot>();
+  /** Las que la cámara ya había reconocido en directo (ADR-218). */
+  private readonly given = new Map<string, ScanTextView>();
   /** Con el idioma ya decidido: elegido para todas o cambiado a mano. */
   private readonly fixed = new Set<string>();
   /** Peticiones que se repiten tal cual si fallan: el servidor reconoce el id y no añade otra copia. */
@@ -89,6 +94,8 @@ export class CardScans {
   private texts: { id: string; image: HTMLCanvasElement }[] = [];
   private working = false;
   private readingTexts = false;
+  /** De la que se está leyendo el idioma. */
+  private readingText: string | null = null;
 
   constructor() {
     const auth = inject(AuthService);
@@ -97,14 +104,24 @@ export class CardScans {
     });
   }
 
-  /** Una foto nueva. @returns su id; null si hay demasiadas esperando */
-  push(shot: Shot, options: ScanOptions): string | null {
+  /** Qué carta es la de ese dibujo, sin guardar nada: lo que pregunta la cámara en directo. */
+  see(place: { hobby: string; section?: string }, picture: string): Promise<ScanTextView> {
+    return this.search(place, '', '', picture);
+  }
+
+  /**
+   * Una foto nueva.
+   * @param known lo que ya se sabe de ella
+   * @returns su id; null si hay demasiadas esperando
+   */
+  push(shot: Shot, options: ScanOptions, known?: ScanTextView | null): string | null {
     if (this.full()) {
       discard(shot.photo);
       return null;
     }
     const entry = this.entry(options);
     this.shots.set(entry.id, shot);
+    if (known) this.given.set(entry.id, known);
     if (options.language) this.fixed.add(entry.id);
     this.show(entry);
     void this.work();
@@ -151,6 +168,35 @@ export class CardScans {
   async setLanguage(id: string, language: string): Promise<boolean> {
     this.fixed.add(id);
     return this.change(id, { language });
+  }
+
+  async setCondition(id: string, condition: CardCondition): Promise<boolean> {
+    const ok = await this.change(id, { condition });
+    if (ok) this.patch(id, { condition });
+    return ok;
+  }
+
+  /** Está bien. Si aún se está leyendo su idioma, se da por revisada al terminar. */
+  confirm(id: string): void {
+    this.patch(id, { confirmed: true });
+    void this.settle(id);
+  }
+
+  private async settle(id: string): Promise<void> {
+    const entry = this.find(id);
+    if (!entry?.confirmed || entry.state !== 'added' || !entry.card) return;
+    if (this.readingText === id || this.texts.some((t) => t.id === id)) return;
+    try {
+      await this.api.invoke(reviewCardScans, { body: { ids: [id] } });
+    } catch {
+      // Sigue en la colección, por revisar
+      return this.patch(id, { confirmed: false });
+    }
+    const item = entry.card.id;
+    if (this.entries().some((e) => e.id !== id && e.card?.id === item && !e.confirmed)) return;
+    // Con más copias puede quedar otra por revisar de otro día: lo dice el servidor
+    if (this.mine.quantity(item) > 1) void this.mine.reload();
+    else this.mine.setToReview(item, false);
   }
 
   /** Fuera: si había entrado en la colección, sale esa copia. */
@@ -206,10 +252,19 @@ export class CardScans {
       found = await this.recognise(entry, shot);
     } catch (e) {
       // La foto se queda para volver a intentarlo
+      if (this.answered(entry.id)) return this.release(entry.id);
       const error = e instanceof HttpErrorResponse ? problemKey(e) : 'scan.ocrFailed';
       return this.patch(entry.id, { state: 'failed', error });
     }
-    if (!this.find(entry.id)) return this.release(entry.id);
+    // La han quitado, o ya han dicho cuál es mientras se leía
+    if (this.answered(entry.id)) {
+      const now = this.find(entry.id);
+      if (now && found && !now.confirmed && !this.fixed.has(entry.id)) {
+        this.keepText(entry.id, shot, found.quad);
+        void this.readTexts();
+      }
+      return this.release(entry.id);
+    }
     const items = found?.view.items ?? [];
     if (!found || !items.length) {
       this.release(entry.id);
@@ -233,6 +288,10 @@ export class CardScans {
     await this.save(entry.id, card ?? null, others, !!known);
   }
 
+  private answered(id: string): boolean {
+    return !this.find(id) || this.bodies.has(id);
+  }
+
   /**
    * Primero el dibujo, con cada sitio donde puede estar la carta; casi siempre basta con el primero.
    * El texto (lento) solo si lo llevan varias cartas, o si no se ha reconocido.
@@ -243,7 +302,9 @@ export class CardScans {
   ): Promise<{ view: ScanTextView; quad: number } | null> {
     let best: { view: ScanTextView; quad: number } | null = null;
     let picture: string | null = null;
-    for (let quad = 0; quad < shot.quads.length; quad++) {
+    const given = this.given.get(entry.id);
+    if (given) best = { view: given, quad: 0 };
+    for (let quad = 0; !given && quad < shot.quads.length; quad++) {
       const drawn = this.reader.picture(shot, quad);
       if (!drawn) continue;
       const view = await this.search(entry, '', '', drawn);
@@ -255,6 +316,9 @@ export class CardScans {
     }
     if (best?.view.exactItemId) return best;
     const quad = best?.quad ?? 0;
+    // Mientras se lee el texto ya se puede elegir entre las que más se parecen
+    if (best?.view.items.length) this.patch(entry.id, { alternatives: best.view.items });
+    picture ??= this.reader.picture(shot, quad);
     const read = await this.reader.texts(shot, quad, !best?.view.sameArt);
     if (!/[a-z]{3}/i.test(read.text) && !/\d{2}/.test(read.footer)) return best;
     const view = await this.search(entry, read.text, read.footer, picture);
@@ -262,7 +326,7 @@ export class CardScans {
   }
 
   private search(
-    entry: ScanEntry,
+    entry: { hobby: string; section?: string },
     text: string,
     footer: string,
     picture: string | null,
@@ -322,7 +386,7 @@ export class CardScans {
 
   private async change(
     id: string,
-    change: { itemId?: string; language?: string },
+    change: { itemId?: string; language?: string; condition?: CardCondition },
     before: ScanCard | null = null,
   ): Promise<boolean> {
     try {
@@ -365,7 +429,11 @@ export class CardScans {
 
   private keepText(id: string, shot: Shot, quad: number): void {
     this.texts.push({ id, image: this.reader.rules(shot, quad) });
-    while (this.texts.length > MAX_TEXTS) discard(this.texts.shift()?.image);
+    while (this.texts.length > MAX_TEXTS) {
+      const left = this.texts.shift()!;
+      discard(left.image);
+      void this.settle(left.id);
+    }
   }
 
   /** Uno a uno y sin prisa: la carta ya está añadida. */
@@ -375,6 +443,9 @@ export class CardScans {
     try {
       for (let next = this.texts.shift(); next; next = this.texts.shift()) {
         const { id, image } = next;
+        this.readingText = id;
+        // Primero, reconocer: el idioma no hace esperar a la carta siguiente
+        while (this.waiting()) await new Promise((r) => setTimeout(r, 100));
         try {
           const state = this.find(id)?.state;
           if (this.fixed.has(id) || !state || state === 'unknown') continue;
@@ -390,6 +461,8 @@ export class CardScans {
           // Sin idioma: se pone al revisarla
         } finally {
           discard(image);
+          this.readingText = null;
+          void this.settle(id);
         }
       }
     } finally {
@@ -412,6 +485,7 @@ export class CardScans {
       condition: o.condition,
       sure: false,
       copies: 0,
+      confirmed: false,
       error: null,
     };
   }
@@ -438,6 +512,7 @@ export class CardScans {
   private release(id: string): void {
     discard(this.shots.get(id)?.photo);
     this.shots.delete(id);
+    this.given.delete(id);
   }
 
   private forget(): void {

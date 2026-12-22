@@ -81,7 +81,7 @@ const HEIGHTS = [1, 2, 3, 4];
   template: `
     <ng-container *transloco="let t">
       @if (loading()) {
-        <mat-progress-bar mode="indeterminate" />
+        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
       }
       @if (dashboard(); as d) {
         <header class="head">

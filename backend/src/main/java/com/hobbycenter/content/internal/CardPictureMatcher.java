@@ -34,16 +34,16 @@ class CardPictureMatcher {
 	static final Duration KEEP = Duration.ofMinutes(5);
 
 	/** Candidatos que pasan de la comparación gruesa a la fina. */
-	static final int SHORTLIST = 200;
+	static final int SHORTLIST = 300;
 
 	/** Candidatos que se devuelven. */
 	static final int RESULTS = 10;
 
 	/** Parecido mínimo para devolver un candidato. */
-	static final double MIN_SCORE = 0.55;
+	static final double MIN_SCORE = 0.65;
 
 	/** Parecido para darlo por reconocido (si además ninguno de otro dibujo se acerca). */
-	static final double CONFIDENT = 0.80;
+	static final double CONFIDENT = 0.85;
 
 	/** Distancia mínima con el primero de otro dibujo para darlo por reconocido. */
 	static final double MARGIN = 0.06;

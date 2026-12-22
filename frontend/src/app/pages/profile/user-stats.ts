@@ -273,6 +273,7 @@ import { LanguageService } from '../../core/i18n/language.service';
                         <mat-progress-bar
                           mode="determinate"
                           [value]="height(b.progress, b.threshold)"
+                          [attr.aria-label]="b.name"
                         />
                         <span class="muted small">{{ b.progress }} / {{ b.threshold }}</span>
                       }

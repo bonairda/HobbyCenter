@@ -243,6 +243,11 @@ test.describe('escanear en el móvil (ADR-151)', () => {
       ratio: 1,
     });
     await page.screenshot({ path: 'test-results/scan-camera.png' });
+    // Con la cámara abierta, solo el escáner (ADR-217)
+    await expect(bar).toBeHidden();
+    await expect(page.locator('.shell__toolbar')).toBeHidden();
+    await page.getByRole('button', { name: 'Detener' }).click();
+    await expect(bar).toBeVisible();
     // Donde no se escanea, no sale
     await page.goto('/h/gaming');
     await expect(bar.getByRole('link', { name: 'Explorar' })).toBeVisible();

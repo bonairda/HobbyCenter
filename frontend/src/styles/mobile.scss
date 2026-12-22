@@ -128,3 +128,78 @@ html:has(.shell__bottom-nav) {
     }
   }
 }
+
+// --- Escáner (ADR-217) ---------------------------------------------------------------------
+// Con la cámara abierta en un móvil solo se ve el escáner: la imagen, el botón y sus opciones.
+@media (max-width: 767.98px), (max-height: 500px) and (pointer: coarse) {
+  html:has(.hc-scan-stage.on) {
+    --hc-bottom-dock: 0px;
+
+    :is(.shell__toolbar, .shell__sidenav, .shell__bottom-nav, hc-hobby-tabs, hc-to-top) {
+      display: none;
+    }
+
+    .shell mat-sidenav-content {
+      margin-left: 0 !important;
+    }
+  }
+
+  html body .hc-scan-stage.on {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+    overflow-y: auto;
+    padding: env(safe-area-inset-top, 0px) 0 calc(12px + env(safe-area-inset-bottom, 0px));
+    // Oscuro con cualquier tema, como la cámara del móvil
+    color-scheme: dark;
+    background: #000;
+    color: #fff;
+
+    hc-scan-camera {
+      flex: none;
+      width: 100%;
+      margin: auto 0;
+    }
+
+    .camera {
+      width: 100%;
+      margin-inline: auto;
+      border-radius: 0;
+    }
+
+    .camera.card {
+      max-width: min(100vw, (100dvh - 170px) * 0.75);
+    }
+
+    .save-bar {
+      position: static;
+      flex: none;
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      padding: 0 16px;
+      border: 0;
+      background: none;
+      box-shadow: none;
+      backdrop-filter: none;
+    }
+
+    .modes {
+      flex: none;
+      margin: 0 auto;
+    }
+
+    :is(.save-bar .mat-mdc-icon-button, .hint) {
+      color: #fff;
+    }
+
+    .mat-mdc-slide-toggle {
+      --mat-slide-toggle-label-text-color: #fff;
+    }
+  }
+}

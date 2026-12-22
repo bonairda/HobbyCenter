@@ -33,7 +33,7 @@ import { EmptyState } from './states';
         }
       </div>
       @if (loading()) {
-        <mat-progress-bar mode="indeterminate" />
+        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
       }
       @if (!loading() && activities().length === 0) {
         @if (username()) {

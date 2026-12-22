@@ -52,7 +52,7 @@ import { problemCode } from '../../core/errors/problem';
             />
           </mat-form-field>
           @if (loading()) {
-            <mat-progress-bar mode="indeterminate" />
+            <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
           }
           <div class="actions">
             <button mat-flat-button type="submit" [disabled]="loading()">
@@ -125,7 +125,7 @@ import { problemCode } from '../../core/errors/problem';
             </button>
           </mat-form-field>
           @if (loading()) {
-            <mat-progress-bar mode="indeterminate" />
+            <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
           }
           <div class="actions">
             <button mat-flat-button type="submit" [disabled]="loading()">

@@ -139,6 +139,6 @@ export function glance(pixels: Pixels, quad: Quad): Float32Array {
 }
 
 /** Dos vistazos son de la misma carta. */
-export function sameGlance(a: Float32Array, b: Float32Array): boolean {
-  return a.reduce((sum, v, i) => sum + v * b[i], 0) > 0.9;
+export function sameGlance(a: Float32Array, b: Float32Array, min = 0.9): boolean {
+  return a.reduce((sum, v, i) => sum + v * b[i], 0) > min;
 }

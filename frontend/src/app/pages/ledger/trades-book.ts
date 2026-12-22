@@ -99,7 +99,7 @@ const SIZE = 20;
           <button mat-button (click)="load()">{{ t('common.retry') }}</button>
         </p>
       } @else if (!stats()) {
-        <mat-progress-bar mode="indeterminate" />
+        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
       }
 
       @if (stats(); as s) {
@@ -273,7 +273,7 @@ const SIZE = 20;
                   <p class="muted">{{ t('ledger.trades.tooSoon') }}</p>
                 }
               } @else {
-                <mat-progress-bar mode="indeterminate" />
+                <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
               }
             }
           </article>

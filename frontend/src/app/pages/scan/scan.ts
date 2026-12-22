@@ -132,53 +132,56 @@ function clean(text: string, max: number): string {
         <hc-card-scan [hobby]="hobby()" [section]="section()?.code" />
       } @else if (detail() || section() === null) {
         <p class="hint">{{ mode() === 'code' ? t('scan.hintCode') : t('scan.hintText') }}</p>
-        <hc-scan-camera
-          #camera
-          [portrait]="mode() === 'text'"
-          [autoOpen]="!searched()"
-          (opened)="watch()"
-        >
-          <div class="frame" #codeZone [class.text]="mode() === 'text'"></div>
-        </hc-scan-camera>
+        <div class="hc-scan-stage" [class.on]="camera.on()">
+          <hc-scan-camera
+            #camera
+            [portrait]="mode() === 'text'"
+            [autoOpen]="!searched()"
+            (opened)="watch()"
+          >
+            <div class="frame" #codeZone [class.text]="mode() === 'text'"></div>
+          </hc-scan-camera>
 
-        <!-- Con la cámara abierta, «Leer» siempre a la vista -->
-        <div [class]="camera.on() ? 'save-bar' : 'buttons'">
-          @if (camera.on()) {
-            <button mat-icon-button (click)="camera.stop()" [attr.aria-label]="t('scan.stop')">
-              <mat-icon>videocam_off</mat-icon>
-            </button>
-            @if (mode() === 'text') {
-              <button mat-flat-button (click)="readFrame()" [disabled]="busy()">
-                <mat-icon>document_scanner</mat-icon>{{ t('scan.read') }}
+          <!-- Con la cámara abierta, «Leer» siempre a la vista -->
+          <div [class]="camera.on() ? 'save-bar' : 'buttons'">
+            @if (camera.on()) {
+              <button mat-icon-button (click)="camera.stop()" [attr.aria-label]="t('scan.stop')">
+                <mat-icon>videocam_off</mat-icon>
+              </button>
+              @if (mode() === 'text') {
+                <button mat-flat-button (click)="readFrame()" [disabled]="busy()">
+                  <mat-icon>document_scanner</mat-icon>{{ t('scan.read') }}
+                </button>
+              }
+              <button mat-icon-button (click)="photo.click()" [attr.aria-label]="t('scan.photo')">
+                <mat-icon>image</mat-icon>
+              </button>
+            } @else {
+              <button mat-flat-button (click)="camera.start()">
+                <mat-icon>photo_camera</mat-icon>{{ t(searched() ? 'scan.again' : 'scan.start') }}
+              </button>
+              <button mat-stroked-button (click)="photo.click()">
+                <mat-icon>image</mat-icon>{{ t('scan.photo') }}
               </button>
             }
-            <button mat-icon-button (click)="photo.click()" [attr.aria-label]="t('scan.photo')">
-              <mat-icon>image</mat-icon>
-            </button>
-          } @else {
-            <button mat-flat-button (click)="camera.start()">
-              <mat-icon>photo_camera</mat-icon>{{ t(searched() ? 'scan.again' : 'scan.start') }}
-            </button>
-            <button mat-stroked-button (click)="photo.click()">
-              <mat-icon>image</mat-icon>{{ t('scan.photo') }}
-            </button>
+            <input
+              #photo
+              type="file"
+              hidden
+              hcNativePhoto
+              accept="image/*"
+              (change)="fromPhoto($event)"
+            />
+          </div>
+          @if (busy()) {
+            <mat-progress-bar
+              [mode]="progress() > 0 ? 'determinate' : 'indeterminate'"
+              [value]="progress() * 100"
+              [attr.aria-label]="t('common.loading')"
+            />
+            <p class="hint">{{ mode() === 'text' ? t('scan.reading') : t('scan.searching') }}</p>
           }
-          <input
-            #photo
-            type="file"
-            hidden
-            hcNativePhoto
-            accept="image/*"
-            (change)="fromPhoto($event)"
-          />
         </div>
-        @if (busy()) {
-          <mat-progress-bar
-            [mode]="progress() > 0 ? 'determinate' : 'indeterminate'"
-            [value]="progress() * 100"
-          />
-          <p class="hint">{{ mode() === 'text' ? t('scan.reading') : t('scan.searching') }}</p>
-        }
 
         @if (mode() === 'code') {
           <form class="manual" (submit)="$event.preventDefault(); lookupCode(codeInput.value)">

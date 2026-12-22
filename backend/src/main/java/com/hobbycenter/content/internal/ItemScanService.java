@@ -275,7 +275,7 @@ class ItemScanService {
 	}
 
 	/** Parecido del dibujo que basta si además se ha leído el nombre de esa carta. */
-	private static final double DRAWN_AND_NAMED = 0.62;
+	private static final double DRAWN_AND_NAMED = 0.72;
 
 	/**
 	 * Un brillo tapa parte del dibujo y no basta por sí solo; con el nombre leído, sí: de las cartas que se
@@ -303,7 +303,7 @@ class ItemScanService {
 		if (seen.confident() && seen.sameArt().contains(id)) {
 			return 3;
 		}
-		return Math.max(0, seen.scoreOf(id) - 0.5) * 4;
+		return Math.max(0, seen.scoreOf(id) - 0.6) * 4;
 	}
 
 	/**

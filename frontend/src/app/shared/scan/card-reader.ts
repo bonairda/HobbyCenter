@@ -5,6 +5,12 @@ import { cardTextLanguage } from './card-text-language';
 /** Lo que se saca de la foto de una carta, todo en el dispositivo (ADR-059). */
 @Injectable({ providedIn: 'root' })
 export class CardReader {
+  /** Prepara el lector de texto (unos megas la primera vez) antes de que haga falta. */
+  async warmUp(): Promise<void> {
+    const { warmUpOcr } = await import('./ocr');
+    await warmUpOcr();
+  }
+
   picture(shot: Shot, quad: number): string | null {
     return shotPicture(shot, shot.quads[quad]);
   }

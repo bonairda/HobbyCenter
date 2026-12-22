@@ -3284,7 +3284,7 @@
     "pending": "{count, plural, one {Hay 1 carta escaneada por revisar} other {Hay # cartas escaneadas por revisar}}",
     "reviewThem": "Revisar",
     "cards": {
-      "hint": "Pon una carta en el marco y haz la foto; sigue con la siguiente sin esperar. Cada carta se añade sola a tu colección y queda marcada para revisar. Las fotos no salen del móvil y se borran al leerlas.",
+      "hint": "Pon una carta en el marco y haz la foto. La carta se añade a tu colección: confírmala en la ventana, o quita «Confirmar cada carta» para escanear muchas seguidas y revisarlas al final. Las fotos no salen del móvil y se borran al leerlas.",
       "anyLanguage": "Leerlo en la carta",
       "looking": "Pon la carta en el marco",
       "far": "Acércala un poco",
@@ -3336,6 +3336,20 @@
       "remove": "Quitarla de la colección",
       "chooseFirst": "Primero elige qué carta es",
       "done": "{count, plural, one {1 carta revisada} other {# cartas revisadas}}"
+    },
+    "confirm": {
+      "each": "Confirmar cada carta",
+      "title": "¿Es esta carta?",
+      "choose": "¿Cuál es la tuya?",
+      "repeated": "Es la misma que la anterior",
+      "unknown": "No se ha reconocido",
+      "others": "Si no es esa, elige otra:",
+      "ok": "Confirmar",
+      "done": "Confirmada",
+      "another": "Añadir otra copia",
+      "remove": "Quitar",
+      "search": "Buscar",
+      "later": "Cerrar y revisar luego"
     }
   },
   "changelog": {

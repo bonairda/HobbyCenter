@@ -116,7 +116,7 @@ export type CardResultAnswer = 'again' | undefined;
           }
         }
         @if (busy()) {
-          <mat-progress-bar mode="indeterminate" />
+          <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
         }
       </mat-dialog-content>
       <mat-dialog-actions>

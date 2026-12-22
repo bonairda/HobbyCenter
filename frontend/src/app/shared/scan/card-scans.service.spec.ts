@@ -4,8 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { commonProviders, FakeApi } from '../../../testing/fakes';
 import { addCardScan } from '../../api/fn/card-scans-controller/add-card-scan';
 import { changeCardScans } from '../../api/fn/card-scans-controller/change-card-scans';
+import { reviewCardScans } from '../../api/fn/card-scans-controller/review-card-scans';
 import { undoCardScan } from '../../api/fn/card-scans-controller/undo-card-scan';
 import { findItemsByText } from '../../api/fn/item-scan-controller/find-items-by-text';
+import { ScanTextView } from '../../api/models/scan-text-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { MyItems } from '../../core/collection/my-items.service';
 import { CardReader } from './card-reader';
@@ -20,6 +22,8 @@ describe('CardScans (ADR-215)', () => {
   let scans: CardScans;
   let language: string | null;
   let pictures: string[];
+  let texts: Promise<{ text: string; footer: string }>;
+  let reading: Promise<void>;
   const copies = new Map<string, number>();
   const mine = {
     quantity: (id: string) => copies.get(id) ?? 0,
@@ -33,6 +37,8 @@ describe('CardScans (ADR-215)', () => {
   beforeEach(() => {
     language = null;
     pictures = ['a'];
+    texts = Promise.resolve({ text: '', footer: '25/198' });
+    reading = Promise.resolve();
     copies.clear();
     answers = { a: { items: [card('a'), card('b')], exactItemId: 'a', seen: true } };
     api = new FakeApi()
@@ -62,6 +68,7 @@ describe('CardScans (ADR-215)', () => {
           sure: true,
         },
       ])
+      .on(reviewCardScans, () => null)
       .on(undoCardScan, () => null);
     TestBed.configureTestingModule({
       providers: [
@@ -73,8 +80,8 @@ describe('CardScans (ADR-215)', () => {
           useValue: {
             picture: (_: Shot, quad: number) => pictures[quad],
             rules: () => ({ width: 1, height: 1 }),
-            texts: async () => ({ text: '', footer: '25/198' }),
-            language: async () => language,
+            texts: () => texts,
+            language: async () => (await reading, language),
           },
         },
       ],
@@ -167,6 +174,43 @@ describe('CardScans (ADR-215)', () => {
     await vi.waitFor(() => expect(states()).toEqual(['added:a']));
     const sent = api.callsTo(addCardScan) as { body: { id: string } }[];
     expect(sent[0].body.id).toBe(sent[1].body.id);
+  });
+
+  it('la reconocida en directo entra sin volver a preguntar (ADR-218)', async () => {
+    const known = { items: [card('a')], exactItemId: 'a', seen: true } as unknown as ScanTextView;
+    scans.push(shot(), options, known);
+    await done();
+    expect(states()).toEqual(['added:a']);
+    expect(api.callsTo(findItemsByText)).toEqual([]);
+  });
+
+  it('mientras se lee el texto ya se puede elegir, y lo leído no lo cambia', async () => {
+    answers['a'] = { items: [card('a'), card('b')] };
+    answers['25/198'] = { items: [card('a')], exactItemId: 'a', seen: true };
+    let read!: (t: { text: string; footer: string }) => void;
+    texts = new Promise((r) => (read = r));
+    scans.push(shot(), options);
+    await vi.waitFor(() => expect(scans.entries()[0].alternatives).toHaveLength(2));
+    await scans.choose(scans.entries()[0].id, card('b'));
+    read({ text: '', footer: '25/198' });
+    await new Promise((r) => setTimeout(r, 5));
+    expect(states()).toEqual(['added:b']);
+    expect(api.callsTo(addCardScan)).toHaveLength(1);
+  });
+
+  it('confirmarla la da por revisada cuando se ha leído su idioma (ADR-216)', async () => {
+    language = 'EN';
+    let read!: () => void;
+    reading = new Promise((r) => (read = r));
+    scans.push(shot(), options);
+    await done();
+    const { id } = scans.entries()[0];
+    scans.confirm(id);
+    await new Promise((r) => setTimeout(r, 5));
+    expect(api.callsTo(reviewCardScans)).toEqual([]);
+    read();
+    await vi.waitFor(() => expect(api.callsTo(reviewCardScans)).toEqual([{ body: { ids: [id] } }]));
+    expect(scans.entries()[0].language).toBe('EN');
   });
 
   it('con demasiadas esperando no guarda más fotos', async () => {

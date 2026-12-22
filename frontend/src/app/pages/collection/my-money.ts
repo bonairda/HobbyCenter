@@ -66,7 +66,7 @@ interface Row {
           <button mat-button (click)="load()">{{ t('common.retry') }}</button>
         </p>
       } @else if (!data()) {
-        <mat-progress-bar mode="indeterminate" />
+        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
       }
       @if (data(); as d) {
         @if (hobbies().length > 1) {

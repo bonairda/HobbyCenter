@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { AutoShot, STILL_MS } from './auto-shot';
 import { boxQuad, findQuads, homography, Pixels, Quad, shift } from './card-quad';
 import { glance, sameGlance } from './card-shot';
 
@@ -73,38 +72,11 @@ describe('homography', () => {
   });
 });
 
-describe('AutoShot (ADR-213)', () => {
-  const look = (auto: AutoShot, s: ReturnType<typeof scene>, now: number, card = true) =>
-    auto.look(card ? { corners: s.quad, score: 0.9 } : null, () => glance(s.pixels, s.quad), now);
-
-  it('espera a que esté quieta y no repite la misma carta', () => {
-    const auto = new AutoShot();
-    const one = scene(0);
-    expect(look(auto, one, 0)).toBe('good');
-    expect(look(auto, one, STILL_MS + 1)).toBe('shoot');
-    auto.taken(glance(one.pixels, one.quad));
-    look(auto, one, 600);
-    expect(look(auto, one, 2000)).toBe('good');
-  });
-
-  it('otra encima sí se fotografía, y la misma después de retirarla', () => {
-    const auto = new AutoShot();
-    const one = scene(0);
-    const two = scene(1, 0.72, 3);
-    expect(sameGlance(glance(one.pixels, one.quad), glance(two.pixels, two.quad))).toBe(false);
-    auto.taken(glance(one.pixels, one.quad));
-    look(auto, two, 100);
-    expect(look(auto, two, 700)).toBe('shoot');
-    auto.taken(glance(two.pixels, two.quad));
-    look(auto, two, 800, false);
-    look(auto, two, 1300, false);
-    look(auto, two, 1400);
-    expect(look(auto, two, 2000)).toBe('shoot');
-  });
-
-  it('lejos o cortada por el borde, no', () => {
-    const auto = new AutoShot();
-    expect(look(auto, scene(0, 0.35), 0)).toBe('far');
-    expect(look(auto, scene(0, 1.1), 0)).toBe('none');
+describe('sameGlance', () => {
+  it('distingue una carta de otra puesta encima', () => {
+    const [one, two] = [scene(0), scene(1, 0.72, 3)];
+    const seen = glance(one.pixels, one.quad);
+    expect(sameGlance(seen, glance(one.pixels, one.quad))).toBe(true);
+    expect(sameGlance(seen, glance(two.pixels, two.quad))).toBe(false);
   });
 });

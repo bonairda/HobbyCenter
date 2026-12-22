@@ -150,7 +150,7 @@ interface Image {
                   }
                 </div>
                 @if (aiBusy()) {
-                  <mat-progress-bar mode="indeterminate" />
+                  <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
                 }
                 @if (aiFilled() !== null) {
                   <p class="notice ai-notice">
@@ -282,7 +282,7 @@ interface Image {
               </label>
             </div>
             @if (uploading()) {
-              <mat-progress-bar mode="indeterminate" />
+              <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
             }
             <p class="hint">{{ t('itemForm.imagesHint') }} {{ t('itemForm.dropHint') }}</p>
 

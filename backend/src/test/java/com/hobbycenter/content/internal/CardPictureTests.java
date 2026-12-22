@@ -32,6 +32,28 @@ class CardPictureTests {
 		}
 	}
 
+	/** Un reflejo sobre un trozo del dibujo (ADR-218). */
+	@Test
+	void aGlareOverPartOfTheArtDoesNotHideTheCard() {
+		BufferedImage card = CardPictureFixtures.card(1);
+		CardPicture.Print print = CardPicture.of(card);
+		BufferedImage photo = CardPictureFixtures.photo(card, 0.7f, 8, 0.01);
+		Graphics2D g = photo.createGraphics();
+		g.setColor(Color.WHITE);
+		g.fillOval(40, 60, 120, 80);
+		g.dispose();
+		CardPicture.Query query = CardPicture.query(photo);
+		double plain = java.util.Arrays.stream(query.fine())
+			.mapToDouble(f -> CardPicture.similarity(f, print.fine()))
+			.max()
+			.orElseThrow();
+		assertThat(plain).isLessThan(0.85);
+		assertThat(query.fineScore(print)).isGreaterThan(0.9);
+		for (int seed = 2; seed < 12; seed++) {
+			assertThat(query.fineScore(CardPicture.of(CardPictureFixtures.card(seed)))).isLessThan(0.8);
+		}
+	}
+
 	@Test
 	void theThumbnailGivesTheSamePrint() {
 		BufferedImage card = CardPictureFixtures.card(3);

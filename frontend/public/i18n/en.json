@@ -3284,7 +3284,7 @@
     "pending": "{count, plural, one {1 scanned card to review} other {# scanned cards to review}}",
     "reviewThem": "Review",
     "cards": {
-      "hint": "Put a card in the frame and take the photo; move on to the next one without waiting. Each card is added to your collection by itself and marked for review. Photos never leave your device and are deleted once read.",
+      "hint": "Put a card in the frame and take the photo. The card is added to your collection: confirm it in the window, or turn off “Confirm each card” to scan many in a row and review them at the end. Photos never leave your phone and are deleted once read.",
       "anyLanguage": "Read it on the card",
       "looking": "Put the card in the frame",
       "far": "Move a little closer",
@@ -3336,6 +3336,20 @@
       "remove": "Remove it from the collection",
       "chooseFirst": "Choose which card it is first",
       "done": "{count, plural, one {1 card reviewed} other {# cards reviewed}}"
+    },
+    "confirm": {
+      "each": "Confirm each card",
+      "title": "Is this the card?",
+      "choose": "Which one is yours?",
+      "repeated": "Same card as the last one",
+      "unknown": "Card not recognised",
+      "others": "If not, pick another:",
+      "ok": "Confirm",
+      "done": "Confirmed",
+      "another": "Add another copy",
+      "remove": "Remove",
+      "search": "Search",
+      "later": "Close and review later"
     }
   },
   "changelog": {
