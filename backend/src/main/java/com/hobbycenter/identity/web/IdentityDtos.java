@@ -144,6 +144,10 @@ final class IdentityDtos {
 	 * @param colorVision NONE, DEUTAN (rojo-verde) o TRITAN (azul-amarillo)
 	 * @param motion SYSTEM (la preferencia del dispositivo), REDUCED o FULL
 	 * @param hobbyColors color propio de cada hobby (slug, #rrggbb; hasta 50)
+	 * @param cardSize tamaño de las tarjetas en las rejillas: SMALL, NORMAL o LARGE (ADR-201)
+	 * @param width ancho de las pantallas en el ordenador: FULL (por defecto) o CENTERED
+	 * @param hiddenBlocks bloques del inicio de los hobbies que no quiere ver
+	 * @param hobbyTabs pestañas elegidas en cada hobby (slug → rutas); sin elegir, las del hobby
 	 */
 	record AppearanceView(@Schema(requiredMode = REQUIRED) String accent, @Schema(requiredMode = REQUIRED) String corners,
 			@Schema(requiredMode = REQUIRED) String density, @Schema(requiredMode = REQUIRED) String theme,
@@ -151,7 +155,10 @@ final class IdentityDtos {
 			@Schema(requiredMode = REQUIRED) String font, @Schema(requiredMode = REQUIRED) String background,
 			@Schema(requiredMode = REQUIRED) String listView, @Schema(requiredMode = REQUIRED) List<String> cardFields,
 			@Schema(requiredMode = REQUIRED) String contrast, @Schema(requiredMode = REQUIRED) String colorVision,
-			@Schema(requiredMode = REQUIRED) String motion, @Schema(requiredMode = REQUIRED) Map<String, String> hobbyColors) {
+			@Schema(requiredMode = REQUIRED) String motion, @Schema(requiredMode = REQUIRED) Map<String, String> hobbyColors,
+			@Schema(requiredMode = REQUIRED) String cardSize, @Schema(requiredMode = REQUIRED) String width,
+			@Schema(requiredMode = REQUIRED) List<String> hiddenBlocks,
+			@Schema(requiredMode = REQUIRED) Map<String, List<String>> hobbyTabs) {
 
 		static final java.util.Set<String> ACCENTS = java.util.Set.of("AZURE", "VIOLET", "ROSE", "GREEN", "ORANGE",
 				"CYAN", "MAGENTA", "RED", "YELLOW");
@@ -180,6 +187,15 @@ final class IdentityDtos {
 
 		static final java.util.Set<String> MOTIONS = java.util.Set.of("SYSTEM", "REDUCED", "FULL");
 
+		static final java.util.Set<String> CARD_SIZES = java.util.Set.of("SMALL", "NORMAL", "LARGE");
+
+		static final java.util.Set<String> WIDTHS = java.util.Set.of("FULL", "CENTERED");
+
+		static final List<String> BLOCKS = List.of("DASHBOARD", "MINE", "CONTINUE", "SETS", "POPULAR", "UPCOMING", "NEWEST",
+				"NEWS", "COMMUNITIES", "PEOPLE", "MARKET", "RECOMMENDATIONS");
+
+		static final java.util.regex.Pattern ROUTE = java.util.regex.Pattern.compile("/h/[a-z0-9-]{1,60}(/[a-z0-9/-]{1,80})?");
+
 		static final java.util.regex.Pattern COLOR = java.util.regex.Pattern.compile("#[0-9a-fA-F]{6}");
 
 		static final java.util.regex.Pattern SLUG = java.util.regex.Pattern.compile("[a-z0-9-]{1,60}");
@@ -192,7 +208,9 @@ final class IdentityDtos {
 					pick(m.get("font"), FONTS, "DEFAULT"), pick(m.get("background"), BACKGROUNDS, "GRADIENT"),
 					pick(m.get("listView"), LIST_VIEWS, "GRID"), cardFields(m.get("cardFields")),
 					pick(m.get("contrast"), CONTRASTS, "NORMAL"), pick(m.get("colorVision"), COLOR_VISIONS, "NONE"),
-					pick(m.get("motion"), MOTIONS, "SYSTEM"), colors(m.get("hobbyColors")));
+					pick(m.get("motion"), MOTIONS, "SYSTEM"), colors(m.get("hobbyColors")),
+					pick(m.get("cardSize"), CARD_SIZES, "NORMAL"), pick(m.get("width"), WIDTHS, "FULL"),
+					blocks(m.get("hiddenBlocks")), tabs(m.get("hobbyTabs")));
 		}
 
 		private static String pick(Object value, java.util.Set<String> allowed, String fallback) {
@@ -204,6 +222,32 @@ final class IdentityDtos {
 				return CARD_FIELDS;
 			}
 			return CARD_FIELDS.stream().filter(list::contains).toList();
+		}
+
+		private static List<String> blocks(Object value) {
+			return value instanceof List<?> list ? BLOCKS.stream().filter(list::contains).toList() : List.of();
+		}
+
+		private static Map<String, List<String>> tabs(Object value) {
+			Map<String, List<String>> out = new java.util.TreeMap<>();
+			if (value instanceof Map<?, ?> map) {
+				map.forEach((k, v) -> {
+					if (k instanceof String slug && SLUG.matcher(slug).matches() && v instanceof List<?> list
+							&& out.size() < 50) {
+						List<String> routes = list.stream()
+							.filter(String.class::isInstance)
+							.map(String.class::cast)
+							.filter(r -> ROUTE.matcher(r).matches())
+							.distinct()
+							.limit(20)
+							.toList();
+						if (!routes.isEmpty()) {
+							out.put(slug, routes);
+						}
+					}
+				});
+			}
+			return out;
 		}
 
 		private static Map<String, String> colors(Object value) {
@@ -234,6 +278,8 @@ final class IdentityDtos {
 			checks.put("contrast", new Object[] { contrast, CONTRASTS });
 			checks.put("colorVision", new Object[] { colorVision, COLOR_VISIONS });
 			checks.put("motion", new Object[] { motion, MOTIONS });
+			checks.put("cardSize", new Object[] { cardSize, CARD_SIZES });
+			checks.put("width", new Object[] { width, WIDTHS });
 			for (var e : checks.entrySet()) {
 				Object v = e.getValue()[0];
 				if (v != null && !((java.util.Set<?>) e.getValue()[1]).contains(v)) {
@@ -242,6 +288,9 @@ final class IdentityDtos {
 			}
 			if (cardFields != null && !CARD_FIELDS.containsAll(cardFields)) {
 				return "cardFields";
+			}
+			if (hiddenBlocks != null && !BLOCKS.containsAll(hiddenBlocks)) {
+				return "hiddenBlocks";
 			}
 			if (hobbyColors != null && (hobbyColors.size() > 50 || hobbyColors.entrySet()
 				.stream()
@@ -269,6 +318,10 @@ final class IdentityDtos {
 			raw.put("colorVision", colorVision);
 			raw.put("motion", motion);
 			raw.put("hobbyColors", hobbyColors);
+			raw.put("cardSize", cardSize);
+			raw.put("width", width);
+			raw.put("hiddenBlocks", hiddenBlocks);
+			raw.put("hobbyTabs", hobbyTabs);
 			AppearanceView a = of(raw);
 			Map<String, Object> m = new LinkedHashMap<>();
 			m.put("accent", a.accent);
@@ -285,6 +338,10 @@ final class IdentityDtos {
 			m.put("colorVision", a.colorVision);
 			m.put("motion", a.motion);
 			m.put("hobbyColors", a.hobbyColors);
+			m.put("cardSize", a.cardSize);
+			m.put("width", a.width);
+			m.put("hiddenBlocks", a.hiddenBlocks);
+			m.put("hobbyTabs", a.hobbyTabs);
 			return m;
 		}
 

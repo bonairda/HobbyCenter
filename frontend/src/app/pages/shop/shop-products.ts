@@ -37,7 +37,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { Dialogs } from '../../shared/dialogs';
 import { EmptyState, SkeletonGrid } from '../../shared/states';
 
-type Condition = 'MINT' | 'NEAR_MINT' | 'GOOD' | 'PLAYED' | 'POOR';
+type Condition = 'SEALED' | 'MINT' | 'NEAR_MINT' | 'GOOD' | 'PLAYED' | 'POOR';
 
 /** Precio en la moneda de la tienda. */
 export function formatPrice(cents: number, currency: string, lang: string): string {
@@ -606,7 +606,14 @@ export class ShopProducts {
   private readonly lang = inject(LanguageService);
   private readonly navigation = inject(NavigationService);
 
-  protected readonly conditions: Condition[] = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'];
+  protected readonly conditions: Condition[] = [
+    'SEALED',
+    'MINT',
+    'NEAR_MINT',
+    'GOOD',
+    'PLAYED',
+    'POOR',
+  ];
   protected readonly shop = signal<ShopView | null>(null);
   protected readonly plan = signal<ShopPlanView | null>(null);
   protected readonly products = signal<ProductView[]>([]);

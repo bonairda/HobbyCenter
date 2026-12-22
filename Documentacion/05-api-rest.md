@@ -686,3 +686,14 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 | — | `/shops/{shopId}/ledger/…` | 🔐 equipo | Lo mismo para una tienda, sin `from-collection`. Cambiar algo, solo el dueño y los encargados |
 
 `GET /me/items/ids` añade `quantities: {id: copias}`, solo de lo que se tiene repetido.
+
+## 0.28.4 · Balance, paneles de otros y rendimiento ([ADR-199](08-registro-decisiones.md#adr-199) a [ADR-202](08-registro-decisiones.md#adr-202))
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| GET | `/me/ledger/report?from=&to=&hobby=&currency=` | 🔐 | Balance de esos días (sin fechas, hoy) con sus movimientos, hasta 1.000. 400 `ledger-date-order` |
+| GET | `/shops/{shopId}/ledger/report` | 🔐 equipo | Lo mismo para una tienda |
+| GET | `/shared-dashboards?hobby=` | 🔐 | Paneles públicos de otras personas |
+| GET | `/admin/performance` | `audit.read` | Tiempos de cada dirección, conexiones y avisos internos sin entregar |
+
+`POST /me/dashboards` admite `copyOf`, el id de un panel público.

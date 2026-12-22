@@ -67,12 +67,7 @@ class TemplateService {
 		if (dashboard.getWidgets().isEmpty()) {
 			throw ApiException.unprocessable("empty-dashboard", "An empty dashboard cannot be shared");
 		}
-		// Las notas son texto personal: la plantilla se queda con el widget, no con el texto
-		List<Slot> layout = dashboard.getWidgets()
-			.stream()
-			.map(w -> new Slot(w.getWidgetCode(), w.getW(), w.getH(),
-					w.getWidgetCode().equals("NOTE") ? Map.of() : w.getConfig()))
-			.toList();
+		List<Slot> layout = slots(dashboard);
 		Map<String, String> description = new HashMap<>();
 		if (r.description() != null && !r.description().isBlank()) {
 			description.put(I18n.FALLBACK, r.description().trim());
@@ -81,6 +76,15 @@ class TemplateService {
 				dashboard.getHobbyId(), layout);
 		templates.saveAndFlush(template);
 		return views(List.of(template)).get(0);
+	}
+
+	/** Lo que se copia de un panel. Las notas son texto personal: se queda el widget, no el texto. */
+	static List<Slot> slots(Dashboard dashboard) {
+		return dashboard.getWidgets()
+			.stream()
+			.map(w -> new Slot(w.getWidgetCode(), w.getW(), w.getH(),
+					w.getWidgetCode().equals("NOTE") ? Map.of() : w.getConfig()))
+			.toList();
 	}
 
 	// --- Admin ----------------------------------------------------------------------

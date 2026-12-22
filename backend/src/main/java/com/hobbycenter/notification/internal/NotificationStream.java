@@ -35,8 +35,9 @@ class NotificationStream {
 
 	private final ClusterEvents cluster;
 
-	NotificationStream(ClusterEvents cluster) {
+	NotificationStream(ClusterEvents cluster, io.micrometer.core.instrument.MeterRegistry meters) {
 		this.cluster = cluster;
+		meters.gauge("hobbycenter.live.connections", this, NotificationStream::connections);
 		cluster.subscribe(CHANNEL, payload -> {
 			int sep = payload.indexOf(':');
 			if (sep > 0) {

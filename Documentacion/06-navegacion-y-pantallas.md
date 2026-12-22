@@ -314,3 +314,10 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 - **Tarjetas de item:** añadir, copias, deseos y todos los estados sin entrar en la ficha, en cuadrícula y en lista. También en las listas, los paneles y el inicio del hobby.
 - **Anime y manga** se abre eligiendo Anime, Manga, Manhwa, Manhua o Novelas ligeras (`/h/anime-manga/choose`).
 - **Paneles:** los bloques conservan su tamaño aunque estén vacíos, y el editor tiene «Sin límite».
+
+## 0.28.4 · Balance, paneles y personalización ([ADR-199](08-registro-decisiones.md#adr-199) a [ADR-202](08-registro-decisiones.md#adr-202))
+
+- **`/ledger` y `/shop/:slug/ledger`:** bloque «Balance» con hoy, ayer, esta semana, este mes u otros días, sus movimientos y «Descargar».
+- **`/dashboards`:** «De otras personas», con «Usar este panel», que también está en `/d/:id`.
+- **Inicio de un hobby:** «Personalizar» elige sus pestañas y qué bloques salen. En Ajustes → Apariencia, el tamaño de las tarjetas y el ancho de la pantalla.
+- **`/admin/performance` «Rendimiento»**, en Sistema, junto a la auditoría.

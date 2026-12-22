@@ -19,8 +19,11 @@ final class DashboardDtos {
 	private DashboardDtos() {
 	}
 
-	/** @param templateId opcional: copia los widgets de la plantilla (los no disponibles se omiten) */
-	record CreateDashboardRequest(@NotBlank @Size(max = 80) String name, String hobby, UUID templateId) {
+	/**
+	 * @param templateId opcional: copia los widgets de la plantilla (los no disponibles se omiten)
+	 * @param copyOf opcional: lo mismo, de un panel público de otra persona (ADR-200)
+	 */
+	record CreateDashboardRequest(@NotBlank @Size(max = 80) String name, String hobby, UUID templateId, UUID copyOf) {
 	}
 
 	/**
@@ -60,6 +63,12 @@ final class DashboardDtos {
 			@Schema(requiredMode = REQUIRED) boolean mine, @Schema(requiredMode = REQUIRED) String ownerUsername,
 			String ownerDisplayName, @Schema(requiredMode = REQUIRED) int version,
 			@Schema(requiredMode = REQUIRED) List<DashboardWidgetView> widgets, Instant updatedAt) {
+	}
+
+	/** Un panel público de otra persona, para verlo o copiarlo. {@code widgets}: sus nombres, en orden. */
+	record SharedDashboardView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String name,
+			String hobby, String hobbyName, @Schema(requiredMode = REQUIRED) String ownerUsername,
+			@Schema(requiredMode = REQUIRED) String ownerDisplayName, @Schema(requiredMode = REQUIRED) List<String> widgets) {
 	}
 
 	record DashboardSummaryView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String name,

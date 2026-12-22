@@ -558,3 +558,10 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 - **Content:** atributo `origin` en ANIME, y en MANGA con las opciones `MANGA`, `MANHWA`, `MANHUA` y `NOVEL`. Los items que había quedan con el suyo.
 - **Dashboard:** `limit` admite 0 (sin límite) en los bloques de items, logros y comunidades ([ADR-196](08-registro-decisiones.md#adr-196)).
 - **Ledger:** `ledger_lots` ([ADR-197](08-registro-decisiones.md#adr-197)): dueño (`user_id` o `shop_id`), `item_id` y `hobby_id` opcionales, `title`, `quantity`, `currency`, `buy_cents` (null si no se sabe), `bought_on`, `sell_cents`, `costs_cents`, `sold_on`, `note` y `source`, que evita apuntar dos veces lo que se apunta solo.
+
+## 0.28.4 (V114)
+
+- **Shops:** `shop_products.condition` admite `SEALED` ([ADR-199](08-registro-decisiones.md#adr-199)).
+- **Notification:** plantilla `MARKETPLACE_OFFER_CLOSED`.
+- **Identity:** `user_settings.appearance` lleva además `cardSize`, `width`, `hiddenBlocks` y `hobbyTabs` ([ADR-201](08-registro-decisiones.md#adr-201)).
+- **Audit:** acciones `admin.request`, `auth.new_device`, `auth.mfa_enabled`, `auth.mfa_disabled` y `auth.mfa_recovery_used` ([ADR-202](08-registro-decisiones.md#adr-202)).

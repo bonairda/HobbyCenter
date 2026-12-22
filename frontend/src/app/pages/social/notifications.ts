@@ -38,6 +38,7 @@ const ICONS: Record<string, string> = {
   MARKETPLACE_OFFER: 'local_offer',
   MARKETPLACE_OFFER_ACCEPTED: 'handshake',
   MARKETPLACE_OFFER_REJECTED: 'block',
+  MARKETPLACE_OFFER_CLOSED: 'event_busy',
   MARKETPLACE_TRANSACTION: 'local_shipping',
   MARKETPLACE_MESSAGE: 'chat',
   MODERATION_WARNING: 'gavel',
@@ -393,6 +394,7 @@ export class Notifications implements OnInit {
         return ['/c', p['communitySlug']];
       case 'MARKETPLACE_OFFER':
       case 'MARKETPLACE_OFFER_REJECTED':
+      case 'MARKETPLACE_OFFER_CLOSED':
         return ['/marketplace', p['listingId']];
       case 'MARKETPLACE_OFFER_ACCEPTED':
       case 'MARKETPLACE_TRANSACTION':

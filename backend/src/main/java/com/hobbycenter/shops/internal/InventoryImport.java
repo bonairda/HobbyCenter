@@ -33,7 +33,7 @@ class InventoryImport {
 
 	static final String FEATURE = "shop.inventory.import";
 
-	private static final Set<String> CONDITIONS = Set.of("MINT", "NEAR_MINT", "GOOD", "PLAYED", "POOR");
+	private static final Set<String> CONDITIONS = Set.of("SEALED", "MINT", "NEAR_MINT", "GOOD", "PLAYED", "POOR");
 
 	private final JdbcClient jdbc;
 

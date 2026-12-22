@@ -1,13 +1,16 @@
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
+import { createDashboard } from '../../api/fn/dashboards-controller/create-dashboard';
 import { getDashboard } from '../../api/fn/dashboards-controller/get-dashboard';
 import { DashboardView as DashboardModel } from '../../api/models/dashboard-view';
 import { AuthService } from '../../core/auth/auth.service';
+import { problemKey } from '../../core/errors/problem';
 import { DashboardView } from './dashboard-view';
 
 /** Dashboard público (/d/:id): visible si su dueño lo publica y su perfil es público (ADR-038). */
@@ -40,6 +43,11 @@ import { DashboardView } from './dashboard-view';
               }
             </p>
           </div>
+          @if (!d.mine && auth.isAuthenticated()) {
+            <button mat-flat-button [disabled]="copying()" (click)="copy(d)">
+              <mat-icon>content_copy</mat-icon>{{ t('dashboard.use') }}
+            </button>
+          }
           @if (d.mine) {
             <a mat-stroked-button [routerLink]="['/dashboards', d.id]"
               ><mat-icon>edit</mat-icon>{{ t('dashboard.edit') }}</a
@@ -69,10 +77,28 @@ import { DashboardView } from './dashboard-view';
 })
 export class PublicDashboard {
   private readonly api = inject(Api);
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly snack = inject(MatSnackBar);
+  private readonly i18n = inject(TranslocoService);
+  protected readonly copying = signal(false);
   readonly id = input.required<string>();
   protected readonly dashboard = signal<DashboardModel | null>(null);
   protected readonly notFound = signal(false);
+
+  /** Copia este panel a los míos, con mis datos (ADR-200), y lo abre para retocarlo. */
+  protected async copy(d: DashboardModel): Promise<void> {
+    this.copying.set(true);
+    try {
+      const mine = await this.api.invoke(createDashboard, { body: { name: d.name, copyOf: d.id } });
+      this.snack.open(this.i18n.translate('dashboard.copied'), undefined, { duration: 4000 });
+      await this.router.navigate(['/dashboards', mine.id]);
+    } catch (e) {
+      this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 });
+    } finally {
+      this.copying.set(false);
+    }
+  }
 
   constructor() {
     effect(() => {

@@ -332,7 +332,7 @@ function cents(value: number | null): number | undefined {
     .more {
       flex-basis: 100%;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(var(--hc-card-min, 170px), 1fr));
       gap: 12px;
       align-items: center;
       padding: 12px;

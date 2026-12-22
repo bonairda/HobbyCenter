@@ -22,6 +22,7 @@ import com.hobbycenter.dashboard.internal.DashboardDtos.DashboardRequest;
 import com.hobbycenter.dashboard.internal.DashboardDtos.DashboardSummaryView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.DashboardView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.ShareTemplateRequest;
+import com.hobbycenter.dashboard.internal.DashboardDtos.SharedDashboardView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.StatusCountView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.TemplateView;
 import com.hobbycenter.dashboard.internal.DashboardDtos.TemplateVisibilityRequest;
@@ -117,6 +118,11 @@ class DashboardsController {
 	// --- Público --------------------------------------------------------------------
 
 	/** Dashboard propio o público (perfil público y dashboard PUBLIC, ADR-038). */
+	@GetMapping("/shared-dashboards")
+	List<SharedDashboardView> listSharedDashboards(@RequestParam(required = false) String hobby) {
+		return service.sharedDashboards(CurrentUser.id(), hobby);
+	}
+
 	@GetMapping("/dashboards/{id}")
 	DashboardView getDashboard(@PathVariable UUID id) {
 		return service.publicDashboard(id, CurrentUser.idIfPresent());

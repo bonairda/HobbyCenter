@@ -96,7 +96,29 @@ public interface LedgerBooks {
 			@Schema(requiredMode = REQUIRED) List<LedgerLotView> worst) {
 	}
 
+	/** Una compra ({@code BUY}) o una venta ({@code SELL}) de esos días. {@code cents}, sin gastos; null si no se sabe. */
+	record LedgerMoveView(@Schema(requiredMode = REQUIRED) String kind, @Schema(requiredMode = REQUIRED) LocalDate day,
+			@Schema(requiredMode = REQUIRED) String title, @Schema(requiredMode = REQUIRED) int quantity, Long cents,
+			@Schema(requiredMode = REQUIRED) long costsCents, Long profitCents) {
+	}
+
+	/**
+	 * El balance de unos días, en una moneda.
+	 * @param balanceCents lo que entró menos lo que salió (compras y gastos)
+	 * @param moves lo más reciente primero, hasta 1.000; los totales cuentan todo
+	 */
+	record LedgerReportView(@Schema(requiredMode = REQUIRED) LocalDate from, @Schema(requiredMode = REQUIRED) LocalDate to,
+			@Schema(requiredMode = REQUIRED) String currency, @Schema(requiredMode = REQUIRED) long boughtCents,
+			@Schema(requiredMode = REQUIRED) int boughtUnits, @Schema(requiredMode = REQUIRED) long soldCents,
+			@Schema(requiredMode = REQUIRED) int soldUnits, @Schema(requiredMode = REQUIRED) long costsCents,
+			@Schema(requiredMode = REQUIRED) long profitCents, @Schema(requiredMode = REQUIRED) long balanceCents,
+			@Schema(requiredMode = REQUIRED) List<LedgerMoveView> moves) {
+	}
+
 	PageResponse<LedgerLotView> lots(Owner owner, Query query);
+
+	/** @param from sin él, hoy; {@code to}, sin él, el mismo día */
+	LedgerReportView report(Owner owner, LocalDate from, LocalDate to, String hobby, String currency);
 
 	/** @param currency null = la que más se usa; {@code hobby} y {@code year}, null = todo */
 	LedgerStatsView stats(Owner owner, String hobby, Integer year, String currency);

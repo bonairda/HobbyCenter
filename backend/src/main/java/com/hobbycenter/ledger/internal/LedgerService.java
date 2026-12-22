@@ -189,6 +189,48 @@ class LedgerService implements LedgerBooks {
 				openValuedCost, months, ranking(all, from, to, true), ranking(all, from, to, false));
 	}
 
+	@Override
+	@Transactional(readOnly = true)
+	public LedgerReportView report(Owner owner, LocalDate from, LocalDate to, String hobby, String currency) {
+		LocalDate first = from == null ? LocalDate.now(clock) : from;
+		LocalDate last = to == null ? first : to;
+		if (last.isBefore(first)) {
+			throw ApiException.badRequest("ledger-date-order", "to: before from");
+		}
+		Filter f = new Filter(owner);
+		f.hobby(hobbyId(hobby));
+		String main = currency != null && CURRENCY.matcher(currency).matches() ? currency
+				: f.query("SELECT currency", "GROUP BY currency ORDER BY count(*) DESC, currency LIMIT 1")
+					.query(String.class)
+					.optional()
+					.orElse("EUR");
+		f.and("currency = :currency", "currency", main);
+		f.params.put("from", first);
+		f.params.put("to", last);
+		record Totals(long bought, int boughtUnits, long sold, int soldUnits, long costs, long profit) {
+		}
+		Totals t = f.query("""
+				SELECT coalesce(sum(buy_cents) FILTER (WHERE bought_on BETWEEN :from AND :to), 0)::bigint AS bought,
+				       coalesce(sum(quantity) FILTER (WHERE bought_on BETWEEN :from AND :to), 0)::int AS bought_units,
+				       coalesce(sum(sell_cents) FILTER (WHERE sold_on BETWEEN :from AND :to), 0)::bigint AS sold,
+				       coalesce(sum(quantity) FILTER (WHERE sold_on BETWEEN :from AND :to), 0)::int AS sold_units,
+				       coalesce(sum(costs_cents) FILTER (WHERE sold_on BETWEEN :from AND :to), 0)::bigint AS costs,
+				       coalesce(sum(sell_cents - costs_cents - buy_cents) FILTER (WHERE sold_on BETWEEN :from AND :to), 0)::bigint AS profit
+				""", "").query(Totals.class).single();
+		List<LedgerMoveView> moves = f.query("""
+				SELECT m.kind, m.day, l.title, l.quantity, m.cents, m.costs, m.profit FROM (SELECT *""", """
+				) l CROSS JOIN LATERAL (VALUES
+				  ('BUY', l.bought_on, l.buy_cents, 0::bigint, NULL::bigint),
+				  ('SELL', l.sold_on, l.sell_cents, l.costs_cents, l.sell_cents - l.costs_cents - l.buy_cents)
+				) m (kind, day, cents, costs, profit)
+				WHERE m.day BETWEEN :from AND :to ORDER BY m.day DESC, l.created_at DESC, l.id, m.kind LIMIT 1000""")
+			.query((rs, n) -> new LedgerMoveView(rs.getString(1), rs.getObject(2, LocalDate.class), rs.getString(3),
+					rs.getInt(4), rs.getObject(5, Long.class), rs.getLong(6), rs.getObject(7, Long.class)))
+			.list();
+		return new LedgerReportView(first, last, main, t.bought(), t.boughtUnits(), t.sold(), t.soldUnits(), t.costs(),
+				t.profit(), t.sold() - t.costs() - t.bought(), moves);
+	}
+
 	private List<LedgerLotView> ranking(Filter all, LocalDate from, LocalDate to, boolean best) {
 		return views(all.query("SELECT " + COLUMNS, "AND sold_on BETWEEN :from AND :to AND sell_cents - costs_cents "
 				+ (best ? ">" : "<") + " buy_cents ORDER BY sell_cents - costs_cents - buy_cents " + (best ? "DESC" : "ASC")
