@@ -65,3 +65,31 @@ test('seguridad: verificación en dos pasos, código al entrar y sesiones', asyn
   await expect(page.getByText('Se usó un código de recuperación')).toBeVisible();
   await page.screenshot({ path: 'test-results/security-settings.png', fullPage: true });
 });
+
+test.describe('app', () => {
+  // Las respuestas simuladas no pasan por el service worker
+  test.use({ serviceWorkers: 'block' });
+
+  /** En la app, Android la abre antes de que el navegador termine: se pregunta al servidor (ADR-229). */
+  test('app: volver de Google con la verificación en dos pasos pide el código', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      // El puente de la app: lo mira la web al arrancar y, después, la propia librería de Capacitor
+      Object.assign(window, {
+        Capacitor: { isNativePlatform: () => true },
+        androidBridge: { postMessage: () => {} },
+      });
+    });
+    let asked = 0;
+    await page.route('**/api/v1/auth/app-return', (route) =>
+      route.fulfill({
+        json: { path: asked++ ? '/auth/app-callback?mfa=reto&returnUrl=%2F' : null },
+      }),
+    );
+    await page.goto('/auth/app-callback?state=intento');
+    await expect(page.getByRole('heading', { name: 'Verificación en dos pasos' })).toBeVisible();
+    await expect(page.locator('input[formcontrolname="code"]')).toBeVisible();
+    expect(asked).toBe(2);
+  });
+});

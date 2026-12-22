@@ -31,10 +31,32 @@ async function overflow(page: Page): Promise<string[]> {
   });
 }
 
+/**
+ * La barra de abajo no cambia de una pantalla a otra (ADR-228): cinco botones, en el mismo sitio y
+ * del mismo tamaño. Solo se esconde escaneando.
+ */
+async function bottomBar(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    if (document.documentElement.classList.contains('hc-scanning')) return 'escaneando';
+    const buttons = [...(document.querySelector('.shell__bottom-nav')?.children ?? [])];
+    const place = (e: Element) => {
+      const r = e.getBoundingClientRect();
+      return `${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)}`;
+    };
+    const icon = document.querySelector('.shell__bottom-nav > :nth-child(3).main mat-icon');
+    const cut = buttons.filter((b) => {
+      const text = b.querySelector('span');
+      return !text || text.scrollWidth > text.clientWidth + 1;
+    });
+    return [...buttons, ...(icon ? [icon] : [])].map(place).join(' | ') + ` cortados ${cut.length}`;
+  });
+}
+
 test('móvil: las pantallas principales caben a lo ancho', async ({ page, request }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 320, height: 780 });
   await login(page, await registerVerified(request));
+  let bar: string | undefined;
   for (const url of [
     '/',
     '/explore',
@@ -45,6 +67,7 @@ test('móvil: las pantallas principales caben a lo ancho', async ({ page, reques
     `/h/gaming/items/${ITEM_ID}`,
     '/h/gaming/collection',
     '/h/tcg/scan?section=MAGIC',
+    '/h/tcg/fair?section=MAGIC',
     '/h/tcg/scan/review?section=MAGIC',
     '/h/gaming/lists?tab=explore',
     `/h/gaming/lists/series:${ITEM_ID}`,
@@ -75,6 +98,9 @@ test('móvil: las pantallas principales caben a lo ancho', async ({ page, reques
     await expect(page.locator('main h1').first()).toBeVisible();
     await page.waitForTimeout(1000);
     expect(await overflow(page), url).toEqual([]);
+    const now = await bottomBar(page);
+    bar ??= now;
+    if (now !== 'escaneando') expect(now, `barra de abajo en ${url}`).toBe(bar);
   }
 });
 
@@ -83,6 +109,7 @@ test('móvil: la administración cabe a lo ancho', async ({ page }) => {
   const email = process.env['E2E_ADMIN_EMAIL'] ?? 'e2e-admin@hobbycenter.test';
   await page.setViewportSize({ width: 448, height: 998 });
   await login(page, { email, username: '' });
+  let bar: string | undefined;
   for (const url of [
     '/admin',
     '/admin/setup',
@@ -100,7 +127,40 @@ test('móvil: la administración cabe a lo ancho', async ({ page }) => {
     await expect(page.locator('main h1').first()).toBeVisible();
     await page.waitForTimeout(1000);
     expect(await overflow(page), url).toEqual([]);
+    const now = await bottomBar(page);
+    bar ??= now;
+    if (now !== 'escaneando') expect(now, `barra de abajo en ${url}`).toBe(bar);
   }
+});
+
+test('móvil: el botón del centro lleva a lo del hobby o abre el menú rápido', async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page, await registerVerified(request));
+  const bar = page.locator('.shell__bottom-nav');
+  const center = bar.locator('> :nth-child(3)');
+  await page.goto('/settings');
+  await expect(bar.locator('> *')).toHaveCount(5);
+  await center.click();
+  const menu = page.getByRole('menu');
+  await expect(menu.getByRole('menuitem', { name: 'Explorar' })).toBeInViewport({ ratio: 1 });
+  await expect(menu.getByRole('menuitem').first()).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: 'test-results/bar-quick.png' });
+  await menu.getByRole('menuitem', { name: 'Videojuegos' }).click();
+  await expect(page).toHaveURL(/\/h\/gaming/);
+  await expect(center).toContainText('Secciones');
+  await center.click();
+  await expect(menu.getByRole('menuitem', { name: 'Catálogo' })).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: 'test-results/bar-hobby.png' });
+  await menu.getByRole('menuitem', { name: 'Catálogo' }).click();
+  await expect(page).toHaveURL(/\/h\/gaming\/catalog/);
+  // Eligiendo el juego aún no se está en ninguno: no hay nada que escanear
+  await page.goto('/h/tcg/choose');
+  await expect(center).toContainText('Rápido');
+  await page.goto('/h/tcg?section=MAGIC');
+  await expect(center).toContainText('Escanear');
 });
 
 test('móvil: la página llega hasta los bordes y respeta las barras del sistema', async ({

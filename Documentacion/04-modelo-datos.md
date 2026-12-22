@@ -587,3 +587,7 @@ Sin tablas nuevas. En `hobby_modules.config.progress` de «Series y películas»
 - **Ledger:** `ledger_trades` (dueño, día, sitio, persona, dinero dado y recibido, `in_accounts`, `source`) y `ledger_trade_lines` (lado, item o nombre, unidades, idioma, `unit_cents` y `market_cents` de ese día) ([ADR-203](08-registro-decisiones.md#adr-203)). `ledger_lots.purchase_id` une lo comprado de una vez ([ADR-204](08-registro-decisiones.md#adr-204)).
 - **Collection:** `card_language_prices`, el precio que apunta cada persona para un idioma, con lo que valía la carta entonces ([ADR-205](08-registro-decisiones.md#adr-205)); `record_preferences`, lo que sale ya puesto al apuntar ([ADR-206](08-registro-decisiones.md#adr-206)). Las dos son datos personales: se exportan y se borran con la cuenta.
 - **Shared:** `exchange_rates`, el último cambio del Banco Central Europeo.
+
+## 0.28.10 (V120)
+
+**app_returns** (módulo Shared): `state_hash` PK (SHA-256 del `state`), `path` cifrada y `expires_at` (2 minutos). Cómo acabó lo que la app empezó en el navegador del sistema ([ADR-229](08-registro-decisiones.md#adr-229)). Lo caducado se borra al guardar otra.

@@ -76,3 +76,51 @@ export async function login(page: Page, account: Account): Promise<void> {
   await page.locator('button[type="submit"]').click();
   await expect(page).not.toHaveURL(/\/login/);
 }
+
+/** La cámara es un lienzo con una carta dibujada, en vertical como la de un móvil. */
+export async function fakeCamera(
+  page: Page,
+  name: string,
+  footer: string[],
+  dark = false,
+  place = { x: 70, y: 365, scale: 1, tilt: 0 },
+): Promise<void> {
+  await page.addInitScript(
+    ([name, footer, dark, place]) => {
+      const draw = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1440;
+        canvas.height = 2560;
+        const c = canvas.getContext('2d')!;
+        const paint = () => {
+          c.fillStyle = '#6b5a48';
+          c.fillRect(0, 0, 1440, 2560);
+          // La carta ocupa el recuadro que se ve en pantalla
+          c.save();
+          c.translate(place.x, place.y);
+          c.rotate((place.tilt * Math.PI) / 180);
+          c.scale(place.scale, place.scale);
+          const [x, y, w, h] = [0, 0, 1300, 1816];
+          c.fillStyle = dark ? '#15130f' : '#e9dfc4';
+          c.fillRect(x, y, w, h);
+          c.fillStyle = '#7fa6c9';
+          c.fillRect(x + 90, y + 260, w - 180, 720);
+          c.fillStyle = dark ? '#f4f4f4' : '#1a1712';
+          c.font = 'bold 74px Georgia, serif';
+          c.fillText(name, x + 90, y + 160);
+          c.font = '34px Georgia, serif';
+          c.fillText('Cuando esta criatura entra, puedes robar una carta.', x + 110, y + 1180);
+          c.fillText('Si tu rival descarta su mano, haz 2 de daño cada turno.', x + 110, y + 1240);
+          c.font = 'bold 32px Arial, sans-serif';
+          footer.forEach((line, i) => c.fillText(line, x + 80, y + h - 105 + i * 46));
+          c.restore();
+        };
+        paint();
+        setInterval(paint, 100);
+        return canvas.captureStream(10);
+      };
+      navigator.mediaDevices.getUserMedia = () => Promise.resolve(draw());
+    },
+    [name, footer, dark, place] as const,
+  );
+}

@@ -1,5 +1,5 @@
 import { Activity } from '../../core/network/activity';
-import { AddMenu } from './add-menu';
+import { BottomBar } from './bottom-bar';
 import { ConnectionService } from '../../core/network/connection.service';
 import { GlobalSearch } from './global-search';
 import { HobbyTabs } from './hobby-tabs';
@@ -53,14 +53,6 @@ import { NotificationService } from '../../core/notifications/notification.servi
 import { MessagesService } from '../../core/messages/messages.service';
 import { AppearanceService } from '../../core/theme/appearance.service';
 
-interface BottomEntry {
-  labelKey: string;
-  icon: string;
-  route: string;
-  /** El botón grande. */
-  main?: boolean;
-}
-
 const COLLAPSED_KEY = 'hc.nav.collapsed';
 /** Hobbies con sus juegos desplegados en el menú; de serie, ninguno. */
 const OPEN_HOBBIES_KEY = 'hc.nav.openHobbies';
@@ -108,7 +100,7 @@ function rank(list: readonly string[], slug: string): number {
   selector: 'hc-shell',
   host: { '(document:keydown)': 'searchShortcut($event)' },
   imports: [
-    AddMenu,
+    BottomBar,
     GlobalSearch,
     HobbyTabs,
     MenuTiles,
@@ -302,40 +294,6 @@ export class Shell {
     const me = this.auth.me();
     return (me?.profile.displayName || me?.username || '?').charAt(0).toUpperCase();
   });
-
-  /** En un hobby que se escanea (las cartas), el botón grande de la barra inferior (ADR-151). */
-  private readonly scanHobby = computed(() => {
-    const hobby = this.currentHobby();
-    return hobby && this.navigation.hobbyHas(hobby, '/scan') ? hobby : null;
-  });
-
-  /**
-   * Barra inferior móvil: siempre las mismas cinco, en el mismo sitio (ADR-217). Solo cambia la del
-   * centro: donde se escanea, «Escanear» en vez de «Explorar».
-   */
-  protected readonly bottomNav = computed<BottomEntry[]>(() => [
-    { labelKey: 'nav.home', icon: 'home', route: '/' },
-    // Dentro de un hobby, se busca en él (ADR-169)
-    {
-      labelKey: 'nav.search',
-      icon: 'search',
-      route: this.currentHobby() ? `/h/${this.currentHobby()}/catalog` : '/search',
-    },
-    this.scanHobby()
-      ? {
-          labelKey: 'addMenu.scan',
-          icon: 'document_scanner',
-          route: `/h/${this.scanHobby()}/scan`,
-          main: true,
-        }
-      : { labelKey: 'nav.explore', icon: 'explore', route: '/explore' },
-    { labelKey: 'nav.add', icon: 'add_circle', route: '' },
-    {
-      labelKey: 'nav.profile',
-      icon: 'person',
-      route: this.auth.me() ? `/u/${this.auth.me()!.username}` : '/login',
-    },
-  ]);
 
   /** El menú del móvil (ADR-220). «Inicio» no sale: está siempre en la barra de abajo. */
   protected readonly mainTiles = computed<MenuTile[]>(() =>

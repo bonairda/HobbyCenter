@@ -1093,6 +1093,8 @@ export type { Login$Params as Login$Params } from './fn/auth-controller/login';
 export { login as login } from './fn/auth-controller/login';
 export type { CompleteMfaLogin$Params as CompleteMfaLogin$Params } from './fn/auth-controller/complete-mfa-login';
 export { completeMfaLogin as completeMfaLogin } from './fn/auth-controller/complete-mfa-login';
+export type { TakeAppReturn$Params as TakeAppReturn$Params } from './fn/app-return-controller/take-app-return';
+export { takeAppReturn as takeAppReturn } from './fn/app-return-controller/take-app-return';
 export type { BulkUpdateUsers$Params as BulkUpdateUsers$Params } from './fn/admin-user-controller/bulk-update-users';
 export { bulkUpdateUsers as bulkUpdateUsers } from './fn/admin-user-controller/bulk-update-users';
 export type { ListRoles$Params as ListRoles$Params } from './fn/admin-user-controller/list-roles';

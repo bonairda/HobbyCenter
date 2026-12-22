@@ -11,7 +11,14 @@ test('registro, verificación por email e inicio de sesión @mobile', async ({ p
   await page.locator('input[formcontrolname="email"]').fill(account.email);
   await page.locator('input[formcontrolname="username"]').fill(account.username);
   await page.locator('input[formcontrolname="password"]').fill(PASSWORD);
+  // Repetida: si no coincide, no se envía
+  const confirm = page.locator('input[formcontrolname="confirm"]');
+  await confirm.fill(PASSWORD + 'x');
   await page.locator('mat-checkbox[formcontrolname="acceptTerms"] input').check();
+  await page.locator('button[type="submit"]').click();
+  await expect(page.getByText('Las contraseñas no coinciden')).toBeVisible();
+  await page.screenshot({ path: 'test-results/register.png' });
+  await confirm.fill(PASSWORD);
   await page.locator('button[type="submit"]').click();
   await expect(page.getByText('Revisa tu email')).toBeVisible();
 

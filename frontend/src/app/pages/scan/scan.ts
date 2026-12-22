@@ -129,10 +129,13 @@ function clean(text: string, max: number): string {
         </p>
       } @else if (cards() && mode() === 'text') {
         <p class="hint">{{ t('scan.cards.hint') }}</p>
+        <a mat-button class="fair" [routerLink]="['/h', hobby(), 'fair']">
+          <mat-icon>handshake</mat-icon>{{ t('fair.fromScan') }}
+        </a>
         <hc-card-scan [hobby]="hobby()" [section]="section()?.code" />
       } @else if (detail() || section() === null) {
         <p class="hint">{{ mode() === 'code' ? t('scan.hintCode') : t('scan.hintText') }}</p>
-        <div class="hc-scan-stage" [class.on]="camera.on()">
+        <div class="hc-scan-stage" [class.full]="camera.full()">
           <hc-scan-camera
             #camera
             [portrait]="mode() === 'text'"
@@ -306,6 +309,9 @@ function clean(text: string, max: number): string {
     .hint,
     .muted {
       color: var(--mat-sys-on-surface-variant);
+    }
+    .fair {
+      margin: -8px 0 12px -12px;
     }
     mat-button-toggle-group {
       margin: 8px 0 16px;

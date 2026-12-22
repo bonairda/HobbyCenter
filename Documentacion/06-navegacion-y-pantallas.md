@@ -322,6 +322,13 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 - **Inicio de un hobby:** «Personalizar» elige sus pestañas y qué bloques salen. En Ajustes → Apariencia, el tamaño de las tarjetas y el ancho de la pantalla.
 - **`/admin/performance` «Rendimiento»**, en Sistema, junto a la auditoría.
 
+## 0.28.10 · Modo feria ([ADR-227](08-registro-decisiones.md#adr-227))
+- **`/h/:hobby/fair` «Modo feria»** (juegos de cartas): cámara con «Doy» y «Recibo», la última carta con su precio y su aviso, y la diferencia. «Ver» cierra la cámara y enseña la mesa: lo que queda por aclarar, los dos lados, el dinero, el sitio, la persona y «Apuntar intercambio». Arriba, los intercambios de hoy.
+- **Escanear** en un móvil o tableta ocupa toda la pantalla desde que se entra ([ADR-226](08-registro-decisiones.md#adr-226)).
+- **Barra de abajo** ([ADR-228](08-registro-decisiones.md#adr-228)): Inicio, Buscar, el botón grande (Escanear, las secciones del hobby o el menú rápido), Añadir y Perfil, en todas las pantallas.
+- **`/register`:** contraseña repetida, con botón para verla.
+- **`/auth/app-callback?state=`:** la app pregunta cómo acabó lo que empezó en el navegador ([ADR-229](08-registro-decisiones.md#adr-229)).
+
 ## 0.28.9 · Lo tuyo, arriba ([ADR-222](08-registro-decisiones.md#adr-222) a [ADR-224](08-registro-decisiones.md#adr-224))
 
 - **Menú principal:** «Compras y ventas» (`/ledger`). En el del avatar, «Mercado y pedidos» con «Mis anuncios y ofertas».

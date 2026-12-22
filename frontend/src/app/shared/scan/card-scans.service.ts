@@ -12,6 +12,7 @@ import { ScanTextView } from '../../api/models/scan-text-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { MyItems } from '../../core/collection/my-items.service';
 import { problemKey } from '../../core/errors/problem';
+import { NewVersion } from '../../core/updates/new-version.service';
 import { CardReader } from './card-reader';
 import { discard, Shot } from './card-shot';
 
@@ -28,10 +29,13 @@ export interface ScanCard {
 
 /**
  * waiting/reading: en cola; added: en la colección; repeated: la misma que la anterior, sin añadir;
+ * found: reconocida para un intercambio, sin entrar en la colección (ADR-227);
  * choose: hay varias posibles; unknown: no se ha reconocido; failed: la conexión o el servidor.
  */
 export type ScanState =
-  'waiting' | 'reading' | 'added' | 'repeated' | 'choose' | 'unknown' | 'failed';
+  'waiting' | 'reading' | 'added' | 'found' | 'repeated' | 'choose' | 'unknown' | 'failed';
+
+export type TradeSide = 'GIVEN' | 'RECEIVED';
 
 export interface ScanEntry {
   id: string;
@@ -49,6 +53,8 @@ export interface ScanEntry {
   /** Dada por buena en la ventana: ya no queda por revisar. */
   confirmed: boolean;
   error: string | null;
+  /** En un intercambio, de qué lado está: no se toca la colección. */
+  side?: TradeSide;
 }
 
 export interface ScanOptions {
@@ -58,6 +64,7 @@ export interface ScanOptions {
   /** Idioma de todas; null: se lee en cada carta. */
   language: string | null;
   condition?: CardCondition;
+  side?: TradeSide;
 }
 
 /** Fotos sin reconocer a la vez: más no caben en la memoria de un móvil. */
@@ -98,6 +105,7 @@ export class CardScans {
   private readingText: string | null = null;
 
   constructor() {
+    inject(NewVersion).waitFor(() => this.waiting() > 0);
     const auth = inject(AuthService);
     effect(() => {
       if (!auth.isAuthenticated()) untracked(() => this.forget());
@@ -277,7 +285,8 @@ export class CardScans {
     const known = view.seen || view.nameFound ? view.exactItemId : undefined;
     const card = known ? items.find((i) => i.id === known) : view.sameArt ? items[0] : undefined;
     const others = items.filter((i) => i !== card);
-    if (card && entry.auto && this.previous(entry.id)?.card?.id === card.id) {
+    const before = this.previous(entry.id);
+    if (card && entry.auto && before?.card?.id === card.id && before.side === entry.side) {
       return this.patch(entry.id, {
         state: 'repeated',
         card,
@@ -289,7 +298,8 @@ export class CardScans {
   }
 
   private answered(id: string): boolean {
-    return !this.find(id) || this.bodies.has(id);
+    const entry = this.find(id);
+    return !entry || entry.state === 'found' || this.bodies.has(id);
   }
 
   /**
@@ -353,6 +363,12 @@ export class CardScans {
     const entry = this.find(id);
     if (!entry) return Promise.resolve(false);
     const alternatives = others.filter((c) => c.id !== card?.id).slice(0, 10);
+    if (entry.side) {
+      const state = card ? 'found' : 'choose';
+      this.patch(id, { state, card, alternatives, sure, error: null });
+      void this.readTexts();
+      return Promise.resolve(true);
+    }
     const body: CardScanRequest = {
       id,
       itemId: card?.id,
@@ -389,6 +405,10 @@ export class CardScans {
     change: { itemId?: string; language?: string; condition?: CardCondition },
     before: ScanCard | null = null,
   ): Promise<boolean> {
+    if (this.find(id)?.side) {
+      this.patch(id, { language: change.language });
+      return true;
+    }
     try {
       const [saved] = await this.api.invoke(changeCardScans, { body: { ids: [id], ...change } });
       if (!saved) return false;
@@ -483,6 +503,7 @@ export class CardScans {
       alternatives: [],
       language: o.language,
       condition: o.condition,
+      side: o.side,
       sure: false,
       copies: 0,
       confirmed: false,

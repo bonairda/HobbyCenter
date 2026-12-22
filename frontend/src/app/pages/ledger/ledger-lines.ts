@@ -46,6 +46,16 @@ export interface DraftLine {
   /** Lo que vale una ese día, en céntimos, y lo apuntado por idioma. */
   quote: number | null;
   languages: Record<string, number>;
+  /** La foto de la que ha salido, en el modo feria (ADR-227). */
+  scan?: string;
+}
+
+/** Algo que conviene saber de una línea: que ya la tengo, que la busco… */
+export interface LineNote {
+  key: string;
+  params?: object;
+  icon: string;
+  good?: boolean;
 }
 
 let next = 0;
@@ -137,6 +147,12 @@ export function worth(l: DraftLine): number | null {
               }
               @if (note(l, i); as n) {
                 <small>{{ t(n.key, n.params) }}</small>
+              }
+              @if (tag()?.(l); as n) {
+                <small class="tag" [class.good]="n.good"
+                  ><mat-icon inline>{{ n.icon }}</mat-icon
+                  >{{ t(n.key, n.params) }}</small
+                >
               }
             </div>
             <div class="fields">
@@ -245,6 +261,15 @@ export function worth(l: DraftLine): number | null {
     small {
       color: var(--mat-sys-on-surface-variant);
     }
+    .tag {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      &.good {
+        color: var(--mat-sys-primary);
+        font-weight: 600;
+      }
+    }
     .fields {
       display: flex;
       flex: 1 1 250px;
@@ -283,6 +308,8 @@ export class LedgerLines {
   readonly shares = input<(number | null)[] | null>(null);
   /** Se puede decir el idioma de las cartas. */
   readonly languages = input(true);
+  /** Un aviso propio de cada línea. */
+  readonly tag = input<(line: DraftLine) => LineNote | null>();
 
   protected readonly text = signal('');
   protected readonly suggestions = signal<ItemSuggestionView[]>([]);
@@ -297,11 +324,13 @@ export class LedgerLines {
   private readonly refreshed = new Set<string>();
 
   constructor() {
-    // Al cambiar el día o la moneda, los precios son otros
+    // Los precios de lo que se añade, aquí o desde fuera; al cambiar el día o la moneda, son otros
+    const ids = computed(() => [...new Set(this.lines().flatMap((l) => l.itemId ?? []))].join());
     effect(() => {
       this.day();
       this.currency();
-      untracked(() => void this.quote(this.lines().flatMap((l) => l.itemId ?? [])));
+      const all = ids();
+      untracked(() => void this.quote(all ? all.split(',') : []));
     });
   }
 
@@ -391,7 +420,6 @@ export class LedgerLines {
         language: this.languages() ? usual : null,
       }),
     ]);
-    void this.quote([s.id]);
   }
 
   /** Los precios de ese día; si el de hoy estaba sin mirar, se pide y se vuelve a leer. */

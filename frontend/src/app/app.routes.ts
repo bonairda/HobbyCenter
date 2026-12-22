@@ -197,6 +197,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/scan/card-review').then((m) => m.CardReview),
       },
       {
+        path: 'h/:hobby/fair',
+        canActivate: [sectionGuard],
+        loadComponent: () => import('./pages/ledger/fair').then((m) => m.Fair),
+      },
+      {
         path: 'h/:hobby/scan',
         canActivate: [sectionGuard],
         loadComponent: () => import('./pages/scan/scan').then((m) => m.Scan),

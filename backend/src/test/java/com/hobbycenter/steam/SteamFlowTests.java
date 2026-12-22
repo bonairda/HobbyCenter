@@ -391,6 +391,8 @@ class SteamFlowTests {
 
 		// Desde la app se vuelve a la app
 		assertThat(comeBack(steamUrl(luis, true), id, Map.of())).startsWith("https://hc.test/auth/app-callback?steamCode=");
+		// Y si Android se adelanta, la app puede preguntar cómo acabó (ADR-229)
+		assertThat(jdbc.sql("SELECT count(*) FROM app_returns").query(Long.class).single()).isPositive();
 	}
 
 	@Test

@@ -1,6 +1,7 @@
 import {
   afterNextRender,
   Component,
+  computed,
   DestroyRef,
   effect,
   ElementRef,
@@ -27,6 +28,9 @@ import {
   requestCamera,
 } from './camera-permission';
 
+const TOUCH = matchMedia('(pointer: coarse)');
+const PHONE = matchMedia('(pointer: coarse), (max-width: 767.98px)');
+
 /**
  * La cámara de las pantallas de escaneo: pedir el permiso (ADR-151), encenderla, volver a ella
  * después de otra app, la linterna y qué parte del fotograma se ve. Lo que va encima del vídeo se
@@ -37,7 +41,18 @@ import {
   imports: [MatButtonModule, MatIconModule, TranslocoDirective],
   template: `
     <ng-container *transloco="let t">
-      <section #box class="camera" [class.on]="on()" [class.card]="portrait()">
+      @if (full() && !on()) {
+        <button type="button" class="close" [attr.aria-label]="t('common.close')" (click)="stop()">
+          <mat-icon>close</mat-icon>
+        </button>
+      }
+      <section
+        #box
+        class="camera"
+        [class.on]="on()"
+        [class.off]="!on() && !full()"
+        [class.card]="portrait()"
+      >
         <video #video playsinline muted autoplay [attr.aria-label]="t('scan.camera')"></video>
         @if (on()) {
           <ng-content />
@@ -97,6 +112,11 @@ import {
         aspect-ratio: 3 / 4;
       }
     }
+    /* Cerrada no deja un hueco vacío; sin «display: none», para que el vídeo arranque */
+    .camera.off {
+      height: 0;
+      aspect-ratio: auto;
+    }
     .placeholder {
       position: absolute;
       inset: 0;
@@ -108,6 +128,21 @@ import {
         width: 48px;
         height: 48px;
       }
+    }
+    .close {
+      position: fixed;
+      z-index: 1;
+      top: calc(8px + env(safe-area-inset-top, 0px));
+      left: 8px;
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 50%;
+      background: rgb(255 255 255 / 16%);
+      color: inherit;
+      cursor: pointer;
     }
     .torch {
       position: absolute;
@@ -143,6 +178,15 @@ export class ScanCamera {
   readonly opened = output<void>();
 
   readonly on = signal(false);
+  /** Se ha pedido abrirla o cerrarla; null, aún nada. */
+  private readonly wanted = signal<boolean | null>(null);
+  /**
+   * En un móvil, la cámara ocupa toda la pantalla desde que se entra hasta que se cierra: también
+   * mientras arranca o si le falta el permiso (ADR-226).
+   */
+  readonly full = computed(
+    () => PHONE.matches && (this.on() || (this.wanted() ?? (TOUCH.matches && this.autoOpen()))),
+  );
   /** Encendida o apagada; null si el móvil no la deja usar. */
   protected readonly torch = signal<boolean | null>(null);
   protected readonly error = signal(false);
@@ -158,22 +202,20 @@ export class ScanCamera {
     let opened = false;
     effect(() => {
       // Los textos se cargan antes que lo de dentro: hasta entonces no hay vídeo
-      if (
-        !this.videoRef() ||
-        opened ||
-        !this.autoOpen() ||
-        !matchMedia('(pointer: coarse)').matches
-      )
-        return;
+      if (!this.videoRef() || opened || !this.autoOpen() || !TOUCH.matches) return;
       opened = true;
       untracked(() => void this.start());
     });
+    // Con una clase y no con `:has()`, que los móviles de hace unos años no conocen
+    const root = document.documentElement.classList;
+    effect(() => void root.toggle('hc-scanning', this.full()));
     const resume = () => void this.resume();
     document.addEventListener('visibilitychange', resume);
     inject(DestroyRef).onDestroy(() => {
       document.removeEventListener('visibilitychange', resume);
       this.destroyed = true;
       this.stop();
+      root.remove('hc-scanning');
     });
   }
 
@@ -201,6 +243,7 @@ export class ScanCamera {
   async start(): Promise<void> {
     if (this.starting || this.on()) return;
     this.starting = true;
+    this.wanted.set(true);
     this.error.set(false);
     this.blocked.set(null);
     try {
@@ -229,7 +272,7 @@ export class ScanCamera {
         { injector: this.injector },
       );
     } catch (e) {
-      this.stop();
+      this.release();
       if (this.destroyed) return;
       if (isDenied(e)) {
         const state = await cameraPermission();
@@ -243,6 +286,11 @@ export class ScanCamera {
   }
 
   stop(): void {
+    this.wanted.set(false);
+    this.release();
+  }
+
+  private release(): void {
     this.stream?.getTracks().forEach((t) => t.stop());
     this.stream = null;
     const video = this.videoRef()?.nativeElement;
@@ -312,7 +360,7 @@ export class ScanCamera {
           .catch(() => undefined);
         void this.stayAwake();
       } else {
-        this.stop();
+        this.release();
         await this.start();
       }
     }

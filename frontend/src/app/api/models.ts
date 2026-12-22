@@ -52,6 +52,8 @@ export type { AnnouncementView } from './models/announcement-view';
 export type { AppearanceView } from './models/appearance-view';
 export type { AppExchangeRequest } from './models/app-exchange-request';
 export type { AppExchangeView } from './models/app-exchange-view';
+export type { AppReturnRequest } from './models/app-return-request';
+export type { AppReturnView } from './models/app-return-view';
 export type { AttendeeView } from './models/attendee-view';
 export type { AttributeDef } from './models/attribute-def';
 export type { AttributeView } from './models/attribute-view';

@@ -65,6 +65,9 @@ class GoogleLoginTests {
 	/** code_challenge recibido en la autorización, para comprobar PKCE en el canje. */
 	static final AtomicReference<String> challenge = new AtomicReference<>();
 
+	/** {@code state} del último intento, como lo ve la app en la dirección de vuelta. */
+	static final AtomicReference<String> lastState = new AtomicReference<>();
+
 	@BeforeAll
 	static void startProvider() throws Exception {
 		signingKey = new RSAKeyGenerator(2048).keyID("k1").generate();
@@ -247,6 +250,7 @@ class GoogleLoginTests {
 		Map<String, String> params = parse(URI.create(start.getHeader(HttpHeaders.LOCATION)).getRawQuery());
 		assertThat(params).containsEntry("client_id", "test-client").containsEntry("code_challenge_method", "S256");
 		challenge.set(params.get("code_challenge"));
+		lastState.set(params.get("state"));
 		Map<String, Object> withNonce = new HashMap<>(claims);
 		withNonce.put("nonce", params.get("nonce"));
 		nextClaims.set(withNonce);
@@ -310,6 +314,36 @@ class GoogleLoginTests {
 			.uri("/api/v1/auth/oauth/app-exchange")
 			.contentType(MediaType.APPLICATION_JSON)
 			.content("{\"code\":\"%s\"}".formatted(code))).hasStatus(HttpStatus.BAD_REQUEST);
+	}
+
+	/**
+	 * Android abre la app con la dirección de vuelta de Google antes de que el navegador llegue a la
+	 * página final (ADR-229): la app pregunta cómo acabó con el {@code state} de esa dirección.
+	 */
+	@Test
+	void theAppCanAskHowTheLoginEnded() {
+		String email = AuthTestSupport.uniqueUsername() + "@gmail.test";
+		String location = googleFlow("/feed", null, Map.of("sub", "g-ret-" + email, "email", email, "email_verified", true),
+				true)
+			.getHeader(HttpHeaders.LOCATION);
+		String state = lastState.get();
+		String asked = appReturn(state);
+		assertThat("http://localhost:4200" + JsonPath.read(asked, "$.path")).isEqualTo(location);
+		// Una sola vez, y nada de un intento que no existe
+		assertThat((Object) JsonPath.read(appReturn(state), "$.path")).isNull();
+		assertThat((Object) JsonPath.read(appReturn("otro"), "$.path")).isNull();
+		// En la web no hace falta: no se guarda
+		googleFlow("/", null, Map.of("sub", "g-ret-" + email, "email", email, "email_verified", true));
+		assertThat((Object) JsonPath.read(appReturn(lastState.get()), "$.path")).isNull();
+	}
+
+	private String appReturn(String state) {
+		return AuthTestSupport.contentOf(mvc.post()
+			.uri("/api/v1/auth/app-return")
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"state\":\"%s\"}".formatted(state))
+			.exchange()
+			.getResponse());
 	}
 
 	@Test

@@ -47,6 +47,7 @@ Leyenda: 🔓 público · 🔐 autenticado · 🛡️ permiso admin (indicado) �
 | GET | `/auth/oauth/google/callback` | 🔓 | Navegación: vuelta de Google. Login → cookie de refresh y redirección a `/auth/callback?returnUrl=`; vinculación → `/settings/account?linked=google`; error → `?oauthError=<código>` |
 | GET | `/auth/oauth/google/start?client=app` | 🔓 | Fase 16: login desde la app móvil (navegador del sistema). La vuelta redirige a `/auth/app-callback?code=` (sin cookie) o, si falla, a `/auth/app-callback?error=<código>` ([ADR-058](08-registro-decisiones.md#adr-058)) |
 | POST | `/auth/oauth/app-exchange` `{code}` | 🔓 | Fase 16: canjea el código de un solo uso (2 min) por la cookie de refresh de la app; devuelve `{returnUrl}`. 400 `invalid-token`. Con límite de peticiones |
+| POST | `/auth/app-return` `{state}` | 🔓 | Cómo acabó lo que la app empezó en el navegador (Google o Steam): `{path}`, o `path` null si aún no se sabe. Una sola vez, 2 minutos ([ADR-229](08-registro-decisiones.md#adr-229)) |
 | GET | `/.well-known/assetlinks.json` | 🔓 | Fase 16 (fuera de `/api/v1`): Digital Asset Links de la app Android (paquete y huellas SHA-256); lista vacía sin huellas configuradas |
 | POST | `/me/oauth/google/link-token` · GET `/me/oauth` · DELETE `/me/oauth/{provider}` | 🔒 | Token de vinculación (5 min), cuentas vinculadas, desvincular (422 `last-login-method` si es la única forma de entrar) |
 | GET | `/me` | 🔐 | Usuario + perfil + roles + entitlements resumidos |

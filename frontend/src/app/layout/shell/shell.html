@@ -453,27 +453,14 @@
       <hc-to-top [scroller]="scroller.getElementRef().nativeElement" />
 
       @if (isMobile() && auth.isAuthenticated()) {
-        <nav
-          class="shell__bottom-nav"
-          [attr.aria-label]="t('shell.bottomNav')"
-          [style.--hc-hobby]="currentHobbyColor()"
-        >
-          @for (item of bottomNav(); track item.labelKey) {
-            @if (item.labelKey === 'nav.add') {
-              <hc-add-menu [hobby]="currentHobby()" />
-            } @else {
-              <a
-                [routerLink]="item.route"
-                [class.main]="item.main"
-                routerLinkActive="is-active"
-                [routerLinkActiveOptions]="{ exact: item.route === '/' }"
-              >
-                <mat-icon>{{ item.icon }}</mat-icon>
-                <span>{{ t(item.labelKey) }}</span>
-              </a>
-            }
-          }
-        </nav>
+        <!-- Aparte: en el ordenador no se descarga (ADR-228) -->
+        @defer (on immediate) {
+          <hc-bottom-bar
+            [hobby]="tabsHobby()"
+            [color]="currentHobbyColor()"
+            [hobbies]="hobbyTiles()"
+          />
+        }
       }
     </mat-sidenav-content>
   </mat-sidenav-container>

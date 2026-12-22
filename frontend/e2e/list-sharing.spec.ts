@@ -106,15 +106,13 @@ test('móvil: «Añadir» abre su menú y una lista se hace a partir de otra', a
   await login(page, account);
   const bar = page.locator('.shell__bottom-nav');
   const add = bar.getByRole('button', { name: 'Añadir' });
-  for (const url of ['/settings', '/messages', `/h/gaming/items/${ITEM_ID}`]) {
+  for (const [url, center] of [
+    ['/settings', /Rápido/],
+    ['/messages', /Rápido/],
+    [`/h/gaming/items/${ITEM_ID}`, /Secciones/],
+  ] as const) {
     await page.goto(url);
-    await expect(bar.locator('> *')).toHaveText([
-      /Inicio/,
-      /Buscar/,
-      /Explorar/,
-      /Añadir/,
-      /Perfil/,
-    ]);
+    await expect(bar.locator('> *')).toHaveText([/Inicio/, /Buscar/, center, /Añadir/, /Perfil/]);
   }
   await page.goto('/h/gaming');
   await add.click();

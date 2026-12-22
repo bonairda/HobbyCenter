@@ -114,10 +114,21 @@ export class NativeApp {
     });
   }
 
-  /** Ruta de la web contenida en un enlace de la app ({@code https://dominio/ruta?x#y}). */
+  /**
+   * Ruta de la web contenida en un enlace de la app ({@code https://dominio/ruta?x#y}). Android abre
+   * también con la app la vuelta de Google o de Steam al servidor, que no es una pantalla: cómo acabó
+   * se pregunta en /auth/app-callback (ADR-229).
+   */
   static pathOf(url: string): string | null {
     try {
       const u = new URL(url);
+      if (u.pathname.startsWith('/api/')) {
+        const state = u.searchParams.get('state');
+        return (
+          '/auth/app-callback?' +
+          (state ? 'state=' + encodeURIComponent(state) : 'error=oauth-failed')
+        );
+      }
       const path = u.pathname + u.search + u.hash;
       return path.startsWith('/') && !path.startsWith('//') ? path : null;
     } catch {

@@ -13,6 +13,21 @@ Plantilla:
 
 ---
 
+## Modo feria y escáner a pantalla completa (0.28.10) — 2026-12-22
+
+**Hecho:**
+- **Modo feria** ([ADR-227](08-registro-decisiones.md#adr-227)): `/h/:hobby/fair`, con acceso desde «Añadir», «Intercambios» y el escáner.
+- **Escáner** ([ADR-226](08-registro-decisiones.md#adr-226)): en el móvil solo se ve el escáner desde que se entra, también sin permiso; cerrado, no deja un hueco.
+- **Versión nueva** ([ADR-226](08-registro-decisiones.md#adr-226)): se avisa y entra al cambiar de pantalla.
+- **Barra de abajo** ([ADR-228](08-registro-decisiones.md#adr-228)): cinco botones fijos; el del centro, lo del hobby o el menú rápido.
+- **Entrar con Google desde la app** ([ADR-229](08-registro-decisiones.md#adr-229)): con la verificación en dos pasos ya pide el código. Antes volvía al login sin decir nada.
+- **Crear cuenta:** la contraseña se escribe dos veces y se puede ver.
+- La cámara de cartas sale de `card-scan.ts` a `shared/scan/card-camera.ts`, que usan las dos pantallas.
+
+**Pendiente:** probar en un móvil de verdad el escáner (medido con una cámara simulada) y la entrada con Google desde la app (comprobada por partes, sin Android).
+
+---
+
 ## Lo tuyo, arriba (0.28.9) — 2026-12-22
 
 **Hecho** ([ADR-222](08-registro-decisiones.md#adr-222)), en el móvil:
