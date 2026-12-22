@@ -19,6 +19,7 @@ Plantilla:
 - **Reconocimiento en directo** y automático que no pide estar quieto ([ADR-218](08-registro-decisiones.md#adr-218)). La 0.28.7 tardaba de 5 a 10 segundos por carta.
 - **Ventana en el centro** para elegir y confirmar cada carta ([ADR-216](08-registro-decisiones.md#adr-216)).
 - **En el móvil, solo el escáner** con la cámara abierta, y **barra de abajo siempre con cinco botones** ([ADR-217](08-registro-decisiones.md#adr-217)).
+- **Expansiones, series y listas:** tocar una carta abre su ficha, que en el móvil no se podía ver ([ADR-219](08-registro-decisiones.md#adr-219)).
 
 **Limitaciones:** con un brillo fijo y muy fuerte aún hay cartas que necesitan leer el texto o elegirse a mano.
 

@@ -2772,3 +2772,8 @@ Con una cámara simulada que tiembla y un procesador cuatro veces más lento, de
 | Con brillo fuerte | 3,4 a 6,4 s | 1,3 a 1,7 s casi todas; 4 a 7 s las que necesitan el texto |
 
 Falta medirlo en un móvil de verdad.
+
+### ADR-219 · En una expansión, tocar la carta abre su ficha <a id="adr-219"></a>
+**Contexto:** desde [ADR-116](#adr-116), tocar una carta de una expansión, serie o lista la añadía a la colección o la quitaba. La ficha se abría con un icono pequeño que en el móvil ni siquiera salía: no había forma de verla.
+
+**Decisión:** tocar la carta abre su ficha, como en el resto de la aplicación. Debajo hay un botón: «Añadir» si no se tiene, o las copias con − y +. Con una sola copia, el primero la quita. Marcar sigue siendo un toque, y «Marcar por números» no cambia.

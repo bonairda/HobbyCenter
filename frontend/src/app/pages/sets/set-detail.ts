@@ -359,62 +359,6 @@ const MAX_MARKS = 500;
                       [ngTemplateOutletContext]="{ $implicit: m }"
                     />
                   </button>
-                } @else if (auth.isAuthenticated()) {
-                  <button
-                    type="button"
-                    class="toggle"
-                    [attr.aria-pressed]="m.quantity > 0"
-                    [disabled]="busy()"
-                    (click)="toggle(m)"
-                  >
-                    <ng-container
-                      [ngTemplateOutlet]="tileBody"
-                      [ngTemplateOutletContext]="{ $implicit: m }"
-                    />
-                  </button>
-                  <a
-                    class="open"
-                    mat-icon-button
-                    [routerLink]="['/h', hobby(), 'items', m.item.id]"
-                    [matTooltip]="t('sets.openItem')"
-                    [attr.aria-label]="t('sets.openItemNamed', { title: m.item.title })"
-                    ><mat-icon>open_in_new</mat-icon></a
-                  >
-                  @if (m.quantity > 0) {
-                    <div class="copies" animate.enter="hc-unfold">
-                      <button
-                        type="button"
-                        mat-icon-button
-                        [disabled]="busy() || m.quantity <= 1"
-                        [attr.aria-label]="t('sets.copyLess', { title: m.item.title })"
-                        (click)="copies(m, -1)"
-                      >
-                        <mat-icon>remove</mat-icon>
-                      </button>
-                      <span>{{ t('sets.copies', { count: m.quantity }) }}</span>
-                      <button
-                        type="button"
-                        mat-icon-button
-                        [disabled]="busy() || m.quantity >= 999"
-                        [attr.aria-label]="t('sets.copyMore', { title: m.item.title })"
-                        (click)="copies(m, 1)"
-                      >
-                        <mat-icon>add</mat-icon>
-                      </button>
-                    </div>
-                  }
-                  @if (summary()?.mine) {
-                    <button
-                      type="button"
-                      class="drop"
-                      mat-icon-button
-                      [matTooltip]="t('sets.removeCard')"
-                      [attr.aria-label]="t('sets.removeCardNamed', { title: m.item.title })"
-                      (click)="removeItem(m)"
-                    >
-                      <mat-icon>close</mat-icon>
-                    </button>
-                  }
                 } @else {
                   <a class="toggle" [routerLink]="['/h', hobby(), 'items', m.item.id]">
                     <ng-container
@@ -422,6 +366,62 @@ const MAX_MARKS = 500;
                       [ngTemplateOutletContext]="{ $implicit: m }"
                     />
                   </a>
+                  @if (auth.isAuthenticated()) {
+                    @if (m.quantity > 0) {
+                      <div class="copies" animate.enter="hc-unfold">
+                        <button
+                          type="button"
+                          mat-icon-button
+                          [disabled]="busy()"
+                          [attr.aria-label]="
+                            t(m.quantity > 1 ? 'sets.copyLess' : 'sets.removeOne', {
+                              title: m.item.title,
+                            })
+                          "
+                          (click)="m.quantity > 1 ? copies(m, -1) : toggle(m)"
+                        >
+                          <mat-icon>{{ m.quantity > 1 ? 'remove' : 'delete' }}</mat-icon>
+                        </button>
+                        <span>
+                          <span aria-hidden="true">{{ m.quantity }}</span>
+                          <span class="cdk-visually-hidden">{{
+                            t('sets.copies', { count: m.quantity })
+                          }}</span>
+                        </span>
+                        <button
+                          type="button"
+                          mat-icon-button
+                          [disabled]="busy() || m.quantity >= 999"
+                          [attr.aria-label]="t('sets.copyMore', { title: m.item.title })"
+                          (click)="copies(m, 1)"
+                        >
+                          <mat-icon>add</mat-icon>
+                        </button>
+                      </div>
+                    } @else {
+                      <button
+                        type="button"
+                        class="own"
+                        [disabled]="busy()"
+                        [attr.aria-label]="t('sets.addOneNamed', { title: m.item.title })"
+                        (click)="toggle(m)"
+                      >
+                        <mat-icon>add</mat-icon>{{ t('sets.addOne') }}
+                      </button>
+                    }
+                    @if (summary()?.mine) {
+                      <button
+                        type="button"
+                        class="drop"
+                        mat-icon-button
+                        [matTooltip]="t('sets.removeCard')"
+                        [attr.aria-label]="t('sets.removeCardNamed', { title: m.item.title })"
+                        (click)="removeItem(m)"
+                      >
+                        <mat-icon>close</mat-icon>
+                      </button>
+                    }
+                  }
                 }
               </li>
             }
@@ -692,23 +692,51 @@ const MAX_MARKS = 500;
       color: var(--mat-sys-on-secondary-container);
       font: var(--mat-sys-label-medium);
     }
-    .open {
-      position: absolute;
-      top: 2px;
-      right: 2px;
-      background: color-mix(in srgb, var(--mat-sys-surface) 80%, transparent);
-    }
-    .copies {
+    .copies,
+    .own {
       display: flex;
       align-items: center;
+      box-sizing: border-box;
+      width: 100%;
+      height: 40px;
+      margin-top: 4px;
+      border-radius: var(--hc-control-radius);
+    }
+    .copies {
       justify-content: space-between;
-      margin-top: 2px;
-      font: var(--mat-sys-label-medium);
-      color: var(--mat-sys-on-surface-variant);
+      background: var(--mat-sys-secondary-container);
+      color: var(--mat-sys-on-secondary-container);
+      font: var(--mat-sys-label-large);
+      button {
+        --mat-icon-button-state-layer-size: 40px;
+        --mat-icon-button-icon-color: currentColor;
+        flex: none;
+        width: 40px;
+        height: 40px;
+        padding: 8px;
+      }
+    }
+    .own {
+      justify-content: center;
+      gap: 4px;
+      padding: 0 8px;
+      border: 1px solid var(--mat-sys-outline);
+      background: none;
+      color: var(--mat-sys-primary);
+      font: var(--mat-sys-label-large);
+      cursor: pointer;
+      &:hover {
+        background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent);
+      }
+      mat-icon {
+        font-size: 18px;
+        width: 18px;
+        height: 18px;
+      }
     }
     .drop {
       position: absolute;
-      top: 42px;
+      top: 2px;
       right: 2px;
       background: color-mix(in srgb, var(--mat-sys-surface) 80%, transparent);
     }
@@ -745,12 +773,6 @@ const MAX_MARKS = 500;
       }
       .label {
         padding: 6px;
-      }
-      .open {
-        display: none;
-      }
-      .drop {
-        top: 2px;
       }
     }
   `,
@@ -895,7 +917,7 @@ export class SetDetail {
     this.broken.update((b) => new Set(b).add(id));
   }
 
-  /** Tocar una carta: la añade a la colección o la quita (al momento; si falla, vuelve atrás). */
+  /** El botón de debajo de una carta: la añade a la colección o la quita (al momento; si falla, vuelve atrás). */
   protected toggle(m: SetMemberView): void {
     this.mark([m.item.id], m.quantity === 0);
   }
@@ -982,7 +1004,7 @@ export class SetDetail {
     }
   }
 
-  /** Una copia más o menos (las repetidas); para quitarla del todo se toca la carta. */
+  /** Una copia más o menos (las repetidas); con una sola, el botón la quita del todo. */
   protected async copies(m: SetMemberView, delta: number): Promise<void> {
     const quantity = Math.min(999, Math.max(1, m.quantity + delta));
     if (quantity !== m.quantity) await this.setCopies(m.item.id, quantity);
