@@ -26,6 +26,8 @@ export class ThemeService {
     this.mode.set(mode);
     const scheme = mode === 'LIGHT' ? 'light' : mode === 'DARK' ? 'dark' : 'light dark';
     this.document.documentElement.style.colorScheme = scheme;
+    // «Oscuro intenso» no se pone por encima de quien ha elegido el claro (appearance.scss)
+    this.document.documentElement.classList.toggle('mode-light', mode === 'LIGHT');
     try {
       localStorage.setItem(STORAGE_KEY, mode);
     } catch {

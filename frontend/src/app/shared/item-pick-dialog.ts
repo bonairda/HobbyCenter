@@ -42,7 +42,12 @@ import { ItemSuggestionView } from '../api/models/item-suggestion-view';
             [displayWith]="display"
           >
             @for (s of suggestions(); track s.id) {
-              <mat-option [value]="s">{{ s.title }}</mat-option>
+              <mat-option [value]="s"
+                >{{ s.title }}
+                @if (s.detail) {
+                  <small> · {{ s.detail }}</small>
+                }
+              </mat-option>
             }
           </mat-autocomplete>
         </mat-form-field>

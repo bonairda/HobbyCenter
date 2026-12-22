@@ -44,6 +44,13 @@ class Hobby {
 
 	}
 
+	/** Si se ofrece en los menús (ADR-237): AUTO, solo cuando tiene algo publicado. */
+	enum Visibility {
+
+		AUTO, VISIBLE, HIDDEN
+
+	}
+
 	/** Fila de hobby_modules. */
 	@Embeddable
 	static class ModuleSetting {
@@ -106,6 +113,9 @@ class Hobby {
 	@Enumerated(EnumType.STRING)
 	private Status status = Status.DRAFT;
 
+	@Enumerated(EnumType.STRING)
+	private Visibility visibility = Visibility.AUTO;
+
 	private int sortOrder;
 
 	@ElementCollection(fetch = FetchType.EAGER)
@@ -143,6 +153,14 @@ class Hobby {
 		this.icon = icon;
 		this.color = color;
 		this.sortOrder = sortOrder;
+	}
+
+	Visibility getVisibility() {
+		return visibility;
+	}
+
+	void changeVisibility(Visibility visibility) {
+		this.visibility = visibility;
 	}
 
 	void changeStatus(Status status) {

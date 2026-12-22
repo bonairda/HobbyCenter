@@ -472,7 +472,9 @@ interface Choices {
     .options {
       display: flex;
       gap: 4px;
-      overflow-x: auto;
+      flex-wrap: wrap;
+      max-height: 260px;
+      overflow: hidden auto;
       padding: 4px 0;
       button {
         flex: none;

@@ -80,6 +80,11 @@ import { EmptyState } from '../../../shared/states';
               <strong>{{ label(h.name) }}</strong>
               <span class="slug">/{{ h.slug }}</span>
             </div>
+            @if (h.status === 'ACTIVE' && h.hidden) {
+              <span class="status">{{
+                t('admin.hobbies.' + (h.visibility === 'HIDDEN' ? 'hiddenNow' : 'emptyNow'))
+              }}</span>
+            }
             <span class="status" [class]="h.status">{{
               t('admin.hobbies.status.' + h.status)
             }}</span>

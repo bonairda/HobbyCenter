@@ -78,6 +78,7 @@ test('móvil: las pantallas principales caben a lo ancho', async ({ page, reques
     '/settings/appearance',
     '/notifications',
     '/communities',
+    '/h/tcg/decks?section=MAGIC',
     '/feed',
     '/shops',
     '/friends',
@@ -133,7 +134,7 @@ test('móvil: la administración cabe a lo ancho', async ({ page }) => {
   }
 });
 
-test('móvil: el botón del centro lleva a lo del hobby o abre el menú rápido', async ({
+test('móvil: el botón del centro abre lo rápido, y dentro de un hobby solo lo suyo', async ({
   page,
   request,
 }) => {
@@ -150,17 +151,27 @@ test('móvil: el botón del centro lleva a lo del hobby o abre el menú rápido'
   await page.screenshot({ path: 'test-results/bar-quick.png' });
   await menu.getByRole('menuitem', { name: 'Videojuegos' }).click();
   await expect(page).toHaveURL(/\/h\/gaming/);
-  await expect(center).toContainText('Secciones');
+  await expect(center).toHaveAccessibleName('Rápido de Videojuegos');
   await center.click();
+  // Lo del hobby y nada de los demás (ADR-236)
+  await expect(menu.getByRole('menuitem', { name: 'Mi colección' })).toBeInViewport({ ratio: 1 });
+  for (const link of await menu.getByRole('menuitem').all()) {
+    await expect(link).toHaveAttribute('href', /^\/h\/gaming/);
+  }
   await expect(menu.getByRole('menuitem', { name: 'Catálogo' })).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: 'test-results/bar-hobby.png' });
   await menu.getByRole('menuitem', { name: 'Catálogo' }).click();
   await expect(page).toHaveURL(/\/h\/gaming\/catalog/);
-  // Eligiendo el juego aún no se está en ninguno: no hay nada que escanear
+  // Eligiendo el juego, los juegos; dentro de uno, lo primero es escanear
   await page.goto('/h/tcg/choose');
-  await expect(center).toContainText('Rápido');
-  await page.goto('/h/tcg?section=MAGIC');
-  await expect(center).toContainText('Escanear');
+  await expect(center).toHaveAccessibleName(/^Rápido de Juegos de cartas/);
+  await center.click();
+  await menu.getByRole('menuitem', { name: /Magic/ }).click();
+  await expect(page).toHaveURL(/\/h\/tcg\?section=MAGIC/);
+  await center.click();
+  await expect(menu.getByRole('menuitem').first()).toContainText('Escanear');
+  await expect(menu.getByRole('menuitem', { name: 'Modo feria' })).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: 'test-results/bar-cards.png' });
 });
 
 test('móvil: la página llega hasta los bordes y respeta las barras del sistema', async ({

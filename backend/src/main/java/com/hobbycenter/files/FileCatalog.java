@@ -35,7 +35,9 @@ public interface FileCatalog {
 
 		AVATAR, BANNER, ITEM_IMAGE, POST_ATTACHMENT, LISTING_PHOTO,
 		/** Captura adjunta a una solicitud de ayuda (ADR-122). */
-		SUPPORT
+		SUPPORT,
+		/** Foto de una copia de la colección (ADR-248). */
+		COPY_PHOTO
 
 	}
 

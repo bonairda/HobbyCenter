@@ -6,5 +6,6 @@ export interface WidgetPreviewRequest {
 [key: string]: any;
 };
   hobby?: string;
+  part?: string;
   widget: string;
 }

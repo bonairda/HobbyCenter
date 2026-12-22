@@ -33,6 +33,8 @@ import { UserItemView } from '../../api/models/user-item-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { problemKey } from '../../core/errors/problem';
+import { Dialogs } from '../../shared/dialogs';
+import { renameMyLocation } from '../../api/fn/collection-controller/rename-my-location';
 import { ItemCard } from '../../shared/item-card';
 import { onPhone } from '../../shared/screen';
 import { MatBadgeModule } from '@angular/material/badge';
@@ -223,6 +225,29 @@ type Shelf = 'collection' | 'wishlist';
             </mat-select>
           </mat-form-field>
         }
+        @if (places().length) {
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ t('location.label') }}</mat-label>
+            <mat-select [value]="place()" (selectionChange)="place.set($event.value); load(0)">
+              <mat-option [value]="null">{{ t('catalog.any') }}</mat-option>
+              @for (p of places(); track p.name) {
+                <mat-option [value]="p.name">{{ p.name }} ({{ p.count }})</mat-option>
+              }
+              <mat-option value="NONE">{{ t('location.none') }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+          @if (place() && place() !== 'NONE') {
+            <button
+              mat-icon-button
+              type="button"
+              (click)="renamePlace()"
+              [attr.aria-label]="t('location.rename', { name: place() })"
+              [title]="t('location.rename', { name: place() })"
+            >
+              <mat-icon>edit</mat-icon>
+            </button>
+          }
+        }
         <mat-form-field subscriptSizing="dynamic">
           <mat-label>{{ t('catalog.sort') }}</mat-label>
           <mat-select [value]="sort()" (selectionChange)="sort.set($event.value); load(0)">
@@ -321,6 +346,9 @@ type Shelf = 'collection' | 'wishlist';
                   @if (u.personalRating) {
                     <span class="badge">★ {{ u.personalRating }}</span>
                   }
+                  @if (u.location) {
+                    <span class="badge" [title]="t('location.label')">{{ u.location }}</span>
+                  }
                   @if (u.forTrade) {
                     <span class="badge">{{ t('itemActions.forTrade') }}</span>
                   }
@@ -339,6 +367,7 @@ type Shelf = 'collection' | 'wishlist';
           [shelf]="shelf()"
           [states]="states()"
           [languages]="bulkLanguages()"
+          [places]="placeNames()"
           (all)="pickAll()"
           (clear)="clearPicked()"
           (done)="afterBulk()"
@@ -509,6 +538,7 @@ export class MyShelf {
   protected readonly navigation = inject(NavigationService);
   private readonly language = inject(LanguageService);
   private readonly snack = inject(MatSnackBar);
+  private readonly dialogs = inject(Dialogs);
   private readonly transloco = inject(TranslocoService);
   protected readonly auth = inject(AuthService);
 
@@ -555,6 +585,16 @@ export class MyShelf {
       }))
       .sort((a, b) => Number(!a.name) - Number(!b.name) || b.count - a.count);
   });
+  /** Dónde lo guardo (ADR-249). */
+  protected readonly place = signal<string | null>(null);
+  protected readonly places = computed(() =>
+    this.shelf() === 'collection'
+      ? Object.entries(this.stats()?.byLocation ?? {})
+          .map(([name, count]) => ({ name, count }))
+          .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+      : [],
+  );
+  protected readonly placeNames = computed(() => this.places().map((p) => p.name));
   protected readonly bulkLanguages = computed(() =>
     (this.items().find((u) => u.languageOptions.length)?.languageOptions ?? []).map((code) => ({
       code,
@@ -565,10 +605,17 @@ export class MyShelf {
   protected readonly phone = onPhone();
   protected readonly filtersOpen = signal(false);
   protected readonly activeFilters = computed(
-    () => [this.status(), this.copies() !== 'ANY', this.cardLanguage()].filter(Boolean).length,
+    () =>
+      [this.status(), this.copies() !== 'ANY', this.cardLanguage(), this.place()].filter(Boolean)
+        .length,
   );
   protected readonly filtered = computed(
-    () => !!this.q().trim() || !!this.status() || this.copies() !== 'ANY' || !!this.cardLanguage(),
+    () =>
+      !!this.q().trim() ||
+      !!this.status() ||
+      this.copies() !== 'ANY' ||
+      !!this.cardLanguage() ||
+      !!this.place(),
   );
   protected page = 0;
   private debounce: ReturnType<typeof setTimeout> | undefined;
@@ -582,6 +629,7 @@ export class MyShelf {
       q: this.q,
       status: this.status,
       cardLanguage: this.cardLanguage,
+      place: this.place,
       copies: this.copies,
       copiesNumber: this.copiesNumber,
       sort: this.sort,
@@ -604,6 +652,7 @@ export class MyShelf {
           this.status.set(null);
           this.copies.set('ANY');
           this.cardLanguage.set(null);
+          this.place.set(null);
         }
         restored = false;
         this.api.invoke(getActiveHobby, { slug }).then((d) => this.hobbyDetail.set(d));
@@ -655,6 +704,24 @@ export class MyShelf {
     this.api
       .invoke(getMyItemStats, { hobby: this.hobby(), section: this.section() })
       .then((s) => this.stats.set(s));
+  }
+
+  protected async renamePlace(): Promise<void> {
+    const from = this.place()!;
+    const to = await this.dialogs.prompt({
+      title: this.transloco.translate('location.rename', { name: from }),
+      label: this.transloco.translate('location.label'),
+      value: from,
+      maxLength: 60,
+    });
+    if (!to || to === from) return;
+    try {
+      await this.api.invoke(renameMyLocation, { body: { from, to } });
+      this.place.set(to);
+      this.afterBulk();
+    } catch (e) {
+      this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 });
+    }
   }
 
   protected stateLabel(code: string): string {
@@ -720,6 +787,7 @@ export class MyShelf {
         q: this.q().trim() || undefined,
         ...(collection ? this.quantityRange() : {}),
         language: collection ? (this.cardLanguage() ?? undefined) : undefined,
+        location: collection ? (this.place() ?? undefined) : undefined,
         sort: this.sort(),
         page: n,
         size: 24,

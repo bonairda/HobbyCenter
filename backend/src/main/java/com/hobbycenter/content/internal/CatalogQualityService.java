@@ -54,7 +54,9 @@ class CatalogQualityService {
 			boolean missingReleaseDate, List<String> missingAttributes) {
 	}
 
-	record DuplicatePair(ItemCardView item, ItemCardView other, double similarity) {
+	/** @param same en qué coinciden y {@code different} en qué no, con su nombre en el idioma de quien mira */
+	record DuplicatePair(ItemCardView item, ItemCardView other, double similarity, List<String> same,
+			List<String> different) {
 	}
 
 	/** @param pending items del hobby que faltan por comparar: puede haber más parejas */
@@ -348,11 +350,12 @@ class CatalogQualityService {
 	Duplicates duplicates(String hobby, String section, String type, int limit, int offset) {
 		List<ContentTypeSummary> types = types(hobby, type);
 		List<UUID> typeIds = types.stream().map(ContentTypeSummary::id).toList();
-		record Pair(UUID a, UUID b, double score, long total) {
+		record Pair(UUID a, UUID b, double score, long total, UUID type, List<String> same, List<String> different) {
 		}
 		// Se vuelve a mirar si son distintos: pueden haber cambiado después de compararlos
 		List<Pair> pairs = jdbc.sql("""
-				SELECT i.id AS a, b.id AS b, d.similarity AS score, count(*) OVER () AS total
+				SELECT i.id AS a, b.id AS b, d.similarity AS score, count(*) OVER () AS total,
+				       i.content_type_id AS type, d.same, d.different
 				FROM item_duplicates d JOIN items i ON i.id = d.item_id JOIN items b ON b.id = d.other_id
 				WHERE i.content_type_id IN (:types) AND b.content_type_id = i.content_type_id
 				  AND i.deleted_at IS NULL AND i.status = 'PUBLISHED'
@@ -372,7 +375,8 @@ class CatalogQualityService {
 			.param("limit", Math.clamp(limit, 1, 100))
 			.param("offset", Math.max(offset, 0))
 			.query((rs, n) -> new Pair(rs.getObject("a", UUID.class), rs.getObject("b", UUID.class),
-					rs.getDouble("score"), rs.getLong("total")))
+					rs.getDouble("score"), rs.getLong("total"), rs.getObject("type", UUID.class), texts(rs, "same"),
+					texts(rs, "different")))
 			.list();
 		LinkedHashSet<UUID> ids = new LinkedHashSet<>();
 		pairs.forEach(p -> {
@@ -384,8 +388,26 @@ class CatalogQualityService {
 			.collect(Collectors.toMap(Item::getId, views::card));
 		return new Duplicates(pairs.stream()
 			.filter(p -> cards.containsKey(p.a()) && cards.containsKey(p.b()))
-			.map(p -> new DuplicatePair(cards.get(p.a()), cards.get(p.b()), Math.round(p.score() * 100) / 100.0))
+			.map(p -> new DuplicatePair(cards.get(p.a()), cards.get(p.b()), Math.round(p.score() * 100) / 100.0,
+					names(p.type(), p.same()), names(p.type(), p.different())))
 			.toList(), pairs.isEmpty() ? 0 : pairs.getFirst().total(), index.countPending(typeIds));
+	}
+
+	private static List<String> texts(java.sql.ResultSet rs, String column) throws java.sql.SQLException {
+		return List.of((String[]) rs.getArray(column).getArray());
+	}
+
+	private static final Map<String, Map<String, String>> SIGNALS = Map.of(DuplicateEvidence.TITLE,
+			Map.of("es", "Título", "en", "Title"), DuplicateEvidence.CODE, Map.of("es", "Código de barras", "en", "Barcode"),
+			DuplicateEvidence.DATE, Map.of("es", "Fecha", "en", "Date"), DuplicateEvidence.EDITIONS,
+			Map.of("es", "Ediciones", "en", "Editions"), DuplicateEvidence.TAGS, Map.of("es", "Etiquetas", "en", "Tags"),
+			DuplicateEvidence.COVER, Map.of("es", "Portada", "en", "Cover"));
+
+	/** Cómo se llama cada señal o atributo; uno que ya no está en el schema no se dice. */
+	private List<String> names(UUID type, List<String> keys) {
+		Map<String, Map<String, String>> labels = new LinkedHashMap<>(SIGNALS);
+		catalog.publishedSchema(type).ifPresent(s -> s.attributes().forEach(a -> labels.put(a.key(), a.label())));
+		return keys.stream().filter(labels::containsKey).map(k -> I18n.resolve(labels.get(k))).toList();
 	}
 
 	/** «No son el mismo»: la pareja deja de proponerse. */

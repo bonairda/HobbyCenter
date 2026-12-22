@@ -51,6 +51,12 @@ public interface ItemCatalog {
 	 */
 	Map<Wanted, SimilarItem> similarItems(UUID contentTypeId, String section, Collection<Wanted> wanted);
 
+	/**
+	 * Cartas publicadas de una sección con ese número completo («OP01-001»), la de más valor la última: la
+	 * normal antes que sus versiones especiales. Vacío si el tipo no es de cartas.
+	 */
+	List<UUID> byCardNumber(UUID contentTypeId, String section, String number);
+
 	/** Lo que distingue a dos con el mismo título: edición y número de una carta, y el año. Null si no se sabe. */
 	String distinction(ItemSummary item);
 
@@ -114,6 +120,19 @@ public interface ItemCatalog {
 	 * en las cartas) que tiene algún item publicado, en el orden del schema.
 	 */
 	List<HobbySection> sections(UUID hobbyId);
+
+	/**
+	 * Las categorías en las que se reparte un hobby (ADR-245): sus secciones (un juego de cartas) o, si
+	 * no va por secciones, sus tipos de contenido (anime y manga). Vacío si solo hay una.
+	 */
+	List<HobbyPart> parts(UUID hobbyId);
+
+	/** De esos items, los de una categoría de {@link #parts}. */
+	java.util.Set<UUID> inPart(Collection<UUID> itemIds, UUID hobbyId, String part);
+
+	/** @param section es una sección (ADR-124); si no, un tipo de contenido. {@code type}: el suyo */
+	record HobbyPart(String code, Map<String, String> label, boolean section, String type) {
+	}
 
 	/**
 	 * Comprueba la sección de algo que se crea en un hobby (una comunidad, una fuente de noticias): si

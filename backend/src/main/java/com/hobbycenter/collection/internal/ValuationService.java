@@ -147,6 +147,7 @@ public class ValuationService {
 						estimates)
 					.stream()
 					.collect(Collectors.groupingBy(LanguagePrice::itemId));
+		Map<UUID, List<Long>> ownValues = copyValues(userId, currency);
 		Map<String, Double> rate = new HashMap<>();
 		long value = 0;
 		int valued = 0;
@@ -158,6 +159,11 @@ public class ValuationService {
 			// Las copias en un idioma con precio, apuntado o estimado, valen eso (ADR-205, ADR-223); las demás, lo de la carta
 			long worth = 0;
 			int left = u.getQuantity();
+			// Una copia con su propio valor (graduada, firmada…) vale eso (ADR-248)
+			for (long own : ownValues.getOrDefault(u.getItemId(), List.of()).stream().limit(left).toList()) {
+				worth += own;
+				left--;
+			}
 			for (LanguagePrice p : noted.getOrDefault(u.getItemId(), List.of())) {
 				int copies = Math.min(left, u.getLanguages().getOrDefault(p.language(), 0));
 				Double r = copies == 0 ? null : rate.computeIfAbsent(p.currency(), c -> rates.rate(c, currency));
@@ -205,6 +211,23 @@ public class ValuationService {
 		}
 		List<DayValue> history = valueDays(userId, null, currency, LocalDate.now(clock).minusDays(365));
 		return new CollectionValue(value, currency, valued, owned.size(), purchase, history);
+	}
+
+	/** Lo que la persona dice que valen algunas de sus copias, de más a menos, en esa moneda (ADR-248). */
+	Map<UUID, List<Long>> copyValues(UUID userId, String currency) {
+		Map<UUID, List<Long>> out = new HashMap<>();
+		Map<String, Double> rate = new HashMap<>();
+		jdbc.sql("""
+				SELECT item_id, value_cents, currency FROM item_copies
+				WHERE user_id = :u AND value_cents IS NOT NULL ORDER BY value_cents DESC
+				""").param("u", userId).query((rs, n) -> {
+			Double r = rate.computeIfAbsent(rs.getString(3), c -> rates.rate(c, currency));
+			if (r != null) {
+				out.computeIfAbsent(rs.getObject(1, UUID.class), k -> new ArrayList<>()).add(Math.round(rs.getLong(2) * r));
+			}
+			return null;
+		}).list();
+		return out;
 	}
 
 	/** Valor noche a noche, de todo (hobby null) o de un hobby. */

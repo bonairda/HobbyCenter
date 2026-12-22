@@ -133,11 +133,12 @@ class CollectionController {
 			@Parameter(description = "Con estas copias como mucho") @RequestParam(required = false) Integer maxQuantity,
 			@Parameter(description = "Con copias en ese idioma; NONE, sin idioma apuntado (cartas)") @RequestParam(required = false) String language,
 			@Parameter(description = "Solo lo que se lleva a vender") @RequestParam(required = false) Boolean forSale,
+			@Parameter(description = "Lo que se guarda ahí; NONE, sin ubicación (ADR-249)") @RequestParam(required = false) String location,
 			@RequestParam(required = false) String sort, @RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "24") int size) {
 		return service.myItems(CurrentUser.id(),
 				new CollectionService.MyItemsQuery(hobby, section, inCollection, inWishlist, status, q, minQuantity,
-						maxQuantity, language, forSale, sort, page, size));
+						maxQuantity, language, forSale, location, sort, page, size));
 	}
 
 	/** «Te puede interesar»: items de colecciones parecidas a la tuya (sin IA; ADR-064). */
@@ -274,7 +275,7 @@ class CollectionController {
 	record BulkEditRequest(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<UUID> itemIds,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) BulkEditService.Action action, String trackingStatus,
 			UUID listId, String visibility, Boolean forTrade, String attributeName, String attributeValue,
-			String language, Boolean forSale) {
+			String language, Boolean forSale, String location) {
 	}
 
 	record BulkFailureView(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID itemId,
@@ -285,12 +286,24 @@ class CollectionController {
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<BulkFailureView> failures) {
 	}
 
+	/** @param to nombre nuevo; vacío, deja sin ubicación lo que se guardaba ahí */
+	record LocationRename(@io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED) String from,
+			String to) {
+	}
+
+	/** Cambia el nombre de un sitio en todo lo que se guarda en él (ADR-249). */
+	@PutMapping("/me/items/locations")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void renameMyLocation(@RequestBody LocationRename r) {
+		service.renameLocation(CurrentUser.id(), r.from(), r.to());
+	}
+
 	/** La misma acción sobre varios de mis items (hasta 500); los fallos vuelven con su item. */
 	@PostMapping("/me/items/bulk")
 	BulkOutcomeView bulkEditMyItems(@RequestBody BulkEditRequest r) {
 		BulkEditService.Outcome o = bulk.apply(CurrentUser.id(), new BulkEditService.Request(r.itemIds(), r.action(),
 				r.trackingStatus(), r.listId(), r.visibility(), r.forTrade(), r.attributeName(), r.attributeValue(),
-				r.language(), r.forSale()));
+				r.language(), r.forSale(), r.location()));
 		return new BulkOutcomeView(o.done(),
 				o.failures().stream().map(f -> new BulkFailureView(f.itemId(), f.error())).toList());
 	}

@@ -62,6 +62,10 @@ public final class CollectionEvents {
 	public record LoanDue(UUID ownerId, UUID loanId, UUID itemId, String title, String borrower) {
 	}
 
+	/** Un apunte del calendario de esa persona con recordatorio (ADR-244): hoy, mañana o en unos días. */
+	public record CalendarNoteDue(UUID userId, UUID noteId, String hobby, String title, java.time.LocalDate day) {
+	}
+
 	/**
 	 * Un set que la persona sigue (o uno propio) está completo (ADR-116). Se publica una sola vez.
 	 * @param setKey clave del set ({@code card:…}, {@code series:…} o {@code list:…})

@@ -11,10 +11,16 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.stereotype.Component;
 
@@ -23,19 +29,35 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Conector Open Library (libros; sin credenciales). Cada item es una obra ({@code OL…W});
- * autores, páginas, ISBN y editorial salen de la búsqueda y la sinopsis de la obra. Las
- * obras no publican fechas de cambio útiles, así que la sincronización incremental no
- * refresca nada.
+ * autores, páginas, ISBN y editorial salen de la búsqueda y la sinopsis de la obra. El título de
+ * la obra suele ser el inglés: el español es el de su edición en español (ADR-233).
  */
 @Component
 class OpenLibraryConnector implements CatalogConnector {
 
 	static final String CODE = "OPENLIBRARY";
 
-	private static final String FIELDS = "key,title,author_name,first_publish_year,cover_i,number_of_pages_median,isbn,publisher,"
+	static final String FIELDS = "key,title,author_name,first_publish_year,cover_i,number_of_pages_median,isbn,publisher,"
 			+ "subject,language,series_name,ratings_average,ratings_count";
 
 	private static final int BATCH = 20;
+
+	private static final int PAGE = 1000;
+
+	private static final int MAX_PAGES = 60;
+
+	/** Personas que lo tienen en su lista de lectura para entrar en el catálogo (unos 22.000 libros). */
+	private static final int READERS = 50;
+
+	private static final int SPANISH_READERS = 20;
+
+	private static final int NEW_BOOKS = 300;
+
+	/** Un clásico tiene miles de ISBN: con estos se encuentran las ediciones que hay en una estantería. */
+	private static final int MAX_CODES = 40;
+
+	/** ISBN de España, México, Argentina, Colombia y Chile. */
+	private static final Pattern SPANISH_ISBN = Pattern.compile("978(84|607|970|968|950|987|958|956).*");
 
 	/** Con menos votos, la nota media no dice nada. */
 	private static final int MIN_RATINGS = 5;
@@ -68,7 +90,7 @@ class OpenLibraryConnector implements CatalogConnector {
 			return List.of();
 		}
 		JsonNode result = http.get("/search.json?fields=" + FIELDS + "&limit=" + Math.clamp(limit, 1, 50) + "&q="
-				+ encode(clean), Map.of());
+				+ encode(clean + only()), Map.of());
 		List<ExternalHit> hits = new ArrayList<>();
 		if (result != null) {
 			for (JsonNode d : result.path("docs")) {
@@ -95,42 +117,67 @@ class OpenLibraryConnector implements CatalogConnector {
 			if (result == null) {
 				continue;
 			}
+			Map<String, String> spanish = spanishTitles(q);
 			for (JsonNode d : result.path("docs")) {
 				String id = workId(text(d.path("key")));
 				if (id != null) {
 					JsonNode work = http.get("/works/" + id + ".json", Map.of());
-					records.add(toRecord(id, d, work, mapping));
+					records.add(toRecord(id, d, work, mapping, spanish.get(id)));
 				}
 			}
 		}
 		return records;
 	}
 
-	/** Obras más leídas del mes. */
+	/**
+	 * Por cuánta gente los tiene en su lista de lectura (ADR-233): los más leídos, después los que están
+	 * publicados en español aunque los lea menos gente y, al final, lo que se lee este mes.
+	 */
 	@Override
 	public List<String> popular(Map<String, String> credentials, int limit) {
-		java.util.Set<String> ids = new java.util.LinkedHashSet<>();
-		for (int page = 1; ids.size() < limit; page++) {
-			JsonNode result = http.get("/trending/monthly.json?limit=" + Math.clamp(limit, 1, 1000) + "&page=" + page, Map.of());
-			int before = ids.size();
+		Set<String> ids = new LinkedHashSet<>();
+		String sorted = "/search.json?fields=key&sort=readinglog&q=";
+		collect(ids, limit, sorted + encode("readinglog_count:[" + READERS + " TO *]"), "docs");
+		collect(ids, limit, sorted + encode("language:spa AND readinglog_count:[" + SPANISH_READERS + " TO *]"), "docs");
+		collect(ids, limit, "/trending/monthly.json?", "works");
+		return List.copyOf(ids);
+	}
+
+	/** Lo que se añade a cada búsqueda para quedarse con una parte de su catálogo. */
+	String only() {
+		return "";
+	}
+
+	final void collect(Set<String> ids, int limit, String path, String list) {
+		for (int page = 1; ids.size() < limit && page <= MAX_PAGES; page++) {
+			JsonNode result = http.get(path + "&limit=" + PAGE + "&page=" + page, Map.of());
+			int read = 0;
 			if (result != null) {
-				for (JsonNode w : result.path("works")) {
+				for (JsonNode w : result.path(list)) {
 					String id = workId(text(w.path("key")));
+					read++;
 					if (id != null && ids.size() < limit) {
 						ids.add(id);
 					}
 				}
 			}
-			if (ids.size() == before) {
+			// La última página viene a medias; una llena puede no traer nada nuevo si ya salió en otra lista
+			if (read < PAGE) {
 				break;
 			}
 		}
-		return List.copyOf(ids);
 	}
 
+	/** Las obras no dicen cuándo cambian: lo que se añade es lo que se lee este mes y aún no estaba. */
 	@Override
 	public List<String> changedSince(Map<String, String> credentials, Collection<String> externalIds, Instant since) {
-		return List.of();
+		if (externalIds.isEmpty()) {
+			return List.of();
+		}
+		Set<String> ids = new LinkedHashSet<>();
+		collect(ids, NEW_BOOKS, "/trending/monthly.json?", "works");
+		ids.removeAll(new HashSet<>(externalIds));
+		return List.copyOf(ids);
 	}
 
 	@Override
@@ -138,7 +185,36 @@ class OpenLibraryConnector implements CatalogConnector {
 		return http.download(url);
 	}
 
-	private ExternalRecord toRecord(String id, JsonNode d, JsonNode work, Map<String, Object> mapping) {
+	/** Título de la edición en español de cada obra que la tiene. */
+	private Map<String, String> spanishTitles(String works) {
+		JsonNode result = http.get("/search.json?fields=key,editions,editions.title,editions.language&limit=" + BATCH + "&q="
+				+ encode("(" + works + ") AND language:spa"), Map.of());
+		Map<String, String> titles = new HashMap<>();
+		for (JsonNode d : result == null ? List.<JsonNode>of() : result.path("docs")) {
+			JsonNode edition = d.path("editions").path("docs").path(0);
+			// Una edición marcada con varios idiomas no dice en cuál está el título
+			if (edition.path("language").size() == 1 && "spa".equals(text(edition.path("language").path(0)))) {
+				String title = text(edition.path("title")).replaceFirst("\\s*[(\\[][^)\\]]*[)\\]]?\\s*$", "").strip();
+				if (!title.isEmpty()) {
+					titles.put(workId(text(d.path("key"))), title);
+				}
+			}
+		}
+		return titles;
+	}
+
+	/** ISBN-13 de sus ediciones, primero las de países de habla hispana. */
+	private static List<String> codes(JsonNode isbns) {
+		List<String> all = new ArrayList<>();
+		isbns.forEach(n -> all.add(text(n)));
+		List<String> valid = all.stream().filter(c -> c.matches("97[89]\\d{10}")).distinct().toList();
+		return Stream.concat(valid.stream().filter(c -> SPANISH_ISBN.matcher(c).matches()),
+				valid.stream().filter(c -> !SPANISH_ISBN.matcher(c).matches()))
+			.limit(MAX_CODES)
+			.toList();
+	}
+
+	private ExternalRecord toRecord(String id, JsonNode d, JsonNode work, Map<String, Object> mapping, String spanish) {
 		Map<String, Object> attributes = new LinkedHashMap<>();
 		List<String> authors = new ArrayList<>();
 		d.path("author_name").forEach(a -> authors.add(text(a)));
@@ -146,7 +222,7 @@ class OpenLibraryConnector implements CatalogConnector {
 		// Para los filtros (ADR-231)
 		List<String> subjects = new ArrayList<>();
 		d.path("subject").forEach(s -> subjects.add(text(s)));
-		attributes.put("genres", BookGenres.of(subjects));
+		attributes.put("genres", genres(subjects));
 		List<String> languages = new ArrayList<>();
 		d.path("language").forEach(l -> languages.add(text(l)));
 		attributes.put("languages", ConnectorHttp.mapValues(languages, mapping, "languages"));
@@ -163,14 +239,25 @@ class OpenLibraryConnector implements CatalogConnector {
 			attributes.put("pages", d.path("number_of_pages_median").asInt());
 		}
 		attributes.put("isbn", isbn(d.path("isbn")));
-		attributes.put("publisher", cut(blankToNull(text(d.path("publisher").path(0))), 200));
+		publisher(attributes, d.path("publisher"));
 		String description = null;
 		if (work != null) {
 			JsonNode desc = work.path("description");
 			description = plain(desc.isObject() ? text(desc.path("value")) : text(desc));
 		}
-		return new ExternalRecord(id, http.api() + "/works/" + id, null, null, null, text(d.path("title")), description,
-				null, attributes, cover(d.path("cover_i"), "L"), List.of());
+		String title = text(d.path("title"));
+		return new ExternalRecord(id, http.api() + "/works/" + id, null, null, null, title, description, null, attributes,
+				cover(d.path("cover_i"), "L"), List.of(),
+				spanish == null || spanish.equalsIgnoreCase(title) ? null : Map.of("es", spanish), null, null,
+				codes(d.path("isbn")), List.of());
+	}
+
+	List<String> genres(List<String> subjects) {
+		return BookGenres.of(subjects);
+	}
+
+	void publisher(Map<String, Object> attributes, JsonNode publishers) {
+		attributes.put("publisher", cut(blankToNull(text(publishers.path(0))), 200));
 	}
 
 	/** Primer ISBN-13 (o el primero que haya). */

@@ -44,6 +44,9 @@ class ReleasesAndYearTests {
 	@Autowired
 	ReleaseDayAlerts releaseAlerts;
 
+	@Autowired
+	CalendarService calendar;
+
 	@Test
 	void releaseCalendarAndReleaseDayAlert() {
 		LoggedIn ana = new AuthTestSupport(mvc, mail).registerVerifyAndLogin();
@@ -65,6 +68,43 @@ class ReleasesAndYearTests {
 				"$.content[?(@.type == 'WISHLIST_AVAILABLE')].payload.kind")).contains("RELEASED"));
 		// Un solo aviso al día
 		assertThat(releaseAlerts.run(today)).isZero();
+	}
+
+	/** ADR-244: lo que cada uno se apunta, solo suyo y de su sección, con un aviso. */
+	@Test
+	void ownNotesInTheCalendarOfAHobby() {
+		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
+		LoggedIn ana = auth.registerVerifyAndLogin();
+		LoggedIn bob = auth.registerVerifyAndLogin();
+		LocalDate today = LocalDate.now(java.time.ZoneOffset.UTC);
+		LocalDate day = today.plusDays(1);
+		String url = "/api/v1/me/hobbies/gaming/calendar";
+		String month = url + "?month=" + YearMonth.from(day);
+		String id = JsonPath.read(body(send(ana, "POST", url,
+				"{\"day\":\"%s\",\"time\":\"18:30\",\"title\":\" Torneo \",\"notes\":\"Llevar mando\",\"remindBefore\":1}".formatted(day))),
+				"$.id");
+		assertThat(send(ana, "GET", month, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$[*].title").asArray().containsExactly("Torneo");
+			assertThat(json).extractingPath("$[0].time").isEqualTo("18:30");
+		});
+		assertThat(send(bob, "GET", month, null)).bodyJson().extractingPath("$").asArray().isEmpty();
+		assertThat(send(ana, "GET", month.replace("gaming", "books"), null)).bodyJson().extractingPath("$").asArray().isEmpty();
+		assertThat(send(bob, "PUT", url + "/" + id, "{\"day\":\"%s\",\"title\":\"Mío\"}".formatted(day))).hasStatus(404);
+		assertThat(send(bob, "DELETE", url + "/" + id, null)).hasStatus(404);
+		assertThat(send(ana, "POST", url, "{\"day\":\"%s\",\"title\":\" \"}".formatted(day))).hasStatus(400);
+		assertThat(send(ana, "POST", url, "{\"day\":\"%s\",\"title\":\"x\",\"time\":\"tarde\"}".formatted(day))).hasStatus(400);
+
+		// El aviso, el día antes y una sola vez; si cambia de día, otra vez
+		assertThat(calendar.send(today.minusDays(1))).isZero();
+		assertThat(calendar.send(today)).isEqualTo(1);
+		assertThat(calendar.send(today)).isZero();
+		await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(JsonPath.<List<String>>read(
+				body(send(ana, "GET", "/api/v1/me/notifications", null)),
+				"$.content[?(@.type == 'CALENDAR_NOTE')].payload.title")).containsExactly("Torneo"));
+		assertThat(send(ana, "PUT", url + "/" + id, "{\"day\":\"%s\",\"title\":\"Torneo\",\"remindBefore\":0}".formatted(today)))
+			.hasStatusOk();
+		assertThat(calendar.send(today)).isEqualTo(1);
+		assertThat(send(ana, "DELETE", url + "/" + id, null)).hasStatus(204);
 	}
 
 	@Test
@@ -193,6 +233,7 @@ class ReleasesAndYearTests {
 		var request = switch (method) {
 			case "POST" -> mvc.post().uri(uri);
 			case "PUT" -> mvc.put().uri(uri);
+			case "DELETE" -> mvc.delete().uri(uri);
 			default -> mvc.get().uri(uri);
 		};
 		if (who != null) {

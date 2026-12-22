@@ -51,6 +51,16 @@ class ItemMergedListener {
 				  WHERE o.user_id = p.user_id AND o.language = p.language AND o.item_id = :target)
 				""").param("target", e.targetItemId()).param("source", e.itemId()).update();
 		jdbc.sql("DELETE FROM card_language_prices WHERE item_id = :source").param("source", e.itemId()).update();
+		jdbc.sql("UPDATE item_copies SET item_id = :target WHERE item_id = :source")
+			.param("target", e.targetItemId())
+			.param("source", e.itemId())
+			.update();
+		jdbc.sql("""
+				INSERT INTO deck_cards (deck_id, item_id, zone, quantity, added_at)
+				SELECT deck_id, :target, zone, quantity, added_at FROM deck_cards WHERE item_id = :source
+				ON CONFLICT (deck_id, item_id, zone) DO UPDATE SET quantity = least(99, deck_cards.quantity + excluded.quantity)
+				""").param("target", e.targetItemId()).param("source", e.itemId()).update();
+		jdbc.sql("DELETE FROM deck_cards WHERE item_id = :source").param("source", e.itemId()).update();
 		jdbc.sql("UPDATE card_scans SET item_id = :target WHERE item_id = :source")
 			.param("target", e.targetItemId())
 			.param("source", e.itemId())

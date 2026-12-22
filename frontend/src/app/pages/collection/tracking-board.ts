@@ -117,15 +117,13 @@ import { SkeletonGrid } from '../../shared/states';
       margin-bottom: 16px;
     }
     .board {
-      display: flex;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
       gap: 12px;
-      overflow-x: auto;
-      align-items: flex-start;
+      align-items: start;
       padding-bottom: 8px;
     }
     .column {
-      /* Caben todos los estados a lo ancho; en el móvil se desplaza de lado */
-      flex: 1 0 200px;
       min-width: 0;
       border-top: 3px solid var(--hc-column, var(--mat-sys-outline-variant));
       background: var(--mat-sys-surface-container-low);

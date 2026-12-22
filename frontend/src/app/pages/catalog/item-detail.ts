@@ -650,7 +650,7 @@ import { ShopOffers } from '../shop/shop-extras';
     .gallery {
       display: flex;
       gap: 8px;
-      overflow-x: auto;
+      flex-wrap: wrap;
     }
     .thumb {
       border: 0;

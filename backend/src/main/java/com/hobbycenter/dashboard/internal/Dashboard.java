@@ -48,6 +48,9 @@ class Dashboard {
 
 	private UUID hobbyId;
 
+	/** Categoría del hobby ({@code ItemCatalog.parts}, ADR-245); null = todo el hobby. */
+	private String part;
+
 	@Column(name = "is_default")
 	private boolean defaultDashboard;
 
@@ -89,9 +92,10 @@ class Dashboard {
 		this.templateId = templateId;
 	}
 
-	void update(String name, UUID hobbyId, Visibility visibility, String themeCode) {
+	void update(String name, UUID hobbyId, String part, Visibility visibility, String themeCode) {
 		this.name = name;
 		this.hobbyId = hobbyId;
+		this.part = part;
 		this.visibility = visibility;
 		this.themeCode = themeCode;
 	}
@@ -124,6 +128,14 @@ class Dashboard {
 
 	UUID getHobbyId() {
 		return hobbyId;
+	}
+
+	String getPart() {
+		return part;
+	}
+
+	void setPart(String part) {
+		this.part = part;
 	}
 
 	boolean isDefault() {

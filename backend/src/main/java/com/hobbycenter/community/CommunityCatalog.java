@@ -24,9 +24,10 @@ public interface CommunityCatalog {
 
 	/**
 	 * Comunidades en las que {@code userId} es miembro activo, por última actividad.
+	 * @param section solo las de esa sección del hobby (null = todas)
 	 * @param includePrivate incluir las privadas (solo para el propio usuario)
 	 */
-	List<CommunityEntry> memberships(UUID userId, UUID hobbyId, boolean includePrivate, int limit);
+	List<CommunityEntry> memberships(UUID userId, UUID hobbyId, String section, boolean includePrivate, int limit);
 
 	/** Posts no borrados del usuario (incluidos los iniciales de sus topics). */
 	long postCount(UUID userId);

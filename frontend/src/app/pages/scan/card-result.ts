@@ -182,7 +182,9 @@ export type CardResultAnswer = 'again' | undefined;
     .others {
       display: flex;
       gap: 8px;
-      overflow-x: auto;
+      flex-wrap: wrap;
+      max-height: 260px;
+      overflow: hidden auto;
       padding: 4px;
       button {
         flex: 0 0 76px;

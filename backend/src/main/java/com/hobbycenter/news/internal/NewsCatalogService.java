@@ -20,8 +20,8 @@ class NewsCatalogService implements NewsCatalog {
 	}
 
 	@Override
-	public List<NewsEntry> latest(Collection<UUID> hobbyIds, int limit) {
-		return service.latest(hobbyIds, limit)
+	public List<NewsEntry> latest(Collection<UUID> hobbyIds, String section, int limit) {
+		return service.latest(hobbyIds, section, limit)
 			.stream()
 			.map(r -> new NewsEntry(r.id(), r.title(), r.url(), r.imageUrl(), r.source(), r.hobbyId(), r.publishedAt()))
 			.toList();

@@ -183,7 +183,9 @@ export interface CardConfirmData {
     .options {
       display: flex;
       gap: 8px;
-      overflow-x: auto;
+      flex-wrap: wrap;
+      max-height: 260px;
+      overflow: hidden auto;
       padding: 4px 2px 8px;
       button {
         flex: none;

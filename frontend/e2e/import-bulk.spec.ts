@@ -74,12 +74,9 @@ test('edición en bloque de la colección', async ({ page, request }) => {
   await expect(page.getByRole('toolbar')).toContainText('0 seleccionados');
   await page.getByRole('toolbar').getByRole('button', { name: 'Todos' }).click();
   await page.getByRole('toolbar').getByRole('button', { name: 'Cambiar' }).click();
-  await page.getByRole('menuitem', { name: /Dato propio/ }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Aceptar' }).click();
-  await page
-    .getByRole('dialog')
-    .getByLabel(/Valor de/)
-    .fill('Estantería 3');
+  await page.getByRole('menuitem', { name: 'Dónde está' }).click();
+  await page.getByRole('menuitem', { name: 'Otro sitio…' }).click();
+  await page.getByRole('dialog').getByRole('textbox').fill('Estantería 3');
   await page.getByRole('dialog').getByRole('button', { name: 'Aceptar' }).click();
   await expect(page.getByText('2 hechos')).toBeVisible();
   await page.screenshot({ path: 'test-results/bulk.png', fullPage: true });
@@ -88,7 +85,7 @@ test('edición en bloque de la colección', async ({ page, request }) => {
     .poll(
       async () =>
         (await (await request.get(`/api/v1/me/items/${expansion.id}`, { headers: auth })).json())
-          .customAttributes['Ubicación'],
+          .location,
     )
     .toBe('Estantería 3');
   const mine = await (

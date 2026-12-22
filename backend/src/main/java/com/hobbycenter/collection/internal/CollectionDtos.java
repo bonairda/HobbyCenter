@@ -40,7 +40,20 @@ final class CollectionDtos {
 			Long purchasePriceCents, String currency, Integer personalRating, String notes,
 			Map<String, Object> customAttributes, UserItem.Visibility visibility, LocalDate startedAt,
 			LocalDate finishedAt, UUID editionId, Boolean clearEdition, Boolean forTrade,
-			@Schema(description = "Copias por idioma ({\"ES\": 2}); null: no se cambia, vacío: se quitan") Map<String, Integer> languages) {
+			@Schema(description = "Copias por idioma ({\"ES\": 2}); null: no se cambia, vacío: se quitan") Map<String, Integer> languages,
+			@Schema(description = "Dónde la guarda; null: no se cambia, vacío: se quita (ADR-249)") String location) {
+
+		/** Sin ubicación (null: no se cambia). */
+		UserItemRequest(Boolean inCollection, Boolean inWishlist, Integer wishlistPriority, String trackingStatus,
+				Map<String, Object> progress, Integer quantity, UserItem.Condition condition, LocalDate acquiredAt,
+				Long purchasePriceCents, String currency, Integer personalRating, String notes,
+				Map<String, Object> customAttributes, UserItem.Visibility visibility, LocalDate startedAt,
+				LocalDate finishedAt, UUID editionId, Boolean clearEdition, Boolean forTrade,
+				Map<String, Integer> languages) {
+			this(inCollection, inWishlist, wishlistPriority, trackingStatus, progress, quantity, condition, acquiredAt,
+					purchasePriceCents, currency, personalRating, notes, customAttributes, visibility, startedAt,
+					finishedAt, editionId, clearEdition, forTrade, languages, null);
+		}
 
 		/** Sin idiomas (null: no se cambian). */
 		UserItemRequest(Boolean inCollection, Boolean inWishlist, Integer wishlistPriority, String trackingStatus,
@@ -50,7 +63,7 @@ final class CollectionDtos {
 				LocalDate finishedAt, UUID editionId, Boolean clearEdition, Boolean forTrade) {
 			this(inCollection, inWishlist, wishlistPriority, trackingStatus, progress, quantity, condition, acquiredAt,
 					purchasePriceCents, currency, personalRating, notes, customAttributes, visibility, startedAt,
-					finishedAt, editionId, clearEdition, forTrade, null);
+					finishedAt, editionId, clearEdition, forTrade, null, null);
 		}
 
 		/** Sin «para intercambiar» (null: no se cambia). */
@@ -61,7 +74,7 @@ final class CollectionDtos {
 				LocalDate finishedAt, UUID editionId, Boolean clearEdition) {
 			this(inCollection, inWishlist, wishlistPriority, trackingStatus, progress, quantity, condition, acquiredAt,
 					purchasePriceCents, currency, personalRating, notes, customAttributes, visibility, startedAt,
-					finishedAt, editionId, clearEdition, null, null);
+					finishedAt, editionId, clearEdition, null, null, null);
 		}
 
 		/** Sin edición (la de antes de la Fase 26). */
@@ -72,7 +85,7 @@ final class CollectionDtos {
 				LocalDate finishedAt) {
 			this(inCollection, inWishlist, wishlistPriority, trackingStatus, progress, quantity, condition, acquiredAt,
 					purchasePriceCents, currency, personalRating, notes, customAttributes, visibility, startedAt,
-					finishedAt, null, null, null, null);
+					finishedAt, null, null, null, null, null);
 		}
 
 	}
@@ -91,7 +104,8 @@ final class CollectionDtos {
 			@Schema(requiredMode = REQUIRED, description = "La llevo a vender (ADR-232)") boolean forSale,
 			@Schema(requiredMode = REQUIRED, description = "Unidades en las que se apunta el progreso; vacío: solo porcentaje") List<ProgressUnitView> units,
 			@Schema(requiredMode = REQUIRED, description = "Copias por idioma (ADR-189)") Map<String, Integer> languages,
-			@Schema(requiredMode = REQUIRED, description = "Idiomas que se pueden apuntar; vacío si no es una carta") List<String> languageOptions) {
+			@Schema(requiredMode = REQUIRED, description = "Idiomas que se pueden apuntar; vacío si no es una carta") List<String> languageOptions,
+			@Schema(description = "Dónde la guarda (ADR-249)") String location) {
 	}
 
 	/**
@@ -120,7 +134,8 @@ final class CollectionDtos {
 			@Schema(requiredMode = REQUIRED) long totalQuantity, @Schema(requiredMode = REQUIRED) long wishlistCount,
 			@Schema(requiredMode = REQUIRED) long trackedCount, @Schema(requiredMode = REQUIRED) List<MoneyTotal> values,
 			@Schema(requiredMode = REQUIRED) Map<String, Long> byStatus,
-			@Schema(requiredMode = REQUIRED, description = "Cartas de la colección por idioma; NONE, con copias sin apuntar") Map<String, Long> byLanguage) {
+			@Schema(requiredMode = REQUIRED, description = "Cartas de la colección por idioma; NONE, con copias sin apuntar") Map<String, Long> byLanguage,
+			@Schema(requiredMode = REQUIRED, description = "Items de la colección por ubicación (ADR-249)") Map<String, Long> byLocation) {
 	}
 
 	record FollowedHobbyView(@Schema(requiredMode = REQUIRED) String slug, @Schema(requiredMode = REQUIRED) String name,

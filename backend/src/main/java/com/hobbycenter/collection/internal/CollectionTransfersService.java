@@ -1,10 +1,15 @@
 package com.hobbycenter.collection.internal;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,8 +29,11 @@ class CollectionTransfersService implements CollectionTransfers {
 
 	private final HobbyRules rules;
 
+	private final JdbcClient jdbc;
+
 	CollectionTransfersService(CollectionService collection, UserItemRepository userItems, ItemCatalog items,
-			HobbyRules rules) {
+			HobbyRules rules, JdbcClient jdbc) {
+		this.jdbc = jdbc;
 		this.items = items;
 		this.rules = rules;
 		this.collection = collection;
@@ -78,23 +86,49 @@ class CollectionTransfersService implements CollectionTransfers {
 	}
 
 	@Override
-	public boolean addOwned(UUID userId, UUID itemId, String status) {
+	public boolean track(UUID userId, UUID itemId, String status, boolean onlyPlanned) {
 		UserItem current = userItems.find(userId, itemId).orElse(null);
-		if (current != null && current.isInCollection()) {
+		String now = current == null ? null : current.state().trackingStatus();
+		if (now == null && onlyPlanned) {
 			return false;
 		}
-		String state = null;
-		if (status != null && (current == null || current.state().trackingStatus() == null)) {
-			state = items.find(itemId)
-				.flatMap(i -> rules.activeHobby(i.hobbyId()))
-				.map(h -> CollectionImportService.adaptStatus(status,
-						rules.trackingStates(h).stream().map(HobbyRules.TrackingState::code).toList()))
-				.orElse(null);
+		List<String> states = items.find(itemId)
+			.flatMap(i -> rules.activeHobby(i.hobbyId()))
+			.map(h -> rules.trackingStates(h).stream().map(HobbyRules.TrackingState::code).toList())
+			.orElse(List.of());
+		String wanted = CollectionImportService.adaptStatus(status, states);
+		if (wanted == null || wanted.equals(now)
+				|| (now != null && !now.equals(CollectionImportService.adaptStatus("PLANNED", states)))) {
+			return false;
 		}
-		UserItemRequest owned = new UserItemRequest(true, false, null, state, null, null, null, null, null, null, null, null,
+		UserItemRequest r = new UserItemRequest(null, false, null, wanted, null, null, null, null, null, null, null, null,
 				null, null, null, null);
-		collection.save(userId, itemId, collection.untilRelease(itemId, owned), false, null);
+		collection.save(userId, itemId, collection.untilRelease(itemId, r), false, null);
 		return true;
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Set<UUID> bare(UUID userId, Collection<UUID> itemIds) {
+		if (itemIds.isEmpty()) {
+			return Set.of();
+		}
+		return new HashSet<>(jdbc.sql("""
+				SELECT item_id FROM user_items
+				WHERE user_id = :u AND item_id IN (:items) AND in_collection AND deleted_at IS NULL
+				  AND quantity = 1 AND condition IS NULL AND purchase_price_cents IS NULL
+				  -- La fecha se pone sola al darlo de alta: solo cuenta la que se escribió
+				  AND (acquired_at IS NULL OR abs(acquired_at - created_at::date) <= 1)
+				  AND edition_id IS NULL AND NOT for_trade AND NOT for_sale
+				  AND location IS NULL
+				  AND NOT EXISTS (SELECT 1 FROM item_copies c WHERE c.user_id = user_items.user_id AND c.item_id = user_items.item_id)
+				  AND languages = '{}'::jsonb AND custom_attributes = '{}'::jsonb
+				""").param("u", userId).param("items", itemIds).query(UUID.class).list());
+	}
+
+	@Override
+	public void takeOut(UUID userId, UUID itemId) {
+		collection.save(userId, itemId, request(false, null, null, null, null, null, null), false, null);
 	}
 
 	private static UserItemRequest request(Boolean inCollection, Integer quantity, Boolean inWishlist, Long price,

@@ -40,19 +40,26 @@ public interface ItemImporter {
 	 * @param screenshotFileIds galería; null = no tocarla
 	 * @param titleI18n títulos localizados ({@code es}, {@code en}) que trae el proveedor;
 	 * null o vacío = conservar los que tenga el item
+	 * @param codes códigos de barras (EAN, UPC, ISBN) de sus ediciones: se añaden a los que tenga
+	 * @param editions ediciones que se añaden si no hay ya una con ese nombre, ni se borró
 	 */
 	record ImportedItem(UUID existingId, UUID contentTypeId, String title, String description,
 			Map<String, Object> attributes, LocalDate releaseDate, UUID coverFileId, List<UUID> screenshotFileIds,
-			UUID actorId, Map<String, String> titleI18n, Map<String, String> descriptionI18n) {
+			UUID actorId, Map<String, String> titleI18n, Map<String, String> descriptionI18n, List<String> codes,
+			List<ImportedEdition> editions) {
 
 		/** Sin descripciones localizadas (proveedores que solo dan una). */
 		public ImportedItem(UUID existingId, UUID contentTypeId, String title, String description,
 				Map<String, Object> attributes, LocalDate releaseDate, UUID coverFileId, List<UUID> screenshotFileIds,
 				UUID actorId, Map<String, String> titleI18n) {
 			this(existingId, contentTypeId, title, description, attributes, releaseDate, coverFileId, screenshotFileIds,
-					actorId, titleI18n, null);
+					actorId, titleI18n, null, List.of(), List.of());
 		}
 
+	}
+
+	/** Una edición que da el proveedor (un vinilo, un CD…); {@code code} es su código de barras. */
+	record ImportedEdition(String label, Integer year, String language, String format, String finish, String code) {
 	}
 
 	record ImportResult(UUID itemId, boolean created, List<String> droppedAttributes) {

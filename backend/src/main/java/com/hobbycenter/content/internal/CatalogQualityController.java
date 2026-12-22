@@ -51,8 +51,10 @@ class CatalogQualityController {
 			@Schema(requiredMode = REQUIRED) long releaseDate, @Schema(requiredMode = REQUIRED) long description) {
 	}
 
+	/** @param same en qué coinciden los dos, ya traducido; {@code different}, en qué no (ADR-235) */
 	record DuplicatePairView(@Schema(requiredMode = REQUIRED) ItemCardView item,
-			@Schema(requiredMode = REQUIRED) ItemCardView other, @Schema(requiredMode = REQUIRED) double similarity) {
+			@Schema(requiredMode = REQUIRED) ItemCardView other, @Schema(requiredMode = REQUIRED) double similarity,
+			@Schema(requiredMode = REQUIRED) List<String> same, @Schema(requiredMode = REQUIRED) List<String> different) {
 	}
 
 	/**
@@ -114,7 +116,7 @@ class CatalogQualityController {
 			@RequestParam(defaultValue = "30") int limit, @RequestParam(defaultValue = "0") int offset) {
 		CatalogQualityService.Duplicates d = service.duplicates(hobby, section, type, limit, offset);
 		return new DuplicatesView(
-				d.pairs().stream().map(p -> new DuplicatePairView(p.item(), p.other(), p.similarity())).toList(),
+				d.pairs().stream().map(p -> new DuplicatePairView(p.item(), p.other(), p.similarity(), p.same(), p.different())).toList(),
 				d.total(), d.pending());
 	}
 

@@ -49,7 +49,7 @@ class AniListConnectorTests {
 		Provider none = new Provider(null, null, null, null);
 		Provider fake = new Provider("http://127.0.0.1:" + server.getAddress().getPort(), "", Duration.ZERO, null);
 		anilist = new AniListConnector(
-				new IntegrationProperties(null, null, fake, none, none, none, none, none, none, none, none, none, none, 4, 20, "test", true),
+				new IntegrationProperties(null, null, fake, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, 4, 20, "test", true),
 				json, Clock.systemUTC());
 	}
 

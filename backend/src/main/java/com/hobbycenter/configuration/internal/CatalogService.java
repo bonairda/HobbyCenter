@@ -43,10 +43,14 @@ class CatalogService implements HobbyCatalog, MenuCatalog {
 
 	private final ConfigCache cache;
 
+	private final org.springframework.beans.factory.ObjectProvider<com.hobbycenter.configuration.HobbyContent> content;
+
 	CatalogService(HobbyRepository hobbies, ContentTypeRepository types, ContentSchemaRepository schemas,
 			MenuItemRepository menu, JdbcClient jdbc, CategoryRepository categories, TagRepository tags,
 			tools.jackson.databind.json.JsonMapper json,
-			@org.springframework.context.annotation.Lazy HobbyCatalog self, ConfigCache cache) {
+			@org.springframework.context.annotation.Lazy HobbyCatalog self, ConfigCache cache,
+			org.springframework.beans.factory.ObjectProvider<com.hobbycenter.configuration.HobbyContent> content) {
+		this.content = content;
 		this.self = self;
 		this.cache = cache;
 		this.json = json;
@@ -66,6 +70,20 @@ class CatalogService implements HobbyCatalog, MenuCatalog {
 					jdbc.sql("SELECT code FROM modules WHERE available").query(String.class).list());
 			return hobbies.findPublished().stream().map(h -> summary(h, available)).toList();
 		});
+	}
+
+	@Override
+	public Set<UUID> hiddenHobbies() {
+		Set<UUID> withItems = content.stream()
+			.flatMap(c -> c.hobbiesWithItems().stream())
+			.collect(Collectors.toSet());
+		return jdbc.sql("SELECT id, visibility FROM hobbies WHERE status = 'ACTIVE' AND deleted_at IS NULL AND visibility <> 'VISIBLE'")
+			.query((rs, n) -> "HIDDEN".equals(rs.getString("visibility")) || !withItems.contains(rs.getObject("id", UUID.class))
+					? rs.getObject("id", UUID.class) : null)
+			.list()
+			.stream()
+			.filter(java.util.Objects::nonNull)
+			.collect(Collectors.toSet());
 	}
 
 	@Override

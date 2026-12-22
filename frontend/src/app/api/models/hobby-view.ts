@@ -4,6 +4,11 @@
 export interface HobbyView {
   color?: string;
   description?: string;
+
+  /**
+   * No se ofrece en menús ni Explorar (ADR-237)
+   */
+  hidden: boolean;
   icon?: string;
   modules: Array<string>;
   name: string;

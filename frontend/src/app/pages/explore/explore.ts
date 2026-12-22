@@ -149,7 +149,7 @@ export class Explore {
       untracked(() =>
         this.api
           .invoke(listActiveHobbies)
-          .then((h) => this.hobbies.set(h))
+          .then((h) => this.hobbies.set(h.filter((x) => !x.hidden)))
           .finally(() => this.loaded.set(true)),
       );
     });

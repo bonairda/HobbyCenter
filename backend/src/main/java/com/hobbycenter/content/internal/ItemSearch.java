@@ -1,6 +1,7 @@
 package com.hobbycenter.content.internal;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -51,7 +52,19 @@ class ItemSearch {
 	 */
 	record Criteria(Collection<UUID> contentTypeIds, UUID hobbyId, UUID contentTypeId, String q,
 			Collection<UUID> categoryIds, UUID tagId, List<AttrFilter> attributes, Set<Item.Status> statuses,
-			UUID createdBy, Sort sort, boolean descending, int page, int size, String price) {
+			UUID createdBy, Sort sort, boolean descending, int page, int size, String price, Released released) {
+	}
+
+	/** Entre qué días salió (ADR-242); cualquiera de los dos puede faltar. */
+	record Released(LocalDate from, LocalDate to) {
+
+		static final Released ANY = new Released(null, null);
+
+		/** Años enteros: sirve también el año suelto de lo que no tiene día (libros). */
+		boolean wholeYears() {
+			return (from == null || from.getDayOfYear() == 1) && (to == null || to.plusDays(1).getDayOfYear() == 1);
+		}
+
 	}
 
 	/** Filtro sobre un atributo: lista de valores (OR) o rango [min, max]. */
@@ -230,11 +243,30 @@ class ItemSearch {
 			where.append(" AND EXISTS (SELECT 1 FROM item_tags it WHERE it.item_id = i.id AND it.tag_id = :tag)");
 			params.put("tag", c.tagId());
 		}
+		released(c.released(), where, params);
 		int n = 0;
 		for (AttrFilter f : attributes) {
 			where.append(" AND ").append(condition(f, "a" + n++, params));
 		}
 		return where;
+	}
+
+	private static void released(Released r, StringBuilder where, Map<String, Object> params) {
+		if (r.from() == null && r.to() == null) {
+			return;
+		}
+		LocalDate from = r.from() == null ? LocalDate.of(1, 1, 1) : r.from();
+		LocalDate to = r.to() == null ? LocalDate.of(9999, 12, 31) : r.to();
+		params.put("releasedFrom", from);
+		params.put("releasedTo", to);
+		where.append(" AND (i.release_date BETWEEN :releasedFrom AND :releasedTo");
+		if (r.wholeYears()) {
+			where.append(" OR (i.release_date IS NULL AND length(i.attributes ->> 'year') = 4"
+					+ " AND i.attributes ->> 'year' BETWEEN :yearFrom AND :yearTo)");
+			params.put("yearFrom", "%04d".formatted(from.getYear()));
+			params.put("yearTo", "%04d".formatted(to.getYear()));
+		}
+		where.append(")");
 	}
 
 	/**

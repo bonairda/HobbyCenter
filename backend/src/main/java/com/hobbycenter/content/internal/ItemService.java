@@ -121,7 +121,7 @@ class ItemService {
 
 	/** Parámetros de la búsqueda pública ({@code GET /items}). */
 	record PublicQuery(String hobby, String type, String q, String category, String tag, List<String> attr,
-			String sort, int page, int size) {
+			String sort, int page, int size, ItemSearch.Released released) {
 	}
 
 	@Transactional(readOnly = true)
@@ -162,7 +162,8 @@ class ItemService {
 		ItemSearch.Criteria criteria = new ItemSearch.Criteria(publicTypes.stream().map(ContentTypeSummary::id).toList(),
 				hobbyId, typeId, query.q(), categoryIds, tagId, filters, Set.of(Item.Status.PUBLISHED), null,
 				sort, !ratingFallback && descending(query.sort()), page(query.page()),
-				size(query.size()), priceOf(publicTypes, hobbyId, typeId));
+				size(query.size()), priceOf(publicTypes, hobbyId, typeId),
+				query.released());
 		return new PublicSearch(criteria, schema);
 	}
 
@@ -278,14 +279,14 @@ class ItemService {
 		UUID hobbyId = has(hobby)
 				? catalog.activeHobby(hobby).orElseThrow(() -> ApiException.notFound("Hobby")).id() : null;
 		ItemSearch.Criteria criteria = new ItemSearch.Criteria(null, hobbyId, null, null, null, null, List.of(), Set.of(),
-				userId, ItemSearch.Sort.CREATED_AT, true, page(page), size(size), null);
+				userId, ItemSearch.Sort.CREATED_AT, true, page(page), size(size), null, ItemSearch.Released.ANY);
 		return page(search.search(criteria), criteria, views::card);
 	}
 
 	@Transactional(readOnly = true)
 	List<HobbyCount> myProposalsByHobby(UUID userId) {
 		return HobbyCount.of(search.countByHobby(new ItemSearch.Criteria(null, null, null, null, null, null, List.of(),
-				Set.of(), userId, ItemSearch.Sort.CREATED_AT, true, 0, 1, null)).entrySet(), catalog.hobbySlugs());
+				Set.of(), userId, ItemSearch.Sort.CREATED_AT, true, 0, 1, null, ItemSearch.Released.ANY)).entrySet(), catalog.hobbySlugs());
 	}
 
 	@Transactional(readOnly = true)
@@ -294,7 +295,8 @@ class ItemService {
 			return List.of();
 		}
 		List<HobbyCount> counts = HobbyCount.of(
-				search.countByHobby(publicSearch(new PublicQuery(null, null, q, null, null, null, null, 0, 1)).criteria())
+				search.countByHobby(publicSearch(new PublicQuery(null, null, q, null, null, null, null, 0, 1,
+						ItemSearch.Released.ANY)).criteria())
 					.entrySet(),
 				catalog.hobbySlugs());
 		String best = autocomplete(q, null, null, 1).stream().map(ItemSuggestionView::hobby).findFirst().orElse(null);
@@ -338,7 +340,8 @@ class ItemService {
 		boolean pendingQueue = statuses.equals(Set.of(Item.Status.PENDING_REVIEW)) && !has(sort);
 		ItemSearch.Criteria criteria = new ItemSearch.Criteria(null, hobbyId, typeId, q, null, null, inSection,
 				statuses, null, pendingQueue ? ItemSearch.Sort.CREATED_AT : sort(sort, has(q)),
-				!pendingQueue && descending(sort), page(page), size(size), null);
+				!pendingQueue && descending(sort), page(page), size(size), null,
+				ItemSearch.Released.ANY);
 		return page(search.search(criteria), criteria, views::card);
 	}
 	/** Propuestas pendientes de cada hobby y sección. */

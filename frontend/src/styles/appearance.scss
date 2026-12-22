@@ -79,8 +79,8 @@ html.theme-retro {
   }
 }
 
-// Oscuro intenso: siempre oscuro, casi negro y con el color principal saturado
-html.theme-deep {
+// Oscuro intenso: casi negro y con el color principal saturado, salvo que se elija el modo claro
+html.theme-deep:not(.mode-light) {
   --mat-sys-background: var(--mat-sys-surface);
   color-scheme: dark !important;
   --mat-sys-surface: #09090d;

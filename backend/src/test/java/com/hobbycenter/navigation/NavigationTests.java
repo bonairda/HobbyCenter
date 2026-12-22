@@ -76,6 +76,51 @@ class NavigationTests {
 			});
 	}
 
+	/** ADR-237: vacío no se ofrece; la administración puede ofrecerlo igualmente u ocultarlo. */
+	@Test
+	void emptyOrHiddenHobbiesAreNotOffered() {
+		LoggedIn admin = auth.admin(jdbc);
+		String id = jdbc.sql("SELECT id::text FROM hobbies WHERE slug = 'warhammer'").query(String.class).single();
+		String was = jdbc.sql("SELECT visibility FROM hobbies WHERE slug = 'warhammer'").query(String.class).single();
+		assertThat(jdbc.sql("""
+				SELECT count(*) FROM items i JOIN content_types t ON t.id = i.content_type_id
+				WHERE t.hobby_id = CAST(:h AS uuid) AND i.status = 'PUBLISHED' AND i.deleted_at IS NULL
+				""").param("h", id).query(Long.class).single()).isZero();
+		assertHidden(admin, true);
+		changeVisibility(admin, id, "VISIBLE");
+		assertHidden(admin, false);
+		changeVisibility(admin, id, "HIDDEN");
+		assertHidden(admin, true);
+		changeVisibility(admin, id, was);
+		assertThat(mvc.put()
+			.uri("/api/v1/admin/hobbies/" + id + "/visibility")
+			.header(HttpHeaders.AUTHORIZATION, auth.registerVerifyAndLogin().bearer())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"visibility\":\"HIDDEN\"}")).hasStatus(HttpStatus.FORBIDDEN);
+	}
+
+	private void changeVisibility(LoggedIn admin, String id, String visibility) {
+		assertThat(mvc.put()
+			.uri("/api/v1/admin/hobbies/" + id + "/visibility")
+			.header(HttpHeaders.AUTHORIZATION, admin.bearer())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"visibility\":\"" + visibility + "\"}")).hasStatusOk()
+			.bodyJson()
+			.extractingPath("$.visibility")
+			.isEqualTo(visibility);
+	}
+
+	private void assertHidden(LoggedIn who, boolean hidden) {
+		for (String uri : new String[] { "/api/v1/me/navigation", "/api/v1/hobbies" }) {
+			assertThat(mvc.get().uri(uri).header(HttpHeaders.AUTHORIZATION, who.bearer())).hasStatusOk()
+				.bodyJson()
+				.extractingPath(uri.endsWith("hobbies") ? "$[?(@.slug == 'warhammer')].hidden"
+						: "$.hobbies[?(@.slug == 'warhammer')].hidden")
+				.asArray()
+				.containsExactly(hidden);
+		}
+	}
+
 	@Test
 	void adminsSeeAdministrationEntries() {
 		LoggedIn admin = auth.admin(jdbc);

@@ -3,7 +3,9 @@
 
 import { ItemCardView } from '../models/item-card-view';
 export interface DuplicatePairView {
+  different: Array<string>;
   item: ItemCardView;
   other: ItemCardView;
+  same: Array<string>;
   similarity: number;
 }

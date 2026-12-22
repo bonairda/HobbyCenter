@@ -19,7 +19,8 @@ import { DashboardView } from '../dashboard/dashboard-view';
 
 /**
  * El dashboard que la persona ha elegido para el inicio de este hobby (ADR-183): cualquiera de los de
- * este hobby o de los de todos. Sin elegir ninguno, solo una línea para hacerlo.
+ * este hobby o de los de todos. Si el hobby va por secciones, cada una puede tener el suyo (ADR-245); si
+ * no lo tiene, sale el de todo el hobby. Sin elegir ninguno, solo una línea para hacerlo.
  */
 @Component({
   selector: 'hc-hobby-dashboard',
@@ -54,11 +55,11 @@ import { DashboardView } from '../dashboard/dashboard-view';
               (click)="choose(d.id)"
             >
               <mat-icon>{{ d.id === chosen() ? 'check' : 'dashboard' }}</mat-icon>{{ d.name }} ·
-              {{ d.hobbyName || t('dashboard.allHobbies') }}
+              {{ d.partName || d.hobbyName || t('dashboard.allHobbies') }}
             </button>
           }
           <button mat-menu-item type="button" [disabled]="busy()" (click)="create()">
-            <mat-icon>add</mat-icon>{{ t('hobbyDashboard.create', { name: name() }) }}
+            <mat-icon>add</mat-icon>{{ t('hobbyDashboard.create', { name: title() }) }}
           </button>
           @if (chosen()) {
             <button mat-menu-item type="button" (click)="choose(undefined)">
@@ -111,6 +112,12 @@ export class HobbyDashboard {
 
   readonly hobby = input.required<string>();
   readonly name = input.required<string>();
+  /** Sección elegida (un juego de cartas), si el hobby se divide. */
+  readonly section = input<{ code: string; label: string } | null>(null);
+  private readonly key = computed(() => {
+    const s = this.section();
+    return s ? `${this.hobby()}:${s.code}` : this.hobby();
+  });
 
   protected readonly dashboard = signal<DashboardModel | null>(null);
   protected readonly busy = signal(false);
@@ -118,11 +125,16 @@ export class HobbyDashboard {
   /** Los de este hobby primero y después los de todos; los de otros hobbies no valen aquí. */
   protected readonly options = computed(() => {
     const all = this.mine();
-    return [...all.filter((d) => d.hobby === this.hobby()), ...all.filter((d) => !d.hobby)];
+    const part = this.section()?.code;
+    return [
+      ...all.filter((d) => d.hobby === this.hobby() && (!d.part || !part || d.part === part)),
+      ...all.filter((d) => !d.hobby),
+    ];
   });
-  protected readonly chosen = computed(
-    () => this.auth.me()?.settings.hobbyDashboards[this.hobby()],
-  );
+  protected readonly chosen = computed(() => {
+    const all = this.auth.me()?.settings.hobbyDashboards;
+    return all?.[this.key()] ?? all?.[this.hobby()];
+  });
 
   constructor() {
     effect(() => {
@@ -140,6 +152,12 @@ export class HobbyDashboard {
           .catch(() => this.dashboard.set(null));
       });
     });
+  }
+
+  /** «Cartas · Pokémon» o solo el hobby. */
+  protected title(): string {
+    const s = this.section();
+    return s ? `${this.name()} · ${s.label}` : this.name();
   }
 
   protected loadList(): void {
@@ -162,7 +180,11 @@ export class HobbyDashboard {
     this.busy.set(true);
     try {
       const d = await this.api.invoke(createDashboard, {
-        body: { name: this.name().slice(0, 80), hobby: this.hobby() },
+        body: {
+          name: this.title().slice(0, 80),
+          hobby: this.hobby(),
+          part: this.section()?.code,
+        },
       });
       await this.save(d.id);
       await this.router.navigate(['/dashboards', d.id]);
@@ -174,8 +196,11 @@ export class HobbyDashboard {
   }
 
   private async save(dashboardId: string | undefined): Promise<void> {
+    // Quitar el de todo el hobby desde una sección lo quita de verdad
+    const own = this.auth.me()?.settings.hobbyDashboards[this.key()];
+    const hobby = dashboardId || own ? this.key() : this.hobby();
     const settings = await this.api.invoke(updateMyPreferences, {
-      body: { hobbyDashboard: { hobby: this.hobby(), dashboardId } },
+      body: { hobbyDashboard: { hobby, dashboardId } },
     });
     const me = this.auth.me();
     if (me) this.auth.me.set({ ...me, settings });

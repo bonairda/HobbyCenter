@@ -13,6 +13,33 @@ Plantilla:
 
 ---
 
+## Calendario, paneles, más hobbies y colección a fondo (0.28.13 a 0.28.15) — 2026-12-22
+
+**Hecho:**
+- **Calendario propio** ([ADR-244](08-registro-decisiones.md#adr-244)) y **paneles por categoría** con secciones ([ADR-245](08-registro-decisiones.md#adr-245)).
+- **Ocho juegos de cartas** ([ADR-246](08-registro-decisiones.md#adr-246)), **cómics** y **juegos de mesa** ([ADR-247](08-registro-decisiones.md#adr-247)).
+- **Fichas de copias** graduadas y con fotos ([ADR-248](08-registro-decisiones.md#adr-248)), **sitios** ([ADR-249](08-registro-decisiones.md#adr-249)) y **mazos** ([ADR-250](08-registro-decisiones.md#adr-250)).
+- **Cambios sin conexión** ([ADR-251](08-registro-decisiones.md#adr-251)).
+- De la 0.28.12: sin menú de arriba en el móvil ([ADR-239](08-registro-decisiones.md#adr-239)), tema claro ([ADR-240](08-registro-decisiones.md#adr-240)), solo desplazamiento vertical ([ADR-241](08-registro-decisiones.md#adr-241)), catálogo por fecha ([ADR-242](08-registro-decisiones.md#adr-242)) y Steam solo con estado ([ADR-243](08-registro-decisiones.md#adr-243)).
+
+**Desviaciones:** el menú rápido y el botón de subir se cargan aparte, porque el arranque de la web pasaba del tope de peso.
+
+**Pendiente:** la clave de BoardGameGeek, que tiene que pedir el propietario. Leer con el escáner cartas reales de los juegos nuevos.
+
+## Libros, música y duplicados (0.28.12) — 2026-12-22
+
+**Hecho:**
+- **Libros** ([ADR-233](08-registro-decisiones.md#adr-233)): de mil a unos 26.000, con título en español y más ISBN para el escáner.
+- **Música** ([ADR-234](08-registro-decisiones.md#adr-234)): hobby nuevo con ediciones en vinilo, CD y casete.
+- **Duplicados** ([ADR-235](08-registro-decisiones.md#adr-235)): se compara todo lo que se sabe de cada item, la portada al final, y se dice por qué.
+- **Botón central** ([ADR-236](08-registro-decisiones.md#adr-236)): dentro de un hobby, solo lo suyo.
+- **Hobbies ocultos** ([ADR-237](08-registro-decisiones.md#adr-237)): los vacíos no se ofrecen y la administración puede ocultar cualquiera.
+- **Aviso de fuentes** ([ADR-238](08-registro-decisiones.md#adr-238)) en la puesta en marcha y [guía 09](guias/09-fuentes-de-datos.md).
+
+**Desviaciones:** MusicBrainz ha limitado las búsquedas a 500 resultados; se vio al importar de verdad.
+
+**Deuda:** ninguna.
+
 ## One Piece, filtros completos y vender en ferias (0.28.11) — 2026-12-22
 
 **Hecho:**

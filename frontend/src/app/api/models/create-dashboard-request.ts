@@ -5,5 +5,6 @@ export interface CreateDashboardRequest {
   copyOf?: string;
   hobby?: string;
   name: string;
+  part?: string;
   templateId?: string;
 }

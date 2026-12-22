@@ -30,8 +30,9 @@ final class SteamDtos {
 	}
 
 	/**
-	 * @param toAdd items del catálogo que faltan en la colección
+	 * @param toAdd juegos del catálogo sin estado
 	 * @param notFound juegos que no están en el catálogo
+	 * @param inCollection los que están en la colección sin datos de copia física: entraron desde Steam
 	 * @param history minutos por día de los últimos 30, desde que se vinculó
 	 */
 	record SteamStatsView(@Schema(requiredMode = REQUIRED) long games, @Schema(requiredMode = REQUIRED) long minutes,
@@ -39,15 +40,16 @@ final class SteamDtos {
 			@Schema(requiredMode = REQUIRED) long achievementsUnlocked,
 			@Schema(requiredMode = REQUIRED) long achievementsTotal, @Schema(requiredMode = REQUIRED) long perfectGames,
 			@Schema(requiredMode = REQUIRED) long toAdd, @Schema(requiredMode = REQUIRED) long notFound,
+			@Schema(requiredMode = REQUIRED) long inCollection,
 			@Schema(requiredMode = REQUIRED) List<SteamDayView> history) {
 	}
 
 	record SteamDayView(@Schema(requiredMode = REQUIRED) LocalDate day, @Schema(requiredMode = REQUIRED) int minutes) {
 	}
 
-	/** @param itemId item del catálogo, o null si no está */
+	/** @param itemId item del catálogo, o null si no está @param tracked ya tiene estado */
 	record SteamGameView(@Schema(requiredMode = REQUIRED) String appId, @Schema(requiredMode = REQUIRED) String name,
-			UUID itemId, String hobby, String coverUrl, @Schema(requiredMode = REQUIRED) boolean inCollection,
+			UUID itemId, String hobby, String coverUrl, @Schema(requiredMode = REQUIRED) boolean tracked,
 			@Schema(requiredMode = REQUIRED) int minutes, @Schema(requiredMode = REQUIRED) int minutes2Weeks,
 			Instant lastPlayedAt, @Schema(requiredMode = REQUIRED) int unlocked,
 			@Schema(requiredMode = REQUIRED) int achievements) {
@@ -75,8 +77,8 @@ final class SteamDtos {
 	record SteamConfigRequest(boolean autoAdd) {
 	}
 
-	/** @param appIds null = todos los que faltan */
-	record SteamAddRequest(List<String> appIds, boolean withStatus) {
+	/** @param appIds null = todos los que no tienen estado */
+	record SteamAddRequest(List<String> appIds) {
 	}
 
 	/** @param accounts cuentas vinculadas en el servidor */

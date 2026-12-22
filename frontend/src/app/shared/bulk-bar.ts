@@ -59,8 +59,11 @@ export type BulkChange = Omit<BulkEditRequest, 'itemIds'>;
               <mat-icon>translate</mat-icon>{{ t('cardLanguage.label') }}
             </button>
           }
+          <button mat-menu-item [matMenuTriggerFor]="placeMenu">
+            <mat-icon>place</mat-icon>{{ t('location.label') }}
+          </button>
           <button mat-menu-item (click)="attribute()">
-            <mat-icon>place</mat-icon>{{ t('bulk.attribute') }}
+            <mat-icon>label</mat-icon>{{ t('bulk.attribute') }}
           </button>
           <button mat-menu-item (click)="run({ action: 'REMOVE_FROM_COLLECTION' }, true)">
             <mat-icon>remove_circle_outline</mat-icon>{{ t('bulk.removeCollection') }}
@@ -109,6 +112,19 @@ export type BulkChange = Omit<BulkEditRequest, 'itemIds'>;
         }
         <button mat-menu-item (click)="run({ action: 'LANGUAGE', language: '' })">
           {{ t('cardLanguage.none') }}
+        </button>
+      </mat-menu>
+      <mat-menu #placeMenu="matMenu">
+        @for (p of places(); track p) {
+          <button mat-menu-item (click)="run({ action: 'LOCATION', location: p })">
+            {{ p }}
+          </button>
+        }
+        <button mat-menu-item (click)="newPlace()">
+          <mat-icon>add</mat-icon>{{ t('location.new') }}
+        </button>
+        <button mat-menu-item (click)="run({ action: 'LOCATION', location: '' })">
+          {{ t('location.none') }}
         </button>
       </mat-menu>
       <mat-menu #tradeMenu="matMenu">
@@ -168,6 +184,8 @@ export class BulkBar {
   readonly states = input<TrackingStateView[]>([]);
   /** Idiomas que se pueden apuntar; vacío si no son cartas (ADR-189). */
   readonly languages = input<{ code: string; name: string }[]>([]);
+  /** Sitios donde ya guarda algo (ADR-249). */
+  readonly places = input<string[]>([]);
   readonly done = output<void>();
   readonly all = output<void>();
   readonly clear = output<void>();
@@ -186,11 +204,19 @@ export class BulkBar {
       .catch(() => (this.listsLoaded = false));
   }
 
+  protected async newPlace(): Promise<void> {
+    const location = await this.dialogs.prompt({
+      title: this.i18n.translate('location.new'),
+      label: this.i18n.translate('location.label'),
+      maxLength: 60,
+    });
+    if (location) await this.run({ action: 'LOCATION', location });
+  }
+
   protected async attribute(): Promise<void> {
     const name = await this.dialogs.prompt({
       title: this.i18n.translate('bulk.attribute'),
       label: this.i18n.translate('bulk.attributeName'),
-      value: this.i18n.translate('bulk.locationDefault'),
       maxLength: 60,
     });
     if (!name) return;

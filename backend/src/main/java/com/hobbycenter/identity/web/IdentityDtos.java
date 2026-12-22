@@ -384,7 +384,7 @@ final class IdentityDtos {
 
 	/**
 	 * Preferencias de la interfaz; las que no se envían no cambian.
-	 * @param hobbyDashboard el dashboard del inicio de un hobby (ADR-183); solo cambia el de ese hobby
+	 * @param hobbyDashboard el dashboard del inicio de un hobby (ADR-183) o de una de sus secciones ({@code tcg:POKEMON}, ADR-245); solo cambia el de ese hobby
 	 */
 	record UpdatePreferencesRequest(AppearanceView appearance, HomeView home, HobbyDashboardChoice hobbyDashboard) {
 	}

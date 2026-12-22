@@ -11,12 +11,14 @@ import { StatusCountView } from '../../models/status-count-view';
 
 export interface ListWidgetTrackingStates$Params {
   hobby?: string;
+  part?: string;
 }
 
 export function listWidgetTrackingStates(http: HttpClient, rootUrl: string, params?: ListWidgetTrackingStates$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<StatusCountView>>> {
   const rb = new RequestBuilder(rootUrl, listWidgetTrackingStates.PATH, 'get');
   if (params) {
     rb.query('hobby', params.hobby, {});
+    rb.query('part', params.part, {});
   }
 
   return http.request(

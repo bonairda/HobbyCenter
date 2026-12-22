@@ -45,7 +45,7 @@ class CollectionPersonalData implements PersonalDataContributor {
 		List<Map<String, Object>> items = jdbc.sql("""
 				SELECT item_id, in_collection, in_wishlist, wishlist_priority, tracking_status, progress, quantity,
 				       condition, acquired_at, purchase_price_cents, currency, personal_rating, notes, custom_attributes,
-				       visibility, started_at, finished_at, languages, for_trade, for_sale, created_at, updated_at
+				       visibility, started_at, finished_at, location, languages, for_trade, for_sale, created_at, updated_at
 				FROM user_items WHERE user_id = :u AND deleted_at IS NULL ORDER BY created_at
 				""").param("u", userId).query().listOfRows();
 		List<Map<String, Object>> lists = jdbc.sql("""
@@ -98,6 +98,14 @@ class CollectionPersonalData implements PersonalDataContributor {
 				SELECT item_id, kind, day, duration_minutes, players, notes, visibility, created_at FROM activity_logs
 				WHERE user_id = :u ORDER BY day
 				""").param("u", userId).query().listOfRows());
+		data.put("copies", jdbc.sql("""
+				SELECT item_id, company, grade, certificate, value_cents, currency, location, notes, photo_file_ids, created_at
+				FROM item_copies WHERE user_id = :u ORDER BY created_at
+				""").param("u", userId).query().listOfRows());
+		data.put("decks", jdbc.sql("""
+				SELECT d.name, d.section, d.notes, d.created_at, c.item_id, c.zone, c.quantity
+				FROM decks d LEFT JOIN deck_cards c ON c.deck_id = d.id WHERE d.user_id = :u ORDER BY d.created_at, c.zone, c.added_at
+				""").param("u", userId).query().listOfRows());
 		data.put("loans", loans.export(userId));
 		data.put("wishlistAlerts", jdbc.sql("SELECT item_id, enabled, max_price_cents, currency FROM wishlist_alert_settings WHERE user_id = :u")
 			.param("u", userId)
@@ -107,6 +115,10 @@ class CollectionPersonalData implements PersonalDataContributor {
 			.param("u", userId)
 			.query()
 			.listOfRows());
+		data.put("calendar", jdbc.sql("""
+				SELECT hobby_id, section, day, at_time, title, notes, remind_before, created_at FROM calendar_notes
+				WHERE user_id = :u ORDER BY day
+				""").param("u", userId).query().listOfRows());
 		data.put("collectionValue", jdbc.sql("""
 				SELECT day, currency, value_cents, items FROM collection_value_snapshots WHERE user_id = :u ORDER BY day
 				""").param("u", userId).query().listOfRows());
@@ -144,6 +156,9 @@ class CollectionPersonalData implements PersonalDataContributor {
 		jdbc.sql("DELETE FROM card_scans WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM record_preferences WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM set_follows WHERE user_id = :u").param("u", u).update();
+		jdbc.sql("DELETE FROM item_copies WHERE user_id = :u").param("u", u).update();
+		jdbc.sql("DELETE FROM decks WHERE user_id = :u").param("u", u).update();
+		jdbc.sql("DELETE FROM calendar_notes WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM release_reminders WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM user_list_shares WHERE user_id = :u").param("u", u).update();
 		jdbc.sql("DELETE FROM user_list_saves WHERE user_id = :u").param("u", u).update();

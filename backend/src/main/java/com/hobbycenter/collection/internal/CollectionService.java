@@ -215,6 +215,12 @@ class CollectionService {
 			userItem.setForTrade(false);
 			userItem.setForSale(false);
 		}
+		if (r.location() != null) {
+			userItem.setLocation(place(r.location()));
+		}
+		if (!userItem.isInCollection()) {
+			userItem.setLocation(null);
+		}
 		userItem.setLanguages(!hasLanguages(userItem) ? Map.of()
 				: CardLanguages.fit(languages != null ? languages : userItem.getLanguages(), userItem.getQuantity()));
 		if (userItem.isEmpty()) {
@@ -225,6 +231,32 @@ class CollectionService {
 		follow(userId, item.hobbyId());
 		publishEvents(userId, item, hobby, before, next);
 		return view(userItem, item, editionLabel(userItem));
+	}
+
+	/** Un sitio de la casa: una línea de hasta 60 letras; vacío, ninguno (ADR-249). */
+	static String place(String value) {
+		String clean = value == null ? "" : value.strip().replaceAll("\\s+", " ");
+		check(clean.length() <= 60, "location: up to 60 characters");
+		return clean.isEmpty() ? null : clean;
+	}
+
+	/** Cambia el nombre de un sitio en todo lo que se guarda en él; vacío, lo quita. */
+	int renameLocation(UUID userId, String from, String to) {
+		String place = place(to);
+		int moved = jdbc.sql("""
+				UPDATE user_items SET location = :to, version = version + 1, updated_at = :now
+				WHERE user_id = :u AND location = :from AND deleted_at IS NULL
+				""")
+			.param("to", place, java.sql.Types.VARCHAR)
+			.param("now", java.sql.Timestamp.from(clock.instant()))
+			.param("u", userId)
+			.param("from", from)
+			.update();
+		return moved + jdbc.sql("UPDATE item_copies SET location = :to WHERE user_id = :u AND location = :from")
+			.param("to", place, java.sql.Types.VARCHAR)
+			.param("u", userId)
+			.param("from", from)
+			.update();
 	}
 
 	private UserItem.State dated(UserItem.State before, UserItem.State next) {
@@ -352,7 +384,8 @@ class CollectionService {
 	 * @param forSale solo lo que se lleva a vender, o solo lo que no (ADR-232)
 	 */
 	record MyItemsQuery(String hobby, String section, Boolean inCollection, Boolean inWishlist, String status, String q,
-			Integer minQuantity, Integer maxQuantity, String language, Boolean forSale, String sort, int page, int size) {
+			Integer minQuantity, Integer maxQuantity, String language, Boolean forSale, String location, String sort, int page,
+			int size) {
 	}
 
 	@Transactional(readOnly = true)
@@ -362,6 +395,8 @@ class CollectionService {
 		Predicate<UserItem> filter = u -> (query.minQuantity() == null || u.getQuantity() >= query.minQuantity())
 				&& (query.maxQuantity() == null || u.getQuantity() <= query.maxQuantity())
 				&& (query.forSale() == null || u.isForSale() == query.forSale())
+				&& (query.location() == null || query.location().isBlank() || (query.location().equals(CardLanguages.NONE)
+						? u.isInCollection() && u.getLocation() == null : query.location().equals(u.getLocation())))
 				&& (query.language() == null || query.language().isBlank() || inLanguage(u, query.language()))
 				&& (query.inCollection() == null || vis.inCollection(u) == query.inCollection())
 				&& (query.inWishlist() == null || vis.inWishlist(u) == query.inWishlist())
@@ -443,12 +478,16 @@ class CollectionService {
 		Map<String, Long> values = new TreeMap<>();
 		Map<String, Long> byStatus = new TreeMap<>();
 		Map<String, Long> byLanguage = new TreeMap<>();
+		Map<String, Long> byLocation = new TreeMap<>();
 		HobbyRules.Visibility vis = rules.visibility();
 		for (UserItem u : rows) {
 			if (vis.inCollection(u)) {
 				collection++;
 				quantity += u.getQuantity();
 				u.getLanguages().keySet().forEach(l -> byLanguage.merge(l, 1L, Long::sum));
+				if (u.getLocation() != null) {
+					byLocation.merge(u.getLocation(), 1L, Long::sum);
+				}
 				if (inLanguage(u, CardLanguages.NONE)) {
 					byLanguage.merge(CardLanguages.NONE, 1L, Long::sum);
 				}
@@ -466,7 +505,7 @@ class CollectionService {
 			}
 		}
 		List<MoneyTotal> totals = values.entrySet().stream().map(e -> new MoneyTotal(e.getKey(), e.getValue())).toList();
-		return new CollectionStatsView(collection, quantity, wishlist, tracked, totals, byStatus, byLanguage);
+		return new CollectionStatsView(collection, quantity, wishlist, tracked, totals, byStatus, byLanguage, byLocation);
 	}
 
 	// --- Público ----------------------------------------------------------------------
@@ -512,7 +551,7 @@ class CollectionService {
 		// item_id primero: el mismo fichero se puede volver a importar (ADR-096)
 		csv.append(String.join(",", "item_id", "title", "hobby", "type", "in_collection", "in_wishlist", "wishlist_priority",
 				"tracking_status", "quantity", "condition", "acquired_at", "purchase_price", "currency",
-				"personal_rating", "started_at", "finished_at", "notes", "progress", "languages"))
+				"personal_rating", "started_at", "finished_at", "notes", "progress", "languages", "location"))
 			.append("\r\n");
 		for (UserItem u : rows) {
 			ItemSummary item = items.get(u.getItemId());
@@ -539,6 +578,7 @@ class CollectionService {
 				.map(unit -> u.getProgress().get(unit.key()))
 				.orElse(null));
 			cells.add(CardLanguages.format(u.getLanguages()));
+			cells.add(u.getLocation());
 			csv.append(String.join(",", cells.stream().map(CollectionService::csvCell).toList())).append("\r\n");
 		}
 		return csv.toString();
@@ -704,7 +744,7 @@ class CollectionService {
 		return new UserItemRequest(r.inCollection(), r.inWishlist(), r.wishlistPriority(), planned, null, r.quantity(),
 				r.condition(), r.acquiredAt(), r.purchasePriceCents(), r.currency(), r.personalRating(), r.notes(),
 				r.customAttributes(), r.visibility(), null, null, r.editionId(), r.clearEdition(), r.forTrade(),
-				r.languages());
+				r.languages(), r.location());
 	}
 
 	private static void check(boolean condition, String message) {
@@ -778,13 +818,14 @@ class CollectionService {
 				u.getPurchasePriceCents(), u.getCurrency(), toInt(u.getPersonalRating()), u.getNotes(),
 				u.getVisibility() == null ? null : u.getVisibility().name(), u.getStartedAt(), u.getFinishedAt(),
 				u.getUpdatedAt(), u.getVersion(), u.getCustomAttributes(), u.getEditionId(), editionLabel, u.isForTrade(), u.isForSale(),
-				units(item), new TreeMap<>(u.getLanguages()), isCard(u.getContentTypeId()) ? CardLanguages.CODES : List.of());
+				units(item), new TreeMap<>(u.getLanguages()), isCard(u.getContentTypeId()) ? CardLanguages.CODES : List.of(),
+				u.getLocation());
 	}
 
 	private UserItemView emptyView(ItemSummary item) {
 		return new UserItemView(item.id(), false, refs.ref(item), false, false, null, null, new HashMap<>(), 1, null,
 				null, null, null, null, null, null, null, null, null, 0, new HashMap<>(), null, null, false, false, units(item),
-				Map.of(), isCard(item.contentTypeId()) ? CardLanguages.CODES : List.of());
+				Map.of(), isCard(item.contentTypeId()) ? CardLanguages.CODES : List.of(), null);
 	}
 
 	private static Integer toInt(Short value) {

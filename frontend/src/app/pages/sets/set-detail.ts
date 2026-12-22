@@ -659,7 +659,7 @@ const MAX_MARKS = 500;
     }
     .filters mat-button-toggle-group {
       max-width: 100%;
-      overflow-x: auto;
+      flex-wrap: wrap;
     }
     .bulk mat-form-field {
       flex: 1 1 220px;

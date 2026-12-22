@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import com.hobbycenter.collection.CollectionInsights;
 import com.hobbycenter.collection.TrackingStates;
 import com.hobbycenter.community.CommunityCatalog;
+import com.hobbycenter.content.ItemCatalog;
 import com.hobbycenter.configuration.HobbyCatalog;
 import com.hobbycenter.news.NewsCatalog;
 import com.hobbycenter.engagement.EngagementCatalog;
@@ -69,8 +70,12 @@ class WidgetDataService {
 
 	private final EngagementCatalog engagement;
 
+	private final ItemCatalog items;
+
 	WidgetDataService(CollectionInsights insights, WidgetRules rules, ActivityCatalog activity,
-			CommunityCatalog communities, NewsCatalog news, HobbyCatalog hobbies, EngagementCatalog engagement) {
+			CommunityCatalog communities, NewsCatalog news, HobbyCatalog hobbies, EngagementCatalog engagement,
+			ItemCatalog items) {
+		this.items = items;
 		this.engagement = engagement;
 		this.communities = communities;
 		this.news = news;
@@ -84,11 +89,16 @@ class WidgetDataService {
 	 * @param owner dueño del dashboard
 	 * @param viewer quien mira (null = anónimo)
 	 * @param publicView lo mira otra persona
-	 * @param hobby ámbito del dashboard; null = todos los hobbies
+	 * @param scope hobby y categoría que mira (ADR-245)
 	 */
 	WidgetDataView data(WidgetDefinition def, Map<String, Object> config, PublicUser owner, UUID viewer,
-			boolean publicView, HobbySummary hobby) {
+			boolean publicView, WidgetScopes.Scope scope) {
 		String code = def.code();
+		HobbySummary hobby = scope.hobby();
+		String part = scope.partCode();
+		if (scope.gone()) {
+			return WidgetDataView.empty(code, WidgetState.UNAVAILABLE);
+		}
 		if (rules.check(owner.id(), def, hobby) != null) {
 			return WidgetDataView.empty(code, WidgetState.UNAVAILABLE);
 		}
@@ -106,7 +116,7 @@ class WidgetDataService {
 		int limit = chosen <= 0 ? UNLIMITED : chosen;
 		return switch (code) {
 			case "COLLECTION_SUMMARY" -> {
-				Summary s = insights.summary(owner.id(), hobbyId, publicView);
+				Summary s = insights.summary(owner.id(), hobbyId, part, publicView);
 				boolean wishlistVisible = !publicView || owner.showWishlist();
 				yield new WidgetDataView(code, WidgetState.OK,
 						new SummaryData(s.collectionCount(), s.totalQuantity(), wishlistVisible ? s.wishlistCount() : null,
@@ -118,21 +128,21 @@ class WidgetDataService {
 				String status = config.get("status") instanceof String st && !st.isBlank() ? st : "IN_PROGRESS";
 				if (hobbyId == null && TrackingStates.IN_PROGRESS.equals(status)) {
 					// En un panel de todos los hobbies, sin elegir otro, todo lo que está en curso (ADR-180)
-					yield items(code, insights.entries(owner.id(), null, Kind.TRACKING, null, limit, publicView),
+					yield items(code, insights.entries(owner.id(), null, null, Kind.TRACKING, null, limit, publicView),
 							I18n.resolve(TrackingStates.label(TrackingStates.IN_PROGRESS, Map.of())));
 				}
 				// El widget se llama como su estado y solo enseña lo que está en él (ADR-172)
-				StatusCount state = insights.trackingState(owner.id(), hobbyId, status).orElse(null);
+				StatusCount state = insights.trackingState(owner.id(), hobbyId, part, status).orElse(null);
 				yield state == null ? items(code, List.of(), null)
-						: items(code, insights.entries(owner.id(), hobbyId, Kind.TRACKING, state.code(), limit, publicView),
+						: items(code, insights.entries(owner.id(), hobbyId, part, Kind.TRACKING, state.code(), limit, publicView),
 								I18n.resolve(state.label()));
 			}
 			case "WISHLIST_TOP" ->
-				items(code, insights.entries(owner.id(), hobbyId, Kind.WISHLIST, null, limit, publicView), null);
+				items(code, insights.entries(owner.id(), hobbyId, part, Kind.WISHLIST, null, limit, publicView), null);
 			case "RECENTLY_ADDED" -> items(code,
-					insights.entries(owner.id(), hobbyId, Kind.RECENT_COLLECTION, null, limit, publicView), null);
+					insights.entries(owner.id(), hobbyId, part, Kind.RECENT_COLLECTION, null, limit, publicView), null);
 			case "TRACKING_STATS" -> {
-				List<StatusCount> counts = insights.namedCounts(owner.id(), hobbyId, publicView);
+				List<StatusCount> counts = insights.namedCounts(owner.id(), hobbyId, part, publicView);
 				yield new WidgetDataView(code, WidgetState.OK, null, null, null,
 						counts.stream().map(c -> new StatusCountView(c.code(), I18n.resolve(c.label()), c.count())).toList(),
 						null, null);
@@ -145,22 +155,22 @@ class WidgetDataService {
 					null);
 			case "NOTE" -> new WidgetDataView(code, WidgetState.OK, null, null, null, null, null,
 					config.get("text") instanceof String t ? t : "");
-			// Actividad del dueño con la privacidad del feed para quien mira (todos los hobbies)
+			// Actividad del dueño con la privacidad del feed para quien mira ; en el panel de un hobby, solo la suya
 			case "MY_ACTIVITY" -> new WidgetDataView(code, WidgetState.OK,
-					activity.recent(owner.id(), viewer, limit)
+					activity(owner.id(), viewer, scope, limit)
 						.stream()
 						.map(a -> new WidgetActivityView(a.id(), a.verb(), a.objectTitle(), a.statusLabel(), a.itemId(),
 								a.hobby(), a.coverUrl(), a.createdAt()))
 						.toList(), null, null);
 			// Comunidades del dueño (en el panel de un hobby, las suyas); en vista pública, solo las públicas
 			case "MY_COMMUNITIES" -> new WidgetDataView(code, WidgetState.OK, null,
-					communities.memberships(owner.id(), hobbyId, !publicView, limit)
+					communities.memberships(owner.id(), hobbyId, scope.section(), !publicView, limit)
 						.stream()
 						.map(c -> new WidgetCommunityView(c.slug(), c.name(), c.visibility(), c.memberCount(), c.role(),
 								c.avatarUrl(), c.lastPostAt()))
 						.toList(), null);
 			// Noticias del hobby del dashboard o, en el global, de los hobbies que sigue el dueño
-			case "NEWS" -> new WidgetDataView(code, WidgetState.OK, null, null, news(owner.id(), hobby, limit));
+			case "NEWS" -> new WidgetDataView(code, WidgetState.OK, null, null, news(owner.id(), hobby, scope.section(), limit));
 			// Últimos logros del dueño (públicos como su perfil)
 			case "ACHIEVEMENTS" -> new WidgetDataView(code, WidgetState.OK, null, null, null, null, null, null, null, null,
 					null, engagement.recentAchievements(owner.id(), limit)
@@ -180,7 +190,7 @@ class WidgetDataService {
 						.toList());
 			// Gasto y valor por semanas, meses o años (ADR-194)
 			case "SPENDING", "COLLECTION_VALUE" -> {
-				var m = insights.money(owner.id(), hobbyId, config.get("period") instanceof String p ? p : "MONTH");
+				var m = insights.money(owner.id(), hobbyId, part, config.get("period") instanceof String p ? p : "MONTH");
 				yield WidgetDataView.money(code,
 						new WidgetMoneyView(m.currency(), m.period(), m.spentCents(), m.previousCents(), m.valueCents(),
 								m.valueChangeCents(), m.paidCents(),
@@ -194,7 +204,24 @@ class WidgetDataService {
 		};
 	}
 
-	private List<WidgetNewsView> news(UUID ownerId, HobbySummary hobby, int limit) {
+	/** Más de las que caben: las de otros hobbies se descartan después. */
+	private static final int ACTIVITY_WINDOW = 50;
+
+	private List<ActivityCatalog.ActivityEntry> activity(UUID ownerId, UUID viewer, WidgetScopes.Scope scope, int limit) {
+		if (scope.hobby() == null) {
+			return activity.recent(ownerId, viewer, limit);
+		}
+		List<ActivityCatalog.ActivityEntry> found = activity.recent(ownerId, viewer, ACTIVITY_WINDOW)
+			.stream()
+			.filter(a -> scope.hobby().slug().equals(a.hobby()))
+			.toList();
+		Set<UUID> in = scope.part() == null ? null
+				: items.inPart(found.stream().map(ActivityCatalog.ActivityEntry::itemId).filter(java.util.Objects::nonNull).toList(),
+						scope.hobby().id(), scope.partCode());
+		return found.stream().filter(a -> in == null || in.contains(a.itemId())).limit(limit).toList();
+	}
+
+	private List<WidgetNewsView> news(UUID ownerId, HobbySummary hobby, String section, int limit) {
 		Map<UUID, String> slugs = hobbies.activeHobbies()
 			.stream()
 			.collect(Collectors.toMap(HobbySummary::id, HobbySummary::slug));
@@ -209,7 +236,7 @@ class WidgetDataService {
 				.collect(Collectors.toSet());
 			scope = slugs.entrySet().stream().filter(e -> followed.contains(e.getValue())).map(Map.Entry::getKey).toList();
 		}
-		return news.latest(scope, limit)
+		return news.latest(scope, section, limit)
 			.stream()
 			.map(n -> new WidgetNewsView(n.id(), n.title(), n.url(), n.imageUrl(), n.source(), slugs.get(n.hobbyId()),
 					n.publishedAt()))

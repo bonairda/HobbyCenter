@@ -67,6 +67,8 @@ class ProvidersFlowTests {
 		server.createContext("/pokemon/", ProvidersFlowTests::pokemon);
 		server.createContext("/ygo/", ProvidersFlowTests::ygo);
 		server.createContext("/optcg/", ProvidersFlowTests::optcg);
+		server.createContext("/mb/", ProvidersFlowTests::musicBrainz);
+		server.createContext("/lb/", ProvidersFlowTests::listenBrainz);
 		server.start();
 	}
 
@@ -84,7 +86,8 @@ class ProvidersFlowTests {
 		for (String[] p : List.of(new String[] { "anilist", "/anilist" }, new String[] { "scryfall", "/scryfall" },
 				new String[] { "rebrickable", "/rebrickable" }, new String[] { "openlibrary", "/ol" },
 				new String[] { "tmdb", "/tmdb" }, new String[] { "tcgdex", "/pokemon" },
-				new String[] { "ygoprodeck", "/ygo" }, new String[] { "optcg", "/optcg" })) {
+				new String[] { "ygoprodeck", "/ygo" }, new String[] { "optcg", "/optcg" },
+				new String[] { "musicbrainz", "/mb" }, new String[] { "listenbrainz", "/lb" })) {
 			registry.add("hobbycenter.integration." + p[0] + ".api-url", () -> base() + p[1]);
 			registry.add("hobbycenter.integration." + p[0] + ".image-url",
 					() -> base() + (p[0].equals("tmdb") ? "/img" : "/img/"));
@@ -113,6 +116,47 @@ class ProvidersFlowTests {
 				 "startDate":{"year":1997,"month":7,"day":22},"coverImage":{"extraLarge":"%1$s/img/opm.jpg"},"bannerImage":null,
 				 "studios":{"nodes":[]},"staff":{"edges":[{"role":"Story & Art","node":{"name":{"full":"Eiichiro Oda"}}}]}}
 				""".formatted(base());
+	}
+
+	/** MusicBrainz y ListenBrainz (ADR-234): el catálogo entero, sus ediciones y sus códigos de barras. */
+	private void music(LoggedIn admin, LoggedIn user) {
+		assertThat(send(admin, "PUT", "/api/v1/admin/integrations/MUSICBRAINZ", "{\"active\":true}")).hasStatusOk();
+		assertThat(send(admin, "POST", "/api/v1/admin/integrations/MUSICBRAINZ/test", null)).hasStatus(HttpStatus.NO_CONTENT);
+		assertThat(send(user, "GET", "/api/v1/integrations/MUSICBRAINZ/search?q=radiohead ok", null)).bodyJson()
+			.satisfies(json -> {
+				assertThat(json).extractingPath("$[0].title").isEqualTo("OK Computer");
+				assertThat(json).extractingPath("$[0].year").isEqualTo(1997);
+			});
+		assertThat(send(admin, "POST", "/api/v1/admin/integrations/MUSICBRAINZ/jobs", "{\"type\":\"FULL\",\"all\":true}"))
+			.hasStatus2xxSuccessful();
+		org.awaitility.Awaitility.await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> assertThat(
+				send(admin, "GET", "/api/v1/admin/integrations/MUSICBRAINZ/jobs", null)).bodyJson()
+			.extractingPath("$[0].status").isEqualTo("SUCCEEDED"));
+		// El single de la lista no entra: solo discos y EP
+		assertThat(jdbc.sql("SELECT count(*) FROM items i JOIN content_types t ON t.id = i.content_type_id WHERE t.code = 'ALBUM'")
+			.query(Long.class).single()).isEqualTo(1);
+		String album = jdbc.sql("SELECT item_id FROM external_references WHERE external_id = :id").param("id", ALBUM)
+			.query(UUID.class).single().toString();
+		assertThat(send(user, "GET", "/api/v1/items/" + album, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.hobby").isEqualTo("music");
+			assertThat(json).extractingPath("$.releaseDate").isEqualTo("1997-05-21");
+			assertThat(json).extractingPath("$.attributes.artists").asArray().containsExactly("Radiohead");
+			assertThat(json).extractingPath("$.attributes.genres").asArray().containsExactly("ALTERNATIVE", "ROCK", "EXPERIMENTAL");
+			assertThat(json).extractingPath("$.attributes.styles").asArray().containsExactly("Alternative rock", "Art rock");
+			assertThat(json).extractingPath("$.attributes.formats").asArray().containsExactly("CD", "DIGITAL", "VINYL");
+			assertThat(json).extractingPath("$.attributes.kind").isEqualTo("STUDIO");
+			assertThat(json).extractingPath("$.attributes.labels").asArray().containsExactly("Parlophone");
+			assertThat(json).extractingPath("$.attributes.countries").asArray().containsExactly("GB");
+			assertThat(json).extractingPath("$.attributes.languages").asArray().containsExactly("EN");
+			assertThat(json).extractingPath("$.attributes.tracks").isEqualTo(12);
+			assertThat(json).extractingPath("$.coverUrl").isNotNull();
+		});
+		// El vinilo se encuentra por su código, con o sin el cero de delante, y se elige como edición
+		assertThat(send(user, "GET", "/api/v1/items/scan/code?hobby=music&code=634904086817", null)).bodyJson()
+			.extractingPath("$[*].id").asArray().containsExactly(album);
+		assertThat(jdbc.sql("SELECT label FROM item_editions WHERE item_id = :id ORDER BY label")
+			.param("id", UUID.fromString(album)).query(String.class).list())
+			.containsExactly("2×LP · 2017 · GB · XL Recordings · blue vinyl", "CD · 1997 · JP · Parlophone");
 	}
 
 	/** Como deja la migración V94 lo importado antes: sin origen y sin huella, para pedirlo otra vez (ADR-138). */
@@ -198,11 +242,18 @@ class ProvidersFlowTests {
 
 	static void openLibrary(HttpExchange ex) throws IOException {
 		String path = ex.getRequestURI().getPath();
-		if (path.endsWith("/search.json")) {
+		String query = java.net.URLDecoder.decode(ex.getRequestURI().getRawQuery() == null ? "" : ex.getRequestURI().getRawQuery(),
+				StandardCharsets.UTF_8);
+		if (path.endsWith("/search.json") && query.contains("fields=key,editions")) {
+			reply(ex, 200, """
+					{"docs":[{"key":"/works/OL27448W","editions":{"docs":[{"title":"El Señor de los Anillos (edición ilustrada)","language":["spa"]}]}}]}
+					""");
+		}
+		else if (path.endsWith("/search.json")) {
 			reply(ex, 200, """
 					{"docs":[{"key":"/works/OL27448W","title":"The Lord of the Rings","author_name":["J.R.R. Tolkien"],
 					  "first_publish_year":1954,"cover_i":14625765,"number_of_pages_median":1193,
-					  "isbn":["0618640150","9780618640157"],"publisher":["Houghton Mifflin"]}]}
+					  "isbn":["0618640150","9780618640157","9788445071793"],"publisher":["Houghton Mifflin"]}]}
 					""");
 		}
 		else if (path.endsWith("/works/OL27448W.json")) {
@@ -213,6 +264,81 @@ class ProvidersFlowTests {
 		}
 		else {
 			reply(ex, 404, "{}");
+		}
+	}
+
+	static final String ALBUM = "b1392450-e666-3926-a536-22c65f834433";
+
+	static final String SINGLE = "0a0a0a0a-0000-4000-8000-00000000000a";
+
+	static final String ARTIST = "a74b1b7f-71a5-4011-9441-d0b5e4122711";
+
+	/** La primera vez contesta que está ocupado, como hace a menudo. */
+	static final java.util.concurrent.atomic.AtomicBoolean MB_BUSY = new java.util.concurrent.atomic.AtomicBoolean(true);
+
+	static void musicBrainz(HttpExchange ex) throws IOException {
+		String path = ex.getRequestURI().getPath();
+		String query = ex.getRequestURI().getQuery();
+		if (MB_BUSY.getAndSet(false)) {
+			reply(ex, 503, "{\"error\":\"The MusicBrainz web server is currently busy. Please try again later.\"}");
+		}
+		else if (path.endsWith("/release-group")) {
+			reply(ex, 200, """
+					{"release-groups":[{"id":"%s","title":"OK Computer","first-release-date":"1997-05-21","primary-type":"Album",
+					  "artist-credit":[{"name":"Radiohead","joinphrase":"","artist":{"name":"Radiohead"}}]}]}
+					""".formatted(ALBUM));
+		}
+		else if (path.endsWith("/artist")) {
+			reply(ex, 200, query.contains("offset=0&") ? "{\"artists\":[{\"id\":\"" + ARTIST + "\"}]}" : "{\"artists\":[]}");
+		}
+		else if (path.endsWith("/release") && query.contains(SINGLE)) {
+			reply(ex, 200, "{\"releases\":[{\"status\":\"Official\",\"release-group\":{\"title\":\"Creep\",\"primary-type\":\"Single\"}}]}");
+		}
+		else if (path.endsWith("/release") && query.contains(ALBUM)) {
+			String group = """
+					"release-group":{"title":"OK Computer","primary-type":"Album","secondary-types":[],"first-release-date":"1997-05-21",
+					 "genres":[{"name":"electronic","count":2},{"name":"alternative rock","count":28},{"name":"art rock","count":15}],
+					 "artist-credit":[{"name":"Radiohead","joinphrase":"","artist":{"name":"Radiohead","country":"GB"}}]}
+					""";
+			reply(ex, 200, """
+					{"release-count":4,"releases":[
+					 {"status":"Official","date":"2017-06-23","country":"GB","barcode":"0634904086817","disambiguation":"blue vinyl",
+					  "text-representation":{"language":"eng"},"label-info":[{"label":{"name":"XL Recordings"}}],
+					  "media":[{"format":"12\\" Vinyl","track-count":6},{"format":"12\\" Vinyl","track-count":6}],%1$s},
+					 {"status":"Official","date":"1997-05-21","country":"JP","barcode":"4988006729254","disambiguation":"",
+					  "text-representation":{"language":"eng"},"label-info":[{"label":{"name":"Parlophone"}}],
+					  "media":[{"format":"CD","track-count":12}],%1$s},
+					 {"status":"Official","date":"2016-04-01","country":"XW","barcode":"634904078164","disambiguation":"",
+					  "text-representation":{"language":"eng"},"label-info":[],"media":[{"format":"Digital Media","track-count":12}],%1$s},
+					 {"status":"Bootleg","date":"1996","country":"IT","barcode":"","disambiguation":"","label-info":[],
+					  "media":[{"format":"Cassette","track-count":9}],%1$s}]}
+					""".formatted(group));
+		}
+		else {
+			reply(ex, 200, "{\"releases\":[]}");
+		}
+	}
+
+	static void listenBrainz(HttpExchange ex) throws IOException {
+		String path = ex.getRequestURI().getPath();
+		boolean first = String.valueOf(ex.getRequestURI().getQuery()).contains("offset=0");
+		if (path.endsWith("/stats/sitewide/release-groups")) {
+			reply(ex, 200, "{\"payload\":{\"release_groups\":["
+					+ (first ? "{\"release_group_mbid\":\"" + SINGLE + "\"},{\"release_group_mbid\":null}" : "") + "]}}");
+		}
+		else if (path.endsWith("/stats/sitewide/artists")) {
+			reply(ex, 200, "{\"payload\":{\"artists\":[" + (first ? "{\"artist_mbid\":\"" + ARTIST + "\"}" : "") + "]}}");
+		}
+		else if (path.contains("/top-release-groups-for-artist/")) {
+			reply(ex, 200, "[{\"release_group_mbid\":\"" + ALBUM + "\",\"release_group\":{\"type\":\"Album\"}},"
+					+ "{\"release_group_mbid\":\"0b0b0b0b-0000-4000-8000-00000000000b\",\"release_group\":{\"type\":\"Single\"}}]");
+		}
+		else if (path.endsWith("/popularity/release-group")) {
+			reply(ex, 200, "[{\"release_group_mbid\":\"" + ALBUM + "\",\"total_listen_count\":90},"
+					+ "{\"release_group_mbid\":\"" + SINGLE + "\",\"total_listen_count\":5}]");
+		}
+		else {
+			reply(ex, 200, "[{\"artist_mbid\":\"" + ARTIST + "\",\"total_listen_count\":7}]");
 		}
 	}
 
@@ -382,7 +508,7 @@ class ProvidersFlowTests {
 		assertThat(send(null, "GET", "/api/v1/hobbies", null)).bodyJson()
 			.extractingPath("$[*].slug")
 			.asArray()
-			.contains("gaming", "anime-manga", "tcg", "lego", "books", "screen", "warhammer");
+			.contains("gaming", "anime-manga", "tcg", "lego", "books", "screen", "music", "warhammer");
 		assertThat(send(null, "GET", "/api/v1/hobbies/warhammer", null)).bodyJson()
 			.extractingPath("$.contentTypes[*].code")
 			.asArray()
@@ -476,7 +602,13 @@ class ProvidersFlowTests {
 			assertThat(json).extractingPath("$.attributes.isbn").isEqualTo("9780618640157");
 			assertThat(json).extractingPath("$.attributes.pages").isEqualTo(1193);
 			assertThat(json).extractingPath("$.description").isEqualTo("One Ring to rule them all.");
+			// El título en español es el de su edición en español, sin lo que lleve entre paréntesis (ADR-233)
+			assertThat(json).extractingPath("$.title").isEqualTo("El Señor de los Anillos");
 		});
+		// Se encuentra con el ISBN de cualquiera de sus ediciones
+		assertThat(send(ana, "GET", "/api/v1/items/scan/code?hobby=books&code=9788445071793", null)).bodyJson()
+			.extractingPath("$[*].id").asArray().containsExactly(book);
+		music(admin, ana);
 
 		// TMDB: series y películas con id prefijado; la búsqueda ignora personas
 		assertThat(send(ana, "GET", "/api/v1/integrations/TMDB/search?q=breaking", null)).bodyJson()

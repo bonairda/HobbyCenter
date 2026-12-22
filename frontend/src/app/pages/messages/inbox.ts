@@ -115,12 +115,10 @@ type Filter = '' | 'DIRECT' | 'MARKETPLACE' | 'RESERVATION' | 'SUPPORT';
       gap: 12px;
       flex-wrap: wrap;
     }
-    /* Si no caben, se desplazan: partidos en dos filas el último parecía suelto */
     mat-button-toggle-group {
       margin: 8px 0 16px;
       max-width: 100%;
-      overflow-x: auto;
-      scrollbar-width: none;
+      flex-wrap: wrap;
     }
     .threads {
       list-style: none;

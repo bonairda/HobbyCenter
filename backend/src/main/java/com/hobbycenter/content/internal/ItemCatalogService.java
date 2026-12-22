@@ -158,6 +158,31 @@ class ItemCatalogService implements ItemCatalog {
 	}
 
 	@Override
+	public List<UUID> byCardNumber(UUID contentTypeId, String section, String number) {
+		var grouping = conflicts.grouping(contentTypeId);
+		if (grouping == null || grouping.number() == null || number == null || number.isBlank()) {
+			return List.of();
+		}
+		String attribute = cardSets.sectionAttribute(contentTypeId, section);
+		return jdbc.sql("""
+				SELECT id FROM items
+				WHERE content_type_id = :type AND status = 'PUBLISHED' AND deleted_at IS NULL
+				  AND attributes @> jsonb_build_object(CAST(:key AS text), CAST(:number AS text))
+				  AND (CAST(:sectionAttr AS text) IS NULL OR attributes ->> CAST(:sectionAttr AS text) = :section)
+				ORDER BY CAST(attributes -> CAST(:price AS text) ->> 'amount' AS numeric) NULLS LAST, id
+				LIMIT 20
+				""")
+			.param("type", contentTypeId)
+			.param("key", grouping.number())
+			.param("number", number)
+			.param("sectionAttr", attribute)
+			.param("section", section)
+			.param("price", grouping.price() == null ? "" : grouping.price())
+			.query(UUID.class)
+			.list();
+	}
+
+	@Override
 	public String distinction(ItemSummary item) {
 		return ItemViews.distinction(item.releaseDate(), item.attributes(), conflicts.grouping(item.contentTypeId()));
 	}
@@ -294,6 +319,16 @@ class ItemCatalogService implements ItemCatalog {
 	@Override
 	public List<HobbySection> sections(UUID hobbyId) {
 		return cardSets.sections(hobbyId);
+	}
+
+	@Override
+	public List<HobbyPart> parts(UUID hobbyId) {
+		return cardSets.parts(hobbyId);
+	}
+
+	@Override
+	public java.util.Set<UUID> inPart(Collection<UUID> itemIds, UUID hobbyId, String part) {
+		return cardSets.inPart(itemIds, hobbyId, part);
 	}
 
 	@Override

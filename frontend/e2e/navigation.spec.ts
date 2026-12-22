@@ -211,18 +211,25 @@ test('móvil: guardar flota encima de la barra inferior', async ({ page }) => {
   }
 });
 
-test('«Sale pronto» no enseña barra vertical ni corta la fecha', async ({ page }) => {
+test('«Sale pronto» no se desplaza de lado y la fecha se ve entera', async ({ page }) => {
   await login(page, admin);
   await page.goto('/h/gaming');
   const rail = page.locator('.rail', { has: page.locator('.dated') });
   await expect(rail).toBeVisible();
-  expect(await rail.evaluate((r) => r.scrollHeight - r.clientHeight)).toBeLessThanOrEqual(1);
+  // Solo hacia abajo (ADR-241)
+  expect(await rail.evaluate((r) => r.scrollWidth - r.clientWidth)).toBeLessThanOrEqual(1);
+  const cut = await rail
+    .locator('.dated')
+    .evaluateAll((all) => all.filter((d) => d.scrollHeight - d.clientHeight > 1).length);
+  expect(cut).toBe(0);
 });
 
 test.describe('escanear en el móvil (ADR-151)', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 320, height: 640 } });
 
-  test('móvil: en las cartas, escanear es el botón grande y abre la cámara', async ({ page }) => {
+  test('móvil: en las cartas, escanear es lo primero del botón grande y abre la cámara', async ({
+    page,
+  }) => {
     await page.addInitScript(() => {
       navigator.mediaDevices.getUserMedia = async () => {
         const canvas = document.createElement('canvas');
@@ -237,7 +244,8 @@ test.describe('escanear en el móvil (ADR-151)', () => {
     const bar = page.locator('.shell__bottom-nav');
     await expect(bar.locator('> *')).toHaveCount(5);
     await page.screenshot({ path: 'test-results/scan-button.png' });
-    await bar.getByRole('link', { name: 'Escanear' }).click();
+    await bar.getByRole('button', { name: /^Rápido de/ }).click();
+    await page.getByRole('menuitem', { name: 'Escanear' }).click();
     await expect(page.locator('.camera.on')).toBeVisible();
     await expect(page.locator('.save-bar button.mat-mdc-unelevated-button')).toBeInViewport({
       ratio: 1,
@@ -248,10 +256,11 @@ test.describe('escanear en el móvil (ADR-151)', () => {
     await expect(page.locator('.shell__toolbar')).toBeHidden();
     await page.getByRole('button', { name: 'Detener' }).click();
     await expect(bar).toBeVisible();
-    // Donde no se escanea, en su sitio van las secciones del hobby (ADR-228)
+    // Donde no se escanea, no sale en lo rápido del hobby (ADR-236)
     await page.goto('/h/gaming');
-    await expect(bar.getByRole('button', { name: 'Secciones' })).toBeVisible();
-    await expect(bar.getByRole('link', { name: 'Escanear' })).toHaveCount(0);
+    await bar.getByRole('button', { name: 'Rápido de Videojuegos' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Catálogo' })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Escanear' })).toHaveCount(0);
   });
 
   test('móvil: el menú cabe entero y no se despliega', async ({ page }) => {
@@ -272,14 +281,15 @@ test.describe('escanear en el móvil (ADR-151)', () => {
     await expect(menu).toBeHidden();
   });
 
-  test('móvil: dentro de un hobby, una fila y las secciones en cuadrícula', async ({ page }) => {
+  test('móvil: dentro de un hobby no hay menú arriba: todo está en el botón del centro', async ({
+    page,
+  }) => {
     await login(page, admin);
     await page.goto('/h/gaming/collection');
-    const bar = page.locator('hc-hobby-tabs');
-    const where = bar.getByRole('button', { name: 'Mi colección' });
-    await expect(where).toBeVisible();
-    expect((await bar.boundingBox())!.height).toBeLessThanOrEqual(60);
-    await where.click();
+    const quick = page.locator('.shell__bottom-nav').getByRole('button', { name: /Rápido/ });
+    await expect(quick).toBeVisible();
+    await expect(page.locator('hc-hobby-tabs')).toBeHidden();
+    await quick.click();
     await expect(page.getByRole('menuitem', { name: 'Mi colección' })).toHaveAttribute(
       'aria-current',
       'page',
@@ -289,7 +299,15 @@ test.describe('escanear en el móvil (ADR-151)', () => {
     }
     await page.getByRole('menuitem', { name: 'Wishlist' }).click();
     await expect(page).toHaveURL(/\/h\/gaming\/wishlist/);
-    await expect(bar.getByRole('button', { name: 'Wishlist' })).toBeVisible();
+
+    // En el inicio, el buscador; en las cartas, además, el juego, que también se cambia desde el centro
+    await page.goto('/h/tcg?section=POKEMON');
+    await expect(page.locator('hc-hobby-tabs').getByRole('searchbox')).toBeVisible();
+    await expect(page.locator('hc-hobby-tabs .section')).toContainText('Pokémon');
+    await quick.click();
+    await expect(page.getByRole('menuitem').first()).toContainText('Escanear');
+    await page.getByRole('menuitem', { name: 'Cambiar' }).click();
+    await expect(page).toHaveURL(/\/h\/tcg\/choose/);
   });
 
   test('móvil: en la colección y en una lista, lo mío sale antes que los filtros', async ({

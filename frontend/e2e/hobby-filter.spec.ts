@@ -31,11 +31,13 @@ test('la flecha de arriba vuelve atrás y, al entrar directo, sube un nivel', as
   await back.click();
   await expect(page).toHaveURL(/\/admin$/);
   await page.goto('/explore');
+  // Uno con contenido seguro: los vacíos no se ofrecen (ADR-237)
   await page
-    .getByRole('link', { name: /Libros/ })
+    .getByRole('main')
+    .getByRole('link', { name: /Videojuegos/ })
     .first()
     .click();
-  await expect(page).toHaveURL(/\/h\/books/);
+  await expect(page).toHaveURL(/\/h\/gaming/);
   await back.click();
   await expect(page).toHaveURL(/\/explore/);
 });

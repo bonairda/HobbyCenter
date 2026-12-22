@@ -1,4 +1,9 @@
 spring:
+  task:
+    scheduling:
+      # Con un solo hilo, una tarea larga (comparar duplicados) paraba a todas las demás
+      pool:
+        size: 4
   application:
     name: hobbycenter
   profiles:

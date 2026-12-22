@@ -156,6 +156,7 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 - **Intercambios y préstamos (Fase 26, [ADR-104](08-registro-decisiones.md#adr-104)):** `TradeService` cruza lo que cada persona ofrece con las listas de deseos (respetando la privacidad que da `UserDirectory`); `LoanService` lleva los préstamos y publica `LoanDue` el día del plazo.
 
 - **Importar de otras apps y en bloque (Fase 26, [ADR-105](08-registro-decisiones.md#adr-105)):** `ForeignFormats` traduce las exportaciones al formato del importador; `BulkEditService` aplica una acción a varios items.
+- **0.28.13 a 0.28.15:** apuntes del calendario ([ADR-244](08-registro-decisiones.md#adr-244)), fichas de copias ([ADR-248](08-registro-decisiones.md#adr-248)), sitios ([ADR-249](08-registro-decisiones.md#adr-249)) y mazos ([ADR-250](08-registro-decisiones.md#adr-250)). Los mazos leen las cartas con `ItemCatalog.byCardNumber`.
 
 ## Dashboard <a id="dashboard"></a>
 **Paquete:** `dashboard` · **Fase:** 6
@@ -277,7 +278,7 @@ Relación del usuario con los items: módulos Collection, Wishlist, Tracking y L
 Conectores con catálogos externos. Cada conector mapea datos externos a `Item` + atributos del ContentType destino ([ADR-043](08-registro-decisiones.md#adr-043)).
 - **Agregados:** `Integration` (proveedor, hobby y tipo destino, credenciales cifradas con AES-GCM, mapping de ids externos, programación), `IntegrationJob` (`FULL` populares / `INCREMENTAL` / `SINGLE`, estado, estadísticas), `ExternalReference` (item ↔ id externo, huella e imágenes descargadas).
 - **Implementado (Fase 7):** conector IGDB (`IgdbConnector`) y motor común (`ImportEngine`); jobs en un hilo propio, de uno en uno; sincronización incremental programada (`IntegrationScheduler`, cron en UTC); búsqueda e importación a petición de los usuarios con `content.propose`.
-- **Implementado (Fase 13, [ADR-050](08-registro-decisiones.md#adr-050)):** conectores AniList (anime y manga), Scryfall (Magic), TCGdex (Pokémon, ADR-131; antes Pokémon TCG API), YGOPRODeck (Yu-Gi-Oh!), OPTCG API (One Piece, ADR-230), Rebrickable (LEGO), Open Library (libros) y TMDB (películas y series) sobre un ayudante HTTP común (`ConnectorHttp`); integraciones que no piden credenciales; títulos localizados (TMDB y AniList) vía `ItemImporter`.
+- **Implementado (Fase 13, [ADR-050](08-registro-decisiones.md#adr-050)):** conectores AniList (anime y manga), Scryfall (Magic), TCGdex (Pokémon, ADR-131; antes Pokémon TCG API), YGOPRODeck (Yu-Gi-Oh!), OPTCG API (One Piece, ADR-230), MusicBrainz con ListenBrainz (música, ADR-234), Rebrickable (LEGO), Open Library (libros) y TMDB (películas y series) sobre un ayudante HTTP común (`ConnectorHttp`); integraciones que no piden credenciales; títulos localizados (TMDB y AniList) vía `ItemImporter`.
 - **Invariantes:** un id externo apunta a un solo item por integración; solo se activa con las credenciales que pide su conector (ninguna en AniList, Scryfall, TCGdex, YGOPRODeck y Open Library); un único job `FULL`/`INCREMENTAL` en marcha por integración; un item importado que se borró no se recrea en la sincronización incremental.
 - **Depende de:** Content (`ItemImporter`), Configuration (`HobbyCatalog`: tipos y opciones del schema), Files (`ImageStore`), Entitlements (`content.propose`, `content.max_proposals_per_day`). No expone API a otros módulos.
 

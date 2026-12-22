@@ -38,7 +38,7 @@ class MoneyController {
 			@RequestParam(defaultValue = "MONTH") Period period, @RequestParam(required = false) LocalDate at) {
 		UUID hobbyId = hobby == null || hobby.isBlank() ? null
 				: rules.activeHobby(hobby).orElseThrow(() -> ApiException.notFound("Hobby not found")).id();
-		return money.of(CurrentUser.id(), hobbyId, period, at);
+		return money.of(CurrentUser.id(), hobbyId, null, period, at);
 	}
 
 }

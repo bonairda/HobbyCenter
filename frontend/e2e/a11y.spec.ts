@@ -79,6 +79,7 @@ test('accesibilidad: pantallas con sesión', async ({ page, request }) => {
     ['listas', '/h/gaming/lists'],
     ['explorar listas', '/h/gaming/lists?tab=explore'],
     ['una expansión', `/h/gaming/lists/series:${ITEM_ID}`],
+    ['mazos', '/h/tcg/decks?section=MAGIC'],
     ['diario', '/h/gaming/journal'],
     ['mis retos', '/goals'],
     ['gastos y valor', '/money'],

@@ -30,12 +30,22 @@ public interface CollectionTransfers {
 			LocalDate acquiredAt);
 
 	/**
-	 * Da de alta en la colección algo que la persona ya tiene en otra plataforma (Steam, ADR-133) y lo
-	 * quita de la wishlist. Si ya lo tenía no cambia nada.
-	 * @param status estado genérico ({@code IN_PROGRESS}, {@code PLANNED}) para quien no lo seguía; null =
-	 * sin estado
-	 * @return si se ha añadido
+	 * Apunta el estado de algo que la persona tiene en otra plataforma (Steam, ADR-133). Nunca lo pone en
+	 * la colección, que es para lo físico (ADR-243), y lo quita de la wishlist. Un estado puesto a mano no
+	 * se toca, salvo «pendiente», que pasa a lo que toque.
+	 * @param status estado genérico ({@code IN_PROGRESS}, {@code PLANNED}, {@code COMPLETED}…)
+	 * @param onlyPlanned solo cambiar lo que estaba pendiente, sin dar de alta nada
+	 * @return si ha cambiado algo
 	 */
-	boolean addOwned(UUID userId, UUID itemId, String status);
+	boolean track(UUID userId, UUID itemId, String status, boolean onlyPlanned);
+
+	/**
+	 * De {@code itemIds}, lo que está en la colección sin ningún dato de una copia física (precio, fecha,
+	 * estado de conservación, edición…): lo que entró solo desde otra plataforma.
+	 */
+	java.util.Set<UUID> bare(UUID userId, java.util.Collection<UUID> itemIds);
+
+	/** Saca el item de la colección y conserva lo demás (estado, nota, wishlist). */
+	void takeOut(UUID userId, UUID itemId);
 
 }

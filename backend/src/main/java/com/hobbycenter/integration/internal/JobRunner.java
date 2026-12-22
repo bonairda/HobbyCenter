@@ -10,16 +10,18 @@ import org.springframework.beans.factory.DisposableBean;
 import org.springframework.stereotype.Component;
 
 /**
- * Ejecuta los jobs de importación de uno en uno, en un hilo propio: así se respeta el
- * límite de peticiones del proveedor aunque se encolen varios.
+ * Ejecuta los jobs de importación, unos pocos a la vez para que un catálogo de horas no deje esperando a
+ * los demás. El límite de peticiones se respeta igual: de cada proveedor solo hay uno en marcha.
  */
 @Component
 class JobRunner implements DisposableBean {
 
 	private static final Logger log = LoggerFactory.getLogger(JobRunner.class);
 
-	private final ExecutorService executor = Executors
-		.newSingleThreadExecutor(Thread.ofPlatform().name("integration-jobs").daemon(true).factory());
+	private static final int THREADS = 3;
+
+	private final ExecutorService executor = Executors.newFixedThreadPool(THREADS,
+			Thread.ofPlatform().name("integration-jobs-", 0).daemon(true).factory());
 
 	void submit(Runnable job) {
 		executor.submit(() -> {

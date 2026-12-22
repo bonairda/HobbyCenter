@@ -1,5 +1,5 @@
 import { NavEntry } from '../../api/models/nav-entry';
-import { DestroyRef, Injectable, effect, inject, signal, untracked } from '@angular/core';
+import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Api } from '../../api/api';
 import { myNavigation } from '../../api/fn/navigation-controller/my-navigation';
 import { NavigationView } from '../../api/models/navigation-view';
@@ -23,6 +23,8 @@ export class NavigationService {
   private readonly language = inject(LanguageService);
 
   readonly nav = signal<NavigationView>(EMPTY);
+  /** Los hobbies que se ofrecen; los ocultos o vacíos solo se abren con un enlace (ADR-237). */
+  readonly hobbies = computed(() => this.nav().hobbies.filter((h) => !h.hidden));
   /** Ya hay respuesta del menú (o ha fallado). */
   readonly loaded = signal(false);
 

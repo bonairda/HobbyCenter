@@ -93,7 +93,7 @@ Cada persona, en la suya:
 
 1. En Steam, *Editar perfil* › *Privacidad* › «Detalles de los juegos» en **Público**.
 2. En HobbyCenter, menú del avatar › **Steam** › **Vincular con Steam**. Se entra en la web de Steam; HobbyCenter no ve la contraseña.
-3. Esperar a que termine (la primera vez, varios minutos si hay muchos juegos) y elegir qué juegos se añaden a la colección.
+3. Esperar a que termine (la primera vez, varios minutos si hay muchos juegos) y elegir en qué juegos se apunta el estado. No entran en la colección, que es para lo físico (ADR-243).
 
 Después se actualiza solo cada día (ADR-133).
 

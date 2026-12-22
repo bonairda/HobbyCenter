@@ -104,7 +104,7 @@ class ProgressTests {
 			assertThat(json).extractingPath("$.progress.percent").isEqualTo(100);
 			assertThat(json).extractingPath("$.trackingStatus").isEqualTo("IN_PROGRESS");
 		});
-		assertThat(body(send(ana, "GET", "/api/v1/me/items/export", null))).contains(",45,\r\n");
+		assertThat(body(send(ana, "GET", "/api/v1/me/items/export", null))).contains(",45,,\r\n");
 	}
 
 	/** Al día en una serie en emisión no es haberla terminado (ADR-210). */

@@ -109,7 +109,7 @@ test('móvil: «Añadir» abre su menú y una lista se hace a partir de otra', a
   for (const [url, center] of [
     ['/settings', /Rápido/],
     ['/messages', /Rápido/],
-    [`/h/gaming/items/${ITEM_ID}`, /Secciones/],
+    [`/h/gaming/items/${ITEM_ID}`, /Rápido/],
   ] as const) {
     await page.goto(url);
     await expect(bar.locator('> *')).toHaveText([/Inicio/, /Buscar/, center, /Añadir/, /Perfil/]);

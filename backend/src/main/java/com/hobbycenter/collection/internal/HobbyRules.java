@@ -87,6 +87,14 @@ class HobbyRules {
 			.toList();
 	}
 
+	/** El tipo de contenido del hobby que son cartas (con sets, ADR-116), si tiene. */
+	Optional<ContentTypeSummary> cardType(UUID hobbyId) {
+		return catalog.publicContentTypes()
+			.stream()
+			.filter(t -> t.hobbyId().equals(hobbyId) && t.setGrouping() != null)
+			.findFirst();
+	}
+
 	Optional<ContentTypeSummary> contentType(UUID id) {
 		return catalog.contentType(id);
 	}

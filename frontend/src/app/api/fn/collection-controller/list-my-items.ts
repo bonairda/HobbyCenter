@@ -36,6 +36,11 @@ export interface ListMyItems$Params {
  * Solo lo que se lleva a vender
  */
   forSale?: boolean;
+
+/**
+ * Lo que se guarda ahí; NONE, sin ubicación (ADR-249)
+ */
+  location?: string;
   sort?: string;
   page?: number;
   size?: number;
@@ -54,6 +59,7 @@ export function listMyItems(http: HttpClient, rootUrl: string, params?: ListMyIt
     rb.query('maxQuantity', params.maxQuantity, {});
     rb.query('language', params.language, {});
     rb.query('forSale', params.forSale, {});
+    rb.query('location', params.location, {});
     rb.query('sort', params.sort, {});
     rb.query('page', params.page, {});
     rb.query('size', params.size, {});

@@ -37,7 +37,9 @@
             </button>
           </div>
           @if (isMobile()) {
-            <hc-menu-tiles [tiles]="shopTiles()" (picked)="drawer.close()" />
+            @defer {
+              <hc-menu-tiles [tiles]="shopTiles()" (picked)="drawer.close()" />
+            }
           } @else {
             <mat-nav-list>
               @for (item of shops.menu(); track item.id) {
@@ -64,10 +66,14 @@
       @if (isMobile()) {
         <!-- En el móvil, iconos en cuadrícula: cabe sin desplazarse ni desplegar nada (ADR-220) -->
         <h2 class="shell__section">{{ t('nav.main') }}</h2>
-        <hc-menu-tiles [tiles]="mainTiles()" (picked)="drawer.close()" />
+        @defer {
+          <hc-menu-tiles [tiles]="mainTiles()" (picked)="drawer.close()" />
+        }
         @if (nav.hobbies.length) {
           <h2 class="shell__section">{{ t('nav.hobbies') }}</h2>
-          <hc-menu-tiles [tiles]="hobbyTiles()" (picked)="drawer.close()" />
+          @defer {
+            <hc-menu-tiles [tiles]="hobbyTiles()" (picked)="drawer.close()" />
+          }
           <ng-container [ngTemplateOutlet]="moreHobbies" />
         }
       } @else {
@@ -412,6 +418,9 @@
       @if (offline()) {
         <div class="shell__offline" role="status">
           <mat-icon>cloud_off</mat-icon>{{ t('shell.offline') }}
+          @if (waiting(); as n) {
+            {{ t('outbox.waiting', { count: n }) }}
+          }
         </div>
       }
       @for (a of visibleAnnouncements(); track a.id) {
@@ -450,13 +459,16 @@
         <router-outlet />
       </main>
 
-      <hc-to-top [scroller]="scroller.getElementRef().nativeElement" />
+      @defer {
+        <hc-to-top [scroller]="scroller.getElementRef().nativeElement" />
+      }
 
       @if (isMobile() && auth.isAuthenticated()) {
         <!-- Aparte: en el ordenador no se descarga (ADR-228) -->
         @defer (on immediate) {
           <hc-bottom-bar
             [hobby]="tabsHobby()"
+            [choosing]="tabsHobby() ? null : currentHobbyNav()"
             [color]="currentHobbyColor()"
             [hobbies]="hobbyTiles()"
           />

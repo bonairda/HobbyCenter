@@ -260,16 +260,28 @@ class SteamFlowTests {
 		assertThat(JsonPath.<List<String>>read(achievements, "$[*].name")).containsExactly("Primero", "Segundo");
 		assertThat(JsonPath.<String>read(achievements, "$[0].unlockedAt")).startsWith("2020-09-13");
 
-		// A la colección, con su estado; repetirlo no cambia nada
-		String added = body(send(ana, "POST", "/api/v1/me/steam/games/add", "{\"withStatus\":true}"));
+		// Solo el estado, nunca a la colección (ADR-243); repetirlo no cambia nada
+		String added = body(send(ana, "POST", "/api/v1/me/steam/games/add", "{}"));
 		assertThat(JsonPath.<Integer>read(added, "$.added")).isEqualTo(2);
 		assertThat(JsonPath.<Integer>read(added, "$.failed")).isZero();
 		String mine = body(send(ana, "GET", "/api/v1/me/items/" + item, null));
-		assertThat(JsonPath.<Boolean>read(mine, "$.inCollection")).isTrue();
+		assertThat(JsonPath.<Boolean>read(mine, "$.inCollection")).isFalse();
 		assertThat(JsonPath.<String>read(mine, "$.trackingStatus")).isEqualTo("PLAYING");
 		assertThat(JsonPath.<Integer>read(
-				body(send(ana, "POST", "/api/v1/me/steam/games/add", "{\"withStatus\":true}")), "$.added"))
+				body(send(ana, "POST", "/api/v1/me/steam/games/add", "{}")), "$.added"))
 			.isZero();
+
+		// Lo que entró en la colección cuando iba allí sale con su estado; una copia con datos se queda
+		String half = JsonPath.read(games, "$.content[2].itemId");
+		assertThat(send(ana, "PUT", "/api/v1/me/items/" + item, "{\"inCollection\":true}")).hasStatusOk();
+		assertThat(send(ana, "PUT", "/api/v1/me/items/" + half, "{\"inCollection\":true,\"trackingStatus\":\"PLAYING\",\"purchasePriceCents\":500}"))
+			.hasStatusOk();
+		assertThat(JsonPath.<Integer>read(body(send(ana, "GET", "/api/v1/me/steam", null)), "$.stats.inCollection")).isEqualTo(1);
+		assertThat(JsonPath.<Integer>read(body(send(ana, "POST", "/api/v1/me/steam/games/take-out", null)), "$.added")).isEqualTo(1);
+		mine = body(send(ana, "GET", "/api/v1/me/items/" + item, null));
+		assertThat(JsonPath.<Boolean>read(mine, "$.inCollection")).isFalse();
+		assertThat(JsonPath.<String>read(mine, "$.trackingStatus")).isEqualTo("PLAYING");
+		assertThat(JsonPath.<Boolean>read(body(send(ana, "GET", "/api/v1/me/items/" + half, null)), "$.inCollection")).isTrue();
 
 		// En la ficha del juego
 		assertThat(JsonPath.<Integer>read(body(send(ana, "GET", "/api/v1/me/steam/items/" + item, null)), "$.minutes"))
@@ -290,20 +302,20 @@ class SteamFlowTests {
 		assertThat(JsonPath.<Integer>read(view, "$.stats.history[29].minutes")).isEqualTo(50);
 		assertThat(JsonPath.<Integer>read(view, "$.stats.toAdd")).isZero();
 		games = body(send(ana, "GET", "/api/v1/me/steam/games?q=fortress", null));
-		assertThat(JsonPath.<Boolean>read(games, "$.content[0].inCollection")).isTrue();
+		assertThat(JsonPath.<Boolean>read(games, "$.content[0].tracked")).isTrue();
 
-		// Si lo quita de la colección, no vuelve a entrar
+		// Si lo quita, no vuelve a entrar
 		String tf2 = JsonPath.read(games, "$.content[0].itemId");
 		assertThat(send(ana, "DELETE", "/api/v1/me/items/" + tf2, null)).hasStatus(HttpStatus.NO_CONTENT);
 		assertThat(send(ana, "POST", "/api/v1/me/steam/sync", null)).hasStatus(HttpStatus.ACCEPTED);
 		assertThat(JsonPath.<Integer>read(synced(ana), "$.stats.toAdd")).isEqualTo(1);
 
-		// Desvincular borra lo de Steam y deja la colección
+		// Desvincular borra lo de Steam y deja el seguimiento
 		assertThat(send(ana, "DELETE", "/api/v1/me/steam", null)).hasStatus(HttpStatus.NO_CONTENT);
 		assertThat(JsonPath.<Boolean>read(body(send(ana, "GET", "/api/v1/me/steam", null)), "$.linked")).isFalse();
 		assertThat(jdbc.sql("SELECT count(*) FROM steam_accounts WHERE steam_id = '76561190000000001'").query(Integer.class).single()).isZero();
-		assertThat(JsonPath.<Boolean>read(body(send(ana, "GET", "/api/v1/me/items/" + item, null)), "$.inCollection"))
-			.isTrue();
+		assertThat(JsonPath.<String>read(body(send(ana, "GET", "/api/v1/me/items/" + item, null)), "$.trackingStatus"))
+			.isEqualTo("PLAYING");
 	}
 
 	/** Un juego con el que Steam falla no corta la actualización: se salta y se vuelve a pedir. */

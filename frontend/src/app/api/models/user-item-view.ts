@@ -44,6 +44,11 @@ export interface UserItemView {
   languages: {
 [key: string]: number;
 };
+
+  /**
+   * Dónde la guarda (ADR-249)
+   */
+  location?: string;
   notes?: string;
   personalRating?: number;
   progress: {

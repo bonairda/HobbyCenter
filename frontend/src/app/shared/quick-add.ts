@@ -23,6 +23,7 @@ import { AuthService } from '../core/auth/auth.service';
 import { MyItems } from '../core/collection/my-items.service';
 import { isPlanned, QuickTracking } from '../core/collection/quick-tracking.service';
 import { problemKey } from '../core/errors/problem';
+import { isSavedForLater } from '../core/network/outbox';
 import { isUpcoming } from './release';
 
 /** Espera tras la última pulsación de + o − antes de guardar cuántas copias hay. */
@@ -275,8 +276,10 @@ export class QuickAdd implements OnDestroy {
         this.say('quickAdd.added', () => this.undo(itemId, { inCollection: false }, 0, wasWished));
       }
     } catch (e) {
-      this.mine.setQuantity(itemId, before);
-      this.mine.setWished(itemId, wasWished);
+      if (!isSavedForLater(e)) {
+        this.mine.setQuantity(itemId, before);
+        this.mine.setWished(itemId, wasWished);
+      }
       this.fail(e);
     }
   }
@@ -290,11 +293,15 @@ export class QuickAdd implements OnDestroy {
     this.saved.set(null);
     this.mine.setQuantity(itemId, 0);
     try {
-      const was = await this.api.invoke(getMyItem, { itemId });
+      // Sin conexión no se sabe cómo estaba: se quita igual, sin «Deshacer»
+      const was = await this.api.invoke(getMyItem, { itemId }).catch(() => null);
       await this.api.invoke(patchMyItem, { itemId, body: { inCollection: false } });
-      this.say('quickAdd.removed', () => this.undo(itemId, owned(was), was.quantity, null));
+      this.say(
+        'quickAdd.removed',
+        was ? () => this.undo(itemId, owned(was), was.quantity, null) : undefined,
+      );
     } catch (e) {
-      this.mine.setQuantity(itemId, before);
+      if (!isSavedForLater(e)) this.mine.setQuantity(itemId, before);
       this.fail(e);
     }
   }
@@ -324,7 +331,7 @@ export class QuickAdd implements OnDestroy {
       await this.api.invoke(patchMyItem, { itemId, body: { inWishlist: on } });
       this.say(on ? 'quickAdd.wished' : 'quickAdd.unwished');
     } catch (e) {
-      this.mine.setWished(itemId, !on);
+      if (!isSavedForLater(e)) this.mine.setWished(itemId, !on);
       this.fail(e);
     }
   }
@@ -339,7 +346,7 @@ export class QuickAdd implements OnDestroy {
       const label = this.states().find((s) => s.code === (code ?? before))?.label ?? '';
       this.say(code ? 'quickTrack.done' : 'quickTrack.cleared', undefined, { state: label });
     } catch (e) {
-      this.mine.setTracking(itemId, before);
+      if (!isSavedForLater(e)) this.mine.setTracking(itemId, before);
       this.fail(e);
     }
   }
@@ -374,5 +381,6 @@ function owned(was: UserItemView): UserItemRequest {
     editionId: was.editionId,
     forTrade: was.forTrade,
     languages: was.languages,
+    location: was.location,
   };
 }

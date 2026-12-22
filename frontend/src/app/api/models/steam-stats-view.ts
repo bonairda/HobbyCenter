@@ -7,6 +7,7 @@ export interface SteamStatsView {
   achievementsUnlocked: number;
   games: number;
   history: Array<SteamDayView>;
+  inCollection: number;
   minutes: number;
   minutes2Weeks: number;
   notFound: number;

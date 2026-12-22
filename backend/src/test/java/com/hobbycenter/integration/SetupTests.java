@@ -30,6 +30,9 @@ import com.jayway.jsonpath.JsonPath;
 		"hobbycenter.integration.scryfall.api-url=http://127.0.0.1:9",
 		"hobbycenter.integration.openlibrary.api-url=http://127.0.0.1:9",
 		"hobbycenter.integration.tcgdex.api-url=http://127.0.0.1:9",
+		"hobbycenter.integration.optcg.api-url=http://127.0.0.1:9",
+		"hobbycenter.integration.musicbrainz.api-url=http://127.0.0.1:9",
+		"hobbycenter.integration.listenbrainz.api-url=http://127.0.0.1:9",
 		"hobbycenter.integration.ygoprodeck.api-url=http://127.0.0.1:9" })
 class SetupTests {
 
@@ -53,6 +56,12 @@ class SetupTests {
 		String checks = body(send(admin, "GET", "/api/v1/admin/setup/checks", null));
 		assertThat(JsonPath.<List<String>>read(checks, "$[*].key")).contains("admins", "adminMfa", "email", "catalog",
 				"catalogKeys", "payments", "ai");
+		// Aviso de revisar las fuentes antes de abrir (ADR-238): se da por hecho con un ajuste
+		assertThat(JsonPath.<List<Boolean>>read(checks, "$[?(@.key == 'dataSources')].done")).containsExactly(false);
+		assertThat(send(admin, "PUT", "/api/v1/admin/system-settings/integration.sources-reviewed", "{\"value\":true}"))
+			.hasStatus2xxSuccessful();
+		assertThat(JsonPath.<List<Boolean>>read(body(send(admin, "GET", "/api/v1/admin/setup/checks", null)),
+				"$[?(@.key == 'dataSources')].done")).containsExactly(true);
 		assertThat(JsonPath.<List<Boolean>>read(checks, "$[?(@.key == 'admins')].done")).containsExactly(true);
 		// Los imprescindibles primero
 		assertThat(JsonPath.<String>read(checks, "$[0].level")).isEqualTo("REQUIRED");
@@ -102,6 +111,7 @@ class SetupTests {
 	private MvcTestResult send(LoggedIn who, String method, String uri, String json) {
 		var request = switch (method) {
 			case "POST" -> mvc.post().uri(uri);
+			case "PUT" -> mvc.put().uri(uri);
 			default -> mvc.get().uri(uri);
 		};
 		request = request.header(HttpHeaders.AUTHORIZATION, who.bearer());

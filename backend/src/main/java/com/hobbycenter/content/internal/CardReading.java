@@ -36,12 +36,18 @@ record CardReading(String setCode, String number, Integer total, Integer year, S
 	/** Magic desde 2015: la rareza y el número («R 0284», «0284 R»). */
 	private static final Pattern RARITY_FIRST = Pattern.compile("\\b[CURMSLTP]\\s(\\d{1,4})\\b");
 
-	/** One Piece: el código entero, que ya dice la colección y el número («OP01-077», «P-001»; ADR-230). */
+	/**
+	 * El código entero, que ya dice la colección y el número: One Piece («OP01-077», «P-001»; ADR-230),
+	 * Digimon («BT12-034», «ST1-01»), Gundam («GD05-002») y Dragon Ball («FB05-025»; ADR-246).
+	 */
 	private static final Pattern FULL_CODE = Pattern
-		.compile("(?<![A-Z0-9])(?:([O0]P|[S5]T|E[B8]|PR[B8])\\s?([0-9OILSB|]{2})\\s?[-–—]\\s?([0-9OILSB|]{3})"
+		.compile("(?<![A-Z0-9])(?:([O0]P|[S5]T|E[B8]|PR[B8]|[B8]T|EX|R[B8]|LM|GD|F[B8S5])\\s?([0-9OILSB|]{1,2})\\s?[-–—]\\s?([0-9OILSB|]{3}|[0-9OILSB|]{2}(?![0-9A-Z]))"
 				+ "|P\\s?[-–—]\\s?([0-9OIL|]{3})(?![A-Z0-9]))");
 
 	private static final Pattern RARITY_LAST = Pattern.compile("\\b(\\d{1,4})\\s[CURMSLTP]\\b");
+
+	/** Flesh and Blood: tres letras y tres cifras, sin guion («WTR001»). */
+	private static final Pattern GLUED_CODE = Pattern.compile("(?<![A-Z0-9])([A-Z][A-Z0-9][A-Z]\\d{3})(?![A-Z0-9])");
 
 	private static final Pattern PADDED = Pattern.compile("\\b(0\\d{2,3})\\b");
 
@@ -78,8 +84,12 @@ record CardReading(String setCode, String number, Integer total, Integer year, S
 		m = FULL_CODE.matcher(text);
 		while (m.find()) {
 			String set = m.group(1) == null ? "P"
-					: m.group(1).replace('0', 'O').replace('5', 'S').replace('8', 'B') + codigo(m.group(2));
+					: m.group(1).replaceFirst("^8T", "BT").replace('0', 'O').replace('5', 'S').replace('8', 'B') + codigo(m.group(2));
 			numbers.add(set + "-" + codigo(m.group(1) == null ? m.group(4) : m.group(3)));
+		}
+		m = GLUED_CODE.matcher(text);
+		while (m.find()) {
+			numbers.add(m.group(1));
 		}
 		m = LETTERED.matcher(text);
 		while (m.find()) {
@@ -128,7 +138,7 @@ record CardReading(String setCode, String number, Integer total, Integer year, S
 
 	/** Los números que son un código entero: con ellos basta, sin saber la colección. */
 	Set<String> fullNumbers() {
-		return numbers.stream().filter(n -> n.indexOf('-') > 0).collect(java.util.stream.Collectors.toUnmodifiableSet());
+		return numbers.stream().filter(n -> n.indexOf('-') > 0 || GLUED_CODE.matcher(n).matches()).collect(java.util.stream.Collectors.toUnmodifiableSet());
 	}
 
 	/** Dentro del código solo puede haber cifras: «OP0S-0B1» es OP05-081. */

@@ -80,16 +80,14 @@ section {
 }
 .queue {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 156px;
+  grid-template-columns: repeat(auto-fill, minmax(min(140px, 45%), 1fr));
   gap: 12px;
+  /* Unas dos filas; el resto, bajando dentro del bloque: nunca de lado (ADR-241) */
+  max-height: 640px;
   padding: 4px 2px 12px;
-  overflow: auto hidden;
-  scroll-snap-type: x proximity;
-  scrollbar-width: thin;
+  overflow: hidden auto;
   > * {
     min-width: 0;
-    scroll-snap-align: start;
   }
 }
 // Lo que está en marcha (ADR-209): su portada, grande, y de fondo la misma difuminada
@@ -240,27 +238,6 @@ small,
     }
     span {
       font: var(--mat-sys-label-medium);
-    }
-  }
-  .continue {
-    grid-auto-flow: column;
-    grid-template-columns: none;
-    grid-auto-columns: 84%;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: 16px;
-    margin-inline: -16px;
-    padding: 2px 16px 8px;
-    scrollbar-width: none;
-    &::-webkit-scrollbar {
-      display: none;
-    }
-    > * {
-      scroll-snap-align: start;
-    }
-    // Un solo elemento (o el aviso de «nada en marcha»): a lo ancho, sin carrusel
-    &:has(> :only-child) {
-      grid-auto-columns: 100%;
     }
   }
   section {

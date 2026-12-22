@@ -30,7 +30,8 @@
     "sections": "Sections",
     "quick": "Quick",
     "quickMenu": "Quick menu",
-    "more": "More"
+    "more": "More",
+    "quickOf": "Quick actions for {{name}}"
   },
   "shell": {
     "menu": "Open menu",
@@ -42,7 +43,7 @@
       "DARK": "Theme: dark"
     },
     "userMenu": "User menu",
-    "offline": "Can't reach HobbyCenter. You're seeing what was last loaded; changes won't be saved until you're back.",
+    "offline": "No connection to HobbyCenter. You see what was last loaded; what you change in your collection is kept here and sent when you are back.",
     "dismissAnnouncement": "Dismiss the notice",
     "preferences": "Language and look",
     "saving": "Saving…",
@@ -127,6 +128,7 @@
     "forbidden": "You are not allowed to do this.",
     "entitlement-required": "Your plan does not include this feature.",
     "cannot-modify-self": "You cannot change your own account here.",
+    "too-many-notes": "You already have too many notes in your calendars. Delete some you no longer need.",
     "too-many-scans": "You have too many cards to review. Review some before scanning more.",
     "version-conflict": "Someone else changed this data. Reload the page.",
     "registration-closed": "Registration is temporarily closed.",
@@ -318,7 +320,13 @@
     "ledger-trade-sides": "A trade needs something you give and something you get.",
     "ledger-trade-prices": "Everything needs a price to count it in your accounts.",
     "login-locked": "Too many failed attempts on this account. Wait a while or reset your password.",
-    "image-too-large": "The image is too large. Try a smaller one."
+    "image-too-large": "The image is too large. Try a smaller one.",
+    "saved-for-later": "Offline: kept on this device. It will be sent by itself when you are back.",
+    "all-copies-detailed": "All your copies already have a record. Raise the quantity to add another.",
+    "deck-too-big": "A deck can hold up to 300 different cards.",
+    "other-game": "That card is from another game.",
+    "too-many-decks": "You have reached the maximum number of decks.",
+    "not-a-card-game": "This hobby has no decks."
   },
   "auth": {
     "fields": {
@@ -659,6 +667,7 @@
         "WISHLIST_AVAILABLE": "Something on my wishlist goes on sale",
         "GOAL_REACHED": "Yearly goals reached",
         "LOAN_DUE": "Due dates of my loans",
+        "CALENDAR_NOTE": "Notes in my calendar",
         "SET_COMPLETED": "Lists: expansions and lists completed",
         "SET_ITEM_AVAILABLE": "Lists: something I'm missing for sale",
         "SUPPORT_NEW": "Help and suggestions: something to look at",
@@ -873,7 +882,17 @@
         "menu": "Menu"
       },
       "scannable": "Its products can be scanned",
-      "scannableHint": "With a barcode (games, books, LEGO…) or recognisable with the camera, like cards. Otherwise “Scan” is hidden from its menu; change it later in the Menu tab."
+      "scannableHint": "With a barcode (games, books, LEGO…) or recognisable with the camera, like cards. Otherwise “Scan” is hidden from its menu; change it later in the Menu tab.",
+      "hiddenNow": "Hidden",
+      "emptyNow": "Empty: not offered",
+      "visibility": "Offered to people",
+      "visibilities": {
+        "AUTO": "Only if it has something in the catalogue",
+        "VISIBLE": "Always",
+        "HIDDEN": "Never (hidden)"
+      },
+      "hiddenHint": "Right now it does not show in menus, filters or Explore; a link still opens it.",
+      "shownHint": "Right now it shows in menus, filters and Explore."
     },
     "types": {
       "new": "New content type",
@@ -998,7 +1017,8 @@
         "moderation.first_contributions_review": "First contributions that are reviewed",
         "moderation.new_account_hourly_limits": "Hourly limits for new accounts",
         "moderation.blocked_domains": "Blocked domains",
-        "moderation.suspicious_domains": "Suspicious domains (sent to review)"
+        "moderation.suspicious_domains": "Suspicious domains (sent to review)",
+        "integration.sources-reviewed": "Data sources reviewed for opening to the public"
       },
       "mapKeys": {
         "POST": "Posts",
@@ -1623,12 +1643,14 @@
       "incompleteCount": "{{count}} items to complete",
       "complete": "Complete",
       "noDuplicates": "No possible duplicates",
-      "duplicatesLead": "Pairs of the same type with very similar titles. Keep one (the other is merged into it) or mark them as different.",
+      "duplicatesLead": "Pairs of the same type that match in nearly everything known about them: name, date, consoles, authors, editions, tags… Keep one (the other merges into it) or mark them as different.",
       "keepThis": "Keep this one",
       "notSame": "Not the same",
       "duplicatesCount": "{count, plural, one {# pair.} other {# pairs.}}",
       "comparing": "The catalogue is still being compared",
-      "pending": "{count, plural, one {# item left to compare. It happens on its own, in the background.} other {# items left to compare. It happens on its own, in the background.}}"
+      "pending": "{count, plural, one {# item left to compare. It happens on its own, in the background.} other {# items left to compare. It happens on its own, in the background.}}",
+      "same": "Same: {{what}}",
+      "different": "Different: {{what}}"
     },
     "import": {
       "title": "Import to catalog",
@@ -1918,6 +1940,10 @@
         "memberLists": {
           "title": "MyAnimeList and Trakt lists",
           "hint": "Paste their free Client IDs in Integrations. AniList and Letterboxd already work without a key."
+        },
+        "dataSources": {
+          "title": "Review the data sources before opening",
+          "hint": "Several (IGDB, TMDB, AniList, Comic Vine…) are free only for non-commercial use or must be credited. Check the \"Data sources\" guide and, when done, turn on \"Data sources reviewed\" in Settings."
         }
       },
       "testEmail": "Send test email",
@@ -2127,7 +2153,18 @@
     "searchValues": "Type to search",
     "filtersOf": "Filters for “{{type}}”: using one shows only that type.",
     "moreFilters": "{count, plural, one {# more filter} other {# more filters}}",
-    "fewerFilters": "Fewer filters"
+    "fewerFilters": "Fewer filters",
+    "when": {
+      "label": "Released",
+      "always": "Any time",
+      "d30": "Last 30 days",
+      "d90": "Last 3 months",
+      "d365": "Last year",
+      "old": "Before {{year}}",
+      "month": "Month",
+      "wholeYear": "Whole year"
+    },
+    "sortPopular": "Most popular"
   },
   "item": {
     "marketPriceCheap": "Worth very little: check it on Cardmarket",
@@ -2435,6 +2472,8 @@
     "name": "Name",
     "hobby": "Hobby",
     "allHobbies": "All hobbies",
+    "category": "Category",
+    "allCategories": "All",
     "template": "Template",
     "blank": "Blank",
     "theme": "Theme",
@@ -2510,7 +2549,18 @@
     "use": "Use this dashboard",
     "copied": "It is yours now, with your data. Change it as you like.",
     "shared": "From other people",
-    "sharedLead": "Public dashboards: using one copies its layout, with your data."
+    "sharedLead": "Public dashboards: using one copies its layout, with your data.",
+    "section": {
+      "add": "Add section",
+      "empty": "Empty section",
+      "plain": "Only {{name}}",
+      "of": "{{name}}, with its categories",
+      "title": "Section title",
+      "nested": "Inside the previous one",
+      "addHere": "Add widget to this section",
+      "untitled": "Section",
+      "hint": "A section separates what is below it: pick its hobby and category, and its widgets only show that."
+    }
   },
   "externalImport": {
     "title": "Can't find it? Search {{provider}}",
@@ -2647,6 +2697,7 @@
       "WISHLIST_AVAILABLE": "“{{title}}”, from your wishlist, {{wish}}",
       "GOAL_REACHED": "Goal reached! {{goal}} in {{year}}",
       "LOAN_DUE": "Time to get \"{{title}}\" back from {{borrower}}",
+      "CALENDAR_NOTE": "“{{title}}”, in your calendar",
       "SET_COMPLETED": "You have it all! {{name}}",
       "SET_ITEM_AVAILABLE": "\"{{title}}\" is for sale and missing from {{set}}",
       "SUPPORT_NEW": "Help and suggestions: “{{title}}” is waiting for a reply",
@@ -3873,8 +3924,8 @@
     "emptyText": "For example: finish 30 books, play 50 games or add 20 games to your collection."
   },
   "releases": {
-    "title": "Releases",
-    "lead": "What comes out each month according to the catalog. We tell you the day something on your wishlist, or that you asked about, is out.",
+    "title": "Calendar",
+    "lead": "What comes out each month and your own notes: a tournament, a fair, an order on its way. We let you know about things on your wishlist.",
     "previous": "Previous month",
     "next": "Next month",
     "view": "View",
@@ -3883,7 +3934,24 @@
     "caption": "Releases in {{month}}",
     "emptyText": "There are no releases with a date in the catalog for this month.",
     "setOf": "{{set}} · {count, plural, one {# card} other {# cards}}",
-    "showAll": "See {count, plural, one {the card} other {all # cards}}"
+    "showAll": "See {count, plural, one {the card} other {all # cards}}",
+    "note": {
+      "action": "Add note",
+      "add": "Add to calendar",
+      "edit": "Edit note",
+      "addOn": "Add something on {{day}}",
+      "title": "What is it",
+      "day": "Day",
+      "time": "Time (optional)",
+      "remind": "Reminder",
+      "noRemind": "No reminder",
+      "before": {
+        "0": "On the day",
+        "1": "The day before",
+        "7": "A week before"
+      },
+      "notes": "Notes (optional)"
+    }
   },
   "year": {
     "kicker": "Your year on HobbyCenter",
@@ -3990,10 +4058,9 @@
     "tradeOff": "Unmark for trade",
     "saleOn": "Take to sell",
     "saleOff": "Stop taking to sell",
-    "attribute": "Own field (location…)",
+    "attribute": "Own field…",
     "attributeName": "Field name",
     "attributeValue": "Value of \"{{name}}\" (empty to remove it)",
-    "locationDefault": "Location",
     "removeCollection": "Remove from collection",
     "removeWishlist": "Remove from wishlist",
     "remove": "Remove completely",
@@ -4305,7 +4372,7 @@
     "title": "Steam",
     "lead": "Link your Steam account to bring your games, the hours you have played and your achievements.",
     "points": {
-      "games": "Your games and hours. You check the list before anything goes into your collection.",
+      "games": "Your games and hours. You check the list before giving them a status.",
       "achievements": "Your achievements for each game, updated daily on their own.",
       "password": "You sign in on the Steam website: HobbyCenter never sees your password and cannot buy or change anything. Only you can see what we bring.",
       "public": "In your Steam profile privacy, “Game details” has to be “Public”."
@@ -4313,7 +4380,7 @@
     "privacy": "Open Steam privacy settings",
     "link": "Link with Steam",
     "unlink": "Unlink",
-    "unlinkConfirm": "Unlink Steam? Hours and achievements are deleted from HobbyCenter. What is already in your collection stays.",
+    "unlinkConfirm": "Unlink Steam? Hours and achievements are deleted from HobbyCenter. The status of your games stays.",
     "retry": "Retry",
     "lastSync": "Updated:",
     "sync": "Update now",
@@ -4336,20 +4403,19 @@
     "historyChart": "You have played {{hours}} in the last 30 days.",
     "historyEmpty": "You will see here what you play each day, from the day you linked the account.",
     "games": "Your games",
-    "autoAdd": "Add to my collection the games I buy from now on",
-    "toAdd": "{count, plural, one {# game is not in your collection.} other {# games are not in your collection.}}",
-    "withStatus": "Also set the status: “Playing” if you played it in the last two weeks and “Pending” if you have never played it",
-    "addSelected": "{count, plural, one {Add # selected} other {Add # selected}}",
-    "addAll": "Add all",
+    "autoAdd": "Set the status of the games I buy or start from now on",
+    "toAdd": "{count, plural, one {# game has no status in your tracking.} other {# games have no status in your tracking.}}",
+    "addSelected": "{count, plural, one {Set the status of # selected} other {Set the status of # selected}}",
+    "addAll": "Set the status of all",
     "review": "Check the list",
-    "added": "{count, plural, one {# game added to your collection.} other {# games added to your collection.}}",
-    "addedSome": "{count, plural, one {# game added} other {# games added}}; {failed, plural, one {# could not be added} other {# could not be added}}. {{reason}}",
+    "added": "{count, plural, one {# game with its status.} other {# games with their status.}}",
+    "addedSome": "{count, plural, one {# game with its status} other {# games with their status}}; {failed, plural, one {# failed} other {# failed}}. {{reason}}",
     "search": "Find a game",
     "show": "Show",
     "sortBy": "Sort by",
     "filter": {
       "ALL": "All",
-      "TO_ADD": "Not in my collection",
+      "TO_ADD": "No status",
       "UNPLAYED": "Never played",
       "PERFECT": "All achievements",
       "NOT_FOUND": "Not in the catalog"
@@ -4363,7 +4429,7 @@
     "notFoundHint": "They are not in our catalog: usually demos, tools or removed games. We look them up again every week.",
     "select": "Select {{name}}",
     "never": "Never played",
-    "inCollection": "In your collection",
+    "inCollection": "{count, plural, one {# game came from Steam into your collection, which is for physical things.} other {# games came from Steam into your collection, which is for physical things.}}",
     "notInCatalog": "Not in the catalog",
     "achievements": "Achievements",
     "achievementsOf": "Achievements of {{name}}: {{unlocked}} of {{total}}",
@@ -4384,7 +4450,12 @@
       "accounts": "{count, plural, one {# linked account} other {# linked accounts}}",
       "remove": "Remove the key",
       "removeConfirm": "Remove the Steam key? Linked accounts will stop updating until you set another one."
-    }
+    },
+    "statusHint": "“Completed” if you have every achievement, “Playing” if you played it in the last two weeks, “Backlog” if you have never played it and “On hold” for the rest. They do not go into your collection: that is for physical things.",
+    "tracked": "In your tracking",
+    "takeOut": "Take them out and keep their status",
+    "takeOutConfirm": "Take them out of your collection? They keep their status, rating and hours. Those with a price, purchase date or other details of your copy stay.",
+    "takenOut": "{count, plural, one {# game out of the collection.} other {# games out of the collection.}}"
   },
   "memberLists": {
     "title": "Lists from other sites",
@@ -4965,6 +5036,84 @@
       "choose": "Choose",
       "unknown": "Search",
       "failed": "Retry"
+    }
+  },
+  "outbox": {
+    "waiting": "{count, plural, one {# change to send.} other {# changes to send.}}",
+    "sent": "{count, plural, one {# offline change sent} other {# offline changes sent}}",
+    "partial": "Offline changes: {{count}} sent and {{failed}} that could no longer be applied"
+  },
+  "location": {
+    "label": "Where it is",
+    "none": "No place noted",
+    "new": "Another place…",
+    "rename": "Rename “{{name}}”"
+  },
+  "copies": {
+    "add": "Record of a copy",
+    "addLong": "Graded, with photos or its own value",
+    "edit": "Edit the record of the copy",
+    "remove": "Delete record",
+    "company": "Graded by",
+    "ungraded": "Not graded",
+    "graded": "Graded",
+    "other": "Another company",
+    "grade": "Grade",
+    "certificate": "Certificate no.",
+    "value": "What it is worth",
+    "private": "Only you can see it. What it is worth counts towards your collection instead of the market price.",
+    "look": "{count, plural, one {See the photo} other {See the # photos}}"
+  },
+  "decks": {
+    "title": "Decks",
+    "new": "New deck",
+    "name": "Deck name",
+    "cards": "{count, plural, one {# card} other {# cards}}",
+    "missing": "{count, plural, one {# missing} other {# missing}}",
+    "complete": "You own all of it",
+    "empty": "Empty",
+    "emptyTitle": "You have no decks yet",
+    "emptyText": "Build one card by card or paste a list: you will see which cards you own, which are missing and what they cost.",
+    "addCard": "Add card",
+    "paste": "Paste a list",
+    "pasteText": "One card per line, with how many: “4 Name”, “4 OP01-016” or “3 Name OBF 125”. Whatever card websites and apps export works.",
+    "list": "List",
+    "addAll": "Add to the deck",
+    "pasted": "{count, plural, one {# card added.} other {# cards added.}}",
+    "unknown": "Not found:",
+    "copy": "Copy the list",
+    "copied": "List copied",
+    "download": "Save to a file",
+    "rename": "Rename",
+    "confirmDelete": "Delete the deck “{{name}}”? Your cards are not touched.",
+    "inMain": "in the deck",
+    "toGet": "to get",
+    "cost": "to get the missing ones",
+    "costPartly": "to get the missing ones ({count, plural, one {# without price} other {# without price}})",
+    "wish": "Send to the wishlist",
+    "wished": "{count, plural, =0 {They were all in your wishlist already} one {# card added to your wishlist} other {# cards added to your wishlist}}",
+    "noCards": "No cards yet",
+    "noCardsText": "Add the first one or paste a whole list.",
+    "have": "You own {{owned}} of {{quantity}}",
+    "haveAll": "You own them",
+    "moveOf": "Move {{title}}",
+    "moveTo": "Move to: {{zone}}",
+    "tooBig": "The deck has more than {{max}} cards.",
+    "tooMany": "More than {{max}} copies of: {{names}}.",
+    "notFound": "That deck does not exist",
+    "zones": {
+      "MAIN": "Deck",
+      "EXTRA": "Apart",
+      "SIDE": "Sideboard",
+      "EXTRA_MAGIC": "Commander",
+      "EXTRA_YUGIOH": "Extra Deck",
+      "EXTRA_ONE_PIECE": "Leader",
+      "EXTRA_DIGIMON": "Digi-Eggs",
+      "EXTRA_STAR_WARS_UNLIMITED": "Leader and base",
+      "EXTRA_RIFTBOUND": "Legend and runes",
+      "EXTRA_DRAGON_BALL": "Leader",
+      "EXTRA_FLESH_AND_BLOOD": "Hero and equipment",
+      "EXTRA_GUNDAM": "Resources"
     }
   }
 }

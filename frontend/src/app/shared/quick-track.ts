@@ -11,6 +11,7 @@ import { MyItems } from '../core/collection/my-items.service';
 import { QuickState, QuickTracking } from '../core/collection/quick-tracking.service';
 import { ReleaseReminders } from '../core/collection/release-reminders.service';
 import { problemKey } from '../core/errors/problem';
+import { isSavedForLater } from '../core/network/outbox';
 import { isUpcoming } from './release';
 
 /**
@@ -127,7 +128,7 @@ export class QuickTrack {
       );
       void this.mine.reload();
     } catch (e) {
-      this.mine.setTracking(this.itemId(), before);
+      if (!isSavedForLater(e)) this.mine.setTracking(this.itemId(), before);
       this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 5000 });
     } finally {
       this.busy.set(false);

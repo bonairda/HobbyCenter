@@ -6,6 +6,7 @@ export interface DashboardRequest {
   hobby?: string;
   isDefault?: boolean;
   name: string;
+  part?: string;
   theme?: string;
   version?: number;
   visibility?: 'PRIVATE' | 'PUBLIC';

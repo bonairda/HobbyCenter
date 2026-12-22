@@ -22,6 +22,16 @@ export interface SearchItemFacets$Params {
   attr?: Array<string>;
 
 /**
+ * Salió desde este día
+ */
+  releasedFrom?: string;
+
+/**
+ * Salió hasta este día
+ */
+  releasedTo?: string;
+
+/**
  * Solo estos atributos; sin él, todos
  */
   keys?: Array<string>;
@@ -36,6 +46,8 @@ export function searchItemFacets(http: HttpClient, rootUrl: string, params: Sear
     rb.query('category', params.category, {});
     rb.query('tag', params.tag, {});
     rb.query('attr', params.attr, {});
+    rb.query('releasedFrom', params.releasedFrom, {});
+    rb.query('releasedTo', params.releasedTo, {});
     rb.query('keys', params.keys, {});
   }
 

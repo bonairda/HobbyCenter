@@ -42,6 +42,9 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { isPlanned } from '../../core/collection/quick-tracking.service';
 import { ReleaseReminders } from '../../core/collection/release-reminders.service';
 import { problemKey } from '../../core/errors/problem';
+import { isSavedForLater } from '../../core/network/outbox';
+import { MyLocations } from '../../core/collection/my-locations.service';
+import { ItemCopies } from '../../shared/item-copies';
 import { isUpcoming } from '../../shared/release';
 import { Dialogs } from '../../shared/dialogs';
 import { CardLanguages } from './card-languages';
@@ -57,6 +60,7 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
   selector: 'hc-item-actions',
   imports: [
     CardLanguages,
+    ItemCopies,
     EditionSelect,
     WishlistAlert,
     RouterLink,
@@ -283,7 +287,13 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
                 (changed)="save({ languages: $event })"
               />
             }
-            <button mat-button class="toggle" (click)="details.set(!details())">
+            <hc-item-copies
+              [itemId]="itemId()"
+              [title]="s.item?.title ?? ''"
+              [quantity]="s.quantity"
+              [currency]="s.currency ?? preferences.value().currency"
+            />
+            <button mat-button class="toggle" (click)="toggleDetails()">
               <mat-icon>{{ details() ? 'expand_less' : 'expand_more' }}</mat-icon>{{
                 t('itemActions.details')
               }}
@@ -347,6 +357,21 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
                     }
                   </mat-select>
                 </mat-form-field>
+                <mat-form-field>
+                  <mat-label>{{ t('location.label') }}</mat-label>
+                  <input
+                    matInput
+                    maxlength="60"
+                    [value]="s.location ?? ''"
+                    list="hc-places"
+                    #place
+                  />
+                </mat-form-field>
+                <datalist id="hc-places">
+                  @for (l of locations.names(); track l) {
+                    <option [value]="l"></option>
+                  }
+                </datalist>
                 <mat-form-field class="wide">
                   <mat-label>{{ t('itemActions.notes') }}</mat-label>
                   <textarea matInput rows="2" maxlength="5000" #notes>{{ s.notes ?? '' }}</textarea>
@@ -404,6 +429,7 @@ const CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
                         acquiredAt: acquired.value || null,
                         personalRating: rating.value,
                         notes: notes.value,
+                        location: place.value,
                         visibility: priv.checked ? 'PRIVATE' : null,
                         customAttributes: customMap(),
                       })
@@ -608,6 +634,7 @@ export class ItemActions {
   protected readonly states = signal<TrackingStateView[]>([]);
   protected readonly lists = signal<ListSummaryView[]>([]);
   protected readonly details = signal(false);
+  protected readonly locations = inject(MyLocations);
   protected readonly saving = signal(false);
 
   protected readonly collectionEnabled = computed(
@@ -695,6 +722,11 @@ export class ItemActions {
     } catch (e) {
       this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 });
     }
+  }
+
+  protected toggleDetails(): void {
+    this.details.set(!this.details());
+    if (this.details()) void this.locations.load();
   }
 
   protected toggleCollection(): void {
@@ -786,7 +818,7 @@ export class ItemActions {
               { duration: 8000 },
             )
             .onAction()
-            .subscribe(() => this.save({}, s));
+            .subscribe(() => this.save({ location: s.location ?? null }, s));
         } else {
           // Al entrar en la colección sale sola de la lista de deseos (ADR-155)
           const granted = !!changes.inCollection && s.inWishlist && !next.inWishlist;
@@ -797,9 +829,15 @@ export class ItemActions {
           );
         }
       })
-      .catch((e) =>
-        this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }),
-      )
+      .catch((e) => {
+        // Guardado en el dispositivo (ADR-251): se ve ya como quedará
+        if (isSavedForLater(e)) {
+          this.show({ ...s, ...(changes as Partial<UserItemView>), exists: true });
+          this.myItems.setQuantity(s.itemId, body.inCollection ? (body.quantity ?? 1) : 0);
+          this.myItems.setWished(s.itemId, !!body.inWishlist);
+        }
+        this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 });
+      })
       .finally(() => this.saving.set(false));
   }
 

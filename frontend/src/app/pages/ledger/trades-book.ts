@@ -474,7 +474,7 @@ export class TradesBook {
     initialValue: this.route.snapshot.queryParamMap,
   });
   protected readonly hobby = computed(() => this.params().get('hobby') ?? '');
-  protected readonly hobbies = computed(() => this.navigation.nav().hobbies);
+  protected readonly hobbies = this.navigation.hobbies;
   /** El hobby de cartas (el elegido, si lo es) para el modo feria (ADR-227). */
   protected readonly fair = computed(() => {
     const cards = this.hobbies().filter((h) => h.sections?.length);

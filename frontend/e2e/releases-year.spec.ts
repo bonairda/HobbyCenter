@@ -11,7 +11,7 @@ test('lanzamientos: calendario y lista del mes', async ({ page, request }) => {
   // El día en que se creó, aunque ya haya pasado la medianoche
   await page.clock.setFixedTime(new Date(process.env['E2E_RELEASED_AT']!));
   await page.goto('/h/gaming/releases');
-  await expect(page.getByRole('heading', { name: 'Lanzamientos', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Calendario', level: 1 })).toBeVisible();
   await page.getByRole('radio', { name: /Calendario/ }).click();
   await expect(page.locator('table.calendar td.today')).toContainText(EXPANSION_TITLE);
   await page.getByRole('radio', { name: /Lista/ }).click();

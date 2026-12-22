@@ -10,6 +10,7 @@ const HOBBIES = [
   { slug: 'gaming', name: 'Videojuegos' },
   { slug: 'tcg', name: 'Cartas', sections: [{ code: 'POKEMON', label: 'Pokémon' }] },
   { slug: 'books', name: 'Libros' },
+  { slug: 'music', name: 'Música', hidden: true },
 ];
 
 describe('hobbyFilter', () => {
@@ -50,6 +51,16 @@ describe('hobbyFilter', () => {
     counts.set([{ hobby: 'books', count: 3 }]);
     expect(filter.hobby()).toBe('books');
     expect(filter.hobbies().map((h) => h.code)).toEqual(['books']);
+  });
+
+  it('uno que no se ofrece solo sale en la administración, para poder llenarlo', () => {
+    counts.set([]);
+    const codes = (remember: string) =>
+      create({ remember, all: true })
+        .hobbies()
+        .map((h) => h.code);
+    expect(codes('mine')).not.toContain('music');
+    expect(codes('admin')).toContain('music');
   });
 
   it('sin nada en ningún hobby está listo, sin hobby elegido', () => {
