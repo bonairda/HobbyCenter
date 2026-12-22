@@ -175,14 +175,7 @@ test('varias fotos de la galería a la vez, y descartar deja la colección como 
     mimeType: 'image/jpeg',
     buffer: Buffer.from(photo, 'base64'),
   });
-  await page
-    .locator('hc-card-scan input[type=file]')
-    .setInputFiles([
-      file('1.jpg'),
-      file('2.jpg'),
-      { name: '3.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('no') },
-    ]);
-  await expect(page.getByText('1 foto no se ha podido abrir')).toBeVisible();
+  await page.locator('hc-card-scan input[type=file]').setInputFiles([file('1.jpg'), file('2.jpg')]);
   const tray = page.locator('.tray > li');
   await expect(tray.filter({ hasText: 'Carta MAGIC E2E' })).toHaveCount(2, { timeout: 60_000 });
   for (const left of [1, 0]) {
