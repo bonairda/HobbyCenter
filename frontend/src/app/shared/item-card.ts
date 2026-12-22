@@ -10,8 +10,8 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { MyItems } from '../core/collection/my-items.service';
 import { LanguageService } from '../core/i18n/language.service';
 import { formatMoney } from './attribute-value';
+import { QuickAdd } from './quick-add';
 import { QuickTrack } from './quick-track';
-import { isUpcoming } from './release';
 import { MarketPrice } from '../api/models/market-price';
 
 /** Lo mínimo para pintar la tarjeta (ItemCardView, CollectionItemRef…). */
@@ -44,6 +44,7 @@ export interface ItemCardData {
   selector: 'hc-item-card',
   imports: [
     CoverPlaceholder,
+    QuickAdd,
     QuickTrack,
     DecimalPipe,
     RouterLink,
@@ -53,7 +54,7 @@ export interface ItemCardData {
   ],
   host: {
     '[class.list]': "layout() === 'list'",
-    '[class.with-quick]': "layout() === 'list' && quickTrack() && upcoming()",
+    '[class.with-quick]': "layout() === 'list' && quickTrack()",
   },
   template: `
     @let i = item();
@@ -135,16 +136,24 @@ export interface ItemCardData {
         >{{ t('items.marketLink') }}<mat-icon aria-hidden="true">open_in_new</mat-icon></a
       >
     }
-    @if (quickTrack() && (layout() === 'grid' || upcoming())) {
+    @if (quickTrack()) {
       <!-- Fuera del enlace: un botón dentro de un enlace no se puede pulsar bien ni leer -->
-      <hc-quick-track
-        class="quick"
-        [itemId]="i.id"
-        [hobby]="i.hobby"
-        [contentType]="i.contentType"
-        [title]="i.title"
-        [releaseDate]="i.releaseDate"
-      />
+      <div class="quick">
+        <hc-quick-track
+          [itemId]="i.id"
+          [hobby]="i.hobby"
+          [contentType]="i.contentType"
+          [title]="i.title"
+          [releaseDate]="i.releaseDate"
+        />
+        <hc-quick-add
+          [itemId]="i.id"
+          [hobby]="i.hobby"
+          [contentType]="i.contentType"
+          [title]="i.title"
+          [releaseDate]="i.releaseDate"
+        />
+      </div>
     }
   `,
   styles: `
@@ -152,11 +161,25 @@ export interface ItemCardData {
       position: relative;
       display: block;
     }
-    /* Arriba a la izquierda de la portada (la marca de «En tu colección» va a la derecha) */
+    /* Sobre la portada: los estados arriba a la izquierda (la marca de «En tu colección» va a la
+       derecha) y añadir, copias y deseos abajo a la derecha. El hueco del medio abre la ficha */
     .quick {
       position: absolute;
-      top: 8px;
-      left: 8px;
+      inset: 0 0 auto;
+      aspect-ratio: 3 / 4;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      > * {
+        pointer-events: auto;
+      }
+      hc-quick-add {
+        margin-top: auto;
+        margin-left: auto;
+      }
     }
     .link {
       text-decoration: none;
@@ -328,11 +351,16 @@ export interface ItemCardData {
     }
     /* Vista de lista: portada pequeña a la izquierda */
     :host(.list) {
+      container-type: inline-size;
       .quick {
-        top: 50%;
-        right: 12px;
-        left: auto;
-        transform: translateY(-50%);
+        inset: auto 12px 8px auto;
+        aspect-ratio: auto;
+        padding: 0;
+        flex-direction: row;
+        gap: 8px;
+        hc-quick-add {
+          margin: 0;
+        }
       }
       mat-card {
         display: flex;
@@ -370,13 +398,33 @@ export interface ItemCardData {
       mat-card-content.with-link {
         padding: 8px 150px 8px 0;
       }
-      /* Sitio para los botones, que van encima a la derecha */
-      &.with-quick mat-card-content {
-        padding-right: 96px;
-      }
       .market {
         left: auto;
         right: 12px;
+        bottom: calc(50% - 12px);
+      }
+    }
+    /* Sitio para los botones: debajo del texto o, si hay ancho, a su derecha */
+    :host(.list.with-quick) {
+      mat-card-content {
+        padding-bottom: 48px;
+      }
+      .market {
+        bottom: auto;
+        top: 8px;
+      }
+    }
+    @container (min-width: 620px) {
+      :host(.list.with-quick) mat-card-content {
+        padding: 8px 290px 8px 0;
+      }
+      :host(.list.with-quick) .quick {
+        inset: 0 12px 0 auto;
+        align-items: center;
+      }
+      :host(.list.with-quick) .market {
+        top: auto;
+        right: 290px;
         bottom: calc(50% - 12px);
       }
     }
@@ -418,10 +466,8 @@ export class ItemCard {
   readonly showStatus = input(false);
   /** Sin la marca de «En tu colección» (cuando ya se está en ella). */
   readonly hideOwned = input(false);
-  /** Botones de en curso, completado y pendiente sobre la portada (si el item se sigue). */
+  /** Botones para cambiar el estado, añadir, sumar copias y desear sin entrar en la ficha (ADR-198). */
   readonly quickTrack = input(true);
-  /** En una fila solo se ofrece lo de lo que aún no ha salido: avisar o dejarlo pendiente. */
-  protected readonly upcoming = computed(() => isUpcoming(this.item().releaseDate));
   /** Rejilla (por defecto) o fila de lista. */
   readonly layout = input<'grid' | 'list'>('grid');
   protected readonly owned = computed(() => this.mine.collection().has(this.item().id));

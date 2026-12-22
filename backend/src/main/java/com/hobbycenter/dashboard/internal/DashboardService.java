@@ -115,6 +115,11 @@ class DashboardService {
 	 */
 	DashboardView defaultDashboard(UUID userId) {
 		List<Dashboard> mine = dashboards.findByUser(userId);
+		if (mine.isEmpty()) {
+			// Dos pestañas o el móvil a la vez, recién registrado: la segunda se queda con el de la primera
+			dashboards.lock("dashboard|" + userId);
+			mine = dashboards.findByUser(userId);
+		}
 		Dashboard dashboard;
 		if (mine.isEmpty()) {
 			DashboardTemplate home = templates.findByCode(HOME_TEMPLATE).orElse(null);

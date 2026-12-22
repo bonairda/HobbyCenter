@@ -102,7 +102,7 @@ class AniListConnectorTests {
 			.extracting(ExternalRecord::externalId, r -> r.attributes().get("origin"))
 			.containsExactly(org.assertj.core.groups.Tuple.tuple("JP", "MANGA"),
 					org.assertj.core.groups.Tuple.tuple("KR", "MANHWA"), org.assertj.core.groups.Tuple.tuple("CN", "MANHUA"),
-					org.assertj.core.groups.Tuple.tuple("TW", "MANHUA"), org.assertj.core.groups.Tuple.tuple("US", null));
+					org.assertj.core.groups.Tuple.tuple("TW", "MANHUA"), org.assertj.core.groups.Tuple.tuple("US", "MANGA"));
 	}
 
 	/** ADR-160: precuela, secuela, obra original, adaptación y OVA, en las relaciones del catálogo. */

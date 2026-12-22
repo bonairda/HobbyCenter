@@ -46,8 +46,12 @@ class ReservationService {
 
 	private final ShopSalesService sales;
 
+	private final com.hobbycenter.ledger.LedgerBooks ledger;
+
 	ReservationService(JdbcClient jdbc, ShopService shops, ApplicationEventPublisher events, Clock clock,
-			com.hobbycenter.shared.safety.ContentGuard guard, ShopSalesService sales) {
+			com.hobbycenter.shared.safety.ContentGuard guard, ShopSalesService sales,
+			com.hobbycenter.ledger.LedgerBooks ledger) {
+		this.ledger = ledger;
 		this.sales = sales;
 		this.guard = guard;
 		this.jdbc = jdbc;
@@ -269,6 +273,7 @@ class ReservationService {
 			.param("amount", r.total())
 			.param("id", id)
 			.update();
+		record(r, r.total());
 		return changed(id, userId);
 	}
 
@@ -330,7 +335,23 @@ class ReservationService {
 			.param("amount", amount)
 			.param("id", id)
 			.update();
+		record(r, amount);
 		return changed(id, userId);
+	}
+
+	/** Lo vendido queda en las compras y ventas de la tienda y de quien lo compra (ADR-197). */
+	private void record(Reservation r, long amountCents) {
+		UUID hobby = jdbc.sql("SELECT hobby_id FROM shop_products WHERE id = :p")
+			.param("p", r.productId())
+			.query(UUID.class)
+			.optional()
+			.orElse(null);
+		java.time.LocalDate today = java.time.LocalDate.now(clock);
+		String source = "shop:" + r.id();
+		ledger.recordSale(com.hobbycenter.ledger.LedgerBooks.Owner.shop(r.shopId()), r.itemId(), hobby, r.itemTitle(),
+				r.quantity(), amountCents, r.currency(), today, source);
+		ledger.recordPurchase(com.hobbycenter.ledger.LedgerBooks.Owner.user(r.userId()), r.itemId(), hobby, r.itemTitle(),
+				r.quantity(), amountCents, r.currency(), today, source);
 	}
 
 	/**

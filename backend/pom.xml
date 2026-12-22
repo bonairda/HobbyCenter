@@ -10,7 +10,7 @@
 	</parent>
 	<groupId>com.hobbycenter</groupId>
 	<artifactId>hobbycenter</artifactId>
-	<version>0.28.2</version>
+	<version>0.28.3</version>
 	<name>hobbycenter</name>
 	<description>HobbyCenter backend</description>
 	<properties>
@@ -21,6 +21,8 @@
 		<anthropic.version>3.21.0</anthropic.version>
 		<!-- Por encima del de Spring Boot: la 1.62 tiene GHSA-ccrj-gw8r-854m (llega con el SDK de Claude) -->
 		<opentelemetry.version>1.69.0</opentelemetry.version>
+		<!-- GHSA-hjgg-fgrg-v37h: quitar cuando Spring Boot traiga esta versión o una posterior -->
+		<tomcat.version>11.0.29</tomcat.version>
 	</properties>
 	<dependencies>
 		<dependency>

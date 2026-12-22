@@ -1,4 +1,12 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import {
+  booleanAttribute,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { LanguageService } from '../core/i18n/language.service';
 import { money } from './money';
@@ -73,7 +81,14 @@ export function ticks(min: number, max: number): number[] {
           >
             @if (p.cents !== null) {
               @if (kind() === 'bars') {
-                <span class="bar" [style.height.%]="at(p.cents)" [class.zero]="!p.cents"></span>
+                <span
+                  class="bar"
+                  [class.zero]="!p.cents"
+                  [class.gain]="signed() && p.cents > 0"
+                  [class.loss]="signed() && p.cents < 0"
+                  [style.bottom.%]="at(min(p.cents, 0))"
+                  [style.height.%]="at(max(p.cents, 0)) - at(min(p.cents, 0))"
+                ></span>
               } @else {
                 <span
                   class="dot"
@@ -83,6 +98,9 @@ export function ticks(min: number, max: number): number[] {
               }
             }
           </button>
+        }
+        @if (signed() && scale()[0] < 0) {
+          <i class="base" [style.bottom.%]="at(0)"></i>
         }
         @if (reference(); as r) {
           <i class="ref" [style.bottom.%]="at(r.cents)"
@@ -195,7 +213,8 @@ export function ticks(min: number, max: number): number[] {
       }
     }
     .bar {
-      width: 100%;
+      position: absolute;
+      width: calc(100% - 2px);
       max-width: 24px;
       min-height: 3px;
       border-radius: var(--hc-radius-sm) var(--hc-radius-sm) 0 0;
@@ -203,6 +222,20 @@ export function ticks(min: number, max: number): number[] {
       &.zero {
         min-height: 0;
       }
+    }
+    /* Ganar o perder: hacia arriba o hacia abajo del cero, además del color */
+    .gain {
+      background: light-dark(#0b6b2b, #7ddc95);
+    }
+    .loss {
+      border-radius: 0 0 var(--hc-radius-sm) var(--hc-radius-sm);
+      background: light-dark(#b3261e, #ffb4ab);
+    }
+    .base {
+      position: absolute;
+      inset-inline: 0;
+      border-top: 1px solid var(--mat-sys-outline);
+      pointer-events: none;
     }
     .on > .bar {
       background: var(--mark);
@@ -294,6 +327,10 @@ export class MoneyChart {
   readonly selected = input<string | null>(null);
   readonly pickable = input(false);
   readonly compact = input(false);
+  /** Barras de ganancias y pérdidas, a los dos lados del cero. */
+  readonly signed = input(false, { transform: booleanAttribute });
+  protected readonly min = Math.min;
+  protected readonly max = Math.max;
   /** Línea discontinua con un valor de referencia (la media). */
   readonly reference = input<{ label: string; cents: number } | null>(null);
   readonly picked = output<string>();
@@ -308,7 +345,9 @@ export class MoneyChart {
   protected readonly scale = computed(() => {
     const known = this.points().flatMap((p) => (p.cents === null ? [] : [p.cents]));
     const max = Math.max(0, ...known, this.reference()?.cents ?? 0);
-    if (this.kind() === 'bars' || !known.length) return ticks(0, max);
+    if (this.kind() === 'bars' || !known.length) {
+      return ticks(this.signed() ? Math.min(0, ...known) : 0, max);
+    }
     // Lo que vale no empieza en cero: se vería plano
     const min = Math.min(...known);
     const room = Math.max((max - min) * 0.15, max * 0.02);

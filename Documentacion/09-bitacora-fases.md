@@ -13,6 +13,19 @@ Plantilla:
 
 ---
 
+## Botones rápidos, y compras y ventas (0.28.3) — 2026-12-22
+
+**Hecho**, a petición del propietario:
+- **Añadir, copias, deseos y estados** desde cualquier tarjeta ([ADR-198](08-registro-decisiones.md#adr-198)).
+- **Compras y ventas**, para personas y para tiendas, con lo ganado y lo perdido ([ADR-197](08-registro-decisiones.md#adr-197)). Sin fecha de compra, la de hoy.
+- **Anime, manga, manhwa, manhua y novelas ligeras** por separado ([ADR-195](08-registro-decisiones.md#adr-195)).
+- **Paneles** con tamaño fijo y sin límite de items ([ADR-196](08-registro-decisiones.md#adr-196)).
+- **Arreglo:** al abrir el inicio por primera vez desde dos sitios a la vez, uno daba error porque los dos creaban el panel.
+
+**Cambio decidido:** el tamaño fijo de los bloques sustituye a lo que decía el [ADR-114](08-registro-decisiones.md#adr-114), que los encogía si estaban vacíos.
+
+---
+
 ## Entre varios, y gastos y valor (0.28.2) — 2026-12-20
 
 **Hecho**, a petición del propietario:

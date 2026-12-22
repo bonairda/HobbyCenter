@@ -258,12 +258,15 @@ class AniListConnector implements CatalogConnector {
 		m.path("synonyms").forEach(s -> names.add(text(s)));
 		attributes.put("aliases", ConnectorHttp.aliases(title(m), names));
 		if (manga) {
-			attributes.put("origin", ORIGINS.get(text(m.path("countryOfOrigin"))));
+			// Es su sección del hobby (ADR-195): sin ella no saldría en ninguna
+			attributes.put("origin", "NOVEL".equals(text(m.path("format"))) ? "NOVEL"
+					: ORIGINS.getOrDefault(text(m.path("countryOfOrigin")), "MANGA"));
 			putInt(attributes, "chapters", m.path("chapters"));
 			putInt(attributes, "volumes", m.path("volumes"));
 			attributes.put("author", cut(author(m), 200));
 		}
 		else {
+			attributes.put("origin", "ANIME");
 			putInt(attributes, "episodes", m.path("episodes"));
 			JsonNode studio = m.path("studios").path("nodes").path(0);
 			attributes.put("studio", cut(blankToNull(text(studio.path("name"))), 200));

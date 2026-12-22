@@ -87,7 +87,7 @@ class CatalogService implements HobbyCatalog, MenuCatalog {
 			return jdbc.sql("""
 					SELECT ct.id, ct.hobby_id, h.slug, h.status, ct.code, ct.name_i18n::text AS name, ct.icon,
 					       ct.is_collectible, ct.is_trackable, ct.is_sellable, cs.version AS schema_version,
-					       ct.set_grouping::text AS set_grouping
+					       ct.set_grouping::text AS set_grouping, ct.section_attribute
 					FROM content_types ct
 					JOIN hobbies h ON h.id = ct.hobby_id AND h.deleted_at IS NULL
 					LEFT JOIN content_schemas cs ON cs.id = ct.current_schema_id
@@ -99,7 +99,7 @@ class CatalogService implements HobbyCatalog, MenuCatalog {
 						rs.getString("code"), Json.toStringMap(rs.getString("name")), rs.getString("icon"),
 						rs.getBoolean("is_collectible"), rs.getBoolean("is_trackable"),
 						rs.getObject("schema_version", Integer.class), rs.getBoolean("is_sellable"),
-						setGrouping(rs.getString("set_grouping"))))
+						setGrouping(rs.getString("set_grouping")), rs.getString("section_attribute")))
 				.list();
 		});
 	}

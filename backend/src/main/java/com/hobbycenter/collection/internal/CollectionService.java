@@ -179,7 +179,7 @@ class CollectionService {
 		UserItem.State before = existing.map(UserItem::state).orElse(null);
 		UserItem.State merged = granted(before, merge(before, r, replace));
 		if (byHand) {
-			merged = dated(before, merged);
+			merged = bought(before, dated(before, merged));
 		}
 		Map<String, Integer> languages = r.languages() == null ? null : CardLanguages.validate(r.languages());
 		if (languages != null && CardLanguages.copies(languages) > merged.quantity()) {
@@ -231,6 +231,14 @@ class CollectionService {
 		}
 		return was && !is && Objects.equals(before.finishedAt(), next.finishedAt()) ? UserItem.withFinish(next, null)
 				: next;
+	}
+
+	/** Lo que entra en la colección, o al que se le pone precio, sin decir qué día se compró: hoy (ADR-197). */
+	private UserItem.State bought(UserItem.State before, UserItem.State next) {
+		boolean arrives = next.inCollection() && (before == null || !before.inCollection());
+		boolean priced = next.purchasePriceCents() != null && (before == null || before.purchasePriceCents() == null);
+		return next.inCollection() && next.acquiredAt() == null && (arrives || priced)
+				? UserItem.withPurchaseDay(next, java.time.LocalDate.now(clock)) : next;
 	}
 
 	private static final String COMPLETED = "COMPLETED";
@@ -369,6 +377,20 @@ class CollectionService {
 			.query(UUID.class)
 			.list();
 		return java.util.Map.of(true, owned, false, wished);
+	}
+
+	/** Copias de lo que tengo repetido; de lo demás, una. */
+	@Transactional(readOnly = true)
+	Map<UUID, Integer> myQuantities(UUID userId) {
+		Map<UUID, Integer> out = new java.util.HashMap<>();
+		jdbc.sql("""
+				SELECT item_id, quantity FROM user_items
+				WHERE user_id = :u AND deleted_at IS NULL AND in_collection AND quantity > 1 LIMIT 5000
+				""")
+			.param("u", userId)
+			.query((rs, n) -> out.put(rs.getObject("item_id", UUID.class), rs.getInt("quantity")))
+			.list();
+		return out;
 	}
 
 	/** Estado de seguimiento de cada item que sigo (para los botones rápidos de las tarjetas). */

@@ -115,10 +115,15 @@ class MarketplaceService {
 	/** Pago protegido (ADR-106): sigue a las transacciones; sin pago, no hace nada. */
 	private final ProtectedPaymentService payments;
 
+	/** Lo que se cierra queda apuntado en las compras y ventas de cada parte (ADR-197). */
+	private final com.hobbycenter.ledger.LedgerBooks ledger;
+
 	MarketplaceService(JdbcClient jdbc, JsonMapper json, ItemCatalog items, HobbyCatalog hobbies,
 			CollectionInsights collection, CollectionTransfers transfers, EntitlementService entitlements,
 			FileCatalog files, UserDirectory users, SocialGraph graph, ApplicationEventPublisher events, Clock clock, com.hobbycenter.shared.safety.ContentGuard guard,
-			com.hobbycenter.collection.WishlistAlerts wishlistAlerts, ProtectedPaymentService payments) {
+			com.hobbycenter.collection.WishlistAlerts wishlistAlerts, ProtectedPaymentService payments,
+			com.hobbycenter.ledger.LedgerBooks ledger) {
+		this.ledger = ledger;
 		this.payments = payments;
 		this.wishlistAlerts = wishlistAlerts;
 		this.guard = guard;
@@ -745,10 +750,27 @@ class MarketplaceService {
 			.update();
 		closeListing(t, next);
 		payments.onTransactionStatus(id, next);
+		if ("COMPLETED".equals(next)) {
+			record(t);
+		}
 		UUID other = seller ? t.buyerId() : t.sellerId();
 		Listing l = findListing(t.listingId());
 		events.publishEvent(new TransactionUpdated(other, userId, id, title(l.itemId()), next));
 		return transaction(id, userId);
+	}
+
+	/** Con dinero de por medio, la venta y la compra van a las cuentas de cada uno; un intercambio, no. */
+	private void record(Tx t) {
+		if (t.amountCents() == null || t.amountCents() <= 0) {
+			return;
+		}
+		Listing l = findListing(t.listingId());
+		String title = title(l.itemId());
+		String source = "market:" + t.id();
+		ledger.recordSale(com.hobbycenter.ledger.LedgerBooks.Owner.user(t.sellerId()), l.itemId(), l.hobbyId(), title,
+				t.quantity(), t.amountCents(), t.currency(), today(), source);
+		ledger.recordPurchase(com.hobbycenter.ledger.LedgerBooks.Owner.user(t.buyerId()), l.itemId(), l.hobbyId(), title,
+				t.quantity(), t.amountCents(), t.currency(), today(), source);
 	}
 
 	/** En un intercambio, el comprador dice que ha mandado lo suyo (el vendedor, con {@code ship}). */
@@ -845,6 +867,9 @@ class MarketplaceService {
 			.update();
 		closeListing(t, outcome);
 		payments.onTransactionStatus(id, outcome);
+		if ("COMPLETED".equals(outcome)) {
+			record(t);
+		}
 		String title = title(findListing(t.listingId()).itemId());
 		events.publishEvent(new TransactionUpdated(t.sellerId(), moderatorId, id, title, outcome));
 		events.publishEvent(new TransactionUpdated(t.buyerId(), moderatorId, id, title, outcome));

@@ -1,0 +1,873 @@
+import { DatePipe } from '@angular/common';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { Api } from '../../api/api';
+import { getMyItem } from '../../api/fn/collection-controller/get-my-item';
+import { fillMyLedgerFromCollection } from '../../api/fn/ledger-controller/fill-my-ledger-from-collection';
+import { getShop } from '../../api/fn/shops-controller/get-shop';
+import { LedgerLotView } from '../../api/models/ledger-lot-view';
+import { LedgerStatsView } from '../../api/models/ledger-stats-view';
+import { MyItems } from '../../core/collection/my-items.service';
+import { problemKey } from '../../core/errors/problem';
+import { LanguageService } from '../../core/i18n/language.service';
+import { keepSignals } from '../../core/navigation/back.service';
+import { NavigationService } from '../../core/navigation/navigation.service';
+import { CoverPlaceholder } from '../../shared/cover-placeholder';
+import { Dialogs } from '../../shared/dialogs';
+import { money } from '../../shared/money';
+import { MoneyChart, MoneyPoint } from '../../shared/money-chart';
+import { MoneyDelta } from '../../shared/money-delta';
+import { periodLabel, periodShort } from '../../shared/money-period';
+import { openLedgerDialog } from './ledger-dialog';
+import { LedgerStore } from './ledger-store';
+
+const SIZE = 30;
+
+type Show = 'all' | 'open' | 'sold';
+
+/**
+ * Compras y ventas (/ledger y /shop/:slug/ledger, ADR-197): lo que se compra y se vende, y cuánto se
+ * ha ganado o perdido. Lo elegido (año, hobby) va en la dirección.
+ */
+@Component({
+  selector: 'hc-ledger',
+  imports: [
+    CoverPlaceholder,
+    DatePipe,
+    MatButtonModule,
+    MatChipsModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatMenuModule,
+    MatProgressBarModule,
+    MoneyChart,
+    MoneyDelta,
+    RouterLink,
+    TranslocoDirective,
+  ],
+  template: `
+    <ng-container *transloco="let t">
+      <div class="head">
+        <h1 class="page-title">{{ t('ledger.title') }}</h1>
+        <div class="actions">
+          @if (!slug()) {
+            <button mat-button (click)="bring()">
+              <mat-icon>inventory_2</mat-icon>{{ t('ledger.bring') }}
+            </button>
+          }
+          <button mat-stroked-button (click)="add(true)">
+            <mat-icon>sell</mat-icon>{{ t('ledger.addSale') }}
+          </button>
+          <button mat-flat-button (click)="add(false)">
+            <mat-icon>add</mat-icon>{{ t('ledger.addBuy') }}
+          </button>
+        </div>
+      </div>
+      <p class="lead">{{ t(slug() ? 'ledger.leadShop' : 'ledger.lead') }}</p>
+
+      @if (failed(); as key) {
+        <p class="notice error">
+          <mat-icon>error</mat-icon> {{ t(key) }}
+          <button mat-button (click)="load()">{{ t('common.retry') }}</button>
+        </p>
+      } @else if (!stats()) {
+        <mat-progress-bar mode="indeterminate" />
+      }
+
+      @if (stats(); as s) {
+        <div class="pickers">
+          @if (hobbies().length > 1) {
+            <mat-chip-listbox
+              class="hc-scroll-chips"
+              [attr.aria-label]="t('hobbyFilter.hobby')"
+              [value]="hobby()"
+              hideSingleSelectionIndicator
+            >
+              <mat-chip-option value="" [selectable]="!!hobby()" (click)="go({ hobby: null })">{{
+                t('money.everything')
+              }}</mat-chip-option>
+              @for (h of hobbies(); track h.slug) {
+                <mat-chip-option
+                  [value]="h.slug"
+                  [selectable]="hobby() !== h.slug"
+                  (click)="go({ hobby: h.slug })"
+                  >{{ h.name }}</mat-chip-option
+                >
+              }
+            </mat-chip-listbox>
+          }
+          @if (s.years.length) {
+            <mat-chip-listbox
+              class="hc-scroll-chips"
+              [attr.aria-label]="t('ledger.when')"
+              [value]="year() ?? 0"
+              hideSingleSelectionIndicator
+            >
+              <mat-chip-option
+                [value]="0"
+                [selectable]="year() !== null"
+                (click)="go({ year: null })"
+                >{{ t('ledger.always') }}</mat-chip-option
+              >
+              @for (y of s.years; track y) {
+                <mat-chip-option
+                  [value]="y"
+                  [selectable]="year() !== y"
+                  (click)="go({ year: y })"
+                  >{{ y }}</mat-chip-option
+                >
+              }
+            </mat-chip-listbox>
+          }
+          @if (s.currencies.length > 1) {
+            <mat-chip-listbox
+              class="hc-scroll-chips"
+              [attr.aria-label]="t('attributeForm.currency')"
+              [value]="s.currency"
+              hideSingleSelectionIndicator
+            >
+              @for (c of s.currencies; track c) {
+                <mat-chip-option
+                  [value]="c"
+                  [selectable]="s.currency !== c"
+                  (click)="go({ currency: c })"
+                  >{{ c }}</mat-chip-option
+                >
+              }
+            </mat-chip-listbox>
+          }
+        </div>
+
+        @if (empty()) {
+          <section class="panel start">
+            <mat-icon aria-hidden="true">currency_exchange</mat-icon>
+            <h2>{{ t('ledger.emptyTitle') }}</h2>
+            <p>{{ t(slug() ? 'ledger.emptyShop' : 'ledger.empty') }}</p>
+          </section>
+        } @else {
+          <section class="tiles">
+            <div class="tile main">
+              <span>{{ t(s.profitCents < 0 ? 'ledger.lost' : 'ledger.won') }}</span>
+              <strong [class.up]="s.profitCents > 0" [class.down]="s.profitCents < 0">{{
+                signed(s.profitCents)
+              }}</strong>
+              <small>
+                @if (s.costOfSoldCents) {
+                  {{ t('ledger.margin', { percent: percent(s.profitCents, s.costOfSoldCents) }) }}
+                }
+                @if (s.unknownCost) {
+                  {{ t('ledger.unknownCost', { count: s.unknownCost }) }}
+                }
+              </small>
+            </div>
+            <div class="tile">
+              <span>{{ t('ledger.income') }}</span>
+              <strong>{{ fmt(s.incomeCents) }}</strong>
+              <small>{{ t('ledger.soldUnits', { count: s.soldUnits }) }}</small>
+            </div>
+            <div class="tile">
+              <span>{{ t('ledger.spent') }}</span>
+              <strong>{{ fmt(s.spentCents) }}</strong>
+              <small>{{
+                t('ledger.balance', { amount: signed(s.incomeCents - s.spentCents) })
+              }}</small>
+            </div>
+            <div class="tile">
+              <span>{{ t('ledger.toSell') }}</span>
+              <strong>{{ fmt(s.openCents) }}</strong>
+              <small>{{ t('ledger.openUnits', { count: s.openUnits }) }}</small>
+              @if (s.openValuedCostCents) {
+                <hc-money-delta
+                  gain
+                  [now]="s.openValueCents"
+                  [before]="s.openValuedCostCents"
+                  [currency]="s.currency"
+                  >{{ t('ledger.ifSoldNow') }}</hc-money-delta
+                >
+              }
+            </div>
+            @if (s.won + s.lost > 0) {
+              <div class="tile">
+                <span>{{ t('ledger.hits') }}</span>
+                <strong>{{ percent(s.won, s.won + s.lost) }}</strong>
+                <small>{{ t('ledger.hitsHint', { won: s.won, lost: s.lost }) }}</small>
+              </div>
+            }
+          </section>
+
+          <section class="panel">
+            <h2>{{ t('ledger.byMonth') }}</h2>
+            @if (s.soldUnits) {
+              <hc-money-chart signed [points]="points()" [currency]="s.currency" />
+            } @else {
+              <p class="muted">{{ t('ledger.noSales') }}</p>
+            }
+            <details>
+              <summary>{{ t('money.table') }}</summary>
+              <div
+                class="table-wrap"
+                tabindex="0"
+                role="region"
+                [attr.aria-label]="t('money.table')"
+              >
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{{ t('money.periods.MONTH') }}</th>
+                      <th>{{ t('ledger.spent') }}</th>
+                      <th>{{ t('ledger.income') }}</th>
+                      <th>{{ t('ledger.profit') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (m of s.months; track m.start) {
+                      <tr>
+                        <td>{{ month(m.start) }}</td>
+                        <td>{{ fmt(m.spentCents) }}</td>
+                        <td>{{ fmt(m.incomeCents) }}</td>
+                        <td>{{ signed(m.profitCents) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          </section>
+
+          @if (s.best.length || s.worst.length) {
+            <div class="two">
+              @for (r of rankings(); track r.key) {
+                <section class="panel">
+                  <h2>{{ t('ledger.' + r.key) }}</h2>
+                  <ul class="rank">
+                    @for (l of r.lots; track l.id) {
+                      <li>
+                        <span class="name">{{ l.title }}</span>
+                        <strong [class.up]="l.profitCents! > 0" [class.down]="l.profitCents! < 0">{{
+                          signed(l.profitCents!)
+                        }}</strong>
+                      </li>
+                    }
+                  </ul>
+                </section>
+              }
+            </div>
+          }
+
+          <div class="filters">
+            <mat-chip-listbox
+              [attr.aria-label]="t('ledger.show')"
+              [value]="show()"
+              hideSingleSelectionIndicator
+            >
+              @for (v of shows; track v) {
+                <mat-chip-option
+                  [value]="v"
+                  [selectable]="show() !== v"
+                  (click)="show.set(v); reloadLots()"
+                  >{{ t('ledger.shows.' + v) }}</mat-chip-option
+                >
+              }
+            </mat-chip-listbox>
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>{{ t('ledger.search') }}</mat-label>
+              <mat-icon matPrefix>search</mat-icon>
+              <input matInput type="search" #box [value]="q()" (input)="search(box.value)" />
+            </mat-form-field>
+          </div>
+          <ul class="lots">
+            @for (l of lots(); track l.id) {
+              <li animate.leave="hc-leave-row">
+                <span class="cover">
+                  @if (l.coverUrl) {
+                    <img [src]="l.coverUrl" alt="" loading="lazy" />
+                  } @else {
+                    <hc-cover-placeholder icon="sell" />
+                  }
+                </span>
+                <div class="what">
+                  @if (l.itemId && l.hobby) {
+                    <a class="name" [routerLink]="['/h', l.hobby, 'items', l.itemId]">{{
+                      l.title
+                    }}</a>
+                  } @else {
+                    <span class="name">{{ l.title }}</span>
+                  }
+                  <small>
+                    @if (l.detail) {
+                      {{ l.detail }} ·
+                    }
+                    ×{{ l.quantity }} ·
+                    {{
+                      l.buyCents === undefined || l.buyCents === null
+                        ? t('ledger.noCost')
+                        : t('ledger.boughtFor', { amount: fmt(l.buyCents, l.currency) })
+                    }}
+                    @if (l.boughtOn) {
+                      · {{ l.boughtOn | date: 'mediumDate' : undefined : language.current() }}
+                    }
+                  </small>
+                  @if (l.soldOn) {
+                    <small>
+                      {{ t('ledger.soldFor', { amount: fmt(l.sellCents!, l.currency) }) }}
+                      @if (l.costsCents) {
+                        ({{ t('ledger.minusCosts', { amount: fmt(l.costsCents, l.currency) }) }})
+                      }
+                      · {{ l.soldOn | date: 'mediumDate' : undefined : language.current() }}
+                    </small>
+                  }
+                  @if (l.note) {
+                    <small class="note">{{ l.note }}</small>
+                  }
+                </div>
+                <div class="result">
+                  @if (l.profitCents !== undefined && l.profitCents !== null) {
+                    <strong [class.up]="l.profitCents > 0" [class.down]="l.profitCents < 0">{{
+                      signed(l.profitCents, l.currency)
+                    }}</strong>
+                  } @else if (!l.soldOn && l.valueCents) {
+                    <small>{{
+                      t('ledger.worthNow', { amount: fmt(l.valueCents, l.currency) })
+                    }}</small>
+                  }
+                  @if (!l.soldOn) {
+                    <button mat-stroked-button (click)="sell(l)">{{ t('ledger.sell') }}</button>
+                  }
+                </div>
+                <button
+                  mat-icon-button
+                  [matMenuTriggerFor]="menu"
+                  [attr.aria-label]="t('quickAdd.moreOf', { title: l.title })"
+                >
+                  <mat-icon>more_vert</mat-icon>
+                </button>
+                <mat-menu #menu="matMenu">
+                  <button mat-menu-item (click)="edit(l)">
+                    <mat-icon>edit</mat-icon>{{ t('common.edit') }}
+                  </button>
+                  @if (l.soldOn) {
+                    <button mat-menu-item (click)="reopen(l)">
+                      <mat-icon>undo</mat-icon>{{ t('ledger.reopen') }}
+                    </button>
+                  }
+                  <button mat-menu-item (click)="remove(l)">
+                    <mat-icon>delete</mat-icon>{{ t('common.delete') }}
+                  </button>
+                </mat-menu>
+              </li>
+            } @empty {
+              @if (!loading()) {
+                <li class="muted">{{ t('ledger.nothing') }}</li>
+              }
+            }
+          </ul>
+          @if (lots().length < total()) {
+            <button mat-stroked-button class="more" [disabled]="loading()" (click)="more()">
+              {{ t('catalog.more') }}
+            </button>
+          }
+        }
+        <p class="muted small">
+          {{ t('ledger.how') }}
+          @if (!slug()) {
+            <a routerLink="/money">{{ t('money.title') }}</a>
+          }
+        </p>
+      }
+    </ng-container>
+  `,
+  styles: `
+    .head,
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .head {
+      justify-content: space-between;
+    }
+    .lead,
+    .muted,
+    small {
+      color: var(--mat-sys-on-surface-variant);
+    }
+    .small {
+      font: var(--mat-sys-body-small);
+    }
+    .up {
+      color: light-dark(#0b6b2b, #7ddc95);
+    }
+    .down {
+      color: light-dark(#b3261e, #ffb4ab);
+    }
+    .pickers {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 0 0 16px;
+    }
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .tile {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      padding: 16px;
+      border-radius: var(--hc-radius);
+      background: var(--mat-sys-surface-container);
+      > span,
+      small {
+        color: var(--mat-sys-on-surface-variant);
+        font: var(--mat-sys-body-small);
+      }
+      > strong {
+        font: var(--mat-sys-headline-small);
+      }
+      &.main > strong {
+        font: var(--mat-sys-headline-large);
+      }
+    }
+    .panel {
+      display: block;
+      min-width: 0;
+      margin-bottom: 16px;
+      padding: 16px;
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: var(--hc-radius);
+      h2 {
+        margin: 0 0 12px;
+        font: var(--mat-sys-title-medium);
+      }
+    }
+    .start {
+      text-align: center;
+      padding: 32px 16px;
+      mat-icon {
+        font-size: 48px;
+        width: 48px;
+        height: 48px;
+        color: var(--mat-sys-primary);
+      }
+      p {
+        max-width: 52ch;
+        margin: 0 auto;
+      }
+    }
+    .two {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+      gap: 0 16px;
+      align-items: start;
+    }
+    .rank,
+    .lots {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .rank li {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 4px 0;
+    }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 16px;
+      margin: 8px 0;
+      mat-form-field {
+        flex: 1 1 220px;
+        max-width: 360px;
+      }
+    }
+    .lots li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--mat-sys-outline-variant);
+    }
+    .cover {
+      position: relative;
+      flex: none;
+      width: 40px;
+      height: 54px;
+      overflow: hidden;
+      border-radius: var(--hc-radius-sm);
+      img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+    }
+    .what {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      overflow-wrap: anywhere;
+    }
+    .name {
+      color: inherit;
+      text-decoration: none;
+      font: var(--mat-sys-title-small);
+    }
+    a.name:hover {
+      text-decoration: underline;
+    }
+    .note {
+      font-style: italic;
+    }
+    .result {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px 12px;
+      strong {
+        font: var(--mat-sys-title-medium);
+        font-variant-numeric: tabular-nums;
+      }
+    }
+    .more {
+      margin: 16px auto;
+      display: block;
+    }
+    summary {
+      cursor: pointer;
+      margin-top: 12px;
+      font: var(--mat-sys-title-small);
+    }
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+      th,
+      td {
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--mat-sys-outline-variant);
+        text-align: right;
+        white-space: nowrap;
+        &:first-child {
+          text-align: left;
+        }
+      }
+    }
+    @media (max-width: 599px) {
+      .tiles {
+        grid-template-columns: 1fr 1fr;
+      }
+      .tile.main {
+        grid-column: 1 / -1;
+      }
+      .result {
+        flex-direction: column;
+        align-items: flex-end;
+      }
+    }
+  `,
+})
+export class Ledger {
+  /** Tienda de la que son las cuentas; sin ella, las mías. */
+  readonly slug = input<string>();
+  private readonly api = inject(Api);
+  private readonly dialog = inject(MatDialog);
+  private readonly dialogs = inject(Dialogs);
+  private readonly snack = inject(MatSnackBar);
+  private readonly i18n = inject(TranslocoService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly navigation = inject(NavigationService);
+  private readonly mine = inject(MyItems);
+  protected readonly language = inject(LanguageService);
+  protected readonly shows: Show[] = ['all', 'open', 'sold'];
+
+  private readonly params = toSignal(this.route.queryParamMap, {
+    initialValue: this.route.snapshot.queryParamMap,
+  });
+  protected readonly hobby = computed(() => this.params().get('hobby') ?? '');
+  protected readonly year = computed(() => Number(this.params().get('year')) || null);
+  private readonly currency = computed(() => this.params().get('currency') ?? undefined);
+  protected readonly hobbies = computed(() => this.navigation.nav().hobbies);
+
+  protected readonly stats = signal<LedgerStatsView | null>(null);
+  protected readonly lots = signal<LedgerLotView[]>([]);
+  protected readonly total = signal(0);
+  protected readonly show = signal<Show>('all');
+  protected readonly q = signal('');
+  protected readonly loading = signal(false);
+  protected readonly failed = signal<string | null>(null);
+  private store: LedgerStore | null = null;
+  private asked = 0;
+  private typing: ReturnType<typeof setTimeout> | null = null;
+
+  /** Todavía no hay nada apuntado (no es que el filtro no encuentre). */
+  protected readonly empty = computed(
+    () => !this.stats()?.currencies.length && !this.hobby() && !this.lots().length,
+  );
+  protected readonly points = computed<MoneyPoint[]>(() => {
+    const lang = this.language.current();
+    this.i18n.getActiveLang();
+    return (this.stats()?.months ?? []).map((m) => ({
+      key: m.start,
+      short: periodShort(m.start, 'MONTH', lang),
+      label: this.month(m.start),
+      cents: m.profitCents,
+      note:
+        m.spentCents || m.incomeCents
+          ? this.i18n.translate('ledger.monthNote', {
+              spent: this.fmt(m.spentCents),
+              income: this.fmt(m.incomeCents),
+            })
+          : undefined,
+    }));
+  });
+  protected readonly rankings = computed(() => {
+    const s = this.stats();
+    return [
+      { key: 'best', lots: s?.best ?? [] },
+      { key: 'worst', lots: s?.worst ?? [] },
+    ].filter((r) => r.lots.length);
+  });
+
+  constructor() {
+    // Al volver de una ficha, lo que se estaba mirando (ADR-149)
+    keepSignals('ledger', { show: this.show, q: this.q });
+    effect(() => {
+      this.slug();
+      this.hobby();
+      this.year();
+      this.currency();
+      untracked(() => void this.load());
+    });
+    const sell = this.route.snapshot.queryParamMap.get('sell');
+    if (sell) void this.sellMine(sell);
+  }
+
+  protected fmt(cents: number, currency = this.stats()?.currency ?? 'EUR'): string {
+    return money(cents, currency, this.language.current());
+  }
+
+  protected signed(cents: number, currency?: string): string {
+    return (cents > 0 ? '+' : '') + this.fmt(cents, currency);
+  }
+
+  protected percent(part: number, whole: number): string {
+    return new Intl.NumberFormat(this.language.current(), {
+      style: 'percent',
+      maximumFractionDigits: 0,
+    }).format(whole ? part / whole : 0);
+  }
+
+  protected month(start: string): string {
+    return periodLabel(start, 'MONTH', this.language.current());
+  }
+
+  protected go(queryParams: Record<string, string | number | null>): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams,
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  private async open(): Promise<LedgerStore> {
+    const slug = this.slug();
+    if (!slug)
+      return (this.store =
+        this.store?.shopId === null ? this.store : new LedgerStore(this.api, null));
+    const shop = await this.api.invoke(getShop, { slug });
+    return (this.store = new LedgerStore(this.api, shop.id));
+  }
+
+  protected async load(): Promise<void> {
+    const n = ++this.asked;
+    this.loading.set(true);
+    this.failed.set(null);
+    try {
+      const store = await this.open();
+      const [stats, page] = await Promise.all([
+        store.stats({
+          hobby: this.hobby() || undefined,
+          year: this.year() ?? undefined,
+          currency: this.currency(),
+        }),
+        store.lots(this.query(0)),
+      ]);
+      if (n !== this.asked) return;
+      this.stats.set(stats);
+      this.lots.set(page.content);
+      this.total.set(page.totalElements);
+    } catch (e) {
+      if (n === this.asked) this.failed.set(problemKey(e));
+    } finally {
+      if (n === this.asked) this.loading.set(false);
+    }
+  }
+
+  private query(page: number) {
+    const show = this.show();
+    return {
+      sold: show === 'all' ? undefined : show === 'sold',
+      hobby: this.hobby() || undefined,
+      year: this.year() ?? undefined,
+      q: this.q().trim() || undefined,
+      page,
+      size: SIZE,
+    };
+  }
+
+  protected async reloadLots(page = 0): Promise<void> {
+    if (!this.store) return;
+    const n = ++this.asked;
+    this.loading.set(true);
+    try {
+      const r = await this.store.lots(this.query(page));
+      if (n !== this.asked) return;
+      this.lots.update((all) => (page ? [...all, ...r.content] : r.content));
+      this.total.set(r.totalElements);
+    } catch (e) {
+      this.say(problemKey(e));
+    } finally {
+      if (n === this.asked) this.loading.set(false);
+    }
+  }
+
+  protected more(): void {
+    void this.reloadLots(Math.floor(this.lots().length / SIZE));
+  }
+
+  protected search(value: string): void {
+    this.q.set(value);
+    if (this.typing) clearTimeout(this.typing);
+    this.typing = setTimeout(() => void this.reloadLots(), 300);
+  }
+
+  protected add(sold: boolean, lot?: Partial<LedgerLotView>): Promise<void> {
+    return this.dialogFor('add', lot, sold);
+  }
+
+  protected edit(l: LedgerLotView): Promise<void> {
+    return this.dialogFor('edit', l);
+  }
+
+  protected sell(l: LedgerLotView): Promise<void> {
+    return this.dialogFor('sell', l);
+  }
+
+  private async dialogFor(
+    mode: 'add' | 'edit' | 'sell',
+    lot?: Partial<LedgerLotView>,
+    sold = false,
+  ): Promise<void> {
+    const store = this.store ?? (await this.open());
+    const id = lot?.id ?? null;
+    const saved = await openLedgerDialog(this.dialog, {
+      mode,
+      lot,
+      sold,
+      personal: !store.shopId,
+      hobby: this.hobby(),
+      save: (body) => store.save(mode === 'edit' ? id : null, body),
+      sell: (body) => store.sell(id!, body),
+    });
+    if (!saved) return;
+    this.say(
+      mode === 'edit' ? 'common.saved' : saved.soldOn ? 'ledger.saleSaved' : 'ledger.buySaved',
+    );
+    if (!store.shopId) void this.mine.reload();
+    await this.load();
+  }
+
+  /** «Lo he vendido» desde una tarjeta: vende lo apuntado o, si no lo estaba, lo apunta con lo que costó. */
+  private async sellMine(itemId: string): Promise<void> {
+    this.go({ sell: null });
+    try {
+      const store = await this.open();
+      const was = await this.api.invoke(getMyItem, { itemId });
+      const title = was.item?.title ?? '';
+      const open = await store.lots({ sold: false, q: title, page: 0, size: 100 });
+      const lot = open.content.find((l) => l.itemId === itemId);
+      if (lot) return await this.sell(lot);
+      const paid = was.purchasePriceCents;
+      await this.add(true, {
+        itemId,
+        title,
+        hobby: was.item?.hobby,
+        quantity: 1,
+        currency: was.currency ?? 'EUR',
+        buyCents: paid ?? undefined,
+        boughtOn: was.acquiredAt,
+      });
+    } catch (e) {
+      this.say(problemKey(e));
+    }
+  }
+
+  protected async reopen(l: LedgerLotView): Promise<void> {
+    try {
+      await this.store!.reopen(l.id);
+      await this.load();
+    } catch (e) {
+      this.say(problemKey(e));
+    }
+  }
+
+  protected async remove(l: LedgerLotView): Promise<void> {
+    const sure = await this.dialogs.confirm(
+      this.i18n.translate('ledger.deleteConfirm', { title: l.title }),
+      { confirmKey: 'common.delete', danger: true },
+    );
+    if (!sure) return;
+    try {
+      await this.store!.delete(l.id);
+      this.lots.update((all) => all.filter((x) => x.id !== l.id));
+      await this.load();
+    } catch (e) {
+      this.say(problemKey(e));
+    }
+  }
+
+  protected async bring(): Promise<void> {
+    try {
+      const { added } = await this.api.invoke(fillMyLedgerFromCollection, {});
+      this.snack.open(
+        this.i18n.translate(added ? 'ledger.brought' : 'ledger.broughtNone', { count: added }),
+        undefined,
+        { duration: 5000 },
+      );
+      if (added) await this.load();
+    } catch (e) {
+      this.say(problemKey(e));
+    }
+  }
+
+  private say(key: string): void {
+    this.snack.open(this.i18n.translate(key), undefined, { duration: 4000 });
+  }
+}

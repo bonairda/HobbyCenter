@@ -46,6 +46,9 @@ import com.hobbycenter.shared.i18n.I18n;
 @Service
 class WidgetDataService {
 
+	/** «Sin límite» (0, ADR-196): un tope para que un panel no pida la colección entera. */
+	private static final int UNLIMITED = 1000;
+
 	/** Widgets que muestran la colección (o el seguimiento, que va con ella). */
 	private static final Set<String> COLLECTION_WIDGETS = Set.of("COLLECTION_SUMMARY", "NOW_PLAYING",
 			"RECENTLY_ADDED", "TRACKING_STATS");
@@ -99,7 +102,8 @@ class WidgetDataService {
 			return WidgetDataView.empty(code, WidgetState.PRIVATE);
 		}
 		var hobbyId = hobby == null ? null : hobby.id();
-		int limit = config.get("limit") instanceof Number n ? n.intValue() : 6;
+		int chosen = config.get("limit") instanceof Number n ? n.intValue() : 6;
+		int limit = chosen <= 0 ? UNLIMITED : chosen;
 		return switch (code) {
 			case "COLLECTION_SUMMARY" -> {
 				Summary s = insights.summary(owner.id(), hobbyId, publicView);

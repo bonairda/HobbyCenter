@@ -2,6 +2,7 @@ package com.hobbycenter.collection.internal;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -40,8 +41,12 @@ class CollectionInsightsService implements CollectionInsights {
 
 	private final MoneyService money;
 
+	private final ValuationService valuations;
+
 	CollectionInsightsService(UserItemRepository userItems, ItemRefs refs, HobbyRules rules, JdbcClient jdbc,
-			org.springframework.beans.factory.ObjectProvider<SetService> sets, MoneyService money) {
+			org.springframework.beans.factory.ObjectProvider<SetService> sets, MoneyService money,
+			ValuationService valuations) {
+		this.valuations = valuations;
 		this.money = money;
 		this.sets = sets;
 		this.userItems = userItems;
@@ -468,6 +473,33 @@ class CollectionInsightsService implements CollectionInsights {
 					rs.getObject("hobby_id", UUID.class), rs.getInt("quantity"), rs.getString("condition")))
 			.list()
 			.forEach(o -> out.put(o.itemId(), o));
+		return out;
+	}
+
+	@Override
+	public List<Purchase> purchases(UUID userId, UUID itemId) {
+		return jdbc.sql("""
+				SELECT item_id, quantity, purchase_price_cents, coalesce(currency, 'EUR') AS currency,
+				       coalesce(acquired_at, created_at::date) AS day
+				FROM user_items
+				WHERE user_id = :u AND in_collection AND deleted_at IS NULL AND purchase_price_cents IS NOT NULL
+				  AND (CAST(:item AS uuid) IS NULL OR item_id = CAST(:item AS uuid))
+				ORDER BY created_at
+				""")
+			.param("u", userId)
+			.param("item", itemId, java.sql.Types.OTHER)
+			.query((rs, n) -> new Purchase(rs.getObject("item_id", UUID.class), rs.getInt("quantity"),
+					rs.getLong("purchase_price_cents"), rs.getString("currency").trim(),
+					rs.getObject("day", java.time.LocalDate.class)))
+			.list();
+	}
+
+	@Override
+	public Map<UUID, ItemValue> values(java.util.Collection<UUID> itemIds) {
+		Map<UUID, UUID> plain = new HashMap<>();
+		itemIds.forEach(i -> plain.put(i, null));
+		Map<UUID, ItemValue> out = new HashMap<>();
+		valuations.estimates(plain).forEach((id, e) -> out.put(id, new ItemValue(e.valueCents(), e.currency())));
 		return out;
 	}
 

@@ -1,0 +1,128 @@
+package com.hobbycenter.ledger;
+
+import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+import com.hobbycenter.shared.web.PageResponse;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
+
+/**
+ * El cuaderno de compras y ventas de una persona o de una tienda (ADR-197). Quien llama ha comprobado
+ * antes que puede verlo o cambiarlo.
+ */
+public interface LedgerBooks {
+
+	/** De quién es el cuaderno: de una persona o de una tienda, nunca de las dos. */
+	record Owner(UUID userId, UUID shopId) {
+
+		public static Owner user(UUID id) {
+			return new Owner(id, null);
+		}
+
+		public static Owner shop(UUID id) {
+			return new Owner(null, id);
+		}
+
+	}
+
+	/** @param sold null = todo; {@code hobby}, slug; {@code year}, comprado o vendido ese año */
+	record Query(Boolean sold, String hobby, String q, Integer year, int page, int size) {
+	}
+
+	/**
+	 * Un lote. Los importes son de todas sus unidades.
+	 * @param boughtOn sin fecha, hoy
+	 * @param buyCents null = no se sabe lo que costó: su ganancia no se cuenta
+	 * @param sellCents null = todavía sin vender
+	 * @param costsCents envío, comisiones… de la venta
+	 * @param soldOn sin fecha, hoy
+	 * @param updateCollection solo personas y al crear: suma lo comprado a la colección o le resta lo vendido
+	 */
+	record LedgerLotRequest(UUID itemId, @Size(max = 300) String title, @Size(max = 80) String hobby,
+			@Min(1) @Max(100_000) Integer quantity, @Size(min = 3, max = 3) String currency,
+			@Min(0) @Max(100_000_000_000L) Long buyCents, LocalDate boughtOn,
+			@Min(0) @Max(100_000_000_000L) Long sellCents, @Min(0) @Max(100_000_000_000L) Long costsCents,
+			LocalDate soldOn, @Size(max = 500) String note, Boolean updateCollection) {
+	}
+
+	/** @param quantity cuántas se venden; si no son todas, el resto sigue sin vender */
+	record LedgerSaleRequest(@Min(1) Integer quantity, @Min(0) @Max(100_000_000_000L) long sellCents,
+			@Min(0) @Max(100_000_000_000L) Long costsCents, LocalDate soldOn, Boolean updateCollection) {
+	}
+
+	/**
+	 * @param profitCents lo ganado (negativo, perdido); null si no se ha vendido o no se sabe lo que costó
+	 * @param valueCents lo que vale ahora, si no se ha vendido y se sabe
+	 * @param automatic lo apuntó la web al cerrarse una venta en el mercado o en una tienda
+	 */
+	record LedgerLotView(@Schema(requiredMode = REQUIRED) UUID id, UUID itemId, @Schema(requiredMode = REQUIRED) String title,
+			String detail, String hobby, String coverUrl, @Schema(requiredMode = REQUIRED) int quantity,
+			@Schema(requiredMode = REQUIRED) String currency, Long buyCents, LocalDate boughtOn, Long sellCents,
+			@Schema(requiredMode = REQUIRED) long costsCents, LocalDate soldOn, String note, Long profitCents,
+			Long valueCents, @Schema(requiredMode = REQUIRED) boolean automatic) {
+	}
+
+	/** Un mes. {@code incomeCents}, lo vendido menos sus gastos. */
+	record LedgerMonthView(@Schema(requiredMode = REQUIRED) LocalDate start, @Schema(requiredMode = REQUIRED) long spentCents,
+			@Schema(requiredMode = REQUIRED) long incomeCents, @Schema(requiredMode = REQUIRED) long profitCents) {
+	}
+
+	/**
+	 * Las cuentas, en una moneda. Lo comprado y lo vendido, del año pedido (o de siempre); lo que queda
+	 * por vender, siempre lo de ahora.
+	 * @param costOfSoldCents lo que costó lo vendido (con precio de compra sabido)
+	 * @param unknownCost vendidos de los que no se sabe lo que costaron: no cuentan en la ganancia
+	 * @param openCents lo que costó lo que queda por vender
+	 * @param openValueCents lo que vale ahora lo que tiene precio, que costó {@code openValuedCostCents}
+	 * @param months los del año pedido o los últimos doce
+	 */
+	record LedgerStatsView(@Schema(requiredMode = REQUIRED) String currency,
+			@Schema(requiredMode = REQUIRED) List<String> currencies, @Schema(requiredMode = REQUIRED) List<Integer> years,
+			@Schema(requiredMode = REQUIRED) long spentCents, @Schema(requiredMode = REQUIRED) long incomeCents,
+			@Schema(requiredMode = REQUIRED) long profitCents, @Schema(requiredMode = REQUIRED) long costOfSoldCents,
+			@Schema(requiredMode = REQUIRED) int soldUnits, @Schema(requiredMode = REQUIRED) int won,
+			@Schema(requiredMode = REQUIRED) int lost, @Schema(requiredMode = REQUIRED) int unknownCost,
+			@Schema(requiredMode = REQUIRED) int openUnits, @Schema(requiredMode = REQUIRED) long openCents,
+			@Schema(requiredMode = REQUIRED) long openValueCents, @Schema(requiredMode = REQUIRED) long openValuedCostCents,
+			@Schema(requiredMode = REQUIRED) List<LedgerMonthView> months,
+			@Schema(requiredMode = REQUIRED) List<LedgerLotView> best,
+			@Schema(requiredMode = REQUIRED) List<LedgerLotView> worst) {
+	}
+
+	PageResponse<LedgerLotView> lots(Owner owner, Query query);
+
+	/** @param currency null = la que más se usa; {@code hobby} y {@code year}, null = todo */
+	LedgerStatsView stats(Owner owner, String hobby, Integer year, String currency);
+
+	LedgerLotView add(Owner owner, LedgerLotRequest request);
+
+	LedgerLotView update(Owner owner, UUID id, LedgerLotRequest request);
+
+	/** Vende un lote entero o una parte: si es una parte, se separa en otro lote. */
+	LedgerLotView sell(Owner owner, UUID id, LedgerSaleRequest request);
+
+	/** Deja otra vez sin vender algo que se marcó como vendido. */
+	LedgerLotView reopen(Owner owner, UUID id);
+
+	void delete(Owner owner, UUID id);
+
+	/**
+	 * Una venta cerrada en HobbyCenter: gasta primero los lotes más antiguos de ese item y, si no hay
+	 * bastantes, apunta el resto con lo que costó según la colección (o sin coste). No repite {@code source}.
+	 * @param source {@code market:<id>} o {@code shop:<id>}
+	 */
+	void recordSale(Owner owner, UUID itemId, UUID hobbyId, String title, int quantity, long totalCents, String currency,
+			LocalDate day, String source);
+
+	/** Una compra cerrada en HobbyCenter. No repite {@code source}. */
+	void recordPurchase(Owner owner, UUID itemId, UUID hobbyId, String title, int quantity, long totalCents,
+			String currency, LocalDate day, String source);
+
+}

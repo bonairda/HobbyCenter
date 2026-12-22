@@ -329,8 +329,7 @@ class ItemService {
 				LinkedHashMap::new, Collectors.toList())).forEach((hobby, types) -> {
 					Map<String, Long> bySection = new LinkedHashMap<>();
 					for (ContentTypeSummary t : types) {
-						String group = t.setGrouping() == null ? null : t.setGrouping().group();
-						search.pending(t.id(), group).forEach((s, n) -> bySection.merge(s, n, Long::sum));
+						search.pending(t.id(), t.sectionAttribute()).forEach((s, n) -> bySection.merge(s, n, Long::sum));
 					}
 					bySection.forEach((s, n) -> out.add(new PendingCountView(hobby, s.isEmpty() ? null : s, n)));
 				});
@@ -440,6 +439,7 @@ class ItemService {
 			});
 		}
 		List<String> dropped = new ArrayList<>();
+		defaultSection(attributes, type, schema);
 		for (FieldErrorItem e : attributeErrors(attributes, schema)) {
 			String key = e.field().substring("attributes.".length());
 			attributes.remove(key);
@@ -749,6 +749,7 @@ class ItemService {
 				}
 			});
 		}
+		defaultSection(attributes, type, schema);
 		List<FieldErrorItem> errors = attributeErrors(attributes, schema);
 		if (!errors.isEmpty()) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "validation", "Invalid attributes", Map.of("errors", errors));
@@ -780,6 +781,24 @@ class ItemService {
 		}
 		return new Item.Data(title, titleI18n, description, attributes, schema.version(), r.releaseDate(),
 				r.coverFileId(), categoryIds, tagIds, images, descriptionI18n);
+	}
+
+	/**
+	 * Sin sección, un item no saldría en ninguna pantalla de su hobby. Si una de las posibles se llama
+	 * como el tipo (ANIME, MANGA), es esa (ADR-195); el juego de una carta no se puede suponer.
+	 */
+	private static void defaultSection(Map<String, Object> attributes, ContentTypeSummary type, PublishedSchema schema) {
+		String key = type.sectionAttribute();
+		if (key == null || attributes.get(key) != null) {
+			return;
+		}
+		schema.attributes()
+			.stream()
+			.filter(a -> a.key().equals(key) && a.options() != null)
+			.flatMap(a -> a.options().stream())
+			.filter(o -> o.value().equals(type.code()))
+			.findFirst()
+			.ifPresent(o -> attributes.put(key, o.value()));
 	}
 
 	/** Errores del validador más referencias ITEM_REF a items inexistentes. */

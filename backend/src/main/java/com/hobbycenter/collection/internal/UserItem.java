@@ -154,6 +154,13 @@ class UserItem {
 				s.customAttributes(), s.visibility(), s.startedAt(), s.finishedAt());
 	}
 
+	/** El mismo estado con otro día de compra. */
+	static State withPurchaseDay(State s, LocalDate day) {
+		return new State(s.inCollection(), s.inWishlist(), s.wishlistPriority(), s.trackingStatus(), s.progress(), s.quantity(),
+				s.condition(), day, s.purchasePriceCents(), s.currency(), s.personalRating(), s.notes(), s.customAttributes(),
+				s.visibility(), s.startedAt(), s.finishedAt());
+	}
+
 	/** El mismo estado con otra fecha de fin. */
 	static State withFinish(State s, LocalDate finishedAt) {
 		return new State(s.inCollection(), s.inWishlist(), s.wishlistPriority(), s.trackingStatus(), s.progress(), s.quantity(),

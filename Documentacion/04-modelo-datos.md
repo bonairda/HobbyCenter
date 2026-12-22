@@ -551,3 +551,10 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 - **Moderation:** `target_label` y `target_author_id` en `reports`; motivo `SPOILER`.
 - **Notification:** plantillas `LOAN_RECEIVED`, `SHOP_INVITATION`, `REPORT_CLOSED` y `STAFF_REVIEW`.
 - **Collection:** `collection_value_by_hobby` (valor de cada día por hobby), `item_price_days` (precio de cada item por día; [ADR-194](08-registro-decisiones.md#adr-194)) y `user_list_items.added_by` (null en lo anterior).
+
+## 0.28.3 (V113)
+
+- **Configuration:** `content_types.section_attribute`, el atributo que divide el hobby en secciones ([ADR-195](08-registro-decisiones.md#adr-195)).
+- **Content:** atributo `origin` en ANIME, y en MANGA con las opciones `MANGA`, `MANHWA`, `MANHUA` y `NOVEL`. Los items que había quedan con el suyo.
+- **Dashboard:** `limit` admite 0 (sin límite) en los bloques de items, logros y comunidades ([ADR-196](08-registro-decisiones.md#adr-196)).
+- **Ledger:** `ledger_lots` ([ADR-197](08-registro-decisiones.md#adr-197)): dueño (`user_id` o `shop_id`), `item_id` y `hobby_id` opcionales, `title`, `quantity`, `currency`, `buy_cents` (null si no se sabe), `bought_on`, `sell_cents`, `costs_cents`, `sold_on`, `note` y `source`, que evita apuntar dos veces lo que se apunta solo.

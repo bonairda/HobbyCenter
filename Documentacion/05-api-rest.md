@@ -673,3 +673,16 @@ Los recuentos por hobby devuelven `[{hobby?, count}]`; sin `hobby`, lo que no es
 | GET | `/admin/items/incomplete/by-hobby` · `/admin/items/duplicates/by-hobby` | 🛡️ | Cuántos hay de cada hobby y sección |
 
 La gente con gustos parecidos, lo que se tiene en común con alguien y las amistades que tienen un item están en `PeopleController` (Collection). Cancelar una reserva admite un motivo, que recibe el cliente.
+
+## 0.28.3 · Compras y ventas ([ADR-197](08-registro-decisiones.md#adr-197)) y botones rápidos ([ADR-198](08-registro-decisiones.md#adr-198))
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| GET | `/me/ledger/lots?sold=&hobby=&q=&year=&page=&size=` | 🔐 | Mis apuntes. Los importes son del lote entero |
+| GET | `/me/ledger/stats?hobby=&year=&currency=` | 🔐 | Ganado o perdido, comprado, vendido, sin vender, por meses, y lo mejor y lo peor |
+| POST · PUT · DELETE | `/me/ledger/lots`, `/me/ledger/lots/{id}` | 🔐 | Apuntar, corregir o borrar. Sin fecha de compra, hoy. 400 `ledger-date` y `ledger-date-order` |
+| POST | `/me/ledger/lots/{id}/sell` · `/reopen` | 🔐 | Vender (todo o parte) y deshacer la venta. 409 `ledger-sold` |
+| POST | `/me/ledger/from-collection` | 🔐 | Apunta lo que tiene precio de compra en mi colección: `{added}` |
+| — | `/shops/{shopId}/ledger/…` | 🔐 equipo | Lo mismo para una tienda, sin `from-collection`. Cambiar algo, solo el dueño y los encargados |
+
+`GET /me/items/ids` añade `quantities: {id: copias}`, solo de lo que se tiene repetido.
