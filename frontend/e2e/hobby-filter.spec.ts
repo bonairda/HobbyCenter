@@ -13,7 +13,8 @@ test('administración: el hobby elegido sigue al cambiar de pantalla', async ({ 
   const hobbies = page.getByRole('listbox', { name: 'Hobby' });
   await hobbies.getByRole('option', { name: /Libros/ }).click();
   await expect(page).toHaveURL(/hobby=books/);
-  await page.goto('/admin/catalog-quality?tab=duplicates');
+  // Una pantalla sin recuentos: con ellos, si el elegido no tiene nada salta al que sí (ADR-192)
+  await page.goto('/admin/import');
   await expect(hobbies.getByRole('option', { name: /Libros/ })).toHaveAttribute(
     'aria-selected',
     'true',

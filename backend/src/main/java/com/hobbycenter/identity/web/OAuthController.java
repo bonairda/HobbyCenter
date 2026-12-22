@@ -29,6 +29,7 @@ import com.hobbycenter.identity.application.AuthService;
 import com.hobbycenter.identity.application.GoogleOAuthService;
 import com.hobbycenter.identity.application.GoogleOAuthService.OAuthFlowException;
 import com.hobbycenter.identity.config.IdentityProperties;
+import com.hobbycenter.shared.mobile.AppReturns;
 import com.hobbycenter.shared.security.CurrentUser;
 import com.hobbycenter.shared.web.ClientInfo;
 
@@ -63,8 +64,12 @@ class OAuthController {
 
 	private final AuthService auth;
 
+	private final AppReturns returns;
+
 	OAuthController(GoogleOAuthService google, RefreshCookie refreshCookie, IdentityProperties props, AppLoginCodes appCodes,
-			SessionTokens sessions, AccountSecurityService security, AuthService auth) {
+			SessionTokens sessions, AccountSecurityService security, AuthService auth,
+			AppReturns returns) {
+		this.returns = returns;
 		this.appCodes = appCodes;
 		this.sessions = sessions;
 		this.security = security;
@@ -131,6 +136,10 @@ class OAuthController {
 			// Desde la app, el error vuelve a la app (App Link), que lo muestra en su pantalla de login
 			location = props.frontendUrl() + (ex.app() ? "/auth/app-callback" : ex.link() ? "/settings/account" : "/login")
 					+ (!ex.app() ? "?oauthError=" : ex.link() ? "?linkError=" : "?error=") + ex.code();
+		}
+		String page = location.substring(props.frontendUrl().length());
+		if (page.startsWith("/auth/app-callback")) {
+			returns.remember(state, page);
 		}
 		response.addHeader(HttpHeaders.SET_COOKIE, stateCookie("", Duration.ZERO));
 		return ResponseEntity.status(HttpStatus.FOUND).header(HttpHeaders.LOCATION, location).build();

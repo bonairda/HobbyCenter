@@ -590,4 +590,4 @@ Sin tablas nuevas. En `hobby_modules.config.progress` de «Series y películas»
 
 ## 0.28.10 (V120)
 
-Sin tablas ni columnas nuevas: solo las novedades de la versión.
+**app_returns** (módulo Shared): `state_hash` PK (SHA-256 del `state`), `path` cifrada y `expires_at` (2 minutos). Cómo acabó lo que la app empezó en el navegador del sistema ([ADR-229](08-registro-decisiones.md#adr-229)). Lo caducado se borra al guardar otra.

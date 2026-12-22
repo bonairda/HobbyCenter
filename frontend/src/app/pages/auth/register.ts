@@ -1,9 +1,17 @@
 import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  AbstractControl,
+  FormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -17,6 +25,12 @@ import { problemCode } from '../../core/errors/problem';
 export const PASSWORD_MIN = 10;
 export const USERNAME_PATTERN = /^[A-Za-z0-9_.]{3,30}$/;
 
+/** La contraseña repetida, igual que la primera. */
+function sameAsPassword(confirm: AbstractControl): ValidationErrors | null {
+  const password = confirm.parent?.get('password')?.value;
+  return !confirm.value || confirm.value === password ? null : { mismatch: true };
+}
+
 @Component({
   selector: 'hc-register',
   imports: [
@@ -26,6 +40,7 @@ export const USERNAME_PATTERN = /^[A-Za-z0-9_.]{3,30}$/;
     MatButtonModule,
     MatCheckboxModule,
     MatFormFieldModule,
+    MatIconModule,
     MatInputModule,
     MatProgressBarModule,
     TranslocoDirective,
@@ -67,14 +82,42 @@ export const USERNAME_PATTERN = /^[A-Za-z0-9_.]{3,30}$/;
             <mat-label>{{ t('auth.fields.password') }}</mat-label>
             <input
               matInput
-              type="password"
+              [type]="showPassword() ? 'text' : 'password'"
               formControlName="password"
               autocomplete="new-password"
               required
             />
+            <button
+              mat-icon-button
+              matSuffix
+              type="button"
+              (click)="showPassword.set(!showPassword())"
+              [attr.aria-label]="t('auth.fields.togglePassword')"
+            >
+              <mat-icon>{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
             <mat-hint>{{ t('validation.passwordMin', { min: passwordMin }) }}</mat-hint>
             @if (form.controls.password.invalid) {
               <mat-error>{{ t('validation.passwordMin', { min: passwordMin }) }}</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ t('auth.fields.confirmPassword') }}</mat-label>
+            <input
+              matInput
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="confirm"
+              autocomplete="new-password"
+              required
+            />
+            @if (form.controls.confirm.invalid) {
+              <mat-error>{{
+                t(
+                  form.controls.confirm.hasError('mismatch')
+                    ? 'validation.passwordMismatch'
+                    : 'validation.passwordRepeat'
+                )
+              }}</mat-error>
             }
           </mat-form-field>
           <mat-checkbox formControlName="acceptTerms">
@@ -114,12 +157,21 @@ export class Register {
       '',
       [Validators.required, Validators.minLength(PASSWORD_MIN), Validators.maxLength(128)],
     ],
+    confirm: ['', [Validators.required, sameAsPassword]],
     acceptTerms: [false, Validators.requiredTrue],
   });
+  protected readonly showPassword = signal(false);
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly registeredEmail = signal<string | null>(null);
   protected readonly resent = signal(false);
+
+  constructor() {
+    // Si se corrige la primera después, la repetida se vuelve a mirar
+    this.form.controls.password.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.form.controls.confirm.updateValueAndValidity());
+  }
 
   async submit(): Promise<void> {
     if (this.form.invalid) {
@@ -129,9 +181,9 @@ export class Register {
     this.loading.set(true);
     this.error.set(null);
     try {
-      const value = this.form.getRawValue();
+      const { email, username, password, acceptTerms } = this.form.getRawValue();
       const res = await this.api.invoke(register, {
-        body: { ...value, language: this.language.current() },
+        body: { email, username, password, acceptTerms, language: this.language.current() },
       });
       this.registeredEmail.set(res.email);
     } catch (e) {

@@ -248,9 +248,9 @@ test.describe('escanear en el móvil (ADR-151)', () => {
     await expect(page.locator('.shell__toolbar')).toBeHidden();
     await page.getByRole('button', { name: 'Detener' }).click();
     await expect(bar).toBeVisible();
-    // Donde no se escanea, no sale
+    // Donde no se escanea, en su sitio van las secciones del hobby (ADR-228)
     await page.goto('/h/gaming');
-    await expect(bar.getByRole('link', { name: 'Explorar' })).toBeVisible();
+    await expect(bar.getByRole('button', { name: 'Secciones' })).toBeVisible();
     await expect(bar.getByRole('link', { name: 'Escanear' })).toHaveCount(0);
   });
 

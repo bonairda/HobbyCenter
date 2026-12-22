@@ -2849,3 +2849,25 @@ Un apunte por debajo del 5 % o por encima de diez veces el precio de la carta se
 - Lo que hay en la mesa se guarda en el dispositivo, por persona, hobby y juego. El sitio se mantiene de un intercambio a otro durante ese día.
 
 **Consecuencias:** reconocer una carta y ver su precio necesita conexión. Sin ella, la foto se puede reintentar mientras no se cierre la app, y lo ya puesto en la mesa no se pierde.
+
+### ADR-228 · La barra de abajo, siempre igual <a id="adr-228"></a>
+**Contexto:** pide el propietario (2026-12-22) que la barra del móvil no varíe entre cuatro y cinco botones, que el del centro sea siempre de cosas del hobby y que, fuera de los hobbies, abra un menú rápido. Desde [ADR-217](#adr-217) ya eran cinco, pero el del centro cambiaba de tamaño, y fuera de las cartas era «Explorar».
+
+**Decisión:** Inicio, Buscar, **el del centro**, Añadir y Perfil. El del centro es siempre el grande:
+- en un hobby que se escanea, «Escanear»;
+- en los demás, «Secciones», con todas las del hobby en cuadrícula;
+- fuera de un hobby, y mientras se elige el juego, «Rápido»: hasta seis hobbies de la persona, sus listas, Explorar y Compras y ventas. Las entradas salen de `menu_items`: lo que la administración quite, no sale.
+
+La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec.ts` comprueba en todas sus pantallas que los cinco están en el mismo sitio, miden lo mismo y no cortan su texto.
+
+### ADR-229 · La vuelta de Google a la app no se pierde <a id="adr-229"></a>
+**Contexto:** el propietario entraba con Google desde la app y volvía al login sin ningún aviso. Tiene la verificación en dos pasos. En su servidor se vio que Google le había reconocido y que el reto del código estaba creado, y que la app tenía como página de vuelta `/api/v1/auth/oauth/google/callback`. Esa dirección es de nuestro dominio: Android abre la app con ella (App Links) antes de que el navegador siga hasta `/auth/app-callback`. La app la tomaba por una pantalla, y como todas exigen sesión, mandaba al login.
+
+**Decisión:**
+- El servidor guarda cómo acabó cada intento hecho desde la app (`app_returns`, 2 minutos, cifrado y de un solo uso), con el `state` como llave. La app lo pide en `POST /auth/app-return`. Vale para Google (entrar y vincular) y para Steam.
+- `NativeApp.pathOf` nunca lleva a una dirección de `/api/`: va a `/auth/app-callback?state=`, que espera la respuesta hasta unos 12 segundos.
+- `AppCallback` no sigue sin sesión: si no se pudo abrir, lo dice.
+
+**Alternativas:** quitar `/api/` de los App Links exige otra APK, y Android solo permite excluir direcciones desde la versión 15.
+
+**Consecuencias:** quien conozca el `state` puede recoger el resultado durante 2 minutos. Es el mismo riesgo que ya tenía el código de la dirección final: es aleatorio, de un solo uso, y el intento tiene que terminarse en el navegador que lo empezó.

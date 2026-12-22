@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.hobbycenter.shared.mobile.AppReturns;
 import com.hobbycenter.shared.security.CurrentUser;
 import com.hobbycenter.shared.web.PageResponse;
 import com.hobbycenter.steam.internal.SteamDtos.SteamAccountView;
@@ -45,8 +46,11 @@ class SteamController {
 
 	private final SteamService service;
 
-	SteamController(SteamService service) {
+	private final AppReturns returns;
+
+	SteamController(SteamService service, AppReturns returns) {
 		this.service = service;
+		this.returns = returns;
 	}
 
 	/** Vuelta desde Steam: una visita del navegador, sin sesión (la comprueba {@code /me/steam/confirm}). */
@@ -59,8 +63,13 @@ class SteamController {
 				openid.put(name, values[0]);
 			}
 		});
+		String location = service.callback(state, openid);
+		int page = location.indexOf("/auth/app-callback");
+		if (page >= 0) {
+			returns.remember(state, location.substring(page));
+		}
 		return ResponseEntity.status(HttpStatus.FOUND)
-			.header(HttpHeaders.LOCATION, service.callback(state, openid))
+			.header(HttpHeaders.LOCATION, location)
 			.header(HttpHeaders.CACHE_CONTROL, "no-store")
 			.build();
 	}

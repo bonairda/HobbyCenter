@@ -28,6 +28,8 @@
     "onlyMyHobbies": "Only my hobbies",
     "hobbySections": "{{name}} sections",
     "sections": "Sections",
+    "quick": "Quick",
+    "quickMenu": "Quick menu",
     "more": "More"
   },
   "shell": {
@@ -106,6 +108,7 @@
   "validation": {
     "email": "Enter a valid email",
     "passwordMin": "At least {{min}} characters",
+    "passwordRepeat": "Type the password again",
     "passwordMismatch": "Passwords do not match",
     "acceptTerms": "You must accept the terms and privacy policy"
   },
@@ -324,6 +327,7 @@
       "username": "Username",
       "usernameHint": "3-30 characters: letters, numbers, dot or underscore",
       "password": "Password",
+      "confirmPassword": "Repeat password",
       "togglePassword": "Show or hide password"
     },
     "login": {
