@@ -20,7 +20,8 @@ test('elegir las pestañas y los bloques del inicio de un hobby', async ({ page,
 
   // Va con la cuenta
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Recién añadido' })).toBeVisible();
+  await expect(tabs.locator('a', { hasText: 'Lanzamientos' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Qué puedes registrar' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Lo más popular' })).toBeHidden();
   await expect(tabs.locator('a', { hasText: 'Catálogo' })).toBeHidden();
 });
@@ -59,7 +60,10 @@ test('balance del día en compras y ventas', async ({ page, request }) => {
   await page.goto('/ledger');
   await page.getByRole('button', { name: 'Apuntar compra' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Qué es').fill('Caja del día');
+  // La ventana pone el cursor al terminar de abrirse: antes, lo escrito iría a parar a otro campo
+  const what = dialog.getByRole('combobox', { name: 'Qué es' });
+  await expect(what).toBeFocused();
+  await what.fill('Caja del día');
   await dialog.getByLabel('Pagado en total').fill('30');
   await dialog.getByRole('button', { name: 'Guardar' }).click();
   const report = page.locator('hc-ledger-report');

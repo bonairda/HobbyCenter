@@ -8,7 +8,10 @@ test('apuntar una compra, venderla y ver lo ganado', async ({ page, request }) =
   await page.goto('/ledger');
   await page.getByRole('button', { name: 'Apuntar compra' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Qué es').fill('Lote de prueba');
+  // La ventana pone el cursor al terminar de abrirse: antes, lo escrito iría a parar a otro campo
+  const what = dialog.getByRole('combobox', { name: 'Qué es' });
+  await expect(what).toBeFocused();
+  await what.fill('Lote de prueba');
   await dialog.getByLabel('Pagado en total').fill('10');
   // Sin tocar el día, la compra es de hoy
   await expect(dialog.getByLabel('Día de la compra')).not.toHaveValue('');
@@ -16,7 +19,9 @@ test('apuntar una compra, venderla y ver lo ganado', async ({ page, request }) =
   await expect(dialog).toBeHidden();
 
   await page.getByRole('button', { name: 'Vender', exact: true }).click();
-  await dialog.getByLabel('Cobrado en total').fill('25.5');
+  const sold = dialog.getByLabel('Cobrado en total');
+  await expect(sold).toBeFocused();
+  await sold.fill('25.5');
   await dialog.getByLabel('Gastos de la venta').fill('0.5');
   await expect(dialog.getByRole('status')).toContainText('Ganas 15,00');
   await dialog.getByRole('button', { name: 'Guardar' }).click();
