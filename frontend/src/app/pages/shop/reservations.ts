@@ -509,7 +509,9 @@ export class ShopReservations {
               <p><hc-rich-text [text]="m.body" /></p>
               @if (ends(i)) {
                 <small>
-                  {{ m.asShop ? r.shop.name : m.author ? '@' + m.author.username : '' }} ·
+                  @if (m.asShop !== r.asShop) {
+                    {{ m.asShop ? r.shop.name : m.author ? '@' + m.author.username : '' }} ·
+                  }
                   {{ m.createdAt | date: 'short' : undefined : lang.current() }}
                 </small>
               }

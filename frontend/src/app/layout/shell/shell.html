@@ -132,7 +132,8 @@
                     >
                       <mat-icon
                         matListItemIcon
-                        [style.color]="appearance.hobbyColor(hobby.slug, hobby.color)"
+                        class="hc-hobby-icon"
+                        [style.--hc-icon]="appearance.hobbyColor(hobby.slug, hobby.color)"
                         >{{ hobby.icon || 'interests' }}</mat-icon
                       >
                       <span matListItemTitle>{{ hobby.name }}</span>

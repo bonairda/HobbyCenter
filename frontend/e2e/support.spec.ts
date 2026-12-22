@@ -35,8 +35,16 @@ test('ayuda: un error se cuenta, se atiende y se soluciona', async ({ browser, r
   await admin.getByRole('searchbox').press('Enter');
   await admin.getByRole('link', { name: title }).click();
   await expect(admin.getByRole('heading', { name: title })).toBeVisible();
-  await admin.getByRole('textbox', { name: 'Escribe un mensaje' }).fill('¿En qué ficha?');
-  await admin.getByRole('button', { name: 'Enviar' }).click();
+  // Dos mensajes seguidos: un solo bloque, con la hora una vez y sin «Tú»; la burbuja le llega al momento
+  await user.goto('/');
+  for (const text of ['Hola', '¿En qué ficha?']) {
+    await admin.getByRole('textbox', { name: 'Escribe un mensaje' }).fill(text);
+    await admin.getByRole('button', { name: 'Enviar' }).click();
+    await expect(admin.getByText(text, { exact: true })).toBeVisible();
+  }
+  await expect(admin.locator('hc-support-thread li')).toHaveCount(2);
+  await expect(admin.locator('hc-support-thread time')).toHaveCount(1);
+  await expect(user.getByRole('link', { name: 'Mensajes: 1 sin leer' })).toBeVisible();
   await expect(admin.getByText('En revisión').first()).toBeVisible();
   await admin.screenshot({ path: 'test-results/support-admin.png', fullPage: true });
   const adminAxe = await new AxeBuilder({ page: admin }).include('main').analyze();
@@ -51,6 +59,11 @@ test('ayuda: un error se cuenta, se atiende y se soluciona', async ({ browser, r
   expect(userAxe.violations.map((v) => v.id)).toEqual([]);
   await user.getByRole('button', { name: 'Ya está solucionado' }).click();
   await expect(user.getByText('Resuelta')).toBeVisible();
+  // Cerrada: ya no se escribe, ni aquí ni en el panel, que se entera solo
+  await expect(user.getByRole('textbox', { name: 'Escribe un mensaje' })).toBeHidden();
+  await expect(user.getByRole('link', { name: 'Abrir otra' })).toBeVisible();
+  await expect(admin.getByText('Está cerrada')).toBeVisible();
+  await user.screenshot({ path: 'test-results/support-closed.png', fullPage: true });
 });
 
 test('ideas: se publican al revisarlas y se votan', async ({ browser, request }) => {

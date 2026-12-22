@@ -267,7 +267,7 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 
 - `/support` («Ayuda y sugerencias», menú del avatar): ideas con votos, búsqueda y orden, y «Mis solicitudes» (`?tab=mine`).
 - `/support/new?kind=`: tipo, título, explicación, hasta 3 capturas y, en errores y ayuda, desde dónde se escribe (se puede quitar).
-- `/support/:id`: estado, respuesta del equipo, voto o «Ya está solucionado» y conversación. También se llega desde Mensajes (filtro «Ayuda») y desde los avisos.
+- `/support/:id`: estado, respuesta del equipo, voto o «Ya está solucionado» y conversación. Cerrada, solo se lee, con «Abrir otra» ([ADR-225](08-registro-decisiones.md#adr-225)). También se llega desde Mensajes (filtro «Ayuda») y desde los avisos.
 - `/admin/support` y `/admin/support/:id` (Personas, permiso `support.manage`): cola con lo que espera respuesta primero; estado, tipo, respuesta visible y conversación.
 - `/settings/app`: solo en la app Android; permisos de avisos, cámara y ubicación, con un botón para darlos ([ADR-126](08-registro-decisiones.md#adr-126)).
 - `/settings/notifications`: «Enviarme un aviso de prueba» y, en la app Android, qué falta para recibir avisos ([ADR-123](08-registro-decisiones.md#adr-123)).
@@ -310,7 +310,7 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 
 ## 0.28.3 · Compras y ventas, y botones rápidos ([ADR-195](08-registro-decisiones.md#adr-195) a [ADR-198](08-registro-decisiones.md#adr-198))
 
-- **`/ledger` «Compras y ventas»** (menú del avatar, «Mi colección») y **`/shop/:slug/ledger`** (menú de la tienda): ganado o perdido, comprado, vendido y sin vender; barras por mes; lo que más y lo que menos ha dejado; y la lista, con «Vender» en cada fila. Filtros por hobby, año y moneda, en la dirección. `?sell=<item>` abre la venta de ese item.
+- **`/ledger` «Compras y ventas»** (menú principal) y **`/shop/:slug/ledger`** (menú de la tienda): ganado o perdido, comprado, vendido y sin vender; barras por mes; lo que más y lo que menos ha dejado; y la lista, con «Vender» en cada fila. Filtros por hobby, año y moneda, en la dirección. `?sell=<item>` abre la venta de ese item.
 - **Tarjetas de item:** añadir, copias, deseos y todos los estados sin entrar en la ficha, en cuadrícula y en lista. También en las listas, los paneles y el inicio del hobby.
 - **Anime y manga** se abre eligiendo Anime, Manga, Manhwa, Manhua o Novelas ligeras (`/h/anime-manga/choose`).
 - **Paneles:** los bloques conservan su tamaño aunque estén vacíos, y el editor tiene «Sin límite».
@@ -321,6 +321,17 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 - **`/dashboards`:** «De otras personas», con «Usar este panel», que también está en `/d/:id`.
 - **Inicio de un hobby:** «Personalizar» elige sus pestañas y qué bloques salen. En Ajustes → Apariencia, el tamaño de las tarjetas y el ancho de la pantalla.
 - **`/admin/performance` «Rendimiento»**, en Sistema, junto a la auditoría.
+
+## 0.28.9 · Lo tuyo, arriba ([ADR-222](08-registro-decisiones.md#adr-222) a [ADR-224](08-registro-decisiones.md#adr-224))
+
+- **Menú principal:** «Compras y ventas» (`/ledger`). En el del avatar, «Mercado y pedidos» con «Mis anuncios y ofertas».
+- **Chats** (directos, mercado, reservas y ayuda): los mensajes seguidos van en un bloque, con la hora una vez y sin «Tú» ([ADR-225](08-registro-decisiones.md#adr-225)).
+- **Ficha de una carta:** el precio por idioma sale solo y dice si lo apuntaron otros o es estimado.
+
+Solo en el móvil:
+- **`/h/:hobby/collection` y `/wishlist`:** cifras en una línea, filtros tras un botón junto al buscador, e importar y exportar en «⋮».
+- **`/h/:hobby/lists/:key`:** progreso y qué falta a la vista; seguir, objetivo, rareza, marcar por números y lo de la lista propia, en «Opciones».
+- **`/h/:hobby`:** los botones de la cabecera, en una fila.
 
 ## 0.28.8 · Escáner en directo ([ADR-216](08-registro-decisiones.md#adr-216) a [ADR-218](08-registro-decisiones.md#adr-218))
 

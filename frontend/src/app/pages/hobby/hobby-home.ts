@@ -65,13 +65,17 @@ import { ImportPrompt } from './import-prompt';
             <div class="actions">
               @if (auth.isAuthenticated() && canImport(d.hobby.modules)) {
                 <!-- Traer los datos de otra web, siempre a mano (ADR-167) -->
-                <a mat-stroked-button [routerLink]="['/h', d.hobby.slug, 'collection', 'import']">
-                  <mat-icon>cloud_download</mat-icon>{{ t('importPrompt.import') }}
+                <a
+                  mat-stroked-button
+                  class="short"
+                  [routerLink]="['/h', d.hobby.slug, 'collection', 'import']"
+                >
+                  <mat-icon>cloud_download</mat-icon><span>{{ t('importPrompt.import') }}</span>
                 </a>
               }
               @if (auth.isAuthenticated()) {
-                <button mat-stroked-button (click)="customize()">
-                  <mat-icon>tune</mat-icon>{{ t('customize.action') }}
+                <button mat-stroked-button class="short" (click)="customize()">
+                  <mat-icon>tune</mat-icon><span>{{ t('customize.action') }}</span>
                 </button>
                 <button mat-stroked-button (click)="toggleFollow()">
                   <mat-icon>{{ following() ? 'check' : 'add' }}</mat-icon>
@@ -288,6 +292,32 @@ import { ImportPrompt } from './import-prompt';
       }
     }
     @media (max-width: 599px) {
+      /* En una fila (ADR-222): los dos que se usan poco, solo con su icono */
+      .head {
+        padding: 16px;
+        > div:not(.actions, .backdrop) {
+          flex: 1 1 140px;
+        }
+      }
+      .actions {
+        margin-left: 0;
+        flex-wrap: nowrap;
+      }
+      .short {
+        min-width: 48px;
+        padding: 0 12px;
+        mat-icon {
+          margin: 0;
+        }
+        span {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+          white-space: nowrap;
+        }
+      }
       /* En el móvil, un lanzador de cuatro en fila (ADR-170): todas las secciones del hobby a
          la vista y a un toque, como los accesos de un móvil. Antes iban en una tira escondida. */
       .sections {

@@ -30,7 +30,9 @@ export interface MenuTile {
         [attr.aria-current]="rla.isActive || tile.active ? 'page' : null"
         (click)="picked.emit()"
       >
-        <mat-icon aria-hidden="true" [style.color]="tile.color">{{ tile.icon }}</mat-icon>
+        <mat-icon aria-hidden="true" class="hc-hobby-icon" [style.--hc-icon]="tile.color">{{
+          tile.icon
+        }}</mat-icon>
         <span>{{ tile.label }}</span>
       </a>
     }

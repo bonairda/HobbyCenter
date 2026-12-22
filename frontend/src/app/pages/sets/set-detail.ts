@@ -1,3 +1,4 @@
+import { onPhone } from '../../shared/screen';
 import { BackLink } from '../../shared/back-link';
 import { keepSignals } from '../../core/navigation/back.service';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
@@ -88,9 +89,22 @@ const MAX_MARKS = 500;
         }
       } @else {
         @let s = summary()!;
-        <a class="back" mat-button [hcBack]="['/h', hobby(), 'lists']">
-          <mat-icon>arrow_back</mat-icon>{{ t('sets.titlePublic') }}
-        </a>
+        <div class="top">
+          <a class="back" mat-button [hcBack]="['/h', hobby(), 'lists']">
+            <mat-icon>arrow_back</mat-icon>{{ t('sets.titlePublic') }}
+          </a>
+          @if (tucks()) {
+            <button
+              mat-button
+              type="button"
+              class="hc-labelled"
+              [attr.aria-expanded]="options()"
+              (click)="options.set(!options())"
+            >
+              <mat-icon>tune</mat-icon>{{ t('sets.options') }}
+            </button>
+          }
+        </div>
         <header class="head">
           <div class="info">
             <h1 class="page-title">{{ s.name }}</h1>
@@ -161,7 +175,11 @@ const MAX_MARKS = 500;
         }
 
         @if (auth.isAuthenticated()) {
-          <section class="follow" [attr.aria-label]="t('sets.followTitle')">
+          <section
+            class="follow"
+            [class.tucked]="tucked()"
+            [attr.aria-label]="t('sets.followTitle')"
+          >
             @if (!s.follow) {
               <button mat-flat-button type="button" (click)="follow(false, null, false)">
                 <mat-icon>bookmark_add</mat-icon>{{ t('sets.follow') }}
@@ -247,7 +265,7 @@ const MAX_MARKS = 500;
           }
 
           @if (s.mine) {
-            <section class="own" [attr.aria-label]="t('sets.ownTitle')">
+            <section class="own" [class.tucked]="tucked()" [attr.aria-label]="t('sets.ownTitle')">
               <mat-form-field subscriptSizing="dynamic" class="add">
                 <mat-label>{{ t('sets.addCards') }}</mat-label>
                 <mat-icon matPrefix>add</mat-icon>
@@ -285,6 +303,7 @@ const MAX_MARKS = 500;
           <div class="filters">
             @if (auth.isAuthenticated()) {
               <mat-button-toggle-group
+                hideSingleSelectionIndicator
                 [value]="filter()"
                 (change)="filter.set($event.value)"
                 [attr.aria-label]="t('sets.filterLabel')"
@@ -300,7 +319,7 @@ const MAX_MARKS = 500;
               </mat-button-toggle-group>
             }
             @if (rarities().length > 1) {
-              <mat-form-field subscriptSizing="dynamic" class="rarity">
+              <mat-form-field subscriptSizing="dynamic" class="rarity" [class.tucked]="tucked()">
                 <mat-label>{{ t('sets.rarity') }}</mat-label>
                 <mat-select [value]="rarity()" (selectionChange)="rarity.set($event.value)">
                   <mat-option [value]="null">{{ t('sets.allRarities') }}</mat-option>
@@ -313,7 +332,11 @@ const MAX_MARKS = 500;
           </div>
 
           @if (auth.isAuthenticated() && !choosing()) {
-            <form class="bulk" (submit)="$event.preventDefault(); markNumbers(nums.value, true)">
+            <form
+              class="bulk"
+              [class.tucked]="tucked()"
+              (submit)="$event.preventDefault(); markNumbers(nums.value, true)"
+            >
               <mat-form-field subscriptSizing="dynamic">
                 <mat-label>{{ t('sets.byNumbers') }}</mat-label>
                 <input #nums matInput [placeholder]="t('sets.byNumbersHint')" />
@@ -561,8 +584,26 @@ const MAX_MARKS = 500;
       font: var(--mat-sys-label-medium);
       font-variant-numeric: tabular-nums;
     }
-    .follow,
-    .own {
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      .back {
+        margin-block: 0;
+      }
+    }
+    /* Móvil (ADR-222): recogido tras «Opciones»; en una lista propia, añadir cartas sigue a mano */
+    .tucked:not(.own),
+    .own.tucked > :not(.add) {
+      display: none;
+    }
+    .own.tucked {
+      padding: 0;
+      background: none;
+    }
+    .follow:not(.tucked),
+    .own:not(.tucked) {
       padding: 12px;
       border-radius: var(--hc-radius);
       background: var(--mat-sys-surface-container-low);
@@ -583,6 +624,27 @@ const MAX_MARKS = 500;
       p {
         flex: 1 1 240px;
         margin: 0;
+      }
+    }
+    @media (max-width: 599.98px) {
+      .head {
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      .progress {
+        flex: 1 1 100%;
+      }
+      .money {
+        gap: 2px 14px;
+        margin-bottom: 12px;
+        div {
+          flex-direction: row;
+          align-items: baseline;
+          gap: 4px;
+        }
+        strong {
+          font: var(--mat-sys-title-small);
+        }
       }
     }
     .due {
@@ -806,6 +868,13 @@ export class SetDetail {
   private readonly numbers = computed(
     () => new Map(this.members().map((m, i) => [m.item.id, memberNumber(m, i)])),
   );
+  /** En el móvil, lo que no es marcar va tras «Opciones» (ADR-222); vacía, sale todo. */
+  private readonly phone = onPhone();
+  protected readonly options = signal(false);
+  protected readonly tucks = computed(
+    () => this.phone() && this.auth.isAuthenticated() && this.members().length > 0,
+  );
+  protected readonly tucked = computed(() => this.tucks() && !this.options());
   protected readonly visible = computed(() => {
     const f = this.filter();
     const r = this.rarity();
@@ -869,6 +938,7 @@ export class SetDetail {
 
   protected startChoosing(): void {
     this.filter.set('all');
+    this.options.set(false);
     this.choosing.set(true);
   }
 

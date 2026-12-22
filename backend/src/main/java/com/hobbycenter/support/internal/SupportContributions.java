@@ -1,5 +1,9 @@
 package com.hobbycenter.support.internal;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -11,6 +15,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 
+import com.hobbycenter.identity.StaffDirectory;
+import com.hobbycenter.shared.i18n.I18n;
+import com.hobbycenter.support.internal.SupportDtos.SupportStatus;
 import com.hobbycenter.files.FileReferences;
 import com.hobbycenter.identity.PersonalDataContributor;
 import com.hobbycenter.identity.events.IdentityEvents.UserAnonymized;
@@ -26,10 +33,21 @@ import com.hobbycenter.shared.inbox.InboxSource;
 class SupportContributions
 		implements InboxSource, AdminMetrics, AdminUserFacts, FileReferences, PersonalDataContributor {
 
+	private static final String LAST = """
+			SELECT t.id, t.user_id, t.title, t.body, t.status, t.note, t.created_at, t.moved_at, t.moved_by,
+			       m.author_id, m.body AS said, m.created_at AS said_at
+			FROM support_tickets t
+			LEFT JOIN LATERAL (SELECT author_id, body, created_at FROM support_messages WHERE ticket_id = t.id
+			                   ORDER BY id DESC LIMIT 1) m ON true
+			""";
+
 	private final JdbcClient jdbc;
 
-	SupportContributions(JdbcClient jdbc) {
+	private final StaffDirectory staff;
+
+	SupportContributions(JdbcClient jdbc, StaffDirectory staff) {
 		this.jdbc = jdbc;
+		this.staff = staff;
 	}
 
 	@Override
@@ -37,20 +55,53 @@ class SupportContributions
 		return "SUPPORT";
 	}
 
+	/**
+	 * Las propias con alguna respuesta o cambio de estado y, para quien atiende, las que esperan o en las
+	 * que ha intervenido. Cuenta lo último que pasó: un mensaje, un cambio del equipo o la apertura (ADR-225).
+	 */
 	@Override
 	public List<InboxThread> threads(UUID userId, int limit) {
-		return jdbc.sql("""
-				SELECT t.id, t.title, m.author_id, m.body, m.created_at FROM support_tickets t
-				JOIN LATERAL (SELECT author_id, body, created_at FROM support_messages WHERE ticket_id = t.id
-				              ORDER BY id DESC LIMIT 1) m ON true
-				WHERE t.user_id = :u ORDER BY m.created_at DESC LIMIT :limit
-				""").param("u", userId).param("limit", limit).query((rs, n) -> {
-			UUID id = rs.getObject("id", UUID.class);
-			String body = rs.getString("body").replaceAll("\\s+", " ").strip();
-			return new InboxThread(source(), id, rs.getString("title"), null,
-					body.length() > 140 ? body.substring(0, 139) + "…" : body, rs.getObject("author_id", UUID.class),
-					rs.getTimestamp("created_at").toInstant(), "/support/" + id, "support_agent");
-		}).list();
+		List<InboxThread> out = new ArrayList<>(jdbc.sql(LAST + """
+				WHERE t.user_id = :u AND (m.created_at IS NOT NULL OR t.moved_at IS NOT NULL)
+				ORDER BY GREATEST(m.created_at, t.moved_at) DESC LIMIT :limit
+				""").param("u", userId).param("limit", limit).query((rs, n) -> thread(rs, userId, false)).list());
+		if (staff.withPermission(SupportService.MANAGE).contains(userId)) {
+			out.addAll(jdbc.sql(LAST + """
+					WHERE t.user_id <> :u AND (t.awaiting_staff OR t.moved_by IN (t.user_id, :u)
+					   OR EXISTS (SELECT 1 FROM support_messages x WHERE x.ticket_id = t.id AND x.author_id = :u))
+					ORDER BY GREATEST(m.created_at, t.moved_at, t.created_at) DESC LIMIT :limit
+					""").param("u", userId).param("limit", limit).query((rs, n) -> thread(rs, userId, true)).list());
+		}
+		return out;
+	}
+
+	private InboxThread thread(ResultSet rs, UUID me, boolean forStaff) throws SQLException {
+		UUID id = rs.getObject("id", UUID.class);
+		UUID owner = rs.getObject("user_id", UUID.class);
+		Timestamp said = rs.getTimestamp("said_at");
+		Timestamp moved = rs.getTimestamp("moved_at");
+		String body = rs.getString("body");
+		UUID author = owner;
+		Timestamp at = rs.getTimestamp("created_at");
+		if (moved != null && (said == null || moved.after(said))) {
+			String note = rs.getString("note");
+			body = I18n.resolve(SupportStatus.valueOf(rs.getString("status")).label) + (note == null ? "" : ": " + note);
+			author = rs.getObject("moved_by", UUID.class);
+			at = moved;
+		}
+		else if (said != null) {
+			body = rs.getString("said");
+			author = rs.getObject("author_id", UUID.class);
+			at = said;
+		}
+		if (forStaff && !owner.equals(author) && !me.equals(author)) {
+			// Ya la lleva alguien del equipo: no es algo por leer
+			author = null;
+		}
+		String line = body.replaceAll("\\s+", " ").strip();
+		return new InboxThread(source(), id, rs.getString("title"), forStaff ? owner : null,
+				line.length() > 140 ? line.substring(0, 139) + "…" : line, author, at.toInstant(),
+				(forStaff ? "/admin/support/" : "/support/") + id, "support_agent");
 	}
 
 	@Override

@@ -10,10 +10,18 @@ public final class SupportEvents {
 	}
 
 	/**
-	 * Algo nuevo para el equipo: una solicitud o una respuesta de la persona.
+	 * Algo nuevo para el equipo: una solicitud, una respuesta de la persona o que la da por solucionada.
 	 * @param staffIds quien puede atenderla (sin su autor)
+	 * @param repeated ya la tenía pendiente: solo se mueve la burbuja de mensajes, sin otro aviso
 	 */
-	public record SupportNeedsAttention(Set<UUID> staffIds, UUID ticketId, String title, boolean reply) {
+	public record SupportNeedsAttention(Set<UUID> staffIds, UUID ticketId, String title, StaffNews news,
+			boolean repeated) {
+	}
+
+	public enum StaffNews {
+
+		OPENED, REPLIED, CLOSED
+
 	}
 
 	/** El equipo ha respondido a la persona. */

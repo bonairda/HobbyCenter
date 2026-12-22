@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.hobbycenter.collection.ItemPrices.PriceOrigin;
 import com.hobbycenter.collection.RecordPreferences;
 import com.hobbycenter.collection.RecordPreferences.Preferences;
 import com.hobbycenter.shared.pricing.ExchangeRates;
@@ -38,10 +39,14 @@ class ItemPricesController {
 		this.prices = prices;
 	}
 
-	/** @param nowCents lo que valdría hoy, si ha subido o bajado como la carta */
+	/**
+	 * @param nowCents lo que valdría hoy, si ha subido o bajado como la carta
+	 * @param basedOn apuntes de otros (SHARED) o cartas parecidas (ESTIMATED) de los que sale
+	 */
 	record LanguagePriceView(@Schema(requiredMode = REQUIRED) String language, @Schema(requiredMode = REQUIRED) String currency,
 			@Schema(requiredMode = REQUIRED) long cents, @Schema(requiredMode = REQUIRED) long nowCents,
-			@Schema(requiredMode = REQUIRED) LocalDate notedOn) {
+			LocalDate notedOn, @Schema(requiredMode = REQUIRED) PriceOrigin origin,
+			@Schema(requiredMode = REQUIRED) int basedOn) {
 	}
 
 	/** @param cents null, se borra */
@@ -64,7 +69,8 @@ class ItemPricesController {
 		return prices.languagePrices(CurrentUser.id(), List.of(itemId))
 			.stream()
 			.map(p -> new LanguagePriceView(p.language(), p.currency(), p.cents(),
-					p.follow(now == null ? null : now.valueCents(), now == null ? null : now.currency()), p.notedOn()))
+					p.follow(now == null ? null : now.valueCents(), now == null ? null : now.currency()), p.notedOn(),
+					p.origin(), p.basedOn()))
 			.toList();
 	}
 

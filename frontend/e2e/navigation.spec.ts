@@ -292,6 +292,31 @@ test.describe('escanear en el móvil (ADR-151)', () => {
     await expect(bar.getByRole('button', { name: 'Wishlist' })).toBeVisible();
   });
 
+  test('móvil: en la colección y en una lista, lo mío sale antes que los filtros', async ({
+    page,
+  }) => {
+    await login(page, admin);
+    await page.goto('/h/gaming/collection');
+    const copies = page.getByRole('combobox', { name: 'Copias' });
+    const filters = page.getByRole('button', { name: /^Filtros y orden/ });
+    await expect(filters).toHaveAttribute('aria-expanded', 'false');
+    await expect(copies).toBeHidden();
+    await filters.click();
+    await copies.click();
+    await page.getByRole('option', { name: /^Repetidos/ }).click();
+    await expect(page.getByRole('button', { name: 'Filtros y orden: 1 puesto' })).toBeVisible();
+    await page.getByRole('button', { name: 'Opciones de la colección' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Importar' })).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    await page.goto(`/h/gaming/lists/series:${ITEM_ID}`);
+    const goal = page.getByRole('button', { name: 'Ponerlo como objetivo' });
+    await expect(page.locator('li.tile').first()).toBeVisible();
+    await expect(goal).toBeHidden();
+    await page.getByRole('button', { name: 'Opciones', exact: true }).click();
+    await expect(goal).toBeVisible();
+  });
+
   test('sin permiso de cámara avisa y lo vuelve a pedir', async ({ page }) => {
     // Denegada la primera vez y permitida la segunda
     await page.addInitScript(() => {

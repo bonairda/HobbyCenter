@@ -13,6 +13,24 @@ Plantilla:
 
 ---
 
+## Lo tuyo, arriba (0.28.9) — 2026-12-22
+
+**Hecho** ([ADR-222](08-registro-decisiones.md#adr-222)), en el móvil:
+- **Colección y wishlist:** la primera carta sale a 365 px en vez de a unos 720.
+- **Expansiones y listas:** lo que se usa poco, tras «Opciones».
+- **Inicio del hobby:** los botones de la cabecera en una fila.
+- **Iconos de los hobbies:** los oscuros ya se ven en los menús, también en el ordenador.
+
+**Además**, en todas las pantallas:
+- **Precio por idioma sin apuntarlo** ([ADR-223](08-registro-decisiones.md#adr-223)): con lo que apuntan otros o estimado por expansión o juego.
+- **«Compras y ventas» en el menú principal** ([ADR-224](08-registro-decisiones.md#adr-224)).
+- **Ayuda y chats** ([ADR-225](08-registro-decisiones.md#adr-225)): avisos al abrir, responder y cerrar; burbuja siempre; lo cerrado no admite mensajes; mensajes seguidos agrupados.
+- **Arreglado:** los avisos no llegaban en directo con el service worker activo.
+
+**Sin probar:** en un móvil de verdad.
+
+---
+
 ## Escáner en directo y ventana para confirmar (0.28.8) — 2026-12-22
 
 **Hecho**, tras la primera prueba del propietario en su móvil:

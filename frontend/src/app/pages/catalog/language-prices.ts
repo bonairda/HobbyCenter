@@ -47,8 +47,8 @@ export function cardmarketIn(url: string | undefined, language: string): string 
 }
 
 /**
- * Lo que vale la carta en cada idioma (ADR-205). Las fuentes no lo dan: se mira en Cardmarket con un
- * toque, se apunta, y desde ahí sube y baja con el precio de la carta.
+ * Lo que vale la carta en cada idioma (ADR-205). Las fuentes no lo dan: sale de lo que apuntan otros o
+ * se estima con cartas parecidas (ADR-223). Si no cuadra, se mira en Cardmarket y se apunta.
  */
 @Component({
   selector: 'hc-language-prices',
@@ -69,16 +69,22 @@ export function cardmarketIn(url: string | undefined, language: string): string 
           <li>
             <span>{{ name(p.language) }}</span>
             <strong>{{ fmt(p.nowCents, p.currency) }}</strong>
-            @if (p.nowCents !== p.cents) {
+            @if (p.origin === 'ESTIMATED') {
+              <small>{{ t('languagePrices.estimated', { count: p.basedOn }) }}</small>
+            } @else if (p.origin === 'SHARED') {
+              <small>{{ t('languagePrices.shared', { count: p.basedOn }) }}</small>
+            } @else if (p.nowCents !== p.cents) {
               <small>{{ t('languagePrices.was', { amount: fmt(p.cents, p.currency) }) }}</small>
             }
-            <button
-              mat-icon-button
-              [attr.aria-label]="t('languagePrices.remove', { name: name(p.language) })"
-              (click)="save(p.language, null)"
-            >
-              <mat-icon>close</mat-icon>
-            </button>
+            @if (p.origin === 'MINE') {
+              <button
+                mat-icon-button
+                [attr.aria-label]="t('languagePrices.remove', { name: name(p.language) })"
+                (click)="save(p.language, null)"
+              >
+                <mat-icon>close</mat-icon>
+              </button>
+            }
           </li>
         }
       </ul>

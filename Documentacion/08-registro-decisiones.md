@@ -2787,3 +2787,42 @@ Falta medirlo en un móvil de verdad.
 **Contexto:** en el móvil quedaban pegados arriba el buscador del hobby, el juego y las pestañas: unos 146 px además de la barra. Las pestañas había que desplazarlas y «Más» abría una lista larga.
 
 **Decisión:** en el móvil `hc-hobby-tabs` es una fila de 57 px: un botón con la sección en la que se está y, en las cartas, el juego para cambiarlo. El botón abre todas las secciones en una cuadrícula (clase `hc-grid-menu` de `mobile.scss`). En el inicio del hobby, donde las secciones ya están en el lanzador ([ADR-172](#adr-172)), ese sitio es del buscador; en el resto se busca con «Buscar» de la barra de abajo. En el ordenador siguen las pestañas. Las pestañas principales que elige cada uno ([ADR-201](#adr-201)) o la administración ([ADR-164](#adr-164)) solo cuentan ahí: en el móvil salen todas.
+
+### ADR-222 · En el móvil, lo tuyo arriba <a id="adr-222"></a>
+**Contexto:** en el móvil, «Mi colección» enseñaba la primera carta a unos 720 px de 844: antes iban los botones, las cifras en fichas y los filtros. En las expansiones y listas pasaba algo parecido. En el inicio de un hobby los tres botones ocupaban hasta tres filas, y los iconos de color oscuro casi no se veían en el menú.
+
+**Decisión:** en pantallas de menos de 600 px (`onPhone()` de `shared/screen.ts`), lo que se usa poco va recogido:
+- **Colección y wishlist:** cifras en una línea, filtros y orden tras un botón al lado del buscador (`.filters-toggle`, con el número de filtros puestos), e importar y exportar en un menú. La primera carta sale a 365 px.
+- **Expansiones, series y listas:** a la vista, el progreso, las cifras y «Todas / Me faltan / Las tengo / Repetidas»; el resto, tras «Opciones» (`.tucked`). En una lista propia, añadir cartas sigue a la vista, y si está vacía no se recoge nada.
+- **Inicio del hobby:** los botones en una fila; importar y personalizar, solo con su icono y su nombre para el lector de pantalla.
+- **Iconos de los hobbies en los menús** (`.hc-hobby-icon`): su mismo color con una claridad mínima en tema oscuro y máxima en claro. Los que ya se veían no cambian.
+
+### ADR-223 · El precio por idioma sale solo <a id="adr-223"></a>
+**Contexto:** el precio por idioma ([ADR-205](#adr-205)) había que apuntarlo carta a carta. Ninguna de las fuentes gratuitas que se usan lo da. Poketrace dice tenerlo en parte y solo para Pokémon, desde 19,99 $ al mes; el propietario prefiere una estimación gratis (2026-12-22).
+
+**Decisión:** `LanguagePriceBook` lo busca en este orden:
+1. **Lo que apuntó la persona** (`MINE`).
+2. **Lo que apuntaron otros en esa carta** (`SHARED`): la mediana de lo que valía frente al precio de la carta, aplicada al de hoy. No se dice quién.
+3. **Estimado** (`ESTIMATED`): la mediana de las cartas de su expansión en ese idioma, con 3 apuntadas o más; si no, la de su juego, con 5 o más.
+
+Un apunte por debajo del 5 % o por encima de diez veces el precio de la carta se toma por errata y no cuenta para los demás. Lo que suelen valer se guarda 10 minutos en memoria. Se usa igual en la ficha, el valor de la colección, los intercambios y las compras conjuntas, y la ficha dice siempre de dónde sale.
+
+**Consecuencias:** es una aproximación y necesita unos pocos apuntes para arrancar; mientras, vale el precio de la carta. Si una fuente llega a dar precios por idioma, sustituye a los puntos 2 y 3.
+
+### ADR-224 · «Compras y ventas», en el menú principal <a id="adr-224"></a>
+**Contexto:** el propietario no encontraba dónde ver sus compras y ventas de cartas. `/ledger` estaba en el menú del avatar, dentro de «Mi colección», y al lado había otro grupo llamado «Compras y ventas» que era del mercado.
+
+**Decisión:** `/ledger` pasa al menú principal. El grupo del avatar se llama «Mercado y pedidos», y `/marketplace/me`, «Mis anuncios y ofertas». Cada nombre sale una sola vez.
+
+### ADR-225 · Tickets que se cierran de verdad y burbuja de mensajes siempre <a id="adr-225"></a>
+**Contexto:** pide el propietario (2026-12-22) que abrir, responder y cerrar una solicitud avise según los ajustes de cada persona, que la burbuja de mensajes salga siempre, que en lo cerrado no se pueda escribir y que los mensajes seguidos de alguien se agrupen. Al probarlo salió un fallo antiguo: con el service worker activo, la conexión en directo de los avisos (`/me/notifications/stream`) no llegaba nunca a la página, porque el service worker espera a que la respuesta termine. Los avisos solo aparecían al recargar o con el sondeo.
+
+**Decisión:**
+- **En directo:** esa conexión se pide con `ngsw-bypass`. Al abrirse, y cada vez que se recupera, se vuelven a contar los chats sin leer.
+- **Burbuja:** el stream lleva un evento `chat`, aparte del contador de avisos. Se manda con cada mensaje (directo, mercado, reserva o ayuda) aunque la persona tenga ese aviso desactivado.
+- **Ayuda en la bandeja:** el hilo cuenta lo último que pasó: un mensaje, un cambio de estado o de la respuesta visible (`moved_at`, `moved_by`) o, para el equipo, la apertura. El equipo ve en sus mensajes lo que espera y lo que ha atendido; lo que ya lleva otra persona del equipo no cuenta como sin leer.
+- **Avisos:** `SUPPORT_CLOSED`, nuevo, para el equipo cuando su autor la da por solucionada. Cambiar la respuesta visible avisa como cualquier respuesta. `SUPPORT_STATUS` dice el estado.
+- **Cerrada (`DONE` o `DECLINED`), no se escribe:** 422 `support-closed` para su autor y para el equipo. Su autor tiene «Abrir otra»; el equipo puede reabrirla cambiando el estado. Sustituye a «responder la reabre» de [ADR-122](#adr-122).
+- **Chats:** en todos (directos, mercado, reservas y ayuda), los mensajes seguidos de una persona con menos de una hora entre ellos forman un bloque, con la hora solo en el último. Los propios no llevan «Tú»: ya se ve por el lado y el color, y el lector de pantalla lo dice.
+
+**Consecuencias:** una respuesta larga del servidor que no termina (SSE) lleva siempre `ngsw-bypass`.

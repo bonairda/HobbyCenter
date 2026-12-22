@@ -1,7 +1,7 @@
 import { BackLink } from '../../shared/back-link';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import {} from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -29,6 +29,7 @@ import { isClosed, isIdea, SupportBody, SupportTags, SupportThread } from './sup
     MatButtonModule,
     MatIconModule,
     MatProgressBarModule,
+    RouterLink,
     TranslocoDirective,
     SupportBody,
     SupportTags,
@@ -91,15 +92,17 @@ import { isClosed, isIdea, SupportBody, SupportTags, SupportThread } from './sup
           }
         </div>
         @if (v.ticket.mine) {
-          @if (closed() && !idea()) {
-            <p class="hint">{{ t('support.reopenHint') }}</p>
-          }
           <hc-support-thread
             [messages]="v.messages"
+            [closed]="closed()"
             [busy]="busy()"
             [(draft)]="draft"
             (send)="reply($event)"
-          />
+          >
+            <a mat-stroked-button routerLink="/support/new" [queryParams]="{ kind: v.ticket.kind }">
+              <mat-icon>add</mat-icon>{{ t('support.openAnother') }}
+            </a>
+          </hc-support-thread>
         }
       } @else {
         <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
@@ -140,9 +143,6 @@ import { isClosed, isIdea, SupportBody, SupportTags, SupportThread } from './sup
         white-space: pre-wrap;
       }
     }
-    .hint {
-      color: var(--mat-sys-on-surface-variant);
-    }
   `,
 })
 export class SupportTicket {
@@ -162,8 +162,8 @@ export class SupportTicket {
   constructor() {
     effect(() => {
       this.id();
-      // Una respuesta del equipo llega como aviso: se recarga
-      this.notifications.pushes();
+      // Una respuesta o un cierre del equipo: se recarga
+      this.notifications.chats();
       untracked(() => void this.load());
     });
   }
@@ -214,7 +214,7 @@ export class SupportTicket {
       if (id !== this.id()) return;
       this.view.set(view);
       this.notFound.set(false);
-      if (view.ticket.mine && view.messages.length) this.inbox.read('SUPPORT', id);
+      if (view.ticket.mine) this.inbox.read('SUPPORT', id);
     } catch {
       if (id === this.id() && this.view()?.ticket.id !== id) this.notFound.set(true);
     }

@@ -19,7 +19,7 @@ describe('MessagesService', () => {
       isAuthenticated: signal(authenticated),
       impersonating: signal(impersonating ? { username: 'x', until: 0 } : null),
     };
-    const notifications = { pushes: signal(0) };
+    const notifications = { pushes: signal(0), chats: signal(0) };
     TestBed.configureTestingModule({
       providers: [
         ...commonProviders(api),
@@ -40,6 +40,14 @@ describe('MessagesService', () => {
     expect(api.callsTo(markInboxThreadRead)).toEqual([
       { body: { source: 'MARKETPLACE', threadId: 't1' } },
     ]);
+  });
+
+  it('recounts when something arrives in a chat, with or without a notification', async () => {
+    const { api, service, notifications } = setup(true);
+    await vi.waitFor(() => expect(service.unread()).toBe(3));
+    notifications.chats.set(1);
+    TestBed.tick();
+    await vi.waitFor(() => expect(api.callsTo(countMyUnreadThreads)).toHaveLength(2));
   });
 
   it('stays at zero signed out and does not mark reads while viewing as someone else', async () => {

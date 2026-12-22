@@ -1,7 +1,5 @@
 package com.hobbycenter.collection.internal;
 
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.sql.Types;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -41,7 +39,11 @@ class ItemPricesService implements ItemPrices, RecordPreferences {
 
 	private final Clock clock;
 
-	ItemPricesService(JdbcClient jdbc, ValuationService valuation, ItemCatalog items, HobbyRules rules, Clock clock) {
+	private final LanguagePriceBook book;
+
+	ItemPricesService(JdbcClient jdbc, ValuationService valuation, ItemCatalog items, HobbyRules rules, Clock clock,
+			LanguagePriceBook book) {
+		this.book = book;
 		this.jdbc = jdbc;
 		this.valuation = valuation;
 		this.items = items;
@@ -68,12 +70,9 @@ class ItemPricesService implements ItemPrices, RecordPreferences {
 	@Override
 	@Transactional(readOnly = true)
 	public List<LanguagePrice> languagePrices(UUID userId, Collection<UUID> itemIds) {
-		return itemIds.isEmpty() ? List.of()
-				: jdbc.sql("SELECT * FROM card_language_prices WHERE user_id = :u AND item_id IN (:ids) ORDER BY language")
-					.param("u", userId)
-					.param("ids", itemIds)
-					.query(ItemPricesService::noted)
-					.list();
+		Map<UUID, UUID> plain = new HashMap<>();
+		itemIds.forEach(i -> plain.put(i, null));
+		return book.prices(userId, itemIds, valuation.estimates(plain));
 	}
 
 	/** @param cents null o 0 = se borra */
@@ -84,6 +83,7 @@ class ItemPricesService implements ItemPrices, RecordPreferences {
 				|| rules.contentType(item.contentTypeId()).filter(t -> t.setGrouping() != null).isEmpty()) {
 			throw ApiException.badRequest("validation", "language: cards only, one of " + CARD_LANGUAGES);
 		}
+		book.changed();
 		if (cents == null || cents == 0) {
 			jdbc.sql("DELETE FROM card_language_prices WHERE user_id = :u AND item_id = :i AND language = :l")
 				.param("u", userId)
@@ -118,12 +118,6 @@ class ItemPricesService implements ItemPrices, RecordPreferences {
 		Map<UUID, UUID> one = new HashMap<>();
 		one.put(itemId, null);
 		return valuation.estimates(one).get(itemId);
-	}
-
-	static LanguagePrice noted(ResultSet rs, int n) throws SQLException {
-		return new LanguagePrice(rs.getObject("item_id", UUID.class), rs.getString("language"), rs.getString("currency"),
-				rs.getLong("cents"), rs.getObject("market_cents", Long.class), rs.getString("market_currency"),
-				rs.getObject("noted_on", LocalDate.class));
 	}
 
 	// --- Preferencias ----------------------------------------------------------------------------

@@ -150,7 +150,11 @@ class LedgerTradesTests {
 			assertThat(json).extractingPath("$[0].cents").isEqualTo(800);
 			assertThat(json).extractingPath("$[0].nowCents").isEqualTo(1200);
 		});
-		assertThat(send(bob, "GET", prices, null)).bodyJson().extractingPath("$.length()").isEqualTo(0);
+		// A los demás les sale lo mismo, sin apuntarlo (ADR-223)
+		assertThat(send(bob, "GET", prices, null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$[0].origin").isEqualTo("SHARED");
+			assertThat(json).extractingPath("$[0].nowCents").isEqualTo(1200);
+		});
 		assertThat(send(ana, "GET", "/api/v1/me/items/value", null)).bodyJson().extractingPath("$.valueCents").isEqualTo(1200 * 2 + 1500);
 		assertThat(send(ana, "GET", MINE + "/quotes?itemIds=" + card, null)).bodyJson().satisfies(json -> {
 			assertThat(json).extractingPath("$[0].unitCents").isEqualTo(1500);
@@ -158,6 +162,38 @@ class LedgerTradesTests {
 		});
 		assertThat(send(ana, "PUT", prices + "/ES", "{}")).hasStatus(HttpStatus.NO_CONTENT);
 		assertThat(send(ana, "GET", prices, null)).bodyJson().extractingPath("$.length()").isEqualTo(0);
+	}
+
+	@Test
+	void theRestOfTheExpansionIsEstimatedInThatLanguage() {
+		AuthTestSupport auth = new AuthTestSupport(mvc, mail);
+		LoggedIn ana = auth.registerVerifyAndLogin();
+		LoggedIn bob = auth.registerVerifyAndLogin();
+		String set = "Set-" + UUID.randomUUID();
+		String notes = "/api/v1/me/items/%s/language-prices";
+		UUID mine = inSet(card("Sin apuntar", 5000), set);
+		ok(send(bob, "PUT", "/api/v1/me/items/" + mine, "{\"inCollection\":true,\"quantity\":2,\"languages\":{\"KO\":1}}"));
+		// Al 60 %, al 50 % y al 70 %, y una errata que no cuenta
+		for (int cents : new int[] { 600, 500, 700 }) {
+			assertThat(send(bob, "GET", notes.formatted(mine), null)).bodyJson().extractingPath("$.length()").isEqualTo(0);
+			UUID other = inSet(card("Apuntada", 1000), set);
+			assertThat(send(ana, "PUT", notes.formatted(other) + "/KO", "{\"cents\":" + cents + "}")).hasStatus(HttpStatus.NO_CONTENT);
+		}
+		UUID typo = inSet(card("Errata", 1000), set);
+		assertThat(send(ana, "PUT", notes.formatted(typo) + "/KO", "{\"cents\":900000}")).hasStatus(HttpStatus.NO_CONTENT);
+		assertThat(send(bob, "GET", notes.formatted(mine), null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.length()").isEqualTo(1);
+			assertThat(json).extractingPath("$[0].origin").isEqualTo("ESTIMATED");
+			assertThat(json).extractingPath("$[0].basedOn").isEqualTo(3);
+			assertThat(json).extractingPath("$[0].nowCents").isEqualTo(3000);
+		});
+		assertThat(send(bob, "GET", "/api/v1/me/items/value", null)).bodyJson().extractingPath("$.valueCents").isEqualTo(3000 + 5000);
+		// Lo que apunta uno manda
+		assertThat(send(bob, "PUT", notes.formatted(mine) + "/KO", "{\"cents\":4000}")).hasStatus(HttpStatus.NO_CONTENT);
+		assertThat(send(bob, "GET", notes.formatted(mine), null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$[0].origin").isEqualTo("MINE");
+			assertThat(json).extractingPath("$[0].nowCents").isEqualTo(4000);
+		});
 	}
 
 	@Test
@@ -230,6 +266,14 @@ class LedgerTradesTests {
 	private String body(MvcTestResult r) {
 		ok(r);
 		return AuthTestSupport.contentOf(r.getResponse());
+	}
+
+	private UUID inSet(UUID card, String set) {
+		jdbc.sql("UPDATE items SET attributes = jsonb_set(attributes, '{set}', to_jsonb(CAST(:s AS text))) WHERE id = :id")
+			.param("s", set)
+			.param("id", card)
+			.update();
+		return card;
 	}
 
 	private UUID card(String title, int cents) {

@@ -18,7 +18,10 @@ import { updateSupportTicket } from '../../api/fn/support-controller/update-supp
 import { AdminSupportTicketView } from '../../api/models/admin-support-ticket-view';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
+import { MessagesService } from '../../core/messages/messages.service';
+import { NotificationService } from '../../core/notifications/notification.service';
 import {
+  isClosed,
   isIdea,
   SUPPORT_KINDS,
   SUPPORT_STATUSES,
@@ -115,6 +118,7 @@ import {
         <hc-support-thread
           [messages]="v.detail.messages"
           [forStaff]="true"
+          [closed]="closed()"
           [busy]="busy()"
           [(draft)]="draft"
           (send)="answer($event)"
@@ -172,6 +176,8 @@ export class AdminSupportTicket {
   private readonly api = inject(Api);
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
+  private readonly inbox = inject(MessagesService);
+  private readonly notifications = inject(NotificationService);
   protected readonly language = inject(LanguageService);
 
   readonly id = input.required<string>();
@@ -192,11 +198,20 @@ export class AdminSupportTicket {
         void this.load(true);
       });
     });
+    // Llega algo nuevo: se ve sin perder lo que se esté editando
+    effect(() => {
+      if (this.notifications.chats()) untracked(() => void this.load(false));
+    });
   }
 
   protected idea(): boolean {
     const v = this.view();
     return !!v && isIdea(v.detail.ticket.kind);
+  }
+
+  protected closed(): boolean {
+    const v = this.view();
+    return !!v && isClosed(v.detail.ticket.status);
   }
 
   /** Algo enviado en privado no se puede convertir en una idea pública. */
@@ -241,6 +256,7 @@ export class AdminSupportTicket {
     try {
       const view = await this.api.invoke(getAdminSupportTicket, { id: this.id() });
       this.view.set(view);
+      this.inbox.read('SUPPORT', view.detail.ticket.id);
       if (resetForm) {
         this.status = view.detail.ticket.status;
         this.kind = view.detail.ticket.kind;

@@ -292,21 +292,33 @@ class NotificationListeners {
 
 	@ApplicationModuleListener
 	void on(com.hobbycenter.support.SupportEvents.SupportNeedsAttention e) {
-		Map<String, Object> payload = Map.of("title", e.title(), "ticketId", e.ticketId().toString(), "reply", e.reply());
-		e.staffIds().forEach(id -> notify(id, NotificationType.SUPPORT_NEW, null, payload));
+		NotificationType type = e.news() == com.hobbycenter.support.SupportEvents.StaffNews.CLOSED
+				? NotificationType.SUPPORT_CLOSED : NotificationType.SUPPORT_NEW;
+		Map<String, Object> payload = Map.of("title", e.title(), "ticketId", e.ticketId().toString(), "news",
+				e.news().name());
+		e.staffIds().forEach(id -> {
+			if (!e.repeated()) {
+				notify(id, type, null, payload);
+			}
+			stream.chat(id);
+		});
 	}
 
 	@ApplicationModuleListener
 	void on(com.hobbycenter.support.SupportEvents.SupportReplied e) {
 		notify(e.recipientId(), NotificationType.SUPPORT_REPLY, null,
 				Map.of("title", e.title(), "ticketId", e.ticketId().toString()));
+		stream.chat(e.recipientId());
 	}
 
 	@ApplicationModuleListener
 	void on(com.hobbycenter.support.SupportEvents.SupportStatusChanged e) {
 		Map<String, Object> payload = Map.of("title", e.title(), "ticketId", e.ticketId().toString(), "status",
 				e.status());
-		e.recipientIds().forEach(id -> notify(id, NotificationType.SUPPORT_STATUS, null, payload));
+		e.recipientIds().forEach(id -> {
+			notify(id, NotificationType.SUPPORT_STATUS, null, payload);
+			stream.chat(id);
+		});
 	}
 
 	// --- Premium (Fase 14): sin actor; enlazan a Ajustes › Suscripción ---------------------
@@ -369,6 +381,7 @@ class NotificationListeners {
 	void on(MessagePosted e) {
 		notify(e.recipientId(), NotificationType.MARKETPLACE_MESSAGE, e.actorId(),
 				Map.of("title", e.title(), "transactionId", e.transactionId().toString()));
+		stream.chat(e.recipientId());
 	}
 
 	@ApplicationModuleListener
@@ -403,12 +416,14 @@ class NotificationListeners {
 	void on(com.hobbycenter.messaging.MessagingEvents.DirectMessageSent e) {
 		notify(e.recipientId(), NotificationType.DIRECT_MESSAGE, e.actorId(),
 				Map.of("conversationId", e.conversationId().toString()));
+		stream.chat(e.recipientId());
 	}
 
 	@ApplicationModuleListener
 	void on(ReservationMessagePosted e) {
 		notify(e.recipientId(), NotificationType.SHOP_MESSAGE, e.actorId(),
 				Map.of("title", e.title(), "shop", e.shopName(), "reservationId", e.reservationId().toString()));
+		stream.chat(e.recipientId());
 	}
 
 	private static Map<String, Object> community(String slug, UUID topicId, UUID postId, String title) {

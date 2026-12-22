@@ -64,6 +64,11 @@ html:has(.shell__bottom-nav) {
         flex-basis: 100%;
       }
 
+      // Con los filtros recogidos (ADR-222), su botón va al lado del buscador
+      &:has(> .filters-toggle) > .search.mat-mdc-form-field {
+        flex: 1 1 calc(100% - 58px);
+      }
+
       // Conmutadores (Todo / Venta / Intercambio): toda la fila, opciones a partes iguales
       > .mat-button-toggle-group {
         flex: 1 1 100%;

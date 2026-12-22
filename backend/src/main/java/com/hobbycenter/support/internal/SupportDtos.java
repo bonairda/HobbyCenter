@@ -4,6 +4,7 @@ import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -33,7 +34,16 @@ final class SupportDtos {
 
 	enum SupportStatus {
 
-		NEW, REVIEWING, PLANNED, IN_PROGRESS, WAITING, DONE, DECLINED;
+		NEW("Nueva", "New"), REVIEWING("En revisión", "Under review"), PLANNED("Planificada", "Planned"),
+		IN_PROGRESS("En marcha", "In progress"), WAITING("Esperando respuesta", "Waiting for a reply"),
+		DONE("Resuelta", "Solved"), DECLINED("No se hará", "Won't do");
+
+		/** Como en la web, para la bandeja de mensajes. */
+		final Map<String, String> label;
+
+		SupportStatus(String es, String en) {
+			this.label = Map.of("es", es, "en", en);
+		}
 
 		boolean closed() {
 			return this == DONE || this == DECLINED;
