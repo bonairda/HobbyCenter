@@ -698,6 +698,12 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 
 `POST /me/dashboards` admite `copyOf`, el id de un panel público.
 
+## 0.28.6 · Sin rutas nuevas
+
+- `hiddenBlocks` admite `QUEUE` y `GENRES` ([ADR-209](08-registro-decisiones.md#adr-209)).
+- En `rest.attributes` de una fuente, `=VALOR` es un valor fijo ([ADR-211](08-registro-decisiones.md#adr-211)).
+- Crear a la vez algo que ya existe responde 409 `version-conflict`, no 500 ([ADR-212](08-registro-decisiones.md#adr-212)).
+
 ## 0.28.5 · Intercambios, compras conjuntas y precio por idioma ([ADR-203](08-registro-decisiones.md#adr-203) a [ADR-208](08-registro-decisiones.md#adr-208))
 
 | Método | Ruta | Acceso | Descripción |

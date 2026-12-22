@@ -322,6 +322,12 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 - **Inicio de un hobby:** «Personalizar» elige sus pestañas y qué bloques salen. En Ajustes → Apariencia, el tamaño de las tarjetas y el ancho de la pantalla.
 - **`/admin/performance` «Rendimiento»**, en Sistema, junto a la auditoría.
 
+## 0.28.6 · Series, anime, manga y videojuegos ([ADR-209](08-registro-decisiones.md#adr-209))
+
+- **`/h/:hobby`:** cifras, «Continúa donde lo dejaste» con portadas grandes, «Tu cola» y, después, las invitaciones a importar o a poner un panel; tras lo más popular, «Explora por género».
+- **`/h/:hobby/tracking`:** portadas, progreso y color por estado.
+- **Ficha:** géneros y plataformas llevan al catálogo filtrado; la nota de la fuente, en un anillo.
+
 ## 0.28.5 · Intercambios, compras conjuntas y precio por idioma ([ADR-203](08-registro-decisiones.md#adr-203) a [ADR-206](08-registro-decisiones.md#adr-206))
 
 - **`/ledger/trades` y `/shop/:slug/ledger/trades` «Intercambios»**, pestaña de «Compras y ventas»: cada uno con lo dado y lo recibido, la diferencia de ese día y la de hoy, y su gráfica. `?new=1` abre la ventana y `?give=` la abre con esa carta.

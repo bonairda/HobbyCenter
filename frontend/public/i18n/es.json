@@ -1402,7 +1402,7 @@
       "detailHint": "Con {id} donde va el identificador",
       "detailResultPath": "Item del detalle en",
       "fields": "Campos",
-      "fieldsHint": "En qué campo de cada resultado está cada dato.",
+      "fieldsHint": "En qué campo de cada resultado está cada dato. En los atributos, con «=» delante es un valor fijo: =ONE_PIECE.",
       "field": {
         "idPath": "Identificador",
         "titlePath": "Título",
@@ -2079,7 +2079,17 @@
     },
     "inCollection": "En tu colección",
     "inWishlist": "En tu wishlist",
-    "rating": "Nota {{value}} de 10 ({{count}} reseñas)"
+    "rating": "Nota {{value}} de 10 ({{count}} reseñas)",
+    "facts": {
+      "episodes": "{count, plural, one {# episodio} other {# episodios}}",
+      "volumes": "{count, plural, one {# tomo} other {# tomos}}",
+      "chapters": "{count, plural, one {# capítulo} other {# capítulos}}",
+      "seasons": "{count, plural, one {# temporada} other {# temporadas}}",
+      "runtime": "{count, plural, other {# min}}",
+      "pages": "{count, plural, one {# página} other {# páginas}}",
+      "pieces": "{count, plural, one {# pieza} other {# piezas}}"
+    },
+    "sourceScore": "Nota en su web de datos: {{value}} de 100"
   },
   "catalog": {
     "sortPrice": "Más caros",
@@ -4386,7 +4396,13 @@
     "news": "Noticias",
     "communities": "Comunidades",
     "members": "{count, plural, one {# miembro} other {# miembros}}",
-    "market": "A la venta"
+    "market": "A la venta",
+    "left": "{count, plural, one {Te queda #} other {Te quedan #}}",
+    "upToDate": "Vas al día",
+    "finish": "Marcar {{title}} como «{{state}}»",
+    "queue": "Tu cola",
+    "genres": "Explora por género",
+    "titles": "{count, plural, one {# título} other {# títulos}}"
   },
   "quickTrack": {
     "group": "Marcar rápido",
@@ -4770,7 +4786,9 @@
       "COMMUNITIES": "Comunidades",
       "PEOPLE": "Personas como tú",
       "MARKET": "A la venta",
-      "RECOMMENDATIONS": "Te puede interesar"
+      "RECOMMENDATIONS": "Te puede interesar",
+      "QUEUE": "Tu cola",
+      "GENRES": "Explora por género"
     },
     "action": "Personalizar",
     "title": "A tu manera",

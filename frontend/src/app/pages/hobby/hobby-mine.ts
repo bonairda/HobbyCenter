@@ -10,19 +10,26 @@ import { Api } from '../../api/api';
 import { getMyItemStats } from '../../api/fn/collection-controller/get-my-item-stats';
 import { listMyItems } from '../../api/fn/collection-controller/list-my-items';
 import { saveMyItemProgress } from '../../api/fn/collection-controller/save-my-item-progress';
+import { patchMyItem } from '../../api/fn/collection-controller/patch-my-item';
 import { listMySets } from '../../api/fn/sets-controller/list-my-sets';
 import { CollectionStatsView } from '../../api/models/collection-stats-view';
 import { SetSummaryView } from '../../api/models/set-summary-view';
 import { UserItemView } from '../../api/models/user-item-view';
+import { MyItems } from '../../core/collection/my-items.service';
+import { QuickState, QuickTracking } from '../../core/collection/quick-tracking.service';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
 import { CoverPlaceholder } from '../../shared/cover-placeholder';
+import { ItemCard } from '../../shared/item-card';
+import { percentOf, reached, remaining } from '../../shared/item-progress';
 import { QuickAdd } from '../../shared/quick-add';
 
 /** Los mismos grupos que TrackingStates en el servidor (ADR-132). */
 const IN_PROGRESS = ['IN_PROGRESS', 'PLAYING', 'READING', 'WATCHING', 'BUILDING', 'PAINTING'];
 const PLANNED = ['PLANNED', 'BACKLOG', 'UNBUILT', 'SEALED'];
+/** Cuántas portadas de lo pendiente salen. */
+const QUEUE = 12;
 
 /**
  * Lo mío en el inicio de un hobby (ADR-142): mis cifras, por dónde voy, qué toca ahora y lo que
@@ -31,6 +38,7 @@ const PLANNED = ['PLANNED', 'BACKLOG', 'UNBUILT', 'SEALED'];
 @Component({
   selector: 'hc-hobby-mine',
   imports: [
+    ItemCard,
     QuickAdd,
     CoverPlaceholder,
     RouterLink,
@@ -120,7 +128,10 @@ const PLANNED = ['PLANNED', 'BACKLOG', 'UNBUILT', 'SEALED'];
           </div>
           <div class="continue">
             @for (u of current(); track u.itemId) {
-              <div class="going">
+              <article class="going">
+                @if (u.item?.coverUrl; as url) {
+                  <img class="glow" [src]="url" alt="" aria-hidden="true" loading="lazy" />
+                }
                 <a class="link" [routerLink]="['/h', hobby(), 'items', u.itemId]">
                   <span class="cover">
                     @if (u.item?.coverUrl) {
@@ -136,6 +147,11 @@ const PLANNED = ['PLANNED', 'BACKLOG', 'UNBUILT', 'SEALED'];
                         >{{ unit.label }} {{ reached(u)
                         }}{{ unit.total ? ' / ' + unit.total : '' }}</small
                       >
+                      @if (remaining(u); as left) {
+                        <small>{{ t('hobbyHome.left', { count: left }) }}</small>
+                      } @else if (unit.total) {
+                        <small class="up">{{ t('hobbyHome.upToDate') }}</small>
+                      }
                     }
                     @if (percent(u); as value) {
                       <mat-progress-bar
@@ -145,31 +161,57 @@ const PLANNED = ['PLANNED', 'BACKLOG', 'UNBUILT', 'SEALED'];
                     }
                   </span>
                 </a>
-                @if (u.units[0]; as unit) {
-                  @if (!unit.total || reached(u) < unit.total) {
+                <div class="does">
+                  @if (u.units[0] && remaining(u) !== 0) {
                     <button
-                      mat-icon-button
+                      mat-flat-button
                       type="button"
                       [disabled]="advancing() === u.itemId"
                       (click)="advance(u)"
                       [attr.aria-label]="
-                        t('hobbyHome.advance', { unit: unit.label, title: u.item?.title })
+                        t('hobbyHome.advance', { unit: u.units[0].label, title: u.item?.title })
                       "
                     >
-                      <mat-icon>add</mat-icon>
+                      <mat-icon>add</mat-icon>{{ u.units[0].label }}
+                    </button>
+                  } @else if (done(u); as state) {
+                    <button
+                      mat-flat-button
+                      type="button"
+                      [disabled]="advancing() === u.itemId"
+                      (click)="finish(u, state)"
+                      [attr.aria-label]="
+                        t('hobbyHome.finish', { state: state.label, title: u.item?.title })
+                      "
+                    >
+                      <mat-icon>{{ state.icon }}</mat-icon>{{ state.label }}
                     </button>
                   }
-                }
-                <hc-quick-add
-                  menuOnly
-                  [itemId]="u.itemId"
-                  [hobby]="hobby()"
-                  [contentType]="u.item?.contentType"
-                  [title]="u.item?.title ?? ''"
-                />
-              </div>
+                  <hc-quick-add
+                    menuOnly
+                    [itemId]="u.itemId"
+                    [hobby]="hobby()"
+                    [contentType]="u.item?.contentType"
+                    [title]="u.item?.title ?? ''"
+                  />
+                </div>
+              </article>
             } @empty {
               <p class="muted">{{ t('hobbyHome.nothingGoing') }}</p>
+            }
+          </div>
+        </section>
+      }
+
+      @if (queue().length && look.shows('QUEUE')) {
+        <section aria-labelledby="queue-title">
+          <div class="title">
+            <h2 id="queue-title">{{ t('hobbyHome.queue') }}</h2>
+            <a mat-button [routerLink]="['/h', hobby(), 'tracking']">{{ t('hobbyHome.all') }}</a>
+          </div>
+          <div class="queue">
+            @for (i of queue(); track i.id) {
+              <hc-item-card [item]="i" [quickTrack]="true" />
             }
           </div>
         </section>
@@ -208,6 +250,8 @@ export class HobbyMine {
   private readonly language = inject(LanguageService);
   private readonly snack = inject(MatSnackBar);
   private readonly transloco = inject(TranslocoService);
+  private readonly tracking = inject(QuickTracking);
+  private readonly mine = inject(MyItems);
 
   readonly hobby = input.required<string>();
   /** Código de la sección elegida (p. ej. un juego de cartas, ADR-124). */
@@ -229,6 +273,13 @@ export class HobbyMine {
   );
   protected readonly planned = computed(() =>
     this.tracked().filter((u) => PLANNED.includes(u.trackingStatus ?? '')),
+  );
+
+  /** Lo pendiente, con su portada: lo último que se apuntó, primero. */
+  protected readonly queue = computed(() =>
+    this.planned()
+      .flatMap((u) => (u.item ? [u.item] : []))
+      .slice(0, QUEUE),
   );
 
   constructor() {
@@ -273,15 +324,18 @@ export class HobbyMine {
     return states.reduce((n, code) => n + (by[code] ?? 0), 0);
   }
 
-  protected reached(u: UserItemView): number {
-    return Number(u.progress[u.units[0]?.key ?? ''] ?? 0);
-  }
+  protected readonly reached = reached;
+  protected readonly percent = percentOf;
+  protected readonly remaining = remaining;
 
-  /** Por dónde va, de 0 a 100; 0 si no se sabe cuánto tiene. */
-  protected percent(u: UserItemView): number {
-    const total = u.units[0]?.total;
-    if (total) return Math.min(100, (100 * this.reached(u)) / total);
-    return Number(u.progress['percent'] ?? 0);
+  /** El «terminado» de este hobby («Visto», «Completado»…). */
+  protected done(u: UserItemView): QuickState | undefined {
+    const type = u.item?.contentType;
+    return type
+      ? this.tracking
+          .forType(this.hobby(), type)()
+          ?.find((s) => s.kind === 'COMPLETED')
+      : undefined;
   }
 
   /** «¿Qué toca ahora?»: algo de lo pendiente, distinto del anterior si se puede. */
@@ -293,19 +347,54 @@ export class HobbyMine {
   }
 
   protected advance(u: UserItemView): void {
-    this.advancing.set(u.itemId);
-    this.api
-      .invoke(saveMyItemProgress, {
+    void this.change(
+      u,
+      this.api.invoke(saveMyItemProgress, {
         itemId: u.itemId,
-        body: { unit: u.units[0].key, value: this.reached(u) + 1 },
-      })
-      .then((saved) =>
-        this.tracked.update((all) => all.map((x) => (x.itemId === saved.itemId ? saved : x))),
-      )
-      .catch((e) =>
-        this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 }),
-      )
-      .finally(() => this.advancing.set(null));
+        body: { unit: u.units[0].key, value: reached(u) + 1 },
+      }),
+    );
+  }
+
+  protected finish(u: UserItemView, state: QuickState): void {
+    void this.change(
+      u,
+      this.api.invoke(patchMyItem, { itemId: u.itemId, body: { trackingStatus: state.code } }),
+      this.transloco.translate('quickTrack.done', { state: state.label }),
+    );
+  }
+
+  private async change(
+    u: UserItemView,
+    request: Promise<UserItemView>,
+    done?: string,
+  ): Promise<void> {
+    this.advancing.set(u.itemId);
+    try {
+      const saved = await request;
+      this.tracked.update((all) => all.map((x) => (x.itemId === saved.itemId ? saved : x)));
+      this.mine.setTracking(u.itemId, saved.trackingStatus ?? null);
+      if (done) {
+        // Un toque sin querer no debe sacarlo de aquí: se puede deshacer
+        this.snack
+          .open(done, this.transloco.translate('common.undo'), { duration: 6000 })
+          .onAction()
+          .subscribe(
+            () =>
+              void this.change(
+                u,
+                this.api.invoke(patchMyItem, {
+                  itemId: u.itemId,
+                  body: { trackingStatus: u.trackingStatus },
+                }),
+              ),
+          );
+      }
+    } catch (e) {
+      this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 5000 });
+    } finally {
+      this.advancing.set(null);
+    }
   }
 }
 

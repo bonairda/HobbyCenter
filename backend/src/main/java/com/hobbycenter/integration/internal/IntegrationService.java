@@ -168,6 +168,12 @@ class IntegrationService {
 	/** Sección de su hobby (p. ej. el juego de cartas) de lo que trae una integración, o null. */
 	String section(Integration i) {
 		CatalogConnector connector = connectors.get(i.getConnector());
+		if (connector instanceof GenericRestConnector) {
+			return catalog.contentType(i.getTargetContentTypeId())
+				.map(ContentTypeSummary::setGrouping)
+				.map(g -> GenericRestConnector.constant(i.getMapping(), g.group()))
+				.orElse(null);
+		}
 		return connector == null ? null : connector.section();
 	}
 

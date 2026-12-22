@@ -33,7 +33,7 @@ import tools.jackson.databind.json.JsonMapper;
  *   detailPath: "/cards/{id}",          detailResultPath: "data",
  *   popularPath: "/cards?page=1",       // opcional
  *   idPath, titlePath, descriptionPath, imagePath, yearPath, releaseDatePath, urlPath,
- *   attributes: {"rarity": "rarity", "set": "set.name"}
+ *   attributes: {"rarity": "rarity", "set": "set.name", "game": "=ONE_PIECE"}  // con «=», valor fijo
  * }
  * </pre>
  */
@@ -126,6 +126,13 @@ class GenericRestConnector implements CatalogConnector {
 		requirePublicHost(rest.baseUrl());
 	}
 
+	/** Valor fijo de un atributo en la configuración; null si sale de la respuesta o no está. */
+	static String constant(Map<String, Object> mapping, String attribute) {
+		String path = attribute == null || mapping == null || !(mapping.get("rest") instanceof Map<?, ?>) ? null
+				: Rest.of(mapping).attributes().get(attribute);
+		return path == null || !path.startsWith("=") ? null : path.substring(1).strip();
+	}
+
 	@Override
 	public void test(Map<String, String> credentials) {
 		// La prueba real la hace IntegrationService con la configuración (testWith)
@@ -177,7 +184,9 @@ class GenericRestConnector implements CatalogConnector {
 			}
 			Map<String, Object> attributes = new LinkedHashMap<>();
 			for (Map.Entry<String, String> a : rest.attributes().entrySet()) {
-				Object value = value(at(node, a.getValue()));
+				// «=ONE_PIECE»: un valor fijo, p. ej. el juego en una fuente de un solo juego de cartas (ADR-211)
+				Object value = a.getValue().startsWith("=") ? a.getValue().substring(1).strip()
+						: value(at(node, a.getValue()));
 				if (value != null) {
 					attributes.put(a.getKey(), value);
 				}

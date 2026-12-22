@@ -1,3 +1,5 @@
+import { ContentTypeView } from '../../api/models/content-type-view';
+import { HobbyGenres } from './hobby-genres';
 import { DatePipe } from '@angular/common';
 import { Component, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -37,6 +39,7 @@ const RAIL = 14;
     CoverPlaceholder,
     DatePipe,
     ItemCard,
+    HobbyGenres,
     RouterLink,
     MatButtonModule,
     MatIconModule,
@@ -56,6 +59,10 @@ const RAIL = 14;
             }
           </div>
         </section>
+      }
+
+      @if (look.shows('GENRES')) {
+        <hc-hobby-genres [hobby]="hobby()" [types]="types()" [items]="popular()" />
       }
 
       @if (upcoming().length && look.shows('UPCOMING')) {
@@ -205,6 +212,8 @@ export class HobbyDiscover {
 
   readonly hobby = input.required<string>();
   readonly section = input<HobbySectionNav | null>(null);
+  /** Tipos de contenido que se ven aquí (en Anime, solo el suyo). */
+  readonly types = input<ContentTypeView[]>([]);
   /** Portadas de lo más popular: el fondo de la cabecera. */
   readonly covers = output<string[]>();
 

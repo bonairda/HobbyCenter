@@ -129,8 +129,7 @@ export class AuthService {
   refresh(): Promise<boolean> {
     // El token de «ver como» no se renueva: al caducar, se vuelve a la sesión propia
     if (this.impersonating()) this.dropImpersonation();
-    this.refreshing ??= this.api
-      .invoke(refreshFn)
+    this.refreshing ??= oneTabAtATime(() => this.api.invoke(refreshFn))
       .then((token) => {
         this.setSession(token);
         return true;
@@ -313,4 +312,12 @@ export async function clearOfflineCopy(): Promise<void> {
   } catch {
     // sin acceso a las cachés: nada que borrar
   }
+}
+
+/**
+ * Las pestañas comparten la cookie y cada renovación la cambia: si dos la usan a la vez, la segunda
+ * parece un robo y el servidor cierra la sesión entera. Por turnos, cada una usa la nueva (ADR-212).
+ */
+function oneTabAtATime<T>(request: () => Promise<T>): Promise<T> {
+  return navigator.locks ? navigator.locks.request('hc-refresh', request) : request();
 }

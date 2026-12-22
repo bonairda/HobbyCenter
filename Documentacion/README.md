@@ -1,6 +1,6 @@
 # Documentación de HobbyCenter
 
-**Estado:** versión 0.28.5 — Fases 0-28 en `main`, con la compra directa en tiendas y la revisión general. La app Android (Fase 16) está en `main`, pendiente de publicar ([guía móvil](guias/04-movil.md)). Staging sin montar ([guía de despliegue](guias/03-despliegue.md)). El pago protegido del mercado está preparado y desactivado. La release pública (Fase 29) está aparcada. Ver [estado actual](guias/estado-actual.md).
+**Estado:** versión 0.28.6 — Fases 0-28 en `main`, con la compra directa en tiendas y la revisión general. La app Android (Fase 16) está en `main`, pendiente de publicar ([guía móvil](guias/04-movil.md)). Staging sin montar ([guía de despliegue](guias/03-despliegue.md)). El pago protegido del mercado está preparado y desactivado. La release pública (Fase 29) está aparcada. Ver [estado actual](guias/estado-actual.md).
 
 ## Guías
 
@@ -13,6 +13,7 @@
 | [App móvil](guias/04-movil.md) | App Android con Capacitor: compilar, probar en el emulador, icono, Firebase, firma y Google Play |
 | [Servidor personal](guias/06-servidor-personal.md) | Uso diario desde el móvil: un VPS, un script y la app Android |
 | [Tu ordenador como servidor](guias/07-servidor-en-casa.md) | Uso diario sin pagar servidor: Docker, Tailscale, invitar a alguien y copias |
+| [Hobbies nuevos](guias/08-hobbies-nuevos.md) | Cómo añadir un hobby desde la administración, con las fuentes probadas |
 | [Estado actual](guias/estado-actual.md) | Hasta dónde llega lo implementado y cómo retomar |
 
 ## Diseño

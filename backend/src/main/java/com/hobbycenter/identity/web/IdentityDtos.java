@@ -191,7 +191,7 @@ final class IdentityDtos {
 
 		static final java.util.Set<String> WIDTHS = java.util.Set.of("FULL", "CENTERED");
 
-		static final List<String> BLOCKS = List.of("DASHBOARD", "MINE", "CONTINUE", "SETS", "POPULAR", "UPCOMING", "NEWEST",
+		static final List<String> BLOCKS = List.of("DASHBOARD", "MINE", "CONTINUE", "QUEUE", "SETS", "POPULAR", "GENRES", "UPCOMING", "NEWEST",
 				"NEWS", "COMMUNITIES", "PEOPLE", "MARKET", "RECOMMENDATIONS");
 
 		static final java.util.regex.Pattern ROUTE = java.util.regex.Pattern.compile("/h/[a-z0-9-]{1,60}(/[a-z0-9/-]{1,80})?");

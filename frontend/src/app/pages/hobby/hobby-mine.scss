@@ -75,8 +75,70 @@ section {
 }
 .continue {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
   gap: 12px;
+}
+.queue {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 156px;
+  gap: 12px;
+  padding: 4px 2px 12px;
+  overflow: auto hidden;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  > * {
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+}
+// Lo que está en marcha (ADR-209): su portada, grande, y de fondo la misma difuminada
+article.going {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 12px;
+  .glow {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(28px) saturate(1.4);
+    opacity: 0.32;
+    transform: scale(1.3);
+  }
+  .link {
+    align-items: stretch;
+  }
+  .cover {
+    width: 84px;
+    height: 112px;
+    box-shadow: var(--mat-sys-level2);
+  }
+  .text {
+    justify-content: center;
+  }
+  strong {
+    font: var(--mat-sys-title-medium);
+  }
+  mat-progress-bar {
+    margin-top: 6px;
+  }
+}
+.does {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  > button {
+    flex: 1;
+  }
+}
+.up {
+  color: var(--hc-hobby-text, var(--mat-sys-primary));
 }
 .going,
 .picked {
@@ -145,11 +207,10 @@ small,
 }
 
 // «+1» (episodio, capítulo…) bien a mano: un botón teñido con el color del hobby (ADR-170)
-.going > button {
-  flex: none;
+.does > button {
   background: color-mix(
     in srgb,
-    var(--hobby-color, var(--mat-sys-primary)) 20%,
+    var(--hobby-color, var(--mat-sys-primary)) 24%,
     var(--mat-sys-surface-container-high)
   );
   color: var(--mat-sys-on-surface);
@@ -168,7 +229,7 @@ small,
 // Antes era una columna larga que empujaba hacia abajo todo lo demás del hobby.
 @media (max-width: 599.98px) {
   .stats {
-    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     margin-bottom: 24px;
     a {

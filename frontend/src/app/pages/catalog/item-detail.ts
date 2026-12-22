@@ -62,6 +62,7 @@ import { ItemReviews } from '../../shared/item-reviews';
 import { NewsView } from '../../api/models/news-view';
 import { ItemActions } from './item-actions';
 import { LanguagePrices } from './language-prices';
+import { sourceScore } from '../../shared/item-facts';
 import { MyItems } from '../../core/collection/my-items.service';
 import { HobbyDetailView } from '../../api/models/hobby-detail-view';
 import { Dialogs } from '../../shared/dialogs';
@@ -69,6 +70,8 @@ import { Dialogs } from '../../shared/dialogs';
 const MARKET_PRICES = ['marketPrice', 'marketPriceLow'];
 /** Datos para la máquina, que a la persona no le dicen nada. */
 const INTERNAL = ['cardmarketId'];
+/** Atributos de opciones que salen como etiquetas y llevan al catálogo filtrado. */
+const CHIPS = ['genres', 'platforms'];
 type ImageKind = ItemImageRequest['kind'];
 
 interface AttributeRow {
@@ -187,6 +190,16 @@ import { ShopOffers } from '../shop/shop-extras';
                   <p class="meta"><mat-icon>event</mat-icon>{{ releaseDate() }}</p>
                 }
               </div>
+              <!-- La nota de la fuente, a la vista (ADR-209) -->
+              @if (score(); as s) {
+                <div class="score" [style.--hc-score]="s.value">
+                  <span class="ring" aria-hidden="true">{{ s.value }}</span>
+                  <span
+                    ><small>{{ s.label }}</small
+                    ><span class="cdk-visually-hidden">{{ s.value }}/100</span></span
+                  >
+                </div>
+              }
               <!-- Lo que vale en el mercado, a la vista y no perdido en la ficha (ADR-174) -->
               @if (market(); as m) {
                 <div class="market-price">
@@ -212,6 +225,17 @@ import { ShopOffers } from '../shop/shop-extras';
                 </div>
               }
             </div>
+            @if (genres().length) {
+              <nav class="genres hc-scroll-chips" [attr.aria-label]="t('hobbyHome.genres')">
+                @for (g of genres(); track g.key + g.value) {
+                  <a
+                    [routerLink]="['/h', i.hobby, 'catalog', i.contentType]"
+                    [queryParams]="{ attr: g.key + ':' + g.value }"
+                    >{{ g.label }}</a
+                  >
+                }
+              </nav>
+            }
             @if (i.categories.length || i.tags.length) {
               <mat-chip-set>
                 @for (c of i.categories; track c.id) {
@@ -646,6 +670,53 @@ import { ShopOffers } from '../shop/shop-extras';
         min-width: 0;
       }
     }
+    .score {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      small {
+        display: block;
+        max-width: 12ch;
+        color: var(--mat-sys-on-surface-variant);
+      }
+    }
+    .ring {
+      display: grid;
+      place-items: center;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      font: var(--mat-sys-title-medium);
+      font-variant-numeric: tabular-nums;
+      background:
+        radial-gradient(closest-side, var(--mat-sys-surface) 82%, transparent 84%),
+        conic-gradient(
+          var(--hc-hobby-text, var(--mat-sys-primary)) calc(var(--hc-score) * 1%),
+          var(--mat-sys-surface-container-highest) 0
+        );
+    }
+    .genres {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+      a {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        min-height: 32px;
+        padding: 0 12px;
+        border-radius: var(--hc-control-radius);
+        background: color-mix(in srgb, var(--mat-sys-surface) 70%, transparent);
+        border: 1px solid var(--mat-sys-outline-variant);
+        color: var(--mat-sys-on-surface);
+        font: var(--mat-sys-label-large);
+        text-decoration: none;
+        &:hover {
+          border-color: var(--hc-hobby-text, var(--mat-sys-primary));
+        }
+      }
+    }
     .market-price {
       display: grid;
       gap: 2px;
@@ -824,6 +895,8 @@ export class ItemDetail {
       known.add(attr.key);
       // El precio va arriba, en grande
       if (MARKET_PRICES.includes(attr.key) || INTERNAL.includes(attr.key)) continue;
+      // Géneros, plataformas y nota también van arriba
+      if (attr.key === this.score()?.key || CHIPS.includes(attr.key)) continue;
       const value = formatAttribute(attr, item.attributes[attr.key], lang, yes, no);
       if (!value) continue;
       const url = attr.type === 'URL' && /^https?:\/\//i.test(value);
@@ -846,6 +919,26 @@ export class ItemDetail {
       }
     }
     return rows;
+  });
+
+  /** Géneros y plataformas: cada uno lleva a los demás del catálogo que lo tienen. */
+  protected readonly genres = computed(() => {
+    const attributes = this.item()?.attributes ?? {};
+    return this.schema()
+      .filter((a) => CHIPS.includes(a.key) && Array.isArray(attributes[a.key]))
+      .flatMap((a) =>
+        (attributes[a.key] as string[]).map((value) => ({
+          key: a.key,
+          value,
+          label: a.options.find((o) => o.value === value)?.label ?? value,
+        })),
+      );
+  });
+  /** Nota de la fuente de datos, de 0 a 100. */
+  protected readonly score = computed(() => {
+    const found = sourceScore(this.item()?.attributes);
+    const label = this.schema().find((a) => a.key === found?.key)?.label;
+    return found && label ? { ...found, label } : null;
   });
 
   /** Nombre de la expansión o serie → su clave: en la ficha, enlaza con ella. */

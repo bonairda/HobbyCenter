@@ -107,6 +107,48 @@ class ProgressTests {
 		assertThat(body(send(ana, "GET", "/api/v1/me/items/export", null))).contains(",45,\r\n");
 	}
 
+	/** Al día en una serie en emisión no es haberla terminado (ADR-210). */
+	@Test
+	void caughtUpWithAnOngoingSeriesIsNotFinished() {
+		UUID running = series("En marcha", "{\"episodes\": 19, \"status\": \"RETURNING\"}");
+		UUID ended = series("Terminada", "{\"episodes\": 19, \"status\": \"ENDED\"}");
+		assertThat(progress(ana, running, "episode", 19)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.trackingStatus").isEqualTo("WATCHING");
+			assertThat(json).extractingPath("$.progress.percent").isEqualTo(100);
+		});
+		assertThat(progress(ana, ended, "episode", 19)).bodyJson()
+			.extractingPath("$.trackingStatus")
+			.isEqualTo("COMPLETED");
+	}
+
+	/** Un doble toque: las dos peticiones crean la misma fila y ninguna puede acabar en error del servidor. */
+	@Test
+	void savingTheSameItemTwiceAtOnceNeverFails() throws Exception {
+		for (int n = 0; n < 5; n++) {
+			UUID item = item(ANIME, "Doble toque " + n, "{}");
+			java.util.concurrent.Callable<Integer> save = () -> send(ana, "PATCH", "/api/v1/me/items/" + item,
+					"{\"trackingStatus\":\"PLANNED\"}").getResponse()
+				.getStatus();
+			try (var pool = java.util.concurrent.Executors.newFixedThreadPool(4)) {
+				for (var done : pool.invokeAll(List.of(save, save, save, save))) {
+					assertThat(done.get()).isIn(200, 409);
+				}
+			}
+		}
+	}
+
+	private UUID series(String title, String attributes) {
+		UUID id = UUID.randomUUID();
+		jdbc.sql("SELECT h.id::text AS hobby, t.id::text AS type FROM content_types t JOIN hobbies h ON h.id = t.hobby_id "
+				+ "WHERE h.slug = 'screen' AND t.code = 'SERIES'")
+			.query((rs, row) -> {
+				insert(id, rs.getString("hobby"), rs.getString("type"), title, attributes);
+				return id;
+			})
+			.single();
+		return id;
+	}
+
 	@Test
 	void importKeepsTheEpisode() {
 		UUID item = item(ANIME, "Importado", "{\"episodes\": 24}");

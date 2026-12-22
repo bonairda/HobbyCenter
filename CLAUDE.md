@@ -75,3 +75,4 @@
 - Seguridad (ADR-207): un filtro compara la dirección con `RequestPath.of`, nunca con `getRequestURI()`. Un tope que solo cuenta fallos: `RateLimiter.exhausted` antes y `tryAcquire` al fallar. Una imagen subida se abre con `FileService.read`. Un recurso ajeno contesta 404.
 - Rendimiento (ADR-208): lo que se cuenta de una colección, en SQL, no trayendo las filas; algo caro e igual para todos, con `ShortMemory` (en local y en los tests no recuerda nada).
 - Un widget nuevo que enseña items admite `limit` 0, sin límite (ADR-196; `WidgetDataService.UNLIMITED`).
+- Hobbies de ver, leer y jugar (ADR-209): por dónde va uno, con `shared/item-progress.ts`; lo que enseña la tarjeta (episodios, tomos…), con `shared/item-facts.ts`. Una unidad de progreso de algo que sigue saliendo declara `ongoing` (ADR-210). La sesión se renueva por turnos entre pestañas (`hc-refresh`, ADR-212).
