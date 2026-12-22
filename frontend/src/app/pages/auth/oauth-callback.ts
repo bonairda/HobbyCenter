@@ -14,7 +14,7 @@ import { AuthService } from '../../core/auth/auth.service';
   template: `
     <section class="auth-card" *transloco="let t">
       <p>{{ t('auth.oauth.signingIn') }}</p>
-      <mat-progress-bar mode="indeterminate" />
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
     </section>
   `,
 })

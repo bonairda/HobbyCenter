@@ -6,11 +6,12 @@ import {
   inject,
   input,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
@@ -26,10 +27,18 @@ import { RecordPreferences } from '../../core/collection/record-preferences.serv
 import { LanguageService } from '../../core/i18n/language.service';
 import { cardLanguageName } from '../../shared/card-language';
 import { NativePhoto } from '../../shared/native-photo';
-import { AutoShot, framing } from '../../shared/scan/auto-shot';
 import { loadImage } from '../../shared/scan/barcode';
 import { findCardIn } from '../../shared/scan/card-finder';
-import { FoundQuad, findQuads, Pixels, quadBox, quadPixels } from '../../shared/scan/card-quad';
+import {
+  boxQuad,
+  FoundQuad,
+  findQuads,
+  Pixels,
+  Quad,
+  quadBox,
+  quadPixels,
+} from '../../shared/scan/card-quad';
+import { CardReader } from '../../shared/scan/card-reader';
 import {
   CardCondition,
   CardScans,
@@ -37,8 +46,10 @@ import {
   ScanCard,
   ScanEntry,
 } from '../../shared/scan/card-scans.service';
-import { frameShot, glance, GUIDE, photoShot } from '../../shared/scan/card-shot';
+import { discard, frameShot, glance, GUIDE, photoShot } from '../../shared/scan/card-shot';
+import { framing, LiveCard } from '../../shared/scan/live-card';
 import { ScanCamera } from '../../shared/scan/scan-camera';
+import { CardConfirm, CardConfirmData } from './card-confirm';
 import { CardResult, CardResultAnswer, CardResultData, footerOf } from './card-result';
 
 export const CARD_CONDITIONS = ['MINT', 'NEAR_MINT', 'GOOD', 'PLAYED', 'POOR'] as const;
@@ -46,14 +57,17 @@ const STORED = 'hc.scan.cards';
 
 interface Choices {
   auto: boolean;
+  /** Cada carta detectada se confirma en una ventana antes de seguir (ADR-216). */
+  confirm: boolean;
   language: string | null;
   condition: CardCondition | null;
 }
 
 /**
- * Escanear cartas, una detrás de otra (ADR-213 a 215). El vídeo solo guía: dibuja el contorno de la
- * carta, verde cuando se ve bien. La foto se hace con el botón o, si se quiere, sola. No hay que
- * esperar: la carta se reconoce en segundo plano, entra en la colección por revisar y sale debajo.
+ * Escanear cartas, una detrás de otra (ADR-213 a 218). El vídeo guía (dibuja el contorno de la carta,
+ * verde cuando se ve bien) y va reconociendo el dibujo mientras la carta está delante. La foto se hace con el botón o, si se quiere, sola. No hay que
+ * esperar: la carta se reconoce en segundo plano, entra en la colección por revisar y sale debajo. Con «Confirmar
+ * cada carta», además se enseña en medio de la pantalla para darla por buena (ADR-216).
  */
 @Component({
   selector: 'hc-card-scan',
@@ -96,77 +110,104 @@ interface Choices {
         </mat-form-field>
       </div>
 
-      <hc-scan-camera #camera [portrait]="true" (opened)="watch()">
-        @if (outline(); as points) {
-          <svg class="outline" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            <polygon [attr.points]="points" [class.good]="good()" />
-          </svg>
-        } @else {
-          <div class="frame"></div>
-        }
-        @if (flash()) {
-          <div class="flash" (animationend)="flash.set(false)"></div>
-        }
-        <p class="status">
-          @if (scans.full()) {
-            {{ t('scan.cards.wait') }}
+      <!-- En un móvil, con la cámara abierta, solo se ve esto (styles/mobile, ADR-217) -->
+      <div class="hc-scan-stage" [class.on]="camera.on()">
+        <hc-scan-camera #camera [portrait]="true" (opened)="watch()">
+          @if (outline(); as points) {
+            <svg
+              class="outline"
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <polygon [attr.points]="points" [class.good]="good()" />
+            </svg>
           } @else {
-            {{ t('scan.cards.' + (far() ? 'far' : good() ? 'ready' : 'looking')) }}
+            <div class="frame"></div>
           }
-        </p>
-        @if (entries()[0]; as last) {
-          <div class="last" [class.ok]="last.state === 'added'">
-            @if (last.state === 'waiting' || last.state === 'reading') {
-              <mat-spinner diameter="20" />
+          @if (flash()) {
+            <div class="flash" (animationend)="flash.set(false)"></div>
+          }
+          <p class="status">
+            @if (scans.full()) {
+              {{ t('scan.cards.wait') }}
+            } @else if (seen(); as title) {
+              {{ title }}
             } @else {
-              <mat-icon>{{ icon(last) }}</mat-icon>
+              {{ t('scan.cards.' + (far() ? 'far' : good() ? 'ready' : 'looking')) }}
             }
-            <span>{{ last.card?.title ?? t('scan.cards.state.' + last.state) }}</span>
-            @if (last.card?.detail; as d) {
-              <small>{{ d }}</small>
-            }
-          </div>
-        }
-      </hc-scan-camera>
+          </p>
+          @if (entries()[0]; as last) {
+            <button
+              type="button"
+              class="last"
+              [class.ok]="last.state === 'added'"
+              [disabled]="!canAsk(last)"
+              (click)="ask(last)"
+            >
+              @if (last.state === 'waiting' || last.state === 'reading') {
+                <mat-spinner diameter="20" />
+              } @else {
+                <mat-icon>{{ icon(last) }}</mat-icon>
+              }
+              <span>{{ last.card?.title ?? t('scan.cards.state.' + last.state) }}</span>
+              @if (last.card?.detail; as d) {
+                <small>{{ d }}</small>
+              }
+            </button>
+          }
+        </hc-scan-camera>
 
-      <div [class]="camera.on() ? 'save-bar' : 'buttons'">
-        @if (camera.on()) {
-          <button mat-icon-button (click)="camera.stop()" [attr.aria-label]="t('scan.stop')">
-            <mat-icon>videocam_off</mat-icon>
-          </button>
-          <button mat-flat-button class="shoot" (click)="shoot(false)" [disabled]="scans.full()">
-            <mat-icon>photo_camera</mat-icon>{{ t('scan.cards.shoot') }}
-          </button>
-          <mat-slide-toggle
-            [checked]="auto()"
-            (change)="auto.set($event.checked); keep()"
-            labelPosition="before"
-            >{{ t('scan.cards.auto') }}</mat-slide-toggle
-          >
-        } @else {
-          <button mat-flat-button (click)="camera.start()">
-            <mat-icon>photo_camera</mat-icon>{{ t('scan.start') }}
-          </button>
-          <button mat-stroked-button (click)="photos.click()">
-            <mat-icon>photo_library</mat-icon>{{ t('scan.cards.photos') }}
-          </button>
-          <button mat-button (click)="byHand(null)">
-            <mat-icon>search</mat-icon>{{ t('scan.popup.byHand') }}
-          </button>
+        <div [class]="camera.on() ? 'save-bar' : 'buttons'">
+          @if (camera.on()) {
+            <button mat-icon-button (click)="camera.stop()" [attr.aria-label]="t('scan.stop')">
+              <mat-icon>videocam_off</mat-icon>
+            </button>
+            <button mat-flat-button class="shoot" (click)="shoot(false)" [disabled]="scans.full()">
+              <mat-icon>photo_camera</mat-icon>{{ t('scan.cards.shoot') }}
+            </button>
+            <button
+              mat-icon-button
+              (click)="photos.click()"
+              [attr.aria-label]="t('scan.cards.photos')"
+            >
+              <mat-icon>photo_library</mat-icon>
+            </button>
+          } @else {
+            <button mat-flat-button (click)="camera.start()">
+              <mat-icon>photo_camera</mat-icon>{{ t('scan.start') }}
+            </button>
+            <button mat-stroked-button (click)="photos.click()">
+              <mat-icon>photo_library</mat-icon>{{ t('scan.cards.photos') }}
+            </button>
+            <button mat-button (click)="byHand(null)">
+              <mat-icon>search</mat-icon>{{ t('scan.popup.byHand') }}
+            </button>
+          }
+          <input
+            #photos
+            type="file"
+            hidden
+            multiple
+            hcNativePhoto
+            accept="image/*"
+            (change)="fromPhotos($event)"
+          />
+        </div>
+        <div class="modes">
+          @if (camera.on()) {
+            <mat-slide-toggle [checked]="auto()" (change)="auto.set($event.checked); keep()">{{
+              t('scan.cards.auto')
+            }}</mat-slide-toggle>
+          }
+          <mat-slide-toggle [checked]="confirm()" (change)="confirm.set($event.checked); keep()">{{
+            t('scan.confirm.each')
+          }}</mat-slide-toggle>
+        </div>
+        @if (pendingPhotos(); as n) {
+          <p class="muted" role="status">{{ t('scan.cards.photosLeft', { count: n }) }}</p>
         }
-        <input
-          #photos
-          type="file"
-          hidden
-          multiple
-          hcNativePhoto
-          accept="image/*"
-          (change)="fromPhotos($event)"
-        />
       </div>
-      @if (pendingPhotos(); as n) {
-        <p class="muted" role="status">{{ t('scan.cards.photosLeft', { count: n }) }}</p>
-      }
 
       @if (toReview() || entries().length) {
         <div class="head">
@@ -201,7 +242,12 @@ interface Choices {
                 <span class="what">{{ t(e.error ?? 'scan.cards.state.' + e.state) }}</span>
               } @else {
                 <span class="what">
-                  <button type="button" class="tagged" [matMenuTriggerFor]="tongues">
+                  <button
+                    type="button"
+                    class="tagged"
+                    [matMenuTriggerFor]="tongues"
+                    [disabled]="e.confirmed"
+                  >
                     <mat-icon inline>translate</mat-icon
                     >{{ e.language ? languageName(e.language) : t('scan.cards.noLanguage') }}
                   </button>
@@ -215,7 +261,9 @@ interface Choices {
                   @if (e.copies > 1) {
                     <span>{{ t('scan.cards.copies', { count: e.copies }) }}</span>
                   }
-                  @if (!e.sure) {
+                  @if (e.confirmed) {
+                    <span>{{ t('scan.confirm.done') }}</span>
+                  } @else if (!e.sure) {
                     <span class="doubt">{{ t('scan.cards.reprint') }}</span>
                   }
                   @if (e.error; as error) {
@@ -260,7 +308,7 @@ interface Choices {
                   <mat-icon>plus_one</mat-icon>
                 </button>
               }
-              @if (e.state !== 'waiting' && e.state !== 'reading') {
+              @if (e.state !== 'waiting' && e.state !== 'reading' && !e.confirmed) {
                 <button
                   mat-icon-button
                   (click)="byHand(e)"
@@ -269,15 +317,17 @@ interface Choices {
                   <mat-icon>search</mat-icon>
                 </button>
               }
-              <button
-                mat-icon-button
-                (click)="remove(e)"
-                [attr.aria-label]="
-                  t(e.state === 'added' ? 'scan.cards.undo' : 'scan.cards.dismiss')
-                "
-              >
-                <mat-icon>{{ e.state === 'added' ? 'undo' : 'close' }}</mat-icon>
-              </button>
+              @if (!e.confirmed) {
+                <button
+                  mat-icon-button
+                  (click)="remove(e)"
+                  [attr.aria-label]="
+                    t(e.state === 'added' ? 'scan.cards.undo' : 'scan.cards.dismiss')
+                  "
+                >
+                  <mat-icon>{{ e.state === 'added' ? 'undo' : 'close' }}</mat-icon>
+                </button>
+              }
             </div>
           </li>
         }
@@ -370,6 +420,12 @@ interface Choices {
       align-items: center;
       gap: 8px;
       padding: 8px 12px;
+      border: 0;
+      text-align: start;
+      cursor: pointer;
+      &:disabled {
+        cursor: default;
+      }
       span,
       small {
         overflow: hidden;
@@ -398,10 +454,19 @@ interface Choices {
       justify-content: space-between;
       flex-wrap: nowrap;
     }
-    .shoot {
-      flex: 1 1 auto;
-      max-width: 180px;
+    .save-bar .shoot {
+      flex: 1 1 0;
+      min-width: 0;
+      max-width: 220px;
       height: 48px;
+    }
+    .modes {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 24px;
+      margin: 8px auto 12px;
+      max-width: 440px;
     }
     .buttons {
       display: flex;
@@ -539,6 +604,7 @@ export class CardScan {
 
   private readonly stored = restore();
   protected readonly auto = signal(this.stored.auto);
+  protected readonly confirm = signal(this.stored.confirm);
   protected readonly language = signal(this.stored.language);
   protected readonly condition = signal(this.stored.condition);
   protected readonly conditions = CARD_CONDITIONS;
@@ -568,7 +634,15 @@ export class CardScan {
   protected readonly flash = signal(false);
   protected readonly pendingPhotos = signal(0);
 
-  private readonly aim = new AutoShot();
+  /** Las que faltan por enseñar en la ventana, la más antigua la primera. */
+  private readonly toAsk = signal<string[]>([]);
+  private readonly asking = signal<MatDialogRef<CardConfirm> | null>(null);
+
+  /** La carta reconocida que hay delante, aún sin coger. */
+  protected readonly seen = signal<string | null>(null);
+
+  private readonly reader = inject(CardReader);
+  private readonly live = new LiveCard();
   private pixels: Pixels | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -578,13 +652,28 @@ export class CardScan {
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.timer);
       clearTimeout(counting);
+      this.asking()?.close();
+    });
+    effect(() => {
+      if (this.asking()) return;
+      const entries = this.entries();
+      const next = this.toAsk()
+        .map((id) => entries.find((e) => e.id === id))
+        .find(
+          (e) => e && (this.settled(e) || (e.state === 'reading' && e.alternatives.length > 0)),
+        );
+      if (!next) return;
+      // Sin saber qué ha visto y sin que nadie se lo pidiera: se queda en la lista, sin interrumpir
+      if (next.state === 'unknown' && next.auto)
+        this.toAsk.update((all) => all.filter((id) => id !== next.id));
+      else untracked(() => this.ask(next));
     });
     // Al entrar y cuando cambia lo escaneado, sin preguntar por cada carta
     let first = true;
     const settled = computed(() =>
       this.entries()
         .filter((e) => e.state === 'added' || e.state === 'choose')
-        .map((e) => e.id)
+        .map((e) => e.id + e.confirmed)
         .join(),
     );
     effect(() => {
@@ -612,6 +701,7 @@ export class CardScan {
     try {
       const choices: Choices = {
         auto: this.auto(),
+        confirm: this.confirm(),
         language: this.language(),
         condition: this.condition(),
       };
@@ -624,6 +714,8 @@ export class CardScan {
   // --- Cámara ---------------------------------------------------------------------------
 
   protected watch(): void {
+    // El lector de texto se prepara ya: la primera carta dudosa no espera a que se descargue
+    void this.reader.warmUp().catch(() => undefined);
     clearTimeout(this.timer);
     this.found.set(null);
     const step = () => {
@@ -637,10 +729,10 @@ export class CardScan {
     step();
   }
 
-  /** Dónde está la carta ahora; barato: solo para guiar y saber cuándo hacer la foto. */
+  /** Dónde está la carta ahora y, varias veces por segundo, cuál es. */
   private look(now: number): void {
     const video = this.camera().video;
-    if (!video || document.hidden) return;
+    if (!video || document.hidden || this.asking()) return;
     const view = this.camera().crop();
     this.pixels = quadPixels(video, view);
     if (!this.pixels) return;
@@ -652,8 +744,23 @@ export class CardScan {
       if (box) found = this.quadNear(box);
     }
     this.found.set(found);
-    const aim = this.aim.look(found, () => glance(this.pixels!, found!.corners), now);
-    if (aim === 'shoot' && this.auto() && !this.scans.full()) this.shoot(true);
+    const pixels = this.pixels;
+    const quad = found?.corners ?? boxQuad(GUIDE);
+    const looks = glance(pixels, quad);
+    const step = this.live.look(found, looks, now);
+    this.seen.set(this.live.known?.items[0]?.title ?? null);
+    if (step === 'ask') void this.recognise(pixels, quad, looks);
+    else if (step !== 'idle' && this.auto() && !this.scans.full()) this.shoot(true);
+  }
+
+  /** Pregunta por el dibujo de esta imagen; solo sale del móvil su huella (ADR-159). */
+  private async recognise(pixels: Pixels, quad: Quad, seen: Float32Array): Promise<void> {
+    const photo = asCanvas(pixels);
+    const picture = this.reader.picture({ photo, quads: [quad] }, 0);
+    discard(photo);
+    const place = { hobby: this.hobby(), section: this.section() };
+    const view = picture ? await this.scans.see(place, picture).catch(() => null) : null;
+    this.live.answer(view, seen, performance.now());
   }
 
   private quadNear(place: { x: number; y: number; w: number; h: number }): FoundQuad | null {
@@ -666,19 +773,61 @@ export class CardScan {
     if (!video) return;
     const seen = this.found();
     const shot = frameShot(video, this.camera().crop(), seen && quadBox(seen.corners));
-    if (!this.push(shot, auto)) return;
-    this.aim.taken(seen && this.pixels ? glance(this.pixels, seen.corners) : null);
+    if (!this.push(shot, auto, this.live.known)) return;
+    if (this.pixels) this.live.take(glance(this.pixels, seen?.corners ?? boxQuad(GUIDE)));
+    this.seen.set(null);
     this.flash.set(true);
     navigator.vibrate?.(40);
   }
 
-  private push(shot: Parameters<CardScans['push']>[0], auto: boolean): boolean {
-    return !!this.scans.push(shot, {
-      hobby: this.hobby(),
-      section: this.section(),
-      auto,
-      language: this.language(),
-      condition: this.condition() ?? undefined,
+  private push(
+    shot: Parameters<CardScans['push']>[0],
+    auto: boolean,
+    known: LiveCard['known'] = null,
+  ): boolean {
+    const id = this.scans.push(
+      shot,
+      {
+        hobby: this.hobby(),
+        section: this.section(),
+        auto,
+        language: this.language(),
+        condition: this.condition() ?? undefined,
+      },
+      known,
+    );
+    if (id && this.confirm()) this.toAsk.update((all) => [...all, id]);
+    return !!id;
+  }
+
+  private settled(e: ScanEntry): boolean {
+    return e.state !== 'waiting' && e.state !== 'reading';
+  }
+
+  protected canAsk(e: ScanEntry): boolean {
+    return !e.confirmed && e.state !== 'failed' && this.settled(e);
+  }
+
+  /** La carta, en medio de la pantalla. Mientras está abierta, la cámara no hace fotos sola. */
+  protected ask(e: ScanEntry): void {
+    const done = () => this.toAsk.update((all) => all.filter((id) => id !== e.id));
+    // Sin conexión: se queda en la lista para volver a intentarlo
+    if (e.state === 'failed') return done();
+    const ref = this.dialog.open<CardConfirm, CardConfirmData>(CardConfirm, {
+      width: '420px',
+      maxWidth: '94vw',
+      maxHeight: '92dvh',
+      data: {
+        id: e.id,
+        languages: this.languages(),
+        conditions: this.conditions,
+        byHand: (now) => this.byHand(now),
+      },
+    });
+    this.asking.set(ref);
+    ref.afterClosed().subscribe(() => {
+      done();
+      this.asking.set(null);
     });
   }
 
@@ -773,7 +922,7 @@ export class CardScan {
 }
 
 function restore(): Choices {
-  const none: Choices = { auto: false, language: null, condition: null };
+  const none: Choices = { auto: false, confirm: true, language: null, condition: null };
   try {
     return { ...none, ...(JSON.parse(localStorage.getItem(STORED) ?? '{}') as Partial<Choices>) };
   } catch {

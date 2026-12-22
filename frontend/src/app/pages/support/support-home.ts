@@ -113,7 +113,7 @@ type Tab = 'ideas' | 'mine';
           </button>
         }
       } @else {
-        <mat-progress-bar mode="indeterminate" />
+        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
       }
     </ng-container>
   `,

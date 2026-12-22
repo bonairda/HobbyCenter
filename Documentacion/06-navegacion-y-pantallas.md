@@ -7,7 +7,7 @@
 - **Selector de hobby** global: cambia el contexto (`/h/:hobby`) y el menú lateral.
 - Layout responsive:
   - **Escritorio**: barra superior (logo, buscador global, selector de hobby, notificaciones, avatar) + menú lateral contextual.
-  - **Móvil**: barra superior compacta + **barra inferior** (Inicio, Buscar, Añadir, Explorar, Perfil); «Añadir» abre un menú y solo sale donde hay algo que añadir ([ADR-147](08-registro-decisiones.md#adr-147)); en las cartas, un botón grande de «Escanear» en lugar de «Explorar» ([ADR-151](08-registro-decisiones.md#adr-151)). El enlace de vuelta de una ficha lleva a la pantalla de la que se vino ([ADR-154](08-registro-decisiones.md#adr-154)). En la ficha (quien puede editarla) y en su formulario se sueltan imágenes arrastradas ([ADR-156](08-registro-decisiones.md#adr-156)) + menú lateral en *drawer*.
+  - **Móvil**: barra superior compacta + **barra inferior** (Inicio, Buscar, Añadir, Explorar, Perfil); siempre cinco botones en el mismo sitio ([ADR-217](08-registro-decisiones.md#adr-217)); «Añadir» abre un menú ([ADR-147](08-registro-decisiones.md#adr-147)); en las cartas, un botón grande de «Escanear» en lugar de «Explorar» ([ADR-151](08-registro-decisiones.md#adr-151)). El enlace de vuelta de una ficha lleva a la pantalla de la que se vino ([ADR-154](08-registro-decisiones.md#adr-154)). En la ficha (quien puede editarla) y en su formulario se sueltan imágenes arrastradas ([ADR-156](08-registro-decisiones.md#adr-156)) + menú lateral en *drawer*. El menú de las tres rayas es una cuadrícula de iconos que cabe en la pantalla, sin nada plegado ([ADR-220](08-registro-decisiones.md#adr-220)). Dentro de un hobby, una fila con la sección actual, que abre las demás en cuadrícula, y el juego ([ADR-221](08-registro-decisiones.md#adr-221)).
 - Guards de Angular: `memberGuard` (todas las rutas exigen cuenta salvo las marcadas con `data: OPEN`, [ADR-130](08-registro-decisiones.md#adr-130)), `authGuard`, `permissionGuard(code)`, `entitlementGuard(feature)` (redirige a pantalla de *upgrade*), `moduleGuard(module)` (404 si el hobby no tiene el módulo).
 
 ## Mapa de rutas
@@ -79,7 +79,7 @@ Sin sesión solo se ven `/login`, `/register`, `/verify-email`, `/forgot-passwor
 | Ficha del item: ediciones (Fase 26) | Sección «Ediciones» con «Añadir edición»; en «Detalles de mi ejemplar», qué edición es mi copia (o «Añadir otra edición…»). Al vender en el mercado y al añadir un producto de tienda se elige la edición, y se ve en el anuncio y en la lista ([ADR-099](08-registro-decisiones.md#adr-099)) | 26 |
 | Valor (Fase 26) | Ficha del item: «Valor estimado» con su base y la gráfica de precio por semana; Mi colección: valor estimado junto al de compra ([ADR-100](08-registro-decisiones.md#adr-100)) | 26 |
 | `/h/:hobby/lists` | «Listas» del hobby, en tarjetas horizontales ([ADR-182](08-registro-decisiones.md#adr-182)) ([ADR-177](08-registro-decisiones.md#adr-177), antes «Mis sets», [ADR-116](08-registro-decisiones.md#adr-116)). Con sesión, pestañas «Lo mío» (objetivos, mis listas —también las vacías y las normales con algo del hobby— y expansiones y series; «Crear lista») y «Explorar» (`?tab=explore`: buscador, filtro por juego y «Ver más»). Sin sesión, solo «Explorar». Cada una es una ficha con portada (en las cartas, la más cara o la que elija el equipo, [ADR-173](08-registro-decisiones.md#adr-173)), clase, progreso y «Objetivo» o «Completa». `/h/:hobby/sets` y `/h/:hobby/series` redirigen aquí | 27 |
-| `/h/:hobby/lists/:key` | Una expansión, una serie o una lista para completar: progreso y repetidas; «Seguir» o «Ponerlo como objetivo» (fecha y aviso de venta); «Lo que falta, a la wishlist»; filtros (todas, me faltan, las tengo, repetidas, rareza); «Marcar por números» («1-20, 35»); la lista en cuadrícula: tocar una carta la marca o desmarca, −/+ cambia las copias. En una lista propia: «Añadir a la lista», pública o privada, renombrar, borrar y quitar cartas. Sin sesión, las cartas abren su ficha | 27 |
+| `/h/:hobby/lists/:key` | Una expansión, una serie o una lista para completar: progreso y repetidas; «Seguir» o «Ponerlo como objetivo» (fecha y aviso de venta); «Lo que falta, a la wishlist»; filtros (todas, me faltan, las tengo, repetidas, rareza); «Marcar por números» («1-20, 35»); la lista en cuadrícula: tocar una carta abre su ficha; debajo, «Añadir» o −/+ para las copias ([ADR-219](08-registro-decisiones.md#adr-219)). En una lista propia: «Añadir a la lista», pública o privada, renombrar, borrar y quitar cartas. Sin sesión, las cartas abren su ficha | 27 |
 | `/h/:hobby/journal` | Diario del hobby: entradas del año por meses, con su total; se corrigen o se borran. En la ficha del item, «Mi diario» y «Anotar» ([ADR-102](08-registro-decisiones.md#adr-102)) | 26 |
 | `/goals` | Mis retos del año: crear, cambiar la meta y borrar; también en las estadísticas del perfil y en el widget «Mis retos del año» | 26 |
 | `/h/:hobby/releases` | Calendario de lanzamientos del mes, en calendario (se dibuja siempre) o en lista, con lo tuyo marcado y «Avísame cuando salga» ([ADR-103](08-registro-decisiones.md#adr-103), [ADR-178](08-registro-decisiones.md#adr-178)) | 26 |
@@ -198,7 +198,7 @@ Los wireframes se añadirán en `Documentacion/pantallas/` al iniciar la fase de
 
 ## Mejoras 0.18.1 <a id="mejoras-0181"></a>
 
-- **Menú lateral plegable**: «Principal», «Hobbies», cada hobby (se despliega al entrar en él) y la barra entera con el botón de menú; se recuerda.
+- **Menú lateral plegable** (en el ordenador): «Principal», «Hobbies», cada hobby (se despliega al entrar en él) y la barra entera con el botón de menú; se recuerda.
 - **Ficha del hobby en administración**: pestaña «Menú» para ocultar, renombrar y ordenar las entradas solo en ese hobby.
 - **Catálogo y colección**: filtros orgánicos (sin opciones ni tipos vacíos; solo los estados que tienes).
 - **Búsqueda externa**: con varias fuentes, «Elige la fuente» primero. En `/admin/integrations`, «Añadir una fuente desde una API» y borrar las propias.
@@ -321,6 +321,11 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 - **`/dashboards`:** «De otras personas», con «Usar este panel», que también está en `/d/:id`.
 - **Inicio de un hobby:** «Personalizar» elige sus pestañas y qué bloques salen. En Ajustes → Apariencia, el tamaño de las tarjetas y el ancho de la pantalla.
 - **`/admin/performance` «Rendimiento»**, en Sistema, junto a la auditoría.
+
+## 0.28.8 · Escáner en directo ([ADR-216](08-registro-decisiones.md#adr-216) a [ADR-218](08-registro-decisiones.md#adr-218))
+
+- **`/h/:hobby/scan`:** reconoce la carta mientras se enseña y pone su nombre encima de la imagen. Al cogerla sale una ventana en el centro para elegir cuál es, su idioma y su estado, y confirmarla; «Confirmar cada carta» la quita.
+- **En el móvil, con la cámara abierta**, solo se ve el escáner.
 
 ## 0.28.7 · Escanear muchas cartas ([ADR-213](08-registro-decisiones.md#adr-213) a [ADR-215](08-registro-decisiones.md#adr-215))
 

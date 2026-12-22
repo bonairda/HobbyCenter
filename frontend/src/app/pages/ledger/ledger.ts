@@ -93,7 +93,7 @@ type Show = 'all' | 'open' | 'sold';
           <button mat-button (click)="load()">{{ t('common.retry') }}</button>
         </p>
       } @else if (!stats()) {
-        <mat-progress-bar mode="indeterminate" />
+        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
       }
 
       @if (stats(); as s) {

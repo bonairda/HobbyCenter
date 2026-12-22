@@ -243,10 +243,53 @@ test.describe('escanear en el móvil (ADR-151)', () => {
       ratio: 1,
     });
     await page.screenshot({ path: 'test-results/scan-camera.png' });
+    // Con la cámara abierta, solo el escáner (ADR-217)
+    await expect(bar).toBeHidden();
+    await expect(page.locator('.shell__toolbar')).toBeHidden();
+    await page.getByRole('button', { name: 'Detener' }).click();
+    await expect(bar).toBeVisible();
     // Donde no se escanea, no sale
     await page.goto('/h/gaming');
     await expect(bar.getByRole('link', { name: 'Explorar' })).toBeVisible();
     await expect(bar.getByRole('link', { name: 'Escanear' })).toHaveCount(0);
+  });
+
+  test('móvil: el menú cabe entero y no se despliega', async ({ page }) => {
+    await login(page, admin);
+    await page.goto('/explore');
+    await page.getByRole('button', { name: 'Abrir menú' }).click();
+    const menu = page.locator('mat-sidenav');
+    const cards = menu.getByRole('link', { name: 'Juegos de cartas coleccionables' });
+    await expect(cards).toBeInViewport({ ratio: 1 });
+    await expect(menu.getByRole('link', { name: 'Explorar' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    const inner = menu.locator('.mat-drawer-inner-container');
+    expect(await inner.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
+    await cards.click();
+    await expect(page).toHaveURL(/\/h\/tcg\/choose/);
+    await expect(menu).toBeHidden();
+  });
+
+  test('móvil: dentro de un hobby, una fila y las secciones en cuadrícula', async ({ page }) => {
+    await login(page, admin);
+    await page.goto('/h/gaming/collection');
+    const bar = page.locator('hc-hobby-tabs');
+    const where = bar.getByRole('button', { name: 'Mi colección' });
+    await expect(where).toBeVisible();
+    expect((await bar.boundingBox())!.height).toBeLessThanOrEqual(60);
+    await where.click();
+    await expect(page.getByRole('menuitem', { name: 'Mi colección' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    for (const item of await page.getByRole('menuitem').all()) {
+      await expect(item).toBeInViewport({ ratio: 1 });
+    }
+    await page.getByRole('menuitem', { name: 'Wishlist' }).click();
+    await expect(page).toHaveURL(/\/h\/gaming\/wishlist/);
+    await expect(bar.getByRole('button', { name: 'Wishlist' })).toBeVisible();
   });
 
   test('sin permiso de cámara avisa y lo vuelve a pedir', async ({ page }) => {

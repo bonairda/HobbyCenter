@@ -6,21 +6,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { AuthService } from '../../core/auth/auth.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
 
-/** Dentro de un hobby, las pantallas que no son para añadir o ya tienen su propio formulario. */
-const HOBBY_WITHOUT_ADD =
-  /^\/h\/[^/]+\/(choose|scan|items|community|news|marketplace|collection\/import)(\/|$)/;
-
-/**
- * Dónde sale «Añadir» en la barra inferior (ADR-147): donde se miran hobbies, items o listas. En la
- * ficha de un item no: allí se añade con sus propios botones.
- */
-export function canAddAt(url: string): boolean {
-  const path = url.split(/[?#]/)[0];
-  if (path.startsWith('/h/')) return !HOBBY_WITHOUT_ADD.test(path);
-  return path === '/' || /^\/(search|explore|lists)(\/|$)/.test(path);
-}
-
-/** «Añadir» de la barra inferior: qué se puede añadir desde aquí. */
+/** «Añadir» de la barra inferior: qué se puede añadir desde aquí. Sale en todas las pantallas (ADR-217). */
 @Component({
   selector: 'hc-add-menu',
   imports: [RouterLink, MatIconModule, MatMenuModule, TranslocoDirective],

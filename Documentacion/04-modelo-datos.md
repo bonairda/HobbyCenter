@@ -566,6 +566,10 @@ Plantilla nueva de email de cuenta `NEW_SIGN_IN` en `account_email_templates`.
 - **Identity:** `user_settings.appearance` lleva además `cardSize`, `width`, `hiddenBlocks` y `hobbyTabs` ([ADR-201](08-registro-decisiones.md#adr-201)).
 - **Audit:** acciones `admin.request`, `auth.new_device`, `auth.mfa_enabled`, `auth.mfa_disabled` y `auth.mfa_recovery_used` ([ADR-202](08-registro-decisiones.md#adr-202)).
 
+## 0.28.8 (V118)
+
+Sin tablas nuevas: solo las novedades de la versión.
+
 ## 0.28.7 (V117)
 
 - **Collection:** `card_scans`, una fila por copia escaneada que falta revisar: `id` (lo pone el móvil), `user_id`, `hobby_id`, `item_id` (null si falta elegir cuál es), `alternatives` jsonb, `language`, `condition`, `sure` y `created_at` ([ADR-214](08-registro-decisiones.md#adr-214)). Es un dato personal: se exporta y se borra con la cuenta. Al fusionar dos items, pasa al que queda.

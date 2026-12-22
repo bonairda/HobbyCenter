@@ -77,7 +77,7 @@ import { problemKey } from '../core/errors/problem';
             </button>
           </form>
           @if (busy() === p.code) {
-            <mat-progress-bar mode="indeterminate" />
+            <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
           }
           @if (searched().includes(p.code) && busy() !== p.code && hitsOf(p.code).length === 0) {
             <p class="lead">{{ t('externalImport.noResults') }}</p>

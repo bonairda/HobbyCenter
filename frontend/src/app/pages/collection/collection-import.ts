@@ -292,7 +292,7 @@ const RETRIES = 10;
         </section>
       }
       @if (busy() && !progress()) {
-        <mat-progress-bar mode="indeterminate" />
+        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
       }
     </ng-container>
   `,

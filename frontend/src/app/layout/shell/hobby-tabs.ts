@@ -1,4 +1,5 @@
 import { afterRenderEffect, Component, computed, ElementRef, inject, input } from '@angular/core';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { MatTabsModule } from '@angular/material/tabs';
@@ -29,8 +30,8 @@ export function primarySections<T extends { id: string }>(
 /**
  * Secciones del hobby en el que estás (las entradas de su menú), en pestañas encima de la página.
  * El menú lateral lleva solo el hobby (ADR-114). Salen las primeras del orden del menú, que decide
- * la administración por hobby; las demás, en «Más». En el inicio del hobby, en el móvil, las secciones
- * van en su lanzador y las pestañas no salen (ADR-172).
+ * la administración por hobby; las demás, en «Más». En el móvil, una fila con la sección en la que
+ * estás, que abre las demás en cuadrícula (ADR-221); en el inicio van en su lanzador (ADR-172).
  */
 @Component({
   selector: 'hc-hobby-tabs',
@@ -44,77 +45,113 @@ export function primarySections<T extends { id: string }>(
   ],
   template: `
     <ng-container *transloco="let t">
-      <!-- Buscador del hobby en el móvil (ADR-165); en el ordenador lo hace el de arriba (ADR-169) -->
-      @if (!inCatalog()) {
-        <form class="find" role="search" (submit)="$event.preventDefault(); find(box.value)">
-          <mat-icon aria-hidden="true">search</mat-icon>
-          <input
-            #box
-            type="search"
-            enterkeyhint="search"
-            [placeholder]="t('hobbySearch.placeholder', { name: section()?.label ?? hobby().name })"
-            [attr.aria-label]="t('hobbySearch.label', { name: hobby().name })"
-          />
-        </form>
-      }
-      @if (section(); as s) {
-        <div class="section">
-          <strong>{{ s.label }}</strong>
-          <a [routerLink]="'/h/' + hobby().slug + '/choose'" [queryParams]="{ next: place() }">
-            <mat-icon aria-hidden="true">swap_horiz</mat-icon>{{ t('sections.change') }}
-          </a>
+      @if (mobile()) {
+        <!-- Móvil: una sola fila, y las secciones en una cuadrícula (ADR-221) -->
+        <div class="strip">
+          @if (atHome()) {
+            <!-- En el inicio las secciones ya están en su lanzador (ADR-172): aquí, el buscador -->
+            <form class="find" role="search" (submit)="$event.preventDefault(); find(box.value)">
+              <mat-icon aria-hidden="true">search</mat-icon>
+              <input
+                #box
+                type="search"
+                enterkeyhint="search"
+                [placeholder]="
+                  t('hobbySearch.placeholder', { name: section()?.label ?? hobby().name })
+                "
+                [attr.aria-label]="t('hobbySearch.label', { name: hobby().name })"
+              />
+            </form>
+          } @else {
+            <button type="button" class="where" [matMenuTriggerFor]="placesMenu">
+              <mat-icon aria-hidden="true">{{ here()?.icon || 'apps' }}</mat-icon>
+              <span>{{ here()?.label ?? t('nav.sections') }}</span>
+              <mat-icon aria-hidden="true">arrow_drop_down</mat-icon>
+            </button>
+          }
+          @if (section(); as s) {
+            <a
+              class="section"
+              [routerLink]="'/h/' + hobby().slug + '/choose'"
+              [queryParams]="{ next: place() }"
+              [attr.aria-label]="s.label + ': ' + t('sections.change')"
+            >
+              <span>{{ s.label }}</span>
+              <mat-icon aria-hidden="true">swap_horiz</mat-icon>
+            </a>
+          }
         </div>
+        <mat-menu #placesMenu="matMenu" class="hc-grid-menu">
+          @for (item of hobby().items; track item.id) {
+            <a
+              mat-menu-item
+              [routerLink]="item.route"
+              [class.is-active]="item === here()"
+              [attr.aria-current]="item === here() ? 'page' : null"
+            >
+              <mat-icon>{{ item.icon || 'chevron_right' }}</mat-icon>
+              {{ item.label }}
+            </a>
+          }
+        </mat-menu>
+      } @else {
+        @if (section(); as s) {
+          <div class="section">
+            <strong>{{ s.label }}</strong>
+            <a [routerLink]="'/h/' + hobby().slug + '/choose'" [queryParams]="{ next: place() }">
+              <mat-icon aria-hidden="true">swap_horiz</mat-icon>{{ t('sections.change') }}
+            </a>
+          </div>
+        }
+        <nav
+          mat-tab-nav-bar
+          mat-stretch-tabs="false"
+          mat-align-tabs="start"
+          class="tabs"
+          [tabPanel]="panel"
+          [attr.aria-label]="t('nav.hobbySections', { name: hobby().name })"
+        >
+          @for (item of main(); track item.id; let first = $first) {
+            <a
+              mat-tab-link
+              [routerLink]="item.route"
+              routerLinkActive
+              #rla="routerLinkActive"
+              [routerLinkActiveOptions]="{ exact: first }"
+              [active]="rla.isActive"
+            >
+              {{ item.label }}
+            </a>
+          }
+          @if (more().length) {
+            <a
+              mat-tab-link
+              class="more"
+              [active]="!!activeMore()"
+              [matMenuTriggerFor]="moreMenu"
+              (click)="$event.preventDefault()"
+              href=""
+              aria-haspopup="menu"
+            >
+              {{ activeMore()?.label ?? t('nav.more') }}
+              <mat-icon>arrow_drop_down</mat-icon>
+            </a>
+          }
+        </nav>
+        <!-- Material exige el panel; la sección se pinta en el router-outlet de debajo -->
+        <mat-tab-nav-panel #panel />
+        <mat-menu #moreMenu="matMenu">
+          @for (item of more(); track item.id) {
+            <a mat-menu-item [routerLink]="item.route">
+              @if (item.icon) {
+                <mat-icon>{{ item.icon }}</mat-icon>
+              }
+              {{ item.label }}
+            </a>
+          }
+        </mat-menu>
       }
     </ng-container>
-    <nav
-      *transloco="let t"
-      mat-tab-nav-bar
-      mat-stretch-tabs="false"
-      mat-align-tabs="start"
-      class="tabs"
-      [class.at-home]="atHome()"
-      [tabPanel]="panel"
-      [attr.aria-label]="t('nav.hobbySections', { name: hobby().name })"
-    >
-      @for (item of main(); track item.id; let first = $first) {
-        <a
-          mat-tab-link
-          [routerLink]="item.route"
-          routerLinkActive
-          #rla="routerLinkActive"
-          [routerLinkActiveOptions]="{ exact: first }"
-          [active]="rla.isActive"
-        >
-          {{ item.label }}
-        </a>
-      }
-      @if (more().length) {
-        <a
-          mat-tab-link
-          class="more"
-          [active]="!!activeMore()"
-          [matMenuTriggerFor]="moreMenu"
-          (click)="$event.preventDefault()"
-          href=""
-          aria-haspopup="menu"
-        >
-          {{ activeMore()?.label ?? t('nav.more') }}
-          <mat-icon>arrow_drop_down</mat-icon>
-        </a>
-      }
-    </nav>
-    <!-- Material exige el panel; la sección se pinta en el router-outlet de debajo -->
-    <mat-tab-nav-panel #panel />
-    <mat-menu #moreMenu="matMenu">
-      @for (item of more(); track item.id) {
-        <a mat-menu-item [routerLink]="item.route">
-          @if (item.icon) {
-            <mat-icon>{{ item.icon }}</mat-icon>
-          }
-          {{ item.label }}
-        </a>
-      }
-    </mat-menu>
   `,
   styles: `
     :host {
@@ -147,16 +184,64 @@ export function primarySections<T extends { id: string }>(
     .more mat-icon {
       margin-inline-start: 2px;
     }
-    /* Sin el campo de Material: la cabecera va en la carga inicial y debe pesar poco */
-    @media (min-width: 768px) {
-      .find {
-        display: none;
+    /* Móvil (ADR-170, ADR-221): una fila pegada arriba (shell.scss), de borde a borde y de cristal */
+    @media (max-width: 767.98px) {
+      :host {
+        margin: -16px -16px 16px;
+        padding: 6px 12px;
+        background: var(--hc-glass, var(--mat-sys-surface));
+        backdrop-filter: saturate(1.4) blur(14px);
+        border-bottom: 1px solid var(--hc-hairline, var(--mat-sys-outline-variant));
       }
     }
+    .strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .where,
+    .strip .section {
+      display: inline-flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 6px;
+      box-sizing: border-box;
+      min-width: 0;
+      min-height: 44px;
+      margin: 0;
+      padding: 0 10px;
+      border: 0;
+      border-radius: var(--hc-control-radius);
+      background: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
+      color: var(--mat-sys-on-surface);
+      font: var(--mat-sys-label-large);
+      text-decoration: none;
+      cursor: pointer;
+      &:focus-visible {
+        outline: 2px solid var(--mat-sys-primary);
+        outline-offset: 1px;
+      }
+      mat-icon {
+        flex: none;
+      }
+      span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+    .strip .section {
+      flex: 0 1 auto;
+      max-width: 50%;
+      background: none;
+      color: var(--mat-sys-primary);
+    }
+    /* Sin el campo de Material: la cabecera va en la carga inicial y debe pesar poco */
     .find {
       position: relative;
-      max-width: 480px;
-      margin-bottom: 8px;
+      flex: 1 1 0;
+      min-width: 0;
       mat-icon {
         position: absolute;
         left: 12px;
@@ -183,27 +268,6 @@ export function primarySections<T extends { id: string }>(
           outline-offset: 1px;
           border-color: var(--mat-sys-primary);
         }
-      }
-    }
-    /* Móvil (ADR-170): pegadas arriba (shell.scss), de borde a borde y de cristal */
-    @media (max-width: 767.98px) {
-      :host {
-        margin: -16px -16px 16px;
-        padding: 6px 4px 0;
-        background: var(--hc-glass, var(--mat-sys-surface));
-        backdrop-filter: saturate(1.4) blur(14px);
-        border-bottom: 1px solid var(--hc-hairline, var(--mat-sys-outline-variant));
-      }
-      .tabs {
-        --mat-tab-divider-height: 0;
-      }
-      /* En el inicio ya están todas las secciones en el lanzador: no se repiten (ADR-172) */
-      .tabs.at-home {
-        display: none;
-      }
-      .section {
-        margin-bottom: 0;
-        font: var(--mat-sys-label-large);
       }
     }
   `,
@@ -267,11 +331,18 @@ export class HobbyTabs {
     () => this.url().split(/[?#]/)[0] === '/h/' + this.hobby().slug,
   );
 
-  /** En el catálogo del hobby ya hay un buscador: no se repite arriba. */
-  protected readonly inCatalog = computed(() =>
-    this.url()
-      .split(/[?#]/)[0]
-      .startsWith('/h/' + this.hobby().slug + '/catalog'),
+  /** La sección en la que estás; en una ficha o una pantalla suelta, ninguna. */
+  protected readonly here = computed(() => {
+    const route = this.place();
+    const home = this.hobby().items[0]?.route;
+    return this.hobby().items.find((i) => i.route === route && i.route !== home);
+  });
+
+  protected readonly mobile = toSignal(
+    inject(BreakpointObserver)
+      .observe('(max-width: 767.98px)')
+      .pipe(map((state) => state.matches)),
+    { initialValue: false },
   );
 
   /** Busca solo en este hobby (y en su sección, que el catálogo ya respeta). */

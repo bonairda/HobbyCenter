@@ -61,7 +61,7 @@ const PAGE = 60;
       <h1 class="page-title">{{ t('scan.review.title') }}</h1>
       <p class="muted">{{ t('scan.review.lead') }}</p>
       @if (loading()) {
-        <mat-progress-bar mode="indeterminate" />
+        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
       } @else if (error(); as e) {
         <p class="notice error" role="alert">
           {{ t(e) }}

@@ -150,23 +150,109 @@ final class CardPicture {
 
 	/** Coseno entre dos huellas de la misma longitud. */
 	static double similarity(byte[] a, byte[] b) {
-		long dot = 0;
-		long na = 0;
-		long nb = 0;
+		return similarity(a, norm(a), b, norm(b));
+	}
+
+	/** Con las normas ya calculadas: son 27 variantes contra todo el catálogo. */
+	private static double similarity(byte[] a, double normA, byte[] b, double normB) {
+		int dot = 0;
 		for (int i = 0; i < a.length; i++) {
 			dot += a[i] * b[i];
-			na += a[i] * a[i];
-			nb += b[i] * b[i];
 		}
-		return na == 0 || nb == 0 ? 0 : dot / Math.sqrt((double) na * nb);
+		return normA == 0 || normB == 0 ? 0 : dot / (normA * normB);
+	}
+
+	private static double norm(byte[] a) {
+		int sum = 0;
+		for (byte x : a) {
+			sum += x * x;
+		}
+		return Math.sqrt(sum);
+	}
+
+	/** Parte de las celdas que se descarta: lo que suele tapar un brillo. */
+	static final double GLARE = 0.25;
+
+	/** Variantes (las más parecidas) que se comparan sin el brillo. */
+	private static final int CLOSEST = 4;
+
+	/**
+	 * Parecido sin contar las celdas que menos casan (ADR-218): un reflejo tapa un trozo del dibujo y
+	 * estropea la media de todo. Dos vueltas: se quitan las peores y se vuelve a medir con el resto.
+	 */
+	static double similarityWithoutGlare(byte[] photo, byte[] print) {
+		int n = photo.length / 3;
+		boolean[] out = new boolean[n];
+		double[] off = new double[n];
+		for (int round = 0;; round++) {
+			double[] meanA = new double[3];
+			double[] meanB = new double[3];
+			int kept = 0;
+			for (int i = 0; i < n; i++) {
+				if (out[i]) {
+					continue;
+				}
+				kept++;
+				for (int ch = 0; ch < 3; ch++) {
+					meanA[ch] += photo[ch * n + i];
+					meanB[ch] += print[ch * n + i];
+				}
+			}
+			double aa = 0;
+			double bb = 0;
+			double ab = 0;
+			for (int ch = 0; ch < 3; ch++) {
+				meanA[ch] /= kept;
+				meanB[ch] /= kept;
+				for (int i = 0; i < n; i++) {
+					if (!out[i]) {
+						double x = photo[ch * n + i] - meanA[ch];
+						double y = print[ch * n + i] - meanB[ch];
+						aa += x * x;
+						bb += y * y;
+						ab += x * y;
+					}
+				}
+			}
+			if (aa == 0 || bb == 0) {
+				return 0;
+			}
+			if (round == 2) {
+				return ab / Math.sqrt(aa * bb);
+			}
+			double scale = ab / bb;
+			for (int i = 0; i < n; i++) {
+				off[i] = 0;
+				for (int ch = 0; ch < 3; ch++) {
+					double d = photo[ch * n + i] - meanA[ch] - scale * (print[ch * n + i] - meanB[ch]);
+					off[i] += d * d;
+				}
+			}
+			double[] sorted = off.clone();
+			java.util.Arrays.sort(sorted);
+			double limit = sorted[(int) (n * (1 - GLARE))];
+			for (int i = 0; i < n; i++) {
+				out[i] = off[i] >= limit && limit > 0;
+			}
+		}
 	}
 
 	/** Huella de una portada del catálogo. */
-	record Print(byte[] fine, byte[] coarse) {
+	record Print(byte[] fine, byte[] coarse, double fineNorm, double coarseNorm) {
+
+		Print(byte[] fine, byte[] coarse) {
+			this(fine, coarse, norm(fine), norm(coarse));
+		}
+
 	}
 
 	/** Lo que manda el móvil: {@link #VARIANTS} variantes de la foto. */
-	record Query(byte[][] fine, byte[][] coarse) {
+	record Query(byte[][] fine, byte[][] coarse, double[] fineNorm, double[] coarseNorm) {
+
+		Query(byte[][] fine, byte[][] coarse) {
+			this(fine, coarse, java.util.Arrays.stream(fine).mapToDouble(CardPicture::norm).toArray(),
+					java.util.Arrays.stream(coarse).mapToDouble(CardPicture::norm).toArray());
+		}
 
 		/** Lee el base64 del móvil; null si no tiene la forma esperada. */
 		static Query decode(String base64) {
@@ -195,17 +281,26 @@ final class CardPicture {
 		/** El mejor coseno de las variantes gruesas con una portada. */
 		double coarseScore(Print print) {
 			double best = -1;
-			for (byte[] c : coarse) {
-				best = Math.max(best, similarity(c, print.coarse()));
+			for (int v = 0; v < coarse.length; v++) {
+				best = Math.max(best, similarity(coarse[v], coarseNorm[v], print.coarse(), print.coarseNorm()));
 			}
 			return best;
 		}
 
-		/** El mejor coseno de las variantes finas con una portada. */
+		/** El mejor parecido de las variantes finas con una portada, sin contar los brillos. */
 		double fineScore(Print print) {
+			double[] all = new double[fine.length];
+			for (int v = 0; v < fine.length; v++) {
+				all[v] = similarity(fine[v], fineNorm[v], print.fine(), print.fineNorm());
+			}
+			double[] sorted = all.clone();
+			java.util.Arrays.sort(sorted);
+			double from = sorted[sorted.length - CLOSEST];
 			double best = -1;
-			for (byte[] f : fine) {
-				best = Math.max(best, similarity(f, print.fine()));
+			for (int v = 0; v < fine.length; v++) {
+				if (all[v] >= from) {
+					best = Math.max(best, similarityWithoutGlare(fine[v], print.fine()));
+				}
 			}
 			return best;
 		}

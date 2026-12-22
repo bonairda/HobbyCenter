@@ -6,10 +6,13 @@ const ITEM_TITLE = process.env['E2E_ITEM_TITLE']!;
 const EXPANSION_TITLE = process.env['E2E_EXPANSION_TITLE']!;
 
 /**
- * Fase 27 (ADR-116): el juego base y su expansión forman un set; se marca tocando, se completa y
+ * Fase 27 (ADR-116): el juego base y su expansión forman un set; se marca con el botón de debajo (tocar la carta abre su ficha), se completa y
  * lo que falta va a la wishlist. Y un set propio al que se le añade algo.
  */
-test('sets: marcar tocando, completar y lo que falta a la wishlist', async ({ page, request }) => {
+test('sets: marcar con su botón, abrir la ficha, completar y lo que falta a la wishlist', async ({
+  page,
+  request,
+}) => {
   const account = await registerVerified(request);
   await login(page, account);
   await page.goto(`/h/gaming/items/${ITEM_ID}`);
@@ -23,10 +26,14 @@ test('sets: marcar tocando, completar y lo que falta a la wishlist', async ({ pa
   await expect(card).toContainText('1 de 2');
   await card.click();
 
-  const expansion = page.locator('li.tile', { hasText: EXPANSION_TITLE }).locator('button.toggle');
-  await expect(expansion).toHaveAttribute('aria-pressed', 'false');
-  await expansion.click();
-  await expect(expansion).toHaveAttribute('aria-pressed', 'true');
+  // Tocar la carta abre su ficha, sin añadir nada (ADR-219)
+  const tile = page.locator('li.tile', { hasText: EXPANSION_TITLE });
+  await tile.getByRole('link').click();
+  await expect(page.getByRole('heading', { name: EXPANSION_TITLE }).first()).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('.progress')).toContainText('1 de 2');
+
+  await tile.getByRole('button', { name: `Añadir ${EXPANSION_TITLE} a mi colección` }).click();
   await expect(page.getByText('¡Completa!').first()).toBeVisible();
 
   // Una copia más: cuenta como repetida
@@ -36,8 +43,9 @@ test('sets: marcar tocando, completar y lo que falta a la wishlist', async ({ pa
   await expect(page.locator('li.tile')).toHaveCount(1);
   await page.getByRole('radio', { name: 'Todas' }).click();
 
-  // Desmarcarla la quita de la colección; lo que falta, a la wishlist
-  await expansion.click();
+  // Sin copias sale de la colección; lo que falta, a la wishlist
+  await page.getByRole('button', { name: `Una copia menos de ${EXPANSION_TITLE}` }).click();
+  await page.getByRole('button', { name: `Quitar ${EXPANSION_TITLE} de mi colección` }).click();
   await expect(page.locator('.progress')).toContainText('1 de 2');
   await page.getByRole('button', { name: 'Lo que falta, a la wishlist' }).click();
   await page
@@ -71,7 +79,7 @@ test('listas: crear una para completar y añadirle algo', async ({ page, request
   await page.getByRole('option', { name: new RegExp(ITEM_TITLE) }).click();
   const tile = page.locator('li.tile', { hasText: ITEM_TITLE });
   await expect(tile).toBeVisible();
-  await tile.locator('button.toggle').click();
+  await tile.getByRole('button', { name: /a mi colección$/ }).click();
   await expect(page.locator('.progress')).toContainText('1 de 1');
   await page.screenshot({ path: 'test-results/own-set.png', fullPage: true });
 });

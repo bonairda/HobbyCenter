@@ -13,6 +13,22 @@ Plantilla:
 
 ---
 
+## Escáner en directo y ventana para confirmar (0.28.8) — 2026-12-22
+
+**Hecho**, tras la primera prueba del propietario en su móvil:
+- **Reconocimiento en directo** y automático que no pide estar quieto ([ADR-218](08-registro-decisiones.md#adr-218)). La 0.28.7 tardaba de 5 a 10 segundos por carta.
+- **Ventana en el centro** para elegir y confirmar cada carta ([ADR-216](08-registro-decisiones.md#adr-216)).
+- **En el móvil, solo el escáner** con la cámara abierta, y **barra de abajo siempre con cinco botones** ([ADR-217](08-registro-decisiones.md#adr-217)).
+- **Expansiones, series y listas:** tocar una carta abre su ficha, que en el móvil no se podía ver ([ADR-219](08-registro-decisiones.md#adr-219)).
+- **Menú del móvil:** una cuadrícula de iconos que cabe entera en la pantalla ([ADR-220](08-registro-decisiones.md#adr-220)).
+- **Dentro de un hobby, en el móvil:** una sola fila con la sección y el juego, y las secciones en cuadrícula ([ADR-221](08-registro-decisiones.md#adr-221)).
+
+**Limitaciones:** con un brillo fijo y muy fuerte aún hay cartas que necesitan leer el texto o elegirse a mano.
+
+**Sin probar:** esta versión en un móvil de verdad; los tiempos son de una cámara simulada.
+
+---
+
 ## Escanear muchas cartas seguidas (0.28.7) — 2026-12-22
 
 **Hecho**, a petición del propietario, porque el escáner fallaba y era lento:

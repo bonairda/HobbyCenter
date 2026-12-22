@@ -25,7 +25,7 @@ import { LanguageService } from '../../core/i18n/language.service';
     <ng-container *transloco="let t">
       @if (waiting()) {
         <p class="notice info">{{ t('subscription.activating') }}</p>
-        <mat-progress-bar mode="indeterminate" />
+        <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
       } @else if (checkout() === 'success' && sub()?.plan === 'PREMIUM') {
         <p class="notice success">
           <mat-icon inline>celebration</mat-icon> {{ t('subscription.welcome') }}

@@ -2732,3 +2732,58 @@ En los hobbies que no son de cartas siguen el código de barras y leer el nombre
 - **De la galería** se pueden elegir varias fotos a la vez, por la misma cola.
 
 En la prueba, con la cámara simulada en un ordenador, 16 cartas distintas en 13,5 segundos.
+
+### ADR-216 · Cada carta se confirma en medio de la pantalla <a id="adr-216"></a>
+**Contexto:** con [ADR-214](#adr-214) la carta entraba sola y quedaba en una lista debajo de la cámara. En el móvil no se veía qué había detectado.
+
+**Decisión:** al detectarla sale una ventana en el centro (`CardConfirm`) con la carta, las otras posibles, su idioma, su estado y «Confirmar».
+- La carta ya está guardada cuando sale la ventana: cerrarla la deja por revisar, confirmarla la da por revisada y «Quitar» la deshace. Nada se pierde si se cierra la app.
+- Si se tarda en reconocerla, la ventana sale antes con las más parecidas para elegir mientras se lee el texto.
+- «Confirmar cada carta» va activado de serie y se recuerda. Quitarlo deja el escaneo seguido de [ADR-215](#adr-215).
+
+### ADR-217 · Con la cámara abierta, solo el escáner; y la barra de abajo, siempre igual <a id="adr-217"></a>
+**Contexto:** en el móvil, la cámara compartía pantalla con las barras y los textos. La barra de abajo tenía cuatro o cinco botones según la pantalla.
+
+**Decisión:**
+- En un móvil, con la cámara abierta, `.hc-scan-stage` ocupa toda la pantalla: imagen, «Hacer foto» y sus opciones. Vale para las cartas y para el código de barras.
+- La barra de abajo tiene siempre cinco botones en el mismo sitio: Inicio, Buscar, Explorar (o Escanear, en las cartas), Añadir y Perfil. Sustituye la parte de [ADR-147](#adr-147) que escondía «Añadir» en algunas pantallas.
+
+### ADR-218 · La carta se reconoce en directo <a id="adr-218"></a>
+**Contexto:** en el móvil del propietario, la 0.28.7 tardaba de 5 a 10 segundos por carta y «Automático» solo saltó una vez. Causas encontradas:
+- Con un brillo, el dibujo no bastaba y se leían hasta cinco trozos de texto, uno detrás de otro.
+- El lector de texto no se preparaba antes: se descargaba con la primera carta dudosa, y el segundo lector no arrancaba nunca (`warmUpOcr` no lo llamaba nadie).
+- La lectura del idioma de una carta hacía esperar a la siguiente.
+- «Automático» pedía 0,45 segundos casi sin pulso y volvía a empezar al perder un borde un instante.
+
+**Decisión:** sustituye a `AutoShot` y los umbrales de [ADR-213](#adr-213).
+- **En directo:** `LiveCard` pregunta por el dibujo varias veces por segundo (`CardScans.see`; solo sale la huella, como en [ADR-159](#adr-159)). Es esa carta cuando **dos imágenes coinciden**. No hace falta que esté quieta: al moverse, el brillo cambia de sitio. Si no se ven los bordes, prueba con el marco.
+- **Automático:** hace la foto en cuanto sabe cuál es. Si a los 1,5 segundos no lo sabe (2,5 si no para de moverse), la hace igual y lee el texto. La misma carta no se repite aunque cambie la luz.
+- **Con el botón**, lo ya reconocido se aprovecha, y el nombre sale encima de la imagen.
+- **Brillos:** la comparación deja fuera el 25 % de celdas que peor casan (`similarityWithoutGlare`). Se da por segura desde 0,85 (con 0,06 de diferencia), y con el nombre leído, desde 0,72.
+- **Texto:** los dos lectores se preparan al abrir la cámara, y el idioma espera a que no haya cartas por reconocer.
+
+Medido con 60 cartas en cinco situaciones, contra unas 21.000: reconocidas con seguridad por el dibujo en una sola imagen, del 34 % al 48 % (con brillo, del 20 % al 38 %), y ninguna equivocada. Con cartas que **no** están en el catálogo, 7 de 900 dieron otra (antes 8), y además ahora tienen que coincidir dos imágenes.
+
+Con una cámara simulada que tiembla y un procesador cuatro veces más lento, desde poner la carta (con los 0,45 segundos de colocarla):
+
+| | Antes | Ahora |
+|---|---|---|
+| Luz normal | 1,7 a 2,2 s | 1,3 a 1,8 s |
+| Con brillo fuerte | 3,4 a 6,4 s | 1,3 a 1,7 s casi todas; 4 a 7 s las que necesitan el texto |
+
+Falta medirlo en un móvil de verdad.
+
+### ADR-219 · En una expansión, tocar la carta abre su ficha <a id="adr-219"></a>
+**Contexto:** desde [ADR-116](#adr-116), tocar una carta de una expansión, serie o lista la añadía a la colección o la quitaba. La ficha se abría con un icono pequeño que en el móvil ni siquiera salía: no había forma de verla.
+
+**Decisión:** tocar la carta abre su ficha, como en el resto de la aplicación. Debajo hay un botón: «Añadir» si no se tiene, o las copias con − y +. Con una sola copia, el primero la quita. Marcar sigue siendo un toque, y «Marcar por números» no cambia.
+
+### ADR-220 · El menú del móvil, en cuadrícula <a id="adr-220"></a>
+**Contexto:** el menú lateral en el móvil era el del ordenador: una fila por entrada, 16 filas que llenaban la pantalla, y al desplegar los juegos de cartas se añadía una por juego.
+
+**Decisión:** en el móvil, `hc-menu-tiles` pinta cada grupo (lo principal, los hobbies y, si se actúa como tienda, su panel) en iconos de tres columnas. No se pliega ni se despliega nada: un hobby con juegos lleva a elegir el juego. «Inicio» no sale, porque está siempre en la barra de abajo. Las entradas siguen viniendo de `menu_items`. En el ordenador no cambia.
+
+### ADR-221 · Dentro de un hobby, en el móvil, una sola fila <a id="adr-221"></a>
+**Contexto:** en el móvil quedaban pegados arriba el buscador del hobby, el juego y las pestañas: unos 146 px además de la barra. Las pestañas había que desplazarlas y «Más» abría una lista larga.
+
+**Decisión:** en el móvil `hc-hobby-tabs` es una fila de 57 px: un botón con la sección en la que se está y, en las cartas, el juego para cambiarlo. El botón abre todas las secciones en una cuadrícula (clase `hc-grid-menu` de `mobile.scss`). En el inicio del hobby, donde las secciones ya están en el lanzador ([ADR-172](#adr-172)), ese sitio es del buscador; en el resto se busca con «Buscar» de la barra de abajo. En el ordenador siguen las pestañas. Las pestañas principales que elige cada uno ([ADR-201](#adr-201)) o la administración ([ADR-164](#adr-164)) solo cuentan ahí: en el móvil salen todas.

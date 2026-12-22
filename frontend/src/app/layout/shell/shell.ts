@@ -1,8 +1,9 @@
 import { Activity } from '../../core/network/activity';
-import { AddMenu, canAddAt } from './add-menu';
+import { AddMenu } from './add-menu';
 import { ConnectionService } from '../../core/network/connection.service';
 import { GlobalSearch } from './global-search';
 import { HobbyTabs } from './hobby-tabs';
+import { MenuTile, MenuTiles } from './menu-tiles';
 import { ToTop } from './to-top';
 import { BackService } from '../../core/navigation/back.service';
 import { isSearchShortcut } from './search-shortcut';
@@ -22,6 +23,7 @@ import { PageChrome } from './page-chrome';
 import { ShopContext } from '../../core/shops/shop-context.service';
 import { FollowedHobbies } from '../../core/collection/followed-hobbies.service';
 
+import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -109,6 +111,8 @@ function rank(list: readonly string[], slug: string): number {
     AddMenu,
     GlobalSearch,
     HobbyTabs,
+    MenuTiles,
+    NgTemplateOutlet,
     ToTop,
     RouterOutlet,
     RouterLink,
@@ -299,8 +303,6 @@ export class Shell {
     return (me?.profile.displayName || me?.username || '?').charAt(0).toUpperCase();
   });
 
-  private readonly canAdd = signal(false);
-
   /** En un hobby que se escanea (las cartas), el botón grande de la barra inferior (ADR-151). */
   private readonly scanHobby = computed(() => {
     const hobby = this.currentHobby();
@@ -308,8 +310,8 @@ export class Shell {
   });
 
   /**
-   * Barra inferior móvil: accesos fijos, y «Añadir» solo donde hay algo que añadir (ADR-147). Donde
-   * se escanea, «Escanear» ocupa el sitio de «Explorar»: caben cinco.
+   * Barra inferior móvil: siempre las mismas cinco, en el mismo sitio (ADR-217). Solo cambia la del
+   * centro: donde se escanea, «Escanear» en vez de «Explorar».
    */
   protected readonly bottomNav = computed<BottomEntry[]>(() => [
     { labelKey: 'nav.home', icon: 'home', route: '/' },
@@ -319,24 +321,57 @@ export class Shell {
       icon: 'search',
       route: this.currentHobby() ? `/h/${this.currentHobby()}/catalog` : '/search',
     },
-    ...(this.scanHobby()
-      ? [
-          {
-            labelKey: 'addMenu.scan',
-            icon: 'document_scanner',
-            route: `/h/${this.scanHobby()}/scan`,
-            main: true,
-          },
-        ]
-      : []),
-    ...(this.canAdd() ? [{ labelKey: 'nav.add', icon: 'add_circle', route: '' }] : []),
-    ...(this.scanHobby() ? [] : [{ labelKey: 'nav.explore', icon: 'explore', route: '/explore' }]),
+    this.scanHobby()
+      ? {
+          labelKey: 'addMenu.scan',
+          icon: 'document_scanner',
+          route: `/h/${this.scanHobby()}/scan`,
+          main: true,
+        }
+      : { labelKey: 'nav.explore', icon: 'explore', route: '/explore' },
+    { labelKey: 'nav.add', icon: 'add_circle', route: '' },
     {
       labelKey: 'nav.profile',
       icon: 'person',
       route: this.auth.me() ? `/u/${this.auth.me()!.username}` : '/login',
     },
   ]);
+
+  /** El menú del móvil (ADR-220). «Inicio» no sale: está siempre en la barra de abajo. */
+  protected readonly mainTiles = computed<MenuTile[]>(() =>
+    this.navigation
+      .nav()
+      .main.filter((i) => i.route !== '/')
+      .map((i) => ({
+        id: i.id,
+        label: i.label,
+        icon: i.icon || 'chevron_right',
+        route: i.route,
+        active: i.route === '/communities' && this.inCommunity(),
+      })),
+  );
+  /** Un hobby con juegos lleva a elegir el juego: aquí no se despliegan. */
+  protected readonly hobbyTiles = computed<MenuTile[]>(() =>
+    this.visibleHobbies()
+      .filter((h) => h.items.length)
+      .map((h) => ({
+        id: h.slug,
+        label: h.name,
+        icon: h.icon || 'interests',
+        route: h.sections.length ? h.items[0].route + '/choose' : h.items[0].route,
+        color: this.appearance.hobbyColor(h.slug, h.color),
+        active: this.currentHobby() === h.slug,
+      })),
+  );
+  protected readonly shopTiles = computed<MenuTile[]>(() =>
+    this.shops.menu().map((i) => ({
+      id: i.id,
+      label: i.label,
+      icon: i.icon || 'chevron_right',
+      route: i.route,
+      exact: true,
+    })),
+  );
 
   constructor() {
     const chrome = inject(PageChrome);
@@ -358,7 +393,6 @@ export class Shell {
         this.currentHobby.set(slug ?? null);
         this.canGoBack.set(!/^\/(?:[?#]|$)/.test((e as NavigationEnd).urlAfterRedirects));
         this.inCommunity.set((e as NavigationEnd).urlAfterRedirects.startsWith('/c/'));
-        this.canAdd.set(canAddAt((e as NavigationEnd).urlAfterRedirects));
         this.choosing.set(
           /^\/h\/[^/?#]+\/choose(?:[?#]|$)/.test((e as NavigationEnd).urlAfterRedirects),
         );
