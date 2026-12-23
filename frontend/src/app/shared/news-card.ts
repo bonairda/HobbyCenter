@@ -108,7 +108,7 @@ import { LanguageService } from '../core/i18n/language.service';
                       (click)="unlink.emit({ news: news(), itemIds: g.ids })"
                       [attr.aria-label]="t('news.unlink') + ': ' + g.title"
                     >
-                      <mat-icon inline>close</mat-icon>
+                      <mat-icon>close</mat-icon>
                     </button>
                   }
                 </span>
@@ -270,6 +270,16 @@ import { LanguageService } from '../core/i18n/language.service';
         background: none;
         color: inherit;
         cursor: pointer;
+        border-radius: var(--hc-control-radius);
+        &:hover {
+          background: color-mix(in srgb, currentColor 16%, transparent);
+        }
+        mat-icon {
+          width: 16px;
+          height: 16px;
+          font-size: 16px;
+          line-height: 16px;
+        }
       }
     }
     .hide {

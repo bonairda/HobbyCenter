@@ -78,3 +78,51 @@ test('noticias en el dashboard: el título sale entero', async ({ page, request 
   }
   await page.screenshot({ path: 'test-results/news-dashboard.png', fullPage: true });
 });
+
+/** ADR-274: la primera a lo grande, el resto en titulares; una imagen rota no deja hueco. */
+test('noticias en el dashboard: portada y titulares', async ({ page, request }) => {
+  const me = await registerVerified(request);
+  const headers = await memberHeaders(request, me);
+  const { id } = await (
+    await request.post('/api/v1/me/dashboards', { headers, data: { name: 'Portada' } })
+  ).json();
+  await request.put('/api/v1/me/dashboards/' + id, {
+    headers,
+    data: {
+      name: 'Portada',
+      visibility: 'PRIVATE',
+      widgets: [{ widget: 'NEWS', w: 12, h: 2, config: {} }],
+    },
+  });
+  await page.route('https://img.example.com/**', (r) => r.abort());
+  await page.route('**/widgets/*/data*', async (r) => {
+    const real = await r.fetch();
+    const list = news.map((n) => ({ ...n, imageUrl: 'https://img.example.com/' + n.id }));
+    await r.fulfill({ response: real, json: { ...(await real.json()), news: list } });
+  });
+  await login(page, me);
+  await page.goto('/d/' + id);
+  const lead = page.locator('.press .lead');
+  const list = page.locator('.press .headlines');
+  await expect(lead).toContainText('Final Challenge');
+  await expect(list.locator('a:not(.more)')).toHaveCount(4);
+  await expect(page.locator('.press img')).toHaveCount(0);
+  const [a, b] = [(await lead.boundingBox())!, (await list.boundingBox())!];
+  expect(b.x).toBeGreaterThan(a.x + a.width);
+});
+
+test('noticias: la «x» de una etiqueta va centrada en su botón', async ({ page }) => {
+  await page.route('**/api/v1/news?*', (r) =>
+    r.fulfill({ json: { content: news, page: 0, size: 20, totalElements: 5, totalPages: 1 } }),
+  );
+  await login(page, {
+    email: process.env['E2E_ADMIN_EMAIL'] ?? 'e2e-admin@hobbycenter.test',
+    username: '',
+  });
+  await page.goto('/h/gaming/news');
+  const x = page.getByRole('button', { name: /: Charizard/ });
+  const [button, icon] = [(await x.boundingBox())!, (await x.locator('mat-icon').boundingBox())!];
+  expect(Math.abs(icon.y + icon.height / 2 - (button.y + button.height / 2))).toBeLessThan(1.5);
+  expect(Math.abs(icon.x + icon.width / 2 - (button.x + button.width / 2))).toBeLessThan(1.5);
+  await page.locator('hc-news-card').first().screenshot({ path: 'test-results/news-tag.png' });
+});
