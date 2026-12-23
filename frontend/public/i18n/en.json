@@ -809,6 +809,8 @@
     "title": "Administration",
     "users": {
       "title": "Users",
+      "staffWithoutMfa": "Staff without two-step verification",
+      "staffWithoutMfaHint": "They cannot open the panel until they turn it on in Settings → Security. Click a person to see their page or remove their role.",
       "lead": "Search users, change status and roles, grant features.",
       "search": "Search by email or username",
       "status": "Status",

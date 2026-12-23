@@ -74,6 +74,20 @@ class MfaEnforcementTests {
 		String token = JsonPath.read(AuthTestSupport.contentOf(refreshed.getResponse()), "$.accessToken");
 		assertThat(get(token, "/api/v1/admin/users")).hasStatusOk();
 
+		// Quién del equipo no la tiene: ni quien ya la activó ni quien no es del equipo
+		LoggedIn moderator = auth.registerVerifyAndLogin();
+		LoggedIn member = auth.registerVerifyAndLogin();
+		jdbc.sql("""
+				INSERT INTO user_roles (user_id, role_id)
+				SELECT u.id, r.id FROM users u, roles r WHERE u.username = :u AND r.code = 'MODERATOR'
+				""").param("u", moderator.username()).update();
+		assertThat(get(token, "/api/v1/admin/users?staffWithoutMfa=true&size=100")).hasStatusOk()
+			.bodyJson()
+			.extractingPath("$.content[*].username")
+			.asArray()
+			.contains(moderator.username())
+			.doesNotContain(member.username(), "bootstrapadmin");
+
 		// Siendo obligatoria, no se puede desactivar
 		assertThat(mvc.post()
 			.uri("/api/v1/me/security/mfa/disable")

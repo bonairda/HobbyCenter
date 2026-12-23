@@ -809,6 +809,8 @@
     "title": "Administración",
     "users": {
       "title": "Usuarios",
+      "staffWithoutMfa": "Equipo sin verificación en dos pasos",
+      "staffWithoutMfaHint": "No pueden entrar en el panel hasta que la activen en Ajustes → Seguridad. Pulsa en una persona para ver su ficha o quitarle el rol.",
       "lead": "Buscar usuarios, cambiar estado y roles, conceder funciones.",
       "search": "Buscar por email o usuario",
       "status": "Estado",

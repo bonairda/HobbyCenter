@@ -15,7 +15,7 @@ Plantilla:
 
 ## Recordar el dispositivo (0.28.17) — 2026-12-23
 
-**Hecho:** la verificación en dos pasos puede recordar un dispositivo 30 días y se gestiona en Ajustes → Seguridad ([ADR-258](08-registro-decisiones.md#adr-258)). Las importaciones que un reinicio corta en la cola ya no gastan intentos.
+**Hecho:** la verificación en dos pasos puede recordar un dispositivo 30 días y se gestiona en Ajustes → Seguridad ([ADR-258](08-registro-decisiones.md#adr-258)). Las importaciones que un reinicio corta en la cola ya no gastan intentos. En el resumen de administración, el equipo sin verificación y las cuentas suspendidas abren la lista con esas personas.
 
 ## Dashboards compactos, copias vigiladas y Cardmarket (0.28.16) — 2026-12-23
 

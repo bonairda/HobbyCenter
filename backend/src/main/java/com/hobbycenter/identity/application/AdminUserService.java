@@ -36,8 +36,11 @@ public class AdminUserService {
 
 	private final ApplicationEventPublisher events;
 
+	private final StaffWithoutMfa staffWithoutMfa;
+
 	AdminUserService(UserRepository users, RoleRepository roles, RefreshTokenService refreshTokens,
-			ApplicationEventPublisher events) {
+			ApplicationEventPublisher events, StaffWithoutMfa staffWithoutMfa) {
+		this.staffWithoutMfa = staffWithoutMfa;
 		this.users = users;
 		this.roles = roles;
 		this.refreshTokens = refreshTokens;
@@ -45,7 +48,7 @@ public class AdminUserService {
 	}
 
 	@Transactional(readOnly = true)
-	public Page<User> search(String q, UserStatus status, Pageable pageable) {
+	public Page<User> search(String q, UserStatus status, boolean onlyStaffWithoutMfa, Pageable pageable) {
 		// Filtros opcionales sin parámetros nulos en SQL (PostgreSQL no puede tipar un null suelto).
 		Specification<User> spec = (root, cq, cb) -> cb.conjunction();
 		if (q != null && !q.isBlank()) {
@@ -55,6 +58,10 @@ public class AdminUserService {
 		}
 		if (status != null) {
 			spec = spec.and((root, cq, cb) -> cb.equal(root.get("status"), status));
+		}
+		if (onlyStaffWithoutMfa) {
+			List<UUID> ids = staffWithoutMfa.ids();
+			spec = spec.and((root, cq, cb) -> ids.isEmpty() ? cb.disjunction() : root.get("id").in(ids));
 		}
 		return users.findAll(spec, pageable);
 	}

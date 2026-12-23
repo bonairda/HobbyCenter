@@ -400,3 +400,4 @@ Solo en el móvil:
 
 - **`/login`** ([ADR-258](08-registro-decisiones.md#adr-258)): en el paso del código, «Recordar este dispositivo 30 días».
 - **`/settings/security`**: dispositivos recordados y «Olvidar todos».
+- **`/admin`**: «Equipo sin verificación» y «Cuentas suspendidas» abren `/admin/users` ya filtrada (`?staffWithoutMfa=true`, `?status=SUSPENDED`); lo primero es también una casilla de la lista.
