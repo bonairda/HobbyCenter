@@ -3097,3 +3097,14 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 **Decisión:** en One Piece y Digimon, que imprimen el código entero, se busca por ese código sin el sufijo de la variante (`OP13-118_p3` → `OP13-118`). Si la carta trae `cardmarketId`, manda la ficha.
 
 **Consecuencias:** salen todas las versiones de la carta y la persona elige la suya. Otro juego así se añade a `MarketPrices.BY_NUMBER`.
+
+### ADR-255 · Pulsar un día añade un recordatorio <a id="adr-255"></a>
+**Contexto:** petición del propietario. En el calendario había un botón «Apuntar», y pulsar el día solo valía justo en el número.
+
+**Decisión:**
+- Se quita el botón. Todo el hueco del día abre el recordatorio con su fecha; lo que hay dentro (lanzamientos y recordatorios) se sigue abriendo al pulsarlo.
+- La vista de lista, la del móvil al entrar, lleva encima el mes en pequeño, con una raya en los días con algo.
+- La lista del mes en curso empieza por hoy, y lo anterior sale al pedirlo. Antes la pantalla bajaba sola hasta hoy, y el mes habría quedado fuera de la vista.
+- En los textos, «apunte» pasa a «recordatorio».
+
+**Consecuencias:** para el teclado y los lectores de pantalla, cada día sigue siendo un botón con su nombre.

@@ -1,16 +1,5 @@
 import { keepSignals } from '../../core/navigation/back.service';
-import {
-  Component,
-  ElementRef,
-  Injector,
-  afterNextRender,
-  computed,
-  effect,
-  inject,
-  input,
-  signal,
-  untracked,
-} from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -166,9 +155,6 @@ export function calendarWeeks(
           <mat-icon>chevron_right</mat-icon>
         </button>
         <span class="spacer"></span>
-        <button mat-flat-button type="button" (click)="note(defaultDay())">
-          <mat-icon>edit_calendar</mat-icon>{{ t('releases.note.action') }}
-        </button>
         <mat-button-toggle-group
           [value]="view()"
           (change)="view.set($event.value)"
@@ -191,68 +177,73 @@ export function calendarWeeks(
           <span>{{ t('releases.emptyText') }}</span>
         </p>
       }
-      @if (view() === 'calendar' || (!loading() && items().length === 0 && notes().length === 0)) {
-        <table class="calendar">
-          <caption class="visually-hidden">
-            {{
-              t('releases.caption', { month: monthName() })
-            }}
-          </caption>
-          <thead>
+      <!-- Pulsar un día añade un recordatorio (ADR-255). En la lista va reducido: solo marca los días con algo -->
+      <table class="calendar" [class.mini]="view() === 'list'">
+        <caption class="visually-hidden">
+          {{
+            t('releases.caption', { month: monthName() })
+          }}
+        </caption>
+        <thead>
+          <tr>
+            @for (d of weekdays(); track $index) {
+              <th scope="col">{{ d }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (week of weeks(); track $index) {
             <tr>
-              @for (d of weekdays(); track $index) {
-                <th scope="col">{{ d }}</th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            @for (week of weeks(); track $index) {
-              <tr>
-                @for (c of week; track $index) {
-                  <td [class.empty]="!c.date" [class.today]="c.date === today">
-                    @if (c.day) {
-                      <!-- Tocar el número apunta algo ese día -->
-                      <button
-                        type="button"
-                        class="num"
-                        [attr.aria-label]="t('releases.note.addOn', { day: dayName(c.date!) })"
-                        (click)="note(c.date!)"
-                      >
-                        {{ c.day }}
+              @for (c of week; track $index) {
+                <td [class.empty]="!c.date" [class.today]="c.date === today">
+                  @if (c.day) {
+                    <button
+                      type="button"
+                      class="num"
+                      [attr.aria-label]="t('releases.note.addOn', { day: dayName(c.date!) })"
+                      (click)="note(c.date!)"
+                    >
+                      {{ c.day }}
+                    </button>
+                    <mat-icon class="plus" aria-hidden="true">add</mat-icon>
+                    @for (n of c.notes; track n.id) {
+                      <button type="button" class="release note" (click)="note(n.day, n)">
+                        {{ n.time }} {{ n.title }}
                       </button>
-                      @for (n of c.notes; track n.id) {
-                        <button type="button" class="release note" (click)="note(n.day, n)">
-                          {{ n.time }} {{ n.title }}
-                        </button>
-                      }
-                      @for (e of c.entries; track e.key) {
-                        @let i = e.items[0];
-                        @if (e.set) {
-                          <a class="release set" [routerLink]="['/h', i.hobby, 'items', i.id]">{{
-                            t('releases.setOf', { set: e.set, count: e.items.length })
-                          }}</a>
-                        } @else {
-                          <a
-                            class="release"
-                            [class.wished]="mine.wishlist().has(i.id)"
-                            [class.owned]="mine.collection().has(i.id)"
-                            [routerLink]="['/h', i.hobby, 'items', i.id]"
-                            >{{ i.title }}</a
-                          >
-                        }
+                    }
+                    @for (e of c.entries; track e.key) {
+                      @let i = e.items[0];
+                      @if (e.set) {
+                        <a class="release set" [routerLink]="['/h', i.hobby, 'items', i.id]">{{
+                          t('releases.setOf', { set: e.set, count: e.items.length })
+                        }}</a>
+                      } @else {
+                        <a
+                          class="release"
+                          [class.wished]="mine.wishlist().has(i.id)"
+                          [class.owned]="mine.collection().has(i.id)"
+                          [routerLink]="['/h', i.hobby, 'items', i.id]"
+                          >{{ i.title }}</a
+                        >
                       }
                     }
-                  </td>
-                }
-              </tr>
-            }
-          </tbody>
-        </table>
-      } @else if (loading()) {
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (view() === 'list' && loading()) {
         <hc-skeleton-grid [count]="4" layout="list" />
-      } @else {
-        @for (d of days(); track d.date) {
-          <section [attr.data-day]="d.date">
+      } @else if (view() === 'list') {
+        @if (earlier()) {
+          <button mat-button type="button" (click)="past.set(true)">
+            <mat-icon>expand_less</mat-icon>{{ t('releases.earlier') }}
+          </button>
+        }
+        @for (d of listed(); track d.date) {
+          <section>
             <h3>{{ dayName(d.date!) }}</h3>
             <div class="list">
               @for (n of d.notes; track n.id) {
@@ -290,10 +281,6 @@ export function calendarWeeks(
     </ng-container>
   `,
   styles: `
-    section {
-      /* Lo que ocupan la barra y las pestañas pegadas arriba */
-      scroll-margin-top: 130px;
-    }
     .lead {
       color: var(--mat-sys-on-surface-variant);
       margin: -8px 0 16px;
@@ -343,6 +330,7 @@ export function calendarWeeks(
         padding: 4px;
       }
       td {
+        position: relative;
         vertical-align: top;
         height: 88px;
         padding: 4px;
@@ -369,13 +357,43 @@ export function calendarWeeks(
       color: inherit;
       text-align: left;
       cursor: pointer;
-      &:hover {
-        background: var(--mat-sys-surface-container-high);
-      }
       font: var(--mat-sys-label-large);
       margin-bottom: 2px;
+      /* Se pulsa el día entero; lo que hay dentro queda por encima */
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+      }
+      &:focus-visible {
+        outline: none;
+        &::after {
+          outline: 2px solid var(--mat-sys-primary);
+          outline-offset: -2px;
+        }
+      }
+    }
+    .plus {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 20px;
+      height: 20px;
+      font-size: 20px;
+      color: var(--mat-sys-primary);
+      opacity: 0;
+      pointer-events: none;
+    }
+    td:has(.num:hover),
+    td:has(.num:focus-visible) {
+      background: var(--mat-sys-surface-container-high);
+      .plus {
+        opacity: 1;
+      }
     }
     .release {
+      position: relative;
+      z-index: 1;
       display: block;
       font: var(--mat-sys-body-small);
       padding: 2px 4px;
@@ -460,6 +478,37 @@ export function calendarWeeks(
         height: 64px;
       }
     }
+    /* Encima de la lista: el mes en pequeño, con una raya en los días con algo */
+    .calendar.mini {
+      max-width: 480px;
+      margin-bottom: 8px;
+      td {
+        height: 44px;
+        text-align: center;
+        vertical-align: middle;
+      }
+      .num {
+        text-align: center;
+        margin: 0;
+      }
+      .plus,
+      .release {
+        display: none;
+      }
+      td:has(.release)::after {
+        content: '';
+        position: absolute;
+        bottom: 4px;
+        left: calc(50% - 8px);
+        width: 16px;
+        height: 3px;
+        border-radius: var(--hc-radius-sm);
+        background: var(--mat-sys-tertiary);
+      }
+      td:has(.release.note)::after {
+        background: var(--mat-sys-primary);
+      }
+    }
   `,
 })
 export class Releases {
@@ -492,6 +541,14 @@ export class Releases {
       .flat()
       .filter((c) => c.items.length || c.notes.length),
   );
+  /** El mes en curso empieza en la lista por hoy; lo anterior, al pedirlo. */
+  protected readonly past = signal(false);
+  protected readonly listed = computed(() =>
+    this.past() || !this.today.startsWith(this.month())
+      ? this.days()
+      : this.days().filter((d) => d.date! >= this.today),
+  );
+  protected readonly earlier = computed(() => this.listed().length < this.days().length);
   protected readonly weekdays = computed(() => {
     const fmt = new Intl.DateTimeFormat(this.language.current(), { weekday: 'short' });
     // 2024-01-01 fue lunes
@@ -519,25 +576,6 @@ export class Releases {
     });
   }
 
-  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
-  private readonly injector = inject(Injector);
-  private shownToday = false;
-
-  /** La lista del mes en curso se abre por hoy (o lo siguiente que sale), no por el día 1. */
-  private goToToday(month: string): void {
-    if (this.shownToday || month !== this.today.slice(0, 7) || this.view() !== 'list') return;
-    this.shownToday = true;
-    const next = this.days().find((d) => d.date! >= this.today)?.date;
-    if (!next || next === this.days()[0].date) return;
-    afterNextRender(
-      () =>
-        this.host.nativeElement
-          .querySelector(`[data-day="${next}"]`)
-          ?.scrollIntoView({ block: 'start' }),
-      { injector: this.injector },
-    );
-  }
-
   /** Sets desplegados en la lista. */
   private readonly opened = signal<ReadonlySet<string>>(new Set());
 
@@ -548,11 +586,6 @@ export class Releases {
 
   protected open(key: string): void {
     this.opened.update((all) => new Set([...all, key]));
-  }
-
-  /** Hoy, si se está viendo este mes; si no, el día 1 del que se ve. */
-  protected defaultDay(): string {
-    return this.today.startsWith(this.month()) ? this.today : this.month() + '-01';
   }
 
   protected note(day: string, note?: CalendarNoteView): void {
@@ -602,7 +635,6 @@ export class Releases {
       this.items.set([]);
     } finally {
       this.loading.set(false);
-      this.goToToday(month);
     }
   }
 }

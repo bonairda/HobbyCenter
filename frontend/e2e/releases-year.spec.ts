@@ -46,3 +46,30 @@ test('tu año: cuenta lo anotado y lo ven los demás', async ({ page, request, b
   await expect(other.locator('ol')).toContainText(ITEM_TITLE);
   await other.close();
 });
+
+/** Pulsar cualquier parte de un día añade un recordatorio, en el calendario y en la lista (ADR-255). */
+test('calendario: pulsar un día añade un recordatorio @mobile', async ({ page, request }) => {
+  await login(page, await registerVerified(request));
+  await page.clock.setFixedTime(new Date(process.env['E2E_RELEASED_AT']!));
+  await page.goto('/h/gaming/releases');
+  const today = page.locator('table.calendar td.today');
+  for (const [view, title] of [
+    ['Lista', 'Feria'],
+    ['Calendario', 'Torneo'],
+  ]) {
+    await page.getByRole('radio', { name: view }).click();
+    const box = (await today.boundingBox())!;
+    await today.click({ position: { x: box.width - 5, y: box.height - 5 } });
+    const dialog = page.getByRole('dialog', { name: 'Nuevo recordatorio' });
+    await dialog.getByLabel('Qué es').fill(title);
+    await dialog.getByRole('button', { name: 'Guardar' }).click();
+    await expect(dialog).toBeHidden();
+    await page.screenshot({ path: `test-results/calendar-${view}-${box.width | 0}.png` });
+  }
+  // Lo apuntado se abre para cambiarlo; no añade otro
+  await today.getByRole('button', { name: 'Torneo' }).click();
+  await expect(page.getByRole('dialog', { name: 'Cambiar recordatorio' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('radio', { name: 'Lista' }).click();
+  await expect(page.locator('.note-row')).toHaveCount(2);
+});

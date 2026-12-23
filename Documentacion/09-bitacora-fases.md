@@ -19,6 +19,7 @@ Plantilla:
 - **Copias** ([ADR-252](08-registro-decisiones.md#adr-252)): arrancan siempre, no guardan copias vacías y avisan si faltan.
 - **Dashboards** ([ADR-253](08-registro-decisiones.md#adr-253)): 1 de alto en todos los bloques, menos espacio en blanco y otro aspecto.
 - **Cardmarket** ([ADR-254](08-registro-decisiones.md#adr-254)): las cartas de One Piece se buscan por su número.
+- **Calendario** ([ADR-255](08-registro-decisiones.md#adr-255)): se pulsa el día para añadir un recordatorio.
 
 **Pendiente:** comprobar a mano el enlace a Cardmarket, que no admite accesos automáticos.
 

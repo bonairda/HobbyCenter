@@ -6,5 +6,6 @@ INSERT INTO releases (version, released_on, title_i18n, changes, published) VALU
 ('0.28.16', DATE '2026-12-23', '{"es": "Dashboards más compactos", "en": "More compact dashboards"}', '[
   {"type": "IMPROVED", "text": {"es": "Los dashboards tienen otro aspecto: portadas más grandes, menos espacio en blanco y el color de cada hobby.", "en": "Dashboards have a new look: bigger covers, less blank space and the colour of each hobby."}},
   {"type": "NEW", "text": {"es": "Cualquier bloque de un dashboard puede medir 1 de alto: enseña lo principal en una sola fila.", "en": "Any dashboard block can now be 1 row high: it shows the essentials in a single row."}},
+  {"type": "IMPROVED", "text": {"es": "En el calendario de cada hobby, pulsa cualquier día para añadir un recordatorio.", "en": "In each hobby calendar, press any day to add a reminder."}},
   {"type": "FIXED", "text": {"es": "El enlace a Cardmarket de las cartas de One Piece busca por su número, así que también encuentra las versiones especiales.", "en": "The Cardmarket link on One Piece cards now searches by card number, so special versions are found too."}}
 ]', true);

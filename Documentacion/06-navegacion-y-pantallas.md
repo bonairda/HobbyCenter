@@ -392,3 +392,4 @@ Solo en el móvil:
 
 - **Dashboards** ([ADR-253](08-registro-decisiones.md#adr-253)): cualquier bloque puede medir 1 de alto, con su versión compacta; portadas grandes a partir de 2.
 - **Resumen de administración** ([ADR-252](08-registro-decisiones.md#adr-252)): copias de seguridad atrasadas.
+- **`/h/:hobby/releases`** ([ADR-255](08-registro-decisiones.md#adr-255)): pulsar un día añade un recordatorio, también en la lista, que lleva el mes encima. Sin botón «Apuntar».
