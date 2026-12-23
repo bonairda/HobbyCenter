@@ -28,6 +28,8 @@ import { CoverPlaceholder } from '../../shared/cover-placeholder';
 import { Dialogs } from '../../shared/dialogs';
 import { money } from '../../shared/money';
 import { MoneyChart, MoneyPoint } from '../../shared/money-chart';
+import { PickOne } from '../../shared/pick-one';
+import { onPhone } from '../../shared/screen';
 import { MoneyDelta } from '../../shared/money-delta';
 import { periodLabel, periodShort } from '../../shared/money-period';
 import { FairSale } from './fair-sale';
@@ -57,6 +59,7 @@ const FAIR = 'hc.ledger.fair';
     MatChipsModule,
     MatFormFieldModule,
     MatIconModule,
+    PickOne,
     MatInputModule,
     MatMenuModule,
     MatProgressBarModule,
@@ -74,7 +77,7 @@ const FAIR = 'hc.ledger.fair';
           {{ t(selling() ? 'fairSale.title' : 'ledger.title') }}
         </h1>
         <div class="actions">
-          @if (!slug()) {
+          @if (!slug() && (fair() || !phone())) {
             <button
               mat-stroked-button
               [attr.aria-pressed]="fair()"
@@ -85,15 +88,17 @@ const FAIR = 'hc.ledger.fair';
               >{{ t(fair() ? 'fairSale.turnOff' : 'fairSale.turnOn') }}
             </button>
           }
-          @if (!slug() && !fair()) {
+          @if (!slug() && !fair() && !phone()) {
             <button mat-button (click)="bring()">
               <mat-icon>inventory_2</mat-icon>{{ t('ledger.bring') }}
             </button>
           }
           @if (!selling()) {
-            <button mat-stroked-button (click)="buyMany()">
-              <mat-icon>shopping_bag</mat-icon>{{ t('ledger.purchase.new') }}
-            </button>
+            @if (!phone()) {
+              <button mat-stroked-button (click)="buyMany()">
+                <mat-icon>shopping_bag</mat-icon>{{ t('ledger.purchase.new') }}
+              </button>
+            }
             <button mat-stroked-button (click)="add(true)">
               <mat-icon>sell</mat-icon>{{ t('ledger.addSale') }}
             </button>
@@ -101,6 +106,29 @@ const FAIR = 'hc.ledger.fair';
           <button mat-flat-button (click)="add(false)">
             <mat-icon>add</mat-icon>{{ t('ledger.addBuy') }}
           </button>
+          @if (phone() && !selling()) {
+            <!-- Lo que se usa menos, recogido (ADR-257) -->
+            <button
+              mat-icon-button
+              [matMenuTriggerFor]="extra"
+              [attr.aria-label]="t('ledger.more')"
+            >
+              <mat-icon>more_vert</mat-icon>
+            </button>
+            <mat-menu #extra="matMenu">
+              <button mat-menu-item (click)="buyMany()">
+                <mat-icon>shopping_bag</mat-icon>{{ t('ledger.purchase.new') }}
+              </button>
+              @if (!slug() && !fair()) {
+                <button mat-menu-item (click)="bring()">
+                  <mat-icon>inventory_2</mat-icon>{{ t('ledger.bring') }}
+                </button>
+                <button mat-menu-item (click)="setFair(true)">
+                  <mat-icon>storefront</mat-icon>{{ t('fairSale.turnOn') }}
+                </button>
+              }
+            </mat-menu>
+          }
         </div>
       </div>
       @if (!selling()) {
@@ -120,24 +148,14 @@ const FAIR = 'hc.ledger.fair';
       @if (stats(); as s) {
         <div class="pickers">
           @if (hobbies().length > 1) {
-            <mat-chip-listbox
-              class="hc-scroll-chips"
-              [attr.aria-label]="t('hobbyFilter.hobby')"
+            <hc-pick-one
+              class="hobby"
+              [label]="t('hobbyFilter.hobby')"
+              [choices]="choices()"
               [value]="hobby()"
-              hideSingleSelectionIndicator
-            >
-              <mat-chip-option value="" [selectable]="!!hobby()" (click)="go({ hobby: null })">{{
-                t('money.everything')
-              }}</mat-chip-option>
-              @for (h of hobbies(); track h.slug) {
-                <mat-chip-option
-                  [value]="h.slug"
-                  [selectable]="hobby() !== h.slug"
-                  (click)="go({ hobby: h.slug })"
-                  >{{ h.name }}</mat-chip-option
-                >
-              }
-            </mat-chip-listbox>
+              [emptyLabel]="t('money.everything')"
+              (picked)="go({ hobby: $event || null })"
+            />
           }
           @if (s.years.length && !selling()) {
             <mat-chip-listbox
@@ -455,6 +473,19 @@ const FAIR = 'hc.ledger.fair';
       align-items: center;
       gap: 8px;
     }
+    @media (max-width: 599.98px) {
+      /* Los dos de siempre y «Más», en una fila */
+      .actions {
+        flex: 1 1 100%;
+        flex-wrap: nowrap;
+        > .mat-mdc-unelevated-button,
+        > .mat-mdc-outlined-button {
+          flex: 1 1 0;
+          min-width: 0;
+          padding: 0 8px;
+        }
+      }
+    }
     .fair-on {
       background: var(--mat-sys-secondary-container);
     }
@@ -660,6 +691,7 @@ const FAIR = 'hc.ledger.fair';
   `,
 })
 export class Ledger {
+  protected readonly phone = onPhone();
   /** Tienda de la que son las cuentas; sin ella, las mías. */
   readonly slug = input<string>();
   private readonly api = inject(Api);
@@ -681,6 +713,10 @@ export class Ledger {
   protected readonly hobby = computed(() => this.params().get('hobby') ?? '');
   protected readonly year = computed(() => Number(this.params().get('year')) || null);
   private readonly currency = computed(() => this.params().get('currency') ?? undefined);
+  protected readonly choices = computed(() => [
+    { code: '', label: '' },
+    ...this.hobbies().map((h) => ({ code: h.slug, label: h.name, icon: h.icon, color: h.color })),
+  ]);
   protected readonly hobbies = this.navigation.hobbies;
   /** Vender en modo feria (ADR-232): sigue puesto en este dispositivo hasta que se quita. */
   protected readonly fair = signal(localStorage.getItem(FAIR) === '1');

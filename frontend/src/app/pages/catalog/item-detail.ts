@@ -227,27 +227,7 @@ import { ShopOffers } from '../shop/shop-extras';
                 </div>
               }
             </div>
-            @if (genres().length) {
-              <nav class="genres hc-scroll-chips" [attr.aria-label]="t('hobbyHome.genres')">
-                @for (g of genres(); track g.key + g.value) {
-                  <a
-                    [routerLink]="['/h', i.hobby, 'catalog', i.contentType]"
-                    [queryParams]="{ attr: g.key + ':' + g.value }"
-                    >{{ g.label }}</a
-                  >
-                }
-              </nav>
-            }
-            @if (i.categories.length || i.tags.length) {
-              <mat-chip-set>
-                @for (c of i.categories; track c.id) {
-                  <mat-chip highlighted>{{ c.name }}</mat-chip>
-                }
-                @for (tag of i.tags; track tag.slug) {
-                  <mat-chip>#{{ tag.name || tag.slug }}</mat-chip>
-                }
-              </mat-chip-set>
-            }
+            <!-- Primero lo que se hace con él; las etiquetas, después y pocas (ADR-257) -->
             @if (i.status === 'PUBLISHED' && hobbyInfo(); as h) {
               @let ct = contentTypeOf(h, i.contentType);
               <hc-item-actions
@@ -260,6 +240,39 @@ import { ShopOffers } from '../shop/shop-extras';
                 [releaseDate]="i.releaseDate"
                 (progressed)="reached.set($event)"
               />
+            }
+            @if (genres().length) {
+              <nav class="genres hc-scroll-chips" [attr.aria-label]="t('hobbyHome.genres')">
+                @for (
+                  g of allGenres() ? genres() : genres().slice(0, GENRES);
+                  track g.key + g.value
+                ) {
+                  <a
+                    [routerLink]="['/h', i.hobby, 'catalog', i.contentType]"
+                    [queryParams]="{ attr: g.key + ':' + g.value }"
+                    >{{ g.label }}</a
+                  >
+                }
+                @if (!allGenres() && genres().length > GENRES) {
+                  <button
+                    type="button"
+                    [attr.aria-label]="t('item.allGenres')"
+                    (click)="allGenres.set(true)"
+                  >
+                    +{{ genres().length - GENRES }}
+                  </button>
+                }
+              </nav>
+            }
+            @if (i.categories.length || i.tags.length) {
+              <mat-chip-set>
+                @for (c of i.categories; track c.id) {
+                  <mat-chip highlighted>{{ c.name }}</mat-chip>
+                }
+                @for (tag of i.tags; track tag.slug) {
+                  <mat-chip>#{{ tag.name || tag.slug }}</mat-chip>
+                }
+              </mat-chip-set>
             }
             @if (market() && i.status === 'PUBLISHED') {
               <hc-language-prices [itemId]="i.id" [url]="market()!.url" />
@@ -542,6 +555,44 @@ import { ShopOffers } from '../shop/shop-extras';
         }
       }
     }
+    /* En el móvil, la portada al lado del nombre: lo que se hace con el item, sin bajar (ADR-257) */
+    @media (max-width: 599.98px) {
+      .top {
+        grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+        gap: 0 14px;
+        padding: 14px;
+        .cover,
+        &:not(.has-cover) .cover {
+          width: 100%;
+          align-self: start;
+        }
+        .info {
+          display: contents;
+          > :not(.heading) {
+            grid-column: 1 / -1;
+            min-width: 0;
+          }
+        }
+        .heading {
+          align-content: flex-start;
+          margin-bottom: 12px;
+          .names {
+            flex-basis: 100%;
+          }
+        }
+        h1 {
+          font: var(--mat-sys-title-large);
+          overflow-wrap: anywhere;
+        }
+        .market-price {
+          padding: 8px 12px;
+          a {
+            justify-self: start;
+            margin-left: -12px;
+          }
+        }
+      }
+    }
     /* Sin portada: el hueco es más pequeño y la ficha gana sitio (ADR-114) */
     @media (min-width: 768px) {
       .top:not(.has-cover) {
@@ -701,9 +752,10 @@ import { ShopOffers } from '../shop/shop-extras';
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 16px;
-      a {
+      margin: 16px 0;
+      :is(a, button) {
         flex: none;
+        cursor: pointer;
         display: inline-flex;
         align-items: center;
         min-height: 32px;
@@ -924,6 +976,11 @@ export class ItemDetail {
   });
 
   /** Géneros y plataformas: cada uno lleva a los demás del catálogo que lo tienen. */
+  protected readonly GENRES = 6;
+  protected readonly allGenres = linkedSignal({
+    source: () => this.item()?.id,
+    computation: () => false,
+  });
   protected readonly genres = computed(() => {
     const attributes = this.item()?.attributes ?? {};
     return this.schema()

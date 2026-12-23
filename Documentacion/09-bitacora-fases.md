@@ -21,6 +21,7 @@ Plantilla:
 - **Cardmarket** ([ADR-254](08-registro-decisiones.md#adr-254)): las cartas de One Piece se buscan por su número.
 - **Calendario** ([ADR-255](08-registro-decisiones.md#adr-255)): se pulsa el día para añadir un recordatorio.
 - **Dashboards por juego** ([ADR-256](08-registro-decisiones.md#adr-256)): enseñan solo el juego o la categoría en que se está.
+- **Repaso visual** ([ADR-257](08-registro-decisiones.md#adr-257)): selector de hobby en un botón, ficha y Compras y ventas compactas en el móvil, vacíos con salida, búsqueda con portadas y menú lateral en Ajustes. Corregidos: el error al contar la actividad sin seguir a nadie, la marca encima de los botones de estado y el selector del mercado, que desaparecía al elegir.
 
 **Pendiente:** comprobar a mano el enlace a Cardmarket, que no admite accesos automáticos.
 

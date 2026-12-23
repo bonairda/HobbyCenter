@@ -2168,6 +2168,7 @@
     "sortPopular": "Más populares"
   },
   "item": {
+    "allGenres": "Ver todas las etiquetas",
     "marketPriceCheap": "Vale muy poco: míralo en Cardmarket",
     "translate": "Traducir",
     "showOriginal": "Ver el original",
@@ -2261,6 +2262,7 @@
     "merged": "Items fusionados"
   },
   "search": {
+    "seeAllN": "Ver los {{count}}",
     "title": "Buscar",
     "placeholder": "Buscar items",
     "emptyTitle": "Nada para «{{q}}»",
@@ -2897,6 +2899,9 @@
     "joinNamed": "Unirme a {{name}}"
   },
   "news": {
+    "toReleases": "Ver el calendario",
+    "emptyText": "Saldrán aquí en cuanto las publiquen las webs que seguimos.",
+    "emptyLang": "No hay noticias en este idioma",
     "title": "Noticias",
     "empty": "Aún no hay noticias de este hobby.",
     "unavailable": "Las noticias no están disponibles en este hobby.",
@@ -2972,7 +2977,6 @@
       "title": "Gasto y valor de tu colección",
       "total": "Pagado por lo que tienes",
       "noPrices": "Añade el precio de compra a tus items para ver estas cifras.",
-      "spentPerMonth": "Gasto por mes",
       "byHobby": "Por hobby",
       "locked": "Con Premium verás cuánto has gastado cada mes y el valor de tu colección por hobby."
     },
@@ -3059,6 +3063,9 @@
     "grantedUntil": "Te lo ha dado el equipo de HobbyCenter hasta el {{date}}."
   },
   "market": {
+    "emptyFirst": "Nadie ha puesto nada a la venta aquí todavía. El primero puede ser tuyo.",
+    "couldSellAll": "Ver toda mi colección",
+    "couldSell": "De tu colección podrías vender",
     "title": "Mercado",
     "lead": "Compra, vende e intercambia con otros coleccionistas.",
     "mine": "Mis compras y ventas",
@@ -4757,6 +4764,7 @@
     "traded": "Lo he cambiado"
   },
   "ledger": {
+    "more": "Más opciones",
     "title": "Compras y ventas",
     "lead": "Apunta lo que compras y lo que vendes, y mira cuánto has ganado o perdido.",
     "leadShop": "Lo que compra y vende la tienda, y cuánto ha ganado o perdido. Los pedidos entregados se apuntan solos.",

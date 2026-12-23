@@ -3118,3 +3118,17 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 - «Gastos y valor» (`/money`) lleva el mismo filtro, y se llega con el del bloque pulsado.
 
 **Consecuencias:** un panel de todos los hobbies puesto en el inicio de uno enseña solo ese. Los logros no se dividen por hobby.
+
+### ADR-257 · Menos cosas a la vista en el móvil y nada vacío sin salida <a id="adr-257"></a>
+**Contexto:** repaso de toda la web en móvil y ordenador. Los hobbies ocupaban tres filas cortadas, algunas acciones quedaban bajo la barra y varias pantallas vacías no llevaban a nada.
+
+**Decisión:**
+- **Elegir uno de varios** (hobby, juego, tipo) es `hc-pick-one`: chips y, en el móvil, si no caben en una fila, un botón con su lista. Sustituye al tope de tres filas de [ADR-241](#adr-241) en esos casos.
+- **Ficha en el móvil:** portada al lado del nombre; las acciones van antes que las etiquetas, de las que salen seis y «+N».
+- **Compras y ventas en el móvil:** apuntar compra y venta; lo demás, en un menú.
+- **Tarjetas:** la marca de «En tu colección» no sale con los botones rápidos, con los que chocaba: ya lo dicen las copias y la etiqueta.
+- **Vacíos:** el mercado sin anuncios propone cosas propias; un juego sin nada enseña sus expansiones y «Escanear»; Noticias lleva al calendario.
+- **Vender** filtra por hobby. **Actividad** cuenta por hobby lo mismo que enseña (amistades o lo mío).
+- **Estadísticas** ya no repite la gráfica de gasto, que está en `/money`. **Buscar** enseña los items con portada. **Ajustes** en el ordenador lleva un menú lateral con todas sus páginas.
+
+**Consecuencias:** `/marketplace?hobby=` es el filtro, no estar dentro del hobby; dentro solo se está con `/h/:hobby/marketplace`.

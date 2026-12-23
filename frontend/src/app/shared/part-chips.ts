@@ -1,7 +1,7 @@
 import { Component, computed, inject, input, output } from '@angular/core';
-import { MatChipsModule } from '@angular/material/chips';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { NavigationService } from '../core/navigation/navigation.service';
+import { PickOne } from './pick-one';
 
 /**
  * Juego o categoría de un hobby para lo que mezcla los suyos (ADR-256): Pokémon, Magic… o anime y
@@ -9,28 +9,23 @@ import { NavigationService } from '../core/navigation/navigation.service';
  */
 @Component({
   selector: 'hc-part-chips',
-  imports: [MatChipsModule, TranslocoDirective],
+  imports: [PickOne, TranslocoDirective],
   template: `
     @if (parts().length > 1) {
-      <mat-chip-listbox
+      <hc-pick-one
         *transloco="let t"
-        class="hc-scroll-chips"
-        [attr.aria-label]="t('dashboard.category')"
+        [label]="t('dashboard.category')"
+        [choices]="choices()"
         [value]="part()"
-        hideSingleSelectionIndicator
-      >
-        <mat-chip-option value="" [selectable]="!!part()" (click)="picked.emit('')">{{
-          t('dashboard.allCategories')
-        }}</mat-chip-option>
-        @for (p of parts(); track p.code) {
-          <mat-chip-option
-            [value]="p.code"
-            [selectable]="part() !== p.code"
-            (click)="picked.emit(p.code)"
-            >{{ p.label }}</mat-chip-option
-          >
-        }
-      </mat-chip-listbox>
+        [emptyLabel]="t('dashboard.allCategories')"
+        (picked)="picked.emit($event)"
+      />
+    }
+  `,
+  styles: `
+    :host:has(hc-pick-one) {
+      display: block;
+      margin-bottom: 12px;
     }
   `,
 })
@@ -42,4 +37,5 @@ export class PartChips {
   protected readonly parts = computed(
     () => this.navigation.nav().hobbies.find((h) => h.slug === this.hobby())?.parts ?? [],
   );
+  protected readonly choices = computed(() => [{ code: '', label: '' }, ...this.parts()]);
 }

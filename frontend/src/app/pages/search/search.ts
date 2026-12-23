@@ -2,11 +2,10 @@ import { keepList, pagesUpTo } from '../../core/navigation/back.service';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { HobbyChips, hobbyFilter } from '../../shared/hobby-filter';
 import { Api } from '../../api/api';
 import { searchEverything } from '../../api/fn/global-search-controller/search-everything';
@@ -16,6 +15,8 @@ import { searchItems } from '../../api/fn/items-controller/search-items';
 import { ItemCardView } from '../../api/models/item-card-view';
 import { SearchGroupView } from '../../api/models/search-group-view';
 import { LanguageService } from '../../core/i18n/language.service';
+import { PickOne } from '../../shared/pick-one';
+import { onPhone } from '../../shared/screen';
 import { ItemCard } from '../../shared/item-card';
 import { SEARCH_ICONS, SEARCH_TYPES, SearchHitRow, SearchType } from '../../shared/search-hit';
 import { EmptyState, SkeletonGrid } from '../../shared/states';
@@ -30,7 +31,7 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
   imports: [
     HobbyChips,
     MatButtonModule,
-    MatChipsModule,
+    PickOne,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -52,21 +53,14 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
       </form>
 
       @if (q()) {
-        <mat-chip-listbox class="tabs hc-scroll-chips" [attr.aria-label]="t('search.filter')">
-          <mat-chip-option
-            [selected]="!type()"
-            (selectionChange)="$event.selected && setType(null)"
-            >{{ t('search.types.ALL') }}</mat-chip-option
-          >
-          @for (k of types; track k) {
-            <mat-chip-option
-              [selected]="type() === k"
-              (selectionChange)="$event.selected && setType(k)"
-            >
-              <mat-icon matChipAvatar>{{ icons[k] }}</mat-icon>{{ t('search.types.' + k) }}
-            </mat-chip-option>
-          }
-        </mat-chip-listbox>
+        <hc-pick-one
+          class="tabs"
+          [label]="t('search.filter')"
+          [choices]="choices()"
+          [value]="type() ?? ''"
+          [emptyLabel]="t('search.types.ALL')"
+          (picked)="setType($event || null)"
+        />
       }
 
       @if (q() && withItems()) {
@@ -98,6 +92,25 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
           }
         }
       } @else if (q()) {
+        @if (!type() && items().length) {
+          <section class="group">
+            <header>
+              <h2>
+                <mat-icon>{{ icon('ITEM') }}</mat-icon>{{ t('search.types.ITEM') }}
+              </h2>
+              @if (total() > items().length) {
+                <button mat-button (click)="setType('ITEM')">
+                  {{ t('search.seeAllN', { count: total() }) }}
+                </button>
+              }
+            </header>
+            <div class="grid">
+              @for (item of items(); track item.id) {
+                <hc-item-card [item]="item" />
+              }
+            </div>
+          </section>
+        }
         @for (g of groups(); track g.type) {
           <section class="group">
             <header>
@@ -115,7 +128,7 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
             </div>
           </section>
         } @empty {
-          @if (!loading()) {
+          @if (!loading() && !items().length) {
             <hc-empty-state
               icon="search_off"
               [title]="t('search.emptyTitle', { q: q() })"
@@ -158,7 +171,6 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
       margin: 24px 0;
     }
     .group {
-      max-width: 860px;
       margin-bottom: 16px;
       header {
         display: flex;
@@ -185,17 +197,29 @@ import { EmptyState, SkeletonGrid } from '../../shared/states';
 })
 export class Search {
   private readonly api = inject(Api);
+  private readonly transloco = inject(TranslocoService);
   private readonly router = inject(Router);
   private readonly language = inject(LanguageService);
   readonly q = input<string | undefined>();
   /** Pestaña: un tipo concreto o, sin él, «Todo». */
   readonly type = input<SearchType | undefined>();
-  protected readonly types = SEARCH_TYPES;
   protected readonly icons = SEARCH_ICONS;
+  protected readonly choices = computed(() => {
+    this.language.current();
+    return [
+      { code: '', label: '' },
+      ...SEARCH_TYPES.map((k) => ({
+        code: k as string,
+        label: this.transloco.translate('search.types.' + k),
+        icon: SEARCH_ICONS[k],
+      })),
+    ];
+  });
   protected readonly groups = signal<SearchGroupView[]>([]);
   protected readonly items = signal<ItemCardView[]>([]);
   protected readonly total = signal(0);
   protected readonly loading = signal(false);
+  private readonly phone = onPhone();
   private page = 0;
   private readonly counts = signal<HobbyCount[] | null>(null);
   /** Los items, de un hobby cada vez: el del mejor resultado, si no se elige otro (ADR-192). */
@@ -265,16 +289,32 @@ export class Search {
     }
     this.loading.set(true);
     const type = this.type();
-    this.api
-      .invoke(searchEverything, {
-        q,
-        types: type ? [type] : undefined,
-        hobby: this.filter.hobby() ?? undefined,
-        limit: type ? 30 : 6,
-      })
-      .then((r) => this.groups.set(r.groups))
-      .catch(() => this.groups.set([]))
-      .finally(() => this.loading.set(false));
+    const hobby = this.filter.hobby() ?? undefined;
+    const fresh = () =>
+      q === this.q()?.trim() &&
+      type === this.type() &&
+      hobby === (this.filter.hobby() ?? undefined);
+    // En «Todo», los items con su portada (ADR-257) y lo demás en filas
+    void Promise.all([
+      this.api
+        .invoke(searchEverything, {
+          q,
+          types: type ? [type] : SEARCH_TYPES.filter((k) => k !== 'ITEM'),
+          hobby,
+          limit: type ? 30 : 6,
+        })
+        .then((r) => fresh() && this.groups.set(r.groups))
+        .catch(() => fresh() && this.groups.set([])),
+      !type &&
+        this.api
+          .invoke(searchItems, { q, hobby, size: this.phone() ? 6 : 12 })
+          .then((p) => {
+            if (!fresh()) return;
+            this.items.set(p.content);
+            this.total.set(p.totalElements);
+          })
+          .catch(() => fresh() && this.items.set([])),
+    ]).finally(() => fresh() && this.loading.set(false));
   }
 
   protected fetchItems(append: boolean): void {

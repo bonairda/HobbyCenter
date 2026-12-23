@@ -2,7 +2,9 @@ import { keepOnBack } from '../../core/navigation/back.service';
 import { EmptyState } from '../../shared/states';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { map } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -22,6 +24,7 @@ import { PageResponseListingSummaryView } from '../../api/models/page-response-l
 import { AuthService } from '../../core/auth/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { money, rating } from './market-utils';
+import { SellPick } from './sell-pick';
 import { ShopMarket } from '../shop/shop-extras';
 
 const PAGE = 24;
@@ -42,6 +45,7 @@ function cents(value: number | null): number | undefined {
   selector: 'hc-marketplace',
   imports: [
     HobbyChips,
+    SellPick,
     ShopMarket,
     EmptyState,
     MatChipsModule,
@@ -84,7 +88,7 @@ function cents(value: number | null): number | undefined {
           {{ t('market.byItem') }} · <a routerLink="/marketplace">{{ t('market.clearFilter') }}</a>
         </p>
       }
-      @if (!hobby() && !item()) {
+      @if (!place() && !item()) {
         <hc-hobby-chips [filter]="filter" />
       }
       <form class="filters" (submit)="$event.preventDefault(); load(0)">
@@ -271,7 +275,7 @@ function cents(value: number | null): number | undefined {
             <hc-empty-state
               icon="storefront"
               [title]="t('market.emptyTitle')"
-              [text]="t('market.empty')"
+              [text]="t(filtered() ? 'market.empty' : 'market.emptyFirst')"
             >
               @if (auth.isAuthenticated()) {
                 <a mat-flat-button routerLink="/marketplace/sell">{{
@@ -281,6 +285,17 @@ function cents(value: number | null): number | undefined {
             </hc-empty-state>
           }
         </div>
+        <!-- Sin anuncios y sin filtros: lo que se podría poner a la venta (ADR-257) -->
+        @if (
+          !d.content.length &&
+          !filtered() &&
+          !seller() &&
+          !item() &&
+          here() &&
+          auth.isAuthenticated()
+        ) {
+          <hc-sell-pick [limit]="6" [hobby]="here()" />
+        }
         @if (d.totalPages > 1) {
           <div class="pager">
             <button mat-button [disabled]="d.page === 0" (click)="load(d.page - 1)">
@@ -422,9 +437,12 @@ export class Marketplace {
   protected readonly auth = inject(AuthService);
   private readonly language = inject(LanguageService);
   private readonly sections = inject(HobbySections);
-  readonly hobby = input<string>();
+  /** El hobby en el que se está; el elegido fuera (`?hobby=`) lo lleva el filtro, que sigue a la vista. */
+  protected readonly place = toSignal(
+    inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('hobby') ?? undefined)),
+  );
   /** Sección elegida del hobby (p. ej. un juego de cartas, ADR-124). */
-  protected readonly section = computed(() => this.sections.current(this.hobby() ?? '')?.code);
+  protected readonly section = computed(() => this.sections.current(this.place() ?? '')?.code);
   readonly item = input<string>();
   readonly seller = input<string>();
   protected readonly data = signal<PageResponseListingSummaryView | null>(null);
@@ -457,7 +475,7 @@ export class Marketplace {
     all: true,
   });
   protected readonly here = computed(
-    () => this.hobby() || (this.item() ? undefined : this.filter.hobby()) || undefined,
+    () => this.place() || (this.item() ? undefined : this.filter.hobby()) || undefined,
   );
   protected location = '';
 
@@ -552,6 +570,11 @@ export class Marketplace {
         this.facets.set(null);
         this.facetsFailed.set(true);
       });
+  }
+
+  /** Se busca o se filtra algo: vacío no quiere decir que no haya anuncios. */
+  protected filtered(): boolean {
+    return !!(this.appliedQ() || this.type || this.contentType || this.activeFilters());
   }
 
   /** Anuncios con esa opción según la búsqueda actual. */
