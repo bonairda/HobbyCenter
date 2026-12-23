@@ -19,6 +19,7 @@ import { QuickAdd } from '../../shared/quick-add';
  */
 @Component({
   selector: 'hc-widget-body',
+  host: { '[class.low]': 'low()', '[class.wide]': '!!data()?.money' },
   imports: [
     QuickAdd,
     CoverPlaceholder,
@@ -45,7 +46,11 @@ import { QuickAdd } from '../../shared/quick-add';
         @switch (d.widget) {
           @case ('SPENDING') {
             @if (d.money; as m) {
-              <a class="money" routerLink="/money" [queryParams]="{ period: m.period }">
+              <a
+                class="money"
+                routerLink="/money"
+                [queryParams]="{ period: m.period, hobby: hobby(), part: part() }"
+              >
                 <strong>{{ money(m.spentCents, m.currency) }}</strong>
                 <span class="muted">{{ t('money.now.' + m.period) }}</span>
                 <hc-money-delta
@@ -65,7 +70,11 @@ import { QuickAdd } from '../../shared/quick-add';
           }
           @case ('COLLECTION_VALUE') {
             @if (d.money; as m) {
-              <a class="money" routerLink="/money" [queryParams]="{ period: m.period }">
+              <a
+                class="money"
+                routerLink="/money"
+                [queryParams]="{ period: m.period, hobby: hobby(), part: part() }"
+              >
                 <strong>{{ m.valueCents ? money(m.valueCents, m.currency) : '—' }}</strong>
                 @if (m.valueChangeCents !== undefined && m.valueChangeCents !== null) {
                   <hc-money-delta
@@ -126,6 +135,16 @@ import { QuickAdd } from '../../shared/quick-add';
           @case ('TRACKING_STATS') {
             @if (statusMax() === 0) {
               <p class="muted">{{ t('dashboard.widget.empty') }}</p>
+            } @else if (low()) {
+              <!-- En una fila no caben las barras: solo los números -->
+              <div class="stats">
+                @for (s of d.statuses ?? []; track s.code) {
+                  <div>
+                    <strong>{{ s.count }}</strong>
+                    <span>{{ s.label }}</span>
+                  </div>
+                }
+              </div>
             } @else {
               <ul class="bars">
                 @for (s of d.statuses ?? []; track s.code) {
@@ -299,7 +318,8 @@ import { QuickAdd } from '../../shared/quick-add';
             @if ((d.items ?? []).length === 0) {
               <p class="muted">{{ t('dashboard.widget.empty') }}</p>
             } @else {
-              <ul class="items">
+              <!-- Con sitio, portadas grandes; en una fila, en línea (ADR-253) -->
+              <ul class="items" [class.shelf]="!low()">
                 @for (i of d.items; track i.id) {
                   <li>
                     <a [routerLink]="['/h', i.hobby, 'items', i.id]">
@@ -312,7 +332,11 @@ import { QuickAdd } from '../../shared/quick-add';
                       }
                       <span class="title">{{ i.title }}</span>
                       @if (i.progressPercent != null) {
-                        <span class="meta">{{ i.progressPercent }}%</span>
+                        <span class="meta"
+                          ><span class="bar" aria-hidden="true"
+                            ><span [style.width.%]="i.progressPercent"></span></span
+                          >{{ i.progressPercent }}%</span
+                        >
                       } @else if (d.widget === 'WISHLIST_TOP' && i.wishlistPriority) {
                         <span class="meta">{{
                           t('itemActions.priorities.' + i.wishlistPriority)
@@ -351,9 +375,47 @@ import { QuickAdd } from '../../shared/quick-add';
       margin-right: 4px;
     }
     :host {
-      display: block;
+      display: flex;
+      flex-direction: column;
       height: 100%;
       overflow: hidden auto;
+      scrollbar-width: thin;
+    }
+    /* Vacío: en el centro, para que el hueco no parezca un fallo */
+    :host > .muted {
+      margin: auto;
+      padding: 0 8px;
+      text-align: center;
+    }
+    hc-money-chart {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 0;
+    }
+    /* En una fila, los items de línea en línea: ninguno se queda cortado a medias */
+    @media (min-width: 720px) {
+      :host(.low) {
+        scroll-snap-type: y mandatory;
+        .items {
+          flex: 1;
+          min-height: 0;
+          grid-auto-rows: 100%;
+          row-gap: 0;
+          li {
+            scroll-snap-align: start;
+          }
+        }
+      }
+    }
+    /* En una fila, la cifra a un lado y la gráfica al otro */
+    :host(.low.wide) {
+      flex-direction: row;
+      align-items: stretch;
+      gap: 16px;
+      .money {
+        flex: 0 1 45%;
+        align-content: center;
+      }
     }
     .center {
       height: 100%;
@@ -438,16 +500,23 @@ import { QuickAdd } from '../../shared/quick-add';
       color: var(--hc-accent, var(--mat-sys-primary));
     }
     .stats {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 28px;
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+      align-content: center;
+      gap: 8px 16px;
       div {
         display: flex;
         flex-direction: column;
+        min-width: 0;
+        padding-left: 10px;
+        border-left: 3px solid
+          color-mix(in srgb, var(--hc-accent, var(--mat-sys-primary)) 45%, transparent);
       }
       strong {
         font: var(--mat-sys-headline-small);
-        color: var(--hc-accent, var(--mat-sys-primary));
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
       }
       span {
         font: var(--mat-sys-label-medium);
@@ -507,10 +576,93 @@ import { QuickAdd } from '../../shared/quick-add';
         color: var(--mat-sys-on-surface-variant);
       }
     }
+    /* Estantería: la portada manda y el título va debajo */
+    .shelf {
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 12px;
+      li {
+        position: relative;
+        display: block;
+      }
+      a {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+        padding: 0;
+      }
+      img,
+      .cover {
+        width: 100%;
+        height: 164px;
+        background: color-mix(in srgb, var(--mat-sys-surface-container-highest) 70%, transparent);
+      }
+      .title {
+        flex: none;
+        font: var(--mat-sys-label-large);
+      }
+      .meta {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      hc-quick-add {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        border-radius: var(--hc-control-radius);
+        background: color-mix(in srgb, var(--mat-sys-surface) 88%, transparent);
+      }
+    }
+    @media (max-width: 719px) {
+      .stats {
+        grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+        strong {
+          font: var(--mat-sys-title-large);
+        }
+      }
+    }
+    /* En una columna el alto lo pone el contenido: la gráfica, debajo y con el suyo */
+    @media (max-width: 719px) {
+      :host(.low.wide) {
+        flex-direction: column;
+        gap: 0;
+      }
+      hc-money-chart {
+        flex: none;
+        height: 96px;
+      }
+    }
+    .meta .bar {
+      display: none;
+    }
+    .shelf .meta .bar {
+      flex: 1;
+      display: block;
+      height: 5px;
+      border-radius: var(--hc-radius-sm);
+      background: var(--mat-sys-surface-container-highest);
+      overflow: hidden;
+      span {
+        display: block;
+        height: 100%;
+        background: var(--hc-accent, var(--mat-sys-primary));
+      }
+    }
+    @media (max-width: 719px) {
+      .shelf {
+        grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+        img,
+        .cover {
+          height: 130px;
+        }
+      }
+    }
     .bars {
       list-style: none;
       margin: 0;
       padding: 0;
+      flex: 1;
+      align-content: space-evenly;
       display: grid;
       gap: 6px;
       li {
@@ -542,8 +694,10 @@ import { QuickAdd } from '../../shared/quick-add';
       }
     }
     .chips {
+      flex: 1;
       display: flex;
       flex-wrap: wrap;
+      align-content: center;
       gap: 8px;
     }
     .chip {
@@ -568,8 +722,13 @@ export class WidgetBody {
   readonly data = input<WidgetDataView | null>(null);
   /** Nombra el estado que enseña: en el editor, donde el título es el del tipo de widget. */
   readonly showStatus = input(false);
+  /** Filas que ocupa: con una sola, la versión compacta. */
+  readonly rows = input(2);
+  protected readonly low = computed(() => this.rows() === 1);
   /** Hobby del tablero, si es de uno. */
   readonly hobby = input<string>();
+  /** Juego o categoría de ese hobby que enseña. */
+  readonly part = input<string>();
   protected readonly goalPercent = goalPercent;
 
   protected readonly statusMax = computed(() =>

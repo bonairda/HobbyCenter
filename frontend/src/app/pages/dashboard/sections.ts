@@ -53,3 +53,23 @@ export function scopesOf(widgets: Sectioned[], base: Scope): Scope[] {
     return current;
   });
 }
+
+/** Icono de cada tipo de bloque; uno sin entrada lleva el genérico. */
+const ICONS: Record<string, string> = {
+  ACHIEVEMENTS: 'emoji_events',
+  COLLECTION_SUMMARY: 'inventory_2',
+  COLLECTION_VALUE: 'trending_up',
+  GOALS: 'flag',
+  MY_ACTIVITY: 'history',
+  MY_COMMUNITIES: 'forum',
+  MY_HOBBIES: 'interests',
+  NEWS: 'newspaper',
+  NOTE: 'sticky_note_2',
+  NOW_PLAYING: 'play_circle',
+  RECENTLY_ADDED: 'new_releases',
+  SPENDING: 'payments',
+  TRACKING_STATS: 'bar_chart',
+  WISHLIST_TOP: 'favorite',
+};
+
+export const widgetIcon = (widget: string): string => ICONS[widget] ?? 'widgets';

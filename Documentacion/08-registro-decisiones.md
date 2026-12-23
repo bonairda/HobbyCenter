@@ -3067,3 +3067,68 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 - Lo que el servidor rechace se descarta y se dice.
 
 **Consecuencias:** el error que llega a la pantalla es `saved-for-later`: quien cambia algo al momento no lo deshace si `isSavedForLater`. Si dos dispositivos cambian lo mismo, gana el último que se envía. Crear fichas de copias, mazos o subir fotos sigue necesitando conexión.
+
+### ADR-252 · Copias que arrancan siempre y avisan si faltan <a id="adr-252"></a>
+**Contexto:** en el servidor de casa, la copia diaria de la base de datos se quedó parada tras un cierre de Docker y nadie lo supo. Además, con la base de datos caída se guardaba una copia vacía que contaba como la del día y borraba una buena.
+
+**Decisión:**
+- Los dos contenedores de copias llevan `restart: always`.
+- Si `pg_dump` falla, no se guarda nada y se reintenta al minuto.
+- Cada copia buena se apunta en `backup_runs`. `BackupWatch` la mira cada 30 minutos: si pasan más de 26 horas en dos revisiones seguidas, avisa a administración y sale en su resumen.
+
+**Consecuencias:** un servidor sin filas en `backup_runs` (otro tipo de instalación) no avisa. Tras «Detener», si Docker se reinicia, las copias arrancan solas y reintentan sin hacer daño hasta que se inicie el resto.
+
+### ADR-253 · Paneles compactos <a id="adr-253"></a>
+**Contexto:** petición del propietario: los bloques se veían muy grandes, con mucho espacio en blanco, y casi ninguno dejaba elegir 1 de alto.
+
+**Decisión:**
+- Todos los bloques pueden medir una fila (`min_h` 1). Con ese alto, `hc-widget-body` enseña su versión compacta: números en vez de barras, items en línea y la gráfica al lado de la cifra.
+- La fila baja de 150 a 124 px. Con dos o más, los items van con la portada grande.
+- El contenido llena el bloque; si está vacío, el texto va en el centro.
+- Cada bloque lleva su icono y un velo del color de su hobby o del tema.
+- En el móvil el bloque mide lo que tiene, sin un mínimo. Cambia en esto el [ADR-196](#adr-196).
+- En el editor, el ancho se elige como parte de la fila (¼, ⅓, ½, ⅔, 1).
+
+**Consecuencias:** un bloque nuevo tiene que verse bien con `rows` = 1. Los tamaños ya guardados no cambian.
+
+### ADR-254 · Buscar en Cardmarket por el número <a id="adr-254"></a>
+**Contexto:** las fuentes de One Piece no dan el producto de Cardmarket, y se buscaba por el título. «Monkey.D.Luffy (Red Super Alternate Art)» no encuentra nada: allí se llama «Monkey.D.Luffy (OP13-118)».
+
+**Decisión:** en One Piece y Digimon, que imprimen el código entero, se busca por ese código sin el sufijo de la variante (`OP13-118_p3` → `OP13-118`). Si la carta trae `cardmarketId`, manda la ficha.
+
+**Consecuencias:** salen todas las versiones de la carta y la persona elige la suya. Otro juego así se añade a `MarketPrices.BY_NUMBER`.
+
+### ADR-255 · Pulsar un día añade un recordatorio <a id="adr-255"></a>
+**Contexto:** petición del propietario. En el calendario había un botón «Apuntar», y pulsar el día solo valía justo en el número.
+
+**Decisión:**
+- Se quita el botón. Todo el hueco del día abre el recordatorio con su fecha; lo que hay dentro (lanzamientos y recordatorios) se sigue abriendo al pulsarlo.
+- La vista de lista, la del móvil al entrar, lleva encima el mes en pequeño, con una raya en los días con algo.
+- La lista del mes en curso empieza por hoy, y lo anterior sale al pedirlo. Antes la pantalla bajaba sola hasta hoy, y el mes habría quedado fuera de la vista.
+- En los textos, «apunte» pasa a «recordatorio».
+
+**Consecuencias:** para el teclado y los lectores de pantalla, cada día sigue siendo un botón con su nombre.
+
+### ADR-256 · Un dashboard sigue el juego o la categoría en que se mira <a id="adr-256"></a>
+**Contexto:** con un dashboard de todas las cartas puesto en el inicio del hobby, dentro de Pokémon salía el valor de todas. Solo filtraba el creado para un juego ([ADR-245](#adr-245)).
+
+**Decisión:**
+- Los datos de un widget admiten `hobby` y `part`: desde dónde se mira. Lo que no dice de qué es se queda en ese sitio (`WidgetScopes.within`). Una sección o un panel que ya es de una categoría, o de otro hobby, no cambia.
+- Dentro de un juego se aplica solo, y el título lo dice. En un hobby con categorías que no se eligen al entrar (anime y manga), y fuera del hobby, salen las categorías para elegir (`hc-part-chips`).
+- «Gastos y valor» (`/money`) lleva el mismo filtro, y se llega con el del bloque pulsado.
+
+**Consecuencias:** un panel de todos los hobbies puesto en el inicio de uno enseña solo ese. Los logros no se dividen por hobby.
+
+### ADR-257 · Menos cosas a la vista en el móvil y nada vacío sin salida <a id="adr-257"></a>
+**Contexto:** repaso de toda la web en móvil y ordenador. Los hobbies ocupaban tres filas cortadas, algunas acciones quedaban bajo la barra y varias pantallas vacías no llevaban a nada.
+
+**Decisión:**
+- **Elegir uno de varios** (hobby, juego, tipo) es `hc-pick-one`: chips y, en el móvil, si no caben en una fila, un botón con su lista. Sustituye al tope de tres filas de [ADR-241](#adr-241) en esos casos.
+- **Ficha en el móvil:** portada al lado del nombre; las acciones van antes que las etiquetas, de las que salen seis y «+N».
+- **Compras y ventas en el móvil:** apuntar compra y venta; lo demás, en un menú.
+- **Tarjetas:** la marca de «En tu colección» no sale con los botones rápidos, con los que chocaba: ya lo dicen las copias y la etiqueta.
+- **Vacíos:** el mercado sin anuncios propone cosas propias; un juego sin nada enseña sus expansiones y «Escanear»; Noticias lleva al calendario.
+- **Vender** filtra por hobby. **Actividad** cuenta por hobby lo mismo que enseña (amistades o lo mío).
+- **Estadísticas** ya no repite la gráfica de gasto, que está en `/money`. **Buscar** enseña los items con portada. **Ajustes** en el ordenador lleva un menú lateral con todas sus páginas.
+
+**Consecuencias:** `/marketplace?hobby=` es el filtro, no estar dentro del hobby; dentro solo se está con `/h/:hobby/marketplace`.

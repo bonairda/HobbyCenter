@@ -30,15 +30,17 @@ class MoneyController {
 
 	/**
 	 * @param hobby slug; sin él, todos juntos
+	 * @param part juego o categoría de ese hobby (ADR-256); sin él, todo el hobby
 	 * @param at un día del periodo que se quiere mirar; sin él, el de ahora
 	 */
 	@GetMapping
 	@RequiresFeature("stats.advanced")
 	CollectionMoneyView getMyMoney(@RequestParam(required = false) String hobby,
+			@RequestParam(required = false) String part,
 			@RequestParam(defaultValue = "MONTH") Period period, @RequestParam(required = false) LocalDate at) {
 		UUID hobbyId = hobby == null || hobby.isBlank() ? null
 				: rules.activeHobby(hobby).orElseThrow(() -> ApiException.notFound("Hobby not found")).id();
-		return money.of(CurrentUser.id(), hobbyId, null, period, at);
+		return money.of(CurrentUser.id(), hobbyId, part == null || part.isBlank() ? null : part, period, at);
 	}
 
 }

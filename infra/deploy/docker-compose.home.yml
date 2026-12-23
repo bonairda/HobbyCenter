@@ -21,10 +21,11 @@ services:
     ports: !override
       - "127.0.0.1:${MAILBOX_PORT:-8026}:8025"
 
-  # Copias diarias mientras el ordenador está encendido (home-backup.sh)
+  # Copias diarias mientras el ordenador está encendido (home-backup.sh). `always`: con `unless-stopped`, Docker
+  # dejó una sin arrancar tras cerrarse, y no se hacían copias (ADR-252)
   backup-db:
     image: postgres:16-alpine
-    restart: unless-stopped
+    restart: always
     init: true
     entrypoint: ["sh", "/home-backup.sh", "db"]
     environment:
@@ -42,7 +43,7 @@ services:
 
   backup-files:
     image: rclone/rclone:1.76.1
-    restart: unless-stopped
+    restart: always
     init: true
     entrypoint: ["sh", "/home-backup.sh", "files"]
     environment:

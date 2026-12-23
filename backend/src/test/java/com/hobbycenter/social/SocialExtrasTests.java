@@ -93,6 +93,10 @@ class SocialExtrasTests {
 		assertThat(verbs(body(ana, "/api/v1/me/feed?hobby=general"))).contains("CREATED_LIST")
 			.doesNotContain("ADDED_TO_COLLECTION");
 		assertThat(JsonPath.<List<String>>read(body(ana, "/api/v1/me/feed/hobbies"), "$[*].hobby")).contains(gameHobby);
+		// Solo lo mío y, sin seguir a nadie, nada de los demás (antes, un error)
+		assertThat(JsonPath.<List<String>>read(body(ana, "/api/v1/me/feed/hobbies?scope=MINE"), "$[*].hobby"))
+			.contains(gameHobby);
+		assertThat(JsonPath.<List<Object>>read(body(admin, "/api/v1/me/feed/hobbies?scope=FRIENDS"), "$")).isEmpty();
 		String comment = id(send(ana, "POST", "/api/v1/activities/" + activity + "/comments", "{\"body\":\"Spam spam\"}"));
 		assertThat(send(ana, "POST", "/api/v1/reports",
 				"{\"targetType\":\"ACTIVITY\",\"targetId\":\"%s\",\"reason\":\"SPAM\"}".formatted(activity)))

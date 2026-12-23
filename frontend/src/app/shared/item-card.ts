@@ -77,8 +77,9 @@ export interface ItemCardData {
               [detail]="i.detail"
             />
           }
-          @if (hideOwned()) {
-            <!-- En mi propia colección todo es mío: la marca solo estorba -->
+          @if (hideOwned() || quickTrack()) {
+            <!-- En mi colección sobra y, con los botones rápidos, chocaría con los de estado: ya lo
+                 dicen las copias y la etiqueta de debajo (ADR-257) -->
           } @else if (owned()) {
             <span class="mark owned card-owned" [attr.aria-label]="t('items.inCollection')"
               ><mat-icon>check</mat-icon></span
@@ -176,8 +177,7 @@ export interface ItemCardData {
       position: relative;
       display: block;
     }
-    /* Sobre la portada: los estados arriba a la izquierda (la marca de «En tu colección» va a la
-       derecha) y añadir, copias y deseos abajo a la derecha. El hueco del medio abre la ficha */
+    /* Sobre la portada: los estados arriba a la izquierda y añadir, copias y deseos abajo a la derecha. El hueco del medio abre la ficha */
     .quick {
       position: absolute;
       inset: 0 0 auto;

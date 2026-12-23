@@ -1,6 +1,7 @@
 import { keepOnBack, keepSignals } from '../../core/navigation/back.service';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -18,6 +19,7 @@ import { NewsView } from '../../api/models/news-view';
 import { PageResponseNewsView } from '../../api/models/page-response-news-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
+import { EmptyState } from '../../shared/states';
 import { NewsCard } from '../../shared/news-card';
 import { Dialogs } from '../../shared/dialogs';
 
@@ -26,7 +28,14 @@ const PAGE = 20;
 /** Noticias de un hobby (/h/:hobby/news), importadas de sus fuentes (ADR-048). */
 @Component({
   selector: 'hc-news',
-  imports: [MatButtonModule, MatButtonToggleModule, TranslocoDirective, NewsCard],
+  imports: [
+    MatButtonModule,
+    MatButtonToggleModule,
+    RouterLink,
+    TranslocoDirective,
+    EmptyState,
+    NewsCard,
+  ],
   template: `
     <ng-container *transloco="let t">
       <header class="head">
@@ -54,7 +63,21 @@ const PAGE = 20;
               (unlink)="unlink($event.news, $event.itemId)"
             />
           } @empty {
-            <p class="muted">{{ t('news.empty') }}</p>
+            <hc-empty-state
+              icon="newspaper"
+              [title]="t(lang() ? 'news.emptyLang' : 'news.empty')"
+              [text]="t('news.emptyText')"
+            >
+              @if (lang()) {
+                <button mat-stroked-button (click)="lang.set(''); go(0)">
+                  {{ t('news.allLanguages') }}
+                </button>
+              } @else {
+                <a mat-stroked-button [routerLink]="['/h', hobby(), 'releases']">{{
+                  t('news.toReleases')
+                }}</a>
+              }
+            </hc-empty-state>
           }
         </div>
         @if (d.totalPages > 1) {

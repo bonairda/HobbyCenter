@@ -49,9 +49,15 @@ test('episodios: sin empezarlo se ve la lista, y cabe en un móvil', async ({ pa
   await page.setViewportSize({ width: 320, height: 720 });
   await page.goto(ANIME);
   await expect(page.getByRole('heading', { name: 'Episodios' })).toBeVisible();
-  // La ficha recorta lo que se sale, así que se mide la propia columna del texto
-  const info = await page.locator('.top .info').boundingBox();
-  expect(info!.x + info!.width).toBeLessThanOrEqual(320);
+  // La ficha recorta lo que se sale, así que se mide cada parte del texto (en el móvil, `.info` no
+  // tiene caja propia: sus partes van sueltas al lado de la portada, ADR-257)
+  const parts = page.locator('.top .info > *');
+  await expect(parts.first()).toBeVisible();
+  const right = await parts.evaluateAll((all) =>
+    Math.max(...all.map((part) => part.getBoundingClientRect().right)),
+  );
+  expect(right).toBeGreaterThan(0);
+  expect(right).toBeLessThanOrEqual(320);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );

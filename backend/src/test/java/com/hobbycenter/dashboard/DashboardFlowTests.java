@@ -119,6 +119,15 @@ class DashboardFlowTests {
 			.extractingPath("$.summary.collectionCount")
 			.isEqualTo(1);
 
+		// Visto desde una categoría (ADR-256): lo general se queda en ella; lo que ya es de otra, no
+		String place = "?hobby=" + slug + "&part=GAME";
+		assertThat(titles(dash, ids.get(2), place)).containsExactly("Catan");
+		assertThat(titles(dash, ids.get(4), place)).containsExactly("Fundas");
+		assertThat(send(ana, "GET", "/api/v1/dashboards/" + dash + "/widgets/" + ids.get(0) + "/data" + place, null))
+			.bodyJson()
+			.extractingPath("$.summary.collectionCount")
+			.isEqualTo(1);
+
 		// Un panel de una categoría: todo lo suyo y nada más
 		String only = id(send(ana, "POST", "/api/v1/me/dashboards",
 				"{\"name\":\"Juegos\",\"hobby\":\"%s\",\"part\":\"GAME\"}".formatted(slug)));
@@ -140,8 +149,12 @@ class DashboardFlowTests {
 	}
 
 	private List<String> titles(String dashboard, String widget) {
+		return titles(dashboard, widget, "");
+	}
+
+	private List<String> titles(String dashboard, String widget, String place) {
 		return JsonPath.read(AuthTestSupport.contentOf(
-				send(ana, "GET", "/api/v1/dashboards/" + dashboard + "/widgets/" + widget + "/data", null).getResponse()),
+				send(ana, "GET", "/api/v1/dashboards/" + dashboard + "/widgets/" + widget + "/data" + place, null).getResponse()),
 				"$.items[*].title");
 	}
 

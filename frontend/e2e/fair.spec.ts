@@ -18,7 +18,7 @@ test('modo feria: escanear lo que recibo y apuntar el intercambio @mobile', asyn
   const wish = page.getByRole('button', { name: 'Lo quiero: Carta MAGIC E2E' });
   await expect(wish.first()).toBeVisible();
   for (let n = 0; n < (await wish.count()); n++) await wish.nth(n).click();
-  await expect(page.locator('.mark.wished')).toHaveCount(await wish.count());
+  await expect(page.locator('.tag.wished')).toHaveCount(await wish.count());
 
   await page.goto('/h/tcg/fair?section=MAGIC');
   if (!mobile) await page.getByRole('button', { name: 'Escanear cartas' }).click();

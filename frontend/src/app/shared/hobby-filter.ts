@@ -1,22 +1,10 @@
-import {
-  afterNextRender,
-  Component,
-  computed,
-  effect,
-  ElementRef,
-  inject,
-  Injector,
-  input,
-  linkedSignal,
-  Signal,
-} from '@angular/core';
+import { Component, computed, effect, inject, input, linkedSignal, Signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { MatChipListbox, MatChipListboxChange, MatChipsModule } from '@angular/material/chips';
-import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { NavigationService } from '../core/navigation/navigation.service';
 import { AppearanceService } from '../core/theme/appearance.service';
+import { PickOne } from './pick-one';
 
 /** Lo que no es de ningún hobby en concreto (`?hobby=general`, también en la API). */
 export const GENERAL = 'general';
@@ -246,69 +234,42 @@ function write(key: string, value: string): void {
 }
 
 /**
- * Los hobbies para elegir uno (y debajo sus secciones), de un {@link hobbyFilter}. Con un solo hobby
+ * Los hobbies para elegir uno (y al lado sus secciones), de un {@link hobbyFilter}. Con un solo hobby
  * y sin secciones no hay nada que elegir: no ocupa sitio.
  */
 @Component({
   selector: 'hc-hobby-chips',
-  imports: [MatChipsModule, MatIconModule, TranslocoDirective],
+  imports: [PickOne, TranslocoDirective],
   template: `
     <ng-container *transloco="let t">
       @if (filter().hobby() && filter().hobbies().length > 1) {
-        <mat-chip-listbox
-          #hobbies
-          class="hc-scroll-chips"
-          [attr.aria-label]="t('hobbyFilter.hobby')"
+        <hc-pick-one
+          [label]="t('hobbyFilter.hobby')"
+          [choices]="filter().hobbies()"
           [value]="filter().hobby()"
-          (change)="choose($event, hobbies, filter().hobby(), false)"
-          hideSingleSelectionIndicator
-        >
-          @for (h of filter().hobbies(); track h.code) {
-            <mat-chip-option [value]="h.code">
-              <mat-icon matChipAvatar [style.color]="h.color">{{ h.icon }}</mat-icon>
-              {{ h.label || t(general()) }}
-              @if (h.count !== null) {
-                <span class="n">{{ h.count }}</span>
-              }
-            </mat-chip-option>
-          }
-        </mat-chip-listbox>
+          [emptyLabel]="t(general())"
+          (picked)="filter().pick($event)"
+        />
       }
       @if (filter().sections().length > 1) {
-        <mat-chip-listbox
-          #sections
-          class="hc-scroll-chips sections"
-          [attr.aria-label]="t('hobbyFilter.section')"
+        <hc-pick-one
+          [label]="t('hobbyFilter.section')"
+          [choices]="filter().sections()"
           [value]="filter().section()"
-          (change)="choose($event, sections, filter().section(), true)"
-          hideSingleSelectionIndicator
-        >
-          @for (s of filter().sections(); track s.code) {
-            <mat-chip-option [value]="s.code">
-              {{ s.label || t('hobbyFilter.noSection') }}
-              @if (s.count !== null) {
-                <span class="n">{{ s.count }}</span>
-              }
-            </mat-chip-option>
-          }
-        </mat-chip-listbox>
+          [emptyLabel]="t('hobbyFilter.noSection')"
+          (picked)="filter().pickSection($event)"
+        />
       }
     </ng-container>
   `,
   styles: `
     :host {
-      display: block;
-      &:not(:empty) {
+      display: grid;
+      justify-items: start;
+      gap: 8px;
+      &:has(hc-pick-one) {
         margin-bottom: 12px;
       }
-    }
-    .sections {
-      display: block;
-      margin-top: 8px;
-    }
-    .n {
-      margin-left: 4px;
-      font-variant-numeric: tabular-nums;
     }
   `,
 })
@@ -316,40 +277,4 @@ export class HobbyChips {
   readonly filter = input.required<HobbyFilter>();
   /** Clave del texto para lo que no es de un hobby. */
   readonly general = input('hobbyFilter.general');
-
-  constructor() {
-    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    const injector = inject(Injector);
-    // Con muchos hobbies la caja de chips se desplaza hacia abajo: el elegido, a la vista
-    effect(() => {
-      this.filter().hobby();
-      this.filter().section();
-      this.filter().hobbies();
-      afterNextRender(
-        () =>
-          host.querySelectorAll<HTMLElement>('.mat-mdc-chip-selected').forEach((chip) => {
-            const row = chip.parentElement!;
-            const y = chip.offsetTop - row.offsetTop;
-            if (y < row.scrollTop || y + chip.offsetHeight > row.scrollTop + row.clientHeight)
-              row.scrollTop = y - 8;
-          }),
-        { injector },
-      );
-    });
-  }
-
-  /** Siempre hay uno elegido: volver a pulsar el que ya lo está no lo quita. */
-  protected choose(
-    e: MatChipListboxChange,
-    box: MatChipListbox,
-    current: string | null | undefined,
-    section: boolean,
-  ): void {
-    if (!e.value) {
-      queueMicrotask(() => (box.value = current));
-    } else if (e.value !== current) {
-      if (section) this.filter().pickSection(e.value);
-      else this.filter().pick(e.value);
-    }
-  }
 }

@@ -36,7 +36,8 @@ import { DashboardView } from '../dashboard/dashboard-view';
     <section *transloco="let t" [class.none]="!dashboard()">
       <header>
         @if (dashboard(); as d) {
-          <h2>{{ d.name }}</h2>
+          <!-- De qué se está viendo, si el panel vale para todos los juegos (ADR-256) -->
+          <h2>{{ d.name }}{{ !d.part && section() ? ' · ' + section()!.label : '' }}</h2>
           <a mat-button [routerLink]="['/dashboards', d.id]"
             ><mat-icon>edit</mat-icon>{{ t('dashboard.edit') }}</a
           >
@@ -69,7 +70,7 @@ import { DashboardView } from '../dashboard/dashboard-view';
         </mat-menu>
       </header>
       @if (dashboard(); as d) {
-        <hc-dashboard-view [dashboard]="d" />
+        <hc-dashboard-view [dashboard]="d" [within]="{ hobby: hobby(), part: section()?.code }" />
       }
     </section>
   `,

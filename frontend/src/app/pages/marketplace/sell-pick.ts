@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -10,6 +10,8 @@ import { Api } from '../../api/api';
 import { listMyItems } from '../../api/fn/collection-controller/list-my-items';
 import { getActiveHobby } from '../../api/fn/public-config-controller/get-active-hobby';
 import { CollectionItemRef } from '../../api/models/collection-item-ref';
+import { NavigationService } from '../../core/navigation/navigation.service';
+import { HobbyChips, hobbyFilter, HobbyTally } from '../../shared/hobby-filter';
 import { CoverPlaceholder } from '../../shared/cover-placeholder';
 import { EmptyState, SkeletonGrid } from '../../shared/states';
 
@@ -20,6 +22,7 @@ const SIZE = 48;
   selector: 'hc-sell-pick',
   imports: [
     CoverPlaceholder,
+    HobbyChips,
     EmptyState,
     SkeletonGrid,
     FormsModule,
@@ -32,12 +35,17 @@ const SIZE = 48;
   ],
   template: `
     <ng-container *transloco="let t">
-      <p class="lead">{{ t('market.pickItem') }}</p>
-      <mat-form-field subscriptSizing="dynamic" class="hc-search">
-        <mat-label>{{ t('market.pickSearch') }}</mat-label>
-        <mat-icon matPrefix>search</mat-icon>
-        <input matInput name="q" [ngModel]="q()" (ngModelChange)="search($event)" />
-      </mat-form-field>
+      @if (!limit()) {
+        <p class="lead">{{ t('market.pickItem') }}</p>
+        <hc-hobby-chips [filter]="filter" />
+        <mat-form-field subscriptSizing="dynamic" class="hc-search">
+          <mat-label>{{ t('market.pickSearch') }}</mat-label>
+          <mat-icon matPrefix>search</mat-icon>
+          <input matInput name="q" [ngModel]="q()" (ngModelChange)="search($event)" />
+        </mat-form-field>
+      } @else if (items()?.length) {
+        <h2>{{ t('market.couldSell') }}</h2>
+      }
       @if (items(); as list) {
         <ul class="grid">
           @for (i of list; track i.id) {
@@ -60,7 +68,13 @@ const SIZE = 48;
             </li>
           }
         </ul>
-        @if (!list.length) {
+        @if (limit()) {
+          @if (list.length) {
+            <a mat-button routerLink="/marketplace/sell" [queryParams]="{ hobby: hobby() }">{{
+              t('market.couldSellAll')
+            }}</a>
+          }
+        } @else if (!list.length) {
           <hc-empty-state
             icon="inventory_2"
             [title]="t(q() ? 'community.noResults' : 'market.pickEmpty')"
@@ -72,7 +86,7 @@ const SIZE = 48;
         } @else if (more()) {
           <p class="more">{{ t('market.pickMore') }}</p>
         }
-      } @else {
+      } @else if (!limit()) {
         <hc-skeleton-grid [count]="8" />
       }
     </ng-container>
@@ -84,6 +98,10 @@ const SIZE = 48;
     }
     mat-form-field {
       width: min(480px, 100%);
+    }
+    h2 {
+      font: var(--mat-sys-title-large);
+      margin: 8px 0 0;
     }
     .grid {
       list-style: none;
@@ -135,8 +153,41 @@ export class SellPick {
   private readonly sellable = new Map<string, Promise<Set<string>>>();
   private timer: ReturnType<typeof setTimeout> | undefined;
 
+  /** Unas pocas sugerencias de un hobby, sin buscador (el mercado vacío, ADR-257). */
+  readonly limit = input<number>();
+  readonly hobby = input<string>();
+  private readonly navigation = inject(NavigationService);
+  private readonly counts = signal<HobbyTally[] | null>(null);
+  /** Un hobby cada vez, como en el resto (ADR-192). */
+  protected readonly filter = hobbyFilter({ remember: 'mine', counts: this.counts });
+
   constructor() {
-    void this.load();
+    effect(() => {
+      if (this.navigation.loaded() && !untracked(this.limit)) untracked(() => void this.tally());
+    });
+    effect(() => {
+      const ready = this.limit() ? !!this.hobby() : this.filter.ready();
+      this.filter.hobby();
+      if (ready) untracked(() => void this.load());
+    });
+  }
+
+  /** Cuánto tengo de cada hobby con mercado. */
+  private async tally(): Promise<void> {
+    const hobbies = this.navigation
+      .nav()
+      .hobbies.map((h) => h.slug)
+      .filter((h) => this.navigation.hobbyHas(h, '/marketplace'));
+    this.counts.set(
+      await Promise.all(
+        hobbies.map((hobby) =>
+          this.api
+            .invoke(listMyItems, { hobby, inCollection: true, size: 1 })
+            .then((p) => ({ hobby, count: p.totalElements }))
+            .catch(() => ({ hobby, count: 0 })),
+        ),
+      ),
+    );
   }
 
   protected search(value: string): void {
@@ -147,8 +198,14 @@ export class SellPick {
 
   private async load(): Promise<void> {
     const q = this.q().trim();
+    const hobby = (this.limit() ? this.hobby() : this.filter.hobby()) ?? undefined;
+    const fresh = () =>
+      q === this.q().trim() &&
+      hobby === ((this.limit() ? this.hobby() : this.filter.hobby()) ?? undefined);
+    if (!hobby) return this.items.set([]);
     try {
       const page = await this.api.invoke(listMyItems, {
+        hobby,
         inCollection: true,
         q: q || undefined,
         size: SIZE,
@@ -157,8 +214,8 @@ export class SellPick {
       const ok = await Promise.all(
         refs.map(async (i) => (await this.types(i.hobby)).has(i.contentType)),
       );
-      if (q !== this.q().trim()) return;
-      this.items.set(refs.filter((_, n) => ok[n]));
+      if (!fresh()) return;
+      this.items.set(refs.filter((_, n) => ok[n]).slice(0, this.limit() ?? SIZE));
       this.more.set(page.totalElements > page.content.length);
     } catch {
       this.items.set([]);

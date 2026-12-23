@@ -129,9 +129,11 @@ class DashboardsController {
 		return service.publicDashboard(id, CurrentUser.idIfPresent());
 	}
 
+	/** @param hobby desde dónde se mira (con {@code part}, su juego o categoría): lo general se queda en ello (ADR-256) */
 	@GetMapping("/dashboards/{id}/widgets/{widgetId}/data")
-	WidgetDataView getWidgetData(@PathVariable UUID id, @PathVariable UUID widgetId) {
-		return service.widgetData(id, widgetId, CurrentUser.idIfPresent());
+	WidgetDataView getWidgetData(@PathVariable UUID id, @PathVariable UUID widgetId,
+			@RequestParam(required = false) String hobby, @RequestParam(required = false) String part) {
+		return service.widgetData(id, widgetId, hobby, part, CurrentUser.idIfPresent());
 	}
 
 	@GetMapping("/users/{username}/dashboards")

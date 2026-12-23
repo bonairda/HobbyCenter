@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
@@ -8,7 +9,8 @@ import { DashboardWidgetView } from '../../api/models/dashboard-widget-view';
 import { WidgetDataView } from '../../api/models/widget-data-view';
 import { LanguageService } from '../../core/i18n/language.service';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
-import { SECTION, groupBySection } from './sections';
+import { PartChips } from '../../shared/part-chips';
+import { SECTION, groupBySection, widgetIcon } from './sections';
 import { WidgetBody } from './widget-body';
 
 /**
@@ -17,7 +19,7 @@ import { WidgetBody } from './widget-body';
  */
 @Component({
   selector: 'hc-dashboard-view',
-  imports: [RouterLink, TranslocoDirective, WidgetBody],
+  imports: [MatIconModule, PartChips, RouterLink, TranslocoDirective, WidgetBody],
   template: `
     <ng-container *transloco="let t">
       @let d = dashboard();
@@ -31,6 +33,13 @@ import { WidgetBody } from './widget-body';
           d.themeTokens['radius'] != null ? d.themeTokens['radius'] + 'px' : null
         "
       >
+        @if (place().hobby && !d.part && !within()?.part) {
+          <hc-part-chips
+            [hobby]="place().hobby"
+            [part]="place().part"
+            (picked)="picked.set($event)"
+          />
+        }
         @for (g of groups(); track $index) {
           @if (g.head; as s) {
             <!-- Cada sección, con el color de su hobby (ADR-245) -->
@@ -54,17 +63,29 @@ import { WidgetBody } from './widget-body';
             </header>
           }
           @if (g.widgets.length) {
-            <div class="grid" [class.nested]="g.nested">
+            <div
+              class="grid"
+              [class.nested]="g.nested"
+              [style.--hc-accent]="g.head?.hobbyColor || null"
+            >
               @for (w of g.widgets; track w.id) {
                 <section
-                  class="widget"
+                  class="widget hc-rise"
                   [style.grid-column]="'span ' + w.w"
-                  [style.--h]="w.h"
                   [style.grid-row]="'span ' + w.h"
                 >
                   <!-- Un widget de estado se llama como el suyo: «Jugando», «Viendo»… (ADR-172) -->
-                  <h2>{{ data()[w.id]?.statusLabel || w.name }}</h2>
-                  <hc-widget-body [data]="data()[w.id] ?? null" [hobby]="w.hobby" />
+                  <h2>
+                    <mat-icon aria-hidden="true">{{ icon(w.widget) }}</mat-icon><span>{{
+                      data()[w.id]?.statusLabel || w.name
+                    }}</span>
+                  </h2>
+                  <hc-widget-body
+                    [data]="data()[w.id] ?? null"
+                    [hobby]="scope(w).hobby"
+                    [part]="scope(w).part"
+                    [rows]="w.h"
+                  />
                 </section>
               }
             </div>
@@ -116,8 +137,8 @@ import { WidgetBody } from './widget-body';
       display: grid;
       grid-template-columns: repeat(12, minmax(0, 1fr));
       /* El tamaño lo decide quien monta el panel, tenga o no contenido (ADR-196): lo que no cabe se
-         desplaza dentro. Las mismas filas que el editor */
-      grid-auto-rows: 150px;
+         desplaza dentro, y lo que cabe llena el bloque (ADR-253) */
+      grid-auto-rows: 124px;
       grid-auto-flow: row dense;
       gap: 16px;
     }
@@ -127,26 +148,34 @@ import { WidgetBody } from './widget-body';
       min-width: 0;
       padding: 12px 16px;
       border-radius: var(--hc-radius);
-      /* light-dark: el claro u oscuro que eligió la persona, no el del sistema (ADR-240) */
-      background: light-dark(
-        var(--hc-surface, var(--mat-sys-surface-container-low)),
-        var(--hc-surface-dark, var(--mat-sys-surface-container-low))
-      );
-      border: 1px solid var(--mat-sys-outline-variant);
+      --tint: var(--hc-accent, var(--mat-sys-primary));
+      /* light-dark: el claro u oscuro que eligió la persona, no el del sistema (ADR-240). Encima, un
+         velo del color del hobby o del tema */
+      background:
+        linear-gradient(160deg, color-mix(in srgb, var(--tint) 10%, transparent), transparent 55%),
+        light-dark(
+          var(--hc-surface, var(--mat-sys-surface-container-low)),
+          var(--hc-surface-dark, var(--mat-sys-surface-container-low))
+        );
+      border: 1px solid color-mix(in srgb, var(--tint) 22%, var(--mat-sys-outline-variant));
       h2 {
         font: var(--mat-sys-title-small);
         margin: 0 0 8px;
         display: flex;
         align-items: center;
         gap: 8px;
-        /* Punto de color del tema en lugar de la franja superior: más limpio */
-        &::before {
-          content: '';
-          width: 8px;
-          height: 8px;
-          border-radius: 50%;
-          background: var(--hc-accent, var(--mat-sys-primary));
+        span {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        mat-icon {
           flex: none;
+          width: 20px;
+          height: 20px;
+          font-size: 20px;
+          color: color-mix(in srgb, var(--tint) 70%, var(--mat-sys-on-surface));
         }
       }
       hc-widget-body {
@@ -163,8 +192,8 @@ import { WidgetBody } from './widget-body';
         background: var(--hc-accent, var(--mat-sys-primary));
         color: #fff;
         border-radius: var(--hc-radius) var(--hc-radius) 0 0;
-        &::before {
-          background: #fff;
+        mat-icon {
+          color: inherit;
         }
       }
     }
@@ -181,11 +210,10 @@ import { WidgetBody } from './widget-body';
         grid-template-columns: 1fr;
         grid-auto-rows: auto;
       }
-      /* En una columna crece con lo que tiene, sin bajar de su alto ni ocupar toda la pantalla */
+      /* En una columna mide lo que tiene, sin ocupar toda la pantalla (ADR-253) */
       .widget {
         grid-column: 1 / -1 !important;
         grid-row: auto !important;
-        min-height: min(420px, calc(var(--h) * 150px));
         max-height: 420px;
       }
     }
@@ -196,29 +224,68 @@ export class DashboardView {
   private readonly language = inject(LanguageService);
   private readonly sections = inject(HobbySections);
   readonly dashboard = input.required<DashboardModel>();
+  /** Desde dónde se mira: el hobby en el que se está y, si se divide, su juego. */
+  readonly within = input<{ hobby: string; part?: string } | null>(null);
+  /** Lo pulsado en las categorías; null = lo que ya se tuviera elegido en el hobby. */
+  protected readonly picked = signal<string | null>(null);
+  /** De qué se enseña lo que no dice de qué es (ADR-256). */
+  protected readonly place = computed(
+    () => {
+      const d = this.dashboard();
+      const hobby = this.within()?.hobby ?? d.hobby ?? '';
+      const part =
+        d.part ??
+        this.within()?.part ??
+        this.picked() ??
+        (hobby ? this.sections.current(hobby)?.code : null) ??
+        '';
+      return { hobby, part };
+    },
+    { equal: (a, b) => a.hobby === b.hobby && a.part === b.part },
+  );
   protected readonly groups = computed(() => groupBySection(this.dashboard().widgets));
   protected readonly data = signal<Record<string, WidgetDataView>>({});
 
   constructor() {
     effect(() => {
       const d = this.dashboard();
+      const { hobby, part } = this.place();
       this.language.current();
       untracked(() => {
+        const asked = ++this.asked;
+        const show = (id: string, data: WidgetDataView) => {
+          if (asked === this.asked) this.data.update((m) => ({ ...m, [id]: data }));
+        };
         this.data.set({});
         for (const w of d.widgets.filter((x) => x.widget !== SECTION)) {
           this.api
-            .invoke(getWidgetData, { id: d.id, widgetId: w.id })
-            .then((data) => this.data.update((m) => ({ ...m, [w.id]: data })))
-            .catch(() =>
-              this.data.update((m) => ({
-                ...m,
-                [w.id]: { widget: w.widget, state: 'UNAVAILABLE' } as WidgetDataView,
-              })),
-            );
+            .invoke(getWidgetData, {
+              id: d.id,
+              widgetId: w.id,
+              hobby: hobby || undefined,
+              part: part || undefined,
+            })
+            .then((data) => show(w.id, data))
+            .catch(() => show(w.id, { widget: w.widget, state: 'UNAVAILABLE' } as WidgetDataView));
         }
       });
     });
   }
+
+  /** Cambiar rápido de categoría no puede dejar los datos de la anterior. */
+  private asked = 0;
+
+  /** Lo que enseña un widget: lo suyo o, si no dice nada, desde donde se mira. */
+  protected scope(w: DashboardWidgetView): { hobby?: string; part?: string } {
+    const place = this.place();
+    const mine = !w.hobby || w.hobby === place.hobby;
+    return {
+      hobby: w.hobby ?? (place.hobby || undefined),
+      part: w.part ?? (mine ? place.part || undefined : undefined),
+    };
+  }
+
+  protected readonly icon = widgetIcon;
 
   protected title(s: DashboardWidgetView): string {
     return String(s.config['title'] ?? '') || s.partName || s.hobbyName || '';

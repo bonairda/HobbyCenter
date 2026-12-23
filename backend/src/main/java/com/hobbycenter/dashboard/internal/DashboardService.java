@@ -241,7 +241,7 @@ class DashboardService {
 	}
 
 	@Transactional(readOnly = true)
-	WidgetDataView widgetData(UUID dashboardId, UUID widgetId, Optional<UUID> viewer) {
+	WidgetDataView widgetData(UUID dashboardId, UUID widgetId, String hobby, String part, Optional<UUID> viewer) {
 		Dashboard dashboard = visible(dashboardId, viewer);
 		DashboardWidget widget = dashboard.getWidgets()
 			.stream()
@@ -253,7 +253,9 @@ class DashboardService {
 		if (def.isEmpty()) {
 			return WidgetDataView.empty(widget.getWidgetCode(), WidgetState.UNAVAILABLE);
 		}
-		WidgetScopes.Scope scope = scopes.of(dashboard, dashboard.getWidgets()).get(dashboard.getWidgets().indexOf(widget));
+		WidgetScopes.Scope scope = WidgetScopes.within(
+				scopes.of(dashboard, dashboard.getWidgets()).get(dashboard.getWidgets().indexOf(widget)),
+				scopes.require(hobby, part));
 		return data.data(def.get(), widget.getConfig(), owner, viewer.orElse(null), !owner.id().equals(viewer.orElse(null)),
 				scope);
 	}

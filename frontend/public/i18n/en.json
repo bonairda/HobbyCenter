@@ -1463,6 +1463,7 @@
         "SYSTEM": "System health"
       },
       "metrics": {
+        "lateBackups": "Late backups",
         "pendingItems": "Proposals to review",
         "openReports": "Open reports",
         "openDisputes": "Open disputes",
@@ -2167,6 +2168,7 @@
     "sortPopular": "Most popular"
   },
   "item": {
+    "allGenres": "See all tags",
     "marketPriceCheap": "Worth very little: check it on Cardmarket",
     "translate": "Translate",
     "showOriginal": "Show the original",
@@ -2260,6 +2262,7 @@
     "merged": "Items merged"
   },
   "search": {
+    "seeAllN": "See all {{count}}",
     "title": "Search",
     "placeholder": "Search items",
     "emptyTitle": "Nothing for “{{q}}”",
@@ -2493,7 +2496,7 @@
     "dragHint": "Drag the cards to reorder them; each one takes the first free slot.",
     "drag": "Drag",
     "size": "Size",
-    "width": "Width (of 12)",
+    "width": "Width",
     "height": "Height",
     "configure": "Options",
     "remove": "Remove",
@@ -2735,7 +2738,9 @@
     "STAFF_REVIEW": {
       "REPORT": "There are reports to review",
       "PROPOSAL": "There are proposals to review",
-      "SHOP": "There are shops to verify"
+      "SHOP": "There are shops to verify",
+      "BACKUP_DATABASE": "The database has not been backed up for over a day. Check the server status.",
+      "BACKUP_FILES": "Images have not been backed up for over a day. Check the server status."
     }
   },
   "unsubscribe": {
@@ -2894,6 +2899,9 @@
     "joinNamed": "Join {{name}}"
   },
   "news": {
+    "toReleases": "See the calendar",
+    "emptyText": "They will show up here as soon as the sites we follow publish them.",
+    "emptyLang": "No news in this language",
     "title": "News",
     "empty": "No news for this hobby yet.",
     "unavailable": "News is not available for this hobby.",
@@ -2969,7 +2977,6 @@
       "title": "Spending and collection value",
       "total": "Paid for what you own",
       "noPrices": "Add the purchase price to your items to see these figures.",
-      "spentPerMonth": "Spending per month",
       "byHobby": "By hobby",
       "locked": "With Premium you will see what you spend each month and your collection value per hobby."
     },
@@ -3056,6 +3063,9 @@
     "grantedUntil": "Given to you by the HobbyCenter team until {{date}}."
   },
   "market": {
+    "emptyFirst": "Nobody is selling anything here yet. The first listing could be yours.",
+    "couldSellAll": "See my whole collection",
+    "couldSell": "From your collection you could sell",
     "title": "Marketplace",
     "lead": "Buy, sell and trade with other collectors.",
     "mine": "My buying & selling",
@@ -3925,21 +3935,21 @@
   },
   "releases": {
     "title": "Calendar",
-    "lead": "What comes out each month and your own notes: a tournament, a fair, an order on its way. We let you know about things on your wishlist.",
+    "lead": "What comes out each month and your reminders: a tournament, a fair, an order on its way. Press a day to add one. We let you know about what is on your wishlist.",
     "previous": "Previous month",
     "next": "Next month",
     "view": "View",
     "calendar": "Calendar",
     "list": "List",
+    "earlier": "Show earlier days",
     "caption": "Releases in {{month}}",
     "emptyText": "There are no releases with a date in the catalog for this month.",
     "setOf": "{{set}} · {count, plural, one {# card} other {# cards}}",
     "showAll": "See {count, plural, one {the card} other {all # cards}}",
     "note": {
-      "action": "Add note",
-      "add": "Add to calendar",
-      "edit": "Edit note",
-      "addOn": "Add something on {{day}}",
+      "add": "New reminder",
+      "edit": "Edit reminder",
+      "addOn": "Add a reminder on {{day}}",
       "title": "What is it",
       "day": "Day",
       "time": "Time (optional)",
@@ -4754,6 +4764,7 @@
     "traded": "I traded it"
   },
   "ledger": {
+    "more": "More options",
     "title": "Buying & selling",
     "lead": "Write down what you buy and sell, and see how much you have made or lost.",
     "leadShop": "What the shop buys and sells, and how much it has made or lost. Completed orders are added on their own.",

@@ -760,3 +760,7 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 | POST | `/me/decks/{id}/wish` | 🔐 | Lo que falta, a la wishlist |
 
 `UserItemRequest.location`: ausente no cambia nada y vacío lo quita. La edición en bloque admite `LOCATION`. Los paneles llevan `part` ([ADR-245](08-registro-decisiones.md#adr-245)).
+
+## 0.28.16
+
+- `GET /dashboards/{id}/widgets/{widgetId}/data` y `GET /me/money` admiten `part`, y el primero también `hobby` ([ADR-256](08-registro-decisiones.md#adr-256)).

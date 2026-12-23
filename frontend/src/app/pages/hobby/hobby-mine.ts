@@ -12,6 +12,8 @@ import { listMyItems } from '../../api/fn/collection-controller/list-my-items';
 import { saveMyItemProgress } from '../../api/fn/collection-controller/save-my-item-progress';
 import { patchMyItem } from '../../api/fn/collection-controller/patch-my-item';
 import { listMySets } from '../../api/fn/sets-controller/list-my-sets';
+import { exploreSets } from '../../api/fn/sets-controller/explore-sets';
+import { SetCard } from '../sets/set-card';
 import { CollectionStatsView } from '../../api/models/collection-stats-view';
 import { SetSummaryView } from '../../api/models/set-summary-view';
 import { UserItemView } from '../../api/models/user-item-view';
@@ -38,6 +40,7 @@ const QUEUE = 12;
 @Component({
   selector: 'hc-hobby-mine',
   imports: [
+    SetCard,
     ItemCard,
     QuickAdd,
     CoverPlaceholder,
@@ -61,6 +64,11 @@ const QUEUE = 12;
               <a mat-flat-button [routerLink]="['/h', hobby(), 'catalog']">
                 <mat-icon>grid_view</mat-icon>{{ t('shelf.goToCatalog') }}
               </a>
+              @if (has('/scan')) {
+                <a mat-stroked-button [routerLink]="['/h', hobby(), 'scan']">
+                  <mat-icon>qr_code_scanner</mat-icon>{{ t('scan.title') }}
+                </a>
+              }
               @if (has('/collection') || has('/tracking')) {
                 <a mat-stroked-button [routerLink]="['/h', hobby(), 'collection', 'import']">
                   <mat-icon>cloud_download</mat-icon>{{ t('importHub.bring') }}
@@ -68,6 +76,25 @@ const QUEUE = 12;
               }
             </span>
           </section>
+          @if (firstSets().length) {
+            <!-- Por dónde empezar: sus expansiones o series (ADR-257) -->
+            <section aria-labelledby="first-sets-title">
+              <div class="title">
+                <h2 id="first-sets-title">{{ t('sets.others') }}</h2>
+                <a
+                  mat-button
+                  [routerLink]="['/h', hobby(), 'lists']"
+                  [queryParams]="{ tab: 'explore' }"
+                  >{{ t('hobbyHome.all') }}</a
+                >
+              </div>
+              <div class="first-sets">
+                @for (s of firstSets(); track s.key) {
+                  <hc-set-card [set]="s" />
+                }
+              </div>
+            </section>
+          }
         } @else if (look.shows('MINE')) {
           <div class="stats">
             @if (has('/collection')) {
@@ -263,6 +290,8 @@ export class HobbyMine {
   protected readonly stats = signal<CollectionStatsView | null>(null);
   private readonly tracked = signal<UserItemView[]>([]);
   protected readonly sets = signal<SetSummaryView[]>([]);
+  /** Expansiones o series que enseñar a quien aún no tiene nada. */
+  protected readonly firstSets = signal<SetSummaryView[]>([]);
   protected readonly picked = signal<UserItemView | null>(null);
   protected readonly advancing = signal<string | null>(null);
 
@@ -295,12 +324,25 @@ export class HobbyMine {
     this.stats.set(null);
     this.tracked.set([]);
     this.sets.set([]);
+    this.firstSets.set([]);
     this.picked.set(null);
     const fresh = () => this.hobby() === hobby && this.section() === section;
     await Promise.all([
       this.api
         .invoke(getMyItemStats, { hobby, section })
-        .then((s) => fresh() && this.stats.set(s))
+        .then((s) => {
+          if (!fresh()) return;
+          this.stats.set(s);
+          if (!s.collectionCount && !s.wishlistCount && !s.trackedCount && this.has('/lists'))
+            void this.api
+              .invoke(exploreSets, { hobby, group: section, size: 12 })
+              .then(
+                (r) =>
+                  fresh() &&
+                  this.firstSets.set(r.content.filter((x) => x.kind !== 'LIST').slice(0, 6)),
+              )
+              .catch(() => undefined);
+        })
         .catch(() => undefined),
       this.has('/tracking') &&
         this.api

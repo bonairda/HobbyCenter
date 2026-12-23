@@ -109,27 +109,6 @@ import { LanguageService } from '../../core/i18n/language.service';
               }
             </p>
             @if (adv.total.length) {
-              <h3>{{ t('stats.advanced.spentPerMonth') }} ({{ adv.total[0].currency }})</h3>
-              <div class="chart" role="img" [attr.aria-label]="t('stats.advanced.spentPerMonth')">
-                @for (m of adv.spentPerMonth; track m.month) {
-                  <div
-                    class="col"
-                    [title]="
-                      monthLabel({ key: m.month, count: 0 }) +
-                      ': ' +
-                      money(spent(m.amounts, adv.total[0].currency), adv.total[0].currency)
-                    "
-                  >
-                    <span
-                      class="bar"
-                      [style.height.%]="
-                        height(spent(m.amounts, adv.total[0].currency), maxSpent(adv))
-                      "
-                    ></span>
-                    <span class="lbl">{{ monthShort({ key: m.month, count: 0 }) }}</span>
-                  </div>
-                }
-              </div>
               <h3>{{ t('stats.advanced.byHobby') }}</h3>
               <ul class="years">
                 @for (h of adv.valueByHobby; track h.slug) {
@@ -615,18 +594,6 @@ export class UserStats {
 
   protected money(cents: number, currency: string): string {
     return (cents / 100).toLocaleString(this.language.current(), { style: 'currency', currency });
-  }
-
-  protected spent(amounts: { currency: string; cents: number }[], currency: string): number {
-    return amounts.find((a) => a.currency === currency)?.cents ?? 0;
-  }
-
-  protected maxSpent(adv: {
-    total: { currency: string }[];
-    spentPerMonth: { amounts: { currency: string; cents: number }[] }[];
-  }): number {
-    const currency = adv.total[0]?.currency;
-    return Math.max(0, ...adv.spentPerMonth.map((m) => this.spent(m.amounts, currency)));
   }
 
   protected max(values: number[]): number {

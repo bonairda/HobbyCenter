@@ -170,6 +170,9 @@ class ActivityStore {
 
 	/** Actividades visibles de esas personas, por hobby. */
 	List<Map.Entry<UUID, Long>> countByHobby(Collection<UUID> actors, UUID viewer) {
+		if (actors.isEmpty()) {
+			return List.of();
+		}
 		return jdbc.sql("""
 				SELECT hobby_id, count(*) FROM activities
 				WHERE actor_id IN (:actors) AND deleted_at IS NULL AND group_id IS NULL AND (visibility = 'PUBLIC' OR actor_id = :viewer)

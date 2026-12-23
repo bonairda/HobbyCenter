@@ -1463,6 +1463,7 @@
         "SYSTEM": "Estado del sistema"
       },
       "metrics": {
+        "lateBackups": "Copias de seguridad atrasadas",
         "pendingItems": "Propuestas por revisar",
         "openReports": "Reportes abiertos",
         "openDisputes": "Disputas abiertas",
@@ -2167,6 +2168,7 @@
     "sortPopular": "Más populares"
   },
   "item": {
+    "allGenres": "Ver todas las etiquetas",
     "marketPriceCheap": "Vale muy poco: míralo en Cardmarket",
     "translate": "Traducir",
     "showOriginal": "Ver el original",
@@ -2260,6 +2262,7 @@
     "merged": "Items fusionados"
   },
   "search": {
+    "seeAllN": "Ver los {{count}}",
     "title": "Buscar",
     "placeholder": "Buscar items",
     "emptyTitle": "Nada para «{{q}}»",
@@ -2493,7 +2496,7 @@
     "dragHint": "Arrastra las tarjetas para ordenarlas; cada una ocupa el primer hueco libre.",
     "drag": "Arrastrar",
     "size": "Tamaño",
-    "width": "Ancho (de 12)",
+    "width": "Ancho",
     "height": "Alto",
     "configure": "Opciones",
     "remove": "Quitar",
@@ -2735,7 +2738,9 @@
     "STAFF_REVIEW": {
       "REPORT": "Hay reportes por revisar",
       "PROPOSAL": "Hay propuestas por revisar",
-      "SHOP": "Hay tiendas por verificar"
+      "SHOP": "Hay tiendas por verificar",
+      "BACKUP_DATABASE": "Hace más de un día que no se copia la base de datos. Mira el estado del servidor.",
+      "BACKUP_FILES": "Hace más de un día que no se copian las imágenes. Mira el estado del servidor."
     }
   },
   "unsubscribe": {
@@ -2894,6 +2899,9 @@
     "joinNamed": "Unirme a {{name}}"
   },
   "news": {
+    "toReleases": "Ver el calendario",
+    "emptyText": "Saldrán aquí en cuanto las publiquen las webs que seguimos.",
+    "emptyLang": "No hay noticias en este idioma",
     "title": "Noticias",
     "empty": "Aún no hay noticias de este hobby.",
     "unavailable": "Las noticias no están disponibles en este hobby.",
@@ -2969,7 +2977,6 @@
       "title": "Gasto y valor de tu colección",
       "total": "Pagado por lo que tienes",
       "noPrices": "Añade el precio de compra a tus items para ver estas cifras.",
-      "spentPerMonth": "Gasto por mes",
       "byHobby": "Por hobby",
       "locked": "Con Premium verás cuánto has gastado cada mes y el valor de tu colección por hobby."
     },
@@ -3056,6 +3063,9 @@
     "grantedUntil": "Te lo ha dado el equipo de HobbyCenter hasta el {{date}}."
   },
   "market": {
+    "emptyFirst": "Nadie ha puesto nada a la venta aquí todavía. El primero puede ser tuyo.",
+    "couldSellAll": "Ver toda mi colección",
+    "couldSell": "De tu colección podrías vender",
     "title": "Mercado",
     "lead": "Compra, vende e intercambia con otros coleccionistas.",
     "mine": "Mis compras y ventas",
@@ -3925,21 +3935,21 @@
   },
   "releases": {
     "title": "Calendario",
-    "lead": "Lo que sale cada mes y lo que te apuntas tú: un torneo, una feria, un pedido que llega. Te avisamos de lo que está en tu lista de deseos.",
+    "lead": "Lo que sale cada mes y tus recordatorios: un torneo, una feria, un pedido que llega. Pulsa un día para añadir uno. Te avisamos de lo que está en tu lista de deseos.",
     "previous": "Mes anterior",
     "next": "Mes siguiente",
     "view": "Vista",
     "calendar": "Calendario",
     "list": "Lista",
+    "earlier": "Ver los días anteriores",
     "caption": "Lanzamientos de {{month}}",
     "emptyText": "No hay lanzamientos con fecha en el catálogo para este mes.",
     "setOf": "{{set}} · {count, plural, one {# carta} other {# cartas}}",
     "showAll": "Ver {count, plural, one {la carta} other {las # cartas}}",
     "note": {
-      "action": "Apuntar",
-      "add": "Apuntar en el calendario",
-      "edit": "Cambiar apunte",
-      "addOn": "Apuntar algo el {{day}}",
+      "add": "Nuevo recordatorio",
+      "edit": "Cambiar recordatorio",
+      "addOn": "Añadir un recordatorio el {{day}}",
       "title": "Qué es",
       "day": "Día",
       "time": "Hora (opcional)",
@@ -4754,6 +4764,7 @@
     "traded": "Lo he cambiado"
   },
   "ledger": {
+    "more": "Más opciones",
     "title": "Compras y ventas",
     "lead": "Apunta lo que compras y lo que vendes, y mira cuánto has ganado o perdido.",
     "leadShop": "Lo que compra y vende la tienda, y cuánto ha ganado o perdido. Los pedidos entregados se apuntan solos.",

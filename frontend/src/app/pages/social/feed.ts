@@ -1,4 +1,4 @@
-import { Component, effect, inject, signal, untracked } from '@angular/core';
+import { Component, effect, inject, signal } from '@angular/core';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -76,9 +76,15 @@ export class Feed {
   });
 
   constructor() {
-    inject(Api)
-      .invoke(countMyFeedByHobby)
-      .then((c) => this.counts.set(c))
-      .catch(() => this.counts.set([]));
+    const api = inject(Api);
+    // Se cuenta lo mismo que se enseña: lo de los demás o lo mío
+    effect(() => {
+      const scope = this.scope();
+      const show = (c: HobbyCount[]) => scope === this.scope() && this.counts.set(c);
+      api
+        .invoke(countMyFeedByHobby, { scope })
+        .then(show)
+        .catch(() => show([]));
+    });
   }
 }

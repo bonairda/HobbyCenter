@@ -23,7 +23,13 @@ test('modo feria: elegir qué llevo, vender y cobrar @mobile', async ({ page, re
 
   await login(page, me);
   await page.goto('/ledger');
-  await page.getByRole('button', { name: 'Modo feria' }).click();
+  if (project === 'mobile') {
+    // En el móvil está en el menú (ADR-257)
+    await page.getByRole('button', { name: 'Más opciones' }).click();
+    await page.getByRole('menuitem', { name: 'Modo feria' }).click();
+  } else {
+    await page.getByRole('button', { name: 'Modo feria' }).click();
+  }
   const fair = page.locator('hc-fair-sale');
   await fair.getByRole('button', { name: 'Elegir de mi colección' }).click();
   await expect(fair.locator('.cards li')).toHaveCount(2);

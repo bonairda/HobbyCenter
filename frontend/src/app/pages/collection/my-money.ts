@@ -3,7 +3,6 @@ import { Component, computed, effect, inject, signal, untracked } from '@angular
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -18,6 +17,8 @@ import { NavigationService } from '../../core/navigation/navigation.service';
 import { AppearanceService } from '../../core/theme/appearance.service';
 import { CoverPlaceholder } from '../../shared/cover-placeholder';
 import { MoneyChart, MoneyPoint } from '../../shared/money-chart';
+import { PartChips } from '../../shared/part-chips';
+import { PickOne } from '../../shared/pick-one';
 import { MoneyDelta } from '../../shared/money-delta';
 import { MONEY_PERIODS, MoneyPeriod, periodLabel, periodShort } from '../../shared/money-period';
 import { AuthService } from '../../core/auth/auth.service';
@@ -44,11 +45,12 @@ interface Row {
     DatePipe,
     MatButtonModule,
     MatButtonToggleModule,
-    MatChipsModule,
     MatIconModule,
+    PickOne,
     MatProgressBarModule,
     MoneyChart,
     MoneyDelta,
+    PartChips,
     RouterLink,
     TranslocoDirective,
   ],
@@ -70,28 +72,21 @@ interface Row {
       }
       @if (data(); as d) {
         @if (hobbies().length > 1) {
-          <mat-chip-listbox
-            class="hc-scroll-chips"
-            [attr.aria-label]="t('hobbyFilter.hobby')"
+          <hc-pick-one
+            class="hobby"
+            [label]="t('hobbyFilter.hobby')"
+            [choices]="choices()"
             [value]="hobby()"
-            hideSingleSelectionIndicator
-          >
-            <mat-chip-option value="" [selectable]="!!hobby()" (click)="go({ hobby: null })">{{
-              t('money.everything')
-            }}</mat-chip-option>
-            @for (h of hobbies(); track h.slug) {
-              <mat-chip-option
-                [value]="h.slug"
-                [selectable]="hobby() !== h.slug"
-                (click)="go({ hobby: h.slug })"
-              >
-                <mat-icon matChipAvatar [style.color]="h.color">{{
-                  h.icon || 'interests'
-                }}</mat-icon>
-                {{ h.name }}
-              </mat-chip-option>
-            }
-          </mat-chip-listbox>
+            [emptyLabel]="t('money.everything')"
+            (picked)="go({ hobby: $event || null, part: null })"
+          />
+        }
+        @if (hobby()) {
+          <hc-part-chips
+            [hobby]="hobby()"
+            [part]="part()"
+            (picked)="go({ part: $event || null })"
+          />
         }
         <div class="when">
           <mat-button-toggle-group
@@ -219,7 +214,7 @@ interface Row {
                 <ul class="hobbies">
                   @for (h of d.hobbies; track h.slug) {
                     <li>
-                      <button type="button" (click)="go({ hobby: h.slug })">
+                      <button type="button" (click)="go({ hobby: h.slug, part: null })">
                         <span class="name">{{ h.name }}</span>
                         <strong>{{ fmt(h.spentCents) }}</strong>
                         <span class="track"
@@ -578,6 +573,7 @@ export class MyMoney {
     initialValue: this.route.snapshot.queryParamMap,
   });
   protected readonly hobby = computed(() => this.params().get('hobby') ?? '');
+  protected readonly part = computed(() => this.params().get('part') ?? '');
   protected readonly period = computed<MoneyPeriod>(
     () => MONEY_PERIODS.find((p) => p === this.params().get('period')) ?? 'MONTH',
   );
@@ -596,6 +592,10 @@ export class MyMoney {
       .hobbies.filter((h) => owned.includes(h.slug))
       .map((h) => ({ ...h, color: this.color(h.slug, h.color) }));
   });
+  protected readonly choices = computed(() => [
+    { code: '', label: '' },
+    ...this.hobbies().map((h) => ({ code: h.slug, label: h.name, icon: h.icon, color: h.color })),
+  ]);
   protected readonly accent = computed(
     () => this.hobbies().find((h) => h.slug === this.hobby())?.color ?? null,
   );
@@ -677,6 +677,7 @@ export class MyMoney {
   constructor() {
     effect(() => {
       this.hobby();
+      this.part();
       this.period();
       this.at();
       this.language.current();
@@ -695,6 +696,7 @@ export class MyMoney {
     try {
       const d = await this.api.invoke(getMyMoney, {
         hobby: this.hobby() || undefined,
+        part: this.part() || undefined,
         period: this.period(),
         at: this.at() ?? undefined,
       });

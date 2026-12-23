@@ -80,3 +80,50 @@ test('cada hobby enseña el dashboard que se elige para él', async ({ page, req
   await expect(page.locator('.dashboard-bar .tab')).toHaveCount(1);
   await expect(page.locator('.dashboard-bar .tab')).toHaveText(/Mis juegos/);
 });
+
+/** Un dashboard de todas las cartas enseña solo las del juego en el que se está (ADR-256). */
+test('un dashboard sigue el juego elegido', async ({ page, request }) => {
+  const me = await registerVerified(request);
+  const headers = await bearer(request, me.email);
+  for (const game of ['MAGIC', 'POKEMON']) {
+    const found = await request.get('/api/v1/items', {
+      headers,
+      params: { hobby: 'tcg', q: `Carta ${game} E2E` },
+    });
+    const id = (await found.json()).content[0].id;
+    await request.put('/api/v1/me/items/' + id, { headers, data: { inCollection: true } });
+  }
+  const { id } = await (
+    await request.post('/api/v1/me/dashboards', {
+      headers,
+      data: { name: 'Mis cartas', hobby: 'tcg' },
+    })
+  ).json();
+  await request.put('/api/v1/me/dashboards/' + id, {
+    headers,
+    data: {
+      name: 'Mis cartas',
+      hobby: 'tcg',
+      visibility: 'PRIVATE',
+      widgets: [{ widget: 'RECENTLY_ADDED', w: 6, h: 2, config: { limit: 6 } }],
+    },
+  });
+  await request.put('/api/v1/me/preferences', {
+    headers,
+    data: { hobbyDashboard: { hobby: 'tcg', dashboardId: id } },
+  });
+  await login(page, me);
+  const widget = page.locator('hc-dashboard-view .widget');
+  // Suelto, con todas, y se puede elegir
+  await page.goto('/d/' + id);
+  await expect(widget).toContainText('Carta MAGIC E2E');
+  await expect(widget).toContainText('Carta POKEMON E2E');
+  await page.getByRole('option', { name: 'Magic' }).click();
+  await expect(widget).not.toContainText('Carta POKEMON E2E');
+  await expect(widget).toContainText('Carta MAGIC E2E');
+  // Dentro de un juego, solo el suyo y sin elegir otra vez
+  await page.goto('/h/tcg?section=POKEMON');
+  await expect(widget).toContainText('Carta POKEMON E2E');
+  await expect(widget).not.toContainText('Carta MAGIC E2E');
+  await expect(page.locator('hc-dashboard-view hc-part-chips mat-chip-listbox')).toHaveCount(0);
+});
