@@ -21,7 +21,15 @@ import { LanguageService } from '../core/i18n/language.service';
   imports: [DatePipe, RouterLink, MatButtonModule, MatIconModule, TranslocoDirective],
   template: `
     <ng-container *transloco="let t">
-      <article class="news" [class.compact]="compact()" [class.hidable]="canHide()">
+      <article
+        class="news"
+        [class.compact]="compact()"
+        [class.lead]="lead()"
+        [class.hidable]="canHide()"
+      >
+        @if (lead()) {
+          <span class="blank"><mat-icon aria-hidden="true">newspaper</mat-icon></span>
+        }
         @if (news().imageUrl && !compact()) {
           <a
             class="thumb"
@@ -40,7 +48,7 @@ import { LanguageService } from '../core/i18n/language.service';
             />
           </a>
         }
-        <div class="body">
+        <div class="heading">
           <a class="title" [href]="news().url" target="_blank" rel="noopener noreferrer">
             {{ news().title
             }}<mat-icon inline class="ext" [attr.aria-label]="t('news.external')"
@@ -54,6 +62,8 @@ import { LanguageService } from '../core/i18n/language.service';
               · <span class="lang">{{ news().language.toUpperCase() }}</span>
             }
           </p>
+        </div>
+        <div class="rest">
           @if (news().summary && !compact()) {
             <p class="summary">{{ news().summary }}</p>
           }
@@ -159,47 +169,139 @@ import { LanguageService } from '../core/i18n/language.service';
     :host {
       display: block;
       min-width: 0;
+      container-type: inline-size;
     }
-    /* Un bloque por noticia (ADR-268): la imagen arriba y el título siempre entero */
+    /* En lista, un titular con su miniatura al lado; «lead», la noticia de portada (ADR-275) */
     .news {
       position: relative;
       height: 100%;
       box-sizing: border-box;
+      display: grid;
+      grid-template: auto 1fr / minmax(0, 1fr) auto;
+      column-gap: 16px;
+      padding: 16px 0;
+      border-top: 1px solid var(--mat-sys-outline-variant);
+    }
+    .news.compact {
+      height: auto;
+      padding: 8px 0;
+      border-top: 0;
+      border-bottom: 1px solid var(--mat-sys-outline-variant);
+    }
+    .heading,
+    .rest {
+      grid-column: 1;
+      min-width: 0;
+    }
+    .rest {
       display: flex;
       flex-direction: column;
+      align-items: flex-start;
+    }
+    .thumb {
+      grid-area: 1 / 2 / span 2;
+      img {
+        display: block;
+        width: 132px;
+        height: 100px;
+        object-fit: cover;
+        border-radius: var(--hc-radius-sm);
+        background: var(--mat-sys-surface-container);
+      }
+    }
+    /* Sin imagen, el botón de ocultar no puede tapar el título */
+    .hidable:not(:has(.thumb)) .heading {
+      padding-right: 56px;
+    }
+    .news.lead {
+      grid-template: minmax(280px, 1fr) auto / minmax(0, 1fr);
+      padding: 0;
       overflow: hidden;
       border: 1px solid var(--mat-sys-outline-variant);
       border-radius: var(--hc-radius);
       background: var(--mat-sys-surface-container-low);
-    }
-    .news.compact {
-      height: auto;
-      border: 0;
-      border-bottom: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 0;
-      background: none;
-      .body {
-        padding: 8px 0;
+      .blank,
+      .thumb,
+      .heading {
+        grid-area: 1 / 1;
+      }
+      /* Siempre oscuro, con cualquier tema: el titular va en blanco encima */
+      .blank {
+        overflow: hidden;
+        padding: 16px;
+        color: rgb(255 255 255 / 0.14);
+        background: linear-gradient(
+          135deg,
+          color-mix(in srgb, var(--mat-sys-primary) 45%, #0b0d16),
+          #0b0d16
+        );
+        mat-icon {
+          width: 120px;
+          height: 120px;
+          font-size: 120px;
+        }
+      }
+      .thumb {
+        position: relative;
+        overflow: hidden;
+        img {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          border-radius: 0;
+          transition: scale 0.4s ease;
+        }
+        &:hover img {
+          scale: 1.04;
+        }
+      }
+      .heading {
+        position: relative;
+        align-self: end;
+        padding: 44px 18px 16px;
+        color: #fff;
+        background: linear-gradient(transparent, rgb(6 8 14 / 0.68) 40px, rgb(6 8 14 / 0.88));
+      }
+      .title {
+        font: var(--mat-sys-title-large);
+      }
+      .meta,
+      .ext {
+        color: rgb(255 255 255 / 0.86);
+      }
+      .rest {
+        padding: 4px 18px 14px;
+      }
+      .hide {
+        top: 6px;
+        right: 6px;
       }
     }
-    .thumb img {
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      object-fit: cover;
-      display: block;
-      background: var(--mat-sys-surface-container);
+    @container (max-width: 460px) {
+      .news:not(.lead) {
+        .thumb {
+          grid-row: 1;
+          img {
+            width: 88px;
+            height: 72px;
+          }
+        }
+        .rest {
+          grid-column: 1 / -1;
+        }
+      }
+      .news.lead {
+        grid-template-rows: minmax(220px, 1fr) auto;
+        .title {
+          font: var(--mat-sys-title-medium);
+        }
+      }
     }
-    .body {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      padding: 14px 16px 16px;
-    }
-    /* Sin imagen, el botón de ocultar no puede tapar el título */
-    .hidable:not(:has(.thumb)) .body {
-      padding-right: 60px;
+    @media (prefers-reduced-motion: reduce) {
+      .news.lead .thumb img {
+        transition: none;
+      }
     }
     .title {
       font: var(--mat-sys-title-medium);
@@ -282,10 +384,14 @@ import { LanguageService } from '../core/i18n/language.service';
         }
       }
     }
+    /* El texto del botón, alineado con el titular */
+    .items .link {
+      margin-left: -12px;
+    }
     .hide {
       position: absolute;
-      top: 6px;
-      right: 6px;
+      top: 20px;
+      right: 4px;
       background: color-mix(in srgb, var(--mat-sys-surface) 82%, transparent);
     }
   `,
@@ -314,6 +420,8 @@ export class NewsCard {
   readonly news = input.required<NewsView>();
   /** Solo título, fuente y fecha (ficha de item). */
   readonly compact = input(false);
+  /** La noticia de portada: a lo grande, con el titular sobre su imagen. */
+  readonly lead = input(false);
   readonly canHide = input(false);
   readonly hide = output<NewsView>();
   /** Gestión (news.manage): relacionar a mano con un item o quitar una relación. */

@@ -56,6 +56,8 @@ const PAGE = 20;
         <div class="list">
           @for (n of d.content; track n.id) {
             <hc-news-card
+              [class.lead]="$first"
+              [lead]="$first"
               [news]="n"
               [canHide]="canHide()"
               (hide)="hide($event)"
@@ -105,12 +107,35 @@ const PAGE = 20;
     .muted {
       color: var(--mat-sys-on-surface-variant);
     }
-    /* A todo el ancho, tantas columnas como quepan (ADR-268) */
+    /* Como una portada (ADR-275): la última a lo grande y los titulares a su lado y debajo */
+    :host {
+      display: block;
+      container-type: inline-size;
+    }
     .list {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
-      gap: 16px;
+      grid-template-columns: minmax(0, 1fr);
+      column-gap: 24px;
       margin-top: 8px;
+    }
+    .lead {
+      margin-bottom: 16px;
+    }
+    @container (min-width: 720px) {
+      .list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .list:has(.lead + hc-news-card) .lead {
+        grid-row: span 3;
+      }
+    }
+    @container (min-width: 1040px) {
+      .list {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .lead {
+        grid-column: span 2;
+      }
     }
     .list hc-empty-state {
       grid-column: 1 / -1;
