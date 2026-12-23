@@ -1,6 +1,7 @@
-import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -28,6 +29,7 @@ const SIZE = 25;
   selector: 'hc-admin-users',
   imports: [
     FormsModule,
+    MatCheckboxModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -60,7 +62,15 @@ const SIZE = 25;
             }
           </mat-select>
         </mat-form-field>
+        <mat-checkbox
+          [checked]="onlyStaffWithoutMfa()"
+          (change)="go({ staffWithoutMfa: $event.checked ? 'true' : null })"
+          >{{ t('admin.users.staffWithoutMfa') }}</mat-checkbox
+        >
       </div>
+      @if (onlyStaffWithoutMfa()) {
+        <p class="hint">{{ t('admin.users.staffWithoutMfaHint') }}</p>
+      }
 
       <hc-admin-table
         #table
@@ -89,6 +99,7 @@ const SIZE = 25;
       display: flex;
       gap: 12px;
       flex-wrap: wrap;
+      align-items: center;
       margin-bottom: 8px;
     }
     .search {
@@ -108,6 +119,9 @@ export class AdminUsers {
   /** Filtros, orden y página en la URL (p. ej. ?q= desde el buscador del panel). */
   readonly q = input<string | undefined>();
   readonly status = input<Status | undefined>();
+  /** Solo el equipo que no puede entrar en el panel por no tener la verificación (ADR-093). */
+  readonly staffWithoutMfa = input<string | undefined>();
+  protected readonly onlyStaffWithoutMfa = computed(() => this.staffWithoutMfa() === 'true');
   readonly sort = input<string | undefined>();
   readonly page = input<string | undefined>();
 
@@ -173,6 +187,7 @@ export class AdminUsers {
     effect(() => {
       this.q();
       this.status();
+      this.onlyStaffWithoutMfa();
       this.sort();
       const page = Number(this.page() ?? 0) || 0;
       untracked(() => void this.load(page));
@@ -183,6 +198,7 @@ export class AdminUsers {
     return {
       q: this.q()?.trim() || undefined,
       status: this.status() ?? undefined,
+      staffWithoutMfa: this.onlyStaffWithoutMfa() || undefined,
       sort: this.sort() || 'createdAt,desc',
     };
   }

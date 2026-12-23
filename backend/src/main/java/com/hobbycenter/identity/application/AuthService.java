@@ -192,6 +192,12 @@ public class AuthService {
 		return openSession(currentUser(passed.userId()), client, true);
 	}
 
+	/** Segundo paso en un dispositivo recordado: sin código (ADR-258). */
+	@Transactional(noRollbackFor = ApiException.class)
+	public Session passTrusted(String token, String trustToken, ClientInfo client) {
+		return openSession(currentUser(mfa.passTrusted(token, trustToken).userId()), client, true);
+	}
+
 	/** Abre la sesión de quien ya se identificó (contraseña, Google y, si la tiene, el segundo paso). */
 	public Session openSession(User user, ClientInfo client, boolean mfaPassed) {
 		users.recordLogin(user.getId(), clock.instant());

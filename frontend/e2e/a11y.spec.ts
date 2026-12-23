@@ -33,6 +33,7 @@ const PUBLIC_PAGES: [string, string][] = [
   ['registro', '/register'],
   ['contraseña olvidada', '/forgot-password'],
   ['privacidad', '/legal/privacy'],
+  ['contacto', '/contact'],
 ];
 
 const MEMBER_PAGES: [string, string][] = [

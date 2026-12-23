@@ -206,6 +206,7 @@
     "listing-exists": "Ya tienes un anuncio activo de este item.",
     "listing-closed": "El anuncio ya no está activo.",
     "listing-reserved": "Cancela primero el acuerdo en marcha.",
+    "own-dashboard": "No puedes valorar tu propio panel.",
     "own-listing": "No puedes hacer ofertas a tus propios anuncios.",
     "offer-exists": "Ya tienes una oferta abierta en este anuncio.",
     "offer-closed": "Esta oferta ya no espera tu respuesta.",
@@ -354,6 +355,8 @@
       "mfaUseRecovery": "No tengo el móvil: usar un código de recuperación",
       "mfaUseApp": "Usar el código de la app",
       "mfaBack": "Volver",
+      "mfaRemember": "Recordar este dispositivo 30 días",
+      "mfaRememberHint": "No lo marques en un ordenador que uses con más gente.",
       "mfaReauth": "Esta sección necesita una sesión con verificación en dos pasos. Inicia sesión de nuevo.",
       "about": "Tu colección de cartas, juegos, libros, series y más en un solo sitio: qué tienes, qué te falta, cuánto vale y gente con la que compartirlo.",
       "points": {
@@ -754,6 +757,11 @@
       "password": "Contraseña",
       "codeOrRecovery": "Código de la app o de recuperación",
       "disabled": "Verificación en dos pasos desactivada",
+      "trustedTitle": "Dispositivos recordados",
+      "trustedLead": "En ellos no te pedimos el código al entrar. En uno nuevo, siempre.",
+      "trustedUntil": "Hasta el {{date}}",
+      "trustedForget": "Olvidar todos",
+      "trustedForgotten": "Hecho: volveremos a pedirte el código en todos",
       "sessionsTitle": "Sesiones abiertas",
       "sessionsLead": "Dispositivos donde tienes la sesión iniciada. Cierra los que no reconozcas.",
       "thisDevice": "Este dispositivo",
@@ -781,6 +789,7 @@
         "MFA_DISABLED": "Verificación en dos pasos desactivada",
         "MFA_RESET_BY_STAFF": "El equipo de HobbyCenter quitó tu verificación en dos pasos",
         "RECOVERY_CODE_USED": "Se usó un código de recuperación",
+        "DEVICE_TRUSTED": "Dispositivo recordado 30 días",
         "SESSIONS_CLOSED_BY_STAFF": "El equipo de HobbyCenter cerró tus sesiones",
         "VIEWED_BY_STAFF": "El equipo de HobbyCenter consultó tu cuenta",
         "IMPERSONATED_BY_STAFF": "El equipo de HobbyCenter vio la app como tú (solo lectura)"
@@ -801,6 +810,8 @@
     "title": "Administración",
     "users": {
       "title": "Usuarios",
+      "staffWithoutMfa": "Equipo sin verificación en dos pasos",
+      "staffWithoutMfaHint": "No pueden entrar en el panel hasta que la activen en Ajustes → Seguridad. Pulsa en una persona para ver su ficha o quitarle el rol.",
       "lead": "Buscar usuarios, cambiar estado y roles, conceder funciones.",
       "search": "Buscar por email o usuario",
       "status": "Estado",
@@ -1003,8 +1014,10 @@
       "noHistory": "Sin cambios todavía.",
       "revert": "Volver a este valor",
       "revertConfirm": "¿Volver al valor {{value}}?",
+      "text": "Texto",
       "groups": {
         "catalog": "Catálogo",
+        "contact": "Contacto",
         "platform": "Plataforma",
         "moderation": "Antispam y moderación",
         "other": "Otros"
@@ -1012,6 +1025,8 @@
       "keys": {
         "catalog.market-price-min-cents": "Precio mínimo para enseñarlo, en céntimos; por debajo se enlaza a Cardmarket",
         "registration.open": "Registro de cuentas nuevas abierto",
+        "contact.email": "Correo de contacto. Lo ve cualquiera, también sin cuenta; vacío para no enseñarlo",
+        "contact.text": "Texto de la página de contacto; vacío para el de siempre",
         "moderation.guard_enabled": "Antispam y revisión preventiva",
         "moderation.new_account_days": "Días que una cuenta se considera nueva",
         "moderation.first_contributions_review": "Primeras aportaciones que se revisan",
@@ -1236,6 +1251,10 @@
       "hobby": "Hobby",
       "url": "URL del feed",
       "urlHint": "Dirección del RSS o Atom (http o https).",
+      "suggested": "Fuentes recomendadas",
+      "suggestedHint": "Comprobadas: publican su propio RSS. Se enseñan el titular, un resumen y el enlace a su web.",
+      "addAndFetch": "Añadir e importar",
+      "addSuggested": "Añadir e importar {{name}}",
       "language": "Idioma",
       "section": "Juego",
       "interval": "Cada (minutos)",
@@ -1894,6 +1913,10 @@
       "isDone": "Hecho",
       "isPending": "Pendiente",
       "checks": {
+        "contact": {
+          "title": "Correo de contacto",
+          "hint": "Pon la dirección a la que quieres que te escriban. Se enseña en Contacto."
+        },
         "admins": {
           "title": "Cuenta de administración",
           "hint": "Pon tu email en BOOTSTRAP_ADMIN_EMAILS, regístrate con él y verifica la cuenta."
@@ -2553,6 +2576,18 @@
     "copied": "Ya es tuyo, con tus datos. Cámbialo como quieras.",
     "shared": "De otras personas",
     "sharedLead": "Paneles públicos: al usarlos se copia el diseño, con tus datos.",
+    "sort": "Ordenar",
+    "sorts": {
+      "RATING": "Mejor valorados",
+      "RECENT": "Más recientes"
+    },
+    "person": "Persona",
+    "anyone": "Cualquiera",
+    "votes": "{count, plural, one {# voto} other {# votos}}",
+    "noVotes": "Sin valorar",
+    "rate": "Tu valoración",
+    "unrate": "Quitar",
+    "noShared": "No hay paneles públicos con estos filtros.",
     "section": {
       "add": "Añadir sección",
       "empty": "Sección vacía",
@@ -4283,6 +4318,16 @@
     "average": "Nota media {{average}} ({count, plural, one {# voto} other {# votos}})",
     "noVotes": "Sin votos",
     "mine": "Tu nota: {{rating}}"
+  },
+  "contact": {
+    "title": "Contacto",
+    "lead": "¿Tienes una duda, un problema para entrar o algo que contarnos? Escríbenos y te respondemos por correo.",
+    "write": "Escribir un correo",
+    "copy": "Copiar la dirección",
+    "copied": "Dirección copiada",
+    "none": "Todavía no hay un correo de contacto.",
+    "support": "También puedes dejarlo en Ayuda y sugerencias",
+    "failed": "No se ha podido cargar. Inténtalo de nuevo."
   },
   "support": {
     "title": "Ayuda y sugerencias",

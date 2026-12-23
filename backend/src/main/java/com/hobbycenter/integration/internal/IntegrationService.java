@@ -334,7 +334,10 @@ class IntegrationService {
 				|| Boolean.TRUE.equals(last.getStats().get(REJECTED)) || !usable(integration)) {
 			return false;
 		}
-		int before = last.getStats().get("created") instanceof Number n && n.intValue() > 0 ? 0
+		// La que un reinicio cortó en la cola, sin llegar a empezar, no ha gastado ningún intento
+		boolean advanced = last.getStartedAt() == null
+				|| last.getStats().get("created") instanceof Number n && n.intValue() > 0;
+		int before = advanced ? 0
 				: last.getParams().get(RESUMES) instanceof Number n ? n.intValue() : 0;
 		Instant now = clock.instant();
 		if (before >= MAX_RESUMES || last.getFinishedAt().isBefore(now.minus(Duration.ofDays(1)))

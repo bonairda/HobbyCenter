@@ -216,33 +216,6 @@ a {
   color: var(--mat-sys-primary);
 }
 
-// Barras de desplazamiento finas, sin fondo ni flechas y del color del texto de su tarjeta: se
-// confunden con ella en cualquier tema (ADR-241). En el móvil ya solo salen al desplazar.
-@media (hover: hover) {
-  ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-  }
-  ::-webkit-scrollbar-track,
-  ::-webkit-scrollbar-corner {
-    background: transparent;
-  }
-  ::-webkit-scrollbar-thumb {
-    border: 3px solid transparent;
-    border-radius: var(--hc-control-radius);
-    background: color-mix(in srgb, var(--mat-sys-on-surface) 16%, transparent) content-box;
-    &:hover {
-      background-color: color-mix(in srgb, var(--mat-sys-on-surface) 40%, transparent);
-    }
-  }
-}
-@supports not selector(::-webkit-scrollbar) {
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--mat-sys-on-surface) 22%, transparent) transparent;
-  }
-}
-
 // Los campos de números, sin las flechas de subir y bajar: se escribe la cifra
 input[type='number'] {
   appearance: textfield;

@@ -102,7 +102,9 @@ class PublicConfigController {
 	}
 
 	/** Los anuncios de la cabecera van en /announcements/active (ADR-091). */
-	record PublicSettingsView(@Schema(requiredMode = REQUIRED) boolean registrationOpen) {
+	/** @param contactEmail correo de contacto (null = no hay); {@code contactText} en el idioma de quien mira */
+	record PublicSettingsView(@Schema(requiredMode = REQUIRED) boolean registrationOpen, String contactEmail,
+			String contactText) {
 	}
 
 	@GetMapping("/hobbies")
@@ -163,7 +165,13 @@ class PublicConfigController {
 	@GetMapping("/system/settings")
 	PublicSettingsView getPublicSettings() {
 		// Los avisos de la cabecera van ahora en /announcements/active (ADR-091)
-		return new PublicSettingsView(settings.getBoolean(SystemSettings.REGISTRATION_OPEN, true));
+		String email = settings.get(SystemSettings.CONTACT_EMAIL).map(Object::toString).filter(e -> !e.isBlank()).orElse(null);
+		java.util.Map<String, String> text = new java.util.HashMap<>();
+		if (settings.get(SystemSettings.CONTACT_TEXT).orElse(null) instanceof java.util.Map<?, ?> m) {
+			m.forEach((lang, value) -> text.put(String.valueOf(lang), String.valueOf(value)));
+		}
+		return new PublicSettingsView(settings.getBoolean(SystemSettings.REGISTRATION_OPEN, true), email,
+				I18n.resolve(text));
 	}
 
 	private HobbySummary activeHobby(String slug) {

@@ -12,6 +12,7 @@ import { PageResponseAdminUserView } from '../../models/page-response-admin-user
 export interface SearchUsers$Params {
   q?: string;
   status?: 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED' | 'DELETED';
+  staffWithoutMfa?: boolean;
   page?: number;
   size?: number;
   sort?: string;
@@ -22,6 +23,7 @@ export function searchUsers(http: HttpClient, rootUrl: string, params?: SearchUs
   if (params) {
     rb.query('q', params.q, {});
     rb.query('status', params.status, {});
+    rb.query('staffWithoutMfa', params.staffWithoutMfa, {});
     rb.query('page', params.page, {});
     rb.query('size', params.size, {});
     rb.query('sort', params.sort, {});

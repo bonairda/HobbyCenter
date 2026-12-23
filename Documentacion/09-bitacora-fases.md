@@ -13,6 +13,15 @@ Plantilla:
 
 ---
 
+## Dispositivo recordado, contacto y paneles valorados (0.28.17) — 2026-12-23
+
+**Hecho:** la verificación en dos pasos puede recordar un dispositivo 30 días y se gestiona en Ajustes → Seguridad ([ADR-258](08-registro-decisiones.md#adr-258)). Las importaciones que un reinicio corta en la cola ya no gastan intentos. En el resumen de administración, el equipo sin verificación y las cuentas suspendidas abren la lista con esas personas. Barra de desplazamiento propia en toda la app ([ADR-259](08-registro-decisiones.md#adr-259)).
+- **Noticias** ([ADR-260](08-registro-decisiones.md#adr-260)): ocho fuentes recomendadas de anime, videojuegos y Pokémon, comprobadas con el lector de la app.
+- **Contacto** ([ADR-261](08-registro-decisiones.md#adr-261)): página sin sesión con el correo y el texto de los ajustes.
+- **Paneles** ([ADR-262](08-registro-decisiones.md#adr-262)): se valoran, se ordenan por valoración y se filtran por persona y hobby. Los bloques de dinero nacen de una fila y la gráfica de gasto solo sale si hay gasto.
+
+**Pendiente:** poner el correo de contacto en los ajustes y revisar las condiciones de las fuentes de noticias antes de abrir al público.
+
 ## Dashboards compactos, copias vigiladas y Cardmarket (0.28.16) — 2026-12-23
 
 **Hecho:**

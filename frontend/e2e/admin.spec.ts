@@ -108,6 +108,14 @@ test('tablas: ordenar, columnas, exportar y suspender varias cuentas a la vez', 
   const a = await registerVerified(request, newAccount(tag + 'a'));
   const b = await registerVerified(request, newAccount(tag + 'b'));
 
+  // De la tarjeta del resumen a quiénes son
+  await page.goto('/admin');
+  await page.getByRole('link', { name: /Equipo sin verificación en dos pasos/ }).click();
+  await expect(page).toHaveURL(/staffWithoutMfa=true/);
+  await expect(page.getByRole('checkbox', { name: /Equipo sin verificación/ })).toBeChecked();
+  await expect(page.getByRole('row').nth(1)).toContainText('@');
+  await page.screenshot({ path: 'test-results/staff-without-mfa.png' });
+
   await page.goto(`/admin/users?q=${tag}`);
   const table = page.getByRole('table');
   await expect(table.getByRole('row')).toHaveCount(3);

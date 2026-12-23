@@ -148,6 +148,7 @@ export const KNOWN_PROBLEMS: ReadonlySet<string> = new Set([
   'offer-exists',
   'other-game',
   'out-of-stock',
+  'own-dashboard',
   'own-listing',
   'own-post',
   'own-review',

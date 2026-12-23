@@ -14,15 +14,19 @@ import { Api } from '../../api/api';
 import { createDashboard } from '../../api/fn/dashboards-controller/create-dashboard';
 import { listActiveHobbies } from '../../api/fn/public-config-controller/list-active-hobbies';
 import { listDashboardTemplates } from '../../api/fn/dashboards-controller/list-dashboard-templates';
+import { listSharedDashboardOwners } from '../../api/fn/dashboards-controller/list-shared-dashboard-owners';
 import { listSharedDashboards } from '../../api/fn/dashboards-controller/list-shared-dashboards';
 import { listMyDashboards } from '../../api/fn/dashboards-controller/list-my-dashboards';
 import { CreateDashboardRequest } from '../../api/models/create-dashboard-request';
 import { SharedDashboardView } from '../../api/models/shared-dashboard-view';
+import { SharedDashboardOwnerView } from '../../api/models/shared-dashboard-owner-view';
 import { DashboardSummaryView } from '../../api/models/dashboard-summary-view';
 import { TemplateView } from '../../api/models/template-view';
 import { problemKey } from '../../core/errors/problem';
 import { NavigationService } from '../../core/navigation/navigation.service';
 import { LanguageService } from '../../core/i18n/language.service';
+import { keepSignals } from '../../core/navigation/back.service';
+import { Stars } from '../shop/shop-bits';
 
 /** Mis dashboards (/dashboards): listado y alta, vacío o desde una plantilla. */
 @Component({
@@ -37,6 +41,7 @@ import { LanguageService } from '../../core/i18n/language.service';
     MatIconModule,
     MatInputModule,
     MatSelectModule,
+    Stars,
     TranslocoDirective,
   ],
   template: `
@@ -80,30 +85,71 @@ import { LanguageService } from '../../core/i18n/language.service';
         }
       </div>
 
-      @if (shared().length) {
-        <h2 class="section">{{ t('dashboard.shared') }}</h2>
-        <p class="lead under">{{ t('dashboard.sharedLead') }}</p>
-        <div class="list">
-          @for (d of shared(); track d.id) {
-            <mat-card appearance="outlined">
-              <mat-card-content>
-                <a class="name" [routerLink]="['/d', d.id]">
-                  <mat-icon>dashboard_customize</mat-icon>{{ d.name }}
-                </a>
-                <div class="meta">
-                  <a [routerLink]="['/u', d.ownerUsername]">{{ d.ownerDisplayName }}</a>
-                  <span>· {{ d.hobbyName || t('dashboard.allHobbies') }}</span>
-                </div>
-                <div class="date">{{ d.widgets.join(' · ') }}</div>
-              </mat-card-content>
-              <mat-card-actions>
-                <a mat-button [routerLink]="['/d', d.id]">{{ t('dashboard.view') }}</a>
-                <button mat-button (click)="use(d)">{{ t('dashboard.use') }}</button>
-              </mat-card-actions>
-            </mat-card>
-          }
-        </div>
-      }
+      <h2 class="section">{{ t('dashboard.shared') }}</h2>
+      <p class="lead under">{{ t('dashboard.sharedLead') }}</p>
+      <div class="filters">
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>{{ t('dashboard.sort') }}</mat-label>
+          <mat-select [value]="sort()" (selectionChange)="sort.set($event.value); loadShared()">
+            <mat-option value="RATING">{{ t('dashboard.sorts.RATING') }}</mat-option>
+            <mat-option value="RECENT">{{ t('dashboard.sorts.RECENT') }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>{{ t('dashboard.person') }}</mat-label>
+          <mat-select [value]="owner()" (selectionChange)="owner.set($event.value); loadShared()">
+            <mat-option value="">{{ t('dashboard.anyone') }}</mat-option>
+            @for (o of owners(); track o.username) {
+              <mat-option [value]="o.username">{{ o.displayName }} ({{ o.count }})</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>{{ t('dashboard.hobby') }}</mat-label>
+          <mat-select
+            [value]="sharedHobby()"
+            (selectionChange)="sharedHobby.set($event.value); owner.set(''); loadShared(true)"
+          >
+            <mat-option value="">{{ t('dashboard.allHobbies') }}</mat-option>
+            @for (h of hobbies(); track h.slug) {
+              <mat-option [value]="h.slug">{{ h.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="list">
+        @for (d of shared(); track d.id) {
+          <mat-card appearance="outlined">
+            <mat-card-content>
+              <a class="name" [routerLink]="['/d', d.id]">
+                <mat-icon>dashboard_customize</mat-icon>{{ d.name }}
+              </a>
+              <div class="meta">
+                <a [routerLink]="['/u', d.ownerUsername]">{{ d.ownerDisplayName }}</a>
+                <span>· {{ d.hobbyName || t('dashboard.allHobbies') }}</span>
+              </div>
+              <div class="meta">
+                @if (d.rating.count) {
+                  <hc-stars [value]="d.rating.average" />
+                  <span
+                    >{{ d.rating.average }} ·
+                    {{ t('dashboard.votes', { count: d.rating.count }) }}</span
+                  >
+                } @else {
+                  <span>{{ t('dashboard.noVotes') }}</span>
+                }
+              </div>
+              <div class="date">{{ d.widgets.join(' · ') }}</div>
+            </mat-card-content>
+            <mat-card-actions>
+              <a mat-button [routerLink]="['/d', d.id]">{{ t('dashboard.view') }}</a>
+              <button mat-button (click)="use(d)">{{ t('dashboard.use') }}</button>
+            </mat-card-actions>
+          </mat-card>
+        } @empty {
+          <p class="lead">{{ t('dashboard.noShared') }}</p>
+        }
+      </div>
 
       <h2 class="section">{{ t('dashboard.create') }}</h2>
       <form class="create" (ngSubmit)="create()">
@@ -166,6 +212,12 @@ import { LanguageService } from '../../core/i18n/language.service';
     .under {
       margin-top: 0;
     }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
     .list {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -226,6 +278,11 @@ export class MyDashboards {
   protected readonly dashboards = signal<DashboardSummaryView[]>([]);
   /** Los públicos de otras personas (ADR-200). */
   protected readonly shared = signal<SharedDashboardView[]>([]);
+  protected readonly owners = signal<SharedDashboardOwnerView[]>([]);
+  protected readonly sort = signal<'RATING' | 'RECENT'>('RATING');
+  /** Usuario cuyos paneles se ven; '' = de cualquiera. */
+  protected readonly owner = signal('');
+  protected readonly sharedHobby = signal('');
   protected readonly templates = signal<TemplateView[]>([]);
   protected readonly hobbies = signal<{ slug: string; name: string }[]>([]);
   protected readonly name = signal('');
@@ -237,18 +294,46 @@ export class MyDashboards {
     () => this.navigation.nav().hobbies.find((h) => h.slug === this.hobby())?.parts ?? [],
   );
 
+  constructor() {
+    keepSignals('dashboards', { sort: this.sort, owner: this.owner, hobby: this.sharedHobby });
+  }
+
   ngOnInit(): void {
     this.api.invoke(listMyDashboards).then((d) => this.dashboards.set(d));
-    this.api
-      .invoke(listSharedDashboards, {})
-      .then((d) => this.shared.set(d))
-      .catch(() => undefined);
+    this.loadShared(true);
     this.api
       .invoke(listActiveHobbies)
       .then((hs) =>
         this.hobbies.set(hs.filter((h) => !h.hidden).map((h) => ({ slug: h.slug, name: h.name }))),
       );
     this.loadTemplates();
+  }
+
+  /** @param people vuelve a pedir también quién tiene paneles (cambian con el hobby) */
+  protected async loadShared(people = false): Promise<void> {
+    const filter = { sort: this.sort(), owner: this.owner(), hobby: this.sharedHobby() };
+    const hobby = filter.hobby || undefined;
+    try {
+      const [list, owners] = await Promise.all([
+        this.api.invoke(listSharedDashboards, {
+          sort: filter.sort,
+          owner: filter.owner || undefined,
+          hobby,
+        }),
+        people ? this.api.invoke(listSharedDashboardOwners, { hobby }) : this.owners(),
+      ]);
+      // Si mientras tanto se ha elegido otra cosa, esta respuesta ya no vale
+      if (
+        filter.sort !== this.sort() ||
+        filter.owner !== this.owner() ||
+        filter.hobby !== this.sharedHobby()
+      )
+        return;
+      this.shared.set(list);
+      this.owners.set(owners);
+    } catch (e) {
+      this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 4000 });
+    }
   }
 
   protected selectedTemplate(): TemplateView | undefined {

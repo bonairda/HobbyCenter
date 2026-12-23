@@ -14,7 +14,7 @@
 
 ### Público
 
-Sin sesión solo se ven `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password`, `/auth/*`, `/unsubscribe` y `/legal/:doc`. El resto de esta tabla lo ve cualquiera con cuenta; sin ella lleva a `/login` y, al entrar, a donde se iba (ADR-130).
+Sin sesión solo se ven `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password`, `/auth/*`, `/unsubscribe`, `/contact` y `/legal/:doc`. El resto de esta tabla lo ve cualquiera con cuenta; sin ella lleva a `/login` y, al entrar, a donde se iba (ADR-130).
 
 | Ruta | Pantalla | Fase |
 |---|---|---|
@@ -318,7 +318,9 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 ## 0.28.4 · Balance, paneles y personalización ([ADR-199](08-registro-decisiones.md#adr-199) a [ADR-202](08-registro-decisiones.md#adr-202))
 
 - **`/ledger` y `/shop/:slug/ledger`:** bloque «Balance» con hoy, ayer, esta semana, este mes u otros días, sus movimientos y «Descargar».
-- **`/dashboards`:** «De otras personas», con «Usar este panel», que también está en `/d/:id`.
+- **`/dashboards`:** «De otras personas», con «Usar este panel», que también está en `/d/:id`. Se ordenan por valoración o fecha y se filtran por persona y hobby; las estrellas se ponen en `/d/:id` ([ADR-262](08-registro-decisiones.md#adr-262)).
+- **`/contact`** (menú del avatar, `/login` y `/support`): el correo y el texto de `/admin/settings`, con «Escribir un correo» y «Copiar la dirección» ([ADR-261](08-registro-decisiones.md#adr-261)).
+- **`/admin/news-sources`:** «Fuentes recomendadas» del hobby elegido, con «Añadir e importar» ([ADR-260](08-registro-decisiones.md#adr-260)).
 - **Inicio de un hobby:** «Personalizar» elige sus pestañas y qué bloques salen. En Ajustes → Apariencia, el tamaño de las tarjetas y el ancho de la pantalla.
 - **`/admin/performance` «Rendimiento»**, en Sistema, junto a la auditoría.
 
@@ -395,3 +397,9 @@ Solo en el móvil:
 - **`/h/:hobby/releases`** ([ADR-255](08-registro-decisiones.md#adr-255)): pulsar un día añade un recordatorio, también en la lista, que lleva el mes encima. Sin botón «Apuntar».
 - **Dashboards y `/money`** ([ADR-256](08-registro-decisiones.md#adr-256)): siguen el juego en el que se está; fuera, se elige con las categorías del hobby.
 - **Repaso visual** ([ADR-257](08-registro-decisiones.md#adr-257)): `hc-pick-one` para elegir hobby, juego o tipo; `/marketplace/sell` por hobby; `/search` con portadas; `/settings` con menú lateral en el ordenador.
+
+## 0.28.17
+
+- **`/login`** ([ADR-258](08-registro-decisiones.md#adr-258)): en el paso del código, «Recordar este dispositivo 30 días».
+- **`/settings/security`**: dispositivos recordados y «Olvidar todos».
+- **`/admin`**: «Equipo sin verificación» y «Cuentas suspendidas» abren `/admin/users` ya filtrada (`?staffWithoutMfa=true`, `?status=SUSPENDED`); lo primero es también una casilla de la lista.

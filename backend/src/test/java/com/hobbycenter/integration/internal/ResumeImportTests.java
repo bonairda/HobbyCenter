@@ -36,6 +36,7 @@ class ResumeImportTests {
 		assertThat(resume(anilist, "{\"all\": true}", "{}", 2)).as("recién cortada").isFalse();
 		assertThat(resume(anilist, "{\"all\": true}", "{\"credentialsRejected\": true}", 10)).as("credenciales").isFalse();
 		assertThat(resume(anilist, "{\"all\": true, \"resumes\": 5}", "{}", 60)).as("no avanza").isFalse();
+		assertThat(resume(anilist, "{\"all\": true, \"resumes\": 5}", "{}", 60, false)).as("cortada en la cola").isTrue();
 		assertThat(resume(anilist, "{\"all\": true, \"resumes\": 5}", "{\"created\": 40}", 10)).as("avanzaba").isTrue();
 		assertThat(jdbc.sql("""
 				SELECT params ->> 'all' || (params ->> 'resumes') FROM integration_jobs
@@ -76,10 +77,15 @@ class ResumeImportTests {
 	}
 
 	private boolean resume(Integration integration, String params, String stats, int minutesAgo) {
+		return resume(integration, params, stats, minutesAgo, true);
+	}
+
+	private boolean resume(Integration integration, String params, String stats, int minutesAgo, boolean started) {
 		jdbc.sql("DELETE FROM integration_jobs WHERE integration_id = :i").param("i", integration.getId()).update();
 		jdbc.sql("""
-				INSERT INTO integration_jobs (id, integration_id, type, status, params, stats, created_at, heartbeat_at, finished_at)
-				VALUES (:id, :i, 'FULL', 'FAILED', CAST(:p AS jsonb), CAST(:s AS jsonb), now() - interval '2 hours', now(),
+				INSERT INTO integration_jobs (id, integration_id, type, status, params, stats, created_at, started_at, heartbeat_at, finished_at)
+				VALUES (:id, :i, 'FULL', 'FAILED', CAST(:p AS jsonb), CAST(:s AS jsonb), now() - interval '2 hours',
+				        CASE WHEN :started THEN now() - interval '2 hours' END, now(),
 				        now() - make_interval(mins => :m))
 				""")
 			.param("id", UUID.randomUUID())
@@ -87,6 +93,7 @@ class ResumeImportTests {
 			.param("p", params)
 			.param("s", stats)
 			.param("m", minutesAgo)
+			.param("started", started)
 			.update();
 		return service.resumeInterrupted(integration);
 	}

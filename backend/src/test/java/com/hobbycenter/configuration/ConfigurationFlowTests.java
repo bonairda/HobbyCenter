@@ -212,6 +212,32 @@ class ConfigurationFlowTests {
 			.content("{\"slug\":\"nope\",\"name\":{\"es\":\"No\"}}")).hasStatus(HttpStatus.FORBIDDEN);
 	}
 
+	/** Página de contacto (ADR-261): sin sesión, con lo que pone la administración. */
+	@Test
+	void contactIsConfiguredByAdmins() {
+		assertThat(put("/api/v1/admin/system-settings/contact.email", "{\"value\":\"no es un correo\"}"))
+			.hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(put("/api/v1/admin/system-settings/contact.email", "{\"value\":\"a@b.es?bcc=otro@b.es\"}"))
+			.hasStatus(HttpStatus.BAD_REQUEST);
+		try {
+			assertThat(put("/api/v1/admin/system-settings/contact.email", "{\"value\":\" hola@hobbycenter.test \"}"))
+				.hasStatusOk();
+			assertThat(put("/api/v1/admin/system-settings/contact.text", "{\"value\":{\"es\":\"Escríbenos\",\"fr\":\"x\"}}"))
+				.hasStatusOk();
+			assertThat(mvc.get().uri("/api/v1/system/settings")).hasStatusOk().bodyJson().satisfies(json -> {
+				assertThat(json).extractingPath("$.contactEmail").isEqualTo("hola@hobbycenter.test");
+				assertThat(json).extractingPath("$.contactText").isEqualTo("Escríbenos");
+			});
+		}
+		finally {
+			put("/api/v1/admin/system-settings/contact.email", "{\"value\":\"\"}");
+			put("/api/v1/admin/system-settings/contact.text", "{\"value\":{}}");
+		}
+		assertThat(mvc.get().uri("/api/v1/system/settings")).hasStatusOk()
+			.bodyJson()
+			.doesNotHavePath("$.contactText.es");
+	}
+
 	@Test
 	void closedRegistrationRejectsNewAccounts() {
 		try {

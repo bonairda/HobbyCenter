@@ -43,10 +43,12 @@ class AdminUserController {
 	@GetMapping("/users")
 	@PreAuthorize("hasAuthority('admin.user.read')")
 	PageResponse<AdminUserView> searchUsers(@RequestParam(required = false) String q,
-			@RequestParam(required = false) UserStatus status, @RequestParam(defaultValue = "0") @Min(0) int page,
+			@RequestParam(required = false) UserStatus status,
+			@RequestParam(defaultValue = "false") boolean staffWithoutMfa, @RequestParam(defaultValue = "0") @Min(0) int page,
 			@RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
 			@RequestParam(defaultValue = "createdAt,desc") String sort) {
-		return PageResponse.of(admin.search(q, status, PageRequest.of(page, size, sortOf(sort))), AdminUserView::of);
+		return PageResponse.of(admin.search(q, status, staffWithoutMfa, PageRequest.of(page, size, sortOf(sort))),
+				AdminUserView::of);
 	}
 
 	/** {@code campo,asc|desc} con los campos que admite la tabla; si no, las más recientes primero. */

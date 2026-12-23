@@ -8,5 +8,5 @@ export interface SettingDefinition {
   min?: number;
   options?: Array<string>;
   order: number;
-  type: 'BOOLEAN' | 'INTEGER' | 'DOMAIN_LIST' | 'INTEGER_MAP';
+  type: 'BOOLEAN' | 'INTEGER' | 'DOMAIN_LIST' | 'INTEGER_MAP' | 'EMAIL' | 'TEXT_I18N';
 }

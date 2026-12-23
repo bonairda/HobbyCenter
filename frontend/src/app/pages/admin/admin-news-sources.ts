@@ -26,6 +26,7 @@ import { NewsSourceView } from '../../api/models/news-source-view';
 import { problemKey } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
 import { Dialogs } from '../../shared/dialogs';
+import { SUGGESTED_NEWS, SuggestedSource } from './suggested-news';
 
 /** Formulario de una fuente (nueva o en edición). */
 interface SourceForm {
@@ -152,6 +153,42 @@ const EMPTY: SourceForm = {
         </button>
       }
 
+      @if (suggested().length) {
+        <mat-card appearance="outlined" class="card">
+          <mat-card-header>
+            <mat-icon matCardAvatar>recommend</mat-icon>
+            <mat-card-title>{{ t('admin.news.suggested') }}</mat-card-title>
+            <mat-card-subtitle>{{ t('admin.news.suggestedHint') }}</mat-card-subtitle>
+          </mat-card-header>
+          <mat-card-content>
+            <ul class="suggested">
+              @for (s of suggested(); track s.url) {
+                <li>
+                  <span class="grow">
+                    <strong>{{ s.name }}</strong>
+                    <small class="muted"
+                      >{{ hobbyName(s.hobby) }}
+                      @if (sectionName(s); as name) {
+                        · {{ name }}
+                      }
+                      · {{ s.language.toUpperCase() }}</small
+                    >
+                  </span>
+                  <button
+                    mat-stroked-button
+                    [disabled]="!!busy()"
+                    [attr.aria-label]="t('admin.news.addSuggested', { name: s.name })"
+                    (click)="addSuggested(s)"
+                  >
+                    <mat-icon>add</mat-icon>{{ t('admin.news.addAndFetch') }}
+                  </button>
+                </li>
+              }
+            </ul>
+          </mat-card-content>
+        </mat-card>
+      }
+
       @for (s of shown(); track s.id) {
         <mat-card appearance="outlined" class="card">
           <mat-card-header>
@@ -222,6 +259,23 @@ const EMPTY: SourceForm = {
     </ng-container>
   `,
   styles: `
+    .suggested {
+      list-style: none;
+      margin: 8px 0 0;
+      padding: 0;
+      li {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 0;
+        border-top: 1px solid var(--mat-sys-outline-variant);
+      }
+      .grow {
+        flex: 1;
+        min-width: 0;
+        display: grid;
+      }
+    }
     .muted {
       color: var(--mat-sys-on-surface-variant);
     }
@@ -314,6 +368,19 @@ export class AdminNewsSources implements OnInit {
       .filter((s) => !this.filter.section() || (s.section ?? NO_SECTION) === this.filter.section()),
   );
   protected readonly hobbies = signal<HobbyView[]>([]);
+  /** Las recomendadas que faltan, de los hobbies activos y de lo que se está mirando (ADR-260). */
+  protected readonly suggested = computed(() => {
+    const have = this.sources();
+    if (!have) return [];
+    const section = this.filter.section();
+    const pending = SUGGESTED_NEWS.filter(
+      (s) =>
+        this.hobbies().some((h) => h.slug === s.hobby) &&
+        !have.some((x) => x.hobby === s.hobby && x.url === s.url) &&
+        (!section || s.section === section),
+    );
+    return this.filter.only(pending, (s) => s.hobby);
+  });
   protected readonly editing = signal<string | null>(null);
   /** El formulario de alta, abierto. */
   protected readonly adding = signal(false);
@@ -328,7 +395,7 @@ export class AdminNewsSources implements OnInit {
     this.load();
   }
 
-  protected sectionName(s: NewsSourceView): string | undefined {
+  protected sectionName(s: { hobby: string; section?: string | null }): string | undefined {
     return this.sections.of(s.hobby).find((x) => x.code === s.section)?.label;
   }
 
@@ -376,12 +443,22 @@ export class AdminNewsSources implements OnInit {
     this.adding.set(true);
   }
 
+  protected addSuggested(s: SuggestedSource): void {
+    this.insert({ ...EMPTY, ...s }, false);
+  }
+
   protected create(): void {
+    this.insert(this.draft, true);
+  }
+
+  private insert(form: SourceForm, show: boolean): void {
     this.api
-      .invoke(createNewsSource, { body: this.body(this.draft) })
+      .invoke(createNewsSource, { body: this.body(form) })
       .then((s) => {
-        this.adding.set(false);
-        this.filter.pick(s.hobby);
+        if (show) {
+          this.adding.set(false);
+          this.filter.pick(s.hobby);
+        }
         this.load();
         this.notify('admin.news.created');
         this.fetch(s);

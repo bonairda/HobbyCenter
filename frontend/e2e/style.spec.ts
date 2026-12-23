@@ -31,6 +31,16 @@ async function radii(page: Page, selectors: string[]): Promise<string[]> {
 async function expectScale(page: Page, control: string, container: string): Promise<void> {
   for (const r of await radii(page, CONTROLS)) expect(r, page.url()).toBe(control);
   for (const r of await radii(page, CONTAINERS)) expect(r, page.url()).toBe(container);
+  // scrollbar-width o scrollbar-color anulan la barra propia y vuelve la del sistema (ADR-259)
+  const native = await page.evaluate(() =>
+    [...document.querySelectorAll('*')]
+      .filter((el) => {
+        const s = getComputedStyle(el);
+        return s.scrollbarWidth === 'thin' || s.scrollbarColor !== 'auto';
+      })
+      .map((el) => el.tagName + '.' + el.className),
+  );
+  expect(native, page.url()).toEqual([]);
 }
 
 test('estilo: botones, campos y tarjetas comparten esquinas en cada pantalla', async ({

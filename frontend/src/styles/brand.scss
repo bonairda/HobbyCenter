@@ -8,6 +8,7 @@
 //   · Botones con cuerpo: el principal con chispa y sombra teñida; el secundario, teñido y con
 //     borde del color; todos se hunden un poco al pulsarlos.
 //   · Chips de filtro en «píldora» sin borde: apagados sobre la superficie, encendidos con el color.
+//   · Barra de desplazamiento: una píldora con la chispa, sin carril ni flechas (ADR-259).
 //   · Barras de cristal: la superior y la inferior dejan ver el contenido difuminado debajo.
 @use '@angular/material' as mat;
 
@@ -230,4 +231,53 @@ html.contrast-high {
 // a los lados)
 .mat-mdc-tab-link:focus-visible {
   outline-offset: -3px;
+}
+
+// --- Barra de desplazamiento (ADR-259) ----------------------------------------------------------
+// Una píldora con la chispa, sin carril ni flechas: suave en reposo, y encendida y más gruesa al
+// cogerla. Dentro de un hobby, con su color. En el móvil ya solo sale al desplazar.
+// Ojo: scrollbar-width o scrollbar-color en un elemento anulan todo esto en Chrome y Edge, y vuelve
+// la del sistema con sus flechas.
+html {
+  --hc-scroll-from: var(--hc-spark-from);
+  --hc-scroll-to: var(--hc-spark-to);
+}
+// El que se desplaza es el contenedor de la página, por encima de .in-hobby: el Shell le da el color
+.hobby-scroll {
+  --hc-scroll-from: color-mix(in oklab, var(--hc-scroll-to), var(--mat-sys-on-surface) 40%);
+}
+@media (hover: hover) {
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+  ::-webkit-scrollbar-corner {
+    background: none;
+  }
+  // Separada de los extremos, para no chocar con las esquinas redondeadas de las tarjetas
+  ::-webkit-scrollbar-track {
+    margin: 4px;
+  }
+  ::-webkit-scrollbar-thumb {
+    --from: color-mix(in srgb, var(--hc-scroll-from) 60%, transparent);
+    --to: color-mix(in srgb, var(--hc-scroll-to) 60%, transparent);
+    min-height: 40px;
+    border: 3px solid transparent;
+    border-radius: var(--hc-control-radius);
+    background: linear-gradient(135deg, var(--from), var(--to)) content-box;
+
+    &:hover,
+    &:active {
+      --from: var(--hc-scroll-from);
+      --to: var(--hc-scroll-to);
+      border-width: 2px;
+    }
+  }
+}
+// Firefox no deja darle forma: al menos, el color
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--hc-scroll-from) transparent;
+  }
 }

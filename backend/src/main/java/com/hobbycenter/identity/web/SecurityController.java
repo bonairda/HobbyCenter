@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.hobbycenter.identity.application.AccountSecurityService;
 import com.hobbycenter.identity.application.MfaService;
 import com.hobbycenter.identity.application.RefreshTokenService;
+import com.hobbycenter.identity.application.TrustedDevices;
 import com.hobbycenter.identity.application.SecurityHistory;
 import com.hobbycenter.shared.security.CurrentUser;
 import com.hobbycenter.shared.web.ApiException;
@@ -47,8 +48,11 @@ class SecurityController {
 
 	private final RefreshTokenService refreshTokens;
 
-	SecurityController(MfaService mfa, AccountSecurityService security, SecurityHistory history,
+	private final TrustedDevices trusted;
+
+	SecurityController(TrustedDevices trusted, MfaService mfa, AccountSecurityService security, SecurityHistory history,
 			RefreshTokenService refreshTokens) {
+		this.trusted = trusted;
 		this.mfa = mfa;
 		this.security = security;
 		this.history = history;
@@ -80,6 +84,10 @@ class SecurityController {
 	record OpenSessionView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) Instant startedAt,
 			@Schema(requiredMode = REQUIRED) Instant lastUsedAt, String device, String ip,
 			@Schema(requiredMode = REQUIRED) boolean verified, @Schema(requiredMode = REQUIRED) boolean current) {
+	}
+
+	record TrustedDeviceView(@Schema(requiredMode = REQUIRED) UUID id, String device,
+			@Schema(requiredMode = REQUIRED) Instant until) {
 	}
 
 	record ClosedSessionsView(@Schema(requiredMode = REQUIRED) int closed) {
@@ -131,6 +139,21 @@ class SecurityController {
 	@PostMapping("/me/security/mfa/recovery-codes")
 	RecoveryCodesView regenerateRecoveryCodes(@Valid @RequestBody MfaCodeRequest r) {
 		return new RecoveryCodesView(mfa.regenerateRecoveryCodes(CurrentUser.id(), r.code()));
+	}
+
+	/** Dispositivos que no piden el código, hasta cuándo (ADR-258). */
+	@GetMapping("/me/security/trusted-devices")
+	List<TrustedDeviceView> listMyTrustedDevices() {
+		return trusted.list(CurrentUser.id())
+			.stream()
+			.map(d -> new TrustedDeviceView(d.id(), d.device(), d.until()))
+			.toList();
+	}
+
+	@DeleteMapping("/me/security/trusted-devices")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void forgetMyTrustedDevices() {
+		trusted.forgetAll(CurrentUser.id());
 	}
 
 	// --- Sesiones ---------------------------------------------------------------------------

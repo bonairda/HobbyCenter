@@ -49,8 +49,11 @@ public class AccountSecurityService {
 
 	private final ApplicationEventPublisher events;
 
-	AccountSecurityService(JdbcClient jdbc, RefreshTokenRepository refreshTokens, UserSettingsRepository settings,
+	private final TrustedDevices trusted;
+
+	AccountSecurityService(TrustedDevices trusted, JdbcClient jdbc, RefreshTokenRepository refreshTokens, UserSettingsRepository settings,
 			IdentityMails mails, SecurityHistory history, Clock clock, ApplicationEventPublisher events) {
+		this.trusted = trusted;
 		this.jdbc = jdbc;
 		this.refreshTokens = refreshTokens;
 		this.settings = settings;
@@ -94,6 +97,7 @@ public class AccountSecurityService {
 		if (count == 0) {
 			throw ApiException.notFound("Session");
 		}
+		trusted.forgetSession(userId, sessionId);
 	}
 
 	/** Cierra todas las sesiones salvo la actual. Devuelve cuántas se cerraron. */
@@ -102,6 +106,7 @@ public class AccountSecurityService {
 		long before = sessions(userId, currentSession).stream().filter(s -> !s.current()).count();
 		refreshTokens.revokeAllOfUserExcept(userId, currentSession == null ? new UUID(0, 0) : currentSession,
 				clock.instant());
+		trusted.forgetOthers(userId, currentSession);
 		return (int) before;
 	}
 
@@ -152,6 +157,7 @@ public class AccountSecurityService {
 	public void purge() {
 		ClusterLock.exclusively("identity.security-purge", Duration.ofMinutes(10), () -> {
 			history.purgeOld();
+			trusted.purgeExpired();
 			jdbc.sql("DELETE FROM user_devices WHERE last_seen < :before")
 				.param("before", Timestamp.from(clock.instant().minus(Duration.ofDays(365))))
 				.update();

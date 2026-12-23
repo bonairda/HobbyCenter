@@ -12,6 +12,7 @@ import com.hobbycenter.identity.application.AccessTokenService.AccessToken;
 import com.hobbycenter.identity.application.AuthService;
 import com.hobbycenter.identity.application.AuthService.Session;
 import com.hobbycenter.identity.application.MfaService;
+import com.hobbycenter.identity.application.TrustedDevices;
 import com.hobbycenter.identity.config.IdentityProperties;
 import com.hobbycenter.identity.web.IdentityDtos.TokenResponse;
 import com.hobbycenter.shared.web.ClientInfo;
@@ -26,6 +27,9 @@ import jakarta.servlet.http.HttpServletResponse;
  */
 @Component
 class SessionTokens {
+
+	/** Secreto de «Recordar este dispositivo» (ADR-258). */
+	static final String TRUST_COOKIE = "hc_trust";
 
 	private final AuthService auth;
 
@@ -69,6 +73,18 @@ class SessionTokens {
 			.build()
 			.toString());
 		return new ClientInfo(client.ip(), client.userAgent(), device);
+	}
+
+	/** Deja en el navegador el secreto del dispositivo recordado; solo va a los inicios de sesión. */
+	void trust(HttpServletResponse response, String token) {
+		response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(TRUST_COOKIE, token)
+			.httpOnly(true)
+			.secure(props.cookieSecure())
+			.sameSite("Strict")
+			.path(RefreshCookie.PATH)
+			.maxAge(TrustedDevices.TTL)
+			.build()
+			.toString());
 	}
 
 }

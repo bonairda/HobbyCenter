@@ -121,7 +121,14 @@ test('recorrido de humo: sin errores en las pantallas principales', async ({
 
   const anon = await browser.newPage();
   problems.push(
-    ...(await walk(anon, ['/', '/login', '/register', '/forgot-password', '/legal/privacy'])),
+    ...(await walk(anon, [
+      '/',
+      '/login',
+      '/register',
+      '/forgot-password',
+      '/legal/privacy',
+      '/contact',
+    ])),
   );
   await anon.close();
 

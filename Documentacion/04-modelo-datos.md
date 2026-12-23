@@ -420,6 +420,8 @@ Implementado en `V10__gaming_integration.sql` (Fase 7). Hobby, tipo destino e it
 | `user_mfa_recovery_codes` | 10 códigos de recuperación por persona: `code_hash`, `used_at` |
 | `mfa_challenges` | Reto del segundo paso al entrar: `token_hash`, `user_id`, `return_url`, `app`, `attempts` (máx. 5), `expires_at` (5 min), `used_at` |
 | `refresh_tokens` + `mfa`, `device_id` | La sesión pasó el segundo paso (se hereda al rotar) y desde qué dispositivo se abrió |
+| `mfa_trusted_devices` | Dispositivos recordados 30 días: `token_hash` (cookie `hc_trust`), `device_id`, `user_agent`, `expires_at`; único por secreto y persona ([ADR-258](08-registro-decisiones.md#adr-258)) |
+| `dashboard_ratings` | Valoraciones de los paneles públicos: `dashboard_id` (cascade), `user_id`, `stars` 1–5, `rated_at`; clave: panel y persona ([ADR-262](08-registro-decisiones.md#adr-262)) |
 | `user_devices` | Dispositivos de cada persona (`device_id` de la cookie `hc_device`, `user_agent`, `first_seen`, `last_seen`) para el aviso de dispositivo nuevo |
 | `security_events` | Historial de seguridad de cada persona (`type`, `ip`, `user_agent`, `detail` jsonb, `created_at`); se guarda un año |
 

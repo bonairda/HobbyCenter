@@ -79,7 +79,7 @@ Lectura pública (textos resueltos según `Accept-Language`, fallback `es`):
 | GET | `/hobbies/{slug}/content-types/{code}/schema` | 🔓 | Schema publicado (atributos para formularios y filtros) |
 | GET | `/hobbies/{slug}/categories` | 🔓 | Categorías (lista plana con `parentId`) |
 | GET | `/hobbies/{slug}/tags?q=` | 🔓 | Tags (máx. 50) |
-| GET | `/system/settings` | 🔓 | `{registrationOpen, announcement}` |
+| GET | `/system/settings` | 🔓 | `{registrationOpen, contactEmail, contactText}` ([ADR-261](08-registro-decisiones.md#adr-261)) |
 | GET | `/navigation/public` | 🔓 | Menú de visitante (la web ya no lo usa: sin cuenta no hay menú, ADR-130) |
 | GET | `/me/navigation` | 🔐 | Menú compuesto: `{main, hobbies[], user, admin}` |
 
@@ -485,7 +485,7 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
 | GET | `/admin/overview` | 🛡️ `admin.access` | Cada cifra lleva además `oldest` (lo más antiguo pendiente, en las colas) y hay un grupo `SYSTEM` (estado del sistema) ([ADR-087](08-registro-decisiones.md#adr-087)) |
-| GET | `/admin/users?q=&status=&sort=&page=&size=` | 🛡️ `admin.user.read` | `sort`: `username`, `email`, `status`, `createdAt` o `lastLoginAt`, con `,asc` o `,desc` (las más recientes primero si no se indica) |
+| GET | `/admin/users?q=&status=&staffWithoutMfa=&sort=&page=&size=` | 🛡️ `admin.user.read` | `staffWithoutMfa=true`: solo el equipo sin verificación en dos pasos. `sort`: `username`, `email`, `status`, `createdAt` o `lastLoginAt`, con `,asc` o `,desc` (las más recientes primero si no se indica) |
 | POST | `/admin/items/bulk` `{ids, action: PUBLISH\|REJECT\|HIDE, reason?}` | 🛡️ `content.item.moderate` | Varios items a la vez ([ADR-088](08-registro-decisiones.md#adr-088)) → `[{id, ok, error}]` |
 | POST | `/admin/users/bulk` `{ids, action: SUSPEND\|REACTIVATE}` | 🛡️ `admin.user.write` | Mismas reglas que una a una (no a una misma ni a administradores sin `admin.role.manage`) → `[{id, ok, error}]` |
 | POST | `/admin/reports/bulk` `{ids, action: RESOLVE\|DISMISS, resolution?, removeContent?}` | 🛡️ `moderation.report.manage` | → `[{id, ok, error}]`. Todas las acciones en bloque admiten de 1 a 100 ids |
@@ -511,7 +511,9 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
 | POST | `/auth/login` | 🔓 | Con la verificación en dos pasos activada responde 401 `mfa-step` con `mfaToken` en vez de abrir sesión ([ADR-093](08-registro-decisiones.md#adr-093)). Pone la cookie `hc_device` si no la había |
-| POST | `/auth/login/mfa` `{mfaToken, code}` | 🔓 | Segundo paso con un código de la app o de recuperación → como `/auth/login`. 422 `invalid-mfa-code`; 401 `mfa-challenge-expired` (5 min o 5 intentos) |
+| POST | `/auth/login/mfa/trusted` `{mfaToken}` | 🔓 | Segundo paso sin código en un dispositivo recordado; si no lo es, 401 `mfa-not-trusted` y el reto sigue valiendo ([ADR-258](08-registro-decisiones.md#adr-258)) |
+| GET · DELETE | `/me/security/trusted-devices` | 🔒 | Dispositivos recordados `[{id, device, until}]`; olvidar todos |
+| POST | `/auth/login/mfa` `{mfaToken, code, remember?}` | 🔓 | Con `remember`, pone la cookie `hc_trust` (30 días) y `/auth/login` no pide el código en ese dispositivo. Segundo paso con un código de la app o de recuperación → como `/auth/login`. 422 `invalid-mfa-code`; 401 `mfa-challenge-expired` (5 min o 5 intentos) |
 | GET | `/me/security/mfa` | 🔒 | `{enabled, enabledAt, recoveryCodesLeft, required, sessionVerified}` |
 | POST | `/me/security/mfa/setup` | 🔒 | Empieza la activación → `{secret, otpauthUri}` (409 `mfa-already-enabled`) |
 | POST | `/me/security/mfa/confirm` `{code}` | 🔒 | La activa → `{codes}` (10 códigos de recuperación, solo esta vez); la sesión actual pasa a contar como verificada al renovar el token |
@@ -694,7 +696,9 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 |---|---|---|---|
 | GET | `/me/ledger/report?from=&to=&hobby=&currency=` | 🔐 | Balance de esos días (sin fechas, hoy) con sus movimientos, hasta 1.000. 400 `ledger-date-order` |
 | GET | `/shops/{shopId}/ledger/report` | 🔐 equipo | Lo mismo para una tienda |
-| GET | `/shared-dashboards?hobby=` | 🔐 | Paneles públicos de otras personas |
+| GET | `/shared-dashboards?hobby=&owner=&sort=` | 🔐 | Paneles públicos de otras personas, hasta 30; `sort`: `RATING` (de serie) o `RECENT`; `owner`: usuario ([ADR-262](08-registro-decisiones.md#adr-262)) |
+| GET | `/shared-dashboards/owners?hobby=` | 🔐 | Quién tiene paneles públicos, y cuántos |
+| PUT · DELETE | `/dashboards/{id}/rating` | 🔐 | Valorar un panel público ajeno (`{stars}`, 1–5) o quitar la valoración; devuelve la media |
 | GET | `/admin/performance` | `audit.read` | Tiempos de cada dirección, conexiones y avisos internos sin entregar |
 
 `POST /me/dashboards` admite `copyOf`, el id de un panel público.

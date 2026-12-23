@@ -2,6 +2,7 @@ import { Component, effect, inject, input, signal, untracked } from '@angular/co
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatIconModule } from '@angular/material/icon';
@@ -12,6 +13,7 @@ import { GoogleButton } from '../../shared/google-button';
 import { resendVerification } from '../../api/fn/auth-controller/resend-verification';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemCode } from '../../core/errors/problem';
+import { isNativeApp } from '../../core/native/platform';
 
 @Component({
   selector: 'hc-login',
@@ -19,6 +21,7 @@ import { problemCode } from '../../core/errors/problem';
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
+    MatCheckboxModule,
     MatFormFieldModule,
     MatInputModule,
     MatIconModule,
@@ -51,6 +54,8 @@ import { problemCode } from '../../core/errors/problem';
               cdkFocusInitial
             />
           </mat-form-field>
+          <mat-checkbox formControlName="remember">{{ t('auth.login.mfaRemember') }}</mat-checkbox>
+          <p class="hint">{{ t('auth.login.mfaRememberHint') }}</p>
           @if (loading()) {
             <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
           }
@@ -139,6 +144,7 @@ import { problemCode } from '../../core/errors/problem';
         <div class="links">
           <a routerLink="/forgot-password">{{ t('auth.login.forgot') }}</a>
           <a routerLink="/register">{{ t('auth.login.noAccount') }}</a>
+          <a routerLink="/contact">{{ t('contact.title') }}</a>
         </div>
       }
     </section>
@@ -171,13 +177,23 @@ export class Login {
   protected readonly useRecovery = signal(false);
   protected readonly mfaForm = inject(FormBuilder).nonNullable.group({
     code: ['', Validators.required],
+    // En la app, el móvil es de quien entra; un navegador puede ser de otra persona
+    remember: [isNativeApp()],
   });
 
   constructor() {
     effect(() => {
       const token = this.mfa();
-      if (token) untracked(() => this.mfaToken.set(token));
+      if (token) untracked(() => void this.backFromGoogle(token));
     });
+  }
+
+  private async backFromGoogle(token: string): Promise<void> {
+    this.loading.set(true);
+    const trusted = await this.auth.completeTrusted(token).catch(() => false);
+    this.loading.set(false);
+    if (trusted) await this.router.navigateByUrl(this.safeReturnUrl());
+    else this.mfaToken.set(token);
   }
 
   async submitCode(): Promise<void> {
@@ -189,12 +205,13 @@ export class Login {
     this.loading.set(true);
     this.error.set(null);
     try {
-      await this.auth.completeMfa(token, this.mfaForm.getRawValue().code.trim());
+      const { code, remember } = this.mfaForm.getRawValue();
+      await this.auth.completeMfa(token, code.trim(), remember);
       await this.router.navigateByUrl(this.safeReturnUrl());
     } catch (e) {
       const code = problemCode(e);
       this.error.set(code);
-      this.mfaForm.reset();
+      this.mfaForm.controls.code.reset();
       // Reto caducado o agotado: hay que volver a empezar
       if (code === 'mfa-challenge-expired') this.cancelMfa(code);
     } finally {
@@ -204,14 +221,14 @@ export class Login {
 
   toggleRecovery(): void {
     this.useRecovery.update((v) => !v);
-    this.mfaForm.reset();
+    this.mfaForm.controls.code.reset();
     this.error.set(null);
   }
 
   cancelMfa(error: string | null = null): void {
     this.mfaToken.set(null);
     this.useRecovery.set(false);
-    this.mfaForm.reset();
+    this.mfaForm.controls.code.reset();
     this.error.set(error);
   }
 

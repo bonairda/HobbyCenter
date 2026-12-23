@@ -1915,7 +1915,7 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - Un 429 no es un fallo: se espera lo que pide la fuente (`Retry-After`) y se sigue con la misma petición. En segundo plano, hasta media hora por petición; con alguien delante de la pantalla, algo más de un minuto.
 - Con AniList se va al ritmo que anuncia en cada respuesta (`X-RateLimit-Limit`), así que lo normal es no llegar al límite.
 - Mientras espera, la importación da señales de vida, dice hasta cuándo en su fila y se puede detener.
-- Una importación que falla a medias (fuente caída, reinicio del servidor) se reanuda sola a partir de los 5 minutos, cada vez con más espera, sin repetir lo ya importado. Se deja tras cinco intentos seguidos sin traer nada o si la fuente rechaza las credenciales.
+- Una importación que falla a medias (fuente caída, reinicio del servidor) se reanuda sola a partir de los 5 minutos, cada vez con más espera, sin repetir lo ya importado. Se deja tras cinco intentos seguidos sin traer nada o si la fuente rechaza las credenciales. La que un reinicio corta en la cola, sin empezar, no gasta intento.
 - Al traer una lista personal, la pantalla espera y repite la tanda; si al final se corta, lo guardado no se repite y se puede seguir.
 
 **Consecuencias:** importar todo AniList tarda más, pero termina. La reanudación vale para todas las fuentes.
@@ -3132,3 +3132,48 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 - **Estadísticas** ya no repite la gráfica de gasto, que está en `/money`. **Buscar** enseña los items con portada. **Ajustes** en el ordenador lleva un menú lateral con todas sus páginas.
 
 **Consecuencias:** `/marketplace?hobby=` es el filtro, no estar dentro del hobby; dentro solo se está con `/h/:hobby/marketplace`.
+
+### ADR-258 · Recordar el dispositivo 30 días en la verificación en dos pasos <a id="adr-258"></a>
+**Contexto:** el equipo y las tiendas tienen la verificación obligatoria ([ADR-093](#adr-093)) y cada inicio de sesión pedía el código, aunque fuera siempre en el mismo ordenador o móvil.
+
+**Decisión:**
+- Al escribir el código se puede marcar «Recordar este dispositivo 30 días». En ese navegador o app, los siguientes inicios piden solo la contraseña (o Google); en uno nuevo, siempre el código. La casilla sale marcada en la app y sin marcar en el navegador, que puede ser de otra persona.
+- El secreto va en la cookie `hc_trust` (HttpOnly, `Strict`, solo para `/api/v1/auth`) y en la base de datos solo está su hash (`mfa_trusted_devices`). No se usa `hc_device`, que no es un secreto.
+- Son 30 días desde que se escribió el código: usarlo no los alarga.
+- Varias cuentas pueden recordarse en el mismo navegador. Cada vez que se recuerda una, el secreto cambia para todas y el anterior deja de valer.
+- Se olvida al cambiar o restablecer la contraseña, quitar la verificación, suspender o borrar la cuenta y cerrar sus sesiones (una, las demás o todas). Cerrar sesión en el propio dispositivo no lo olvida.
+- La sesión abierta así cuenta como verificada: entra en el panel. Desactivar la verificación o generar códigos nuevos sigue pidiendo un código.
+- Al volver de Google, la web pregunta con `POST /auth/login/mfa/trusted`: en la app, Google se abre en el navegador del sistema, que no tiene la cookie de la app.
+
+**Consecuencias:** quien tenga el dispositivo y la contraseña entra sin el código durante ese tiempo. Queda apuntado en el historial y se puede olvidar en Ajustes → Seguridad.
+
+### ADR-259 · Barra de desplazamiento propia <a id="adr-259"></a>
+**Contexto:** la barra fina de [ADR-241](#adr-241) no se veía en los bloques de los dashboards: pedían `scrollbar-width: thin`, que en Chrome y Edge anula el diseño propio y devuelve la barra del sistema, con flechas.
+
+**Decisión:** una píldora con la chispa de la marca ([ADR-170](#adr-170)), sin carril ni flechas: suave en reposo, y encendida y más gruesa al cogerla. Dentro de un hobby lleva su color. Está en `brand.scss` y vale para toda la app.
+
+**Consecuencias:** ningún componente pone `scrollbar-width` (salvo `none`) ni `scrollbar-color`; lo vigila `e2e/style.spec.ts`. Firefox solo deja cambiar el color, y en el móvil sigue la del sistema, que solo sale al desplazar.
+
+### ADR-260 · Fuentes de noticias recomendadas <a id="adr-260"></a>
+**Contexto:** no había fuentes con las que empezar, y dar con la dirección de un feed no es fácil: se probó con la portada de una web, que no lo es.
+
+**Decisión:** `/admin/news-sources` propone fuentes comprobadas de anime, videojuegos y Pokémon, con su sección, y se añaden e importan con un toque. La lista está en `suggested-news.ts`, no en la base de datos: nada se importa hasta que la administración lo pide. Solo entran webs que publican su propio RSS; se descartó una cuyas condiciones prohíben reproducirla sin permiso.
+
+**Consecuencias:** antes de abrir al público hay que revisar las condiciones de uso de cada una.
+
+### ADR-261 · Página de contacto <a id="adr-261"></a>
+**Contexto:** quien no consigue entrar no puede usar `/support`, que pide cuenta, y no había un correo al que escribir.
+
+**Decisión:** `/contact`, sin sesión, enseña un correo y un texto que se cambian en `/admin/settings` (`contact.email`, `contact.text`). Nace vacío: el correo de nadie está en el código, y «Puesta en marcha» avisa mientras falte. Se abre en el programa de correo de cada cual (`mailto:`), sin formulario: así no hace falta proteger un envío anónimo. Ajustes gana dos tipos: `EMAIL` y `TEXT_I18N`.
+
+**Consecuencias:** la dirección es pública y puede recibir correo no deseado; conviene una que no sea la personal.
+
+### ADR-262 · Valorar los paneles públicos <a id="adr-262"></a>
+**Contexto:** los paneles de otras personas salían por fecha, sin saber cuáles gustan ni poder ver los de alguien en concreto.
+
+**Decisión:**
+- Cualquiera con cuenta valora de 1 a 5 un panel público ajeno desde `/d/:id`; un voto por persona, que se puede cambiar o quitar (`dashboard_ratings`).
+- `/dashboards` los ordena por valoración (de serie) o por fecha, y los filtra por persona y por hobby.
+- El orden acerca la media a 3,5 cuando hay pocos votos, como si hubiera tres más: un único 5 no gana a muchos 4,8. Lo que se enseña es la media real. Sin votos, al final.
+
+**Consecuencias:** un panel que deja de ser público conserva sus votos por si vuelve. Los votos se exportan con los datos de la persona y se borran con su cuenta.

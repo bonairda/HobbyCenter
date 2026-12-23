@@ -120,8 +120,27 @@ class DashboardsController {
 
 	/** Dashboard propio o público (perfil público y dashboard PUBLIC, ADR-038). */
 	@GetMapping("/shared-dashboards")
-	List<SharedDashboardView> listSharedDashboards(@RequestParam(required = false) String hobby) {
-		return service.sharedDashboards(CurrentUser.id(), hobby);
+	List<SharedDashboardView> listSharedDashboards(@RequestParam(required = false) String hobby,
+			@RequestParam(required = false) String owner,
+			@RequestParam(defaultValue = "RATING") DashboardRatings.Sort sort) {
+		return service.sharedDashboards(CurrentUser.id(), hobby, owner, sort);
+	}
+
+	/** Quién tiene paneles públicos, para filtrar por persona (ADR-262). */
+	@GetMapping("/shared-dashboards/owners")
+	List<DashboardDtos.SharedDashboardOwnerView> listSharedDashboardOwners(@RequestParam(required = false) String hobby) {
+		return service.sharedDashboardOwners(CurrentUser.id(), hobby);
+	}
+
+	@PutMapping("/dashboards/{id}/rating")
+	DashboardDtos.DashboardRatingView rateDashboard(@PathVariable UUID id,
+			@Valid @RequestBody DashboardDtos.DashboardRatingRequest request) {
+		return service.rate(CurrentUser.id(), id, request.stars());
+	}
+
+	@DeleteMapping("/dashboards/{id}/rating")
+	DashboardDtos.DashboardRatingView clearDashboardRating(@PathVariable UUID id) {
+		return service.rate(CurrentUser.id(), id, null);
 	}
 
 	@GetMapping("/dashboards/{id}")

@@ -64,6 +64,31 @@ test('seguridad: verificación en dos pasos, código al entrar y sesiones', asyn
   await expect(page.getByText('Te quedan 9 códigos de recuperación.')).toBeVisible();
   await expect(page.getByText('Se usó un código de recuperación')).toBeVisible();
   await page.screenshot({ path: 'test-results/security-settings.png', fullPage: true });
+
+  // Recordar el dispositivo (ADR-258): la siguiente vez basta la contraseña, hasta que se olvida
+  const signIn = async () => {
+    await page.evaluate(() => fetch('/api/v1/auth/logout', { method: 'POST' }));
+    await page.goto('/login');
+    await page.locator('input[formcontrolname="identifier"]').fill(account.email);
+    await page.locator('input[formcontrolname="password"]').fill(PASSWORD);
+    await page.locator('button[type="submit"]').click();
+  };
+  await signIn();
+  await page.getByRole('button', { name: /usar un código de recuperación/ }).click();
+  await page.getByLabel('Código de recuperación').fill(codes[1]);
+  await page.getByRole('checkbox', { name: 'Recordar este dispositivo 30 días' }).check();
+  await page.screenshot({ path: 'test-results/security-remember.png' });
+  await page.getByRole('button', { name: 'Verificar' }).click();
+  await expect(page).not.toHaveURL(/\/login/);
+  await signIn();
+  await expect(page).not.toHaveURL(/\/login/);
+  await page.goto('/settings/security');
+  await expect(page.getByRole('heading', { name: 'Dispositivos recordados' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/security-trusted.png', fullPage: true });
+  await page.getByRole('button', { name: 'Olvidar todos' }).click();
+  await expect(page.getByRole('heading', { name: 'Dispositivos recordados' })).toHaveCount(0);
+  await signIn();
+  await expect(page.getByRole('heading', { name: 'Verificación en dos pasos' })).toBeVisible();
 });
 
 test.describe('app', () => {

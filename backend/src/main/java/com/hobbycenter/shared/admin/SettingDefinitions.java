@@ -24,7 +24,11 @@ public interface SettingDefinitions {
 		/** Lista de dominios (se guardan en minúsculas, sin repetir) */
 		DOMAIN_LIST,
 		/** Un entero entre {@code min} y {@code max} para cada clave de {@code options} */
-		INTEGER_MAP
+		INTEGER_MAP,
+		/** Una dirección de correo, o vacío */
+		EMAIL,
+		/** Texto en varios idiomas ({"es", "en"}) de hasta {@code max} caracteres cada uno */
+		TEXT_I18N
 	}
 
 	/**

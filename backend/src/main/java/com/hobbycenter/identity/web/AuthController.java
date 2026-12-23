@@ -14,11 +14,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.hobbycenter.identity.application.AuthService;
 import com.hobbycenter.identity.application.RefreshTokenService;
+import com.hobbycenter.identity.application.TrustedDevices;
 import com.hobbycenter.identity.domain.User;
 import com.hobbycenter.identity.application.AuthService.Session;
 import com.hobbycenter.identity.web.IdentityDtos.EmailRequest;
 import com.hobbycenter.identity.web.IdentityDtos.LoginRequest;
 import com.hobbycenter.identity.web.IdentityDtos.MfaLoginRequest;
+import com.hobbycenter.identity.web.IdentityDtos.MfaTrustedLoginRequest;
 import com.hobbycenter.identity.web.IdentityDtos.RegisterRequest;
 import com.hobbycenter.identity.web.IdentityDtos.RegisterResponse;
 import com.hobbycenter.identity.web.IdentityDtos.ResetPasswordRequest;
@@ -43,12 +45,16 @@ class AuthController {
 
 	private final RateLimiter limiter;
 
+	private final TrustedDevices trusted;
+
 	/** Contraseñas falladas de una cuenta, vengan de donde vengan: el tope por IP no para a muchas a la vez (ADR-207). */
 	private static final int FAILURES = 20;
 
 	private static final Duration FAILURES_WINDOW = Duration.ofMinutes(15);
 
-	AuthController(AuthService auth, SessionTokens sessions, RefreshCookie cookie, RateLimiter limiter) {
+	AuthController(AuthService auth, SessionTokens sessions, RefreshCookie cookie, RateLimiter limiter,
+			TrustedDevices trusted) {
+		this.trusted = trusted;
 		this.limiter = limiter;
 		this.auth = auth;
 		this.sessions = sessions;
@@ -76,16 +82,18 @@ class AuthController {
 	}
 
 	@PostMapping("/login")
-	TokenResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest http,
+	TokenResponse login(@Valid @RequestBody LoginRequest request,
+			@CookieValue(name = SessionTokens.TRUST_COOKIE, required = false) String trust, HttpServletRequest http,
 			HttpServletResponse response) {
 		String key = "login|" + request.identifier().trim().toLowerCase(Locale.ROOT);
 		if (limiter.exhausted(key, FAILURES, FAILURES_WINDOW)) {
 			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "login-locked",
 					"Too many failed attempts on this account, try again later");
 		}
+		ClientInfo client = sessions.client(http, response);
 		AuthService.LoginResult result;
 		try {
-			result = auth.login(request.identifier(), request.password(), sessions.client(http, response));
+			result = auth.login(request.identifier(), request.password(), client);
 		}
 		catch (ApiException ex) {
 			if (ex.status() == HttpStatus.UNAUTHORIZED) {
@@ -94,20 +102,42 @@ class AuthController {
 			throw ex;
 		}
 		if (result.mfaToken() != null) {
-			throw mfaStep(result.mfaToken());
+			try {
+				return sessions.issue(auth.passTrusted(result.mfaToken(), trust, client), response);
+			}
+			catch (ApiException ex) {
+				throw mfaStep(result.mfaToken());
+			}
 		}
 		return sessions.issue(result.session(), response);
 	}
 
 	/**
 	 * Segundo paso del inicio de sesión (ADR-093): el {@code mfaToken} del 401 {@code mfa-step} y un
-	 * código de la app o de recuperación.
+	 * código de la app o de recuperación. Con {@code remember}, este dispositivo no lo vuelve a pedir
+	 * en 30 días (ADR-258).
 	 */
 	@PostMapping("/login/mfa")
-	TokenResponse completeMfaLogin(@Valid @RequestBody MfaLoginRequest request, HttpServletRequest http,
+	TokenResponse completeMfaLogin(@Valid @RequestBody MfaLoginRequest request,
+			@CookieValue(name = SessionTokens.TRUST_COOKIE, required = false) String trust, HttpServletRequest http,
 			HttpServletResponse response) {
-		Session session = auth.passMfa(request.mfaToken(), request.code(), sessions.client(http, response));
+		ClientInfo client = sessions.client(http, response);
+		Session session = auth.passMfa(request.mfaToken(), request.code(), client);
+		if (Boolean.TRUE.equals(request.remember())) {
+			sessions.trust(response, trusted.remember(session.userId(), trust, client));
+		}
 		return sessions.issue(session, response);
+	}
+
+	/**
+	 * Segundo paso sin código si este dispositivo está recordado; si no, 401 {@code mfa-not-trusted}. Lo
+	 * pregunta la vuelta de Google: en la app, el navegador del sistema no tiene la cookie de la app.
+	 */
+	@PostMapping("/login/mfa/trusted")
+	TokenResponse completeTrustedLogin(@Valid @RequestBody MfaTrustedLoginRequest request,
+			@CookieValue(name = SessionTokens.TRUST_COOKIE, required = false) String trust, HttpServletRequest http,
+			HttpServletResponse response) {
+		return sessions.issue(auth.passTrusted(request.mfaToken(), trust, sessions.client(http, response)), response);
 	}
 
 	/** 401 que pide el segundo paso; {@code mfaToken} vale 5 minutos. */

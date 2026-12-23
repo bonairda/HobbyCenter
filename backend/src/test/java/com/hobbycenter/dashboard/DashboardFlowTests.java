@@ -248,6 +248,59 @@ class DashboardFlowTests {
 		assertThat(send(ana, "GET", "/api/v1/me/dashboards/default", null)).bodyJson().extractingPath("$.id").isEqualTo(dashId);
 	}
 
+	/** Valorar, ordenar por valoración y filtrar por persona (ADR-262). */
+	@Test
+	void publicDashboardsAreRatedAndFiltered() {
+		String good = published(ana, "Panel bueno");
+		String plain = published(ana, "Panel sin votos");
+		String own = published(bob, "Panel de Bob");
+		assertThat(rate(bob, good, 5)).hasStatusOk().bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.average").isEqualTo(5.0);
+			assertThat(json).extractingPath("$.mine").isEqualTo(5);
+		});
+		// Cambiarla no suma otro voto; fuera de 1 a 5 o al propio, no
+		assertThat(rate(bob, good, 4)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.average").isEqualTo(4.0);
+			assertThat(json).extractingPath("$.count").isEqualTo(1);
+		});
+		assertThat(rate(bob, good, 6)).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(rate(bob, own, 5)).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+
+		// Por valoración sale antes, aunque el otro se haya cambiado después; por fecha, al revés
+		String mine = "/api/v1/shared-dashboards?owner=" + ana.username();
+		assertThat(send(bob, "GET", mine, null)).bodyJson().extractingPath("$[*].id").asArray().containsExactly(good, plain);
+		assertThat(send(bob, "GET", mine + "&sort=RECENT", null)).bodyJson()
+			.extractingPath("$[*].id")
+			.asArray()
+			.containsExactly(plain, good);
+		assertThat(send(bob, "GET", mine + "&hobby=" + slug, null)).bodyJson().extractingPath("$").asArray().isEmpty();
+		assertThat(send(bob, "GET", "/api/v1/shared-dashboards/owners", null)).bodyJson()
+			.extractingPath("$[?(@.username=='%s')].count".formatted(ana.username()))
+			.asArray()
+			.containsExactly(2);
+
+		assertThat(send(bob, "GET", "/api/v1/dashboards/" + good, null)).bodyJson().extractingPath("$.rating.mine").isEqualTo(4);
+		assertThat(send(bob, "DELETE", "/api/v1/dashboards/" + good + "/rating", null)).bodyJson()
+			.extractingPath("$.count")
+			.isEqualTo(0);
+		// Uno privado no se puede valorar
+		String secret = id(send(ana, "POST", "/api/v1/me/dashboards", "{\"name\":\"Privado\"}"));
+		assertThat(rate(bob, secret, 5)).hasStatus(HttpStatus.NOT_FOUND);
+	}
+
+	private MvcTestResult rate(LoggedIn who, String dashboard, int stars) {
+		return send(who, "PUT", "/api/v1/dashboards/" + dashboard + "/rating", "{\"stars\":" + stars + "}");
+	}
+
+	private String published(LoggedIn who, String name) {
+		String id = id(send(who, "POST", "/api/v1/me/dashboards", "{\"name\":\"%s\"}".formatted(name)));
+		assertThat(send(who, "PUT", "/api/v1/me/dashboards/" + id, """
+				{"name":"%s","visibility":"PUBLIC","isDefault":false,"version":0,
+				 "widgets":[{"widget":"NOTE","w":4,"h":1,"config":{"text":"Hola"}}]}
+				""".formatted(name))).hasStatusOk();
+		return id;
+	}
+
 	@Test
 	void limitsModulesAndValidation() {
 		String dashId = id(send(ana, "POST", "/api/v1/me/dashboards", "{\"name\":\"Uno\",\"hobby\":\"%s\"}".formatted(slug)));

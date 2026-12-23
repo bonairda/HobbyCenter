@@ -190,6 +190,29 @@ class SettingsService implements SystemSettings {
 				}
 				return out;
 			}
+			case EMAIL -> {
+				String email = value == null ? "" : value.toString().trim();
+				if (!email.isEmpty() && (email.length() > 254 || !email.matches("^[^\\s@<>\"?&]+@[^\\s@<>\"?&]+\\.[^\\s@<>\"?&]{2,}$"))) {
+					throw ApiException.badRequest("invalid-setting", field + ": an email address or empty");
+				}
+				return email;
+			}
+			case TEXT_I18N -> {
+				if (!(value instanceof java.util.Map<?, ?> map)) {
+					throw ApiException.badRequest("invalid-setting", field + ": an object");
+				}
+				java.util.LinkedHashMap<String, String> out = new java.util.LinkedHashMap<>();
+				for (String lang : com.hobbycenter.shared.i18n.I18n.LANGUAGES) {
+					String text = map.get(lang) instanceof String s ? s.trim() : "";
+					if (text.length() > def.max()) {
+						throw ApiException.badRequest("invalid-setting", field + ": up to " + def.max() + " characters");
+					}
+					if (!text.isEmpty()) {
+						out.put(lang, text);
+					}
+				}
+				return out;
+			}
 			default -> {
 				return value;
 			}
