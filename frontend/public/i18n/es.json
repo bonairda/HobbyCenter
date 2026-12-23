@@ -2527,6 +2527,8 @@
     "emptyDashboard": "Este dashboard no tiene widgets.",
     "delete": "Borrar dashboard",
     "deleteConfirm": "¿Borrar este dashboard? No se puede deshacer.",
+    "deleteNamed": "Borrar «{{name}}»",
+    "deleteNamedConfirm": "¿Borrar «{{name}}»? No se puede deshacer.",
     "by": "Dashboard de",
     "notFound": "Dashboard no disponible",
     "notFoundLead": "No existe o su dueño no lo comparte.",

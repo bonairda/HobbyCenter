@@ -12,6 +12,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { createDashboard } from '../../api/fn/dashboards-controller/create-dashboard';
+import { deleteDashboard } from '../../api/fn/dashboards-controller/delete-dashboard';
 import { listActiveHobbies } from '../../api/fn/public-config-controller/list-active-hobbies';
 import { listDashboardTemplates } from '../../api/fn/dashboards-controller/list-dashboard-templates';
 import { listSharedDashboardOwners } from '../../api/fn/dashboards-controller/list-shared-dashboard-owners';
@@ -26,6 +27,7 @@ import { problemKey } from '../../core/errors/problem';
 import { NavigationService } from '../../core/navigation/navigation.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { keepSignals } from '../../core/navigation/back.service';
+import { Dialogs } from '../../shared/dialogs';
 import { Stars } from '../shop/shop-bits';
 
 /** Mis dashboards (/dashboards): listado y alta, vacío o desde una plantilla. */
@@ -51,7 +53,7 @@ import { Stars } from '../shop/shop-bits';
 
       <div class="list">
         @for (d of dashboards(); track d.id) {
-          <mat-card appearance="outlined">
+          <mat-card appearance="outlined" animate.leave="hc-leave-row">
             <mat-card-content>
               <a class="name" [routerLink]="['/dashboards', d.id]">
                 <mat-icon>dashboard</mat-icon>{{ d.name }}
@@ -78,6 +80,14 @@ import { Stars } from '../shop/shop-bits';
             <mat-card-actions>
               <a mat-button [routerLink]="['/d', d.id]">{{ t('dashboard.view') }}</a>
               <a mat-button [routerLink]="['/dashboards', d.id]">{{ t('dashboard.edit') }}</a>
+              <button
+                mat-button
+                class="delete"
+                [attr.aria-label]="t('dashboard.deleteNamed', { name: d.name })"
+                (click)="remove(d)"
+              >
+                {{ t('common.delete') }}
+              </button>
             </mat-card-actions>
           </mat-card>
         } @empty {
@@ -252,6 +262,10 @@ import { Stars } from '../shop/shop-bits';
       font: var(--mat-sys-body-small);
       color: var(--mat-sys-on-surface-variant);
     }
+    .delete {
+      margin-left: auto;
+      --mat-button-text-label-text-color: var(--mat-sys-error);
+    }
     .section {
       font: var(--mat-sys-title-large);
       margin: 0 0 12px;
@@ -273,6 +287,7 @@ export class MyDashboards {
   private readonly navigation = inject(NavigationService);
   private readonly snack = inject(MatSnackBar);
   private readonly transloco = inject(TranslocoService);
+  private readonly dialogs = inject(Dialogs);
   protected readonly language = inject(LanguageService);
 
   protected readonly dashboards = signal<DashboardSummaryView[]>([]);
@@ -354,6 +369,21 @@ export class MyDashboards {
       part: this.part() || undefined,
       templateId: this.templateId() || undefined,
     });
+  }
+
+  protected async remove(d: DashboardSummaryView): Promise<void> {
+    const t = (key: string) => this.transloco.translate(key, { name: d.name });
+    const ok = await this.dialogs.confirm(t('dashboard.deleteNamedConfirm'), {
+      confirmKey: 'common.delete',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await this.api.invoke(deleteDashboard, { id: d.id });
+      this.dashboards.update((list) => list.filter((x) => x.id !== d.id));
+    } catch (e) {
+      this.snack.open(t(problemKey(e)), undefined, { duration: 4000 });
+    }
   }
 
   protected use(d: SharedDashboardView): void {

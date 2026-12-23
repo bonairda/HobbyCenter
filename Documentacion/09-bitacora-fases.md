@@ -13,6 +13,10 @@ Plantilla:
 
 ---
 
+## Borrar dashboards desde la lista (0.28.18) — 2026-12-23
+
+**Hecho:** «Borrar» en cada tarjeta de `/dashboards`, con confirmación, sin pasar por el editor.
+
 ## Dispositivo recordado, contacto y paneles valorados (0.28.17) — 2026-12-23
 
 **Hecho:** la verificación en dos pasos puede recordar un dispositivo 30 días y se gestiona en Ajustes → Seguridad ([ADR-258](08-registro-decisiones.md#adr-258)). Las importaciones que un reinicio corta en la cola ya no gastan intentos. En el resumen de administración, el equipo sin verificación y las cuentas suspendidas abren la lista con esas personas. Barra de desplazamiento propia en toda la app ([ADR-259](08-registro-decisiones.md#adr-259)).

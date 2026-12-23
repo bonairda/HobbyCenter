@@ -2527,6 +2527,8 @@
     "emptyDashboard": "This dashboard has no widgets.",
     "delete": "Delete dashboard",
     "deleteConfirm": "Delete this dashboard? This cannot be undone.",
+    "deleteNamed": "Delete “{{name}}”",
+    "deleteNamedConfirm": "Delete “{{name}}”? This cannot be undone.",
     "by": "Dashboard by",
     "notFound": "Dashboard not available",
     "notFoundLead": "It does not exist or its owner does not share it.",
