@@ -3261,3 +3261,10 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 **Decisión:** la última va a lo grande, con el titular sobre su imagen, y las demás son titulares con miniatura, fuente y hace cuánto. Con sitio (520 px del propio bloque) van en dos columnas; si no, una debajo de otra. Los titulares siguen saliendo enteros. Sin imagen, o si la fuente ya no la da, un fondo con el color del tema.
 
 **Consecuencias:** cambia el dibujo del widget de ADR-268; la página de noticias sigue en bloques.
+
+### ADR-275 · La página de noticias, también como una portada <a id="adr-275"></a>
+**Contexto:** la página de noticias seguía en bloques iguales ([ADR-268](#adr-268)) mientras los dashboards ya enseñaban una portada ([ADR-274](#adr-274)).
+
+**Decisión:** `hc-news-card` tiene dos formas: `lead`, a lo grande con el titular sobre su imagen, y la normal, un titular con miniatura, resumen y etiquetas. En la página, la primera es la portada: ocupa dos de tres columnas (una de dos si hay menos sitio) y los titulares van a su lado y debajo. En el móvil, todo en una columna.
+
+**Consecuencias:** sustituye el dibujo en bloques de ADR-268. Resumir, relacionar y ocultar siguen en las dos formas; la forma `compact` de la ficha no cambia.

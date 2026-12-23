@@ -25,14 +25,15 @@ const news = [1, 2, 3, 4, 5].map((n) => ({
       : [],
 }));
 
-/** ADR-268: bloques a todo el ancho y una sola etiqueta por nombre. */
-test('noticias: en bloques, a todo el ancho y sin etiquetas repetidas', async ({
+/** ADR-275: portada con los titulares al lado y una sola etiqueta por nombre. */
+test('noticias: portada, titulares al lado y sin etiquetas repetidas', async ({
   page,
   request,
 }) => {
   await page.route('**/api/v1/news?*', (r) =>
     r.fulfill({ json: { content: news, page: 0, size: 20, totalElements: 5, totalPages: 1 } }),
   );
+  await page.setViewportSize({ width: 1440, height: 900 });
   await login(page, await registerVerified(request));
   await page.goto('/h/gaming/news');
   const cards = page.locator('hc-news-card');
@@ -41,6 +42,8 @@ test('noticias: en bloques, a todo el ancho y sin etiquetas repetidas', async ({
   const [first, second] = [await cards.nth(0).boundingBox(), await cards.nth(1).boundingBox()];
   expect(second!.y).toBe(first!.y);
   expect(second!.x).toBeGreaterThan(first!.x);
+  // La primera es la portada (ADR-275): más grande que un titular
+  expect(first!.width).toBeGreaterThan(second!.width * 1.5);
   await page.screenshot({ path: 'test-results/news.png' });
 });
 

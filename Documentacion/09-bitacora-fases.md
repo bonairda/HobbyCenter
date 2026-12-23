@@ -13,6 +13,10 @@ Plantilla:
 
 ---
 
+## Noticias: la página, también de portada (0.28.21) — 2026-12-23
+
+La página de noticias usa el mismo estilo que los dashboards ([ADR-275](08-registro-decisiones.md#adr-275)). V132 solo lleva las novedades. Sin deuda.
+
 ## Noticias de portada (0.28.20) — 2026-12-23
 
 El widget de noticias enseña la última a lo grande y las demás en titulares ([ADR-274](08-registro-decisiones.md#adr-274)). La «x» de las etiquetas de una noticia, centrada: el icono heredaba el tamaño del botón. V131 solo lleva las novedades. Sin deuda.
