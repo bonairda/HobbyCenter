@@ -20,7 +20,13 @@ export type TakeCard = (shot: Shot, auto: boolean, known: ScanTextView | null) =
   selector: 'hc-card-camera',
   imports: [ScanCamera, TranslocoDirective],
   template: `
-    <hc-scan-camera #camera *transloco="let t" [portrait]="true" (opened)="watch()">
+    <hc-scan-camera
+      #camera
+      *transloco="let t"
+      [portrait]="true"
+      [autoOpen]="autoOpen()"
+      (opened)="watch()"
+    >
       @if (outline(); as points) {
         <svg class="outline" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <polygon [attr.points]="points" [class.good]="good()" />
@@ -119,6 +125,8 @@ export class CardCamera {
   readonly section = input<string>();
   /** Hace la foto sola en cuanto sabe cuál es. */
   readonly auto = input(false);
+  /** En un móvil, encenderla al entrar. */
+  readonly autoOpen = input(true);
   /** Hay una ventana delante: no mira. */
   readonly paused = input(false);
   readonly take = input.required<TakeCard>();

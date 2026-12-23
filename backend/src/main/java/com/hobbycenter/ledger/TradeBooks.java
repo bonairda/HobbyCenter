@@ -47,7 +47,7 @@ public interface TradeBooks {
 	/**
 	 * @param tradedOn sin fecha, hoy
 	 * @param givenCashCents dinero que pongo yo; {@code receivedCashCents}, el que me dan
-	 * @param inAccounts también en compras y ventas; hace falta saber lo que vale cada cosa
+	 * @param inAccounts también en compras y ventas; hace falta saber lo que vale cada cosa, salvo si un lado es solo dinero
 	 * @param updateCollection solo personas y al crear: quita lo dado y añade lo recibido
 	 */
 	record LedgerTradeRequest(LocalDate tradedOn, @Size(max = 120) String place, @Size(max = 120) String person,

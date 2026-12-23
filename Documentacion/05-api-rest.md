@@ -726,7 +726,7 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
 | GET | `/me/ledger/trades` | 🔐 | Mis intercambios, con la diferencia de ese día y la de hoy |
-| POST · PUT · DELETE | `/me/ledger/trades`, `/me/ledger/trades/{id}` | 🔐 | Apuntar, corregir o borrar. 400 `ledger-trade-sides` |
+| POST · PUT · DELETE | `/me/ledger/trades`, `/me/ledger/trades/{id}` | 🔐 | Apuntar, corregir o borrar. Un lado puede ser solo dinero (ADR-276). 400 `ledger-trade-sides` si le falta todo |
 | GET | `/me/ledger/trades/stats` | 🔐 | Totales de los intercambios |
 | GET | `/me/ledger/trades/{id}/history` | 🔐 | Lo que ha valido cada lado, por días |
 | POST | `/me/ledger/purchases` | 🔐 | Varias cosas compradas de una vez, ya repartidas |

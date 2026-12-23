@@ -1,5 +1,15 @@
-import { expect, test } from '@playwright/test';
+import { expect, Locator, Page, test } from '@playwright/test';
 import { login, registerVerified } from './support';
+
+/** Antes de buscar, de qué hobby (ADR-277): chips o, en el móvil, un botón que abre la lista. */
+async function chooseHobby(page: Page, dialog: Locator, name: string) {
+  if (test.info().project.name === 'mobile') {
+    await dialog.getByRole('button', { name: /^Hobby/ }).click();
+    await page.getByRole('menuitemradio', { name }).click();
+  } else {
+    await dialog.getByRole('option', { name }).click();
+  }
+}
 
 /** Compras y ventas (ADR-197) y añadir desde el catálogo sin entrar en la ficha (ADR-198). */
 test('apuntar una compra, venderla y ver lo ganado', async ({ page, request }) => {
@@ -64,6 +74,8 @@ test('repartir una compra conjunta y apuntar un intercambio', async ({ page, req
   await page.getByRole('button', { name: 'Compra conjunta' }).click();
   await expect(dialog.locator(':focus')).toBeVisible();
   await dialog.getByRole('spinbutton', { name: 'Pagado en total' }).fill('30');
+  await expect(dialog.getByRole('combobox', { name: 'Añadir carta o producto' })).toBeDisabled();
+  await chooseHobby(page, dialog, 'Videojuegos');
   await add('Añadir carta o producto', 'Lote e2e uno');
   await add('Añadir carta o producto', 'Lote e2e dos');
   await dialog.getByRole('spinbutton', { name: 'Precio de Lote e2e uno' }).fill('10');
@@ -87,4 +99,64 @@ test('repartir una compra conjunta y apuntar un intercambio', async ({ page, req
   await dialog.getByRole('button', { name: 'Guardar' }).click();
   await expect(dialog).toBeHidden();
   await expect(page.locator('.trade')).toContainText('+4,50');
+});
+
+/** Varias cosas vendidas de una vez, solo por dinero (ADR-276). */
+test('venta conjunta: solo dinero a cambio @mobile', async ({ page, request }) => {
+  await login(page, await registerVerified(request));
+  await page.goto('/ledger');
+  const dialog = page.getByRole('dialog');
+  const add = async (name: string, price: string) => {
+    await dialog.getByRole('combobox', { name: 'Añadir lo que vendo' }).fill(name);
+    await page.getByRole('option', { name: `Añadir «${name}» sin enlazar` }).click();
+    await dialog.getByRole('spinbutton', { name: `Precio de ${name}` }).fill(price);
+  };
+  if (test.info().project.name === 'mobile') {
+    await page.getByRole('button', { name: 'Más opciones', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Venta conjunta' }).click();
+  } else {
+    await page.getByRole('button', { name: 'Venta conjunta' }).click();
+  }
+  await expect(dialog.locator(':focus')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+  const box = dialog.getByRole('combobox', { name: 'Añadir lo que vendo' });
+  await chooseHobby(page, dialog, 'Juegos de cartas coleccionables');
+  // En las cartas, también el juego
+  await expect(box).toBeDisabled();
+  await expect(dialog.getByText('Elige el juego')).toBeVisible();
+  await page.screenshot({ path: `test-results/scope-${test.info().project.name}.png` });
+  await chooseHobby(page, dialog, 'Videojuegos');
+  const asked = page.waitForRequest(/items\/autocomplete\?.*hobby=gaming/);
+  await box.fill('Venta');
+  await asked;
+  await add('Venta e2e uno', '10');
+  await add('Venta e2e dos', '20');
+  // Sin escribir nada, se cobra lo que suman
+  const total = dialog.getByRole('spinbutton', { name: 'Cobrado en total' });
+  await expect(total).toHaveAttribute('placeholder', '30.00');
+  await total.fill('24');
+  await page.screenshot({ path: `test-results/joint-sale-${test.info().project.name}.png` });
+  await dialog.getByRole('button', { name: 'Guardar' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('.lots')).toContainText('16,00');
+  await expect(page.locator('.lots')).toContainText('8,00');
+
+  // En los intercambios, comprar: solo dinero en lo que doy
+  await page.goto('/ledger/trades');
+  await expect(page.locator('.trade')).toContainText('Venta');
+  await page.getByRole('button', { name: 'Registrar intercambio' }).click();
+  await expect(dialog.locator(':focus')).toBeVisible();
+  await dialog.getByRole('combobox', { name: 'Añadir lo que recibo' }).fill('Compra e2e');
+  await page.getByRole('option', { name: 'Añadir «Compra e2e» sin enlazar' }).click();
+  await expect(dialog.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+  await dialog.getByRole('spinbutton', { name: 'Dinero que pongo' }).fill('7');
+  await dialog.getByRole('button', { name: 'Guardar' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.locator('.trade').filter({ hasText: 'Compra e2e' }).locator('.kind'),
+  ).toHaveText('Compra');
+  await page.screenshot({
+    path: `test-results/trades-money-${test.info().project.name}.png`,
+    fullPage: true,
+  });
 });

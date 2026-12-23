@@ -19,10 +19,12 @@ import { LedgerTradeRequest } from '../../api/models/ledger-trade-request';
 import { LedgerTradeView } from '../../api/models/ledger-trade-view';
 import { RecordPreferences } from '../../core/collection/record-preferences.service';
 import { problemKey } from '../../core/errors/problem';
+import { HobbySections } from '../../core/navigation/hobby-sections.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { money } from '../../shared/money';
 import { cents, today } from './ledger-dialog';
 import { draft, DraftLine, LedgerLines, worth } from './ledger-lines';
+import { LedgerScopePicker, scopeMissing, startScope } from './ledger-scope';
 
 export interface TradeDialogData {
   personal: boolean;
@@ -33,6 +35,8 @@ export interface TradeDialogData {
   /** El sitio del último intercambio, si fue hoy: en un evento se hacen varios seguidos. */
   place?: string;
   hobby?: string;
+  /** Vender varias cosas de una vez: sin nada que recibir más que el dinero (ADR-276). */
+  sale?: boolean;
   save: (body: LedgerTradeRequest) => Promise<LedgerTradeView>;
 }
 
@@ -57,6 +61,7 @@ function saved(l: LedgerTradeLineView): DraftLine {
   imports: [
     FormsModule,
     LedgerLines,
+    LedgerScopePicker,
     MatButtonModule,
     MatCheckboxModule,
     MatDialogModule,
@@ -68,47 +73,72 @@ function saved(l: LedgerTradeLineView): DraftLine {
   template: `
     <form *transloco="let t" (ngSubmit)="save()">
       <h2 mat-dialog-title>
-        {{ t(data.trade ? 'ledger.trades.edit' : 'ledger.trades.new') }}
+        {{
+          t(
+            data.sale
+              ? 'ledger.trades.sellMany'
+              : data.trade
+                ? 'ledger.trades.edit'
+                : 'ledger.trades.new'
+          )
+        }}
       </h2>
       <mat-dialog-content>
+        <p class="hint">
+          {{ t(data.sale ? 'ledger.trades.sellHint' : 'ledger.trades.moneyHint') }}
+        </p>
+        <hc-ledger-scope [(scope)]="scope" />
         <section>
-          <h3>{{ t('ledger.trades.give') }}</h3>
+          @if (!data.sale) {
+            <h3>{{ t('ledger.trades.give') }}</h3>
+          }
           <hc-ledger-lines
-            [label]="t('ledger.trades.addGiven')"
+            [label]="t(data.sale ? 'ledger.trades.addSold' : 'ledger.trades.addGiven')"
             [(lines)]="given"
             [currency]="currency()"
             [day]="day()"
-            [hobby]="data.hobby ?? ''"
+            [hobby]="scope().hobby"
+            [section]="scope().section"
+            [ready]="!missing()"
           />
-          <mat-form-field class="cash">
-            <mat-label>{{ t('ledger.trades.cashGiven') }}</mat-label>
-            <input
-              matInput
-              type="number"
-              name="cashGiven"
-              min="0"
-              step="0.01"
-              inputmode="decimal"
-              [ngModel]="cashGiven()"
-              (ngModelChange)="cashGiven.set($event)"
-            />
-          </mat-form-field>
+          @if (!data.sale) {
+            <mat-form-field class="cash">
+              <mat-label>{{ t('ledger.trades.cashGiven') }}</mat-label>
+              <input
+                matInput
+                type="number"
+                name="cashGiven"
+                min="0"
+                step="0.01"
+                inputmode="decimal"
+                [ngModel]="cashGiven()"
+                (ngModelChange)="cashGiven.set($event)"
+              />
+            </mat-form-field>
+          }
         </section>
         <section>
-          <h3>{{ t('ledger.trades.get') }}</h3>
-          <hc-ledger-lines
-            [label]="t('ledger.trades.addReceived')"
-            [(lines)]="received"
-            [currency]="currency()"
-            [day]="day()"
-            [hobby]="data.hobby ?? ''"
-          />
+          @if (!data.sale) {
+            <h3>{{ t('ledger.trades.get') }}</h3>
+            <hc-ledger-lines
+              [label]="t('ledger.trades.addReceived')"
+              [(lines)]="received"
+              [currency]="currency()"
+              [day]="day()"
+              [hobby]="scope().hobby"
+              [section]="scope().section"
+              [ready]="!missing()"
+            />
+          }
           <mat-form-field class="cash">
-            <mat-label>{{ t('ledger.trades.cashReceived') }}</mat-label>
+            <mat-label>{{
+              t(data.sale ? 'ledger.trades.soldFor' : 'ledger.trades.cashReceived')
+            }}</mat-label>
             <input
               matInput
               type="number"
               name="cashReceived"
+              [placeholder]="asked()"
               min="0"
               step="0.01"
               inputmode="decimal"
@@ -118,9 +148,15 @@ function saved(l: LedgerTradeLineView): DraftLine {
           </mat-form-field>
         </section>
         <p class="sum" role="status">
-          <span>{{ t('ledger.trades.give') }}: {{ fmt(sums().given) }}</span>
-          <span>{{ t('ledger.trades.get') }}: {{ fmt(sums().received) }}</span>
-          @if (priced()) {
+          <span
+            >{{ t(data.sale ? 'ledger.trades.worth' : 'ledger.trades.give') }}:
+            {{ fmt(sums().given) }}</span
+          >
+          <span
+            >{{ t(data.sale ? 'ledger.trades.charged' : 'ledger.trades.get') }}:
+            {{ fmt(sums().received) }}</span
+          >
+          @if (kind() && priced()) {
             <strong [class.up]="diff() > 0" [class.down]="diff() < 0">{{
               diff()
                 ? t(diff() > 0 ? 'ledger.trades.ahead' : 'ledger.trades.behind', {
@@ -128,7 +164,7 @@ function saved(l: LedgerTradeLineView): DraftLine {
                   })
                 : t('ledger.trades.even')
             }}</strong>
-          } @else if (given().length && received().length) {
+          } @else if (kind()) {
             <span>{{ t('ledger.trades.missing') }}</span>
           }
         </p>
@@ -180,8 +216,8 @@ function saved(l: LedgerTradeLineView): DraftLine {
         }
         <mat-checkbox
           name="accounts"
-          [disabled]="!priced()"
-          [ngModel]="accounts() && priced()"
+          [disabled]="!countable()"
+          [ngModel]="counted()"
           (ngModelChange)="accounts.set($event)"
           >{{ t('ledger.trades.inAccounts') }}</mat-checkbox
         >
@@ -191,11 +227,7 @@ function saved(l: LedgerTradeLineView): DraftLine {
       </mat-dialog-content>
       <mat-dialog-actions align="end">
         <button mat-button type="button" mat-dialog-close>{{ t('common.cancel') }}</button>
-        <button
-          mat-flat-button
-          type="submit"
-          [disabled]="!given().length || !received().length || busy()"
-        >
+        <button mat-flat-button type="submit" [disabled]="!kind() || busy()">
           {{ t('common.save') }}
         </button>
       </mat-dialog-actions>
@@ -204,6 +236,10 @@ function saved(l: LedgerTradeLineView): DraftLine {
   styles: `
     mat-dialog-content {
       padding-top: 8px !important;
+    }
+    .hint {
+      margin: 0 0 12px;
+      color: var(--mat-sys-on-surface-variant);
     }
     h3 {
       margin: 0 0 8px;
@@ -255,6 +291,9 @@ export class TradeDialog {
   private readonly language = inject(LanguageService);
   private readonly preferences = inject(RecordPreferences);
   private readonly was = this.data.trade;
+  private readonly sections = inject(HobbySections);
+  protected readonly scope = signal(startScope(this.data.hobby || this.data.give?.hobby));
+  protected readonly missing = computed(() => scopeMissing(this.scope(), this.sections));
   protected readonly now = today();
   protected readonly given = signal<DraftLine[]>(
     this.was?.given.map(saved) ?? (this.data.give ? [this.data.give] : []),
@@ -271,9 +310,8 @@ export class TradeDialog {
   protected person = this.was?.person ?? '';
   protected note = this.was?.note ?? '';
   protected readonly collection = signal(this.preferences.value().updateCollection);
-  protected readonly accounts = signal(
-    this.was?.inAccounts ?? this.preferences.value().tradesInAccounts,
-  );
+  /** Lo marcado a mano; sin tocar, lo decide {@link counted}. */
+  protected readonly accounts = signal<boolean | null>(this.was?.inAccounts ?? null);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly abs = Math.abs;
@@ -281,24 +319,35 @@ export class TradeDialog {
   protected readonly sums = computed(() => {
     return {
       given: sideTotal(this.given(), this.cashGiven()),
-      received: sideTotal(this.received(), this.cashReceived()),
+      received: sideTotal(this.received(), this.cash()),
     };
   });
+  /** Vendiendo, sin poner lo cobrado, lo que suman los precios. */
+  private readonly cash = computed(() => {
+    const written = this.cashReceived();
+    if (!this.data.sale || cents(written) !== null || !allPriced(this.given())) return written;
+    return sideTotal(this.given(), null) / 100;
+  });
+  protected readonly asked = computed(() =>
+    this.data.sale && this.given().length ? (this.cash()?.toFixed(2) ?? '') : '',
+  );
+  protected readonly kind = computed(() =>
+    tradeKind(this.given(), this.received(), this.cashGiven(), this.cash()),
+  );
+  protected readonly countable = computed(() => this.kind() !== 'trade' || this.priced());
+  protected readonly counted = computed(
+    () => this.countable() && countsByDefault(this.kind(), this.accounts(), this.preferences),
+  );
   protected readonly diff = computed(() => this.sums().received - this.sums().given);
   /** Se sabe lo que vale todo. */
-  protected readonly priced = computed(
-    () =>
-      this.given().length > 0 &&
-      this.received().length > 0 &&
-      [...this.given(), ...this.received()].every((l) => unit(l) !== null),
-  );
+  protected readonly priced = computed(() => allPriced([...this.given(), ...this.received()]));
 
   protected fmt(amount: number): string {
     return money(amount, this.currency(), this.language.current());
   }
 
   protected async save(): Promise<void> {
-    if (!this.given().length || !this.received().length || this.busy()) return;
+    if (!this.kind() || this.busy()) return;
     this.busy.set(true);
     this.error.set(null);
     try {
@@ -310,10 +359,10 @@ export class TradeDialog {
           person: this.person.trim() || undefined,
           note: this.note.trim() || undefined,
           givenCashCents: cents(this.cashGiven()) ?? 0,
-          receivedCashCents: cents(this.cashReceived()) ?? 0,
-          inAccounts: this.accounts() && this.priced(),
+          receivedCashCents: cents(this.cash()) ?? 0,
+          inAccounts: this.counted(),
           updateCollection: this.data.personal && !this.was && this.collection(),
-          lines: tradeLines(this.given(), this.received(), this.data.hobby),
+          lines: tradeLines(this.given(), this.received(), this.scope().hobby),
         }),
       );
     } catch (e) {
@@ -327,6 +376,34 @@ export class TradeDialog {
 /** Lo que vale una: lo escrito o, sin nada, su precio de ese día. */
 export function unit(l: DraftLine): number | null {
   return cents(l.price) ?? worth(l);
+}
+
+export function allPriced(lines: DraftLine[]): boolean {
+  return lines.every((l) => unit(l) !== null);
+}
+
+export type TradeKind = 'trade' | 'sale' | 'purchase';
+
+/** Qué es lo que hay puesto: un lado solo con dinero es una venta o una compra (ADR-276). null si falta algo. */
+export function tradeKind(
+  given: readonly unknown[],
+  received: readonly unknown[],
+  cashGiven: number | null,
+  cashReceived: number | null,
+): TradeKind | null {
+  if (given.length && received.length) return 'trade';
+  const net = (cashReceived ?? 0) - (cashGiven ?? 0);
+  if (given.length && net > 0) return 'sale';
+  return received.length && net < 0 ? 'purchase' : null;
+}
+
+/** Una venta o una compra cuenta en las cuentas; un intercambio, según lo elegido en los ajustes. */
+export function countsByDefault(
+  kind: TradeKind | null,
+  chosen: boolean | null,
+  preferences: RecordPreferences,
+): boolean {
+  return chosen ?? (kind === 'trade' ? preferences.value().tradesInAccounts : true);
 }
 
 /** Lo que suma un lado, con el dinero que se pone. */
@@ -346,7 +423,7 @@ export function tradeLines(
       id: l.id,
       itemId: l.itemId,
       title: l.title,
-      hobby: l.itemId ? undefined : hobby || undefined,
+      hobby: l.itemId ? undefined : l.hobby || hobby || undefined,
       quantity: l.quantity,
       language: l.language ?? undefined,
       unitCents: unit(l) ?? undefined,

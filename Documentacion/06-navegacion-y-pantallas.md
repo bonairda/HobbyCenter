@@ -373,8 +373,8 @@ Solo en el móvil:
 
 ## 0.28.5 · Intercambios, compras conjuntas y precio por idioma ([ADR-203](08-registro-decisiones.md#adr-203) a [ADR-206](08-registro-decisiones.md#adr-206))
 
-- **`/ledger/trades` y `/shop/:slug/ledger/trades` «Intercambios»**, pestaña de «Compras y ventas»: cada uno con lo dado y lo recibido, la diferencia de ese día y la de hoy, y su gráfica. `?new=1` abre la ventana y `?give=` la abre con esa carta.
-- **`/ledger`:** «Compra conjunta», que reparte el total según se escribe. `?buy=1` la abre.
+- **`/ledger/trades` y `/shop/:slug/ledger/trades` «Intercambios»**, pestaña de «Compras y ventas»: cada uno con lo dado y lo recibido, la diferencia de ese día y la de hoy, y su gráfica. `?new=1` abre la ventana y `?give=` la abre con esa carta. Un lado puede ser solo dinero: sale como «Venta» o «Compra» ([ADR-276](08-registro-decisiones.md#adr-276)).
+- **`/ledger`:** «Compra conjunta», que reparte el total según se escribe. `?buy=1` la abre. «Venta conjunta»: varias cosas vendidas por un importe. Al registrar, primero el hobby y el juego ([ADR-277](08-registro-decisiones.md#adr-277)).
 - **«Añadir»** y el menú de cada carta («Lo he cambiado») llevan a las dos.
 - **Ficha de una carta:** precio por idioma, con su enlace a Cardmarket.
 - **`/settings/record` «Al apuntar»:** moneda, idioma, colección, cuentas y reparto.

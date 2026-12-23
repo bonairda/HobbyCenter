@@ -34,6 +34,8 @@ export interface DraftLine {
   /** La línea ya guardada, al corregir. */
   id?: string;
   itemId?: string;
+  /** De qué hobby es, si no está en el catálogo. */
+  hobby?: string;
   title: string;
   detail?: string;
   coverUrl?: string;
@@ -105,6 +107,7 @@ export function worth(l: DraftLine): number | null {
           #trigger="matAutocompleteTrigger"
           maxlength="300"
           autocomplete="off"
+          [disabled]="!ready()"
           [value]="text()"
           (input)="search(box.value)"
           (keydown.enter)="typed($event, box.value, trigger)"
@@ -302,6 +305,10 @@ export class LedgerLines {
   /** aaaa-mm-dd: los precios, de ese día. */
   readonly day = input('');
   readonly hobby = input('');
+  /** El juego, en las cartas. */
+  readonly section = input('');
+  /** Ya se ha dicho dónde buscar (ADR-277). */
+  readonly ready = input(true);
   /** El importe es el de todas las unidades (compra), no el de cada una (intercambio). */
   readonly total = input(false);
   /** Lo que le toca a cada línea en el reparto, en céntimos. */
@@ -378,7 +385,12 @@ export class LedgerLines {
       return;
     }
     this.api
-      .invoke(autocompleteItems, { q, hobby: this.hobby() || undefined, limit: 8 })
+      .invoke(autocompleteItems, {
+        q,
+        hobby: this.hobby() || undefined,
+        section: this.section() || undefined,
+        limit: 8,
+      })
       .then((s) => {
         if (n === this.asked) this.suggestions.set(s);
       })
@@ -399,7 +411,7 @@ export class LedgerLines {
     this.text.set('');
     this.suggestions.set([]);
     if (typeof s === 'string') {
-      this.lines.update((all) => [...all, draft({ title: s })]);
+      this.lines.update((all) => [...all, draft({ title: s, hobby: this.hobby() || undefined })]);
       return;
     }
     const card = s.contentType === 'CARD';
