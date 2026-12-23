@@ -151,7 +151,7 @@ test('móvil: el botón del centro abre lo rápido, y dentro de un hobby solo lo
   await page.screenshot({ path: 'test-results/bar-quick.png' });
   await menu.getByRole('menuitem', { name: 'Videojuegos' }).click();
   await expect(page).toHaveURL(/\/h\/gaming/);
-  await expect(center).toHaveAccessibleName('Rápido de Videojuegos');
+  await expect(center).toHaveAccessibleName('Menú de Videojuegos');
   await center.click();
   // Lo del hobby y nada de los demás (ADR-236)
   await expect(menu.getByRole('menuitem', { name: 'Mi colección' })).toBeInViewport({ ratio: 1 });
@@ -164,7 +164,7 @@ test('móvil: el botón del centro abre lo rápido, y dentro de un hobby solo lo
   await expect(page).toHaveURL(/\/h\/gaming\/catalog/);
   // Eligiendo el juego, los juegos; dentro de uno, lo primero es escanear
   await page.goto('/h/tcg/choose');
-  await expect(center).toHaveAccessibleName(/^Rápido de Juegos de cartas/);
+  await expect(center).toHaveAccessibleName(/^Menú de Juegos de cartas/);
   await center.click();
   await menu.getByRole('menuitem', { name: /Magic/ }).click();
   await expect(page).toHaveURL(/\/h\/tcg\?section=MAGIC/);

@@ -15,7 +15,7 @@ Plantilla:
 
 ## Venta conjunta y operaciones solo por dinero (0.28.22) — 2026-12-23
 
-Un intercambio puede llevar solo dinero en uno de los lados, también en el modo feria, y «Venta conjunta» registra varias ventas de una vez ([ADR-276](08-registro-decisiones.md#adr-276)). Al registrar se elige antes el hobby y el juego, y el modo feria ya no abre la cámara solo ([ADR-277](08-registro-decisiones.md#adr-277)). V133 solo lleva las novedades. Sin deuda.
+Un intercambio puede llevar solo dinero en uno de los lados, también en el modo feria, y «Venta conjunta» registra varias ventas de una vez ([ADR-276](08-registro-decisiones.md#adr-276)). Al registrar se elige antes el hobby y el juego, y el modo feria ya no abre la cámara solo ([ADR-277](08-registro-decisiones.md#adr-277)). En el móvil, el menú del botón central se abre en semicírculo y el botón ya no lleva nombre ([ADR-278](08-registro-decisiones.md#adr-278)). V133 solo lleva las novedades. Sin deuda.
 
 ## Noticias: la página, también de portada (0.28.21) — 2026-12-23
 

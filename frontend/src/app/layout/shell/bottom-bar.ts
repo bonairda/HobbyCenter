@@ -1,12 +1,14 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
+import { ConnectedPosition } from '@angular/cdk/overlay';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
-import { MatMenuModule } from '@angular/material/menu';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { HobbyNav } from '../../api/models/hobby-nav';
 import { AuthService } from '../../core/auth/auth.service';
 import { NavigationService } from '../../core/navigation/navigation.service';
 import { AddMenu } from './add-menu';
+import { FAN_ITEM, fanLayout } from './fan-layout';
 import { MenuTile } from './menu-tiles';
 
 interface BottomEntry {
@@ -20,8 +22,18 @@ interface QuickEntry {
   labelKey?: string;
   icon: string;
   route: string;
-  exact: boolean;
+  section?: string;
+  /** Color del icono (el del hobby). */
+  color?: string | null;
+  exact?: boolean;
+  /** No es una pantalla en la que se está: no se marca. */
+  action?: boolean;
 }
+
+/** El menú sale del centro del botón, que sobresale de la barra. */
+const FROM_BUTTON: ConnectedPosition[] = [
+  { originX: 'center', originY: 'center', overlayX: 'center', overlayY: 'bottom' },
+];
 
 /** En el menú rápido de un hobby, lo que va primero; el resto, en el orden de su menú. */
 const FIRST = ['/scan', '/fair', '/collection', '/tracking', '/wishlist', '/lists', '/releases'];
@@ -40,7 +52,9 @@ const QUICK_HOBBIES = 6;
     RouterLink,
     RouterLinkActive,
     MatIconModule,
-    MatMenuModule,
+    CdkMenu,
+    CdkMenuItem,
+    CdkMenuTrigger,
     TranslocoDirective,
     AddMenu,
   ],
@@ -53,29 +67,24 @@ const QUICK_HOBBIES = 6;
       >
         @for (item of links(); track item.labelKey) {
           @if (item.labelKey === 'nav.profile') {
-            <!-- El del centro, siempre grande: lo rápido del hobby en el que se está o, fuera de ellos,
-                 el menú rápido (ADR-228, ADR-236) -->
-            @if (hobby() ?? choosing(); as h) {
-              <button
-                type="button"
-                class="main"
-                [matMenuTriggerFor]="hobbyMenu"
-                [attr.aria-label]="t('nav.quickOf', { name: h.name })"
-              >
-                <mat-icon>{{ h.icon || 'interests' }}</mat-icon>
-                <span>{{ t('nav.quick') }}</span>
-              </button>
-            } @else {
-              <button
-                type="button"
-                class="main"
-                [matMenuTriggerFor]="quickMenu"
-                [attr.aria-label]="t('nav.quickMenu')"
-              >
-                <mat-icon>apps</mat-icon>
-                <span>{{ t('nav.quick') }}</span>
-              </button>
-            }
+            <!-- El del centro, siempre grande y sin nombre (ADR-278): lo del hobby en el que se está
+                 o, fuera de ellos, el menú rápido (ADR-228, ADR-236) -->
+            <button
+              type="button"
+              class="main"
+              [class.open]="open()"
+              [cdkMenuTriggerFor]="fan"
+              [cdkMenuPosition]="fromButton"
+              (cdkMenuOpened)="opened()"
+              (cdkMenuClosed)="open.set(false)"
+              [attr.aria-label]="
+                here() ? t('nav.quickOf', { name: here()!.name }) : t('nav.quickMenu')
+              "
+            >
+              <mat-icon>{{
+                open() ? 'close' : here() ? here()!.icon || 'interests' : 'apps'
+              }}</mat-icon>
+            </button>
             <hc-add-menu [hobby]="hobby()?.slug ?? null" />
           }
           <a
@@ -88,57 +97,32 @@ const QUICK_HOBBIES = 6;
           </a>
         }
       </nav>
-      <!-- Fuera de la barra: dentro contarían como un botón más -->
-      <mat-menu #hobbyMenu="matMenu" class="hc-grid-menu" yPosition="above">
-        @for (s of choosing()?.sections; track s.code) {
-          <a
-            mat-menu-item
-            [routerLink]="['/h', choosing()!.slug]"
-            [queryParams]="{ section: s.code }"
-          >
-            <mat-icon>{{ choosing()!.icon || 'interests' }}</mat-icon>
-            {{ s.label }}
-          </a>
-        }
-        @for (item of quickHere(); track item.route) {
-          <a
-            mat-menu-item
-            [routerLink]="item.route"
-            routerLinkActive="is-active"
-            ariaCurrentWhenActive="page"
-            [routerLinkActiveOptions]="{ exact: item.exact }"
-          >
-            <mat-icon>{{ item.icon }}</mat-icon>
-            {{ item.label ?? t(item.labelKey!) }}
-          </a>
-        }
-        @if (hobby()?.sections?.length) {
-          <!-- Arriba ya no hay menú (ADR-239): el juego también se cambia desde aquí -->
-          <a mat-menu-item [routerLink]="['/h', hobby()!.slug, 'choose']">
-            <mat-icon>swap_horiz</mat-icon>
-            {{ t('sections.change') }}
-          </a>
-        }
-      </mat-menu>
-      <mat-menu #quickMenu="matMenu" class="hc-grid-menu" yPosition="above">
-        @for (h of quickHobbies(); track h.id) {
-          <a mat-menu-item [routerLink]="h.route">
-            <mat-icon class="hc-hobby-icon" [style.--hc-icon]="h.color">{{ h.icon }}</mat-icon>
-            {{ h.label }}
-          </a>
-        }
-        @for (item of quickPlaces(); track item.id) {
-          <a
-            mat-menu-item
-            [routerLink]="item.route"
-            routerLinkActive="is-active"
-            ariaCurrentWhenActive="page"
-          >
-            <mat-icon>{{ item.icon || 'chevron_right' }}</mat-icon>
-            {{ item.label }}
-          </a>
-        }
-      </mat-menu>
+      <!-- Fuera de la barra: dentro contaría como un botón más. Va por debajo de ella -->
+      @if (open()) {
+        <div class="scrim" animate.leave="scrim-out"></div>
+      }
+      <ng-template #fan>
+        <div cdkMenu class="fan" [style.width.px]="width()" [style.height.px]="height()">
+          @for (item of entries(); track item.route + (item.section ?? ''); let i = $index) {
+            <a
+              cdkMenuItem
+              [routerLink]="item.route"
+              [queryParams]="item.section ? { section: item.section } : null"
+              [routerLinkActive]="item.action ? '' : 'is-active'"
+              ariaCurrentWhenActive="page"
+              [routerLinkActiveOptions]="{ exact: !!item.exact }"
+              [style.--x.px]="spots()[i].x"
+              [style.--y.px]="-spots()[i].y"
+              [style.--i]="i"
+            >
+              <mat-icon [class.hc-hobby-icon]="!!item.color" [style.--hc-icon]="item.color">{{
+                item.icon
+              }}</mat-icon>
+              <span>{{ item.label ?? t(item.labelKey!) }}</span>
+            </a>
+          }
+        </div>
+      </ng-template>
     </ng-container>
   `,
   styles: `
@@ -212,12 +196,9 @@ const QUICK_HOBBIES = 6;
 
         /* El del centro: un botón grande con la chispa que sobresale de la barra */
         &.main {
-          color: var(--mat-sys-primary);
-          font-weight: 600;
-
           mat-icon {
             padding: 13px;
-            margin-top: -32px;
+            margin-top: -20px;
             border-radius: 50%;
             border: 4px solid var(--mat-sys-surface);
             background: var(--hc-spark, var(--mat-sys-primary));
@@ -225,6 +206,95 @@ const QUICK_HOBBIES = 6;
             box-shadow: var(--hc-spark-shadow, var(--mat-sys-level2));
           }
         }
+      }
+    }
+
+    /* Lo de detrás se apaga; la barra y su botón se siguen viendo */
+    .scrim {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      background: color-mix(in srgb, var(--mat-sys-surface) 86%, transparent);
+      backdrop-filter: blur(6px);
+      animation: scrim-in 180ms ease both;
+    }
+    .scrim-out {
+      animation: scrim-in 140ms ease reverse both;
+    }
+    @keyframes scrim-in {
+      from {
+        opacity: 0;
+      }
+    }
+
+    /* El menú en semicírculo: solo se tocan sus entradas, el botón de debajo sigue libre */
+    .fan {
+      position: relative;
+      pointer-events: none;
+      outline: none;
+
+      a {
+        position: absolute;
+        left: calc(50% - 36px);
+        bottom: -37px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        width: 72px;
+        height: 74px;
+        pointer-events: auto;
+        transform: translate(var(--x), var(--y));
+        color: var(--mat-sys-on-surface);
+        font: var(--mat-sys-label-small);
+        text-align: center;
+        text-decoration: none;
+        outline: none;
+        animation: fan-out 260ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+        animation-delay: calc(var(--i) * 14ms);
+      }
+      mat-icon {
+        flex: none;
+        box-sizing: border-box;
+        width: 44px;
+        height: 44px;
+        padding: 10px;
+        border-radius: 50%;
+        background: var(--mat-sys-surface-container-highest);
+        box-shadow: var(--mat-sys-level1);
+      }
+      /* Fuera de .shell, el color del hobby hay que ponerlo aquí */
+      .hc-hobby-icon {
+        color: light-dark(
+          oklch(from var(--hc-icon) min(l, 0.55) c h),
+          oklch(from var(--hc-icon) max(l, 0.72) c h)
+        );
+      }
+      span {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        max-width: 100%;
+        line-height: 13px;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+      }
+      .is-active {
+        font-weight: 600;
+        mat-icon {
+          background: var(--mat-sys-secondary-container);
+          color: var(--mat-sys-on-secondary-container);
+        }
+      }
+      a:focus-visible mat-icon {
+        outline: 2px solid var(--mat-sys-primary);
+        outline-offset: 2px;
+      }
+    }
+    @keyframes fan-out {
+      from {
+        opacity: 0;
+        transform: translate(0, 0) scale(0.4);
       }
     }
   `,
@@ -272,10 +342,66 @@ export class BottomBar {
     }
     return entries.sort((a, b) => rank(a.route) - rank(b.route));
   });
-  protected readonly quickHobbies = computed(() => this.hobbies().slice(0, QUICK_HOBBIES));
-  protected readonly quickPlaces = computed(() =>
-    this.navigation.nav().main.filter((i) => QUICK.has(i.route)),
+
+  /** El hobby del que es el botón del centro. */
+  protected readonly here = computed(() => this.hobby() ?? this.choosing());
+
+  /** Lo que abre el botón del centro, según dónde se esté. */
+  protected readonly entries = computed<QuickEntry[]>(() => {
+    const choosing = this.choosing();
+    if (this.hobby()) {
+      const change: QuickEntry[] = this.hobby()!.sections.length
+        ? // Arriba ya no hay menú (ADR-239): el juego también se cambia desde aquí
+          [
+            {
+              labelKey: 'sections.change',
+              icon: 'swap_horiz',
+              route: `/h/${this.hobby()!.slug}/choose`,
+              action: true,
+            },
+          ]
+        : [];
+      return [...this.quickHere(), ...change];
+    }
+    if (choosing) {
+      return choosing.sections.map((s) => ({
+        label: s.label,
+        icon: choosing.icon || 'interests',
+        route: `/h/${choosing.slug}`,
+        section: s.code,
+        action: true,
+      }));
+    }
+    return [
+      ...this.hobbies()
+        .slice(0, QUICK_HOBBIES)
+        .map((h) => ({
+          label: h.label,
+          icon: h.icon,
+          route: h.route,
+          color: h.color,
+          action: true,
+        })),
+      ...this.navigation
+        .nav()
+        .main.filter((i) => QUICK.has(i.route))
+        .map((i) => ({ label: i.label, icon: i.icon || 'chevron_right', route: i.route })),
+    ];
+  });
+
+  protected readonly fromButton = FROM_BUTTON;
+  protected readonly open = signal(false);
+  /** El ancho de la pantalla al abrir: de él sale el reparto. */
+  protected readonly width = signal(window.innerWidth);
+  protected readonly spots = computed(() => fanLayout(this.entries().length, this.width()));
+  protected readonly height = computed(
+    () => Math.max(0, ...this.spots().map((s) => s.y)) + FAN_ITEM.height / 2,
   );
+
+  protected opened(): void {
+    this.width.set(window.innerWidth);
+    this.open.set(true);
+  }
 
   /** Barra inferior móvil: siempre cinco, en el mismo sitio (ADR-217). Aquí, los enlaces fijos. */
   protected readonly links = computed<BottomEntry[]>(() => [

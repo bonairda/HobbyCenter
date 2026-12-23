@@ -244,7 +244,7 @@ test.describe('escanear en el móvil (ADR-151)', () => {
     const bar = page.locator('.shell__bottom-nav');
     await expect(bar.locator('> *')).toHaveCount(5);
     await page.screenshot({ path: 'test-results/scan-button.png' });
-    await bar.getByRole('button', { name: /^Rápido de/ }).click();
+    await bar.getByRole('button', { name: /^Menú de/ }).click();
     await page.getByRole('menuitem', { name: 'Escanear' }).click();
     await expect(page.locator('.camera.on')).toBeVisible();
     await expect(page.locator('.save-bar button.mat-mdc-unelevated-button')).toBeInViewport({
@@ -258,7 +258,7 @@ test.describe('escanear en el móvil (ADR-151)', () => {
     await expect(bar).toBeVisible();
     // Donde no se escanea, no sale en lo rápido del hobby (ADR-236)
     await page.goto('/h/gaming');
-    await bar.getByRole('button', { name: 'Rápido de Videojuegos' }).click();
+    await bar.getByRole('button', { name: 'Menú de Videojuegos' }).click();
     await expect(page.getByRole('menuitem', { name: 'Catálogo' })).toBeVisible();
     await expect(page.getByRole('menuitem', { name: 'Escanear' })).toHaveCount(0);
   });
@@ -286,7 +286,7 @@ test.describe('escanear en el móvil (ADR-151)', () => {
   }) => {
     await login(page, admin);
     await page.goto('/h/gaming/collection');
-    const quick = page.locator('.shell__bottom-nav').getByRole('button', { name: /Rápido/ });
+    const quick = page.locator('.shell__bottom-nav').getByRole('button', { name: /^Menú de/ });
     await expect(quick).toBeVisible();
     await expect(page.locator('hc-hobby-tabs')).toBeHidden();
     await quick.click();

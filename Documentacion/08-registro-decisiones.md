@@ -3284,3 +3284,10 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 - El modo feria busca solo en su juego, y entra siempre en la mesa: la cámara se enciende con «Escanear cartas».
 
 **Consecuencias:** `hc-card-camera` tiene `autoOpen`; la pantalla de escanear la sigue abriendo sola.
+
+### ADR-278 · El menú del botón central, en semicírculo <a id="adr-278"></a>
+**Contexto:** el botón del centro de la barra del móvil ([ADR-236](#adr-236)) se llamaba «Rápido», que no decía nada, y su menú era una cuadrícula que lo tapaba.
+
+**Decisión:** el botón no lleva nombre a la vista (sí para los lectores de pantalla: «Menú de Videojuegos»). Sus entradas salen de él en semicírculos, con lo primero en el arco más cercano al dedo. Mientras está abierto se apaga lo de detrás, y el botón sigue a la vista convertido en una cruz para cerrar. Vale igual dentro y fuera de un hobby. El reparto lo calcula `fanLayout` con el ancho de la pantalla: ninguna entrada se pisa, se sale ni toca la barra.
+
+**Consecuencias:** es un `cdkMenu`, no un `mat-menu`, que no se puede centrar en su botón; conserva las flechas y Escape. Se quita `hc-grid-menu`. Las entradas no cambian.

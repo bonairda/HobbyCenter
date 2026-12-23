@@ -381,7 +381,7 @@ Solo en el móvil:
 
 ## 0.28.13 a 0.28.15
 
-- **Móvil** ([ADR-239](08-registro-decisiones.md#adr-239)): sin menú de secciones arriba; todo está en el botón central.
+- **Móvil** ([ADR-239](08-registro-decisiones.md#adr-239)): sin menú de secciones arriba; todo está en el botón central, sin nombre y con el menú en semicírculo a su alrededor ([ADR-278](08-registro-decisiones.md#adr-278)).
 - **Catálogo** ([ADR-242](08-registro-decisiones.md#adr-242)): filtro «Cuándo salió».
 - **`/h/:hobby/releases`** ([ADR-244](08-registro-decisiones.md#adr-244)): se llama «Calendario»; al tocar un día se apunta algo.
 - **Paneles** ([ADR-245](08-registro-decisiones.md#adr-245)): uno por categoría del hobby y secciones de dos niveles.

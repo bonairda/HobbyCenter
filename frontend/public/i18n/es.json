@@ -28,10 +28,9 @@
     "onlyMyHobbies": "Solo mis hobbies",
     "hobbySections": "Secciones de {{name}}",
     "sections": "Secciones",
-    "quick": "Rápido",
     "quickMenu": "Menú rápido",
     "more": "Más",
-    "quickOf": "Rápido de {{name}}"
+    "quickOf": "Menú de {{name}}"
   },
   "shell": {
     "menu": "Abrir menú",
