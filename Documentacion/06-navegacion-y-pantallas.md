@@ -318,7 +318,7 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 ## 0.28.4 · Balance, paneles y personalización ([ADR-199](08-registro-decisiones.md#adr-199) a [ADR-202](08-registro-decisiones.md#adr-202))
 
 - **`/ledger` y `/shop/:slug/ledger`:** bloque «Balance» con hoy, ayer, esta semana, este mes u otros días, sus movimientos y «Descargar».
-- **`/dashboards`:** cada panel propio se ve, se edita o se borra (con confirmación) desde su tarjeta. «De otras personas», con «Usar este panel», que también está en `/d/:id`. Se ordenan por valoración o fecha y se filtran por persona y hobby; las estrellas se ponen en `/d/:id` ([ADR-262](08-registro-decisiones.md#adr-262)).
+- **`/dashboards`:** cada panel propio se ve, se edita o se borra (con confirmación) desde su tarjeta. «De otras personas», con «Usar este panel» (o «Abrir mi copia» si ya se usa, [ADR-263](08-registro-decisiones.md#adr-263)), que también está en `/d/:id`. Se ordenan por valoración o fecha y se filtran por persona y hobby; en `/d/:id` se ve con mis datos o con los de su dueño ([ADR-264](08-registro-decisiones.md#adr-264)), se guarda y se valora ([ADR-262](08-registro-decisiones.md#adr-262)).
 - **`/contact`** (menú del avatar, `/login` y `/support`): el correo y el texto de `/admin/settings`, con «Escribir un correo» y «Copiar la dirección» ([ADR-261](08-registro-decisiones.md#adr-261)).
 - **`/admin/news-sources`:** «Fuentes recomendadas» del hobby elegido, con «Añadir e importar» ([ADR-260](08-registro-decisiones.md#adr-260)).
 - **Inicio de un hobby:** «Personalizar» elige sus pestañas y qué bloques salen. En Ajustes → Apariencia, el tamaño de las tarjetas y el ancho de la pantalla.
@@ -337,7 +337,7 @@ La app Android muestra la misma web (mismas rutas y pantallas, [ADR-058](08-regi
 - **Ficha de una carta de One Piece:** «Precio de mercado (TCGplayer)».
 
 ## 0.28.10 · Modo feria ([ADR-227](08-registro-decisiones.md#adr-227))
-- **`/h/:hobby/fair` «Modo feria»** (juegos de cartas): cámara con «Doy» y «Recibo», la última carta con su precio y su aviso, y la diferencia. «Ver» cierra la cámara y enseña la mesa: lo que queda por aclarar, los dos lados, el dinero, el sitio, la persona y «Apuntar intercambio». Arriba, los intercambios de hoy.
+- **`/h/:hobby/fair` «Modo feria»** (juegos de cartas): cámara con «Doy» y «Recibo», la última carta con su precio y su aviso, y la diferencia. «Ver» cierra la cámara y enseña la mesa: lo que queda por aclarar, los dos lados, el dinero, el sitio, la persona y «Registrar intercambio». Arriba, los intercambios de hoy.
 - **Escanear** en un móvil o tableta ocupa toda la pantalla desde que se entra ([ADR-226](08-registro-decisiones.md#adr-226)).
 - **Barra de abajo** ([ADR-228](08-registro-decisiones.md#adr-228)): Inicio, Buscar, el botón grande (Escanear, las secciones del hobby o el menú rápido), Añadir y Perfil, en todas las pantallas.
 - **`/register`:** contraseña repetida, con botón para verla.

@@ -50,7 +50,7 @@ test('modo feria: escanear lo que recibo y apuntar el intercambio @mobile', asyn
     path: `test-results/fair-table-${test.info().project.name}.png`,
     fullPage: true,
   });
-  await page.getByRole('button', { name: 'Apuntar intercambio' }).click();
+  await page.getByRole('button', { name: 'Registrar intercambio' }).click();
   await expect(page.getByText('Hoy: 1 intercambio')).toBeVisible();
   await expect(page.locator('hc-ledger-lines li')).toHaveCount(0);
   await expect(page.getByLabel('Evento o lugar')).toHaveValue('Feria E2E');

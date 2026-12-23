@@ -6,6 +6,8 @@ import { GlobalSearch } from './global-search';
 import { HobbyTabs } from './hobby-tabs';
 import { MenuTile, MenuTiles } from './menu-tiles';
 import { ToTop } from './to-top';
+import { NewVersion } from '../../core/updates/new-version.service';
+import { UpdateButton } from './update-button';
 import { BackService } from '../../core/navigation/back.service';
 import { isSearchShortcut } from './search-shortcut';
 import {
@@ -107,6 +109,7 @@ function rank(list: readonly string[], slug: string): number {
     MenuTiles,
     NgTemplateOutlet,
     ToTop,
+    UpdateButton,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -137,6 +140,8 @@ export class Shell {
   protected readonly offline = inject(ConnectionService).offline;
   /** Cambios guardados en el dispositivo que faltan por enviar (ADR-251). */
   protected readonly waiting = inject(OutboxStatus).waiting;
+  /** Con una versión nueva lista sale su icono en la barra (ADR-265). */
+  protected readonly version = inject(NewVersion);
   private readonly api = inject(Api);
   protected readonly theme = inject(ThemeService);
   protected readonly language = inject(LanguageService);

@@ -43,8 +43,14 @@ test('copiar el panel público de otra persona', async ({ page, request }) => {
   expect(saved.ok()).toBeTruthy();
 
   await login(page, await registerVerified(request));
-  // Se valora desde el propio panel y la lista lo enseña y lo filtra por persona (ADR-262)
+  // Se ve con mis datos, no con los de su dueño, y se puede cambiar (ADR-264)
+  const asked = page.waitForRequest((r) => /widgets\/.*\/data\?.*mine=true/.test(r.url()));
   await page.goto('/d/' + id);
+  await asked;
+  await expect(page.getByRole('radio', { name: 'Con mis datos' })).toBeChecked();
+  await expect(page.getByRole('button', { name: 'Guardar en mis dashboards' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/public-dashboard.png' });
+  // Se valora desde el propio panel y la lista lo enseña y lo filtra por persona (ADR-262)
   await page
     .getByRole('group', { name: 'Tu valoración' })
     .getByRole('button', { name: '5 / 5' })
@@ -63,6 +69,13 @@ test('copiar el panel público de otra persona', async ({ page, request }) => {
     .click();
   await page.waitForURL(/\/dashboards\/(?!.*shared)[0-9a-f-]{36}/);
   expect(page.url()).not.toContain(id);
+  // Ya lo usa: en vez de copiarlo otra vez, abre su copia (ADR-263)
+  const copy = page.url();
+  await page.goto('/d/' + id);
+  await page.getByRole('link', { name: 'Abrir mi copia' }).click();
+  await page.waitForURL(copy);
+  await page.goto('/dashboards');
+  await expect(page.getByRole('button', { name: 'Borrar «' + name + '»' })).toHaveCount(1);
 });
 
 /** El balance del día se ve y se descarga (ADR-199). */
@@ -70,7 +83,7 @@ test('balance del día en compras y ventas', async ({ page, request }) => {
   const me = await registerVerified(request);
   await login(page, me);
   await page.goto('/ledger');
-  await page.getByRole('button', { name: 'Apuntar compra' }).click();
+  await page.getByRole('button', { name: 'Registrar compra' }).click();
   const dialog = page.getByRole('dialog');
   // La ventana pone el cursor al terminar de abrirse: antes, lo escrito iría a parar a otro campo
   const what = dialog.getByRole('combobox', { name: 'Qué es' });

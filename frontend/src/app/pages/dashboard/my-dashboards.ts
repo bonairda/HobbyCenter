@@ -153,7 +153,15 @@ import { Stars } from '../shop/shop-bits';
             </mat-card-content>
             <mat-card-actions>
               <a mat-button [routerLink]="['/d', d.id]">{{ t('dashboard.view') }}</a>
-              <button mat-button (click)="use(d)">{{ t('dashboard.use') }}</button>
+              @if (d.myCopy) {
+                <a mat-button [routerLink]="['/dashboards', d.myCopy]">{{
+                  t('dashboard.openCopy')
+                }}</a>
+              } @else {
+                <button mat-button [disabled]="busy()" (click)="use(d)">
+                  {{ t('dashboard.use') }}
+                </button>
+              }
             </mat-card-actions>
           </mat-card>
         } @empty {
@@ -208,7 +216,7 @@ import { Stars } from '../shop/shop-bits';
             <mat-hint>{{ tp.description }}</mat-hint>
           }
         </mat-form-field>
-        <button mat-flat-button type="submit" [disabled]="!name().trim()">
+        <button mat-flat-button type="submit" [disabled]="!name().trim() || busy()">
           {{ t('dashboard.createAction') }}
         </button>
       </form>
@@ -298,6 +306,8 @@ export class MyDashboards {
   /** Usuario cuyos paneles se ven; '' = de cualquiera. */
   protected readonly owner = signal('');
   protected readonly sharedHobby = signal('');
+  /** Creando uno: otra pulsación no crea otro. */
+  protected readonly busy = signal(false);
   protected readonly templates = signal<TemplateView[]>([]);
   protected readonly hobbies = signal<{ slug: string; name: string }[]>([]);
   protected readonly name = signal('');
@@ -381,6 +391,10 @@ export class MyDashboards {
     try {
       await this.api.invoke(deleteDashboard, { id: d.id });
       this.dashboards.update((list) => list.filter((x) => x.id !== d.id));
+      // Si era la copia de otro, ese se puede volver a usar
+      this.shared.update((list) =>
+        list.map((x) => (x.myCopy === d.id ? { ...x, myCopy: undefined } : x)),
+      );
     } catch (e) {
       this.snack.open(t(problemKey(e)), undefined, { duration: 4000 });
     }
@@ -391,11 +405,14 @@ export class MyDashboards {
   }
 
   private make(body: CreateDashboardRequest): void {
+    if (this.busy()) return;
+    this.busy.set(true);
     this.api
       .invoke(createDashboard, { body })
       .then((d) => this.router.navigate(['/dashboards', d.id]))
       .catch((e) =>
         this.snack.open(this.transloco.translate(problemKey(e)), undefined, { duration: 4000 }),
-      );
+      )
+      .finally(() => this.busy.set(false));
   }
 }

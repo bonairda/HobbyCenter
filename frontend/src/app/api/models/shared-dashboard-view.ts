@@ -6,6 +6,7 @@ export interface SharedDashboardView {
   hobby?: string;
   hobbyName?: string;
   id: string;
+  myCopy?: string;
   name: string;
   ownerDisplayName: string;
   ownerUsername: string;

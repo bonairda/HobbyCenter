@@ -3177,3 +3177,24 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 - El orden acerca la media a 3,5 cuando hay pocos votos, como si hubiera tres más: un único 5 no gana a muchos 4,8. Lo que se enseña es la media real. Sin votos, al final.
 
 **Consecuencias:** un panel que deja de ser público conserva sus votos por si vuelve. Los votos se exportan con los datos de la persona y se borran con su cuenta.
+
+### ADR-263 · Una sola copia de cada panel <a id="adr-263"></a>
+**Contexto:** cada pulsación de «Usar este panel» ([ADR-200](#adr-200)) creaba otra copia igual.
+
+**Decisión:** la copia recuerda de cuál viene (`dashboards.copied_from`), con una como mucho por persona, también si se pulsa dos veces a la vez. Pedirla otra vez devuelve la que ya hay, sin contar para el límite de paneles, y la web enseña «Abrir mi copia». Al borrarla se puede volver a usar.
+
+**Consecuencias:** las copias anteriores se reconocen por nombre, hobby y widgets, y se enlaza la última cambiada; las repetidas no se borran solas, porque pueden estar retocadas.
+
+### ADR-264 · Los paneles ajenos, con mis datos <a id="adr-264"></a>
+**Contexto:** al abrir el panel de otra persona, lo que su dueño tiene en privado salía bloqueado, y no se veía para qué sirve el panel.
+
+**Decisión:** `/d/:id` se rellena con los datos de quien mira (`mine=true` al pedir cada bloque) y se puede cambiar a los de su dueño, que siguen respetando su privacidad ([ADR-038](#adr-038)). «Guardar en mis dashboards» lo copia sin salir de la pantalla ([ADR-263](#adr-263)).
+
+**Consecuencias:** sin sesión se siguen enseñando los del dueño.
+
+### ADR-265 · Icono de versión nueva <a id="adr-265"></a>
+**Contexto:** el aviso de [ADR-226](#adr-226) duraba diez segundos y, si no se pulsaba, la app se recargaba sola al cambiar de pantalla, sin explicar qué pasaba.
+
+**Decisión:** con la versión nueva ya descargada sale un icono parpadeando en la barra de arriba, y ahí sigue hasta que se pulsa (sin parpadeo con el movimiento reducido). Al pulsarlo se ve «Actualizando» a pantalla completa y la app se recarga en la misma página. Si se está guardando algo o hay cartas por reconocer, espera hasta 20 segundos; si no acaba, no recarga y lo dice. Se busca al abrir la app, al volver a ella y cada 5 minutos con ella a la vista. Sustituye al aviso y a la recarga automática de ADR-226.
+
+**Consecuencias:** quien no lo pulse sigue con la versión anterior hasta que vuelva a abrir la app.

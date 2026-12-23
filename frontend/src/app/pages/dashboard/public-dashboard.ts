@@ -1,6 +1,7 @@
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -22,6 +23,7 @@ import { DashboardView } from './dashboard-view';
   imports: [
     RouterLink,
     MatButtonModule,
+    MatButtonToggleModule,
     MatIconModule,
     MatProgressBarModule,
     TranslocoDirective,
@@ -66,9 +68,13 @@ import { DashboardView } from './dashboard-view';
               </div>
             }
           </div>
-          @if (!d.mine && auth.isAuthenticated()) {
+          @if (d.myCopy) {
+            <a mat-flat-button [routerLink]="['/dashboards', d.myCopy]">
+              <mat-icon>dashboard</mat-icon>{{ t('dashboard.openCopy') }}
+            </a>
+          } @else if (!d.mine && auth.isAuthenticated()) {
             <button mat-flat-button [disabled]="copying()" (click)="copy(d)">
-              <mat-icon>content_copy</mat-icon>{{ t('dashboard.use') }}
+              <mat-icon>bookmark_add</mat-icon>{{ t('dashboard.saveMine') }}
             </button>
           }
           @if (d.mine) {
@@ -77,7 +83,24 @@ import { DashboardView } from './dashboard-view';
             >
           }
         </header>
-        <hc-dashboard-view [dashboard]="d" />
+        @if (!d.mine && auth.isAuthenticated()) {
+          <mat-button-toggle-group
+            class="whose"
+            [value]="withMyData()"
+            (change)="withMyData.set($event.value)"
+            [attr.aria-label]="t('dashboard.whose')"
+            hideSingleSelectionIndicator
+          >
+            <mat-button-toggle [value]="true">{{ t('dashboard.withMine') }}</mat-button-toggle>
+            <mat-button-toggle [value]="false">{{
+              t('dashboard.withTheirs', { name: d.ownerDisplayName || d.ownerUsername })
+            }}</mat-button-toggle>
+          </mat-button-toggle-group>
+        }
+        <hc-dashboard-view
+          [dashboard]="d"
+          [withMyData]="!d.mine && auth.isAuthenticated() && withMyData()"
+        />
       } @else {
         <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
       }
@@ -96,6 +119,9 @@ import { DashboardView } from './dashboard-view';
       color: var(--mat-sys-on-surface-variant);
       margin: -8px 0 8px;
     }
+    .whose {
+      margin-bottom: 16px;
+    }
     .rating {
       display: flex;
       flex-wrap: wrap;
@@ -110,21 +136,22 @@ import { DashboardView } from './dashboard-view';
 export class PublicDashboard {
   private readonly api = inject(Api);
   protected readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
   private readonly snack = inject(MatSnackBar);
   private readonly i18n = inject(TranslocoService);
   protected readonly copying = signal(false);
+  /** Se empieza viendo el panel con lo mío: lo del dueño puede ser privado (ADR-264). */
+  protected readonly withMyData = signal(true);
   readonly id = input.required<string>();
   protected readonly dashboard = signal<DashboardModel | null>(null);
   protected readonly notFound = signal(false);
 
-  /** Copia este panel a los míos, con mis datos (ADR-200), y lo abre para retocarlo. */
+  /** Copia este panel a los míos, con mis datos (ADR-200). */
   protected async copy(d: DashboardModel): Promise<void> {
     this.copying.set(true);
     try {
       const mine = await this.api.invoke(createDashboard, { body: { name: d.name, copyOf: d.id } });
       this.snack.open(this.i18n.translate('dashboard.copied'), undefined, { duration: 4000 });
-      await this.router.navigate(['/dashboards', mine.id]);
+      this.dashboard.update((x) => (x?.id === d.id ? { ...x, myCopy: mine.id } : x));
     } catch (e) {
       this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 });
     } finally {

@@ -64,6 +64,7 @@ final class DashboardDtos {
 	 * @param themeAccent color de acento del tema (null = el del hobby o el de la app)
 	 * @param themeTokens resto de tokens del tema: superficie clara y oscura, radio y cabecera
 	 * @param mine lo está viendo su dueño
+	 * @param myCopy la copia que ya tiene quien mira (null = ninguna)
 	 */
 	record DashboardView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String name,
 			String hobby, String hobbyName, String hobbyColor, String part, String partName,
@@ -73,7 +74,7 @@ final class DashboardDtos {
 			@Schema(requiredMode = REQUIRED) boolean mine, @Schema(requiredMode = REQUIRED) String ownerUsername,
 			String ownerDisplayName, @Schema(requiredMode = REQUIRED) int version,
 			@Schema(requiredMode = REQUIRED) List<DashboardWidgetView> widgets, Instant updatedAt,
-			@Schema(requiredMode = REQUIRED) DashboardRatingView rating) {
+			@Schema(requiredMode = REQUIRED) DashboardRatingView rating, UUID myCopy) {
 	}
 
 	/** @param average de 1 a 5, con un decimal (0 sin votos); {@code mine}: lo que ha puesto quien mira */
@@ -89,11 +90,11 @@ final class DashboardDtos {
 			@Schema(requiredMode = REQUIRED) String displayName, @Schema(requiredMode = REQUIRED) int count) {
 	}
 
-	/** Un panel público de otra persona, para verlo o copiarlo. {@code widgets}: sus nombres, en orden. */
+	/** Un panel público de otra persona, para verlo o copiarlo. {@code widgets}: sus nombres, en orden; {@code myCopy}: mi copia, si ya la tengo. */
 	record SharedDashboardView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String name,
 			String hobby, String hobbyName, @Schema(requiredMode = REQUIRED) String ownerUsername,
 			@Schema(requiredMode = REQUIRED) String ownerDisplayName, @Schema(requiredMode = REQUIRED) List<String> widgets,
-			@Schema(requiredMode = REQUIRED) DashboardRatingView rating) {
+			@Schema(requiredMode = REQUIRED) DashboardRatingView rating, UUID myCopy) {
 	}
 
 	record DashboardSummaryView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String name,

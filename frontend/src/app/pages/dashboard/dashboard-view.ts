@@ -226,6 +226,8 @@ export class DashboardView {
   readonly dashboard = input.required<DashboardModel>();
   /** Desde dónde se mira: el hobby en el que se está y, si se divide, su juego. */
   readonly within = input<{ hobby: string; part?: string } | null>(null);
+  /** El panel de otra persona, con mis datos en vez de los suyos (ADR-264). */
+  readonly withMyData = input(false);
   /** Lo pulsado en las categorías; null = lo que ya se tuviera elegido en el hobby. */
   protected readonly picked = signal<string | null>(null);
   /** De qué se enseña lo que no dice de qué es (ADR-256). */
@@ -243,13 +245,19 @@ export class DashboardView {
     },
     { equal: (a, b) => a.hobby === b.hobby && a.part === b.part },
   );
+  /** De dónde salen los datos: cambiar otra cosa del panel (su valoración) no los vuelve a pedir. */
+  private readonly source = computed(
+    () => ({ id: this.dashboard().id, widgets: this.dashboard().widgets }),
+    { equal: (a, b) => a.id === b.id && a.widgets === b.widgets },
+  );
   protected readonly groups = computed(() => groupBySection(this.dashboard().widgets));
   protected readonly data = signal<Record<string, WidgetDataView>>({});
 
   constructor() {
     effect(() => {
-      const d = this.dashboard();
+      const d = this.source();
       const { hobby, part } = this.place();
+      const mine = this.withMyData() || undefined;
       this.language.current();
       untracked(() => {
         const asked = ++this.asked;
@@ -264,6 +272,7 @@ export class DashboardView {
               widgetId: w.id,
               hobby: hobby || undefined,
               part: part || undefined,
+              mine,
             })
             .then((data) => show(w.id, data))
             .catch(() => show(w.id, { widget: w.widget, state: 'UNAVAILABLE' } as WidgetDataView));

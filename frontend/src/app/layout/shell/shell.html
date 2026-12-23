@@ -286,6 +286,10 @@
           </button>
         }
 
+        @defer (when version.ready()) {
+          <hc-update-button />
+        }
+
         @if (auth.me(); as me) {
           <a
             mat-icon-button

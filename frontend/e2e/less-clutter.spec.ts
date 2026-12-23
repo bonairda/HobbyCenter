@@ -21,8 +21,8 @@ test('en el móvil el hobby se elige con un botón y las acciones caben', async 
   await page.getByRole('button', { name: /^Hobby: / }).click();
   await page.getByRole('menuitemradio', { name: 'Juegos de cartas coleccionables' }).click();
   await expect(page).toHaveURL(/hobby=tcg/);
-  await expect(page.getByRole('button', { name: 'Apuntar compra' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Apuntar venta' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Registrar compra' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Registrar venta' })).toBeVisible();
   await page.getByRole('button', { name: 'Más opciones' }).click();
   await expect(page.getByRole('menuitem', { name: 'Traer de mi colección' })).toBeVisible();
   await page.keyboard.press('Escape');

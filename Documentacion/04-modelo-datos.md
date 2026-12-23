@@ -187,7 +187,7 @@ Configuración del módulo `TRACKING`: cada estado de `states` admite `types` y 
 
 ## Dashboard <a id="dashboard"></a>
 
-**dashboards** [F6] *[A][D][V]* — `user_id`, `name varchar(80)`, `hobby_id null`, `is_default bool` (único por usuario entre los no borrados), `visibility` (`PRIVATE, PUBLIC`), `template_id null`, `theme_code null` (null = predeterminado).
+**dashboards** [F6] *[A][D][V]* — `user_id`, `name varchar(80)`, `hobby_id null`, `is_default bool` (único por usuario entre los no borrados), `visibility` (`PRIVATE, PUBLIC`), `template_id null`, `theme_code null` (null = predeterminado), `copied_from null` (el panel ajeno del que es copia; único por usuario entre los no borrados, [ADR-263](08-registro-decisiones.md#adr-263)).
 **dashboard_widgets** [F6] — `id`, `dashboard_id FK` (cascade), `widget_code varchar(50)`, `position int` (orden), `x` (0–11), `y`, `w` (1–12), `h` (1–6), `config jsonb`. `x, y` los calcula el servidor a partir del orden ([ADR-039](08-registro-decisiones.md#adr-039)).
 **dashboard_templates** [F6] *[A]* — `code varchar(50) null único` (plantillas del sistema: `HOME`, `COLLECTOR`), `name_i18n`, `description_i18n`, `hobby_id null`, `layout jsonb` (`[{widget, w, h, config}]` en orden de colocación), `is_public bool`, `author_user_id null`.
 
