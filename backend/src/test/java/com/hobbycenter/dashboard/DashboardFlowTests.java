@@ -236,6 +236,18 @@ class DashboardFlowTests {
 			.extractingPath("$.text")
 			.isEqualTo("Hola");
 
+		// Con los datos de quien mira, nunca los de su dueña (ADR-264)
+		assertThat(send(bob, "GET", "/api/v1/dashboards/%s/widgets/%s/data?mine=true".formatted(dashId, widgetIds.get(0)), null))
+			.bodyJson()
+			.satisfies(json -> {
+				assertThat(json).extractingPath("$.state").isEqualTo("OK");
+				assertThat(json).extractingPath("$.summary.collectionCount").isEqualTo(0);
+			});
+		assertThat(mvc.get().uri("/api/v1/dashboards/%s/widgets/%s/data?mine=true".formatted(dashId, widgetIds.get(0))))
+			.bodyJson()
+			.extractingPath("$.state")
+			.isEqualTo("PRIVATE");
+
 		// Privado: solo para su dueño
 		assertThat(send(ana, "PUT", "/api/v1/me/dashboards/" + dashId, """
 				{"name":"Mi mesa","hobby":"%s","visibility":"PRIVATE","isDefault":true,"widgets":[
@@ -286,6 +298,32 @@ class DashboardFlowTests {
 		// Uno privado no se puede valorar
 		String secret = id(send(ana, "POST", "/api/v1/me/dashboards", "{\"name\":\"Privado\"}"));
 		assertThat(rate(bob, secret, 5)).hasStatus(HttpStatus.NOT_FOUND);
+	}
+
+	/** Usar el mismo panel varias veces no lo repite (ADR-263). */
+	@Test
+	void usingADashboardTwiceKeepsOneCopy() throws Exception {
+		String source = published(ana, "Panel para copiar");
+		String body = "{\"name\":\"Panel para copiar\",\"copyOf\":\"%s\"}".formatted(source);
+		java.util.Set<String> copies = java.util.concurrent.ConcurrentHashMap.newKeySet();
+		try (var pool = java.util.concurrent.Executors.newFixedThreadPool(4)) {
+			var all = java.util.stream.IntStream.range(0, 4)
+				.mapToObj(i -> pool.submit(() -> copies.add(id(send(bob, "POST", "/api/v1/me/dashboards", body)))))
+				.toList();
+			for (var f : all) {
+				f.get();
+			}
+		}
+		assertThat(copies).hasSize(1);
+		String copy = copies.iterator().next();
+		assertThat(send(bob, "GET", "/api/v1/dashboards/" + source, null)).bodyJson().extractingPath("$.myCopy").isEqualTo(copy);
+		assertThat(send(bob, "GET", "/api/v1/shared-dashboards?owner=" + ana.username(), null)).bodyJson()
+			.extractingPath("$[?(@.id=='%s')].myCopy".formatted(source))
+			.asArray()
+			.containsExactly(copy);
+		// Borrada, se puede volver a usar
+		assertThat(send(bob, "DELETE", "/api/v1/me/dashboards/" + copy, null)).hasStatus(HttpStatus.NO_CONTENT);
+		assertThat(id(send(bob, "POST", "/api/v1/me/dashboards", body))).isNotEqualTo(copy);
 	}
 
 	private MvcTestResult rate(LoggedIn who, String dashboard, int stars) {

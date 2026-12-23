@@ -84,27 +84,26 @@ const FAIR = 'hc.ledger.fair';
               [class.fair-on]="fair()"
               (click)="setFair(!fair())"
             >
-              <mat-icon>storefront</mat-icon
-              >{{ t(fair() ? 'fairSale.turnOff' : 'fairSale.turnOn') }}
+              <mat-icon>festival</mat-icon>{{ t(fair() ? 'fairSale.turnOff' : 'fairSale.turnOn') }}
             </button>
           }
           @if (!slug() && !fair() && !phone()) {
             <button mat-button (click)="bring()">
-              <mat-icon>inventory_2</mat-icon>{{ t('ledger.bring') }}
+              <mat-icon>move_to_inbox</mat-icon>{{ t('ledger.bring') }}
             </button>
           }
           @if (!selling()) {
             @if (!phone()) {
               <button mat-stroked-button (click)="buyMany()">
-                <mat-icon>shopping_bag</mat-icon>{{ t('ledger.purchase.new') }}
+                <mat-icon>receipt_long</mat-icon>{{ t('ledger.purchase.new') }}
               </button>
             }
             <button mat-stroked-button (click)="add(true)">
-              <mat-icon>sell</mat-icon>{{ t('ledger.addSale') }}
+              <mat-icon>point_of_sale</mat-icon>{{ t('ledger.addSale') }}
             </button>
           }
           <button mat-flat-button (click)="add(false)">
-            <mat-icon>add</mat-icon>{{ t('ledger.addBuy') }}
+            <mat-icon>add_shopping_cart</mat-icon>{{ t('ledger.addBuy') }}
           </button>
           @if (phone() && !selling()) {
             <!-- Lo que se usa menos, recogido (ADR-257) -->
@@ -117,14 +116,14 @@ const FAIR = 'hc.ledger.fair';
             </button>
             <mat-menu #extra="matMenu">
               <button mat-menu-item (click)="buyMany()">
-                <mat-icon>shopping_bag</mat-icon>{{ t('ledger.purchase.new') }}
+                <mat-icon>receipt_long</mat-icon>{{ t('ledger.purchase.new') }}
               </button>
               @if (!slug() && !fair()) {
                 <button mat-menu-item (click)="bring()">
-                  <mat-icon>inventory_2</mat-icon>{{ t('ledger.bring') }}
+                  <mat-icon>move_to_inbox</mat-icon>{{ t('ledger.bring') }}
                 </button>
                 <button mat-menu-item (click)="setFair(true)">
-                  <mat-icon>storefront</mat-icon>{{ t('fairSale.turnOn') }}
+                  <mat-icon>festival</mat-icon>{{ t('fairSale.turnOn') }}
                 </button>
               }
             </mat-menu>
@@ -409,10 +408,26 @@ const FAIR = 'hc.ledger.fair';
                     <strong [class.up]="l.profitCents > 0" [class.down]="l.profitCents < 0">{{
                       signed(l.profitCents, l.currency)
                     }}</strong>
+                    @if (l.buyCents && l.profitCents) {
+                      <small [class.up]="l.profitCents > 0" [class.down]="l.profitCents < 0"
+                        >({{ l.profitCents > 0 ? '+' : ''
+                        }}{{ percent(l.profitCents, l.buyCents) }})</small
+                      >
+                    }
                   } @else if (!l.soldOn && l.valueCents) {
                     <small>{{
                       t('ledger.worthNow', { amount: fmt(l.valueCents, l.currency) })
                     }}</small>
+                    @if (l.buyCents) {
+                      <!-- Cómo va desde que se compró: el valor se recalcula cada noche -->
+                      <hc-money-delta
+                        gain
+                        [now]="l.valueCents"
+                        [before]="l.buyCents"
+                        [currency]="l.currency"
+                        >{{ t('ledger.sinceBought') }}</hc-money-delta
+                      >
+                    }
                   }
                   @if (!l.soldOn) {
                     <button mat-stroked-button (click)="sell(l)">{{ t('ledger.sell') }}</button>
@@ -428,7 +443,7 @@ const FAIR = 'hc.ledger.fair';
                 <mat-menu #menu="matMenu">
                   @if (l.purchaseId && purchase() !== l.purchaseId) {
                     <button mat-menu-item (click)="purchase.set(l.purchaseId); reloadLots()">
-                      <mat-icon>shopping_bag</mat-icon>{{ t('ledger.purchase.see') }}
+                      <mat-icon>receipt_long</mat-icon>{{ t('ledger.purchase.see') }}
                     </button>
                   }
                   <button mat-menu-item (click)="edit(l)">
@@ -683,9 +698,13 @@ const FAIR = 'hc.ledger.fair';
       .tile.main {
         grid-column: 1 / -1;
       }
+      /* Lo que vale y cómo va, debajo del nombre: al lado lo dejaba sin sitio */
+      .lots li {
+        flex-wrap: wrap;
+      }
       .result {
-        flex-direction: column;
-        align-items: flex-end;
+        order: 1;
+        flex: 1 1 100%;
       }
     }
   `,

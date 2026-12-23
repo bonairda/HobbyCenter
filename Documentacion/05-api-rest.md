@@ -701,7 +701,7 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 | PUT · DELETE | `/dashboards/{id}/rating` | 🔐 | Valorar un panel público ajeno (`{stars}`, 1–5) o quitar la valoración; devuelve la media |
 | GET | `/admin/performance` | `audit.read` | Tiempos de cada dirección, conexiones y avisos internos sin entregar |
 
-`POST /me/dashboards` admite `copyOf`, el id de un panel público.
+`POST /me/dashboards` admite `copyOf`, el id de un panel público. Si ya se tiene una copia, devuelve esa ([ADR-263](08-registro-decisiones.md#adr-263)); `myCopy` la dice en `/dashboards/{id}` y `/shared-dashboards`. Los datos de un bloque admiten `mine=true`: el panel ajeno con lo de quien mira ([ADR-264](08-registro-decisiones.md#adr-264)).
 
 ## 0.28.7 · Cartas escaneadas ([ADR-214](08-registro-decisiones.md#adr-214))
 

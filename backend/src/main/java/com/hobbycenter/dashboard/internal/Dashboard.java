@@ -59,6 +59,9 @@ class Dashboard {
 
 	private UUID templateId;
 
+	/** El panel de otra persona del que es copia (ADR-263); null si no lo es. */
+	private UUID copiedFrom;
+
 	private String themeCode;
 
 	@OneToMany(mappedBy = "dashboard", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -98,6 +101,14 @@ class Dashboard {
 		this.part = part;
 		this.visibility = visibility;
 		this.themeCode = themeCode;
+	}
+
+	UUID getCopiedFrom() {
+		return copiedFrom;
+	}
+
+	void setCopiedFrom(UUID source) {
+		this.copiedFrom = source;
 	}
 
 	void setDefault(boolean value) {

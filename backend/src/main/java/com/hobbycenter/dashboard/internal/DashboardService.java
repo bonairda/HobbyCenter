@@ -100,6 +100,14 @@ class DashboardService {
 	}
 
 	DashboardView create(UUID userId, CreateDashboardRequest r) {
+		if (r.copyOf() != null) {
+			// Una copia por panel y persona, también con dos pulsaciones a la vez (ADR-263)
+			dashboards.lock("dashboard|" + userId);
+			Optional<Dashboard> copy = dashboards.findCopies(userId, List.of(r.copyOf())).stream().findFirst();
+			if (copy.isPresent()) {
+				return view(copy.get(), owner(userId), true);
+			}
+		}
 		entitlements.requireBelowLimit(userId, MAX_DASHBOARDS, dashboards.countByUser(userId));
 		DashboardTemplate template = r.templateId() == null ? null
 				: templates.findById(r.templateId())
@@ -115,6 +123,7 @@ class DashboardService {
 			}
 			Dashboard copy = new Dashboard(userId, r.name().trim(), hobby == null ? null : hobby.id(), null);
 			copy.setPart(part);
+			copy.setCopiedFrom(source.getId());
 			copySlots(userId, copy, hobby, TemplateService.slots(source));
 			if (dashboards.countByUser(userId) == 0) {
 				copy.setDefault(true);
@@ -217,6 +226,7 @@ class DashboardService {
 		dashboards.findAllById(ids).forEach(d -> found.put(d.getId(), d));
 		Map<UUID, PublicUser> owners = users.byIds(found.values().stream().map(Dashboard::getUserId).distinct().toList());
 		Map<UUID, DashboardDtos.DashboardRatingView> rated = ratings.of(ids, userId);
+		Map<UUID, UUID> copies = copies(userId, ids);
 		return ids.stream()
 			.map(found::get)
 			.filter(d -> owners.get(d.getUserId()) != null && users.canSee(owners.get(d.getUserId()), userId, true))
@@ -227,7 +237,7 @@ class DashboardService {
 				return new SharedDashboardView(d.getId(), d.getName(), s.hobby(), s.hobbyName(), owner.username(),
 						displayName(owner),
 						d.getWidgets().stream().map(w -> widgetName(w.getWidgetCode())).distinct().toList(),
-						rated.getOrDefault(d.getId(), DashboardRatings.NONE));
+						rated.getOrDefault(d.getId(), DashboardRatings.NONE), copies.get(d.getId()));
 			})
 			.toList();
 	}
@@ -285,14 +295,15 @@ class DashboardService {
 	}
 
 	@Transactional(readOnly = true)
-	WidgetDataView widgetData(UUID dashboardId, UUID widgetId, String hobby, String part, Optional<UUID> viewer) {
+	WidgetDataView widgetData(UUID dashboardId, UUID widgetId, String hobby, String part, boolean mine,
+			Optional<UUID> viewer) {
 		Dashboard dashboard = visible(dashboardId, viewer);
 		DashboardWidget widget = dashboard.getWidgets()
 			.stream()
 			.filter(w -> w.getId().equals(widgetId))
 			.findFirst()
 			.orElseThrow(() -> ApiException.notFound("Widget"));
-		PublicUser owner = owner(dashboard.getUserId());
+		PublicUser owner = owner(mine ? viewer.orElse(dashboard.getUserId()) : dashboard.getUserId());
 		Optional<WidgetDefinition> def = rules.definition(widget.getWidgetCode());
 		if (def.isEmpty()) {
 			return WidgetDataView.empty(widget.getWidgetCode(), WidgetState.UNAVAILABLE);
@@ -491,7 +502,17 @@ class DashboardService {
 				hobby.map(h -> I18n.resolve(h.name())).orElse(null), hobby.map(HobbySummary::color).orElse(null),
 				scope.partCode(), partName(scope), d.getVisibility().name(), d.isDefault(), d.getThemeCode() == null ? "DEFAULT" : d.getThemeCode(), accent,
 				tokens, owner.id().equals(viewer), owner.username(), owner.displayName(), d.getVersion(), widgets,
-				d.getUpdatedAt(), ratings.of(List.of(d.getId()), viewer).getOrDefault(d.getId(), DashboardRatings.NONE));
+				d.getUpdatedAt(), ratings.of(List.of(d.getId()), viewer).getOrDefault(d.getId(), DashboardRatings.NONE),
+				viewer == null || owner.id().equals(viewer) ? null : copies(viewer, List.of(d.getId())).get(d.getId()));
+	}
+
+	/** Panel de otra persona → mi copia. */
+	private Map<UUID, UUID> copies(UUID userId, List<UUID> sources) {
+		Map<UUID, UUID> out = new HashMap<>();
+		if (!sources.isEmpty()) {
+			dashboards.findCopies(userId, sources).forEach(c -> out.put(c.getCopiedFrom(), c.getId()));
+		}
+		return out;
 	}
 
 	private static String accent(Theme theme) {

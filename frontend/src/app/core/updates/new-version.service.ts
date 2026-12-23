@@ -1,64 +1,45 @@
-import { inject, Injectable, Injector } from '@angular/core';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { NavigationEnd, Router } from '@angular/router';
+import { inject, Injectable, signal } from '@angular/core';
 import { SwUpdate } from '@angular/service-worker';
-import { TranslocoService } from '@jsverse/transloco';
 import { Activity } from '../network/activity';
 
-/** Cada cuánto se mira al volver a la app, como mucho. */
+/** Cada cuánto se mira si hay versión nueva, con la app a la vista. */
 const CHECK_MS = 5 * 60_000;
 
 /**
- * Hay una versión nueva (ADR-226). El móvil abre la que tiene guardada y descarga la nueva por
- * detrás: sin esto no entraba hasta cerrar la app del todo. Se avisa y, si no se pulsa, se pasa a ella
- * al ir a otra pantalla, donde no hay nada a medias.
+ * Hay una versión nueva (ADR-226, ADR-265). El móvil abre la que tiene guardada y descarga la nueva
+ * por detrás: cuando está lista sale un icono en la barra, y al pulsarlo se pasa a ella.
  */
 @Injectable({ providedIn: 'root' })
 export class NewVersion {
   private readonly updates = inject(SwUpdate, { optional: true });
-  private readonly injector = inject(Injector);
-  private readonly busy: (() => boolean)[] = [];
-  private ready = false;
+  private readonly activity = inject(Activity);
+  private readonly tasks: (() => boolean)[] = [];
   private checked = Date.now();
+  /** Descargada y lista para usar. */
+  readonly ready = signal(false);
 
   /** Trabajo en segundo plano que se perdería al recargar. */
   waitFor(working: () => boolean): void {
-    this.busy.push(working);
+    this.tasks.push(working);
   }
 
-  watch(reload: () => void = () => location.reload()): void {
+  /** Se está guardando o leyendo algo que se perdería al recargar. */
+  busy(): boolean {
+    return this.activity.busy() || this.tasks.some((working) => working());
+  }
+
+  watch(): void {
     const updates = this.updates;
     if (!updates?.isEnabled) return;
-    const router = this.injector.get(Router);
-    const snack = this.injector.get(MatSnackBar);
-    const i18n = this.injector.get(TranslocoService);
-    const activity = this.injector.get(Activity);
     updates.versionUpdates.subscribe((e) => {
-      if (e.type !== 'VERSION_READY') return;
-      this.ready = true;
-      snack
-        .open(i18n.translate('updates.ready'), i18n.translate('updates.open'), {
-          duration: 10_000,
-        })
-        .onAction()
-        .subscribe(reload);
+      if (e.type === 'VERSION_READY') this.ready.set(true);
     });
-    let path = pathOf(router.url);
-    router.events.subscribe((e) => {
-      if (!(e instanceof NavigationEnd)) return;
-      const next = pathOf(e.urlAfterRedirects);
-      const moved = next !== path;
-      path = next;
-      if (this.ready && moved && !activity.busy() && !this.busy.some((b) => b())) reload();
-    });
-    document.addEventListener('visibilitychange', () => {
+    const check = () => {
       if (document.visibilityState !== 'visible' || Date.now() - this.checked < CHECK_MS) return;
       this.checked = Date.now();
       void updates.checkForUpdate().catch(() => undefined);
-    });
+    };
+    document.addEventListener('visibilitychange', check);
+    setInterval(check, 60_000);
   }
-}
-
-function pathOf(url: string): string {
-  return url.split(/[?#]/)[0];
 }

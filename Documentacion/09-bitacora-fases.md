@@ -13,6 +13,10 @@ Plantilla:
 
 ---
 
+## Borrar dashboards desde la lista (0.28.18) — 2026-12-23
+
+**Hecho:** «Borrar» en cada tarjeta de `/dashboards`, con confirmación, sin pasar por el editor. «Usar este panel» ya no repite copias ([ADR-263](08-registro-decisiones.md#adr-263)). Un panel ajeno se ve con mis datos y se guarda desde ahí ([ADR-264](08-registro-decisiones.md#adr-264)). Icono en la barra cuando hay versión nueva ([ADR-265](08-registro-decisiones.md#adr-265)). Compras y ventas, con iconos propios de comprar y vender y «Registrar» en vez de «Apuntar»; cada apunte dice cuánto ha subido o bajado desde la compra, en importe y porcentaje.
+
 ## Dispositivo recordado, contacto y paneles valorados (0.28.17) — 2026-12-23
 
 **Hecho:** la verificación en dos pasos puede recordar un dispositivo 30 días y se gestiona en Ajustes → Seguridad ([ADR-258](08-registro-decisiones.md#adr-258)). Las importaciones que un reinicio corta en la cola ya no gastan intentos. En el resumen de administración, el equipo sin verificación y las cuentas suspendidas abren la lista con esas personas. Barra de desplazamiento propia en toda la app ([ADR-259](08-registro-decisiones.md#adr-259)).

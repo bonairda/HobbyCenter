@@ -433,7 +433,7 @@
       "security": "Seguridad",
       "accountGroup": "Cuenta y seguridad",
       "preferences": "Preferencias",
-      "record": "Al apuntar"
+      "record": "Al registrar"
     },
     "profile": {
       "displayName": "Nombre visible",
@@ -797,12 +797,12 @@
       "showAllSessions": "Ver las {{count}} sesiones"
     },
     "record": {
-      "lead": "Lo que sale ya puesto al apuntar compras, ventas, intercambios y cartas, para que tardes menos. Siempre puedes cambiarlo en cada uno.",
+      "lead": "Lo que sale ya puesto al registrar compras, ventas, intercambios y cartas, para que tardes menos. Siempre puedes cambiarlo en cada uno.",
       "currencyHint": "Los precios en otra moneda se pasan a esta con el cambio del día",
       "cardLanguage": "Idioma de mis cartas",
       "cardLanguageHint": "Las cartas que añadas van en este idioma",
       "splitHint": "Cómo se divide lo pagado cuando compras varias cosas juntas",
-      "updateCollection": "Cambiar también mi colección al apuntar",
+      "updateCollection": "Cambiar también mi colección al registrar",
       "tradesInAccounts": "Contar los intercambios en compras y ventas"
     }
   },
@@ -2527,6 +2527,8 @@
     "emptyDashboard": "Este dashboard no tiene widgets.",
     "delete": "Borrar dashboard",
     "deleteConfirm": "¿Borrar este dashboard? No se puede deshacer.",
+    "deleteNamed": "Borrar «{{name}}»",
+    "deleteNamedConfirm": "¿Borrar «{{name}}»? No se puede deshacer.",
     "by": "Dashboard de",
     "notFound": "Dashboard no disponible",
     "notFoundLead": "No existe o su dueño no lo comparte.",
@@ -2573,6 +2575,11 @@
     },
     "templateSharedPending": "Plantilla enviada: se publicará cuando la revise administración.",
     "use": "Usar este panel",
+    "openCopy": "Abrir mi copia",
+    "saveMine": "Guardar en mis dashboards",
+    "whose": "Con los datos de quién",
+    "withMine": "Con mis datos",
+    "withTheirs": "Con los de {{name}}",
     "copied": "Ya es tuyo, con tus datos. Cámbialo como quieras.",
     "shared": "De otras personas",
     "sharedLead": "Paneles públicos: al usarlos se copia el diseño, con tus datos.",
@@ -4578,7 +4585,7 @@
     "list": "Crear una lista",
     "propose": "Proponer algo que falta",
     "purchase": "Compra conjunta",
-    "trade": "Apuntar un intercambio"
+    "trade": "Registrar un intercambio"
   },
   "importHub": {
     "title": "Traer de otras webs",
@@ -4811,18 +4818,18 @@
   "ledger": {
     "more": "Más opciones",
     "title": "Compras y ventas",
-    "lead": "Apunta lo que compras y lo que vendes, y mira cuánto has ganado o perdido.",
-    "leadShop": "Lo que compra y vende la tienda, y cuánto ha ganado o perdido. Los pedidos entregados se apuntan solos.",
+    "lead": "Registra lo que compras y lo que vendes, y mira cuánto has ganado o perdido.",
+    "leadShop": "Lo que compra y vende la tienda, y cuánto ha ganado o perdido. Los pedidos entregados se registran solos.",
     "bring": "Traer de mi colección",
-    "brought": "{count, plural, one {Se ha apuntado # compra de tu colección} other {Se han apuntado # compras de tu colección}}",
+    "brought": "{count, plural, one {Se ha registrado # compra de tu colección} other {Se han registrado # compras de tu colección}}",
     "broughtNone": "No hay nada nuevo que traer: solo se trae lo que tiene precio de compra",
-    "addSale": "Apuntar venta",
-    "addBuy": "Apuntar compra",
+    "addSale": "Registrar venta",
+    "addBuy": "Registrar compra",
     "when": "Año",
     "always": "Desde siempre",
-    "emptyTitle": "Todavía no hay nada apuntado",
-    "empty": "Apunta una compra o una venta, o trae de golpe lo que ya tiene precio en tu colección. Lo que vendas en el mercado se apunta solo.",
-    "emptyShop": "Apunta una compra o una venta. Los pedidos entregados se apuntan solos.",
+    "emptyTitle": "Todavía no hay nada registrado",
+    "empty": "Registra una compra o una venta, o trae de golpe lo que ya tiene precio en tu colección. Lo que vendas en el mercado se registra solo.",
+    "emptyShop": "Registra una compra o una venta. Los pedidos entregados se registran solos.",
     "won": "Has ganado",
     "lost": "Has perdido",
     "margin": "{{percent}} sobre lo que costó.",
@@ -4852,16 +4859,16 @@
     "boughtFor": "comprado por {{amount}}",
     "soldFor": "Vendido por {{amount}}",
     "minusCosts": "gastos: {{amount}}",
+    "sinceBought": "desde la compra",
     "worthNow": "Hoy vale {{amount}}",
     "sell": "Vender",
     "reopen": "No se ha vendido",
     "nothing": "No hay nada que mostrar aquí.",
-    "how": "Los importes son del total de cada apunte. Lo ganado es lo cobrado menos los gastos y lo que costó.",
-    "saleSaved": "Venta apuntada",
-    "buySaved": "Compra apuntada",
+    "how": "Los importes son del total de cada registro. Lo ganado es lo cobrado menos los gastos y lo que costó.",
+    "saleSaved": "Venta registrada",
+    "buySaved": "Compra registrada",
     "deleteConfirm": "¿Borrar «{{title}}» de tus cuentas? No se puede deshacer.",
     "dialog": {
-      "add": "Apuntar",
       "edit": "Corregir",
       "sell": "Vender {{title}}"
     },
@@ -4885,7 +4892,7 @@
     "note": "Nota",
     "takeOut": "Quitarlo también de mi colección",
     "putIn": "Añadirlo también a mi colección",
-    "noSales": "Aún no has apuntado ninguna venta en estas fechas.",
+    "noSales": "Aún no has registrado ninguna venta en estas fechas.",
     "report": {
       "title": "Balance",
       "download": "Descargar",
@@ -4948,7 +4955,7 @@
       "less": "El total es {{amount}} menos que la suma (¿un descuento?): se reparte en proporción.",
       "compare": "Pagas {{paid}} por algo que vale {{value}}.",
       "putIn": "Añadirlo también a mi colección",
-      "saved": "Compra apuntada y repartida",
+      "saved": "Compra registrada y repartida",
       "see": "Ver la compra conjunta",
       "only": "Solo lo de una compra conjunta.",
       "all": "Ver todo"
@@ -4956,9 +4963,9 @@
     "trades": {
       "title": "Intercambios",
       "lead": "Lo que cambias en eventos o con otra gente: se guarda el precio de ese momento y se compara con lo que vale cada parte ahora.",
-      "new": "Apuntar intercambio",
+      "new": "Registrar intercambio",
       "edit": "Corregir intercambio",
-      "saved": "Intercambio apuntado",
+      "saved": "Intercambio registrado",
       "give": "Doy",
       "get": "Recibo",
       "addGiven": "Añadir lo que doy",
@@ -4983,14 +4990,14 @@
       "todayHint": "Con lo que vale hoy cada cosa",
       "search": "Buscar por carta, persona o lugar",
       "emptyTitle": "Todavía no hay intercambios",
-      "empty": "Apunta lo que das y lo que recibes; el precio de cada carta sale solo. Los que cierres en el mercado se apuntan solos.",
+      "empty": "Registra lo que das y lo que recibes; el precio de cada carta sale solo. Los que cierres en el mercado se registran solos.",
       "with": "con {{person}}",
       "more": "Más opciones del intercambio",
       "nowWorth": "ahora {{amount}}",
       "counted": "En compras y ventas",
       "evolution": "Cómo ha ido",
       "chart": "Lo que ha ido valiendo cada parte del intercambio",
-      "tooSoon": "Aún no hay días suficientes para ver cómo va: el precio se apunta cada noche.",
+      "tooSoon": "Aún no hay días suficientes para ver cómo va: el precio se registra cada noche.",
       "deleteConfirm": "¿Borrar este intercambio, también de tus cuentas? Tu colección no cambia. No se puede deshacer."
     }
   },
@@ -5032,8 +5039,11 @@
     "how": "Sale solo: con lo que apuntan otros o estimado con cartas parecidas. Si no te cuadra, apunta el tuyo y tus copias contarán con ese. Tu apunte ayuda a los demás, sin tu nombre."
   },
   "updates": {
-    "ready": "Hay una versión nueva",
-    "open": "Actualizar"
+    "ready": "Hay una versión nueva. Pulsa para actualizar.",
+    "updating": "Actualizando…",
+    "wait": "Un momento: enseguida vuelves a donde estabas.",
+    "later": "Todavía se está guardando algo. Prueba a actualizar en un momento.",
+    "button": "Actualizar a la versión nueva"
   },
   "fairSale": {
     "title": "Modo feria: vender",
@@ -5041,7 +5051,7 @@
     "turnOff": "Salir del modo feria",
     "badge": "Para vender",
     "today": "{count, plural, one {Hoy: 1 vendida} other {Hoy: # vendidas}} · {{amount}}",
-    "lead": "Toca las cartas que te compran y cobra. Quedan apuntadas como vendidas y salen de tu colección.",
+    "lead": "Toca las cartas que te compran y cobra. Quedan registradas como vendidas y salen de tu colección.",
     "pickLead": "Toca las cartas de tu colección que llevas para vender.",
     "which": "Qué cartas ver",
     "taken": "Las que llevo",
@@ -5057,12 +5067,12 @@
     "total": "Cobras",
     "charge": "Cobrar",
     "noMore": "No tienes más copias",
-    "saved": "Venta apuntada: {{amount}}",
+    "saved": "Venta registrada: {{amount}}",
     "fromFair": "¿Solo vendes? Modo feria de tus cartas"
   },
   "fair": {
     "title": "Modo feria",
-    "lead": "Para cambiar cartas cara a cara: escanea lo que das y lo que recibes, y mira al momento quién sale ganando. No toca tu colección hasta que lo apuntas.",
+    "lead": "Para cambiar cartas cara a cara: escanea lo que das y lo que recibes, y mira al momento quién sale ganando. No toca tu colección hasta que lo registras.",
     "fromScan": "¿Vas a cambiar cartas? Modo feria",
     "side": "Lo que escaneas ahora",
     "today": "{count, plural, one {Hoy: 1 intercambio} other {Hoy: # intercambios}}",
@@ -5070,11 +5080,11 @@
     "see": "Ver",
     "start": "Escanea lo que das y cambia a «Recibo»",
     "oneSide": "Falta el otro lado",
-    "save": "Apuntar intercambio",
+    "save": "Registrar intercambio",
     "clear": "Vaciar",
-    "clearConfirm": "¿Vaciar la mesa? No se apunta nada.",
+    "clearConfirm": "¿Vaciar la mesa? No se registra nada.",
     "pending": "{count, plural, one {Falta 1 carta por aclarar} other {Faltan # cartas por aclarar}}",
-    "pendingConfirm": "{count, plural, one {Hay 1 carta sin aclarar: no se apuntará. ¿Seguir?} other {Hay # cartas sin aclarar: no se apuntarán. ¿Seguir?}}",
+    "pendingConfirm": "{count, plural, one {Hay 1 carta sin aclarar: no se registrará. ¿Seguir?} other {Hay # cartas sin aclarar: no se registrarán. ¿Seguir?}}",
     "wished": "¡La buscas! Está en tu lista de deseos",
     "owned": "{count, plural, one {Ya tienes 1} other {Ya tienes #}}",
     "last": "No te quedarán más",

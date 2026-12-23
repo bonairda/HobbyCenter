@@ -73,7 +73,11 @@ export function cents(value: number | string | null | undefined): number | null 
   template: `
     <form *transloco="let t" (ngSubmit)="save()">
       <h2 mat-dialog-title>
-        {{ t('ledger.dialog.' + data.mode, { title: lot.title ?? '' }) }}
+        @if (data.mode === 'add') {
+          {{ t(sold() ? 'ledger.addSale' : 'ledger.addBuy') }}
+        } @else {
+          {{ t('ledger.dialog.' + data.mode, { title: lot.title ?? '' }) }}
+        }
       </h2>
       <mat-dialog-content class="content">
         @if (data.mode !== 'sell') {

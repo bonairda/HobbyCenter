@@ -2527,6 +2527,8 @@
     "emptyDashboard": "This dashboard has no widgets.",
     "delete": "Delete dashboard",
     "deleteConfirm": "Delete this dashboard? This cannot be undone.",
+    "deleteNamed": "Delete “{{name}}”",
+    "deleteNamedConfirm": "Delete “{{name}}”? This cannot be undone.",
     "by": "Dashboard by",
     "notFound": "Dashboard not available",
     "notFoundLead": "It does not exist or its owner does not share it.",
@@ -2573,6 +2575,11 @@
     },
     "templateSharedPending": "Template submitted: it will be published once reviewed.",
     "use": "Use this dashboard",
+    "openCopy": "Open my copy",
+    "saveMine": "Save to my dashboards",
+    "whose": "Whose data",
+    "withMine": "With my data",
+    "withTheirs": "With {{name}}’s",
     "copied": "It is yours now, with your data. Change it as you like.",
     "shared": "From other people",
     "sharedLead": "Public dashboards: using one copies its layout, with your data.",
@@ -4816,8 +4823,8 @@
     "bring": "Bring from my collection",
     "brought": "{count, plural, one {Added # purchase from your collection} other {Added # purchases from your collection}}",
     "broughtNone": "Nothing new to bring: only items with a purchase price are added",
-    "addSale": "Add a sale",
-    "addBuy": "Add a purchase",
+    "addSale": "Record a sale",
+    "addBuy": "Record a purchase",
     "when": "Year",
     "always": "All time",
     "emptyTitle": "Nothing here yet",
@@ -4852,6 +4859,7 @@
     "boughtFor": "bought for {{amount}}",
     "soldFor": "Sold for {{amount}}",
     "minusCosts": "costs: {{amount}}",
+    "sinceBought": "since you bought it",
     "worthNow": "Worth {{amount}} today",
     "sell": "Sell",
     "reopen": "Not sold after all",
@@ -4861,7 +4869,6 @@
     "buySaved": "Purchase saved",
     "deleteConfirm": "Delete “{{title}}” from your books? This can't be undone.",
     "dialog": {
-      "add": "Add",
       "edit": "Edit",
       "sell": "Sell {{title}}"
     },
@@ -5032,8 +5039,11 @@
     "how": "It fills in by itself: from what others noted, or estimated from similar cards. If it looks wrong, note your own and your copies will use it. Your note helps others, without your name."
   },
   "updates": {
-    "ready": "A new version is available",
-    "open": "Update"
+    "ready": "There is a new version. Tap to update.",
+    "updating": "Updating…",
+    "wait": "One moment: you will be right back where you were.",
+    "later": "Something is still being saved. Try updating in a moment.",
+    "button": "Update to the new version"
   },
   "fairSale": {
     "title": "Fair mode: sell",

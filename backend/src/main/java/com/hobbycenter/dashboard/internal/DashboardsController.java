@@ -148,11 +148,15 @@ class DashboardsController {
 		return service.publicDashboard(id, CurrentUser.idIfPresent());
 	}
 
-	/** @param hobby desde dónde se mira (con {@code part}, su juego o categoría): lo general se queda en ello (ADR-256) */
+	/**
+	 * @param hobby desde dónde se mira (con {@code part}, su juego o categoría): lo general se queda en ello (ADR-256)
+	 * @param mine el panel de otra persona, con los datos de quien mira (ADR-264)
+	 */
 	@GetMapping("/dashboards/{id}/widgets/{widgetId}/data")
 	WidgetDataView getWidgetData(@PathVariable UUID id, @PathVariable UUID widgetId,
-			@RequestParam(required = false) String hobby, @RequestParam(required = false) String part) {
-		return service.widgetData(id, widgetId, hobby, part, CurrentUser.idIfPresent());
+			@RequestParam(required = false) String hobby, @RequestParam(required = false) String part,
+			@RequestParam(defaultValue = "false") boolean mine) {
+		return service.widgetData(id, widgetId, hobby, part, mine, CurrentUser.idIfPresent());
 	}
 
 	@GetMapping("/users/{username}/dashboards")

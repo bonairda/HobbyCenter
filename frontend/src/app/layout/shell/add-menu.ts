@@ -40,7 +40,7 @@ import { NavigationService } from '../../core/navigation/navigation.service';
           <mat-icon>cloud_download</mat-icon>{{ t('addMenu.import') }}
         </a>
         <a mat-menu-item routerLink="/ledger" [queryParams]="{ buy: 1 }">
-          <mat-icon>shopping_bag</mat-icon>{{ t('addMenu.purchase') }}
+          <mat-icon>receipt_long</mat-icon>{{ t('addMenu.purchase') }}
         </a>
         <a mat-menu-item routerLink="/ledger/trades" [queryParams]="{ new: 1 }">
           <mat-icon>swap_horiz</mat-icon>{{ t('addMenu.trade') }}

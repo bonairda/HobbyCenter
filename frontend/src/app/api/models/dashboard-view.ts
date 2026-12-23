@@ -10,6 +10,7 @@ export interface DashboardView {
   id: string;
   isDefault: boolean;
   mine: boolean;
+  myCopy?: string;
   name: string;
   ownerDisplayName?: string;
   ownerUsername: string;

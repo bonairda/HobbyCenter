@@ -6,8 +6,9 @@ test('apuntar una compra, venderla y ver lo ganado', async ({ page, request }) =
   const me = await registerVerified(request);
   await login(page, me);
   await page.goto('/ledger');
-  await page.getByRole('button', { name: 'Apuntar compra' }).click();
+  await page.getByRole('button', { name: 'Registrar compra' }).click();
   const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('heading', { name: 'Registrar compra' })).toBeVisible();
   // La ventana pone el cursor al terminar de abrirse: antes, lo escrito iría a parar a otro campo
   const what = dialog.getByRole('combobox', { name: 'Qué es' });
   await expect(what).toBeFocused();
@@ -76,7 +77,7 @@ test('repartir una compra conjunta y apuntar un intercambio', async ({ page, req
   await expect(page.locator('.lots')).toContainText('comprado por 20,00');
 
   await page.getByRole('tab', { name: 'Intercambios' }).click();
-  await page.getByRole('button', { name: 'Apuntar intercambio' }).click();
+  await page.getByRole('button', { name: 'Registrar intercambio' }).click();
   await expect(dialog.locator(':focus')).toBeVisible();
   await add('Añadir lo que doy', 'Lote e2e uno');
   await add('Añadir lo que recibo', 'Lote e2e tres');
