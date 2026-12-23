@@ -13,6 +13,10 @@ Plantilla:
 
 ---
 
+## Noticias de portada (0.28.20) — 2026-12-23
+
+El widget de noticias enseña la última a lo grande y las demás en titulares ([ADR-274](08-registro-decisiones.md#adr-274)). La «x» de las etiquetas de una noticia, centrada: el icono heredaba el tamaño del botón. V131 solo lleva las novedades. Sin deuda.
+
 ## Avisos de cuenta, «Importar» y noticias en bloques (0.28.19) — 2026-12-23
 
 **Hecho:** quien recibe algo del equipo o ve cambiada su cuenta tiene un aviso ([ADR-266](08-registro-decisiones.md#adr-266)). «Importar» está en el menú principal y explica cada opción ([ADR-267](08-registro-decisiones.md#adr-267)). Noticias en bloques, a todo el ancho y con el título entero, también en los dashboards ([ADR-268](08-registro-decisiones.md#adr-268)). Retro, Pastel y Oscuro intenso se ven con cualquier color principal ([ADR-269](08-registro-decisiones.md#adr-269)). Las tarjetas marcan también lo que está en pausa o abandonado, y la importación enseña el estado de cada fila antes de guardar. El mercado se filtra con submenús por hobby y juego ([ADR-270](08-registro-decisiones.md#adr-270)). Comunidades enseña solo las que hay ([ADR-271](08-registro-decisiones.md#adr-271)) y las tarjetas para elegir juego miden todas lo mismo. El servidor ya no recorre el catálogo cada 2 minutos si no ha cambiado, ni apunta en la auditoría cada ficha importada ([ADR-272](08-registro-decisiones.md#adr-272)). La burbuja de avisos cuenta bien los que llegan a la vez, no se congela en el móvil y baja al leer el chat ([ADR-273](08-registro-decisiones.md#adr-273)). Fuera el «cada 60 s» del inicio: el tiempo elegido queda marcado en su menú.

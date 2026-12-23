@@ -3254,3 +3254,10 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 **Decisión:** el número se cuenta al entregarlo, ya confirmado, y solo si la persona está conectada. La web da por muerta una conexión que lleva 60 segundos callada (el servidor da señales cada 25) y abre otra, también al volver a la app. Abrir un hilo publica `InboxThreadRead`, que marca leídos sus avisos y lo dice a las demás pestañas.
 
 **Consecuencias:** `BellTests` recorre todos los tipos: uno nuevo queda probado solo. Una fuente nueva de la bandeja añade su clave a `NotificationStore.markThreadRead`.
+
+### ADR-274 · Las noticias del dashboard, como una portada <a id="adr-274"></a>
+**Contexto:** en los dashboards todas las noticias eran bloques pequeños iguales ([ADR-268](#adr-268)): nada destacaba y no se distinguía de las demás rejillas.
+
+**Decisión:** la última va a lo grande, con el titular sobre su imagen, y las demás son titulares con miniatura, fuente y hace cuánto. Con sitio (520 px del propio bloque) van en dos columnas; si no, una debajo de otra. Los titulares siguen saliendo enteros. Sin imagen, o si la fuente ya no la da, un fondo con el color del tema.
+
+**Consecuencias:** cambia el dibujo del widget de ADR-268; la página de noticias sigue en bloques.

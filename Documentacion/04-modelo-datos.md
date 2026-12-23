@@ -626,6 +626,10 @@ Sin tablas nuevas. `user_items.for_sale boolean`: lo que se lleva a vender, solo
 - `backup_runs` (`kind` `DATABASE` o `FILES`, `finished_at`, `late_checks`): la última copia buena, que escribe `home-backup.sh` ([ADR-252](08-registro-decisiones.md#adr-252)).
 - `widget_definitions.min_h` pasa a 1 en todos ([ADR-253](08-registro-decisiones.md#adr-253)).
 
+## 0.28.20 (V131)
+
+Solo las novedades de la versión.
+
 ## 0.28.19 (V130)
 
 - `features.name_i18n`: nombre de cada función en los dos idiomas ([ADR-266](08-registro-decisiones.md#adr-266)). Plantilla `ACCOUNT_CHANGED` y aviso en la bandeja a quien ya tenía un plan dado a mano.

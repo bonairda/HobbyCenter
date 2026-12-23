@@ -1,4 +1,4 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -11,6 +11,7 @@ import { MoneyChart, MoneyPoint } from '../../shared/money-chart';
 import { MoneyDelta } from '../../shared/money-delta';
 import { MoneyPeriod, periodLabel, periodShort } from '../../shared/money-period';
 import { LanguageService } from '../../core/i18n/language.service';
+import { AgoPipe } from '../../shared/forum-bits';
 import { QuickAdd } from '../../shared/quick-add';
 
 /**
@@ -21,6 +22,7 @@ import { QuickAdd } from '../../shared/quick-add';
   selector: 'hc-widget-body',
   host: { '[class.low]': 'low()', '[class.wide]': '!!data()?.money' },
   imports: [
+    AgoPipe,
     QuickAdd,
     CoverPlaceholder,
     MoneyChart,
@@ -233,33 +235,55 @@ import { QuickAdd } from '../../shared/quick-add';
             @if ((d.news ?? []).length === 0) {
               <p class="muted">{{ t('dashboard.widget.noNews') }}</p>
             } @else {
-              <ul class="news">
-                @for (n of d.news; track n.id) {
-                  <li>
-                    <a [href]="n.url" target="_blank" rel="noopener noreferrer">
-                      @if (n.imageUrl) {
-                        <img
-                          [src]="n.imageUrl"
-                          alt=""
-                          loading="lazy"
-                          referrerpolicy="no-referrer"
-                        />
-                      } @else {
-                        <span class="blank"><mat-icon aria-hidden="true">newspaper</mat-icon></span>
-                      }
-                      <span class="text">
-                        <strong>{{ n.title }}</strong>
-                        <small>{{ n.source }}</small>
-                      </span>
-                    </a>
-                  </li>
-                }
-              </ul>
-              @if (d.news![0].hobby; as hobby) {
-                <a class="more" [routerLink]="['/h', hobby, 'news']">{{
-                  t('dashboard.widget.moreNews')
-                }}</a>
-              }
+              <!-- Como una portada (ADR-274): la última a lo grande y las demás en titulares -->
+              <div class="press">
+                @let top = d.news![0];
+                <a class="lead" [href]="top.url" target="_blank" rel="noopener noreferrer">
+                  @if (top.imageUrl && !broken().has(top.id)) {
+                    <img
+                      [src]="top.imageUrl"
+                      alt=""
+                      loading="lazy"
+                      referrerpolicy="no-referrer"
+                      (error)="fail(top.id)"
+                    />
+                  } @else {
+                    <mat-icon aria-hidden="true">newspaper</mat-icon>
+                  }
+                  <span class="text">
+                    <strong>{{ top.title }}</strong>
+                    <small>{{ top.source }} · {{ top.publishedAt | ago }}</small>
+                  </span>
+                </a>
+                <ul class="headlines">
+                  @for (n of d.news!.slice(1); track n.id) {
+                    <li>
+                      <a [href]="n.url" target="_blank" rel="noopener noreferrer">
+                        <span class="text">
+                          <strong>{{ n.title }}</strong>
+                          <small>{{ n.source }} · {{ n.publishedAt | ago }}</small>
+                        </span>
+                        @if (n.imageUrl && !broken().has(n.id)) {
+                          <img
+                            [src]="n.imageUrl"
+                            alt=""
+                            loading="lazy"
+                            referrerpolicy="no-referrer"
+                            (error)="fail(n.id)"
+                          />
+                        }
+                      </a>
+                    </li>
+                  }
+                  @if (top.hobby; as hobby) {
+                    <li>
+                      <a class="more" [routerLink]="['/h', hobby, 'news']">{{
+                        t('dashboard.widget.moreNews')
+                      }}</a>
+                    </li>
+                  }
+                </ul>
+              </div>
             }
           }
           @case ('ACHIEVEMENTS') {
@@ -584,71 +608,178 @@ import { QuickAdd } from '../../shared/quick-add';
         color: var(--mat-sys-on-surface-variant);
       }
     }
-    /* Noticias en bloques, con el título siempre entero (ADR-268) */
-    .news {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
-      gap: 10px;
+    /* Noticias como una portada (ADR-274): una a lo grande y titulares, todos enteros */
+    :host(:has(.press)) {
+      container-type: inline-size;
+    }
+    .press {
       a {
-        display: flex;
-        flex-direction: column;
-        height: 100%;
-        box-sizing: border-box;
-        overflow: hidden;
         color: inherit;
         text-decoration: none;
-        border: 1px solid var(--mat-sys-outline-variant);
-        border-radius: var(--hc-radius-sm);
-        background: color-mix(in srgb, var(--mat-sys-surface-container-highest) 40%, transparent);
       }
-      a:hover {
-        background: var(--mat-sys-surface-container-high);
-      }
-      img,
-      .blank {
-        flex: none;
-        width: 100%;
-        height: 92px;
-        object-fit: cover;
-        display: grid;
-        place-items: center;
-        background: var(--mat-sys-surface-container-highest);
-        color: var(--mat-sys-on-surface-variant);
+      strong {
+        overflow-wrap: anywhere;
+        text-wrap: pretty;
       }
       .text {
         display: flex;
         flex-direction: column;
         gap: 4px;
-        padding: 8px 10px 10px;
-      }
-      strong {
-        font: var(--mat-sys-title-small);
-        overflow-wrap: anywhere;
-      }
-      small {
-        margin-top: auto;
-        font: var(--mat-sys-label-small);
-        color: var(--mat-sys-on-surface-variant);
+        min-width: 0;
       }
     }
-    /* En una fila no hay alto para la imagen encima: a un lado */
-    :host(.low) .news {
-      grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
-      a {
-        flex-direction: row;
+    .lead {
+      position: relative;
+      display: grid;
+      align-items: end;
+      min-height: 190px;
+      overflow: hidden;
+      border-radius: var(--hc-radius-sm);
+      /* Siempre oscuro, con cualquier tema: el titular va en blanco encima */
+      background: linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--mat-sys-primary) 45%, #0b0d16),
+        #0b0d16
+      );
+      > img,
+      > mat-icon {
+        position: absolute;
       }
-      img,
-      .blank {
-        width: 72px;
-        height: auto;
-        min-height: 64px;
+      > img {
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: scale 0.4s ease;
+      }
+      > mat-icon {
+        top: 6px;
+        right: 6px;
+        width: 88px;
+        height: 88px;
+        font-size: 88px;
+        color: rgb(255 255 255 / 0.14);
+      }
+      &:hover > img {
+        scale: 1.04;
+      }
+      > .text {
+        position: relative;
+        max-height: 100%;
+        box-sizing: border-box;
+        padding: 38px 14px 12px;
+        color: #fff;
+        background: linear-gradient(transparent, rgb(6 8 14 / 0.68) 36px, rgb(6 8 14 / 0.88));
+      }
+      strong {
+        font: var(--mat-sys-title-medium);
+      }
+      small {
+        font: var(--mat-sys-label-small);
+        color: rgb(255 255 255 / 0.86);
+      }
+      &:focus-visible {
+        outline: 2px solid var(--mat-sys-primary);
+        outline-offset: -2px;
+      }
+    }
+    .headlines {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      li + li {
+        border-top: 1px solid var(--mat-sys-outline-variant);
+      }
+      a:not(.more) {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 6px;
+        border-radius: var(--hc-radius-sm);
+      }
+      a:not(.more):hover {
+        background: color-mix(in srgb, var(--mat-sys-primary) 9%, transparent);
       }
       .text {
         flex: 1;
-        min-width: 0;
+      }
+      strong {
+        font: var(--mat-sys-title-small);
+      }
+      small {
+        font: var(--mat-sys-label-small);
+        color: var(--mat-sys-on-surface-variant);
+      }
+      img {
+        flex: none;
+        width: 64px;
+        height: 64px;
+        object-fit: cover;
+        border-radius: var(--hc-radius-sm);
+        background: var(--mat-sys-surface-container-highest);
+      }
+      .more {
+        margin: 0;
+        padding: 10px 6px;
+        color: var(--mat-sys-primary);
+      }
+    }
+    :host(.low) {
+      .lead {
+        min-height: 88px;
+        > .text {
+          padding: 14px 12px 8px;
+          background: rgb(6 8 14 / 0.72);
+        }
+        strong {
+          font: var(--mat-sys-title-small);
+        }
+      }
+      .headlines img {
+        width: 44px;
+        height: 44px;
+      }
+    }
+    /* Con sitio, a dos columnas: la grande ocupa el alto y los titulares van a su lado */
+    @container (min-width: 520px) {
+      .press {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+        gap: 4px 16px;
+      }
+    }
+    @media (min-width: 720px) {
+      @container (min-width: 520px) {
+        .press {
+          flex: 1 1 0;
+          min-height: 0;
+          grid-template-rows: minmax(0, 1fr);
+        }
+        .lead {
+          min-height: 0;
+          > .text {
+            overflow: hidden auto;
+          }
+        }
+        .headlines {
+          min-height: 0;
+          overflow: hidden auto;
+        }
+      }
+      /* En una fila, el alto justo es para el titular */
+      :host(.low) .lead {
+        min-height: 70px;
+        > .text {
+          padding: 5px 12px;
+        }
+        small {
+          display: none;
+        }
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .lead > img {
+        transition: none;
       }
     }
     /* Estantería: la portada manda y el título va debajo */
@@ -799,6 +930,11 @@ export class WidgetBody {
   readonly showStatus = input(false);
   /** Filas que ocupa: con una sola, la versión compacta. */
   readonly rows = input(2);
+  /** Imágenes que la fuente ya no da: se quitan en vez de enseñar el icono roto. */
+  protected readonly broken = signal<ReadonlySet<string>>(new Set());
+  protected fail(id: string): void {
+    this.broken.update((s) => new Set(s).add(id));
+  }
   protected readonly low = computed(() => this.rows() === 1);
   /** Hobby del tablero, si es de uno. */
   readonly hobby = input<string>();
