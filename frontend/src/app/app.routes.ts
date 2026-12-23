@@ -318,17 +318,7 @@ export const routes: Routes = [
       {
         path: 'support',
         canActivate: [authGuard],
-        loadComponent: () => import('./pages/support/support-home').then((m) => m.SupportHome),
-      },
-      {
-        path: 'support/new',
-        canActivate: [authGuard],
-        loadComponent: () => import('./pages/support/support-new').then((m) => m.SupportNew),
-      },
-      {
-        path: 'support/:id',
-        canActivate: [authGuard],
-        loadComponent: () => import('./pages/support/support-ticket').then((m) => m.SupportTicket),
+        loadChildren: () => import('./pages/support/support.routes').then((m) => m.SUPPORT_ROUTES),
       },
       {
         path: 'notifications',
@@ -445,6 +435,12 @@ export const routes: Routes = [
         path: 'admin',
         canActivate: [permissionGuard('admin.access')],
         loadChildren: () => import('./pages/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
+      },
+
+      {
+        path: 'contact',
+        data: OPEN,
+        loadComponent: () => import('./pages/support/contact').then((m) => m.Contact),
       },
 
       // Legal

@@ -11,12 +11,16 @@ import { SharedDashboardView } from '../../models/shared-dashboard-view';
 
 export interface ListSharedDashboards$Params {
   hobby?: string;
+  owner?: string;
+  sort?: 'RATING' | 'RECENT';
 }
 
 export function listSharedDashboards(http: HttpClient, rootUrl: string, params?: ListSharedDashboards$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<SharedDashboardView>>> {
   const rb = new RequestBuilder(rootUrl, listSharedDashboards.PATH, 'get');
   if (params) {
     rb.query('hobby', params.hobby, {});
+    rb.query('owner', params.owner, {});
+    rb.query('sort', params.sort, {});
   }
 
   return http.request(

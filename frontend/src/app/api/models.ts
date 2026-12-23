@@ -117,6 +117,8 @@ export type { CreateIntegrationRequest } from './models/create-integration-reque
 export type { CreateItemRequest } from './models/create-item-request';
 export type { CreateRelationRequest } from './models/create-relation-request';
 export type { CreateSupportTicketRequest } from './models/create-support-ticket-request';
+export type { DashboardRatingRequest } from './models/dashboard-rating-request';
+export type { DashboardRatingView } from './models/dashboard-rating-view';
 export type { DashboardRequest } from './models/dashboard-request';
 export type { DashboardSummaryView } from './models/dashboard-summary-view';
 export type { DashboardView } from './models/dashboard-view';
@@ -448,6 +450,7 @@ export type { SettingsView } from './models/settings-view';
 export type { SettingView } from './models/setting-view';
 export type { SetupCheck } from './models/setup-check';
 export type { SetWishlistResult } from './models/set-wishlist-result';
+export type { SharedDashboardOwnerView } from './models/shared-dashboard-owner-view';
 export type { SharedDashboardView } from './models/shared-dashboard-view';
 export type { ShareTemplateRequest } from './models/share-template-request';
 export type { ShipOrderRequest } from './models/ship-order-request';

@@ -206,6 +206,7 @@
     "listing-exists": "You already have an active listing for this item.",
     "listing-closed": "The listing is no longer active.",
     "listing-reserved": "Cancel the deal in progress first.",
+    "own-dashboard": "You can't rate your own dashboard.",
     "own-listing": "You cannot make offers on your own listings.",
     "offer-exists": "You already have an open offer on this listing.",
     "offer-closed": "This offer is no longer waiting for your answer.",
@@ -1013,8 +1014,10 @@
       "noHistory": "No changes yet.",
       "revert": "Go back to this value",
       "revertConfirm": "Go back to the value {{value}}?",
+      "text": "Text",
       "groups": {
         "catalog": "Catalogue",
+        "contact": "Contact",
         "platform": "Platform",
         "moderation": "Anti-spam and moderation",
         "other": "Other"
@@ -1022,6 +1025,8 @@
       "keys": {
         "catalog.market-price-min-cents": "Lowest price to show, in cents; below it there is a link to Cardmarket",
         "registration.open": "New account sign-up open",
+        "contact.email": "Contact email. Anyone can see it, even without an account; empty to hide it",
+        "contact.text": "Text of the contact page; empty for the default one",
         "moderation.guard_enabled": "Anti-spam and preventive review",
         "moderation.new_account_days": "Days an account counts as new",
         "moderation.first_contributions_review": "First contributions that are reviewed",
@@ -1246,6 +1251,10 @@
       "hobby": "Hobby",
       "url": "Feed URL",
       "urlHint": "RSS or Atom address (http or https).",
+      "suggested": "Recommended sources",
+      "suggestedHint": "Checked: they publish their own RSS. We show the headline, a summary and the link to their site.",
+      "addAndFetch": "Add and import",
+      "addSuggested": "Add and import {{name}}",
       "language": "Language",
       "section": "Game",
       "interval": "Every (minutes)",
@@ -1904,6 +1913,10 @@
       "isDone": "Done",
       "isPending": "Pending",
       "checks": {
+        "contact": {
+          "title": "Contact email",
+          "hint": "Set the address you want people to write to. It is shown on the Contact page."
+        },
         "admins": {
           "title": "Administrator account",
           "hint": "Put your email in BOOTSTRAP_ADMIN_EMAILS, sign up with it and verify the account."
@@ -2563,6 +2576,18 @@
     "copied": "It is yours now, with your data. Change it as you like.",
     "shared": "From other people",
     "sharedLead": "Public dashboards: using one copies its layout, with your data.",
+    "sort": "Sort by",
+    "sorts": {
+      "RATING": "Best rated",
+      "RECENT": "Newest"
+    },
+    "person": "Person",
+    "anyone": "Anyone",
+    "votes": "{count, plural, one {# vote} other {# votes}}",
+    "noVotes": "Not rated yet",
+    "rate": "Your rating",
+    "unrate": "Remove",
+    "noShared": "No public dashboards match these filters.",
     "section": {
       "add": "Add section",
       "empty": "Empty section",
@@ -4293,6 +4318,16 @@
     "average": "Average {{average}} ({count, plural, one {# vote} other {# votes}})",
     "noVotes": "No votes",
     "mine": "Your rating: {{rating}}"
+  },
+  "contact": {
+    "title": "Contact",
+    "lead": "A question, trouble signing in or something to tell us? Write to us and we will reply by email.",
+    "write": "Write an email",
+    "copy": "Copy the address",
+    "copied": "Address copied",
+    "none": "There is no contact email yet.",
+    "support": "You can also use Help and suggestions",
+    "failed": "Could not load. Please try again."
   },
   "support": {
     "title": "Help and suggestions",

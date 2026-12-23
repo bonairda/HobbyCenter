@@ -583,6 +583,10 @@ export type { SaveDashboard$Params as SaveDashboard$Params } from './fn/dashboar
 export { saveDashboard as saveDashboard } from './fn/dashboards-controller/save-dashboard';
 export type { DeleteDashboard$Params as DeleteDashboard$Params } from './fn/dashboards-controller/delete-dashboard';
 export { deleteDashboard as deleteDashboard } from './fn/dashboards-controller/delete-dashboard';
+export type { RateDashboard$Params as RateDashboard$Params } from './fn/dashboards-controller/rate-dashboard';
+export { rateDashboard as rateDashboard } from './fn/dashboards-controller/rate-dashboard';
+export type { ClearDashboardRating$Params as ClearDashboardRating$Params } from './fn/dashboards-controller/clear-dashboard-rating';
+export { clearDashboardRating as clearDashboardRating } from './fn/dashboards-controller/clear-dashboard-rating';
 export type { PreviewWidget$Params as PreviewWidget$Params } from './fn/dashboards-controller/preview-widget';
 export { previewWidget as previewWidget } from './fn/dashboards-controller/preview-widget';
 export type { ListMyDashboards$Params as ListMyDashboards$Params } from './fn/dashboards-controller/list-my-dashboards';
@@ -605,6 +609,8 @@ export type { ListThemes$Params as ListThemes$Params } from './fn/dashboards-con
 export { listThemes as listThemes } from './fn/dashboards-controller/list-themes';
 export type { ListSharedDashboards$Params as ListSharedDashboards$Params } from './fn/dashboards-controller/list-shared-dashboards';
 export { listSharedDashboards as listSharedDashboards } from './fn/dashboards-controller/list-shared-dashboards';
+export type { ListSharedDashboardOwners$Params as ListSharedDashboardOwners$Params } from './fn/dashboards-controller/list-shared-dashboard-owners';
+export { listSharedDashboardOwners as listSharedDashboardOwners } from './fn/dashboards-controller/list-shared-dashboard-owners';
 export type { GetDefaultDashboard$Params as GetDefaultDashboard$Params } from './fn/dashboards-controller/get-default-dashboard';
 export { getDefaultDashboard as getDefaultDashboard } from './fn/dashboards-controller/get-default-dashboard';
 export type { GetDashboard$Params as GetDashboard$Params } from './fn/dashboards-controller/get-dashboard';

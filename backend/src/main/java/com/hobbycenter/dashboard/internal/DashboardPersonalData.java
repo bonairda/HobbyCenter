@@ -54,11 +54,16 @@ class DashboardPersonalData implements PersonalDataContributor {
 				SELECT id, name_i18n, description_i18n, hobby_id, layout, is_public, created_at FROM dashboard_templates
 				WHERE author_user_id = :u ORDER BY created_at
 				""").param("u", userId).query().listOfRows());
+		data.put("ratings", jdbc.sql("SELECT dashboard_id, stars, rated_at FROM dashboard_ratings WHERE user_id = :u ORDER BY rated_at")
+			.param("u", userId)
+			.query()
+			.listOfRows());
 		return data;
 	}
 
 	@ApplicationModuleListener
 	void on(UserAnonymized e) {
+		jdbc.sql("DELETE FROM dashboard_ratings WHERE user_id = :u").param("u", e.userId()).update();
 		jdbc.sql("DELETE FROM dashboards WHERE user_id = :u").param("u", e.userId()).update();
 		jdbc.sql("UPDATE dashboard_templates SET author_user_id = NULL WHERE author_user_id = :u").param("u", e.userId()).update();
 	}

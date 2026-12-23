@@ -79,7 +79,7 @@ Lectura pública (textos resueltos según `Accept-Language`, fallback `es`):
 | GET | `/hobbies/{slug}/content-types/{code}/schema` | 🔓 | Schema publicado (atributos para formularios y filtros) |
 | GET | `/hobbies/{slug}/categories` | 🔓 | Categorías (lista plana con `parentId`) |
 | GET | `/hobbies/{slug}/tags?q=` | 🔓 | Tags (máx. 50) |
-| GET | `/system/settings` | 🔓 | `{registrationOpen, announcement}` |
+| GET | `/system/settings` | 🔓 | `{registrationOpen, contactEmail, contactText}` ([ADR-261](08-registro-decisiones.md#adr-261)) |
 | GET | `/navigation/public` | 🔓 | Menú de visitante (la web ya no lo usa: sin cuenta no hay menú, ADR-130) |
 | GET | `/me/navigation` | 🔐 | Menú compuesto: `{main, hobbies[], user, admin}` |
 
@@ -696,7 +696,9 @@ La gente con gustos parecidos, lo que se tiene en común con alguien y las amist
 |---|---|---|---|
 | GET | `/me/ledger/report?from=&to=&hobby=&currency=` | 🔐 | Balance de esos días (sin fechas, hoy) con sus movimientos, hasta 1.000. 400 `ledger-date-order` |
 | GET | `/shops/{shopId}/ledger/report` | 🔐 equipo | Lo mismo para una tienda |
-| GET | `/shared-dashboards?hobby=` | 🔐 | Paneles públicos de otras personas |
+| GET | `/shared-dashboards?hobby=&owner=&sort=` | 🔐 | Paneles públicos de otras personas, hasta 30; `sort`: `RATING` (de serie) o `RECENT`; `owner`: usuario ([ADR-262](08-registro-decisiones.md#adr-262)) |
+| GET | `/shared-dashboards/owners?hobby=` | 🔐 | Quién tiene paneles públicos, y cuántos |
+| PUT · DELETE | `/dashboards/{id}/rating` | 🔐 | Valorar un panel público ajeno (`{stars}`, 1–5) o quitar la valoración; devuelve la media |
 | GET | `/admin/performance` | `audit.read` | Tiempos de cada dirección, conexiones y avisos internos sin entregar |
 
 `POST /me/dashboards` admite `copyOf`, el id de un panel público.

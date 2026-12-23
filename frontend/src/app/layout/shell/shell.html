@@ -195,7 +195,12 @@
       </ng-template>
     </mat-sidenav>
 
-    <mat-sidenav-content class="shell__content" #scroller>
+    <mat-sidenav-content
+      class="shell__content"
+      #scroller
+      [class.hobby-scroll]="!!currentHobbyColor()"
+      [style.--hc-scroll-to]="currentHobbyColor()"
+    >
       <mat-toolbar class="shell__toolbar">
         @if (auth.isAuthenticated()) {
           <button

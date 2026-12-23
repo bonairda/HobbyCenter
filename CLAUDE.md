@@ -87,6 +87,8 @@
 
 - Pantallas (ADR-239 a ADR-242): sin desplazamiento horizontal (las filas pasan de línea; solo `.hc-table-scroll` en tablas de administración). En el móvil las secciones de un hobby están solo en el botón central. Filtrar por fecha de salida: `hc-release-when`.
 - Paneles (ADR-245): un widget que lee datos pide su alcance a `WidgetScopes`; las categorías de un hobby, a `ItemCatalog.parts`; en el frontend, las secciones con `pages/dashboard/sections.ts`. Todo bloque se ve bien con una sola fila (`rows` = 1) y su icono va en `ICONS` (ADR-253). Un widget que lee datos respeta el juego desde el que se mira (`WidgetScopes.within`, ADR-256).
+- Barra de desplazamiento (ADR-259): solo en `brand.scss`; nunca `scrollbar-width: thin` ni `scrollbar-color` en un componente, que devuelven la del sistema.
+- Contacto (ADR-261): el correo es un ajuste (`contact.email`), nunca un valor en el código. Fuentes de noticias recomendadas (ADR-260), en `pages/admin/suggested-news.ts`: solo webs con RSS propio y condiciones revisadas. Valoraciones y orden de los paneles públicos: `DashboardRatings` (ADR-262).
 - Dispositivo recordado (ADR-258): `TrustedDevices`; algo nuevo que cierre las sesiones de una persona también los olvida (`RefreshTokenService.revokeAll` ya lo hace).
 - Elegir uno de varios (hobby, juego, tipo) es `hc-pick-one`, no chips propios: en el móvil se recoge en un botón (ADR-257).
 - Copias del servidor de casa (ADR-252): quien haga otra copia la apunta en `backup_runs`. Un juego con el código entero impreso se busca en Cardmarket por él: `MarketPrices.BY_NUMBER` (ADR-254).

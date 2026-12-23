@@ -72,10 +72,13 @@ class DashboardService {
 
 	private final WidgetScopes scopes;
 
+	private final DashboardRatings ratings;
+
 	DashboardService(DashboardRepository dashboards, DashboardTemplateRepository templates, WidgetRules rules,
 			WidgetCatalog catalog, WidgetDataService data, HobbyCatalog hobbies, EntitlementService entitlements,
 			UserDirectory users, CollectionInsights insights, Clock clock,
-			WidgetScopes scopes) {
+			WidgetScopes scopes, DashboardRatings ratings) {
+		this.ratings = ratings;
 		this.scopes = scopes;
 		this.dashboards = dashboards;
 		this.templates = templates;
@@ -197,29 +200,70 @@ class DashboardService {
 	DashboardView publicDashboard(UUID id, Optional<UUID> viewer) {
 		Dashboard dashboard = visible(id, viewer);
 		PublicUser owner = owner(dashboard.getUserId());
-		return view(dashboard, owner, owner.id().equals(viewer.orElse(null)));
+		return view(dashboard, owner, viewer.orElse(null));
 	}
 
-	/** Los de otras personas que se pueden ver y copiar (ADR-200); con {@code hobbySlug}, solo los de ese hobby. */
+	/**
+	 * Los de otras personas que se pueden ver y copiar (ADR-200), los mejor valorados o los últimos
+	 * cambiados primero (ADR-262); con {@code hobbySlug} o {@code username}, solo los suyos.
+	 */
 	@Transactional(readOnly = true)
-	List<SharedDashboardView> sharedDashboards(UUID userId, String hobbySlug) {
+	List<SharedDashboardView> sharedDashboards(UUID userId, String hobbySlug, String username, DashboardRatings.Sort sort) {
 		HobbySummary only = hobby(hobbySlug);
-		List<Dashboard> found = dashboards.findShared(userId, org.springframework.data.domain.PageRequest.of(0, 200))
-			.stream()
-			.filter(d -> only == null || only.id().equals(d.getHobbyId()))
-			.toList();
-		Map<UUID, PublicUser> owners = users.byIds(found.stream().map(Dashboard::getUserId).distinct().toList());
-		return found.stream()
+		UUID ownerId = username == null || username.isBlank() ? null
+				: users.byUsername(username).orElseThrow(() -> ApiException.notFound("User")).id();
+		List<UUID> ids = ratings.shared(userId, only == null ? null : only.id(), ownerId, sort);
+		Map<UUID, Dashboard> found = new HashMap<>();
+		dashboards.findAllById(ids).forEach(d -> found.put(d.getId(), d));
+		Map<UUID, PublicUser> owners = users.byIds(found.values().stream().map(Dashboard::getUserId).distinct().toList());
+		Map<UUID, DashboardDtos.DashboardRatingView> rated = ratings.of(ids, userId);
+		return ids.stream()
+			.map(found::get)
 			.filter(d -> owners.get(d.getUserId()) != null && users.canSee(owners.get(d.getUserId()), userId, true))
 			.limit(30)
 			.map(d -> {
 				PublicUser owner = owners.get(d.getUserId());
 				DashboardSummaryView s = summary(d);
 				return new SharedDashboardView(d.getId(), d.getName(), s.hobby(), s.hobbyName(), owner.username(),
-						owner.displayName() == null ? owner.username() : owner.displayName(),
-						d.getWidgets().stream().map(w -> widgetName(w.getWidgetCode())).distinct().toList());
+						displayName(owner),
+						d.getWidgets().stream().map(w -> widgetName(w.getWidgetCode())).distinct().toList(),
+						rated.getOrDefault(d.getId(), DashboardRatings.NONE));
 			})
 			.toList();
+	}
+
+	/** Quién tiene paneles públicos, por nombre. */
+	@Transactional(readOnly = true)
+	List<DashboardDtos.SharedDashboardOwnerView> sharedDashboardOwners(UUID userId, String hobbySlug) {
+		HobbySummary only = hobby(hobbySlug);
+		Map<UUID, Integer> counts = ratings.owners(userId, only == null ? null : only.id());
+		return users.byIds(List.copyOf(counts.keySet()))
+			.values()
+			.stream()
+			.filter(u -> users.canSee(u, userId, true))
+			.map(u -> new DashboardDtos.SharedDashboardOwnerView(u.username(), displayName(u), counts.get(u.id())))
+			.sorted(java.util.Comparator.comparing(DashboardDtos.SharedDashboardOwnerView::displayName,
+					String.CASE_INSENSITIVE_ORDER))
+			.toList();
+	}
+
+	/** Valora un panel público de otra persona; {@code stars} null quita la valoración. */
+	DashboardDtos.DashboardRatingView rate(UUID userId, UUID id, Integer stars) {
+		Dashboard dashboard = visible(id, Optional.of(userId));
+		if (dashboard.getUserId().equals(userId)) {
+			throw ApiException.unprocessable("own-dashboard", "You cannot rate your own dashboard");
+		}
+		if (stars == null) {
+			ratings.clear(id, userId);
+		}
+		else {
+			ratings.rate(id, userId, stars);
+		}
+		return ratings.of(List.of(id), userId).getOrDefault(id, DashboardRatings.NONE);
+	}
+
+	private static String displayName(PublicUser user) {
+		return user.displayName() == null ? user.username() : user.displayName();
 	}
 
 	private String widgetName(String code) {
@@ -425,6 +469,11 @@ class DashboardService {
 	}
 
 	private DashboardView view(Dashboard d, PublicUser owner, boolean mine) {
+		return view(d, owner, mine ? owner.id() : null);
+	}
+
+	/** @param viewer quien lo mira (null = sin sesión) */
+	private DashboardView view(Dashboard d, PublicUser owner, UUID viewer) {
 		WidgetScopes.Scope scope = scopes.of(d);
 		Optional<HobbySummary> hobby = Optional.ofNullable(scope.hobby());
 		Optional<Theme> theme = d.getThemeCode() == null ? Optional.empty()
@@ -441,7 +490,8 @@ class DashboardService {
 		return new DashboardView(d.getId(), d.getName(), hobby.map(HobbySummary::slug).orElse(null),
 				hobby.map(h -> I18n.resolve(h.name())).orElse(null), hobby.map(HobbySummary::color).orElse(null),
 				scope.partCode(), partName(scope), d.getVisibility().name(), d.isDefault(), d.getThemeCode() == null ? "DEFAULT" : d.getThemeCode(), accent,
-				tokens, mine, owner.username(), owner.displayName(), d.getVersion(), widgets, d.getUpdatedAt());
+				tokens, owner.id().equals(viewer), owner.username(), owner.displayName(), d.getVersion(), widgets,
+				d.getUpdatedAt(), ratings.of(List.of(d.getId()), viewer).getOrDefault(d.getId(), DashboardRatings.NONE));
 	}
 
 	private static String accent(Theme theme) {

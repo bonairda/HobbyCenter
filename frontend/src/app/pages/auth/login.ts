@@ -144,6 +144,7 @@ import { isNativeApp } from '../../core/native/platform';
         <div class="links">
           <a routerLink="/forgot-password">{{ t('auth.login.forgot') }}</a>
           <a routerLink="/register">{{ t('auth.login.noAccount') }}</a>
+          <a routerLink="/contact">{{ t('contact.title') }}</a>
         </div>
       }
     </section>

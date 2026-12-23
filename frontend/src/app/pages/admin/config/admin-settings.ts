@@ -20,6 +20,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { problemKey } from '../../../core/errors/problem';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { Dialogs } from '../../../shared/dialogs';
+import { I18nInput, I18nText } from '../../../shared/i18n-input';
 
 /** Valor en edición de un ajuste (según su tipo). */
 interface Draft {
@@ -27,6 +28,8 @@ interface Draft {
   num?: number | null;
   list?: string[];
   map?: Record<string, number | null>;
+  text?: string;
+  texts?: I18nText;
 }
 
 /**
@@ -41,6 +44,7 @@ interface Draft {
     DatePipe,
     JsonPipe,
     FormsModule,
+    I18nInput,
     MatButtonModule,
     MatChipsModule,
     MatFormFieldModule,
@@ -162,6 +166,41 @@ interface Draft {
                       </button>
                     }
                   }
+                  @case ('EMAIL') {
+                    <mat-form-field subscriptSizing="dynamic" class="email">
+                      <input
+                        matInput
+                        type="email"
+                        maxlength="254"
+                        [(ngModel)]="d.text"
+                        [disabled]="!canWrite"
+                        [attr.aria-label]="t('admin.settings.keys.' + s.key)"
+                      />
+                    </mat-form-field>
+                    @if (canWrite) {
+                      <button
+                        mat-stroked-button
+                        (click)="save(s, d.text)"
+                        [disabled]="d.text === s.value"
+                      >
+                        {{ t('common.save') }}
+                      </button>
+                    }
+                  }
+                  @case ('TEXT_I18N') {
+                    <hc-i18n-input
+                      class="wide"
+                      [label]="t('admin.settings.text')"
+                      [multiline]="true"
+                      [required]="false"
+                      [(value)]="d.texts!"
+                    />
+                    @if (canWrite) {
+                      <button mat-stroked-button (click)="save(s, d.texts)">
+                        {{ t('common.save') }}
+                      </button>
+                    }
+                  }
                   @default {
                     <code class="mono">{{ s.value | json }}</code>
                   }
@@ -260,6 +299,9 @@ interface Draft {
     .num {
       width: 140px;
     }
+    .email {
+      flex: 1 1 240px;
+    }
     .wide {
       width: 100%;
       .add {
@@ -352,6 +394,10 @@ export class AdminSettings {
         for (const k of s.definition.options ?? []) map[k] = current[k] ?? null;
         return { map };
       }
+      case 'EMAIL':
+        return { text: typeof v === 'string' ? v : '' };
+      case 'TEXT_I18N':
+        return { texts: { ...((v ?? {}) as I18nText) } };
       default:
         return {};
     }

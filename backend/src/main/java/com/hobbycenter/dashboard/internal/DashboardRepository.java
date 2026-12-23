@@ -21,11 +21,6 @@ interface DashboardRepository extends JpaRepository<Dashboard, UUID> {
 	@Query(value = "SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))) l", nativeQuery = true)
 	Integer lock(@Param("key") String key);
 
-	/** Los públicos de las demás personas, los últimos cambiados primero; vacíos no. */
-	@Query("select d from Dashboard d where d.deletedAt is null and d.visibility = com.hobbycenter.dashboard.internal.Dashboard.Visibility.PUBLIC"
-			+ " and d.userId <> :userId and d.widgets is not empty order by d.updatedAt desc, d.id")
-	List<Dashboard> findShared(@Param("userId") UUID userId, org.springframework.data.domain.Pageable page);
-
 	@Query("select count(d) from Dashboard d where d.deletedAt is null and d.userId = :userId")
 	long countByUser(@Param("userId") UUID userId);
 

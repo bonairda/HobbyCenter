@@ -7,10 +7,13 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Api } from '../../api/api';
 import { createDashboard } from '../../api/fn/dashboards-controller/create-dashboard';
+import { clearDashboardRating } from '../../api/fn/dashboards-controller/clear-dashboard-rating';
 import { getDashboard } from '../../api/fn/dashboards-controller/get-dashboard';
+import { rateDashboard } from '../../api/fn/dashboards-controller/rate-dashboard';
 import { DashboardView as DashboardModel } from '../../api/models/dashboard-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemKey } from '../../core/errors/problem';
+import { Stars } from '../shop/shop-bits';
 import { DashboardView } from './dashboard-view';
 
 /** Dashboard público (/d/:id): visible si su dueño lo publica y su perfil es público (ADR-038). */
@@ -23,6 +26,7 @@ import { DashboardView } from './dashboard-view';
     MatProgressBarModule,
     TranslocoDirective,
     DashboardView,
+    Stars,
   ],
   template: `
     <ng-container *transloco="let t">
@@ -42,6 +46,25 @@ import { DashboardView } from './dashboard-view';
                 · <a [routerLink]="['/h', d.hobby]">{{ d.hobbyName }}</a>
               }
             </p>
+            <div class="rating">
+              <hc-stars [value]="d.rating.average" />
+              <span class="lead">{{
+                d.rating.count
+                  ? d.rating.average + ' · ' + t('dashboard.votes', { count: d.rating.count })
+                  : t('dashboard.noVotes')
+              }}</span>
+            </div>
+            @if (!d.mine && auth.isAuthenticated()) {
+              <div class="rating" role="group" [attr.aria-label]="t('dashboard.rate')">
+                <span>{{ t('dashboard.rate') }}</span>
+                <hc-stars [value]="d.rating.mine" [pickable]="true" (picked)="rate(d, $event)" />
+                @if (d.rating.mine) {
+                  <button mat-button type="button" (click)="rate(d, null)">
+                    {{ t('dashboard.unrate') }}
+                  </button>
+                }
+              </div>
+            }
           </div>
           @if (!d.mine && auth.isAuthenticated()) {
             <button mat-flat-button [disabled]="copying()" (click)="copy(d)">
@@ -73,6 +96,15 @@ import { DashboardView } from './dashboard-view';
       color: var(--mat-sys-on-surface-variant);
       margin: -8px 0 8px;
     }
+    .rating {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 8px;
+      .lead {
+        margin: 0;
+      }
+    }
   `,
 })
 export class PublicDashboard {
@@ -97,6 +129,18 @@ export class PublicDashboard {
       this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 });
     } finally {
       this.copying.set(false);
+    }
+  }
+
+  /** Pone, cambia o quita (null) mi valoración (ADR-262). */
+  protected async rate(d: DashboardModel, stars: number | null): Promise<void> {
+    try {
+      const rating = stars
+        ? await this.api.invoke(rateDashboard, { id: d.id, body: { stars } })
+        : await this.api.invoke(clearDashboardRating, { id: d.id });
+      this.dashboard.update((x) => (x?.id === d.id ? { ...x, rating } : x));
+    } catch (e) {
+      this.snack.open(this.i18n.translate(problemKey(e)), undefined, { duration: 4000 });
     }
   }
 

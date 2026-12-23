@@ -72,13 +72,28 @@ final class DashboardDtos {
 			@Schema(requiredMode = REQUIRED) Map<String, Object> themeTokens,
 			@Schema(requiredMode = REQUIRED) boolean mine, @Schema(requiredMode = REQUIRED) String ownerUsername,
 			String ownerDisplayName, @Schema(requiredMode = REQUIRED) int version,
-			@Schema(requiredMode = REQUIRED) List<DashboardWidgetView> widgets, Instant updatedAt) {
+			@Schema(requiredMode = REQUIRED) List<DashboardWidgetView> widgets, Instant updatedAt,
+			@Schema(requiredMode = REQUIRED) DashboardRatingView rating) {
+	}
+
+	/** @param average de 1 a 5, con un decimal (0 sin votos); {@code mine}: lo que ha puesto quien mira */
+	record DashboardRatingView(@Schema(requiredMode = REQUIRED) double average, @Schema(requiredMode = REQUIRED) int count,
+			Integer mine) {
+	}
+
+	record DashboardRatingRequest(@jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(5) int stars) {
+	}
+
+	/** Alguien con paneles públicos, para filtrar por persona. */
+	record SharedDashboardOwnerView(@Schema(requiredMode = REQUIRED) String username,
+			@Schema(requiredMode = REQUIRED) String displayName, @Schema(requiredMode = REQUIRED) int count) {
 	}
 
 	/** Un panel público de otra persona, para verlo o copiarlo. {@code widgets}: sus nombres, en orden. */
 	record SharedDashboardView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String name,
 			String hobby, String hobbyName, @Schema(requiredMode = REQUIRED) String ownerUsername,
-			@Schema(requiredMode = REQUIRED) String ownerDisplayName, @Schema(requiredMode = REQUIRED) List<String> widgets) {
+			@Schema(requiredMode = REQUIRED) String ownerDisplayName, @Schema(requiredMode = REQUIRED) List<String> widgets,
+			@Schema(requiredMode = REQUIRED) DashboardRatingView rating) {
 	}
 
 	record DashboardSummaryView(@Schema(requiredMode = REQUIRED) UUID id, @Schema(requiredMode = REQUIRED) String name,

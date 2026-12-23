@@ -60,12 +60,14 @@ import { QuickAdd } from '../../shared/quick-add';
                   >{{ t('money.vs.' + m.period + '.same') }}</hc-money-delta
                 >
               </a>
-              <hc-money-chart
-                [compact]="true"
-                [points]="moneyPoints()"
-                [selected]="lastPoint()"
-                [currency]="m.currency"
-              />
+              @if (spent()) {
+                <hc-money-chart
+                  [compact]="true"
+                  [points]="moneyPoints()"
+                  [selected]="lastPoint()"
+                  [currency]="m.currency"
+                />
+              }
             }
           }
           @case ('COLLECTION_VALUE') {
@@ -379,7 +381,6 @@ import { QuickAdd } from '../../shared/quick-add';
       flex-direction: column;
       height: 100%;
       overflow: hidden auto;
-      scrollbar-width: thin;
     }
     /* Vacío: en el centro, para que el hueco no parezca un fallo */
     :host > .muted {
@@ -406,6 +407,11 @@ import { QuickAdd } from '../../shared/quick-add';
           }
         }
       }
+    }
+    /* Sin gráfica que enseñar, la cifra en el centro del bloque */
+    .money:only-child {
+      margin: auto;
+      justify-content: center;
     }
     /* En una fila, la cifra a un lado y la gráfica al otro */
     :host(.low.wide) {
@@ -747,6 +753,8 @@ export class WidgetBody {
     }));
   });
   protected readonly lastPoint = computed(() => this.moneyPoints().at(-1)?.key ?? null);
+  /** Sin un solo gasto, la gráfica es un hueco. */
+  protected readonly spent = computed(() => this.moneyPoints().some((p) => p.cents));
   protected readonly knownPoints = computed(
     () => this.moneyPoints().filter((p) => p.cents !== null).length,
   );

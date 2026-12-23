@@ -57,6 +57,9 @@ type Tab = 'ideas' | 'mine';
         <a mat-stroked-button routerLink="/support/new" [queryParams]="{ kind: 'HELP' }">
           <mat-icon>help</mat-icon>{{ t('support.newHelp') }}
         </a>
+        <a mat-stroked-button routerLink="/contact">
+          <mat-icon>mail</mat-icon>{{ t('contact.title') }}
+        </a>
       </div>
 
       <div class="bar">

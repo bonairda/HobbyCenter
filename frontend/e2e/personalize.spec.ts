@@ -31,7 +31,7 @@ test('copiar el panel público de otra persona', async ({ page, request }) => {
   const name = 'Panel ' + Date.now().toString(36);
   const headers = await memberHeaders(request);
   const created = await request.post('/api/v1/me/dashboards', { headers, data: { name } });
-  const { id } = await created.json();
+  const { id, ownerUsername, ownerDisplayName } = await created.json();
   const saved = await request.put('/api/v1/me/dashboards/' + id, {
     headers,
     data: {
@@ -43,7 +43,19 @@ test('copiar el panel público de otra persona', async ({ page, request }) => {
   expect(saved.ok()).toBeTruthy();
 
   await login(page, await registerVerified(request));
+  // Se valora desde el propio panel y la lista lo enseña y lo filtra por persona (ADR-262)
+  await page.goto('/d/' + id);
+  await page
+    .getByRole('group', { name: 'Tu valoración' })
+    .getByRole('button', { name: '5 / 5' })
+    .click();
+  await expect(page.getByText('5 · 1 voto')).toBeVisible();
   await page.goto('/dashboards');
+  await expect(page.locator('mat-card').filter({ hasText: name })).toContainText('1 voto');
+  await page.getByRole('combobox', { name: 'Persona' }).click();
+  await page.getByRole('option', { name: new RegExp(ownerDisplayName ?? ownerUsername) }).click();
+  await expect(page.locator('mat-card').filter({ hasText: name })).toBeVisible();
+  await page.screenshot({ path: 'test-results/shared-dashboards.png', fullPage: true });
   await page
     .locator('mat-card')
     .filter({ hasText: name })
