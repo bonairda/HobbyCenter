@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Api } from '../../api/api';
@@ -8,7 +9,7 @@ import { DashboardWidgetView } from '../../api/models/dashboard-widget-view';
 import { WidgetDataView } from '../../api/models/widget-data-view';
 import { LanguageService } from '../../core/i18n/language.service';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
-import { SECTION, groupBySection } from './sections';
+import { SECTION, groupBySection, widgetIcon } from './sections';
 import { WidgetBody } from './widget-body';
 
 /**
@@ -17,7 +18,7 @@ import { WidgetBody } from './widget-body';
  */
 @Component({
   selector: 'hc-dashboard-view',
-  imports: [RouterLink, TranslocoDirective, WidgetBody],
+  imports: [MatIconModule, RouterLink, TranslocoDirective, WidgetBody],
   template: `
     <ng-container *transloco="let t">
       @let d = dashboard();
@@ -54,17 +55,24 @@ import { WidgetBody } from './widget-body';
             </header>
           }
           @if (g.widgets.length) {
-            <div class="grid" [class.nested]="g.nested">
+            <div
+              class="grid"
+              [class.nested]="g.nested"
+              [style.--hc-accent]="g.head?.hobbyColor || null"
+            >
               @for (w of g.widgets; track w.id) {
                 <section
-                  class="widget"
+                  class="widget hc-rise"
                   [style.grid-column]="'span ' + w.w"
-                  [style.--h]="w.h"
                   [style.grid-row]="'span ' + w.h"
                 >
                   <!-- Un widget de estado se llama como el suyo: «Jugando», «Viendo»… (ADR-172) -->
-                  <h2>{{ data()[w.id]?.statusLabel || w.name }}</h2>
-                  <hc-widget-body [data]="data()[w.id] ?? null" [hobby]="w.hobby" />
+                  <h2>
+                    <mat-icon aria-hidden="true">{{ icon(w.widget) }}</mat-icon><span>{{
+                      data()[w.id]?.statusLabel || w.name
+                    }}</span>
+                  </h2>
+                  <hc-widget-body [data]="data()[w.id] ?? null" [hobby]="w.hobby" [rows]="w.h" />
                 </section>
               }
             </div>
@@ -116,8 +124,8 @@ import { WidgetBody } from './widget-body';
       display: grid;
       grid-template-columns: repeat(12, minmax(0, 1fr));
       /* El tamaño lo decide quien monta el panel, tenga o no contenido (ADR-196): lo que no cabe se
-         desplaza dentro. Las mismas filas que el editor */
-      grid-auto-rows: 150px;
+         desplaza dentro, y lo que cabe llena el bloque (ADR-253) */
+      grid-auto-rows: 124px;
       grid-auto-flow: row dense;
       gap: 16px;
     }
@@ -127,26 +135,34 @@ import { WidgetBody } from './widget-body';
       min-width: 0;
       padding: 12px 16px;
       border-radius: var(--hc-radius);
-      /* light-dark: el claro u oscuro que eligió la persona, no el del sistema (ADR-240) */
-      background: light-dark(
-        var(--hc-surface, var(--mat-sys-surface-container-low)),
-        var(--hc-surface-dark, var(--mat-sys-surface-container-low))
-      );
-      border: 1px solid var(--mat-sys-outline-variant);
+      --tint: var(--hc-accent, var(--mat-sys-primary));
+      /* light-dark: el claro u oscuro que eligió la persona, no el del sistema (ADR-240). Encima, un
+         velo del color del hobby o del tema */
+      background:
+        linear-gradient(160deg, color-mix(in srgb, var(--tint) 10%, transparent), transparent 55%),
+        light-dark(
+          var(--hc-surface, var(--mat-sys-surface-container-low)),
+          var(--hc-surface-dark, var(--mat-sys-surface-container-low))
+        );
+      border: 1px solid color-mix(in srgb, var(--tint) 22%, var(--mat-sys-outline-variant));
       h2 {
         font: var(--mat-sys-title-small);
         margin: 0 0 8px;
         display: flex;
         align-items: center;
         gap: 8px;
-        /* Punto de color del tema en lugar de la franja superior: más limpio */
-        &::before {
-          content: '';
-          width: 8px;
-          height: 8px;
-          border-radius: 50%;
-          background: var(--hc-accent, var(--mat-sys-primary));
+        span {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        mat-icon {
           flex: none;
+          width: 20px;
+          height: 20px;
+          font-size: 20px;
+          color: color-mix(in srgb, var(--tint) 70%, var(--mat-sys-on-surface));
         }
       }
       hc-widget-body {
@@ -163,8 +179,8 @@ import { WidgetBody } from './widget-body';
         background: var(--hc-accent, var(--mat-sys-primary));
         color: #fff;
         border-radius: var(--hc-radius) var(--hc-radius) 0 0;
-        &::before {
-          background: #fff;
+        mat-icon {
+          color: inherit;
         }
       }
     }
@@ -181,11 +197,10 @@ import { WidgetBody } from './widget-body';
         grid-template-columns: 1fr;
         grid-auto-rows: auto;
       }
-      /* En una columna crece con lo que tiene, sin bajar de su alto ni ocupar toda la pantalla */
+      /* En una columna mide lo que tiene, sin ocupar toda la pantalla (ADR-253) */
       .widget {
         grid-column: 1 / -1 !important;
         grid-row: auto !important;
-        min-height: min(420px, calc(var(--h) * 150px));
         max-height: 420px;
       }
     }
@@ -219,6 +234,8 @@ export class DashboardView {
       });
     });
   }
+
+  protected readonly icon = widgetIcon;
 
   protected title(s: DashboardWidgetView): string {
     return String(s.config['title'] ?? '') || s.partName || s.hobbyName || '';

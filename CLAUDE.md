@@ -86,7 +86,8 @@
 - Hobbies de ver, leer y jugar (ADR-209): por dónde va uno, con `shared/item-progress.ts`; lo que enseña la tarjeta (episodios, tomos…), con `shared/item-facts.ts`. Una unidad de progreso de algo que sigue saliendo declara `ongoing` (ADR-210). La sesión se renueva por turnos entre pestañas (`hc-refresh`, ADR-212).
 
 - Pantallas (ADR-239 a ADR-242): sin desplazamiento horizontal (las filas pasan de línea; solo `.hc-table-scroll` en tablas de administración). En el móvil las secciones de un hobby están solo en el botón central. Filtrar por fecha de salida: `hc-release-when`.
-- Paneles (ADR-245): un widget que lee datos pide su alcance a `WidgetScopes`; las categorías de un hobby, a `ItemCatalog.parts`; en el frontend, las secciones con `pages/dashboard/sections.ts`.
+- Paneles (ADR-245): un widget que lee datos pide su alcance a `WidgetScopes`; las categorías de un hobby, a `ItemCatalog.parts`; en el frontend, las secciones con `pages/dashboard/sections.ts`. Todo bloque se ve bien con una sola fila (`rows` = 1) y su icono va en `ICONS` (ADR-253).
+- Copias del servidor de casa (ADR-252): quien haga otra copia la apunta en `backup_runs`. Un juego con el código entero impreso se busca en Cardmarket por él: `MarketPrices.BY_NUMBER` (ADR-254).
 - Juego de cartas nuevo (ADR-246, ADR-250): un método en `TcgCsvGames`, la opción del atributo, su integración `TCGCSV_*` y sus reglas de mazo en `DeckService.RULES`.
 - Copias (ADR-248, ADR-249): el valor propio de una copia sale de `ValuationService.copyValues`; el sitio es `user_items.location`, no un dato propio.
 - Sin conexión (ADR-251): un cambio que da igual repetir se añade a `canWait` (`core/network/outbox.ts`), y quien lo enseña al momento no lo deshace si `isSavedForLater(e)`. Al arranque de la web (tope de 1050 kB) no se le añade nada que pueda ir con `@defer` o `import()`.

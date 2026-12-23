@@ -618,3 +618,8 @@ Sin tablas nuevas. `user_items.for_sale boolean`: lo que se lleva a vender, solo
 - `user_items.location` varchar(60) ([ADR-249](08-registro-decisiones.md#adr-249)).
 - `item_copies` (`user_id`, `item_id`, `company`, `grade`, `certificate`, `value_cents`, `currency`, `location`, `notes`, `photo_file_ids` jsonb) ([ADR-248](08-registro-decisiones.md#adr-248)). `files.purpose` admite `COPY_PHOTO`.
 - `decks` y `deck_cards` (`zone` `MAIN`, `EXTRA` o `SIDE`; `quantity` 1 a 99) ([ADR-250](08-registro-decisiones.md#adr-250)).
+
+## 0.28.16 (V126 y V127)
+
+- `backup_runs` (`kind` `DATABASE` o `FILES`, `finished_at`, `late_checks`): la última copia buena, que escribe `home-backup.sh` ([ADR-252](08-registro-decisiones.md#adr-252)).
+- `widget_definitions.min_h` pasa a 1 en todos ([ADR-253](08-registro-decisiones.md#adr-253)).

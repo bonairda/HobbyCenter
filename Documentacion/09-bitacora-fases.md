@@ -13,6 +13,15 @@ Plantilla:
 
 ---
 
+## Dashboards compactos, copias vigiladas y Cardmarket (0.28.16) — 2026-12-23
+
+**Hecho:**
+- **Copias** ([ADR-252](08-registro-decisiones.md#adr-252)): arrancan siempre, no guardan copias vacías y avisan si faltan.
+- **Dashboards** ([ADR-253](08-registro-decisiones.md#adr-253)): 1 de alto en todos los bloques, menos espacio en blanco y otro aspecto.
+- **Cardmarket** ([ADR-254](08-registro-decisiones.md#adr-254)): las cartas de One Piece se buscan por su número.
+
+**Pendiente:** comprobar a mano el enlace a Cardmarket, que no admite accesos automáticos.
+
 ## Calendario, paneles, más hobbies y colección a fondo (0.28.13 a 0.28.15) — 2026-12-22
 
 **Hecho:**

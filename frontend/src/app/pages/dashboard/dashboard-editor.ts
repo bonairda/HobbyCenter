@@ -32,7 +32,7 @@ import { WidgetDataView } from '../../api/models/widget-data-view';
 import { WidgetOptionView } from '../../api/models/widget-option-view';
 import { problemKey } from '../../core/errors/problem';
 import { NavigationService } from '../../core/navigation/navigation.service';
-import { SECTION, Scope, isNested, scopesOf } from './sections';
+import { SECTION, Scope, isNested, scopesOf, widgetIcon } from './sections';
 import { WidgetBody } from './widget-body';
 import { MONEY_PERIODS } from '../../shared/money-period';
 import { Dialogs } from '../../shared/dialogs';
@@ -55,6 +55,8 @@ interface HobbyOption {
 }
 
 const WIDTHS = [3, 4, 6, 8, 12];
+/** Cada ancho, como parte de la fila: se entiende mejor que las columnas. */
+const FRACTIONS: Record<number, string> = { 3: '¼', 4: '⅓', 6: '½', 8: '⅔', 12: '1' };
 const HEIGHTS = [1, 2, 3, 4];
 
 /**
@@ -153,7 +155,7 @@ const HEIGHTS = [1, 2, 3, 4];
           <mat-menu #add="matMenu">
             @for (o of plainOptions(); track o.code) {
               <button mat-menu-item (click)="addWidget(o)" [disabled]="!!o.unavailable">
-                <span>{{ o.name }}</span>
+                <mat-icon>{{ icon(o.code) }}</mat-icon><span>{{ o.name }}</span>
                 @if (o.unavailable) {
                   <small class="reason">· {{ t('dashboard.unavailable.' + o.unavailable) }}</small>
                 }
@@ -269,12 +271,13 @@ const HEIGHTS = [1, 2, 3, 4];
                 class="widget"
                 cdkDrag
                 [style.grid-column]="'span ' + w.w"
-                [style.grid-row]="'span ' + w.h"
+                [style.grid-row]="'span ' + (configuring() === w.key ? max(w.h, 2) : w.h)"
               >
                 <div class="bar">
                   <mat-icon cdkDragHandle class="handle" [matTooltip]="t('dashboard.drag')"
                     >drag_indicator</mat-icon
                   >
+                  <mat-icon class="kind" aria-hidden="true">{{ icon(w.widget) }}</mat-icon>
                   <h2>{{ w.name }}</h2>
                   <button
                     mat-icon-button
@@ -288,15 +291,25 @@ const HEIGHTS = [1, 2, 3, 4];
                       <span>{{ t('dashboard.width') }}</span>
                       <div>
                         @for (v of widths(w); track v) {
-                          <button mat-button [class.on]="v === w.w" (click)="resize(w, v, w.h)">
-                            {{ v }}
+                          <button
+                            mat-button
+                            [class.on]="v === w.w"
+                            [attr.aria-pressed]="v === w.w"
+                            (click)="resize(w, v, w.h)"
+                          >
+                            {{ fraction(v) }}
                           </button>
                         }
                       </div>
                       <span>{{ t('dashboard.height') }}</span>
                       <div>
                         @for (v of heights(w); track v) {
-                          <button mat-button [class.on]="v === w.h" (click)="resize(w, w.w, v)">
+                          <button
+                            mat-button
+                            [class.on]="v === w.h"
+                            [attr.aria-pressed]="v === w.h"
+                            (click)="resize(w, w.w, v)"
+                          >
                             {{ v }}
                           </button>
                         }
@@ -384,7 +397,7 @@ const HEIGHTS = [1, 2, 3, 4];
                     }
                   </div>
                 } @else {
-                  <hc-widget-body [data]="w.data" [showStatus]="true" />
+                  <hc-widget-body [data]="w.data" [rows]="w.h" [showStatus]="w.h > 1" />
                 }
               </section>
             }
@@ -488,7 +501,8 @@ const HEIGHTS = [1, 2, 3, 4];
     .grid {
       display: grid;
       grid-template-columns: repeat(12, minmax(0, 1fr));
-      grid-auto-rows: minmax(150px, auto);
+      /* Las de la vista (124px) más lo que ocupan de más los botones: se ve como va a quedar */
+      grid-auto-rows: 144px;
       grid-auto-flow: row dense;
       gap: 12px;
     }
@@ -546,6 +560,14 @@ const HEIGHTS = [1, 2, 3, 4];
         text-overflow: ellipsis;
         white-space: nowrap;
       }
+    }
+    .kind {
+      flex: none;
+      width: 20px;
+      height: 20px;
+      margin-right: 6px;
+      font-size: 20px;
+      color: var(--mat-sys-on-surface-variant);
     }
     .handle {
       cursor: move;
@@ -626,9 +648,12 @@ const HEIGHTS = [1, 2, 3, 4];
     @media (max-width: 719px) {
       .grid {
         grid-template-columns: 1fr;
+        grid-auto-rows: auto;
       }
       .widget {
         grid-column: 1 / -1 !important;
+        grid-row: auto !important;
+        max-height: 420px;
       }
     }
   `,
@@ -870,6 +895,9 @@ export class DashboardEditor {
     )?.code;
   }
 
+  protected readonly icon = widgetIcon;
+  protected readonly max = Math.max;
+  protected fraction = (columns: number): string => FRACTIONS[columns] ?? String(columns);
   protected readonly moneyPeriods = MONEY_PERIODS;
 
   protected schema(w: EditWidget): Record<string, unknown> {

@@ -139,9 +139,13 @@ export function ticks(min: number, max: number): number[] {
       grid-template-columns: auto 1fr;
       gap: 4px 8px;
       &.compact {
+        /* Llena el alto que le den */
+        height: 100%;
         grid-template-columns: 1fr;
+        grid-template-rows: 1fr auto;
         .area {
-          height: 72px;
+          height: auto;
+          min-height: 40px;
         }
         .labels {
           grid-column: 1;

@@ -160,7 +160,7 @@ La carpeta `Servidor` del proyecto tiene un acceso de doble clic para cada cosa,
 | Entrar con Google | `google` |
 | Actualizar a lo último de `main`, con copia antes | `update` |
 
-**Copias:** automáticas, en `hobbycenter-home\backups` dentro de tu carpeta de usuario. De la base de datos se guardan las de los **3 últimos días** con copia, la más reciente de cada uno; las demás se borran solas. Si hace falta conservar una, moverla a otra carpeta. Si están en el mismo disco que los datos, una avería se lleva las dos cosas: usar `Servidor\Cambiar carpeta de copias` o mover los datos (abajo). Guardar también `hobbycenter-home\.env` en un sitio seguro: sin sus claves no se descifran algunos datos. Contiene secretos, no lo compartas.
+**Copias:** automáticas, en `hobbycenter-home\backups` dentro de tu carpeta de usuario. De la base de datos se guardan las de los **3 últimos días** con copia, la más reciente de cada uno; las demás se borran solas. Arrancan con Docker y, si pasa más de un día sin copia, avisan a administración en la web ([ADR-252](../08-registro-decisiones.md#adr-252)). Si hace falta conservar una, moverla a otra carpeta. Si están en el mismo disco que los datos, una avería se lleva las dos cosas: usar `Servidor\Cambiar carpeta de copias` o mover los datos (abajo). Guardar también `hobbycenter-home\.env` en un sitio seguro: sin sus claves no se descifran algunos datos. Contiene secretos, no lo compartas.
 
 **Dónde están los datos:** dentro de Docker, que por defecto los guarda en C. Para llevarlos a otro disco (todo Docker, también otros proyectos):
 

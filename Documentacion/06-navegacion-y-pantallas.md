@@ -387,3 +387,8 @@ Solo en el móvil:
 - **`/h/:hobby/collection`** ([ADR-249](08-registro-decisiones.md#adr-249)): filtro por sitio, y cambiarlo en bloque.
 - **`/h/:hobby/decks`** y **`/h/:hobby/decks/:id`** ([ADR-250](08-registro-decisiones.md#adr-250)): mis mazos y cada uno, solo en juegos de cartas.
 - **Sin conexión** ([ADR-251](08-registro-decisiones.md#adr-251)): la barra de aviso dice cuántos cambios faltan por enviar.
+
+## 0.28.16
+
+- **Dashboards** ([ADR-253](08-registro-decisiones.md#adr-253)): cualquier bloque puede medir 1 de alto, con su versión compacta; portadas grandes a partir de 2.
+- **Resumen de administración** ([ADR-252](08-registro-decisiones.md#adr-252)): copias de seguridad atrasadas.

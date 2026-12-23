@@ -76,3 +76,30 @@ test('balance del día en compras y ventas', async ({ page, request }) => {
   await report.getByRole('option', { name: 'Ayer' }).click();
   await expect(report).toContainText('Nada comprado ni vendido');
 });
+
+/** Cualquier bloque cabe en una fila, y se elige así en el editor (ADR-253). */
+test('un bloque de un dashboard puede medir una fila', async ({ page, request }) => {
+  const me = await registerVerified(request);
+  const headers = await memberHeaders(request, me);
+  const name = 'Bajo ' + Date.now().toString(36);
+  const { id } = await (
+    await request.post('/api/v1/me/dashboards', { headers, data: { name } })
+  ).json();
+  await request.put('/api/v1/me/dashboards/' + id, {
+    headers,
+    data: {
+      name,
+      visibility: 'PRIVATE',
+      widgets: [{ widget: 'RECENTLY_ADDED', w: 6, h: 2, config: { limit: 6 } }],
+    },
+  });
+  await login(page, me);
+  await page.goto('/dashboards/' + id);
+  await page.getByRole('button', { name: 'Tamaño' }).click();
+  await page.locator('.size-menu').getByRole('button', { name: '1', exact: true }).last().click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByText('Dashboard guardado')).toBeVisible();
+  await page.goto('/d/' + id);
+  expect((await page.locator('.widget').boundingBox())!.height).toBeLessThan(140);
+});

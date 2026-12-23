@@ -235,6 +235,12 @@ class NotificationListeners {
 		staffReview("shop.moderate", "SHOP", e.ownerId(), "/admin/shops?verified=false");
 	}
 
+	/** No es de nadie: el aviso va a quien administra la instalación (ADR-252). */
+	@ApplicationModuleListener
+	void on(com.hobbycenter.system.SystemEvents.BackupLate e) {
+		staffReview("audit.read", "BACKUP_" + e.kind(), null, "/admin");
+	}
+
 	private void staffReview(String permission, String kind, UUID author, String route) {
 		staff.withPermission(permission)
 			.stream()

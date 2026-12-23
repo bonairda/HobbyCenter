@@ -2,10 +2,13 @@ package com.hobbycenter.content.internal;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Component;
@@ -33,6 +36,15 @@ class MarketPrices {
 	private static final Map<String, String> GAMES = Map.of("MAGIC", "Magic", "POKEMON", "Pokemon", "YUGIOH", "YuGiOh",
 			"ONE_PIECE", "OnePiece", "LORCANA", "Lorcana", "DIGIMON", "Digimon", "STAR_WARS_UNLIMITED", "StarWarsUnlimited",
 			"DRAGON_BALL", "DragonBallSuper", "FLESH_AND_BLOOD", "FleshAndBlood");
+
+	/**
+	 * Juegos cuyo número va impreso entero en la carta (OP13-118) y en su ficha de Cardmarket: se busca por él.
+	 * El título de nuestras fuentes lleva la variante («Red Super Alternate Art»), que Cardmarket no conoce.
+	 */
+	private static final Set<String> BY_NUMBER = Set.of("ONE_PIECE", "DIGIMON");
+
+	/** Lo que sigue a «_» distingue las variantes en la fuente; no está en la carta. */
+	private static final Pattern PRINTED = Pattern.compile("([A-Z]{1,4}\\d{0,3}-\\d{2,4})(_.*)?");
 
 	/** Las fuentes de estos dan el precio de Cardmarket; las de los demás, el de TCGplayer (ADR-230, ADR-246). */
 	private static final Set<String> FROM_CARDMARKET = Set.of("MAGIC", "POKEMON", "YUGIOH");
@@ -89,7 +101,7 @@ class MarketPrices {
 				: "EUR";
 	}
 
-	private static String url(String title, Map<String, Object> attributes, SetGrouping g) {
+	static String url(String title, Map<String, Object> attributes, SetGrouping g) {
 		String game = g.group() == null ? null : GAMES.get(String.valueOf(attributes.get(g.group())));
 		if (game == null) {
 			return null;
@@ -97,7 +109,19 @@ class MarketPrices {
 		String lang = "es".equals(LocaleContextHolder.getLocale().getLanguage()) ? "es" : "en";
 		String base = "https://www.cardmarket.com/" + lang + "/" + game + "/Products";
 		return attributes.get(PRODUCT) instanceof String id && id.matches("\\d{1,12}") ? base + "?idProduct=" + id
-				: base + "/Search?searchString=" + URLEncoder.encode(title, StandardCharsets.UTF_8);
+				: base + "/Search?searchString=" + URLEncoder.encode(searched(title, attributes, g), StandardCharsets.UTF_8);
+	}
+
+	/** El número impreso, que encuentra la carta con todas sus variantes; sin él, el título. */
+	private static String searched(String title, Map<String, Object> attributes, SetGrouping g) {
+		if (g.number() != null && BY_NUMBER.contains(String.valueOf(attributes.get(g.group())))
+				&& attributes.get(g.number()) instanceof String number) {
+			Matcher printed = PRINTED.matcher(number.strip().toUpperCase(Locale.ROOT));
+			if (printed.matches()) {
+				return printed.group(1);
+			}
+		}
+		return title;
 	}
 
 }

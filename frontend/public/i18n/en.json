@@ -1463,6 +1463,7 @@
         "SYSTEM": "System health"
       },
       "metrics": {
+        "lateBackups": "Late backups",
         "pendingItems": "Proposals to review",
         "openReports": "Open reports",
         "openDisputes": "Open disputes",
@@ -2493,7 +2494,7 @@
     "dragHint": "Drag the cards to reorder them; each one takes the first free slot.",
     "drag": "Drag",
     "size": "Size",
-    "width": "Width (of 12)",
+    "width": "Width",
     "height": "Height",
     "configure": "Options",
     "remove": "Remove",
@@ -2735,7 +2736,9 @@
     "STAFF_REVIEW": {
       "REPORT": "There are reports to review",
       "PROPOSAL": "There are proposals to review",
-      "SHOP": "There are shops to verify"
+      "SHOP": "There are shops to verify",
+      "BACKUP_DATABASE": "The database has not been backed up for over a day. Check the server status.",
+      "BACKUP_FILES": "Images have not been backed up for over a day. Check the server status."
     }
   },
   "unsubscribe": {

@@ -1463,6 +1463,7 @@
         "SYSTEM": "Estado del sistema"
       },
       "metrics": {
+        "lateBackups": "Copias de seguridad atrasadas",
         "pendingItems": "Propuestas por revisar",
         "openReports": "Reportes abiertos",
         "openDisputes": "Disputas abiertas",
@@ -2493,7 +2494,7 @@
     "dragHint": "Arrastra las tarjetas para ordenarlas; cada una ocupa el primer hueco libre.",
     "drag": "Arrastrar",
     "size": "Tamaño",
-    "width": "Ancho (de 12)",
+    "width": "Ancho",
     "height": "Alto",
     "configure": "Opciones",
     "remove": "Quitar",
@@ -2735,7 +2736,9 @@
     "STAFF_REVIEW": {
       "REPORT": "Hay reportes por revisar",
       "PROPOSAL": "Hay propuestas por revisar",
-      "SHOP": "Hay tiendas por verificar"
+      "SHOP": "Hay tiendas por verificar",
+      "BACKUP_DATABASE": "Hace más de un día que no se copia la base de datos. Mira el estado del servidor.",
+      "BACKUP_FILES": "Hace más de un día que no se copian las imágenes. Mira el estado del servidor."
     }
   },
   "unsubscribe": {
