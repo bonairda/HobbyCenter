@@ -439,6 +439,15 @@ class NotificationListeners {
 		stream.chat(e.recipientId());
 	}
 
+	/** Al abrir el hilo, la campana deja de contar sus avisos, también en las demás pestañas (ADR-273). */
+	@org.springframework.context.event.EventListener
+	void on(com.hobbycenter.shared.inbox.InboxThreadRead e) {
+		if (store.markThreadRead(e.userId(), e.source(), e.threadId(), clock.instant()) > 0) {
+			stream.push(e.userId());
+			stream.chat(e.userId());
+		}
+	}
+
 	private static Map<String, Object> community(String slug, UUID topicId, UUID postId, String title) {
 		return Map.of("communitySlug", slug, "topicId", topicId.toString(), "postId", postId.toString(), "title", title);
 	}
@@ -492,7 +501,7 @@ class NotificationListeners {
 		notify(e.userId(), NotificationType.ACCOUNT_VIEWED_BY_SUPPORT, null, Map.of("reason", e.reason()));
 	}
 
-	private void notify(UUID recipient, NotificationType type, UUID actor, Map<String, Object> payload) {
+	void notify(UUID recipient, NotificationType type, UUID actor, Map<String, Object> payload) {
 		if (recipient == null || recipient.equals(actor)) {
 			return;
 		}
@@ -516,7 +525,7 @@ class NotificationListeners {
 				&& !deliveries.mobileDevices(recipient).isEmpty()) {
 			deliveries.create(id, recipient, NotificationStore.MOBILE_PUSH, clock.instant());
 		}
-		stream.push(recipient, store.unreadCount(recipient));
+		stream.push(recipient);
 	}
 
 }

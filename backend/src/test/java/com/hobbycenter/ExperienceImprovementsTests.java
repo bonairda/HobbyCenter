@@ -178,6 +178,24 @@ class ExperienceImprovementsTests {
 			.update();
 		assertThat(expireManual()).isGreaterThanOrEqualTo(1);
 		assertThat(send(admin, "GET", uri, null)).bodyJson().extractingPath("$.plan").isEqualTo("FREE");
+
+		// Ana se entera de cada cambio, y solo de los cambios (ADR-266)
+		assertThat(send(admin, "PATCH", "/api/v1/admin/users/" + anaId, "{\"roles\":[\"USER\",\"MODERATOR\"]}"))
+			.hasStatusOk();
+		assertThat(send(admin, "POST", "/api/v1/admin/users/" + anaId + "/entitlements",
+				"{\"featureKey\":\"lists.max_lists\",\"enabled\":true,\"limit\":50}"))
+			.hasStatus(HttpStatus.CREATED);
+		org.awaitility.Awaitility.await().untilAsserted(() -> {
+			List<String> told = jdbc.sql("""
+					SELECT payload -> 'change' ->> 'es' FROM notifications
+					WHERE recipient_id = :u AND type = 'ACCOUNT_CHANGED'
+					""").param("u", anaId).query(String.class).list();
+			assertThat(told).hasSize(5)
+				.anyMatch(t -> t.startsWith("Te hemos dado Premium hasta el "))
+				.anyMatch(t -> t.startsWith("Tu Premium dura ahora hasta el "))
+				.anyMatch(t -> t.startsWith("Tu Premium ha terminado."))
+				.contains("Tienes un papel nuevo: Moderador.", "Te hemos activado: Listas (50).");
+		});
 	}
 
 	@Test
@@ -383,6 +401,14 @@ class ExperienceImprovementsTests {
 		assertThat(send(null, "GET", facets + "&contentType=CARD", null)).bodyJson()
 			.extractingPath("$.contentTypes.GAME")
 			.isEqualTo(1);
+		// El submenú de cada hobby no depende de lo elegido (ADR-270)
+		assertThat(send(null, "GET", facets + "&hobby=books&contentType=BOOK", null)).bodyJson().satisfies(json -> {
+			assertThat(json).extractingPath("$.hobbies.gaming").isEqualTo(1);
+			assertThat(json).extractingPath("$.parts[0].hobby").isEqualTo("gaming");
+			assertThat(json).extractingPath("$.parts[0].code").isEqualTo("GAME");
+			assertThat(json).extractingPath("$.parts[0].section").isEqualTo(false);
+			assertThat(json).extractingPath("$.parts[0].count").isEqualTo(1);
+		});
 	}
 
 	// --- Utilidades ---------------------------------------------------------------------------
@@ -431,6 +457,7 @@ class ExperienceImprovementsTests {
 		var request = switch (method) {
 			case "POST" -> mvc.post().uri(uri);
 			case "PUT" -> mvc.put().uri(uri);
+			case "PATCH" -> mvc.patch().uri(uri);
 			case "DELETE" -> mvc.delete().uri(uri);
 			default -> mvc.get().uri(uri);
 		};

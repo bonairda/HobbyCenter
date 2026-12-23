@@ -284,6 +284,7 @@ export type { LocationRename } from './models/location-rename';
 export type { LoginRequest } from './models/login-request';
 export type { MarketFacetsView } from './models/market-facets-view';
 export type { MarketItemView } from './models/market-item-view';
+export type { MarketPartView } from './models/market-part-view';
 export type { MarketPrice } from './models/market-price';
 export type { MarketShopOfferView } from './models/market-shop-offer-view';
 export type { MarkReadRequest } from './models/mark-read-request';

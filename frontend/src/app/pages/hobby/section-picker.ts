@@ -33,7 +33,13 @@ interface Preview {
               <a [routerLink]="target().path" [queryParams]="params(s)">
                 <span class="covers" aria-hidden="true">
                   @for (c of p?.covers ?? []; track c) {
-                    <img [src]="c" alt="" />
+                    <span class="cover"
+                      ><img
+                        [src]="c"
+                        alt=""
+                        [class.lying]="lying().has(c)"
+                        (load)="measure($event, c)"
+                    /></span>
                   } @empty {
                     <mat-icon>{{ h.icon || 'interests' }}</mat-icon>
                   }
@@ -55,6 +61,8 @@ interface Preview {
     .options {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+      /* Todas iguales, tenga el nombre una línea o dos */
+      grid-auto-rows: 1fr;
       gap: 16px;
       margin: 0;
       padding: 0;
@@ -62,6 +70,9 @@ interface Preview {
     }
     a {
       display: grid;
+      grid-template-rows: auto 1fr auto;
+      height: 100%;
+      box-sizing: border-box;
       gap: 4px;
       padding: 16px;
       border: 1px solid var(--mat-sys-outline-variant);
@@ -78,21 +89,34 @@ interface Preview {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px;
-      grid-template-rows: minmax(0, 1fr);
       align-items: center;
-      aspect-ratio: 2.2;
       margin-bottom: 8px;
-      overflow: hidden;
+      .cover {
+        position: relative;
+        container-type: size;
+        aspect-ratio: 5 / 7;
+        overflow: hidden;
+        border-radius: var(--hc-radius-sm);
+      }
       img {
         width: 100%;
         height: 100%;
-        min-height: 0;
         object-fit: contain;
-        border-radius: var(--hc-radius-sm);
+        display: block;
+      }
+      /* Una carta apaisada, de pie: ocupa lo mismo que las demás y se ve entera */
+      .lying {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 100cqh;
+        height: 100cqw;
+        transform: translate(-50%, -50%) rotate(90deg);
       }
       mat-icon {
         grid-column: 2;
         justify-self: center;
+        margin: 32px 0;
       }
     }
     .name {
@@ -116,6 +140,14 @@ export class SectionPicker {
     this.navigation.nav().hobbies.find((h) => h.slug === this.hobby()),
   );
   protected readonly previews = signal<Record<string, Preview>>({});
+
+  /** Portadas apaisadas (líderes, campos de batalla): se ponen de pie. */
+  protected readonly lying = signal<ReadonlySet<string>>(new Set());
+
+  protected measure(event: Event, cover: string): void {
+    const img = event.target as HTMLImageElement;
+    if (img.naturalWidth > img.naturalHeight) this.lying.update((s) => new Set(s).add(cover));
+  }
 
   protected readonly target = computed(() => {
     const home = '/h/' + this.hobby();

@@ -46,17 +46,21 @@ class CardPictureIndex {
 
 	private final Clock clock;
 
-	CardPictureIndex(JdbcClient jdbc, HobbyCatalog catalog, FileCatalog files, Clock clock) {
+	private final CatalogPulse pulse;
+
+	CardPictureIndex(JdbcClient jdbc, HobbyCatalog catalog, FileCatalog files, Clock clock, CatalogPulse pulse) {
 		this.jdbc = jdbc;
 		this.catalog = catalog;
 		this.files = files;
 		this.clock = clock;
+		this.pulse = pulse;
 	}
 
 	@Scheduled(initialDelayString = "${hobbycenter.content.card-pictures-initial-delay-ms:180000}",
 			fixedDelayString = "${hobbycenter.content.card-pictures-delay-ms:120000}")
 	void scheduled() {
-		ClusterLock.exclusively("content.card-pictures", BUDGET.plusMinutes(2), this::indexPending);
+		ClusterLock.exclusively("content.card-pictures", BUDGET.plusMinutes(2),
+				() -> pulse.ifChanged("content.card-pictures", this::indexPending));
 	}
 
 	/** Calcula las huellas que faltan, hasta acabar o agotar {@link #BUDGET}; devuelve cuántas. */

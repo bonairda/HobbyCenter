@@ -67,8 +67,6 @@
     "homeMode": "Qué ver en el inicio",
     "pinThis": "Fijar este en el inicio",
     "rotateEvery": "Ir cambiando cada {{seconds}} s",
-    "rotatingEvery": "cada {{seconds}} s",
-    "rotatingHint": "Tus dashboards van cambiando solos; se detiene mientras tienes el ratón encima.",
     "byHobby": "Hobby",
     "everyDashboard": "Todos los dashboards"
   },
@@ -661,6 +659,7 @@
         "MARKETPLACE_MESSAGE": "Mensajes del mercado",
         "MODERATION_WARNING": "Avisos de moderación",
         "ACCOUNT_SUSPENDED": "Suspensión de la cuenta",
+        "ACCOUNT_CHANGED": "Cambios en mi cuenta",
         "REVIEW_REPLY": "Respuestas a mis reseñas",
         "SHOP_RESERVATION": "Reservas en tiendas",
         "SHOP_MESSAGE": "Mensajes de reservas",
@@ -2732,6 +2731,7 @@
       "MARKETPLACE_MESSAGE": "{{actor}} te ha escrito sobre «{{title}}»",
       "MODERATION_WARNING": "Aviso de moderación sobre tu contenido: {{reason}}",
       "ACCOUNT_SUSPENDED": "Tu cuenta se ha suspendido: {{reason}}",
+      "ACCOUNT_CHANGED": "{{change}}",
       "REVIEW_REPLY": "{{actor}} ha respondido a tu reseña de «{{title}}»",
       "SHOP_RESERVATION": "Reserva de «{{title}}» en {{shop}}",
       "SHOP_MESSAGE": "Mensaje sobre «{{title}}» en {{shop}}",
@@ -2911,7 +2911,8 @@
     "startOne": "Abre el primero con «Nuevo tema».",
     "about": "De qué va",
     "anyHobby": "De todo un poco",
-    "missing": "Aún sin comunidad",
+    "openYours": "Abre tu comunidad",
+    "openYoursText": "De cualquier hobby o de lo que quieras. Tú eliges de qué va.",
     "recent": "De qué se habla",
     "openFirst": "Abrir la primera",
     "openOne": "Abrir una",
@@ -2931,16 +2932,13 @@
       "news": {
         "title": "Lo que viene",
         "text": "Para comentar lo que sale y lo que se anuncia."
-      },
-      "other": {
-        "title": "Otro tema",
-        "text": "Una comunidad sobre varios hobbies o sobre lo que quieras."
       }
     },
     "postOptions": "Opciones del mensaje",
     "joinNamed": "Unirme a {{name}}"
   },
   "news": {
+    "allNamed": "{{title}}: ver todas sus versiones",
     "toReleases": "Ver el calendario",
     "emptyText": "Saldrán aquí en cuanto las publiquen las webs que seguimos.",
     "emptyLang": "No hay noticias en este idioma",
@@ -3105,6 +3103,7 @@
     "grantedUntil": "Te lo ha dado el equipo de HobbyCenter hasta el {{date}}."
   },
   "market": {
+    "wholeHobby": "Todo",
     "emptyFirst": "Nadie ha puesto nada a la venta aquí todavía. El primero puede ser tuyo.",
     "couldSellAll": "Ver toda mi colección",
     "couldSell": "De tu colección podrías vender",
@@ -3810,6 +3809,7 @@
     "maxHint": "Vacío: avisarme a cualquier precio"
   },
   "collectionImport": {
+    "state": "Quedará como: {{state}}",
     "back": "Volver a mi colección",
     "title": "Traer mi colección",
     "lead": "Sube un CSV con tu colección y la emparejaremos con el catálogo. Antes de guardar nada, podrás revisar cada fila.",
@@ -4581,26 +4581,65 @@
     "fromCatalog": "Buscar en el catálogo",
     "search": "Buscar algo que tengo",
     "scan": "Escanear",
-    "import": "Traer de otra web",
+    "import": "Importar",
     "list": "Crear una lista",
     "propose": "Proponer algo que falta",
     "purchase": "Compra conjunta",
     "trade": "Registrar un intercambio"
   },
   "importHub": {
-    "title": "Traer de otras webs",
-    "lead": "Todo lo que ya tienes apuntado en otro sitio, aquí sin escribirlo otra vez. Antes de guardar nada puedes revisarlo.",
-    "all": "Ver todas las webs y apps de las que puedes traer tus datos",
-    "bring": "Traer de otra web",
-    "online": "Se leen solas",
-    "onlineLead": "Sin contraseñas: basta con tu nombre de usuario y que tu lista sea pública.",
-    "files": "Con un fichero",
-    "filesLead": "Descarga tus datos en esa web (suele estar en Ajustes › Exportar) y súbelos aquí.",
-    "sheet": "Tu propia hoja de cálculo",
-    "sheetLead": "Guárdala como CSV y elige a qué hobby va. Hay una plantilla por si la necesitas.",
-    "howAccount": "con tu cuenta",
-    "howUser": "con tu nombre de usuario",
-    "howFile": "con el fichero que exporta"
+    "title": "Importar",
+    "lead": "Trae lo que ya llevas en otro sitio, sin escribirlo otra vez. Antes de guardar nada puedes revisarlo.",
+    "all": "Ver todo lo que se puede importar",
+    "bring": "Importar",
+    "what": "¿Qué quieres importar?",
+    "from": "¿De dónde viene?",
+    "choose": "Elige de dónde viene y te contamos qué se trae y qué necesitas.",
+    "brings": "Qué se trae",
+    "needs": "Qué necesitas",
+    "go": "Continuar",
+    "sheet": "Mi hoja de cálculo",
+    "camera": "Con la cámara",
+    "fileOf": {
+      "LETTERBOXD": "Letterboxd, con su fichero",
+      "MAL": "MyAnimeList, con su fichero",
+      "GOODREADS": "Goodreads, con su fichero",
+      "BGG": "BoardGameGeek, con su fichero"
+    },
+    "about": {
+      "steam": {
+        "brings": "Tus juegos, las horas que llevas y tus logros.",
+        "needs": "Vincular tu cuenta de Steam. Entras en la web de Steam: aquí no se escribe tu contraseña."
+      },
+      "list": {
+        "brings": "Lo que tienes en {{name}}, con su estado, tu nota, las fechas y por dónde vas. Va a tu seguimiento.",
+        "needs": "Solo tu nombre de usuario de {{name}}, sin contraseña. Tu lista tiene que ser pública."
+      },
+      "GOODREADS": {
+        "brings": "Tus libros, con su estantería y tu nota.",
+        "needs": "El fichero que descargas en Goodreads, en My Books › Import and export."
+      },
+      "LETTERBOXD": {
+        "brings": "Todas las películas que has visto, no solo las últimas.",
+        "needs": "El fichero que descargas en Letterboxd, en Settings › Data › Export your data."
+      },
+      "MAL": {
+        "brings": "Tu lista entera de anime o de manga, con tu nota y por dónde vas.",
+        "needs": "El fichero XML que descargas en MyAnimeList, en la opción Export de tu lista."
+      },
+      "BGG": {
+        "brings": "Tus juegos de mesa, con tu nota.",
+        "needs": "El fichero CSV que descargas en la página de tu colección de BoardGameGeek."
+      },
+      "csv": {
+        "brings": "Lo que tengas apuntado en Excel, Google Sheets u otra app: título, cantidad, estado, precio, nota…",
+        "needs": "Guardarlo como CSV. En la pantalla siguiente hay una plantilla por si la quieres."
+      },
+      "scan": {
+        "brings": "Lo que tienes en casa: lo lees con la cámara y lo añades a tu colección.",
+        "needs": "Dar permiso a la cámara. Las fotos no se guardan."
+      }
+    }
   },
   "hobbyHome": {
     "startTitle": "Empieza por aquí",

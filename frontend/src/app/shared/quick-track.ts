@@ -8,7 +8,7 @@ import { Api } from '../api/api';
 import { patchMyItem } from '../api/fn/collection-controller/patch-my-item';
 import { AuthService } from '../core/auth/auth.service';
 import { MyItems } from '../core/collection/my-items.service';
-import { QuickState, QuickTracking } from '../core/collection/quick-tracking.service';
+import { otherState, QuickState, QuickTracking } from '../core/collection/quick-tracking.service';
 import { ReleaseReminders } from '../core/collection/release-reminders.service';
 import { problemKey } from '../core/errors/problem';
 import { isSavedForLater } from '../core/network/outbox';
@@ -106,6 +106,11 @@ export class QuickTrack {
     const type = this.contentType();
     const all =
       this.auth.isAuthenticated() && type ? this.tracking.forType(this.hobby(), type)() : null;
+    const current = this.current();
+    if (all && type && current && !all.some((s) => s.code === current)) {
+      const other = otherState(this.tracking.offer(this.hobby(), type)()?.states ?? [], current);
+      if (other) return [...all, other];
+    }
     return this.upcoming() ? (all?.filter((s) => s.kind === 'PLANNED') ?? null) : all;
   });
   protected readonly current = computed(() => this.mine.tracking()[this.itemId()] ?? null);

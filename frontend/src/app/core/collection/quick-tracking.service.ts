@@ -27,7 +27,7 @@ export function isPlanned(code: string): boolean {
 export type QuickKind = 'IN_PROGRESS' | 'COMPLETED' | 'PLANNED';
 
 export interface QuickState {
-  kind: QuickKind;
+  kind: QuickKind | 'OTHER';
   /** Código del estado en ese hobby (WATCHING, PLAYING…). */
   code: string;
   /** Nombre en ese hobby («Viendo», «Jugando»…). */
@@ -103,6 +103,22 @@ export class QuickTracking {
     }
     return s.asReadonly();
   }
+}
+
+/**
+ * El botón de un estado sin botón propio (en pausa, abandonado…): sale solo en lo que ya lo tiene,
+ * para que no parezca sin marcar.
+ */
+export function otherState(states: TrackingStateView[], code: string): QuickState | null {
+  const found = states.find((s) => s.code === code);
+  return found
+    ? {
+        kind: 'OTHER',
+        code,
+        label: found.label,
+        icon: { ON_HOLD: 'pause_circle', DROPPED: 'cancel' }[code] ?? 'flag',
+      }
+    : null;
 }
 
 /** Para cada botón, el primer estado del hobby que le corresponde. */

@@ -44,6 +44,7 @@ const ICONS: Record<string, string> = {
   MODERATION_WARNING: 'gavel',
   ACCOUNT_SUSPENDED: 'block',
   ACCOUNT_VIEWED_BY_SUPPORT: 'support_agent',
+  ACCOUNT_CHANGED: 'manage_accounts',
   ANNOUNCEMENT: 'campaign',
   REVIEW_REPLY: 'rate_review',
   SHOP_RESERVATION: 'shopping_bag',
@@ -283,7 +284,8 @@ export class Notifications implements OnInit {
         if (first && p.unreadCount > 0) {
           this.api
             .invoke(markNotificationsRead, { body: {} })
-            .then(() => this.counter.unread.set(0))
+            // Se vuelve a contar: puede haber llegado otro mientras tanto
+            .then(() => this.counter.refresh())
             // En «Ver como» no se puede: se quedan sin leer, que es lo que ve esa persona
             .catch(() => undefined);
         }
@@ -330,6 +332,7 @@ export class Notifications implements OnInit {
       borrower: n.payload['borrower'] ?? '',
       shop: n.payload['shop'] ?? '',
       name: n.payload['name'] ?? '',
+      change: this.localized(n.payload['change']),
       set: n.payload['set'] ?? '',
       list: n.payload['list'] ?? '',
       role: n.payload['role'] ? this.i18n.translate('shop.roles.' + n.payload['role']) : '',
@@ -446,6 +449,7 @@ export class Notifications implements OnInit {
         return ['/loans'];
       case 'SET_COMPLETED':
         return p['hobby'] ? ['/h', p['hobby'], 'lists', p['setKey']] : ['/notifications'];
+      case 'ACCOUNT_CHANGED':
       case 'SET_ITEM_AVAILABLE':
       case 'LIST_SHARED':
       case 'DONATION_OFFERED':

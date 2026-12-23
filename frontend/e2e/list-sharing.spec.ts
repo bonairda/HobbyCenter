@@ -60,8 +60,14 @@ test('listas: compartir con otra persona', async ({ page, browser, request }) =>
 test('importar: las webs disponibles están juntas', async ({ page, request }) => {
   await login(page, await registerVerified(request));
   await page.goto('/import');
-  await expect(page.getByRole('link', { name: /Steam/ })).toHaveAttribute('href', '/steam');
-  await page.getByRole('link', { name: /Goodreads/ }).click();
+  await page.locator('label.pick', { hasText: 'Videojuegos' }).click();
+  await page.locator('label.pick', { hasText: 'Steam' }).click();
+  await expect(page.getByRole('radio', { name: 'Steam' })).toBeChecked();
+  await expect(page.getByText('Tus juegos, las horas que llevas y tus logros.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Continuar' })).toHaveAttribute('href', '/steam');
+  await page.locator('label.pick', { hasText: 'Libros' }).click();
+  await page.locator('label.pick', { hasText: 'Goodreads' }).click();
+  await page.getByRole('link', { name: 'Continuar' }).click();
   await expect(page).toHaveURL(/\/h\/books\/collection\/import\?format=GOODREADS/);
   await expect(page.locator('mat-select').filter({ hasText: 'Goodreads' })).toBeVisible();
 });

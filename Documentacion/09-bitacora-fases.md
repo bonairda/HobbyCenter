@@ -13,6 +13,10 @@ Plantilla:
 
 ---
 
+## Avisos de cuenta, «Importar» y noticias en bloques (0.28.19) — 2026-12-23
+
+**Hecho:** quien recibe algo del equipo o ve cambiada su cuenta tiene un aviso ([ADR-266](08-registro-decisiones.md#adr-266)). «Importar» está en el menú principal y explica cada opción ([ADR-267](08-registro-decisiones.md#adr-267)). Noticias en bloques, a todo el ancho y con el título entero, también en los dashboards ([ADR-268](08-registro-decisiones.md#adr-268)). Retro, Pastel y Oscuro intenso se ven con cualquier color principal ([ADR-269](08-registro-decisiones.md#adr-269)). Las tarjetas marcan también lo que está en pausa o abandonado, y la importación enseña el estado de cada fila antes de guardar. El mercado se filtra con submenús por hobby y juego ([ADR-270](08-registro-decisiones.md#adr-270)). Comunidades enseña solo las que hay ([ADR-271](08-registro-decisiones.md#adr-271)) y las tarjetas para elegir juego miden todas lo mismo. El servidor ya no recorre el catálogo cada 2 minutos si no ha cambiado, ni apunta en la auditoría cada ficha importada ([ADR-272](08-registro-decisiones.md#adr-272)). La burbuja de avisos cuenta bien los que llegan a la vez, no se congela en el móvil y baja al leer el chat ([ADR-273](08-registro-decisiones.md#adr-273)). Fuera el «cada 60 s» del inicio: el tiempo elegido queda marcado en su menú.
+
 ## Borrar dashboards desde la lista (0.28.18) — 2026-12-23
 
 **Hecho:** «Borrar» en cada tarjeta de `/dashboards`, con confirmación, sin pasar por el editor. «Usar este panel» ya no repite copias ([ADR-263](08-registro-decisiones.md#adr-263)). Un panel ajeno se ve con mis datos y se guarda desde ahí ([ADR-264](08-registro-decisiones.md#adr-264)). Icono en la barra cuando hay versión nueva ([ADR-265](08-registro-decisiones.md#adr-265)). Compras y ventas, con iconos propios de comprar y vender y «Registrar» en vez de «Apuntar»; cada apunte dice cuánto ha subido o bajado desde la compra, en importe y porcentaje.

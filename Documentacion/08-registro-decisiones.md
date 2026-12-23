@@ -3198,3 +3198,59 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 **Decisión:** con la versión nueva ya descargada sale un icono parpadeando en la barra de arriba, y ahí sigue hasta que se pulsa (sin parpadeo con el movimiento reducido). Al pulsarlo se ve «Actualizando» a pantalla completa y la app se recarga en la misma página. Si se está guardando algo o hay cartas por reconocer, espera hasta 20 segundos; si no acaba, no recarga y lo dice. Se busca al abrir la app, al volver a ella y cada 5 minutos con ella a la vista. Sustituye al aviso y a la recarga automática de ADR-226.
 
 **Consecuencias:** quien no lo pulse sigue con la versión anterior hasta que vuelva a abrir la app.
+
+### ADR-266 · Avisar de lo que el equipo cambia en una cuenta <a id="adr-266"></a>
+**Contexto:** quien recibía Premium, un papel o una función no se enteraba; tampoco los dueños de una tienda verificada o suspendida.
+
+**Decisión:** un solo tipo de aviso, `ACCOUNT_CHANGED`, obligatorio y con correo y push. Lleva la frase entera en los dos idiomas (`change`) y adónde ir (`route`); la escribe `AccountChangeListeners`. Cubre plan dado, alargado, quitado o terminado (`PlanGiven`), funciones, papeles, cuenta suspendida o reactivada desde administración, verificación en dos pasos quitada, sesiones cerradas y tienda revisada (`ShopReviewed`). Lo que se paga lo sigue contando Billing, y una suspensión por un reporte, Moderación: así nadie recibe dos avisos de lo mismo. Las funciones tienen nombre en los dos idiomas (`features.name_i18n`).
+
+**Consecuencias:** a quien ya tenía un plan dado a mano, la V130 se lo cuenta en la bandeja, sin correo. Un cambio nuevo hecho por el equipo en una cuenta tiene que avisar por aquí.
+
+### ADR-267 · «Importar», en el menú principal <a id="adr-267"></a>
+**Contexto:** «Traer de otras webs» ([ADR-142](#adr-142)) estaba dentro del menú del avatar y era una lista larga de webs de todos los hobbies, sin explicar qué se trae.
+
+**Decisión:** se llama «Importar» y está en el menú principal. Se elige el hobby, después de dónde vienen los datos (web o app, fichero, hoja de cálculo o cámara), y se cuenta qué se trae y qué hace falta antes de seguir. Lo elegido va en la dirección (`?hobby=`, `?from=`).
+
+**Consecuencias:** una fuente nueva sigue saliendo sola si es un `MemberListReader`; un formato de fichero nuevo necesita además sus textos en `importHub.about`.
+
+### ADR-268 · Noticias en bloques <a id="adr-268"></a>
+**Contexto:** la lista de noticias ocupaba media pantalla en ordenador, repetía la etiqueta de cada carta con el mismo nombre, y en los dashboards los títulos se cortaban.
+
+**Decisión:** cada noticia es un bloque con la imagen arriba y se ponen tantas columnas como quepan. El título no se corta nunca. Hay una etiqueta por nombre: si son varios items, lleva a buscarlos en el catálogo, y quitarla los quita todos.
+
+**Consecuencias:** en un widget bajo caben menos noticias y se desplaza dentro.
+
+### ADR-269 · El tema manda sobre el color principal <a id="adr-269"></a>
+**Contexto:** Retro, Pastel y Oscuro intenso ([ADR-098](#adr-098)) cambian los fondos, pero el color principal elegido se cargaba después con la misma prioridad y los volvía a poner: solo se veían con el azul. Lo mismo pasaba con el contraste alto y el daltonismo.
+
+**Decisión:** los colores principales van con `:where()`, así que pesan como el tema base y cualquier otra preferencia manda sobre ellos.
+
+**Consecuencias:** las pruebas de accesibilidad repasan esos temas también con naranja y violeta.
+
+### ADR-270 · El mercado se filtra con submenús <a id="adr-270"></a>
+**Contexto:** fuera de un hobby, el mercado dejaba elegir «Juegos de cartas» pero no el juego: salían mezcladas las cartas de todos.
+
+**Decisión:** un botón dice qué se mira («Juegos de cartas › Pokémon») y abre los hobbies; los que se dividen llevan un submenú con sus secciones ([ADR-124](#adr-124)) o, si no las tienen, con los tipos que tengan anuncios. Cada opción lleva su número. Las facetas del mercado traen `parts` para contarlas, sin los filtros de hobby, sección ni tipo.
+
+**Consecuencias:** en las cartas siempre hay un juego elegido, también desde el mercado general.
+
+### ADR-271 · Comunidades, sin una tarjeta por hobby vacío <a id="adr-271"></a>
+**Contexto:** `/communities` enseñaba una tarjeta por cada hobby y juego sin comunidad ([ADR-176](#adr-176)). Con tantos hobbies, dos docenas de tarjetas vacías tapaban las que había.
+
+**Decisión:** salen las que existen y una sola tarjeta para abrir otra, en la que se elige de qué va. Dentro de un hobby siguen las ideas para empezar.
+
+**Consecuencias:** cambia esa parte de ADR-176.
+
+### ADR-272 · Menos trabajo de fondo para el servidor <a id="adr-272"></a>
+**Contexto:** revisados los registros del servidor en marcha. Lo que escriben los contenedores es poco (menos de 0,5 MB al día entre todos) y Docker ya lo recorta solo. Lo que sobraba era otra cosa: dos trabajos (duplicados y huellas de cartas) recorrían las 144.000 fichas cada 2 minutos aunque nada hubiera cambiado; una importación lanzada por una persona dejaba una línea de auditoría por ficha (68.000 de 78.700) y dos eventos guardados, y cada pestaña abierta preguntaba por mensajes nuevos cada minuto, además de recibirlos en directo.
+
+**Decisión:** `CatalogPulse` mira el contador de cambios de la tabla y, si es el mismo, esos trabajos no hacen nada. Importar una ficha ya no publica `ItemPublished`: solo lo escuchaban la auditoría y los avisos de propuestas. El recuento de mensajes se repite cada 5 minutos, como el de avisos.
+
+**Consecuencias:** la auditoría guarda lo que hacen las personas (quién lanza la importación, no cada ficha); amplía [ADR-202](#adr-202). Las líneas antiguas no se borran. Un trabajo nuevo que recorra el catálogo entero usa `CatalogPulse`.
+
+### ADR-273 · La burbuja de avisos, siempre al día <a id="adr-273"></a>
+**Contexto:** revisados todos los tipos de aviso. Todos pasan por `NotificationListeners.notify`, que mueve la burbuja, pero fallaba en tres casos: con dos avisos a la vez cada uno contaba sin ver el otro; en un móvil que se suspende la conexión queda muerta sin decirlo, y la burbuja se congelaba; y al leer un chat su aviso seguía contando en la campana.
+
+**Decisión:** el número se cuenta al entregarlo, ya confirmado, y solo si la persona está conectada. La web da por muerta una conexión que lleva 60 segundos callada (el servidor da señales cada 25) y abre otra, también al volver a la app. Abrir un hilo publica `InboxThreadRead`, que marca leídos sus avisos y lo dice a las demás pestañas.
+
+**Consecuencias:** `BellTests` recorre todos los tipos: uno nuevo queda probado solo. Una fuente nueva de la bandeja añade su clave a `NotificationStore.markThreadRead`.

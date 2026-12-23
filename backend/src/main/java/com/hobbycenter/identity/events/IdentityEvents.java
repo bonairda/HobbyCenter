@@ -30,7 +30,9 @@ public final class IdentityEvents {
 	public record RefreshTokenReused(UUID userId, UUID familyId, String ip, String userAgent) {
 	}
 
-	public record UserStatusChanged(UUID userId, String oldStatus, String newStatus, UUID changedBy) {
+	/** @param reported viene de un reporte: Moderación ya avisa a la persona ({@code UserWarned}) */
+	public record UserStatusChanged(UUID userId, String oldStatus, String newStatus, UUID changedBy,
+			boolean reported) {
 	}
 
 	/** Administración ve la cuenta como esa persona, en solo lectura (ADR-089). */
@@ -63,7 +65,9 @@ public final class IdentityEvents {
 	public record UserSessionsRevoked(UUID userId, UUID actorId, UUID familyId, int count) {
 	}
 
-	public record UserRolesChanged(UUID userId, Set<String> oldRoles, Set<String> newRoles, UUID changedBy) {
+	/** @param names nombre en cada idioma de los roles que cambian, por su código */
+	public record UserRolesChanged(UUID userId, Set<String> oldRoles, Set<String> newRoles, UUID changedBy,
+			java.util.Map<String, java.util.Map<String, String>> names) {
 	}
 
 	public record UserDeletionRequested(UUID userId, String ip, String userAgent) {

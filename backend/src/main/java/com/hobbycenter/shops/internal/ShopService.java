@@ -113,6 +113,7 @@ class ShopService {
 			throw new ApiException(HttpStatus.NOT_FOUND, "not-found", "Shop not found");
 		}
 		audit(verified ? "admin.shop.verified" : "admin.shop.unverified", shopId);
+		reviewed(shopId, verified ? "VERIFIED" : "UNVERIFIED");
 	}
 
 	void setStatus(UUID shopId, String status) {
@@ -124,6 +125,7 @@ class ShopService {
 			throw new ApiException(HttpStatus.NOT_FOUND, "not-found", "Shop not found");
 		}
 		audit("SUSPENDED".equals(status) ? "admin.shop.suspended" : "admin.shop.reactivated", shopId);
+		reviewed(shopId, "SUSPENDED".equals(status) ? "SUSPENDED" : "REACTIVATED");
 	}
 
 	record AdminShop(UUID id, String slug, String name, String city, UUID logoFileId, boolean verified, String status,
@@ -336,6 +338,12 @@ class ShopService {
 			.param("s", shopId)
 			.param("u", target)
 			.update();
+	}
+
+	/** Y sus propietarios se enteran. */
+	private void reviewed(UUID shopId, String change) {
+		String name = jdbc.sql("SELECT name FROM shops WHERE id = :id").param("id", shopId).query(String.class).single();
+		events.publishEvent(new com.hobbycenter.shops.ShopEvents.ShopReviewed(shopId, ownerIds(shopId), name, change));
 	}
 
 	/** Lo que decide la administración queda en la auditoría. */

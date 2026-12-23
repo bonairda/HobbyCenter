@@ -138,7 +138,56 @@ class MarketSearch {
 				typeNames.putIfAbsent(t.code(), com.hobbycenter.shared.i18n.I18n.resolve(t.name()));
 			}
 		}
-		return new MarketFacetsView(byHobby, byType, byCondition, byListingType, byShipping, hobbyNames, typeNames);
+		return new MarketFacetsView(byHobby, byType, byCondition, byListingType, byShipping, hobbyNames, typeNames,
+				parts(f, viewer));
+	}
+
+	/** Anuncios por parte de cada hobby (ADR-270), con la búsqueda actual: es el submenú del filtro. */
+	private List<MarketplaceDtos.MarketPartView> parts(BrowseFilter f, UUID viewer) {
+		Where w = where(f, viewer, "hobby");
+		if (w == null) {
+			return List.of();
+		}
+		record Listed(UUID hobby, UUID type, UUID item, long count) {
+		}
+		Map<UUID, List<Listed>> byHobby = jdbc
+			.sql("SELECT hobby_id AS hobby, content_type_id AS type, item_id AS item, count(*) AS count FROM marketplace_listings"
+					+ w.sql() + " AND item_id IS NOT NULL GROUP BY 1, 2, 3")
+			.params(w.params())
+			.query(Listed.class)
+			.list()
+			.stream()
+			.collect(java.util.stream.Collectors.groupingBy(Listed::hobby));
+		List<MarketplaceDtos.MarketPartView> out = new java.util.ArrayList<>();
+		market.marketHobbies().forEach((id, h) -> {
+			List<Listed> listed = byHobby.getOrDefault(id, List.of());
+			if (listed.isEmpty()) {
+				return;
+			}
+			Set<UUID> ids = listed.stream().map(Listed::item).collect(java.util.stream.Collectors.toSet());
+			var sections = items.sections(id);
+			for (var s : sections) {
+				Set<UUID> in = items.inSection(ids, s.code());
+				add(out, h.slug(), s.code(), s.label(), true,
+						listed.stream().filter(l -> in.contains(l.item())).mapToLong(Listed::count).sum());
+			}
+			if (sections.isEmpty()) {
+				hobbies.contentTypes()
+					.stream()
+					.filter(t -> t.hobbySlug().equals(h.slug()))
+					.forEach(t -> add(out, h.slug(), t.code(), t.name(), false,
+							listed.stream().filter(l -> t.id().equals(l.type())).mapToLong(Listed::count).sum()));
+			}
+		});
+		return out;
+	}
+
+	private static void add(List<MarketplaceDtos.MarketPartView> out, String hobby, String code,
+			Map<String, String> name, boolean section, long count) {
+		if (count > 0) {
+			out.add(new MarketplaceDtos.MarketPartView(hobby, code, com.hobbycenter.shared.i18n.I18n.resolve(name),
+					section, count));
+		}
 	}
 
 	private Map<String, Long> count(BrowseFilter f, UUID viewer, String exclude, String column,
@@ -189,7 +238,8 @@ class MarketSearch {
 			where.append(" AND hobby_id IN (:hobbies)");
 			params.put("hobbies", allowed);
 		}
-		if (f.section() != null && !f.section().isBlank()) {
+		// Al contar los hobbies no cuentan ni la sección ni el tipo: son de uno solo
+		if (!"hobby".equals(exclude) && f.section() != null && !f.section().isBlank()) {
 			Set<UUID> listed = new java.util.HashSet<>(
 					jdbc.sql("SELECT DISTINCT item_id FROM marketplace_listings WHERE status = 'ACTIVE' AND item_id IS NOT NULL")
 						.query(UUID.class)
@@ -205,7 +255,7 @@ class MarketSearch {
 			where.append(" AND item_id = :item");
 			params.put("item", f.item());
 		}
-		if (!"contentType".equals(exclude) && f.contentType() != null && !f.contentType().isBlank()) {
+		if (!"contentType".equals(exclude) && !"hobby".equals(exclude) && f.contentType() != null && !f.contentType().isBlank()) {
 			Set<UUID> typeIds = hobbies.contentTypes()
 				.stream()
 				.filter(t -> t.code().equals(f.contentType()))

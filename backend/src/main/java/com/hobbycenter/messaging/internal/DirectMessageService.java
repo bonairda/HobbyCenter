@@ -167,6 +167,8 @@ public class DirectMessageService {
 
 	void markRead(UUID userId, UUID conversationId) {
 		InboxService.markRead(jdbc, userId, DirectInboxSource.SOURCE, conversationId, clock.instant());
+		events.publishEvent(
+				new com.hobbycenter.shared.inbox.InboxThreadRead(userId, DirectInboxSource.SOURCE, conversationId));
 	}
 
 	// --- Internos -----------------------------------------------------------------------

@@ -6,6 +6,9 @@ import { AuthService } from '../auth/auth.service';
 /** Respaldo si el stream no está conectado. */
 const POLL_MS = 5 * 60_000;
 const MAX_BACKOFF_MS = 60_000;
+/** El servidor da señales cada 25 s: sin nada en este tiempo, la conexión está muerta aunque no lo diga. */
+const SILENCE_MS = 60_000;
+const CHECK_MS = 20_000;
 // Sin pasar por el service worker: se queda esperando a que la respuesta acabe, y esta no acaba (ADR-225)
 const STREAM_URL = '/api/v1/me/notifications/stream?ngsw-bypass=true';
 
@@ -13,7 +16,9 @@ const STREAM_URL = '/api/v1/me/notifications/stream?ngsw-bypass=true';
  * Contador de notificaciones sin leer (campana). Llega en tiempo real por Server-Sent
  * Events: se usa fetch (no EventSource) para poder enviar el token en la cabecera. Si
  * el stream se corta se reconecta con espera creciente; si el token caducó, se
- * renueva primero. Además, un sondeo cada 5 minutos por si el stream no conecta.
+ * renueva primero. Un móvil que se suspende deja la conexión muerta sin avisar: si lleva
+ * un rato callada, o al volver a la app, se abre otra (ADR-273). Además, un sondeo cada
+ * 5 minutos por si el stream no conecta.
  */
 @Injectable({ providedIn: 'root' })
 export class NotificationService {
@@ -28,6 +33,8 @@ export class NotificationService {
   private controller: AbortController | null = null;
   private backoff = 1000;
   private connected = false;
+  private lastSignal = 0;
+  private lastCount = 0;
 
   constructor() {
     effect(() => {
@@ -40,15 +47,31 @@ export class NotificationService {
         }
         this.refresh();
         this.connect();
-        this.timer = setInterval(() => {
-          if (!this.connected && document.visibilityState === 'visible') this.refresh();
-        }, POLL_MS);
+        this.timer = setInterval(() => this.check(), CHECK_MS);
       });
     });
-    inject(DestroyRef).onDestroy(() => this.stop());
+    // Al volver a la app o a la pestaña no se espera: si la conexión murió, se abre otra ya
+    const back = () => this.check(true);
+    document.addEventListener('visibilitychange', back);
+    inject(DestroyRef).onDestroy(() => {
+      document.removeEventListener('visibilitychange', back);
+      this.stop();
+    });
+  }
+
+  private check(back = false): void {
+    if (document.visibilityState !== 'visible' || !this.controller) return;
+    const silent = this.connected && Date.now() - this.lastSignal > SILENCE_MS;
+    if (silent || (back && !this.connected)) {
+      this.controller.abort();
+      this.connected = false;
+      this.backoff = 1000;
+      void this.connect();
+    } else if (!this.connected && Date.now() - this.lastCount > POLL_MS) this.refresh();
   }
 
   refresh(): void {
+    this.lastCount = Date.now();
     this.api
       .invoke(countMyUnreadNotifications)
       .then((r) => this.unread.set(r.count))
@@ -78,6 +101,7 @@ export class NotificationService {
       }
       if (!response.ok || !response.body) throw new Error(`stream ${response.status}`);
       this.connected = true;
+      this.lastSignal = Date.now();
       this.backoff = 1000;
       // Lo que haya llegado mientras no había conexión
       this.chats.update((n) => n + 1);
@@ -86,6 +110,7 @@ export class NotificationService {
       for (;;) {
         const { value, done } = await reader.read();
         if (done) break;
+        this.lastSignal = Date.now();
         buffer += value;
         let end: number;
         while ((end = buffer.indexOf('\n\n')) >= 0) {
@@ -96,6 +121,8 @@ export class NotificationService {
     } catch {
       // red caída o abortado: se reintenta abajo si sigue siendo la conexión actual
     }
+    // Cortada para abrir otra: la nueva es la que cuenta
+    if (this.controller !== controller) return;
     this.connected = false;
     this.retry(controller, this.backoff);
     this.backoff = Math.min(this.backoff * 2, MAX_BACKOFF_MS);

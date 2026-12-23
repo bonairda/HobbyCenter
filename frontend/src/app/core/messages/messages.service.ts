@@ -5,7 +5,8 @@ import { markInboxThreadRead } from '../../api/fn/messaging-controller/mark-inbo
 import { AuthService } from '../auth/auth.service';
 import { NotificationService } from '../notifications/notification.service';
 
-const POLL_MS = 60_000;
+// Lo nuevo llega por el aviso en directo; esto es solo por si se corta (ADR-272)
+const POLL_MS = 5 * 60_000;
 
 /**
  * Hilos con mensajes sin leer de la bandeja única (ADR-094), para el icono de la cabecera. Se

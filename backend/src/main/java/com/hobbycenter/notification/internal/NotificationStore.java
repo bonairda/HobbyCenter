@@ -136,6 +136,26 @@ class NotificationStore {
 			.update();
 	}
 
+	/** Marca leídos los avisos de un hilo de la bandeja de mensajes; devuelve cuántos había. */
+	int markThreadRead(UUID recipient, String source, UUID threadId, Instant now) {
+		String key = switch (source) {
+			case "DIRECT" -> "conversationId";
+			case "MARKETPLACE" -> "transactionId";
+			case "RESERVATION" -> "reservationId";
+			case "SUPPORT" -> "ticketId";
+			default -> null;
+		};
+		return key == null ? 0 : jdbc.sql("""
+				UPDATE notifications SET read_at = :now
+				WHERE recipient_id = :r AND read_at IS NULL AND payload ->> :key = :id
+				""")
+			.param("r", recipient)
+			.param("key", key)
+			.param("id", threadId.toString())
+			.param("now", Timestamp.from(now))
+			.update();
+	}
+
 	int deleteReadBefore(Instant before) {
 		return jdbc.sql("DELETE FROM notifications WHERE read_at IS NOT NULL AND created_at < :before")
 			.param("before", Timestamp.from(before))

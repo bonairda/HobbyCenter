@@ -70,12 +70,14 @@ class DuplicateIndex {
 
 	private final Clock clock;
 
+	private final CatalogPulse pulse;
+
 	private final CoverPictures pictures;
 
 	private final JsonMapper json;
 
 	DuplicateIndex(JdbcClient jdbc, HobbyCatalog catalog, ItemConflicts conflicts, TransactionTemplate tx,
-			Clock clock, CoverPictures pictures, JsonMapper json) {
+			Clock clock, CoverPictures pictures, JsonMapper json, CatalogPulse pulse) {
 		this.pictures = pictures;
 		this.json = json;
 		this.jdbc = jdbc;
@@ -83,12 +85,14 @@ class DuplicateIndex {
 		this.conflicts = conflicts;
 		this.tx = tx;
 		this.clock = clock;
+		this.pulse = pulse;
 	}
 
 	@Scheduled(initialDelayString = "${hobbycenter.content.duplicates-initial-delay-ms:120000}",
 			fixedDelayString = "${hobbycenter.content.duplicates-delay-ms:120000}")
 	void scheduled() {
-		ClusterLock.exclusively("content.duplicates", BUDGET.plusMinutes(2), this::indexPending);
+		ClusterLock.exclusively("content.duplicates", BUDGET.plusMinutes(2),
+				() -> pulse.ifChanged("content.duplicates", this::indexPending));
 	}
 
 	/** Compara lo que falta, hasta acabar o agotar {@link #BUDGET}; devuelve cuántos items. */

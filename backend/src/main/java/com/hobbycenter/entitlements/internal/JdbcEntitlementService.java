@@ -17,6 +17,8 @@ import com.hobbycenter.shared.Ids;
 import com.hobbycenter.entitlements.EntitlementGranted;
 import com.hobbycenter.entitlements.EntitlementRequiredException;
 import com.hobbycenter.entitlements.EntitlementService;
+import com.hobbycenter.entitlements.PlanGiven;
+import com.hobbycenter.shared.security.CurrentUser;
 import com.hobbycenter.shared.web.ApiException;
 
 /**
@@ -28,6 +30,9 @@ import com.hobbycenter.shared.web.ApiException;
 class JdbcEntitlementService implements EntitlementService {
 
 	static final String DEFAULT_PLAN = "FREE";
+
+	/** Proveedor de lo que da el equipo a mano. */
+	private static final String MANUAL = "MANUAL";
 
 	private final JdbcClient jdbc;
 
@@ -127,9 +132,14 @@ class JdbcEntitlementService implements EntitlementService {
 	@Transactional
 	public void grant(UUID userId, String featureKey, boolean enabled, Long limit, Instant validUntil, String reason,
 			UUID grantedBy) {
-		UUID featureId = jdbc.sql("SELECT id FROM features WHERE key = :key")
+		record Feature(UUID id, boolean counted, String es, String en) {
+		}
+		Feature feature = jdbc.sql("""
+				SELECT id, type = 'LIMIT' AS counted, name_i18n ->> 'es' AS es, name_i18n ->> 'en' AS en
+				FROM features WHERE key = :key
+				""")
 			.param("key", featureKey)
-			.query(UUID.class)
+			.query(Feature.class)
 			.optional()
 			.orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "unknown-feature",
 					"Unknown feature '" + featureKey + "'"));
@@ -140,14 +150,15 @@ class JdbcEntitlementService implements EntitlementService {
 				""")
 			.param("id", id)
 			.param("userId", userId)
-			.param("featureId", featureId)
+			.param("featureId", feature.id())
 			.param("enabled", enabled)
 			.param("limit", limit)
 			.param("validUntil", validUntil == null ? null : Timestamp.from(validUntil))
 			.param("reason", reason)
 			.param("grantedBy", grantedBy)
 			.update();
-		events.publishEvent(new EntitlementGranted(userId, featureKey, enabled, limit, validUntil, grantedBy));
+		events.publishEvent(new EntitlementGranted(userId, featureKey, enabled, limit, validUntil, grantedBy,
+				names(feature.es(), feature.en(), featureKey), feature.counted()));
 	}
 
 	@Override
@@ -185,27 +196,35 @@ class JdbcEntitlementService implements EntitlementService {
 			.query(UUID.class)
 			.optional()
 			.orElseThrow(() -> new IllegalArgumentException("Unknown plan: " + planCode));
-		record Current(UUID id, UUID planId, String subscriptionId, boolean free) {
+		record Current(UUID id, UUID planId, String subscriptionId, boolean free, String provider, Instant endsAt) {
 		}
 		Current current = jdbc.sql("""
-				SELECT s.id, s.plan_id, s.provider_subscription_id, p.code = :free AS free
+				SELECT s.id, s.plan_id, s.provider_subscription_id, p.code = :free AS free, s.provider, s.ends_at
 				FROM user_subscriptions s JOIN plans p ON p.id = s.plan_id
 				WHERE s.user_id = :userId AND s.status = 'ACTIVE' FOR UPDATE OF s
 				""")
 			.param("userId", userId)
 			.param("free", DEFAULT_PLAN)
 			.query((rs, n) -> new Current(rs.getObject("id", UUID.class), rs.getObject("plan_id", UUID.class),
-					rs.getString("provider_subscription_id"), rs.getBoolean("free")))
+					rs.getString("provider_subscription_id"), rs.getBoolean("free"), rs.getString("provider"),
+					rs.getTimestamp("ends_at") == null ? null : rs.getTimestamp("ends_at").toInstant()))
 			.optional()
 			.orElse(null);
 		String subscriptionId = change == null ? null : change.subscriptionId();
 		Instant endsAt = change == null ? null : change.endsAt();
+		// A mano, por alguien del equipo o al terminar lo que dio: lo que se paga lo cuenta Billing (ADR-266)
+		boolean byTeam = change != null ? MANUAL.equals(change.provider())
+				: current != null && (MANUAL.equals(current.provider())
+						|| CurrentUser.idIfPresent().filter(id -> !id.equals(userId)).isPresent());
 		if (current != null && current.planId().equals(planId)
 				&& java.util.Objects.equals(current.subscriptionId(), subscriptionId)) {
 			jdbc.sql("UPDATE user_subscriptions SET ends_at = :ends, updated_at = now() WHERE id = :id")
 				.param("ends", endsAt == null ? null : java.sql.Timestamp.from(endsAt))
 				.param("id", current.id())
 				.update();
+			if (byTeam && !current.free() && !java.util.Objects.equals(current.endsAt(), endsAt)) {
+				events.publishEvent(new PlanGiven(userId, PlanGiven.Change.DATE_CHANGED, planName(planId), endsAt));
+			}
 			return;
 		}
 		if (current != null) {
@@ -226,6 +245,27 @@ class JdbcEntitlementService implements EntitlementService {
 			.param("sub", subscriptionId)
 			.param("customer", change == null ? null : change.customerId())
 			.update();
+		if (!byTeam) {
+			return;
+		}
+		if (!DEFAULT_PLAN.equals(planCode)) {
+			events.publishEvent(new PlanGiven(userId, PlanGiven.Change.STARTED, planName(planId), endsAt));
+		}
+		else if (!current.free()) {
+			events.publishEvent(new PlanGiven(userId, PlanGiven.Change.ENDED, planName(current.planId()), null));
+		}
+	}
+
+	private Map<String, String> planName(UUID planId) {
+		return jdbc.sql("SELECT name_i18n ->> 'es', name_i18n ->> 'en', code FROM plans WHERE id = :id")
+			.param("id", planId)
+			.query((rs, n) -> names(rs.getString(1), rs.getString(2), rs.getString(3)))
+			.single();
+	}
+
+	private static Map<String, String> names(String es, String en, String code) {
+		String name = es != null ? es : code;
+		return Map.of("es", name, "en", en != null ? en : name);
 	}
 
 }
