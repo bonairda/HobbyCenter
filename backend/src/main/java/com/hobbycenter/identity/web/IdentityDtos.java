@@ -59,7 +59,10 @@ final class IdentityDtos {
 	record LoginRequest(@NotBlank String identifier, @NotBlank String password) {
 	}
 
-	record MfaLoginRequest(@NotBlank String mfaToken, @NotBlank String code) {
+	record MfaLoginRequest(@NotBlank String mfaToken, @NotBlank String code, Boolean remember) {
+	}
+
+	record MfaTrustedLoginRequest(@NotBlank String mfaToken) {
 	}
 
 	record TokenResponse(@Schema(requiredMode = REQUIRED) String accessToken,

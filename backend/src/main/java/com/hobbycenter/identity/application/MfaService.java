@@ -77,9 +77,12 @@ public class MfaService {
 
 	private final List<MfaRequirement> requirements;
 
-	MfaService(JdbcClient jdbc, SecretCipher cipher, UserRepository users, PasswordEncoder passwordEncoder,
+	private final TrustedDevices trusted;
+
+	MfaService(TrustedDevices trusted, JdbcClient jdbc, SecretCipher cipher, UserRepository users, PasswordEncoder passwordEncoder,
 			MfaGuard guard, Clock clock, ApplicationEventPublisher events, List<MfaRequirement> requirements,
 			com.hobbycenter.shared.cluster.RateLimiter limiter) {
+		this.trusted = trusted;
 		this.limiter = limiter;
 		this.requirements = requirements;
 		this.jdbc = jdbc;
@@ -221,23 +224,7 @@ public class MfaService {
 	 */
 	@Transactional(noRollbackFor = ApiException.class)
 	public Passed pass(String token, String code, ClientInfo client) {
-		record Row(UUID userId, String returnUrl, boolean app, int attempts) {
-		}
-		Instant now = clock.instant();
-		Row row = token == null || token.isBlank() ? null : jdbc.sql("""
-				SELECT user_id, return_url, app, attempts FROM mfa_challenges
-				WHERE token_hash = :h AND used_at IS NULL AND expires_at > :now
-				FOR UPDATE
-				""")
-			.param("h", TokenHasher.hash(token.strip()))
-			.param("now", Timestamp.from(now))
-			.query((rs, n) -> new Row(rs.getObject(1, UUID.class), rs.getString(2), rs.getBoolean(3), rs.getInt(4)))
-			.optional()
-			.orElse(null);
-		if (row == null || row.attempts() >= MAX_ATTEMPTS) {
-			throw new ApiException(HttpStatus.UNAUTHORIZED, "mfa-challenge-expired",
-					"The sign-in step expired, please start again");
-		}
+		Row row = pending(token);
 		boolean recovery;
 		try {
 			recovery = verifyCodeOrRecovery(row.userId(), code);
@@ -248,9 +235,48 @@ public class MfaService {
 				.update();
 			throw ex;
 		}
+		return done(token, row, recovery);
+	}
+
+	/**
+	 * Completa el reto sin código en un dispositivo recordado (ADR-258). Si no lo es, 401 y el reto
+	 * sigue valiendo para escribirlo.
+	 */
+	@Transactional(noRollbackFor = ApiException.class)
+	public Passed passTrusted(String token, String trustToken) {
+		Row row = pending(token);
+		if (!trusted.trusts(row.userId(), trustToken)) {
+			throw new ApiException(HttpStatus.UNAUTHORIZED, "mfa-not-trusted", "This device is not remembered");
+		}
+		return done(token, row, false);
+	}
+
+	private record Row(UUID userId, String returnUrl, boolean app, int attempts) {
+	}
+
+	/** El reto sin terminar, con su fila bloqueada. */
+	private Row pending(String token) {
+		Row row = token == null || token.isBlank() ? null : jdbc.sql("""
+				SELECT user_id, return_url, app, attempts FROM mfa_challenges
+				WHERE token_hash = :h AND used_at IS NULL AND expires_at > :now
+				FOR UPDATE
+				""")
+			.param("h", TokenHasher.hash(token.strip()))
+			.param("now", Timestamp.from(clock.instant()))
+			.query((rs, n) -> new Row(rs.getObject(1, UUID.class), rs.getString(2), rs.getBoolean(3), rs.getInt(4)))
+			.optional()
+			.orElse(null);
+		if (row == null || row.attempts() >= MAX_ATTEMPTS) {
+			throw new ApiException(HttpStatus.UNAUTHORIZED, "mfa-challenge-expired",
+					"The sign-in step expired, please start again");
+		}
+		return row;
+	}
+
+	private Passed done(String token, Row row, boolean recovery) {
 		jdbc.sql("UPDATE mfa_challenges SET used_at = :now WHERE token_hash = :h")
 			.param("h", TokenHasher.hash(token.strip()))
-			.param("now", Timestamp.from(now))
+			.param("now", Timestamp.from(clock.instant()))
 			.update();
 		User user = user(row.userId());
 		if (!user.canAuthenticate()) {
@@ -325,6 +351,7 @@ public class MfaService {
 	}
 
 	private int remove(UUID userId) {
+		trusted.forgetAll(userId);
 		jdbc.sql("DELETE FROM user_mfa_recovery_codes WHERE user_id = :u").param("u", userId).update();
 		return jdbc.sql("DELETE FROM user_mfa WHERE user_id = :u").param("u", userId).update();
 	}

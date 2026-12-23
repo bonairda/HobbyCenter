@@ -4,4 +4,5 @@
 export interface MfaLoginRequest {
   code: string;
   mfaToken: string;
+  remember?: boolean;
 }

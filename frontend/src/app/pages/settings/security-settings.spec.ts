@@ -4,6 +4,7 @@ import { confirmMfaSetup } from '../../api/fn/security-controller/confirm-mfa-se
 import { getMyMfa } from '../../api/fn/security-controller/get-my-mfa';
 import { listMySecurityEvents } from '../../api/fn/security-controller/list-my-security-events';
 import { listMySessions } from '../../api/fn/security-controller/list-my-sessions';
+import { listMyTrustedDevices } from '../../api/fn/security-controller/list-my-trusted-devices';
 import { AuthService } from '../../core/auth/auth.service';
 import { commonProviders, FakeApi } from '../../../testing/fakes';
 import { SecuritySettings } from './security-settings';
@@ -27,6 +28,7 @@ describe('SecuritySettings', () => {
         sessionVerified: enabled,
       }))
       .on(listMySessions, () => [])
+      .on(listMyTrustedDevices, () => [])
       .on(listMySecurityEvents, () => ({ content: [], totalPages: 1 }))
       .on(confirmMfaSetup, () => {
         enabled = true;

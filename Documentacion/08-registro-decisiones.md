@@ -1915,7 +1915,7 @@ Formato: contexto → decisión → consecuencias. Una decisión no se borra: se
 - Un 429 no es un fallo: se espera lo que pide la fuente (`Retry-After`) y se sigue con la misma petición. En segundo plano, hasta media hora por petición; con alguien delante de la pantalla, algo más de un minuto.
 - Con AniList se va al ritmo que anuncia en cada respuesta (`X-RateLimit-Limit`), así que lo normal es no llegar al límite.
 - Mientras espera, la importación da señales de vida, dice hasta cuándo en su fila y se puede detener.
-- Una importación que falla a medias (fuente caída, reinicio del servidor) se reanuda sola a partir de los 5 minutos, cada vez con más espera, sin repetir lo ya importado. Se deja tras cinco intentos seguidos sin traer nada o si la fuente rechaza las credenciales.
+- Una importación que falla a medias (fuente caída, reinicio del servidor) se reanuda sola a partir de los 5 minutos, cada vez con más espera, sin repetir lo ya importado. Se deja tras cinco intentos seguidos sin traer nada o si la fuente rechaza las credenciales. La que un reinicio corta en la cola, sin empezar, no gasta intento.
 - Al traer una lista personal, la pantalla espera y repite la tanda; si al final se corta, lo guardado no se repite y se puede seguir.
 
 **Consecuencias:** importar todo AniList tarda más, pero termina. La reanudación vale para todas las fuentes.
@@ -3132,3 +3132,17 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 - **Estadísticas** ya no repite la gráfica de gasto, que está en `/money`. **Buscar** enseña los items con portada. **Ajustes** en el ordenador lleva un menú lateral con todas sus páginas.
 
 **Consecuencias:** `/marketplace?hobby=` es el filtro, no estar dentro del hobby; dentro solo se está con `/h/:hobby/marketplace`.
+
+### ADR-258 · Recordar el dispositivo 30 días en la verificación en dos pasos <a id="adr-258"></a>
+**Contexto:** el equipo y las tiendas tienen la verificación obligatoria ([ADR-093](#adr-093)) y cada inicio de sesión pedía el código, aunque fuera siempre en el mismo ordenador o móvil.
+
+**Decisión:**
+- Al escribir el código se puede marcar «Recordar este dispositivo 30 días». En ese navegador o app, los siguientes inicios piden solo la contraseña (o Google); en uno nuevo, siempre el código. La casilla sale marcada en la app y sin marcar en el navegador, que puede ser de otra persona.
+- El secreto va en la cookie `hc_trust` (HttpOnly, `Strict`, solo para `/api/v1/auth`) y en la base de datos solo está su hash (`mfa_trusted_devices`). No se usa `hc_device`, que no es un secreto.
+- Son 30 días desde que se escribió el código: usarlo no los alarga.
+- Varias cuentas pueden recordarse en el mismo navegador. Cada vez que se recuerda una, el secreto cambia para todas y el anterior deja de valer.
+- Se olvida al cambiar o restablecer la contraseña, quitar la verificación, suspender o borrar la cuenta y cerrar sus sesiones (una, las demás o todas). Cerrar sesión en el propio dispositivo no lo olvida.
+- La sesión abierta así cuenta como verificada: entra en el panel. Desactivar la verificación o generar códigos nuevos sigue pidiendo un código.
+- Al volver de Google, la web pregunta con `POST /auth/login/mfa/trusted`: en la app, Google se abre en el navegador del sistema, que no tiene la cookie de la app.
+
+**Consecuencias:** quien tenga el dispositivo y la contraseña entra sin el código durante ese tiempo. Queda apuntado en el historial y se puede olvidar en Ajustes → Seguridad.

@@ -87,6 +87,7 @@
 
 - Pantallas (ADR-239 a ADR-242): sin desplazamiento horizontal (las filas pasan de línea; solo `.hc-table-scroll` en tablas de administración). En el móvil las secciones de un hobby están solo en el botón central. Filtrar por fecha de salida: `hc-release-when`.
 - Paneles (ADR-245): un widget que lee datos pide su alcance a `WidgetScopes`; las categorías de un hobby, a `ItemCatalog.parts`; en el frontend, las secciones con `pages/dashboard/sections.ts`. Todo bloque se ve bien con una sola fila (`rows` = 1) y su icono va en `ICONS` (ADR-253). Un widget que lee datos respeta el juego desde el que se mira (`WidgetScopes.within`, ADR-256).
+- Dispositivo recordado (ADR-258): `TrustedDevices`; algo nuevo que cierre las sesiones de una persona también los olvida (`RefreshTokenService.revokeAll` ya lo hace).
 - Elegir uno de varios (hobby, juego, tipo) es `hc-pick-one`, no chips propios: en el móvil se recoge en un botón (ADR-257).
 - Copias del servidor de casa (ADR-252): quien haga otra copia la apunta en `backup_runs`. Un juego con el código entero impreso se busca en Cardmarket por él: `MarketPrices.BY_NUMBER` (ADR-254).
 - Juego de cartas nuevo (ADR-246, ADR-250): un método en `TcgCsvGames`, la opción del atributo, su integración `TCGCSV_*` y sus reglas de mazo en `DeckService.RULES`.

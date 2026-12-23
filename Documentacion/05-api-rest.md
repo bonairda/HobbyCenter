@@ -511,7 +511,9 @@ v1 sin pagos en plataforma ([ADR-011](08-registro-decisiones.md#adr-011), [ADR-0
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
 | POST | `/auth/login` | 🔓 | Con la verificación en dos pasos activada responde 401 `mfa-step` con `mfaToken` en vez de abrir sesión ([ADR-093](08-registro-decisiones.md#adr-093)). Pone la cookie `hc_device` si no la había |
-| POST | `/auth/login/mfa` `{mfaToken, code}` | 🔓 | Segundo paso con un código de la app o de recuperación → como `/auth/login`. 422 `invalid-mfa-code`; 401 `mfa-challenge-expired` (5 min o 5 intentos) |
+| POST | `/auth/login/mfa/trusted` `{mfaToken}` | 🔓 | Segundo paso sin código en un dispositivo recordado; si no lo es, 401 `mfa-not-trusted` y el reto sigue valiendo ([ADR-258](08-registro-decisiones.md#adr-258)) |
+| GET · DELETE | `/me/security/trusted-devices` | 🔒 | Dispositivos recordados `[{id, device, until}]`; olvidar todos |
+| POST | `/auth/login/mfa` `{mfaToken, code, remember?}` | 🔓 | Con `remember`, pone la cookie `hc_trust` (30 días) y `/auth/login` no pide el código en ese dispositivo. Segundo paso con un código de la app o de recuperación → como `/auth/login`. 422 `invalid-mfa-code`; 401 `mfa-challenge-expired` (5 min o 5 intentos) |
 | GET | `/me/security/mfa` | 🔒 | `{enabled, enabledAt, recoveryCodesLeft, required, sessionVerified}` |
 | POST | `/me/security/mfa/setup` | 🔒 | Empieza la activación → `{secret, otpauthUri}` (409 `mfa-already-enabled`) |
 | POST | `/me/security/mfa/confirm` `{code}` | 🔒 | La activa → `{codes}` (10 códigos de recuperación, solo esta vez); la sesión actual pasa a contar como verificada al renovar el token |

@@ -354,6 +354,8 @@
       "mfaUseRecovery": "I don't have my phone: use a recovery code",
       "mfaUseApp": "Use the app code",
       "mfaBack": "Back",
+      "mfaRemember": "Remember this device for 30 days",
+      "mfaRememberHint": "Leave it unticked on a computer you share.",
       "mfaReauth": "This section needs a session with two-step verification. Please sign in again.",
       "about": "Your collection of cards, games, books, shows and more in one place: what you own, what you are missing, what it is worth and people to share it with.",
       "points": {
@@ -754,6 +756,11 @@
       "password": "Password",
       "codeOrRecovery": "App or recovery code",
       "disabled": "Two-step verification is off",
+      "trustedTitle": "Remembered devices",
+      "trustedLead": "We do not ask for the code when you sign in on these. New devices always ask.",
+      "trustedUntil": "Until {{date}}",
+      "trustedForget": "Forget all",
+      "trustedForgotten": "Done: we will ask for the code everywhere again",
       "sessionsTitle": "Open sessions",
       "sessionsLead": "Devices where you are signed in. Close any you don't recognise.",
       "thisDevice": "This device",
@@ -781,6 +788,7 @@
         "MFA_DISABLED": "Two-step verification turned off",
         "MFA_RESET_BY_STAFF": "The HobbyCenter team removed your two-step verification",
         "RECOVERY_CODE_USED": "A recovery code was used",
+        "DEVICE_TRUSTED": "Device remembered for 30 days",
         "SESSIONS_CLOSED_BY_STAFF": "The HobbyCenter team closed your sessions",
         "VIEWED_BY_STAFF": "The HobbyCenter team looked up your account",
         "IMPERSONATED_BY_STAFF": "The HobbyCenter team viewed the app as you (read-only)"

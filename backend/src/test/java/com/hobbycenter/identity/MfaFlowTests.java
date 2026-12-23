@@ -100,6 +100,92 @@ class MfaFlowTests {
 		assertThat(auth.login(ana.email(), AuthTestSupport.PASSWORD)).hasStatusOk();
 	}
 
+	/** Un dispositivo recordado no pide el código; otro, sí, y cambiar o quitar lo que lo protege lo olvida (ADR-258). */
+	@Test
+	void rememberedDeviceSkipsTheCode() {
+		String secret = JsonPath.read(body(send(ana.accessToken(), "POST", "/api/v1/me/security/mfa/setup", null)),
+				"$.secret");
+		long step = Totp.step(Instant.now().getEpochSecond());
+		List<String> codes = JsonPath.read(body(send(ana.accessToken(), "POST", "/api/v1/me/security/mfa/confirm",
+				"{\"code\":\"%s\"}".formatted(Totp.code(secret, step)))), "$.codes");
+
+		// Sin marcar la casilla no se recuerda nada
+		MvcTestResult plain = mfa(challenge(null), codes.get(0));
+		assertThat(plain).hasStatusOk();
+		assertThat(plain.getResponse().getCookie("hc_trust")).isNull();
+
+		MvcTestResult remembered = remember(challenge(null), codes.get(1));
+		Cookie trust = remembered.getResponse().getCookie("hc_trust");
+		assertThat(trust).isNotNull();
+		assertThat(trust.isHttpOnly()).isTrue();
+		assertThat(trust.getMaxAge()).isEqualTo(30 * 24 * 3600);
+
+		// El mismo dispositivo entra con la contraseña, y la sesión cuenta como verificada
+		MvcTestResult again = loginWithDevice(trust);
+		assertThat(again).hasStatusOk();
+		String token = JsonPath.read(body(again), "$.accessToken");
+		assertThat(send(token, "GET", "/api/v1/me/security/mfa", null)).bodyJson()
+			.extractingPath("$.sessionVerified")
+			.isEqualTo(true);
+		assertThat(send(token, "GET", "/api/v1/me/security/trusted-devices", null)).bodyJson()
+			.extractingPath("$.length()")
+			.isEqualTo(1);
+		// La vuelta de Google pregunta con el reto
+		assertThat(trusted(challenge(null), trust)).hasStatusOk();
+		String pending = challenge(null);
+		assertThat(trusted(pending, null)).hasStatus(HttpStatus.UNAUTHORIZED);
+		assertThat(mfa(pending, codes.get(2))).hasStatusOk();
+		// Otro dispositivo, o un secreto inventado, sigue pidiendo el código
+		assertThat(loginWithDevice(null)).hasStatus(HttpStatus.UNAUTHORIZED);
+		assertThat(loginWithDevice(new Cookie("hc_trust", "inventado"))).hasStatus(HttpStatus.UNAUTHORIZED);
+		// No vale para la cuenta de otra persona, que sí puede recordarse en el mismo navegador
+		LoggedIn first = ana;
+		ana = auth.registerVerifyAndLogin();
+		String otherSecret = JsonPath
+			.read(body(send(ana.accessToken(), "POST", "/api/v1/me/security/mfa/setup", null)), "$.secret");
+		List<String> otherCodes = JsonPath.read(body(send(ana.accessToken(), "POST", "/api/v1/me/security/mfa/confirm",
+				"{\"code\":\"%s\"}".formatted(Totp.code(otherSecret, step)))), "$.codes");
+		assertThat(loginWithDevice(trust)).hasStatus(HttpStatus.UNAUTHORIZED);
+		Cookie shared = remember(challenge(null), otherCodes.get(0), trust).getResponse().getCookie("hc_trust");
+		assertThat(loginWithDevice(shared)).hasStatusOk();
+		ana = first;
+		assertThat(loginWithDevice(shared)).hasStatusOk();
+		assertThat(loginWithDevice(trust)).hasStatus(HttpStatus.UNAUTHORIZED);
+
+		// Olvidarlos, o cambiar la contraseña, vuelve a pedirlo
+		assertThat(send(token, "DELETE", "/api/v1/me/security/trusted-devices", null))
+			.hasStatus(HttpStatus.NO_CONTENT);
+		assertThat(loginWithDevice(shared)).hasStatus(HttpStatus.UNAUTHORIZED);
+		Cookie last = remember(challenge(null), codes.get(3)).getResponse().getCookie("hc_trust");
+		assertThat(loginWithDevice(last)).hasStatusOk();
+		assertThat(send(token, "DELETE", "/api/v1/me/sessions", null)).hasStatusOk();
+		assertThat(loginWithDevice(last)).hasStatus(HttpStatus.UNAUTHORIZED);
+		last = remember(challenge(null), codes.get(4)).getResponse().getCookie("hc_trust");
+		assertThat(send(token, "PUT", "/api/v1/me/password", "{\"currentPassword\":\"%s\",\"newPassword\":\"%s\"}"
+			.formatted(AuthTestSupport.PASSWORD, AuthTestSupport.PASSWORD))).hasStatus2xxSuccessful();
+		assertThat(loginWithDevice(last)).hasStatus(HttpStatus.UNAUTHORIZED);
+	}
+
+	private String challenge(Cookie device) {
+		return JsonPath.read(body(loginWithDevice(device)), "$.mfaToken");
+	}
+
+	private MvcTestResult remember(String challenge, String code, Cookie... cookies) {
+		var request = mvc.post()
+			.uri("/api/v1/auth/login/mfa")
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"mfaToken\":\"%s\",\"code\":\"%s\",\"remember\":true}".formatted(challenge, code));
+		return (cookies.length == 0 ? request : request.cookie(cookies)).exchange();
+	}
+
+	private MvcTestResult trusted(String challenge, Cookie trust) {
+		var request = mvc.post()
+			.uri("/api/v1/auth/login/mfa/trusted")
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"mfaToken\":\"%s\"}".formatted(challenge));
+		return (trust == null ? request : request.cookie(trust)).exchange();
+	}
+
 	/** Cada fallo cuenta: al quinto, el reto deja de valer. */
 	@Test
 	void challengeExpiresAfterFiveWrongCodes() {
@@ -175,6 +261,7 @@ class MfaFlowTests {
 	private MvcTestResult send(String token, String method, String uri, String json) {
 		var request = switch (method) {
 			case "POST" -> mvc.post().uri(uri);
+			case "PUT" -> mvc.put().uri(uri);
 			case "DELETE" -> mvc.delete().uri(uri);
 			default -> mvc.get().uri(uri);
 		};

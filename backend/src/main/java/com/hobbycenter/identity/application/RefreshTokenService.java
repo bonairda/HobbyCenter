@@ -43,8 +43,11 @@ public class RefreshTokenService {
 
 	private final RefreshTokenRevoker revoker;
 
-	RefreshTokenService(RefreshTokenRepository repository, IdentityProperties props, Clock clock,
+	private final TrustedDevices trusted;
+
+	RefreshTokenService(TrustedDevices trusted, RefreshTokenRepository repository, IdentityProperties props, Clock clock,
 			ApplicationEventPublisher events, RefreshTokenRevoker revoker) {
+		this.trusted = trusted;
 		this.repository = repository;
 		this.props = props;
 		this.clock = clock;
@@ -112,8 +115,10 @@ public class RefreshTokenService {
 			.ifPresent(t -> repository.revokeFamily(t.getFamilyId(), clock.instant()));
 	}
 
+	/** Cierra todas las sesiones y olvida los dispositivos recordados (cambio de contraseña, suspensión, baja). */
 	@Transactional
 	public void revokeAll(UUID userId) {
+		trusted.forgetAll(userId);
 		repository.revokeAllOfUser(userId, clock.instant());
 	}
 

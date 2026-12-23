@@ -45,8 +45,11 @@ public class AdminPeopleService {
 
 	private final Clock clock;
 
-	AdminPeopleService(JdbcClient jdbc, AdminUserService users, AccessTokenService tokens,
+	private final TrustedDevices trusted;
+
+	AdminPeopleService(TrustedDevices trusted, JdbcClient jdbc, AdminUserService users, AccessTokenService tokens,
 			ApplicationEventPublisher events, Clock clock) {
+		this.trusted = trusted;
 		this.jdbc = jdbc;
 		this.users = users;
 		this.tokens = tokens;
@@ -87,6 +90,12 @@ public class AdminPeopleService {
 			stmt = stmt.param("f", familyId);
 		}
 		int count = stmt.update();
+		if (familyId == null) {
+			trusted.forgetAll(userId);
+		}
+		else {
+			trusted.forgetSession(userId, familyId);
+		}
 		if (count > 0) {
 			events.publishEvent(new UserSessionsRevoked(userId, CurrentUser.id(), familyId, count));
 		}

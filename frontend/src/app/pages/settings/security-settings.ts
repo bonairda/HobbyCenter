@@ -15,15 +15,18 @@ import { closeMyOtherSessions } from '../../api/fn/security-controller/close-my-
 import { closeMySession } from '../../api/fn/security-controller/close-my-session';
 import { confirmMfaSetup } from '../../api/fn/security-controller/confirm-mfa-setup';
 import { disableMfa } from '../../api/fn/security-controller/disable-mfa';
+import { forgetMyTrustedDevices } from '../../api/fn/security-controller/forget-my-trusted-devices';
 import { getMyMfa } from '../../api/fn/security-controller/get-my-mfa';
 import { listMySecurityEvents } from '../../api/fn/security-controller/list-my-security-events';
 import { listMySessions } from '../../api/fn/security-controller/list-my-sessions';
+import { listMyTrustedDevices } from '../../api/fn/security-controller/list-my-trusted-devices';
 import { regenerateRecoveryCodes } from '../../api/fn/security-controller/regenerate-recovery-codes';
 import { startMfaSetup } from '../../api/fn/security-controller/start-mfa-setup';
 import { MfaSetupView } from '../../api/models/mfa-setup-view';
 import { MfaStatusView } from '../../api/models/mfa-status-view';
 import { OpenSessionView } from '../../api/models/open-session-view';
 import { SecurityEventView } from '../../api/models/security-event-view';
+import { TrustedDeviceView } from '../../api/models/trusted-device-view';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemCode } from '../../core/errors/problem';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -185,6 +188,31 @@ import { Dialogs } from '../../shared/dialogs';
           }
         }
       </section>
+
+      @if (trusted().length) {
+        <section aria-labelledby="trusted-title">
+          <h2 id="trusted-title">{{ t('settings.security.trustedTitle') }}</h2>
+          <p class="hint">{{ t('settings.security.trustedLead') }}</p>
+          <ul class="list">
+            @for (d of trusted(); track d.id) {
+              <li>
+                <mat-icon aria-hidden="true">{{ icon(d.device) }}</mat-icon>
+                <div class="grow">
+                  <strong>{{ d.device || t('settings.security.unknownDevice') }}</strong>
+                  <small class="hint">{{
+                    t('settings.security.trustedUntil', {
+                      date: (d.until | date: 'longDate' : undefined : lang),
+                    })
+                  }}</small>
+                </div>
+              </li>
+            }
+          </ul>
+          <button mat-stroked-button type="button" (click)="forgetTrusted()">
+            <mat-icon>phonelink_erase</mat-icon>{{ t('settings.security.trustedForget') }}
+          </button>
+        </section>
+      }
 
       <section aria-labelledby="sessions-title">
         <h2 id="sessions-title">{{ t('settings.security.sessionsTitle') }}</h2>
@@ -377,6 +405,8 @@ export class SecuritySettings implements OnInit {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly sessions = signal<OpenSessionView[]>([]);
+  /** Dispositivos que no piden el código durante 30 días (ADR-258). */
+  protected readonly trusted = signal<TrustedDeviceView[]>([]);
   protected readonly SHOWN_SESSIONS = 5;
   protected readonly allSessions = signal(false);
   /** Este dispositivo primero y luego las más recientes; las viejas, tras «Ver todas». */
@@ -402,11 +432,30 @@ export class SecuritySettings implements OnInit {
   });
 
   async ngOnInit(): Promise<void> {
-    await Promise.all([this.loadStatus(), this.loadSessions(), this.loadEvents(0)]);
+    await Promise.all([
+      this.loadStatus(),
+      this.loadTrusted(),
+      this.loadSessions(),
+      this.loadEvents(0),
+    ]);
   }
 
   private async loadStatus(): Promise<void> {
     this.status.set(await this.api.invoke(getMyMfa));
+  }
+
+  private async loadTrusted(): Promise<void> {
+    this.trusted.set(await this.api.invoke(listMyTrustedDevices));
+  }
+
+  async forgetTrusted(): Promise<void> {
+    await this.run(async () => {
+      await this.api.invoke(forgetMyTrustedDevices);
+      this.trusted.set([]);
+      this.snack.open(this.i18n.translate('settings.security.trustedForgotten'), undefined, {
+        duration: 3000,
+      });
+    });
   }
 
   private async loadSessions(): Promise<void> {
@@ -497,6 +546,7 @@ export class SecuritySettings implements OnInit {
       this.snack.open(this.i18n.translate('settings.security.disabled'), undefined, {
         duration: 3000,
       });
+      this.trusted.set([]);
       await this.loadStatus();
       void this.loadEvents(0);
     });
@@ -508,7 +558,7 @@ export class SecuritySettings implements OnInit {
       this.snack.open(this.i18n.translate('settings.security.closed'), undefined, {
         duration: 3000,
       });
-      await this.loadSessions();
+      await Promise.all([this.loadSessions(), this.loadTrusted()]);
     });
   }
 
@@ -529,7 +579,7 @@ export class SecuritySettings implements OnInit {
           duration: 3000,
         },
       );
-      await this.loadSessions();
+      await Promise.all([this.loadSessions(), this.loadTrusted()]);
     });
   }
 
@@ -556,6 +606,7 @@ export class SecuritySettings implements OnInit {
 
   protected eventIcon(type: string): string {
     if (type.startsWith('MFA') || type === 'RECOVERY_CODE_USED') return 'phonelink_lock';
+    if (type === 'DEVICE_TRUSTED') return 'important_devices';
     if (type.startsWith('PASSWORD')) return 'password';
     if (type.includes('STAFF')) return 'support_agent';
     if (type === 'SIGN_IN_FAILED') return 'report';

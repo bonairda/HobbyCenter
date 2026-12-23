@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { Api } from '../../api/api';
 import { login as loginFn } from '../../api/fn/auth-controller/login';
 import { completeMfaLogin } from '../../api/fn/auth-controller/complete-mfa-login';
+import { completeTrustedLogin } from '../../api/fn/auth-controller/complete-trusted-login';
 import { HttpErrorResponse } from '@angular/common/http';
 import { logout as logoutFn } from '../../api/fn/auth-controller/logout';
 import { me as meFn } from '../../api/fn/me-controller/me';
@@ -86,9 +87,26 @@ export class AuthService {
     return null;
   }
 
-  /** Segundo paso del inicio de sesión: un código de la app o de recuperación. */
-  async completeMfa(mfaToken: string, code: string): Promise<void> {
-    const token = await this.api.invoke(completeMfaLogin, { body: { mfaToken, code } });
+  /**
+   * Al volver de Google: entra sin código si este dispositivo está recordado (ADR-258). Si no lo
+   * está, false y el reto sigue valiendo. Con contraseña, ya lo mira el servidor.
+   */
+  async completeTrusted(mfaToken: string): Promise<boolean> {
+    try {
+      this.setSession(await this.api.invoke(completeTrustedLogin, { body: { mfaToken } }));
+    } catch {
+      return false;
+    }
+    await this.loadMe();
+    return true;
+  }
+
+  /**
+   * Segundo paso del inicio de sesión: un código de la app o de recuperación. Con {@code remember},
+   * este dispositivo no lo vuelve a pedir en 30 días.
+   */
+  async completeMfa(mfaToken: string, code: string, remember = false): Promise<void> {
+    const token = await this.api.invoke(completeMfaLogin, { body: { mfaToken, code, remember } });
     this.setSession(token);
     await this.loadMe();
   }

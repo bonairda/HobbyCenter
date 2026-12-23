@@ -395,3 +395,8 @@ Solo en el móvil:
 - **`/h/:hobby/releases`** ([ADR-255](08-registro-decisiones.md#adr-255)): pulsar un día añade un recordatorio, también en la lista, que lleva el mes encima. Sin botón «Apuntar».
 - **Dashboards y `/money`** ([ADR-256](08-registro-decisiones.md#adr-256)): siguen el juego en el que se está; fuera, se elige con las categorías del hobby.
 - **Repaso visual** ([ADR-257](08-registro-decisiones.md#adr-257)): `hc-pick-one` para elegir hobby, juego o tipo; `/marketplace/sell` por hobby; `/search` con portadas; `/settings` con menú lateral en el ordenador.
+
+## 0.28.17
+
+- **`/login`** ([ADR-258](08-registro-decisiones.md#adr-258)): en el paso del código, «Recordar este dispositivo 30 días».
+- **`/settings/security`**: dispositivos recordados y «Olvidar todos».
