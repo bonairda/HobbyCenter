@@ -11,6 +11,7 @@ import { CollectionMoneyView } from '../../models/collection-money-view';
 
 export interface GetMyMoney$Params {
   hobby?: string;
+  part?: string;
   period?: 'WEEK' | 'MONTH' | 'YEAR';
   at?: string;
 }
@@ -19,6 +20,7 @@ export function getMyMoney(http: HttpClient, rootUrl: string, params?: GetMyMone
   const rb = new RequestBuilder(rootUrl, getMyMoney.PATH, 'get');
   if (params) {
     rb.query('hobby', params.hobby, {});
+    rb.query('part', params.part, {});
     rb.query('period', params.period, {});
     rb.query('at', params.at, {});
   }

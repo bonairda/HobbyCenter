@@ -7,5 +7,6 @@ INSERT INTO releases (version, released_on, title_i18n, changes, published) VALU
   {"type": "IMPROVED", "text": {"es": "Los dashboards tienen otro aspecto: portadas más grandes, menos espacio en blanco y el color de cada hobby.", "en": "Dashboards have a new look: bigger covers, less blank space and the colour of each hobby."}},
   {"type": "NEW", "text": {"es": "Cualquier bloque de un dashboard puede medir 1 de alto: enseña lo principal en una sola fila.", "en": "Any dashboard block can now be 1 row high: it shows the essentials in a single row."}},
   {"type": "IMPROVED", "text": {"es": "En el calendario de cada hobby, pulsa cualquier día para añadir un recordatorio.", "en": "In each hobby calendar, press any day to add a reminder."}},
+  {"type": "FIXED", "text": {"es": "Dentro de un juego de cartas, tus dashboards enseñan solo ese juego. Fuera, eliges cuál, también en anime y manga y en Gastos y valor.", "en": "Inside a card game, your dashboards show that game only. Elsewhere you choose which one, also for anime and manga and in Spending and value."}},
   {"type": "FIXED", "text": {"es": "El enlace a Cardmarket de las cartas de One Piece busca por su número, así que también encuentra las versiones especiales.", "en": "The Cardmarket link on One Piece cards now searches by card number, so special versions are found too."}}
 ]', true);

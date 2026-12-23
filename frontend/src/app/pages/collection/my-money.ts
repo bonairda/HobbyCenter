@@ -18,6 +18,7 @@ import { NavigationService } from '../../core/navigation/navigation.service';
 import { AppearanceService } from '../../core/theme/appearance.service';
 import { CoverPlaceholder } from '../../shared/cover-placeholder';
 import { MoneyChart, MoneyPoint } from '../../shared/money-chart';
+import { PartChips } from '../../shared/part-chips';
 import { MoneyDelta } from '../../shared/money-delta';
 import { MONEY_PERIODS, MoneyPeriod, periodLabel, periodShort } from '../../shared/money-period';
 import { AuthService } from '../../core/auth/auth.service';
@@ -49,6 +50,7 @@ interface Row {
     MatProgressBarModule,
     MoneyChart,
     MoneyDelta,
+    PartChips,
     RouterLink,
     TranslocoDirective,
   ],
@@ -76,14 +78,17 @@ interface Row {
             [value]="hobby()"
             hideSingleSelectionIndicator
           >
-            <mat-chip-option value="" [selectable]="!!hobby()" (click)="go({ hobby: null })">{{
-              t('money.everything')
-            }}</mat-chip-option>
+            <mat-chip-option
+              value=""
+              [selectable]="!!hobby()"
+              (click)="go({ hobby: null, part: null })"
+              >{{ t('money.everything') }}</mat-chip-option
+            >
             @for (h of hobbies(); track h.slug) {
               <mat-chip-option
                 [value]="h.slug"
                 [selectable]="hobby() !== h.slug"
-                (click)="go({ hobby: h.slug })"
+                (click)="go({ hobby: h.slug, part: null })"
               >
                 <mat-icon matChipAvatar [style.color]="h.color">{{
                   h.icon || 'interests'
@@ -92,6 +97,13 @@ interface Row {
               </mat-chip-option>
             }
           </mat-chip-listbox>
+        }
+        @if (hobby()) {
+          <hc-part-chips
+            [hobby]="hobby()"
+            [part]="part()"
+            (picked)="go({ part: $event || null })"
+          />
         }
         <div class="when">
           <mat-button-toggle-group
@@ -219,7 +231,7 @@ interface Row {
                 <ul class="hobbies">
                   @for (h of d.hobbies; track h.slug) {
                     <li>
-                      <button type="button" (click)="go({ hobby: h.slug })">
+                      <button type="button" (click)="go({ hobby: h.slug, part: null })">
                         <span class="name">{{ h.name }}</span>
                         <strong>{{ fmt(h.spentCents) }}</strong>
                         <span class="track"
@@ -578,6 +590,7 @@ export class MyMoney {
     initialValue: this.route.snapshot.queryParamMap,
   });
   protected readonly hobby = computed(() => this.params().get('hobby') ?? '');
+  protected readonly part = computed(() => this.params().get('part') ?? '');
   protected readonly period = computed<MoneyPeriod>(
     () => MONEY_PERIODS.find((p) => p === this.params().get('period')) ?? 'MONTH',
   );
@@ -677,6 +690,7 @@ export class MyMoney {
   constructor() {
     effect(() => {
       this.hobby();
+      this.part();
       this.period();
       this.at();
       this.language.current();
@@ -695,6 +709,7 @@ export class MyMoney {
     try {
       const d = await this.api.invoke(getMyMoney, {
         hobby: this.hobby() || undefined,
+        part: this.part() || undefined,
         period: this.period(),
         at: this.at() ?? undefined,
       });

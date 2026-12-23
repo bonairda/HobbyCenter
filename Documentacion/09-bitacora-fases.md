@@ -20,6 +20,7 @@ Plantilla:
 - **Dashboards** ([ADR-253](08-registro-decisiones.md#adr-253)): 1 de alto en todos los bloques, menos espacio en blanco y otro aspecto.
 - **Cardmarket** ([ADR-254](08-registro-decisiones.md#adr-254)): las cartas de One Piece se buscan por su número.
 - **Calendario** ([ADR-255](08-registro-decisiones.md#adr-255)): se pulsa el día para añadir un recordatorio.
+- **Dashboards por juego** ([ADR-256](08-registro-decisiones.md#adr-256)): enseñan solo el juego o la categoría en que se está.
 
 **Pendiente:** comprobar a mano el enlace a Cardmarket, que no admite accesos automáticos.
 

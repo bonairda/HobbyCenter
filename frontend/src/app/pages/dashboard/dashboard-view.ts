@@ -9,6 +9,7 @@ import { DashboardWidgetView } from '../../api/models/dashboard-widget-view';
 import { WidgetDataView } from '../../api/models/widget-data-view';
 import { LanguageService } from '../../core/i18n/language.service';
 import { HobbySections } from '../../core/navigation/hobby-sections.service';
+import { PartChips } from '../../shared/part-chips';
 import { SECTION, groupBySection, widgetIcon } from './sections';
 import { WidgetBody } from './widget-body';
 
@@ -18,7 +19,7 @@ import { WidgetBody } from './widget-body';
  */
 @Component({
   selector: 'hc-dashboard-view',
-  imports: [MatIconModule, RouterLink, TranslocoDirective, WidgetBody],
+  imports: [MatIconModule, PartChips, RouterLink, TranslocoDirective, WidgetBody],
   template: `
     <ng-container *transloco="let t">
       @let d = dashboard();
@@ -32,6 +33,13 @@ import { WidgetBody } from './widget-body';
           d.themeTokens['radius'] != null ? d.themeTokens['radius'] + 'px' : null
         "
       >
+        @if (place().hobby && !d.part && !within()?.part) {
+          <hc-part-chips
+            [hobby]="place().hobby"
+            [part]="place().part"
+            (picked)="picked.set($event)"
+          />
+        }
         @for (g of groups(); track $index) {
           @if (g.head; as s) {
             <!-- Cada sección, con el color de su hobby (ADR-245) -->
@@ -72,7 +80,12 @@ import { WidgetBody } from './widget-body';
                       data()[w.id]?.statusLabel || w.name
                     }}</span>
                   </h2>
-                  <hc-widget-body [data]="data()[w.id] ?? null" [hobby]="w.hobby" [rows]="w.h" />
+                  <hc-widget-body
+                    [data]="data()[w.id] ?? null"
+                    [hobby]="scope(w).hobby"
+                    [part]="scope(w).part"
+                    [rows]="w.h"
+                  />
                 </section>
               }
             </div>
@@ -211,28 +224,65 @@ export class DashboardView {
   private readonly language = inject(LanguageService);
   private readonly sections = inject(HobbySections);
   readonly dashboard = input.required<DashboardModel>();
+  /** Desde dónde se mira: el hobby en el que se está y, si se divide, su juego. */
+  readonly within = input<{ hobby: string; part?: string } | null>(null);
+  /** Lo pulsado en las categorías; null = lo que ya se tuviera elegido en el hobby. */
+  protected readonly picked = signal<string | null>(null);
+  /** De qué se enseña lo que no dice de qué es (ADR-256). */
+  protected readonly place = computed(
+    () => {
+      const d = this.dashboard();
+      const hobby = this.within()?.hobby ?? d.hobby ?? '';
+      const part =
+        d.part ??
+        this.within()?.part ??
+        this.picked() ??
+        (hobby ? this.sections.current(hobby)?.code : null) ??
+        '';
+      return { hobby, part };
+    },
+    { equal: (a, b) => a.hobby === b.hobby && a.part === b.part },
+  );
   protected readonly groups = computed(() => groupBySection(this.dashboard().widgets));
   protected readonly data = signal<Record<string, WidgetDataView>>({});
 
   constructor() {
     effect(() => {
       const d = this.dashboard();
+      const { hobby, part } = this.place();
       this.language.current();
       untracked(() => {
+        const asked = ++this.asked;
+        const show = (id: string, data: WidgetDataView) => {
+          if (asked === this.asked) this.data.update((m) => ({ ...m, [id]: data }));
+        };
         this.data.set({});
         for (const w of d.widgets.filter((x) => x.widget !== SECTION)) {
           this.api
-            .invoke(getWidgetData, { id: d.id, widgetId: w.id })
-            .then((data) => this.data.update((m) => ({ ...m, [w.id]: data })))
-            .catch(() =>
-              this.data.update((m) => ({
-                ...m,
-                [w.id]: { widget: w.widget, state: 'UNAVAILABLE' } as WidgetDataView,
-              })),
-            );
+            .invoke(getWidgetData, {
+              id: d.id,
+              widgetId: w.id,
+              hobby: hobby || undefined,
+              part: part || undefined,
+            })
+            .then((data) => show(w.id, data))
+            .catch(() => show(w.id, { widget: w.widget, state: 'UNAVAILABLE' } as WidgetDataView));
         }
       });
     });
+  }
+
+  /** Cambiar rápido de categoría no puede dejar los datos de la anterior. */
+  private asked = 0;
+
+  /** Lo que enseña un widget: lo suyo o, si no dice nada, desde donde se mira. */
+  protected scope(w: DashboardWidgetView): { hobby?: string; part?: string } {
+    const place = this.place();
+    const mine = !w.hobby || w.hobby === place.hobby;
+    return {
+      hobby: w.hobby ?? (place.hobby || undefined),
+      part: w.part ?? (mine ? place.part || undefined : undefined),
+    };
   }
 
   protected readonly icon = widgetIcon;

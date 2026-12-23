@@ -3108,3 +3108,13 @@ La barra es `hc-bottom-bar`, que solo se descarga en el móvil. `e2e/mobile.spec
 - En los textos, «apunte» pasa a «recordatorio».
 
 **Consecuencias:** para el teclado y los lectores de pantalla, cada día sigue siendo un botón con su nombre.
+
+### ADR-256 · Un dashboard sigue el juego o la categoría en que se mira <a id="adr-256"></a>
+**Contexto:** con un dashboard de todas las cartas puesto en el inicio del hobby, dentro de Pokémon salía el valor de todas. Solo filtraba el creado para un juego ([ADR-245](#adr-245)).
+
+**Decisión:**
+- Los datos de un widget admiten `hobby` y `part`: desde dónde se mira. Lo que no dice de qué es se queda en ese sitio (`WidgetScopes.within`). Una sección o un panel que ya es de una categoría, o de otro hobby, no cambia.
+- Dentro de un juego se aplica solo, y el título lo dice. En un hobby con categorías que no se eligen al entrar (anime y manga), y fuera del hobby, salen las categorías para elegir (`hc-part-chips`).
+- «Gastos y valor» (`/money`) lleva el mismo filtro, y se llega con el del bloque pulsado.
+
+**Consecuencias:** un panel de todos los hobbies puesto en el inicio de uno enseña solo ese. Los logros no se dividen por hobby.

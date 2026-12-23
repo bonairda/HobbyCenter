@@ -46,7 +46,11 @@ import { QuickAdd } from '../../shared/quick-add';
         @switch (d.widget) {
           @case ('SPENDING') {
             @if (d.money; as m) {
-              <a class="money" routerLink="/money" [queryParams]="{ period: m.period }">
+              <a
+                class="money"
+                routerLink="/money"
+                [queryParams]="{ period: m.period, hobby: hobby(), part: part() }"
+              >
                 <strong>{{ money(m.spentCents, m.currency) }}</strong>
                 <span class="muted">{{ t('money.now.' + m.period) }}</span>
                 <hc-money-delta
@@ -66,7 +70,11 @@ import { QuickAdd } from '../../shared/quick-add';
           }
           @case ('COLLECTION_VALUE') {
             @if (d.money; as m) {
-              <a class="money" routerLink="/money" [queryParams]="{ period: m.period }">
+              <a
+                class="money"
+                routerLink="/money"
+                [queryParams]="{ period: m.period, hobby: hobby(), part: part() }"
+              >
                 <strong>{{ m.valueCents ? money(m.valueCents, m.currency) : '—' }}</strong>
                 @if (m.valueChangeCents !== undefined && m.valueChangeCents !== null) {
                   <hc-money-delta
@@ -719,6 +727,8 @@ export class WidgetBody {
   protected readonly low = computed(() => this.rows() === 1);
   /** Hobby del tablero, si es de uno. */
   readonly hobby = input<string>();
+  /** Juego o categoría de ese hobby que enseña. */
+  readonly part = input<string>();
   protected readonly goalPercent = goalPercent;
 
   protected readonly statusMax = computed(() =>

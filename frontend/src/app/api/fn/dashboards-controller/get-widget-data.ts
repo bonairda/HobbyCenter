@@ -12,6 +12,8 @@ import { WidgetDataView } from '../../models/widget-data-view';
 export interface GetWidgetData$Params {
   id: string;
   widgetId: string;
+  hobby?: string;
+  part?: string;
 }
 
 export function getWidgetData(http: HttpClient, rootUrl: string, params: GetWidgetData$Params, context?: HttpContext): Observable<StrictHttpResponse<WidgetDataView>> {
@@ -19,6 +21,8 @@ export function getWidgetData(http: HttpClient, rootUrl: string, params: GetWidg
   if (params) {
     rb.path('id', params.id, {});
     rb.path('widgetId', params.widgetId, {});
+    rb.query('hobby', params.hobby, {});
+    rb.query('part', params.part, {});
   }
 
   return http.request(

@@ -117,6 +117,17 @@ class WidgetScopes {
 			.orElseThrow(() -> ApiException.badRequest("validation", "part: unknown category of the hobby")), false);
 	}
 
+	/**
+	 * Un panel visto desde un hobby o un juego (ADR-256): lo que no dice de qué es se queda en él. Lo que ya
+	 * es de una categoría, o de otro hobby, sigue siendo lo que dice.
+	 */
+	static Scope within(Scope own, Scope place) {
+		if (own.gone() || place.hobby() == null || own.hobby() == null) {
+			return own.gone() || place.hobby() == null ? own : place;
+		}
+		return own.part() == null && own.hobby().id().equals(place.hobby().id()) ? place : own;
+	}
+
 	private Optional<HobbyPart> find(HobbySummary hobby, String part) {
 		return part == null || part.isBlank() ? Optional.empty()
 				: items.parts(hobby.id()).stream().filter(p -> p.code().equals(part)).findFirst();
